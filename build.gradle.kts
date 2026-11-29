@@ -16,6 +16,8 @@ import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URI
 import java.nio.file.StandardCopyOption
+import java.nio.file.AccessDeniedException
+import java.nio.file.LinkOption
 import java.nio.file.Files
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -969,7 +971,7 @@ fun verifyNativeArtifact(artifact: File, packageType: String) {
     }
     writeArtifactChecksum(artifact)
   } finally {
-    inspectRoot.deleteRecursively()
+    deleteGeneratedTree(inspectRoot)
   }
 }
 
@@ -1511,9 +1513,25 @@ fun gameNativeReadme(): String {
   """.trimMargin()
 }
 
+fun deleteGeneratedTree(dir: File) {
+  val root = dir.toPath()
+  if (!Files.exists(root, LinkOption.NOFOLLOW_LINKS)) return
+  Files.walk(root).use { paths ->
+    paths.sorted(Comparator.reverseOrder()).forEach { path ->
+      try {
+        Files.delete(path)
+      } catch (denied: AccessDeniedException) {
+        if (!currentHostIsWindows() || !Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) throw denied
+        Files.setAttribute(path, "dos:readonly", false)
+        Files.delete(path)
+      }
+    }
+  }
+}
+
 fun deleteAndMkdir(dir: File) {
-  dir.deleteRecursively()
-  dir.mkdirs()
+  deleteGeneratedTree(dir)
+  Files.createDirectories(dir.toPath())
 }
 
 fun currentNativePackageExtension(packageType: String): String = when (packageType) {
@@ -2118,6 +2136,8 @@ fun verifyWindowsSignature(artifact: File) {
 }
 
 fun signWindowsArtifact(artifact: File) {
+  // jpackage marks its launcher read-only. SignTool must update the staged file in place.
+  Files.setAttribute(artifact.toPath(), "dos:readonly", false)
   val profile = selectedReleaseProfile()
 
   val signtool = profile.value("win.signtool") ?: "signtool"
@@ -2960,8 +2980,7 @@ tasks.register("packageJvnGameNativeCurrent") {
     val packageType = currentJpackageType()
     val profile = selectedReleaseProfile()
     val rawOutputDir = jpackageRawOutputDir(packageType)
-    rawOutputDir.deleteRecursively()
-    rawOutputDir.mkdirs()
+    deleteAndMkdir(rawOutputDir)
 
     val runtimeJar = project(":runtime").tasks.named<Jar>("jar").get().archiveFile.get().asFile
     val tool = packagingTool("jpackage").absolutePath
