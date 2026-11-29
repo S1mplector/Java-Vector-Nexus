@@ -39,22 +39,17 @@ final class GuidedTutorial {
     copyResource(root, "/" + MenuTheme.TUTORIAL_TITLE_ART, MenuTheme.TUTORIAL_TITLE_ART);
     copyResource(root, "/" + MenuTheme.TUTORIAL_TITLE_MUSIC, MenuTheme.TUTORIAL_TITLE_MUSIC);
     for (String id : List.of("new_game", "continue", "settings", "quit")) {
+      String wash = MenuTheme.tutorialWashIcon(id);
+      copyResource(root, "/" + wash, wash);
       String path = MenuTheme.tutorialDockIcon(id);
       copyResource(root, "/" + path, path);
     }
-    String topicMap = "config/ui/tutorial-topics.properties";
-    copyCourse(root, topicMap);
-    Properties topics = new Properties();
-    try (var reader = Files.newBufferedReader(root.resolve(topicMap))) { topics.load(reader); }
-    var icons = new java.util.LinkedHashSet<String>();
-    for (String key : topics.stringPropertyNames()) {
-      if (key.endsWith(".icon")) icons.add(topics.getProperty(key));
-    }
-    for (String id : List.of("fullscreen", "settings", "back")) {
-      icons.add("assets/tutorial/icons/" + id + ".png");
-    }
-    for (String icon : icons) copyResource(root, "/" + icon, icon);
+    copyCourse(root, "config/ui/tutorial-topics.properties");
     copyResource(root, "/assets/tutorial/icons/NOTICE.txt", "assets/tutorial/icons/NOTICE.txt");
+    for (String notice : List.of("Simjot-LICENSE.txt", "Simjot-Icon-LICENSE.md")) {
+      String path = "assets/tutorial/icons/" + notice;
+      copyResource(root, "/" + path, path);
+    }
     Path portrait = root.resolve("assets/tutorial/ginger_normal.png");
     var image = javax.imageio.ImageIO.read(portrait.toFile());
     int size = Math.min(image.getWidth(), image.getHeight());
@@ -65,6 +60,9 @@ final class GuidedTutorial {
     copyCourse(root, "config/facets/tutorial_code.facet");
     copyCourse(root, "scripts/story/tutorial_hub.vns");
     copyCourse(root, "scripts/tutorial/README.md");
+    copy(root, "guided-tutorial/engine-reference.html", "assets/tutorial/engine-reference.html");
+    copyCourse(root, "scripts/tutorial/workbench.txt");
+    copyCourse(root, "scripts/tutorial/examples/GlassDockBar.java");
     for (var lesson : TutorialCatalog.LESSONS) copyCourse(root, lesson.path());
   }
 

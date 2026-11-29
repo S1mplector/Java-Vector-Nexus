@@ -7,6 +7,18 @@
 [bg room]
 [stage clear]
 [show ginger beside_code thoughtful]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Read “1 ticket” and “2 tickets” aloud. What needs to change in the sentence when the count changes?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: The word for the item changes along with the number. Supply the count to the locale formatter so it can select the matching form.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/47_plural_format.vns]
 [set tutorial_excerpt formatted]
 [set ui.dialogueFacet tutorial_code]
@@ -37,8 +49,9 @@ ginger: {lab_books, plural, =0{No notebooks} one{# notebook} other{# notebooks}}
 [flag tutorial_done_47]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_10]
+[goto TutorialHub:study_represent_game_state]
 [end]
 
 @label practice
@@ -49,7 +62,7 @@ ginger: Change the count to three. What do you expect?
 > Three notebooks. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: The explicit match takes precedence before the plural category fallback.
+ginger: Find the form that handles a count larger than one. What happens to the number placeholder inside it?
 [jump practice]
 @label practice_result
 ginger: The explicit match takes precedence before the plural category fallback.
@@ -65,7 +78,7 @@ ginger: Which plural form applies at count 0?
 > The one branch. -> retry
 > Back to topics -> return_hub
 @label retry
-ginger: The explicit match takes precedence before the plural category fallback.
+ginger: Look for a match that names zero explicitly before trying a general plural category.
 [jump check]
 @label correct
 ginger: The explicit match takes precedence before the plural category fallback.

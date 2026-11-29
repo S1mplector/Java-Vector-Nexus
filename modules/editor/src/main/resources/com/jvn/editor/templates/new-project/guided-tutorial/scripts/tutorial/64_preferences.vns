@@ -1,0 +1,74 @@
+# Offer a still alternative
+@scenario tutorial_lesson_64
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Imagine a player turns off animation halfway through the course. Which parts of the next lesson must they still be able to use?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: They need the same information, choices and way back. Test a still cue by following it all the way to the same review question.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
+[set tutorial_source scripts/tutorial/64_preferences.vns]
+[set tutorial_excerpt example]
+[set ui.dialogueFacet tutorial_code]
+ginger: A scene can offer the same information with less movement. Try both motion settings in the topic tree, then replay Dialogue and compare the highlighted phrase.
+# region example
+[if tutorial_still]
+ginger: The ink is {b}dry{/b}.
+[else]
+ginger: The ink is {wave}dry{/wave}.
+[endif]
+# endregion
+> Try it -> practice
+> Check my understanding -> check
+> Back to topics -> return_hub
+@label practice
+[show ginger beside_code thoughtful]
+ginger: Which edit keeps the clue visible to someone who turns motion off?
+> Keep the important word in both branches -> practice_result
+> Put the clue only in the moving branch -> practice_hint
+> Back to topics -> return_hub
+@label practice_hint
+ginger: Read only the still branch. Does it tell the same story?
+[jump practice]
+@label practice_result
+ginger: The word remains available in both versions. Now read the still version on its own and check that you can draw the same conclusion from it.
+[clear ui.dialogueFacet]
+> Check my understanding -> check
+> Replay example -> start
+> Back to topics -> return_hub
+@label check
+[clear ui.dialogueFacet]
+[show ginger guide thoughtful]
+ginger: Which state does the example read?
+> The current mouse position -> retry
+> tutorial_still -> correct
+> Back to topics -> return_hub
+@label retry
+ginger: A scene can offer the same information with less movement.
+[jump check]
+@label correct
+ginger: tutorial_still.
+> Replay example -> start
+> Back to topics -> return_hub
+@label return_hub
+[clear ui.dialogueFacet]
+[if !tutorial_done_64]
+[flag tutorial_done_64]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[stage clear]
+[goto TutorialHub:study_help_the_reader]
+[end]

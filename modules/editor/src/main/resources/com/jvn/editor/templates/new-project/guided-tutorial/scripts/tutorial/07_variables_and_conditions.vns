@@ -9,6 +9,18 @@
 [set ui.dialogueFadeMs 160]
 [stage clear]
 [show ginger beside_code thoughtful]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: A reader collects a pass in one scene and shows it in another. What single piece of information must survive the change of scene?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Whether the reader has the pass. A true-or-false flag is enough for this question. The later scene reads it when choosing what to show.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/07_variables_and_conditions.vns]
 [set tutorial_excerpt unset]
 [set ui.dialogueFacet tutorial_code]
@@ -54,8 +66,9 @@ ginger: The story variable holds the value until a later command changes it.
 [flag tutorial_done_07]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_1]
+[goto TutorialHub:study_decisions_and_control_flow]
 [end]
 
 @label practice
@@ -64,7 +77,7 @@ ginger: The story variable holds the value until a later command changes it.
 [set tutorial_excerpt threshold]
 [set ui.dialogueFacet tutorial_code]
 ginger: Try a numeric condition in the live example. It assigns a score, then adds one before evaluating a threshold. Read those instructions in execution order.
-ginger: Write down three cases for a threshold of two. A score of one should miss, two should pass and three should pass. The middle case distinguishes the two comparison operators.
+ginger: Try scores of 1, 2 and 3. At a threshold of 2, only the middle score tells you whether equality counts.
 ginger: Start each run from a known score. If a second replay starts one point higher than the first, you are testing leftover state as well as the condition.
 ginger: Change the operator from >= to > in the exercise and replay. Watch the value printed by the script alongside the branch it takes.
 @label practice_question

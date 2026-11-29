@@ -7,10 +7,22 @@
 [bg room]
 [stage clear]
 [show ginger beside_code thoughtful]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Two portraits share one position. If you call them both by that position, how will you know which one to move?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Give each displayed portrait a distinct slot name. Then move one and use the other as a reference.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/32_display_slots.vns]
 [set tutorial_excerpt slots]
 [set ui.dialogueFacet tutorial_code]
-ginger: Let's put two portraits at the same position. Named slots let commands address the portraits individually.
+ginger: Put two portraits in one position. Give each a slot name so you can move one without moving the other.
 @label compare
 > Stack both portraits -> stack
 > Back to topics -> return_hub
@@ -37,8 +49,9 @@ narrator: The thoughtful portrait is still there. Swap the two z values and repl
 [flag tutorial_done_32]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_7]
+[goto TutorialHub:study_style_a_scene]
 [end]
 
 @label practice
@@ -49,7 +62,7 @@ ginger: Swap the z values, then hide front. What should still happen?
 > Remove the front slot even if it renders behind rear. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: Layer order and slot addressing are separate; hiding front still removes front.
+ginger: Follow the word front in the hide command. Does swapping two depth values change that word?
 [jump practice]
 @label practice_result
 ginger: Layer order and slot addressing are separate; hiding front still removes front.
@@ -66,7 +79,7 @@ ginger: What identifies the front portrait when both use the same position?
 > Back to topics -> return_hub
 @label retry
 [show ginger guide confused]
-ginger: Position is shared. The slot uniquely identifies the visible instance.
+ginger: Both portraits stand at centre. Which of their names appears only once?
 [jump check]
 @label correct
 ginger: Position is shared. The slot uniquely identifies the visible instance.

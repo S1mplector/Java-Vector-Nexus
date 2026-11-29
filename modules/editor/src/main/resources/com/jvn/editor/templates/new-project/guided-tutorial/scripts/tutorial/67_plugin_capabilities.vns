@@ -1,0 +1,67 @@
+# Declare a tool's capability
+@scenario tutorial_lesson_67
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: A plugin adds an editor tool and a script command. Where could a reader check which features its author says it provides?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Read its declared capabilities. Match each capability to the feature it describes before trying the plugin.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
+[set tutorial_source scripts/tutorial/workbench.txt]
+[set tutorial_excerpt plugin_capabilities]
+[set ui.dialogueFacet tutorial_code]
+ginger: A plugin that adds a tool declares editor.tool. A plugin that handles script commands declares script.command. Read this list before installing an extension.
+> Try it -> practice
+> Check my understanding -> check
+> Back to topics -> return_hub
+@label practice
+[show ginger beside_code thoughtful]
+ginger: A tool now imports a new art format. Which capability describes that addition?
+> asset.importer -> practice_result
+> animation.easing -> practice_hint
+> Back to topics -> return_hub
+@label practice_hint
+ginger: An importer reads files. An easing extension supplies motion curves.
+[jump practice]
+@label practice_result
+ginger: asset.importer describes the new reader. The existing editor tool and the new file importer can be listed separately.
+[clear ui.dialogueFacet]
+> Check my understanding -> check
+> Replay example -> start
+> Back to topics -> return_hub
+@label check
+[clear ui.dialogueFacet]
+[show ginger guide thoughtful]
+ginger: Where can you inspect these declarations before running the plugin?
+> The dialogue textbox -> retry
+> The Plugin Manager -> correct
+> Back to topics -> return_hub
+@label retry
+ginger: A plugin that adds a tool declares editor.tool.
+[jump check]
+@label correct
+ginger: The Plugin Manager.
+> Replay example -> start
+> Back to topics -> return_hub
+@label return_hub
+[clear ui.dialogueFacet]
+[if !tutorial_done_67]
+[flag tutorial_done_67]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[stage clear]
+[goto TutorialHub:study_check_the_host_contract]
+[end]

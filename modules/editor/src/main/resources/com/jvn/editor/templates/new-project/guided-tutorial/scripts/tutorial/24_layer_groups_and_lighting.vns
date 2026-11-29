@@ -9,6 +9,18 @@
 [set ui.dialogueFadeMs 160]
 [stage clear]
 [show ginger guide normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Look at the same portrait in daylight and at dusk. Which detail could you use to tell whether the light is changing your reading of the face?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Follow one edge, such as the cheek against the background. Compare it in both presets before deciding how to adjust the scene.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 ginger: Compare the sprite and background under the default lighting and the {b}dusk{/b} preset. Start by looking at the face and the edge of the sleeve.
 # region apply_dusk
 [stage dusk]
@@ -33,7 +45,7 @@ ginger: That single command applied the preset. The original lighting is back af
 [set tutorial_source scripts/definitions/dusk.stagepreset]
 [set tutorial_excerpt exposure]
 ginger: Open scripts/definitions/dusk.stagepreset in Lighting Studio. Adjust exposure, save and replay. Compare the two lighting states again at the same window size.
-ginger: A stage preset has several independent settings. Exposure changes the background's overall brightness. Tint also has a colour, a strength and a blend mode. The preset file records those separately.
+ginger: Exposure changes the brightness of the background. For a tint, choose a color, strength and blend mode in the stage preset.
 ginger: Pick a neutral part of the background and an edge of the character. Use the same two points in both captures so your comparison is repeatable.
 [clear ui.dialogueFacet]
 > Compare the preset with a control -> practice
@@ -59,8 +71,9 @@ ginger: Use [stage clear]. The next line then renders without the dusk preset.
 [flag tutorial_done_24]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_3]
+[goto TutorialHub:study_surface_and_atmosphere]
 [end]
 
 @label practice

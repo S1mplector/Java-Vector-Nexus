@@ -7,6 +7,18 @@
 [bg room]
 [stage clear]
 [show ginger beside_code thoughtful]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Read “I asked for the blue notebook” aloud twice. How does the meaning change if you stress “blue” and then “notebook”?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: The first reading corrects the colour. The second corrects the object. Choose the word that carries the distinction before you style the line.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/33_text_styles.vns]
 [set tutorial_excerpt markup]
 [set ui.dialogueFacet tutorial_code]
@@ -14,7 +26,7 @@ ginger: See how the same sentence reads when you change where it places the emph
 # region markup
 ginger: I asked for the {b}blue{/b} notebook, {i}please{/i}.
 # endregion
-ginger: Move the bold tags to notebook and rerun the line. Keep please italic. Then check that the next line returns to the normal style.
+ginger: Move bold to notebook. Leave please italic. Read the following line to check where the styling ends.
 > Replay the line -> start
 > Back to topics -> return_hub
 > Practice exercise -> practice
@@ -25,8 +37,9 @@ ginger: Move the bold tags to notebook and rerun the line. Keep please italic. T
 [flag tutorial_done_33]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_7]
+[goto TutorialHub:study_style_a_scene]
 [end]
 
 @label practice
@@ -37,7 +50,7 @@ ginger: Remove the closing bold tag in a disposable copy. What should you inspec
 > Where emphasis ends in the rendered line. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: Keep opening and closing tags paired so styles have an explicit scope.
+ginger: Read past the word you meant to emphasise. Where do the letters return to their usual weight?
 [jump practice]
 @label practice_result
 ginger: Keep opening and closing tags paired so styles have an explicit scope.
@@ -54,7 +67,7 @@ ginger: What changes when you move the bold tags?
 > Back to topics -> return_hub
 @label retry
 [show ginger guide confused]
-ginger: The speaker ID stays the same. Tags affect the text spans they surround.
+ginger: Look at the speaker name above the box, then compare the marked words within the sentence.
 [jump check]
 @label correct
 ginger: The speaker ID stays the same. Tags affect the text spans they surround.

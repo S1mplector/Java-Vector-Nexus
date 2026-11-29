@@ -1,0 +1,67 @@
+# Find the first scene
+@scenario tutorial_lesson_57
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Imagine opening someone else's project for the first time. Which file would tell you where the story begins?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Read the project manifest and follow its entry script path from the project folder. Then find the first line a player can reach.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
+[set tutorial_source scripts/tutorial/workbench.txt]
+[set tutorial_excerpt entry_point]
+[set ui.dialogueFacet tutorial_code]
+ginger: Open jvn.project in the generated Tutorial folder. Read entryVns as a path from that folder. Its first dialogue line is the greeting you saw after the title.
+> Try it -> practice
+> Check my understanding -> check
+> Back to topics -> return_hub
+@label practice
+[show ginger beside_code thoughtful]
+ginger: To try a different opening in a copy of this project, which value would you edit?
+> entryVns -> practice_result
+> The window width -> practice_hint
+> Back to topics -> return_hub
+@label practice_hint
+ginger: Width changes the size of the window. Look for the path ending in .vns.
+[jump practice]
+@label practice_result
+ginger: Changing entryVns changes the starting script. Read the first dialogue in the new file, then start the project and compare it with your prediction.
+[clear ui.dialogueFacet]
+> Check my understanding -> check
+> Replay example -> start
+> Back to topics -> return_hub
+@label check
+[clear ui.dialogueFacet]
+[show ginger guide thoughtful]
+ginger: Where does this entry path start?
+> The user's home folder -> retry
+> The project folder -> correct
+> Back to topics -> return_hub
+@label retry
+ginger: Open jvn.project in the generated Tutorial folder.
+[jump check]
+@label correct
+ginger: The project folder.
+> Replay example -> start
+> Back to topics -> return_hub
+@label return_hub
+[clear ui.dialogueFacet]
+[if !tutorial_done_57]
+[flag tutorial_done_57]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[stage clear]
+[goto TutorialHub:study_find_the_starting_scene]
+[end]

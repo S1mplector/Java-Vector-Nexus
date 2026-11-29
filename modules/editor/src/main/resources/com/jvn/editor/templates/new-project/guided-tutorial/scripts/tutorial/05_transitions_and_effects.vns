@@ -9,6 +9,18 @@
 [set ui.dialogueFadeMs 160]
 [stage clear]
 [show ginger beside_code shy]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Picture a lamp going out. Which part would you change to make the moment of change gentler while keeping the final room equally dark?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Change how long the transition takes. The final lighting is a separate choice. Watch once for the change and once for the final frame.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/05_transitions_and_effects.vns]
 [set tutorial_excerpt fade]
 [set ui.dialogueFacet tutorial_code]
@@ -22,7 +34,7 @@ ginger: This example combines a fade with a change to the {b}dusk{/b} lighting p
 ginger: The fade takes 380 milliseconds with motion enabled. After it finishes, the dusk preset determines the lighting.
 ginger: Compare [transition fade 100] with [transition fade 900]. Keep the preset the same and observe when the new lighting becomes visible.
 ginger: For a second comparison, leave the duration at 380 and change the preset. This time, check the final image.
-ginger: Read the conditional around the fade. With movement enabled the script requests a 380 ms transition. The lighting command sits after the conditional, so the dusk preset is applied on either route.
+ginger: Find the 380 ms fade inside the motion check. Dusk sits below the check, so both routes get the same lighting.
 ginger: Compare the frame during the fade with the frame after it settles. The first shows a change over time. The second shows the stage settings you will keep until another command changes them.
 [stage clear]
 [clear ui.dialogueFacet]
@@ -49,8 +61,9 @@ ginger: The duration is in milliseconds. A value of 1000 gives a one-second fade
 [flag tutorial_done_05]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_2]
+[goto TutorialHub:study_staging_a_shot]
 [end]
 
 @label practice

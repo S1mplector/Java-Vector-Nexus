@@ -7,6 +7,18 @@
 [bg room]
 [stage clear]
 [show ginger beside_code thoughtful]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Two balls hit the same wall at the same speed. What would you measure to compare how much each one bounces?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Compare their movement away from the wall just after impact. Matching the starting conditions makes the difference in rebound visible.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/44_physics_lab.vns]
 [set tutorial_excerpt open_physics]
 [set ui.dialogueFacet tutorial_code]
@@ -23,7 +35,7 @@ ginger: The two circles start with equal velocity and travel toward an identical
 @label compare
 [set tutorial_source scripts/scenes/physics_lab.jes]
 [set tutorial_excerpt restitution]
-ginger: Change the smaller restitution value to 1. Reopen and compare. The world resolves the collision each frame, so the animation comes from the simulation.
+ginger: Set the smaller restitution to 1 and replay the collision. Compare how far each body rebounds.
 [jump lab]
 @label return_hub
 [clear ui.dialogueFacet]
@@ -31,8 +43,9 @@ ginger: Change the smaller restitution value to 1. Reopen and compare. The world
 [flag tutorial_done_44]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_9]
+[goto TutorialHub:study_build_a_walkable_world]
 [end]
 
 @label practice
@@ -43,7 +56,7 @@ ginger: Which comparison isolates restitution?
 > Keep both velocities fixed and change just restitution. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: The rebound coefficient changes the response to collision.
+ginger: If you start one ball faster, it may bounce farther for two reasons. Which starting values can you hold fixed?
 [jump practice]
 @label practice_result
 ginger: The rebound coefficient changes the response to collision.
@@ -59,7 +72,7 @@ ginger: What does restitution control?
 > How many tiles are in the map. -> retry
 > Back to topics -> return_hub
 @label retry
-ginger: The rebound coefficient changes the response to collision.
+ginger: Watch the instant after contact. Which part of the path can a rebound coefficient change?
 [jump check]
 @label correct
 ginger: The rebound coefficient changes the response to collision.

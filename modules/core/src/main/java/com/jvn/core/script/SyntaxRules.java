@@ -7,6 +7,7 @@ import java.util.regex.Pattern;
 
 /** The syntax classes used by both the source editors and in-game Facet code blocks. */
 public enum SyntaxRules {
+  PLAIN(Pattern.compile("(?!)"), match -> ""),
   VNS(Vns.TOKEN_PATTERN, Vns::style),
   JES(Jes.PATTERN, Jes::style),
   PROPERTIES(PropertiesDsl.PROPERTIES_PATTERN, PropertiesDsl::style);

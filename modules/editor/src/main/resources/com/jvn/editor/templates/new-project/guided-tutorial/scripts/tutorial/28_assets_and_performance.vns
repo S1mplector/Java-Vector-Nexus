@@ -9,6 +9,18 @@
 [set ui.dialogueFadeMs 160]
 [stage clear]
 [show ginger beside_code thoughtful]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: You show the same picture twice. What would you look for to see whether the renderer reused earlier work?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Watch the cache counters before each display. A hit on the second display is evidence of reuse. Compare the change between the readings.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/28_assets_and_performance.vns]
 [set tutorial_excerpt cache_poses]
 [set ui.dialogueFacet tutorial_code]
@@ -47,8 +59,9 @@ ginger: Reuse the result when the relevant source, lighting rig and dimensions s
 [flag tutorial_done_28]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_6]
+[goto TutorialHub:study_inspect_the_player_experience]
 [end]
 
 @label practice
@@ -56,7 +69,7 @@ ginger: Reuse the result when the relevant source, lighting rig and dimensions s
 ginger: Start from a fresh runtime and record counters after the first pose settles. Advance to the second pose, record again, then return to the first pose and take a third reading.
 ginger: A new pose may trigger a miss and create an entry. Revisiting it can hit if the relevant entry remains resident. Backgrounds, composites and stage passes can produce other lookups at the same time.
 ginger: Repeat the sequence in the same window at the same size. Then run a separate comparison that changes one lighting input. Keep the pose sequence identical between the two measurements.
-ginger: A higher hit count does not by itself establish a higher frame rate. Record frame timing over the same interval if performance is the question. Inspect the actual image if correctness is the question.
+ginger: Replay the same shot for the same duration. Compare frame times as well as cache hits, and check that the image still looks right.
 @label practice_question
 ginger: Hits rise from 120 to 138 during the measured section. How many hits belong to that interval?
 > 138 distinct assets. -> practice_hint

@@ -9,6 +9,18 @@
 [set ui.dialogueFadeMs 160]
 [stage clear]
 [show ginger beside_code shy]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Think of two consecutive sentences on a page. Should the first still be visible while the second is being read?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: It depends on how you want them read together. A page of narration can hold both. A single dialogue box lets each line take its own turn.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/20_dialogue_presentation.vns]
 [set tutorial_excerpt mode]
 [set ui.dialogueFacet tutorial_code]
@@ -51,8 +63,9 @@ ginger: Set the intended mode explicitly so the following section opens in the c
 [flag tutorial_done_20]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_4]
+[goto TutorialHub:study_words_and_layout]
 [end]
 
 @label practice
@@ -63,7 +76,7 @@ ginger: Set the intended mode explicitly so the following section opens in the c
 ginger: Add a short third paragraph just before the switch back to standard. Advance through all three paragraphs and note how much of the sequence remains on screen.
 ginger: Move that same paragraph below the switch to standard. Its speaker and content are unchanged. Compare the surrounding UI, speaker label and earlier visible text.
 ginger: Follow each route that can leave an NVL section. If one branch jumps over the reset, the next line can inherit a mode you never intended for that branch.
-ginger: When a later scene looks wrong, find the last executed mode command on that particular route. Its location in the file alone does not tell you whether the player reached it.
+ginger: When a scene looks wrong, retrace the route you played. Which mode command did you actually pass last?
 @label practice_question
 ginger: One branch jumps past the switch back to standard. Which state should you inspect on the following line?
 > The locale table. -> practice_hint

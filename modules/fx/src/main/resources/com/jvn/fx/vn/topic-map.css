@@ -40,3 +40,5 @@
 .vn-topic-map .topic-map-lesson:search-excluded { -fx-opacity: .50; }
 .vn-topic-map .topic-map-hub { -fx-background-color: -map-tray-fill; -fx-padding: 10; }
 .vn-topic-map .topic-map-branch, .vn-topic-map .topic-map-hub .label { -fx-font-size: 18px; }
+
+.vn-topic-map .topic-map-group { -fx-font-size: 15px; -fx-font-weight: bold; -fx-padding: 4 8; }

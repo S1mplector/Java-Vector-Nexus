@@ -7,6 +7,18 @@
 [bg room]
 [stage clear]
 [show ginger beside_code thoughtful]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: A tile looks like brick. Is its appearance enough to tell whether the player can walk through it?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Run into it. The drawn tile and the rule that blocks a step serve different purposes. Compare the brick with the neighbouring floor.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/43_tilemap_world.vns]
 [set tutorial_excerpt open_world]
 [set ui.dialogueFacet tutorial_code]
@@ -23,7 +35,7 @@ ginger: The workshop map uses two tiles: floor and brick. Move the green marker 
 @label compare
 [set tutorial_source scripts/scenes/tile_world.jes]
 [set tutorial_excerpt map]
-ginger: Change a brick tile from 1 to -1 in assets/tutorial/labs/walls.csv. Reopen the map and walk through the gap. The collision layer consumes the same data as the image layer.
+ginger: In walls.csv, change a brick tile from 1 to -1. Reopen the map and walk through the gap you made.
 [jump lab]
 @label return_hub
 [clear ui.dialogueFacet]
@@ -31,8 +43,9 @@ ginger: Change a brick tile from 1 to -1 in assets/tutorial/labs/walls.csv. Reop
 [flag tutorial_done_43]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_9]
+[goto TutorialHub:study_build_a_walkable_world]
 [end]
 
 @label practice
@@ -43,7 +56,7 @@ ginger: Replace one brick with -1. What changes?
 > That brick and its collider disappear. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: A collision-enabled layer interprets nonempty tiles as blocked cells.
+ginger: Count the rows and columns before changing one cell. Then try walking through the place where the brick stood.
 [jump practice]
 @label practice_result
 ginger: A collision-enabled layer interprets nonempty tiles as blocked cells.
@@ -59,7 +72,7 @@ ginger: Which CSV layer determines whether a tile blocks movement?
 > The floor layer with collision disabled. -> retry
 > Back to topics -> return_hub
 @label retry
-ginger: A collision-enabled layer interprets nonempty tiles as blocked cells.
+ginger: Find the wall you just walked into. Which layer marks that cell as blocked?
 [jump check]
 @label correct
 ginger: A collision-enabled layer interprets nonempty tiles as blocked cells.

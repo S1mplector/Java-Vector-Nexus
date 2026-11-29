@@ -9,6 +9,18 @@
 [set ui.dialogueFadeMs 160]
 [stage clear]
 [show ginger beside_code thoughtful]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Imagine a doorbell right after a line of dialogue. Would a pause before the bell feel the same as a pause after it?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: A pause before the bell makes you wait for something to happen. A pause after it leaves a moment to react. Listen for which side of the sound is quiet.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/02_narration_and_pacing.vns]
 [set tutorial_excerpt short_wait]
 [set ui.dialogueFacet tutorial_code]
@@ -27,7 +39,7 @@ narrator: {i}Second interval: 800 milliseconds.{/i}
 # endregion
 ginger: Both commands play the same WAV file. The extra 480 milliseconds come from the second {b}wait{/b} command.
 ginger: Change [wait 800] to [wait 100], save the script, and replay. The second chime should now start sooner than the first.
-ginger: Use the click that leaves the interval label as time zero. Reading that label for three seconds adds three seconds to your session, but the following wait still starts at the click.
+ginger: Start the timer when you leave the label. The wait begins with that click, however long you spent reading.
 ginger: Write down the command order for each interval. Both end with the same sound, so the difference between 320 and 800 is 480 milliseconds of scripted delay.
 [clear ui.dialogueFacet]
 > Measure the two waits -> practice
@@ -53,8 +65,9 @@ ginger: A wait takes milliseconds. Use 1000 for one second.
 [flag tutorial_done_02]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_1]
+[goto TutorialHub:study_dialogue_and_timing]
 [end]
 
 @label practice

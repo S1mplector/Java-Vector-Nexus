@@ -1,0 +1,67 @@
+# Share a playable change
+@scenario tutorial_lesson_60
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: A teammate pulls your new scene. The dialogue arrives, but the new portrait is missing. What would you inspect first?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Check whether the changed files include the image as well as the script. The teammate needs both to reproduce your scene.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
+[set tutorial_source scripts/tutorial/workbench.txt]
+[set tutorial_excerpt version_control]
+[set ui.dialogueFacet tutorial_code]
+ginger: A dialogue edit and its new portrait belong together. Inspect the script change and check that the PNG appears in the same change set.
+> Try it -> practice
+> Check my understanding -> check
+> Back to topics -> return_hub
+@label practice
+[show ginger beside_code thoughtful]
+ginger: A teammate can read the new line but sees no portrait. The PNG exists on your machine. Which command helps you spot an untracked file?
+> git status --short -> practice_result
+> git log -1 -> practice_hint
+> Back to topics -> return_hub
+@label practice_hint
+ginger: A commit log lists recorded changes. Status also lists new files.
+[jump practice]
+@label practice_result
+ginger: The short status lists the changed script and an untracked PNG. Once both are included, someone checking out that revision can reproduce the scene.
+[clear ui.dialogueFacet]
+> Check my understanding -> check
+> Replay example -> start
+> Back to topics -> return_hub
+@label check
+[clear ui.dialogueFacet]
+[show ginger guide thoughtful]
+ginger: How can a team check that all required files travelled together?
+> Replay from the author's existing folder -> retry
+> Open the project from a fresh checkout -> correct
+> Back to topics -> return_hub
+@label retry
+ginger: A dialogue edit and its new portrait belong together.
+[jump check]
+@label correct
+ginger: Open the project from a fresh checkout.
+> Replay example -> start
+> Back to topics -> return_hub
+@label return_hub
+[clear ui.dialogueFacet]
+[if !tutorial_done_60]
+[flag tutorial_done_60]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[stage clear]
+[goto TutorialHub:study_share_a_complete_project]
+[end]

@@ -9,6 +9,18 @@
 [set ui.dialogueFadeMs 160]
 [stage clear]
 [show ginger beside_code thoughtful]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Imagine framing a face more tightly. If you double its size and keep the same anchor, which edges might leave the shot?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: The edges farthest from the anchor move farthest. Pick a landmark such as the eyes, then check its position after the change.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/13_camera_and_staging.vns]
 [set tutorial_excerpt framing]
 [set ui.dialogueFacet tutorial_code]
@@ -26,7 +38,7 @@ timeline {
 ginger: The target in both tracks is {b}ginger{/b}. Scale makes the sprite larger. The X and Y offsets adjust where the enlarged sprite lands.
 ginger: Keep the scale at 1.16. In Puppeteer, change only the horizontal offset and check where the eyes land relative to the centre.
 ginger: Now set the offset to zero. Compare the space above the head and the overlap with the dialogue box at the same window size.
-ginger: Scaling changes the distance between features on the sprite. Moving shifts those features together. Pick two landmarks, such as the eyes and collar, and track both against the frame.
+ginger: Watch my eyes and collar. A move shifts them together. A scale changes the distance between them.
 ginger: The example pairs a 1.16 scale with an offset. The scale enlarges the face. The offset brings the enlarged drawing into the intended part of the frame.
 [clear ui.dialogueFacet]
 > Frame the eyes at two scales -> practice
@@ -52,8 +64,9 @@ ginger: The offset adjusts the framing as the sprite grows. You can change the c
 [flag tutorial_done_13]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_2]
+[goto TutorialHub:study_staging_a_shot]
 [end]
 
 @label practice

@@ -7,6 +7,18 @@
 [bg room]
 [stage clear]
 [show ginger beside_code thoughtful]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Your exported game opens a window. What tiny scene would demonstrate that more than the window survived the export?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Use one known line, picture and sound. Running that scene from the package checks three assets you can recognise.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/42_release_smoke_check.vns]
 [set tutorial_excerpt probe]
 [set ui.dialogueFacet tutorial_code]
@@ -22,7 +34,7 @@ ginger: A release check should exercise your entry point and packaged assets. He
 [sfx assets/tutorial/welcome.wav]
 # endregion
 ginger: You should see the room and my thoughtful sprite, and hear a cue. Now run the exported build and try the same exercise.
-ginger: Open the topic map, play this probe, save, close the game and load the save. You have checked navigation, assets and persistence in the build players receive.
+ginger: Save during this probe, close the exported game, then load the save. Check that you return to the same line with its artwork.
 > Run the probe again -> probe
 > Back to topics -> return_hub
 @label return_hub
@@ -31,8 +43,9 @@ ginger: Open the topic map, play this probe, save, close the game and load the s
 [flag tutorial_done_42]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_8]
+[goto TutorialHub:study_check_the_player_view]
 [end]
 
 @label practice
@@ -43,7 +56,7 @@ ginger: The sprite loads but you hear no cue. Which check narrows it down?
 > Check the effect volume and the packaged WAV path. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: Use the same effect settings in the editor and package, then verify the asset path.
+ginger: The portrait has already appeared. Which settings and which file are involved in the missing sound?
 [jump practice]
 @label practice_result
 ginger: Use the same effect settings in the editor and package, then verify the asset path.
@@ -60,7 +73,7 @@ ginger: Which check exercises the exported build?
 > Back to topics -> return_hub
 @label retry
 [show ginger guide confused]
-ginger: The package must resolve its runtime assets and navigation.
+ginger: Imagine the WAV file exists in your editor and was left out of the export. Which check would catch that?
 [jump check]
 @label correct
 ginger: The package must resolve its runtime assets and navigation.

@@ -1,0 +1,67 @@
+# Paint inside the pencil lines
+@scenario tutorial_lesson_54
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Imagine laying transparent pencil lines over a wet wash. Which layer should be painted last if the lines must stay crisp?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Paint the pencil drawing over the pigment. Follow the two draw calls in order and look at the edge of the lifted icon.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
+[set tutorial_source scripts/tutorial/examples/GlassDockBar.java]
+[set tutorial_excerpt brush]
+[set ui.dialogueFacet tutorial_code]
+ginger: The dock keeps two pictures for each button. One holds the pencil lines. The other holds pigment shaped to fit inside them. Look at the order in the Java painter.
+> Try it -> practice
+> Check my understanding -> check
+> Back to topics -> return_hub
+@label practice
+[show ginger beside_code thoughtful]
+ginger: The clip grows from left to right as the icon lifts. The drawing after the clip is restored is visible at every stage. Which layer is that?
+> The pencil drawing -> practice_result
+> The watercolor wash -> practice_hint
+> Back to topics -> return_hub
+@label practice_hint
+ginger: Trace the last drawImage call. It reads the ink image.
+[jump practice]
+@label practice_result
+ginger: The pencil outline is the final layer. As the brush uncovers more pigment, you can still follow the same uninterrupted pencil edge.
+[clear ui.dialogueFacet]
+> Check my understanding -> check
+> Replay example -> start
+> Back to topics -> return_hub
+@label check
+[clear ui.dialogueFacet]
+[show ginger guide thoughtful]
+ginger: Which change would make the paint spill outside the icon?
+> Changing the button label -> retry
+> Replacing the shaped wash with a solid square -> correct
+> Back to topics -> return_hub
+@label retry
+ginger: The dock keeps two pictures for each button.
+[jump check]
+@label correct
+ginger: Replacing the shaped wash with a solid square.
+> Replay example -> start
+> Back to topics -> return_hub
+@label return_hub
+[clear ui.dialogueFacet]
+[if !tutorial_done_54]
+[flag tutorial_done_54]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[stage clear]
+[goto TutorialHub:study_read_the_dock_painter]
+[end]

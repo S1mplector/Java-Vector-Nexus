@@ -1,0 +1,81 @@
+# region keyboard_focus
+int index = menu.getSelected();
+if (index >= 0 && menu.isItemEnabled(index)) {
+    menu.activateSelected();
+}
+# endregion
+
+# region entry_point
+type=vn
+entryVns=scripts/story/tutorial_hub.vns
+# endregion
+
+# region story_arcs
+arc T01_Dialogue script "scripts/tutorial/01_dialogue_basics.vns"
+[goto T01_Dialogue:start]
+# endregion
+
+# region version_control
+git status --short
+git diff -- scripts/story/tutorial_hub.vns
+git diff --cached --stat
+# endregion
+
+# region menu_actions
+item.new_game.label=Start tutorial
+item.new_game.icon=assets/tutorial/icons/new_entry.png
+# endregion
+
+# region plugin_identity
+"id": "dev.example.greeter",
+"name": "Greeter",
+"entrypoint": "dev.example.greeter.GreeterPlugin"
+# endregion
+
+# region plugin_api
+dependencies {
+    compileOnly(project(":plugin-api"))
+}
+# endregion
+
+# region plugin_capabilities
+"capabilities": ["editor.tool", "script.command"]
+# endregion
+
+# region plugin_versions
+"jvnApi": ">=1.0.0 <2.0.0"
+# endregion
+
+# region frame_clock
+double seconds = deltaMs / 1000.0;
+x += 60.0 * seconds;
+# endregion
+
+# region performance_hud
+F3     Toggle the runtime performance HUD
+Draws  Drawing work during a frame
+Relights  Stage-lighting recomposites
+# endregion
+
+# region platform_scope
+./gradlew :android-runtime:test
+./gradlew :ios-runtime:test
+# endregion
+
+# region portable_bundle
+./gradlew assembleJvnGamePortableCurrent -PjvnGameProject=../Tutorial
+./gradlew assembleJvnGameBundledRuntimeCurrent -PjvnGameProject=../Tutorial
+# endregion
+
+# region native_targets
+./gradlew packageJvnGameNativeCurrent -PjvnGameProject=../Tutorial -PjvnNativePackageType=dmg
+# endregion
+
+# region release_receipt
+secrets:
+  JVN_RECEIPT_BASE64: ${{ secrets.JVN_RECEIPT_BASE64 }}
+# endregion
+
+# region check_payload
+<game-launcher> --jvn-verify-package
+# endregion

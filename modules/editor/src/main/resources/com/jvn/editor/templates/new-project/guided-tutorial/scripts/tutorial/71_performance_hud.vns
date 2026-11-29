@@ -1,0 +1,67 @@
+# Read the performance HUD
+@scenario tutorial_lesson_71
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: A lighting change seems expensive. Which two observations would make a fair comparison?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Measure the same scene at rest and after the lighting change. Keep the camera and other effects steady while comparing the HUD counters.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
+[set tutorial_source scripts/tutorial/workbench.txt]
+[set tutorial_excerpt performance_hud]
+[set ui.dialogueFacet tutorial_code]
+ginger: Open the runtime performance HUD with F3. Watch one scene at rest, then change the lighting. Compare the draw and relight counts under the same conditions.
+> Try it -> practice
+> Check my understanding -> check
+> Back to topics -> return_hub
+@label practice
+[show ginger beside_code thoughtful]
+ginger: A lighting edit makes Relights rise. Which comparison will tell you most about that edit?
+> Replay the same shot with and without the edit -> practice_result
+> Compare two unrelated game scenes -> practice_hint
+> Back to topics -> return_hub
+@label practice_hint
+ginger: Use the same camera position, characters and timing.
+[jump practice]
+@label practice_result
+ginger: Keeping the shot fixed makes the change in the counter easier to interpret. Repeat both runs before attributing a persistent difference to the lighting edit.
+[clear ui.dialogueFacet]
+> Check my understanding -> check
+> Replay example -> start
+> Back to topics -> return_hub
+@label check
+[clear ui.dialogueFacet]
+[show ginger guide thoughtful]
+ginger: Which observation measures the player's frame rate?
+> The size of the game's ZIP -> retry
+> The FPS reading during play -> correct
+> Back to topics -> return_hub
+@label retry
+ginger: Open the runtime performance HUD with F3.
+[jump check]
+@label correct
+ginger: The FPS reading during play.
+> Replay example -> start
+> Back to topics -> return_hub
+@label return_hub
+[clear ui.dialogueFacet]
+[if !tutorial_done_71]
+[flag tutorial_done_71]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[stage clear]
+[goto TutorialHub:study_measure_and_deploy]
+[end]

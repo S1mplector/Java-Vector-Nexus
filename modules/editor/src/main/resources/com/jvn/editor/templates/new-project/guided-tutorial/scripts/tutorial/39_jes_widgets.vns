@@ -7,6 +7,18 @@
 [bg room]
 [stage clear]
 [show ginger beside_code thoughtful]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Picture a slider and a Return button. Which one should respond while your mouse is moving, and which one needs a deliberate activation?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: A slider changes as you drag. A button can show hover feedback before you activate it. Try the two gestures separately.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/39_jes_widgets.vns]
 [set tutorial_excerpt push_widgets]
 [set ui.dialogueFacet tutorial_code]
@@ -23,7 +35,7 @@ ginger: Drag the slider and hover over Return in this JES scene. Click the butto
 @label compare
 [set tutorial_source scripts/scenes/widgets.jes]
 [set tutorial_excerpt slider]
-ginger: Change the slider default from 25 to 50 in widgets.jes and reopen it. The button's appearance and its return action can be edited independently.
+ginger: In widgets.jes, change the slider default to 50. Reopen the scene and compare the new value with the old value of 25.
 [jump lab]
 @label return_hub
 [clear ui.dialogueFacet]
@@ -31,8 +43,9 @@ ginger: Change the slider default from 25 to 50 in widgets.jes and reopen it. Th
 [flag tutorial_done_39]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_8]
+[goto TutorialHub:study_controls_and_navigation]
 [end]
 
 @label practice
@@ -43,7 +56,7 @@ ginger: Set value to 50 with the same min and max. What should you see?
 > The knob starts at the midpoint. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: The initial value changes the starting knob position. The range is still 0 to 100.
+ginger: Sketch the numbers 0, 50 and 100 on a line. Which of those numbers changed in the configuration?
 [jump practice]
 @label practice_result
 ginger: The initial value changes the starting knob position. The range is still 0 to 100.
@@ -60,7 +73,7 @@ ginger: Which component sets the current slider value?
 > Back to topics -> return_hub
 @label retry
 [show ginger guide confused]
-ginger: The slider defines min, max and value. Labels present text.
+ginger: Look for the component that owns both bounds. Does the text label have a minimum or maximum?
 [jump check]
 @label correct
 ginger: The slider defines min, max and value. Labels present text.

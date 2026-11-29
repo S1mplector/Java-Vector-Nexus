@@ -9,6 +9,18 @@
 [set ui.dialogueFadeMs 160]
 [stage clear]
 [show ginger beside_code thoughtful]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Imagine me saying “Oh, you came” twice. What could you change to make the second greeting sound surprised, while keeping every word?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Change the expression on my face. Holding the text and position steady makes the expression easier to read.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/03_expressions_and_characters.vns]
 [set tutorial_excerpt expressions]
 [set ui.dialogueFacet tutorial_code]
@@ -27,7 +39,7 @@ ginger: Expression sample.
 ginger: This time the script selected {b}confused{/b}. Open scripts/definitions/characters.vns to see which PNG that name loads.
 ginger: Try replacing confused with normal in the last show command. Leave the ID and position alone so you can compare the poses in place.
 ginger: A show command answers three questions in order. Which character owns the art? Where should the engine draw it? Which expression should it take from that character's declarations?
-ginger: Compare the two identical “Expression sample” lines. Look at the eyes and mouth on each advance. A different expression can change the drawing without changing the speaker name or stage position.
+ginger: Watch my eyes and mouth on each “Expression sample” line. My face changes while my name and position stay the same.
 [clear ui.dialogueFacet]
 > Trace a pose to its PNG -> practice
 > Review question -> check
@@ -52,8 +64,9 @@ ginger: Use the same character and position in the next show command, then suppl
 [flag tutorial_done_03]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_2]
+[goto TutorialHub:study_cast_and_scenery]
 [end]
 
 @label practice

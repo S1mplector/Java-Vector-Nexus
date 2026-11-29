@@ -9,6 +9,18 @@
 [set ui.dialogueFadeMs 160]
 [stage clear]
 [show ginger guide thoughtful]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Pick a fixed edge in the room. If I walk to the right, how could you tell whether I moved or the whole view moved?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Compare my position with that edge. A still background gives you a reference for the sprite's start and end points.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 ginger: Watch my position relative to the background. This example moves the sprite from {b}guide{/b} to {b}rightmark{/b} and back.
 [if !tutorial_still]
 # region move
@@ -63,8 +75,9 @@ ginger: A named character position defines the destination. The background has i
 [flag tutorial_done_08]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_2]
+[goto TutorialHub:study_staging_a_shot]
 [end]
 
 @label practice
@@ -72,7 +85,7 @@ ginger: A named character position defines the destination. The background has i
 [set tutorial_source scripts/tutorial/08_character_movement.vns]
 [set tutorial_excerpt move]
 [set ui.dialogueFacet tutorial_code]
-ginger: Set the first move to 1,000 ms and leave its wait at 740 ms. Watch the cue at the end of the wait. The script can reach that cue about 260 ms before the requested travel time is over.
+ginger: Give the move 1,000 ms and the wait 740 ms. Watch for the cue about 260 ms before the sprite arrives.
 ginger: Then set the wait to 1,250 ms. The nominal travel time is still one second. The extra quarter second now sits between arrival and the next instruction.
 ginger: Keep duration and wait fixed and compare two easing curves. Watch the sprite at the beginning, midpoint and end. The endpoints can match while the distribution of speed changes.
 ginger: For a reduced-motion check, follow the still route and count advances. The player should reach the same exercise without a wait intended only to cover motion.

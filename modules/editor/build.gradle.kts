@@ -85,7 +85,33 @@ val whiteTutorialBackgrounds = tasks.register("generateWhiteTutorialBackgrounds"
   }
 }
 
+val tutorialReference = tasks.register("generateTutorialReference") {
+  val docs = rootProject.file("docs")
+  val pages = fileTree(docs) { include("**/*.md") }
+  val reader = layout.projectDirectory.dir("src/tutorial-reference")
+  val output = layout.buildDirectory.file("generated/tutorial-reference/engine-reference.html")
+  inputs.files(pages).withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.dir(reader)
+  outputs.file(output)
+  doLast {
+    val texts = pages.files.sorted().associate { "docs/" + it.relativeTo(docs).invariantSeparatorsPath to it.readText() }
+    val json = groovy.json.JsonOutput.toJson(texts).replace("<", "\\u003c")
+    val license = reader.file("vendor/LICENSE").asFile.readText()
+    val markdown = reader.file("vendor/markdown-it.min.js").asFile.readText()
+    val html = reader.file("index.html").asFile.readText()
+      .replace("/* MARKDOWN_LIBRARY */", "/* $license */\n$markdown")
+      .replace("/* ENGINE_PAGES */", json)
+    output.get().asFile.apply { parentFile.mkdirs(); writeText(html) }
+  }
+}
+
 tasks.named<ProcessResources>("processResources") {
+  from(tutorialReference) {
+    into("com/jvn/editor/templates/new-project/guided-tutorial")
+  }
+  from(project(":fx").file("src/main/java/com/jvn/fx/menu/GlassDockBar.java")) {
+    into("com/jvn/editor/templates/new-project/guided-tutorial/scripts/tutorial/examples")
+  }
   from(whiteTutorialBackgrounds)
   from(rootProject.file("misc/demo-assets")) {
     exclude("demo_bg/**")

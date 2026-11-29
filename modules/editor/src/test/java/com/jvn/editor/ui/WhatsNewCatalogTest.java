@@ -18,7 +18,7 @@ class WhatsNewCatalogTest {
   }
 
   @Test
-  void currentReleaseContainsCuratedDetailedNotes() {
+  void assetLabelingReleaseContainsCuratedDetailedNotes() {
     WhatsNewCatalog.Release release = WhatsNewCatalog.forVersion("v0.5.0");
 
     assertTrue(release.curated());
@@ -26,6 +26,13 @@ class WhatsNewCatalogTest {
     assertTrue(release.summary().contains("asset labeling"));
     assertEquals(4, release.sections().size());
     assertTrue(release.sections().get(0).title().contains("asset labels"));
+  }
+
+  @Test
+  void packagedEngineHasCuratedNotes() throws java.io.IOException {
+    String version = com.jvn.licensing.LicenseTerms.applicationVersion();
+    var release = WhatsNewCatalog.forVersion("v" + version);
+    assertTrue(release.curated(), "Missing release notes for " + version);
   }
 
   @Test

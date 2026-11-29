@@ -13,6 +13,18 @@
 [set ui.dialogueFacet tutorial_code]
 # region opening_pose
 [show ginger beside_code angry]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: A player says “Ginger looked wrong.” What could you ask them to do that would let you see the very same frame?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Start from a known place and repeat their choices in order. Write down the first line where the face differs from what you expected.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 # endregion
 ginger: To report an incorrect expression, record the script, the line, the route you followed and what you expected to see.
 narrator: {i}Example: in 12_best_practices.vns, the opening line shows angry. I expected the normal pose. I entered from Testing and editor tools.{/i}
@@ -23,7 +35,7 @@ ginger: That gives another person a repeatable starting point. They can compare 
 # endregion
 ginger: Try changing the second show command to annoyed. Run from the beginning and note the first line where the change becomes visible.
 ginger: Now preview directly at that line. If the results differ, include the preceding commands or choices in your report.
-ginger: Separate what you intended to see from what the run actually showed. “The second line shows annoyed after entering through Testing” gives someone a route, a checkpoint and an observable result.
+ginger: Give someone a route and a visible checkpoint. Try: “Open Testing. Advance twice. Ginger should look annoyed on the second line.”
 ginger: If a direct preview and a full run disagree, walk backwards from the first different frame. A preceding show command or branch can supply state that the preview did not reach.
 [clear ui.dialogueFacet]
 > Narrow down a wrong expression -> practice
@@ -49,8 +61,9 @@ ginger: Include the script, source line and preceding choice. Add the expected a
 [flag tutorial_done_12]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_6]
+[goto TutorialHub:study_reproduce_and_test]
 [end]
 
 @label practice

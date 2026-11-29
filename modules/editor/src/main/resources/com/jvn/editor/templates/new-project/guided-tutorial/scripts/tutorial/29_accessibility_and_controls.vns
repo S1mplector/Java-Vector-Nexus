@@ -9,6 +9,18 @@
 [set ui.dialogueFadeMs 160]
 [stage clear]
 [show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Imagine freezing every moving highlight. How would a reader still know which word matters?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Keep a still cue such as bold text or a distinct colour. Compare the two versions and check that you can find the same word.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/29_accessibility_and_controls.vns]
 [set tutorial_excerpt motion]
 [set ui.dialogueFacet tutorial_code]
@@ -58,8 +70,9 @@ ginger: Both modes should expose the same information, choices and completion pa
 [flag tutorial_done_29]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_6]
+[goto TutorialHub:study_inspect_the_player_experience]
 [end]
 
 @label practice
@@ -68,7 +81,7 @@ ginger: Both modes should expose the same information, choices and completion pa
 [set tutorial_excerpt motion]
 [set ui.dialogueFacet tutorial_code]
 ginger: Run the movement comparison with animation enabled. Use the keyboard throughout. Record the selected option, where you regain control and which review choices are available.
-ginger: Choose reduced motion in Progress and motion. Repeat the same route and compare those observations. The sprite can remain still while the logical outcome and usable controls stay the same.
+ginger: Choose reduced motion in Progress and motion. Replay the same route. You should reach the same choice with a still sprite.
 ginger: Check timing as well as space. If the visual motion disappears but the player must still sit through the travel delay, inspect whether its matching wait was left outside the conditional.
 ginger: Finally replay after changing the preference back. Test both directions so an earlier still or animated setting cannot mask a missing initialization.
 @label practice_question

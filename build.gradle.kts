@@ -49,7 +49,7 @@ interface JvnInjectedExecOperations {
 }
 
 val jvnGroup = (findProperty("jvnGroup") as String?) ?: "com.jvn"
-val jvnVersion = (findProperty("jvnVersion") as String?) ?: "0.9.6"
+val jvnVersion = providers.gradleProperty("jvnVersion").get()
 val jvnBuildDirOverride = (findProperty("jvnBuildDir") as String?)
   ?.trim()
   ?.takeIf { it.isNotBlank() }
@@ -212,6 +212,7 @@ val jvnGameTargets = listOf(
   JvnGameTarget("macos-aarch64", "MacosAarch64", "mac-aarch64", false)
 )
 val jvnGameRuntimeProjectPaths = listOf(
+  ":render-api",
   ":branding",
   ":core",
   ":plugin-api",

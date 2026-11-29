@@ -27,6 +27,7 @@ import javafx.scene.text.TextAlignment;
 final class DockMenuPresentation implements AutoCloseable {
   private final FxImageEffectCache effects = new FxImageEffectCache();
   private final FxTextMetrics textMetrics = new FxTextMetrics();
+  private TutorialDock tutorial;
   private Image titleImage;
   private Image engineWordmark;
   private String titleKey;
@@ -73,7 +74,19 @@ final class DockMenuPresentation implements AutoCloseable {
     return value != null && Math.abs(value - expected) < 0.000001;
   }
 
-  int hover(MainMenuScene scene, double w, double h, double x, double y) {
+  private boolean usesSimjotDock(MainMenuScene scene, MenuTheme theme) {
+    if (!theme.isTutorialDock() || scene.getItemCount() == 0) return false;
+    if (hasLegacyTutorialRows(scene)) return true;
+    for (int i = 0; i < scene.getItemCount(); i++)
+      if (MenuRenderer.explicitItemRect(scene.getItem(i), 0, 100, 100) != null) return false;
+    return true;
+  }
+
+  int hover(MainMenuScene scene, MenuTheme theme, Function<String, Image> loader, double w, double h, double x, double y) {
+    if (usesSimjotDock(scene, theme)) {
+      if (tutorial == null || !tutorial.matches(scene)) tutorial = new TutorialDock(scene, theme, loader);
+      return tutorial.hover(w, h, x, y);
+    }
     boolean useProjectBounds = !hasLegacyTutorialRows(scene);
     for (int i = 0; i < scene.getItemCount(); i++) {
       Bounds b = itemBounds(scene, i, w, h, useProjectBounds);
@@ -127,6 +140,13 @@ final class DockMenuPresentation implements AutoCloseable {
       gc.fillText(subtitle, w / 2, h * (showVersion ? .61 : .53), w * .88);
     }
 
+    if (usesSimjotDock(scene, theme)) {
+      if (tutorial == null || !tutorial.matches(scene)) tutorial = new TutorialDock(scene, theme, loadIcon);
+      tutorial.draw(gc, w, h, theme.isMenuMotion(), boundsListener);
+      drawHint(gc, scene, theme, w, h, fontScale);
+      gc.restore();
+      return;
+    }
     if (count > 0) {
       Bounds first = bounds(0, count, w, h), last = bounds(count - 1, count, w, h);
       double trayWidth = last.x() + last.width() - first.x() + 32;
@@ -178,10 +198,14 @@ final class DockMenuPresentation implements AutoCloseable {
       gc.fillText(scene.getDisplayItems()[i], cx, y + b.height() * .78, b.width() - 16);
     }
     gc.setGlobalAlpha(layerOpacity);
+    drawHint(gc, scene, theme, w, h, fontScale);
+    gc.restore();
+  }
+
+  private static void drawHint(GraphicsContext gc, MainMenuScene scene, MenuTheme theme, double w, double h, double fontScale) {
     gc.setFill(theme.getHintColor()); gc.setFont(Font.font(theme.interfaceFontFamily("SansSerif"), 13 * fontScale));
     String hint = scene.getDisplayHints();
     if (hint != null) gc.fillText(hint, w / 2, h * .94, w * .9);
-    gc.restore();
   }
 
   private void drawEngineVersion(GraphicsContext gc, MenuTheme theme, double w, double h, double fontScale) {
@@ -218,6 +242,6 @@ final class DockMenuPresentation implements AutoCloseable {
     }
   }
 
-  void clear() { titleImage = null; titleKey = null; effects.clear(); textMetrics.clear(); previousTime = 0; }
+  void clear() { tutorial = null; titleImage = null; titleKey = null; effects.clear(); textMetrics.clear(); previousTime = 0; }
   @Override public void close() { clear(); effects.close(); }
 }

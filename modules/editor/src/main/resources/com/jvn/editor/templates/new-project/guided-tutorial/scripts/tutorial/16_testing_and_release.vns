@@ -9,6 +9,18 @@
 [set ui.dialogueFadeMs 160]
 [stage clear]
 [show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: A scene plays on the author's machine. How could you tell if its sound is coming from the exported game or from a file left in the workspace?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Extract the game somewhere else and start its own launcher. Listen at the known cue. That checks the copy someone else will receive.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/06_audio_and_music.vns]
 [set tutorial_excerpt before]
 [set ui.dialogueFacet tutorial_code]
@@ -43,15 +55,16 @@ ginger: Run the extracted package. Getting to the title screen verifies startup;
 [flag tutorial_done_16]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_6]
+[goto TutorialHub:study_reproduce_and_test]
 [end]
 
 @label practice
 [show ginger guide thoughtful]
 ginger: Build into an empty destination. Extract the result into another directory and launch that copy. Record the build or package filename so another tester can repeat the same run.
 ginger: Open the sound lesson from its topic menu. Confirm the expected pose, then listen for each sound on its intended advance. A visible first frame covers only part of this test.
-ginger: If the sound is missing, find the exact path in the packaged script and compare it with the archive entry, including case and extension. Confirm the archive contains the edit you think you built.
+ginger: If you hear silence, compare the script path with the filename inside the archive. Check capital letters and the file extension.
 ginger: Run branch A from a fresh entry, then replay and run B. Record each result and the category you return to. A package can start correctly and still have one broken route.
 @label practice_question
 ginger: The editor plays a changed clip but the extracted build plays the old one. What should you compare first?

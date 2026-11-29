@@ -9,6 +9,18 @@
 [set ui.dialogueFadeMs 160]
 [stage clear]
 [show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Should a knock interrupt a speaker or answer them? Think about where you would place the sound for each reading.
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Play it before the line and the speaker can react to it. Put it after the line and the knock can feel like a reply. Keep the sound file the same.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/06_audio_and_music.vns]
 [set tutorial_excerpt before]
 [set ui.dialogueFacet tutorial_code]
@@ -25,7 +37,7 @@ ginger: The second sound will be triggered when you advance past this line.
 # endregion
 ginger: A dialogue line waits for input. Moving an sfx command across that line changes which click triggers the sound.
 ginger: Try using another short WAV in the second sfx command. Keep the first one as a reference. If only one plays, check the new path and filename.
-ginger: Trace the order in the source panel. A sound placed above a dialogue line can start as that line opens. A sound below it waits for the player to finish that line and advance.
+ginger: A sound above a line starts as the line opens. Move it below the line and listen again. Now it waits for your click.
 ginger: You can use the same WAV for both tests. This isolates the effect of moving the command from changes in volume, duration or leading silence in the file.
 [clear ui.dialogueFacet]
 > Put sound on the correct click -> practice
@@ -51,8 +63,9 @@ ginger: Use sfx with the path to the audio file.
 [flag tutorial_done_06]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_3]
+[goto TutorialHub:study_sound_and_timing]
 [end]
 
 @label practice

@@ -9,6 +9,18 @@
 [set ui.dialogueFadeMs 160]
 [stage clear]
 [show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Imagine an actor takes two steps and then bows. Which poses would you mark on a timeline before worrying about the motion between them?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Mark the starting position, the arrival and the deepest point of the bow. Those moments give you places to check the timing.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/09_puppeteer_timeline.vns]
 [set tutorial_excerpt timeline]
 [set ui.dialogueFacet tutorial_code]
@@ -52,8 +64,9 @@ ginger: Both tracks target ginger. Each track can have its own duration and easi
 [flag tutorial_done_09]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_3]
+[goto TutorialHub:study_sound_and_timing]
 [end]
 
 @label practice
@@ -61,7 +74,7 @@ ginger: Both tracks target ginger. Each track can have its own duration and easi
 [set tutorial_source scripts/tutorial/09_puppeteer_timeline.vns]
 [set tutorial_excerpt timeline]
 [set ui.dialogueFacet tutorial_code]
-ginger: Shorten only scale to 320 ms. At 320 ms the scale has reached its target while the move still has about half its duration left. The easing curve determines where the moving sprite is at that time.
+ginger: Set scale to 320 ms. When it finishes, the move still has 320 ms to run. Watch where the easing curve puts the sprite.
 ginger: Change the scale target to 1.0 on both axes. Leave its duration and the move unchanged. This gives you a position-only visual comparison without rearranging the timeline.
 ginger: Next change only sx. Watch a feature with a familiar shape, such as an eye. Unequal horizontal and vertical scale changes its proportions.
 ginger: Return both axes to 1.08. Compare the final frame with your original and the intermediate frames with the shortened-scale version.

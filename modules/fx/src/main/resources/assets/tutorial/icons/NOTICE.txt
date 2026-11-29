@@ -1,4 +1,14 @@
-Hand-drawn tutorial icons from Simjot.
-Copyright (c) 2024–2025 Ilgaz Mehmetoğlu.
-Source: https://github.com/S1mplector/Simjot/tree/6cc360eb15e235584a1863460abd8b13c1f6c97d/Simjot/src/main/resources/img/icons/original
-Original PNGs reused with the project owner’s permission for the JVN tutorial.
+Pencil icon artwork by Lightning Draws (@LightningTheAn1).
+https://x.com/LightningTheAn1
+
+The four tutorial title actions use new_entry.png, open_folder.png,
+settings.png and exit.png. Simjot distributed these drawings with its
+Icon Assets Exception. See Simjot-Icon-LICENSE.md for the upstream terms.
+The watercolor overlays are generated for JVN.
+Icon source and license:
+https://github.com/S1mplector/Simjot/blob/82807343836c70367e473474cc3708b13b6a115e/LICENSE.md
+
+The dock uses Java2D layout, hover animation and painting code adapted from
+Simjot GlassDockBar by Ilgaz Mehmetoğlu, with the project owner's permission.
+The original source notice is in Simjot-LICENSE.txt.
+https://github.com/S1mplector/Simjot/blob/6cc360eb15e235584a1863460abd8b13c1f6c97d/Simjot/src/main/ui/components/dock/GlassDockBar.java

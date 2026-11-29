@@ -7,10 +7,22 @@
 [bg room]
 [stage clear]
 [show ginger beside_code thoughtful]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: A player finishes a chapter, then starts a new game. Should the chapter badge still be unlocked?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: If the badge belongs to the player's profile, store it persistently. Keep a single run's temporary choices in that run's state.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/34_profile_state.vns]
 [set tutorial_excerpt record]
 [set ui.dialogueFacet tutorial_code]
-ginger: A regular variable belongs to the current run and its saves. Use a persistent key for a milestone you want to read from a fresh run.
+ginger: A save remembers the variables for that run. Use a persistent key for a milestone that a new game should remember.
 @label lab
 > Record a tutorial stamp -> record
 > Read the stored stamp -> read_stamp
@@ -41,8 +53,9 @@ ginger: The example key is gone. Try reading the stamp again.
 [flag tutorial_done_34]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_7]
+[goto TutorialHub:study_state_and_shared_rules]
 [end]
 
 @label practice
@@ -53,7 +66,7 @@ ginger: How do you remove just the example stamp?
 > Clear the key tutorial_lab_stamp. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: Clear the single persistent key and replay Read the stored stamp.
+ginger: Imagine a player also unlocked three other badges. Which operation would leave those three alone?
 [jump practice]
 @label practice_result
 ginger: Clear the single persistent key and replay Read the stored stamp.
@@ -70,7 +83,7 @@ ginger: Which store can retain a stamp from a fresh run?
 > Back to topics -> return_hub
 @label retry
 [show ginger guide confused]
-ginger: The persistent store is scoped to the game profile, independent of a save slot.
+ginger: Start a fresh run without loading a slot. Where could a value that survives that step have been stored?
 [jump check]
 @label correct
 ginger: The persistent store is scoped to the game profile, independent of a save slot.

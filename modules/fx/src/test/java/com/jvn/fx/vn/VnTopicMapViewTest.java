@@ -45,7 +45,9 @@ class VnTopicMapViewTest {
         dialogue.completed=done_dialogue
         branching.title=Branching
         visuals.title=Visuals
-        visuals.lessons=images
+        visuals.groups=scenery
+        scenery.title=Scenery
+        scenery.lessons=images
         images.title=Images
         """);
     var scene = new VnScene(new VnScriptParser().parseFromString("""
@@ -60,6 +62,9 @@ class VnTopicMapViewTest {
         > Branching -> branching
         > Back -> topics
         @label visuals
+        > Scenery -> scenery
+        > Back -> topics
+        @label scenery
         > Images -> images
         > Back -> topics
         @label dialogue
@@ -118,7 +123,11 @@ class VnTopicMapViewTest {
         assertSame(stage, fullscreen.getScene().getWindow());
         assertFalse(stage.isFullScreen());
         assertEquals("Full screen", fullscreen.getText());
+        var group = button(map, "Scenery");
+        assertNull(group.getGraphic());
+        group.fire();
         var card = button(map, "Images");
+        assertNull(card.getGraphic());
         assertEquals(javafx.scene.text.Font.font("Serif", 14).getFamily(), card.getFont().getFamily());
         assertEquals(javafx.scene.paint.Color.web("#303030"), card.getTextFill());
         assertInstanceOf(javafx.scene.paint.LinearGradient.class, card.getBackground().getFills().getFirst().getFill());
@@ -129,8 +138,8 @@ class VnTopicMapViewTest {
         assertEquals("No matches", matches.getText());
         search.setText("WRITING");
         assertEquals(2, matches.getItems().size());
-        search.setText("images visuals");
-        assertEquals("Images · Visuals", matches.getItems().getFirst().getText());
+        search.setText("images scenery");
+        assertEquals("Images · Visuals · Scenery", matches.getItems().getFirst().getText());
         matches.getItems().getFirst().fire();
         assertSame(button(map, "Images"), stage.getScene().getFocusOwner());
         assertTrue(map.isActive());

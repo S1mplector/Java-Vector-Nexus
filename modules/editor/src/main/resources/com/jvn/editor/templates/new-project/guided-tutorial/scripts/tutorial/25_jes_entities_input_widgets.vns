@@ -9,6 +9,18 @@
 [set ui.dialogueFadeMs 160]
 [stage clear]
 [show ginger beside_code shy]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: A panel has a title and a small indicator. How would you enlarge the indicator while keeping the title in its place?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Find the entity that owns the indicator and edit its size there. Use the title as a fixed reference when you run the panel again.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/scenes/panel.jes]
 [set tutorial_excerpt indicator]
 [set ui.dialogueFacet tutorial_code]
@@ -43,8 +55,9 @@ ginger: Change the component inside the named indicator entity. The panel backgr
 [flag tutorial_done_25]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_5]
+[goto TutorialHub:study_playable_systems]
 [end]
 
 @label visit_panel
@@ -56,7 +69,7 @@ ginger: Change the component inside the named indicator entity. The panel backgr
 [set tutorial_excerpt indicator]
 [set ui.dialogueFacet tutorial_code]
 ginger: Change only w from 28 to 42 in the indicator component. Leave h at 28. Predict a wider rectangle and verify it in the running JES panel.
-ginger: Then change h to 42 as well. Compare the square with the original using its upper-left edge as a reference. Keeping x and y fixed anchors that edge while the opposite edges move.
+ginger: Set h to 42 too. Compare the two shapes at their top-left corner. That corner stays put because x and y stayed the same.
 ginger: If the square needs to keep its original centre, compensate for the 14-unit growth. Subtract seven from x and seven from y, then compare the centre before and after the edit.
 ginger: Undo the size changes and alter a single fill channel. If the entire background changes, check the enclosing entity name before changing the numeric values again.
 @label practice_question
