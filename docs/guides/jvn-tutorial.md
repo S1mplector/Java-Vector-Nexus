@@ -1,12 +1,20 @@
 # Tutorial
 
-Choose **New Project → Tutorial**, create the project, and press **Run**. Choose **Start tutorial** to meet Ginger. After her introduction, the pannable topic tree opens in the game window. Select a lesson to play. The 52 lessons can be taken in any order. **Back to topics** returns to the category and records completion once. **Progress and motion** shows your total and the motion controls.
+Choose **New Project → Tutorial**, create the project, and press **Run**. Choose **Start tutorial** to meet Ginger. After her introduction, the pannable topic tree opens in the game window. Select a lesson to play. The 76 lessons can be taken in any order. **Back to topics** returns to the lesson group and records completion once. **Progress and motion** shows your total and the motion controls.
 
-Drag on empty space to pan, scroll or pinch to zoom, and select a category heading to focus on its lessons. Use **Find a lesson** (Ctrl+F or Command+F) to search titles and categories. Select a result to bring its card into view. Use **Fit map** or Home to see the whole course, **+** and **−** to zoom from the keyboard, and **Full screen** or F11 to toggle the game window between full screen and its previous size. Edit the map titles, icons and routes in `config/ui/tutorial-topics.properties`.
+Drag on empty space to pan, scroll or pinch to zoom, and select a category heading to focus on its lessons. Use **Find a lesson** (Ctrl+F or Command+F) to search lesson, group and category names. Select a result to bring its card into view. Use **Fit map** or Home to see the whole course, **+** and **−** to zoom from the keyboard, and **Full screen** or F11 to toggle the game window between full screen and its previous size. Edit the map titles, groups and routes in `config/ui/tutorial-topics.properties`.
+
+## Choose a route
+
+The 76 lessons are grouped into 16 branches with 32 smaller groups of two or three lessons. Begin with **Writing and branching** for a first story, **Interactive worlds** for a tile-based scene, or **Shipping a desktop game** to package a project. **Engine reference** opens the searchable manual in your browser. The generated project includes the reference text and examples in `assets/tutorial/engine-reference.html`.
+
+For Java interoperability, open **Java behind the dock → Read the dock painter → Call the dock from VNS**. The script asks the title menu for a real icon path. **Paint inside the pencil lines** shows the Java2D code that paints the watercolor under the original drawing. Edit `dockAccentColor` in `config/menu/theme/menu.theme` to change the dock highlight.
+
+Each lesson opens with a question. Take a moment to predict the answer. Choose **Work it through with Ginger** for a worked explanation. You can read the question again or continue to the demonstration when you’re ready. **Leave this for later** takes you back to the same group and leaves the lesson open for another day. On a return visit, **Go to the demonstration** takes you straight to the example.
 
 ## Try a lesson with the source open
 
-1. Open **Writing and branching → Dialogue**. Compare Ginger’s rendered line with the speaker ID and formatting tags shown in the numbered code panel.
+1. Open **Writing and branching → Dialogue and timing → Dialogue**. Compare Ginger’s rendered line with the speaker ID and formatting tags shown in the numbered code panel.
 2. In the editor, open `scripts/tutorial/01_dialogue_basics.vns`. Move the emphasis tags to another word inside the example’s marked region and save.
 3. Reopen the lesson. The excerpt shows the edited file with its original line numbers. Check that the emphasis in the dialogue moved to the same word.
 4. Try the practice exercise. An incorrect answer gives you a hint and lets you try again. To work on something else, return to topics.
@@ -15,7 +23,7 @@ Drag on empty space to pan, scroll or pinch to zoom, and select a category headi
 
 The hub lives in `scripts/story/tutorial_hub.vns`. Each numbered lesson lives under `scripts/tutorial/`. Character and background declarations are in `scripts/definitions/characters.vns`. For your own teaching panel, follow [Show a source excerpt in dialogue](show-source-in-dialogue.md).
 
-The [0.9.6 release](../project-setup/release/whats-new-0.9.6.md) includes an earlier playable tutorial download. Generate the expanded course in **New Project → Tutorial** from an editor build that includes the topic map.
+The [0.9.6 release](../project-setup/release/whats-new-0.9.6.md) includes an earlier playable tutorial download. Generate the 76-lesson course in **New Project → Tutorial** using the [0.10.0 editor](../project-setup/release/whats-new-0.10.0.md).
 
 ## Lesson references
 
@@ -73,3 +81,27 @@ The [0.9.6 release](../project-setup/release/whats-new-0.9.6.md) includes an ear
 | 50. JES results in VNS | `50_jes_return.vns` | [JES VN Bridge & Java Hooks](../scripting/jes/integration/jes-bridge.md) |
 | 51. Tile triggers | `51_tile_triggers.vns` | [JES Tilemaps](../scripting/jes/systems/jes-tilemaps.md) |
 | 52. Parallel JES timelines | `52_parallel_timeline.vns` | [JES Timeline](../scripting/jes/timeline/jes-timeline.md#parallel) |
+| 53. Call the dock from VNS | `53_dock_lookup.vns` | [Guide](../scripting/vns/integration/vns-interop.md) |
+| 54. Paint inside the pencil lines | `54_brush_edge.vns` | [Guide](../guides/jvn-tutorial.md) |
+| 55. Return a value to the story | `55_java_state.vns` | [Guide](../scripting/vns/language/vns-commands.md) |
+| 56. Follow a menu action | `56_keyboard_focus.vns` | [Guide](../scripting/ui/menus/menu-screens.md) |
+| 57. Find the first scene | `57_entry_point.vns` | [Guide](../project-setup/onboarding/project-structure.md) |
+| 58. Connect two scripts | `58_story_arcs.vns` | [Guide](../scripting/timeline/story/timeline-story-arcs.md) |
+| 59. Trace a missing asset | `59_dependency_scan.vns` | [Guide](../runtime/systems/asset-management.md) |
+| 60. Share a playable change | `60_version_control.vns` | [Guide](../project-setup/collaboration/version-control.md) |
+| 61. Rename a button safely | `61_menu_actions.vns` | [Guide](../project-setup/content/title-screen.md) |
+| 62. Balance art and text | `62_menu_theme.vns` | [Guide](../guides/ui-by-example.md) |
+| 63. Teach from a live excerpt | `63_source_panel.vns` | [Guide](../guides/show-source-in-dialogue.md) |
+| 64. Offer a still alternative | `64_preferences.vns` | [Guide](../runtime/systems/vn-settings.md) |
+| 65. Read a plugin manifest | `65_plugin_identity.vns` | [Guide](../plugins/manifest.md) |
+| 66. Share the host API | `66_plugin_api.vns` | [Guide](../plugins/authoring.md) |
+| 67. Declare a tool's capability | `67_plugin_capabilities.vns` | [Guide](../plugins/extension-points.md) |
+| 68. Check a compatible version | `68_plugin_versions.vns` | [Guide](../plugins/compatibility-security.md) |
+| 69. Pause and resume a scene | `69_scene_stack.vns` | [Guide](../architecture/core/engine-lifecycle.md) |
+| 70. Time a change in milliseconds | `70_frame_clock.vns` | [Guide](../architecture/core/engine-lifecycle.md) |
+| 71. Read the performance HUD | `71_performance_hud.vns` | [Guide](../architecture/quality/performance.md) |
+| 72. Choose a runtime | `72_platform_scope.vns` | [Guide](../runtime/platforms/README.md) |
+| 73. Decide who supplies Java | `73_portable_bundle.vns` | [Guide](../project-setup/release/build-system.md) |
+| 74. Pick an installer and host | `74_native_targets.vns` | [Guide](../project-setup/release/build-system.md) |
+| 75. Prepare a CI build | `75_release_receipt.vns` | [Guide](../project-setup/release/license-acceptance.md) |
+| 76. Test what players receive | `76_check_payload.vns` | [Guide](../project-setup/release/build-system.md) |

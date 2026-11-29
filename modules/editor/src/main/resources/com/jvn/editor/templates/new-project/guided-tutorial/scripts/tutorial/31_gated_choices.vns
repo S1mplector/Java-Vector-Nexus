@@ -7,6 +7,18 @@
 [bg room]
 [stage clear]
 [show ginger beside_code thoughtful]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Stand at a locked archive door. You want the same menu to offer entry after you borrow a pass. What should the menu check?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Check whether you have the pass each time the choice appears. Return to the door before and after borrowing it and compare the options.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/31_gated_choices.vns]
 [set tutorial_excerpt options]
 [set ui.dialogueFacet tutorial_code]
@@ -30,7 +42,7 @@ ginger: A pass changes one variable. See which choices appear.
 ginger: The flag is false. The conditional choices should disappear again.
 [jump lab]
 @label enter
-ginger: You reached the archive. Edit the condition on Enter and replay both cases. Keep Borrow unconditional so the player always has a way forward.
+ginger: Keep Borrow available while you edit Enter. Test with the key and without it. Both players need a way forward.
 [jump lab]
 @label return_hub
 [clear ui.dialogueFacet]
@@ -38,8 +50,9 @@ ginger: You reached the archive. Edit the condition on Enter and replay both cas
 [flag tutorial_done_31]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_7]
+[goto TutorialHub:study_state_and_shared_rules]
 [end]
 
 @label practice
@@ -50,7 +63,7 @@ ginger: Borrow and return the pass without changing the script. Which entry must
 > Borrow a pass at the initial state. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: An unconditional Borrow route makes the locked state navigable.
+ginger: At the locked door, imagine every option required a pass. Which action could a new visitor take?
 [jump practice]
 @label practice_result
 ginger: An unconditional Borrow route makes the locked state navigable.
@@ -67,7 +80,7 @@ ginger: The pass is false. Should the archive choice be visible?
 > Back to topics -> return_hub
 @label retry
 [show ginger guide confused]
-ginger: Visibility comes from the condition, even when the label exists.
+ginger: Look for the condition beside the choice. What value does it have before you borrow a pass?
 [jump check]
 @label correct
 ginger: Visibility comes from the condition, even when the label exists.

@@ -7,6 +7,18 @@
 [bg room]
 [stage clear]
 [show ginger beside_code thoughtful]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Three scripts use the same stage position. Where would you change it so they all pick up the edit?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Put the position in one shared definition and include it from each script. Then run two different scenes to check the shared change.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/35_shared_declarations.vns]
 [set tutorial_excerpt reuse]
 [set ui.dialogueFacet tutorial_code]
@@ -15,7 +27,7 @@ ginger: The map and the lessons import common project definitions. Here is a roo
 [bg room]
 [show ginger rightmark thoughtful]
 # endregion
-ginger: Open scripts/definitions/characters.vns and change the X value for rightmark from 0.78 to 0.68. Reopen this lesson and run Character movement. Both scripts use that definition.
+ginger: In characters.vns, change rightmark from 0.78 to 0.68. Replay this lesson and Character movement. Both read the same position.
 > Show the position again -> start
 > Back to topics -> return_hub
 > Practice exercise -> practice
@@ -26,8 +38,9 @@ ginger: Open scripts/definitions/characters.vns and change the X value for right
 [flag tutorial_done_35]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_7]
+[goto TutorialHub:study_state_and_shared_rules]
 [end]
 
 @label practice
@@ -38,7 +51,7 @@ ginger: What should stay fixed when checking your X-position edit?
 > Keep the pose and viewport fixed. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: Hold the pose and viewport constant, then compare the horizontal position.
+ginger: If the pose, window and position all changed, which observation would tell you what moving X did?
 [jump practice]
 @label practice_result
 ginger: Hold the pose and viewport constant, then compare the horizontal position.
@@ -55,7 +68,7 @@ ginger: Where should you edit rightmark for all the importing lessons?
 > Back to topics -> return_hub
 @label retry
 [show ginger guide confused]
-ginger: The include supplies the named position to every importing script.
+ginger: Follow the include at the top of two lessons. Which file do they both read?
 [jump check]
 @label correct
 ginger: The include supplies the named position to every importing script.

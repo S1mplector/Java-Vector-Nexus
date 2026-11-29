@@ -1,6 +1,6 @@
 # License Acceptance and Receipts
 
-JVN provides a acceptance page in **Help → License & Terms** in the
+JVN provides an acceptance page in **Help → License & Terms** in the
 Engine Hub, Editor, and Launcher. It uses the existing Aero icons and graphite
 editor surfaces. Current acceptance is required before Hub, Editor, or Launcher startup and before
 game packaging or publishing. Read-only license utilities and ordinary source
@@ -14,6 +14,8 @@ A developer receipt records agreement to a document set. It does not certify
 that a game displays the required JVN credit. The acceptance system does not
 insert a watermark or put a developer's receipt, name, or private key into a
 game export. Exported games retain their separate license notices.
+
+The 0.10.0 engine records its application version in new receipts. An existing verified receipt for License v1.2 and Terms v1.1 continues to satisfy the check.
 
 ## Review and accept
 

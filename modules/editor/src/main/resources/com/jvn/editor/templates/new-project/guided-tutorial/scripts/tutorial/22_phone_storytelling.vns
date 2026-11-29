@@ -9,6 +9,18 @@
 [set ui.dialogueFadeMs 160]
 [stage clear]
 [show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: You receive a message from a friend who belongs to two group chats. Is their name enough to place the message?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: You also need the conversation it belongs to. Track the thread and the sender separately as each message arrives.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/22_phone_storytelling.vns]
 [set tutorial_excerpt thread]
 [set ui.dialogueFacet tutorial_code]
@@ -58,8 +70,9 @@ ginger: Use the thread ID for the conversation and the contact ID for the sender
 [flag tutorial_done_22]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_4]
+[goto TutorialHub:study_interactive_screens]
 [end]
 
 @label practice
@@ -69,7 +82,7 @@ ginger: Use the thread ID for the conversation and the contact ID for the sender
 [set ui.dialogueFacet tutorial_code]
 ginger: Start a fresh run, open the chat, and count the messages. Close it, return to the same example in that run, and count again. The pair should appear only once.
 ginger: Follow the first visit in the source. The flag is initially unset, so the sends execute and the script sets the flag. On the next visit the conditional skips those sends.
-ginger: Change the display title and leave the thread ID unchanged. Check that the messages still belong to the same conversation. Then edit only the second timestamp and compare the entries.
+ginger: Rename the conversation but keep its thread ID. Check that both messages stay together. Now edit just the second timestamp.
 ginger: If a reopen adds duplicates, inspect the condition that guards the sends before changing the timestamps. A different clock value cannot prevent a send instruction from running twice.
 @label practice_question
 ginger: The title changed and the same thread now gains two messages on every visit. What do you trace first?

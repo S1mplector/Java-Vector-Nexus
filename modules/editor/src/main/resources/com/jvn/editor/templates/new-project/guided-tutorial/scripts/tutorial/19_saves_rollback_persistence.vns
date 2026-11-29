@@ -9,6 +9,18 @@
 [set ui.dialogueFadeMs 160]
 [stage clear]
 [show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: You're about to test two answers to a question. At which moment would you save so you can test them from the same starting point?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Save while the choice is still on screen. Reloading that slot puts the decision ahead of you again.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/19_saves_rollback_persistence.vns]
 [set tutorial_excerpt branches]
 [set ui.dialogueFacet tutorial_code]
@@ -63,8 +75,9 @@ ginger: Store the value in VN state. Check the restored value and the current sc
 [flag tutorial_done_19]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_5]
+[goto TutorialHub:study_story_and_state]
 [end]
 
 @label practice
@@ -76,7 +89,7 @@ ginger: Create slot Before at the A/B choice. Choose A, advance to the printed v
 ginger: Load Before and choose B. The next readout should be B. Load the later slot and check the current line and readout before making any new choice.
 ginger: Trace that readout back to the assignment on each branch. Both routes use the same output line, so a difference there should come from a different stored value.
 ginger: Test rollback separately on the same route. Scroll up or press Page Up to step back through dialogue and inspect when the value changes.
-ginger: Scroll-up rollback is customizable. In ~/.jvn/input-bindings.properties, the rollback row lists its controls. Keep MOUSE_WHEEL|0||UP to use scroll up, remove that entry to keep keyboard shortcuts only, or use an empty rollback row to disable all its shortcuts.
+ginger: Open ~/.jvn/input-bindings.properties and find rollback. Remove MOUSE_WHEEL|0||UP to keep rollback on the keyboard. An empty row turns off its shortcuts.
 ginger: Relaunch the game after editing the profile and repeat the exercise. If you already loaded a profile through Settings, reload Input Profile from disk before relaunching.
 @label practice_question
 ginger: Which slot lets you choose B without replaying the whole lesson?

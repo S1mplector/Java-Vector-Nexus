@@ -1,0 +1,67 @@
+# Follow a menu action
+@scenario tutorial_lesson_56
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: With the mouse still, move the highlight to Settings. Has the game opened Settings yet?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Focus tells you which item is ready. Activation runs its action. Pause between the arrow key and Enter to see the difference.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
+[set tutorial_source scripts/tutorial/workbench.txt]
+[set tutorial_excerpt keyboard_focus]
+[set ui.dialogueFacet tutorial_code]
+ginger: Try the title with your hands off the mouse. Move the selection to Settings and press Enter. The glass dock paints the selection, while the menu scene runs its action.
+> Try it -> practice
+> Check my understanding -> check
+> Back to topics -> return_hub
+@label practice
+[show ginger beside_code thoughtful]
+ginger: Suppose Load is unavailable. Where should an input handler check before running it?
+> The menu item's enabled state -> practice_result
+> The brightness of the picture -> practice_hint
+> Back to topics -> return_hub
+@label practice_hint
+ginger: The painter reads state to choose a color. The menu owns the action.
+[jump practice]
+@label practice_result
+ginger: The menu checks whether Load is enabled before acting. Moving focus and drawing a lifted icon can both succeed without permission to load a slot.
+[clear ui.dialogueFacet]
+> Check my understanding -> check
+> Replay example -> start
+> Back to topics -> return_hub
+@label check
+[clear ui.dialogueFacet]
+[show ginger guide thoughtful]
+ginger: Which input should open the same selected screen as a mouse click?
+> Moving the pointer onto its icon -> retry
+> Enter -> correct
+> Back to topics -> return_hub
+@label retry
+ginger: Try the title with your hands off the mouse.
+[jump check]
+@label correct
+ginger: Enter.
+> Replay example -> start
+> Back to topics -> return_hub
+@label return_hub
+[clear ui.dialogueFacet]
+[if !tutorial_done_56]
+[flag tutorial_done_56]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[stage clear]
+[goto TutorialHub:study_bridge_input_and_state]
+[end]

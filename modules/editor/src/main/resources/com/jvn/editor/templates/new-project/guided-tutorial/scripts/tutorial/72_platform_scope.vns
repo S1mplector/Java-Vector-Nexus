@@ -1,0 +1,67 @@
+# Choose a runtime
+@scenario tutorial_lesson_72
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: A scene opens in one renderer. What else would you want to know before promising that the full tutorial works on another platform?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Check the features the scene uses, including VN menus and lessons. Run that route on the intended runtime before claiming support.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
+[set tutorial_source scripts/tutorial/workbench.txt]
+[set tutorial_excerpt platform_scope]
+[set ui.dialogueFacet tutorial_code]
+ginger: Use the JavaFX desktop runtime for the full visual novel tutorial. The Swing renderer handles Scene2D. The Android and iOS modules are platform experiments.
+> Try it -> practice
+> Check my understanding -> check
+> Back to topics -> return_hub
+@label practice
+[show ginger beside_code thoughtful]
+ginger: Both commands pass. What have you checked?
+> The scaffold tests on the JVM -> practice_result
+> Installation on a phone -> practice_hint
+> Back to topics -> return_hub
+@label practice_hint
+ginger: A device package has to be built and run on that device.
+[jump practice]
+@label practice_result
+ginger: Those commands have checked the JVM scaffolds. Keep a device build and launch as a separate test before promising a phone release.
+[clear ui.dialogueFacet]
+> Check my understanding -> check
+> Replay example -> start
+> Back to topics -> return_hub
+@label check
+[clear ui.dialogueFacet]
+[show ginger guide thoughtful]
+ginger: Which runtime should you choose to play this dock and topic tree?
+> The iOS scaffold -> retry
+> JavaFX desktop -> correct
+> Back to topics -> return_hub
+@label retry
+ginger: Use the JavaFX desktop runtime for the full visual novel tutorial.
+[jump check]
+@label correct
+ginger: JavaFX desktop.
+> Replay example -> start
+> Back to topics -> return_hub
+@label return_hub
+[clear ui.dialogueFacet]
+[if !tutorial_done_72]
+[flag tutorial_done_72]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[stage clear]
+[goto TutorialHub:study_measure_and_deploy]
+[end]

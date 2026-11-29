@@ -1953,7 +1953,10 @@ public class NewProjectWizard extends Stage {
       sp.setProperty("physics_fixed_step_ms", Integer.toString(physicsStep));
       sp.setProperty("physics_max_substeps", Integer.toString(physicsSubsteps));
       sp.setProperty("physics_default_friction", Double.toString(physicsFriction));
-      sp.setProperty("input_profile_path", inputProfile);
+      // The runtime resolves the shared default in the player's own home directory.
+      if (!inputProfile.equals(System.getProperty("user.home") + "/.jvn/input-bindings.properties")) {
+        sp.setProperty("input_profile_path", inputProfile);
+      }
 
       // Display resolution (scaled for screen DPI).
       int[] scaledRes = getScaledResolution();

@@ -1,0 +1,67 @@
+# Trace a missing asset
+@scenario tutorial_lesson_59
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: A character has a name on screen but no portrait. What could you follow from the scene to the missing picture?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Find the expression in the character declaration, then follow its path to the image file. Check the spelling at each step.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
+[set tutorial_source scripts/definitions/characters.vns]
+[set tutorial_excerpt poses]
+[set ui.dialogueFacet tutorial_code]
+ginger: If a character goes missing, follow its image declaration before changing the scene. This declaration names the expression and the file separately.
+> Try it -> practice
+> Check my understanding -> check
+> Back to topics -> return_hub
+@label practice
+[show ginger beside_code thoughtful]
+ginger: In a test copy, change ginger_angry.png to a name that does not exist. Run the dependency check. Which edit repairs this particular error?
+> Restore the filename in the declaration -> practice_result
+> Move Ginger to the center -> practice_hint
+> Back to topics -> return_hub
+@label practice_hint
+ginger: Position changes where the sprite would be drawn after loading.
+[jump practice]
+@label practice_result
+ginger: Restoring the filename lets the declaration resolve to an image again. Repeat the dependency check, then run the expression to confirm the visible repair.
+[clear ui.dialogueFacet]
+> Check my understanding -> check
+> Replay example -> start
+> Back to topics -> return_hub
+@label check
+[clear ui.dialogueFacet]
+[show ginger guide thoughtful]
+ginger: What is the most useful test after fixing the path?
+> Increase the frame rate -> retry
+> Scan again and show the expression -> correct
+> Back to topics -> return_hub
+@label retry
+ginger: If a character goes missing, follow its image declaration before changing the scene.
+[jump check]
+@label correct
+ginger: Scan again and show the expression.
+> Replay example -> start
+> Back to topics -> return_hub
+@label return_hub
+[clear ui.dialogueFacet]
+[if !tutorial_done_59]
+[flag tutorial_done_59]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[stage clear]
+[goto TutorialHub:study_share_a_complete_project]
+[end]

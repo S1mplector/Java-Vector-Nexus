@@ -7,10 +7,22 @@
 [bg room]
 [stage clear]
 [show ginger beside_code thoughtful]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Listen to a chime over a steady piece of music. If the chime needs to be quieter, which sound should you use as your reference?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Leave the music level steady while adjusting the effect. Listen again at the same moment so the difference is easy to hear.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/36_audio_channels.vns]
 [set tutorial_excerpt cue]
 [set ui.dialogueFacet tutorial_code]
-ginger: This exercise separates a one-shot sound from the title music. Open it from the title screen so you can hear both channels.
+ginger: Start at the title so its music is already playing. Listen for a single sound over that track.
 @label compare
 > Play a one-shot cue -> sound
 > Pause the music -> pause_music
@@ -39,8 +51,9 @@ ginger: The music resumes at its previous position.
 [flag tutorial_done_36]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_7]
+[goto TutorialHub:study_style_a_scene]
 [end]
 
 @label practice
@@ -51,7 +64,7 @@ ginger: Music is paused and the cue remains audible. What does this show?
 > The effects channel can play independently. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: BGM pause affects the music track. Restore it before leaving the lab.
+ginger: Listen for the sustained track first, then the single chime. Which one actually stopped?
 [jump practice]
 @label practice_result
 ginger: BGM pause affects the music track. Restore it before leaving the lab.
@@ -68,7 +81,7 @@ ginger: Which channel does the one-shot sfx command use?
 > Back to topics -> return_hub
 @label retry
 [show ginger guide confused]
-ginger: The cue and the BGM have separate controls.
+ginger: Find the command beside the chime. Which volume control would let you lower just that cue?
 [jump check]
 @label correct
 ginger: The cue and the BGM have separate controls.

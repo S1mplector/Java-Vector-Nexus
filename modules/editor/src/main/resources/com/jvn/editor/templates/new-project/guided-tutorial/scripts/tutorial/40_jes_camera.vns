@@ -7,10 +7,22 @@
 [bg room]
 [stage clear]
 [show ginger beside_code thoughtful]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Watch a nearby post and a distant hill from a moving train. Which seems to travel farther across the window?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: The nearby post. In a layered scene, compare how far each landmark travels during one camera move.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/40_jes_camera.vns]
 [set tutorial_excerpt push_camera]
 [set ui.dialogueFacet tutorial_code]
-ginger: A JES camera can travel past layers at different rates. Look at the distant and nearby landmarks while the view moves.
+ginger: Watch the two landmarks as the camera travels. Compare how far each one moves across the screen.
 @label lab
 > Run the camera demo -> camera
 > Back to topics -> return_hub
@@ -35,8 +47,9 @@ ginger: Compare the two landmarks. Change the distant landmark's parallax factor
 [flag tutorial_done_40]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_8]
+[goto TutorialHub:study_check_the_player_view]
 [end]
 
 @label practice
@@ -47,7 +60,7 @@ ginger: Set distant and near to the same factor. What should happen?
 > Both landmarks shift by the same amount. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: Their relative horizontal displacement should now stay constant during the pan.
+ginger: Follow one landmark for one camera step. If both use its factor, how far would the other landmark travel?
 [jump practice]
 @label practice_result
 ginger: Their relative horizontal displacement should now stay constant during the pan.
@@ -64,7 +77,7 @@ ginger: Which landmark moves less during the camera pan?
 > Back to topics -> return_hub
 @label retry
 [show ginger guide confused]
-ginger: The parallax factor scales displacement from camera movement.
+ginger: For a camera movement of ten units, compare three tenths of ten with all ten.
 [jump check]
 @label correct
 ginger: The parallax factor scales displacement from camera movement.

@@ -1,0 +1,67 @@
+# Read a plugin manifest
+@scenario tutorial_lesson_65
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: A plugin changes its display name. Which identifier should an existing project still be able to recognise?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: The stable plugin ID in its manifest. Read that field separately from the name shown to people.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
+[set tutorial_source scripts/tutorial/workbench.txt]
+[set tutorial_excerpt plugin_identity]
+[set ui.dialogueFacet tutorial_code]
+ginger: An extension ships as a JAR. JVN reads jvn-plugin.json from the root of that JAR. The ID stays with the plugin even when its display name changes.
+> Try it -> practice
+> Check my understanding -> check
+> Back to topics -> return_hub
+@label practice
+[show ginger beside_code thoughtful]
+ginger: You want players to see the name Hello Tools. Which field can change without changing the plugin's identity?
+> name -> practice_result
+> id -> practice_hint
+> Back to topics -> return_hub
+@label practice_hint
+ginger: Dependencies refer to the stable ID.
+[jump practice]
+@label practice_result
+ginger: The name controls the words players see. Keeping the ID lets an existing reference continue to point at the same plugin.
+[clear ui.dialogueFacet]
+> Check my understanding -> check
+> Replay example -> start
+> Back to topics -> return_hub
+@label check
+[clear ui.dialogueFacet]
+[show ginger guide thoughtful]
+ginger: What does entrypoint identify?
+> The text shown in the Tools menu -> retry
+> The Java class JVN creates -> correct
+> Back to topics -> return_hub
+@label retry
+ginger: An extension ships as a JAR.
+[jump check]
+@label correct
+ginger: The Java class JVN creates.
+> Replay example -> start
+> Back to topics -> return_hub
+@label return_hub
+[clear ui.dialogueFacet]
+[if !tutorial_done_65]
+[flag tutorial_done_65]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[stage clear]
+[goto TutorialHub:study_describe_a_plugin]
+[end]

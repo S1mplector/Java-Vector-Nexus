@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JVN engine reference</title>
+<style>
+* { box-sizing:border-box } body { margin:auto; max-width:78rem; font:16px/1.6 system-ui,sans-serif; color:#332c26; background:#fffaf1 }
+main { display:grid; grid-template-columns:minmax(14rem,20rem) minmax(0,1fr); gap:2.5rem; padding:2rem }
+aside { position:sticky; top:1rem; align-self:start; max-height:94vh; overflow:auto; padding-right:1rem }
+label { display:block; font-weight:650 } input { width:100%; font:inherit; padding:.4rem } nav a { display:block; padding:.3rem 0 }
+a { color:#175f67 } a:focus-visible,input:focus-visible { outline:3px solid #aa5119 } h1,h2,h3 { line-height:1.2;font-family:Georgia,serif }
+article { min-width:0; overflow-wrap:anywhere } pre { overflow:auto; padding:1rem; background:#f1e9da } img,video { max-width:100% }
+table { display:block; overflow:auto; border-collapse:collapse } th,td { text-align:left; border:1px solid #d0c6b8; padding:.3rem .6rem }
+@media(max-width:720px){main {display:block;padding:1rem} aside {position:static;max-height:12rem}}
+</style>
+<main><aside><label for="find">Find a reference page</label><input id="find" type="search"><nav aria-label="Reference pages"></nav></aside>
+<article aria-label="Reference article"></article></main>
+<script>/* MARKDOWN_LIBRARY */</script>
+<script>
+const pages = /* ENGINE_PAGES */;
+const renderer = window.markdownit({html:false});
+const article = document.querySelector("article");
+const nav = document.querySelector("nav");
+const find = document.querySelector("#find");
+const titles = Object.fromEntries(Object.entries(pages).map(([path, source]) =>
+  [path, source.match(/^#\s+(.+)$/m)?.[1] || path]));
+const slug = text => text.toLowerCase().trim().replace(/[^\p{L}\p{N}\s_-]/gu,"").replace(/\s/g,"-");
+function showPage() {
+  const route = new URLSearchParams(location.hash.slice(1));
+  const path = Object.hasOwn(pages,route.get("p")) ? route.get("p") : "docs/INDEX.md";
+  document.title = titles[path] + " · JVN reference";
+  article.innerHTML = renderer.render(pages[path]);
+  const base = new URL(path,"https://javavectornexus.com/");
+  for (const element of article.querySelectorAll("a[href], img[src]")) {
+    const attr = element.tagName === "IMG" ? "src" : "href";
+    const value = element.getAttribute(attr);
+    const url = new URL(value,base);
+    if (url.origin !== base.origin) continue;
+    const dest = decodeURIComponent(url.pathname.slice(1));
+    element.setAttribute(attr, Object.hasOwn(pages,dest)
+      ? "#" + new URLSearchParams({p:dest, section:decodeURIComponent(url.hash.slice(1))})
+      : dest.startsWith("docs/assets/") ? url.href
+      : "https://github.com/S1mplector/Java-Vector-Nexus/blob/stable/" + dest + url.hash);
+  }
+  const headings = [...article.querySelectorAll("h1,h2,h3,h4,h5,h6")];
+  const target = headings.find(h => slug(h.textContent) === route.get("section"));
+  (target || article).scrollIntoView();
+}
+function search() {
+  nav.replaceChildren();
+  const query = find.value.trim().toLowerCase();
+  for (const [path, title] of Object.entries(titles)) {
+    if (query && !(title + " " + path + " " + pages[path]).toLowerCase().includes(query)) continue;
+    const link = document.createElement("a");
+    link.href = "#" + new URLSearchParams({p:path});
+    link.textContent = title;
+    nav.append(link);
+  }
+  if (!nav.childElementCount) nav.textContent = "No matching pages.";
+}
+find.addEventListener("input",search);
+window.addEventListener("hashchange",showPage);
+search(); showPage();
+</script></html>

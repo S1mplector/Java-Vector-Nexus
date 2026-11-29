@@ -1254,7 +1254,7 @@ public class MenuRenderer {
   }
 
   public int getHoverIndexForMainMenu(MainMenuScene scene, double w, double h, double mouseX, double mouseY) {
-    if (usesDock(scene)) return dock.hover(scene, w, h, mouseX, mouseY);
+    if (usesDock(scene)) return dock.hover(scene, theme, this::loadMenuIcon, w, h, mouseX, mouseY);
     if (scene == null) return -1;
     MenuItemSpec[] specs = new MenuItemSpec[scene.getItemCount()];
     for (int i = 0; i < specs.length; i++) specs[i] = scene.getMenuItemSpec(i);

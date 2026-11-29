@@ -1,0 +1,67 @@
+# Time a change in milliseconds
+@scenario tutorial_lesson_70
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: One machine draws twice as many frames as another. If each frame moves a sprite one pixel, which sprite travels farther in a second?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: The one drawn more often. Measuring motion against elapsed time gives both machines the same intended distance over one second.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
+[set tutorial_source scripts/tutorial/workbench.txt]
+[set tutorial_excerpt frame_clock]
+[set ui.dialogueFacet tutorial_code]
+ginger: Two machines can draw different numbers of frames in one second. Give motion a duration so a slower machine can still reach the same endpoint.
+> Try it -> practice
+> Check my understanding -> check
+> Back to topics -> return_hub
+@label practice
+[show ginger beside_code thoughtful]
+ginger: At 60 units per second, how far should an object travel in 250 milliseconds?
+> 15 units -> practice_result
+> 60 units -> practice_hint
+> Back to topics -> return_hub
+@label practice_hint
+ginger: A quarter of a second uses a quarter of the one-second distance.
+[jump practice]
+@label practice_result
+ginger: 250 milliseconds is a quarter of a second. A quarter of 60 is 15 units. Two such intervals would carry the object 30 units.
+[clear ui.dialogueFacet]
+> Check my understanding -> check
+> Replay example -> start
+> Back to topics -> return_hub
+@label check
+[clear ui.dialogueFacet]
+[show ginger guide thoughtful]
+ginger: Which value records time since the preceding update?
+> The total number of sprites -> retry
+> deltaMs -> correct
+> Back to topics -> return_hub
+@label retry
+ginger: Two machines can draw different numbers of frames in one second.
+[jump check]
+@label correct
+ginger: deltaMs.
+> Replay example -> start
+> Back to topics -> return_hub
+@label return_hub
+[clear ui.dialogueFacet]
+[if !tutorial_done_70]
+[flag tutorial_done_70]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[stage clear]
+[goto TutorialHub:study_follow_a_frame]
+[end]

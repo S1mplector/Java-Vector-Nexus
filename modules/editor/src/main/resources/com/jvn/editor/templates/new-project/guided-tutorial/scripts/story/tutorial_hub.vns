@@ -16,7 +16,9 @@ ginger: Hello, welcome to the JVN tutorial! I'm Ginger. I'll show you how to tur
 [set tutorial_source scripts/story/tutorial_hub.vns]
 [set tutorial_excerpt welcome]
 [set ui.dialogueFacet tutorial_code]
-ginger: That's the line you just read. Open this script in the Editor and try changing my greeting. Next you’ll see the topic tree. Drag it to explore, or select a lesson to try it.
+ginger: The panel shows the line I just spoke. Open the file named above it, change my greeting, and save. Replay to hear from your version of me.
+ginger: For a first lesson, follow Writing and branching, then Dialogue and timing. Choose Dialogue. We’ll start with a short question.
+ginger: Take a guess in your own time. You can talk it through with me, read the question again, or go straight to the demonstration.
 [clear ui.dialogueFacet]
 @label topics
 [hide ginger]
@@ -31,13 +33,19 @@ ginger: That's the line you just read. Open this script in the Editor and try ch
 > UI, gameplay and release labs -> topics_page_8
 > Interactive worlds -> topics_page_9
 > Reusable systems -> topics_page_10
+> Java behind the dock -> topics_page_11
+> Project files and collaboration -> topics_page_12
+> Menus and player settings -> topics_page_13
+> Writing engine plugins -> topics_page_14
+> Inside the engine -> topics_page_15
+> Shipping a desktop game -> topics_page_16
 > Progress and motion -> options
 > Return to title -> goodbye
 @label goodbye
 [mainmenu story/tutorial_hub.vns]
 [end]
 @label options
-narrator: Completed lessons: {b}${tutorial_count} / 52{/b}.
+narrator: Completed lessons: {b}${tutorial_count} / 76{/b}.
 > Use reduced motion -> still
 > Enable movement -> motion
 > All topics -> topics
@@ -53,103 +61,243 @@ narrator: Completed lessons: {b}${tutorial_count} / 52{/b}.
 [hide ginger]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
+> Dialogue and timing -> study_dialogue_and_timing
+> Decisions and control flow -> study_decisions_and_control_flow
+> All topics -> topics
+@label study_dialogue_and_timing
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
 > Dialogue -> open_dialogue
 > Pauses and timing -> open_narration
+> Back to Writing and branching -> topics_page_1
+> All topics -> topics
+@label study_decisions_and_control_flow
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
 > Variables and conditions -> open_variables
 > Choices and labels -> open_menus
 > Subroutines -> open_subroutines
+> Back to Writing and branching -> topics_page_1
 > All topics -> topics
 @label topics_page_2
 [hide ginger]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
+> Cast and scenery -> study_cast_and_scenery
+> Staging a shot -> study_staging_a_shot
+> All topics -> topics
+@label study_cast_and_scenery
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
 > Expressions -> open_expressions
 > Backgrounds -> open_images
+> Back to Characters and backgrounds -> topics_page_2
+> All topics -> topics
+@label study_staging_a_shot
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
 > Transitions -> open_transitions
 > Character movement -> open_movement
 > Camera movement -> open_camera
+> Back to Characters and backgrounds -> topics_page_2
 > All topics -> topics
 @label topics_page_3
 [hide ginger]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
+> Sound and timing -> study_sound_and_timing
+> Surface and atmosphere -> study_surface_and_atmosphere
+> All topics -> topics
+@label study_sound_and_timing
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
 > Sound effects -> open_audio
 > Puppeteer timelines -> open_puppeteer
+> Back to Animation, audio and lighting -> topics_page_3
+> All topics -> topics
+@label study_surface_and_atmosphere
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
 > Sprite effects -> open_plugins_and_line_boil
 > Particles -> open_particles_and_visualizers
 > Stage lighting -> open_layer_groups_and_lighting
+> Back to Animation, audio and lighting -> topics_page_3
 > All topics -> topics
 @label topics_page_4
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Words and layout -> study_words_and_layout
+> Interactive screens -> study_interactive_screens
+> All topics -> topics
+@label study_words_and_layout
 [hide ginger]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Localization -> open_localization
 > Dialogue layout -> open_ui_layout
 > Dialogue and narration -> open_dialogue_presentation
+> Back to Text and interfaces -> topics_page_4
+> All topics -> topics
+@label study_interactive_screens
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
 > Reactive UI -> open_reactive_ui_and_facets
 > Phone messages -> open_phone_storytelling
+> Back to Text and interfaces -> topics_page_4
 > All topics -> topics
 @label topics_page_5
 [hide ginger]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
+> Story and state -> study_story_and_state
+> Playable systems -> study_playable_systems
+> All topics -> topics
+@label study_story_and_state
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
 > Opening a JES scene -> open_vns_jes
 > Saving and rollback -> open_saves_rollback_persistence
+> Back to Game systems -> topics_page_5
+> All topics -> topics
+@label study_playable_systems
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
 > Editing JES entities -> open_jes_entities_input_widgets
 > Collision shapes -> open_jes_worlds_physics_rpg
 > Combining systems -> open_java_extensions_and_capstone
+> Back to Game systems -> topics_page_5
 > All topics -> topics
 @label topics_page_6
 [hide ginger]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
+> Reproduce and test -> study_reproduce_and_test
+> Inspect the player experience -> study_inspect_the_player_experience
+> All topics -> topics
+@label study_reproduce_and_test
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
 > Debugging a scene -> open_best_practices
 > Testing a build -> open_testing_release
+> Back to Testing and editor tools -> topics_page_6
+> All topics -> topics
+@label study_inspect_the_player_experience
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
 > Previewing an edit -> open_editor_workflows
 > Rendering performance -> open_assets_and_performance
 > Reduced motion -> open_accessibility_and_controls
+> Back to Testing and editor tools -> topics_page_6
 > All topics -> topics
 @label topics_page_7
 [hide ginger]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
+> State and shared rules -> study_state_and_shared_rules
+> Style a scene -> study_style_a_scene
+> All topics -> topics
+@label study_state_and_shared_rules
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
 > Conditional choices -> open_gated_choices
-> Named display slots -> open_display_slots
-> Inline text styles -> open_text_styles
 > Persistent profile state -> open_profile_state
 > Shared script declarations -> open_shared_declarations
+> Back to Authoring workshop -> topics_page_7
+> All topics -> topics
+@label study_style_a_scene
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Named display slots -> open_display_slots
+> Inline text styles -> open_text_styles
 > Audio channels and mixing -> open_audio_channels
+> Back to Authoring workshop -> topics_page_7
 > All topics -> topics
 @label topics_page_8
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Controls and navigation -> study_controls_and_navigation
+> Check the player view -> study_check_the_player_view
+> All topics -> topics
+@label study_controls_and_navigation
 [hide ginger]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Modal panels and results -> open_facet_return_values
 > Choice maps and navigation -> open_topic_map
 > JES buttons and sliders -> open_jes_widgets
+> Back to UI, gameplay and release labs -> topics_page_8
+> All topics -> topics
+@label study_check_the_player_view
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
 > JES cameras and parallax -> open_jes_camera
 > History and UI contrast -> open_history_contrast
 > Package and smoke test -> open_release_smoke_check
+> Back to UI, gameplay and release labs -> topics_page_8
 > All topics -> topics
 @label topics_page_9
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Build a walkable world -> study_build_a_walkable_world
+> React to movement -> study_react_to_movement
+> All topics -> topics
+@label study_build_a_walkable_world
 [hide ginger]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Tilemaps and collision -> open_tilemap_world
 > Physics and restitution -> open_physics_lab
 > AI steering and pathfinding -> open_ai_lab
+> Back to Interactive worlds -> topics_page_9
+> All topics -> topics
+@label study_react_to_movement
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
 > JES keyboard actions -> open_jes_input
 > Tile triggers -> open_tile_triggers
+> Back to Interactive worlds -> topics_page_9
 > All topics -> topics
 @label topics_page_10
 [hide ginger]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
+> Represent game state -> study_represent_game_state
+> Coordinate events -> study_coordinate_events
+> All topics -> topics
+@label study_represent_game_state
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
 > RPG items and stats -> open_inventory_lab
 > Plural and number formatting -> open_plural_format
+> Back to Reusable systems -> topics_page_10
+> All topics -> topics
+@label study_coordinate_events
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
 > Layer groups and pivot points -> open_group_pivots
 > JES results in VNS -> open_jes_return
 > Parallel JES timelines -> open_parallel_timeline
+> Back to Reusable systems -> topics_page_10
 > All topics -> topics
 @label open_dialogue
 [goto T01_Dialogue:start]
@@ -255,3 +403,190 @@ narrator: Completed lessons: {b}${tutorial_count} / 52{/b}.
 [goto T51_TileTriggers:start]
 @label open_parallel_timeline
 [goto T52_ParallelTimeline:start]
+
+@label topics_page_11
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Read the dock painter -> study_read_the_dock_painter
+> Bridge input and state -> study_bridge_input_and_state
+> All topics -> topics
+@label study_read_the_dock_painter
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Call the dock from VNS -> open_dock_lookup
+> Paint inside the pencil lines -> open_brush_edge
+> Back to Java behind the dock -> topics_page_11
+> All topics -> topics
+@label study_bridge_input_and_state
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Return a value to the story -> open_java_state
+> Follow a menu action -> open_keyboard_focus
+> Back to Java behind the dock -> topics_page_11
+> All topics -> topics
+@label topics_page_12
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Find the starting scene -> study_find_the_starting_scene
+> Share a complete project -> study_share_a_complete_project
+> All topics -> topics
+@label study_find_the_starting_scene
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Find the first scene -> open_entry_point
+> Connect two scripts -> open_story_arcs
+> Back to Project files and collaboration -> topics_page_12
+> All topics -> topics
+@label study_share_a_complete_project
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Trace a missing asset -> open_dependency_scan
+> Share a playable change -> open_version_control
+> Back to Project files and collaboration -> topics_page_12
+> All topics -> topics
+@label topics_page_13
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Style the title -> study_style_the_title
+> Help the reader -> study_help_the_reader
+> All topics -> topics
+@label study_style_the_title
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Rename a button safely -> open_menu_actions
+> Balance art and text -> open_menu_theme
+> Back to Menus and player settings -> topics_page_13
+> All topics -> topics
+@label study_help_the_reader
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Teach from a live excerpt -> open_source_panel
+> Offer a still alternative -> open_preferences
+> Back to Menus and player settings -> topics_page_13
+> All topics -> topics
+@label topics_page_14
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Describe a plugin -> study_describe_a_plugin
+> Check the host contract -> study_check_the_host_contract
+> All topics -> topics
+@label study_describe_a_plugin
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Read a plugin manifest -> open_plugin_identity
+> Share the host API -> open_plugin_api
+> Back to Writing engine plugins -> topics_page_14
+> All topics -> topics
+@label study_check_the_host_contract
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Declare a tool's capability -> open_plugin_capabilities
+> Check a compatible version -> open_plugin_versions
+> Back to Writing engine plugins -> topics_page_14
+> All topics -> topics
+@label topics_page_15
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Follow a frame -> study_follow_a_frame
+> Measure and deploy -> study_measure_and_deploy
+> All topics -> topics
+@label study_follow_a_frame
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Pause and resume a scene -> open_scene_stack
+> Time a change in milliseconds -> open_frame_clock
+> Back to Inside the engine -> topics_page_15
+> All topics -> topics
+@label study_measure_and_deploy
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Read the performance HUD -> open_performance_hud
+> Choose a runtime -> open_platform_scope
+> Back to Inside the engine -> topics_page_15
+> All topics -> topics
+@label topics_page_16
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Pick a format -> study_pick_a_format
+> Verify a release -> study_verify_a_release
+> All topics -> topics
+@label study_pick_a_format
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Decide who supplies Java -> open_portable_bundle
+> Pick an installer and host -> open_native_targets
+> Back to Shipping a desktop game -> topics_page_16
+> All topics -> topics
+@label study_verify_a_release
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Prepare a CI build -> open_release_receipt
+> Test what players receive -> open_check_payload
+> Back to Shipping a desktop game -> topics_page_16
+> All topics -> topics
+@label open_dock_lookup
+[goto T53_DockLookup:start]
+@label open_brush_edge
+[goto T54_BrushEdge:start]
+@label open_java_state
+[goto T55_JavaState:start]
+@label open_keyboard_focus
+[goto T56_KeyboardFocus:start]
+@label open_entry_point
+[goto T57_EntryPoint:start]
+@label open_story_arcs
+[goto T58_StoryArcs:start]
+@label open_dependency_scan
+[goto T59_DependencyScan:start]
+@label open_version_control
+[goto T60_VersionControl:start]
+@label open_menu_actions
+[goto T61_MenuActions:start]
+@label open_menu_theme
+[goto T62_MenuTheme:start]
+@label open_source_panel
+[goto T63_SourcePanel:start]
+@label open_preferences
+[goto T64_Preferences:start]
+@label open_plugin_identity
+[goto T65_PluginIdentity:start]
+@label open_plugin_api
+[goto T66_PluginApi:start]
+@label open_plugin_capabilities
+[goto T67_PluginCapabilities:start]
+@label open_plugin_versions
+[goto T68_PluginVersions:start]
+@label open_scene_stack
+[goto T69_SceneStack:start]
+@label open_frame_clock
+[goto T70_FrameClock:start]
+@label open_performance_hud
+[goto T71_PerformanceHud:start]
+@label open_platform_scope
+[goto T72_PlatformScope:start]
+@label open_portable_bundle
+[goto T73_PortableBundle:start]
+@label open_native_targets
+[goto T74_NativeTargets:start]
+@label open_release_receipt
+[goto T75_ReleaseReceipt:start]
+@label open_check_payload
+[goto T76_CheckPayload:start]

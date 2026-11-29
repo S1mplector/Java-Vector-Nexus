@@ -13,10 +13,22 @@
 [bg room]
 [stage clear]
 [show ginger beside_code thoughtful]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Imagine two stickers on a sheet of paper. If you slide the entire sheet, what should happen to the gap between the stickers?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: It stays the same. Moving a group carries both children together. Watch the gap as well as their positions on screen.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/48_group_pivots.vns]
 [set tutorial_excerpt tilt]
 [set ui.dialogueFacet tutorial_code]
-ginger: The card, strip and dot use separate PNGs on a common canvas. The strip and dot belong to one group; the backing card is separate.
+ginger: The strip and dot share a group. Move it and watch both PNGs travel together. The backing card has its own layer.
 @label lab
 > Rotate the inner group -> tilt
 > Back to topics -> return_hub
@@ -42,8 +54,9 @@ narrator: The inner group rotates together. The card backing stays fixed. Edit p
 [flag tutorial_done_48]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_10]
+[goto TutorialHub:study_coordinate_events]
 [end]
 
 @label practice
@@ -54,7 +67,7 @@ ginger: Change only the group pivot. What should remain the same?
 > The angle and layer membership. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: The group lists two layers, so both receive the transform. The backing stays fixed.
+ginger: Circle the pivot, angle and list of layers in the excerpt. Which field did you actually edit?
 [jump practice]
 @label practice_result
 ginger: The group lists two layers, so both receive the transform. The backing stays fixed.
@@ -70,7 +83,7 @@ ginger: What rotates together when targeting lab_card_inner?
 > The backing card alone. -> retry
 > Back to topics -> return_hub
 @label retry
-ginger: The group lists two layers, so both receive the transform. The backing stays fixed.
+ginger: Trace the two layer names listed inside the group. Is the backing card on that list?
 [jump check]
 @label correct
 ginger: The group lists two layers, so both receive the transform. The backing stays fixed.

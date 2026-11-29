@@ -7,7 +7,7 @@ Choose **New Project** in the editor’s Welcome dashboard to open the workspace
 | Template | First playable scene | Menus and assets |
 | --- | --- | --- |
 | **Writing Project** (default) | One line of dialogue in `scripts/story/prologue.vns`, ready to replace | Title, save, load and settings screens. Bring your own art and music. |
-| **Tutorial** | A topic picker leading to 30 independent lessons | Ginger, lesson examples, source panels and a dedicated interface. [Tutorial guide](../../guides/jvn-tutorial.md) |
+| **Tutorial** | 76 self-paced lessons in 16 branches and 32 groups | Ginger, lesson examples, source panels and a dedicated interface. [Tutorial guide](../../guides/jvn-tutorial.md) |
 | **Blank Sandbox** | The same editable prologue | An empty menu registry for designing your own interface. |
 
 The display name appears in the game. **Auto** derives a folder name from it. If the destination already exists, **Use available folder name** picks the next free numbered folder and keeps your game title.

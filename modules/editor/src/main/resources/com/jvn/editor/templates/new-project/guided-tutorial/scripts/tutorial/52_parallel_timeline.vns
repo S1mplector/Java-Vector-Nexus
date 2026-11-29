@@ -7,6 +7,18 @@
 [bg room]
 [stage clear]
 [show ginger beside_code thoughtful]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Two markers start together and one takes twice as long. Where do you expect the slow marker to be when the fast one arrives?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Still on its way. Watch the status text at that moment to see what else the timeline can do while the movement runs.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/scenes/parallel_lab.jes]
 [set tutorial_excerpt movements]
 [set ui.dialogueFacet tutorial_code]
@@ -19,7 +31,7 @@ ginger: Parallel starts both moves together and lets the next timeline action ru
 @label demo
 [jes push scripts/scenes/parallel_lab.jes label compare]
 @label compare
-ginger: The first event updates the status while the markers move. The wait holds the second event until the slower marker arrives. Remove the wait and see how early the status changes.
+ginger: Watch the first message while both markers move. Remove the wait and replay. When does the final message appear now?
 [jump lab]
 @label return_hub
 [clear ui.dialogueFacet]
@@ -27,8 +39,9 @@ ginger: The first event updates the status while the markers move. The wait hold
 [flag tutorial_done_52]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_10]
+[goto TutorialHub:study_coordinate_events]
 [end]
 
 @label practice

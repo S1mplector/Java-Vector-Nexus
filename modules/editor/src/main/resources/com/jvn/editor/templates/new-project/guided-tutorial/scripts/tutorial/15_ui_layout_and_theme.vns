@@ -9,6 +9,18 @@
 [set ui.dialogueFadeMs 160]
 [stage clear]
 [show ginger beside_code thoughtful]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: A short line fits comfortably. Now imagine the last word of a long line wrapping. Which spaces would you inspect before shrinking the type?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Inspect the space inside the dialogue box at both sides. With the font held steady, those margins tell you how much room the line actually has.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source config/ui/dialogue.layout]
 [set tutorial_excerpt padding]
 [set ui.dialogueFacet tutorial_code]
@@ -43,8 +55,9 @@ ginger: Edit {b}dialogueTextHorizontalPadding{/b} to move the text away from the
 [flag tutorial_done_15]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_4]
+[goto TutorialHub:study_words_and_layout]
 [end]
 
 @label practice
@@ -54,7 +67,7 @@ ginger: Edit {b}dialogueTextHorizontalPadding{/b} to move the text away from the
 [set ui.dialogueFacet tutorial_code]
 ginger: Record the first and last word on every line of the long sample. Increase the horizontal padding, leave the font alone, and compare the new breaks with your record.
 ginger: Now restore padding and enlarge the font. Both edits can produce an extra line, but the letters themselves grow only in the font test.
-ginger: If the last line disappears, separate horizontal and vertical causes. Reduce the string temporarily. Then check the text box height, top padding and bottom clearance with the longer version back in place.
+ginger: If the last line is clipped, try a shorter line first. Restore the long line and check the box height and vertical padding.
 ginger: Finish with three cases at two widths: a short response, this long response and a long translation. Inspect both the left edge and the lowest baseline.
 @label practice_question
 ginger: After editing padding the long sample wraps earlier, but the letters look the same size. What changed?

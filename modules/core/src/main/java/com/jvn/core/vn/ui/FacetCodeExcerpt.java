@@ -21,6 +21,7 @@ public record FacetCodeExcerpt(String filename, SyntaxRules syntax, int firstLin
     String filename = source.substring(source.lastIndexOf('/') + 1);
     String ext = filename.substring(filename.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
     SyntaxRules syntax = switch (ext) {
+      case "java", "txt" -> SyntaxRules.PLAIN;
       case "vns" -> SyntaxRules.VNS;
       case "jes" -> SyntaxRules.JES;
       case "properties", "facet", "layout", "menu", "style", "theme", "registry", "stagepreset" -> SyntaxRules.PROPERTIES;
@@ -36,7 +37,7 @@ public record FacetCodeExcerpt(String filename, SyntaxRules syntax, int firstLin
       if (bytes.length > limit) throw new IOException("Code source exceeds 256 KiB: " + filename);
       List<String> lines = new String(bytes, StandardCharsets.UTF_8).lines().toList();
       if (region == null || region.isBlank()) return new FacetCodeExcerpt(filename, syntax, 1, lines);
-      String comment = syntax == SyntaxRules.JES ? "// " : "# ";
+      String comment = syntax == SyntaxRules.JES || ext.equals("java") ? "// " : "# ";
       String begin = comment + "region " + region;
       String end = comment + "endregion";
       for (int i = 0; i < lines.size(); i++) {

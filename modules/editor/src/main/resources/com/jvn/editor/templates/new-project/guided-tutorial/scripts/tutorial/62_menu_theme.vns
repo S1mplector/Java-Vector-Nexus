@@ -1,0 +1,67 @@
+# Balance art and text
+@scenario tutorial_lesson_62
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Imagine white paper under a watercolor wash. If the wash becomes more transparent, what colour should show through?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: More of the white beneath it. Check a patch of background away from the lettering to see the effect by itself.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
+[set tutorial_source config/menu/theme/menu.theme]
+[set tutorial_excerpt artwork]
+[set ui.dialogueFacet tutorial_code]
+ginger: On the tutorial title, white shows through the watercolor scene. The theme controls the opacity of the backdrop separately from the title.
+> Try it -> practice
+> Check my understanding -> check
+> Back to topics -> return_hub
+@label practice
+[show ginger beside_code thoughtful]
+ginger: Try 0.30 in a copy of menu.theme. Reopen the title. Where will you see more of the white background?
+> Behind the title and dock -> practice_result
+> Only inside the button labels -> practice_hint
+> Back to topics -> return_hub
+@label practice_hint
+ginger: The setting belongs to the backdrop image.
+[jump practice]
+@label practice_result
+ginger: At 0.30 more of the white underneath shows through across the picture. Check a patch beside the dock, then read the lettering again.
+[clear ui.dialogueFacet]
+> Check my understanding -> check
+> Replay example -> start
+> Back to topics -> return_hub
+@label check
+[clear ui.dialogueFacet]
+[show ginger guide thoughtful]
+ginger: Which value shows the image at full opacity?
+> 0.0 -> retry
+> 1.0 -> correct
+> Back to topics -> return_hub
+@label retry
+ginger: On the tutorial title, white shows through the watercolor scene.
+[jump check]
+@label correct
+ginger: 1.0.
+> Replay example -> start
+> Back to topics -> return_hub
+@label return_hub
+[clear ui.dialogueFacet]
+[if !tutorial_done_62]
+[flag tutorial_done_62]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[stage clear]
+[goto TutorialHub:study_style_the_title]
+[end]

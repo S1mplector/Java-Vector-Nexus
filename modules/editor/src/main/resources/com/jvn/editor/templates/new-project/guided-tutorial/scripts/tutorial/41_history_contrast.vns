@@ -7,6 +7,18 @@
 [bg room]
 [stage clear]
 [show ginger beside_code thoughtful]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Imagine missing the colour of the notebook in the previous line. Where could you find the exact wording again?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Open the dialogue history. Locate the sentence, read its colour word, then return to the current line.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/41_history_contrast.vns]
 [set tutorial_excerpt history]
 [set ui.dialogueFacet tutorial_code]
@@ -20,7 +32,7 @@ ginger: Press {b}B{/b} during dialogue to open history. Find the notebook colour
 > Practice exercise -> practice
 > Review question -> check
 @label notebook_blue
-ginger: The text said blue. Try opening history again over a bright scene and a dark one. Keep the text, speaker name and highlighted row readable in both cases.
+ginger: Open history over a light scene, then a dark one. Can you still read the speaker, line and selected row?
 > Replay the example -> start
 > Back to topics -> return_hub
 @label hint
@@ -32,8 +44,9 @@ ginger: Look for the earlier line mentioning the bookmark.
 [flag tutorial_done_41]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_8]
+[goto TutorialHub:study_check_the_player_view]
 [end]
 
 @label practice
@@ -44,7 +57,7 @@ ginger: Test a bright and a dark scene. What should you check?
 > Text and speaker contrast against the actual history panel. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: The history text and controls should remain legible over both scenes.
+ginger: Open history over each background. Try reading the speaker name and the whole line before judging either colour.
 [jump practice]
 @label practice_result
 ginger: The history text and controls should remain legible over both scenes.
@@ -61,7 +74,7 @@ ginger: Where should the backlog text colour be edited?
 > Back to topics -> return_hub
 @label retry
 [show ginger guide confused]
-ginger: The history style controls the displayed text ink. Dialogue provides the logged content.
+ginger: The logged sentence is already correct. Which setting controls how the history panel draws it?
 [jump check]
 @label correct
 ginger: The history style controls the displayed text ink. Dialogue provides the logged content.

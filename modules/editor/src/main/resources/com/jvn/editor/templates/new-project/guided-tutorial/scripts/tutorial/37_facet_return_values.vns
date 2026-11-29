@@ -7,10 +7,22 @@
 [bg room]
 [stage clear]
 [show ginger beside_code thoughtful]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Imagine a panel with Close and Continue. Once the panel disappears, how can the story tell which button you used?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Read the result returned by the panel. Open it twice and try one button each time to follow both paths.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/37_facet_return_values.vns]
 [set tutorial_excerpt call_panel]
 [set ui.dialogueFacet tutorial_code]
-ginger: A modal panel can send a result back to VNS. This progress card has Continue and Close. Try both and compare the next line.
+ginger: Open the card twice. Choose Continue first and Close next. Read the line that each button sends you back to.
 @label lab
 > Open the panel -> open_panel
 > Back to topics -> return_hub
@@ -34,8 +46,9 @@ ginger: You selected Continue. Edit the target of Continue in tutorial_card.face
 [flag tutorial_done_37]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_8]
+[goto TutorialHub:study_controls_and_navigation]
 [end]
 
 @label practice
@@ -46,7 +59,7 @@ ginger: If Continue is renamed on screen, what determines the branch?
 > The return action target. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: The display text can change without changing the returned value.
+ginger: Write down the result before changing the label. Which field still contains that same result afterward?
 [jump practice]
 @label practice_result
 ginger: The display text can change without changing the returned value.
@@ -63,7 +76,7 @@ ginger: Where does the selected button's result become available?
 > Back to topics -> return_hub
 @label retry
 [show ginger guide confused]
-ginger: A call waits for a return action and exposes its target as a variable.
+ginger: After the panel closes, follow the first condition the calling script evaluates.
 [jump check]
 @label correct
 ginger: A call waits for a return action and exposes its target as a variable.

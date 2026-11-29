@@ -14,9 +14,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 
-record VnTopicMap(String title, String portrait, List<Branch> branches) {
+record VnTopicMap(String title, String portrait, String startGroup, List<Branch> branches) {
   static final String VARIABLE = "ui.topicMap";
-  record Branch(String target, String title, String icon, String color, List<Lesson> lessons) {}
+  record Branch(String target, String title, String icon, String color, List<Group> groups) {}
+  record Group(String target, String title, List<Lesson> lessons) {}
   record Lesson(String target, String title, String icon, String completedFlag) {
     boolean completed(VnScene scene) {
       return Boolean.TRUE.equals(scene.getState().getVariable(completedFlag));
@@ -30,15 +31,23 @@ record VnTopicMap(String title, String portrait, List<Branch> branches) {
     }
     List<Branch> branches = new ArrayList<>();
     for (String route : keys(data, "branches")) {
-      List<Lesson> lessons = new ArrayList<>();
-      for (String target : keys(data, route + ".lessons")) {
-        lessons.add(new Lesson(target, title(data, target), data.getProperty(target + ".icon", ""),
-            data.getProperty(target + ".completed", "")));
+      List<Group> groups = new ArrayList<>();
+      List<Lesson> direct = lessons(data, route);
+      if (!direct.isEmpty()) groups.add(new Group("", "", direct));
+      for (String group : keys(data, route + ".groups")) {
+        groups.add(new Group(group, title(data, group), lessons(data, group)));
       }
       branches.add(new Branch(route, title(data, route), data.getProperty(route + ".icon", ""),
-          data.getProperty(route + ".color", ""), List.copyOf(lessons)));
+          data.getProperty(route + ".color", ""), List.copyOf(groups)));
     }
-    return new VnTopicMap(title(data, "map"), data.getProperty("map.portrait", ""), List.copyOf(branches));
+    return new VnTopicMap(title(data, "map"), data.getProperty("map.portrait", ""),
+        data.getProperty("map.startGroup", ""), List.copyOf(branches));
+  }
+
+  private static List<Lesson> lessons(Properties data, String route) {
+    return keys(data, route + ".lessons").stream().map(target ->
+        new Lesson(target, title(data, target), data.getProperty(target + ".icon", ""),
+            data.getProperty(target + ".completed", ""))).toList();
   }
 
   static AssetCatalog assets(File root) {
@@ -54,10 +63,13 @@ record VnTopicMap(String title, String portrait, List<Branch> branches) {
     return -1;
   }
 
-  static boolean open(VnScene scene, String branch, String lesson) {
+  static boolean open(VnScene scene, String branch, String group, String lesson) {
     if (lesson != null && select(scene, lesson)) return true;
+    boolean nested = group != null && !group.isEmpty();
+    if (nested && select(scene, group)) return lesson == null || select(scene, lesson);
     if (choiceIndex(scene.getState().getCurrentNode(), branch) < 0) select(scene, "topics");
     if (!select(scene, branch)) return false;
+    if (nested && !select(scene, group)) return false;
     return lesson == null || select(scene, lesson);
   }
 

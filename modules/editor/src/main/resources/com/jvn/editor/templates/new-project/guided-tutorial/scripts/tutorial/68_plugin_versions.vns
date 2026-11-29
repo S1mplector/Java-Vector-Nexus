@@ -1,0 +1,67 @@
+# Check a compatible version
+@scenario tutorial_lesson_68
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: A version range accepts the lower bound and excludes the upper bound. What happens to a host exactly on the upper boundary?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: That version falls outside the range. Try the lower bound, an interior value and the upper bound separately.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
+[set tutorial_source scripts/tutorial/workbench.txt]
+[set tutorial_excerpt plugin_versions]
+[set ui.dialogueFacet tutorial_code]
+ginger: A plugin can ask for a range of Plugin API versions. Read the two signs in this example as a lower bound and an upper bound.
+> Try it -> practice
+> Check my understanding -> check
+> Back to topics -> return_hub
+@label practice
+[show ginger beside_code thoughtful]
+ginger: A host reports Plugin API 1.4.0. Decide whether it falls in the range.
+> It fits both bounds -> practice_result
+> It requires exactly 1.0.0 -> practice_hint
+> Back to topics -> return_hub
+@label practice_hint
+ginger: The equals sign includes the lower bound. Later 1.x releases also fit.
+[jump practice]
+@label practice_result
+ginger: 1.4.0 is at least 1.0.0 and still below 2.0.0. Comparing against each end explains why the range accepts it.
+[clear ui.dialogueFacet]
+> Check my understanding -> check
+> Replay example -> start
+> Back to topics -> return_hub
+@label check
+[clear ui.dialogueFacet]
+[show ginger guide thoughtful]
+ginger: Would Plugin API 2.0.0 pass the upper bound?
+> Yes, both bounds include equality -> retry
+> No, the upper bound is strict -> correct
+> Back to topics -> return_hub
+@label retry
+ginger: A plugin can ask for a range of Plugin API versions.
+[jump check]
+@label correct
+ginger: No, the upper bound is strict.
+> Replay example -> start
+> Back to topics -> return_hub
+@label return_hub
+[clear ui.dialogueFacet]
+[if !tutorial_done_68]
+[flag tutorial_done_68]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[stage clear]
+[goto TutorialHub:study_check_the_host_contract]
+[end]

@@ -3,13 +3,13 @@
 <div align="left">
   <img src="docs/assets/images/jvn_logo.svg" width="460" alt="Java Vector Nexus logo">
   <br>
-  <strong>Development version:</strong> v0.9.7<br>
-  <strong>Latest release:</strong> <a href="https://github.com/S1mplector/Java-Vector-Nexus/releases/tag/engine-v0.9.6">v0.9.6</a>
+  <strong>Development version:</strong> v0.10.0<br>
+  <strong>Latest packaged preview:</strong> <a href="https://github.com/S1mplector/Java-Vector-Nexus/releases/tag/engine-v0.10.0">v0.10.0</a>
 </div>
 
 JVN is a young, modular cross-platform Visual Novel engine and 2D animation toolkit written in Java.
 
-[What's new in v0.9.6](docs/project-setup/release/whats-new-0.9.6.md)
+[What’s new in JVN 0.10.0](docs/project-setup/release/whats-new-0.10.0.md)
 
 Documentation entrypoints:
 

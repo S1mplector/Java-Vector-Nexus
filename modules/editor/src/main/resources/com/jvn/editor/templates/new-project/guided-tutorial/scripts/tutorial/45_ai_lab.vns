@@ -7,10 +7,22 @@
 [bg room]
 [stage clear]
 [show ginger beside_code thoughtful]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: A follower can see its goal beyond a wall. Which step might bring it closer to a usable route even if it briefly moves sideways?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: A step towards a gap. Follow the turns around the obstacle before judging whether the follower can reach its goal.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/45_ai_lab.vns]
 [set tutorial_excerpt open_ai]
 [set ui.dialogueFacet tutorial_code]
-ginger: Move the green marker. The ochre follower uses a chase behavior and the same collision map. Compare whether it can follow through the gap.
+ginger: Move the green marker through the gap. Watch whether the ochre follower can find its way around the wall.
 @label lab
 > Run the follower demo -> demo
 > Back to topics -> return_hub
@@ -31,8 +43,9 @@ ginger: Set aggroRange to 96 and change the initial positions. The follower shou
 [flag tutorial_done_45]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_9]
+[goto TutorialHub:study_build_a_walkable_world]
 [end]
 
 @label practice
@@ -43,7 +56,7 @@ ginger: Set aggroRange to 96. What should you test?
 > Approach the follower from outside the range, then cross inside. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: The AI compares the distance to its configured range and handles movement toward the target.
+ginger: Pick a start point well outside 96 units. Walk toward the follower and watch for its first response.
 [jump practice]
 @label practice_result
 ginger: The AI compares the distance to its configured range and handles movement toward the target.
@@ -59,7 +72,7 @@ ginger: What controls when the follower activates?
 > The image format of the follower. -> retry
 > Back to topics -> return_hub
 @label retry
-ginger: The AI compares the distance to its configured range and handles movement toward the target.
+ginger: Think about the frame when the target first gets close enough. Which two distances can the AI compare?
 [jump check]
 @label correct
 ginger: The AI compares the distance to its configured range and handles movement toward the target.

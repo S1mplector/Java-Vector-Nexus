@@ -9,6 +9,18 @@
 [set ui.dialogueFadeMs 160]
 [stage clear]
 [show ginger beside_code shy]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: A button says Dusk. How would you check that picking it changed both the story state and the appearance of the room?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Read the stored selection and inspect the lighting as separate observations. A correct label alone tells you little about either one.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/30_java_extensions_and_capstone.vns]
 [set tutorial_excerpt presets]
 [set ui.dialogueFacet tutorial_code]
@@ -43,8 +55,9 @@ ginger: Test both choices in the exported project and check the state and appear
 [flag tutorial_done_30]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_5]
+[goto TutorialHub:study_playable_systems]
 [end]
 
 @label compare_presets
@@ -94,7 +107,7 @@ narrator: {b}Selected configuration: Dusk.{/b}
 [set ui.dialogueFacet tutorial_code]
 ginger: Trace Default first. Its branch writes true, jumps to the shared test and clears the stage. Dusk writes false, reaches that same test and applies the dusk preset.
 ginger: Change only the displayed option text. Keep the target names fixed and run both choices. The recorded variable and stage should still match their original rows.
-ginger: Next deliberately exchange only the two menu targets. Predict the printed value and lighting for each label, run both, then restore the targets. If value and image agree with each other but disagree with the label, inspect the route first.
+ginger: Swap the two menu targets. Predict the light for each label, then run both. If the printed value matches the light, check the label’s destination.
 ginger: Run the repaired table once from a fresh project and once in the extracted build. Include a return to the menu and a second selection in each run to expose state that leaked from the first choice.
 @label practice_question
 ginger: Selecting Default prints Dusk and applies dusk lighting. Both outputs agree. What is the earliest link to check?

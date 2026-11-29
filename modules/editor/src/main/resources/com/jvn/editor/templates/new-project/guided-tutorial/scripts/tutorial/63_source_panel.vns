@@ -1,0 +1,67 @@
+# Teach from a live excerpt
+@scenario tutorial_lesson_63
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: A code panel shows a greeting from a file. How could it keep showing the right lines if you add a comment above the greeting?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Use a named region around the excerpt. The markers move with the greeting, so the panel can still find its boundaries.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
+[set tutorial_source scripts/story/tutorial_hub.vns]
+[set tutorial_excerpt welcome]
+[set ui.dialogueFacet tutorial_code]
+ginger: This panel reads the greeting directly from the hub script. Open the filename in the panel header and find the two comments around the greeting.
+> Try it -> practice
+> Check my understanding -> check
+> Back to topics -> return_hub
+@label practice
+[show ginger beside_code thoughtful]
+ginger: Add a second greeting inside the marked region and reopen this lesson. What will the panel include?
+> Both marked lines -> practice_result
+> Only the original numbered line -> practice_hint
+> Back to topics -> return_hub
+@label practice_hint
+ginger: The region markers move with the text.
+[jump practice]
+@label practice_result
+ginger: Both lines appear inside the same excerpt. Move the second line below the ending marker to see precisely where the panel stops reading.
+[clear ui.dialogueFacet]
+> Check my understanding -> check
+> Replay example -> start
+> Back to topics -> return_hub
+@label check
+[clear ui.dialogueFacet]
+[show ginger guide thoughtful]
+ginger: Which edit changes the displayed example while keeping its source file?
+> Rename the speaker portrait -> retry
+> Select another named region -> correct
+> Back to topics -> return_hub
+@label retry
+ginger: This panel reads the greeting directly from the hub script.
+[jump check]
+@label correct
+ginger: Select another named region.
+> Replay example -> start
+> Back to topics -> return_hub
+@label return_hub
+[clear ui.dialogueFacet]
+[if !tutorial_done_63]
+[flag tutorial_done_63]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[stage clear]
+[goto TutorialHub:study_help_the_reader]
+[end]

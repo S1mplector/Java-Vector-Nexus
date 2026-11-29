@@ -9,6 +9,18 @@
 [set ui.dialogueFadeMs 160]
 [stage clear]
 [show ginger beside_code thoughtful]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: An edit works when you preview one line. What could be different when a player reaches it from the opening scene?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Earlier commands may have set a different value or pose. Replay the route leading up to the line and compare the state on arrival.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/27_editor_workflows.vns]
 [set tutorial_excerpt target]
 [set ui.dialogueFacet tutorial_code]
@@ -45,8 +57,9 @@ ginger: Compare the same script line and the state that led to it. Preview check
 [flag tutorial_done_27]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_6]
+[goto TutorialHub:study_inspect_the_player_experience]
 [end]
 
 @label practice
@@ -56,7 +69,7 @@ ginger: Compare the same script line and the state that led to it. Preview check
 [set ui.dialogueFacet tutorial_code]
 ginger: Change embarrassed to annoyed in the command above Preview target. Start the preview before the command, advance to the line, and note the expression.
 ginger: Repeat from the topic menu and stop at the same text. Matching text identifies the checkpoint. Compare the pose as a separate observation.
-ginger: If the previews disagree, move the starting point backwards one setup command at a time. The first position that restores the expected result tells you which prerequisite to inspect.
+ginger: Move the preview start back one setup command at a time. When the scene looks right again, inspect the command you just included.
 ginger: After a successful cursor test, make one full run through the preceding choice or setup and out through the following choice. This also checks how the edited line behaves in context.
 @label practice_question
 ginger: The edited pose appears when starting before show but not when starting after it. What does that tell you?

@@ -7,10 +7,22 @@
 [bg room]
 [stage clear]
 [show ginger beside_code thoughtful]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: A marked tile should send you back to the story. Which step would prove that walking nearby is different from stepping onto it?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Stop on the neighbouring floor first. Then enter the marked tile and compare the result of those two steps.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/scenes/trigger_lab.jes]
 [set tutorial_excerpt trigger]
 [set ui.dialogueFacet tutorial_code]
-ginger: This map uses the floor for artwork, the walls for collision, and the checkpoint layer for events. Walk right onto the dark checkpoint to return here.
+ginger: Walk right onto the dark checkpoint. The floor draws the map, the walls block movement and the checkpoint sends you back.
 @label lab
 > Walk to the checkpoint -> demo
 > Practice exercise -> practice
@@ -37,8 +49,9 @@ ginger: You left without reaching the checkpoint. Go back in and walk onto the d
 [flag tutorial_done_51]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_9]
+[goto TutorialHub:study_react_to_movement]
 [end]
 
 @label practice

@@ -49,6 +49,18 @@ public final class WhatsNewCatalog {
   private static Map<String, Release> createReleases() {
     Map<String, Release> releases = new LinkedHashMap<>();
     add(releases, new Release(
+        "v0.10.0", "Learn at your own pace and test the game you ship.",
+        List.of(
+            new Section("Ginger’s tutorial", "Create a Tutorial project to explore 76 lessons in 32 groups.", List.of(
+                "Each lesson opens with a question. Work through it with Ginger, try the example, or leave it for later.",
+                "The watercolor dock uses Java2D. The Java lessons show how its painter connects to VNS and keyboard input.",
+                "Search the map for a lesson or open Engine reference to read the bundled manual."),
+                AeroIcon.Kind.DOCUMENTATION, null),
+            new Section("Build & Publish", "Inspect the package your players will receive.", List.of(
+                "The Build view reports the Gradle exit result and refreshes the artifact list after a build.",
+                "The desktop smoke tests extract each package and run its game launcher on the target host."),
+                AeroIcon.Kind.BUILD, "build-workspace.jpg")), true));
+    add(releases, new Release(
         "v0.9.7", "Explore Ginger’s tutorial through the in-game topic map.",
         List.of(new Section("Tutorial topic map", "Pan or search the map after Ginger’s introduction.", List.of(
             "Choose from 52 lessons and return to the map between topics.",

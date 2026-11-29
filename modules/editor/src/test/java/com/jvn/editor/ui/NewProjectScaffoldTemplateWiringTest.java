@@ -53,7 +53,7 @@ class NewProjectScaffoldTemplateWiringTest {
 
   @Test
   void tutorialTemplatesRenderWithoutUnresolvedTokens() throws Exception {
-    assertEquals(52, TUTORIAL_TEMPLATE_PATHS.size(), "Tutorial template inventory changed");
+    assertEquals(76, TUTORIAL_TEMPLATE_PATHS.size(), "Tutorial template inventory changed");
     for (String path : TUTORIAL_TEMPLATE_PATHS) {
       String rendered = render(path);
       assertFalse(
@@ -152,7 +152,7 @@ class NewProjectScaffoldTemplateWiringTest {
       assertTrue(hub.contains("[goto " + lesson.arc() + ":start]"), "Missing hub route for " + lesson.arc());
       assertTrue(hub.contains("@label " + lesson.hubLabel()), "Missing hub entry for " + lesson.arc());
     }
-    for (int page = 1; page <= 10; page++) assertTrue(hub.contains("@label topics_page_" + page));
+    for (int page = 1; page <= 16; page++) assertTrue(hub.contains("@label topics_page_" + page));
     assertTrue(hub.contains("@label topics_page_1"));
     assertTrue(hub.contains("@label topics_page_2"));
     assertTrue(hub.contains("@label topics_page_3"));

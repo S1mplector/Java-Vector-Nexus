@@ -9,6 +9,18 @@
 [set ui.dialogueFadeMs 160]
 [stage clear]
 [show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Picture the story opening a minigame. Which line should the reader see after closing it?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Choose a return point while writing the story. Then you can test whether leaving the minigame brings the reader back to that line.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/17_vns_jes_integration.vns]
 [set tutorial_excerpt open_scene]
 [set ui.dialogueFacet tutorial_code]
@@ -49,8 +61,9 @@ ginger: Edit the .jes scene that owns the entities. Test the visual change and t
 [flag tutorial_done_17]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_5]
+[goto TutorialHub:study_story_and_state]
 [end]
 
 @label practice
@@ -58,7 +71,7 @@ ginger: Edit the .jes scene that owns the entities. Test the visual change and t
 [set tutorial_source scripts/scenes/panel.jes]
 [set tutorial_excerpt input]
 [set ui.dialogueFacet tutorial_code]
-ginger: Start at the VNS line that pushes the panel. Underline the script path and the word after label. A valid scene path can open the right panel even when the return target is wrong.
+ginger: Find the push command. Its path opens the panel. The word after label tells the story where to resume.
 ginger: In the JES file, find the title entity and the two input handlers. Edit its title, open the panel and return with Enter. Repeat the trip and use Esc.
 ginger: If the panel title changed but the return destination did not, that is the expected split of responsibility. To change where VNS resumes, edit the label on the push command.
 ginger: If one key returns and the other does nothing, keep the VNS target fixed and compare the two JES bindings. One successful return is evidence that the caller's target can work.

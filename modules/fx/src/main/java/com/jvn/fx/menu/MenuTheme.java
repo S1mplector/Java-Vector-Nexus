@@ -70,6 +70,7 @@ public class MenuTheme {
   private boolean dockPresentation;
   private boolean tutorialDock;
   private boolean dockShowsEngineVersion;
+  private Color dockAccentColor = Color.web("#E8AC81");
   private String dockTitleFontFamily;
   private boolean aeroGlass;
   private boolean paperMenus;
@@ -221,6 +222,7 @@ public class MenuTheme {
     if (legacyTutorialBackground) backgroundImagePath = TUTORIAL_TITLE_ART;
     tutorialDock = dockPresentation && whiteSubmenus && TUTORIAL_TITLE_ART.equals(backgroundImagePath)
         && "assets/tutorial/CaveatBrush-Regular.ttf".equals(titleFontFamily);
+    dockAccentColor = parseColor(p.getProperty("dockAccentColor"), Color.web("#E8AC81"));
     dockTitleFontFamily = valueOr(p.getProperty("dockTitleFontFamily"), tutorialDock ? "Serif" : titleFontFamily);
     dockShowsEngineVersion = parseBool(p.getProperty("dockShowEngineVersion"), tutorialDock);
     aeroGlass = parseBool(p.getProperty("aeroGlass"), tutorialDock);
@@ -366,6 +368,11 @@ public class MenuTheme {
     };
     return file == null ? null : "assets/tutorial/icons/" + file + ".png";
   }
+  public static String tutorialWashIcon(String itemId) {
+    String icon = tutorialDockIcon(itemId);
+    return icon == null ? null : icon.replace(".png", "-wash.png");
+  }
+  public Color getDockAccentColor() { return dockAccentColor; }
   public String getDockTitleFontFamily() { return valueOr(dockTitleFontFamily, titleFontFamily); }
   public boolean showsEngineVersionOnDock() { return dockShowsEngineVersion; }
   public boolean usesAeroGlass() { return aeroGlass; }

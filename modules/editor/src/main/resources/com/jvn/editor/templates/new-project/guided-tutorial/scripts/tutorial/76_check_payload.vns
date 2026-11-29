@@ -1,0 +1,67 @@
+# Test what players receive
+@scenario tutorial_lesson_76
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Imagine the repository opens perfectly but the ZIP lacks its first scene. Which launcher would actually expose that mistake?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Extract the ZIP elsewhere and run the game launcher inside it. Its verification result describes the payload that reaches a player.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
+[set tutorial_source scripts/tutorial/workbench.txt]
+[set tutorial_excerpt check_payload]
+[set ui.dialogueFacet tutorial_code]
+ginger: Extract a fresh package into a new folder. Run its game launcher in verification mode. That asks the packaged game to check its own manifest, opening script and asset references.
+> Try it -> practice
+> Check my understanding -> check
+> Back to topics -> return_hub
+@label practice
+[show ginger beside_code thoughtful]
+ginger: The check passes. Which test still needs a person playing the game?
+> Save before a choice, quit and load that slot -> practice_result
+> Check whether the manifest exists -> practice_hint
+> Back to topics -> return_hub
+@label practice_hint
+ginger: Headless verification scans content. A playthrough exercises interaction.
+[jump practice]
+@label practice_result
+ginger: Saving, quitting and loading tests whether the player returns to the expected choice with the same state. Run it from the extracted game just as a player would.
+[clear ui.dialogueFacet]
+> Check my understanding -> check
+> Replay example -> start
+> Back to topics -> return_hub
+@label check
+[clear ui.dialogueFacet]
+[show ginger guide thoughtful]
+ginger: What does the SHA-256 beside the archive identify?
+> Whether both story endings are enjoyable -> retry
+> The exact bytes of that artifact -> correct
+> Back to topics -> return_hub
+@label retry
+ginger: Extract a fresh package into a new folder.
+[jump check]
+@label correct
+ginger: The exact bytes of that artifact.
+> Replay example -> start
+> Back to topics -> return_hub
+@label return_hub
+[clear ui.dialogueFacet]
+[if !tutorial_done_76]
+[flag tutorial_done_76]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[stage clear]
+[goto TutorialHub:study_verify_a_release]
+[end]

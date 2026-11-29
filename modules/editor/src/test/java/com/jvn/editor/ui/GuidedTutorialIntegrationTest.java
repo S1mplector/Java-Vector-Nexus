@@ -14,6 +14,7 @@ import com.jvn.fx.menu.MenuTheme;
 import com.jvn.fx.testkit.FxToolkit;
 import com.jvn.fx.testkit.FxToolkitExtension;
 import com.jvn.fx.vn.VnRenderer;
+import com.jvn.fx.vn.VnTopicMapView;
 import com.jvn.scripting.jes.JesLoader;
 import java.awt.image.BufferedImage;
 import java.lang.reflect.Field;
@@ -111,6 +112,20 @@ class GuidedTutorialIntegrationTest {
           VnScene scene = open(loader, lesson.path().substring("scripts/".length()), progress);
           assertNotNull(scene.getScenario().getStagePreset("dusk"), lesson.path());
           assertEquals("room", scene.getState().getCurrentBackgroundId(), lesson.path());
+          String question = scene.getState().getCurrentNode().getDialogue().getText();
+          goToChoice(scene, "lesson_reasoning", lesson.path());
+          if (!still) {
+            pick(scene, "lesson_reasoning");
+            assertEquals(VnNodeType.DIALOGUE, scene.getState().getCurrentNode().getType());
+            assertNotEquals(question, scene.getState().getCurrentNode().getDialogue().getText());
+            goToChoice(scene, "lesson_prediction", lesson.path());
+            pick(scene, "lesson_prediction");
+            assertEquals(question, scene.getState().getCurrentNode().getDialogue().getText());
+            goToChoice(scene, "lesson_reasoning", lesson.path());
+            pick(scene, "lesson_reasoning");
+            goToChoice(scene, "lesson_demo", lesson.path());
+          }
+          pick(scene, "lesson_demo");
           if (!still && System.getenv("JVN_TUTORIAL_QA_DIR") != null) {
             scene.update(1000);
             capture(scene, "lesson-" + lesson.path().substring(lesson.path().lastIndexOf('/') + 1, lesson.path().lastIndexOf('/') + 3));
@@ -163,6 +178,8 @@ class GuidedTutorialIntegrationTest {
       assertEquals(7, savedBoard.getState().getVariables().get("tutorial_count"));
       for (boolean still : List.of(false, true)) {
         var dialogue = open(loader, "tutorial/01_dialogue_basics.vns", Map.of("tutorial_still", still));
+        goToChoice(dialogue, "lesson_demo", "demonstration");
+        pick(dialogue, "lesson_demo");
         boolean foundHighlight = false;
         while (dialogue.getState().getCurrentNode().getType() == VnNodeType.DIALOGUE) {
           var line = dialogue.getState().getCurrentNode().getDialogue();
@@ -179,6 +196,8 @@ class GuidedTutorialIntegrationTest {
         }
         assertTrue(foundHighlight, "The highlighted example must be readable in both motion modes");
         var movement = open(loader, "tutorial/08_character_movement.vns", Map.of("tutorial_still", still));
+        goToChoice(movement, "lesson_demo", "demonstration");
+        pick(movement, "lesson_demo");
         movement.update(800);
         var state = movement.getState();
         var desk = state.getCharacterPosition("ginger");
@@ -191,6 +210,8 @@ class GuidedTutorialIntegrationTest {
           capture(movement, "walk-start");
           if (System.getenv("JVN_TUTORIAL_QA_DIR") != null) {
             var playback = open(loader, "tutorial/08_character_movement.vns", Map.of());
+            goToChoice(playback, "lesson_demo", "demonstration");
+            pick(playback, "lesson_demo");
             playback.update(800);
             playback.advance();
             recordMovement(playback);
@@ -221,25 +242,42 @@ class GuidedTutorialIntegrationTest {
       assertNull(hub.getState().getVariable("ui.dialogueFacet"));
       assertNull(hub.getState().getCharacterPosition("ginger"));
       assertEquals("config/ui/tutorial-topics.properties", hub.getState().getVariable("ui.topicMap"));
-      assertEquals(12, hub.getState().getCurrentNode().getChoices().size());
-      capture(hub, "board");
+      assertEquals(18, hub.getState().getCurrentNode().getChoices().size());
+      verifyMapView(hub);
+      var tree = new Properties();
+      try (var reader = Files.newBufferedReader(project.resolve("config/ui/tutorial-topics.properties"))) {
+        tree.load(reader);
+      }
+      assertFalse(tree.stringPropertyNames().stream().anyMatch(key -> key.endsWith(".icon")));
       Set<String> visitedTopics = new HashSet<>();
-      for (int page = 1; page <= 10; page++) {
+      Set<String> visitedGroups = new HashSet<>();
+      for (int page = 1; page <= 16; page++) {
+        String parent = "topics_page_" + page;
         var pageScene = open(loader, "story/tutorial_hub.vns", Map.of());
-        goToChoice(pageScene, "topics_page_" + page, "board");
-        pick(pageScene, "topics_page_" + page);
-        goToChoice(pageScene, "topics", "page " + page);
-        var choices = pageScene.getState().getCurrentNode().getChoices();
-        assertEquals(page == 7 || page == 8 ? 7 : 6, choices.size());
-        for (var choice : choices) {
-          if ("topics".equals(choice.getTargetLabel())) continue;
-          assertTrue(visitedTopics.add(choice.getTargetLabel()));
-          var lesson = TutorialCatalog.LESSONS.stream().filter(l -> l.hubLabel().equals(choice.getTargetLabel()))
-              .findFirst().orElseThrow();
-          assertTrue(Files.readString(project.resolve(lesson.path())).contains("[goto TutorialHub:topics_page_" + page + "]"),
-              "Example should return to its own category: " + lesson.path());
+        goToChoice(pageScene, parent, "board");
+        pick(pageScene, parent);
+        var groups = tree.getProperty(parent + ".groups").split(",");
+        assertEquals(2, groups.length);
+        for (String group : groups) {
+          assertTrue(visitedGroups.add(group));
+          goToChoice(pageScene, group, parent);
+          pick(pageScene, group);
+          goToChoice(pageScene, parent, group);
+          var cards = tree.getProperty(group + ".lessons").split(",");
+          assertEquals(cards.length + 2, pageScene.getState().getCurrentNode().getChoices().size());
+          for (String target : cards) {
+            assertTrue(visitedTopics.add(target));
+            assertTrue(pageScene.getState().getCurrentNode().getChoices().stream()
+                .anyMatch(choice -> target.equals(choice.getTargetLabel())));
+            var lesson = TutorialCatalog.LESSONS.stream().filter(l -> l.hubLabel().equals(target))
+                .findFirst().orElseThrow();
+            assertTrue(Files.readString(project.resolve(lesson.path())).contains("[goto TutorialHub:" + group + "]"),
+                "Lesson should return to its group: " + lesson.path());
+          }
+          pick(pageScene, parent);
         }
       }
+      assertEquals(32, visitedGroups.size());
       assertEquals(TutorialCatalog.LESSONS.size(), visitedTopics.size());
       FxToolkit.runFx(() -> {
         var legacyMenu = previousWizardMenu();
@@ -432,6 +470,41 @@ class GuidedTutorialIntegrationTest {
       assertEquals(i, renderer.getHoverIndexForMainMenu(menu, width, height,
           card.getMinX() + card.getWidth() / 2, card.getMinY() + card.getHeight() / 2));
       previousRight = card.getMaxX();
+    }
+  }
+
+  private void verifyMapView(VnScene hub) throws Exception {
+    var window = FxToolkit.runFx(() -> {
+      var map = new VnTopicMapView(() -> {});
+      var stage = new Stage();
+      stage.setScene(new javafx.scene.Scene(map, 1280, 720));
+      stage.show();
+      map.sync(hub, project.toFile());
+      return stage;
+    });
+    try {
+      FxToolkit.runFx(() -> {
+        var view = window.getScene().getRoot();
+        view.applyCss();
+        view.layout();
+        assertEquals(16, view.lookupAll(".topic-map-branch").size());
+        assertEquals(32, view.lookupAll(".topic-map-group").size());
+        assertEquals(76, view.lookupAll(".topic-map-lesson").size());
+        for (String level : List.of(".topic-map-branch", ".topic-map-group", ".topic-map-lesson")) {
+          for (var node : view.lookupAll(level)) {
+            var card = (javafx.scene.control.Button) node;
+            assertFalse(card.isTextTruncated(), card.getText());
+          }
+        }
+        var focused = assertInstanceOf(javafx.scene.control.Button.class, window.getScene().getFocusOwner());
+        assertEquals("Dialogue and timing", focused.getText());
+        var directory = System.getenv("JVN_TUTORIAL_QA_DIR");
+        if (directory != null) ImageIO.write(SwingFXUtils.fromFXImage(view.snapshot(null, null), null),
+            "png", Path.of(directory, "board.png").toFile());
+        return null;
+      });
+    } finally {
+      FxToolkit.runFx(window::close);
     }
   }
 

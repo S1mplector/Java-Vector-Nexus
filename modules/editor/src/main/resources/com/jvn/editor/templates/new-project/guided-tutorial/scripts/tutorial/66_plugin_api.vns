@@ -1,0 +1,67 @@
+# Share the host API
+@scenario tutorial_lesson_66
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Imagine the engine already supplies an API class at runtime. When does a plugin author need that class in order to write code against it?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: The compiler needs the API to check types. The running engine supplies it when the plugin loads. Look for those roles in the dependency declaration.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
+[set tutorial_source scripts/tutorial/workbench.txt]
+[set tutorial_excerpt plugin_api]
+[set ui.dialogueFacet tutorial_code]
+ginger: An extension needs the JVN Plugin API to compile. The engine supplies that API when it starts the plugin. This Gradle dependency expresses the arrangement.
+> Try it -> practice
+> Check my understanding -> check
+> Back to topics -> return_hub
+@label practice
+[show ginger beside_code thoughtful]
+ginger: Suppose you bundle another copy of the API inside the plugin. Which part could stop matching the engine's expectations?
+> The Java types of the plugin interfaces -> practice_result
+> The title screen dimensions -> practice_hint
+> Back to topics -> return_hub
+@label practice_hint
+ginger: Type identity includes the class loader that supplied the class.
+[jump practice]
+@label practice_result
+ginger: The extra API copy can make an interface appear to be a different Java type to the host. Compiling against the host API avoids that mismatch.
+[clear ui.dialogueFacet]
+> Check my understanding -> check
+> Replay example -> start
+> Back to topics -> return_hub
+@label check
+[clear ui.dialogueFacet]
+[show ginger guide thoughtful]
+ginger: Which Gradle configuration fits a host-supplied API?
+> A bundled copy inside the plugin JAR -> retry
+> compileOnly -> correct
+> Back to topics -> return_hub
+@label retry
+ginger: An extension needs the JVN Plugin API to compile.
+[jump check]
+@label correct
+ginger: compileOnly.
+> Replay example -> start
+> Back to topics -> return_hub
+@label return_hub
+[clear ui.dialogueFacet]
+[if !tutorial_done_66]
+[flag tutorial_done_66]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[stage clear]
+[goto TutorialHub:study_describe_a_plugin]
+[end]

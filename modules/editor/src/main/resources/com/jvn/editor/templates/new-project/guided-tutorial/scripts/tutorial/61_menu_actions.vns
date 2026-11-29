@@ -1,0 +1,67 @@
+# Rename a button safely
+@scenario tutorial_lesson_61
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: The button reads Start tutorial, yet it starts a new game. How can the wording change without changing the action?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: The menu entry has a display label and an action ID. Edit the label, then activate the button to check where the ID leads.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
+[set tutorial_source scripts/tutorial/workbench.txt]
+[set tutorial_excerpt menu_actions]
+[set ui.dialogueFacet tutorial_code]
+ginger: Open config/menu/menus/main.menu. The words on the button are separate from its ID. The tutorial uses the engine's new_game action under a friendlier label.
+> Try it -> practice
+> Check my understanding -> check
+> Back to topics -> return_hub
+@label practice
+[show ginger beside_code thoughtful]
+ginger: Make the button say Begin lesson. Which part should you edit?
+> The value after label= -> practice_result
+> The new_game ID in both keys -> practice_hint
+> Back to topics -> return_hub
+@label practice_hint
+ginger: Keep the keys together so the label and icon still describe the same action.
+[jump practice]
+@label practice_result
+ginger: Changing the label gives the player new wording on the same button. Activating it still runs the new_game action.
+[clear ui.dialogueFacet]
+> Check my understanding -> check
+> Replay example -> start
+> Back to topics -> return_hub
+@label check
+[clear ui.dialogueFacet]
+[show ginger guide thoughtful]
+ginger: What should selecting the renamed button do?
+> Create a different save slot -> retry
+> Start the same tutorial -> correct
+> Back to topics -> return_hub
+@label retry
+ginger: Open config/menu/menus/main.menu.
+[jump check]
+@label correct
+ginger: Start the same tutorial.
+> Replay example -> start
+> Back to topics -> return_hub
+@label return_hub
+[clear ui.dialogueFacet]
+[if !tutorial_done_61]
+[flag tutorial_done_61]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[stage clear]
+[goto TutorialHub:study_style_the_title]
+[end]

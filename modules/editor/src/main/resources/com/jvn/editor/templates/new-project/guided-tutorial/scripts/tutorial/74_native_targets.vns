@@ -1,0 +1,67 @@
+# Pick an installer and host
+@scenario tutorial_lesson_74
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Two people both own Macs, but one has an Intel processor and the other uses Apple silicon. What would you check on the package label?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Check the architecture as well as the operating system. Pick a matching build and launch the installed game on that target.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
+[set tutorial_source scripts/tutorial/workbench.txt]
+[set tutorial_excerpt native_targets]
+[set ui.dialogueFacet tutorial_code]
+ginger: Build native installers on their matching host. Windows uses MSI or EXE, Linux uses DEB or RPM, and macOS uses DMG or PKG. Select the Mac architecture as well.
+> Try it -> practice
+> Check my understanding -> check
+> Back to topics -> return_hub
+@label practice
+[show ginger beside_code thoughtful]
+ginger: You need an MSI. Where would you run the Windows version of this command?
+> On a Windows x64 runner -> practice_result
+> On the Mac that built the DMG -> practice_hint
+> Back to topics -> return_hub
+@label practice_hint
+ginger: The installer tools belong to the target operating system.
+[jump practice]
+@label practice_result
+ginger: The Windows x64 runner has the Windows packaging tools for an MSI. After the build, install it on Windows and open the installed game.
+[clear ui.dialogueFacet]
+> Check my understanding -> check
+> Replay example -> start
+> Back to topics -> return_hub
+@label check
+[clear ui.dialogueFacet]
+[show ginger guide thoughtful]
+ginger: Which installer matches a Debian-based Linux system?
+> PKG -> retry
+> DEB -> correct
+> Back to topics -> return_hub
+@label retry
+ginger: Build native installers on their matching host.
+[jump check]
+@label correct
+ginger: DEB.
+> Replay example -> start
+> Back to topics -> return_hub
+@label return_hub
+[clear ui.dialogueFacet]
+[if !tutorial_done_74]
+[flag tutorial_done_74]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[stage clear]
+[goto TutorialHub:study_pick_a_format]
+[end]

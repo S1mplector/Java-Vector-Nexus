@@ -9,6 +9,18 @@
 [set ui.dialogueFadeMs 160]
 [stage clear]
 [show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Think of a round token inside a square image. Would touching a transparent corner count as touching the token?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: A circle test uses distance from the centre. The corner can be inside the square image and still be too far away to touch the circle.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/scenes/collider.jes]
 [set tutorial_excerpt footprint]
 [set ui.dialogueFacet tutorial_code]
@@ -17,7 +29,7 @@ narrator: {i}Geometry example: centre (50, 50), radius 50. Compare a circle with
 ginger: The point (5, 5) is inside the box. Its distance from the centre is about 64 pixels, so it is outside the circle.
 ginger: Now test (50, 10). Its distance from the centre is 40 pixels. Both shapes include it. These two points are enough to distinguish the shapes in a test.
 ginger: Use a circle for a round footprint and a box for a rectangular one. Test near a corner as well as near the middle of an edge.
-ginger: For a point and circle, subtract the centre from the point on each axis. Square both offsets and add them. Compare that sum with the squared radius. You can do the test without taking a square root.
+ginger: Subtract the circle center from the point. Square each offset and add them. A sum below the squared radius puts the point inside.
 ginger: For the box in this example, each coordinate lies between 0 and 100. A point near a corner can pass both box limits while still lying outside the circle.
 [clear ui.dialogueFacet]
 > Inspect the JES body -> visit_body
@@ -45,8 +57,9 @@ ginger: The physics bodies and collision shapes define contact. The visible imag
 [flag tutorial_done_26]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_5]
+[goto TutorialHub:study_playable_systems]
 [end]
 
 @label visit_body

@@ -1,0 +1,74 @@
+# Return a value to the story
+@scenario tutorial_lesson_55
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: There are two bottles with three drops in each. Java can count six, but how could the next line of VNS display that answer?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Store the result under a name in the scene state. The dialogue can read that same name after the Java block finishes.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
+[set tutorial_source scripts/tutorial/55_java_state.vns]
+[set tutorial_excerpt example]
+[set ui.dialogueFacet tutorial_code]
+ginger: A Java block can write a value that the next line of dialogue reads. Here two bottles each hold three drops of ink. Count the drops before advancing.
+# region example
+[java]
+int bottles = 2;
+state.setVariable("ink_drops", bottles * 3);
+[/java]
+ginger: The bottles hold ${ink_drops} drops.
+# endregion
+> Try it -> practice
+> Check my understanding -> check
+> Back to topics -> return_hub
+@label practice
+[show ginger beside_code thoughtful]
+ginger: Change bottles to 4. Predict the new count, save the script and open the lesson again.
+> 12 drops -> practice_result
+> 7 drops -> practice_hint
+> Back to topics -> return_hub
+@label practice_hint
+ginger: Each bottle contributes three drops. Multiply the bottle count by three.
+[jump practice]
+@label practice_result
+ginger: Four groups of three give 12. The changed count crosses from Java into VNS through the stored scene variable.
+[clear ui.dialogueFacet]
+> Check my understanding -> check
+> Replay example -> start
+> Back to topics -> return_hub
+@label check
+[clear ui.dialogueFacet]
+[show ginger guide thoughtful]
+ginger: Which component compiles an inline Java block?
+> The PNG decoder -> retry
+> The JDK compiler -> correct
+> Back to topics -> return_hub
+@label retry
+ginger: A Java block can write a value that the next line of dialogue reads.
+[jump check]
+@label correct
+ginger: The JDK compiler.
+> Replay example -> start
+> Back to topics -> return_hub
+@label return_hub
+[clear ui.dialogueFacet]
+[if !tutorial_done_55]
+[flag tutorial_done_55]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[stage clear]
+[goto TutorialHub:study_bridge_input_and_state]
+[end]

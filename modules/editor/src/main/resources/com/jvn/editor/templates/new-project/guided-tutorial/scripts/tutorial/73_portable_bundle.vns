@@ -1,0 +1,67 @@
+# Decide who supplies Java
+@scenario tutorial_lesson_73
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Imagine sending the game to someone whose computer has no Java installed. Which part of the package would they need you to include?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: A compatible Java runtime. Check whether your chosen distribution carries one or expects the player to supply it.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
+[set tutorial_source scripts/tutorial/workbench.txt]
+[set tutorial_excerpt portable_bundle]
+[set ui.dialogueFacet tutorial_code]
+ginger: A portable ZIP starts with Java on the player's machine. A desktop bundle carries its own runtime. Both carry the game files.
+> Try it -> practice
+> Check my understanding -> check
+> Back to topics -> return_hub
+@label practice
+[show ginger beside_code thoughtful]
+ginger: Your tutorial uses inline Java, and the player's machine has no Java installation. Which package should you test?
+> A bundle with a compatible JDK -> practice_result
+> A portable ZIP alone -> practice_hint
+> Back to topics -> return_hub
+@label practice_hint
+ginger: Inline code needs a compiler as well as a runtime.
+[jump practice]
+@label practice_result
+ginger: A bundle carrying a compatible JDK supplies both the runtime and the compiler this game uses. Try the extracted launcher on a clean target machine.
+[clear ui.dialogueFacet]
+> Check my understanding -> check
+> Replay example -> start
+> Back to topics -> return_hub
+@label check
+[clear ui.dialogueFacet]
+[show ginger guide thoughtful]
+ginger: What should you run after extracting the bundle?
+> The engine installer -> retry
+> The game's own launcher -> correct
+> Back to topics -> return_hub
+@label retry
+ginger: A portable ZIP starts with Java on the player's machine.
+[jump check]
+@label correct
+ginger: The game's own launcher.
+> Replay example -> start
+> Back to topics -> return_hub
+@label return_hub
+[clear ui.dialogueFacet]
+[if !tutorial_done_73]
+[flag tutorial_done_73]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[stage clear]
+[goto TutorialHub:study_pick_a_format]
+[end]

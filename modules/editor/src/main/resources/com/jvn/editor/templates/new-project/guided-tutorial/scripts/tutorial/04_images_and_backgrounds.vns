@@ -10,6 +10,18 @@
 [set ui.dialogueFadeMs 160]
 [stage clear]
 [show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: A scene uses the name room for a picture of a kitchen. If the file behind room becomes a library, which picture should appear?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: The library. The scene asks for room and the declaration supplies the picture. Trace that link before trying a different background.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/definitions/characters.vns]
 [set tutorial_excerpt background]
 [set ui.dialogueFacet tutorial_code]
@@ -22,7 +34,7 @@ ginger: The shared definitions pair room with the white PNG. This lesson declare
 ginger: Both IDs point to the same PNG, so the screen looks the same. Change alternate's path to another image and replay to see the switch.
 # endregion
 [bg room]
-ginger: Follow room through the two files. The declaration supplies a path. The background command supplies the ID. A file rename affects the path even if every command still uses the same ID.
+ginger: Follow room back to its declaration. If you rename the PNG, update the path there. The scene can still use room.
 ginger: Two IDs can point to one PNG. That gives you a way to test a second reference before adding any new artwork to the project.
 [clear ui.dialogueFacet]
 > Trace a background reference -> practice
@@ -48,8 +60,9 @@ ginger: Use the declared background ID. Editing its asset path updates every pla
 [flag tutorial_done_04]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_2]
+[goto TutorialHub:study_cast_and_scenery]
 [end]
 
 @label practice

@@ -9,6 +9,18 @@
 [set ui.dialogueFadeMs 160]
 [stage clear]
 [show ginger beside_code thoughtful]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Imagine a dust mote drifting across a sentence. Where would you look to judge whether the effect makes reading harder?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Watch the letters as the mote crosses them. A particle can be attractive in empty space and distracting over a line you need to read.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/23_particles_and_visualizers.vns]
 [set tutorial_excerpt dust]
 [set ui.dialogueFacet tutorial_code]
@@ -53,8 +65,9 @@ ginger: Read the same line with the effect enabled and disabled, using the same 
 [flag tutorial_done_23]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_3]
+[goto TutorialHub:study_surface_and_atmosphere]
 [end]
 
 @label practice
@@ -63,7 +76,7 @@ ginger: Read the same line with the effect enabled and disabled, using the same 
 [set tutorial_excerpt dust]
 [set ui.dialogueFacet tutorial_code]
 ginger: Run the original intensity, 0.24, against the white background. Pick one word in the dialogue and watch the space around it for a fixed interval.
-ginger: Double intensity to 0.48 and keep speed, opacity and duration fixed. Compare the density across several frames. A random emitter will not put the same particle at the same point each time.
+ginger: Set intensity to 0.48. Keep the other values still and watch several frames. Compare the density of the dust.
 ginger: Restore intensity and lower only opacity. The particles should become less conspicuous even if the emitter is still producing them. Then restore opacity and change speed to compare motion.
 ginger: Test a rapid advance and a slow read. On the rapid route the stop instruction can cut the effect short. On the slow route the configured duration can expire first.
 @label practice_question

@@ -1,0 +1,67 @@
+# Prepare a CI build
+@scenario tutorial_lesson_75
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Your shipping workflow runs on a fresh machine. How could it receive the license acceptance recorded in the editor?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Export the current receipt after reviewing the terms. Supply it to the workflow as described in the release guide.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
+[set tutorial_source scripts/tutorial/workbench.txt]
+[set tutorial_excerpt release_receipt]
+[set ui.dialogueFacet tutorial_code]
+ginger: The shipping workflow runs on a clean machine. Review the terms in Help → License & Terms, then export your current receipt for use by your game's workflow.
+> Try it -> practice
+> Check my understanding -> check
+> Back to topics -> return_hub
+@label practice
+[show ginger beside_code thoughtful]
+ginger: Which file does the workflow expect in this secret after base64 encoding?
+> The exported receipt ZIP -> practice_result
+> A screenshot of the acceptance page -> practice_hint
+> Back to topics -> return_hub
+@label practice_hint
+ginger: The runner checks the receipt files and their signature.
+[jump practice]
+@label practice_result
+ginger: Encode the exported receipt ZIP for the workflow secret. The runner can then unpack the same signed receipt that the editor exported.
+[clear ui.dialogueFacet]
+> Check my understanding -> check
+> Replay example -> start
+> Back to topics -> return_hub
+@label check
+[clear ui.dialogueFacet]
+[show ginger guide thoughtful]
+ginger: Who needs this receipt to build or use an export?
+> Each player before starting the game -> retry
+> The developer who builds the game -> correct
+> Back to topics -> return_hub
+@label retry
+ginger: The shipping workflow runs on a clean machine.
+[jump check]
+@label correct
+ginger: The developer who builds the game.
+> Replay example -> start
+> Back to topics -> return_hub
+@label return_hub
+[clear ui.dialogueFacet]
+[if !tutorial_done_75]
+[flag tutorial_done_75]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[stage clear]
+[goto TutorialHub:study_verify_a_release]
+[end]

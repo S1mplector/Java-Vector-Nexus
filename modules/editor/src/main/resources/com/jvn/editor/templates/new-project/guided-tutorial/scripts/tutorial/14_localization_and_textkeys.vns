@@ -9,6 +9,18 @@
 [set ui.dialogueFadeMs 160]
 [stage clear]
 [show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: How could two players see different greetings while following exactly the same route?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Give the greeting a shared key. Each language supplies its own words for that key, so the script can use the same line.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/14_localization_and_textkeys.vns]
 [set tutorial_excerpt key]
 [set ui.dialogueFacet tutorial_code]
@@ -21,7 +33,7 @@ ginger: i18n:tutorial.greeting
 ginger: Open config/locales/en.properties and find tutorial.greeting. The value after the equals sign supplies the displayed text.
 ginger: Edit that value, save and replay. Leave the key unchanged so the same script line continues to resolve it.
 ginger: Try a longer translation as well. Check whether it wraps cleanly at your smallest supported window size.
-ginger: Start at the VNS line. The speaker comes from the character ID. The i18n key identifies the text entry. In the locale file, the value after the equals sign supplies the words to display.
+ginger: Read the speaker ID, then follow the i18n key into the locale file. The words after the equals sign are what the player sees.
 ginger: Reusing a key makes a wording change appear wherever that key is used. Give lines different keys when translators need to edit them independently.
 [clear ui.dialogueFacet]
 > Trace a lookup across files -> practice
@@ -47,8 +59,9 @@ ginger: Keep the lookup key stable. Each locale can supply a different value for
 [flag tutorial_done_14]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_4]
+[goto TutorialHub:study_words_and_layout]
 [end]
 
 @label practice

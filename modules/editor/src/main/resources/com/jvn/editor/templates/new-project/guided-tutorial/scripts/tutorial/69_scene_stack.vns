@@ -1,0 +1,67 @@
+# Pause and resume a scene
+@scenario tutorial_lesson_69
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[show ginger beside_code normal]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: Imagine putting a minigame on top of an open story. What would you expect to find underneath when you remove it?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: The suspended story scene. Push, inspect the top, then pop once and check which scene can receive input again.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
+[set tutorial_source scripts/scenes/return_lab.jes]
+[set tutorial_excerpt returns]
+[set ui.dialogueFacet tutorial_code]
+ginger: Imagine a minigame above your story. Push puts it on top. When it returns, the story underneath can continue with its own state.
+> Try it -> practice
+> Check my understanding -> check
+> Back to topics -> return_hub
+@label practice
+[show ginger beside_code thoughtful]
+ginger: Run JES results in VNS and finish the lab. What should you see when the top scene returns?
+> The story that opened it -> practice_result
+> A fresh copy of the title screen -> practice_hint
+> Back to topics -> return_hub
+@label practice_hint
+ginger: The caller stays underneath the pushed scene.
+[jump practice]
+@label practice_result
+ginger: The story that opened the scene becomes active again. Look for the returned value on its next line before reopening the lab.
+[clear ui.dialogueFacet]
+> Check my understanding -> check
+> Replay example -> start
+> Back to topics -> return_hub
+@label check
+[clear ui.dialogueFacet]
+[show ginger guide thoughtful]
+ginger: When a covered scene becomes active again, which lifecycle hook fits?
+> onExit -> retry
+> onResume -> correct
+> Back to topics -> return_hub
+@label retry
+ginger: Imagine a minigame above your story.
+[jump check]
+@label correct
+ginger: onResume.
+> Replay example -> start
+> Back to topics -> return_hub
+@label return_hub
+[clear ui.dialogueFacet]
+[if !tutorial_done_69]
+[flag tutorial_done_69]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[stage clear]
+[goto TutorialHub:study_follow_a_frame]
+[end]

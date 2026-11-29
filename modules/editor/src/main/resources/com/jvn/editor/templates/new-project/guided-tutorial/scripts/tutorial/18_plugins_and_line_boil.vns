@@ -9,6 +9,18 @@
 [set ui.dialogueFadeMs 160]
 [stage clear]
 [show ginger beside_code thoughtful]
+[clear ui.dialogueFacet]
+@label lesson_prediction
+ginger: A pencil outline appears to tremble. What would help you tell a rendering effect from a change of expression?
+> Work it through with Ginger -> lesson_reasoning
+> Go to the demonstration -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_reasoning
+ginger: Hold the pose steady and switch the effect on and off. Watch a single edge, such as the sleeve, across both views.
+> Try the demonstration -> lesson_demo
+> Read the question again -> lesson_prediction
+> Leave this for later -> leave_lesson
+@label lesson_demo
 [set tutorial_source scripts/tutorial/18_plugins_and_line_boil.vns]
 [set tutorial_excerpt on_effect]
 [set ui.dialogueFacet tutorial_code]
@@ -27,7 +39,7 @@ ginger: Reduced motion is enabled, so the example skips the animated effect. The
 # endregion
 ginger: The script sets character.ginger.imageEffect to {b}none{/b} here. Compare the outline with the preceding line.
 ginger: If both look the same with motion enabled, check that the Pikupiku plugin is available. Keep the pose and lighting fixed while testing.
-ginger: An expression selects the source drawing. An image effect changes how that drawing is rendered. Compare the sleeve against the plain background so small outline changes are easy to see.
+ginger: An expression picks a drawing. An effect changes how that drawing looks. Watch my sleeve against the plain background.
 ginger: The effect setting belongs to the character and lasts until another command changes it. Clearing it explicitly gives the following section a known baseline.
 [clear ui.dialogueFacet]
 > Isolate a sprite effect -> practice
@@ -53,8 +65,9 @@ ginger: Use the same sprite, pose and lighting with the effect disabled, then en
 [flag tutorial_done_18]
 [inc tutorial_count]
 [endif]
+@label leave_lesson
 [stage clear]
-[goto TutorialHub:topics_page_3]
+[goto TutorialHub:study_surface_and_atmosphere]
 [end]
 
 @label practice
