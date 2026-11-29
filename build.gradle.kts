@@ -31,6 +31,11 @@ import java.util.Base64
 import java.util.zip.ZipFile
 import javax.inject.Inject
 
+buildscript {
+  repositories { mavenCentral() }
+  dependencies { classpath("org.apache.ant:ant:1.10.15") }
+}
+
 plugins {
   java
 }
@@ -2179,40 +2184,6 @@ fun gameVersion(): String {
     ?: project.version.toString()
 }
 
-fun gameDisplayNameForTaskDiscovery(): String {
-  val explicit = (findProperty("jvnGameName") as String?)?.trim()
-  if (!explicit.isNullOrBlank()) return explicit
-  val rawProject = (findProperty("jvnGameProject") as String?)?.trim()
-  if (rawProject.isNullOrBlank()) return "jvn-game"
-  val dir = file(rawProject)
-  val manifest = File(dir, "jvn.project")
-  if (manifest.isFile) {
-    val props = Properties()
-    runCatching { manifest.inputStream().use { props.load(it) } }
-    val manifestName = props.getProperty("name", "").trim()
-    if (manifestName.isNotBlank()) return manifestName
-  }
-  return dir.name.ifBlank { "jvn-game" }
-}
-
-fun gameVersionForTaskDiscovery(): String {
-  val explicit = (findProperty("jvnGameVersion") as String?)?.trim()
-  if (!explicit.isNullOrBlank()) return explicit
-  val rawProject = (findProperty("jvnGameProject") as String?)?.trim()
-  if (!rawProject.isNullOrBlank()) {
-    val manifest = File(file(rawProject), "jvn.project")
-    if (manifest.isFile) {
-      val props = Properties()
-      runCatching { manifest.inputStream().use { props.load(it) } }
-      listOf("version", "releaseVersion", "build.version")
-        .map { props.getProperty(it, "").trim() }
-        .firstOrNull { it.isNotBlank() }
-        ?.let { return it }
-    }
-  }
-  return project.version.toString()
-}
-
 fun gameDistName(target: JvnGameTarget): String {
   return "${sanitizeGameName(gameDisplayName())}-${sanitizeGameName(gameVersion())}${packageVariantSuffix()}-${target.id}"
 }
@@ -2483,9 +2454,7 @@ val gameZipTasks = jvnGameTargets.map { target ->
   tasks.register<Zip>("assembleJvnGamePortable${target.taskSuffix}") {
     group = "distribution"
     description = "Assembles a portable JVN game zip for ${target.id}. Requires -PjvnGameProject=/path/to/game."
-    archiveBaseName.set(providers.provider { sanitizeGameName(gameDisplayNameForTaskDiscovery()) })
-    archiveVersion.set(providers.provider { sanitizeGameName(gameVersionForTaskDiscovery()) })
-    archiveClassifier.set(target.id)
+    archiveFileName.set(providers.provider { "${gameDistName(target)}.zip" })
     configureGameArchive()
     if (!target.windows) eachFile {
       if (relativePath.segments.drop(1).firstOrNull() == "bin" ||

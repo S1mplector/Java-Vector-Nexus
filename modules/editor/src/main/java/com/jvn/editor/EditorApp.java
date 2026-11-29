@@ -625,10 +625,16 @@ public class EditorApp extends Application {
   }
 
   private void runGradle(File root, String task, String[] args, String title, String targetName) {
+    runGradle(root, task, args, title, targetName, null);
+  }
+
+  private void runGradle(File root, String task, String[] args, String title, String targetName,
+                         java.util.function.IntConsumer completion) {
     boolean windows = System.getProperty("os.name", "").toLowerCase().contains("win");
     File gradlew = new File(root, windows ? "gradlew.bat" : "gradlew");
     try {
       RunConsoleView console = new RunConsoleView(title);
+      console.setOnProcessFinished(completion);
       console.setLaunchContext(gradlew.exists() ? "Gradle wrapper" : "Gradle CLI", task, targetName);
       RunConsoleView.ProcessStarter starter =
           options -> GradleRuntimeLauncher.start(root, gradlew, task, args, options, console.prepareInspector(task));
@@ -648,6 +654,7 @@ public class EditorApp extends Application {
         status.setText("Run failed");
       }
     } catch (Exception ex) {
+      if (completion != null) completion.accept(-1);
       status.setText("Run failed");
     }
   }
@@ -676,7 +683,8 @@ public class EditorApp extends Application {
     }
 
     gameBuildPublisherView = new GameBuildPublisherView(workspace, root, request ->
-        runGradle(workspace, request.taskName(), request.args(), request.title()));
+        runGradle(workspace, request.taskName(), request.args(), request.title(), workspace.getName(),
+            gameBuildPublisherView.trackBuild(request)));
 
     javafx.scene.Scene scene = new javafx.scene.Scene(gameBuildPublisherView, 1040, 720);
     EditorTheme.apply(scene);

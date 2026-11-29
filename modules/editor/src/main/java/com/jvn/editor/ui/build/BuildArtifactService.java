@@ -20,7 +20,7 @@ public class BuildArtifactService {
     if (outDir == null || !outDir.isDirectory()) return List.of();
     File[] files = outDir.listFiles(file -> file.isFile()
         && !file.isHidden()
-        && !file.getName().endsWith(".sha256"));
+        && isGamePackage(file.getName()));
     if (files == null || files.length == 0) return List.of();
     List<ArtifactSummary> summaries = new ArrayList<>();
     for (File file : files) {
@@ -32,6 +32,15 @@ public class BuildArtifactService {
     }
     summaries.sort((a, b) -> Long.compare(b.lastModifiedMillis(), a.lastModifiedMillis()));
     return List.copyOf(summaries);
+  }
+
+  private static boolean isGamePackage(String name) {
+    int dot = name.lastIndexOf('.');
+    if (dot == -1) return false;
+    return switch (name.substring(dot + 1).toLowerCase(Locale.ROOT)) {
+      case "zip", "exe", "msi", "deb", "rpm", "dmg", "pkg" -> true;
+      default -> false;
+    };
   }
 
   public static String formatArtifactInventory(List<ArtifactSummary> artifacts) {
@@ -80,21 +89,21 @@ public class BuildArtifactService {
   }
 
   public static void zipDirectory(File sourceDir, File zipFile) throws java.io.IOException {
-    java.nio.file.Path sourcePath = sourceDir.toPath();
-    try (java.util.zip.ZipOutputStream zos = new java.util.zip.ZipOutputStream(
-        new java.io.BufferedOutputStream(new java.io.FileOutputStream(zipFile)))) {
-      java.nio.file.Files.walk(sourcePath)
-          .filter(p -> !java.nio.file.Files.isDirectory(p))
-          .forEach(path -> {
-            String entry = sourcePath.relativize(path).toString().replace('\\', '/');
-            try {
-              zos.putNextEntry(new java.util.zip.ZipEntry(entry));
-              java.nio.file.Files.copy(path, zos);
-              zos.closeEntry();
-            } catch (java.io.IOException ex) {
-              throw new java.io.UncheckedIOException(ex);
-            }
-          });
+    var root = sourceDir.toPath().toRealPath();
+    if (zipFile.getCanonicalFile().toPath().startsWith(root)) {
+      throw new java.io.IOException("Choose an archive destination outside the output folder.");
+    }
+    try (var paths = java.nio.file.Files.walk(root);
+         var zip = new java.util.zip.ZipOutputStream(
+             new java.io.BufferedOutputStream(new java.io.FileOutputStream(zipFile)))) {
+      var files = paths.filter(path -> java.nio.file.Files.isRegularFile(path, java.nio.file.LinkOption.NOFOLLOW_LINKS)).iterator();
+      while (files.hasNext()) {
+        var file = files.next();
+        var name = root.relativize(file).toString().replace(File.separatorChar, '/');
+        zip.putNextEntry(new java.util.zip.ZipEntry(name));
+        java.nio.file.Files.copy(file, zip);
+        zip.closeEntry();
+      }
     }
   }
 }

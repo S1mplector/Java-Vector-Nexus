@@ -794,7 +794,8 @@ public class JvnLauncherApp extends Application {
     }
 
     gameBuildPublisherView = new GameBuildPublisherView(workspace, project, request ->
-        runGradle(workspace, request.taskName(), request.args(), request.title()));
+        runGradle(workspace, request.taskName(), request.args(), request.title(), workspace.getName(),
+            gameBuildPublisherView.trackBuild(request)));
 
     Scene scene = new Scene(gameBuildPublisherView, 1040, 720);
     EditorTheme.apply(scene);
@@ -868,6 +869,11 @@ public class JvnLauncherApp extends Application {
   }
 
   private void runGradle(File root, String task, String[] args, String title, String targetName) {
+    runGradle(root, task, args, title, targetName, null);
+  }
+
+  private void runGradle(File root, String task, String[] args, String title, String targetName,
+                         java.util.function.IntConsumer completion) {
     if (root == null || !root.isDirectory()) {
       EditorDialogs.error(
           primaryStage,
@@ -876,6 +882,7 @@ public class JvnLauncherApp extends Application {
           null,
           "Select an existing project folder before running.",
           "If this came from a recent project entry, remove or reopen that entry.");
+      if (completion != null) completion.accept(-1);
       return;
     }
 
@@ -888,6 +895,7 @@ public class JvnLauncherApp extends Application {
 
     try {
       RunConsoleView console = new RunConsoleView(title);
+      console.setOnProcessFinished(completion);
       console.setLaunchContext(gradlew.exists() ? "Gradle wrapper" : "Gradle CLI", task, targetName);
       RunConsoleView.ProcessStarter starter =
           options -> GradleRuntimeLauncher.start(runRoot, gradlew, task, args, options, console.prepareInspector(task));
@@ -910,6 +918,7 @@ public class JvnLauncherApp extends Application {
         statusLabel.setText("Run failed for " + runRoot.getName());
       }
     } catch (Exception ex) {
+      if (completion != null) completion.accept(-1);
       EditorDialogs.error(
           primaryStage,
           title,
