@@ -195,11 +195,11 @@ Internally a desktop bundle stages:
 - target-specific JavaFX native jars
 - a downloaded prebuilt Eclipse Temurin runtime for the selected target
 
-The downloaded runtime archive is SHA-256 verified against the metadata returned by the Adoptium API before JVN reuses it.
+The downloaded runtime archive is SHA-256 verified against the metadata returned by the Adoptium API before JVN reuses it. Each build extracts the verified archive directly into the package staging directory. Automatic selection tries a JDK when the JRE lacks modules required by the game or JavaFX. Games with inline Java require a JDK.
 
 That means JVN no longer depends on local `jlink` for cross-target self-contained desktop builds.
 
-Downloaded runtime archives and extracted caches live under `<jvnBuildDir>/downloads/jvnRuntime/` and `<jvnBuildDir>/vendor-runtimes/` (default: `build/...`). Use `./jvnw runtime-cache` to inspect them and `./jvnw runtime-cache-clear` to wipe them.
+Downloaded runtime archives and their selection metadata live under `<jvnBuildDir>/downloads/jvnRuntime/` and `<jvnBuildDir>/vendor-runtimes/` (default: `build/...`). Use `./jvnw runtime-cache` to inspect them and `./jvnw runtime-cache-clear` to wipe them.
 
 ## Local Native Packaging
 

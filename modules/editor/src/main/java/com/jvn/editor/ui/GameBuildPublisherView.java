@@ -2593,11 +2593,12 @@ public class GameBuildPublisherView extends BorderPane {
   private static String currentTargetToken() {
     String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
     String arch = System.getProperty("os.arch", "").toLowerCase(Locale.ROOT);
-    if (os.contains("win")) return "windows-x64";
+    boolean x64 = List.of("amd64", "x86_64", "x64").contains(arch);
+    if (os.startsWith("windows") && x64) return "windows-x64";
     if (os.contains("linux") && (arch.contains("aarch64") || arch.contains("arm64"))) return "unsupported-linux-aarch64";
-    if (os.contains("linux")) return "linux-x64";
+    if (os.contains("linux") && x64) return "linux-x64";
     if (os.contains("mac") && (arch.contains("aarch64") || arch.contains("arm64"))) return "macos-aarch64";
-    if (os.contains("mac")) return "macos-x64";
+    if (os.contains("mac") && x64) return "macos-x64";
     return "unsupported-current";
   }
 
