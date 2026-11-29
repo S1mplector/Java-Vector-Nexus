@@ -226,7 +226,7 @@ That workflow fans out to matching GitHub-hosted runners for:
 - `linux-x64` on `ubuntu-24.04`
 - `windows-x64` on `windows-2022`
 - `macos-x64` on `macos-15-intel`
-- `macos-aarch64` on `macos-14`
+- `macos-aarch64` on `macos-15`
 
 It checks out the engine, checks out the selected game repository, validates the chosen `jvn.project`, then builds:
 
@@ -247,13 +247,16 @@ on:
 
 jobs:
   native:
-    uses: S1mplector/Java-Vector-Nexus/.github/workflows/native-builds.yml@main
+    uses: S1mplector/Java-Vector-Nexus/.github/workflows/native-builds.yml@stable
     with:
       game_project_path: .
       release_profile: release
       run_release_profile_hooks: true
-    secrets: inherit
+    secrets:
+      JVN_RECEIPT_BASE64: ${{ secrets.JVN_RECEIPT_BASE64 }}
 ```
+
+Export a current receipt in **Help → License & Terms** and store the base64-encoded ZIP in the game repository’s `JVN_RECEIPT_BASE64` Actions secret. The export contains the signer’s supplied name and public key. JVN verifies the receipt on each runner. The reusable workflow builds the engine revision specified by its `uses` reference.
 
 For monorepos, set `game_project_path` to the game folder. For manual dispatches in the engine repository, set `game_repository` to the external game repo you want to package. Use `game_version` when you need to override the version coming from `jvn.project`.
 
@@ -305,7 +308,7 @@ The `runtime/` directory contains the downloaded prebuilt runtime archive conten
 Native packaging uses `jpackage` with:
 
 - input jars from the JVN runtime modules
-- the bundled `game/` directory added as app content
+- the bundled `game/` directory in macOS app content or beside the launcher JARs on Windows and Linux
 - a prebuilt runtime image from `createJvnGameRuntimeImageCurrent`
 - `com.jvn.runtime.GamePackageLauncher` as the package entrypoint
 
@@ -398,10 +401,16 @@ Verification precedes checksums, release manifests, update/store bundles, and
 publish hooks. Cached archive tasks cannot bypass the check.
 
 Native verification requires platform extraction tools: `hdiutil` for DMG,
-`pkgutil` for PKG, `msiexec` for MSI, WiX `dark` plus `msiexec` for EXE,
+`pkgutil` for PKG, `msiexec` for MSI, PowerShell plus `msiexec` for the JDK 21 EXE wrapper,
 `dpkg-deb` for DEB, and `bsdtar` for RPM. Missing tools or uninspectable payloads
 fail validation. Use `app-image` ZIPs when installer extraction tools are unavailable.
 These platform paths require testing on their respective hosts.
 
 These controls enforce official builds, not an unmodifiable source-code trust
 boundary. A modified engine remains subject to the license's credit requirements.
+
+## Headless game launch verification
+
+Run the packaged launcher with `--jvn-verify-package` to scan the game files it resolves and return an exit code. This opens no game window. Errors such as an invalid opening script or a missing asset fail the check. Warnings appear in the report.
+
+On a supported host with Python 3.11+, JDK 21 and its native packaging tools, run `python3 scripts/test-game-packages.py` from the engine checkout. It builds a fixture in a temporary directory, checks each release manifest and SHA-256 against the artifact, then invokes the extracted player launcher. A local run uses the existing developer receipt. Contributor CI runs this suite against isolated test documents on all four desktop targets. Use `-PjvnSmokeLaunch=true` to start the extracted native launcher during an individual game build. Signing and publishing use the game's release profile.

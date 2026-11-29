@@ -38,6 +38,8 @@ def test_packages(work):
         args = [str(wrapper), "assembleJvnGameRelease", f"-PjvnGameProject={game}",
                 f"-PjvnBuildOutputDir={output}", f"-PjvnPackageMode={mode}",
                 f"-PjvnGameTarget={target}", "-PjvnSmokeLaunch=true"]
+        if kind == "portable":
+            args.append("-PjvnPackageVariant=demo")
         if mode == "native":
             args.append(f"-PjvnNativePackageType={kind}")
         run(*args)

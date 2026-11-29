@@ -53,10 +53,17 @@ jobs:
             '' \
             '[end]' \
             > "$RUNNER_TEMP/jvn-smoke-game/scripts/story/prologue.vns"
+      - name: Restore exported receipt for this runner
+        env:
+          JVN_RECEIPT_BASE64: ${{ secrets.JVN_RECEIPT_BASE64 }}
+        run: python3 scripts/restore-ci-receipt.py
       - name: Build portable game archives
-        run: ./gradlew assembleJvnGamePortable -PjvnGameProject="$RUNNER_TEMP/jvn-smoke-game" -PjvnGameVersion=0.1.0 --no-daemon
+        run: ./gradlew assembleJvnGamePortable "-Djvn.legalDir=$JVN_LEGAL_DIR" -PjvnGameProject="$RUNNER_TEMP/jvn-smoke-game" -PjvnGameVersion=0.1.0 --no-daemon
       - name: Upload portable game archives
         uses: actions/upload-artifact@v4
         with:
           name: jvn-game-portable-archives
-          path: ${{ env.JVN_BUILD_DIR_PATH }}/distributions/games/*.zip
+          path: |
+            ${{ env.JVN_BUILD_DIR_PATH }}/distributions/games/*.zip
+            ${{ env.JVN_BUILD_DIR_PATH }}/distributions/games/*.zip.sha256
+          if-no-files-found: error

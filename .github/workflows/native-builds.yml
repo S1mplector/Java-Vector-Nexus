@@ -2,6 +2,10 @@ name: Game Native Builds
 
 on:
   workflow_call:
+    secrets:
+      JVN_RECEIPT_BASE64:
+        description: Base64-encoded ZIP exported by the JVN license receipt dialog or CLI.
+        required: true
     inputs:
       game_repository:
         description: Repository containing the JVN game project. Leave empty to build the caller repository.
@@ -115,7 +119,7 @@ jobs:
           - runner: macos-15-intel
             target_id: macos-x64
             installer_types: "dmg pkg"
-          - runner: macos-14
+          - runner: macos-15
             target_id: macos-aarch64
             installer_types: "dmg pkg"
     env:
@@ -133,8 +137,6 @@ jobs:
         shell: bash
         run: |
           set -eu
-          engine_repo="${GITHUB_WORKFLOW_REF%%/.github/workflows/*}"
-          engine_ref="${GITHUB_WORKFLOW_REF#*@}"
           game_repo="$INPUT_GAME_REPOSITORY"
           if [ -z "$game_repo" ]; then
             game_repo="$GITHUB_REPOSITORY"
@@ -143,16 +145,14 @@ jobs:
           if [ -z "$game_ref" ] && [ "$game_repo" = "$GITHUB_REPOSITORY" ]; then
             game_ref="$GITHUB_SHA"
           fi
-          echo "ENGINE_REPOSITORY=$engine_repo" >> "$GITHUB_ENV"
-          echo "ENGINE_REF=$engine_ref" >> "$GITHUB_ENV"
           echo "GAME_REPOSITORY=$game_repo" >> "$GITHUB_ENV"
           echo "GAME_REF=$game_ref" >> "$GITHUB_ENV"
 
       - name: Checkout engine repository
         uses: actions/checkout@v4
         with:
-          repository: ${{ env.ENGINE_REPOSITORY }}
-          ref: ${{ env.ENGINE_REF }}
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
           path: engine
 
       - name: Checkout game repository at explicit ref
@@ -185,7 +185,13 @@ jobs:
         shell: bash
         run: |
           sudo apt-get update
-          sudo apt-get install -y fakeroot rpm
+          sudo apt-get install -y fakeroot rpm libarchive-tools
+
+      - name: Restore exported receipt for this runner
+        working-directory: engine
+        env:
+          JVN_RECEIPT_BASE64: ${{ secrets.JVN_RECEIPT_BASE64 }}
+        run: python scripts/restore-ci-receipt.py
 
       - name: Prepare engine wrapper
         shell: bash
@@ -227,11 +233,11 @@ jobs:
         working-directory: engine
         run: |
           set -eu
-          args=(-PjvnGameProject="$GAME_PROJECT_ROOT" -PjvnReleaseProfile="$INPUT_RELEASE_PROFILE" --no-daemon)
+          args=("-Djvn.legalDir=$JVN_LEGAL_DIR" -PjvnGameProject="$GAME_PROJECT_ROOT" -PjvnReleaseProfile="$INPUT_RELEASE_PROFILE" --no-daemon)
           if [ -n "$INPUT_GAME_VERSION" ]; then
             args+=(-PjvnGameVersion="$INPUT_GAME_VERSION")
           fi
-          ./gradlew validateJvnGameProject "${args[@]}"
+          ./gradlew :licensing:requireAcceptance validateJvnGameProject validateJvnGameDependencies "${args[@]}"
 
       - name: Build bundled-runtime zip
         if: env.INPUT_BUILD_BUNDLED_RUNTIME == 'true'
@@ -243,7 +249,7 @@ jobs:
           if [ "$INPUT_RUN_RELEASE_PROFILE_HOOKS" = "true" ]; then
             task="releaseJvnGameBundledRuntimeCurrent"
           fi
-          args=(-PjvnGameProject="$GAME_PROJECT_ROOT" -PjvnReleaseProfile="$INPUT_RELEASE_PROFILE" --no-daemon)
+          args=("-Djvn.legalDir=$JVN_LEGAL_DIR" -PjvnGameProject="$GAME_PROJECT_ROOT" -PjvnReleaseProfile="$INPUT_RELEASE_PROFILE" --no-daemon)
           if [ -n "$INPUT_GAME_VERSION" ]; then
             args+=(-PjvnGameVersion="$INPUT_GAME_VERSION")
           fi
@@ -259,7 +265,7 @@ jobs:
           if [ "$INPUT_RUN_RELEASE_PROFILE_HOOKS" = "true" ]; then
             task="releaseJvnGameNativeCurrent"
           fi
-          args=(-PjvnGameProject="$GAME_PROJECT_ROOT" -PjvnReleaseProfile="$INPUT_RELEASE_PROFILE" -PjvnNativePackageType=app-image --no-daemon)
+          args=("-Djvn.legalDir=$JVN_LEGAL_DIR" -PjvnGameProject="$GAME_PROJECT_ROOT" -PjvnReleaseProfile="$INPUT_RELEASE_PROFILE" -PjvnNativePackageType=app-image --no-daemon)
           if [ -n "$INPUT_GAME_VERSION" ]; then
             args+=(-PjvnGameVersion="$INPUT_GAME_VERSION")
           fi
@@ -276,7 +282,7 @@ jobs:
             task="releaseJvnGameNativeCurrent"
           fi
           for package_type in ${{ matrix.installer_types }}; do
-            args=(-PjvnGameProject="$GAME_PROJECT_ROOT" -PjvnReleaseProfile="$INPUT_RELEASE_PROFILE" -PjvnNativePackageType="$package_type" --no-daemon)
+            args=("-Djvn.legalDir=$JVN_LEGAL_DIR" -PjvnGameProject="$GAME_PROJECT_ROOT" -PjvnReleaseProfile="$INPUT_RELEASE_PROFILE" -PjvnNativePackageType="$package_type" --no-daemon)
             if [ -n "$INPUT_GAME_VERSION" ]; then
               args+=(-PjvnGameVersion="$INPUT_GAME_VERSION")
             fi
@@ -298,10 +304,10 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload artifacts
-        if: always()
+        if: success() && (inputs.build_bundled_runtime || inputs.build_app_image || inputs.build_installers)
         uses: actions/upload-artifact@v4
         with:
           name: jvn-native-${{ matrix.target_id }}
           path: |
             ${{ env.ENGINE_BUILD_DIR_PATH }}/distributions/games/*${{ matrix.target_id }}*
-          if-no-files-found: ignore
+          if-no-files-found: error

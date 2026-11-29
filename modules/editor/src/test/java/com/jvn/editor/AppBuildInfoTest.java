@@ -11,9 +11,9 @@ class AppBuildInfoTest {
 
   @Test
   void displayVersionLabelUsesFallbackForDev() {
-    assertEquals("v0.9.6", AppBuildInfo.displayVersionLabel("dev"));
-    assertEquals("v0.9.6", AppBuildInfo.displayVersionLabel("vdev"));
-    assertEquals("v0.9.6", AppBuildInfo.displayVersionLabel(""));
+    assertEquals("v" + System.getProperty("jvn.test.engineVersion"), AppBuildInfo.displayVersionLabel("dev"));
+    assertEquals("v" + System.getProperty("jvn.test.engineVersion"), AppBuildInfo.displayVersionLabel("vdev"));
+    assertEquals("v" + System.getProperty("jvn.test.engineVersion"), AppBuildInfo.displayVersionLabel(""));
   }
 
   @Test

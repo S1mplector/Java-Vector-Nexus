@@ -5,8 +5,8 @@ import org.junit.jupiter.api.Test;
 
 class EngineBrandingTest {
   @Test void rendersOfficialSvgAndUsesActualBuildVersion() {
-    assertEquals("0.9.6", EngineBranding.version());
-    assertEquals("Made with JVN (0.9.6)", EngineBranding.accessibleCredit());
+    assertEquals(System.getProperty("jvn.test.engineVersion"), EngineBranding.version());
+    assertEquals("Made with JVN (" + EngineBranding.version() + ")", EngineBranding.accessibleCredit());
     assertTrue(new String(EngineBranding.svg(), java.nio.charset.StandardCharsets.UTF_8).contains("<svg"));
     var image = EngineBranding.logo();
     assertEquals(760, image.getWidth());

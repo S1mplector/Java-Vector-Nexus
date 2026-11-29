@@ -49,6 +49,12 @@ public final class WhatsNewCatalog {
   private static Map<String, Release> createReleases() {
     Map<String, Release> releases = new LinkedHashMap<>();
     add(releases, new Release(
+        "v0.9.7", "Explore Ginger’s tutorial through the in-game topic map.",
+        List.of(new Section("Tutorial topic map", "Pan or search the map after Ginger’s introduction.", List.of(
+            "Choose from 52 lessons and return to the map between topics.",
+            "Scroll up during dialogue to roll back when enabled in Settings."),
+            AeroIcon.Kind.DOCUMENTATION, null)), true));
+    add(releases, new Release(
         "v0.9.6", "Ginger's tutorial has a watercolor title screen and looping music.",
         List.of(new Section("Tutorial menus", "Settings, Save, and Load slide in over the background.", List.of(
             "The title screen visualizer responds to the lo-fi track.",

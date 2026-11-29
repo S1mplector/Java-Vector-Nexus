@@ -1027,7 +1027,7 @@ public class GameBuildPublisherView extends BorderPane {
     boolean allowCache = workspaceRoot != null && workspaceRoot.isDirectory();
     if (revealRuntimeCacheButton != null) revealRuntimeCacheButton.setDisable(!allowCache);
     if (clearRuntimeCacheButton != null) clearRuntimeCacheButton.setDisable(!allowCache || (result != null && !result.errors().isEmpty() && selectedPackageMode() == PackageMode.NATIVE_PACKAGE));
-    if (cleanOutputButton != null) cleanOutputButton.setDisable(!allowCache);
+    if (cleanOutputButton != null) cleanOutputButton.setDisable(!allowCache || customOutputDir != null);
     if (refreshArtifactsButton != null) refreshArtifactsButton.setDisable(!allowCache);
     File manifest = releaseManifestJsonFile();
     boolean manifestAvailable = manifest.isFile();
@@ -1104,8 +1104,12 @@ public class GameBuildPublisherView extends BorderPane {
     }
 
     File outDir = buildDistributionsDir();
-    File writableProbe = outDir.exists() ? outDir : outDir.getParentFile();
-    if (writableProbe != null && writableProbe.exists() && !writableProbe.canWrite()) {
+    if (outDir.exists() && !outDir.isDirectory()) errors.add("The build output path is a file.");
+    if (projectRoot != null && ProjectManifestService.sameCanonical(outDir, projectRoot))
+      errors.add("Choose an output directory separate from the game project root.");
+    File writableProbe = outDir;
+    while (writableProbe != null && !writableProbe.exists()) writableProbe = writableProbe.getParentFile();
+    if (writableProbe != null && (!writableProbe.isDirectory() || !writableProbe.canWrite())) {
       errors.add("Build output folder is not writable: " + outDir.getPath());
     }
 

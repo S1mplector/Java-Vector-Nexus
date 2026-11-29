@@ -1,3 +1,5 @@
-@scene prologue
+@scenario prologue
+@character narrator "Narrator"
 
 narrator: Native packaging smoke test.
+[end]

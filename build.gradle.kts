@@ -369,7 +369,9 @@ fun discoverInlineJavaUsages(dir: File): List<JvnInlineJavaUsage> {
   }
 }
 
-fun gameUsesInlineJava(): Boolean = discoverInlineJavaUsages(gameProjectDir()).isNotEmpty()
+val gameInlineJavaUsages by lazy { discoverInlineJavaUsages(gameProjectDir()) }
+
+fun gameUsesInlineJava(): Boolean = gameInlineJavaUsages.isNotEmpty()
 
 fun validateGameProject(): JvnGameProjectValidation {
   val dir = gameProjectDir()
@@ -433,7 +435,7 @@ fun validateGameProject(): JvnGameProjectValidation {
     warnings += "No assets/ or game/ directory was found; package may be script-only."
   }
 
-  val inlineJavaUsages = discoverInlineJavaUsages(dir)
+  val inlineJavaUsages = gameInlineJavaUsages
   if (inlineJavaUsages.isNotEmpty()) {
     val first = inlineJavaUsages.first()
     warnings += "Inline Java detected at ${first.location} (${inlineJavaUsages.size} occurrence(s)). Portable builds require a full JDK 21+ with jdk.compiler; bundled and native builds include or verify compiler support."
@@ -699,6 +701,13 @@ fun assertZipArtifactContains(artifact: File, label: String, requiredSuffixes: L
   }
 }
 
+fun packagedEntrySuffix(): String {
+  val project = validateGameProject()
+  val entry = resolveScriptFile(project.dir, project.entryKey)
+    ?: throw GradleException("Missing game entry: ${project.entryKey}")
+  return "/game/" + entry.relativeTo(project.dir).invariantSeparatorsPath
+}
+
 fun verifyPortableArtifact(target: JvnGameTarget, artifact: File) {
   artifactChecksumFile(artifact).delete()
   val launcherSuffix = if (target.windows) "/bin/${gameLauncherBaseName()}.bat" else "/bin/${gameLauncherBaseName()}"
@@ -707,6 +716,7 @@ fun verifyPortableArtifact(target: JvnGameTarget, artifact: File) {
     "Portable JVN game",
     listOf(
       launcherSuffix,
+      packagedEntrySuffix(),
       "/game/jvn.project",
       "/lib/",
       "/lib/javafx/",
@@ -729,6 +739,7 @@ fun verifyBundledRuntimeArtifact(target: JvnGameTarget, artifact: File) {
     "Bundled-runtime JVN game",
     listOf(
       launcherSuffix,
+      packagedEntrySuffix(),
       "/game/jvn.project",
       "/runtime/",
       "/lib/",
@@ -1152,7 +1163,14 @@ fun gamePackageExcludes(targetId: String? = null): List<String> {
       addAll(numberedPropertyValues(releaseProperties, "profile.$profileName.package.$platform.exclude"))
     }
   }
-  return (defaults + authored + configured).distinct()
+  val projectPath = authoredProject?.canonicalFile?.toPath()
+  val outputPath = bundledRuntimeZipDir().canonicalFile.toPath()
+  val generated = if (projectPath != null && outputPath.startsWith(projectPath)) {
+    if (outputPath == projectPath)
+      throw GradleException("Choose a build output directory separate from the game project root.")
+    listOf(projectPath.relativize(outputPath).toFile().invariantSeparatorsPath + "/**")
+  } else emptyList()
+  return (defaults + authored + configured + generated).distinct()
 }
 
 fun copyGameProjectFiles(destination: File, targetId: String = currentGameTarget().id) {
@@ -1606,7 +1624,7 @@ fun jvnGameBuildPlanMap(): Map<String, Any?> {
   validateSelectedReleaseProfile()
   val profile = selectedReleaseProfile()
   val artifacts = selectedJvnGamePlannedArtifacts()
-  val inlineJavaUsages = discoverInlineJavaUsages(validation.dir)
+  val inlineJavaUsages = gameInlineJavaUsages
   return mapOf(
     "generatedAt" to Instant.now().toString(),
     "workspaceRoot" to rootDir.absolutePath,
@@ -1756,7 +1774,7 @@ fun writeJvnGameBuildMarkdownReport(): File {
     appendLine("- Release Profile: ${selectedReleaseProfile().name}")
     appendLine("- Package Variant: ${selectedPackageVariant()}")
     appendLine("- Release Config: ${selectedReleaseProfile().file?.absolutePath ?: "(none)"}")
-    val inlineJavaUsages = discoverInlineJavaUsages(validation.dir)
+    val inlineJavaUsages = gameInlineJavaUsages
     appendLine("- Inline Java: ${if (inlineJavaUsages.isEmpty()) "not used" else "${inlineJavaUsages.size} occurrence(s); jdk.compiler required"}")
     appendLine()
     appendLine("## Artifacts")
@@ -2369,7 +2387,7 @@ fun gameReadme(target: JvnGameTarget, distName: String, launcherName: String): S
 fun gameBuildMetadata(target: JvnGameTarget, distName: String): String {
   val validation = validateGameProject()
   val manifest = validation.manifest
-  val inlineJavaUsages = discoverInlineJavaUsages(validation.dir)
+  val inlineJavaUsages = gameInlineJavaUsages
   return """
     |JVN Game Portable Build
     |builtAt=${Instant.now()}
@@ -2611,6 +2629,7 @@ tasks.register("assembleJvnGameStoreBundle") {
 tasks.register("assembleJvnGameRelease") {
   group = "distribution"
   description = "Builds the selected JVN game package mode/target and writes release manifests."
+  dependsOn("validateJvnGameDependencies")
   dependsOn(providers.provider { selectedJvnGamePlannedArtifacts().map { it.buildTask } })
   doLast {
     val artifacts = selectedJvnGamePlannedArtifacts()
@@ -2639,7 +2658,11 @@ tasks.register("cleanJvnGameDistributions") {
   description = "Deletes packaged JVN game artifacts under the configured build distributions directory."
   doLast {
     val dir = bundledRuntimeZipDir()
-    dir.deleteRecursively()
+    val managed = layout.buildDirectory.dir("distributions/games").get().asFile
+    if (dir.canonicalFile != managed.canonicalFile) {
+      throw GradleException("Cleanup only empties the engine-managed output directory. Manage custom output files individually: $dir")
+    }
+    if (dir.exists() && !dir.deleteRecursively()) throw GradleException("Could not fully clean $dir")
     println("Deleted JVN game distribution artifacts: ${dir.absolutePath}")
   }
 }
@@ -3186,6 +3209,7 @@ subprojects {
   }
 
   tasks.withType<Test>().configureEach {
+    systemProperty("jvn.test.engineVersion", jvnVersion)
     useJUnitPlatform()
   }
 
