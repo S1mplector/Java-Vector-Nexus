@@ -31,6 +31,12 @@ def test_packages(work):
     target, installers = targets[host, arch]
     game = work / "Game Project"
     shutil.copytree(FIXTURE, game)
+    if os.name == "nt" and "JVN_TEST_SIGNTOOL" in os.environ:
+        profile = game / "config/release/jvn-release.properties"
+        with profile.open("a", encoding="utf-8") as config:
+            config.write("\nprofile.release.win.sign=true\nprofile.release.win.timestamp=false\n")
+            config.write("profile.release.win.subjectName=JVN Shipping Fixture\n")
+            config.write(f"profile.release.win.signtool={Path(os.environ['JVN_TEST_SIGNTOOL']).as_posix()}\n")
     wrapper = ROOT / ("gradlew.bat" if os.name == "nt" else "gradlew")
     output = work / "Game packages"
     failures = []
@@ -53,6 +59,8 @@ def test_format(kind, wrapper, game, output, work, target):
         args.append("-PjvnPackageVariant=demo")
     if mode == "native":
         args.append(f"-PjvnNativePackageType={kind}")
+        if os.name == "nt" and "JVN_TEST_SIGNTOOL" in os.environ:
+            args.append("releaseJvnGameNativeCurrent")
     run(*args)
     manifest = json.loads((ROOT / "build/reports/jvn-game-release/release-manifest.json").read_text())
     record, = manifest["artifacts"]

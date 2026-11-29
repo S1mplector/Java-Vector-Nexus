@@ -32,6 +32,11 @@ on:
         required: false
         type: string
         default: "default"
+      build_portable:
+        description: Also build the portable ZIP for players with Java installed.
+        required: false
+        type: boolean
+        default: false
       build_bundled_runtime:
         description: Build bundled-runtime zip outputs.
         required: false
@@ -78,6 +83,11 @@ on:
         required: false
         type: string
         default: "default"
+      build_portable:
+        description: Also build the portable ZIP for players with Java installed.
+        required: false
+        type: boolean
+        default: false
       build_bundled_runtime:
         description: Build bundled-runtime zip outputs.
         required: false
@@ -128,6 +138,7 @@ jobs:
       INPUT_GAME_PROJECT_PATH: ${{ inputs.game_project_path }}
       INPUT_GAME_VERSION: ${{ inputs.game_version }}
       INPUT_RELEASE_PROFILE: ${{ inputs.release_profile }}
+      INPUT_BUILD_PORTABLE: ${{ inputs.build_portable }}
       INPUT_BUILD_BUNDLED_RUNTIME: ${{ inputs.build_bundled_runtime }}
       INPUT_BUILD_APP_IMAGE: ${{ inputs.build_app_image }}
       INPUT_BUILD_INSTALLERS: ${{ inputs.build_installers }}
@@ -239,6 +250,22 @@ jobs:
           fi
           ./gradlew :licensing:requireAcceptance validateJvnGameProject validateJvnGameDependencies "${args[@]}"
 
+      - name: Build portable ZIP
+        if: env.INPUT_BUILD_PORTABLE == 'true'
+        shell: bash
+        working-directory: engine
+        run: |
+          set -eu
+          task="assembleJvnGamePortableCurrent"
+          if [ "$INPUT_RUN_RELEASE_PROFILE_HOOKS" = "true" ]; then
+            task="releaseJvnGamePortableCurrent"
+          fi
+          args=("-Djvn.legalDir=$JVN_LEGAL_DIR" -PjvnGameProject="$GAME_PROJECT_ROOT" -PjvnReleaseProfile="$INPUT_RELEASE_PROFILE" --no-daemon)
+          if [ -n "$INPUT_GAME_VERSION" ]; then
+            args+=(-PjvnGameVersion="$INPUT_GAME_VERSION")
+          fi
+          ./gradlew "$task" "${args[@]}"
+
       - name: Build bundled-runtime zip
         if: env.INPUT_BUILD_BUNDLED_RUNTIME == 'true'
         shell: bash
@@ -265,7 +292,7 @@ jobs:
           if [ "$INPUT_RUN_RELEASE_PROFILE_HOOKS" = "true" ]; then
             task="releaseJvnGameNativeCurrent"
           fi
-          args=("-Djvn.legalDir=$JVN_LEGAL_DIR" -PjvnGameProject="$GAME_PROJECT_ROOT" -PjvnReleaseProfile="$INPUT_RELEASE_PROFILE" -PjvnNativePackageType=app-image --no-daemon)
+          args=("-Djvn.legalDir=$JVN_LEGAL_DIR" -PjvnGameProject="$GAME_PROJECT_ROOT" -PjvnReleaseProfile="$INPUT_RELEASE_PROFILE" -PjvnSmokeLaunch=true -PjvnNativePackageType=app-image --no-daemon)
           if [ -n "$INPUT_GAME_VERSION" ]; then
             args+=(-PjvnGameVersion="$INPUT_GAME_VERSION")
           fi
@@ -282,7 +309,7 @@ jobs:
             task="releaseJvnGameNativeCurrent"
           fi
           for package_type in ${{ matrix.installer_types }}; do
-            args=("-Djvn.legalDir=$JVN_LEGAL_DIR" -PjvnGameProject="$GAME_PROJECT_ROOT" -PjvnReleaseProfile="$INPUT_RELEASE_PROFILE" -PjvnNativePackageType="$package_type" --no-daemon)
+            args=("-Djvn.legalDir=$JVN_LEGAL_DIR" -PjvnGameProject="$GAME_PROJECT_ROOT" -PjvnReleaseProfile="$INPUT_RELEASE_PROFILE" -PjvnSmokeLaunch=true -PjvnNativePackageType="$package_type" --no-daemon)
             if [ -n "$INPUT_GAME_VERSION" ]; then
               args+=(-PjvnGameVersion="$INPUT_GAME_VERSION")
             fi
@@ -304,7 +331,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload artifacts
-        if: success() && (inputs.build_bundled_runtime || inputs.build_app_image || inputs.build_installers)
+        if: success() && (inputs.build_portable || inputs.build_bundled_runtime || inputs.build_app_image || inputs.build_installers)
         uses: actions/upload-artifact@v4
         with:
           name: jvn-native-${{ matrix.target_id }}

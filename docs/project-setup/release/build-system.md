@@ -230,7 +230,8 @@ That workflow fans out to matching GitHub-hosted runners for:
 
 It checks out the engine, checks out the selected game repository, validates the chosen `jvn.project`, then builds:
 
-- desktop bundles when requested
+- portable ZIPs when `build_portable: true` is selected
+- self-contained desktop bundles when requested
 - native `app-image` bundles
 - native installer packages for the target host (`deb`/`rpm`, `exe`/`msi`, `dmg`/`pkg`)
 
@@ -250,6 +251,7 @@ jobs:
     uses: S1mplector/Java-Vector-Nexus/.github/workflows/native-builds.yml@stable
     with:
       game_project_path: .
+      build_portable: true
       release_profile: release
       run_release_profile_hooks: true
     secrets:
@@ -414,3 +416,5 @@ boundary. A modified engine remains subject to the license's credit requirements
 Run the packaged launcher with `--jvn-verify-package` to scan the game files it resolves and return an exit code. This opens no game window. Errors such as an invalid opening script or a missing asset fail the check. Warnings appear in the report.
 
 On a supported host with Python 3.11+, JDK 21 and its native packaging tools, run `python3 scripts/test-game-packages.py` from the engine checkout. It builds a fixture in a temporary directory, checks each release manifest and SHA-256 against the artifact, then invokes the extracted player launcher. A local run uses the existing developer receipt. Contributor CI runs this suite against isolated test documents on all four desktop targets. Use `-PjvnSmokeLaunch=true` to start the extracted native launcher during an individual game build. Signing and publishing use the game's release profile.
+
+On Windows, a release profile with `win.sign=true` signs the game launcher before it is archived or embedded in an installer. MSI and EXE installers also receive their own signature. The release checks both signatures before publishing. Timestamping is enabled by default. An offline test profile can use `win.timestamp=false` with a disposable certificate. The Windows CI runner exercises this path with a temporary test identity.

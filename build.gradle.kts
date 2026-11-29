@@ -876,10 +876,7 @@ fun verifyWindowsNativePayload(root: File): File {
       throw GradleException("Native Windows launcher icon could not be inspected: $iconDimensions")
     }
   }
-  if (selectedReleaseProfile().flag("win.sign")) {
-    val signature = commandOutput("powershell", "-NoProfile", "-Command", "(Get-AuthenticodeSignature -LiteralPath '${executable.absolutePath.replace("'", "''")}').Status")
-    if (!signature.equals("Valid", true)) throw GradleException("Windows package signature is not valid: $signature")
-  }
+  if (signingWindowsRelease()) verifyWindowsSignature(executable)
   return executable
 }
 
@@ -918,6 +915,7 @@ fun verifyNativeArtifact(artifact: File, packageType: String) {
   val inspectRoot = layout.buildDirectory.dir("tmp/jvn-native-smoke/${currentPackageHost().target.id}-$packageType").get().asFile
   deleteAndMkdir(inspectRoot)
   try {
+    if (signingWindowsRelease() && packageType != "app-image") verifyWindowsSignature(artifact)
     when (packageType) {
       "dmg" -> {
         val mount = inspectRoot.resolve("mount")
@@ -1096,8 +1094,19 @@ fun gamePackageLicenseFile(): File? {
 
 fun gamePackageIconFile(): File? {
   val explicit = resolveProjectRelativeFile(selectedReleaseProfile().value("icon"))
-  if (explicit != null && explicit.isFile) return explicit
-  val candidates = when (currentPackageHost().osId) {
+  val host = currentPackageHost().osId
+  if (explicit != null) {
+    val extension = when (host) {
+      "macos" -> "icns"
+      "windows" -> "ico"
+      else -> "png"
+    }
+    if (explicit.isFile && explicit.extension.equals(extension, true)) return explicit
+    val sibling = explicit.resolveSibling("${explicit.nameWithoutExtension}.$extension")
+    if (sibling.isFile) return sibling
+    throw GradleException("Missing $host game icon: $sibling. Choose the PNG again in Build to generate desktop icons.")
+  }
+  val candidates = when (host) {
     "macos" -> listOf("icon.icns", "Icon.icns", "assets/icon.icns")
     "windows" -> listOf("icon.ico", "Icon.ico", "assets/icon.ico")
     else -> listOf("icon.png", "Icon.png", "assets/icon.png")
@@ -1287,11 +1296,13 @@ fun detectBundledRuntimeJavaExecutableRelativePath(runtimeDir: File, target: Jvn
 }
 
 fun ensureBundledRuntimeSelection(target: JvnGameTarget, destination: File): JvnBundledRuntimeSelection {
-  val imageTypes = bundledRuntimeImageTypeCandidates()
+  val candidates = bundledRuntimeImageTypeCandidates()
   val refresh = gradleFlag("jvnRefreshBundledRuntime")
   val infoFile = bundledRuntimeInfoFile(target)
   val cached = Properties()
   if (infoFile.isFile) infoFile.inputStream().use { cached.load(it) }
+  val cachedType = cached.getProperty("imageType")
+  val imageTypes = if (refresh) candidates else candidates.sortedBy { if (it == cachedType) 0 else 1 }
   val attempts = mutableListOf<String>()
   for (imageType in imageTypes) {
     val archive = bundledRuntimeArchiveFile(target, imageType)
@@ -2098,9 +2109,16 @@ fun validateSelectedReleaseProfile() {
   }
 }
 
-fun maybeSignWindowsArtifact(artifact: File) {
+fun signingWindowsRelease(): Boolean = currentHostIsWindows() && selectedReleaseProfile().flag("win.sign") &&
+  gradle.taskGraph.hasTask(":releaseJvnGameNativeCurrent")
+
+fun verifyWindowsSignature(artifact: File) {
+  val signtool = selectedReleaseProfile().value("win.signtool") ?: "signtool"
+  commandOutput(signtool, "verify", "/pa", artifact.absolutePath)
+}
+
+fun signWindowsArtifact(artifact: File) {
   val profile = selectedReleaseProfile()
-  if (currentPackageHost().osId != "windows" || !profile.flag("win.sign")) return
 
   val signtool = profile.value("win.signtool") ?: "signtool"
   val certFile = resolveProjectRelativeFile(profile.value("win.certificateFile"))?.takeIf { it.isFile }
@@ -2117,8 +2135,11 @@ fun maybeSignWindowsArtifact(artifact: File) {
     if (!password.isNullOrBlank()) args += listOf("/p", password)
   }
   if (!subjectName.isNullOrBlank()) args += listOf("/n", subjectName)
-  val timestamp = profile.value("win.timestampUrl") ?: "http://timestamp.digicert.com"
-  args += listOf("/tr", timestamp, "/td", "SHA256", artifact.absolutePath)
+  if (profile.flag("win.timestamp", true)) {
+    val timestamp = profile.value("win.timestampUrl") ?: "http://timestamp.digicert.com"
+    args += listOf("/tr", timestamp, "/td", "SHA256")
+  }
+  args += artifact.absolutePath
 
   jvnExecOperations.exec {
     commandLine(args)
@@ -2943,14 +2964,16 @@ tasks.register("packageJvnGameNativeCurrent") {
     rawOutputDir.mkdirs()
 
     val runtimeJar = project(":runtime").tasks.named<Jar>("jar").get().archiveFile.get().asFile
-    val args = mutableListOf(
-      packagingTool("jpackage").absolutePath,
-      "--type", packageType,
+    val tool = packagingTool("jpackage").absolutePath
+    val identityArgs = listOf(
       "--name", jpackageAppName(),
       "--app-version", nativeGameVersion(),
       "--vendor", gamePackageVendor(),
-      "--description", gamePackageDescription(),
-      "--dest", rawOutputDir.absolutePath,
+      "--description", gamePackageDescription()
+    )
+    val args = mutableListOf(tool, "--type", packageType, "--dest", rawOutputDir.absolutePath)
+    args += identityArgs
+    val launcherArgs = mutableListOf(
       "--input", jpackageInputDir().absolutePath,
       "--main-jar", runtimeJar.name,
       "--main-class", gamePackagedMainClass(),
@@ -2958,11 +2981,11 @@ tasks.register("packageJvnGameNativeCurrent") {
       "--java-options", "--add-modules=${jvnJavaFxRuntimeModules.joinToString(",")}"
     )
 
-    if (currentPackageHost().osId == "macos") args += listOf("--app-content", jpackageContentDir().absolutePath)
-    gamePackageIconFile()?.let { args += listOf("--icon", it.absolutePath) }
-    gamePackageAboutUrl()?.let { args += listOf("--about-url", it) }
+    if (currentPackageHost().osId == "macos") launcherArgs += listOf("--app-content", jpackageContentDir().absolutePath)
+    gamePackageIconFile()?.let { launcherArgs += listOf("--icon", it.absolutePath) }
+    if (packageType != "app-image") gamePackageAboutUrl()?.let { args += listOf("--about-url", it) }
     gamePackageCopyright()?.let { args += listOf("--copyright", it) }
-    gamePackageLicenseFile()?.let { args += listOf("--license-file", it.absolutePath) }
+    if (packageType != "app-image") gamePackageLicenseFile()?.let { args += listOf("--license-file", it.absolutePath) }
 
     when (currentPackageHost().osId) {
       "macos" -> {
@@ -2985,28 +3008,44 @@ tasks.register("packageJvnGameNativeCurrent") {
         if (profile.flag("mac.appStore")) args += "--mac-app-store"
       }
       "windows" -> {
-        if (profile.flag("win.dirChooser")) args += "--win-dir-chooser"
-        if (profile.flag("win.menu")) args += "--win-menu"
-        if (profile.flag("win.shortcut")) args += "--win-shortcut"
-        if (profile.flag("win.perUserInstall")) args += "--win-per-user-install"
-        if (profile.flag("win.console")) args += "--win-console"
-        profile.value("installDir")?.let { args += listOf("--install-dir", it) }
+        if (profile.flag("win.console")) launcherArgs += "--win-console"
+        if (packageType != "app-image") {
+          if (profile.flag("win.dirChooser")) args += "--win-dir-chooser"
+          if (profile.flag("win.menu")) args += "--win-menu"
+          if (profile.flag("win.shortcut")) args += "--win-shortcut"
+          if (profile.flag("win.perUserInstall")) args += "--win-per-user-install"
+          profile.value("installDir")?.let { args += listOf("--install-dir", it) }
+        }
       }
-      "linux" -> {
+      "linux" -> if (packageType != "app-image") {
         if (profile.flag("linux.shortcut")) args += "--linux-shortcut"
         profile.value("linux.packageName")?.let { args += listOf("--linux-package-name", it) }
         profile.value("linux.appCategory")?.let { args += listOf("--linux-app-category", it) }
-        profile.value("linux.debMaintainer")?.let { args += listOf("--linux-deb-maintainer", it) }
-        profile.value("linux.rpmLicenseType")?.let { args += listOf("--linux-rpm-license-type", it) }
+        if (packageType == "deb") profile.value("linux.debMaintainer")?.let { args += listOf("--linux-deb-maintainer", it) }
+        if (packageType == "rpm") profile.value("linux.rpmLicenseType")?.let { args += listOf("--linux-rpm-license-type", it) }
         profile.value("installDir")?.let { args += listOf("--install-dir", it) }
       }
     }
 
+    val signWindows = signingWindowsRelease()
+    if (signWindows && packageType != "app-image") {
+      val staging = rawOutputDir.resolve("signed-image")
+      staging.mkdirs()
+      jvnExecOperations.exec {
+        commandLine(listOf(tool, "--type", "app-image", "--dest", staging.absolutePath) + identityArgs + launcherArgs)
+      }
+      val image = staging.resolve(jpackageAppName())
+      signWindowsArtifact(image.resolve("${jpackageAppName()}.exe"))
+      args += listOf("--app-image", image.absolutePath)
+    } else {
+      args += launcherArgs
+    }
     jvnExecOperations.exec {
       commandLine(args)
     }
 
     val distributionFile = currentNativeDistributionFile(packageType)
+    artifactChecksumFile(distributionFile).delete()
     distributionFile.parentFile.mkdirs()
     if (packageType == "app-image") {
       val appImage = when (currentPackageHost().osId) {
@@ -3016,6 +3055,7 @@ tasks.register("packageJvnGameNativeCurrent") {
       if (!appImage.exists()) {
         throw GradleException("jpackage did not produce the expected app image at ${appImage.absolutePath}")
       }
+      if (signWindows) signWindowsArtifact(appImage.resolve("${jpackageAppName()}.exe"))
       distributionFile.delete()
       if (currentHostIsWindows()) {
         ant.withGroovyBuilder {
@@ -3032,6 +3072,7 @@ tasks.register("packageJvnGameNativeCurrent") {
         ?.filter { it.isFile && it.extension.equals(packageType, ignoreCase = true) }
         ?.maxByOrNull { it.lastModified() }
         ?: throw GradleException("jpackage did not produce a .$packageType artifact under ${rawOutputDir.absolutePath}")
+      if (signWindows) signWindowsArtifact(packagedArtifact)
       packagedArtifact.copyTo(distributionFile, overwrite = true)
     }
     val metadataFile = bundledRuntimeZipDir().resolve("${gameNativeArtifactStem(packageType)}.metadata.txt")
@@ -3063,8 +3104,12 @@ tasks.register("releaseJvnGameNativeCurrent") {
   doLast {
     validateSelectedReleaseProfile()
     val artifact = currentReleaseArtifactFile("native")
-    maybeSignWindowsArtifact(artifact)
-    maybeNotarizeMacArtifact(currentJpackageType(), artifact)
+    if (currentPackageHost().osId == "macos" && selectedReleaseProfile().flag("mac.notarize") &&
+        currentJpackageType() != "app-image") {
+      artifactChecksumFile(artifact).delete()
+      maybeNotarizeMacArtifact(currentJpackageType(), artifact)
+      verifyNativeArtifact(artifact)
+    }
     runPublishCommands("native", artifact)
   }
 }

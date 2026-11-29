@@ -170,6 +170,27 @@ class GameBuildPublisherViewFxTest {
     });
   }
 
+  @Test void completedBuildRefreshesPackageInventory() throws Exception {
+    var view = runFx(() -> createView());
+    var request = new GameBuildPublisherView.BuildRequest("assembleJvnGameRelease", new String[0], "Ship Game Build");
+    var completion = runFx(() -> view.trackBuild(request));
+    Path output = Files.createDirectories(tempDir.resolve("workspace/build/distributions/games"));
+    Files.writeString(output.resolve("sample.zip"), "sample");
+    Files.writeString(output.resolve("sample.metadata.txt"), "metadata");
+    completion.accept(0);
+    runFx(() -> {
+      var scene = style(new Scene(view, 980, 720));
+      ((javafx.scene.control.ListView<?>) view.lookup(".build-navigation")).getSelectionModel().select(3);
+      scene.getRoot().applyCss();
+      assertTrue(view.lookupAll(".label").stream().anyMatch(node ->
+          node instanceof javafx.scene.control.Label label && "Ship Game Build completed.".equals(label.getText())));
+      var list = (javafx.scene.control.ListView<?>) view.lookupAll(".list-view").stream()
+          .filter(node -> "Built game packages".equals(node.getAccessibleText())).findFirst().orElseThrow();
+      assertEquals(1, list.getItems().size());
+      return null;
+    });
+  }
+
   private GameBuildPublisherView createView() throws Exception {
     return createView(request -> {});
   }
@@ -178,7 +199,7 @@ class GameBuildPublisherViewFxTest {
     Path workspace = Files.createDirectories(tempDir.resolve("workspace"));
     Path project = Files.createDirectories(tempDir.resolve("game"));
     Files.createDirectories(project.resolve("scripts/story"));
-    Files.writeString(project.resolve("scripts/story/prologue.vns"), "@scene prologue\n");
+    Files.writeString(project.resolve("scripts/story/prologue.vns"), "@scenario prologue\n@character narrator \"Narrator\"\n\nnarrator: Native packaging smoke test.\n[end]\n");
     Files.writeString(project.resolve("jvn.project"), """
         name=UI Test Game
         version=1.0.0

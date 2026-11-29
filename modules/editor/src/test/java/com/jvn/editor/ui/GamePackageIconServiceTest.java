@@ -34,6 +34,10 @@ class GamePackageIconServiceTest {
 
     assertEquals("icon-source.png", result.source().getName());
     assertEquals("icon.ico", result.platformIcon().getName());
+    assertEquals(512, ImageIO.read(tempDir.resolve("packaging/icon.png").toFile()).getWidth());
+    byte[] icns = Files.readAllBytes(tempDir.resolve("packaging/icon.icns"));
+    assertEquals("icns", new String(icns, 0, 4, java.nio.charset.StandardCharsets.US_ASCII));
+    assertEquals(icns.length, java.nio.ByteBuffer.wrap(icns, 4, 4).getInt());
     byte[] bytes = Files.readAllBytes(result.platformIcon().toPath());
     assertTrue(bytes.length > 22);
     assertEquals(0, bytes[0]);

@@ -18,6 +18,8 @@ Open the game, then choose **Build → Build & Publish...**. The workspace build
 3. Build the selected target. Follow the Gradle task in the Run workspace. The first desktop bundle for a target can take longer while JVN obtains its runtime.
 4. On **Artifacts**, open the output and smoke-test a fresh extraction. Start a game, save, return to the title menu and load the slot. Test on the target operating system before distributing a cross-target bundle.
 
+The Build window reports the Gradle exit result and refreshes the package list. Select a file on **Artifacts** to copy its path. Each row shows its size and whether a SHA-256 sidecar exists. Choosing a game icon generates PNG, ICO and ICNS files from the same artwork.
+
 The default artifact directory is `build/distributions/games/` in the engine workspace. A configured `jvnBuildDir` changes the base directory. For Gradle commands, native formats and release profile keys, use the [build system reference](../../project-setup/release/build-system.md).
 
 [Release checklist](../../project-setup/release/deployment.md) · [Run workspace](run-console.md)

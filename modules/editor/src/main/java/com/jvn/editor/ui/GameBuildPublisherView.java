@@ -322,7 +322,7 @@ public class GameBuildPublisherView extends BorderPane {
     gameIconRow.setAlignment(Pos.CENTER_LEFT);
     HBox.setHgrow(gameIconField, Priority.ALWAYS);
     gameIconLabel.setMinWidth(120);
-    Label gameIconHelp = new Label("Choose a square transparent PNG (512x512 or larger). JVN generates the native " + nativeIconExtension() + " icon.");
+    Label gameIconHelp = new Label("Choose a square transparent PNG (512x512 or larger). JVN generates icons for macOS, Windows and Linux.");
     gameIconHelp.setWrapText(true);
     gameIconHelp.getStyleClass().add("build-publisher-field-help");
 
@@ -802,7 +802,7 @@ public class GameBuildPublisherView extends BorderPane {
     boolean nativeMode = selectedPackageMode() == PackageMode.NATIVE_PACKAGE;
     nativeReleaseBox.setManaged(nativeMode);
     nativeReleaseBox.setVisible(nativeMode);
-    String icon = releaseProfileValue(projectRoot, selectedReleaseProfile(), "icon");
+    String icon = currentGameIcon();
     gameIconField.setText(icon);
     clearGameIconButton.setDisable(icon.isBlank());
     chooseGameIconButton.setDisable(projectRoot == null || !projectRoot.isDirectory());
@@ -1973,7 +1973,7 @@ public class GameBuildPublisherView extends BorderPane {
           .toString().replace(File.separatorChar, '/');
       updateReleaseConfigProperty(config, releaseProfilePropertyKey("icon"), relativePath);
       gameIconField.setText(relativePath);
-      statusLabel.setText("Generated " + relativePath + " from " + icon.width() + "x" + icon.height() + " PNG artwork.");
+      statusLabel.setText("Saved macOS, Windows and Linux icons in packaging/.");
       setNoteTone(statusLabel, "ok");
       refreshFormState();
     } catch (Exception ex) {
@@ -2034,7 +2034,7 @@ public class GameBuildPublisherView extends BorderPane {
   }
 
   private void revealGameIcon() {
-    String icon = releaseProfileValue(projectRoot, selectedReleaseProfile(), "icon");
+    String icon = currentGameIcon();
     File file = resolveReleaseProfileFile(icon);
     if (!file.isFile()) {
       statusLabel.setText("The configured game icon could not be found.");
@@ -2103,6 +2103,19 @@ public class GameBuildPublisherView extends BorderPane {
     Files.write(config.toPath(), lines);
   }
 
+  private String currentGameIcon() {
+    String configured = releaseProfileValue(projectRoot, selectedReleaseProfile(), "icon");
+    if (configured.isBlank() || projectRoot == null) return configured;
+    File file = resolveReleaseProfileFile(configured);
+    String name = file.getName();
+    int dot = name.lastIndexOf('.');
+    if (dot < 0 || name.toLowerCase(Locale.ROOT).endsWith(nativeIconExtension())) return configured;
+    File sibling = new File(file.getParentFile(), name.substring(0, dot) + nativeIconExtension());
+    if (!sibling.isFile()) return configured;
+    if (new File(configured).isAbsolute()) return sibling.getAbsolutePath();
+    return projectRoot.toPath().relativize(sibling.toPath()).toString().replace(File.separatorChar, '/');
+  }
+
   private String nativeIconExtension() {
     return switch (currentHostOs()) {
       case "macos" -> ".icns";
@@ -2149,8 +2162,8 @@ public class GameBuildPublisherView extends BorderPane {
 
         profile.release.vendor=Your Studio
         profile.release.description=%s
-        profile.release.aboutUrl=https://example.com
-        profile.release.licenseFile=LICENSE
+        # profile.release.aboutUrl=https://example.com
+        # profile.release.licenseFile=LICENSE
 
         # Optional platform icons (paths are relative to the game project).
         # profile.release.icon=packaging/icon.png
