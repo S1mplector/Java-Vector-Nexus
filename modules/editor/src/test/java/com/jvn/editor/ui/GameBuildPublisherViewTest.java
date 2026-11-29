@@ -35,6 +35,7 @@ class GameBuildPublisherViewTest {
     Path oldArtifact = Files.writeString(tempDir.resolve("old.zip"), "old");
     Path newArtifact = Files.writeString(tempDir.resolve("new.zip"), "newer");
     Files.writeString(tempDir.resolve("new.zip.sha256"), "abc  new.zip\n");
+    Files.writeString(tempDir.resolve("old.metadata.txt"), "metadata");
     oldArtifact.toFile().setLastModified(1_000L);
     newArtifact.toFile().setLastModified(2_000L);
 

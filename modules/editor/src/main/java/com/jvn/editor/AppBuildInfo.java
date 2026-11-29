@@ -8,7 +8,13 @@ import java.util.logging.Logger;
 
 public final class AppBuildInfo {
   private static final Logger log = Logger.getLogger(AppBuildInfo.class.getName());
-  private static final String FALLBACK_VERSION = "0.9.6";
+  private static String bundledVersion() {
+    try {
+      return com.jvn.licensing.LicenseTerms.applicationVersion();
+    } catch (java.io.IOException missingMetadata) {
+      return "dev";
+    }
+  }
 
   private AppBuildInfo() {
   }
@@ -20,7 +26,7 @@ public final class AppBuildInfo {
   static String displayVersionLabel(String rawVersion) {
     String raw = rawVersion == null ? "" : rawVersion.trim();
     if (raw.isBlank() || raw.equalsIgnoreCase("dev") || raw.equalsIgnoreCase("vdev")) {
-      return "v" + FALLBACK_VERSION;
+      return "v" + bundledVersion();
     }
 
     String version = raw.startsWith("v") || raw.startsWith("V") ? raw.substring(1) : raw;
@@ -39,7 +45,7 @@ public final class AppBuildInfo {
     int plus = version.indexOf('+');
     if (plus >= 0) version = version.substring(0, plus);
     version = version.trim();
-    if (version.isBlank()) version = FALLBACK_VERSION;
+    if (version.isBlank()) version = bundledVersion();
 
     return "v" + version + (maturity == null ? "" : " " + maturity);
   }

@@ -31,21 +31,17 @@ final class GamePackageIconService {
       Files.copy(pngSource.toPath(), storedSource.toPath(), StandardCopyOption.REPLACE_EXISTING);
     }
 
-    File platformIcon;
-    switch (normalizeHost(hostOs)) {
-      case "macos" -> {
-        platformIcon = new File(packagingDir, "icon.icns");
-        writeIcns(image, platformIcon);
-      }
-      case "windows" -> {
-        platformIcon = new File(packagingDir, "icon.ico");
-        writeIco(image, platformIcon);
-      }
-      default -> {
-        platformIcon = new File(packagingDir, "icon.png");
-        Files.copy(storedSource.toPath(), platformIcon.toPath(), StandardCopyOption.REPLACE_EXISTING);
-      }
-    }
+    File windows = new File(packagingDir, "icon.ico");
+    File mac = new File(packagingDir, "icon.icns");
+    File linux = new File(packagingDir, "icon.png");
+    writeIco(image, windows);
+    writeIcns(image, mac);
+    Files.copy(storedSource.toPath(), linux.toPath(), StandardCopyOption.REPLACE_EXISTING);
+    File platformIcon = switch (normalizeHost(hostOs)) {
+      case "macos" -> mac;
+      case "windows" -> windows;
+      default -> linux;
+    };
     return new IconResult(storedSource, platformIcon, image.getWidth(), image.getHeight());
   }
 

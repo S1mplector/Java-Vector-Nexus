@@ -35,6 +35,19 @@ jobs:
         run: chmod +x gradlew jvnw scripts/*.sh
       - name: Run contributor verification
         run: ./scripts/verify-contribution.sh
+      - name: Exercise the editor Build view on a virtual display
+        run: |
+          xvfb-run -a ./gradlew :editor:test --tests com.jvn.editor.ui.GameBuildPublisherViewFxTest
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree
+          report, = Path(".").rglob("TEST-com.jvn.editor.ui.GameBuildPublisherViewFxTest.xml")
+          suite = ElementTree.parse(report).getroot()
+          cases = suite.findall("testcase")
+          if not cases or any(case.find("skipped") is not None for case in cases):
+              raise SystemExit("Build view verification requires all JavaFX tests to execute.")
+          print(f"Passed {len(cases)} editor Build view tests on the virtual display.")
+          PY
       - name: Upload test and problem reports
         if: failure()
         uses: actions/upload-artifact@v4
@@ -48,13 +61,13 @@ jobs:
           retention-days: 14
 
   platform-smoke:
-    name: Native package smoke (${{ matrix.os }})
+    name: Game shipping (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: [ubuntu-24.04, windows-2022, macos-15-intel, macos-15]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -68,37 +81,44 @@ jobs:
       - name: Verify Apple system Bash compatibility
         if: runner.os == 'macOS'
         run: /bin/bash ./scripts/test-jvnw-bootstrap.sh
-      - name: Compile every module
-        run: ./gradlew compileAll
-      - name: Build and inspect unsigned native installer
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Linux packaging tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y fakeroot rpm libarchive-tools
+      - name: Exercise acceptance with isolated test documents
         shell: bash
         run: |
-          set -eu
-          package_type=dmg
-          if [ "$RUNNER_OS" = "Windows" ]; then
-            package_type=msi
-          fi
-          args=(
-            -PjvnGameProject="$GITHUB_WORKSPACE/.github/fixtures/native-smoke-game"
-            -PjvnGameName="JVN Native Smoke"
-            -PjvnGameVersion=1.0.0
-            -PjvnPackageMode=native
-            -PjvnNativePackageType="$package_type"
-            -PjvnReleaseProfile=default
-            --no-daemon
-          )
-          ./gradlew packageJvnGameNativeCurrent "${args[@]}"
-          ./gradlew smokeTestJvnGameRelease "${args[@]}"
-      - name: Upload native smoke reports
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: native-smoke-${{ runner.os }}
-          path: |
-            build/distributions/games/
-            build/reports/problems/
-          if-no-files-found: ignore
-          retention-days: 14
+          set -euo pipefail
+          # These fixture receipts cannot validate a production build. This job never publishes binaries.
+          printf 'Version 1.0\nSynthetic packaging test license.\n' > LICENSE.md
+          printf 'Version 1.0\nSynthetic packaging test terms.\n' > TERMS.md
+          ./gradlew :licensing:run --args="accept --agree 86d15687b13674f052d909bb2769917c959209e71d0c90e82d16675510a2f2d1 ShippingFixture"
+      - name: Create a disposable Windows signing identity
+        timeout-minutes: 3
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=JVN Shipping Fixture' -CertStoreLocation Cert:\CurrentUser\My
+          "JVN_TEST_CERT_THUMBPRINT=$($certificate.Thumbprint)" >> $env:GITHUB_ENV
+          $publicFile = Join-Path $env:RUNNER_TEMP 'jvn-shipping-fixture.cer'
+          Export-Certificate -Cert $certificate -FilePath $publicFile | Out-Null
+          Import-Certificate -FilePath $publicFile -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          $kits = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+          $signTool = Get-ChildItem "$kits\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1
+          if (!$signTool) { throw 'Windows SDK signing tool is missing' }
+          "JVN_TEST_SIGNTOOL=$($signTool.FullName)" >> $env:GITHUB_ENV
+      - name: Build, extract and launch all game formats
+        run: python scripts/test-game-packages.py
+      - name: Remove the disposable signing identity
+        if: always() && runner.os == 'Windows' && env.JVN_TEST_CERT_THUMBPRINT != ''
+        shell: pwsh
+        run: |
+          Remove-Item "Cert:\LocalMachine\Root\$env:JVN_TEST_CERT_THUMBPRINT" -ErrorAction SilentlyContinue
+          Remove-Item "Cert:\CurrentUser\My\$env:JVN_TEST_CERT_THUMBPRINT" -DeleteKey -ErrorAction SilentlyContinue
+      - name: Compile every module
+        run: ./gradlew compileAll
 
   dependency-review:
     name: Dependency review

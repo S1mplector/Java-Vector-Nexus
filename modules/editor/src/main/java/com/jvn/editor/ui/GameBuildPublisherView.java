@@ -16,6 +16,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
+import javafx.application.Platform;
 import org.jspecify.annotations.Nullable;
 import com.jvn.core.project.ProjectDependencyValidator;
 import com.jvn.editor.ui.build.ProjectManifestService;
@@ -111,6 +113,9 @@ public class GameBuildPublisherView extends BorderPane {
   private final Label validationNoticeLabel = new Label();
   private final Label commandPreviewLabel = new Label();
   private final Label artifactInventoryLabel = new Label();
+  private final ListView<BuildArtifactService.ArtifactSummary> artifactList = new ListView<>();
+  private boolean archivingOutput;
+  private long latestRequest;
   private final Label dependencySummaryLabel = new Label("Dependency report: not scanned yet.");
   private final Label dependencyErrorsBadgeLabel = new Label("Errors 0");
   private final Label dependencyWarningsBadgeLabel = new Label("Warnings 0");
@@ -179,7 +184,21 @@ public class GameBuildPublisherView extends BorderPane {
     loadProject(projectRoot);
   }
 
+  /** Invoked by the run console on completion, including process-start failures. */
+  public IntConsumer trackBuild(BuildRequest request) {
+    long sequence = ++latestRequest;
+    return code -> Platform.runLater(() -> {
+      if (sequence != latestRequest) return;
+      refreshArtifactInventory();
+      refreshUtilityButtons(validateForm());
+      statusLabel.setText(code == 0 ? request.title() + " completed." :
+          request.title() + " failed (exit " + code + "). See the run console for details.");
+      setNoteTone(statusLabel, code == 0 ? "ok" : "error");
+    });
+  }
+
   public void setProjectRoot(File projectRoot) {
+    if (!java.util.Objects.equals(this.projectRoot, projectRoot)) latestRequest++;
     this.projectRoot = projectRoot;
     loadProject(projectRoot);
   }
@@ -303,7 +322,7 @@ public class GameBuildPublisherView extends BorderPane {
     gameIconRow.setAlignment(Pos.CENTER_LEFT);
     HBox.setHgrow(gameIconField, Priority.ALWAYS);
     gameIconLabel.setMinWidth(120);
-    Label gameIconHelp = new Label("Choose a square transparent PNG (512x512 or larger). JVN generates the native " + nativeIconExtension() + " icon.");
+    Label gameIconHelp = new Label("Choose a square transparent PNG (512x512 or larger). JVN generates icons for macOS, Windows and Linux.");
     gameIconHelp.setWrapText(true);
     gameIconHelp.getStyleClass().add("build-publisher-field-help");
 
@@ -461,12 +480,47 @@ public class GameBuildPublisherView extends BorderPane {
     header.getStyleClass().add("session-header");
     setTop(header);
 
+    artifactList.setAccessibleText("Built game packages");
+    artifactList.setPlaceholder(new Label("Build a game to see its packages here."));
+    artifactList.setPrefHeight(200);
+    artifactList.setCellFactory(list -> new ListCell<>() {
+      @Override protected void updateItem(BuildArtifactService.ArtifactSummary item, boolean empty) {
+        super.updateItem(item, empty);
+        if (empty || item == null) {
+          setText(null);
+          setGraphic(null);
+          return;
+        }
+        Label name = new Label(item.name());
+        name.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(name, Priority.ALWAYS);
+        Label size = new Label(BuildArtifactService.formatBytes(item.bytes()));
+        Label checksum = new Label(item.checksumAvailable() ? "SHA-256 available" : "No checksum");
+        setNoteTone(checksum, item.checksumAvailable() ? "ok" : "warn");
+        HBox row = new HBox(12, name, size, checksum);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.prefWidthProperty().bind(list.widthProperty().subtract(34));
+        setText(null);
+        setGraphic(row);
+      }
+    });
+    Button copyPath = button("Copy package path", ButtonTone.SECONDARY, false);
+    copyPath.disableProperty().bind(artifactList.getSelectionModel().selectedItemProperty().isNull());
+    copyPath.setOnAction(event -> {
+      var selected = artifactList.getSelectionModel().getSelectedItem();
+      if (selected == null) return;
+      ClipboardContent content = new ClipboardContent();
+      content.putString(new File(buildDistributionsDir(), selected.name()).getAbsolutePath());
+      Clipboard.getSystemClipboard().setContent(content);
+      statusLabel.setText("Copied path for " + selected.name() + ".");
+    });
+
     List<BuildPage> pages = List.of(
         page("Package", AeroIcon.Kind.BUILD, card("Package format", presetRow), projectCard,
             packaging, projectFiles, configurationNoticeLabel),
         page("Checks", AeroIcon.Kind.DIAGNOSTICS, dependencyCard, testPlan(), validationNoticeLabel),
         page("Release", AeroIcon.Kind.MANIFEST, planCard, releaseCard, validationLabel),
-        page("Artifacts", AeroIcon.Kind.ASSETS, card("Build output", outputLabel, artifactInventoryLabel),
+        page("Artifacts", AeroIcon.Kind.ASSETS, card("Build output", outputLabel, artifactInventoryLabel, artifactList, copyPath),
             card("Commands and manifests", commandPreviewLabel, buildUtilityRow), buildDangerRow));
     ListView<BuildPage> navigation = new ListView<>();
     navigation.getItems().setAll(pages);
@@ -484,7 +538,13 @@ public class GameBuildPublisherView extends BorderPane {
       }
     });
     navigation.getSelectionModel().selectedItemProperty().addListener((obs, old, page) -> {
-      if (page != null) setCenter(page.content());
+      if (page != null) {
+        setCenter(page.content());
+        if (page.title().equals("Artifacts")) {
+          refreshArtifactInventory();
+          refreshUtilityButtons(validateForm());
+        }
+      }
     });
     navigation.getSelectionModel().selectFirst();
     buildPlanTitleLabel.getStyleClass().add("build-plan-heading");
@@ -742,7 +802,7 @@ public class GameBuildPublisherView extends BorderPane {
     boolean nativeMode = selectedPackageMode() == PackageMode.NATIVE_PACKAGE;
     nativeReleaseBox.setManaged(nativeMode);
     nativeReleaseBox.setVisible(nativeMode);
-    String icon = releaseProfileValue(projectRoot, selectedReleaseProfile(), "icon");
+    String icon = currentGameIcon();
     gameIconField.setText(icon);
     clearGameIconButton.setDisable(icon.isBlank());
     chooseGameIconButton.setDisable(projectRoot == null || !projectRoot.isDirectory());
@@ -967,7 +1027,7 @@ public class GameBuildPublisherView extends BorderPane {
     boolean allowCache = workspaceRoot != null && workspaceRoot.isDirectory();
     if (revealRuntimeCacheButton != null) revealRuntimeCacheButton.setDisable(!allowCache);
     if (clearRuntimeCacheButton != null) clearRuntimeCacheButton.setDisable(!allowCache || (result != null && !result.errors().isEmpty() && selectedPackageMode() == PackageMode.NATIVE_PACKAGE));
-    if (cleanOutputButton != null) cleanOutputButton.setDisable(!allowCache);
+    if (cleanOutputButton != null) cleanOutputButton.setDisable(!allowCache || customOutputDir != null);
     if (refreshArtifactsButton != null) refreshArtifactsButton.setDisable(!allowCache);
     File manifest = releaseManifestJsonFile();
     boolean manifestAvailable = manifest.isFile();
@@ -976,7 +1036,7 @@ public class GameBuildPublisherView extends BorderPane {
     if (zipOutputButton != null) {
       File outDir = buildDistributionsDir();
       File[] outFiles = outDir.isDirectory() ? outDir.listFiles(f -> f.isFile() && !f.isHidden()) : null;
-      zipOutputButton.setDisable(outFiles == null || outFiles.length == 0);
+      zipOutputButton.setDisable(archivingOutput || outFiles == null || outFiles.length == 0);
     }
   }
 
@@ -1044,8 +1104,12 @@ public class GameBuildPublisherView extends BorderPane {
     }
 
     File outDir = buildDistributionsDir();
-    File writableProbe = outDir.exists() ? outDir : outDir.getParentFile();
-    if (writableProbe != null && writableProbe.exists() && !writableProbe.canWrite()) {
+    if (outDir.exists() && !outDir.isDirectory()) errors.add("The build output path is a file.");
+    if (projectRoot != null && ProjectManifestService.sameCanonical(outDir, projectRoot))
+      errors.add("Choose an output directory separate from the game project root.");
+    File writableProbe = outDir;
+    while (writableProbe != null && !writableProbe.exists()) writableProbe = writableProbe.getParentFile();
+    if (writableProbe != null && (!writableProbe.isDirectory() || !writableProbe.canWrite())) {
       errors.add("Build output folder is not writable: " + outDir.getPath());
     }
 
@@ -1814,13 +1878,15 @@ public class GameBuildPublisherView extends BorderPane {
   }
 
   private void refreshArtifactInventory() {
-    if (artifactInventoryLabel == null) return;
-    String manifestNote = releaseManifestJsonFile().isFile()
-        ? "\nRelease manifest: " + releaseManifestJsonFile().getAbsolutePath()
-        : "\nRelease manifest: not written yet";
-    artifactInventoryLabel.setText("Artifacts: "
-        + BuildArtifactService.formatArtifactInventory(BuildArtifactService.summarizeArtifacts(buildDistributionsDir()))
-        + manifestNote);
+    var artifacts = BuildArtifactService.summarizeArtifacts(buildDistributionsDir());
+    String selected = artifactList.getSelectionModel().getSelectedItem() == null ? null
+        : artifactList.getSelectionModel().getSelectedItem().name();
+    artifactList.getItems().setAll(artifacts);
+    artifacts.stream().filter(item -> item.name().equals(selected)).findFirst()
+        .ifPresent(item -> artifactList.getSelectionModel().select(item));
+    long bytes = artifacts.stream().mapToLong(BuildArtifactService.ArtifactSummary::bytes).sum();
+    artifactInventoryLabel.setText(artifacts.size() + (artifacts.size() == 1 ? " package" : " packages")
+        + "  ·  " + BuildArtifactService.formatBytes(bytes));
   }
 
 
@@ -1907,7 +1973,7 @@ public class GameBuildPublisherView extends BorderPane {
           .toString().replace(File.separatorChar, '/');
       updateReleaseConfigProperty(config, releaseProfilePropertyKey("icon"), relativePath);
       gameIconField.setText(relativePath);
-      statusLabel.setText("Generated " + relativePath + " from " + icon.width() + "x" + icon.height() + " PNG artwork.");
+      statusLabel.setText("Saved macOS, Windows and Linux icons in packaging/.");
       setNoteTone(statusLabel, "ok");
       refreshFormState();
     } catch (Exception ex) {
@@ -1968,7 +2034,7 @@ public class GameBuildPublisherView extends BorderPane {
   }
 
   private void revealGameIcon() {
-    String icon = releaseProfileValue(projectRoot, selectedReleaseProfile(), "icon");
+    String icon = currentGameIcon();
     File file = resolveReleaseProfileFile(icon);
     if (!file.isFile()) {
       statusLabel.setText("The configured game icon could not be found.");
@@ -2037,6 +2103,19 @@ public class GameBuildPublisherView extends BorderPane {
     Files.write(config.toPath(), lines);
   }
 
+  private String currentGameIcon() {
+    String configured = releaseProfileValue(projectRoot, selectedReleaseProfile(), "icon");
+    if (configured.isBlank() || projectRoot == null) return configured;
+    File file = resolveReleaseProfileFile(configured);
+    String name = file.getName();
+    int dot = name.lastIndexOf('.');
+    if (dot < 0 || name.toLowerCase(Locale.ROOT).endsWith(nativeIconExtension())) return configured;
+    File sibling = new File(file.getParentFile(), name.substring(0, dot) + nativeIconExtension());
+    if (!sibling.isFile()) return configured;
+    if (new File(configured).isAbsolute()) return sibling.getAbsolutePath();
+    return projectRoot.toPath().relativize(sibling.toPath()).toString().replace(File.separatorChar, '/');
+  }
+
   private String nativeIconExtension() {
     return switch (currentHostOs()) {
       case "macos" -> ".icns";
@@ -2083,8 +2162,8 @@ public class GameBuildPublisherView extends BorderPane {
 
         profile.release.vendor=Your Studio
         profile.release.description=%s
-        profile.release.aboutUrl=https://example.com
-        profile.release.licenseFile=LICENSE
+        # profile.release.aboutUrl=https://example.com
+        # profile.release.licenseFile=LICENSE
 
         # Optional platform icons (paths are relative to the game project).
         # profile.release.icon=packaging/icon.png
@@ -2206,15 +2285,37 @@ public class GameBuildPublisherView extends BorderPane {
         .withZone(ZoneId.systemDefault())
         .format(Instant.now());
     File parent = outDir.getParentFile() != null ? outDir.getParentFile() : outDir;
-    File zipFile = new File(parent, stem + "-builds-" + timestamp + ".zip");
-    try {
-      BuildArtifactService.zipDirectory(outDir, zipFile);
-      statusLabel.setText("Zipped to: " + zipFile.getAbsolutePath());
+    String prefix = stem + "-builds-" + timestamp;
+    Task<Path> zip = new Task<>() {
+      @Override protected Path call() throws Exception {
+        Path pending = Files.createTempFile(parent.toPath(), prefix + "-", ".part");
+        try {
+          BuildArtifactService.zipDirectory(outDir, pending.toFile());
+          String filename = pending.getFileName().toString().replaceFirst("\\.part$", ".zip");
+          return Files.move(pending, pending.resolveSibling(filename));
+        } finally {
+          Files.deleteIfExists(pending);
+        }
+      }
+    };
+    archivingOutput = true;
+    zipOutputButton.setDisable(true);
+    statusLabel.setText("Archiving the output folder…");
+    zip.setOnSucceeded(event -> {
+      archivingOutput = false;
+      refreshUtilityButtons(validateForm());
+      statusLabel.setText("Saved " + zip.getValue());
       setNoteTone(statusLabel, "ok");
-    } catch (Exception ex) {
-      statusLabel.setText("Zip failed: " + ex.getMessage());
+    });
+    zip.setOnFailed(event -> {
+      archivingOutput = false;
+      refreshUtilityButtons(validateForm());
+      statusLabel.setText("Archive failed: " + zip.getException().getMessage());
       setNoteTone(statusLabel, "error");
-    }
+    });
+    Thread worker = new Thread(zip, "jvn-archive-build-output");
+    worker.setDaemon(true);
+    worker.start();
   }
 
 
@@ -2505,11 +2606,12 @@ public class GameBuildPublisherView extends BorderPane {
   private static String currentTargetToken() {
     String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
     String arch = System.getProperty("os.arch", "").toLowerCase(Locale.ROOT);
-    if (os.contains("win")) return "windows-x64";
+    boolean x64 = List.of("amd64", "x86_64", "x64").contains(arch);
+    if (os.startsWith("windows") && x64) return "windows-x64";
     if (os.contains("linux") && (arch.contains("aarch64") || arch.contains("arm64"))) return "unsupported-linux-aarch64";
-    if (os.contains("linux")) return "linux-x64";
+    if (os.contains("linux") && x64) return "linux-x64";
     if (os.contains("mac") && (arch.contains("aarch64") || arch.contains("arm64"))) return "macos-aarch64";
-    if (os.contains("mac")) return "macos-x64";
+    if (os.contains("mac") && x64) return "macos-x64";
     return "unsupported-current";
   }
 

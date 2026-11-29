@@ -15,6 +15,10 @@ import java.io.StringWriter
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URI
+import java.nio.file.StandardCopyOption
+import java.nio.file.AccessDeniedException
+import java.nio.file.LinkOption
+import java.nio.file.Files
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.security.MessageDigest
@@ -24,10 +28,16 @@ import java.security.spec.PKCS8EncodedKeySpec
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.util.concurrent.TimeUnit
 import java.util.Properties
 import java.util.Base64
 import java.util.zip.ZipFile
 import javax.inject.Inject
+
+buildscript {
+  repositories { mavenCentral() }
+  dependencies { classpath("org.apache.ant:ant:1.10.15") }
+}
 
 plugins {
   java
@@ -109,7 +119,6 @@ data class JvnBundledRuntimeSelection(
   val checksum: String,
   val checksumUrl: String?,
   val archiveFile: File,
-  val runtimeDir: File,
   val javaExecutableRelativePath: String
 )
 
@@ -226,14 +235,16 @@ val jvnGameJavaFxConfigurations = mutableMapOf<String, org.gradle.api.artifacts.
 fun currentGameTarget(): JvnGameTarget {
   val osName = System.getProperty("os.name", "").lowercase()
   val arch = System.getProperty("os.arch", "").lowercase()
+  val x64 = arch in setOf("amd64", "x86_64", "x64")
+  val arm64 = arch in setOf("aarch64", "arm64")
   return when {
-    osName.contains("win") -> jvnGameTargets.first { it.id == "windows-x64" }
-    osName.contains("linux") && (arch.contains("aarch64") || arch.contains("arm64")) ->
+    osName.startsWith("windows") && x64 -> jvnGameTargets.first { it.id == "windows-x64" }
+    osName.contains("linux") && arm64 ->
       throw GradleException("Linux aarch64 portable builds are not supported by OpenJFX $jvnJavaFxVersion target classifiers.")
-    osName.contains("linux") -> jvnGameTargets.first { it.id == "linux-x64" }
-    osName.contains("mac") && (arch.contains("aarch64") || arch.contains("arm64")) ->
+    osName.contains("linux") && x64 -> jvnGameTargets.first { it.id == "linux-x64" }
+    osName.contains("mac") && arm64 ->
       jvnGameTargets.first { it.id == "macos-aarch64" }
-    osName.contains("mac") -> jvnGameTargets.first { it.id == "macos-x64" }
+    osName.contains("mac") && x64 -> jvnGameTargets.first { it.id == "macos-x64" }
     else -> throw GradleException("Unsupported host OS/Arch for current portable target: $osName/$arch")
   }
 }
@@ -362,7 +373,9 @@ fun discoverInlineJavaUsages(dir: File): List<JvnInlineJavaUsage> {
   }
 }
 
-fun gameUsesInlineJava(): Boolean = discoverInlineJavaUsages(gameProjectDir()).isNotEmpty()
+val gameInlineJavaUsages by lazy { discoverInlineJavaUsages(gameProjectDir()) }
+
+fun gameUsesInlineJava(): Boolean = gameInlineJavaUsages.isNotEmpty()
 
 fun validateGameProject(): JvnGameProjectValidation {
   val dir = gameProjectDir()
@@ -426,7 +439,7 @@ fun validateGameProject(): JvnGameProjectValidation {
     warnings += "No assets/ or game/ directory was found; package may be script-only."
   }
 
-  val inlineJavaUsages = discoverInlineJavaUsages(dir)
+  val inlineJavaUsages = gameInlineJavaUsages
   if (inlineJavaUsages.isNotEmpty()) {
     val first = inlineJavaUsages.first()
     warnings += "Inline Java detected at ${first.location} (${inlineJavaUsages.size} occurrence(s)). Portable builds require a full JDK 21+ with jdk.compiler; bundled and native builds include or verify compiler support."
@@ -547,7 +560,7 @@ fun currentJavaFxConfiguration(): org.gradle.api.artifacts.Configuration = targe
 
 fun targetJavaFxRuntimeJars(target: JvnGameTarget): List<File> {
   return targetJavaFxConfiguration(target).resolve()
-    .filter { it.isFile && it.name.startsWith("javafx-") && it.name.endsWith(".jar") }
+    .filter { it.isFile && it.name.startsWith("javafx-") && it.name.endsWith("-${target.javafxClassifier}.jar") }
     .distinctBy { it.name }
     .sortedBy { it.name }
 }
@@ -584,6 +597,8 @@ fun bundledRuntimeVendor(): String {
 fun bundledRuntimeImageTypeCandidates(): List<String> {
   val explicit = (findProperty("jvnBundledRuntimeImageType") as String?)?.trim()?.lowercase()
   return when {
+    gameUsesInlineJava() && explicit == "jre" -> throw GradleException("This game uses inline Java. Select Automatic or JDK for the bundled runtime.")
+    explicit.isNullOrBlank() && gameUsesInlineJava() -> listOf("jdk")
     explicit.isNullOrBlank() -> listOf("jre", "jdk")
     explicit in setOf("jre", "jdk") -> listOf(explicit)
     else -> throw GradleException("Unsupported jvnBundledRuntimeImageType '$explicit'. Supported values: jre, jdk.")
@@ -619,10 +634,6 @@ fun bundledRuntimeArchiveFile(target: JvnGameTarget, imageType: String): File {
   return layout.buildDirectory.file(
     "downloads/jvnRuntime/${target.id}/temurin-${configuredJavaVersion}-${target.id}-$imageType.$extension"
   ).get().asFile
-}
-
-fun bundledRuntimeExtractDir(target: JvnGameTarget): File {
-  return layout.buildDirectory.dir("vendor-runtimes/${target.id}").get().asFile
 }
 
 fun bundledRuntimeInfoFile(target: JvnGameTarget): File {
@@ -690,6 +701,13 @@ fun assertZipArtifactContains(artifact: File, label: String, requiredSuffixes: L
   }
 }
 
+fun packagedEntrySuffix(): String {
+  val project = validateGameProject()
+  val entry = resolveScriptFile(project.dir, project.entryKey)
+    ?: throw GradleException("Missing game entry: ${project.entryKey}")
+  return "/game/" + entry.relativeTo(project.dir).invariantSeparatorsPath
+}
+
 fun verifyPortableArtifact(target: JvnGameTarget, artifact: File) {
   artifactChecksumFile(artifact).delete()
   val launcherSuffix = if (target.windows) "/bin/${gameLauncherBaseName()}.bat" else "/bin/${gameLauncherBaseName()}"
@@ -698,6 +716,7 @@ fun verifyPortableArtifact(target: JvnGameTarget, artifact: File) {
     "Portable JVN game",
     listOf(
       launcherSuffix,
+      packagedEntrySuffix(),
       "/game/jvn.project",
       "/lib/",
       "/lib/javafx/",
@@ -720,6 +739,7 @@ fun verifyBundledRuntimeArtifact(target: JvnGameTarget, artifact: File) {
     "Bundled-runtime JVN game",
     listOf(
       launcherSuffix,
+      packagedEntrySuffix(),
       "/game/jvn.project",
       "/runtime/",
       "/lib/",
@@ -752,15 +772,24 @@ fun commandOutput(vararg command: String): String {
 fun extractZipSafely(artifact: File, destination: File) {
   deleteAndMkdir(destination)
   val root = destination.canonicalFile.toPath()
-  ZipFile(artifact).use { zip ->
-    val entries = zip.entries()
+  org.apache.tools.zip.ZipFile(artifact).use { zip ->
+    val entries = zip.entries
     while (entries.hasMoreElements()) {
       val entry = entries.nextElement()
       val output = destination.resolve(entry.name).canonicalFile
       if (!output.toPath().startsWith(root)) throw GradleException("Unsafe native app-image entry: ${entry.name}")
       if (entry.isDirectory) output.mkdirs() else {
         output.parentFile.mkdirs()
-        zip.getInputStream(entry).use { input -> output.outputStream().use { input.copyTo(it) } }
+        if ((entry.unixMode and 0xf000) == 0xa000) {
+          val target = zip.getInputStream(entry).bufferedReader().use { it.readText() }
+          val link = File(target)
+          if (link.isAbsolute || !output.parentFile.resolve(target).canonicalFile.toPath().startsWith(root))
+            throw GradleException("Unsafe native app-image link: ${entry.name}")
+          Files.createSymbolicLink(output.toPath(), link.toPath())
+        } else {
+          zip.getInputStream(entry).use { input -> output.outputStream().use { input.copyTo(it) } }
+          if ((entry.unixMode and 0x49) != 0) output.setExecutable(true, false)
+        }
       }
     }
   }
@@ -769,7 +798,7 @@ fun extractZipSafely(artifact: File, destination: File) {
 fun findSingle(root: File, predicate: (File) -> Boolean, label: String): File {
   val matches = root.walkTopDown().filter { predicate(it) }.toList()
   if (matches.isEmpty()) throw GradleException("Native package is missing $label under ${root.absolutePath}")
-  return matches.first()
+  return matches.singleOrNull() ?: throw GradleException("Native package has ambiguous $label under $root")
 }
 
 fun verifyPackagedEntry(gameRoot: File) {
@@ -779,7 +808,8 @@ fun verifyPackagedEntry(gameRoot: File) {
   manifest.inputStream().use { props.load(it) }
   val type = props.getProperty("type", "vn").trim().lowercase()
   val rawEntry = if (type == "jes") props.getProperty("entry") else props.getProperty("entryVns")
-  val entry = if (type == "jes") rawEntry?.let { gameRoot.resolve(it) } else resolveScriptFile(gameRoot, rawEntry)
+  val key = if (type == "jes") rawEntry ?: "scripts/main.jes" else rawEntry ?: discoveredScript(gameRoot, "vns")
+  val entry = resolveScriptFile(gameRoot, key)
   if (entry == null || !entry.isFile) {
     throw GradleException("Native package manifest entry is missing: ${rawEntry ?: "(not configured)"}")
   }
@@ -787,7 +817,6 @@ fun verifyPackagedEntry(gameRoot: File) {
 
 fun verifyRuntimeModules(javaExecutable: File) {
   if (!javaExecutable.isFile) throw GradleException("Native package is missing runtime Java: ${javaExecutable.absolutePath}")
-  if (!currentHostIsWindows()) javaExecutable.setExecutable(true)
   val modules = commandOutput(javaExecutable.absolutePath, "--list-modules")
   runtimeImageModules().forEach { module ->
     if (!modules.lineSequence().any { it.substringBefore('@') == module }) {
@@ -805,7 +834,7 @@ fun verifyLauncherConfig(config: File) {
   if (!text.contains("app.classpath=")) throw GradleException("Native launcher has no application classpath")
 }
 
-fun verifyMacNativePayload(app: File) {
+fun verifyMacNativePayload(app: File): File {
   val contents = app.resolve("Contents")
   val executableName = commandOutput("/usr/libexec/PlistBuddy", "-c", "Print :CFBundleExecutable", contents.resolve("Info.plist").absolutePath)
   val executable = contents.resolve("MacOS/$executableName")
@@ -820,13 +849,16 @@ fun verifyMacNativePayload(app: File) {
   if (selectedReleaseProfile().flag("mac.sign")) {
     commandOutput("codesign", "--verify", "--deep", "--strict", app.absolutePath)
   }
+  return executable
 }
 
-fun verifyWindowsNativePayload(root: File) {
-  val executable = findSingle(root, { it.isFile && it.extension.equals("exe", true) && it.parentFile.name.equals("bin", true) }, "launcher executable")
+fun verifyWindowsNativePayload(root: File): File {
   val cfg = findSingle(root, { it.isFile && it.extension.equals("cfg", true) && it.parentFile.name.equals("app", true) }, "launcher configuration")
-  val java = findSingle(root, { it.isFile && it.name.equals("java.exe", true) && it.parentFile.name.equals("bin", true) }, "runtime Java")
-  val game = findSingle(root, { it.isFile && it.name == "jvn.project" && it.parentFile.name == "game" }, "bundled jvn.project").parentFile
+  val app = cfg.parentFile.parentFile
+  val executable = app.resolve("${cfg.nameWithoutExtension}.exe")
+  if (!executable.isFile) throw GradleException("Native package is missing the game launcher: $executable")
+  val java = app.resolve("runtime/bin/java.exe")
+  val game = cfg.parentFile.resolve("game")
   verifyRuntimeModules(java)
   verifyLauncherConfig(cfg)
   verifyPackagedEntry(game)
@@ -846,9 +878,37 @@ fun verifyWindowsNativePayload(root: File) {
       throw GradleException("Native Windows launcher icon could not be inspected: $iconDimensions")
     }
   }
-  if (selectedReleaseProfile().flag("win.sign")) {
-    val signature = commandOutput("powershell", "-NoProfile", "-Command", "(Get-AuthenticodeSignature -LiteralPath '${executable.absolutePath.replace("'", "''")}').Status")
-    if (!signature.equals("Valid", true)) throw GradleException("Windows package signature is not valid: $signature")
+  if (signingWindowsRelease()) verifyWindowsSignature(executable)
+  return executable
+}
+
+fun verifyLinuxNativePayload(root: File): File {
+  val cfg = findSingle(root, { it.isFile && it.extension == "cfg" && it.parentFile.name == "app" }, "launcher configuration")
+  val lib = cfg.parentFile.parentFile
+  val launcher = lib.parentFile.resolve("bin/${cfg.nameWithoutExtension}")
+  if (!launcher.canExecute() || !commandOutput("file", launcher.absolutePath).contains("x86-64"))
+    throw GradleException("Expected an executable Linux x64 game launcher at $launcher")
+  verifyLauncherConfig(cfg)
+  verifyRuntimeModules(lib.resolve("runtime/bin/java"))
+  verifyPackagedEntry(cfg.parentFile.resolve("game"))
+  return launcher
+}
+
+fun verifyNativePayload(root: File) {
+  verifyJvnReleaseIntegrity(root)
+  val launcher = when (currentPackageHost().osId) {
+    "macos" -> verifyMacNativePayload(findSingle(root, { it.isDirectory && it.name == "${jpackageAppName()}.app" }, "macOS app bundle"))
+    "windows" -> verifyWindowsNativePayload(root)
+    else -> verifyLinuxNativePayload(root)
+  }
+  if (gradleFlag("jvnSmokeLaunch")) {
+    val process = ProcessBuilder(launcher.absolutePath, "--jvn-verify-package")
+      .directory(root).inheritIO().start()
+    if (!process.waitFor(90, TimeUnit.SECONDS)) {
+      process.destroyForcibly()
+      throw GradleException("Game launcher timed out during headless verification: $launcher")
+    }
+    if (process.exitValue() != 0) throw GradleException("Game launcher verification failed: $launcher")
   }
 }
 
@@ -857,14 +917,14 @@ fun verifyNativeArtifact(artifact: File, packageType: String) {
   val inspectRoot = layout.buildDirectory.dir("tmp/jvn-native-smoke/${currentPackageHost().target.id}-$packageType").get().asFile
   deleteAndMkdir(inspectRoot)
   try {
+    if (signingWindowsRelease() && packageType != "app-image") verifyWindowsSignature(artifact)
     when (packageType) {
       "dmg" -> {
         val mount = inspectRoot.resolve("mount")
         mount.mkdirs()
         commandOutput("hdiutil", "attach", "-nobrowse", "-readonly", "-mountpoint", mount.absolutePath, artifact.absolutePath)
         try {
-          verifyMacNativePayload(findSingle(mount, { it.isDirectory && it.extension == "app" }, "macOS app bundle"))
-          verifyJvnReleaseIntegrity(mount)
+          verifyNativePayload(mount)
         } finally {
           commandOutput("hdiutil", "detach", mount.absolutePath)
         }
@@ -873,50 +933,45 @@ fun verifyNativeArtifact(artifact: File, packageType: String) {
         val extracted = inspectRoot.resolve("extracted")
         extracted.mkdirs()
         commandOutput("msiexec", "/a", artifact.absolutePath, "/qn", "TARGETDIR=${extracted.absolutePath}")
-        verifyWindowsNativePayload(extracted)
-        verifyJvnReleaseIntegrity(extracted)
+        verifyNativePayload(extracted)
       }
       "app-image" -> {
         val extracted = inspectRoot.resolve("extracted")
         extractZipSafely(artifact, extracted)
-        when (currentPackageHost().osId) {
-          "macos" -> verifyMacNativePayload(findSingle(extracted, { it.isDirectory && it.extension == "app" }, "macOS app bundle"))
-          "windows" -> verifyWindowsNativePayload(extracted)
-        }
-        verifyJvnReleaseIntegrity(extracted)
+        verifyNativePayload(extracted)
       }
       "exe" -> {
         val container = inspectRoot.resolve("container")
         container.mkdirs()
-        commandOutput("dark", "-nologo", "-x", container.absolutePath, artifact.absolutePath)
-        val installer = findSingle(container, { it.isFile && it.extension.equals("msi", true) }, "embedded MSI")
+        val installer = container.resolve("game.msi")
+        commandOutput("powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+          "-File", rootProject.file("scripts/extract-jpackage-msi.ps1").absolutePath, artifact.absolutePath, installer.absolutePath)
         val extracted = inspectRoot.resolve("extracted")
         extracted.mkdirs()
         commandOutput("msiexec", "/a", installer.absolutePath, "/qn", "TARGETDIR=${extracted.absolutePath}")
-        verifyWindowsNativePayload(extracted)
-        verifyJvnReleaseIntegrity(extracted)
+        verifyNativePayload(extracted)
       }
       "pkg" -> {
         val extracted = inspectRoot.resolve("extracted")
         commandOutput("pkgutil", "--expand-full", artifact.absolutePath, extracted.absolutePath)
-        verifyJvnReleaseIntegrity(extracted)
+        verifyNativePayload(extracted)
       }
       "deb" -> {
         val extracted = inspectRoot.resolve("extracted")
         commandOutput("dpkg-deb", "--extract", artifact.absolutePath, extracted.absolutePath)
-        verifyJvnReleaseIntegrity(extracted)
+        verifyNativePayload(extracted)
       }
       "rpm" -> {
         val extracted = inspectRoot.resolve("extracted")
         extracted.mkdirs()
         commandOutput("bsdtar", "-xf", artifact.absolutePath, "-C", extracted.absolutePath)
-        verifyJvnReleaseIntegrity(extracted)
+        verifyNativePayload(extracted)
       }
       else -> throw GradleException("Native format '$packageType' cannot be inspected for final attribution compliance. Use app-image, dmg, msi, deb, or rpm.")
     }
     writeArtifactChecksum(artifact)
   } finally {
-    inspectRoot.deleteRecursively()
+    deleteGeneratedTree(inspectRoot)
   }
 }
 
@@ -1041,8 +1096,19 @@ fun gamePackageLicenseFile(): File? {
 
 fun gamePackageIconFile(): File? {
   val explicit = resolveProjectRelativeFile(selectedReleaseProfile().value("icon"))
-  if (explicit != null && explicit.isFile) return explicit
-  val candidates = when (currentPackageHost().osId) {
+  val host = currentPackageHost().osId
+  if (explicit != null) {
+    val extension = when (host) {
+      "macos" -> "icns"
+      "windows" -> "ico"
+      else -> "png"
+    }
+    if (explicit.isFile && explicit.extension.equals(extension, true)) return explicit
+    val sibling = explicit.resolveSibling("${explicit.nameWithoutExtension}.$extension")
+    if (sibling.isFile) return sibling
+    throw GradleException("Missing $host game icon: $sibling. Choose the PNG again in Build to generate desktop icons.")
+  }
+  val candidates = when (host) {
     "macos" -> listOf("icon.icns", "Icon.icns", "assets/icon.icns")
     "windows" -> listOf("icon.ico", "Icon.ico", "assets/icon.ico")
     else -> listOf("icon.png", "Icon.png", "assets/icon.png")
@@ -1074,7 +1140,6 @@ fun gamePackageExcludes(targetId: String? = null): List<String> {
     "**/Thumbs.db"
   )
   val authoredProject = (findProperty("jvnGameProject") as String?)
-    ?.trim()
     ?.takeIf { it.isNotBlank() }
     ?.let { file(it) }
   val authored = authoredProject?.resolve(".jvnignore")
@@ -1107,7 +1172,14 @@ fun gamePackageExcludes(targetId: String? = null): List<String> {
       addAll(numberedPropertyValues(releaseProperties, "profile.$profileName.package.$platform.exclude"))
     }
   }
-  return (defaults + authored + configured).distinct()
+  val projectPath = authoredProject?.canonicalFile?.toPath()
+  val outputPath = bundledRuntimeZipDir().canonicalFile.toPath()
+  val generated = if (projectPath != null && outputPath.startsWith(projectPath)) {
+    if (outputPath == projectPath)
+      throw GradleException("Choose a build output directory separate from the game project root.")
+    listOf(projectPath.relativize(outputPath).toFile().invariantSeparatorsPath + "/**")
+  } else emptyList()
+  return (defaults + authored + configured + generated).distinct()
 }
 
 fun copyGameProjectFiles(destination: File, targetId: String = currentGameTarget().id) {
@@ -1146,30 +1218,19 @@ fun jpackageRawOutputDir(packageType: String): File {
   return layout.buildDirectory.dir("jpackage/games/${currentPackageHost().target.id}/$packageType").get().asFile
 }
 
-fun downloadUrlToFile(urlString: String, outputFile: File) {
-  outputFile.parentFile.mkdirs()
-  val tempFile = File(outputFile.absolutePath + ".part")
-  tempFile.delete()
-  val connection = URI(urlString).toURL().openConnection()
-  connection.connectTimeout = 30_000
-  connection.readTimeout = 300_000
-  connection.setRequestProperty("Accept", "application/octet-stream")
-  if (connection is HttpURLConnection) {
-    connection.instanceFollowRedirects = true
-    val response = connection.responseCode
-    if (response >= 400) {
-      throw GradleException("HTTP $response while downloading $urlString")
-    }
-  }
-  connection.getInputStream().use { input ->
-    tempFile.outputStream().use { output ->
-      input.copyTo(output)
-    }
-  }
-  if (outputFile.exists()) outputFile.delete()
-  if (!tempFile.renameTo(outputFile)) {
-    tempFile.copyTo(outputFile, overwrite = true)
-    tempFile.delete()
+fun downloadBundledRuntime(asset: JvnBundledRuntimeAsset, archive: File) {
+  archive.parentFile.mkdirs()
+  val temp = Files.createTempFile(archive.parentFile.toPath(), ".runtime-", ".part")
+  try {
+    val connection = URI(asset.downloadUrl).toURL().openConnection()
+    connection.connectTimeout = 30_000
+    connection.readTimeout = 300_000
+    connection.setRequestProperty("Accept", "application/octet-stream")
+    connection.getInputStream().use { input -> Files.newOutputStream(temp).use { input.copyTo(it) } }
+    verifyBundledRuntimeArchive(temp.toFile(), asset.checksum)
+    Files.move(temp, archive.toPath(), StandardCopyOption.REPLACE_EXISTING)
+  } finally {
+    Files.deleteIfExists(temp)
   }
 }
 
@@ -1236,60 +1297,83 @@ fun detectBundledRuntimeJavaExecutableRelativePath(runtimeDir: File, target: Jvn
     .firstOrNull()
 }
 
-fun ensureBundledRuntimeSelection(target: JvnGameTarget): JvnBundledRuntimeSelection {
+fun ensureBundledRuntimeSelection(target: JvnGameTarget, destination: File): JvnBundledRuntimeSelection {
+  val candidates = bundledRuntimeImageTypeCandidates()
   val refresh = gradleFlag("jvnRefreshBundledRuntime")
-  val runtimeDir = bundledRuntimeExtractDir(target)
   val infoFile = bundledRuntimeInfoFile(target)
-  if (!refresh && infoFile.isFile() && runtimeDir.isDirectory) {
-    val props = Properties()
-    infoFile.inputStream().use { props.load(it) }
-    val imageType = props.getProperty("imageType", "").trim()
-    val downloadUrl = props.getProperty("downloadUrl", "").trim()
-    val checksum = props.getProperty("checksum", "").trim().lowercase()
-    val checksumUrl = props.getProperty("checksumUrl", "").trim().ifBlank { null }
-    val archivePath = props.getProperty("archiveFile", "").trim()
-    val javaExecutableRelativePath = props.getProperty("javaExecutableRelativePath", "").trim()
-    if (imageType.isNotBlank() && downloadUrl.isNotBlank() && checksum.isNotBlank() && javaExecutableRelativePath.isNotBlank()) {
-      val archiveFile = File(archivePath)
-      if (archiveFile.isFile && runtimeDir.resolve(javaExecutableRelativePath).exists()) {
-        verifyBundledRuntimeArchive(archiveFile, checksum)
-        return JvnBundledRuntimeSelection(target, imageType, downloadUrl, checksum, checksumUrl, archiveFile, runtimeDir, javaExecutableRelativePath)
-      }
-    }
-  }
-
+  val cached = Properties()
+  if (infoFile.isFile) infoFile.inputStream().use { cached.load(it) }
+  val cachedType = cached.getProperty("imageType")
+  val imageTypes = if (refresh) candidates else candidates.sortedBy { if (it == cachedType) 0 else 1 }
   val attempts = mutableListOf<String>()
-  bundledRuntimeImageTypeCandidates().forEach { imageType ->
-    val asset = fetchBundledRuntimeAsset(target, imageType)
-    val archiveFile = bundledRuntimeArchiveFile(target, asset.imageType)
+  for (imageType in imageTypes) {
+    val archive = bundledRuntimeArchiveFile(target, imageType)
+    val url = cached.getProperty("downloadUrl", "")
+    val checksum = cached.getProperty("checksum", "")
+    // Older cache records have no vendor/version fields. Their archive name includes the major version.
+    val matches = imageType == cached.getProperty("imageType")
+        && bundledRuntimeVendor() == cached.getProperty("vendor", "eclipse")
+        && archive.name == File(cached.getProperty("archiveFile", "")).name
+        && cached.getProperty("javaVersion", configuredJavaVersion.toString()) == configuredJavaVersion.toString()
     try {
-      if (refresh || !archiveFile.isFile || archiveFile.length() == 0L) {
-        logger.lifecycle("Downloading bundled runtime for ${target.id}: ${asset.downloadUrl}")
-        downloadUrlToFile(asset.downloadUrl, archiveFile)
+      val asset = if (!refresh && matches && url.isNotBlank() && archive.isFile && sha256Hex(archive) == checksum) {
+        JvnBundledRuntimeAsset(imageType, url, checksum, cached.getProperty("checksumUrl"))
+      } else {
+        if (gradle.startParameter.isOffline) {
+          attempts += "$imageType: no matching verified archive in the offline cache"
+          continue
+        }
+        val remote = fetchBundledRuntimeAsset(target, imageType)
+        if (refresh || !archive.isFile || sha256Hex(archive) != remote.checksum) {
+          logger.lifecycle("Downloading bundled runtime for ${target.id}: ${remote.downloadUrl}")
+          downloadBundledRuntime(remote, archive)
+        }
+        remote
       }
-      verifyBundledRuntimeArchive(archiveFile, asset.checksum)
-      extractBundledRuntimeArchive(archiveFile, target, runtimeDir)
-      val javaExecutableRelativePath = detectBundledRuntimeJavaExecutableRelativePath(runtimeDir, target)
-        ?: throw GradleException("Downloaded runtime for ${target.id} does not contain a detectable java executable under a bin/ directory.")
-      val props = Properties()
-      props.setProperty("imageType", asset.imageType)
-      props.setProperty("downloadUrl", asset.downloadUrl)
-      props.setProperty("checksum", asset.checksum)
-      asset.checksumUrl?.let { props.setProperty("checksumUrl", it) }
-      props.setProperty("archiveFile", archiveFile.absolutePath)
-      props.setProperty("javaExecutableRelativePath", javaExecutableRelativePath)
+
+      // Always stage from the verified archive. A damaged or edited extraction cannot enter a new build.
+      extractBundledRuntimeArchive(archive, target, destination)
+      val javaPath = detectBundledRuntimeJavaExecutableRelativePath(destination, target)
+        ?: throw GradleException("Missing Java launcher in ${archive.name}")
+      val javaHome = destination.resolve(javaPath).parentFile.parentFile
+      val moduleImage = javaHome.resolve("lib/modules")
+      val listing = commandOutput(packagingTool("jimage").absolutePath, "list", "--include", "glob:**/module-info.class", moduleImage.absolutePath)
+      val modules = listing.lineSequence().map(String::trim)
+        .filter { it.startsWith("Module: ") }.map { it.removePrefix("Module: ") }.toSet()
+      val required = runtimeImageModules().filterNot { it.startsWith("javafx.") } + "jdk.unsupported.desktop"
+      val missing = required.filterNot(modules::contains)
+      if (missing.isNotEmpty()) throw GradleException("Runtime lacks ${missing.joinToString()}. Select Automatic or a compatible JDK.")
+      if (target.id == currentGameTargetOrNull()?.id) {
+        val java = destination.resolve(javaPath)
+        if (!target.windows) java.setExecutable(true)
+        val modulePath = targetJavaFxRuntimeJars(target).joinToString(File.pathSeparator) { it.absolutePath }
+        commandOutput(java.absolutePath, "--module-path", modulePath, "--add-modules", gameLauncherModules(), "--version")
+      }
+      val properties = Properties().apply {
+        setProperty("vendor", bundledRuntimeVendor())
+        setProperty("javaVersion", configuredJavaVersion.toString())
+        setProperty("imageType", imageType)
+        setProperty("downloadUrl", asset.downloadUrl)
+        setProperty("checksum", asset.checksum)
+        asset.checksumUrl?.let { setProperty("checksumUrl", it) }
+        setProperty("archiveFile", archive.absolutePath)
+        setProperty("javaExecutableRelativePath", javaPath)
+      }
       infoFile.parentFile.mkdirs()
-      infoFile.outputStream().use { props.store(it, "JVN bundled runtime cache") }
-      return JvnBundledRuntimeSelection(target, asset.imageType, asset.downloadUrl, asset.checksum, asset.checksumUrl, archiveFile, runtimeDir, javaExecutableRelativePath)
-    } catch (ex: Exception) {
-      runtimeDir.deleteRecursively()
-      infoFile.delete()
-      archiveFile.delete()
-      attempts += "${asset.imageType} from ${asset.downloadUrl} (${ex.message ?: ex.javaClass.simpleName})"
+      val pending = Files.createTempFile(infoFile.parentFile.toPath(), ".runtime-", ".properties")
+      try {
+        Files.newOutputStream(pending).use { properties.store(it, "JVN bundled runtime cache") }
+        Files.move(pending, infoFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+      } finally {
+        Files.deleteIfExists(pending)
+      }
+      return JvnBundledRuntimeSelection(target, imageType, asset.downloadUrl, asset.checksum,
+        asset.checksumUrl, archive, javaPath)
+    } catch (failure: Exception) {
+      attempts += "$imageType: ${failure.message ?: failure.javaClass.simpleName}"
     }
   }
-
-  throw GradleException("Could not prepare a bundled runtime for ${target.id}. Tried:\n - ${attempts.joinToString("\n - ")}")
+  throw GradleException("Could not prepare a bundled runtime for ${target.id}: ${attempts.joinToString("; ")}")
 }
 
 fun gameBundledScriptUnix(javaExecutableRelativePath: String): String {
@@ -1429,16 +1513,25 @@ fun gameNativeReadme(): String {
   """.trimMargin()
 }
 
-fun deleteAndMkdir(dir: File) {
-  dir.deleteRecursively()
-  dir.mkdirs()
+fun deleteGeneratedTree(dir: File) {
+  val root = dir.toPath()
+  if (!Files.exists(root, LinkOption.NOFOLLOW_LINKS)) return
+  Files.walk(root).use { paths ->
+    paths.sorted(Comparator.reverseOrder()).forEach { path ->
+      try {
+        Files.delete(path)
+      } catch (denied: AccessDeniedException) {
+        if (!currentHostIsWindows() || !Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) throw denied
+        Files.setAttribute(path, "dos:readonly", false)
+        Files.delete(path)
+      }
+    }
+  }
 }
 
-fun copyDirectoryContents(from: File, into: File) {
-  copy {
-    from(from)
-    into(into)
-  }
+fun deleteAndMkdir(dir: File) {
+  deleteGeneratedTree(dir)
+  Files.createDirectories(dir.toPath())
 }
 
 fun currentNativePackageExtension(packageType: String): String = when (packageType) {
@@ -1558,7 +1651,7 @@ fun jvnGameBuildPlanMap(): Map<String, Any?> {
   validateSelectedReleaseProfile()
   val profile = selectedReleaseProfile()
   val artifacts = selectedJvnGamePlannedArtifacts()
-  val inlineJavaUsages = discoverInlineJavaUsages(validation.dir)
+  val inlineJavaUsages = gameInlineJavaUsages
   return mapOf(
     "generatedAt" to Instant.now().toString(),
     "workspaceRoot" to rootDir.absolutePath,
@@ -1708,7 +1801,7 @@ fun writeJvnGameBuildMarkdownReport(): File {
     appendLine("- Release Profile: ${selectedReleaseProfile().name}")
     appendLine("- Package Variant: ${selectedPackageVariant()}")
     appendLine("- Release Config: ${selectedReleaseProfile().file?.absolutePath ?: "(none)"}")
-    val inlineJavaUsages = discoverInlineJavaUsages(validation.dir)
+    val inlineJavaUsages = gameInlineJavaUsages
     appendLine("- Inline Java: ${if (inlineJavaUsages.isEmpty()) "not used" else "${inlineJavaUsages.size} occurrence(s); jdk.compiler required"}")
     appendLine()
     appendLine("## Artifacts")
@@ -2034,9 +2127,18 @@ fun validateSelectedReleaseProfile() {
   }
 }
 
-fun maybeSignWindowsArtifact(artifact: File) {
+fun signingWindowsRelease(): Boolean = currentHostIsWindows() && selectedReleaseProfile().flag("win.sign") &&
+  gradle.taskGraph.hasTask(":releaseJvnGameNativeCurrent")
+
+fun verifyWindowsSignature(artifact: File) {
+  val signtool = selectedReleaseProfile().value("win.signtool") ?: "signtool"
+  commandOutput(signtool, "verify", "/pa", artifact.absolutePath)
+}
+
+fun signWindowsArtifact(artifact: File) {
+  // jpackage marks its launcher read-only. SignTool must update the staged file in place.
+  Files.setAttribute(artifact.toPath(), "dos:readonly", false)
   val profile = selectedReleaseProfile()
-  if (currentPackageHost().osId != "windows" || !profile.flag("win.sign")) return
 
   val signtool = profile.value("win.signtool") ?: "signtool"
   val certFile = resolveProjectRelativeFile(profile.value("win.certificateFile"))?.takeIf { it.isFile }
@@ -2053,8 +2155,11 @@ fun maybeSignWindowsArtifact(artifact: File) {
     if (!password.isNullOrBlank()) args += listOf("/p", password)
   }
   if (!subjectName.isNullOrBlank()) args += listOf("/n", subjectName)
-  val timestamp = profile.value("win.timestampUrl") ?: "http://timestamp.digicert.com"
-  args += listOf("/tr", timestamp, "/td", "SHA256", artifact.absolutePath)
+  if (profile.flag("win.timestamp", true)) {
+    val timestamp = profile.value("win.timestampUrl") ?: "http://timestamp.digicert.com"
+    args += listOf("/tr", timestamp, "/td", "SHA256")
+  }
+  args += artifact.absolutePath
 
   jvnExecOperations.exec {
     commandLine(args)
@@ -2134,40 +2239,6 @@ fun gameVersion(): String {
     .map { manifest.getProperty(it, "").trim() }
     .firstOrNull { it.isNotBlank() }
     ?: project.version.toString()
-}
-
-fun gameDisplayNameForTaskDiscovery(): String {
-  val explicit = (findProperty("jvnGameName") as String?)?.trim()
-  if (!explicit.isNullOrBlank()) return explicit
-  val rawProject = (findProperty("jvnGameProject") as String?)?.trim()
-  if (rawProject.isNullOrBlank()) return "jvn-game"
-  val dir = file(rawProject)
-  val manifest = File(dir, "jvn.project")
-  if (manifest.isFile) {
-    val props = Properties()
-    runCatching { manifest.inputStream().use { props.load(it) } }
-    val manifestName = props.getProperty("name", "").trim()
-    if (manifestName.isNotBlank()) return manifestName
-  }
-  return dir.name.ifBlank { "jvn-game" }
-}
-
-fun gameVersionForTaskDiscovery(): String {
-  val explicit = (findProperty("jvnGameVersion") as String?)?.trim()
-  if (!explicit.isNullOrBlank()) return explicit
-  val rawProject = (findProperty("jvnGameProject") as String?)?.trim()
-  if (!rawProject.isNullOrBlank()) {
-    val manifest = File(file(rawProject), "jvn.project")
-    if (manifest.isFile) {
-      val props = Properties()
-      runCatching { manifest.inputStream().use { props.load(it) } }
-      listOf("version", "releaseVersion", "build.version")
-        .map { props.getProperty(it, "").trim() }
-        .firstOrNull { it.isNotBlank() }
-        ?.let { return it }
-    }
-  }
-  return project.version.toString()
 }
 
 fun gameDistName(target: JvnGameTarget): String {
@@ -2355,7 +2426,7 @@ fun gameReadme(target: JvnGameTarget, distName: String, launcherName: String): S
 fun gameBuildMetadata(target: JvnGameTarget, distName: String): String {
   val validation = validateGameProject()
   val manifest = validation.manifest
-  val inlineJavaUsages = discoverInlineJavaUsages(validation.dir)
+  val inlineJavaUsages = gameInlineJavaUsages
   return """
     |JVN Game Portable Build
     |builtAt=${Instant.now()}
@@ -2440,10 +2511,14 @@ val gameZipTasks = jvnGameTargets.map { target ->
   tasks.register<Zip>("assembleJvnGamePortable${target.taskSuffix}") {
     group = "distribution"
     description = "Assembles a portable JVN game zip for ${target.id}. Requires -PjvnGameProject=/path/to/game."
-    archiveBaseName.set(providers.provider { sanitizeGameName(gameDisplayNameForTaskDiscovery()) })
-    archiveVersion.set(providers.provider { sanitizeGameName(gameVersionForTaskDiscovery()) })
-    archiveClassifier.set(target.id)
+    archiveFileName.set(providers.provider { "${gameDistName(target)}.zip" })
     configureGameArchive()
+    if (!target.windows) eachFile {
+      if (relativePath.segments.drop(1).firstOrNull() == "bin" ||
+          (relativePath.segments.getOrNull(1) == "runtime" && relativePath.segments.drop(2).contains("bin"))) {
+        permissions { unix("rwxr-xr-x") }
+      }
+    }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     dependsOn("validateJvnGameProject")
     dependsOn(prepareTask)
@@ -2593,6 +2668,7 @@ tasks.register("assembleJvnGameStoreBundle") {
 tasks.register("assembleJvnGameRelease") {
   group = "distribution"
   description = "Builds the selected JVN game package mode/target and writes release manifests."
+  dependsOn("validateJvnGameDependencies")
   dependsOn(providers.provider { selectedJvnGamePlannedArtifacts().map { it.buildTask } })
   doLast {
     val artifacts = selectedJvnGamePlannedArtifacts()
@@ -2621,7 +2697,11 @@ tasks.register("cleanJvnGameDistributions") {
   description = "Deletes packaged JVN game artifacts under the configured build distributions directory."
   doLast {
     val dir = bundledRuntimeZipDir()
-    dir.deleteRecursively()
+    val managed = layout.buildDirectory.dir("distributions/games").get().asFile
+    if (dir.canonicalFile != managed.canonicalFile) {
+      throw GradleException("Cleanup only empties the engine-managed output directory. Manage custom output files individually: $dir")
+    }
+    if (dir.exists() && !dir.deleteRecursively()) throw GradleException("Could not fully clean $dir")
     println("Deleted JVN game distribution artifacts: ${dir.absolutePath}")
   }
 }
@@ -2722,6 +2802,9 @@ tasks.register("createJvnGameRuntimeImageCurrent") {
   group = "distribution"
   description = "Creates a bundled Java runtime image for the current host using jlink."
   dependsOn("validateJvnGameProject")
+  inputs.property("modules", providers.provider { runtimeImageModules() })
+  inputs.property("toolchain", providers.provider { jvnPackagingLauncher.get().metadata.jvmVersion })
+  inputs.files(providers.provider { currentJavaFxRuntimeJars() }).withPathSensitivity(PathSensitivity.NONE)
   outputs.dir(providers.provider { runtimeImageDir() })
   doLast {
     validateSelectedReleaseProfile()
@@ -2759,7 +2842,6 @@ val bundledRuntimeZipTasks = jvnGameTargets.map { target ->
     outputs.upToDateWhen { false }
     doLast {
       validateSelectedReleaseProfile()
-      val runtime = ensureBundledRuntimeSelection(target)
       val rootDir = bundledRuntimeRootDir(target)
       deleteAndMkdir(rootDir)
       val binDir = rootDir.resolve("bin")
@@ -2779,7 +2861,7 @@ val bundledRuntimeZipTasks = jvnGameTargets.map { target ->
         jar.copyTo(javafxDir.resolve(jar.name), overwrite = true)
       }
       copyGameProjectFiles(gameDir, target.id)
-      copyDirectoryContents(runtime.runtimeDir, runtimeDir)
+      val runtime = ensureBundledRuntimeSelection(target, runtimeDir)
 
       val launcher = binDir.resolve(if (target.windows) "${gameLauncherBaseName()}.bat" else gameLauncherBaseName())
       launcher.writeText(
@@ -2799,6 +2881,12 @@ val bundledRuntimeZipTasks = jvnGameTargets.map { target ->
     dependsOn(prepareTask)
     archiveFileName.set(providers.provider { "${gameBundledDistName(target)}.zip" })
     configureGameArchive()
+    if (!target.windows) eachFile {
+      if (relativePath.segments.drop(1).firstOrNull() == "bin" ||
+          (relativePath.segments.getOrNull(1) == "runtime" && relativePath.segments.drop(2).contains("bin"))) {
+        permissions { unix("rwxr-xr-x") }
+      }
+    }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     from(providers.provider { bundledRuntimeRootDir(target) }) {
       into(providers.provider { gameBundledDistName(target) })
@@ -2873,12 +2961,13 @@ tasks.register("prepareJvnGameNativeInputCurrent") {
       jar.copyTo(inputDir.resolve(jar.name), overwrite = true)
     }
 
-    val gameContent = contentDir.resolve("game")
+    val payload = if (currentPackageHost().osId == "macos") contentDir else inputDir
+    val gameContent = payload.resolve("game")
     gameContent.mkdirs()
-    copyGameProjectFiles(gameContent)
-    contentDir.resolve("README.txt").writeText(gameNativeReadme())
-    contentDir.resolve("BUILD-METADATA.txt").writeText(nativeBuildMetadata(currentJpackageType()))
-    writeJvnDistributionNotices(contentDir)
+    copyGameProjectFiles(gameContent, currentGameTarget().id)
+    payload.resolve("README.txt").writeText(gameNativeReadme())
+    payload.resolve("BUILD-METADATA.txt").writeText(nativeBuildMetadata(currentJpackageType()))
+    writeJvnDistributionNotices(payload)
   }
 }
 
@@ -2891,30 +2980,31 @@ tasks.register("packageJvnGameNativeCurrent") {
     val packageType = currentJpackageType()
     val profile = selectedReleaseProfile()
     val rawOutputDir = jpackageRawOutputDir(packageType)
-    rawOutputDir.deleteRecursively()
-    rawOutputDir.mkdirs()
+    deleteAndMkdir(rawOutputDir)
 
     val runtimeJar = project(":runtime").tasks.named<Jar>("jar").get().archiveFile.get().asFile
-    val args = mutableListOf(
-      packagingTool("jpackage").absolutePath,
-      "--type", packageType,
+    val tool = packagingTool("jpackage").absolutePath
+    val identityArgs = listOf(
       "--name", jpackageAppName(),
       "--app-version", nativeGameVersion(),
       "--vendor", gamePackageVendor(),
-      "--description", gamePackageDescription(),
-      "--dest", rawOutputDir.absolutePath,
+      "--description", gamePackageDescription()
+    )
+    val args = mutableListOf(tool, "--type", packageType, "--dest", rawOutputDir.absolutePath)
+    args += identityArgs
+    val launcherArgs = mutableListOf(
       "--input", jpackageInputDir().absolutePath,
       "--main-jar", runtimeJar.name,
       "--main-class", gamePackagedMainClass(),
       "--runtime-image", runtimeImageDir().absolutePath,
-      "--app-content", jpackageContentDir().absolutePath,
       "--java-options", "--add-modules=${jvnJavaFxRuntimeModules.joinToString(",")}"
     )
 
-    gamePackageIconFile()?.let { args += listOf("--icon", it.absolutePath) }
-    gamePackageAboutUrl()?.let { args += listOf("--about-url", it) }
+    if (currentPackageHost().osId == "macos") launcherArgs += listOf("--app-content", jpackageContentDir().absolutePath)
+    gamePackageIconFile()?.let { launcherArgs += listOf("--icon", it.absolutePath) }
+    if (packageType != "app-image") gamePackageAboutUrl()?.let { args += listOf("--about-url", it) }
     gamePackageCopyright()?.let { args += listOf("--copyright", it) }
-    gamePackageLicenseFile()?.let { args += listOf("--license-file", it.absolutePath) }
+    if (packageType != "app-image") gamePackageLicenseFile()?.let { args += listOf("--license-file", it.absolutePath) }
 
     when (currentPackageHost().osId) {
       "macos" -> {
@@ -2937,28 +3027,44 @@ tasks.register("packageJvnGameNativeCurrent") {
         if (profile.flag("mac.appStore")) args += "--mac-app-store"
       }
       "windows" -> {
-        if (profile.flag("win.dirChooser")) args += "--win-dir-chooser"
-        if (profile.flag("win.menu")) args += "--win-menu"
-        if (profile.flag("win.shortcut")) args += "--win-shortcut"
-        if (profile.flag("win.perUserInstall")) args += "--win-per-user-install"
-        if (profile.flag("win.console")) args += "--win-console"
-        profile.value("installDir")?.let { args += listOf("--install-dir", it) }
+        if (profile.flag("win.console")) launcherArgs += "--win-console"
+        if (packageType != "app-image") {
+          if (profile.flag("win.dirChooser")) args += "--win-dir-chooser"
+          if (profile.flag("win.menu")) args += "--win-menu"
+          if (profile.flag("win.shortcut")) args += "--win-shortcut"
+          if (profile.flag("win.perUserInstall")) args += "--win-per-user-install"
+          profile.value("installDir")?.let { args += listOf("--install-dir", it) }
+        }
       }
-      "linux" -> {
+      "linux" -> if (packageType != "app-image") {
         if (profile.flag("linux.shortcut")) args += "--linux-shortcut"
         profile.value("linux.packageName")?.let { args += listOf("--linux-package-name", it) }
         profile.value("linux.appCategory")?.let { args += listOf("--linux-app-category", it) }
-        profile.value("linux.debMaintainer")?.let { args += listOf("--linux-deb-maintainer", it) }
-        profile.value("linux.rpmLicenseType")?.let { args += listOf("--linux-rpm-license-type", it) }
+        if (packageType == "deb") profile.value("linux.debMaintainer")?.let { args += listOf("--linux-deb-maintainer", it) }
+        if (packageType == "rpm") profile.value("linux.rpmLicenseType")?.let { args += listOf("--linux-rpm-license-type", it) }
         profile.value("installDir")?.let { args += listOf("--install-dir", it) }
       }
     }
 
+    val signWindows = signingWindowsRelease()
+    if (signWindows && packageType != "app-image") {
+      val staging = rawOutputDir.resolve("signed-image")
+      staging.mkdirs()
+      jvnExecOperations.exec {
+        commandLine(listOf(tool, "--type", "app-image", "--dest", staging.absolutePath) + identityArgs + launcherArgs)
+      }
+      val image = staging.resolve(jpackageAppName())
+      signWindowsArtifact(image.resolve("${jpackageAppName()}.exe"))
+      args += listOf("--app-image", image.absolutePath)
+    } else {
+      args += launcherArgs
+    }
     jvnExecOperations.exec {
       commandLine(args)
     }
 
     val distributionFile = currentNativeDistributionFile(packageType)
+    artifactChecksumFile(distributionFile).delete()
     distributionFile.parentFile.mkdirs()
     if (packageType == "app-image") {
       val appImage = when (currentPackageHost().osId) {
@@ -2968,15 +3074,24 @@ tasks.register("packageJvnGameNativeCurrent") {
       if (!appImage.exists()) {
         throw GradleException("jpackage did not produce the expected app image at ${appImage.absolutePath}")
       }
+      if (signWindows) signWindowsArtifact(appImage.resolve("${jpackageAppName()}.exe"))
       distributionFile.delete()
-      ant.withGroovyBuilder {
-        "zip"("destfile" to distributionFile.absolutePath, "basedir" to rawOutputDir.absolutePath)
+      if (currentHostIsWindows()) {
+        ant.withGroovyBuilder {
+          "zip"("destfile" to distributionFile.absolutePath, "basedir" to rawOutputDir.absolutePath)
+        }
+      } else {
+        jvnExecOperations.exec {
+          workingDir(rawOutputDir)
+          commandLine("zip", "-qry", distributionFile.absolutePath, appImage.name)
+        }
       }
     } else {
       val packagedArtifact = rawOutputDir.listFiles()
         ?.filter { it.isFile && it.extension.equals(packageType, ignoreCase = true) }
         ?.maxByOrNull { it.lastModified() }
         ?: throw GradleException("jpackage did not produce a .$packageType artifact under ${rawOutputDir.absolutePath}")
+      if (signWindows) signWindowsArtifact(packagedArtifact)
       packagedArtifact.copyTo(distributionFile, overwrite = true)
     }
     val metadataFile = bundledRuntimeZipDir().resolve("${gameNativeArtifactStem(packageType)}.metadata.txt")
@@ -3008,8 +3123,12 @@ tasks.register("releaseJvnGameNativeCurrent") {
   doLast {
     validateSelectedReleaseProfile()
     val artifact = currentReleaseArtifactFile("native")
-    maybeSignWindowsArtifact(artifact)
-    maybeNotarizeMacArtifact(currentJpackageType(), artifact)
+    if (currentPackageHost().osId == "macos" && selectedReleaseProfile().flag("mac.notarize") &&
+        currentJpackageType() != "app-image") {
+      artifactChecksumFile(artifact).delete()
+      maybeNotarizeMacArtifact(currentJpackageType(), artifact)
+      verifyNativeArtifact(artifact)
+    }
     runPublishCommands("native", artifact)
   }
 }
@@ -3151,6 +3270,7 @@ subprojects {
   }
 
   tasks.withType<Test>().configureEach {
+    systemProperty("jvn.test.engineVersion", jvnVersion)
     useJUnitPlatform()
   }
 

@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.function.IntConsumer;
 import java.util.regex.Pattern;
 
 import com.jvn.editor.runtime.RuntimeGradleOptions;
@@ -281,6 +282,12 @@ public class RunConsoleView extends BorderPane {
         return button;
     }
 
+    private @Nullable IntConsumer processFinished;
+
+    public void setOnProcessFinished(@Nullable IntConsumer listener) {
+        processFinished = listener;
+    }
+
     public void setProcessStarter(@Nullable ProcessStarter processStarter) {
         this.processStarter = processStarter;
         runBtn.setDisable(processStarter == null || !(engineState == EngineState.STOPPED || engineState == EngineState.FAILED));
@@ -309,6 +316,7 @@ public class RunConsoleView extends BorderPane {
             closeInspector();
             setState(EngineState.FAILED);
             appendInfoMessage("Failed to start process: " + ex.getMessage());
+            if (processFinished != null) processFinished.accept(-1);
             return false;
         }
     }
@@ -542,6 +550,7 @@ public class RunConsoleView extends BorderPane {
             Platform.runLater(() -> onProcessExit(exitCode));
             return;
         }
+        if (processFinished != null) processFinished.accept(exitCode);
         lastExitCode = exitCode;
         processExited = true;
         setState(stopRequested || exitCode == 0 ? EngineState.STOPPED : EngineState.FAILED);
@@ -774,6 +783,7 @@ public class RunConsoleView extends BorderPane {
             closeInspector();
             setState(EngineState.FAILED);
             appendInfoMessage("Failed to start process: " + ex.getMessage());
+            if (processFinished != null) processFinished.accept(-1);
         }
     }
 

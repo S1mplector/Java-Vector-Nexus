@@ -42,8 +42,6 @@ public class JvnApp {
   private static final String DEFAULT_ENTRY_SCRIPT = "story/prologue.vns";
 
   public static void main(String[] args) {
-    com.jvn.core.diagnostics.GraphicsPipeline.configure();
-    RuntimeCrashSupport.install();
     ApplicationConfig.Builder builder = ApplicationConfig.builder().title("JVN Runtime").width(960).height(540);
     String scriptName = null;
     String playFrom = null;
@@ -52,6 +50,7 @@ public class JvnApp {
     String audioBackend = "auto"; // fx | simp3 | auto
     String jesScript = null;
     String assetRoot = null;
+    boolean verifyPackage = false;
     boolean showPerfHud = false;
     boolean widthSpecified = false;
     boolean heightSpecified = false;
@@ -126,6 +125,9 @@ public class JvnApp {
       }
 
       switch (a) {
+        case "--jvn-verify-package":
+          verifyPackage = true;
+          break;
         case "--title":
           if (i + 1 < args.length) {
             builder.title(cleanCliValue(args[++i]));
@@ -183,6 +185,16 @@ public class JvnApp {
       }
     }
 
+    if (verifyPackage) {
+      if (assetRoot == null || !new File(assetRoot, "jvn.project").isFile()) {
+        throw new IllegalArgumentException("Package verification requires a bundled game manifest.");
+      }
+      com.jvn.core.project.ProjectDependencyCli.main(new String[] {"--project", assetRoot});
+      return;
+    }
+
+    com.jvn.core.diagnostics.GraphicsPipeline.configure();
+    RuntimeCrashSupport.install();
     Properties manifest = loadProjectManifest(assetRoot);
     Path projectRoot = assetRoot == null || assetRoot.isBlank() ? null : Paths.get(assetRoot);
     String gameId = manifest == null && projectRoot == null
