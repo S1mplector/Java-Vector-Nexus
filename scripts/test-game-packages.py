@@ -33,37 +33,48 @@ def test_packages(work):
     shutil.copytree(FIXTURE, game)
     wrapper = ROOT / ("gradlew.bat" if os.name == "nt" else "gradlew")
     output = work / "Game packages"
-    for kind in ["portable", "bundled", "app-image", *installers]:
-        mode = kind if kind in ("portable", "bundled") else "native"
-        args = [str(wrapper), "assembleJvnGameRelease", f"-PjvnGameProject={game}",
-                f"-PjvnBuildOutputDir={output}", f"-PjvnPackageMode={mode}",
-                f"-PjvnGameTarget={target}", "-PjvnSmokeLaunch=true"]
-        if kind == "portable":
-            args.append("-PjvnPackageVariant=demo")
-        if mode == "native":
-            args.append(f"-PjvnNativePackageType={kind}")
-        run(*args)
-        manifest = json.loads((ROOT / "build/reports/jvn-game-release/release-manifest.json").read_text())
-        assert len(manifest["artifacts"]) == 1, manifest
-        record, = manifest["artifacts"]
-        assert record["target"] == target and record["packageType"] == kind, record
-        artifact = Path(record["path"])
-        assert artifact.is_file() and artifact.parent == output, artifact
-        digest, filename = Path(str(artifact) + ".sha256").read_text().strip().split("  ", 1)
-        with artifact.open("rb") as stream:
-            assert record["sha256"] == digest == hashlib.file_digest(stream, "sha256").hexdigest() and filename == artifact.name
-        if mode != "native":
-            unpacked = work / kind
-            unpacked.mkdir()
-            if os.name == "nt":
-                with zipfile.ZipFile(artifact) as archive:
-                    archive.extractall(unpacked)
-                launcher, = unpacked.glob("*/bin/*.bat")
-            else:
-                run("unzip", "-q", artifact, "-d", unpacked)
-                launcher, = unpacked.glob("*/bin/*")
-            run(str(launcher), "--jvn-verify-package", cwd=work, timeout=90)
-        print(f"PASS {target} {kind} {digest}  {artifact.name}", flush=True)
+    failures = []
+    for kind in ["portable", "app-image", *installers, "bundled"]:
+        try:
+            test_format(kind, wrapper, game, output, work, target)
+        except (OSError, AssertionError, ValueError, subprocess.SubprocessError) as error:
+            print(f"FAIL {target} {kind}: {error}", flush=True)
+            failures.append(kind)
+    if failures:
+        raise SystemExit(f"{target} failed formats: {', '.join(failures)}")
+
+
+def test_format(kind, wrapper, game, output, work, target):
+    mode = kind if kind in ("portable", "bundled") else "native"
+    args = [str(wrapper), "assembleJvnGameRelease", f"-PjvnGameProject={game}",
+            f"-PjvnBuildOutputDir={output}", f"-PjvnPackageMode={mode}",
+            f"-PjvnGameTarget={target}", "-PjvnSmokeLaunch=true"]
+    if kind == "portable":
+        args.append("-PjvnPackageVariant=demo")
+    if mode == "native":
+        args.append(f"-PjvnNativePackageType={kind}")
+    run(*args)
+    manifest = json.loads((ROOT / "build/reports/jvn-game-release/release-manifest.json").read_text())
+    record, = manifest["artifacts"]
+    assert record["target"] == target and record["packageType"] == kind, record
+    artifact = Path(record["path"])
+    assert artifact.is_file() and artifact.parent == output, artifact
+    digest, filename = Path(str(artifact) + ".sha256").read_text().strip().split("  ", 1)
+    with artifact.open("rb") as stream:
+        assert record["sha256"] == digest == hashlib.file_digest(stream, "sha256").hexdigest() and filename == artifact.name
+    if mode != "native":
+        unpacked = work / kind
+        unpacked.mkdir()
+        if os.name == "nt":
+            with zipfile.ZipFile(artifact) as archive:
+                archive.extractall(unpacked)
+            launcher, = unpacked.glob("*/bin/*.bat")
+        else:
+            run("unzip", "-q", artifact, "-d", unpacked)
+            launcher, = unpacked.glob("*/bin/*")
+        run(str(launcher), "--jvn-verify-package", cwd=work, timeout=90)
+        shutil.rmtree(unpacked)
+    print(f"PASS {target} {kind} {digest}  {artifact.name}", flush=True)
 
 
 if __name__ == "__main__":

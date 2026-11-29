@@ -1323,12 +1323,19 @@ fun ensureBundledRuntimeSelection(target: JvnGameTarget, destination: File): Jvn
       val javaPath = detectBundledRuntimeJavaExecutableRelativePath(destination, target)
         ?: throw GradleException("Missing Java launcher in ${archive.name}")
       val javaHome = destination.resolve(javaPath).parentFile.parentFile
-      val release = Properties()
-      javaHome.resolve("release").inputStream().use { release.load(it) }
-      val modules = release.getProperty("MODULES", "").trim('"').split(' ').toSet()
+      val moduleImage = javaHome.resolve("lib/modules")
+      val listing = commandOutput(packagingTool("jimage").absolutePath, "list", "--include", "glob:**/module-info.class", moduleImage.absolutePath)
+      val modules = listing.lineSequence().map(String::trim)
+        .filter { it.startsWith("Module: ") }.map { it.removePrefix("Module: ") }.toSet()
       val required = runtimeImageModules().filterNot { it.startsWith("javafx.") } + "jdk.unsupported.desktop"
       val missing = required.filterNot(modules::contains)
       if (missing.isNotEmpty()) throw GradleException("Runtime lacks ${missing.joinToString()}. Select Automatic or a compatible JDK.")
+      if (target.id == currentGameTargetOrNull()?.id) {
+        val java = destination.resolve(javaPath)
+        if (!target.windows) java.setExecutable(true)
+        val modulePath = targetJavaFxRuntimeJars(target).joinToString(File.pathSeparator) { it.absolutePath }
+        commandOutput(java.absolutePath, "--module-path", modulePath, "--add-modules", gameLauncherModules(), "--version")
+      }
       val properties = Properties().apply {
         setProperty("vendor", bundledRuntimeVendor())
         setProperty("javaVersion", configuredJavaVersion.toString())

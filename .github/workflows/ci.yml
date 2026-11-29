@@ -68,8 +68,6 @@ jobs:
       - name: Verify Apple system Bash compatibility
         if: runner.os == 'macOS'
         run: /bin/bash ./scripts/test-jvnw-bootstrap.sh
-      - name: Compile every module
-        run: ./gradlew compileAll
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -86,6 +84,8 @@ jobs:
           ./gradlew :licensing:run --args="accept --agree 86d15687b13674f052d909bb2769917c959209e71d0c90e82d16675510a2f2d1 ShippingFixture"
       - name: Build, extract and launch all game formats
         run: python scripts/test-game-packages.py
+      - name: Compile every module
+        run: ./gradlew compileAll
 
   dependency-review:
     name: Dependency review
