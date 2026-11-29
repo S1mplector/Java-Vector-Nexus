@@ -76,6 +76,7 @@ For a guided desktop build, follow the [Build workspace walkthrough](../../edito
 
 - [What's New in JVN 0.7.0](whats-new-0.7.0.md) — licensing, Settings credit, and release verification
 
+- [What’s New in JVN 0.10.1](whats-new-0.10.1.md) — consistent sidebar tools and filters that fit the dock
 - [What’s New in JVN 0.10.0](whats-new-0.10.0.md) — self-paced tutorial and desktop game packaging
 - [What's New in JVN 0.9.5](whats-new-0.9.5.md) — tutorial title screen and live script examples
 - [What's New in JVN 0.9.6](whats-new-0.9.6.md) — watercolor tutorial menus and continuous music

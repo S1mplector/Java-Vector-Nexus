@@ -12,7 +12,7 @@ accessible text identifying JVN. Removing, hiding, replacing, cropping, fading,
 or disabling the credit or its Settings entry is prohibited. Splash screens and
 external notices do not replace the required Settings credit.
 
-In a game built with JVN 0.10.0, Settings shows the official logo and (0.10.0).
+In a game built with JVN 0.10.1, Settings shows the official logo and (0.10.1).
 The version comes from the packaged engine. Official exports
 require current developer license acceptance and a final package-integrity check.
 Game players do not need a developer acceptance receipt.

@@ -304,6 +304,23 @@
   -fx-padding: 10 10 8 10;
 }
 
+.sidebar-tool-root .sidebar-heading-row {
+  -fx-alignment: center-left;
+  -fx-spacing: 6;
+}
+
+.sidebar-tool-root .sidebar-heading-row > .sidebar-tool-title {
+  -fx-font-size: 14px;
+  -fx-font-weight: 800;
+  -fx-text-fill: -jvn-aero-text;
+}
+
+.sidebar-tool-root .sidebar-heading-row > .button:focus-visible {
+  -fx-border-color: -jvn-aero-focus;
+  -fx-border-width: 1;
+  -fx-border-radius: 6;
+}
+
 .sidebar-tool-root .image-tool-sidebar-scroll .sidebar-tool-header {
   -fx-padding: 4 4 2 4;
 }

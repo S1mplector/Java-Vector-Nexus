@@ -168,7 +168,7 @@ public class ImageAttributesToolView extends BorderPane implements ImageToolPane
   private void buildUi() {
     Label title = new Label(TOOL_TITLE);
     title.getStyleClass().add("sidebar-tool-title");
-    HBox titleRow = new HBox(6, title, SidebarToolHelp.button(this, TOOL_TITLE, """
+    HBox titleRow = SidebarToolLayout.heading(title, SidebarToolHelp.button(this, TOOL_TITLE, """
         The Image Attributes Tool lets you visually preview and export image \
 attribute declarations for use in VNS scripts.
 
@@ -185,13 +185,12 @@ per-project.
 
 The Script field shows the exact attribute string to paste into a \
 dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
-    titleRow.setAlignment(Pos.CENTER_LEFT);
     summaryLabel.getStyleClass().add("sidebar-tool-summary");
     summaryLabel.setWrapText(true);
     interactionHintLabel.getStyleClass().add("sidebar-tool-subtitle");
     interactionHintLabel.setWrapText(true);
 
-    tagFilterField.setPromptText("Filter tags...");
+    SidebarToolLayout.filter(tagFilterField, "Filter tags");
     tagFilterField.textProperty().addListener((o, ov, nv) -> {
       if (applyingState) return;
       refreshTagOptions();
@@ -217,7 +216,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     profileBox.setPromptText("Profile");
     profileNameField.setPromptText("Profile name");
 
-    attributeFilterField.setPromptText("Filter attributes/groups...");
+    SidebarToolLayout.filter(attributeFilterField, "Filter attributes/groups");
     attributeFilterField.textProperty().addListener((o, ov, nv) -> {
       if (applyingState) return;
       refreshGroupRows();

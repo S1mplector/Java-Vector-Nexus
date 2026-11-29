@@ -118,7 +118,7 @@ public class TrashmanView extends BorderPane {
 
   public TrashmanView(IntSupplier trimCaches) {
     this.trimCaches = trimCaches;
-    getStyleClass().add("tm-root");
+    getStyleClass().addAll("tm-root", "sidebar-tool-root");
     getStylesheets().add(TrashmanView.class.getResource("trashman.css").toExternalForm());
     setMinWidth(0);
     setTop(header());
@@ -140,9 +140,7 @@ public class TrashmanView extends BorderPane {
   }
 
   private Node header() {
-    Label title = label("Trashman", "tm-title");
-    VBox identity = new VBox(1, title, clock);
-    HBox.setHgrow(identity, Priority.ALWAYS);
+    Label title = new Label("Trashman");
     icon(refresh, SidebarToolIcon.refresh(), "Sample now");
     refresh.setOnAction(e -> refreshStatus());
     live.setTooltip(new Tooltip("Sample editor memory every two seconds"));
@@ -156,9 +154,11 @@ public class TrashmanView extends BorderPane {
     Node artwork = AeroIcon.of(AeroIcon.Kind.TRASHMAN, 30);
     artwork.visibleProperty().bind(widthProperty().greaterThanOrEqualTo(310));
     artwork.managedProperty().bind(artwork.visibleProperty());
-    HBox row = line(8, artwork, identity, live, refresh, help);
-    row.getStyleClass().add("tm-header");
-    return row;
+    title.setGraphic(artwork);
+    HBox controls = line(6, clock, spring(), live, refresh);
+    VBox header = new VBox(6, SidebarToolLayout.heading(title, help), controls);
+    header.getStyleClass().add("sidebar-tool-header");
+    return header;
   }
 
   private VBox monitor() {

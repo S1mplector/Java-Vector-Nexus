@@ -67,7 +67,6 @@ public class AssetBrowserView extends BorderPane {
   public AssetBrowserView() {
     getStyleClass().add("sidebar-tool-root");
     AssetInventoryRow.style(this);
-    titleLabel.getStyleClass().add("asset-heading");
     rootLabel.getStyleClass().add("sidebar-tool-subtitle");
     summaryLabel.getStyleClass().add("sidebar-tool-summary");
     statusLabel.getStyleClass().add("sidebar-tool-status");
@@ -75,16 +74,9 @@ public class AssetBrowserView extends BorderPane {
     statusLabel.setWrapText(true);
 
     filterField.setId("asset-browser-search");
-    filterField.setPromptText("Search names, paths or owners");
-    filterField.getStyleClass().add("sidebar-tool-search-field");
+    SidebarToolLayout.filter(filterField, "Search names, paths or owners");
     filterField.setTooltip(new Tooltip("Search by filename, path, role, owner or label"));
     filterField.textProperty().addListener((obs, oldValue, newValue) -> applyFilter());
-    filterField.setOnKeyPressed(event -> {
-      if (event.getCode() == KeyCode.ESCAPE && !filterField.getText().isEmpty()) {
-        filterField.clear();
-        event.consume();
-      }
-    });
 
     typeFilter.getItems().addAll("All Types", "Image", "Audio", "Video", "Font", "Data", "File");
     for (var kind : AssetAutoLabelService.AssetKind.values()) {
@@ -157,12 +149,11 @@ public class AssetBrowserView extends BorderPane {
     refreshButton.setTooltip(new Tooltip("Rescan project asset folders"));
     refreshButton.setOnAction(e -> { refresh(); autoLabelDashboard.refreshUnlessEditing(); });
 
-    HBox filterRow = new HBox(8, filterField, typeFilter);
-    HBox.setHgrow(filterField, Priority.ALWAYS);
+    var filterRow = new SidebarToolLayout.FilterRow(filterField, typeFilter);
     typeFilter.setPrefWidth(144);
     filterField.setMinWidth(35);
 
-    HBox titleRow = new HBox(6, titleLabel, SidebarToolHelp.button(this, "Asset Browser", """
+    HBox titleRow = SidebarToolLayout.heading(titleLabel, SidebarToolHelp.button(this, "Asset Browser", """
         Browse includes the project’s assets folder and standard game media folders.
         Search for a name, path, role, character or label. The type filter can show a
         media format such as Audio or a role such as Voice or Background.
@@ -170,13 +161,10 @@ public class AssetBrowserView extends BorderPane {
         Select a file to see its preview and project-relative path. Copy Path copies
         that path. Use Asset sends it to the active tool. Open launches the file.
 
-        Drop files on the editor to import them and review their labels."""));
-    titleRow.setAlignment(Pos.CENTER_LEFT);
-    javafx.scene.layout.Region titleSpacer = new javafx.scene.layout.Region();
-    HBox.setHgrow(titleSpacer, Priority.ALWAYS);
-    titleRow.getChildren().addAll(titleSpacer, refreshButton);
-    VBox header = new VBox(7, titleRow, new HBox(8, rootLabel, summaryLabel), filterRow);
-    header.getStyleClass().add("asset-toolbar");
+        Drop files on the editor to import them and review their labels."""), refreshButton);
+    rootLabel.setWrapText(true);
+    VBox header = new VBox(6, titleRow, rootLabel, summaryLabel, filterRow);
+    header.getStyleClass().add("sidebar-tool-header");
 
     javafx.scene.layout.FlowPane previewActions = new javafx.scene.layout.FlowPane(6, 6, useAssetButton, copyPathButton, openButton);
     useAssetButton.getStyleClass().add("asset-action");

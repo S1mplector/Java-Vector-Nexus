@@ -179,7 +179,7 @@ public class StoryboardOverlayView extends BorderPane {
 
     folderField.setPromptText("Auto-detect storyboard folder");
     folderField.getStyleClass().add("layout-launcher-field");
-    filterField.setPromptText("Filter frames...");
+    SidebarToolLayout.filter(filterField, "Filter frames");
     filterField.getStyleClass().add("layout-launcher-field");
 
     styleActionButton(browseButton, SidebarToolIcon.folder("#d5b36a"));
@@ -445,7 +445,7 @@ public class StoryboardOverlayView extends BorderPane {
     FlowPane navigationRow = new FlowPane(8, 6, previousButton, nextButton, matchButton, revealButton);
     navigationRow.setAlignment(Pos.CENTER_LEFT);
 
-    HBox titleRow = new HBox(6, titleLabel, SidebarToolHelp.button(this, "Storyboard Overlay", """
+    HBox titleRow = SidebarToolLayout.heading(titleLabel, SidebarToolHelp.button(this, "Storyboard Overlay", """
         The Storyboard Overlay pins a storyboard image frame flush over the \
 active VNS or JES preview window for shot matching and staging reference.
 
@@ -461,7 +461,6 @@ label name of the currently active script scene when a frame filename starts \
 with or contains the label name — useful for structured storyboard exports.
 
 "Hide UI" collapses editor chrome so you can compare composition cleanly."""));
-    titleRow.setAlignment(Pos.CENTER_LEFT);
     VBox header = new VBox(6, titleRow, summaryLabel, targetLabel, sourceLabel, framesSummaryLabel, matchLabel, folderRow, filterField, filterHintLabel, overlayControls, navigationRow, statusLabel);
     header.getStyleClass().add("sidebar-tool-header");
 

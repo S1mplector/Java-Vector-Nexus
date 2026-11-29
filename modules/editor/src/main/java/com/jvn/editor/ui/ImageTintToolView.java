@@ -422,7 +422,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     statusLabel.getStyleClass().add("sidebar-tool-status");
     statusLabel.setWrapText(true);
 
-    filterField.setPromptText("Filter tags...");
+    SidebarToolLayout.filter(filterField, "Filter tags");
     filterField.textProperty().addListener((o, ov, nv) -> {
       if (applyingState) return;
       refreshTagLists();
@@ -659,7 +659,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     comparePosition.visibleProperty().bind(previewMode.valueProperty().isEqualTo(PreviewMode.SPLIT));
     comparePosition.managedProperty().bind(comparePosition.visibleProperty());
     comparePosition.valueProperty().addListener((obs, old, value) -> redrawPreview());
-    HBox titleRow = new HBox(6, title, SidebarToolHelp.button(this, TOOL_TITLE, """
+    HBox titleRow = SidebarToolLayout.heading(title, SidebarToolHelp.button(this, TOOL_TITLE, """
             Put the cursor on a scene beat in a VNS script and choose Load from VNS.
             Select a subject, then arrange and blend lights in the Rig tab. The cross moves
             the light's target and the diamond moves its source. Use Shadows for occlusion,
@@ -667,7 +667,6 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
             Apply to VNS saves a preset and activates it at the cursor. Save the script to
             keep that activation if the script already had unsaved edits.
             """));
-    titleRow.setAlignment(Pos.CENTER_LEFT);
     FlowPane toolbar = new FlowPane(6, 5, loadScene, saveScene, previewMode, comparePosition, resetViewButton,
         fullscreenButton, sidebarHideButton);
     toolbar.setAlignment(Pos.CENTER_LEFT);

@@ -33,20 +33,13 @@ public class ProjectExplorerView extends VBox {
   private Consumer<File> onBuildProject;
 
   public ProjectExplorerView() {
-    setSpacing(8);
-    setPadding(new Insets(10));
+    setSpacing(0);
     getStyleClass().addAll("project-explorer-root", "sidebar-tool-root");
     header.getStyleClass().addAll("project-explorer-header", "sidebar-tool-title");
-    filter.setPromptText("Filter files...");
+    SidebarToolLayout.filter(filter, "Filter files");
     filter.getStyleClass().add("project-explorer-filter");
     filter.setTooltip(new Tooltip("Filter project files by name"));
     filter.textProperty().addListener((o, ov, nv) -> refresh());
-    filter.setOnKeyPressed(event -> {
-      if (event.getCode() == KeyCode.ESCAPE && !filter.getText().isEmpty()) {
-        filter.clear();
-        event.consume();
-      }
-    });
 
     tree.setShowRoot(true);
     tree.getStyleClass().add("project-explorer-tree");
@@ -178,8 +171,6 @@ public class ProjectExplorerView extends VBox {
     miRename.setOnAction(e -> renameSelected());
     miDelete.setOnAction(e -> deleteSelected());
 
-    Region headerSpacer = new Region();
-    HBox.setHgrow(headerSpacer, Priority.ALWAYS);
     Button help = SidebarToolHelp.button(this, "Project Explorer", """
         Browse and manage files in the current project.
 
@@ -200,13 +191,14 @@ public class ProjectExplorerView extends VBox {
     refreshButton.setMinSize(30, 30);
     refreshButton.setPrefSize(30, 30);
     refreshButton.setMaxSize(30, 30);
-    refreshButton.setFocusTraversable(false);
     refreshButton.setTooltip(EditorTooltip.rich("**Rescan project files** · `F5`"));
     refreshButton.setAccessibleText("Refresh project files");
     refreshButton.setOnAction(event -> refresh());
-    HBox headerRow = new HBox(6, header, help, headerSpacer, refreshButton);
-    headerRow.setAlignment(Pos.CENTER_LEFT);
-    getChildren().addAll(headerRow, filter, treeContainer);
+    HBox headerRow = SidebarToolLayout.heading(header, help, refreshButton);
+    VBox toolbar = new VBox(6, headerRow, filter);
+    toolbar.getStyleClass().add("sidebar-tool-header");
+    VBox.setMargin(treeContainer, new Insets(0, 10, 10, 10));
+    getChildren().addAll(toolbar, treeContainer);
   }
 
   private static Region projectActionGraphic(AeroIcon icon) {

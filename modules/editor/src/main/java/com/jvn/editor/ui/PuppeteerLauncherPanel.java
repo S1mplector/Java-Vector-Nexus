@@ -109,12 +109,12 @@ public class PuppeteerLauncherPanel extends VBox {
 
   public PuppeteerLauncherPanel() {
     setSpacing(8);
-    setPadding(new Insets(10));
+    setPadding(Insets.EMPTY);
     getStyleClass().add("sidebar-tool-root");
 
     lblHeader = new Label("Puppeteer Launcher");
     lblHeader.getStyleClass().add("sidebar-tool-title");
-    HBox headerRow = new HBox(6, lblHeader, helpButton("What is Puppeteer?", """
+    HBox headerRow = SidebarToolLayout.heading(lblHeader, helpButton("What is Puppeteer?", """
         Puppeteer is an animation authoring tool that lets you preview and build \
 character animations in real time.
 
@@ -137,8 +137,6 @@ The three launch modes differ in where the scene snapshot is taken from:
 Registered Animations below shows all .jes timelines discovered under \
 scripts/timelines/ in your project, so you can open or reuse them without \
 leaving this panel."""));
-    HBox.setHgrow(lblHeader, Priority.ALWAYS);
-    headerRow.setAlignment(Pos.CENTER_LEFT);
 
     lblLine = new Label("Line: —");
     lblLine.getStyleClass().add("sidebar-tool-subtitle");
@@ -339,12 +337,9 @@ button then opens it in the editor."""));
     FlowPane openRow = new FlowPane(6, 4, btnOpenTimeline, btnNewBlankTimeline, btnOpenIssue);
     openRow.setAlignment(Pos.CENTER_LEFT);
 
-    getChildren().addAll(
-        headerRow,
-        new Separator(),
-        lblLine,
-        lblLineText,
-        new Separator(),
+    VBox header = new VBox(6, headerRow, lblLine, lblLineText);
+    header.getStyleClass().add("sidebar-tool-header");
+    VBox body = new VBox(8,
         snapshotHeader,
         lblLabel,
         lblBackground,
@@ -365,6 +360,9 @@ button then opens it in the editor."""));
         registeredTimelineScroll
     );
 
+    body.setPadding(new Insets(0, 10, 10, 10));
+    VBox.setVgrow(body, Priority.ALWAYS);
+    getChildren().addAll(header, body);
     updateEmpty();
   }
 

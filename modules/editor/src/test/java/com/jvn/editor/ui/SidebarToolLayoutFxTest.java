@@ -2,6 +2,8 @@ package com.jvn.editor.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.jvn.fx.testkit.FxToolkit;
@@ -12,6 +14,10 @@ import javafx.scene.Scene;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.HBox;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SplitPane;
@@ -21,6 +27,93 @@ import org.junit.jupiter.api.extension.ExtendWith;
 
 @ExtendWith(FxToolkitExtension.class)
 class SidebarToolLayoutFxTest {
+  @Test
+  void everyToolUsesTheSameHeadingAndKeyboardHelpInBothThemes() throws Exception {
+    for (String theme : List.of("editor.css", "editor-light.css")) {
+      FxToolkit.runFx(() -> {
+        var trash = new TrashmanView();
+        var vcs = new VersionControlView();
+        var layered = new LayeredImageVisualizerView();
+        var lighting = new ImageTintToolView();
+        var attributes = new ImageAttributesToolView();
+        var overlay = new StoryboardOverlayView();
+        try {
+          List<Region> tools = List.of(new ProjectExplorerView(), new AssetBrowserView(), new InspectorView(null),
+              new StoryTimelineView(), new VnsDiagnosticsView(), new VnsTimelineOutlineView(), new VnsFlowMapView(),
+              new LayoutEditorLauncherView(), new PuppeteerLauncherPanel(), new ScriptEditorLauncherView(),
+              vcs, trash, layered, lighting, attributes, overlay);
+          for (Region tool : tools) {
+            Scene scene = new Scene(tool, 320, 760);
+            scene.getStylesheets().add(getClass().getResource("/com/jvn/editor/" + theme).toExternalForm());
+            tool.applyCss();
+            tool.layout();
+            var name = tool.getClass().getSimpleName();
+            HBox heading = (HBox) tool.lookup(".sidebar-heading-row");
+            assertNotNull(heading, name);
+            if (tool instanceof ProjectExplorerView || tool instanceof VnsDiagnosticsView || tool instanceof StoryTimelineView) {
+              assertEquals(10, heading.localToScene(0, 0).getX(), 0.1, name);
+            }
+            Label title = (Label) heading.getChildren().getFirst();
+            var help = (ButtonBase) heading.getChildren().getLast();
+            assertTrue(title.isWrapText(), name);
+            assertEquals(14, title.getFont().getSize(), 0.01, name);
+            assertTrue(help.isFocusTraversable(), name);
+            assertTrue(help.getAccessibleText().startsWith("Help"), name);
+            assertTrue(help.getLayoutX() >= title.getLayoutX() + title.getWidth() - 1, name);
+            assertTrue(help.getLayoutX() + help.getWidth() <= heading.getWidth() + 1, name);
+            String export = System.getenv("JVN_SIDEBAR_PREVIEWS");
+            if (export != null && List.of("ProjectExplorerView", "VnsDiagnosticsView", "StoryTimelineView").contains(name)) {
+              var png = java.nio.file.Path.of(export, theme + "-" + name + ".png");
+              javax.imageio.ImageIO.write(javafx.embed.swing.SwingFXUtils.fromFXImage(tool.snapshot(null, null), null),
+                  "png", png.toFile());
+            }
+          }
+        } finally {
+          trash.dispose();
+          vcs.dispose();
+          layered.dispose();
+          lighting.dispose();
+          attributes.dispose();
+          overlay.dispose();
+        }
+        return null;
+      });
+    }
+  }
+
+  @Test
+  void resizingAFilterKeepsItsValueAndEscapeClearsOnlyANonemptySearch() throws Exception {
+    FxToolkit.runFx(() -> {
+      var field = new TextField("chapter");
+      SidebarToolLayout.filter(field, "Filter files");
+      var type = new javafx.scene.control.ComboBox<String>();
+      type.getItems().add("Script");
+      type.setValue("Script");
+      type.setPrefWidth(145);
+      var row = new SidebarToolLayout.FilterRow(field, type);
+      new Scene(row, 230, 200);
+      row.applyCss();
+      row.resize(230, row.prefHeight(230));
+      row.layout();
+      assertEquals(230, field.getWidth(), 0.01);
+      assertTrue(type.getLayoutY() >= field.getHeight());
+      row.resize(500, row.prefHeight(500));
+      row.layout();
+      assertTrue(type.getLayoutX() >= field.getWidth());
+      assertEquals("chapter", field.getText());
+      assertEquals("Filter files", field.getAccessibleText());
+      var escape = new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ESCAPE, false, false, false, false);
+      field.getOnKeyPressed().handle(escape);
+      assertTrue(escape.isConsumed());
+      assertTrue(field.getText().isEmpty());
+      var emptyEscape = new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ESCAPE, false, false, false, false);
+      field.getOnKeyPressed().handle(emptyEscape);
+      assertFalse(emptyEscape.isConsumed());
+      assertEquals("Script", type.getValue());
+      return null;
+    });
+  }
+
   @Test
   void workspaceDividersHaveAGripAndInteractiveBevelInBothThemes() throws Exception {
     for (String theme : List.of("editor.css", "editor-light.css")) {

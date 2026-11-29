@@ -53,7 +53,7 @@ public class InspectorView extends VBox {
 
     Label title = new Label("Inspector");
     title.getStyleClass().add("sidebar-tool-title");
-    HBox titleRow = new HBox(6, title, SidebarToolHelp.button(this, "Inspector", """
+    HBox titleRow = SidebarToolLayout.heading(title, SidebarToolHelp.button(this, "Inspector", """
         The Inspector edits the entity selected in the JES scene viewport.
 
         Fields are grouped by purpose and change with the selected entity type. Press Enter or
@@ -63,7 +63,6 @@ public class InspectorView extends VBox {
         Invalid numbers are rejected and restored to the current scene value. Alpha values are
         normally between 0 and 1, origins are normalized pivot coordinates, and particle ranges
         should keep minimum values at or below their corresponding maximums."""));
-    titleRow.setAlignment(Pos.CENTER_LEFT);
 
     selectionLabel.getStyleClass().add("sidebar-tool-summary");
     feedbackLabel.getStyleClass().add("sidebar-tool-status");
