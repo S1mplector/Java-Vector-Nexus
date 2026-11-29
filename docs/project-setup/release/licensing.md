@@ -21,16 +21,16 @@ include the required acknowledgement:
 
 > Made with [official JVN SVG logo] (actual engine version)
 
-A game built with JVN 0.10.0 displays **Made with [official JVN SVG logo] (0.10.0)**
+A game built with JVN 0.10.1 displays **Made with [official JVN SVG logo] (0.10.1)**
 in a plainly visible Settings menu. The engine supplies a persistent Settings
 control and a non-configurable credit. The credit cannot be removed, hidden,
 faded, replaced, or pushed behind scrolling. Splash screens and other credits
 are supplementary. This applies to every distributed platform variant and update.
 Android and iOS remain scaffolds; these terms do not claim implemented mobile exports.
 
-## Documents shipped with JVN 0.10.0
+## Documents shipped with JVN 0.10.x
 
-JVN 0.10.0 ships the JVN Source-Available Attribution License v1.2 and Terms of Use v1.1. Acceptance follows the fingerprint of those documents. A receipt for this document set remains valid across the engine update.
+JVN 0.10.x ships the JVN Source-Available Attribution License v1.2 and Terms of Use v1.1. Acceptance follows the fingerprint of those documents. A receipt for this document set remains valid across the engine update.
 
 In a wizard-generated Tutorial project, the pencil icons are by Lightning Draws (@LightningTheAn1). Their attribution and separate license are in `assets/tutorial/icons/`, alongside the notice for the adapted Simjot Java2D dock. The Caveat Brush font includes its OFL notice in `assets/tutorial/`. The offline reference embeds the MIT notice for its Markdown renderer.
 

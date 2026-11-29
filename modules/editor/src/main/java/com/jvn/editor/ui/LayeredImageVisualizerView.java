@@ -292,7 +292,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     statusLabel.getStyleClass().add("sidebar-tool-status");
     statusLabel.setWrapText(true);
 
-    filterField.setPromptText("Filter sets...");
+    SidebarToolLayout.filter(filterField, "Filter sets");
     filterField.setAccessibleText("Filter layered image sets");
     filterField.textProperty().addListener((o, ov, nv) -> {
       if (applyingState) return;
@@ -695,7 +695,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     HBox groupTools = new HBox(4, activeAllButton, activeNoneButton, swapAllButton, swapNoneButton, collapseAllButton, expandAllButton);
     groupTools.setAlignment(Pos.CENTER_LEFT);
 
-    attributeFilterField.setPromptText("Filter attributes/groups...");
+    SidebarToolLayout.filter(attributeFilterField, "Filter attributes/groups");
     attributeFilterField.textProperty().addListener((o, ov, nv) -> {
       if (!applyingState) {
         refreshGroupRows();
@@ -778,8 +778,6 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
         "Hide controls sidebar",
         () -> setSidebarCollapsed(true, true));
     sidebarHideButton.getStyleClass().add("image-tool-sidebar-toggle");
-    Region sidebarHeaderSpacer = new Region();
-    HBox.setHgrow(sidebarHeaderSpacer, Priority.ALWAYS);
     Button toolHelpButton = SidebarToolHelp.button(this, this.toolTitle, """
         Build and inspect layered character images from declared @charlayer/@charpreset rigs or
         from compatible project folders.
@@ -794,7 +792,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
 
         The refresh button rescans assets; while a scan is running, the same button cancels it.
         Each set keeps its selections, framing, filters, and export preferences in .jvn/.""");
-    HBox sidebarHeader = new HBox(8, title, toolHelpButton, sidebarHeaderSpacer, sidebarHideButton);
+    HBox sidebarHeader = SidebarToolLayout.heading(title, toolHelpButton, sidebarHideButton);
     sidebarHeader.setAlignment(Pos.CENTER_LEFT);
     sidebarHeader.getStyleClass().add("sidebar-tool-header");
 

@@ -49,6 +49,13 @@ public final class WhatsNewCatalog {
   private static Map<String, Release> createReleases() {
     Map<String, Release> releases = new LinkedHashMap<>();
     add(releases, new Release(
+        "v0.10.1", "The editor’s sidebar tools share a common header and adapt to narrow docks.",
+        List.of(new Section("Sidebar tools", "Look for Help at the right edge of the tool heading.", List.of(
+            "Panel titles wrap when space is tight. Both editor themes use the same heading layout.",
+            "Assets, Diagnostics, Story Map and Layout Editors stack filter controls when the dock narrows.",
+            "Press Esc in a filter to clear it. Diagnostics also resets its category and severity filters."),
+            AeroIcon.Kind.INSPECTOR, null)), true));
+    add(releases, new Release(
         "v0.10.0", "Learn at your own pace and test the game you ship.",
         List.of(
             new Section("Ginger’s tutorial", "Create a Tutorial project to explore 76 lessons in 32 groups.", List.of(

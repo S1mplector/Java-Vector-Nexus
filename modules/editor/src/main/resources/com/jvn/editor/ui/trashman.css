@@ -3,11 +3,6 @@
   -tm-used: -jvn-aero-warning;
   -tm-committed: -jvn-aero-muted;
 }
-.tm-root .tm-header {
-  -fx-background-color: -jvn-aero-surface;
-  -fx-padding: 9 12;
-}
-.tm-root .tm-title { -fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: -jvn-aero-text; }
 .tm-root .tm-heading, .tm-root .tm-row-name {
   -fx-font-weight: bold; -fx-text-fill: -jvn-aero-text;
 }

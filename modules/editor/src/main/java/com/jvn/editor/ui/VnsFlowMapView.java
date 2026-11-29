@@ -65,7 +65,7 @@ public class VnsFlowMapView extends BorderPane {
     summaryLabel.getStyleClass().add("sidebar-tool-summary");
     summaryLabel.setWrapText(true);
 
-    HBox titleRow = new HBox(6, titleLabel, SidebarToolHelp.button(this, "Label Flow Map", """
+    HBox titleRow = SidebarToolLayout.heading(titleLabel, SidebarToolHelp.button(this, "Label Flow Map", """
         The Label Flow Map visualises the @label graph of the active .vns \
 script as a navigable node diagram.
 
@@ -81,9 +81,6 @@ nodes are unreachable from the start label; red dashed nodes are undefined targe
 Use the toolbar to zoom, fit the graph, or return to 100%. Ctrl/Cmd + mouse \
 wheel zooms around the graph while normal scrolling and dragging pan it. The map \
 refreshes automatically when you edit or switch the active .vns file."""));
-    titleRow.setAlignment(Pos.CENTER_LEFT);
-    Region titleSpacer = new Region();
-    HBox.setHgrow(titleSpacer, Priority.ALWAYS);
     Button zoomOut = toolbarButton("−", "Zoom out", () -> setZoom(zoom - 0.1));
     Button zoomIn = toolbarButton("+", "Zoom in", () -> setZoom(zoom + 0.1));
     Button actualSize = toolbarButton("100%", "Reset graph zoom", () -> setZoom(1.0));
@@ -92,7 +89,6 @@ refreshes automatically when you edit or switch the active .vns file."""));
     zoomLabel.setMinWidth(38);
     HBox toolbar = new HBox(5, zoomOut, zoomLabel, zoomIn, actualSize, fit);
     toolbar.setAlignment(Pos.CENTER_LEFT);
-    titleRow.getChildren().add(titleSpacer);
 
     FlowPane legend = new FlowPane(10, 4,
         legendItem("●", "Start", "#8bd17c"),

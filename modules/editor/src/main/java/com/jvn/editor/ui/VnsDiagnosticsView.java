@@ -109,9 +109,9 @@ public class VnsDiagnosticsView extends BorderPane {
     configureSeverityButton(warningCountLabel, severityGroup, SEVERITY_WARNINGS);
     allCountButton.setSelected(true);
 
-    filterField.setPromptText("Filter diagnostics...");
+    SidebarToolLayout.filter(filterField, "Filter diagnostics");
     filterField.setTooltip(new Tooltip("Search message, code, source, or line"));
-    filterField.getStyleClass().addAll("vns-diagnostics-filter", "sidebar-tool-search-field");
+    filterField.getStyleClass().add("vns-diagnostics-filter");
     filterField.textProperty().addListener((obs, oldValue, newValue) -> applyFilter());
     filterField.setOnKeyPressed(e -> {
       if (e.getCode() == KeyCode.ESCAPE) {
@@ -121,7 +121,6 @@ public class VnsDiagnosticsView extends BorderPane {
     });
 
     categoryFilter.setValue(CATEGORY_ALL);
-    categoryFilter.setFocusTraversable(false);
     categoryFilter.setPrefWidth(134);
     categoryFilter.setMinWidth(Region.USE_PREF_SIZE);
     categoryFilter.getStyleClass().add("vns-diagnostics-category-filter");
@@ -186,9 +185,7 @@ public class VnsDiagnosticsView extends BorderPane {
       applyFilter();
     });
 
-    javafx.scene.layout.Region titleSpacer = new javafx.scene.layout.Region();
-    HBox.setHgrow(titleSpacer, Priority.ALWAYS);
-    HBox titleRow = new HBox(8, titleLabel, SidebarToolHelp.button(this, "VNS Diagnostics", """
+    HBox titleRow = SidebarToolLayout.heading(titleLabel, SidebarToolHelp.button(this, "VNS Diagnostics", """
         The Diagnostics panel scans the active script or DSL file and reports \
 errors and warnings in real time.
 
@@ -201,17 +198,14 @@ Clicking a diagnostic entry jumps the editor cursor to the affected line so \
 you can fix it immediately. Use the filter bar to narrow results by keyword \
 or category. F4 and Shift+F4 move between findings. Copy Report exports the \
 visible, source-aware result set for sharing."""),
-        titleSpacer, healthLabel);
-    titleRow.setAlignment(Pos.CENTER_LEFT);
+        healthLabel);
     titleRow.getStyleClass().add("vns-diagnostics-title-row");
 
     HBox countsRow = new HBox(6, allCountButton, errorCountLabel, warningCountLabel);
     countsRow.setAlignment(Pos.CENTER_LEFT);
     countsRow.getStyleClass().add("vns-diagnostics-severity-row");
 
-    HBox filterRow = new HBox(8, filterField, categoryFilter);
-    filterRow.setAlignment(Pos.CENTER_LEFT);
-    HBox.setHgrow(filterField, Priority.ALWAYS);
+    var filterRow = new SidebarToolLayout.FilterRow(filterField, categoryFilter);
     filterRow.getStyleClass().add("vns-diagnostics-filter-row");
 
     FlowPane actionRow = new FlowPane(

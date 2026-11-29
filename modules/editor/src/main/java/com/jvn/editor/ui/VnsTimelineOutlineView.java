@@ -75,14 +75,13 @@ public class VnsTimelineOutlineView extends BorderPane {
     });
     installRowContextMenu();
 
-    HBox titleRow = new HBox(8, titleLabel, SidebarToolHelp.button(this, "Timeline Outline", """
+    HBox titleRow = SidebarToolLayout.heading(titleLabel, SidebarToolHelp.button(this, "Timeline Outline", """
         Lists every timeline { ... } block found in the active .vns script, in \
 document order, with its line range and approximate duration.
 
 Double-click or press Enter on an entry to scroll the editor to that \
 timeline block's start line. The list refreshes automatically a short \
 while after you stop typing, so duration parsing never blocks editing."""));
-    titleRow.setAlignment(Pos.CENTER_LEFT);
     titleRow.getStyleClass().add("vns-timeline-outline-title-row");
 
     VBox header = new VBox(6, titleRow, fileLabel, summaryLabel);

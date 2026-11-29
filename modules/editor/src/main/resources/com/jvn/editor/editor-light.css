@@ -1463,10 +1463,6 @@
   -fx-effect: none;
 }
 
-.project-explorer-root {
-  -fx-padding: 10;
-}
-
 .project-explorer-header {
   -fx-text-fill: #161616;
   -fx-font-size: 13px;

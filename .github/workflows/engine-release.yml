@@ -75,6 +75,8 @@ jobs:
             --tests com.jvn.editor.ui.RunConsoleViewMigrationContractTest \
             --tests com.jvn.editor.ui.RuntimeAttributionTest \
             --tests com.jvn.editor.ui.WhatsNewCatalogTest \
+            --tests com.jvn.editor.ui.SidebarToolLayoutFxTest \
+            --tests com.jvn.editor.ui.SidebarToolButtonStyleFxTest \
             --tests com.jvn.editor.ui.GuidedTutorialIntegrationTest \
             --tests com.jvn.editor.ui.NewProjectScaffoldTemplateWiringTest \
             --tests com.jvn.editor.ui.GameBuildPublisherViewTest \

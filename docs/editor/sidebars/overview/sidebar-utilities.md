@@ -4,7 +4,9 @@ Reference for the maintained sidebar panels available in the JVN editor. Each li
 
 Panels can be added to either the left or right sidebar via the **+** tab. Each panel is independently closable and repositionable.
 
-Source: `modules/editor/src/main/java/com/jvn/editor/EditorApp.java`
+Find **Help** at the right end of the panel heading in either editor theme. When the dock gets narrow, the title wraps and Help stays within reach. In Assets, Diagnostics, Story Map and Layout Editors, the control beside the search field moves to the next row when both controls would crowd the field. Widen the dock to bring them back onto one line.
+
+Press **Esc** in a sidebar filter to clear your search. In Diagnostics, Esc also resets the other filters.
 
 ---
 

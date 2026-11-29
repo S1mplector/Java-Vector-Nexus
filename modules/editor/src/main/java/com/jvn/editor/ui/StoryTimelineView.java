@@ -479,9 +479,8 @@ public class StoryTimelineView extends BorderPane {
     Button bFit = iconButton("Fit", SidebarToolIcon.rectSelect(), e -> zoomToFit());
     Button bValidate = iconButton("Validate", SidebarToolIcon.check(), e -> validate());
     TextField tfSearch = new TextField();
-    tfSearch.setPromptText("Find arc...");
+    SidebarToolLayout.filter(tfSearch, "Find arc");
     tfSearch.setAccessibleText("Find arc");
-    tfSearch.getStyleClass().add("sidebar-tool-search-field");
     tfSearch.setTooltip(new Tooltip("Find and highlight story arcs by name"));
     tfSearch.setMinWidth(72);
     tfSearch.textProperty().addListener((o, ov, nv) -> graph.highlight(nv));
@@ -516,7 +515,7 @@ public class StoryTimelineView extends BorderPane {
 
     Label titleLabel = new Label("Story Map");
     titleLabel.getStyleClass().add("sidebar-tool-title");
-    HBox titleRow = new HBox(6, titleLabel, SidebarToolHelp.button(this, "Story Map", """
+    HBox titleRow = SidebarToolLayout.heading(titleLabel, SidebarToolHelp.button(this, "Story Map", """
         The Story Map organises `.vns` scripts into named arcs and links so you can see how the story fits together.
 
         - **Arcs** point to script files and optional entry labels.
@@ -525,14 +524,14 @@ public class StoryTimelineView extends BorderPane {
         ## Work with the map
         Drag arcs into place, run or select nodes, and inspect the flow between story sections.
         Drop `.vns` files onto the graph to create arcs. Use **Validate** to catch missing scripts or labels."""));
-    titleRow.setAlignment(Pos.CENTER_LEFT);
 
     Label clusterLabel = new Label("Cluster");
     clusterLabel.getStyleClass().add("sidebar-tool-subtitle");
     clusterLabel.setMinWidth(Region.USE_PREF_SIZE);
     clusterLabel.setLabelFor(clusterFilter);
-    HBox filters = new HBox(8, tfSearch, clusterLabel, clusterFilter);
-    filters.setAlignment(Pos.CENTER_LEFT);
+    HBox cluster = new HBox(6, clusterLabel, clusterFilter);
+    cluster.setAlignment(Pos.CENTER_LEFT);
+    var filters = new SidebarToolLayout.FilterRow(tfSearch, cluster);
     var tools = new javafx.scene.control.MenuButton("Map tools", AeroIcon.of(AeroIcon.Kind.SETTINGS, 18));
     for (Button action : List.of(bEdit, bCopyGoto, bAuto, bFit, bValidate, bRefresh, bDelete)) {
       MenuItem item = new MenuItem(action.getText(), action.getGraphic());

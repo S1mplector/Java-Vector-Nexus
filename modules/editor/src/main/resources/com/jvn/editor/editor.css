@@ -1613,10 +1613,6 @@ The editor.css file defines the visual styling for the editor module, including 
   -fx-effect: none;
 }
 
-.project-explorer-root {
-  -fx-padding: 10;
-}
-
 .project-explorer-header {
   -fx-text-fill: #efefef;
   -fx-font-size: 13px;

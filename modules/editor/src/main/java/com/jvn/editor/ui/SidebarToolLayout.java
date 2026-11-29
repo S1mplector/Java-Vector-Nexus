@@ -1,0 +1,94 @@
+package com.jvn.editor.ui;
+
+import javafx.geometry.Orientation;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+
+/** Shared layout for editor tools, both in the dock and in a separate window. */
+final class SidebarToolLayout {
+  private SidebarToolLayout() {}
+
+  static HBox heading(Label title, Button help, Node... actions) {
+    if (!title.getStyleClass().contains("sidebar-tool-title")) title.getStyleClass().add("sidebar-tool-title");
+    title.setWrapText(true);
+    title.setMinWidth(0);
+    title.setMaxWidth(Double.MAX_VALUE);
+    HBox.setHgrow(title, Priority.ALWAYS);
+    var row = new HBox(6, title);
+    row.setMinWidth(0);
+    row.setAlignment(Pos.CENTER_LEFT);
+    row.getStyleClass().add("sidebar-heading-row");
+    row.getChildren().addAll(actions);
+    row.getChildren().add(help);
+    return row;
+  }
+
+  static void filter(TextField field, String prompt) {
+    field.setPromptText(prompt);
+    field.setAccessibleText(prompt);
+    field.getStyleClass().add("sidebar-tool-search-field");
+    field.setOnKeyPressed(event -> {
+      if (event.getCode() == KeyCode.ESCAPE && !field.getText().isEmpty()) {
+        field.clear();
+        event.consume();
+      }
+    });
+  }
+
+  /** Keep enough room to read a search term. Stack the companion control in a narrow dock. */
+  static final class FilterRow extends Pane {
+    private static final double GAP = 6;
+    private static final double MIN_FIELD_WIDTH = 136;
+    private final TextField field;
+    private final Region companion;
+
+    FilterRow(TextField field, Region companion) {
+      this.field = field;
+      this.companion = companion;
+      getChildren().addAll(field, companion);
+      setMinWidth(0);
+    }
+
+    @Override public Orientation getContentBias() { return Orientation.HORIZONTAL; }
+
+    @Override protected double computePrefWidth(double height) {
+      return Math.max(MIN_FIELD_WIDTH, field.prefWidth(-1)) + GAP + companion.prefWidth(-1);
+    }
+
+    @Override protected double computePrefHeight(double width) {
+      double fieldHeight = field.prefHeight(-1);
+      double companionHeight = companion.prefHeight(-1);
+      return stacked(width) ? fieldHeight + GAP + companionHeight : Math.max(fieldHeight, companionHeight);
+    }
+
+    @Override protected double computeMinHeight(double width) { return computePrefHeight(width); }
+
+    private boolean stacked(double width) {
+      return width >= 0 && width < MIN_FIELD_WIDTH + GAP + companion.prefWidth(-1);
+    }
+
+    @Override protected void layoutChildren() {
+      double width = getWidth();
+      double fieldHeight = snapSizeY(field.prefHeight(-1));
+      double companionHeight = snapSizeY(companion.prefHeight(-1));
+      if (stacked(width)) {
+        field.resizeRelocate(0, 0, width, fieldHeight);
+        companion.resizeRelocate(0, fieldHeight + GAP, width, companionHeight);
+      } else {
+        double companionWidth = snapSizeX(companion.prefWidth(-1));
+        double fieldWidth = Math.max(0, width - GAP - companionWidth);
+        field.resizeRelocate(0, snapPositionY((getHeight() - fieldHeight) / 2), fieldWidth, fieldHeight);
+        companion.resizeRelocate(fieldWidth + GAP, snapPositionY((getHeight() - companionHeight) / 2),
+            companionWidth, companionHeight);
+      }
+    }
+  }
+}

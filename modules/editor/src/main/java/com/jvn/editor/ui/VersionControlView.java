@@ -477,7 +477,7 @@ public class VersionControlView extends BorderPane {
     VBox statusBox = new VBox(4, statusRow, conflictLabel);
     statusBox.getStyleClass().add("vcs-status-stack");
 
-    HBox titleRow = new HBox(6, titleLabel, SidebarToolHelp.button(this, "Version Control", """
+    HBox titleRow = SidebarToolLayout.heading(titleLabel, SidebarToolHelp.button(this, "Version Control", """
         The Version Control panel provides Git integration for your JVN project.
 
 Status bar:
@@ -503,15 +503,11 @@ encrypted and stored locally). Option B connects an existing remote by \
 pasting its URL.
 
 Switch to the Graph view to see commit history. The Log below shows the \
-result of your most recent actions."""));
-    titleRow.setAlignment(Pos.CENTER_LEFT);
+result of your most recent actions."""), btnRefresh, hints);
 
     hints.setAccessibleText("Show contextual version control hints");
     hints.setTooltip(new Tooltip("Show a hint for the next Git action"));
     hints.setOnAction(e -> { dismissedGuideKey = ""; updateGuidance(); });
-    Region titleSpace = new Region();
-    HBox.setHgrow(titleSpace, Priority.ALWAYS);
-    titleRow.getChildren().addAll(titleSpace, btnRefresh, hints);
     VBox identityBox = new VBox(2, titleRow, repoLabel);
     repositoryTools.getChildren().setAll(statusBox, repositoryMenu, commitRow);
 

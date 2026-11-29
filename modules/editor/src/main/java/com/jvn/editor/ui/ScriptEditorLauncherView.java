@@ -157,12 +157,7 @@ public class ScriptEditorLauncherView extends BorderPane {
 
     Label titleLabel = new Label("Text Editor");
     titleLabel.getStyleClass().addAll("script-editor-launcher-title", "sidebar-tool-title");
-    Region titleSpacer = new Region();
-    HBox.setHgrow(titleSpacer, Priority.ALWAYS);
-    HBox titleRow = new HBox(
-        6,
-        titleLabel,
-        SidebarToolHelp.button(this, "Text Editor", """
+    HBox titleRow = SidebarToolLayout.heading(titleLabel, SidebarToolHelp.button(this, "Text Editor", """
             The Text Editor panel browses and manages all text-based project \
 files (.vns scripts, .jes timelines, .jvl layouts, and plain text assets).
 
@@ -177,12 +172,10 @@ The stat chips at the top show a live count of discovered scripts, folders, \
 and VNS label blocks across the project, giving you a quick sense of scope.
 
 The Reveal button opens the selected path in JVN's cross-platform Path \
-Explorer without relying on operating-system desktop integration."""),
-        titleSpacer,
-        compactStatChip("Files", scriptsStat),
+Explorer without relying on operating-system desktop integration."""));
+    FlowPane stats = new FlowPane(6, 4, compactStatChip("Files", scriptsStat),
         compactStatChip("Folders", foldersStat),
         compactStatChip("VNS Labels", labelsStat));
-    titleRow.setAlignment(Pos.CENTER_LEFT);
 
     HBox metaRow = new HBox(
         8,
@@ -210,7 +203,7 @@ Explorer without relying on operating-system desktop integration."""),
     actionsBar.getStyleClass().add("script-editor-launcher-action-bar");
     actionsBar.getChildren().addAll(openInEditorButton, openWindowButton, newScriptButton, refreshButton, revealButton);
 
-    filterField.setPromptText("Filter files, paths, or labels...");
+    SidebarToolLayout.filter(filterField, "Filter files, paths, or labels");
     filterField.getStyleClass().add("script-editor-field");
     filterField.setTooltip(new Tooltip("Filter the workspace tree by file, path, or VNS label"));
     HBox.setHgrow(filterField, Priority.ALWAYS);
@@ -225,7 +218,7 @@ Explorer without relying on operating-system desktop integration."""),
     fieldsRow.getStyleClass().add("script-editor-launcher-fields-row");
     fieldsRow.setAlignment(Pos.CENTER_LEFT);
 
-    header.getChildren().addAll(titleRow, metaRow, actionsBar, fieldsRow);
+    header.getChildren().addAll(titleRow, stats, metaRow, actionsBar, fieldsRow);
 
     explorerTree.setShowRoot(true);
     explorerTree.getStyleClass().add("script-editor-tree");
