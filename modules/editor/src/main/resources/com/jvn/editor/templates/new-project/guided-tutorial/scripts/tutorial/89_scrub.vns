@@ -1,0 +1,35 @@
+# Read two tracks in Puppeteer
+@scenario tutorial_lesson_89
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[set tutorial_source scripts/tutorial/09_puppeteer_timeline.vns]
+[set tutorial_excerpt timeline]
+[set ui.dialogueFacet tutorial_workshop]
+workshop: {b}Read two tracks in Puppeteer{/b}
+workshop: Open the timeline block in Puppeteer. Both tracks target Ginger. One changes position; the other changes scale. Scrub from the first pose to the end before editing either track.
+> Start the exercise -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_demo
+exercise: Move only the scale end key earlier, or change its duration in the source from 640 to 320. Compare the pose at 320 ms with the last pose.
+@label work
+> Compare the result -> compare
+> Read the instructions again -> lesson_demo
+> Leave this for later -> leave_lesson
+@label compare
+observation: Scale has reached its end while position is still changing. At the end the same two final values are reached.
+> Finish and return to the map -> return_hub
+> Try another edit -> lesson_demo
+@label return_hub
+[if !tutorial_done_89]
+[flag tutorial_done_89]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[clear ui.dialogueFacet]
+[stage clear]
+[goto TutorialHub:skill_tracks_and_cues]
+[end]

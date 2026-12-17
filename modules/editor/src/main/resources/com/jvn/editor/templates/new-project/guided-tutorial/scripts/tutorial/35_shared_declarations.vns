@@ -8,15 +8,11 @@
 [stage clear]
 [show ginger beside_code thoughtful]
 [clear ui.dialogueFacet]
-@label lesson_prediction
-ginger: Three scripts use the same stage position. Where would you change it so they all pick up the edit?
-> Work it through with Ginger -> lesson_reasoning
-> Go to the demonstration -> lesson_demo
-> Leave this for later -> leave_lesson
-@label lesson_reasoning
-ginger: Put the position in one shared definition and include it from each script. Then run two different scenes to check the shared change.
-> Try the demonstration -> lesson_demo
-> Read the question again -> lesson_prediction
+[set tutorial_source scripts/tutorial/35_shared_declarations.vns]
+[set tutorial_excerpt reuse]
+[set ui.dialogueFacet tutorial_code]
+narrator: Shared declarations describe assets once. Trace the include to the definition that makes a character available to a scene.
+> Follow an include -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_demo
 [set tutorial_source scripts/tutorial/35_shared_declarations.vns]
@@ -39,6 +35,7 @@ ginger: In characters.vns, change rightmark from 0.78 to 0.68. Replay this lesso
 [inc tutorial_count]
 [endif]
 @label leave_lesson
+[clear ui.dialogueFacet]
 [stage clear]
 [goto TutorialHub:study_state_and_shared_rules]
 [end]

@@ -1,0 +1,38 @@
+# Pin a plane to the camera
+@scenario tutorial_lesson_92
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[set tutorial_source scripts/scenes/camera.jes]
+[set tutorial_excerpt parallax]
+[set ui.dialogueFacet tutorial_workshop]
+workshop: {b}Pin a plane to the camera{/b}
+workshop: The blue and ochre panels share a camera, but each has its own parallax factor. The hint uses zero on both axes so it stays with the viewport.
+> Start the exercise -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_demo
+exercise: Set the distant panel's px to 0 and leave the near panel at 1. Replay the camera move and use the hint as a fixed reference.
+@label work
+> Run the scene -> run_scene
+> Compare the result -> compare
+> Read the instructions again -> lesson_demo
+> Leave this for later -> leave_lesson
+@label run_scene
+[jes push scripts/scenes/camera.jes label compare]
+@label compare
+observation: The distant panel now stays with the hint horizontally. Restore 0.3 to let it drift a little while the near plane moves farther.
+> Finish and return to the map -> return_hub
+> Try another edit -> lesson_demo
+@label return_hub
+[if !tutorial_done_92]
+[flag tutorial_done_92]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[clear ui.dialogueFacet]
+[stage clear]
+[goto TutorialHub:skill_reuse_and_camera]
+[end]

@@ -4,6 +4,7 @@ import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.CardLayout;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Desktop;
@@ -221,7 +222,10 @@ public final class JvnHub {
   private final StepListPanel activitySteps = new StepListPanel();
   private final ActivityProgressPanel activityPanel = new ActivityProgressPanel(new BorderLayout(ui(10), ui(8)));
   private final javax.swing.Timer spinnerTimer = new javax.swing.Timer(70, e -> activitySpinner.tick());
-  private final javax.swing.Timer autoStepTimer = new javax.swing.Timer(1800, e -> autoAdvanceDuringSilence());
+  private final CardLayout activityLayout = new CardLayout();
+  private final JPanel activityViews = new JPanel(activityLayout);
+  private final HubProcessHistory processHistory = new HubProcessHistory();
+  private boolean showingProcessHistory;
   private final List<AbstractButton> actionButtons = new ArrayList<>();
   private final AtomicReference<Process> runningProcess = new AtomicReference<>();
   private final AtomicReference<UpdateProgressDialog> updateProgressDialog = new AtomicReference<>();
@@ -2529,7 +2533,17 @@ public final class JvnHub {
         BorderFactory.createLineBorder(BORDER_NEUTRAL),
         uiPadding(8, 10, 8, 12)));
     activityPanel.add(header, BorderLayout.NORTH);
-    activityPanel.add(activitySteps, BorderLayout.CENTER);
+    processHistory.setBackground(PANEL_BG);
+    processHistory.setForeground(TEXT_SOFT);
+    processHistory.setFont(activityDetail.getFont());
+    processHistory.setFixedCellHeight(ui(20));
+    JScrollPane historyScroll = new JScrollPane(processHistory);
+    historyScroll.setBorder(BorderFactory.createEmptyBorder());
+    styleScrollBar(historyScroll.getVerticalScrollBar());
+    styleScrollBar(historyScroll.getHorizontalScrollBar());
+    activityViews.add(activitySteps, "steps");
+    activityViews.add(historyScroll, "history");
+    activityPanel.add(activityViews, BorderLayout.CENTER);
     activityPanel.setPreferredSize(new Dimension(0, ui(118)));
     activityPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, ui(118)));
     return activityPanel;
@@ -4364,7 +4378,7 @@ public final class JvnHub {
   }
 
   private void runGradle(String task, String label) {
-    if (!acquire(label)) return;
+    if (!acquire(label, true)) return;
     List<String> cmd = new ArrayList<>();
     cmd.add(gradleCommand());
     cmd.add("--console=plain");
@@ -4391,9 +4405,7 @@ public final class JvnHub {
       cmd.add("--max-workers=" + balancedLaunchWorkerCount());
     }
     cmd.add(task);
-    completeCurrentStep("Gradle command assembled.");
-    advanceStep(modeLaunchDetail());
-    appendLog("$ " + String.join(" ", cmd));
+    processHistory.append("Gradle command assembled.");
     startProcess(cmd, label, managedApplicationEnvironment(task));
   }
 
@@ -4440,7 +4452,7 @@ public final class JvnHub {
       runGradle(app.equals("runtime") ? ":runtime:run" : ":editor:run", label);
       return;
     }
-    if (!acquire(label)) return;
+    if (!acquire(label, true)) return;
     List<String> cmd = new ArrayList<>();
     if (installed) {
       appendLog("[hub] Starting " + app + " offline with the bundled Java runtime.");
@@ -4451,14 +4463,12 @@ public final class JvnHub {
     cmd.add(app);
     if (developerModeEnabled) cmd.add("--developer-mode");
     if (safeModeEnabled) cmd.add("--safe-mode");
-    completeCurrentStep("Cache-first launch command assembled.");
-    advanceStep(modeLaunchDetail());
-    appendLog("$ " + String.join(" ", cmd));
+    processHistory.append("Cache-first launch command assembled.");
     startProcess(cmd, label, managedApplicationEnvironment(app));
   }
 
   private void runProfiledEditor() {
-    if (!acquire("Profile Editor")) return;
+    if (!acquire("Profile Editor", true)) return;
     List<String> cmd = new ArrayList<>();
     if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win")) {
       cmd.add(gradleCommand());
@@ -4473,21 +4483,12 @@ public final class JvnHub {
       if (developerModeEnabled) cmd.add("--developer-mode");
       if (safeModeEnabled) cmd.add("--safe-mode");
     }
-    completeCurrentStep("Profiled launch command assembled.");
-    advanceStep("Starting the editor with Java Flight Recorder.");
-    appendLog("$ " + String.join(" ", cmd));
+    processHistory.append("Profiled launch command assembled.");
     startProcess(cmd, "Profile Editor", Map.of(
         "JVN_PROFILE_JFR", "1",
         "JVN_PROFILE_DIR", RenderPipelineSettings.profileDirectory(System.getProperty("os.name", ""),
             Path.of(System.getProperty("user.home", ".")), System.getenv()).toString(),
         "JVN_APP_JAVA_OPTS_FILE", jvmLaunchArgumentsFile.toAbsolutePath().toString()));
-  }
-
-  private String modeLaunchDetail() {
-    if (developerModeEnabled && safeModeEnabled) return "Starting background process in Developer + Safe Mode.";
-    if (developerModeEnabled) return "Starting background process in Developer Mode.";
-    if (safeModeEnabled) return "Starting background process in Safe Mode.";
-    return "Starting background process.";
   }
 
   private boolean shouldPreferConfigurationCache(String task) {
@@ -4669,7 +4670,7 @@ public final class JvnHub {
   }
 
   private void startUpdateEngine() {
-    if (!acquire("Update Engine")) return;
+    if (!acquire("Update Engine", false)) return;
     if (updateEngineButton != null) updateEngineButton.setChecking(true);
     List<String> cmd = safeModeEnabled
         ? List.of("git", "pull", "--rebase", "--autostash", ENGINE_UPDATE_REMOTE, ENGINE_UPDATE_BRANCH)
@@ -5113,22 +5114,30 @@ public final class JvnHub {
       return;
     }
 
-    if (!acquire(label)) return;
+    if (!acquire(label, false)) return;
     completeCurrentStep("Installer command assembled.");
     advanceStep("Starting shortcut installer.");
     appendLog("$ " + quoteCommandForLog(cmd));
     startProcess(cmd, label);
   }
 
-  private boolean acquire(String label) {
+  private boolean acquire(String label, boolean useProcessHistory) {
     if (runningProcess.get() != null) {
       appendLog("[hub] a task is already running; wait for it to finish or cancel it.");
       return false;
     }
     setButtonsEnabled(false);
     setStatus("Running: " + label + activeModeSuffix(), activeModeColor());
-    startSteps(label);
-    startAutoStepTicker(label);
+    if (useProcessHistory) {
+      showingProcessHistory = true;
+      activeStepLabel = label;
+      activeStepIndex = -1;
+      activityPanel.setProgress(0);
+      activityLayout.show(activityViews, "history");
+      processHistory.reset("Preparing " + label);
+    } else {
+      startSteps(label);
+    }
     setActivity("Working on " + label, activeModeActivityDetail(), true, activeModeColor());
     return true;
   }
@@ -5162,8 +5171,14 @@ public final class JvnHub {
     Color tone = exitCode == 0 ? ACCENT_GREEN : ACCENT_ERROR;
     String prefix = exitCode == 0 ? "Done" : "Failed (exit " + exitCode + ")";
     setStatus(prefix + ": " + label, tone);
-    finishSteps(exitCode == 0,
-        exitCode == 0 ? "All stages completed." : "Stopped before every stage completed.");
+    if (showingProcessHistory) {
+      processHistory.append(label + " exited with code " + exitCode);
+      activeStepLabel = "";
+      activityPanel.setProgress(exitCode == 0 ? 1 : 0);
+    } else {
+      finishSteps(exitCode == 0,
+          exitCode == 0 ? "All stages completed." : "Stopped before every stage completed.");
+    }
     setActivity(prefix + ": " + label,
         exitCode == 0 ? "Ready for the next action." : "Check the terminal or generated launcher log for details.",
         false,
@@ -5192,26 +5207,29 @@ public final class JvnHub {
         ProcessBuilder pb = new ProcessBuilder(command)
             .directory(projectRoot.toFile())
             .redirectErrorStream(true);
+        publish("[jvn-progress] Preparing the Java environment");
+        pb.environment().put("JVN_HUB_PROGRESS", "1");
         configurePackagedJava(pb);
         pb.environment().putAll(extraEnvironment);
         boolean managedGraphicsLaunch = RenderPipelineSettings.applyLaunchEnvironment(
             pb.environment(), command, launchPipelineMode, launchPipelineOptions);
         if (managedGraphicsLaunch) {
           renderGraphCapture.beginSession(label, launchPipelineOptions.printRenderGraph());
-          publish("[hub] render pipeline: " + launchPipelineMode.displayName()
+          publish("[jvn-progress] Configured render pipeline: " + launchPipelineMode.displayName()
               + " (" + launchPipelineMode.backendOrder(System.getProperty("os.name", "")) + ").");
         }
         if (isGradleWrapperCommand(command)) {
           Path packagedGradleHome = projectRoot.resolve(".jvn-gradle-user-home");
           if (isPackagedGradleHome(packagedGradleHome)) {
             pb.environment().put("GRADLE_USER_HOME", packagedGradleHome.toAbsolutePath().toString());
-            publish("[hub] using packaged Gradle user home.");
+            publish("[jvn-progress] Using the packaged Gradle cache");
           } else if (Files.isDirectory(packagedGradleHome)) {
-            publish("[hub] using default Gradle user home; packaged cache marker was not found.");
+            publish("[jvn-progress] Using the default Gradle cache");
           }
         }
         Process process;
         try {
+          publish("[jvn-progress] Starting the child process");
           publish("[hub] preparing process environment...");
           process = pb.start();
         } catch (IOException e) {
@@ -5221,6 +5239,7 @@ public final class JvnHub {
         }
         runningProcess.set(process);
         SwingUtilities.invokeLater(JvnHub.this::refreshModeMenus);
+        publish("[jvn-progress] Connected to process " + process.pid() + ". Reading output.");
         publish("[hub] process started; reading live output...");
         try {
           try (BufferedReader reader = new BufferedReader(
@@ -5246,11 +5265,20 @@ public final class JvnHub {
       }
 
       @Override protected void process(List<String> chunks) {
-        if (!chunks.isEmpty()) {
-          String line = chunks.get(chunks.size() - 1);
-          updateStepsFromOutput(label, line);
-          appendLog(line);
-          if ("Update Engine".equals(label)) appendUpdateProgressOutput(line);
+        if (showingProcessHistory) {
+          for (String line : chunks) {
+            String event = HubProcessHistory.milestone(line);
+            if (!event.isEmpty()) {
+              processHistory.append(event);
+              activityDetail.setText(compactMessage(event));
+            }
+          }
+        } else {
+          for (String line : chunks) {
+            updateStepsFromOutput(label, line);
+            if ("Update Engine".equals(label)) appendUpdateProgressOutput(line);
+          }
+          if (!chunks.isEmpty()) appendLog(chunks.getLast());
         }
       }
 
@@ -5266,12 +5294,11 @@ public final class JvnHub {
         if (engineUpdate) {
           runningProcess.set(null);
           refreshModeMenus();
-          stopAutoStepTicker();
         } else {
           release(label, exit);
         }
         if (exit == 0) {
-          if (!lastOutput.isBlank()) {
+          if ((!showingProcessHistory || "Check Actual Renderer".equals(label)) && !lastOutput.isBlank()) {
             setActivityDetail(lastOutput);
           }
         } else {
@@ -5498,7 +5525,6 @@ public final class JvnHub {
             UpdateDialogTone.SUCCESS);
         shutdownInProgress = true;
         if (spinnerTimer.isRunning()) spinnerTimer.stop();
-        if (autoStepTimer.isRunning()) autoStepTimer.stop();
         javax.swing.Timer closeDelay = new javax.swing.Timer(350, event -> {
           ((javax.swing.Timer) event.getSource()).stop();
           frame.setVisible(false);
@@ -5937,6 +5963,8 @@ public final class JvnHub {
   private void startSteps(String label) {
     List<String> steps = stepsForAction(label);
     SwingUtilities.invokeLater(() -> {
+      showingProcessHistory = false;
+      activityLayout.show(activityViews, "steps");
       activeStepLabel = label == null ? "" : label.trim();
       activeStepIndex = steps.isEmpty() ? -1 : 0;
       activitySteps.setSteps(steps);
@@ -5985,7 +6013,6 @@ public final class JvnHub {
 
   private void finishSteps(boolean success, String detail) {
     SwingUtilities.invokeLater(() -> {
-      stopAutoStepTicker();
       int count = activitySteps.stepCount();
       if (count > 0) {
         for (int i = 0; i < count; i++) {
@@ -6011,64 +6038,6 @@ public final class JvnHub {
   private List<String> stepsForAction(String label) {
     String key = label == null ? "" : label.trim().toLowerCase(Locale.ROOT);
     return switch (key) {
-      case "run editor" -> List.of(
-          "Read launch request",
-          "Resolve engine workspace",
-          "Locate Gradle wrapper",
-          "Apply safe-mode launch flags",
-          "Start Gradle process",
-          "Attach live output stream",
-          "Configure project modules",
-          "Check Java toolchain",
-          "Resolve project dependencies",
-          "Compile shared engine classes",
-          "Build editor classpath",
-          "Process editor resources",
-          "Assemble runtime classpath",
-          "Start JavaFX toolkit",
-          "Load editor preferences",
-          "Initialize workspace services",
-          "Create editor window",
-          "Wait for editor handoff",
-          "Monitor editor process");
-      case "run launcher" -> List.of(
-          "Read launch request",
-          "Resolve engine workspace",
-          "Locate Gradle wrapper",
-          "Apply safe-mode launch flags",
-          "Start Gradle process",
-          "Attach live output stream",
-          "Configure project modules",
-          "Check Java toolchain",
-          "Resolve project dependencies",
-          "Compile shared engine classes",
-          "Build launcher classpath",
-          "Process launcher resources",
-          "Assemble runtime classpath",
-          "Start JavaFX toolkit",
-          "Load launcher preferences",
-          "Scan project workspace",
-          "Create launcher window",
-          "Wait for launcher handoff",
-          "Monitor launcher process");
-      case "build all" -> List.of(
-          "Read build request",
-          "Resolve engine workspace",
-          "Locate Gradle wrapper",
-          "Start Gradle process",
-          "Configure project modules",
-          "Compile source sets",
-          "Assemble module outputs",
-          "Finalize build result");
-      case "run tests" -> List.of(
-          "Read test request",
-          "Resolve engine workspace",
-          "Locate Gradle wrapper",
-          "Start Gradle process",
-          "Configure project modules",
-          "Compile test classes",
-          "Run test suites",
-          "Collect test reports");
       case "build shortcuts" -> List.of(
           "Detect operating system",
           "Find shortcut installer",
@@ -6110,30 +6079,6 @@ public final class JvnHub {
     String lower = line.toLowerCase(Locale.ROOT);
     String key = label == null ? "" : label.trim().toLowerCase(Locale.ROOT);
 
-    if (lower.contains("preparing process environment")) {
-      advanceToStep(stepIndexFor(key, "prepare_environment"), "Preparing command environment.");
-      return;
-    }
-    if (lower.contains("process started")) {
-      advanceToStep(stepIndexFor(key, "process_started"), "Background process started.");
-      return;
-    }
-    if (lower.contains("starting a gradle daemon") || lower.contains("daemon")) {
-      advanceToStep(stepIndexFor(key, "process_started"), "Starting Gradle daemon.");
-      return;
-    }
-    if (lower.contains("configure project") || lower.contains("calculating task graph")) {
-      advanceToStep(stepIndexFor(key, "configure"), "Configuring Gradle project modules.");
-      return;
-    }
-    if (lower.startsWith("> task")) {
-      handleGradleTaskStep(key, lower, line);
-      return;
-    }
-    if (lower.contains("build successful") || lower.contains("build failed")) {
-      advanceToStep(99, line);
-      return;
-    }
     if (key.equals("update engine")) {
       if (lower.contains("fetch") || lower.contains("from ")) {
         advanceToStep(2, "Fetching upstream changes.");
@@ -6151,119 +6096,6 @@ public final class JvnHub {
         advanceToStep(3, "Removing generated files.");
       }
     }
-  }
-
-  private void handleGradleTaskStep(String key, String lowerTaskLine, String originalLine) {
-    if (lowerTaskLine.contains("compiletest") || lowerTaskLine.contains(":testclasses")) {
-      advanceToStep(stepIndexFor(key, "test_compile"), originalLine);
-      return;
-    }
-    if (lowerTaskLine.matches(".*:test(\\s|$).*")) {
-      advanceToStep(stepIndexFor(key, "test_run"), originalLine);
-      return;
-    }
-    if (isEditorUiLaunch(key) && lowerTaskLine.contains(":editor:compile")) {
-      advanceToStep(stepIndexFor(key, "app_compile"), originalLine);
-      return;
-    }
-    if (isEditorUiLaunch(key) && lowerTaskLine.contains("processresources")) {
-      advanceToStep(stepIndexFor(key, "resources"), originalLine);
-      return;
-    }
-    if (lowerTaskLine.contains("compile")) {
-      advanceToStep(stepIndexFor(key, "compile"), originalLine);
-      return;
-    }
-    if (lowerTaskLine.contains(":classes") || lowerTaskLine.contains(":jar")) {
-      advanceToStep(stepIndexFor(key, "classpath"), originalLine);
-      return;
-    }
-    if (lowerTaskLine.contains(":editor:runlauncher")) {
-      advanceToStep(stepIndexFor(key, "app_start"), "Starting standalone launcher.");
-      return;
-    }
-    if (lowerTaskLine.contains(":editor:run")) {
-      advanceToStep(stepIndexFor(key, "app_start"), originalLine);
-      return;
-    }
-    if (lowerTaskLine.contains("assemble") || lowerTaskLine.contains("build")) {
-      advanceToStep(key.equals("build all") ? 6 : 5, originalLine);
-    }
-  }
-
-  private int stepIndexFor(String key, String milestone) {
-    boolean launch = isEditorUiLaunch(key);
-    if (launch) {
-      return switch (milestone) {
-        case "prepare_environment" -> 3;
-        case "process_started" -> 4;
-        case "configure" -> 6;
-        case "compile" -> 9;
-        case "app_compile" -> 10;
-        case "resources" -> 11;
-        case "classpath" -> 12;
-        case "app_start" -> 13;
-        default -> activeStepIndex;
-      };
-    }
-    return switch (milestone) {
-      case "prepare_environment" -> 2;
-      case "process_started" -> 3;
-      case "configure" -> 4;
-      case "compile", "test_compile" -> 5;
-      case "test_run" -> 6;
-      case "classpath", "resources", "app_compile", "app_start" -> 5;
-      default -> activeStepIndex;
-    };
-  }
-
-  private static boolean isEditorUiLaunch(String key) {
-    return "run editor".equals(key) || "run launcher".equals(key) || "help center".equals(key);
-  }
-
-  private void startAutoStepTicker(String label) {
-    SwingUtilities.invokeLater(() -> {
-      activeStepLabel = label == null ? "" : label.trim();
-      autoStepTimer.setInitialDelay(1200);
-      if (!autoStepTimer.isRunning()) autoStepTimer.start();
-    });
-  }
-
-  private void stopAutoStepTicker() {
-    if (autoStepTimer.isRunning()) autoStepTimer.stop();
-  }
-
-  private void autoAdvanceDuringSilence() {
-    if (activeStepIndex < 0 || activitySteps.stepCount() == 0) {
-      stopAutoStepTicker();
-      return;
-    }
-    String key = activeStepLabel == null ? "" : activeStepLabel.trim().toLowerCase(Locale.ROOT);
-    int limit = autoAdvanceLimit(key);
-    if (activeStepIndex >= limit) {
-      stopAutoStepTicker();
-      return;
-    }
-    int next = activeStepIndex + 1;
-    activitySteps.setStatus(activeStepIndex, StepStatus.DONE);
-    activeStepIndex = next;
-    activitySteps.setStatus(activeStepIndex, StepStatus.RUNNING);
-    activityDetail.setText(compactMessage(activitySteps.stepAt(activeStepIndex)));
-    updateActivityProgressFill();
-  }
-
-  private int autoAdvanceLimit(String key) {
-    int last = Math.max(0, activitySteps.stepCount() - 1);
-    if ("run editor".equals(key) || "run launcher".equals(key)) {
-      return Math.max(0, last - 1);
-    }
-    if ("build all".equals(key) || "run tests".equals(key)) {
-      return Math.max(0, last - 1);
-    }
-    if ("build shortcuts".equals(key) || "update engine".equals(key)) {
-      return Math.max(0, last - 1);
-    }
-    return Math.max(0, last - 1);
   }
 
   private void checkIncomingUpdates(boolean fetchFirst) {

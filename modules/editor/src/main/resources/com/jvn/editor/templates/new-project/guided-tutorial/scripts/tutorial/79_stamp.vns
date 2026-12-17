@@ -1,0 +1,38 @@
+# Size a sprite
+@scenario tutorial_lesson_79
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[set tutorial_source scripts/scenes/postcard.jes]
+[set tutorial_excerpt stamp]
+[set ui.dialogueFacet tutorial_workshop]
+workshop: {b}Size a sprite{/b}
+workshop: The stamp reads one PNG from the project. Its display rectangle is 40 by 40. These dimensions let the same source image serve as a small stamp or a large illustration.
+> Start the exercise -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_demo
+exercise: Change w and h together to 60. Then change just w to 90 and compare the two prints.
+@label work
+> Run the scene -> run_scene
+> Compare the result -> compare
+> Read the instructions again -> lesson_demo
+> Leave this for later -> leave_lesson
+@label run_scene
+[jes push scripts/scenes/postcard.jes label compare]
+@label compare
+observation: The first change preserves the shape. The second stretches it horizontally. Restore equal dimensions to make it square.
+> Finish and return to the map -> return_hub
+> Try another edit -> lesson_demo
+@label return_hub
+[if !tutorial_done_79]
+[flag tutorial_done_79]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[clear ui.dialogueFacet]
+[stage clear]
+[goto TutorialHub:skill_images_and_draw_order]
+[end]

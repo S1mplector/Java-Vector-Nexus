@@ -53,7 +53,7 @@ class NewProjectScaffoldTemplateWiringTest {
 
   @Test
   void tutorialTemplatesRenderWithoutUnresolvedTokens() throws Exception {
-    assertEquals(76, TUTORIAL_TEMPLATE_PATHS.size(), "Tutorial template inventory changed");
+    assertEquals(100, TUTORIAL_TEMPLATE_PATHS.size(), "Tutorial template inventory changed");
     for (String path : TUTORIAL_TEMPLATE_PATHS) {
       String rendered = render(path);
       assertFalse(
@@ -180,7 +180,7 @@ class NewProjectScaffoldTemplateWiringTest {
     for (String path : TUTORIAL_TEMPLATE_PATHS) {
       String rendered = render(path);
       String done = String.format(java.util.Locale.ROOT, "tutorial_done_%02d", ++number);
-      assertTrue(rendered.contains("[show ginger guide "), path);
+      assertTrue(rendered.contains("-> leave_lesson"), path);
       assertTrue(rendered.contains("[if !" + done + "]\n[flag " + done + "]\n[inc tutorial_count]\n[endif]"), path);
       assertTrue(rendered.indexOf("[inc tutorial_count]") > rendered.indexOf("@label return_hub"), path);
     }

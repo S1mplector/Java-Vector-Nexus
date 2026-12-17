@@ -1,0 +1,35 @@
+# Test a Facet button threshold
+@scenario tutorial_lesson_95
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[set tutorial_source config/facets/tutorial_card.facet]
+[set tutorial_excerpt threshold]
+[set ui.dialogueFacet tutorial_workshop]
+workshop: {b}Test a Facet button threshold{/b}
+workshop: A progress bar can display a continuous value while a button has only two states. Inspect the condition on Continue in the tutorial card.
+> Start the exercise -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_demo
+exercise: Run the Reactive UI lesson with its quarter and half examples. Raise the button threshold above one half and repeat both cases.
+@label work
+> Compare the result -> compare
+> Read the instructions again -> lesson_demo
+> Leave this for later -> leave_lesson
+@label compare
+observation: The bar still displays each supplied value. Continue now stays disabled at one half. Restore the original threshold to enable it there.
+> Finish and return to the map -> return_hub
+> Try another edit -> lesson_demo
+@label return_hub
+[if !tutorial_done_95]
+[flag tutorial_done_95]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[clear ui.dialogueFacet]
+[stage clear]
+[goto TutorialHub:skill_input_and_accessible_text]
+[end]

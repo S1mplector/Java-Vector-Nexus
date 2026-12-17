@@ -10,15 +10,11 @@
 [stage clear]
 [show ginger beside_code normal]
 [clear ui.dialogueFacet]
-@label lesson_prediction
-ginger: Should a knock interrupt a speaker or answer them? Think about where you would place the sound for each reading.
-> Work it through with Ginger -> lesson_reasoning
-> Go to the demonstration -> lesson_demo
-> Leave this for later -> leave_lesson
-@label lesson_reasoning
-ginger: Play it before the line and the speaker can react to it. Put it after the line and the knock can feel like a reply. Keep the sound file the same.
-> Try the demonstration -> lesson_demo
-> Read the question again -> lesson_prediction
+[set tutorial_source scripts/tutorial/06_audio_and_music.vns]
+[set tutorial_excerpt before]
+[set ui.dialogueFacet tutorial_code]
+narrator: A sound effect can play over the title music. Listen to the two channels separately as you adjust their volume.
+> Play a sound cue -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_demo
 [set tutorial_source scripts/tutorial/06_audio_and_music.vns]
@@ -64,6 +60,7 @@ ginger: Use sfx with the path to the audio file.
 [inc tutorial_count]
 [endif]
 @label leave_lesson
+[clear ui.dialogueFacet]
 [stage clear]
 [goto TutorialHub:study_sound_and_timing]
 [end]

@@ -10,15 +10,11 @@
 [stage clear]
 [show ginger beside_code normal]
 [clear ui.dialogueFacet]
-@label lesson_prediction
-ginger: Imagine an actor takes two steps and then bows. Which poses would you mark on a timeline before worrying about the motion between them?
-> Work it through with Ginger -> lesson_reasoning
-> Go to the demonstration -> lesson_demo
-> Leave this for later -> leave_lesson
-@label lesson_reasoning
-ginger: Mark the starting position, the arrival and the deepest point of the bow. Those moments give you places to check the timing.
-> Try the demonstration -> lesson_demo
-> Read the question again -> lesson_prediction
+[set tutorial_source scripts/tutorial/09_puppeteer_timeline.vns]
+[set tutorial_excerpt timeline]
+[set ui.dialogueFacet tutorial_code]
+narrator: Read the position and scale tracks side by side. Both begin at the same time and target the same character.
+> Inspect the timeline -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_demo
 [set tutorial_source scripts/tutorial/09_puppeteer_timeline.vns]
@@ -65,6 +61,7 @@ ginger: Both tracks target ginger. Each track can have its own duration and easi
 [inc tutorial_count]
 [endif]
 @label leave_lesson
+[clear ui.dialogueFacet]
 [stage clear]
 [goto TutorialHub:study_sound_and_timing]
 [end]

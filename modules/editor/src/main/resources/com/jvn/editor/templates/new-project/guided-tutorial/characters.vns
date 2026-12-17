@@ -1,5 +1,8 @@
 @character ginger "Ginger"
 @character narrator "Narrator"
+@character workshop "Workshop"
+@character exercise "Try it"
+@character observation "Compare"
 # region background
 @background room assets/tutorial/white.png
 # endregion

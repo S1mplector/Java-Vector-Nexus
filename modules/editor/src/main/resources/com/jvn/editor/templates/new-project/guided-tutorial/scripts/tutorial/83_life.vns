@@ -1,0 +1,38 @@
+# Shape a particle trail
+@scenario tutorial_lesson_83
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[set tutorial_source scripts/scenes/sparks.jes]
+[set tutorial_excerpt lifetime]
+[set ui.dialogueFacet tutorial_workshop]
+workshop: {b}Shape a particle trail{/b}
+workshop: The emitter continuously makes six particles per second. Each lives for one to two seconds and shrinks as it ages. Watch the steady trail after the first burst has died away.
+> Start the exercise -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_demo
+exercise: Change both life values to 3. Keep emissionRate at 6 and watch the cloud for several seconds.
+@label work
+> Run the scene -> run_scene
+> Compare the result -> compare
+> Read the instructions again -> lesson_demo
+> Leave this for later -> leave_lesson
+@label run_scene
+[jes push scripts/scenes/sparks.jes label compare]
+@label compare
+observation: Particles travel farther before disappearing. More remain on screen at once even though the emission rate is unchanged.
+> Finish and return to the map -> return_hub
+> Try another edit -> lesson_demo
+@label return_hub
+[if !tutorial_done_83]
+[flag tutorial_done_83]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[clear ui.dialogueFacet]
+[stage clear]
+[goto TutorialHub:skill_emitters_and_particles]
+[end]

@@ -10,15 +10,11 @@
 [stage clear]
 [show ginger beside_code thoughtful]
 [clear ui.dialogueFacet]
-@label lesson_prediction
-ginger: Imagine me saying “Oh, you came” twice. What could you change to make the second greeting sound surprised, while keeping every word?
-> Work it through with Ginger -> lesson_reasoning
-> Go to the demonstration -> lesson_demo
-> Leave this for later -> leave_lesson
-@label lesson_reasoning
-ginger: Change the expression on my face. Holding the text and position steady makes the expression easier to read.
-> Try the demonstration -> lesson_demo
-> Read the question again -> lesson_prediction
+[set tutorial_source scripts/tutorial/03_expressions_and_characters.vns]
+[set tutorial_excerpt expressions]
+[set ui.dialogueFacet tutorial_code]
+narrator: Keep Ginger in one position while you switch her expression. The character ID stays the same across both drawings.
+> Compare two expressions -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_demo
 [set tutorial_source scripts/tutorial/03_expressions_and_characters.vns]
@@ -65,6 +61,7 @@ ginger: Use the same character and position in the next show command, then suppl
 [inc tutorial_count]
 [endif]
 @label leave_lesson
+[clear ui.dialogueFacet]
 [stage clear]
 [goto TutorialHub:study_cast_and_scenery]
 [end]

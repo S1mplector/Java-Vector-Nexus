@@ -10,15 +10,11 @@
 [stage clear]
 [show ginger beside_code shy]
 [clear ui.dialogueFacet]
-@label lesson_prediction
-ginger: Think of two consecutive sentences on a page. Should the first still be visible while the second is being read?
-> Work it through with Ginger -> lesson_reasoning
-> Go to the demonstration -> lesson_demo
-> Leave this for later -> leave_lesson
-@label lesson_reasoning
-ginger: It depends on how you want them read together. A page of narration can hold both. A single dialogue box lets each line take its own turn.
-> Try the demonstration -> lesson_demo
-> Read the question again -> lesson_prediction
+[set tutorial_source scripts/tutorial/20_dialogue_presentation.vns]
+[set tutorial_excerpt mode]
+[set ui.dialogueFacet tutorial_code]
+narrator: A speaker name and an unvoiced passage can present the same event differently. Read the scene once in each form.
+> Compare the two passages -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_demo
 [set tutorial_source scripts/tutorial/20_dialogue_presentation.vns]
@@ -64,6 +60,7 @@ ginger: Set the intended mode explicitly so the following section opens in the c
 [inc tutorial_count]
 [endif]
 @label leave_lesson
+[clear ui.dialogueFacet]
 [stage clear]
 [goto TutorialHub:study_words_and_layout]
 [end]

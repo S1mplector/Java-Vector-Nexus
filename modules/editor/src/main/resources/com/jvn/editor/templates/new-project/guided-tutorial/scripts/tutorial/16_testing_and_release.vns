@@ -10,15 +10,11 @@
 [stage clear]
 [show ginger beside_code normal]
 [clear ui.dialogueFacet]
-@label lesson_prediction
-ginger: A scene plays on the author's machine. How could you tell if its sound is coming from the exported game or from a file left in the workspace?
-> Work it through with Ginger -> lesson_reasoning
-> Go to the demonstration -> lesson_demo
-> Leave this for later -> leave_lesson
-@label lesson_reasoning
-ginger: Extract the game somewhere else and start its own launcher. Listen at the known cue. That checks the copy someone else will receive.
-> Try the demonstration -> lesson_demo
-> Read the question again -> lesson_prediction
+[set tutorial_source scripts/tutorial/06_audio_and_music.vns]
+[set tutorial_excerpt before]
+[set ui.dialogueFacet tutorial_code]
+narrator: A successful build leaves one last job: open the distributed game and play its first scene. Use this example to decide what to check.
+> Rehearse the build check -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_demo
 [set tutorial_source scripts/tutorial/06_audio_and_music.vns]
@@ -56,6 +52,7 @@ ginger: Run the extracted package. Getting to the title screen verifies startup;
 [inc tutorial_count]
 [endif]
 @label leave_lesson
+[clear ui.dialogueFacet]
 [stage clear]
 [goto TutorialHub:study_reproduce_and_test]
 [end]

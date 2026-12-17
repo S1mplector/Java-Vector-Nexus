@@ -8,15 +8,11 @@
 [stage clear]
 [show ginger beside_code thoughtful]
 [clear ui.dialogueFacet]
-@label lesson_prediction
-ginger: You choose a postcard in a minigame. What does the story need to know after the minigame closes?
-> Work it through with Ginger -> lesson_reasoning
-> Go to the demonstration -> lesson_demo
-> Leave this for later -> leave_lesson
-@label lesson_reasoning
-ginger: It needs the chosen card and any count that goes with it. Read those returned values before writing the next line of dialogue.
-> Try the demonstration -> lesson_demo
-> Read the question again -> lesson_prediction
+[set tutorial_source scripts/tutorial/50_jes_return.vns]
+[set tutorial_excerpt launch]
+[set ui.dialogueFacet tutorial_code]
+narrator: Choose a postcard inside JES. On return, inspect the value that identifies the card in the VNS story.
+> Follow the return value -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_demo
 [set tutorial_source scripts/tutorial/50_jes_return.vns]
@@ -52,6 +48,7 @@ ginger: Your card is from the ${card}. The stamp count came back as ${stamp_coun
 [inc tutorial_count]
 [endif]
 @label leave_lesson
+[clear ui.dialogueFacet]
 [stage clear]
 [goto TutorialHub:study_coordinate_events]
 [end]

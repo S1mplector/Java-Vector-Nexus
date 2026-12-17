@@ -1,0 +1,38 @@
+# Leave a beat between poses
+@scenario tutorial_lesson_87
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[set tutorial_source scripts/scenes/motion_plate.jes]
+[set tutorial_excerpt hold]
+[set ui.dialogueFacet tutorial_workshop]
+workshop: {b}Leave a beat between poses{/b}
+workshop: The rotation starts only after the slide and the explicit wait. That quiet interval gives the viewer time to read the arrival before the card tilts.
+> Start the exercise -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_demo
+exercise: Change wait 450 to wait 1000. Keep the rotation duration at 400 and watch the card after it arrives.
+@label work
+> Run the scene -> run_scene
+> Compare the result -> compare
+> Read the instructions again -> lesson_demo
+> Leave this for later -> leave_lesson
+@label run_scene
+[jes push scripts/scenes/motion_plate.jes label compare]
+@label compare
+observation: The card holds its pose longer. Once rotation begins, the tilt still takes 400 ms.
+> Finish and return to the map -> return_hub
+> Try another edit -> lesson_demo
+@label return_hub
+[if !tutorial_done_87]
+[flag tutorial_done_87]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[clear ui.dialogueFacet]
+[stage clear]
+[goto TutorialHub:skill_holds_and_settling]
+[end]

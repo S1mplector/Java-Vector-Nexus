@@ -83,7 +83,8 @@ class GuidedTutorialIntegrationTest {
       assertEquals(1280, bitmap.getHeight(), pose);
       assertTrue(bitmap.getColorModel().hasAlpha(), pose);
     }
-    for (String jes : List.of("panel", "collider", "widgets", "camera", "tile_world", "physics_lab", "ai_lab", "inventory_lab", "input_lab", "return_lab", "trigger_lab", "parallel_lab")) {
+    for (String jes : List.of("panel", "collider", "widgets", "camera", "tile_world", "physics_lab", "ai_lab", "inventory_lab", "input_lab", "return_lab", "trigger_lab", "parallel_lab",
+        "postcard", "motion_plate", "lantern", "sparks")) {
       assertDoesNotThrow(() -> JesLoader.load(Files.readString(project.resolve("scripts/scenes/" + jes + ".jes"))));
     }
     AssetCatalog.setDefaultManager(new FilesystemAssetManager(project));
@@ -113,8 +114,8 @@ class GuidedTutorialIntegrationTest {
           assertNotNull(scene.getScenario().getStagePreset("dusk"), lesson.path());
           assertEquals("room", scene.getState().getCurrentBackgroundId(), lesson.path());
           String question = scene.getState().getCurrentNode().getDialogue().getText();
-          goToChoice(scene, "lesson_reasoning", lesson.path());
-          if (!still) {
+          goToChoice(scene, "lesson_demo", lesson.path());
+          if (!still && scene.getScenario().getLabelIndex("lesson_reasoning") != null) {
             pick(scene, "lesson_reasoning");
             assertEquals(VnNodeType.DIALOGUE, scene.getState().getCurrentNode().getType());
             assertNotEquals(question, scene.getState().getCurrentNode().getDialogue().getText());
@@ -128,39 +129,46 @@ class GuidedTutorialIntegrationTest {
           pick(scene, "lesson_demo");
           if (!still && System.getenv("JVN_TUTORIAL_QA_DIR") != null) {
             scene.update(1000);
-            capture(scene, "lesson-" + lesson.path().substring(lesson.path().lastIndexOf('/') + 1, lesson.path().lastIndexOf('/') + 3));
+            capture(scene, "lesson-" + Path.of(lesson.path()).getFileName().toString().split("_", 2)[0]);
           }
-          goToChoice(scene, "check", lesson.path());
-          assertTrue(scene.getState().getCurrentNode().getChoices().stream()
-              .anyMatch(c -> "return_hub".equals(c.getTargetLabel())), "Review must be optional: " + lesson.path());
-          pick(scene, "practice");
-          if (!still && lesson.path().contains("07_variables") && System.getenv("JVN_TUTORIAL_QA_DIR") != null) {
-            capture(scene, "practice-threshold");
-            var screenshot = ImageIO.read(Path.of(System.getenv("JVN_TUTORIAL_QA_DIR"), "practice-threshold.png").toFile());
-            // The code body contains graphite editor colors for commands, numbers and speakers.
-            var pixels = new HashSet<Integer>();
-            for (int y = 55; y < 445; y++) {
-              for (int x = 475; x < 1220; x++) pixels.add(screenshot.getRGB(x, y) & 0xffffff);
+          if (scene.getScenario().getLabelIndex("work") != null) {
+            assertEquals("Try it", scene.getState().getCurrentNode().getDialogue().getSpeakerName(), lesson.path());
+            assertEquals("tutorial_workshop", scene.getState().getVariable("ui.dialogueFacet"), lesson.path());
+            goToChoice(scene, "compare", lesson.path());
+            pick(scene, "compare");
+          } else {
+            goToChoice(scene, "check", lesson.path());
+            assertTrue(scene.getState().getCurrentNode().getChoices().stream()
+                .anyMatch(c -> "return_hub".equals(c.getTargetLabel())), "Review must be optional: " + lesson.path());
+            pick(scene, "practice");
+            if (!still && lesson.path().contains("07_variables") && System.getenv("JVN_TUTORIAL_QA_DIR") != null) {
+              capture(scene, "practice-threshold");
+              var screenshot = ImageIO.read(Path.of(System.getenv("JVN_TUTORIAL_QA_DIR"), "practice-threshold.png").toFile());
+              // The code body contains graphite editor colors for commands, numbers and speakers.
+              var pixels = new HashSet<Integer>();
+              for (int y = 55; y < 445; y++) {
+                for (int x = 475; x < 1220; x++) pixels.add(screenshot.getRGB(x, y) & 0xffffff);
+              }
+              assertTrue(pixels.containsAll(List.of(0xb5d3ec, 0xf5ab91, 0xffcc77)), "Syntax colors in the rendered lesson");
             }
-            assertTrue(pixels.containsAll(List.of(0xb5d3ec, 0xf5ab91, 0xffcc77)), "Syntax colors in the rendered lesson");
+            goToChoice(scene, "practice_hint", lesson.path());
+            pick(scene, "practice_hint");
+            goToChoice(scene, "practice_result", lesson.path());
+            pick(scene, "practice_result");
+            goToChoice(scene, "check", lesson.path());
+            assertNull(scene.getState().getVariable("ui.dialogueFacet"), lesson.path());
+            if (lesson.path().contains("07_variables")) {
+              assertEquals(2, ((Number) scene.getState().getVariable("lab_score")).intValue());
+            }
+            if (lesson.path().contains("11_subroutines")) {
+              assertEquals(11, ((Number) scene.getState().getVariable("lab_calls")).intValue());
+            }
+            pick(scene, "check");
+            goToChoice(scene, "retry", lesson.path());
+            pick(scene, "retry");
+            goToChoice(scene, "correct", lesson.path());
+            pick(scene, "correct");
           }
-          goToChoice(scene, "practice_hint", lesson.path());
-          pick(scene, "practice_hint");
-          goToChoice(scene, "practice_result", lesson.path());
-          pick(scene, "practice_result");
-          goToChoice(scene, "check", lesson.path());
-          assertNull(scene.getState().getVariable("ui.dialogueFacet"), lesson.path());
-          if (lesson.path().contains("07_variables")) {
-            assertEquals(2, ((Number) scene.getState().getVariable("lab_score")).intValue());
-          }
-          if (lesson.path().contains("11_subroutines")) {
-            assertEquals(11, ((Number) scene.getState().getVariable("lab_calls")).intValue());
-          }
-          pick(scene, "check");
-          goToChoice(scene, "retry", lesson.path());
-          pick(scene, "retry");
-          goToChoice(scene, "correct", lesson.path());
-          pick(scene, "correct");
           goToChoice(scene, "return_hub", lesson.path());
           pick(scene, "return_hub");
           assertEquals(++complete, ((Number)scene.getState().getVariables().get("tutorial_count")).intValue(), lesson.path());
@@ -242,7 +250,7 @@ class GuidedTutorialIntegrationTest {
       assertNull(hub.getState().getVariable("ui.dialogueFacet"));
       assertNull(hub.getState().getCharacterPosition("ginger"));
       assertEquals("config/ui/tutorial-topics.properties", hub.getState().getVariable("ui.topicMap"));
-      assertEquals(18, hub.getState().getCurrentNode().getChoices().size());
+      assertEquals(21, hub.getState().getCurrentNode().getChoices().size());
       verifyMapView(hub);
       var tree = new Properties();
       try (var reader = Files.newBufferedReader(project.resolve("config/ui/tutorial-topics.properties"))) {
@@ -251,7 +259,7 @@ class GuidedTutorialIntegrationTest {
       assertFalse(tree.stringPropertyNames().stream().anyMatch(key -> key.endsWith(".icon")));
       Set<String> visitedTopics = new HashSet<>();
       Set<String> visitedGroups = new HashSet<>();
-      for (int page = 1; page <= 16; page++) {
+      for (int page = 1; page <= 19; page++) {
         String parent = "topics_page_" + page;
         var pageScene = open(loader, "story/tutorial_hub.vns", Map.of());
         goToChoice(pageScene, parent, "board");
@@ -263,21 +271,25 @@ class GuidedTutorialIntegrationTest {
           goToChoice(pageScene, group, parent);
           pick(pageScene, group);
           goToChoice(pageScene, parent, group);
-          var cards = tree.getProperty(group + ".lessons").split(",");
-          assertEquals(cards.length + 2, pageScene.getState().getCurrentNode().getChoices().size());
-          for (String target : cards) {
-            assertTrue(visitedTopics.add(target));
-            assertTrue(pageScene.getState().getCurrentNode().getChoices().stream()
-                .anyMatch(choice -> target.equals(choice.getTargetLabel())));
-            var lesson = TutorialCatalog.LESSONS.stream().filter(l -> l.hubLabel().equals(target))
-                .findFirst().orElseThrow();
-            assertTrue(Files.readString(project.resolve(lesson.path())).contains("[goto TutorialHub:" + group + "]"),
-                "Lesson should return to its group: " + lesson.path());
+          for (String leaf : tree.getProperty(group + ".sections", group).split(",")) {
+            if (!leaf.equals(group)) pick(pageScene, leaf);
+            var cards = tree.getProperty(leaf + ".lessons").split(",");
+            assertEquals(cards.length + 2, pageScene.getState().getCurrentNode().getChoices().size());
+            for (String target : cards) {
+              assertTrue(visitedTopics.add(target));
+              assertTrue(pageScene.getState().getCurrentNode().getChoices().stream()
+                  .anyMatch(choice -> target.equals(choice.getTargetLabel())));
+              var lesson = TutorialCatalog.LESSONS.stream().filter(l -> l.hubLabel().equals(target))
+                  .findFirst().orElseThrow();
+              assertTrue(Files.readString(project.resolve(lesson.path())).contains("[goto TutorialHub:" + leaf + "]"),
+                  "Lesson should return to its group: " + lesson.path());
+            }
+            if (!leaf.equals(group)) pick(pageScene, group);
           }
           pick(pageScene, parent);
         }
       }
-      assertEquals(32, visitedGroups.size());
+      assertEquals(38, visitedGroups.size());
       assertEquals(TutorialCatalog.LESSONS.size(), visitedTopics.size());
       FxToolkit.runFx(() -> {
         var legacyMenu = previousWizardMenu();
@@ -487,10 +499,14 @@ class GuidedTutorialIntegrationTest {
         var view = window.getScene().getRoot();
         view.applyCss();
         view.layout();
-        assertEquals(16, view.lookupAll(".topic-map-branch").size());
-        assertEquals(32, view.lookupAll(".topic-map-group").size());
-        assertEquals(76, view.lookupAll(".topic-map-lesson").size());
-        for (String level : List.of(".topic-map-branch", ".topic-map-group", ".topic-map-lesson")) {
+        assertEquals(19, view.lookupAll(".topic-map-branch").size());
+        assertEquals(38, view.lookupAll(".topic-map-group").size());
+        assertEquals(12, view.lookupAll(".topic-map-section").size());
+        assertEquals(100, view.lookupAll(".topic-map-lesson").size());
+        assertEquals(169, view.lookupAll(".topic-map-tinted").size());
+        assertEquals(6, view.lookupAll(".topic-map-branch").stream()
+            .map(javafx.scene.Node::getStyle).distinct().count());
+        for (String level : List.of(".topic-map-branch", ".topic-map-group", ".topic-map-section", ".topic-map-lesson")) {
           for (var node : view.lookupAll(level)) {
             var card = (javafx.scene.control.Button) node;
             assertFalse(card.isTextTruncated(), card.getText());
@@ -510,12 +526,14 @@ class GuidedTutorialIntegrationTest {
 
   private void verifySourcePanels() throws Exception {
     var assets = new AssetCatalog();
-    var result = VnReactiveScreenLoader.load(assets, "tutorial_code");
-    assertTrue(result.diagnostics().isEmpty());
-    var node = result.screen().facet().nodes().getFirst();
-    assertEquals(VnFacetSpec.Type.CODE, node.type());
-    assertEquals("${tutorial_source}", node.source());
-    assertEquals("${tutorial_excerpt}", node.region());
+    for (String panel : List.of("tutorial_code", "tutorial_workshop")) {
+      var result = VnReactiveScreenLoader.load(assets, panel);
+      assertTrue(result.diagnostics().isEmpty());
+      var node = result.screen().facet().nodes().getFirst();
+      assertEquals(VnFacetSpec.Type.CODE, node.type());
+      assertEquals("${tutorial_source}", node.source());
+      assertEquals("${tutorial_excerpt}", node.region());
+    }
     var languages = new HashSet<com.jvn.core.script.SyntaxRules>();
     var scripts = new ArrayList<>(TutorialCatalog.LESSONS.stream().map(TutorialCatalog.Lesson::path).toList());
     scripts.add("scripts/story/tutorial_hub.vns");

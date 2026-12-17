@@ -23,11 +23,12 @@ final class GuidedTutorial {
     copy(root, "guided-tutorial/panel.jes", "scripts/scenes/panel.jes");
     copy(root, "guided-tutorial/widgets.jes", "scripts/scenes/widgets.jes");
     copy(root, "guided-tutorial/camera.jes", "scripts/scenes/camera.jes");
-    for (String scene : List.of("tile_world", "physics_lab", "ai_lab", "inventory_lab", "input_lab", "return_lab", "trigger_lab", "parallel_lab")) {
+    for (String scene : List.of("tile_world", "physics_lab", "ai_lab", "inventory_lab", "input_lab", "return_lab", "trigger_lab", "parallel_lab",
+        "postcard", "motion_plate", "lantern", "sparks")) {
       copy(root, "guided-tutorial/" + scene + ".jes", "scripts/scenes/" + scene + ".jes");
     }
     for (String file : List.of("tiles.png", "player.png", "npc.png", "floor.csv", "walls.csv", "checkpoint.csv",
-        "card-base.png", "card-mark.png", "card-dot.png")) {
+        "lantern-strip.png", "card-base.png", "card-mark.png", "card-dot.png")) {
       copy(root, "guided-tutorial/lab-assets/" + file, "assets/tutorial/labs/" + file);
     }
     for (String file : List.of("white.png", "welcome.wav", "CaveatBrush-Regular.ttf", "CaveatBrush-OFL.txt",
@@ -58,6 +59,7 @@ final class GuidedTutorial {
     for (String path : List.of("config/facets/tutorial_card.facet", "config/phone/phone.properties"))
       copy(root, path, path);
     copyCourse(root, "config/facets/tutorial_code.facet");
+    copyCourse(root, "config/facets/tutorial_workshop.facet");
     copyCourse(root, "scripts/story/tutorial_hub.vns");
     copyCourse(root, "scripts/tutorial/README.md");
     copy(root, "guided-tutorial/engine-reference.html", "assets/tutorial/engine-reference.html");

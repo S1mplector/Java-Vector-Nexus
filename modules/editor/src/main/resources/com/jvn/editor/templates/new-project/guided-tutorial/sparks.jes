@@ -1,0 +1,24 @@
+scene "Printshop sparks" {
+  entity "ink" {
+    component ParticleEmitter2D {
+      x: 260 y: 180
+      // region lifetime
+      emissionRate: 6 minLife: 1 maxLife: 2
+      minSize: 5 maxSize: 9 endSizeScale: 0.15
+      // endregion
+      minSpeed: 45 maxSpeed: 90 minAngle: 0 maxAngle: 360
+      gravityY: 32 startColor: rgb(1,0.67,0.32,1) endColor: rgb(1,0.67,0.32,0)
+    }
+  }
+  timeline {
+    // region burst
+    wait 1000
+    emitParticles "ink" { count: 32 }
+    // endregion
+  }
+  entity "help" {
+    component Label2D { text: "Watch the cloud at one second. Enter or Esc returns." x: 25 y: 36 size: 20 }
+  }
+  on key "ENTER" do return
+  on key "ESCAPE" do return
+}

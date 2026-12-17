@@ -8,15 +8,11 @@
 [stage clear]
 [show ginger beside_code thoughtful]
 [clear ui.dialogueFacet]
-@label lesson_prediction
-ginger: A tile looks like brick. Is its appearance enough to tell whether the player can walk through it?
-> Work it through with Ginger -> lesson_reasoning
-> Go to the demonstration -> lesson_demo
-> Leave this for later -> leave_lesson
-@label lesson_reasoning
-ginger: Run into it. The drawn tile and the rule that blocks a step serve different purposes. Compare the brick with the neighbouring floor.
-> Try the demonstration -> lesson_demo
-> Read the question again -> lesson_prediction
+[set tutorial_source scripts/tutorial/43_tilemap_world.vns]
+[set tutorial_excerpt open_world]
+[set ui.dialogueFacet tutorial_code]
+narrator: The floor and wall grids cover the same room. Switch on collision debugging, then try walking through a marked wall.
+> Walk the tile map -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_demo
 [set tutorial_source scripts/tutorial/43_tilemap_world.vns]
@@ -44,6 +40,7 @@ ginger: In walls.csv, change a brick tile from 1 to -1. Reopen the map and walk 
 [inc tutorial_count]
 [endif]
 @label leave_lesson
+[clear ui.dialogueFacet]
 [stage clear]
 [goto TutorialHub:study_build_a_walkable_world]
 [end]

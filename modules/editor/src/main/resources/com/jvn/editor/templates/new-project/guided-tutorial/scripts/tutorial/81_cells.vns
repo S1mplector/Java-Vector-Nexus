@@ -1,0 +1,38 @@
+# Cut a four-frame sheet
+@scenario tutorial_lesson_81
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[set tutorial_source scripts/scenes/lantern.jes]
+[set tutorial_excerpt cells]
+[set ui.dialogueFacet tutorial_workshop]
+workshop: {b}Cut a four-frame sheet{/b}
+workshop: Open lantern-strip.png. The drawings occupy four adjacent 16-pixel squares in a single 64-pixel row. JES reads each square as one frame and draws it larger on screen.
+> Start the exercise -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_demo
+exercise: Keep frameW and frameH at 16. Change drawW and drawH from 96 to 48, then run the lantern again.
+@label work
+> Run the scene -> run_scene
+> Compare the result -> compare
+> Read the instructions again -> lesson_demo
+> Leave this for later -> leave_lesson
+@label run_scene
+[jes push scripts/scenes/lantern.jes label compare]
+@label compare
+observation: The lantern gets smaller, but its pulse still uses all four drawings. Source cell size and display size have separate jobs.
+> Finish and return to the map -> return_hub
+> Try another edit -> lesson_demo
+@label return_hub
+[if !tutorial_done_81]
+[flag tutorial_done_81]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[clear ui.dialogueFacet]
+[stage clear]
+[goto TutorialHub:skill_cells_and_playback]
+[end]

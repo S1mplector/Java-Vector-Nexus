@@ -11,15 +11,11 @@
 [stage clear]
 [show ginger beside_code normal]
 [clear ui.dialogueFacet]
-@label lesson_prediction
-ginger: A scene uses the name room for a picture of a kitchen. If the file behind room becomes a library, which picture should appear?
-> Work it through with Ginger -> lesson_reasoning
-> Go to the demonstration -> lesson_demo
-> Leave this for later -> leave_lesson
-@label lesson_reasoning
-ginger: The library. The scene asks for room and the declaration supplies the picture. Trace that link before trying a different background.
-> Try the demonstration -> lesson_demo
-> Read the question again -> lesson_prediction
+[set tutorial_source scripts/definitions/characters.vns]
+[set tutorial_excerpt background]
+[set ui.dialogueFacet tutorial_code]
+narrator: Start with a background declaration. The short name in the script and the image path on disk have different jobs.
+> Set the backdrop -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_demo
 [set tutorial_source scripts/definitions/characters.vns]
@@ -61,6 +57,7 @@ ginger: Use the declared background ID. Editing its asset path updates every pla
 [inc tutorial_count]
 [endif]
 @label leave_lesson
+[clear ui.dialogueFacet]
 [stage clear]
 [goto TutorialHub:study_cast_and_scenery]
 [end]

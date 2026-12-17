@@ -1,3 +1,4 @@
+import java.util.Base64
 import java.awt.image.BufferedImage
 import java.awt.Color
 import java.io.File
@@ -88,19 +89,25 @@ val whiteTutorialBackgrounds = tasks.register("generateWhiteTutorialBackgrounds"
 val tutorialReference = tasks.register("generateTutorialReference") {
   val docs = rootProject.file("docs")
   val pages = fileTree(docs) { include("**/*.md") }
+  val courseImages = fileTree(docs) { include("assets/images/tutorial/*.png") }
   val reader = layout.projectDirectory.dir("src/tutorial-reference")
   val output = layout.buildDirectory.file("generated/tutorial-reference/engine-reference.html")
-  inputs.files(pages).withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.files(pages, courseImages).withPathSensitivity(PathSensitivity.RELATIVE)
   inputs.dir(reader)
   outputs.file(output)
   doLast {
     val texts = pages.files.sorted().associate { "docs/" + it.relativeTo(docs).invariantSeparatorsPath to it.readText() }
     val json = groovy.json.JsonOutput.toJson(texts).replace("<", "\\u003c")
+    val images = courseImages.files.sorted().associate {
+      "docs/" + it.relativeTo(docs).invariantSeparatorsPath to
+          "data:image/png;base64," + Base64.getEncoder().encodeToString(it.readBytes())
+    }
     val license = reader.file("vendor/LICENSE").asFile.readText()
     val markdown = reader.file("vendor/markdown-it.min.js").asFile.readText()
     val html = reader.file("index.html").asFile.readText()
       .replace("/* MARKDOWN_LIBRARY */", "/* $license */\n$markdown")
       .replace("/* ENGINE_PAGES */", json)
+      .replace("/* COURSE_IMAGES */", groovy.json.JsonOutput.toJson(images))
     output.get().asFile.apply { parentFile.mkdirs(); writeText(html) }
   }
 }

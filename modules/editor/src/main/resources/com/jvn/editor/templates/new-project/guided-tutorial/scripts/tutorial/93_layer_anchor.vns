@@ -1,0 +1,35 @@
+# Adjust a layered prop pivot
+@scenario tutorial_lesson_93
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[set tutorial_source scripts/tutorial/48_group_pivots.vns]
+[set tutorial_excerpt tilt]
+[set ui.dialogueFacet tutorial_workshop]
+workshop: {b}Adjust a layered prop pivot{/b}
+workshop: Open the Layer groups and pivot points example. The strip and dot are children of the inner group. Its pivot is the hinge used when the group rotates.
+> Start the exercise -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_demo
+exercise: In that script, change the inner group's pivot from 0.5,0.5 to 0,0. Run Rotate the inner group twice, once per pivot.
+@label work
+> Compare the result -> compare
+> Read the instructions again -> lesson_demo
+> Leave this for later -> leave_lesson
+@label compare
+observation: Both children swing around a different point, while the backing card remains fixed. Restore the center pivot before comparing angles.
+> Finish and return to the map -> return_hub
+> Try another edit -> lesson_demo
+@label return_hub
+[if !tutorial_done_93]
+[flag tutorial_done_93]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[clear ui.dialogueFacet]
+[stage clear]
+[goto TutorialHub:skill_layers_and_light]
+[end]

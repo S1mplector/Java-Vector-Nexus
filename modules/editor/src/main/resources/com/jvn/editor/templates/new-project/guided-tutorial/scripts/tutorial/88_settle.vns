@@ -1,0 +1,38 @@
+# Squash and recover
+@scenario tutorial_lesson_88
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[set tutorial_source scripts/scenes/motion_plate.jes]
+[set tutorial_excerpt settle]
+[set ui.dialogueFacet tutorial_workshop]
+workshop: {b}Squash and recover{/b}
+workshop: During the first scale action the card gets wider and shorter. The next action brings both axes back to their original scale. Together they make a settling gesture.
+> Start the exercise -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_demo
+exercise: Change the recovery duration from 320 to 700. Leave the first 180 ms action alone.
+@label work
+> Run the scene -> run_scene
+> Compare the result -> compare
+> Read the instructions again -> lesson_demo
+> Leave this for later -> leave_lesson
+@label run_scene
+[jes push scripts/scenes/motion_plate.jes label compare]
+@label compare
+observation: The quick compression looks the same. The card takes longer to recover, and its final proportions still match the starting card.
+> Finish and return to the map -> return_hub
+> Try another edit -> lesson_demo
+@label return_hub
+[if !tutorial_done_88]
+[flag tutorial_done_88]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[clear ui.dialogueFacet]
+[stage clear]
+[goto TutorialHub:skill_holds_and_settling]
+[end]

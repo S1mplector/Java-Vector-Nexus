@@ -1,0 +1,38 @@
+# Cue a single burst
+@scenario tutorial_lesson_84
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[set tutorial_source scripts/scenes/sparks.jes]
+[set tutorial_excerpt burst]
+[set ui.dialogueFacet tutorial_workshop]
+workshop: {b}Cue a single burst{/b}
+workshop: The timeline waits one second, then sends one emission command to the entity named ink. Its count adds a short burst to the continuous trail.
+> Start the exercise -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_demo
+exercise: Set emissionRate to 0 in the component. Keep the burst, run the scene, then double count from 32 to 64 and replay.
+@label work
+> Run the scene -> run_scene
+> Compare the result -> compare
+> Read the instructions again -> lesson_demo
+> Leave this for later -> leave_lesson
+@label run_scene
+[jes push scripts/scenes/sparks.jes label compare]
+@label compare
+observation: With the rate at zero the scene is quiet until the cue. Doubling count makes that one burst denser without creating a continuous stream.
+> Finish and return to the map -> return_hub
+> Try another edit -> lesson_demo
+@label return_hub
+[if !tutorial_done_84]
+[flag tutorial_done_84]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[clear ui.dialogueFacet]
+[stage clear]
+[goto TutorialHub:skill_emitters_and_particles]
+[end]

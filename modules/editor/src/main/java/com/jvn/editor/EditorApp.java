@@ -1004,6 +1004,7 @@ public class EditorApp extends Application {
         })
     ), () -> {
       splash.close();
+      StartupSplashOverlay.reportToHub("Editor window ready");
       Platform.runLater(() -> maybeShowWhatsNew(primaryStage, AppBuildInfo.resolve(EditorApp.class)));
     }, error -> splash.showFailure(
         "Could not initialize the editor", safeMessage(error)
@@ -1039,6 +1040,7 @@ public class EditorApp extends Application {
         List<EditorWorkspaceHubView.SetupIssue> setupIssues = new ArrayList<>();
         updateProgress(0, totalChecks);
 
+        StartupSplashOverlay.reportToHub("Locating the engine workspace");
         File workspace = resolveWorkspaceRoot();
         if (workspace == null || !workspace.isDirectory()) {
           throw new StartupFailure(
@@ -1050,11 +1052,13 @@ public class EditorApp extends Application {
         advance(++step, totalChecks);
 
         Path stateDir = workspace.toPath().resolve(".jvn");
+        StartupSplashOverlay.reportToHub("Checking access to the workspace state directory");
         ensureWritableStateDir(stateDir);
         logSplash(splash, "OK", "State", "Writable state path: " + stateDir.toAbsolutePath());
         updateMessage("State directory writable");
         advance(++step, totalChecks);
 
+        StartupSplashOverlay.reportToHub("Checking the JDK compiler and runtime version");
         int requiredJava = readRequiredJavaVersion(workspace.toPath());
         int runtimeJava = parseJavaMajor(System.getProperty("java.version", "unknown"));
         if (requiredJava > 0 && runtimeJava > 0 && runtimeJava < requiredJava) {
@@ -1080,11 +1084,13 @@ public class EditorApp extends Application {
         updateMessage("JDK toolchain verified");
         advance(++step, totalChecks);
 
+        StartupSplashOverlay.reportToHub("Reading the JavaFX runtime version");
         String fxVersion = System.getProperty("javafx.version", "unknown");
         logSplash(splash, "OK", "Runtime", "JavaFX " + fxVersion);
         updateMessage("JavaFX runtime verified");
         advance(++step, totalChecks);
 
+        StartupSplashOverlay.reportToHub("Finding the Gradle wrapper and its configuration");
         Path gradlew = workspace.toPath().resolve(isWindowsOs() ? "gradlew.bat" : "gradlew");
         Path wrapperProps = workspace.toPath().resolve("gradle/wrapper/gradle-wrapper.properties");
         if (!Files.isRegularFile(gradlew) || !Files.isRegularFile(wrapperProps)) {
@@ -1109,6 +1115,7 @@ public class EditorApp extends Application {
 
         if (STRICT_STARTUP_GRADLE_CHECK) {
           updateMessage("Checking Gradle environment");
+          StartupSplashOverlay.reportToHub("Running the Gradle wrapper version check");
           runStartupProcess(
               workspace,
               splash,
@@ -1123,10 +1130,12 @@ public class EditorApp extends Application {
         }
         advance(++step, totalChecks);
 
+        StartupSplashOverlay.reportToHub("Checking Git and its user configuration");
         collectGitSetupIssues(workspace, splash, setupIssues);
         updateMessage("Git setup checked");
         advance(++step, totalChecks);
 
+        StartupSplashOverlay.reportToHub("Checking the GitHub CLI connection");
         collectGitHubSetupIssues(workspace, splash, setupIssues);
         updateMessage("GitHub setup checked");
         advance(++step, totalChecks);
@@ -1136,6 +1145,7 @@ public class EditorApp extends Application {
         updateMessage("Checking storage and memory...");
         advance(++step, totalChecks);
 
+        StartupSplashOverlay.reportToHub("Checking available workspace storage");
         File diskRoot = workspace;
         long usableBytes = diskRoot.getUsableSpace();
         double freeGb = usableBytes / (1024.0 * 1024.0 * 1024.0);
@@ -1145,12 +1155,14 @@ public class EditorApp extends Application {
         updateMessage("Storage check complete");
         advance(++step, totalChecks);
 
+        StartupSplashOverlay.reportToHub("Checking available Java heap");
         long maxHeapMb = Runtime.getRuntime().maxMemory() / (1024L * 1024L);
         boolean heapOk = maxHeapMb >= 768L;
         logSplash(splash, heapOk ? "OK" : "WARN", "Memory", "Max heap " + maxHeapMb + " MB");
         updateMessage("Memory check complete");
         advance(++step, totalChecks);
 
+        StartupSplashOverlay.reportToHub("Checking the selected project directory");
         boolean projectOk = projectRoot == null || projectRoot.isDirectory();
         logSplash(splash, projectOk ? "OK" : "WARN", "Project",
             projectRoot == null
@@ -1532,6 +1544,7 @@ public class EditorApp extends Application {
     AppBuildInfo.BuildInfo buildInfo = AppBuildInfo.resolve(EditorApp.class);
 
     // Menu
+    StartupSplashOverlay.reportToHub("Building editor menus and shortcuts");
     MenuBar mb = new MenuBar();
     mb.setUseSystemMenuBar(false);
     mb.setFocusTraversable(false);
@@ -2407,6 +2420,7 @@ public class EditorApp extends Application {
     osBean = ManagementFactory.getPlatformMXBean(OperatingSystemMXBean.class);
     BorderPane toolbar = new BorderPane();
     toolbar.getStyleClass().add("master-toolbar");
+    StartupSplashOverlay.reportToHub("Creating the status bar and performance displays");
     statusBar = new JvnStatusBar("JVN Editor", buildInfo);
     statusBar.applyStatusBarPreferences(editorPreferences);
     statusBar.setProjectRoot(projectRoot);
@@ -2606,6 +2620,7 @@ public class EditorApp extends Application {
     filesTabs.getSelectionModel().selectedItemProperty().addListener((o, ov, nv) -> {
       updateContextForActiveTab();
     });
+    StartupSplashOverlay.reportToHub("Building workspace tabs");
     workspaceHubView = new EditorWorkspaceHubView();
     workspaceHubView.setWorkspaceRoot(resolveWorkspaceRoot());
     workspaceHubView.setCurrentProject(projectRoot);
@@ -2624,6 +2639,7 @@ public class EditorApp extends Application {
       filesTabs.getSelectionModel().select(tabWorkspaceHub);
     }
     root.setCenter(filesTabs);
+    StartupSplashOverlay.reportToHub("Setting up the inspector dock");
     inspectorView = new InspectorView(s -> status.setText(s));
     inspectorView.setCommandStack(commands);
     inspectorView.setMinWidth(280);
@@ -2641,6 +2657,7 @@ public class EditorApp extends Application {
     installAddTabBehavior(rightTabs, tabRightAdd, this::showRightAddMenu);
     rightTabs.setPrefWidth(360);
     installEmptySidebarAutoClose(rightTabs);
+    StartupSplashOverlay.reportToHub("Setting up Project Explorer");
     projView = new ProjectExplorerView();
     if (projectRoot != null) {
       projView.setRootDirectory(projectRoot);
@@ -2701,6 +2718,7 @@ public class EditorApp extends Application {
 
     Scene scene = new Scene(root, 1200, 800);
     // Load editor stylesheet (icons, theme, etc.)
+    StartupSplashOverlay.reportToHub("Applying the editor theme");
     EditorTheme.apply(scene);
     primaryStage.setScene(scene);
     primaryStage.setOnCloseRequest(e -> {

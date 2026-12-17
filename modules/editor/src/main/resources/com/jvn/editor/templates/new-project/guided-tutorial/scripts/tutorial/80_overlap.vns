@@ -1,0 +1,38 @@
+# Inspect overlapping entities
+@scenario tutorial_lesson_80
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[set tutorial_source scripts/scenes/postcard.jes]
+[set tutorial_excerpt paper]
+[set ui.dialogueFacet tutorial_workshop]
+workshop: {b}Inspect overlapping entities{/b}
+workshop: The paper, caption and stamp are separate draws. When their depths match, declaration order determines what covers the same pixels. Try covering the writing with the paper.
+> Start the exercise -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_demo
+exercise: Move the complete paper entity below the caption entity and above the stamp. Keep each pair of braces together.
+@label work
+> Run the scene -> run_scene
+> Compare the result -> compare
+> Read the instructions again -> lesson_demo
+> Leave this for later -> leave_lesson
+@label run_scene
+[jes push scripts/scenes/postcard.jes label compare]
+@label compare
+observation: The caption disappears behind the opaque paper; the stamp stays visible. Move the paper back to the beginning to recover the caption.
+> Finish and return to the map -> return_hub
+> Try another edit -> lesson_demo
+@label return_hub
+[if !tutorial_done_80]
+[flag tutorial_done_80]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[clear ui.dialogueFacet]
+[stage clear]
+[goto TutorialHub:skill_images_and_draw_order]
+[end]
