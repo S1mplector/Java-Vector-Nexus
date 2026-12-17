@@ -112,7 +112,11 @@ public class SwingLauncher {
     JPanel credit = new JPanel(new FlowLayout(FlowLayout.CENTER, 9, 8));
     credit.setName("jvn-settings-credit"); credit.setOpaque(false);
     JLabel prefix = new JLabel("Made with"); prefix.setForeground(Color.WHITE);
-    JLabel logo = new JLabel(new ImageIcon(com.jvn.branding.EngineBranding.logo().getScaledInstance(100, 50, Image.SCALE_SMOOTH)));
+    var mark = com.jvn.branding.EngineBranding.settingsLogo();
+    double scale = Math.min(100.0 / mark.getWidth(), 50.0 / mark.getHeight());
+    JLabel logo = new JLabel(new ImageIcon(mark.getScaledInstance(
+        Math.max(1, (int) Math.round(scale * mark.getWidth())),
+        Math.max(1, (int) Math.round(scale * mark.getHeight())), Image.SCALE_SMOOTH)));
     logo.getAccessibleContext().setAccessibleName("JVN");
     JLabel version = new JLabel("(" + com.jvn.branding.EngineBranding.version() + ")"); version.setForeground(Color.WHITE);
     credit.add(prefix); credit.add(logo); credit.add(version);

@@ -12,7 +12,7 @@ Choose a walkthrough for a direct explanation or a workshop to edit and run an e
 | Your first JES scene | JES scene construction → A postcard from scratch → Paper and ink → Draw the paper | Place the caption |
 | A gesture with timing and easing | Animation workshop → Build a timed gesture → Position and timing → Set an arrival mark | Compare easing curves |
 | A looping sprite | JES scene construction → Animated entities → Cells and playback → Cut a four-frame sheet | Play a named cycle |
-| A production check | Production workshops → Rehearse a release → Packaging and attribution | Check the Settings credit |
+| A production check | Production workshops → Rehearse a release → Packaging and attribution | Proof a custom Settings mark |
 | A room you can walk through | Interactive worlds → Build a walkable world → Tilemaps and collision | Tile triggers |
 | A Java extension | Java behind the dock → Read the dock painter → Call the dock from VNS | Paint inside the pencil lines |
 | A build for a friend | Shipping a desktop game → Pick a format → Decide who supplies Java | Test what players receive |

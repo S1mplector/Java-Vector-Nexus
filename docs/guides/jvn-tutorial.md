@@ -283,4 +283,4 @@ Find a lesson under the same branch name you see in the game. The number is the 
 | Rehearse a release → Runtime checks | 97. Listen for pause and resume | `97_audio_take.vns` | [Reference](../runtime/systems/audio-system.md) |
 | Rehearse a release → Runtime checks | 98. Check a saved branch value | `98_save_probe.vns` | [Reference](../scripting/vns/runtime/vns-save-system.md) |
 | Rehearse a release → Packaging and attribution | 99. Compare two distribution layouts | `99_artifact_diff.vns` | [Reference](../project-setup/release/build-system.md) |
-| Rehearse a release → Packaging and attribution | 100. Check the Settings credit | `100_credit_proof.vns` | [Reference](../project-setup/release/licensing.md) |
+| Rehearse a release → Packaging and attribution | 100. Proof a custom Settings mark | `100_credit_proof.vns` | [Reference](../project-setup/release/licensing.md) |

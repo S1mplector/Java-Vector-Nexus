@@ -1,4 +1,4 @@
-# Check the Settings credit
+# Proof a custom Settings mark
 @scenario tutorial_lesson_100
 @include /definitions/characters.vns
 @label start
@@ -7,20 +7,20 @@
 [bg room]
 [stage clear]
 [set tutorial_source scripts/tutorial/workbench.txt]
-[set tutorial_excerpt settings_credit]
+[set tutorial_excerpt custom_mark]
 [set ui.dialogueFacet tutorial_workshop]
-workshop: {b}Check the Settings credit{/b}
-workshop: JVN adds a built-in credit to Settings. Your layout must leave it visible and readable.
+workshop: {b}Proof a custom Settings mark{/b}
+workshop: The Settings credit may use a custom SVG. Keep JVN readable in order, and keep the visible lettering at 75% effective opacity or higher. Transparent space around the lettering is fine.
 > Start the exercise -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_demo
-exercise: Launch the exported game, open Settings and resize the window to the smallest supported size. Check each item in the list.
+exercise: Save the sample as assets/branding/jvn.svg in your project. Open Settings and inspect the actual credit at the smallest window size you support.
 @label work
 > Compare the result -> compare
 > Read the instructions again -> lesson_demo
 > Leave this for later -> leave_lesson
 @label compare
-observation: The JVN mark and engine version should remain visible. If a control overlaps the credit, adjust the layout and export again.
+observation: Read the letters against the footer and check the adjoining engine version. Parent opacity multiplies: 0.8 on the letters inside a 0.8 group gives just 64%.
 > Finish and return to the map -> return_hub
 > Try another edit -> lesson_demo
 @label return_hub

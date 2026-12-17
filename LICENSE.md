@@ -1,6 +1,6 @@
 # JVN Source-Available Attribution License
 
-Version 1.2 — 27 September 2026
+Version 1.3 — 30 November 2026
 
 Copyright (c) 2024–2026 S1mplector and respective JVN contributors.
 All rights reserved except as expressly granted below.
@@ -64,17 +64,19 @@ artwork, music, stories, assets, or plugins merely used with JVN.
 
 Every Playable You distribute or otherwise make available to another person
 must include a permanently accessible Settings menu displaying “Made with
-JVN (version)”, where “JVN” is the official bundled JVN SVG wordmark and
-“version” identifies the actual JVN engine version used by that Playable.
-For example, a release using JVN 0.7.0 displays “Made with [JVN logo] (0.7.0)”.
-The logo must also have the accessible text “JVN”.
+JVN (version)”, using the actual JVN engine version in the parentheses.
+You may use the bundled SVG, modify it in any style, or create your own
+wordmark. Players must be able to read the three letters “JVN” in that
+order at the displayed size. The lettering must have at least 75% effective
+opacity after any artwork, layer, and interface opacity settings are
+combined. Transparent backgrounds, decorative elements, and antialiased
+letter edges are permitted. Give the mark the accessible text “JVN”.
 
 The acknowledgement must be plainly visible within Settings without scrolling,
 legible at supported window sizes and display scales, and rendered with
-sufficient contrast on an opaque background. Access to Settings must be
-available through an ordinary, visible player-facing control. You must not
-remove, hide, obscure, crop, disable, replace, fade, conditionally suppress,
-or misrepresent this acknowledgement or the control that makes it accessible.
+sufficient contrast on an opaque Settings surface. Access to Settings must
+be available through an ordinary, visible player-facing control. Keep both
+the acknowledgement and the control visible and available to players.
 Project configuration, custom themes, scripts, plugins, overlays, and packaging
 changes must not defeat these requirements.
 
@@ -118,7 +120,8 @@ rights holders retain ownership of independently authored game material.
 Failure to provide attribution does not, by itself, assign ownership of a
 Playable or its independent content to S1mplector or any maintainer.
 
-Permission to use the JVN name and official wordmark is limited to truthful
+Permission to use the JVN name and wordmark, including custom artwork
+under Section 4, is limited to truthful
 attribution and identification of the Software. No endorsement, sponsorship,
 or unrelated trademark rights are granted.
 

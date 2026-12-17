@@ -25,9 +25,13 @@ public final class LicenseAcceptanceView {
     boolean implicitExit = javafx.application.Platform.isImplicitExit();
     javafx.application.Platform.setImplicitExit(false);
     try {
+      StartupSplashOverlay.reportToHub("Checking the developer license receipt");
       var terms = LicenseTerms.bundled(); var store = AcceptanceStore.local();
       if (store.status(terms).state() == AcceptanceStore.State.CURRENT) return true;
-      create(owner, LicenseTerms.applicationVersion(), store, terms, true).showAndWait();
+      Stage review = create(owner, LicenseTerms.applicationVersion(), store, terms, true);
+      review.addEventHandler(WindowEvent.WINDOW_SHOWN,
+          event -> StartupSplashOverlay.reportToHub("Waiting for your decision in the license window"));
+      review.showAndWait();
       return store.status(terms).state() == AcceptanceStore.State.CURRENT;
     } catch (Exception e) { error(owner, e); return false; }
     finally { javafx.application.Platform.setImplicitExit(implicitExit); }

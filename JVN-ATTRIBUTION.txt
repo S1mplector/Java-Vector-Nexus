@@ -1,18 +1,19 @@
 JVN GAME DISTRIBUTION NOTICE
-JVN Source-Available Attribution License, version 1.2
+JVN Source-Available Attribution License, version 1.3
 
 Every distributed desktop or mobile Playable covered by this license must show:
 
-    Made with [official JVN SVG logo] (actual engine version)
+    Made with [JVN wordmark] (actual engine version)
 
 The acknowledgement must remain plainly visible in the Settings menu without
 scrolling, with an opaque contrasting background and readable sizing. Settings
 must remain accessible through an ordinary visible control. The logo must have
-accessible text identifying JVN. Removing, hiding, replacing, cropping, fading,
-or disabling the credit or its Settings entry is prohibited. Splash screens and
-external notices do not replace the required Settings credit.
+accessible text identifying JVN. Use the bundled SVG, edit it freely, or draw
+your own. The letters JVN must remain readable in order at the displayed size,
+with at least 75% effective lettering opacity and sufficient contrast. Transparent
+backgrounds, decoration, and antialiased edges are allowed. Keep the Settings
+credit and its entry accessible. Other credits are supplementary.
 
-In a game built with JVN 0.10.1, Settings shows the official logo and (0.10.1).
 The version comes from the packaged engine. Official exports
 require current developer license acceptance and a final package-integrity check.
 Game players do not need a developer acceptance receipt.

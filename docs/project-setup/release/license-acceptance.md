@@ -15,7 +15,7 @@ that a game displays the required JVN credit. The acceptance system does not
 insert a watermark or put a developer's receipt, name, or private key into a
 game export. Exported games retain their separate license notices.
 
-The 0.10.x engine records its application version in new receipts. An existing verified receipt for License v1.2 and Terms v1.1 continues to satisfy the check.
+Each receipt records the application version and the exact documents accepted. Builds with License v1.3 require fresh acceptance when updating from v1.2. Historical receipts remain available.
 
 ## Review and accept
 

@@ -31,7 +31,7 @@ public final class RuntimeAttributionOverlay extends StackPane {
     settings.setId("jvn-runtime-settings");
     settings.setAccessibleText("Open game settings");
     settings.setStyle(SHORTCUT_STYLE);
-    var logo = new ImageView(SwingFXUtils.toFXImage(EngineBranding.logo(), null));
+    var logo = new ImageView(SwingFXUtils.toFXImage(EngineBranding.settingsLogo(), null));
     logo.setFitWidth(100); logo.setFitHeight(50); logo.setPreserveRatio(true);
     logo.setAccessibleText("JVN");
     Label prefix = new Label("Made with"); Label version = new Label("(" + EngineBranding.version() + ")");
