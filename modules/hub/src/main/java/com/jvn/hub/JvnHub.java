@@ -4434,12 +4434,12 @@ public final class JvnHub {
 
   private void runFastApp(String app, String label) {
     boolean installed = !isRunningFromSource() && Files.isRegularFile(projectRoot.resolve(".jvn-desktop/editor.args"));
+    List<String> prepared = installed ? installedAppCommand(app, label) : List.of();
+    if (installed && prepared.isEmpty()) return;
     if (!installed && System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win")) {
       runGradle(app.equals("runtime") ? ":runtime:run" : ":editor:run", label);
       return;
     }
-    List<String> prepared = installed ? installedAppCommand(app, label) : List.of();
-    if (installed && prepared.isEmpty()) return;
     if (!acquire(label)) return;
     List<String> cmd = new ArrayList<>();
     if (installed) {
