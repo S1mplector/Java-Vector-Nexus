@@ -52,7 +52,7 @@ public final class WhatsNewCatalog {
         "v0.11.0", "Open the installed Editor and preview visual novels offline.",
         List.of(
             new Section("Desktop launch", "The Hub includes the Editor and Runtime.", List.of(
-                "Start a VN preview without downloading Gradle dependencies.",
+                "Start a VN preview offline. Exporting a game may still need a connection.",
                 "Restart the Hub to repair a damaged desktop payload.")),
             new Section("Recover your work", "Review unsaved edits before restoring them.", List.of(
                 "Choose Open Recovery Draft in the File menu and use Save As to restore a copy.",
