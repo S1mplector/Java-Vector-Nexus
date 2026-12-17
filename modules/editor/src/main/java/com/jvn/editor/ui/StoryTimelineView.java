@@ -4,7 +4,6 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -16,7 +15,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
-import javafx.scene.control.TextArea;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
@@ -430,6 +428,8 @@ public class StoryTimelineView extends BorderPane {
     graphPane.getStyleClass().add("timeline-graph-pane");
 
     focusMode.setTooltip(new Tooltip("Show incoming and outgoing links instead of the full canvas"));
+    focusMode.selectedProperty().addListener((o, before, focused) ->
+        focusMode.setText(focused ? "Show canvas" : "Focus"));
     focusMode.setOnAction(e -> {
       choseMode = true;
       if (!focusMode.isSelected()) javafx.application.Platform.runLater(() -> {
@@ -524,6 +524,7 @@ public class StoryTimelineView extends BorderPane {
     Button bFit = iconButton("Fit", SidebarToolIcon.rectSelect(), e -> zoomToFit());
     Button bValidate = iconButton("Validate", SidebarToolIcon.check(), e -> validate());
     bOpen.disableProperty().bind(bRun.disableProperty());
+    bRun.setTooltip(new Tooltip("Launch the selected arc at its entry label. See Live for game memory and cached assets."));
     SidebarToolLayout.filter(tfSearch, "Find arc");
     tfSearch.setAccessibleText("Find arc");
     tfSearch.setTooltip(new Tooltip("Find and highlight story arcs by name"));
@@ -998,6 +999,7 @@ public class StoryTimelineView extends BorderPane {
   private void focusArc(Arc arc) {
     String cluster = clusterFilter.getValue();
     if (cluster != null && !cluster.equals("All") && !cluster.equals(arc.cluster)) clusterFilter.setValue("All");
+    if (arc.cluster != null) graph.revealCluster(arc.cluster);
     arcs.getSelectionModel().select(arc);
     arcs.scrollTo(arc);
     centerGraphAt(arc.x + StoryGraphPane.nodeWidthForArc(arc) / 2,

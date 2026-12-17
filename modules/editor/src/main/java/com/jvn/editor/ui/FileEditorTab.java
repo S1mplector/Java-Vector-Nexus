@@ -499,6 +499,10 @@ public class FileEditorTab extends BorderPane {
   public Kind getKind() { return kind; }
   public File getFile() { return file; }
 
+  public void observeStoryGame(File root, RunConsoleView console, String launch) {
+    if (timelineView != null && root.equals(projectRoot)) timelineView.observeGame(console, launch);
+  }
+
   public void setStoryMapActions(Consumer<StoryTimelineView.Arc> open, Consumer<StoryTimelineView.Arc> run) {
     if (timelineView == null) return;
     timelineView.setOnOpenArc(open);

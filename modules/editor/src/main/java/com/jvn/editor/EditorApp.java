@@ -209,8 +209,8 @@ public class EditorApp extends Application {
   private TrashmanView trashmanView;
   private StoryTimelineView timelineView;
   private java.lang.ref.WeakReference<RunConsoleView> latestGame = new java.lang.ref.WeakReference<>(null);
-  private File latestGameRoot;
-  private String latestGameEntry;
+  private @Nullable File latestGameRoot;
+  private String latestGameEntry = "";
   private VnsDiagnosticsView vnsDiagnosticsView;
   private VnsFlowMapView vnsFlowMapView;
   private VnsTimelineOutlineView vnsTimelineOutlineView;
@@ -631,7 +631,7 @@ public class EditorApp extends Application {
     runGradle(root, task, args, title, targetName, null);
   }
 
-  private RunConsoleView runGradle(File root, String task, String[] args, String title, String targetName,
+  private @Nullable RunConsoleView runGradle(File root, String task, String[] args, String title, String targetName,
                          java.util.function.IntConsumer completion) {
     boolean windows = System.getProperty("os.name", "").toLowerCase().contains("win");
     File gradlew = new File(root, windows ? "gradlew.bat" : "gradlew");
@@ -756,6 +756,11 @@ public class EditorApp extends Application {
     latestGameEntry = (runtimeScript == null || runtimeScript.isBlank() ? root.getName() : runtimeScript)
         + (entryLabel == null || entryLabel.isBlank() ? "" : " @" + entryLabel);
     if (timelineView != null && root.equals(projectRoot)) timelineView.observeGame(console, latestGameEntry);
+    if (filesTabs != null) {
+      for (Tab tab : filesTabs.getTabs()) {
+        if (tab.getContent() instanceof FileEditorTab editor) editor.observeStoryGame(root, console, latestGameEntry);
+      }
+    }
     status.setText("Launching runtime: " + root.getName());
   }
 
@@ -4250,7 +4255,11 @@ public class EditorApp extends Application {
     // Create new tab
     FileEditorTab editor = new FileEditorTab(f);
     editor.setStoryMapActions(this::openTimelineArc, this::runTimelineArc);
-    if (projectRoot != null) editor.setProjectRoot(projectRoot);
+    if (projectRoot != null) {
+      editor.setProjectRoot(projectRoot);
+      var game = latestGame.get();
+      if (game != null && projectRoot.equals(latestGameRoot)) editor.observeStoryGame(projectRoot, game, latestGameEntry);
+    }
     editor.setCodeEditorFontSize(editorPreferences.getCodeEditorFontSize());
     editor.setVnsAuthoringPreferences(
         editorPreferences.isVnsWordWrapByDefault(),

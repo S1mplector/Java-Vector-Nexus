@@ -47,7 +47,7 @@ class SidebarToolLayoutFxTest {
         var focus = map.lookupAll(".toggle-button").stream()
             .filter(javafx.scene.control.ToggleButton.class::isInstance)
             .map(javafx.scene.control.ToggleButton.class::cast)
-            .filter(b -> "Focus".equals(b.getText())).findFirst().orElseThrow();
+            .filter(b -> "Show canvas".equals(b.getText())).findFirst().orElseThrow();
         assertTrue(focus.isSelected());
         var connections = (javafx.scene.control.ListView<?>) map.lookupAll(".timeline-list").stream()
             .filter(n -> "Arc connections".equals(n.getAccessibleText())).findFirst().orElseThrow();

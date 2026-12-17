@@ -385,6 +385,10 @@ public class StoryGraphPane extends Pane {
 
   public String getFilterCluster() { return filterCluster; }
 
+  void revealCluster(String cluster) {
+    if (collapsedClusters.remove(cluster)) refresh();
+  }
+
   public void toggleClusterCollapse(String cluster) {
     if (cluster == null || cluster.isBlank()) return;
     if (collapsedClusters.contains(cluster)) {
