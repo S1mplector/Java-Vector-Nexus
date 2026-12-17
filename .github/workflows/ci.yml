@@ -35,18 +35,21 @@ jobs:
         run: chmod +x gradlew jvnw scripts/*.sh
       - name: Run contributor verification
         run: ./scripts/verify-contribution.sh
-      - name: Exercise the editor Build view on a virtual display
+      - name: Exercise desktop editing and the Build view on a virtual display
         run: |
-          xvfb-run -a ./gradlew :editor:test --tests com.jvn.editor.ui.GameBuildPublisherViewFxTest
+          xvfb-run -a ./gradlew :editor:test \
+            --tests com.jvn.editor.ui.GameBuildPublisherViewFxTest \
+            --tests com.jvn.editor.ui.DesktopJourneyTest
           python3 - <<'PY'
           from pathlib import Path
           from xml.etree import ElementTree
-          report, = Path(".").rglob("TEST-com.jvn.editor.ui.GameBuildPublisherViewFxTest.xml")
-          suite = ElementTree.parse(report).getroot()
-          cases = suite.findall("testcase")
-          if not cases or any(case.find("skipped") is not None for case in cases):
-              raise SystemExit("Build view verification requires all JavaFX tests to execute.")
-          print(f"Passed {len(cases)} editor Build view tests on the virtual display.")
+          for name in ("GameBuildPublisherViewFxTest", "DesktopJourneyTest"):
+              report, = Path(".").rglob(f"TEST-com.jvn.editor.ui.{name}.xml")
+              suite = ElementTree.parse(report).getroot()
+              cases = suite.findall("testcase")
+              if not cases or any(case.find("skipped") is not None for case in cases):
+                  raise SystemExit(f"{name} requires every JavaFX test to execute.")
+              print(f"Passed {len(cases)} tests in {name} on the virtual display.")
           PY
       - name: Upload test and problem reports
         if: failure()
