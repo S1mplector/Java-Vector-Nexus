@@ -1602,7 +1602,20 @@ public class EditorApp extends Application {
         miOpenVns,
         miOpenTextFile);
     Menu menuFileSave = new Menu("Save");
-    menuFileSave.getItems().addAll(miSave, miSaveAs, miSaveAllTabs);
+    MenuItem recoverDraft = new MenuItem("Open Recovery Draft…");
+    recoverDraft.setOnAction(event -> {
+      java.nio.file.Path folder = com.jvn.editor.ui.EditorDrafts.directory();
+      if (!java.nio.file.Files.isDirectory(folder)) {
+        status.setText("No recovery drafts available.");
+        return;
+      }
+      javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
+      chooser.setTitle("Open a recovery copy, then use Save As to restore it");
+      chooser.setInitialDirectory(folder.toFile());
+      File copy = chooser.showOpenDialog(primaryStage);
+      if (copy != null) openFile(copy);
+    });
+    menuFileSave.getItems().addAll(miSave, miSaveAs, miSaveAllTabs, recoverDraft);
     Menu menuFileCurrent = new Menu("Current File");
     menuFileCurrent.getItems().addAll(miRevealActiveFile, miCopyActiveFilePath);
     Menu menuFileClose = new Menu("Close");
@@ -2747,6 +2760,7 @@ public class EditorApp extends Application {
     timer = new AnimationTimer() {
       long last = -1;
       long lastTabDirtyRefreshNs = -1;
+      long lastDraftNs = -1;
       @Override public void handle(long now) {
         if (last < 0) { last = now; return; }
         if (minFrameIntervalNs > 0 && now - last < minFrameIntervalNs) return;
@@ -2768,6 +2782,12 @@ public class EditorApp extends Application {
         if (lastTabDirtyRefreshNs < 0
             || now - lastTabDirtyRefreshNs >= TAB_DIRTY_REFRESH_INTERVAL_NS) {
           lastTabDirtyRefreshNs = now;
+          if (filesTabs != null && (lastDraftNs < 0 || now - lastDraftNs >= 15_000_000_000L)) {
+            lastDraftNs = now;
+            for (Tab tab : filesTabs.getTabs()) {
+              if (tab.getContent() instanceof FileEditorTab document) document.checkpointDraft();
+            }
+          }
           refreshTabDirtyIndicators();
         }
         if (fps != null) {
@@ -4052,7 +4072,10 @@ public class EditorApp extends Application {
         EditorDialogs.ActionSpec.danger("discard", "Discard", null),
         EditorDialogs.ActionSpec.accent("save", "Save", null));
     if (result.isEmpty() || "cancel".equals(result.get())) return false;
-    if ("discard".equals(result.get())) return true;
+    if ("discard".equals(result.get())) {
+      ft.discardDraft();
+      return true;
+    }
     File f = ft.getFile();
     if (f == null) return false;
     ft.saveTo(f);

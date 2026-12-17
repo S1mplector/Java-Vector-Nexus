@@ -24,6 +24,9 @@ public final class VnSaveMigration {
     boolean changed = false;
 
     int version = data.getSchemaVersion();
+    if (version > CURRENT_SCHEMA_VERSION) {
+      throw new IllegalArgumentException("Unsupported newer save schema " + version);
+    }
     if (version <= 0) {
       version = LEGACY_SCHEMA_VERSION;
       data.setSchemaVersion(version);
