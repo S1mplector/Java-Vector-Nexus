@@ -116,15 +116,17 @@ public class StoryGraphPane extends Pane {
 
       Color edge = accent == null ? Color.web("#5c6b84") : accent.interpolate(Color.WHITE, 0.36);
       Color fill = accent == null ? Color.web("#223042") : Color.color(accent.getRed(), accent.getGreen(), accent.getBlue(), 0.22);
-      Color band = accent == null ? Color.web("#2a3d55", 0.30) : Color.color(accent.getRed(), accent.getGreen(), accent.getBlue(), 0.28);
 
       rect = new Rectangle(cardWidth, cardHeight, fill);
+      rect.getStyleClass().add("story-node");
       rect.setArcWidth(16);
       rect.setArcHeight(16);
       rect.setStroke(edge);
       rect.setStrokeWidth(1.35);
 
-      headerTint = new Rectangle(cardWidth, 22, band);
+      headerTint = new Rectangle(cardWidth - 24, 3, edge);
+      headerTint.setLayoutX(12);
+      headerTint.setLayoutY(2);
       headerTint.setArcWidth(16);
       headerTint.setArcHeight(16);
       headerTint.setMouseTransparent(true);
@@ -132,14 +134,16 @@ public class StoryGraphPane extends Pane {
       title = new Text(ellipsize(nodeTitle(arc), denseDefault ? 22 : 24));
       title.setFont(Font.font("System", FontWeight.SEMI_BOLD, 14));
       title.setFill(Color.web("#edf3ff"));
-      title.setLayoutX(14);
+      title.getStyleClass().add("story-node-title");
+      title.setLayoutX(19);
       title.setLayoutY(28);
       title.setMouseTransparent(true);
 
       subtitle = new Text(ellipsize(nodeSubtitle(arc), denseDefault ? 22 : 28));
       subtitle.setFont(Font.font("System", 10.5));
       subtitle.setFill(Color.web("#b4bfd3"));
-      subtitle.setLayoutX(14);
+      subtitle.getStyleClass().add("story-node-detail");
+      subtitle.setLayoutX(19);
       subtitle.setLayoutY(46);
       subtitle.setMouseTransparent(true);
 
@@ -147,9 +151,12 @@ public class StoryGraphPane extends Pane {
       priorityText = new Text(badge);
       priorityText.setFont(Font.font("System", FontWeight.BOLD, 10));
       priorityText.setFill(Color.web("#eff7ff"));
+      priorityText.getStyleClass().add("story-priority");
       priorityText.setMouseTransparent(true);
       double badgeTextWidth = Math.max(14.0, badge.length() * 6.8);
       double badgeWidth = badge.isBlank() ? 0.0 : badgeTextWidth + 14.0;
+      fitText(title, cardWidth - 38 - badgeWidth);
+      fitText(subtitle, cardWidth - 38);
       priorityBadge = new Rectangle(badgeWidth, badge.isBlank() ? 0.0 : 18.0);
       priorityBadge.setArcWidth(999);
       priorityBadge.setArcHeight(999);
@@ -193,6 +200,12 @@ public class StoryGraphPane extends Pane {
       outHandle.setOnMouseExited(e -> highlightHandle(outHandle, false));
     }
 
+    private static void fitText(Text text, double width) {
+      String raw = text.getText();
+      for (int end = raw.length() - 1; end > 0 && text.getLayoutBounds().getWidth() > width; end--)
+        text.setText(raw.substring(0, end) + "…");
+    }
+
     double centerX() { return getLayoutX() + cardWidth * 0.5; }
     double centerY() { return getLayoutY() + cardHeight * 0.5; }
 
@@ -213,7 +226,7 @@ public class StoryGraphPane extends Pane {
       } else {
         rect.setEffect(null);
       }
-      title.setFill(selected ? Color.web("#f7fbff") : Color.web("#edf3ff"));
+      rect.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("selected"), selected);
       boolean showSubtitle = revealDetail && !nn(subtitle.getText()).isBlank();
       subtitle.setVisible(showSubtitle);
       subtitle.setOpacity(showSubtitle ? (selected ? 0.98 : (highlighted ? 0.90 : 0.78)) : 0.0);
@@ -849,6 +862,7 @@ public class StoryGraphPane extends Pane {
       Text label = new Text(ellipsize(clusterLabel, 26));
       label.setFont(Font.font("System", FontWeight.BOLD, 13));
       label.setFill(base.interpolate(Color.WHITE, 0.72));
+      label.getStyleClass().add("story-node-title");
       label.setX(headerChip.getX() + 12);
       label.setY(headerChip.getY() + 15.2);
 
@@ -901,9 +915,9 @@ public class StoryGraphPane extends Pane {
                          StoryTimelineView.Link link,
                          LinkLayoutMetrics metrics) {
     double sx = from.getLayoutX() + from.outHandle.getCenterX();
-    double sy = from.getLayoutY() + from.outHandle.getCenterY() + fanOffset(metrics.outIndex(), metrics.outCount(), 10.0);
+    double sy = from.getLayoutY() + from.outHandle.getCenterY() + fanOffset(metrics.outIndex(), metrics.outCount(), Math.min(10.0, 40.0 / metrics.outCount()));
     double ex = to.getLayoutX() + to.inHandle.getCenterX();
-    double ey = to.getLayoutY() + to.inHandle.getCenterY() + fanOffset(metrics.inIndex(), metrics.inCount(), 10.0);
+    double ey = to.getLayoutY() + to.inHandle.getCenterY() + fanOffset(metrics.inIndex(), metrics.inCount(), Math.min(10.0, 40.0 / metrics.inCount()));
 
     double dx = ex - sx;
     double direction = dx >= 0 ? 1.0 : -1.0;
@@ -1146,8 +1160,17 @@ public class StoryGraphPane extends Pane {
     }
   }
 
+  private Set<String> routeNodes = Set.of();
+  private Set<StoryTimelineView.Link> routeSteps = Set.of();
+
+  void showRoute(StoryRoutes.Result route) {
+    routeNodes = route == null ? Set.of() : Set.copyOf(route.names());
+    routeSteps = route == null ? Set.of() : Set.copyOf(route.steps());
+    applySelectionAndHighlightState();
+  }
+
   private void applySelectionAndHighlightState() {
-    boolean focusMode = hasFocusContext();
+    boolean focusMode = !routeNodes.isEmpty() || hasFocusContext();
     Set<String> focusArcs = collectFocusArcNames();
     Set<String> relatedArcs = expandRelatedArcNames(focusArcs);
     for (Map.Entry<String, NodeView> entry : nodeMap.entrySet()) {
@@ -1155,8 +1178,8 @@ public class StoryGraphPane extends Pane {
       boolean selected = selectedArcName != null && selectedArcName.equals(entry.getKey());
       boolean hovered = hoveredArcName != null && hoveredArcName.equals(entry.getKey());
       boolean matched = matchesHighlight(arc);
-      boolean focused = focusArcs.contains(entry.getKey());
-      boolean related = selected || hovered || matched || relatedArcs.contains(entry.getKey());
+      boolean focused = routeNodes.contains(entry.getKey()) || focusArcs.contains(entry.getKey());
+      boolean related = focused || selected || hovered || matched || (routeNodes.isEmpty() && relatedArcs.contains(entry.getKey()));
       boolean highlighted = matched || hovered || focused;
       boolean deemphasized = focusMode && !related;
       boolean revealDetail = !denseMode || selected || hovered || matched || focused;
@@ -1165,13 +1188,13 @@ public class StoryGraphPane extends Pane {
     for (Group group : linkViews) {
       Object raw = group.getProperties().get("link");
       if (!(raw instanceof StoryTimelineView.Link link)) continue;
-      boolean selected = selectedLinkKey != null && selectedLinkKey.equals(linkKey(link));
+      boolean selected = routeSteps.contains(link) || (selectedLinkKey != null && selectedLinkKey.equals(linkKey(link)));
       boolean hovered = hoveredLinkKey != null && hoveredLinkKey.equals(linkKey(link));
       boolean touchesSelectedArc = touchesArc(link, selectedArcName);
       boolean touchesHoveredArc = touchesArc(link, hoveredArcName);
-      boolean highlighted = matchesHighlight(link) || touchesSelectedArc || touchesHoveredArc || hovered;
+      boolean highlighted = matchesHighlight(link) || (routeSteps.isEmpty() && touchesSelectedArc) || touchesHoveredArc || hovered;
       Group chip = group.getProperties().get("chip") instanceof Group value ? value : null;
-      boolean showChip = chip != null && (selected || hovered || touchesSelectedArc || touchesHoveredArc || matchesHighlight(link));
+      boolean showChip = chip != null && (selected || hovered || (!denseMode && (touchesSelectedArc || touchesHoveredArc)) || matchesHighlight(link));
       for (Node child : group.getChildren()) {
         if (child instanceof CubicCurve curve) {
           curve.setStrokeWidth(selected ? 2.3 : (highlighted ? 1.75 : 0.95));
@@ -1191,7 +1214,7 @@ public class StoryGraphPane extends Pane {
     return visibleArcs().stream().filter(this::matchesHighlight).toList();
   }
 
-  private boolean matchesHighlight(StoryTimelineView.Arc arc) {
+  boolean matchesHighlight(StoryTimelineView.Arc arc) {
     if (arc == null) return false;
     if (highlightTerm == null || highlightTerm.isBlank()) return false;
     return nn(arc.name).toLowerCase(Locale.ROOT).contains(highlightTerm)
@@ -1224,7 +1247,7 @@ public class StoryGraphPane extends Pane {
     for (Group group : linkViews) {
       Object raw = group.getProperties().get("link");
       if (!(raw instanceof StoryTimelineView.Link link)) continue;
-      boolean selected = selectedLinkKey != null && selectedLinkKey.equals(linkKey(link));
+      boolean selected = routeSteps.contains(link) || (selectedLinkKey != null && selectedLinkKey.equals(linkKey(link)));
       boolean hovered = hoveredLinkKey != null && hoveredLinkKey.equals(linkKey(link));
       boolean matched = matchesHighlight(link);
       if (selected || hovered || matched) {

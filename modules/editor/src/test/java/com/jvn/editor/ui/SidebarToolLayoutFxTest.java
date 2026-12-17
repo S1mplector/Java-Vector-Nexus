@@ -28,6 +28,48 @@ import org.junit.jupiter.api.extension.ExtendWith;
 @ExtendWith(FxToolkitExtension.class)
 class SidebarToolLayoutFxTest {
   @Test
+  void largeMapsOpenInFocusAndPreserveUnresolvedArcs(@org.junit.jupiter.api.io.TempDir java.nio.file.Path root)
+      throws Exception {
+    var text = new StringBuilder("arc Hub tags \"entry\" at 10,20\n");
+    for (int i = 1; i <= 15; i++) {
+      text.append("arc Lesson" + i + " script \"missing.vns\" at 300," + i * 80 + "\n");
+      text.append("link Hub:choose_" + i + " -> Lesson" + i + ":start\n");
+    }
+    var file = java.nio.file.Files.writeString(root.resolve("story.storymap"), text);
+    for (String theme : List.of("editor.css", "editor-light.css")) {
+      FxToolkit.runFx(() -> {
+        var map = new StoryTimelineView();
+        map.setProjectMap(root.toFile(), file.toFile());
+        Scene scene = new Scene(map, 320, 740);
+        scene.getStylesheets().add(getClass().getResource("/com/jvn/editor/" + theme).toExternalForm());
+        map.applyCss();
+        map.layout();
+        var focus = map.lookupAll(".toggle-button").stream()
+            .filter(javafx.scene.control.ToggleButton.class::isInstance)
+            .map(javafx.scene.control.ToggleButton.class::cast)
+            .filter(b -> "Focus".equals(b.getText())).findFirst().orElseThrow();
+        assertTrue(focus.isSelected());
+        var connections = (javafx.scene.control.ListView<?>) map.lookupAll(".timeline-list").stream()
+            .filter(n -> "Arc connections".equals(n.getAccessibleText())).findFirst().orElseThrow();
+        assertEquals(15, connections.getItems().size());
+        var search = (TextField) map.lookup(".sidebar-tool-search-field");
+        search.setText("Lesson15");
+        assertEquals(1, connections.getItems().size());
+        search.fireEvent(new javafx.event.ActionEvent());
+        search.clear();
+        assertEquals(1, connections.getItems().size());
+        focus.fire();
+        map.layout();
+        assertTrue(map.lookup(".timeline-graph-pane").isVisible());
+        assertEquals(16, map.getArcs().size());
+        assertEquals(text.toString(), java.nio.file.Files.readString(file));
+        scene.setRoot(new Region());
+        return null;
+      });
+    }
+  }
+
+  @Test
   void everyToolUsesTheSameHeadingAndKeyboardHelpInBothThemes() throws Exception {
     for (String theme : List.of("editor.css", "editor-light.css")) {
       FxToolkit.runFx(() -> {

@@ -721,3 +721,23 @@
   -fx-background-color: -jvn-aero-selected;
   -fx-border-color: -jvn-aero-focus;
 }
+
+/* Story navigation uses the same palette as the surrounding dock. */
+.story-map-canvas .story-node { -fx-fill: -jvn-aero-field; }
+.story-map-canvas .story-node:selected { -fx-fill: -jvn-aero-surface; }
+.story-map-canvas .story-node-title { -fx-fill: -jvn-aero-text; }
+.story-map-canvas .story-node-detail { -fx-fill: -jvn-aero-muted; }
+.story-map-canvas .story-priority { -fx-fill: #111820; }
+.timeline-list .list-cell:filled { -fx-padding: 5 8; -fx-cursor: hand; }
+.timeline-list .story-step {
+  -fx-text-fill: -jvn-aero-text;
+  -fx-background-color: -jvn-aero-field;
+  -fx-background-radius: 12;
+  -fx-alignment: center;
+  -fx-min-width: 24;
+  -fx-min-height: 24;
+  -fx-font-size: 11px;
+  -fx-font-weight: bold;
+}
+.timeline-lists-tabs > .tab-header-area .tab { -fx-padding: 4 6; }
+.sidebar-tool-root .story-zoom .button { -fx-padding: 3 6; -fx-min-width: 24; }

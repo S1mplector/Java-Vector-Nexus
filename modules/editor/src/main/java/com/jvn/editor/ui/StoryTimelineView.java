@@ -119,7 +119,7 @@ public class StoryTimelineView extends BorderPane {
         dupNames.add(arcName);
       }
       File f = resolveFile(a.script);
-      if (f == null || !f.exists()) {
+      if (f == null || !f.isFile()) {
         sb.append("Missing script for arc '").append(a.name).append("': ").append(a.script).append("\n");
         continue;
       }
@@ -154,7 +154,7 @@ public class StoryTimelineView extends BorderPane {
       Arc ta = findArc(l.toArc);
       if (ta == null) { sb.append("Link to unknown arc: ").append(l.toArc).append("\n"); continue; }
       File f = resolveFile(ta.script);
-      if (f == null || !f.exists()) { sb.append("Link target arc script missing: ").append(ta.script).append("\n"); continue; }
+      if (f == null || !f.isFile()) { sb.append("Link target arc script missing: ").append(ta.script).append("\n"); continue; }
       String lab = (l.toLabel != null && !l.toLabel.isBlank()) ? l.toLabel : ta.entryLabel;
       if (lab != null && !lab.isBlank()) {
         sb.append(validateLabel(
@@ -321,7 +321,18 @@ public class StoryTimelineView extends BorderPane {
   private final StoryGraphPane graph = new StoryGraphPane();
   private final ScrollPane graphScroll = new ScrollPane(new javafx.scene.Group(graph));
   private final Label graphHint = new Label("Add an arc or drag a .vns script here to start your story map.");
-  private static final double MIN_ZOOM = 0.6;
+  private final StoryRuntimePane runtime = new StoryRuntimePane();
+  public void observeGame(RunConsoleView console, String launch) { runtime.observe(console, launch); }
+
+  private final TextField tfSearch = new TextField();
+  private final StoryExplorer explorer = new StoryExplorer(graph, arc -> {
+    tfSearch.clear();
+    focusArc(arc);
+  });
+  private final ToggleButton focusMode = new ToggleButton("Focus");
+  private final Button scale = new Button("100%");
+  private boolean choseMode;
+  private static final double MIN_ZOOM = 0.025;
   private static final double MAX_ZOOM = 2.0;
   private double zoomLevel = 1.0;
   private boolean focusOnLoad;
@@ -352,23 +363,17 @@ public class StoryTimelineView extends BorderPane {
         super.updateItem(a, empty);
         if (empty || a == null) {
           setText(null);
+          setTooltip(null);
           return;
         }
-        StringBuilder sb = new StringBuilder();
-        sb.append(nn(a.name));
-        if (a.priority != 0) sb.append("  p").append(a.priority);
-        if (a.cluster != null && !a.cluster.isBlank()) sb.append("  #").append(a.cluster);
-        if (a.tags != null && !a.tags.isBlank()) sb.append("  [").append(a.tags).append("]");
-        sb.append("  [").append(nn(a.script));
-        if (a.entryLabel != null && !a.entryLabel.isBlank()) sb.append(" :: ").append(a.entryLabel);
-        sb.append("]");
-        setText(sb.toString());
+        setText(nn(a.name) + (nn(a.cluster).isBlank() ? "" : "   ·   " + a.cluster));
+        setTooltip(new Tooltip(formatEndpoint(a.script, a.entryLabel) + "\n" + nn(a.tags)));
       }
     });
     links.setCellFactory(v -> new ListCell<>() {
       @Override protected void updateItem(Link l, boolean empty) {
         super.updateItem(l, empty);
-        setText(empty || l == null ? null : formatEndpoint(l.fromArc, l.fromLabel) + "  ->  " + formatEndpoint(l.toArc, l.toLabel));
+        setText(empty || l == null ? null : formatEndpoint(l.fromArc, l.fromLabel) + "  →  " + formatEndpoint(l.toArc, l.toLabel));
       }
     });
     arcs.setPlaceholder(new Label("No arcs yet."));
@@ -424,6 +429,42 @@ public class StoryTimelineView extends BorderPane {
     StackPane graphPane = new StackPane(graphScroll, graphHint);
     graphPane.getStyleClass().add("timeline-graph-pane");
 
+    focusMode.setTooltip(new Tooltip("Show incoming and outgoing links instead of the full canvas"));
+    focusMode.setOnAction(e -> {
+      choseMode = true;
+      if (!focusMode.isSelected()) javafx.application.Platform.runLater(() -> {
+        Arc selected = arcs.getSelectionModel().getSelectedItem();
+        if (selected != null) focusArc(selected);
+      });
+    });
+    var minus = new Button("−");
+    var plus = new Button("+");
+    minus.setAccessibleText("Zoom out");
+    plus.setAccessibleText("Zoom in");
+    minus.setOnAction(e -> setGraphZoom(zoomLevel / 1.25));
+    plus.setOnAction(e -> setGraphZoom(zoomLevel * 1.25));
+    scale.setTooltip(new Tooltip("Reset zoom"));
+    scale.setOnAction(e -> setGraphZoom(1));
+    var fit = new Button("Fit");
+    fit.setOnAction(e -> zoomToFit());
+    var zoom = new HBox(3, minus, scale, plus, fit);
+    zoom.getStyleClass().add("story-zoom");
+    zoom.visibleProperty().bind(focusMode.selectedProperty().not());
+    zoom.managedProperty().bind(zoom.visibleProperty());
+    var spacer = new Region();
+    HBox.setHgrow(spacer, Priority.ALWAYS);
+    var navigation = new HBox(4, focusMode, spacer, zoom);
+    navigation.setPadding(new Insets(4, 6, 4, 6));
+    graphPane.visibleProperty().bind(focusMode.selectedProperty().not());
+    graphPane.managedProperty().bind(graphPane.visibleProperty());
+    explorer.focus.visibleProperty().bind(focusMode.selectedProperty());
+    explorer.focus.managedProperty().bind(explorer.focus.visibleProperty());
+    var surface = new StackPane(graphPane, explorer.focus);
+    VBox.setVgrow(surface, Priority.ALWAYS);
+    var viewer = new VBox(navigation, surface);
+    viewer.setMinSize(0, 0);
+    surface.setMinSize(0, 0);
+
     // Bottom tabs
     TabPane listTabs = new TabPane();
     listTabs.getStyleClass().add("timeline-lists-tabs");
@@ -431,7 +472,11 @@ public class StoryTimelineView extends BorderPane {
     arcsTab.setClosable(false);
     Tab linksTab = new Tab("Links", links);
     linksTab.setClosable(false);
-    listTabs.getTabs().addAll(arcsTab, linksTab);
+    var analysis = new Tab("Routes", explorer.routes);
+    analysis.selectedProperty().addListener((o, before, active) -> explorer.showAnalysis(active));
+    listTabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+    listTabs.getTabs().addAll(analysis, arcsTab, linksTab, new Tab("Live", runtime));
+    listTabs.setMinWidth(0);
     listTabs.setMinHeight(170);
     listTabs.setPrefHeight(220);
 
@@ -439,8 +484,8 @@ public class StoryTimelineView extends BorderPane {
     SplitPane rootSplit = new SplitPane();
     rootSplit.getStyleClass().add("sidebar-tool-split");
     rootSplit.setOrientation(javafx.geometry.Orientation.VERTICAL);
-    rootSplit.getItems().addAll(graphPane, listTabs);
-    rootSplit.setDividerPositions(0.76);
+    rootSplit.getItems().addAll(viewer, listTabs);
+    rootSplit.setDividerPositions(0.58);
     setCenter(rootSplit);
 
     // Toolbar
@@ -451,7 +496,7 @@ public class StoryTimelineView extends BorderPane {
     Button bDelete = iconButton("Delete", SidebarToolIcon.delete(), e -> deleteSelected());
     Button bCopyGoto = iconButton("Copy Goto", SidebarToolIcon.copy(), e -> copyGoto());
     Button bRefresh = iconButton("Refresh", SidebarToolIcon.refresh(), e -> syncFromDisk(true));
-    Button bAuto = iconButton("Auto Layout", SidebarToolIcon.auto(), e -> { graph.autoLayout(); onGraphChanged(); });
+    Button bAuto = iconButton("Auto Layout", SidebarToolIcon.auto(), e -> { graph.autoLayout(); onGraphChanged(); zoomToFit(); });
     Button bRun = iconButton("Run entry", AeroIcon.runProject(18), e -> runSelectedArc());
     bRun.disableProperty().bind(arcs.getSelectionModel().selectedItemProperty().isNull());
     var routes = new javafx.scene.control.MenuButton("Connections", AeroIcon.of(AeroIcon.Kind.LABEL_FLOW, 18));
@@ -478,12 +523,15 @@ public class StoryTimelineView extends BorderPane {
     });
     Button bFit = iconButton("Fit", SidebarToolIcon.rectSelect(), e -> zoomToFit());
     Button bValidate = iconButton("Validate", SidebarToolIcon.check(), e -> validate());
-    TextField tfSearch = new TextField();
+    bOpen.disableProperty().bind(bRun.disableProperty());
     SidebarToolLayout.filter(tfSearch, "Find arc");
     tfSearch.setAccessibleText("Find arc");
     tfSearch.setTooltip(new Tooltip("Find and highlight story arcs by name"));
     tfSearch.setMinWidth(72);
-    tfSearch.textProperty().addListener((o, ov, nv) -> graph.highlight(nv));
+    tfSearch.textProperty().addListener((o, ov, nv) -> {
+      graph.highlight(nv);
+      explorer.filter(nv, graph.getFilterCluster());
+    });
     HBox.setHgrow(tfSearch, Priority.ALWAYS);
     tfSearch.setOnAction(e -> {
       List<Arc> matches = graph.searchMatches();
@@ -498,7 +546,7 @@ public class StoryTimelineView extends BorderPane {
     bOpen.setTooltip(new Tooltip("Open selected arc script"));
     bDelete.setTooltip(new Tooltip("Delete selected arc or link"));
     bCopyGoto.setTooltip(new Tooltip("Copy [goto arc:label] snippet"));
-    bRefresh.setTooltip(new Tooltip("Reload the story map and remove links to deleted scripts"));
+    bRefresh.setTooltip(new Tooltip("Reload the map from disk. Validate to find missing scripts and labels."));
     bAuto.setTooltip(new Tooltip("Auto-arrange arc nodes"));
     bFit.setTooltip(new Tooltip("Fit graph to viewport"));
     bValidate.setTooltip(new Tooltip("Validate scripts and entry labels"));
@@ -511,6 +559,7 @@ public class StoryTimelineView extends BorderPane {
     clusterFilter.setTooltip(new Tooltip("Filter story arcs by cluster"));
     clusterFilter.valueProperty().addListener((o,ov,nv) -> {
       if (nv == null || nv.equals("All")) graph.setFilterCluster(null); else graph.setFilterCluster(nv);
+      explorer.filter(tfSearch.getText(), graph.getFilterCluster());
     });
 
     Label titleLabel = new Label("Story Map");
@@ -520,6 +569,12 @@ public class StoryTimelineView extends BorderPane {
 
         - **Arcs** point to script files and optional entry labels.
         - **Links** represent transitions between arcs. Use **Copy Goto** to put a transition in your script.
+
+        **Focus** lists the selected arc’s outgoing (→) and incoming (←) links. Click a row to follow it.
+        Turn Focus off to edit the canvas. Use **Routes** to trace the shortest path from the chosen
+        start to the selected arc, find branches and merges, or check for unreachable arcs and loops
+        without exits. These checks use all map links and ignore script conditions and filters.
+        **Live** shows the latest game run’s heap and image caches. Capture an inventory while playing.
 
         ## Work with the map
         Drag arcs into place, run or select nodes, and inspect the flow between story sections.
@@ -538,8 +593,18 @@ public class StoryTimelineView extends BorderPane {
       item.setOnAction(event -> action.fire());
       tools.getItems().add(item);
     }
-    FlowPane actions = new FlowPane(4, 4, bRun, bOpen, bAddArc, bAddLink, routes, tools);
-    actions.setAlignment(Pos.CENTER_LEFT);
+    var actions = new javafx.scene.layout.TilePane(4, 4, bRun, bOpen, bAddArc, bAddLink, routes, tools);
+    actions.setPrefColumns(2);
+    actions.setMinWidth(0);
+    actions.prefTileWidthProperty().bind(javafx.beans.binding.Bindings.createDoubleBinding(() -> {
+      int columns = actions.getWidth() >= 750 ? 6 : actions.getWidth() >= 378 ? 3 : 2;
+      return actions.getWidth() <= 0 ? 120 : Math.floor((actions.getWidth() + 4) / columns) - 4;
+    }, actions.widthProperty()));
+    for (ButtonBase button : List.of(bRun, bOpen, bAddArc, bAddLink, routes, tools)) {
+      button.setMinWidth(0);
+      button.setMaxWidth(Double.MAX_VALUE);
+      button.setAlignment(Pos.CENTER_LEFT);
+    }
 
     VBox toolbar = new VBox(6, titleRow, filters, actions);
     toolbar.getStyleClass().add("sidebar-tool-header");
@@ -566,9 +631,12 @@ public class StoryTimelineView extends BorderPane {
     graph.setOnInteractionActive(active -> graphScroll.setPannable(!active));
     graph.setSimpleLinkMode(true);
     arcs.getSelectionModel().selectedItemProperty().addListener((o, ov, nv) -> {
+      if (nv != null) links.getSelectionModel().clearSelection();
       graph.selectArc(nv == null ? null : nv.name);
+      explorer.select(nv);
     });
     links.getSelectionModel().selectedItemProperty().addListener((o, ov, nv) -> {
+      if (nv != null) arcs.getSelectionModel().clearSelection();
       graph.selectLink(nv);
     });
 
@@ -635,9 +703,13 @@ public class StoryTimelineView extends BorderPane {
     this.projectRoot = root;
     this.timelineFile = file;
     if (changed) {
+      tfSearch.clear();
       arcs.getItems().clear();
       links.getItems().clear();
       focusOnLoad = true;
+      choseMode = false;
+      explorer.reset();
+      runtime.detach();
     }
     syncFromDisk(true);
     requestLayout();
@@ -645,11 +717,10 @@ public class StoryTimelineView extends BorderPane {
 
   @Override protected void layoutChildren() {
     super.layoutChildren();
-    if (focusOnLoad && !arcs.getItems().isEmpty() && graphScroll.getViewportBounds().getWidth() > 0) {
+    if (focusOnLoad && !arcs.getItems().isEmpty() && (focusMode.isSelected() || graphScroll.getViewportBounds().getWidth() > 0)) {
       focusOnLoad = false;
-      Arc entry = arcs.getItems().stream().filter(a -> java.util.Arrays.asList(nn(a.tags).split(",")).contains("entry"))
-          .findFirst().orElse(arcs.getItems().getFirst());
-      focusArc(entry);
+      Arc entry = explorer.entry();
+      if (entry != null) focusArc(entry);
     }
   }
 
@@ -1030,17 +1101,7 @@ public class StoryTimelineView extends BorderPane {
       lastTimelineModified = -1L;
     }
 
-    int removed = pruneStaleReferences();
-    if (removed > 0) {
-      refreshGraph();
-      arcs.refresh();
-      links.refresh();
-      updateGraphHint();
-      updateClusterFilter();
-      save();
-      if (onChanged != null) onChanged.run();
-      return;
-    }
+    // Refresh is read-only. Missing scripts may be temporary during a move or checkout.
     if (reloaded || forceReload) {
       refreshGraph();
       arcs.refresh();
@@ -1048,40 +1109,6 @@ public class StoryTimelineView extends BorderPane {
       updateGraphHint();
       updateClusterFilter();
     }
-  }
-
-  private int pruneStaleReferences() {
-    int removed = 0;
-    Set<String> validArcNames = new LinkedHashSet<>();
-    List<Arc> staleArcs = new ArrayList<>();
-    for (Arc arc : arcs.getItems()) {
-      if (arc == null) continue;
-      if (isMissingScriptArc(arc)) {
-        staleArcs.add(arc);
-      } else if (arc.name != null && !arc.name.isBlank()) {
-        validArcNames.add(arc.name);
-      }
-    }
-    if (!staleArcs.isEmpty()) {
-      arcs.getItems().removeAll(staleArcs);
-      removed += staleArcs.size();
-    }
-    int beforeLinks = links.getItems().size();
-    links.getItems().removeIf(link -> link == null
-        || !validArcNames.contains(link.fromArc)
-        || !validArcNames.contains(link.toArc));
-    removed += beforeLinks - links.getItems().size();
-    return removed;
-  }
-
-  private boolean isMissingScriptArc(Arc arc) {
-    if (arc == null) return false;
-    String script = nn(arc.script).trim();
-    if (script.isBlank()) return false;
-    File raw = new File(script);
-    if (!raw.isAbsolute() && projectRoot == null) return false;
-    File file = resolveFile(script);
-    return file == null || !file.isFile();
   }
 
   private File defaultTimelineFile() {
@@ -1116,6 +1143,10 @@ public class StoryTimelineView extends BorderPane {
 
   private void refreshGraph() {
     graph.setModel(arcs.getItems(), links.getItems());
+    if (arcs.getSelectionModel().isEmpty() && links.getSelectionModel().isEmpty() && !arcs.getItems().isEmpty())
+      focusOnLoad = true;
+    if (!choseMode) focusMode.setSelected(arcs.getItems().size() > 12);
+    explorer.refresh(arcs.getItems(), links.getItems(), arcs.getSelectionModel().getSelectedItem());
     updateClusterFilter();
   }
 
@@ -1450,6 +1481,12 @@ public class StoryTimelineView extends BorderPane {
   }
 
   private void zoomToFit() {
+    if (focusMode.isSelected()) {
+      choseMode = true;
+      focusMode.setSelected(false);
+      javafx.application.Platform.runLater(this::zoomToFit);
+      return;
+    }
     if (arcs.getItems().isEmpty()) return;
     double minX = Double.POSITIVE_INFINITY, minY = Double.POSITIVE_INFINITY, maxX = Double.NEGATIVE_INFINITY, maxY = Double.NEGATIVE_INFINITY;
     for (Arc a : arcs.getItems()) {
@@ -1474,6 +1511,7 @@ public class StoryTimelineView extends BorderPane {
 
   private void setGraphZoom(double zoom) {
     zoomLevel = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
+    scale.setText(Math.round(100 * zoomLevel) + "%");
     graph.setScaleX(zoomLevel);
     graph.setScaleY(zoomLevel);
   }

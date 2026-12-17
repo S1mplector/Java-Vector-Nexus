@@ -1050,7 +1050,26 @@ public class RunConsoleView extends BorderPane {
         return inspectorSession;
     }
 
+    private final javafx.beans.property.ReadOnlyObjectWrapper<RunTelemetry> gameSample =
+        new javafx.beans.property.ReadOnlyObjectWrapper<>();
+
+    javafx.beans.property.ReadOnlyObjectProperty<RunTelemetry> gameSample() {
+        return gameSample.getReadOnlyProperty();
+    }
+
+    void showInspector(boolean capture) {
+        if (inspectorSession == null || gameSample.get() == null) return;
+        tabs.getSelectionModel().select(inspectTab);
+        if (getScene() != null && getScene().getWindow() instanceof javafx.stage.Stage stage) {
+            stage.setIconified(false);
+            stage.toFront();
+            stage.requestFocus();
+        }
+        if (capture) inspectAssets.fire();
+    }
+
     private void closeInspector() {
+        gameSample.set(null);
         if (inspectorSession == null) return;
         try {
             Files.deleteIfExists(inspectorSession.resolve(RunTelemetry.INVENTORY_REQUEST));
@@ -1077,6 +1096,7 @@ public class RunConsoleView extends BorderPane {
         frameStats.setText(String.format(Locale.ROOT, "%s   •   %d × %d   •   %.2f ms mean render submission time%s",
             s.scene(), s.width(), s.height(), s.renderMs(), draws));
         caches.getItems().setAll(s.caches());
+        gameSample.set(s);
     }
 
     private void configureLaunchOptionsButton() {

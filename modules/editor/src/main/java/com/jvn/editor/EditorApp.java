@@ -208,6 +208,9 @@ public class EditorApp extends Application {
   private ProjectExplorerView projView;
   private TrashmanView trashmanView;
   private StoryTimelineView timelineView;
+  private java.lang.ref.WeakReference<RunConsoleView> latestGame = new java.lang.ref.WeakReference<>(null);
+  private File latestGameRoot;
+  private String latestGameEntry;
   private VnsDiagnosticsView vnsDiagnosticsView;
   private VnsFlowMapView vnsFlowMapView;
   private VnsTimelineOutlineView vnsTimelineOutlineView;
@@ -628,7 +631,7 @@ public class EditorApp extends Application {
     runGradle(root, task, args, title, targetName, null);
   }
 
-  private void runGradle(File root, String task, String[] args, String title, String targetName,
+  private RunConsoleView runGradle(File root, String task, String[] args, String title, String targetName,
                          java.util.function.IntConsumer completion) {
     boolean windows = System.getProperty("os.name", "").toLowerCase().contains("win");
     File gradlew = new File(root, windows ? "gradlew.bat" : "gradlew");
@@ -650,13 +653,13 @@ public class EditorApp extends Application {
       applyLinuxDefaultWindowState(logStage);
       logStage.setOnHiding(e -> console.dispose());
       logStage.show();
-      if (!console.startConfiguredProcess()) {
-        status.setText("Run failed");
-      }
+      if (console.startConfiguredProcess()) return console;
+      status.setText("Run failed");
     } catch (Exception ex) {
       if (completion != null) completion.accept(-1);
       status.setText("Run failed");
     }
+    return null;
   }
 
   private void showGameBuildPublisherWindow(Stage owner) {
@@ -745,7 +748,14 @@ public class EditorApp extends Application {
         ? runtimeArgs.toArray(String[]::new)
         : new String[] { "--args=" + runtimeArgs.stream().map(value -> quoteCliArg(value))
             .collect(java.util.stream.Collectors.joining(" ")) };
-    runGradle(workspaceRoot, ":runtime:run", arguments, "JVN Runtime", title.isBlank() ? root.getName() : title);
+    var console = runGradle(workspaceRoot, ":runtime:run", arguments, "JVN Runtime",
+        title.isBlank() ? root.getName() : title, null);
+    if (console == null) return;
+    latestGame = new java.lang.ref.WeakReference<>(console);
+    latestGameRoot = root;
+    latestGameEntry = (runtimeScript == null || runtimeScript.isBlank() ? root.getName() : runtimeScript)
+        + (entryLabel == null || entryLabel.isBlank() ? "" : " @" + entryLabel);
+    if (timelineView != null && root.equals(projectRoot)) timelineView.observeGame(console, latestGameEntry);
     status.setText("Launching runtime: " + root.getName());
   }
 
@@ -4828,6 +4838,10 @@ public class EditorApp extends Application {
     if (projectRoot != null) {
       Properties mf = loadManifest(projectRoot);
       timelineView.setProjectMap(projectRoot, resolveStoryMapFile(projectRoot, mf));
+    }
+    var console = latestGame.get();
+    if (console != null && projectRoot != null && projectRoot.equals(latestGameRoot)) {
+      timelineView.observeGame(console, latestGameEntry);
     }
     return timelineView;
   }
