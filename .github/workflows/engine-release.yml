@@ -68,8 +68,14 @@ jobs:
           export JVN_PACKAGED_ENGINE_ROOT="$RUNNER_TEMP/jvn-release-workspace"
           engine="$(java -jar "build/distributions/jvn-engine-hub-lite-$VERSION.jar" --extract-only | tail -n 1)"
           cd "$engine"
+          export JVN_JOURNEY_GAME="$RUNNER_TEMP/Journey Game"
+          cp -R "$GITHUB_WORKSPACE/.github/fixtures/native-smoke-game" "$JVN_JOURNEY_GAME"
+          ./gradlew :core:test --tests com.jvn.core.vn.save.SaveCompatibilityTest --no-daemon
           xvfb-run -a ./gradlew :branding:test :editor:test \
             --tests com.jvn.editor.AppBuildInfoTest \
+            --tests com.jvn.editor.ui.DesktopJourneyTest \
+            --tests com.jvn.editor.ui.EditorDraftsTest \
+            --tests com.jvn.editor.runtime.GradleRuntimeLauncherTest \
             --tests com.jvn.editor.ui.RunWorkspaceTest \
             --tests com.jvn.editor.ui.RunConsoleViewLogFormatTest \
             --tests com.jvn.editor.ui.RunConsoleViewMigrationContractTest \
@@ -81,6 +87,13 @@ jobs:
             --tests com.jvn.editor.ui.NewProjectScaffoldTemplateWiringTest \
             --tests com.jvn.editor.ui.GameBuildPublisherViewTest \
             --tests com.jvn.editor.ui.GameBuildPublisherViewFxTest --no-daemon
+          grep -Fq "The last ferry is waiting" "$JVN_JOURNEY_GAME/scripts/story/prologue.vns"
+          java @.jvn-desktop/runtime.args com.jvn.runtime.JvnApp --assets "$JVN_JOURNEY_GAME" --jvn-verify-package
+          ./gradlew assembleJvnGameRelease "-PjvnGameProject=$JVN_JOURNEY_GAME" \
+            "-PjvnBuildOutputDir=$RUNNER_TEMP/Journey Export" -PjvnPackageMode=portable \
+            -PjvnGameTarget=linux-x64 -PjvnSmokeLaunch=true --no-daemon
+          unzip -q "$RUNNER_TEMP/Journey Export/*.zip" -d "$RUNNER_TEMP/Journey Installed"
+          "$RUNNER_TEMP/Journey Installed"/*/bin/* --jvn-verify-package
           unzip -q "$JVN_TUTORIAL_QA_DIR/Tutorial.zip" -d "$RUNNER_TEMP/tutorial-routing"
           export JVN_GENERATED_TUTORIAL="$RUNNER_TEMP/tutorial-routing/Tutorial"
           ./gradlew :runtime:test --tests com.jvn.runtime.TutorialChoiceRoutingTest --no-daemon

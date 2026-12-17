@@ -20,6 +20,16 @@ def run(*args, **options):
     subprocess.run([str(arg) for arg in args], check=True, **options)
 
 
+def sign_windows(path, thumbprint):
+    if not re.fullmatch(r"[A-Fa-f0-9]{40}", thumbprint):
+        raise ValueError("JVN_WIN_SIGN_SHA1 must identify a certificate in the Windows store")
+    tool = os.environ.get("JVN_SIGNTOOL", "signtool.exe")
+    run(tool, "sign", "/sha1", thumbprint, "/fd", "SHA256", "/tr",
+        os.environ.get("JVN_TIMESTAMP_URL", "http://timestamp.digicert.com"),
+        "/td", "SHA256", path, timeout=180)
+    run(tool, "verify", "/pa", "/all", path, timeout=90)
+
+
 def mac_icon(source, work):
     chunks = bytearray()
     for kind, size in ((b"icp4", 16), (b"icp5", 32), (b"ic07", 128), (b"ic08", 256),
@@ -70,7 +80,7 @@ def smoke_launcher(binary, extract, checkout=None):
         shutil.copytree(checkout / ".github/fixtures/native-smoke-game", game)
         run(java, "@.jvn-desktop/runtime.args", "com.jvn.runtime.JvnApp",
             "--assets", game, "--jvn-verify-package", env=clean, cwd=engines[0], timeout=90)
-    elif (checkout / "modules/hub/build.gradle.kts").read_text().find("stageDesktop") >= 0:
+    elif "stageDesktop" in (checkout / "modules/hub/build.gradle.kts").read_text(encoding="utf-8"):
         raise RuntimeError("The installed engine has no desktop payload")
     if sys.platform != "win32" and not os.access(engines[0] / "scripts/launch-app.sh", os.X_OK):
         raise RuntimeError("The extracted editor launcher is not executable")
@@ -231,12 +241,27 @@ def main():
         binary = app / ("Contents/MacOS/JVN Engine Hub" if mac else "JVN Engine Hub.exe" if windows else "bin/JVN Engine Hub")
         products = work / "products"
         products.mkdir()
+        identity = os.environ.get("JVN_MAC_SIGN_IDENTITY", "").strip()
+        thumbprint = os.environ.get("JVN_WIN_SIGN_SHA1", "").strip()
+        if os.environ.get("JVN_REQUIRE_SIGNING") == "1":
+            if (windows and not thumbprint) or (mac and identity in ("", "-")):
+                raise RuntimeError("Publisher signing is required. Configure a signing identity first.")
+        if windows and thumbprint:
+            sign_windows(binary, thumbprint)
         if mac:
             info = app / "Contents/Info.plist"
             properties = plistlib.loads(info.read_bytes())
             properties["CFBundleShortVersionString"] = args.version
             info.write_bytes(plistlib.dumps(properties))
-            run("codesign", "--force", "--sign", "-", app)
+            if identity and identity != "-":
+                entitlements = work / "entitlements.plist"
+                entitlements.write_bytes(plistlib.dumps({
+                    "com.apple.security.cs.allow-jit": True,
+                }))
+                run("codesign", "--force", "--options", "runtime", "--timestamp",
+                    "--entitlements", entitlements, "--sign", identity, app, timeout=180)
+            else:
+                run("codesign", "--force", "--sign", "-", app)
             run("codesign", "--verify", "--deep", "--strict", app)
         smoke_launcher(binary, work / "smoke", root)
         if windows:
@@ -249,6 +274,17 @@ def main():
             installer = None
         artifacts = []
         if installer is not None:
+            if windows and thumbprint:
+                sign_windows(installer, thumbprint)
+            if mac and identity and identity != "-":
+                run("codesign", "--timestamp", "--sign", identity, installer, timeout=180)
+                run("codesign", "--verify", "--strict", installer)
+                profile = os.environ.get("JVN_MAC_NOTARY_PROFILE")
+                if profile:
+                    run("xcrun", "notarytool", "submit", installer,
+                        "--keychain-profile", profile, "--wait", timeout=1800)
+                    run("xcrun", "stapler", "staple", installer)
+                    run("xcrun", "stapler", "validate", installer)
             if args.test_install:
                 smoke_installer(installer, work, root)
             artifacts.append(installer)

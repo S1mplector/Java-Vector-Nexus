@@ -986,6 +986,8 @@ public class JvnLauncherApp extends Application {
       List<String> command = new ArrayList<>();
       command.add(resolveJavaExecutable());
       command.addAll(resolveForwardedJvmArgs());
+      String installedRoot = System.getProperty("jvn.desktop.root", "");
+      if (!installedRoot.isBlank()) command.add("-Djvn.desktop.root=" + installedRoot);
       command.addAll(DeveloperToolsMenu.configuredEditorJvmArgs());
       command.add("-cp");
       command.add(System.getProperty("java.class.path", ""));

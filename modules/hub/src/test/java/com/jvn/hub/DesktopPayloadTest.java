@@ -9,6 +9,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class DesktopPayloadTest {
+  @Test void releaseChecksCompareNumericVersionsAndIgnoreOtherProducts() {
+    String feed = "/releases/tag/engine-v0.9.9< /releases/tag/engine-v0.10.2< "
+        + "/releases/tag/game-v5.0.0< /releases/tag/engine-v1.0.0-rc1<";
+    assertEquals("0.10.2", DesktopReleases.select(feed, "0.10.1"));
+    assertNull(DesktopReleases.select(feed, "1.0.0"));
+  }
+
   @Test void corruptOrMissingFilesFailReadiness(@TempDir Path root) throws Exception {
     Path desktop = Files.createDirectories(root.resolve(".jvn-desktop"));
     StringBuilder index = new StringBuilder();

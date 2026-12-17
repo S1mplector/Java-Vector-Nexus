@@ -4580,6 +4580,10 @@ public final class JvnHub {
   }
 
   private void updateEngine() {
+    if (!isRunningFromSource() && !Files.isDirectory(projectRoot.resolve(".git"))) {
+      openWebsite("Install or restore an Engine Hub version", SOURCE_REPOSITORY_URL + "/releases");
+      return;
+    }
     if (runningProcess.get() != null) {
       appendLog("[hub] a task is already running; wait for it to finish or cancel it.");
       return;
@@ -6260,6 +6264,31 @@ public final class JvnHub {
 
   private void checkIncomingUpdates(boolean fetchFirst) {
     if (updateEngineButton == null) return;
+    if (!isRunningFromSource() && !Files.isDirectory(projectRoot.resolve(".git"))) {
+      updateEngineButton.setToolTipText("Browse installers and previous versions. Projects stay in place.");
+      if (!fetchFirst || !updateCheckRunning.compareAndSet(false, true)) return;
+      new SwingWorker<String, Void>() {
+        @Override protected String doInBackground() throws Exception {
+          return DesktopReleases.newerVersion(SOURCE_REPOSITORY_URL, VERSION);
+        }
+
+        @Override protected void done() {
+          updateCheckRunning.set(false);
+          try {
+            String newer = get();
+            if (newer != null) {
+              updateEngineButton.setText("Get v" + newer);
+              updateEngineButton.setToolTipText("Open the release list to install v" + newer
+                  + " or restore an earlier version.");
+              appendLog("[hub] Engine " + newer + " is available.");
+            }
+          } catch (Exception ignored) {
+            appendLog("[hub] Release check unavailable. Installed tools remain available offline.");
+          }
+        }
+      }.execute();
+      return;
+    }
     if (!Files.isDirectory(projectRoot.resolve(".git"))) {
       lastKnownIncoming = -1;
       updateEngineButton.setIncomingCount(-1);
