@@ -109,10 +109,17 @@ public class VnsDiagnosticsView extends BorderPane {
     configureSeverityButton(warningCountLabel, severityGroup, SEVERITY_WARNINGS);
     allCountButton.setSelected(true);
 
-    SidebarToolLayout.filter(filterField, "Filter diagnostics");
+    SidebarToolLayout.filter(this, filterField, "Filter diagnostics");
     filterField.setTooltip(new Tooltip("Search message, code, source, or line"));
     filterField.getStyleClass().add("vns-diagnostics-filter");
     filterField.textProperty().addListener((obs, oldValue, newValue) -> applyFilter());
+    SidebarToolLayout.navigate(filterField, listView, this::openSelectedRow);
+    addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> {
+      if (e.getCode() == KeyCode.F4 && !listView.getItems().isEmpty()) {
+        navigateDiagnostic(e.isShiftDown() ? -1 : 1);
+        e.consume();
+      }
+    });
     filterField.setOnKeyPressed(e -> {
       if (e.getCode() == KeyCode.ESCAPE) {
         clearFilters();
@@ -140,15 +147,12 @@ public class VnsDiagnosticsView extends BorderPane {
     listView.setCellFactory(lv -> new DiagnosticCell(lv));
     listView.getSelectionModel().selectedItemProperty().addListener((obs, oldValue, newValue) -> updateActionState());
     listView.setOnMouseClicked(e -> {
-      if (e.getClickCount() < 2) return;
+      if (e.getButton() != javafx.scene.input.MouseButton.PRIMARY || e.getClickCount() != 2) return;
       openSelectedRow();
     });
     listView.setOnKeyPressed(e -> {
       if (e.getCode() == KeyCode.ENTER) {
         openSelectedRow();
-        e.consume();
-      } else if (e.getCode() == KeyCode.F4) {
-        navigateDiagnostic(e.isShiftDown() ? -1 : 1);
         e.consume();
       } else if (e.getCode() == KeyCode.C && e.isShortcutDown()) {
         DiagnosticRow selected = listView.getSelectionModel().getSelectedItem();
@@ -194,14 +198,14 @@ Severity levels:
 (e.g. an undefined character ID, a missing @label target)
   • Warning — a potential problem that won't block execution but may produce \
 unexpected results (e.g. unreachable labels, duplicate keys)
-Clicking a diagnostic entry jumps the editor cursor to the affected line so \
+Double-clicking a diagnostic entry jumps the editor cursor to the affected line so \
 you can fix it immediately. Use the filter bar to narrow results by keyword \
 or category. F4 and Shift+F4 move between findings. Copy Report exports the \
 visible, source-aware result set for sharing."""),
         healthLabel);
     titleRow.getStyleClass().add("vns-diagnostics-title-row");
 
-    HBox countsRow = new HBox(6, allCountButton, errorCountLabel, warningCountLabel);
+    FlowPane countsRow = new FlowPane(6, 4, allCountButton, errorCountLabel, warningCountLabel);
     countsRow.setAlignment(Pos.CENTER_LEFT);
     countsRow.getStyleClass().add("vns-diagnostics-severity-row");
 
@@ -380,21 +384,17 @@ visible, source-aware result set for sharing."""),
   }
 
   private void clearFilters() {
-    boolean changed = filterField.getText() != null && !filterField.getText().isBlank();
-    ToggleButton selectedButton = selectedSeverityButton();
-    changed = changed || selectedButton != allCountButton;
-    changed = changed || !CATEGORY_ALL.equals(categoryFilter.getValue());
     filterField.clear();
     allCountButton.setSelected(true);
     categoryFilter.setValue(CATEGORY_ALL);
-    if (!changed) applyFilter();
+    applyFilter();
   }
 
   private void navigateDiagnostic(int delta) {
     var items = listView.getItems();
     if (items.isEmpty()) return;
     int current = listView.getSelectionModel().getSelectedIndex();
-    int next = current < 0 ? 0 : (current + delta + items.size()) % items.size();
+    int next = current < 0 ? (delta < 0 ? items.size() - 1 : 0) : (current + delta + items.size()) % items.size();
     listView.getSelectionModel().select(next);
     listView.scrollTo(next);
     openSelectedRow();
@@ -624,7 +624,7 @@ visible, source-aware result set for sharing."""),
     button.setToggleGroup(group);
     button.setUserData(severity);
     button.setMnemonicParsing(false);
-    button.setFocusTraversable(false);
+    button.setFocusTraversable(true);
     button.setOnAction(e -> applyFilter());
     button.setTooltip(new Tooltip("Show " + severity.toLowerCase(Locale.ROOT) + " diagnostics"));
   }
@@ -647,7 +647,7 @@ visible, source-aware result set for sharing."""),
     button.setGraphic(DiagnosticsToolbarIcon.of(iconKind));
     button.setGraphicTextGap(6);
     button.setMnemonicParsing(false);
-    button.setFocusTraversable(false);
+    button.setFocusTraversable(true);
     return button;
   }
 

@@ -6356,7 +6356,22 @@ public class EditorApp extends Application {
       });
     }
 
-    HBox row = new HBox(8, iconChip, titleGroup, memoryGroup, placementBadge, dockBtn, popOutBtn);
+    String description = panel == null ? "Choose a theme and manage visible panels" : panel.taskDescription();
+    var purpose = new Label(description);
+    purpose.getStyleClass().add("panel-chooser-purpose");
+    purpose.setWrapText(true);
+    purpose.setMinWidth(0);
+    label.setWrapText(true);
+    label.setMinWidth(0);
+    titleGroup.setMinWidth(0);
+    var text = new VBox(3, titleGroup, purpose);
+    text.setMinWidth(0);
+    HBox.setHgrow(text, Priority.ALWAYS);
+    dockBtn.setAccessibleText("Dock " + panelName);
+    popOutBtn.setAccessibleText("Open " + panelName + " in a window");
+    dockBtn.setFocusTraversable(true);
+    popOutBtn.setFocusTraversable(true);
+    HBox row = new HBox(6, iconChip, text, memoryGroup, placementBadge, dockBtn, popOutBtn);
     row.setAlignment(Pos.CENTER_LEFT);
     row.setPadding(new javafx.geometry.Insets(4, 6, 4, 6));
     row.setMaxWidth(Double.MAX_VALUE);
@@ -6364,7 +6379,7 @@ public class EditorApp extends Application {
     if (underMaintenance) {
       row.getStyleClass().add("panel-chooser-row-maintenance");
     }
-    String filterKey = panelName.toLowerCase(Locale.ROOT)
+    String filterKey = panelName.toLowerCase(Locale.ROOT) + " " + description.toLowerCase(Locale.ROOT)
         + (panel != null
             ? " " + panel.key().toLowerCase(Locale.ROOT)
                 + " " + panel.version().toLowerCase(Locale.ROOT)
@@ -6403,6 +6418,7 @@ public class EditorApp extends Application {
       chooserNode = shell;
     }
     chooserNode.getProperties().put("chooserFilterKey", filterKey);
+    chooserNode.getProperties().put("chooserOpen", dockAction != null ? dockBtn : popOutBtn);
     chooserNode.getProperties().put(PANEL_CHOOSER_REFRESH_KEY, refreshState);
     chooserNode.setOnMouseClicked(openOnDoubleClick);
     actions.getChildren().add(chooserNode);
@@ -6517,29 +6533,37 @@ public class EditorApp extends Application {
 
   private void installPanelChooserFilter(TextField filterField, VBox actions) {
     if (filterField == null || actions == null) return;
+    var hint = new Label("No matching panels. Check Sidebar Panels in Editor Settings for hidden tools.");
+    hint.setWrapText(true);
+    hint.getStyleClass().add("panel-chooser-copy");
+    actions.getChildren().add(hint);
     Runnable apply = () -> {
-      String needle = filterField.getText() == null ? "" : filterField.getText().trim().toLowerCase(Locale.ROOT);
-      for (javafx.scene.Node child : actions.getChildren()) {
-        Object key = child.getProperties().get("chooserFilterKey");
-        String searchable = key == null ? "" : key.toString();
-        boolean visible = needle.isBlank() || searchable.contains(needle);
+      String[] words = filterField.getText().strip().toLowerCase(Locale.ROOT).split("\\s+");
+      boolean found = false;
+      for (Node child : actions.getChildren()) {
+        if (child == hint) continue;
+        String key = String.valueOf(child.getProperties().getOrDefault("chooserFilterKey", ""));
+        boolean visible = java.util.Arrays.stream(words).allMatch(key::contains);
         child.setManaged(visible);
         child.setVisible(visible);
+        found |= visible;
       }
+      hint.setVisible(!found);
+      hint.setManaged(!found);
     };
     filterField.textProperty().addListener((obs, oldText, newText) -> apply.run());
+    filterField.setOnKeyPressed(e -> {
+      if (e.getCode() == KeyCode.ESCAPE && !filterField.getText().isEmpty()) {
+        filterField.clear();
+        e.consume();
+      }
+    });
     filterField.setOnAction(e -> {
-      for (javafx.scene.Node child : actions.getChildren()) {
-        if (!child.isVisible()) continue;
-        child.fireEvent(new MouseEvent(
-            MouseEvent.MOUSE_CLICKED,
-            0, 0, 0, 0,
-            MouseButton.PRIMARY,
-            2,
-            false, false, false, false,
-            true, false, false, true, false, false,
-            null));
-        break;
+      for (Node child : actions.getChildren()) {
+        if (child.isVisible() && child.getProperties().get("chooserOpen") instanceof Button button && !button.isDisabled()) {
+          button.fire();
+          break;
+        }
       }
     });
     apply.run();
@@ -6926,7 +6950,8 @@ public class EditorApp extends Application {
     info.setWrapText(true);
     info.getStyleClass().add("panel-chooser-copy");
     TextField filter = new TextField();
-    filter.setPromptText("Filter panels...");
+    filter.setPromptText("Find a tool or task");
+    filter.setAccessibleText("Find a tool or task");
     filter.getStyleClass().add("panel-chooser-filter");
     javafx.scene.layout.VBox actions = new javafx.scene.layout.VBox(4);
     addChooserActionRow(pane, actions, EditorSidebarPanel.PROJECT, targetPlacement, "Project", null, () -> {

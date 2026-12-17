@@ -56,6 +56,13 @@ public class VnsFlowMapView extends BorderPane {
   private final ScrollPane scrollPane = new ScrollPane(graphSurface);
 
   private Consumer<Integer> onOpenLine;
+  private final javafx.scene.control.TextField find = new javafx.scene.control.TextField();
+  private final Map<GraphNode, Rectangle> shapes = new LinkedHashMap<>();
+  private final Label position = new Label();
+  private final Button nextMatch = toolbarButton("Next", "Next matching label", () -> findMatch(true));
+  private final Button jump = toolbarButton("Open", "Go to definition or broken jump", () -> openLine(this.match, MouseButton.PRIMARY));
+  private GraphNode match;
+
   private double zoom = 1.0;
 
   public VnsFlowMapView() {
@@ -87,19 +94,29 @@ refreshes automatically when you edit or switch the active .vns file."""));
     Button fit = toolbarButton("Fit", "Fit the entire graph in the viewport", this::fitGraph);
     zoomLabel.getStyleClass().add("sidebar-tool-subtitle");
     zoomLabel.setMinWidth(38);
-    HBox toolbar = new HBox(5, zoomOut, zoomLabel, zoomIn, actualSize, fit);
+    FlowPane toolbar = new FlowPane(5, 4, zoomOut, zoomLabel, zoomIn, actualSize, fit);
     toolbar.setAlignment(Pos.CENTER_LEFT);
 
     FlowPane legend = new FlowPane(10, 4,
-        legendItem("●", "Start", "#8bd17c"),
-        legendItem("●", "Reachable", "#5e718f"),
-        legendItem("●", "Unreachable", "#f0b673"),
-        legendItem("●", "Undefined", "#f38ba8"));
+        legendItem("Start", "#8bd17c"),
+        legendItem("Reachable", "#5e718f"),
+        legendItem("Unreachable", "#f0b673"),
+        legendItem("Undefined", "#f38ba8"));
     legend.setAlignment(Pos.CENTER_LEFT);
-    VBox header = new VBox(6, titleRow, fileLabel, summaryLabel, toolbar, legend);
+    SidebarToolLayout.filter(this, find, "Label, L12, undefined or unreachable");
+    find.setTooltip(new Tooltip("Search by label or line. Type undefined or unreachable to inspect problems."));
+    find.textProperty().addListener((o, old, value) -> findMatch(false));
+    find.setOnAction(e -> findMatch(true));
+    position.getStyleClass().add("sidebar-tool-summary");
+    var commands = new HBox(5, position, nextMatch, jump);
+    commands.setAlignment(Pos.CENTER_LEFT);
+    var search = new SidebarToolLayout.FilterRow(find, commands);
+    findMatch(false);
+    VBox header = new VBox(6, titleRow, fileLabel, summaryLabel, search, toolbar, legend);
     header.getStyleClass().add("sidebar-tool-header");
     setTop(header);
 
+    graphPane.getStyleClass().add("label-flow-canvas");
     graphPane.setMinSize(420, 320);
     graphPane.setPrefSize(780, 520);
     graphSurface.setAlignment(Pos.TOP_LEFT);
@@ -123,6 +140,8 @@ refreshes automatically when you edit or switch the active .vns file."""));
   public void clear() {
     fileLabel.setText("No active .vns file");
     summaryLabel.setText("Open a .vns script to inspect label flow.");
+    shapes.clear();
+    findMatch(false);
     graphPane.getChildren().clear();
     setZoom(1.0);
   }
@@ -140,6 +159,8 @@ refreshes automatically when you edit or switch the active .vns file."""));
   }
 
   private void renderGraph(VnsScriptAnalyzer.Analysis analysis) {
+    shapes.clear();
+    findMatch(false);
     graphPane.getChildren().clear();
 
     List<VnsScriptAnalyzer.LabelNode> labelNodes = analysis.labels();
@@ -204,7 +225,7 @@ refreshes automatically when you edit or switch the active .vns file."""));
       if (edge.definedTarget()) continue;
       String unresolvedKey = unresolvedNodeKey(edge.toLabel());
       if (!graphNodes.containsKey(unresolvedKey)) {
-        GraphNode unresolved = new GraphNode(edge.toLabel(), -1, false, false);
+        GraphNode unresolved = new GraphNode(edge.toLabel(), edge.sourceLine(), false, false);
         graphNodes.put(unresolvedKey, unresolved);
       }
       int fromDepth = depthByLabel.getOrDefault(edge.fromLabel(), 0);
@@ -277,19 +298,24 @@ refreshes automatically when you edit or switch the active .vns file."""));
         rect.setFill(Color.web("#252c39"));
         rect.setStroke(Color.web("#5e718f"));
       }
+      rect.getStyleClass().add("flow-node");
       rect.setStrokeWidth(1.6);
 
-      Text label = new Text(node.defined ? node.label : "? " + node.label);
-      label.setFill(Color.web("#e6e9f0"));
+      String caption = node.defined ? node.label : "? " + node.label;
+      Text label = new Text(caption.length() > 40 ? caption.substring(0, 39) + "…" : caption);
+      while (label.getLayoutBounds().getWidth() > NODE_WIDTH - 18 && label.getText().length() > 2) {
+        label.setText(label.getText().substring(0, label.getText().length() - 2) + "…");
+      }
+      label.getStyleClass().add("flow-name");
       label.setLayoutX(node.x + 10);
       label.setLayoutY(node.y + 22);
 
       Text line = new Text(node.defined ? ("L" + (node.line + 1)) : "Undefined");
-      line.setFill(node.defined ? Color.web("#aab2c5") : Color.web("#f0b673"));
+      line.getStyleClass().add("flow-location");
       line.setLayoutX(node.x + 10);
       line.setLayoutY(node.y + 40);
 
-      if (node.defined) {
+      if (node.line >= 0) {
         rect.setCursor(Cursor.HAND);
         label.setCursor(Cursor.HAND);
         line.setCursor(Cursor.HAND);
@@ -304,11 +330,12 @@ refreshes automatically when you edit or switch the active .vns file."""));
       rect.setAccessibleText(nodeDescription);
       label.setAccessibleText(nodeDescription);
       line.setAccessibleText(nodeDescription);
-      Tooltip nodeTooltip = new Tooltip(nodeDescription + (node.defined ? " — click to open" : ""));
+      Tooltip nodeTooltip = new Tooltip(nodeDescription + (node.defined ? " — click to open" : " — open reference at L" + (node.line + 1)));
       Tooltip.install(rect, nodeTooltip);
       Tooltip.install(label, nodeTooltip);
       Tooltip.install(line, nodeTooltip);
 
+      shapes.put(node, rect);
       graphPane.getChildren().addAll(rect, label, line);
     }
 
@@ -317,6 +344,29 @@ refreshes automatically when you edit or switch the active .vns file."""));
     double height = Math.max(360, MARGIN_Y * 2 + Math.max(1, maxLayerSize) * Y_GAP + 60);
     graphPane.setPrefSize(width, height);
     updateZoomSurface();
+    findMatch(false);
+  }
+
+  private void findMatch(boolean advance) {
+    String query = find.getText().strip().toLowerCase(Locale.ROOT);
+    var matches = shapes.keySet().stream().filter(n -> !query.isEmpty()
+        && (n.label.toLowerCase(Locale.ROOT).contains(query) || query.equals("l" + (n.line + 1))
+            || (query.equals("undefined") && !n.defined)
+            || (query.equals("unreachable") && n.defined && !n.reachable))).toList();
+    if (shapes.containsKey(match)) shapes.get(match).setStrokeWidth(1.6);
+    int index = advance && !matches.isEmpty() ? (matches.indexOf(match) + 1) % matches.size() : 0;
+    match = matches.isEmpty() ? null : matches.get(index);
+    jump.setDisable(match == null);
+    nextMatch.setDisable(matches.size() < 2);
+    position.setText(query.isEmpty() ? "" : match == null ? "No match" : (index + 1) + "/" + matches.size());
+    if (match == null) return;
+    shapes.get(match).setStrokeWidth(5);
+    double w = scrollPane.getViewportBounds().getWidth();
+    double h = scrollPane.getViewportBounds().getHeight();
+    scrollPane.setHvalue(Math.clamp(((match.x + NODE_WIDTH / 2) * zoom - w / 2)
+        / Math.max(1, graphPane.getPrefWidth() * zoom - w), 0, 1));
+    scrollPane.setVvalue(Math.clamp(((match.y + NODE_HEIGHT / 2) * zoom - h / 2)
+        / Math.max(1, graphPane.getPrefHeight() * zoom - h), 0, 1));
   }
 
   private Button toolbarButton(String text, String tooltip, Runnable action) {
@@ -324,19 +374,21 @@ refreshes automatically when you edit or switch the active .vns file."""));
     button.setTooltip(new Tooltip(tooltip));
     button.setAccessibleText(tooltip);
     button.setOnAction(event -> action.run());
-    button.setFocusTraversable(false);
+    button.setFocusTraversable(true);
     return button;
   }
 
-  private Label legendItem(String marker, String text, String color) {
-    Label label = new Label(marker + " " + text);
-    label.setStyle("-fx-text-fill: " + color + "; -fx-font-size: 10px;");
+  private Label legendItem(String text, String color) {
+    Label label = new Label();
+    var dot = new javafx.scene.shape.Circle(4, Color.web(color));
+    label.setGraphic(dot);
+    label.setText(text);
+    label.getStyleClass().add("sidebar-tool-summary");
     return label;
   }
 
   private void setZoom(double requestedZoom) {
-    zoom = Math.max(0.1, Math.min(2.0, requestedZoom));
-    zoom = Math.round(zoom * 10.0) / 10.0;
+    zoom = Math.clamp(requestedZoom, 0.01, 2.0);
     graphGroup.setScaleX(zoom);
     graphGroup.setScaleY(zoom);
     zoomLabel.setText(Math.round(zoom * 100) + "%");
@@ -397,7 +449,7 @@ refreshes automatically when you edit or switch the active .vns file."""));
   }
 
   private void openLine(GraphNode node, MouseButton button) {
-    if (button != MouseButton.PRIMARY) return;
+    if (node == null || button != MouseButton.PRIMARY) return;
     if (onOpenLine == null || node.line < 0) return;
     onOpenLine.accept(node.line + 1);
   }

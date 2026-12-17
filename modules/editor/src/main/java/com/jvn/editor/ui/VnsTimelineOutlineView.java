@@ -2,7 +2,6 @@ package com.jvn.editor.ui;
 
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
-import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.ContextMenu;
@@ -47,6 +46,8 @@ public class VnsTimelineOutlineView extends BorderPane {
   private final AtomicLong generation = new AtomicLong();
   private boolean hasActiveFile;
   private Consumer<Integer> onOpenLine;
+  private final javafx.scene.control.TextField filter = new javafx.scene.control.TextField();
+  private File activeFile;
   private String lastText = "";
 
   public VnsTimelineOutlineView() {
@@ -68,7 +69,10 @@ public class VnsTimelineOutlineView extends BorderPane {
       openSelectedRow();
     });
     listView.setOnKeyPressed(e -> {
-      if (e.getCode() == KeyCode.ENTER) {
+      if (e.isShortcutDown() && e.getCode() == KeyCode.C) {
+        copySelectedBlock();
+        e.consume();
+      } else if (e.getCode() == KeyCode.ENTER) {
         openSelectedRow();
         e.consume();
       }
@@ -84,7 +88,13 @@ timeline block's start line. The list refreshes automatically a short \
 while after you stop typing, so duration parsing never blocks editing."""));
     titleRow.getStyleClass().add("vns-timeline-outline-title-row");
 
-    VBox header = new VBox(6, titleRow, fileLabel, summaryLabel);
+    SidebarToolLayout.filter(this, filter, "Find action, text or line");
+    SidebarToolLayout.navigate(filter, listView, this::openSelectedRow);
+    filter.textProperty().addListener((o, old, value) -> applyFilter());
+    var copy = new javafx.scene.control.Button("Copy block");
+    copy.disableProperty().bind(listView.getSelectionModel().selectedItemProperty().isNull());
+    copy.setOnAction(e -> copySelectedBlock());
+    VBox header = new VBox(6, titleRow, fileLabel, summaryLabel, new SidebarToolLayout.FilterRow(filter, copy));
     header.getStyleClass().add("sidebar-tool-header");
 
     setTop(header);
@@ -97,7 +107,11 @@ while after you stop typing, so duration parsing never blocks editing."""));
   }
 
   public void clear() {
+    refreshDebounce.stop();
+    activeFile = null;
     hasActiveFile = false;
+    lastText = "";
+    filter.clear();
     generation.incrementAndGet();
     fileLabel.setText("No active file");
     fileLabel.setTooltip(null);
@@ -119,6 +133,10 @@ while after you stop typing, so duration parsing never blocks editing."""));
       clear();
       return;
     }
+    if (!scriptFile.equals(activeFile)) {
+      clear();
+      activeFile = scriptFile;
+    }
     hasActiveFile = true;
     fileLabel.setText(scriptFile.getName());
     fileLabel.setTooltip(new javafx.scene.control.Tooltip(scriptFile.getAbsolutePath()));
@@ -131,18 +149,18 @@ while after you stop typing, so duration parsing never blocks editing."""));
   private void runRefresh(long gen, VnsCodeEditor editor) {
     List<VnsCodeEditor.TimelineOutlineEntry> entries = editor.computeTimelineOutlineEntries();
     String text = editor.getText();
-    lastText = text;
     AsyncAssetLoader.getExecutor().execute(() -> {
       List<OutlineRow> computed = new ArrayList<>();
       for (VnsCodeEditor.TimelineOutlineEntry entry : entries) {
         if (generation.get() != gen) return;
         String block = safeSubstring(text, entry.startOffset(), entry.endOffset());
         String duration = VnsCodeEditor.formatTimelineOutlineDuration(block);
-        computed.add(new OutlineRow(entry, duration));
+        computed.add(new OutlineRow(entry, duration, preview(block)));
       }
       if (generation.get() != gen) return;
       Platform.runLater(() -> {
         if (generation.get() != gen) return;
+        lastText = text;
         applyRows(computed);
       });
     });
@@ -159,7 +177,27 @@ while after you stop typing, so duration parsing never blocks editing."""));
   private void applyRows(List<OutlineRow> computed) {
     rows.clear();
     rows.addAll(computed);
-    listView.setItems(FXCollections.observableArrayList(rows));
+    applyFilter();
+  }
+
+  private void applyFilter() {
+    String query = filter.getText().strip().toLowerCase(java.util.Locale.ROOT);
+    var selected = listView.getSelectionModel().getSelectedItem();
+    var visible = rows.stream().filter(row -> {
+      var entry = row.entry();
+      return query.isEmpty() || ("L" + entry.oneBasedStartLine() + " L" + entry.oneBasedEndLine()
+          + " " + row.duration() + " " + safeSubstring(lastText, entry.startOffset(), entry.endOffset()))
+          .toLowerCase(java.util.Locale.ROOT).contains(query);
+    }).toList();
+    listView.getItems().setAll(visible);
+    if (selected != null && visible.contains(selected)) listView.getSelectionModel().select(selected);
+    else if (!query.isEmpty()) listView.getSelectionModel().selectFirst();
+    if (!hasActiveFile) return;
+    if (!query.isEmpty()) {
+      summaryLabel.setText(visible.size() + " of " + rows.size() + " blocks");
+      placeholderLabel.setText("No matching blocks. Press Esc to clear the search.");
+      return;
+    }
     summaryLabel.setText(rows.isEmpty()
         ? "No timeline blocks found."
         : rows.size() + (rows.size() == 1 ? " timeline block" : " timeline blocks"));
@@ -181,7 +219,7 @@ while after you stop typing, so duration parsing never blocks editing."""));
   }
 
   /**
-   * Right-click-only "Copy Timeline Block" action, so the block can be
+   * Context menu for "Copy Timeline Block", so the block can be
    * copied without manually selecting hundreds of lines in the editor.
    * Selects the row under the cursor first so right-clicking an unselected
    * row still copies the right block.
@@ -225,7 +263,7 @@ while after you stop typing, so duration parsing never blocks editing."""));
     List<OutlineRow> computed = new ArrayList<>();
     for (VnsCodeEditor.TimelineOutlineEntry entry : entries) {
       String block = safeSubstring(text, entry.startOffset(), entry.endOffset());
-      computed.add(new OutlineRow(entry, VnsCodeEditor.formatTimelineOutlineDuration(block)));
+      computed.add(new OutlineRow(entry, VnsCodeEditor.formatTimelineOutlineDuration(block), preview(block)));
     }
     applyRows(computed);
   }
@@ -270,16 +308,26 @@ while after you stop typing, so duration parsing never blocks editing."""));
     return null;
   }
 
-  private record OutlineRow(VnsCodeEditor.TimelineOutlineEntry entry, String duration) {}
+  private static String preview(String block) {
+    return block.substring(block.indexOf('{') + 1).lines().map(String::strip)
+        .filter(line -> !line.isBlank() && !line.equals("}")).findFirst().orElse("")
+        .replaceFirst("\\s*\\{$", "");
+  }
+
+  private record OutlineRow(VnsCodeEditor.TimelineOutlineEntry entry, String duration, String preview) {}
 
   private static final class OutlineCell extends ListCell<OutlineRow> {
     private final Label locationLabel = new Label();
     private final Label durationLabel = new Label();
-    private final HBox content = new HBox(8, locationLabel, durationLabel);
+    private final Label action = new Label();
+    private final VBox content = new VBox(3, new HBox(8, locationLabel, durationLabel), action);
 
     private OutlineCell() {
       locationLabel.getStyleClass().add("vns-timeline-outline-location");
       durationLabel.getStyleClass().add("vns-timeline-outline-duration");
+      action.getStyleClass().add("sidebar-tool-subtitle");
+      action.setMinWidth(0);
+      content.maxWidthProperty().bind(widthProperty().subtract(24));
       content.setAlignment(Pos.CENTER_LEFT);
       content.getStyleClass().add("vns-timeline-outline-row");
       HBox.setHgrow(locationLabel, Priority.ALWAYS);
@@ -297,6 +345,8 @@ while after you stop typing, so duration parsing never blocks editing."""));
       if (!getStyleClass().contains("vns-timeline-outline-list-cell")) {
         getStyleClass().add("vns-timeline-outline-list-cell");
       }
+      action.setText(item.preview());
+      action.setManaged(!item.preview().isEmpty());
       locationLabel.setText("L" + item.entry().oneBasedStartLine() + "–" + item.entry().oneBasedEndLine());
       durationLabel.setText("~" + (item.duration() == null ? "duration unavailable" : item.duration()));
       setText(null);

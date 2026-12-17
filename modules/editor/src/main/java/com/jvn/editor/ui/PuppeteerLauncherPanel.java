@@ -100,6 +100,8 @@ public class PuppeteerLauncherPanel extends VBox {
   private File activeScriptFile;
   private Consumer<LaunchRequest> onLaunch;
   private Consumer<OpenTarget> onOpenTarget;
+  private final javafx.scene.control.TextField timelineSearch = new javafx.scene.control.TextField();
+  private SceneSnapshot lastScene;
   private List<RegisteredAnimation> cachedRegisteredAnimations = List.of();
   private String cachedRegisteredAnimationsRoot = "";
   private long cachedRegisteredAnimationsStamp = Long.MIN_VALUE;
@@ -339,7 +341,12 @@ button then opens it in the editor."""));
 
     VBox header = new VBox(6, headerRow, lblLine, lblLineText);
     header.getStyleClass().add("sidebar-tool-header");
+    SidebarToolLayout.filter(this, timelineSearch, "Find timeline or cluster");
+    timelineSearch.textProperty().addListener((o, old, value) -> renderAnimations(lastScene, cachedRegisteredAnimations));
     VBox body = new VBox(8,
+        actionRow,
+        openRow,
+        new Separator(),
         snapshotHeader,
         lblLabel,
         lblBackground,
@@ -352,10 +359,8 @@ button then opens it in the editor."""));
         diagnosticsHeader,
         diagnosticsList,
         new Separator(),
-        openRow,
-        actionRow,
-        new Separator(),
         registeredHeaderRow,
+        timelineSearch,
         lblRegisteredSummary,
         registeredTimelineScroll
     );
@@ -392,15 +397,15 @@ button then opens it in the editor."""));
     Label context = new Label("Timeline: " + describeTimelineContext(snapshot)
         + "\nLine: " + Math.max(1, snapshot.atLine + 1)
         + (snapshot.currentLabel != null && !snapshot.currentLabel.isBlank() ? "\nLabel: " + snapshot.currentLabel : ""));
-    context.setStyle("-fx-text-fill: #d8d8d8; -fx-font-size: 12px;");
+    context.setStyle("-fx-text-fill: -jvn-aero-text; -fx-font-size: 11px;");
     context.setWrapText(true);
 
     Label load = new Label("Load Timeline imports the most recent inline or registered timeline at the cursor, using the current script scene as its stage.");
-    load.setStyle("-fx-text-fill: #c9d8ff; -fx-font-size: 11px;");
+    load.setStyle("-fx-text-fill: -jvn-aero-text; -fx-font-size: 11px;");
     load.setWrapText(true);
 
     Label fresh = new Label("New From Scene opens a blank timeline from the latest reconstructed background and character positions. If a timeline already ran before this cursor, Puppeteer will apply its final transform to the scene only.");
-    fresh.setStyle("-fx-text-fill: #d5d5d5; -fx-font-size: 11px;");
+    fresh.setStyle("-fx-text-fill: -jvn-aero-text; -fx-font-size: 11px;");
     fresh.setWrapText(true);
 
     body.getChildren().addAll(context, load, fresh);
@@ -462,11 +467,11 @@ button then opens it in the editor."""));
     lblSummary.setText("Snapshot: —");
     characterList.getChildren().clear();
     Label none = new Label("—");
-    none.setStyle("-fx-text-fill: #a0a0a0; -fx-font-size: 11px;");
+    none.setStyle("-fx-text-fill: -jvn-aero-text; -fx-font-size: 11px;");
     characterList.getChildren().add(none);
     diagnosticsList.getChildren().clear();
     Label hint = new Label("Open a .vns file to enable launch actions.");
-    hint.setStyle("-fx-text-fill: #a0a0a0; -fx-font-size: 11px;");
+    hint.setStyle("-fx-text-fill: -jvn-aero-text; -fx-font-size: 11px;");
     diagnosticsList.getChildren().add(hint);
     btnLaunch.setDisable(true);
     btnLaunchLabelStart.setDisable(true);
@@ -506,7 +511,7 @@ button then opens it in the editor."""));
     characterList.getChildren().clear();
     if (snap.characters.isEmpty()) {
       Label none = new Label("(none visible)");
-      none.setStyle("-fx-text-fill: #a0a0a0; -fx-font-size: 11px;");
+      none.setStyle("-fx-text-fill: -jvn-aero-text; -fx-font-size: 11px;");
       characterList.getChildren().add(none);
     } else {
       for (CharacterEntry ch : snap.characters) {
@@ -566,6 +571,11 @@ button then opens it in the editor."""));
   }
 
   private void refreshRegisteredAnimations(SceneSnapshot snapshot) {
+    lastScene = snapshot;
+    renderAnimations(snapshot, getRegisteredAnimations());
+  }
+
+  private void renderAnimations(SceneSnapshot snapshot, List<RegisteredAnimation> animations) {
     registeredTimelineCards.getChildren().clear();
 
     if (projectRoot == null) {
@@ -576,7 +586,9 @@ button then opens it in the editor."""));
       return;
     }
 
-    List<RegisteredAnimation> animations = getRegisteredAnimations();
+    String query = timelineSearch.getText().strip().toLowerCase(java.util.Locale.ROOT);
+    var visible = animations.stream().filter(a -> (a.clusterName() + " " + resolveRelativeTimelineStem(a))
+        .toLowerCase(java.util.Locale.ROOT).contains(query)).toList();
     String preferredTimelineName = snapshot != null ? snapshot.preferredTimelineName() : null;
     int count = animations.size();
     int clusterCount = countClusters(animations);
@@ -594,7 +606,11 @@ button then opens it in the editor."""));
           ? " Current cursor references one of them."
           : " Current cursor timeline is not registered on disk.";
     }
-    lblRegisteredSummary.setText(summary);
+    lblRegisteredSummary.setText(query.isEmpty() ? summary : visible.size() + " of " + count + " timelines");
+    if (visible.isEmpty() && !animations.isEmpty()) {
+      registeredTimelineCards.getChildren().add(createPlaceholderCard("No matching timelines", "Press Esc to clear the filter."));
+      return;
+    }
 
     if (animations.isEmpty()) {
       registeredTimelineCards.getChildren().add(createPlaceholderCard(
@@ -604,7 +620,7 @@ button then opens it in the editor."""));
     }
 
     Map<String, List<RegisteredAnimation>> byCluster = new LinkedHashMap<>();
-    for (RegisteredAnimation animation : animations) {
+    for (RegisteredAnimation animation : visible) {
       byCluster.computeIfAbsent(animation.clusterName(), ignored -> new ArrayList<>()).add(animation);
     }
 
@@ -613,7 +629,7 @@ button then opens it in the editor."""));
     for (Map.Entry<String, List<RegisteredAnimation>> entry : byCluster.entrySet()) {
       if (showClusterHeaders) {
         Label clusterHeader = new Label(entry.getKey());
-        clusterHeader.setStyle("-fx-text-fill: #c9c9c9; -fx-font-size: 10px; -fx-font-weight: bold;");
+        clusterHeader.setStyle("-fx-text-fill: -jvn-aero-text; -fx-font-size: 11px; -fx-font-weight: bold;");
         registeredTimelineCards.getChildren().add(clusterHeader);
       }
       for (RegisteredAnimation animation : entry.getValue()) {
@@ -635,7 +651,7 @@ button then opens it in the editor."""));
     String resolvedPreviewText = resolveRegisteredAnimationPreviewText(animation, snapshot);
 
     Label title = new Label(animation.name());
-    title.setStyle("-fx-text-fill: #f2f4f8; -fx-font-size: 11px; -fx-font-weight: bold;");
+    title.setStyle("-fx-text-fill: -jvn-aero-text; -fx-font-size: 11px; -fx-font-weight: bold;");
 
     HBox titleRow = new HBox(6);
     titleRow.getChildren().add(title);
@@ -707,24 +723,24 @@ button then opens it in the editor."""));
     titleRow.getChildren().addAll(copyButton, openButton, renameButton, deleteButton);
 
     Label meta = new Label(animation.statsText());
-    meta.setStyle("-fx-text-fill: #a3a3a3; -fx-font-size: 9px;");
+    meta.setStyle("-fx-text-fill: -jvn-aero-text; -fx-font-size: 11px;");
     meta.setWrapText(true);
 
     Label preview = new Label(resolvedPreviewText);
-    preview.setStyle("-fx-text-fill: #d5d5d5; -fx-font-size: 9px; -fx-font-family: monospace;");
+    preview.setStyle("-fx-text-fill: -jvn-aero-text; -fx-font-size: 11px; -fx-font-family: monospace;");
     preview.setWrapText(true);
 
     VBox body = new VBox(3, titleRow, meta);
     if (!scenePreviewText.isBlank()) {
       Label scenePreview = new Label(scenePreviewText);
-      scenePreview.setStyle("-fx-text-fill: #bdbdbd; -fx-font-size: 9px;");
+      scenePreview.setStyle("-fx-text-fill: -jvn-aero-text; -fx-font-size: 11px;");
       scenePreview.setWrapText(true);
       body.getChildren().add(scenePreview);
     }
     body.getChildren().add(preview);
     if (!importable && animation.warningMessage() != null && !animation.warningMessage().isBlank()) {
       Label warning = new Label(animation.warningMessage());
-      warning.setStyle("-fx-text-fill: #b0b0b0; -fx-font-size: 9px;");
+      warning.setStyle("-fx-text-fill: -jvn-aero-text; -fx-font-size: 11px;");
       warning.setWrapText(true);
       body.getChildren().add(warning);
     }

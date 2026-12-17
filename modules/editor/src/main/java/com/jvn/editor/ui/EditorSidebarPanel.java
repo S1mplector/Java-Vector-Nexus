@@ -57,6 +57,27 @@ public enum EditorSidebarPanel {
     return displayName;
   }
 
+  public String taskDescription() {
+    return switch (this) {
+      case PROJECT -> "Browse files, build and run the project";
+      case TRASHMAN -> "Track editor memory, heap and garbage collection";
+      case TIMELINE -> "Trace story routes and inspect live game caches";
+      case INSPECTOR -> "Edit transforms and entity properties";
+      case VNS_DIAGNOSTICS -> "Find script errors and warnings";
+      case LABEL_FLOW -> "Follow jumps and locate unreachable labels";
+      case TIMELINE_OUTLINE -> "Find and copy timeline blocks by duration or text";
+      case ASSETS -> "Preview media and manage asset labels";
+      case LAYOUT_LAUNCHER -> "Design dialogue boxes, menus and styles";
+      case STORYBOARD_OVERLAY -> "Align reference frames with a scene";
+      case LAYERED_IMAGES -> "Combine character sprites, expressions and layers";
+      case IMAGE_ATTRIBUTES -> "Preview attributes and save profiles";
+      case IMAGE_TINT -> "Adjust lights, tint, shadows and color grading";
+      case VERSION_CONTROL -> "Review Git changes and search commit history";
+      case PUPPETEER_LAUNCHER -> "Animate a scene or reopen a timeline";
+      case SCRIPT_EDITOR -> "Search scripts, includes and references";
+    };
+  }
+
   public EditorPanelPlacement defaultPlacement() {
     return defaultPlacement;
   }

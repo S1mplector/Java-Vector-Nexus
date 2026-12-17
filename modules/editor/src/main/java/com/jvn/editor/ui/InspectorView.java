@@ -38,6 +38,8 @@ public class InspectorView extends VBox {
   private final Consumer<String> setStatus;
   private final Label selectionLabel = new Label("No entity selected");
   private final Label feedbackLabel = new Label("Select an entity in the JES viewport to edit it.");
+  private final TextField search = new TextField();
+  private final Label noResults = new Label("No matching properties. Press Esc to clear.");
   private final VBox content = new VBox(8);
 
   @SuppressWarnings("unused")
@@ -69,7 +71,11 @@ public class InspectorView extends VBox {
     selectionLabel.setWrapText(true);
     feedbackLabel.setWrapText(true);
 
-    VBox header = new VBox(6, titleRow, selectionLabel);
+    SidebarToolLayout.filter(this, search, "Find a property or section");
+    search.textProperty().addListener((obs, old, text) -> filterProperties());
+    noResults.setWrapText(true);
+    noResults.getStyleClass().add("sidebar-tool-summary");
+    VBox header = new VBox(6, titleRow, selectionLabel, search);
     header.getStyleClass().add("sidebar-tool-header");
     content.setPadding(new Insets(10));
     VBox footer = new VBox(feedbackLabel);
@@ -94,6 +100,7 @@ public class InspectorView extends VBox {
 
   private void rebuild() {
     content.getChildren().clear();
+    search.setDisable(selected == null);
     if (selected == null) {
       selectionLabel.setText("No entity selected");
       feedbackLabel.setText("Select an entity in the JES viewport to edit it.");
@@ -103,47 +110,78 @@ public class InspectorView extends VBox {
       return;
     }
 
-    selectionLabel.setText(friendlyTypeName(selected));
-    feedbackLabel.setText("Press Enter or leave a field to apply a change.");
+    Entity2D target = selected;
+    selectionLabel.setText(friendlyTypeName(target));
+    feedbackLabel.setText("Enter applies a change. Esc restores the current value.");
     addSection("Transform");
     content.getChildren().addAll(
-        makeNumberFieldCmd("X", selected::getX, value -> selected.setPosition(value, selected.getY())),
-        makeNumberFieldCmd("Y", selected::getY, value -> selected.setPosition(selected.getX(), value)),
-        makeNumberFieldCmd("Rotation", selected::getRotationDeg, selected::setRotationDeg),
-        makeNumberFieldCmd("Scale X", selected::getScaleX,
-            value -> selected.setScale(value, selected.getScaleY())),
-        makeNumberFieldCmd("Scale Y", selected::getScaleY,
-            value -> selected.setScale(selected.getScaleX(), value)),
-        makeNumberFieldCmd("Origin X", selected::getOriginX,
-            value -> selected.setOrigin(value, selected.getOriginY())),
-        makeNumberFieldCmd("Origin Y", selected::getOriginY,
-            value -> selected.setOrigin(selected.getOriginX(), value)));
+        makeNumberFieldCmd("X", target::getX, value -> target.setPosition(value, target.getY())),
+        makeNumberFieldCmd("Y", target::getY, value -> target.setPosition(target.getX(), value)),
+        makeNumberFieldCmd("Rotation", target::getRotationDeg, target::setRotationDeg),
+        makeNumberFieldCmd("Scale X", target::getScaleX,
+            value -> target.setScale(value, target.getScaleY())),
+        makeNumberFieldCmd("Scale Y", target::getScaleY,
+            value -> target.setScale(target.getScaleX(), value)),
+        makeNumberFieldCmd("Origin X", target::getOriginX,
+            value -> target.setOrigin(value, target.getOriginY())),
+        makeNumberFieldCmd("Origin Y", target::getOriginY,
+            value -> target.setOrigin(target.getOriginX(), value)));
 
     addSection("Rendering");
     content.getChildren().addAll(
-        makeNumberFieldCmd("Depth (Z)", selected::getZ, selected::setZ),
-        makeBooleanField("Visible", selected.isVisible(), selected::isVisible, selected::setVisible),
-        makeNumberFieldCmd("Parallax X", selected::getParallaxX,
-            value -> selected.setParallax(value, selected.getParallaxY())),
-        makeNumberFieldCmd("Parallax Y", selected::getParallaxY,
-            value -> selected.setParallax(selected.getParallaxX(), value)),
-        makeNumberFieldCmd("Blur", selected::getBlurRadius, selected::setBlurRadius),
-        makeNumberFieldCmd("Brightness", selected::getBrightness, selected::setBrightness));
+        makeNumberFieldCmd("Depth (Z)", target::getZ, target::setZ),
+        makeBooleanField("Visible", target.isVisible(), target::isVisible, target::setVisible),
+        makeNumberFieldCmd("Parallax X", target::getParallaxX,
+            value -> target.setParallax(value, target.getParallaxY())),
+        makeNumberFieldCmd("Parallax Y", target::getParallaxY,
+            value -> target.setParallax(target.getParallaxX(), value)),
+        makeNumberFieldCmd("Blur", target::getBlurRadius, target::setBlurRadius),
+        makeNumberFieldCmd("Brightness", target::getBrightness, target::setBrightness));
 
-    if (selected instanceof Panel2D panel) {
+    if (target instanceof Panel2D panel) {
       addSection("Panel");
       content.getChildren().addAll(
           makeNumberFieldCmd("Width", panel::getWidth, value -> panel.setSize(value, panel.getHeight())),
           makeNumberFieldCmd("Height", panel::getHeight, value -> panel.setSize(panel.getWidth(), value)));
-    } else if (selected instanceof PhysicsBodyEntity2D physicsEntity) {
+    } else if (target instanceof PhysicsBodyEntity2D physicsEntity) {
       addPhysicsFields(physicsEntity);
-    } else if (selected instanceof Label2D label) {
+    } else if (target instanceof Label2D label) {
       addLabelFields(label);
-    } else if (selected instanceof Sprite2D sprite) {
+    } else if (target instanceof Sprite2D sprite) {
       addSpriteFields(sprite);
-    } else if (selected instanceof ParticleEmitter2D emitter) {
+    } else if (target instanceof ParticleEmitter2D emitter) {
       addParticleFields(emitter);
     }
+    content.getChildren().add(noResults);
+    filterProperties();
+  }
+
+  private void filterProperties() {
+    if (selected == null) return;
+    String query = search.getText().strip().toLowerCase(java.util.Locale.ROOT);
+    Label section = null;
+    boolean any = false;
+    for (var node : content.getChildren()) {
+      if (node == noResults) continue;
+      if (node instanceof Label heading) {
+        section = heading;
+        heading.setVisible(false);
+        heading.setManaged(false);
+        continue;
+      }
+      String name = node instanceof CheckBox check ? check.getText() : node.getAccessibleText();
+      String key = (section == null ? "" : section.getText()) + " " + name;
+      boolean show = key.toLowerCase(java.util.Locale.ROOT).contains(query);
+      node.setVisible(show);
+      node.setManaged(show);
+      if (show && section != null) {
+        section.setVisible(true);
+        section.setManaged(true);
+      }
+      any |= show;
+    }
+    noResults.setVisible(!any);
+    noResults.setManaged(!any);
   }
 
   private void addPhysicsFields(PhysicsBodyEntity2D physicsEntity) {
@@ -278,6 +316,13 @@ public class InspectorView extends VBox {
     field.setTooltip(new Tooltip("Press Enter or leave the field to apply " + label.toLowerCase()));
     Runnable commit = () -> commitNumber(label, field, getter, setter);
     field.setOnAction(event -> commit.run());
+    field.setOnKeyPressed(event -> {
+      if (event.getCode() == javafx.scene.input.KeyCode.ESCAPE) {
+        field.setText(formatNumber(getter.getAsDouble()));
+        field.selectAll();
+        event.consume();
+      }
+    });
     field.focusedProperty().addListener((observable, wasFocused, focused) -> {
       if (wasFocused && !focused) commit.run();
     });
@@ -303,8 +348,8 @@ public class InspectorView extends VBox {
     } else {
       setter.accept(newValue);
     }
-    field.setText(formatNumber(newValue));
-    setFeedback("Updated " + label.toLowerCase() + " = " + formatNumber(newValue));
+    field.setText(formatNumber(getter.getAsDouble()));
+    setFeedback("Updated " + label.toLowerCase() + " = " + field.getText());
   }
 
   private HBox makeTextFieldCmd(String label, Supplier<String> getter, Consumer<String> setter) {
@@ -319,6 +364,13 @@ public class InspectorView extends VBox {
       setFeedback("Updated " + label.toLowerCase() + ".");
     };
     field.setOnAction(event -> commit.run());
+    field.setOnKeyPressed(event -> {
+      if (event.getCode() == javafx.scene.input.KeyCode.ESCAPE) {
+        field.setText(nullToEmpty(getter.get()));
+        field.selectAll();
+        event.consume();
+      }
+    });
     field.focusedProperty().addListener((observable, wasFocused, focused) -> {
       if (wasFocused && !focused) commit.run();
     });
@@ -345,8 +397,10 @@ public class InspectorView extends VBox {
     label.setPrefWidth(PROPERTY_LABEL_WIDTH);
     label.setLabelFor(control);
     HBox row = new HBox(8, label, control);
+    row.setAccessibleText(labelText);
     row.setAlignment(Pos.CENTER_LEFT);
     if (control instanceof Region region) {
+      region.setMinWidth(0);
       region.setMaxWidth(Double.MAX_VALUE);
       HBox.setHgrow(region, Priority.ALWAYS);
     }

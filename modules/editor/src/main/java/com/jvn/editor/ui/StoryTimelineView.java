@@ -525,7 +525,7 @@ public class StoryTimelineView extends BorderPane {
     Button bValidate = iconButton("Validate", SidebarToolIcon.check(), e -> validate());
     bOpen.disableProperty().bind(bRun.disableProperty());
     bRun.setTooltip(new Tooltip("Launch the selected arc at its entry label. See Live for game memory and cached assets."));
-    SidebarToolLayout.filter(tfSearch, "Find arc");
+    SidebarToolLayout.filter(this, tfSearch, "Find arc");
     tfSearch.setAccessibleText("Find arc");
     tfSearch.setTooltip(new Tooltip("Find and highlight story arcs by name"));
     tfSearch.setMinWidth(72);

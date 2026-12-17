@@ -186,9 +186,19 @@ public class TrashmanView extends BorderPane {
       renderComparison();
       status.setText("Pinned the sample from " + baselineTime + ".");
     });
-    return body(new VBox(4, label("Heap used", "tm-heading"), heap, capacity, pressure),
+    var clear = new Button("Clear baseline");
+    clear.disableProperty().bind(changes.visibleProperty().not());
+    clear.setOnAction(e -> {
+      baseline = null;
+      baselineTime = null;
+      changes.setVisible(false);
+      pin.setText("Pin baseline");
+      comparison.setText("Pin the current sample to measure what changes as you work.");
+      status.setText("Cleared the comparison. Sampling continues.");
+    });
+    return body(new VBox(4, label("Editor JVM heap", "tm-heading"), heap, capacity, pressure),
         new VBox(6, label("Heap history", "tm-heading"), legend, chart, axis), metrics,
-        section("Baseline comparison", comparison, changes, pin));
+        section("Baseline comparison", comparison, changes, flow(pin, clear)));
   }
 
   private VBox cleanup() {

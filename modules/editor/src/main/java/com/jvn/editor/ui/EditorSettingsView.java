@@ -128,9 +128,7 @@ public class EditorSettingsView extends BorderPane {
     settingsFilterField.setTooltip(EditorTooltip.rich("**Search settings** · `Esc` clears the filter"));
     settingsFilterField.setMinWidth(66);
     settingsFilterField.getStyleClass().add("sidebar-tool-search-field");
-    HBox navigation = new HBox(8, settingsFilterField, category);
-    navigation.setAlignment(Pos.CENTER_LEFT);
-    HBox.setHgrow(settingsFilterField, Priority.ALWAYS);
+    var navigation = new SidebarToolLayout.FilterRow(settingsFilterField, category);
 
     VBox header = new VBox(6, titleRow, navigation, actions);
     header.getStyleClass().add("sidebar-tool-header");
@@ -241,10 +239,13 @@ public class EditorSettingsView extends BorderPane {
       Label panelTitle = new Label(panel.displayName());
       panelTitle.getStyleClass().add("editor-settings-field-label");
       panelTitle.setWrapText(true);
+      panelTitle.setTooltip(new javafx.scene.control.Tooltip(panel.taskDescription()));
       FlowPane rowControls = new FlowPane(8, 4, combo, chooserVisible);
       rowControls.setAlignment(Pos.CENTER_LEFT);
       VBox panelRow = new VBox(4, panelTitle, rowControls);
       panelRow.getStyleClass().add("editor-settings-panel-row");
+      panelRow.setUserData(panel);
+      panelRows.add(panelRow);
       panels.getChildren().add(panelRow);
     }
     addSection("Sidebar Panels", SidebarToolIcon.grid(),
@@ -448,20 +449,32 @@ public class EditorSettingsView extends BorderPane {
     }
   }
 
+  private final List<VBox> panelRows = new ArrayList<>();
+
   private void applySettingsFilter() {
     String query = normalizeSearchText(settingsFilterField.getText());
-    String[] tokens = query.split("\s+");
+    String[] tokens = query.split("\\s+");
     String selected = category.getValue();
     boolean found = false;
     for (Section section : sections) {
       boolean show = query.isBlank()
           ? ALL_SETTINGS.equals(selected) || section.name().equals(selected)
           : Arrays.stream(tokens).allMatch(section.searchText()::contains);
+      if (section.name().equals("Sidebar Panels")) {
+        boolean specific = !query.isBlank() && panelRows.stream().anyMatch(row -> matchesPanel(row, tokens));
+        for (Node row : panelRows) setDisplayed(row, !specific || matchesPanel(row, tokens));
+      }
       setDisplayed(section.pane(), show);
       found |= show;
     }
     setDisplayed(noResults, !found);
     scrollPane.setVvalue(0);
+  }
+
+  private static boolean matchesPanel(Node row, String[] tokens) {
+    if (!(row.getUserData() instanceof EditorSidebarPanel panel)) return false;
+    String key = normalizeSearchText(panel.displayName() + " " + panel.taskDescription());
+    return Arrays.stream(tokens).allMatch(key::contains);
   }
 
   private static void setDisplayed(Node node, boolean shown) {

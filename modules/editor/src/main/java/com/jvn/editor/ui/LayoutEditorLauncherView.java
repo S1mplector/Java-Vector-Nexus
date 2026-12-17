@@ -116,10 +116,14 @@ Design shows the runtime canvas at the project's resolution. Build menus, edit
 properties, and drag supported elements directly on the preview. Source shows
 the same document with templates, line diagnostics, and asset helpers."""));
 
-    SidebarToolLayout.filter(filterField, "Filter layout files");
+    SidebarToolLayout.filter(this, filterField, "Filter layout files");
     filterField.getStyleClass().add("layout-launcher-field");
     filterField.setTooltip(new Tooltip("Filter menu, style, and layout files"));
-    filterField.textProperty().addListener((o, ov, nv) -> renderItemList());
+    filterField.setOnAction(e -> {
+      var matches = filteredItems();
+      if (matches.size() == 1) openItem(matches.get(0));
+    });
+    filterField.textProperty().addListener((o, ov, nv) -> renderMatches());
 
     Button refreshButton = new Button("Refresh");
     refreshButton.getStyleClass().add("layout-launcher-button");
@@ -130,6 +134,7 @@ the same document with templates, line diagnostics, and asset helpers."""));
     var topActions = new SidebarToolLayout.FilterRow(filterField, refreshButton);
     topActions.getStyleClass().add("layout-launcher-actions");
 
+    summaryLabel.setWrapText(true);
     summaryLabel.getStyleClass().addAll("layout-launcher-summary", "sidebar-tool-summary");
 
     VBox top = new VBox(6, titleRow, summaryLabel, topActions);
@@ -155,6 +160,7 @@ the same document with templates, line diagnostics, and asset helpers."""));
 
   public void refreshStatus() {
     cachedItems.clear();
+    results.getChildren().clear();
     knownLayoutIds.clear();
     knownStyleIds.clear();
     knownScreenIds.clear();
@@ -189,6 +195,12 @@ the same document with templates, line diagnostics, and asset helpers."""));
     summaryLabel.setText(text);
   }
 
+  private List<LayoutItem> filteredItems() {
+    String query = filterField.getText().strip().toLowerCase(Locale.ROOT);
+    return cachedItems.stream().filter(it -> (it.title() + " " + it.relativePath() + " "
+        + statusText(it.status()) + " " + it.detail()).toLowerCase(Locale.ROOT).contains(query)).toList();
+  }
+
   private void renderItemList() {
     itemList.getChildren().clear();
 
@@ -203,14 +215,23 @@ the same document with templates, line diagnostics, and asset helpers."""));
       itemList.getChildren().add(new Separator());
     }
 
-    if (cachedItems.isEmpty() && !blankMode) return;
+    itemList.getChildren().add(results);
+    renderMatches();
+    // Always show Create New buttons when in blank mode or when project has menu dirs
+    if (projectRoot != null && projectRoot.isDirectory()) {
+      itemList.getChildren().add(buildCreateNewPanel());
+    }
+  }
 
-    String filter = filterField.getText() == null ? "" : filterField.getText().trim().toLowerCase(Locale.ROOT);
-    List<LayoutItem> visible = cachedItems;
-    if (!filter.isEmpty()) {
-      visible = cachedItems.stream()
-          .filter(it -> (it.title() + " " + it.relativePath()).toLowerCase(Locale.ROOT).contains(filter))
-          .collect(Collectors.toList());
+  private final VBox results = new VBox(6);
+
+  private void renderMatches() {
+    results.getChildren().clear();
+    List<LayoutItem> visible = filteredItems();
+    if (visible.isEmpty() && !filterField.getText().isBlank()) {
+      var hint = new Label("No matching layouts. Press Esc to clear the filter.");
+      hint.setWrapText(true);
+      results.getChildren().add(hint);
     }
 
     // Group by type with section headers (CSS icons)
@@ -219,10 +240,6 @@ the same document with templates, line diagnostics, and asset helpers."""));
     renderSection(visible, ItemType.MENU_LAYOUT,     SidebarToolIcon.grid(),    "Menu Layouts");
     renderSection(visible, ItemType.MENU_STYLE,      SidebarToolIcon.palette(), "Menu Styles");
 
-    // Always show Create New buttons when in blank mode or when project has menu dirs
-    if (projectRoot != null && projectRoot.isDirectory()) {
-      itemList.getChildren().add(buildCreateNewPanel());
-    }
   }
 
   private void renderSection(List<LayoutItem> visible, ItemType type, Region icon, String sectionTitle) {
@@ -237,11 +254,11 @@ the same document with templates, line diagnostics, and asset helpers."""));
       ((Label) header.getChildren().get(1)).getStyleClass().add("layout-launcher-section-title");
     }
     header.setPadding(new Insets(8, 0, 4, 0));
-    itemList.getChildren().add(header);
+    results.getChildren().add(header);
     for (LayoutItem item : group) {
-      itemList.getChildren().add(createItemRow(item));
+      results.getChildren().add(createItemRow(item));
     }
-    itemList.getChildren().add(new Separator());
+    results.getChildren().add(new Separator());
   }
 
   private VBox createItemRow(LayoutItem item) {
@@ -270,9 +287,11 @@ the same document with templates, line diagnostics, and asset helpers."""));
 
     HBox head = new HBox(8, title, status);
     head.setAlignment(Pos.CENTER_LEFT);
-    HBox actions = new HBox(6, openButton, cloneButton);
+    title.setWrapText(true);
+    detail.setWrapText(true);
+    path.setTooltip(new Tooltip(item.relativePath()));
+    var actions = SidebarToolLayout.actions(openButton, cloneButton);
     actions.getStyleClass().add("layout-launcher-actions-row");
-    actions.setAlignment(Pos.CENTER_LEFT);
 
     VBox box = new VBox(4, head, path, detail);
     box.getStyleClass().add("layout-launcher-card");
