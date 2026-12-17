@@ -148,6 +148,7 @@ public class JvnLauncherApp extends Application {
         })
     ), () -> {
       splash.close();
+      StartupSplashOverlay.reportToHub("Launcher window ready");
       Platform.runLater(() -> maybeShowWhatsNew(AppBuildInfo.resolve(JvnLauncherApp.class)));
     }, error -> splash.showFailure(
         "Could not initialize the launcher", safeMessage(error)
@@ -182,6 +183,7 @@ public class JvnLauncherApp extends Application {
         int step = 0;
         updateProgress(0, totalChecks);
 
+        StartupSplashOverlay.reportToHub("Locating the engine workspace");
         File workspace = resolveWorkspaceRoot();
         if (workspace == null || !workspace.isDirectory()) {
           throw new StartupFailure(
@@ -199,6 +201,7 @@ public class JvnLauncherApp extends Application {
         updateMessage("Java runtime verified");
         advance(++step, totalChecks);
 
+        StartupSplashOverlay.reportToHub("Finding the Gradle wrapper and its configuration");
         Path gradlew = workspace.toPath().resolve(isWindowsOs() ? "gradlew.bat" : "gradlew");
         Path wrapperProps = workspace.toPath().resolve("gradle/wrapper/gradle-wrapper.properties");
         if (!Files.isRegularFile(gradlew) || !Files.isRegularFile(wrapperProps)) {
@@ -212,6 +215,7 @@ public class JvnLauncherApp extends Application {
         updateMessage("Gradle tooling checked");
         advance(++step, totalChecks);
 
+        StartupSplashOverlay.reportToHub("Restoring the selected project");
         File startupProject = resolveStartupProject();
         logSplash(splash, startupProject != null ? "OK" : "INFO", "Project",
             startupProject != null

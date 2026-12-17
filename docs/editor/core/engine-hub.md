@@ -226,7 +226,7 @@ The hub exposes the main workspace actions as buttons:
 | Build Shortcuts | Installs native OS shortcuts for this checkout |
 | Update Engine | Runs the guarded engine update flow from `origin/stable` (`git pull --rebase origin stable` with hub preflight and recovery UI) |
 
-The hub shows a compact status strip instead of a terminal-style output panel. Long task output is reduced to simple progress and completion messages.
+During an editor launch, the activity strip shows what the Hub and editor are doing. Follow the launch cache check, Gradle tasks (including cached or skipped work), license review, workspace checks, plugins, dock construction, and first frame. A warm launch takes a shorter path. If the license window is open, the strip waits for your decision. Scroll the activity history to review earlier steps. The latest 500 events remain available until the next task.
 
 ## Maintenance State
 

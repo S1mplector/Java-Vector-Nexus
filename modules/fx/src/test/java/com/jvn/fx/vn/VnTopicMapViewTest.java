@@ -44,10 +44,13 @@ class VnTopicMapViewTest {
         dialogue.title=Dialogue
         dialogue.completed=done_dialogue
         branching.title=Branching
+        visuals.color=#398f95
         visuals.title=Visuals
         visuals.groups=scenery
         scenery.title=Scenery
-        scenery.lessons=images
+        scenery.sections=print
+        print.title=Print layers
+        print.lessons=images
         images.title=Images
         """);
     var scene = new VnScene(new VnScriptParser().parseFromString("""
@@ -65,6 +68,9 @@ class VnTopicMapViewTest {
         > Scenery -> scenery
         > Back -> topics
         @label scenery
+        > Print layers -> print
+        > Back -> topics
+        @label print
         > Images -> images
         > Back -> topics
         @label dialogue
@@ -130,7 +136,14 @@ class VnTopicMapViewTest {
         assertNull(card.getGraphic());
         assertEquals(javafx.scene.text.Font.font("Serif", 14).getFamily(), card.getFont().getFamily());
         assertEquals(javafx.scene.paint.Color.web("#303030"), card.getTextFill());
-        assertInstanceOf(javafx.scene.paint.LinearGradient.class, card.getBackground().getFills().getFirst().getFill());
+        var edge = javafx.scene.paint.Color.web("#398f95");
+        var branch = button(map, "Visuals");
+        for (var tinted : java.util.List.of(branch, group, card)) {
+          assertEquals(edge, tinted.getBorder().getStrokes().getFirst().getLeftStroke());
+        }
+        assertNotEquals(branch.getBackground(), card.getBackground());
+        assertInstanceOf(javafx.scene.paint.LinearGradient.class,
+            button(map, "Dialogue").getBackground().getFills().getFirst().getFill());
         var search = (TextField) map.lookup(".topic-map-search");
         var matches = (MenuButton) map.lookup(".topic-map-search-results");
         search.setText("unknown topic");
@@ -138,8 +151,8 @@ class VnTopicMapViewTest {
         assertEquals("No matches", matches.getText());
         search.setText("WRITING");
         assertEquals(2, matches.getItems().size());
-        search.setText("images scenery");
-        assertEquals("Images · Visuals · Scenery", matches.getItems().getFirst().getText());
+        search.setText("images print layers");
+        assertEquals("Images · Visuals · Scenery · Print layers", matches.getItems().getFirst().getText());
         matches.getItems().getFirst().fire();
         assertSame(button(map, "Images"), stage.getScene().getFocusOwner());
         assertTrue(map.isActive());

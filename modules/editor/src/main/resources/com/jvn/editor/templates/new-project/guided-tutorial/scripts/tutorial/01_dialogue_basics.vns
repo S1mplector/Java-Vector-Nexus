@@ -10,15 +10,11 @@
 [stage clear]
 [show ginger beside_code normal]
 [clear ui.dialogueFacet]
-@label lesson_prediction
-ginger: Picture a button marked Apply. If I make just that word bold, where will your eye go first?
-> Work it through with Ginger -> lesson_reasoning
-> Go to the demonstration -> lesson_demo
-> Leave this for later -> leave_lesson
-@label lesson_reasoning
-ginger: To the button name. The reader can find the control before reading the rest of the instruction. Now compare the same words with the emphasis moved.
-> Try the demonstration -> lesson_demo
-> Read the question again -> lesson_prediction
+[set tutorial_source scripts/tutorial/01_dialogue_basics.vns]
+[set tutorial_excerpt emphasis]
+[set ui.dialogueFacet tutorial_code]
+narrator: Use a speaker ID and a colon to put a line on screen. Then move the emphasis from the button name to the action the player is taking.
+> Write a line of dialogue -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_demo
 [set tutorial_source scripts/tutorial/01_dialogue_basics.vns]
@@ -77,6 +73,7 @@ ginger: The colon separates the speaker ID from the text. You can edit either si
 [inc tutorial_count]
 [endif]
 @label leave_lesson
+[clear ui.dialogueFacet]
 [stage clear]
 [goto TutorialHub:study_dialogue_and_timing]
 [end]

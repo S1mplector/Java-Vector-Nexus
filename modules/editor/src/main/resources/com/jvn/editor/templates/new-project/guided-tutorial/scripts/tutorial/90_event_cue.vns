@@ -1,0 +1,38 @@
+# Put a cue after the motion
+@scenario tutorial_lesson_90
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[set tutorial_source scripts/scenes/motion_plate.jes]
+[set tutorial_excerpt cue]
+[set ui.dialogueFacet tutorial_workshop]
+workshop: {b}Put a cue after the motion{/b}
+workshop: The status label is an actor in the scene too. The timeline changes its text when playback reaches the event, after the card has settled.
+> Start the exercise -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_demo
+exercise: Move the event to just before the first scale action. Replay and watch the label as the card changes shape.
+@label work
+> Run the scene -> run_scene
+> Compare the result -> compare
+> Read the instructions again -> lesson_demo
+> Leave this for later -> leave_lesson
+@label run_scene
+[jes push scripts/scenes/motion_plate.jes label compare]
+@label compare
+observation: The words appear earlier. The card still follows the same movement and scale values because the event changes the label only.
+> Finish and return to the map -> return_hub
+> Try another edit -> lesson_demo
+@label return_hub
+[if !tutorial_done_90]
+[flag tutorial_done_90]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[clear ui.dialogueFacet]
+[stage clear]
+[goto TutorialHub:skill_tracks_and_cues]
+[end]

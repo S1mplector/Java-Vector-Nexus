@@ -14,15 +14,11 @@
 # region opening_pose
 [show ginger beside_code angry]
 [clear ui.dialogueFacet]
-@label lesson_prediction
-ginger: A player says “Ginger looked wrong.” What could you ask them to do that would let you see the very same frame?
-> Work it through with Ginger -> lesson_reasoning
-> Go to the demonstration -> lesson_demo
-> Leave this for later -> leave_lesson
-@label lesson_reasoning
-ginger: Start from a known place and repeat their choices in order. Write down the first line where the face differs from what you expected.
-> Try the demonstration -> lesson_demo
-> Read the question again -> lesson_prediction
+[set tutorial_source scripts/tutorial/12_best_practices.vns]
+[set tutorial_excerpt next_pose]
+[set ui.dialogueFacet tutorial_code]
+narrator: Start at the label that reproduces the problem. Follow one branch at a time and compare the state where the paths diverge.
+> Trace the route -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_demo
 # endregion
@@ -62,6 +58,7 @@ ginger: Include the script, source line and preceding choice. Add the expected a
 [inc tutorial_count]
 [endif]
 @label leave_lesson
+[clear ui.dialogueFacet]
 [stage clear]
 [goto TutorialHub:study_reproduce_and_test]
 [end]

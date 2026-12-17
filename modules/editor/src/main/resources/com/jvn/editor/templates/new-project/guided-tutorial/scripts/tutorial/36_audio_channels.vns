@@ -8,15 +8,11 @@
 [stage clear]
 [show ginger beside_code thoughtful]
 [clear ui.dialogueFacet]
-@label lesson_prediction
-ginger: Listen to a chime over a steady piece of music. If the chime needs to be quieter, which sound should you use as your reference?
-> Work it through with Ginger -> lesson_reasoning
-> Go to the demonstration -> lesson_demo
-> Leave this for later -> leave_lesson
-@label lesson_reasoning
-ginger: Leave the music level steady while adjusting the effect. Listen again at the same moment so the difference is easy to hear.
-> Try the demonstration -> lesson_demo
-> Read the question again -> lesson_prediction
+[set tutorial_source scripts/tutorial/36_audio_channels.vns]
+[set tutorial_excerpt cue]
+[set ui.dialogueFacet tutorial_code]
+narrator: Play the one-shot cue over the music. The pause and resume controls below operate on the music track separately.
+> Open the mixer lab -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_demo
 [set tutorial_source scripts/tutorial/36_audio_channels.vns]
@@ -37,11 +33,13 @@ ginger: Start at the title so its music is already playing. Listen for a single 
 ginger: The cue uses the sound effects channel. Replay with effects at zero and music left audible.
 [jump compare]
 @label pause_music
+# region music_transport
 [bgm_pause]
 ginger: The music is paused. You can still play the cue.
 [jump compare]
 @label resume_music
 [bgm_resume]
+# endregion
 ginger: The music resumes at its previous position.
 [jump compare]
 @label return_hub
@@ -52,6 +50,7 @@ ginger: The music resumes at its previous position.
 [inc tutorial_count]
 [endif]
 @label leave_lesson
+[clear ui.dialogueFacet]
 [stage clear]
 [goto TutorialHub:study_style_a_scene]
 [end]

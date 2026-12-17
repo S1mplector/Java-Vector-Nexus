@@ -161,6 +161,7 @@ public final class StartupSplashOverlay {
   }
 
   public void showFailure(String summary, String detail, Runnable onRetry, Runnable onQuit) {
+    reportToHub("Startup blocked: " + summary);
     runOnFx(() -> {
       loadingBar.stop();
       if (initialization != null) initialization.stop();
@@ -285,6 +286,13 @@ public final class StartupSplashOverlay {
         actionBar);
   }
 
+  /** Report a real startup boundary across the Hub child-process pipe. */
+  public static void reportToHub(String message) {
+    if ("1".equals(System.getenv("JVN_HUB_PROGRESS"))) {
+      System.out.println("[jvn-progress] " + message);
+    }
+  }
+
   public record InitializationStep(String message, Runnable action) {}
 
   /** Runs FX-owned initialization in order, allowing each status to paint before its work starts. */
@@ -310,6 +318,7 @@ public final class StartupSplashOverlay {
             }
             InitializationStep step = sequence.get(index);
             if (!announced) {
+              reportToHub(step.message());
               setStatus(step.message());
               announced = true;
               announcedAt = System.nanoTime();

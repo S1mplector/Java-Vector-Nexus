@@ -1,0 +1,38 @@
+# Set an arrival mark
+@scenario tutorial_lesson_85
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[set tutorial_source scripts/scenes/motion_plate.jes]
+[set tutorial_excerpt slide]
+[set ui.dialogueFacet tutorial_workshop]
+workshop: {b}Set an arrival mark{/b}
+workshop: The card begins at x = 90. Its move ends at x = 440, a journey of 350 scene units. Duration controls how long it takes to cover that distance.
+> Start the exercise -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_demo
+exercise: Set the destination to 265 and keep dur at 1200. Replay, then restore x = 440.
+@label work
+> Run the scene -> run_scene
+> Compare the result -> compare
+> Read the instructions again -> lesson_demo
+> Leave this for later -> leave_lesson
+@label run_scene
+[jes push scripts/scenes/motion_plate.jes label compare]
+@label compare
+observation: The card covers half the distance in the same time. Its final position changes even if you leave the easing curve alone.
+> Finish and return to the map -> return_hub
+> Try another edit -> lesson_demo
+@label return_hub
+[if !tutorial_done_85]
+[flag tutorial_done_85]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[clear ui.dialogueFacet]
+[stage clear]
+[goto TutorialHub:skill_position_and_timing]
+[end]

@@ -17,8 +17,8 @@ ginger: Hello, welcome to the JVN tutorial! I'm Ginger. I'll show you how to tur
 [set tutorial_excerpt welcome]
 [set ui.dialogueFacet tutorial_code]
 ginger: The panel shows the line I just spoke. Open the file named above it, change my greeting, and save. Replay to hear from your version of me.
-ginger: For a first lesson, follow Writing and branching, then Dialogue and timing. Choose Dialogue. We’ll start with a short question.
-ginger: Take a guess in your own time. You can talk it through with me, read the question again, or go straight to the demonstration.
+ginger: For a first lesson, follow Writing and branching, then Dialogue and timing. Choose Dialogue to see how the speaker ID and emphasis appear on screen.
+ginger: For hands-on work, choose JES scene construction or Animation workshop. You can read the source, change one value, and compare the result at your own pace.
 [clear ui.dialogueFacet]
 @label topics
 [hide ginger]
@@ -39,13 +39,16 @@ ginger: Take a guess in your own time. You can talk it through with me, read the
 > Writing engine plugins -> topics_page_14
 > Inside the engine -> topics_page_15
 > Shipping a desktop game -> topics_page_16
+> JES scene construction -> topics_page_17
+> Animation workshop -> topics_page_18
+> Production workshops -> topics_page_19
 > Progress and motion -> options
 > Return to title -> goodbye
 @label goodbye
 [mainmenu story/tutorial_hub.vns]
 [end]
 @label options
-narrator: Completed lessons: {b}${tutorial_count} / 76{/b}.
+narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Use reduced motion -> still
 > Enable movement -> motion
 > All topics -> topics
@@ -590,3 +593,237 @@ narrator: Completed lessons: {b}${tutorial_count} / 76{/b}.
 [goto T75_ReleaseReceipt:start]
 @label open_check_payload
 [goto T76_CheckPayload:start]
+
+@label topics_page_17
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> A postcard from scratch -> study_a_postcard_from_scratch
+> Animated entities -> study_animated_entities
+> All topics -> topics
+
+@label study_a_postcard_from_scratch
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Paper and ink -> skill_paper_and_ink
+> Images and draw order -> skill_images_and_draw_order
+> JES scene construction -> topics_page_17
+> All topics -> topics
+
+@label skill_paper_and_ink
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Draw the paper -> open_paper
+> Place the caption -> open_caption
+> A postcard from scratch -> study_a_postcard_from_scratch
+> All topics -> topics
+@label open_paper
+[goto T77_Paper:start]
+@label open_caption
+[goto T78_Caption:start]
+
+@label skill_images_and_draw_order
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Size a sprite -> open_stamp
+> Inspect overlapping entities -> open_overlap
+> A postcard from scratch -> study_a_postcard_from_scratch
+> All topics -> topics
+@label open_stamp
+[goto T79_Stamp:start]
+@label open_overlap
+[goto T80_Overlap:start]
+
+@label study_animated_entities
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Cells and playback -> skill_cells_and_playback
+> Emitters and particles -> skill_emitters_and_particles
+> JES scene construction -> topics_page_17
+> All topics -> topics
+
+@label skill_cells_and_playback
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Cut a four-frame sheet -> open_cells
+> Play a named cycle -> open_cycle
+> Animated entities -> study_animated_entities
+> All topics -> topics
+@label open_cells
+[goto T81_Cells:start]
+@label open_cycle
+[goto T82_Cycle:start]
+
+@label skill_emitters_and_particles
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Shape a particle trail -> open_life
+> Cue a single burst -> open_burst
+> Animated entities -> study_animated_entities
+> All topics -> topics
+@label open_life
+[goto T83_Life:start]
+@label open_burst
+[goto T84_Burst:start]
+
+@label topics_page_18
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Build a timed gesture -> study_build_a_timed_gesture
+> Direct a shot -> study_direct_a_shot
+> All topics -> topics
+
+@label study_build_a_timed_gesture
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Position and timing -> skill_position_and_timing
+> Holds and settling -> skill_holds_and_settling
+> Animation workshop -> topics_page_18
+> All topics -> topics
+
+@label skill_position_and_timing
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Set an arrival mark -> open_destination
+> Compare easing curves -> open_ease
+> Build a timed gesture -> study_build_a_timed_gesture
+> All topics -> topics
+@label open_destination
+[goto T85_Destination:start]
+@label open_ease
+[goto T86_Ease:start]
+
+@label skill_holds_and_settling
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Leave a beat between poses -> open_hold
+> Squash and recover -> open_settle
+> Build a timed gesture -> study_build_a_timed_gesture
+> All topics -> topics
+@label open_hold
+[goto T87_Hold:start]
+@label open_settle
+[goto T88_Settle:start]
+
+@label study_direct_a_shot
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Tracks and cues -> skill_tracks_and_cues
+> Reuse and camera -> skill_reuse_and_camera
+> Animation workshop -> topics_page_18
+> All topics -> topics
+
+@label skill_tracks_and_cues
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Read two tracks in Puppeteer -> open_scrub
+> Put a cue after the motion -> open_event_cue
+> Direct a shot -> study_direct_a_shot
+> All topics -> topics
+@label open_scrub
+[goto T89_Scrub:start]
+@label open_event_cue
+[goto T90_EventCue:start]
+
+@label skill_reuse_and_camera
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Reuse a fade with a motif -> open_motif
+> Pin a plane to the camera -> open_camera_plane
+> Direct a shot -> study_direct_a_shot
+> All topics -> topics
+@label open_motif
+[goto T91_Motif:start]
+@label open_camera_plane
+[goto T92_CameraPlane:start]
+
+@label topics_page_19
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Prepare art and interfaces -> study_prepare_art_and_interfaces
+> Rehearse a release -> study_rehearse_a_release
+> All topics -> topics
+
+@label study_prepare_art_and_interfaces
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Layers and light -> skill_layers_and_light
+> Input and accessible text -> skill_input_and_accessible_text
+> Production workshops -> topics_page_19
+> All topics -> topics
+
+@label skill_layers_and_light
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Adjust a layered prop pivot -> open_layer_anchor
+> Separate exposure from tint -> open_light_pass
+> Prepare art and interfaces -> study_prepare_art_and_interfaces
+> All topics -> topics
+@label open_layer_anchor
+[goto T93_LayerAnchor:start]
+@label open_light_pass
+[goto T94_LightPass:start]
+
+@label skill_input_and_accessible_text
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Test a Facet button threshold -> open_gate_button
+> Edit a translation in place -> open_local_copy
+> Prepare art and interfaces -> study_prepare_art_and_interfaces
+> All topics -> topics
+@label open_gate_button
+[goto T95_GateButton:start]
+@label open_local_copy
+[goto T96_LocalCopy:start]
+
+@label study_rehearse_a_release
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Runtime checks -> skill_runtime_checks
+> Packaging and attribution -> skill_packaging_and_attribution
+> Production workshops -> topics_page_19
+> All topics -> topics
+
+@label skill_runtime_checks
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Listen for pause and resume -> open_audio_take
+> Check a saved branch value -> open_save_probe
+> Rehearse a release -> study_rehearse_a_release
+> All topics -> topics
+@label open_audio_take
+[goto T97_AudioTake:start]
+@label open_save_probe
+[goto T98_SaveProbe:start]
+
+@label skill_packaging_and_attribution
+[hide ginger]
+[bg room]
+[set ui.topicMap config/ui/tutorial-topics.properties]
+> Compare two distribution layouts -> open_artifact_diff
+> Check the Settings credit -> open_credit_proof
+> Rehearse a release -> study_rehearse_a_release
+> All topics -> topics
+@label open_artifact_diff
+[goto T99_ArtifactDiff:start]
+@label open_credit_proof
+[goto T100_CreditProof:start]

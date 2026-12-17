@@ -42,3 +42,18 @@
 .vn-topic-map .topic-map-branch, .vn-topic-map .topic-map-hub .label { -fx-font-size: 18px; }
 
 .vn-topic-map .topic-map-group { -fx-font-size: 15px; -fx-font-weight: bold; -fx-padding: 4 8; }
+
+.vn-topic-map .topic-map-tinted {
+    -fx-background-color: -topic-paper;
+    -fx-border-color: -topic-edge;
+    -fx-border-width: 1 1 1 5;
+}
+.vn-topic-map .topic-map-tinted:hover,
+.vn-topic-map .topic-map-tinted:focused,
+.vn-topic-map .topic-map-tinted:search-match {
+    -fx-background-color: -topic-paper;
+    -fx-border-color: -map-ink, -topic-edge;
+    -fx-border-width: 2, 0 0 0 4;
+    -fx-border-insets: 0, 3;
+    -fx-text-fill: -map-ink;
+}

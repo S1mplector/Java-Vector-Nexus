@@ -17,7 +17,8 @@ import java.util.Properties;
 record VnTopicMap(String title, String portrait, String startGroup, List<Branch> branches) {
   static final String VARIABLE = "ui.topicMap";
   record Branch(String target, String title, String icon, String color, List<Group> groups) {}
-  record Group(String target, String title, List<Lesson> lessons) {}
+  record Group(String target, String title, List<Section> sections) {}
+  record Section(String target, String title, List<Lesson> lessons) {}
   record Lesson(String target, String title, String icon, String completedFlag) {
     boolean completed(VnScene scene) {
       return Boolean.TRUE.equals(scene.getState().getVariable(completedFlag));
@@ -33,9 +34,15 @@ record VnTopicMap(String title, String portrait, String startGroup, List<Branch>
     for (String route : keys(data, "branches")) {
       List<Group> groups = new ArrayList<>();
       List<Lesson> direct = lessons(data, route);
-      if (!direct.isEmpty()) groups.add(new Group("", "", direct));
+      if (!direct.isEmpty()) groups.add(new Group("", "", List.of(new Section("", "", direct))));
       for (String group : keys(data, route + ".groups")) {
-        groups.add(new Group(group, title(data, group), lessons(data, group)));
+        List<Section> sections = new ArrayList<>();
+        var directLessons = lessons(data, group);
+        if (!directLessons.isEmpty()) sections.add(new Section("", "", directLessons));
+        for (String id : keys(data, group + ".sections")) {
+          sections.add(new Section(id, title(data, id), lessons(data, id)));
+        }
+        groups.add(new Group(group, title(data, group), List.copyOf(sections)));
       }
       branches.add(new Branch(route, title(data, route), data.getProperty(route + ".icon", ""),
           data.getProperty(route + ".color", ""), List.copyOf(groups)));
@@ -63,14 +70,19 @@ record VnTopicMap(String title, String portrait, String startGroup, List<Branch>
     return -1;
   }
 
-  static boolean open(VnScene scene, String branch, String group, String lesson) {
-    if (lesson != null && select(scene, lesson)) return true;
-    boolean nested = group != null && !group.isEmpty();
-    if (nested && select(scene, group)) return lesson == null || select(scene, lesson);
-    if (choiceIndex(scene.getState().getCurrentNode(), branch) < 0) select(scene, "topics");
-    if (!select(scene, branch)) return false;
-    if (nested && !select(scene, group)) return false;
-    return lesson == null || select(scene, lesson);
+  static boolean open(VnScene scene, String... targets) {
+    var route = java.util.Arrays.stream(targets)
+        .filter(id -> id != null && !id.isBlank()).toList();
+    int start = route.size() - 1;
+    while (start >= 0 && choiceIndex(scene.getState().getCurrentNode(), route.get(start)) < 0) start--;
+    if (start < 0) {
+      if (!select(scene, "topics")) return false;
+      start = 0;
+    }
+    for (int i = start; i < route.size(); i++) {
+      if (!select(scene, route.get(i))) return false;
+    }
+    return true;
   }
 
   private static boolean select(VnScene scene, String target) {

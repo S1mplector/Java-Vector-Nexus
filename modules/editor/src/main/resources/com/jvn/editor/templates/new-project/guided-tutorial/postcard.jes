@@ -1,0 +1,22 @@
+scene "Postcard press" {
+  // region paper
+  entity "paper" {
+    component Panel2D { x: 40 y: 70 w: 450 h: 240 fill: rgb(0.97,0.88,0.74,1) }
+  }
+  // endregion
+  // region caption
+  entity "caption" {
+    component Label2D { text: "Greetings from the coast" x: 70 y: 125 size: 28 color: rgb(0.19,0.15,0.12,1) }
+  }
+  // endregion
+  // region stamp
+  entity "stamp" {
+    component Sprite2D { image: "assets/tutorial/labs/player.png" x: 425 y: 86 w: 40 h: 40 }
+  }
+  // endregion
+  entity "hint" {
+    component Label2D { text: "Enter or Esc returns to the lesson." x: 40 y: 350 size: 22 }
+  }
+  on key "ENTER" do return
+  on key "ESCAPE" do return
+}

@@ -8,15 +8,11 @@
 [stage clear]
 [show ginger beside_code thoughtful]
 [clear ui.dialogueFacet]
-@label lesson_prediction
-ginger: Your exported game opens a window. What tiny scene would demonstrate that more than the window survived the export?
-> Work it through with Ginger -> lesson_reasoning
-> Go to the demonstration -> lesson_demo
-> Leave this for later -> leave_lesson
-@label lesson_reasoning
-ginger: Use one known line, picture and sound. Running that scene from the package checks three assets you can recognise.
-> Try the demonstration -> lesson_demo
-> Read the question again -> lesson_prediction
+[set tutorial_source scripts/tutorial/42_release_smoke_check.vns]
+[set tutorial_excerpt probe]
+[set ui.dialogueFacet tutorial_code]
+narrator: Extract a game into its own folder. Start the launcher there and check the opening scene using only the files a player receives.
+> Inspect the distribution -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_demo
 [set tutorial_source scripts/tutorial/42_release_smoke_check.vns]
@@ -44,6 +40,7 @@ ginger: Save during this probe, close the exported game, then load the save. Che
 [inc tutorial_count]
 [endif]
 @label leave_lesson
+[clear ui.dialogueFacet]
 [stage clear]
 [goto TutorialHub:study_check_the_player_view]
 [end]

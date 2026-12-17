@@ -1,0 +1,38 @@
+# Play a named cycle
+@scenario tutorial_lesson_82
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[set tutorial_source scripts/scenes/lantern.jes]
+[set tutorial_excerpt cycle]
+[set ui.dialogueFacet tutorial_workshop]
+workshop: {b}Play a named cycle{/b}
+workshop: The two animation names point into the same sheet. The pulse range visits frames zero through three; lit holds the bright drawing at index two.
+> Start the exercise -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_demo
+exercise: Set startAnim to "lit" and reopen the scene. Then restore "pulse" and shorten its range to 0-1.
+@label work
+> Run the scene -> run_scene
+> Compare the result -> compare
+> Read the instructions again -> lesson_demo
+> Leave this for later -> leave_lesson
+@label run_scene
+[jes push scripts/scenes/lantern.jes label compare]
+@label compare
+observation: The first edit holds one bright frame. The shorter pulse alternates between two dimmer drawings. Restore 0-3 for the full pulse.
+> Finish and return to the map -> return_hub
+> Try another edit -> lesson_demo
+@label return_hub
+[if !tutorial_done_82]
+[flag tutorial_done_82]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[clear ui.dialogueFacet]
+[stage clear]
+[goto TutorialHub:skill_cells_and_playback]
+[end]

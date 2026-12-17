@@ -1,0 +1,35 @@
+# Check a saved branch value
+@scenario tutorial_lesson_98
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[set tutorial_source scripts/tutorial/19_saves_rollback_persistence.vns]
+[set tutorial_excerpt display]
+[set ui.dialogueFacet tutorial_workshop]
+workshop: {b}Check a saved branch value{/b}
+workshop: A useful save test has an observable value. The numbered example displays example_value so you can tell which branch a restored slot contains.
+> Start the exercise -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_demo
+exercise: In Saving and rollback, save at the A/B decision. Take A, reload the slot, then take B. Read the displayed value after each choice.
+@label work
+> Compare the result -> compare
+> Read the instructions again -> lesson_demo
+> Leave this for later -> leave_lesson
+@label compare
+observation: The first run displays A and the restored run can display B. A slot taken after the decision exercises a different resume point.
+> Finish and return to the map -> return_hub
+> Try another edit -> lesson_demo
+@label return_hub
+[if !tutorial_done_98]
+[flag tutorial_done_98]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[clear ui.dialogueFacet]
+[stage clear]
+[goto TutorialHub:skill_runtime_checks]
+[end]

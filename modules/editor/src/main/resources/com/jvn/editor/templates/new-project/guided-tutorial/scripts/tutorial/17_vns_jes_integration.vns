@@ -10,15 +10,11 @@
 [stage clear]
 [show ginger beside_code normal]
 [clear ui.dialogueFacet]
-@label lesson_prediction
-ginger: Picture the story opening a minigame. Which line should the reader see after closing it?
-> Work it through with Ginger -> lesson_reasoning
-> Go to the demonstration -> lesson_demo
-> Leave this for later -> leave_lesson
-@label lesson_reasoning
-ginger: Choose a return point while writing the story. Then you can test whether leaving the minigame brings the reader back to that line.
-> Try the demonstration -> lesson_demo
-> Read the question again -> lesson_prediction
+[set tutorial_source scripts/tutorial/17_vns_jes_integration.vns]
+[set tutorial_excerpt open_scene]
+[set ui.dialogueFacet tutorial_code]
+narrator: A VNS story can hand control to a JES scene. Follow the path into the scene, then return to the waiting story.
+> Follow the scene switch -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_demo
 [set tutorial_source scripts/tutorial/17_vns_jes_integration.vns]
@@ -62,6 +58,7 @@ ginger: Edit the .jes scene that owns the entities. Test the visual change and t
 [inc tutorial_count]
 [endif]
 @label leave_lesson
+[clear ui.dialogueFacet]
 [stage clear]
 [goto TutorialHub:study_story_and_state]
 [end]

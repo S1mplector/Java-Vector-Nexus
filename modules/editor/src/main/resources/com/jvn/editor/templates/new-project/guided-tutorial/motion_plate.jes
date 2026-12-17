@@ -1,0 +1,27 @@
+scene "Motion bench" {
+  entity "card" {
+    component Sprite2D { image: "assets/tutorial/labs/card-base.png" x: 90 y: 130 w: 110 h: 150 }
+  }
+  entity "status" {
+    component Label2D { text: "Watch the card. Enter or Esc returns." x: 32 y: 45 size: 24 }
+  }
+  timeline {
+    wait 500
+    // region slide
+    move "card" { x: 440 dur: 1200 easing: ease_out_quad }
+    // endregion
+    // region hold
+    wait 450
+    rotate "card" { deg: 18 dur: 400 }
+    // endregion
+    // region settle
+    scale "card" { sx: 1.15 sy: 0.90 dur: 180 }
+    scale "card" { sx: 1 sy: 1 dur: 320 }
+    // endregion
+    // region cue
+    event "setLabelText" { target: "status" text: "Postcard delivered. Enter or Esc returns." }
+    // endregion
+  }
+  on key "ENTER" do return
+  on key "ESCAPE" do return
+}

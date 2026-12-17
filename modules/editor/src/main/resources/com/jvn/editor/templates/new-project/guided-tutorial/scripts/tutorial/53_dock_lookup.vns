@@ -8,21 +8,17 @@
 [stage clear]
 [show ginger beside_code normal]
 [clear ui.dialogueFacet]
-@label lesson_prediction
-ginger: Imagine renaming the Settings button on the title screen. What would the dock need to look up to keep finding the same drawing?
-> Work it through with Ginger -> lesson_reasoning
-> Go to the demonstration -> lesson_demo
-> Leave this for later -> leave_lesson
-@label lesson_reasoning
-ginger: It looks up the action ID. Follow that ID to the image path returned by Java, then find that path in the project.
-> Try the demonstration -> lesson_demo
-> Read the question again -> lesson_prediction
+[set tutorial_source scripts/tutorial/53_dock_lookup.vns]
+[set tutorial_excerpt example]
+[set ui.dialogueFacet tutorial_code]
+narrator: Follow a dock action ID into Java and inspect the returned icon path in the story. Then locate the corresponding image in the project.
+> Look up an icon -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_demo
 [set tutorial_source scripts/tutorial/53_dock_lookup.vns]
 [set tutorial_excerpt example]
 [set ui.dialogueFacet tutorial_code]
-ginger: Hover over Settings on the title screen. The little gear has a name in the menu and a path on disk. Let's ask the same Java method the dock uses for that path.
+narrator: Hover over Settings on the title screen. The little gear has a name in the menu and a path on disk. Let's ask the same Java method the dock uses for that path.
 # region example
 [java com.jvn.fx.menu.MenuTheme#tutorialDockIcon settings]
 # endregion
@@ -31,15 +27,15 @@ ginger: Hover over Settings on the title screen. The little gear has a name in t
 > Back to topics -> return_hub
 @label practice
 [show ginger beside_code thoughtful]
-ginger: The short message shows the PNG path that Java returned. Change the argument to quit and replay. Which filename should appear?
+narrator: The short message shows the PNG path that Java returned. Change the argument to quit and replay. Which filename should appear?
 > exit.png -> practice_result
 > settings.png -> practice_hint
 > Back to topics -> return_hub
 @label practice_hint
-ginger: The argument names the action. Follow quit through the lookup.
+narrator: The argument names the action. Follow quit through the lookup.
 [jump practice]
 @label practice_result
-ginger: The quit lookup returns exit.png. Switching the argument back to settings brings back the gear. The menu action and its asset filename can have different names.
+narrator: The quit lookup returns exit.png. Switching the argument back to settings brings back the gear. The menu action and its asset filename can have different names.
 [clear ui.dialogueFacet]
 > Check my understanding -> check
 > Replay example -> start
@@ -47,15 +43,15 @@ ginger: The quit lookup returns exit.png. Switching the argument back to setting
 @label check
 [clear ui.dialogueFacet]
 [show ginger guide thoughtful]
-ginger: Which character separates the Java class from the method in this call?
+narrator: Which character separates the Java class from the method in this call?
 > / -> retry
 > # -> correct
 > Back to topics -> return_hub
 @label retry
-ginger: Hover over Settings on the title screen.
+narrator: Hover over Settings on the title screen.
 [jump check]
 @label correct
-ginger: #.
+narrator: #.
 > Replay example -> start
 > Back to topics -> return_hub
 @label return_hub
@@ -65,6 +61,7 @@ ginger: #.
 [inc tutorial_count]
 [endif]
 @label leave_lesson
+[clear ui.dialogueFacet]
 [stage clear]
 [goto TutorialHub:study_read_the_dock_painter]
 [end]

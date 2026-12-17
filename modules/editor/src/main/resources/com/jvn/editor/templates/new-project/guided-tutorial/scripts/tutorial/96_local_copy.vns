@@ -1,0 +1,35 @@
+# Edit a translation in place
+@scenario tutorial_lesson_96
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[set tutorial_source config/locales/en.properties]
+[set tutorial_excerpt greeting]
+[set ui.dialogueFacet tutorial_workshop]
+workshop: {b}Edit a translation in place{/b}
+workshop: A localization key gives the story a stable name for a sentence. The player sees the value after the equals sign. The same script can display different wording without changing its route.
+> Start the exercise -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_demo
+exercise: In en.properties, replace the English greeting with a much longer sentence. Reopen Localization and inspect the dialogue box at a narrow window size.
+@label work
+> Compare the result -> compare
+> Read the instructions again -> lesson_demo
+> Leave this for later -> leave_lesson
+@label compare
+observation: The new words appear in the same lesson. Check line wrapping as well as spelling before keeping the edit.
+> Finish and return to the map -> return_hub
+> Try another edit -> lesson_demo
+@label return_hub
+[if !tutorial_done_96]
+[flag tutorial_done_96]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[clear ui.dialogueFacet]
+[stage clear]
+[goto TutorialHub:skill_input_and_accessible_text]
+[end]

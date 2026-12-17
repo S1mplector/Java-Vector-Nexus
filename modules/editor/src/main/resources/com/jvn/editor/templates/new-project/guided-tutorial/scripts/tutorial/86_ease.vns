@@ -1,0 +1,38 @@
+# Compare easing curves
+@scenario tutorial_lesson_86
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[set tutorial_source scripts/scenes/motion_plate.jes]
+[set tutorial_excerpt slide]
+[set ui.dialogueFacet tutorial_workshop]
+workshop: {b}Compare easing curves{/b}
+workshop: Watch the final part of the slide. An ease-out curve spends more time approaching the final position. A linear curve divides the same distance evenly over time.
+> Start the exercise -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_demo
+exercise: Change only easing from ease_out_quad to linear. Replay both versions with x and dur held constant.
+@label work
+> Run the scene -> run_scene
+> Compare the result -> compare
+> Read the instructions again -> lesson_demo
+> Leave this for later -> leave_lesson
+@label run_scene
+[jes push scripts/scenes/motion_plate.jes label compare]
+@label compare
+observation: Both runs reach x = 440 after 1200 ms. Compare where the card is halfway through the slide to see the speed difference.
+> Finish and return to the map -> return_hub
+> Try another edit -> lesson_demo
+@label return_hub
+[if !tutorial_done_86]
+[flag tutorial_done_86]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[clear ui.dialogueFacet]
+[stage clear]
+[goto TutorialHub:skill_position_and_timing]
+[end]

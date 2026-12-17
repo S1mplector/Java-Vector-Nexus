@@ -1,0 +1,35 @@
+# Reuse a fade with a motif
+@scenario tutorial_lesson_91
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[set tutorial_source scripts/tutorial/workbench.txt]
+[set tutorial_excerpt motif_fade]
+[set ui.dialogueFacet tutorial_workshop]
+workshop: {b}Reuse a fade with a motif{/b}
+workshop: A Puppeteer motif gives a short group of actions a name and parameters. Here the duration argument changes the speed of the same fade each time the motif is expanded.
+> Start the exercise -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_demo
+exercise: In Puppeteer's timeline source, use the example with a Ginger track that starts visible. Run it at 300 ms, then change the invocation to 900 ms.
+@label work
+> Compare the result -> compare
+> Read the instructions again -> lesson_demo
+> Leave this for later -> leave_lesson
+@label compare
+observation: The fade ends at the same opacity on both runs. The second takes three times as long. Put the original invocation back to restore the first timing.
+> Finish and return to the map -> return_hub
+> Try another edit -> lesson_demo
+@label return_hub
+[if !tutorial_done_91]
+[flag tutorial_done_91]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[clear ui.dialogueFacet]
+[stage clear]
+[goto TutorialHub:skill_reuse_and_camera]
+[end]

@@ -8,15 +8,11 @@
 [stage clear]
 [show ginger beside_code thoughtful]
 [clear ui.dialogueFacet]
-@label lesson_prediction
-ginger: Two portraits share one position. If you call them both by that position, how will you know which one to move?
-> Work it through with Ginger -> lesson_reasoning
-> Go to the demonstration -> lesson_demo
-> Leave this for later -> leave_lesson
-@label lesson_reasoning
-ginger: Give each displayed portrait a distinct slot name. Then move one and use the other as a reference.
-> Try the demonstration -> lesson_demo
-> Read the question again -> lesson_prediction
+[set tutorial_source scripts/tutorial/32_display_slots.vns]
+[set tutorial_excerpt slots]
+[set ui.dialogueFacet tutorial_code]
+narrator: Give a stage position a name. Several lines can place a speaker at that same mark without repeating the coordinates.
+> Use a named slot -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_demo
 [set tutorial_source scripts/tutorial/32_display_slots.vns]
@@ -50,6 +46,7 @@ narrator: The thoughtful portrait is still there. Swap the two z values and repl
 [inc tutorial_count]
 [endif]
 @label leave_lesson
+[clear ui.dialogueFacet]
 [stage clear]
 [goto TutorialHub:study_style_a_scene]
 [end]

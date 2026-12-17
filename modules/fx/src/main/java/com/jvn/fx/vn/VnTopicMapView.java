@@ -142,8 +142,8 @@ public final class VnTopicMapView extends StackPane {
     Button fit = new Button("Fit map");
     fit.setOnAction(event -> fit());
     fullscreen.setOnAction(event -> toggleFullScreen());
-    options.setOnAction(event -> select("options", null, null));
-    exit.setOnAction(event -> select("goodbye", null, null));
+    options.setOnAction(event -> select("options"));
+    exit.setOnAction(event -> select("goodbye"));
     manual.setOnAction(event -> {
       if (project == null) return;
       File file = new File(project, "assets/tutorial/engine-reference.html");
@@ -225,8 +225,9 @@ public final class VnTopicMapView extends StackPane {
     boolean category = VnTopicMap.choiceIndex(node, "topics") >= 0;
     if (map == null || map.branches().stream().noneMatch(branch ->
         VnTopicMap.choiceIndex(node, branch.target()) >= 0 || category && branch.groups().stream()
-            .anyMatch(group -> VnTopicMap.choiceIndex(node, group.target()) >= 0 || group.lessons().stream()
-                .anyMatch(lesson -> VnTopicMap.choiceIndex(node, lesson.target()) >= 0)))) {
+            .anyMatch(group -> VnTopicMap.choiceIndex(node, group.target()) >= 0 || group.sections().stream()
+                .anyMatch(section -> VnTopicMap.choiceIndex(node, section.target()) >= 0 || section.lessons().stream()
+                    .anyMatch(lesson -> VnTopicMap.choiceIndex(node, lesson.target()) >= 0))))) {
       deactivate();
       return;
     }
@@ -261,13 +262,16 @@ public final class VnTopicMapView extends StackPane {
       for (var branch : map.branches()) {
         for (var group : branch.groups()) {
           if (group.target().isEmpty()) continue;
-          boolean returning = category && group.lessons().stream()
-              .anyMatch(lesson -> VnTopicMap.choiceIndex(node, lesson.target()) >= 0);
-          if (returning || changedMap && !category && group.target().equals(map.startGroup())) {
-            Button heading = groupButtons.get(group.target());
-            heading.requestFocus();
-            centerOnSide(heading.getLayoutX() < mapWidth / 2, heading.getLayoutY() + GROUP_HEIGHT / 2);
-            return;
+          for (var section : group.sections()) {
+            boolean returning = category && section.lessons().stream()
+                .anyMatch(lesson -> VnTopicMap.choiceIndex(node, lesson.target()) >= 0);
+            if (returning || changedMap && !category && group.target().equals(map.startGroup())) {
+              var id = returning && !section.target().isEmpty() ? section.target() : group.target();
+              Button heading = groupButtons.get(id);
+              heading.requestFocus();
+              centerOnSide(heading.getLayoutX() < mapWidth / 2, heading.getLayoutY() + GROUP_HEIGHT / 2);
+              return;
+            }
           }
         }
       }
@@ -282,8 +286,8 @@ public final class VnTopicMapView extends StackPane {
     setVisible(false);
   }
 
-  private void select(String branch, String group, String lesson) {
-    if (activeScene == null || !VnTopicMap.open(activeScene, branch, group, lesson)) return;
+  private void select(String... route) {
+    if (activeScene == null || !VnTopicMap.open(activeScene, route)) return;
     deactivate();
     onSelect.run();
   }
@@ -295,7 +299,9 @@ public final class VnTopicMapView extends StackPane {
     branchPicker.getItems().clear();
     boolean nested = map.branches().stream().flatMap(branch -> branch.groups().stream())
         .anyMatch(group -> !group.target().isEmpty());
-    mapWidth = nested ? 2040 : 1520;
+    boolean deep = map.branches().stream().flatMap(branch -> branch.groups().stream())
+        .flatMap(group -> group.sections().stream()).anyMatch(section -> !section.target().isEmpty());
+    mapWidth = deep ? 2560 : nested ? 2040 : 1520;
     int split = (map.branches().size() + 1) / 2;
     var left = map.branches().subList(0, split);
     var right = map.branches().subList(split, map.branches().size());
@@ -328,19 +334,22 @@ public final class VnTopicMapView extends StackPane {
       for (var branch : map.branches()) {
         for (var group : branch.groups()) {
           String path = group.target().isEmpty() ? branch.title() : branch.title() + " · " + group.title();
-          for (var lesson : group.lessons()) {
-            Button card = topicButtons.get(lesson);
-            String titleAndBranch = (lesson.title() + " " + path).toLowerCase(Locale.ROOT);
-            boolean match = !query.isEmpty() && java.util.Arrays.stream(terms).allMatch(titleAndBranch::contains);
-            card.pseudoClassStateChanged(SEARCH_MATCH, match);
-            card.pseudoClassStateChanged(SEARCH_EXCLUDED, !query.isEmpty() && !match);
-            if (match) {
-              MenuItem item = new MenuItem(lesson.title() + " · " + path);
-              item.setOnAction(event -> {
-                card.requestFocus();
-                showCard(card.getLayoutX(), card.getLayoutY());
-              });
-              matches.add(item);
+          for (var section : group.sections()) {
+            String sectionPath = section.target().isEmpty() ? path : path + " · " + section.title();
+            for (var lesson : section.lessons()) {
+              Button card = topicButtons.get(lesson);
+              String titleAndBranch = (lesson.title() + " " + sectionPath).toLowerCase(Locale.ROOT);
+              boolean match = !query.isEmpty() && java.util.Arrays.stream(terms).allMatch(titleAndBranch::contains);
+              card.pseudoClassStateChanged(SEARCH_MATCH, match);
+              card.pseudoClassStateChanged(SEARCH_EXCLUDED, !query.isEmpty() && !match);
+              if (match) {
+                MenuItem item = new MenuItem(lesson.title() + " · " + sectionPath);
+                item.setOnAction(event -> {
+                  card.requestFocus();
+                  showCard(card.getLayoutX(), card.getLayoutY());
+                });
+                matches.add(item);
+              }
             }
           }
         }
@@ -361,17 +370,24 @@ public final class VnTopicMapView extends StackPane {
   }
 
   private double groupHeight(VnTopicMap.Group group) {
-    return Math.max(1, group.lessons().size()) * ROW_STEP;
+    return group.sections().stream().mapToDouble(this::sectionHeight).sum()
+        + Math.max(0, group.sections().size() - 1) * GROUP_GAP;
+  }
+
+  private double sectionHeight(VnTopicMap.Section section) {
+    return Math.max(1, section.lessons().size()) * ROW_STEP;
   }
 
   private void buildSide(java.util.List<VnTopicMap.Branch> branches, boolean left, double height) {
     double top = (height - sideHeight(branches)) / 2;
     double branchX = left ? mapWidth / 2 - 404 : mapWidth / 2 + 184;
-    double groupX = left ? 340 : mapWidth - 340 - GROUP_WIDTH;
+    double sectionX = left ? 340 : mapWidth - 340 - GROUP_WIDTH;
+    double groupX = sectionX + (mapWidth > 2040 ? (left ? 250 : -250) : 0);
     double topicX = left ? 34 : mapWidth - 34 - TOPIC_WIDTH;
     for (var branch : branches) {
       double branchY = top + (branchHeight(branch) - ROW_STEP) / 2 + TOPIC_HEIGHT / 2;
-      Color color = branch.color().isBlank() ? theme.getAccentColor() : Color.web(branch.color());
+      Color accent = branchAccent(branch);
+      Color color = accent == null ? theme.getAccentColor() : accent;
       connect(mapWidth / 2 + (left ? -102 : 102), height / 2, left ? branchX + 220 : branchX, branchY, color, 3.5);
 
       double groupTop = top;
@@ -385,26 +401,47 @@ public final class VnTopicMapView extends StackPane {
           Button subgroup = new Button(group.title());
           subgroup.setWrapText(true);
           subgroup.getStyleClass().add("topic-map-group");
+          tintCard(subgroup, accent, 0.21);
           subgroup.setOnAction(event -> centerOnSide(left, groupY));
           groupButtons.put(group.target(), subgroup);
           place(subgroup, groupX, groupY - GROUP_HEIGHT / 2, GROUP_WIDTH, GROUP_HEIGHT);
           sourceX = left ? groupX : groupX + GROUP_WIDTH;
           sourceY = groupY;
         }
-        for (int i = 0; i < group.lessons().size(); i++) {
-          var lesson = group.lessons().get(i);
-          double topicY = groupTop + i * ROW_STEP;
-          connect(sourceX, sourceY, left ? topicX + TOPIC_WIDTH : topicX,
-              topicY + TOPIC_HEIGHT / 2, color, 1.8);
-          Button button = new Button(lesson.title(), graphic(lesson.icon(), 26));
-          button.setWrapText(true);
-          button.getStyleClass().add("topic-map-lesson");
-          button.setOnAction(event -> select(branch.target(), group.target(), lesson.target()));
-          button.focusedProperty().addListener((obs, before, focused) -> {
-            if (focused && !button.isHover()) showCard(topicX, topicY);
-          });
-          topicButtons.put(lesson, button);
-          place(button, topicX, topicY, TOPIC_WIDTH, TOPIC_HEIGHT);
+        double sectionTop = groupTop;
+        for (var section : group.sections()) {
+          double lessonX = sourceX;
+          double lessonY = sourceY;
+          if (!section.target().isEmpty()) {
+            lessonY = sectionTop + (sectionHeight(section) - ROW_STEP + TOPIC_HEIGHT) / 2;
+            connect(sourceX, sourceY, left ? sectionX + GROUP_WIDTH : sectionX, lessonY, color, 2);
+            Button heading = new Button(section.title());
+            heading.setWrapText(true);
+            heading.getStyleClass().add("topic-map-section");
+            tintCard(heading, accent, 0.16);
+            double center = lessonY;
+            heading.setOnAction(event -> centerOnSide(left, center));
+            groupButtons.put(section.target(), heading);
+            place(heading, sectionX, center - GROUP_HEIGHT / 2, GROUP_WIDTH, GROUP_HEIGHT);
+            lessonX = left ? sectionX : sectionX + GROUP_WIDTH;
+          }
+          for (int i = 0; i < section.lessons().size(); i++) {
+            var lesson = section.lessons().get(i);
+            double topicY = sectionTop + i * ROW_STEP;
+            connect(lessonX, lessonY, left ? topicX + TOPIC_WIDTH : topicX,
+                topicY + TOPIC_HEIGHT / 2, color, 1.8);
+            Button button = new Button(lesson.title(), graphic(lesson.icon(), 26));
+            button.setWrapText(true);
+            button.getStyleClass().add("topic-map-lesson");
+            tintCard(button, accent, 0.11);
+            button.setOnAction(event -> select(branch.target(), group.target(), section.target(), lesson.target()));
+            button.focusedProperty().addListener((obs, before, focused) -> {
+              if (focused && !button.isHover()) showCard(topicX, topicY);
+            });
+            topicButtons.put(lesson, button);
+            place(button, topicX, topicY, TOPIC_WIDTH, TOPIC_HEIGHT);
+          }
+          sectionTop += sectionHeight(section) + GROUP_GAP;
         }
         groupTop += groupHeight(group) + GROUP_GAP;
       }
@@ -412,6 +449,7 @@ public final class VnTopicMapView extends StackPane {
       Button category = new Button(branch.title(), graphic(branch.icon(), 32));
       category.setWrapText(true);
       category.getStyleClass().add("topic-map-branch");
+      tintCard(category, accent, 0.34);
       category.setOnAction(event -> centerOnSide(left, branchY));
       MenuItem focus = new MenuItem(branch.title(), graphic(branch.icon(), 20));
       focus.setOnAction(event -> centerOnSide(left, branchY));
@@ -419,6 +457,23 @@ public final class VnTopicMapView extends StackPane {
       place(category, branchX, branchY - BRANCH_HEIGHT / 2, 220, BRANCH_HEIGHT);
       top += branchHeight(branch) + 24;
     }
+  }
+
+  private Color branchAccent(VnTopicMap.Branch branch) {
+    if (branch.color().isBlank()) return null;
+    try {
+      return Color.web(branch.color());
+    } catch (IllegalArgumentException ex) {
+      LoggerFactory.getLogger(VnTopicMapView.class).warn("Invalid topic color on {}", branch.target());
+      return null;
+    }
+  }
+
+  private void tintCard(Button card, Color accent, double tint) {
+    if (accent == null) return;
+    card.getStyleClass().add("topic-map-tinted");
+    Color paper = theme.getBackgroundColor().interpolate(accent, tint);
+    card.setStyle("-topic-edge: " + cssColor(accent) + "; -topic-paper: " + cssColor(paper) + ";");
   }
 
   private void connect(double x, double y, double endX, double endY, Color color, double width) {
@@ -498,7 +553,7 @@ public final class VnTopicMapView extends StackPane {
 
   private void centerOnSide(boolean left, double y) {
     var area = scroll.getViewportBounds();
-    double span = mapWidth > 1520 ? 860 : 610;
+    double span = mapWidth > 2040 ? 1120 : mapWidth > 1520 ? 860 : 610;
     setZoom(Math.min(1, area.getWidth() / span));
     scrollTo((left ? span / 2 : mapWidth - span / 2) * zoom.getX() - area.getWidth() / 2,
         y * zoom.getX() - area.getHeight() / 2);

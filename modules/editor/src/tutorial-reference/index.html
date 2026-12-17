@@ -5,8 +5,8 @@
 * { box-sizing:border-box } body { margin:auto; max-width:78rem; font:16px/1.6 system-ui,sans-serif; color:#332c26; background:#fffaf1 }
 main { display:grid; grid-template-columns:minmax(14rem,20rem) minmax(0,1fr); gap:2.5rem; padding:2rem }
 aside { position:sticky; top:1rem; align-self:start; max-height:94vh; overflow:auto; padding-right:1rem }
-label { display:block; font-weight:650 } input { width:100%; font:inherit; padding:.4rem } nav a { display:block; padding:.3rem 0 }
-a { color:#175f67 } a:focus-visible,input:focus-visible { outline:3px solid #aa5119 } h1,h2,h3 { line-height:1.2;font-family:Georgia,serif }
+label { display:block; font-weight:650 } input { width:100%; font:inherit; padding:.4rem } nav a { display:block; padding:.2rem 0 } nav details { margin:.2rem 0 .2rem .55rem } nav summary { cursor:pointer; font-weight:600 } nav a[aria-current] { font-weight:bold }
+a { color:#175f67 } a:focus-visible,input:focus-visible,summary:focus-visible { outline:3px solid #aa5119 } h1,h2,h3 { line-height:1.2;font-family:Georgia,serif }
 article { min-width:0; overflow-wrap:anywhere } pre { overflow:auto; padding:1rem; background:#f1e9da } img,video { max-width:100% }
 table { display:block; overflow:auto; border-collapse:collapse } th,td { text-align:left; border:1px solid #d0c6b8; padding:.3rem .6rem }
 @media(max-width:720px){main {display:block;padding:1rem} aside {position:static;max-height:12rem}}
@@ -16,16 +16,22 @@ table { display:block; overflow:auto; border-collapse:collapse } th,td { text-al
 <script>/* MARKDOWN_LIBRARY */</script>
 <script>
 const pages = /* ENGINE_PAGES */;
+const courseImages = /* COURSE_IMAGES */;
 const renderer = window.markdownit({html:false});
 const article = document.querySelector("article");
 const nav = document.querySelector("nav");
 const find = document.querySelector("#find");
 const titles = Object.fromEntries(Object.entries(pages).map(([path, source]) =>
   [path, source.match(/^#\s+(.+)$/m)?.[1] || path]));
+const pageLinks = new Map();
+const folderLabel = part => part.split("-").map(word =>
+  ["ui", "vns", "jes", "api", "vn"].includes(word) ? word.toUpperCase()
+    : word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
 const slug = text => text.toLowerCase().trim().replace(/[^\p{L}\p{N}\s_-]/gu,"").replace(/\s/g,"-");
 function showPage() {
   const route = new URLSearchParams(location.hash.slice(1));
-  const path = Object.hasOwn(pages,route.get("p")) ? route.get("p") : "docs/INDEX.md";
+  const path = Object.hasOwn(pages,route.get("p")) ? route.get("p") : "docs/guides/jvn-tutorial.md";
+  revealPage(path);
   document.title = titles[path] + " · JVN reference";
   article.innerHTML = renderer.render(pages[path]);
   const base = new URL(path,"https://javavectornexus.com/");
@@ -37,23 +43,55 @@ function showPage() {
     const dest = decodeURIComponent(url.pathname.slice(1));
     element.setAttribute(attr, Object.hasOwn(pages,dest)
       ? "#" + new URLSearchParams({p:dest, section:decodeURIComponent(url.hash.slice(1))})
+      : attr === "src" && Object.hasOwn(courseImages, dest) ? courseImages[dest]
       : dest.startsWith("docs/assets/") ? url.href
       : "https://github.com/S1mplector/Java-Vector-Nexus/blob/stable/" + dest + url.hash);
   }
   const headings = [...article.querySelectorAll("h1,h2,h3,h4,h5,h6")];
   const target = headings.find(h => slug(h.textContent) === route.get("section"));
-  (target || article).scrollIntoView();
+  if (target) target.scrollIntoView();
+  else if (route.has("p")) article.scrollIntoView();
+}
+function revealPage(path) {
+  const previous = nav.querySelector("[aria-current]");
+  if (previous) previous.removeAttribute("aria-current");
+  const link = pageLinks.get(path);
+  if (link) {
+    link.setAttribute("aria-current","page");
+    for (let parent = link.parentElement; parent && parent !== nav; parent = parent.parentElement) {
+      if (parent.tagName === "DETAILS") parent.open = true;
+    }
+  }
 }
 function search() {
   nav.replaceChildren();
   const query = find.value.trim().toLowerCase();
+  const folders = new Map();
+  pageLinks.clear();
   for (const [path, title] of Object.entries(titles)) {
     if (query && !(title + " " + path + " " + pages[path]).toLowerCase().includes(query)) continue;
+    let container = nav;
+    let key = "";
+    for (const part of path.split("/").slice(1,-1)) {
+      key += "/" + part;
+      if (!folders.has(key)) {
+        const section = document.createElement("details");
+        const label = document.createElement("summary");
+        label.textContent = folderLabel(part);
+        section.append(label);
+        section.open = !!query;
+        container.append(section);
+        folders.set(key, section);
+      }
+      container = folders.get(key);
+    }
     const link = document.createElement("a");
     link.href = "#" + new URLSearchParams({p:path});
     link.textContent = title;
-    nav.append(link);
+    container.append(link);
+    pageLinks.set(path, link);
   }
+  revealPage(new URLSearchParams(location.hash.slice(1)).get("p") || "docs/guides/jvn-tutorial.md");
   if (!nav.childElementCount) nav.textContent = "No matching pages.";
 }
 find.addEventListener("input",search);

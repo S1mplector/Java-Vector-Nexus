@@ -1,0 +1,35 @@
+# Separate exposure from tint
+@scenario tutorial_lesson_94
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[set tutorial_source scripts/definitions/dusk.stagepreset]
+[set tutorial_excerpt exposure]
+[set ui.dialogueFacet tutorial_workshop]
+workshop: {b}Separate exposure from tint{/b}
+workshop: Exposure sets the background brightness. The color and strength fields add a separate tint. Change one control at a time so you can identify what produces the dusk look.
+> Start the exercise -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_demo
+exercise: Open the dusk preset in Scene Lighting Studio. Set bgTintStrength to 0 and keep bgExposure at -0.75. Compare with the original; then restore the tint.
+@label work
+> Compare the result -> compare
+> Read the instructions again -> lesson_demo
+> Leave this for later -> leave_lesson
+@label compare
+observation: The darkened background remains when the blue tint disappears. Resetting exposure instead gives a different comparison.
+> Finish and return to the map -> return_hub
+> Try another edit -> lesson_demo
+@label return_hub
+[if !tutorial_done_94]
+[flag tutorial_done_94]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[clear ui.dialogueFacet]
+[stage clear]
+[goto TutorialHub:skill_layers_and_light]
+[end]

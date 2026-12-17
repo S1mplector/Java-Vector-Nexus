@@ -8,15 +8,11 @@
 [stage clear]
 [show ginger beside_code thoughtful]
 [clear ui.dialogueFacet]
-@label lesson_prediction
-ginger: Picture a slider and a Return button. Which one should respond while your mouse is moving, and which one needs a deliberate activation?
-> Work it through with Ginger -> lesson_reasoning
-> Go to the demonstration -> lesson_demo
-> Leave this for later -> leave_lesson
-@label lesson_reasoning
-ginger: A slider changes as you drag. A button can show hover feedback before you activate it. Try the two gestures separately.
-> Try the demonstration -> lesson_demo
-> Read the question again -> lesson_prediction
+[set tutorial_source scripts/tutorial/39_jes_widgets.vns]
+[set tutorial_excerpt push_widgets]
+[set ui.dialogueFacet tutorial_code]
+narrator: Inspect the slider's range, then drag it from one end to the other. Its minimum, maximum and starting value are independent settings.
+> Open the widget lab -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_demo
 [set tutorial_source scripts/tutorial/39_jes_widgets.vns]
@@ -44,6 +40,7 @@ ginger: In widgets.jes, change the slider default to 50. Reopen the scene and co
 [inc tutorial_count]
 [endif]
 @label leave_lesson
+[clear ui.dialogueFacet]
 [stage clear]
 [goto TutorialHub:study_controls_and_navigation]
 [end]

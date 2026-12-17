@@ -89,11 +89,20 @@ jobs:
             --tests com.jvn.editor.ui.GameBuildPublisherViewFxTest --no-daemon
           grep -Fq "The last ferry is waiting" "$JVN_JOURNEY_GAME/scripts/story/prologue.vns"
           java @.jvn-desktop/runtime.args com.jvn.runtime.JvnApp --assets "$JVN_JOURNEY_GAME" --jvn-verify-package
+          # Only this throwaway game export uses synthetic documents. Never publish its output.
+          (
+          export JVN_PACKAGED_ENGINE_ROOT="$RUNNER_TEMP/jvn-shipping-fixture"
+          fixture="$(java -jar "$GITHUB_WORKSPACE/build/distributions/jvn-engine-hub-lite-$VERSION.jar" --extract-only | tail -n 1)"
+          cd "$fixture"
+          printf 'Version 1.0\nSynthetic packaging test license.\n' > LICENSE.md
+          printf 'Version 1.0\nSynthetic packaging test terms.\n' > TERMS.md
+          ./gradlew :licensing:run --args="accept --agree 86d15687b13674f052d909bb2769917c959209e71d0c90e82d16675510a2f2d1 ShippingFixture"
           ./gradlew assembleJvnGameRelease "-PjvnGameProject=$JVN_JOURNEY_GAME" \
             "-PjvnBuildOutputDir=$RUNNER_TEMP/Journey Export" -PjvnPackageMode=portable \
             -PjvnGameTarget=linux-x64 -PjvnSmokeLaunch=true --no-daemon
           unzip -q "$RUNNER_TEMP/Journey Export/*.zip" -d "$RUNNER_TEMP/Journey Installed"
           "$RUNNER_TEMP/Journey Installed"/*/bin/* --jvn-verify-package
+          )
           unzip -q "$JVN_TUTORIAL_QA_DIR/Tutorial.zip" -d "$RUNNER_TEMP/tutorial-routing"
           export JVN_GENERATED_TUTORIAL="$RUNNER_TEMP/tutorial-routing/Tutorial"
           ./gradlew :runtime:test --tests com.jvn.runtime.TutorialChoiceRoutingTest --no-daemon

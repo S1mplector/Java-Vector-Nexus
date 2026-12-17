@@ -1,0 +1,35 @@
+# Listen for pause and resume
+@scenario tutorial_lesson_97
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[set tutorial_source scripts/tutorial/36_audio_channels.vns]
+[set tutorial_excerpt music_transport]
+[set ui.dialogueFacet tutorial_workshop]
+workshop: {b}Listen for pause and resume{/b}
+workshop: A paused music track keeps its playback position. Use the Audio channels and mixing lesson to compare a continuing track with starting the song again.
+> Start the exercise -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_demo
+exercise: Listen for a recognizable phrase. Pause, wait several seconds, then resume. Replay from the title screen as a separate comparison.
+@label work
+> Compare the result -> compare
+> Read the instructions again -> lesson_demo
+> Leave this for later -> leave_lesson
+@label compare
+observation: Resume continues from the paused phrase. Keep the Music volume audible while comparing takes so a muted channel cannot mask the result.
+> Finish and return to the map -> return_hub
+> Try another edit -> lesson_demo
+@label return_hub
+[if !tutorial_done_97]
+[flag tutorial_done_97]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[clear ui.dialogueFacet]
+[stage clear]
+[goto TutorialHub:skill_runtime_checks]
+[end]

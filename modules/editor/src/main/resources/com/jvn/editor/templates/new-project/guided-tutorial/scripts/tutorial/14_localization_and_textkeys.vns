@@ -10,15 +10,11 @@
 [stage clear]
 [show ginger beside_code normal]
 [clear ui.dialogueFacet]
-@label lesson_prediction
-ginger: How could two players see different greetings while following exactly the same route?
-> Work it through with Ginger -> lesson_reasoning
-> Go to the demonstration -> lesson_demo
-> Leave this for later -> leave_lesson
-@label lesson_reasoning
-ginger: Give the greeting a shared key. Each language supplies its own words for that key, so the script can use the same line.
-> Try the demonstration -> lesson_demo
-> Read the question again -> lesson_prediction
+[set tutorial_source scripts/tutorial/14_localization_and_textkeys.vns]
+[set tutorial_excerpt key]
+[set ui.dialogueFacet tutorial_code]
+narrator: The numbered line names a translation key. Find the English value and edit the sentence while preserving its key.
+> Follow a text key -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_demo
 [set tutorial_source scripts/tutorial/14_localization_and_textkeys.vns]
@@ -60,6 +56,7 @@ ginger: Keep the lookup key stable. Each locale can supply a different value for
 [inc tutorial_count]
 [endif]
 @label leave_lesson
+[clear ui.dialogueFacet]
 [stage clear]
 [goto TutorialHub:study_words_and_layout]
 [end]

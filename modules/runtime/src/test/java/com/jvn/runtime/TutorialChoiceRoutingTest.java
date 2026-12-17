@@ -255,7 +255,47 @@ class TutorialChoiceRoutingTest {
         }
         choose(hub, "topics");
       }
-      assertEquals(76, visited.size());
+      var tree = new java.util.Properties();
+      try (var reader = Files.newBufferedReader(project.resolve("config/ui/tutorial-topics.properties"))) {
+        tree.load(reader);
+      }
+      for (int page = 17; page <= 19; page++) {
+        String branch = "topics_page_" + page;
+        choose(hub, branch);
+        for (String group : tree.getProperty(branch + ".groups").split(",")) {
+          choose(hub, group);
+          for (String section : tree.getProperty(group + ".sections").split(",")) {
+            choose(hub, section);
+            for (String target : tree.getProperty(section + ".lessons").split(",")) {
+              choose(hub, target);
+              var lesson = assertInstanceOf(VnScene.class, engine.scenes().peek());
+              assertTrue(visited.add(lesson.getScenario().getId()));
+              choose(lesson, "lesson_demo");
+              if (lesson.getScenario().getLabelIndex("run_scene") != null) {
+                choose(lesson, "run_scene");
+                var lab = assertInstanceOf(JesScene2D.class, engine.scenes().peek());
+                for (int frame = 0; frame < 300; frame++) lab.update(16);
+                if (lab.find("card") != null && target.equals("open_settle")) {
+                  assertEquals(440, lab.find("card").getX(), 0.01);
+                  assertEquals(1, lab.find("card").getScaleX(), 0.01);
+                }
+                press(lab, engine, "ESCAPE");
+                assertSame(lesson, engine.scenes().peek());
+              } else {
+                choose(lesson, "compare");
+              }
+              choose(lesson, "return_hub");
+              hub = assertInstanceOf(VnScene.class, engine.scenes().peek());
+              assertEquals(visited.size(), ((Number) hub.getState().getVariable("tutorial_count")).intValue());
+              assertTrue(choices(hub).stream().anyMatch(c -> target.equals(c.getTargetLabel())));
+            }
+            choose(hub, group);
+          }
+          choose(hub, branch);
+        }
+        choose(hub, "topics");
+      }
+      assertEquals(100, visited.size());
       choose(hub, "goodbye");
       assertInstanceOf(com.jvn.core.menu.MainMenuScene.class, engine.scenes().peek());
     } finally {

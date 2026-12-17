@@ -10,15 +10,11 @@
 [stage clear]
 [show ginger beside_code thoughtful]
 [clear ui.dialogueFacet]
-@label lesson_prediction
-ginger: An edit works when you preview one line. What could be different when a player reaches it from the opening scene?
-> Work it through with Ginger -> lesson_reasoning
-> Go to the demonstration -> lesson_demo
-> Leave this for later -> leave_lesson
-@label lesson_reasoning
-ginger: Earlier commands may have set a different value or pose. Replay the route leading up to the line and compare the state on arrival.
-> Try the demonstration -> lesson_demo
-> Read the question again -> lesson_prediction
+[set tutorial_source scripts/tutorial/27_editor_workflows.vns]
+[set tutorial_excerpt target]
+[set ui.dialogueFacet tutorial_code]
+narrator: Save a single change and preview the same starting point twice. A repeatable starting state makes the difference easier to see.
+> Preview the edit -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_demo
 [set tutorial_source scripts/tutorial/27_editor_workflows.vns]
@@ -58,6 +54,7 @@ ginger: Compare the same script line and the state that led to it. Preview check
 [inc tutorial_count]
 [endif]
 @label leave_lesson
+[clear ui.dialogueFacet]
 [stage clear]
 [goto TutorialHub:study_inspect_the_player_experience]
 [end]

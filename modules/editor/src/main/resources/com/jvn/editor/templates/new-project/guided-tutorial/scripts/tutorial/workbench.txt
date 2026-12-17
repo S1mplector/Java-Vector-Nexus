@@ -79,3 +79,18 @@ secrets:
 # region check_payload
 <game-launcher> --jvn-verify-package
 # endregion
+
+# region motif_fade
+motif curtain(target, duration=300) {
+  fade "${target}" { alpha: 0 dur: ${duration} easing: ease_out }
+}
+timeline {
+  use curtain(target="ginger", duration=300)
+}
+# endregion
+
+# region settings_credit
+Open Settings from the main menu.
+Check the built-in JVN mark and engine version.
+Check for clipping at the smallest window size.
+# endregion

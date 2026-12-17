@@ -8,15 +8,11 @@
 [stage clear]
 [show ginger beside_code thoughtful]
 [clear ui.dialogueFacet]
-@label lesson_prediction
-ginger: One key should create a circle and another a box. If the wrong shape appears, what chain would you trace?
-> Work it through with Ginger -> lesson_reasoning
-> Go to the demonstration -> lesson_demo
-> Leave this for later -> leave_lesson
-@label lesson_reasoning
-ginger: Start from the pressed key, follow its bound action and inspect the shape argument. Test one key at a time.
-> Try the demonstration -> lesson_demo
-> Read the question again -> lesson_prediction
+[set tutorial_source scripts/scenes/input_lab.jes]
+[set tutorial_excerpt bindings]
+[set ui.dialogueFacet tutorial_code]
+narrator: Each keyboard binding names an action and supplies its arguments. Press the two keys in the scene and compare the objects they add.
+> Read the input bindings -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_demo
 [set tutorial_source scripts/scenes/input_lab.jes]
@@ -40,6 +36,7 @@ ginger: Try changing r from 28 to 42, then rerun the lab. The circle should grow
 [inc tutorial_count]
 [endif]
 @label leave_lesson
+[clear ui.dialogueFacet]
 [stage clear]
 [goto TutorialHub:study_react_to_movement]
 [end]

@@ -1,0 +1,38 @@
+# Draw the paper
+@scenario tutorial_lesson_77
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[set tutorial_source scripts/scenes/postcard.jes]
+[set tutorial_excerpt paper]
+[set ui.dialogueFacet tutorial_workshop]
+workshop: {b}Draw the paper{/b}
+workshop: A JES scene is a collection of named entities. Give a postcard a sheet of paper first. The Panel2D component draws a rectangle; x and y position its top-left corner.
+> Start the exercise -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_demo
+exercise: Change w from 450 to 300, then reopen the scene. Leave the caption and stamp alone.
+@label work
+> Run the scene -> run_scene
+> Compare the result -> compare
+> Read the instructions again -> lesson_demo
+> Leave this for later -> leave_lesson
+@label run_scene
+[jes push scripts/scenes/postcard.jes label compare]
+@label compare
+observation: Only the right edge moves. The stamp stays at its original coordinates because it belongs to another entity.
+> Finish and return to the map -> return_hub
+> Try another edit -> lesson_demo
+@label return_hub
+[if !tutorial_done_77]
+[flag tutorial_done_77]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[clear ui.dialogueFacet]
+[stage clear]
+[goto TutorialHub:skill_paper_and_ink]
+[end]

@@ -1,0 +1,35 @@
+# Check the Settings credit
+@scenario tutorial_lesson_100
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[set tutorial_source scripts/tutorial/workbench.txt]
+[set tutorial_excerpt settings_credit]
+[set ui.dialogueFacet tutorial_workshop]
+workshop: {b}Check the Settings credit{/b}
+workshop: JVN adds a built-in credit to Settings. Your layout must leave it visible and readable.
+> Start the exercise -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_demo
+exercise: Launch the exported game, open Settings and resize the window to the smallest supported size. Check each item in the list.
+@label work
+> Compare the result -> compare
+> Read the instructions again -> lesson_demo
+> Leave this for later -> leave_lesson
+@label compare
+observation: The JVN mark and engine version should remain visible. If a control overlaps the credit, adjust the layout and export again.
+> Finish and return to the map -> return_hub
+> Try another edit -> lesson_demo
+@label return_hub
+[if !tutorial_done_100]
+[flag tutorial_done_100]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[clear ui.dialogueFacet]
+[stage clear]
+[goto TutorialHub:skill_packaging_and_attribution]
+[end]

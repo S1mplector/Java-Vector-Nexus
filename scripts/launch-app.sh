@@ -300,12 +300,20 @@ cache_is_stale() {
     -type d -name build ! -path "*/src/*" -prune -o \( -type f -o -type d \) \
     -newer "$STAMP_FILE" -print -quit 2>/dev/null | grep -q . && return 0
   find "$ROOT_DIR" -maxdepth 2 -type f \
-    \( -name '*.gradle' -o -name '*.gradle.kts' -o -name 'gradle.properties' \) \
+    \( -name '*.gradle' -o -name '*.gradle.kts' -o -name 'gradle.properties' -o -name 'LICENSE.md' -o -name 'TERMS.md' \) \
     -newer "$STAMP_FILE" -print -quit | grep -q .
 }
 
+hub_progress() {
+  if [[ "${JVN_HUB_PROGRESS:-}" == "1" ]]; then
+    printf '[jvn-progress] %s\n' "$1" >&2
+  fi
+}
+
+hub_progress "Reading graphics preferences"
 GRAPHICS_MODE="$(requested_graphics_mode)"
 GRAPHICS_MODE_NORMALIZED="$(lowercase "$GRAPHICS_MODE")"
+hub_progress "Selecting a graphics provider"
 configure_linux_discrete_gpu
 configure_linux_glx_fallback
 if [[ "$GPU_INFO_ONLY" -eq 1 ]]; then
@@ -318,6 +326,7 @@ if [[ "$MODE" == "gradle" ]]; then
   run_gradle "$GRADLE_TASK"
 fi
 
+hub_progress "Checking cached classpath, modules and workspace revision"
 if cache_is_stale; then
   if [[ "$MODE" == "direct" ]]; then
     echo "[jvn] direct $APP launch cache is missing or stale." >&2
@@ -326,9 +335,12 @@ if cache_is_stale; then
   fi
   # Metadata tasks capture resolved classpaths; Gradle configuration-cache cannot
   # serialize those script objects reliably, and this path only runs when stale.
+  hub_progress "Rebuilding launch files with Gradle"
   "$ROOT_DIR/gradlew" --console=plain --no-configuration-cache --max-workers=2 -p "$ROOT_DIR" "$PREPARE_TASK"
   mkdir -p "$CACHE_DIR"
   launch_cache_identity > "$STAMP_FILE"
+else
+  hub_progress "Reusing verified launch files"
 fi
 
 command -v java >/dev/null 2>&1 || { echo "[jvn] error: Java 21 or newer is required." >&2; exit 1; }
@@ -342,6 +354,7 @@ join_path_file() {
   printf '%s' "$result"
 }
 
+hub_progress "Loading Java classpath and module path"
 CLASSPATH="$(join_path_file "$CLASSPATH_FILE")"
 MODULE_PATH="$(join_path_file "$MODULE_PATH_FILE")"
 VERSION="$(sed -n '1p' "$VERSION_FILE")"
@@ -381,6 +394,7 @@ if [[ "$JFR_PROFILE" -eq 1 ]]; then
     "-Dprism.verbose=true")
   echo "[jvn] Java Flight Recorder: $JFR_FILE" >&2
 fi
+hub_progress "Applying JVM launch options"
 JAVA_OPTS_FILE="${JVN_APP_JAVA_OPTS_FILE:-${HOME:-.}/.jvn/jvm-launch.args}"
 if [[ -r "$JAVA_OPTS_FILE" ]]; then
   while IFS= read -r option || [[ -n "$option" ]]; do
@@ -395,4 +409,5 @@ if [[ -n "$MODULE_PATH" ]]; then
   JAVA_ARGS+=(--module-path "$MODULE_PATH" --add-modules javafx.controls,javafx.graphics,javafx.base,javafx.media,javafx.swing,javafx.fxml)
 fi
 print_gpu_launch_probe
+hub_progress "Starting the $APP JVM"
 exec "${GPU_LAUNCH_PREFIX[@]}" java "${JAVA_ARGS[@]}" -cp "$CLASSPATH" "$MAIN_CLASS" "${APP_ARGS[@]}"

@@ -1,0 +1,35 @@
+# Compare two distribution layouts
+@scenario tutorial_lesson_99
+@include /definitions/characters.vns
+@label start
+[mode dialogue standard]
+[set ui.dialogueUi project]
+[bg room]
+[stage clear]
+[set tutorial_source scripts/tutorial/workbench.txt]
+[set tutorial_excerpt portable_bundle]
+[set ui.dialogueFacet tutorial_workshop]
+workshop: {b}Compare two distribution layouts{/b}
+workshop: Start with one project and build the portable and bundled formats for the same target. Both must contain the story, artwork and launcher. The bundled form also supplies a Java runtime.
+> Start the exercise -> lesson_demo
+> Leave this for later -> leave_lesson
+@label lesson_demo
+exercise: Extract both archives to separate folders. Locate the project manifest and launcher in each; then find the runtime only the bundled build carries.
+@label work
+> Compare the result -> compare
+> Read the instructions again -> lesson_demo
+> Leave this for later -> leave_lesson
+@label compare
+observation: Launch each from its extracted folder. Record which Java installation each uses. This separates a missing game asset from a missing Java runtime.
+> Finish and return to the map -> return_hub
+> Try another edit -> lesson_demo
+@label return_hub
+[if !tutorial_done_99]
+[flag tutorial_done_99]
+[inc tutorial_count]
+[endif]
+@label leave_lesson
+[clear ui.dialogueFacet]
+[stage clear]
+[goto TutorialHub:skill_packaging_and_attribution]
+[end]
