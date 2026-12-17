@@ -896,7 +896,7 @@ public class JvnLauncherApp extends Application {
     try {
       RunConsoleView console = new RunConsoleView(title);
       console.setOnProcessFinished(completion);
-      console.setLaunchContext(gradlew.exists() ? "Gradle wrapper" : "Gradle CLI", task, targetName);
+      console.setLaunchContext(GradleRuntimeLauncher.usesDesktop(runRoot, task) ? "Installed runtime" : gradlew.exists() ? "Gradle wrapper" : "Gradle CLI", task, targetName);
       RunConsoleView.ProcessStarter starter =
           options -> GradleRuntimeLauncher.start(runRoot, gradlew, task, args, options, console.prepareInspector(task));
       console.setProcessStarter(starter);
@@ -945,28 +945,32 @@ public class JvnLauncherApp extends Application {
 
     String entryVns = manifest.getProperty("entryVns", "").trim();
     String runtimeScript = normalizeRuntimeScriptPath(entryVns);
-    StringBuilder runtimeArgs = new StringBuilder();
-    runtimeArgs.append("--assets ").append(quoteCliArg(root.getAbsolutePath()));
+    java.util.List<String> runtimeArgs = new java.util.ArrayList<>();
+    java.util.Collections.addAll(runtimeArgs, "--assets", root.getAbsolutePath());
     if (runtimeScript != null && !runtimeScript.isBlank()) {
-      runtimeArgs.append(" --script ").append(quoteCliArg(runtimeScript));
+      java.util.Collections.addAll(runtimeArgs, "--script", runtimeScript);
     }
     String title = manifest.getProperty("name", "").trim();
-    if (!title.isBlank()) runtimeArgs.append(" --title ").append(quoteCliArg(title));
+    if (!title.isBlank()) java.util.Collections.addAll(runtimeArgs, "--title", title);
     String width = manifest.getProperty("width", "").trim();
-    if (!width.isBlank()) runtimeArgs.append(" --width ").append(width);
+    if (!width.isBlank()) java.util.Collections.addAll(runtimeArgs, "--width", width);
     String height = manifest.getProperty("height", "").trim();
-    if (!height.isBlank()) runtimeArgs.append(" --height ").append(height);
+    if (!height.isBlank()) java.util.Collections.addAll(runtimeArgs, "--height", height);
     String runtimeUi = manifest.getProperty("runtime.ui", "").trim();
-    if (!runtimeUi.isBlank()) runtimeArgs.append(" --ui ").append(quoteCliArg(runtimeUi));
+    if (!runtimeUi.isBlank()) java.util.Collections.addAll(runtimeArgs, "--ui", runtimeUi);
     String runtimeAudio = manifest.getProperty("runtime.audio", "").trim();
-    if (!runtimeAudio.isBlank()) runtimeArgs.append(" --audio ").append(quoteCliArg(runtimeAudio));
+    if (!runtimeAudio.isBlank()) java.util.Collections.addAll(runtimeArgs, "--audio", runtimeAudio);
     String runtimeLocale = manifest.getProperty("runtime.locale", "").trim();
-    if (!runtimeLocale.isBlank()) runtimeArgs.append(" --locale ").append(quoteCliArg(runtimeLocale));
+    if (!runtimeLocale.isBlank()) java.util.Collections.addAll(runtimeArgs, "--locale", runtimeLocale);
     if (editorPreferences == null || editorPreferences.isLauncherRuntimePerfHud()) {
-      runtimeArgs.append(" --perf-hud");
+      runtimeArgs.add("--perf-hud");
     }
 
-    runGradle(workspace, ":runtime:run", new String[] {"--args=" + runtimeArgs}, "JVN Runtime", title.isBlank() ? root.getName() : title);
+    String[] arguments = GradleRuntimeLauncher.usesDesktop(workspace, ":runtime:run")
+        ? runtimeArgs.toArray(String[]::new)
+        : new String[] { "--args=" + runtimeArgs.stream().map(value -> quoteCliArg(value))
+            .collect(java.util.stream.Collectors.joining(" ")) };
+    runGradle(workspace, ":runtime:run", arguments, "JVN Runtime", title.isBlank() ? root.getName() : title);
   }
 
   private void launchEditor(File projectDir) {

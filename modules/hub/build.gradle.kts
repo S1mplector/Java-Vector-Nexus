@@ -75,12 +75,74 @@ tasks.named<JavaExec>("run") {
   standardInput = System.`in`
 }
 
+// Consume exactly the same resolved jars as the direct developer launchers.
+// JVM argfiles keep Windows command lines short and contain no checkout paths.
+val desktopPayload = layout.buildDirectory.dir("desktop-payload")
+val desktopApps = listOf("editor", "runtime")
+val stageDesktop = tasks.register("stageDesktop") {
+  dependsOn(desktopApps.map { ":${it}:prepareFastLaunch" })
+  val metadata = rootProject.layout.buildDirectory.dir("fast-launch")
+  val engineVersion = rootProject.version.toString()
+  inputs.property("engineVersion", engineVersion)
+  inputs.property("platform", System.getProperty("os.name") + System.getProperty("os.arch"))
+  // The paths in the metadata may stay constant while the jar contents change.
+  outputs.upToDateWhen { false }
+  outputs.dir(desktopPayload)
+  doLast {
+    val output = desktopPayload.get().asFile
+    output.deleteRecursively()
+    output.mkdirs()
+    val copied = linkedMapOf<File, String>()
+    val index = mutableListOf<String>()
+    fun stage(file: File): String = copied.getOrPut(file) {
+      check(file.isFile || file.isDirectory) { "Missing desktop dependency: $file" }
+      val name = if (file.isDirectory) "classes" else file.name
+      val relative = "lib/${copied.size}/$name"
+      val target = output.resolve(relative)
+      if (file.isDirectory) file.copyRecursively(target, overwrite = true)
+      else file.copyTo(target, overwrite = true)
+      ".jvn-desktop/$relative"
+    }
+    for (app in desktopApps) {
+      val paths = metadata.get().asFile.resolve(app)
+      fun entries(name: String) = paths.resolve("$name.txt").readLines()
+        .filter { it.isNotBlank() }.map { File(it) }
+      // Gradle declares conventional source-set directories even if empty.
+      val cp = entries("classpath").filter { it.exists() || it.extension == "jar" }
+      val fx = entries("module-path")
+      check(cp.isNotEmpty() && fx.isNotEmpty()) { "Incomplete $app launch metadata" }
+      fun pathList(files: List<File>) = files.joinToString(File.pathSeparator) { stage(it) }
+      output.resolve("$app.args").writeText(
+        "-Djvn.version=$engineVersion\n" +
+        "--module-path \"${pathList(fx)}\"\n" +
+        "--add-modules ALL-MODULE-PATH\n" +
+        "-classpath \"${pathList(cp)}\"\n")
+    }
+    output.walkTopDown().filter { it.isFile }.forEach { file ->
+      val digest = MessageDigest.getInstance("SHA-256")
+      file.inputStream().buffered().use { stream ->
+        val buffer = ByteArray(65536)
+        while (true) {
+          val count = stream.read(buffer)
+          if (count < 0) break
+          digest.update(buffer, 0, count)
+        }
+      }
+      val hash = digest.digest().joinToString("") { "%02x".format(it) }
+      index.add("$hash  ${file.relativeTo(output).invariantSeparatorsPath}")
+    }
+    output.resolve("sha256.txt").writeText(index.sorted().joinToString("\n", postfix = "\n"))
+  }
+}
+
 val packagedEngineWorkspaceZip = tasks.register<Zip>("packagedEngineWorkspaceZip") {
   group = "distribution"
   description = "Zips a clean engine workspace for the self-contained Engine Hub jar."
   archiveFileName.set("packaged-engine-workspace.zip")
   destinationDirectory.set(layout.buildDirectory.dir("packaged-engine"))
   isZip64 = true
+  dependsOn(stageDesktop)
+  from(desktopPayload) { into("engine/.jvn-desktop") }
 
   val engineVersion = rootProject.version.toString()
   inputs.property("engineVersion", engineVersion)
@@ -94,6 +156,8 @@ val packagedEngineWorkspaceZip = tasks.register<Zip>("packagedEngineWorkspaceZip
     includeEmptyDirs = false
     exclude(
         ".git/**",
+        ".jvn-desktop/**",
+        ".kilo/**",
         ".gradle/**",
         ".jvn-gradle-user-home/**",
         ".idea/**",

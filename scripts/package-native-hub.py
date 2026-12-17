@@ -51,6 +51,27 @@ def smoke_launcher(binary, extract, checkout=None):
     for relative in required:
         if not (engines[0] / relative).is_file() or (engines[0] / relative).read_bytes() != (checkout / relative).read_bytes():
             raise RuntimeError(f"Installed workspace has missing or outdated content: {relative}")
+    desktop = engines[0] / ".jvn-desktop"
+    if desktop.is_dir():
+        if sys.platform == "win32":
+            java = binary.parent / "runtime/bin/java.exe"
+        elif sys.platform == "darwin":
+            java = binary.parents[1] / "runtime/Contents/Home/bin/java"
+        else:
+            java = binary.parents[1] / "lib/runtime/bin/java"
+        clean = {**os.environ, "JAVA_HOME": str(java.parents[1]),
+                 "GRADLE_USER_HOME": str(extract / "Empty Cache"), "CLASSPATH": ""}
+        for app, main in [("editor", "com.jvn.editor.EditorLauncher"),
+                          ("editor", "com.jvn.editor.JvnLauncherApp"),
+                          ("runtime", "com.jvn.runtime.JvnApp")]:
+            run(java, "--dry-run", f"@.jvn-desktop/{app}.args", main,
+                env=clean, cwd=engines[0], timeout=60)
+        game = extract / "Player's test game"
+        shutil.copytree(checkout / ".github/fixtures/native-smoke-game", game)
+        run(java, "@.jvn-desktop/runtime.args", "com.jvn.runtime.JvnApp",
+            "--assets", game, "--jvn-verify-package", env=clean, cwd=engines[0], timeout=90)
+    elif (checkout / "modules/hub/build.gradle.kts").read_text().find("stageDesktop") >= 0:
+        raise RuntimeError("The installed engine has no desktop payload")
     if sys.platform != "win32" and not os.access(engines[0] / "scripts/launch-app.sh", os.X_OK):
         raise RuntimeError("The extracted editor launcher is not executable")
 

@@ -26,18 +26,52 @@ public final class GradleRuntimeLauncher {
       @Nullable Path inspectorSession) throws IOException {
     RuntimeGradleOptions options =
         requestedOptions == null ? RuntimeGradleOptions.fastDefaults() : requestedOptions;
+    boolean bundled = usesDesktop(runRoot, task);
     Path gradleHome = gradleHome(runRoot, options);
-    Files.createDirectories(gradleHome);
+    if (!bundled) Files.createDirectories(gradleHome);
 
     ProcessBuilder builder =
         new ProcessBuilder(command(runRoot, gradleWrapper, task, taskArguments, options));
     builder.directory(runRoot);
     builder.redirectErrorStream(true);
-    builder.environment().put("GRADLE_USER_HOME", gradleHome.toAbsolutePath().toString());
+    if (!bundled) builder.environment().put("GRADLE_USER_HOME", gradleHome.toAbsolutePath().toString());
     if (inspectorSession != null) builder.environment().put(
         com.jvn.core.diagnostics.RunTelemetry.SESSION_ENV, inspectorSession.toString());
     else builder.environment().remove(com.jvn.core.diagnostics.RunTelemetry.SESSION_ENV);
     return builder.start();
+  }
+
+  // Only use the installed engine selected by the Hub. Never run a project's own argfile.
+  public static boolean usesDesktop(File root, String task) {
+    String installed = System.getProperty("jvn.desktop.root", "");
+    return ":runtime:run".equals(task) && !installed.isBlank()
+        && root.toPath().toAbsolutePath().normalize().equals(Path.of(installed).toAbsolutePath().normalize());
+  }
+
+  private static List<String> desktopCommand(File root, String[] args) {
+    if (!new File(root, ".jvn-desktop/runtime.args").isFile()) {
+      throw new IllegalStateException("Runtime files are missing. Restart Engine Hub to restore them.");
+    }
+    List<String> command = new ArrayList<>();
+    command.add(Path.of(System.getProperty("java.home"), "bin",
+        File.separatorChar == '\\' ? "java.exe" : "java").toString());
+    String preferences = System.getenv("JVN_APP_JAVA_OPTS_FILE");
+    if (preferences != null && Files.isRegularFile(Path.of(preferences))) {
+      try {
+        Files.readAllLines(Path.of(preferences)).stream().map(String::trim)
+            .filter(value -> !value.isEmpty()).forEach(command::add);
+      } catch (IOException error) {
+        throw new java.io.UncheckedIOException("Cannot read JVM preferences", error);
+      }
+    }
+    for (String key : List.of("jvn.graphics.mode", "prism.order")) {
+      String value = System.getProperty(key);
+      if (value != null) command.add("-D" + key + "=" + value);
+    }
+    command.add("@.jvn-desktop/runtime.args");
+    command.add("com.jvn.runtime.JvnApp");
+    if (args != null) java.util.Collections.addAll(command, args);
+    return List.copyOf(command);
   }
 
   public static List<String> command(
@@ -49,6 +83,7 @@ public final class GradleRuntimeLauncher {
     RuntimeGradleOptions options =
         requestedOptions == null ? RuntimeGradleOptions.fastDefaults() : requestedOptions;
     Path gradleHome = gradleHome(runRoot, options);
+    if (usesDesktop(runRoot, task)) return desktopCommand(runRoot, taskArguments);
     ArrayList<String> command = new ArrayList<>();
     command.add(
         gradleWrapper != null && gradleWrapper.isFile()
