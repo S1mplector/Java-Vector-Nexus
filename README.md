@@ -442,7 +442,8 @@ license; it is not presented as an OSI-approved open-source license.
 
 Distributed desktop and mobile games must visibly credit **JVN (Java Vector Nexus)**
 in a readily accessible Settings menu as **Made with [JVN SVG logo] (engine version)**.
-The engine-owned credit cannot be hidden or disabled by project configuration.
+Use the bundled SVG or supply a custom `assets/branding/jvn.svg`. Keep the letters
+**JVN** readable at 75% effective opacity or higher.
 Games may be commercial and retain their own license and ownership. Distribution
 of noncompliant builds is unauthorized under the new license and may be subject
 to withdrawal demands and applicable legal remedies.

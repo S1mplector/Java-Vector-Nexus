@@ -820,7 +820,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Compare two distribution layouts -> open_artifact_diff
-> Check the Settings credit -> open_credit_proof
+> Proof a custom Settings mark -> open_credit_proof
 > Rehearse a release -> study_rehearse_a_release
 > All topics -> topics
 @label open_artifact_diff

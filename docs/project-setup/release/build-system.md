@@ -391,13 +391,14 @@ CI must provision its own valid local receipt; no auto-accept or bypass flag exi
 
 Every official runtime supplies visible Settings access and **Made with [JVN SVG
 logo] (actual engine version)**. In JavaFX the credit has reserved space outside
-the project canvas; Swing provides engine Settings with the same bundled SVG.
+the project canvas; Swing provides the same Settings credit. Both support a custom
+`assets/branding/jvn.svg` under the [attribution terms](licensing.md).
 There is no project preference to disable or replace these controls.
 
 Packaging adds `JVN-EXPORT-CONTRACT.properties` with the policy, engine version,
 logo/license/notice hashes, and expected runtime jar hashes. Final verification
 opens the actual archive or extracted native payload and checks those values and
-required runtime classes. It rejects stale/missing/modified jars, replaced logos,
+required runtime classes. It rejects stale/missing/modified jars, damaged bundled fallback logos,
 missing notices, ambiguous paths, and unsafe or case-colliding ZIP entries.
 Verification precedes checksums, release manifests, update/store bundles, and
 publish hooks. Cached archive tasks cannot bypass the check.

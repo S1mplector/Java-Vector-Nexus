@@ -19,18 +19,26 @@ their own licenses and do not have to be publicly released merely for using JVN.
 For every distributed desktop or mobile build covered by the new license,
 include the required acknowledgement:
 
-> Made with [official JVN SVG logo] (actual engine version)
+> Made with [JVN wordmark] (actual engine version)
 
-A game built with JVN 0.10.1 displays **Made with [official JVN SVG logo] (0.10.1)**
-in a plainly visible Settings menu. The engine supplies a persistent Settings
-control and a non-configurable credit. The credit cannot be removed, hidden,
-faded, replaced, or pushed behind scrolling. Splash screens and other credits
-are supplementary. This applies to every distributed platform variant and update.
-Android and iOS remain scaffolds; these terms do not claim implemented mobile exports.
+Use the bundled SVG or place your own self-contained SVG at
+`assets/branding/jvn.svg` in your project (up to 256 KiB). JavaFX and Swing
+load it for the Settings credit. They use the bundled mark if the file is
+missing or cannot be rendered. You can change the shapes, lettering style,
+colors, and decoration. At the size shown in Settings, players must be able to
+read **JVN**, in order, against the credit background. Keep the lettering at
+75% effective opacity or higher, including all parent layers. The SVG background
+can be transparent and antialiased edges are fine. Check the artwork in the
+exported game's Settings. The engine supplies the accessible name and version.
 
-## Documents shipped with JVN 0.10.x
+Keep Settings reachable and the credit visible without scrolling. These
+requirements apply to each distributed platform variant and update.
 
-JVN 0.10.x ships the JVN Source-Available Attribution License v1.2 and Terms of Use v1.1. Acceptance follows the fingerprint of those documents. A receipt for this document set remains valid across the engine update.
+## License versions and receipts
+
+License v1.3 permits custom attribution artwork. The acceptance terms remain
+at v1.1. The published 0.10.0 and 0.10.1 releases shipped License v1.2.
+Developer tools built with v1.3 ask for a new receipt when updating from v1.2.
 
 In a wizard-generated Tutorial project, the pencil icons are by Lightning Draws (@LightningTheAn1). Their attribution and separate license are in `assets/tutorial/icons/`, alongside the notice for the adapted Simjot Java2D dock. The Caveat Brush font includes its OFL notice in `assets/tutorial/`. The offline reference embeds the MIT notice for its Markdown renderer.
 
@@ -50,7 +58,7 @@ Before distribution:
 - Check third-party dependency, JDK, JavaFX, font, icon, and media obligations.
 
 The runtime supplies the Settings credit. Final package verification checks
-current acceptance, exact runtime jar hashes, SVG identity, engine version, and
+current acceptance, exact runtime jar hashes, bundled fallback SVG identity, engine version, and
 license notices before release. Developers remain responsible for actual visual
 compliance after any modification; automated checks do not certify legal compliance.
 
