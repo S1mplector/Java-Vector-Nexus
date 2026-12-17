@@ -14,6 +14,7 @@ import java.util.Base64;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -23,7 +24,9 @@ import java.util.Objects;
 import java.util.Properties;
 import java.util.Random;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -303,7 +306,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
       if (!nv) persistGlobalState();
     });
     characterAssetsOnlyScan.setSelected(true);
-    characterAssetsOnlyScan.setTooltip(new Tooltip("Scan character asset folders by default; disable to include all images."));
+    characterAssetsOnlyScan.setTooltip(new Tooltip("Show declared character sprites, layered rigs and character folders. Disable to include all images."));
     characterAssetsOnlyScan.selectedProperty().addListener((o, ov, nv) -> {
       if (applyingState) return;
       persistGlobalState();
@@ -779,8 +782,8 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
         () -> setSidebarCollapsed(true, true));
     sidebarHideButton.getStyleClass().add("image-tool-sidebar-toggle");
     Button toolHelpButton = SidebarToolHelp.button(this, this.toolTitle, """
-        Build and inspect layered character images from declared @charlayer/@charpreset rigs or
-        from compatible project folders.
+        Inspect @charimg expressions, @charlayer/@charpreset rigs and character folders.
+        Each sprite set shows one expression at a time.
 
         Start by selecting a set. Choose one option in each layer group, then use Attributes,
         Typed, Shortforms, or the Gallery to explore combinations. The list order is also the
@@ -968,52 +971,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     Task<LayeredCatalogScanResult> task = new Task<>() {
       @Override
       protected LayeredCatalogScanResult call() throws Exception {
-        Map<String, LayeredSet> scannedSets = new LinkedHashMap<>();
-        LayeredCharacterProjectCatalog.Catalog projectCatalog = LayeredCharacterProjectCatalog.load(rootDir);
-        Map<String, LayeredSet> declaredSets = buildDeclaredLayeredSets(rootDir, projectCatalog);
-        Path root = rootDir.toPath();
-        List<Path> files;
-        try (Stream<Path> stream = Files.walk(root, 10)) {
-          files = stream
-              .filter(Files::isRegularFile)
-              .filter(LayeredImageVisualizerView.this::isImageFile)
-              .filter(path -> {
-                String relative = root.relativize(path).toString().replace('\\', '/');
-                if (isIgnoredPath(relative)) return false;
-                return shouldIncludePathForScan(relative, charactersOnlyMode);
-              })
-              .sorted()
-              .toList();
-        }
-        int imageCount = countLayerOptions(declaredSets);
-        int total = files.size();
-        int index = 0;
-        for (Path p : files) {
-          if (isCancelled()) return LayeredCatalogScanResult.cancelledResult(charactersOnlyMode);
-          String relative = root.relativize(p).toString().replace('\\', '/');
-          String setId = deriveSetId(relative);
-          LayerOption option = parseOption(relative, p.toFile());
-          if (option != null) {
-            LayeredSet declaredSet = declaredSets.get(setId);
-            if (declaredSet == null || !isTopLevelSetImage(relative, setId)) {
-              LayeredSet target = declaredSet == null
-                  ? scannedSets.computeIfAbsent(setId, LayeredSet::new)
-                  : declaredSet;
-              if (!target.containsRelativePath(option.relativePath)) {
-                target.add(normalizeScannedOptionForSet(target, option));
-                imageCount++;
-              }
-            }
-          }
-          index++;
-          if (index == total || (index % 200) == 0) {
-            updateProgress(index, Math.max(total, 1));
-          }
-        }
-        for (LayeredSet declaredSet : declaredSets.values()) {
-          scannedSets.put(declaredSet.id, declaredSet);
-        }
-        return new LayeredCatalogScanResult(scannedSets, imageCount, false, charactersOnlyMode);
+        return scanCatalog(rootDir, charactersOnlyMode, this::isCancelled, this::updateProgress);
       }
     };
     scanTask = task;
@@ -1061,6 +1019,81 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     Thread scanThread = new Thread(task, "jvn-layered-set-scan");
     scanThread.setDaemon(true);
     scanThread.start();
+  }
+
+  static LayeredCatalogScanResult scanCatalog(File rootDir, boolean charactersOnlyMode,
+                                               BooleanSupplier cancelled, BiConsumer<Integer, Integer> progress)
+      throws IOException {
+    Map<String, LayeredSet> scannedSets = new LinkedHashMap<>();
+    LayeredCharacterProjectCatalog.Catalog projectCatalog = LayeredCharacterProjectCatalog.load(rootDir);
+    Map<String, LayeredSet> declaredSets = buildDeclaredLayeredSets(rootDir, projectCatalog);
+    Set<String> spritePaths = new HashSet<>();
+    addSpriteSets(rootDir, projectCatalog, declaredSets, spritePaths);
+    Path root = rootDir.toPath();
+    List<Path> files;
+    try (Stream<Path> stream = Files.walk(root, 10)) {
+      files = stream
+          .filter(Files::isRegularFile)
+          .filter(LayeredImageVisualizerView::isImageFile)
+          .filter(path -> {
+            String relative = root.relativize(path).toString().replace('\\', '/');
+            if (isIgnoredPath(relative) || spritePaths.contains(relative)) return false;
+            return shouldIncludePathForScan(relative, charactersOnlyMode);
+          })
+          .sorted()
+          .toList();
+    }
+    int imageCount = countLayerOptions(declaredSets);
+    int total = files.size();
+    int index = 0;
+    for (Path p : files) {
+      if (cancelled.getAsBoolean()) return LayeredCatalogScanResult.cancelledResult(charactersOnlyMode);
+      String relative = root.relativize(p).toString().replace('\\', '/');
+      String setId = deriveSetIdFromRelative(relative);
+      LayerOption option = parseOption(relative, p.toFile());
+      if (option != null) {
+        LayeredSet declaredSet = declaredSets.get(setId);
+        if (declaredSet == null || !isTopLevelSetImage(relative, setId)) {
+          LayeredSet target = declaredSet == null
+              ? scannedSets.computeIfAbsent(setId, LayeredSet::new)
+              : declaredSet;
+          if (!target.containsRelativePath(option.relativePath)) {
+            target.add(normalizeScannedOptionForSet(target, option));
+            imageCount++;
+          }
+        }
+      }
+      index++;
+      if (index == total || (index % 200) == 0) {
+        progress.accept(index, total);
+      }
+    }
+    for (LayeredSet declaredSet : declaredSets.values()) {
+      scannedSets.put(declaredSet.id, declaredSet);
+    }
+    return new LayeredCatalogScanResult(scannedSets, imageCount, false, charactersOnlyMode);
+  }
+
+  // Full sprites are alternatives, not extra layers on top of a character's rig.
+  private static void addSpriteSets(File rootDir, LayeredCharacterProjectCatalog.Catalog catalog,
+                                    Map<String, LayeredSet> sets, Set<String> spritePaths) {
+    if (catalog.spritesByCharacter().isEmpty()) return;
+    var assets = new AssetUsageIndex(rootDir.toPath().toAbsolutePath().normalize());
+    catalog.spritesByCharacter().forEach((character, expressions) -> {
+      LayeredSet set = new LayeredSet("characters/" + character + " (sprites)");
+      set.scriptBacked = true;
+      set.characterId = character;
+      expressions.forEach((expression, path) -> {
+        String relative = assets.resolve(path, com.jvn.core.assets.AssetType.IMAGE);
+        if (relative.isEmpty() || isIgnoredPath(relative) || isIgnoredLayerPreviewPath(relative)) return;
+        File file = resolveProjectAssetFile(rootDir, relative);
+        if (!file.isFile() || !isImageFile(file.toPath())) return;
+        spritePaths.add(relative);
+        set.add(new LayerOption(expression, "expression", relative, file, set.projectPresets.size(), expression));
+        set.projectPresets.put(expression, Map.of("expression", relative));
+      });
+      if (!set.groups.isEmpty()) sets.put(set.id, set);
+    });
   }
 
   private void refreshSetOptions() {
@@ -4290,7 +4323,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     statusLabel.setText(text == null ? "" : text);
   }
 
-  private boolean isImageFile(Path path) {
+  private static boolean isImageFile(Path path) {
     String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
     return name.endsWith(".png")
         || name.endsWith(".jpg")
@@ -4298,7 +4331,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
         || name.endsWith(".webp");
   }
 
-  private boolean isIgnoredPath(String relative) {
+  private static boolean isIgnoredPath(String relative) {
     String path = relative.toLowerCase(Locale.ROOT);
     return path.startsWith(".git/")
         || path.startsWith("build/")
@@ -4324,7 +4357,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
         || normalized.contains("/characters/");
   }
 
-  private LayerOption parseOption(String relative, File file) {
+  private static LayerOption parseOption(String relative, File file) {
     if (relative == null || file == null) return null;
     String normalizedRelative = relative.replace('\\', '/');
     if (isIgnoredLayerPreviewPath(normalizedRelative)) return null;
@@ -4357,10 +4390,6 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
       }
     }
     return new LayerOption(label, group, normalizedRelative, file, sortKey, "");
-  }
-
-  private String deriveSetId(String relative) {
-    return deriveSetIdFromRelative(relative);
   }
 
   static String deriveSetIdFromRelative(String relative) {
@@ -4509,7 +4538,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     return normalizeLayerGroupId(first);
   }
 
-  private Map<String, LayeredSet> buildDeclaredLayeredSets(File rootDir, LayeredCharacterProjectCatalog.Catalog catalog) {
+  private static Map<String, LayeredSet> buildDeclaredLayeredSets(File rootDir, LayeredCharacterProjectCatalog.Catalog catalog) {
     Map<String, LayeredSet> out = new LinkedHashMap<>();
     if (rootDir == null || catalog == null || catalog.setsById().isEmpty()) return out;
     for (LayeredCharacterProjectCatalog.DeclaredSet declaredSet : catalog.setsById().values()) {
@@ -4851,7 +4880,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     }
   }
 
-  private record LayeredCatalogScanResult(
+  record LayeredCatalogScanResult(
       Map<String, LayeredSet> sets,
       int imageCount,
       boolean cancelled,
@@ -4862,7 +4891,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     }
   }
 
-  private static final class LayeredSet {
+  static final class LayeredSet {
     final String id;
     String characterId;
     boolean scriptBacked;

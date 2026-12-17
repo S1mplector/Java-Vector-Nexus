@@ -118,6 +118,7 @@ public final class LayeredCharacterProjectCatalog {
   static Catalog parseSources(Map<String, String> sources) {
     if (sources == null || sources.isEmpty()) return Catalog.empty();
 
+    Map<String, Map<String, String>> spritesByCharacter = new LinkedHashMap<>();
     Map<String, LinkedHashMap<String, String>> layersByCharacter = new LinkedHashMap<>();
     Map<String, LinkedHashMap<String, String>> rawGroupsByCharacter = new LinkedHashMap<>();
     Map<String, LinkedHashMap<String, String>> rawPresetsByCharacter = new LinkedHashMap<>();
@@ -125,10 +126,8 @@ public final class LayeredCharacterProjectCatalog {
     List<Map.Entry<String, String>> orderedSources = new ArrayList<>(sources.entrySet());
     orderedSources.sort(Map.Entry.comparingByKey(String.CASE_INSENSITIVE_ORDER));
     for (Map.Entry<String, String> entry : orderedSources) {
-      parseSource(entry.getValue(), layersByCharacter, rawGroupsByCharacter, rawPresetsByCharacter);
+      parseSource(entry.getValue(), spritesByCharacter, layersByCharacter, rawGroupsByCharacter, rawPresetsByCharacter);
     }
-
-    if (layersByCharacter.isEmpty()) return Catalog.empty();
 
     Map<String, LinkedHashMap<String, List<ResolvedLayer>>> resolvedPresetsByCharacter = new LinkedHashMap<>();
     Map<String, Set<String>> splitLayerIdsByCharacter = new LinkedHashMap<>();
@@ -210,12 +209,11 @@ public final class LayeredCharacterProjectCatalog {
       }
     }
 
-    if (setsById.isEmpty()) return Catalog.empty();
     LinkedHashMap<String, DeclaredSet> immutableSets = new LinkedHashMap<>();
     for (MutableDeclaredSet set : setsById.values()) {
       immutableSets.put(set.setId, set.freeze());
     }
-    return new Catalog(immutableSets);
+    return new Catalog(immutableSets, spritesByCharacter);
   }
 
   static GroupLabel inferGroupLabel(String layerId, String relativePath) {
@@ -262,6 +260,7 @@ public final class LayeredCharacterProjectCatalog {
   }
 
   private static void parseSource(String source,
+                                  Map<String, Map<String, String>> spritesByCharacter,
                                   Map<String, LinkedHashMap<String, String>> layersByCharacter,
                                   Map<String, LinkedHashMap<String, String>> rawGroupsByCharacter,
                                   Map<String, LinkedHashMap<String, String>> rawPresetsByCharacter) {
@@ -270,6 +269,17 @@ public final class LayeredCharacterProjectCatalog {
     String[] lines = source.split("\\R");
     for (String line : lines) {
       if (line == null) continue;
+
+      Matcher image = AssetDeclarationCatalog.CHAR_IMAGE.matcher(line);
+      if (image.matches()) {
+        String path = normalizeRelativePath(stripQuotes(AssetDeclarationCatalog.stripInlineComment(image.group(3))));
+        // A pipe-separated composite is not a single interchangeable sprite.
+        if (!path.isBlank() && !path.contains("|")) {
+          spritesByCharacter.computeIfAbsent(image.group(1), key -> new LinkedHashMap<>())
+              .put(image.group(2), path);
+        }
+        continue;
+      }
 
       Matcher layerMatcher = CHARLAYER_PATTERN.matcher(line);
       if (layerMatcher.matches()) {
@@ -718,9 +728,9 @@ public final class LayeredCharacterProjectCatalog {
     return GROUP_TOKEN_ALIASES.getOrDefault(token, "");
   }
 
-  record Catalog(Map<String, DeclaredSet> setsById) {
+  record Catalog(Map<String, DeclaredSet> setsById, Map<String, Map<String, String>> spritesByCharacter) {
     static Catalog empty() {
-      return new Catalog(Map.of());
+      return new Catalog(Map.of(), Map.of());
     }
   }
 
