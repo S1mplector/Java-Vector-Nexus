@@ -49,42 +49,43 @@ An optional grouping tag assigned to arcs. The cluster filter ComboBox lets you 
 
 ## UI Layout
 
-The view is split vertically:
-- **Top 76%** — story graph canvas in a scrollable, pannable viewport
-- **Bottom 24%** — tabbed list views for Arcs and Links
+Maps with more than 12 arcs open in **Focus**. The selected arc appears above a list of connections. Follow **→** to see a destination or **←** to return to a source. Each row shows the transition labels. Select **Show canvas** to edit the graph, or **Focus** to return to the list.
 
-![Story Map Overview](../../../assets/images/sidebars/story-timeline/story_timeline_ui_full.png)
+Search by name, script, label, cluster or tag. Press Enter to advance through matches. Drag the divider to give the graph or the lower tabs more room.
 
----
+## Routes
+
+Select the **From** arc and a destination on the map. **Shortest path** shows one shortest sequence of directed links, including transition labels. Click a step to select it. The default start is the first arc tagged `entry`, falling back to the first arc in the file.
+
+| Check | What the list shows |
+|---|---|
+| Branches | Arcs with multiple outgoing links |
+| Merges | Arcs with multiple incoming links |
+| Map ends | Arcs with no outgoing link to another valid map node or themselves |
+| Unreachable | Arcs that cannot be reached from **From** |
+| No path to an end | Reachable arcs from which every mapped route stays inside a loop or leads into one |
+
+Analysis follows links between known arcs across the whole map, including hidden clusters. Script conditions, variable values and unmapped jumps can change what happens during play. For example, each tutorial lesson is a map end because the map records the outgoing hub links only.
+
+## Live
+
+Choose **Run entry** to play the selected arc. Open **Live** to inspect the most recent game launched from this project. The launch script stays visible when you select a different arc. The runtime samples the displayed scene, frame rate, game heap and VN image caches about once a second.
+
+Each cache lists estimated memory, entry count, hits, misses and the most recent resident key. Shared images and generated composites can overlap in memory. Adding the cache estimates to the heap value would double count some allocations.
+
+**Capture assets** asks the running game for a snapshot of resident image keys and project images outside its source caches. **Inspector** opens the full Render inspector in the Run Workspace. Both actions need a live game sample.
 
 ## Toolbar
 
-### Primary Row
+| Action | Result |
+|---|---|
+| Run entry | Start the selected script at its configured entry label |
+| Open | Edit the selected script |
+| Add Arc / Add Link | Create an arc or connect two arcs |
+| Connections | Jump to a linked arc |
+| Map tools | Edit, copy a goto, arrange, fit, validate, refresh or delete |
 
-| Button | Description |
-|--------|-------------|
-| **Add Arc** | Opens a dialog to name the arc, then prompts for a `.vns` script file. Creates the arc on the graph. |
-| **Add Link** | Opens a dialog with From Arc/Label → To Arc/Label ComboBoxes. Creates a directed link. |
-| **Edit Selected** | Opens an edit dialog for the currently selected arc or link. |
-| **Open** | Opens the selected arc's `.vns` script file in the editor. |
-| **Delete Selected** | Removes the selected arc (and all its links) or the selected link. |
-| **Find** | Text field that highlights matching arc nodes on the graph. |
-
-![Story Map Toolbar](../../../assets/images/sidebars/story-timeline/story_timeline_toolbar.png)
-
-### Secondary Row
-
-| Button | Description |
-|--------|-------------|
-| **Cluster** | ComboBox filter — "All" or a specific cluster name. Filters the graph view. |
-| **Copy Goto** | Copies a `[goto arc:label]` VNS snippet for the selected link to the clipboard. |
-| **Auto Layout** | Automatically repositions all arc nodes using a layout algorithm. |
-| **Fit** | Zooms the graph to fit all nodes in the viewport. |
-| **Validate** | Checks all arcs and links for correctness (see [Validation](#validation)). |
-
-### Responsive Toolbar
-
-When the panel is narrow, the toolbar automatically switches to icon-only mode (hiding button text labels). It reverts to text+icon mode when there is enough width.
+Refresh preserves references to missing scripts. Use **Map tools → Validate** to find them and repair or remove them explicitly.
 
 ---
 
@@ -100,7 +101,7 @@ The graph area renders arcs as rectangular nodes and links as directed edges wit
 | **Click a node** | Selects the arc in the Arcs list |
 | **Double-click a node** | Opens the arc's `.vns` script file |
 | **Right-click a node** | Delete arc context action |
-| **Ctrl/Cmd + Scroll** | Zoom the graph (0.6× – 2.0×) |
+| **Ctrl/Cmd + Scroll** | Zoom the graph (0.025× – 2.0×) |
 | **Pan** | Scroll bars or drag the canvas background |
 | **Drag a `.vns` file onto the graph** | Creates an arc from the dropped file automatically |
 
@@ -120,7 +121,7 @@ Typing in the Find text field highlights matching arc nodes on the canvas. Selec
 
 ### Arcs Tab
 
-Each row displays: `ArcName  [script.vns :: entryLabel]`
+Each row shows the name and cluster. Hover for the script, entry label and tags.
 
 | Action | Shortcut |
 |--------|----------|
@@ -177,7 +178,7 @@ The **Validate** button runs comprehensive checks:
 3. **Link target resolution** — verifies each link's target arc exists and its target label resolves
 
 Results are shown in a dialog:
-- **"Timeline OK"** if no issues found
+- **"Story map OK"** if no issues found
 - A scrollable text area listing all issues if problems are detected
 
 Example validation output:
@@ -200,26 +201,13 @@ You can drag `.vns` files directly from the OS file manager or the Project Explo
 
 ## File Format
 
-The timeline is persisted as a line-delimited text file (`.jvn/story-map.txt`):
+The default project map lives in `config/story/story.storymap`. The editor also reads older pipe-delimited maps.
 
 ```text
-ARC|Prologue|scripts/prologue.vns|start|40.0|40.0
-ARC|Chapter 1|scripts/ch1.vns|begin|270.0|40.0
-ARC|Chapter 2|scripts/ch2.vns||270.0|180.0
-LINK|Prologue|end_choice_a|Chapter 1|begin
-LINK|Prologue|end_choice_b|Chapter 2|
+arc "Prologue" script "scripts/prologue.vns" entry "start" tags "entry" at 40,40
+arc "Chapter 1" script "scripts/ch1.vns" entry "begin" at 270,40
+link Prologue:end_choice_a -> "Chapter 1":begin
 ```
-
-### Arc Line Format
-
-`ARC|name|script|entryLabel|x|y`
-
-- Fields are `|`-delimited
-- Empty fields are stored as empty strings
-
-### Link Line Format
-
-`LINK|fromArc|fromLabel|toArc|toLabel`
 
 ---
 

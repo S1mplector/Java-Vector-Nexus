@@ -179,7 +179,7 @@ public class StoryboardOverlayView extends BorderPane {
 
     folderField.setPromptText("Auto-detect storyboard folder");
     folderField.getStyleClass().add("layout-launcher-field");
-    SidebarToolLayout.filter(filterField, "Filter frames");
+    SidebarToolLayout.filter(this, filterField, "Filter frames");
     filterField.getStyleClass().add("layout-launcher-field");
 
     styleActionButton(browseButton, SidebarToolIcon.folder("#d5b36a"));
@@ -243,20 +243,12 @@ public class StoryboardOverlayView extends BorderPane {
       applyFilter();
       saveState();
     });
-    filterField.setOnKeyPressed(e -> {
-      if (e.getCode() == KeyCode.DOWN && !framesList.getItems().isEmpty()) {
+    filterField.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> {
+      if ((e.getCode() == KeyCode.DOWN || e.getCode() == KeyCode.ENTER) && !framesList.getItems().isEmpty()) {
         toolScroll.setVvalue(toolScroll.getVmax());
+        if (framesList.getSelectionModel().isEmpty()) framesList.getSelectionModel().selectFirst();
+        framesList.scrollTo(framesList.getSelectionModel().getSelectedIndex());
         framesList.requestFocus();
-        int index = framesList.getSelectionModel().getSelectedIndex();
-        framesList.getSelectionModel().select(index < 0 ? 0 : Math.min(index + 1, framesList.getItems().size() - 1));
-        e.consume();
-      } else if (e.getCode() == KeyCode.ENTER && framesList.getItems().size() == 1) {
-        framesList.getSelectionModel().selectFirst();
-        toolScroll.setVvalue(toolScroll.getVmax());
-        framesList.requestFocus();
-        e.consume();
-      } else if (e.getCode() == KeyCode.ESCAPE && !filterField.getText().isBlank()) {
-        filterField.clear();
         e.consume();
       }
     });
@@ -366,9 +358,9 @@ public class StoryboardOverlayView extends BorderPane {
 
     previewPathLabel.setWrapText(true);
     previewMetaLabel.setWrapText(true);
-    previewMetaLabel.setStyle("-fx-font-size: 10px; -fx-text-fill: #99aabb;");
+    previewMetaLabel.getStyleClass().add("sidebar-tool-summary");
     cropMetaLabel.setWrapText(true);
-    cropMetaLabel.setStyle("-fx-font-size: 10px; -fx-text-fill: #d4b07c;");
+    cropMetaLabel.getStyleClass().add("sidebar-tool-caution");
     cropMetaLabel.setTooltip(new Tooltip("Drag on the preview image to save a crop for this storyboard frame"));
 
     Label filterHintLabel = new Label("↓ list  •  Enter: pick single  •  ⌘/Ctrl+F: focus");
@@ -833,8 +825,7 @@ with or contains the label name — useful for structured storyboard exports.
   private void selectRelativeFrame(int direction) {
     if (framesList.getItems().isEmpty()) return;
     int current = framesList.getSelectionModel().getSelectedIndex();
-    if (current < 0) current = 0;
-    int next = current + direction;
+    int next = current < 0 ? (direction < 0 ? -1 : 0) : current + direction;
     if (next < 0) next = framesList.getItems().size() - 1;
     if (next >= framesList.getItems().size()) next = 0;
     framesList.getSelectionModel().select(next);
@@ -1530,8 +1521,9 @@ with or contains the label name — useful for structured storyboard exports.
     hideUiCheck.setDisable(!hasSelection);
     opacitySlider.setDisable(!hasSelection);
     followActiveCheck.setDisable(activeScriptFile == null);
-    previousButton.setDisable(!hasFrames);
-    nextButton.setDisable(!hasFrames);
+    boolean canStep = framesList.getItems().size() > 1;
+    previousButton.setDisable(!canStep);
+    nextButton.setDisable(!canStep);
     matchButton.setDisable(activeMatchFrame == null);
     revealButton.setDisable(!hasSelection);
     imageSizeButton.setDisable(!hasSelection);
@@ -1747,6 +1739,10 @@ with or contains the label name — useful for structured storyboard exports.
     int total = allFrames.size();
     int shown = framesList.getItems().size();
     StoryboardFrame selected = framesList.getSelectionModel().getSelectedItem();
+    if (framesList.getPlaceholder() instanceof Label hint) {
+      hint.setText(total == 0 ? "Choose a storyboard folder to load frames." : "No matching frames. Press Esc to clear.");
+      hint.setWrapText(true);
+    }
     if (total <= 0) {
       framesSummaryLabel.setText("No frames loaded.");
       return;
@@ -1878,7 +1874,7 @@ with or contains the label name — useful for structured storyboard exports.
 
     private StoryboardFrameCell() {
       nameLabel.setStyle("-fx-font-size: 11px; -fx-font-weight: 700;");
-      pathLabel.setStyle("-fx-font-size: 10px; -fx-text-fill: #8ea0b7;");
+      pathLabel.getStyleClass().add("sidebar-tool-subtitle");
       pathLabel.setWrapText(true);
     }
 

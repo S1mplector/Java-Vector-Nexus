@@ -278,7 +278,7 @@ public class VersionControlView extends BorderPane {
     txtCommitMessage.setPromptText("Describe what changed...");
     txtCommitMessage.textProperty().addListener((obs, oldValue, newValue) -> updateControlsForState());
     txtCommitMessage.setOnKeyPressed(e -> {
-      if (e.getCode() == KeyCode.ENTER && !txtCommitMessage.getText().isBlank()) runCommit();
+      if (e.getCode() == KeyCode.ENTER && !btnCommit.isDisabled() && !txtCommitMessage.getText().isBlank()) runCommit();
     });
 
     txtLog.setEditable(false);
@@ -441,8 +441,7 @@ public class VersionControlView extends BorderPane {
     branchRow.setAlignment(Pos.CENTER_LEFT);
 
     // File action toolbar
-    HBox fileActionRow = new HBox(4, btnStageSelected, btnUnstageSelected, btnDiscardSelected, btnDiffSelected);
-    fileActionRow.setAlignment(Pos.CENTER_LEFT);
+    var fileActionRow = SidebarToolLayout.actions(btnStageSelected, btnUnstageSelected, btnDiffSelected, btnDiscardSelected);
 
     // Header section: one compact status line instead of a stack of separate labels
     Label branchIcon = new Label("", VersionControlIcon.of(VersionControlIcon.Kind.BRANCH, 16));
@@ -463,9 +462,7 @@ public class VersionControlView extends BorderPane {
     btnChangeGitHubToken.setOnAction(e -> showGitHubDeviceFlowDialog(this::updateGitHubTokenStatus));
     btnRemoveGitHubToken.getStyleClass().add("vcs-text-button");
     btnRemoveGitHubToken.setOnAction(e -> removeGitHubToken());
-    Region githubTokenSpacer = new Region();
-    HBox.setHgrow(githubTokenSpacer, Priority.ALWAYS);
-    HBox githubTokenRow = new HBox(8, githubTokenStatusLabel, githubTokenSpacer, btnChangeGitHubToken, btnRemoveGitHubToken);
+    var githubTokenRow = new javafx.scene.layout.FlowPane(6, 4, githubTokenStatusLabel, btnChangeGitHubToken, btnRemoveGitHubToken);
     githubTokenRow.setAlignment(Pos.CENTER_LEFT);
     githubTokenRow.getStyleClass().add("vcs-status-row");
 
@@ -520,7 +517,19 @@ result of your most recent actions."""), btnRefresh, hints);
     viewModeRow.getStyleClass().add("vcs-view-mode");
     viewModeRow.setAlignment(Pos.CENTER_LEFT);
     VBox changesView = new VBox(4, fileActionRow, listChanges);
-    VBox graphView = new VBox(4, sectionLabel("Commit history"), listGraph);
+    var historySearch = new javafx.scene.control.TextField();
+    SidebarToolLayout.filter(this, historySearch, "Commit, author, branch or hash");
+    var count = new Label();
+    count.getStyleClass().add("sidebar-tool-summary");
+    var next = new Button("Next");
+    next.setOnAction(e -> findCommit(historySearch.getText(), true, count));
+    historySearch.setOnAction(e -> next.fire());
+    historySearch.textProperty().addListener((o, old, text) -> findCommit(text, false, count));
+    listGraph.itemsProperty().addListener((o, old, items) -> findCommit(historySearch.getText(), false, count));
+    var commands = new HBox(6, count, next);
+    commands.setAlignment(Pos.CENTER_LEFT);
+    var searchRow = new SidebarToolLayout.FilterRow(historySearch, commands);
+    VBox graphView = new VBox(4, sectionLabel("Commit history"), searchRow, listGraph);
     changesView.getStyleClass().add("vcs-center-view");
     graphView.getStyleClass().add("vcs-center-view");
     centerViewStack.getChildren().setAll(changesView, graphView);
@@ -752,7 +761,7 @@ result of your most recent actions."""), btnRefresh, hints);
     btnRemoveRemote.setVisible(false);
     btnRemoveRemote.setManaged(false);
     listChanges.getItems().clear();
-    listGraph.getItems().clear();
+    listGraph.setItems(FXCollections.observableArrayList());
     cbBranch.getItems().clear();
     setSetupVisible(false);
     setInitControlsVisible(false, null);
@@ -777,7 +786,7 @@ result of your most recent actions."""), btnRefresh, hints);
     btnRemoveRemote.setVisible(false);
     btnRemoveRemote.setManaged(false);
     listChanges.getItems().clear();
-    listGraph.getItems().clear();
+    listGraph.setItems(FXCollections.observableArrayList());
     cbBranch.getItems().clear();
     setSetupVisible(false);
     setInitControlsVisible(false, null);
@@ -803,7 +812,7 @@ result of your most recent actions."""), btnRefresh, hints);
     btnRemoveRemote.setVisible(false);
     btnRemoveRemote.setManaged(false);
     listChanges.getItems().clear();
-    listGraph.getItems().clear();
+    listGraph.setItems(FXCollections.observableArrayList());
     cbBranch.getItems().clear();
     setSetupVisible(false);
     setInitControlsVisible(true, "Track changes to this project and save snapshots locally. You can connect a remote later.");
@@ -2441,6 +2450,30 @@ result of your most recent actions."""), btnRefresh, hints);
         getStyleClass().add("vcs-status-renamed");
       }
     }
+  }
+
+  // Keep the entire history visible so graph lanes still connect adjacent commits.
+  private void findCommit(String text, boolean advance, Label count) {
+    String query = text.strip().toLowerCase(java.util.Locale.ROOT);
+    if (query.isEmpty()) {
+      count.setText("");
+      return;
+    }
+    var matches = new java.util.ArrayList<Integer>();
+    for (int i = 0; i < listGraph.getItems().size(); i++) {
+      var entry = listGraph.getItems().get(i);
+      if ((entry.hash() + " " + entry.author() + " " + entry.subject() + " " + entry.refs())
+          .toLowerCase(java.util.Locale.ROOT).contains(query)) matches.add(i);
+    }
+    if (matches.isEmpty()) {
+      count.setText("No match");
+      listGraph.getSelectionModel().clearSelection();
+      return;
+    }
+    int index = advance ? (matches.indexOf(listGraph.getSelectionModel().getSelectedIndex()) + 1) % matches.size() : 0;
+    count.setText((index + 1) + "/" + matches.size());
+    listGraph.getSelectionModel().clearAndSelect(matches.get(index));
+    listGraph.scrollTo(matches.get(index).intValue());
   }
 
   private static final class GraphCell extends ListCell<GitVcsService.ChangeGraphEntry> {

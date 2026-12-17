@@ -74,7 +74,7 @@ public class AssetBrowserView extends BorderPane {
     statusLabel.setWrapText(true);
 
     filterField.setId("asset-browser-search");
-    SidebarToolLayout.filter(filterField, "Search names, paths or owners");
+    SidebarToolLayout.filter(this, filterField, "Search names, paths or owners");
     filterField.setTooltip(new Tooltip("Search by filename, path, role, owner or label"));
     filterField.textProperty().addListener((obs, oldValue, newValue) -> applyFilter());
 
@@ -89,6 +89,7 @@ public class AssetBrowserView extends BorderPane {
 
     listView.setId("asset-browser-list-view");
     listView.getStyleClass().add("asset-inventory-list");
+    SidebarToolLayout.navigate(filterField, listView, openButton::fire);
     listView.setFixedCellSize(55);
     listView.setCellFactory(lv -> new AssetCell());
     listView.setPlaceholder(new Label("No assets found"));
@@ -97,7 +98,7 @@ public class AssetBrowserView extends BorderPane {
       updateActionState();
     });
     listView.setOnMouseClicked(e -> {
-      if (e.getClickCount() < 2) return;
+      if (!e.getButton().equals(javafx.scene.input.MouseButton.PRIMARY) || e.getClickCount() != 2) return;
       AssetItem item = listView.getSelectionModel().getSelectedItem();
       if (item == null) return;
       openAsset(item.file());
@@ -106,7 +107,8 @@ public class AssetBrowserView extends BorderPane {
       AssetItem item = listView.getSelectionModel().getSelectedItem();
       if (item == null) return;
       if (event.getCode() == KeyCode.ENTER) {
-        openAsset(item.file());
+        if (event.isShiftDown()) useAssetButton.fire();
+        else openAsset(item.file());
         event.consume();
       } else if (event.getCode() == KeyCode.C && event.isShortcutDown()) {
         copyPath(item);
@@ -137,7 +139,7 @@ public class AssetBrowserView extends BorderPane {
     });
     openButton.setTooltip(new Tooltip("Open the selected asset in the system default app"));
 
-    useAssetButton.setTooltip(new Tooltip("Send the selected asset path to the active editor tool"));
+    useAssetButton.setTooltip(new Tooltip("Send the selected path to the active tool (Shift+Enter)"));
     useAssetButton.setOnAction(e -> {
       AssetItem item = listView.getSelectionModel().getSelectedItem();
       if (item != null && onAssetSelected != null) {
@@ -166,7 +168,7 @@ public class AssetBrowserView extends BorderPane {
     VBox header = new VBox(6, titleRow, rootLabel, summaryLabel, filterRow);
     header.getStyleClass().add("sidebar-tool-header");
 
-    javafx.scene.layout.FlowPane previewActions = new javafx.scene.layout.FlowPane(6, 6, useAssetButton, copyPathButton, openButton);
+    var previewActions = SidebarToolLayout.actions(useAssetButton, copyPathButton, openButton);
     useAssetButton.getStyleClass().add("asset-action");
 
     previewName.getStyleClass().add("asset-inspector-title");
@@ -177,6 +179,7 @@ public class AssetBrowserView extends BorderPane {
     previewBox.setPadding(new Insets(10));
     previewBox.getStyleClass().add("asset-label-details");
     previewPath.setWrapText(true);
+    previewMeta.setWrapText(true);
     previewMeta.getStyleClass().add("sidebar-tool-subtitle");
 
     var inspector = new javafx.scene.control.ScrollPane(previewBox);
@@ -324,13 +327,16 @@ public class AssetBrowserView extends BorderPane {
   }
 
   private void applyFilter() {
+    String selected = getSelectedAssetPath();
     String query = filterField.getText();
     String normalized = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+    String[] terms = normalized.split("\\s+");
     String selectedType = typeFilter.getValue();
     boolean filterByType = selectedType != null && !"All Types".equals(selectedType);
 
     if (normalized.isEmpty() && !filterByType) {
       listView.setItems(FXCollections.observableArrayList(allItems));
+      restoreSelection(selected);
       updateResultsSummary();
       return;
     }
@@ -342,11 +348,12 @@ public class AssetBrowserView extends BorderPane {
           && (asset == null || !selectedType.equals(asset.kind().displayName()))) continue;
       if (!normalized.isEmpty()) {
         String haystack = (item.relativePath() + " " + item.type() + (asset == null ? "" : " " + AssetInventoryRow.identity(asset) + " " + asset.label())).toLowerCase(Locale.ROOT);
-        if (!haystack.contains(normalized)) continue;
+        if (!java.util.Arrays.stream(terms).allMatch(haystack::contains)) continue;
       }
       filtered.add(item);
     }
     listView.setItems(FXCollections.observableArrayList(filtered));
+    restoreSelection(selected);
     updateResultsSummary();
   }
 

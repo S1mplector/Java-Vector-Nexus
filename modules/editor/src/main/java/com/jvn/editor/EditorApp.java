@@ -208,6 +208,9 @@ public class EditorApp extends Application {
   private ProjectExplorerView projView;
   private TrashmanView trashmanView;
   private StoryTimelineView timelineView;
+  private java.lang.ref.WeakReference<RunConsoleView> latestGame = new java.lang.ref.WeakReference<>(null);
+  private @Nullable File latestGameRoot;
+  private String latestGameEntry = "";
   private VnsDiagnosticsView vnsDiagnosticsView;
   private VnsFlowMapView vnsFlowMapView;
   private VnsTimelineOutlineView vnsTimelineOutlineView;
@@ -628,7 +631,7 @@ public class EditorApp extends Application {
     runGradle(root, task, args, title, targetName, null);
   }
 
-  private void runGradle(File root, String task, String[] args, String title, String targetName,
+  private @Nullable RunConsoleView runGradle(File root, String task, String[] args, String title, String targetName,
                          java.util.function.IntConsumer completion) {
     boolean windows = System.getProperty("os.name", "").toLowerCase().contains("win");
     File gradlew = new File(root, windows ? "gradlew.bat" : "gradlew");
@@ -650,13 +653,13 @@ public class EditorApp extends Application {
       applyLinuxDefaultWindowState(logStage);
       logStage.setOnHiding(e -> console.dispose());
       logStage.show();
-      if (!console.startConfiguredProcess()) {
-        status.setText("Run failed");
-      }
+      if (console.startConfiguredProcess()) return console;
+      status.setText("Run failed");
     } catch (Exception ex) {
       if (completion != null) completion.accept(-1);
       status.setText("Run failed");
     }
+    return null;
   }
 
   private void showGameBuildPublisherWindow(Stage owner) {
@@ -745,7 +748,19 @@ public class EditorApp extends Application {
         ? runtimeArgs.toArray(String[]::new)
         : new String[] { "--args=" + runtimeArgs.stream().map(value -> quoteCliArg(value))
             .collect(java.util.stream.Collectors.joining(" ")) };
-    runGradle(workspaceRoot, ":runtime:run", arguments, "JVN Runtime", title.isBlank() ? root.getName() : title);
+    var console = runGradle(workspaceRoot, ":runtime:run", arguments, "JVN Runtime",
+        title.isBlank() ? root.getName() : title, null);
+    if (console == null) return;
+    latestGame = new java.lang.ref.WeakReference<>(console);
+    latestGameRoot = root;
+    latestGameEntry = (runtimeScript == null || runtimeScript.isBlank() ? root.getName() : runtimeScript)
+        + (entryLabel == null || entryLabel.isBlank() ? "" : " @" + entryLabel);
+    if (timelineView != null && root.equals(projectRoot)) timelineView.observeGame(console, latestGameEntry);
+    if (filesTabs != null) {
+      for (Tab tab : filesTabs.getTabs()) {
+        if (tab.getContent() instanceof FileEditorTab editor) editor.observeStoryGame(root, console, latestGameEntry);
+      }
+    }
     status.setText("Launching runtime: " + root.getName());
   }
 
@@ -4240,7 +4255,11 @@ public class EditorApp extends Application {
     // Create new tab
     FileEditorTab editor = new FileEditorTab(f);
     editor.setStoryMapActions(this::openTimelineArc, this::runTimelineArc);
-    if (projectRoot != null) editor.setProjectRoot(projectRoot);
+    if (projectRoot != null) {
+      editor.setProjectRoot(projectRoot);
+      var game = latestGame.get();
+      if (game != null && projectRoot.equals(latestGameRoot)) editor.observeStoryGame(projectRoot, game, latestGameEntry);
+    }
     editor.setCodeEditorFontSize(editorPreferences.getCodeEditorFontSize());
     editor.setVnsAuthoringPreferences(
         editorPreferences.isVnsWordWrapByDefault(),
@@ -4828,6 +4847,10 @@ public class EditorApp extends Application {
     if (projectRoot != null) {
       Properties mf = loadManifest(projectRoot);
       timelineView.setProjectMap(projectRoot, resolveStoryMapFile(projectRoot, mf));
+    }
+    var console = latestGame.get();
+    if (console != null && projectRoot != null && projectRoot.equals(latestGameRoot)) {
+      timelineView.observeGame(console, latestGameEntry);
     }
     return timelineView;
   }
@@ -6333,7 +6356,22 @@ public class EditorApp extends Application {
       });
     }
 
-    HBox row = new HBox(8, iconChip, titleGroup, memoryGroup, placementBadge, dockBtn, popOutBtn);
+    String description = panel == null ? "Choose a theme and manage visible panels" : panel.taskDescription();
+    var purpose = new Label(description);
+    purpose.getStyleClass().add("panel-chooser-purpose");
+    purpose.setWrapText(true);
+    purpose.setMinWidth(0);
+    label.setWrapText(true);
+    label.setMinWidth(0);
+    titleGroup.setMinWidth(0);
+    var text = new VBox(3, titleGroup, purpose);
+    text.setMinWidth(0);
+    HBox.setHgrow(text, Priority.ALWAYS);
+    dockBtn.setAccessibleText("Dock " + panelName);
+    popOutBtn.setAccessibleText("Open " + panelName + " in a window");
+    dockBtn.setFocusTraversable(true);
+    popOutBtn.setFocusTraversable(true);
+    HBox row = new HBox(6, iconChip, text, memoryGroup, placementBadge, dockBtn, popOutBtn);
     row.setAlignment(Pos.CENTER_LEFT);
     row.setPadding(new javafx.geometry.Insets(4, 6, 4, 6));
     row.setMaxWidth(Double.MAX_VALUE);
@@ -6341,7 +6379,7 @@ public class EditorApp extends Application {
     if (underMaintenance) {
       row.getStyleClass().add("panel-chooser-row-maintenance");
     }
-    String filterKey = panelName.toLowerCase(Locale.ROOT)
+    String filterKey = panelName.toLowerCase(Locale.ROOT) + " " + description.toLowerCase(Locale.ROOT)
         + (panel != null
             ? " " + panel.key().toLowerCase(Locale.ROOT)
                 + " " + panel.version().toLowerCase(Locale.ROOT)
@@ -6380,6 +6418,7 @@ public class EditorApp extends Application {
       chooserNode = shell;
     }
     chooserNode.getProperties().put("chooserFilterKey", filterKey);
+    chooserNode.getProperties().put("chooserOpen", dockAction != null ? dockBtn : popOutBtn);
     chooserNode.getProperties().put(PANEL_CHOOSER_REFRESH_KEY, refreshState);
     chooserNode.setOnMouseClicked(openOnDoubleClick);
     actions.getChildren().add(chooserNode);
@@ -6494,29 +6533,37 @@ public class EditorApp extends Application {
 
   private void installPanelChooserFilter(TextField filterField, VBox actions) {
     if (filterField == null || actions == null) return;
+    var hint = new Label("No matching panels. Check Sidebar Panels in Editor Settings for hidden tools.");
+    hint.setWrapText(true);
+    hint.getStyleClass().add("panel-chooser-copy");
+    actions.getChildren().add(hint);
     Runnable apply = () -> {
-      String needle = filterField.getText() == null ? "" : filterField.getText().trim().toLowerCase(Locale.ROOT);
-      for (javafx.scene.Node child : actions.getChildren()) {
-        Object key = child.getProperties().get("chooserFilterKey");
-        String searchable = key == null ? "" : key.toString();
-        boolean visible = needle.isBlank() || searchable.contains(needle);
+      String[] words = filterField.getText().strip().toLowerCase(Locale.ROOT).split("\\s+");
+      boolean found = false;
+      for (Node child : actions.getChildren()) {
+        if (child == hint) continue;
+        String key = String.valueOf(child.getProperties().getOrDefault("chooserFilterKey", ""));
+        boolean visible = java.util.Arrays.stream(words).allMatch(key::contains);
         child.setManaged(visible);
         child.setVisible(visible);
+        found |= visible;
       }
+      hint.setVisible(!found);
+      hint.setManaged(!found);
     };
     filterField.textProperty().addListener((obs, oldText, newText) -> apply.run());
+    filterField.setOnKeyPressed(e -> {
+      if (e.getCode() == KeyCode.ESCAPE && !filterField.getText().isEmpty()) {
+        filterField.clear();
+        e.consume();
+      }
+    });
     filterField.setOnAction(e -> {
-      for (javafx.scene.Node child : actions.getChildren()) {
-        if (!child.isVisible()) continue;
-        child.fireEvent(new MouseEvent(
-            MouseEvent.MOUSE_CLICKED,
-            0, 0, 0, 0,
-            MouseButton.PRIMARY,
-            2,
-            false, false, false, false,
-            true, false, false, true, false, false,
-            null));
-        break;
+      for (Node child : actions.getChildren()) {
+        if (child.isVisible() && child.getProperties().get("chooserOpen") instanceof Button button && !button.isDisabled()) {
+          button.fire();
+          break;
+        }
       }
     });
     apply.run();
@@ -6903,7 +6950,8 @@ public class EditorApp extends Application {
     info.setWrapText(true);
     info.getStyleClass().add("panel-chooser-copy");
     TextField filter = new TextField();
-    filter.setPromptText("Filter panels...");
+    filter.setPromptText("Find a tool or task");
+    filter.setAccessibleText("Find a tool or task");
     filter.getStyleClass().add("panel-chooser-filter");
     javafx.scene.layout.VBox actions = new javafx.scene.layout.VBox(4);
     addChooserActionRow(pane, actions, EditorSidebarPanel.PROJECT, targetPlacement, "Project", null, () -> {

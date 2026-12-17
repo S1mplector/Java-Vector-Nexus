@@ -190,7 +190,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     interactionHintLabel.getStyleClass().add("sidebar-tool-subtitle");
     interactionHintLabel.setWrapText(true);
 
-    SidebarToolLayout.filter(tagFilterField, "Filter tags");
+    SidebarToolLayout.filter(this, tagFilterField, "Find tag, attribute or path");
     tagFilterField.textProperty().addListener((o, ov, nv) -> {
       if (applyingState) return;
       refreshTagOptions();
@@ -259,8 +259,9 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
 
     Button refreshButton = iconButton(SidebarToolIcon.refresh("#7ec8e3"), "Rescan image tags", this::refreshCatalog);
 
-    HBox tagFilterRow = new HBox(8, new Label("Filter"), tagFilterField, refreshButton);
-    tagFilterRow.setAlignment(Pos.CENTER_LEFT);
+    var tagFilterRow = new SidebarToolLayout.FilterRow(tagFilterField, refreshButton);
+    tagBox.setMaxWidth(Double.MAX_VALUE);
+    tagBox.setMinWidth(0);
     HBox.setHgrow(tagFilterField, Priority.ALWAYS);
 
     HBox tagRow = new HBox(8, new Label("Tag"), tagBox);
@@ -282,14 +283,10 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     profileSaveRow.setAlignment(Pos.CENTER_LEFT);
     HBox.setHgrow(profileNameField, Priority.ALWAYS);
 
-    VBox top = new VBox(6,
-        titleRow,
-        summaryLabel,
-        tagFilterRow,
-        tagRow,
-        exportTagRow,
-        profileLoadRow,
-        profileSaveRow);
+    var profiles = new TitledPane("Saved profiles", new VBox(6, profileLoadRow, profileSaveRow));
+    profiles.setExpanded(false);
+    profiles.setAnimated(false);
+    VBox top = new VBox(6, titleRow, summaryLabel, tagFilterRow, tagRow);
     top.getStyleClass().add("sidebar-tool-header");
     setTop(top);
 
@@ -319,18 +316,9 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
 
     Button copyExportButton = iconButton(SidebarToolIcon.copy("#9ad19c"), "Copy export string", this::copyExport);
 
-    HBox exportRow = new HBox(8,
-        resetViewButton,
-        fullscreenButton,
-        swapPrevButton,
-        swapNextButton,
-        randomizeButton,
-        clearButton,
-        defaultButton,
-        randomizeMarkedOnly,
-        new Label("Export"),
-        exportFormatBox,
-        copyExportButton);
+    var previewActions = SidebarToolLayout.actions(resetViewButton, fullscreenButton, defaultButton,
+        swapPrevButton, swapNextButton, randomizeButton, clearButton, randomizeMarkedOnly);
+    HBox exportRow = new HBox(8, new Label("Export"), exportFormatBox, copyExportButton);
     exportRow.setAlignment(Pos.CENTER_LEFT);
     HBox.setHgrow(exportFormatBox, Priority.ALWAYS);
 
@@ -387,16 +375,21 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     HBox fileRow = new HBox(8, exportPngButton, exportSetupBtn, importSetupBtn);
     fileRow.setAlignment(Pos.CENTER_LEFT);
 
-    VBox exportRoot = new VBox(8, expressionRow, exportRow, fileRow);
+    VBox exportRoot = new VBox(8, exportTagRow, expressionRow, exportRow, fileRow);
     exportRoot.setPadding(new Insets(4, 0, 0, 0));
     TitledPane exportPane = new TitledPane("Export controls", exportRoot);
     exportPane.setExpanded(false);
     exportPane.setAnimated(false);
     exportPane.setCollapsible(true);
 
-    VBox center = new VBox(8, previewPane, previewInfoLabel, interactionHintLabel, exportPane, tabs, statusLabel);
+    VBox center = new VBox(8, previewPane, previewActions, previewInfoLabel, interactionHintLabel,
+        profiles, exportPane, tabs, statusLabel);
     center.setPadding(new Insets(0, 10, 8, 10));
-    setCenter(center);
+    var scroll = new ScrollPane(center);
+    scroll.setFitToWidth(true);
+    scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+    center.setMinWidth(0);
+    setCenter(scroll);
 
     refreshShortforms();
   }
@@ -510,13 +503,23 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
 
     List<String> visible = new ArrayList<>();
     for (String id : tags.keySet()) {
-      if (filter.isBlank() || sanitizeId(id).contains(filter)) {
+      if (filter.isBlank() || sanitizeId(id).contains(filter)
+          || tags.get(id).groups.values().stream().flatMap(List::stream)
+              .anyMatch(option -> sanitizeId(option.relativePath).contains(filter))) {
         visible.add(id);
       }
     }
     summaryLabel.setText("Tags: " + tags.size() + "  |  Visible: " + visible.size());
 
-    tagBox.getItems().setAll(visible);
+    if (currentTagId != null && !visible.contains(currentTagId)) persistCurrentTagState();
+    applyingState = true;
+    try {
+      tagBox.getItems().setAll(visible);
+      if (visible.isEmpty()) tagBox.setValue(null);
+    } finally {
+      applyingState = false;
+    }
+    tagBox.setPromptText(visible.isEmpty() && !filter.isEmpty() ? "No matches · Esc to clear" : "Image tag");
     String preferred = normalize(persisted.getProperty("global.selectedTag", ""));
     String target = chooseTagSelection(previous, preferred, visible);
 
@@ -641,7 +644,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     }
     if (groupBox.getChildren().isEmpty()) {
       Label empty = new Label("No attributes match the current filter.");
-      empty.setStyle("-fx-text-fill: rgba(255,255,255,0.7);");
+      empty.getStyleClass().add("sidebar-tool-summary");
       groupBox.getChildren().add(empty);
     }
   }

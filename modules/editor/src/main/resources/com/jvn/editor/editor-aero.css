@@ -300,7 +300,8 @@
 /* Sidebar tool headers share the panel surface and leave the chrome to the dock tabs. */
 .sidebar-tool-root .sidebar-tool-header {
   -fx-background-color: -jvn-aero-surface;
-  -fx-border-width: 0;
+  -fx-border-color: -jvn-aero-edge;
+  -fx-border-width: 0 0 1 0;
   -fx-padding: 10 10 8 10;
 }
 
@@ -357,7 +358,41 @@
   -fx-font-size: 11px;
 }
 
-.sidebar-tool-root .sidebar-tool-header .sidebar-tool-search-field {
+.sidebar-tool-root .sidebar-tool-summary,
+.sidebar-tool-root .sidebar-tool-subtitle,
+.panel-chooser-row .panel-chooser-purpose {
+  -fx-font-size: 11px;
+  -fx-text-fill: -jvn-aero-muted;
+}
+
+.sidebar-tool-root .sidebar-tool-section-title {
+  -fx-text-fill: -jvn-aero-text;
+  -fx-font-size: 12px;
+  -fx-font-weight: bold;
+  -fx-padding: 4 0 2 0;
+}
+
+.sidebar-tool-root .sidebar-actions {
+  -fx-alignment: center-left;
+  -fx-hgap: 5;
+  -fx-vgap: 5;
+}
+
+.sidebar-tool-root .sidebar-actions > .button:focus-visible,
+.panel-chooser-row .panel-chooser-icon-btn:focus-visible {
+  -fx-border-color: -jvn-aero-focus;
+  -fx-border-radius: 6;
+}
+
+.sidebar-tool-root .label-flow-canvas {
+  -fx-background-color: -jvn-aero-field;
+}
+
+.label-flow-canvas .flow-node { -fx-fill: -jvn-aero-surface; }
+.label-flow-canvas .flow-name { -fx-fill: -jvn-aero-text; -fx-font-weight: bold; }
+.label-flow-canvas .flow-location { -fx-fill: -jvn-aero-muted; -fx-font-size: 11px; }
+
+.sidebar-tool-root .sidebar-tool-search-field {
   -fx-padding: 7 11;
   -fx-font-size: 11px;
 }
@@ -721,3 +756,23 @@
   -fx-background-color: -jvn-aero-selected;
   -fx-border-color: -jvn-aero-focus;
 }
+
+/* Story navigation uses the same palette as the surrounding dock. */
+.story-map-canvas .story-node { -fx-fill: -jvn-aero-field; }
+.story-map-canvas .story-node:selected { -fx-fill: -jvn-aero-surface; }
+.story-map-canvas .story-node-title { -fx-fill: -jvn-aero-text; }
+.story-map-canvas .story-node-detail { -fx-fill: -jvn-aero-muted; }
+.story-map-canvas .story-priority { -fx-fill: #111820; }
+.timeline-list .list-cell:filled { -fx-padding: 5 8; -fx-cursor: hand; }
+.timeline-list .story-step {
+  -fx-text-fill: -jvn-aero-text;
+  -fx-background-color: -jvn-aero-field;
+  -fx-background-radius: 12;
+  -fx-alignment: center;
+  -fx-min-width: 24;
+  -fx-min-height: 24;
+  -fx-font-size: 11px;
+  -fx-font-weight: bold;
+}
+.timeline-lists-tabs > .tab-header-area .tab { -fx-padding: 4 6; }
+.sidebar-tool-root .story-zoom .button { -fx-padding: 3 6; -fx-min-width: 24; }

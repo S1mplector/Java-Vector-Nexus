@@ -31,6 +31,48 @@ final class SidebarToolLayout {
     return row;
   }
 
+  /** Keep Find local to the active tool and leave embedded editors alone. */
+  static void filter(Node tool, TextField field, String prompt) {
+    filter(field, prompt);
+    tool.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> {
+      if (!event.isShortcutDown() || event.getCode() != KeyCode.F || event.isShiftDown() || event.isAltDown()) return;
+      if (field.getScene() == null || field.isDisabled()) return;
+      for (Node node = field; node != null; node = node.getParent()) if (!node.isVisible()) return;
+      field.requestFocus();
+      field.selectAll();
+      event.consume();
+    });
+  }
+
+  static void navigate(TextField field, javafx.scene.control.ListView<?> list, Runnable open) {
+    field.setOnAction(e -> {
+      if (list.getItems().isEmpty()) return;
+      if (list.getSelectionModel().isEmpty()) list.getSelectionModel().selectFirst();
+      open.run();
+    });
+    field.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, e -> {
+      if (e.getCode() != KeyCode.DOWN || list.getItems().isEmpty()) return;
+      if (list.getSelectionModel().isEmpty()) list.getSelectionModel().selectFirst();
+      list.requestFocus();
+      list.scrollTo(list.getSelectionModel().getSelectedIndex());
+      e.consume();
+    });
+  }
+
+  /** Reflow labelled actions without shrinking a command below its measured text width. */
+  static Pane actions(javafx.scene.control.ButtonBase... buttons) {
+    var pane = new javafx.scene.layout.FlowPane(5, 5, buttons);
+    pane.setAlignment(Pos.CENTER_LEFT);
+    pane.setMinWidth(0);
+    pane.setPrefWrapLength(240);
+    pane.getStyleClass().add("sidebar-actions");
+    for (var button : buttons) {
+      button.setFocusTraversable(true);
+      button.setMinWidth(Region.USE_PREF_SIZE);
+    }
+    return pane;
+  }
+
   static void filter(TextField field, String prompt) {
     field.setPromptText(prompt);
     field.setAccessibleText(prompt);

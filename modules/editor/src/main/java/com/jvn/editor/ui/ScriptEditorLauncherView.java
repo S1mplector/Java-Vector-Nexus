@@ -1,5 +1,6 @@
 package com.jvn.editor.ui;
 
+import com.jvn.core.assets.AsyncAssetLoader;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -75,6 +76,7 @@ public class ScriptEditorLauncherView extends BorderPane {
   private final Button revealButton = new Button("Reveal");
 
   private final TextField filterField = new TextField();
+  private final javafx.scene.control.ScrollPane resultsScroll = new javafx.scene.control.ScrollPane();
   private final TextField searchField = new TextField();
   private final VBox searchResults = new VBox(4);
   private final TreeView<ExplorerNode> explorerTree = new TreeView<>();
@@ -208,15 +210,15 @@ Explorer without relying on operating-system desktop integration."""));
     filterField.setTooltip(new Tooltip("Filter the workspace tree by file, path, or VNS label"));
     HBox.setHgrow(filterField, Priority.ALWAYS);
 
-    searchField.setPromptText("Search in text files…");
+    SidebarToolLayout.filter(this, searchField, "Search file contents");
     searchField.getStyleClass().add("script-editor-field");
     searchField.setTooltip(new Tooltip("Search inside all project text files"));
     HBox.setHgrow(searchField, Priority.ALWAYS);
     searchResults.setPadding(new Insets(4, 0, 0, 0));
 
-    HBox fieldsRow = new HBox(8, filterField, searchField);
+    var fieldsRow = new SidebarToolLayout.FilterRow(filterField, searchField);
     fieldsRow.getStyleClass().add("script-editor-launcher-fields-row");
-    fieldsRow.setAlignment(Pos.CENTER_LEFT);
+
 
     header.getChildren().addAll(titleRow, stats, metaRow, actionsBar, fieldsRow);
 
@@ -261,12 +263,18 @@ Explorer without relying on operating-system desktop integration."""));
     searchResultsCard.setVisible(false);
     searchResultsCard.setManaged(false);
 
+    resultsScroll.setContent(searchResultsCard);
+    resultsScroll.setFitToWidth(true);
+    resultsScroll.setMaxHeight(180);
+    resultsScroll.setPrefViewportHeight(145);
+    resultsScroll.visibleProperty().bind(searchResultsCard.visibleProperty());
+    resultsScroll.managedProperty().bind(searchResultsCard.visibleProperty());
     VBox explorerBox = new VBox(
         8,
         paneHeader("Workspace Explorer", "Project scripts and folders", SidebarToolIcon.folder("#d0d0d0")),
         explorerTree,
         explorerHint,
-        searchResultsCard);
+        resultsScroll);
     explorerBox.setPadding(new Insets(8));
     explorerBox.getStyleClass().addAll("script-editor-launcher-pane", "script-editor-card");
     VBox.setVgrow(explorerTree, Priority.ALWAYS);
@@ -291,7 +299,9 @@ Explorer without relying on operating-system desktop integration."""));
     inspectorBox.setPadding(new Insets(8));
     inspectorBox.getStyleClass().addAll("script-editor-launcher-pane", "script-editor-card");
 
-    SplitPane centerSplit = new SplitPane(explorerBox, inspectorBox);
+    var inspectorScroll = new javafx.scene.control.ScrollPane(inspectorBox);
+    inspectorScroll.setFitToWidth(true);
+    SplitPane centerSplit = new SplitPane(explorerBox, inspectorScroll);
     centerSplit.setOrientation(Orientation.VERTICAL);
     centerSplit.setDividerPositions(0.62);
     centerSplit.getStyleClass().add("script-editor-launcher-split");
@@ -343,10 +353,16 @@ Explorer without relying on operating-system desktop integration."""));
     installContextMenu();
 
     // Search in text files — debounced via PauseTransition
-    javafx.animation.PauseTransition searchDebounce = new javafx.animation.PauseTransition(javafx.util.Duration.millis(300));
-    searchField.textProperty().addListener((obs, oldVal, newVal) -> {
-      searchDebounce.setOnFinished(ev -> runContentSearch(newVal));
-      searchDebounce.playFromStart();
+    searchDebounce.setOnFinished(ev -> runContentSearch());
+    searchField.textProperty().addListener((obs, oldVal, newVal) -> scheduleSearch());
+    searchField.setOnAction(ev -> {
+      if (searchDebounce.getStatus() == javafx.animation.Animation.Status.RUNNING) {
+        searchDebounce.stop();
+        runContentSearch();
+      }
+      resultsScroll.setVvalue(0);
+      searchResults.getChildren().stream().filter(javafx.scene.control.Hyperlink.class::isInstance)
+          .findFirst().ifPresent(javafx.scene.Node::requestFocus);
     });
   }
 
@@ -495,6 +511,7 @@ Explorer without relying on operating-system desktop integration."""));
 
     File launchRoot = resolveLaunchRoot();
     snapshot = ScriptEditorWorkspaceModel.index(launchRoot);
+    scheduleSearch();
 
     if (launchRoot == null) {
       projectLabel.setText("No project or workspace root available");
@@ -752,16 +769,44 @@ Explorer without relying on operating-system desktop integration."""));
     }
   }
 
-  private void runContentSearch(String query) {
+  private final javafx.animation.PauseTransition searchDebounce =
+      new javafx.animation.PauseTransition(javafx.util.Duration.millis(300));
+  private javafx.concurrent.Task<List<ScriptEditorWorkspaceModel.SearchHit>> searchTask;
+
+  private void scheduleSearch() {
+    searchDebounce.stop();
+    if (searchTask != null) searchTask.cancel();
+    searchTask = null;
     searchResults.getChildren().clear();
-    // Find the searchResultsCard parent
-    javafx.scene.Parent card = searchResults.getParent();
-    if (query == null || query.isBlank()) {
-      if (card != null) { card.setVisible(false); card.setManaged(false); }
-      return;
-    }
-    List<ScriptEditorWorkspaceModel.SearchHit> hits =
-        ScriptEditorWorkspaceModel.searchContent(snapshot, query, 50);
+    var card = searchResults.getParent();
+    boolean active = !searchField.getText().isBlank();
+    card.setVisible(active);
+    card.setManaged(active);
+    if (!active) return;
+    searchResults.getChildren().add(emptyHint("Searching…"));
+    searchDebounce.playFromStart();
+  }
+
+  private void runContentSearch() {
+    String query = searchField.getText();
+    var workspace = snapshot;
+    var task = new javafx.concurrent.Task<List<ScriptEditorWorkspaceModel.SearchHit>>() {
+      @Override protected List<ScriptEditorWorkspaceModel.SearchHit> call() {
+        return ScriptEditorWorkspaceModel.searchContent(workspace, query, 50);
+      }
+    };
+    searchTask = task;
+    task.setOnSucceeded(e -> {
+      if (task == searchTask) showSearchResults(query, task.getValue());
+    });
+    task.setOnFailed(e -> {
+      if (task == searchTask) searchResults.getChildren().setAll(emptyHint("Could not search this workspace."));
+    });
+    AsyncAssetLoader.getExecutor().execute(task);
+  }
+
+  private void showSearchResults(String query, List<ScriptEditorWorkspaceModel.SearchHit> hits) {
+    searchResults.getChildren().clear();
     if (hits.isEmpty()) {
       searchResults.getChildren().add(emptyHint("No matches for \"" + query + "\"."));
     } else {
@@ -771,17 +816,13 @@ Explorer without relying on operating-system desktop integration."""));
       for (ScriptEditorWorkspaceModel.SearchHit hit : hits) {
         String preview = hit.lineText();
         if (preview.length() > 80) preview = preview.substring(0, 80) + "…";
-        Label link = new Label(hit.relativePath() + ":" + hit.lineNumber() + "  " + preview);
-        link.setStyle(depLinkStyle(false));
-        link.setWrapText(false);
+        var link = new javafx.scene.control.Hyperlink(hit.relativePath() + ":" + hit.lineNumber() + "  " + preview);
+        link.setTooltip(new Tooltip(hit.relativePath() + "\n" + hit.lineText()));
         link.setMaxWidth(Double.MAX_VALUE);
-        link.setOnMouseEntered(ev -> link.setStyle(depLinkStyle(true)));
-        link.setOnMouseExited(ev -> link.setStyle(depLinkStyle(false)));
-        link.setOnMouseClicked(ev -> openFileAtLine(hit.file(), hit.lineNumber()));
+        link.setOnAction(ev -> openFileAtLine(hit.file(), hit.lineNumber()));
         searchResults.getChildren().add(link);
       }
     }
-    if (card != null) { card.setVisible(true); card.setManaged(true); }
     setStatus("Search: " + hits.size() + " matches for \"" + query + "\"");
   }
 

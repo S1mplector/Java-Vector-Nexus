@@ -422,7 +422,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     statusLabel.getStyleClass().add("sidebar-tool-status");
     statusLabel.setWrapText(true);
 
-    SidebarToolLayout.filter(filterField, "Filter tags");
+    SidebarToolLayout.filter(this, filterField, "Find tag, preset or file");
     filterField.textProperty().addListener((o, ov, nv) -> {
       if (applyingState) return;
       refreshTagLists();
@@ -477,9 +477,11 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     updateRefreshButtonUi(false);
 
     // ── Compact sidebar rows ──
-    HBox filterRow = new HBox(4, new Label("Filter"), filterField, refreshCatalogButton);
-    filterRow.setAlignment(Pos.CENTER_LEFT);
-    HBox.setHgrow(filterField, Priority.ALWAYS);
+    var filterRow = new SidebarToolLayout.FilterRow(filterField, refreshCatalogButton);
+    for (var box : List.of(characterTagBox, backgroundTagBox, assetScopeBox, setupBox)) {
+      box.setMinWidth(0);
+      box.setMaxWidth(Double.MAX_VALUE);
+    }
 
     HBox scopeRow = new HBox(4, new Label("Scope"), assetScopeBox);
     scopeRow.setAlignment(Pos.CENTER_LEFT);
@@ -521,8 +523,11 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       persistGlobalState();
       redrawPreview();
     });
+    var setups = new TitledPane("Saved setups", new VBox(6, setupLoadRow, setupSaveRow));
+    setups.setExpanded(false);
+    setups.setAnimated(false);
     TitledPane tagsPane = new TitledPane("Scene Assets",
-        new VBox(8, sceneSubjectBox, bgRow, charRow, filterRow, scopeRow, setupLoadRow, setupSaveRow));
+        new VBox(8, sceneSubjectBox, filterRow, scopeRow, charRow, bgRow, setups));
     tagsPane.setExpanded(true);
     tagsPane.setAnimated(false);
     tagsPane.setCollapsible(true);
@@ -1622,18 +1627,21 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     String scope = normalize(assetScopeBox.getValue());
     List<String> characterTags = buildCharacterTagList(scope);
     List<String> bgs = new ArrayList<>(imageByTag.keySet());
-    characterTags.removeIf(tag -> !matchesTagSearch(tag, filter));
-    bgs.removeIf(tag -> !matchesTagSearch(tag, filter));
-    characterTagBox.getItems().setAll(characterTags);
-
+    java.util.function.Predicate<String> hidden = tag -> {
+      File file = imageByTag.get(tag);
+      return !matchesTagSearch(tag, filter) && (file == null || !matchesTagSearch(describePathRelativeToProject(file), filter));
+    };
+    characterTags.removeIf(hidden);
+    bgs.removeIf(hidden);
     bgs.sort(Comparator.comparingInt(tag -> isLikelyBackgroundTag(tag) ? 0 : 1));
-    backgroundTagBox.getItems().setAll(bgs);
-    refreshVisibleAssetTagPopup(characterTagBox);
-    refreshVisibleAssetTagPopup(backgroundTagBox);
 
     boolean previousApplying = applyingState;
     applyingState = true;
     try {
+      characterTagBox.getItems().setAll(characterTags);
+      backgroundTagBox.getItems().setAll(bgs);
+      refreshVisibleAssetTagPopup(characterTagBox);
+      refreshVisibleAssetTagPopup(backgroundTagBox);
       restoreComboSelection(characterTagBox, keepChar);
       restoreComboSelection(backgroundTagBox, keepBg);
     } finally {
@@ -1947,9 +1955,8 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     if (box == null) return;
     String normalized = normalize(value);
     if (normalized.isBlank()) return;
-    if (box.getItems().contains(normalized)) {
-      box.getSelectionModel().select(normalized);
-    }
+    // A search narrows the pickers without changing what is lit.
+    box.setValue(normalized);
     if (box.getEditor() != null) {
       box.getEditor().setText(normalized);
     }

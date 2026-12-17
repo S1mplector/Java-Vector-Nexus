@@ -295,7 +295,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     statusLabel.getStyleClass().add("sidebar-tool-status");
     statusLabel.setWrapText(true);
 
-    SidebarToolLayout.filter(filterField, "Filter sets");
+    SidebarToolLayout.filter(this, filterField, "Find set, expression or path");
     filterField.setAccessibleText("Filter layered image sets");
     filterField.textProperty().addListener((o, ov, nv) -> {
       if (applyingState) return;
@@ -326,7 +326,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
             value -> value == null ? "" : value,
             value -> value == null ? null : value,
             (value, query) -> matchesSearchableText(value, query)));
-    setBox.setOnAction(e -> onSetSelectionChanged());
+    setBox.setOnAction(e -> { if (!applyingState) onSetSelectionChanged(); });
 
     refreshCatalogButton = iconButton(
         RefreshIcon.of(20),
@@ -342,9 +342,9 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     setRow.setAlignment(Pos.CENTER_LEFT);
     HBox.setHgrow(setBox, Priority.ALWAYS);
 
-    HBox filterRow = new HBox(4, new Label("Filter"), filterField, characterAssetsOnlyScan);
-    filterRow.setAlignment(Pos.CENTER_LEFT);
-    HBox.setHgrow(filterField, Priority.ALWAYS);
+    var filterRow = new SidebarToolLayout.FilterRow(filterField, characterAssetsOnlyScan);
+    setBox.setMaxWidth(Double.MAX_VALUE);
+    setBox.setMinWidth(0);
 
     VBox setSection = new VBox(4, filterRow, setRow);
     if (presetControlsEnabled) {
@@ -519,8 +519,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
         this::requestFullscreenToggle);
     updateFullscreenButtonUi();
 
-    HBox toolRow = new HBox(
-        4,
+    var toolRow = SidebarToolLayout.actions(
         randomizeButton,
         defaultsButton,
         noneButton,
@@ -529,7 +528,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
         resetViewButton,
         fullscreenButton,
         randomizeActiveOnly);
-    toolRow.setAlignment(Pos.CENTER_LEFT);
+
 
     Button chooseExportFolderButton = iconButton(
         LayeredVisualizerIcon.of(LayeredVisualizerIcon.Kind.CHOOSE_FOLDER),
@@ -593,29 +592,17 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     HBox exportBundleRow = new HBox(4, exportBundleButton);
     exportBundleRow.setAlignment(Pos.CENTER_LEFT);
     HBox.setHgrow(exportBundleButton, Priority.ALWAYS);
-    HBox charpresetRow = new HBox(4, copyCharpresetExportButton, exportCharpresetButton, exportCharpresetAsButton);
-    charpresetRow.setAlignment(Pos.CENTER_LEFT);
-    HBox.setHgrow(copyCharpresetExportButton, Priority.ALWAYS);
-    HBox.setHgrow(exportCharpresetButton, Priority.ALWAYS);
-    HBox.setHgrow(exportCharpresetAsButton, Priority.ALWAYS);
-    HBox filePngRow = new HBox(4, exportPngButton, exportPngAsButton);
-    filePngRow.setAlignment(Pos.CENTER_LEFT);
-    HBox.setHgrow(exportPngButton, Priority.ALWAYS);
-    HBox.setHgrow(exportPngAsButton, Priority.ALWAYS);
-    HBox fileSetupRow = new HBox(4, exportSetupBtn, exportSetupAsButton, importSetupBtn);
-    fileSetupRow.setAlignment(Pos.CENTER_LEFT);
-    HBox.setHgrow(exportSetupBtn, Priority.ALWAYS);
-    HBox.setHgrow(exportSetupAsButton, Priority.ALWAYS);
-    HBox.setHgrow(importSetupBtn, Priority.ALWAYS);
+    var charpresetRow = SidebarToolLayout.actions(copyCharpresetExportButton, exportCharpresetButton, exportCharpresetAsButton);
+    var filePngRow = SidebarToolLayout.actions(exportPngButton, exportPngAsButton);
+    var fileSetupRow = SidebarToolLayout.actions(exportSetupBtn, exportSetupAsButton, importSetupBtn);
     TitledPane exportPane = new TitledPane(
         "Export",
         new VBox(4, exportDirRow, exportNameRow, exportInfoLabel, charpresetRow, exportBundleRow, filePngRow, fileSetupRow));
-    exportPane.setExpanded(true);
+    exportPane.setExpanded(false);
     exportPane.setAnimated(false);
     exportPane.setCollapsible(true);
 
-    HBox framingRow = new HBox(4, matchGameFraming, showOverlayGuides);
-    framingRow.setAlignment(Pos.CENTER_LEFT);
+    var framingRow = SidebarToolLayout.actions(matchGameFraming, showOverlayGuides);
 
     VBox controls = new VBox(
         6,
@@ -636,12 +623,13 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
 
     VBox actionsRoot = new VBox(4, toolRow, framingRow);
     TitledPane actionsPane = new TitledPane("Actions", actionsRoot);
-    actionsPane.setExpanded(true);
+    actionsPane.setExpanded(false);
     actionsPane.setAnimated(false);
     actionsPane.setCollapsible(true);
 
     // ── Layer groups section ──
     Label groupsLabel = new Label("Layer Groups  ·  top = behind  ·  bottom = in front");
+    groupsLabel.setWrapText(true);
     groupsLabel.setStyle("-fx-font-size: 11px; -fx-font-weight: 700;");
     Button groupsOrderHelp = helpButton("Layer Render Order", """
         Groups are drawn from top to bottom — the group at the TOP of the list is drawn \
@@ -803,11 +791,11 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     VBox sidebar = new VBox(6,
         sidebarHeader, summaryLabel,
         setPane,
-        exportPane,
         actionsPane,
+        exportPane,
+        groupsTabs,
         viewControlsPane,
         scriptPane,
-        groupsTabs,
         galleryTitledPane,
         previewInfoLabel, interactionHintLabel,
         statusLabel);
@@ -844,6 +832,13 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     SplitPane.setResizableWithParent(sidebarScroll, true);
 
     setCenter(workspaceSplit);
+    widthProperty().addListener((o, old, width) -> {
+      var direction = width.doubleValue() < 670 ? javafx.geometry.Orientation.VERTICAL : javafx.geometry.Orientation.HORIZONTAL;
+      if (workspaceSplit.getOrientation() == direction) return;
+      captureSidebarDividerPosition();
+      workspaceSplit.setOrientation(direction);
+      workspaceSplit.setDividerPositions(direction == javafx.geometry.Orientation.VERTICAL ? 0.4 : sidebarDividerPosition);
+    });
     updateViewportControlState();
     refreshShortforms();
     updateExportControls();
@@ -1102,12 +1097,22 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
 
     List<String> visible = new ArrayList<>();
     for (LayeredSet set : sets.values()) {
-      if (filter.isEmpty() || set.id.toLowerCase(Locale.ROOT).contains(filter)) {
+      if (filter.isEmpty() || set.id.toLowerCase(Locale.ROOT).contains(filter)
+          || set.groups.values().stream().flatMap(List::stream)
+              .anyMatch(opt -> (opt.label + " " + opt.relativePath).toLowerCase(Locale.ROOT).contains(filter))) {
         visible.add(set.id);
       }
     }
 
-    setBox.getItems().setAll(visible);
+    if (currentSetId != null && !visible.contains(currentSetId)) persistCurrentSetState();
+    applyingState = true;
+    try {
+      setBox.getItems().setAll(visible);
+      if (visible.isEmpty()) setBox.setValue(null);
+    } finally {
+      applyingState = false;
+    }
+    setBox.setPromptText(visible.isEmpty() && !filter.isEmpty() ? "No matches · Esc to clear" : "Select layered set");
     refreshVisibleSearchablePopup(setBoxSearchPopup);
 
     Map<String, Integer> groupCounts = new HashMap<>();
@@ -1154,8 +1159,9 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
         workspaceSplit.getItems().setAll(previewHost, sidebarScroll);
       }
       sidebarCollapsed = false;
-      double divider = clampSidebarDivider(sidebarDividerPosition, DEFAULT_SIDEBAR_DIVIDER);
-      Platform.runLater(() -> workspaceSplit.setDividerPositions(divider));
+      Platform.runLater(() -> workspaceSplit.setDividerPositions(
+          workspaceSplit.getOrientation() == javafx.geometry.Orientation.VERTICAL ? 0.4
+              : clampSidebarDivider(sidebarDividerPosition, DEFAULT_SIDEBAR_DIVIDER)));
     }
     updateSidebarToggleButtons();
     if (persist && !applyingState) {
@@ -1176,7 +1182,8 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
   }
 
   private void captureSidebarDividerPosition() {
-    if (workspaceSplit == null || workspaceSplit.getItems().size() < 2 || workspaceSplit.getDividers().isEmpty()) return;
+    if (workspaceSplit == null || workspaceSplit.getOrientation() == javafx.geometry.Orientation.VERTICAL
+        || workspaceSplit.getItems().size() < 2 || workspaceSplit.getDividers().isEmpty()) return;
     sidebarDividerPosition = clampSidebarDivider(workspaceSplit.getDividerPositions()[0], DEFAULT_SIDEBAR_DIVIDER);
   }
 
@@ -1631,12 +1638,13 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
       collapseBtn.setFocusTraversable(false);
       collapseBtn.setMinSize(22, 22);
 
-      Region headerSpacer = new Region();
-      HBox.setHgrow(headerSpacer, Priority.ALWAYS);
+      groupLabel.setWrapText(true);
       HBox headerButtons = new HBox(3, prevButton, nextButton, openButton, upButton, downButton);
       headerButtons.setAlignment(Pos.CENTER_RIGHT);
 
-      HBox headerRow = new HBox(4, collapseBtn, activeCheck, swapCheck, groupLabel, headerSpacer, headerButtons);
+      var headerRow = new FlowPane(4, 4,
+          new HBox(4, collapseBtn, activeCheck, swapCheck, groupLabel), headerButtons);
+      headerRow.setPrefWrapLength(250);
       headerRow.setAlignment(Pos.CENTER_LEFT);
       headerRow.setStyle("-fx-padding: 5 2 5 2;");
 
@@ -1716,7 +1724,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     }
     if (groupBox.getChildren().isEmpty()) {
       Label empty = new Label("No attributes match the current filter.");
-      empty.setStyle("-fx-text-fill: rgba(255,255,255,0.7);");
+      empty.getStyleClass().add("sidebar-tool-summary");
       groupBox.getChildren().add(empty);
     }
     updateGroupStats();

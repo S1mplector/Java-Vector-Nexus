@@ -129,12 +129,15 @@ public final class ScriptEditorWorkspaceModel {
     String lowerQuery = query.toLowerCase(Locale.ROOT);
     List<SearchHit> hits = new ArrayList<>();
     for (ScriptFileEntry entry : snapshot.scripts()) {
-      if (hits.size() >= maxResults) break;
-      try {
-        List<String> lines = Files.readAllLines(entry.file().toPath(), StandardCharsets.UTF_8);
-        for (int i = 0; i < lines.size() && hits.size() < maxResults; i++) {
-          if (lines.get(i).toLowerCase(Locale.ROOT).contains(lowerQuery)) {
-            hits.add(new SearchHit(entry.file(), entry.relativePath(), i + 1, lines.get(i).trim()));
+      if (hits.size() >= maxResults || Thread.currentThread().isInterrupted()) break;
+      try (var reader = Files.newBufferedReader(entry.file().toPath(), StandardCharsets.UTF_8)) {
+        int number = 0;
+        String line;
+        while (hits.size() < maxResults && !Thread.currentThread().isInterrupted()
+            && (line = reader.readLine()) != null) {
+          number++;
+          if (line.toLowerCase(Locale.ROOT).contains(lowerQuery)) {
+            hits.add(new SearchHit(entry.file(), entry.relativePath(), number, line.trim()));
           }
         }
       } catch (IOException ignored) {

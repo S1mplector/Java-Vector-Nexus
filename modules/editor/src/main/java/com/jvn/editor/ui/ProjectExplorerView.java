@@ -11,7 +11,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import java.io.File;
-import java.io.FileWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -28,6 +27,8 @@ public class ProjectExplorerView extends VBox {
   private final VBox emptyStateBox = new VBox(8);
   private final TreeView<File> tree = new TreeView<>();
   private File rootDir;
+  private TreeItem<File> fullTree;
+  private final Label matches = new Label();
   private Consumer<File> onOpenFile;
   private Consumer<File> onRunProject;
   private Consumer<File> onBuildProject;
@@ -36,10 +37,24 @@ public class ProjectExplorerView extends VBox {
     setSpacing(0);
     getStyleClass().addAll("project-explorer-root", "sidebar-tool-root");
     header.getStyleClass().addAll("project-explorer-header", "sidebar-tool-title");
-    SidebarToolLayout.filter(filter, "Filter files");
+    SidebarToolLayout.filter(this, filter, "Filter files");
     filter.getStyleClass().add("project-explorer-filter");
-    filter.setTooltip(new Tooltip("Filter project files by name"));
-    filter.textProperty().addListener((o, ov, nv) -> refresh());
+    filter.setTooltip(new Tooltip("Filter by project path. Enter opens the first matching file."));
+    filter.textProperty().addListener((o, ov, nv) -> applyFilter());
+    filter.setOnAction(e -> {
+      if (filter.getText().isBlank()) return;
+      for (int i = 1; i < tree.getExpandedItemCount(); i++) {
+        TreeItem<File> item = tree.getTreeItem(i);
+        if (item != null && item.getValue().isFile()) {
+          tree.getSelectionModel().select(item);
+          openFile(item.getValue());
+          return;
+        }
+      }
+    });
+    matches.getStyleClass().add("sidebar-tool-summary");
+    matches.visibleProperty().bind(matches.textProperty().isNotEmpty());
+    matches.managedProperty().bind(matches.visibleProperty());
 
     tree.setShowRoot(true);
     tree.getStyleClass().add("project-explorer-tree");
@@ -83,12 +98,18 @@ public class ProjectExplorerView extends VBox {
         rootRow.setAlignment(Pos.CENTER_LEFT);
         rootRow.getStyleClass().add("project-explorer-root-row");
         nameLabel.getStyleClass().add("project-explorer-root-name");
+        nameLabel.setMinWidth(0);
+        rootRow.widthProperty().addListener((o, old, width) -> {
+          var mode = width.doubleValue() < 260 ? ContentDisplay.GRAPHIC_ONLY : ContentDisplay.LEFT;
+          buildButton.setContentDisplay(mode);
+          runButton.setContentDisplay(mode);
+        });
         HBox.setHgrow(spacer, Priority.ALWAYS);
         rootRow.prefWidthProperty().bind(widthProperty().subtract(24));
         buildButton.getStyleClass().add("project-run-button");
         buildButton.setContentDisplay(ContentDisplay.LEFT);
         buildButton.setGraphicTextGap(6);
-        buildButton.setFocusTraversable(false);
+        buildButton.setFocusTraversable(true);
         buildButton.setAccessibleText("Build Project");
         buildButton.setTooltip(new Tooltip("Open Build & Publish for this project"));
         buildButton.setOnAction(e -> {
@@ -101,7 +122,7 @@ public class ProjectExplorerView extends VBox {
         runButton.getStyleClass().add("project-run-button");
         runButton.setContentDisplay(ContentDisplay.LEFT);
         runButton.setGraphicTextGap(6);
-        runButton.setFocusTraversable(false);
+        runButton.setFocusTraversable(true);
         runButton.setAccessibleText("Run Project");
         runButton.setTooltip(new Tooltip("Run this project in JVN Runtime"));
         runButton.setOnAction(e -> {
@@ -127,6 +148,7 @@ public class ProjectExplorerView extends VBox {
         if (isRootNode) {
           setText(null);
           nameLabel.setText(display);
+          nameLabel.setTooltip(new Tooltip(item.getAbsolutePath()));
           setGraphic(rootRow);
         } else {
           Label fileLabel = new Label(display);
@@ -195,7 +217,7 @@ public class ProjectExplorerView extends VBox {
     refreshButton.setAccessibleText("Refresh project files");
     refreshButton.setOnAction(event -> refresh());
     HBox headerRow = SidebarToolLayout.heading(header, help, refreshButton);
-    VBox toolbar = new VBox(6, headerRow, filter);
+    VBox toolbar = new VBox(6, headerRow, filter, matches);
     toolbar.getStyleClass().add("sidebar-tool-header");
     VBox.setMargin(treeContainer, new Insets(0, 10, 10, 10));
     getChildren().addAll(toolbar, treeContainer);
@@ -211,6 +233,10 @@ public class ProjectExplorerView extends VBox {
   }
 
   public void setRootDirectory(File dir) {
+    if (!Objects.equals(rootDir, dir)) {
+      fullTree = null;
+      filter.clear();
+    }
     this.rootDir = dir;
     refresh();
   }
@@ -227,6 +253,7 @@ public class ProjectExplorerView extends VBox {
   public void refresh() {
     if (rootDir == null) { 
       tree.setRoot(null);
+      matches.setText("");
       if (!treeContainer.getChildren().contains(emptyStateBox)) {
           treeContainer.getChildren().setAll(emptyStateBox);
       }
@@ -236,38 +263,56 @@ public class ProjectExplorerView extends VBox {
           treeContainer.getChildren().setAll(tree);
       }
     }
-    String q = filter.getText(); if (q == null) q = ""; String qq = q.toLowerCase(Locale.ROOT);
-    TreeItem<File> root = buildTreeFiltered(rootDir, qq);
-    tree.setRoot(root);
-    if (root != null) root.setExpanded(true);
+    File selection = getSelectedFile();
+    var expanded = new java.util.HashSet<File>();
+    collectExpanded(fullTree, expanded);
+    fullTree = scan(rootDir, expanded);
+    applyFilter();
+    if (selection != null && selection.toPath().startsWith(rootDir.toPath())) selectPath(selection);
   }
 
-  private TreeItem<File> buildTreeFiltered(File dir, String queryLower) {
-    if (dir == null || !dir.exists()) return null;
-    if (dir.isFile()) return new TreeItem<>(dir);
-    List<TreeItem<File>> children = new ArrayList<>();
+  private void collectExpanded(TreeItem<File> item, java.util.Set<File> expanded) {
+    if (item == null) return;
+    if (item.isExpanded()) expanded.add(item.getValue());
+    for (var child : item.getChildren()) collectExpanded(child, expanded);
+  }
+
+  private TreeItem<File> scan(File dir, java.util.Set<File> expanded) {
+    TreeItem<File> node = new TreeItem<>(dir);
+    if (!dir.equals(rootDir) && Files.isSymbolicLink(dir.toPath())) return node;
+    if (!dir.isDirectory()) return node;
     File[] files = dir.listFiles();
     if (files != null) {
       java.util.Arrays.sort(files, (a,b) -> a.getName().compareToIgnoreCase(b.getName()));
-      for (File f : files) {
-        if (f.getName().startsWith(".")) continue;
-        TreeItem<File> child = buildTreeFiltered(f, queryLower);
-        if (child == null) continue;
-        boolean match = f.getName().toLowerCase(Locale.ROOT).contains(queryLower) || hasAnyMatchingDescendant(child, queryLower);
-        if (queryLower.isEmpty() || match) children.add(child);
-      }
+      for (File file : files) if (!file.getName().startsWith(".")) node.getChildren().add(scan(file, expanded));
     }
-    if (!Objects.equals(dir, rootDir) && children.isEmpty() && !dir.getName().toLowerCase(Locale.ROOT).contains(queryLower)) return null;
-    TreeItem<File> node = new TreeItem<>(dir);
-    node.getChildren().setAll(children);
+    node.setExpanded(dir.equals(rootDir) || expanded.contains(dir));
     return node;
   }
 
-  private boolean hasAnyMatchingDescendant(TreeItem<File> node, String queryLower) {
-    if (node == null) return false;
-    if (node.getValue() != null && node.getValue().getName().toLowerCase(Locale.ROOT).contains(queryLower)) return true;
-    for (TreeItem<File> c : node.getChildren()) if (hasAnyMatchingDescendant(c, queryLower)) return true;
-    return false;
+  private void applyFilter() {
+    String query = filter.getText().strip().toLowerCase(Locale.ROOT);
+    if (fullTree == null || query.isEmpty()) {
+      tree.setRoot(fullTree);
+      matches.setText("");
+      return;
+    }
+    tree.setRoot(filtered(fullTree, query));
+    int count = Math.max(0, tree.getExpandedItemCount() - 1);
+    matches.setText(count == 0 ? "No matches · Esc clears the filter" : count + " visible items");
+  }
+
+  private TreeItem<File> filtered(TreeItem<File> source, String query) {
+    File file = source.getValue();
+    var copy = new TreeItem<>(file);
+    for (var child : source.getChildren()) {
+      var match = filtered(child, query);
+      if (match != null) copy.getChildren().add(match);
+    }
+    String relative = rootDir.toPath().relativize(file.toPath()).toString().replace('\\', '/');
+    if (source != fullTree && copy.isLeaf() && !relative.toLowerCase(Locale.ROOT).contains(query)) return null;
+    copy.setExpanded(true);
+    return copy;
   }
 
   private void openFile(File f) {
@@ -291,6 +336,16 @@ public class ProjectExplorerView extends VBox {
     return sel.isDirectory() ? sel : sel.getParentFile();
   }
 
+  private void fileProblem(String message) {
+    EditorDialogs.error(getScene() == null ? null : getScene().getWindow(), "Project files", message);
+  }
+
+  private boolean validName(String name) {
+    if (!name.equals(".") && !name.equals("..") && !name.contains("/") && !name.contains("\\")) return true;
+    fileProblem("Enter a name without directory separators.");
+    return false;
+  }
+
   private void createJesInSelected() {
     File dir = currentTargetDirectory(); if (dir == null) return;
     Optional<String> res = EditorDialogs.promptText(
@@ -302,15 +357,15 @@ public class ProjectExplorerView extends VBox {
         "scene",
         "Create");
     if (res.isEmpty()) return;
-    String base = res.get().trim(); if (base.isEmpty()) return;
+    String base = res.get().trim(); if (base.isEmpty() || !validName(base)) return;
     File f = new File(dir, base.endsWith(".jes") ? base : base + ".jes");
-    if (f.exists()) return;
-    try (FileWriter fw = new FileWriter(f)) {
+    try (var fw = Files.newBufferedWriter(f.toPath(), java.nio.file.StandardOpenOption.CREATE_NEW)) {
       String sceneName = base.replaceAll("\\.jes$", "");
       fw.write("scene \"" + sceneName + "\" {\n}\n");
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
+    } catch (java.io.IOException ex) {
+      fileProblem("Could not create " + f.getName() + ". " + ex.getMessage());
+      return;
+    }
     refresh();
     selectPath(f);
   }
@@ -326,19 +381,19 @@ public class ProjectExplorerView extends VBox {
         "story",
         "Create");
     if (res.isEmpty()) return;
-    String base = res.get().trim(); if (base.isEmpty()) return;
+    String base = res.get().trim(); if (base.isEmpty() || !validName(base)) return;
     File f = new File(dir, base.endsWith(".vns") ? base : base + ".vns");
-    if (f.exists()) return;
-    try (FileWriter fw = new FileWriter(f)) {
+    try (var fw = Files.newBufferedWriter(f.toPath(), java.nio.file.StandardOpenOption.CREATE_NEW)) {
       String scen = base.replaceAll("\\.vns$", "");
       fw.write("# New VN Script\n" +
                "@scenario " + scen + "\n\n" +
                "@character narrator \"Narrator\"\n\n" +
                "Narrator: Hello!\n\n" +
                "[end]\n");
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
+    } catch (java.io.IOException ex) {
+      fileProblem("Could not create " + f.getName() + ". " + ex.getMessage());
+      return;
+    }
     refresh();
     selectPath(f);
   }
@@ -356,7 +411,13 @@ public class ProjectExplorerView extends VBox {
     if (res.isEmpty()) return;
     String name = res.get().trim(); if (name.isEmpty()) return;
     File f = new File(dir, name);
-    if (!f.exists()) f.mkdirs();
+    if (!validName(name)) return;
+    try {
+      Files.createDirectory(f.toPath());
+    } catch (java.io.IOException ex) {
+      fileProblem("Could not create folder. " + ex.getMessage());
+      return;
+    }
     refresh();
     selectPath(f);
   }
@@ -374,8 +435,14 @@ public class ProjectExplorerView extends VBox {
     if (res.isEmpty()) return;
     String nn = res.get().trim(); if (nn.isEmpty()) return;
     File nf = new File(f.getParentFile(), nn);
-    boolean ok = f.renameTo(nf);
-    if (ok) { refresh(); selectPath(nf); }
+    if (f.equals(nf) || !validName(nn)) return;
+    try {
+      Files.move(f.toPath(), nf.toPath());
+      refresh();
+      selectPath(nf);
+    } catch (java.io.IOException ex) {
+      fileProblem("Could not rename " + f.getName() + ". " + ex.getMessage());
+    }
   }
 
   private void deleteSelected() {
@@ -388,19 +455,21 @@ public class ProjectExplorerView extends VBox {
         true)) {
       return;
     }
-    try { deleteRecursive(f.toPath()); } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
+    try {
+      deleteRecursive(f.toPath());
+    } catch (java.io.IOException ex) {
+      fileProblem("Could not finish deleting " + f.getName() + ". " + ex.getMessage());
+    }
     refresh();
   }
 
-  private void deleteRecursive(Path p) throws Exception {
-    if (Files.isDirectory(p)) {
-      try (var s = Files.list(p)) { s.forEach(pp -> { try { deleteRecursive(pp); } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            } }); }
+  static void deleteRecursive(Path path) throws java.io.IOException {
+    if (Files.isDirectory(path, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+      try (var entries = Files.newDirectoryStream(path)) {
+        for (Path child : entries) deleteRecursive(child);
+      }
     }
-    Files.deleteIfExists(p);
+    Files.deleteIfExists(path);
   }
 
   private void createJavaInProject() {
@@ -426,22 +495,27 @@ public class ProjectExplorerView extends VBox {
         "Create");
     if (clsRes.isEmpty()) return;
     String cls = clsRes.get().trim();
+    if (!javax.lang.model.SourceVersion.isIdentifier(cls) || javax.lang.model.SourceVersion.isKeyword(cls)
+        || (!pkg.isEmpty() && !javax.lang.model.SourceVersion.isName(pkg))) {
+      fileProblem("Enter a valid Java package and class name.");
+      return;
+    }
     File destDir = pkg.isEmpty() ? srcRoot : new File(srcRoot, pkg.replace('.', File.separatorChar));
     destDir.mkdirs();
     File f = new File(destDir, cls + ".java");
-    if (f.exists()) return;
-    try (FileWriter fw = new FileWriter(f)) {
+    try (var fw = Files.newBufferedWriter(f.toPath(), java.nio.file.StandardOpenOption.CREATE_NEW)) {
       if (!pkg.isEmpty()) fw.write("package " + pkg + ";\n\n");
       fw.write("public class " + cls + " {\n}\n");
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
+    } catch (java.io.IOException ex) {
+      fileProblem("Could not create " + f.getName() + ". " + ex.getMessage());
+      return;
+    }
     refresh();
     selectPath(f);
   }
 
   private File detectJavaSrcRoot(File base) {
-    if (base == null) return null;
+    if (base == null || Files.isSymbolicLink(base.toPath())) return null;
     File m = new File(base, "src/main/java");
     if (m.exists() && m.isDirectory()) return m;
     File[] subs = base.listFiles();
