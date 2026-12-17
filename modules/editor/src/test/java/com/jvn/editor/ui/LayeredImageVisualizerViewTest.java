@@ -3,12 +3,74 @@ package com.jvn.editor.ui;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class LayeredImageVisualizerViewTest {
+
+  @Test
+  void tutorialOpensOnGingerEvenWithTheOldCardPreference(@TempDir Path root) throws Exception {
+    GuidedTutorial.installContent(root);
+    var result = LayeredImageVisualizerView.scanCatalog(root.toFile(), true, () -> false, (done, total) -> {});
+    assertEquals(11, result.imageCount());
+    assertEquals(2, result.sets().size());
+    var card = result.sets().get("assets/tutorial");
+    assertEquals("lab_card", card.characterId);
+    String selected = LayeredImageVisualizerView.chooseSetSelection(null, card.id,
+        List.copyOf(result.sets().keySet()), Map.of(card.id, card.groups.size()));
+    var ginger = result.sets().get(selected);
+    assertEquals("ginger", ginger.characterId);
+    assertEquals(List.of("expression"), ginger.defaultGroupOrder);
+    assertEquals(Set.of("angry", "annoyed", "confused", "embarrassed", "normal", "sad", "shy", "thoughtful"),
+        ginger.projectPresets.keySet());
+    assertEquals(Map.of("expression", "assets/tutorial/ginger_normal.png"),
+        ginger.projectPresets.get(ginger.defaultProjectPresetName()));
+  }
+
+  @Test
+  void projectWithOnlyFlatSpritesNeedsNoLayerDeclarations(@TempDir Path root) throws Exception {
+    Files.createDirectories(root.resolve("scripts"));
+    Files.createFile(root.resolve("portrait.png"));
+    Files.writeString(root.resolve("scripts/story.vns"), "@charimg alex neutral portrait.png");
+    var result = LayeredImageVisualizerView.scanCatalog(root.toFile(), true, () -> false, (done, total) -> {});
+    assertEquals(1, result.imageCount());
+    assertEquals("alex", result.sets().values().iterator().next().characterId);
+  }
+
+  @Test
+  void spriteSetsStaySeparateFromRigsAndFolderScans(@TempDir Path root) throws Exception {
+    Files.createDirectories(root.resolve("scripts"));
+    Files.createDirectories(root.resolve("assets/characters/hero"));
+    Files.createDirectories(root.resolve("art"));
+    for (String file : List.of("art/hero smile.png", "sky.png", "art/base.png",
+        "assets/characters/hero/idle.png", "art/friend.png")) {
+      Files.createFile(root.resolve(file));
+    }
+    Files.writeString(root.resolve("scripts/cast.vns"), """
+        @charimg hero smile "art/hero smile.png" # outside a character folder
+        @charimg hero idle assets/characters/hero/idle.png
+        @charimg hero missing art/missing.png
+        @charimg friend default art/friend.png
+        @charlayer hero base art/base.png
+        @charpreset hero neutral $base
+        @background sky sky.png
+        """);
+    for (boolean only : List.of(true, false)) {
+      var result = LayeredImageVisualizerView.scanCatalog(root.toFile(), only, () -> false, (done, total) -> {});
+      assertEquals(only ? 4 : 5, result.imageCount());
+      var hero = result.sets().get("characters/hero (sprites)");
+      assertEquals(Set.of("idle", "smile"), hero.projectPresets.keySet());
+      assertEquals("idle", hero.defaultProjectPresetName());
+      assertEquals("friend", result.sets().get("characters/friend (sprites)").characterId);
+      assertEquals(Set.of("neutral"), result.sets().get("art").projectPresets.keySet());
+    }
+  }
 
   @Test
   void buildDefaultExportStemUsesCharacterIdAndExpression() {

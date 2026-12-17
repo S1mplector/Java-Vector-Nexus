@@ -21,7 +21,7 @@ import java.util.stream.Stream;
 final class AssetDeclarationCatalog {
   private static final Pattern BACKGROUND = Pattern.compile(
       "^\\s*@background\\s+(\\S+)\\s+(.+?)\\s*$", Pattern.CASE_INSENSITIVE);
-  private static final Pattern CHAR_IMAGE = Pattern.compile(
+  static final Pattern CHAR_IMAGE = Pattern.compile(
       "^\\s*@charimg\\s+(\\S+)\\s+(\\S+)\\s+(.+?)\\s*$", Pattern.CASE_INSENSITIVE);
   private static final Pattern CHAR_LAYER = Pattern.compile(
       "^\\s*@charlayer\\s+(\\S+)\\s+(\\S+)\\s+(.+?)\\s*$", Pattern.CASE_INSENSITIVE);
@@ -153,7 +153,7 @@ final class AssetDeclarationCatalog {
     return resolved.isEmpty() ? AssetPathHeuristics.normalizeRelative(value) : resolved;
   }
 
-  private String stripInlineComment(String value) {
+  static String stripInlineComment(String value) {
     boolean quoted = false;
     boolean escaped = false;
     for (int i = 0; i < value.length(); i++) {

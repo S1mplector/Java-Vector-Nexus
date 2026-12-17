@@ -131,6 +131,10 @@ public final class VnsScriptAnalyzer {
     Map<String, LabelNode> labelsByName = new LinkedHashMap<>();
     List<LabelRef> refs = new ArrayList<>();
     Map<String, String> backgrounds = new LinkedHashMap<>();
+    // The parser resolves @include, while the line scan below only sees this file.
+    if (parsedScenario != null) {
+      parsedScenario.getBackgrounds().forEach((id, bg) -> backgrounds.put(id, bg.getImagePath()));
+    }
 
     for (LineInfo line : lines) {
       String trimmed = line.trimmed();

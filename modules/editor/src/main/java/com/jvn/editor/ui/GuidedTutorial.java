@@ -1,5 +1,7 @@
 package com.jvn.editor.ui;
 
+import com.jvn.editor.ui.AssetAutoLabelService.AssetKind;
+import com.jvn.editor.ui.AssetAutoLabelService.LabelStatus;
 import com.jvn.fx.menu.MenuTheme;
 import java.io.IOException;
 import java.io.InputStream;
@@ -7,6 +9,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
@@ -66,6 +70,40 @@ final class GuidedTutorial {
     copyCourse(root, "scripts/tutorial/workbench.txt");
     copyCourse(root, "scripts/tutorial/examples/GlassDockBar.java");
     for (var lesson : TutorialCatalog.LESSONS) copyCourse(root, lesson.path());
+    registerAssets(root);
+  }
+
+  // Room, Ginger poses and card layers have script declarations. Record the remaining
+  // bundled files as metadata without generating any additional VNS commands.
+  private static void registerAssets(Path root) throws IOException {
+    var registry = new AssetLabelRegistry();
+    var saved = registry.load(root);
+    var entries = new LinkedHashMap<>(saved.entries());
+    String now = Instant.now().toString();
+    class Labels {
+      void add(String path, AssetKind kind, String label) {
+        entries.putIfAbsent(path, new AssetLabelRegistry.Entry(
+            kind, "", "tutorial_" + label, LabelStatus.LABELED, 1.0, "Bundled tutorial asset", now));
+      }
+    }
+    var labels = new Labels();
+    labels.add("assets/icon.png", AssetKind.PROJECT_ICON, "icon");
+    labels.add(MenuTheme.TUTORIAL_TITLE_ART, AssetKind.BACKGROUND, "title_art");
+    labels.add(MenuTheme.TUTORIAL_TITLE_MUSIC, AssetKind.MUSIC, "title_music");
+    labels.add("assets/tutorial/welcome.wav", AssetKind.SOUND_EFFECT, "welcome");
+    labels.add("assets/tutorial/CaveatBrush-Regular.ttf", AssetKind.FONT, "caveat_brush");
+    for (String id : List.of("new_game", "continue", "settings", "quit")) {
+      labels.add(MenuTheme.tutorialWashIcon(id), AssetKind.UI, id + "_wash");
+      labels.add(MenuTheme.tutorialDockIcon(id), AssetKind.UI, id + "_icon");
+    }
+    String labs = "assets/tutorial/labs/";
+    for (String layer : List.of("floor", "walls", "checkpoint"))
+      labels.add(labs + layer + ".csv", AssetKind.DATA, layer);
+    for (String actor : List.of("player", "npc"))
+      labels.add(labs + actor + ".png", AssetKind.CHARACTER_SPRITE, actor);
+    labels.add(labs + "tiles.png", AssetKind.PROP, "tiles");
+    labels.add(labs + "lantern-strip.png", AssetKind.PROP, "lantern_strip");
+    registry.save(root, saved.withEntries(entries));
   }
 
   private static void copyCourse(Path root, String target) throws IOException {
