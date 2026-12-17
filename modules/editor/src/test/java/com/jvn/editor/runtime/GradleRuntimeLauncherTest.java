@@ -72,4 +72,27 @@ class GradleRuntimeLauncherTest {
         RuntimeGradleOptionsStore.sharedGradleHome().toAbsolutePath(),
         Path.of(command.get(command.indexOf("--gradle-user-home") + 1)));
   }
+
+  @Test
+  void installedPreviewPreservesArgumentBoundariesAndRestrictsTheEngineRoot() throws Exception {
+    Path workspace = Files.createDirectories(tempDirectory.resolve("Engine folder"));
+    Path runtime = Files.createDirectories(workspace.resolve(".jvn-desktop")).resolve("runtime.args");
+    Files.createFile(runtime);
+    String previous = System.getProperty("jvn.desktop.root");
+    try {
+      System.setProperty("jvn.desktop.root", workspace.toString());
+      String[] args = {"--assets", "Ilgaz's game", "--title", "İstanbul at 2 AM"};
+      List<String> cmd = GradleRuntimeLauncher.command(workspace.toFile(), null, ":runtime:run", args, null);
+      assertEquals(List.of(args), cmd.subList(cmd.size() - args.length, cmd.size()));
+      assertTrue(cmd.contains("@.jvn-desktop/runtime.args"));
+      assertFalse(GradleRuntimeLauncher.usesDesktop(tempDirectory.toFile(), ":runtime:run"));
+      assertFalse(GradleRuntimeLauncher.usesDesktop(workspace.toFile(), "build"));
+      Files.delete(runtime);
+      org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () ->
+          GradleRuntimeLauncher.command(workspace.toFile(), null, ":runtime:run", args, null));
+    } finally {
+      if (previous == null) System.clearProperty("jvn.desktop.root");
+      else System.setProperty("jvn.desktop.root", previous);
+    }
+  }
 }

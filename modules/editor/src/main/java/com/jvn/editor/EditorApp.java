@@ -635,7 +635,7 @@ public class EditorApp extends Application {
     try {
       RunConsoleView console = new RunConsoleView(title);
       console.setOnProcessFinished(completion);
-      console.setLaunchContext(gradlew.exists() ? "Gradle wrapper" : "Gradle CLI", task, targetName);
+      console.setLaunchContext(GradleRuntimeLauncher.usesDesktop(root, task) ? "Installed runtime" : gradlew.exists() ? "Gradle wrapper" : "Gradle CLI", task, targetName);
       RunConsoleView.ProcessStarter starter =
           options -> GradleRuntimeLauncher.start(root, gradlew, task, args, options, console.prepareInspector(task));
       console.setProcessStarter(starter);
@@ -716,32 +716,36 @@ public class EditorApp extends Application {
       return;
     }
 
-    StringBuilder runtimeArgs = new StringBuilder();
-    runtimeArgs.append("--assets ").append(quoteCliArg(root.getAbsolutePath()));
+    java.util.List<String> runtimeArgs = new java.util.ArrayList<>();
+    java.util.Collections.addAll(runtimeArgs, "--assets", root.getAbsolutePath());
     if (runtimeScript != null && !runtimeScript.isBlank()) {
-      runtimeArgs.append(" --script ").append(quoteCliArg(runtimeScript));
+      java.util.Collections.addAll(runtimeArgs, "--script", runtimeScript);
     }
 
-    if (entryLabel != null) runtimeArgs.append(" ").append(quoteCliArg("--play-from=" + entryLabel));
+    if (entryLabel != null) runtimeArgs.add("--play-from=" + entryLabel);
     String title = mf.getProperty("name", "").trim();
-    if (!title.isBlank()) runtimeArgs.append(" --title ").append(quoteCliArg(title));
+    if (!title.isBlank()) java.util.Collections.addAll(runtimeArgs, "--title", title);
 
     String width = mf.getProperty("width", "").trim();
-    if (!width.isBlank()) runtimeArgs.append(" --width ").append(width);
+    if (!width.isBlank()) java.util.Collections.addAll(runtimeArgs, "--width", width);
     String height = mf.getProperty("height", "").trim();
-    if (!height.isBlank()) runtimeArgs.append(" --height ").append(height);
+    if (!height.isBlank()) java.util.Collections.addAll(runtimeArgs, "--height", height);
 
     String runtimeUi = mf.getProperty("runtime.ui", "").trim();
-    if (!runtimeUi.isBlank()) runtimeArgs.append(" --ui ").append(quoteCliArg(runtimeUi));
+    if (!runtimeUi.isBlank()) java.util.Collections.addAll(runtimeArgs, "--ui", runtimeUi);
     String runtimeAudio = mf.getProperty("runtime.audio", "").trim();
-    if (!runtimeAudio.isBlank()) runtimeArgs.append(" --audio ").append(quoteCliArg(runtimeAudio));
+    if (!runtimeAudio.isBlank()) java.util.Collections.addAll(runtimeArgs, "--audio", runtimeAudio);
     String runtimeLocale = mf.getProperty("runtime.locale", "").trim();
-    if (!runtimeLocale.isBlank()) runtimeArgs.append(" --locale ").append(quoteCliArg(runtimeLocale));
+    if (!runtimeLocale.isBlank()) java.util.Collections.addAll(runtimeArgs, "--locale", runtimeLocale);
     if (editorPreferences == null || editorPreferences.isEditorRuntimePerfHud()) {
-      runtimeArgs.append(" --perf-hud");
+      runtimeArgs.add("--perf-hud");
     }
 
-    runGradle(workspaceRoot, ":runtime:run", new String[] { "--args=" + runtimeArgs }, "JVN Runtime", title.isBlank() ? root.getName() : title);
+    String[] arguments = GradleRuntimeLauncher.usesDesktop(workspaceRoot, ":runtime:run")
+        ? runtimeArgs.toArray(String[]::new)
+        : new String[] { "--args=" + runtimeArgs.stream().map(value -> quoteCliArg(value))
+            .collect(java.util.stream.Collectors.joining(" ")) };
+    runGradle(workspaceRoot, ":runtime:run", arguments, "JVN Runtime", title.isBlank() ? root.getName() : title);
     status.setText("Launching runtime: " + root.getName());
   }
 
@@ -1598,7 +1602,25 @@ public class EditorApp extends Application {
         miOpenVns,
         miOpenTextFile);
     Menu menuFileSave = new Menu("Save");
-    menuFileSave.getItems().addAll(miSave, miSaveAs, miSaveAllTabs);
+    MenuItem recoverDraft = new MenuItem("Open Recovery Draft…");
+    recoverDraft.setOnAction(event -> {
+      try {
+        var copies = com.jvn.editor.ui.EditorDrafts.available();
+        if (copies.isEmpty()) {
+          status.setText("No recovery drafts available.");
+          return;
+        }
+        var picker = new javafx.scene.control.ChoiceDialog<>(copies.get(0), copies);
+        picker.initOwner(primaryStage);
+        picker.setTitle("Recover unsaved work");
+        picker.setHeaderText("Open a separate copy. Use Save As to restore it.");
+        picker.setContentText("Draft");
+        picker.showAndWait().ifPresent(copy -> openFile(copy.file().toFile()));
+      } catch (java.io.IOException | java.io.UncheckedIOException error) {
+        status.setText("Cannot list recovery drafts: " + error.getMessage());
+      }
+    });
+    menuFileSave.getItems().addAll(miSave, miSaveAs, miSaveAllTabs, recoverDraft);
     Menu menuFileCurrent = new Menu("Current File");
     menuFileCurrent.getItems().addAll(miRevealActiveFile, miCopyActiveFilePath);
     Menu menuFileClose = new Menu("Close");
@@ -2466,10 +2488,11 @@ public class EditorApp extends Application {
       miCopyActiveFilePath.setText(hasFile ? "Copy " + ft.getDisplayName() + " Path" : "Copy Active File Path");
       miCopyActiveFilePath.setDisable(!hasFile);
 
-      miUndo.setText(commands.canUndo() ? "Undo " + commands.undoDescription() : "Undo");
-      miRedo.setText(commands.canRedo() ? "Redo " + commands.redoDescription() : "Redo");
-      miUndo.setDisable(!commands.canUndo());
-      miRedo.setDisable(!commands.canRedo());
+      var textTarget = focusedHistoryTarget();
+      miUndo.setText(textTarget != null ? "Undo Typing" : commands.canUndo() ? "Undo " + commands.undoDescription() : "Undo");
+      miRedo.setText(textTarget != null ? "Redo Typing" : commands.canRedo() ? "Redo " + commands.redoDescription() : "Redo");
+      miUndo.setDisable(textTarget == null && !commands.canUndo());
+      miRedo.setDisable(textTarget == null && !commands.canRedo());
       miFind.setDisable(!hasFile);
       miGoToLine.setDisable(ft == null || ft.getKind() != FileEditorTab.Kind.VNS);
       miReload.setDisable(!hasFile);
@@ -2743,6 +2766,7 @@ public class EditorApp extends Application {
     timer = new AnimationTimer() {
       long last = -1;
       long lastTabDirtyRefreshNs = -1;
+      long lastDraftNs = -1;
       @Override public void handle(long now) {
         if (last < 0) { last = now; return; }
         if (minFrameIntervalNs > 0 && now - last < minFrameIntervalNs) return;
@@ -2764,6 +2788,12 @@ public class EditorApp extends Application {
         if (lastTabDirtyRefreshNs < 0
             || now - lastTabDirtyRefreshNs >= TAB_DIRTY_REFRESH_INTERVAL_NS) {
           lastTabDirtyRefreshNs = now;
+          if (filesTabs != null && (lastDraftNs < 0 || now - lastDraftNs >= 15_000_000_000L)) {
+            lastDraftNs = now;
+            for (Tab tab : filesTabs.getTabs()) {
+              if (tab.getContent() instanceof FileEditorTab document) document.checkpointDraft();
+            }
+          }
           refreshTabDirtyIndicators();
         }
         if (fps != null) {
@@ -3084,7 +3114,35 @@ public class EditorApp extends Application {
     updateContextForActiveTab();
   }
 
+  private javafx.scene.Node focusedHistoryTarget() {
+    if (filesTabs == null || filesTabs.getScene() == null) return null;
+    javafx.scene.Node focus = filesTabs.getScene().getFocusOwner();
+    while (focus != null) {
+      if (focus instanceof javafx.scene.control.TextInputControl
+          || focus instanceof org.fxmisc.richtext.CodeArea) return focus;
+      focus = focus.getParent();
+    }
+    return null;
+  }
+
+  private boolean routeTextHistory(boolean redo) {
+    javafx.scene.Node focus = focusedHistoryTarget();
+    if (focus instanceof javafx.scene.control.TextInputControl field) {
+      if (field.isEditable()) {
+        if (redo) field.redo(); else field.undo();
+      }
+    } else if (focus instanceof org.fxmisc.richtext.CodeArea code) {
+      if (code.isEditable()) {
+        if (redo) code.redo(); else code.undo();
+      }
+    } else {
+      return false;
+    }
+    return true;
+  }
+
   private void executeUndo() {
+    if (routeTextHistory(false)) return;
     if (!commands.canUndo()) return;
     commands.undo();
     if (status != null) status.setText("Undo");
@@ -3093,6 +3151,7 @@ public class EditorApp extends Application {
   }
 
   private void executeRedo() {
+    if (routeTextHistory(true)) return;
     if (!commands.canRedo()) return;
     commands.redo();
     if (status != null) status.setText("Redo");
@@ -4048,7 +4107,10 @@ public class EditorApp extends Application {
         EditorDialogs.ActionSpec.danger("discard", "Discard", null),
         EditorDialogs.ActionSpec.accent("save", "Save", null));
     if (result.isEmpty() || "cancel".equals(result.get())) return false;
-    if ("discard".equals(result.get())) return true;
+    if ("discard".equals(result.get())) {
+      ft.discardDraft();
+      return true;
+    }
     File f = ft.getFile();
     if (f == null) return false;
     ft.saveTo(f);
@@ -4330,6 +4392,10 @@ public class EditorApp extends Application {
             editorPreferences.setCenterDividerLeft(divs[0]);
             editorPreferences.setCenterDividerRight(divs[1]);
         }
+    } else if (layeredVisualizerFullscreen && savedLayeredVisualizerDividers != null
+        && savedLayeredVisualizerDividers.length >= 2 && !editorFullscreen) {
+        editorPreferences.setCenterDividerLeft(savedLayeredVisualizerDividers[0]);
+        editorPreferences.setCenterDividerRight(savedLayeredVisualizerDividers[1]);
     } else if (savedCenterDividers != null && savedCenterDividers.length >= 2) {
         // If we are in fullscreen, save the pre-fullscreen backed up dividers
         editorPreferences.setCenterDividerLeft(savedCenterDividers[0]);

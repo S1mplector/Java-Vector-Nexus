@@ -356,6 +356,7 @@ final class RenderPipelineSettings {
       if (token == null) continue;
       String normalized = token.replace('\\', '/').toLowerCase(Locale.ROOT);
       if (normalized.endsWith("/scripts/launch-app.sh")
+          || normalized.startsWith("@.jvn-desktop/")
           || isManagedGradleTask(token)) {
         return true;
       }

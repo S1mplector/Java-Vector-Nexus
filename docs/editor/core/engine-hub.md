@@ -14,7 +14,7 @@ Launch it from the repository root:
 jvn.bat
 ```
 
-The hub starts through a small direct-launch cache, without configuring Gradle. Because the Swing hub has no external dependencies, the first launch compiles only its two source files with JDK 21 `javac`; later launches execute the cached classes immediately. The cache is rebuilt automatically when the hub source or version changes.
+The hub starts through a small direct-launch cache, without configuring Gradle. Because the Swing hub has no external dependencies, the first launch compiles the Hub and licensing sources with JDK 21 `javac`; later launches execute the cached classes immediately. The cache is rebuilt automatically when the hub source or version changes.
 
 To force a cache rebuild or select a launch path explicitly:
 
@@ -95,7 +95,7 @@ Advanced values are stored in `~/.jvn-editor/render-pipeline.properties` and app
 
 ## Preview installers
 
-The Engine Hub supports binary releases throughout the 0.x series. On [GitHub Releases](https://github.com/S1mplector/Java-Vector-Nexus/releases), choose the Windows x64 installer (`.exe`), Apple Silicon disk image (`.dmg`), Ubuntu and Linux Mint x64 installer (`.deb`), or portable Linux x64 archive (`.tar.gz`). Each contains JDK 21 and the corresponding Editor workspace. The first Editor launch uses the network to download missing build dependencies.
+The Engine Hub supports binary releases throughout the 0.x series. On [GitHub Releases](https://github.com/S1mplector/Java-Vector-Nexus/releases), choose the Windows x64 installer (`.exe`), Apple Silicon disk image (`.dmg`), Ubuntu and Linux Mint x64 installer (`.deb`), or portable Linux x64 archive (`.tar.gz`). Each contains JDK 21 and the corresponding Editor workspace. The published 0.10.1 preview needs network access for its first Editor build. Installers built from this branch bundle the Editor and VN Runtime for offline launch and preview. Source builds and exports can still need network access.
 
 On Ubuntu and Linux Mint, install the downloaded file with `sudo apt install ./jvn-engine-hub-<version>-linux-x64.deb` from its download directory. Open **JVN Engine Hub** from the applications menu or run `jvn-engine-hub`.
 

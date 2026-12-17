@@ -2,7 +2,7 @@ package com.jvn.editor.ui;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
-import java.io.FileWriter;
+import com.jvn.core.io.AtomicFiles;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -99,6 +99,26 @@ public class FileEditorTab extends BorderPane {
   private File projectRoot;
   private VnsFoldStateStore foldStateStore;
   private String savedSnapshot = "";
+  private EditorDrafts recovery;
+
+  public void discardDraft() {
+    if (recovery != null) recovery.snapshot(null);
+  }
+
+  public void checkpointDraft() {
+    if (disposed || file == null || !supportsTextEditing(file)
+        || file.toPath().toAbsolutePath().normalize().startsWith(EditorDrafts.directory())) return;
+    String text = getCurrentText();
+    if (Objects.equals(savedSnapshot, text)) {
+      if (recovery != null) recovery.snapshot(null);
+      return;
+    }
+    if (recovery == null) recovery = new EditorDrafts(file.toPath());
+    recovery.snapshot(text);
+    if (recovery.failure() != null && onStatus != null) {
+      onStatus.accept("Draft unavailable for " + file.getName() + ": " + recovery.failure());
+    }
+  }
   private double lastSizedWidth = -1;
   private double lastSizedHeight = -1;
   private SplitPane primarySplit;
@@ -327,13 +347,13 @@ public class FileEditorTab extends BorderPane {
   public void hotReloadFromPreview() {
     try {
       if (kind == Kind.JES && jesEditor != null) {
-        saveCurrentFileIfPossible();
+        if (!saveCurrentFileIfPossible()) return;
         applyJesPreviewFromCode(jesEditor.getText());
         if (onStatus != null) onStatus.accept("Hot reloaded JES preview");
         return;
       }
       if (kind == Kind.VNS && vnsEditor != null && vnPreview != null) {
-        saveCurrentFileIfPossible();
+        if (!saveCurrentFileIfPossible()) return;
         String code = vnsEditor.getText();
         if (code == null || code.isBlank()) return;
         VnScenario scenario = parseVnsScenarioFromText(code);
@@ -352,9 +372,9 @@ public class FileEditorTab extends BorderPane {
     }
   }
 
-  private void saveCurrentFileIfPossible() {
-    if (file == null) return;
-    saveTo(file);
+  private boolean saveCurrentFileIfPossible() {
+    if (file == null) return true;
+    return writeDocument(file, false);
   }
 
   private VnScenario parseVnsScenarioFromText(String code) throws IOException {
@@ -620,45 +640,26 @@ public class FileEditorTab extends BorderPane {
   }
 
   public void saveTo(File target) {
+    writeDocument(target, true);
+  }
+
+  private boolean writeDocument(File target, boolean notifyRuntime) {
     try {
-      if (kind == Kind.JES) {
-        String content = jesEditor.getText();
-        try (FileWriter fw = new FileWriter(target)) { fw.write(content); }
-      } else if (kind == Kind.VNS) {
-        String content = vnsEditor.getText();
-        try (FileWriter fw = new FileWriter(target)) { fw.write(content); }
-      } else if (kind == Kind.TIMELINE) {
-        String content = timelineEditor.getText();
-        try (FileWriter fw = new FileWriter(target)) { fw.write(content); }
-      } else if (kind == Kind.THEME) {
-        String content = themeEditor.getText();
-        try (FileWriter fw = new FileWriter(target)) { fw.write(content); }
-      } else if (kind == Kind.MENU_SCREEN && menuScreenEditor != null) {
-        String content = menuScreenEditor.getText();
-        try (FileWriter fw = new FileWriter(target)) { fw.write(content); }
-      } else if (kind == Kind.MENU_LAYOUT && menuLayoutEditor != null) {
-        String content = menuLayoutEditor.getText();
-        try (FileWriter fw = new FileWriter(target)) { fw.write(content); }
-      } else if (kind == Kind.MENU_STYLE && menuStyleEditor != null) {
-        String content = menuStyleEditor.getText();
-        try (FileWriter fw = new FileWriter(target)) { fw.write(content); }
-      } else if (kind == Kind.DIALOGUE_LAYOUT && dialogueLayoutEditor != null) {
-        String content = dialogueLayoutEditor.getText();
-        try (FileWriter fw = new FileWriter(target)) { fw.write(content); }
-      } else if (kind == Kind.JAVA) {
-        String content = javaEditor.getText();
-        try (FileWriter fw = new FileWriter(target)) { fw.write(content); }
-      } else if (kind == Kind.OTHER && textEditor != null) {
-        String content = textEditor.getText();
-        try (FileWriter fw = new FileWriter(target)) { fw.write(content); }
-      }
-      savedSnapshot = getCurrentText();
+      if (getEditorNode() == null) throw new IOException("No editable document is open");
+      Path path = target.toPath();
+      if (Files.isSymbolicLink(path)) path = path.toRealPath();
+      String content = getCurrentText();
+      AtomicFiles.write(path, content.getBytes(StandardCharsets.UTF_8));
+      if (recovery != null) recovery.snapshot(null);
+      savedSnapshot = content;
       if (onStatus != null) onStatus.accept("Saved: " + target.getName());
-      if (kind == Kind.VNS) {
+      if (notifyRuntime && kind == Kind.VNS) {
         HotReloadClient.sendReload(resolveVnsScriptKey());
       }
+      return true;
     } catch (Exception ex) {
-      if (onStatus != null) onStatus.accept("Save failed");
+      if (onStatus != null) onStatus.accept("Save failed for " + target + ": " + ex.getMessage());
+      return false;
     }
   }
 
@@ -803,6 +804,7 @@ public class FileEditorTab extends BorderPane {
     if (viewport != null) viewport.dispose();
   }
   public Node getEditorNode() {
+    if (kind == Kind.THEME) return themeEditor;
     if (kind == Kind.JES) return jesEditor;
     if (kind == Kind.VNS) return vnsEditor;
     if (kind == Kind.JAVA) return javaEditor;

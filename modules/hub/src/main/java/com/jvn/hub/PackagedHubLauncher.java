@@ -126,6 +126,16 @@ public final class PackagedHubLauncher {
     Path installDir = installBase()
         .resolve(sanitize(version))
         .resolve(bundle.sha256().substring(0, 16));
+    Files.createDirectories(installDir.getParent());
+    Path lockPath = installDir.resolveSibling(installDir.getFileName() + ".lock");
+    try (var channel = java.nio.channels.FileChannel.open(lockPath,
+            java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.WRITE);
+         var lock = channel.lock()) {
+      return extractLocked(bundle, version, installDir);
+    }
+  }
+
+  private static Path extractLocked(Bundle bundle, String version, Path installDir) throws IOException {
     Path projectRoot = installDir.resolve("engine");
     Path marker = installDir.resolve(MARKER_FILE);
 
@@ -133,11 +143,28 @@ public final class PackagedHubLauncher {
       return projectRoot;
     }
 
-    deleteRecursively(installDir);
-    Files.createDirectories(installDir);
-    unzip(bundle.zipFile(), installDir);
-    ensureGradleWrapperExecutable(projectRoot);
-    writeMarker(marker, version, bundle.sha256());
+    Path staging = Files.createTempDirectory(installDir.getParent(), ".install-");
+    try {
+      unzip(bundle.zipFile(), staging);
+      Path stagedRoot = staging.resolve("engine");
+      ensureGradleWrapperExecutable(stagedRoot);
+      if (!desktopReady(stagedRoot)) throw new IOException("Desktop files are incomplete. Reinstall Engine Hub.");
+      writeMarker(staging.resolve(MARKER_FILE), version, bundle.sha256());
+      Path backup = null;
+      if (Files.exists(installDir)) {
+        backup = installDir.resolveSibling(installDir.getFileName() + ".backup-" + java.util.UUID.randomUUID());
+        Files.move(installDir, backup);
+        System.err.println("Previous engine workspace preserved at " + backup);
+      }
+      try {
+        Files.move(staging, installDir);
+      } catch (IOException error) {
+        if (backup != null && !Files.exists(installDir)) Files.move(backup, installDir);
+        throw error;
+      }
+    } finally {
+      if (Files.exists(staging)) deleteRecursively(staging);
+    }
     return projectRoot;
   }
 
@@ -195,7 +222,31 @@ public final class PackagedHubLauncher {
     } catch (IOException e) {
       return false;
     }
-    return sha256.equals(props.getProperty("sha256"));
+    return sha256.equals(props.getProperty("sha256")) && desktopReady(projectRoot);
+  }
+
+  static boolean desktopReady(Path root) {
+    Path desktop = root.resolve(".jvn-desktop");
+    try {
+      MessageDigest digest = MessageDigest.getInstance("SHA-256");
+      boolean editor = false;
+      boolean runtime = false;
+      for (String line : Files.readAllLines(desktop.resolve("sha256.txt"))) {
+        if (line.length() < 67 || !line.startsWith("  ", 64)) return false;
+        String name = line.substring(66);
+        Path file = desktop.resolve(name).normalize();
+        if (!file.startsWith(desktop) || !Files.isRegularFile(file)) return false;
+        try (var input = new DigestInputStream(new BufferedInputStream(Files.newInputStream(file)), digest)) {
+          input.transferTo(java.io.OutputStream.nullOutputStream());
+        }
+        if (!HexFormat.of().formatHex(digest.digest()).equals(line.substring(0, 64))) return false;
+        editor |= name.equals("editor.args");
+        runtime |= name.equals("runtime.args");
+      }
+      return editor && runtime;
+    } catch (IOException | NoSuchAlgorithmException e) {
+      return false;
+    }
   }
 
   private static boolean cacheReady(Path marker, String sha256) {

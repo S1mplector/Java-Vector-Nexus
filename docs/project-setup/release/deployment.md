@@ -305,4 +305,4 @@ After all three runners pass, the workflow validates every SHA-256 file and uplo
 
 To add a `.deb` to an already published version, push the packaging tools to a branch named `release/linux-deb-engine-vX.Y.Z`. The workflow checks out that version's published tag and builds only the Debian package and its checksum.
 
-The preview installers have no publisher signing identity. The macOS app uses an ad-hoc signature. The first Editor build downloads Gradle and project dependencies. For local packaging, use Python 3.11+, JDK 21, and Inno Setup 6 on Windows. Rerun a failed packaging job in Actions to finish the same tagged release.
+Unsigned preview builds use ad-hoc signing on macOS. See [Desktop release checks](desktop-checks.md) for signing, offline startup, recovery and compatibility checks. For local packaging, use Python 3.11+, JDK 21, and Inno Setup 6 on Windows. Rerun a failed packaging job in Actions to finish the same tagged release.

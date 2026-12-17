@@ -153,8 +153,18 @@ public class VnSaveManager {
     if (saveData == null) throw new IllegalArgumentException("saveData cannot be null");
     String slot = sanitizeFileName(saveName);
 
+    checkVersion(saveData);
+    Path existing = saveDirectory.resolve(slot + SAVE_EXTENSION);
+    if (Files.isRegularFile(existing)) {
+      VnSaveData previous;
+      try {
+        previous = VnSaveSerializer.readFromFile(existing);
+      } catch (IOException unreadable) {
+        throw new IOException("Cannot safely overwrite " + slot + ". Choose another save slot.", unreadable);
+      }
+      checkVersion(previous);
+    }
     saveData.setSaveName(slot);
-    saveData.setSchemaVersion(VnSaveData.CURRENT_SCHEMA_VERSION);
     saveData.setSaveTimestamp(System.currentTimeMillis());
     VnSaveMigration.migrateInPlace(saveData, slot);
 
@@ -193,8 +203,8 @@ public class VnSaveManager {
 
     VnSaveData data;
 
-    // Try JSON format first
-    if (Files.exists(jsonFile)) {
+    boolean legacy = !Files.exists(jsonFile);
+    if (!legacy) {
       data = VnSaveSerializer.readFromFile(jsonFile);
     } else if (Files.exists(legacyFile)) {
       // Fall back to legacy Java serialization
@@ -205,21 +215,20 @@ public class VnSaveManager {
         }
         data = parsed;
       }
-      // Migrate legacy save to JSON format
-      try {
-        writeAtomically(jsonFile, data);
-        Files.deleteIfExists(legacyFile); // Clean up legacy file after successful migration
-      } catch (IOException e) {
-        log.warn("Could not migrate legacy save to JSON: {}", e.getMessage());
-      }
     } else {
       throw new FileNotFoundException("Save file not found: " + saveName);
     }
 
+    checkVersion(data);
     boolean migrated = VnSaveMigration.migrateInPlace(data, slot);
-    if (migrated) {
+    if (legacy || migrated) {
       try {
+        if (!legacy) {
+          Path backup = jsonFile.resolveSibling(jsonFile.getFileName() + ".pre-migration");
+          if (!Files.exists(backup)) Files.copy(jsonFile, backup);
+        }
         writeAtomically(jsonFile, data);
+        if (legacy) Files.deleteIfExists(legacyFile);
       } catch (IOException e) {
         log.warn("Migrated save could not be written back: {}", e.getMessage());
       }
@@ -453,6 +462,13 @@ public class VnSaveManager {
       }
     }
     return candidate;
+  }
+
+  private static void checkVersion(VnSaveData data) throws IOException {
+    if (data.getSchemaVersion() > VnSaveData.CURRENT_SCHEMA_VERSION) {
+      throw new IOException("This save needs a newer version of JVN (schema "
+          + data.getSchemaVersion() + "). The slot was left unchanged.");
+    }
   }
 
   private void writeAtomically(Path finalPath, VnSaveData saveData) throws IOException {

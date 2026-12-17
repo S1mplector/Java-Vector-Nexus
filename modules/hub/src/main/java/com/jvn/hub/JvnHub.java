@@ -4397,13 +4397,56 @@ public final class JvnHub {
     startProcess(cmd, label, managedApplicationEnvironment(task));
   }
 
+  private List<String> installedAppCommand(String app, String label) {
+    List<String> command = new ArrayList<>();
+    String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+    command.add(Path.of(System.getProperty("java.home"), "bin",
+        os.startsWith("windows") ? "java.exe" : "java").toString());
+    try {
+      if (Files.isRegularFile(jvmLaunchArgumentsFile)) {
+        Files.readAllLines(jvmLaunchArgumentsFile).stream()
+            .map(String::trim).filter(value -> !value.isEmpty()).forEach(command::add);
+      }
+    } catch (IOException error) {
+      javax.swing.JOptionPane.showMessageDialog(null, "Cannot read JVM preferences. Reset them or check access to "
+          + jvmLaunchArgumentsFile, label, javax.swing.JOptionPane.ERROR_MESSAGE);
+      return List.of();
+    }
+    for (String component : List.of("hub", "editor", "launcher", "help")) {
+      if (developerModeEnabled) command.add("-Djvn." + component + ".developerMode=true");
+      if (safeModeEnabled) command.add("-Djvn." + component + ".safeMode=true");
+    }
+    command.add("-Djvn.graphics.mode=" + renderPipelineMode.id());
+    if (renderPipelineMode == RenderPipelineSettings.Mode.SOFTWARE) command.add("-Dprism.order=sw");
+    if (renderPipelineMode == RenderPipelineSettings.Mode.HARDWARE) {
+      command.add(os.startsWith("windows") ? "-Dprism.order=d3d,sw" : "-Dprism.order=es2,sw");
+    }
+    if (os.startsWith("mac")) command.add("-Xdock:name=JVN Editor");
+    command.add("-Djvn.desktop.root=" + projectRoot.toAbsolutePath().normalize());
+    command.add("@.jvn-desktop/" + (app.equals("runtime") ? "runtime" : "editor") + ".args");
+    command.add(switch (app) {
+      case "launcher" -> "com.jvn.editor.JvnLauncherApp";
+      case "runtime" -> "com.jvn.runtime.JvnApp";
+      default -> "com.jvn.editor.EditorLauncher";
+    });
+    return command;
+  }
+
   private void runFastApp(String app, String label) {
-    if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win")) {
+    boolean installed = !isRunningFromSource() && Files.isRegularFile(projectRoot.resolve(".jvn-desktop/editor.args"));
+    List<String> prepared = installed ? installedAppCommand(app, label) : List.of();
+    if (installed && prepared.isEmpty()) return;
+    if (!installed && System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win")) {
       runGradle(app.equals("runtime") ? ":runtime:run" : ":editor:run", label);
       return;
     }
     if (!acquire(label)) return;
     List<String> cmd = new ArrayList<>();
+    if (installed) {
+      appendLog("[hub] Starting " + app + " offline with the bundled Java runtime.");
+      startProcess(prepared, label, managedApplicationEnvironment(app));
+      return;
+    }
     cmd.add(projectRoot.resolve("scripts").resolve("launch-app.sh").toString());
     cmd.add(app);
     if (developerModeEnabled) cmd.add("--developer-mode");
@@ -4541,6 +4584,10 @@ public final class JvnHub {
   }
 
   private void updateEngine() {
+    if (!isRunningFromSource() && !Files.isDirectory(projectRoot.resolve(".git"))) {
+      openWebsite("Install or restore an Engine Hub version", SOURCE_REPOSITORY_URL + "/releases");
+      return;
+    }
     if (runningProcess.get() != null) {
       appendLog("[hub] a task is already running; wait for it to finish or cancel it.");
       return;
@@ -6221,6 +6268,31 @@ public final class JvnHub {
 
   private void checkIncomingUpdates(boolean fetchFirst) {
     if (updateEngineButton == null) return;
+    if (!isRunningFromSource() && !Files.isDirectory(projectRoot.resolve(".git"))) {
+      updateEngineButton.setToolTipText("Browse installers and previous versions. Projects stay in place.");
+      if (!fetchFirst || !updateCheckRunning.compareAndSet(false, true)) return;
+      new SwingWorker<String, Void>() {
+        @Override protected String doInBackground() throws Exception {
+          return DesktopReleases.newerVersion(SOURCE_REPOSITORY_URL, VERSION);
+        }
+
+        @Override protected void done() {
+          updateCheckRunning.set(false);
+          try {
+            String newer = get();
+            if (newer != null) {
+              updateEngineButton.setText("Get v" + newer);
+              updateEngineButton.setToolTipText("Open the release list to install v" + newer
+                  + " or restore an earlier version.");
+              appendLog("[hub] Engine " + newer + " is available.");
+            }
+          } catch (Exception ignored) {
+            appendLog("[hub] Release check unavailable. Installed tools remain available offline.");
+          }
+        }
+      }.execute();
+      return;
+    }
     if (!Files.isDirectory(projectRoot.resolve(".git"))) {
       lastKnownIncoming = -1;
       updateEngineButton.setIncomingCount(-1);
