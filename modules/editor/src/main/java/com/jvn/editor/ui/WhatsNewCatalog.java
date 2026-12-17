@@ -49,6 +49,16 @@ public final class WhatsNewCatalog {
   private static Map<String, Release> createReleases() {
     Map<String, Release> releases = new LinkedHashMap<>();
     add(releases, new Release(
+        "v0.11.0", "Open the installed Editor and preview visual novels offline.",
+        List.of(
+            new Section("Desktop launch", "The Hub includes the Editor and Runtime.", List.of(
+                "Start a VN preview without downloading Gradle dependencies.",
+                "Restart the Hub to repair a damaged desktop payload.")),
+            new Section("Recover your work", "Review unsaved edits before restoring them.", List.of(
+                "Choose Open Recovery Draft in the File menu and use Save As to restore a copy.",
+                "Older JSON saves keep a backup during migration. Newer save schemas are protected."))),
+        true));
+    add(releases, new Release(
         "v0.10.1", "The editor’s sidebar tools share a common header and adapt to narrow docks.",
         List.of(new Section("Sidebar tools", "Look for Help at the right edge of the tool heading.", List.of(
             "Panel titles wrap when space is tight. Both editor themes use the same heading layout.",

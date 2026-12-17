@@ -3,13 +3,13 @@
 <div align="left">
   <img src="docs/assets/images/jvn_logo.svg" width="460" alt="Java Vector Nexus logo">
   <br>
-  <strong>Development version:</strong> v0.10.1<br>
-  <strong>Latest packaged preview:</strong> <a href="https://github.com/S1mplector/Java-Vector-Nexus/releases/tag/engine-v0.10.1">v0.10.1</a>
+  <strong>Development version:</strong> v0.11.0<br>
+  <strong>Latest packaged preview:</strong> <a href="https://github.com/S1mplector/Java-Vector-Nexus/releases/tag/engine-v0.11.0">v0.11.0</a>
 </div>
 
 JVN is a young, modular cross-platform Visual Novel engine and 2D animation toolkit written in Java.
 
-[What’s new in JVN 0.10.1](docs/project-setup/release/whats-new-0.10.1.md)
+[What’s new in JVN 0.11.0](docs/project-setup/release/whats-new-0.11.0.md)
 
 Documentation entrypoints:
 
@@ -68,7 +68,7 @@ The Engine Hub release pipeline supports **0.x preview installers**. Tagged prev
 | Ubuntu and Linux Mint x64 | `.deb` | Run `sudo apt install ./jvn-engine-hub-<version>-linux-x64.deb`, then open **JVN Engine Hub** from the applications menu. |
 | Other Linux x64 distributions | `.tar.gz` | Extract the archive and run `bin/JVN Engine Hub`. |
 
-The packages include JDK 21 and the matching engine source. The published 0.10.1 preview needs network access for its first Editor build. Installers built from this branch bundle the Editor and VN Runtime for offline launch and preview. Source builds and exports can still need network access. Maintainers can [ship a preview from a release tag](docs/project-setup/release/deployment.md#publish-the-engine-hub-desktop-apps).
+The packages include JDK 21 and the matching engine source. The new installers bundle the Editor and VN Runtime for offline launch and preview. Source builds and exports can still need network access. Maintainers can [ship a preview from a release tag](docs/project-setup/release/deployment.md#publish-the-engine-hub-desktop-apps).
 
 ## Quick Start
 
