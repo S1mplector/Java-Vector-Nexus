@@ -4397,52 +4397,56 @@ public final class JvnHub {
     startProcess(cmd, label, managedApplicationEnvironment(task));
   }
 
-  private void runFastApp(String app, String label) {
-    if (!isRunningFromSource() && Files.isRegularFile(projectRoot.resolve(".jvn-desktop/editor.args"))) {
-      List<String> command = new ArrayList<>();
-      String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
-      command.add(Path.of(System.getProperty("java.home"), "bin",
-          os.startsWith("windows") ? "java.exe" : "java").toString());
-      try {
-        if (Files.isRegularFile(jvmLaunchArgumentsFile)) {
-          Files.readAllLines(jvmLaunchArgumentsFile).stream()
-              .map(String::trim).filter(value -> !value.isEmpty()).forEach(command::add);
-        }
-      } catch (IOException error) {
-        javax.swing.JOptionPane.showMessageDialog(null, "Cannot read JVM preferences. Reset them or check access to "
-            + jvmLaunchArgumentsFile, label, javax.swing.JOptionPane.ERROR_MESSAGE);
-        return;
+  private List<String> installedAppCommand(String app, String label) {
+    List<String> command = new ArrayList<>();
+    String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+    command.add(Path.of(System.getProperty("java.home"), "bin",
+        os.startsWith("windows") ? "java.exe" : "java").toString());
+    try {
+      if (Files.isRegularFile(jvmLaunchArgumentsFile)) {
+        Files.readAllLines(jvmLaunchArgumentsFile).stream()
+            .map(String::trim).filter(value -> !value.isEmpty()).forEach(command::add);
       }
-      for (String component : List.of("hub", "editor", "launcher", "help")) {
-        if (developerModeEnabled) command.add("-Djvn." + component + ".developerMode=true");
-        if (safeModeEnabled) command.add("-Djvn." + component + ".safeMode=true");
-      }
-      command.add("-Djvn.graphics.mode=" + renderPipelineMode.id());
-      if (renderPipelineMode == RenderPipelineSettings.Mode.SOFTWARE) command.add("-Dprism.order=sw");
-      if (renderPipelineMode == RenderPipelineSettings.Mode.HARDWARE) {
-        command.add(os.startsWith("windows") ? "-Dprism.order=d3d,sw" : "-Dprism.order=es2,sw");
-      }
-      if (os.startsWith("mac")) command.add("-Xdock:name=JVN Editor");
-      command.add("-Djvn.desktop.root=" + projectRoot.toAbsolutePath().normalize());
-      command.add("@.jvn-desktop/" + (app.equals("runtime") ? "runtime" : "editor") + ".args");
-      command.add(switch (app) {
-        case "launcher" -> "com.jvn.editor.JvnLauncherApp";
-        case "runtime" -> "com.jvn.runtime.JvnApp";
-        default -> "com.jvn.editor.EditorLauncher";
-      });
-      if (!acquire(label)) return;
-      completeCurrentStep("Using the installed desktop engine.");
-      advanceStep(modeLaunchDetail());
-      appendLog("[hub] Starting " + app + " offline with the bundled Java runtime.");
-      startProcess(command, label, managedApplicationEnvironment(app));
-      return;
+    } catch (IOException error) {
+      javax.swing.JOptionPane.showMessageDialog(null, "Cannot read JVM preferences. Reset them or check access to "
+          + jvmLaunchArgumentsFile, label, javax.swing.JOptionPane.ERROR_MESSAGE);
+      return List.of();
     }
-    if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win")) {
+    for (String component : List.of("hub", "editor", "launcher", "help")) {
+      if (developerModeEnabled) command.add("-Djvn." + component + ".developerMode=true");
+      if (safeModeEnabled) command.add("-Djvn." + component + ".safeMode=true");
+    }
+    command.add("-Djvn.graphics.mode=" + renderPipelineMode.id());
+    if (renderPipelineMode == RenderPipelineSettings.Mode.SOFTWARE) command.add("-Dprism.order=sw");
+    if (renderPipelineMode == RenderPipelineSettings.Mode.HARDWARE) {
+      command.add(os.startsWith("windows") ? "-Dprism.order=d3d,sw" : "-Dprism.order=es2,sw");
+    }
+    if (os.startsWith("mac")) command.add("-Xdock:name=JVN Editor");
+    command.add("-Djvn.desktop.root=" + projectRoot.toAbsolutePath().normalize());
+    command.add("@.jvn-desktop/" + (app.equals("runtime") ? "runtime" : "editor") + ".args");
+    command.add(switch (app) {
+      case "launcher" -> "com.jvn.editor.JvnLauncherApp";
+      case "runtime" -> "com.jvn.runtime.JvnApp";
+      default -> "com.jvn.editor.EditorLauncher";
+    });
+    return command;
+  }
+
+  private void runFastApp(String app, String label) {
+    boolean installed = !isRunningFromSource() && Files.isRegularFile(projectRoot.resolve(".jvn-desktop/editor.args"));
+    if (!installed && System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win")) {
       runGradle(app.equals("runtime") ? ":runtime:run" : ":editor:run", label);
       return;
     }
+    List<String> prepared = installed ? installedAppCommand(app, label) : List.of();
+    if (installed && prepared.isEmpty()) return;
     if (!acquire(label)) return;
     List<String> cmd = new ArrayList<>();
+    if (installed) {
+      appendLog("[hub] Starting " + app + " offline with the bundled Java runtime.");
+      startProcess(prepared, label, managedApplicationEnvironment(app));
+      return;
+    }
     cmd.add(projectRoot.resolve("scripts").resolve("launch-app.sh").toString());
     cmd.add(app);
     if (developerModeEnabled) cmd.add("--developer-mode");
