@@ -68,7 +68,7 @@ The Engine Hub release pipeline supports **0.x preview installers**. Tagged prev
 | Ubuntu and Linux Mint x64 | `.deb` | Run `sudo apt install ./jvn-engine-hub-<version>-linux-x64.deb`, then open **JVN Engine Hub** from the applications menu. |
 | Other Linux x64 distributions | `.tar.gz` | Extract the archive and run `bin/JVN Engine Hub`. |
 
-The packages include JDK 21 and the matching engine source. The first Editor build downloads Gradle and project dependencies. Maintainers can [ship a preview from a release tag](docs/project-setup/release/deployment.md#publish-the-engine-hub-desktop-apps).
+The packages include JDK 21 and the matching engine source. The published 0.10.1 preview needs network access for its first Editor build. Installers built from this branch bundle the Editor and VN Runtime for offline launch and preview. Source builds and exports can still need network access. Maintainers can [ship a preview from a release tag](docs/project-setup/release/deployment.md#publish-the-engine-hub-desktop-apps).
 
 ## Quick Start
 

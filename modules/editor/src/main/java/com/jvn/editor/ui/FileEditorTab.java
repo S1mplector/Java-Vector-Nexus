@@ -347,13 +347,13 @@ public class FileEditorTab extends BorderPane {
   public void hotReloadFromPreview() {
     try {
       if (kind == Kind.JES && jesEditor != null) {
-        saveCurrentFileIfPossible();
+        if (!saveCurrentFileIfPossible()) return;
         applyJesPreviewFromCode(jesEditor.getText());
         if (onStatus != null) onStatus.accept("Hot reloaded JES preview");
         return;
       }
       if (kind == Kind.VNS && vnsEditor != null && vnPreview != null) {
-        saveCurrentFileIfPossible();
+        if (!saveCurrentFileIfPossible()) return;
         String code = vnsEditor.getText();
         if (code == null || code.isBlank()) return;
         VnScenario scenario = parseVnsScenarioFromText(code);
@@ -372,9 +372,9 @@ public class FileEditorTab extends BorderPane {
     }
   }
 
-  private void saveCurrentFileIfPossible() {
-    if (file == null) return;
-    saveTo(file);
+  private boolean saveCurrentFileIfPossible() {
+    if (file == null) return true;
+    return writeDocument(file, false);
   }
 
   private VnScenario parseVnsScenarioFromText(String code) throws IOException {
@@ -640,6 +640,10 @@ public class FileEditorTab extends BorderPane {
   }
 
   public void saveTo(File target) {
+    writeDocument(target, true);
+  }
+
+  private boolean writeDocument(File target, boolean notifyRuntime) {
     try {
       if (getEditorNode() == null) throw new IOException("No editable document is open");
       Path path = target.toPath();
@@ -649,11 +653,13 @@ public class FileEditorTab extends BorderPane {
       if (recovery != null) recovery.snapshot(null);
       savedSnapshot = content;
       if (onStatus != null) onStatus.accept("Saved: " + target.getName());
-      if (kind == Kind.VNS) {
+      if (notifyRuntime && kind == Kind.VNS) {
         HotReloadClient.sendReload(resolveVnsScriptKey());
       }
+      return true;
     } catch (Exception ex) {
       if (onStatus != null) onStatus.accept("Save failed for " + target + ": " + ex.getMessage());
+      return false;
     }
   }
 

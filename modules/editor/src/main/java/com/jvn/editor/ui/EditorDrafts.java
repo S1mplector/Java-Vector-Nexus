@@ -29,13 +29,35 @@ public final class EditorDrafts {
   EditorDrafts(Path directory, Path source) {
     String key = source.toAbsolutePath().normalize().toString();
     UUID document = UUID.nameUUIDFromBytes(key.getBytes(StandardCharsets.UTF_8));
-    draft = directory.resolve(source.getFileName() + "-" + document.toString().substring(0, 8))
+    Path parent = source.toAbsolutePath().normalize().getParent();
+    String group = parent == null ? "files" : String.valueOf(parent.getFileName());
+    draft = directory.resolve(group + "-" + document.toString().substring(0, 8))
         .resolve(UUID.randomUUID().toString())
         .resolve(source.getFileName());
   }
 
   public static Path directory() { return DIRECTORY; }
   Path path() { return draft; }
+
+  public record Copy(Path file, long modified) {
+    @Override public String toString() {
+      return file.getFileName() + "  ·  " + file.getParent().getParent().getFileName()
+          + "  ·  " + java.time.Instant.ofEpochMilli(modified)
+              .atZone(java.time.ZoneId.systemDefault()).toLocalDateTime().withNano(0);
+    }
+  }
+
+  public static java.util.List<Copy> available() throws IOException {
+    if (!Files.isDirectory(DIRECTORY)) return java.util.List.of();
+    try (var files = Files.walk(DIRECTORY, 3)) {
+      return files.filter(path -> DIRECTORY.relativize(path).getNameCount() == 3)
+          .filter(path -> Files.isRegularFile(path, java.nio.file.LinkOption.NOFOLLOW_LINKS))
+          .filter(path -> !path.getFileName().toString().endsWith(".tmp"))
+          .map(path -> new Copy(path, path.toFile().lastModified()))
+          .sorted(java.util.Comparator.comparingLong(Copy::modified).reversed())
+          .toList();
+    }
+  }
 
   void snapshot(String text) {
     if (Objects.equals(lastText, text)) return;

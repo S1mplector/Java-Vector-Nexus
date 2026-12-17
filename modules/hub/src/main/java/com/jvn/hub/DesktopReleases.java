@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 
 /** Advisory only. Never execute downloaded code or follow links from the feed. */
 final class DesktopReleases {
-  private static final Pattern ENGINE = Pattern.compile("/releases/tag/engine-v([0-9]{1,8}\\.[0-9]{1,8}\\.[0-9]{1,8})[\"'<]");
+  private static final Pattern ENGINE = Pattern.compile("/releases/tag/engine-v([0-9]{1,6}\\.[0-9]{1,6}\\.[0-9]{1,6})[\"'<]");
   private DesktopReleases() {}
 
   static String newerVersion(String repo, String installed) throws IOException, InterruptedException {
@@ -24,14 +24,14 @@ final class DesktopReleases {
   }
 
   static String select(String feed, String installed) {
-    if (!installed.matches("[0-9]{1,8}\\.[0-9]{1,8}\\.[0-9]{1,8}")) return null;
-    var current = Runtime.Version.parse(canonical(installed));
+    if (!installed.matches("[0-9]{1,6}\\.[0-9]{1,6}\\.[0-9]{1,6}")) return null;
+    long current = numeric(installed);
     String result = null;
     var matches = ENGINE.matcher(feed);
     while (matches.find()) {
       String candidate = matches.group(1);
-      var version = Runtime.Version.parse(canonical(candidate));
-      if (version.compareTo(current) > 0) {
+      long version = numeric(candidate);
+      if (version > current) {
         current = version;
         result = candidate;
       }
@@ -39,10 +39,9 @@ final class DesktopReleases {
     return result;
   }
 
-  private static String canonical(String version) {
+  private static long numeric(String version) {
     String[] parts = version.split("\\.");
-    // Java versions disallow a leading or trailing zero component.
-    return "1." + Integer.parseInt(parts[0]) + "." + Integer.parseInt(parts[1]) + "."
-        + Integer.parseInt(parts[2]) + ".1";
+    return Long.parseLong(parts[0]) * 1_000_000_000_000L
+        + Long.parseLong(parts[1]) * 1_000_000L + Long.parseLong(parts[2]);
   }
 }

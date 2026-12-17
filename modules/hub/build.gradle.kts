@@ -78,8 +78,9 @@ tasks.named<JavaExec>("run") {
 // Consume exactly the same resolved jars as the direct developer launchers.
 // JVM argfiles keep Windows command lines short and contain no checkout paths.
 val desktopPayload = layout.buildDirectory.dir("desktop-payload")
-val desktopApps = listOf("editor", "runtime")
 val stageDesktop = tasks.register("stageDesktop") {
+  val desktopApps = listOf("editor", "runtime")
+  val payloadDirectory = desktopPayload
   dependsOn(desktopApps.map { ":${it}:prepareFastLaunch" })
   val metadata = rootProject.layout.buildDirectory.dir("fast-launch")
   val engineVersion = rootProject.version.toString()
@@ -89,8 +90,8 @@ val stageDesktop = tasks.register("stageDesktop") {
   outputs.upToDateWhen { false }
   outputs.dir(desktopPayload)
   doLast {
-    val output = desktopPayload.get().asFile
-    output.deleteRecursively()
+    val output = payloadDirectory.get().asFile
+    check(!output.exists() || output.deleteRecursively()) { "Cannot clean desktop staging directory" }
     output.mkdirs()
     val copied = linkedMapOf<File, String>()
     val index = mutableListOf<String>()

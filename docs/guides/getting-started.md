@@ -47,7 +47,7 @@ replacement for GUI environment-health tooling.
 
 Open [JVN Releases](https://github.com/S1mplector/Java-Vector-Nexus/releases) and choose an Engine Hub preview. Run the Windows x64 `.exe`, or open the Apple Silicon `.dmg` and drag the Hub to Applications. On Linux x64, extract the tarball and launch `bin/JVN Engine Hub`.
 
-Each package includes JDK 21 and an Editor workspace. Allow network access for the first Editor build to fetch its Gradle dependencies. The steps below cover building JVN from a checkout.
+Each package includes JDK 21 and an Editor workspace. The published 0.10.1 preview needs network access for its first Editor build. Installers built from this branch bundle the Editor and VN Runtime for offline launch and preview. Source builds and exports can still need network access. The steps below cover building JVN from a checkout.
 
 ---
 

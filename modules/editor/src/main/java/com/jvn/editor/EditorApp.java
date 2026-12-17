@@ -1604,16 +1604,21 @@ public class EditorApp extends Application {
     Menu menuFileSave = new Menu("Save");
     MenuItem recoverDraft = new MenuItem("Open Recovery Draft…");
     recoverDraft.setOnAction(event -> {
-      java.nio.file.Path folder = com.jvn.editor.ui.EditorDrafts.directory();
-      if (!java.nio.file.Files.isDirectory(folder)) {
-        status.setText("No recovery drafts available.");
-        return;
+      try {
+        var copies = com.jvn.editor.ui.EditorDrafts.available();
+        if (copies.isEmpty()) {
+          status.setText("No recovery drafts available.");
+          return;
+        }
+        var picker = new javafx.scene.control.ChoiceDialog<>(copies.get(0), copies);
+        picker.initOwner(primaryStage);
+        picker.setTitle("Recover unsaved work");
+        picker.setHeaderText("Open a separate copy. Use Save As to restore it.");
+        picker.setContentText("Draft");
+        picker.showAndWait().ifPresent(copy -> openFile(copy.file().toFile()));
+      } catch (java.io.IOException | java.io.UncheckedIOException error) {
+        status.setText("Cannot list recovery drafts: " + error.getMessage());
       }
-      javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
-      chooser.setTitle("Open a recovery copy, then use Save As to restore it");
-      chooser.setInitialDirectory(folder.toFile());
-      File copy = chooser.showOpenDialog(primaryStage);
-      if (copy != null) openFile(copy);
     });
     menuFileSave.getItems().addAll(miSave, miSaveAs, miSaveAllTabs, recoverDraft);
     Menu menuFileCurrent = new Menu("Current File");
@@ -2483,10 +2488,11 @@ public class EditorApp extends Application {
       miCopyActiveFilePath.setText(hasFile ? "Copy " + ft.getDisplayName() + " Path" : "Copy Active File Path");
       miCopyActiveFilePath.setDisable(!hasFile);
 
-      miUndo.setText(commands.canUndo() ? "Undo " + commands.undoDescription() : "Undo");
-      miRedo.setText(commands.canRedo() ? "Redo " + commands.redoDescription() : "Redo");
-      miUndo.setDisable(!commands.canUndo());
-      miRedo.setDisable(!commands.canRedo());
+      var textTarget = focusedHistoryTarget();
+      miUndo.setText(textTarget != null ? "Undo Typing" : commands.canUndo() ? "Undo " + commands.undoDescription() : "Undo");
+      miRedo.setText(textTarget != null ? "Redo Typing" : commands.canRedo() ? "Redo " + commands.redoDescription() : "Redo");
+      miUndo.setDisable(textTarget == null && !commands.canUndo());
+      miRedo.setDisable(textTarget == null && !commands.canRedo());
       miFind.setDisable(!hasFile);
       miGoToLine.setDisable(ft == null || ft.getKind() != FileEditorTab.Kind.VNS);
       miReload.setDisable(!hasFile);
@@ -3108,7 +3114,35 @@ public class EditorApp extends Application {
     updateContextForActiveTab();
   }
 
+  private javafx.scene.Node focusedHistoryTarget() {
+    if (filesTabs == null || filesTabs.getScene() == null) return null;
+    javafx.scene.Node focus = filesTabs.getScene().getFocusOwner();
+    while (focus != null) {
+      if (focus instanceof javafx.scene.control.TextInputControl
+          || focus instanceof org.fxmisc.richtext.CodeArea) return focus;
+      focus = focus.getParent();
+    }
+    return null;
+  }
+
+  private boolean routeTextHistory(boolean redo) {
+    javafx.scene.Node focus = focusedHistoryTarget();
+    if (focus instanceof javafx.scene.control.TextInputControl field) {
+      if (field.isEditable()) {
+        if (redo) field.redo(); else field.undo();
+      }
+    } else if (focus instanceof org.fxmisc.richtext.CodeArea code) {
+      if (code.isEditable()) {
+        if (redo) code.redo(); else code.undo();
+      }
+    } else {
+      return false;
+    }
+    return true;
+  }
+
   private void executeUndo() {
+    if (routeTextHistory(false)) return;
     if (!commands.canUndo()) return;
     commands.undo();
     if (status != null) status.setText("Undo");
@@ -3117,6 +3151,7 @@ public class EditorApp extends Application {
   }
 
   private void executeRedo() {
+    if (routeTextHistory(true)) return;
     if (!commands.canRedo()) return;
     commands.redo();
     if (status != null) status.setText("Redo");
@@ -4357,6 +4392,10 @@ public class EditorApp extends Application {
             editorPreferences.setCenterDividerLeft(divs[0]);
             editorPreferences.setCenterDividerRight(divs[1]);
         }
+    } else if (layeredVisualizerFullscreen && savedLayeredVisualizerDividers != null
+        && savedLayeredVisualizerDividers.length >= 2 && !editorFullscreen) {
+        editorPreferences.setCenterDividerLeft(savedLayeredVisualizerDividers[0]);
+        editorPreferences.setCenterDividerRight(savedLayeredVisualizerDividers[1]);
     } else if (savedCenterDividers != null && savedCenterDividers.length >= 2) {
         // If we are in fullscreen, save the pre-fullscreen backed up dividers
         editorPreferences.setCenterDividerLeft(savedCenterDividers[0]);
