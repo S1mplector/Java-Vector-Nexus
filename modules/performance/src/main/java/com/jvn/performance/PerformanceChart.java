@@ -65,8 +65,8 @@ public final class PerformanceChart {
   }
 
   private static final Color GC = new Color(0xe4a1ff);
-  private static final Color TEXT = new Color(0xadbed0);
-  private static final Color INK = new Color(0x10161c);
+  private static final Color TEXT = new Color(0xc5c5c5);
+  private static final Color INK = new Color(0x161616);
   private static final BasicStroke TRACE = new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
   private static final BasicStroke GLOW = new BasicStroke(4, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
   private final ArrayDeque<Sample> samples = new ArrayDeque<>();
@@ -188,7 +188,7 @@ public final class PerformanceChart {
   }
 
   private void paintActivity(Graphics2D g, int left, int right, int row, double scale) {
-    g.setColor(new Color(0x070f16));
+    g.setColor(new Color(0x0d0d0d));
     g.fillRoundRect(left, row, right - left + 1, 6, 4, 4);
     var active = new java.awt.GradientPaint(0, row + 1, new Color(0xc9ffab), 0, row + 5, new Color(0x389640));
     Sample previous = null;
@@ -197,11 +197,11 @@ public final class PerformanceChart {
       int x = left + (int) Math.round((s.time - start()) * scale);
       if (previous != null && previous.fps >= 0 && s.time - previous.time <= 2500) {
         int from = left + (int) Math.round((previous.time - start()) * scale);
-        g.setPaint(previous.fps > 0 ? active : new Color(0x354858));
+        g.setPaint(previous.fps > 0 ? active : new Color(0x484848));
         g.fillRect(from, row + 1, Math.max(1, x - from), 4);
       }
       if (s.fps >= 0) {
-        g.setPaint(s.fps > 0 ? active : new Color(0x354858));
+        g.setPaint(s.fps > 0 ? active : new Color(0x484848));
         g.fillRect(x, row + 1, 1, 4);
       }
       previous = s;
@@ -213,9 +213,9 @@ public final class PerformanceChart {
     g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
     g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
     g.setPaint(new LinearGradientPaint(0, 0, 0, height, new float[]{0, .09f, .52f, 1},
-        new Color[]{new Color(0x07121b), new Color(0x192f40), new Color(0x102332), new Color(0x09131e)}));
+        new Color[]{new Color(0x101010), new Color(0x303030), new Color(0x212121), new Color(0x141414)}));
     g.fillRect(0, 0, width, height);
-    g.setColor(new Color(0x415767));
+    g.setColor(new Color(0x585858));
     g.drawRect(0, 0, width - 1, height - 1);
     boolean large = height >= 140;
     boolean ribbon = hub && solo == null && height >= 40;
@@ -225,7 +225,7 @@ public final class PerformanceChart {
     if (ribbon) bottom -= 10;
     g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, large ? 11 : 9));
     if (width > 320 && bottom - top > 25) {
-      g.setColor(new Color(100, 193, 239, 16));
+      g.setColor(new Color(255, 255, 255, 10));
       for (int i = 1; i < 30; i++) {
         if (i % 5 == 0) continue;
         int x = left + (right - left) * i / 30;
@@ -235,7 +235,7 @@ public final class PerformanceChart {
     g.setStroke(new BasicStroke(1));
     for (int i = 0; i <= 6; i++) {
       int x = left + (right - left) * i / 6;
-      g.setColor(new Color(206, 223, 255, 23));
+      g.setColor(new Color(225, 225, 225, 23));
       g.drawLine(x, top, x, bottom);
       if (large && width >= 230 && (width > 460 || i % 2 == 0)) {
         g.setColor(TEXT);
@@ -246,7 +246,7 @@ public final class PerformanceChart {
     for (int i = 0; i <= 4; i++) {
       if (solo == Metric.TASK && i != 0 && i != 4) continue;
       int row = top + (bottom - top) * i / 4;
-      g.setColor(new Color(206, 223, 255, i % 2 == 0 ? 50 : 23));
+      g.setColor(new Color(225, 225, 225, i % 2 == 0 ? 50 : 23));
       g.drawLine(left, row, right, row);
       if (left > 8 && (large || i == 0 || i == 4 || (i == 2 && bottom - top >= 22))) {
         double percent = ceiling * (4 - i) / 4.0;
@@ -304,8 +304,8 @@ public final class PerformanceChart {
         previous = s;
       }
       if (metric == Metric.HEAP) {
-        g.setPaint(new java.awt.GradientPaint(0, top, new Color(74, 194, 255, 104),
-            0, bottom, new Color(38, 140, 238, 15)));
+        g.setPaint(new java.awt.GradientPaint(0, top, new Color(235, 235, 235, 62),
+            0, bottom, new Color(180, 180, 180, 8)));
         g.fill(area);
       }
       g.setColor(new Color((metric.color.getRGB() & 0xffffff) | 0x24000000, true));

@@ -84,7 +84,7 @@ final class HubChart extends JPanel {
       window = new JDialog(SwingUtilities.getWindowAncestor(this), "Hub performance");
       window.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
       var controls = new JPanel();
-      controls.setBackground(new Color(0x19222a));
+      controls.setBackground(JvnHub.PANEL_BG);
       for (Metric metric : new Metric[]{Metric.CPU, Metric.HEAP, Metric.TASK}) {
         var toggle = new JToggleButton(metric.label);
         toggle.addActionListener(e -> isolate(metric));
@@ -101,10 +101,10 @@ final class HubChart extends JPanel {
       var footer = new JPanel(new BorderLayout());
       footer.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
       footer.add(stats, BorderLayout.NORTH);
-      footer.setBackground(new Color(0x19222a));
-      stats.setForeground(new Color(0xe4f3ff));
+      footer.setBackground(JvnHub.PANEL_BG);
+      stats.setForeground(new Color(0xf0f0f0));
       var key = new JLabel("○ Peak    ▾ Garbage collection    ·    Green strip: active task    ·    Scale: CPU and JVM heap %");
-      key.setForeground(new Color(0xadbed0));
+      key.setForeground(new Color(0xc5c5c5));
       footer.add(key);
       window.add(controls, BorderLayout.NORTH);
       window.add(new Plot());

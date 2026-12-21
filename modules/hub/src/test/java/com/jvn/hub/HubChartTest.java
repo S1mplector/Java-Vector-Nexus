@@ -14,6 +14,23 @@ import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 
 class HubChartTest {
+  @Test void graphiteSurfaceKeepsTheInsetShadowAndHighlight() {
+    var chart = new PerformanceChart(true);
+    var image = new BufferedImage(350, 160, BufferedImage.TYPE_INT_RGB);
+    var g = image.createGraphics();
+    try { chart.paint(g, 350, 160, -1); } finally { g.dispose(); }
+    for (int y = 0; y < image.getHeight(); y++) {
+      for (int x = 0; x < image.getWidth(); x++) {
+        int rgb = image.getRGB(x, y);
+        assertTrue((rgb & 0xff) == ((rgb >> 8) & 0xff) && (rgb & 0xff) == ((rgb >> 16) & 0xff),
+            "Empty graph, grid and labels should be neutral gray");
+      }
+    }
+    int highlight = image.getRGB(5, 14) & 0xff;
+    assertTrue(highlight > (image.getRGB(5, 2) & 0xff));
+    assertTrue(highlight > (image.getRGB(5, 152) & 0xff));
+  }
+
   @Test void showsSmallLoadsAndKeepsTaskActivityOutOfTheUsagePlot() {
     var chart = new PerformanceChart(true);
     for (int i = 0; i <= 60; i++) {
