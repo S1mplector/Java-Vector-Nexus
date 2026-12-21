@@ -1,5 +1,7 @@
 package com.jvn.hub;
 
+import com.jvn.artwork.CommandIcon;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -18,8 +20,8 @@ class HubIconTest {
   void everyRoleRendersDistinctArtworkAtMenuAndToolbarSizes() {
     for (int size : new int[] {14, 26, 52}) {
       Set<Integer> signatures = new HashSet<>();
-      for (HubIcon.Kind kind : HubIcon.Kind.values()) {
-        BufferedImage image = HubIcon.image(kind, size);
+      for (CommandIcon.Kind kind : CommandIcon.Kind.values()) {
+        BufferedImage image = CommandIcon.image(kind, size);
         int visible = 0;
         for (int y = 0; y < size; y++) {
           for (int x = 0; x < size; x++) {
@@ -33,14 +35,14 @@ class HubIconTest {
         assertTrue(visible >= size * size / 12, kind + " should read at " + size + " px");
         assertTrue(signatures.add(signature(image)), kind + " should have distinct artwork");
       }
-      assertEquals(HubIcon.Kind.values().length, signatures.size());
+      assertEquals(CommandIcon.Kind.values().length, signatures.size());
     }
   }
 
   @Test
   void selectionIconsRespondToTheButtonModel() {
     JCheckBox box = new JCheckBox();
-    Icon icon = HubIcon.selection(false, 16);
+    Icon icon = CommandIcon.selection(false, 16);
     int unchecked = signature(render(icon, box));
     box.setSelected(true);
     int checked = signature(render(icon, box));

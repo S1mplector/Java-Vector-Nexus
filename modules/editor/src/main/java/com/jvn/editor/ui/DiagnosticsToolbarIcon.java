@@ -1,5 +1,7 @@
 package com.jvn.editor.ui;
 
+import com.jvn.artwork.CommandIcon;
+
 import javafx.scene.CacheHint;
 import javafx.scene.Group;
 import javafx.scene.effect.DropShadow;
@@ -43,17 +45,17 @@ public final class DiagnosticsToolbarIcon extends Pane {
     setCacheHint(CacheHint.SPEED);
     getStyleClass().add("vns-diagnostics-command-icon");
 
-    Group artwork = switch (kind) {
-      case RESCAN -> rescan();
-      case OPEN -> open();
-      case PREVIOUS -> navigation(true);
-      case NEXT -> navigation(false);
-      case COPY_REPORT -> copyReport();
+    javafx.scene.Node artwork = switch (kind) {
+      case RESCAN -> CommandArtwork.of(CommandIcon.Kind.REFRESH, SIZE);
+      case OPEN -> CommandArtwork.of(CommandIcon.Kind.FOLDER, SIZE);
+      case PREVIOUS -> CommandArtwork.of(CommandIcon.Kind.ARROW_LEFT, SIZE);
+      case NEXT -> CommandArtwork.of(CommandIcon.Kind.ARROW_RIGHT, SIZE);
+      case COPY_REPORT -> CommandArtwork.of(CommandIcon.Kind.COPY, SIZE);
       case CLEAR_FILTER -> clearFilter();
       case SORT_LINE -> sortLine();
       case SORT_SEVERITY -> sortSeverity();
     };
-    artwork.setEffect(new DropShadow(2.2, 0, 1.0, Color.rgb(0, 0, 0, 0.52)));
+    if (artwork instanceof Group) artwork.setEffect(new DropShadow(2.2, 0, 1.0, Color.rgb(0, 0, 0, 0.52)));
     getChildren().setAll(artwork);
   }
 
@@ -63,52 +65,6 @@ public final class DiagnosticsToolbarIcon extends Pane {
 
   public Kind kind() {
     return kind;
-  }
-
-  private static Group rescan() {
-    Circle bezel = jewel(10, 10, 8.2, "#225877", "#88d3f1");
-    SVGPath arrow = stroked(
-        "M14.9 7.2 A5.6 5.6 0 1 0 15 13.1 M14.9 7.2 L14.7 3.7 M14.9 7.2 L11.5 7.1",
-        WHITE,
-        1.65);
-    Circle status = new Circle(15.9, 15.5, 2.25, gradient("#b9f7bd", "#3f9d4a"));
-    status.setStroke(Color.web("#e8ffe9"));
-    status.setStrokeWidth(0.7);
-    return new Group(bezel, arrow, status);
-  }
-
-  private static Group open() {
-    Rectangle window = roundedRect(
-        2.1, 3.0, 14.8, 13.8, 2.0, gradient("#eaf8ff", "#5da8d2"), Color.web("#2f6c91"), 1.0);
-    Rectangle title = roundedRect(
-        3.3, 4.1, 12.3, 2.4, 0.8, gradient("#ffffff", "#a8d7ed"), Color.TRANSPARENT, 0);
-    Rectangle pane = roundedRect(
-        3.8, 7.4, 9.1, 7.3, 0.8, gradient("#d7f0fb", "#73b3d4"), Color.web("#dff7ff"), 0.55);
-    SVGPath arrow = stroked("M10.8 10.7 L17.5 4 M13.3 4 H17.5 V8.2", WHITE, 1.7);
-    arrow.setEffect(new DropShadow(2.2, Color.web("#214d69")));
-    return new Group(window, title, pane, arrow);
-  }
-
-  private static Group navigation(boolean previous) {
-    Circle bezel = jewel(10, 10, 8.0, "#334e67", "#9bc7e7");
-    String path = previous
-        ? "M5.8 11.4 L10 7.2 L14.2 11.4 M10 7.6 V14.7"
-        : "M5.8 8.6 L10 12.8 L14.2 8.6 M10 5.3 V12.4";
-    SVGPath arrow = stroked(path, WHITE, 1.7);
-    return new Group(bezel, arrow);
-  }
-
-  private static Group copyReport() {
-    Rectangle rear = roundedRect(
-        3.0, 2.1, 11.5, 14.2, 1.7, gradient("#dcebf3", "#7794a8"), Color.web("#435e70"), 0.9);
-    Rectangle page = roundedRect(
-        6.0, 4.7, 11.1, 13.1, 1.7, gradient("#ffffff", "#c6dfec"), Color.web("#4f84a2"), 1.0);
-    Circle tickOne = new Circle(8.5, 8.4, 1.15, gradient("#baf1bd", "#40924a"));
-    Circle tickTwo = new Circle(8.5, 12.4, 1.15, gradient("#baf1bd", "#40924a"));
-    Line lineOne = line(11, 8.4, 15.0, 8.4, Color.web("#4d7890"), 1.0);
-    Line lineTwo = line(11, 12.4, 15.0, 12.4, Color.web("#4d7890"), 1.0);
-    Line shine = line(7.2, 6.0, 15.8, 6.0, Color.rgb(255, 255, 255, 0.72), 0.7);
-    return new Group(rear, page, tickOne, tickTwo, lineOne, lineTwo, shine);
   }
 
   private static Group clearFilter() {

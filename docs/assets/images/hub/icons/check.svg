@@ -10,7 +10,7 @@
                 <stop offset="1.0" stop-color="#a6bccb" stop-opacity="1.0"/>
             </radialGradient>
             <linearGradient gradientUnits="userSpaceOnUse" id="finish2" x1="0.0" x2="0.0" y1="1.899999976158142" y2="22.100000381469727">
-                <stop offset="0.0" stop-color="#ffffff" stop-opacity="0.84313726"/>
+                <stop offset="0.0" stop-color="#ffffff" stop-opacity="0.74509805"/>
                 <stop offset="0.32" stop-color="#ffffff" stop-opacity="0.24313726"/>
                 <stop offset="1.0" stop-color="#ffffff" stop-opacity="0.0"/>
             </linearGradient>
@@ -26,7 +26,7 @@
                 <stop offset="1.0" stop-color="#7ccf15" stop-opacity="1.0"/>
             </radialGradient>
             <linearGradient gradientUnits="userSpaceOnUse" id="finish5" x1="0.0" x2="0.0" y1="3.0" y2="21.0">
-                <stop offset="0.0" stop-color="#ffffff" stop-opacity="0.84313726"/>
+                <stop offset="0.0" stop-color="#ffffff" stop-opacity="0.74509805"/>
                 <stop offset="0.32" stop-color="#ffffff" stop-opacity="0.24313726"/>
                 <stop offset="1.0" stop-color="#ffffff" stop-opacity="0.0"/>
             </linearGradient>
@@ -42,25 +42,25 @@
                 <path d="M21 12 C21 16.9706 16.9706 21 12 21 C7.0294 21 3 16.9706 3 12 C3 7.0294 7.0294 3 12 3 C16.9706 3 21 7.0294 21 12 Z"/>
             </clipPath>
         </defs>
-        <g fill="rgb(2,9,18)" fill-opacity="0.5961" stroke="rgb(2,9,18)" stroke-opacity="0.5961" text-rendering="optimizeLegibility" transform="translate(0,0.85)">
+        <g fill="rgb(0,0,0)" fill-opacity="0.6588" stroke="rgb(0,0,0)" stroke-opacity="0.6588" text-rendering="optimizeLegibility" transform="translate(0,0.95)">
             <circle cx="12" cy="12" r="10.1" stroke="none"/>
         </g>
-        <g fill="rgb(60,80,94)" stroke="rgb(60,80,94)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.45" text-rendering="optimizeLegibility">
+        <g fill="rgb(60,80,94)" stroke="rgb(60,80,94)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" text-rendering="optimizeLegibility">
             <circle cx="12" cy="12" fill="none" r="10.1"/>
             <circle cx="12" cy="12" fill="url(#finish1)" r="10.1" stroke="none"/>
-            <ellipse clip-path="url(#clipPath1)" cx="12" cy="0.284" fill="url(#finish2)" rx="14.544" ry="11.11" stroke="none"/>
-            <circle clip-path="url(#clipPath1)" cx="12" cy="12" fill="none" r="10.1" stroke="url(#finish3)"/>
+            <ellipse clip-path="url(#clipPath1)" cx="12" cy="-0.019" fill="url(#finish2)" rx="14.544" ry="10.807" stroke="none"/>
+            <circle clip-path="url(#clipPath1)" cx="12" cy="12" fill="none" r="10.1" stroke="url(#finish3)" stroke-width="1.45"/>
         </g>
-        <g fill="rgb(2,9,18)" fill-opacity="0.5961" stroke="rgb(2,9,18)" stroke-opacity="0.5961" text-rendering="optimizeLegibility" transform="translate(0,0.85)">
+        <g fill="rgb(0,0,0)" fill-opacity="0.6588" stroke="rgb(0,0,0)" stroke-opacity="0.6588" text-rendering="optimizeLegibility" transform="translate(0,0.95)">
             <circle cx="12" cy="12" r="9" stroke="none"/>
         </g>
-        <g fill="rgb(37,77,45)" stroke="rgb(37,77,45)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.45" text-rendering="optimizeLegibility">
+        <g fill="rgb(37,77,45)" stroke="rgb(37,77,45)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" text-rendering="optimizeLegibility">
             <circle cx="12" cy="12" fill="none" r="9"/>
             <circle cx="12" cy="12" fill="url(#finish4)" r="9" stroke="none"/>
-            <ellipse clip-path="url(#clipPath2)" cx="12" cy="1.56" fill="url(#finish5)" rx="12.96" ry="9.9" stroke="none"/>
-            <circle clip-path="url(#clipPath2)" cx="12" cy="12" fill="none" r="9" stroke="url(#finish6)"/>
+            <ellipse clip-path="url(#clipPath2)" cx="12" cy="1.29" fill="url(#finish5)" rx="12.96" ry="9.63" stroke="none"/>
+            <circle clip-path="url(#clipPath2)" cx="12" cy="12" fill="none" r="9" stroke="url(#finish6)" stroke-width="1.45"/>
         </g>
-        <g fill="rgb(23,40,58)" fill-opacity="0.6667" stroke="rgb(23,40,58)" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.6667" stroke-width="3.3" text-rendering="optimizeLegibility">
+        <g fill="rgb(12,22,30)" fill-opacity="0.7255" stroke="rgb(12,22,30)" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.7255" stroke-width="3.5" text-rendering="optimizeLegibility">
             <path d="M6.9 12.1 L10.5 15.6 L17.1 8.3" fill="none"/>
         </g>
         <g fill="white" stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.45" text-rendering="optimizeLegibility">

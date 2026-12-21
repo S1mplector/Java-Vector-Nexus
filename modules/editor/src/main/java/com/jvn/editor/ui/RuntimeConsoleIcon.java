@@ -1,5 +1,7 @@
 package com.jvn.editor.ui;
 
+import com.jvn.artwork.CommandIcon;
+
 import javafx.scene.CacheHint;
 import javafx.scene.Group;
 import javafx.scene.effect.DropShadow;
@@ -45,17 +47,17 @@ public final class RuntimeConsoleIcon extends Pane {
     setCacheHint(CacheHint.SPEED);
     getStyleClass().add("runtime-console-command-icon");
 
-    Group artwork = switch (kind) {
-      case RUN -> run();
-      case STOP -> stop();
+    javafx.scene.Node artwork = switch (kind) {
+      case RUN -> CommandArtwork.of(CommandIcon.Kind.PLAY, SIZE);
+      case STOP -> CommandArtwork.of(CommandIcon.Kind.STOP, SIZE);
       case CLEAR -> clear();
-      case COPY -> copy();
+      case COPY -> CommandArtwork.of(CommandIcon.Kind.COPY, SIZE);
       case BUILD_OUTPUT -> buildOutput();
       case AUTO_SCROLL -> autoScroll();
       case WORD_WRAP -> wordWrap();
-      case LAUNCH_OPTIONS -> launchOptions();
+      case LAUNCH_OPTIONS -> CommandArtwork.of(CommandIcon.Kind.OPTIONS, SIZE);
     };
-    artwork.setEffect(new DropShadow(2.8, 0, 1.1, Color.rgb(0, 0, 0, 0.76)));
+    if (artwork instanceof Group) artwork.setEffect(new DropShadow(2.8, 0, 1.1, Color.rgb(0, 0, 0, 0.76)));
     getChildren().setAll(artwork);
   }
 
@@ -117,25 +119,6 @@ public final class RuntimeConsoleIcon extends Pane {
     };
   }
 
-  private static Group run() {
-    Circle bezel = jewel(12, 12, 9.4, "#193b2a", "#75e69e");
-    SVGPath play = filled("M9 7.2 L17.2 12 L9 16.8 Z", gradient("#f2fff5", "#63dc8d"));
-    SVGPath wake = stroked("M4.4 12 H7.1 M5.2 8.8 L7.5 10 M5.2 15.2 L7.5 14", Color.web("#7feaa4"), 1.35);
-    Circle glint = new Circle(8.2, 7.2, 1.05, Color.rgb(255, 255, 255, 0.76));
-    return new Group(bezel, wake, play, glint);
-  }
-
-  private static Group stop() {
-    SVGPath octagon = filled(
-        "M7.2 3.2 H16.8 L20.8 7.2 V16.8 L16.8 20.8 H7.2 L3.2 16.8 V7.2 Z",
-        gradient("#8f3e58", "#391b2a"));
-    octagon.setStroke(Color.web("#f294ac"));
-    octagon.setStrokeWidth(1.2);
-    Rectangle core = roundedRect(8, 8, 8, 8, 1.5, gradient("#ffe6ec", "#ef7898"), Color.web("#fff5f7"), 0.75);
-    Line shine = line(7.1, 5.8, 16.4, 5.8, Color.rgb(255, 255, 255, 0.48), 0.9);
-    return new Group(octagon, core, shine);
-  }
-
   private static Group clear() {
     SVGPath wipedLines = stroked(
         "M2.5 18.6 H8.2 M2.5 21 H11.2",
@@ -162,16 +145,6 @@ public final class RuntimeConsoleIcon extends Pane {
     Circle crumbOne = new Circle(13.4, 19.4, 0.75, Color.web("#f2a2b6"));
     Circle crumbTwo = new Circle(15.8, 20.7, 0.5, Color.web("#9fd9ef"));
     return new Group(wipedLines, sleeve, rubber, band, shine, crumbOne, crumbTwo);
-  }
-
-  private static Group copy() {
-    Rectangle rear =
-        roundedRect(4.2, 2.8, 12.2, 14.2, 2.2, gradient("#354652", "#17232b"), Color.web("#718fa3"), 1.15);
-    Rectangle front =
-        roundedRect(7.3, 6.1, 12.5, 14.1, 2.2, gradient("#24445a", "#101f2a"), Color.web("#9ad9ff"), 1.35);
-    SVGPath code = stroked("M11.8 10 L9.8 13.1 L11.8 16.2 M15.2 10 L17.2 13.1 L15.2 16.2", BRIGHT, 1.3);
-    Line glint = line(6.5, 5, 13.3, 5, Color.rgb(255, 255, 255, 0.48), 0.8);
-    return new Group(rear, front, code, glint);
   }
 
   private static Group buildOutput() {
@@ -205,19 +178,6 @@ public final class RuntimeConsoleIcon extends Pane {
         BRIGHT,
         1.35);
     return new Group(page, first, second, wrap);
-  }
-
-  private static Group launchOptions() {
-    Circle dial = jewel(11.2, 12.3, 8.6, "#3a2a17", "#f3b963");
-    SVGPath gauge = stroked("M5.2 14.6 A6.4 6.4 0 0 1 17.2 9.8", Color.web("#ffe4a8"), 1.35);
-    Line needle = line(11.2, 12.3, 15.9, 8.0, Color.web("#ff765f"), 1.65);
-    Circle pin = new Circle(11.2, 12.3, 1.35, BRIGHT);
-    SVGPath cache = filled("M15.4 14.2 H22 V19.9 H15.4 Z", gradient("#77c6ef", "#245878"));
-    cache.setStroke(Color.web("#c8efff"));
-    cache.setStrokeWidth(0.8);
-    SVGPath cacheTop = stroked("M15.4 14.2 C15.4 12.7 22 12.7 22 14.2 C22 15.7 15.4 15.7 15.4 14.2", Color.web("#d6f4ff"), 0.95);
-    Line cacheLine = line(15.4, 17.0, 15.4, 19.5, Color.web("#8bd8f5"), 0.8);
-    return new Group(dial, gauge, needle, pin, cache, cacheTop, cacheLine);
   }
 
   private static Circle jewel(double x, double y, double radius, String dark, String bright) {

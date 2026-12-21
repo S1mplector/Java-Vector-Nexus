@@ -1,5 +1,7 @@
 package com.jvn.editor.ui;
 
+import com.jvn.artwork.CommandIcon;
+
 import org.jspecify.annotations.Nullable;
 import javafx.scene.Group;
 import javafx.scene.effect.DropShadow;
@@ -18,6 +20,7 @@ final class ShellFileArtwork {
   private ShellFileArtwork() {}
 
   static Region folder(double size, @Nullable Region emblem) {
+    if (emblem == null) return CommandArtwork.of(CommandIcon.Kind.FOLDER, size);
     Pane art = canvas();
     SVGPath back = path("M2 6 Q2 4 4 4 H9 L11 6 H21 Q22 6 22 8 V20 H2 Z",
         gradient("#ffe5a3", "#bb741b"), "#87551c", .7);
@@ -32,6 +35,7 @@ final class ShellFileArtwork {
   }
 
   static Region document(double size, @Nullable Region emblem) {
+    if (emblem == null) return CommandArtwork.of(CommandIcon.Kind.DOCUMENT, size);
     Pane art=canvas();
     art.getChildren().add(path("M5 2 H15 L21 8 V22 H5 Z",gradient("#ffffff","#b9d4e7"),"#486f8d",.75));
     art.getChildren().add(path("M15 2 V8 H21",gradient("#f5fdff","#7faac7"),"#7095af",.65));

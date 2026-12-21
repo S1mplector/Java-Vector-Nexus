@@ -1,5 +1,7 @@
 package com.jvn.hub;
 
+import com.jvn.artwork.CommandIcon;
+
 import com.jvn.licensing.AcceptanceStore;
 import com.jvn.licensing.LicenseTerms;
 import java.awt.BorderLayout;
@@ -48,7 +50,7 @@ public final class LicenseAcceptanceDialog {
       Runnable refresh = () -> status.setText(store.status(terms).detail());
       refresh.run();
       JPanel heading = new JPanel(new BorderLayout(0, 10));
-      JLabel title = new JLabel("License & Terms", HubIcon.of(HubIcon.Kind.DOCUMENTATION, 28), JLabel.LEADING);
+      JLabel title = new JLabel("License & Terms", CommandIcon.of(CommandIcon.Kind.DOCUMENTATION, 28), JLabel.LEADING);
       title.setFont(title.getFont().deriveFont(java.awt.Font.BOLD, 19f));
       JPanel titleRow = new JPanel(new BorderLayout(16, 0));
       titleRow.add(title, BorderLayout.WEST);
@@ -59,11 +61,11 @@ public final class LicenseAcceptanceDialog {
           : "Review the documents below. Closing this page does not record acceptance."), BorderLayout.SOUTH);
       content.add(heading, BorderLayout.NORTH);
       JTabbedPane documents = new JTabbedPane();
-      documents.addTab("License " + terms.licenseVersion(), HubIcon.of(HubIcon.Kind.DOCUMENTATION, 20),
+      documents.addTab("License " + terms.licenseVersion(), CommandIcon.of(CommandIcon.Kind.DOCUMENTATION, 20),
           LegalMarkdown.view(terms.license(), scale));
-      documents.addTab("Terms " + terms.termsVersion(), HubIcon.of(HubIcon.Kind.DOCUMENT, 20),
+      documents.addTab("Terms " + terms.termsVersion(), CommandIcon.of(CommandIcon.Kind.DOCUMENT, 20),
           LegalMarkdown.view(terms.terms(), scale));
-      documents.addTab("Receipt details", HubIcon.of(HubIcon.Kind.RECEIPT, 20), text("Storage: " + store.root() + "\n\nBundle SHA-256:\n" + terms.bundleHash()
+      documents.addTab("Receipt details", CommandIcon.of(CommandIcon.Kind.RECEIPT, 20), text("Storage: " + store.root() + "\n\nBundle SHA-256:\n" + terms.bundleHash()
           + "\n\nReceipts contain your supplied name, optional organization, local time, document copies and a local signature."
           + "\nNothing is uploaded. Local signatures do not verify identity or provide a trusted timestamp."
           + "\nYou can export the receipt or delete local records at the storage location."
@@ -89,7 +91,7 @@ public final class LicenseAcceptanceDialog {
       actions.add(consentPanel, BorderLayout.CENTER);
       JPanel buttons = new JPanel(new BorderLayout(12, 0));
       buttons.setBorder(BorderFactory.createEmptyBorder(10, 0, 0, 0));
-      JButton save = new JButton("Save documents…", HubIcon.of(HubIcon.Kind.SAVE, 16));
+      JButton save = new JButton("Save documents…", CommandIcon.of(CommandIcon.Kind.SAVE, 16));
       save.addActionListener(event -> {
         JFileChooser chooser = new JFileChooser();
         chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
@@ -101,7 +103,7 @@ public final class LicenseAcceptanceDialog {
           JOptionPane.showMessageDialog(dialog, "Documents saved to " + folder);
         } catch (Exception e) { error(dialog, e); }
       });
-      JButton export = new JButton("Export receipt…", HubIcon.of(HubIcon.Kind.EXPORT, 16));
+      JButton export = new JButton("Export receipt…", CommandIcon.of(CommandIcon.Kind.EXPORT, 16));
       export.setEnabled(store.status(terms).receipt() != null);
       export.addActionListener(event -> {
         var current = store.status(terms);
@@ -115,7 +117,7 @@ public final class LicenseAcceptanceDialog {
           JOptionPane.showMessageDialog(dialog, "Receipt exported. Keep your copy secure.");
         } catch (Exception e) { error(dialog, e); }
       });
-      JButton accept = new JButton("Accept and save receipt", HubIcon.of(HubIcon.Kind.CHECK, 16));
+      JButton accept = new JButton("Accept and save receipt", CommandIcon.of(CommandIcon.Kind.CHECK, 16));
       accept.setName("acceptanceSave");
       accept.setEnabled(false);
       Runnable enable = () -> accept.setEnabled(consent.isSelected() && !name.getText().isBlank());
@@ -135,7 +137,7 @@ public final class LicenseAcceptanceDialog {
         } catch (Exception e) { error(dialog, e); }
       });
       JButton close = new JButton(required ? "Decline and exit" : "Close",
-          HubIcon.of(required ? HubIcon.Kind.CANCEL : HubIcon.Kind.CLOSE, 16));
+          CommandIcon.of(required ? CommandIcon.Kind.CANCEL : CommandIcon.Kind.CLOSE, 16));
       close.addActionListener(event -> dialog.dispose());
       JPanel utilities = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
       utilities.add(save); utilities.add(export);
@@ -282,7 +284,7 @@ public final class LicenseAcceptanceDialog {
     if (component instanceof JCheckBox box) {
       box.setUI(new javax.swing.plaf.basic.BasicCheckBoxUI());
       box.setOpaque(false);
-      box.setIcon(HubIcon.selection(false, 20));
+      box.setIcon(CommandIcon.selection(false, 20));
       box.setIconTextGap(8);
     }
     if ("legalMuted".equals(component.getName()) || "legalStatus".equals(component.getName()))

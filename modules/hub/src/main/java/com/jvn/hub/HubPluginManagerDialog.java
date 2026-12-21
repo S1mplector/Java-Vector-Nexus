@@ -1,5 +1,7 @@
 package com.jvn.hub;
 
+import com.jvn.artwork.CommandIcon;
+
 import java.awt.*;
 import java.awt.datatransfer.StringSelection;
 import java.awt.event.*;
@@ -52,7 +54,7 @@ final class HubPluginManagerDialog extends JDialog {
       "Any status", "Verified", "Disabled", "Needs attention"});
   private final JLabel visibleCount = label("0 plugins", MUTED, 11, false);
   private final JLabel status = label("Scanning plugin folders…", MUTED, 11, false);
-  private final JButton refreshButton = button("Refresh", HubIcon.Kind.REFRESH, false, this::refresh);
+  private final JButton refreshButton = button("Refresh", CommandIcon.Kind.REFRESH, false, this::refresh);
   private final CardLayout detailsLayout = new CardLayout();
   private final JPanel details = new JPanel(detailsLayout);
   private final JLabel detailName = label("", TEXT, 18, true);
@@ -61,10 +63,10 @@ final class HubPluginManagerDialog extends JDialog {
   private final JTextArea description = textArea();
   private final JTextArea diagnostics = textArea();
   private final JPanel facts = new JPanel(new GridBagLayout());
-  private final JButton toggle = button("Disable", HubIcon.Kind.STOP, false, this::toggleSelected);
-  private final JButton reveal = button("Show in Folder", HubIcon.Kind.FOLDER, false, this::revealSelected);
-  private final JButton copy = button("Copy Details", HubIcon.Kind.COPY, false, this::copySelected);
-  private final JButton remove = button("Move to Trash", HubIcon.Kind.TRASH, false, this::removeSelected);
+  private final JButton toggle = button("Disable", CommandIcon.Kind.STOP, false, this::toggleSelected);
+  private final JButton reveal = button("Show in Folder", CommandIcon.Kind.FOLDER, false, this::revealSelected);
+  private final JButton copy = button("Copy Details", CommandIcon.Kind.COPY, false, this::copySelected);
+  private final JButton remove = button("Move to Trash", CommandIcon.Kind.TRASH, false, this::removeSelected);
   private final CardLayout inventoryLayout = new CardLayout();
   private final JPanel inventoryCards = new JPanel(inventoryLayout);
   private final JLabel emptyTitle = label("Your plugin library is empty", TEXT, 15, true);
@@ -133,7 +135,7 @@ final class HubPluginManagerDialog extends JDialog {
     emptyContent.add(Box.createVerticalStrut(8));
     emptyContent.add(emptyHint);
     emptyContent.add(Box.createVerticalStrut(20));
-    JButton install = button("Install a plugin…", HubIcon.Kind.INSTALL, true, () -> installInto(userPlugins, "User"));
+    JButton install = button("Install a plugin…", CommandIcon.Kind.INSTALL, true, () -> installInto(userPlugins, "User"));
     install.setAlignmentX(Component.CENTER_ALIGNMENT);
     emptyContent.add(install);
     emptyLibrary.add(emptyContent);
@@ -264,11 +266,11 @@ final class HubPluginManagerDialog extends JDialog {
     status.setBorder(empty(0, 0, 10, 0));
     root.add(status, BorderLayout.NORTH);
     JPanel actions = panel(new FlowLayout(FlowLayout.RIGHT, 7, 0), RAISED);
-    actions.add(button("Open User Folder", HubIcon.Kind.FOLDER, false, () -> openFolder(userPlugins)));
-    if (projectPlugins != null) actions.add(button("Open Project Folder", HubIcon.Kind.FOLDER, false, () -> openFolder(projectPlugins)));
-    actions.add(button("Install for User…", HubIcon.Kind.INSTALL, true, () -> installInto(userPlugins, "User")));
-    if (projectPlugins != null) actions.add(button("Install for Project…", HubIcon.Kind.INSTALL, true, () -> installInto(projectPlugins, "Project")));
-    actions.add(button("Close", HubIcon.Kind.CLOSE, false, this::dispose));
+    actions.add(button("Open User Folder", CommandIcon.Kind.FOLDER, false, () -> openFolder(userPlugins)));
+    if (projectPlugins != null) actions.add(button("Open Project Folder", CommandIcon.Kind.FOLDER, false, () -> openFolder(projectPlugins)));
+    actions.add(button("Install for User…", CommandIcon.Kind.INSTALL, true, () -> installInto(userPlugins, "User")));
+    if (projectPlugins != null) actions.add(button("Install for Project…", CommandIcon.Kind.INSTALL, true, () -> installInto(projectPlugins, "Project")));
+    actions.add(button("Close", CommandIcon.Kind.CLOSE, false, this::dispose));
     root.add(actions, BorderLayout.CENTER);
     return root;
   }
@@ -431,7 +433,7 @@ final class HubPluginManagerDialog extends JDialog {
     diagnostics.setText(note);
     diagnostics.setCaretPosition(0);
     toggle.setText(row.enabled() ? "Disable" : "Enable");
-    toggle.setIcon(JvnHub.uiIcon(row.enabled() ? HubIcon.Kind.STOP : HubIcon.Kind.PLAY, 16));
+    toggle.setIcon(JvnHub.uiIcon(row.enabled() ? CommandIcon.Kind.STOP : CommandIcon.Kind.PLAY, 16));
     toggle.setEnabled(row.verification().isValid());
     detailsLayout.show(details, "selected");
   }
@@ -618,7 +620,7 @@ final class HubPluginManagerDialog extends JDialog {
   private static void styleCombo(JComboBox<String> combo, int width) {
     JvnHub.styleHubComboBox(combo, new Dimension(width, 34));
   }
-  private static JButton button(String text, HubIcon.Kind kind, boolean primary, Runnable action) {
+  private static JButton button(String text, CommandIcon.Kind kind, boolean primary, Runnable action) {
     JButton button = new JvnHub.FlatButton(text, JvnHub.uiIcon(kind, 16), primary ? ACCENT : null);
     button.addActionListener(e -> action.run());
     return button;
@@ -664,15 +666,15 @@ final class HubPluginManagerDialog extends JDialog {
   }
 
   private enum Kind {
-    VERIFIED("Verified", HubIcon.Kind.PLUGIN, PASS),
-    DISABLED("Disabled", HubIcon.Kind.PLUGIN_DISABLED, MUTED),
-    ISSUE("Attention", HubIcon.Kind.PLUGIN_ALERT, WARN);
+    VERIFIED("Verified", CommandIcon.Kind.PLUGIN, PASS),
+    DISABLED("Disabled", CommandIcon.Kind.PLUGIN_DISABLED, MUTED),
+    ISSUE("Attention", CommandIcon.Kind.PLUGIN_ALERT, WARN);
 
     final String label;
-    final HubIcon.Kind icon;
+    final CommandIcon.Kind icon;
     final Color color;
 
-    Kind(String label, HubIcon.Kind icon, Color color) {
+    Kind(String label, CommandIcon.Kind icon, Color color) {
       this.label = label;
       this.icon = icon;
       this.color = color;

@@ -1,5 +1,7 @@
 package com.jvn.editor.ui;
 
+import com.jvn.artwork.CommandIcon;
+
 import javafx.scene.CacheHint;
 import javafx.scene.Group;
 import javafx.scene.Node;
@@ -19,7 +21,6 @@ import javafx.scene.shape.Polygon;
 import javafx.scene.shape.Polyline;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.SVGPath;
-import javafx.scene.shape.Shape;
 import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.shape.StrokeLineJoin;
 import javafx.scene.transform.Rotate;
@@ -32,12 +33,21 @@ final class SidebarPanelArtwork {
   private SidebarPanelArtwork() {}
 
   static Pane of(AeroIcon.Kind kind, double size) {
+    CommandIcon.Kind shared = switch (kind) {
+      case DIAGNOSTICS -> CommandIcon.Kind.DIAGNOSTICS;
+      case SETTINGS -> CommandIcon.Kind.OPTIONS;
+      case TRASH_BIN -> CommandIcon.Kind.TRASH;
+      default -> null;
+    };
+    if (shared != null) {
+      var icon = CommandArtwork.of(shared, size);
+      icon.getStyleClass().add("jvn-sidebar-panel-bespoke-artwork");
+      return icon;
+    }
     Group art = switch (kind) {
       case PROJECT -> project();
-      case TRASH_BIN -> trashBin();
       case STORY_MAP -> storyMap();
       case INSPECTOR -> inspector();
-      case DIAGNOSTICS -> diagnostics();
       case LABEL_FLOW -> labelFlow();
       case TIMELINE_OUTLINE -> timelineOutline();
       case ASSETS -> assets();
@@ -49,7 +59,6 @@ final class SidebarPanelArtwork {
       case VERSION_CONTROL -> versionControl();
       case PUPPETEER -> puppeteer();
       case SCRIPT_EDITOR -> scriptEditor();
-      case SETTINGS -> settings();
       default -> throw new IllegalArgumentException("Not a sidebar panel icon: " + kind);
     };
     return finish(art, size);
@@ -70,24 +79,6 @@ final class SidebarPanelArtwork {
     Line plusH = line(17.2, 16.6, 19.6, 16.6, Color.WHITE, 0.9);
     Line plusV = line(18.4, 15.4, 18.4, 17.8, Color.WHITE, 0.9);
     return group(tab, folder, face, page, fold, status, plusH, plusV, glint(5.0, 10.1, 1.5));
-  }
-
-  private static Group trashBin() {
-    Rectangle rear = rect(6.0, 4.3, 12.2, 16.4, metal(), "#43525d", 0.8, 2.0);
-    Polygon bin = new Polygon(5.2, 7.0, 18.8, 7.0, 17.4, 21.0, 6.6, 21.0);
-    bin.setFill(glass("#dff4ff", "#5b8197"));
-    bin.setStroke(Color.web("#344d5c"));
-    bin.setStrokeWidth(0.85);
-    bin.setEffect(new InnerShadow(1.2, Color.rgb(7, 34, 48, 0.58)));
-    Rectangle lid = rect(4.3, 4.8, 15.4, 3.2, metal(), "#34444f", 0.8, 1.3);
-    Rectangle handle = rect(9.0, 2.7, 6.0, 2.7, metal(), "#44545e", 0.65, 1.2);
-    Line slot1 = line(9.2, 9.1, 8.7, 18.6, Color.rgb(239, 250, 255, 0.62), 1.1);
-    Line slot2 = line(12.0, 9.1, 12.0, 18.6, Color.rgb(239, 250, 255, 0.62), 1.1);
-    Line slot3 = line(14.8, 9.1, 15.3, 18.6, Color.rgb(239, 250, 255, 0.62), 1.1);
-    Circle warning = jewel(18.2, 17.8, 2.5, "#fff1ef", "#df5b61", "#7b1720");
-    Line slash1 = line(17.1, 16.7, 19.3, 18.9, Color.WHITE, 0.9);
-    Line slash2 = line(19.3, 16.7, 17.1, 18.9, Color.WHITE, 0.9);
-    return group(rear, bin, lid, handle, slot1, slot2, slot3, warning, slash1, slash2, glint(7.2, 6.0, 1.15));
   }
 
   private static Group storyMap() {
@@ -130,26 +121,6 @@ final class SidebarPanelArtwork {
     Line handleShadow = line(19.0, 18.9, 22.0, 21.9, Color.rgb(0, 22, 34, 0.78), 3.2);
     Line handle = line(18.7, 18.6, 21.7, 21.6, metal(), 2.1);
     return group(page, header, row1, row2, row3, lensRim, lens, handleShadow, handle, glint(14.1, 13.6, 1.15));
-  }
-
-  private static Group diagnostics() {
-    Rectangle screen = rect(2.0, 3.2, 20.0, 14.5, glass("#dff8ff", "#123f61"),
-        "#dff8ff", 0.8, 2.5);
-    screen.setEffect(new InnerShadow(1.4, Color.rgb(2, 25, 42, 0.78)));
-    Polyline pulse = new Polyline(4.0, 11.0, 7.0, 11.0, 8.5, 7.7, 10.5, 14.2,
-        13.0, 9.0, 15.0, 11.0, 20.0, 11.0);
-    pulse.setFill(Color.TRANSPARENT);
-    pulse.setStroke(Color.web("#6cff8e"));
-    pulse.setStrokeWidth(1.65);
-    pulse.setStrokeLineJoin(StrokeLineJoin.ROUND);
-    pulse.setEffect(new DropShadow(1.6, Color.web("#34e969")));
-    Rectangle stem = rect(10.2, 17.5, 3.6, 2.3, metal(), Color.TRANSPARENT, 0, 0.2);
-    Ellipse foot = new Ellipse(12.0, 20.5, 6.4, 1.2);
-    foot.setFill(metal());
-    foot.setStroke(Color.web("#607481"));
-    foot.setStrokeWidth(0.55);
-    Circle ok = jewel(19.3, 5.6, 1.4, "#edfff2", "#47cf73", "#145b35");
-    return group(stem, foot, screen, pulse, ok, glint(5.0, 5.5, 1.4));
   }
 
   private static Group labelFlow() {
@@ -363,38 +334,6 @@ final class SidebarPanelArtwork {
     nib.setStroke(Color.web("#46555e"));
     nib.setStrokeWidth(0.5);
     return group(page, fold, left, right, penBody, nib, glint(5.1, 4.0, 1.1));
-  }
-
-  private static Group settings() {
-    Rectangle chassis = rect(1.8, 3.0, 18.6, 16.9, metal(), "#354a58", 0.8, 2.4);
-    Rectangle panel = rect(3.0, 4.2, 16.2, 14.4, glass("#eafaff", "#367ba6"),
-        "#dff7ff", 0.55, 1.7);
-    panel.setEffect(new InnerShadow(1.25, Color.rgb(9, 48, 75, 0.72)));
-    Rectangle titleBar = rect(3.8, 5.0, 14.6, 2.3, enamel("#91ddff", "#2675a7"),
-        "#dff7ff", 0.35, 0.9);
-
-    Line track1 = line(5.0, 9.4, 17.2, 9.4, Color.web("#174d70"), 1.05);
-    Line track2 = line(5.0, 12.6, 17.2, 12.6, Color.web("#174d70"), 1.05);
-    Line track3 = line(5.0, 15.8, 17.2, 15.8, Color.web("#174d70"), 1.05);
-    Circle knob1 = jewel(8.0, 9.4, 1.3, "#fff7df", "#f0a74f", "#884115");
-    Circle knob2 = jewel(13.9, 12.6, 1.3, "#effff3", "#55ca78", "#17603a");
-    Circle knob3 = jewel(10.5, 15.8, 1.3, "#f1faff", "#52bce7", "#175a81");
-
-    Shape gear = new Circle(18.0, 17.0, 3.0);
-    for (int i = 0; i < 8; i++) {
-      Rectangle tooth = new Rectangle(17.1, 12.3, 1.8, 2.8);
-      tooth.getTransforms().add(new Rotate(i * 45.0, 18.0, 17.0));
-      gear = Shape.union(gear, tooth);
-    }
-    gear = Shape.subtract(gear, new Circle(18.0, 17.0, 1.45));
-    gear.setFill(metal());
-    gear.setStroke(Color.web("#354650"));
-    gear.setStrokeWidth(0.6);
-    gear.setEffect(new DropShadow(1.3, 0, 0.7, Color.rgb(0, 0, 0, 0.82)));
-    Circle gearCore = jewel(18.0, 17.0, 1.35, "#eefaff", "#4aadd8", "#174f73");
-
-    return group(chassis, panel, titleBar, track1, track2, track3, knob1, knob2, knob3,
-        gear, gearCore, glint(4.4, 4.8, 0.9));
   }
 
   private static Pane finish(Group art, double requestedSize) {

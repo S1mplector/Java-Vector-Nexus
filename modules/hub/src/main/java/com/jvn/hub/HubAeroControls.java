@@ -1,5 +1,7 @@
 package com.jvn.hub;
 
+import com.jvn.artwork.CommandIcon;
+
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.GradientPaint;
@@ -148,11 +150,11 @@ public final class HubAeroControls {
       paintButton(g2, getWidth(), getHeight(), false, active && getModel().isRollover(), active && getModel().isPressed());
       int iconSize = Math.min(getWidth(), getHeight()) * 3 / 4;
       if (iconSize > 0) {
-        HubIcon arrow = HubIcon.of(switch (direction) {
-          case SwingConstants.SOUTH -> HubIcon.Kind.ARROW_DOWN;
-          case SwingConstants.EAST -> HubIcon.Kind.ARROW_RIGHT;
-          case SwingConstants.WEST -> HubIcon.Kind.ARROW_LEFT;
-          default -> HubIcon.Kind.ARROW_UP;
+        CommandIcon arrow = CommandIcon.of(switch (direction) {
+          case SwingConstants.SOUTH -> CommandIcon.Kind.ARROW_DOWN;
+          case SwingConstants.EAST -> CommandIcon.Kind.ARROW_RIGHT;
+          case SwingConstants.WEST -> CommandIcon.Kind.ARROW_LEFT;
+          default -> CommandIcon.Kind.ARROW_UP;
         }, iconSize);
         arrow.paintIcon(this, g2, (getWidth() - iconSize) / 2, (getHeight() - iconSize) / 2);
       }

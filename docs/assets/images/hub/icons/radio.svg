@@ -10,7 +10,7 @@
                 <stop offset="1.0" stop-color="#a6bccb" stop-opacity="1.0"/>
             </radialGradient>
             <linearGradient gradientUnits="userSpaceOnUse" id="finish2" x1="0.0" x2="0.0" y1="3.0" y2="21.0">
-                <stop offset="0.0" stop-color="#ffffff" stop-opacity="0.84313726"/>
+                <stop offset="0.0" stop-color="#ffffff" stop-opacity="0.74509805"/>
                 <stop offset="0.32" stop-color="#ffffff" stop-opacity="0.24313726"/>
                 <stop offset="1.0" stop-color="#ffffff" stop-opacity="0.0"/>
             </linearGradient>
@@ -26,7 +26,7 @@
                 <stop offset="1.0" stop-color="#204866" stop-opacity="1.0"/>
             </radialGradient>
             <linearGradient gradientUnits="userSpaceOnUse" id="finish5" x1="0.0" x2="0.0" y1="6.0" y2="18.0">
-                <stop offset="0.0" stop-color="#ffffff" stop-opacity="0.84313726"/>
+                <stop offset="0.0" stop-color="#ffffff" stop-opacity="0.74509805"/>
                 <stop offset="0.32" stop-color="#ffffff" stop-opacity="0.24313726"/>
                 <stop offset="1.0" stop-color="#ffffff" stop-opacity="0.0"/>
             </linearGradient>
@@ -42,23 +42,23 @@
                 <path d="M18 12 C18 15.3137 15.3137 18 12 18 C8.6863 18 6 15.3137 6 12 C6 8.6863 8.6863 6 12 6 C15.3137 6 18 8.6863 18 12 Z"/>
             </clipPath>
         </defs>
-        <g fill="rgb(2,9,18)" fill-opacity="0.5961" stroke="rgb(2,9,18)" stroke-opacity="0.5961" text-rendering="optimizeLegibility" transform="translate(0,0.85)">
+        <g fill="rgb(0,0,0)" fill-opacity="0.6588" stroke="rgb(0,0,0)" stroke-opacity="0.6588" text-rendering="optimizeLegibility" transform="translate(0,0.95)">
             <circle cx="12" cy="12" r="9" stroke="none"/>
         </g>
-        <g fill="rgb(60,80,94)" stroke="rgb(60,80,94)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.45" text-rendering="optimizeLegibility">
+        <g fill="rgb(60,80,94)" stroke="rgb(60,80,94)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" text-rendering="optimizeLegibility">
             <circle cx="12" cy="12" fill="none" r="9"/>
             <circle cx="12" cy="12" fill="url(#finish1)" r="9" stroke="none"/>
-            <ellipse clip-path="url(#clipPath1)" cx="12" cy="1.56" fill="url(#finish2)" rx="12.96" ry="9.9" stroke="none"/>
-            <circle clip-path="url(#clipPath1)" cx="12" cy="12" fill="none" r="9" stroke="url(#finish3)"/>
+            <ellipse clip-path="url(#clipPath1)" cx="12" cy="1.29" fill="url(#finish2)" rx="12.96" ry="9.63" stroke="none"/>
+            <circle clip-path="url(#clipPath1)" cx="12" cy="12" fill="none" r="9" stroke="url(#finish3)" stroke-width="1.45"/>
         </g>
-        <g fill="rgb(2,9,18)" fill-opacity="0.5961" stroke="rgb(2,9,18)" stroke-opacity="0.5961" text-rendering="optimizeLegibility" transform="translate(0,0.85)">
+        <g fill="rgb(0,0,0)" fill-opacity="0.6588" stroke="rgb(0,0,0)" stroke-opacity="0.6588" text-rendering="optimizeLegibility" transform="translate(0,0.95)">
             <circle cx="12" cy="12" r="6" stroke="none"/>
         </g>
-        <g fill="rgb(16,43,66)" stroke="rgb(16,43,66)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.45" text-rendering="optimizeLegibility">
+        <g fill="rgb(16,43,66)" stroke="rgb(16,43,66)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" text-rendering="optimizeLegibility">
             <circle cx="12" cy="12" fill="none" r="6"/>
             <circle cx="12" cy="12" fill="url(#finish4)" r="6" stroke="none"/>
-            <ellipse clip-path="url(#clipPath2)" cx="12" cy="5.04" fill="url(#finish5)" rx="8.64" ry="6.6" stroke="none"/>
-            <circle clip-path="url(#clipPath2)" cx="12" cy="12" fill="none" r="6" stroke="url(#finish6)"/>
+            <ellipse clip-path="url(#clipPath2)" cx="12" cy="4.86" fill="url(#finish5)" rx="8.64" ry="6.42" stroke="none"/>
+            <circle clip-path="url(#clipPath2)" cx="12" cy="12" fill="none" r="6" stroke="url(#finish6)" stroke-width="1.45"/>
         </g>
     </g>
 </svg>

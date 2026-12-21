@@ -1,5 +1,7 @@
 package com.jvn.editor.ui;
 
+import com.jvn.artwork.CommandIcon;
+
 import javafx.scene.CacheHint;
 import javafx.scene.Group;
 import javafx.scene.control.ButtonBase;
@@ -112,6 +114,10 @@ public final class PuppeteerAeroIcon extends StackPane {
 
   private static @org.jspecify.annotations.Nullable Region objectArtwork(Kind kind, double size) {
     return switch (kind) {
+      case PLAY -> CommandArtwork.of(CommandIcon.Kind.PLAY, size);
+      case STOP -> CommandArtwork.of(CommandIcon.Kind.STOP, size);
+      case SAVE_CLIP -> CommandArtwork.of(CommandIcon.Kind.SAVE, size);
+      case COMPACT_EXPORT -> CommandArtwork.of(CommandIcon.Kind.EXPORT, size);
       case COPY, COPY_CODE -> SidebarToolIcon.of(SidebarToolIcon.Kind.COPY, "#6eadd5", size);
       case PASTE -> ShellFileArtwork.document(size, CssIcon.contentPaste("#c19642"));
       case HISTORY, MANAGE_EVENTS -> SidebarToolIcon.of(SidebarToolIcon.Kind.TIMELINE, "#76b7d7", size);

@@ -1,5 +1,7 @@
 package com.jvn.editor.ui;
 
+import com.jvn.artwork.CommandIcon;
+
 import javafx.scene.Node;
 import javafx.scene.control.Menu;
 import javafx.scene.image.Image;
@@ -20,7 +22,7 @@ public enum EditorMenuIcon {
     Node icon = switch (this) {
       case APPLICATION -> editorMark();
       case FILE -> ShellFileArtwork.document(SIZE, null);
-      case EDIT -> SidebarToolArtwork.freehand("#e4ac40");
+      case EDIT -> CommandArtwork.of(CommandIcon.Kind.EDIT, SIZE);
       case VIEW -> SidebarToolArtwork.show("#449bbb");
       case NAVIGATE -> SidebarToolArtwork.locate("#69acd8");
       case PROJECT -> SidebarPanelArtwork.of(AeroIcon.Kind.PROJECT, SIZE);
@@ -28,13 +30,13 @@ public enum EditorMenuIcon {
       case VNS -> SidebarToolArtwork.speech("#a88ad2");
       case ASSETS -> SidebarPanelArtwork.of(AeroIcon.Kind.ASSETS, SIZE);
       case DIAGNOSTICS -> SidebarPanelArtwork.of(AeroIcon.Kind.DIAGNOSTICS, SIZE);
-      case RUN -> AeroIcon.runProject(SIZE);
-      case BUILD -> SidebarToolArtwork.packageBox();
-      case TOOLS -> SidebarToolArtwork.spanner();
+      case RUN -> CommandArtwork.of(CommandIcon.Kind.PLAY, SIZE);
+      case BUILD -> CommandArtwork.of(CommandIcon.Kind.BUILD, SIZE);
+      case TOOLS -> CommandArtwork.of(CommandIcon.Kind.OPTIONS, SIZE);
       case VERSION_CONTROL -> SidebarPanelArtwork.of(AeroIcon.Kind.VERSION_CONTROL, SIZE);
       case WINDOW -> SidebarToolArtwork.dock("#539dcc");
-      case DEVELOPER -> SidebarPanelArtwork.of(AeroIcon.Kind.SCRIPT_EDITOR, SIZE);
-      case HELP -> AeroIcon.of(AeroIcon.Kind.HELP, SIZE);
+      case DEVELOPER -> CommandArtwork.of(CommandIcon.Kind.DEVELOPER, SIZE);
+      case HELP -> CommandArtwork.of(CommandIcon.Kind.HELP, SIZE);
     };
     icon.getStyleClass().add("editor-menu-icon");
     icon.setMouseTransparent(true);

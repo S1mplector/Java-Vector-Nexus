@@ -1,4 +1,4 @@
-package com.jvn.hub;
+package com.jvn.artwork;
 
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
@@ -19,9 +19,9 @@ import java.awt.image.BufferedImage;
 import javax.swing.AbstractButton;
 import javax.swing.Icon;
 
-/** Resolution-independent Aero artwork for Engine Hub commands, controls, and status. */
-final class HubIcon implements Icon {
-  enum Kind {
+/** Resolution-independent Aero artwork for shared Editor and Engine Hub commands, controls, and status. */
+public final class CommandIcon implements Icon {
+  public enum Kind {
     EDITOR, LAUNCHER, BUILD, SHORTCUT, UPDATE, TESTS, OPTIONS, MORE, CANCEL, QUIT,
     DEVELOPER, DEVELOPER_ACTIVE, SAFE, SAFE_ACTIVE, DIAGNOSTICS, ABOUT, DOCUMENTATION,
     PLAY, EDIT, CHECK, REFRESH, STOP, CLOSE, HELP, WARNING, ERROR, PENDING, RUNNING, IDLE,
@@ -51,16 +51,16 @@ final class HubIcon implements Icon {
   private final Kind kind;
   private final int size;
 
-  private HubIcon(Kind kind, int size) {
+  private CommandIcon(Kind kind, int size) {
     this.kind = kind;
     this.size = Math.max(1, size);
   }
 
-  static HubIcon of(Kind kind, int size) {
-    return new HubIcon(kind, size);
+  public static CommandIcon of(Kind kind, int size) {
+    return new CommandIcon(kind, size);
   }
 
-  static BufferedImage image(Kind kind, int size) {
+  public static BufferedImage image(Kind kind, int size) {
     BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
     Graphics2D g = image.createGraphics();
     try {
@@ -71,9 +71,9 @@ final class HubIcon implements Icon {
     return image;
   }
 
-  static Icon selection(boolean radio, int size) {
-    HubIcon off = of(radio ? Kind.RADIO : Kind.BOX, size);
-    HubIcon on = of(radio ? Kind.RADIO_CHECKED : Kind.BOX_CHECKED, size);
+  public static Icon selection(boolean radio, int size) {
+    CommandIcon off = of(radio ? Kind.RADIO : Kind.BOX, size);
+    CommandIcon on = of(radio ? Kind.RADIO_CHECKED : Kind.BOX_CHECKED, size);
     return new Icon() {
       @Override public int getIconWidth() { return off.getIconWidth(); }
       @Override public int getIconHeight() { return off.getIconHeight(); }
@@ -103,7 +103,7 @@ final class HubIcon implements Icon {
     }
   }
 
-  static void paintSpinner(Graphics2D source, int x, int y, int size, int phase) {
+  public static void paintSpinner(Graphics2D source, int x, int y, int size, int phase) {
     Graphics2D g = (Graphics2D) source.create();
     try {
       prepare(g, x, y, size);
@@ -179,7 +179,7 @@ final class HubIcon implements Icon {
     Path2D wave = path(3.5, 13);
     wave.curveTo(10, 14, 11, 8, 19.8, 8);
     draw(g, wave, GLINT, 1);
-    badge(g, 3.2, 3.4, 20.5, HubIcon::stylus);
+    badge(g, 3.2, 3.4, 20.5, CommandIcon::stylus);
   }
 
   private static void rocket(Graphics2D g) {
@@ -200,7 +200,11 @@ final class HubIcon implements Icon {
     draw(g, rounded(5.7, 6.5, 8.5, 5, 2), SILVER.color(), 2);
     surface(g, rounded(2, 10, 17.5, 11.2, 2), RED);
     surface(g, rounded(2, 9, 17.5, 5.2, 2), RED);
-    surface(g, rounded(8.7, 12.6, 3.6, 4, .8), SILVER);
+    line(g, RED.edge(), .85f, 3, 14.3, 18, 14.3);
+    for (int x : new int[]{5, 13}) {
+      surface(g, rounded(x, 12.6, 2.9, 4.2, .8), SILVER);
+      line(g, INK, .65f, x + .9, 15.3, x + 2, 15.3);
+    }
     surface(g, polygon(12, 7, 15, 5, 22, 16.6, 19, 18.7), GOLD);
     Path2D hammer = path(7, 8);
     hammer.quadTo(8, 4, 16, 2);
@@ -226,31 +230,32 @@ final class HubIcon implements Icon {
   }
 
   private static void transfer(Graphics2D g, boolean install) {
-    surface(g, rounded(2, 13, 20, 8, 3), SILVER);
-    surface(g, rounded(4, 14.8, 16, 4, 1.7), SCREEN);
-    filled(g, oval(17.7, 16, 1.7, 1.7), color(0xadf189));
+    surface(g, polygon(2, 15, 5, 11.8, 19, 11.8, 22, 15, 21, 20.5, 3, 20.5), SLATE);
+    surface(g, rounded(2, 14, 20, 7, 2.4), SILVER);
+    surface(g, rounded(3.6, 15.6, 16.8, 3.6, 1.7), SCREEN);
+    filled(g, oval(17.7, 16.6, 1.7, 1.7), color(0xadf189));
     surface(g, polygon(8.3, 2.1, 15.7, 2.1, 15.7, 9.5, 20, 9.5,
         12, 17.2, 4, 9.5, 8.3, 9.5), install ? BLUE : GREEN);
   }
 
   private static void refresh(Graphics2D g) {
-    arc(g, 10.7, 174, BLUE);
-    arc(g, 190.7, 174, TEAL);
-  }
-
-  private static void arc(Graphics2D g, double start, double sweep, Finish finish) {
-    Shape curve = new Arc2D.Double(4.5, 4.5, 15, 15, start, sweep - 28, Arc2D.OPEN);
-    draw(g, curve, finish.edge(), 4.6f);
-    draw(g, curve, finish.color(), 3.15f);
-    draw(g, curve, finish.shine(), 0.9f);
-    double end = Math.toRadians(start + sweep - 28);
-    double x = 12 + Math.cos(end) * 7.5;
-    double y = 12 - Math.sin(end) * 7.5;
-    Graphics2D arrow = (Graphics2D) g.create();
-    arrow.translate(x, y);
-    arrow.rotate(-end - Math.PI / 2);
-    surface(arrow, polygon(-3.6, -1.7, 4, 0, -3.6, 2.2), finish);
-    arrow.dispose();
+    // Two swept arrows with an open centre so the direction survives at menu size.
+    Path2D arrow = path(2.2, 12);
+    arrow.curveTo(2.3, 3.2, 12.5, -1.1, 19, 5.3);
+    arrow.lineTo(21.3, 3);
+    arrow.lineTo(21.3, 11);
+    arrow.lineTo(13.3, 11);
+    arrow.lineTo(16.1, 8.2);
+    arrow.curveTo(12.1, 4.2, 6.5, 6.6, 6.1, 12);
+    arrow.closePath();
+    surface(g, arrow, BLUE);
+    Graphics2D lower = (Graphics2D) g.create();
+    try {
+      lower.rotate(Math.PI, 12, 12);
+      surface(lower, arrow, TEAL);
+    } finally {
+      lower.dispose();
+    }
   }
 
   private static void clipboard(Graphics2D g) {
@@ -277,6 +282,10 @@ final class HubIcon implements Icon {
     surface(g, gear, SILVER);
     surface(g, oval(5.8, 5.8, 12.4, 12.4), SLATE);
     surface(g, oval(7.5, 7.5, 9, 9), BLUE);
+    for (int i = 0; i < 4; i++) {
+      double angle = Math.PI / 4 + i * Math.PI / 2;
+      filled(g, oval(11.45 + 5.4 * Math.cos(angle), 11.45 + 5.4 * Math.sin(angle), 1.1, 1.1), WHITE);
+    }
   }
 
   private static void more(Graphics2D g) {
@@ -402,7 +411,15 @@ final class HubIcon implements Icon {
   }
 
   private static void warning(Graphics2D g) {
-    surface(g, polygon(12, 2.5, 22, 20, 2, 20), GOLD);
+    Path2D plate = path(10.65, 3.2);
+    plate.quadTo(12, .9, 13.35, 3.2);
+    plate.lineTo(22, 18.6);
+    plate.quadTo(23.1, 20.8, 20.4, 20.8);
+    plate.lineTo(3.6, 20.8);
+    plate.quadTo(.9, 20.8, 2, 18.6);
+    plate.closePath();
+    surface(g, plate, GOLD);
+    draw(g, polygon(12, 4.8, 20.2, 19.1, 3.8, 19.1), GLINT, .65f);
     line(g, INK, 2.3f, 12, 8.4, 12, 13.3);
     filled(g, oval(10.9, 15.1, 2.2, 2.2), INK);
   }
@@ -480,7 +497,7 @@ final class HubIcon implements Icon {
 
   private static void copy(Graphics2D g) {
     surface(g, rounded(2.7, 2.7, 13.4, 16, 2), GLASS);
-    badge(g, 3.9, 3.2, 20.4, HubIcon::page);
+    badge(g, 3.9, 3.2, 20.4, CommandIcon::page);
   }
 
   private static void trash(Graphics2D g) {
@@ -530,10 +547,10 @@ final class HubIcon implements Icon {
     float center = (float) bounds.getCenterX();
     Graphics2D layer = (Graphics2D) g.create();
     try {
-      layer.translate(0, .85);
-      filled(layer, shape, new Color(2, 9, 18, 152));
-      layer.translate(0, -.85);
-      draw(layer, shape, finish.edge(), 1.45f);
+      layer.translate(0, .95);
+      filled(layer, shape, new Color(0, 0, 0, 168));
+      layer.translate(0, -.95);
+      draw(layer, shape, finish.edge(), 1.6f);
       boolean lens = shape instanceof Ellipse2D && bounds.getHeight() >= bounds.getWidth() * .8;
       if (lens) {
         // Light pools at the foot of the lens, opposite the reflected sky.
@@ -553,9 +570,9 @@ final class HubIcon implements Icon {
       double span = bounds.getWidth() * .72;
       if (finish != PAPER && height > 4) {
         layer.setPaint(new LinearGradientPaint(0, top, 0, bottom, new float[]{0, .32f, 1},
-            new Color[]{new Color(255, 255, 255, 215), new Color(255, 255, 255, 62),
+            new Color[]{new Color(255, 255, 255, 190), new Color(255, 255, 255, 62),
                 new Color(255, 255, 255, 0)}));
-        layer.fill(oval(center - span, top - height * .63, span * 2, height * 1.1));
+        layer.fill(oval(center - span, top - height * .63, span * 2, height * 1.07));
       }
       layer.setPaint(new LinearGradientPaint(0, top, 0, bottom, new float[]{0, .52f, 1},
           new Color[]{WHITE, new Color(255, 255, 255, 38), GLINT}));
@@ -572,7 +589,7 @@ final class HubIcon implements Icon {
   }
 
   private static void mark(Graphics2D g, Shape path, float width) {
-    draw(g, path, new Color(23, 40, 58, 170), width + 0.85f);
+    draw(g, path, new Color(12, 22, 30, 185), width + 1.05f);
     draw(g, path, WHITE, width);
   }
 

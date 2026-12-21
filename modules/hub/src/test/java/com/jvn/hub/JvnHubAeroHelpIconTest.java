@@ -1,5 +1,7 @@
 package com.jvn.hub;
 
+import com.jvn.artwork.CommandIcon;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -28,7 +30,7 @@ class JvnHubAeroHelpIconTest {
 
   @Test
   void helpOrbKeepsTheAeroPaletteAndQuestionHighlight() {
-    HubIcon icon = HubIcon.of(HubIcon.Kind.HELP, 64);
+    CommandIcon icon = CommandIcon.of(CommandIcon.Kind.HELP, 64);
     BufferedImage image = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
     Graphics2D graphics = image.createGraphics();
     try {

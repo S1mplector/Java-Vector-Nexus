@@ -1,5 +1,7 @@
 package com.jvn.hub;
 
+import com.jvn.artwork.CommandIcon;
+
 import com.jvn.performance.PerformanceChart;
 import com.jvn.performance.PerformanceChart.Metric;
 import java.awt.AlphaComposite;
@@ -201,8 +203,8 @@ public final class JvnHub {
     return new EmptyBorder(ui(top), ui(left), ui(bottom), ui(right));
   }
 
-  static HubIcon uiIcon(HubIcon.Kind kind, int size) {
-    return HubIcon.of(kind, ui(size));
+  static CommandIcon uiIcon(CommandIcon.Kind kind, int size) {
+    return CommandIcon.of(kind, ui(size));
   }
 
   private final Path projectRoot;
@@ -344,10 +346,10 @@ public final class JvnHub {
     HubAeroControls.installDefaults();
     UIManager.put("Panel.background", BG);
     UIManager.put("OptionPane.background", BG);
-    UIManager.put("OptionPane.informationIcon", uiIcon(HubIcon.Kind.ABOUT, 32));
-    UIManager.put("OptionPane.questionIcon", uiIcon(HubIcon.Kind.HELP, 32));
-    UIManager.put("OptionPane.warningIcon", uiIcon(HubIcon.Kind.WARNING, 32));
-    UIManager.put("OptionPane.errorIcon", uiIcon(HubIcon.Kind.ERROR, 32));
+    UIManager.put("OptionPane.informationIcon", uiIcon(CommandIcon.Kind.ABOUT, 32));
+    UIManager.put("OptionPane.questionIcon", uiIcon(CommandIcon.Kind.HELP, 32));
+    UIManager.put("OptionPane.warningIcon", uiIcon(CommandIcon.Kind.WARNING, 32));
+    UIManager.put("OptionPane.errorIcon", uiIcon(CommandIcon.Kind.ERROR, 32));
     UIManager.put("ToolTip.background", BG);
     UIManager.put("ToolTip.foreground", TEXT_SOFT);
     UIManager.put("ToolTip.border", BorderFactory.createLineBorder(BORDER_NEUTRAL));
@@ -371,7 +373,7 @@ public final class JvnHub {
     UIManager.put("Menu.foreground", TEXT_PRIMARY);
     UIManager.put("Menu.selectionBackground", SELECTION_BG);
     UIManager.put("Menu.selectionForeground", TEXT_PRIMARY);
-    UIManager.put("Menu.arrowIcon", uiIcon(HubIcon.Kind.ARROW_RIGHT, 12));
+    UIManager.put("Menu.arrowIcon", uiIcon(CommandIcon.Kind.ARROW_RIGHT, 12));
     UIManager.put("MenuItem.background", PANEL_BG);
     UIManager.put("MenuItem.foreground", TEXT_PRIMARY);
     UIManager.put("MenuItem.selectionBackground", SELECTION_BG);
@@ -382,12 +384,12 @@ public final class JvnHub {
     UIManager.put("CheckBoxMenuItem.foreground", TEXT_PRIMARY);
     UIManager.put("CheckBoxMenuItem.selectionBackground", SELECTION_BG);
     UIManager.put("CheckBoxMenuItem.selectionForeground", TEXT_PRIMARY);
-    UIManager.put("CheckBoxMenuItem.checkIcon", HubIcon.selection(false, ui(15)));
+    UIManager.put("CheckBoxMenuItem.checkIcon", CommandIcon.selection(false, ui(15)));
     UIManager.put("RadioButtonMenuItem.background", PANEL_BG);
     UIManager.put("RadioButtonMenuItem.foreground", TEXT_PRIMARY);
     UIManager.put("RadioButtonMenuItem.selectionBackground", SELECTION_BG);
     UIManager.put("RadioButtonMenuItem.selectionForeground", TEXT_PRIMARY);
-    UIManager.put("RadioButtonMenuItem.checkIcon", HubIcon.selection(true, ui(15)));
+    UIManager.put("RadioButtonMenuItem.checkIcon", CommandIcon.selection(true, ui(15)));
     UIManager.put("CheckBox.background", PANEL_BG);
     UIManager.put("CheckBox.foreground", TEXT_SOFT);
     UIManager.put("ComboBox.background", BG);
@@ -713,32 +715,32 @@ public final class JvnHub {
     file.add(hubMenuItem(
         "Show Engine Folder",
         "Reveal the active engine checkout in the system file manager.",
-        HubIcon.Kind.ABOUT,
+        CommandIcon.Kind.ABOUT,
         TEXT_SOFT,
         this::revealEngineRoot));
     file.add(hubMenuItem(
         "Show Hub Data Folder",
         "Open user-local JVN Hub state and configuration.",
-        HubIcon.Kind.OPTIONS,
+        CommandIcon.Kind.OPTIONS,
         TEXT_SOFT,
         () -> revealHubFolder("data", Paths.get(System.getProperty("user.home", "."), ".jvn"))));
     file.add(hubMenuItem(
         "Show Hub Logs",
         "Open user-local Hub logs.",
-        HubIcon.Kind.DOCUMENTATION,
+        CommandIcon.Kind.DOCUMENTATION,
         TEXT_SOFT,
         () -> revealHubFolder("logs", Paths.get(System.getProperty("user.home", "."), ".jvn", "logs"))));
     file.add(hubMenuItem(
         "Copy Engine Path",
         "Copy the active engine root to the clipboard.",
-        HubIcon.Kind.CHECK,
+        CommandIcon.Kind.CHECK,
         TEXT_SOFT,
         this::copyEngineRootPath));
     file.addSeparator();
     file.add(withAccelerator(hubMenuItem(
         "Quit Engine Hub",
         "Close the Hub after confirming any running task.",
-        HubIcon.Kind.CLOSE,
+        CommandIcon.Kind.CLOSE,
         TEXT_SOFT,
         this::confirmAndExit), KeyEvent.VK_Q, menuShortcutMask()));
 
@@ -749,26 +751,26 @@ public final class JvnHub {
     engine.add(hubMenuItem(
         "Module Inventory",
         "List every configured JVN module.",
-        HubIcon.Kind.ABOUT,
+        CommandIcon.Kind.ABOUT,
         ACCENT_NEUTRAL,
         this::showModuleInventory));
     engine.add(hubMenuItem(
         "Engine Configuration",
         "Inspect toolchain, JavaFX, cache, and build settings.",
-        HubIcon.Kind.OPTIONS,
+        CommandIcon.Kind.OPTIONS,
         ACCENT_NEUTRAL,
         this::showEngineConfiguration));
     engine.addSeparator();
     engine.add(hubMenuItem(
         "Open gradle.properties",
         "Edit the root Gradle configuration file.",
-        HubIcon.Kind.EDIT,
+        CommandIcon.Kind.EDIT,
         ACCENT_NEUTRAL,
         this::openEngineConfiguration));
     engine.add(hubMenuItem(
         "Copy Environment Summary",
         "Copy a support-ready engine and host summary.",
-        HubIcon.Kind.CHECK,
+        CommandIcon.Kind.CHECK,
         ACCENT_NEUTRAL,
         this::copyEngineEnvironmentSummary));
     engine.addSeparator();
@@ -781,20 +783,20 @@ public final class JvnHub {
     plugins.add(hubMenuItem(
         "Manage Plugins…",
         "Inspect installed plugin bundles, verify their manifests and entrypoints, or load a verified JAR.",
-        HubIcon.Kind.DIAGNOSTICS,
+        CommandIcon.Kind.DIAGNOSTICS,
         ACCENT_DEV,
         this::showPluginManager));
     plugins.add(hubMenuItem(
         "Open User Plugin Folder",
         "Open the user-wide plugin folder used by every JVN project.",
-        HubIcon.Kind.ABOUT,
+        CommandIcon.Kind.ABOUT,
         ACCENT_DEV,
         () -> revealHubFolder("plugins", Paths.get(System.getProperty("user.home", "."), ".jvn", "plugins"))));
     if (projectRoot != null) {
       plugins.add(hubMenuItem(
           "Open Project Plugin Folder",
           "Open this project’s plugin folder.",
-          HubIcon.Kind.ABOUT,
+          CommandIcon.Kind.ABOUT,
           ACCENT_DEV,
           () -> revealHubFolder("project plugins", projectRoot.resolve("plugins"))));
     }
@@ -803,7 +805,7 @@ public final class JvnHub {
     engine.add(withAccelerator(hubMenuItem(
         "Refresh Engine Metadata",
         "Reload the engine version, rendering preferences, and menu status.",
-        HubIcon.Kind.REFRESH,
+        CommandIcon.Kind.REFRESH,
         ACCENT_NEUTRAL,
         this::refreshFromDisk), KeyEvent.VK_F5, 0));
 
@@ -816,7 +818,7 @@ public final class JvnHub {
     JMenuItem compileAll = hubMenuItem(
         "Compile All Modules",
         "Compile the complete workspace without packaging outputs.",
-        HubIcon.Kind.BUILD,
+        CommandIcon.Kind.BUILD,
         ACCENT_GREEN,
         () -> guardedRun("Compile All Modules", () -> runGradle("compileAll", "Compile All Modules")));
     compileAll.setEnabled(!busy);
@@ -824,7 +826,7 @@ public final class JvnHub {
     JMenuItem buildAll = hubMenuItem(
         "Build All Modules",
         "Run the full workspace build.",
-        HubIcon.Kind.LAUNCHER,
+        CommandIcon.Kind.LAUNCHER,
         ACCENT_GREEN,
         () -> clickIfAvailable(buildAllButton));
     buildAll.setEnabled(!busy);
@@ -832,7 +834,7 @@ public final class JvnHub {
     JMenuItem quickCheck = hubMenuItem(
         "Quick Verification",
         "Run the fast engine verification path.",
-        HubIcon.Kind.CHECK,
+        CommandIcon.Kind.CHECK,
         ACCENT_GREEN,
         () -> guardedRun("Quick Verification", () -> runGradle("quickCheck", "Quick Verification")));
     quickCheck.setEnabled(!busy);
@@ -840,7 +842,7 @@ public final class JvnHub {
     JMenuItem tests = hubMenuItem(
         "Run Test Suite",
         "Execute the complete automated test suite.",
-        HubIcon.Kind.DIAGNOSTICS,
+        CommandIcon.Kind.DIAGNOSTICS,
         ACCENT_GREEN,
         () -> clickIfAvailable(runTestsButton));
     tests.setEnabled(!busy);
@@ -849,13 +851,13 @@ public final class JvnHub {
     build.add(hubMenuItem(
         "Gradle Options",
         "Configure diagnostic and dependency flags used in Developer Mode.",
-        HubIcon.Kind.OPTIONS,
+        CommandIcon.Kind.OPTIONS,
         ACCENT_GREEN,
         this::showGradleOptionsDialog));
     JMenuItem shortcuts = hubMenuItem(
         "Install Platform Shortcuts",
         "Create native desktop and application-menu launchers.",
-        HubIcon.Kind.SHORTCUT,
+        CommandIcon.Kind.SHORTCUT,
         ACCENT_GREEN,
         () -> clickIfAvailable(buildShortcutsButton));
     shortcuts.setEnabled(!busy);
@@ -867,7 +869,7 @@ public final class JvnHub {
     JMenuItem checkUpdates = hubMenuItem(
         "Check for Engine Updates",
         "Fetch and compare the local checkout with origin/stable.",
-        HubIcon.Kind.REFRESH,
+        CommandIcon.Kind.REFRESH,
         ACCENT_MAINTENANCE,
         () -> checkIncomingUpdates(true));
     checkUpdates.setEnabled(!busy && !updateCheckRunning.get());
@@ -875,7 +877,7 @@ public final class JvnHub {
     JMenuItem update = hubMenuItem(
         "Update from Stable",
         "Run the guarded stable update and recovery flow.",
-        HubIcon.Kind.LAUNCHER,
+        CommandIcon.Kind.LAUNCHER,
         ACCENT_MAINTENANCE,
         () -> clickIfAvailable(updateEngineButton));
     update.setEnabled(!busy);
@@ -884,13 +886,13 @@ public final class JvnHub {
     sourceControl.add(hubMenuItem(
         "Open GitHub Repository",
         "Open the JVN source repository in a browser.",
-        HubIcon.Kind.DOCUMENTATION,
+        CommandIcon.Kind.DOCUMENTATION,
         ACCENT_MAINTENANCE,
         this::openSourceRepository));
     sourceControl.add(hubMenuItem(
         "Copy Current Branch",
         "Copy the active Git branch name.",
-        HubIcon.Kind.CHECK,
+        CommandIcon.Kind.CHECK,
         ACCENT_MAINTENANCE,
         this::copyCurrentBranch));
 
@@ -906,26 +908,26 @@ public final class JvnHub {
     tools.addSeparator();
     JMenu checks = hubMenu("Build & Verify", ACCENT_TOOLS);
     JMenuItem toolsQuickCheck = hubMenuItem("Quick Verification", "Compile all modules and run the core/runtime tests.",
-        HubIcon.Kind.DIAGNOSTICS, ACCENT_TOOLS, () -> runGradle("quickCheck", "Quick Verification"));
+        CommandIcon.Kind.DIAGNOSTICS, ACCENT_TOOLS, () -> runGradle("quickCheck", "Quick Verification"));
     toolsQuickCheck.setEnabled(!busy);
     checks.add(toolsQuickCheck);
     JMenuItem prepareEditor = hubMenuItem("Prepare Editor Launch", "Compile the editor and refresh its direct-launch cache.",
-        HubIcon.Kind.REFRESH, ACCENT_TOOLS, () -> runGradle(":editor:prepareFastLaunch", "Prepare Editor Launch"));
+        CommandIcon.Kind.REFRESH, ACCENT_TOOLS, () -> runGradle(":editor:prepareFastLaunch", "Prepare Editor Launch"));
     prepareEditor.setEnabled(!busy);
     checks.add(prepareEditor);
     tools.add(checks);
     JMenu profiling = hubMenu("Performance & Recordings", ACCENT_TOOLS);
     JMenuItem record = hubMenuItem("Record Editor Session (JFR)",
         "Record CPU, memory allocation, and garbage collection; close the editor to finish the recording.",
-        HubIcon.Kind.PLAY, ACCENT_TOOLS, () -> guardedRun("Profile Editor", this::runProfiledEditor));
+        CommandIcon.Kind.PLAY, ACCENT_TOOLS, () -> guardedRun("Profile Editor", this::runProfiledEditor));
     record.setEnabled(!busy);
     profiling.add(record);
     profiling.add(hubMenuItem("Open Recordings Folder", "Open saved Java Flight Recorder sessions.",
-        HubIcon.Kind.DOCUMENTATION, ACCENT_TOOLS, () -> revealHubFolder("recordings",
+        CommandIcon.Kind.DOCUMENTATION, ACCENT_TOOLS, () -> revealHubFolder("recordings",
             RenderPipelineSettings.profileDirectory(System.getProperty("os.name", ""),
                 Path.of(System.getProperty("user.home", ".")), System.getenv()))));
     profiling.add(hubMenuItem("Copy Performance Setup", "Copy renderer, preview budget, and JVM settings for comparison.",
-        HubIcon.Kind.CHECK, ACCENT_TOOLS, () -> {
+        CommandIcon.Kind.CHECK, ACCENT_TOOLS, () -> {
           Toolkit.getDefaultToolkit().getSystemClipboard().setContents(
               new StringSelection(renderPipelineSummary() + "\nApplication JVM: " + jvmLaunchSettings.summary()), null);
           setStatus("Performance setup copied", ACCENT_TOOLS);
@@ -934,32 +936,32 @@ public final class JvnHub {
     tools.add(hubMenuItem(
         "JVM Memory Settings...",
         "Set real heap, garbage collector, and out-of-memory options for managed application launches.",
-        HubIcon.Kind.OPTIONS,
+        CommandIcon.Kind.OPTIONS,
         ACCENT_TOOLS,
         this::showJvmMemorySettingsDialog));
     tools.add(hubMenuItem(
         "Run Diagnostics",
         "Run lightweight workspace, toolchain, and repository checks.",
-        HubIcon.Kind.DIAGNOSTICS,
+        CommandIcon.Kind.DIAGNOSTICS,
         ACCENT_TOOLS,
         this::showDiagnosticsReport));
     tools.add(hubMenuItem(
         "Show Hub Data Folder",
         "Open user-local Hub state.",
-        HubIcon.Kind.OPTIONS,
+        CommandIcon.Kind.OPTIONS,
         ACCENT_TOOLS,
         () -> revealHubFolder("data", Paths.get(System.getProperty("user.home", "."), ".jvn"))));
     tools.add(hubMenuItem(
         "Show Hub Logs",
         "Open Hub process and recovery logs.",
-        HubIcon.Kind.DOCUMENTATION,
+        CommandIcon.Kind.DOCUMENTATION,
         ACCENT_TOOLS,
         () -> revealHubFolder("logs", Paths.get(System.getProperty("user.home", "."), ".jvn", "logs"))));
     tools.addSeparator();
     JMenuItem cancel = hubMenuItem(
         "Cancel Running Task",
         busy ? "Stop the active Hub-managed process." : "No Hub-managed process is running.",
-        HubIcon.Kind.STOP,
+        CommandIcon.Kind.STOP,
         ACCENT_ERROR,
         this::cancelRunning);
     cancel.setEnabled(busy);
@@ -1026,20 +1028,20 @@ public final class JvnHub {
     help.add(hubMenuItem(
         "Documentation",
         "Open the public JVN documentation website.",
-        HubIcon.Kind.DOCUMENTATION,
+        CommandIcon.Kind.DOCUMENTATION,
         TEXT_SOFT,
         this::openDocumentationWebsite));
     help.add(hubMenuItem(
         "License & Terms",
         "Review terms, record acceptance, and export a local receipt.",
-        HubIcon.Kind.ABOUT,
+        CommandIcon.Kind.ABOUT,
         TEXT_SOFT,
         () -> LicenseAcceptanceDialog.show(frame, version)));
     help.addSeparator();
     help.add(hubMenuItem(
         "About Engine Hub",
         "Show version, revision, install, Java, OS, and display details.",
-        HubIcon.Kind.ABOUT,
+        CommandIcon.Kind.ABOUT,
         TEXT_SOFT,
         this::showAboutReport));
 
@@ -1079,7 +1081,7 @@ public final class JvnHub {
     JMenuItem compile = hubMenuItem(
         "Compile All Modules",
         "Compile the workspace with Developer Mode launch flags.",
-        HubIcon.Kind.BUILD,
+        CommandIcon.Kind.BUILD,
         ACCENT_DEV,
         () -> guardedRun("Compile All Modules", () -> runGradle("compileAll", "Compile All Modules")));
     compile.setEnabled(!busy);
@@ -1087,7 +1089,7 @@ public final class JvnHub {
     JMenuItem verify = hubMenuItem(
         "Quick Verification",
         "Run the fast engineering verification path.",
-        HubIcon.Kind.CHECK,
+        CommandIcon.Kind.CHECK,
         ACCENT_DEV,
         () -> guardedRun("Quick Verification", () -> runGradle("quickCheck", "Quick Verification")));
     verify.setEnabled(!busy);
@@ -1095,7 +1097,7 @@ public final class JvnHub {
     JMenuItem tests = hubMenuItem(
         "Run Full Test Suite",
         "Execute every automated test.",
-        HubIcon.Kind.DIAGNOSTICS,
+        CommandIcon.Kind.DIAGNOSTICS,
         ACCENT_DEV,
         () -> clickIfAvailable(runTestsButton));
     tests.setEnabled(!busy);
@@ -1104,13 +1106,13 @@ public final class JvnHub {
     developer.add(hubMenuItem(
         "Configure Gradle",
         "Configure stacktraces, logging, dependency, cache, daemon, and custom flags.",
-        HubIcon.Kind.OPTIONS,
+        CommandIcon.Kind.OPTIONS,
         ACCENT_DEV,
         this::showGradleOptionsDialog));
     developer.add(hubMenuItem(
         "Inspect Engine Diagnostics",
         "Run the Hub health report.",
-        HubIcon.Kind.DIAGNOSTICS,
+        CommandIcon.Kind.DIAGNOSTICS,
         ACCENT_DEV,
         this::showDiagnosticsReport));
     return developer;
@@ -1127,7 +1129,7 @@ public final class JvnHub {
     JMenuItem runEditor = hubMenuItem(
         "Run Editor with Guardrails",
         "Launch the editor with safe-mode flags.",
-        HubIcon.Kind.SAFE,
+        CommandIcon.Kind.SAFE,
         ACCENT_SAFE,
         () -> clickIfAvailable(runEditorButton));
     runEditor.setEnabled(!busy);
@@ -1135,7 +1137,7 @@ public final class JvnHub {
     JMenuItem update = hubMenuItem(
         "Update Stable with Recovery",
         "Update with autostash and interrupted-operation recovery.",
-        HubIcon.Kind.REFRESH,
+        CommandIcon.Kind.REFRESH,
         ACCENT_SAFE,
         () -> clickIfAvailable(updateEngineButton));
     update.setEnabled(!busy);
@@ -1144,19 +1146,19 @@ public final class JvnHub {
     safe.add(hubMenuItem(
         "Recheck Workspace Health",
         "Run workspace and repository diagnostics.",
-        HubIcon.Kind.DIAGNOSTICS,
+        CommandIcon.Kind.DIAGNOSTICS,
         ACCENT_SAFE,
         this::showDiagnosticsReport));
     safe.add(hubMenuItem(
         "Open Recovery Logs",
         "Open update and process recovery logs.",
-        HubIcon.Kind.DOCUMENTATION,
+        CommandIcon.Kind.DOCUMENTATION,
         ACCENT_SAFE,
         () -> revealHubFolder("logs", Paths.get(System.getProperty("user.home", "."), ".jvn", "logs"))));
     JMenuItem cancel = hubMenuItem(
         "Cancel Running Task",
         busy ? "Stop the active safe-mode process." : "No Hub-managed process is running.",
-        HubIcon.Kind.STOP,
+        CommandIcon.Kind.STOP,
         ACCENT_ERROR,
         this::cancelRunning);
     cancel.setEnabled(busy);
@@ -1304,13 +1306,13 @@ public final class JvnHub {
     diagnostics.add(hubMenuItem(
         "Open Render Graph Viewer...",
         "View, refresh, copy, or clear the latest captured JavaFX render tree.",
-        HubIcon.Kind.ABOUT,
+        CommandIcon.Kind.ABOUT,
         ACCENT_RENDER,
         this::showRenderGraphViewer));
     JMenuItem profileEditor = hubMenuItem(
         "Launch Editor with Java Flight Recorder...",
         "Record CPU, allocation, GC, and JavaFX submission activity while using the selected GPU pipeline.",
-        HubIcon.Kind.PLAY,
+        CommandIcon.Kind.PLAY,
         ACCENT_RENDER,
         () -> guardedRun("Profile Editor", this::runProfiledEditor));
     profileEditor.setEnabled(!busy);
@@ -1320,7 +1322,7 @@ public final class JvnHub {
         renderPipelineOptions.diagnosticsEnabled()
             ? "Turn off every performance-sensitive render overlay and log."
             : "No render diagnostics are currently active.",
-        HubIcon.Kind.STOP,
+        CommandIcon.Kind.STOP,
         ACCENT_RENDER,
         this::disableRenderDiagnostics);
     disableDiagnostics.setEnabled(renderPipelineOptions.diagnosticsEnabled());
@@ -1344,38 +1346,38 @@ public final class JvnHub {
     JMenuItem launch = hubMenuItem(
         "Launch Editor with This Pipeline",
         "Start the editor with the selected pipeline and tuning options.",
-        HubIcon.Kind.PLAY,
+        CommandIcon.Kind.PLAY,
         ACCENT_RENDER,
         () -> clickIfAvailable(runEditorButton));
     launch.setEnabled(!busy);
     render.add(launch);
     JMenuItem probe = hubMenuItem("Check Actual Renderer", "Start JavaFX briefly and report the initialized backend in the console.",
-        HubIcon.Kind.DIAGNOSTICS, ACCENT_RENDER, () -> runGradle(":editor:probeGraphics", "Check Actual Renderer"));
+        CommandIcon.Kind.DIAGNOSTICS, ACCENT_RENDER, () -> runGradle(":editor:probeGraphics", "Check Actual Renderer"));
     probe.setEnabled(!busy);
     render.add(probe);
     render.add(hubMenuItem(
         "Inspect Render Stack...",
         "Show the selected backends, active tuning, and host graphics environment.",
-        HubIcon.Kind.ABOUT,
+        CommandIcon.Kind.ABOUT,
         ACCENT_RENDER,
         this::showRenderPipelineReport));
     render.add(hubMenuItem(
         "Copy Render Stack Summary",
         "Copy a support-ready rendering report.",
-        HubIcon.Kind.CHECK,
+        CommandIcon.Kind.CHECK,
         ACCENT_RENDER,
         this::copyRenderPipelineSummary));
     render.addSeparator();
     render.add(hubMenuItem(
         "Open Render Pipeline Settings",
         "Edit the persisted rendering preferences file.",
-        HubIcon.Kind.EDIT,
+        CommandIcon.Kind.EDIT,
         ACCENT_RENDER,
         this::openRenderPipelinePreferences));
     render.add(hubMenuItem(
         "Reset All Rendering Defaults",
         "Restore adaptive selection and all recommended performance settings.",
-        HubIcon.Kind.REFRESH,
+        CommandIcon.Kind.REFRESH,
         ACCENT_RENDER,
         this::resetRenderPipelineDefaults));
     return render;
@@ -1429,7 +1431,7 @@ public final class JvnHub {
     JMenuItem custom = hubMenuItem(
         "Custom Scale...",
         "Enter a fixed Hub scale from 75% through 185%.",
-        HubIcon.Kind.OPTIONS,
+        CommandIcon.Kind.OPTIONS,
         TEXT_SOFT,
         this::showCustomUiScaleDialog);
     custom.setEnabled(runningProcess.get() == null);
@@ -1483,7 +1485,7 @@ public final class JvnHub {
     size.add(hubMenuItem(
         "Custom Size...",
         "Enter any Project Explorer icon size from 12 through 28 pixels.",
-        HubIcon.Kind.OPTIONS,
+        CommandIcon.Kind.OPTIONS,
         ACCENT_GREEN,
         this::showProjectIconThemeDialog));
     icons.add(size);
@@ -1543,19 +1545,19 @@ public final class JvnHub {
     icons.add(hubMenuItem(
         "Configure and Preview...",
         "Open the complete Project Explorer icon-theme configuration and live preview.",
-        HubIcon.Kind.OPTIONS,
+        CommandIcon.Kind.OPTIONS,
         ACCENT_GREEN,
         this::showProjectIconThemeDialog));
     icons.add(hubMenuItem(
         "Open Settings File",
         "Open the shared project-icons.properties file used by the editor.",
-        HubIcon.Kind.EDIT,
+        CommandIcon.Kind.EDIT,
         ACCENT_GREEN,
         this::openProjectIconSettingsFile));
     icons.add(hubMenuItem(
         "Restore Icon Defaults",
         "Follow the desktop theme at 18 px with semantic icons and safe fallbacks.",
-        HubIcon.Kind.REFRESH,
+        CommandIcon.Kind.REFRESH,
         ACCENT_GREEN,
         this::resetProjectIconOptions));
     return icons;
@@ -1727,7 +1729,7 @@ public final class JvnHub {
 
     FlatButton reset = new FlatButton(
         "Defaults",
-        uiIcon(HubIcon.Kind.REFRESH, 14),
+        uiIcon(CommandIcon.Kind.REFRESH, 14),
         TEXT_SOFT);
     reset.addActionListener(e -> {
       ProjectIconThemeSettings.Options defaults = ProjectIconThemeSettings.Options.defaults();
@@ -1744,13 +1746,13 @@ public final class JvnHub {
 
     FlatButton cancel = new FlatButton(
         "Cancel",
-        uiIcon(HubIcon.Kind.CLOSE, 14),
+        uiIcon(CommandIcon.Kind.CLOSE, 14),
         TEXT_SOFT);
     cancel.addActionListener(e -> dialog.dispose());
 
     FlatButton apply = new FlatButton(
         "Apply Icon Theme",
-        uiIcon(HubIcon.Kind.CHECK, 14),
+        uiIcon(CommandIcon.Kind.CHECK, 14),
         ACCENT_GREEN);
     apply.addActionListener(e -> {
       ProjectIconThemeSettings.Options requested = projectIconOptionsFromControls(
@@ -1846,10 +1848,10 @@ public final class JvnHub {
       ProjectIconThemeSettings.Options options) {
     preview.removeAll();
     List<ProjectIconPreview> samples = List.of(
-        new ProjectIconPreview("Folder", List.of("folder-pictures", "folder"), HubIcon.Kind.FOLDER),
-        new ProjectIconPreview("Java", List.of("text-x-java-source", "text-x-generic"), HubIcon.Kind.JAVA),
-        new ProjectIconPreview("Image", List.of("image-x-generic", "text-x-generic"), HubIcon.Kind.IMAGE),
-        new ProjectIconPreview("Script", List.of("text-x-script", "text-x-generic"), HubIcon.Kind.DOCUMENT));
+        new ProjectIconPreview("Folder", List.of("folder-pictures", "folder"), CommandIcon.Kind.FOLDER),
+        new ProjectIconPreview("Java", List.of("text-x-java-source", "text-x-generic"), CommandIcon.Kind.JAVA),
+        new ProjectIconPreview("Image", List.of("image-x-generic", "text-x-generic"), CommandIcon.Kind.IMAGE),
+        new ProjectIconPreview("Script", List.of("text-x-script", "text-x-generic"), CommandIcon.Kind.DOCUMENT));
     int resolved = 0;
     for (ProjectIconPreview sample : samples) {
       JLabel tile = new JLabel(sample.label(), SwingConstants.CENTER);
@@ -1932,7 +1934,7 @@ public final class JvnHub {
     }
   }
 
-  private record ProjectIconPreview(String label, List<String> names, HubIcon.Kind fallback) {}
+  private record ProjectIconPreview(String label, List<String> names, CommandIcon.Kind fallback) {}
 
   private void addScaleChoice(JMenu menu, ButtonGroup choices, String label, double value, boolean selected) {
     JRadioButtonMenuItem item = new HelpRadioButtonMenuItem(label, selected);
@@ -2008,13 +2010,13 @@ public final class JvnHub {
 
     FlatButton cancel = new FlatButton(
         "Cancel",
-        uiIcon(HubIcon.Kind.CLOSE, 14),
+        uiIcon(CommandIcon.Kind.CLOSE, 14),
         TEXT_SOFT);
     cancel.addActionListener(e -> dialog.dispose());
 
     FlatButton apply = new FlatButton(
         "Apply Scale",
-        uiIcon(HubIcon.Kind.CHECK, 14),
+        uiIcon(CommandIcon.Kind.CHECK, 14),
         ACCENT_NEUTRAL);
     apply.addActionListener(e -> {
       double scale = parseCustomUiScale(input.getText());
@@ -2142,7 +2144,7 @@ public final class JvnHub {
   private static JMenuItem hubMenuItem(
       String text,
       String tooltip,
-      HubIcon.Kind iconKind,
+      CommandIcon.Kind iconKind,
       Color accent,
       Runnable action) {
     JMenuItem item = new HelpMenuItem(text);
@@ -2222,7 +2224,7 @@ public final class JvnHub {
 
   private static void paintContextHelpIndicator(JMenuItem item, Graphics graphics) {
     if (!hasContextHelp(item)) return;
-    Icon icon = uiIcon(HubIcon.Kind.HELP, 16);
+    Icon icon = uiIcon(CommandIcon.Kind.HELP, 16);
     int trailing = ui(7);
     if (item instanceof JMenu) trailing += ui(13);
     KeyStroke accelerator = item.getAccelerator();
@@ -2354,7 +2356,7 @@ public final class JvnHub {
   }
 
   private static final class HubToolTip extends JToolTip {
-    private final Icon helpIcon = uiIcon(HubIcon.Kind.HELP, 18);
+    private final Icon helpIcon = uiIcon(CommandIcon.Kind.HELP, 18);
 
     HubToolTip(JComponent owner) {
       setComponent(owner);
@@ -2415,19 +2417,19 @@ public final class JvnHub {
     actionButtons.add(safeModeButton);
 
     diagnosticsButton = new HeaderIconButton(
-        uiIcon(HubIcon.Kind.DIAGNOSTICS, 24),
+        uiIcon(CommandIcon.Kind.DIAGNOSTICS, 24),
         "Diagnostics — run a lightweight health check");
     diagnosticsButton.addActionListener(e -> showDiagnosticsReport());
     actionButtons.add(diagnosticsButton);
 
     aboutButton = new HeaderIconButton(
-        uiIcon(HubIcon.Kind.ABOUT, 24),
+        uiIcon(CommandIcon.Kind.ABOUT, 24),
         "About — version and install details");
     aboutButton.addActionListener(e -> showAboutReport());
     actionButtons.add(aboutButton);
 
     documentationButton = new HeaderIconButton(
-        uiIcon(HubIcon.Kind.DOCUMENTATION, 24),
+        uiIcon(CommandIcon.Kind.DOCUMENTATION, 24),
         "Documentation — open the documentation website");
     documentationButton.addActionListener(e -> openDocumentationWebsite());
     actionButtons.add(documentationButton);
@@ -2457,22 +2459,22 @@ public final class JvnHub {
     actionGrid.setOpaque(false);
 
     runEditorButton = makeAction("Run Editor", "Launch the full JVN editor.",
-        HubIcon.Kind.EDITOR, null, () -> guardedRun("Run Editor", () -> runFastApp("editor", "Run Editor")));
+        CommandIcon.Kind.EDITOR, null, () -> guardedRun("Run Editor", () -> runFastApp("editor", "Run Editor")));
 
     buildAllButton = makeAction("Build All", "Compile every module.",
-        HubIcon.Kind.BUILD, null, () -> guardedRun("Build All", () -> runGradle("build", "Build All")));
+        CommandIcon.Kind.BUILD, null, () -> guardedRun("Build All", () -> runGradle("build", "Build All")));
 
     runTestsButton = makeAction("Run Tests", "Developer Mode: execute the full test suite.",
-        HubIcon.Kind.TESTS, ACCENT_DEV, () -> runGradle("test", "Run Tests"));
+        CommandIcon.Kind.TESTS, ACCENT_DEV, () -> runGradle("test", "Run Tests"));
 
     gradleOptionsButton = makeAction("Gradle Options", "Developer Mode: configure Gradle flags for hub actions.",
-        HubIcon.Kind.OPTIONS, ACCENT_DEV, this::showGradleOptionsDialog);
+        CommandIcon.Kind.OPTIONS, ACCENT_DEV, this::showGradleOptionsDialog);
 
     buildShortcutsButton = makeAction("Build Shortcuts", "Install Start Menu / Applications shortcuts for this OS.",
-        HubIcon.Kind.SHORTCUT, null, () -> guardedRun("Build Shortcuts", this::installShortcuts));
+        CommandIcon.Kind.SHORTCUT, null, () -> guardedRun("Build Shortcuts", this::installShortcuts));
 
     updateEngineButton = new UpdateEngineButton("Update Engine",
-        uiIcon(HubIcon.Kind.UPDATE, 26));
+        uiIcon(CommandIcon.Kind.UPDATE, 26));
     updateEngineButton.setToolTipText("git pull --rebase " + ENGINE_UPDATE_REMOTE + " " + ENGINE_UPDATE_BRANCH);
     updateEngineButton.addActionListener(e -> updateEngine());
     actionButtons.add(updateEngineButton);
@@ -2586,15 +2588,15 @@ public final class JvnHub {
     JLabel version = footerLabel(VERSION, TEXT_SOFT);
 
     FlatButton cancel = new FlatButton("Cancel",
-        uiIcon(HubIcon.Kind.CANCEL, 18), ACCENT_ERROR);
+        uiIcon(CommandIcon.Kind.CANCEL, 18), ACCENT_ERROR);
     cancel.addActionListener(e -> cancelRunning());
 
     FlatButton quit = new FlatButton("Quit",
-        uiIcon(HubIcon.Kind.QUIT, 18), null);
+        uiIcon(CommandIcon.Kind.QUIT, 18), null);
     quit.addActionListener(e -> confirmAndExit());
 
     FlatButton more = new FlatButton("More",
-        uiIcon(HubIcon.Kind.MORE, 18), null);
+        uiIcon(CommandIcon.Kind.MORE, 18), null);
     more.addActionListener(e -> showFooterMenu(more));
 
     JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, ui(6), 0));
@@ -2676,14 +2678,14 @@ public final class JvnHub {
     menu.add(popupItem(
         "Run Editor",
         "Launch the JVN editor from this workspace.",
-        HubIcon.Kind.PLAY,
+        CommandIcon.Kind.PLAY,
         ACCENT_TOOLS,
         !busy,
         () -> clickIfAvailable(runEditorButton)));
     menu.add(popupItem(
         "Build All",
         "Run the complete workspace build.",
-        HubIcon.Kind.BUILD,
+        CommandIcon.Kind.BUILD,
         ACCENT_GREEN,
         !busy,
         () -> clickIfAvailable(buildAllButton)));
@@ -2691,21 +2693,21 @@ public final class JvnHub {
     menu.add(popupItem(
         "Update Engine",
         "Update this checkout from the stable branch.",
-        HubIcon.Kind.REFRESH,
+        CommandIcon.Kind.REFRESH,
         ACCENT_MAINTENANCE,
         !busy,
         this::updateEngine));
     menu.add(popupItem(
         "Diagnostics",
         "Run the Hub health report.",
-        HubIcon.Kind.DIAGNOSTICS,
+        CommandIcon.Kind.DIAGNOSTICS,
         ACCENT_TOOLS,
         true,
         this::showDiagnosticsReport));
     menu.add(popupItem(
         "Documentation Website",
         "Open the public JVN documentation.",
-        HubIcon.Kind.DOCUMENTATION,
+        CommandIcon.Kind.DOCUMENTATION,
         TEXT_SOFT,
         true,
         this::openDocumentationWebsite));
@@ -2713,14 +2715,14 @@ public final class JvnHub {
     menu.add(popupItem(
         "Reveal Engine Root",
         "Open the active checkout in the system file manager.",
-        HubIcon.Kind.ABOUT,
+        CommandIcon.Kind.ABOUT,
         TEXT_SOFT,
         true,
         this::revealEngineRoot));
     menu.add(popupItem(
         "Copy Engine Root Path",
         "Copy the active checkout path.",
-        HubIcon.Kind.CHECK,
+        CommandIcon.Kind.CHECK,
         TEXT_SOFT,
         true,
         this::copyEngineRootPath));
@@ -2728,14 +2730,14 @@ public final class JvnHub {
     menu.add(popupItem(
         "Cancel Running Task",
         busy ? "Stop the active Hub-managed process." : "No Hub-managed process is running.",
-        HubIcon.Kind.STOP,
+        CommandIcon.Kind.STOP,
         ACCENT_ERROR,
         busy,
         this::cancelRunning));
     menu.add(popupItem(
         "Quit Hub",
         "Close the Engine Hub after confirming any active task.",
-        HubIcon.Kind.CLOSE,
+        CommandIcon.Kind.CLOSE,
         TEXT_SOFT,
         true,
         this::confirmAndExit));
@@ -2744,7 +2746,7 @@ public final class JvnHub {
   private JMenuItem popupItem(
       String label,
       String tooltip,
-      HubIcon.Kind iconKind,
+      CommandIcon.Kind iconKind,
       Color accent,
       boolean enabled,
       Runnable action) {
@@ -3378,14 +3380,14 @@ public final class JvnHub {
 
     FlatButton launch = new FlatButton(
         "Launch Editor",
-        uiIcon(HubIcon.Kind.PLAY, 14),
+        uiIcon(CommandIcon.Kind.PLAY, 14),
         ACCENT_RENDER);
     launch.setToolTipText("Launch the editor with the current Render Pipeline settings.");
     launch.addActionListener(e -> clickIfAvailable(runEditorButton));
 
     FlatButton copy = new FlatButton(
         "Copy Graph",
-        uiIcon(HubIcon.Kind.CHECK, 14),
+        uiIcon(CommandIcon.Kind.CHECK, 14),
         TEXT_SOFT);
     copy.addActionListener(e -> {
       String graph = renderGraphCapture.snapshot().graph();
@@ -3396,13 +3398,13 @@ public final class JvnHub {
 
     FlatButton clear = new FlatButton(
         "Clear",
-        uiIcon(HubIcon.Kind.CLOSE, 14),
+        uiIcon(CommandIcon.Kind.CLOSE, 14),
         TEXT_SOFT);
     clear.addActionListener(e -> renderGraphCapture.clear());
 
     FlatButton close = new FlatButton(
         "Close",
-        uiIcon(HubIcon.Kind.CLOSE, 14),
+        uiIcon(CommandIcon.Kind.CLOSE, 14),
         TEXT_PRIMARY);
     close.addActionListener(e -> dialog.dispose());
 
@@ -3591,7 +3593,7 @@ public final class JvnHub {
     FlatButton cancel = new FlatButton("Cancel", null, null);
     cancel.addActionListener(e -> dialog.dispose());
 
-    FlatButton apply = new FlatButton("Apply", uiIcon(HubIcon.Kind.CHECK, 14), ACCENT_DEV);
+    FlatButton apply = new FlatButton("Apply", uiIcon(CommandIcon.Kind.CHECK, 14), ACCENT_DEV);
     apply.addActionListener(e -> {
       gradleStacktraceEnabled = stacktrace.isSelected();
       gradleInfoLoggingEnabled = info.isSelected();
@@ -3741,7 +3743,7 @@ public final class JvnHub {
     cancel.addActionListener(event -> dialog.dispose());
 
     FlatButton apply = new FlatButton(
-        "Apply to Next Launch", uiIcon(HubIcon.Kind.CHECK, 14), ACCENT_TOOLS);
+        "Apply to Next Launch", uiIcon(CommandIcon.Kind.CHECK, 14), ACCENT_TOOLS);
     apply.addActionListener(event -> {
       JvmLaunchSettings candidate = new JvmLaunchSettings(
           customInitial.isSelected() ? ((Number) initialHeap.getValue()).intValue() : 0,
@@ -3886,7 +3888,7 @@ public final class JvnHub {
     box.setOpaque(false);
     box.setForeground(TEXT_SOFT);
     box.setFocusPainted(false);
-    Icon stateIcon = HubIcon.selection(false, ui(16));
+    Icon stateIcon = CommandIcon.selection(false, ui(16));
     box.setIcon(stateIcon);
     box.setDisabledIcon(stateIcon);
     box.setFont(box.getFont().deriveFont(Font.PLAIN, uiFont(12.5f)));
@@ -4332,7 +4334,7 @@ public final class JvnHub {
 
   private JPanel dialogFooter(JDialog dialog) {
     FlatButton close = new FlatButton("Close",
-        uiIcon(HubIcon.Kind.CLOSE, 14), null);
+        uiIcon(CommandIcon.Kind.CLOSE, 14), null);
     close.addActionListener(e -> dialog.dispose());
     JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
     footer.setOpaque(false);
@@ -4340,7 +4342,7 @@ public final class JvnHub {
     return footer;
   }
 
-  private JButton makeAction(String label, String tooltip, HubIcon.Kind iconKind,
+  private JButton makeAction(String label, String tooltip, CommandIcon.Kind iconKind,
                              Color accentOrNull, Runnable action) {
     FlatButton button = new FlatButton(label, uiIcon(iconKind, 26), accentOrNull);
     button.setToolTipText(tooltip);
@@ -4811,7 +4813,7 @@ public final class JvnHub {
     titleStack.add(messageArea);
     header.add(titleStack, BorderLayout.CENTER);
 
-    JButton close = iconOnlyButton(uiIcon(HubIcon.Kind.CLOSE, 12));
+    JButton close = iconOnlyButton(uiIcon(CommandIcon.Kind.CLOSE, 12));
     close.addActionListener(e -> {
       result.set(hasSecondaryOption ? 1 : 0);
       dialog.dispose();
@@ -6718,21 +6720,21 @@ public final class JvnHub {
   }
 
   private enum CheckStatus {
-    PASS(ACCENT_GREEN, HubIcon.Kind.CHECK),
-    WARN(ACCENT_NEUTRAL, HubIcon.Kind.WARNING),
-    FAIL(ACCENT_ERROR, HubIcon.Kind.ERROR),
-    INFO(TEXT_MUTED, HubIcon.Kind.ABOUT);
+    PASS(ACCENT_GREEN, CommandIcon.Kind.CHECK),
+    WARN(ACCENT_NEUTRAL, CommandIcon.Kind.WARNING),
+    FAIL(ACCENT_ERROR, CommandIcon.Kind.ERROR),
+    INFO(TEXT_MUTED, CommandIcon.Kind.ABOUT);
 
     private final Color color;
-    private final HubIcon.Kind icon;
+    private final CommandIcon.Kind icon;
 
-    CheckStatus(Color color, HubIcon.Kind icon) {
+    CheckStatus(Color color, CommandIcon.Kind icon) {
       this.color = color;
       this.icon = icon;
     }
 
     Color color() { return color; }
-    HubIcon.Kind icon() { return icon; }
+    CommandIcon.Kind icon() { return icon; }
   }
 
   private record HealthCheck(CheckStatus status, String title, String summary, String details) {}
@@ -7138,11 +7140,11 @@ public final class JvnHub {
 
     private void drawStepRow(Graphics2D g2, int index, int y, FontMetrics fm, float alpha, boolean softened) {
       StepStatus status = statuses.get(index);
-      HubIcon icon = uiIcon(switch (status) {
-        case DONE -> HubIcon.Kind.CHECK;
-        case RUNNING -> HubIcon.Kind.RUNNING;
-        case FAILED -> HubIcon.Kind.ERROR;
-        case PENDING -> HubIcon.Kind.PENDING;
+      CommandIcon icon = uiIcon(switch (status) {
+        case DONE -> CommandIcon.Kind.CHECK;
+        case RUNNING -> CommandIcon.Kind.RUNNING;
+        case FAILED -> CommandIcon.Kind.ERROR;
+        case PENDING -> CommandIcon.Kind.PENDING;
       }, 16);
       int cx = ui(8);
       int radius = icon.getIconWidth() / 2;
@@ -7262,8 +7264,8 @@ public final class JvnHub {
       if (size <= 0) return;
       int x = (getWidth() - size) / 2;
       int y = (getHeight() - size) / 2;
-      if (active) HubIcon.paintSpinner((Graphics2D) graphics, x, y, size, frame);
-      else HubIcon.of(HubIcon.Kind.IDLE, size).paintIcon(this, graphics, x, y);
+      if (active) CommandIcon.paintSpinner((Graphics2D) graphics, x, y, size, frame);
+      else CommandIcon.of(CommandIcon.Kind.IDLE, size).paintIcon(this, graphics, x, y);
     }
   }
 
@@ -7301,7 +7303,7 @@ public final class JvnHub {
       titleStack.add(messageArea);
       header.add(titleStack, BorderLayout.CENTER);
 
-      JButton hide = iconOnlyButton(uiIcon(HubIcon.Kind.CLOSE, 12));
+      JButton hide = iconOnlyButton(uiIcon(CommandIcon.Kind.CLOSE, 12));
       hide.setToolTipText("Hide update details");
       hide.addActionListener(e -> dialog.setVisible(false));
       header.add(hide, BorderLayout.EAST);
@@ -7376,16 +7378,16 @@ public final class JvnHub {
   }
 
   private enum UpdateDialogTone {
-    QUESTION(ACCENT_NEUTRAL, BORDER_NEUTRAL, HubIcon.Kind.UPDATE),
-    SUCCESS(ACCENT_GREEN, Color.decode("#376347"), HubIcon.Kind.CHECK),
-    WARNING(Color.decode("#d7b56d"), Color.decode("#6d5830"), HubIcon.Kind.WARNING),
-    DANGER(ACCENT_ERROR, Color.decode("#6d3440"), HubIcon.Kind.ERROR);
+    QUESTION(ACCENT_NEUTRAL, BORDER_NEUTRAL, CommandIcon.Kind.UPDATE),
+    SUCCESS(ACCENT_GREEN, Color.decode("#376347"), CommandIcon.Kind.CHECK),
+    WARNING(Color.decode("#d7b56d"), Color.decode("#6d5830"), CommandIcon.Kind.WARNING),
+    DANGER(ACCENT_ERROR, Color.decode("#6d3440"), CommandIcon.Kind.ERROR);
 
     private final Color primary;
     private final Color border;
-    private final HubIcon.Kind icon;
+    private final CommandIcon.Kind icon;
 
-    UpdateDialogTone(Color primary, Color border, HubIcon.Kind icon) {
+    UpdateDialogTone(Color primary, Color border, CommandIcon.Kind icon) {
       this.primary = primary;
       this.border = border;
       this.icon = icon;
@@ -7556,7 +7558,7 @@ public final class JvnHub {
     void setDeveloperModeEnabled(boolean enabled) {
       setSelected(enabled);
       setIcon(uiIcon(
-          enabled ? HubIcon.Kind.DEVELOPER_ACTIVE : HubIcon.Kind.DEVELOPER, 24));
+          enabled ? CommandIcon.Kind.DEVELOPER_ACTIVE : CommandIcon.Kind.DEVELOPER, 24));
       setToolTipText(enabled
           ? "Developer Mode ON — tests and engineering launch flags are enabled"
           : "Developer Mode OFF — click to show developer actions");
@@ -7601,7 +7603,7 @@ public final class JvnHub {
     void setSafeModeEnabled(boolean enabled) {
       setSelected(enabled);
       setIcon(uiIcon(
-          enabled ? HubIcon.Kind.SAFE_ACTIVE : HubIcon.Kind.SAFE, 24));
+          enabled ? CommandIcon.Kind.SAFE_ACTIVE : CommandIcon.Kind.SAFE, 24));
       setToolTipText(enabled
           ? "Safe Mode ON — launches use safe-mode flags; Update Engine uses guarded Git recovery"
           : "Safe Mode OFF — click to launch with safe-mode flags; Update Engine uses normal Git update");
@@ -7940,7 +7942,7 @@ public final class JvnHub {
       g2.setColor(BORDER_NEUTRAL);
       g2.drawLine(0, 0, 0, getHeight());
 
-      Icon arrow = uiIcon(HubIcon.Kind.ARROW_DOWN, 12);
+      Icon arrow = uiIcon(CommandIcon.Kind.ARROW_DOWN, 12);
       arrow.paintIcon(this, g2, (getWidth() - arrow.getIconWidth()) / 2,
           (getHeight() - arrow.getIconHeight()) / 2);
       g2.dispose();
@@ -7991,7 +7993,7 @@ public final class JvnHub {
       g2.drawLine(0, 0, 0, getHeight());
       if (pointsUp) g2.drawLine(0, getHeight() - 1, getWidth(), getHeight() - 1);
 
-      Icon arrow = uiIcon(pointsUp ? HubIcon.Kind.ARROW_UP : HubIcon.Kind.ARROW_DOWN, 12);
+      Icon arrow = uiIcon(pointsUp ? CommandIcon.Kind.ARROW_UP : CommandIcon.Kind.ARROW_DOWN, 12);
       arrow.paintIcon(this, g2, (getWidth() - arrow.getIconWidth()) / 2,
           (getHeight() - arrow.getIconHeight()) / 2);
       g2.dispose();

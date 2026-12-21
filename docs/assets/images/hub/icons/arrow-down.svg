@@ -11,7 +11,7 @@
                 <stop offset="1.0" stop-color="#f5fcff" stop-opacity="1.0"/>
             </linearGradient>
             <linearGradient gradientUnits="userSpaceOnUse" id="finish2" x1="0.0" x2="0.0" y1="5.800000190734863" y2="16.0">
-                <stop offset="0.0" stop-color="#ffffff" stop-opacity="0.84313726"/>
+                <stop offset="0.0" stop-color="#ffffff" stop-opacity="0.74509805"/>
                 <stop offset="0.32" stop-color="#ffffff" stop-opacity="0.24313726"/>
                 <stop offset="1.0" stop-color="#ffffff" stop-opacity="0.0"/>
             </linearGradient>
@@ -24,14 +24,14 @@
                 <path d="M2.8 16 L12 5.8 L21.2 16 L16.4 16 L12 11.5 L7.6 16 Z"/>
             </clipPath>
         </defs>
-        <g fill="rgb(2,9,18)" fill-opacity="0.5961" stroke="rgb(2,9,18)" stroke-opacity="0.5961" text-rendering="optimizeLegibility" transform="translate(12,12) rotate(180) translate(-12,-11.15)">
+        <g fill="rgb(0,0,0)" fill-opacity="0.6588" stroke="rgb(0,0,0)" stroke-opacity="0.6588" text-rendering="optimizeLegibility" transform="translate(12,12) rotate(180) translate(-12,-11.05)">
             <path d="M2.8 16 L12 5.8 L21.2 16 L16.4 16 L12 11.5 L7.6 16 Z" stroke="none"/>
         </g>
-        <g fill="rgb(60,80,94)" stroke="rgb(60,80,94)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.45" text-rendering="optimizeLegibility" transform="translate(12,12) rotate(180) translate(-12,-12)">
+        <g fill="rgb(60,80,94)" stroke="rgb(60,80,94)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" text-rendering="optimizeLegibility" transform="translate(12,12) rotate(180) translate(-12,-12)">
             <path d="M2.8 16 L12 5.8 L21.2 16 L16.4 16 L12 11.5 L7.6 16 Z" fill="none"/>
             <path d="M2.8 16 L12 5.8 L21.2 16 L16.4 16 L12 11.5 L7.6 16 Z" fill="url(#finish1)" stroke="none"/>
-            <ellipse clip-path="url(#clipPath1)" cx="12" cy="4.984" fill="url(#finish2)" rx="13.248" ry="5.61" stroke="none"/>
-            <path clip-path="url(#clipPath1)" d="M2.8 16 L12 5.8 L21.2 16 L16.4 16 L12 11.5 L7.6 16 Z" fill="none" stroke="url(#finish3)"/>
+            <ellipse clip-path="url(#clipPath1)" cx="12" cy="4.831" fill="url(#finish2)" rx="13.248" ry="5.457" stroke="none"/>
+            <path clip-path="url(#clipPath1)" d="M2.8 16 L12 5.8 L21.2 16 L16.4 16 L12 11.5 L7.6 16 Z" fill="none" stroke="url(#finish3)" stroke-width="1.45"/>
         </g>
     </g>
 </svg>

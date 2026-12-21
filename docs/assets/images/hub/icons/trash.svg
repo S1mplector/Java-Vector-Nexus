@@ -9,7 +9,7 @@
                 <stop offset="1.0" stop-color="#960618" stop-opacity="1.0"/>
             </linearGradient>
             <linearGradient gradientUnits="userSpaceOnUse" id="finish2" x1="0.0" x2="0.0" y1="7.699999809265137" y2="21.0">
-                <stop offset="0.0" stop-color="#ffffff" stop-opacity="0.84313726"/>
+                <stop offset="0.0" stop-color="#ffffff" stop-opacity="0.74509805"/>
                 <stop offset="0.32" stop-color="#ffffff" stop-opacity="0.24313726"/>
                 <stop offset="1.0" stop-color="#ffffff" stop-opacity="0.0"/>
             </linearGradient>
@@ -52,27 +52,27 @@
                 <path d="M8 3.75 L8 5.15 C8 5.5642 8.3358 5.9 8.75 5.9 L15.25 5.9 C15.6642 5.9 16 5.5642 16 5.15 L16 3.75 C16 3.3358 15.6642 3 15.25 3 L8.75 3 C8.3358 3 8 3.3358 8 3.75 Z"/>
             </clipPath>
         </defs>
-        <g fill="rgb(2,9,18)" fill-opacity="0.5961" stroke="rgb(2,9,18)" stroke-opacity="0.5961" text-rendering="optimizeLegibility" transform="translate(0,0.85)">
+        <g fill="rgb(0,0,0)" fill-opacity="0.6588" stroke="rgb(0,0,0)" stroke-opacity="0.6588" text-rendering="optimizeLegibility" transform="translate(0,0.95)">
             <path d="M5.4 7.7 L18.6 7.7 L17.3 21 L6.7 21 Z" stroke="none"/>
         </g>
-        <g fill="rgb(115,40,50)" stroke="rgb(115,40,50)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.45" text-rendering="optimizeLegibility">
+        <g fill="rgb(115,40,50)" stroke="rgb(115,40,50)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" text-rendering="optimizeLegibility">
             <path d="M5.4 7.7 L18.6 7.7 L17.3 21 L6.7 21 Z" fill="none"/>
             <path d="M5.4 7.7 L18.6 7.7 L17.3 21 L6.7 21 Z" fill="url(#finish1)" stroke="none"/>
-            <ellipse clip-path="url(#clipPath1)" cx="12" cy="6.636" fill="url(#finish2)" rx="9.504" ry="7.315" stroke="none"/>
-            <path clip-path="url(#clipPath1)" d="M5.4 7.7 L18.6 7.7 L17.3 21 L6.7 21 Z" fill="none" stroke="url(#finish3)"/>
+            <ellipse clip-path="url(#clipPath1)" cx="12" cy="6.4365" fill="url(#finish2)" rx="9.504" ry="7.1155" stroke="none"/>
+            <path clip-path="url(#clipPath1)" d="M5.4 7.7 L18.6 7.7 L17.3 21 L6.7 21 Z" fill="none" stroke="url(#finish3)" stroke-width="1.45"/>
         </g>
-        <g fill="rgb(2,9,18)" fill-opacity="0.5961" stroke="rgb(2,9,18)" stroke-opacity="0.5961" text-rendering="optimizeLegibility" transform="translate(0,0.85)">
+        <g fill="rgb(0,0,0)" fill-opacity="0.6588" stroke="rgb(0,0,0)" stroke-opacity="0.6588" text-rendering="optimizeLegibility" transform="translate(0,0.95)">
             <rect height="3.2" rx="0.85" ry="0.85" stroke="none" width="16" x="4" y="5.7"/>
         </g>
-        <g fill="rgb(60,80,94)" stroke="rgb(60,80,94)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.45" text-rendering="optimizeLegibility">
+        <g fill="rgb(60,80,94)" stroke="rgb(60,80,94)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" text-rendering="optimizeLegibility">
             <rect fill="none" height="3.2" rx="0.85" ry="0.85" width="16" x="4" y="5.7"/>
             <rect fill="url(#finish4)" height="3.2" rx="0.85" ry="0.85" stroke="none" width="16" x="4" y="5.7"/>
             <rect clip-path="url(#clipPath2)" fill="none" height="3.2" rx="0.85" ry="0.85" stroke="url(#finish5)" stroke-width="0.7" width="16" x="4" y="5.7"/>
         </g>
-        <g fill="rgb(2,9,18)" fill-opacity="0.5961" stroke="rgb(2,9,18)" stroke-opacity="0.5961" text-rendering="optimizeLegibility" transform="translate(0,0.85)">
+        <g fill="rgb(0,0,0)" fill-opacity="0.6588" stroke="rgb(0,0,0)" stroke-opacity="0.6588" text-rendering="optimizeLegibility" transform="translate(0,0.95)">
             <rect height="2.9" rx="0.75" ry="0.75" stroke="none" width="8" x="8" y="3"/>
         </g>
-        <g fill="rgb(60,80,94)" stroke="rgb(60,80,94)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.45" text-rendering="optimizeLegibility">
+        <g fill="rgb(60,80,94)" stroke="rgb(60,80,94)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" text-rendering="optimizeLegibility">
             <rect fill="none" height="2.9" rx="0.75" ry="0.75" width="8" x="8" y="3"/>
             <rect fill="url(#finish6)" height="2.9" rx="0.75" ry="0.75" stroke="none" width="8" x="8" y="3"/>
             <rect clip-path="url(#clipPath3)" fill="none" height="2.9" rx="0.75" ry="0.75" stroke="url(#finish7)" stroke-width="0.7" width="8" x="8" y="3"/>

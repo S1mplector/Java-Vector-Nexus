@@ -1,5 +1,7 @@
 package com.jvn.editor.ui;
 
+import com.jvn.artwork.CommandIcon;
+
 import javafx.scene.control.ButtonBase;
 import javafx.scene.CacheHint;
 import javafx.scene.effect.DropShadow;
@@ -28,7 +30,6 @@ import javafx.scene.shape.StrokeLineJoin;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.Text;
-import javafx.scene.transform.Rotate;
 
 /** Dimensional glass-and-metal icon used by spacious editor command surfaces. */
 public final class AeroIcon extends StackPane {
@@ -52,7 +53,7 @@ public final class AeroIcon extends StackPane {
     this.kind = kind == null ? Kind.PROJECT : kind;
     this.iconSize = clampSize(size);
     double artworkScale = isVnsCommand(this.kind) ? 0.88 : isSidebarPanelKind(this.kind) ? 0.92 : 0.86;
-    Region glyph = glyphFor(this.kind, Math.max(10, iconSize * artworkScale));
+    Region glyph = glyphFor(this.kind, Math.max(10, iconSize * artworkScale), iconSize);
     glyph.setMouseTransparent(true);
 
     setMinSize(iconSize, iconSize);
@@ -114,32 +115,35 @@ public final class AeroIcon extends StackPane {
     }
   }
 
-  private static Region glyphFor(Kind kind, double size) {
+  private static Region glyphFor(Kind kind, double size, double fullSize) {
     Palette palette = paletteFor(kind);
-    String color = toCss(mix(palette.top(), palette.edge(), 0.34));
     Region glyph = switch (kind) {
       case PROJECT, TRASH_BIN, STORY_MAP, INSPECTOR, DIAGNOSTICS, LABEL_FLOW,
           TIMELINE_OUTLINE, ASSETS, LAYOUT, STORYBOARD, LAYERS, IMAGE_ATTRIBUTES,
           LIGHTING, VERSION_CONTROL, PUPPETEER, SCRIPT_EDITOR, SETTINGS ->
-          SidebarPanelArtwork.of(kind, size);
-      case OPEN_PROJECT, REVEAL, NEW_PROJECT -> ShellFileArtwork.folder(size, null);
-      case DOCUMENTATION -> SidebarPanelArtwork.of(Kind.TIMELINE_OUTLINE, size);
-      case RUN -> PuppeteerAeroIcon.of(PuppeteerAeroIcon.Kind.PLAY, size);
-      case BUILD -> SidebarToolIcon.of(SidebarToolIcon.Kind.DOWNLOAD, "#57aadd", size);
-      case REFRESH -> RefreshIcon.of(size);
+          SidebarPanelArtwork.of(kind, fullSize);
+      case OPEN_PROJECT -> CommandArtwork.of(CommandIcon.Kind.FOLDER, fullSize);
+      case REVEAL, NEW_PROJECT -> ShellFileArtwork.folder(size, null);
+      case DOCUMENTATION -> CommandArtwork.of(CommandIcon.Kind.DOCUMENTATION, fullSize);
+      case RUN -> CommandArtwork.of(CommandIcon.Kind.PLAY, fullSize);
+      case BUILD -> CommandArtwork.of(CommandIcon.Kind.BUILD, fullSize);
+      case REFRESH -> RefreshIcon.of(fullSize);
       case ENTRY_SCRIPT -> ShellFileArtwork.document(size, CssIcon.play("#37a666"));
       case VNS_RUN_LABEL, VNS_RUN_CURSOR, VNS_RUN_ENTRY, VNS_SYMBOLS, VNS_SNIPPET, VNS_FIND,
           VNS_COMMANDS, VNS_WORD_WRAP, VNS_DIFF, VNS_DIAGNOSTICS, VNS_PREVIEW ->
           vnsCommandGlyph(kind, size, palette);
       case MANIFEST, README -> ShellFileArtwork.document(size, null);
-      case ARROW_BACK -> SidebarToolIcon.of(SidebarToolIcon.Kind.PREVIOUS, "#55bce5", size);
-      case HELP -> helpGlyph(size);
+      case ARROW_BACK -> CommandArtwork.of(CommandIcon.Kind.ARROW_LEFT, fullSize);
+      case HELP -> CommandArtwork.of(CommandIcon.Kind.HELP, fullSize);
       case WHATS_NEW -> SidebarToolIcon.of(SidebarToolIcon.Kind.SPARKLES, "#e4ae54", size);
       case NO_PROJECT -> noProjectGlyph(size);
     };
-    if (kind != Kind.HELP && kind != Kind.NO_PROJECT && kind != Kind.REFRESH
-        && kind != Kind.RUN && kind != Kind.ARROW_BACK && kind != Kind.WHATS_NEW
-        && !isVnsCommand(kind) && !isSidebarPanelKind(kind)) {
+    if (glyph instanceof CommandArtwork || glyph instanceof RefreshIcon) {
+      glyph.setCache(true);
+      return glyph;
+    }
+    if (kind == Kind.REVEAL || kind == Kind.NEW_PROJECT || kind == Kind.ENTRY_SCRIPT
+        || kind == Kind.MANIFEST || kind == Kind.README) {
       glyph = decorate(kind, glyph, size, palette);
     }
     DropShadow depth = new DropShadow(Math.max(2, size * 0.14), 0, Math.max(1, size * 0.08),
@@ -770,110 +774,6 @@ public final class AeroIcon extends StackPane {
     glyph.setScaleX(scale);
     glyph.setScaleY(scale);
     return glyph;
-  }
-
-  private static Region settingsGlyph(String color, double size) {
-    double center = size / 2.0;
-    Shape gear = new Circle(center, center, size * 0.31);
-    for (int i = 0; i < 8; i++) {
-      Rectangle tooth = new Rectangle(
-          center - size * 0.075, size * 0.075, size * 0.15, size * 0.27);
-      tooth.getTransforms().add(new Rotate(i * 45.0, center, center));
-      gear = Shape.union(gear, tooth);
-    }
-    gear = Shape.subtract(gear, new Circle(center, center, size * 0.115));
-    gear.setFill(Color.web(color));
-    gear.setStroke(Color.web(color).deriveColor(0, 0.72, 0.68, 0.9));
-    gear.setStrokeWidth(Math.max(0.45, size * 0.025));
-    StackPane wrapper = new StackPane(gear);
-    wrapper.setMinSize(size, size);
-    wrapper.setPrefSize(size, size);
-    wrapper.setMaxSize(size, size);
-    return wrapper;
-  }
-
-  private static Region diagnosticsGlyph(double size) {
-    Pane artwork = new Pane();
-    artwork.setMinSize(size, size);
-    artwork.setPrefSize(size, size);
-    artwork.setMaxSize(size, size);
-
-    Rectangle screen = new Rectangle(size * 0.07, size * 0.10, size * 0.86, size * 0.62);
-    screen.setArcWidth(size * 0.16);
-    screen.setArcHeight(size * 0.16);
-    screen.setFill(new LinearGradient(
-        0, 0, 0, 1, true, CycleMethod.NO_CYCLE,
-        new Stop(0, Color.web("#e8f7ff")),
-        new Stop(0.18, Color.web("#65c9ed")),
-        new Stop(0.30, Color.web("#153e61")),
-        new Stop(1, Color.web("#071b2b"))));
-    screen.setStroke(Color.web("#dff7ff"));
-    screen.setStrokeWidth(Math.max(0.7, size * 0.045));
-    screen.setEffect(new DropShadow(Math.max(1.4, size * 0.11), 0, size * 0.05,
-        Color.rgb(0, 0, 0, 0.82)));
-
-    Rectangle reflection = new Rectangle(size * 0.13, size * 0.16, size * 0.52, size * 0.09);
-    reflection.setArcWidth(size * 0.08);
-    reflection.setArcHeight(size * 0.08);
-    reflection.setFill(Color.rgb(255, 255, 255, 0.38));
-
-    Polyline pulse = new Polyline(
-        size * 0.15, size * 0.47,
-        size * 0.31, size * 0.47,
-        size * 0.39, size * 0.34,
-        size * 0.48, size * 0.60,
-        size * 0.59, size * 0.40,
-        size * 0.67, size * 0.47,
-        size * 0.84, size * 0.47);
-    pulse.setFill(Color.TRANSPARENT);
-    pulse.setStroke(Color.web("#72ff8f"));
-    pulse.setStrokeWidth(Math.max(1.1, size * 0.075));
-    pulse.setEffect(new DropShadow(Math.max(1.2, size * 0.09), Color.web("#38ff70")));
-
-    Rectangle stem = new Rectangle(size * 0.43, size * 0.70, size * 0.14, size * 0.13);
-    stem.setFill(new LinearGradient(
-        0, 0, 1, 0, true, CycleMethod.NO_CYCLE,
-        new Stop(0, Color.web("#677987")),
-        new Stop(0.48, Color.web("#f2fbff")),
-        new Stop(1, Color.web("#566775"))));
-    Ellipse foot = new Ellipse(size * 0.50, size * 0.86, size * 0.28, size * 0.075);
-    foot.setFill(new LinearGradient(
-        0, 0, 0, 1, true, CycleMethod.NO_CYCLE,
-        new Stop(0, Color.web("#f5fbff")),
-        new Stop(1, Color.web("#617584"))));
-    foot.setStroke(Color.web("#d8ecf7"));
-    foot.setStrokeWidth(Math.max(0.45, size * 0.025));
-
-    artwork.getChildren().addAll(stem, foot, screen, reflection, pulse);
-    return artwork;
-  }
-
-  private static Region helpGlyph(double size) {
-    Circle orb = new Circle(size * 0.39);
-    orb.setFill(new RadialGradient(
-        0, 0, 0.33, 0.25, 0.88, true, CycleMethod.NO_CYCLE,
-        new Stop(0, Color.web("#f7fdff")),
-        new Stop(0.34, Color.web("#94d9f4")),
-        new Stop(0.72, Color.web("#3c7fae")),
-        new Stop(1, Color.web("#173b5a"))));
-    orb.setStroke(Color.web("#e8f8ff"));
-    orb.setStrokeWidth(Math.max(0.7, size * 0.045));
-    orb.setEffect(new InnerShadow(Math.max(1.2, size * 0.08), Color.rgb(5, 28, 45, 0.78)));
-
-    Region question = sized(CssIcon.questionMark("#ffffff"), size * 0.48);
-    question.setEffect(new DropShadow(Math.max(1, size * 0.06), 0, size * 0.04,
-        Color.rgb(0, 23, 42, 0.88)));
-
-    Ellipse reflection = new Ellipse(size * 0.43, size * 0.31, size * 0.19, size * 0.075);
-    reflection.setFill(Color.rgb(255, 255, 255, 0.52));
-
-    StackPane canvas = new StackPane(orb, question, reflection);
-    canvas.setMinSize(size, size);
-    canvas.setPrefSize(size, size);
-    canvas.setMaxSize(size, size);
-    StackPane.setAlignment(reflection, Pos.TOP_CENTER);
-    StackPane.setMargin(reflection, new Insets(size * 0.17, 0, 0, 0));
-    return canvas;
   }
 
   private static Region noProjectGlyph(double size) {

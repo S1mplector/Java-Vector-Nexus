@@ -1,5 +1,7 @@
 package com.jvn.editor.ui;
 
+import com.jvn.artwork.CommandIcon;
+
 import javafx.geometry.Pos;
 import javafx.scene.CacheHint;
 import javafx.scene.control.ButtonBase;
@@ -41,6 +43,9 @@ public final class SidebarToolIcon extends StackPane {
     glow = parseColor(color, Color.web(defaultColor(kind)));
 
     Region artwork = artwork(kind, color, iconSize);
+    if (artwork instanceof CommandArtwork) {
+      artwork.getStyleClass().add("jvn-sidebar-tool-bespoke-artwork");
+    }
     artwork.setMouseTransparent(true);
     artwork.setCache(true);
     artwork.setCacheHint(CacheHint.SPEED);
@@ -121,13 +126,13 @@ public final class SidebarToolIcon extends StackPane {
       case POP_OUT -> PanelChooserActionIcon.of(PanelChooserActionIcon.Kind.POP_OUT);
       case REFRESH -> RefreshIcon.of(size);
       case REMOVE -> SidebarToolArtwork.remove(color);
-      case PREVIOUS -> SidebarToolArtwork.previous(color);
-      case NEXT -> SidebarToolArtwork.next(color);
-      case UP -> SidebarToolArtwork.up(color);
-      case DOWN -> SidebarToolArtwork.down(color);
+      case PREVIOUS -> CommandArtwork.of(CommandIcon.Kind.ARROW_LEFT, size);
+      case NEXT -> CommandArtwork.of(CommandIcon.Kind.ARROW_RIGHT, size);
+      case UP -> CommandArtwork.of(CommandIcon.Kind.ARROW_UP, size);
+      case DOWN -> CommandArtwork.of(CommandIcon.Kind.ARROW_DOWN, size);
       case SORT -> SidebarToolArtwork.sort(color);
-      case OPEN -> SidebarToolArtwork.open(color);
-      case CLOSE -> SidebarToolArtwork.close(color);
+      case OPEN -> CommandArtwork.of(CommandIcon.Kind.FOLDER, size);
+      case CLOSE -> CommandArtwork.of(CommandIcon.Kind.CLOSE, size);
       case UNDO -> SidebarToolArtwork.undo(color);
       case REDO -> SidebarToolArtwork.redo(color);
       case SPEECH -> SidebarToolArtwork.speech(color);
@@ -135,27 +140,27 @@ public final class SidebarToolIcon extends StackPane {
       case SEARCH -> SidebarToolArtwork.search(color);
       case GRID -> SidebarToolArtwork.grid(color);
       case PALETTE -> SidebarToolArtwork.palette(color);
-      case WARNING -> CssIcon.warning(color);
-      case DOWNLOAD -> SidebarToolArtwork.download(color);
-      case SAVE -> SidebarToolArtwork.save(color);
+      case WARNING -> CommandArtwork.of(CommandIcon.Kind.WARNING, size);
+      case DOWNLOAD -> CommandArtwork.of(CommandIcon.Kind.INSTALL, size);
+      case SAVE -> CommandArtwork.of(CommandIcon.Kind.SAVE, size);
       case EXPAND -> SidebarToolArtwork.expand(color);
-      case APPLY -> SidebarToolArtwork.apply(color);
+      case APPLY -> CommandArtwork.of(CommandIcon.Kind.CHECK, size);
       case LINK -> SidebarToolArtwork.link(color);
       case HOME -> SidebarToolArtwork.home(color);
-      case COPY -> SidebarToolArtwork.copy(color);
+      case COPY -> CommandArtwork.of(CommandIcon.Kind.COPY, size);
       case SELECT -> SidebarToolArtwork.select(color);
       case POLYGON -> SidebarToolArtwork.polygon(color);
       case FREEHAND -> SidebarToolArtwork.freehand(color);
       case SHOW -> SidebarToolArtwork.show(color);
       case HIDE -> SidebarToolArtwork.hide(color);
       case PERSON -> SidebarToolArtwork.person(color);
-      case IMAGE -> SidebarToolArtwork.image(color);
-      case EDIT -> SidebarToolArtwork.edit(color);
-      case DELETE -> SidebarToolArtwork.delete(color);
+      case IMAGE -> CommandArtwork.of(CommandIcon.Kind.IMAGE, size);
+      case EDIT -> CommandArtwork.of(CommandIcon.Kind.EDIT, size);
+      case DELETE -> CommandArtwork.of(CommandIcon.Kind.TRASH, size);
       case TIMELINE -> SidebarToolArtwork.timeline(color);
       case AUTO -> SidebarToolArtwork.auto(color);
       case SPARKLES -> SidebarToolArtwork.sparkles(color);
-      case HELP -> CssIcon.help(color);
+      case HELP -> CommandArtwork.of(CommandIcon.Kind.HELP, size);
       case LABEL -> SidebarToolArtwork.label(color);
       case MOVIE -> SidebarToolArtwork.movie(color);
       case LOCATE -> SidebarToolArtwork.locate(color);

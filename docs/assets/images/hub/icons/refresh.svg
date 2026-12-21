@@ -3,55 +3,57 @@
     <defs id="genericDefs"/>
     <g>
         <defs id="defs1">
-            <linearGradient gradientUnits="userSpaceOnUse" id="finish1" x1="-3.5999999046325684" x2="0.20000000298023224" y1="-1.7000000476837158" y2="2.200000047683716">
+            <linearGradient gradientUnits="userSpaceOnUse" id="finish1" x1="2.200000047683716" x2="11.75" y1="2.236865520477295" y2="12.0">
                 <stop offset="0.0" stop-color="#bcefff" stop-opacity="1.0"/>
                 <stop offset="0.52" stop-color="#039cef" stop-opacity="1.0"/>
                 <stop offset="1.0" stop-color="#003782" stop-opacity="1.0"/>
             </linearGradient>
-            <linearGradient gradientUnits="userSpaceOnUse" id="finish2" x1="0.0" x2="0.0" y1="-1.7000000476837158" y2="2.200000047683716">
+            <linearGradient gradientUnits="userSpaceOnUse" id="finish2" x1="0.0" x2="0.0" y1="2.236865520477295" y2="12.0">
+                <stop offset="0.0" stop-color="#ffffff" stop-opacity="0.74509805"/>
+                <stop offset="0.32" stop-color="#ffffff" stop-opacity="0.24313726"/>
+                <stop offset="1.0" stop-color="#ffffff" stop-opacity="0.0"/>
+            </linearGradient>
+            <linearGradient gradientUnits="userSpaceOnUse" id="finish3" x1="0.0" x2="0.0" y1="2.236865520477295" y2="12.0">
                 <stop offset="0.0" stop-color="#ffffff" stop-opacity="1.0"/>
                 <stop offset="0.52" stop-color="#ffffff" stop-opacity="0.14901961"/>
                 <stop offset="1.0" stop-color="#ffffff" stop-opacity="0.6862745"/>
             </linearGradient>
-            <linearGradient gradientUnits="userSpaceOnUse" id="finish3" x1="-3.5999999046325684" x2="0.20000000298023224" y1="-1.7000000476837158" y2="2.200000047683716">
+            <linearGradient gradientUnits="userSpaceOnUse" id="finish4" x1="2.200000047683716" x2="11.75" y1="2.236865520477295" y2="12.0">
                 <stop offset="0.0" stop-color="#c5fff6" stop-opacity="1.0"/>
                 <stop offset="0.52" stop-color="#00c5bf" stop-opacity="1.0"/>
                 <stop offset="1.0" stop-color="#005667" stop-opacity="1.0"/>
             </linearGradient>
-            <linearGradient gradientUnits="userSpaceOnUse" id="finish4" x1="0.0" x2="0.0" y1="-1.7000000476837158" y2="2.200000047683716">
+            <linearGradient gradientUnits="userSpaceOnUse" id="finish5" x1="0.0" x2="0.0" y1="2.236865520477295" y2="12.0">
+                <stop offset="0.0" stop-color="#ffffff" stop-opacity="0.74509805"/>
+                <stop offset="0.32" stop-color="#ffffff" stop-opacity="0.24313726"/>
+                <stop offset="1.0" stop-color="#ffffff" stop-opacity="0.0"/>
+            </linearGradient>
+            <linearGradient gradientUnits="userSpaceOnUse" id="finish6" x1="0.0" x2="0.0" y1="2.236865520477295" y2="12.0">
                 <stop offset="0.0" stop-color="#ffffff" stop-opacity="1.0"/>
                 <stop offset="0.52" stop-color="#ffffff" stop-opacity="0.14901961"/>
                 <stop offset="1.0" stop-color="#ffffff" stop-opacity="0.6862745"/>
             </linearGradient>
             <clipPath clipPathUnits="userSpaceOnUse" id="clipPath1">
-                <path d="M-3.6 -1.7 L4 0 L-3.6 2.2 Z"/>
+                <path d="M2.2 12 C2.3 3.2 12.5 -1.1 19 5.3 L21.3 3 L21.3 11 L13.3 11 L16.1 8.2 C12.1 4.2 6.5 6.6 6.1 12 Z"/>
             </clipPath>
         </defs>
-        <g fill="rgb(25,61,97)" stroke="rgb(25,61,97)" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.6" text-rendering="optimizeLegibility">
-            <path d="M19.3696 10.6075 A7.5 7.5 0 0 0 5.1117 9.0334" fill="none"/>
-            <path d="M19.3696 10.6075 A7.5 7.5 0 0 0 5.1117 9.0334" fill="none" stroke="rgb(3,156,239)" stroke-width="3.15"/>
-            <path d="M19.3696 10.6075 A7.5 7.5 0 0 0 5.1117 9.0334" fill="none" stroke="rgb(188,239,255)" stroke-width="0.9"/>
+        <g fill="rgb(0,0,0)" fill-opacity="0.6588" stroke="rgb(0,0,0)" stroke-opacity="0.6588" text-rendering="optimizeLegibility" transform="translate(0,0.95)">
+            <path d="M2.2 12 C2.3 3.2 12.5 -1.1 19 5.3 L21.3 3 L21.3 11 L13.3 11 L16.1 8.2 C12.1 4.2 6.5 6.6 6.1 12 Z" stroke="none"/>
         </g>
-        <g fill="rgb(2,9,18)" fill-opacity="0.5961" stroke="rgb(2,9,18)" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.5961" stroke-width="0.9" text-rendering="optimizeLegibility" transform="translate(5.1117,9.0334) rotate(-246.7) translate(0,0.85)">
-            <path d="M-3.6 -1.7 L4 0 L-3.6 2.2 Z" stroke="none"/>
+        <g fill="rgb(25,61,97)" stroke="rgb(25,61,97)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" text-rendering="optimizeLegibility">
+            <path d="M2.2 12 C2.3 3.2 12.5 -1.1 19 5.3 L21.3 3 L21.3 11 L13.3 11 L16.1 8.2 C12.1 4.2 6.5 6.6 6.1 12 Z" fill="none"/>
+            <path d="M2.2 12 C2.3 3.2 12.5 -1.1 19 5.3 L21.3 3 L21.3 11 L13.3 11 L16.1 8.2 C12.1 4.2 6.5 6.6 6.1 12 Z" fill="url(#finish1)" stroke="none"/>
+            <ellipse clip-path="url(#clipPath1)" cx="11.75" cy="1.3094" fill="url(#finish2)" rx="13.752" ry="5.2233" stroke="none"/>
+            <path clip-path="url(#clipPath1)" d="M2.2 12 C2.3 3.2 12.5 -1.1 19 5.3 L21.3 3 L21.3 11 L13.3 11 L16.1 8.2 C12.1 4.2 6.5 6.6 6.1 12 Z" fill="none" stroke="url(#finish3)" stroke-width="1.45"/>
         </g>
-        <g fill="rgb(25,61,97)" stroke="rgb(25,61,97)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.45" text-rendering="optimizeLegibility" transform="translate(5.1117,9.0334) rotate(-246.7)">
-            <path d="M-3.6 -1.7 L4 0 L-3.6 2.2 Z" fill="none"/>
-            <path d="M-3.6 -1.7 L4 0 L-3.6 2.2 Z" fill="url(#finish1)" stroke="none"/>
-            <path clip-path="url(#clipPath1)" d="M-3.6 -1.7 L4 0 L-3.6 2.2 Z" fill="none" stroke="url(#finish2)" stroke-width="0.7"/>
+        <g fill="rgb(0,0,0)" fill-opacity="0.6588" stroke="rgb(0,0,0)" stroke-opacity="0.6588" text-rendering="optimizeLegibility" transform="translate(12,12) rotate(180) translate(-12,-11.05)">
+            <path d="M2.2 12 C2.3 3.2 12.5 -1.1 19 5.3 L21.3 3 L21.3 11 L13.3 11 L16.1 8.2 C12.1 4.2 6.5 6.6 6.1 12 Z" stroke="none"/>
         </g>
-        <g fill="rgb(23,77,85)" stroke="rgb(23,77,85)" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.6" text-rendering="optimizeLegibility">
-            <path d="M4.6304 13.3925 A7.5 7.5 0 0 0 18.8883 14.9666" fill="none"/>
-            <path d="M4.6304 13.3925 A7.5 7.5 0 0 0 18.8883 14.9666" fill="none" stroke="rgb(0,197,191)" stroke-width="3.15"/>
-            <path d="M4.6304 13.3925 A7.5 7.5 0 0 0 18.8883 14.9666" fill="none" stroke="rgb(197,255,246)" stroke-width="0.9"/>
-        </g>
-        <g fill="rgb(2,9,18)" fill-opacity="0.5961" stroke="rgb(2,9,18)" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.5961" stroke-width="0.9" text-rendering="optimizeLegibility" transform="translate(18.8883,14.9666) rotate(-426.7) translate(0,0.85)">
-            <path d="M-3.6 -1.7 L4 0 L-3.6 2.2 Z" stroke="none"/>
-        </g>
-        <g fill="rgb(23,77,85)" stroke="rgb(23,77,85)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.45" text-rendering="optimizeLegibility" transform="translate(18.8883,14.9666) rotate(-426.7)">
-            <path d="M-3.6 -1.7 L4 0 L-3.6 2.2 Z" fill="none"/>
-            <path d="M-3.6 -1.7 L4 0 L-3.6 2.2 Z" fill="url(#finish3)" stroke="none"/>
-            <path clip-path="url(#clipPath1)" d="M-3.6 -1.7 L4 0 L-3.6 2.2 Z" fill="none" stroke="url(#finish4)" stroke-width="0.7"/>
+        <g fill="rgb(23,77,85)" stroke="rgb(23,77,85)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" text-rendering="optimizeLegibility" transform="translate(12,12) rotate(180) translate(-12,-12)">
+            <path d="M2.2 12 C2.3 3.2 12.5 -1.1 19 5.3 L21.3 3 L21.3 11 L13.3 11 L16.1 8.2 C12.1 4.2 6.5 6.6 6.1 12 Z" fill="none"/>
+            <path d="M2.2 12 C2.3 3.2 12.5 -1.1 19 5.3 L21.3 3 L21.3 11 L13.3 11 L16.1 8.2 C12.1 4.2 6.5 6.6 6.1 12 Z" fill="url(#finish4)" stroke="none"/>
+            <ellipse clip-path="url(#clipPath1)" cx="11.75" cy="1.3094" fill="url(#finish5)" rx="13.752" ry="5.2233" stroke="none"/>
+            <path clip-path="url(#clipPath1)" d="M2.2 12 C2.3 3.2 12.5 -1.1 19 5.3 L21.3 3 L21.3 11 L13.3 11 L16.1 8.2 C12.1 4.2 6.5 6.6 6.1 12 Z" fill="none" stroke="url(#finish6)" stroke-width="1.45"/>
         </g>
     </g>
 </svg>
