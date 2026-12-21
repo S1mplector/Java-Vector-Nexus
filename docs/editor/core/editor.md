@@ -333,3 +333,13 @@ Source: `modules/editor/src/main/java/com/jvn/editor/ui/VnPreviewView.java`, `mo
 4. Run from project tree root button frequently for full end-to-end checks.
 5. Keep source control clean with the Version Control panel (`Cmd/Ctrl+Shift+G`).
 6. Use the public documentation website or repository [Documentation Index](../../INDEX.md) for reference.
+
+## Performance history
+
+Click the graph in the editor toolbar, Hub, or Run Console to expand it. Select **30 s**, **1 min** (default), or **5 min**. This changes the compact view too. Click a colored metric to isolate it and click it again to restore all traces. Hover to inspect a sample.
+
+![Expanded game performance history with simulated readings](../../assets/images/editor/performance/game-history.png)
+
+Hollow circles mark the highest recorded values in the selected interval. Purple ticks mark sample intervals in which the monitored JVM reported garbage collection. Hover over a tick to see the collection count. The graph shows the most recent five minutes of samples and leaves gaps during pauses.
+
+Orange shows process CPU use. Blue shows heap usage relative to the JVM limit. Green shows the editor's frame rate relative to its target, the game's frame rate relative to 60 FPS, or whether the Hub is running a task. Values above the graph ceiling remain visible in the readout. Older games without collection counters show GC as unavailable and scale heap to the highest visible sample.

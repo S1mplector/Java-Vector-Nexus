@@ -36,8 +36,6 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
-import javafx.scene.canvas.Canvas;
-import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.ComboBox;
@@ -70,7 +68,6 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
 import javafx.stage.FileChooser;
 
 /**
@@ -119,8 +116,8 @@ public class RunConsoleView extends BorderPane {
     private final Label lineCountLabel = new Label("0 lines");
     private final Label errorCountLabel = new Label("0 errors");
     private final Label warnCountLabel = new Label("0 warnings");
-    private final PerfGraph perfGraph = new PerfGraph();
-    private final Tooltip perfGraphTooltip = new Tooltip("CPU -- | JVM -- MB | FPS --");
+    private final EditorPerformanceGraph perfGraph = new EditorPerformanceGraph("Game");
+    private long previousCollections = -1;
     private final Label perfCpuValue = new Label("CPU --");
     private final Label perfJvmValue = new Label("JVM -- MB");
     private final Label perfFpsValue = new Label("FPS --");
@@ -194,11 +191,6 @@ public class RunConsoleView extends BorderPane {
     private static final String COUNTER_ERROR_ACTIVE_CLASS = "run-console-meta-alert";
     private static final String COUNTER_WARN_ACTIVE_CLASS = "run-console-meta-warn";
 
-    private static final Color PERF_GRID_BG = Color.web("#111111");
-    private static final Color PERF_GRID_LINE = Color.web("#2a2a2a");
-    private static final Color PERF_CPU_COLOR = Color.web("#b9b9b9");
-    private static final Color PERF_JVM_COLOR = Color.web("#888888");
-    private static final Color PERF_FPS_COLOR = Color.web("#f4f4f4");
     private static final Pattern COMPILE_TASK = Pattern.compile("^> Task (:[^\\s]+):compileJava(?:\\s+.*)?$");
 
     public RunConsoleView(String title) {
@@ -250,8 +242,6 @@ public class RunConsoleView extends BorderPane {
         setLeft(createSessionRail());
         setBottom(createStatusBar());
 
-        perfGraphTooltip.setShowDelay(javafx.util.Duration.millis(120));
-        Tooltip.install(perfGraph.getCanvas(), perfGraphTooltip);
 
         perfCpuValue.getStyleClass().addAll("run-console-perf-value", "run-console-perf-value-cpu");
         perfJvmValue.getStyleClass().addAll("run-console-perf-value", "run-console-perf-value-jvm");
@@ -421,7 +411,7 @@ public class RunConsoleView extends BorderPane {
             }));
             return;
         }
-        if (inspectorSession != null && rawLine.startsWith(RunTelemetry.PREFIX)) {
+        if (inspectorSession != null && RunTelemetry.isSample(rawLine)) {
             try { showSample(RunTelemetry.decode(rawLine)); }
             catch (IllegalArgumentException e) { appendInfoMessage("Invalid render sample"); }
             return;
@@ -597,10 +587,12 @@ public class RunConsoleView extends BorderPane {
         taskValue.setWrapText(true);
         taskValue.getStyleClass().add("session-task");
         VBox target = new VBox(6, railHeading("Launch target"), workspaceValue, taskValue, launchOptionsButton);
+        perfGraph.connect(perfCpuValue, perfJvmValue, perfFpsValue);
+        perfGraph.setPrefWidth(154);
         perfCpuValue.getStyleClass().add("session-metric");
         perfJvmValue.getStyleClass().add("session-metric");
         perfFpsValue.getStyleClass().add("session-metric");
-        VBox metrics = new VBox(7, railHeading("Runtime metrics"), perfGraph.getCanvas(),
+        VBox metrics = new VBox(7, railHeading("Runtime metrics"), perfGraph,
             perfCpuValue, perfJvmValue, perfFpsValue);
         VBox rail = new VBox(16, session, new Separator(), target, new Separator(), metrics);
         rail.getStyleClass().add("session-rail");
@@ -1041,9 +1033,8 @@ public class RunConsoleView extends BorderPane {
         reload.setDisable(true);
         frameStats.setText("Waiting for a frame from the game…");
         caches.getItems().clear();
-        perfGraph.index = 0;
-        perfGraph.filled = false;
-        perfGraph.redraw();
+        previousCollections = -1;
+        perfGraph.clear();
         perfCpuValue.setText("CPU —");
         perfJvmValue.setText("Heap —");
         perfFpsValue.setText("FPS —");
@@ -1089,8 +1080,10 @@ public class RunConsoleView extends BorderPane {
         perfCpuValue.setText(s.cpuPercent() < 0 ? "CPU —" : String.format(Locale.ROOT, "CPU %.0f%%", s.cpuPercent()));
         perfJvmValue.setText(String.format(Locale.ROOT, "Heap %.0f MiB", heap));
         perfFpsValue.setText(String.format(Locale.ROOT, "%.1f FPS", s.fps()));
-        perfGraphTooltip.setText("Game process • last 120 samples • CPU dashed, heap shaded, FPS dotted");
-        perfGraph.pushSample(s.cpuPercent(), heap, s.fps(), heap);
+        long gc = s.collectionCount() < 0 ? -1 : previousCollections < 0 ? 0
+            : Math.max(0, s.collectionCount() - previousCollections);
+        previousCollections = s.collectionCount();
+        perfGraph.pushSample(s.cpuPercent() / 100, heap, bytesToMb(s.heapLimitBytes()), s.fps(), 60, gc);
         String draws = s.layerDraws() < 0 ? "" : String.format(Locale.ROOT,
             "   •   VN draws %d character / %d other   •   %d relights", s.layerDraws(), s.otherDraws(), s.relights());
         frameStats.setText(String.format(Locale.ROOT, "%s   •   %d × %d   •   %.2f ms mean render submission time%s",
@@ -1315,6 +1308,7 @@ public class RunConsoleView extends BorderPane {
     }
 
     public void dispose() {
+        perfGraph.closeDetails();
         closeInspector();
         if (runningProcess != null && runningProcess.isAlive()) {
             terminateProcessTree(runningProcess, activeGradleOptions.reuseDaemon());
@@ -1357,138 +1351,6 @@ public class RunConsoleView extends BorderPane {
         if (process == null) return false;
         String commandLine = process.info().commandLine().orElse("");
         return commandLine.contains("org.gradle.launcher.daemon.bootstrap.GradleDaemon");
-    }
-
-    private static final class PerfGraph {
-        private final Canvas canvas = new Canvas(154, 34);
-        private final double[] cpu = new double[120];
-        private final double[] jvm = new double[120];
-        private final double[] fps = new double[120];
-        private final double[] jvmCeiling = new double[120];
-        private int index = 0;
-        private boolean filled = false;
-
-        private PerfGraph() {
-            canvas.setWidth(154);
-            canvas.setHeight(34);
-            redraw();
-        }
-
-        private Canvas getCanvas() {
-            return canvas;
-        }
-
-        private void pushSample(double cpuPercent, double jvmMb, double fpsValue, double jvmCeilingMb) {
-            int slot = index % cpu.length;
-            cpu[slot] = sanitizeMetric(cpuPercent);
-            jvm[slot] = sanitizeMetric(jvmMb);
-            fps[slot] = sanitizeMetric(fpsValue);
-            jvmCeiling[slot] = sanitizeMetric(jvmCeilingMb);
-            index++;
-            if (index >= cpu.length) filled = true;
-            redraw();
-        }
-
-        private void redraw() {
-            GraphicsContext g = canvas.getGraphicsContext2D();
-            double w = canvas.getWidth();
-            double h = canvas.getHeight();
-            if (!Double.isFinite(w) || !Double.isFinite(h) || w <= 0 || h <= 0) return;
-
-            g.setFill(PERF_GRID_BG);
-            g.fillRect(0, 0, w, h);
-
-            g.setLineDashes();
-            g.setStroke(PERF_GRID_LINE);
-            g.setLineWidth(1.0);
-            for (int row = 1; row < 4; row++) {
-                double y = h * row / 4.0;
-                g.strokeLine(0, y, w, y);
-            }
-            double stepX = w / 4.0;
-            for (double x = stepX; x < w; x += stepX) {
-                g.strokeLine(x, 0, x, h);
-            }
-
-            int samples = filled ? cpu.length : Math.min(index, cpu.length);
-            if (samples <= 1) return;
-            double scaleX = w / (cpu.length - 1.0);
-            double cpuCeiling = Math.max(6.0, maxRecent(cpu, samples) * 1.35);
-            double jvmMax = Math.max(96.0, maxRecent(jvm, samples) * 1.14);
-            double jvmCeilingMax = Math.max(jvmMax, maxRecent(jvmCeiling, samples));
-            double graphJvmCeiling = Math.min(jvmCeilingMax, Math.max(jvmMax, jvmMax * 1.45));
-            double fpsCeiling = Math.max(60.0, maxRecent(fps, samples) * 1.08);
-
-            g.setFill(PERF_JVM_COLOR.deriveColor(0, 1, 1, 0.22));
-            g.beginPath();
-            for (int i = 0; i < samples; i++) {
-                int si = (index - samples + i + cpu.length) % cpu.length;
-                double x = i * scaleX;
-                double y = graphY(jvm[si], graphJvmCeiling, h);
-                if (i == 0) g.moveTo(x, h);
-                g.lineTo(x, y);
-            }
-            g.lineTo((samples - 1) * scaleX, h);
-            g.closePath();
-            g.fill();
-
-            g.setStroke(PERF_JVM_COLOR.deriveColor(0, 1, 1, 0.92));
-            g.setLineWidth(1.25);
-            g.beginPath();
-            for (int i = 0; i < samples; i++) {
-                int si = (index - samples + i + cpu.length) % cpu.length;
-                double x = i * scaleX;
-                double y = graphY(jvm[si], graphJvmCeiling, h);
-                if (i == 0) g.moveTo(x, y);
-                else g.lineTo(x, y);
-            }
-            g.stroke();
-
-            g.setLineDashes(5, 3);
-            g.setStroke(PERF_CPU_COLOR.deriveColor(0, 1, 1, 0.92));
-            g.setLineWidth(1.5);
-            g.beginPath();
-            for (int i = 0; i < samples; i++) {
-                int si = (index - samples + i + cpu.length) % cpu.length;
-                double x = i * scaleX;
-                double y = graphY(cpu[si], cpuCeiling, h);
-                if (i == 0) g.moveTo(x, y);
-                else g.lineTo(x, y);
-            }
-            g.stroke();
-
-            g.setLineDashes(1, 3);
-            g.setStroke(PERF_FPS_COLOR.deriveColor(0, 1, 1, 0.9));
-            g.setLineWidth(1.5);
-            g.beginPath();
-            for (int i = 0; i < samples; i++) {
-                int si = (index - samples + i + cpu.length) % cpu.length;
-                double x = i * scaleX;
-                double y = graphY(fps[si], fpsCeiling, h);
-                if (i == 0) g.moveTo(x, y);
-                else g.lineTo(x, y);
-            }
-            g.stroke();
-        }
-
-        private static double sanitizeMetric(double value) {
-            return Double.isFinite(value) && value > 0.0 ? value : 0.0;
-        }
-
-        private double maxRecent(double[] values, int samples) {
-            double max = 0.0;
-            for (int i = 0; i < samples; i++) {
-                int si = (index - samples + i + values.length) % values.length;
-                max = Math.max(max, sanitizeMetric(values[si]));
-            }
-            return max;
-        }
-
-        private double graphY(double value, double ceiling, double height) {
-            double normalized = ceiling <= 0.0 ? 0.0 : Math.min(1.0, sanitizeMetric(value) / ceiling);
-            double inset = 2.0;
-            return inset + ((height - inset * 2.0) * (1.0 - normalized));
-        }
     }
 
     private static double bytesToMb(long bytes) {

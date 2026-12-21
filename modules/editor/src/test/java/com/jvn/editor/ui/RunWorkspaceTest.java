@@ -43,6 +43,10 @@ class RunWorkspaceTest {
         assertTrue(reload.isDisabled());
         view.appendLine(new RunTelemetry("VnScene", 60, 1.2, 16777216L, 960, 540,
             1, 2, 0, 4, List.of()).encode());
+        assertEquals(-1, view.gameSample().get().collectionCount());
+        view.appendLine(new RunTelemetry("VnScene", 60, 1.2, 16777216L, 960, 540,
+            1, 2, 0, 4, List.of(), 33554432L, 13).encode());
+        assertEquals(13, view.gameSample().get().collectionCount());
         assertEquals("Running", state.getText());
         assertFalse(reload.isDisabled());
         assertFalse(capture.isDisabled());

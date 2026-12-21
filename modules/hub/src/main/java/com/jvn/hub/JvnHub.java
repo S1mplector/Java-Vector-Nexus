@@ -1,5 +1,7 @@
 package com.jvn.hub;
 
+import com.jvn.performance.PerformanceChart;
+import com.jvn.performance.PerformanceChart.Metric;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
@@ -8117,7 +8119,8 @@ public final class JvnHub {
     private final JLabel threadsValue = metricValue();
     private final JLabel activityValue = metricValue();
     private final JLabel engineValue = new JLabel();
-    private final PerformanceGraph graph = new PerformanceGraph();
+    private final HubChart graph = new HubChart();
+    private long previousCollections = -1;
     private final JPanel header = new JPanel(new BorderLayout());
     private final JPanel metricsSafeArea = new JPanel(new BorderLayout());
     private final String revision = readGitValue(List.of("git", "rev-parse", "--short", "HEAD"), "unknown");
@@ -8144,10 +8147,10 @@ public final class JvnHub {
 
       JPanel metrics = new JPanel(new GridLayout(1, 4, ui(8), 0));
       metrics.setOpaque(false);
-      metrics.add(metric("CPU", cpuValue));
-      metrics.add(metric("JVM heap", heapValue));
+      metrics.add(graph.connect(metric("CPU", cpuValue), Metric.CPU));
+      metrics.add(graph.connect(metric("JVM heap", heapValue), Metric.HEAP));
       metrics.add(metric("Threads", threadsValue));
-      metrics.add(metric("Hub task", activityValue));
+      metrics.add(graph.connect(metric("Hub task", activityValue), Metric.TASK));
       metrics.setMinimumSize(new Dimension(0, ui(24)));
       metrics.setPreferredSize(new Dimension(0, ui(24)));
       metricsSafeArea.setOpaque(false);
@@ -8164,6 +8167,7 @@ public final class JvnHub {
       chipsVisible = showChips;
       boolean monitorVisible = showGraph || showChips;
       graph.setVisible(showGraph);
+      if (!showGraph) graph.closeDetails();
       metricsSafeArea.setVisible(showChips);
       header.setVisible(monitorVisible);
       setVisible(monitorVisible);
@@ -8210,7 +8214,7 @@ public final class JvnHub {
       }
 
       java.lang.management.OperatingSystemMXBean genericBean = ManagementFactory.getOperatingSystemMXBean();
-      double cpuLoad = 0.0;
+      double cpuLoad = -1.0;
       if (genericBean instanceof com.sun.management.OperatingSystemMXBean systemBean) {
         cpuLoad = systemBean.getProcessCpuLoad();
         if (chipsVisible) {
@@ -8226,10 +8230,16 @@ public final class JvnHub {
           : lastKnownIncoming == 0 ? "up to date" : "updates unknown";
       engineValue.setText(resolveBranch(projectRoot) + " @ " + revision + "  ·  " + updates
           + "  ·  uptime " + formatUptime(uptimeSeconds));
-      double heapRatio = heapMax > 0L ? Math.min(1.0, (double) heapUsed / heapMax) : 0.0;
-      if (graphVisible) {
-        graph.pushSample(Math.max(0.0, cpuLoad), heapRatio, active ? 1.0 : 0.0);
+      long collections = -1;
+      for (var collector : ManagementFactory.getGarbageCollectorMXBeans()) {
+        long count = collector.getCollectionCount();
+        if (count >= 0) collections = Math.max(0, collections) + count;
       }
+      long delta = collections < 0 ? -1 : previousCollections < 0 ? 0
+          : Math.max(0, collections - previousCollections);
+      previousCollections = collections;
+      graph.push(new PerformanceChart.Sample(PerformanceChart.now(), cpuLoad, heapUsed / 1048576.0,
+          heapMax / 1048576.0, active ? 1 : 0, 1, delta));
     }
 
     private static JPanel metric(String name, JLabel value) {
@@ -8268,91 +8278,5 @@ public final class JvnHub {
           : String.format(Locale.ROOT, "%dm %02ds", minutes, remainder);
     }
 
-    private static final class PerformanceGraph extends JComponent {
-      private static final int SAMPLE_COUNT = 120;
-      private final double[] cpu = new double[SAMPLE_COUNT];
-      private final double[] heap = new double[SAMPLE_COUNT];
-      private final double[] activity = new double[SAMPLE_COUNT];
-      private int index;
-      private boolean filled;
-
-      PerformanceGraph() {
-        setOpaque(true);
-        setBackground(Color.decode("#121212"));
-        setPreferredSize(new Dimension(0, ui(48)));
-      }
-
-      void pushSample(double cpuRatio, double heapRatio, double activityRatio) {
-        int slot = index % SAMPLE_COUNT;
-        cpu[slot] = clampRatio(cpuRatio);
-        heap[slot] = clampRatio(heapRatio);
-        activity[slot] = clampRatio(activityRatio);
-        index++;
-        if (index >= SAMPLE_COUNT) filled = true;
-        repaint();
-      }
-
-      @Override
-      protected void paintComponent(Graphics graphics) {
-        Graphics2D g2 = (Graphics2D) graphics.create();
-        try {
-          g2.setColor(getBackground());
-          g2.fillRect(0, 0, getWidth(), getHeight());
-          g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-          int width = getWidth();
-          int height = getHeight();
-          g2.setColor(Color.decode("#242424"));
-          for (int row = 1; row < 4; row++) {
-            int y = height * row / 4;
-            g2.drawLine(0, y, width, y);
-          }
-          for (int column = 1; column < 6; column++) {
-            int x = width * column / 6;
-            g2.drawLine(x, 0, x, height);
-          }
-
-          int samples = filled ? SAMPLE_COUNT : Math.min(index, SAMPLE_COUNT);
-          if (samples <= 1) return;
-          double scaleX = width / (double) (SAMPLE_COUNT - 1);
-          Path2D heapArea = metricPath(heap, samples, scaleX, height, true);
-          g2.setColor(new Color(168, 85, 247, 56));
-          g2.fill(heapArea);
-          drawMetric(g2, heap, samples, scaleX, height, new Color(192, 132, 252), uiStroke(1.5f));
-          drawMetric(g2, cpu, samples, scaleX, height, Color.decode("#f27333"), uiStroke(1.8f));
-          drawMetric(g2, activity, samples, scaleX, height, Color.decode("#f4f4f4"), uiStroke(1.5f));
-        } finally {
-          g2.dispose();
-        }
-      }
-
-      private Path2D metricPath(double[] values, int samples, double scaleX, int height, boolean close) {
-        Path2D path = new Path2D.Double();
-        if (close) path.moveTo(0, height);
-        for (int i = 0; i < samples; i++) {
-          int slot = (index - samples + i + SAMPLE_COUNT) % SAMPLE_COUNT;
-          double x = i * scaleX;
-          double y = height * (1.0 - values[slot]);
-          if (i == 0 && !close) path.moveTo(x, y); else path.lineTo(x, y);
-        }
-        if (close) {
-          path.lineTo((samples - 1) * scaleX, height);
-          path.closePath();
-        }
-        return path;
-      }
-
-      private void drawMetric(
-          Graphics2D graphics, double[] values, int samples, double scaleX, int height, Color color, float width) {
-        graphics.setColor(color);
-        graphics.setStroke(new BasicStroke(width, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        graphics.draw(metricPath(values, samples, scaleX, height, false));
-      }
-
-      private static double clampRatio(double value) {
-        if (!Double.isFinite(value)) return 0.0;
-        return Math.max(0.0, Math.min(1.0, value));
-      }
-    }
   }
-
 }

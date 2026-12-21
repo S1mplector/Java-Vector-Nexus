@@ -1,220 +1,226 @@
 package com.jvn.editor.ui;
 
+import com.jvn.performance.PerformanceChart;
+import com.jvn.performance.PerformanceChart.Metric;
+import com.jvn.performance.PerformanceChart.Range;
+import com.jvn.performance.PerformanceChart.Sample;
+import java.awt.image.BufferedImage;
+import java.util.EnumMap;
+import javafx.embed.swing.SwingFXUtils;
 import javafx.geometry.Insets;
-import javafx.scene.canvas.Canvas;
-import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.Scene;
+import javafx.scene.control.Label;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.control.Tooltip;
+import javafx.scene.image.ImageView;
+import javafx.scene.image.WritableImage;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.MouseButton;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
-import javafx.scene.paint.CycleMethod;
-import javafx.scene.paint.LinearGradient;
-import javafx.scene.paint.Stop;
 import javafx.scene.shape.Circle;
-import javafx.scene.shape.StrokeLineCap;
-import javafx.scene.shape.StrokeLineJoin;
-import javafx.scene.text.Font;
-import javafx.scene.text.TextAlignment;
+import javafx.stage.Stage;
 
-/** Live CPU, heap, and FPS history for the editor toolbar. */
+/** JavaFX host for the shared monitor. The detail window never starts another sampler. */
 public final class EditorPerformanceGraph extends Region {
-  public enum Series {
-    CPU("#ffbd74"), HEAP("#6bcdf6"), FPS("#8ce381");
+  private final PerformanceChart chart = new PerformanceChart(false);
+  private final Plot compact = new Plot();
+  private final EnumMap<Metric, Label> chips = new EnumMap<>(Metric.class);
+  private final String process;
+  private Stage window;
+  private Plot detail;
+  private Label stats;
+  private final EnumMap<Metric, ToggleButton> toggles = new EnumMap<>(Metric.class);
+  private final EnumMap<Range, ToggleButton> ranges = new EnumMap<>(Range.class);
 
-    private final Color color;
+  public EditorPerformanceGraph() { this("Editor"); }
 
-    Series(String color) {
-      this.color = Color.web(color);
-    }
-
-    public Circle legendMarker() {
-      Circle marker = new Circle(3.25, color);
-      marker.getStyleClass().add("editor-perf-marker");
-      marker.setMouseTransparent(true);
-      return marker;
-    }
-  }
-
-  private static final int HISTORY_SIZE = 240;
-  private static final Color GRID_LINE = Color.web("#cedfff", 0.09);
-  private static final Color GRID_AXIS = Color.web("#cedfff", 0.2);
-  private static final Color SCALE_TEXT = Color.web("#a4b4c3");
-  private static final Font SCALE_FONT = Font.font(9);
-  private static final Color FACE_SHADOW = Color.web("#10161c");
-  private static final LinearGradient FACE = new LinearGradient(0, 0, 0, 1, true, CycleMethod.NO_CYCLE,
-      new Stop(0, Color.web("#101419")), new Stop(0.12, Color.web("#19222a")),
-      new Stop(1, Color.web("#12181f")));
-  private static final LinearGradient HEAP_FILL = new LinearGradient(0, 0, 0, 1, true, CycleMethod.NO_CYCLE,
-      new Stop(0, Color.web("#6bcdf6", 0.19)), new Stop(1, Color.web("#6bcdf6", 0.015)));
-  private static final Color GUIDE = Color.web("#e4f3ff", 0.78);
-  private final Tooltip readings = new Tooltip();
-  private double pointerX = Double.NaN;
-  private int inspected = -1;
-  private final Canvas canvas = new Canvas();
-  private final double[] cpu = new double[HISTORY_SIZE];
-  private final double[] heap = new double[HISTORY_SIZE];
-  private final double[] fps = new double[HISTORY_SIZE];
-  private int nextSample;
-  private int sampleCount;
-
-  public EditorPerformanceGraph() {
+  EditorPerformanceGraph(String process) {
+    this.process = process;
     getStyleClass().add("editor-perf-graph");
-    setMinSize(160, USE_PREF_SIZE);
+    setMinSize(120, USE_PREF_SIZE);
     setPrefSize(320, 70);
     setMaxHeight(USE_PREF_SIZE);
-    canvas.setManaged(false);
-    canvas.setMouseTransparent(true);
-    getChildren().add(canvas);
+    compact.setManaged(false);
+    setAccessibleText(process + " performance history");
+    getChildren().add(compact);
+    activate(this, "Open " + process + " performance history and choose a time range", this::expand);
+  }
 
-    String description = "Recent CPU and heap use. FPS is plotted as a percentage of the editor's frame-rate target. "
-        + "Latest samples are on the right.";
-    setAccessibleText(description);
-    readings.setText(description);
-    readings.setShowDelay(javafx.util.Duration.millis(120));
-    readings.setShowDuration(javafx.util.Duration.INDEFINITE);
-    Tooltip.install(this, readings);
-    setOnMouseMoved(event -> {
-      pointerX = event.getX() - canvas.getLayoutX();
-      int index = sampleAt(pointerX);
-      if (index != inspected) redraw();
+  private static void activate(Region node, String help, Runnable action) {
+    node.setCursor(javafx.scene.Cursor.HAND);
+    node.setFocusTraversable(true);
+    node.setAccessibleHelp(help);
+    node.setOnMouseClicked(e -> {
+      if (e.getButton() == MouseButton.PRIMARY && e.isStillSincePress()) action.run();
     });
-    setOnMouseExited(event -> {
-      pointerX = Double.NaN;
-      if (inspected != -1) redraw();
+    node.setOnKeyPressed(e -> {
+      if (e.getCode() == KeyCode.ENTER || e.getCode() == KeyCode.SPACE) {
+        action.run();
+        e.consume();
+      }
     });
   }
 
-  private double plotLeft() {
-    return canvas.getWidth() >= 230 ? 34.5 : 7.5;
+  public void connect(Label cpu, Label heap, Label fps) {
+    chips.put(Metric.CPU, cpu);
+    chips.put(Metric.HEAP, heap);
+    chips.put(Metric.FPS, fps);
+    chips.forEach((metric, chip) -> {
+      chip.setGraphic(new Circle(3.25, Color.rgb(metric.color.getRed(), metric.color.getGreen(), metric.color.getBlue())));
+      activate(chip, "Isolate " + metric.label + " or restore all traces", () -> isolate(metric));
+    });
   }
 
-  private double plotRight() {
-    return Math.floor(canvas.getWidth()) - 8.5;
+  private void isolate(Metric metric) {
+    chart.isolate(metric);
+    chips.forEach((key, chip) -> chip.setOpacity(chart.visible(key) ? 1 : 0.5));
+    refresh();
   }
 
-  int sampleAt(double x) {
-    if (!Double.isFinite(x) || x < plotLeft() || plotRight() <= plotLeft()) return -1;
-    int age = (int) Math.round((plotRight() - x) * (HISTORY_SIZE - 1) / (plotRight() - plotLeft()));
-    return age >= sampleCount ? -1 : (nextSample - 1 - Math.max(0, age) + HISTORY_SIZE) % HISTORY_SIZE;
+  public void pushSample(double cpu, double heapMiB, double maxMiB, double fps, double target, long gc) {
+    pushSample(new Sample(PerformanceChart.now(), cpu, heapMiB, maxMiB, fps, target, gc));
   }
 
-  public void pushSample(double cpuRatio, double heapRatio, double fpsRatio) {
-    cpu[nextSample] = normalize(cpuRatio);
-    heap[nextSample] = normalize(heapRatio);
-    fps[nextSample] = normalize(fpsRatio);
-    nextSample = (nextSample + 1) % HISTORY_SIZE;
-    sampleCount = Math.min(sampleCount + 1, HISTORY_SIZE);
-    redraw();
+  void pushSample(Sample sample) {
+    chart.add(sample);
+    refresh();
   }
 
-  @Override
-  protected void layoutChildren() {
-    Insets insets = getInsets();
-    canvas.relocate(insets.getLeft(), insets.getTop());
-    canvas.setWidth(Math.max(0, getWidth() - insets.getLeft() - insets.getRight()));
-    canvas.setHeight(Math.max(0, getHeight() - insets.getTop() - insets.getBottom()));
-    redraw();
+  void clear() {
+    chart.clear();
+    refresh();
   }
 
-  private void redraw() {
-    double width = canvas.getWidth();
-    double height = canvas.getHeight();
-    if (width < 54 || height < 22) return;
-    GraphicsContext g = canvas.getGraphicsContext2D();
-    g.setFill(FACE);
-    g.fillRect(0, 0, width, height);
+  private void refresh() {
+    compact.draw();
+    if (detail == null) return;
+    detail.draw();
+    stats.setText(chart.summary());
+    toggles.forEach((metric, button) -> button.setSelected(chart.visible(metric)));
+    ranges.forEach((range, button) -> button.setSelected(chart.range() == range));
+  }
 
-    double left = plotLeft();
-    double right = plotRight();
-    double top = 8.5;
-    double bottom = Math.floor(height) - 8.5;
-    drawGrid(g, left, right, top, bottom);
-    if (sampleCount == 0) return;
+  void closeDetails() {
+    if (window != null) window.close();
+  }
 
-    double step = (right - left) / (HISTORY_SIZE - 1);
-    double start = right - (sampleCount - 1) * step;
-    inspected = sampleAt(pointerX);
-    int index = inspected >= 0 ? inspected : (nextSample - 1 + HISTORY_SIZE) % HISTORY_SIZE;
-    int age = (nextSample - 1 - index + HISTORY_SIZE) % HISTORY_SIZE;
-    double x = right - age * step;
-    if (inspected >= 0) {
-      g.setStroke(GUIDE);
-      g.strokeLine(x, top, x, bottom);
-      readings.setText("CPU " + Math.round(cpu[inspected] * 100) + "%    Heap "
-          + Math.round(heap[inspected] * 100) + "%    FPS "
-          + Math.round(fps[inspected] * 100) + "% of target");
-    } else {
-      readings.setText(getAccessibleText());
+  private void expand() {
+    if (window != null) {
+      window.setIconified(false);
+      window.toFront();
+      return;
     }
-    drawTrace(g, heap, Series.HEAP.color, start, step, top, bottom, true);
-    drawTrace(g, fps, Series.FPS.color, start, step, top, bottom, false);
-    drawTrace(g, cpu, Series.CPU.color, start, step, top, bottom, false);
-    drawMarker(g, x, bottom - fps[index] * (bottom - top), Series.FPS.color);
-    drawMarker(g, x, bottom - heap[index] * (bottom - top), Series.HEAP.color);
-    drawMarker(g, x, bottom - cpu[index] * (bottom - top), Series.CPU.color);
+    window = new Stage();
+    if (getScene() != null) window.initOwner(getScene().getWindow());
+    window.setTitle(process + " performance");
+    detail = new Plot();
+    detail.expanded = true;
+    detail.setMinSize(240, 150);
+    VBox.setVgrow(detail, Priority.ALWAYS);
+    stats = new Label();
+    var bar = new HBox(6);
+    for (Metric metric : Metric.values()) {
+      if (metric == Metric.TASK) continue;
+      var button = new ToggleButton(metric.label);
+      button.setGraphic(new Circle(4, Color.rgb(metric.color.getRed(), metric.color.getGreen(), metric.color.getBlue())));
+      button.setOnAction(e -> isolate(metric));
+      toggles.put(metric, button);
+      bar.getChildren().add(button);
+    }
+    var space = new Region();
+    HBox.setHgrow(space, Priority.ALWAYS);
+    bar.getChildren().add(space);
+    for (Range range : Range.values()) {
+      var button = new ToggleButton(range.toString());
+      button.setOnAction(e -> { chart.setRange(range); refresh(); });
+      ranges.put(range, button);
+      bar.getChildren().add(button);
+    }
+    var key = new Label("○ Peak     ▾ Garbage collection     ·     Select a metric to isolate it. Select it again to restore all.");
+    key.getStyleClass().add("sidebar-tool-subtitle");
+    var scale = new Label(process.equals("Game")
+        ? "CPU usage   ·   Heap / JVM limit (visible peak on older games)   ·   FPS / 60"
+        : "CPU usage   ·   Heap / JVM limit   ·   FPS / editor target");
+    scale.getStyleClass().add("sidebar-tool-subtitle");
+    scale.setWrapText(true);
+    key.setWrapText(true);
+    var root = new VBox(10, bar, detail, stats, key, scale);
+    root.setPadding(new Insets(14));
+    root.getStyleClass().addAll("sidebar-tool-root", "performance-detail");
+    var scene = new Scene(root, 760, 380);
+    EditorTheme.apply(scene);
+    window.setScene(scene);
+    window.setMinWidth(570);
+    window.setMinHeight(330);
+    window.setOnHidden(e -> {
+      detail = null;
+      window = null;
+      stats = null;
+      toggles.clear();
+      ranges.clear();
+    });
+    refresh();
+    window.show();
   }
 
-  private static void drawMarker(GraphicsContext g, double x, double y, Color color) {
-    g.setFill(FACE_SHADOW);
-    g.fillOval(x - 3.5, y - 3.5, 7, 7);
-    g.setFill(color);
-    g.fillOval(x - 2.5, y - 2.5, 5, 5);
-    g.setFill(Color.WHITE);
-    g.fillOval(x - 1, y - 1, 2, 2);
+  @Override protected void layoutChildren() {
+    var insets = getInsets();
+    compact.resizeRelocate(insets.getLeft(), insets.getTop(),
+        Math.max(0, getWidth() - insets.getLeft() - insets.getRight()),
+        Math.max(0, getHeight() - insets.getTop() - insets.getBottom()));
   }
 
-  private static void drawGrid(GraphicsContext g, double left, double right, double top, double bottom) {
-    g.setLineWidth(1);
-    g.setLineCap(StrokeLineCap.BUTT);
-    g.setStroke(GRID_LINE);
-    for (int column = 1; column <= 6; column++) {
-      double x = Math.floor(left + (right - left) * column / 6) + 0.5;
-      g.strokeLine(x, top, x, bottom);
-    }
-    for (int row = 0; row <= 4; row++) {
-      double y = Math.floor(top + (bottom - top) * row / 4) + 0.5;
-      g.setStroke(row % 2 == 0 ? GRID_AXIS : GRID_LINE);
-      g.strokeLine(left, y, right, y);
-    }
-    if (left > 30) {
-      g.setFont(SCALE_FONT);
-      g.setTextAlign(TextAlignment.RIGHT);
-      g.setFill(SCALE_TEXT);
-      g.fillText("100%", left - 5, top + 3);
-      g.fillText("50%", left - 5, (top + bottom) / 2 + 3);
-      g.fillText("0%", left - 5, bottom + 3);
-    }
-  }
+  private final class Plot extends Region {
+    private final ImageView view = new ImageView();
+    private final Tooltip tooltip = new Tooltip();
+    private BufferedImage buffer;
+    private WritableImage pixels;
+    private double mouse = -1;
+    private boolean expanded;
 
-  private void drawTrace(GraphicsContext g, double[] samples, Color color,
-                         double start, double step, double top, double bottom, boolean fill) {
-    int oldest = (nextSample - sampleCount + HISTORY_SIZE) % HISTORY_SIZE;
-    double range = bottom - top;
-    g.beginPath();
-    g.moveTo(start, bottom - samples[oldest] * range);
-    for (int offset = 1; offset < sampleCount; offset++) {
-      int index = (oldest + offset) % HISTORY_SIZE;
-      g.lineTo(start + offset * step, bottom - samples[index] * range);
+    Plot() {
+      view.setManaged(false);
+      getChildren().add(view);
+      tooltip.setShowDelay(javafx.util.Duration.millis(120));
+      tooltip.setShowDuration(javafx.util.Duration.INDEFINITE);
+      Tooltip.install(this, tooltip);
+      setOnMouseMoved(e -> {
+        mouse = e.getX();
+        requestLayout();
+      });
+      setOnMouseExited(e -> {
+        mouse = -1;
+        requestLayout();
+      });
     }
-    g.setLineCap(StrokeLineCap.ROUND);
-    g.setLineJoin(StrokeLineJoin.ROUND);
-    g.setStroke(color);
-    g.setGlobalAlpha(0.14);
-    g.setLineWidth(4);
-    g.stroke();
-    g.setGlobalAlpha(1);
-    g.setLineWidth(1.5);
-    g.stroke();
 
-    if (fill && sampleCount > 1) {
-      g.lineTo(plotRight(), bottom);
-      g.lineTo(start, bottom);
-      g.closePath();
-      g.setFill(HEAP_FILL);
-      g.fill();
+    @Override protected void layoutChildren() { draw(); }
+
+    void draw() {
+      int w = (int) getWidth(), h = (int) getHeight();
+      if (w < 54 || h < 22) return;
+      int scale = getScene() != null && getScene().getWindow() != null
+          && getScene().getWindow().getOutputScaleX() > 1 ? 2 : 1;
+      if (buffer == null || buffer.getWidth() != w * scale || buffer.getHeight() != h * scale) {
+        buffer = new BufferedImage(w * scale, h * scale, BufferedImage.TYPE_INT_ARGB_PRE);
+        pixels = null;
+      }
+      var g = buffer.createGraphics();
+      try {
+        g.scale(scale, scale);
+        chart.paint(g, w, h, mouse);
+      } finally {
+        g.dispose();
+      }
+      pixels = SwingFXUtils.toFXImage(buffer, pixels);
+      view.setImage(pixels);
+      view.setFitWidth(w);
+      view.setFitHeight(h);
+      tooltip.setText(chart.tooltip(w, mouse, expanded));
     }
-  }
-
-  private static double normalize(double ratio) {
-    return Double.isFinite(ratio) ? Math.clamp(ratio, 0, 1) : 0;
   }
 }

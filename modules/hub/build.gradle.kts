@@ -6,6 +6,8 @@ plugins {
   id("net.ltgt.errorprone") version "4.0.1"
 }
 
+sourceSets.named("main") { java.srcDir(rootProject.file("modules/performance/src/main/java")) }
+
 dependencies {
   implementation(project(":licensing"))
   runtimeOnly("ch.qos.logback:logback-classic:1.5.6")

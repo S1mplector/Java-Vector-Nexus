@@ -175,6 +175,17 @@
   -fx-padding: 2;
 }
 
+.performance-detail.sidebar-tool-root .toggle-button {
+  -fx-padding: 6 12;
+  -fx-text-fill: -jvn-aero-muted;
+}
+
+.performance-detail.sidebar-tool-root .toggle-button:selected {
+  -fx-background-color: -jvn-aero-selected;
+  -fx-border-color: -jvn-aero-focus;
+  -fx-text-fill: -jvn-aero-text;
+}
+
 .editor-perf-marker {
   -fx-stroke: #344149;
   -fx-stroke-width: 0.8;

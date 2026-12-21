@@ -2443,9 +2443,6 @@ public class EditorApp extends Application {
     heapChip = perfChip("Heap --", "perf-chip-heap");
     jvmChip = perfChip("JVM --", "perf-chip-jvm");
     fpsChip = perfChip("FPS --", "perf-chip-fps");
-    cpuChip.setGraphic(EditorPerformanceGraph.Series.CPU.legendMarker());
-    heapChip.setGraphic(EditorPerformanceGraph.Series.HEAP.legendMarker());
-    fpsChip.setGraphic(EditorPerformanceGraph.Series.FPS.legendMarker());
     graphicsStatus = EditorGraphicsStatus.detect();
     graphicsChip = perfChip(
         graphicsStatus.chipText(),
@@ -2474,6 +2471,7 @@ public class EditorApp extends Application {
     perfChips.getStyleClass().add("editor-perf-chip-row");
     perfChips.setMaxHeight(48);
     perfGraph = new EditorPerformanceGraph();
+    perfGraph.connect(cpuChip, heapChip, fpsChip);
     Runnable refreshChrome = () -> {
       FileEditorTab ft = getActiveFileTab();
       Tab activeTab = filesTabs != null ? filesTabs.getSelectionModel().getSelectedItem() : null;
@@ -3340,10 +3338,8 @@ public class EditorApp extends Application {
     updatePerfChip(gradleChip, environment.gradleChip(), environment.gradleText());
     updatePerfChip(projectShapeChip, environment.projectShapeChip(), environment.gradleText());
 
-    perfGraph.pushSample(
-        isRatioValid(smoothedProcessCpu) ? smoothedProcessCpu : 0,
-        heapRatio,
-        clamp01(smoothedFps));
+    perfGraph.pushSample(smoothedProcessCpu, heapUsedMb, heapMaxMb, smoothedFps * targetFps,
+        targetFps, gcCountDelta);
     autoWriteDeveloperDiagnostics(
         heapUsedMb,
         heapMaxMb,

@@ -11,6 +11,7 @@ SOURCE_DIR="$ROOT_DIR/modules/hub/src/main/java"
 RESOURCE_DIR="$ROOT_DIR/modules/hub/src/main/resources"
 ICON_FILE="$RESOURCE_DIR/com/jvn/hub/images/jvn_hub_icon.png"
 LEGAL_SOURCE_DIR="$ROOT_DIR/modules/licensing/src/main/java"
+CHART_SOURCE_DIR="$ROOT_DIR/modules/performance/src/main/java"
 VERSION_FILE="$ROOT_DIR/gradle.properties"
 MODE="${JVN_LAUNCH_MODE:-auto}"
 FORCE_REBUILD=0
@@ -65,7 +66,7 @@ needs_compile() {
   [[ "$FORCE_REBUILD" -eq 1 || ! -f "$STAMP_FILE" || ! -f "$CLASSES_DIR/com/jvn/hub/JvnHub.class" ||
      ! -f "$CLASSES_DIR/com/jvn/hub/images/jvn_hub_icon.png" ]] && return 0
   [[ "$VERSION_FILE" -nt "$STAMP_FILE" || "$ROOT_DIR/LICENSE.md" -nt "$STAMP_FILE" || "$ROOT_DIR/TERMS.md" -nt "$STAMP_FILE" || "${BASH_SOURCE[0]}" -nt "$STAMP_FILE" ]] && return 0
-  find "$SOURCE_DIR" "$LEGAL_SOURCE_DIR" -type f -name '*.java' -newer "$STAMP_FILE" -print -quit | grep -q . ||
+  find "$SOURCE_DIR" "$LEGAL_SOURCE_DIR" "$CHART_SOURCE_DIR" -type f -name '*.java' -newer "$STAMP_FILE" -print -quit | grep -q . ||
     find "$RESOURCE_DIR" -newer "$STAMP_FILE" -print -quit | grep -q .
 }
 
@@ -104,6 +105,7 @@ compile_hub() {
   mkdir -p "$temp_dir/classes/com/jvn/hub" "$CACHE_DIR"
   if ! javac --release 21 -encoding UTF-8 -d "$temp_dir/classes" \
       "$LEGAL_SOURCE_DIR"/com/jvn/licensing/*.java \
+      "$CHART_SOURCE_DIR"/com/jvn/performance/*.java \
       "$SOURCE_DIR"/com/jvn/hub/*.java; then
     trap - RETURN
     rm -rf "$temp_dir" "$LOCK_DIR"

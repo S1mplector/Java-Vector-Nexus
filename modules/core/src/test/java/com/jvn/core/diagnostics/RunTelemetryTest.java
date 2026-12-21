@@ -10,6 +10,10 @@ class RunTelemetryTest {
     var cache = new RunTelemetry.Cache("Lighting", 1, 80, 3, 2, "assets/é\t☀.png", "");
     var sample = new RunTelemetry("VnScene", 59.5, 2.1, 42, 960, 540, 2, 1, 0, -1, List.of(cache));
     assertEquals(sample, RunTelemetry.decode(sample.encode()));
+    assertTrue(RunTelemetry.isSample(sample.encode()));
+    var extended = new RunTelemetry("VnScene", 59.5, 2.1, 42, 960, 540, 2, 1, 0, -1, List.of(cache), 512, 18);
+    assertTrue(RunTelemetry.isSample(extended.encode()));
+    assertEquals(extended, RunTelemetry.decode(extended.encode()));
   }
 
   @Test void rejectsPartialOrUnrelatedOutput() {

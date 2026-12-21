@@ -638,11 +638,17 @@ public class FxLauncher extends Application {
     var draws = vnRenderer.getDrawCallStats();
     boolean vn = scene instanceof VnScene;
     Runtime runtime = Runtime.getRuntime();
+    long collections = -1;
+    for (var collector : ManagementFactory.getGarbageCollectorMXBeans()) {
+      long count = collector.getCollectionCount();
+      if (count >= 0) collections = Math.max(0, collections) + count;
+    }
     var sample = new RunTelemetry(scene == null ? "None" : scene.getClass().getSimpleName(),
         measuredFrames * 1e9 / interval, renderNanos / (measuredFrames * 1e6),
         runtime.totalMemory() - runtime.freeMemory(), (int) w, (int) h,
         vn ? draws.getCharacterLayerDraws() : -1, vn ? draws.getOtherDraws() : -1,
-        vn ? draws.getStageLightingRecomposites() : -1, osBean == null ? -1 : osBean.getProcessCpuLoad() * 100, vnRenderer.inspectImageCaches());
+        vn ? draws.getStageLightingRecomposites() : -1, osBean == null ? -1 : osBean.getProcessCpuLoad() * 100,
+        vnRenderer.inspectImageCaches(), runtime.maxMemory(), collections);
     System.out.println(sample.encode());
     inspectorStart = now;
     measuredFrames = 0;
