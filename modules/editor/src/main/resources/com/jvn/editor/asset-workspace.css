@@ -29,11 +29,6 @@
   -fx-padding: 0;
 }
 .asset-workspace .split-pane { -fx-padding: 0; -fx-background-color: -jvn-aero-field; }
-.asset-workspace .split-pane > .split-pane-divider {
-  -fx-padding: 1;
-  -fx-background-color: -jvn-aero-edge;
-  -fx-border-width: 0;
-}
 .asset-workspace .asset-inventory-list, .asset-workspace .asset-label-queue {
   -fx-background-color: -jvn-aero-field;
   -fx-control-inner-background: -jvn-aero-field;

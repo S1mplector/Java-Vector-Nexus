@@ -871,11 +871,6 @@ The editor.css file defines the visual styling for the editor module, including 
   -fx-padding: 0;
 }
 
-.sidebar-tool-split > .split-pane-divider {
-  -fx-background-color: #2e2e2e;
-  -fx-padding: 0 0 3 0;
-}
-
 .vcs-graph-list {
   -fx-background-color: #101317;
   -fx-border-color: #2b3440;
@@ -1429,9 +1424,14 @@ The editor.css file defines the visual styling for the editor module, including 
   -jvn-aero-tab-focus-fill: linear-gradient(to bottom, #80552f, #5b3d28 46%, #473022 49%, #392f28);
   -jvn-aero-divider-edge: #1d1d1d;
   -jvn-aero-divider-rail: linear-gradient(to right, #696969, #494949 46%, #393939 54%, #555555);
+  -jvn-aero-divider-rail-rotated: linear-gradient(to bottom, #696969, #494949 46%, #393939 54%, #555555);
   -jvn-aero-divider-active-edge: #233d50;
   -jvn-aero-divider-active-rail: linear-gradient(to right, #a0cbe2, #658ba5 46%, #41637c 54%, #719ab4);
+  -jvn-aero-divider-active-rail-rotated: linear-gradient(to bottom, #a0cbe2, #658ba5 46%, #41637c 54%, #719ab4);
   -jvn-aero-divider-grip: linear-gradient(to bottom, #666666, #555555 22%, #b9b9b9 23%,
+      #767676 31%, #555555 32%, #555555 46%, #b9b9b9 47%, #767676 55%, #555555 56%,
+      #555555 70%, #b9b9b9 71%, #767676 79%, #555555 80%, #666666);
+  -jvn-aero-divider-grip-rotated: linear-gradient(to right, #666666, #555555 22%, #b9b9b9 23%,
       #767676 31%, #555555 32%, #555555 46%, #b9b9b9 47%, #767676 55%, #555555 56%,
       #555555 70%, #b9b9b9 71%, #767676 79%, #555555 80%, #666666);
   -jvn-aero-chrome: linear-gradient(to bottom, #4a4a4a, #3c3c3c 49%, #333333 51%, #3d3d3d);
@@ -1478,8 +1478,6 @@ The editor.css file defines the visual styling for the editor module, including 
 .scroll-pane { -fx-background: #161616; -fx-background-color: #161616; }
 .scroll-pane > .viewport { -fx-background-color: #161616; }
 .split-pane { -fx-background-color: #161616; }
-.split-pane-divider { -fx-background-color: #2e2e2e; -fx-padding: 0.25em; }
-
 /* Menu bar */
 .menu-bar .label { -fx-text-fill: #e6e6e6; }
 .menu-item .label { -fx-text-fill: #e6e6e6; }
@@ -2690,18 +2688,6 @@ The editor.css file defines the visual styling for the editor module, including 
   -fx-padding: 8;
 }
 
-.script-editor-launcher-split > .split-pane-divider,
-.script-editor-window-split > .split-pane-divider {
-  -fx-background-color: transparent;
-  -fx-padding: 2;
-}
-
-.script-editor-launcher-split > .split-pane-divider > .vertical-grabber,
-.script-editor-window-split > .split-pane-divider > .horizontal-grabber {
-  -fx-background-color: #383838;
-  -fx-background-radius: 999;
-}
-
 .script-editor-window-sidebar {
   -fx-padding: 8;
 }
@@ -3498,11 +3484,6 @@ The editor.css file defines the visual styling for the editor module, including 
   -fx-background-color: transparent;
 }
 
-.image-tool-workspace > .split-pane-divider {
-  -fx-background-color: #2e2e2e;
-  -fx-padding: 0 2 0 2;
-}
-
 .image-tool-sidebar-scroll {
   -fx-background: #1e1e1e;
   -fx-background-color: #1e1e1e;
@@ -4129,12 +4110,7 @@ The editor.css file defines the visual styling for the editor module, including 
 }
 
 
-/* SplitPane divider */
-.split-pane > .split-pane-divider {
-  -fx-background-color: #2e2e2e;
-  -fx-padding: 0 1 0 1;
-}
-
+/* Reveal handles belong only to the main workspace. */
 .editor-main-split-pane:horizontal > .split-pane-divider .sidebar-hidden-drag-arrow {
   -fx-min-width: 10px;
   -fx-min-height: 16px;
@@ -4157,32 +4133,6 @@ The editor.css file defines the visual styling for the editor module, including 
 
 .editor-main-split-pane:horizontal > .split-pane-divider .sidebar-hidden-drag-arrow.right {
   -fx-shape: "M9 8 L1 1 L1 15 Z";
-}
-
-.puppeteer-split-pane > .split-pane-divider {
-  -fx-background-color: -jvn-aero-edge;
-  -fx-background-insets: 0;
-}
-
-.puppeteer-split-pane:horizontal > .split-pane-divider {
-  -fx-padding: 0 5 0 5;
-  -fx-min-width: 10;
-  -fx-pref-width: 10;
-  -fx-max-width: 10;
-  -fx-cursor: h-resize;
-}
-
-.puppeteer-split-pane:vertical > .split-pane-divider {
-  -fx-padding: 6 0 6 0;
-  -fx-min-height: 12;
-  -fx-pref-height: 12;
-  -fx-max-height: 12;
-  -fx-cursor: v-resize;
-}
-
-.puppeteer-split-pane > .split-pane-divider:hover {
-  -fx-background-color: #3a3024;
-  -fx-effect: dropshadow(gaussian, rgba(232, 146, 42, 0.24), 12, 0.28, 0, 0);
 }
 
 .puppeteer-dock-slot {
@@ -5300,16 +5250,6 @@ The editor.css file defines the visual styling for the editor module, including 
 .welcome-center-split {
   -fx-background-color: transparent;
   -fx-padding: 0;
-}
-
-.welcome-center-split > .split-pane-divider {
-  -fx-background-color: transparent;
-  -fx-padding: 4;
-}
-
-.welcome-center-split > .split-pane-divider > .vertical-grabber {
-  -fx-background-color: #303030;
-  -fx-background-radius: 999;
 }
 
 /* Sidebar tab panes */

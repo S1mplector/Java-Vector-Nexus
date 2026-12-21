@@ -342,6 +342,58 @@ class SidebarToolLayoutFxTest {
   }
 
   @Test
+  void toolDividersMatchTheEditorAfterReorientation() throws Exception {
+    for (String theme : List.of("editor.css", "editor-light.css")) {
+      FxToolkit.runFx(() -> {
+        var hover = PseudoClass.getPseudoClass("hover");
+        var pressed = PseudoClass.getPseudoClass("pressed");
+        var reference = new java.util.EnumMap<javafx.geometry.Orientation, List<?>>(javafx.geometry.Orientation.class);
+        for (String role : List.of("editor-main-split-pane", "puppeteer-split-pane", "sidebar-tool-split",
+            "image-tool-workspace", "script-editor-launcher-split", "script-editor-window-split",
+            "welcome-center-split", "asset-workspace", "split-pane")) {
+          var split = new SplitPane(new Region(), new Region());
+          if (!role.equals("split-pane")) split.getStyleClass().add(role);
+          var host = new javafx.scene.layout.StackPane(split);
+          if (role.equals("asset-workspace")) AssetInventoryRow.style(host);
+          var scene = new Scene(host, 520, 360);
+          scene.getStylesheets().add(getClass().getResource("/com/jvn/editor/" + theme).toExternalForm());
+          for (var orientation : javafx.geometry.Orientation.values()) {
+            split.setOrientation(orientation);
+            host.applyCss();
+            host.layout();
+            boolean horizontal = orientation == javafx.geometry.Orientation.HORIZONTAL;
+            var rail = (Region) split.lookup(".split-pane-divider");
+            var grip = (Region) rail.lookup(horizontal ? ".horizontal-grabber" : ".vertical-grabber");
+            String context = theme + " " + role + " " + orientation;
+            assertNotNull(grip, context);
+            assertEquals(6, horizontal ? rail.getWidth() : rail.getHeight(), 0.01, context);
+            assertEquals(24, horizontal ? grip.getHeight() : grip.getWidth(), 0.01, context);
+            var idle = rail.getBackground();
+            var idleGrip = grip.getBackground();
+            rail.pseudoClassStateChanged(hover, true);
+            host.applyCss();
+            var active = rail.getBackground();
+            var activeGrip = grip.getBackground();
+            assertNotEquals(idle, active, context);
+            assertNotEquals(idleGrip, activeGrip, context);
+            rail.pseudoClassStateChanged(hover, false);
+            rail.pseudoClassStateChanged(pressed, true);
+            host.applyCss();
+            assertEquals(active, rail.getBackground(), context);
+            assertEquals(activeGrip, grip.getBackground(), context);
+            rail.pseudoClassStateChanged(pressed, false);
+            host.applyCss();
+            var paints = List.of(idle, idleGrip, active, activeGrip);
+            reference.putIfAbsent(orientation, paints);
+            assertEquals(reference.get(orientation), paints, context);
+          }
+        }
+        return null;
+      });
+    }
+  }
+
+  @Test
   void storyMapKeepsLabeledActionsInViewAtDockWidthInBothThemes() throws Exception {
     for (String theme : List.of("editor.css", "editor-light.css")) {
       FxToolkit.runFx(() -> {

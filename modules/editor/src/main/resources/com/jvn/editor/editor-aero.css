@@ -207,27 +207,56 @@
   -fx-text-fill: -jvn-aero-warning;
 }
 
-.editor-main-split-pane:horizontal > .split-pane-divider {
-  -fx-padding: 0 3;
-  -fx-background-color: -jvn-aero-divider-edge, -jvn-aero-divider-rail;
-  -fx-background-insets: 0, 0 1 0 1;
+/* All editor splits, including detached tools and nested Puppeteer docks.
+   SplitPaneSkin measures both orientations using the divider preferred width. */
+.split-pane > .split-pane-divider {
+  -fx-padding: 3;
 }
 
-.editor-main-split-pane:horizontal > .split-pane-divider:hover,
-.editor-main-split-pane:horizontal > .split-pane-divider:pressed {
+.split-pane:horizontal > .split-pane-divider {
+  -fx-background-color: -jvn-aero-divider-edge, -jvn-aero-divider-rail;
+  -fx-background-insets: 0, 0 1;
+}
+
+.split-pane:vertical > .split-pane-divider {
+  -fx-background-color: -jvn-aero-divider-edge, -jvn-aero-divider-rail-rotated;
+  -fx-background-insets: 0, 1 0;
+}
+
+.split-pane:horizontal > .split-pane-divider:hover,
+.split-pane:horizontal > .split-pane-divider:pressed {
   -fx-background-color: -jvn-aero-divider-active-edge, -jvn-aero-divider-active-rail;
 }
 
-.editor-main-split-pane:horizontal > .split-pane-divider > .horizontal-grabber {
-  -fx-padding: 12 2;
-  -fx-background-color: -jvn-aero-divider-edge, -jvn-aero-divider-grip;
+.split-pane:vertical > .split-pane-divider:hover,
+.split-pane:vertical > .split-pane-divider:pressed {
+  -fx-background-color: -jvn-aero-divider-active-edge, -jvn-aero-divider-active-rail-rotated;
+}
+
+.split-pane > .split-pane-divider > .horizontal-grabber,
+.split-pane > .split-pane-divider > .vertical-grabber {
   -fx-background-insets: 0, 1;
   -fx-background-radius: 2, 1;
 }
 
-.editor-main-split-pane:horizontal > .split-pane-divider:hover > .horizontal-grabber,
-.editor-main-split-pane:horizontal > .split-pane-divider:pressed > .horizontal-grabber {
+.split-pane > .split-pane-divider > .horizontal-grabber {
+  -fx-padding: 12 2;
+  -fx-background-color: -jvn-aero-divider-edge, -jvn-aero-divider-grip;
+}
+
+.split-pane > .split-pane-divider > .vertical-grabber {
+  -fx-padding: 2 12;
+  -fx-background-color: -jvn-aero-divider-edge, -jvn-aero-divider-grip-rotated;
+}
+
+.split-pane > .split-pane-divider:hover > .horizontal-grabber,
+.split-pane > .split-pane-divider:pressed > .horizontal-grabber {
   -fx-background-color: -jvn-aero-divider-active-edge, -jvn-aero-divider-grip;
+}
+
+.split-pane > .split-pane-divider:hover > .vertical-grabber,
+.split-pane > .split-pane-divider:pressed > .vertical-grabber {
+  -fx-background-color: -jvn-aero-divider-active-edge, -jvn-aero-divider-grip-rotated;
 }
 
 .jvn-status-bar,
