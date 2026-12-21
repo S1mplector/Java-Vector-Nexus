@@ -55,7 +55,8 @@ public final class PerformanceChart {
       double value = value(metric);
       if (!(value >= 0)) return "—";
       return switch (metric) {
-        case CPU -> Math.round(cpu * 100) + "%";
+        case CPU -> cpu > 0 && cpu < .01 ? String.format(Locale.ROOT, "%.2f%%", cpu * 100)
+            : Math.round(cpu * 100) + "%";
         case HEAP -> Math.round(heapMiB) + " MiB";
         case FPS -> String.format(Locale.ROOT, "%.1f", fps);
         case TASK -> fps > 0 ? "Active" : "Idle";
@@ -70,10 +71,12 @@ public final class PerformanceChart {
   private static final BasicStroke GLOW = new BasicStroke(4, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
   private final ArrayDeque<Sample> samples = new ArrayDeque<>();
   private final Metric[] metrics;
+  private final boolean hub;
   private Range range = Range.MINUTE;
   private Metric solo;
 
   public PerformanceChart(boolean hub) {
+    this.hub = hub;
     metrics = new Metric[]{Metric.HEAP, hub ? Metric.TASK : Metric.FPS, Metric.CPU};
   }
 
@@ -136,7 +139,7 @@ public final class PerformanceChart {
     return text.append("    GC ").append(available ? Long.toString(count) : "—").toString();
   }
 
-  private static int left(int width) { return width >= 230 ? 34 : 8; }
+  private int left(int width) { return width >= 230 ? (hub ? 42 : 34) : 8; }
 
   private Sample cursor(int width, double mouse) {
     return nearest((mouse - left(width)) / (width - 8 - left(width)));
@@ -154,42 +157,101 @@ public final class PerformanceChart {
     return text.toString();
   }
 
-  private static double y(Sample s, Metric metric, double fallbackHeap, int top, int bottom) {
-    double ratio = switch (metric) {
+  private static double ratio(Sample s, Metric metric, double fallbackHeap) {
+    return switch (metric) {
       case CPU, TASK -> s.value(metric);
       case HEAP -> s.heapMiB / (s.maxMiB > 0 ? s.maxMiB : fallbackHeap);
       case FPS -> s.fps / s.target;
     };
-    return bottom - Math.clamp(ratio, 0, 1) * (bottom - top);
+  }
+
+  // Keep the game monitor anchored to its FPS target. Hub usage often stays below 1%.
+  private int ceilingPercent() {
+    if (!hub || solo == Metric.TASK || samples.isEmpty()) return 100;
+    double peak = 0;
+    for (Sample s : samples) {
+      if (s.time < start()) continue;
+      if (visible(Metric.CPU)) peak = Math.max(peak, s.cpu);
+      if (visible(Metric.HEAP) && s.heapMiB >= 0) {
+        if (!(s.maxMiB > 0)) return 100;
+        peak = Math.max(peak, s.heapMiB / s.maxMiB);
+      }
+    }
+    for (int step : new int[]{1, 2, 4, 8, 20, 40, 60, 80}) {
+      if (peak * 110 <= step) return step;
+    }
+    return 100;
+  }
+
+  private static double y(Sample s, Metric metric, double fallbackHeap, int ceiling, int top, int bottom) {
+    return bottom - Math.clamp(ratio(s, metric, fallbackHeap) * 100 / ceiling, 0, 1) * (bottom - top);
+  }
+
+  private void paintActivity(Graphics2D g, int left, int right, int row, double scale) {
+    g.setColor(new Color(0x070f16));
+    g.fillRoundRect(left, row, right - left + 1, 6, 4, 4);
+    var active = new java.awt.GradientPaint(0, row + 1, new Color(0xc9ffab), 0, row + 5, new Color(0x389640));
+    Sample previous = null;
+    for (Sample s : samples) {
+      if (s.time < start()) continue;
+      int x = left + (int) Math.round((s.time - start()) * scale);
+      if (previous != null && previous.fps >= 0 && s.time - previous.time <= 2500) {
+        int from = left + (int) Math.round((previous.time - start()) * scale);
+        g.setPaint(previous.fps > 0 ? active : new Color(0x354858));
+        g.fillRect(from, row + 1, Math.max(1, x - from), 4);
+      }
+      if (s.fps >= 0) {
+        g.setPaint(s.fps > 0 ? active : new Color(0x354858));
+        g.fillRect(x, row + 1, 1, 4);
+      }
+      previous = s;
+    }
   }
 
   public void paint(Graphics2D g, int width, int height, double mouse) {
     if (width < 54 || height < 22) return;
     g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
     g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-    g.setPaint(new LinearGradientPaint(0, 0, 0, height, new float[]{0, .12f, 1},
-        new Color[]{new Color(0x101419), new Color(0x19222a), new Color(0x12181f)}));
+    g.setPaint(new LinearGradientPaint(0, 0, 0, height, new float[]{0, .09f, .52f, 1},
+        new Color[]{new Color(0x07121b), new Color(0x192f40), new Color(0x102332), new Color(0x09131e)}));
     g.fillRect(0, 0, width, height);
+    g.setColor(new Color(0x415767));
+    g.drawRect(0, 0, width - 1, height - 1);
     boolean large = height >= 140;
+    boolean ribbon = hub && solo == null && height >= 40;
+    int ceiling = ceilingPercent();
     int left = left(width), right = width - 8, top = large ? 15 : 8, bottom = height - (large ? 24 : 8);
+    int axisBottom = bottom;
+    if (ribbon) bottom -= 10;
     g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, large ? 11 : 9));
+    if (width > 320 && bottom - top > 25) {
+      g.setColor(new Color(100, 193, 239, 16));
+      for (int i = 1; i < 30; i++) {
+        if (i % 5 == 0) continue;
+        int x = left + (right - left) * i / 30;
+        g.drawLine(x, top, x, bottom);
+      }
+    }
     g.setStroke(new BasicStroke(1));
     for (int i = 0; i <= 6; i++) {
       int x = left + (right - left) * i / 6;
       g.setColor(new Color(206, 223, 255, 23));
       g.drawLine(x, top, x, bottom);
-      if (large && (width > 460 || i % 2 == 0)) {
+      if (large && width >= 230 && (width > 460 || i % 2 == 0)) {
         g.setColor(TEXT);
         String label = i == 6 ? "Latest" : "−" + (6 - i) * range.millis / 6000 + "s";
-        g.drawString(label, x - g.getFontMetrics().stringWidth(label) / (i == 6 ? 1 : 2), bottom + 17);
+        g.drawString(label, x - g.getFontMetrics().stringWidth(label) / (i == 6 ? 1 : 2), axisBottom + 17);
       }
     }
     for (int i = 0; i <= 4; i++) {
+      if (solo == Metric.TASK && i != 0 && i != 4) continue;
       int row = top + (bottom - top) * i / 4;
       g.setColor(new Color(206, 223, 255, i % 2 == 0 ? 50 : 23));
       g.drawLine(left, row, right, row);
-      if (left > 8 && (large || i % 2 == 0)) {
-        String label = (100 - i * 25) + "%";
+      if (left > 8 && (large || i == 0 || i == 4 || (i == 2 && bottom - top >= 22))) {
+        double percent = ceiling * (4 - i) / 4.0;
+        String label = (percent == (int) percent ? Integer.toString((int) percent) : Double.toString(percent)) + "%";
+        if (solo == Metric.TASK) label = i == 0 ? "On" : "Off";
         g.setColor(TEXT);
         g.drawString(label, left - 4 - g.getFontMetrics().stringWidth(label), row + 3);
       }
@@ -197,11 +259,12 @@ public final class PerformanceChart {
     if (samples.isEmpty()) return;
     long start = start();
     double scale = (double) (right - left) / range.millis;
+    if (ribbon) paintActivity(g, left, right, bottom + 5, scale);
     Sample selected = cursor(width, mouse);
     if (selected != null) {
       int x = left + (int) Math.round((selected.time - start) * scale);
       g.setColor(TEXT);
-      g.drawLine(x, top, x, bottom);
+      g.drawLine(x, top, x, axisBottom);
     }
     double fallbackHeap = 1;
     for (Sample s : samples) {
@@ -216,19 +279,19 @@ public final class PerformanceChart {
       }
     }
     for (Metric metric : metrics) {
-      if (!visible(metric)) continue;
+      if (!visible(metric) || (hub && solo == null && metric == Metric.TASK)) continue;
       var path = new Path2D.Double();
       var area = new Path2D.Double();
       Sample previous = null;
       for (Sample s : samples) {
         if (s.time < start || !(s.value(metric) >= 0)) { previous = null; continue; }
         double x = left + (s.time - start) * scale;
-        double y = y(s, metric, fallbackHeap, top, bottom);
+        double y = y(s, metric, fallbackHeap, ceiling, top, bottom);
         if (previous == null || s.time - previous.time > 2500) {
           path.moveTo(x, y);
         } else {
           double px = left + (previous.time - start) * scale;
-          double py = y(previous, metric, fallbackHeap, top, bottom);
+          double py = y(previous, metric, fallbackHeap, ceiling, top, bottom);
           if (metric == Metric.TASK) path.lineTo(x, py);
           path.lineTo(x, y);
           if (metric == Metric.HEAP) {
@@ -241,8 +304,8 @@ public final class PerformanceChart {
         previous = s;
       }
       if (metric == Metric.HEAP) {
-        g.setPaint(new java.awt.GradientPaint(0, top, new Color(107, 205, 246, 48),
-            0, bottom, new Color(107, 205, 246, 4)));
+        g.setPaint(new java.awt.GradientPaint(0, top, new Color(74, 194, 255, 104),
+            0, bottom, new Color(38, 140, 238, 15)));
         g.fill(area);
       }
       g.setColor(new Color((metric.color.getRGB() & 0xffffff) | 0x24000000, true));
@@ -254,7 +317,7 @@ public final class PerformanceChart {
       Sample peak = peak(metric);
       if (peak != null && metric != Metric.TASK) {
         double x = left + (peak.time - start) * scale;
-        double y = y(peak, metric, fallbackHeap, top, bottom);
+        double y = y(peak, metric, fallbackHeap, ceiling, top, bottom);
         g.setColor(INK);
         g.fill(new Ellipse2D.Double(x - 3, y - 3, 6, 6));
         g.setColor(metric.color);
@@ -263,7 +326,7 @@ public final class PerformanceChart {
       Sample tip = selected == null ? samples.getLast() : selected;
       if (!(tip.value(metric) >= 0)) continue;
       double x = left + (tip.time - start) * scale;
-      double y = y(tip, metric, fallbackHeap, top, bottom);
+      double y = y(tip, metric, fallbackHeap, ceiling, top, bottom);
       g.setColor(INK);
       g.fill(new Ellipse2D.Double(x - 3.5, y - 3.5, 7, 7));
       g.setColor(metric.color);

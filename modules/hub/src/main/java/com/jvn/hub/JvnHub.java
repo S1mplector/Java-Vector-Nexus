@@ -8218,7 +8218,7 @@ public final class JvnHub {
       if (genericBean instanceof com.sun.management.OperatingSystemMXBean systemBean) {
         cpuLoad = systemBean.getProcessCpuLoad();
         if (chipsVisible) {
-          cpuValue.setText(cpuLoad >= 0.0 ? String.format(Locale.ROOT, "%.0f%%", cpuLoad * 100.0) : "--");
+          cpuValue.setText(cpuLoad >= 0.0 ? String.format(Locale.ROOT, cpuLoad > 0 && cpuLoad < .01 ? "%.2f%%" : "%.0f%%", cpuLoad * 100.0) : "--");
         }
       } else if (chipsVisible) {
         cpuValue.setText("--");
@@ -8243,8 +8243,21 @@ public final class JvnHub {
     }
 
     private static JPanel metric(String name, JLabel value) {
-      JPanel chip = new JPanel(new BorderLayout(ui(6), 0));
-      chip.setBackground(PANEL_BG_TOP);
+      JPanel chip = new JPanel(new BorderLayout(ui(6), 0)) {
+        @Override protected void paintComponent(Graphics graphics) {
+          Graphics2D g = (Graphics2D) graphics.create();
+          try {
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setPaint(chromePaint(getHeight(), PANEL_BG_TOP, BG_TOP));
+            g.fillRoundRect(0, 0, getWidth(), getHeight(), ui(5), ui(5));
+            g.setColor(isFocusOwner() ? FOCUS_RING : BORDER_NEUTRAL);
+            g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, ui(5), ui(5));
+          } finally {
+            g.dispose();
+          }
+        }
+      };
+      chip.setOpaque(false);
       chip.setBorder(uiPadding(2, 7, 2, 7));
       JLabel label = new JLabel(name);
       label.setForeground(TEXT_MUTED);

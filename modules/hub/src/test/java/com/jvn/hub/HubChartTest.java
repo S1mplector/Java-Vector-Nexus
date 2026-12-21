@@ -1,6 +1,7 @@
 package com.jvn.hub;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import com.jvn.performance.PerformanceChart;
 import com.jvn.performance.PerformanceChart.Metric;
 import com.jvn.performance.PerformanceChart.Sample;
 import java.awt.BorderLayout;
@@ -13,6 +14,31 @@ import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 
 class HubChartTest {
+  @Test void showsSmallLoadsAndKeepsTaskActivityOutOfTheUsagePlot() {
+    var chart = new PerformanceChart(true);
+    for (int i = 0; i <= 60; i++) {
+      if (i > 25 && i < 35) continue;
+      chart.add(new Sample(i * 1000L, .005, 10, 4000, i < 45 ? 1 : 0, 1, 0));
+    }
+    var image = new BufferedImage(350, 78, BufferedImage.TYPE_INT_ARGB);
+    var g = image.createGraphics();
+    try { chart.paint(g, 350, 78, -1); } finally { g.dispose(); }
+    assertTrue(chart.tooltip(350, 142, false).contains("CPU 0.50%"));
+    assertTrue(chart.nearest(.5) == null);
+    // A half-percent load lands midway up the 1% axis.
+    var cpu = new java.awt.Color(image.getRGB(142, 34));
+    assertTrue(cpu.getRed() > 200 && cpu.getRed() > cpu.getBlue());
+    for (int y = 0; y < 78; y++) {
+      var pixel = new java.awt.Color(image.getRGB(142, y));
+      if (pixel.getGreen() > pixel.getBlue() && pixel.getGreen() > pixel.getRed()) {
+        assertTrue(y > 60, "Task activity must stay below the usage plot");
+      }
+    }
+    assertTrue(new java.awt.Color(image.getRGB(142, 67)).getGreen() > 150);
+    assertTrue(new java.awt.Color(image.getRGB(192, 67)).getGreen() < 40);
+    assertTrue(new java.awt.Color(image.getRGB(292, 67)).getGreen() < 100);
+  }
+
   @Test void rendersActivityAndIsolatesHubMetrics() throws Exception {
     SwingUtilities.invokeAndWait(() -> {
       var graph = new HubChart();

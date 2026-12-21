@@ -103,7 +103,7 @@ final class HubChart extends JPanel {
       footer.add(stats, BorderLayout.NORTH);
       footer.setBackground(new Color(0x19222a));
       stats.setForeground(new Color(0xe4f3ff));
-      var key = new JLabel("○ Peak    ▾ Garbage collection    ·    Task is 100% while running, 0% when idle");
+      var key = new JLabel("○ Peak    ▾ Garbage collection    ·    Green strip: active task    ·    Scale: CPU and JVM heap %");
       key.setForeground(new Color(0xadbed0));
       footer.add(key);
       window.add(controls, BorderLayout.NORTH);
