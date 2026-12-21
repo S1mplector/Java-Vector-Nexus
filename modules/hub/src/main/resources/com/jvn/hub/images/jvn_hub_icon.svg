@@ -1,71 +1,50 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
   <title id="title">JVN Engine Hub</title>
-  <desc id="desc">Amber and silver compass on graphite glass in a polished silver frame.</desc>
+  <desc id="desc">A folded silver V on a hexagonal amber glass core.</desc>
   <defs>
-    <linearGradient id="steel" x2=".28" y2="1">
-      <stop stop-color="#fff"/><stop offset=".23" stop-color="#ced3d7"/>
-      <stop offset=".49" stop-color="#747980"/><stop offset=".54" stop-color="#55595d"/>
-      <stop offset=".87" stop-color="#cfd2d4"/><stop offset="1" stop-color="#fafafa"/>
+    <linearGradient id="face" x1=".28" y1="0" x2=".66" y2="1">
+      <stop stop-color="#ffda68"/>
+      <stop offset=".37" stop-color="#ff8512"/>
+      <stop offset=".86" stop-color="#cc3605"/>
+      <stop offset="1" stop-color="#822102"/>
     </linearGradient>
-    <linearGradient id="rim" x2=".92" y2=".42">
-      <stop stop-color="#505459"/><stop offset=".28" stop-color="#eeeeef"/>
-      <stop offset=".48" stop-color="#75797e"/><stop offset=".85" stop-color="#28292c"/>
-      <stop offset="1" stop-color="#92969a"/>
+    <linearGradient id="edge" x2="1" y2="0">
+      <stop stop-color="#822102"/>
+      <stop offset=".09" stop-color="#cc3605"/>
+      <stop offset=".48" stop-color="#822102"/>
+      <stop offset=".52" stop-color="#cc3605"/>
+      <stop offset=".94" stop-color="#822102"/>
+      <stop offset="1" stop-color="#421808"/>
     </linearGradient>
-    <linearGradient id="glass" x2="0" y2="1">
-      <stop stop-color="#fff" stop-opacity=".45"/><stop offset=".42" stop-color="#fff" stop-opacity=".12"/>
-      <stop offset="1" stop-color="#fff" stop-opacity=".04"/>
+    <linearGradient id="shine" x2=".2" y2="1">
+      <stop stop-color="#fff" stop-opacity=".85"/>
+      <stop offset=".54" stop-color="#fff" stop-opacity=".19"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".02"/>
     </linearGradient>
-    <radialGradient id="graphite" cx=".49" cy=".97" r=".92">
-      <stop stop-color="#505155"/><stop offset=".45" stop-color="#272729"/>
-      <stop offset=".79" stop-color="#19191a"/><stop offset="1" stop-color="#343436"/>
-    </radialGradient>
-    <linearGradient id="amber" x2="1" y2="0">
-      <stop stop-color="#8d3807"/><stop offset=".14" stop-color="#ec7712"/>
-      <stop offset=".35" stop-color="#ffe4a0"/><stop offset=".45" stop-color="#ffbf49"/>
-      <stop offset=".75" stop-color="#ed7b10"/><stop offset="1" stop-color="#9f3804"/>
+    <linearGradient id="silver" x1=".25" y1="0" x2=".7" y2=".94">
+      <stop stop-color="#fff"/><stop offset=".38" stop-color="#ecf1f5"/>
+      <stop offset=".78" stop-color="#9aabb8"/><stop offset="1" stop-color="#455364"/>
     </linearGradient>
-    <linearGradient id="gold" x2=".94" y2=".24">
-      <stop stop-color="#cf7416"/><stop offset=".24" stop-color="#ffcf54"/>
-      <stop offset=".48" stop-color="#fff5c9"/><stop offset=".64" stop-color="#ffcc5e"/>
-      <stop offset="1" stop-color="#ca6410"/>
+    <linearGradient id="pearl" x1=".8" y1="0" x2=".27" y2="1">
+      <stop stop-color="#fff"/><stop offset=".46" stop-color="#f8fcff"/>
+      <stop offset=".49" stop-color="#d5dfe6"/><stop offset=".95" stop-color="#fff"/>
     </linearGradient>
-    <radialGradient id="shadow"><stop stop-opacity=".75"/><stop offset="1" stop-opacity="0"/></radialGradient>
-    <path id="mark" d="M18 0h9v19c0 8-4 12-12 12H9c-6 0-9-4-9-10v-3h9v3c0 2 1 3 3 3h2c3 0 4-1 4-5Zm12 0h9l8.6 20L56 0h9L52 31h-9Zm39 0h8l15 18V0h8v31h-8L77 13v18h-8Z"/>
+    <radialGradient id="shadow"><stop stop-opacity=".65"/><stop offset="1" stop-opacity="0"/></radialGradient>
+    <path id="tile" d="M56 8Q64 3.5 72 8L109 29Q116 33 116 41V82Q116 90 109 94L72 115Q64 119.5 56 115L19 94Q12 90 12 82V41Q12 33 19 29Z"/>
   </defs>
-  <ellipse cx="64" cy="116" rx="60" ry="10" fill="url(#shadow)"/>
-  <rect x="10" y="13" width="108" height="107" rx="25" fill="url(#rim)" stroke="#171819" stroke-width="1.5"/>
-  <rect x="10" y="9" width="108" height="107" rx="25" fill="url(#steel)" stroke="#47494b"/>
-  <rect x="11.5" y="10.5" width="105" height="104" rx="23.5" fill="none" stroke="#fff" stroke-opacity=".72"/>
-  <rect x="15" y="14" width="98" height="97" rx="20" fill="url(#rim)" stroke="#ddd" stroke-width=".8"/>
-  <rect x="17" y="16" width="94" height="93" rx="18" fill="url(#graphite)" stroke="#111" stroke-width="1.5"/>
-  <path d="M18 68V35Q18 17 36 17H92Q110 17 110 35V48Q64 47 18 68Z" fill="url(#glass)"/>
-  <path d="M20 34Q21 19 36 19H92Q104 19 107 30" fill="none" stroke="#fff" stroke-opacity=".63" stroke-linecap="round"/>
-  <path d="M23 100Q27 107 36 107H92Q103 107 107 96" fill="none" stroke="#fff" stroke-opacity=".2"/>
-  <g transform="translate(64 62.5)">
-    <circle r="42.5" fill="none" stroke="#fff" stroke-opacity=".26"/>
-    <circle r="32" fill="none" stroke="#fff" stroke-opacity=".15"/>
-    <g stroke="#fff" stroke-linecap="round">
-      <path d="M0-40v8M40 0h-8M0 40v-8M-40 0h8" stroke-width="3"/>
-      <path id="ticks" d="M0-40v4M40 0h-4M0 40v-4M-40 0h4" stroke-width="1.6" transform="rotate(15)"/>
-      <use xlink:href="#ticks" transform="rotate(15)"/>
-      <use xlink:href="#ticks" transform="rotate(30)"/>
-      <use xlink:href="#ticks" transform="rotate(45)"/>
-      <use xlink:href="#ticks" transform="rotate(60)"/>
+  <ellipse cx="64" cy="117" rx="58" ry="8" fill="url(#shadow)"/>
+  <g>
+    <use xlink:href="#tile" y="5" fill="url(#edge)" stroke="#421808" stroke-width="1.8"/>
+    <use xlink:href="#tile" fill="url(#face)" stroke="#822102" stroke-width="1.6"/>
+    <use xlink:href="#tile" transform="translate(2 2) scale(.968)" fill="none" stroke="#ffda68" stroke-width="1.3" opacity=".8"/>
+    <path d="M15 68V42Q15 35 21 31L57 10.5Q64 6.5 71 10.5L107 31Q113 34 113 41V51Q60 47 15 68Z" fill="url(#shine)"/>
+    <path d="M15 76 58 112Q64 116 70 112L113 76V82Q113 88 107 92L70 113Q64 116 58 113L21 92Q15 88 15 82Z" fill="#ffda68" opacity=".28"/>
+    <g transform="translate(0 1)" stroke-linejoin="round">
+      <path d="M27 36H50L64 71 79 36H101L76 93H52Z" fill="#421808" opacity=".46" transform="translate(0 3)" stroke="#421808" stroke-width="3"/>
+      <path d="M27 34H50L64 69 79 34H101L76 91H52Z" fill="#72808c" stroke="#822102" stroke-width="2"/>
+      <path d="M28 34H50L69 80 53 89Z" fill="url(#silver)" stroke="#fff" stroke-width="1.1"/>
+      <path d="M53 89 79 34H100L75 89Z" fill="url(#pearl)" stroke="#fff" stroke-width="1.1"/>
+      <path d="M54 88 78 78 74 88Z" fill="#c5ced8"/>
     </g>
-    <use xlink:href="#mark" transform="translate(6 17) scale(.166)" fill="#f1f1f1"/>
-    <g transform="rotate(39)" stroke-linejoin="round">
-      <path d="M0-48 14 0 0 48-14 0Z" transform="translate(3 3)" opacity=".55" stroke="#000" stroke-width="3"/>
-      <path d="M0-48 14 0 0 48-14 0Z" fill="url(#steel)" stroke="#141414" stroke-width="2"/>
-      <path d="M0 48-14 0H0Z" fill="#fafafa"/>
-      <path d="M0 48 14 0H0Z" fill="#a2a7af"/>
-      <path d="M0-48 14 0H-14Z" fill="url(#gold)" stroke="#ffe8aa" stroke-width="1.2"/>
-      <path d="M0-46-13 0H0Z" fill="#ed7810"/>
-      <path d="M0-42V-8" stroke="#fff4c9" stroke-width="1.3"/>
-    </g>
-    <circle r="9" fill="#151515" cy="1"/>
-    <circle r="8" fill="url(#steel)" stroke="#555"/>
-    <circle r="4.3" fill="url(#rim)" stroke="white"/>
-    <circle r="2.6" fill="#242424"/>
   </g>
 </svg>
