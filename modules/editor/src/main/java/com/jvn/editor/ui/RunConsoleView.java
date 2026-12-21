@@ -103,7 +103,7 @@ public class RunConsoleView extends BorderPane {
     private final Button copyBtn =
         iconButton(PuppeteerAeroIcon.of(PuppeteerAeroIcon.Kind.COPY, 22), "Copy visible output to clipboard");
     private final Button clearBtn =
-        iconButton(AeroIcon.of(AeroIcon.Kind.TRASHMAN, 22), "Clear output");
+        iconButton(AeroIcon.of(AeroIcon.Kind.TRASH_BIN, 22), "Clear output");
     private final Button stopBtn =
         iconButton(PuppeteerAeroIcon.of(PuppeteerAeroIcon.Kind.STOP, 22), "Stop current build");
     private final MenuButton launchOptionsButton = new MenuButton();

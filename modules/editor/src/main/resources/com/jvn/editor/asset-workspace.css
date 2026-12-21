@@ -3,17 +3,6 @@
   -fx-background-color: -jvn-aero-field;
   -fx-text-fill: -jvn-aero-text;
 }
-.asset-workspace .asset-toolbar {
-  -fx-padding: 12 13 10 13;
-  -fx-background-color: -jvn-aero-surface;
-  -fx-border-color: transparent transparent -jvn-aero-edge transparent;
-  -fx-border-width: 0 0 1 0;
-}
-.asset-workspace .asset-heading {
-  -fx-font-size: 17px;
-  -fx-font-weight: bold;
-  -fx-text-fill: -jvn-aero-text;
-}
 .asset-workspace .asset-name, .asset-workspace .asset-inspector-title {
   -fx-text-fill: -jvn-aero-text;
   -fx-font-weight: bold;
@@ -67,32 +56,6 @@
   -fx-padding: 4 9 4 6;
 }
 .asset-workspace .asset-thumbnail { -fx-background-color: -jvn-aero-surface; -fx-background-radius: 2; }
-.asset-workspace .button {
-  -fx-background-color: -jvn-aero-surface;
-  -fx-text-fill: -jvn-aero-text;
-  -fx-border-color: -jvn-aero-edge;
-  -fx-background-radius: 3;
-  -fx-border-radius: 3;
-  -fx-padding: 4 9;
-  -fx-font-size: 12px;
-}
-.asset-workspace .button:hover { -fx-background-color: -jvn-aero-hover; }
-.asset-workspace .button.asset-label-primary, .asset-workspace .button.asset-action {
-  -fx-background-color: -jvn-aero-text;
-  -fx-text-fill: -jvn-aero-field;
-  -fx-border-color: -jvn-aero-text;
-  -fx-font-weight: bold;
-}
-.asset-workspace .button:focused, .asset-workspace .combo-box:focused,
-.asset-workspace .text-field:focused { -fx-border-color: -jvn-aero-focus; }
-.asset-workspace .text-field, .asset-workspace .combo-box {
-  -fx-background-color: -jvn-aero-field;
-  -fx-border-color: -jvn-aero-edge;
-  -fx-background-radius: 3;
-  -fx-border-radius: 3;
-  -fx-font-size: 12px;
-}
-.asset-workspace .combo-box > .arrow-button { -fx-background-color: transparent; -fx-border-width: 0; }
 .asset-workspace .titled-pane > .title { -fx-background-color: -jvn-aero-surface; -fx-padding: 5 1; }
 .asset-workspace .titled-pane > .content { -fx-background-color: -jvn-aero-field; -fx-border-color: -jvn-aero-edge; }
 .asset-workspace .tab-pane > .tab-header-area { -fx-padding: 0 8; }

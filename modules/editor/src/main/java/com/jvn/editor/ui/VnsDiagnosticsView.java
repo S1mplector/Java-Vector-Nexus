@@ -189,7 +189,7 @@ public class VnsDiagnosticsView extends BorderPane {
       applyFilter();
     });
 
-    HBox titleRow = SidebarToolLayout.heading(titleLabel, SidebarToolHelp.button(this, "VNS Diagnostics", """
+    HBox titleRow = SidebarToolLayout.heading(titleLabel, SidebarToolHelp.button(this, "Diagnostics", """
         The Diagnostics panel scans the active script or DSL file and reports \
 errors and warnings in real time.
 
@@ -201,11 +201,10 @@ unexpected results (e.g. unreachable labels, duplicate keys)
 Double-clicking a diagnostic entry jumps the editor cursor to the affected line so \
 you can fix it immediately. Use the filter bar to narrow results by keyword \
 or category. F4 and Shift+F4 move between findings. Copy Report exports the \
-visible, source-aware result set for sharing."""),
-        healthLabel);
+visible, source-aware result set for sharing."""));
     titleRow.getStyleClass().add("vns-diagnostics-title-row");
 
-    FlowPane countsRow = new FlowPane(6, 4, allCountButton, errorCountLabel, warningCountLabel);
+    FlowPane countsRow = new FlowPane(6, 4, allCountButton, errorCountLabel, warningCountLabel, healthLabel);
     countsRow.setAlignment(Pos.CENTER_LEFT);
     countsRow.getStyleClass().add("vns-diagnostics-severity-row");
 
@@ -226,8 +225,7 @@ visible, source-aware result set for sharing."""),
     actionRow.setAlignment(Pos.CENTER_LEFT);
     actionRow.getStyleClass().add("vns-diagnostics-action-row");
 
-    VBox header = new VBox(6, titleRow, fileLabel, summaryLabel, statsLabel, countsRow, filterRow, actionRow);
-    header.getStyleClass().add("sidebar-tool-header");
+    VBox header = SidebarToolLayout.header(titleRow, fileLabel, summaryLabel, statsLabel, countsRow, filterRow, actionRow);
     setTop(header);
     setCenter(listView);
     setPadding(new Insets(0));

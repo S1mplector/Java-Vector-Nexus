@@ -8,7 +8,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.jvn.fx.testkit.FxToolkit;
 import com.jvn.fx.testkit.FxToolkitExtension;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.List;
+import javafx.scene.image.WritableImage;
+import javafx.scene.layout.VBox;
 import javafx.css.PseudoClass;
 import javafx.scene.Scene;
 import javafx.scene.control.ButtonBase;
@@ -63,6 +68,8 @@ class SidebarToolLayoutFxTest {
       var inspector = new InspectorView(null);
       inspector.setCommandStack(stack);
       inspector.setSelection(a);
+      new javafx.scene.Scene(inspector, 320, 760);
+      inspector.applyCss();
       var x = (TextField) inspector.lookupAll(".text-field").stream()
           .filter(field -> "X".equals(field.getAccessibleText())).findFirst().orElseThrow();
       x.setText("37");
@@ -151,20 +158,27 @@ class SidebarToolLayoutFxTest {
   }
 
   @Test
-  void everyToolUsesTheSameHeadingAndKeyboardHelpInBothThemes() throws Exception {
+  void everyToolUsesTheSameHeadingAndKeyboardHelpInBothThemes(@org.junit.jupiter.api.io.TempDir Path temp) throws Exception {
     for (String theme : List.of("editor.css", "editor-light.css")) {
       FxToolkit.runFx(() -> {
-        var trash = new TrashmanView();
         var vcs = new VersionControlView();
         var layered = new LayeredImageVisualizerView();
         var lighting = new ImageTintToolView();
         var attributes = new ImageAttributesToolView();
         var overlay = new StoryboardOverlayView();
         try {
-          List<Region> tools = List.of(new ProjectExplorerView(), new AssetBrowserView(), new InspectorView(null),
-              new StoryTimelineView(), new VnsDiagnosticsView(), new VnsTimelineOutlineView(), new VnsFlowMapView(),
-              new LayoutEditorLauncherView(), new PuppeteerLauncherPanel(), new ScriptEditorLauncherView(),
-              vcs, trash, layered, lighting, attributes, overlay);
+          var project = new ProjectExplorerView();
+          List<Region> tools = List.of(
+              project, new AssetBrowserView(), new InspectorView(null), vcs,
+              new StoryTimelineView(), new VnsFlowMapView(), new VnsTimelineOutlineView(), new VnsDiagnosticsView(),
+              new LayoutEditorLauncherView(), new PuppeteerLauncherPanel(), overlay, new EditorSettingsView(
+                  new EditorPreferencesStore(temp.resolve("settings.properties"))),
+              layered, attributes, lighting, new ScriptEditorLauncherView());
+          var remaining = new HashSet<String>();
+          for (var panel : EditorSidebarPanel.values()) remaining.add(panel.displayName());
+          remaining.add("Editor Settings");
+          String export = System.getenv("JVN_SIDEBAR_PREVIEWS");
+          var previews = new java.util.ArrayList<WritableImage>();
           for (Region tool : tools) {
             Scene scene = new Scene(tool, 320, 760);
             scene.getStylesheets().add(getClass().getResource("/com/jvn/editor/" + theme).toExternalForm());
@@ -177,26 +191,61 @@ class SidebarToolLayoutFxTest {
             }
             HBox heading = (HBox) tool.lookup(".sidebar-heading-row");
             assertNotNull(heading, name);
-            if (tool instanceof ProjectExplorerView || tool instanceof VnsDiagnosticsView || tool instanceof StoryTimelineView) {
-              assertEquals(10, heading.localToScene(0, 0).getX(), 0.1, name);
-            }
+            assertEquals(2, heading.getChildren().size(), name);
+            assertEquals(10, heading.localToScene(0, 0).getX(), 0.1, name);
+            assertEquals(10, heading.localToScene(0, 0).getY(), 0.1, name);
+            assertEquals(300, heading.getWidth(), 0.1, name);
+            assertEquals(30, heading.getHeight(), 0.1, name);
+            var header = (VBox) heading.getParent();
+            var reference = (VBox) project.lookup(".sidebar-tool-header");
+            assertEquals(reference.getInsets(), header.getInsets(), name);
+            assertEquals(reference.getBackground(), header.getBackground(), name);
+            assertEquals(reference.getBorder(), header.getBorder(), name);
+            assertEquals(6, header.getSpacing(), name);
             Label title = (Label) heading.getChildren().getFirst();
+            assertTrue(remaining.remove(title.getText()), name);
+            var projectTitle = (Label) reference.lookup(".sidebar-tool-title");
+            assertEquals(projectTitle.getFont(), title.getFont(), name);
+            assertEquals(projectTitle.getTextFill(), title.getTextFill(), name);
+            var search = (TextField) reference.lookup(".sidebar-tool-search-field");
+            for (var node : tool.lookupAll(".sidebar-tool-search-field")) {
+              var field = (TextField) node;
+              if (field.getScene() == null || field.getWidth() == 0) continue;
+              assertEquals(search.getFont(), field.getFont(), name);
+              assertEquals(search.getPadding(), field.getPadding(), name);
+              assertEquals(search.getBackground(), field.getBackground(), name);
+              assertEquals(search.getBorder(), field.getBorder(), name);
+            }
             var help = (ButtonBase) heading.getChildren().getLast();
             assertTrue(title.isWrapText(), name);
             assertEquals(14, title.getFont().getSize(), 0.01, name);
             assertTrue(help.isFocusTraversable(), name);
-            assertTrue(help.getAccessibleText().startsWith("Help"), name);
+            assertEquals("Help: " + title.getText(), help.getAccessibleText(), name);
+            assertEquals(30, help.getWidth(), 0.1, name);
+            assertEquals(30, help.getHeight(), 0.1, name);
+            assertEquals(280, help.localToScene(0, 0).getX(), 0.1, name);
+            assertTrue(help.getStyleClass().contains("help-button"), name);
+            assertEquals(((ButtonBase) reference.lookup(".help-button")).getBackground(), help.getBackground(), name);
             assertTrue(help.getLayoutX() >= title.getLayoutX() + title.getWidth() - 1, name);
             assertTrue(help.getLayoutX() + help.getWidth() <= heading.getWidth() + 1, name);
-            String export = System.getenv("JVN_SIDEBAR_PREVIEWS");
-            if (export != null && List.of("ProjectExplorerView", "VnsDiagnosticsView", "StoryTimelineView").contains(name)) {
-              var png = java.nio.file.Path.of(export, theme + "-" + name + ".png");
-              javax.imageio.ImageIO.write(javafx.embed.swing.SwingFXUtils.fromFXImage(tool.snapshot(null, null), null),
-                  "png", png.toFile());
+            if (export != null) {
+              var preview = scene.snapshot(null);
+              previews.add(preview);
+              Files.createDirectories(Path.of(export));
+              writePng(preview, Path.of(export, theme + "-" + name + ".png"));
+            }
+            for (int width : List.of(260, 520)) {
+              tool.resize(width, 760);
+              tool.layout();
+              assertEquals(width - 40, help.localToScene(0, 0).getX(), 0.1, name);
+              assertEquals(10, title.localToScene(0, 0).getX(), 0.1, name);
+              assertFalse(title.isTextTruncated(), name);
             }
           }
+          assertTrue(remaining.isEmpty(), "Missing sidebar previews: " + remaining);
+          if (export != null) writeSheet(previews, Path.of(export,
+              theme.equals("editor.css") ? "sidebar-dark.png" : "sidebar-light.png"));
         } finally {
-          trash.dispose();
           vcs.dispose();
           layered.dispose();
           lighting.dispose();
@@ -206,6 +255,24 @@ class SidebarToolLayoutFxTest {
         return null;
       });
     }
+  }
+
+  private static void writeSheet(List<WritableImage> previews, Path output) throws java.io.IOException {
+    int width = (int) previews.getFirst().getWidth();
+    int height = (int) previews.getFirst().getHeight();
+    int gap = 16;
+    int rows = (previews.size() + 3) / 4;
+    var sheet = new WritableImage(4 * (width + gap) + gap, rows * (height + gap) + gap);
+    var writer = sheet.getPixelWriter();
+    for (int i = 0; i < previews.size(); i++) {
+      writer.setPixels(gap + (i % 4) * (width + gap), gap + (i / 4) * (height + gap),
+          width, height, previews.get(i).getPixelReader(), 0, 0);
+    }
+    writePng(sheet, output);
+  }
+
+  private static void writePng(WritableImage image, Path output) throws java.io.IOException {
+    javax.imageio.ImageIO.write(javafx.embed.swing.SwingFXUtils.fromFXImage(image, null), "png", output.toFile());
   }
 
   @Test

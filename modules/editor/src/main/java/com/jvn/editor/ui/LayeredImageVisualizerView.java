@@ -1,5 +1,7 @@
 package com.jvn.editor.ui;
 
+import static com.jvn.editor.ui.SidebarToolLayout.iconButton;
+
 import java.awt.Desktop;
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -281,7 +283,6 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     stateSaveDebounce.setOnFinished(e -> flushPendingStateSave());
 
     getStyleClass().add("sidebar-tool-root");
-    setPadding(new Insets(8));
 
     Label title = new Label(this.toolTitle);
     title.getStyleClass().add("sidebar-tool-title");
@@ -439,7 +440,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     exportDirectoryField.setEditable(false);
     exportDirectoryField.setFocusTraversable(false);
     exportDirectoryField.setPromptText("Project root");
-    exportInfoLabel.setStyle("-fx-font-size: 10px; -fx-text-fill: #9a9a9a;");
+    exportInfoLabel.getStyleClass().add("sidebar-tool-subtitle");
     exportInfoLabel.setWrapText(true);
 
     characterIdField.setPromptText("Image tag");
@@ -673,18 +674,12 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     Button activeNoneButton = iconButton(SidebarToolIcon.minus("#f0b673"), "Mark all groups inactive for randomization", () -> setAllGroupsActive(false));
     Button swapAllButton = iconButton(SidebarToolIcon.check("#8ab4f8"), "Mark all groups for swap", () -> setAllSwapGroups(true));
     Button swapNoneButton = iconButton(SidebarToolIcon.minus("#8ab4f8"), "Clear swap marks", () -> setAllSwapGroups(false));
-    Button collapseAllButton = new Button("", SidebarToolIcon.arrowRight("#888888"));
-    collapseAllButton.setStyle("-fx-background-color: #2a2a2a; -fx-text-fill: #888; -fx-font-size: 9px; -fx-padding: 2 6; -fx-background-radius: 3;");
-    collapseAllButton.setTooltip(new Tooltip("Collapse all groups"));
-    collapseAllButton.setFocusTraversable(false);
-    collapseAllButton.setOnAction(e -> setAllGroupsCollapsed(true));
-    Button expandAllButton = new Button("", SidebarToolIcon.arrowDown("#888888"));
-    expandAllButton.setStyle("-fx-background-color: #2a2a2a; -fx-text-fill: #888; -fx-font-size: 9px; -fx-padding: 2 6; -fx-background-radius: 3;");
-    expandAllButton.setTooltip(new Tooltip("Expand all groups"));
-    expandAllButton.setFocusTraversable(false);
-    expandAllButton.setOnAction(e -> setAllGroupsCollapsed(false));
-    HBox groupTools = new HBox(4, activeAllButton, activeNoneButton, swapAllButton, swapNoneButton, collapseAllButton, expandAllButton);
-    groupTools.setAlignment(Pos.CENTER_LEFT);
+    Button collapseAllButton = iconButton(SidebarToolIcon.arrowRight("#888888"),
+        "Collapse all groups", () -> setAllGroupsCollapsed(true));
+    Button expandAllButton = iconButton(SidebarToolIcon.arrowDown("#888888"),
+        "Expand all groups", () -> setAllGroupsCollapsed(false));
+    var groupTools = SidebarToolLayout.actions(activeAllButton, activeNoneButton, swapAllButton,
+        swapNoneButton, collapseAllButton, expandAllButton);
 
     SidebarToolLayout.filter(attributeFilterField, "Filter attributes/groups");
     attributeFilterField.textProperty().addListener((o, ov, nv) -> {
@@ -751,8 +746,8 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
 
     // ── Gallery section ──
     galleryPane.setPadding(new Insets(4));
-    galleryPane.setStyle("-fx-background-color: #161616;");
-    galleryStatusLabel.setStyle("-fx-font-size: 10px; -fx-text-fill: #9a9a9a;");
+    galleryPane.getStyleClass().add("sidebar-tool-scroll");
+    galleryStatusLabel.getStyleClass().add("sidebar-tool-status");
     galleryStatusLabel.setWrapText(true);
     Button generateGalleryButton = iconButton(SidebarToolIcon.sort("#8ab4f8"), "Generate all charpreset combinations", this::generateGallery);
     Button clearGalleryButton = iconButton(SidebarToolIcon.clearX("#f38ba8"), "Clear gallery", this::clearGallery);
@@ -783,14 +778,13 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
 
         The refresh button rescans assets; while a scan is running, the same button cancels it.
         Each set keeps its selections, framing, filters, and export preferences in .jvn/.""");
-    HBox sidebarHeader = SidebarToolLayout.heading(title, toolHelpButton, sidebarHideButton);
-    sidebarHeader.setAlignment(Pos.CENTER_LEFT);
-    sidebarHeader.getStyleClass().add("sidebar-tool-header");
+    HBox titleRow = SidebarToolLayout.heading(title, toolHelpButton);
+    VBox header = SidebarToolLayout.header(titleRow, summaryLabel);
+    setTop(header);
 
     // ── Right sidebar ──
     VBox sidebar = new VBox(6,
-        sidebarHeader, summaryLabel,
-        setPane,
+        sidebarHideButton, setPane,
         actionsPane,
         exportPane,
         groupsTabs,
@@ -1606,7 +1600,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
       Button downButton = iconButton(SidebarToolIcon.arrowDown("#b0b8c8"), "Move this group down in render order", () -> moveGroupInOrder(groupName, 1));
 
       boolean isBgGroup = isLikelyBackgroundGroupName(groupName);
-      String labelColor = isBgGroup ? "-fx-text-fill: #f0b673;" : "-fx-text-fill: #d0d0d0;";
+      String labelColor = isBgGroup ? "-fx-text-fill: -jvn-aero-warning;" : "-fx-text-fill: -jvn-aero-text;";
       Label groupLabel = new Label(groupName + " (" + options.size() + ")");
       groupLabel.setStyle(
           "-fx-font-family: 'Consolas', 'Menlo', 'DejaVu Sans Mono', monospace; "
@@ -1634,8 +1628,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
       });
 
       Button collapseBtn = new Button("", SidebarToolIcon.arrowDown("#888888"));
-      collapseBtn.setStyle("-fx-background-color: transparent; -fx-text-fill: #888; -fx-font-size: 9px; -fx-padding: 2 4;");
-      collapseBtn.setFocusTraversable(false);
+      collapseBtn.setAccessibleText("Toggle " + groupName);
       collapseBtn.setMinSize(22, 22);
 
       groupLabel.setWrapText(true);
@@ -1691,7 +1684,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
       combo.setVisible(false);
 
       VBox groupSection = new VBox(0, headerRow, tilesPane, combo);
-      groupSection.setStyle("-fx-border-color: #282828; -fx-border-width: 0 0 1 0;");
+      groupSection.setStyle("-fx-border-color: -jvn-aero-edge; -fx-border-width: 0 0 1 0;");
 
       selectors.put(groupName, combo);
       activeGroupChecks.put(groupName, activeCheck);
@@ -2763,30 +2756,12 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     zoomSlider.setDisable(gameFraming);
   }
 
-  private Button iconButton(Region icon, String tooltip, Runnable action) {
-    Button button = new Button();
-    button.setGraphic(icon);
-    button.setMinSize(28, 28);
-    button.setPrefSize(28, 28);
-    button.setMaxSize(28, 28);
-    button.setFocusTraversable(false);
-    if (tooltip != null && !tooltip.isBlank()) {
-      button.setTooltip(new Tooltip(tooltip));
-      button.setAccessibleText(tooltip);
-    }
-    button.setOnAction(e -> {
-      if (action != null) action.run();
-    });
-    return button;
-  }
-
   private Button actionButton(String text, Region icon, String tooltip, Runnable action) {
     Button button = new Button(text, icon);
     button.setContentDisplay(ContentDisplay.LEFT);
     button.setGraphicTextGap(6);
     button.setMinHeight(28);
     button.setMaxWidth(Double.MAX_VALUE);
-    button.setFocusTraversable(false);
     if (tooltip != null && !tooltip.isBlank()) {
       button.setTooltip(new Tooltip(tooltip));
       button.setAccessibleText(tooltip);

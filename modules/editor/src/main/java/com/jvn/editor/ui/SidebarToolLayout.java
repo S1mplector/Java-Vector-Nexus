@@ -11,12 +11,40 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 
 /** Shared layout for editor tools, both in the dock and in a separate window. */
 final class SidebarToolLayout {
   private SidebarToolLayout() {}
 
-  static HBox heading(Label title, Button help, Node... actions) {
+  static VBox header(HBox heading, Node... controls) {
+    var header = new VBox(6, heading);
+    header.getStyleClass().add("sidebar-tool-header");
+    header.getChildren().addAll(controls);
+    return header;
+  }
+
+  static Button refreshButton(String description, Runnable refresh) {
+    var button = iconButton(AeroIcon.of(AeroIcon.Kind.REFRESH, 24), description, refresh);
+    button.getStyleClass().addAll("aero-help-button", "aero-icon-button");
+    return button;
+  }
+
+  static Button iconButton(Region icon, String description, Runnable action) {
+    var button = new Button("", icon);
+    button.setContentDisplay(javafx.scene.control.ContentDisplay.GRAPHIC_ONLY);
+    button.setMinSize(30, 30);
+    button.setPrefSize(30, 30);
+    button.setMaxSize(30, 30);
+    if (description != null && !description.isBlank()) {
+      button.setAccessibleText(description);
+      button.setTooltip(new javafx.scene.control.Tooltip(description));
+    }
+    if (action != null) button.setOnAction(event -> action.run());
+    return button;
+  }
+
+  static HBox heading(Label title, Button help) {
     if (!title.getStyleClass().contains("sidebar-tool-title")) title.getStyleClass().add("sidebar-tool-title");
     title.setWrapText(true);
     title.setMinWidth(0);
@@ -26,7 +54,6 @@ final class SidebarToolLayout {
     row.setMinWidth(0);
     row.setAlignment(Pos.CENTER_LEFT);
     row.getStyleClass().add("sidebar-heading-row");
-    row.getChildren().addAll(actions);
     row.getChildren().add(help);
     return row;
   }

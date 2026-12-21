@@ -38,7 +38,7 @@ class AssetBrowserViewFxTest {
       AtomicInteger uses = new AtomicInteger();
       v.setOnAssetSelected(path -> uses.incrementAndGet());
       v.setProjectRoot(project.toFile());
-      new Scene(v, 800, 600);
+      new Scene(v, 800, 600).getStylesheets().add(AssetBrowserViewFxTest.class.getResource("/com/jvn/editor/editor.css").toExternalForm());
       v.applyCss();
       v.layout();
 
@@ -77,7 +77,7 @@ class AssetBrowserViewFxTest {
       AssetBrowserView created = new AssetBrowserView();
       created.setProjectRoot(project.toFile());
       created.showAutoLabelDashboard();
-      new Scene(created, 1100, 800);
+      new Scene(created, 1100, 800).getStylesheets().add(AssetBrowserViewFxTest.class.getResource("/com/jvn/editor/editor.css").toExternalForm());
       created.applyCss();
       created.layout();
       return created;
@@ -106,7 +106,7 @@ class AssetBrowserViewFxTest {
     AssetAutoLabelDashboardView view = runFx(() -> {
       var created = new AssetAutoLabelDashboardView();
       created.setProjectRoot(project.toFile());
-      new Scene(created, 1100, 800);
+      new Scene(created, 1100, 800).getStylesheets().add(AssetBrowserViewFxTest.class.getResource("/com/jvn/editor/editor.css").toExternalForm());
       created.applyCss();
       created.layout();
       return created;
@@ -151,7 +151,7 @@ class AssetBrowserViewFxTest {
     AssetBrowserView view = runFx(() -> {
       var browser = new AssetBrowserView();
       browser.setProjectRoot(project.toFile());
-      new Scene(browser, 800, 600);
+      new Scene(browser, 800, 600).getStylesheets().add(AssetBrowserViewFxTest.class.getResource("/com/jvn/editor/editor.css").toExternalForm());
       browser.applyCss();
       browser.layout();
       ((javafx.scene.control.TextField) browser.lookup("#asset-browser-search")).setText("ginger");

@@ -193,7 +193,7 @@ public class ProjectExplorerView extends VBox {
     miRename.setOnAction(e -> renameSelected());
     miDelete.setOnAction(e -> deleteSelected());
 
-    Button help = SidebarToolHelp.button(this, "Project Explorer", """
+    Button help = SidebarToolHelp.button(this, "Project", """
         Browse and manage files in the current project.
 
         ## Shortcuts
@@ -205,20 +205,11 @@ public class ProjectExplorerView extends VBox {
         them in JVN Path Explorer. Use **Run** and **Build** on the project root.
 
         *Hidden directories that start with a dot are omitted.*""");
-    Button refreshButton = new Button();
-    refreshButton.getStyleClass().addAll(
-        "project-explorer-refresh-button", "aero-help-button", "aero-icon-button");
-    refreshButton.setGraphic(AeroIcon.of(AeroIcon.Kind.REFRESH, 24));
-    refreshButton.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
-    refreshButton.setMinSize(30, 30);
-    refreshButton.setPrefSize(30, 30);
-    refreshButton.setMaxSize(30, 30);
+    Button refreshButton = SidebarToolLayout.refreshButton("Refresh project files", this::refresh);
+    refreshButton.getStyleClass().add("project-explorer-refresh-button");
     refreshButton.setTooltip(EditorTooltip.rich("**Rescan project files** · `F5`"));
-    refreshButton.setAccessibleText("Refresh project files");
-    refreshButton.setOnAction(event -> refresh());
-    HBox headerRow = SidebarToolLayout.heading(header, help, refreshButton);
-    VBox toolbar = new VBox(6, headerRow, filter, matches);
-    toolbar.getStyleClass().add("sidebar-tool-header");
+    HBox headerRow = SidebarToolLayout.heading(header, help);
+    VBox toolbar = SidebarToolLayout.header(headerRow, new SidebarToolLayout.FilterRow(filter, refreshButton), matches);
     VBox.setMargin(treeContainer, new Insets(0, 10, 10, 10));
     getChildren().addAll(toolbar, treeContainer);
   }

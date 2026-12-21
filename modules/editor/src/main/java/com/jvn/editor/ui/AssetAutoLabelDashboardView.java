@@ -92,7 +92,7 @@ final class AssetAutoLabelDashboardView extends BorderPane {
     AssetInventoryRow.style(this);
     batchButton.setDisable(true);
     Label title = new Label("Label review");
-    title.getStyleClass().add("asset-heading");
+    title.getStyleClass().add("sidebar-tool-section-title");
     HBox titleRow = new HBox(6, title, SidebarToolHelp.button(this, "Asset Auto-labeling", """
         Inspect a file to see the suggested role, owner and label. Recognition lists
         the evidence, including VNS declarations, file references, matching artwork
@@ -111,7 +111,7 @@ final class AssetAutoLabelDashboardView extends BorderPane {
     status.getStyleClass().add("sidebar-tool-status");
     status.setWrapText(true);
 
-    search.setPromptText("Search names, paths or owners");
+    SidebarToolLayout.filter(this, search, "Search names, paths or owners");
     search.textProperty().addListener((obs, oldValue, newValue) -> applyFilter());
     kindFilter.setPromptText("All types");
     kindFilter.getItems().add(null);
@@ -135,23 +135,17 @@ final class AssetAutoLabelDashboardView extends BorderPane {
       statusFilter.setValue(null);
       newOnly.setSelected(false);
     });
-    Button refreshButton = new Button("Refresh");
-    refreshButton.setOnAction(event -> refresh());
-    refreshButton.setTooltip(new Tooltip("Rescan assets and VNS declarations"));
+    Button refreshButton = SidebarToolLayout.refreshButton("Rescan assets and VNS declarations", this::refresh);
 
     search.setMinWidth(0);
     search.setMaxWidth(Double.MAX_VALUE);
     kindFilter.setPrefWidth(118);
     statusFilter.setPrefWidth(115);
     FlowPane filters = new FlowPane(6, 6, kindFilter, statusFilter, newOnly, clearFilters);
-    javafx.scene.layout.Region spacer = new javafx.scene.layout.Region();
-    HBox.setHgrow(spacer, Priority.ALWAYS);
-    titleRow.getChildren().addAll(spacer, refreshButton, batchButton);
-    batchButton.getStyleClass().add("asset-label-primary");
     batchButton.setId("asset-label-auto-ready");
     batchButton.setTooltip(new Tooltip("Generate labels for ready suggestions at 80% confidence or above. Other assets stay in the review queue."));
-    VBox header = new VBox(7, titleRow, summary, search, filters);
-    header.getStyleClass().add("asset-toolbar");
+    VBox header = SidebarToolLayout.header(titleRow, summary, search, filters,
+        SidebarToolLayout.actions(refreshButton, batchButton));
 
     configureTable();
     table.setMinHeight(180);

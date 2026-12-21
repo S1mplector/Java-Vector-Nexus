@@ -322,12 +322,7 @@
   -fx-border-radius: 6;
 }
 
-.sidebar-tool-root .image-tool-sidebar-scroll .sidebar-tool-header {
-  -fx-padding: 4 4 2 4;
-}
-
-.sidebar-tool-root .sidebar-tool-header .combo-box,
-.sidebar-tool-root .combo-box.sidebar-tool-field {
+.sidebar-tool-root .combo-box {
   -fx-background-color: -jvn-aero-field;
   -fx-background-insets: 0;
   -fx-background-radius: 8;
@@ -337,21 +332,18 @@
   -fx-padding: 0;
 }
 
-.sidebar-tool-root .sidebar-tool-header .combo-box:focused,
-.sidebar-tool-root .combo-box.sidebar-tool-field:focused {
+.sidebar-tool-root .combo-box:focused {
   -fx-border-color: -jvn-aero-focus;
 }
 
-.sidebar-tool-root .sidebar-tool-header .combo-box > .arrow-button,
-.sidebar-tool-root .combo-box.sidebar-tool-field > .arrow-button {
+.sidebar-tool-root .combo-box > .arrow-button {
   -fx-background-color: derive(-jvn-aero-field, 9%);
   -fx-background-radius: 0 7 7 0;
   -fx-border-color: transparent transparent transparent derive(-jvn-aero-control-edge, -12%);
   -fx-border-width: 0 0 0 1;
 }
 
-.sidebar-tool-root .sidebar-tool-header .combo-box > .list-cell,
-.sidebar-tool-root .combo-box.sidebar-tool-field > .list-cell {
+.sidebar-tool-root .combo-box > .list-cell {
   -fx-background-color: transparent;
   -fx-text-fill: -jvn-aero-text;
   -fx-padding: 6 10;
@@ -392,7 +384,7 @@
 .label-flow-canvas .flow-name { -fx-fill: -jvn-aero-text; -fx-font-weight: bold; }
 .label-flow-canvas .flow-location { -fx-fill: -jvn-aero-muted; -fx-font-size: 11px; }
 
-.sidebar-tool-root .sidebar-tool-search-field {
+.sidebar-tool-root .text-field.sidebar-tool-search-field {
   -fx-padding: 7 11;
   -fx-font-size: 11px;
 }

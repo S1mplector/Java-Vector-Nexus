@@ -154,12 +154,9 @@ public class ScriptEditorLauncherView extends BorderPane {
   private void buildUi() {
     getStyleClass().addAll("script-editor-launcher-root", "sidebar-tool-root");
 
-    VBox header = new VBox(8);
-    header.getStyleClass().addAll("script-editor-launcher-header", "sidebar-tool-header");
-
-    Label titleLabel = new Label("Text Editor");
+    Label titleLabel = new Label("Script Editor");
     titleLabel.getStyleClass().addAll("script-editor-launcher-title", "sidebar-tool-title");
-    HBox titleRow = SidebarToolLayout.heading(titleLabel, SidebarToolHelp.button(this, "Text Editor", """
+    HBox titleRow = SidebarToolLayout.heading(titleLabel, SidebarToolHelp.button(this, "Script Editor", """
             The Text Editor panel browses and manages all text-based project \
 files (.vns scripts, .jes timelines, .jvl layouts, and plain text assets).
 
@@ -220,7 +217,7 @@ Explorer without relying on operating-system desktop integration."""));
     fieldsRow.getStyleClass().add("script-editor-launcher-fields-row");
 
 
-    header.getChildren().addAll(titleRow, stats, metaRow, actionsBar, fieldsRow);
+    VBox header = SidebarToolLayout.header(titleRow, stats, metaRow, actionsBar, fieldsRow);
 
     explorerTree.setShowRoot(true);
     explorerTree.getStyleClass().add("script-editor-tree");

@@ -34,7 +34,7 @@ final class SidebarPanelArtwork {
   static Pane of(AeroIcon.Kind kind, double size) {
     Group art = switch (kind) {
       case PROJECT -> project();
-      case TRASHMAN -> trashman();
+      case TRASH_BIN -> trashBin();
       case STORY_MAP -> storyMap();
       case INSPECTOR -> inspector();
       case DIAGNOSTICS -> diagnostics();
@@ -72,7 +72,7 @@ final class SidebarPanelArtwork {
     return group(tab, folder, face, page, fold, status, plusH, plusV, glint(5.0, 10.1, 1.5));
   }
 
-  private static Group trashman() {
+  private static Group trashBin() {
     Rectangle rear = rect(6.0, 4.3, 12.2, 16.4, metal(), "#43525d", 0.8, 2.0);
     Polygon bin = new Polygon(5.2, 7.0, 18.8, 7.0, 17.4, 21.0, 6.6, 21.0);
     bin.setFill(glass("#dff4ff", "#5b8197"));

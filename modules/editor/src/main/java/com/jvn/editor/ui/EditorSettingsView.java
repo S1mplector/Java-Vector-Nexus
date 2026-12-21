@@ -99,7 +99,7 @@ public class EditorSettingsView extends BorderPane {
 
     Label title = new Label("Editor Settings");
     title.getStyleClass().add("sidebar-tool-title");
-    HBox titleRow = new HBox(6, title, SidebarToolHelp.button(this, "Editor Settings", """
+    HBox titleRow = SidebarToolLayout.heading(title, SidebarToolHelp.button(this, "Editor Settings", """
         Choose a category or search across editor preferences. Changes stay in the form as you move between categories.
 
         ## Apply changes
@@ -109,7 +109,6 @@ public class EditorSettingsView extends BorderPane {
 
         *Graphics mode takes effect after restarting JVN.*
         """));
-    titleRow.setAlignment(Pos.CENTER_LEFT);
 
     Button reloadButton = action("Reload", SidebarToolIcon.refresh(), "Reload saved settings", this::reload);
     Button defaultsButton = action("Defaults", SidebarToolIcon.undo(), "Fill the form with default settings", () -> {
@@ -130,8 +129,7 @@ public class EditorSettingsView extends BorderPane {
     settingsFilterField.getStyleClass().add("sidebar-tool-search-field");
     var navigation = new SidebarToolLayout.FilterRow(settingsFilterField, category);
 
-    VBox header = new VBox(6, titleRow, navigation, actions);
-    header.getStyleClass().add("sidebar-tool-header");
+    VBox header = SidebarToolLayout.header(titleRow, navigation, actions);
     setTop(header);
 
     editorThemeCombo.getItems().addAll(THEME_LABEL_DARK, THEME_LABEL_LIGHT);

@@ -453,8 +453,10 @@ label name of the currently active script scene when a frame filename starts \
 with or contains the label name — useful for structured storyboard exports.
 
 "Hide UI" collapses editor chrome so you can compare composition cleanly."""));
-    VBox header = new VBox(6, titleRow, summaryLabel, targetLabel, sourceLabel, framesSummaryLabel, matchLabel, folderRow, filterField, filterHintLabel, overlayControls, navigationRow, statusLabel);
-    header.getStyleClass().add("sidebar-tool-header");
+    VBox controls = new VBox(6, targetLabel, sourceLabel, framesSummaryLabel, matchLabel, folderRow,
+        filterField, filterHintLabel, overlayControls, navigationRow, statusLabel);
+    controls.setPadding(new Insets(8, 10, 0, 10));
+    VBox header = SidebarToolLayout.header(titleRow, summaryLabel);
 
     StackPane previewStack = new StackPane(previewImage, cropCanvas);
     cropPreviewStack = previewStack;
@@ -476,7 +478,8 @@ with or contains the label name — useful for structured storyboard exports.
     framesList.setMinHeight(120);
     framesList.setPrefHeight(180);
 
-    VBox content = new VBox(header, previewBox, new Separator(), framesList);
+    setTop(header);
+    VBox content = new VBox(controls, previewBox, new Separator(), framesList);
     toolScroll.setContent(content);
     toolScroll.getStyleClass().add("storyboard-tool-scroll");
     toolScroll.setFitToWidth(true);

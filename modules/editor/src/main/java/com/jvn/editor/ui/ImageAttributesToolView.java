@@ -1,5 +1,7 @@
 package com.jvn.editor.ui;
 
+import static com.jvn.editor.ui.SidebarToolLayout.iconButton;
+
 import java.awt.Desktop;
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -257,7 +259,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
 
     shortformBox.setPromptText("Shortform");
 
-    Button refreshButton = iconButton(SidebarToolIcon.refresh("#7ec8e3"), "Rescan image tags", this::refreshCatalog);
+    Button refreshButton = SidebarToolLayout.refreshButton("Rescan image tags", this::refreshCatalog);
 
     var tagFilterRow = new SidebarToolLayout.FilterRow(tagFilterField, refreshButton);
     tagBox.setMaxWidth(Double.MAX_VALUE);
@@ -286,8 +288,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     var profiles = new TitledPane("Saved profiles", new VBox(6, profileLoadRow, profileSaveRow));
     profiles.setExpanded(false);
     profiles.setAnimated(false);
-    VBox top = new VBox(6, titleRow, summaryLabel, tagFilterRow, tagRow);
-    top.getStyleClass().add("sidebar-tool-header");
+    VBox top = SidebarToolLayout.header(titleRow, summaryLabel, tagFilterRow, tagRow);
     setTop(top);
 
     StackPane previewPane = new StackPane(previewCanvas);
@@ -1729,21 +1730,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     g.fillText(text == null ? "" : text, 10, h - 12);
   }
 
-  private Button iconButton(Region icon, String tooltip, Runnable action) {
-    Button button = new Button();
-    button.setGraphic(icon);
-    button.setMinSize(28, 28);
-    button.setPrefSize(28, 28);
-    button.setMaxSize(28, 28);
-    button.setFocusTraversable(false);
-    if (tooltip != null && !tooltip.isBlank()) {
-      button.setTooltip(new Tooltip(tooltip));
-    }
-    button.setOnAction(e -> {
-      if (action != null) action.run();
-    });
-    return button;
-  }
+
 
   private void copy(String text) {
     ClipboardContent content = new ClipboardContent();

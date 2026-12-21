@@ -46,7 +46,7 @@ public class VnsFlowMapView extends BorderPane {
   private static final double MARGIN_X = 24;
   private static final double MARGIN_Y = 24;
 
-  private final Label titleLabel = new Label("Label Flow Map");
+  private final Label titleLabel = new Label("Label Flow");
   private final Label fileLabel = new Label("No active .vns file");
   private final Label summaryLabel = new Label("Open a .vns script to inspect label flow.");
   private final Label zoomLabel = new Label("100%");
@@ -72,7 +72,7 @@ public class VnsFlowMapView extends BorderPane {
     summaryLabel.getStyleClass().add("sidebar-tool-summary");
     summaryLabel.setWrapText(true);
 
-    HBox titleRow = SidebarToolLayout.heading(titleLabel, SidebarToolHelp.button(this, "Label Flow Map", """
+    HBox titleRow = SidebarToolLayout.heading(titleLabel, SidebarToolHelp.button(this, "Label Flow", """
         The Label Flow Map visualises the @label graph of the active .vns \
 script as a navigable node diagram.
 
@@ -112,8 +112,7 @@ refreshes automatically when you edit or switch the active .vns file."""));
     commands.setAlignment(Pos.CENTER_LEFT);
     var search = new SidebarToolLayout.FilterRow(find, commands);
     findMatch(false);
-    VBox header = new VBox(6, titleRow, fileLabel, summaryLabel, search, toolbar, legend);
-    header.getStyleClass().add("sidebar-tool-header");
+    VBox header = SidebarToolLayout.header(titleRow, fileLabel, summaryLabel, search, toolbar, legend);
     setTop(header);
 
     graphPane.getStyleClass().add("label-flow-canvas");

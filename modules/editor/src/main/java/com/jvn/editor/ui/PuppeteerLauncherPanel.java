@@ -116,7 +116,7 @@ public class PuppeteerLauncherPanel extends VBox {
 
     lblHeader = new Label("Puppeteer Launcher");
     lblHeader.getStyleClass().add("sidebar-tool-title");
-    HBox headerRow = SidebarToolLayout.heading(lblHeader, helpButton("What is Puppeteer?", """
+    HBox headerRow = SidebarToolLayout.heading(lblHeader, helpButton("Puppeteer Launcher", """
         Puppeteer is an animation authoring tool that lets you preview and build \
 character animations in real time.
 
@@ -339,8 +339,7 @@ button then opens it in the editor."""));
     FlowPane openRow = new FlowPane(6, 4, btnOpenTimeline, btnNewBlankTimeline, btnOpenIssue);
     openRow.setAlignment(Pos.CENTER_LEFT);
 
-    VBox header = new VBox(6, headerRow, lblLine, lblLineText);
-    header.getStyleClass().add("sidebar-tool-header");
+    VBox header = SidebarToolLayout.header(headerRow, lblLine, lblLineText);
     SidebarToolLayout.filter(this, timelineSearch, "Find timeline or cluster");
     timelineSearch.textProperty().addListener((o, old, value) -> renderAnimations(lastScene, cachedRegisteredAnimations));
     VBox body = new VBox(8,

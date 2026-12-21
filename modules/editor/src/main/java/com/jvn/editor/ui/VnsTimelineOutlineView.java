@@ -53,8 +53,6 @@ public class VnsTimelineOutlineView extends BorderPane {
   public VnsTimelineOutlineView() {
     getStyleClass().addAll("vns-timeline-outline-root", "sidebar-tool-root");
     titleLabel.getStyleClass().addAll("vns-timeline-outline-title", "sidebar-tool-title");
-    titleLabel.setGraphic(AeroIcon.of(AeroIcon.Kind.TIMELINE_OUTLINE, 20));
-    titleLabel.setGraphicTextGap(7);
     fileLabel.getStyleClass().addAll("vns-timeline-outline-file", "sidebar-tool-subtitle");
     summaryLabel.getStyleClass().addAll("vns-timeline-outline-summary", "sidebar-tool-summary");
     summaryLabel.setWrapText(true);
@@ -94,8 +92,7 @@ while after you stop typing, so duration parsing never blocks editing."""));
     var copy = new javafx.scene.control.Button("Copy block");
     copy.disableProperty().bind(listView.getSelectionModel().selectedItemProperty().isNull());
     copy.setOnAction(e -> copySelectedBlock());
-    VBox header = new VBox(6, titleRow, fileLabel, summaryLabel, new SidebarToolLayout.FilterRow(filter, copy));
-    header.getStyleClass().add("sidebar-tool-header");
+    VBox header = SidebarToolLayout.header(titleRow, fileLabel, summaryLabel, new SidebarToolLayout.FilterRow(filter, copy));
 
     setTop(header);
     setCenter(listView);

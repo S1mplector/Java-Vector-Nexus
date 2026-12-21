@@ -35,7 +35,7 @@ import javafx.scene.layout.VBox;
 
 /** Focused VN asset browser for quick discovery and reuse of project assets. */
 public class AssetBrowserView extends BorderPane {
-  private final Label titleLabel = new Label("Project assets");
+  private final Label titleLabel = new Label("Assets");
   private final Label rootLabel = new Label("No project loaded");
   private final Label summaryLabel = new Label("Open a project to browse assets.");
   private final Label statusLabel = new Label("");
@@ -51,7 +51,6 @@ public class AssetBrowserView extends BorderPane {
   private final Button copyPathButton = new Button("Copy Path");
   private final Button openButton = new Button("Open");
   private final Button useAssetButton = new Button("Use Asset");
-  private final Button refreshButton = new Button("Refresh");
   private final AssetAutoLabelDashboardView autoLabelDashboard =
       new AssetAutoLabelDashboardView();
   private final TabPane workspaceTabs = new TabPane();
@@ -148,14 +147,16 @@ public class AssetBrowserView extends BorderPane {
       }
     });
 
-    refreshButton.setTooltip(new Tooltip("Rescan project asset folders"));
-    refreshButton.setOnAction(e -> { refresh(); autoLabelDashboard.refreshUnlessEditing(); });
+    var refreshButton = SidebarToolLayout.refreshButton("Rescan project asset folders", () -> {
+      refresh();
+      autoLabelDashboard.refreshUnlessEditing();
+    });
 
     var filterRow = new SidebarToolLayout.FilterRow(filterField, typeFilter);
     typeFilter.setPrefWidth(144);
     filterField.setMinWidth(35);
 
-    HBox titleRow = SidebarToolLayout.heading(titleLabel, SidebarToolHelp.button(this, "Asset Browser", """
+    HBox titleRow = SidebarToolLayout.heading(titleLabel, SidebarToolHelp.button(this, "Assets", """
         Browse includes the project’s assets folder and standard game media folders.
         Search for a name, path, role, character or label. The type filter can show a
         media format such as Audio or a role such as Voice or Background.
@@ -163,10 +164,17 @@ public class AssetBrowserView extends BorderPane {
         Select a file to see its preview and project-relative path. Copy Path copies
         that path. Use Asset sends it to the active tool. Open launches the file.
 
-        Drop files on the editor to import them and review their labels."""), refreshButton);
+        Drop files on the editor to import them and review their labels."""));
     rootLabel.setWrapText(true);
-    VBox header = new VBox(6, titleRow, rootLabel, summaryLabel, filterRow);
-    header.getStyleClass().add("sidebar-tool-header");
+    rootLabel.setMinWidth(0);
+    rootLabel.setMaxWidth(Double.MAX_VALUE);
+    HBox.setHgrow(rootLabel, javafx.scene.layout.Priority.ALWAYS);
+    var location = new HBox(6, rootLabel, refreshButton);
+    location.setAlignment(Pos.CENTER_LEFT);
+    var browseControls = new VBox(6, location, summaryLabel, filterRow);
+    browseControls.visibleProperty().bind(browseTab.selectedProperty());
+    browseControls.managedProperty().bind(browseControls.visibleProperty());
+    VBox header = SidebarToolLayout.header(titleRow, browseControls);
 
     var previewActions = SidebarToolLayout.actions(useAssetButton, copyPathButton, openButton);
     useAssetButton.getStyleClass().add("asset-action");
@@ -200,9 +208,8 @@ public class AssetBrowserView extends BorderPane {
       }
     });
 
-    BorderPane browsePane = new BorderPane(center);
-    browsePane.setTop(header);
-    browseTab.setContent(browsePane);
+    setTop(header);
+    browseTab.setContent(center);
     browseTab.setClosable(false);
     autoLabelTab.setContent(autoLabelDashboard);
     autoLabelTab.setClosable(false);

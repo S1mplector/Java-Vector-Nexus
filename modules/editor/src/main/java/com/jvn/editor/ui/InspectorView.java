@@ -23,6 +23,7 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.ColorPicker;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
@@ -75,13 +76,16 @@ public class InspectorView extends VBox {
     search.textProperty().addListener((obs, old, text) -> filterProperties());
     noResults.setWrapText(true);
     noResults.getStyleClass().add("sidebar-tool-summary");
-    VBox header = new VBox(6, titleRow, selectionLabel, search);
-    header.getStyleClass().add("sidebar-tool-header");
+    VBox header = SidebarToolLayout.header(titleRow, selectionLabel, search);
     content.setPadding(new Insets(10));
     VBox footer = new VBox(feedbackLabel);
     footer.setPadding(new Insets(8, 10, 10, 10));
     footer.getStyleClass().add("sidebar-tool-footer");
-    getChildren().addAll(header, content, footer);
+    var properties = new ScrollPane(content);
+    properties.setFitToWidth(true);
+    properties.getStyleClass().add("sidebar-tool-scroll");
+    VBox.setVgrow(properties, Priority.ALWAYS);
+    getChildren().addAll(header, properties, footer);
     rebuild();
   }
 

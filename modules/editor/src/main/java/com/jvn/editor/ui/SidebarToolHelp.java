@@ -6,7 +6,6 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
-import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
@@ -32,7 +31,6 @@ public final class SidebarToolHelp {
    */
   public static Button button(Node owner, String title, String body) {
     Button btn = createHelpButton(title);
-    btn.setTooltip(new Tooltip("Open help for " + title));
     btn.setOnAction(e -> {
       Scene ownerScene = owner.getScene();
       openHelp(ownerScene != null ? ownerScene.getWindow() : null,
@@ -48,7 +46,6 @@ public final class SidebarToolHelp {
    */
   public static Button button(Window ownerWindow, String title, String body) {
     Button btn = createHelpButton(title);
-    btn.setTooltip(new Tooltip("Open help for " + title));
     btn.setOnAction(e -> {
       Scene ownerScene = ownerWindow != null ? ownerWindow.getScene() : null;
       openHelp(ownerWindow,
@@ -59,14 +56,9 @@ public final class SidebarToolHelp {
   }
 
   private static Button createHelpButton(String title) {
-    Button btn = new Button();
+    Button btn = SidebarToolLayout.iconButton(AeroIcon.of(AeroIcon.Kind.HELP, 24), "Help: " + title, null);
     btn.getStyleClass().addAll("help-button", "aero-help-button", "aero-icon-button");
-    btn.setGraphic(AeroIcon.of(AeroIcon.Kind.HELP, 24));
-    btn.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
-    btn.setMinSize(30, 30);
-    btn.setPrefSize(30, 30);
-    btn.setMaxSize(30, 30);
-    btn.setAccessibleText("Help: " + title);
+    btn.setTooltip(new Tooltip("Open help for " + title));
     btn.setAccessibleHelp("Open help for " + title);
     return btn;
   }

@@ -93,7 +93,6 @@ import com.jvn.editor.ui.StoryTimelineView;
 import com.jvn.editor.ui.StoryboardOverlayState;
 import com.jvn.editor.ui.StoryboardOverlayView;
 import com.jvn.editor.ui.TilemapEditorView;
-import com.jvn.editor.ui.TrashmanView;
 import com.jvn.editor.ui.EditorMenuIcon;
 import com.jvn.editor.ui.EditorMenuStrip;
 import com.jvn.editor.ui.VersionControlView;
@@ -206,7 +205,6 @@ public class EditorApp extends Application {
   private boolean showGrid = true;
   
   private ProjectExplorerView projView;
-  private TrashmanView trashmanView;
   private StoryTimelineView timelineView;
   private java.lang.ref.WeakReference<RunConsoleView> latestGame = new java.lang.ref.WeakReference<>(null);
   private @Nullable File latestGameRoot;
@@ -257,7 +255,6 @@ public class EditorApp extends Application {
   private EditorWorkspaceHubView workspaceHubView;
   private Tab tabWorkspaceHub;
   private Tab tabProject;
-  private Tab tabTrashman;
   private Tab tabTimeline;
   private Tab tabInspector;
   private Tab tabVnsDiagnostics;
@@ -276,7 +273,6 @@ public class EditorApp extends Application {
   private StackPane rightSidebarDividerNode;
   private Region leftSidebarHiddenArrow;
   private Region rightSidebarHiddenArrow;
-  private ScrollPane inspectorScroll;
   private File projectRoot;
   private StoryboardOverlayState storyboardOverlayState = StoryboardOverlayState.none();
   private EditorPreferencesStore editorPreferencesStore;
@@ -562,7 +558,6 @@ public class EditorApp extends Application {
 
   @Override
   public void stop() {
-    if (trashmanView != null) trashmanView.dispose();
     if (assetLabelMonitor != null) assetLabelMonitor.close();
     if (pluginHost != null) pluginHost.close();
   }
@@ -1754,8 +1749,6 @@ public class EditorApp extends Application {
     Menu menuPanels = new Menu("Panels");
     MenuItem miShowProject = new MenuItem("Project Explorer");
     miShowProject.setOnAction(e -> selectProjectTab());
-    MenuItem miShowTrashman = new MenuItem("Trashman");
-    miShowTrashman.setOnAction(e -> selectTrashmanTab());
     MenuItem miShowWelcomePanel = new MenuItem("Workspace Hub");
     miShowWelcomePanel.setOnAction(e -> selectWorkspaceHubTab());
     MenuItem miShowTimeline = new MenuItem("Story Map");
@@ -1792,7 +1785,7 @@ public class EditorApp extends Application {
     miAddRightPanel.setOnAction(e -> showRightAddMenu());
     Menu menuPanelsWorkspace = new Menu("Workspace");
     menuPanelsWorkspace.getItems().addAll(
-        miShowWelcomePanel, miShowProject, miShowTrashman, miShowTimeline, miShowInspector, miShowVersionControlPanel);
+        miShowWelcomePanel, miShowProject, miShowTimeline, miShowInspector, miShowVersionControlPanel);
     Menu menuPanelsAuthoring = new Menu("Authoring");
     menuPanelsAuthoring.getItems().addAll(
         miShowAssets, miShowPuppeteerLauncher);
@@ -1845,8 +1838,6 @@ public class EditorApp extends Application {
     miNavigateWelcome.setOnAction(e -> selectWorkspaceHubTab());
     MenuItem miNavigateProject = new MenuItem("Project Explorer");
     miNavigateProject.setOnAction(e -> selectProjectTab());
-    MenuItem miNavigateTrashman = new MenuItem("Trashman");
-    miNavigateTrashman.setOnAction(e -> selectTrashmanTab());
     MenuItem miNavigateTimeline = new MenuItem("Story Map");
     miNavigateTimeline.setOnAction(e -> selectTimelineTab());
     MenuItem miNavigateInspector = new MenuItem("Inspector");
@@ -1854,7 +1845,7 @@ public class EditorApp extends Application {
     MenuItem miNavigateVersionControl = new MenuItem("Version Control");
     miNavigateVersionControl.setOnAction(e -> selectVersionControlTab());
     menuNavigateCore.getItems().addAll(
-        miNavigateWelcome, miNavigateProject, miNavigateTrashman, miNavigateTimeline, miNavigateInspector, miNavigateVersionControl);
+        miNavigateWelcome, miNavigateProject, miNavigateTimeline, miNavigateInspector, miNavigateVersionControl);
 
     Menu menuNavigateEditors = new Menu("Editors & Tools");
     MenuItem miNavigateAssetBrowser = new MenuItem("Asset Browser");
@@ -2233,8 +2224,6 @@ public class EditorApp extends Application {
     miWindowWelcome.setOnAction(e -> selectWorkspaceHubTab());
     MenuItem miWindowProject = new MenuItem("Project Explorer");
     miWindowProject.setOnAction(e -> selectProjectTab());
-    MenuItem miWindowTrashman = new MenuItem("Trashman");
-    miWindowTrashman.setOnAction(e -> selectTrashmanTab());
     MenuItem miWindowTimeline = new MenuItem("Story Map");
     miWindowTimeline.setOnAction(e -> selectTimelineTab());
     MenuItem miWindowInspector = new MenuItem("Inspector");
@@ -2246,7 +2235,6 @@ public class EditorApp extends Application {
     menuWindowWorkspace.getItems().addAll(
         miWindowWelcome,
         miWindowProject,
-        miWindowTrashman,
         miWindowTimeline,
         miWindowInspector,
         miWindowVersionControl,
@@ -2659,8 +2647,6 @@ public class EditorApp extends Application {
     inspectorView.setCommandStack(commands);
     inspectorView.setMinWidth(280);
     inspectorView.setPrefWidth(320);
-    inspectorScroll = new ScrollPane(inspectorView);
-    inspectorScroll.setFitToWidth(true);
     rightTabs = new TabPane();
     rightTabs.getStyleClass().add("sidebar-tab-pane");
     rightTabs.setTabDragPolicy(TabPane.TabDragPolicy.REORDER);
@@ -3872,7 +3858,6 @@ public class EditorApp extends Application {
   private Region getSidebarAeroIcon(EditorSidebarPanel panel, double size) {
     AeroIcon.Kind kind = switch (panel) {
       case PROJECT -> AeroIcon.Kind.PROJECT;
-      case TRASHMAN -> AeroIcon.Kind.TRASHMAN;
       case TIMELINE -> AeroIcon.Kind.STORY_MAP;
       case INSPECTOR -> AeroIcon.Kind.INSPECTOR;
       case VNS_DIAGNOSTICS -> AeroIcon.Kind.DIAGNOSTICS;
@@ -4602,7 +4587,6 @@ public class EditorApp extends Application {
     if (panel == null) return null;
     return switch (panel) {
       case PROJECT -> tabProject;
-      case TRASHMAN -> tabTrashman;
       case TIMELINE -> tabTimeline;
       case INSPECTOR -> tabInspector;
       case VNS_DIAGNOSTICS -> tabVnsDiagnostics;
@@ -4626,7 +4610,6 @@ public class EditorApp extends Application {
     if (blockMaintenancePanelLaunch(panel, panel.displayName())) return null;
     return switch (panel) {
       case PROJECT -> ensureProjectTab(targetPane);
-      case TRASHMAN -> ensureTrashmanTab(targetPane);
       case TIMELINE -> ensureTimelineTab(targetPane);
       case INSPECTOR -> ensureInspectorTab(targetPane);
       case VNS_DIAGNOSTICS -> ensureVnsDiagnosticsTab(targetPane);
@@ -4663,12 +4646,6 @@ public class EditorApp extends Application {
     editorSettingsView.setOnPreferencesApplied(this::applyEditorPreferences);
     editorSettingsView.loadIntoForm(editorPreferences);
     return editorSettingsView;
-  }
-
-  private TrashmanView ensureTrashmanView() {
-    if (trashmanView != null) return trashmanView;
-    trashmanView = new TrashmanView(this::trimPreviewMemoryCaches);
-    return trashmanView;
   }
 
   private VnsDiagnosticsView ensureVnsDiagnosticsView() {
@@ -5829,24 +5806,6 @@ public class EditorApp extends Application {
     return attachSidebarPanelTab(tabProject, EditorSidebarPanel.PROJECT, targetPane);
   }
 
-  private Tab ensureTrashmanTab(TabPane targetPane) {
-    closePanelWindow(EditorSidebarPanel.TRASHMAN, true);
-    TrashmanView trashman = ensureTrashmanView();
-    if (targetPane == null || trashman == null) return null;
-    trashman.refreshStatus();
-    if (tabTrashman == null) {
-      tabTrashman = new Tab("Trashman", trashman);
-      tabTrashman.setClosable(true);
-      tabTrashman.setOnClosed(e -> {
-        tabTrashman = null;
-        releaseSidebarPanelIfUnused(EditorSidebarPanel.TRASHMAN);
-      });
-    } else if (tabTrashman.getContent() != trashman) {
-      tabTrashman.setContent(trashman);
-    }
-    return attachSidebarPanelTab(tabTrashman, EditorSidebarPanel.TRASHMAN, targetPane);
-  }
-
   private Tab ensureTimelineTab(TabPane targetPane) {
     closePanelWindow(EditorSidebarPanel.TIMELINE, true);
     StoryTimelineView timeline = ensureTimelineView();
@@ -5865,9 +5824,9 @@ public class EditorApp extends Application {
   }
 
   private Tab ensureInspectorTab(TabPane targetPane) {
-    if (targetPane == null || inspectorScroll == null) return null;
+    if (targetPane == null || inspectorView == null) return null;
     if (tabInspector == null) {
-      tabInspector = new Tab("Inspector", inspectorScroll);
+      tabInspector = new Tab("Inspector", inspectorView);
       tabInspector.setClosable(true);
       tabInspector.setOnClosed(e -> tabInspector = null);
     }
@@ -6114,7 +6073,7 @@ public class EditorApp extends Application {
     LayeredImageVisualizerView layered = ensureLayeredImageVisualizerView();
     if (targetPane == null || layered == null) return null;
     if (tabLayeredImageVisualizer == null) {
-      tabLayeredImageVisualizer = new Tab("Layered Images", layered);
+      tabLayeredImageVisualizer = new Tab(EditorSidebarPanel.LAYERED_IMAGES.displayName(), layered);
       tabLayeredImageVisualizer.setClosable(true);
       tabLayeredImageVisualizer.setOnClosed(e -> {
         if (layeredVisualizerFullscreen && fullscreenImageToolView == layered) {
@@ -6135,7 +6094,7 @@ public class EditorApp extends Application {
     ImageAttributesToolView attributes = ensureImageAttributesToolView();
     if (targetPane == null || attributes == null) return null;
     if (tabImageAttributesTool == null) {
-      tabImageAttributesTool = new Tab("Image Attributes", wrapMaintenance(attributes));
+      tabImageAttributesTool = new Tab(EditorSidebarPanel.IMAGE_ATTRIBUTES.displayName(), wrapMaintenance(attributes));
       tabImageAttributesTool.setClosable(true);
       tabImageAttributesTool.setOnClosed(e -> {
         if (layeredVisualizerFullscreen && fullscreenImageToolView == attributes) {
@@ -6175,7 +6134,7 @@ public class EditorApp extends Application {
     ScriptEditorLauncherView launcher = ensureScriptEditorLauncherView();
     if (targetPane == null || launcher == null) return null;
     if (tabScriptEditorLauncher == null) {
-      tabScriptEditorLauncher = new Tab("Text Editor", launcher);
+      tabScriptEditorLauncher = new Tab(EditorSidebarPanel.SCRIPT_EDITOR.displayName(), launcher);
       tabScriptEditorLauncher.setClosable(true);
       tabScriptEditorLauncher.setOnClosed(e -> {
         tabScriptEditorLauncher = null;
@@ -6721,7 +6680,6 @@ public class EditorApp extends Application {
 
   private void nullifyTab(Tab tab) {
     if (tab == tabProject) tabProject = null;
-    else if (tab == tabTrashman) tabTrashman = null;
     else if (tab == tabTimeline) tabTimeline = null;
     else if (tab == tabInspector) tabInspector = null;
     else if (tab == tabVnsDiagnostics) tabVnsDiagnostics = null;
@@ -6797,7 +6755,6 @@ public class EditorApp extends Application {
     if (panel == null) return editorSettingsView != null;
     return switch (panel) {
       case PROJECT -> projView != null;
-      case TRASHMAN -> trashmanView != null;
       case TIMELINE -> timelineView != null;
       case INSPECTOR -> inspectorView != null;
       case VNS_DIAGNOSTICS -> vnsDiagnosticsView != null;
@@ -6829,12 +6786,6 @@ public class EditorApp extends Application {
     panelWindows.remove(panel);
     switch (panel) {
       case PROJECT -> {
-      }
-      case TRASHMAN -> {
-        if (trashmanView != null) {
-          trashmanView.dispose();
-        }
-        trashmanView = null;
       }
       case TIMELINE -> {
         if (timelineView != null) {
@@ -6963,20 +6914,6 @@ public class EditorApp extends Application {
       applyDefaultSidebarPreferences();
     });
 
-    addChooserActionRow(pane, actions, EditorSidebarPanel.TRASHMAN, targetPlacement, "Trashman", null, () -> {
-      rememberPanelPlacement(EditorSidebarPanel.TRASHMAN, targetPlacement);
-      Tab t = ensureTrashmanTab(pane);
-      if (t != null) pane.getSelectionModel().select(t);
-      if (trashmanView != null) trashmanView.refreshStatus();
-    }, () -> {
-      TrashmanView view = ensureTrashmanView();
-      if (view != null) view.refreshStatus();
-      launchPanelAsWindow("Trashman", view, 760, 760, EditorSidebarPanel.TRASHMAN);
-    }, () -> {
-      rememberPanelPlacement(EditorSidebarPanel.TRASHMAN, EditorPanelPlacement.HIDDEN);
-      applyDefaultSidebarPreferences();
-    });
-
     addChooserActionRow(pane, actions, EditorSidebarPanel.TIMELINE, targetPlacement, "Story Map", null, () -> {
       rememberPanelPlacement(EditorSidebarPanel.TIMELINE, targetPlacement);
       Tab t = ensureTimelineTab(pane);
@@ -6990,7 +6927,7 @@ public class EditorApp extends Application {
       rememberPanelPlacement(EditorSidebarPanel.INSPECTOR, targetPlacement);
       Tab t = ensureInspectorTab(pane);
       if (t != null) pane.getSelectionModel().select(t);
-    }, () -> launchPanelAsWindow("Inspector", inspectorScroll, 420, 700, EditorSidebarPanel.INSPECTOR), () -> {
+    }, () -> launchPanelAsWindow("Inspector", inspectorView, 420, 700, EditorSidebarPanel.INSPECTOR), () -> {
       rememberPanelPlacement(EditorSidebarPanel.INSPECTOR, EditorPanelPlacement.HIDDEN);
       applyDefaultSidebarPreferences();
     });
@@ -7157,16 +7094,6 @@ public class EditorApp extends Application {
     if (t != null && t.getTabPane() != null) {
       t.getTabPane().getSelectionModel().select(t);
     }
-  }
-
-  private void selectTrashmanTab() {
-    Tab t = (tabTrashman != null && tabTrashman.getTabPane() != null)
-        ? tabTrashman
-        : ensureTrashmanTab(leftTabs);
-    if (t != null && t.getTabPane() != null) {
-      t.getTabPane().getSelectionModel().select(t);
-    }
-    if (trashmanView != null) trashmanView.refreshStatus();
   }
 
   private void selectWorkspaceHubTab() {

@@ -25,6 +25,8 @@ class InspectorViewFxTest {
       InspectorView view = new InspectorView(message -> {});
       view.setCommandStack(commands);
       view.setSelection(sprite);
+      new javafx.scene.Scene(view, 320, 760);
+      view.applyCss();
 
       TextField x = view.lookupAll(".text-field").stream()
           .filter(TextField.class::isInstance)

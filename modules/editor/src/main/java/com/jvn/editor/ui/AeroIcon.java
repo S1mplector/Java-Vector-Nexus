@@ -33,7 +33,7 @@ import javafx.scene.transform.Rotate;
 /** Dimensional glass-and-metal icon used by spacious editor command surfaces. */
 public final class AeroIcon extends StackPane {
   public enum Kind {
-    PROJECT, TRASHMAN, STORY_MAP, INSPECTOR, DIAGNOSTICS, LABEL_FLOW, TIMELINE_OUTLINE, ASSETS,
+    PROJECT, TRASH_BIN, STORY_MAP, INSPECTOR, DIAGNOSTICS, LABEL_FLOW, TIMELINE_OUTLINE, ASSETS,
     LAYOUT, STORYBOARD, LAYERS, IMAGE_ATTRIBUTES, LIGHTING, VERSION_CONTROL,
     PUPPETEER, SCRIPT_EDITOR, SETTINGS,
     NEW_PROJECT, OPEN_PROJECT, RUN, BUILD, REFRESH, ENTRY_SCRIPT, MANIFEST,
@@ -118,7 +118,7 @@ public final class AeroIcon extends StackPane {
     Palette palette = paletteFor(kind);
     String color = toCss(mix(palette.top(), palette.edge(), 0.34));
     Region glyph = switch (kind) {
-      case PROJECT, TRASHMAN, STORY_MAP, INSPECTOR, DIAGNOSTICS, LABEL_FLOW,
+      case PROJECT, TRASH_BIN, STORY_MAP, INSPECTOR, DIAGNOSTICS, LABEL_FLOW,
           TIMELINE_OUTLINE, ASSETS, LAYOUT, STORYBOARD, LAYERS, IMAGE_ATTRIBUTES,
           LIGHTING, VERSION_CONTROL, PUPPETEER, SCRIPT_EDITOR, SETTINGS ->
           SidebarPanelArtwork.of(kind, size);
@@ -167,7 +167,7 @@ public final class AeroIcon extends StackPane {
 
   private static boolean isSidebarPanelKind(Kind kind) {
     return switch (kind) {
-      case PROJECT, TRASHMAN, STORY_MAP, INSPECTOR, DIAGNOSTICS, LABEL_FLOW,
+      case PROJECT, TRASH_BIN, STORY_MAP, INSPECTOR, DIAGNOSTICS, LABEL_FLOW,
           TIMELINE_OUTLINE, ASSETS, LAYOUT, STORYBOARD, LAYERS, IMAGE_ATTRIBUTES,
           LIGHTING, VERSION_CONTROL, PUPPETEER, SCRIPT_EDITOR, SETTINGS -> true;
       default -> false;
@@ -710,7 +710,7 @@ public final class AeroIcon extends StackPane {
     double glyphSize = Math.max(5, size * 0.21);
     return switch (kind) {
       case PROJECT -> new Badge(sized(CssIcon.home("#ffffff"), glyphSize), Color.web("#4b82b1"));
-      case TRASHMAN -> new Badge(sized(CssIcon.clearX("#ffffff"), glyphSize), Color.web("#c44b55"));
+      case TRASH_BIN -> new Badge(sized(CssIcon.clearX("#ffffff"), glyphSize), Color.web("#c44b55"));
       case STORY_MAP -> new Badge(sized(CssIcon.arrowRight("#ffffff"), glyphSize), Color.web("#d16c25"));
       case INSPECTOR -> new Badge(sized(CssIcon.info("#ffffff"), glyphSize), Color.web("#288fc5"));
       case DIAGNOSTICS -> new Badge(sized(CssIcon.check("#ffffff"), glyphSize), Color.web("#27a45a"));
@@ -939,7 +939,7 @@ public final class AeroIcon extends StackPane {
     return switch (kind) {
       case PROJECT, OPEN_PROJECT, ASSETS, DOCUMENTATION, REVEAL ->
           palette("#ffe37a", "#b76a17", "#fff1b0");
-      case TRASHMAN -> palette("#d9e5ec", "#61717e", "#f5fbff");
+      case TRASH_BIN -> palette("#d9e5ec", "#61717e", "#f5fbff");
       case STORY_MAP, STORYBOARD, RUN ->
           palette("#ffbd69", "#c5521c", "#ffe0a2");
       case INSPECTOR, SCRIPT_EDITOR, IMAGE_ATTRIBUTES ->

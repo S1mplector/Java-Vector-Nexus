@@ -1,5 +1,7 @@
 package com.jvn.editor.ui;
 
+import static com.jvn.editor.ui.SidebarToolLayout.iconButton;
+
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.InputStream;
@@ -468,9 +470,9 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     exportDirectoryField.setEditable(false);
     exportDirectoryField.setFocusTraversable(false);
     exportDirectoryField.setPromptText("Project root");
-    exportSelectionLabel.setStyle("-fx-font-size: 11px; -fx-font-weight: 700; -fx-text-fill: #d9dde4;");
+    exportSelectionLabel.getStyleClass().add("sidebar-tool-section-title");
     exportSelectionLabel.setWrapText(true);
-    exportInfoLabel.setStyle("-fx-font-size: 10px; -fx-text-fill: #9a9a9a;");
+    exportInfoLabel.getStyleClass().add("sidebar-tool-subtitle");
     exportInfoLabel.setWrapText(true);
 
     refreshCatalogButton = iconButton(SidebarToolIcon.refresh("#7ec8e3"), "Rescan project images", this::onCatalogRefreshRequested);
@@ -680,8 +682,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     sceneInfo.getStyleClass().add("lighting-scene-info");
     sceneInfo.setVisible(false);
     sceneInfo.managedProperty().bind(sceneInfo.visibleProperty());
-    VBox header = new VBox(6, titleRow, toolbar, sceneInfo);
-    header.getStyleClass().add("sidebar-tool-header");
+    VBox header = SidebarToolLayout.header(titleRow, toolbar, sceneInfo);
     setTop(header);
 
     Tab sceneTab = inspectorTab("Scene", tagsPane, sceneEntitiesPane, summaryLabel);
@@ -4670,25 +4671,9 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     return row;
   }
 
-  private Button iconButton(javafx.scene.layout.Region icon, String tooltip, Runnable action) {
-    Button button = new Button();
-    button.setGraphic(icon);
-    button.setMinSize(28, 28);
-    button.setPrefSize(28, 28);
-    button.setMaxSize(28, 28);
-    button.setFocusTraversable(false);
-    if (tooltip != null && !tooltip.isBlank()) button.setTooltip(new Tooltip(tooltip));
-    button.setOnAction(e -> {
-      if (action != null) action.run();
-    });
-    return button;
-  }
-
   private Button presetChip(String text, Runnable action) {
     Button button = new Button(text);
-    button.setFocusTraversable(false);
     button.setMinHeight(24);
-    button.setStyle("-fx-background-color: #262626; -fx-background-radius: 999; -fx-padding: 3 10 3 10;");
     button.setOnAction(e -> {
       if (action != null) action.run();
     });
@@ -5102,7 +5087,6 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
 
     zoneListView.setPrefHeight(100);
     zoneListView.setMaxHeight(140);
-    zoneListView.setStyle("-fx-background-color: #1f1f1f; -fx-border-color: #333333;");
     zoneListView.setCellFactory(lv -> new ListCell<TintZone>() {
       private final Label textLabel = new Label();
       private final Region spacer = new Region();
@@ -5116,7 +5100,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
         visibilityButton.setMinSize(22, 22);
         visibilityButton.setPrefSize(22, 22);
         visibilityButton.setMaxSize(22, 22);
-        visibilityButton.setStyle("-fx-background-color: transparent; -fx-padding: 2;");
+        visibilityButton.setPadding(new Insets(2));
         visibilityButton.setOnAction(e -> {
           TintZone zone = getItem();
           if (zone == null) return;
@@ -5146,11 +5130,6 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
           textLabel.setText(item.toString());
           updateVisibilityButton(item.overlayVisible);
           setGraphic(row);
-          boolean sel = getIndex() == selectedZoneIndex;
-          textLabel.setStyle(sel ? "-fx-text-fill: #e2e8f0;" : "-fx-text-fill: #c8d0dc;");
-          setStyle(sel
-              ? "-fx-background-color: #2b2b2b; -fx-text-fill: #e2e8f0;"
-              : "-fx-text-fill: #c8d0dc;");
         }
       }
     });
@@ -5340,6 +5319,8 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     });
   }
 
+  private static final javafx.css.PseudoClass DRAWING = javafx.css.PseudoClass.getPseudoClass("drawing");
+
   // ── Zone drawing ──
 
   private void toggleZoneDrawMode() {
@@ -5349,7 +5330,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     drawingZone = false;
     resetDrawButtons();
     if (zoneDrawMode) {
-      zoneDrawToggleButton.setStyle("-fx-background-color: #d4a017; -fx-padding: 4;");
+      zoneDrawToggleButton.pseudoClassStateChanged(DRAWING, true);
       zoneDrawToggleButton.setGraphic(SidebarToolIcon.rectSelect("#1a1a2e"));
       status("Rect draw mode ON — drag on preview to create a rectangular zone.");
     } else {
@@ -5366,7 +5347,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     nailPoints.clear();
     resetDrawButtons();
     if (polyDrawMode) {
-      polyDrawToggleButton.setStyle("-fx-background-color: #d4a017; -fx-padding: 4;");
+      polyDrawToggleButton.pseudoClassStateChanged(DRAWING, true);
       polyDrawToggleButton.setGraphic(SidebarToolIcon.polygon("#1a1a2e"));
       status("Polygon draw mode ON — click to place vertices, click first point or double-click to close.");
     } else {
@@ -5384,7 +5365,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     freehandPoints.clear();
     resetDrawButtons();
     if (freehandDrawMode) {
-      freehandDrawToggleButton.setStyle("-fx-background-color: #d4a017; -fx-padding: 4;");
+      freehandDrawToggleButton.pseudoClassStateChanged(DRAWING, true);
       freehandDrawToggleButton.setGraphic(SidebarToolIcon.freehand("#1a1a2e"));
       status("Freehand draw mode ON — hold and draw a zone boundary, then release to auto-smooth.");
     } else {
@@ -5401,7 +5382,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     nailPoints.clear();
     resetDrawButtons();
     if (lightPolyDrawMode) {
-      lightPolyDrawToggleButton.setStyle("-fx-background-color: #d4a017; -fx-padding: 4;");
+      lightPolyDrawToggleButton.pseudoClassStateChanged(DRAWING, true);
       lightPolyDrawToggleButton.setGraphic(SidebarToolIcon.polygon("#1a1a2e"));
       status("Polygon light mode ON — click to place vertices for the selected scene light.");
     } else {
@@ -5419,7 +5400,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     freehandPoints.clear();
     resetDrawButtons();
     if (lightFreehandDrawMode) {
-      lightFreehandDrawToggleButton.setStyle("-fx-background-color: #d4a017; -fx-padding: 4;");
+      lightFreehandDrawToggleButton.pseudoClassStateChanged(DRAWING, true);
       lightFreehandDrawToggleButton.setGraphic(SidebarToolIcon.freehand("#1a1a2e"));
       status("Freehand light mode ON — draw a scene-light boundary, then release to smooth it.");
     } else {
@@ -5438,7 +5419,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     nailPoints.clear();
     resetDrawButtons();
     if (occluderPolyDrawMode) {
-      occluderPolyDrawToggleButton.setStyle("-fx-background-color: #d4a017; -fx-padding: 4;");
+      occluderPolyDrawToggleButton.pseudoClassStateChanged(DRAWING, true);
       occluderPolyDrawToggleButton.setGraphic(SidebarToolIcon.polygon("#1a1a2e"));
       status("Occluder polygon mode ON — click to place blocker vertices.");
     } else {
@@ -5458,7 +5439,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     freehandPoints.clear();
     resetDrawButtons();
     if (occluderFreehandDrawMode) {
-      occluderFreehandDrawToggleButton.setStyle("-fx-background-color: #d4a017; -fx-padding: 4;");
+      occluderFreehandDrawToggleButton.pseudoClassStateChanged(DRAWING, true);
       occluderFreehandDrawToggleButton.setGraphic(SidebarToolIcon.freehand("#1a1a2e"));
       status("Occluder freehand mode ON — draw a blocker and release to smooth it.");
     } else {
@@ -5468,26 +5449,26 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private void resetDrawButtons() {
-    zoneDrawToggleButton.setStyle("-fx-background-color: #2a2a2a; -fx-padding: 4;");
+    zoneDrawToggleButton.pseudoClassStateChanged(DRAWING, false);
     zoneDrawToggleButton.setGraphic(SidebarToolIcon.rectSelect("#d0d0d0"));
-    polyDrawToggleButton.setStyle("-fx-background-color: #2a2a2a; -fx-padding: 4;");
+    polyDrawToggleButton.pseudoClassStateChanged(DRAWING, false);
     polyDrawToggleButton.setGraphic(SidebarToolIcon.polygon("#c49cf8"));
-    freehandDrawToggleButton.setStyle("-fx-background-color: #2a2a2a; -fx-padding: 4;");
+    freehandDrawToggleButton.pseudoClassStateChanged(DRAWING, false);
     freehandDrawToggleButton.setGraphic(SidebarToolIcon.freehand("#7dd3fc"));
     if (lightPolyDrawToggleButton != null) {
-      lightPolyDrawToggleButton.setStyle("-fx-background-color: #2a2a2a; -fx-padding: 4;");
+      lightPolyDrawToggleButton.pseudoClassStateChanged(DRAWING, false);
       lightPolyDrawToggleButton.setGraphic(SidebarToolIcon.polygon("#f5c46b"));
     }
     if (lightFreehandDrawToggleButton != null) {
-      lightFreehandDrawToggleButton.setStyle("-fx-background-color: #2a2a2a; -fx-padding: 4;");
+      lightFreehandDrawToggleButton.pseudoClassStateChanged(DRAWING, false);
       lightFreehandDrawToggleButton.setGraphic(SidebarToolIcon.freehand("#9ad4ff"));
     }
     if (occluderPolyDrawToggleButton != null) {
-      occluderPolyDrawToggleButton.setStyle("-fx-background-color: #2a2a2a; -fx-padding: 4;");
+      occluderPolyDrawToggleButton.pseudoClassStateChanged(DRAWING, false);
       occluderPolyDrawToggleButton.setGraphic(SidebarToolIcon.polygon("#a6b7ff"));
     }
     if (occluderFreehandDrawToggleButton != null) {
-      occluderFreehandDrawToggleButton.setStyle("-fx-background-color: #2a2a2a; -fx-padding: 4;");
+      occluderFreehandDrawToggleButton.pseudoClassStateChanged(DRAWING, false);
       occluderFreehandDrawToggleButton.setGraphic(SidebarToolIcon.freehand("#b6d8ff"));
     }
   }
@@ -8494,7 +8475,6 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     button.setGraphicTextGap(6);
     button.setMinHeight(28);
     button.setMaxWidth(Double.MAX_VALUE);
-    button.setFocusTraversable(false);
     if (tooltip != null && !tooltip.isBlank()) button.setTooltip(new Tooltip(tooltip));
     button.setOnAction(e -> {
       if (action != null) action.run();

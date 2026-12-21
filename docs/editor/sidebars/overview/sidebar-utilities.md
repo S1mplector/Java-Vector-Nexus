@@ -1,10 +1,8 @@
 # Editor — Sidebar Utilities
 
-Reference for the maintained sidebar panels available in the JVN editor. Each listed panel has a dedicated sub-document with details, examples, and usage guidance.
+Use **+** on either sidebar to open the panel chooser. Project starts on the left. Editor Settings lets you show additional tools in the chooser. Layered Image Visualizer opens in its own window.
 
-Panels can be added to either the left or right sidebar via the **+** tab. Each panel is independently closable and repositionable.
-
-Find **Help** at the right end of the panel heading in either editor theme. When the dock gets narrow, the title wraps and Help stays within reach. In Assets, Diagnostics, Story Map and Layout Editors, the control beside the search field moves to the next row when both controls would crowd the field. Widen the dock to bring them back onto one line.
+Find **Help** at the right end of the panel heading in either editor theme. When the dock gets narrow, the title wraps and Help stays within reach. In Assets, Diagnostics, Story Map and Layout Launcher, the control beside the search field moves to the next row when both controls would crowd the field. Widen the dock to bring them back onto one line.
 
 Press **Esc** in a sidebar filter to clear your search. In Diagnostics, Esc also resets the other filters.
 
@@ -18,9 +16,9 @@ Use this page when you know the editor has a sidebar tool for something, but you
 
 If you only need a quick answer:
 
-- Need to browse files or run the project: **Project Explorer**
-- Need to package a game or reopen release tooling: **Project Explorer** -> root **Build** button, then **Build & Publish...**
-- Need live VNS problems: **VNS Diagnostics**
+- Need to browse files or run the project: **Project**
+- Need to package a game or reopen release tooling: **Project** -> root **Build** button, then **Build & Publish...**
+- Need live VNS problems: **Diagnostics**
 - Need to launch or reopen animation work: **Puppeteer Launcher**
 - Need storyboard continuity while staging a shot: **Storyboard Overlay**
 - Need layered character inspection: **Layered Image Visualizer**
@@ -55,34 +53,39 @@ JVN_SIDEBAR_ICON_CONTACT_SHEET="$PWD/docs/assets/images/sidebars/sidebar-utility
 
 ---
 
-## Sub-Document Reference
+## Sidebar contact sheets
 
-| # | Panel | Sub-Document | Default Side | Purpose |
+[Dark theme](../../../assets/images/sidebars/sidebar-dark.png) · [Light theme](../../../assets/images/sidebars/sidebar-light.png)
+
+Each sheet shows the same 16 views at 320 × 760 pixels with no project open. The final row includes the maintenance-only Image Attributes Tool and the legacy Script Editor for comparison. The previews show the underlying controls directly.
+
+To regenerate both sheets and individual tool previews, run the layout test with a graphical JavaFX environment and copy the two sheets into the documentation.
+
+```bash
+JVN_SIDEBAR_PREVIEWS="$PWD/build/sidebar-previews" ./gradlew :editor:test --rerun-tasks --tests com.jvn.editor.ui.SidebarToolLayoutFxTest
+cp build/sidebar-previews/sidebar-{dark,light}.png docs/assets/images/sidebars/
+```
+
+## Panel reference
+
+| # | Panel | Sub-Document | Availability | Purpose |
 |---|-------|-------------|-------------|---------|
-| 1 | Project Explorer | **[sidebar-project-explorer.md](../left/sidebar-project-explorer.md)** | Left | File tree, create/rename/delete files, run project |
-| 2 | Story Map | **[sidebar-story-timeline.md](../left/sidebar-story-timeline.md)** | Left | Multi-arc story graph with arc/link management |
-| 3 | Inspector | **[sidebar-inspector.md](../right/sidebar-inspector.md)** | Right | Entity property editing for JES scenes |
-| 4 | Puppeteer Launcher | **[sidebar-puppeteer-launcher.md](../right/sidebar-puppeteer-launcher.md)** | Right | VNS scene snapshot, stage-context handoff, and Puppeteer launch |
-| 5 | VNS Diagnostics | **[sidebar-vns-diagnostics.md](../right/sidebar-vns-diagnostics.md)** | Right | Live error/warning list for .vns scripts |
-| 6 | Label Flow Map | **[sidebar-label-flow-map.md](../right/sidebar-label-flow-map.md)** | Right | Visual label-to-label flow graph for VNS |
-| 7 | Asset Browser | **[sidebar-asset-browser.md](../right/sidebar-asset-browser.md)** | Right | Project asset discovery, preview, copy path |
-| 8 | Layout Launcher | **[sidebar-layout-launcher.md](../right/sidebar-layout-launcher.md)** | Right | Quick-launch layout/style/screen editors |
-| 9 | Storyboard Overlay | **[sidebar-storyboard-overlay.md](../right/sidebar-storyboard-overlay.md)** | Right | Transparent board-frame overlays for JES and VNS staging previews |
-| 10 | Layered Image Visualizer | **[sidebar-layered-image-visualizer.md](../right/sidebar-layered-image-visualizer.md)** | Right | Layered sprite exploration and snippet export |
-| 11 | Image Attributes Tool | **[sidebar-image-attributes-tool.md](../right/sidebar-image-attributes-tool.md)** | Right | Attribute-based character image assembly |
-| 12 | Scene Lighting Studio | **[sidebar-image-tint-tool.md](../right/sidebar-image-tint-tool.md)** | Right | Scene lighting, grading, occlusion, and `.stagepreset` export for VNS/Puppeteer |
-| 13 | Version Control | **[sidebar-version-control.md](../right/sidebar-version-control.md)** | Right | Git operations: commit, push, pull, branch, stash |
-| 14 | Trashman | [Editor memory and cleanup](#trashman) | Hidden | Live heap history, preview-cache release, GC measurements, and JVM diagnostics |
-
-### Trashman
-
-Open **Window → Open Tool Window → Trashman** or add it from either sidebar’s **+** tab. The readings belong to the editor process. A separately running game has its own JVM.
-
-- **Monitor** samples every two seconds. The solid line shows heap in use and the dashed line shows memory committed by the JVM. The chart grows to a two-minute window. **Sampled peak** covers the time this panel has been open. Turn off **Live** to pause sampling and use the refresh icon for a single reading.
-- **Pin baseline** before opening a script or running a preview. The comparison tracks heap, non-heap and buffer changes from that sample. **Replace baseline** starts a new comparison.
-- **Cleanup** can release the reloadable caches in open VNS and JES previews. **Run GC** requests one collection. **Run sweep** repeats the request using the selected pass count and delay. **Stop sweep** skips the remaining passes. Legacy finalization is opt-in.
-- **Cleanup history** keeps the last twelve measurements while the panel is open. A negative delta means heap use fell between the two readings. The JVM schedules collection, and editor allocations also affect the result.
-- **Inspect** lists collectors, memory pools, buffers, classes and threads. **Class histogram** uses the JDK’s `jcmd` to count all objects, including unreachable ones. The ranking shows shallow bytes occupied by each class’s instances. Large heaps can pause the editor during the count. **Copy report** includes the current counters, baseline, history and latest histogram.
+| 1 | Project | **[sidebar-project-explorer.md](../left/sidebar-project-explorer.md)** | Pinned left | File tree, create/rename/delete files, run project |
+| 2 | Story Map | **[sidebar-story-timeline.md](../left/sidebar-story-timeline.md)** | Chooser | Multi-arc story graph with arc/link management |
+| 3 | Inspector | **[sidebar-inspector.md](../right/sidebar-inspector.md)** | Optional | Entity property editing for JES scenes |
+| 4 | Puppeteer Launcher | **[sidebar-puppeteer-launcher.md](../right/sidebar-puppeteer-launcher.md)** | Chooser | VNS scene snapshot, stage-context handoff, and Puppeteer launch |
+| 5 | Diagnostics | **[sidebar-vns-diagnostics.md](../right/sidebar-vns-diagnostics.md)** | Chooser | Live error/warning list for .vns scripts |
+| 6 | Label Flow | **[sidebar-label-flow-map.md](../right/sidebar-label-flow-map.md)** | Optional | Visual label-to-label flow graph for VNS |
+| 7 | Assets | **[sidebar-asset-browser.md](../right/sidebar-asset-browser.md)** | Optional | Project asset discovery, preview, copy path |
+| 8 | Layout Launcher | **[sidebar-layout-launcher.md](../right/sidebar-layout-launcher.md)** | Chooser | Quick-launch layout/style/screen editors |
+| 9 | Storyboard Overlay | **[sidebar-storyboard-overlay.md](../right/sidebar-storyboard-overlay.md)** | Chooser | Transparent board-frame overlays for JES and VNS staging previews |
+| 10 | Layered Image Visualizer | **[sidebar-layered-image-visualizer.md](../right/sidebar-layered-image-visualizer.md)** | Window | Layered sprite exploration and snippet export |
+| 11 | Image Attributes Tool | **[sidebar-image-attributes-tool.md](../right/sidebar-image-attributes-tool.md)** | Maintenance | Attribute-based character image assembly |
+| 12 | Scene Lighting Studio | **[sidebar-image-tint-tool.md](../right/sidebar-image-tint-tool.md)** | Chooser | Scene lighting, grading, occlusion, and `.stagepreset` export for VNS/Puppeteer |
+| 13 | Version Control | **[sidebar-version-control.md](../right/sidebar-version-control.md)** | Chooser | Git operations: commit, push, pull, branch, stash |
+| 14 | Timeline Outline | — | Chooser | Find, open and copy timeline blocks |
+| 15 | Editor Settings | — | Chooser | Configure appearance, panels and editor preferences |
+| 16 | Script Editor | — | Legacy, hidden | Search project files, includes and references |
 
 ### Adding Panels
 
@@ -114,7 +117,7 @@ The sidebar-tool audit uses the following baseline across all maintained panels:
 - Accessible names for icon-only controls and ambiguous inputs
 - Undo-safe edits that skip unchanged values
 
-The specialized image tools already satisfy most of this baseline through shared fullscreen, persistence, tooltips, status, and export patterns. The Project Explorer, Asset Browser, Inspector, Label Flow Map, and Layered Image Visualizer have additionally been aligned around keyboard navigation, explicit actions, field validation, graph navigation/reachability, and contextual onboarding.
+The specialized image tools already satisfy most of this baseline through shared fullscreen, persistence, tooltips, status, and export patterns. The Project, Assets, Inspector, Label Flow, and Layered Image Visualizer have additionally been aligned around keyboard navigation, explicit actions, field validation, graph navigation/reachability, and contextual onboarding.
 
 ---
 

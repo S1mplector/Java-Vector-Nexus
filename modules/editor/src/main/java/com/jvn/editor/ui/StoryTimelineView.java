@@ -607,8 +607,7 @@ public class StoryTimelineView extends BorderPane {
       button.setAlignment(Pos.CENTER_LEFT);
     }
 
-    VBox toolbar = new VBox(6, titleRow, filters, actions);
-    toolbar.getStyleClass().add("sidebar-tool-header");
+    VBox toolbar = SidebarToolLayout.header(titleRow, filters, actions);
     setTop(toolbar);
     setGraphZoom(1.0);
 

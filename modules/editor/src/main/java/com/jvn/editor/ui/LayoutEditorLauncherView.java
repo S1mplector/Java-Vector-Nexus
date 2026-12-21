@@ -96,9 +96,9 @@ public class LayoutEditorLauncherView extends BorderPane {
   public LayoutEditorLauncherView() {
     getStyleClass().add("sidebar-tool-root");
 
-    Label title = new Label("Layout Editors");
+    Label title = new Label("Layout Launcher");
     title.getStyleClass().addAll("layout-launcher-title", "sidebar-tool-title");
-    HBox titleRow = SidebarToolLayout.heading(title, SidebarToolHelp.button(this, "Layout Editors", """
+    HBox titleRow = SidebarToolLayout.heading(title, SidebarToolHelp.button(this, "Layout Launcher", """
         Layout Editors is the authoring hub for JVN's in-game interface DSLs.
 
 The project uses five source-controlled property formats:
@@ -125,20 +125,14 @@ the same document with templates, line diagnostics, and asset helpers."""));
     });
     filterField.textProperty().addListener((o, ov, nv) -> renderMatches());
 
-    Button refreshButton = new Button("Refresh");
-    refreshButton.getStyleClass().add("layout-launcher-button");
-    refreshButton.setGraphic(SidebarToolIcon.refresh());
-    refreshButton.setTooltip(new Tooltip("Rescan project layout and menu files"));
-    refreshButton.setOnAction(e -> refreshStatus());
-
+    Button refreshButton = SidebarToolLayout.refreshButton("Rescan project layout and menu files", this::refreshStatus);
     var topActions = new SidebarToolLayout.FilterRow(filterField, refreshButton);
     topActions.getStyleClass().add("layout-launcher-actions");
 
     summaryLabel.setWrapText(true);
     summaryLabel.getStyleClass().addAll("layout-launcher-summary", "sidebar-tool-summary");
 
-    VBox top = new VBox(6, titleRow, summaryLabel, topActions);
-    top.getStyleClass().add("sidebar-tool-header");
+    VBox top = SidebarToolLayout.header(titleRow, summaryLabel, topActions);
     setTop(top);
 
     ScrollPane scroll = new ScrollPane(itemList);

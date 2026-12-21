@@ -5,7 +5,6 @@ import java.util.Map;
 
 public enum EditorSidebarPanel {
   PROJECT("project", "Project", EditorPanelPlacement.LEFT, true, "icon-panel-project", "project_inspector_orange_transparent.png", "1.8", Maturity.STABLE),
-  TRASHMAN("trashman", "Trashman", EditorPanelPlacement.HIDDEN, true, "icon-panel-trashman", null, "0.1", Maturity.BETA),
   TIMELINE("timeline", "Story Map", EditorPanelPlacement.HIDDEN, true, "icon-panel-timeline", "timeline_editor_orange_transparent.png", "1.2", Maturity.STABLE),
   INSPECTOR("inspector", "Inspector", EditorPanelPlacement.HIDDEN, false, "icon-panel-inspector", "project_inspector_orange_transparent.png", "1.0", Maturity.STABLE),
   VNS_DIAGNOSTICS("vns_diagnostics", "Diagnostics", EditorPanelPlacement.HIDDEN, true, "icon-panel-diagnostics", "vns_diagnostics_orange_transparent.png", "1.1.1", Maturity.STABLE),
@@ -60,7 +59,6 @@ public enum EditorSidebarPanel {
   public String taskDescription() {
     return switch (this) {
       case PROJECT -> "Browse files, build and run the project";
-      case TRASHMAN -> "Track editor memory, heap and garbage collection";
       case TIMELINE -> "Trace story routes and inspect live game caches";
       case INSPECTOR -> "Edit transforms and entity properties";
       case VNS_DIAGNOSTICS -> "Find script errors and warnings";

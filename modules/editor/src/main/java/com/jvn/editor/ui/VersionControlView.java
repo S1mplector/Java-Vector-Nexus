@@ -500,16 +500,14 @@ encrypted and stored locally). Option B connects an existing remote by \
 pasting its URL.
 
 Switch to the Graph view to see commit history. The Log below shows the \
-result of your most recent actions."""), btnRefresh, hints);
+result of your most recent actions."""));
 
     hints.setAccessibleText("Show contextual version control hints");
     hints.setTooltip(new Tooltip("Show a hint for the next Git action"));
     hints.setOnAction(e -> { dismissedGuideKey = ""; updateGuidance(); });
-    VBox identityBox = new VBox(2, titleRow, repoLabel);
     repositoryTools.getChildren().setAll(statusBox, repositoryMenu, commitRow);
 
-    VBox top = new VBox(6, identityBox, initBox, nextStepLabel, repositoryTools);
-    top.getStyleClass().add("sidebar-tool-header");
+    VBox top = SidebarToolLayout.header(titleRow, repoLabel, SidebarToolLayout.actions(btnRefresh, hints), initBox, nextStepLabel, repositoryTools);
 
     Label logLabel = new Label("Log");
     logLabel.getStyleClass().add("vcs-section-label");

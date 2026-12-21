@@ -33,7 +33,6 @@ class AeroIconTest {
   private static final int PANEL_SHEET_HEIGHT = 620;
   private static final Set<AeroIcon.Kind> SIDEBAR_PANEL_ROLES = EnumSet.of(
       AeroIcon.Kind.PROJECT,
-      AeroIcon.Kind.TRASHMAN,
       AeroIcon.Kind.STORY_MAP,
       AeroIcon.Kind.INSPECTOR,
       AeroIcon.Kind.DIAGNOSTICS,
