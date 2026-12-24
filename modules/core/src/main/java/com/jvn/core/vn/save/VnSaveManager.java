@@ -7,6 +7,8 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystemException;
+import java.text.Normalizer;
 import com.jvn.core.io.AtomicFiles;
 
 import org.slf4j.Logger;
@@ -174,12 +176,15 @@ public class VnSaveManager {
 
   /**
    * Save to rotating autosave slots. Reuses the oldest existing autosave slot.
+   * A corrupt slot is reused first, after its contents are set aside in a
+   * {@code .corrupt} file. Slots written by a newer engine are never replaced.
    *
    * @return The slot name that was written.
    */
   public String autosave(VnState state) throws IOException {
     int slot = chooseAutosaveSlot();
     String name = getAutosaveSlotName(slot);
+    setAsideIfCorrupt(name);
     save(state, name);
     return name;
   }
@@ -189,6 +194,7 @@ public class VnSaveManager {
    */
   public void autosave(VnState state, int slotIndex) throws IOException {
     String name = getAutosaveSlotName(slotIndex);
+    setAsideIfCorrupt(name);
     save(state, name);
   }
 
@@ -332,14 +338,20 @@ public class VnSaveManager {
   }
 
   /**
-   * Rename a save file.
+   * Rename a save file. Another save that already uses the new name is left untouched.
+   *
+   * @return false when the save is missing, the new name is taken, or the move fails
    */
   public boolean renameSave(String oldName, String newName) {
     Path oldFile = saveDirectory.resolve(sanitizeFileName(oldName) + SAVE_EXTENSION);
     Path newFile = saveDirectory.resolve(sanitizeFileName(newName) + SAVE_EXTENSION);
     try {
       if (!Files.exists(oldFile)) return false;
-      Files.move(oldFile, newFile, StandardCopyOption.REPLACE_EXISTING);
+      if (oldFile.equals(newFile)) return true;
+      Path newLegacyFile = saveDirectory.resolve(sanitizeFileName(newName) + LEGACY_EXTENSION);
+      boolean taken = Files.exists(newFile) && !Files.isSameFile(oldFile, newFile);
+      if (taken || Files.exists(newLegacyFile)) return false;
+      Files.move(oldFile, newFile);
       // Try to rename sidecar thumbnail if present.
       try {
         Path oldPng = saveDirectory.resolve(sanitizeFileName(oldName) + ".png");
@@ -440,33 +452,61 @@ public class VnSaveManager {
     state.setRpgState(saveData.getRpgState());
   }
 
-  private int chooseAutosaveSlot() {
-    int candidate = 0;
+  private int chooseAutosaveSlot() throws IOException {
+    int candidate = -1;
     long oldest = Long.MAX_VALUE;
+    IOException unavailable = null;
     for (int i = 0; i < AUTOSAVE_SLOT_COUNT; i++) {
-      String slotName = getAutosaveSlotName(i);
-      Path path = saveDirectory.resolve(slotName + SAVE_EXTENSION);
+      Path path = saveDirectory.resolve(getAutosaveSlotName(i) + SAVE_EXTENSION);
       if (!Files.exists(path)) {
         return i;
       }
       try {
-        VnSaveData data = load(slotName);
-        long ts = data != null ? data.getSaveTimestamp() : 0;
-        if (ts < oldest) {
-          oldest = ts;
+        VnSaveData data = VnSaveSerializer.readFromFile(path);
+        checkVersion(data);
+        if (candidate < 0 || data.getSaveTimestamp() < oldest) {
+          oldest = data.getSaveTimestamp();
           candidate = i;
         }
-      } catch (Exception e) {
-        // Corrupt/unreadable slot gets overwritten first.
+      } catch (NewerSaveException | FileSystemException e) {
+        // Newer or temporarily inaccessible saves are intact, so leave them alone.
+        unavailable = e;
+      } catch (IOException | RuntimeException e) {
+        // Corrupt slot gets replaced first.
         return i;
       }
+    }
+    if (candidate < 0) {
+      throw new IOException("No autosave slot can be replaced safely.", unavailable);
     }
     return candidate;
   }
 
+  private void setAsideIfCorrupt(String slot) throws IOException {
+    Path path = saveDirectory.resolve(slot + SAVE_EXTENSION);
+    if (!Files.isRegularFile(path)) return;
+    try {
+      VnSaveSerializer.readFromFile(path);
+    } catch (FileSystemException e) {
+      throw e;
+    } catch (IOException | RuntimeException e) {
+      Path backup = path.resolveSibling(path.getFileName() + ".corrupt");
+      Files.move(path, backup, StandardCopyOption.REPLACE_EXISTING);
+      log.warn("Autosave slot {} was corrupt; its contents were moved to {}", slot, backup.getFileName());
+    }
+  }
+
+  private static final class NewerSaveException extends IOException {
+    private static final long serialVersionUID = 1L;
+
+    NewerSaveException(String message) {
+      super(message);
+    }
+  }
+
   private static void checkVersion(VnSaveData data) throws IOException {
     if (data.getSchemaVersion() > VnSaveData.CURRENT_SCHEMA_VERSION) {
-      throw new IOException("This save needs a newer version of JVN (schema "
+      throw new NewerSaveException("This save needs a newer version of JVN (schema "
           + data.getSchemaVersion() + "). The slot was left unchanged.");
     }
   }
@@ -518,7 +558,9 @@ public class VnSaveManager {
 
   private String sanitizeFileName(String name) {
     if (name == null || name.isBlank()) return "unnamed";
-    return name.replaceAll("[^a-zA-Z0-9._-]", "_");
+    // Keep letters and digits from every script so distinct names stay distinct.
+    return Normalizer.normalize(name, Normalizer.Form.NFC)
+        .replaceAll("[^\\p{L}\\p{M}\\p{N}._-]", "_");
   }
 
   private record ParsedInlinePosition(double x, double y) {}

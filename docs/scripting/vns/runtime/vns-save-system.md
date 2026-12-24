@@ -125,7 +125,8 @@ manager.autosave(state, 1); // _autosave_1
 manager.autosave(state, 2); // _autosave_2
 ```
 
-Autosave uses rotating slots (3 by default). The oldest slot is overwritten.
+Autosave uses rotating slots (3 by default). The oldest slot is overwritten. A corrupt slot is replaced first,
+after its contents are moved to `<slot>.json.corrupt`.
 
 ### From VNS Script
 
@@ -205,7 +206,7 @@ List<String> autos = manager.listAutoSaves();
 // Delete a save
 manager.deleteSave("slot_1");
 
-// Rename a save
+// Rename a save (returns false if another save already uses the new name)
 manager.renameSave("slot_1", "chapter_3_checkpoint");
 
 // Check quick save exists

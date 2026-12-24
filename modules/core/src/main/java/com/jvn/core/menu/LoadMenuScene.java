@@ -800,7 +800,6 @@ public class LoadMenuScene implements Scene {
     if (name == null) return null;
     String t = name.trim();
     if (t.isEmpty()) return null;
-    String sanitized = t.replaceAll("[^a-zA-Z0-9._-]", "_");
-    return sanitized.isBlank() ? null : sanitized;
+    return saveManager.sanitizeSaveName(t);
   }
 }

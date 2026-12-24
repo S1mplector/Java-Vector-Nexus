@@ -135,7 +135,9 @@ This avoids partially-written save files on interruptions/crashes.
 Autosave defaults:
 - prefix: `_autosave_`
 - slots: `3`
-- policy: overwrite oldest slot (or unreadable slot first)
+- policy: overwrite the oldest slot, or a corrupt slot first
+- a corrupt slot's contents are kept beside it as `<slot>.json.corrupt`
+- slots written by a newer engine version are never overwritten
 
 Main APIs:
 - `autosave(state)`
@@ -170,7 +172,8 @@ Both now preserve key continuity fields like call stack and character-global-pos
 
 - Keep custom `rpgState` compact and serializable.
 - Use autosave at chapter/label checkpoints instead of every line.
-- Keep save slot naming stable and machine-safe (manager sanitizes names).
+- Keep save slot naming stable and machine-safe. The manager keeps letters and digits from any script
+  and replaces other characters except `.`, `_`, and `-` with `_`.
 - Add migration tests whenever schema is bumped.
 
 ## Schema Evolution Checklist
