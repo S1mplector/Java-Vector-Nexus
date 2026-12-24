@@ -1926,7 +1926,7 @@ public class FxLauncher extends Application {
       if (result.isPresent()) {
         String newName = result.get().trim();
         if (!newName.isEmpty()) {
-          load.renameSelected(newName);
+          if (!load.renameSelected(newName)) showRenameFailed(newName);
         }
       }
     } else if (currentScene instanceof SaveMenuScene save) {
@@ -1940,10 +1940,19 @@ public class FxLauncher extends Application {
       if (result.isPresent()) {
         String newName = result.get().trim();
         if (!newName.isEmpty()) {
-          save.renameSelected(newName);
+          if (!save.renameSelected(newName)) showRenameFailed(newName);
         }
       }
     }
+  }
+
+  private static void showRenameFailed(String newName) {
+    Alert alert = new Alert(Alert.AlertType.WARNING,
+        "Could not rename this save to '" + newName + "'. Another save may already use that name.",
+        ButtonType.OK);
+    alert.setTitle("Rename Save");
+    alert.setHeaderText(null);
+    alert.showAndWait();
   }
 
   private void pollProjectHotReload() {

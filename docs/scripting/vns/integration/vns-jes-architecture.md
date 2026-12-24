@@ -139,7 +139,6 @@ JesVnBridge.startVns()
   │  4. Sets onExit callback:
   │     - Resume JES (jes.setPaused(false))
   │     - Fire "vnsEnded" call back to JES
-  │     - Pop VNS scene from stack (if popOnExit=true)
   │  5. Optionally jumps to label
   │  6. Pushes/replaces VNS scene on engine stack
   │  7. Pauses JES scene
@@ -147,7 +146,7 @@ JesVnBridge.startVns()
   ▼
 VNS Scene active (BridgedVnScene)
   │  Runs VNS script normally
-  │  When script hits [end] → onExit fires → JES resumes
+  │  When script hits [end] → scene pops itself (if popOnExit=true) → onExit fires → JES resumes
 ```
 
 ### BridgedVnScene

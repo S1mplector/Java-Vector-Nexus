@@ -402,7 +402,7 @@ call "startVns" { script: "scripts/story/dialogue.vns" label: "npc_chat" replace
 | `script` / `name` | `"demo.vns"` | VNS script to load |
 | `label` | none | Starting label |
 | `replace` | `false` | Replace vs push |
-| `popOnExit` | `true` | Auto-pop the VN scene when it exits |
+| `popOnExit` | `true` (`false` with `replace: true`) | Pop the VN scene when its script reaches the end |
 
 When the VN scene exits, the JES scene is unpaused and receives a `"vnsEnded"` call with `{ script, label }`.
 

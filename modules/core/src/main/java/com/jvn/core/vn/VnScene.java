@@ -49,6 +49,8 @@ public class VnScene implements Scene {
   private long nowaitRemainingMs = 0;
   private String cachedResolvedDialogueText;
   private int cachedResolvedDialogueNodeIndex = -1;
+  /** Node being shown for the first time, or -1 when the current node was already read. */
+  private int firstReadNodeIndex = -1;
 
   public VnScene(VnScenario scenario) {
     this.scenario = scenario;
@@ -257,7 +259,7 @@ public class VnScene implements Scene {
         int textLength = TextParser.plainLength(resolvedText);
         
         // Skip mode: instant text
-        if (state.isSkipMode() && (state.getSettings().isSkipUnreadText() || state.isNodeRead(state.getCurrentNodeIndex()))) {
+        if (state.isSkipMode() && (state.getSettings().isSkipUnreadText() || wasCurrentNodeReadBefore())) {
           state.setTextRevealProgress(textLength);
           state.setWaitingForInput(false);
           // Auto-advance in skip mode
@@ -418,6 +420,8 @@ public class VnScene implements Scene {
     int instantCount = 0;
 
     while (instantCount < MAX_INSTANT_CHAIN) {
+      // Whatever blocked the previous node must not advance the one entered now.
+      clearNodeBlocking();
       VnNode node = state.getCurrentNode();
       if (node == null) return;
 
@@ -427,8 +431,10 @@ public class VnScene implements Scene {
       state.resetAutoPlayTimer();
       resetDialogueControlState();
 
-      // Mark node as read
-      state.markNodeAsRead(state.getCurrentNodeIndex());
+      // Mark node as read, remembering whether this is the first visit
+      int nodeIndex = state.getCurrentNodeIndex();
+      firstReadNodeIndex = state.isNodeRead(nodeIndex) ? -1 : nodeIndex;
+      state.markNodeAsRead(nodeIndex);
 
       VnNodeType type = node.getType();
 
@@ -540,6 +546,19 @@ public class VnScene implements Scene {
 
     // Safety: if we hit MAX_INSTANT_CHAIN, log warning but don't crash
     log.warn("Hit max instant chain limit ({}). Possible infinite loop in script.", MAX_INSTANT_CHAIN);
+  }
+
+  private boolean wasCurrentNodeReadBefore() {
+    int nodeIndex = state.getCurrentNodeIndex();
+    return nodeIndex != firstReadNodeIndex && state.isNodeRead(nodeIndex);
+  }
+
+  private void clearNodeBlocking() {
+    waitingNode = false;
+    waitRemainingMs = 0;
+    transitionBlocking = false;
+    transitionRemainingMs = 0;
+    interopBlockCondition = null;
   }
 
   private void processDialogueNode(VnNode node) {
@@ -1022,10 +1041,7 @@ public class VnScene implements Scene {
       if (audioFacade != null) audioFacade.stopVoice();
       previous.applyTo(state);
       // Reset blocking states
-      waitingNode = false;
-      waitRemainingMs = 0;
-      transitionBlocking = false;
-      transitionRemainingMs = 0;
+      clearNodeBlocking();
       resetDialogueControlState();
       // Cancel any audio fades
       if (bgmFadeActive && audioFacade != null) {
@@ -1062,10 +1078,7 @@ public class VnScene implements Scene {
     if (next != null) {
       if (audioFacade != null) audioFacade.stopVoice();
       next.applyTo(state);
-      waitingNode = false;
-      waitRemainingMs = 0;
-      transitionBlocking = false;
-      transitionRemainingMs = 0;
+      clearNodeBlocking();
       resetDialogueControlState();
       if (bgmFadeActive && audioFacade != null) {
         bgmFadeActive = false;
