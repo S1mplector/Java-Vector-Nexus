@@ -3,6 +3,7 @@ package com.jvn.editor.ui.actioneditor;
 import com.jvn.core.animation.Easing;
 import com.jvn.core.animation.EasingSpec;
 import com.jvn.core.vn.EyeFocusResolver;
+import com.jvn.core.vn.LayerTargetNaming;
 import com.jvn.core.vn.VnEyeFocusProfile;
 
 /**
@@ -61,9 +62,9 @@ public final class PuppeteerEyeFocusBaker {
     }
 
     public static String targetName(String characterId, String expression, String layerId) {
-        String safeCharacter = selectorSafeName(characterId);
-        String safeExpression = selectorSafeName(expression == null || expression.isBlank() ? "neutral" : expression);
-        String safeLayer = selectorSafeName(layerId);
+        String safeCharacter = LayerTargetNaming.selectorSafeName(characterId);
+        String safeExpression = LayerTargetNaming.selectorSafeName(expression == null || expression.isBlank() ? "neutral" : expression);
+        String safeLayer = LayerTargetNaming.selectorSafeName(layerId);
         if (safeCharacter.isBlank() || safeExpression.isBlank() || safeLayer.isBlank()) return "";
         return safeCharacter + "_" + safeExpression + "_" + safeLayer;
     }
@@ -100,22 +101,5 @@ public final class PuppeteerEyeFocusBaker {
 
     private static Keyframe tween(double timeMs, double value) {
         return new Keyframe(timeMs, value, EasingSpec.of(Easing.Type.LINEAR), Easing.Interpolation.TWEEN);
-    }
-
-    private static String selectorSafeName(String raw) {
-        String value = raw == null ? "" : raw.trim();
-        StringBuilder out = new StringBuilder();
-        for (int i = 0; i < value.length(); i++) {
-            char ch = value.charAt(i);
-            if (Character.isLetterOrDigit(ch) || ch == '_' || ch == '-') {
-                out.append(ch);
-            } else {
-                out.append('_');
-            }
-        }
-        String cleaned = out.toString().replaceAll("_+", "_");
-        while (cleaned.startsWith("_")) cleaned = cleaned.substring(1);
-        while (cleaned.endsWith("_")) cleaned = cleaned.substring(0, cleaned.length() - 1);
-        return cleaned;
     }
 }

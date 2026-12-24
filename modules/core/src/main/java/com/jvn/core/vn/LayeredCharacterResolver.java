@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -358,4 +359,33 @@ public final class LayeredCharacterResolver {
 
   private record GroupVariant(String groupId, String variantId) {}
   private record ReplacementCandidate(String layerId, int score) {}
+
+  /** Removes the parent, pivot and origin options before a group's layer list. */
+  public static String stripLeadingGroupOptions(String rawSpec) {
+    String spec = rawSpec == null ? "" : rawSpec.trim();
+    while (!spec.isBlank()) {
+      int split = firstWhitespaceIndex(spec);
+      String token = split < 0 ? spec : spec.substring(0, split);
+      String lower = token.toLowerCase(Locale.ROOT);
+      boolean option = lower.startsWith("parent=")
+          || lower.startsWith("parent:")
+          || lower.startsWith("in=")
+          || lower.startsWith("in:")
+          || lower.startsWith("pivot=")
+          || lower.startsWith("pivot:")
+          || lower.startsWith("origin=")
+          || lower.startsWith("origin:");
+      if (!option) return spec;
+      spec = split < 0 ? "" : spec.substring(split + 1).trim();
+    }
+    return spec;
+  }
+
+  public static int firstWhitespaceIndex(String value) {
+    if (value == null) return -1;
+    for (int i = 0; i < value.length(); i++) {
+      if (Character.isWhitespace(value.charAt(i))) return i;
+    }
+    return -1;
+  }
 }

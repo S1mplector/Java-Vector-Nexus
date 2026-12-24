@@ -3,7 +3,6 @@ package com.jvn.editor.ui.actioneditor;
 import com.jvn.core.vn.LayeredCharacterResolver;
 import com.jvn.editor.ui.AssetBrowserView;
 import com.jvn.editor.ui.EditorDialogs;
-import com.jvn.editor.ui.LayeredCharacterProjectCatalog;
 import com.jvn.editor.ui.RefreshIcon;
 import java.io.File;
 import java.io.IOException;
@@ -1364,7 +1363,7 @@ public class AssetPickerPanel extends VBox {
         String defaultCharacterId,
         String rawSpec
     ) {
-        String spec = LayeredCharacterProjectCatalog.stripLeadingGroupOptions(rawSpec);
+        String spec = LayeredCharacterResolver.stripLeadingGroupOptions(rawSpec);
         if (spec.isBlank()) return List.of();
         List<String> out = new ArrayList<>();
         for (String token : spec.split("\\|")) {
