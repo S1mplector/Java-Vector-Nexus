@@ -1,5 +1,9 @@
 package com.jvn.core.phone;
 
+import static com.jvn.core.phone.VnPhoneValues.splitPipe;
+import static com.jvn.core.phone.VnPhoneValues.parseInt;
+import static com.jvn.core.phone.VnPhoneValues.parseBoolean;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -338,43 +342,12 @@ public final class VnPhoneCommands {
     return new KeyValue(key, value);
   }
 
-  private static boolean parseBoolean(String token, boolean fallback) {
-    if (token == null || token.isBlank()) return fallback;
-    return switch (token.trim().toLowerCase(Locale.ROOT)) {
-      case "true", "1", "yes", "on" -> true;
-      case "false", "0", "no", "off" -> false;
-      default -> fallback;
-    };
-  }
-
-  private static int parseInt(String token, int fallback) {
-    if (token == null || token.isBlank()) return fallback;
-    try {
-      return Integer.parseInt(token.trim());
-    } catch (NumberFormatException ignored) {
-// reason: malformed numeric text input; caller uses fallback value
-      return fallback;
-    }
-  }
-
   private static List<String> splitCsv(String csv) {
     List<String> values = new ArrayList<>();
     if (csv == null || csv.isBlank()) return values;
     for (String token : csv.split(",")) {
       String normalized = VnPhoneData.normalizeId(token);
       if (normalized != null && !values.contains(normalized)) {
-        values.add(normalized);
-      }
-    }
-    return values;
-  }
-
-  private static List<String> splitPipe(String raw) {
-    List<String> values = new ArrayList<>();
-    if (raw == null || raw.isBlank()) return values;
-    for (String token : raw.split("\\|")) {
-      String normalized = token == null ? null : token.trim();
-      if (normalized != null && !normalized.isEmpty()) {
         values.add(normalized);
       }
     }
