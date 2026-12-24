@@ -115,7 +115,7 @@ git diff --check
 rg -n 'old-or-renamed-symbol' docs
 ```
 
-The documentation workflow runs `scripts/doc-lint.mjs` for documentation-related pull requests.
+Contributor CI runs `scripts/doc-lint.mjs --strict` once, as part of `scripts/verify-contribution.sh`, on every pull request.
 Local validation remains important because CI configuration can change and some checks are heuristic.
 
 ## Screenshots
