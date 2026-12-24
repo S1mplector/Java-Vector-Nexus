@@ -473,7 +473,7 @@ public final class JvnStatusBar extends HBox {
         item("Editor Settings", onOpenSettings)));
   }
 
-  private static void installMenu(Node node, java.util.function.Supplier<ContextMenu> menuSupplier) {
+  public static void installMenu(Node node, java.util.function.Supplier<ContextMenu> menuSupplier) {
     node.setOnMouseClicked(event -> {
       if (event.getButton() != MouseButton.PRIMARY && event.getButton() != MouseButton.SECONDARY) return;
       ContextMenu menu = menuSupplier.get();
@@ -594,7 +594,7 @@ public final class JvnStatusBar extends HBox {
     return label;
   }
 
-  private static Region separator() {
+  public static Region separator() {
     Region separator = new Region();
     separator.getStyleClass().add("jvn-status-separator");
     separator.setMinWidth(1);

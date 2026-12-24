@@ -207,7 +207,7 @@ public class SettingsEditorView extends BorderPane {
 
   private File settingsFile() {
     if (projectRoot == null) return null;
-    File configured = resolvePathFromManifest("settingsFile", "config/settings/vn.settings");
+    File configured = resolvePathFromManifest(projectRoot, "settingsFile", "config/settings/vn.settings");
     if (configured.exists()) return configured;
     // Compatibility with older projects.
     File legacyConfig = new File(projectRoot, "config/vn.settings");
@@ -216,7 +216,7 @@ public class SettingsEditorView extends BorderPane {
     return legacy.exists() ? legacy : configured;
   }
 
-  private File resolvePathFromManifest(String key, String fallback) {
+  static File resolvePathFromManifest(File projectRoot, String key, String fallback) {
     File manifest = new File(projectRoot, "jvn.project");
     if (!manifest.exists()) return new File(projectRoot, fallback);
     Properties p = new Properties();

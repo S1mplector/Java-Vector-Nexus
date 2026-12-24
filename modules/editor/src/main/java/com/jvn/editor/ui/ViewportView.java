@@ -552,30 +552,8 @@ public class ViewportView extends StackPane {
       return;
     }
     storyboardOffsetDragMoved = true;
-    storyboardOverlay = storyboardWithOffset(nextOffsetX, nextOffsetY);
+    storyboardOverlay = storyboardOverlay.withOffset(nextOffsetX, nextOffsetY);
     if (onStoryboardStateAdjusted != null) onStoryboardStateAdjusted.accept(storyboardOverlay);
-  }
-
-  private StoryboardOverlayState storyboardWithOffset(double offsetX, double offsetY) {
-    return new StoryboardOverlayState(
-        true,
-        storyboardOverlay.image(),
-        storyboardOverlay.opacity(),
-        storyboardOverlay.sourcePath(),
-        storyboardOverlay.hideUi(),
-        storyboardOverlay.fitMode(),
-        storyboardOverlay.runtimeWidth(),
-        storyboardOverlay.runtimeHeight(),
-        storyboardOverlay.storyboardWidth(),
-        storyboardOverlay.storyboardHeight(),
-        storyboardOverlay.scale(),
-        offsetX,
-        offsetY,
-        storyboardOverlay.cropEnabled(),
-        storyboardOverlay.cropX(),
-        storyboardOverlay.cropY(),
-        storyboardOverlay.cropWidth(),
-        storyboardOverlay.cropHeight());
   }
 
   private double screenToPreviewX(double canvasX) {

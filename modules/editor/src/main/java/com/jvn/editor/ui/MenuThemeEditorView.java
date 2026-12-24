@@ -94,7 +94,7 @@ public class MenuThemeEditorView extends BorderPane {
 
   private File themeFile() {
     if (projectRoot == null) return null;
-    File configured = resolvePathFromManifest("menuTheme", "config/menu/theme/menu.theme");
+    File configured = SettingsEditorView.resolvePathFromManifest(projectRoot, "menuTheme", "config/menu/theme/menu.theme");
     if (configured.exists()) return configured;
     // Compatibility with older projects.
     File legacyNested = new File(projectRoot, "config/menu/menu.theme");
@@ -198,21 +198,6 @@ public class MenuThemeEditorView extends BorderPane {
     } catch (Exception ignored) {
             // reason: non-critical operation; exception swallowed to prevent crash propagation
       setDefaults();
-    }
-  }
-
-  private File resolvePathFromManifest(String key, String fallback) {
-    File manifest = new File(projectRoot, "jvn.project");
-    if (!manifest.exists()) return new File(projectRoot, fallback);
-    Properties p = new Properties();
-    try (FileInputStream fis = new FileInputStream(manifest)) {
-      p.load(fis);
-      String rel = p.getProperty(key, fallback).trim();
-      if (rel.isEmpty()) rel = fallback;
-      return new File(projectRoot, rel);
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-      return new File(projectRoot, fallback);
     }
   }
 }
