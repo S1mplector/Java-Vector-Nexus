@@ -2446,14 +2446,6 @@ public final class JvnHub {
     return header;
   }
 
-  private static String firstNonBlank(String... values) {
-    if (values == null) return "";
-    for (String value : values) {
-      if (value != null && !value.isBlank()) return value.trim();
-    }
-    return "";
-  }
-
   private JPanel buildCenter() {
     actionGrid = new JPanel(new GridLayout(3, 2, ui(10), ui(10)));
     actionGrid.setOpaque(false);
@@ -6307,15 +6299,6 @@ public final class JvnHub {
       out.append("... and ").append(entries.size() - limit).append(" more.\n");
     }
     return out.toString().trim();
-  }
-
-  private static String escapeHtml(String text) {
-    if (text == null) return "";
-    return text
-        .replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace("\"", "&quot;");
   }
 
   private record CommandResult(int exitCode, String output) {}
