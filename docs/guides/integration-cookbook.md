@@ -865,7 +865,8 @@ jesVnBridge.startVns(
 // onExit:
 //   1. Resumes JES (jes.setPaused(false))
 //   2. Fires "vnsEnded" call on JES scene
-//   3. Pops VNS from engine stack (if popOnExit=true)
+//
+// At [end], the VNS scene pops itself from the engine stack (if popOnExit=true), which triggers onExit.
 //
 // You don't configure these directly — JesVnBridge sets them up.
 // React to them via the "vnsEnded" handler on your JES scene:

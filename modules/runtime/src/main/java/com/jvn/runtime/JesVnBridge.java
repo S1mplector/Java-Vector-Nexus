@@ -36,7 +36,8 @@ public class JesVnBridge {
     String script = str(props, "script", str(props, "name", defaultScriptName()));
     String label = str(props, "label", null);
     boolean replace = bool(props, "replace", false);
-    boolean popOnExit = bool(props, "popOnExit", true);
+    // A replacement has no JES scene beneath it to return to, so it stays unless asked otherwise.
+    boolean popOnExit = bool(props, "popOnExit", !replace);
     try {
       VnScene vn = loadVnScene(script, topVn());
       if (vn == null) return;
@@ -58,12 +59,12 @@ public class JesVnBridge {
           ev.put("script", script);
           if (label != null) ev.put("label", label);
           jes.invokeCall("vnsEnded", ev);
-          if (popOnExit) {
-            try { engine.scenes().pop(); } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
-          }
         });
+        if (popOnExit) {
+          b.setOnFinished(() -> {
+            if (engine.scenes().peek() == b) engine.scenes().pop();
+          });
+        }
       }
       if (replace) {
         engine.scenes().replace(vn);

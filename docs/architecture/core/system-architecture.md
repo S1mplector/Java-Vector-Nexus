@@ -300,12 +300,12 @@ call "startVns" { script: "chapter2.vns", label: "boss_intro", popOnExit: true }
 1. `JesVnBridge.attach(jesScene)` registers `startVns`/`startVn`/`vns` call handlers on the JES scene.
 2. When called, `startVns()` loads the VNS script via `VnScenarioLoader`, wraps it in a `BridgedVnScene` (a `VnScene` subclass with `onEnter`/`onExit` callbacks), and pushes it onto the scene stack.
 3. The JES scene is paused (`jes.setPaused(true)`) — it stays on the stack but doesn't update.
-4. When the VN segment ends, `BridgedVnScene.onExit()` fires:
+4. When the script reaches its end, the VN segment pops itself off the stack (controlled by `popOnExit`, default `true`, or `false` with `replace: true`). The JES scene stays on the stack.
+5. When the VN segment leaves the stack, `BridgedVnScene.onExit()` fires:
    - Unpauses the JES scene (`jes.setPaused(false)`)
    - Calls `jes.invokeCall("vnsEnded", {script, label})` so the JES scene can react
-   - Optionally pops itself off the stack (controlled by `popOnExit`, default `true`)
-5. Settings (text speed, volumes, skip behavior, physics params, input profile) are copied from the current VN scene to the new one via `copySettings()`.
-6. Audio facade is inherited so BGM continues seamlessly across the transition.
+6. Settings (text speed, volumes, skip behavior, physics params, input profile) are copied from the current VN scene to the new one via `copySettings()`.
+7. Audio facade is inherited so BGM continues seamlessly across the transition.
 
 ### Layer 4: VnCharacterProxyEntity — The Entity2D Bridge
 
