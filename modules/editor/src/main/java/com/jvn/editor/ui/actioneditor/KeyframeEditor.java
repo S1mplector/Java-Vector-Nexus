@@ -2105,11 +2105,6 @@ public class KeyframeEditor extends VBox {
         };
     }
 
-    private static double clamp(double value, double min, double max) {
-        if (max < min) return min;
-        return Math.max(min, Math.min(max, value));
-    }
-
     private static double clampUnitRange(double value) {
         return Math.max(0.0, Math.min(1.0, value));
     }
