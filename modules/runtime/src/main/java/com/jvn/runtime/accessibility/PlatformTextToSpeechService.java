@@ -34,6 +34,10 @@ public final class PlatformTextToSpeechService implements TextToSpeechService {
 
   private static final String OS = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
   private static final boolean AVAILABLE = detectAvailability();
+  static final String WINDOWS_TEXT_VARIABLE = "JVN_TTS_TEXT";
+  static final String WINDOWS_SCRIPT = "Add-Type -AssemblyName System.Speech; "
+      + "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+      + "$s.Speak($env:" + WINDOWS_TEXT_VARIABLE + ")";
 
   private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
     Thread t = new Thread(r, "jvn-tts");
@@ -110,15 +114,17 @@ public final class PlatformTextToSpeechService implements TextToSpeechService {
     return false;
   }
 
+  /** Passes the text as data, since dialogue inside the script could end its string or run as code. */
+  static ProcessBuilder windowsCommand(String text) {
+    String encoded = Base64.getEncoder().encodeToString(WINDOWS_SCRIPT.getBytes(StandardCharsets.UTF_16LE));
+    ProcessBuilder builder = new ProcessBuilder("powershell", "-NonInteractive", "-EncodedCommand", encoded);
+    builder.environment().put(WINDOWS_TEXT_VARIABLE, text.replace('\0', ' '));
+    return builder;
+  }
+
   private ProcessBuilder buildCommand(String text, Locale locale) {
     if (OS.contains("win")) {
-      String singleQuotedText = text.replace("'", "''");
-      String script = String.format(
-          "Add-Type -AssemblyName System.Speech; "
-          + "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
-          + "$s.Speak('%s')", singleQuotedText);
-      String encoded = Base64.getEncoder().encodeToString(script.getBytes(StandardCharsets.UTF_16LE));
-      return new ProcessBuilder("powershell", "-NonInteractive", "-EncodedCommand", encoded);
+      return windowsCommand(text);
     } else if (OS.contains("mac")) {
       return new ProcessBuilder("say", text);
     } else {
