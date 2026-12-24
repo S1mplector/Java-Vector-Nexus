@@ -806,15 +806,6 @@ public class SettingsScene implements Scene {
     engine.scenes().push(vnScene);
   }
 
-  private VnScenario loadScenario(String scriptName) {
-    try {
-      return scenarioLoader.load(scriptName);
-    } catch (Exception e) {
-      LOG.warn("Failed to load script '{}': {}", scriptName, e.toString());
-      return MenuScenarioFallbacks.missingScriptScenario(scriptName, e);
-    }
-  }
-
   private int firstSelectableIndex(int fallback) {
     int count = itemCount();
     if (count <= 0) return 0;

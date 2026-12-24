@@ -503,11 +503,6 @@ public class Easing {
     return slope;
   }
 
-  private static double spring(double[] params, double t) {
-    if (params == null || params.length < 4) return 0.0;
-    return spring(Math.max(0.01, params[0]), Math.max(0.0, params[1]), Math.max(0.01, params[2]), params[3], t);
-  }
-
   private static double dampedSpring(double frequency, double dampingRatio, double response, double velocity, double t) {
     double omega0 = frequency * response * Math.PI * 2.0;
     double stiffness = omega0 * omega0;

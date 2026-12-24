@@ -3176,24 +3176,6 @@ public class VnScriptParser {
     return resolved;
   }
 
-  private LayerReference resolveLayerReference(ParseState state,
-                                               String defaultCharacterId,
-                                               String rawRef,
-                                               String sourceName,
-                                               int lineNumber,
-                                               String rawLine) throws IOException {
-    LayerReference resolved = tryResolveLayerReference(state, defaultCharacterId, rawRef);
-    LayeredCharacterResolver.CharacterRef layerRef = LayeredCharacterResolver.parseReference(rawRef, defaultCharacterId);
-    if (resolved == null) {
-      throw parseError(
-          sourceName,
-          lineNumber,
-          "Unknown @charlayer reference '$" + rawRef + "' for character '" + layerRef.characterId() + "'",
-          rawLine);
-    }
-    return resolved;
-  }
-
   private List<LayerReference> resolveLayerOrGroupReference(ParseState state,
                                                             String defaultCharacterId,
                                                             String rawRef,
@@ -3377,19 +3359,6 @@ public class VnScriptParser {
     } catch (NumberFormatException e) {
       throw parseError(sourceName, lineNumber, "'at' coordinates must be numbers: " + coordToken, rawLine);
     }
-  }
-
-  private CharacterPosition tryParsePosition(String token) {
-    if (token == null || token.isBlank()) return null;
-    String t = token.trim().toUpperCase(java.util.Locale.ENGLISH);
-    return switch (t) {
-      case "FAR_LEFT", "FL", "FARLEFT" -> CharacterPosition.FAR_LEFT;
-      case "LEFT", "L" -> CharacterPosition.LEFT;
-      case "CENTER", "C", "CENTRE" -> CharacterPosition.CENTER;
-      case "RIGHT", "R" -> CharacterPosition.RIGHT;
-      case "FAR_RIGHT", "FR", "FARRIGHT" -> CharacterPosition.FAR_RIGHT;
-      case null, default -> null;
-    };
   }
 
   private CharacterPosition parsePosition(String token,

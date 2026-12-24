@@ -321,15 +321,6 @@ public class MainMenuScene implements Scene {
     }
   }
 
-  private VnScenario loadScenario(String scriptName) {
-    try {
-      return scenarioLoader.load(scriptName);
-    } catch (Exception e) {
-      LOG.warn("Failed to load script '{}': {}", scriptName, e.toString());
-      return MenuScenarioFallbacks.missingScriptScenario(scriptName, e);
-    }
-  }
-
   @Override
   public void update(long deltaMs) {
     // Start title BGM on first update if configured
