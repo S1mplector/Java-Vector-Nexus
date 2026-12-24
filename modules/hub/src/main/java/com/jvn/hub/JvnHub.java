@@ -7149,7 +7149,7 @@ public final class JvnHub {
       int cx = ui(8);
       int radius = icon.getIconWidth() / 2;
       if (index < steps.size() - 1) {
-        g2.setColor(withAlpha(BORDER_NEUTRAL, softened ? 0.24f : 0.75f));
+        g2.setColor(alpha(BORDER_NEUTRAL, softened ? 0.24f : 0.75f));
         g2.setStroke(new BasicStroke(uiStroke(1.2f)));
         g2.drawLine(cx, y + radius, cx, y + ROW_HEIGHT - radius);
       }
@@ -7161,7 +7161,7 @@ public final class JvnHub {
         symbol.dispose();
       }
 
-      g2.setColor(withAlpha(status == StepStatus.PENDING ? TEXT_MUTED : TEXT_SOFT, softened ? 0.54f : alpha));
+      g2.setColor(alpha(status == StepStatus.PENDING ? TEXT_MUTED : TEXT_SOFT, softened ? 0.54f : alpha));
       String text = steps.get(index);
       int textX = ui(22);
       int maxW = Math.max(ui(20), getWidth() - textX - ui(4));
@@ -7180,7 +7180,7 @@ public final class JvnHub {
           0f,
           band,
           new float[] {0f, 1f},
-          new Color[] {withAlpha(PANEL_BG, 0.38f), withAlpha(PANEL_BG, 0.02f)}));
+          new Color[] {alpha(PANEL_BG, 0.38f), alpha(PANEL_BG, 0.02f)}));
       g2.fillRect(0, 0, getWidth(), band);
     }
 
@@ -7226,10 +7226,6 @@ public final class JvnHub {
           new java.awt.image.Kernel(3, 3, kernel),
           java.awt.image.ConvolveOp.EDGE_NO_OP,
           null).filter(source, null);
-    }
-
-    private static Color withAlpha(Color color, float alpha) {
-      return new Color(color.getRed(), color.getGreen(), color.getBlue(), Math.round(Math.max(0f, Math.min(1f, alpha)) * 255f));
     }
   }
 
