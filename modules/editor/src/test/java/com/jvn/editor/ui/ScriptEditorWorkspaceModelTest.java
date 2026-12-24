@@ -133,10 +133,20 @@ class ScriptEditorWorkspaceModelTest {
   }
   @Test
   void indexingAcceptsRelativeProjectRoots() throws Exception {
-    Files.writeString(tempRoot.resolve("scene.vns"), "@label start\n");
-    Path relative = Path.of("").toAbsolutePath().relativize(tempRoot);
-    var snapshot = ScriptEditorWorkspaceModel.index(relative.toFile());
-    assertEquals("scene.vns", snapshot.scripts().getFirst().projectRelativePath());
+    // Windows has no relative path between drives, and the temp folder may be on another one.
+    Path workingDirectory = Path.of("").toAbsolutePath();
+    Path project = Files.createTempDirectory(workingDirectory, "relative-root-");
+    Path scene = project.resolve("scene.vns");
+    try {
+      Files.writeString(scene, "@label start\n");
+      Path relative = workingDirectory.relativize(project);
+      assertFalse(relative.isAbsolute());
+      var snapshot = ScriptEditorWorkspaceModel.index(relative.toFile());
+      assertEquals("scene.vns", snapshot.scripts().getFirst().projectRelativePath());
+    } finally {
+      Files.deleteIfExists(scene);
+      Files.deleteIfExists(project);
+    }
   }
 
   @Test
