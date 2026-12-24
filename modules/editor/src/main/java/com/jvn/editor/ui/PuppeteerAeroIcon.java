@@ -1,5 +1,7 @@
 package com.jvn.editor.ui;
 
+import static com.jvn.editor.ui.IconShapes.line;
+
 import com.jvn.artwork.CommandIcon;
 
 import javafx.scene.CacheHint;
@@ -19,7 +21,6 @@ import javafx.scene.shape.Ellipse;
 import javafx.scene.shape.Line;
 import javafx.scene.shape.Polygon;
 import javafx.scene.shape.Rectangle;
-import javafx.scene.shape.StrokeLineCap;
 
 /** Compact Aero artwork shared by Puppeteer's floating command dockers. */
 public final class PuppeteerAeroIcon extends StackPane {
@@ -260,9 +261,9 @@ public final class PuppeteerAeroIcon extends StackPane {
     Rectangle panel = rounded(size * 0.76, size * 0.60, size * 0.08,
         glassPanel(palette.light(), palette.dark()), Color.rgb(226, 246, 255, 0.72));
     panel.setEffect(new InnerShadow(size * 0.05, Color.rgb(2, 20, 33, 0.7)));
-    Line trackA = shellLine(-size * 0.27, size * 0.20, size * 0.27, size * 0.20,
+    Line trackA = line(-size * 0.27, size * 0.20, size * 0.27, size * 0.20,
         Color.rgb(232, 250, 255, 0.56), Math.max(0.5, size * 0.025));
-    Line playhead = shellLine(0, -size * 0.27, 0, size * 0.27,
+    Line playhead = line(0, -size * 0.27, 0, size * 0.27,
         palette.glow(), Math.max(0.6, size * 0.032));
     return shell(size, chassis, panel, trackA, playhead);
   }
@@ -301,15 +302,6 @@ public final class PuppeteerAeroIcon extends StackPane {
     rectangle.setStroke(stroke);
     rectangle.setStrokeWidth(Math.max(0.45, width * 0.035));
     return rectangle;
-  }
-
-  private static Line shellLine(double x1, double y1, double x2, double y2,
-      Color color, double width) {
-    Line line = new Line(x1, y1, x2, y2);
-    line.setStroke(color);
-    line.setStrokeWidth(width);
-    line.setStrokeLineCap(StrokeLineCap.ROUND);
-    return line;
   }
 
   private static LinearGradient metal() {

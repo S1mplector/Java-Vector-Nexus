@@ -1,5 +1,8 @@
 package com.jvn.editor.ui;
 
+import static com.jvn.editor.ui.IconShapes.line;
+import static com.jvn.editor.ui.IconShapes.verticalGradient;
+
 import com.jvn.artwork.CommandIcon;
 
 import javafx.scene.control.ButtonBase;
@@ -199,10 +202,10 @@ public final class AeroIcon extends StackPane {
     Pane art = vnsCanvas(size);
     Rectangle page = vnsDocument(size, palette, 0.05, 0.08, 0.65, 0.82);
     Polygon fold = vnsPageFold(size, palette, 0.49, 0.08, 0.21);
-    Line ruleTop = styledLine(
+    Line ruleTop = line(
         size * 0.16, size * 0.26, size * 0.54, size * 0.26,
         Color.rgb(236, 255, 252, 0.76), Math.max(0.7, size * 0.035));
-    Line ruleBottom = styledLine(
+    Line ruleBottom = line(
         size * 0.16, size * 0.70, size * 0.49, size * 0.70,
         Color.rgb(204, 255, 246, 0.52), Math.max(0.6, size * 0.03));
 
@@ -212,7 +215,7 @@ public final class AeroIcon extends StackPane {
         size * 0.68, size * 0.50,
         size * 0.55, size * 0.64,
         size * 0.10, size * 0.64);
-    label.setFill(commandGradient("#45d7c3", "#116f6b"));
+    label.setFill(verticalGradient("#45d7c3", "#116f6b"));
     label.setStroke(Color.web("#d8fff8"));
     label.setStrokeWidth(Math.max(0.7, size * 0.035));
     label.setEffect(new InnerShadow(Math.max(0.8, size * 0.05), Color.rgb(0, 54, 54, 0.72)));
@@ -233,12 +236,12 @@ public final class AeroIcon extends StackPane {
     Rectangle page = vnsDocument(size, palette, 0.05, 0.08, 0.66, 0.82);
     Polygon fold = vnsPageFold(size, palette, 0.49, 0.08, 0.22);
     for (int i = 0; i < 3; i++) {
-      art.getChildren().add(styledLine(
+      art.getChildren().add(line(
           size * 0.16, size * (0.30 + i * 0.17),
           size * 0.54, size * (0.30 + i * 0.17),
           Color.rgb(224, 247, 255, 0.66), Math.max(0.65, size * 0.032)));
     }
-    Line caret = styledLine(
+    Line caret = line(
         size * 0.39, size * 0.36, size * 0.39, size * 0.69,
         Color.web("#fff3a6"), Math.max(1.35, size * 0.07));
     caret.setEffect(new DropShadow(Math.max(1, size * 0.06), Color.web("#b46a25")));
@@ -251,10 +254,10 @@ public final class AeroIcon extends StackPane {
 
   private static Region vnsRunEntryGlyph(double size, Palette palette) {
     Pane art = vnsCanvas(size);
-    Line poleShadow = styledLine(
+    Line poleShadow = line(
         size * 0.17, size * 0.09, size * 0.17, size * 0.91,
         Color.rgb(0, 28, 20, 0.72), Math.max(2.2, size * 0.11));
-    Line pole = styledLine(size * 0.15, size * 0.07, size * 0.15, size * 0.91,
+    Line pole = line(size * 0.15, size * 0.07, size * 0.15, size * 0.91,
         Color.web("#f3fff8"), Math.max(1.1, size * 0.06));
     Polygon flag = new Polygon(
         size * 0.18, size * 0.11,
@@ -262,11 +265,11 @@ public final class AeroIcon extends StackPane {
         size * 0.67, size * 0.34,
         size * 0.78, size * 0.49,
         size * 0.18, size * 0.43);
-    flag.setFill(commandGradient("#b8f5cb", "#23814b"));
+    flag.setFill(verticalGradient("#b8f5cb", "#23814b"));
     flag.setStroke(Color.web("#e8fff0"));
     flag.setStrokeWidth(Math.max(0.8, size * 0.04));
     flag.setEffect(new InnerShadow(Math.max(0.8, size * 0.05), Color.rgb(7, 72, 36, 0.64)));
-    Line seam = styledLine(
+    Line seam = line(
         size * 0.46, size * 0.15, size * 0.46, size * 0.46,
         Color.rgb(234, 255, 241, 0.54), Math.max(0.5, size * 0.025));
 
@@ -282,7 +285,7 @@ public final class AeroIcon extends StackPane {
     Rectangle index = new Rectangle(size * 0.08, size * 0.12, size * 0.66, size * 0.74);
     index.setArcWidth(size * 0.12);
     index.setArcHeight(size * 0.12);
-    index.setFill(commandGradient("#a7e9ff", "#1e5b91"));
+    index.setFill(verticalGradient("#a7e9ff", "#1e5b91"));
     index.setStroke(Color.web("#e1f8ff"));
     index.setStrokeWidth(Math.max(0.8, size * 0.04));
     index.setEffect(new InnerShadow(Math.max(1, size * 0.06), Color.rgb(8, 40, 70, 0.74)));
@@ -300,7 +303,7 @@ public final class AeroIcon extends StackPane {
 
     Text at = new Text("@");
     at.setFont(Font.font("System", FontWeight.BOLD, size * 0.57));
-    at.setFill(commandGradient("#f4fbff", "#74cfee"));
+    at.setFill(verticalGradient("#f4fbff", "#74cfee"));
     at.setStroke(Color.web("#174c77"));
     at.setStrokeWidth(Math.max(0.35, size * 0.022));
     at.relocate(size * 0.15, size * 0.16);
@@ -314,7 +317,7 @@ public final class AeroIcon extends StackPane {
     lens.setStroke(Color.web("#ffd886"));
     lens.setStrokeWidth(Math.max(1.1, size * 0.055));
     lens.setEffect(new DropShadow(size * 0.10, Color.rgb(0, 0, 0, 0.72)));
-    Line handle = styledLine(
+    Line handle = line(
         size * 0.82, size * 0.81, size * 0.94, size * 0.93,
         Color.web("#ffd886"), Math.max(1.5, size * 0.075));
     art.getChildren().add(0, index);
@@ -344,10 +347,10 @@ public final class AeroIcon extends StackPane {
     }
     StackPane plusOrb = vnsOrb(size, "#fff4c4", "#e69a35", "#8c4715");
     plusOrb.resizeRelocate(size * 0.59, size * 0.58, size * 0.38, size * 0.38);
-    Line plusH = styledLine(
+    Line plusH = line(
         0, size * 0.19, size * 0.18, size * 0.19,
         Color.WHITE, Math.max(1.2, size * 0.065));
-    Line plusV = styledLine(
+    Line plusV = line(
         size * 0.09, size * 0.10, size * 0.09, size * 0.28,
         Color.WHITE, Math.max(1.2, size * 0.065));
     plusOrb.getChildren().addAll(plusH, plusV);
@@ -360,7 +363,7 @@ public final class AeroIcon extends StackPane {
     Rectangle page = vnsDocument(size, palette, 0.05, 0.08, 0.66, 0.82);
     Polygon fold = vnsPageFold(size, palette, 0.49, 0.08, 0.22);
     for (int i = 0; i < 3; i++) {
-      Line rule = styledLine(
+      Line rule = line(
           size * 0.16, size * (0.31 + i * 0.15),
           size * (i == 1 ? 0.48 : 0.55), size * (0.31 + i * 0.15),
           Color.rgb(235, 250, 255, 0.66), Math.max(0.65, size * 0.032));
@@ -375,7 +378,7 @@ public final class AeroIcon extends StackPane {
     lens.setStroke(Color.web("#e8f9ff"));
     lens.setStrokeWidth(Math.max(1.25, size * 0.065));
     lens.setEffect(new DropShadow(Math.max(1.4, size * 0.09), Color.rgb(0, 0, 0, 0.76)));
-    Line handle = styledLine(
+    Line handle = line(
         size * 0.83, size * 0.82, size * 0.96, size * 0.95,
         Color.web("#d8edf6"), Math.max(1.8, size * 0.09));
     art.getChildren().add(0, fold);
@@ -389,14 +392,14 @@ public final class AeroIcon extends StackPane {
     Rectangle window = new Rectangle(size * 0.04, size * 0.10, size * 0.82, size * 0.76);
     window.setArcWidth(size * 0.14);
     window.setArcHeight(size * 0.14);
-    window.setFill(commandGradient("#b9c9f6", "#324f88"));
+    window.setFill(verticalGradient("#b9c9f6", "#324f88"));
     window.setStroke(Color.web("#eef4ff"));
     window.setStrokeWidth(Math.max(0.9, size * 0.045));
     window.setEffect(new InnerShadow(Math.max(1, size * 0.06), Color.rgb(17, 28, 65, 0.72)));
     Rectangle titleBar = new Rectangle(size * 0.08, size * 0.14, size * 0.74, size * 0.16);
     titleBar.setArcWidth(size * 0.08);
     titleBar.setArcHeight(size * 0.08);
-    titleBar.setFill(commandGradient("#f0f5ff", "#8faade"));
+    titleBar.setFill(verticalGradient("#f0f5ff", "#8faade"));
     Circle titleDot = new Circle(size * 0.15, size * 0.22, size * 0.035, Color.web("#eb8b62"));
 
     Text prompt = new Text(">");
@@ -404,7 +407,7 @@ public final class AeroIcon extends StackPane {
     prompt.setFill(Color.web("#f5fbff"));
     prompt.relocate(size * 0.13, size * 0.34);
     for (int i = 0; i < 3; i++) {
-      Line row = styledLine(
+      Line row = line(
           size * 0.37, size * (0.46 + i * 0.13),
           size * (i == 0 ? 0.73 : 0.66), size * (0.46 + i * 0.13),
           i == 0 ? Color.web("#fff0a8") : Color.rgb(235, 244, 255, 0.64),
@@ -429,7 +432,7 @@ public final class AeroIcon extends StackPane {
     Rectangle page = vnsDocument(size, palette, 0.05, 0.08, 0.72, 0.82);
     Polygon fold = vnsPageFold(size, palette, 0.54, 0.08, 0.23);
     for (int i = 0; i < 3; i++) {
-      Line rule = styledLine(
+      Line rule = line(
           size * 0.15, size * (0.31 + i * 0.16),
           size * (i == 1 ? 0.54 : 0.63), size * (0.31 + i * 0.16),
           Color.rgb(239, 248, 255, i == 2 ? 0.54 : 0.74),
@@ -450,7 +453,7 @@ public final class AeroIcon extends StackPane {
         size * 0.34, size * 0.69,
         size * 0.52, size * 0.67,
         size * 0.43, size * 0.82);
-    arrow.setFill(commandGradient("#fff4bd", "#d68b28"));
+    arrow.setFill(verticalGradient("#fff4bd", "#d68b28"));
     arrow.setStroke(Color.web("#fff2c4"));
     arrow.setStrokeWidth(Math.max(0.45, size * 0.022));
     art.getChildren().add(0, page);
@@ -464,7 +467,7 @@ public final class AeroIcon extends StackPane {
     Rectangle removed = new Rectangle(size * 0.04, size * 0.15, size * 0.58, size * 0.72);
     removed.setArcWidth(size * 0.10);
     removed.setArcHeight(size * 0.10);
-    removed.setFill(commandGradient("#f6b1a7", "#8f3c45"));
+    removed.setFill(verticalGradient("#f6b1a7", "#8f3c45"));
     removed.setStroke(Color.web("#ffe2dc"));
     removed.setStrokeWidth(Math.max(0.75, size * 0.038));
     removed.setEffect(new InnerShadow(Math.max(0.9, size * 0.055), Color.rgb(79, 15, 26, 0.68)));
@@ -472,24 +475,24 @@ public final class AeroIcon extends StackPane {
     Rectangle added = new Rectangle(size * 0.27, size * 0.07, size * 0.66, size * 0.76);
     added.setArcWidth(size * 0.10);
     added.setArcHeight(size * 0.10);
-    added.setFill(commandGradient("#a5ecc2", "#28755a"));
+    added.setFill(verticalGradient("#a5ecc2", "#28755a"));
     added.setStroke(Color.web("#e0fff0"));
     added.setStrokeWidth(Math.max(0.8, size * 0.04));
     added.setEffect(new InnerShadow(Math.max(0.9, size * 0.055), Color.rgb(11, 67, 49, 0.66)));
 
-    Line minus = styledLine(
+    Line minus = line(
         size * 0.10, size * 0.63, size * 0.29, size * 0.63,
         Color.web("#fff0eb"), Math.max(1.2, size * 0.06));
-    Line plusH = styledLine(
+    Line plusH = line(
         size * 0.61, size * 0.38, size * 0.84, size * 0.38,
         Color.WHITE, Math.max(1.2, size * 0.06));
-    Line plusV = styledLine(
+    Line plusV = line(
         size * 0.725, size * 0.265, size * 0.725, size * 0.495,
         Color.WHITE, Math.max(1.2, size * 0.06));
-    Line changeOne = styledLine(
+    Line changeOne = line(
         size * 0.38, size * 0.59, size * 0.78, size * 0.59,
         Color.rgb(231, 255, 242, 0.64), Math.max(0.6, size * 0.03));
-    Line changeTwo = styledLine(
+    Line changeTwo = line(
         size * 0.38, size * 0.70, size * 0.67, size * 0.70,
         Color.rgb(231, 255, 242, 0.50), Math.max(0.6, size * 0.03));
     art.getChildren().addAll(removed, minus, added, plusH, plusV, changeOne, changeTwo);
@@ -501,14 +504,14 @@ public final class AeroIcon extends StackPane {
     Rectangle panel = new Rectangle(size * 0.04, size * 0.08, size * 0.80, size * 0.80);
     panel.setArcWidth(size * 0.14);
     panel.setArcHeight(size * 0.14);
-    panel.setFill(commandGradient("#b8eaff", "#245c84"));
+    panel.setFill(verticalGradient("#b8eaff", "#245c84"));
     panel.setStroke(Color.web("#e9f9ff"));
     panel.setStrokeWidth(Math.max(0.9, size * 0.045));
     panel.setEffect(new InnerShadow(Math.max(1, size * 0.06), Color.rgb(8, 45, 72, 0.74)));
     Rectangle header = new Rectangle(size * 0.08, size * 0.13, size * 0.72, size * 0.15);
     header.setArcWidth(size * 0.08);
     header.setArcHeight(size * 0.08);
-    header.setFill(commandGradient("#f3fbff", "#82b8d7"));
+    header.setFill(verticalGradient("#f3fbff", "#82b8d7"));
 
     for (int i = 0; i < 3; i++) {
       double y = size * (0.41 + i * 0.16);
@@ -516,7 +519,7 @@ public final class AeroIcon extends StackPane {
           i == 2 ? Color.web("#ffd16a") : Color.web("#77e39e"));
       status.setStroke(Color.rgb(246, 255, 249, 0.78));
       status.setStrokeWidth(Math.max(0.35, size * 0.018));
-      Line row = styledLine(
+      Line row = line(
           size * 0.28, y, size * (i == 1 ? 0.62 : 0.69), y,
           Color.rgb(238, 249, 255, 0.68), Math.max(0.65, size * 0.032));
       art.getChildren().addAll(status, row);
@@ -537,40 +540,40 @@ public final class AeroIcon extends StackPane {
   private static Region vnsPreviewGlyph(double size, Palette palette) {
     Pane art = vnsCanvas(size);
     Rectangle stem = new Rectangle(size * 0.37, size * 0.72, size * 0.13, size * 0.13);
-    stem.setFill(commandGradient("#eef9ff", "#5f788a"));
+    stem.setFill(verticalGradient("#eef9ff", "#5f788a"));
     Ellipse foot = new Ellipse(size * 0.435, size * 0.87, size * 0.25, size * 0.06);
-    foot.setFill(commandGradient("#eef9ff", "#536b7d"));
+    foot.setFill(verticalGradient("#eef9ff", "#536b7d"));
     foot.setStroke(Color.web("#dff4ff"));
     foot.setStrokeWidth(Math.max(0.45, size * 0.022));
 
     Rectangle window = new Rectangle(size * 0.03, size * 0.10, size * 0.81, size * 0.66);
     window.setArcWidth(size * 0.14);
     window.setArcHeight(size * 0.14);
-    window.setFill(commandGradient("#9ee9ff", "#123e66"));
+    window.setFill(verticalGradient("#9ee9ff", "#123e66"));
     window.setStroke(Color.web("#e7faff"));
     window.setStrokeWidth(Math.max(0.9, size * 0.045));
     window.setEffect(new InnerShadow(Math.max(1, size * 0.06), Color.rgb(5, 31, 55, 0.80)));
     Rectangle screen = new Rectangle(size * 0.09, size * 0.20, size * 0.68, size * 0.47);
     screen.setArcWidth(size * 0.08);
     screen.setArcHeight(size * 0.08);
-    screen.setFill(commandGradient("#2379a7", "#071e35"));
+    screen.setFill(verticalGradient("#2379a7", "#071e35"));
     screen.setStroke(Color.rgb(215, 247, 255, 0.58));
     screen.setStrokeWidth(Math.max(0.45, size * 0.022));
     Polygon play = new Polygon(
         size * 0.31, size * 0.30,
         size * 0.58, size * 0.44,
         size * 0.31, size * 0.58);
-    play.setFill(commandGradient("#eaffef", "#4bd77e"));
+    play.setFill(verticalGradient("#eaffef", "#4bd77e"));
     play.setStroke(Color.rgb(239, 255, 244, 0.84));
     play.setStrokeWidth(Math.max(0.4, size * 0.02));
     play.setEffect(new DropShadow(size * 0.09, Color.web("#2bc16d")));
-    Line diagonal = styledLine(
+    Line diagonal = line(
         size * 0.69, size * 0.35, size * 0.96, size * 0.08,
         Color.web("#f3fbff"), Math.max(1.3, size * 0.07));
-    Line arrowTop = styledLine(
+    Line arrowTop = line(
         size * 0.79, size * 0.08, size * 0.96, size * 0.08,
         Color.web("#f3fbff"), Math.max(1.3, size * 0.07));
-    Line arrowSide = styledLine(
+    Line arrowSide = line(
         size * 0.96, size * 0.08, size * 0.96, size * 0.25,
         Color.web("#f3fbff"), Math.max(1.3, size * 0.07));
     art.getChildren().addAll(stem, foot, window, screen, play, diagonal, arrowTop, arrowSide);
@@ -608,7 +611,7 @@ public final class AeroIcon extends StackPane {
         size * x, size * y,
         size * (x + foldSize), size * (y + foldSize),
         size * x, size * (y + foldSize));
-    fold.setFill(commandGradient(toCss(mix(palette.edge(), Color.WHITE, 0.24)),
+    fold.setFill(verticalGradient(toCss(mix(palette.edge(), Color.WHITE, 0.24)),
         toCss(mix(palette.bottom(), Color.WHITE, 0.18))));
     fold.setStroke(Color.rgb(245, 251, 255, 0.74));
     fold.setStrokeWidth(Math.max(0.4, size * 0.02));
@@ -645,32 +648,16 @@ public final class AeroIcon extends StackPane {
   }
 
   private static void polishShape(Shape shape, Palette palette, double size) {
-    shape.setFill(commandGradient(toCss(palette.top()), toCss(palette.bottom())));
+    shape.setFill(verticalGradient(toCss(palette.top()), toCss(palette.bottom())));
     shape.setStroke(palette.edge());
     shape.setStrokeWidth(Math.max(0.75, size * 0.045));
     shape.setEffect(new InnerShadow(Math.max(0.8, size * 0.06), Color.rgb(255, 255, 255, 0.25)));
-  }
-
-  private static LinearGradient commandGradient(String top, String bottom) {
-    return new LinearGradient(
-        0, 0, 0, 1, true, CycleMethod.NO_CYCLE,
-        new Stop(0, Color.web(top)),
-        new Stop(1, Color.web(bottom)));
   }
 
   private static Circle vnsGlint(double size, double x, double y) {
     Circle glint = new Circle(size * x, size * y, size * 0.035, Color.rgb(255, 255, 255, 0.84));
     glint.setEffect(new DropShadow(size * 0.08, Color.rgb(255, 255, 255, 0.55)));
     return glint;
-  }
-
-  private static Line styledLine(
-      double startX, double startY, double endX, double endY, Color color, double width) {
-    Line line = new Line(startX, startY, endX, endY);
-    line.setStroke(color);
-    line.setStrokeWidth(width);
-    line.setStrokeLineCap(StrokeLineCap.ROUND);
-    return line;
   }
 
   private static Region decorate(Kind kind, Region base, double size, Palette palette) {

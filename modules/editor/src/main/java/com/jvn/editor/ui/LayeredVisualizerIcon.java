@@ -1,5 +1,9 @@
 package com.jvn.editor.ui;
 
+import static com.jvn.editor.ui.IconShapes.roundedRect;
+import static com.jvn.editor.ui.IconShapes.line;
+import static com.jvn.editor.ui.IconShapes.stroked;
+
 import javafx.scene.CacheHint;
 import javafx.scene.Group;
 import javafx.scene.effect.DropShadow;
@@ -390,29 +394,6 @@ public final class LayeredVisualizerIcon extends Pane {
     return badge;
   }
 
-  private static Rectangle roundedRect(
-      double x, double y, double width, double height, double radius,
-      javafx.scene.paint.Paint fill, Color stroke, double strokeWidth) {
-    Rectangle rectangle = new Rectangle(x, y, width, height);
-    rectangle.setArcWidth(radius * 2);
-    rectangle.setArcHeight(radius * 2);
-    rectangle.setFill(fill);
-    rectangle.setStroke(stroke);
-    rectangle.setStrokeWidth(strokeWidth);
-    return rectangle;
-  }
-
-  private static SVGPath stroked(String content, Color color, double width) {
-    SVGPath path = new SVGPath();
-    path.setContent(content);
-    path.setFill(Color.TRANSPARENT);
-    path.setStroke(color);
-    path.setStrokeWidth(width);
-    path.setStrokeLineCap(StrokeLineCap.ROUND);
-    path.setStrokeLineJoin(StrokeLineJoin.ROUND);
-    return path;
-  }
-
   private static SVGPath filled(String content, javafx.scene.paint.Paint fill) {
     SVGPath path = new SVGPath();
     path.setContent(content);
@@ -420,15 +401,6 @@ public final class LayeredVisualizerIcon extends Pane {
     path.setStrokeLineCap(StrokeLineCap.ROUND);
     path.setStrokeLineJoin(StrokeLineJoin.ROUND);
     return path;
-  }
-
-  private static Line line(
-      double startX, double startY, double endX, double endY, Color color, double width) {
-    Line line = new Line(startX, startY, endX, endY);
-    line.setStroke(color);
-    line.setStrokeWidth(width);
-    line.setStrokeLineCap(StrokeLineCap.ROUND);
-    return line;
   }
 
   private static LinearGradient paperGlass(Color accent) {

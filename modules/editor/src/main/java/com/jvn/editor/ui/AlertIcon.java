@@ -1,5 +1,7 @@
 package com.jvn.editor.ui;
 
+import static com.jvn.editor.ui.IconShapes.roundedPath;
+
 import javafx.scene.CacheHint;
 import javafx.scene.Group;
 import javafx.scene.effect.DropShadow;
@@ -12,8 +14,6 @@ import javafx.scene.paint.Stop;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.SVGPath;
-import javafx.scene.shape.StrokeLineCap;
-import javafx.scene.shape.StrokeLineJoin;
 
 /** Purpose-built caution badge used for warning and attention states across the editor. */
 public final class AlertIcon extends StackPane {
@@ -27,7 +27,7 @@ public final class AlertIcon extends StackPane {
 
     Rectangle artboard = new Rectangle(ARTBOARD_SIZE, ARTBOARD_SIZE, Color.TRANSPARENT);
 
-    SVGPath plate = path(
+    SVGPath plate = roundedPath(
         "M12 1.8 Q13.35 1.8 14.12 3.12 L22.45 18.42 "
             + "Q23.2 19.82 22.42 21.08 Q21.72 22.2 20.12 22.2 H3.88 "
             + "Q2.28 22.2 1.58 21.08 Q.8 19.82 1.55 18.42 L9.88 3.12 "
@@ -41,14 +41,14 @@ public final class AlertIcon extends StackPane {
     plate.setStrokeWidth(1.15);
     plate.setEffect(new InnerShadow(1.6, 0, -0.7, Color.rgb(255, 255, 255, 0.48)));
 
-    SVGPath inset = path(
+    SVGPath inset = roundedPath(
         "M12 4.55 L20.38 19.58 Q20.58 19.98 20.08 19.98 H3.92 "
             + "Q3.42 19.98 3.62 19.58 Z");
     inset.setFill(Color.rgb(24, 22, 19, 0.94));
     inset.setStroke(accent.deriveColor(0, 0.82, 1.20, 0.88));
     inset.setStrokeWidth(0.8);
 
-    SVGPath upperGlow = path("M7.1 12.25 L10.92 5.4 Q11.34 4.62 12.04 4.62");
+    SVGPath upperGlow = roundedPath("M7.1 12.25 L10.92 5.4 Q11.34 4.62 12.04 4.62");
     upperGlow.setFill(Color.TRANSPARENT);
     upperGlow.setStroke(Color.rgb(255, 255, 255, 0.54));
     upperGlow.setStrokeWidth(0.82);
@@ -96,14 +96,6 @@ public final class AlertIcon extends StackPane {
 
   public double iconSize() {
     return iconSize;
-  }
-
-  private static SVGPath path(String content) {
-    SVGPath path = new SVGPath();
-    path.setContent(content);
-    path.setStrokeLineCap(StrokeLineCap.ROUND);
-    path.setStrokeLineJoin(StrokeLineJoin.ROUND);
-    return path;
   }
 
   private static Color parseColor(String color) {

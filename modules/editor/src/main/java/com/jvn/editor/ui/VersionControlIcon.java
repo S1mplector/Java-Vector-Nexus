@@ -1,5 +1,9 @@
 package com.jvn.editor.ui;
 
+import static com.jvn.editor.ui.IconShapes.roundedRect;
+import static com.jvn.editor.ui.IconShapes.line;
+import static com.jvn.editor.ui.IconShapes.roundedPath;
+
 import javafx.scene.CacheHint;
 import javafx.scene.Group;
 import javafx.scene.control.ButtonBase;
@@ -17,8 +21,6 @@ import javafx.scene.shape.Ellipse;
 import javafx.scene.shape.Line;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.SVGPath;
-import javafx.scene.shape.StrokeLineCap;
-import javafx.scene.shape.StrokeLineJoin;
 
 /** Dimensional Windows 7-style artwork for every icon role in Version Control. */
 public final class VersionControlIcon extends Pane {
@@ -372,52 +374,18 @@ public final class VersionControlIcon extends Pane {
         new Stop(1, Color.web(dark)));
   }
 
-  private static Rectangle roundedRect(
-      double x,
-      double y,
-      double width,
-      double height,
-      double radius,
-      Paint fill,
-      Color stroke,
-      double strokeWidth) {
-    Rectangle rectangle = new Rectangle(x, y, width, height);
-    rectangle.setArcWidth(radius * 2);
-    rectangle.setArcHeight(radius * 2);
-    rectangle.setFill(fill);
-    rectangle.setStroke(stroke);
-    rectangle.setStrokeWidth(strokeWidth);
-    return rectangle;
-  }
-
   private static SVGPath filled(String content, Paint fill) {
-    SVGPath path = path(content);
+    SVGPath path = roundedPath(content);
     path.setFill(fill);
     return path;
   }
 
   private static SVGPath stroked(String content, Paint stroke, double width) {
-    SVGPath path = path(content);
+    SVGPath path = roundedPath(content);
     path.setFill(Color.TRANSPARENT);
     path.setStroke(stroke);
     path.setStrokeWidth(width);
     return path;
-  }
-
-  private static SVGPath path(String content) {
-    SVGPath path = new SVGPath();
-    path.setContent(content);
-    path.setStrokeLineCap(StrokeLineCap.ROUND);
-    path.setStrokeLineJoin(StrokeLineJoin.ROUND);
-    return path;
-  }
-
-  private static Line line(double x1, double y1, double x2, double y2, Color color, double width) {
-    Line line = new Line(x1, y1, x2, y2);
-    line.setStroke(color);
-    line.setStrokeWidth(width);
-    line.setStrokeLineCap(StrokeLineCap.ROUND);
-    return line;
   }
 
   private static Circle node(double x, double y, String light, String dark) {

@@ -1,5 +1,7 @@
 package com.jvn.editor.ui;
 
+import static com.jvn.editor.ui.IconShapes.line;
+
 import com.jvn.artwork.CommandIcon;
 
 import javafx.scene.CacheHint;
@@ -407,14 +409,6 @@ final class SidebarPanelArtwork {
   private static Rectangle rect(double x, double y, double width, double height,
       Paint fill, String stroke, double strokeWidth, double radius) {
     return rect(x, y, width, height, fill, Color.web(stroke), strokeWidth, radius);
-  }
-
-  private static Line line(double x1, double y1, double x2, double y2, Paint color, double width) {
-    Line line = new Line(x1, y1, x2, y2);
-    line.setStroke(color);
-    line.setStrokeWidth(width);
-    line.setStrokeLineCap(StrokeLineCap.ROUND);
-    return line;
   }
 
   private static SVGPath svg(String content, Paint fill, Paint stroke, double width) {

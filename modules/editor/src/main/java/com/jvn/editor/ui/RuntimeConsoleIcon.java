@@ -1,5 +1,10 @@
 package com.jvn.editor.ui;
 
+import static com.jvn.editor.ui.IconShapes.roundedRect;
+import static com.jvn.editor.ui.IconShapes.line;
+import static com.jvn.editor.ui.IconShapes.stroked;
+import static com.jvn.editor.ui.IconShapes.verticalGradient;
+
 import com.jvn.artwork.CommandIcon;
 
 import javafx.scene.CacheHint;
@@ -8,14 +13,10 @@ import javafx.scene.effect.DropShadow;
 import javafx.scene.effect.InnerShadow;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
-import javafx.scene.paint.CycleMethod;
-import javafx.scene.paint.LinearGradient;
-import javafx.scene.paint.Stop;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Line;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.SVGPath;
-import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.shape.StrokeLineJoin;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.ToggleButton;
@@ -128,14 +129,14 @@ public final class RuntimeConsoleIcon extends Pane {
 
     SVGPath sleeve = filled(
         "M4.4 15.2 L9.7 8.6 L16.3 13.8 L11.2 20.5 H7.4 L4.3 18.1 Q3.2 17.2 4.4 15.2 Z",
-        gradient("#79c7e9", "#245b78"));
+        verticalGradient("#79c7e9", "#245b78"));
     sleeve.setStroke(Color.web("#bcecff"));
     sleeve.setStrokeWidth(1.0);
     sleeve.setStrokeLineJoin(StrokeLineJoin.ROUND);
 
     SVGPath rubber = filled(
         "M9.7 8.6 L13.1 4.3 Q14 3.1 15.2 4 L20.2 7.9 Q21.3 8.8 20.4 10 L16.3 13.8 Z",
-        gradient("#ffd4df", "#e36f91"));
+        verticalGradient("#ffd4df", "#e36f91"));
     rubber.setStroke(Color.web("#fff0f4"));
     rubber.setStrokeWidth(1.0);
     rubber.setStrokeLineJoin(StrokeLineJoin.ROUND);
@@ -149,7 +150,7 @@ public final class RuntimeConsoleIcon extends Pane {
 
   private static Group buildOutput() {
     Rectangle console =
-        roundedRect(2.4, 3.5, 19.2, 17.0, 2.8, gradient("#34302a", "#141312"), Color.web("#d2b47a"), 1.15);
+        roundedRect(2.4, 3.5, 19.2, 17.0, 2.8, verticalGradient("#34302a", "#141312"), Color.web("#d2b47a"), 1.15);
     SVGPath bricks = stroked(
         "M5.3 8.1 H10.8 M13 8.1 H18.7 M5.3 11.9 H8.4 M10.5 11.9 H18.7 M5.3 15.7 H12.5",
         Color.web("#f5c46b"),
@@ -161,7 +162,7 @@ public final class RuntimeConsoleIcon extends Pane {
 
   private static Group autoScroll() {
     Rectangle terminal =
-        roundedRect(3.0, 2.8, 18.0, 18.4, 2.8, gradient("#243945", "#111b21"), Color.web("#80bad9"), 1.15);
+        roundedRect(3.0, 2.8, 18.0, 18.4, 2.8, verticalGradient("#243945", "#111b21"), Color.web("#80bad9"), 1.15);
     Line top = line(6.1, 7.0, 14.8, 7.0, Color.web("#93c9e5"), 1.25);
     Line middle = line(6.1, 10.1, 12.4, 10.1, Color.web("#688ea3"), 1.15);
     SVGPath arrow = stroked("M15.9 9.3 V16.6 M12.9 13.8 L15.9 16.8 L18.9 13.8", BRIGHT, 1.6);
@@ -170,7 +171,7 @@ public final class RuntimeConsoleIcon extends Pane {
 
   private static Group wordWrap() {
     Rectangle page =
-        roundedRect(3.2, 3.0, 17.6, 18.0, 2.5, gradient("#37313d", "#18141d"), Color.web("#c598d4"), 1.1);
+        roundedRect(3.2, 3.0, 17.6, 18.0, 2.5, verticalGradient("#37313d", "#18141d"), Color.web("#c598d4"), 1.1);
     Line first = line(6.1, 7.4, 17.7, 7.4, Color.web("#dfb8ea"), 1.25);
     Line second = line(6.1, 10.8, 15.8, 10.8, Color.web("#b98cc7"), 1.2);
     SVGPath wrap = stroked(
@@ -181,40 +182,11 @@ public final class RuntimeConsoleIcon extends Pane {
   }
 
   private static Circle jewel(double x, double y, double radius, String dark, String bright) {
-    Circle circle = new Circle(x, y, radius, gradient(bright, dark));
+    Circle circle = new Circle(x, y, radius, verticalGradient(bright, dark));
     circle.setStroke(Color.web(bright).deriveColor(0, 0.68, 1.12, 0.92));
     circle.setStrokeWidth(1.15);
     circle.setEffect(new InnerShadow(2.2, Color.rgb(255, 255, 255, 0.22)));
     return circle;
-  }
-
-  private static Rectangle roundedRect(
-      double x,
-      double y,
-      double width,
-      double height,
-      double radius,
-      javafx.scene.paint.Paint fill,
-      Color stroke,
-      double strokeWidth) {
-    Rectangle rectangle = new Rectangle(x, y, width, height);
-    rectangle.setArcWidth(radius * 2);
-    rectangle.setArcHeight(radius * 2);
-    rectangle.setFill(fill);
-    rectangle.setStroke(stroke);
-    rectangle.setStrokeWidth(strokeWidth);
-    return rectangle;
-  }
-
-  private static SVGPath stroked(String content, Color color, double width) {
-    SVGPath path = new SVGPath();
-    path.setContent(content);
-    path.setFill(Color.TRANSPARENT);
-    path.setStroke(color);
-    path.setStrokeWidth(width);
-    path.setStrokeLineCap(StrokeLineCap.ROUND);
-    path.setStrokeLineJoin(StrokeLineJoin.ROUND);
-    return path;
   }
 
   private static SVGPath filled(String content, javafx.scene.paint.Paint fill) {
@@ -222,26 +194,5 @@ public final class RuntimeConsoleIcon extends Pane {
     path.setContent(content);
     path.setFill(fill);
     return path;
-  }
-
-  private static Line line(
-      double startX, double startY, double endX, double endY, Color color, double width) {
-    Line line = new Line(startX, startY, endX, endY);
-    line.setStroke(color);
-    line.setStrokeWidth(width);
-    line.setStrokeLineCap(StrokeLineCap.ROUND);
-    return line;
-  }
-
-  private static LinearGradient gradient(String top, String bottom) {
-    return new LinearGradient(
-        0,
-        0,
-        0,
-        1,
-        true,
-        CycleMethod.NO_CYCLE,
-        new Stop(0, Color.web(top)),
-        new Stop(1, Color.web(bottom)));
   }
 }

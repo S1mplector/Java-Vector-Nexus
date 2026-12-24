@@ -1,5 +1,9 @@
 package com.jvn.editor.ui;
 
+import static com.jvn.editor.ui.IconShapes.roundedRect;
+import static com.jvn.editor.ui.IconShapes.line;
+import static com.jvn.editor.ui.IconShapes.stroked;
+
 import javafx.scene.CacheHint;
 import javafx.scene.Group;
 import javafx.scene.effect.DropShadow;
@@ -18,8 +22,6 @@ import javafx.scene.shape.Polygon;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.SVGPath;
 import javafx.scene.shape.Shape;
-import javafx.scene.shape.StrokeLineCap;
-import javafx.scene.shape.StrokeLineJoin;
 
 /** Purpose-built vector artwork for the Puppeteer code docker command row. */
 public final class CodeDockerIcon extends Pane {
@@ -164,48 +166,11 @@ public final class CodeDockerIcon extends Pane {
     return new Group(stem, foot, chassis, panel, pulse, indicator);
   }
 
-  private static Rectangle roundedRect(
-      double x,
-      double y,
-      double width,
-      double height,
-      double radius,
-      Paint fill,
-      Paint stroke,
-      double strokeWidth) {
-    Rectangle rectangle = new Rectangle(x, y, width, height);
-    rectangle.setArcWidth(radius * 2);
-    rectangle.setArcHeight(radius * 2);
-    rectangle.setFill(fill);
-    rectangle.setStroke(stroke);
-    rectangle.setStrokeWidth(strokeWidth);
-    return rectangle;
-  }
-
-  private static SVGPath stroked(String content, Paint color, double width) {
-    SVGPath path = new SVGPath();
-    path.setContent(content);
-    path.setFill(Color.TRANSPARENT);
-    path.setStroke(color);
-    path.setStrokeWidth(width);
-    path.setStrokeLineCap(StrokeLineCap.ROUND);
-    path.setStrokeLineJoin(StrokeLineJoin.ROUND);
-    return path;
-  }
-
   private static SVGPath filled(String content, Paint color) {
     SVGPath path = new SVGPath();
     path.setContent(content);
     path.setFill(color);
     return path;
-  }
-
-  private static Line line(double startX, double startY, double endX, double endY, Paint color, double width) {
-    Line line = new Line(startX, startY, endX, endY);
-    line.setStroke(color);
-    line.setStrokeWidth(width);
-    line.setStrokeLineCap(StrokeLineCap.ROUND);
-    return line;
   }
 
   private static Paint metal() {
