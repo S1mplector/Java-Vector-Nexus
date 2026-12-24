@@ -5,6 +5,7 @@ import static com.jvn.editor.StartupSupport.normalizeRuntimeScriptPath;
 import static com.jvn.editor.StartupSupport.quoteCliArg;
 import static com.jvn.editor.StartupSupport.startupLogLine;
 import static com.jvn.editor.StartupSupport.startupSleep;
+import static com.jvn.fx.LinuxWindowState.applyLinuxDefaultWindowState;
 
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
@@ -8901,20 +8902,6 @@ public class EditorApp extends Application {
         "Could not import timeline '" + timelineName + "'",
         createDialogDetailLabel(ex != null ? ex.getMessage() : "Unknown error"),
         EditorDialogs.ActionSpec.accent("close", "Close", null));
-  }
-
-  private static void applyLinuxDefaultWindowState(Stage stage) {
-    if (stage == null || !isLinux()) return;
-    stage.setIconified(false);
-    stage.setMaximized(true);
-    Platform.runLater(() -> {
-      stage.setIconified(false);
-      stage.setMaximized(true);
-    });
-  }
-
-  private static boolean isLinux() {
-    return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("linux");
   }
 
 }

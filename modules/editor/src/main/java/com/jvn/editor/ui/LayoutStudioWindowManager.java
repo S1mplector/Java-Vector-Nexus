@@ -1,5 +1,7 @@
 package com.jvn.editor.ui;
 
+import static com.jvn.fx.LinuxWindowState.applyLinuxDefaultWindowState;
+
 import java.io.File;
 import java.io.StringReader;
 import java.net.URI;
@@ -178,20 +180,6 @@ public class LayoutStudioWindowManager {
             // reason: non-critical operation; exception swallowed to prevent crash propagation
       return file.getAbsolutePath();
     }
-  }
-
-  private static void applyLinuxDefaultWindowState(Stage stage) {
-    if (stage == null || !isLinux()) return;
-    stage.setIconified(false);
-    stage.setMaximized(true);
-    Platform.runLater(() -> {
-      stage.setIconified(false);
-      stage.setMaximized(true);
-    });
-  }
-
-  private static boolean isLinux() {
-    return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("linux");
   }
 
   private static String normalizeLineEndings(String text) {

@@ -3091,7 +3091,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
             if (weight <= 0.0) continue;
             if (lightLayer[i] == SceneLightLayer.CHARACTER) {
               double influence = weight * lightIntensity[i]
-                  * sceneLightDirectionalBias(
+                  * VnStageLightingSupport.sceneLightDirectionalBias(
                       sceneX,
                       sceneY,
                       lightPx[i],
@@ -3284,28 +3284,6 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     if (diff > 0.0) return clamp(diff, 0.0, 1.0);
     double neighborOpacity = (left + right + up + down) / (4.0 * 255.0);
     return clamp(1.0 - neighborOpacity, 0.0, 1.0);
-  }
-
-  static double sceneLightDirectionalBias(double sceneX,
-                                          double sceneY,
-                                          double targetX,
-                                          double targetY,
-                                          double sourceX,
-                                          double sourceY) {
-    double towardSourceX = sourceX - targetX;
-    double towardSourceY = sourceY - targetY;
-    double towardSourceLength = Math.hypot(towardSourceX, towardSourceY);
-    double pixelOffsetX = sceneX - targetX;
-    double pixelOffsetY = sceneY - targetY;
-    double pixelOffsetLength = Math.hypot(pixelOffsetX, pixelOffsetY);
-    if (towardSourceLength < 1e-6 || pixelOffsetLength < 1e-6) return 1.0;
-    double facing = clamp(
-        (pixelOffsetX / pixelOffsetLength) * (towardSourceX / towardSourceLength)
-            + (pixelOffsetY / pixelOffsetLength) * (towardSourceY / towardSourceLength),
-        -1.0,
-        1.0
-    );
-    return 0.78 + 0.22 * Math.max(0.0, facing);
   }
 
   private static double linearLuminance(double r, double g, double b) {

@@ -40,6 +40,7 @@ import com.jvn.editor.ui.ProjectViewportSpec;
 import com.jvn.editor.ui.PuppeteerLauncherPanel;
 import com.jvn.editor.ui.RefreshIcon;
 import com.jvn.editor.ui.SidebarToolHelp;
+import com.jvn.fx.LinuxWindowState;
 import com.jvn.scripting.jes.runtime.JesScene2D;
 
 import javafx.animation.AnimationTimer;
@@ -1886,7 +1887,7 @@ public class PuppeteerWindow extends Stage {
             relayoutEdgeBar();
         });
         applyUiScale();
-        applyLinuxDefaultWindowState();
+        LinuxWindowState.applyLinuxDefaultWindowState(this);
 
         setupKeyboardShortcuts(fxScene);
         setupPlaybackTimer();
@@ -3711,20 +3712,6 @@ public class PuppeteerWindow extends Stage {
             sb.append("\n").append(stage.sourcePath());
         }
         return sb.toString();
-    }
-
-    private void applyLinuxDefaultWindowState() {
-        if (!isLinux()) return;
-        setIconified(false);
-        setMaximized(true);
-        Platform.runLater(() -> {
-            setIconified(false);
-            setMaximized(true);
-        });
-    }
-
-    private static boolean isLinux() {
-        return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("linux");
     }
 
     public void setToolbarClustersExpanded(boolean expanded) {
