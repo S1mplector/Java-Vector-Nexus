@@ -1,0 +1,111 @@
+name: Game shipping
+
+# Slow, and needs outside downloads, so it runs only when packaging can change or a release is built.
+on:
+  workflow_dispatch:
+  workflow_call:
+  pull_request:
+    branches: [stable]
+    paths:
+      - '.github/workflows/game-shipping.yml'
+      - '.github/fixtures/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'modules/*/build.gradle.kts'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - 'jvnw'
+      - 'modules/licensing/**'
+      - 'scripts/extract-jpackage-msi.ps1'
+      - 'scripts/test-fixtures/**'
+      - 'scripts/test-game-packages.py'
+      - 'scripts/test-jvnw-bootstrap.sh'
+  push:
+    branches: [stable]
+    paths:
+      - '.github/workflows/game-shipping.yml'
+      - '.github/fixtures/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - 'modules/*/build.gradle.kts'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - 'jvnw'
+      - 'modules/licensing/**'
+      - 'scripts/extract-jpackage-msi.ps1'
+      - 'scripts/test-fixtures/**'
+      - 'scripts/test-game-packages.py'
+      - 'scripts/test-jvnw-bootstrap.sh'
+
+concurrency:
+  # Only superseded pull request runs are cancelled. Release runs never wait for or cancel each other.
+  group: game-shipping-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022, macos-15-intel, macos-15]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Verify wrapper bootstrap
+        shell: bash
+        run: ./scripts/test-jvnw-bootstrap.sh
+      - name: Verify Apple system Bash compatibility
+        if: runner.os == 'macOS'
+        run: /bin/bash ./scripts/test-jvnw-bootstrap.sh
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Linux packaging tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y fakeroot rpm libarchive-tools
+      - name: Exercise acceptance with isolated test documents
+        shell: bash
+        run: |
+          set -euo pipefail
+          # These fixture receipts cannot validate a production build. This job never publishes binaries.
+          printf 'Version 1.0\nSynthetic packaging test license.\n' > LICENSE.md
+          printf 'Version 1.0\nSynthetic packaging test terms.\n' > TERMS.md
+          ./gradlew :licensing:run --args="accept --agree 86d15687b13674f052d909bb2769917c959209e71d0c90e82d16675510a2f2d1 ShippingFixture"
+      - name: Create a disposable Windows signing identity
+        timeout-minutes: 3
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=JVN Shipping Fixture' -CertStoreLocation Cert:\CurrentUser\My
+          "JVN_TEST_CERT_THUMBPRINT=$($certificate.Thumbprint)" >> $env:GITHUB_ENV
+          $publicFile = Join-Path $env:RUNNER_TEMP 'jvn-shipping-fixture.cer'
+          Export-Certificate -Cert $certificate -FilePath $publicFile | Out-Null
+          Import-Certificate -FilePath $publicFile -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          $kits = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+          $signTool = Get-ChildItem "$kits\*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1
+          if (!$signTool) { throw 'Windows SDK signing tool is missing' }
+          "JVN_TEST_SIGNTOOL=$($signTool.FullName)" >> $env:GITHUB_ENV
+      - name: Build, extract and launch all game formats
+        run: python scripts/test-game-packages.py
+      - name: Remove the disposable signing identity
+        if: always() && runner.os == 'Windows' && env.JVN_TEST_CERT_THUMBPRINT != ''
+        shell: pwsh
+        run: |
+          Remove-Item "Cert:\LocalMachine\Root\$env:JVN_TEST_CERT_THUMBPRINT" -ErrorAction SilentlyContinue
+          Remove-Item "Cert:\CurrentUser\My\$env:JVN_TEST_CERT_THUMBPRINT" -DeleteKey -ErrorAction SilentlyContinue
+      - name: Compile every module
+        run: ./gradlew compileAll

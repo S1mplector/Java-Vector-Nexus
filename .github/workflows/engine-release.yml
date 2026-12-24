@@ -1,10 +1,11 @@
 name: Engine Hub release
 on:
   push:
-    branches: ['**', '!release/linux-deb-engine-v*']
+    branches: ['release/engine-v*']
     tags: ['engine-v*']
     paths:
       - '.github/workflows/engine-release.yml'
+      - '.github/workflows/hub-packages.yml'
       - 'gradle.properties'
       - 'build.gradle.kts'
       - 'modules/**'
@@ -40,101 +41,14 @@ jobs:
 
   package:
     needs: version
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [windows-2022, macos-15, ubuntu-24.04]
-    runs-on: ${{ matrix.runner }}
-    env:
-      VERSION: ${{ needs.version.outputs.number }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-          cache: gradle
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Test Hub and assemble engine workspace
-        shell: bash
-        run: ./gradlew :hub:test :hub:packageEngineHubLiteJar "-PjvnVersion=$VERSION" --no-daemon
-      - name: Build and test the Editor extracted by the release Hub
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          export JVN_TUTORIAL_QA_DIR="$RUNNER_TEMP/jvn-tutorial-preview"
-          export JVN_PACKAGED_ENGINE_ROOT="$RUNNER_TEMP/jvn-release-workspace"
-          engine="$(java -jar "build/distributions/jvn-engine-hub-lite-$VERSION.jar" --extract-only | tail -n 1)"
-          cd "$engine"
-          export JVN_JOURNEY_GAME="$RUNNER_TEMP/Journey Game"
-          cp -R "$GITHUB_WORKSPACE/.github/fixtures/native-smoke-game" "$JVN_JOURNEY_GAME"
-          ./gradlew :core:test --tests com.jvn.core.vn.save.SaveCompatibilityTest --no-daemon
-          xvfb-run -a ./gradlew :branding:test :editor:test \
-            --tests com.jvn.editor.AppBuildInfoTest \
-            --tests com.jvn.editor.ui.DesktopJourneyTest \
-            --tests com.jvn.editor.ui.EditorDraftsTest \
-            --tests com.jvn.editor.runtime.GradleRuntimeLauncherTest \
-            --tests com.jvn.editor.ui.RunWorkspaceTest \
-            --tests com.jvn.editor.ui.RunConsoleViewLogFormatTest \
-            --tests com.jvn.editor.ui.RunConsoleViewMigrationContractTest \
-            --tests com.jvn.editor.ui.RuntimeAttributionTest \
-            --tests com.jvn.editor.ui.WhatsNewCatalogTest \
-            --tests com.jvn.editor.ui.SidebarToolLayoutFxTest \
-            --tests com.jvn.editor.ui.SidebarToolButtonStyleFxTest \
-            --tests com.jvn.editor.ui.GuidedTutorialIntegrationTest \
-            --tests com.jvn.editor.ui.NewProjectScaffoldTemplateWiringTest \
-            --tests com.jvn.editor.ui.GameBuildPublisherViewTest \
-            --tests com.jvn.editor.ui.GameBuildPublisherViewFxTest --no-daemon
-          grep -Fq "The last ferry is waiting" "$JVN_JOURNEY_GAME/scripts/story/prologue.vns"
-          java @.jvn-desktop/runtime.args com.jvn.runtime.JvnApp --assets "$JVN_JOURNEY_GAME" --jvn-verify-package
-          # Only this throwaway game export uses synthetic documents. Never publish its output.
-          (
-          export JVN_PACKAGED_ENGINE_ROOT="$RUNNER_TEMP/jvn-shipping-fixture"
-          fixture="$(java -jar "$GITHUB_WORKSPACE/build/distributions/jvn-engine-hub-lite-$VERSION.jar" --extract-only | tail -n 1)"
-          cd "$fixture"
-          printf 'Version 1.0\nSynthetic packaging test license.\n' > LICENSE.md
-          printf 'Version 1.0\nSynthetic packaging test terms.\n' > TERMS.md
-          ./gradlew :licensing:run --args="accept --agree 86d15687b13674f052d909bb2769917c959209e71d0c90e82d16675510a2f2d1 ShippingFixture"
-          ./gradlew assembleJvnGameRelease "-PjvnGameProject=$JVN_JOURNEY_GAME" \
-            "-PjvnBuildOutputDir=$RUNNER_TEMP/Journey Export" -PjvnPackageMode=portable \
-            -PjvnGameTarget=linux-x64 -PjvnSmokeLaunch=true --no-daemon
-          unzip -q "$RUNNER_TEMP/Journey Export/*.zip" -d "$RUNNER_TEMP/Journey Installed"
-          "$RUNNER_TEMP/Journey Installed"/*/bin/* --jvn-verify-package
-          )
-          unzip -q "$JVN_TUTORIAL_QA_DIR/Tutorial.zip" -d "$RUNNER_TEMP/tutorial-routing"
-          export JVN_GENERATED_TUTORIAL="$RUNNER_TEMP/tutorial-routing/Tutorial"
-          ./gradlew :runtime:test --tests com.jvn.runtime.TutorialChoiceRoutingTest --no-daemon
-      - name: Report failing packaged tests
-        if: failure() && runner.os == 'Linux'
-        shell: bash
-        run: |
-          python - <<'PY'
-          import glob, os, xml.etree.ElementTree as ET
-          for path in glob.glob(os.environ["RUNNER_TEMP"] + "/jvn-release-workspace/**/TEST-*.xml", recursive=True):
-              for case in ET.parse(path).iter("testcase"):
-                  for failure in case.findall("failure"):
-                      print(case.get("classname"), case.get("name"), failure.get("message"))
-          PY
-      - name: Build packages and test the installed Hub
-        shell: bash
-        run: python scripts/package-native-hub.py "$VERSION" "build/distributions/jvn-engine-hub-lite-$VERSION.jar" build/native-hub --test-install
-      - name: Verify apt install on Ubuntu 22.04 and 24.04
-        if: runner.os == 'Linux'
-        shell: bash
-        run: bash scripts/verify-linux-hub-deb.sh "build/native-hub/jvn-engine-hub-$VERSION-linux-x64.deb" "$VERSION"
-      - name: Include the wizard-generated tutorial and menu preview
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          cp "$RUNNER_TEMP/jvn-tutorial-preview/Tutorial.zip" "$RUNNER_TEMP/jvn-tutorial-preview/Tutorial-menus.png" build/native-hub/
-      - uses: actions/upload-artifact@v4
-        with:
-          name: hub-${{ matrix.runner }}
-          path: build/native-hub/*
-          if-no-files-found: error
-          compression-level: 0
+    uses: ./.github/workflows/hub-packages.yml
+    with:
+      version: ${{ needs.version.outputs.number }}
+
+  # Reported with the release but not required by it, because it depends on outside downloads.
+  game-shipping:
+    if: startsWith(github.ref, 'refs/tags/engine-v') || startsWith(github.ref, 'refs/heads/release/engine-v')
+    uses: ./.github/workflows/game-shipping.yml
 
   publish:
     if: startsWith(github.ref, 'refs/tags/engine-v') || startsWith(github.ref, 'refs/heads/release/engine-v')

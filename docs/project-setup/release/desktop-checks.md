@@ -22,7 +22,7 @@ Run `scripts/package-native-hub.py` on a trusted release host with the signing c
 
 ## Release evidence
 
-Build from a clean checkout with JDK 21. Run `./gradlew :hub:test :hub:packageEngineHubLiteJar` and the Engine Hub release workflow on a feature branch. Do not use a release branch for a rehearsal.
+Build from a clean checkout with JDK 21. Run `./gradlew :hub:test :hub:packageEngineHubLiteJar` and start the Engine Hub packages workflow on a feature branch from the Actions tab. That workflow never publishes. Do not use a release branch for a rehearsal.
 
 The packaging checks resolve the installed Editor, Launcher and Runtime and verify a fixture with the bundled runtime. Linux also exercises the new project wizard, previews an edited VNS file, saves, reopens, exports and verifies the extracted portable game. The wizard course and editable shipping fixture are separate projects.
 
