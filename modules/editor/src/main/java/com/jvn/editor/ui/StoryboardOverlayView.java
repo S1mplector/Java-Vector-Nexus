@@ -1495,7 +1495,7 @@ with or contains the label name — useful for structured storyboard exports.
 
   private Path resolveInitialFolder() {
     if (projectRoot == null) return null;
-    String override = cleanPathValue(folderField.getText());
+    String override = StoryboardOverlayCatalog.cleanPathValue(folderField.getText());
     if (override == null || override.isBlank()) return projectRoot.toPath();
     Path path = Path.of(override);
     if (!path.isAbsolute()) path = projectRoot.toPath().resolve(path).normalize();
@@ -1669,35 +1669,6 @@ with or contains the label name — useful for structured storyboard exports.
 
   private static String pathTextOrEmpty(String value) {
     return value == null || value.isBlank() ? "" : value;
-  }
-
-  private static String cleanPathValue(String raw) {
-    if (raw == null || raw.isBlank()) return "";
-    int start = firstNonWhitespace(raw);
-    int end = lastNonWhitespace(raw);
-    if (start < 0 || end < start) return "";
-    char first = raw.charAt(start);
-    char last = raw.charAt(end);
-    boolean doubleQuoted = first == '"' && last == '"';
-    boolean singleQuoted = first == '\'' && last == '\'';
-    if (doubleQuoted || singleQuoted) {
-      return raw.substring(start + 1, end);
-    }
-    return raw;
-  }
-
-  private static int firstNonWhitespace(String value) {
-    for (int i = 0; i < value.length(); i++) {
-      if (!Character.isWhitespace(value.charAt(i))) return i;
-    }
-    return -1;
-  }
-
-  private static int lastNonWhitespace(String value) {
-    for (int i = value.length() - 1; i >= 0; i--) {
-      if (!Character.isWhitespace(value.charAt(i))) return i;
-    }
-    return -1;
   }
 
   private static double parseOpacity(String raw, double fallback) {

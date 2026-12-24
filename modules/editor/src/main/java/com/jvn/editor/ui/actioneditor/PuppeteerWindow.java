@@ -32,6 +32,7 @@ import com.jvn.core.vn.VnEyeFocusProfileStore;
 import com.jvn.core.vn.stage.VnStagePreset;
 import com.jvn.editor.ui.CssIcon;
 import com.jvn.editor.ui.CompositionGuideOverlay;
+import com.jvn.editor.ui.EditorDialogs;
 import com.jvn.editor.ui.EditorTheme;
 import com.jvn.editor.ui.LayeredCharacterProjectCatalog;
 import com.jvn.editor.ui.ProjectViewportSpec;
@@ -317,7 +318,7 @@ public class PuppeteerWindow extends Stage {
                 java.nio.file.Files.writeString(target.toPath(), code);
                 statusBar.setText("Exported " + target.getName() + " · includes editable timeline and scene metadata");
             } else {
-                copyToClipboard(code);
+                EditorDialogs.copyToClipboard(code);
                 statusBar.setText("Editable timeline block copied · paste into a VNS script to reopen later");
             }
         } catch (Exception ex) {
@@ -10128,7 +10129,7 @@ public class PuppeteerWindow extends Stage {
                 );
                 return;
             }
-            copyToClipboard(code);
+            EditorDialogs.copyToClipboard(code);
             if (statusBar != null) statusBar.setText("Exported timeline code copied to clipboard");
             if (onCopyCode != null) onCopyCode.accept(code);
         } catch (Exception ex) {
@@ -12868,23 +12869,13 @@ public class PuppeteerWindow extends Stage {
             Path dir = projectRoot.toPath().resolve("scripts").resolve("timelines");
             Files.createDirectories(dir);
             Path file = dir.resolve(name + ".jes");
-            backupExistingTimelineFile(file);
+            PuppeteerPersistenceCoordinator.backupExistingTimelineFile(file);
             Files.writeString(file, jesCode);
             return true;
         } catch (IOException ex) {
             showSaveError(name, ex.getMessage());
             return false;
         }
-    }
-
-    static Path backupExistingTimelineFile(Path file) throws IOException {
-        if (file == null || !Files.isRegularFile(file)) return null;
-        Path backupDir = file.getParent().resolve(".backups");
-        Files.createDirectories(backupDir);
-        String fileName = file.getFileName().toString();
-        Path backup = backupDir.resolve(fileName + ".bak");
-        Files.copy(file, backup, StandardCopyOption.REPLACE_EXISTING);
-        return backup;
     }
 
     private void showSaveError(String name, String detail) {
@@ -12937,7 +12928,7 @@ public class PuppeteerWindow extends Stage {
             normalizedTitle,
             "JVN could not complete this Puppeteer action.",
             content,
-            ActionEditorDialogOverlay.ActionSpec.neutral("Copy Details", () -> copyToClipboard(report))
+            ActionEditorDialogOverlay.ActionSpec.neutral("Copy Details", () -> EditorDialogs.copyToClipboard(report))
                 .closeOnAction(false),
             ActionEditorDialogOverlay.ActionSpec.accent("Close", overlayDialog::hideOverlay)
         );
@@ -13114,12 +13105,6 @@ public class PuppeteerWindow extends Stage {
             return PuppeteerErrorType.PLAYBACK;
         }
         return PuppeteerErrorType.UNKNOWN;
-    }
-
-    void copyToClipboard(String text) {
-        ClipboardContent content = new ClipboardContent();
-        content.putString(text == null ? "" : text);
-        Clipboard.getSystemClipboard().setContent(content);
     }
 
     void showClipboardHistoryPopup() {

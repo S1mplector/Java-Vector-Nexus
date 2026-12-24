@@ -87,8 +87,6 @@ import javafx.scene.image.PixelFormat;
 import javafx.scene.image.PixelReader;
 import javafx.scene.image.PixelWriter;
 import javafx.scene.image.WritableImage;
-import javafx.scene.input.Clipboard;
-import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -2218,12 +2216,12 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
         + " strength=" + formatNormalized(tintStrengthSlider.getValue() / 100.0)
         + " saturation=" + formatNormalized(saturationSlider.getValue() / 100.0)
         + " contrast=" + formatNormalized(contrastSlider.getValue() / 100.0);
-    copy(payload);
+    EditorDialogs.copyToClipboard(payload);
     status("Copied lighting profile.");
   }
 
   private void copyFullSetup() {
-    copy(buildFullSetupText());
+    EditorDialogs.copyToClipboard(buildFullSetupText());
     status("Copied scene setup.");
   }
 
@@ -2234,7 +2232,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       return;
     }
     if (DEFAULT_EXPORT_STAGE_PRESET.equals(format)) {
-      copy(buildStagePresetText());
+      EditorDialogs.copyToClipboard(buildStagePresetText());
       status("Copied stage preset.");
       return;
     }
@@ -4054,7 +4052,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     return stem + "." + ext;
   }
 
-  private static String sanitizeExportStem(String raw, String fallback) {
+  static String sanitizeExportStem(String raw, String fallback) {
     String value = raw == null ? "" : raw.trim().replace('\\', '/');
     if (value.isBlank()) return fallback == null ? "" : fallback;
     String sanitized = value
@@ -4770,12 +4768,6 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
 
   private static String formatNormalized(double value) {
     return String.format(Locale.ROOT, "%.3f", value);
-  }
-
-  private void copy(String text) {
-    ClipboardContent content = new ClipboardContent();
-    content.putString(text == null ? "" : text);
-    Clipboard.getSystemClipboard().setContent(content);
   }
 
   private void status(String message) {

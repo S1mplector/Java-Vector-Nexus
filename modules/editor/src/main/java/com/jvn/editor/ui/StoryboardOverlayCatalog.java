@@ -208,7 +208,7 @@ final class StoryboardOverlayCatalog {
     return path == null ? Integer.MAX_VALUE : path.toAbsolutePath().normalize().getNameCount();
   }
 
-  private static String cleanPathValue(String raw) {
+  static String cleanPathValue(String raw) {
     if (raw == null || raw.isBlank()) return "";
     int start = firstNonWhitespace(raw);
     int end = lastNonWhitespace(raw);

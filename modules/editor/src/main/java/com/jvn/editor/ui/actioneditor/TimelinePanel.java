@@ -93,7 +93,7 @@ public class TimelinePanel extends VBox {
     private static final Color TEXT_COLOR = Color.web("#e6e6e6");
 
     // Track color coding per property type
-    private static Color trackColorFor(PropertyType prop) {
+    static Color trackColorFor(PropertyType prop) {
         return switch (prop) {
             case X, Y -> Color.web("#4da3ff");
             case Z -> Color.web("#8bc4ff");

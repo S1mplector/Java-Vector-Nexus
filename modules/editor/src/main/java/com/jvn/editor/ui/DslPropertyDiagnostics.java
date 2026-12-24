@@ -334,7 +334,7 @@ public final class DslPropertyDiagnostics {
       return;
     }
     if (parsed <= minExclusive) {
-      issues.add(issue(line, key, "Value " + formatNumber(parsed) + " must be > " + formatNumber(minExclusive) + ".", fix));
+      issues.add(issue(line, key, "Value " + LayoutDslTemplates.formatDouble(parsed) + " must be > " + LayoutDslTemplates.formatDouble(minExclusive) + ".", fix));
     }
   }
 
@@ -345,7 +345,7 @@ public final class DslPropertyDiagnostics {
       return;
     }
     if (parsed < minInclusive) {
-      issues.add(issue(line, key, "Value " + formatNumber(parsed) + " must be >= " + formatNumber(minInclusive) + ".", fix));
+      issues.add(issue(line, key, "Value " + LayoutDslTemplates.formatDouble(parsed) + " must be >= " + LayoutDslTemplates.formatDouble(minInclusive) + ".", fix));
     }
   }
 
@@ -357,7 +357,7 @@ public final class DslPropertyDiagnostics {
     }
     if (parsed < min || parsed > max) {
       issues.add(issue(line, key,
-          "Value " + formatNumber(parsed) + " is out of range [" + formatNumber(min) + ", " + formatNumber(max) + "].",
+          "Value " + LayoutDslTemplates.formatDouble(parsed) + " is out of range [" + LayoutDslTemplates.formatDouble(min) + ", " + LayoutDslTemplates.formatDouble(max) + "].",
           fix));
     }
   }
@@ -484,7 +484,7 @@ public final class DslPropertyDiagnostics {
     return bestDistance <= 4 ? best : null;
   }
 
-  private static int levenshtein(String a, String b) {
+  public static int levenshtein(String a, String b) {
     int[][] dp = new int[a.length() + 1][b.length() + 1];
     for (int i = 0; i <= a.length(); i++) dp[i][0] = i;
     for (int j = 0; j <= b.length(); j++) dp[0][j] = j;
@@ -498,13 +498,6 @@ public final class DslPropertyDiagnostics {
       }
     }
     return dp[a.length()][b.length()];
-  }
-
-  private static String formatNumber(double value) {
-    if (Math.rint(value) == value) return Long.toString(Math.round(value));
-    return String.format(Locale.ROOT, "%.4f", value)
-        .replaceAll("0+$", "")
-        .replaceAll("\\.$", "");
   }
 
   private record PropertyLine(int line, String key, String value) {

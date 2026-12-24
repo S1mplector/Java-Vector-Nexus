@@ -3135,7 +3135,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
   private String currentExportBaseName() {
     String defaultName = buildDefaultExportStem(currentSetId, characterIdField.getText(), expressionField.getText());
     if (customExportNameCheck.isSelected()) {
-      String custom = sanitizeExportStem(exportNameField.getText(), "");
+      String custom = ImageTintToolView.sanitizeExportStem(exportNameField.getText(), "");
       if (!custom.isBlank()) return custom;
     }
     return defaultName;
@@ -3154,7 +3154,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
   }
 
   static String buildCharpresetSnippetFileName(String baseName) {
-    String stem = sanitizeExportStem(baseName, "charpreset");
+    String stem = ImageTintToolView.sanitizeExportStem(baseName, "charpreset");
     if (!stem.endsWith("_charpreset")) {
       stem = stem + "_charpreset";
     }
@@ -3162,11 +3162,11 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
   }
 
   static String buildDefaultExportStem(String setId, String characterId, String expressionId) {
-    String base = sanitizeExportStem(characterId, "");
+    String base = ImageTintToolView.sanitizeExportStem(characterId, "");
     if (base.isBlank()) {
-      base = sanitizeExportStem(takeLastPathToken(setId), "layered_image");
+      base = ImageTintToolView.sanitizeExportStem(takeLastPathToken(setId), "layered_image");
     }
-    String expr = sanitizeExportStem(expressionId, "");
+    String expr = ImageTintToolView.sanitizeExportStem(expressionId, "");
     if (!expr.isBlank() && !base.equals(expr) && !base.endsWith("_" + expr)) {
       base = base + "_" + expr;
     }
@@ -3174,23 +3174,9 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
   }
 
   static String buildExportFileName(String baseName, String extension) {
-    String ext = sanitizeExportStem(extension, "dat");
-    String stem = sanitizeExportStem(baseName, "export");
+    String ext = ImageTintToolView.sanitizeExportStem(extension, "dat");
+    String stem = ImageTintToolView.sanitizeExportStem(baseName, "export");
     return stem + "." + ext;
-  }
-
-  private static String sanitizeExportStem(String raw, String fallback) {
-    String value = raw == null ? "" : raw.trim().replace('\\', '/');
-    if (value.isBlank()) return fallback == null ? "" : fallback;
-    String sanitized = value
-        .replaceAll("\\.[A-Za-z0-9]+$", "")
-        .replaceAll("[^A-Za-z0-9]+", "_")
-        .replaceAll("_+", "_")
-        .replaceAll("^_+", "")
-        .replaceAll("_+$", "")
-        .toLowerCase(Locale.ROOT);
-    if (sanitized.isBlank()) return fallback == null ? "" : fallback;
-    return sanitized;
   }
 
   private String describePathRelativeToProject(File file) {

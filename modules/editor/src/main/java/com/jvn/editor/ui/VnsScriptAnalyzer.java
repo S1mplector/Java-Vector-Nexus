@@ -1320,7 +1320,7 @@ public final class VnsScriptAnalyzer {
     }
   }
 
-  private static int columnForOffset(String source, int offset) {
+  static int columnForOffset(String source, int offset) {
     if (source == null || source.isEmpty()) return 0;
     int clamped = Math.max(0, Math.min(offset, source.length()));
     int lineStart = source.lastIndexOf('\n', Math.max(0, clamped - 1));

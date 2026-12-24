@@ -559,8 +559,8 @@ public class FileEditorTab extends BorderPane {
   }
 
   public void setSize(double w, double h) {
-    double safeW = sanitizeDimension(w);
-    double safeH = sanitizeDimension(h);
+    double safeW = ViewportView.sanitizeCanvasDimension(w);
+    double safeH = ViewportView.sanitizeCanvasDimension(h);
     if (Math.abs(lastSizedWidth - safeW) < 0.5 && Math.abs(lastSizedHeight - safeH) < 0.5) return;
     lastSizedWidth = safeW;
     lastSizedHeight = safeH;
@@ -1563,11 +1563,11 @@ public class FileEditorTab extends BorderPane {
 
   private void applyPreviewSizing(double safeW, double safeH) {
     double previewW = safeW;
-    double previewH = sanitizeDimension(safeH * 0.6);
+    double previewH = ViewportView.sanitizeCanvasDimension(safeH * 0.6);
 
     if (isDetachedPreviewVisible() && detachedPreviewStage != null && detachedPreviewStage.getScene() != null) {
-      previewW = sanitizeDimension(detachedPreviewStage.getScene().getWidth());
-      previewH = sanitizeDimension(detachedPreviewStage.getScene().getHeight());
+      previewW = ViewportView.sanitizeCanvasDimension(detachedPreviewStage.getScene().getWidth());
+      previewH = ViewportView.sanitizeCanvasDimension(detachedPreviewStage.getScene().getHeight());
     } else if (previewModePreviewButton != null && previewModePreviewButton.isSelected()) {
       previewW = safeW;
       previewH = safeH;
@@ -1576,11 +1576,11 @@ public class FileEditorTab extends BorderPane {
       double ratio = primarySplitCodeIndex == 1 ? pos : (1.0 - pos);
       ratio = clampDivider(ratio);
       if (primarySplit.getOrientation() == Orientation.HORIZONTAL) {
-        previewW = sanitizeDimension(safeW * ratio);
+        previewW = ViewportView.sanitizeCanvasDimension(safeW * ratio);
         previewH = safeH;
       } else {
         previewW = safeW;
-        previewH = sanitizeDimension(safeH * ratio);
+        previewH = ViewportView.sanitizeCanvasDimension(safeH * ratio);
       }
     }
 
@@ -1646,14 +1646,9 @@ public class FileEditorTab extends BorderPane {
     return text.replace("\r\n", "\n").replace('\r', '\n');
   }
 
-  private static double sanitizeDimension(double value) {
-    if (!Double.isFinite(value)) return 1.0;
-    return Math.max(1.0, Math.min(8192.0, value));
-  }
-
   private double[] initialDetachedPreviewSize() {
-    double width = Math.max(640.0, sanitizeDimension(lastSizedWidth * 0.75));
-    double height = Math.max(360.0, sanitizeDimension(lastSizedHeight * 0.65));
+    double width = Math.max(640.0, ViewportView.sanitizeCanvasDimension(lastSizedWidth * 0.75));
+    double height = Math.max(360.0, ViewportView.sanitizeCanvasDimension(lastSizedHeight * 0.65));
 
     if (kind != Kind.VNS) {
       return new double[] {width, height};
@@ -1665,8 +1660,8 @@ public class FileEditorTab extends BorderPane {
     if ((width / height) > aspect) width = height * aspect;
     else height = width / aspect;
 
-    width = Math.max(640.0, sanitizeDimension(width));
-    height = Math.max(360.0, sanitizeDimension(height));
+    width = Math.max(640.0, ViewportView.sanitizeCanvasDimension(width));
+    height = Math.max(360.0, ViewportView.sanitizeCanvasDimension(height));
     return new double[] {width, height};
   }
 

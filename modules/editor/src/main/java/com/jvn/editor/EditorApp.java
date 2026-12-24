@@ -4107,7 +4107,7 @@ public class EditorApp extends Application {
       if (status != null) status.setText("No active file path to copy.");
       return;
     }
-    copyToClipboard(target.getAbsolutePath());
+    EditorDialogs.copyToClipboard(target.getAbsolutePath());
     if (status != null) status.setText("Copied path for " + ft.getDisplayName() + ".");
   }
 
@@ -4116,7 +4116,7 @@ public class EditorApp extends Application {
       if (status != null) status.setText("Project root is not available.");
       return;
     }
-    copyToClipboard(projectRoot.getAbsolutePath());
+    EditorDialogs.copyToClipboard(projectRoot.getAbsolutePath());
     if (status != null) status.setText("Copied project root path.");
   }
 
@@ -4144,12 +4144,6 @@ public class EditorApp extends Application {
     if (root == null) return null;
     File docs = new File(root, "docs");
     return docs.isDirectory() ? docs : null;
-  }
-
-  private void copyToClipboard(String text) {
-    ClipboardContent content = new ClipboardContent();
-    content.putString(text == null ? "" : text);
-    Clipboard.getSystemClipboard().setContent(content);
   }
 
   private void refreshTabDirtyIndicators() {

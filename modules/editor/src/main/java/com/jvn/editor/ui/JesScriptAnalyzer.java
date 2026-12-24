@@ -123,7 +123,7 @@ public final class JesScriptAnalyzer {
       if (name == null || name.isBlank()) continue;
       int start = matcher.start(1);
       int line = lineForOffset(source, start);
-      int column = columnForOffset(source, start);
+      int column = VnsScriptAnalyzer.columnForOffset(source, start);
       out.add(new Symbol(kind, name, start, matcher.end(1), line, column));
     }
   }
@@ -156,13 +156,6 @@ public final class JesScriptAnalyzer {
       if (source.charAt(i) == '\n') line++;
     }
     return line;
-  }
-
-  private static int columnForOffset(String source, int offset) {
-    if (source == null || source.isEmpty()) return 0;
-    int clamped = Math.max(0, Math.min(offset, source.length()));
-    int lineStart = source.lastIndexOf('\n', Math.max(0, clamped - 1));
-    return clamped - (lineStart < 0 ? 0 : lineStart + 1);
   }
 
   public record Analysis(String source,

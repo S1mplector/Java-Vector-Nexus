@@ -228,7 +228,7 @@ public class LauncherSettingsView extends BorderPane {
     EditorPreferences model = preferences == null ? EditorPreferences.defaults() : preferences.copy();
     themeCombo.setValue(themeLabel(model.getLauncherTheme()));
     editorThemeCombo.setValue(themeLabel(model.getEditorTheme()));
-    defaultTextEditorCombo.setValue(textEditorLabel(model.getDefaultTextEditor()));
+    defaultTextEditorCombo.setValue(EditorSettingsView.textEditorLabel(model.getDefaultTextEditor()));
     customTextEditorCommandField.setText(model.getCustomTextEditorCommand());
     restoreLastProjectCheck.setSelected(model.isLauncherRestoreLastProject());
     lastProjectPathField.setText(model.getLauncherLastProjectPath());
@@ -246,7 +246,7 @@ public class LauncherSettingsView extends BorderPane {
     else preferences = preferences.copy();
     preferences.setLauncherTheme(themeValue(themeCombo.getValue()));
     preferences.setEditorTheme(themeValue(editorThemeCombo.getValue()));
-    preferences.setDefaultTextEditor(textEditorValue(defaultTextEditorCombo.getValue()));
+    preferences.setDefaultTextEditor(EditorSettingsView.textEditorValue(defaultTextEditorCombo.getValue()));
     preferences.setCustomTextEditorCommand(customTextEditorCommandField.getText());
     preferences.setLauncherRestoreLastProject(restoreLastProjectCheck.isSelected());
     preferences.setLauncherLastProjectPath(lastProjectPathField.getText());
@@ -358,19 +358,5 @@ public class LauncherSettingsView extends BorderPane {
     return THEME_LABEL_LIGHT.equals(label)
         ? EditorPreferences.LAUNCHER_THEME_LIGHT
         : EditorPreferences.LAUNCHER_THEME_DARK;
-  }
-
-  private static String textEditorLabel(String value) {
-    return switch (EditorPreferences.normalizeTextEditor(value)) {
-      case EditorPreferences.TEXT_EDITOR_SYSTEM -> TEXT_EDITOR_LABEL_SYSTEM;
-      case EditorPreferences.TEXT_EDITOR_CUSTOM -> TEXT_EDITOR_LABEL_CUSTOM;
-      default -> TEXT_EDITOR_LABEL_JVN;
-    };
-  }
-
-  private static String textEditorValue(String label) {
-    if (TEXT_EDITOR_LABEL_SYSTEM.equals(label)) return EditorPreferences.TEXT_EDITOR_SYSTEM;
-    if (TEXT_EDITOR_LABEL_CUSTOM.equals(label)) return EditorPreferences.TEXT_EDITOR_CUSTOM;
-    return EditorPreferences.TEXT_EDITOR_JVN;
   }
 }

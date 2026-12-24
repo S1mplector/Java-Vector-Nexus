@@ -2689,7 +2689,7 @@ button then opens it in the editor."""));
     double pivotY = 1.0;
     boolean hasPivot = false;
     while (!spec.isBlank()) {
-      int split = firstWhitespaceIndex(spec);
+      int split = LayeredCharacterProjectCatalog.firstWhitespaceIndex(spec);
       String token = split < 0 ? spec : spec.substring(0, split);
       String lower = token.toLowerCase(Locale.ROOT);
       String value = optionValue(token);
@@ -2777,14 +2777,6 @@ button then opens it in the editor."""));
       }
     }
     return null;
-  }
-
-  private static int firstWhitespaceIndex(String value) {
-    if (value == null) return -1;
-    for (int i = 0; i < value.length(); i++) {
-      if (Character.isWhitespace(value.charAt(i))) return i;
-    }
-    return -1;
   }
 
   private static String optionValue(String token) {

@@ -426,7 +426,7 @@ public final class LayeredCharacterProjectCatalog {
     return List.copyOf(out);
   }
 
-  private static String stripLeadingGroupOptions(String rawSpec) {
+  public static String stripLeadingGroupOptions(String rawSpec) {
     String spec = rawSpec == null ? "" : rawSpec.trim();
     while (!spec.isBlank()) {
       int split = firstWhitespaceIndex(spec);
@@ -446,7 +446,7 @@ public final class LayeredCharacterProjectCatalog {
     return spec;
   }
 
-  private static int firstWhitespaceIndex(String value) {
+  public static int firstWhitespaceIndex(String value) {
     if (value == null) return -1;
     for (int i = 0; i < value.length(); i++) {
       if (Character.isWhitespace(value.charAt(i))) return i;

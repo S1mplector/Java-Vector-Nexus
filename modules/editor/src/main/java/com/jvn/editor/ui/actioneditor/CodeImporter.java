@@ -464,7 +464,7 @@ public class CodeImporter {
         static ConstraintMeta from(Map<String, String> attrs) {
             String target = decode(attrs.get("target"));
             String source = decode(attrs.get("source"));
-            Constraint.Type type = parseConstraintType(decode(attrs.get("type")));
+            Constraint.Type type = PuppeteerRigStore.parseConstraintType(decode(attrs.get("type")));
             if (target.isBlank() || source.isBlank() || type == null) return null;
             return new ConstraintMeta(
                 target,
@@ -692,14 +692,5 @@ public class CodeImporter {
             if (property.getCode().equals(code)) return property;
         }
         return null;
-    }
-
-    private static Constraint.Type parseConstraintType(String raw) {
-        if (raw == null || raw.isBlank()) return null;
-        try {
-            return Constraint.Type.valueOf(raw.trim().toUpperCase(java.util.Locale.ROOT));
-        } catch (IllegalArgumentException ex) {
-            return null;
-        }
     }
 }

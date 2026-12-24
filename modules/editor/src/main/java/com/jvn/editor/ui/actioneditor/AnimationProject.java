@@ -298,8 +298,8 @@ public class AnimationProject {
     public double getLoopEndMs() { return loopEndMs; }
     public boolean hasLoopRegion() { return loopStartMs >= 0 && loopEndMs > loopStartMs; }
     public void setLoopRegion(double startMs, double endMs) {
-        this.loopStartMs = sanitizeNonNegativeFinite(startMs, 0.0);
-        this.loopEndMs = sanitizeNonNegativeFinite(endMs, this.loopStartMs + 1.0);
+        this.loopStartMs = Keyframe.sanitizeNonNegativeFinite(startMs, 0.0);
+        this.loopEndMs = Keyframe.sanitizeNonNegativeFinite(endMs, this.loopStartMs + 1.0);
         normalizeLoopRegion();
     }
     public void clearLoopRegion() {
@@ -2091,11 +2091,6 @@ public class AnimationProject {
     private static double sanitizeDuration(double value) {
         if (!Double.isFinite(value)) return MIN_DURATION_MS;
         return Math.max(MIN_DURATION_MS, value);
-    }
-
-    private static double sanitizeNonNegativeFinite(double value, double fallback) {
-        if (!Double.isFinite(value)) return fallback;
-        return Math.max(0.0, value);
     }
 
     private static double clamp01(double value) {

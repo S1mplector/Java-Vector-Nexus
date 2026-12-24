@@ -535,7 +535,7 @@ public class GraphEditorPanel extends Pane {
                 List<Keyframe> kfs = new ArrayList<>(track.getKeyframes(prop));
                 kfs.sort(Comparator.comparingDouble(Keyframe::getTimeMs));
 
-                Color c = trackColorFor(prop);
+                Color c = TimelinePanel.trackColorFor(prop);
                 gc.setStroke(isSelProp ? c : c.deriveColor(0, 0.7, 0.85, 0.35));
                 gc.setLineWidth(isSelProp ? 2.0 : 1.0);
                 gc.setLineDashes((double[]) null);
@@ -586,7 +586,7 @@ public class GraphEditorPanel extends Pane {
                 if (pass == 0 && isSelProp) continue;
                 if (pass == 1 && !isSelProp) continue;
 
-                Color c = trackColorFor(prop);
+                Color c = TimelinePanel.trackColorFor(prop);
                 for (Keyframe kf : track.getKeyframes(prop)) {
                     double kx = timeToX(kf.getTimeMs());
                     double ky = valueToY(kf.getValue());
@@ -654,7 +654,7 @@ public class GraphEditorPanel extends Pane {
         for (PropertyType prop : props) {
             if (py > h - 6) break;
             boolean active = prop == selectedProperty;
-            Color c = trackColorFor(prop);
+            Color c = TimelinePanel.trackColorFor(prop);
 
             gc.setFill(active ? c : c.deriveColor(0, 1, 1, 0.5));
             gc.fillOval(8, py - 6, 7, 7);
@@ -722,24 +722,4 @@ public class GraphEditorPanel extends Pane {
     }
 
     // Mirrors TimelinePanel.trackColorFor — kept local to avoid coupling
-    private static Color trackColorFor(PropertyType prop) {
-        return switch (prop) {
-            case X, Y                          -> Color.web("#4da3ff");
-            case Z                             -> Color.web("#8bc4ff");
-            case PIVOT_X, PIVOT_Y              -> Color.web("#f7d07a");
-            case ROTATION                      -> Color.web("#c77dff");
-            case SCALE_X, SCALE_Y, MIRROR_X    -> Color.web("#58d68d");
-            case ALPHA                         -> Color.web("#f38ba8");
-            case VISIBILITY                    -> Color.web("#f5e663");
-            case MATRIX_MXX, MATRIX_MXY,
-                 MATRIX_MYX, MATRIX_MYY,
-                 MATRIX_TX, MATRIX_TY          -> Color.web("#7ec8e3");
-            case BLUR                          -> Color.web("#9aa7ff");
-            case BRIGHTNESS                    -> Color.web("#ffd166");
-            case CAMERA_X, CAMERA_Y,
-                 CAMERA_ZOOM, CAMERA_DOF_FOCUS,
-                 CAMERA_DOF_STRENGTH,
-                 CAMERA_DOF_MAX_BLUR           -> Color.web("#ff8c42");
-        };
-    }
 }

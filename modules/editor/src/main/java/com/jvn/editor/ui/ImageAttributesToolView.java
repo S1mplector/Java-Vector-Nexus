@@ -54,8 +54,6 @@ import javafx.scene.control.TitledPane;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.WritableImage;
-import javafx.scene.input.Clipboard;
-import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
@@ -890,7 +888,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
       status("Shortform is empty.");
       return;
     }
-    copy(expression.trim());
+    EditorDialogs.copyToClipboard(expression.trim());
     status("Copied shortform: " + key);
   }
 
@@ -1001,7 +999,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
   private void copyExport() {
     String format = exportFormatBox.getValue();
     String payload = buildExportPayload(format);
-    copy(payload);
+    EditorDialogs.copyToClipboard(payload);
     status("Copied export payload.");
   }
 
@@ -1661,12 +1659,6 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
   }
 
 
-
-  private void copy(String text) {
-    ClipboardContent content = new ClipboardContent();
-    content.putString(text == null ? "" : text);
-    Clipboard.getSystemClipboard().setContent(content);
-  }
 
   private void status(String message) {
     statusLabel.setText(message == null ? "" : message);

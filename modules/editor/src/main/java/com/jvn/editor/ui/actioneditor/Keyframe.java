@@ -73,7 +73,7 @@ public class Keyframe implements Comparable<Keyframe> {
         return Double.isFinite(value) ? value : fallback;
     }
 
-    private static double sanitizeNonNegativeFinite(double value, double fallback) {
+    static double sanitizeNonNegativeFinite(double value, double fallback) {
         if (!Double.isFinite(value)) return fallback;
         return Math.max(0.0, value);
     }
