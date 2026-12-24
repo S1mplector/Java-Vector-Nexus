@@ -148,6 +148,9 @@ public class Engine implements AutoCloseable {
   /** Global time multiplier applied after clamping and smoothing. Clamped to [0, 10]. */
   private double timeScale = 1.0;
 
+  /** Fraction of a millisecond left over from time scaling, carried into the next frame. */
+  private double timeScaleRemainderMs = 0.0;
+
   /**
    * Interpolation alpha for rendering.
    * When using a fixed timestep, this is the fraction of a fixed step
@@ -513,6 +516,7 @@ public class Engine implements AutoCloseable {
   public void setTimeScale(double scale) {
     if (Double.isNaN(scale) || Double.isInfinite(scale) || scale < 0) scale = 0;
     if (scale > 10.0) scale = 10.0;
+    if (this.timeScale != scale) timeScaleRemainderMs = 0.0;
     this.timeScale = scale;
   }
 
@@ -599,11 +603,15 @@ public class Engine implements AutoCloseable {
   private long applyTimeScale(long deltaMs) {
     if (timeScale == 1.0) return deltaMs;
     if (timeScale == 0.0) return 0;
-    return Math.round(deltaMs * timeScale);
+    double scaled = deltaMs * timeScale + timeScaleRemainderMs;
+    long whole = (long) Math.floor(scaled);
+    timeScaleRemainderMs = scaled - whole;
+    return whole;
   }
 
   private void resetFrameTiming() {
     smoothedDeltaMs = -1.0;
+    timeScaleRemainderMs = 0.0;
     accumulatorMs = 0;
     interpolationAlpha = 0.0;
   }

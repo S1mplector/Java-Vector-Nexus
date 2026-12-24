@@ -628,11 +628,11 @@ public class VnScene implements Scene {
 
     textRevealTimer += deltaMs;
     if (textRevealTimer >= textSpeed) {
-      state.incrementTextReveal(1);
-      if (state.getTextRevealProgress() > textLength) {
-        state.setTextRevealProgress(textLength);
-      }
-      textRevealTimer = 0;
+      // Reveal every character that is due, carrying leftover time so speed ignores frame rate.
+      long due = state.getTextRevealProgress() + textRevealTimer / textSpeed;
+      int stop = nextDialogueControlPositionOrEnd(textLength);
+      state.setTextRevealProgress((int) Math.min(due, stop));
+      textRevealTimer = due >= stop ? 0 : textRevealTimer % textSpeed;
     }
   }
 
