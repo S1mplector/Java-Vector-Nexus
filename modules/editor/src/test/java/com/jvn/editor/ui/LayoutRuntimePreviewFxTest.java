@@ -12,6 +12,7 @@ import com.jvn.fx.testkit.FxToolkitExtension;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
+import javafx.scene.paint.Color;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
@@ -45,6 +46,9 @@ class LayoutRuntimePreviewFxTest {
       var profile = MenuProfileLoader.load(assets);
       var renderer = new MenuRenderer(game.getGraphicsContext2D(), MenuTheme.fromAssets(assets, profile));
       try (var preview = new LayoutRuntimePreview(screen.toFile(), project.toFile(), Kind.MENU_SCREEN)) {
+        // The launcher and the preview both paint black first. Without it, a soft edge pixel shows the snapshot's white.
+        game.getGraphicsContext2D().setFill(Color.BLACK);
+        game.getGraphicsContext2D().fillRect(0, 0, 480, 270);
         renderer.setProjectRoot(project.toFile());
         renderer.renderMainMenu(new MainMenuScene(null, null,
             new VnSaveManager(project.resolve("test-saves").toString()), null, null, "main", profile), 480, 270);
