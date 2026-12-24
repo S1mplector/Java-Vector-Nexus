@@ -303,7 +303,7 @@ public class LoadMenuScene implements Scene {
           : menuScreen.defaultStyleId();
       return menuProfile.style(styleId);
     }
-    MenuStyleSpec slotStyle = styleForItemId("save_slot", "slot", "entry");
+    MenuStyleSpec slotStyle = MenuItemLookup.styleForItemId(menuProfile, menuScreen, "save_slot", "slot", "entry");
     if (slotStyle != null) return slotStyle;
     if (!menuScreen.items().isEmpty()) {
       var repeated = menuScreen.items().get(Math.floorMod(idx, menuScreen.items().size()));
@@ -357,7 +357,7 @@ public class LoadMenuScene implements Scene {
   }
 
   public MenuActionSpec getSelectedAction() {
-    MenuActionSpec action = actionForItemId("save_slot", "slot", "entry");
+    MenuActionSpec action = MenuItemLookup.actionForItemId(menuScreen, "save_slot", "slot", "entry");
     return action != null ? action : new MenuActionSpec(MenuActionType.LOAD_MENU, null);
   }
 
@@ -366,7 +366,7 @@ public class LoadMenuScene implements Scene {
     if (idx < menuScreen.items().size()) {
       return menuScreen.items().get(idx);
     }
-    MenuItemSpec template = itemForItemId("save_slot", "slot", "entry");
+    MenuItemSpec template = MenuItemLookup.itemForItemId(menuScreen, "save_slot", "slot", "entry");
     if (template != null) return template;
     if (!menuScreen.items().isEmpty()) {
       return menuScreen.items().get(Math.floorMod(idx, menuScreen.items().size()));
@@ -684,47 +684,6 @@ public class LoadMenuScene implements Scene {
 
   @Override
   public void update(long deltaMs) { }
-
-  private MenuStyleSpec styleForItemId(String... ids) {
-    if (ids == null || ids.length == 0) return null;
-    for (String id : ids) {
-      if (id == null || id.isBlank()) continue;
-      for (MenuItemSpec item : menuScreen.items()) {
-        if (item != null && id.equalsIgnoreCase(item.id())) {
-          if (item.styleId() != null && !item.styleId().isBlank()) {
-            return menuProfile.style(item.styleId());
-          }
-        }
-      }
-    }
-    return null;
-  }
-
-  private MenuActionSpec actionForItemId(String... ids) {
-    if (ids == null || ids.length == 0) return null;
-    for (String id : ids) {
-      if (id == null || id.isBlank()) continue;
-      for (MenuItemSpec item : menuScreen.items()) {
-        if (item != null && id.equalsIgnoreCase(item.id())) {
-          return item.action();
-        }
-      }
-    }
-    return null;
-  }
-
-  private MenuItemSpec itemForItemId(String... ids) {
-    if (ids == null || ids.length == 0) return null;
-    for (String id : ids) {
-      if (id == null || id.isBlank()) continue;
-      for (MenuItemSpec item : menuScreen.items()) {
-        if (item != null && id.equalsIgnoreCase(item.id())) {
-          return item;
-        }
-      }
-    }
-    return null;
-  }
 
   private static String normalizeScriptName(String scriptName) {
     return VnEntryScriptResolver.normalizeScriptKey(scriptName);

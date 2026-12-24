@@ -125,10 +125,10 @@ public class SaveMenuScene implements Scene {
   public MenuStyleSpec getStyleForIndex(int idx) {
     String styleId = menuScreen.defaultStyleId();
     if (idx == 0) {
-      MenuStyleSpec s = styleForItemId("new_save", "new_slot", "new");
+      MenuStyleSpec s = MenuItemLookup.styleForItemId(menuProfile, menuScreen, "new_save", "new_slot", "new");
       if (s != null) return s;
     } else {
-      MenuStyleSpec s = styleForItemId("save_slot", "slot", "entry");
+      MenuStyleSpec s = MenuItemLookup.styleForItemId(menuProfile, menuScreen, "save_slot", "slot", "entry");
       if (s != null) return s;
     }
     if (idx >= 0 && idx < menuScreen.items().size()) {
@@ -164,9 +164,9 @@ public class SaveMenuScene implements Scene {
   public MenuActionSpec getSelectedAction() {
     MenuActionSpec action;
     if (isNewItemSelected()) {
-      action = actionForItemId("new_save", "new_slot", "new");
+      action = MenuItemLookup.actionForItemId(menuScreen, "new_save", "new_slot", "new");
     } else {
-      action = actionForItemId("save_slot", "slot", "entry");
+      action = MenuItemLookup.actionForItemId(menuScreen, "save_slot", "slot", "entry");
     }
     return action != null ? action : new MenuActionSpec(MenuActionType.SAVE_MENU, null);
   }
@@ -174,10 +174,10 @@ public class SaveMenuScene implements Scene {
   public MenuItemSpec getMenuItemSpec(int idx) {
     if (idx < 0) return null;
     if (idx == 0) {
-      MenuItemSpec newSlot = itemForItemId("new_save", "new_slot", "new");
+      MenuItemSpec newSlot = MenuItemLookup.itemForItemId(menuScreen, "new_save", "new_slot", "new");
       if (newSlot != null) return newSlot;
     } else {
-      MenuItemSpec saveSlot = itemForItemId("save_slot", "slot", "entry");
+      MenuItemSpec saveSlot = MenuItemLookup.itemForItemId(menuScreen, "save_slot", "slot", "entry");
       if (saveSlot != null) return saveSlot;
     }
     if (idx < menuScreen.items().size()) {
@@ -456,21 +456,6 @@ public class SaveMenuScene implements Scene {
     return currentVnScene != null ? currentVnScene.getAudioFacade() : null;
   }
 
-  private MenuStyleSpec styleForItemId(String... ids) {
-    if (ids == null || ids.length == 0) return null;
-    for (String id : ids) {
-      if (id == null || id.isBlank()) continue;
-      for (MenuItemSpec item : menuScreen.items()) {
-        if (item != null && id.equalsIgnoreCase(item.id())) {
-          if (item.styleId() != null && !item.styleId().isBlank()) {
-            return menuProfile.style(item.styleId());
-          }
-        }
-      }
-    }
-    return null;
-  }
-
   private String labelForItemId(String... ids) {
     if (ids == null || ids.length == 0) return null;
     for (String id : ids) {
@@ -479,32 +464,6 @@ public class SaveMenuScene implements Scene {
         if (item != null && id.equalsIgnoreCase(item.id())) {
           String label = resolveDisplayText(item.label());
           if (label != null && !label.isBlank()) return label;
-        }
-      }
-    }
-    return null;
-  }
-
-  private MenuActionSpec actionForItemId(String... ids) {
-    if (ids == null || ids.length == 0) return null;
-    for (String id : ids) {
-      if (id == null || id.isBlank()) continue;
-      for (MenuItemSpec item : menuScreen.items()) {
-        if (item != null && id.equalsIgnoreCase(item.id())) {
-          return item.action();
-        }
-      }
-    }
-    return null;
-  }
-
-  private MenuItemSpec itemForItemId(String... ids) {
-    if (ids == null || ids.length == 0) return null;
-    for (String id : ids) {
-      if (id == null || id.isBlank()) continue;
-      for (MenuItemSpec item : menuScreen.items()) {
-        if (item != null && id.equalsIgnoreCase(item.id())) {
-          return item;
         }
       }
     }

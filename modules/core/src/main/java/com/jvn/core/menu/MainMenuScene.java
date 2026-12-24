@@ -392,15 +392,7 @@ public class MainMenuScene implements Scene {
   }
 
   private int firstSelectableIndex(int fallback) {
-    int count = getItemCount();
-    if (count <= 0) return 0;
-    int start = Math.max(0, Math.min(fallback, count - 1));
-    if (isItemEnabled(start)) return start;
-    for (int i = 1; i <= count; i++) {
-      int idx = (start + i) % count;
-      if (isItemEnabled(idx)) return idx;
-    }
-    return start;
+    return MenuItemLookup.firstSelectableIndex(getItemCount(), fallback, this::isItemEnabled);
   }
 
   private int nextSelectable(int from, int dir) {
