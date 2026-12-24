@@ -595,7 +595,7 @@ public class ViewportView extends StackPane {
     return 0;
   }
 
-  private static double sanitizeCanvasDimension(double value) {
+  static double sanitizeCanvasDimension(double value) {
     if (!Double.isFinite(value)) return 1.0;
     return Math.max(1.0, Math.min(8192.0, value));
   }

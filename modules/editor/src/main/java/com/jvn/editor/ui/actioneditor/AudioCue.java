@@ -9,13 +9,13 @@ public class AudioCue implements Comparable<AudioCue> {
     private double fadeDurationMs = 0;
 
     public AudioCue(double timeMs, String audioFile, String channel) {
-        this.timeMs = sanitizeNonNegativeFinite(timeMs, 0.0);
+        this.timeMs = Keyframe.sanitizeNonNegativeFinite(timeMs, 0.0);
         this.audioFile = normalizeText(audioFile);
         this.channel = normalizeChannel(channel);
     }
 
     public double getTimeMs() { return timeMs; }
-    public void setTimeMs(double timeMs) { this.timeMs = sanitizeNonNegativeFinite(timeMs, this.timeMs); }
+    public void setTimeMs(double timeMs) { this.timeMs = Keyframe.sanitizeNonNegativeFinite(timeMs, this.timeMs); }
 
     public String getAudioFile() { return audioFile; }
     public void setAudioFile(String audioFile) { this.audioFile = normalizeText(audioFile); }
@@ -31,7 +31,7 @@ public class AudioCue implements Comparable<AudioCue> {
 
     public double getFadeDurationMs() { return fadeDurationMs; }
     public void setFadeDurationMs(double fadeDurationMs) {
-        this.fadeDurationMs = sanitizeNonNegativeFinite(fadeDurationMs, this.fadeDurationMs);
+        this.fadeDurationMs = Keyframe.sanitizeNonNegativeFinite(fadeDurationMs, this.fadeDurationMs);
     }
 
     public AudioCue copy() {
@@ -59,11 +59,6 @@ public class AudioCue implements Comparable<AudioCue> {
     private static String normalizeChannel(String channel) {
         String normalized = normalizeText(channel);
         return normalized.isBlank() ? "sound" : normalized;
-    }
-
-    private static double sanitizeNonNegativeFinite(double value, double fallback) {
-        if (!Double.isFinite(value)) return fallback;
-        return Math.max(0.0, value);
     }
 
     private static double clamp01Finite(double value, double fallback) {

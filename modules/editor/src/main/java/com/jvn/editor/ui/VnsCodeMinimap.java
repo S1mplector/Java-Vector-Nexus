@@ -175,7 +175,7 @@ public final class VnsCodeMinimap extends StackPane {
     }
   }
 
-  private static String formatDuration(double durationMs) {
+  static String formatDuration(double durationMs) {
     if (durationMs < 1000.0) {
       return String.format(Locale.ROOT, "%.0f ms", durationMs);
     }

@@ -1,5 +1,7 @@
 package com.jvn.core.menu;
 
+import static com.jvn.core.menu.MenuSceneText.resolveDisplayText;
+
 import com.jvn.core.engine.Engine;
 import com.jvn.core.localization.Localization;
 import com.jvn.core.menu.config.MenuItemSpec;
@@ -130,13 +132,6 @@ public class HistoryMenuScene implements Scene {
 
   @Override
   public void update(long deltaMs) {
-  }
-
-  private static String resolveDisplayText(String raw) {
-    if (raw == null) return null;
-    String value = raw.trim();
-    if (value.isEmpty()) return "";
-    return Localization.translateText(raw);
   }
 
   private static double resolveCoordinate(double value, double total) {

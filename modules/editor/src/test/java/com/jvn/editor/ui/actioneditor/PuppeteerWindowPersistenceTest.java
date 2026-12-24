@@ -18,7 +18,7 @@ class PuppeteerWindowPersistenceTest {
         Files.createDirectories(timeline.getParent());
         Files.writeString(timeline, "timeline {\n  wait 100\n}\n");
 
-        Path backup = PuppeteerWindow.backupExistingTimelineFile(timeline);
+        Path backup = PuppeteerPersistenceCoordinator.backupExistingTimelineFile(timeline);
 
         assertNotNull(backup);
         assertEquals(timeline.getParent().resolve(".backups").resolve("intro.jes.bak"), backup);
@@ -27,6 +27,6 @@ class PuppeteerWindowPersistenceTest {
 
     @Test
     void backupExistingTimelineFileSkipsMissingFiles(@TempDir Path tempDir) throws Exception {
-        assertNull(PuppeteerWindow.backupExistingTimelineFile(tempDir.resolve("missing.jes")));
+        assertNull(PuppeteerPersistenceCoordinator.backupExistingTimelineFile(tempDir.resolve("missing.jes")));
     }
 }

@@ -1,5 +1,7 @@
 package com.jvn.editor.ui;
 
+import static com.jvn.editor.ui.IconShapes.line;
+
 import javafx.scene.CacheHint;
 import javafx.scene.Group;
 import javafx.scene.effect.DropShadow;
@@ -12,7 +14,6 @@ import javafx.scene.paint.RadialGradient;
 import javafx.scene.paint.Stop;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Line;
-import javafx.scene.shape.StrokeLineCap;
 
 /** Compact Windows 7 glass-and-chrome add-tab control. */
 public final class NewTabIcon extends StackPane {
@@ -37,10 +38,10 @@ public final class NewTabIcon extends StackPane {
     glass.setStroke(Color.web("#dffff0"));
     glass.setStrokeWidth(0.65);
     glass.setEffect(new InnerShadow(1.3, 0, 0.7, Color.rgb(4, 54, 23, 0.72)));
-    Line plusShadowH = plusLine(7.2, 12.6, 16.8, 12.6, Color.rgb(4, 55, 24, 0.8), 3.0);
-    Line plusShadowV = plusLine(12, 7.8, 12, 17.4, Color.rgb(4, 55, 24, 0.8), 3.0);
-    Line plusH = plusLine(7.2, 12, 16.8, 12, Color.WHITE, 1.75);
-    Line plusV = plusLine(12, 7.2, 12, 16.8, Color.WHITE, 1.75);
+    Line plusShadowH = line(7.2, 12.6, 16.8, 12.6, Color.rgb(4, 55, 24, 0.8), 3.0);
+    Line plusShadowV = line(12, 7.8, 12, 17.4, Color.rgb(4, 55, 24, 0.8), 3.0);
+    Line plusH = line(7.2, 12, 16.8, 12, Color.WHITE, 1.75);
+    Line plusV = line(12, 7.2, 12, 16.8, Color.WHITE, 1.75);
 
     Group artwork = new Group(chrome, glass, plusShadowH, plusShadowV, plusH, plusV);
     artwork.setScaleX(scale);
@@ -68,14 +69,5 @@ public final class NewTabIcon extends StackPane {
 
   public double iconSize() {
     return iconSize;
-  }
-
-  private static Line plusLine(double x1, double y1, double x2, double y2,
-      Color color, double width) {
-    Line line = new Line(x1, y1, x2, y2);
-    line.setStroke(color);
-    line.setStrokeWidth(width);
-    line.setStrokeLineCap(StrokeLineCap.ROUND);
-    return line;
   }
 }

@@ -1,5 +1,11 @@
 package com.jvn.editor;
 
+import static com.jvn.editor.StartupSupport.readGradleWrapperVersion;
+import static com.jvn.editor.StartupSupport.normalizeRuntimeScriptPath;
+import static com.jvn.editor.StartupSupport.quoteCliArg;
+import static com.jvn.editor.StartupSupport.startupLogLine;
+import static com.jvn.editor.StartupSupport.startupSleep;
+
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -16,7 +22,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -305,7 +310,6 @@ public class EditorApp extends Application {
   private static final long STARTUP_STEP_DELAY_MS = StartupSplashOverlay.minimumStepMillis(16);
   private static final boolean STRICT_STARTUP_GRADLE_CHECK =
       Boolean.getBoolean("jvn.editor.strictStartupGradleCheck");
-  private static final DateTimeFormatter STARTUP_TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss");
   private static final Pattern STARTUP_PROCESS_NOISE = Pattern.compile(
       "^(> Task |> Configure |BUILD SUCCESSFUL|Deprecated Gradle|\\d+ actionable|To honour the JVM|Daemon will be stopped|\\s*$)");
   private static final int STARTUP_COMMAND_TAIL_LINES = 14;
@@ -756,15 +760,6 @@ public class EditorApp extends Application {
     status.setText("Launching runtime: " + root.getName());
   }
 
-  private String normalizeRuntimeScriptPath(String entryVns) {
-    if (entryVns == null || entryVns.isBlank()) return null;
-    String script = entryVns.trim().replace('\\', '/');
-    if (script.startsWith("./")) script = script.substring(2);
-    if (script.startsWith("game/scripts/")) script = script.substring("game/scripts/".length());
-    if (script.startsWith("scripts/")) script = script.substring("scripts/".length());
-    return script.isBlank() ? null : script;
-  }
-
   static String cleanStartupPathValue(String raw) {
     if (raw == null) return "";
     if (raw.isBlank()) return "";
@@ -793,14 +788,6 @@ public class EditorApp extends Application {
       if (!Character.isWhitespace(value.charAt(i))) return i;
     }
     return -1;
-  }
-
-  private String quoteCliArg(String raw) {
-    String value = raw == null ? "" : raw;
-    if (value.isEmpty() || value.contains(" ")) {
-      return "'" + value + "'";
-    }
-    return value;
   }
 
   private File resolveWorkspaceRoot() {
@@ -1177,22 +1164,6 @@ public class EditorApp extends Application {
     };
   }
 
-  private static String startupLogLine(String level, String category, String detail) {
-    String time = LocalTime.now().format(STARTUP_TIME_FORMAT);
-    String lv = level == null ? "INFO" : level.trim().toUpperCase(Locale.ROOT);
-    String cat = category == null ? "Startup" : category.trim();
-    String msg = detail == null ? "" : detail.trim();
-    return "[" + time + "] [" + lv + "] " + cat + " - " + msg;
-  }
-
-  private static void startupSleep(long millis) {
-    try {
-      Thread.sleep(Math.max(0L, millis));
-    } catch (InterruptedException ex) {
-      Thread.currentThread().interrupt();
-    }
-  }
-
   private static void logSplash(StartupSplashOverlay splash, String level, String category, String detail) {
     if (splash == null) return;
     splash.appendLog(startupLogLine(level, category, detail));
@@ -1320,23 +1291,6 @@ public class EditorApp extends Application {
       return props.getProperty(key);
     } catch (Exception ignore) {
       return null;
-    }
-  }
-
-  private String readGradleWrapperVersion(Path wrapperProps) {
-    Properties props = new Properties();
-    try (InputStream in = Files.newInputStream(wrapperProps)) {
-      props.load(in);
-      String distributionUrl = props.getProperty("distributionUrl", "");
-      int gradleIndex = distributionUrl.indexOf("gradle-");
-      int zipIndex = distributionUrl.indexOf(".zip");
-      if (gradleIndex < 0 || zipIndex <= gradleIndex) return "unknown";
-      String version = distributionUrl.substring(gradleIndex + "gradle-".length(), zipIndex);
-      if (version.endsWith("-bin")) version = version.substring(0, version.length() - 4);
-      if (version.endsWith("-all")) version = version.substring(0, version.length() - 4);
-      return version;
-    } catch (Exception ignore) {
-      return "unknown";
     }
   }
 
@@ -4059,7 +4013,7 @@ public class EditorApp extends Application {
       if (status != null) status.setText("No active file path to copy.");
       return;
     }
-    copyToClipboard(target.getAbsolutePath());
+    EditorDialogs.copyToClipboard(target.getAbsolutePath());
     if (status != null) status.setText("Copied path for " + ft.getDisplayName() + ".");
   }
 
@@ -4068,7 +4022,7 @@ public class EditorApp extends Application {
       if (status != null) status.setText("Project root is not available.");
       return;
     }
-    copyToClipboard(projectRoot.getAbsolutePath());
+    EditorDialogs.copyToClipboard(projectRoot.getAbsolutePath());
     if (status != null) status.setText("Copied project root path.");
   }
 
@@ -4096,12 +4050,6 @@ public class EditorApp extends Application {
     if (root == null) return null;
     File docs = new File(root, "docs");
     return docs.isDirectory() ? docs : null;
-  }
-
-  private void copyToClipboard(String text) {
-    ClipboardContent content = new ClipboardContent();
-    content.putString(text == null ? "" : text);
-    Clipboard.getSystemClipboard().setContent(content);
   }
 
   private void refreshTabDirtyIndicators() {

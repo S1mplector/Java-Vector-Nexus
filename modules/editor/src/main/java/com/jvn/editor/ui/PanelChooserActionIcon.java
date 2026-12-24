@@ -1,5 +1,7 @@
 package com.jvn.editor.ui;
 
+import static com.jvn.editor.ui.IconShapes.roundedPath;
+
 import javafx.scene.CacheHint;
 import javafx.scene.Group;
 import javafx.scene.control.ButtonBase;
@@ -13,8 +15,6 @@ import javafx.scene.paint.RadialGradient;
 import javafx.scene.paint.Stop;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.SVGPath;
-import javafx.scene.shape.StrokeLineCap;
-import javafx.scene.shape.StrokeLineJoin;
 
 /** Compact Windows 7-style vector artwork for the New Panel action buttons. */
 public final class PanelChooserActionIcon extends Pane {
@@ -145,24 +145,16 @@ public final class PanelChooserActionIcon extends Pane {
   }
 
   private static SVGPath filled(String content, javafx.scene.paint.Paint fill) {
-    SVGPath path = path(content);
+    SVGPath path = roundedPath(content);
     path.setFill(fill);
     return path;
   }
 
   private static SVGPath stroked(String content, javafx.scene.paint.Paint stroke, double width) {
-    SVGPath path = path(content);
+    SVGPath path = roundedPath(content);
     path.setFill(Color.TRANSPARENT);
     path.setStroke(stroke);
     path.setStrokeWidth(width);
-    return path;
-  }
-
-  private static SVGPath path(String content) {
-    SVGPath path = new SVGPath();
-    path.setContent(content);
-    path.setStrokeLineCap(StrokeLineCap.ROUND);
-    path.setStrokeLineJoin(StrokeLineJoin.ROUND);
     return path;
   }
 }

@@ -1,5 +1,9 @@
 package com.jvn.core.phone;
 
+import static com.jvn.core.phone.VnPhoneValues.splitPipe;
+import static com.jvn.core.phone.VnPhoneValues.parseInt;
+import static com.jvn.core.phone.VnPhoneValues.parseBoolean;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -273,7 +277,7 @@ public final class VnPhonePropertiesCodec {
         String asset = props.getProperty(messagePrefix + "asset");
         String caption = props.getProperty(messagePrefix + "caption");
         String duration = props.getProperty(messagePrefix + "duration");
-        List<String> options = parsePipeList(props.getProperty(messagePrefix + "options"));
+        List<String> options = splitPipe(props.getProperty(messagePrefix + "options"));
         boolean emptyTextPayload = (senderId == null || senderId.isBlank())
             && (text == null || text.isBlank())
             && (asset == null || asset.isBlank())
@@ -527,18 +531,6 @@ public final class VnPhonePropertiesCodec {
     return values;
   }
 
-  private static List<String> parsePipeList(String raw) {
-    List<String> values = new ArrayList<>();
-    if (raw == null || raw.isBlank()) return values;
-    for (String token : raw.split("\\|")) {
-      String normalized = token == null ? null : token.trim();
-      if (normalized != null && !normalized.isEmpty()) {
-        values.add(normalized);
-      }
-    }
-    return values;
-  }
-
   private static String joinPipeList(List<String> values) {
     if (values == null || values.isEmpty()) return null;
     List<String> normalized = new ArrayList<>();
@@ -572,25 +564,6 @@ public final class VnPhonePropertiesCodec {
       if (messageId != null && !messageId.isBlank()) ids.add(messageId.trim());
     }
     return new ArrayList<>(ids);
-  }
-
-  private static boolean parseBoolean(String token, boolean fallback) {
-    if (token == null || token.isBlank()) return fallback;
-    return switch (token.trim().toLowerCase(Locale.ROOT)) {
-      case "true", "1", "yes", "on" -> true;
-      case "false", "0", "no", "off" -> false;
-      default -> fallback;
-    };
-  }
-
-  private static int parseInt(String token, int fallback) {
-    if (token == null || token.isBlank()) return fallback;
-    try {
-      return Integer.parseInt(token.trim());
-    } catch (NumberFormatException ignored) {
-// reason: malformed numeric text input; caller uses fallback value
-      return fallback;
-    }
   }
 
   private static String firstNonBlank(String... values) {

@@ -1,5 +1,9 @@
 package com.jvn.core.menu;
 
+import static com.jvn.core.menu.MenuSceneText.resolveDisplayText;
+import static com.jvn.core.menu.MenuSceneText.normalize;
+import static com.jvn.core.menu.MenuSceneText.summarizeRpgState;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -618,16 +622,6 @@ public class LoadMenuScene implements Scene {
     }
   }
 
-  private String summarizeRpgState(Object rpg) {
-    if (rpg instanceof com.jvn.core.rpg.RpgState state) {
-      int party = state.getActors().size();
-      double totalHp = state.getActors().values().stream().mapToDouble(com.jvn.core.rpg.RpgStats::getHp).sum();
-      double totalMax = state.getActors().values().stream().mapToDouble(com.jvn.core.rpg.RpgStats::getMaxHp).sum();
-      return "Party " + party + " • HP " + Math.round(totalHp) + "/" + Math.round(totalMax);
-    }
-    return null;
-  }
-
   private boolean matchesCurrentScope(VnSaveData data) {
     if (data == null) return false;
     String saveScriptName = normalizeScriptName(data.getScriptName());
@@ -730,19 +724,6 @@ public class LoadMenuScene implements Scene {
       }
     }
     return null;
-  }
-
-  private String resolveDisplayText(String raw) {
-    if (raw == null) return null;
-    String value = raw.trim();
-    if (value.isEmpty()) return "";
-    return Localization.translateText(raw);
-  }
-
-  private static String normalize(String v, String def) {
-    if (v == null) return def;
-    String t = v.trim();
-    return t.isEmpty() ? def : t;
   }
 
   private static String normalizeScriptName(String scriptName) {

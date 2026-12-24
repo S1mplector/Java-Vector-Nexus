@@ -1,5 +1,13 @@
 package com.jvn.editor.ui;
 
+import static com.jvn.editor.ui.LayeredAssetNames.sanitizeId;
+import static com.jvn.editor.ui.LayeredAssetNames.sanitizeLabel;
+import static com.jvn.editor.ui.LayeredAssetNames.parentPath;
+import static com.jvn.editor.ui.LayeredAssetNames.takeLastPathToken;
+import static com.jvn.editor.ui.LayeredAssetNames.splitTokens;
+import static com.jvn.editor.ui.LayeredAssetNames.normalizeGroupToken;
+import static com.jvn.editor.ui.LayeredAssetNames.deriveSetIdFromRelative;
+
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -22,31 +30,6 @@ import java.util.regex.Pattern;
 import com.jvn.core.vn.LayeredCharacterResolver;
 
 public final class LayeredCharacterProjectCatalog {
-  private static final Map<String, String> GROUP_TOKEN_ALIASES = Map.ofEntries(
-      Map.entry("eye", "eyes"),
-      Map.entry("eyes", "eyes"),
-      Map.entry("mouth", "mouth"),
-      Map.entry("lip", "mouth"),
-      Map.entry("lips", "mouth"),
-      Map.entry("brow", "brow"),
-      Map.entry("eyebrow", "brow"),
-      Map.entry("eyebrows", "brow"),
-      Map.entry("base", "base"),
-      Map.entry("body", "body"),
-      Map.entry("hair", "hair"),
-      Map.entry("face", "face"),
-      Map.entry("faces", "face"),
-      Map.entry("snoot", "snoot"),
-      Map.entry("snoots", "snoot"),
-      Map.entry("outfit", "outfit"),
-      Map.entry("clothes", "outfit"),
-      Map.entry("accessory", "accessory"),
-      Map.entry("accessories", "accessory"),
-      Map.entry("acc", "accessory"),
-      Map.entry("add", "add"),
-      Map.entry("addition", "add"),
-      Map.entry("additions", "add")
-  );
   private static final Pattern CHARLAYER_PATTERN =
       Pattern.compile("^\\s*@charlayer\\s+(\\S+)\\s+(\\S+)\\s+(.+)$", Pattern.CASE_INSENSITIVE);
   private static final Pattern CHARGROUP_PATTERN =
@@ -423,7 +406,7 @@ public final class LayeredCharacterProjectCatalog {
     return List.copyOf(out);
   }
 
-  private static String stripLeadingGroupOptions(String rawSpec) {
+  public static String stripLeadingGroupOptions(String rawSpec) {
     String spec = rawSpec == null ? "" : rawSpec.trim();
     while (!spec.isBlank()) {
       int split = firstWhitespaceIndex(spec);
@@ -443,7 +426,7 @@ public final class LayeredCharacterProjectCatalog {
     return spec;
   }
 
-  private static int firstWhitespaceIndex(String value) {
+  public static int firstWhitespaceIndex(String value) {
     if (value == null) return -1;
     for (int i = 0; i < value.length(); i++) {
       if (Character.isWhitespace(value.charAt(i))) return i;
@@ -576,63 +559,6 @@ public final class LayeredCharacterProjectCatalog {
     return trimmed;
   }
 
-  private static String sanitizeId(String raw) {
-    if (raw == null) return "";
-    String s = raw.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]+", "_");
-    s = s.replaceAll("^_+", "").replaceAll("_+$", "");
-    return s;
-  }
-
-  private static String sanitizeLabel(String raw) {
-    if (raw == null) return "";
-    String s = raw.trim().replaceAll("[\\s]+", "_");
-    s = s.replaceAll("[^a-zA-Z0-9_]+", "_");
-    s = s.replaceAll("^_+", "").replaceAll("_+$", "");
-    return s;
-  }
-
-  private static String parentPath(String path) {
-    if (path == null || path.isBlank()) return "";
-    int slash = path.lastIndexOf('/');
-    return slash <= 0 ? "" : path.substring(0, slash);
-  }
-
-  private static String takeLastPathToken(String path) {
-    if (path == null || path.isBlank()) return "";
-    int slash = path.lastIndexOf('/');
-    return slash < 0 ? path : path.substring(slash + 1);
-  }
-
-  private static String deriveSetIdFromRelative(String relative) {
-    String path = relative == null ? "" : relative.replace('\\', '/');
-    String parent = parentPath(path);
-    if (parent.isBlank()) return "(root)";
-
-    String[] parts = parent.split("/");
-    int characterIndex = findPathSegmentIndex(parts, "characters");
-    if (characterIndex >= 0 && characterIndex + 1 < parts.length) {
-      return String.join("/", java.util.Arrays.copyOfRange(parts, 0, characterIndex + 2));
-    }
-    if (parts.length >= 3 && "assets".equals(parts[0]) && "characters".equals(parts[1])) {
-      return "assets/characters/" + parts[2];
-    }
-    if (parts.length >= 2 && "assets".equals(parts[0])) {
-      return "assets/" + parts[1];
-    }
-    if (parts.length >= 2) {
-      return parts[0] + "/" + parts[1];
-    }
-    return parent;
-  }
-
-  private static int findPathSegmentIndex(String[] parts, String segment) {
-    if (parts == null || segment == null || segment.isBlank()) return -1;
-    for (int i = 0; i < parts.length; i++) {
-      if (segment.equalsIgnoreCase(parts[i])) return i;
-    }
-    return -1;
-  }
-
   private static String inferGroupFromSetSubfolder(String relativePath) {
     if (relativePath == null || relativePath.isBlank()) return "";
     String normalized = relativePath.replace('\\', '/');
@@ -695,17 +621,6 @@ public final class LayeredCharacterProjectCatalog {
       return sanitizeLabel(tokens[match]);
     }
     return sanitizeLabel(tokens[tokens.length - 1]);
-  }
-
-  private static String[] splitTokens(String raw) {
-    if (raw == null || raw.isBlank()) return new String[0];
-    return raw.split("[\\s._-]+");
-  }
-
-  private static String normalizeGroupToken(String rawToken) {
-    String token = sanitizeId(rawToken);
-    if (token.isBlank()) return "";
-    return GROUP_TOKEN_ALIASES.getOrDefault(token, "");
   }
 
   record Catalog(Map<String, DeclaredSet> setsById, Map<String, Map<String, String>> spritesByCharacter) {

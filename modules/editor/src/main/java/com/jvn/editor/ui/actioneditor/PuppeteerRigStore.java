@@ -249,7 +249,7 @@ public final class PuppeteerRigStore {
             .toFile();
     }
 
-    private static Constraint.Type parseConstraintType(String raw) {
+    static Constraint.Type parseConstraintType(String raw) {
         if (raw == null || raw.isBlank()) return null;
         try {
             return Constraint.Type.valueOf(raw.trim().toUpperCase(java.util.Locale.ROOT));

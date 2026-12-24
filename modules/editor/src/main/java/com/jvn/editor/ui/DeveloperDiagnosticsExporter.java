@@ -284,7 +284,7 @@ public final class DeveloperDiagnosticsExporter {
     return String.join(System.lineSeparator(), lines) + System.lineSeparator();
   }
 
-  private static Path defaultUserLogDirectory() {
+  static Path defaultUserLogDirectory() {
     String home = System.getProperty("user.home", "").trim();
     if (home.isEmpty()) return Path.of(".jvn", "logs");
     String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);

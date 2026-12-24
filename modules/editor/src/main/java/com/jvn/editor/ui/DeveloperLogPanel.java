@@ -174,7 +174,7 @@ public final class DeveloperLogPanel extends VBox {
 
   private List<Path> candidateLogDirectories() {
     Set<Path> dirs = new LinkedHashSet<>();
-    addLogDir(dirs, defaultUserLogDirectory());
+    addLogDir(dirs, DeveloperDiagnosticsExporter.defaultUserLogDirectory());
     addContextRoot(dirs, Path.of(System.getProperty("user.dir", ".")));
     List<Path> roots = contextRootsSupplier == null ? List.of() : contextRootsSupplier.get();
     if (roots != null) {
@@ -201,14 +201,6 @@ public final class DeveloperLogPanel extends VBox {
   private static void addLogDir(Set<Path> dirs, Path dir) {
     if (dir == null) return;
     dirs.add(dir.toAbsolutePath().normalize());
-  }
-
-  private static Path defaultUserLogDirectory() {
-    String home = System.getProperty("user.home", "").trim();
-    if (home.isEmpty()) return Path.of(".jvn", "logs");
-    String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
-    if (os.contains("mac")) return Path.of(home, "Library", "Logs", "JVN");
-    return Path.of(home, ".jvn", "logs");
   }
 
   private static boolean isLogLike(Path path) {

@@ -1,13 +1,17 @@
 package com.jvn.editor;
 
+import static com.jvn.editor.StartupSupport.readGradleWrapperVersion;
+import static com.jvn.editor.StartupSupport.normalizeRuntimeScriptPath;
+import static com.jvn.editor.StartupSupport.quoteCliArg;
+import static com.jvn.editor.StartupSupport.startupLogLine;
+import static com.jvn.editor.StartupSupport.startupSleep;
+
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.InputStream;
 import java.lang.management.ManagementFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -65,7 +69,6 @@ public class JvnLauncherApp extends Application {
   private static final String EDITOR_OPEN_FILE_PROPERTY = "jvn.editor.openFile";
   private static final String LAUNCHER_START_PROJECT_PROPERTY = "jvn.launcher.project";
   private static final long STARTUP_STEP_DELAY_MS = StartupSplashOverlay.minimumStepMillis(8);
-  private static final DateTimeFormatter STARTUP_TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss");
   private static final DateTimeFormatter PROCESS_LOG_TIME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
   private static final boolean DEVELOPER_MODE = Boolean.getBoolean("jvn.launcher.developerMode");
 
@@ -328,25 +331,9 @@ public class JvnLauncherApp extends Application {
     statusLabel.setText("Workspace: " + displayPath(workspaceRoot));
   }
 
-  private static String startupLogLine(String level, String category, String detail) {
-    String time = LocalTime.now().format(STARTUP_TIME_FORMAT);
-    String lv = level == null ? "INFO" : level.trim().toUpperCase(Locale.ROOT);
-    String cat = category == null ? "Startup" : category.trim();
-    String msg = detail == null ? "" : detail.trim();
-    return "[" + time + "] [" + lv + "] " + cat + " - " + msg;
-  }
-
   private static void logSplash(StartupSplashOverlay splash, String level, String category, String detail) {
     if (splash == null) return;
     splash.appendLog(startupLogLine(level, category, detail));
-  }
-
-  private static void startupSleep(long millis) {
-    try {
-      Thread.sleep(Math.max(0L, millis));
-    } catch (InterruptedException ex) {
-      Thread.currentThread().interrupt();
-    }
   }
 
   private static String safeMessage(Throwable ex) {
@@ -1183,23 +1170,6 @@ public class JvnLauncherApp extends Application {
     }
   }
 
-  private String readGradleWrapperVersion(Path wrapperProps) {
-    Properties props = new Properties();
-    try (InputStream in = Files.newInputStream(wrapperProps)) {
-      props.load(in);
-      String distributionUrl = props.getProperty("distributionUrl", "");
-      int gradleIndex = distributionUrl.indexOf("gradle-");
-      int zipIndex = distributionUrl.indexOf(".zip");
-      if (gradleIndex < 0 || zipIndex <= gradleIndex) return "unknown";
-      String version = distributionUrl.substring(gradleIndex + "gradle-".length(), zipIndex);
-      if (version.endsWith("-bin")) version = version.substring(0, version.length() - 4);
-      if (version.endsWith("-all")) version = version.substring(0, version.length() - 4);
-      return version;
-    } catch (Exception ignore) {
-      return "unknown";
-    }
-  }
-
   private String[] splitArgs(String raw) {
     if (raw == null || raw.isBlank()) return new String[0];
     return raw.trim().split("\\s+");
@@ -1218,29 +1188,6 @@ public class JvnLauncherApp extends Application {
     if (p.isBlank()) return t;
     if (!p.startsWith(":")) p = ":" + p;
     return p + ":" + t;
-  }
-
-  private String normalizeRuntimeScriptPath(String entryVns) {
-    if (entryVns == null || entryVns.isBlank()) return null;
-    String script = entryVns.trim().replace('\\', '/');
-    if (script.startsWith("./")) script = script.substring(2);
-    if (script.startsWith("game/scripts/")) script = script.substring("game/scripts/".length());
-    if (script.startsWith("scripts/")) script = script.substring("scripts/".length());
-    return script.isBlank() ? null : script;
-  }
-
-  private String quoteCliArg(String raw) {
-    String value = raw == null ? "" : raw;
-    // Use single quotes so the --args= string contains no embedded double-quotes.
-    // On Windows, ProcessBuilder runs gradlew.bat via cmd.exe, which breaks an
-    // argument at any embedded double-quote it finds, turning the tail of the
-    // --args value into stray tokens that Gradle misinterprets as task names.
-    // Single-quoted strings are handled correctly by Gradle's --args parser
-    // (Ant CommandLineUtils.translateCommandline) on all platforms.
-    if (value.isEmpty() || value.contains(" ")) {
-      return "'" + value + "'";
-    }
-    return value;
   }
 
   private String displayProjectName(File dir) {

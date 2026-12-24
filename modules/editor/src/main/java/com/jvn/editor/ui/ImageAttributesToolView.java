@@ -1,6 +1,13 @@
 package com.jvn.editor.ui;
 
 import static com.jvn.editor.ui.SidebarToolLayout.iconButton;
+import static com.jvn.editor.ui.LayeredAssetNames.sanitizeId;
+import static com.jvn.editor.ui.LayeredAssetNames.sanitizeLabel;
+import static com.jvn.editor.ui.LayeredAssetNames.parentPath;
+import static com.jvn.editor.ui.LayeredAssetNames.takeLastPathToken;
+import static com.jvn.editor.ui.LayeredAssetNames.splitTokens;
+import static com.jvn.editor.ui.LayeredAssetNames.parseAttributeAssignments;
+import static com.jvn.editor.ui.LayeredAssetNames.parseAttributeShortforms;
 
 import java.awt.Desktop;
 import java.awt.image.BufferedImage;
@@ -47,8 +54,6 @@ import javafx.scene.control.TitledPane;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.WritableImage;
-import javafx.scene.input.Clipboard;
-import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
@@ -883,7 +888,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
       status("Shortform is empty.");
       return;
     }
-    copy(expression.trim());
+    EditorDialogs.copyToClipboard(expression.trim());
     status("Copied shortform: " + key);
   }
 
@@ -994,7 +999,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
   private void copyExport() {
     String format = exportFormatBox.getValue();
     String payload = buildExportPayload(format);
-    copy(payload);
+    EditorDialogs.copyToClipboard(payload);
     status("Copied export payload.");
   }
 
@@ -1555,60 +1560,10 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     return new InferredGroupLabel("", sanitizeLabel(tokens[0]));
   }
 
-  private static String[] splitTokens(String raw) {
-    if (raw == null || raw.isBlank()) return new String[0];
-    return raw.split("[\\s._-]+");
-  }
-
   private static String normalizeGroupToken(String rawToken) {
     String token = sanitizeId(rawToken);
     if (token.isBlank()) return "";
     return GROUP_TOKEN_ALIASES.getOrDefault(token, "");
-  }
-
-  static Map<String, String> parseAttributeAssignments(String raw) {
-    Map<String, String> out = new LinkedHashMap<>();
-    if (raw == null || raw.isBlank()) return out;
-    String[] tokens = raw.split("[,\\s]+");
-    for (String token : tokens) {
-      if (token == null) continue;
-      String part = token.trim();
-      if (part.isEmpty()) continue;
-      String[] kv;
-      if (part.contains("=")) {
-        kv = part.split("=", 2);
-      } else if (part.contains(":")) {
-        kv = part.split(":", 2);
-      } else if (part.contains("_")) {
-        kv = part.split("_", 2);
-      } else {
-        continue;
-      }
-      if (kv.length != 2) continue;
-      String group = sanitizeId(kv[0]);
-      String value = sanitizeId(kv[1]);
-      if (group.isBlank() || value.isBlank()) continue;
-      out.put(group, value);
-    }
-    return out;
-  }
-
-  static Map<String, String> parseAttributeShortforms(String raw) {
-    Map<String, String> out = new LinkedHashMap<>();
-    if (raw == null || raw.isBlank()) return out;
-    String[] lines = raw.split("\\R");
-    for (String line : lines) {
-      if (line == null) continue;
-      String work = line.trim();
-      if (work.isBlank() || work.startsWith("#")) continue;
-      int eq = work.indexOf('=');
-      if (eq <= 0) continue;
-      String key = sanitizeId(work.substring(0, eq));
-      String value = work.substring(eq + 1).trim();
-      if (key.isBlank() || value.isBlank()) continue;
-      out.put(key, value);
-    }
-    return out;
   }
 
   private boolean isImageFile(Path path) {
@@ -1629,33 +1584,6 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
         || path.startsWith("out/")
         || path.contains("/out/")
         || path.startsWith(".jvn/");
-  }
-
-  static String sanitizeId(String raw) {
-    if (raw == null) return "";
-    String s = raw.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]+", "_");
-    s = s.replaceAll("^_+", "").replaceAll("_+$", "");
-    return s;
-  }
-
-  static String sanitizeLabel(String raw) {
-    if (raw == null) return "";
-    String s = raw.trim().replaceAll("[\\s]+", "_");
-    s = s.replaceAll("[^a-zA-Z0-9_]+", "_");
-    s = s.replaceAll("^_+", "").replaceAll("_+$", "");
-    return s;
-  }
-
-  static String parentPath(String path) {
-    if (path == null || path.isBlank()) return "";
-    int slash = path.lastIndexOf('/');
-    return slash <= 0 ? "" : path.substring(0, slash);
-  }
-
-  static String takeLastPathToken(String path) {
-    if (path == null || path.isBlank()) return "";
-    int slash = path.lastIndexOf('/');
-    return slash < 0 ? path : path.substring(slash + 1);
   }
 
   private static String defaultScriptTag(String tagId) {
@@ -1731,12 +1659,6 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
   }
 
 
-
-  private void copy(String text) {
-    ClipboardContent content = new ClipboardContent();
-    content.putString(text == null ? "" : text);
-    Clipboard.getSystemClipboard().setContent(content);
-  }
 
   private void status(String message) {
     statusLabel.setText(message == null ? "" : message);

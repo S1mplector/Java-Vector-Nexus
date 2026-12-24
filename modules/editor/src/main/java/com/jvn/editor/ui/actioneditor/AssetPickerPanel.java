@@ -1,6 +1,9 @@
 package com.jvn.editor.ui.actioneditor;
 
 import com.jvn.core.vn.LayeredCharacterResolver;
+import com.jvn.editor.ui.AssetBrowserView;
+import com.jvn.editor.ui.EditorDialogs;
+import com.jvn.editor.ui.LayeredCharacterProjectCatalog;
 import com.jvn.editor.ui.RefreshIcon;
 import java.io.File;
 import java.io.IOException;
@@ -36,7 +39,6 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.WritableImage;
-import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;
@@ -928,7 +930,7 @@ public class AssetPickerPanel extends VBox {
             return false;
         }
 
-        copyToClipboard(snippet);
+        EditorDialogs.copyToClipboard(snippet);
 
         if (appendToScript) {
             try {
@@ -1362,7 +1364,7 @@ public class AssetPickerPanel extends VBox {
         String defaultCharacterId,
         String rawSpec
     ) {
-        String spec = stripLeadingGroupOptions(rawSpec);
+        String spec = LayeredCharacterProjectCatalog.stripLeadingGroupOptions(rawSpec);
         if (spec.isBlank()) return List.of();
         List<String> out = new ArrayList<>();
         for (String token : spec.split("\\|")) {
@@ -1386,34 +1388,6 @@ public class AssetPickerPanel extends VBox {
             }
         }
         return List.copyOf(out);
-    }
-
-    private static String stripLeadingGroupOptions(String rawSpec) {
-        String spec = rawSpec == null ? "" : rawSpec.trim();
-        while (!spec.isBlank()) {
-            int split = firstWhitespaceIndex(spec);
-            String token = split < 0 ? spec : spec.substring(0, split);
-            String lower = token.toLowerCase(Locale.ROOT);
-            boolean option = lower.startsWith("parent=")
-                || lower.startsWith("parent:")
-                || lower.startsWith("in=")
-                || lower.startsWith("in:")
-                || lower.startsWith("pivot=")
-                || lower.startsWith("pivot:")
-                || lower.startsWith("origin=")
-                || lower.startsWith("origin:");
-            if (!option) return spec;
-            spec = split < 0 ? "" : spec.substring(split + 1).trim();
-        }
-        return spec;
-    }
-
-    private static int firstWhitespaceIndex(String value) {
-        if (value == null) return -1;
-        for (int i = 0; i < value.length(); i++) {
-            if (Character.isWhitespace(value.charAt(i))) return i;
-        }
-        return -1;
     }
 
     private static String normalizeDeclaredAssetPath(String rawPath) {
@@ -1703,7 +1677,7 @@ public class AssetPickerPanel extends VBox {
             return "";
         }
         List<String> parts = new ArrayList<>();
-        parts.add(humanFileSize(item.sizeBytes));
+        parts.add(AssetBrowserView.humanFileSize(item.sizeBytes));
         if (item.width > 0.0 && item.height > 0.0) {
             parts.add(String.format(Locale.ROOT, "%.0f x %.0f px", item.width, item.height));
         }
@@ -1711,22 +1685,6 @@ public class AssetPickerPanel extends VBox {
             parts.add("Already in project");
         }
         return String.join("  •  ", parts);
-    }
-
-    private static String humanFileSize(long sizeBytes) {
-        if (sizeBytes < 1024) return sizeBytes + " B";
-        double kb = sizeBytes / 1024.0;
-        if (kb < 1024) return String.format(Locale.ROOT, "%.1f KB", kb);
-        double mb = kb / 1024.0;
-        if (mb < 1024) return String.format(Locale.ROOT, "%.1f MB", mb);
-        double gb = mb / 1024.0;
-        return String.format(Locale.ROOT, "%.2f GB", gb);
-    }
-
-    private static void copyToClipboard(String text) {
-        ClipboardContent content = new ClipboardContent();
-        content.putString(text == null ? "" : text);
-        Clipboard.getSystemClipboard().setContent(content);
     }
 
     static class AssetEntry {
@@ -1904,7 +1862,7 @@ public class AssetPickerPanel extends VBox {
                     parts.add(String.format(Locale.ROOT, "%.0f x %.0f px", preview.getWidth(), preview.getHeight()));
                 }
             } else {
-                parts.add(humanFileSize(file.length()));
+                parts.add(AssetBrowserView.humanFileSize(file.length()));
                 Image preview = previewImage();
                 if (preview != null && !preview.isError()) {
                     parts.add(String.format(Locale.ROOT, "%.0f x %.0f px", preview.getWidth(), preview.getHeight()));

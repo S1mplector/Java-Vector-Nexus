@@ -1,5 +1,8 @@
 package com.jvn.editor.ui;
 
+import static com.jvn.editor.ui.IconShapes.roundedRect;
+import static com.jvn.editor.ui.IconShapes.line;
+
 import com.jvn.artwork.CommandIcon;
 
 import javafx.scene.CacheHint;
@@ -103,32 +106,6 @@ public final class DiagnosticsToolbarIcon extends Pane {
     Line two = line(8.5, 10.1, 13.6, 10.1, Color.web("#557a8e"), 1.1);
     Line three = line(8.5, 14.2, 12.3, 14.2, Color.web("#557a8e"), 1.1);
     return new Group(plate, error, warning, info, one, two, three);
-  }
-
-  private static Rectangle roundedRect(
-      double x,
-      double y,
-      double width,
-      double height,
-      double radius,
-      javafx.scene.paint.Paint fill,
-      Color stroke,
-      double strokeWidth) {
-    Rectangle rectangle = new Rectangle(x, y, width, height);
-    rectangle.setArcWidth(radius * 2);
-    rectangle.setArcHeight(radius * 2);
-    rectangle.setFill(fill);
-    rectangle.setStroke(stroke);
-    rectangle.setStrokeWidth(strokeWidth);
-    return rectangle;
-  }
-
-  private static Line line(double x1, double y1, double x2, double y2, Color color, double width) {
-    Line line = new Line(x1, y1, x2, y2);
-    line.setStroke(color);
-    line.setStrokeWidth(width);
-    line.setStrokeLineCap(StrokeLineCap.ROUND);
-    return line;
   }
 
   private static SVGPath filled(String path, javafx.scene.paint.Paint fill) {

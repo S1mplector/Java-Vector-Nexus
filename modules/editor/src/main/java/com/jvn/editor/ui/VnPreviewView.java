@@ -406,8 +406,8 @@ public class VnPreviewView extends StackPane {
   }
 
   public void setSize(double w, double h) {
-    double sw = sanitizeCanvasDimension(w);
-    double sh = sanitizeCanvasDimension(h);
+    double sw = ViewportView.sanitizeCanvasDimension(w);
+    double sh = ViewportView.sanitizeCanvasDimension(h);
     if (Math.abs(canvas.getWidth() - sw) >= 0.5) canvas.setWidth(sw);
     if (Math.abs(canvas.getHeight() - sh) >= 0.5) canvas.setHeight(sh);
   }
@@ -1793,11 +1793,6 @@ public class VnPreviewView extends StackPane {
         && canvasX <= layout.viewportX + layout.viewportWidth
         && canvasY >= layout.viewportY
         && canvasY <= layout.viewportY + layout.viewportHeight;
-  }
-
-  private static double sanitizeCanvasDimension(double value) {
-    if (!Double.isFinite(value)) return 1.0;
-    return Math.max(1.0, Math.min(8192.0, value));
   }
 
   private record StoryboardCanvasLayout(

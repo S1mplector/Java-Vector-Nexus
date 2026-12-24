@@ -541,7 +541,7 @@ public class EditorSettingsView extends BorderPane {
     return EditorPreferences.GRAPHICS_MODE_AUTO;
   }
 
-  private static String textEditorLabel(String value) {
+  static String textEditorLabel(String value) {
     return switch (EditorPreferences.normalizeTextEditor(value)) {
       case EditorPreferences.TEXT_EDITOR_SYSTEM -> TEXT_EDITOR_LABEL_SYSTEM;
       case EditorPreferences.TEXT_EDITOR_CUSTOM -> TEXT_EDITOR_LABEL_CUSTOM;
@@ -549,7 +549,7 @@ public class EditorSettingsView extends BorderPane {
     };
   }
 
-  private static String textEditorValue(String label) {
+  static String textEditorValue(String label) {
     if (TEXT_EDITOR_LABEL_SYSTEM.equals(label)) return EditorPreferences.TEXT_EDITOR_SYSTEM;
     if (TEXT_EDITOR_LABEL_CUSTOM.equals(label)) return EditorPreferences.TEXT_EDITOR_CUSTOM;
     return EditorPreferences.TEXT_EDITOR_JVN;

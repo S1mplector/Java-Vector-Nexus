@@ -644,7 +644,7 @@ item.back.action=back
 """;
   }
 
-  private static String formatDouble(double value) {
+  static String formatDouble(double value) {
     if (Math.rint(value) == value) return Long.toString(Math.round(value));
     return String.format(Locale.ROOT, "%.4f", value)
         .replaceAll("0+$", "")

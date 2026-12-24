@@ -415,7 +415,7 @@ public class AssetBrowserView extends BorderPane {
         || lower.endsWith(".gif") || lower.endsWith(".bmp") || lower.endsWith(".webp");
   }
 
-  static String humanFileSize(long sizeBytes) {
+  public static String humanFileSize(long sizeBytes) {
     if (sizeBytes < 1024) return sizeBytes + " B";
     double kb = sizeBytes / 1024.0;
     if (kb < 1024) return String.format(Locale.ROOT, "%.1f KB", kb);

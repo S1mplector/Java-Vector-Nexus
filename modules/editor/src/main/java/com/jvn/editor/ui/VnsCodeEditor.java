@@ -2068,17 +2068,10 @@ public class VnsCodeEditor extends BorderPane {
     if (blockText == null || blockText.isBlank()) return null;
     try {
       TimelineData data = TimelineDataParser.parse("_vns_editor_outline", blockText);
-      return formatTimelineDurationStatic(data.getDurationMs());
+      return VnsCodeMinimap.formatDuration(data.getDurationMs());
     } catch (Exception ex) {
       return null;
     }
-  }
-
-  private static String formatTimelineDurationStatic(double durationMs) {
-    if (durationMs < 1000.0) {
-      return String.format(Locale.ROOT, "%.0f ms", durationMs);
-    }
-    return String.format(Locale.ROOT, "%.2f s", durationMs / 1000.0);
   }
 
   private record TimelineNavTarget(FoldRegion region, int ordinal, int total, int visibleStart, int visibleEnd) {}
@@ -2637,7 +2630,7 @@ public class VnsCodeEditor extends BorderPane {
     TimelineNavSummary summary;
     try {
       TimelineData data = TimelineDataParser.parse("_vns_editor_nav", block);
-      StringBuilder detail = new StringBuilder(formatTimelineDuration(data.getDurationMs()))
+      StringBuilder detail = new StringBuilder(VnsCodeMinimap.formatDuration(data.getDurationMs()))
           .append("  |  ")
           .append(data.getTracks().size()).append(data.getTracks().size() == 1 ? " track" : " tracks");
       if (actionCount > 0) {
@@ -2757,7 +2750,7 @@ public class VnsCodeEditor extends BorderPane {
     try {
       TimelineData data = TimelineDataParser.parse("_vns_editor_preview", block);
       preview.append("Timeline block")
-          .append("  |  ").append(formatTimelineDuration(data.getDurationMs()))
+          .append("  |  ").append(VnsCodeMinimap.formatDuration(data.getDurationMs()))
           .append("  |  ").append(data.getTracks().size()).append(data.getTracks().size() == 1 ? " track" : " tracks");
       if (actionCount > 0) {
         preview.append("  |  ").append(actionCount).append(actionCount == 1 ? " action" : " actions");
@@ -2855,13 +2848,6 @@ public class VnsCodeEditor extends BorderPane {
     if (value == null) return "";
     if (value.length() <= maxChars) return value;
     return value.substring(0, Math.max(0, maxChars - 3)) + "...";
-  }
-
-  private String formatTimelineDuration(double durationMs) {
-    if (durationMs < 1000.0) {
-      return String.format(Locale.ROOT, "%.0f ms", durationMs);
-    }
-    return String.format(Locale.ROOT, "%.2f s", durationMs / 1000.0);
   }
 
   // ═══════════════════════════════════════════════════════════════════

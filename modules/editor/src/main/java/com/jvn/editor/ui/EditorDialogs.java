@@ -506,7 +506,7 @@ public final class EditorDialogs {
     return normalized;
   }
 
-  private static void copyToClipboard(String text) {
+  public static void copyToClipboard(String text) {
     ClipboardContent content = new ClipboardContent();
     content.putString(text == null ? "" : text);
     Clipboard.getSystemClipboard().setContent(content);
