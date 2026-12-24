@@ -124,8 +124,8 @@ This is the same primary verification path used by CI. It:
 4. runs strict documentation lint;
 5. checks patch whitespace.
 
-CI runs the script on Linux. It also runs every module's tests except the editor's on
-Windows. To reproduce that job locally, use `./gradlew test -x :editor:test --continue`.
+CI runs the script on Linux. It also runs every module's tests on Windows.
+To reproduce that job locally, use `./gradlew test --continue`.
 
 If the full script cannot run on your platform, run the relevant commands
 individually and explain the exception and focused evidence in the pull

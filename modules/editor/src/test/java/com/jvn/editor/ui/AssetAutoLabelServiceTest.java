@@ -466,19 +466,36 @@ class AssetAutoLabelServiceTest {
   }
 
   @Test
-  void rejectsSymlinkEscapesAndControlCharactersBeforeWrites() throws Exception {
+  void rejectsSymlinkEscapesBeforeWrites() throws Exception {
     Path project = createProject();
     Path external = touch(tempDir.resolve("outside/room.png"));
     Path link = project.resolve("assets/backgrounds/room.png");
     Files.createDirectories(link.getParent());
-    Files.createSymbolicLink(link, external);
+    try {
+      Files.createSymbolicLink(link, external);
+    } catch (java.io.IOException | UnsupportedOperationException | SecurityException ex) {
+      org.junit.jupiter.api.Assumptions.abort("Symbolic links unavailable: " + ex.getMessage());
+    }
     AssetAutoLabelService service = new AssetAutoLabelService();
     var suggestion = service.preview(project).assets().getFirst();
     assertThrows(java.io.IOException.class, () -> service.applyDeclaration(project, suggestion));
-    Path newline = touch(project.resolve("assets/backgrounds/room\nnight.png"));
-    var invalid = new AssetSuggestion(newline, project.relativize(newline).toString(),
+    assertNothingWritten(project);
+  }
+
+  @Test
+  void rejectsControlCharactersBeforeWrites() throws Exception {
+    Path project = createProject();
+    Path asset = touch(project.resolve("assets/backgrounds/room.png"));
+    // Only the recorded path has the line break, because Windows cannot create such a file.
+    var invalid = new AssetSuggestion(asset, "assets/backgrounds/room\nnight.png",
         AssetKind.BACKGROUND, "", "night", LabelStatus.LABELED, 1, "", null, -1, false);
-    assertThrows(java.io.IOException.class, () -> service.applyDeclaration(project, invalid));
+    var error = assertThrows(java.io.IOException.class,
+        () -> new AssetAutoLabelService().applyDeclaration(project, invalid));
+    assertTrue(error.getMessage().contains("control characters"), error.getMessage());
+    assertNothingWritten(project);
+  }
+
+  private static void assertNothingWritten(Path project) {
     assertFalse(Files.exists(project.resolve(AssetAutoLabelService.AUTO_DECLARATIONS_PATH)));
     assertFalse(Files.exists(project.resolve(AssetAutoLabelService.REGISTRY_PATH)));
   }
