@@ -247,15 +247,15 @@ final class RenderPipelineSettings {
     try (InputStream input = Files.newInputStream(tuningFile)) {
       properties.load(input);
       return new Options(
-          readBoolean(properties, VSYNC_KEY, defaults.vsync()),
-          readBoolean(properties, DIRTY_REGIONS_KEY, defaults.dirtyRegions()),
-          readBoolean(properties, OCCLUSION_CULLING_KEY, defaults.occlusionCulling()),
+          ProjectIconThemeSettings.readBoolean(properties, VSYNC_KEY, defaults.vsync()),
+          ProjectIconThemeSettings.readBoolean(properties, DIRTY_REGIONS_KEY, defaults.dirtyRegions()),
+          ProjectIconThemeSettings.readBoolean(properties, OCCLUSION_CULLING_KEY, defaults.occlusionCulling()),
           ShapeCache.parse(properties.getProperty(SHAPE_CACHE_KEY)),
-          readBoolean(properties, VERBOSE_KEY, defaults.verbose()),
-          readBoolean(properties, SHOW_DIRTY_REGIONS_KEY, defaults.showDirtyRegions()),
-          readBoolean(properties, SHOW_OVERDRAW_KEY, defaults.showOverdraw()),
-          readBoolean(properties, PRINT_RENDER_GRAPH_KEY, defaults.printRenderGraph()),
-          readBoolean(properties, LINUX_GLX_RECOVERY_KEY, defaults.linuxGlxRecovery()),
+          ProjectIconThemeSettings.readBoolean(properties, VERBOSE_KEY, defaults.verbose()),
+          ProjectIconThemeSettings.readBoolean(properties, SHOW_DIRTY_REGIONS_KEY, defaults.showDirtyRegions()),
+          ProjectIconThemeSettings.readBoolean(properties, SHOW_OVERDRAW_KEY, defaults.showOverdraw()),
+          ProjectIconThemeSettings.readBoolean(properties, PRINT_RENDER_GRAPH_KEY, defaults.printRenderGraph()),
+          ProjectIconThemeSettings.readBoolean(properties, LINUX_GLX_RECOVERY_KEY, defaults.linuxGlxRecovery()),
           readPreviewMaxFps(properties));
     } catch (IOException | IllegalArgumentException ignored) {
       return defaults;
@@ -306,16 +306,6 @@ final class RenderPipelineSettings {
   static String previewBudgetSummary(Options options) {
     return options.previewMaxFps() == 0 ? "Automatic (GPU 60 / software 30 FPS)"
         : options.previewMaxFps() + " FPS";
-  }
-
-  private static boolean readBoolean(Properties properties, String key, boolean fallback) {
-    String value = properties.getProperty(key);
-    if (value == null || value.isBlank()) return fallback;
-    return switch (value.trim().toLowerCase(Locale.ROOT)) {
-      case "true", "1", "yes", "on", "enabled" -> true;
-      case "false", "0", "no", "off", "disabled" -> false;
-      default -> fallback;
-    };
   }
 
   private static void writeProperties(Path target, Properties properties, String comment)

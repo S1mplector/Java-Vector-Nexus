@@ -430,7 +430,7 @@ final class ProjectIconThemeSettings {
     }
   }
 
-  private static boolean readBoolean(Properties properties, String key, boolean fallback) {
+  static boolean readBoolean(Properties properties, String key, boolean fallback) {
     String value = properties.getProperty(key);
     if (value == null || value.isBlank()) return fallback;
     return switch (value.trim().toLowerCase(Locale.ROOT)) {
