@@ -39,7 +39,7 @@ class ImageAttributesToolViewTest {
 
   @Test
   void parseAttributeAssignmentsSupportsEqualColonAndUnderscore() {
-    Map<String, String> parsed = ImageAttributesToolView.parseAttributeAssignments("eyes=angry mouth:smile hair_long ignoredtoken");
+    Map<String, String> parsed = LayeredAssetNames.parseAttributeAssignments("eyes=angry mouth:smile hair_long ignoredtoken");
     assertEquals(
         Map.of(
             "eyes", "angry",
@@ -58,7 +58,7 @@ class ImageAttributesToolViewTest {
         invalid line
         """;
 
-    Map<String, String> parsed = ImageAttributesToolView.parseAttributeShortforms(text);
+    Map<String, String> parsed = LayeredAssetNames.parseAttributeShortforms(text);
     assertEquals(
         Map.of(
             "happy", "eyes=neutral mouth=happy",

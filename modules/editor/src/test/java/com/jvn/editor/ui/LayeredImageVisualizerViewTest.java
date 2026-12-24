@@ -101,33 +101,33 @@ class LayeredImageVisualizerViewTest {
 
   @Test
   void sanitizeIdNormalizesToSnakeCaseLower() {
-    assertEquals("body_face_happy", LayeredImageVisualizerView.sanitizeId("Body Face-Happy"));
-    assertEquals("eyes_2", LayeredImageVisualizerView.sanitizeId(" Eyes 2 "));
-    assertEquals("", LayeredImageVisualizerView.sanitizeId("###"));
+    assertEquals("body_face_happy", LayeredAssetNames.sanitizeId("Body Face-Happy"));
+    assertEquals("eyes_2", LayeredAssetNames.sanitizeId(" Eyes 2 "));
+    assertEquals("", LayeredAssetNames.sanitizeId("###"));
   }
 
   @Test
   void sanitizeLabelKeepsReadableTokens() {
-    assertEquals("Body_Face_Happy", LayeredImageVisualizerView.sanitizeLabel("Body Face-Happy"));
-    assertEquals("eyes_2", LayeredImageVisualizerView.sanitizeLabel(" eyes 2 "));
+    assertEquals("Body_Face_Happy", LayeredAssetNames.sanitizeLabel("Body Face-Happy"));
+    assertEquals("eyes_2", LayeredAssetNames.sanitizeLabel(" eyes 2 "));
   }
 
   @Test
   void pathHelpersSplitSegmentsSafely() {
-    assertEquals("assets/characters/nora", LayeredImageVisualizerView.parentPath("assets/characters/nora/body_base.png"));
-    assertEquals("body_base.png", LayeredImageVisualizerView.takeLastPathToken("assets/characters/nora/body_base.png"));
-    assertEquals("", LayeredImageVisualizerView.parentPath("single.png"));
-    assertEquals("single.png", LayeredImageVisualizerView.takeLastPathToken("single.png"));
+    assertEquals("assets/characters/nora", LayeredAssetNames.parentPath("assets/characters/nora/body_base.png"));
+    assertEquals("body_base.png", LayeredAssetNames.takeLastPathToken("assets/characters/nora/body_base.png"));
+    assertEquals("", LayeredAssetNames.parentPath("single.png"));
+    assertEquals("single.png", LayeredAssetNames.takeLastPathToken("single.png"));
   }
 
   @Test
   void deriveSetIdUsesStableAssetBuckets() {
-    assertEquals("assets/characters/nora", LayeredImageVisualizerView.deriveSetIdFromRelative("assets/characters/nora/body/base.png"));
-    assertEquals("assets/demo/characters/lavender", LayeredImageVisualizerView.deriveSetIdFromRelative("assets/demo/characters/lavender/eyes/neutral.png"));
-    assertEquals("game/images/characters/john_doe", LayeredImageVisualizerView.deriveSetIdFromRelative("game/images/characters/john_doe/head/eyes/eyes_01.png"));
-    assertEquals("assets/ui", LayeredImageVisualizerView.deriveSetIdFromRelative("assets/ui/icons/play.png"));
-    assertEquals("demo-assets/demo_sprite_codel", LayeredImageVisualizerView.deriveSetIdFromRelative("demo-assets/demo_sprite_codel/Codel1.png"));
-    assertEquals("(root)", LayeredImageVisualizerView.deriveSetIdFromRelative("root_image.png"));
+    assertEquals("assets/characters/nora", LayeredAssetNames.deriveSetIdFromRelative("assets/characters/nora/body/base.png"));
+    assertEquals("assets/demo/characters/lavender", LayeredAssetNames.deriveSetIdFromRelative("assets/demo/characters/lavender/eyes/neutral.png"));
+    assertEquals("game/images/characters/john_doe", LayeredAssetNames.deriveSetIdFromRelative("game/images/characters/john_doe/head/eyes/eyes_01.png"));
+    assertEquals("assets/ui", LayeredAssetNames.deriveSetIdFromRelative("assets/ui/icons/play.png"));
+    assertEquals("demo-assets/demo_sprite_codel", LayeredAssetNames.deriveSetIdFromRelative("demo-assets/demo_sprite_codel/Codel1.png"));
+    assertEquals("(root)", LayeredAssetNames.deriveSetIdFromRelative("root_image.png"));
   }
 
   @Test
@@ -432,7 +432,7 @@ class LayeredImageVisualizerViewTest {
 
   @Test
   void parseAttributeAssignmentsSupportsCommonForms() {
-    Map<String, String> parsed = LayeredImageVisualizerView.parseAttributeAssignments(
+    Map<String, String> parsed = LayeredAssetNames.parseAttributeAssignments(
         "eyes=angry mouth:smile hair_long invalidtoken");
     assertEquals(
         Map.of(
@@ -451,7 +451,7 @@ class LayeredImageVisualizerViewTest {
         serious=eyes=cross_closed mouth=neutral
         invalid line
         """;
-    Map<String, String> parsed = LayeredImageVisualizerView.parseAttributeShortforms(text);
+    Map<String, String> parsed = LayeredAssetNames.parseAttributeShortforms(text);
     assertEquals(
         Map.of(
             "happy", "eyes=neutral mouth=happy",
