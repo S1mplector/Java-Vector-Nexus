@@ -42,7 +42,7 @@ A box takes its corner position, width and height. A circle takes its center and
 | Receive contact normals | Implement `PhysicsWorld2D.CollisionListener` and call `world.setCollisionListener(listener)` |
 | Remove an object | `world.removeBody(body)` |
 
-The collision listener has three methods. `onBodiesCollide` receives two bodies and the normal from the first toward the second. `onStaticCollide` receives a body, a static rectangle and a normal. `onBoundsCollide` receives a body and the side of the world boundary. The sensor listener reports overlap. If a trigger should award a collectible once, remember that it fired or remove the sensor after the first overlap.
+The collision listener has three methods. `onBodiesCollide` receives two bodies and the normal from the first toward the second. `onStaticCollide` receives a body, a static rectangle and the normal from the body into the rectangle. A body already moving away from a static rectangle or world boundary keeps its velocity. `onBoundsCollide` receives a body and the side of the world boundary. The sensor listener reports overlap. If a trigger should award a collectible once, remember that it fired or remove the sensor after the first overlap.
 
 ## Raycast a segment
 
