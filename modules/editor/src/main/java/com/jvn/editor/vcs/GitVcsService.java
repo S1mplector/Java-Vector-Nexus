@@ -800,6 +800,10 @@ public class GitVcsService {
     return nowMs - lastFailureMs < cooldownMs;
   }
 
+  /** A separate 403 status code, not digits that belong to a path, URL or longer number. */
+  private static final java.util.regex.Pattern FORBIDDEN_STATUS =
+      java.util.regex.Pattern.compile("(?<![\\w/\\\\.-])403(?![\\w/\\\\-])");
+
   public static boolean isCredentialFailure(String message) {
     if (message == null) return false;
     String lower = message.toLowerCase(Locale.ROOT);
@@ -807,7 +811,7 @@ public class GitVcsService {
         || lower.contains("permission")
         || lower.contains("could not read username")
         || lower.contains("could not read password")
-        || lower.contains("403")
+        || FORBIDDEN_STATUS.matcher(lower).find()
         || lower.contains("auth fail")
         || lower.contains("not authorized")
         || lower.contains("invalid credentials")

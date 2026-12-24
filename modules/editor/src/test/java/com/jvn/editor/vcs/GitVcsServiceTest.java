@@ -101,6 +101,28 @@ class GitVcsServiceTest {
   }
 
   @Test
+  void preflightDoesNotMistakeNumbersInTheRemotePathForACredentialIssue() throws Exception {
+    initRepoWithCommit();
+    vcs.addRemote(repoRoot, "origin", tempDir.resolve("junit-814030/403/game-403").toString());
+
+    GitVcsService.PreflightResult result = vcs.preflight(repoRoot);
+
+    assertFalse(result.remoteReachable());
+    assertTrue(result.credentialsOk(), result.credentialIssue());
+  }
+
+  @Test
+  void classifiesForbiddenStatusCodesAsCredentialIssues() {
+    for (String message : java.util.List.of(
+        "The requested URL returned error: 403",
+        "https://example.com/repo.git: 403 Forbidden",
+        "HTTP/1.1 403 Forbidden",
+        "Request failed (403).")) {
+      assertTrue(GitVcsService.isCredentialFailure(message), message);
+    }
+  }
+
+  @Test
   void preflightMarksRemoteReachableWhenRemoteIsAValidBareRepository() throws Exception {
     initRepoWithCommit();
     File bareRemote = tempDir.resolve("remote.git").toFile();

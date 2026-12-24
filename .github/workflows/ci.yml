@@ -64,9 +64,9 @@ jobs:
           retention-days: 14
 
   windows-tests:
-    name: Engine tests (Windows)
+    name: Tests (Windows)
     runs-on: windows-2022
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -74,9 +74,8 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-      # Editor tests are left out because some rely on file names and cleanup that Windows does not allow.
-      - name: Run every module's tests except the editor's
-        run: ./gradlew test -x :editor:test --continue
+      - name: Run every module's tests
+        run: ./gradlew test --continue
       - name: Upload test and problem reports
         if: failure()
         uses: actions/upload-artifact@v4

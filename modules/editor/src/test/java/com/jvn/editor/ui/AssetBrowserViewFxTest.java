@@ -6,34 +6,62 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import com.jvn.fx.testkit.FxToolkit;
 import com.jvn.fx.testkit.FxToolkitExtension;
+import java.io.IOException;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Base64;
+import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicInteger;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ListView;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 
 @ExtendWith(FxToolkitExtension.class)
 class AssetBrowserViewFxTest {
-  // 1x1 transparent PNG, so JavaFX's Image decoder succeeds and releases its file handle
-  // immediately instead of leaving it open after a failed decode of bogus placeholder bytes,
-  // which raced @TempDir cleanup on Windows.
+  // 1x1 transparent PNG, so JavaFX's Image decoder succeeds and releases its file handle.
   private static final byte[] ONE_PIXEL_PNG = Base64.getDecoder().decode(
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
 
+  @TempDir Path project;
+
+  /**
+   * Previews and thumbnails load on background threads, and Windows cannot delete a file while it is
+   * being read. Waits for each image to be released; one that stays open still fails the cleanup.
+   */
+  @AfterEach
+  void waitForImagesToBeReleased() throws Exception {
+    List<Path> images;
+    try (var files = Files.walk(project)) {
+      images = files.filter(path -> path.toString().endsWith(".png")).toList();
+    }
+    long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+    for (Path image : images) deleteWhenReleased(image, deadline);
+  }
+
+  private static void deleteWhenReleased(Path image, long deadline) throws IOException, InterruptedException {
+    while (true) {
+      try {
+        Files.deleteIfExists(image);
+        return;
+      } catch (FileSystemException stillOpen) {
+        if (System.nanoTime() > deadline) throw stillOpen;
+        Thread.sleep(20);
+      }
+    }
+  }
+
   @Test
-  void selectingOnlyPreviewsAndUseAssetIsExplicit(@TempDir Path project) throws Exception {
+  void selectingOnlyPreviewsAndUseAssetIsExplicit() throws Exception {
     Files.createDirectories(project.resolve("assets/characters"));
     Files.write(project.resolve("assets/characters/hero.png"), ONE_PIXEL_PNG);
 
-    AssetBrowserView view = runFx(() -> {
+    runFx(() -> {
       AssetBrowserView v = new AssetBrowserView();
       AtomicInteger uses = new AtomicInteger();
       v.setOnAssetSelected(path -> uses.incrementAndGet());
@@ -56,20 +84,12 @@ class AssetBrowserViewFxTest {
       assertFalse(use.isDisabled());
       use.fire();
       assertEquals(1, uses.get());
-      return v;
+      return null;
     });
-
-    // The preview thumbnail loads the selected asset's bytes off-thread; wait for it to
-    // finish before the @TempDir cleanup runs, otherwise Windows can still hold the file open.
-    for (int i = 0; i < 40; i++) {
-      Image image = runFx(() -> ((ImageView) view.lookup("#asset-browser-preview-image")).getImage());
-      if (image == null || image.getProgress() >= 1.0) return;
-      Thread.sleep(50);
-    }
   }
 
   @Test
-  void autoLabelDashboardHeadlesslyInventoriesProjectAssets(@TempDir Path project) throws Exception {
+  void autoLabelDashboardHeadlesslyInventoriesProjectAssets() throws Exception {
     Files.createDirectories(project.resolve("assets/backgrounds"));
     Files.write(project.resolve("assets/backgrounds/school.png"), ONE_PIXEL_PNG);
 
@@ -97,7 +117,7 @@ class AssetBrowserViewFxTest {
   }
 
   @Test
-  void dashboardGeneratesReviewedVnsAndKeepsResultVisible(@TempDir Path project) throws Exception {
+  void dashboardGeneratesReviewedVnsAndKeepsResultVisible() throws Exception {
     Files.createDirectories(project.resolve("assets/backgrounds"));
     Files.createDirectories(project.resolve("scripts"));
     Files.write(project.resolve("assets/backgrounds/school.png"), ONE_PIXEL_PNG);
@@ -141,7 +161,7 @@ class AssetBrowserViewFxTest {
   }
 
   @Test
-  void ownerSearchUsesTheVnsDeclarationEvenWhenTheFilenameOmitsTheCharacter(@TempDir Path project) throws Exception {
+  void ownerSearchUsesTheVnsDeclarationEvenWhenTheFilenameOmitsTheCharacter() throws Exception {
     Files.createDirectories(project.resolve("assets/art"));
     Files.createDirectories(project.resolve("scripts"));
     Files.write(project.resolve("assets/art/face.png"), ONE_PIXEL_PNG);
