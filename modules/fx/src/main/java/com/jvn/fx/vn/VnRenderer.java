@@ -2026,16 +2026,6 @@ public class VnRenderer {
         + "|canvas:" + Math.round(canvasWidth) + "x" + Math.round(canvasHeight);
   }
 
-  private void drawLayerStack(List<String> layerPaths, double x, double y, double width, double height) {
-    if (layerPaths == null) return;
-    for (String path : layerPaths) {
-      Image img = loadImage(path);
-      if (img != null) {
-        gc.drawImage(img, x, y, width, height);
-      }
-    }
-  }
-
   private VnStagePreset resolveActiveStagePreset(VnState state, VnScenario scenario) {
     if (state == null || scenario == null) return null;
     String stageId = state.getActiveStagePresetId();
@@ -2973,10 +2963,6 @@ public class VnRenderer {
 
   record StyledLine(List<StyledGlyph> glyphs, double width) {}
 
-  private void drawStyledText(List<TextSpan> spans, int revealedChars, double startX, double startY, double maxWidth, double xAlign) {
-    drawStyledText(spans, revealedChars, startX, startY, maxWidth, xAlign, dialogueFont, dialogueTextFillColor);
-  }
-
   private void drawStyledText(
       List<TextSpan> spans,
       int revealedChars,
@@ -3881,10 +3867,6 @@ public class VnRenderer {
     return 1 - Math.pow(1 - t, 3);
   }
 
-  private double easeInCubic(double t) {
-    return t * t * t;
-  }
-
   private void renderSlideBackground(VnBackground prev, VnBackground cur, float progress, double width, double height, boolean left) {
     double p = Math.max(0, Math.min(1, progress));
     double offset = width * p;
@@ -4023,35 +4005,6 @@ public class VnRenderer {
     gc.setStroke(glass ? Color.rgb(51, 103, 148, .92) : bubbleBorderFillColor);
     gc.setLineWidth(bubbleBorderWidth);
     gc.strokePolygon(xs, ys, 3);
-  }
-
-  private void drawWrappedText(String text, double x, double y, double maxWidth, Font font) {
-    gc.setFont(font);
-    String[] words = text.split(" ");
-    StringBuilder line = new StringBuilder();
-    double currentY = y;
-    double lineHeight = 22;
-
-    for (String word : words) {
-      int originalLength = line.length();
-      if (originalLength > 0) {
-        line.append(' ');
-      }
-      line.append(word);
-      double testWidth = computeTextWidth(line.toString(), font);
-
-      if (testWidth > maxWidth && originalLength > 0) {
-        line.setLength(originalLength);
-        gc.fillText(line.toString(), x, currentY);
-        line.setLength(0);
-        line.append(word);
-        currentY += lineHeight;
-      }
-    }
-    
-    if (line.length() > 0) {
-      gc.fillText(line.toString(), x, currentY);
-    }
   }
 
   private double computeTextWidth(String text, Font font) {
