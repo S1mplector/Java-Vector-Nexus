@@ -8122,6 +8122,7 @@ public final class JvnHub {
     private final JLabel activityValue = metricValue();
     private final JLabel engineValue = new JLabel();
     private final HubChart graph = new HubChart();
+    private final HubCpuMeter cpuMeter = new HubCpuMeter();
     private long previousCollections = -1;
     private final JPanel header = new JPanel(new BorderLayout());
     private final JPanel metricsSafeArea = new JPanel(new BorderLayout());
@@ -8215,15 +8216,9 @@ public final class JvnHub {
         activityValue.setForeground(active ? ACCENT_GREEN : TEXT_SOFT);
       }
 
-      java.lang.management.OperatingSystemMXBean genericBean = ManagementFactory.getOperatingSystemMXBean();
-      double cpuLoad = -1.0;
-      if (genericBean instanceof com.sun.management.OperatingSystemMXBean systemBean) {
-        cpuLoad = systemBean.getProcessCpuLoad();
-        if (chipsVisible) {
-          cpuValue.setText(cpuLoad >= 0.0 ? String.format(Locale.ROOT, cpuLoad > 0 && cpuLoad < .01 ? "%.2f%%" : "%.0f%%", cpuLoad * 100.0) : "--");
-        }
-      } else if (chipsVisible) {
-        cpuValue.setText("--");
+      double cpuLoad = cpuMeter.sample();
+      if (chipsVisible) {
+        cpuValue.setText(cpuLoad >= 0.0 ? String.format(Locale.ROOT, cpuLoad > 0 && cpuLoad < .01 ? "%.2f%%" : "%.0f%%", cpuLoad * 100.0) : "--");
       }
 
       long uptimeSeconds = ManagementFactory.getRuntimeMXBean().getUptime() / 1000L;

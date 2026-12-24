@@ -99,7 +99,8 @@ in `RuntimeFramePacer` below the engine's maximum step (75 ms by default), or ga
 
 Use `ProcessCpuMeter` for CPU figures shown while the application runs. On Windows,
 `OperatingSystemMXBean.getProcessCpuLoad()` can block its caller for about 60 ms. Calling it several
-times per second on the JavaFX thread wastes CPU and delays frames.
+times per second on the JavaFX thread wastes CPU and delays frames. The Hub uses its own
+`HubCpuMeter` because it is built from JDK-only sources without the core module.
 
 ### Layered timeline CPU cost
 
