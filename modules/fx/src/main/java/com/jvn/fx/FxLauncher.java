@@ -58,7 +58,6 @@ import com.jvn.core.diagnostics.PerformanceHud;
 import com.jvn.fx.diagnostics.FxPerformanceHudOverlay;
 import com.jvn.fx.vn.VnRenderer;
 import com.jvn.fx.vn.VnTopicMapView;
-import com.sun.management.OperatingSystemMXBean;
 
 import javafx.animation.AnimationTimer;
 import com.jvn.core.diagnostics.RunTelemetry;
@@ -124,7 +123,8 @@ public class FxLauncher extends Application {
   private ProjectHotReloadTracker hotReloadTracker;
   private double mouseX = 0;
   private double mouseY = 0;
-  private OperatingSystemMXBean osBean;
+  private com.jvn.core.diagnostics.ProcessCpuMeter hudCpuMeter;
+  private com.jvn.core.diagnostics.ProcessCpuMeter inspectorCpuMeter;
   private final MemoryMXBean memoryBean = ManagementFactory.getMemoryMXBean();
   private final VnCharacterSceneAccessor emptyTimelineAccessor = new VnCharacterSceneAccessor();
   private HBox perfHud;
@@ -195,7 +195,8 @@ public class FxLauncher extends Application {
     root.getChildren().addAll(this.canvas, this.phoneRenderer);
     this.runtimeLoadingOverlay = createRuntimeLoadingOverlay();
     root.getChildren().add(this.runtimeLoadingOverlay);
-    this.osBean = ManagementFactory.getPlatformMXBean(OperatingSystemMXBean.class);
+    this.hudCpuMeter = new com.jvn.core.diagnostics.ProcessCpuMeter();
+    this.inspectorCpuMeter = new com.jvn.core.diagnostics.ProcessCpuMeter();
     if (showPerfHud) {
       this.perfHud = createPerfHud();
       root.getChildren().add(this.perfHud);
@@ -530,14 +531,13 @@ public class FxLauncher extends Application {
     });
 
     timer = new AnimationTimer() {
-      private long lastNs = -1L;
+      private final RuntimeFramePacer pacer = RuntimeFramePacer.fromSystemProperties();
 
       @Override
       public void handle(long now) {
-        if (lastNs < 0) { lastNs = now; return; }
-        long deltaMs = (now - lastNs) / 1_000_000L;
-        lastNs = now;
-        if (engine != null) engine.update(deltaMs);
+        RuntimeFramePacer.Frame frame = pacer.next(now, primaryStage.isIconified());
+        if (!frame.update()) return;
+        if (engine != null) engine.update(frame.deltaMs());
         if (engine != null && !engine.isStarted()) {
           if (timer != null) timer.stop();
           primaryStage.close();
@@ -557,6 +557,7 @@ public class FxLauncher extends Application {
         syncPhoneOverlay(currentScene);
         topicMap.sync(currentScene instanceof VnScene vn ? vn : null, runtimeProjectRoot);
         pollProjectHotReload();
+        if (!frame.render()) return;
         // Use the AnimationTimer's nanosecond clock for the HUD. Engine frame
         // statistics intentionally store millisecond deltas and can therefore
         // lose precision for fast frames.
@@ -647,7 +648,7 @@ public class FxLauncher extends Application {
         measuredFrames * 1e9 / interval, renderNanos / (measuredFrames * 1e6),
         runtime.totalMemory() - runtime.freeMemory(), (int) w, (int) h,
         vn ? draws.getCharacterLayerDraws() : -1, vn ? draws.getOtherDraws() : -1,
-        vn ? draws.getStageLightingRecomposites() : -1, osBean == null ? -1 : osBean.getProcessCpuLoad() * 100,
+        vn ? draws.getStageLightingRecomposites() : -1, Math.max(-1, inspectorCpuMeter.sample() * 100),
         vnRenderer.inspectImageCaches(), runtime.maxMemory(), collections);
     System.out.println(sample.encode());
     inspectorStart = now;
@@ -803,8 +804,8 @@ public class FxLauncher extends Application {
     lastPerfHudUpdateNs = nowNs;
 
     double processCpu = Double.NaN;
-    if (osBean != null) {
-      processCpu = osBean.getProcessCpuLoad();
+    if (hudCpuMeter != null) {
+      processCpu = hudCpuMeter.sample();
     }
     smoothedProcessCpu = smoothRatio(smoothedProcessCpu, processCpu, PERF_CPU_SMOOTH_ALPHA);
     smoothedFps = smoothRatio(smoothedFps, hudData.getFps(), PERF_FPS_SMOOTH_ALPHA);

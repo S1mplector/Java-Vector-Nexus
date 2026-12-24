@@ -111,7 +111,6 @@ import com.jvn.editor.ui.actioneditor.PropertyType;
 import com.jvn.editor.ui.actioneditor.PuppeteerWindow;
 import com.jvn.editor.ui.actioneditor.TimelineDiagnostic;
 import com.jvn.scripting.jes.runtime.JesScene2D;
-import com.sun.management.OperatingSystemMXBean;
 
 import javafx.animation.AnimationTimer;
 import javafx.animation.FadeTransition;
@@ -277,7 +276,7 @@ public class EditorApp extends Application {
   private StoryboardOverlayState storyboardOverlayState = StoryboardOverlayState.none();
   private EditorPreferencesStore editorPreferencesStore;
   private EditorPreferences editorPreferences = EditorPreferences.defaults();
-  private OperatingSystemMXBean osBean;
+  private com.jvn.core.diagnostics.ProcessCpuMeter cpuMeter;
   private long lastPerfUpdateNs = -1L;
   private double lastFps = 0.0;
   private double smoothedProcessCpu = Double.NaN;
@@ -2420,7 +2419,7 @@ public class EditorApp extends Application {
     commandBar.setAlignment(Pos.CENTER_LEFT);
 
     // Toolbar
-    osBean = ManagementFactory.getPlatformMXBean(OperatingSystemMXBean.class);
+    cpuMeter = new com.jvn.core.diagnostics.ProcessCpuMeter();
     BorderPane toolbar = new BorderPane();
     toolbar.getStyleClass().add("master-toolbar");
     StartupSplashOverlay.reportToHub("Creating the status bar and performance displays");
@@ -3230,8 +3229,8 @@ public class EditorApp extends Application {
     lastPerfUpdateNs = nowNs;
 
     double processCpu = -1;
-    if (osBean != null) {
-      processCpu = osBean.getProcessCpuLoad();
+    if (cpuMeter != null) {
+      processCpu = cpuMeter.sample();
     }
 
     smoothedProcessCpu = smoothRatio(smoothedProcessCpu, processCpu, PERF_CPU_SMOOTH_ALPHA);

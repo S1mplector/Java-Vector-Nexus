@@ -82,6 +82,25 @@ controlled comparison, override the cap with
 `-Djvn.editor.previewMaxFps=15..240`. UI layout/style overrides are applied when they
 change rather than reparsed and reloaded on every preview frame.
 
+### Game frame pacing
+
+The game runtime draws at most 60 times per second by default, including on faster displays.
+Change the limit with `-Djvn.runtime.maxFps=N`; values from 1 to 14 are raised to 15, and `0`
+draws on every display refresh. The average stays at the limit on refresh rates such as 144 or
+165 Hz, but individual frames alternate between whole refreshes. Use `0` when motion should match
+the display exactly.
+
+A minimized window is no longer slowed by the display, and JavaFX can then pulse thousands of times
+per second. While minimized, the game therefore advances about 30 times and draws about 10 times per
+second. Music, timers, and auto-advance continue in real time. Keep the minimized update interval
+in `RuntimeFramePacer` below the engine's maximum step (75 ms by default), or game time runs slow.
+
+### Reading process CPU use
+
+Use `ProcessCpuMeter` for CPU figures shown while the application runs. On Windows,
+`OperatingSystemMXBean.getProcessCpuLoad()` can block its caller for about 60 ms. Calling it several
+times per second on the JavaFX thread wastes CPU and delays frames.
+
 ### Layered timeline CPU cost
 
 The VN renderer retains immutable layer target names and group topology across frames.
