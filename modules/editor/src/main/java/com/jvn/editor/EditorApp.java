@@ -131,7 +131,6 @@ import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
-import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.ListView;
@@ -149,7 +148,6 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.DragEvent;
@@ -898,21 +896,6 @@ public class EditorApp extends Application {
     status.setText("Created project: " + projectDir.getName());
   }
 
-  private void openSample(String absolutePath) {
-    File f = new File(absolutePath);
-    if (!f.exists()) {
-      EditorDialogs.error(
-          dialogOwner(),
-          "Open Sample",
-          "Sample file was not found:\n" + absolutePath,
-          null,
-          "Confirm the sample assets are present in this checkout.",
-          "Refresh or restore the project files if the sample was moved.");
-      return;
-    }
-    openFile(f);
-  }
-
   private void openTimelineArc(StoryTimelineView.Arc arc) {
     if (arc == null || arc.script == null || arc.script.isBlank()) return;
     File target = resolveProjectFile(arc.script);
@@ -1402,37 +1385,6 @@ public class EditorApp extends Application {
       return gradlew.getAbsolutePath();
     }
     return "gradle";
-  }
-
-  private List<String> commonGradleStartupCommand(File workspace) {
-    File gradleUserHome = new File(workspace, ".jvn-gradle-user-home");
-    if (!gradleUserHome.exists()) {
-      gradleUserHome.mkdirs();
-    }
-    String runtimeJavaHome = System.getProperty("java.home", "").trim();
-    List<String> cmd = new ArrayList<>();
-    cmd.add(resolveGradleCommand(workspace));
-    cmd.add("--no-daemon");
-    cmd.add("--console=plain");
-    cmd.add("--gradle-user-home");
-    cmd.add(gradleUserHome.getAbsolutePath());
-    cmd.add("-Dorg.gradle.vfs.watch=false");
-    if (!runtimeJavaHome.isEmpty()) {
-      cmd.add("-Dorg.gradle.java.home=" + runtimeJavaHome);
-      cmd.add("-PjvnNativeJavaHome=" + runtimeJavaHome);
-    }
-    return cmd;
-  }
-
-  private void runGradleStartupProcess(File workspace,
-                                       StartupSplashOverlay splash,
-                                       String category,
-                                       List<String> taskArgs,
-                                       String failureSummary,
-                                       String failureDetail) {
-    List<String> cmd = commonGradleStartupCommand(workspace);
-    cmd.addAll(taskArgs);
-    runStartupProcess(workspace, splash, category, cmd, failureSummary, failureDetail);
   }
 
   private void runStartupProcess(File workspace,
@@ -3118,18 +3070,6 @@ public class EditorApp extends Application {
     }
   }
 
-  private void openJavaFile(File f) { openFile(f); }
-
-  private static String stripExt(String name) {
-    if (name == null) return "scene";
-    int i = name.lastIndexOf('.');
-    return (i > 0) ? name.substring(0, i) : name;
-  }
-
-  private void buildSceneGraph() {
-    updateContextForActiveTab();
-  }
-
   private javafx.scene.Node focusedHistoryTarget() {
     if (filesTabs == null || filesTabs.getScene() == null) return null;
     javafx.scene.Node focus = filesTabs.getScene().getFocusOwner();
@@ -3220,8 +3160,6 @@ public class EditorApp extends Application {
     return closableCount;
   }
 
-  private String mapKey(KeyCode code) { return code == null ? "" : (code.getName() == null || code.getName().isBlank() ? code.toString() : code.getName()).toUpperCase(); }
-  private int mapButton(MouseButton b) { if (b == MouseButton.PRIMARY) return 1; if (b == MouseButton.MIDDLE) return 2; if (b == MouseButton.SECONDARY) return 3; return 0; }
 
   private void updatePerf(long nowNs) {
     if (perfChips == null) return;
@@ -3871,33 +3809,6 @@ public class EditorApp extends Application {
     return AeroIcon.of(kind, size);
   }
 
-  private ImageView sidebarPanelAssetIcon(EditorSidebarPanel panel, String... styleClasses) {
-    if (panel == null) {
-      return null;
-    }
-    return sidebarAssetIcon(panel.iconAssetName(), styleClasses);
-  }
-
-  private ImageView sidebarAssetIcon(String assetName, String... styleClasses) {
-    if (!useSidebarAssetIcons() || assetName == null || assetName.isBlank()) {
-      return null;
-    }
-    URL url = getClass().getResource("/com/jvn/editor/images/sidebar/" + assetName);
-    if (url == null) return null;
-
-    double size = sidebarPanelAssetIconSize(styleClasses);
-    ImageView view = new ImageView(new Image(url.toExternalForm(), size * 2.0, size * 2.0, true, true, true));
-    view.setPreserveRatio(true);
-    view.setSmooth(true);
-    view.setCache(true);
-    view.setMouseTransparent(true);
-    view.getStyleClass().add("sidebar-asset-icon");
-    if (styleClasses != null) view.getStyleClass().addAll(styleClasses);
-    view.setFitWidth(size);
-    view.setFitHeight(size);
-    return view;
-  }
-
   private Node editorSettingsSidebarIcon(String... extraStyleClasses) {
     Region icon = AeroIcon.of(AeroIcon.Kind.SETTINGS, sidebarPanelAssetIconSize(extraStyleClasses));
     if (extraStyleClasses != null && extraStyleClasses.length > 0) {
@@ -3910,11 +3821,6 @@ public class EditorApp extends Application {
     if (hasStyleClass(styleClasses, "panel-chooser-tool-icon")) return 28.0;
     if (hasStyleClass(styleClasses, "sidebar-tab-icon")) return 22.0;
     return 22.0;
-  }
-
-  private boolean useSidebarAssetIcons() {
-    String mode = System.getProperty("jvn.editor.sidebarIconMode", "asset");
-    return !"css".equalsIgnoreCase(mode) && !"fx".equalsIgnoreCase(mode);
   }
 
   private boolean hasStyleClass(String[] styleClasses, String target) {
@@ -6141,26 +6047,6 @@ public class EditorApp extends Application {
     return attachSidebarPanelTab(tabScriptEditorLauncher, EditorSidebarPanel.SCRIPT_EDITOR, targetPane);
   }
 
-  private String panelActionLabel(String panelName, Tab tab, TabPane targetPane) {
-    if (tab != null && tab.getTabPane() == targetPane) return "Open " + panelName;
-    if (tab != null && tab.getTabPane() != null) return "Move " + panelName + " Here";
-    return "Add " + panelName;
-  }
-
-  private void addChooserActionButton(javafx.scene.layout.VBox actions, String text, String iconClass, Runnable action) {
-    if (actions == null || text == null || action == null) return;
-    Button button = new Button(text);
-    button.setMaxWidth(Double.MAX_VALUE);
-    button.setAlignment(Pos.CENTER_LEFT);
-    if (iconClass != null && !iconClass.isBlank()) {
-      button.setGraphic(icon("icon", iconClass));
-      button.setContentDisplay(ContentDisplay.LEFT);
-      button.setGraphicTextGap(8);
-    }
-    button.setOnAction(e -> action.run());
-    actions.getChildren().add(button);
-  }
-
   private void addChooserActionRow(TabPane chooserPane,
       javafx.scene.layout.VBox actions, EditorSidebarPanel panel,
       EditorPanelPlacement targetPlacement, String panelName, String iconClass,
@@ -7116,14 +7002,6 @@ public class EditorApp extends Application {
     if (versionControlView != null) versionControlView.refreshStatus();
   }
 
-  private void selectScriptEditorLauncherTab() {
-    ScriptEditorLauncherView launcher = ensureScriptEditorLauncherView();
-    launcher.setProjectRoot(projectRoot);
-    launcher.setWorkspaceRoot(resolveWorkspaceRoot());
-    launcher.launchEditorWindow();
-    rememberPanelPlacement(EditorSidebarPanel.SCRIPT_EDITOR, EditorPanelPlacement.HIDDEN);
-  }
-
   private void selectVnsDiagnosticsTab() {
     Tab t = (tabVnsDiagnostics != null && tabVnsDiagnostics.getTabPane() != null)
         ? tabVnsDiagnostics
@@ -7556,24 +7434,6 @@ public class EditorApp extends Application {
     return snapshot.hasTimelineContext();
   }
 
-  private boolean isPuppeteerTimelineFile(File file) {
-    if (file == null) return false;
-    String name = file.getName().toLowerCase(Locale.ROOT);
-    if (!name.endsWith(".jes")) return false;
-    try {
-      Path filePath = file.toPath().toAbsolutePath().normalize();
-      if (projectRoot != null) {
-        Path timelinesRoot = projectRoot.toPath().toAbsolutePath().normalize()
-            .resolve("scripts").resolve("timelines").normalize();
-        return filePath.startsWith(timelinesRoot);
-      }
-      String normalized = filePath.toString().replace('\\', '/').toLowerCase(Locale.ROOT);
-      return normalized.contains("/scripts/timelines/");
-    } catch (Exception ex) {
-      return false;
-    }
-  }
-
   private void ensureSceneEntitiesForProject(
       JesScene2D scene,
       AnimationProject imported,
@@ -7593,18 +7453,6 @@ public class EditorApp extends Application {
     for (int i = 0; i < missingTracks.size(); i++) {
       addMissingSceneEntity(scene, imported, missingTracks.get(i), snapshot, i, missingTracks.size());
     }
-  }
-
-  private void rebaseImportedPuppeteerProject(JesScene2D scene, AnimationProject imported) {
-    rebaseImportedPuppeteerProject(scene, imported, false);
-  }
-
-  private void rebaseImportedPuppeteerProject(
-      JesScene2D scene,
-      AnimationProject imported,
-      boolean importedTimelineUsesVnOffsets
-  ) {
-    rebaseImportedPuppeteerProject(scene, imported, importedTimelineUsesVnOffsets, null);
   }
 
   private void rebaseImportedPuppeteerProject(
@@ -7844,10 +7692,6 @@ public class EditorApp extends Application {
 	        vnOffsetBaselines);
 	    applyTimelineFrameToScene(scene, stateTimeline, stateTimeline.getTotalDurationMs(), snapshot);
 	    hideReplayOnlyEntities(scene, stateTimeline, snapshotEntities);
-	  }
-
-	  private void applyTimelineFrameToScene(JesScene2D scene, AnimationProject project, double timeMs) {
-	    applyTimelineFrameToScene(scene, project, timeMs, null);
 	  }
 
 	  private void applyTimelineFrameToScene(
@@ -8730,10 +8574,6 @@ public class EditorApp extends Application {
     int idx = pathSpec.indexOf('|');
     String raw = idx >= 0 ? pathSpec.substring(0, idx) : pathSpec;
     return raw == null ? "" : raw.trim();
-  }
-
-  private static String snapshotCharacterGroupName(PuppeteerLauncherPanel.CharacterEntry ch) {
-    return PuppeteerLauncherPanel.snapshotCharacterGroupName(ch);
   }
 
   private static String selectorSafeName(String raw) {
