@@ -2340,7 +2340,8 @@ public class DefaultVnInterop implements VnInterop {
     return list.toArray();
   }
 
-  private static Object parseScalar(String s) {
+  /** Converts a script argument to a boolean, number or unquoted text. */
+  public static Object parseScalar(String s) {
     if (s == null) return "";
     String t = s.trim();
     if (t.length() >= 2) {
