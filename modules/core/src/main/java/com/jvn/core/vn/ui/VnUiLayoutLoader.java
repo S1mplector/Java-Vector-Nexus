@@ -1,5 +1,8 @@
 package com.jvn.core.vn.ui;
 
+import static com.jvn.core.config.ConfigDiagnostics.closestKeyHint;
+import static com.jvn.core.config.ConfigDiagnostics.simplify;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
@@ -880,40 +883,6 @@ public final class VnUiLayoutLoader {
     return combined;
   }
 
-  private static String closestKeyHint(String key, Set<String> candidates) {
-    if (key == null || key.isBlank() || candidates == null || candidates.isEmpty()) return "";
-    String source = key.trim().toLowerCase(Locale.ROOT);
-    String best = null;
-    int bestDistance = Integer.MAX_VALUE;
-    for (String candidate : candidates) {
-      if (candidate == null || candidate.isBlank()) continue;
-      int distance = levenshteinDistance(source, candidate.toLowerCase(Locale.ROOT));
-      if (distance < bestDistance) {
-        bestDistance = distance;
-        best = candidate;
-      }
-    }
-    if (best == null || bestDistance > 2) return "";
-    return " (did you mean '" + best + "'?)";
-  }
-
-  private static int levenshteinDistance(String a, String b) {
-    if (a == null || b == null) return Integer.MAX_VALUE;
-    int[][] dp = new int[a.length() + 1][b.length() + 1];
-    for (int i = 0; i <= a.length(); i++) dp[i][0] = i;
-    for (int j = 0; j <= b.length(); j++) dp[0][j] = j;
-    for (int i = 1; i <= a.length(); i++) {
-      for (int j = 1; j <= b.length(); j++) {
-        int cost = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;
-        int deletion = dp[i - 1][j] + 1;
-        int insertion = dp[i][j - 1] + 1;
-        int substitution = dp[i - 1][j - 1] + cost;
-        dp[i][j] = Math.min(Math.min(deletion, insertion), substitution);
-      }
-    }
-    return dp[a.length()][b.length()];
-  }
-
   private static void warnAdjustedDouble(String key, double raw, double normalized, List<String> diagnostics) {
     if (diagnostics == null) return;
     if (nearlyEqual(raw, normalized)) return;
@@ -1132,12 +1101,5 @@ public final class VnUiLayoutLoader {
     String normalized = normalize(value, null);
     if (normalized == null) properties.remove(key);
     else properties.setProperty(key, normalized);
-  }
-
-  private static String simplify(Exception ex) {
-    if (ex == null) return "unknown error";
-    String message = ex.getMessage();
-    if (message == null || message.isBlank()) return ex.getClass().getSimpleName();
-    return ex.getClass().getSimpleName() + ": " + message;
   }
 }

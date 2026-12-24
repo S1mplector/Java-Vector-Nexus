@@ -509,7 +509,7 @@ public final class VnStageLightingSupport {
     };
   }
 
-  static double sceneLightDirectionalBias(double sceneX,
+  public static double sceneLightDirectionalBias(double sceneX,
                                           double sceneY,
                                           double targetX,
                                           double targetY,

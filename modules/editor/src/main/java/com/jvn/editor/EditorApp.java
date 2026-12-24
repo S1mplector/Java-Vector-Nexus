@@ -5,6 +5,7 @@ import static com.jvn.editor.StartupSupport.normalizeRuntimeScriptPath;
 import static com.jvn.editor.StartupSupport.quoteCliArg;
 import static com.jvn.editor.StartupSupport.startupLogLine;
 import static com.jvn.editor.StartupSupport.startupSleep;
+import static com.jvn.fx.LinuxWindowState.applyLinuxDefaultWindowState;
 
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
@@ -7727,7 +7728,7 @@ public class EditorApp extends Application {
 	        && Math.abs(originY - entity.getOriginY()) <= 1e-9) {
 	      return;
 	    }
-	    double[] size = entityVisualSize(entity);
+	    double[] size = PuppeteerWindow.entityVisualSize(entity);
 	    entity.setPosition(
 	        entity.getX() + ((originX - entity.getOriginX()) * size[0]),
 	        entity.getY() + ((originY - entity.getOriginY()) * size[1]));
@@ -7752,7 +7753,7 @@ public class EditorApp extends Application {
 	        ? track.getValueAt(PropertyType.PIVOT_Y, timeMs)
 	        : entity.getOriginY();
 	    if (hasPivotX || hasPivotY) {
-	      double[] size = entityVisualSize(entity);
+	      double[] size = PuppeteerWindow.entityVisualSize(entity);
 	      if (!hasX) x += (ox - entity.getOriginX()) * size[0];
 	      if (!hasY) y += (oy - entity.getOriginY()) * size[1];
 	    }
@@ -8102,16 +8103,6 @@ public class EditorApp extends Application {
     if (entity instanceof com.jvn.core.scene2d.Label2D label) return label.getAlpha();
     if (entity instanceof com.jvn.core.scene2d.Panel2D panel) return panel.getFillA();
     return 1.0;
-  }
-
-  private static double[] entityVisualSize(Entity2D entity) {
-    if (entity instanceof com.jvn.core.scene2d.Sprite2D sprite) {
-      return new double[] { Math.max(1.0, sprite.getWidth()), Math.max(1.0, sprite.getHeight()) };
-    }
-    if (entity instanceof com.jvn.core.scene2d.Panel2D panel) {
-      return new double[] { Math.max(1.0, panel.getWidth()), Math.max(1.0, panel.getHeight()) };
-    }
-    return new double[] { 1.0, 1.0 };
   }
 
   private void addMissingSceneEntity(
@@ -8751,20 +8742,6 @@ public class EditorApp extends Application {
         "Could not import timeline '" + timelineName + "'",
         createDialogDetailLabel(ex != null ? ex.getMessage() : "Unknown error"),
         EditorDialogs.ActionSpec.accent("close", "Close", null));
-  }
-
-  private static void applyLinuxDefaultWindowState(Stage stage) {
-    if (stage == null || !isLinux()) return;
-    stage.setIconified(false);
-    stage.setMaximized(true);
-    Platform.runLater(() -> {
-      stage.setIconified(false);
-      stage.setMaximized(true);
-    });
-  }
-
-  private static boolean isLinux() {
-    return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("linux");
   }
 
 }

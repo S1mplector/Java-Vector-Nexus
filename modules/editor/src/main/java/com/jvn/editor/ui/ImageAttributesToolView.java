@@ -1228,14 +1228,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
   }
 
   private void updateFullscreenButtonUi() {
-    if (fullscreenButton == null) return;
-    if (fullscreenActive) {
-      fullscreenButton.setGraphic(SidebarToolIcon.clearX("#f38ba8"));
-      fullscreenButton.setTooltip(new Tooltip("Exit panel fullscreen"));
-    } else {
-      fullscreenButton.setGraphic(SidebarToolIcon.expand("#f5c46b"));
-      fullscreenButton.setTooltip(new Tooltip("Fullscreen this panel in the current editor window"));
-    }
+    ImageToolSupport.updateFullscreenButton(fullscreenButton, fullscreenActive);
   }
 
   @Override

@@ -19,6 +19,7 @@ import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import com.jvn.core.vn.LayerTargetNaming;
 import com.jvn.core.vn.LayeredCharacterResolver;
 import com.jvn.core.vn.VnArgTokenizer;
 import com.jvn.editor.ui.actioneditor.AnimationProject;
@@ -1664,14 +1665,7 @@ button then opens it in the editor."""));
   }
 
   public static List<String> equivalentSnapshotLayerGroupEntityNames(String characterId, String expression, String groupId) {
-    String safeCharacter = selectorSafeName(characterId);
-    String safeExpression = selectorSafeName(expression == null || expression.isBlank() ? "neutral" : expression);
-    String safeGroup = selectorSafeName(groupId);
-    if (safeCharacter.isBlank() || safeExpression.isBlank() || safeGroup.isBlank()) return List.of();
-    LinkedHashSet<String> names = new LinkedHashSet<>();
-    names.add(safeCharacter + "_" + safeGroup);
-    names.add(safeCharacter + "_" + safeExpression + "_" + safeGroup);
-    return List.copyOf(names);
+    return LayerTargetNaming.groupTargetNames(characterId, expression, groupId);
   }
 
 	  public static List<CharacterLayerGroupEntry> snapshotLayerGroupChain(
@@ -1789,20 +1783,7 @@ button then opens it in the editor."""));
   }
 
   public static String selectorSafeName(String raw) {
-    String value = raw == null ? "" : raw.trim();
-    StringBuilder out = new StringBuilder();
-    for (int i = 0; i < value.length(); i++) {
-      char ch = value.charAt(i);
-      if (Character.isLetterOrDigit(ch) || ch == '_' || ch == '-') {
-        out.append(ch);
-      } else {
-        out.append('_');
-      }
-    }
-    String cleaned = out.toString().replaceAll("_+", "_");
-    while (cleaned.startsWith("_")) cleaned = cleaned.substring(1);
-    while (cleaned.endsWith("_")) cleaned = cleaned.substring(0, cleaned.length() - 1);
-    return cleaned;
+    return LayerTargetNaming.selectorSafeName(raw);
   }
 
   private static boolean presetContainsLayer(List<CharacterLayerEntry> layers, String layerId, String safeLayerId) {
@@ -2680,7 +2661,7 @@ button then opens it in the editor."""));
     double pivotY = 1.0;
     boolean hasPivot = false;
     while (!spec.isBlank()) {
-      int split = LayeredCharacterProjectCatalog.firstWhitespaceIndex(spec);
+      int split = LayeredCharacterResolver.firstWhitespaceIndex(spec);
       String token = split < 0 ? spec : spec.substring(0, split);
       String lower = token.toLowerCase(Locale.ROOT);
       String value = optionValue(token);

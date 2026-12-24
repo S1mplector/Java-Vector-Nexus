@@ -1351,8 +1351,8 @@ public class DefaultVnInterop implements VnInterop {
       if (slot == null || slot.getCharacterId() == null || slot.getCharacterId().isBlank()) continue;
       String characterId = slot.getCharacterId().trim();
       if (target.equals(characterId)) return characterId;
-      String safeCharacter = selectorSafeName(characterId);
-      String safeExpression = selectorSafeName(slot.getExpression() == null || slot.getExpression().isBlank()
+      String safeCharacter = LayerTargetNaming.selectorSafeName(characterId);
+      String safeExpression = LayerTargetNaming.selectorSafeName(slot.getExpression() == null || slot.getExpression().isBlank()
           ? "neutral"
           : slot.getExpression());
       if (!safeCharacter.isBlank() && !safeExpression.isBlank()
@@ -1376,23 +1376,6 @@ public class DefaultVnInterop implements VnInterop {
     if (!Double.isFinite(mirrorX)) return 1.0;
     double clamped = Math.max(0.0, Math.min(1.0, mirrorX));
     return Math.cos(clamped * Math.PI);
-  }
-
-  private String selectorSafeName(String raw) {
-    String value = raw == null ? "" : raw.trim();
-    StringBuilder out = new StringBuilder();
-    for (int i = 0; i < value.length(); i++) {
-      char ch = value.charAt(i);
-      if (Character.isLetterOrDigit(ch) || ch == '_' || ch == '-') {
-        out.append(ch);
-      } else {
-        out.append('_');
-      }
-    }
-    String cleaned = out.toString().replaceAll("_+", "_");
-    while (cleaned.startsWith("_")) cleaned = cleaned.substring(1);
-    while (cleaned.endsWith("_")) cleaned = cleaned.substring(0, cleaned.length() - 1);
-    return cleaned;
   }
 
   private static final class TimelineDisplacementAccumulator {

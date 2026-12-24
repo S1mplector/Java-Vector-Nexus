@@ -1149,15 +1149,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
   }
 
   private void updateSidebarToggleButtons() {
-    boolean collapsed = sidebarCollapsed;
-    if (sidebarHideButton != null) {
-      sidebarHideButton.setManaged(!collapsed);
-      sidebarHideButton.setVisible(!collapsed);
-    }
-    if (sidebarShowButton != null) {
-      sidebarShowButton.setManaged(collapsed);
-      sidebarShowButton.setVisible(collapsed);
-    }
+    ImageToolSupport.updateSidebarToggleButtons(sidebarHideButton, sidebarShowButton, sidebarCollapsed);
   }
 
   private void captureSidebarDividerPosition() {
@@ -3059,7 +3051,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
   private void updateExportControls() {
     exportNameField.setDisable(!customExportNameCheck.isSelected());
     File directory = resolveExportDirectory();
-    exportDirectoryField.setText(directory == null ? "(choose folder)" : describePathRelativeToProject(directory));
+    exportDirectoryField.setText(directory == null ? "(choose folder)" : ImageToolSupport.describePathRelativeToProject(projectRoot, directory));
     exportInfoLabel.setText(
         "Runtime: " + buildCharpresetSnippetFileName()
             + "\nPNG: " + buildCompositePngFileName()
@@ -3078,12 +3070,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
   }
 
   private File resolveExistingExportDirectory() {
-    File directory = resolveExportDirectory();
-    while (directory != null && (!directory.exists() || !directory.isDirectory())) {
-      directory = directory.getParentFile();
-    }
-    if (directory != null) return directory;
-    return projectRoot != null && projectRoot.isDirectory() ? projectRoot : null;
+    return ImageToolSupport.existingDirectoryOrProject(resolveExportDirectory(), projectRoot);
   }
 
   private void chooseExportDirectory() {
@@ -3094,26 +3081,11 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     File selected = chooser.showDialog(getScene() == null ? null : getScene().getWindow());
     if (selected == null) return;
     setConfiguredExportDirectory(selected);
-    status("Export folder: " + describePathRelativeToProject(selected));
+    status("Export folder: " + ImageToolSupport.describePathRelativeToProject(projectRoot, selected));
   }
 
   private void revealExportDirectory() {
-    File directory = resolveExportDirectory();
-    if (directory == null) {
-      status("Choose an export folder first.");
-      return;
-    }
-    try {
-      Files.createDirectories(directory.toPath());
-    } catch (Exception ex) {
-      status("Failed to prepare export folder: " + ex.getMessage());
-      return;
-    }
-    if (AssetPickerSupport.revealFile(directory)) {
-      status("Revealed export folder: " + describePathRelativeToProject(directory));
-    } else {
-      status("Could not reveal export folder.");
-    }
+    ImageToolSupport.revealExportDirectory(resolveExportDirectory(), projectRoot, this::status);
   }
 
   private void setConfiguredExportDirectory(File directory) {
@@ -3177,24 +3149,6 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     String ext = ImageTintToolView.sanitizeExportStem(extension, "dat");
     String stem = ImageTintToolView.sanitizeExportStem(baseName, "export");
     return stem + "." + ext;
-  }
-
-  private String describePathRelativeToProject(File file) {
-    if (file == null) return "Project root";
-    try {
-      if (projectRoot != null && projectRoot.isDirectory()) {
-        Path root = projectRoot.toPath().toAbsolutePath().normalize();
-        Path target = file.toPath().toAbsolutePath().normalize();
-        if (target.equals(root)) return "Project root";
-        if (target.startsWith(root)) {
-          String relative = root.relativize(target).toString().replace('\\', '/');
-          return relative.isBlank() ? "Project root" : relative;
-        }
-      }
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-    }
-    return file.getAbsolutePath();
   }
 
   private void selectPreferredLayerOption(String groupName, ComboBox<LayerOption> combo) {
@@ -4872,7 +4826,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
       ImageIO.write(bufferedImage, "png", file);
       setConfiguredExportDirectory(file.getParentFile());
       if (reportSuccess) {
-        status("Exported PNG: " + describePathRelativeToProject(file));
+        status("Exported PNG: " + ImageToolSupport.describePathRelativeToProject(projectRoot, file));
       }
       return true;
     } catch (Exception ex) {
@@ -4922,7 +4876,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
       Files.writeString(file.toPath(), text, StandardCharsets.UTF_8);
       setConfiguredExportDirectory(file.getParentFile());
       if (reportSuccess) {
-        status("Exported setup: " + describePathRelativeToProject(file));
+        status("Exported setup: " + ImageToolSupport.describePathRelativeToProject(projectRoot, file));
       }
       return true;
     } catch (Exception ex) {
@@ -4941,7 +4895,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
       if (parent != null) Files.createDirectories(parent);
       Files.writeString(file.toPath(), text, StandardCharsets.UTF_8);
       setConfiguredExportDirectory(file.getParentFile());
-      status("Exported charpreset: " + describePathRelativeToProject(file));
+      status("Exported charpreset: " + ImageToolSupport.describePathRelativeToProject(projectRoot, file));
     } catch (Exception ex) {
       status("Charpreset export failed: " + ex.getMessage());
     }
@@ -4959,7 +4913,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     boolean pngOk = writeCompositePng(snapshot, pngFile, false);
     boolean setupOk = writeLayerSetupFile(setupFile, buildFullSetupText(), false);
     if (pngOk && setupOk) {
-      status("Exported PNG + setup to " + describePathRelativeToProject(pngFile.getParentFile()));
+      status("Exported PNG + setup to " + ImageToolSupport.describePathRelativeToProject(projectRoot, pngFile.getParentFile()));
     } else if (pngOk || setupOk) {
       status("Partially exported bundle. Check the target folder and previous export messages.");
     }

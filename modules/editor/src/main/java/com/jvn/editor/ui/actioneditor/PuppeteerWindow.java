@@ -34,11 +34,13 @@ import com.jvn.editor.ui.CssIcon;
 import com.jvn.editor.ui.CompositionGuideOverlay;
 import com.jvn.editor.ui.EditorDialogs;
 import com.jvn.editor.ui.EditorTheme;
+import com.jvn.editor.ui.JvnStatusBar;
 import com.jvn.editor.ui.LayeredCharacterProjectCatalog;
 import com.jvn.editor.ui.ProjectViewportSpec;
 import com.jvn.editor.ui.PuppeteerLauncherPanel;
 import com.jvn.editor.ui.RefreshIcon;
 import com.jvn.editor.ui.SidebarToolHelp;
+import com.jvn.fx.LinuxWindowState;
 import com.jvn.scripting.jes.runtime.JesScene2D;
 
 import javafx.animation.AnimationTimer;
@@ -1098,7 +1100,7 @@ public class PuppeteerWindow extends Stage {
         lblTime = new Label("0 ms");
         lblTime.setStyle("-fx-text-fill: #e6e6e6; -fx-font-size: 12px; -fx-font-weight: bold; -fx-min-width: 72; -fx-alignment: center;");
 
-        HBox transportBox = new HBox(4, btnRewind, btnPlay, btnPause, btnStop, makeSpacer(6), lblTime);
+        HBox transportBox = new HBox(4, btnRewind, btnPlay, btnPause, btnStop, spacer(6), lblTime);
         transportBox.setAlignment(Pos.CENTER_LEFT);
         HBox historyBox = new HBox(4, btnUndo, btnRedo);
         historyBox.setAlignment(Pos.CENTER_LEFT);
@@ -1885,7 +1887,7 @@ public class PuppeteerWindow extends Stage {
             relayoutEdgeBar();
         });
         applyUiScale();
-        applyLinuxDefaultWindowState();
+        LinuxWindowState.applyLinuxDefaultWindowState(this);
 
         setupKeyboardShortcuts(fxScene);
         setupPlaybackTimer();
@@ -1949,35 +1951,35 @@ public class PuppeteerWindow extends Stage {
         bar.setPadding(new Insets(0, 8, 0, 8));
         bar.getChildren().addAll(
             productSegment,
-            puppeteerStatusSeparator(),
+            JvnStatusBar.separator(),
             statusPlaybackSegment,
-            puppeteerStatusSeparator(),
+            JvnStatusBar.separator(),
             timelineSegment,
-            puppeteerStatusSeparator(),
+            JvnStatusBar.separator(),
             selectionSegment,
-            puppeteerStatusSeparator(),
+            JvnStatusBar.separator(),
             sceneSegment,
-            puppeteerStatusSeparator(),
+            JvnStatusBar.separator(),
             statusComplexitySegment,
             spacer,
             statusModeSegment,
-            puppeteerStatusSeparator(),
+            JvnStatusBar.separator(),
             statusSaveSegment,
-            puppeteerStatusSeparator(),
+            JvnStatusBar.separator(),
             statusViewportSegment,
-            puppeteerStatusSeparator(),
+            JvnStatusBar.separator(),
             projectSegment,
-            puppeteerStatusSeparator(),
+            JvnStatusBar.separator(),
             statusExportSegment
         );
 
-        installPuppeteerStatusMenu(productSegment, () -> puppeteerStatusMenu(
+        JvnStatusBar.installMenu(productSegment, () -> puppeteerStatusMenu(
             puppeteerStatusItem("Keyboard Shortcuts", this::showShortcutsOverlay),
             puppeteerStatusItem("Copy Exported Code", this::copyExportedCodeToClipboard),
             puppeteerStatusSeparatorItem(),
             puppeteerStatusItem(isCodePaneVisible() ? "Hide Code Pane" : "Show Code Pane", () -> setCodePaneVisible(!isCodePaneVisible()))
         ));
-        installPuppeteerStatusMenu(statusPlaybackSegment, () -> puppeteerStatusMenu(
+        JvnStatusBar.installMenu(statusPlaybackSegment, () -> puppeteerStatusMenu(
             puppeteerStatusItem(project.isPlaying() ? "Pause" : "Play", () -> { if (project.isPlaying()) pause(); else play(); }),
             puppeteerStatusItem("Stop", this::stop),
             puppeteerStatusItem("Rewind", this::rewind),
@@ -1988,7 +1990,7 @@ public class PuppeteerWindow extends Stage {
                 refreshExportPreviewAndMarkDirty();
             })
         ));
-        installPuppeteerStatusMenu(timelineSegment, () -> puppeteerStatusMenu(
+        JvnStatusBar.installMenu(timelineSegment, () -> puppeteerStatusMenu(
             puppeteerStatusItem("Add Keyframe at Playhead", () -> {
                 timelinePanel.addKeyframeAtPlayhead();
                 refreshExportPreviewAndMarkDirty();
@@ -2001,7 +2003,7 @@ public class PuppeteerWindow extends Stage {
             }),
             puppeteerStatusItem("Zoom to Selection", () -> timelinePanel.zoomToSelection())
         ));
-        installPuppeteerStatusMenu(selectionSegment, () -> puppeteerStatusMenu(
+        JvnStatusBar.installMenu(selectionSegment, () -> puppeteerStatusMenu(
             puppeteerStatusItem("Focus Preview Selection", () -> animationPreview.fitToContent()),
             puppeteerStatusItem("Clear Keyframe Selection", () -> {
                 timelinePanel.clearKeyframeSelection();
@@ -2013,18 +2015,18 @@ public class PuppeteerWindow extends Stage {
                 updateStatusBar();
             })
         ));
-        installPuppeteerStatusMenu(sceneSegment, () -> puppeteerStatusMenu(
+        JvnStatusBar.installMenu(sceneSegment, () -> puppeteerStatusMenu(
             puppeteerStatusItem("Import Assets", this::showAssetImporterWindow),
             puppeteerStatusItem("Fit Preview Viewport", () -> animationPreview.fitToContent()),
             puppeteerStatusItem("Manage Event Cues", () -> showEventCueManagerDialog(null)),
             puppeteerStatusItem("Add Audio Cue at Playhead", this::showAddAudioCueDialog)
         ));
-        installPuppeteerStatusMenu(statusComplexitySegment, () -> puppeteerStatusMenu(
+        JvnStatusBar.installMenu(statusComplexitySegment, () -> puppeteerStatusMenu(
             puppeteerStatusItem("Runtime Verification", this::showRuntimeVerificationReport),
             puppeteerStatusItem("Zoom Timeline to Fit", () -> timelinePanel.zoomToFit()),
             puppeteerStatusItem("Manage Event Cues", () -> showEventCueManagerDialog(null))
         ));
-        installPuppeteerStatusMenu(statusModeSegment, () -> puppeteerStatusMenu(
+        JvnStatusBar.installMenu(statusModeSegment, () -> puppeteerStatusMenu(
             puppeteerStatusItem(timelinePanel.isSnapEnabled() ? "Disable Timeline Snap" : "Enable Timeline Snap",
                 () -> setTimelineSnapEnabled(!timelinePanel.isSnapEnabled())),
             puppeteerStatusItem(runtimeParityPreview ? "Disable Runtime Preview" : "Enable Runtime Preview",
@@ -2032,13 +2034,13 @@ public class PuppeteerWindow extends Stage {
             puppeteerStatusItem(viewportStabilizationEnabled ? "Disable Viewport Stabilization" : "Enable Viewport Stabilization",
                 () -> setViewportStabilizationEnabled(!viewportStabilizationEnabled))
         ));
-        installPuppeteerStatusMenu(statusSaveSegment, () -> puppeteerStatusMenu(
+        JvnStatusBar.installMenu(statusSaveSegment, () -> puppeteerStatusMenu(
             puppeteerStatusItem("Save & Register", this::requestRegisterTimeline),
             puppeteerStatusItem("Stage Code Preview", this::stagePreviewFromCode),
             puppeteerStatusItem("Commit Staged Preview", this::commitStagedPreview),
             puppeteerStatusItem("Discard Staged Preview", this::discardStagedPreview)
         ));
-        installPuppeteerStatusMenu(statusViewportSegment, () -> puppeteerStatusMenu(
+        JvnStatusBar.installMenu(statusViewportSegment, () -> puppeteerStatusMenu(
             puppeteerStatusItem("Fit Preview Viewport", () -> animationPreview.fitToContent()),
             puppeteerStatusItem(previewFocusMode ? "Exit Preview Focus" : "Focus Preview", () -> {
                 if (previewFocusMode) exitFullscreenPreview();
@@ -2046,12 +2048,12 @@ public class PuppeteerWindow extends Stage {
             }),
             puppeteerStatusItem("Record GIF / Frames", this::showRecordGifDialog)
         ));
-        installPuppeteerStatusMenu(projectSegment, () -> puppeteerStatusMenu(
+        JvnStatusBar.installMenu(projectSegment, () -> puppeteerStatusMenu(
             puppeteerStatusItem("Import Assets", this::showAssetImporterWindow),
             puppeteerStatusItem("Record GIF / Frames", this::showRecordGifDialog),
             puppeteerStatusItem("Fit Preview Viewport", () -> animationPreview.fitToContent())
         ));
-        installPuppeteerStatusMenu(statusExportSegment, () -> puppeteerStatusMenu(
+        JvnStatusBar.installMenu(statusExportSegment, () -> puppeteerStatusMenu(
             puppeteerStatusItem("Copy Exported Code", this::copyExportedCodeToClipboard),
             puppeteerStatusItem("Refresh Code Preview", this::refreshExportPreview),
             puppeteerStatusItem(isCodePaneVisible() ? "Hide Code Pane" : "Show Code Pane", () -> setCodePaneVisible(!isCodePaneVisible()))
@@ -2079,25 +2081,6 @@ public class PuppeteerWindow extends Stage {
         if (icon != null) segment.getChildren().add(icon);
         segment.getChildren().add(label);
         return segment;
-    }
-
-    private static Region puppeteerStatusSeparator() {
-        Region separator = new Region();
-        separator.getStyleClass().add("jvn-status-separator");
-        separator.setMinWidth(1);
-        separator.setPrefWidth(1);
-        separator.setMaxWidth(1);
-        return separator;
-    }
-
-    private static void installPuppeteerStatusMenu(Node node, java.util.function.Supplier<ContextMenu> menuSupplier) {
-        node.setOnMouseClicked(event -> {
-            if (event.getButton() != MouseButton.PRIMARY && event.getButton() != MouseButton.SECONDARY) return;
-            ContextMenu menu = menuSupplier.get();
-            if (menu == null || menu.getItems().isEmpty()) return;
-            menu.show(node, Side.TOP, 0, 0);
-            event.consume();
-        });
     }
 
     private static ContextMenu puppeteerStatusMenu(MenuItem... items) {
@@ -3711,20 +3694,6 @@ public class PuppeteerWindow extends Stage {
             sb.append("\n").append(stage.sourcePath());
         }
         return sb.toString();
-    }
-
-    private void applyLinuxDefaultWindowState() {
-        if (!isLinux()) return;
-        setIconified(false);
-        setMaximized(true);
-        Platform.runLater(() -> {
-            setIconified(false);
-            setMaximized(true);
-        });
-    }
-
-    private static boolean isLinux() {
-        return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("linux");
     }
 
     public void setToolbarClustersExpanded(boolean expanded) {
@@ -9507,7 +9476,7 @@ public class PuppeteerWindow extends Stage {
         return fallbackPropertyValue(entity, property);
     }
 
-    private static double[] entityVisualSize(com.jvn.core.scene2d.Entity2D entity) {
+    public static double[] entityVisualSize(com.jvn.core.scene2d.Entity2D entity) {
         if (entity instanceof com.jvn.core.scene2d.Sprite2D sprite) {
             return new double[] { Math.max(1.0, sprite.getWidth()), Math.max(1.0, sprite.getHeight()) };
         }
@@ -9526,7 +9495,7 @@ public class PuppeteerWindow extends Stage {
     }
 
     private static void setEntityPivot(com.jvn.core.scene2d.Entity2D entity, double pivotX, double pivotY) {
-        entity.setOrigin(clampPivot(pivotX), clampPivot(pivotY));
+        entity.setOrigin(AnimationProject.clamp01(pivotX), AnimationProject.clamp01(pivotY));
     }
 
     private void upsertGroupPivotPreservingPose(
@@ -9613,7 +9582,7 @@ public class PuppeteerWindow extends Stage {
 
     private static double mirrorFactor(double mirrorX) {
         if (!Double.isFinite(mirrorX)) return 1.0;
-        return Math.cos(clampPivot(mirrorX) * Math.PI);
+        return Math.cos(AnimationProject.clamp01(mirrorX) * Math.PI);
     }
 
     /**
@@ -9638,13 +9607,6 @@ public class PuppeteerWindow extends Stage {
         double dx      = (newPX - oldPX) * w * scaleX;
         double dy      = (newPY - oldPY) * h * scaleY;
         return new double[]{dx * cos - dy * sin, dx * sin + dy * cos};
-    }
-
-    private static double clampPivot(double value) {
-        if (!Double.isFinite(value)) return 0.5;
-        if (value < 0.0) return 0.0;
-        if (value > 1.0) return 1.0;
-        return value;
     }
 
     void refreshTransportButtonStates() {
@@ -11853,13 +11815,6 @@ public class PuppeteerWindow extends Stage {
         toolbarClusters.put(cluster.getClusterKey(), cluster);
         installToolbarDockHandlers(cluster);
         return cluster;
-    }
-
-    private static Region makeSpacer(double width) {
-        Region r = new Region();
-        r.setMinWidth(width);
-        r.setPrefWidth(width);
-        return r;
     }
 
     private record ClipLibraryEntry(

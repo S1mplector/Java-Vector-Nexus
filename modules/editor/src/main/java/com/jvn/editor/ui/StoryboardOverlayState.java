@@ -68,6 +68,29 @@ public record StoryboardOverlayState(
     cropEnabled = cropEnabled && cropWidth > 0.0 && cropHeight > 0.0;
   }
 
+  /** Returns an enabled copy moved to the given offset. */
+  public StoryboardOverlayState withOffset(double offsetX, double offsetY) {
+    return new StoryboardOverlayState(
+        true,
+        image,
+        opacity,
+        sourcePath,
+        hideUi,
+        fitMode,
+        runtimeWidth,
+        runtimeHeight,
+        storyboardWidth,
+        storyboardHeight,
+        scale,
+        offsetX,
+        offsetY,
+        cropEnabled,
+        cropX,
+        cropY,
+        cropWidth,
+        cropHeight);
+  }
+
   public static StoryboardOverlayState none() {
     return NONE;
   }

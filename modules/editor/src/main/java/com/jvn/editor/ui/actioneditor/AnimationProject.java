@@ -2093,7 +2093,7 @@ public class AnimationProject {
         return Math.max(MIN_DURATION_MS, value);
     }
 
-    private static double clamp01(double value) {
+    static double clamp01(double value) {
         if (!Double.isFinite(value)) return 0.5;
         if (value < 0.0) return 0.0;
         if (value > 1.0) return 1.0;

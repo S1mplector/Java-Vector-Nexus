@@ -1211,7 +1211,7 @@ public class VnPreviewView extends StackPane {
       return;
     }
     storyboardOffsetDragMoved = true;
-    storyboardOverlay = storyboardWithOffset(nextOffsetX, nextOffsetY);
+    storyboardOverlay = storyboardOverlay.withOffset(nextOffsetX, nextOffsetY);
     emitStoryboardStateAdjusted();
     event.consume();
   }
@@ -1238,28 +1238,6 @@ public class VnPreviewView extends StackPane {
         && canvasX <= placement.x() + placement.width()
         && canvasY >= placement.y()
         && canvasY <= placement.y() + placement.height();
-  }
-
-  private StoryboardOverlayState storyboardWithOffset(double offsetX, double offsetY) {
-    return new StoryboardOverlayState(
-        true,
-        storyboardOverlay.image(),
-        storyboardOverlay.opacity(),
-        storyboardOverlay.sourcePath(),
-        storyboardOverlay.hideUi(),
-        storyboardOverlay.fitMode(),
-        storyboardOverlay.runtimeWidth(),
-        storyboardOverlay.runtimeHeight(),
-        storyboardOverlay.storyboardWidth(),
-        storyboardOverlay.storyboardHeight(),
-        storyboardOverlay.scale(),
-        offsetX,
-        offsetY,
-        storyboardOverlay.cropEnabled(),
-        storyboardOverlay.cropX(),
-        storyboardOverlay.cropY(),
-        storyboardOverlay.cropWidth(),
-        storyboardOverlay.cropHeight());
   }
 
   private void syncStoryboardLineFromScene() {

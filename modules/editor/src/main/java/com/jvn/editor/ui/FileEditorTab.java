@@ -29,6 +29,7 @@ import com.jvn.core.vn.script.VnScriptParser;
 import com.jvn.scripting.jes.JesLoader;
 import com.jvn.scripting.jes.JesParseException;
 import com.jvn.scripting.jes.runtime.JesScene2D;
+import javafx.scene.control.ButtonBase;
 
 import javafx.animation.AnimationTimer;
 import javafx.application.Platform;
@@ -1210,7 +1211,7 @@ public class FileEditorTab extends BorderPane {
       commands.setOnAction(e -> vnsEditor.showCommandPalette());
 
       ToggleButton wordWrap = new ToggleButton();
-      configureVnsAeroToggle(
+      configureVnsAeroButton(
           wordWrap,
           AeroIcon.of(AeroIcon.Kind.VNS_WORD_WRAP, 32),
           "Toggle VNS word wrap",
@@ -1748,21 +1749,7 @@ public class FileEditorTab extends BorderPane {
   }
 
   private static void configureVnsAeroButton(
-      Button button, AeroIcon icon, String accessibleText, String tooltipText) {
-    button.setText("");
-    button.setGraphic(icon);
-    button.setTooltip(new Tooltip(tooltipText));
-    button.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
-    button.setAccessibleText(accessibleText);
-    button.setMinSize(38, 36);
-    button.setPrefSize(38, 36);
-    button.setMaxSize(38, 36);
-    button.setFocusTraversable(false);
-    button.getStyleClass().add("vns-tools-aero-button");
-  }
-
-  private static void configureVnsAeroToggle(
-      ToggleButton button, AeroIcon icon, String accessibleText, String tooltipText) {
+      ButtonBase button, AeroIcon icon, String accessibleText, String tooltipText) {
     button.setText("");
     button.setGraphic(icon);
     button.setTooltip(new Tooltip(tooltipText));

@@ -3,6 +3,7 @@ package com.jvn.editor.ui;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.jvn.fx.vn.VnStageLightingSupport;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -278,8 +279,8 @@ class ImageTintToolViewTest {
 
   @Test
   void sceneLightDirectionalBiasFavorsPixelsFacingTheSource() {
-    double towardSource = ImageTintToolView.sceneLightDirectionalBias(0.25, 0.25, 0.50, 0.50, 0.10, 0.10);
-    double awayFromSource = ImageTintToolView.sceneLightDirectionalBias(0.78, 0.78, 0.50, 0.50, 0.10, 0.10);
+    double towardSource = VnStageLightingSupport.sceneLightDirectionalBias(0.25, 0.25, 0.50, 0.50, 0.10, 0.10);
+    double awayFromSource = VnStageLightingSupport.sceneLightDirectionalBias(0.78, 0.78, 0.50, 0.50, 0.10, 0.10);
 
     assertTrue(towardSource > awayFromSource, "Source-facing pixels should receive more direct-light bias");
     assertTrue(towardSource <= 1.0 && awayFromSource >= 0.78, "Bias should stay within the designed range");

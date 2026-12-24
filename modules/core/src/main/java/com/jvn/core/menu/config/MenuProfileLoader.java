@@ -1,5 +1,8 @@
 package com.jvn.core.menu.config;
 
+import static com.jvn.core.config.ConfigDiagnostics.levenshteinDistance;
+import static com.jvn.core.config.ConfigDiagnostics.simplify;
+
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -906,7 +909,7 @@ public final class MenuProfileLoader {
     for (String candidate : candidates) {
       if (candidate == null || candidate.isBlank()) continue;
       String normalized = candidate.toLowerCase(Locale.ROOT);
-      int distance = MenuButtonLayoutLoader.levenshteinDistance(source, normalized);
+      int distance = levenshteinDistance(source, normalized);
       if (distance < bestDistance) {
         bestDistance = distance;
         best = candidate;
@@ -970,15 +973,7 @@ public final class MenuProfileLoader {
   }
 
   private static double parseDouble(String raw, double def, List<String> diagnostics, String sourcePath, String key) {
-    if (raw == null || raw.isBlank()) return def;
-    try {
-      double value = Double.parseDouble(raw.trim());
-      if (!Double.isFinite(value)) throw new NumberFormatException("non-finite");
-      return value;
-    } catch (Exception ex) {
-      diagnostics.add("Invalid number for '" + key + "' in " + sourcePath + ": '" + raw + "' (using " + def + ")");
-      return def;
-    }
+    return parseOptionalDouble(raw, def, diagnostics, sourcePath, key);
   }
 
   private static Double parseOptionalDouble(String raw, Double def, List<String> diagnostics, String sourcePath, String key) {
@@ -1026,13 +1021,6 @@ public final class MenuProfileLoader {
     if (value < min) return min;
     if (value > max) return max;
     return value;
-  }
-
-  private static String simplify(Exception ex) {
-    if (ex == null) return "unknown error";
-    String message = ex.getMessage();
-    if (message == null || message.isBlank()) return ex.getClass().getSimpleName();
-    return ex.getClass().getSimpleName() + ": " + message;
   }
 
   private static boolean isMissingAssetError(Exception ex) {

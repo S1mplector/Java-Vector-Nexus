@@ -98,7 +98,7 @@ public class InMemoryJavaCompiler {
     Map<String, Class<?>> scopeCache = CLASS_CACHE.computeIfAbsent(scope, k -> new ConcurrentHashMap<>());
     if (scopeCache.containsKey(cacheKey)) return; // already compiled
 
-    String source = generateInitSource(fullClassName, userCode, imports);
+    String source = generateClassSource(fullClassName, userCode, imports);
     int preamble = 3 + imports.size() + 1; // package + default imports + user imports + class decl
     Class<?> clazz = compileClass(fullClassName, source, scenarioId, sourceLine, sourceName, preamble);
     scopeCache.put(cacheKey, clazz);
@@ -119,7 +119,7 @@ public class InMemoryJavaCompiler {
     Map<String, Class<?>> scopeCache = CLASS_CACHE.computeIfAbsent(scope, k -> new ConcurrentHashMap<>());
     if (scopeCache.containsKey(cacheKey)) return;
 
-    String source = generateUserClassSource(fullClassName, userCode, imports);
+    String source = generateClassSource(fullClassName, userCode, imports);
     int preamble = 3 + imports.size() + 1; // package + default imports + user imports + class decl
     Class<?> clazz = compileClass(fullClassName, source, scenarioId, sourceLine, sourceName, preamble);
     scopeCache.put(cacheKey, clazz);
@@ -190,21 +190,7 @@ public class InMemoryJavaCompiler {
     return sb.toString();
   }
 
-  private static String generateInitSource(String className, String userCode, List<String> imports) {
-    StringBuilder sb = new StringBuilder();
-    sb.append("package com.jvn.core.vn.dynamic;\n");
-    sb.append("import com.jvn.core.vn.*;\n");
-    sb.append("import com.jvn.core.vn.script.Vn;\n");
-    for (String imp : imports) {
-      sb.append("import ").append(imp).append(";\n");
-    }
-    sb.append("public class ").append(className).append(" {\n");
-    sb.append(userCode).append("\n");
-    sb.append("}\n");
-    return sb.toString();
-  }
-
-  private static String generateUserClassSource(String className, String userCode, List<String> imports) {
+  private static String generateClassSource(String className, String userCode, List<String> imports) {
     StringBuilder sb = new StringBuilder();
     sb.append("package com.jvn.core.vn.dynamic;\n");
     sb.append("import com.jvn.core.vn.*;\n");

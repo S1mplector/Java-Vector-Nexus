@@ -2894,7 +2894,7 @@ public class VnScriptParser {
     boolean hasPivot = false;
 
     while (!remaining.isBlank()) {
-      int split = firstWhitespaceIndex(remaining);
+      int split = LayeredCharacterResolver.firstWhitespaceIndex(remaining);
       String token = split < 0 ? remaining : remaining.substring(0, split);
       String lower = token.toLowerCase(java.util.Locale.ROOT);
       String value = optionValue(token);
@@ -2919,14 +2919,6 @@ public class VnScriptParser {
     }
 
     return new LayerGroupOptions(parentId, pivotX, pivotY, hasPivot, remaining);
-  }
-
-  private int firstWhitespaceIndex(String value) {
-    if (value == null) return -1;
-    for (int i = 0; i < value.length(); i++) {
-      if (Character.isWhitespace(value.charAt(i))) return i;
-    }
-    return -1;
   }
 
   private String optionValue(String token) {

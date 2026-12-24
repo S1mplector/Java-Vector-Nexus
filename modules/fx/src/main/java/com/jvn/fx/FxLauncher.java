@@ -1,5 +1,7 @@
 package com.jvn.fx;
 
+import static com.jvn.fx.LinuxWindowState.applyLinuxDefaultWindowState;
+
 import java.io.File;
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
@@ -64,7 +66,6 @@ import com.jvn.core.diagnostics.RunTelemetry;
 import javafx.animation.FadeTransition;
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
-import javafx.application.Platform;
 import javafx.embed.swing.SwingFXUtils;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -2229,20 +2230,6 @@ public class FxLauncher extends Application {
     if (vnRenderer != null) vnRenderer.dispose();
     if (menuRenderer != null) menuRenderer.dispose();
     if (phoneRenderer != null) phoneRenderer.dispose();
-  }
-
-  private static void applyLinuxDefaultWindowState(Stage stage) {
-    if (stage == null || !isLinux()) return;
-    stage.setIconified(false);
-    stage.setMaximized(true);
-    Platform.runLater(() -> {
-      stage.setIconified(false);
-      stage.setMaximized(true);
-    });
-  }
-
-  private static boolean isLinux() {
-    return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("linux");
   }
 
   private static double bytesToMb(long bytes) {

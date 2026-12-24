@@ -388,7 +388,7 @@ public final class LayeredCharacterProjectCatalog {
     groupStack.push(key);
     List<ResolvedLayer> out = new ArrayList<>();
     try {
-      String layerSpec = stripLeadingGroupOptions(spec);
+      String layerSpec = LayeredCharacterResolver.stripLeadingGroupOptions(spec);
       for (String token : layerSpec.split("\\|")) {
         if (token == null) continue;
         String part = token.trim();
@@ -404,34 +404,6 @@ public final class LayeredCharacterProjectCatalog {
       groupStack.pop();
     }
     return List.copyOf(out);
-  }
-
-  public static String stripLeadingGroupOptions(String rawSpec) {
-    String spec = rawSpec == null ? "" : rawSpec.trim();
-    while (!spec.isBlank()) {
-      int split = firstWhitespaceIndex(spec);
-      String token = split < 0 ? spec : spec.substring(0, split);
-      String lower = token.toLowerCase(Locale.ROOT);
-      boolean option = lower.startsWith("parent=")
-          || lower.startsWith("parent:")
-          || lower.startsWith("in=")
-          || lower.startsWith("in:")
-          || lower.startsWith("pivot=")
-          || lower.startsWith("pivot:")
-          || lower.startsWith("origin=")
-          || lower.startsWith("origin:");
-      if (!option) return spec;
-      spec = split < 0 ? "" : spec.substring(split + 1).trim();
-    }
-    return spec;
-  }
-
-  public static int firstWhitespaceIndex(String value) {
-    if (value == null) return -1;
-    for (int i = 0; i < value.length(); i++) {
-      if (Character.isWhitespace(value.charAt(i))) return i;
-    }
-    return -1;
   }
 
   private static Set<String> findSplitLayerIds(String characterId,
