@@ -126,6 +126,8 @@ This is the same primary verification path used by CI. It:
 
 CI runs the script on Linux. It also runs every module's tests on Windows.
 To reproduce that job locally, use `./gradlew test --continue`.
+The slower Game shipping and Engine Hub packages workflows run when packaging
+files change, for releases, and on request from the Actions tab.
 
 If the full script cannot run on your platform, run the relevant commands
 individually and explain the exception and focused evidence in the pull
