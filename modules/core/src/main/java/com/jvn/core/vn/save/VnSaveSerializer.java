@@ -694,7 +694,11 @@ public final class VnSaveSerializer {
             }
             
             String numStr = json.substring(start, pos);
-            return isDouble ? Double.parseDouble(numStr) : Long.parseLong(numStr);
+            // A conditional expression would promote whole numbers to double.
+            if (isDouble) return Double.parseDouble(numStr);
+            long whole = Long.parseLong(numStr);
+            if (whole >= Integer.MIN_VALUE && whole <= Integer.MAX_VALUE) return (int) whole;
+            return whole;
         }
 
         Boolean parseBoolean() throws IOException {

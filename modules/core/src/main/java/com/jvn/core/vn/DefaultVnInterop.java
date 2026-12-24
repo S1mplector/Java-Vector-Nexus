@@ -422,7 +422,7 @@ public class DefaultVnInterop implements VnInterop {
             // reason: non-critical operation; exception swallowed to prevent crash propagation
             }
     double res = inc ? curVal + delta : curVal - delta;
-    if (isWhole(res)) vars.put(key, (int)Math.round(res)); else vars.put(key, res);
+    vars.put(key, VnNumbers.compact(res));
   }
 
   private void multiplyOp(java.util.Map<String,Object> vars, String key, String factorStr) {
@@ -437,7 +437,7 @@ public class DefaultVnInterop implements VnInterop {
             // reason: non-critical operation; exception swallowed to prevent crash propagation
             }
     double res = curVal * factor;
-    if (isWhole(res)) vars.put(key, (int)Math.round(res)); else vars.put(key, res);
+    vars.put(key, VnNumbers.compact(res));
   }
 
   private void divideOp(java.util.Map<String,Object> vars, String key, String divisorStr) {
@@ -453,10 +453,8 @@ public class DefaultVnInterop implements VnInterop {
             }
     if (Math.abs(divisor) < 1e-15) return;
     double res = curVal / divisor;
-    if (isWhole(res)) vars.put(key, (int)Math.round(res)); else vars.put(key, res);
+    vars.put(key, VnNumbers.compact(res));
   }
-
-  private boolean isWhole(double d) { return Math.abs(d - Math.rint(d)) < 1e-9; }
 
   private boolean handleCond(String payload, VnScene scene) {
     if (payload == null || scene == null) return false;
@@ -2352,7 +2350,7 @@ public class DefaultVnInterop implements VnInterop {
     }
     if (t.equalsIgnoreCase("true")) return Boolean.TRUE;
     if (t.equalsIgnoreCase("false")) return Boolean.FALSE;
-    try { if (t.contains(".")) return Double.parseDouble(t); else return Integer.parseInt(t); }
+    try { if (t.contains(".")) return Double.parseDouble(t); else return VnNumbers.parseWhole(t); }
     catch (Exception ignored) { // reason: not a number; caller treats it as a string
     }
     return t;
