@@ -1,5 +1,7 @@
 package com.jvn.editor.ui;
 
+import static com.jvn.editor.StartupSupport.readGradleWrapperVersion;
+
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -23,6 +25,7 @@ import java.util.stream.Stream;
 
 import com.jvn.core.project.StoryMapPaths;
 import com.jvn.editor.AppBuildInfo;
+import com.jvn.editor.StartupSupport;
 import com.jvn.editor.vcs.GitVcsService;
 
 import javafx.animation.Animation;
@@ -1351,23 +1354,6 @@ public class WelcomeCenterView extends BorderPane {
       return props.getProperty(key);
     } catch (Exception ignore) {
       return null;
-    }
-  }
-
-  private String readGradleWrapperVersion(Path wrapperProps) {
-    Properties props = new Properties();
-    try (InputStream in = Files.newInputStream(wrapperProps)) {
-      props.load(in);
-      String distributionUrl = props.getProperty("distributionUrl", "");
-      int gradleIndex = distributionUrl.indexOf("gradle-");
-      int zipIndex = distributionUrl.indexOf(".zip");
-      if (gradleIndex < 0 || zipIndex <= gradleIndex) return "unknown";
-      String version = distributionUrl.substring(gradleIndex + "gradle-".length(), zipIndex);
-      if (version.endsWith("-bin")) version = version.substring(0, version.length() - 4);
-      if (version.endsWith("-all")) version = version.substring(0, version.length() - 4);
-      return version;
-    } catch (Exception ignore) {
-      return "unknown";
     }
   }
 
