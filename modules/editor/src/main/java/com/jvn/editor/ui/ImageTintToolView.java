@@ -1628,7 +1628,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     List<String> bgs = new ArrayList<>(imageByTag.keySet());
     java.util.function.Predicate<String> hidden = tag -> {
       File file = imageByTag.get(tag);
-      return !matchesTagSearch(tag, filter) && (file == null || !matchesTagSearch(describePathRelativeToProject(file), filter));
+      return !matchesTagSearch(tag, filter) && (file == null || !matchesTagSearch(ImageToolSupport.describePathRelativeToProject(projectRoot, file), filter));
     };
     characterTags.removeIf(hidden);
     bgs.removeIf(hidden);
@@ -1755,15 +1755,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private void updateSidebarToggleButtons() {
-    boolean collapsed = sidebarCollapsed;
-    if (sidebarHideButton != null) {
-      sidebarHideButton.setManaged(!collapsed);
-      sidebarHideButton.setVisible(!collapsed);
-    }
-    if (sidebarShowButton != null) {
-      sidebarShowButton.setManaged(collapsed);
-      sidebarShowButton.setVisible(collapsed);
-    }
+    ImageToolSupport.updateSidebarToggleButtons(sidebarHideButton, sidebarShowButton, sidebarCollapsed);
   }
 
   private void captureSidebarDividerPosition() {
@@ -2201,14 +2193,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private void updateFullscreenButtonUi() {
-    if (fullscreenButton == null) return;
-    if (fullscreenActive) {
-      fullscreenButton.setGraphic(SidebarToolIcon.clearX("#f38ba8"));
-      fullscreenButton.setTooltip(new Tooltip("Exit panel fullscreen"));
-    } else {
-      fullscreenButton.setGraphic(SidebarToolIcon.expand("#f5c46b"));
-      fullscreenButton.setTooltip(new Tooltip("Fullscreen this panel in the current editor window"));
-    }
+    ImageToolSupport.updateFullscreenButton(fullscreenButton, fullscreenActive);
   }
 
   private void copyTintProfile() {
@@ -3821,7 +3806,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   private void updateExportControls() {
     exportNameField.setDisable(!customExportNameCheck.isSelected());
     File directory = resolveExportDirectory();
-    exportDirectoryField.setText(directory == null ? "(choose folder)" : describePathRelativeToProject(directory));
+    exportDirectoryField.setText(directory == null ? "(choose folder)" : ImageToolSupport.describePathRelativeToProject(projectRoot, directory));
     String format = currentExportFormat();
     String selectedKind = exportKindLabel(format);
     if (DEFAULT_EXPORT_PROFILE.equals(format)) {
@@ -3897,7 +3882,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     if (directory == null) {
       return "(choose folder)/" + relative;
     }
-    String base = describePathRelativeToProject(directory);
+    String base = ImageToolSupport.describePathRelativeToProject(projectRoot, directory);
     if ("Project root".equals(base)) return relative;
     return base + "/" + relative;
   }
@@ -3926,12 +3911,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private File resolveExistingExportDirectory() {
-    File directory = resolveExportDirectory();
-    while (directory != null && (!directory.exists() || !directory.isDirectory())) {
-      directory = directory.getParentFile();
-    }
-    if (directory != null) return directory;
-    return projectRoot != null && projectRoot.isDirectory() ? projectRoot : null;
+    return ImageToolSupport.existingDirectoryOrProject(resolveExportDirectory(), projectRoot);
   }
 
   private void chooseExportDirectory() {
@@ -3942,26 +3922,11 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     File selected = chooser.showDialog(getScene() == null ? null : getScene().getWindow());
     if (selected == null) return;
     setConfiguredExportDirectory(selected);
-    status("Export folder: " + describePathRelativeToProject(selected));
+    status("Export folder: " + ImageToolSupport.describePathRelativeToProject(projectRoot, selected));
   }
 
   private void revealExportDirectory() {
-    File directory = resolveExportDirectory();
-    if (directory == null) {
-      status("Choose an export folder first.");
-      return;
-    }
-    try {
-      Files.createDirectories(directory.toPath());
-    } catch (Exception ex) {
-      status("Failed to prepare export folder: " + ex.getMessage());
-      return;
-    }
-    if (AssetPickerSupport.revealFile(directory)) {
-      status("Revealed export folder: " + describePathRelativeToProject(directory));
-    } else {
-      status("Could not reveal export folder.");
-    }
+    ImageToolSupport.revealExportDirectory(resolveExportDirectory(), projectRoot, this::status);
   }
 
   private void setConfiguredExportDirectory(File directory) {
@@ -4022,7 +3987,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   private String buildStagePresetUsagePath(String fileName) {
     File directory = resolveExportDirectory();
     if (directory == null || fileName == null || fileName.isBlank()) return fileName == null ? "" : fileName;
-    String path = describePathRelativeToProject(new File(directory, fileName));
+    String path = ImageToolSupport.describePathRelativeToProject(projectRoot, new File(directory, fileName));
     return "Project root".equals(path) ? fileName : path;
   }
 
@@ -4078,24 +4043,6 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       value = value.substring(0, dot);
     }
     return value;
-  }
-
-  private String describePathRelativeToProject(File file) {
-    if (file == null) return "Project root";
-    try {
-      if (projectRoot != null && projectRoot.isDirectory()) {
-        Path root = projectRoot.toPath().toAbsolutePath().normalize();
-        Path target = file.toPath().toAbsolutePath().normalize();
-        if (target.equals(root)) return "Project root";
-        if (target.startsWith(root)) {
-          String relative = root.relativize(target).toString().replace('\\', '/');
-          return relative.isBlank() ? "Project root" : relative;
-        }
-      }
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-    }
-    return file.getAbsolutePath();
   }
 
   private static String selectedTag(ComboBox<String> box) {
@@ -7957,7 +7904,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       ImageIO.write(bufferedImage, "png", file);
       setConfiguredExportDirectory(file.getParentFile());
       if (reportSuccess) {
-        status("Exported PNG: " + describePathRelativeToProject(file));
+        status("Exported PNG: " + ImageToolSupport.describePathRelativeToProject(projectRoot, file));
       }
       return true;
     } catch (Exception ex) {
@@ -8013,7 +7960,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       Files.writeString(file.toPath(), content, StandardCharsets.UTF_8);
       setConfiguredExportDirectory(file.getParentFile());
       if (reportSuccess) {
-        status("Exported " + (kind == null || kind.isBlank() ? "file" : kind) + ": " + describePathRelativeToProject(file));
+        status("Exported " + (kind == null || kind.isBlank() ? "file" : kind) + ": " + ImageToolSupport.describePathRelativeToProject(projectRoot, file));
       }
       return true;
     } catch (Exception ex) {
@@ -8036,7 +7983,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     boolean setupOk = writeSetupFile(setupFile, buildFullSetupText(), "setup", false);
     boolean stageOk = writeSetupFile(stageFile, buildStagePresetText(stageFile), "stage preset", false);
     if (pngOk && setupOk && stageOk) {
-      status("Exported PNG + setup + stage preset to " + describePathRelativeToProject(pngFile.getParentFile()));
+      status("Exported PNG + setup + stage preset to " + ImageToolSupport.describePathRelativeToProject(projectRoot, pngFile.getParentFile()));
     } else if (pngOk || setupOk || stageOk) {
       status("Partially exported bundle. Check the target folder and previous export messages.");
     }
@@ -8278,7 +8225,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   private String buildStagePresetText(File targetFile) {
     String id = currentStagePresetId();
     String fileName = targetFile != null ? targetFile.getName() : buildStagePresetFileName();
-    String usagePath = targetFile != null ? describePathRelativeToProject(targetFile) : buildStagePresetUsagePath(fileName);
+    String usagePath = targetFile != null ? ImageToolSupport.describePathRelativeToProject(projectRoot, targetFile) : buildStagePresetUsagePath(fileName);
     if ("Project root".equals(usagePath)) usagePath = fileName;
     return buildStagePresetText(id, fileName, usagePath, false);
   }
