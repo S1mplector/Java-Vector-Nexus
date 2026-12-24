@@ -2167,19 +2167,6 @@ public class AnimationPreview extends VBox {
         return screenX >= displayOffsetX && screenX <= right && screenY >= displayOffsetY && screenY <= bottom;
     }
 
-    private boolean isInsideRuntimeFrame(double screenX, double screenY) {
-        double z = Math.max(0.0001, camera.getZoom());
-        double left = worldToScreenX(camera.getX());
-        double top = worldToScreenY(camera.getY());
-        double right = worldToScreenX(camera.getX() + viewportLogicalWidth / z);
-        double bottom = worldToScreenY(camera.getY() + viewportLogicalHeight / z);
-        double minX = Math.min(left, right);
-        double minY = Math.min(top, bottom);
-        double maxX = Math.max(left, right);
-        double maxY = Math.max(top, bottom);
-        return screenX >= minX && screenX <= maxX && screenY >= minY && screenY <= maxY;
-    }
-
     private boolean isNearRuntimeFrameHandle(double screenX, double screenY) {
         double handleX = Math.min(worldToScreenX(camera.getX()),
             worldToScreenX(camera.getX() + viewportLogicalWidth / Math.max(0.0001, camera.getZoom()))) + 5.0;
@@ -2243,13 +2230,6 @@ public class AnimationPreview extends VBox {
         if (onOrbitAnchorSourceOffsetChanged != null) {
             onOrbitAnchorSourceOffsetChanged.accept(entityName, null);
         }
-    }
-
-    private void setOrbitAnchorSource(String entityName, String sourceEntityName) {
-        if (scene == null) return;
-        Entity2D source = scene.find(sourceEntityName);
-        if (source == null) return;
-        setOrbitAnchorSource(entityName, sourceEntityName, source.getX(), source.getY());
     }
 
     private void setOrbitAnchorSource(String entityName, String sourceEntityName, double anchorWorldX, double anchorWorldY) {
@@ -4009,10 +3989,6 @@ public class AnimationPreview extends VBox {
 
     private void applyCameraTransform() {
         // Scene is rendered in world-overview mode; runtime camera is represented by the red frame.
-    }
-
-    private double[] worldToViewport(double worldX, double worldY) {
-        return new double[]{worldX, worldY};
     }
 
     private double worldToScreenX(double worldX) {

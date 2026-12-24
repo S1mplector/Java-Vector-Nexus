@@ -3134,20 +3134,6 @@ public class PuppeteerWindow extends Stage {
         return label;
     }
 
-    private VBox buildSidebarCard(String title, Node... content) {
-        Label titleLabel = new Label(title);
-        titleLabel.setStyle(STYLE_SIDEBAR_CARD_TITLE);
-
-        VBox card = new VBox(8);
-        card.setStyle(STYLE_SIDEBAR_CARD);
-        card.setMinWidth(0);
-        card.getChildren().add(titleLabel);
-        if (content != null) {
-            card.getChildren().addAll(content);
-        }
-        return card;
-    }
-
     private VBox buildSidebarCard(String title, String helpText, Node... content) {
         Label titleLabel = new Label(title);
         titleLabel.setStyle(STYLE_SIDEBAR_CARD_TITLE);
@@ -3178,10 +3164,6 @@ public class PuppeteerWindow extends Stage {
         label.setWrapText(true);
         label.setMaxWidth(Double.MAX_VALUE);
         return label;
-    }
-
-    private Button buildSidebarActionButton(String text, Runnable action) {
-        return buildSidebarActionButton(text, action, null);
     }
 
     private Button buildSidebarActionButton(String text, Runnable action, String tooltip) {
@@ -3915,29 +3897,6 @@ public class PuppeteerWindow extends Stage {
             attachDockSlot(slot);
         }
         return slot;
-    }
-
-    private SplitPane createDockRow(String groupId, CollapsibleToolbarCluster... clusters) {
-        SplitPane row = new SplitPane();
-        row.getStyleClass().add("puppeteer-split-pane");
-        row.getStyleClass().add("puppeteer-control-dock-row");
-        row.setOrientation(Orientation.HORIZONTAL);
-        row.setMinWidth(0);
-        row.setMinHeight(0);
-        registerDockGroup(groupId, row);
-        if (clusters != null) {
-            for (CollapsibleToolbarCluster cluster : clusters) {
-                DockItem item = cluster == null ? null : dockItems.get(cluster.getClusterKey());
-                if (item == null) continue;
-                DockSlot slot = createDockSlot(item);
-                row.getItems().add(slot);
-                SplitPane.setResizableWithParent(slot, Boolean.TRUE);
-                registerDockSlotHome(slot, row, row.getItems().size() - 1, false);
-            }
-        }
-        installNewDockDropTarget(row);
-        refreshDockGroupVisibility(row);
-        return row;
     }
 
     private void registerDockGroup(String groupId, SplitPane group) {
@@ -5231,11 +5190,6 @@ public class PuppeteerWindow extends Stage {
         return null;
     }
 
-    private DockItem findDockItemContaining(Node node) {
-        DockSlot slot = findDockSlotContaining(node);
-        return slot == null ? null : slot.itemForNode(node);
-    }
-
     private DockItem dockItemFromPayload(String payload) {
         if (payload == null) return null;
         if (payload.startsWith(DOCK_DRAG_SLOT_PREFIX)) {
@@ -5360,11 +5314,6 @@ public class PuppeteerWindow extends Stage {
             if (!slot.hasItems()) return slot;
         }
         return null;
-    }
-
-    private boolean isDockItemVisible(String itemId) {
-        DockItem item = dockItems.get(itemId);
-        return item != null && isDockItemVisible(item);
     }
 
     private boolean isDockItemVisible(DockItem item) {
@@ -7052,14 +7001,6 @@ public class PuppeteerWindow extends Stage {
         return Math.max(min, Math.min(TOOLBAR_MAX_DIVIDER_POSITION, value));
     }
 
-    private static void installLayoutClip(Region region) {
-        if (region == null) return;
-        Rectangle clip = new Rectangle();
-        clip.widthProperty().bind(region.widthProperty());
-        clip.heightProperty().bind(region.heightProperty());
-        region.setClip(clip);
-    }
-
     public void setToolbarClusterExpanded(String key, boolean expanded) {
         if (key == null || key.isBlank()) return;
         CollapsibleToolbarCluster cluster = toolbarClusters.get(key.trim().toLowerCase(Locale.ROOT));
@@ -7299,11 +7240,6 @@ public class PuppeteerWindow extends Stage {
             character,
             groupId);
         return names.isEmpty() ? "" : names.get(0);
-    }
-
-    private String findSnapshotLayerEntityName(String groupName, String layerId) {
-        String expected = groupName + "_" + selectorSafeName(layerId);
-        return findSnapshotLayerEntityName(expected);
     }
 
     private String findSnapshotLayerEntityName(String expected) {
@@ -9909,13 +9845,6 @@ public class PuppeteerWindow extends Stage {
         return Math.max(min, Math.min(safeMax, value));
     }
 
-    private static void attachToSplitPane(SplitPane splitPane, Node node, int index) {
-        if (splitPane == null || node == null || splitPane.getItems().contains(node)) return;
-        int safeIndex = Math.max(0, Math.min(index, splitPane.getItems().size()));
-        splitPane.getItems().add(safeIndex, node);
-        SplitPane.setResizableWithParent(node, Boolean.TRUE);
-    }
-
     private static void detachNode(Node node) {
         if (node == null) return;
         Parent parent = node.getParent();
@@ -11876,13 +11805,6 @@ public class PuppeteerWindow extends Stage {
         control.setAccessibleHelp(tooltipText);
     }
 
-    private static Label makeToolbarIcon(String iconClass) {
-        Label icon = new Label();
-        icon.getStyleClass().addAll("icon", "puppeteer-toolbar-icon", iconClass);
-        icon.setMouseTransparent(true);
-        return icon;
-    }
-
     private static Label makeToolbarLabel(String text) {
         Label lbl = new Label(text);
         lbl.setStyle("-fx-text-fill: #a0a0a0; -fx-font-size: 11px;");
@@ -12490,10 +12412,6 @@ public class PuppeteerWindow extends Stage {
                 performRegisterTimeline(name, onSuccess, blockingOption.isSelected());
             })
         );
-    }
-
-    private boolean performRegisterTimeline(String name, Runnable onSuccess) {
-        return performRegisterTimeline(name, onSuccess, false);
     }
 
     private boolean performRegisterTimeline(String name, Runnable onSuccess, boolean blockingPlayback) {
@@ -13490,10 +13408,6 @@ public class PuppeteerWindow extends Stage {
             if (name != null && !name.isBlank()) names.add(name);
         }
         return names;
-    }
-
-    private Map<String, Map<PropertyType, PuppeteerCommand.PropertySnapshot>> captureTransformSnapshots(double timeMs) {
-        return captureTransformSnapshots(null, timeMs);
     }
 
     private Map<String, Map<PropertyType, PuppeteerCommand.PropertySnapshot>> captureTransformSnapshots(String primaryEntityName, double timeMs) {

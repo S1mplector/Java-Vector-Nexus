@@ -2304,10 +2304,6 @@ button then opens it in the editor."""));
     return comment >= 0 ? line.substring(0, comment) : line;
   }
 
-  private static boolean isKnownPosition(String value) {
-    return value != null && KNOWN_POSITIONS.contains(value.toLowerCase(Locale.ROOT));
-  }
-
   private static String resolveDeclarationPath(String sourceName, String declaredPath) {
     String path = declaredPath == null ? "" : declaredPath.trim().replace('\\', '/');
     if (path.isBlank() || path.startsWith("/") || path.contains(":")) return path;
@@ -2316,11 +2312,6 @@ button then opens it in the editor."""));
     if (idx < 0 || "<script>".equals(src)) return path;
     return src.substring(0, idx + 1) + path;
   }
-
-	  private static InlineTimelineContext resolveInlineTimelineContext(String source, int cursorLine) {
-	    List<InlineTimelineContext> contexts = resolveInlineTimelineContexts(source, cursorLine);
-	    return contexts.isEmpty() ? null : contexts.get(contexts.size() - 1);
-	  }
 
 	  private static List<InlineTimelineContext> resolveInlineTimelineContexts(String source, int cursorLine) {
 	    if (source == null || source.isBlank()) return List.of();

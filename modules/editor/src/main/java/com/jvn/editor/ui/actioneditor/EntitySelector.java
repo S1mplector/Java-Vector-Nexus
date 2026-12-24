@@ -549,11 +549,6 @@ public class EntitySelector extends VBox {
         return decodeTreeValue(value);
     }
 
-    private String selectedEncodedValue() {
-        TreeItem<String> selected = treeView.getSelectionModel().getSelectedItem();
-        return selected != null ? selected.getValue() : null;
-    }
-
     private List<String> selectedEncodedValues() {
         return treeView.getSelectionModel().getSelectedItems().stream()
             .map(TreeItem::getValue)

@@ -195,10 +195,6 @@ public class VersionControlView extends BorderPane {
     return btn;
   }
 
-  private static Button actionButton(Region iconClass, String tooltip, String... styleClasses) {
-    return actionButton(null, iconClass, tooltip, styleClasses);
-  }
-
   private static Button actionButton(String text, Region iconClass, String tooltip, String... styleClasses) {
     Button btn = new Button(text == null ? "" : text);
     btn.getStyleClass().add("vcs-action-button");
@@ -958,10 +954,6 @@ result of your most recent actions."""));
   private void setSetupVisible(boolean visible) {
     setupBox.setVisible(visible);
     setupBox.setManaged(visible);
-  }
-
-  private boolean hasConflicts(GitVcsService.RepositoryStatus status) {
-    return !conflictedPaths(status).isEmpty();
   }
 
   private List<String> conflictedPaths(GitVcsService.RepositoryStatus status) {

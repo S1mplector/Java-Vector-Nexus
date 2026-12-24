@@ -374,26 +374,6 @@ public final class LayeredCharacterProjectCatalog {
     return immutable;
   }
 
-  private static ResolvedLayer resolveLayerReference(Map<String, ? extends Map<String, String>> layersByCharacter,
-                                                     String defaultCharacterId,
-                                                     String rawRef) {
-    if (layersByCharacter == null || rawRef == null || rawRef.isBlank()) return null;
-    LayeredCharacterResolver.CharacterRef ref = LayeredCharacterResolver.parseReference(rawRef, defaultCharacterId);
-    if (ref.characterId() == null || ref.characterId().isBlank()
-        || ref.localId() == null || ref.localId().isBlank()) {
-      return null;
-    }
-    Map<String, String> layerMap = layersByCharacter.get(ref.characterId());
-    if (layerMap == null || layerMap.isEmpty()) return null;
-    for (String candidate : LayeredCharacterResolver.candidateLayerIds(ref.localId())) {
-      String path = layerMap.get(candidate);
-      if (path != null && !path.isBlank()) {
-        return new ResolvedLayer(ref.characterId(), candidate, normalizeRelativePath(path));
-      }
-    }
-    return null;
-  }
-
   private static List<ResolvedLayer> resolveLayerOrGroupReference(
       Map<String, LinkedHashMap<String, String>> layersByCharacter,
       Map<String, LinkedHashMap<String, String>> rawGroupsByCharacter,

@@ -5,7 +5,6 @@ import com.jvn.artwork.CommandIcon;
 import javafx.scene.CacheHint;
 import javafx.scene.Group;
 import javafx.scene.effect.DropShadow;
-import javafx.scene.effect.InnerShadow;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.CycleMethod;
@@ -178,14 +177,6 @@ public final class RuntimeConsoleIcon extends Pane {
         BRIGHT,
         1.35);
     return new Group(page, first, second, wrap);
-  }
-
-  private static Circle jewel(double x, double y, double radius, String dark, String bright) {
-    Circle circle = new Circle(x, y, radius, gradient(bright, dark));
-    circle.setStroke(Color.web(bright).deriveColor(0, 0.68, 1.12, 0.92));
-    circle.setStrokeWidth(1.15);
-    circle.setEffect(new InnerShadow(2.2, Color.rgb(255, 255, 255, 0.22)));
-    return circle;
   }
 
   private static Rectangle roundedRect(

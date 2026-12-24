@@ -5,7 +5,6 @@ import com.jvn.artwork.CommandIcon;
 import javafx.scene.CacheHint;
 import javafx.scene.Group;
 import javafx.scene.effect.DropShadow;
-import javafx.scene.effect.InnerShadow;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.CycleMethod;
@@ -104,14 +103,6 @@ public final class DiagnosticsToolbarIcon extends Pane {
     Line two = line(8.5, 10.1, 13.6, 10.1, Color.web("#557a8e"), 1.1);
     Line three = line(8.5, 14.2, 12.3, 14.2, Color.web("#557a8e"), 1.1);
     return new Group(plate, error, warning, info, one, two, three);
-  }
-
-  private static Circle jewel(double x, double y, double radius, String dark, String bright) {
-    Circle circle = new Circle(x, y, radius, gradient(bright, dark));
-    circle.setStroke(Color.web(bright).deriveColor(0, 0.72, 1.08, 0.9));
-    circle.setStrokeWidth(1.0);
-    circle.setEffect(new InnerShadow(2.0, Color.rgb(255, 255, 255, 0.2)));
-    return circle;
   }
 
   private static Rectangle roundedRect(

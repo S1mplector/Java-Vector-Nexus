@@ -449,15 +449,6 @@ public class SaveMenuScene implements Scene {
     }
   }
 
-  private VnScenario loadScenario(String scriptName) {
-    try {
-      return scenarioLoader.load(scriptName);
-    } catch (Exception e) {
-      LOG.warn("Failed to load script '{}': {}", scriptName, e.toString());
-      return MenuScenarioFallbacks.missingScriptScenario(scriptName, e);
-    }
-  }
-
   private com.jvn.core.audio.AudioFacade currentAudio() {
     return currentVnScene != null ? currentVnScene.getAudioFacade() : null;
   }

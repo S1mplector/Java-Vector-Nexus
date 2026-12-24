@@ -8006,10 +8006,6 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     writeSetupFile(file, buildStagePresetText(file), "stage preset");
   }
 
-  private void writeSetupFile(File file, String content) {
-    writeSetupFile(file, content, "setup", true);
-  }
-
   private void writeSetupFile(File file, String content, String kind) {
     writeSetupFile(file, content, kind, true);
   }

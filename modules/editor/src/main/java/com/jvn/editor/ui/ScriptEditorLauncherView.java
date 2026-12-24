@@ -853,19 +853,6 @@ Explorer without relying on operating-system desktop integration."""));
     }
   }
 
-  private void openFileAtLabel(File file, String labelName, Integer lineNo) {
-    if (file == null) return;
-    if (onOpenFileAtLine != null && lineNo != null) {
-      onOpenFileAtLine.accept(file, lineNo);
-      setStatus("Jumped to @label " + labelName + " (L" + lineNo + ")");
-    } else if (onOpenFile != null) {
-      onOpenFile.accept(file);
-      setStatus("Opened " + file.getName() + " (@label " + labelName + ")");
-    } else {
-      launchEditorWindow(file);
-    }
-  }
-
   private void openFileAtLine(File file, int lineNo) {
     if (file == null) return;
     if (onOpenFileAtLine != null && lineNo > 0) {
@@ -1534,28 +1521,6 @@ Explorer without relying on operating-system desktop integration."""));
     status.setText("Opened: " + rel);
   }
 
-  private static Button toolbarButton(String text, String tooltip) {
-    return toolbarButton(text, tooltip, null, false);
-  }
-
-  private static Button toolbarButton(String text, String tooltip, Region icon) {
-    return toolbarButton(text, tooltip, icon, false);
-  }
-
-  private static Button toolbarButton(String text, String tooltip, Region icon, boolean accent) {
-    Button btn = new Button(text);
-    if (icon != null) {
-      btn.setGraphic(icon);
-      btn.setContentDisplay(javafx.scene.control.ContentDisplay.LEFT);
-      btn.setGraphicTextGap(7);
-      btn.setAlignment(Pos.CENTER_LEFT);
-    }
-    btn.getStyleClass().add("script-editor-toolbar-button");
-    if (accent) btn.getStyleClass().add("script-editor-toolbar-button-primary");
-    btn.setTooltip(new Tooltip(tooltip));
-    return btn;
-  }
-
   private static TextEditorSession activeEditor(TabPane tabs) {
     Tab sel = tabs.getSelectionModel().getSelectedItem();
     if (sel == null) return null;
@@ -1650,29 +1615,10 @@ Explorer without relying on operating-system desktop integration."""));
     return box;
   }
 
-  private static VBox statCard(String labelText, Label valueLabel) {
-    Label label = new Label(labelText);
-    label.getStyleClass().add("script-editor-stat-label");
-    VBox box = new VBox(2, label, valueLabel);
-    box.setPadding(new Insets(8, 10, 8, 10));
-    box.getStyleClass().addAll("script-editor-card", "script-editor-stat-card");
-    HBox.setHgrow(box, Priority.ALWAYS);
-    box.setMaxWidth(Double.MAX_VALUE);
-    return box;
-  }
-
   private static Label statValue(String text) {
     Label label = new Label(text);
     label.getStyleClass().add("script-editor-stat-value");
     return label;
-  }
-
-  private static VBox labelledMeta(String labelText, Label valueLabel) {
-    Label label = new Label(labelText);
-    label.getStyleClass().add("script-editor-meta-label");
-    valueLabel.setWrapText(true);
-    valueLabel.getStyleClass().add("script-editor-meta-value");
-    return new VBox(2, label, valueLabel);
   }
 
   private static Label sectionLabel(String text) {
@@ -1699,12 +1645,6 @@ Explorer without relying on operating-system desktop integration."""));
     Label label = new Label(text);
     label.setWrapText(true);
     label.getStyleClass().add("script-editor-hint");
-    return label;
-  }
-
-  private static Label toolbarTitle(String text) {
-    Label label = new Label(text);
-    label.getStyleClass().add("script-editor-toolbar-title");
     return label;
   }
 

@@ -964,14 +964,6 @@ public class MenuRenderer {
     dock.clear();
   }
 
-  private void drawTitle(String text, double w, double y) {
-    drawTitle(text, w, y, null, null);
-  }
-
-  private void drawTitle(String text, double w, double y, MenuStyleSpec style) {
-    drawTitle(text, w, y, style, null);
-  }
-
   private void drawTitle(String text, double w, double y, MenuStyleSpec style, MenuLayoutSpec layout) {
     if (text == null || text.isBlank()) text = "JVN";
     Color titleColor = parseColor(style != null ? style.titleColor() : null, theme.getTitleColor());
@@ -1025,10 +1017,6 @@ public class MenuRenderer {
           default -> (w - textW) / 2.0;
         };
     return clamp(tx, 0, Math.max(0, w - textW));
-  }
-
-  private void drawMenuList(String[] items, int selected, double w, double h) {
-    drawMenuList(items, selected, null, null, null, null, 0, w, h, false);
   }
 
   private void drawMenuList(
@@ -1162,18 +1150,6 @@ public class MenuRenderer {
           : rect.y() + rect.h() * 0.55 + textPadY;
       drawItemText(label, x, baseline, style, font, color);
     }
-  }
-
-  private void drawHints(String text, double w, double h) {
-    drawHints(text, w, h, 20.0);
-  }
-
-  private void drawHints(String text, double w, double h, double bottomMargin) {
-    drawHints(text, w, h, bottomMargin, null);
-  }
-
-  private void drawHints(String text, double w, double h, double bottomMargin, MenuStyleSpec style) {
-    drawHints(text, w, h, bottomMargin, style, null);
   }
 
   private void drawHints(String text, double w, double h, double bottomMargin, MenuStyleSpec style, MenuLayoutSpec layout) {

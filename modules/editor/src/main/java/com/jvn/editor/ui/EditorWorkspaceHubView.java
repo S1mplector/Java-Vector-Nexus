@@ -527,27 +527,6 @@ public class EditorWorkspaceHubView extends BorderPane {
   }
 
   public record SetupIssue(String severity, String title, String detail, String fix) {
-    private boolean isVisible() {
-      return title != null && !title.isBlank();
-    }
-
-    private String severityLabel() {
-      return switch (severityClass()) {
-        case "error" -> "FIX";
-        case "warn" -> "CHECK";
-        default -> "INFO";
-      };
-    }
-
-    private String severityClass() {
-      String normalized = severity == null ? "" : severity.trim().toLowerCase(Locale.ROOT);
-      return switch (normalized) {
-        case "error", "fix" -> "error";
-        case "warn", "warning", "check" -> "warn";
-        default -> "info";
-      };
-    }
-
     public static List<SetupIssue> copyOf(Collection<SetupIssue> issues) {
       if (issues == null || issues.isEmpty()) return List.of();
       return new ArrayList<>(issues);
