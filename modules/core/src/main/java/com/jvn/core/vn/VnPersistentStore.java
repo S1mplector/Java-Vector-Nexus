@@ -98,7 +98,7 @@ public class VnPersistentStore {
       }
     }
     double next = current + delta;
-    values.put(normalized, isWhole(next) ? (int) Math.round(next) : next);
+    values.put(normalized, VnNumbers.compact(next));
     save();
     return next;
   }
@@ -198,15 +198,11 @@ public class VnPersistentStore {
     if ("false".equalsIgnoreCase(text)) return Boolean.FALSE;
     try {
       if (text.contains(".")) return Double.parseDouble(text);
-      return Integer.parseInt(text);
+      return VnNumbers.parseWhole(text);
     } catch (Exception ignored) {
             // reason: non-critical operation; exception swallowed to prevent crash propagation
       return text;
     }
-  }
-
-  private static boolean isWhole(double value) {
-    return Math.abs(value - Math.rint(value)) < 1e-9;
   }
 
   private static String toJson(Map<String, Object> values) {
@@ -310,7 +306,7 @@ public class VnPersistentStore {
       if (token.isEmpty()) return "";
       try {
         if (token.contains(".")) return Double.parseDouble(token);
-        return Integer.parseInt(token);
+        return VnNumbers.parseWhole(token);
       } catch (Exception ignored) {
             // reason: non-critical operation; exception swallowed to prevent crash propagation
         return token;

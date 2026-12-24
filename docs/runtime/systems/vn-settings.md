@@ -19,7 +19,7 @@ Store: `modules/core/src/main/java/com/jvn/core/vn/VnSettingsStore.java`
 
 | Field | Property Key | Type | Default | Range | Description |
 |-------|-------------|------|---------|-------|-------------|
-| `textSpeed` | `text_speed` | int | `30` | 0–200 | Milliseconds per character during text reveal; 0 is instant |
+| `textSpeed` | `text_speed` | int | `30` | 0–200 | Milliseconds per character during text reveal, independent of frame rate; 0 is instant |
 | `autoPlayDelay` | `auto_play_delay` | long | `2000` | ≥ 500 | Milliseconds to wait before auto-advancing |
 | `skipUnreadText` | `skip_unread_text` | boolean | `false` | — | Allow skip mode to skip text the player hasn't read |
 | `skipAfterChoices` | `skip_after_choices` | boolean | `false` | — | Continue skip mode after a choice is made |

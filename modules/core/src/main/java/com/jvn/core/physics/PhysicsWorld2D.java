@@ -642,16 +642,16 @@ public class PhysicsWorld2D {
     if (bounds == null) return;
     if (b.getShapeType() == RigidBody2D.ShapeType.CIRCLE) {
       var cir = b.getCircle();
-      if (cir.x - cir.r < bounds.left()) { cir.x = bounds.left() + cir.r; reflectVelocityAlong(b, 1, 0); if (collisionListener != null) collisionListener.onBoundsCollide(b, "left"); }
-      if (cir.x + cir.r > bounds.right()) { cir.x = bounds.right() - cir.r; reflectVelocityAlong(b, -1, 0); if (collisionListener != null) collisionListener.onBoundsCollide(b, "right"); }
-      if (cir.y - cir.r < bounds.top()) { cir.y = bounds.top() + cir.r; reflectVelocityAlong(b, 0, 1); if (collisionListener != null) collisionListener.onBoundsCollide(b, "top"); }
-      if (cir.y + cir.r > bounds.bottom()) { cir.y = bounds.bottom() - cir.r; reflectVelocityAlong(b, 0, -1); if (collisionListener != null) collisionListener.onBoundsCollide(b, "bottom"); }
+      if (cir.x - cir.r < bounds.left()) { cir.x = bounds.left() + cir.r; reflectVelocityAlong(b, -1, 0); if (collisionListener != null) collisionListener.onBoundsCollide(b, "left"); }
+      if (cir.x + cir.r > bounds.right()) { cir.x = bounds.right() - cir.r; reflectVelocityAlong(b, 1, 0); if (collisionListener != null) collisionListener.onBoundsCollide(b, "right"); }
+      if (cir.y - cir.r < bounds.top()) { cir.y = bounds.top() + cir.r; reflectVelocityAlong(b, 0, -1); if (collisionListener != null) collisionListener.onBoundsCollide(b, "top"); }
+      if (cir.y + cir.r > bounds.bottom()) { cir.y = bounds.bottom() - cir.r; reflectVelocityAlong(b, 0, 1); if (collisionListener != null) collisionListener.onBoundsCollide(b, "bottom"); }
     } else {
       var r = b.getAabb();
-      if (r.left() < bounds.left()) { r.x = bounds.left(); reflectVelocityAlong(b, 1, 0); if (collisionListener != null) collisionListener.onBoundsCollide(b, "left"); }
-      if (r.right() > bounds.right()) { r.x = bounds.right() - r.w; reflectVelocityAlong(b, -1, 0); if (collisionListener != null) collisionListener.onBoundsCollide(b, "right"); }
-      if (r.top() < bounds.top()) { r.y = bounds.top(); reflectVelocityAlong(b, 0, 1); if (collisionListener != null) collisionListener.onBoundsCollide(b, "top"); }
-      if (r.bottom() > bounds.bottom()) { r.y = bounds.bottom() - r.h; reflectVelocityAlong(b, 0, -1); if (collisionListener != null) collisionListener.onBoundsCollide(b, "bottom"); }
+      if (r.left() < bounds.left()) { r.x = bounds.left(); reflectVelocityAlong(b, -1, 0); if (collisionListener != null) collisionListener.onBoundsCollide(b, "left"); }
+      if (r.right() > bounds.right()) { r.x = bounds.right() - r.w; reflectVelocityAlong(b, 1, 0); if (collisionListener != null) collisionListener.onBoundsCollide(b, "right"); }
+      if (r.top() < bounds.top()) { r.y = bounds.top(); reflectVelocityAlong(b, 0, -1); if (collisionListener != null) collisionListener.onBoundsCollide(b, "top"); }
+      if (r.bottom() > bounds.bottom()) { r.y = bounds.bottom() - r.h; reflectVelocityAlong(b, 0, 1); if (collisionListener != null) collisionListener.onBoundsCollide(b, "bottom"); }
     }
   }
 
@@ -685,11 +685,13 @@ public class PhysicsWorld2D {
       double rightPen = tile.right() - c.x;
       double topPen = c.y - tile.top();
       double bottomPen = tile.bottom() - c.y;
-      penetration = Math.min(Math.min(leftPen, rightPen), Math.min(topPen, bottomPen));
-      if (penetration == leftPen) { nx = 1; ny = 0; }
-      else if (penetration == rightPen) { nx = -1; ny = 0; }
-      else if (penetration == topPen) { nx = 0; ny = 1; }
+      double minPen = Math.min(Math.min(leftPen, rightPen), Math.min(topPen, bottomPen));
+      if (minPen == leftPen) { nx = 1; ny = 0; }
+      else if (minPen == rightPen) { nx = -1; ny = 0; }
+      else if (minPen == topPen) { nx = 0; ny = 1; }
       else { nx = 0; ny = -1; }
+      // Distance to clear when center is inside includes the radius.
+      penetration = r + minPen;
     }
     body.setPosition(body.getX() - nx * penetration, body.getY() - ny * penetration);
     reflectVelocityAlong(body, nx, ny);
@@ -724,9 +726,13 @@ public class PhysicsWorld2D {
     if (collisionListener != null) collisionListener.onStaticCollide(body, tile, nx, ny);
   }
 
-  /** Reflect a body's velocity along a collision normal, applying restitution. */
+  /**
+   * Reflect a body's velocity along a collision normal, applying restitution.
+   * The normal points from the body into the obstacle; a body already moving away keeps its velocity.
+   */
   private void reflectVelocityAlong(RigidBody2D body, double nx, double ny) {
     double vn = body.getVx() * nx + body.getVy() * ny;
+    if (vn <= 0) return;
     double rx = body.getVx() - (1 + body.getRestitution()) * vn * nx;
     double ry = body.getVy() - (1 + body.getRestitution()) * vn * ny;
     body.setVelocity(rx, ry);
