@@ -1641,11 +1641,6 @@ public class FileEditorTab extends BorderPane {
     return name.toUpperCase();
   }
 
-  private static String normalizeLineEndings(String text) {
-    if (text == null) return "";
-    return text.replace("\r\n", "\n").replace('\r', '\n');
-  }
-
   private static double sanitizeDimension(double value) {
     if (!Double.isFinite(value)) return 1.0;
     return Math.max(1.0, Math.min(8192.0, value));
@@ -1755,21 +1750,6 @@ public class FileEditorTab extends BorderPane {
     if (!button.getStyleClass().contains("script-editor-workspace-icon-button")) {
       button.getStyleClass().add("script-editor-workspace-icon-button");
     }
-  }
-
-  private static void configureIconButton(Button button, Node icon, String tooltipText) {
-    if (button == null) return;
-    button.setText("");
-    button.setGraphic(icon);
-    button.setTooltip(new Tooltip(tooltipText));
-    button.setMinSize(32, 30);
-    button.setPrefSize(32, 30);
-    button.setMaxSize(32, 30);
-    button.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
-    button.getStyleClass().addAll(
-        "layout-studio-toolbar-button",
-        "layout-studio-icon-button",
-        "script-editor-workspace-icon-button");
   }
 
   private static void configureVnsAeroButton(

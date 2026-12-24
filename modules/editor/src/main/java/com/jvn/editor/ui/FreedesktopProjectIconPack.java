@@ -168,10 +168,6 @@ final class FreedesktopProjectIconPack {
     return OPTIONS.size();
   }
 
-  private static List<Path> themeChain(List<Path> roots, String requestedTheme) {
-    return themeChain(roots, requestedTheme, true);
-  }
-
   private static List<Path> themeChain(
       List<Path> roots,
       String requestedTheme,

@@ -24,7 +24,6 @@ import javafx.scene.shape.Line;
 import javafx.scene.shape.Polygon;
 import javafx.scene.shape.Polyline;
 import javafx.scene.shape.Rectangle;
-import javafx.scene.shape.Shape;
 import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.shape.StrokeLineJoin;
 import javafx.scene.text.Font;
@@ -642,13 +641,6 @@ public final class AeroIcon extends StackPane {
     play.setStrokeWidth(Math.max(0.35, size * 0.055));
     play.setTranslateX(size * 0.08);
     return play;
-  }
-
-  private static void polishShape(Shape shape, Palette palette, double size) {
-    shape.setFill(commandGradient(toCss(palette.top()), toCss(palette.bottom())));
-    shape.setStroke(palette.edge());
-    shape.setStrokeWidth(Math.max(0.75, size * 0.045));
-    shape.setEffect(new InnerShadow(Math.max(0.8, size * 0.06), Color.rgb(255, 255, 255, 0.25)));
   }
 
   private static LinearGradient commandGradient(String top, String bottom) {
