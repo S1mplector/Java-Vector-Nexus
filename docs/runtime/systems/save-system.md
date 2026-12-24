@@ -126,9 +126,23 @@ If load-time migration changes the payload, manager writes migrated JSON back to
 1. write the complete JSON payload to a unique temporary file beside the slot
 2. move temp -> final with `ATOMIC_MOVE` when available
 3. fallback to replace move when atomic move is unsupported
-4. cleanup temp residue
+4. on Windows, retry for a fraction of a second if another program holds the slot open
+5. cleanup temp residue
 
 This avoids partially-written save files on interruptions/crashes.
+
+## Allowed Object Types
+
+Loading a Java object can run code, and players share save files. Legacy `.sav` files and the
+`rpgState` payload therefore accept only engine save data, `com.jvn.core.rpg` types, plain values and
+standard collections. Register a game's own types once at startup:
+
+```java
+VnSaveTypes.allow(MyGameState.class);
+```
+
+Types nested inside a registered class are included. Saving or loading any other type fails with an
+error that names it, and leaves the existing save file unchanged.
 
 ## Autosave
 
@@ -168,7 +182,7 @@ Both now preserve key continuity fields like call stack and character-global-pos
 
 ## Operational Best Practices
 
-- Keep custom `rpgState` compact and serializable.
+- Keep custom `rpgState` compact and serializable, and register its types with `VnSaveTypes.allow`.
 - Use autosave at chapter/label checkpoints instead of every line.
 - Keep save slot naming stable and machine-safe (manager sanitizes names).
 - Add migration tests whenever schema is bumped.

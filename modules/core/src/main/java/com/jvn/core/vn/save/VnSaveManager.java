@@ -5,7 +5,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
-import java.io.ObjectInputStream;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import com.jvn.core.io.AtomicFiles;
 
@@ -208,8 +208,8 @@ public class VnSaveManager {
       data = VnSaveSerializer.readFromFile(jsonFile);
     } else if (Files.exists(legacyFile)) {
       // Fall back to legacy Java serialization
-      try (ObjectInputStream ois = new ObjectInputStream(new BufferedInputStream(new FileInputStream(legacyFile.toFile())))) {
-        Object obj = ois.readObject();
+      try (InputStream input = new BufferedInputStream(new FileInputStream(legacyFile.toFile()))) {
+        Object obj = VnSaveTypes.read(input);
         if (!(obj instanceof VnSaveData parsed)) {
           throw new IOException("Unsupported save payload in " + saveName);
         }
@@ -472,7 +472,10 @@ public class VnSaveManager {
   }
 
   private void writeAtomically(Path finalPath, VnSaveData saveData) throws IOException {
-    AtomicFiles.write(finalPath, VnSaveSerializer.toJson(saveData).getBytes(StandardCharsets.UTF_8));
+    String json = VnSaveSerializer.toJson(saveData);
+    // Refuse a save that could not be loaded again because of an unregistered game type.
+    if (saveData.getRpgState() != null) VnSaveSerializer.fromJson(json);
+    AtomicFiles.write(finalPath, json.getBytes(StandardCharsets.UTF_8));
   }
 
   private CharacterPosition restoreCharacterPosition(String savedKey, String[] data) {

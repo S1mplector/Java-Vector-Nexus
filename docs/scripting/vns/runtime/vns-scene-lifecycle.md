@@ -364,7 +364,7 @@ state.setRpgState(new RpgState());
 RpgState rpg = (RpgState) state.getRpgState();
 ```
 
-This is serialized/deserialized alongside VN saves.
+This is serialized/deserialized alongside VN saves. Register your own types with `VnSaveTypes.allow` at startup.
 
 ---
 

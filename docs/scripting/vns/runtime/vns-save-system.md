@@ -252,7 +252,7 @@ Saves are stored as `.json` files using `VnSaveSerializer`:
 
 ### Legacy `.sav` (Backward Compatible)
 
-Older saves using Java serialization (`.sav` extension) are read and automatically migrated to JSON. The legacy file is deleted after successful migration.
+Older saves using Java serialization (`.sav` extension) are read and automatically migrated to JSON. The legacy file is deleted after successful migration. A legacy save containing an [object type that is not allowed](../../../runtime/systems/save-system.md#allowed-object-types) is refused.
 
 ---
 
@@ -296,6 +296,12 @@ manager.save(state, "slot_1");
 VnSaveData data = manager.load("slot_1");
 manager.applyToState(data, state);
 RpgState restored = (RpgState) state.getRpgState();
+```
+
+Engine types such as `RpgState` work as they are. Register your own types at startup, before saving or loading:
+
+```java
+VnSaveTypes.allow(MyGameState.class);
 ```
 
 ---
