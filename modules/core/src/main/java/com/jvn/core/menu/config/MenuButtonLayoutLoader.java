@@ -311,7 +311,7 @@ public final class MenuButtonLayoutLoader {
     return " (did you mean '" + best + "'?)";
   }
 
-  private static int levenshteinDistance(String a, String b) {
+  static int levenshteinDistance(String a, String b) {
     if (a == null || b == null) return Integer.MAX_VALUE;
     int[][] dp = new int[a.length() + 1][b.length() + 1];
     for (int i = 0; i <= a.length(); i++) dp[i][0] = i;

@@ -1,5 +1,9 @@
 package com.jvn.core.menu;
 
+import static com.jvn.core.menu.MenuSceneText.resolveDisplayText;
+import static com.jvn.core.menu.MenuSceneText.normalize;
+import static com.jvn.core.menu.MenuSceneText.titleize;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -1002,13 +1006,6 @@ public class SettingsScene implements Scene {
     };
   }
 
-  private String resolveDisplayText(String raw) {
-    if (raw == null) return null;
-    String value = raw.trim();
-    if (value.isEmpty()) return "";
-    return Localization.translateText(raw);
-  }
-
   private String resolveItemLabelText(String raw) {
     if (raw == null) return null;
     if (raw.isBlank()) return "";
@@ -1066,26 +1063,6 @@ public class SettingsScene implements Scene {
     };
   }
 
-  private String titleize(String raw) {
-    String s = normalize(raw, "item").replace('_', ' ').replace('-', ' ');
-    if (s.isEmpty()) return "item";
-    StringBuilder out = new StringBuilder();
-    boolean upper = true;
-    for (int i = 0; i < s.length(); i++) {
-      char c = s.charAt(i);
-      if (Character.isWhitespace(c)) {
-        upper = true;
-        out.append(c);
-      } else if (upper) {
-        out.append(Character.toUpperCase(c));
-        upper = false;
-      } else {
-        out.append(c);
-      }
-    }
-    return out.toString();
-  }
-
   private static String cycleAccessibilityTheme(String current, int delta) {
     String[] themes = {"none", "highcontrast", "opendyslexic"};
     int idx = 0;
@@ -1106,11 +1083,5 @@ public class SettingsScene implements Scene {
     if (v < 0) return 0;
     if (v > 1) return 1;
     return v;
-  }
-
-  private String normalize(String v, String def) {
-    if (v == null) return def;
-    String t = v.trim();
-    return t.isEmpty() ? def : t;
   }
 }

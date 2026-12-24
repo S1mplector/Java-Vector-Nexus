@@ -1,5 +1,9 @@
 package com.jvn.core.menu;
 
+import static com.jvn.core.menu.MenuSceneText.resolveDisplayText;
+import static com.jvn.core.menu.MenuSceneText.normalize;
+import static com.jvn.core.menu.MenuSceneText.titleize;
+
 import java.util.List;
 
 import org.slf4j.Logger;
@@ -446,38 +450,5 @@ public class MainMenuScene implements Scene {
       case MUSIC_ROOM -> Localization.t("menu.music_room");
       case NOOP -> titleize(item.id());
     };
-  }
-
-  private String resolveDisplayText(String raw) {
-    if (raw == null) return null;
-    String value = raw.trim();
-    if (value.isEmpty()) return "";
-    return Localization.translateText(raw);
-  }
-
-  private static String normalize(String v, String def) {
-    if (v == null) return def;
-    String t = v.trim();
-    return t.isEmpty() ? def : t;
-  }
-
-  private String titleize(String raw) {
-    String s = normalize(raw, "item").replace('_', ' ').replace('-', ' ');
-    if (s.isEmpty()) return "item";
-    StringBuilder out = new StringBuilder();
-    boolean upper = true;
-    for (int i = 0; i < s.length(); i++) {
-      char c = s.charAt(i);
-      if (Character.isWhitespace(c)) {
-        upper = true;
-        out.append(c);
-      } else if (upper) {
-        out.append(Character.toUpperCase(c));
-        upper = false;
-      } else {
-        out.append(c);
-      }
-    }
-    return out.toString();
   }
 }
