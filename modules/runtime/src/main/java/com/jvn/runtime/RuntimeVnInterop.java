@@ -454,7 +454,7 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
       if (entry == null || entry.getKey() == null) continue;
       String key = entry.getKey().trim();
       if (key.isEmpty() || isScriptCallMetaKey(key)) continue;
-      props.put(key, parseScalar(entry.getValue()));
+      props.put(key, DefaultVnInterop.parseScalar(entry.getValue()));
     }
     return props;
   }
@@ -589,7 +589,7 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
             for (int i = withIdx + 1; i < toks.length; i++) {
               String t = toks[i]; int eq = t.indexOf('='); if (eq > 0) {
                 String k = t.substring(0, eq); String v = t.substring(eq+1);
-                initProps.put(k, parseScalar(v));
+                initProps.put(k, DefaultVnInterop.parseScalar(v));
               }
             }
           }
@@ -610,7 +610,7 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
             for (int i = withIdx + 1; i < toks.length; i++) {
               String t = toks[i]; int eq = t.indexOf('='); if (eq > 0) {
                 String k = t.substring(0, eq); String v = t.substring(eq+1);
-                initProps.put(k, parseScalar(v));
+                initProps.put(k, DefaultVnInterop.parseScalar(v));
               }
             }
           }
@@ -632,7 +632,7 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
               if (eq > 0) {
                 String k = t.substring(0, eq);
                 String v = t.substring(eq + 1);
-                props.put(k, parseScalar(v));
+                props.put(k, DefaultVnInterop.parseScalar(v));
               }
             }
             Scene top = engine.scenes().peek();
@@ -994,21 +994,5 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
       return resolved;
     }
     return DEFAULT_ENTRY_SCRIPT;
-  }
-
-  private static Object parseScalar(String s) {
-    if (s == null) return "";
-    String t = s.trim();
-    if (t.length() >= 2) {
-      if ((t.startsWith("\"") && t.endsWith("\"")) || (t.startsWith("'") && t.endsWith("'"))) {
-        t = t.substring(1, t.length() - 1);
-      }
-    }
-    if (t.equalsIgnoreCase("true")) return Boolean.TRUE;
-    if (t.equalsIgnoreCase("false")) return Boolean.FALSE;
-    try { if (t.contains(".")) return Double.parseDouble(t); else return Integer.parseInt(t); }
-    catch (Exception ignored) { // reason: not a number; caller treats it as a string
-    }
-    return t;
   }
 }
