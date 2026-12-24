@@ -1,9 +1,7 @@
 package com.jvn.core.vn.save;
 
-import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
 import java.nio.charset.StandardCharsets;
@@ -18,11 +16,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * JSON-based serializer for VN save data.
  * Replaces Java object serialization with a human-readable, versionable format.
  */
 public final class VnSaveSerializer {
+    private static final Logger log = LoggerFactory.getLogger(VnSaveSerializer.class);
     private static final String KEY_SCHEMA_VERSION = "schemaVersion";
     private static final String KEY_SCENARIO_ID = "scenarioId";
     private static final String KEY_NODE_INDEX = "nodeIndex";
@@ -513,21 +515,21 @@ public final class VnSaveSerializer {
                 oos.writeObject(serializableValue);
             }
             return Base64.getEncoder().encodeToString(baos.toByteArray());
-        } catch (IOException ignored) {
-            // reason: I/O failure on best-effort save/load; in-memory state remains valid
+        } catch (IOException e) {
+            log.warn("Custom game state could not be saved: {}", e.toString());
             return null;
         }
     }
 
-    private static Object deserializeFromBase64(String encoded) {
+    private static Object deserializeFromBase64(String encoded) throws IOException {
         if (encoded == null || encoded.isBlank()) return null;
         try {
             byte[] bytes = Base64.getDecoder().decode(encoded);
-            try (ObjectInputStream ois = new ObjectInputStream(new ByteArrayInputStream(bytes))) {
-                return ois.readObject();
-            }
-        } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+            return VnSaveTypes.read(bytes);
+        } catch (VnSaveTypes.BlockedTypeException e) {
+            throw e;
+        } catch (Exception e) {
+            log.warn("Custom game state could not be loaded: {}", e.toString());
             return null;
         }
     }

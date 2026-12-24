@@ -40,6 +40,27 @@ class AtomicFilesTest {
   }
 
   @Test
+  void replacementWaitsForAnotherProgramToReleaseTheFile() throws Exception {
+    Path destination = Files.writeString(directory.resolve("save.json"), "old");
+    var held = new java.io.RandomAccessFile(destination.toFile(), "r");
+    Thread release = new Thread(() -> {
+      try {
+        Thread.sleep(40);
+        held.close();
+      } catch (Exception e) {
+        throw new IllegalStateException(e);
+      }
+    });
+    release.start();
+    try {
+      AtomicFiles.write(destination, "new".getBytes(StandardCharsets.UTF_8));
+    } finally {
+      release.join();
+    }
+    assertEquals("new", Files.readString(destination));
+  }
+
+  @Test
   void failedReplacementPreservesDestinationAndCleansTemporaryFile() throws Exception {
     Path destination = Files.createDirectory(directory.resolve("save.json"));
     Path existing = Files.writeString(destination.resolve("keep.txt"), "keep");

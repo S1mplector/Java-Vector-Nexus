@@ -196,6 +196,7 @@ The `+` operator concatenates strings:
 ## Persistent Variables
 
 Persistent variables survive across saves and playthroughs. They're stored in a separate persistent data file.
+If that file is damaged, the engine keeps it as `persistent.json.corrupt` and continues with the values it can still read.
 
 ### Writing Persistent Data
 
