@@ -540,11 +540,7 @@ public class SettingsScene implements Scene {
 
   @Override
   public void onExit() {
-    try {
-      new VnSettingsStore().save(settings);
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
+    new VnSettingsStore().save(settings);
   }
 
   public String getBindingStatus() { return bindingStatus; }

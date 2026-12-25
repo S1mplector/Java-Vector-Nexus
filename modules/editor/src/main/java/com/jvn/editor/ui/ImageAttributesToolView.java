@@ -16,7 +16,6 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -1326,27 +1325,14 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
   }
 
   private void loadPersistentState() {
-    persisted.clear();
-    Path file = statePath();
-    if (file == null || !Files.exists(file)) return;
-    try (InputStream in = Files.newInputStream(file)) {
-      persisted.load(in);
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-    }
+    ImageToolSupport.loadState(statePath(), persisted);
   }
 
   private void savePersistentState() {
     Path file = statePath();
     if (file == null) return;
-    try {
-      Path parent = file.getParent();
-      if (parent != null && !Files.exists(parent)) Files.createDirectories(parent);
-      try (OutputStream out = Files.newOutputStream(file)) {
-        persisted.store(out, "JVN Image Attributes Tool State");
-      }
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+    if (!ImageToolSupport.saveState(file, persisted, "JVN Image Attributes Tool State")) {
+      status("Could not save this tool's settings. See the editor log for details.");
     }
   }
 

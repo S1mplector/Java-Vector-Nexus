@@ -1,8 +1,6 @@
 package com.jvn.editor.ui;
 
 import java.io.File;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Comparator;
@@ -55,8 +53,12 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.stage.DirectoryChooser;
 import javafx.stage.Stage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import com.jvn.core.io.PropertiesFiles;
 
 public class StoryboardOverlayView extends BorderPane {
+  private static final Logger log = LoggerFactory.getLogger(StoryboardOverlayView.class);
   private static final String STATE_FILE = ".jvn/storyboard-overlay.properties";
   private static final String KEY_FOLDER = "folder";
   private static final String KEY_FILTER = "filter";
@@ -1570,9 +1572,7 @@ with or contains the label name — useful for structured storyboard exports.
       cropEnabledCheck.setSelected(false);
       Path stateFile = stateFile();
       if (stateFile != null && Files.isRegularFile(stateFile)) {
-        try (InputStream in = Files.newInputStream(stateFile)) {
-          persisted.load(in);
-        }
+        ImageToolSupport.loadState(stateFile, persisted);
       }
       folderField.setText(persisted.getProperty(KEY_FOLDER, ""));
       filterField.setText(persisted.getProperty(KEY_FILTER, ""));
@@ -1600,8 +1600,8 @@ with or contains the label name — useful for structured storyboard exports.
       scaleValueLabel.setText(Integer.toString((int) Math.round(scaleSlider.getValue())) + "%");
       offsetXField.setText(formatNumber(parseNumber(persisted.getProperty(KEY_OFFSET_X), 0.0)));
       offsetYField.setText(formatNumber(parseNumber(persisted.getProperty(KEY_OFFSET_Y), 0.0)));
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+    } catch (Exception e) {
+      log.warn("Could not restore the storyboard overlay settings", e);
     } finally {
       applyingState = false;
     }
@@ -1644,13 +1644,12 @@ with or contains the label name — useful for structured storyboard exports.
         }
       }
       props.setProperty(KEY_SELECTED, selected == null ? "" : encodePath(selected.path()));
-      try (OutputStream out = Files.newOutputStream(stateFile)) {
-        props.store(out, "JVN Storyboard Overlay");
-      }
+      PropertiesFiles.store(stateFile, props, "JVN Storyboard Overlay");
       persisted.clear();
       persisted.putAll(props);
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+    } catch (Exception e) {
+      log.warn("Could not save the storyboard overlay settings", e);
+      statusLabel.setText("Could not save the storyboard settings: " + e.getMessage());
     }
   }
 

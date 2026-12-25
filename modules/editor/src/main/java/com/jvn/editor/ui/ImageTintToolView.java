@@ -6,7 +6,6 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.InputStream;
 import java.io.IOException;
-import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -3628,14 +3627,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
 
   private void loadPersistentState() {
     flushPendingStateSave();
-    persisted.clear();
-    Path file = statePath();
-    if (file == null || !Files.exists(file)) return;
-    try (InputStream in = Files.newInputStream(file)) {
-      persisted.load(in);
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-    }
+    ImageToolSupport.loadState(statePath(), persisted);
   }
 
   private void savePersistentState() {
@@ -3653,14 +3645,8 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   private void savePersistentStateNow() {
     Path file = statePath();
     if (file == null) return;
-    try {
-      Path parent = file.getParent();
-      if (parent != null && !Files.exists(parent)) Files.createDirectories(parent);
-      try (OutputStream out = Files.newOutputStream(file)) {
-        persisted.store(out, "JVN Scene Lighting Studio State");
-      }
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+    if (!ImageToolSupport.saveState(file, persisted, "JVN Scene Lighting Studio State")) {
+      status("Could not save this tool's settings. See the editor log for details.");
     }
   }
 

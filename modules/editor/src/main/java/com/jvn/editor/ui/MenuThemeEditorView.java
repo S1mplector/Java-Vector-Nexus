@@ -6,9 +6,8 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.util.Properties;
+import com.jvn.core.io.PropertiesFiles;
 
 public class MenuThemeEditorView extends BorderPane {
   private File projectRoot;
@@ -127,7 +126,6 @@ public class MenuThemeEditorView extends BorderPane {
   private void save() {
     File f = themeFile(); if (f == null) return;
     try {
-      f.getParentFile().mkdirs();
       Properties p = new Properties();
       p.setProperty("backgroundColor", tfBackground.getText());
       p.setProperty("titleColor", tfTitleColor.getText());
@@ -154,17 +152,16 @@ public class MenuThemeEditorView extends BorderPane {
       if (!tfLabelSettings.getText().trim().isEmpty()) p.setProperty("label.settings", tfLabelSettings.getText().trim());
       if (!tfLabelQuit.getText().trim().isEmpty()) p.setProperty("label.quit", tfLabelQuit.getText().trim());
 
-      try (FileOutputStream fos = new FileOutputStream(f)) { p.store(fos, "Menu Theme"); }
-    } catch (Exception ignored) {
-      // reason: theme save failure is best-effort; UI state remains valid
+      PropertiesFiles.store(f.toPath(), p, "Menu Theme");
+    } catch (Exception e) {
+      FileErrors.report(this, "Menu Theme", "The menu theme was not saved.", e);
     }
   }
 
   private void load() {
     File f = themeFile(); if (f == null || !f.exists()) { setDefaults(); return; }
-    try (FileInputStream fis = new FileInputStream(f)) {
-      Properties p = new Properties();
-      p.load(fis);
+    try {
+      Properties p = PropertiesFiles.load(f.toPath());
       tfBackground.setText(p.getProperty("backgroundColor", tfBackground.getText()));
       tfTitleColor.setText(p.getProperty("titleColor", tfTitleColor.getText()));
       tfItemColor.setText(p.getProperty("itemColor", tfItemColor.getText()));
@@ -195,8 +192,10 @@ public class MenuThemeEditorView extends BorderPane {
       tfLabelLoad.setText(p.getProperty("label.load", ""));
       tfLabelSettings.setText(p.getProperty("label.settings", ""));
       tfLabelQuit.setText(p.getProperty("label.quit", ""));
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+    } catch (Exception e) {
+      boolean kept = PropertiesFiles.keepUnreadableCopy(f.toPath());
+      FileErrors.report(this, "Menu Theme", "The menu theme could not be read, so defaults are shown."
+          + (kept ? " A copy of the file was kept." : " Saving will replace the file."), e);
       setDefaults();
     }
   }

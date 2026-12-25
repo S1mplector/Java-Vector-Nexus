@@ -2,12 +2,12 @@ package com.jvn.core.vn;
 
 import com.jvn.core.assets.AssetCatalog;
 import com.jvn.core.assets.AssetType;
+import com.jvn.core.io.PropertiesFiles;
 import com.jvn.core.text.TextValues;
 
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -15,11 +15,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Loads and saves Puppeteer/runtime eye-focus rig profiles.
  */
 public final class VnEyeFocusProfileStore {
+  private static final Logger log = LoggerFactory.getLogger(VnEyeFocusProfileStore.class);
   public static final String CONFIG_PATH = "config/puppeteer/eye-focus.properties";
   public static final String ASSET_CONFIG_PATH = "puppeteer/eye-focus.properties";
 
@@ -43,12 +46,9 @@ public final class VnEyeFocusProfileStore {
     Path file = projectRoot.toPath().resolve(CONFIG_PATH);
     Properties props = write(profiles);
     try {
-      Files.createDirectories(file.getParent());
-      try (OutputStream out = Files.newOutputStream(file)) {
-        props.store(out, "JVN Puppeteer eye focus profiles");
-      }
-    } catch (IOException ex) {
-      // Persistence is best-effort; editor callers should remain usable if the file is locked.
+      PropertiesFiles.store(file, props, "JVN Puppeteer eye focus profiles");
+    } catch (IOException e) {
+      log.warn("Could not save eye focus profiles: {}", e.toString());
     }
   }
 

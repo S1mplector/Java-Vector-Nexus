@@ -18,6 +18,8 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Properties;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Theme configuration for menus (Main, Settings, Load, Save).
@@ -25,6 +27,7 @@ import java.util.Properties;
  * legacy fallbacks for older projects.
  */
 public class MenuTheme {
+  private static final Logger log = LoggerFactory.getLogger(MenuTheme.class);
   public static final String TUTORIAL_TITLE_ART = "assets/tutorial/ginger-autumn.jpg";
   public static final String TUTORIAL_TITLE_MUSIC = "assets/tutorial/zephiramusic-lofi-focus-606303.mp3";
   private static final double TUTORIAL_VISUALIZER_OPACITY = .18;
@@ -117,15 +120,16 @@ public class MenuTheme {
         "menu.theme"
     };
     for (String candidate : candidates) {
+      if (!cat.exists(AssetType.SCRIPT, candidate)) continue;
       try (InputStream in = cat.open(AssetType.SCRIPT, candidate)) {
         if (in == null) continue;
         Properties p = new Properties();
         p.load(new InputStreamReader(in, StandardCharsets.UTF_8));
         t.apply(p);
         break;
-      } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
+      } catch (Exception e) {
+        log.warn("Could not read menu theme {}: {}", candidate, e.toString());
+      }
     }
     return t;
   }

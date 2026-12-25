@@ -24,8 +24,11 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.StackPane;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class ViewportView extends StackPane {
+  private static final Logger log = LoggerFactory.getLogger(ViewportView.class);
   private final Canvas canvas = new Canvas(1200, 740);
   private final GraphicsContext gc = canvas.getGraphicsContext2D();
   private final FxBlitter2D blitter = new FxBlitter2D(gc);
@@ -34,6 +37,7 @@ public class ViewportView extends StackPane {
 
   private JesScene2D scene;
   private LongConsumer beforeSceneUpdateHook;
+  private boolean sceneHookFailureLogged;
   private Entity2D selected;
   private boolean showGrid = true;
   private StoryboardOverlayState storyboardOverlay = StoryboardOverlayState.none();
@@ -250,8 +254,10 @@ public class ViewportView extends StackPane {
       if (beforeSceneUpdateHook != null) {
         try {
           beforeSceneUpdateHook.accept(deltaMs);
-        } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+        } catch (Exception e) {
+          // This runs every frame, so report only the first failure.
+          if (!sceneHookFailureLogged) log.error("Scene update hook failed", e);
+          sceneHookFailureLogged = true;
         }
       }
       scene.update(deltaMs);

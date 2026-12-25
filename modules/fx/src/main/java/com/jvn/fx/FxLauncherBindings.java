@@ -7,11 +7,14 @@ import com.jvn.core.input.InputActions;
 import com.jvn.core.vn.VnSettings;
 import com.jvn.core.vn.VnSettingsStore;
 import java.util.HashSet;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Helper to load action bindings from settings/user file.
  */
 final class FxLauncherBindings {
+  private static final Logger log = LoggerFactory.getLogger(FxLauncherBindings.class);
   private FxLauncherBindings() {}
 
   static ActionMap load() {
@@ -28,9 +31,9 @@ final class FxLauncherBindings {
         ActionBindingProfileStore store = new ActionBindingProfileStore(settings.getInputProfilePath());
         // if a saved profile exists, prefer it
         profile = store.load();
-      } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
+      } catch (Exception e) {
+        log.warn("Could not read key bindings; using defaults", e);
+      }
     }
     // Explicit rollback and rollforward rows override their defaults, even when empty.
     profile.bindings().computeIfAbsent(InputActions.ROLLBACK,

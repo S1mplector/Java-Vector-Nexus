@@ -1,14 +1,16 @@
 package com.jvn.core.vn;
 
-import java.io.FileInputStream;
-import java.io.ByteArrayOutputStream;
-import com.jvn.core.io.AtomicFiles;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Properties;
+import java.util.function.Consumer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import com.jvn.core.io.PropertiesFiles;
 
 public class VnSettingsStore {
+  private static final Logger log = LoggerFactory.getLogger(VnSettingsStore.class);
   private final Path settingsPath;
 
   public VnSettingsStore() {
@@ -24,51 +26,31 @@ public class VnSettingsStore {
     try {
       ensureDir();
       if (Files.exists(settingsPath)) {
-        Properties p = new Properties();
-        try (FileInputStream in = new FileInputStream(settingsPath.toFile())) {
-          p.load(in);
-        }
-        try { s.setTextSpeed(Integer.parseInt(p.getProperty("text_speed", Integer.toString(s.getTextSpeed())))); } catch (Exception ignored) { // reason: malformed settings value; property retains its default
-        }
-        try { s.setBgmVolume(Float.parseFloat(p.getProperty("bgm_volume", Float.toString(s.getBgmVolume())))); } catch (Exception ignored) { // reason: malformed settings value; property retains its default
-        }
-        try { s.setSfxVolume(Float.parseFloat(p.getProperty("sfx_volume", Float.toString(s.getSfxVolume())))); } catch (Exception ignored) { // reason: malformed settings value; property retains its default
-        }
-        try { s.setVoiceVolume(Float.parseFloat(p.getProperty("voice_volume", Float.toString(s.getVoiceVolume())))); } catch (Exception ignored) { // reason: malformed settings value; property retains its default
-        }
-        try { s.setAutoPlayDelay(Long.parseLong(p.getProperty("auto_play_delay", Long.toString(s.getAutoPlayDelay())))); } catch (Exception ignored) { // reason: malformed settings value; property retains its default
-        }
-        try { s.setSkipUnreadText(Boolean.parseBoolean(p.getProperty("skip_unread_text", Boolean.toString(s.isSkipUnreadText())))); } catch (Exception ignored) { // reason: malformed settings value; property retains its default
-        }
-        try { s.setSkipAfterChoices(Boolean.parseBoolean(p.getProperty("skip_after_choices", Boolean.toString(s.isSkipAfterChoices())))); } catch (Exception ignored) { // reason: malformed settings value; property retains its default
-        }
-        try { s.setClickRevealBeforeAdvance(Boolean.parseBoolean(p.getProperty("click_reveal_before_advance", Boolean.toString(s.isClickRevealBeforeAdvance())))); } catch (Exception ignored) { // reason: malformed settings value; property retains its default
-        }
-        try { s.setPhysicsFixedStepMs(Long.parseLong(p.getProperty("physics_fixed_step_ms", Long.toString(s.getPhysicsFixedStepMs())))); } catch (Exception ignored) { // reason: malformed settings value; property retains its default
-        }
-        try { s.setPhysicsMaxSubSteps(Integer.parseInt(p.getProperty("physics_max_substeps", Integer.toString(s.getPhysicsMaxSubSteps())))); } catch (Exception ignored) { // reason: malformed settings value; property retains its default
-        }
-        try { s.setPhysicsDefaultFriction(Double.parseDouble(p.getProperty("physics_default_friction", Double.toString(s.getPhysicsDefaultFriction())))); } catch (Exception ignored) { // reason: malformed settings value; property retains its default
-        }
-        try { s.setInputProfilePath(p.getProperty("input_profile_path", s.getInputProfilePath())); } catch (Exception ignored) { // reason: malformed settings value; property retains its default
-        }
-        try { s.setInputProfileSerialized(p.getProperty("input_profile_serialized", s.getInputProfileSerialized())); } catch (Exception ignored) { // reason: malformed settings value; property retains its default
-        }
-        try { s.setDisplayWidth(Integer.parseInt(p.getProperty("display_width", Integer.toString(s.getDisplayWidth())))); } catch (Exception ignored) { // reason: malformed settings value; property retains its default
-        }
-        try { s.setDisplayHeight(Integer.parseInt(p.getProperty("display_height", Integer.toString(s.getDisplayHeight())))); } catch (Exception ignored) { // reason: malformed settings value; property retains its default
-        }
-        try { s.setAutoFitResolution(Boolean.parseBoolean(p.getProperty("auto_fit_resolution", Boolean.toString(s.isAutoFitResolution())))); } catch (Exception ignored) { // reason: malformed settings value; property retains its default
-        }
-        try { s.setAccessibilityTheme(p.getProperty("accessibility_theme", s.getAccessibilityTheme())); } catch (Exception ignored) { // reason: malformed settings value; property retains its default
-        }
-        try { s.setTextToSpeechEnabled(Boolean.parseBoolean(p.getProperty("text_to_speech_enabled", Boolean.toString(s.isTextToSpeechEnabled())))); } catch (Exception ignored) { // reason: malformed settings value; property retains its default
-        }
-        try { s.setUiFontScale(Double.parseDouble(p.getProperty("ui_font_scale", Double.toString(s.getUiFontScale())))); } catch (Exception ignored) { // reason: malformed settings value; property retains its default
-        }
+        Properties p = PropertiesFiles.load(settingsPath);
+        read(p, "text_speed", value -> s.setTextSpeed(Integer.parseInt(value)));
+        read(p, "bgm_volume", value -> s.setBgmVolume(Float.parseFloat(value)));
+        read(p, "sfx_volume", value -> s.setSfxVolume(Float.parseFloat(value)));
+        read(p, "voice_volume", value -> s.setVoiceVolume(Float.parseFloat(value)));
+        read(p, "auto_play_delay", value -> s.setAutoPlayDelay(Long.parseLong(value)));
+        read(p, "skip_unread_text", value -> s.setSkipUnreadText(Boolean.parseBoolean(value)));
+        read(p, "skip_after_choices", value -> s.setSkipAfterChoices(Boolean.parseBoolean(value)));
+        read(p, "click_reveal_before_advance", value -> s.setClickRevealBeforeAdvance(Boolean.parseBoolean(value)));
+        read(p, "physics_fixed_step_ms", value -> s.setPhysicsFixedStepMs(Long.parseLong(value)));
+        read(p, "physics_max_substeps", value -> s.setPhysicsMaxSubSteps(Integer.parseInt(value)));
+        read(p, "physics_default_friction", value -> s.setPhysicsDefaultFriction(Double.parseDouble(value)));
+        read(p, "input_profile_path", value -> s.setInputProfilePath(value));
+        read(p, "input_profile_serialized", value -> s.setInputProfileSerialized(value));
+        read(p, "display_width", value -> s.setDisplayWidth(Integer.parseInt(value)));
+        read(p, "display_height", value -> s.setDisplayHeight(Integer.parseInt(value)));
+        read(p, "auto_fit_resolution", value -> s.setAutoFitResolution(Boolean.parseBoolean(value)));
+        read(p, "accessibility_theme", value -> s.setAccessibilityTheme(value));
+        read(p, "text_to_speech_enabled", value -> s.setTextToSpeechEnabled(Boolean.parseBoolean(value)));
+        read(p, "ui_font_scale", value -> s.setUiFontScale(Double.parseDouble(value)));
       }
-    } catch (Exception ignored) {
-      // reason: settings file missing or unreadable; all properties retain their defaults
+    } catch (Exception e) {
+      log.warn("Could not read settings from {}; using defaults: {}", settingsPath, e.toString());
+      // The next save replaces this file.
+      if (Files.exists(settingsPath)) PropertiesFiles.keepUnreadableCopy(settingsPath);
     }
     return s;
   }
@@ -97,12 +79,20 @@ public class VnSettingsStore {
       p.setProperty("accessibility_theme", s.getAccessibilityTheme());
       p.setProperty("text_to_speech_enabled", Boolean.toString(s.isTextToSpeechEnabled()));
       p.setProperty("ui_font_scale", Double.toString(s.getUiFontScale()));
-      try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-        p.store(out, "JVN Settings");
-        AtomicFiles.write(settingsPath, out.toByteArray());
-      }
-    } catch (Exception ignored) {
-      // reason: settings could not be persisted; in-memory state is still valid
+      PropertiesFiles.store(settingsPath, p, "JVN Settings");
+    } catch (Exception e) {
+      log.warn("Could not save settings to {}: {}", settingsPath, e.toString());
+    }
+  }
+
+  /** Applies one saved value. Missing and malformed values keep the default. */
+  private void read(Properties properties, String key, Consumer<String> setter) {
+    String value = properties.getProperty(key);
+    if (value == null) return;
+    try {
+      setter.accept(value);
+    } catch (RuntimeException e) {
+      log.warn("Ignoring invalid setting {}={} in {}", key, value, settingsPath);
     }
   }
 

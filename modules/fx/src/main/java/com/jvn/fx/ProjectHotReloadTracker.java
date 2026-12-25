@@ -18,8 +18,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 final class ProjectHotReloadTracker implements AutoCloseable {
+  private static final Logger log = LoggerFactory.getLogger(ProjectHotReloadTracker.class);
   private static final long DEFAULT_POLL_INTERVAL_MS = 400L;
   private static final ChangeSet NO_CHANGES = new ChangeSet(false, false, false, false, false, false);
   private static final WatchEvent.Modifier[] WATCH_MODIFIERS = loadWatchModifiers();
@@ -299,8 +302,8 @@ final class ProjectHotReloadTracker implements AutoCloseable {
     registeredDirectories.clear();
     try {
       registerRecursively(watchService, projectRootPath);
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+    } catch (Exception e) {
+      log.warn("Could not watch {} for changes; hot reload may miss edits", projectRootPath, e);
     }
   }
 

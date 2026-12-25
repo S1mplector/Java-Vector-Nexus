@@ -1,14 +1,14 @@
 package com.jvn.editor.ui.actioneditor;
 
+import com.jvn.core.io.PropertiesFiles;
 import com.jvn.core.text.TextValues;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Properties;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Persists named anchors (from {@link AnchorEditor}) to
@@ -28,6 +28,7 @@ import java.util.Properties;
  * </pre>
  */
 public final class PuppeteerAnchorStore {
+    private static final Logger log = LoggerFactory.getLogger(PuppeteerAnchorStore.class);
 
     private static final String FILENAME = "anchors.properties";
 
@@ -67,12 +68,9 @@ public final class PuppeteerAnchorStore {
 
         try {
             Path dir = projectRoot.toPath().resolve("config").resolve("puppeteer");
-            Files.createDirectories(dir);
-            try (OutputStream out = Files.newOutputStream(dir.resolve(FILENAME))) {
-                props.store(out, "Puppeteer named anchors");
-            }
-        } catch (IOException ignored) {
-            // reason: I/O failure on best-effort save/load; in-memory state remains valid
+            PropertiesFiles.store(dir.resolve(FILENAME), props, "Puppeteer named anchors");
+        } catch (IOException e) {
+            log.warn("Could not save Puppeteer anchors: {}", e.toString());
         }
     }
 
@@ -88,11 +86,13 @@ public final class PuppeteerAnchorStore {
         File file = resolveFile(projectRoot);
         if (file == null || !file.isFile()) return;
 
-        Properties props = new Properties();
-        try (InputStream in = Files.newInputStream(file.toPath())) {
-            props.load(in);
-        } catch (IOException ignored) {
-            // reason: I/O failure on best-effort save/load; in-memory state remains valid
+        Properties props;
+        try {
+            props = PropertiesFiles.load(file.toPath());
+        } catch (IOException e) {
+            log.warn("Could not read Puppeteer anchors: {}", e.toString());
+            // Closing Puppeteer saves over or deletes this file.
+            PropertiesFiles.keepUnreadableCopy(file.toPath());
             return;
         }
 
