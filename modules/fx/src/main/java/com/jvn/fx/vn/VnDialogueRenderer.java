@@ -554,14 +554,21 @@ final class VnDialogueRenderer {
           double topY = position.computeScreenY(height, spriteHeight, characterBaselineY);
           if (visual == null) visual = state.getCharacterVisual(position);
           if (visual != null) {
-            anchorX += visual.getOffsetX();
-            topY += visual.getOffsetY();
+            anchorX += visual.getOffsetX()
+                + visual.getSlideDistance(position, place -> width * place.getXFraction());
+            topY += visual.getOffsetY() + visual.getSlideDistance(
+                position, place -> place.computeScreenY(height, spriteHeight, characterBaselineY));
+            VnState.TimelineTransform before = visual.getSlideTransform();
+            if (before != null) {
+              anchorX += before.getX();
+              topY += before.getY();
+            }
           }
           if (displacement != null) {
-            if (displacement.hasX() && (visual == null || Math.abs(visual.getOffsetX()) < 1e-6)) {
+            if (displacement.hasX() && (visual == null || !visual.isOffsetX())) {
               anchorX += displacement.getX();
             }
-            if (displacement.hasY() && (visual == null || Math.abs(visual.getOffsetY()) < 1e-6)) {
+            if (displacement.hasY() && (visual == null || !visual.isOffsetY())) {
               topY += displacement.getY();
             }
           }

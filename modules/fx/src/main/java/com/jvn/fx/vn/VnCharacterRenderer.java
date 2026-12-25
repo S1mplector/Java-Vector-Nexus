@@ -11,6 +11,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.ToDoubleFunction;
 
 import com.jvn.core.assets.CharacterImageEffect;
 import com.jvn.core.diagnostics.DrawCallStats;
@@ -42,17 +43,16 @@ final class VnCharacterRenderer {
     }
   }
 
-  /** A character with its place on screen. The offsets come from entrance and move animations. */
+  /** A character with its place on screen. The visual holds its entrance and move animations. */
   private record Actor(VnCharacter character, String id, CharacterPosition position,
-                       double offsetX, double offsetY, double alpha) {
+                       VnState.CharacterVisual visual, double alpha) {
     Actor fadedBy(double opacity) {
-      return new Actor(character, id, position, offsetX, offsetY, alpha * opacity);
+      return new Actor(character, id, position, visual, alpha * opacity);
     }
 
     static Actor of(VnCharacter character, String id, CharacterPosition position, VnState.CharacterVisual visual) {
-      return visual == null
-          ? new Actor(character, id, position, 0.0, 0.0, 1.0)
-          : new Actor(character, id, position, visual.getOffsetX(), visual.getOffsetY(), visual.getAlpha());
+      VnState.CharacterVisual shown = visual == null ? new VnState.CharacterVisual() : visual;
+      return new Actor(character, id, position, shown, shown.getAlpha());
     }
   }
 
@@ -191,10 +191,10 @@ final class VnCharacterRenderer {
     if (sprite == null) reportMissingCharacterLayers(actor.character(), actor.id(), expression, imagePath);
     VnSpriteBox box = place(actor, sprite);
 
-    VnSpriteBox moved = movedByTimeline(actor.id(), box);
+    VnSpriteBox moved = movedByTimeline(actor, box);
     if (moved != null) {
       gc.save();
-      applyTimelineTransform(actor.id(), moved);
+      applyTimelineTransform(actor, moved);
       if (sprite == null) {
         fillPlaceholder(moved);
       } else if (!renderLayers(actor.character(), actor.id(), expression, moved)) {
@@ -216,12 +216,12 @@ final class VnCharacterRenderer {
     VnSpriteBox displaced = displaced(actor, box);
     gc.save();
     if (keepsPlaceWithSeparateLayers(actor.character())) {
-      applyTimelineTransform(actor.id(), displaced);
+      applyTimelineTransform(actor, displaced);
       if (!renderLayers(actor.character(), actor.id(), expression, displaced)) {
         drawCharacterImage(sprite, imagePath, displaced);
       }
     } else if (!renderLayers(actor.character(), actor.id(), expression, box)) {
-      applyTimelineTransform(actor.id(), displaced);
+      applyTimelineTransform(actor, displaced);
       drawCharacterImage(sprite, imagePath, displaced);
     }
     gc.restore();
@@ -237,10 +237,12 @@ final class VnCharacterRenderer {
   }
 
   /** Where a running timeline puts the character, or null when none moves it. */
-  private VnSpriteBox movedByTimeline(String characterId, VnSpriteBox box) {
-    Entity2D proxy = timelineAccessor == null ? null : timelineAccessor.getProxy(characterId);
+  private VnSpriteBox movedByTimeline(Actor actor, VnSpriteBox box) {
+    Entity2D proxy = timelineAccessor == null ? null : timelineAccessor.getProxy(actor.id());
     if (!VnTimelineProxies.hasTimelinePosition(proxy)) return null;
-    return box.at(VnTimelineProxies.timelineDrawX(proxy, box.x()), VnTimelineProxies.timelineDrawY(proxy, box.y()));
+    VnSpriteBox start = movedBySlide(actor, box);
+    return box.at(
+        VnTimelineProxies.timelineDrawX(proxy, start.x()), VnTimelineProxies.timelineDrawY(proxy, start.y()));
   }
 
   private void fillPlaceholder(VnSpriteBox box) {
@@ -257,27 +259,43 @@ final class VnCharacterRenderer {
         frame.characterHeightFactor(),
         frame.characterBaselineY(),
         characterScale(actor.character()));
+    ToDoubleFunction<CharacterPosition> left = position -> position.computeScreenX(frame.width(), layout.width());
+    ToDoubleFunction<CharacterPosition> top =
+        position -> position.computeScreenY(frame.height(), layout.height(), layout.baselineY());
+    CharacterPosition position = actor.position();
+    VnState.CharacterVisual visual = actor.visual();
     return new VnSpriteBox(
-        actor.position().computeScreenX(frame.width(), layout.width()) + actor.offsetX(),
-        actor.position().computeScreenY(frame.height(), layout.height(), layout.baselineY()) + actor.offsetY(),
+        left.applyAsDouble(position) + visual.getSlideDistance(position, left) + visual.getOffsetX(),
+        top.applyAsDouble(position) + visual.getSlideDistance(position, top) + visual.getOffsetY(),
         layout.width(),
         layout.height());
   }
 
   /** Moves the box by the character's recorded timeline displacement, unless an animation already moves it. */
   private VnSpriteBox displaced(Actor actor, VnSpriteBox box) {
+    VnSpriteBox start = movedBySlide(actor, box);
     VnState.TimelineDisplacement displacement = frame.state().getSettledTimelineDisplacement(actor.id());
-    if (displacement == null) return box;
-    boolean moveX = displacement.hasX() && Math.abs(actor.offsetX()) <= 1e-6;
-    boolean moveY = displacement.hasY() && Math.abs(actor.offsetY()) <= 1e-6;
+    if (displacement == null) return start;
+    boolean moveX = displacement.hasX() && !actor.visual().isOffsetX();
+    boolean moveY = displacement.hasY() && !actor.visual().isOffsetY();
     return box.at(
-        moveX ? box.x() + displacement.getX() : box.x(),
-        moveY ? box.y() + displacement.getY() : box.y());
+        moveX ? start.x() + displacement.getX() : start.x(),
+        moveY ? start.y() + displacement.getY() : start.y());
   }
 
-  /** Applies the scale and rotation that timelines gave the whole character. */
-  private void applyTimelineTransform(String characterId, VnSpriteBox box) {
-    VnState.TimelineTransform transform = frame.state().getTimelineTransform(characterId);
+  /** Moves the box by what is left of the timeline movement from before the character started to slide. */
+  private static VnSpriteBox movedBySlide(Actor actor, VnSpriteBox box) {
+    VnState.TimelineTransform before = actor.visual().getSlideTransform();
+    return before == null ? box : box.at(box.x() + before.getX(), box.y() + before.getY());
+  }
+
+  /** Applies the scale and rotation that timelines gave the whole character, also before a slide that still runs. */
+  private void applyTimelineTransform(Actor actor, VnSpriteBox box) {
+    applyTransform(frame.state().getTimelineTransform(actor.id()), box);
+    applyTransform(actor.visual().getSlideTransform(), box);
+  }
+
+  private void applyTransform(VnState.TimelineTransform transform, VnSpriteBox box) {
     double scaleX = transform != null && transform.hasScaleX() ? transform.getScaleX() : 1.0;
     double scaleY = transform != null && transform.hasScaleY() ? transform.getScaleY() : 1.0;
     double rotation = transform != null && transform.hasRotation() ? transform.getRotationDeg() : 0.0;
@@ -312,7 +330,7 @@ final class VnCharacterRenderer {
     VnSpriteBox box = place(actor, sprite);
 
     // Follow the same rules as renderSprite, so the character does not jump when the fade starts or ends.
-    VnSpriteBox moved = movedByTimeline(actor.id(), box);
+    VnSpriteBox moved = movedByTimeline(actor, box);
     VnSpriteBox displaced = displaced(actor, box);
     boolean keepsPlace = keepsPlaceWithSeparateLayers(character);
     if (moved != null) {
@@ -329,7 +347,7 @@ final class VnCharacterRenderer {
     applyGroupTransforms(actor.id());
     boolean settled = moved == null && (keepsPlace || (fromLayers == null && toLayers == null));
     if (settled) box = displaced;
-    if (settled || moved != null) applyTimelineTransform(actor.id(), box);
+    if (settled || moved != null) applyTimelineTransform(actor, box);
     for (VnLayerCrossfade.LayerDrawPlanEntry entry : VnLayerCrossfade.buildLayerCrossfadePlan(
         transition.getLayerDiff(), character.getExpressionLayerIds(from), character.getExpressionLayerIds(to),
         layerPathsById(character, from), layerPathsById(character, to), actor.alpha(), transition.getProgress())) {

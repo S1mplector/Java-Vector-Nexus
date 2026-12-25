@@ -17,7 +17,6 @@ public final class CharacterPosition {
   public static final CharacterPosition FAR_RIGHT = new CharacterPosition("FAR_RIGHT", 0.90, -1.0, false);
 
   private static final double TWEEN_OFFSET = 60.0;
-  private static final double MOVE_REFERENCE_WIDTH = 1100.0;
 
   // ── Fields ───────────────────────────────────────────────────────
   private final String name;
@@ -173,17 +172,6 @@ public final class CharacterPosition {
       case "FAR_RIGHT" ->  20;
       default          ->   0;
     };
-  }
-
-  /**
-   * Pixel offset that an animation should start at when moving from
-   * {@code from} to {@code this} position (target).
-   */
-  public double moveDeltaFrom(CharacterPosition from) {
-    if (from == null) return 0.0;
-    CharacterPosition source = from.getBasePosition();
-    CharacterPosition target = getBasePosition();
-    return (source.xFraction - target.xFraction) * MOVE_REFERENCE_WIDTH;
   }
 
   // ── Object identity ──────────────────────────────────────────────

@@ -214,7 +214,7 @@ class GuidedTutorialIntegrationTest {
         var mark = state.getCharacterPosition("ginger");
         assertEquals(still, desk.equals(mark));
         var visual = state.getCharacterVisual(mark);
-        double start = visual.getOffsetX();
+        double start = visual.getSlideDistance(mark, CharacterPosition::getXFraction);
         if (!still) {
           capture(movement, "walk-start");
           if (System.getenv("JVN_TUTORIAL_QA_DIR") != null) {
@@ -227,10 +227,10 @@ class GuidedTutorialIntegrationTest {
           }
         }
         for (int frame = 0; frame < 10; frame++) movement.update(37);
-        double middle = visual.getOffsetX();
+        double middle = visual.getSlideDistance(mark, CharacterPosition::getXFraction);
         if (!still) capture(movement, "walk-middle");
         for (int frame = 0; frame < 10; frame++) movement.update(37);
-        assertEquals(0.0, visual.getOffsetX(), 0.00001);
+        assertEquals(0.0, visual.getSlideDistance(mark, CharacterPosition::getXFraction), 0.00001);
         if (still) assertEquals(start, middle, 0.00001);
         else {
           assertTrue(Math.abs(start) > Math.abs(middle) && Math.abs(middle) > 0.01);

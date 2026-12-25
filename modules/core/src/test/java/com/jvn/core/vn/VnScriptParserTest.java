@@ -2386,20 +2386,6 @@ public class VnScriptParserTest {
   }
 
   @Test
-  public void customPositionMoveDeltaCalculation() {
-    CharacterPosition from = CharacterPosition.at(0.2, 0.5);
-    CharacterPosition to = CharacterPosition.at(0.8, 0.5);
-    double delta = to.moveDeltaFrom(from);
-    // (0.2 - 0.8) * 1100 = -660
-    assertEquals(-660.0, delta, 1e-6);
-
-    // Predefined to custom
-    double delta2 = to.moveDeltaFrom(CharacterPosition.CENTER);
-    // (0.5 - 0.8) * 1100 = -330
-    assertEquals(-330.0, delta2, 1e-6);
-  }
-
-  @Test
   public void parsesInlineJavaBlock() throws Exception {
     String script = """
       @scenario java_test

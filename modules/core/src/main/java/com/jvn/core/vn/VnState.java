@@ -7,6 +7,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.ToDoubleFunction;
 
 import com.jvn.core.animation.Easing;
 import com.jvn.core.animation.TimelineData;
@@ -355,11 +356,14 @@ public class VnState {
       // Move the same sprite between slots, then fade expression if needed.
       long moveDur = customDurationMs > 0 ? customDurationMs : CHARACTER_MOVE_MS;
       String movingExpression = normalizeExpression(existingSlot.getExpression(), resolvedExpression);
+      CharacterVisual before = ensureCharacterVisual(existingPos);
+      VnCharacterSlide slide = before.slideFrom(existingPos, settledPose(existingSlot, before));
       removeSlot(existingPos);
       visibleCharacters.put(target, new CharacterSlot(characterId, movingExpression, resolvedLayerOrder, normalizedSlot));
       CharacterVisual visual = ensureCharacterVisual(target);
-      double startOffset = positionDeltaOffset(existingPos, target);
-      visual.startAnimation(1.0, 1.0, startOffset, 0.0, 0.0, 0.0, moveDur, false, easingType);
+      visual.startAnimation(
+          1.0, 1.0, before.getOffsetX(), 0.0, before.getOffsetY(), 0.0, moveDur, false, easingType);
+      visual.setSlide(slide, 1.0);
       pendingExpressionSwitches.remove(target);
       if (!resolvedExpression.equals(movingExpression)) {
         pendingExpressionSwitches.put(target, new PendingExpressionSwitch(
@@ -425,8 +429,7 @@ public class VnState {
   public void hideCharacterAnimated(CharacterPosition position) {
     if (position == null || !visibleCharacters.containsKey(position)) return;
     CharacterVisual visual = ensureCharacterVisual(position);
-    double endX = entranceOffsetX(position);
-    visual.startAnimation(visual.getAlpha(), 0.0, visual.getOffsetX(), endX, visual.getOffsetY(), 0.0, CHARACTER_TWEEN_MS, true);
+    visual.startLeaving(entranceOffsetX(position));
   }
 
   public void hideCharacterAnimated(String characterId) {
@@ -445,8 +448,7 @@ public class VnState {
     DetachedCharacterSlot detached = detachedCharacters.get(stateKey(id, slot));
     if (detached == null) return;
     CharacterVisual visual = detached.getVisual();
-    double endX = entranceOffsetX(detached.getBasePosition());
-    visual.startAnimation(visual.getAlpha(), 0.0, visual.getOffsetX(), endX, visual.getOffsetY(), 0.0, CHARACTER_TWEEN_MS, true);
+    visual.startLeaving(entranceOffsetX(detached.getBasePosition()));
   }
 
   public void hideDisplaySlotAnimated(String displaySlot) {
@@ -1150,8 +1152,32 @@ public class VnState {
     return expression.trim();
   }
 
-  private double positionDeltaOffset(CharacterPosition from, CharacterPosition to) {
-    return to.moveDeltaFrom(from);
+  /**
+   * What finished timelines did to a character, as it is drawn now. Running timelines are left out, because they
+   * go on moving the character by themselves.
+   */
+  private VnCharacterSlide.Pose settledPose(CharacterSlot slot, CharacterVisual visual) {
+    // Timeline changes belong to the character, so moving one of its display slots does not reset them.
+    if (!slot.getDisplaySlot().isEmpty()) return VnCharacterSlide.Pose.NONE;
+    String id = slot.getCharacterId();
+    TimelineDisplacement moved = getSettledTimelineDisplacement(id);
+    TimelineTransform transform = getTimelineTransform(id);
+    boolean movedX = moved != null && moved.hasX() && !visual.isOffsetX();
+    boolean movedY = moved != null && moved.hasY() && !visual.isOffsetY();
+    boolean scaledX = transform != null && transform.hasScaleX()
+        && !isMovedByRunningTimeline(id, TimelineData.Property.SCALE_X);
+    boolean scaledY = transform != null && transform.hasScaleY()
+        && !isMovedByRunningTimeline(id, TimelineData.Property.SCALE_Y);
+    boolean turned = transform != null && transform.hasRotation()
+        && !isMovedByRunningTimeline(id, TimelineData.Property.ROTATION);
+    return new VnCharacterSlide.Pose(
+        movedX ? moved.getX() : 0.0,
+        movedY ? moved.getY() : 0.0,
+        scaledX ? transform.getScaleX() : 1.0,
+        scaledY ? transform.getScaleY() : 1.0,
+        turned ? transform.getRotationDeg() : 0.0,
+        transform != null && transform.hasPivotX() ? transform.getPivotX() : 0.5,
+        transform != null && transform.hasPivotY() ? transform.getPivotY() : 1.0);
   }
 
   private double entranceOffsetX(CharacterPosition position) {
@@ -1656,6 +1682,8 @@ public class VnState {
   }
 
   public static class CharacterVisual {
+    private static final double MIN_OFFSET = 1e-6;
+
     private double alpha = 1.0;
     private double offsetX = 0.0;
     private double offsetY = 0.0;
@@ -1670,12 +1698,55 @@ public class VnState {
     private boolean animating = false;
     private boolean removeOnComplete = false;
     private Easing.Type easingType = null;
+    private VnCharacterSlide slide = null;
+    private double slideStart = 0.0;
+    /** The part of the slide that is still ahead, from 1 at the start to 0 at the end. */
+    private double slideLeft = 0.0;
 
     public double getAlpha() { return alpha; }
     public double getOffsetX() { return offsetX; }
     public double getOffsetY() { return offsetY; }
     public boolean isRemoveOnComplete() { return removeOnComplete; }
     public boolean isFinished() { return !animating; }
+    public boolean isOffsetX() { return Math.abs(offsetX) > MIN_OFFSET; }
+    public boolean isOffsetY() { return Math.abs(offsetY) > MIN_OFFSET; }
+
+    /**
+     * How far a slide from another position still keeps the character from {@code target}, its new position.
+     *
+     * @param coordinate where a position is on the screen, horizontally or vertically
+     */
+    public double getSlideDistance(CharacterPosition target, ToDoubleFunction<CharacterPosition> coordinate) {
+      return slide == null || target == null ? 0.0 : slideLeft * slide.distanceFrom(target, coordinate);
+    }
+
+    /** What is left of the changes that timelines had made before the character started to slide. */
+    public TimelineTransform getSlideTransform() {
+      if (slide == null) return null;
+      VnCharacterSlide.Pose pose = slide.pose().remaining(slideLeft);
+      return new TimelineTransform(pose.x(), pose.y(), true, true, pose.scaleX(), pose.scaleY(), true, true,
+          pose.rotationDeg(), true, pose.pivotX(), pose.pivotY(), true, true);
+    }
+
+    private VnCharacterSlide slideFrom(CharacterPosition position, VnCharacterSlide.Pose pose) {
+      return slide == null
+          ? VnCharacterSlide.from(position, pose)
+          : slide.interruptedAt(position, slideLeft, pose);
+    }
+
+    private void setSlide(VnCharacterSlide slide, double left) {
+      this.slide = slide;
+      slideStart = left;
+      slideLeft = left;
+    }
+
+    /** Fades the character out while it moves to {@code endOffsetX}. A slide that is not over yet still ends. */
+    private void startLeaving(double endOffsetX) {
+      VnCharacterSlide unfinished = slide;
+      double left = slideLeft;
+      startAnimation(alpha, 0.0, offsetX, endOffsetX, offsetY, 0.0, CHARACTER_TWEEN_MS, true);
+      setSlide(unfinished, left);
+    }
 
     /** Moves the character. An animation that is still running stops moving it, but finishes its fade. */
     public void setOffsetX(double offsetX) {
@@ -1698,6 +1769,7 @@ public class VnState {
       this.offsetY = offsetY;
       this.animating = false;
       this.removeOnComplete = false;
+      setSlide(null, 0.0);
     }
 
     public void startAnimation(double startAlpha, double endAlpha,
@@ -1726,6 +1798,7 @@ public class VnState {
       this.alpha = startAlpha;
       this.offsetX = startOffsetX;
       this.offsetY = startOffsetY;
+      setSlide(null, 0.0);
     }
 
     public void update(long deltaMs) {
@@ -1739,7 +1812,9 @@ public class VnState {
       alpha = lerp(startAlpha, endAlpha, k);
       offsetX = lerp(startOffsetX, endOffsetX, k);
       offsetY = lerp(startOffsetY, endOffsetY, k);
+      slideLeft = slideStart * (1.0 - k);
       if (elapsedMs >= durationMs) {
+        setSlide(null, 0.0);
         animating = false;
         alpha = endAlpha;
         offsetX = endOffsetX;
