@@ -9,6 +9,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -197,11 +198,6 @@ public class VnScriptParser {
     List<VnParseException> errors = new ArrayList<>();
     int currentSourceLine;
 
-    boolean insideMenu = false;
-    int menuBlockStartLine = 0;
-    String menuBlockStartSource = null;
-    List<BufferedLine> menuBuffer = new ArrayList<>();
-
     boolean insideJava = false;
     StringBuilder javaBuffer = new StringBuilder();
     int javaBlockStartLine = 0;
@@ -353,11 +349,6 @@ public class VnScriptParser {
       state.errors.add(parseError(open.source, open.line, "Unclosed [if] block (missing [endif])", "[if ...]"));
     }
 
-    if (state.insideMenu) {
-      state.errors.add(parseError(state.menuBlockStartSource, state.menuBlockStartLine,
-          "Unclosed [menu] block (missing [/menu]). To open a menu, name it, as in [menu main]", "[menu]"));
-    }
-
     if (state.insideJava) {
       state.errors.add(parseError(state.javaBlockStartSource, state.javaBlockStartLine,
           "Unclosed [java] block (missing [/java])", "[java]"));
@@ -433,53 +424,118 @@ public class VnScriptParser {
     return sb.toString();
   }
 
-  private void processMenu(List<BufferedLine> buffer, IncludeResolver resolver, ParseState state, Deque<String> includeStack) throws IOException {
-    String menuEndLabel = "_menu_end_" + (++state.syntheticLabelCounter);
-    StringBuilder syntheticScript = new StringBuilder();
+  /** One choice of a [menu] block and the lines that run when it is picked. */
+  private record MenuChoice(BufferedLine line, List<BufferedLine> body) {}
 
-    // Pass 1: Extract choices and generate Choice tags
-    List<String> choiceLabels = new ArrayList<>();
-    for (BufferedLine bl : buffer) {
-      String trimmed = bl.rawLine.trim();
-      if (trimmed.startsWith(">")) {
-        ParsedChoice pc = parseChoiceSegment(trimmed.substring(1).trim(), bl.sourceName, bl.lineNumber, bl.rawLine);
-        if (pc != null) {
-          String choiceLabel = pc.target != null ? pc.target : ("_menu_choice_" + (++state.syntheticLabelCounter));
-          choiceLabels.add(choiceLabel);
+  /**
+   * Parses the rest of a [menu] block, up to its [/menu]. Lines before the first choice run before the choices
+   * are shown. A picked choice runs its own lines, then goes to its target, or on after the block without one.
+   */
+  private void parseMenuBlock(Iterator<BufferedLine> lines, String startSource, int startLine,
+                              IncludeResolver resolver, ParseState state, Deque<String> includeStack) throws IOException {
+    List<BufferedLine> intro = new ArrayList<>();
+    List<MenuChoice> choices = new ArrayList<>();
+    readMenuBlock(lines, startSource, startLine, intro, choices);
 
-          syntheticScript.append("> ").append(pc.text).append(" -> ").append(choiceLabel);
-          if (pc.condition != null && !pc.condition.isBlank()) {
-            syntheticScript.append(" [if ").append(pc.condition).append("]");
-          }
-          syntheticScript.append("\n");
-        }
+    state.contentEmitted = true;
+    ensureBuilder(state);
+    flushChoices(state.builder, state.pendingChoices);
+    parseMenuSection(intro, resolver, state, includeStack);
+    if (choices.isEmpty()) {
+      throw parseError(startSource, startLine, "[menu] block has no choices", "[menu]");
+    }
+
+    String endLabel = nextSyntheticLabel(state, "menu_end");
+    List<ParsedChoice> parsedChoices = new ArrayList<>();
+    List<String> bodyLabels = new ArrayList<>();
+    for (MenuChoice choice : choices) {
+      ParsedChoice parsed = parseMenuChoice(choice.line(), state);
+      boolean hasBody = choice.body().stream().map(line -> line.rawLine.trim())
+          .anyMatch(text -> !text.isEmpty() && !text.startsWith("#"));
+      String bodyLabel = hasBody ? nextSyntheticLabel(state, "menu_choice") : null;
+      String after = parsed.target != null ? parsed.target : endLabel;
+      parsedChoices.add(new ParsedChoice(parsed.text, after, parsed.condition));
+      bodyLabels.add(bodyLabel);
+      state.pendingChoices.add(
+          new ParsedChoice(parsed.text, hasBody ? bodyLabel : after, parsed.condition).toChoice());
+    }
+    state.currentSourceLine = choices.get(0).line().lineNumber;
+    state.builder.sourceLine(state.currentSourceLine);
+    flushChoices(state.builder, state.pendingChoices);
+    // Passing the choices without a pick must not run into the lines of the first one.
+    state.builder.jump(endLabel);
+
+    for (int i = 0; i < choices.size(); i++) {
+      if (bodyLabels.get(i) == null) continue;
+      BufferedLine line = choices.get(i).line();
+      registerLabel(state, bodyLabels.get(i), line.sourceName, line.lineNumber, line.rawLine, true);
+      state.builder.label(bodyLabels.get(i));
+      parseMenuSection(choices.get(i).body(), resolver, state, includeStack);
+      state.builder.jump(parsedChoices.get(i).target);
+    }
+    registerLabel(state, endLabel, startSource, startLine, "[menu]", true);
+    state.builder.label(endLabel);
+  }
+
+  private void readMenuBlock(Iterator<BufferedLine> lines, String startSource, int startLine,
+                             List<BufferedLine> intro, List<MenuChoice> choices) throws IOException {
+    List<BufferedLine> section = intro;
+    String javaEnd = null;
+    int nestedMenus = 0;
+    while (lines.hasNext()) {
+      BufferedLine line = lines.next();
+      String trimmed = line.rawLine.trim();
+      if (javaEnd != null) {
+        if (trimmed.equals(javaEnd)) javaEnd = null;
+      } else if (trimmed.equals("[java]") || trimmed.startsWith("[java class ")) {
+        javaEnd = "[/java]";
+      } else if (trimmed.equals("[init java]")) {
+        javaEnd = "[/init]";
+      } else if (trimmed.equals("[menu]")) {
+        nestedMenus++;
+      } else if (trimmed.equals("[/menu]")) {
+        if (nestedMenus == 0) return;
+        nestedMenus--;
+      } else if (nestedMenus == 0 && trimmed.startsWith(">")) {
+        section = new ArrayList<>();
+        choices.add(new MenuChoice(line, section));
+        continue;
       }
+      section.add(line);
     }
+    throw parseError(startSource, startLine,
+        "Unclosed [menu] block (missing [/menu]). To open a menu, name it, as in [menu main]", "[menu]");
+  }
 
-    // Pass 2: Emit the blocks
-    int choiceIndex = -1;
-    for (BufferedLine bl : buffer) {
-      String trimmed = bl.rawLine.trim();
-      if (trimmed.startsWith(">")) {
-        ParsedChoice pc = parseChoiceSegment(trimmed.substring(1).trim(), bl.sourceName, bl.lineNumber, bl.rawLine);
-        if (pc != null) {
-          if (choiceIndex >= 0) {
-            syntheticScript.append("[jump ").append(menuEndLabel).append("]\n");
-          }
-          choiceIndex++;
-          syntheticScript.append("[label ").append(choiceLabels.get(choiceIndex)).append("]\n");
-        }
-      } else {
-        syntheticScript.append(bl.rawLine).append("\n");
-      }
+  /** Reports a malformed choice, but returns a stand-in for it so that the lines below it are still checked. */
+  private ParsedChoice parseMenuChoice(BufferedLine line, ParseState state) throws IOException {
+    String rawLine = applyDefines(line.rawLine, state.defines);
+    try {
+      ParsedChoice parsed = parseChoiceSegment(rawLine.trim().substring(1), line.sourceName, line.lineNumber, rawLine);
+      if (parsed == null) throw parseError(line.sourceName, line.lineNumber, "Choice text is empty", rawLine);
+      addLabelReference(state, parsed.target, line.sourceName, line.lineNumber, rawLine, "choice");
+      return parsed;
+    } catch (VnParseException ex) {
+      state.errors.add(ex);
+      return new ParsedChoice("", null, null);
     }
-    if (choiceIndex >= 0) {
-      syntheticScript.append("[jump ").append(menuEndLabel).append("]\n");
-    }
-    syntheticScript.append("[label ").append(menuEndLabel).append("]\n");
+  }
 
-    InputStream in = new java.io.ByteArrayInputStream(syntheticScript.toString().getBytes(StandardCharsets.UTF_8));
-    parseInto(in, "<menu>", resolver, state, includeStack);
+  /** Parses the lines before the choices, or those of one choice. A conditional block must stay within them. */
+  private void parseMenuSection(List<BufferedLine> lines, IncludeResolver resolver, ParseState state,
+                                Deque<String> includeStack) throws IOException {
+    Deque<ConditionalBlock> outerBlocks = state.conditionalBlocks;
+    state.conditionalBlocks = new ArrayDeque<>();
+    parseLines(lines, resolver, state, includeStack);
+    for (ConditionalBlock block : state.conditionalBlocks) {
+      state.errors.add(parseError(block.source, block.line,
+          "[if] must be closed before the next choice or [/menu]. To make a choice conditional, use > text [if condition]",
+          "[if]"));
+    }
+    state.conditionalBlocks = outerBlocks;
+    state.activeDisplayPresetId = null;
+    flushChoices(state.builder, state.pendingChoices);
+    flushPendingVoice(state);
   }
 
   private void parseInto(InputStream input,
@@ -490,11 +546,22 @@ public class VnScriptParser {
     String sourceText = new String(input.readAllBytes(), StandardCharsets.UTF_8);
     BufferedReader reader = new BufferedReader(new StringReader(
         LayeredCharacterResolver.collapseLayerDirectiveContinuations(sourceText)));
-    String line;
-    int lineNumber = 0;
+    List<BufferedLine> lines = new ArrayList<>();
+    String text;
+    while ((text = reader.readLine()) != null) lines.add(new BufferedLine(text, sourceName, lines.size() + 1));
+    parseLines(lines, resolver, state, includeStack);
+  }
 
-    while ((line = reader.readLine()) != null) {
-      lineNumber++;
+  private void parseLines(List<BufferedLine> source,
+                          IncludeResolver resolver,
+                          ParseState state,
+                          Deque<String> includeStack) throws IOException {
+    Iterator<BufferedLine> lines = source.iterator();
+    while (lines.hasNext()) {
+      BufferedLine current = lines.next();
+      String line = current.rawLine;
+      String sourceName = current.sourceName;
+      int lineNumber = current.lineNumber;
       state.currentSourceLine = lineNumber;
       if (state.builder != null) state.builder.sourceLine(lineNumber);
       String rawLine = line;
@@ -608,20 +675,11 @@ public class VnScriptParser {
       }
 
       if (trimmed.equals("[menu]")) {
-        state.insideMenu = true;
-        state.menuBlockStartLine = lineNumber;
-        state.menuBlockStartSource = sourceName;
+        parseMenuBlock(lines, sourceName, lineNumber, resolver, state, includeStack);
         continue;
       }
       if (trimmed.equals("[/menu]")) {
-        state.insideMenu = false;
-        processMenu(state.menuBuffer, resolver, state, includeStack);
-        state.menuBuffer.clear();
-        continue;
-      }
-      if (state.insideMenu) {
-        state.menuBuffer.add(new BufferedLine(rawLine, sourceName, lineNumber));
-        continue;
+        throw parseError(sourceName, lineNumber, "[/menu] without matching [menu]", rawLine);
       }
 
       // $ single-line Java shorthand
@@ -958,7 +1016,8 @@ public class VnScriptParser {
           // Opening brace on next line
           String nextLine;
           boolean foundOpeningBrace = false;
-          while ((nextLine = reader.readLine()) != null) {
+          while (lines.hasNext()) {
+            nextLine = lines.next().rawLine;
             lineNumber++;
             String nt = timelineHeaderCode(nextLine);
             if (nt.isEmpty() || nt.startsWith("#")) continue;
@@ -973,7 +1032,8 @@ public class VnScriptParser {
             throw parseError(sourceName, lineNumber, "Expected '{' after timeline", rawLine);
           }
         }
-        while (braceDepth > 0 && (line = reader.readLine()) != null) {
+        while (braceDepth > 0 && lines.hasNext()) {
+          line = lines.next().rawLine;
           lineNumber++;
           TimelineBraceScan scan = scanTimelineBraces(line, braceDepth);
           braceDepth = scan.depth();

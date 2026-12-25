@@ -1242,7 +1242,7 @@ public class VnsCodeEditor extends BorderPane {
 
   private static final Pattern COMPLETION_DECLARATION = Pattern.compile(
       "(?im)^[ \\t]*(@character|@charimg|@charpreset|@position|@var|@background|@?label)[ \\t]+([^\\s=]+)(?:[ \\t]+([^\\s=]+))?");
-  private static final Set<String> CLOSED_COMMANDS = Set.of("end", "return", "else", "endif", "/if", "save", "quickload", "jes_pop", "settings",
+  private static final Set<String> CLOSED_COMMANDS = Set.of("end", "return", "else", "endif", "/if", "/menu", "save", "quickload", "jes_pop", "settings",
       "bgm_pause", "bgm_resume", "bgm_stop", "sfx_stop", "voice_stop", "audio_stop_all", "audio_pause_all", "audio_resume_all");
 
   record CompletionDeclaration(String type, String id, String detail) {}
@@ -1880,7 +1880,7 @@ public class VnsCodeEditor extends BorderPane {
     VNS_COMMAND_DOCS.put("goto", "Navigate to a local label or another script label. Usage: [goto label] or [goto script:label]");
     VNS_COMMAND_DOCS.put("load", "Replace the current VNS script. Usage: [load scripts/story/chapter2.vns]");
     VNS_COMMAND_DOCS.put("phone", "Run phone UI commands. Usage: [phone open] or [phone chat contact_id]");
-    VNS_COMMAND_DOCS.put("menu", "Open a menu. Usage: [menu menu_name]");
+    VNS_COMMAND_DOCS.put("menu", "Open a menu, or group choices with the lines each one runs. Usage: [menu menu_name], or [menu] ... [/menu]");
     VNS_COMMAND_DOCS.put("@scenario", "Declare scenario metadata. Usage: @scenario name");
     VNS_COMMAND_DOCS.put("@character", "Declare a character with optional persistent sprite scale and speaker color. Usage: @character id \"Display Name\" scale=1.15 color=#RRGGBB");
     VNS_COMMAND_DOCS.put("@background", "Declare a background alias. Usage: @background alias path");
@@ -2929,6 +2929,7 @@ public class VnsCodeEditor extends BorderPane {
       {"Dialogue", "Speaker: \"Dialogue text here.\""},
       {"Narration", "narrator \"Narration text here.\""},
       {"Choice Block", "> Option A -> label_a\n> Option B -> label_b"},
+      {"Menu Block", "[menu]\n> Option A\nnarrator: You picked A.\n> Option B\nnarrator: You picked B.\n[/menu]"},
       {"Label", "@label label_name"},
       {"Jump", "[jump label_name]"},
       {"Goto", "[goto label_name]"},

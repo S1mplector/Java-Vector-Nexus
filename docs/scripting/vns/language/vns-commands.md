@@ -902,6 +902,8 @@ Opens a menu scene.
 [menu main]
 ```
 
+`[menu]` without a name starts a [menu block](vns-choices.md#menu-blocks) of choices instead.
+
 ### `[settings]`
 
 Shorthand to open the settings menu.
