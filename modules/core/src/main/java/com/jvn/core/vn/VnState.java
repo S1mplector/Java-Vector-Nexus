@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.ToDoubleFunction;
@@ -2071,7 +2072,7 @@ public class VnState {
       if (screen != null && screen.tick(deltaMs)) expired.add(screen);
     }
     for (VnOverlayScreenSpec screen : expired) {
-      String action = screen.getTimerAction() == null ? "hide" : screen.getTimerAction().trim().toLowerCase();
+      String action = screen.getTimerAction() == null ? "hide" : screen.getTimerAction().trim().toLowerCase(Locale.ROOT);
       if ("return".equals(action)) {
         returnOverlayScreen(screen.getId(), screen.getTimerTarget());
       } else {

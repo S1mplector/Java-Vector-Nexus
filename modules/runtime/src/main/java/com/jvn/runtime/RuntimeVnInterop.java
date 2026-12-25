@@ -130,7 +130,7 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
         if (audio == null) return;
 
         float vol = (float) Scalars.clamp01(volume);
-        String normalized = channel == null ? "sound" : channel.trim().toLowerCase();
+        String normalized = channel == null ? "sound" : channel.trim().toLowerCase(Locale.ROOT);
         switch (normalized) {
           case "music":
           case "bgm":
@@ -159,7 +159,7 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
         AudioFacade audio = vn.getAudioFacade();
         if (audio == null) return;
 
-        String normalized = channel == null ? "all" : channel.trim().toLowerCase();
+        String normalized = channel == null ? "all" : channel.trim().toLowerCase(Locale.ROOT);
         switch (normalized) {
           case "music":
           case "bgm":
@@ -522,7 +522,7 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
   public VnInteropResult handle(VnExternalCommand command, VnScene scene) {
     String provider = safe(command.getProvider());
     String payload = safe(command.getPayload());
-    switch (provider.toLowerCase()) {
+    switch (provider.toLowerCase(Locale.ROOT)) {
       case "jes":
         return handleJes(payload, scene);
       case "menu":
@@ -568,7 +568,7 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
 
     String[] toks = split(payload);
     if (toks.length == 0) return VnInteropResult.advance();
-    String cmd = toks[0].toLowerCase();
+    String cmd = toks[0].toLowerCase(Locale.ROOT);
     try {
       switch (cmd) {
         case "push": {
@@ -696,7 +696,7 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
   private VnInteropResult handleMenu(String payload, VnScene scene) {
     String[] toks = split(payload);
     if (toks.length == 0) return VnInteropResult.advance();
-    String kind = toks[0].toLowerCase();
+    String kind = toks[0].toLowerCase(Locale.ROOT);
     switch (kind) {
       case "settings": {
         VnSettings s = scene.getState().getSettings();
@@ -789,7 +789,7 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
     // payload: push|replace scriptName [label LABEL]
     List<String> toks = new ArrayList<>(java.util.Arrays.asList(split(payload)));
     if (toks.isEmpty()) return VnInteropResult.advance();
-    String cmd = toks.remove(0).toLowerCase();
+    String cmd = toks.remove(0).toLowerCase(Locale.ROOT);
     if ("goto".equals(cmd)) {
       if (toks.isEmpty()) return VnInteropResult.advance();
       String target = toks.remove(0);

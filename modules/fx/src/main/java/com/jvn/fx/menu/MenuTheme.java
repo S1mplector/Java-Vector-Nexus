@@ -17,6 +17,7 @@ import javafx.scene.text.FontWeight;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import java.util.Properties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -256,7 +257,7 @@ public class MenuTheme {
 
   private static boolean parseBool(String s, boolean def) {
     if (s == null || s.isBlank()) return def;
-    String t = s.trim().toLowerCase();
+    String t = s.trim().toLowerCase(Locale.ROOT);
     if ("true".equals(t) || "yes".equals(t) || "1".equals(t)) return true;
     if ("false".equals(t) || "no".equals(t) || "0".equals(t)) return false;
     return def;
@@ -271,7 +272,7 @@ public class MenuTheme {
   private static FontWeight parseWeight(String s, FontWeight def) {
     if (s == null) return def;
     try {
-      return FontWeight.valueOf(s.trim().toUpperCase());
+      return FontWeight.valueOf(s.trim().toUpperCase(Locale.ROOT));
     } catch (Exception e) {
       return def;
     }
@@ -295,7 +296,7 @@ public class MenuTheme {
           int b = Integer.parseInt(hex.substring(6,8), 16);
           return Color.rgb(r, g, b, a / 255.0);
         }
-      } else if (t.toLowerCase().startsWith("rgb")) {
+      } else if (t.toLowerCase(Locale.ROOT).startsWith("rgb")) {
         // rgb(r,g,b) or rgba(r,g,b,a) in 0..1 floats
         int lp = t.indexOf('(');
         int rp = t.indexOf(')');

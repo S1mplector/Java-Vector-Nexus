@@ -1,5 +1,6 @@
 package com.jvn.core.animation;
 
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -759,7 +760,7 @@ public class TimelineDataParser {
                 }
                 i++;
             }
-            props.put(key.toLowerCase(), body.substring(valueStart, i).trim());
+            props.put(key.toLowerCase(Locale.ROOT), body.substring(valueStart, i).trim());
         }
         return props;
     }
@@ -888,7 +889,7 @@ public class TimelineDataParser {
 
     private static Easing.Interpolation parseInterpolation(String raw) {
         if (raw == null || raw.isBlank()) return Easing.Interpolation.TWEEN;
-        String normalized = raw.trim().toLowerCase().replace('-', '_');
+        String normalized = raw.trim().toLowerCase(Locale.ROOT).replace('-', '_');
         return switch (normalized) {
             case "hold", "step_end", "step_hold", "constant" -> Easing.Interpolation.HOLD;
             case "step", "step_start", "instant", "jump" -> Easing.Interpolation.STEP;

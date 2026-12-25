@@ -1,5 +1,7 @@
 package com.jvn.core.vn;
 
+import java.util.Locale;
+
 /**
  * Supported dialogue presentation modes.
  */
@@ -20,7 +22,7 @@ public enum DialoguePresentationMode {
 
   public static DialoguePresentationMode fromToken(String raw) {
     if (raw == null || raw.isBlank()) return STANDARD;
-    return switch (raw.trim().toLowerCase()) {
+    return switch (raw.trim().toLowerCase(Locale.ROOT)) {
       case "nvl" -> NVL;
       case "bubble" -> BUBBLE;
       case "standard", "normal", "say", "adv" -> STANDARD;

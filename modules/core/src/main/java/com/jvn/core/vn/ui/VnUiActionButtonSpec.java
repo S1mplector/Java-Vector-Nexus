@@ -2,6 +2,7 @@ package com.jvn.core.vn.ui;
 
 import com.jvn.core.math.Scalars;
 import com.jvn.core.text.TextValues;
+import java.util.Locale;
 
 /**
  * Clickable button hotspot placed on top of VN dialogue UI.
@@ -88,7 +89,7 @@ public record VnUiActionButtonSpec(
   public static String normalizeCoordinateSpace(String value) {
     String normalized = TextValues.trimOr(value, "textbox");
     if (normalized == null) return "textbox";
-    String lower = normalized.trim().toLowerCase();
+    String lower = normalized.trim().toLowerCase(Locale.ROOT);
     if ("viewport".equals(lower) || "screen".equals(lower) || "global".equals(lower)) return "viewport";
     return "textbox";
   }

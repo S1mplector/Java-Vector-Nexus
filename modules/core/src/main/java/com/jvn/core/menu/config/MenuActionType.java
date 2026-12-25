@@ -1,5 +1,6 @@
 package com.jvn.core.menu.config;
 
+import java.util.Locale;
 import java.util.Set;
 
 public enum MenuActionType {
@@ -42,7 +43,7 @@ public enum MenuActionType {
 
   public static MenuActionType parse(String raw) {
     if (raw == null || raw.isBlank()) return NOOP;
-    String v = raw.trim().toLowerCase().replace('-', '_');
+    String v = raw.trim().toLowerCase(Locale.ROOT).replace('-', '_');
     return switch (v) {
       case "new", "new_game", "start", "start_game" -> NEW_GAME;
       case "load", "load_menu", "continue" -> LOAD_MENU;

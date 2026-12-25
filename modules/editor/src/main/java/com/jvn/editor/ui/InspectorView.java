@@ -11,6 +11,7 @@ import com.jvn.editor.commands.FunctionalCommand;
 import com.jvn.editor.commands.SetDoublePropertyCommand;
 import com.jvn.scripting.jes.runtime.JesScene2D;
 import com.jvn.scripting.jes.runtime.PhysicsBodyEntity2D;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.OptionalDouble;
 import java.util.function.Consumer;
@@ -308,8 +309,8 @@ public class InspectorView extends VBox {
       Runnable undo = start
           ? () -> emitter.setStartColor(currentR, currentG, currentB, currentA)
           : () -> emitter.setEndColor(currentR, currentG, currentB, currentA);
-      execute("Change " + name.toLowerCase(), apply, undo);
-      setFeedback("Updated " + name.toLowerCase() + ".");
+      execute("Change " + name.toLowerCase(Locale.ROOT), apply, undo);
+      setFeedback("Updated " + name.toLowerCase(Locale.ROOT) + ".");
     });
     return propertyRow(name, picker);
   }
@@ -317,7 +318,7 @@ public class InspectorView extends VBox {
   private HBox makeNumberFieldCmd(String label, DoubleSupplier getter, DoubleConsumer setter) {
     TextField field = new TextField(formatNumber(getter.getAsDouble()));
     field.setAccessibleText(label);
-    field.setTooltip(new Tooltip("Press Enter or leave the field to apply " + label.toLowerCase()));
+    field.setTooltip(new Tooltip("Press Enter or leave the field to apply " + label.toLowerCase(Locale.ROOT)));
     Runnable commit = () -> commitNumber(label, field, getter, setter);
     field.setOnAction(event -> commit.run());
     field.setOnKeyPressed(event -> {
@@ -337,7 +338,7 @@ public class InspectorView extends VBox {
     OptionalDouble parsed = parseFiniteDouble(field.getText());
     if (parsed.isEmpty()) {
       field.setText(formatNumber(getter.getAsDouble()));
-      setFeedback("Invalid " + label.toLowerCase() + ": enter a finite number.");
+      setFeedback("Invalid " + label.toLowerCase(Locale.ROOT) + ": enter a finite number.");
       return;
     }
     double oldValue = getter.getAsDouble();
@@ -353,19 +354,19 @@ public class InspectorView extends VBox {
       setter.accept(newValue);
     }
     field.setText(formatNumber(getter.getAsDouble()));
-    setFeedback("Updated " + label.toLowerCase() + " = " + field.getText());
+    setFeedback("Updated " + label.toLowerCase(Locale.ROOT) + " = " + field.getText());
   }
 
   private HBox makeTextFieldCmd(String label, Supplier<String> getter, Consumer<String> setter) {
     TextField field = new TextField(nullToEmpty(getter.get()));
     field.setAccessibleText(label);
-    field.setTooltip(new Tooltip("Press Enter or leave the field to apply " + label.toLowerCase()));
+    field.setTooltip(new Tooltip("Press Enter or leave the field to apply " + label.toLowerCase(Locale.ROOT)));
     Runnable commit = () -> {
       String oldValue = nullToEmpty(getter.get());
       String newValue = nullToEmpty(field.getText());
       if (Objects.equals(oldValue, newValue)) return;
       execute("Change " + label, () -> setter.accept(newValue), () -> setter.accept(oldValue));
-      setFeedback("Updated " + label.toLowerCase() + ".");
+      setFeedback("Updated " + label.toLowerCase(Locale.ROOT) + ".");
     };
     field.setOnAction(event -> commit.run());
     field.setOnKeyPressed(event -> {
@@ -390,7 +391,7 @@ public class InspectorView extends VBox {
       boolean newValue = checkBox.isSelected();
       if (oldValue == newValue) return;
       execute("Toggle " + label, () -> setter.accept(newValue), () -> setter.accept(oldValue));
-      setFeedback("Updated " + label.toLowerCase() + " = " + newValue);
+      setFeedback("Updated " + label.toLowerCase(Locale.ROOT) + " = " + newValue);
     });
     return checkBox;
   }

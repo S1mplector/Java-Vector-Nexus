@@ -797,7 +797,7 @@ public class MenuRenderer {
 
   private boolean isFrostedOverlayStyle(MenuStyleSpec style) {
     if (style == null || style.id() == null) return false;
-    String id = style.id().trim().toLowerCase();
+    String id = style.id().trim().toLowerCase(Locale.ROOT);
     return "submenu".equals(id) || "slot".equals(id) || "settings".equals(id);
   }
 
@@ -927,7 +927,7 @@ public class MenuRenderer {
 
   private List<String> buildFallbackImageCandidates(String originalPath) {
     List<String> out = new ArrayList<>();
-    String lower = originalPath.toLowerCase();
+    String lower = originalPath.toLowerCase(Locale.ROOT);
     int dot = originalPath.lastIndexOf('.');
     String base = dot > 0 ? originalPath.substring(0, dot) : originalPath;
     if (dot > 0) {
@@ -1018,7 +1018,7 @@ public class MenuRenderer {
     String align = layout != null ? layout.titleAlign() : "center";
     double tx = txOverride != null
         ? w * txOverride - textW / 2.0
-        : switch (align == null ? "center" : align.toLowerCase()) {
+        : switch (align == null ? "center" : align.toLowerCase(Locale.ROOT)) {
           case "left" -> 24.0;
           case "right" -> w - textW - 24.0;
           default -> (w - textW) / 2.0;
@@ -1169,7 +1169,7 @@ public class MenuRenderer {
     String align = layout != null ? layout.hintsAlign() : "center";
     double x = hintsX != null
         ? w * hintsX - textW / 2.0
-        : switch (align == null ? "center" : align.toLowerCase()) {
+        : switch (align == null ? "center" : align.toLowerCase(Locale.ROOT)) {
           case "left" -> 20.0;
           case "right" -> w - textW - 20.0;
           default -> (w - textW) / 2.0;
@@ -1406,7 +1406,7 @@ public class MenuRenderer {
       listX = Scalars.clampFinite(listX, areaX, areaX + Math.max(0, areaWidth - listW));
     } else {
       String align = layout != null ? layout.textAlign() : "center";
-      listX = switch (align == null ? "center" : align.toLowerCase()) {
+      listX = switch (align == null ? "center" : align.toLowerCase(Locale.ROOT)) {
         case "left" -> areaX;
         case "right" -> areaX + areaWidth - listW;
         default -> areaX + (areaWidth - listW) / 2.0;
@@ -1442,7 +1442,7 @@ public class MenuRenderer {
       listX = Scalars.clampFinite(listX, 24, Math.max(24, w - listW - 24));
     } else {
       String align = layout != null ? layout.textAlign() : "center";
-      listX = switch (align == null ? "center" : align.toLowerCase()) {
+      listX = switch (align == null ? "center" : align.toLowerCase(Locale.ROOT)) {
         case "left" -> 24;
         case "right" -> Math.max(24, w - listW - 24);
         default -> (w - listW) / 2.0;
@@ -1488,7 +1488,7 @@ public class MenuRenderer {
     if (itemSpec == null || itemSpec.extras() == null) return null;
     String raw = TextValues.firstNonBlank(itemSpec.extras().get("renderAs"), itemSpec.extras().get("role"));
     if (raw == null) return null;
-    return raw.trim().toLowerCase();
+    return raw.trim().toLowerCase(Locale.ROOT);
   }
 
   private int resolveItemRowSpan(MenuItemSpec itemSpec) {
@@ -1506,7 +1506,7 @@ public class MenuRenderer {
     if (itemSpec != null && itemSpec.extras() != null) {
       String raw = TextValues.firstNonBlank(itemSpec.extras().get("bodyAlign"), itemSpec.extras().get("textAlign"));
       if (raw != null) {
-        String normalized = raw.trim().toLowerCase();
+        String normalized = raw.trim().toLowerCase(Locale.ROOT);
         if ("left".equals(normalized) || "center".equals(normalized) || "right".equals(normalized)) {
           return normalized;
         }
@@ -1519,13 +1519,13 @@ public class MenuRenderer {
     if (itemSpec != null && itemSpec.extras() != null) {
       String raw = TextValues.firstNonBlank(itemSpec.extras().get("textAlign"), itemSpec.extras().get("align"));
       if (raw != null) {
-        String normalized = raw.trim().toLowerCase();
+        String normalized = raw.trim().toLowerCase(Locale.ROOT);
         if ("left".equals(normalized) || "center".equals(normalized) || "right".equals(normalized)) {
           return normalized;
         }
       }
     }
-    return defaultAlign == null ? "center" : defaultAlign.toLowerCase();
+    return defaultAlign == null ? "center" : defaultAlign.toLowerCase(Locale.ROOT);
   }
 
   private double resolveItemTextPaddingX(MenuItemSpec itemSpec, MenuStyleSpec style, double defaultValue) {
@@ -1836,7 +1836,7 @@ public class MenuRenderer {
     if (itemSpec == null || key == null || itemSpec.extras() == null) return null;
     String raw = itemSpec.extras().get(key);
     if (raw == null || raw.isBlank()) return null;
-    return switch (raw.trim().toLowerCase()) {
+    return switch (raw.trim().toLowerCase(Locale.ROOT)) {
       case "true", "1", "yes", "y", "on" -> Boolean.TRUE;
       case "false", "0", "no", "n", "off" -> Boolean.FALSE;
       default -> null;
@@ -2151,7 +2151,7 @@ public class MenuRenderer {
     if (itemSpec == null || itemSpec.extras() == null) return "cover";
     String raw = TextValues.firstNonBlank(itemSpec.extras().get("slotPreviewFit"), itemSpec.extras().get("previewFit"));
     if (raw == null || raw.isBlank()) return "cover";
-    String normalized = raw.trim().toLowerCase();
+    String normalized = raw.trim().toLowerCase(Locale.ROOT);
     if ("contain".equals(normalized) || "fit".equals(normalized)) return "contain";
     return "cover";
   }
@@ -2657,7 +2657,7 @@ public class MenuRenderer {
           int b = Integer.parseInt(hex.substring(6, 8), 16);
           return Color.rgb(r, g, b, a / 255.0);
         }
-      } else if (t.toLowerCase().startsWith("rgb")) {
+      } else if (t.toLowerCase(Locale.ROOT).startsWith("rgb")) {
         int lp = t.indexOf('(');
         int rp = t.indexOf(')');
         if (lp >= 0 && rp > lp) {

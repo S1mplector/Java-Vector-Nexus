@@ -3,6 +3,7 @@ package com.jvn.core.vn.script;
 import com.jvn.core.vn.VnScene;
 import com.jvn.core.vn.VnState;
 
+import java.util.Locale;
 import java.util.Map;
 
 import org.slf4j.Logger;
@@ -110,7 +111,7 @@ public final class Vn {
     Object v = state().getVariable(key);
     if (v instanceof Boolean b) return b;
     if (v == null) return false;
-    String s = v.toString().toLowerCase();
+    String s = v.toString().toLowerCase(Locale.ROOT);
     return "true".equals(s) || "1".equals(s) || "yes".equals(s) || "on".equals(s);
   }
 

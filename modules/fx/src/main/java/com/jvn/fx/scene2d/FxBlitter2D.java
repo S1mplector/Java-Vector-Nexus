@@ -5,6 +5,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import org.slf4j.Logger;
@@ -243,7 +244,7 @@ public class FxBlitter2D implements Blitter2D {
   @Override
   public void drawImage(String classpath, double x, double y, double w, double h) {
     if (classpath == null || classpath.isBlank()) return;
-    String lower = classpath.toLowerCase();
+    String lower = classpath.toLowerCase(Locale.ROOT);
     if (lower.endsWith(".mp4") || lower.endsWith(".mov")) {
         drawVideo(classpath, x, y, w, h, -1, -1, -1, -1, false);
         return;
@@ -283,7 +284,7 @@ public class FxBlitter2D implements Blitter2D {
   public void drawImageRegion(String classpath, double sx, double sy, double sw, double sh,
                               double dx, double dy, double dw, double dh) {
     if (classpath == null || classpath.isBlank()) return;
-    String lower = classpath.toLowerCase();
+    String lower = classpath.toLowerCase(Locale.ROOT);
     if (lower.endsWith(".mp4") || lower.endsWith(".mov")) {
         drawVideo(classpath, dx, dy, dw, dh, sx, sy, sw, sh, true);
         return;
@@ -335,14 +336,14 @@ public class FxBlitter2D implements Blitter2D {
   @Override
   public void setTextAlign(String hAlign, String vAlign) {
     if (hAlign != null) {
-      switch (hAlign.toLowerCase()) {
+      switch (hAlign.toLowerCase(Locale.ROOT)) {
         case "center" -> gc.setTextAlign(TextAlignment.CENTER);
         case "right" -> gc.setTextAlign(TextAlignment.RIGHT);
         default -> gc.setTextAlign(TextAlignment.LEFT);
       }
     }
     if (vAlign != null) {
-      switch (vAlign.toLowerCase()) {
+      switch (vAlign.toLowerCase(Locale.ROOT)) {
         case "top" -> gc.setTextBaseline(VPos.TOP);
         case "middle" -> gc.setTextBaseline(VPos.CENTER);
         case "bottom" -> gc.setTextBaseline(VPos.BOTTOM);
@@ -357,7 +358,7 @@ public class FxBlitter2D implements Blitter2D {
       gc.setGlobalBlendMode(BlendMode.SRC_OVER);
       return;
     }
-    switch (mode.toLowerCase()) {
+    switch (mode.toLowerCase(Locale.ROOT)) {
       case "normal", "source-over":
         gc.setGlobalBlendMode(BlendMode.SRC_OVER); break;
       case "add": case "additive":
@@ -407,7 +408,7 @@ public class FxBlitter2D implements Blitter2D {
 
   @Override
   public void setStrokeCap(String cap) {
-    String normalized = cap == null ? "square" : cap.toLowerCase();
+    String normalized = cap == null ? "square" : cap.toLowerCase(Locale.ROOT);
     gc.setLineCap(switch (normalized) {
       case "butt" -> javafx.scene.shape.StrokeLineCap.BUTT;
       case "round" -> javafx.scene.shape.StrokeLineCap.ROUND;
@@ -417,7 +418,7 @@ public class FxBlitter2D implements Blitter2D {
 
   @Override
   public void setStrokeJoin(String join) {
-    String normalized = join == null ? "miter" : join.toLowerCase();
+    String normalized = join == null ? "miter" : join.toLowerCase(Locale.ROOT);
     gc.setLineJoin(switch (normalized) {
       case "round" -> javafx.scene.shape.StrokeLineJoin.ROUND;
       case "bevel" -> javafx.scene.shape.StrokeLineJoin.BEVEL;

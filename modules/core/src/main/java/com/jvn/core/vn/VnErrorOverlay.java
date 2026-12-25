@@ -3,6 +3,7 @@ package com.jvn.core.vn;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.List;
+import java.util.Locale;
 
 import com.jvn.core.vn.script.MultipleParseErrorsException;
 import com.jvn.core.vn.script.VnParseException;
@@ -246,7 +247,7 @@ public class VnErrorOverlay {
   }
 
   private static String likelyCause(String message, String rawLine) {
-    String msg = message == null ? "" : message.toLowerCase();
+    String msg = message == null ? "" : message.toLowerCase(Locale.ROOT);
     String line = rawLine == null ? "" : rawLine.trim();
     if (msg.contains("unrecognized syntax")) {
       if (!line.isEmpty() && !line.startsWith("[") && !line.startsWith("@") && !line.startsWith(">") && !line.contains(":")) {
@@ -271,7 +272,7 @@ public class VnErrorOverlay {
 
   private static String likelyDslCause(String dslName, String message, String rawLine) {
     String name = dslName == null ? "DSL" : dslName;
-    String msg = message == null ? "" : message.toLowerCase();
+    String msg = message == null ? "" : message.toLowerCase(Locale.ROOT);
     String line = rawLine == null ? "" : rawLine.trim();
     if (msg.contains("expected")) {
       return name + " syntax did not match the parser's expected token here. Check braces, quotes, colons, and block nesting around this line.";

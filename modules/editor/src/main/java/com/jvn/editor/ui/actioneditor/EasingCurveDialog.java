@@ -500,7 +500,7 @@ public class EasingCurveDialog extends Stage {
     private void refreshPresetList() {
         String query = presetFilter.getText() == null
             ? ""
-            : presetFilter.getText().trim().toLowerCase();
+            : presetFilter.getText().trim().toLowerCase(Locale.ROOT);
         presetCells.clear();
         presetListBox.getChildren().clear();
 
@@ -513,7 +513,7 @@ public class EasingCurveDialog extends Stage {
             }
             if (visibleEntries.isEmpty()) continue;
 
-            Label groupLabel = new Label(group.header().toUpperCase());
+            Label groupLabel = new Label(group.header().toUpperCase(Locale.ROOT));
             groupLabel.setStyle("-fx-text-fill: #565672; -fx-font-size: 9px; -fx-font-weight: bold; " +
                                 "-fx-padding: 7 10 2 10;");
             presetListBox.getChildren().add(groupLabel);
@@ -535,7 +535,7 @@ public class EasingCurveDialog extends Stage {
 
     private boolean matchesPresetQuery(PresetGroup group, PresetEntry entry, String query) {
         String haystack = (group.header() + " " + entry.label() + " "
-            + entry.type().name() + " " + Easing.displayName(entry.type())).toLowerCase();
+            + entry.type().name() + " " + Easing.displayName(entry.type())).toLowerCase(Locale.ROOT);
         return haystack.contains(query);
     }
 

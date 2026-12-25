@@ -473,7 +473,7 @@ public class RunConsoleView extends BorderPane {
 
         // Search filter
         if (!currentSearchTerm.isEmpty()) {
-            if (!rawLine.toLowerCase().contains(currentSearchTerm.toLowerCase())) return false;
+            if (!rawLine.toLowerCase(Locale.ROOT).contains(currentSearchTerm.toLowerCase(Locale.ROOT))) return false;
         }
 
         return true;
@@ -488,7 +488,7 @@ public class RunConsoleView extends BorderPane {
         if (line.startsWith("\u200B")) return "run-console-line-milestone";
         java.util.regex.Matcher rtm = RUNTIME_LOG_LINE.matcher(line);
         if (rtm.find()) {
-            String level = rtm.group(1).toUpperCase();
+            String level = rtm.group(1).toUpperCase(Locale.ROOT);
             return switch (level) {
                 case "ERROR" -> "run-console-line-error";
                 case "WARN"  -> "run-console-line-warn";
@@ -1360,6 +1360,6 @@ public class RunConsoleView extends BorderPane {
 
 
     private static boolean isMac() {
-        return System.getProperty("os.name", "").toLowerCase().contains("mac");
+        return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac");
     }
 }

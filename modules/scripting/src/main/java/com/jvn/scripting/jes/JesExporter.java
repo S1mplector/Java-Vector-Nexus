@@ -7,6 +7,7 @@ import com.jvn.scripting.jes.runtime.PhysicsBodyEntity2D;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.util.Locale;
 import java.util.Map;
 
 public class JesExporter {
@@ -46,7 +47,7 @@ public class JesExporter {
         pw.println("      size: " + l.getSize());
         pw.println("      bold: " + l.isBold());
         pw.println("      color: rgb(" + l.getColorR() + "," + l.getColorG() + "," + l.getColorB() + "," + l.getAlpha() + ")");
-        pw.println("      align: " + l.getAlign().name().toLowerCase());
+        pw.println("      align: " + l.getAlign().name().toLowerCase(Locale.ROOT));
         pw.println("    }");
       } else if (entity instanceof Sprite2D s) {
         pw.println("    component Sprite2D {");

@@ -2,6 +2,7 @@ package com.jvn.editor.ui.actioneditor;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -307,7 +308,7 @@ public class EntitySelector extends VBox {
             return;
         }
 
-        String q = query.toLowerCase();
+        String q = query.toLowerCase(Locale.ROOT);
         TreeItem<String> filtered = new TreeItem<>("Scene");
         filtered.setExpanded(true);
 
@@ -321,7 +322,7 @@ public class EntitySelector extends VBox {
     }
 
     private boolean matchesFilter(TreeItem<String> item, String query) {
-        if (toDisplayValue(item.getValue()).toLowerCase().contains(query)) return true;
+        if (toDisplayValue(item.getValue()).toLowerCase(Locale.ROOT).contains(query)) return true;
         for (TreeItem<String> child : item.getChildren()) {
             if (matchesFilter(child, query)) return true;
         }

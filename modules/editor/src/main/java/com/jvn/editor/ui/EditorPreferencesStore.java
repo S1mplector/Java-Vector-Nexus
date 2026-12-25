@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 import java.util.Properties;
 
 public final class EditorPreferencesStore {
@@ -267,7 +268,7 @@ public final class EditorPreferencesStore {
       String raw, EditorPanelPlacement fallback) {
     if (raw == null || raw.isBlank()) return fallback;
     try {
-      return EditorPanelPlacement.valueOf(raw.trim().toUpperCase());
+      return EditorPanelPlacement.valueOf(raw.trim().toUpperCase(Locale.ROOT));
     } catch (IllegalArgumentException ignored) {
             // reason: invalid argument from untrusted input; caller handles absent result
       return fallback;
@@ -276,7 +277,7 @@ public final class EditorPreferencesStore {
 
   private static boolean parseBoolean(String raw, boolean fallback) {
     if (raw == null || raw.isBlank()) return fallback;
-    String normalized = raw.trim().toLowerCase();
+    String normalized = raw.trim().toLowerCase(Locale.ROOT);
     if ("true".equals(normalized)) return true;
     if ("false".equals(normalized)) return false;
     return fallback;

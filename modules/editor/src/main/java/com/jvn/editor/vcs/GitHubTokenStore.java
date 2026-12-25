@@ -2,6 +2,7 @@ package com.jvn.editor.vcs;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -141,7 +142,7 @@ public final class GitHubTokenStore {
   }
 
   private CredentialBackend osNativeBackendForCurrentPlatform() {
-    String os = System.getProperty("os.name", "").toLowerCase();
+    String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
     if (os.contains("win")) return new WindowsDpapiBackend();
     if (os.contains("mac")) return new MacKeychainBackend();
     if (os.contains("nux") || os.contains("nix")) {

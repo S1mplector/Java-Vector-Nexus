@@ -63,7 +63,7 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
   @Override
   public VnInteropResult handle(VnExternalCommand command, VnScene scene) {
     if (command == null || scene == null) return VnInteropResult.advance();
-    String provider = safe(command.getProvider()).toLowerCase();
+    String provider = safe(command.getProvider()).toLowerCase(Locale.ROOT);
     String payload = safe(command.getPayload());
 
     switch (provider) {
@@ -310,7 +310,7 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
   private void handleVar(String payload, VnScene scene) {
     String[] parts = split(payload);
     if (parts.length == 0) return;
-    String op = parts[0].toLowerCase();
+    String op = parts[0].toLowerCase(Locale.ROOT);
     String key = parts.length >= 2 ? parts[1] : "";
     String val = joinTail(parts, 2);
     var vars = scene.getState().getVariables();
@@ -466,7 +466,7 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
   private void handleSettings(String payload, VnScene scene) {
     String[] toks = (payload == null ? "" : payload.trim()).split("\\s+");
     if (toks.length == 0) return;
-    String cmd = toks[0].toLowerCase();
+    String cmd = toks[0].toLowerCase(Locale.ROOT);
     VnSettings s = scene.getState().getSettings();
     switch (cmd) {
       case "textspeed": {
@@ -491,7 +491,7 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
       }
       case "volume": {
         if (toks.length >= 3) {
-          setVolume(toks[1].toLowerCase(), toks[2], s, scene.getAudioFacade());
+          setVolume(toks[1].toLowerCase(Locale.ROOT), toks[2], s, scene.getAudioFacade());
         }
         break;
       }
@@ -500,7 +500,7 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
 
   /** Returns whether a saved game was loaded. */
   private boolean handleSave(String payload, VnScene scene) {
-    String p = payload == null ? "" : payload.trim().toLowerCase();
+    String p = payload == null ? "" : payload.trim().toLowerCase(Locale.ROOT);
     if (p.startsWith("quickload")) {
       boolean ok = scene.quickLoad();
       scene.getState().showHudMessage(ok ? "Loaded" : "No quick save", 1200);
@@ -515,8 +515,8 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
   private void handleMode(String payload, VnScene scene) {
     String[] toks = split(payload);
     if (toks.length == 0) return;
-    String which = toks[0].toLowerCase();
-    String arg = toks.length >= 2 ? toks[1].toLowerCase() : "toggle";
+    String which = toks[0].toLowerCase(Locale.ROOT);
+    String arg = toks.length >= 2 ? toks[1].toLowerCase(Locale.ROOT) : "toggle";
     switch (which) {
       case "skip": {
         if ("toggle".equals(arg)) scene.toggleSkipMode();
@@ -573,7 +573,7 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
       handleVisualizerCommand(toks, 1, scene);
       return;
     }
-    String arg = raw.toLowerCase();
+    String arg = raw.toLowerCase(Locale.ROOT);
     if (arg.isEmpty() || "toggle".equals(arg)) { scene.getState().toggleUiHidden(); return; }
     if ("hide".equals(arg) || "on".equals(arg)) { scene.getState().setUiHidden(true); return; }
     if ("show".equals(arg) || "off".equals(arg)) { scene.getState().setUiHidden(false); }
@@ -586,7 +586,7 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
     }
 
     String first = toks[start] == null ? "" : toks[start].trim();
-    String lower = first.toLowerCase();
+    String lower = first.toLowerCase(Locale.ROOT);
     VisualizerCommandMode mode = VisualizerCommandMode.CONFIGURE_ONLY;
     int optStart = start;
 
@@ -741,10 +741,10 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
       String value = null;
       int eq = token.indexOf('=');
       if (eq >= 0) {
-        key = token.substring(0, eq).trim().toLowerCase();
+        key = token.substring(0, eq).trim().toLowerCase(Locale.ROOT);
         value = token.substring(eq + 1).trim();
       } else {
-        String lower = token.toLowerCase();
+        String lower = token.toLowerCase(Locale.ROOT);
         if (token.chars().allMatch(Character::isDigit)) {
           key = "bars";
           value = token;
@@ -791,7 +791,7 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
           else glow = parsed;
         }
         case "style" -> {
-          String normalized = value.trim().toLowerCase();
+          String normalized = value.trim().toLowerCase(Locale.ROOT);
           if (!VnAudioVisualizerConfig.STYLE_DYNAMIC.equals(normalized)
               && !VnAudioVisualizerConfig.STYLE_MINIMAL.equals(normalized)) {
             warnings.add("bad style");
@@ -876,7 +876,7 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
   private void handleHistory(String payload, VnScene scene) {
     String[] toks = split(payload);
     if (toks.length == 0) { scene.getState().toggleHistoryOverlay(); return; }
-    String cmd = toks[0].toLowerCase();
+    String cmd = toks[0].toLowerCase(Locale.ROOT);
     switch (cmd) {
       case "toggle": scene.getState().toggleHistoryOverlay(); break;
       case "show": scene.getState().setHistoryOverlayShown(true); break;
@@ -1071,7 +1071,7 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
   private VnInteropResult handleScreen(String payload, VnScene scene) {
     String[] toks = split(payload);
     if (toks.length == 0) return VnInteropResult.advance();
-    String cmd = toks[0].toLowerCase();
+    String cmd = toks[0].toLowerCase(Locale.ROOT);
     switch (cmd) {
       case "shake": {
         float intensity = toks.length >= 2 ? parseFloatSafe(toks[1], 8f) : 8f;
@@ -1908,7 +1908,7 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
     if (toks.length < 2) return;
 
     String characterId = toks[0].trim();
-    String cmd = toks[1].toLowerCase();
+    String cmd = toks[1].toLowerCase(Locale.ROOT);
     VnState state = scene.getState();
     if (characterId.isEmpty() || state == null) return;
 
@@ -2174,7 +2174,7 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
       }
       case "bubble": {
         if (toks.length < 3) return;
-        String mode = toks[2].toLowerCase();
+        String mode = toks[2].toLowerCase(Locale.ROOT);
         if ("clear".equals(mode) || "reset".equals(mode) || "auto".equals(mode)) {
           state.clearBubblePlacementPreference(characterId);
           return;
@@ -2197,7 +2197,7 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
 
   private Boolean parseBooleanMaybe(String token) {
     if (token == null || token.isBlank()) return null;
-    String t = token.trim().toLowerCase();
+    String t = token.trim().toLowerCase(Locale.ROOT);
     return switch (t) {
       case "on", "true", "1", "yes" -> Boolean.TRUE;
       case "off", "false", "0", "no" -> Boolean.FALSE;
@@ -2223,7 +2223,7 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
 
   private Easing.Type parseEasingType(String token) {
     if (token == null || token.isBlank()) return null;
-    String upper = token.trim().toUpperCase();
+    String upper = token.trim().toUpperCase(Locale.ROOT);
     try {
       return Easing.Type.valueOf(upper);
     } catch (IllegalArgumentException ignored) {

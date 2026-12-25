@@ -6,6 +6,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import com.jvn.core.assets.AssetCatalog;
@@ -211,7 +212,7 @@ public class JesLoader {
             if (fill instanceof double[] arr) lbl.setColor(arr[0], arr[1], arr[2], arr[3]);
             lbl.setFont("SansSerif", size, bold);
             String align = str(c, "align", "LEFT");
-            try { lbl.setAlign(Label2D.Align.valueOf(align.toUpperCase())); } catch (Exception ignored) { // reason: unrecognized value from script; silently skipped
+            try { lbl.setAlign(Label2D.Align.valueOf(align.toUpperCase(Locale.ROOT))); } catch (Exception ignored) { // reason: unrecognized value from script; silently skipped
             }
             scene.add(lbl);
             scene.registerEntity(e.name, lbl);
@@ -248,7 +249,7 @@ public class JesLoader {
             scene.registerEntity(e.name, emitter);
           }
           case "PhysicsBody2D" -> {
-            String shape = str(c, "shape", "circle").toLowerCase();
+            String shape = str(c, "shape", "circle").toLowerCase(Locale.ROOT);
             double x = num(c, "x", 0);
             double y = num(c, "y", 0);
             double mass = num(c, "mass", 1);

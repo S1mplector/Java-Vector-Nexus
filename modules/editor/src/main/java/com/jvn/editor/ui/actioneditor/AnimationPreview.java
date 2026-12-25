@@ -1118,7 +1118,7 @@ public class AnimationPreview extends VBox {
     }
 
     private boolean isLikelyBackground(String path) {
-        String p = path == null ? "" : path.toLowerCase();
+        String p = path == null ? "" : path.toLowerCase(Locale.ROOT);
         return p.contains("background") || p.contains("/bg") || p.contains("_bg") || p.contains("backdrop");
     }
 

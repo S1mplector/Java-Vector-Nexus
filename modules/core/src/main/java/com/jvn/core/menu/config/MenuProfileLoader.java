@@ -682,7 +682,7 @@ public final class MenuProfileLoader {
   }
 
   private static boolean isNoopAction(String raw) {
-    String value = raw.trim().toLowerCase().replace('-', '_');
+    String value = raw.trim().toLowerCase(Locale.ROOT).replace('-', '_');
     return "noop".equals(value) || "no_op".equals(value) || "none".equals(value);
   }
 
@@ -790,7 +790,7 @@ public final class MenuProfileLoader {
   }
 
   private static boolean isSlotTemplateItemId(String itemId) {
-    String id = TextValues.trimOr(itemId, "").toLowerCase();
+    String id = TextValues.trimOr(itemId, "").toLowerCase(Locale.ROOT);
     return "save_slot".equals(id) || "slot".equals(id) || "entry".equals(id) || "new_slot".equals(id) || "new_save".equals(id) || "new".equals(id);
   }
 

@@ -1,6 +1,7 @@
 package com.jvn.editor.ui;
 
 import java.util.EnumMap;
+import java.util.Locale;
 import java.util.Map;
 
 public final class EditorPreferences {
@@ -456,7 +457,7 @@ public final class EditorPreferences {
   }
 
   public static String normalizeTextEditor(String value) {
-    String normalized = cleanText(value).toLowerCase();
+    String normalized = cleanText(value).toLowerCase(Locale.ROOT);
     if (TEXT_EDITOR_SYSTEM.equals(normalized)) return TEXT_EDITOR_SYSTEM;
     if (TEXT_EDITOR_CUSTOM.equals(normalized)) return TEXT_EDITOR_CUSTOM;
     return TEXT_EDITOR_JVN;
@@ -471,14 +472,14 @@ public final class EditorPreferences {
   }
 
   public static String normalizeGraphicsMode(String value) {
-    String normalized = cleanText(value).toLowerCase();
+    String normalized = cleanText(value).toLowerCase(Locale.ROOT);
     if (GRAPHICS_MODE_HARDWARE.equals(normalized)) return GRAPHICS_MODE_HARDWARE;
     if (GRAPHICS_MODE_SOFTWARE.equals(normalized)) return GRAPHICS_MODE_SOFTWARE;
     return GRAPHICS_MODE_AUTO;
   }
 
   private static String normalizeTheme(String value) {
-    String normalized = cleanText(value).toLowerCase();
+    String normalized = cleanText(value).toLowerCase(Locale.ROOT);
     return LAUNCHER_THEME_LIGHT.equals(normalized) ? LAUNCHER_THEME_LIGHT : LAUNCHER_THEME_DARK;
   }
 

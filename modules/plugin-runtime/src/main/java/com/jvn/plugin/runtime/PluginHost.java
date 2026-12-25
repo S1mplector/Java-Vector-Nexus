@@ -22,6 +22,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 import java.util.ServiceLoader;
@@ -152,7 +153,7 @@ public final class PluginHost implements AutoCloseable {
   private void discoverDirectory(Path directory) {
     if (directory == null || !Files.isDirectory(directory)) return;
     try (var files = Files.list(directory)) {
-      files.filter(path -> Files.isRegularFile(path) && path.getFileName().toString().toLowerCase().endsWith(".jar"))
+      files.filter(path -> Files.isRegularFile(path) && path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".jar"))
           .sorted().forEach(this::discoverJar);
     } catch (IOException error) {
       diagnostic(PluginDiagnostic.Severity.WARNING, "", "directory-read", "Could not scan plugin directory " + directory, error);

@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -400,7 +401,7 @@ public class Simp3AudioService implements AudioFacade {
   }
 
   private void playClip(String trackId, double volume, List<AudioEngine> engines, AudioChannel channel, int limit) {
-    String channelName = channel.name().toLowerCase();
+    String channelName = channel.name().toLowerCase(Locale.ROOT);
     try {
       ensureOpen();
       File audioFile = resolveToFile(trackId);

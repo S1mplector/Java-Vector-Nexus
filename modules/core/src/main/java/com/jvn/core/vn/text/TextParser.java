@@ -2,6 +2,7 @@ package com.jvn.core.vn.text;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -70,7 +71,7 @@ public class TextParser {
       }
 
       String isClosing = matcher.group(1);
-      String tagName = matcher.group(2).toLowerCase();
+      String tagName = matcher.group(2).toLowerCase(Locale.ROOT);
       String tagValue = matcher.group(3);
 
       if (isClosing.isEmpty()) {
@@ -176,7 +177,7 @@ public class TextParser {
 
       String isClosing = matcher.group(1);
       if (isClosing.isEmpty()) {
-        String tagName = matcher.group(2).toLowerCase();
+        String tagName = matcher.group(2).toLowerCase(Locale.ROOT);
         String tagValue = matcher.group(3);
         ControlTagType type = switch (tagName) {
           case "w", "wait" -> ControlTagType.WAIT;
@@ -199,7 +200,7 @@ public class TextParser {
       return null;
     }
 
-    String value = raw.trim().toLowerCase();
+    String value = raw.trim().toLowerCase(Locale.ROOT);
     double multiplier = 1000.0;
     if (value.endsWith("ms")) {
       multiplier = 1.0;

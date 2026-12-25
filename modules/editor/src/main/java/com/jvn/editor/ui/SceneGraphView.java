@@ -14,6 +14,7 @@ import javafx.scene.paint.Color;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 
 public class SceneGraphView extends VBox {
@@ -136,9 +137,9 @@ public class SceneGraphView extends VBox {
   private void applyFilter() {
     String q = filter.getText();
     if (q == null) q = "";
-    String qq = q.toLowerCase();
+    String qq = q.toLowerCase(Locale.ROOT);
     List<String> filtered = new ArrayList<>();
-    for (String n : allNames) { if (n.toLowerCase().contains(qq)) filtered.add(n); }
+    for (String n : allNames) { if (n.toLowerCase(Locale.ROOT).contains(qq)) filtered.add(n); }
     list.setItems(FXCollections.observableArrayList(filtered));
   }
 }

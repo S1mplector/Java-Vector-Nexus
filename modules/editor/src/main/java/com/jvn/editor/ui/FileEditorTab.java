@@ -1636,7 +1636,7 @@ public class FileEditorTab extends BorderPane {
     if (code == null) return "";
     String name = code.getName();
     if (name == null || name.isBlank()) name = code.toString();
-    return name.toUpperCase();
+    return name.toUpperCase(Locale.ROOT);
   }
 
   private double[] initialDetachedPreviewSize() {

@@ -22,6 +22,7 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 
 public class FxAudioService implements AudioFacade {
   private static final int MAX_SFX_PLAYERS = 32;
@@ -331,7 +332,7 @@ public class FxAudioService implements AudioFacade {
   }
 
   private MediaPlayer createPlayer(String trackId, boolean loop, double volume, boolean spectrum, AudioChannel channel) {
-    String channelName = channel.name().toLowerCase();
+    String channelName = channel.name().toLowerCase(Locale.ROOT);
     String urlStr = resolveMediaUrl(trackId);
     if (urlStr == null) {
       log.warn("{} media not found for trackId={}", channelName, trackId);

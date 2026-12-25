@@ -3,6 +3,7 @@ package com.jvn.scripting.jes.runtime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -1549,7 +1550,7 @@ public class JesScene2D extends Scene2DBase {
     String dir = toStr(props.get("dir"), "down");
     double dx = 0;
     double dy = 0;
-    String dLower = dir == null ? "" : dir.toLowerCase();
+    String dLower = dir == null ? "" : dir.toLowerCase(Locale.ROOT);
     switch (dLower) {
       case "up" -> dy = -gridH;
       case "down" -> dy = gridH;
@@ -1691,7 +1692,7 @@ public class JesScene2D extends Scene2DBase {
       if (e == null) continue;
       String type = ai.getType();
       if (type == null) type = "";
-      String tLower = type.toLowerCase();
+      String tLower = type.toLowerCase(Locale.ROOT);
       if ("chase".equals(tLower) || "chasehero".equals(tLower) || "chase_and_attack".equals(tLower)) {
         updateAiChaseAndAttack(name, e, ai, dt, deltaMs);
       } else if ("patrol".equals(tLower) || "patrol_chase".equals(tLower)) {
