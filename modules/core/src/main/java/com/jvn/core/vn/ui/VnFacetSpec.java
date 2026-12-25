@@ -1,5 +1,6 @@
 package com.jvn.core.vn.ui;
 
+import com.jvn.core.text.TextValues;
 import java.util.List;
 
 /**
@@ -10,7 +11,7 @@ import java.util.List;
  */
 public record VnFacetSpec(String rootId, List<Node> nodes) {
   public VnFacetSpec {
-    rootId = normalize(rootId, "root");
+    rootId = TextValues.trimOr(rootId, "root");
     nodes = nodes == null ? List.of() : List.copyOf(nodes);
   }
 
@@ -34,14 +35,14 @@ public record VnFacetSpec(String rootId, List<Node> nodes) {
     }
 
     public Node {
-      id = normalize(id, "node");
+      id = TextValues.trimOr(id, "node");
       type = type == null ? Type.TEXT : type;
-      parent = normalize(parent, "root");
+      parent = TextValues.trimOr(parent, "root");
       text = text == null ? "" : text.trim();
       value = value == null ? "" : value.trim();
       visibleIf = visibleIf == null ? "" : visibleIf.trim();
-      source = normalize(source, "");
-      region = normalize(region, "");
+      source = TextValues.trimOr(source, "");
+      region = TextValues.trimOr(region, "");
       x = sane(x, 0.0);
       y = sane(y, 0.0);
       width = sane(width, 1.0);
@@ -60,11 +61,6 @@ public record VnFacetSpec(String rootId, List<Node> nodes) {
         return TEXT;
       }
     }
-  }
-
-  private static String normalize(String value, String fallback) {
-    if (value == null || value.isBlank()) return fallback;
-    return value.trim();
   }
 
   private static double sane(double value, double fallback) {

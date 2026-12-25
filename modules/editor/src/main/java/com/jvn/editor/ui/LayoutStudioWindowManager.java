@@ -26,6 +26,7 @@ import java.util.regex.Pattern;
 
 import com.jvn.core.menu.config.MenuProfile;
 import com.jvn.core.menu.config.MenuProfileLoader;
+import com.jvn.core.text.TextValues;
 import com.jvn.core.vn.ui.VnUiLayoutLoader;
 import com.jvn.core.vn.ui.VnUiLayoutSpec;
 import com.jvn.core.vn.ui.VnUiStyleSpec;
@@ -185,12 +186,6 @@ public class LayoutStudioWindowManager {
   private static String normalizeLineEndings(String text) {
     if (text == null) return "";
     return text.replace("\r\n", "\n").replace('\r', '\n');
-  }
-
-  private static String normalize(String value, String fallback) {
-    if (value == null) return fallback;
-    String t = value.trim();
-    return t.isBlank() ? fallback : t;
   }
 
   private static String sanitizeId(String raw) {
@@ -708,7 +703,7 @@ public class LayoutStudioWindowManager {
         }
         setStatus("Opened authoring guide.");
       } catch (Exception ex) {
-        setStatus("Could not open guide: " + normalize(ex.getMessage(), "desktop integration unavailable"));
+        setStatus("Could not open guide: " + TextValues.trimOr(ex.getMessage(), "desktop integration unavailable"));
       }
     }
 
@@ -825,7 +820,7 @@ public class LayoutStudioWindowManager {
       try {
         runProjectHandler.accept(root);
       } catch (Exception ex) {
-        setStatus("Run failed: " + normalize(ex.getMessage(), "unknown error"));
+        setStatus("Run failed: " + TextValues.trimOr(ex.getMessage(), "unknown error"));
       }
     }
 
@@ -895,7 +890,7 @@ public class LayoutStudioWindowManager {
     }
 
     private void revealSelectedAsset() {
-      String path = normalize(assetPathField.getText(), "");
+      String path = TextValues.trimOr(assetPathField.getText(), "");
       if (path.isBlank()) {
         setStatus("Value is empty.");
         return;
@@ -912,7 +907,7 @@ public class LayoutStudioWindowManager {
     }
 
     private void copyAssetPath() {
-      String path = normalize(assetPathField.getText(), "");
+      String path = TextValues.trimOr(assetPathField.getText(), "");
       if (path.isBlank()) {
         setStatus("Value is empty.");
         return;
@@ -924,13 +919,13 @@ public class LayoutStudioWindowManager {
     }
 
     private void applyAssetPathToCode() {
-      String path = normalize(assetPathField.getText(), "");
+      String path = TextValues.trimOr(assetPathField.getText(), "");
       if (path.isBlank()) {
         setStatus("Value is empty.");
         return;
       }
 
-      String keyTemplate = normalize(assetKeyBox.getValue(), "");
+      String keyTemplate = TextValues.trimOr(assetKeyBox.getValue(), "");
       if (keyTemplate.isBlank()) {
         setStatus("No key selected.");
         return;
@@ -1007,8 +1002,8 @@ public class LayoutStudioWindowManager {
     }
 
     private void updateAssetUtilityState() {
-      String key = normalize(assetKeyBox.getValue(), "");
-      String path = normalize(assetPathField.getText(), "");
+      String key = TextValues.trimOr(assetKeyBox.getValue(), "");
+      String path = TextValues.trimOr(assetPathField.getText(), "");
       String itemId = sanitizeId(assetItemIdField.getText());
       boolean requiresItemId = key.contains("<itemId>");
       boolean hasItemId = !requiresItemId || !itemId.isBlank();
@@ -1044,7 +1039,7 @@ public class LayoutStudioWindowManager {
     }
 
     private File uniqueDestination(File dir, String name) {
-      String safeName = normalize(name, "asset.bin");
+      String safeName = TextValues.trimOr(name, "asset.bin");
       File out = new File(dir, safeName);
       if (!out.exists()) return out;
 
@@ -1108,7 +1103,7 @@ public class LayoutStudioWindowManager {
     }
 
     private void setStatus(String message) {
-      String msg = normalize(message, "Ready.");
+      String msg = TextValues.trimOr(message, "Ready.");
       status.setText(msg);
       if (externalStatus != null) externalStatus.accept(msg);
     }
@@ -1152,7 +1147,7 @@ public class LayoutStudioWindowManager {
 
     private static String upsertProperty(String originalText, String key, String value) {
       String text = originalText == null ? "" : originalText;
-      String k = normalize(key, "");
+      String k = TextValues.trimOr(key, "");
       if (k.isBlank()) return text;
       String v = value == null ? "" : value;
 

@@ -2,7 +2,6 @@ package com.jvn.core.phone;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /** Parses values shared by phone commands and phone property files. */
 final class VnPhoneValues {
@@ -28,14 +27,5 @@ final class VnPhoneValues {
       // reason: malformed numeric text input; caller uses fallback value
       return fallback;
     }
-  }
-
-  static boolean parseBoolean(String token, boolean fallback) {
-    if (token == null || token.isBlank()) return fallback;
-    return switch (token.trim().toLowerCase(Locale.ROOT)) {
-      case "true", "1", "yes", "on" -> true;
-      case "false", "0", "no", "off" -> false;
-      default -> fallback;
-    };
   }
 }

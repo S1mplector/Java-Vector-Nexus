@@ -454,9 +454,9 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
       exportTagField.setText(persisted.getProperty("global.exportTag", ""));
       attributeFilterField.setText(persisted.getProperty("global.attributeFilter", ""));
       typedAttributesField.setText(persisted.getProperty("global.typedAttributes", ""));
-      typedRealtime.setSelected(parseBoolean(persisted.getProperty("global.typedRealtime"), true));
+      typedRealtime.setSelected(TextValues.parseBoolean(persisted.getProperty("global.typedRealtime"), true));
       shortformsArea.setText(persisted.getProperty("global.shortforms", DEFAULT_SHORTFORMS));
-      randomizeMarkedOnly.setSelected(parseBoolean(persisted.getProperty("global.randomizeMarkedOnly"), true));
+      randomizeMarkedOnly.setSelected(TextValues.parseBoolean(persisted.getProperty("global.randomizeMarkedOnly"), true));
       String exportFormat = persisted.getProperty("global.exportFormat", EXPORT_SHOW_TAG_ATTRS);
       if (!exportFormatBox.getItems().contains(exportFormat)) exportFormat = EXPORT_SHOW_TAG_ATTRS;
       exportFormatBox.getSelectionModel().select(exportFormat);
@@ -507,7 +507,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
 
   private void refreshTagOptions() {
     String filter = sanitizeId(tagFilterField.getText());
-    String previous = normalize(tagBox.getValue());
+    String previous = ImageToolSupport.trimPath(tagBox.getValue());
 
     List<String> visible = new ArrayList<>();
     for (String id : tags.keySet()) {
@@ -528,7 +528,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
       applyingState = false;
     }
     tagBox.setPromptText(visible.isEmpty() && !filter.isEmpty() ? "No matches · Esc to clear" : "Image tag");
-    String preferred = normalize(persisted.getProperty("global.selectedTag", ""));
+    String preferred = ImageToolSupport.trimPath(persisted.getProperty("global.selectedTag", ""));
     String target = chooseTagSelection(previous, preferred, visible);
 
     if (target == null) {
@@ -554,7 +554,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
   }
 
   private void onTagSelectionChanged() {
-    String selectedTag = normalize(tagBox.getValue());
+    String selectedTag = ImageToolSupport.trimPath(tagBox.getValue());
     if (selectedTag.isBlank()) return;
 
     if (currentTagId != null && !currentTagId.equals(selectedTag)) {
@@ -899,7 +899,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
       status("Select a tag first.");
       return;
     }
-    String name = normalize(profileNameField.getText());
+    String name = ImageToolSupport.trimPath(profileNameField.getText());
     if (name.isBlank()) {
       status("Profile name is required.");
       return;
@@ -965,7 +965,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
       return;
     }
     clearPrefix(profilePrefix(currentTagId, key));
-    if (name.equals(normalize(persisted.getProperty("global.selectedProfile", "")))) {
+    if (name.equals(ImageToolSupport.trimPath(persisted.getProperty("global.selectedProfile", "")))) {
       persisted.remove("global.selectedProfile");
     }
     savePersistentState();
@@ -981,7 +981,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
       for (String key : persisted.stringPropertyNames()) {
         if (!key.startsWith(prefix) || !key.endsWith(".name")) continue;
         String middle = key.substring(prefix.length(), key.length() - ".name".length());
-        String name = normalize(persisted.getProperty(key, ""));
+        String name = ImageToolSupport.trimPath(persisted.getProperty(key, ""));
         if (middle.isBlank() || name.isBlank()) continue;
         profileNameToKey.put(name, middle);
         names.add(name);
@@ -990,7 +990,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     }
 
     profileBox.getItems().setAll(names);
-    String selected = normalize(persisted.getProperty("global.selectedProfile", ""));
+    String selected = ImageToolSupport.trimPath(persisted.getProperty("global.selectedProfile", ""));
     if (!selected.isBlank() && names.contains(selected)) {
       profileBox.getSelectionModel().select(selected);
     } else if (!names.isEmpty()) {
@@ -1246,12 +1246,12 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
   }
 
   private void persistGlobalState() {
-    persisted.setProperty("global.tagFilter", normalize(tagFilterField.getText()));
-    persisted.setProperty("global.selectedTag", normalize(tagBox.getValue()));
-    persisted.setProperty("global.exportTag", normalize(exportTagField.getText()));
-    persisted.setProperty("global.attributeFilter", normalize(attributeFilterField.getText()));
-    persisted.setProperty("global.exportFormat", normalize(exportFormatBox.getValue()));
-    persisted.setProperty("global.typedAttributes", normalize(typedAttributesField.getText()));
+    persisted.setProperty("global.tagFilter", ImageToolSupport.trimPath(tagFilterField.getText()));
+    persisted.setProperty("global.selectedTag", ImageToolSupport.trimPath(tagBox.getValue()));
+    persisted.setProperty("global.exportTag", ImageToolSupport.trimPath(exportTagField.getText()));
+    persisted.setProperty("global.attributeFilter", ImageToolSupport.trimPath(attributeFilterField.getText()));
+    persisted.setProperty("global.exportFormat", ImageToolSupport.trimPath(exportFormatBox.getValue()));
+    persisted.setProperty("global.typedAttributes", ImageToolSupport.trimPath(typedAttributesField.getText()));
     persisted.setProperty("global.typedRealtime", Boolean.toString(typedRealtime.isSelected()));
     persisted.setProperty("global.shortforms", shortformsArea.getText() == null ? "" : shortformsArea.getText());
     persisted.setProperty("global.randomizeMarkedOnly", Boolean.toString(randomizeMarkedOnly.isSelected()));
@@ -1262,7 +1262,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
   }
 
   private void persistCurrentTagState() {
-    String tag = normalize(currentTagId);
+    String tag = ImageToolSupport.trimPath(currentTagId);
     if (tag.isBlank()) return;
     String prefix = tagStatePrefix(tag);
     clearPrefix(prefix);
@@ -1271,7 +1271,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
   }
 
   private void applyCurrentTagState() {
-    String tag = normalize(currentTagId);
+    String tag = ImageToolSupport.trimPath(currentTagId);
     if (tag.isBlank()) return;
     String prefix = tagStatePrefix(tag);
 
@@ -1320,7 +1320,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
 
       CheckBox swap = swapChecks.get(group);
       if (swap != null) {
-        swap.setSelected(parseBoolean(persisted.getProperty(prefix + "swap." + encodeKey(group)), false));
+        swap.setSelected(TextValues.parseBoolean(persisted.getProperty(prefix + "swap." + encodeKey(group)), false));
       }
     }
   }
@@ -1571,7 +1571,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
   }
 
   private static boolean isIgnoredPath(String relative) {
-    String path = normalize(relative).toLowerCase(Locale.ROOT);
+    String path = ImageToolSupport.trimPath(relative).toLowerCase(Locale.ROOT);
     return path.startsWith(".git/")
         || path.startsWith("build/")
         || path.startsWith(".gradle/")
@@ -1586,23 +1586,10 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     return id.isBlank() ? "character" : id;
   }
 
-  private static String normalize(String raw) {
-    if (raw == null) return "";
-    return raw.trim().replace('\\', '/');
-  }
-
   private static String encodeKey(String raw) {
-    String value = normalize(raw);
+    String value = ImageToolSupport.trimPath(raw);
     if (value.isBlank()) return "_";
     return Base64.getUrlEncoder().withoutPadding().encodeToString(value.getBytes(StandardCharsets.UTF_8));
-  }
-
-  private static boolean parseBoolean(String raw, boolean fallback) {
-    String value = normalize(raw).toLowerCase(Locale.ROOT);
-    if (value.isBlank()) return fallback;
-    if ("true".equals(value) || "1".equals(value) || "yes".equals(value) || "on".equals(value)) return true;
-    if ("false".equals(value) || "0".equals(value) || "no".equals(value) || "off".equals(value)) return false;
-    return fallback;
   }
 
   private static String formatDouble(double value) {
@@ -1610,7 +1597,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
   }
 
   private static String shortTag(String raw) {
-    String value = normalize(raw);
+    String value = ImageToolSupport.trimPath(raw);
     if (value.isBlank()) return "(none)";
     if (value.length() <= 48) return value;
     return "..." + value.substring(value.length() - 45);
@@ -1804,12 +1791,12 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     StringBuilder out = new StringBuilder();
     out.append("# JVN Image Attributes Tool Setup\n");
     out.append("tag=").append(currentTagId == null ? "" : currentTagId).append('\n');
-    String scriptTag = normalize(exportTagField.getText());
+    String scriptTag = ImageToolSupport.trimPath(exportTagField.getText());
     if (!scriptTag.isBlank()) {
       out.append("scriptTag=").append(scriptTag).append('\n');
     }
-    out.append("expression=").append(normalize(expressionField.getText())).append('\n');
-    out.append("exportFormat=").append(normalize(exportFormatBox.getValue())).append('\n');
+    out.append("expression=").append(ImageToolSupport.trimPath(expressionField.getText())).append('\n');
+    out.append("exportFormat=").append(ImageToolSupport.trimPath(exportFormatBox.getValue())).append('\n');
     out.append('\n');
     for (String group : groupOrder) {
       ComboBox<AttributeOption> combo = selectors.get(group);

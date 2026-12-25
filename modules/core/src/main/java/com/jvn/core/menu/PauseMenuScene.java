@@ -1,7 +1,6 @@
 package com.jvn.core.menu;
 
 import static com.jvn.core.menu.MenuSceneText.resolveDisplayText;
-import static com.jvn.core.menu.MenuSceneText.normalize;
 
 import java.util.List;
 
@@ -20,6 +19,7 @@ import com.jvn.core.menu.config.MenuProfileLoader;
 import com.jvn.core.menu.config.MenuScreenSpec;
 import com.jvn.core.menu.config.MenuStyleSpec;
 import com.jvn.core.scene.Scene;
+import com.jvn.core.text.TextValues;
 import com.jvn.core.vn.VnEntryScriptResolver;
 import com.jvn.core.vn.VnScene;
 import com.jvn.core.vn.VnSettings;
@@ -96,7 +96,7 @@ public class PauseMenuScene implements Scene {
 
   public MenuStyleSpec getStyleForIndex(int idx) {
     MenuItemSpec item = getItem(idx);
-    String styleId = item != null ? normalize(item.styleId(), menuScreen.defaultStyleId()) : menuScreen.defaultStyleId();
+    String styleId = item != null ? TextValues.trimOr(item.styleId(), menuScreen.defaultStyleId()) : menuScreen.defaultStyleId();
     return menuProfile.style(styleId);
   }
 
@@ -168,7 +168,7 @@ public class PauseMenuScene implements Scene {
         if (engine != null) {
           VnSettings s = vnScene != null ? vnScene.getState().getSettings() : new VnSettings();
           ActionBindingProfile profile = ActionBindingProfile.deserialize(s.getInputProfileSerialized());
-          String targetMenu = normalize(action.target(), "settings");
+          String targetMenu = TextValues.trimOr(action.target(), "settings");
           engine.scenes().push(new SettingsScene(
               engine,
               saveManager,
@@ -218,7 +218,7 @@ public class PauseMenuScene implements Scene {
 
   private boolean handleCustomMenuAction(MenuActionSpec action, String itemId) {
     if (action == null || !action.isCustomAction() || engine == null) return false;
-    String key = normalize(action.actionKey(), "").toLowerCase(java.util.Locale.ROOT).replace('-', '_');
+    String key = TextValues.trimOr(action.actionKey(), "").toLowerCase(java.util.Locale.ROOT).replace('-', '_');
     switch (key) {
       case "history", "toggle_history" -> {
         if (vnScene != null) {
@@ -243,7 +243,7 @@ public class PauseMenuScene implements Scene {
     if (handler == null) return false;
     try {
       return handler.handle(new MenuActionContext(
-          engine, "pause", normalize(itemId, ""), defaultScriptName, action
+          engine, "pause", TextValues.trimOr(itemId, ""), defaultScriptName, action
       ));
     } catch (Exception ex) {
       LOG.warn("Custom menu action '{}' failed in pause menu", action.actionKey(), ex);
@@ -252,7 +252,7 @@ public class PauseMenuScene implements Scene {
   }
 
   private void openConfiguredMenu(String targetMenu) {
-    String target = normalize(targetMenu, null);
+    String target = TextValues.trimOr(targetMenu, null);
     if (target == null || !menuProfile.screens().containsKey(target) || engine == null) return;
     VnSettings settings = vnScene != null ? vnScene.getState().getSettings() : new VnSettings();
     ActionBindingProfile bindings =
@@ -270,7 +270,7 @@ public class PauseMenuScene implements Scene {
   }
 
   private boolean openQuitConfirmationMenu(String targetMenu) {
-    String requested = normalize(targetMenu, null);
+    String requested = TextValues.trimOr(targetMenu, null);
     if (requested == null && menuProfile.screens().containsKey("confirm_exit")) {
       requested = "confirm_exit";
     }
@@ -331,7 +331,7 @@ public class PauseMenuScene implements Scene {
   }
 
   private String titleize(String raw) {
-    String s = normalize(raw, "item").replace('_', ' ').replace('-', ' ');
+    String s = TextValues.trimOr(raw, "item").replace('_', ' ').replace('-', ' ');
     if (s.isEmpty()) return "item";
     StringBuilder out = new StringBuilder();
     boolean upper = true;

@@ -1,6 +1,7 @@
 package com.jvn.core.vn.ui;
 
 import com.jvn.core.math.Scalars;
+import com.jvn.core.text.TextValues;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -41,9 +42,9 @@ public class VnOverlayScreenSpec {
       String returnKey,
       List<VnOverlayButtonSpec> buttons
   ) {
-    this.id = normalize(id, "screen");
-    this.title = normalize(title, "");
-    this.text = normalize(text, "");
+    this.id = TextValues.trimOr(id, "screen");
+    this.title = TextValues.trimOr(title, "");
+    this.text = TextValues.trimOr(text, "");
     this.x = Scalars.clamp01(sane(x, 0.18));
     this.y = Scalars.clamp01(sane(y, 0.18));
     this.width = Scalars.clamp(sane(width, 0.64), 0.05, 1.0);
@@ -53,9 +54,9 @@ public class VnOverlayScreenSpec {
     this.dismissOnAdvance = dismissOnAdvance;
     this.callScreen = callScreen;
     this.timerRemainingMs = Math.max(0L, timerMs);
-    this.timerAction = normalize(timerAction, "hide");
-    this.timerTarget = normalize(timerTarget, "");
-    this.returnKey = normalize(returnKey, "screen.return");
+    this.timerAction = TextValues.trimOr(timerAction, "hide");
+    this.timerTarget = TextValues.trimOr(timerTarget, "");
+    this.returnKey = TextValues.trimOr(returnKey, "screen.return");
     this.buttons = buttons == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(buttons));
   }
 
@@ -80,12 +81,6 @@ public class VnOverlayScreenSpec {
     if (timerRemainingMs <= 0) return false;
     timerRemainingMs = Math.max(0L, timerRemainingMs - Math.max(0L, deltaMs));
     return timerRemainingMs == 0L;
-  }
-
-  private static String normalize(String value, String fallback) {
-    if (value == null) return fallback;
-    String trimmed = value.trim();
-    return trimmed.isEmpty() ? fallback : trimmed;
   }
 
   private static double sane(double value, double fallback) {

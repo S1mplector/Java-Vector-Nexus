@@ -1,9 +1,9 @@
 package com.jvn.core.menu.config;
 
+import com.jvn.core.text.TextValues;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 
 public final class MenuProfileValidator {
@@ -32,15 +32,15 @@ public final class MenuProfileValidator {
       if (layout.listWidthFactor() < 0.1 || layout.listWidthFactor() > 1.0) {
         warnings.add("Layout '" + layoutId + "' has listWidthFactor outside 0.1..1.0");
       }
-      String align = normalize(layout.textAlign());
+      String align = TextValues.trimmedLowerCase(layout.textAlign());
       if (!Set.of("left", "center", "right").contains(align)) {
         warnings.add("Layout '" + layoutId + "' has invalid textAlign '" + layout.textAlign() + "'");
       }
-      String titleAlign = normalize(layout.titleAlign());
+      String titleAlign = TextValues.trimmedLowerCase(layout.titleAlign());
       if (!Set.of("left", "center", "right").contains(titleAlign)) {
         warnings.add("Layout '" + layoutId + "' has invalid titleAlign '" + layout.titleAlign() + "'");
       }
-      String hintsAlign = normalize(layout.hintsAlign());
+      String hintsAlign = TextValues.trimmedLowerCase(layout.hintsAlign());
       if (!Set.of("left", "center", "right").contains(hintsAlign)) {
         warnings.add("Layout '" + layoutId + "' has invalid hintsAlign '" + layout.hintsAlign() + "'");
       }
@@ -150,11 +150,6 @@ public final class MenuProfileValidator {
     }
 
     return warnings;
-  }
-
-  private static String normalize(String value) {
-    if (value == null) return "";
-    return value.trim().toLowerCase(Locale.ROOT);
   }
 
   private static int countDefined(Object... values) {

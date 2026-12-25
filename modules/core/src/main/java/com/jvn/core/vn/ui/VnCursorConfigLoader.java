@@ -12,6 +12,7 @@ import java.util.Set;
 
 import com.jvn.core.assets.AssetCatalog;
 import com.jvn.core.assets.AssetType;
+import com.jvn.core.text.TextValues;
 
 /**
  * Loads optional runtime cursor configuration from VN settings files.
@@ -40,7 +41,7 @@ public final class VnCursorConfigLoader {
 
   public record VnCursorConfig(String assetPath, double hotspotX, double hotspotY) {
     public VnCursorConfig {
-      assetPath = normalize(assetPath);
+      assetPath = TextValues.trimToNull(assetPath);
       hotspotX = finiteOrZero(hotspotX);
       hotspotY = finiteOrZero(hotspotY);
     }
@@ -137,7 +138,7 @@ public final class VnCursorConfigLoader {
       if (in == null) return null;
       Properties p = new Properties();
       p.load(new java.io.InputStreamReader(in, StandardCharsets.UTF_8));
-      return normalize(p.getProperty("settingsFile"));
+      return TextValues.trimToNull(p.getProperty("settingsFile"));
     } catch (Exception ex) {
       if (diagnostics != null) {
         diagnostics.add("Failed to read jvn.project from assets for settingsFile: " + simplify(ex));
@@ -152,7 +153,7 @@ public final class VnCursorConfigLoader {
     try (FileInputStream fis = new FileInputStream(manifest)) {
       Properties p = new Properties();
       p.load(new java.io.InputStreamReader(fis, StandardCharsets.UTF_8));
-      return normalize(p.getProperty("settingsFile"));
+      return TextValues.trimToNull(p.getProperty("settingsFile"));
     } catch (Exception ex) {
       if (diagnostics != null) {
         diagnostics.add("Failed to read jvn.project for settingsFile: " + simplify(ex));
@@ -202,16 +203,10 @@ public final class VnCursorConfigLoader {
   private static String firstNonBlank(String... values) {
     if (values == null) return null;
     for (String value : values) {
-      String normalized = normalize(value);
+      String normalized = TextValues.trimToNull(value);
       if (normalized != null) return normalized;
     }
     return null;
-  }
-
-  private static String normalize(String value) {
-    if (value == null) return null;
-    String trimmed = value.trim();
-    return trimmed.isEmpty() ? null : trimmed;
   }
 
   private static double finiteOrZero(double value) {

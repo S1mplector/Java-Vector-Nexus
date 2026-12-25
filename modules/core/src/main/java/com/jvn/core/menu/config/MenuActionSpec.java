@@ -1,12 +1,13 @@
 package com.jvn.core.menu.config;
 
+import com.jvn.core.text.TextValues;
 import java.util.Locale;
 
 public record MenuActionSpec(MenuActionType type, String target, String rawAction) {
   public MenuActionSpec {
     type = type == null ? MenuActionType.NOOP : type;
-    target = normalize(target);
-    rawAction = normalize(rawAction);
+    target = TextValues.trimToNull(target);
+    rawAction = TextValues.trimToNull(rawAction);
   }
 
   public MenuActionSpec(MenuActionType type, String target) {
@@ -19,11 +20,11 @@ public record MenuActionSpec(MenuActionType type, String target, String rawActio
 
   public static MenuActionSpec parse(String rawAction, String rawTarget) {
     String action = rawAction == null ? "" : rawAction.trim();
-    String target = normalize(rawTarget);
+    String target = TextValues.trimToNull(rawTarget);
     if (!action.isEmpty() && target == null) {
       int colon = action.indexOf(':');
       if (colon > 0 && colon < action.length() - 1) {
-        target = normalize(action.substring(colon + 1));
+        target = TextValues.trimToNull(action.substring(colon + 1));
         action = action.substring(0, colon);
       }
     }
@@ -61,11 +62,5 @@ public record MenuActionSpec(MenuActionType type, String target, String rawActio
       case MUSIC_ROOM -> "music_room";
       case NOOP -> "noop";
     };
-  }
-
-  private static String normalize(String v) {
-    if (v == null) return null;
-    String t = v.trim();
-    return t.isEmpty() ? null : t;
   }
 }

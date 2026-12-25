@@ -2,13 +2,13 @@ package com.jvn.core.phone;
 
 import static com.jvn.core.phone.VnPhoneValues.splitPipe;
 import static com.jvn.core.phone.VnPhoneValues.parseInt;
-import static com.jvn.core.phone.VnPhoneValues.parseBoolean;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Supplier;
 
+import com.jvn.core.text.TextValues;
 import com.jvn.core.vn.VnArgTokenizer;
 import com.jvn.core.vn.VnScene;
 import com.jvn.core.vn.VnState;
@@ -119,7 +119,7 @@ public final class VnPhoneCommands {
         case "name", "display", "displayname" -> contact.setDisplayName(option.value());
         case "avatar", "icon" -> contact.setAvatarPath(option.value());
         case "color", "accent" -> contact.setColor(option.value());
-        case "self", "player" -> contact.setSelf(parseBoolean(option.value(), contact.isSelf()));
+        case "self", "player" -> contact.setSelf(TextValues.parseBoolean(option.value(), contact.isSelf()));
         default -> state.showHudMessage("phone contact: ignored option '" + option.key() + "'", 900);
       }
     }
@@ -150,7 +150,7 @@ public final class VnPhoneCommands {
             }
           }
         }
-        case "unread" -> chat.setUnread(parseBoolean(option.value(), chat.isUnread()));
+        case "unread" -> chat.setUnread(TextValues.parseBoolean(option.value(), chat.isUnread()));
         case "composer", "composertext", "typing" -> chat.setComposerText(option.value());
         case "composerhint", "hint" -> chat.setComposerHint(option.value());
         default -> state.showHudMessage("phone thread: ignored option '" + option.key() + "'", 900);
@@ -209,9 +209,9 @@ public final class VnPhoneCommands {
         case "avatar", "icon" -> call.setAvatarPath(option.value());
         case "status" -> call.setStatusText(option.value());
         case "participant", "contact" -> call.setParticipantId(option.value());
-        case "video" -> call.setVideo(parseBoolean(option.value(), call.isVideo()));
+        case "video" -> call.setVideo(TextValues.parseBoolean(option.value(), call.isVideo()));
         case "open" -> {
-          if (parseBoolean(option.value(), false)) {
+          if (TextValues.parseBoolean(option.value(), false)) {
             VnPhoneStateStore.save(state, data);
             return Result.openCall(call.getId());
           }
@@ -248,7 +248,7 @@ public final class VnPhoneCommands {
     for (KeyValue option : options) {
       switch (option.key()) {
         case "time", "timestamp", "at" -> time = option.value();
-        case "unread" -> unread = parseBoolean(option.value(), true);
+        case "unread" -> unread = TextValues.parseBoolean(option.value(), true);
         case "type" -> type = VnPhoneData.MessageType.fromToken(option.value());
         case "asset", "image", "audio", "path" -> {
           asset = option.value();
@@ -290,7 +290,7 @@ public final class VnPhoneCommands {
       state.showHudMessage("phone unread: missing chat id", 1400);
       return Result.none();
     }
-    boolean unread = tokens.size() < 3 || parseBoolean(tokens.get(2), true);
+    boolean unread = tokens.size() < 3 || TextValues.parseBoolean(tokens.get(2), true);
     VnPhoneData data = VnPhoneStateStore.load(state, seedSupplier);
     data.markChatUnread(tokens.get(1), unread);
     VnPhoneStateStore.save(state, data);

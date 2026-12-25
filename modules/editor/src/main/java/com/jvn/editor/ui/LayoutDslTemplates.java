@@ -5,6 +5,7 @@ import java.util.Locale;
 import com.jvn.core.menu.config.MenuLayoutSpec;
 import com.jvn.core.menu.config.MenuProfile;
 import com.jvn.core.menu.config.MenuStyleSpec;
+import com.jvn.core.text.TextValues;
 
 /**
  * Centralized source of default DSL template text for layout/menu files.
@@ -318,7 +319,7 @@ buttonTextPaddingY=2
   }
 
   public static String defaultMenuScreenTemplate(String screenId) {
-    String id = normalize(screenId, "main");
+    String id = TextValues.trimOr(screenId, "main");
     String title = titleize(id);
     return """
 # Menu screen template (.menu)
@@ -652,18 +653,12 @@ item.back.action=back
   }
 
   private static String valueOrDefault(String value, String fallback) {
-    String normalized = normalize(value, "");
+    String normalized = TextValues.trimOr(value, "");
     return normalized.isBlank() ? fallback : normalized;
   }
 
-  private static String normalize(String value, String fallback) {
-    if (value == null) return fallback;
-    String t = value.trim();
-    return t.isBlank() ? fallback : t;
-  }
-
   private static String titleize(String raw) {
-    String source = normalize(raw, "Menu").replace('_', ' ').replace('-', ' ');
+    String source = TextValues.trimOr(raw, "Menu").replace('_', ' ').replace('-', ' ');
     if (source.isBlank()) return "Menu";
     StringBuilder out = new StringBuilder();
     boolean upper = true;

@@ -1,7 +1,9 @@
 package com.jvn.core.text;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -36,5 +38,30 @@ class TextValuesTest {
     assertEquals(7, TextValues.parseFiniteDouble("NaN", 7));
     assertEquals(7, TextValues.parseFiniteDouble("-Infinity", 7));
     assertEquals(7, TextValues.parseFiniteDouble("x", 7));
+  }
+
+  @Test
+  void trimmingTreatsEmptyTextAsMissing() {
+    assertEquals("a b", TextValues.trimOr(" a b ", "x"));
+    assertEquals("x", TextValues.trimOr("  ", "x"));
+    assertNull(TextValues.trimOr(null, null));
+    assertEquals("a", TextValues.trimToNull(" a "));
+    assertNull(TextValues.trimToNull(" "));
+    assertEquals("ab", TextValues.trimmedLowerCase(" AB "));
+    assertEquals("", TextValues.trimmedLowerCase(null));
+  }
+
+  @Test
+  void parseBooleanFallsBackForMissingOrUnknownText() {
+    for (String raw : new String[] {"true", " YES ", "on", "1"}) {
+      assertTrue(TextValues.parseBoolean(raw, false), raw);
+    }
+    for (String raw : new String[] {"false", " No ", "OFF", "0"}) {
+      assertFalse(TextValues.parseBoolean(raw, true), raw);
+    }
+    for (String raw : new String[] {null, "", " ", "maybe"}) {
+      assertTrue(TextValues.parseBoolean(raw, true));
+      assertFalse(TextValues.parseBoolean(raw, false));
+    }
   }
 }

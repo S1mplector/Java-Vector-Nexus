@@ -17,6 +17,7 @@ import java.util.Set;
 
 import com.jvn.core.assets.AssetCatalog;
 import com.jvn.core.assets.AssetType;
+import com.jvn.core.text.TextValues;
 import com.jvn.core.ui.BoundsPointCodec;
 
 /**
@@ -454,72 +455,72 @@ public final class VnUiLayoutLoader {
 
     VnUiStyleSpec style = new VnUiStyleSpec(
         // Textbox
-        normalize(props.getProperty("textBoxAsset"), bStyle.textBoxAssetPath()),
-        normalize(props.getProperty("textBoxNarrationAsset"), bStyle.textBoxNarrationAssetPath()),
-        normalize(props.getProperty("textBoxColor"), bStyle.textBoxColor()),
+        TextValues.trimOr(props.getProperty("textBoxAsset"), bStyle.textBoxAssetPath()),
+        TextValues.trimOr(props.getProperty("textBoxNarrationAsset"), bStyle.textBoxNarrationAssetPath()),
+        TextValues.trimOr(props.getProperty("textBoxColor"), bStyle.textBoxColor()),
         textBoxOpacity,
-        normalize(props.getProperty("textBoxBoundsPoints"), bStyle.textBoxBoundsPoints()),
+        TextValues.trimOr(props.getProperty("textBoxBoundsPoints"), bStyle.textBoxBoundsPoints()),
         // Name box
-        normalize(props.getProperty("nameBoxAsset"), bStyle.nameBoxAssetPath()),
-        normalize(props.getProperty("nameBoxColor"), bStyle.nameBoxColor()),
-        normalize(props.getProperty("nameTextColor"), bStyle.nameTextColor()),
-        normalize(props.getProperty("nameTextFontFamily"), bStyle.nameTextFontFamily()),
+        TextValues.trimOr(props.getProperty("nameBoxAsset"), bStyle.nameBoxAssetPath()),
+        TextValues.trimOr(props.getProperty("nameBoxColor"), bStyle.nameBoxColor()),
+        TextValues.trimOr(props.getProperty("nameTextColor"), bStyle.nameTextColor()),
+        TextValues.trimOr(props.getProperty("nameTextFontFamily"), bStyle.nameTextFontFamily()),
         nameTextFontSize,
-        normalize(props.getProperty("nameTextFontWeight"), bStyle.nameTextFontWeight()),
+        TextValues.trimOr(props.getProperty("nameTextFontWeight"), bStyle.nameTextFontWeight()),
         nameTextXAlign,
-        normalize(props.getProperty("nameBoxBoundsPoints"), bStyle.nameBoxBoundsPoints()),
+        TextValues.trimOr(props.getProperty("nameBoxBoundsPoints"), bStyle.nameBoxBoundsPoints()),
         nameBoxOpacity,
         // Dialogue text
-        normalize(props.getProperty("dialogueTextColor"), bStyle.dialogueTextColor()),
-        normalize(props.getProperty("dialogueTextFontFamily"), bStyle.dialogueTextFontFamily()),
+        TextValues.trimOr(props.getProperty("dialogueTextColor"), bStyle.dialogueTextColor()),
+        TextValues.trimOr(props.getProperty("dialogueTextFontFamily"), bStyle.dialogueTextFontFamily()),
         dialogueTextFontSize,
-        normalize(props.getProperty("dialogueTextFontWeight"), bStyle.dialogueTextFontWeight()),
+        TextValues.trimOr(props.getProperty("dialogueTextFontWeight"), bStyle.dialogueTextFontWeight()),
         dialogueTextXAlign,
-        normalize(props.getProperty("dialogueTextBoundsPoints"), bStyle.dialogueTextBoundsPoints()),
+        TextValues.trimOr(props.getProperty("dialogueTextBoundsPoints"), bStyle.dialogueTextBoundsPoints()),
         // Choice button assets
-        normalize(props.getProperty("choiceButtonAsset"), bStyle.choiceButtonAssetPath()),
-        normalize(props.getProperty("choiceButtonHoverAsset"), bStyle.choiceButtonHoverAssetPath()),
-        normalize(props.getProperty("choiceButtonSelectedAsset"), bStyle.choiceButtonSelectedAssetPath()),
-        normalize(props.getProperty("choiceButtonDisabledAsset"), bStyle.choiceButtonDisabledAssetPath()),
-        normalize(props.getProperty("choiceButtonBoundsPoints"), bStyle.choiceButtonBoundsPoints()),
+        TextValues.trimOr(props.getProperty("choiceButtonAsset"), bStyle.choiceButtonAssetPath()),
+        TextValues.trimOr(props.getProperty("choiceButtonHoverAsset"), bStyle.choiceButtonHoverAssetPath()),
+        TextValues.trimOr(props.getProperty("choiceButtonSelectedAsset"), bStyle.choiceButtonSelectedAssetPath()),
+        TextValues.trimOr(props.getProperty("choiceButtonDisabledAsset"), bStyle.choiceButtonDisabledAssetPath()),
+        TextValues.trimOr(props.getProperty("choiceButtonBoundsPoints"), bStyle.choiceButtonBoundsPoints()),
         // Choice colors
-        normalize(props.getProperty("choiceBackgroundColor"), bStyle.choiceBackgroundColor()),
-        normalize(props.getProperty("choiceHoverColor"), bStyle.choiceHoverColor()),
-        normalize(props.getProperty("choiceSelectedColor"), bStyle.choiceSelectedColor()),
-        normalize(props.getProperty("choiceDisabledColor"), bStyle.choiceDisabledColor()),
-        normalize(props.getProperty("choiceTextColor"), bStyle.choiceTextColor()),
-        normalize(props.getProperty("choiceHoverTextColor"), bStyle.choiceHoverTextColor()),
-        normalize(props.getProperty("choiceSelectedTextColor"), bStyle.choiceSelectedTextColor()),
-        normalize(props.getProperty("choiceDisabledTextColor"), bStyle.choiceDisabledTextColor()),
-        normalize(props.getProperty("choiceBorderColor"), bStyle.choiceBorderColor()),
-        normalize(props.getProperty("choiceHoverBorderColor"), bStyle.choiceHoverBorderColor()),
-        normalize(props.getProperty("choiceSelectedBorderColor"), bStyle.choiceSelectedBorderColor()),
-        normalize(props.getProperty("choiceDisabledBorderColor"), bStyle.choiceDisabledBorderColor()),
+        TextValues.trimOr(props.getProperty("choiceBackgroundColor"), bStyle.choiceBackgroundColor()),
+        TextValues.trimOr(props.getProperty("choiceHoverColor"), bStyle.choiceHoverColor()),
+        TextValues.trimOr(props.getProperty("choiceSelectedColor"), bStyle.choiceSelectedColor()),
+        TextValues.trimOr(props.getProperty("choiceDisabledColor"), bStyle.choiceDisabledColor()),
+        TextValues.trimOr(props.getProperty("choiceTextColor"), bStyle.choiceTextColor()),
+        TextValues.trimOr(props.getProperty("choiceHoverTextColor"), bStyle.choiceHoverTextColor()),
+        TextValues.trimOr(props.getProperty("choiceSelectedTextColor"), bStyle.choiceSelectedTextColor()),
+        TextValues.trimOr(props.getProperty("choiceDisabledTextColor"), bStyle.choiceDisabledTextColor()),
+        TextValues.trimOr(props.getProperty("choiceBorderColor"), bStyle.choiceBorderColor()),
+        TextValues.trimOr(props.getProperty("choiceHoverBorderColor"), bStyle.choiceHoverBorderColor()),
+        TextValues.trimOr(props.getProperty("choiceSelectedBorderColor"), bStyle.choiceSelectedBorderColor()),
+        TextValues.trimOr(props.getProperty("choiceDisabledBorderColor"), bStyle.choiceDisabledBorderColor()),
         // Choice geometry
         choiceCornerRadius,
         choiceBorderWidth,
         choiceTextBaselineOffset,
         choiceTextXAlign,
         // Choice font
-        normalize(props.getProperty("choiceFontFamily"), bStyle.choiceFontFamily()),
+        TextValues.trimOr(props.getProperty("choiceFontFamily"), bStyle.choiceFontFamily()),
         choiceFontSize,
-        normalize(props.getProperty("choiceFontWeight"), bStyle.choiceFontWeight()),
+        TextValues.trimOr(props.getProperty("choiceFontWeight"), bStyle.choiceFontWeight()),
         // Character framing
         characterHeightFactor,
         characterBaselineY,
         // NVL panel
-        normalize(props.getProperty("nvlPanelAsset"), bStyle.nvlPanelAssetPath()),
-        normalize(props.getProperty("nvlPanelColor"), bStyle.nvlPanelColor()),
+        TextValues.trimOr(props.getProperty("nvlPanelAsset"), bStyle.nvlPanelAssetPath()),
+        TextValues.trimOr(props.getProperty("nvlPanelColor"), bStyle.nvlPanelColor()),
         nvlPanelOpacity,
-        normalize(props.getProperty("nvlSpeakerTextColor"), bStyle.nvlSpeakerTextColor()),
-        normalize(props.getProperty("nvlTextColor"), bStyle.nvlTextColor()),
+        TextValues.trimOr(props.getProperty("nvlSpeakerTextColor"), bStyle.nvlSpeakerTextColor()),
+        TextValues.trimOr(props.getProperty("nvlTextColor"), bStyle.nvlTextColor()),
         // Bubble dialogue
-        normalize(props.getProperty("bubbleAsset"), bStyle.bubbleAssetPath()),
-        normalize(props.getProperty("bubbleColor"), bStyle.bubbleColor()),
+        TextValues.trimOr(props.getProperty("bubbleAsset"), bStyle.bubbleAssetPath()),
+        TextValues.trimOr(props.getProperty("bubbleColor"), bStyle.bubbleColor()),
         bubbleOpacity,
-        normalize(props.getProperty("bubbleBorderColor"), bStyle.bubbleBorderColor()),
-        normalize(props.getProperty("bubbleSpeakerTextColor"), bStyle.bubbleSpeakerTextColor()),
-        normalize(props.getProperty("bubbleTextColor"), bStyle.bubbleTextColor()),
+        TextValues.trimOr(props.getProperty("bubbleBorderColor"), bStyle.bubbleBorderColor()),
+        TextValues.trimOr(props.getProperty("bubbleSpeakerTextColor"), bStyle.bubbleSpeakerTextColor()),
+        TextValues.trimOr(props.getProperty("bubbleTextColor"), bStyle.bubbleTextColor()),
         bubbleCornerRadius,
         bubbleBorderWidth
     );
@@ -679,7 +680,7 @@ public final class VnUiLayoutLoader {
     Map<String, VnUiActionButtonSpec> unique = new LinkedHashMap<>();
     for (VnUiActionButtonSpec button : buttons) {
       if (button == null) continue;
-      String id = normalize(button.id(), "");
+      String id = TextValues.trimOr(button.id(), "");
       if (id == null || id.isBlank()) continue;
       if (!unique.containsKey(id)) ids.add(id);
       unique.put(id, button);
@@ -984,7 +985,7 @@ public final class VnUiLayoutLoader {
     if (raw == null || raw.isBlank()) return out;
     String[] parts = raw.split(",");
     for (String part : parts) {
-      String value = normalize(part, null);
+      String value = TextValues.trimOr(part, null);
       if (value != null) out.add(value);
     }
     return out;
@@ -1010,7 +1011,7 @@ public final class VnUiLayoutLoader {
     List<VnUiActionButtonSpec> result = new ArrayList<>();
     Set<String> seenIds = new LinkedHashSet<>();
     for (String idRaw : ids) {
-      String id = normalize(idRaw, null);
+      String id = TextValues.trimOr(idRaw, null);
       if (id == null) continue;
       if (!seenIds.add(id)) {
         diagnostics.add("Duplicate textbox button id '" + id + "'; later declaration ignored");
@@ -1019,15 +1020,15 @@ public final class VnUiLayoutLoader {
       String prefix = "textBoxButton." + id + ".";
       VnUiActionButtonSpec base = baseById.get(id);
       if (base == null) base = VnUiActionButtonSpec.defaults(id);
-      String label = normalize(props.getProperty(prefix + "label"), base.label());
-      String action = normalize(props.getProperty(prefix + "action"), base.action());
-      String target = normalize(props.getProperty(prefix + "target"), base.target());
+      String label = TextValues.trimOr(props.getProperty(prefix + "label"), base.label());
+      String action = TextValues.trimOr(props.getProperty(prefix + "action"), base.action());
+      String target = TextValues.trimOr(props.getProperty(prefix + "target"), base.target());
       String inlineTarget = VnUiActionButtonActions.inlineTarget(action);
       if (target == null && inlineTarget != null) {
         target = inlineTarget;
       }
       boolean enabled = parseBoolean(props.getProperty(prefix + "enabled"), base.enabled(), diagnostics, prefix + "enabled");
-      String requestedSpace = normalize(props.getProperty(prefix + "space"), base.coordinateSpace());
+      String requestedSpace = TextValues.trimOr(props.getProperty(prefix + "space"), base.coordinateSpace());
       String coordinateSpace = VnUiActionButtonSpec.normalizeCoordinateSpace(requestedSpace);
       if (requestedSpace != null
           && !"viewport".equalsIgnoreCase(requestedSpace)
@@ -1037,10 +1038,10 @@ public final class VnUiLayoutLoader {
           && diagnostics != null) {
         diagnostics.add("Invalid textbox button space '" + requestedSpace + "' for '" + id + "' (using textbox)");
       }
-      String asset = normalize(props.getProperty(prefix + "asset"), base.assetPath());
-      String hoverAsset = normalize(props.getProperty(prefix + "hoverAsset"), base.hoverAssetPath());
-      String disabledAsset = normalize(props.getProperty(prefix + "disabledAsset"), base.disabledAssetPath());
-      String boundsPoints = normalize(props.getProperty(prefix + "boundsPoints"), base.boundsPoints());
+      String asset = TextValues.trimOr(props.getProperty(prefix + "asset"), base.assetPath());
+      String hoverAsset = TextValues.trimOr(props.getProperty(prefix + "hoverAsset"), base.hoverAssetPath());
+      String disabledAsset = TextValues.trimOr(props.getProperty(prefix + "disabledAsset"), base.disabledAssetPath());
+      String boundsPoints = TextValues.trimOr(props.getProperty(prefix + "boundsPoints"), base.boundsPoints());
       double x = parseDouble(props.getProperty(prefix + "x"), base.x(), diagnostics, prefix + "x");
       double y = parseDouble(props.getProperty(prefix + "y"), base.y(), diagnostics, prefix + "y");
       double width = parseDouble(props.getProperty(prefix + "width"), base.width(), diagnostics, prefix + "width");
@@ -1071,7 +1072,7 @@ public final class VnUiLayoutLoader {
       if (!VnUiActionButtonActions.isSupported(button.action())) {
         diagnostics.add("Textbox button '" + id + "' uses unknown action '" + button.action() + "'");
       }
-      if (VnUiActionButtonActions.requiresTarget(normalizedAction) && normalize(button.target(), "").isBlank()) {
+      if (VnUiActionButtonActions.requiresTarget(normalizedAction) && TextValues.trimOr(button.target(), "").isBlank()) {
         diagnostics.add("Textbox button '" + id + "' uses " + normalizedAction + " without target");
       }
       result.add(button);
@@ -1091,14 +1092,8 @@ public final class VnUiLayoutLoader {
     return new ArrayList<>(ids);
   }
 
-  private static String normalize(String value, String fallback) {
-    if (value == null) return fallback;
-    String trimmed = value.trim();
-    return trimmed.isEmpty() ? fallback : trimmed;
-  }
-
   private static void setOptional(Properties properties, String key, String value) {
-    String normalized = normalize(value, null);
+    String normalized = TextValues.trimOr(value, null);
     if (normalized == null) properties.remove(key);
     else properties.setProperty(key, normalized);
   }

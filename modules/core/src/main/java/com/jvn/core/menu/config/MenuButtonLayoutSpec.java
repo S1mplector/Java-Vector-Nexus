@@ -1,5 +1,6 @@
 package com.jvn.core.menu.config;
 
+import com.jvn.core.text.TextValues;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -47,9 +48,9 @@ public record MenuButtonLayoutSpec(
     Map<String, String> extras
 ) {
   public MenuButtonLayoutSpec {
-    menuId = normalize(menuId, "default");
-    resolution = normalize(resolution, "default");
-    menuType = normalize(menuType, null);
+    menuId = TextValues.trimOr(menuId, "default");
+    resolution = TextValues.trimOr(resolution, "default");
+    menuType = TextValues.trimOr(menuType, null);
     buttons = buttons == null ? List.of() : List.copyOf(buttons);
     extras = extras == null ? Collections.emptyMap()
         : Collections.unmodifiableMap(new LinkedHashMap<>(extras));
@@ -76,16 +77,16 @@ public record MenuButtonLayoutSpec(
       Map<String, String> extras
   ) {
     public ButtonBounds {
-      id = normalize(id, "button");
-      label = normalize(label, null);
-      tag = normalize(tag, null);
+      id = TextValues.trimOr(id, "button");
+      label = TextValues.trimOr(label, null);
+      tag = TextValues.trimOr(tag, null);
       if (boundsX != null && !Double.isFinite(boundsX)) boundsX = null;
       if (boundsY != null && !Double.isFinite(boundsY)) boundsY = null;
       if (boundsW != null && !Double.isFinite(boundsW)) boundsW = null;
       if (boundsH != null && !Double.isFinite(boundsH)) boundsH = null;
-      assetPath = normalize(assetPath, null);
-      hoverAssetPath = normalize(hoverAssetPath, null);
-      disabledAssetPath = normalize(disabledAssetPath, null);
+      assetPath = TextValues.trimOr(assetPath, null);
+      hoverAssetPath = TextValues.trimOr(hoverAssetPath, null);
+      disabledAssetPath = TextValues.trimOr(disabledAssetPath, null);
       extras = extras == null ? Collections.emptyMap()
           : Collections.unmodifiableMap(new LinkedHashMap<>(extras));
     }
@@ -95,21 +96,10 @@ public record MenuButtonLayoutSpec(
       return boundsX != null && boundsY != null && boundsW != null && boundsH != null;
     }
 
-    private static String normalize(String v, String def) {
-      if (v == null) return def;
-      String t = v.trim();
-      return t.isEmpty() ? def : t;
-    }
   }
 
   /** Creates an empty spec for the given menu context. */
   public static MenuButtonLayoutSpec empty(String menuId, String resolution, String menuType) {
     return new MenuButtonLayoutSpec(menuId, resolution, menuType, List.of(), Map.of());
-  }
-
-  private static String normalize(String v, String def) {
-    if (v == null) return def;
-    String t = v.trim();
-    return t.isEmpty() ? def : t;
   }
 }

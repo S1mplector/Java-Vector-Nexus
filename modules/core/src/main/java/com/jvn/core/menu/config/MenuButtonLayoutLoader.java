@@ -2,6 +2,7 @@ package com.jvn.core.menu.config;
 
 import static com.jvn.core.config.ConfigDiagnostics.closestKeyHint;
 
+import com.jvn.core.text.TextValues;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -75,9 +76,9 @@ public final class MenuButtonLayoutLoader {
     }
     warnUnknownKeys(props, diagnostics);
 
-    String menuId = normalize(props.getProperty("menuId"), "default");
-    String resolution = normalize(props.getProperty("resolution"), "default");
-    String menuType = normalize(props.getProperty("menuType"), null);
+    String menuId = TextValues.trimOr(props.getProperty("menuId"), "default");
+    String resolution = TextValues.trimOr(props.getProperty("resolution"), "default");
+    String menuType = TextValues.trimOr(props.getProperty("menuType"), null);
 
     List<String> ids = parseCsv(props.getProperty("button.ids"));
     if (ids.isEmpty()) {
@@ -87,7 +88,7 @@ public final class MenuButtonLayoutLoader {
     List<MenuButtonLayoutSpec.ButtonBounds> buttons = new ArrayList<>();
     Set<String> seenIds = new LinkedHashSet<>();
     for (String rawId : ids) {
-      String id = normalize(rawId, null);
+      String id = TextValues.trimOr(rawId, null);
       if (id == null) continue;
       if (!seenIds.add(id)) {
         diagnostics.add("Duplicate button id '" + id + "'; later declaration ignored");
@@ -95,16 +96,16 @@ public final class MenuButtonLayoutLoader {
       }
       String prefix = "button." + id + ".";
 
-      String label = normalize(props.getProperty(prefix + "label"), null);
-      String tag = normalize(props.getProperty(prefix + "tag"), null);
+      String label = TextValues.trimOr(props.getProperty(prefix + "label"), null);
+      String tag = TextValues.trimOr(props.getProperty(prefix + "tag"), null);
       Double boundsX = parseOptionalDouble(props.getProperty(prefix + "boundsX"), diagnostics, prefix + "boundsX");
       Double boundsY = parseOptionalDouble(props.getProperty(prefix + "boundsY"), diagnostics, prefix + "boundsY");
       Double boundsW = parseOptionalDouble(props.getProperty(prefix + "boundsW"), diagnostics, prefix + "boundsW");
       Double boundsH = parseOptionalDouble(props.getProperty(prefix + "boundsH"), diagnostics, prefix + "boundsH");
       BoundsFields fields = sanitizeBounds(boundsX, boundsY, boundsW, boundsH, diagnostics, id);
-      String asset = normalize(props.getProperty(prefix + "asset"), null);
-      String hoverAsset = normalize(props.getProperty(prefix + "hoverAsset"), null);
-      String disabledAsset = normalize(props.getProperty(prefix + "disabledAsset"), null);
+      String asset = TextValues.trimOr(props.getProperty(prefix + "asset"), null);
+      String hoverAsset = TextValues.trimOr(props.getProperty(prefix + "hoverAsset"), null);
+      String disabledAsset = TextValues.trimOr(props.getProperty(prefix + "disabledAsset"), null);
 
       // Collect per-button extras
       Map<String, String> extras = new LinkedHashMap<>();
@@ -319,12 +320,6 @@ public final class MenuButtonLayoutLoader {
       if (!trimmed.isEmpty()) list.add(trimmed);
     }
     return list;
-  }
-
-  private static String normalize(String v, String def) {
-    if (v == null) return def;
-    String t = v.trim();
-    return t.isEmpty() ? def : t;
   }
 
   private static Double parseOptionalDouble(String raw, List<String> diagnostics, String key) {

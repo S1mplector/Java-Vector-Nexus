@@ -1,5 +1,6 @@
 package com.jvn.core.localization;
 
+import com.jvn.core.text.TextValues;
 import java.util.List;
 
 /**
@@ -12,15 +13,9 @@ public record TranslationEntry(
     List<String> occurrences
 ) {
   public TranslationEntry {
-    key = normalize(key, "");
+    key = TextValues.trimOr(key, "");
     sourceText = sourceText == null ? "" : sourceText;
-    kind = normalize(kind, "text");
+    kind = TextValues.trimOr(kind, "text");
     occurrences = occurrences == null ? List.of() : List.copyOf(occurrences);
-  }
-
-  private static String normalize(String value, String fallback) {
-    if (value == null) return fallback;
-    String trimmed = value.trim();
-    return trimmed.isEmpty() ? fallback : trimmed;
   }
 }

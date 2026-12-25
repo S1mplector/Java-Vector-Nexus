@@ -2,6 +2,7 @@ package com.jvn.core.vn.ui;
 
 import com.jvn.core.assets.AssetCatalog;
 import com.jvn.core.assets.AssetType;
+import com.jvn.core.text.TextValues;
 
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -9,7 +10,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Properties;
 import java.util.Set;
 
@@ -35,7 +35,7 @@ public final class VnReactiveScreenLoader {
 
   public static LoadResult load(AssetCatalog assets, String id) {
     List<String> diagnostics = new ArrayList<>();
-    String screenId = normalize(id, null);
+    String screenId = TextValues.trimOr(id, null);
     if (screenId == null) {
       diagnostics.add("Reactive screen id is blank");
       return new LoadResult(null, diagnostics);
@@ -48,12 +48,12 @@ public final class VnReactiveScreenLoader {
   }
 
   private static VnReactiveScreenSpec parse(String fallbackId, Properties p, List<String> diagnostics, String sourcePath) {
-    String id = normalize(p.getProperty("id"), fallbackId);
+    String id = TextValues.trimOr(p.getProperty("id"), fallbackId);
     double x = parseDouble(p, "x", 0.18, diagnostics, sourcePath);
     double y = parseDouble(p, "y", 0.18, diagnostics, sourcePath);
     double width = parseDoubleAlias(p, "width", "w", 0.64, diagnostics, sourcePath);
     double height = parseDoubleAlias(p, "height", "h", 0.42, diagnostics, sourcePath);
-    boolean callScreen = parseBoolean(p.getProperty("call"), false);
+    boolean callScreen = TextValues.parseBoolean(p.getProperty("call"), false);
     List<VnReactiveScreenSpec.Button> buttons = parseButtons(id, p, diagnostics, sourcePath);
     return new VnReactiveScreenSpec(
         id,
@@ -64,9 +64,9 @@ public final class VnReactiveScreenLoader {
         y,
         width,
         height,
-        parseBoolean(p.getProperty("modal"), callScreen),
-        parseBoolean(p.getProperty("dim"), parseBoolean(p.getProperty("dimBackground"), true)),
-        parseBoolean(p.getProperty("dismiss"), parseBoolean(p.getProperty("dismissOnAdvance"), !callScreen)),
+        TextValues.parseBoolean(p.getProperty("modal"), callScreen),
+        TextValues.parseBoolean(p.getProperty("dim"), TextValues.parseBoolean(p.getProperty("dimBackground"), true)),
+        TextValues.parseBoolean(p.getProperty("dismiss"), TextValues.parseBoolean(p.getProperty("dismissOnAdvance"), !callScreen)),
         callScreen,
         parseLong(p.getProperty("timer"), 0L, diagnostics, sourcePath, "timer"),
         text(p, "timerAction", callScreen ? "return" : "hide"),
@@ -127,7 +127,7 @@ public final class VnReactiveScreenLoader {
     double totalWidth = count * buttonWidth + Math.max(0, count - 1) * gap;
     double startX = Math.max(0.06, (1.0 - totalWidth) * 0.5);
     for (String rawId : ids) {
-      String id = normalize(rawId, null);
+      String id = TextValues.trimOr(rawId, null);
       if (id == null) continue;
       String prefix = "button." + id + ".";
       buttons.add(new VnReactiveScreenSpec.Button(
@@ -135,7 +135,7 @@ public final class VnReactiveScreenLoader {
           text(p, prefix + "label", id),
           text(p, prefix + "action", "noop"),
           text(p, prefix + "target", ""),
-          parseBoolean(p.getProperty(prefix + "enabled"), true),
+          TextValues.parseBoolean(p.getProperty(prefix + "enabled"), true),
           text(p, prefix + "enabledIf", ""),
           text(p, prefix + "visibleIf", ""),
           parseDouble(p, prefix + "x", startX + index * (buttonWidth + gap), diagnostics, sourcePath),
@@ -198,7 +198,7 @@ public final class VnReactiveScreenLoader {
     if (raw == null || raw.isBlank()) return List.of();
     List<String> out = new ArrayList<>();
     for (String part : raw.split(",")) {
-      String value = normalize(part, null);
+      String value = TextValues.trimOr(part, null);
       if (value != null) out.add(value);
     }
     return out;
@@ -246,21 +246,5 @@ public final class VnReactiveScreenLoader {
       diagnostics.add("Invalid integer for '" + key + "' in " + sourcePath + ": " + raw);
       return fallback;
     }
-  }
-
-  private static boolean parseBoolean(String raw, boolean fallback) {
-    if (raw == null || raw.isBlank()) return fallback;
-    String value = raw.trim().toLowerCase(Locale.ROOT);
-    return switch (value) {
-      case "true", "on", "yes", "1" -> true;
-      case "false", "off", "no", "0" -> false;
-      default -> fallback;
-    };
-  }
-
-  private static String normalize(String value, String fallback) {
-    if (value == null) return fallback;
-    String trimmed = value.trim();
-    return trimmed.isEmpty() ? fallback : trimmed;
   }
 }

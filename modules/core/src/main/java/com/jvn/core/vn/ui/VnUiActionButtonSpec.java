@@ -1,6 +1,7 @@
 package com.jvn.core.vn.ui;
 
 import com.jvn.core.math.Scalars;
+import com.jvn.core.text.TextValues;
 
 /**
  * Clickable button hotspot placed on top of VN dialogue UI.
@@ -43,14 +44,14 @@ public record VnUiActionButtonSpec(
   }
 
   public VnUiActionButtonSpec {
-    id = normalize(id, "button");
-    label = normalize(label, id);
-    action = normalize(action, "noop");
-    target = normalize(target, null);
-    assetPath = normalize(assetPath, null);
-    hoverAssetPath = normalize(hoverAssetPath, null);
-    disabledAssetPath = normalize(disabledAssetPath, null);
-    boundsPoints = normalize(boundsPoints, null);
+    id = TextValues.trimOr(id, "button");
+    label = TextValues.trimOr(label, id);
+    action = TextValues.trimOr(action, "noop");
+    target = TextValues.trimOr(target, null);
+    assetPath = TextValues.trimOr(assetPath, null);
+    hoverAssetPath = TextValues.trimOr(hoverAssetPath, null);
+    disabledAssetPath = TextValues.trimOr(disabledAssetPath, null);
+    boundsPoints = TextValues.trimOr(boundsPoints, null);
     coordinateSpace = normalizeCoordinateSpace(coordinateSpace);
     x = Scalars.clamp01(sane(x, 0.0));
     y = Scalars.clamp01(sane(y, 0.0));
@@ -61,7 +62,7 @@ public record VnUiActionButtonSpec(
   }
 
   public static VnUiActionButtonSpec defaults(String id) {
-    String safe = normalize(id, "button");
+    String safe = TextValues.trimOr(id, "button");
     return new VnUiActionButtonSpec(
         safe,
         safe,
@@ -85,17 +86,11 @@ public record VnUiActionButtonSpec(
   }
 
   public static String normalizeCoordinateSpace(String value) {
-    String normalized = normalize(value, "textbox");
+    String normalized = TextValues.trimOr(value, "textbox");
     if (normalized == null) return "textbox";
     String lower = normalized.trim().toLowerCase();
     if ("viewport".equals(lower) || "screen".equals(lower) || "global".equals(lower)) return "viewport";
     return "textbox";
-  }
-
-  private static String normalize(String value, String def) {
-    if (value == null) return def;
-    String t = value.trim();
-    return t.isEmpty() ? def : t;
   }
 
   private static double sane(double value, double def) {

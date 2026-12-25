@@ -18,6 +18,7 @@ import java.util.Set;
 import com.jvn.core.assets.AssetCatalog;
 import com.jvn.core.assets.AssetType;
 import com.jvn.core.math.Scalars;
+import com.jvn.core.text.TextValues;
 
 public final class MenuProfileLoader {
   private static final String[] REGISTRY_PATHS = new String[] {
@@ -130,7 +131,7 @@ public final class MenuProfileLoader {
   public static List<String> validateLayout(Properties properties, String sourceName) {
     List<String> diagnostics = new ArrayList<>();
     parseLayout("editor", properties == null ? new Properties() : properties,
-        MenuProfile.defaultLayout(), diagnostics, normalize(sourceName, "layout source"));
+        MenuProfile.defaultLayout(), diagnostics, TextValues.trimOr(sourceName, "layout source"));
     return List.copyOf(diagnostics);
   }
 
@@ -138,7 +139,7 @@ public final class MenuProfileLoader {
   public static List<String> validateStyle(Properties properties, String sourceName) {
     List<String> diagnostics = new ArrayList<>();
     parseStyle("editor", properties == null ? new Properties() : properties,
-        MenuProfile.defaultStyle(), diagnostics, normalize(sourceName, "style source"));
+        MenuProfile.defaultStyle(), diagnostics, TextValues.trimOr(sourceName, "style source"));
     return List.copyOf(diagnostics);
   }
 
@@ -146,7 +147,7 @@ public final class MenuProfileLoader {
   public static List<String> validateScreen(Properties properties, String sourceName) {
     List<String> diagnostics = new ArrayList<>();
     parseScreen("editor", properties == null ? new Properties() : properties,
-        MenuProfile.defaultMainScreen(), diagnostics, normalize(sourceName, "menu source"));
+        MenuProfile.defaultMainScreen(), diagnostics, TextValues.trimOr(sourceName, "menu source"));
     return List.copyOf(diagnostics);
   }
 
@@ -179,7 +180,7 @@ public final class MenuProfileLoader {
     LoadedProperties registryLoad = loadFirstProperties(assets, diagnostics, "menu registry", REGISTRY_PATHS);
     Properties registry = registryLoad == null ? null : registryLoad.properties();
     if (registry != null) {
-      String configuredDefault = normalize(registry.getProperty("defaultMenu", registry.getProperty("defaultScreen")), null);
+      String configuredDefault = TextValues.trimOr(registry.getProperty("defaultMenu", registry.getProperty("defaultScreen")), null);
       if (configuredDefault != null) defaultScreen = configuredDefault;
     }
 
@@ -234,7 +235,7 @@ public final class MenuProfileLoader {
       Set<String> visiting,
       List<String> diagnostics
   ) {
-    String key = normalize(id, null);
+    String key = TextValues.trimOr(id, null);
     if (key == null) return resolved.getOrDefault("default", MenuProfile.defaultLayout());
     if (resolved.containsKey(key)) return resolved.get(key);
     if (!visiting.add(key)) {
@@ -246,7 +247,7 @@ public final class MenuProfileLoader {
     LoadedProperties loaded = loadFirstProperties(assets, diagnostics, "layout '" + key + "'", layoutPaths(key));
     if (loaded != null) {
       Properties p = loaded.properties();
-      String parent = normalize(p.getProperty("extends"), null);
+      String parent = TextValues.trimOr(p.getProperty("extends"), null);
       if (parent != null && !parent.equalsIgnoreCase(key)) {
         MenuLayoutSpec parentLayout = resolveLayout(parent, assets, defaults, resolved, visiting, diagnostics);
         if (parentLayout != null) {
@@ -271,7 +272,7 @@ public final class MenuProfileLoader {
       Set<String> visiting,
       List<String> diagnostics
   ) {
-    String key = normalize(id, null);
+    String key = TextValues.trimOr(id, null);
     if (key == null) return resolved.getOrDefault("default", MenuProfile.defaultStyle());
     if (resolved.containsKey(key)) return resolved.get(key);
     if (!visiting.add(key)) {
@@ -283,7 +284,7 @@ public final class MenuProfileLoader {
     LoadedProperties loaded = loadFirstProperties(assets, diagnostics, "style '" + key + "'", stylePaths(key));
     if (loaded != null) {
       Properties p = loaded.properties();
-      String parent = normalize(p.getProperty("extends"), null);
+      String parent = TextValues.trimOr(p.getProperty("extends"), null);
       if (parent != null && !parent.equalsIgnoreCase(key)) {
         MenuStyleSpec parentStyle = resolveStyle(parent, assets, defaults, resolved, visiting, diagnostics);
         if (parentStyle != null) {
@@ -308,7 +309,7 @@ public final class MenuProfileLoader {
       Set<String> visiting,
       List<String> diagnostics
   ) {
-    String key = normalize(id, null);
+    String key = TextValues.trimOr(id, null);
     if (key == null) return resolved.get("main");
     if (resolved.containsKey(key)) return resolved.get(key);
     if (!visiting.add(key)) {
@@ -327,7 +328,7 @@ public final class MenuProfileLoader {
 
     if (loaded != null) {
       Properties p = loaded.properties();
-      String parent = normalize(p.getProperty("extends"), null);
+      String parent = TextValues.trimOr(p.getProperty("extends"), null);
       if (parent != null && !parent.equalsIgnoreCase(key)) {
         MenuScreenSpec parentScreen = resolveScreen(parent, assets, defaults, resolved, visiting, diagnostics);
         if (parentScreen != null) {
@@ -377,7 +378,7 @@ public final class MenuProfileLoader {
       listWidthFactor = clamped;
     }
 
-    String textAlign = normalize(p.getProperty("textAlign"), base.textAlign());
+    String textAlign = TextValues.trimOr(p.getProperty("textAlign"), base.textAlign());
     if (!isKnownAlign(textAlign)) {
       diagnostics.add("Invalid value for 'textAlign' in " + sourcePath + ": '" + textAlign
           + "' (expected left/center/right; using " + base.textAlign() + ")");
@@ -410,13 +411,13 @@ public final class MenuProfileLoader {
     Double listXCenter = parseOptionalDouble(p.getProperty("listXCenter"), base.listXCenter(), diagnostics, sourcePath, "listXCenter");
     Double titleX = parseOptionalDouble(p.getProperty("titleX"), base.titleX(), diagnostics, sourcePath, "titleX");
     Integer maxVisibleItems = parseOptionalPositiveInt(p.getProperty("maxVisibleItems"), base.maxVisibleItems(), diagnostics, sourcePath, "maxVisibleItems");
-    String titleAlign = normalize(p.getProperty("titleAlign"), base.titleAlign());
+    String titleAlign = TextValues.trimOr(p.getProperty("titleAlign"), base.titleAlign());
     if (!isKnownAlign(titleAlign)) {
       diagnostics.add("Invalid value for 'titleAlign' in " + sourcePath + ": '" + titleAlign
           + "' (expected left/center/right; using " + base.titleAlign() + ")");
       titleAlign = base.titleAlign();
     }
-    String hintsAlign = normalize(p.getProperty("hintsAlign"), base.hintsAlign());
+    String hintsAlign = TextValues.trimOr(p.getProperty("hintsAlign"), base.hintsAlign());
     if (!isKnownAlign(hintsAlign)) {
       diagnostics.add("Invalid value for 'hintsAlign' in " + sourcePath + ": '" + hintsAlign
           + "' (expected left/center/right; using " + base.hintsAlign() + ")");
@@ -458,44 +459,44 @@ public final class MenuProfileLoader {
     return new MenuStyleSpec(
         id,
         // Item colors
-        normalize(p.getProperty("itemColor"), base.itemColor()),
-        normalize(p.getProperty("itemSelectedColor"), base.itemSelectedColor()),
-        normalize(p.getProperty("itemHoverColor"), base.itemHoverColor()),
-        normalize(p.getProperty("itemDisabledColor"), base.itemDisabledColor()),
+        TextValues.trimOr(p.getProperty("itemColor"), base.itemColor()),
+        TextValues.trimOr(p.getProperty("itemSelectedColor"), base.itemSelectedColor()),
+        TextValues.trimOr(p.getProperty("itemHoverColor"), base.itemHoverColor()),
+        TextValues.trimOr(p.getProperty("itemDisabledColor"), base.itemDisabledColor()),
         // Prefixes
         normalizePrefix(p.getProperty("itemPrefix"), base.itemPrefix()),
         normalizePrefix(p.getProperty("itemSelectedPrefix"), base.itemSelectedPrefix()),
         normalizePrefix(p.getProperty("itemDisabledPrefix"), base.itemDisabledPrefix()),
         // Font
-        normalize(p.getProperty("itemFontFamily"), base.itemFontFamily()),
-        normalize(p.getProperty("itemFontWeight"), base.itemFontWeight()),
+        TextValues.trimOr(p.getProperty("itemFontFamily"), base.itemFontFamily()),
+        TextValues.trimOr(p.getProperty("itemFontWeight"), base.itemFontWeight()),
         parseOptionalPositiveInt(p.getProperty("itemFontSize"), base.itemFontSize(), diagnostics, sourcePath, "itemFontSize"),
         // Text effects
-        normalize(p.getProperty("itemShadowColor"), base.itemShadowColor()),
+        TextValues.trimOr(p.getProperty("itemShadowColor"), base.itemShadowColor()),
         parseOptionalDouble(p.getProperty("itemShadowOffsetX"), base.itemShadowOffsetX(), diagnostics, sourcePath, "itemShadowOffsetX"),
         parseOptionalDouble(p.getProperty("itemShadowOffsetY"), base.itemShadowOffsetY(), diagnostics, sourcePath, "itemShadowOffsetY"),
         itemOpacity,
         // Button skins
-        normalize(p.getProperty("buttonAsset"), base.buttonAssetPath()),
-        normalize(p.getProperty("buttonSelectedAsset"), base.buttonSelectedAssetPath()),
-        normalize(p.getProperty("buttonHoverAsset"), base.buttonHoverAssetPath()),
-        normalize(p.getProperty("buttonDisabledAsset"), base.buttonDisabledAssetPath()),
+        TextValues.trimOr(p.getProperty("buttonAsset"), base.buttonAssetPath()),
+        TextValues.trimOr(p.getProperty("buttonSelectedAsset"), base.buttonSelectedAssetPath()),
+        TextValues.trimOr(p.getProperty("buttonHoverAsset"), base.buttonHoverAssetPath()),
+        TextValues.trimOr(p.getProperty("buttonDisabledAsset"), base.buttonDisabledAssetPath()),
         parseOptionalDouble(p.getProperty("buttonTextPaddingX"), base.buttonTextPaddingX(), diagnostics, sourcePath, "buttonTextPaddingX"),
         parseOptionalDouble(p.getProperty("buttonTextPaddingY"), base.buttonTextPaddingY(), diagnostics, sourcePath, "buttonTextPaddingY"),
         // Title styling
-        normalize(p.getProperty("titleColor"), base.titleColor()),
-        normalize(p.getProperty("titleFontFamily"), base.titleFontFamily()),
-        normalize(p.getProperty("titleFontWeight"), base.titleFontWeight()),
+        TextValues.trimOr(p.getProperty("titleColor"), base.titleColor()),
+        TextValues.trimOr(p.getProperty("titleFontFamily"), base.titleFontFamily()),
+        TextValues.trimOr(p.getProperty("titleFontWeight"), base.titleFontWeight()),
         parseOptionalPositiveInt(p.getProperty("titleFontSize"), base.titleFontSize(), diagnostics, sourcePath, "titleFontSize"),
-        normalize(p.getProperty("titleShadowColor"), base.titleShadowColor()),
+        TextValues.trimOr(p.getProperty("titleShadowColor"), base.titleShadowColor()),
         // Hints styling
-        normalize(p.getProperty("hintsColor"), base.hintsColor()),
-        normalize(p.getProperty("hintsFontFamily"), base.hintsFontFamily()),
-        normalize(p.getProperty("hintsFontWeight"), base.hintsFontWeight()),
+        TextValues.trimOr(p.getProperty("hintsColor"), base.hintsColor()),
+        TextValues.trimOr(p.getProperty("hintsFontFamily"), base.hintsFontFamily()),
+        TextValues.trimOr(p.getProperty("hintsFontWeight"), base.hintsFontWeight()),
         parseOptionalPositiveInt(p.getProperty("hintsFontSize"), base.hintsFontSize(), diagnostics, sourcePath, "hintsFontSize"),
         // Background
-        normalize(p.getProperty("backgroundAsset"), base.backgroundAssetPath()),
-        normalize(p.getProperty("backgroundColor"), base.backgroundColor()),
+        TextValues.trimOr(p.getProperty("backgroundAsset"), base.backgroundAssetPath()),
+        TextValues.trimOr(p.getProperty("backgroundColor"), base.backgroundColor()),
         backgroundOpacity
     );
   }
@@ -508,8 +509,8 @@ public final class MenuProfileLoader {
     String titleText = configuredText(p, "titleText", base == null ? null : base.titleText());
     String subtitleText = configuredText(p, "subtitleText", base == null ? null : base.subtitleText());
     String hintsText = configuredText(p, "hintsText", base == null ? null : base.hintsText());
-    String layoutId = normalize(p.getProperty("layout", p.getProperty("layoutId")), base == null ? "default" : base.layoutId());
-    String defaultStyleId = normalize(p.getProperty("defaultItemStyle"), base == null ? "default" : base.defaultStyleId());
+    String layoutId = TextValues.trimOr(p.getProperty("layout", p.getProperty("layoutId")), base == null ? "default" : base.layoutId());
+    String defaultStyleId = TextValues.trimOr(p.getProperty("defaultItemStyle"), base == null ? "default" : base.defaultStyleId());
     boolean wrapSelection = parseBoolean(p.getProperty("wrapSelection"), base == null || base.wrapSelection(), diagnostics, sourcePath, "wrapSelection");
 
     List<String> itemIds = parseCsv(p.getProperty("items"));
@@ -528,7 +529,7 @@ public final class MenuProfileLoader {
     List<MenuItemSpec> items = new ArrayList<>();
     Set<String> seenIds = new LinkedHashSet<>();
     for (String itemId : itemIds) {
-      String idNorm = normalize(itemId, null);
+      String idNorm = TextValues.trimOr(itemId, null);
       if (idNorm == null) continue;
       if (!seenIds.add(idNorm)) {
         diagnostics.add("Duplicate item id '" + idNorm + "' in " + sourcePath + "; later declaration ignored");
@@ -537,14 +538,14 @@ public final class MenuProfileLoader {
       String itemPrefix = "item." + idNorm + ".";
       MenuItemSpec bi = baseItems.get(idNorm);
       String label = configuredText(p, itemPrefix + "label", bi == null ? null : bi.label());
-      String styleId = normalize(p.getProperty(itemPrefix + "style"), bi == null ? defaultStyleId : bi.styleId());
-      String icon = normalize(p.getProperty(itemPrefix + "icon"), bi == null ? null : bi.iconPath());
+      String styleId = TextValues.trimOr(p.getProperty(itemPrefix + "style"), bi == null ? defaultStyleId : bi.styleId());
+      String icon = TextValues.trimOr(p.getProperty(itemPrefix + "icon"), bi == null ? null : bi.iconPath());
       boolean enabled = parseBoolean(p.getProperty(itemPrefix + "enabled"), bi == null || bi.enabled(), diagnostics, sourcePath, itemPrefix + "enabled");
-      String actionRaw = normalize(p.getProperty(itemPrefix + "action"), bi == null ? null : bi.action().type().name());
-      String targetRaw = normalize(p.getProperty(itemPrefix + "target"), bi == null ? null : bi.action().target());
-      String buttonAsset = normalize(p.getProperty(itemPrefix + "bgAsset"), bi == null ? null : bi.buttonAssetPath());
-      String buttonSelectedAsset = normalize(p.getProperty(itemPrefix + "bgSelectedAsset"), bi == null ? null : bi.buttonSelectedAssetPath());
-      String buttonDisabledAsset = normalize(p.getProperty(itemPrefix + "bgDisabledAsset"), bi == null ? null : bi.buttonDisabledAssetPath());
+      String actionRaw = TextValues.trimOr(p.getProperty(itemPrefix + "action"), bi == null ? null : bi.action().type().name());
+      String targetRaw = TextValues.trimOr(p.getProperty(itemPrefix + "target"), bi == null ? null : bi.action().target());
+      String buttonAsset = TextValues.trimOr(p.getProperty(itemPrefix + "bgAsset"), bi == null ? null : bi.buttonAssetPath());
+      String buttonSelectedAsset = TextValues.trimOr(p.getProperty(itemPrefix + "bgSelectedAsset"), bi == null ? null : bi.buttonSelectedAssetPath());
+      String buttonDisabledAsset = TextValues.trimOr(p.getProperty(itemPrefix + "bgDisabledAsset"), bi == null ? null : bi.buttonDisabledAssetPath());
       Double boundsX = parseOptionalDouble(p.getProperty(itemPrefix + "boundsX"), bi == null ? null : bi.boundsX(), diagnostics, sourcePath, itemPrefix + "boundsX");
       Double boundsY = parseOptionalDouble(p.getProperty(itemPrefix + "boundsY"), bi == null ? null : bi.boundsY(), diagnostics, sourcePath, itemPrefix + "boundsY");
       Double boundsWidth = parseOptionalDouble(p.getProperty(itemPrefix + "boundsWidth"), bi == null ? null : bi.boundsWidth(), diagnostics, sourcePath, itemPrefix + "boundsWidth");
@@ -557,11 +558,11 @@ public final class MenuProfileLoader {
           sourcePath,
           itemPrefix + "slotPreviewEnabled"
       );
-      String slotPreviewPlaceholderAsset = normalize(
+      String slotPreviewPlaceholderAsset = TextValues.trimOr(
           p.getProperty(itemPrefix + "slotPreviewPlaceholderAsset"),
           bi == null ? null : bi.slotPreviewPlaceholderAssetPath()
       );
-      String slotPreviewFrameAsset = normalize(
+      String slotPreviewFrameAsset = TextValues.trimOr(
           p.getProperty(itemPrefix + "slotPreviewFrameAsset"),
           bi == null ? null : bi.slotPreviewFrameAssetPath()
       );
@@ -603,8 +604,8 @@ public final class MenuProfileLoader {
           "Item '" + idNorm + "' slot preview");
       MenuActionSpec action = parseActionWithDiagnostics(actionRaw, targetRaw, diagnostics, sourcePath, itemPrefix + "action");
       Map<String, String> extras = collectItemExtras(p, itemPrefix, bi);
-      String itemFontFamily = normalize(p.getProperty(itemPrefix + "fontFamily"), bi == null ? null : bi.fontFamily());
-      String itemFontWeight = normalize(p.getProperty(itemPrefix + "fontWeight"), bi == null ? null : bi.fontWeight());
+      String itemFontFamily = TextValues.trimOr(p.getProperty(itemPrefix + "fontFamily"), bi == null ? null : bi.fontFamily());
+      String itemFontWeight = TextValues.trimOr(p.getProperty(itemPrefix + "fontWeight"), bi == null ? null : bi.fontWeight());
       Integer itemFontSize = parseOptionalPositiveInt(p.getProperty(itemPrefix + "fontSize"), bi == null ? null : bi.fontSize(), diagnostics, sourcePath, itemPrefix + "fontSize");
       items.add(new MenuItemSpec(
           idNorm,
@@ -634,7 +635,7 @@ public final class MenuProfileLoader {
       ));
     }
 
-    String backgroundAsset = normalize(p.getProperty("backgroundAsset"), base == null ? null : base.backgroundAsset());
+    String backgroundAsset = TextValues.trimOr(p.getProperty("backgroundAsset"), base == null ? null : base.backgroundAsset());
 
     return new MenuScreenSpec(id, titleText, subtitleText, hintsText, layoutId, defaultStyleId, wrapSelection, items, backgroundAsset);
   }
@@ -647,11 +648,11 @@ public final class MenuProfileLoader {
       String property
   ) {
     String action = rawAction == null ? "" : rawAction.trim();
-    String target = normalize(rawTarget, null);
+    String target = TextValues.trimOr(rawTarget, null);
     if (!action.isEmpty()) {
       int colon = action.indexOf(':');
       if (colon > 0 && colon < action.length() - 1) {
-        String inlineTarget = normalize(action.substring(colon + 1), null);
+        String inlineTarget = TextValues.trimOr(action.substring(colon + 1), null);
         action = action.substring(0, colon).trim();
         // Keep explicit/inherited target when present; otherwise use inline target.
         if (target == null || target.isBlank()) {
@@ -789,7 +790,7 @@ public final class MenuProfileLoader {
   }
 
   private static boolean isSlotTemplateItemId(String itemId) {
-    String id = normalize(itemId, "").toLowerCase();
+    String id = TextValues.trimOr(itemId, "").toLowerCase();
     return "save_slot".equals(id) || "slot".equals(id) || "entry".equals(id) || "new_slot".equals(id) || "new_save".equals(id) || "new".equals(id);
   }
 
@@ -846,7 +847,7 @@ public final class MenuProfileLoader {
       List<String> entries = assets.list(directory);
       if (entries == null) return ids;
       for (String entry : entries) {
-        String name = normalize(entry, null);
+        String name = TextValues.trimOr(entry, null);
         if (name == null) continue;
         for (String suffix : suffixes) {
           if (suffix == null || suffix.isBlank()) continue;
@@ -952,12 +953,6 @@ public final class MenuProfileLoader {
       if (!t.isEmpty()) out.add(t);
     }
     return out;
-  }
-
-  private static String normalize(String v, String def) {
-    if (v == null) return def;
-    String t = v.trim();
-    return t.isEmpty() ? def : t;
   }
 
   private static String normalizePrefix(String v, String def) {
