@@ -46,6 +46,8 @@ import java.util.stream.Stream;
 
 import javax.imageio.ImageIO;
 
+import com.jvn.core.math.Scalars;
+import com.jvn.core.text.TextValues;
 import com.jvn.core.vn.ui.VnUiLayoutLoader;
 import com.jvn.core.vn.ui.VnUiStyleSpec;
 
@@ -920,7 +922,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     filterField.setText(persisted.getProperty("global.filter", ""));
     characterAssetsOnlyScan.setSelected(parseBoolean(persisted.getProperty("global.charactersOnly"), true));
     sidebarDividerPosition = clampSidebarDivider(
-        parseDouble(persisted.getProperty("global.sidebarDivider"), DEFAULT_SIDEBAR_DIVIDER),
+        TextValues.parseFiniteDouble(persisted.getProperty("global.sidebarDivider"), DEFAULT_SIDEBAR_DIVIDER),
         DEFAULT_SIDEBAR_DIVIDER);
     sidebarCollapsed = parseBoolean(persisted.getProperty("global.sidebarCollapsed"), false);
     applyingState = false;
@@ -2517,15 +2519,15 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     double crop = cropSlider.getValue() / 100.0;
     double zoom = zoomSlider.getValue() / 100.0;
     if (zoom < 0.1) zoom = 0.1;
-    crop = clamp(crop, 0.2, 1.0);
+    crop = Scalars.clampPreferMin(crop, 0.2, 1.0);
 
-    double srcW = clamp((maxW * crop) / zoom, 1, maxW);
-    double srcH = clamp((maxH * crop) / zoom, 1, maxH);
+    double srcW = Scalars.clampPreferMin((maxW * crop) / zoom, 1, maxW);
+    double srcH = Scalars.clampPreferMin((maxH * crop) / zoom, 1, maxH);
 
     double centerX = focusX * maxW;
     double centerY = focusY * maxH;
-    double srcX = clamp(centerX - srcW * 0.5, 0, maxW - srcW);
-    double srcY = clamp(centerY - srcH * 0.5, 0, maxH - srcH);
+    double srcX = Scalars.clampPreferMin(centerX - srcW * 0.5, 0, maxW - srcW);
+    double srcY = Scalars.clampPreferMin(centerY - srcH * 0.5, 0, maxH - srcH);
 
     double fit = Math.min(canvasWidth / srcW, canvasHeight / srcH);
     double destW = srcW * fit;
@@ -2641,20 +2643,20 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
 
     double minZoom = zoomSlider.getMin() / 100.0;
     double maxZoom = zoomSlider.getMax() / 100.0;
-    double currentZoom = clamp(zoomSlider.getValue() / 100.0, minZoom, maxZoom);
+    double currentZoom = Scalars.clampPreferMin(zoomSlider.getValue() / 100.0, minZoom, maxZoom);
     double nextZoom = zoomFromScroll(currentZoom, deltaY, minZoom, maxZoom);
     if (Math.abs(nextZoom - currentZoom) < 0.000001) return false;
 
-    double px = clamp(canvasX, frame.destX(), frame.destX() + frame.destW());
-    double py = clamp(canvasY, frame.destY(), frame.destY() + frame.destH());
+    double px = Scalars.clampPreferMin(canvasX, frame.destX(), frame.destX() + frame.destW());
+    double py = Scalars.clampPreferMin(canvasY, frame.destY(), frame.destY() + frame.destH());
     double ratioX = frame.destW() <= 0 ? 0.5 : (px - frame.destX()) / frame.destW();
     double ratioY = frame.destH() <= 0 ? 0.5 : (py - frame.destY()) / frame.destH();
 
     double anchorX = frame.srcX() + ratioX * frame.srcW();
     double anchorY = frame.srcY() + ratioY * frame.srcH();
-    double crop = clamp(cropSlider.getValue() / 100.0, 0.2, 1.0);
-    double newSrcW = clamp((frame.maxW() * crop) / nextZoom, 1.0, frame.maxW());
-    double newSrcH = clamp((frame.maxH() * crop) / nextZoom, 1.0, frame.maxH());
+    double crop = Scalars.clampPreferMin(cropSlider.getValue() / 100.0, 0.2, 1.0);
+    double newSrcW = Scalars.clampPreferMin((frame.maxW() * crop) / nextZoom, 1.0, frame.maxW());
+    double newSrcH = Scalars.clampPreferMin((frame.maxH() * crop) / nextZoom, 1.0, frame.maxH());
 
     double nextFocusX = anchoredFocus(anchorX, ratioX, newSrcW, frame.maxW());
     double nextFocusY = anchoredFocus(anchorY, ratioY, newSrcH, frame.maxH());
@@ -2662,11 +2664,11 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
   }
 
   private boolean setViewportState(double focusX, double focusY, Double zoomPercent) {
-    double clampedFocusX = clamp(focusX, 0.0, 1.0) * 100.0;
-    double clampedFocusY = clamp(focusY, 0.0, 1.0) * 100.0;
+    double clampedFocusX = Scalars.clampPreferMin(focusX, 0.0, 1.0) * 100.0;
+    double clampedFocusY = Scalars.clampPreferMin(focusY, 0.0, 1.0) * 100.0;
     double clampedZoom = zoomPercent == null
         ? zoomSlider.getValue()
-        : clamp(zoomPercent, zoomSlider.getMin(), zoomSlider.getMax());
+        : Scalars.clampPreferMin(zoomPercent, zoomSlider.getMin(), zoomSlider.getMax());
 
     boolean changed = false;
     applyingState = true;
@@ -2706,23 +2708,23 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
   }
 
   static double draggedFocus(double currentFocus, double deltaPixels, double srcSpan, double destSpan, double maxSpan) {
-    if (!(destSpan > 0) || !(maxSpan > 0)) return clamp(currentFocus, 0.0, 1.0);
+    if (!(destSpan > 0) || !(maxSpan > 0)) return Scalars.clampPreferMin(currentFocus, 0.0, 1.0);
     double sourceDelta = deltaPixels * (srcSpan / destSpan);
-    return clamp(currentFocus - (sourceDelta / maxSpan), 0.0, 1.0);
+    return Scalars.clampPreferMin(currentFocus - (sourceDelta / maxSpan), 0.0, 1.0);
   }
 
   static double anchoredFocus(double anchorSource, double anchorRatio, double srcSpan, double maxSpan) {
     if (!(maxSpan > 0)) return 0.5;
-    double ratio = clamp(anchorRatio, 0.0, 1.0);
-    double span = clamp(srcSpan, 1.0, maxSpan);
-    double start = clamp(anchorSource - ratio * span, 0.0, Math.max(0.0, maxSpan - span));
-    return clamp((start + span * 0.5) / maxSpan, 0.0, 1.0);
+    double ratio = Scalars.clampPreferMin(anchorRatio, 0.0, 1.0);
+    double span = Scalars.clampPreferMin(srcSpan, 1.0, maxSpan);
+    double start = Scalars.clampPreferMin(anchorSource - ratio * span, 0.0, Math.max(0.0, maxSpan - span));
+    return Scalars.clampPreferMin((start + span * 0.5) / maxSpan, 0.0, 1.0);
   }
 
   static double zoomFromScroll(double currentZoom, double deltaY, double minZoom, double maxZoom) {
     double base = currentZoom > 0 ? currentZoom : minZoom;
     double scaled = base * Math.pow(1.12, deltaY / 40.0);
-    return clamp(scaled, minZoom, maxZoom);
+    return Scalars.clampPreferMin(scaled, minZoom, maxZoom);
   }
 
   private void updateViewportControlState() {
@@ -3999,10 +4001,10 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
       customExportNameCheck.setSelected(parseBoolean(persisted.getProperty(prefix + "exportCustomName"), false));
       exportNameField.setText(persisted.getProperty(prefix + "exportName", ""));
 
-      focusXSlider.setValue(parseDouble(persisted.getProperty(prefix + "focusX"), focusXSlider.getValue()));
-      focusYSlider.setValue(parseDouble(persisted.getProperty(prefix + "focusY"), focusYSlider.getValue()));
-      cropSlider.setValue(parseDouble(persisted.getProperty(prefix + "crop"), cropSlider.getValue()));
-      zoomSlider.setValue(parseDouble(persisted.getProperty(prefix + "zoom"), zoomSlider.getValue()));
+      focusXSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "focusX"), focusXSlider.getValue()));
+      focusYSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "focusY"), focusYSlider.getValue()));
+      cropSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "crop"), cropSlider.getValue()));
+      zoomSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "zoom"), zoomSlider.getValue()));
 
       List<String> restoredOrder = decodeCsv(persisted.getProperty(prefix + "groupOrder", ""));
       if (!restoredOrder.isEmpty()) {
@@ -4107,12 +4109,12 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     try {
       VnUiStyleSpec style = VnUiLayoutLoader.loadFromProjectRootWithDiagnostics(projectRoot).style();
       if (style == null) return;
-      gameCharacterHeightFactor = clamp(
+      gameCharacterHeightFactor = Scalars.clampPreferMin(
           style.characterHeightFactor() == null ? DEFAULT_CHARACTER_HEIGHT_FACTOR : style.characterHeightFactor(),
           0.1,
           3.0
       );
-      gameCharacterBaselineY = clamp(
+      gameCharacterBaselineY = Scalars.clampPreferMin(
           style.characterBaselineY() == null ? DEFAULT_CHARACTER_BASELINE_Y : style.characterBaselineY(),
           -0.5,
           2.0
@@ -4209,16 +4211,6 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     if ("true".equals(v) || "1".equals(v) || "yes".equals(v) || "y".equals(v)) return true;
     if ("false".equals(v) || "0".equals(v) || "no".equals(v) || "n".equals(v)) return false;
     return fallback;
-  }
-
-  private static double parseDouble(String raw, double fallback) {
-    if (raw == null || raw.isBlank()) return fallback;
-    try {
-      double parsed = Double.parseDouble(raw.trim());
-      return Double.isFinite(parsed) ? parsed : fallback;
-    } catch (NumberFormatException ex) {
-      return fallback;
-    }
   }
 
   private void copy(String text) {
@@ -4636,10 +4628,6 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     return row;
   }
 
-  private static double clamp(double v, double min, double max) {
-    return Math.max(min, Math.min(max, v));
-  }
-
   private static void drawCheckerBackground(GraphicsContext g, double w, double h) {
     double size = 18.0;
     Color c1 = Color.web("#171d28");
@@ -5034,5 +5022,4 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     String label = "";
     String layerId = "";
   }
-
 }

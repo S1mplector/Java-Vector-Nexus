@@ -31,7 +31,9 @@ import java.util.stream.Stream;
 
 import javax.imageio.ImageIO;
 
+import com.jvn.core.math.Scalars;
 import com.jvn.core.scene2d.Sprite2D;
+import com.jvn.core.text.TextValues;
 import com.jvn.core.vn.CharacterPosition;
 import com.jvn.core.vn.stage.VnStagePreset;
 import com.jvn.core.vn.stage.VnCasterSegmentation;
@@ -896,7 +898,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     double w = previewCanvas.getWidth();
     double h = previewCanvas.getHeight();
     double spriteHeight = h * 0.85 * subject.scale();
-    zoom = clamp(spriteHeight / image.getHeight(), 0.01, 8.0);
+    zoom = Scalars.clampPreferMin(spriteHeight / image.getHeight(), 0.01, 8.0);
     double drawWidth = image.getWidth() * zoom;
     double drawHeight = image.getHeight() * zoom;
     double x = subject.position().computeScreenX(w, drawWidth);
@@ -1651,7 +1653,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   private void applyPersistedSelections() {
     applyingState = true;
     try {
-      int inspectorIndex = (int) parseDouble(persisted.getProperty("global.inspectorTab"), 0);
+      int inspectorIndex = (int) TextValues.parseFiniteDouble(persisted.getProperty("global.inspectorTab"), 0);
       inspector.getSelectionModel().select(Math.clamp(inspectorIndex, 0, inspector.getTabs().size() - 1));
       filterField.setText(persisted.getProperty("global.filter", ""));
       String scope = normalize(persisted.getProperty("global.assetScope", ASSET_SCOPE_CHARACTER_ASSETS_AND_PRESETS));
@@ -1683,25 +1685,25 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       exportNameField.setText(persisted.getProperty("global.exportName", ""));
 
       tintColorPicker.setValue(parseColor(persisted.getProperty("global.tintColor"), Color.WHITE));
-      tintStrengthSlider.setValue(parseDouble(persisted.getProperty("global.tintStrength"), 30.0));
-      saturationSlider.setValue(parseDouble(persisted.getProperty("global.saturation"), 0.0));
-      contrastSlider.setValue(parseDouble(persisted.getProperty("global.contrast"), 0.0));
+      tintStrengthSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty("global.tintStrength"), 30.0));
+      saturationSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty("global.saturation"), 0.0));
+      contrastSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty("global.contrast"), 0.0));
       bgTintColorPicker.setValue(parseColor(persisted.getProperty("global.bgTintColor"), Color.WHITE));
-      bgTintStrengthSlider.setValue(parseDouble(persisted.getProperty("global.bgTintStrength"), 0.0));
-      bgSaturationSlider.setValue(parseDouble(persisted.getProperty("global.bgSaturation"), 0.0));
-      bgContrastSlider.setValue(parseDouble(persisted.getProperty("global.bgContrast"), 0.0));
-      bgExposureSlider.setValue(parseDouble(persisted.getProperty("global.bgExposure"), 0));
+      bgTintStrengthSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty("global.bgTintStrength"), 0.0));
+      bgSaturationSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty("global.bgSaturation"), 0.0));
+      bgContrastSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty("global.bgContrast"), 0.0));
+      bgExposureSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty("global.bgExposure"), 0));
       bgTintBlendModeBox.getSelectionModel().select(canonicalBlendMode(persisted.getProperty("global.bgTintBlend"), "Normal"));
       bgOverlayColorPicker.setValue(parseColor(persisted.getProperty("global.bgOverlayColor"), Color.BLACK));
-      bgOverlayOpacitySlider.setValue(parseDouble(persisted.getProperty("global.bgOverlayOpacity"), 0.0));
+      bgOverlayOpacitySlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty("global.bgOverlayOpacity"), 0.0));
       bgOverlayBlendModeBox.getSelectionModel().select(canonicalBlendMode(persisted.getProperty("global.bgOverlayBlend"), "Overlay"));
       updateBackgroundSwatches();
       showLightVectorsCheck.setSelected(parseBoolean(persisted.getProperty("global.showLightVectors"), true));
-      zoom = clamp(parseDouble(persisted.getProperty("global.zoom"), 1.0), 0.1, 8.0);
-      offsetX = parseDouble(persisted.getProperty("global.offsetX"), 0.0);
-      offsetY = parseDouble(persisted.getProperty("global.offsetY"), 0.0);
+      zoom = Scalars.clampPreferMin(TextValues.parseFiniteDouble(persisted.getProperty("global.zoom"), 1.0), 0.1, 8.0);
+      offsetX = TextValues.parseFiniteDouble(persisted.getProperty("global.offsetX"), 0.0);
+      offsetY = TextValues.parseFiniteDouble(persisted.getProperty("global.offsetY"), 0.0);
       sidebarDividerPosition = clampSidebarDivider(
-          parseDouble(persisted.getProperty("global.sidebarDivider"), DEFAULT_SIDEBAR_DIVIDER),
+          TextValues.parseFiniteDouble(persisted.getProperty("global.sidebarDivider"), DEFAULT_SIDEBAR_DIVIDER),
           DEFAULT_SIDEBAR_DIVIDER);
       sidebarCollapsed = parseBoolean(persisted.getProperty("global.sidebarCollapsed"), false);
 
@@ -2079,27 +2081,27 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       setComboTagValue(backgroundTagBox, backgroundTag);
 
       tintColorPicker.setValue(parseColor(persisted.getProperty(prefix + "tintColor"), Color.WHITE));
-      tintStrengthSlider.setValue(parseDouble(persisted.getProperty(prefix + "tintStrength"), tintStrengthSlider.getValue()));
-      saturationSlider.setValue(parseDouble(persisted.getProperty(prefix + "saturation"), saturationSlider.getValue()));
-      contrastSlider.setValue(parseDouble(persisted.getProperty(prefix + "contrast"), contrastSlider.getValue()));
+      tintStrengthSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "tintStrength"), tintStrengthSlider.getValue()));
+      saturationSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "saturation"), saturationSlider.getValue()));
+      contrastSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "contrast"), contrastSlider.getValue()));
       bgTintColorPicker.setValue(parseColor(persisted.getProperty(prefix + "bgTintColor"), bgTintColorPicker.getValue()));
-      bgTintStrengthSlider.setValue(parseDouble(persisted.getProperty(prefix + "bgTintStrength"), bgTintStrengthSlider.getValue()));
-      bgSaturationSlider.setValue(parseDouble(persisted.getProperty(prefix + "bgSaturation"), bgSaturationSlider.getValue()));
-      bgContrastSlider.setValue(parseDouble(persisted.getProperty(prefix + "bgContrast"), bgContrastSlider.getValue()));
-      bgExposureSlider.setValue(parseDouble(persisted.getProperty(prefix + "bgExposure"), 0));
+      bgTintStrengthSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "bgTintStrength"), bgTintStrengthSlider.getValue()));
+      bgSaturationSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "bgSaturation"), bgSaturationSlider.getValue()));
+      bgContrastSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "bgContrast"), bgContrastSlider.getValue()));
+      bgExposureSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "bgExposure"), 0));
       bgTintBlendModeBox.getSelectionModel().select(canonicalBlendMode(persisted.getProperty(prefix + "bgTintBlend"), bgTintBlendModeBox.getValue()));
       bgOverlayColorPicker.setValue(parseColor(persisted.getProperty(prefix + "bgOverlayColor"), bgOverlayColorPicker.getValue()));
-      bgOverlayOpacitySlider.setValue(parseDouble(persisted.getProperty(prefix + "bgOverlayOpacity"), bgOverlayOpacitySlider.getValue()));
+      bgOverlayOpacitySlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "bgOverlayOpacity"), bgOverlayOpacitySlider.getValue()));
       bgOverlayBlendModeBox.getSelectionModel().select(canonicalBlendMode(persisted.getProperty(prefix + "bgOverlayBlend"), bgOverlayBlendModeBox.getValue()));
-      zoom = clamp(parseDouble(persisted.getProperty(prefix + "zoom"), zoom), 0.1, 8.0);
-      offsetX = parseDouble(persisted.getProperty(prefix + "offsetX"), offsetX);
-      offsetY = parseDouble(persisted.getProperty(prefix + "offsetY"), offsetY);
+      zoom = Scalars.clampPreferMin(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "zoom"), zoom), 0.1, 8.0);
+      offsetX = TextValues.parseFiniteDouble(persisted.getProperty(prefix + "offsetX"), offsetX);
+      offsetY = TextValues.parseFiniteDouble(persisted.getProperty(prefix + "offsetY"), offsetY);
       loadMaterialFromPrefix(prefix + "material.");
       loadSceneLightsFromPrefix(prefix + "light.");
       loadSceneOccludersFromPrefix(prefix + "occluder.");
 
       // A: Load zone data from setup.
-      int zoneCount = (int) parseDouble(persisted.getProperty(prefix + "zone.count"), -1);
+      int zoneCount = (int) TextValues.parseFiniteDouble(persisted.getProperty(prefix + "zone.count"), -1);
       if (zoneCount >= 0) {
         tintZones.clear();
         selectedZoneIndex = -1;
@@ -2448,7 +2450,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       Image img = loadImage(selectedCharacterTag());
       if (img == null) return;
       double oldZoom = zoom;
-      double nextZoom = clamp(oldZoom * Math.pow(1.10, e.getDeltaY() / 40.0), 0.1, 8.0);
+      double nextZoom = Scalars.clampPreferMin(oldZoom * Math.pow(1.10, e.getDeltaY() / 40.0), 0.1, 8.0);
       if (Math.abs(nextZoom - oldZoom) < 0.0001) return;
 
       double cw = previewCanvas.getWidth();
@@ -2705,18 +2707,18 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     if (light.locked) return;
     double canvasWidth = Math.max(1.0, previewCanvas.getWidth());
     double canvasHeight = Math.max(1.0, previewCanvas.getHeight());
-    double nextX = clamp(canvasX / canvasWidth, 0.0, 1.0);
-    double nextY = clamp(canvasY / canvasHeight, 0.0, 1.0);
+    double nextX = Scalars.clampPreferMin(canvasX / canvasWidth, 0.0, 1.0);
+    double nextY = Scalars.clampPreferMin(canvasY / canvasHeight, 0.0, 1.0);
     double dx = nextX - light.sceneX;
     double dy = nextY - light.sceneY;
     light.sceneX = nextX;
     light.sceneY = nextY;
-    light.sourceX = clamp(light.sourceX + dx, 0.0, 1.0);
-    light.sourceY = clamp(light.sourceY + dy, 0.0, 1.0);
+    light.sourceX = Scalars.clampPreferMin(light.sourceX + dx, 0.0, 1.0);
+    light.sourceY = Scalars.clampPreferMin(light.sourceY + dy, 0.0, 1.0);
     if (light.isPolygon()) {
       for (double[] pt : light.polygon) {
-        pt[0] = clamp(pt[0] + dx, 0.0, 1.0);
-        pt[1] = clamp(pt[1] + dy, 0.0, 1.0);
+        pt[0] = Scalars.clampPreferMin(pt[0] + dx, 0.0, 1.0);
+        pt[1] = Scalars.clampPreferMin(pt[1] + dy, 0.0, 1.0);
       }
     }
     invalidateTintCache();
@@ -2729,8 +2731,8 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     if (light.locked) return;
     double canvasWidth = Math.max(1.0, previewCanvas.getWidth());
     double canvasHeight = Math.max(1.0, previewCanvas.getHeight());
-    light.sourceX = clamp(canvasX / canvasWidth, 0.0, 1.0);
-    light.sourceY = clamp(canvasY / canvasHeight, 0.0, 1.0);
+    light.sourceX = Scalars.clampPreferMin(canvasX / canvasWidth, 0.0, 1.0);
+    light.sourceY = Scalars.clampPreferMin(canvasY / canvasHeight, 0.0, 1.0);
     invalidateTintCache();
     lightListView.refresh();
   }
@@ -2942,9 +2944,9 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     double[] sceneXMap = buildSceneCoordinateMap(context.drawX(), context.drawWidth(), width);
     double[] sceneYMap = buildSceneCoordinateMap(context.drawY(), context.drawHeight(), height);
 
-    double tintStrength = clamp(tintStrengthSlider.getValue() / 100.0, 0.0, 1.0);
-    double satAdjust = clamp(saturationSlider.getValue() / 100.0, -1.0, 1.0);
-    double conAdjust = clamp(contrastSlider.getValue() / 100.0, -1.0, 1.0);
+    double tintStrength = Scalars.clampPreferMin(tintStrengthSlider.getValue() / 100.0, 0.0, 1.0);
+    double satAdjust = Scalars.clampPreferMin(saturationSlider.getValue() / 100.0, -1.0, 1.0);
+    double conAdjust = Scalars.clampPreferMin(contrastSlider.getValue() / 100.0, -1.0, 1.0);
     Color tint = tintColorPicker.getValue() == null ? Color.WHITE : tintColorPicker.getValue();
     double tr = tint.getRed();
     double tg = tint.getGreen();
@@ -2967,10 +2969,10 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       zy[i] = zone.boundsY;
       zw[i] = zone.boundsW;
       zh[i] = zone.boundsH;
-      zStr[i] = clamp(zone.strength / 100.0, 0.0, 1.0);
-      zSat[i] = clamp(zone.saturation / 100.0, -1.0, 1.0);
-      zCon[i] = clamp(zone.contrast / 100.0, -1.0, 1.0);
-      zFeath[i] = clamp(zone.feather / 100.0, 0.0, 1.0);
+      zStr[i] = Scalars.clampPreferMin(zone.strength / 100.0, 0.0, 1.0);
+      zSat[i] = Scalars.clampPreferMin(zone.saturation / 100.0, -1.0, 1.0);
+      zCon[i] = Scalars.clampPreferMin(zone.contrast / 100.0, -1.0, 1.0);
+      zFeath[i] = Scalars.clampPreferMin(zone.feather / 100.0, 0.0, 1.0);
       zRot[i] = Math.toRadians(zone.rotation);
       zcr[i] = zone.color.getRed();
       zcg[i] = zone.color.getGreen();
@@ -3109,7 +3111,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
               r = applySceneLightChannel(r, lightR[i], influence, albedo, false);
               g = applySceneLightChannel(g, lightG[i], influence, albedo, false);
               b = applySceneLightChannel(b, lightB[i], influence, albedo, false);
-              double tintWeight = clamp(influence * (0.10 + 0.10 * (1.0 - albedo)), 0.0, 0.28);
+              double tintWeight = Scalars.clampPreferMin(influence * (0.10 + 0.10 * (1.0 - albedo)), 0.0, 0.28);
               r = applyBlend(r, lightR[i], tintWeight, 4);
               g = applyBlend(g, lightG[i], tintWeight, 4);
               b = applyBlend(b, lightB[i], tintWeight, 4);
@@ -3126,8 +3128,8 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
                   Math.max(Math.abs(a - up), Math.abs(a - down))
               ) / 255.0;
               edgeFactor = diff > 0.0
-                  ? clamp(diff, 0.0, 1.0)
-                  : clamp(1.0 - ((left + right + up + down) / (4.0 * 255.0)), 0.0, 1.0);
+                  ? Scalars.clampPreferMin(diff, 0.0, 1.0)
+                  : Scalars.clampPreferMin(1.0 - ((left + right + up + down) / (4.0 * 255.0)), 0.0, 1.0);
               edgeNormalX = left - right;
               edgeNormalY = up - down;
               double normalLength = Math.hypot(edgeNormalX, edgeNormalY);
@@ -3146,7 +3148,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
             double lightDirLength = Math.hypot(lightDirX, lightDirY);
             double facing = 1.0;
             if (lightDirLength > 1e-6 && (Math.abs(edgeNormalX) > 1e-6 || Math.abs(edgeNormalY) > 1e-6)) {
-              facing = clamp(
+              facing = Scalars.clampPreferMin(
                   edgeNormalX * (lightDirX / lightDirLength) + edgeNormalY * (lightDirY / lightDirLength),
                   0.0,
                   1.0
@@ -3165,16 +3167,16 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
               g = lightBlend[i].composite(g, lightG[i], rimWeight * rimBoost);
               b = lightBlend[i].composite(b, lightB[i], rimWeight * rimBoost);
             }
-            double rimTintWeight = clamp(rimWeight * 0.20, 0.0, 0.34);
+            double rimTintWeight = Scalars.clampPreferMin(rimWeight * 0.20, 0.0, 0.34);
             r = applyBlend(r, lightR[i], rimTintWeight, 4);
             g = applyBlend(g, lightG[i], rimTintWeight, 4);
             b = applyBlend(b, lightB[i], rimTintWeight, 4);
           }
         }
 
-        int rr = (int) Math.round(clamp(r, 0.0, 1.0) * 255.0);
-        int gg = (int) Math.round(clamp(g, 0.0, 1.0) * 255.0);
-        int bb = (int) Math.round(clamp(b, 0.0, 1.0) * 255.0);
+        int rr = (int) Math.round(Scalars.clampPreferMin(r, 0.0, 1.0) * 255.0);
+        int gg = (int) Math.round(Scalars.clampPreferMin(g, 0.0, 1.0) * 255.0);
+        int bb = (int) Math.round(Scalars.clampPreferMin(b, 0.0, 1.0) * 255.0);
         writer.setArgb(x, y, (a << 24) | (rr << 16) | (gg << 8) | bb);
       }
     }
@@ -3247,7 +3249,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     double dx = bx - ax, dy = by - ay;
     double lenSq = dx * dx + dy * dy;
     if (lenSq < 1e-12) return Math.sqrt((px - ax) * (px - ax) + (py - ay) * (py - ay));
-    double t = clamp(((px - ax) * dx + (py - ay) * dy) / lenSq, 0.0, 1.0);
+    double t = Scalars.clampPreferMin(((px - ax) * dx + (py - ay) * dy) / lenSq, 0.0, 1.0);
     double cx = ax + t * dx, cy = ay + t * dy;
     return Math.sqrt((px - cx) * (px - cx) + (py - cy) * (py - cy));
   }
@@ -3281,13 +3283,13 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
         Math.max(Math.abs(center - left), Math.abs(center - right)),
         Math.max(Math.abs(center - up), Math.abs(center - down))
     ) / 255.0;
-    if (diff > 0.0) return clamp(diff, 0.0, 1.0);
+    if (diff > 0.0) return Scalars.clampPreferMin(diff, 0.0, 1.0);
     double neighborOpacity = (left + right + up + down) / (4.0 * 255.0);
-    return clamp(1.0 - neighborOpacity, 0.0, 1.0);
+    return Scalars.clampPreferMin(1.0 - neighborOpacity, 0.0, 1.0);
   }
 
   private static double linearLuminance(double r, double g, double b) {
-    return clamp(
+    return Scalars.clampPreferMin(
         0.2126 * srgbToLinear(r) + 0.7152 * srgbToLinear(g) + 0.0722 * srgbToLinear(b),
         0.0,
         1.0
@@ -3295,16 +3297,16 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   static double applySceneLightChannel(double base, double light, double influence, double albedo, boolean rim) {
-    double safeBase = clamp(base, 0.0, 1.0);
-    double safeLight = clamp(light, 0.0, 1.0);
+    double safeBase = Scalars.clampPreferMin(base, 0.0, 1.0);
+    double safeLight = Scalars.clampPreferMin(light, 0.0, 1.0);
     double strength = Math.max(0.0, influence);
     if (strength <= 1e-6) return safeBase;
-    double safeAlbedo = clamp(albedo, 0.0, 1.0);
+    double safeAlbedo = Scalars.clampPreferMin(albedo, 0.0, 1.0);
     double exposure = strength * (rim ? 1.85 : 1.35) * (0.55 + 0.45 * Math.sqrt(Math.max(0.02, safeAlbedo)));
     double litLinear = 1.0 - Math.exp(-(srgbToLinear(safeBase) + srgbToLinear(safeLight) * exposure));
-    double lit = linearToSrgb(clamp(litLinear, 0.0, 1.0));
-    double blendWeight = clamp(strength * (rim ? 0.92 : 0.78), 0.0, 1.0);
-    return clamp(safeBase * (1.0 - blendWeight) + lit * blendWeight, 0.0, 1.0);
+    double lit = linearToSrgb(Scalars.clampPreferMin(litLinear, 0.0, 1.0));
+    double blendWeight = Scalars.clampPreferMin(strength * (rim ? 0.92 : 0.78), 0.0, 1.0);
+    return Scalars.clampPreferMin(safeBase * (1.0 - blendWeight) + lit * blendWeight, 0.0, 1.0);
   }
 
   private static double applyBlend(double base, double tone, double weight, int mode) {
@@ -3318,13 +3320,13 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
 
 
   private static double srgbToLinear(double value) {
-    double v = clamp(value, 0.0, 1.0);
+    double v = Scalars.clampPreferMin(value, 0.0, 1.0);
     if (v <= 0.04045) return v / 12.92;
     return Math.pow((v + 0.055) / 1.055, 2.4);
   }
 
   private static double linearToSrgb(double value) {
-    double v = clamp(value, 0.0, 1.0);
+    double v = Scalars.clampPreferMin(value, 0.0, 1.0);
     if (v <= 0.0031308) return v * 12.92;
     return 1.055 * Math.pow(v, 1.0 / 2.4) - 0.055;
   }
@@ -3557,16 +3559,16 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       bgTintColorPicker.setValue(parseColor(
           persisted.getProperty(prefix + "tintColor", persisted.getProperty(prefix + "color")),
           bgTintColorPicker.getValue()));
-      bgTintStrengthSlider.setValue(parseDouble(
+      bgTintStrengthSlider.setValue(TextValues.parseFiniteDouble(
           persisted.getProperty(prefix + "tintStrength", persisted.getProperty(prefix + "strength")),
           bgTintStrengthSlider.getValue()));
-      bgSaturationSlider.setValue(parseDouble(persisted.getProperty(prefix + "saturation"), bgSaturationSlider.getValue()));
-      bgContrastSlider.setValue(parseDouble(persisted.getProperty(prefix + "contrast"), bgContrastSlider.getValue()));
-      bgExposureSlider.setValue(parseDouble(persisted.getProperty(prefix + "exposure"), 0));
+      bgSaturationSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "saturation"), bgSaturationSlider.getValue()));
+      bgContrastSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "contrast"), bgContrastSlider.getValue()));
+      bgExposureSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "exposure"), 0));
       bgTintBlendModeBox.getSelectionModel().select(
           canonicalBlendMode(persisted.getProperty(prefix + "tintBlend"), bgTintBlendModeBox.getValue()));
       bgOverlayColorPicker.setValue(parseColor(persisted.getProperty(prefix + "overlayColor"), bgOverlayColorPicker.getValue()));
-      bgOverlayOpacitySlider.setValue(parseDouble(persisted.getProperty(prefix + "overlayOpacity"), bgOverlayOpacitySlider.getValue()));
+      bgOverlayOpacitySlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "overlayOpacity"), bgOverlayOpacitySlider.getValue()));
       bgOverlayBlendModeBox.getSelectionModel().select(
           canonicalBlendMode(persisted.getProperty(prefix + "overlayBlend"), bgOverlayBlendModeBox.getValue()));
     } finally {
@@ -4573,9 +4575,9 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     if (swatch == null) return;
     Color base = fallback == null ? Color.WHITE : fallback;
     Color c = color == null ? base : color;
-    int r = (int) Math.round(clamp(c.getRed(), 0.0, 1.0) * 255.0);
-    int g = (int) Math.round(clamp(c.getGreen(), 0.0, 1.0) * 255.0);
-    int b = (int) Math.round(clamp(c.getBlue(), 0.0, 1.0) * 255.0);
+    int r = (int) Math.round(Scalars.clampPreferMin(c.getRed(), 0.0, 1.0) * 255.0);
+    int g = (int) Math.round(Scalars.clampPreferMin(c.getGreen(), 0.0, 1.0) * 255.0);
+    int b = (int) Math.round(Scalars.clampPreferMin(c.getBlue(), 0.0, 1.0) * 255.0);
     String hex = String.format(Locale.ROOT, "#%02X%02X%02X", r, g, b);
     swatch.setStyle(
         "-fx-background-color: " + hex + ";"
@@ -4611,9 +4613,9 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
 
   private static String colorToHex(Color color) {
     Color c = color == null ? Color.WHITE : color;
-    int r = (int) Math.round(clamp(c.getRed(), 0.0, 1.0) * 255.0);
-    int g = (int) Math.round(clamp(c.getGreen(), 0.0, 1.0) * 255.0);
-    int b = (int) Math.round(clamp(c.getBlue(), 0.0, 1.0) * 255.0);
+    int r = (int) Math.round(Scalars.clampPreferMin(c.getRed(), 0.0, 1.0) * 255.0);
+    int g = (int) Math.round(Scalars.clampPreferMin(c.getGreen(), 0.0, 1.0) * 255.0);
+    int b = (int) Math.round(Scalars.clampPreferMin(c.getBlue(), 0.0, 1.0) * 255.0);
     return String.format(Locale.ROOT, "#%02X%02X%02X", r, g, b);
   }
 
@@ -4663,28 +4665,12 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     return fallback;
   }
 
-  private static double parseDouble(String raw, double fallback) {
-    String n = normalize(raw);
-    if (n.isBlank()) return fallback;
-    try {
-      double parsed = Double.parseDouble(n);
-      return Double.isFinite(parsed) ? parsed : fallback;
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-      return fallback;
-    }
-  }
-
-  private static double clamp(double value, double min, double max) {
-    return Math.max(min, Math.min(max, value));
-  }
-
   static double defaultLightSourceX(double targetX) {
-    return clamp(targetX - 0.12, 0.0, 1.0);
+    return Scalars.clampPreferMin(targetX - 0.12, 0.0, 1.0);
   }
 
   static double defaultLightSourceY(double targetY) {
-    return clamp(targetY - 0.18, 0.0, 1.0);
+    return Scalars.clampPreferMin(targetY - 0.18, 0.0, 1.0);
   }
 
   private static String formatDouble(double value) {
@@ -5498,8 +5484,8 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE;
     double maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
     for (double[] pt : nailPoints) {
-      double fx = clamp((pt[0] - imgDrawX) / imgDrawW, 0.0, 1.0);
-      double fy = clamp((pt[1] - imgDrawY) / imgDrawH, 0.0, 1.0);
+      double fx = Scalars.clampPreferMin((pt[0] - imgDrawX) / imgDrawW, 0.0, 1.0);
+      double fy = Scalars.clampPreferMin((pt[1] - imgDrawY) / imgDrawH, 0.0, 1.0);
       fracPoly.add(new double[]{fx, fy});
       if (fx < minX) minX = fx;
       if (fy < minY) minY = fy;
@@ -5556,10 +5542,10 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       return;
     }
 
-    double fx = clamp((rx - drawX) / drawW, 0.0, 1.0);
-    double fy = clamp((ry - drawY) / drawH, 0.0, 1.0);
-    double fw = clamp(rw / drawW, 0.001, 1.0 - fx);
-    double fh = clamp(rh / drawH, 0.001, 1.0 - fy);
+    double fx = Scalars.clampPreferMin((rx - drawX) / drawW, 0.0, 1.0);
+    double fy = Scalars.clampPreferMin((ry - drawY) / drawH, 0.0, 1.0);
+    double fw = Scalars.clampPreferMin(rw / drawW, 0.001, 1.0 - fx);
+    double fh = Scalars.clampPreferMin(rh / drawH, 0.001, 1.0 - fy);
 
     TintZone zone = new TintZone("Zone " + (tintZones.size() + 1), fx, fy, fw, fh);
     zone.color = zoneColorPicker.getValue() == null ? Color.web("#ff8844") : zoneColorPicker.getValue();
@@ -5600,8 +5586,8 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     // Convert canvas coords to image pixel coordinates for stroke processing.
     List<double[]> strokePx = new ArrayList<>();
     for (double[] pt : freehandPoints) {
-      double px = clamp((pt[0] - drawX) / drawW, 0.0, 1.0) * iw;
-      double py = clamp((pt[1] - drawY) / drawH, 0.0, 1.0) * ih;
+      double px = Scalars.clampPreferMin((pt[0] - drawX) / drawW, 0.0, 1.0) * iw;
+      double py = Scalars.clampPreferMin((pt[1] - drawY) / drawH, 0.0, 1.0) * ih;
       strokePx.add(new double[]{px, py});
     }
     List<double[]> smoothPx = smoothFreehandStroke(
@@ -5622,8 +5608,8 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE;
     double maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
     for (double[] pt : smoothPx) {
-      double fx = clamp(pt[0] / iw, 0.0, 1.0);
-      double fy = clamp(pt[1] / ih, 0.0, 1.0);
+      double fx = Scalars.clampPreferMin(pt[0] / iw, 0.0, 1.0);
+      double fy = Scalars.clampPreferMin(pt[1] / ih, 0.0, 1.0);
       fracPoly.add(new double[]{fx, fy});
       if (fx < minX) minX = fx;
       if (fy < minY) minY = fy;
@@ -5706,8 +5692,8 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     List<double[]> strokePx = new ArrayList<>();
     for (double[] pt : freehandPoints) {
       strokePx.add(new double[]{
-          clamp(pt[0], 0.0, cw),
-          clamp(pt[1], 0.0, ch)
+          Scalars.clampPreferMin(pt[0], 0.0, cw),
+          Scalars.clampPreferMin(pt[1], 0.0, ch)
       });
     }
     List<double[]> smoothPx = smoothFreehandStroke(
@@ -5748,8 +5734,8 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     for (double[] pt : points) {
       if (pt == null || pt.length < 2) continue;
       out.add(new double[]{
-          clamp(pt[0] / cw, 0.0, 1.0),
-          clamp(pt[1] / ch, 0.0, 1.0)
+          Scalars.clampPreferMin(pt[0] / cw, 0.0, 1.0),
+          Scalars.clampPreferMin(pt[1] / ch, 0.0, 1.0)
       });
     }
     return out;
@@ -5793,12 +5779,12 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       maxX = Math.max(maxX, copy[0]);
       maxY = Math.max(maxY, copy[1]);
     }
-    light.sceneX = clamp(sumX / polygon.size(), 0.0, 1.0);
-    light.sceneY = clamp(sumY / polygon.size(), 0.0, 1.0);
-    light.sourceX = clamp(light.sourceX + (light.sceneX - previousTargetX), 0.0, 1.0);
-    light.sourceY = clamp(light.sourceY + (light.sceneY - previousTargetY), 0.0, 1.0);
+    light.sceneX = Scalars.clampPreferMin(sumX / polygon.size(), 0.0, 1.0);
+    light.sceneY = Scalars.clampPreferMin(sumY / polygon.size(), 0.0, 1.0);
+    light.sourceX = Scalars.clampPreferMin(light.sourceX + (light.sceneX - previousTargetX), 0.0, 1.0);
+    light.sourceY = Scalars.clampPreferMin(light.sourceY + (light.sceneY - previousTargetY), 0.0, 1.0);
     double polygonSpan = Math.max(maxX - minX, maxY - minY);
-    light.radius = clamp(Math.max(light.radius, polygonSpan * 0.18), 0.05, 0.80);
+    light.radius = Scalars.clampPreferMin(Math.max(light.radius, polygonSpan * 0.18), 0.05, 0.80);
   }
 
   private SceneLight ensureSelectedLightForDrawing() {
@@ -5927,7 +5913,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       double segStart = cumulative[seg];
       double segEnd = cumulative[seg + 1];
       double segLen = Math.max(segEnd - segStart, 1e-6);
-      double t = clamp((target - segStart) / segLen, 0.0, 1.0);
+      double t = Scalars.clampPreferMin((target - segStart) / segLen, 0.0, 1.0);
       double[] a = ring.get(seg);
       double[] b = ring.get((seg + 1) % n);
       out.add(new double[]{
@@ -5969,7 +5955,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     if (Math.abs(t2 - t1) < 1e-6) t2 = t1 + 1e-6;
     if (Math.abs(t3 - t2) < 1e-6) t3 = t2 + 1e-6;
 
-    double tt = t1 + (t2 - t1) * clamp(t, 0.0, 1.0);
+    double tt = t1 + (t2 - t1) * Scalars.clampPreferMin(t, 0.0, 1.0);
     double[] a1 = lerp(p0, p1, (tt - t0) / (t1 - t0));
     double[] a2 = lerp(p1, p2, (tt - t1) / (t2 - t1));
     double[] a3 = lerp(p2, p3, (tt - t2) / (t3 - t2));
@@ -5979,7 +5965,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private static double[] lerp(double[] a, double[] b, double t) {
-    double clamped = clamp(t, 0.0, 1.0);
+    double clamped = Scalars.clampPreferMin(t, 0.0, 1.0);
     return new double[]{
         a[0] + (b[0] - a[0]) * clamped,
         a[1] + (b[1] - a[1]) * clamped
@@ -6081,7 +6067,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       double py = p[1] - a[1];
       return px * px + py * py;
     }
-    double t = clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / lenSq, 0.0, 1.0);
+    double t = Scalars.clampPreferMin(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / lenSq, 0.0, 1.0);
     double cx = a[0] + t * dx;
     double cy = a[1] + t * dy;
     double px = p[0] - cx;
@@ -6286,16 +6272,16 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
                               double radius,
                               double softness,
                               double silhouette) {
-    SceneLight light = new SceneLight(name, clamp(targetX, 0.0, 1.0), clamp(targetY, 0.0, 1.0));
+    SceneLight light = new SceneLight(name, Scalars.clampPreferMin(targetX, 0.0, 1.0), Scalars.clampPreferMin(targetY, 0.0, 1.0));
     light.shape = shape == null ? SceneLightShape.RADIAL : shape;
     light.layer = layer == null ? SceneLightLayer.CHARACTER : layer;
-    light.sourceX = clamp(sourceX, 0.0, 1.0);
-    light.sourceY = clamp(sourceY, 0.0, 1.0);
+    light.sourceX = Scalars.clampPreferMin(sourceX, 0.0, 1.0);
+    light.sourceY = Scalars.clampPreferMin(sourceY, 0.0, 1.0);
     light.color = parseColor(colorHex, Color.web("#ffd7a8"));
-    light.intensity = clamp(intensity, 0.0, 100.0);
-    light.radius = clamp(radius, 0.05, 0.80);
-    light.softness = clamp(softness, 0.0, 100.0);
-    light.silhouette = clamp(silhouette, 0.0, 100.0);
+    light.intensity = Scalars.clampPreferMin(intensity, 0.0, 100.0);
+    light.radius = Scalars.clampPreferMin(radius, 0.05, 0.80);
+    light.softness = Scalars.clampPreferMin(softness, 0.0, 100.0);
+    light.silhouette = Scalars.clampPreferMin(silhouette, 0.0, 100.0);
     sceneLights.add(light);
     invalidateTintCache();
     refreshLightList();
@@ -6336,8 +6322,8 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     }
     SceneLight source = sceneLights.get(selectedLightIndex);
     SceneLight copy = new SceneLight(fallbackLightName(source) + " Copy", source.sceneX, source.sceneY);
-    copy.sourceX = clamp(source.sourceX + 0.03, 0.0, 1.0);
-    copy.sourceY = clamp(source.sourceY + 0.03, 0.0, 1.0);
+    copy.sourceX = Scalars.clampPreferMin(source.sourceX + 0.03, 0.0, 1.0);
+    copy.sourceY = Scalars.clampPreferMin(source.sourceY + 0.03, 0.0, 1.0);
     copy.color = source.color;
     copy.intensity = source.intensity;
     copy.radius = source.radius;
@@ -6359,7 +6345,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     if (source.polygon != null && !source.polygon.isEmpty()) {
       copy.polygon = new ArrayList<>();
       for (double[] pt : source.polygon) {
-        copy.polygon.add(new double[]{clamp(pt[0] + 0.03, 0.0, 1.0), clamp(pt[1] + 0.03, 0.0, 1.0)});
+        copy.polygon.add(new double[]{Scalars.clampPreferMin(pt[0] + 0.03, 0.0, 1.0), Scalars.clampPreferMin(pt[1] + 0.03, 0.0, 1.0)});
       }
     }
     sceneLights.add(selectedLightIndex + 1, copy);
@@ -6406,7 +6392,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     double scale = 100.0 / peak;
     for (SceneLight light : sceneLights) {
       if (light == null || light.muted) continue;
-      light.intensity = clamp(light.intensity * scale, 0.0, 100.0);
+      light.intensity = Scalars.clampPreferMin(light.intensity * scale, 0.0, 100.0);
     }
     invalidateTintCache();
     refreshLightList();
@@ -6935,7 +6921,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     SceneLight light = sceneLights.get(selectedLightIndex);
     light.color = lightColorPicker.getValue() == null ? Color.web("#ffd7a8") : lightColorPicker.getValue();
     light.intensity = lightIntensitySlider.getValue();
-    light.radius = clamp(lightRadiusSlider.getValue() / 100.0, 0.05, 0.80);
+    light.radius = Scalars.clampPreferMin(lightRadiusSlider.getValue() / 100.0, 0.05, 0.80);
     light.softness = lightSoftnessSlider.getValue();
     light.silhouette = lightSilhouetteSlider.getValue();
     SceneLightShape nextShape = SceneLightShape.fromPersisted(lightShapeBox.getValue());
@@ -6964,12 +6950,12 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     } else {
       light.shape = SceneLightShape.POLYGON;
       if (light.polygon == null || light.polygon.size() < 3) {
-        double halfSize = clamp(light.radius * 0.6, 0.04, 0.20);
+        double halfSize = Scalars.clampPreferMin(light.radius * 0.6, 0.04, 0.20);
         light.polygon = new ArrayList<>();
-        light.polygon.add(new double[]{clamp(light.sceneX - halfSize, 0.0, 1.0), clamp(light.sceneY - halfSize, 0.0, 1.0)});
-        light.polygon.add(new double[]{clamp(light.sceneX + halfSize, 0.0, 1.0), clamp(light.sceneY - halfSize, 0.0, 1.0)});
-        light.polygon.add(new double[]{clamp(light.sceneX + halfSize, 0.0, 1.0), clamp(light.sceneY + halfSize, 0.0, 1.0)});
-        light.polygon.add(new double[]{clamp(light.sceneX - halfSize, 0.0, 1.0), clamp(light.sceneY + halfSize, 0.0, 1.0)});
+        light.polygon.add(new double[]{Scalars.clampPreferMin(light.sceneX - halfSize, 0.0, 1.0), Scalars.clampPreferMin(light.sceneY - halfSize, 0.0, 1.0)});
+        light.polygon.add(new double[]{Scalars.clampPreferMin(light.sceneX + halfSize, 0.0, 1.0), Scalars.clampPreferMin(light.sceneY - halfSize, 0.0, 1.0)});
+        light.polygon.add(new double[]{Scalars.clampPreferMin(light.sceneX + halfSize, 0.0, 1.0), Scalars.clampPreferMin(light.sceneY + halfSize, 0.0, 1.0)});
+        light.polygon.add(new double[]{Scalars.clampPreferMin(light.sceneX - halfSize, 0.0, 1.0), Scalars.clampPreferMin(light.sceneY + halfSize, 0.0, 1.0)});
       }
     }
     light.group = normalize(lightGroupField.getText());
@@ -7471,9 +7457,9 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
 
   private void updateZoneColorSwatch(Color color) {
     Color c = color == null ? Color.web("#ff8844") : color;
-    int r = (int) Math.round(clamp(c.getRed(), 0.0, 1.0) * 255.0);
-    int g = (int) Math.round(clamp(c.getGreen(), 0.0, 1.0) * 255.0);
-    int b = (int) Math.round(clamp(c.getBlue(), 0.0, 1.0) * 255.0);
+    int r = (int) Math.round(Scalars.clampPreferMin(c.getRed(), 0.0, 1.0) * 255.0);
+    int g = (int) Math.round(Scalars.clampPreferMin(c.getGreen(), 0.0, 1.0) * 255.0);
+    int b = (int) Math.round(Scalars.clampPreferMin(c.getBlue(), 0.0, 1.0) * 255.0);
     String hex = String.format(Locale.ROOT, "#%02X%02X%02X", r, g, b);
     zoneColorSwatch.setStyle(
         "-fx-background-color: " + hex + ";"
@@ -7485,9 +7471,9 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
 
   private void updateLightColorSwatch(Color color) {
     Color c = color == null ? Color.web("#ffd7a8") : color;
-    int r = (int) Math.round(clamp(c.getRed(), 0.0, 1.0) * 255.0);
-    int g = (int) Math.round(clamp(c.getGreen(), 0.0, 1.0) * 255.0);
-    int b = (int) Math.round(clamp(c.getBlue(), 0.0, 1.0) * 255.0);
+    int r = (int) Math.round(Scalars.clampPreferMin(c.getRed(), 0.0, 1.0) * 255.0);
+    int g = (int) Math.round(Scalars.clampPreferMin(c.getGreen(), 0.0, 1.0) * 255.0);
+    int b = (int) Math.round(Scalars.clampPreferMin(c.getBlue(), 0.0, 1.0) * 255.0);
     String hex = String.format(Locale.ROOT, "#%02X%02X%02X", r, g, b);
     lightColorSwatch.setStyle(
         "-fx-background-color: " + hex + ";"
@@ -7509,9 +7495,9 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     applyingState = true;
     try {
       normalMapField.setText(persisted.getProperty(prefix + "normalMap", ""));
-      normalStrengthSlider.setValue(parseDouble(persisted.getProperty(prefix + "normalStrength"), 70));
-      specularSlider.setValue(parseDouble(persisted.getProperty(prefix + "specular"), 20));
-      glossSlider.setValue(parseDouble(persisted.getProperty(prefix + "gloss"), 32));
+      normalStrengthSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "normalStrength"), 70));
+      specularSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "specular"), 20));
+      glossSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "gloss"), 32));
     } finally {
       applyingState = previous;
     }
@@ -7631,7 +7617,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   private void loadSceneLightsFromPrefix(String prefix) {
     sceneLights.clear();
     selectedLightIndex = -1;
-    int count = (int) parseDouble(persisted.getProperty(prefix + "count"), 0);
+    int count = (int) TextValues.parseFiniteDouble(persisted.getProperty(prefix + "count"), 0);
     for (int i = 0; i < count; i++) {
       try {
         sceneLights.add(loadLightFromPrefix(persisted, prefix + i + ".", i));
@@ -7646,25 +7632,25 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private static SceneLight loadLightFromPrefix(Properties props, String prefix, int index) {
-    double sceneX = clamp(parseDouble(props.getProperty(prefix + "sceneX"), 0.5), 0.0, 1.0);
-    double sceneY = clamp(parseDouble(props.getProperty(prefix + "sceneY"), 0.35), 0.0, 1.0);
+    double sceneX = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "sceneX"), 0.5), 0.0, 1.0);
+    double sceneY = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "sceneY"), 0.35), 0.0, 1.0);
     String name = props.getProperty(prefix + "name", "Light " + (index + 1));
     SceneLight light = new SceneLight(name, sceneX, sceneY);
-    light.sourceX = clamp(parseDouble(props.getProperty(prefix + "sourceX"), defaultLightSourceX(sceneX)), 0.0, 1.0);
-    light.sourceY = clamp(parseDouble(props.getProperty(prefix + "sourceY"), defaultLightSourceY(sceneY)), 0.0, 1.0);
+    light.sourceX = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "sourceX"), defaultLightSourceX(sceneX)), 0.0, 1.0);
+    light.sourceY = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "sourceY"), defaultLightSourceY(sceneY)), 0.0, 1.0);
     light.color = parseColor(props.getProperty(prefix + "color"), Color.web("#ffd7a8"));
-    light.intensity = clamp(parseDouble(props.getProperty(prefix + "intensity"), 42.0), 0.0, 100.0);
-    light.radius = clamp(parseDouble(props.getProperty(prefix + "radius"), DEFAULT_LIGHT_RADIUS), 0.05, 0.80);
-    light.softness = clamp(parseDouble(props.getProperty(prefix + "softness"), 55.0), 0.0, 100.0);
-    light.silhouette = clamp(parseDouble(props.getProperty(prefix + "silhouette"), DEFAULT_LIGHT_SILHOUETTE), 0.0, 100.0);
+    light.intensity = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "intensity"), 42.0), 0.0, 100.0);
+    light.radius = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "radius"), DEFAULT_LIGHT_RADIUS), 0.05, 0.80);
+    light.softness = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "softness"), 55.0), 0.0, 100.0);
+    light.silhouette = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "silhouette"), DEFAULT_LIGHT_SILHOUETTE), 0.0, 100.0);
     light.shape = SceneLightShape.fromPersisted(props.getProperty(prefix + "shape"));
     light.layer = SceneLightLayer.fromPersisted(props.getProperty(prefix + "layer"));
     light.blend = LightBlend.from(props.getProperty(prefix + "blend"));
     light.falloff = LightFalloff.from(props.getProperty(prefix + "falloff"));
     light.castsShadows = parseBoolean(props.getProperty(prefix + "castsShadows"), true);
     light.shadowQuality = ShadowQuality.from(props.getProperty(prefix + "shadowQuality"));
-    light.beamAngle = clamp(parseDouble(props.getProperty(prefix + "beamAngle"), 0), 0, 175);
-    light.areaAspect = clamp(parseDouble(props.getProperty(prefix + "areaAspect"), 0), 0, 1);
+    light.beamAngle = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "beamAngle"), 0), 0, 175);
+    light.areaAspect = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "areaAspect"), 0), 0, 1);
     light.groundProjection = VnStagePresetLoader.loadGroundProjection(props, prefix);
     light.muted = parseBoolean(props.getProperty(prefix + "muted"), false);
     light.locked = parseBoolean(props.getProperty(prefix + "locked"), false);
@@ -7677,8 +7663,8 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
         String[] xy = pair.split(",");
         if (xy.length == 2) {
           pts.add(new double[]{
-              clamp(parseDouble(xy[0].trim(), 0.5), 0.0, 1.0),
-              clamp(parseDouble(xy[1].trim(), 0.5), 0.0, 1.0)
+              Scalars.clampPreferMin(TextValues.parseFiniteDouble(xy[0].trim(), 0.5), 0.0, 1.0),
+              Scalars.clampPreferMin(TextValues.parseFiniteDouble(xy[1].trim(), 0.5), 0.0, 1.0)
           });
         }
       }
@@ -7734,7 +7720,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   private int loadZonesFromPrefix(String prefix) {
     tintZones.clear();
     selectedZoneIndex = -1;
-    int count = (int) parseDouble(persisted.getProperty(prefix + "count"), 0);
+    int count = (int) TextValues.parseFiniteDouble(persisted.getProperty(prefix + "count"), 0);
     int skipped = 0;
     for (int i = 0; i < count; i++) {
       try {
@@ -7799,23 +7785,23 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
 
   /** Shared helper: parse a single TintZone from a Properties source with the given prefix. */
   private static TintZone loadZoneFromPrefix(Properties props, String prefix, int index) {
-    double bx = parseDouble(props.getProperty(prefix + "boundsX"), 0.25);
-    double by = parseDouble(props.getProperty(prefix + "boundsY"), 0.25);
-    double bw = parseDouble(props.getProperty(prefix + "boundsW"), 0.5);
-    double bh = parseDouble(props.getProperty(prefix + "boundsH"), 0.5);
+    double bx = TextValues.parseFiniteDouble(props.getProperty(prefix + "boundsX"), 0.25);
+    double by = TextValues.parseFiniteDouble(props.getProperty(prefix + "boundsY"), 0.25);
+    double bw = TextValues.parseFiniteDouble(props.getProperty(prefix + "boundsW"), 0.5);
+    double bh = TextValues.parseFiniteDouble(props.getProperty(prefix + "boundsH"), 0.5);
     String name = props.getProperty(prefix + "name", "Zone " + (index + 1));
     TintZone z = new TintZone(name, bx, by, bw, bh);
     z.color = parseColor(props.getProperty(prefix + "color"), Color.web("#ff8844"));
-    z.strength = parseDouble(props.getProperty(prefix + "strength"), 50);
-    z.saturation = parseDouble(props.getProperty(prefix + "saturation"), 0);
-    z.contrast = parseDouble(props.getProperty(prefix + "contrast"), 0);
-    z.feather = parseDouble(props.getProperty(prefix + "feather"), 15);
-    z.rotation = parseDouble(props.getProperty(prefix + "rotation"), 0);
+    z.strength = TextValues.parseFiniteDouble(props.getProperty(prefix + "strength"), 50);
+    z.saturation = TextValues.parseFiniteDouble(props.getProperty(prefix + "saturation"), 0);
+    z.contrast = TextValues.parseFiniteDouble(props.getProperty(prefix + "contrast"), 0);
+    z.feather = TextValues.parseFiniteDouble(props.getProperty(prefix + "feather"), 15);
+    z.rotation = TextValues.parseFiniteDouble(props.getProperty(prefix + "rotation"), 0);
     String bm = props.getProperty(prefix + "blendMode", "Normal");
     z.blendMode = canonicalBlendMode(bm, "Normal");
     z.surfaceClass = SubjectSurfaceClass.fromPersisted(props.getProperty(prefix + "surface"));
-    z.depthBias = parseDouble(props.getProperty(prefix + "depthBias"), 0);
-    z.responseScale = parseDouble(props.getProperty(prefix + "responseScale"), 100);
+    z.depthBias = TextValues.parseFiniteDouble(props.getProperty(prefix + "depthBias"), 0);
+    z.responseScale = TextValues.parseFiniteDouble(props.getProperty(prefix + "responseScale"), 100);
     z.overlayVisible = parseBoolean(props.getProperty(prefix + "overlayVisible"), true);
     String polyRaw = props.getProperty(prefix + "polygon", "");
     if (polyRaw != null && !polyRaw.isBlank()) {
@@ -8028,14 +8014,14 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       bgTintStrengthSlider.setValue(setupPercentage(props.getProperty("bgTintStrength", props.getProperty("bg.strength")), 0));
       bgSaturationSlider.setValue(setupPercentage(props.getProperty("bgSaturation", props.getProperty("bg.saturation")), 0));
       bgContrastSlider.setValue(setupPercentage(props.getProperty("bgContrast", props.getProperty("bg.contrast")), 0));
-      bgExposureSlider.setValue(parseDouble(props.getProperty("bgExposure"), 0) * 100);
+      bgExposureSlider.setValue(TextValues.parseFiniteDouble(props.getProperty("bgExposure"), 0) * 100);
       bgTintBlendModeBox.setValue(canonicalBlendMode(props.getProperty("bgTintBlend", props.getProperty("bg.tintBlend")), "Normal"));
       bgOverlayColorPicker.setValue(parseColor(props.getProperty("bgOverlayColor", props.getProperty("bg.overlayColor")), Color.BLACK));
       bgOverlayOpacitySlider.setValue(setupPercentage(props.getProperty("bgOverlayOpacity", props.getProperty("bg.overlayOpacity")), 0));
       bgOverlayBlendModeBox.setValue(canonicalBlendMode(props.getProperty("bgOverlayBlend", props.getProperty("bg.overlayBlend")), "Overlay"));
-      zoom = clamp(parseDouble(props.getProperty("zoom"), 1), 0.1, 8.0);
-      offsetX = parseDouble(props.getProperty("offsetX"), 0);
-      offsetY = parseDouble(props.getProperty("offsetY"), 0);
+      zoom = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty("zoom"), 1), 0.1, 8.0);
+      offsetX = TextValues.parseFiniteDouble(props.getProperty("offsetX"), 0);
+      offsetY = TextValues.parseFiniteDouble(props.getProperty("offsetY"), 0);
 
       sceneLights.clear();
       sceneLights.addAll(lights);
@@ -8071,7 +8057,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private static double setupPercentage(String raw, double fallback) {
-    double value = parseDouble(raw, fallback);
+    double value = TextValues.parseFiniteDouble(raw, fallback);
     return Math.abs(value) <= 1 ? value * 100 : value;
   }
 
@@ -8092,16 +8078,16 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     TintZone z = new TintZone(name, bx, by, bw, bh);
     z.color = parseColor(props.getProperty(prefix + "color"), Color.web("#ff8844"));
     // D: Denormalize from 0.0–1.0 to slider ranges.
-    z.strength = parseDouble(props.getProperty(prefix + "strength"), 0.5) * 100.0;
-    z.saturation = parseDouble(props.getProperty(prefix + "saturation"), 0) * 100.0;
-    z.contrast = parseDouble(props.getProperty(prefix + "contrast"), 0) * 100.0;
-    z.feather = parseDouble(props.getProperty(prefix + "feather"), 0.15) * 100.0;
-    z.rotation = parseDouble(props.getProperty(prefix + "rotation"), 0);
+    z.strength = TextValues.parseFiniteDouble(props.getProperty(prefix + "strength"), 0.5) * 100.0;
+    z.saturation = TextValues.parseFiniteDouble(props.getProperty(prefix + "saturation"), 0) * 100.0;
+    z.contrast = TextValues.parseFiniteDouble(props.getProperty(prefix + "contrast"), 0) * 100.0;
+    z.feather = TextValues.parseFiniteDouble(props.getProperty(prefix + "feather"), 0.15) * 100.0;
+    z.rotation = TextValues.parseFiniteDouble(props.getProperty(prefix + "rotation"), 0);
     String bm = props.getProperty(prefix + "blend", "Normal");
     z.blendMode = canonicalBlendMode(bm, "Normal");
     z.surfaceClass = SubjectSurfaceClass.fromPersisted(props.getProperty(prefix + "surface"));
     z.depthBias = setupPercentage(props.getProperty(prefix + "depthBias"), 0);
-    z.responseScale = parseDouble(props.getProperty(prefix + "responseScale"), 1.0) * 100.0;
+    z.responseScale = TextValues.parseFiniteDouble(props.getProperty(prefix + "responseScale"), 1.0) * 100.0;
     z.overlayVisible = parseBoolean(
         props.getProperty(prefix + "overlayVisible", props.getProperty(prefix + "visible")),
         true
@@ -8130,8 +8116,8 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     if (!positionRaw.isBlank()) {
       String[] parts = positionRaw.split(",");
       if (parts.length == 2) {
-        sceneX = clamp(parseDouble(parts[0].trim(), sceneX), 0.0, 1.0);
-        sceneY = clamp(parseDouble(parts[1].trim(), sceneY), 0.0, 1.0);
+        sceneX = Scalars.clampPreferMin(TextValues.parseFiniteDouble(parts[0].trim(), sceneX), 0.0, 1.0);
+        sceneY = Scalars.clampPreferMin(TextValues.parseFiniteDouble(parts[1].trim(), sceneY), 0.0, 1.0);
       }
     }
     String name = props.getProperty(prefix + "name", "Light " + (index + 1));
@@ -8140,31 +8126,31 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     if (!sourceRaw.isBlank()) {
       String[] parts = sourceRaw.split(",");
       if (parts.length == 2) {
-        light.sourceX = clamp(parseDouble(parts[0].trim(), light.sourceX), 0.0, 1.0);
-        light.sourceY = clamp(parseDouble(parts[1].trim(), light.sourceY), 0.0, 1.0);
+        light.sourceX = Scalars.clampPreferMin(TextValues.parseFiniteDouble(parts[0].trim(), light.sourceX), 0.0, 1.0);
+        light.sourceY = Scalars.clampPreferMin(TextValues.parseFiniteDouble(parts[1].trim(), light.sourceY), 0.0, 1.0);
       }
     }
     light.color = parseColor(props.getProperty(prefix + "color"), Color.web("#ffd7a8"));
-    double intensity = parseDouble(props.getProperty(prefix + "intensity"), 0.42);
+    double intensity = TextValues.parseFiniteDouble(props.getProperty(prefix + "intensity"), 0.42);
     if (intensity <= 1.0) intensity *= 100.0;
-    light.intensity = clamp(intensity, 0.0, 100.0);
-    double radius = parseDouble(props.getProperty(prefix + "radius"), DEFAULT_LIGHT_RADIUS);
+    light.intensity = Scalars.clampPreferMin(intensity, 0.0, 100.0);
+    double radius = TextValues.parseFiniteDouble(props.getProperty(prefix + "radius"), DEFAULT_LIGHT_RADIUS);
     if (radius > 1.0) radius /= 100.0;
-    light.radius = clamp(radius, 0.05, 0.80);
-    double softness = parseDouble(props.getProperty(prefix + "softness"), 0.55);
+    light.radius = Scalars.clampPreferMin(radius, 0.05, 0.80);
+    double softness = TextValues.parseFiniteDouble(props.getProperty(prefix + "softness"), 0.55);
     if (softness <= 1.0) softness *= 100.0;
-    light.softness = clamp(softness, 0.0, 100.0);
-    double silhouette = parseDouble(props.getProperty(prefix + "silhouette"), DEFAULT_LIGHT_SILHOUETTE / 100.0);
+    light.softness = Scalars.clampPreferMin(softness, 0.0, 100.0);
+    double silhouette = TextValues.parseFiniteDouble(props.getProperty(prefix + "silhouette"), DEFAULT_LIGHT_SILHOUETTE / 100.0);
     if (silhouette <= 1.0) silhouette *= 100.0;
-    light.silhouette = clamp(silhouette, 0.0, 100.0);
+    light.silhouette = Scalars.clampPreferMin(silhouette, 0.0, 100.0);
     light.shape = SceneLightShape.fromPersisted(props.getProperty(prefix + "shape"));
     light.layer = SceneLightLayer.fromPersisted(props.getProperty(prefix + "layer"));
     light.blend = LightBlend.from(props.getProperty(prefix + "blend"));
     light.falloff = LightFalloff.from(props.getProperty(prefix + "falloff"));
     light.castsShadows = parseBoolean(props.getProperty(prefix + "castsShadows"), true);
     light.shadowQuality = ShadowQuality.from(props.getProperty(prefix + "shadowQuality"));
-    light.beamAngle = clamp(parseDouble(props.getProperty(prefix + "beamAngle"), 0), 0, 175);
-    light.areaAspect = clamp(parseDouble(props.getProperty(prefix + "areaAspect"), 0), 0, 1);
+    light.beamAngle = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "beamAngle"), 0), 0, 175);
+    light.areaAspect = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "areaAspect"), 0), 0, 1);
     light.groundProjection = VnStagePresetLoader.loadGroundProjection(props, prefix);
     light.muted = parseBoolean(props.getProperty(prefix + "muted"), false);
     light.locked = parseBoolean(props.getProperty(prefix + "locked"), false);
@@ -8177,8 +8163,8 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
         String[] xy = pair.split(",");
         if (xy.length == 2) {
           pts.add(new double[]{
-              clamp(parseDouble(xy[0].trim(), 0.5), 0.0, 1.0),
-              clamp(parseDouble(xy[1].trim(), 0.5), 0.0, 1.0)
+              Scalars.clampPreferMin(TextValues.parseFiniteDouble(xy[0].trim(), 0.5), 0.0, 1.0),
+              Scalars.clampPreferMin(TextValues.parseFiniteDouble(xy[1].trim(), 0.5), 0.0, 1.0)
           });
         }
       }

@@ -36,6 +36,7 @@ import java.util.regex.Pattern;
 import java.util.function.Consumer;
 
 import com.jvn.core.project.StoryMapPaths;
+import com.jvn.core.text.TextValues;
 import com.jvn.core.vn.VnScenario;
 import com.jvn.core.vn.script.MultipleParseErrorsException;
 import com.jvn.core.vn.script.VnParseException;
@@ -1271,8 +1272,8 @@ public class StoryTimelineView extends BorderPane {
         a.color = unescapeQuotedToken(ma.group(7));
         a.tags = unescapeQuotedToken(ma.group(8));
         if (ma.group(9) != null && ma.group(10) != null) {
-          a.x = parseDouble(ma.group(9), a.x);
-          a.y = parseDouble(ma.group(10), a.y);
+          a.x = TextValues.parseDouble(ma.group(9), a.x);
+          a.y = TextValues.parseDouble(ma.group(10), a.y);
         }
         alist.add(a);
         continue;
@@ -1436,8 +1437,8 @@ public class StoryTimelineView extends BorderPane {
     a.script = n(t[2]);
     a.entryLabel = n(t[3]);
     if (t.length >= 6) {
-      a.x = parseDouble(t[4], a.x);
-      a.y = parseDouble(t[5], a.y);
+      a.x = TextValues.parseDouble(t[4], a.x);
+      a.y = TextValues.parseDouble(t[5], a.y);
     }
     if (t.length >= 7) a.cluster = n(t[6]);
     if (t.length >= 8) a.priority = parseInt(t[7], 0);
@@ -1455,16 +1456,6 @@ public class StoryTimelineView extends BorderPane {
     l.toArc = n(t[3]);
     l.toLabel = n(t[4]);
     return l;
-  }
-
-  private static double parseDouble(String raw, double fallback) {
-    try {
-      if (raw == null || raw.isBlank()) return fallback;
-      return Double.parseDouble(raw.trim());
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-      return fallback;
-    }
   }
 
   private static final class ParsedString {

@@ -1,5 +1,6 @@
 package com.jvn.editor.ui;
 
+import com.jvn.core.text.TextValues;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -248,8 +249,8 @@ public final class EditorPreferencesStore {
           segment,
           parseBoolean(props.getProperty(key), segment.defaultVisible()));
     }
-    preferences.setCenterDividerLeft(parseDouble(props.getProperty(KEY_CENTER_DIVIDER_LEFT), 0.22));
-    preferences.setCenterDividerRight(parseDouble(props.getProperty(KEY_CENTER_DIVIDER_RIGHT), 0.78));
+    preferences.setCenterDividerLeft(TextValues.parseDouble(props.getProperty(KEY_CENTER_DIVIDER_LEFT), 0.22));
+    preferences.setCenterDividerRight(TextValues.parseDouble(props.getProperty(KEY_CENTER_DIVIDER_RIGHT), 0.78));
     preferences.setActiveLeftTab(props.getProperty(KEY_ACTIVE_LEFT_TAB, ""));
     preferences.setActiveRightTab(props.getProperty(KEY_ACTIVE_RIGHT_TAB, ""));
     return preferences;
@@ -259,16 +260,6 @@ public final class EditorPreferencesStore {
     if (raw == null || raw.isBlank()) return fallback;
     try {
       return Integer.parseInt(raw.trim());
-    } catch (NumberFormatException ignored) {
-// reason: malformed numeric text input; caller uses fallback value
-      return fallback;
-    }
-  }
-
-  private static double parseDouble(String raw, double fallback) {
-    if (raw == null || raw.isBlank()) return fallback;
-    try {
-      return Double.parseDouble(raw.trim());
     } catch (NumberFormatException ignored) {
 // reason: malformed numeric text input; caller uses fallback value
       return fallback;

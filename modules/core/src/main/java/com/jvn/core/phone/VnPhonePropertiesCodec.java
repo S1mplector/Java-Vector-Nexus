@@ -25,6 +25,7 @@ import com.jvn.core.assets.ClasspathAssetManager;
 import com.jvn.core.assets.FilesystemAssetManager;
 import com.jvn.core.assets.OverlayAssetManager;
 import com.jvn.core.assets.AssetType;
+import com.jvn.core.text.TextValues;
 
 /**
  * Codec for project-seeded and runtime-persisted phone data.
@@ -189,7 +190,7 @@ public final class VnPhonePropertiesCodec {
     data.setSurfaceColor(props.getProperty("app.surface"));
     data.setIncomingBubbleColor(props.getProperty("app.bubbleIncoming"));
     data.setOutgoingBubbleColor(props.getProperty("app.bubbleOutgoing"));
-    data.setSkinId(firstNonBlank(
+    data.setSkinId(TextValues.firstNonBlank(
         props.getProperty("app.skin"),
         props.getProperty("app.style"),
         props.getProperty("app.theme")));
@@ -206,10 +207,10 @@ public final class VnPhonePropertiesCodec {
     data.setSkinStatusBackdropPath(props.getProperty("app.skin.statusBackdrop"));
     data.setSkinStatusIconPath(props.getProperty("app.skin.statusIcon"));
     data.setSkinFloatingActionPath(props.getProperty("app.skin.floatingAction"));
-    data.setIncomingBubbleImagePath(firstNonBlank(
+    data.setIncomingBubbleImagePath(TextValues.firstNonBlank(
         props.getProperty("app.skin.bubbleIncoming"),
         props.getProperty("app.bubbleIncomingImage")));
-    data.setOutgoingBubbleImagePath(firstNonBlank(
+    data.setOutgoingBubbleImagePath(TextValues.firstNonBlank(
         props.getProperty("app.skin.bubbleOutgoing"),
         props.getProperty("app.bubbleOutgoingImage")));
     String rawHomeMode = props.getProperty("home.mode");
@@ -234,7 +235,7 @@ public final class VnPhonePropertiesCodec {
       if (contactId == null) continue;
       String prefix = "contact." + contactId + ".";
       VnPhoneData.Contact contact = data.getOrCreateContact(contactId);
-      contact.setDisplayName(firstNonBlank(
+      contact.setDisplayName(TextValues.firstNonBlank(
           props.getProperty(prefix + "name"),
           props.getProperty(prefix + "displayName")));
       contact.setAvatarPath(props.getProperty(prefix + "avatar"));
@@ -419,7 +420,7 @@ public final class VnPhonePropertiesCodec {
       VnPhoneData.Chat chat = data.getChat(chatId);
       if (chat == null) continue;
       String prefix = "chat." + chatId + ".";
-      put(props, prefix + "title", firstNonBlank(chat.getTitle(), data.defaultChatTitle(chat)));
+      put(props, prefix + "title", TextValues.firstNonBlank(chat.getTitle(), data.defaultChatTitle(chat)));
       put(props, prefix + "icon", chat.getIconPath());
       props.setProperty(prefix + "participants", String.join(",", chat.getParticipants()));
       props.setProperty(prefix + "unread", Boolean.toString(chat.isUnread()));
@@ -564,14 +565,6 @@ public final class VnPhonePropertiesCodec {
       if (messageId != null && !messageId.isBlank()) ids.add(messageId.trim());
     }
     return new ArrayList<>(ids);
-  }
-
-  private static String firstNonBlank(String... values) {
-    if (values == null) return null;
-    for (String value : values) {
-      if (value != null && !value.isBlank()) return value;
-    }
-    return null;
   }
 
   private static void warnUnknownKeys(Properties props, List<String> diagnostics) {

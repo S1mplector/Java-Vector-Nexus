@@ -44,6 +44,7 @@ import javax.tools.ToolProvider;
 
 import org.jspecify.annotations.Nullable;
 
+import com.jvn.core.math.Scalars;
 import com.jvn.core.project.StoryMapPaths;
 import com.jvn.core.scene2d.Entity2D;
 import com.jvn.core.vn.ui.VnUiLayoutLoader;
@@ -3142,8 +3143,8 @@ public class EditorApp extends Application {
     }
     double heapMaxMb = Math.max(1.0, bytesToMb(heapMaxBytes));
     double nonHeapMb = Math.max(0.0, bytesToMb(nonHeap == null ? -1L : nonHeap.getUsed()));
-    double heapRatio = clamp01(heapUsedMb / heapMaxMb);
-    double heapUsedClampedMb = clamp(heapUsedMb, 0.0, heapMaxMb);
+    double heapRatio = Scalars.clampFinite(heapUsedMb / heapMaxMb, 0.0, 1.0);
+    double heapUsedClampedMb = Scalars.clampFinite(heapUsedMb, 0.0, heapMaxMb);
     double jvnUsedMb = Math.max(0.0, heapUsedMb + nonHeapMb);
 
     long gcCount = 0;
@@ -3521,7 +3522,7 @@ public class EditorApp extends Application {
 
   private static double smoothRatio(double previous, double sample, double alpha) {
     if (!Double.isFinite(sample) || sample < 0) return previous;
-    double clampedSample = clamp01(sample);
+    double clampedSample = Scalars.clampFinite(sample, 0.0, 1.0);
     if (!Double.isFinite(previous) || previous < 0) return clampedSample;
     double a = Math.min(1.0, Math.max(0.01, alpha));
     return previous + (clampedSample - previous) * a;
@@ -3533,26 +3534,12 @@ public class EditorApp extends Application {
 
   private static double safePercent(double ratio) {
     if (!isRatioValid(ratio)) return 0.0;
-    return clamp01(ratio) * 100.0;
+    return Scalars.clampFinite(ratio, 0.0, 1.0) * 100.0;
   }
 
   private static double bytesToMb(long bytes) {
     if (bytes <= 0) return 0.0;
     return bytes / (1024.0 * 1024.0);
-  }
-
-  private static double clamp(double value, double min, double max) {
-    if (!Double.isFinite(value)) return min;
-    if (value < min) return min;
-    if (value > max) return max;
-    return value;
-  }
-
-  private static double clamp01(double value) {
-    if (!Double.isFinite(value)) return 0;
-    if (value < 0) return 0;
-    if (value > 1) return 1;
-    return value;
   }
 
   private record PerfEnvironment(
@@ -8743,5 +8730,4 @@ public class EditorApp extends Application {
         createDialogDetailLabel(ex != null ? ex.getMessage() : "Unknown error"),
         EditorDialogs.ActionSpec.accent("close", "Close", null));
   }
-
 }

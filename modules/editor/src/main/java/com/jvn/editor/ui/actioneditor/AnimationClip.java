@@ -12,6 +12,7 @@ import java.util.Map;
 
 import com.jvn.core.animation.Easing;
 import com.jvn.core.animation.EasingSpec;
+import com.jvn.core.text.TextValues;
 
 /**
  * Reusable animation clip — a named snippet of keyframe data that can be
@@ -216,7 +217,7 @@ public class AnimationClip {
             }
         }
         AnimationClip clip = new AnimationClip(props.getOrDefault("clip.name", "Untitled"));
-        clip.durationMs = parseDouble(props.get("clip.durationMs"), 0);
+        clip.durationMs = TextValues.parseDouble(props.get("clip.durationMs"), 0);
 
         for (PropertyType pt : PropertyType.values()) {
             String countKey = "clip.channel." + pt.getCode() + ".count";
@@ -225,8 +226,8 @@ public class AnimationClip {
             List<ClipKeyframe> kfs = new ArrayList<>();
             for (int i = 0; i < count; i++) {
                 String prefix = "clip.channel." + pt.getCode() + "." + i;
-                double offset = parseDouble(props.get(prefix + ".offset"), 0);
-                double value = parseDouble(props.get(prefix + ".value"), 0);
+                double offset = TextValues.parseDouble(props.get(prefix + ".offset"), 0);
+                double value = TextValues.parseDouble(props.get(prefix + ".value"), 0);
                 EasingSpec easingSpec = parseEasingSpec(
                     props.get(prefix + ".easing"),
                     props.get(prefix + ".params"),
@@ -257,11 +258,6 @@ public class AnimationClip {
     private static String formatNum(double v) {
         if (Math.abs(v - Math.round(v)) < 0.0001) return Long.toString(Math.round(v));
         return String.format("%.4f", v).replaceAll("0+$", "").replaceAll("\\.$", "");
-    }
-
-    private static double parseDouble(String s, double def) {
-        if (s == null || s.isBlank()) return def;
-        try { return Double.parseDouble(s); } catch (Exception e) { return def; }
     }
 
     private static int parseInt(String s, int def) {

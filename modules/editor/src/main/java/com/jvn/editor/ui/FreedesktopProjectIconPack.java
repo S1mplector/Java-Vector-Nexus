@@ -1,5 +1,6 @@
 package com.jvn.editor.ui;
 
+import com.jvn.core.text.TextValues;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -288,7 +289,7 @@ final class FreedesktopProjectIconPack {
   }
 
   private static String detectActiveTheme() {
-    String override = firstNonBlank(System.getProperty("jvn.icon.theme"), System.getenv("JVN_ICON_THEME"));
+    String override = TextValues.firstNonBlankTrimmed(System.getProperty("jvn.icon.theme"), System.getenv("JVN_ICON_THEME"));
     if (!override.isBlank()) return override;
 
     Path home = Paths.get(System.getProperty("user.home", "."));
@@ -309,7 +310,7 @@ final class FreedesktopProjectIconPack {
   }
 
   private static String configuredTheme() {
-    String override = firstNonBlank(System.getProperty("jvn.icon.theme"), System.getenv("JVN_ICON_THEME"));
+    String override = TextValues.firstNonBlankTrimmed(System.getProperty("jvn.icon.theme"), System.getenv("JVN_ICON_THEME"));
     if (!override.isBlank()) return unquote(override);
     if (OPTIONS.source() == ProjectIconPreferences.Source.THEME && !OPTIONS.theme().isBlank()) {
       return OPTIONS.theme();
@@ -341,11 +342,6 @@ final class FreedesktopProjectIconPack {
     } finally {
       if (process != null && process.isAlive()) process.destroy();
     }
-  }
-
-  private static String firstNonBlank(String first, String second) {
-    if (first != null && !first.isBlank()) return first.trim();
-    return second == null ? "" : second.trim();
   }
 
   private static String normalizeTheme(String theme) {

@@ -170,13 +170,4 @@ public class ProjectManifestService {
       return a.getAbsoluteFile().equals(b.getAbsoluteFile());
     }
   }
-
-  public static String firstNonBlank(String... values) {
-    if (values != null) {
-      for (String value : values) {
-        if (value != null && !value.trim().isBlank()) return value.trim();
-      }
-    }
-    return "";
-  }
 }

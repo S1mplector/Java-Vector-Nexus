@@ -1,5 +1,6 @@
 package com.jvn.core.animation;
 
+import com.jvn.core.math.Scalars;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -104,7 +105,7 @@ public class TimelineData {
             this.timeMs = Math.max(0.0, timeMs);
             this.trackPath = trackPath == null ? "" : trackPath.trim();
             this.channel = channel == null ? "sound" : channel.trim();
-            this.volume = clamp01(volume);
+            this.volume = Scalars.clamp01(volume);
             this.loop = loop;
             this.fadeInMs = Math.max(0.0, fadeInMs);
         }
@@ -116,11 +117,6 @@ public class TimelineData {
         public boolean isLoop() { return loop; }
         public double getFadeInMs() { return fadeInMs; }
 
-        private static double clamp01(double v) {
-            if (v < 0.0) return 0.0;
-            if (v > 1.0) return 1.0;
-            return v;
-        }
     }
 
     /**

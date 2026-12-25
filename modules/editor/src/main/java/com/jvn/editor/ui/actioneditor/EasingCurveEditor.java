@@ -6,6 +6,7 @@ import java.util.function.Consumer;
 
 import com.jvn.core.animation.Easing;
 import com.jvn.core.animation.EasingSpec;
+import com.jvn.core.math.Scalars;
 
 import javafx.animation.AnimationTimer;
 import javafx.geometry.VPos;
@@ -140,7 +141,7 @@ public class EasingCurveEditor extends Pane {
         canvas.setOnMouseMoved(e -> {
             hoveredHandle = resolveHandleAt(e.getX(), e.getY());
             hoverProgress = isInsidePlot(e.getX(), e.getY())
-                ? clamp01((e.getX() - getPlotBounds()[0]) / getPlotBounds()[2])
+                ? Scalars.clamp01((e.getX() - getPlotBounds()[0]) / getPlotBounds()[2])
                 : Double.NaN;
             updateCursor(isInsidePlot(e.getX(), e.getY()));
             draw();
@@ -274,7 +275,7 @@ public class EasingCurveEditor extends Pane {
 
     public boolean addCurvePointAt(double progress) {
         if (isDisabled() || interpolation != Easing.Interpolation.TWEEN) return false;
-        double target = clamp01(progress);
+        double target = Scalars.clamp01(progress);
         if (target <= 0.0 || target >= 1.0) return false;
 
         EasingSpec before = getEditedSpec();
@@ -416,7 +417,7 @@ public class EasingCurveEditor extends Pane {
         canvas.requestFocus();
         boolean insidePlot = isInsidePlot(event.getX(), event.getY());
         hoverProgress = insidePlot
-            ? clamp01((event.getX() - getPlotBounds()[0]) / getPlotBounds()[2])
+            ? Scalars.clamp01((event.getX() - getPlotBounds()[0]) / getPlotBounds()[2])
             : Double.NaN;
         if (!isInteractiveEditableCurve()) {
             updateCursor(insidePlot);
@@ -440,7 +441,7 @@ public class EasingCurveEditor extends Pane {
                     event.consume();
                 }
             } else {
-                if (addCurvePointAt(clamp01((event.getX() - getPlotBounds()[0]) / getPlotBounds()[2]))) {
+                if (addCurvePointAt(Scalars.clamp01((event.getX() - getPlotBounds()[0]) / getPlotBounds()[2]))) {
                     event.consume();
                 }
             }
@@ -503,7 +504,7 @@ public class EasingCurveEditor extends Pane {
 
     private void handleMouseDragged(MouseEvent event) {
         if (draggingHandle == 0) return;
-        hoverProgress = clamp01((event.getX() - getPlotBounds()[0]) / getPlotBounds()[2]);
+        hoverProgress = Scalars.clamp01((event.getX() - getPlotBounds()[0]) / getPlotBounds()[2]);
         updateHandleFromMouse(event.getX(), event.getY(), event.isShiftDown());
         updateCursor(true);
         event.consume();
@@ -566,7 +567,7 @@ public class EasingCurveEditor extends Pane {
     private void updateHandleFromMouse(double mouseX, double mouseY, boolean snap) {
         double[] plot = getPlotBounds();
         double[] yRange = resolveVisibleYRange();
-        double nx = clamp01((mouseX - plot[0]) / plot[2]);
+        double nx = Scalars.clamp01((mouseX - plot[0]) / plot[2]);
         double ny = valueFromScreenY(mouseY, plot[1], plot[3], yRange[0], yRange[1]);
         if (snap) {
             nx = snap(nx, SNAP_INCREMENT);
@@ -582,7 +583,7 @@ public class EasingCurveEditor extends Pane {
         if (selectedHandle <= 0 || selectedHandle > editableHandleCount()) {
             return;
         }
-        double nx = clamp01(handleX(selectedHandle) + deltaX);
+        double nx = Scalars.clamp01(handleX(selectedHandle) + deltaX);
         double ny = clampEditableY(handleY(selectedHandle) + deltaY);
         if (snap) {
             nx = snap(nx, SNAP_INCREMENT);
@@ -727,7 +728,7 @@ public class EasingCurveEditor extends Pane {
                                    double maxValue) {
         double span = Math.max(0.0001, maxValue - minValue);
         double normalized = (maxValue - value) / span;
-        return plotY + clamp(normalized, -0.25, 1.25) * plotH;
+        return plotY + Scalars.clampPreferMin(normalized, -0.25, 1.25) * plotH;
     }
 
     private double valueFromScreenY(double screenY,
@@ -736,7 +737,7 @@ public class EasingCurveEditor extends Pane {
                                     double minValue,
                                     double maxValue) {
         double span = Math.max(0.0001, maxValue - minValue);
-        double normalized = clamp01((screenY - plotY) / plotH);
+        double normalized = Scalars.clamp01((screenY - plotY) / plotH);
         return maxValue - normalized * span;
     }
 
@@ -775,7 +776,7 @@ public class EasingCurveEditor extends Pane {
             double minGap = CURVE_POINT_MIN_GAP;
             double lower = index == 0 ? minGap : next[(index - 1) * 2] + minGap;
             double upper = index == count - 1 ? 1.0 - minGap : next[(index + 1) * 2] - minGap;
-            next[index * 2] = clamp(x, lower, upper);
+            next[index * 2] = Scalars.clampPreferMin(x, lower, upper);
             next[index * 2 + 1] = clampEditableY(y);
             curvePoints = Easing.coerceParameters(Easing.Type.CURVE, next);
             return;
@@ -804,16 +805,8 @@ public class EasingCurveEditor extends Pane {
         };
     }
 
-    private double clamp01(double value) {
-        return clamp(value, 0.0, 1.0);
-    }
-
     private double clampEditableY(double value) {
-        return clamp(value, -0.5, 1.5);
-    }
-
-    private double clamp(double value, double min, double max) {
-        return Math.max(min, Math.min(max, value));
+        return Scalars.clampPreferMin(value, -0.5, 1.5);
     }
 
     private double snap(double value, double increment) {

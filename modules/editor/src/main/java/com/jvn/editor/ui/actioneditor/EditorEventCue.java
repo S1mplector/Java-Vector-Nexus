@@ -1,5 +1,6 @@
 package com.jvn.editor.ui.actioneditor;
 
+import com.jvn.core.text.TextValues;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Locale;
@@ -114,7 +115,7 @@ public class EditorEventCue implements Comparable<EditorEventCue> {
         LinkedHashMap<String, String> remaining = new LinkedHashMap<>(payload);
         remaining.remove("target");
         if ("expression".equals(normalizedType)) {
-            String value = firstNonBlank(remaining.remove("value"), remaining.remove("expression"));
+            String value = TextValues.firstNonBlankTrimmed(remaining.remove("value"), remaining.remove("expression"));
             appendDslLine(sb, "value", value);
         }
         for (Map.Entry<String, String> entry : remaining.entrySet()) {
@@ -159,14 +160,6 @@ public class EditorEventCue implements Comparable<EditorEventCue> {
         for (String key : keys) {
             if (key == null) continue;
             String value = payload.get(key);
-            if (value != null && !value.isBlank()) return value.trim();
-        }
-        return "";
-    }
-
-    private static String firstNonBlank(String... values) {
-        if (values == null) return "";
-        for (String value : values) {
             if (value != null && !value.isBlank()) return value.trim();
         }
         return "";

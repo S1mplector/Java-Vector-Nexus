@@ -18,6 +18,7 @@ import com.jvn.core.assets.BoundedImageCache;
 import com.jvn.core.graphics.Camera2D;
 import com.jvn.core.graphics.ViewportScaler2D;
 import com.jvn.core.input.Input;
+import com.jvn.core.math.Scalars;
 import com.jvn.core.scene2d.Entity2D;
 import com.jvn.editor.ui.ProjectViewportSpec;
 import com.jvn.fx.FxImageMemory;
@@ -758,8 +759,8 @@ public class AnimationPreview extends VBox {
         double charW = 6.7;
         double width = Math.max(line1.length(), line2.length()) * charW + 18.0;
         double height = 36.0;
-        double x = clamp(preferredX, 8.0, Math.max(8.0, canvasW - width - 8.0));
-        double y = clamp(preferredY, 8.0, Math.max(8.0, canvasH - height - 8.0));
+        double x = Scalars.clampFinite(preferredX, 8.0, Math.max(8.0, canvasW - width - 8.0));
+        double y = Scalars.clampFinite(preferredY, 8.0, Math.max(8.0, canvasH - height - 8.0));
 
         gc.setFont(javafx.scene.text.Font.font("Monospaced", 11));
         gc.setFill(Color.web(active ? "#1a0e2a" : "#16181d", 0.90));
@@ -981,7 +982,7 @@ public class AnimationPreview extends VBox {
         double targetWidth = Math.max(24.0, target.width() * 1.65);
         double targetHeight = Math.max(24.0, target.height() * 1.65);
         double targetScale = Math.min(canvasW / targetWidth, canvasH / targetHeight);
-        double nextZoom = clamp(targetScale / baseScale, VIEW_ZOOM_MIN, VIEW_ZOOM_MAX);
+        double nextZoom = Scalars.clampFinite(targetScale / baseScale, VIEW_ZOOM_MIN, VIEW_ZOOM_MAX);
         double baseCenterX = (baseBounds[0] + baseBounds[2]) * 0.5;
         double baseCenterY = (baseBounds[1] + baseBounds[3]) * 0.5;
         double nextPanX = target.centerX() - baseCenterX;
@@ -2076,7 +2077,7 @@ public class AnimationPreview extends VBox {
     private static double resolveMatrixAxisLength(EntityFrame frame) {
         if (frame == null) return MATRIX_GIZMO_AXIS_MIN;
         double basis = Math.min(Math.max(frame.w, TRANSFORM_EPSILON), Math.max(frame.h, TRANSFORM_EPSILON));
-        return clamp(basis * 0.32, MATRIX_GIZMO_AXIS_MIN, MATRIX_GIZMO_AXIS_MAX);
+        return Scalars.clampFinite(basis * 0.32, MATRIX_GIZMO_AXIS_MIN, MATRIX_GIZMO_AXIS_MAX);
     }
 
     private static boolean containsPointInQuad(double[] corners, double x, double y) {
@@ -2138,8 +2139,8 @@ public class AnimationPreview extends VBox {
             double unrotY = dx * sin + dy * cos;
             double localX = unrotX / Math.max(1e-6, frame.scaleX);
             double localY = unrotY / Math.max(1e-6, frame.scaleY);
-            double relX = clamp(frame.originX + localX / Math.max(1e-6, frame.w), 0.0, 1.0);
-            double relY = clamp(frame.originY + localY / Math.max(1e-6, frame.h), 0.0, 1.0);
+            double relX = Scalars.clampFinite(frame.originX + localX / Math.max(1e-6, frame.w), 0.0, 1.0);
+            double relY = Scalars.clampFinite(frame.originY + localY / Math.max(1e-6, frame.h), 0.0, 1.0);
             return AnchorPlacementPreview.valid(screenX, screenY, world[0], world[1], relX, relY);
         }
 
@@ -2153,8 +2154,8 @@ public class AnimationPreview extends VBox {
                 return AnchorPlacementPreview.unavailable(screenX, screenY);
             }
 
-            double relX = clamp((world[0] - bounds.minX) / Math.max(1e-6, bounds.width()), 0.0, 1.0);
-            double relY = clamp((world[1] - bounds.minY) / Math.max(1e-6, bounds.height()), 0.0, 1.0);
+            double relX = Scalars.clampFinite((world[0] - bounds.minX) / Math.max(1e-6, bounds.width()), 0.0, 1.0);
+            double relY = Scalars.clampFinite((world[1] - bounds.minY) / Math.max(1e-6, bounds.height()), 0.0, 1.0);
             return AnchorPlacementPreview.valid(screenX, screenY, world[0], world[1], relX, relY);
         }
 
@@ -2344,18 +2345,18 @@ public class AnimationPreview extends VBox {
 
         switch (matrixDragState.handleKind) {
             case TRANSLATE -> {
-                tx = clamp(local[0], -WORLD_POSITION_LIMIT, WORLD_POSITION_LIMIT);
-                ty = clamp(local[1], -WORLD_POSITION_LIMIT, WORLD_POSITION_LIMIT);
+                tx = Scalars.clampFinite(local[0], -WORLD_POSITION_LIMIT, WORLD_POSITION_LIMIT);
+                ty = Scalars.clampFinite(local[1], -WORLD_POSITION_LIMIT, WORLD_POSITION_LIMIT);
                 matrixOverlayText = String.format("Matrix T: (%.2f, %.2f)", tx, ty);
             }
             case X_AXIS -> {
-                mxx = clamp((local[0] - tx) / matrixDragState.axisLength, -MATRIX_COMPONENT_LIMIT, MATRIX_COMPONENT_LIMIT);
-                myx = clamp((local[1] - ty) / matrixDragState.axisLength, -MATRIX_COMPONENT_LIMIT, MATRIX_COMPONENT_LIMIT);
+                mxx = Scalars.clampFinite((local[0] - tx) / matrixDragState.axisLength, -MATRIX_COMPONENT_LIMIT, MATRIX_COMPONENT_LIMIT);
+                myx = Scalars.clampFinite((local[1] - ty) / matrixDragState.axisLength, -MATRIX_COMPONENT_LIMIT, MATRIX_COMPONENT_LIMIT);
                 matrixOverlayText = String.format("Matrix X: (%.2f, %.2f)", mxx, myx);
             }
             case Y_AXIS -> {
-                mxy = clamp((local[0] - tx) / matrixDragState.axisLength, -MATRIX_COMPONENT_LIMIT, MATRIX_COMPONENT_LIMIT);
-                myy = clamp((local[1] - ty) / matrixDragState.axisLength, -MATRIX_COMPONENT_LIMIT, MATRIX_COMPONENT_LIMIT);
+                mxy = Scalars.clampFinite((local[0] - tx) / matrixDragState.axisLength, -MATRIX_COMPONENT_LIMIT, MATRIX_COMPONENT_LIMIT);
+                myy = Scalars.clampFinite((local[1] - ty) / matrixDragState.axisLength, -MATRIX_COMPONENT_LIMIT, MATRIX_COMPONENT_LIMIT);
                 matrixOverlayText = String.format("Matrix Y: (%.2f, %.2f)", mxy, myy);
             }
         }
@@ -2408,7 +2409,7 @@ public class AnimationPreview extends VBox {
                 camera.setPosition(worldX - relativeX / newZ, worldY - relativeY / newZ);
             } else {
                 double[] worldBefore = screenToWorld(e.getX(), e.getY());
-                viewZoomFactor = clamp(viewZoomFactor * factor, VIEW_ZOOM_MIN, VIEW_ZOOM_MAX);
+                viewZoomFactor = Scalars.clampFinite(viewZoomFactor * factor, VIEW_ZOOM_MIN, VIEW_ZOOM_MAX);
                 updateViewportTransform(Math.max(1.0, canvas.getWidth()), Math.max(1.0, canvas.getHeight()));
                 double[] worldAfter = screenToWorld(e.getX(), e.getY());
                 viewPanX += worldBefore[0] - worldAfter[0];
@@ -2676,8 +2677,8 @@ public class AnimationPreview extends VBox {
                 if (!Double.isFinite(world[0]) || !Double.isFinite(world[1])) return;
                 double angle = Math.atan2(world[1] - anchor[1], world[0] - anchor[0]);
                 double radius = Math.max(0.0001, orbitRadius);
-                double nextX = clamp(anchor[0] + radius * Math.cos(angle), -WORLD_POSITION_LIMIT, WORLD_POSITION_LIMIT);
-                double nextY = clamp(anchor[1] + radius * Math.sin(angle), -WORLD_POSITION_LIMIT, WORLD_POSITION_LIMIT);
+                double nextX = Scalars.clampFinite(anchor[0] + radius * Math.cos(angle), -WORLD_POSITION_LIMIT, WORLD_POSITION_LIMIT);
+                double nextY = Scalars.clampFinite(anchor[1] + radius * Math.sin(angle), -WORLD_POSITION_LIMIT, WORLD_POSITION_LIMIT);
                 selectedEntity.setPosition(nextX, nextY);
 
                 if (orbitAlignRotation) {
@@ -2731,9 +2732,9 @@ public class AnimationPreview extends VBox {
                 double unrotX = cos * dx + sin * dy;
                 double unrotY = -sin * dx + cos * dy;
                 double newScaleX = Math.abs(scaleDragState.localCornerX) < 1e-6 ? scaleDragState.baseScaleX
-                    : clamp(unrotX / scaleDragState.localCornerX, -50, 50);
+                    : Scalars.clampFinite(unrotX / scaleDragState.localCornerX, -50, 50);
                 double newScaleY = Math.abs(scaleDragState.localCornerY) < 1e-6 ? scaleDragState.baseScaleY
-                    : clamp(unrotY / scaleDragState.localCornerY, -50, 50);
+                    : Scalars.clampFinite(unrotY / scaleDragState.localCornerY, -50, 50);
                 if (e.isShiftDown()) {
                     double factor = Math.sqrt(Math.abs(newScaleX / scaleDragState.baseScaleX) * Math.abs(newScaleY / scaleDragState.baseScaleY));
                     newScaleX = scaleDragState.baseScaleX * factor;
@@ -2813,8 +2814,8 @@ public class AnimationPreview extends VBox {
                     for (String memberName : selectedGroupMemberNames) {
                         Entity2D member = scene.find(memberName);
                         if (member != null) {
-                            double mx = clamp(member.getX() + dx, -WORLD_POSITION_LIMIT, WORLD_POSITION_LIMIT);
-                            double my = clamp(member.getY() + dy, -WORLD_POSITION_LIMIT, WORLD_POSITION_LIMIT);
+                            double mx = Scalars.clampFinite(member.getX() + dx, -WORLD_POSITION_LIMIT, WORLD_POSITION_LIMIT);
+                            double my = Scalars.clampFinite(member.getY() + dy, -WORLD_POSITION_LIMIT, WORLD_POSITION_LIMIT);
                             member.setPosition(mx, my);
                         }
                     }
@@ -2835,8 +2836,8 @@ public class AnimationPreview extends VBox {
                 double dy = world[1] - prevWorld[1];
                 dragEntityStartX = e.getX();
                 dragEntityStartY = e.getY();
-                double newX = clamp(selectedEntity.getX() + dx, -WORLD_POSITION_LIMIT, WORLD_POSITION_LIMIT);
-                double newY = clamp(selectedEntity.getY() + dy, -WORLD_POSITION_LIMIT, WORLD_POSITION_LIMIT);
+                double newX = Scalars.clampFinite(selectedEntity.getX() + dx, -WORLD_POSITION_LIMIT, WORLD_POSITION_LIMIT);
+                double newY = Scalars.clampFinite(selectedEntity.getY() + dy, -WORLD_POSITION_LIMIT, WORLD_POSITION_LIMIT);
                 double[] snapped = applySnap(newX, newY);
                 selectedEntity.setPosition(snapped[0], snapped[1]);
                 if (onEntityMoved != null && selectedEntityName != null) {
@@ -2996,8 +2997,8 @@ public class AnimationPreview extends VBox {
                 double newX = rotateDragState.pivotX + dx * Math.cos(totalDThetaRad) - dy * Math.sin(totalDThetaRad);
                 double newY = rotateDragState.pivotY + dx * Math.sin(totalDThetaRad) + dy * Math.cos(totalDThetaRad);
                 member.setPosition(
-                    clamp(newX, -WORLD_POSITION_LIMIT, WORLD_POSITION_LIMIT),
-                    clamp(newY, -WORLD_POSITION_LIMIT, WORLD_POSITION_LIMIT)
+                    Scalars.clampFinite(newX, -WORLD_POSITION_LIMIT, WORLD_POSITION_LIMIT),
+                    Scalars.clampFinite(newY, -WORLD_POSITION_LIMIT, WORLD_POSITION_LIMIT)
                 );
                 member.setRotationDeg(state.startRotationDeg + dThetaDeg);
             }
@@ -3958,7 +3959,7 @@ public class AnimationPreview extends VBox {
     }
 
     private static double clampPivot(double v) {
-        return clamp(v, PIVOT_MIN, PIVOT_MAX);
+        return Scalars.clampFinite(v, PIVOT_MIN, PIVOT_MAX);
     }
 
     private static double normalizeScale(double value) {
@@ -3968,14 +3969,7 @@ public class AnimationPreview extends VBox {
 
     private static double mirrorFactor(double mirrorX) {
         if (!Double.isFinite(mirrorX)) return 1.0;
-        return Math.cos(clamp(mirrorX, 0.0, 1.0) * Math.PI);
-    }
-
-    private static double clamp(double value, double min, double max) {
-        if (!Double.isFinite(value)) return min;
-        if (value < min) return min;
-        if (value > max) return max;
-        return value;
+        return Math.cos(Scalars.clampFinite(mirrorX, 0.0, 1.0) * Math.PI);
     }
 
     private static double lerp(double a, double b, double t) {
@@ -3983,7 +3977,7 @@ public class AnimationPreview extends VBox {
     }
 
     private static double smoothStep(double t) {
-        double x = clamp(t, 0.0, 1.0);
+        double x = Scalars.clampFinite(t, 0.0, 1.0);
         return x * x * (3.0 - 2.0 * x);
     }
 

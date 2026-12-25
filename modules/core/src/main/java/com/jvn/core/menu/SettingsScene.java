@@ -15,6 +15,7 @@ import com.jvn.core.engine.Engine;
 import com.jvn.core.input.ActionBindingProfile;
 import com.jvn.core.input.ActionBindingProfileStore;
 import com.jvn.core.localization.Localization;
+import com.jvn.core.math.Scalars;
 import com.jvn.core.menu.config.MenuActionSpec;
 import com.jvn.core.menu.config.MenuItemSpec;
 import com.jvn.core.menu.config.MenuLayoutSpec;
@@ -323,17 +324,17 @@ public class SettingsScene implements Scene {
     Row r = rowAt(idx);
     if (r == null) return 0;
     return switch (r.key()) {
-      case KEY_TEXT_SPEED -> clamp01((settings.getTextSpeed() - 10.0) / (120.0 - 10.0));
-      case KEY_BGM_VOLUME -> clamp01(settings.getBgmVolume());
-      case KEY_SFX_VOLUME -> clamp01(settings.getSfxVolume());
-      case KEY_VOICE_VOLUME -> clamp01(settings.getVoiceVolume());
-      case KEY_AUTO_PLAY_DELAY -> clamp01((settings.getAutoPlayDelay() - 500.0) / (5000.0 - 500.0));
-      case KEY_PHYSICS_FIXED_STEP -> clamp01(settings.getPhysicsFixedStepMs() / 50.0);
-      case KEY_PHYSICS_MAX_SUBSTEPS -> clamp01((settings.getPhysicsMaxSubSteps() - 1) / 7.0);
-      case KEY_PHYSICS_DEFAULT_FRICTION -> clamp01(settings.getPhysicsDefaultFriction());
-      case KEY_DISPLAY_WIDTH -> clamp01((settings.getDisplayWidth() - 320.0) / (7680.0 - 320.0));
-      case KEY_DISPLAY_HEIGHT -> clamp01((settings.getDisplayHeight() - 180.0) / (4320.0 - 180.0));
-      case KEY_UI_FONT_SCALE -> clamp01((settings.getUiFontScale() - 0.75) / (2.0 - 0.75));
+      case KEY_TEXT_SPEED -> Scalars.clampFinite((settings.getTextSpeed() - 10.0) / (120.0 - 10.0), 0.0, 1.0);
+      case KEY_BGM_VOLUME -> Scalars.clampFinite(settings.getBgmVolume(), 0.0, 1.0);
+      case KEY_SFX_VOLUME -> Scalars.clampFinite(settings.getSfxVolume(), 0.0, 1.0);
+      case KEY_VOICE_VOLUME -> Scalars.clampFinite(settings.getVoiceVolume(), 0.0, 1.0);
+      case KEY_AUTO_PLAY_DELAY -> Scalars.clampFinite((settings.getAutoPlayDelay() - 500.0) / (5000.0 - 500.0), 0.0, 1.0);
+      case KEY_PHYSICS_FIXED_STEP -> Scalars.clampFinite(settings.getPhysicsFixedStepMs() / 50.0, 0.0, 1.0);
+      case KEY_PHYSICS_MAX_SUBSTEPS -> Scalars.clampFinite((settings.getPhysicsMaxSubSteps() - 1) / 7.0, 0.0, 1.0);
+      case KEY_PHYSICS_DEFAULT_FRICTION -> Scalars.clampFinite(settings.getPhysicsDefaultFriction(), 0.0, 1.0);
+      case KEY_DISPLAY_WIDTH -> Scalars.clampFinite((settings.getDisplayWidth() - 320.0) / (7680.0 - 320.0), 0.0, 1.0);
+      case KEY_DISPLAY_HEIGHT -> Scalars.clampFinite((settings.getDisplayHeight() - 180.0) / (4320.0 - 180.0), 0.0, 1.0);
+      case KEY_UI_FONT_SCALE -> Scalars.clampFinite((settings.getUiFontScale() - 0.75) / (2.0 - 0.75), 0.0, 1.0);
       default -> 0.0;
     };
   }
@@ -453,7 +454,7 @@ public class SettingsScene implements Scene {
       return;
     }
 
-    double v = clamp01(value01);
+    double v = Scalars.clampFinite(value01, 0.0, 1.0);
     switch (row.key()) {
       case KEY_TEXT_SPEED -> {
         int min = 10, max = 120;
@@ -1059,12 +1060,5 @@ public class SettingsScene implements Scene {
   private String toPct(float v) {
     int pct = Math.round(v * 100f);
     return pct + "%";
-  }
-
-  private double clamp01(double v) {
-    if (Double.isNaN(v) || Double.isInfinite(v)) return 0;
-    if (v < 0) return 0;
-    if (v > 1) return 1;
-    return v;
   }
 }

@@ -9,6 +9,7 @@ import org.teavm.jso.core.JSArray;
 import org.teavm.jso.core.JSNumber;
 
 import com.jvn.core.math.Capsule2;
+import com.jvn.core.math.Scalars;
 import com.jvn.core.scene2d.Blitter2D;
 import com.jvn.core.scene2d.RenderFeature;
 import com.jvn.core.scene2d.RenderBlendMode;
@@ -96,7 +97,7 @@ public class WebRenderer implements Blitter2D {
 
   @Override
   public void setGlobalAlpha(double a) {
-    context.setGlobalAlpha(clamp01(a));
+    context.setGlobalAlpha(Scalars.clampFinite(a, 0.0, 1.0));
   }
 
   @Override
@@ -319,18 +320,13 @@ public class WebRenderer implements Blitter2D {
     int red = colorChannel(r);
     int green = colorChannel(g);
     int blue = colorChannel(b);
-    double alpha = clamp01(a);
+    double alpha = Scalars.clampFinite(a, 0.0, 1.0);
     if (alpha < 1.0) return "rgba(" + red + "," + green + "," + blue + "," + alpha + ")";
     return "rgb(" + red + "," + green + "," + blue + ")";
   }
 
   private static int colorChannel(double value) {
-    return (int) Math.round(clamp01(value) * 255.0);
-  }
-
-  private static double clamp01(double value) {
-    if (!Double.isFinite(value)) return 0.0;
-    return Math.max(0.0, Math.min(1.0, value));
+    return (int) Math.round(Scalars.clampFinite(value, 0.0, 1.0) * 255.0);
   }
 
   private static String normalizeHorizontalTextAlign(String align) {

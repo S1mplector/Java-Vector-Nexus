@@ -1,5 +1,6 @@
 package com.jvn.core.vn.ui;
 
+import com.jvn.core.math.Scalars;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -43,10 +44,10 @@ public class VnOverlayScreenSpec {
     this.id = normalize(id, "screen");
     this.title = normalize(title, "");
     this.text = normalize(text, "");
-    this.x = clamp01(sane(x, 0.18));
-    this.y = clamp01(sane(y, 0.18));
-    this.width = clamp(sane(width, 0.64), 0.05, 1.0);
-    this.height = clamp(sane(height, 0.42), 0.05, 1.0);
+    this.x = Scalars.clamp01(sane(x, 0.18));
+    this.y = Scalars.clamp01(sane(y, 0.18));
+    this.width = Scalars.clamp(sane(width, 0.64), 0.05, 1.0);
+    this.height = Scalars.clamp(sane(height, 0.42), 0.05, 1.0);
     this.modal = modal;
     this.dimBackground = dimBackground;
     this.dismissOnAdvance = dismissOnAdvance;
@@ -89,15 +90,5 @@ public class VnOverlayScreenSpec {
 
   private static double sane(double value, double fallback) {
     return Double.isFinite(value) ? value : fallback;
-  }
-
-  private static double clamp01(double value) {
-    return clamp(value, 0.0, 1.0);
-  }
-
-  private static double clamp(double value, double min, double max) {
-    if (value < min) return min;
-    if (value > max) return max;
-    return value;
   }
 }

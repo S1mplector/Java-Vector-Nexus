@@ -1,5 +1,6 @@
 package com.jvn.core.scene2d;
 
+import com.jvn.core.math.Scalars;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -289,10 +290,10 @@ public class ParticleEmitter2D extends Entity2D {
 
   /** Set the start colour (RGBA, [0.0, 1.0]). */
   public void setStartColor(double r, double g, double b, double a) {
-    this.startR = clamp01(r);
-    this.startG = clamp01(g);
-    this.startB = clamp01(b);
-    this.startA = clamp01(a);
+    this.startR = Scalars.clampFinite(r, 0.0, 1.0);
+    this.startG = Scalars.clampFinite(g, 0.0, 1.0);
+    this.startB = Scalars.clampFinite(b, 0.0, 1.0);
+    this.startA = Scalars.clampFinite(a, 0.0, 1.0);
   }
   /** @return start red */
   public double getStartR() { return startR; }
@@ -305,10 +306,10 @@ public class ParticleEmitter2D extends Entity2D {
 
   /** Set the end colour (RGBA, [0.0, 1.0]). */
   public void setEndColor(double r, double g, double b, double a) {
-    this.endR = clamp01(r);
-    this.endG = clamp01(g);
-    this.endB = clamp01(b);
-    this.endA = clamp01(a);
+    this.endR = Scalars.clampFinite(r, 0.0, 1.0);
+    this.endG = Scalars.clampFinite(g, 0.0, 1.0);
+    this.endB = Scalars.clampFinite(b, 0.0, 1.0);
+    this.endA = Scalars.clampFinite(a, 0.0, 1.0);
   }
   /** @return end red */
   public double getEndR() { return endR; }
@@ -559,10 +560,6 @@ public class ParticleEmitter2D extends Entity2D {
 
   private static double positiveFinite(double value, double fallback) {
     return Double.isFinite(value) && value > 0.0 ? value : fallback;
-  }
-
-  private static double clamp01(double value) {
-    return Double.isFinite(value) ? Math.max(0.0, Math.min(1.0, value)) : 0.0;
   }
 
   private double randomRange(double min, double max) {

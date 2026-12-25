@@ -1,5 +1,6 @@
 package com.jvn.editor.ui.actioneditor;
 
+import com.jvn.core.text.TextValues;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -196,8 +197,8 @@ public final class PuppeteerRigStore {
             Constraint constraint = new Constraint(
                 type,
                 source,
-                parseDouble(props.getProperty(pfx + ".offsetX"), 0.0),
-                parseDouble(props.getProperty(pfx + ".offsetY"), 0.0),
+                TextValues.parseFiniteDouble(props.getProperty(pfx + ".offsetX"), 0.0),
+                TextValues.parseFiniteDouble(props.getProperty(pfx + ".offsetY"), 0.0),
                 parseBoolean(props.getProperty(pfx + ".inheritRot"), true),
                 parseBoolean(props.getProperty(pfx + ".inheritScale"), true)
             );
@@ -255,16 +256,6 @@ public final class PuppeteerRigStore {
             return Constraint.Type.valueOf(raw.trim().toUpperCase(java.util.Locale.ROOT));
         } catch (IllegalArgumentException ex) {
             return null;
-        }
-    }
-
-    private static double parseDouble(String raw, double fallback) {
-        if (raw == null || raw.isBlank()) return fallback;
-        try {
-            double value = Double.parseDouble(raw.trim());
-            return Double.isFinite(value) ? value : fallback;
-        } catch (NumberFormatException ex) {
-            return fallback;
         }
     }
 

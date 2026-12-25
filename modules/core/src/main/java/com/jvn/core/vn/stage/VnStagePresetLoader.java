@@ -1,5 +1,6 @@
 package com.jvn.core.vn.stage;
 
+import com.jvn.core.math.Scalars;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -33,7 +34,7 @@ public final class VnStagePresetLoader {
         unitValue(props.getProperty("bgOverlayOpacity"), 0.0),
         props.getProperty("bgTintBlend", "Normal"),
         props.getProperty("bgOverlayBlend", "Soft Light"),
-        clamp(doubleValue(props.getProperty("bgExposure"), 0), -4, 4)
+        Scalars.clamp(doubleValue(props.getProperty("bgExposure"), 0), -4, 4)
     );
     List<VnStagePreset.Light> lights = new ArrayList<>();
     int lightCount = Math.min(props.size(), intValue(props.getProperty("lights"), 0));
@@ -49,7 +50,7 @@ public final class VnStagePresetLoader {
           unitValue(props.getProperty(prefix + "source"), 0.17, 1),
           props.getProperty(prefix + "color", "#FFD7A8"),
           unitValue(props.getProperty(prefix + "intensity"), 0.42),
-          clamp(unitValue(props.getProperty(prefix + "radius"), 0.22), 0.05, 0.80),
+          Scalars.clamp(unitValue(props.getProperty(prefix + "radius"), 0.22), 0.05, 0.80),
           unitValue(props.getProperty(prefix + "softness"), 0.55),
           unitValue(props.getProperty(prefix + "silhouette"), 0.28),
           boolValue(props.getProperty(prefix + "muted"), false),
@@ -76,14 +77,14 @@ public final class VnStagePresetLoader {
       double[] bounds = parseBounds(boundsRaw, new double[]{0.25, 0.25, 0.50, 0.50});
       responseZones.add(new VnStagePreset.ResponseZone(
           props.getProperty(prefix + "name", "Zone " + (i + 1)),
-          clamp(bounds[0], 0.0, 1.0),
-          clamp(bounds[1], 0.0, 1.0),
-          clamp(bounds[2], 0.0, 1.0),
-          clamp(bounds[3], 0.0, 1.0),
+          Scalars.clamp(bounds[0], 0.0, 1.0),
+          Scalars.clamp(bounds[1], 0.0, 1.0),
+          Scalars.clamp(bounds[2], 0.0, 1.0),
+          Scalars.clamp(bounds[3], 0.0, 1.0),
           doubleValue(props.getProperty(prefix + "rotation"), 0.0),
           VnStagePreset.SurfaceClass.from(props.getProperty(prefix + "surface")),
           signedUnitValue(props.getProperty(prefix + "depthBias"), 0.0),
-          clamp(doubleValue(props.getProperty(prefix + "responseScale"), 1.0), 0.1, 2.5),
+          Scalars.clamp(doubleValue(props.getProperty(prefix + "responseScale"), 1.0), 0.1, 2.5),
           parsePoints(props.getProperty(prefix + "polygon"))
       ));
     }
@@ -187,7 +188,7 @@ public final class VnStagePresetLoader {
     return new VnStagePreset.SubjectMaterial(
         props.getProperty("material.normalMap", ""), unitValue(props.getProperty("material.normalStrength"), 0.7),
         unitValue(props.getProperty("material.specular"), 0.2),
-        clamp(doubleValue(props.getProperty("material.gloss"), 32), 2, 128), subjectLayers);
+        Scalars.clamp(doubleValue(props.getProperty("material.gloss"), 32), 2, 128), subjectLayers);
   }
 
   private static List<VnStagePreset.Point> parsePoints(String raw) {
@@ -197,8 +198,8 @@ public final class VnStagePresetLoader {
       String[] xy = pair.split(",");
       if (xy.length != 2) continue;
       points.add(new VnStagePreset.Point(
-          clamp(doubleValue(xy[0], 0.5), 0.0, 1.0),
-          clamp(doubleValue(xy[1], 0.5), 0.0, 1.0)
+          Scalars.clamp(doubleValue(xy[0], 0.5), 0.0, 1.0),
+          Scalars.clamp(doubleValue(xy[1], 0.5), 0.0, 1.0)
       ));
     }
     return points;
@@ -238,20 +239,20 @@ public final class VnStagePresetLoader {
   private static double unitValue(String raw, double fallback) {
     double value = doubleValue(raw, fallback);
     if (Math.abs(value) > 1.0) value /= 100.0;
-    return clamp(value, 0.0, 1.0);
+    return Scalars.clamp(value, 0.0, 1.0);
   }
 
   private static double signedUnitValue(String raw, double fallback) {
     double value = doubleValue(raw, fallback);
     if (Math.abs(value) > 1.0) value /= 100.0;
-    return clamp(value, -1.0, 1.0);
+    return Scalars.clamp(value, -1.0, 1.0);
   }
 
   private static double unitValue(String rawPair, double fallback, int index) {
     if (rawPair == null || rawPair.isBlank()) return fallback;
     String[] parts = rawPair.split(",");
     if (index < 0 || index >= parts.length) return fallback;
-    return clamp(doubleValue(parts[index], fallback), 0.0, 1.0);
+    return Scalars.clamp(doubleValue(parts[index], fallback), 0.0, 1.0);
   }
 
   private static double doubleValue(String raw, double fallback) {
@@ -262,9 +263,5 @@ public final class VnStagePresetLoader {
             // reason: non-critical operation; exception swallowed to prevent crash propagation
       return fallback;
     }
-  }
-
-  private static double clamp(double value, double min, double max) {
-    return Math.max(min, Math.min(max, value));
   }
 }

@@ -9,6 +9,8 @@ import static com.jvn.editor.ui.LayeredAssetNames.splitTokens;
 import static com.jvn.editor.ui.LayeredAssetNames.parseAttributeAssignments;
 import static com.jvn.editor.ui.LayeredAssetNames.parseAttributeShortforms;
 
+import com.jvn.core.math.Scalars;
+import com.jvn.core.text.TextValues;
 import java.awt.Desktop;
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -458,9 +460,9 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
       String exportFormat = persisted.getProperty("global.exportFormat", EXPORT_SHOW_TAG_ATTRS);
       if (!exportFormatBox.getItems().contains(exportFormat)) exportFormat = EXPORT_SHOW_TAG_ATTRS;
       exportFormatBox.getSelectionModel().select(exportFormat);
-      zoom = clamp(parseDouble(persisted.getProperty("global.zoom"), 1.0), 0.1, 8.0);
-      offsetX = parseDouble(persisted.getProperty("global.offsetX"), 0.0);
-      offsetY = parseDouble(persisted.getProperty("global.offsetY"), 0.0);
+      zoom = Scalars.clamp(TextValues.parseFiniteDouble(persisted.getProperty("global.zoom"), 1.0), 0.1, 8.0);
+      offsetX = TextValues.parseFiniteDouble(persisted.getProperty("global.offsetX"), 0.0);
+      offsetY = TextValues.parseFiniteDouble(persisted.getProperty("global.offsetY"), 0.0);
     } finally {
       applyingState = false;
     }
@@ -1179,7 +1181,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
 
     previewCanvas.setOnScroll(e -> {
       double oldZoom = zoom;
-      double next = clamp(oldZoom * Math.pow(1.10, e.getDeltaY() / 40.0), 0.1, 8.0);
+      double next = Scalars.clamp(oldZoom * Math.pow(1.10, e.getDeltaY() / 40.0), 0.1, 8.0);
       if (Math.abs(next - oldZoom) < 0.0001) return;
 
       double cw = previewCanvas.getWidth();
@@ -1601,22 +1603,6 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     if ("true".equals(value) || "1".equals(value) || "yes".equals(value) || "on".equals(value)) return true;
     if ("false".equals(value) || "0".equals(value) || "no".equals(value) || "off".equals(value)) return false;
     return fallback;
-  }
-
-  private static double parseDouble(String raw, double fallback) {
-    String value = normalize(raw);
-    if (value.isBlank()) return fallback;
-    try {
-      double parsed = Double.parseDouble(value);
-      return Double.isFinite(parsed) ? parsed : fallback;
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-      return fallback;
-    }
-  }
-
-  private static double clamp(double value, double min, double max) {
-    return Math.max(min, Math.min(max, value));
   }
 
   private static String formatDouble(double value) {

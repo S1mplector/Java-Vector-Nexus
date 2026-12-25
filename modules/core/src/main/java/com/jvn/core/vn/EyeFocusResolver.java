@@ -1,5 +1,7 @@
 package com.jvn.core.vn;
 
+import com.jvn.core.math.Scalars;
+
 /**
  * Resolves a look-at vector to the nearest keypad-style eye pose.
  *
@@ -47,7 +49,7 @@ public final class EyeFocusResolver {
     double dx = finite(targetX - sourceX, 0.0);
     double dy = finite(targetY - sourceY, 0.0);
     double distance = Math.hypot(dx, dy);
-    double safeDeadZone = clamp(finite(deadZone, 0.12), 0.0, 1.0);
+    double safeDeadZone = Scalars.clamp(finite(deadZone, 0.12), 0.0, 1.0);
     if (distance <= safeDeadZone || distance <= 1e-9) {
       return new Result(5, 0.0, 0.0, 0.0, 0.0);
     }
@@ -75,7 +77,7 @@ public final class EyeFocusResolver {
     };
 
     double nudgeScale = Math.max(0.0, finite(maxNudgePx, 3.0))
-        * clamp(finite(strength, 1.0), 0.0, 2.0);
+        * Scalars.clamp(finite(strength, 1.0), 0.0, 2.0);
     return new Result(index, nx, ny, nx * nudgeScale, ny * nudgeScale);
   }
 
@@ -87,9 +89,5 @@ public final class EyeFocusResolver {
 
   private static double finite(double value, double fallback) {
     return Double.isFinite(value) ? value : fallback;
-  }
-
-  private static double clamp(double value, double min, double max) {
-    return Math.max(min, Math.min(max, value));
   }
 }

@@ -1,5 +1,7 @@
 package com.jvn.core.vn.ui;
 
+import com.jvn.core.math.Scalars;
+
 /**
  * Typed style settings for VN dialogue and choice UI.
  *
@@ -292,7 +294,7 @@ public record VnUiStyleSpec(
     textBoxAssetPath = normalize(textBoxAssetPath);
     textBoxNarrationAssetPath = normalize(textBoxNarrationAssetPath);
     textBoxColor = normalize(textBoxColor);
-    if (textBoxOpacity != null) textBoxOpacity = clamp(textBoxOpacity, 0.0, 1.0);
+    if (textBoxOpacity != null) textBoxOpacity = Scalars.clamp(textBoxOpacity, 0.0, 1.0);
     textBoxBoundsPoints = normalize(textBoxBoundsPoints);
     nameBoxAssetPath = normalize(nameBoxAssetPath);
     nameBoxColor = normalize(nameBoxColor);
@@ -300,14 +302,14 @@ public record VnUiStyleSpec(
     nameTextFontFamily = normalize(nameTextFontFamily);
     if (nameTextFontSize != null && nameTextFontSize <= 0) nameTextFontSize = null;
     nameTextFontWeight = normalize(nameTextFontWeight);
-    if (nameTextXAlign != null) nameTextXAlign = clamp(nameTextXAlign, 0.0, 1.0);
+    if (nameTextXAlign != null) nameTextXAlign = Scalars.clamp(nameTextXAlign, 0.0, 1.0);
     nameBoxBoundsPoints = normalize(nameBoxBoundsPoints);
-    if (nameBoxOpacity != null) nameBoxOpacity = clamp(nameBoxOpacity, 0.0, 1.0);
+    if (nameBoxOpacity != null) nameBoxOpacity = Scalars.clamp(nameBoxOpacity, 0.0, 1.0);
     dialogueTextColor = normalize(dialogueTextColor);
     dialogueTextFontFamily = normalize(dialogueTextFontFamily);
     if (dialogueTextFontSize != null && dialogueTextFontSize <= 0) dialogueTextFontSize = null;
     dialogueTextFontWeight = normalize(dialogueTextFontWeight);
-    if (dialogueTextXAlign != null) dialogueTextXAlign = clamp(dialogueTextXAlign, 0.0, 1.0);
+    if (dialogueTextXAlign != null) dialogueTextXAlign = Scalars.clamp(dialogueTextXAlign, 0.0, 1.0);
     dialogueTextBoundsPoints = normalize(dialogueTextBoundsPoints);
 
     choiceButtonAssetPath = normalize(choiceButtonAssetPath);
@@ -331,32 +333,32 @@ public record VnUiStyleSpec(
     choiceSelectedBorderColor = normalize(choiceSelectedBorderColor);
     choiceDisabledBorderColor = normalize(choiceDisabledBorderColor);
 
-    choiceCornerRadius = clamp(sane(choiceCornerRadius, 10.0), 0.0, 96.0);
-    choiceBorderWidth = clamp(sane(choiceBorderWidth, 2.0), 0.0, 12.0);
-    choiceTextBaselineOffset = clamp(sane(choiceTextBaselineOffset, 5.0), -120.0, 120.0);
-    if (choiceTextXAlign != null) choiceTextXAlign = clamp(choiceTextXAlign, 0.0, 1.0);
+    choiceCornerRadius = Scalars.clamp(sane(choiceCornerRadius, 10.0), 0.0, 96.0);
+    choiceBorderWidth = Scalars.clamp(sane(choiceBorderWidth, 2.0), 0.0, 12.0);
+    choiceTextBaselineOffset = Scalars.clamp(sane(choiceTextBaselineOffset, 5.0), -120.0, 120.0);
+    if (choiceTextXAlign != null) choiceTextXAlign = Scalars.clamp(choiceTextXAlign, 0.0, 1.0);
     choiceFontFamily = normalize(choiceFontFamily);
     if (choiceFontSize != null && choiceFontSize <= 0) choiceFontSize = null;
     choiceFontWeight = normalize(choiceFontWeight);
     if (characterHeightFactor != null) {
-      characterHeightFactor = clamp(characterHeightFactor, 0.1, 3.0);
+      characterHeightFactor = Scalars.clamp(characterHeightFactor, 0.1, 3.0);
     }
     if (characterBaselineY != null) {
-      characterBaselineY = clamp(characterBaselineY, -0.5, 2.0);
+      characterBaselineY = Scalars.clamp(characterBaselineY, -0.5, 2.0);
     }
     nvlPanelAssetPath = normalize(nvlPanelAssetPath);
     nvlPanelColor = normalize(nvlPanelColor);
-    if (nvlPanelOpacity != null) nvlPanelOpacity = clamp(nvlPanelOpacity, 0.0, 1.0);
+    if (nvlPanelOpacity != null) nvlPanelOpacity = Scalars.clamp(nvlPanelOpacity, 0.0, 1.0);
     nvlSpeakerTextColor = normalize(nvlSpeakerTextColor);
     nvlTextColor = normalize(nvlTextColor);
     bubbleAssetPath = normalize(bubbleAssetPath);
     bubbleColor = normalize(bubbleColor);
-    if (bubbleOpacity != null) bubbleOpacity = clamp(bubbleOpacity, 0.0, 1.0);
+    if (bubbleOpacity != null) bubbleOpacity = Scalars.clamp(bubbleOpacity, 0.0, 1.0);
     bubbleBorderColor = normalize(bubbleBorderColor);
     bubbleSpeakerTextColor = normalize(bubbleSpeakerTextColor);
     bubbleTextColor = normalize(bubbleTextColor);
-    bubbleCornerRadius = clamp(sane(bubbleCornerRadius, 20.0), 0.0, 96.0);
-    bubbleBorderWidth = clamp(sane(bubbleBorderWidth, 2.0), 0.0, 12.0);
+    bubbleCornerRadius = Scalars.clamp(sane(bubbleCornerRadius, 20.0), 0.0, 96.0);
+    bubbleBorderWidth = Scalars.clamp(sane(bubbleBorderWidth, 2.0), 0.0, 12.0);
   }
 
   public static VnUiStyleSpec defaults() {
@@ -385,12 +387,6 @@ public record VnUiStyleSpec(
 
   private static double sane(double value, double fallback) {
     if (Double.isNaN(value) || Double.isInfinite(value)) return fallback;
-    return value;
-  }
-
-  private static double clamp(double value, double min, double max) {
-    if (value < min) return min;
-    if (value > max) return max;
     return value;
   }
 }

@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 import com.jvn.core.menu.config.MenuLayoutSpec;
 import com.jvn.core.menu.config.MenuProfile;
 import com.jvn.core.menu.config.MenuStyleSpec;
+import com.jvn.core.text.TextValues;
 import com.jvn.core.vn.ui.VnUiLayoutLoader;
 import com.jvn.core.vn.ui.VnUiLayoutSpec;
 
@@ -555,13 +556,13 @@ the same document with templates, line diagnostics, and asset helpers."""));
     }
     Properties p = loadProperties(file);
     MenuLayoutSpec base = MenuProfile.defaultLayout();
-    double listYStart = parseDouble(p.getProperty("listYStart"), base.listYStart());
-    double lineHeight = parseDouble(p.getProperty("lineHeight"), base.lineHeight());
-    double listWidthFactor = parseDouble(firstNonBlank(p.getProperty("listWidthFactor"), p.getProperty("listWidth")), base.listWidthFactor());
+    double listYStart = TextValues.parseDouble(p.getProperty("listYStart"), base.listYStart());
+    double lineHeight = TextValues.parseDouble(p.getProperty("lineHeight"), base.lineHeight());
+    double listWidthFactor = TextValues.parseDouble(TextValues.firstNonBlankTrimmed(p.getProperty("listWidthFactor"), p.getProperty("listWidth")), base.listWidthFactor());
     String align = normalize(p.getProperty("textAlign"), base.textAlign()).toLowerCase(Locale.ROOT);
     String titleAlign = normalize(p.getProperty("titleAlign"), base.titleAlign()).toLowerCase(Locale.ROOT);
-    double hintsBottom = parseDouble(p.getProperty("hintsBottomMargin"), base.hintsBottomMargin());
-    double subtitleGap = parseDouble(p.getProperty("subtitleGap"), base.subtitleGap());
+    double hintsBottom = TextValues.parseDouble(p.getProperty("hintsBottomMargin"), base.hintsBottomMargin());
+    double subtitleGap = TextValues.parseDouble(p.getProperty("subtitleGap"), base.subtitleGap());
     String hintsAlign = normalize(p.getProperty("hintsAlign"), base.hintsAlign()).toLowerCase(Locale.ROOT);
     Double hintsX = parseOptionalDouble(p.getProperty("hintsX"));
     Double titleY = parseOptionalDouble(p.getProperty("titleY"));
@@ -641,7 +642,7 @@ the same document with templates, line diagnostics, and asset helpers."""));
     }
     Properties p = loadProperties(file);
     boolean customized = false;
-    String layoutId = normalize(firstNonBlank(p.getProperty("layout"), p.getProperty("layoutId")), "default");
+    String layoutId = normalize(TextValues.firstNonBlankTrimmed(p.getProperty("layout"), p.getProperty("layoutId")), "default");
     String styleId = normalize(p.getProperty("defaultItemStyle"), "default");
     String subtitleText = normalize(p.getProperty("subtitleText"), "");
     String backgroundAsset = normalize(p.getProperty("backgroundAsset"), "");
@@ -801,17 +802,6 @@ the same document with templates, line diagnostics, and asset helpers."""));
             // reason: non-critical operation; exception swallowed to prevent crash propagation
       return null;
     }
-  }
-
-  private static double parseDouble(String raw, double fallback) {
-    Double parsed = parseOptionalDouble(raw);
-    return parsed == null ? fallback : parsed;
-  }
-
-  private static String firstNonBlank(String a, String b) {
-    String first = normalize(a, "");
-    if (!first.isBlank()) return first;
-    return normalize(b, "");
   }
 
   private static boolean hasAnyNonBlank(Properties p, String... keys) {
@@ -1154,5 +1144,4 @@ the same document with templates, line diagnostics, and asset helpers."""));
     if (s.endsWith("_")) s = s.substring(0, s.length() - 1);
     return s;
   }
-
 }

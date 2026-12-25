@@ -25,6 +25,7 @@ import com.jvn.core.animation.TimelineRunner;
 import com.jvn.core.assets.AssetCatalog;
 import com.jvn.core.assets.AssetType;
 import com.jvn.core.audio.AudioFacade;
+import com.jvn.core.math.Scalars;
 import com.jvn.core.vn.stage.VnStagePreset;
 import com.jvn.core.vn.ui.VnOverlayButtonSpec;
 import com.jvn.core.vn.ui.VnOverlayScreenSpec;
@@ -1021,7 +1022,7 @@ public class DefaultVnInterop implements VnInterop {
     if (!"bgm".equals(channel) && !"sfx".equals(channel) && !"voice".equals(channel)) return;
 
     try {
-      float volume = clamp01(Float.parseFloat(valueToken));
+      float volume = Scalars.clamp01(Float.parseFloat(valueToken));
       VnSettings settings = scene.getState().getSettings();
       switch (channel) {
         case "bgm" -> {
@@ -2199,12 +2200,6 @@ public class DefaultVnInterop implements VnInterop {
       case "off", "false", "0", "no" -> Boolean.FALSE;
       default -> null;
     };
-  }
-
-  private float clamp01(float value) {
-    if (value < 0f) return 0f;
-    if (value > 1f) return 1f;
-    return value;
   }
 
   private CharacterPosition parsePositionToken(String token) {

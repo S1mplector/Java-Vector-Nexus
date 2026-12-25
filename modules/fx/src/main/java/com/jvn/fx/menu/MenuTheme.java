@@ -9,6 +9,7 @@ import com.jvn.core.menu.config.MenuProfile;
 import com.jvn.core.menu.config.MenuProfileLoader;
 import com.jvn.core.menu.config.MenuScreenSpec;
 import com.jvn.core.menu.config.MenuStyleSpec;
+import com.jvn.core.text.TextValues;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
@@ -195,9 +196,9 @@ public class MenuTheme {
     hintFontSize = parseInt(p.getProperty("hintFontSize"), hintFontSize);
 
     // Layout and formatting
-    titleY = parseDouble(p.getProperty("titleY"), titleY);
-    listYStart = parseDouble(p.getProperty("listYStart"), listYStart);
-    lineHeight = parseDouble(p.getProperty("lineHeight"), lineHeight);
+    titleY = TextValues.parseDouble(p.getProperty("titleY"), titleY);
+    listYStart = TextValues.parseDouble(p.getProperty("listYStart"), listYStart);
+    lineHeight = TextValues.parseDouble(p.getProperty("lineHeight"), lineHeight);
     itemPrefix = p.getProperty("itemPrefix", itemPrefix);
     itemSelectedPrefix = p.getProperty("itemSelectedPrefix", itemSelectedPrefix);
     mainHintsText = emptyToNull(p.getProperty("hintsText"));
@@ -226,9 +227,9 @@ public class MenuTheme {
     dockTitleFontFamily = valueOr(p.getProperty("dockTitleFontFamily"), tutorialDock ? "Serif" : titleFontFamily);
     dockShowsEngineVersion = parseBool(p.getProperty("dockShowEngineVersion"), tutorialDock);
     aeroGlass = parseBool(p.getProperty("aeroGlass"), tutorialDock);
-    double opacity = parseDouble(p.getProperty("backgroundImageOpacity"), legacyTutorialBackground ? .60 : 1.0);
+    double opacity = TextValues.parseDouble(p.getProperty("backgroundImageOpacity"), legacyTutorialBackground ? .60 : 1.0);
     backgroundImageOpacity = Double.isFinite(opacity) ? Math.clamp(opacity, 0.0, 1.0) : 1.0;
-    double visualizerOpacity = parseDouble(p.getProperty("backgroundVisualizerOpacity"),
+    double visualizerOpacity = TextValues.parseDouble(p.getProperty("backgroundVisualizerOpacity"),
         tutorialDock ? TUTORIAL_VISUALIZER_OPACITY : 0.0);
     backgroundVisualizerOpacity = Double.isFinite(visualizerOpacity) ? Math.clamp(visualizerOpacity, 0.0, 1.0) : 0.0;
     menuMotion = parseBool(p.getProperty("menuMotion"), true);
@@ -236,17 +237,17 @@ public class MenuTheme {
     logoImagePath = emptyToNull(p.getProperty("logoImage"));
     bgmPath = emptyToNull(p.getProperty("bgm", tutorialDock ? TUTORIAL_TITLE_MUSIC : ""));
     continueBgmInGame = parseBool(p.getProperty("continueBgmInGame"), tutorialDock);
-    logoX = parseDouble(p.getProperty("logoX"), logoX);
-    logoY = parseDouble(p.getProperty("logoY"), logoY);
-    logoScale = parseDouble(p.getProperty("logoScale"), logoScale);
-    bgmVolume = parseDouble(p.getProperty("bgmVolume"), tutorialDock ? Double.NaN : bgmVolume);
+    logoX = TextValues.parseDouble(p.getProperty("logoX"), logoX);
+    logoY = TextValues.parseDouble(p.getProperty("logoY"), logoY);
+    logoScale = TextValues.parseDouble(p.getProperty("logoScale"), logoScale);
+    bgmVolume = TextValues.parseDouble(p.getProperty("bgmVolume"), tutorialDock ? Double.NaN : bgmVolume);
     logoShadow = parseBool(p.getProperty("logoShadow"), logoShadow);
 
     gameplayDimColor = parseColor(p.getProperty("gameplayDimColor"), gameplayDimColor);
     gameplayPanelImagePath = emptyToNull(p.getProperty("gameplayPanelImage"));
     gameplayLogoImagePath = emptyToNull(p.getProperty("gameplayLogoImage"));
-    gameplayPanelScale = Math.max(0.05, parseDouble(p.getProperty("gameplayPanelScale"), gameplayPanelScale));
-    gameplayLogoScale = Math.max(0.05, parseDouble(p.getProperty("gameplayLogoScale"), gameplayLogoScale));
+    gameplayPanelScale = Math.max(0.05, TextValues.parseDouble(p.getProperty("gameplayPanelScale"), gameplayPanelScale));
+    gameplayLogoScale = Math.max(0.05, TextValues.parseDouble(p.getProperty("gameplayLogoScale"), gameplayLogoScale));
   }
 
   private static boolean parseBool(String s, boolean def) {
@@ -261,10 +262,6 @@ public class MenuTheme {
 
   private static int parseInt(String s, int def) {
     try { return Integer.parseInt(s.trim()); } catch (Exception e) { return def; }
-  }
-
-  private static double parseDouble(String s, double def) {
-    try { return Double.parseDouble(s.trim()); } catch (Exception e) { return def; }
   }
 
   private static FontWeight parseWeight(String s, FontWeight def) {
