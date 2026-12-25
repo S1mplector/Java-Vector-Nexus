@@ -165,6 +165,41 @@ class VnLayeredFadeTest {
   }
 
   @Test
+  void slideStartsWhereTheCharacterIsAndEndsAtItsNewPosition() throws Exception {
+    CharacterPosition left = CharacterPosition.at(0.35, 1.0);
+    CharacterPosition right = CharacterPosition.at(0.7, 0.9);
+    CharacterPosition middle = CharacterPosition.at(0.5, 0.95);
+    for (String id : List.of("hero", "plain")) {
+      BiConsumer<VnState, VnCharacterSceneAccessor> atLeft = (state, scene) -> {
+        state.clearAllCharacters();
+        state.setCharacterGlobalPositionEnabled(id, true);
+        state.showCharacter(left, id, "neutral");
+      };
+      BiConsumer<VnState, VnCharacterSceneAccessor> posed = atLeft.andThen((state, scene) -> {
+        state.recordTimelineDisplacement(id, 10, -6, true, true);
+        state.recordTimelineTransform(id, 0, 0, false, false, 0.5, 0.5, true, true, 20, true, 0.5, 1, true, true);
+      });
+      BiConsumer<VnState, VnCharacterSceneAccessor> atRight = (state, scene) -> {
+        state.clearAllCharacters();
+        state.showCharacter(right, id, "neutral");
+      };
+      for (var before : List.of(atLeft, posed)) {
+        var slide = before.andThen((state, scene) -> state.showCharacterAnimated(right, id, "neutral"));
+        assertEquals(outline(draw(false, 0, before)), outline(draw(false, 0, slide)));
+        assertEquals(outline(draw(false, 0, atRight)),
+            outline(draw(false, 0, slide.andThen((state, scene) -> state.updateCharacterAnimations(320)))));
+
+        var halfway = slide.andThen((state, scene) -> state.updateCharacterAnimations(100));
+        assertNotEquals(outline(draw(false, 0, slide)), outline(draw(false, 0, halfway)));
+        assertEquals(outline(draw(false, 0, halfway)), outline(draw(false, 0, halfway.andThen(
+            (state, scene) -> state.showCharacterAnimated(middle, id, "neutral")))));
+        assertEquals(outline(draw(false, 0, halfway)), outline(draw(false, 0, halfway.andThen(
+            (state, scene) -> state.hideCharacterAnimated(id)))));
+      }
+    }
+  }
+
+  @Test
   void eyesKeepLookingDuringTheFade() throws Exception {
     BiConsumer<VnState, VnCharacterSceneAccessor> look = (state, scene) -> state.setEyeFocusRequest(
         new VnState.EyeFocusRequest("hero", "neutral", null, 0.0, 23.0, 0, 1.0, 0.05));

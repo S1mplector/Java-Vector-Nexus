@@ -336,7 +336,7 @@ And with `[char]` subcommands:
 
 - Custom positions use `x` as a fraction of screen width to compute the character's horizontal center.
 - Custom positions use `y` as a fraction of screen height for vertical placement.
-- For movement animations, the engine computes a smooth slide delta between the old and new position.
+- A slide starts exactly where the character is, on any screen size. If a timeline moved, scaled or rotated the character, that eases away during the slide.
 - Entrance/exit animations default to sliding from the nearest screen edge.
 - Default layer order for custom positions is `0` unless `z` is specified.
 
