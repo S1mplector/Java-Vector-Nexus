@@ -11,7 +11,7 @@ import java.util.Set;
  */
 public class VnSaveData implements Serializable {
   private static final long serialVersionUID = 1L;
-  public static final int CURRENT_SCHEMA_VERSION = 6;
+  public static final int CURRENT_SCHEMA_VERSION = 7;
   
   private int schemaVersion = CURRENT_SCHEMA_VERSION;
   private String scenarioId;
@@ -20,6 +20,7 @@ public class VnSaveData implements Serializable {
   private Map<String, Object> variables;
   private Set<Integer> readNodes;
   private Map<String, String[]> visibleCharacters; // render position -> [characterId, expression, layer, slot, basePosition, x, y, custom]
+  private Map<String, String[]> timelinePoses; // characterId -> VnTimelinePose as text
   private java.util.List<Integer> callStack;
   private Set<String> globalPositionCharacters;
   private Map<String, String> characterDefinedPositions; // characterId -> CharacterPosition enum name
@@ -38,6 +39,7 @@ public class VnSaveData implements Serializable {
     this.variables = new HashMap<>();
     this.readNodes = new HashSet<>();
     this.visibleCharacters = new HashMap<>();
+    this.timelinePoses = new HashMap<>();
     this.callStack = new java.util.ArrayList<>();
     this.globalPositionCharacters = new HashSet<>();
     this.characterDefinedPositions = new HashMap<>();
@@ -65,6 +67,9 @@ public class VnSaveData implements Serializable {
 
   public Map<String, String[]> getVisibleCharacters() { return visibleCharacters; }
   public void setVisibleCharacters(Map<String, String[]> visibleCharacters) { this.visibleCharacters = visibleCharacters != null ? visibleCharacters : new HashMap<>(); }
+
+  public Map<String, String[]> getTimelinePoses() { return timelinePoses; }
+  public void setTimelinePoses(Map<String, String[]> timelinePoses) { this.timelinePoses = timelinePoses != null ? timelinePoses : new HashMap<>(); }
 
   public java.util.List<Integer> getCallStack() { return callStack; }
   public void setCallStack(java.util.List<Integer> callStack) { this.callStack = callStack != null ? callStack : new java.util.ArrayList<>(); }

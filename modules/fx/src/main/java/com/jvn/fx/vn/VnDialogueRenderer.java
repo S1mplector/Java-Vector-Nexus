@@ -538,7 +538,7 @@ final class VnDialogueRenderer {
       } else {
         CharacterPosition position = state.getCharacterPosition(characterId);
         VnState.CharacterVisual visual = null;
-        VnState.TimelineDisplacement displacement = state.getTimelineDisplacement(characterId);
+        VnState.TimelineDisplacement displacement = state.getSettledTimelineDisplacement(characterId);
         if (position == null) {
           VnState.DetachedCharacterSlot detached = state.getDetachedCharacter(characterId);
           if (detached != null) {

@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.jvn.core.animation.Easing;
+import com.jvn.core.animation.TimelineData;
+import com.jvn.core.animation.TimelineRunner;
 import com.jvn.core.scene2d.Entity2D;
 import com.jvn.core.scene2d.Sprite2D;
 import com.jvn.core.vn.CharacterPosition;
@@ -145,6 +148,20 @@ class VnLayeredFadeTest {
     int alone = draw(false, 0, layer)[hat] >> 16 & 0xff;
     int both = draw(false, 0, layer.andThen((state, scene) -> state.recordTimelineAlpha("hero", 0.25)))[hat] >> 16 & 0xff;
     assertTrue(both < alone / 2, both + " should be much fainter than " + alone);
+  }
+
+  @Test
+  void characterDoesNotJumpToTheEndWhenAMovementStarts() throws Exception {
+    TimelineData timeline = new TimelineData("move", 1000);
+    TimelineData.Track track = new TimelineData.Track("hero");
+    track.addKeyframe(TimelineData.Property.X, new TimelineData.Keyframe(0, 0, Easing.Type.LINEAR));
+    track.addKeyframe(TimelineData.Property.X, new TimelineData.Keyframe(1000, 25, Easing.Type.LINEAR));
+    timeline.addTrack(track);
+    BiConsumer<VnState, VnCharacterSceneAccessor> start =
+        (state, scene) -> state.recordTimelineDisplacement("hero", 25, 0, true, false);
+    assertNotEquals(outline(draw(false, 0)), outline(draw(false, 0, start)));
+    assertEquals(outline(draw(false, 0)), outline(draw(false, 0, start.andThen(
+        (state, scene) -> state.addTimelineRunner(new TimelineRunner(timeline, scene))))));
   }
 
   @Test

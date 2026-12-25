@@ -24,6 +24,7 @@ import com.jvn.core.vn.CharacterPosition;
 import com.jvn.core.vn.VnSettings;
 import com.jvn.core.vn.VnState;
 import com.jvn.core.vn.VnStoragePaths;
+import com.jvn.core.vn.VnTimelinePose;
 
 /**
  * Manages saving and loading VN game state.
@@ -113,6 +114,10 @@ public class VnSaveManager {
       });
     }
     saveData.setVisibleCharacters(vis);
+
+    java.util.Map<String, String[]> poses = new java.util.HashMap<>();
+    state.getFinalTimelinePoses().forEach((id, pose) -> poses.put(id, pose.toStrings()));
+    saveData.setTimelinePoses(poses);
 
     saveData.setSkipMode(state.isSkipMode());
     saveData.setAutoPlayMode(state.isAutoPlayMode());
@@ -419,6 +424,9 @@ public class VnSaveManager {
         // reason: invalid argument from untrusted input; caller handles absent result
       }
     }
+    java.util.Map<String, VnTimelinePose> poses = new java.util.HashMap<>();
+    saveData.getTimelinePoses().forEach((id, values) -> poses.put(id, VnTimelinePose.fromStrings(values)));
+    state.applyTimelinePoses(poses);
     state.setGlobalPositionState(saveData.getGlobalPositionCharacters(), definedPositions);
 
     state.setSkipMode(saveData.isSkipMode());

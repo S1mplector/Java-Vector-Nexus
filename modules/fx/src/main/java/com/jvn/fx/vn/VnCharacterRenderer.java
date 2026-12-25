@@ -266,7 +266,7 @@ final class VnCharacterRenderer {
 
   /** Moves the box by the character's recorded timeline displacement, unless an animation already moves it. */
   private VnSpriteBox displaced(Actor actor, VnSpriteBox box) {
-    VnState.TimelineDisplacement displacement = frame.state().getTimelineDisplacement(actor.id());
+    VnState.TimelineDisplacement displacement = frame.state().getSettledTimelineDisplacement(actor.id());
     if (displacement == null) return box;
     boolean moveX = displacement.hasX() && Math.abs(actor.offsetX()) <= 1e-6;
     boolean moveY = displacement.hasY() && Math.abs(actor.offsetY()) <= 1e-6;

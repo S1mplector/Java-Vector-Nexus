@@ -1,9 +1,14 @@
 package com.jvn.core.vn;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
+import com.jvn.core.vn.rollback.VnRollbackEntry;
+import com.jvn.core.vn.save.VnSaveManager;
+import java.nio.file.Path;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 /** What timelines that target a whole character leave in the state while they run and afterwards. */
 class TimelineCharacterStateTest {
@@ -11,10 +16,11 @@ class TimelineCharacterStateTest {
       .addCharacterWithExpressions("john", "John", "body.png").label("start").end().build());
   private final VnState state = scene.getState();
   private final DefaultVnInterop interop = new DefaultVnInterop();
+  private final VnCharacterSceneAccessor accessor = new VnCharacterSceneAccessor();
 
   @BeforeEach
   void showCharacter() {
-    interop.setSceneAccessor(new VnCharacterSceneAccessor());
+    interop.setSceneAccessor(accessor);
     state.showCharacter(CharacterPosition.CENTER, "john", "neutral");
   }
 
@@ -74,6 +80,66 @@ class TimelineCharacterStateTest {
     play("fade \"john_body\" { alpha: 0 dur: 100 }");
     state.updateTimelineRunners(100);
     assertEquals(1.0, state.getTimelineOpacity("john"), 1e-6);
+  }
+
+  @Test
+  void recordedEndPositionWaitsUntilTheMovementIsOver() {
+    play("move \"john\" { x: 200 dur: 100 }");
+    assertFalse(state.getSettledTimelineDisplacement("john").hasX());
+    assertEquals(0.0, accessor.getProxy("john").getX(), 1e-6);
+    state.updateTimelineRunners(100);
+    assertEquals(200.0, state.getSettledTimelineDisplacement("john").getX(), 1e-6);
+  }
+
+  @Test
+  void rollbackRestoresTheFinalPoseAndStopsLaterTimelines() {
+    play("scale \"john\" { sx: 2 sy: 2 dur: 100 }");
+    state.updateTimelineRunners(50);
+    VnRollbackEntry entry = VnRollbackEntry.capture(state, null, null);
+    assertEquals(1.5, state.getTimelineTransform("john").getScaleX(), 1e-6);
+
+    state.updateTimelineRunners(50);
+    play("fade \"john\" { alpha: 0 dur: 100 }");
+    state.updateTimelineRunners(50);
+    entry.applyTo(state);
+
+    assertEquals(2.0, state.getTimelineTransform("john").getScaleX(), 1e-6);
+    assertEquals(1.0, state.getTimelineOpacity("john"), 1e-6);
+    assertFalse(state.hasActiveTimelines());
+  }
+
+  @Test
+  void savesKeepWhatTimelinesDidToTheCharacter(@TempDir Path folder) throws Exception {
+    play("move \"john\" { x: 200 dur: 100 }\nrotate \"john\" { deg: 30 dur: 100 }\nfade \"john\" { alpha: 0.25 dur: 100 }");
+    state.updateTimelineRunners(10);
+    VnSaveManager saves = new VnSaveManager(folder.toString());
+    saves.save(state, "slot");
+
+    VnState loaded = new VnScene(scene.getScenario()).getState();
+    saves.applyToState(saves.load("slot"), loaded);
+
+    assertEquals(state.getFinalTimelinePoses(), loaded.getFinalTimelinePoses());
+    assertEquals(200.0, loaded.getSettledTimelineDisplacement("john").getX(), 1e-6);
+    assertEquals(30.0, loaded.getTimelineTransform("john").getRotationDeg(), 1e-6);
+    assertEquals(0.25, loaded.getTimelineOpacity("john"), 1e-6);
+  }
+
+  @Test
+  void loadingStopsTimelinesAndForgetsTheirPositions() {
+    play("move \"john\" { x: 200 dur: 100 }");
+    scene.setInterop(interop);
+    state.updateTimelineRunners(50);
+    scene.onStateLoaded();
+    assertFalse(state.hasActiveTimelines());
+    assertFalse(accessor.hasProxies());
+  }
+
+  @Test
+  void damagedOrMissingPoseValuesAreIgnored() {
+    assertEquals(new VnTimelinePose(null, 5.0, null, null, null, null, null, 1.0, true),
+        VnTimelinePose.fromStrings(new String[] {"oops", "5", "", null, "NaN"}));
+    assertEquals(new VnTimelinePose(null, null, null, null, null, null, null, 1.0, true),
+        VnTimelinePose.fromStrings(null));
   }
 
   private void play(String action) {
