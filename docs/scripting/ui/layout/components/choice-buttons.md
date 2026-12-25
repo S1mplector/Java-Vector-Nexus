@@ -147,6 +147,8 @@ choiceDisabledBorderColor=#333355
 | **Selected** | Keyboard focus on button | Highlighted, prominent |
 | **Disabled** | Choice is not selectable | Dimmed, muted |
 
+A choice selected with the keyboard takes the highlight until the mouse moves. Any `choiceSelected*` color or image you leave out uses its hover version.
+
 ### Color Format
 
 All colors use hex: `#RGB`, `#RRGGBB`, or `#RRGGBBAA` (with alpha channel).

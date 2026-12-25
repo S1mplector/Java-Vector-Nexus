@@ -10,16 +10,21 @@ import com.jvn.core.accessibility.AccessibilityThemeLoader;
 import com.jvn.core.vn.Choice;
 import com.jvn.core.vn.DialogueLine;
 import com.jvn.core.vn.VnState;
+import com.jvn.core.vn.ui.VnUiLayoutLoader;
 import com.jvn.core.vn.ui.VnUiLayoutSpec;
 import com.jvn.core.vn.ui.VnUiStyleSpec;
 import com.jvn.fx.menu.MenuTheme;
 import com.jvn.fx.testkit.FxToolkit;
 import com.jvn.fx.testkit.FxToolkitExtension;
 import com.jvn.fx.ui.FxTextMetrics;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Properties;
 import java.util.function.UnaryOperator;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.image.Image;
+import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -64,6 +69,85 @@ class VnDialogueAndChoiceTest {
       dialogue.beginFrame(state, null, false, 0, 1, 1);
       assertNull(dialogue.fadingLine());
     });
+  }
+
+  /** Colour of the first choice's border and background, drawn with the given style lines. */
+  private static List<Color> firstChoice(int focused, int hovered, String theme, String... style) throws Exception {
+    Properties properties = new Properties();
+    for (String line : style) properties.setProperty(line.split("=")[0], line.split("=")[1]);
+    List<Color> colors = new ArrayList<>();
+    FxToolkit.runFx(() -> {
+      Canvas canvas = new Canvas(640, 360);
+      GraphicsContext gc = canvas.getGraphicsContext2D();
+      FxTextMetrics metrics = new FxTextMetrics();
+      VnChoiceRenderer menu = new VnChoiceRenderer(
+          gc, metrics, new VnStyledText(gc, metrics), UnaryOperator.identity());
+      menu.setStyle(VnUiLayoutSpec.defaults(), new VnUiAppearance(
+          VnUiLayoutLoader.parseStyle(properties, VnUiStyleSpec.defaults()), MenuTheme.defaults(),
+          AccessibilityThemeLoader.load(theme), 1.0, null, path -> null));
+      double[] box = new double[4];
+      menu.setRenderedBoundsListener((id, x, y, w, h, ox, oy, sw, sh) -> {
+        box[0] = x; box[1] = y; box[2] = w; box[3] = h;
+      });
+      VnState state = new VnState();
+      state.setFocusedChoiceIndex(focused);
+      menu.render(List.of(Choice.builder().text(".").build(), Choice.builder().text(".").build()),
+          state, 640, 360, hovered);
+      var pixels = canvas.snapshot(null, null).getPixelReader();
+      colors.add(pixels.getColor((int) (box[0] + box[2] / 2), (int) box[1]));
+      colors.add(pixels.getColor((int) (box[0] + box[2] - 20), (int) (box[1] + box[3] / 2)));
+    });
+    return colors;
+  }
+
+  private static final String[] STATES = {
+      "choiceBackgroundColor=#101010", "choiceHoverColor=#00AA00", "choiceSelectedColor=#AA0000",
+      "choiceBorderColor=#202020", "choiceHoverBorderColor=#00FF00", "choiceSelectedBorderColor=#FF0000",
+      "choiceBorderWidth=6"};
+
+  @Test
+  void keyboardSelectionUsesTheSelectedColorsAndMouseUsesHover() throws Exception {
+    List<Color> normal = List.of(Color.web("#202020"), Color.web("#101010"));
+    List<Color> hover = List.of(Color.web("#00FF00"), Color.web("#00AA00"));
+    List<Color> selected = List.of(Color.web("#FF0000"), Color.web("#AA0000"));
+
+    assertEquals(normal, firstChoice(-1, -1, "none", STATES));
+    assertEquals(hover, firstChoice(-1, 0, "none", STATES));
+    assertEquals(selected, firstChoice(0, -1, "none", STATES));
+    assertEquals(selected, firstChoice(0, 1, "none", STATES));
+    assertEquals(normal, firstChoice(1, 0, "none", STATES));
+  }
+
+  @Test
+  void keyboardSelectionFollowsHoverWhenNoSelectedColorIsSet() throws Exception {
+    String[] hoverOnly = {"choiceHoverColor=#00AA00", "choiceHoverBorderColor=#00FF00", "choiceBorderWidth=6"};
+
+    assertEquals(firstChoice(-1, 0, "none", hoverOnly), firstChoice(0, -1, "none", hoverOnly));
+    assertEquals(firstChoice(-1, 0, "none"), firstChoice(0, -1, "none"));
+  }
+
+  @Test
+  void accessibilityThemesMakeKeyboardSelectionVisible() throws Exception {
+    for (String theme : List.of("highcontrast", "opendyslexic")) {
+      Color normal = firstChoice(-1, -1, theme, STATES).get(0);
+      Color selected = firstChoice(0, -1, theme, STATES).get(0);
+      assertTrue(Math.abs(normal.getBlue() - selected.getBlue()) + Math.abs(normal.getRed() - selected.getRed()) > 0.3,
+          theme + ": " + normal + " and " + selected);
+    }
+  }
+
+  @Test
+  void selectedImageIsUsedForKeyboardSelection() {
+    var properties = new Properties();
+    properties.setProperty("choiceButtonHoverAsset", "hover.png");
+    properties.setProperty("choiceButtonSelectedAsset", "selected.png");
+    var images = new java.util.HashMap<String, Image>();
+    VnUiAppearance ui = new VnUiAppearance(VnUiLayoutLoader.parseStyle(properties, VnUiStyleSpec.defaults()),
+        MenuTheme.defaults(), AccessibilityThemeLoader.load("none"), 1.0, null,
+        path -> path == null ? null : images.computeIfAbsent(path, ignored -> new WritableImage(1, 1)));
+
+    assertSame(images.get("hover.png"), ui.choiceButtonHoverImage);
+    assertSame(images.get("selected.png"), ui.choiceButtonSelectedImage);
   }
 
   @Test

@@ -369,9 +369,9 @@ public record VnUiStyleSpec(
         null, null,                                           // name box: no font weight override, no opacity
         "#E8EDF6", "SansSerif", 22, null, null, null,        // dialogue: near-white, clean, no font weight override
         null, null, null, null, null,                         // choice button assets + bounds
-        "#1A2640D8", "#243358E8", "#2A3D68E8", "#121826A0", // choice bg: dark blue tones
-        "#D4DCF0", "#F0F4FF", "#FFD78A", "#6878A0",         // choice text: light, warm highlight
-        "#3A5080A0", "#5888CCA0", "#C8A04880", "#28345060", // choice borders: blue/gold accents
+        "#1A2640D8", "#243358E8", null, "#121826A0",        // choice bg: dark blue tones; selected follows hover
+        "#D4DCF0", "#F0F4FF", null, "#6878A0",              // choice text: light
+        "#3A5080A0", "#5888CCA0", null, "#28345060",        // choice borders: blue accents
         8.0, 1.5, 4.0, null,                                 // corner radius, border, baseline
         "SansSerif", 20, null,                               // choice font + weight
         0.85, 1.0,                                           // character framing
