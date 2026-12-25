@@ -503,7 +503,8 @@ final class SpringParameterEditor extends VBox {
     private void applyFieldToSlider(TextField field, Slider slider) {
         if (updatingUi) return;
         try {
-            double v = Double.parseDouble(field.getText().trim());
+            double v = KeyframeEditor.readEdited(
+                field.getText(), slider.getValue(), formatParam(slider.getValue()));
             v = Math.max(slider.getMin(), Math.min(slider.getMax(), v));
             updatingUi = true;
             slider.setValue(v);

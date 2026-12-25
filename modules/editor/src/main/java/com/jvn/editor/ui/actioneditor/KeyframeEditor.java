@@ -535,6 +535,7 @@ public class KeyframeEditor extends VBox {
         });
 
         cbEasing.setOnAction(e -> {
+            applySelectedEasing();
             applyChanges();
             syncCurveEditBaseline(resolveEditorEasingSpec());
             syncPresetEditSessionFromSelection(false);
@@ -888,8 +889,8 @@ public class KeyframeEditor extends VBox {
             syncCurveEditBaseline(kf.getEasingSpec());
             showEmptyState(false);
             lblProperty.setText(property != null ? property.getDisplayName() : "-");
-            tfTime.setText(String.format("%.0f", kf.getTimeMs()));
-            tfValue.setText(String.format("%.2f", kf.getValue()));
+            tfTime.setText(formatTime(kf.getTimeMs()));
+            tfValue.setText(formatValue(kf.getValue()));
             cbInterpolation.setValue(kf.getInterpolation());
             cbEasing.setCurrentSpec(kf.getEasingSpec());
             syncPresetEditSessionFromSelection(false);
@@ -1154,6 +1155,11 @@ public class KeyframeEditor extends VBox {
             return;
         }
 
+        if (raw.trim().equals(formatCurveSpecInput(current))) {
+            setFieldError(tfCurveSpec, false);
+            return;
+        }
+
         EasingSpec parsed = EasingSpec.tryParse(raw);
         if (parsed == null) {
             setFieldError(tfCurveSpec, true);
@@ -1289,7 +1295,6 @@ public class KeyframeEditor extends VBox {
         if (currentSelection.size() > 1) {
             for (Keyframe keyframe : currentSelection) {
                 keyframe.setInterpolation(cbInterpolation.getValue());
-                applySelectedEasing(keyframe);
             }
             refreshCurveEditorPreview();
             if (onKeyframeChanged != null) onKeyframeChanged.run();
@@ -1300,11 +1305,12 @@ public class KeyframeEditor extends VBox {
 
         boolean hasError = false;
         try {
-            double time = Math.max(0.0, Double.parseDouble(tfTime.getText().trim()));
+            double time = Math.max(0.0, readEdited(
+                tfTime.getText(), currentKeyframe.getTimeMs(), formatTime(currentKeyframe.getTimeMs())));
             currentKeyframe.setTimeMs(time);
             syncTimeSliderBounds(time);
             sliderTime.setValue(time);
-            tfTime.setText(String.format("%.0f", time));
+            tfTime.setText(formatTime(time));
             setFieldError(tfTime, false);
         } catch (NumberFormatException ignored) {
 // reason: malformed numeric text input; caller uses fallback value
@@ -1313,10 +1319,11 @@ public class KeyframeEditor extends VBox {
         }
 
         try {
-            double value = Double.parseDouble(tfValue.getText().trim());
+            double value = readEdited(
+                tfValue.getText(), currentKeyframe.getValue(), formatValue(currentKeyframe.getValue()));
             currentKeyframe.setValue(value);
             sliderValue.setValue(value);
-            tfValue.setText(String.format("%.2f", value));
+            tfValue.setText(formatValue(value));
             setFieldError(tfValue, false);
         } catch (NumberFormatException ignored) {
 // reason: malformed numeric text input; caller uses fallback value
@@ -1327,7 +1334,6 @@ public class KeyframeEditor extends VBox {
         if (hasError) return;
 
         currentKeyframe.setInterpolation(cbInterpolation.getValue());
-        applySelectedEasing(currentKeyframe);
         refreshCurveEditorPreview();
 
         if (onKeyframeChanged != null) onKeyframeChanged.run();
@@ -1357,8 +1363,6 @@ public class KeyframeEditor extends VBox {
         for (Keyframe keyframe : currentSelection) {
             keyframe.setTimeMs(Math.max(0.0, keyframe.getTimeMs() + timeDelta));
             keyframe.setValue(keyframe.getValue() + valueDelta);
-            keyframe.setInterpolation(cbInterpolation.getValue());
-            applySelectedEasing(keyframe);
         }
         tfTimeOffset.setText("0");
         tfValueOffset.setText("0");
@@ -1470,7 +1474,8 @@ public class KeyframeEditor extends VBox {
         for (int i = 0; i < fields.length; i++) {
             TextField field = fields[i];
             try {
-                double value = clampCurveParam(i, Double.parseDouble(field.getText().trim()));
+                double value = clampCurveParam(i,
+                    readEdited(field.getText(), current[i], formatCurveParam(current[i])));
                 next[i] = value;
                 field.setText(formatCurveParam(value));
                 setFieldError(field, false);
@@ -1490,6 +1495,19 @@ public class KeyframeEditor extends VBox {
         } catch (NumberFormatException ex) {
             return fallback;
         }
+    }
+
+    /**
+     * Reads a number field. Fields show rounded numbers, so text that still matches the
+     * current number returns that number unrounded.
+     */
+    static double readEdited(String text, double current, String currentText) {
+        String trimmed = text.trim();
+        return trimmed.equals(currentText) ? current : Double.parseDouble(trimmed);
+    }
+
+    private static String formatTime(double timeMs) {
+        return String.format("%.0f", timeMs);
     }
 
     private String formatValue(double value) {
@@ -1802,11 +1820,15 @@ public class KeyframeEditor extends VBox {
         refreshCurveActionState();
     }
 
-    private void applySelectedEasing(Keyframe keyframe) {
-        if (keyframe == null) return;
-        EasingSpec selectedSpec = cbEasing.getSelectedSpec();
-        if (Objects.equals(keyframe.getEasingSpec(), selectedSpec)) return;
-        keyframe.setEasingSpec(selectedSpec);
+    /**
+     * Applies the picked easing. Call only when the user picks one: the entry shown for a
+     * custom curve or spring holds default parameters, not those of the keyframe.
+     */
+    private void applySelectedEasing() {
+        if (updatingUi) return;
+        EasingSpec selected = cbEasing.getSelectedSpec();
+        for (Keyframe keyframe : currentSelection) keyframe.setEasingSpec(selected);
+        if (currentKeyframe != null) currentKeyframe.setEasingSpec(selected);
     }
 
     private void refreshCurveEditorPreview() {
