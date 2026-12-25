@@ -1,12 +1,6 @@
 package com.jvn.fx.vn;
 
-import static com.jvn.fx.vn.VnColors.parseColor;
-import static com.jvn.fx.vn.VnStateVariables.readBooleanVariable;
 import static com.jvn.fx.vn.VnStateVariables.readDoubleVariable;
-import static com.jvn.fx.vn.VnStateVariables.readStringVariable;
-import static com.jvn.fx.vn.VnStyledText.fontWeightOf;
-import static com.jvn.fx.vn.VnStyledText.lineHeight;
-import static com.jvn.fx.vn.VnStyledText.resolveAlignedTextX;
 
 import java.io.File;
 import java.net.URL;
@@ -38,10 +32,7 @@ import com.jvn.core.math.Scalars;
 import com.jvn.core.scene2d.Entity2D;
 import com.jvn.core.scene2d.RenderDiagnostics;
 import com.jvn.core.scene2d.Sprite2D;
-import com.jvn.core.text.TextValues;
 import com.jvn.fx.scene2d.MissingAssetPlaceholder;
-import com.jvn.core.ui.BoundsPointCodec;
-import com.jvn.core.vn.BubbleAnchor;
 import com.jvn.core.vn.CharacterPosition;
 import com.jvn.core.vn.Choice;
 import com.jvn.core.vn.DialogueLine;
@@ -61,8 +52,6 @@ import com.jvn.core.vn.VnState;
 import com.jvn.core.vn.VnTransition;
 import com.jvn.core.vn.VnVariableInterpolator;
 import com.jvn.core.vn.stage.VnStagePreset;
-import com.jvn.core.vn.text.TextParser;
-import com.jvn.core.vn.text.TextSpan;
 import com.jvn.core.vn.ui.VnOverlayButtonSpec;
 import com.jvn.core.vn.ui.VnUiActionButtonSpec;
 import com.jvn.core.vn.ui.VnUiLayoutLoader;
@@ -71,9 +60,7 @@ import com.jvn.core.vn.ui.VnUiStyleSpec;
 import com.jvn.fx.RenderThreadGuard;
 import com.jvn.fx.FxImageMemory;
 import com.jvn.fx.menu.MenuTheme;
-import com.jvn.fx.ui.AeroGlass;
 import com.jvn.fx.ui.FxTextMetrics;
-import com.jvn.fx.ui.ProjectFontResolver;
 
 import javafx.scene.SnapshotParameters;
 import javafx.scene.canvas.Canvas;
@@ -89,10 +76,9 @@ import javafx.scene.text.FontWeight;
  * Renders visual novel elements using JavaFX Canvas
  */
 public class VnRenderer {
-  private RenderedBoundsListener boundsListener;
-
   public void setRenderedBoundsListener(RenderedBoundsListener listener) {
-    boundsListener = listener;
+    dialogue.setRenderedBoundsListener(listener);
+    choiceMenu.setRenderedBoundsListener(listener);
   }
 
   private static final Logger log = LoggerFactory.getLogger(VnRenderer.class);
@@ -154,15 +140,7 @@ public class VnRenderer {
 
   private final FxTextMetrics textMetrics = new FxTextMetrics();
   private final VnStyledText styledText;
-  private Font nameFont;
-  private Font dialogueFont;
-  private Font choiceFont;
 
-  // Default font settings
-  private static final String DEFAULT_FONT_FAMILY = "SansSerif";
-  private static final int DEFAULT_NAME_FONT_SIZE = 18;
-  private static final int DEFAULT_DIALOGUE_FONT_SIZE = 22;
-  private static final int DEFAULT_CHOICE_FONT_SIZE = 20;
   private VnState currentState;
   private long animationTime = 0;
   private final com.jvn.fx.image.FxImageEffectCache imageEffects = new com.jvn.fx.image.FxImageEffectCache();
@@ -172,13 +150,10 @@ public class VnRenderer {
   private VnUiStyleSpec uiStyle = VnUiStyleSpec.defaults();
   private AccessibilityThemeLoader accessibilityTheme = AccessibilityThemeLoader.load("none");
   private String appliedAccessibilityThemeName = "none";
-  private List<VnUiActionButtonSpec> textBoxButtons = List.of();
   private VnCharacterSceneAccessor timelineAccessor;
   private Map<String, VnEyeFocusProfile> eyeFocusProfiles;
-  private double styleCharacterHeightFactor = DEFAULT_CHARACTER_HEIGHT_FACTOR;
-  private double styleCharacterBaselineY = DEFAULT_CHARACTER_BASELINE_Y;
-  private double characterHeightFactor = DEFAULT_CHARACTER_HEIGHT_FACTOR;
-  private double characterBaselineY = DEFAULT_CHARACTER_BASELINE_Y;
+  private double characterHeightFactor = VnUiAppearance.DEFAULT_CHARACTER_HEIGHT_FACTOR;
+  private double characterBaselineY = VnUiAppearance.DEFAULT_CHARACTER_BASELINE_Y;
 
   private final TextToSpeechService tts = ServiceLoader.load(TextToSpeechService.class)
       .findFirst().orElseGet(NoopTextToSpeechService::new);
@@ -189,20 +164,6 @@ public class VnRenderer {
   public void setTimelineAccessor(VnCharacterSceneAccessor accessor) { this.timelineAccessor = accessor; }
   public void setAudioFacade(AudioFacade facade) { this.audioFacade = facade; }
 
-  // UI Colors
-  private static final Color TEXTBOX_COLOR = Color.rgb(12, 18, 32, 0.88);
-  private static final Color NAME_BOX_COLOR = Color.rgb(20, 32, 56, 0.56);
-  private static final Color TEXT_COLOR = Color.web("#E8EDF6");
-  private static final Color CHOICE_BG_COLOR = Color.web("#1A2640D8");
-  private static final Color CHOICE_HOVER_COLOR = Color.web("#243358E8");
-  private static final Color CHOICE_DISABLED_COLOR = Color.web("#121826A0");
-  private static final Color TEXT_COLOR_DISABLED = Color.web("#6878A0");
-  private static final Color CHOICE_DISABLED_BORDER_COLOR = Color.web("#28345060");
-  private static final double DEFAULT_CHOICE_RADIUS = 8.0;
-  private static final double DEFAULT_CHOICE_BORDER_WIDTH = 1.5;
-  private static final double DEFAULT_CHOICE_TEXT_BASELINE_OFFSET = 4.0;
-  private static final double DEFAULT_CHARACTER_HEIGHT_FACTOR = 0.85;
-  private static final double DEFAULT_CHARACTER_BASELINE_Y = 1.0;
   private static final int MAX_CACHED_LAYER_PATH_SPECS = 256;
   // Position is bucketed to this grid (in scene pixels) when building the stage-lighting
   // cache key, so idle-bob/breathing jitter of a few pixels reuses the last lit bitmap
@@ -212,72 +173,16 @@ public class VnRenderer {
   private static final double LIGHTING_CACHE_POSITION_GRID_PX = 4.0;
   private static final String VAR_CHARACTER_HEIGHT_FACTOR = "ui.characterHeightFactor";
   private static final String VAR_CHARACTER_BASELINE_Y = "ui.characterBaselineY";
-  private static final String VAR_DIALOGUE_FADE_MS = "ui.dialogueFadeMs";
-  private static final String VAR_DIALOGUE_UI = "ui.dialogueUi";
-  private static final String VAR_DIALOGUE_STYLE = "ui.dialogueStyle";
-  private static final String VAR_TEXT_BOX_ASSET = "ui.textBoxAsset";
-  private static final String VAR_TEXT_BOX_ASSET_ENABLED = "ui.textBoxAssetEnabled";
-  private static final String VAR_TEXT_BOX_BUTTONS = "ui.textBoxButtons";
-  private static final String VAR_TEXT_BOX_BUTTONS_ENABLED = "ui.textBoxButtonsEnabled";
 
-  private Image choiceButtonImage;
-  private Image choiceButtonHoverImage;
-  private Image choiceButtonDisabledImage;
-  private Image textBoxImage;
-  private Image narrationTextBoxImage;
-  private Image nameBoxImage;
-  private Image nvlPanelImage;
-  private Image bubbleImage;
-  private Image continueIndicatorImage;
-  private Color textBoxFillColor = TEXTBOX_COLOR;
-  private Color nameBoxFillColor = NAME_BOX_COLOR;
-  private Color nameTextFillColor = Color.web("#FFD78A");
-  private Color dialogueTextFillColor = TEXT_COLOR;
-  private Color nvlPanelFillColor = Color.web("#08111acc");
-  private Color nvlSpeakerTextFillColor = Color.web("#F7D89A");
-  private Color nvlTextFillColor = TEXT_COLOR;
-  private Color bubbleFillColor = Color.web("#152238ee");
-  private Color bubbleBorderFillColor = Color.web("#A9BCD9");
-  private Color bubbleSpeakerTextFillColor = Color.web("#FFD78A");
-  private Color bubbleTextFillColor = Color.web("#F1F5FF");
-  private double textBoxAssetOverlayOpacity = 0.28;
-  private double nameBoxRenderOpacity = 1.0;
-  private double nvlPanelOpacity = 0.84;
-  private double bubbleOpacity = 0.96;
-  private Color choiceBgColor = CHOICE_BG_COLOR;
-  private Color choiceHoverColor = CHOICE_HOVER_COLOR;
-  private Color choiceDisabledColor = CHOICE_DISABLED_COLOR;
-  private Color choiceTextColor = TEXT_COLOR;
-  private Color choiceHoverTextColor = TEXT_COLOR;
-  private Color choiceDisabledTextColor = TEXT_COLOR_DISABLED;
-  private Color choiceBorderColor = TEXT_COLOR;
-  private Color choiceHoverBorderColor = TEXT_COLOR;
-  private Color choiceDisabledBorderColor = CHOICE_DISABLED_BORDER_COLOR;
   private boolean freezeTransientEffects;
-  private VnState dialogueFadeState;
-  private DialogueLine dialogueFadeLine;
-  private boolean dialogueFadeVisible;
-  private double dialogueFadeAlpha;
-  private double dialogueFadeFrom;
-  private double dialogueFadeTarget;
-  private long dialogueFadeStartedAtNanos;
-  private double choiceCornerRadius = DEFAULT_CHOICE_RADIUS;
-  private double choiceBorderWidth = DEFAULT_CHOICE_BORDER_WIDTH;
-  private double choiceTextBaselineOffset = DEFAULT_CHOICE_TEXT_BASELINE_OFFSET;
-  private double bubbleCornerRadius = 20.0;
-  private double bubbleBorderWidth = 2.0;
-  private double nameTextXAlign = 0.0;
-  private double dialogueTextXAlign = 0.0;
-  private double choiceTextXAlign = 0.0;
-  private List<BoundsPointCodec.Point> textBoxBoundsPolygon = List.of();
-  private List<BoundsPointCodec.Point> nameBoxBoundsPolygon = List.of();
-  private List<BoundsPointCodec.Point> dialogueTextBoundsPolygon = List.of();
-  private List<BoundsPointCodec.Point> choiceButtonBoundsPolygon = List.of();
   private final VnParticleLayer particles;
   private final VnAudioVisualizer audioVisualizer;
   private final VnTransitionRenderer transitions;
   private final VnOverlayRenderer overlays;
   private final VnErrorScreen errorScreen;
+  private final VnDialogueRenderer dialogue;
+  private final VnChoiceRenderer choiceMenu;
+  private VnUiAppearance appearance;
   
   // Reusable per-frame lists to reduce GC pressure (cleared + re-populated each frame)
   private final List<CharacterRenderEntry> reusableCharacterEntries = new ArrayList<>();
@@ -295,9 +200,8 @@ public class VnRenderer {
     this.transitions = new VnTransitionRenderer(gc, this::loadBackgroundImage);
     this.overlays = new VnOverlayRenderer(gc, textMetrics, this::loadImage, this::resolveRuntimeText);
     this.errorScreen = new VnErrorScreen(gc, textMetrics);
-    this.nameFont = Font.font(DEFAULT_FONT_FAMILY, FontWeight.BOLD, DEFAULT_NAME_FONT_SIZE);
-    this.dialogueFont = Font.font(DEFAULT_FONT_FAMILY, FontWeight.NORMAL, DEFAULT_DIALOGUE_FONT_SIZE);
-    this.choiceFont = Font.font(DEFAULT_FONT_FAMILY, FontWeight.NORMAL, DEFAULT_CHOICE_FONT_SIZE);
+    this.dialogue = new VnDialogueRenderer(gc, textMetrics, styledText, this::loadImage, this::resolveRuntimeText);
+    this.choiceMenu = new VnChoiceRenderer(gc, textMetrics, styledText, this::resolveRuntimeText);
     reloadUiLayout();
   }
 
@@ -357,11 +261,11 @@ public class VnRenderer {
   }
 
   public List<VnUiActionButtonSpec> getTextBoxButtons() {
-    return textBoxButtons;
+    return dialogue.getButtons();
   }
 
   public void setTextBoxButtons(List<VnUiActionButtonSpec> buttons) {
-    this.textBoxButtons = buttons == null ? List.of() : List.copyOf(buttons);
+    dialogue.setButtons(buttons);
   }
 
   public void reloadUiLayout() {
@@ -371,7 +275,7 @@ public class VnRenderer {
         : VnUiLayoutLoader.loadFromAssetsWithDiagnostics();
     this.uiLayout = result.layout();
     this.uiStyle = result.style();
-    this.textBoxButtons = result.textBoxButtons();
+    dialogue.setButtons(result.textBoxButtons());
     applyUiStyle(this.uiStyle);
   }
 
@@ -433,7 +337,7 @@ public class VnRenderer {
             scenario.getBackground(state.getPreviousBackgroundIdDuringTransition()),
             scenario.getBackground(state.getCurrentBackgroundId()),
             state.getTransitionProgress(),
-            width, height, true, nameFont.getFamily()
+            width, height, true, appearance.nameFont.getFamily()
           );
           handledTransitionBackground = true;
         }
@@ -442,7 +346,7 @@ public class VnRenderer {
             scenario.getBackground(state.getPreviousBackgroundIdDuringTransition()),
             scenario.getBackground(state.getCurrentBackgroundId()),
             state.getTransitionProgress(),
-            width, height, false, nameFont.getFamily()
+            width, height, false, appearance.nameFont.getFamily()
           );
           handledTransitionBackground = true;
         }
@@ -451,7 +355,7 @@ public class VnRenderer {
             scenario.getBackground(state.getPreviousBackgroundIdDuringTransition()),
             scenario.getBackground(state.getCurrentBackgroundId()),
             state.getTransitionProgress(),
-            width, height, nameFont.getFamily()
+            width, height, appearance.nameFont.getFamily()
           );
           handledTransitionBackground = true;
         }
@@ -459,7 +363,7 @@ public class VnRenderer {
           // The circle closes on the scene being left; without a background change that is the current one.
           VnBackground previous = scenario.getBackground(state.getPreviousBackgroundIdDuringTransition());
           if (previous != null && previous != scenario.getBackground(state.getCurrentBackgroundId())) {
-            transitions.drawBackgroundAt(previous, 0, 0, width, height, nameFont.getFamily());
+            transitions.drawBackgroundAt(previous, 0, 0, width, height, appearance.nameFont.getFamily());
             handledTransitionBackground = true;
           }
         }
@@ -469,7 +373,7 @@ public class VnRenderer {
             scenario.getBackground(state.getCurrentBackgroundId()),
             transition.getMaskAssetPath(),
             state.getTransitionProgress(),
-            width, height, nameFont.getFamily()
+            width, height, appearance.nameFont.getFamily()
           );
           handledTransitionBackground = true;
         }
@@ -509,7 +413,8 @@ public class VnRenderer {
     // style window show/hide dissolves do not pop between scene statements.
     VnNode currentNode = state.getCurrentNode();
     DialogueLine displayedDialogue = displayedDialogue(state);
-    syncDialogueFade(state, displayedDialogue);
+    dialogue.beginFrame(state, displayedDialogue, freezeTransientEffects, animationTime,
+        characterHeightFactor, characterBaselineY);
     if (currentNode != null && !state.isUiHidden()) {
       if (currentNode.getType() == VnNodeType.DIALOGUE && currentNode.getDialogue() != null) {
         String scenarioId = scenario == null ? "" : String.valueOf(scenario.getId());
@@ -529,14 +434,14 @@ public class VnRenderer {
       overlays.renderDialogueFacet(state, width, height, showingDialogue, overlayFonts());
       switch (currentNode.getType()) {
         case DIALOGUE:
-          renderDialogueWithFade(displayedDialogue, state, scenario, width, height,
-              getHoveredTextBoxButtonIndex(state, width, height, mouseX, mouseY));
+          dialogue.render(displayedDialogue, state, scenario, width, height,
+              dialogue.hoveredButtonIndex(state, width, height, mouseX, mouseY));
           break;
         case CHOICE:
           if (state.getDialoguePresentationMode() == DialoguePresentationMode.NVL) {
-            renderNvlHistory(state, width, height);
+            dialogue.renderNvlHistory(state, width, height);
           }
-          renderChoices(currentNode.getChoices(), width, height,
+          choiceMenu.render(currentNode.getChoices(), state, width, height,
               state.getFocusedChoiceIndex() >= 0 ? state.getFocusedChoiceIndex() :
                   getHoveredChoiceIndex(currentNode.getChoices(), width, height, mouseX, mouseY));
           break;
@@ -562,13 +467,13 @@ public class VnRenderer {
           && currentNode.getType() != VnNodeType.END) {
         // A completed line stays on screen while an intervening scene action,
         // including a blocking timeline or wait, is playing.
-        renderDialogueWithFade(displayedDialogue, state, scenario, width, height,
-              getHoveredTextBoxButtonIndex(state, width, height, mouseX, mouseY));
+        dialogue.render(displayedDialogue, state, scenario, width, height,
+              dialogue.hoveredButtonIndex(state, width, height, mouseX, mouseY));
       }
     }
     if ((displayedDialogue == null || state.isUiHidden())
-        && dialogueFadeLine != null && dialogueFadeAlpha > 0.001) {
-      renderDialogueWithFade(dialogueFadeLine, state, scenario, width, height, -1);
+        && dialogue.fadingLine() != null) {
+      dialogue.render(dialogue.fadingLine(), state, scenario, width, height, -1);
     }
 
     overlays.renderScreens(state, width, height,
@@ -580,7 +485,7 @@ public class VnRenderer {
     // HUD message (toast)
     long now = System.currentTimeMillis();
     if (state.getHudMessage() != null && now < state.getHudMessageExpireAt()) {
-      Font hudFont = Font.font(nameFont.getFamily(), FontWeight.BOLD, 16);
+      Font hudFont = Font.font(appearance.nameFont.getFamily(), FontWeight.BOLD, 16);
       gc.setFont(hudFont);
       String msg = state.getHudMessage();
       double lineHeight = Math.max(hudFont.getSize() * 1.25, computeTextHeight(hudFont) + 3.0);
@@ -610,7 +515,6 @@ public class VnRenderer {
     transitions.renderFlash(state, width, height);
   }
 
-  /** Chooses the dialogue line rendered over the current non-dialogue action. */
   /** Slides and wipes between two backgrounds are complete without the black panel used for one background. */
   private static boolean movesBetweenBackgrounds(VnTransition transition, VnState state, VnScenario scenario) {
     if (transition == null) return false;
@@ -624,6 +528,7 @@ public class VnRenderer {
     };
   }
 
+  /** Chooses the dialogue line rendered over the current non-dialogue action. */
   static DialogueLine displayedDialogue(VnState state) {
     if (state == null) return null;
     VnNode currentNode = state.getCurrentNode();
@@ -674,7 +579,7 @@ public class VnRenderer {
       gc.setFill(Color.DARKSLATEGRAY);
       gc.fillRect(0, 0, width, height);
       gc.setFill(Color.WHITE);
-      gc.setFont(Font.font(nameFont.getFamily(), FontWeight.BOLD, 24));
+      gc.setFont(Font.font(appearance.nameFont.getFamily(), FontWeight.BOLD, 24));
       gc.fillText("No Background Image", 20, 40);
     }
   }
@@ -732,7 +637,6 @@ public class VnRenderer {
     gc.restore();
   }
 
-
   private List<CharacterRenderEntry> orderedCharacterEntries(VnState state) {
     Map<CharacterPosition, VnState.CharacterSlot> characters = state.getVisibleCharacters();
 
@@ -785,7 +689,7 @@ public class VnRenderer {
 
     draws.add(new LayeredSceneDraw(visualizerSettings.zIndex(), 10_000, () ->
         audioVisualizer.render(audioFacade, width, height,
-            computeTextBoxGeometry(width, height).y(), visualizerSettings)));
+            dialogue.computeTextBoxGeometry(width, height).y(), visualizerSettings)));
 
     if (particles.prepare(state, width, height, freezeTransientEffects)) {
       draws.add(new LayeredSceneDraw(particles.layer(), 20_000, () -> particles.render(width, height)));
@@ -1804,7 +1708,6 @@ public class VnRenderer {
     return com.jvn.core.vn.LayerTargetNaming.selectorSafeName(raw);
   }
 
-
   public static List<String> parseLayerPaths(String imagePathSpec) {
     if (imagePathSpec == null || imagePathSpec.isBlank()) return List.of();
     if (imagePathSpec.indexOf('|') < 0) return List.of(imagePathSpec.trim());
@@ -2000,682 +1903,13 @@ public class VnRenderer {
     audioVisualizer.renderTitle(audio, width, height, opacity);
   }
 
-  private record DialogueRenderEntry(
-      String speaker,
-      String speakerColor,
-      String text,
-      int revealedChars
-  ) {}
-
-  private record BubbleGeometry(
-      double x,
-      double y,
-      double width,
-      double height,
-      double anchorX,
-      double anchorY,
-      double tailSize,
-      boolean tailOnTop
-  ) {}
-
-  private void renderDialogue(
-      DialogueLine dialogue,
-      VnState state,
-      VnScenario scenario,
-      double width,
-      double height,
-      int hoveredButtonIndex) {
-    if (dialogue == null) return;
-    DialoguePresentationMode mode = state == null ? DialoguePresentationMode.STANDARD : state.getDialoguePresentationMode();
-    switch (mode) {
-      case NVL -> renderNvlDialogue(dialogue, state, width, height);
-      case BUBBLE -> renderBubbleDialogue(dialogue, state, scenario, width, height);
-      default -> renderStandardDialogue(dialogue, state, width, height, hoveredButtonIndex);
-    }
-  }
-
-  private void renderDialogueWithFade(
-      DialogueLine dialogue,
-      VnState state,
-      VnScenario scenario,
-      double width,
-      double height,
-      int hoveredButtonIndex
-  ) {
-    if (dialogue == null || dialogueFadeAlpha <= 0.001) return;
-    gc.save();
-    gc.setGlobalAlpha(gc.getGlobalAlpha() * Scalars.clampFinite(dialogueFadeAlpha, 0.0, 1.0));
-    renderDialogue(dialogue, state, scenario, width, height, hoveredButtonIndex);
-    gc.restore();
-  }
-
-  private void syncDialogueFade(VnState state, DialogueLine displayedDialogue) {
-    boolean requestedVisible = state != null
-        && !state.isUiHidden()
-        && displayedDialogue != null;
-
-    if (state != dialogueFadeState) {
-      dialogueFadeState = state;
-      dialogueFadeLine = requestedVisible ? displayedDialogue : null;
-      dialogueFadeVisible = requestedVisible;
-      dialogueFadeAlpha = requestedVisible ? 0.0 : 0.0;
-      dialogueFadeFrom = dialogueFadeAlpha;
-      dialogueFadeTarget = requestedVisible ? 1.0 : 0.0;
-      dialogueFadeStartedAtNanos = System.nanoTime();
-    } else if (requestedVisible != dialogueFadeVisible) {
-      dialogueFadeVisible = requestedVisible;
-      dialogueFadeFrom = dialogueFadeAlpha;
-      dialogueFadeTarget = requestedVisible ? 1.0 : 0.0;
-      dialogueFadeStartedAtNanos = System.nanoTime();
-    }
-
-    if (requestedVisible) {
-      dialogueFadeLine = displayedDialogue;
-    }
-    if (freezeTransientEffects) {
-      dialogueFadeFrom = dialogueFadeAlpha;
-      dialogueFadeStartedAtNanos = System.nanoTime();
-    } else {
-      double durationMs = 500.0;
-      Double configured = readDoubleVariable(state, VAR_DIALOGUE_FADE_MS);
-      if (configured != null && Double.isFinite(configured)) {
-        durationMs = Scalars.clampFinite(configured, 0.0, 10_000.0);
-      }
-      if (durationMs <= 0.0) {
-        dialogueFadeAlpha = dialogueFadeTarget;
-      } else {
-        double elapsedMs = Math.max(0.0, (System.nanoTime() - dialogueFadeStartedAtNanos) / 1_000_000.0);
-        double progress = Scalars.clampFinite(elapsedMs / durationMs, 0.0, 1.0);
-        dialogueFadeAlpha = dialogueFadeFrom + (dialogueFadeTarget - dialogueFadeFrom) * progress;
-      }
-    }
-    if (!requestedVisible && dialogueFadeAlpha <= 0.001) {
-      dialogueFadeLine = null;
-    }
-  }
-
-  private void renderStandardDialogue(DialogueLine dialogue, VnState state, double width, double height, int hoveredButtonIndex) {
-    if (dialogue == null) return;
-    boolean defaultDialogueStyle = shouldUseDefaultDialogueUi(state) || shouldUseDefaultDialogueStyle(state);
-    boolean glass = !defaultDialogueStyle && usesGlass();
-    Color activeTextBoxFillColor = defaultDialogueStyle ? TEXTBOX_COLOR : textBoxFillColor;
-    Color activeNameBoxFillColor = defaultDialogueStyle ? NAME_BOX_COLOR : nameBoxFillColor;
-    Color activeNameTextFillColor = resolveSpeakerColor(
-        dialogue,
-        defaultDialogueStyle ? Color.web("#FFD78A") : nameTextFillColor);
-    Color activeDialogueTextFillColor = defaultDialogueStyle ? TEXT_COLOR : dialogueTextFillColor;
-    double fscale = state == null ? 1.0 : state.getSettings().getUiFontScale();
-    Font activeNameFont = defaultDialogueStyle
-        ? Font.font(interfaceTheme.interfaceFontFamily(DEFAULT_FONT_FAMILY), FontWeight.BOLD, DEFAULT_NAME_FONT_SIZE * fscale)
-        : nameFont;
-    Font activeDialogueFont = defaultDialogueStyle
-        ? Font.font(interfaceTheme.interfaceFontFamily(DEFAULT_FONT_FAMILY), FontWeight.NORMAL, DEFAULT_DIALOGUE_FONT_SIZE * fscale)
-        : dialogueFont;
-    double activeNameBoxOpacity = defaultDialogueStyle ? 1.0 : nameBoxRenderOpacity;
-
-    TextBoxGeometry textBox = computeTextBoxGeometry(width, height);
-    double textBoxX = textBox.x();
-    double textBoxY = textBox.y();
-    double textBoxWidth = textBox.width();
-    double textBoxHeight = textBox.height();
-    if (boundsListener != null) boundsListener.accept("Dialogue box", textBoxX, textBoxY, textBoxWidth, textBoxHeight, 0, 0, width, height);
-
-    // Draw text box background (asset if provided, otherwise default fill).
-    String speakerName = resolveRuntimeText(dialogue.getSpeakerName());
-    boolean hasSpeaker = speakerName != null && !speakerName.isEmpty();
-    boolean useTextBoxAsset = shouldUseTextBoxAsset(state);
-    Image activeTextBoxImage = useTextBoxAsset
-        ? (hasSpeaker || narrationTextBoxImage == null ? textBoxImage : narrationTextBoxImage)
-        : null;
-    boolean clipTextBox = useTextBoxAsset && hasPolygon(textBoxBoundsPolygon);
-    if (clipTextBox) {
-      gc.save();
-      clipToLocalPolygon(textBoxBoundsPolygon, textBoxX, textBoxY, textBoxWidth, textBoxHeight);
-    }
-    if (activeTextBoxImage != null) {
-      gc.drawImage(activeTextBoxImage, textBoxX, textBoxY, textBoxWidth, textBoxHeight);
-      if (textBoxAssetOverlayOpacity > 0.001) {
-        gc.setFill(withOpacity(activeTextBoxFillColor, textBoxAssetOverlayOpacity));
-        gc.fillRect(textBoxX, textBoxY, textBoxWidth, textBoxHeight);
-      }
-    } else if (glass) {
-      AeroGlass.DIALOGUE.draw(gc, textBoxX, textBoxY, textBoxWidth, textBoxHeight, 14);
-    } else {
-      gc.setFill(activeTextBoxFillColor);
-      gc.fillRect(textBoxX, textBoxY, textBoxWidth, textBoxHeight);
-    }
-    if (clipTextBox) gc.restore();
-
-    // Draw name box if speaker exists
-    if (hasSpeaker) {
-      double nameBoxX = textBoxX + uiLayout.nameBoxXOffset();
-      double nameBoxY = textBoxY + uiLayout.nameBoxYOffset();
-      double nameBoxW;
-      if (uiLayout.nameBoxAutoWidth()) {
-        double textW = computeTextWidth(speakerName, activeNameFont);
-        nameBoxW = Math.max(textW + uiLayout.nameTextXOffset() * 2, uiLayout.nameBoxWidth());
-      } else {
-        nameBoxW = uiLayout.nameBoxWidth();
-      }
-      double nameBoxH = uiLayout.nameBoxHeight();
-      if (boundsListener != null) boundsListener.accept("Speaker name", nameBoxX, nameBoxY, nameBoxW, nameBoxH, textBoxX, textBoxY, textBoxWidth, textBoxHeight);
-      Image activeNameBoxImage = defaultDialogueStyle ? null : nameBoxImage;
-      boolean clipNameBox = !defaultDialogueStyle && hasPolygon(nameBoxBoundsPolygon);
-      if (clipNameBox) {
-        gc.save();
-        clipToLocalPolygon(nameBoxBoundsPolygon, nameBoxX, nameBoxY, nameBoxW, nameBoxH);
-      }
-      double prevAlpha = gc.getGlobalAlpha();
-      if (activeNameBoxOpacity < 0.999) gc.setGlobalAlpha(prevAlpha * activeNameBoxOpacity);
-      if (activeNameBoxImage != null) {
-        gc.drawImage(activeNameBoxImage, nameBoxX, nameBoxY, nameBoxW, nameBoxH);
-      } else if (glass) {
-        AeroGlass.DIALOGUE.draw(gc, nameBoxX, nameBoxY, nameBoxW, nameBoxH, 7);
-      } else {
-        gc.setFill(activeNameBoxFillColor);
-        gc.fillRect(nameBoxX, nameBoxY, nameBoxW, nameBoxH);
-      }
-      gc.setGlobalAlpha(prevAlpha);
-      if (clipNameBox) gc.restore();
-
-      gc.setFill(activeNameTextFillColor);
-      gc.setFont(activeNameFont);
-      double nameContentX = nameBoxX + uiLayout.nameTextXOffset();
-      double nameContentW = Math.max(0, nameBoxW - uiLayout.nameTextXOffset() * 2);
-      double nameTextW = computeTextWidth(speakerName, activeNameFont);
-      double nameTextBaselineY = uiLayout.nameTextYAlign() >= 0.0
-          ? resolvePaddedTextBaselineY(
-              nameBoxY,
-              nameBoxH,
-              uiLayout.nameTextTopPadding(),
-              uiLayout.nameTextBottomPadding(),
-              activeNameFont,
-              uiLayout.nameTextYAlign())
-          : nameBoxY + uiLayout.nameTextBaselineOffset();
-      gc.fillText(
-          speakerName,
-          resolveAlignedTextX(nameContentX, nameContentW, nameTextW, nameTextXAlign),
-          nameTextBaselineY
-      );
-    }
-
-    // Parse and render dialogue text with effects
-    String fullText = resolveRuntimeText(dialogue.getText());
-    List<TextSpan> spans = styledText.parse(fullText);
-    int plainLength = TextParser.plainLength(fullText);
-    int revealedLength = Math.min(state.getTextRevealProgress(), plainLength);
-
-    double textX = textBoxX + uiLayout.dialogueTextHorizontalPadding();
-    double textTop = textBoxY + uiLayout.dialogueTextTopPadding();
-    double textWidth = Math.max(
-        60,
-        textBoxWidth - uiLayout.dialogueTextHorizontalPadding() - uiLayout.dialogueTextRightPadding());
-    double textHeight = Math.max(
-        20,
-        textBoxHeight - uiLayout.dialogueTextTopPadding() - uiLayout.dialogueTextBottomPadding());
-    double textBaselineY = textTop + computeTextAscent(activeDialogueFont);
-    gc.save();
-    if (!defaultDialogueStyle && hasPolygon(dialogueTextBoundsPolygon)) {
-      clipToLocalPolygon(dialogueTextBoundsPolygon, textX, textTop, textWidth, textHeight);
-    } else {
-      gc.beginPath();
-      gc.rect(textX, textTop, textWidth, textHeight);
-      gc.closePath();
-      gc.clip();
-    }
-    List<VnStyledText.StyledLine> dialogueLines = styledText.layout(
-        spans,
-        revealedLength,
-        textWidth,
-        activeDialogueFont,
-        activeDialogueTextFillColor);
-    styledText.drawLines(
-        dialogueLines,
-        textX,
-        textBaselineY,
-        textWidth,
-        dialogueTextXAlign,
-        activeDialogueFont,
-        activeDialogueTextFillColor, animationTime);
-    gc.restore();
-
-    // Draw continue indicator if text is fully revealed
-    if (revealedLength >= plainLength && state.isWaitingForInput()) {
-      drawContinueIndicatorAfterText(
-          dialogueLines,
-          textX,
-          textBaselineY,
-          textWidth,
-          dialogueTextXAlign,
-          activeDialogueFont,
-          textBoxX + textBoxWidth - 30,
-          textBoxY + textBoxHeight - 20);
-    }
-
-    renderTextBoxButtons(textBox, width, height, hoveredButtonIndex, state);
-  }
-
-  private void renderNvlHistory(VnState state, double width, double height) {
-    renderNvlEntries(collectNvlEntries(state, null), width, height);
-  }
-
-  private void renderNvlDialogue(DialogueLine dialogue, VnState state, double width, double height) {
-    renderNvlEntries(collectNvlEntries(state, dialogue), width, height);
-  }
-
-  private void renderNvlEntries(List<DialogueRenderEntry> entries, double width, double height) {
-    if (entries == null || entries.isEmpty()) return;
-    double panelX = Scalars.clampFinite(uiLayout.nvlX() * width, 0.0, width);
-    double panelY = Scalars.clampFinite(uiLayout.nvlY() * height, 0.0, height);
-    double panelW = Scalars.clampFinite(uiLayout.nvlWidth() * width, 120.0, width - panelX);
-    double panelH = Scalars.clampFinite(uiLayout.nvlHeight() * height, 80.0, height - panelY);
-    if (boundsListener != null) boundsListener.accept("NVL panel", panelX, panelY, panelW, panelH, 0, 0, width, height);
-    double pad = uiLayout.nvlPadding();
-    double speakerW = Math.max(40.0, uiLayout.nvlSpeakerWidth());
-    double entryGap = Math.max(0.0, uiLayout.nvlEntryGap());
-    double bodyGap = 16.0;
-
-    if (usesGlass() && nvlPanelImage == null) {
-      AeroGlass.DIALOGUE.draw(gc, panelX, panelY, panelW, panelH, 18);
-    } else {
-      drawPanel(nvlPanelImage, nvlPanelFillColor, nvlPanelOpacity, panelX, panelY, panelW, panelH, 18.0, null, 0.0);
-    }
-
-    gc.save();
-    gc.beginPath();
-    gc.rect(panelX, panelY, panelW, panelH);
-    gc.closePath();
-    gc.clip();
-
-    double y = panelY + pad + nameFont.getSize();
-    double textX = panelX + pad + speakerW + bodyGap;
-    double textWidth = Math.max(80.0, panelW - pad * 2 - speakerW - bodyGap);
-    double speakerX = panelX + pad;
-
-    for (DialogueRenderEntry entry : entries) {
-      if (y > panelY + panelH) break;
-      String speaker = entry.speaker() == null ? "" : entry.speaker();
-      gc.setFill(parseColor(entry.speakerColor(), nvlSpeakerTextFillColor));
-      gc.setFont(nameFont);
-      gc.fillText(truncateText(speaker, Math.max(20.0, speakerW - 8.0), nameFont), speakerX, y);
-
-      String text = entry.text() == null ? "" : entry.text();
-      List<TextSpan> spans = styledText.parse(text);
-      int revealed = Math.min(entry.revealedChars(), TextParser.plainLength(text));
-      double bodyTop = y;
-      styledText.draw(spans, revealed, textX, bodyTop, textWidth, 0.0, dialogueFont, nvlTextFillColor, animationTime);
-      double bodyHeight = styledText.measureHeight(spans, revealed, textWidth, dialogueFont, nvlTextFillColor);
-      double entryHeight = Math.max(nameFont.getSize() * 1.2, bodyHeight);
-      y += entryHeight + entryGap;
-    }
-
-    gc.restore();
-  }
-
-  private void renderBubbleDialogue(
-      DialogueLine dialogue,
-      VnState state,
-      VnScenario scenario,
-      double width,
-      double height) {
-    if (dialogue == null) return;
-    String speaker = resolveRuntimeText(dialogue.getSpeakerName());
-    String fullText = resolveRuntimeText(dialogue.getText());
-    List<TextSpan> spans = styledText.parse(fullText);
-    int revealedChars = Math.min(state.getTextRevealProgress(), TextParser.plainLength(fullText));
-
-    BubbleGeometry bubble = resolveBubbleGeometry(
-        dialogue, state, scenario, width, height, speaker, spans, revealedChars);
-    if (boundsListener != null) boundsListener.accept("Bubble", bubble.x(), bubble.y(), bubble.width(), bubble.height(), 0, 0, width, height);
-    drawBubblePanel(bubble);
-
-    double pad = uiLayout.bubbleTextPadding();
-    double textX = bubble.x() + pad;
-    double contentWidth = Math.max(80.0, bubble.width() - pad * 2);
-    double y = bubble.y() + pad + nameFont.getSize();
-    if (speaker != null && !speaker.isBlank()) {
-      gc.setFill(resolveSpeakerColor(dialogue, bubbleSpeakerTextFillColor));
-      gc.setFont(nameFont);
-      gc.fillText(speaker, textX, y);
-      y += nameFont.getSize() * 0.95;
-    }
-    styledText.draw(spans, revealedChars, textX, y, contentWidth, 0.0, dialogueFont, bubbleTextFillColor, animationTime);
-
-    if (revealedChars >= TextParser.plainLength(fullText) && state.isWaitingForInput()) {
-      double indicatorY = bubble.tailOnTop() ? bubble.y() + bubble.height() - 14.0 : bubble.y() + bubble.height() - 18.0;
-      drawContinueIndicator(bubble.x() + bubble.width() - 24.0, indicatorY);
-    }
-  }
-
-  private BubbleGeometry resolveBubbleGeometry(
-      DialogueLine dialogue,
-      VnState state,
-      VnScenario scenario,
-      double width,
-      double height,
-      String speaker,
-      List<TextSpan> spans,
-      int revealedChars
-  ) {
-    double maxWidth = Scalars.clampFinite(width * uiLayout.bubbleWidthFactor(), 180.0, Math.min(width - 32.0, 620.0));
-    double pad = uiLayout.bubbleTextPadding();
-    double contentWidth = Math.max(120.0, maxWidth - pad * 2);
-    double textHeight = styledText.measureHeight(spans, revealedChars, contentWidth, dialogueFont, bubbleTextFillColor);
-    double speakerHeight = (speaker == null || speaker.isBlank()) ? 0.0 : nameFont.getSize() * 1.15;
-    double bubbleH = Math.max(uiLayout.bubbleMinHeight(), pad * 2 + textHeight + speakerHeight);
-    double tailSize = uiLayout.bubbleTailSize();
-
-    double anchorX = width * 0.5;
-    double anchorY = height * 0.58;
-    String characterId = dialogue.getCharacterId();
-    VnCharacter dialogueCharacter = scenario == null || characterId == null
-        ? null
-        : scenario.getCharacter(characterId);
-    double dialogueCharacterScale = characterScale(dialogueCharacter);
-    if (characterId != null && !characterId.isBlank()) {
-      BubbleAnchor pref = state.getBubbleAnchorPreference(characterId);
-      if (pref != BubbleAnchor.AUTO) {
-        anchorX = switch (pref) {
-          case LEFT -> width * 0.25;
-          case CENTER -> width * 0.50;
-          case RIGHT -> width * 0.75;
-          default -> anchorX;
-        };
-      } else {
-        CharacterPosition position = state.getCharacterPosition(characterId);
-        VnState.CharacterVisual visual = null;
-        VnState.TimelineDisplacement displacement = state.getTimelineDisplacement(characterId);
-        if (position == null) {
-          VnState.DetachedCharacterSlot detached = state.getDetachedCharacter(characterId);
-          if (detached != null) {
-            position = detached.getBasePosition();
-            visual = detached.getVisual();
-          }
-        }
-        if (position == null) position = state.getCharacterDefinedPosition(characterId);
-        if (position == null) position = dialogue.getPosition();
-        if (position != null) {
-          anchorX = width * position.getXFraction();
-          double spriteHeight = height * characterHeightFactor * dialogueCharacterScale;
-          double topY = position.computeScreenY(height, spriteHeight, characterBaselineY);
-          if (visual == null) visual = state.getCharacterVisual(position);
-          if (visual != null) {
-            anchorX += visual.getOffsetX();
-            topY += visual.getOffsetY();
-          }
-          if (displacement != null) {
-            if (displacement.hasX() && (visual == null || Math.abs(visual.getOffsetX()) < 1e-6)) {
-              anchorX += displacement.getX();
-            }
-            if (displacement.hasY() && (visual == null || Math.abs(visual.getOffsetY()) < 1e-6)) {
-              topY += displacement.getY();
-            }
-          }
-          anchorY = topY + spriteHeight * 0.22;
-        }
-      }
-      anchorX += state.getBubbleOffsetXPreference(characterId);
-      anchorY += state.getBubbleOffsetYPreference(characterId);
-    } else if (dialogue.getPosition() != null) {
-      anchorX = width * dialogue.getPosition().getXFraction();
-      double spriteHeight = height * characterHeightFactor * dialogueCharacterScale;
-      anchorY = dialogue.getPosition().computeScreenY(height, spriteHeight, characterBaselineY) + spriteHeight * 0.22;
-    }
-
-    double bubbleX = Scalars.clampFinite(anchorX - maxWidth / 2.0, 16.0, Math.max(16.0, width - maxWidth - 16.0));
-    double bubbleY = anchorY - bubbleH - tailSize - uiLayout.bubbleYOffset();
-    boolean tailOnTop = false;
-    if (bubbleY < 16.0) {
-      bubbleY = anchorY + tailSize + Math.max(8.0, uiLayout.bubbleYOffset() * 0.35);
-      tailOnTop = true;
-    }
-    bubbleY = Scalars.clampFinite(bubbleY, 16.0, Math.max(16.0, height - bubbleH - 16.0));
-    return new BubbleGeometry(bubbleX, bubbleY, maxWidth, bubbleH, anchorX, anchorY, tailSize, tailOnTop);
-  }
-
-  private List<DialogueRenderEntry> collectNvlEntries(VnState state, DialogueLine currentDialogue) {
-    List<DialogueRenderEntry> entries = new ArrayList<>();
-    if (state == null) return entries;
-    List<com.jvn.core.vn.VnHistory.HistoryEntry> historyEntries = state.getHistory().getEntries();
-    int maxEntries = Math.max(1, uiLayout.nvlMaxEntries());
-    int start = Math.max(0, historyEntries.size() - maxEntries);
-    for (int i = start; i < historyEntries.size(); i++) {
-      var entry = historyEntries.get(i);
-      String text = entry.getText() == null ? "" : entry.getText();
-      entries.add(new DialogueRenderEntry(
-          entry.getSpeaker(),
-          entry.getSpeakerColor(),
-          text,
-          TextParser.plainLength(text)));
-    }
-    if (currentDialogue != null && !entries.isEmpty()) {
-      String text = resolveRuntimeText(currentDialogue.getText());
-      entries.set(entries.size() - 1, new DialogueRenderEntry(
-          resolveRuntimeText(currentDialogue.getSpeakerName()),
-          currentDialogue.getSpeakerColor(),
-          text,
-          Math.min(state.getTextRevealProgress(), TextParser.plainLength(text))));
-    }
-    return entries;
-  }
-
-  private Color resolveSpeakerColor(DialogueLine dialogue, Color fallback) {
-    if (dialogue == null) return fallback;
-    return parseColor(dialogue.getSpeakerColor(), fallback);
-  }
-
-  private void renderTextBoxButtons(TextBoxGeometry textBox, double viewportWidth, double viewportHeight, int hoveredButtonIndex, VnState state) {
-    if (!shouldRenderTextBoxButtons(state)) return;
-    if (textBoxButtons == null || textBoxButtons.isEmpty()) return;
-    for (int i = 0; i < textBoxButtons.size(); i++) {
-      VnUiActionButtonSpec button = textBoxButtons.get(i);
-      if (button == null) continue;
-      VnButtonGeometry geometry = computeButtonGeometry(button, textBox, viewportWidth, viewportHeight);
-      if (boundsListener != null) boundsListener.accept("Button · " + button.id(), geometry.x(), geometry.y(), geometry.width(), geometry.height(),
-          button.viewportSpace() ? 0 : textBox.x(), button.viewportSpace() ? 0 : textBox.y(),
-          button.viewportSpace() ? viewportWidth : textBox.width(), button.viewportSpace() ? viewportHeight : textBox.height());
-      boolean hovered = i == hoveredButtonIndex;
-      boolean enabled = button.enabled();
-
-      Image asset = TextValues.firstNonBlank(button.assetPath(), null) != null ? loadImage(button.assetPath()) : null;
-      Image hoverAsset = TextValues.firstNonBlank(button.hoverAssetPath(), null) != null ? loadImage(button.hoverAssetPath()) : asset;
-      Image disabledAsset = TextValues.firstNonBlank(button.disabledAssetPath(), null) != null ? loadImage(button.disabledAssetPath()) : asset;
-      Image drawAsset = !enabled
-          ? firstNonNull(disabledAsset, asset)
-          : (hovered ? firstNonNull(hoverAsset, asset) : asset);
-      boolean imageBacked = drawAsset != null;
-      List<BoundsPointCodec.Point> buttonPolygon = parseBoundsPoints(button.boundsPoints());
-      boolean clipButton = hasPolygon(buttonPolygon);
-      if (imageBacked) {
-        if (clipButton) {
-          gc.save();
-          clipToLocalPolygon(buttonPolygon, geometry.x(), geometry.y(), geometry.width(), geometry.height());
-        }
-        if (!enabled) gc.setGlobalAlpha(0.55);
-        gc.drawImage(drawAsset, geometry.x(), geometry.y(), geometry.width(), geometry.height());
-        gc.setGlobalAlpha(1.0);
-        if (clipButton) gc.restore();
-      } else {
-        Color fill = !enabled
-            ? Color.rgb(38, 40, 48, 0.7)
-            : (hovered ? Color.rgb(90, 120, 180, 0.8) : Color.rgb(32, 36, 46, 0.78));
-        if (clipButton) {
-          gc.save();
-          clipToLocalPolygon(buttonPolygon, geometry.x(), geometry.y(), geometry.width(), geometry.height());
-          gc.setFill(fill);
-          gc.fillRect(geometry.x(), geometry.y(), geometry.width(), geometry.height());
-          gc.restore();
-        } else {
-          gc.setFill(fill);
-          gc.fillRoundRect(geometry.x(), geometry.y(), geometry.width(), geometry.height(), 8, 8);
-        }
-        gc.setStroke(!enabled
-            ? Color.rgb(120, 125, 136, 0.75)
-            : (hovered ? Color.rgb(170, 210, 255, 0.95) : Color.rgb(120, 135, 170, 0.82)));
-        gc.setLineWidth(hovered ? 2.0 : 1.2);
-        if (clipButton) {
-          strokeLocalPolygon(buttonPolygon, geometry.x(), geometry.y(), geometry.width(), geometry.height());
-        } else {
-          gc.strokeRoundRect(geometry.x(), geometry.y(), geometry.width(), geometry.height(), 8, 8);
-        }
-
-        gc.setFill(!enabled ? Color.rgb(172, 176, 188, 0.75) : (hovered ? Color.rgb(245, 252, 255) : Color.rgb(225, 232, 246)));
-        gc.setFont(Font.font(choiceFont.getFamily(), FontWeight.BOLD, Scalars.clampFinite(geometry.height() * 0.42, 10, 18)));
-        String label = button.label() == null || button.label().isBlank() ? button.id() : button.label();
-        double textW = computeTextWidth(label, gc.getFont());
-        double textX = geometry.x() + Math.max(8, (geometry.width() - textW) / 2.0);
-        double textY = geometry.y() + geometry.height() * 0.64;
-        gc.fillText(label, textX, textY);
-      }
-    }
-  }
-
-  private void drawContinueIndicatorAfterText(
-      List<VnStyledText.StyledLine> lines,
-      double startX,
-      double startY,
-      double maxWidth,
-      double xAlign,
-      Font baseFont,
-      double fallbackX,
-      double fallbackY
-  ) {
-    if (usesSpinningArrow() || continueIndicatorImage == null || lines == null || lines.isEmpty()) {
-      drawContinueIndicator(fallbackX, fallbackY);
-      return;
-    }
-
-    VnStyledText.StyledLine lastLine = lines.get(lines.size() - 1);
-    double lineHeight = lineHeight(baseFont);
-    double lineX = resolveAlignedTextX(startX, maxWidth, lastLine.width(), xAlign);
-    double imageWidth = continueIndicatorImage.getWidth();
-    double imageHeight = continueIndicatorImage.getHeight();
-    double x = lineX + lastLine.width() + 4.0;
-    double y = startY + (lines.size() - 1) * lineHeight - imageHeight + baseFont.getSize() * 0.42;
-    if (x + imageWidth > startX + maxWidth) {
-      x = startX + maxWidth - imageWidth;
-      y += lineHeight;
-    }
-    gc.drawImage(continueIndicatorImage, x, y, imageWidth, imageHeight);
-  }
-
   private void applyUiStyle(VnUiStyleSpec style) {
-    VnUiStyleSpec resolved = style == null ? VnUiStyleSpec.defaults() : style;
-    textBoxImage = loadImage(resolved.textBoxAssetPath());
-    narrationTextBoxImage = loadImage(resolved.textBoxNarrationAssetPath());
-    nameBoxImage = loadImage(resolved.nameBoxAssetPath());
-    nvlPanelImage = loadImage(resolved.nvlPanelAssetPath());
-    bubbleImage = loadImage(resolved.bubbleAssetPath());
-    continueIndicatorImage = loadImage("assets/ui/dialogue/ctc_marker.png");
-    textBoxFillColor = parseColor(resolved.textBoxColor(), TEXTBOX_COLOR);
-    nameBoxFillColor = parseColor(resolved.nameBoxColor(), NAME_BOX_COLOR);
-    nameTextFillColor = parseColor(resolved.nameTextColor(), Color.web("#FFD78A"));
-    dialogueTextFillColor = parseColor(resolved.dialogueTextColor(), TEXT_COLOR);
-    nvlPanelFillColor = parseColor(resolved.nvlPanelColor(), Color.web("#08111acc"));
-    nvlSpeakerTextFillColor = parseColor(resolved.nvlSpeakerTextColor(), Color.web("#F7D89A"));
-    nvlTextFillColor = parseColor(resolved.nvlTextColor(), dialogueTextFillColor);
-    bubbleFillColor = parseColor(resolved.bubbleColor(), Color.web("#152238ee"));
-    bubbleBorderFillColor = parseColor(resolved.bubbleBorderColor(), Color.web("#A9BCD9"));
-    bubbleSpeakerTextFillColor = parseColor(resolved.bubbleSpeakerTextColor(), Color.web("#FFD78A"));
-    bubbleTextFillColor = parseColor(resolved.bubbleTextColor(), dialogueTextFillColor);
-    textBoxAssetOverlayOpacity = Scalars.clampFinite(
-        resolved.textBoxOpacity() == null ? 0.88 : resolved.textBoxOpacity(),
-        0.0,
-        1.0
-    );
-    nvlPanelOpacity = Scalars.clampFinite(
-        resolved.nvlPanelOpacity() == null ? 0.84 : resolved.nvlPanelOpacity(),
-        0.0,
-        1.0
-    );
-    bubbleOpacity = Scalars.clampFinite(
-        resolved.bubbleOpacity() == null ? 0.96 : resolved.bubbleOpacity(),
-        0.0,
-        1.0
-    );
-    textBoxBoundsPolygon = parseBoundsPoints(resolved.textBoxBoundsPoints());
-    nameBoxBoundsPolygon = parseBoundsPoints(resolved.nameBoxBoundsPoints());
-    dialogueTextBoundsPolygon = parseBoundsPoints(resolved.dialogueTextBoundsPoints());
-    choiceButtonImage = loadImage(resolved.choiceButtonAssetPath());
-    choiceButtonHoverImage = loadImage(TextValues.firstNonBlank(
-        resolved.choiceButtonHoverAssetPath(),
-        resolved.choiceButtonSelectedAssetPath()));
-    choiceButtonDisabledImage = loadImage(resolved.choiceButtonDisabledAssetPath());
-    choiceButtonBoundsPolygon = parseBoundsPoints(resolved.choiceButtonBoundsPoints());
-
-    choiceBgColor = parseColor(resolved.choiceBackgroundColor(), CHOICE_BG_COLOR);
-    choiceHoverColor = parseColor(
-        TextValues.firstNonBlank(resolved.choiceHoverColor(), resolved.choiceSelectedColor()),
-        CHOICE_HOVER_COLOR
-    );
-    choiceDisabledColor = parseColor(resolved.choiceDisabledColor(), CHOICE_DISABLED_COLOR);
-
-    choiceTextColor = parseColor(resolved.choiceTextColor(), TEXT_COLOR);
-    choiceHoverTextColor = parseColor(
-        TextValues.firstNonBlank(resolved.choiceHoverTextColor(), resolved.choiceSelectedTextColor()),
-        choiceTextColor
-    );
-    choiceDisabledTextColor = parseColor(resolved.choiceDisabledTextColor(), TEXT_COLOR_DISABLED);
-
-    choiceBorderColor = parseColor(resolved.choiceBorderColor(), TEXT_COLOR);
-    choiceHoverBorderColor = parseColor(
-        TextValues.firstNonBlank(resolved.choiceHoverBorderColor(), resolved.choiceSelectedBorderColor()),
-        choiceBorderColor
-    );
-    choiceDisabledBorderColor = parseColor(resolved.choiceDisabledBorderColor(), CHOICE_DISABLED_BORDER_COLOR);
-
-    choiceBorderWidth = Scalars.clampFinite(resolved.choiceBorderWidth(), 0.0, 12.0);
-    choiceCornerRadius = Scalars.clampFinite(resolved.choiceCornerRadius(), 0.0, 96.0);
-    choiceTextBaselineOffset = Scalars.clampFinite(resolved.choiceTextBaselineOffset(), -120.0, 120.0);
-    bubbleCornerRadius = Scalars.clampFinite(resolved.bubbleCornerRadius(), 0.0, 96.0);
-    bubbleBorderWidth = Scalars.clampFinite(resolved.bubbleBorderWidth(), 0.0, 12.0);
-    nameTextXAlign = Scalars.clampFinite(resolved.nameTextXAlign() == null ? 0.0 : resolved.nameTextXAlign(), 0.0, 1.0);
-    dialogueTextXAlign = Scalars.clampFinite(resolved.dialogueTextXAlign() == null ? 0.0 : resolved.dialogueTextXAlign(), 0.0, 1.0);
-    choiceTextXAlign = Scalars.clampFinite(resolved.choiceTextXAlign() == null ? 0.0 : resolved.choiceTextXAlign(), 0.0, 1.0);
-
-    // Apply font settings from style spec (font weight from spec, with sensible defaults)
-    String nameFontFamily = interfaceTheme.interfaceFontFamily(TextValues.firstNonBlank(resolved.nameTextFontFamily(), DEFAULT_FONT_FAMILY));
-    int nameFontSize = resolved.nameTextFontSize() != null ? resolved.nameTextFontSize() : DEFAULT_NAME_FONT_SIZE;
-    FontWeight nameFontWeight = parseFontWeight(resolved.nameTextFontWeight(), FontWeight.BOLD);
-    this.nameFont = ProjectFontResolver.resolve(projectRoot, nameFontFamily, nameFontWeight, nameFontSize, DEFAULT_FONT_FAMILY);
-
-    String dialogueFontFamily = interfaceTheme.interfaceFontFamily(TextValues.firstNonBlank(resolved.dialogueTextFontFamily(), DEFAULT_FONT_FAMILY));
-    int dialogueFontSize = resolved.dialogueTextFontSize() != null ? resolved.dialogueTextFontSize() : DEFAULT_DIALOGUE_FONT_SIZE;
-    FontWeight dialogueFontWeight = parseFontWeight(resolved.dialogueTextFontWeight(), FontWeight.NORMAL);
-    this.dialogueFont = ProjectFontResolver.resolve(projectRoot, dialogueFontFamily, dialogueFontWeight, dialogueFontSize, DEFAULT_FONT_FAMILY);
-
-    String choiceFontFamily = interfaceTheme.interfaceFontFamily(TextValues.firstNonBlank(resolved.choiceFontFamily(), DEFAULT_FONT_FAMILY));
-    int choiceFontSize = resolved.choiceFontSize() != null ? resolved.choiceFontSize() : DEFAULT_CHOICE_FONT_SIZE;
-    FontWeight choiceFontWeightVal = parseFontWeight(resolved.choiceFontWeight(), FontWeight.NORMAL);
-    this.choiceFont = ProjectFontResolver.resolve(projectRoot, choiceFontFamily, choiceFontWeightVal, choiceFontSize, DEFAULT_FONT_FAMILY);
-
-    // Name box opacity
-    this.nameBoxRenderOpacity = Scalars.clampFinite(
-        resolved.nameBoxOpacity() == null ? 1.0 : resolved.nameBoxOpacity(),
-        0.0, 1.0
-    );
-
-    // Character framing: lets projects opt into waist-up portraits.
-    this.styleCharacterHeightFactor = Scalars.clampFinite(
-        resolved.characterHeightFactor() == null ? DEFAULT_CHARACTER_HEIGHT_FACTOR : resolved.characterHeightFactor(),
-        0.1, 3.0
-    );
-    this.styleCharacterBaselineY = Scalars.clampFinite(
-        resolved.characterBaselineY() == null ? DEFAULT_CHARACTER_BASELINE_Y : resolved.characterBaselineY(),
-        -0.5, 2.0
-    );
-    this.characterHeightFactor = styleCharacterHeightFactor;
-    this.characterBaselineY = styleCharacterBaselineY;
-
-    // Apply accessibility theme overrides on top of the resolved style.
-    if (accessibilityTheme != null && accessibilityTheme.isActive()) {
-      applyAccessibilityThemeOverrides(accessibilityTheme);
-    }
-    applyUiFontScale();
-  }
-
-  private boolean usesGlass() {
-    return interfaceTheme.usesAeroGlass() && (accessibilityTheme == null || !accessibilityTheme.isActive());
+    appearance = new VnUiAppearance(style == null ? VnUiStyleSpec.defaults() : style,
+        interfaceTheme, accessibilityTheme, appliedUiFontScale, projectRoot, this::loadImage);
+    characterHeightFactor = appearance.characterHeightFactor;
+    characterBaselineY = appearance.characterBaselineY;
+    dialogue.setStyle(uiLayout, appearance);
+    choiceMenu.setStyle(uiLayout, appearance);
   }
 
   private void syncAccessibilitySettings(VnState state) {
@@ -2700,85 +1934,27 @@ public class VnRenderer {
     textToSpeechEnabled = requestedTts;
   }
 
-  private void applyUiFontScale() {
-    if (Math.abs(appliedUiFontScale - 1.0) < 0.0001) return;
-    nameFont = Font.font(nameFont.getFamily(), fontWeightOf(nameFont, FontWeight.BOLD),
-        nameFont.getSize() * appliedUiFontScale);
-    dialogueFont = Font.font(dialogueFont.getFamily(), fontWeightOf(dialogueFont, FontWeight.NORMAL),
-        dialogueFont.getSize() * appliedUiFontScale);
-    choiceFont = Font.font(choiceFont.getFamily(), fontWeightOf(choiceFont, FontWeight.NORMAL),
-        choiceFont.getSize() * appliedUiFontScale);
-  }
-
   private static String normalizeAccessibilityThemeName(String themeName) {
     return themeName == null || themeName.isBlank()
         ? "none"
         : themeName.trim().toLowerCase(Locale.ROOT);
   }
 
-  private void applyAccessibilityThemeOverrides(AccessibilityThemeLoader theme) {
-    // Colours
-    dialogueTextFillColor  = parseColor(theme.dialogueTextColor(null),  dialogueTextFillColor);
-    textBoxFillColor       = parseColor(theme.dialogueTextboxColor(null), textBoxFillColor);
-    textBoxAssetOverlayOpacity = theme.dialogueTextboxOpacity(textBoxAssetOverlayOpacity);
-    nameBoxFillColor       = parseColor(theme.nameBoxColor(null),        nameBoxFillColor);
-    nameBoxRenderOpacity   = theme.nameBoxOpacity(nameBoxRenderOpacity);
-    nameTextFillColor      = parseColor(theme.nameTextColor(null),       nameTextFillColor);
-    choiceBgColor          = parseColor(theme.choiceBackgroundColor(null), choiceBgColor);
-    choiceTextColor        = parseColor(theme.choiceTextColor(null),     choiceTextColor);
-    choiceHoverColor       = parseColor(theme.choiceHoverColor(null),    choiceHoverColor);
-    choiceHoverTextColor   = parseColor(theme.choiceHoverTextColor(null), choiceHoverTextColor);
-    choiceBorderColor      = parseColor(theme.choiceBorderColor(null),   choiceBorderColor);
-    choiceHoverBorderColor = parseColor(theme.choiceHoverBorderColor(null), choiceHoverBorderColor);
-    choiceBorderWidth      = theme.choiceBorderWidth(choiceBorderWidth);
-    choiceCornerRadius     = theme.choiceCornerRadius(choiceCornerRadius);
-    nvlPanelFillColor      = parseColor(theme.nvlPanelColor(null),       nvlPanelFillColor);
-    nvlPanelOpacity        = theme.nvlPanelOpacity(nvlPanelOpacity);
-    nvlTextFillColor       = parseColor(theme.nvlTextColor(null),        nvlTextFillColor);
-    nvlSpeakerTextFillColor = parseColor(theme.nvlSpeakerTextColor(null), nvlSpeakerTextFillColor);
-    bubbleFillColor        = parseColor(theme.bubbleColor(null),         bubbleFillColor);
-    bubbleOpacity          = theme.bubbleOpacity(bubbleOpacity);
-    bubbleTextFillColor    = parseColor(theme.bubbleTextColor(null),     bubbleTextFillColor);
-    bubbleSpeakerTextFillColor = parseColor(theme.bubbleSpeakerTextColor(null), bubbleSpeakerTextFillColor);
-    bubbleBorderFillColor  = parseColor(theme.bubbleBorderColor(null),   bubbleBorderFillColor);
-    bubbleBorderWidth      = theme.bubbleBorderWidth(bubbleBorderWidth);
-
-    // Fonts — override family/weight if theme specifies them
-    String themeNameFamily = theme.nameTextFontFamily(null);
-    if (themeNameFamily != null) {
-      FontWeight w = parseFontWeight(theme.nameTextFontWeight(null), FontWeight.BOLD);
-      int sz = nameFont != null ? (int) nameFont.getSize() : DEFAULT_NAME_FONT_SIZE;
-      this.nameFont = ProjectFontResolver.resolve(projectRoot, themeNameFamily, w, sz, DEFAULT_FONT_FAMILY);
-    }
-    String themeDialogueFamily = theme.dialogueTextFontFamily(null);
-    if (themeDialogueFamily != null) {
-      FontWeight w = parseFontWeight(theme.dialogueTextFontWeight(null), FontWeight.NORMAL);
-      int sz = dialogueFont != null ? (int) dialogueFont.getSize() : DEFAULT_DIALOGUE_FONT_SIZE;
-      this.dialogueFont = ProjectFontResolver.resolve(projectRoot, themeDialogueFamily, w, sz, DEFAULT_FONT_FAMILY);
-    }
-    String themeChoiceFamily = theme.choiceFontFamily(null);
-    if (themeChoiceFamily != null) {
-      FontWeight w = parseFontWeight(theme.choiceFontWeight(null), FontWeight.NORMAL);
-      int sz = choiceFont != null ? (int) choiceFont.getSize() : DEFAULT_CHOICE_FONT_SIZE;
-      this.choiceFont = ProjectFontResolver.resolve(projectRoot, themeChoiceFamily, w, sz, DEFAULT_FONT_FAMILY);
-    }
-  }
-
   private void applyRuntimeCharacterFramingOverrides(VnState state) {
     if (state == null) {
-      characterHeightFactor = styleCharacterHeightFactor;
-      characterBaselineY = styleCharacterBaselineY;
+      characterHeightFactor = appearance.characterHeightFactor;
+      characterBaselineY = appearance.characterBaselineY;
       return;
     }
     Double heightOverride = readDoubleVariable(state, VAR_CHARACTER_HEIGHT_FACTOR);
     Double baselineOverride = readDoubleVariable(state, VAR_CHARACTER_BASELINE_Y);
     characterHeightFactor = Scalars.clampFinite(
-        heightOverride == null ? styleCharacterHeightFactor : heightOverride,
+        heightOverride == null ? appearance.characterHeightFactor : heightOverride,
         0.1,
         3.0
     );
     characterBaselineY = Scalars.clampFinite(
-        baselineOverride == null ? styleCharacterBaselineY : baselineOverride,
+        baselineOverride == null ? appearance.characterBaselineY : baselineOverride,
         -0.5,
         2.0
     );
@@ -2789,304 +1965,11 @@ public class VnRenderer {
     return Math.max(0.1, Math.min(3.0, character.getScale()));
   }
 
-  private boolean shouldUseDefaultDialogueUi(VnState state) {
-    return disablesCustomDialogueUi(readStringVariable(state, VAR_DIALOGUE_UI));
-  }
-
-  private boolean shouldUseDefaultDialogueStyle(VnState state) {
-    return shouldUseDefaultDialogueUi(state)
-        || disablesCustomDialogueUi(readStringVariable(state, VAR_DIALOGUE_STYLE));
-  }
-
-  private boolean shouldUseTextBoxAsset(VnState state) {
-    if (shouldUseDefaultDialogueUi(state)) return false;
-    Boolean enabled = readBooleanVariable(state, VAR_TEXT_BOX_ASSET_ENABLED);
-    if (enabled != null) return enabled;
-
-    String mode = readStringVariable(state, VAR_TEXT_BOX_ASSET);
-    if (mode == null) return true;
-    String normalized = mode.trim().toLowerCase(Locale.ROOT);
-    return switch (normalized) {
-      case "default", "builtin", "built-in", "solid", "fill", "none", "off", "false", "0", "no" -> false;
-      default -> true;
-    };
-  }
-
-  private boolean shouldRenderTextBoxButtons(VnState state) {
-    if (shouldUseDefaultDialogueUi(state)) return false;
-    Boolean enabled = readBooleanVariable(state, VAR_TEXT_BOX_BUTTONS_ENABLED);
-    if (enabled != null) return enabled;
-    String mode = readStringVariable(state, VAR_TEXT_BOX_BUTTONS);
-    if (mode == null) return true;
-    return !disablesCustomDialogueUi(mode);
-  }
-
-  private boolean disablesCustomDialogueUi(String raw) {
-    if (raw == null || raw.isBlank()) return false;
-    String normalized = raw.trim().toLowerCase(Locale.ROOT);
-    return switch (normalized) {
-      case "default", "builtin", "built-in", "solid", "fill", "plain", "none", "off", "false", "0", "no" -> true;
-      default -> false;
-    };
-  }
-
-  private static FontWeight parseFontWeight(String raw, FontWeight def) {
-    if (raw == null || raw.isBlank()) return def;
-    try {
-      return FontWeight.valueOf(raw.trim().toUpperCase());
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-      return def;
-    }
-  }
-
-  private List<BoundsPointCodec.Point> parseBoundsPoints(String raw) {
-    List<BoundsPointCodec.Point> parsed = BoundsPointCodec.parse(raw);
-    return parsed.size() >= 3 ? parsed : List.of();
-  }
-
-  private boolean hasPolygon(List<BoundsPointCodec.Point> points) {
-    return points != null && points.size() >= 3;
-  }
-
-  private void clipToLocalPolygon(List<BoundsPointCodec.Point> localPoints, double rectX, double rectY, double rectW, double rectH) {
-    if (!hasPolygon(localPoints)) return;
-    gc.beginPath();
-    for (int i = 0; i < localPoints.size(); i++) {
-      BoundsPointCodec.Point point = localPoints.get(i);
-      double x = rectX + rectW * point.x();
-      double y = rectY + rectH * point.y();
-      if (i == 0) gc.moveTo(x, y);
-      else gc.lineTo(x, y);
-    }
-    gc.closePath();
-    gc.clip();
-  }
-
-  private void strokeLocalPolygon(List<BoundsPointCodec.Point> localPoints, double rectX, double rectY, double rectW, double rectH) {
-    if (!hasPolygon(localPoints)) return;
-    gc.beginPath();
-    for (int i = 0; i < localPoints.size(); i++) {
-      BoundsPointCodec.Point point = localPoints.get(i);
-      double x = rectX + rectW * point.x();
-      double y = rectY + rectH * point.y();
-      if (i == 0) gc.moveTo(x, y);
-      else gc.lineTo(x, y);
-    }
-    gc.closePath();
-    gc.stroke();
-  }
-
-  private static Image firstNonNull(Image primary, Image fallback) {
-    return primary != null ? primary : fallback;
-  }
-
-  private static Color withOpacity(Color base, double opacity) {
-    if (base == null) base = Color.BLACK;
-    double clamped = opacity;
-    if (Double.isNaN(clamped) || Double.isInfinite(clamped)) clamped = 0.0;
-    if (clamped < 0.0) clamped = 0.0;
-    if (clamped > 1.0) clamped = 1.0;
-    return Color.color(base.getRed(), base.getGreen(), base.getBlue(), clamped);
-  }
-
-  private void renderChoices(List<Choice> choices, double width, double height, int hoverIndex) {
-    if (choices == null || choices.isEmpty()) return;
-    ChoiceGeometry geo = computeChoiceGeometry(choices.size(), width, height);
-    if (boundsListener != null) boundsListener.accept("Choices", geo.choiceX(), geo.startY(), geo.choiceWidth(), geo.choiceHeight(), 0, 0, width, height);
-
-    for (int i = 0; i < choices.size(); i++) {
-      Choice choice = choices.get(i);
-      double y = geo.startY() + i * (geo.choiceHeight() + geo.choiceGap());
-      boolean enabled = choice.isEnabled() && choiceConditionSatisfied(choice);
-      boolean hovered = i == hoverIndex;
-
-      Image buttonImage = !enabled
-          ? firstNonNull(choiceButtonDisabledImage, choiceButtonImage)
-          : (hovered ? firstNonNull(choiceButtonHoverImage, choiceButtonImage) : choiceButtonImage);
-      double radius = choiceCornerRadius;
-      boolean clipChoiceButton = hasPolygon(choiceButtonBoundsPolygon);
-      boolean glass = usesGlass() && buttonImage == null && !clipChoiceButton;
-      if (buttonImage != null) {
-        if (clipChoiceButton) {
-          gc.save();
-          clipToLocalPolygon(choiceButtonBoundsPolygon, geo.choiceX(), y, geo.choiceWidth(), geo.choiceHeight());
-          gc.drawImage(buttonImage, geo.choiceX(), y, geo.choiceWidth(), geo.choiceHeight());
-          gc.restore();
-        } else {
-          gc.drawImage(buttonImage, geo.choiceX(), y, geo.choiceWidth(), geo.choiceHeight());
-        }
-      } else if (glass) {
-        gc.save();
-        if (!enabled) gc.setGlobalAlpha(gc.getGlobalAlpha() * .58);
-        (hovered && enabled ? AeroGlass.FOCUSED : AeroGlass.BUTTON)
-            .draw(gc, geo.choiceX(), y, geo.choiceWidth(), geo.choiceHeight(), 8);
-        gc.restore();
-      } else {
-        Color bg = !enabled ? choiceDisabledColor : (hovered ? choiceHoverColor : choiceBgColor);
-        if (clipChoiceButton) {
-          gc.save();
-          clipToLocalPolygon(choiceButtonBoundsPolygon, geo.choiceX(), y, geo.choiceWidth(), geo.choiceHeight());
-          gc.setFill(bg);
-          gc.fillRect(geo.choiceX(), y, geo.choiceWidth(), geo.choiceHeight());
-          gc.restore();
-        } else {
-          gc.setFill(bg);
-          gc.fillRoundRect(geo.choiceX(), y, geo.choiceWidth(), geo.choiceHeight(), radius, radius);
-        }
-      }
-
-      // Border
-      Color borderColor = !enabled ? choiceDisabledBorderColor : (hovered ? choiceHoverBorderColor : choiceBorderColor);
-      gc.setStroke(borderColor);
-      gc.setLineWidth(choiceBorderWidth);
-      if (!glass) {
-        if (clipChoiceButton) {
-          strokeLocalPolygon(choiceButtonBoundsPolygon, geo.choiceX(), y, geo.choiceWidth(), geo.choiceHeight());
-        } else {
-          gc.strokeRoundRect(geo.choiceX(), y, geo.choiceWidth(), geo.choiceHeight(), radius, radius);
-        }
-      }
-
-      // Text
-      Color textColor = !enabled ? choiceDisabledTextColor : (hovered ? choiceHoverTextColor : choiceTextColor);
-      gc.setFill(textColor);
-      gc.setFont(choiceFont);
-      String choiceText = resolveRuntimeText(choice.getText());
-      double contentX = geo.choiceX() + uiLayout.choiceTextXPadding();
-      double contentWidth = Math.max(0, geo.choiceWidth() - uiLayout.choiceTextXPadding() * 2);
-      double textWidth = computeTextWidth(choiceText, choiceFont);
-      double textBaselineY = uiLayout.choiceTextYAlign() >= 0.0
-          ? resolvePaddedTextBaselineY(
-              y,
-              geo.choiceHeight(),
-              uiLayout.choiceTextTopPadding(),
-              uiLayout.choiceTextBottomPadding(),
-              choiceFont,
-              uiLayout.choiceTextYAlign())
-          : y + geo.choiceHeight() / 2 + choiceTextBaselineOffset;
-      gc.fillText(
-          choiceText,
-          resolveAlignedTextX(contentX, contentWidth, textWidth, choiceTextXAlign),
-          textBaselineY
-      );
-    }
-  }
-
-  private boolean choiceConditionSatisfied(Choice c) {
-    String cond = c.getCondition();
-    if (cond == null || cond.isEmpty()) return true;
-    String[] toks = cond.trim().split("\\s+");
-    if (toks.length < 3) return true;
-    Object lhs = null;
-    if (toks.length >= 1) lhs = getVariableSafe(toks[0]);
-    String op = toks.length >= 2 ? toks[1] : "==";
-    String rhsRaw = toks.length >= 3 ? toks[2] : "";
-    Object rhs = parseScalar(rhsRaw);
-    if (lhs instanceof Number ln && rhs instanceof Number rn) {
-      double a = ln.doubleValue();
-      double b = rn.doubleValue();
-      if ("==".equals(op)) return a == b;
-      if ("!=".equals(op)) return a != b;
-      if (">".equals(op)) return a > b;
-      if ("<".equals(op)) return a < b;
-      if (">=".equals(op)) return a >= b;
-      if ("<=".equals(op)) return a <= b;
-      return false;
-    }
-    String a = lhs == null ? "" : lhs.toString();
-    String b = rhs == null ? "" : rhs.toString();
-    if ("==".equals(op)) return a.equals(b);
-    if ("!=".equals(op)) return !a.equals(b);
-    return false;
-  }
-
-  private Object getVariableSafe(String key) {
-    return key == null ? null : currentState != null ? currentState.getVariables().get(key) : null;
-  }
-
-  private static Object parseScalar(String s) {
-    if (s == null) return "";
-    String t = s.trim();
-    if (t.equalsIgnoreCase("true")) return Boolean.TRUE;
-    if (t.equalsIgnoreCase("false")) return Boolean.FALSE;
-    try { if (t.contains(".")) return Double.parseDouble(t); else return Integer.parseInt(t); }
-    catch (Exception ignored) { // reason: not a number; caller treats it as a string
-    }
-    return t;
-  }
-
   private void renderEnd(double width, double height) {
-    gc.setFill(TEXT_COLOR);
-    gc.setFont(Font.font(nameFont.getFamily(), FontWeight.BOLD, 32));
+    gc.setFill(VnUiAppearance.TEXT_COLOR);
+    gc.setFont(Font.font(appearance.nameFont.getFamily(), FontWeight.BOLD, 32));
     String text = "End";
     gc.fillText(text, width / 2 - 30, height / 2);
-  }
-
-  private void drawPanel(
-      Image asset,
-      Color fillColor,
-      double opacity,
-      double x,
-      double y,
-      double width,
-      double height,
-      double radius,
-      Color borderColor,
-      double borderWidth
-  ) {
-    double prevAlpha = gc.getGlobalAlpha();
-    gc.setGlobalAlpha(prevAlpha * Scalars.clampFinite(opacity, 0.0, 1.0));
-    if (asset != null) {
-      gc.drawImage(asset, x, y, width, height);
-    } else {
-      gc.setFill(fillColor);
-      gc.fillRoundRect(x, y, width, height, radius, radius);
-    }
-    gc.setGlobalAlpha(prevAlpha);
-    if (borderColor != null && borderWidth > 0.0) {
-      gc.setStroke(borderColor);
-      gc.setLineWidth(borderWidth);
-      gc.strokeRoundRect(x, y, width, height, radius, radius);
-    }
-  }
-
-  private void drawBubblePanel(BubbleGeometry bubble) {
-    if (bubble == null) return;
-    boolean glass = usesGlass() && bubbleImage == null;
-    if (glass) {
-      AeroGlass.DIALOGUE.draw(gc, bubble.x(), bubble.y(), bubble.width(), bubble.height(), bubbleCornerRadius);
-    } else {
-      drawPanel(
-        bubbleImage,
-        bubbleFillColor,
-        bubbleOpacity,
-        bubble.x(),
-        bubble.y(),
-        bubble.width(),
-        bubble.height(),
-        bubbleCornerRadius,
-        bubbleBorderFillColor,
-        bubbleBorderWidth
-      );
-    }
-
-    double tailHalf = bubble.tailSize() * 0.58;
-    double tailCenter = Scalars.clampFinite(
-        bubble.anchorX(),
-        bubble.x() + bubble.tailSize(),
-        bubble.x() + bubble.width() - bubble.tailSize());
-    double baseY = bubble.tailOnTop() ? bubble.y() : bubble.y() + bubble.height();
-    double tipY = bubble.anchorY();
-    double[] xs = new double[] {tailCenter - tailHalf, tailCenter + tailHalf, bubble.anchorX()};
-    double[] ys = bubble.tailOnTop()
-        ? new double[] {baseY, baseY, tipY}
-        : new double[] {baseY, baseY, tipY};
-    gc.setFill(glass ? Color.rgb(24, 53, 84, .85) : withOpacity(bubbleFillColor, bubbleOpacity));
-    gc.fillPolygon(xs, ys, 3);
-    gc.setStroke(glass ? Color.rgb(51, 103, 148, .92) : bubbleBorderFillColor);
-    gc.setLineWidth(bubbleBorderWidth);
-    gc.strokePolygon(xs, ys, 3);
   }
 
   private double computeTextWidth(String text, Font font) {
@@ -3101,39 +1984,6 @@ public class VnRenderer {
     return textMetrics.height(font);
   }
 
-  private double resolvePaddedTextBaselineY(
-      double boxY,
-      double boxHeight,
-      double topPadding,
-      double bottomPadding,
-      Font font,
-      double yAlign
-  ) {
-    double contentTop = boxY + Math.max(0.0, topPadding);
-    double contentHeight = Math.max(1.0, boxHeight - Math.max(0.0, topPadding) - Math.max(0.0, bottomPadding));
-    double textHeight = computeTextHeight(font);
-    double ascent = computeTextAscent(font);
-    double clampedAlign = Scalars.clampFinite(yAlign, 0.0, 1.0);
-    double extra = Math.max(0.0, contentHeight - textHeight);
-    return contentTop + ascent + extra * clampedAlign;
-  }
-
-  private String truncateText(String text, double maxWidth, Font font) {
-    if (text == null) return "";
-    if (computeTextWidth(text, font) <= maxWidth) return text;
-    String ellipsis = "...";
-    double ellipsisWidth = computeTextWidth(ellipsis, font);
-    int len = text.length();
-    while (len > 0) {
-      String base = text.substring(0, len);
-      if (computeTextWidth(base, font) + ellipsisWidth <= maxWidth) {
-        return base + ellipsis;
-      }
-      len--;
-    }
-    return ellipsis;
-  }
-
   private String resolveRuntimeText(String text) {
     if (text == null) return "";
     String translated = Localization.translateText(text);
@@ -3141,149 +1991,26 @@ public class VnRenderer {
     return VnVariableInterpolator.interpolate(translated, currentState.getVariables());
   }
 
-  private boolean usesSpinningArrow() {
-    return "spinning_arrow".equalsIgnoreCase(readStringVariable(currentState, "ui.continueIndicator"));
-  }
-
-  private void drawContinueIndicator(double x, double y) {
-    if (usesSpinningArrow()) {
-      SpinningArrow.draw(gc, x, y, animationTime, Boolean.TRUE.equals(readBooleanVariable(currentState, "ui.reduceMotion")));
-      return;
-    }
-    // Bounce animation: offset Y by sine wave
-    double bounce = Math.sin(animationTime * 0.005) * 4;
-    double animY = y + bounce;
-    
-    gc.setFill(TEXT_COLOR);
-    gc.fillPolygon(
-      new double[]{x, x + 10, x + 5},
-      new double[]{animY, animY, animY + 10},
-      3
-    );
-  }
-
   public void updateAnimation(long deltaMs) {
     animationTime += deltaMs;
   }
 
   public int getHoveredChoiceIndex(List<Choice> choices, double width, double height, double mouseX, double mouseY) {
-    if (choices == null || choices.isEmpty()) return -1;
-    ChoiceGeometry geo = computeChoiceGeometry(choices.size(), width, height);
-
-    for (int i = 0; i < choices.size(); i++) {
-      double y = geo.startY() + i * (geo.choiceHeight() + geo.choiceGap());
-      if (hasPolygon(choiceButtonBoundsPolygon)) {
-        if (BoundsPointCodec.containsInRect(
-            choiceButtonBoundsPolygon,
-            geo.choiceX(),
-            y,
-            geo.choiceWidth(),
-            geo.choiceHeight(),
-            mouseX,
-            mouseY
-        )) return i;
-      } else if (mouseX >= geo.choiceX() && mouseX <= geo.choiceX() + geo.choiceWidth()
-          && mouseY >= y && mouseY <= y + geo.choiceHeight()) {
-        return i;
-      }
-    }
-    return -1;
+    return choiceMenu.hoveredIndex(choices, width, height, mouseX, mouseY);
   }
 
   public VnUiActionButtonSpec getHoveredTextBoxButton(VnState state, double width, double height, double mouseX, double mouseY) {
-    int idx = getHoveredTextBoxButtonIndex(state, width, height, mouseX, mouseY);
-    if (idx < 0 || idx >= textBoxButtons.size()) return null;
-    return textBoxButtons.get(idx);
+    return dialogue.hoveredButton(state, width, height, mouseX, mouseY);
   }
 
   private VnOverlayRenderer.FontFamilies overlayFonts() {
-    return new VnOverlayRenderer.FontFamilies(nameFont.getFamily(), dialogueFont.getFamily(), choiceFont.getFamily());
+    return new VnOverlayRenderer.FontFamilies(appearance.nameFont.getFamily(), appearance.dialogueFont.getFamily(), appearance.choiceFont.getFamily());
   }
 
   public VnOverlayButtonSpec getHoveredOverlayButton(VnState state, double width, double height, double mouseX, double mouseY) {
     return overlays.hoveredButton(state, width, height, mouseX, mouseY);
   }
 
-  private int getHoveredTextBoxButtonIndex(VnState state, double width, double height, double mouseX, double mouseY) {
-    if (state == null || state.isUiHidden()) return -1;
-    if (state.getDialoguePresentationMode() != DialoguePresentationMode.STANDARD) return -1;
-    if (textBoxButtons == null || textBoxButtons.isEmpty()) return -1;
-    VnNode currentNode = state.getCurrentNode();
-    if (currentNode == null || currentNode.getType() != VnNodeType.DIALOGUE) return -1;
-
-    TextBoxGeometry textBox = computeTextBoxGeometry(width, height);
-    for (int i = textBoxButtons.size() - 1; i >= 0; i--) {
-      VnUiActionButtonSpec button = textBoxButtons.get(i);
-      if (button == null || !button.enabled()) continue;
-      VnButtonGeometry geometry = computeButtonGeometry(button, textBox, width, height);
-      if (buttonContainsPoint(button, geometry, mouseX, mouseY)) return i;
-    }
-    return -1;
-  }
-
-  private boolean buttonContainsPoint(VnUiActionButtonSpec button, VnButtonGeometry geometry, double mouseX, double mouseY) {
-    if (button == null || geometry == null) return false;
-    String raw = button.boundsPoints();
-    if (raw != null && !raw.isBlank()) {
-      List<BoundsPointCodec.Point> points = BoundsPointCodec.parse(raw);
-      if (points.size() >= 3) {
-        return BoundsPointCodec.containsInRect(
-            points,
-            geometry.x(),
-            geometry.y(),
-            geometry.width(),
-            geometry.height(),
-            mouseX,
-            mouseY
-        );
-      }
-    }
-    return geometry.contains(mouseX, mouseY);
-  }
-
-  private ChoiceGeometry computeChoiceGeometry(int count, double width, double height) {
-    double choiceHeight = Math.max(12, uiLayout.choiceHeight());
-    double choiceGap = Math.max(0, uiLayout.choiceGap());
-    double choiceWidth = Scalars.clampFinite(width * uiLayout.choiceWidthFactor(), 20, width);
-    double choiceX = width * uiLayout.choiceXCenter() - choiceWidth / 2.0;
-    choiceX = Scalars.clampFinite(choiceX, 0, Math.max(0, width - choiceWidth));
-    double totalHeight = count * choiceHeight + Math.max(0, count - 1) * choiceGap;
-    double startY = uiLayout.choiceYStart() < 0
-        ? (height - totalHeight) / 2.0
-        : (height * uiLayout.choiceYStart()) - totalHeight * uiLayout.choiceYAnchor();
-    startY = Scalars.clampFinite(startY, 0, Math.max(0, height - totalHeight));
-    return new ChoiceGeometry(choiceX, startY, choiceWidth, choiceHeight, choiceGap);
-  }
-
-  private TextBoxGeometry computeTextBoxGeometry(double width, double height) {
-    double textBoxX = Scalars.clampFinite(width * uiLayout.textBoxX(), 0, width);
-    double textBoxY = Scalars.clampFinite(height * uiLayout.textBoxY(), 0, height);
-    double maxBoxWidth = Math.max(1, width - textBoxX);
-    double maxBoxHeight = Math.max(1, height - textBoxY);
-    double textBoxWidth = Scalars.clampFinite(width * uiLayout.textBoxWidth(), 1, maxBoxWidth);
-    double textBoxHeight = Scalars.clampFinite(height * uiLayout.textBoxHeight(), 1, maxBoxHeight);
-    return new TextBoxGeometry(textBoxX, textBoxY, textBoxWidth, textBoxHeight);
-  }
-
-  private VnButtonGeometry computeButtonGeometry(
-      VnUiActionButtonSpec button,
-      TextBoxGeometry textBox,
-      double viewportWidth,
-      double viewportHeight
-  ) {
-    double baseX = button.viewportSpace() ? 0.0 : textBox.x();
-    double baseY = button.viewportSpace() ? 0.0 : textBox.y();
-    double baseW = button.viewportSpace() ? Math.max(1.0, viewportWidth) : textBox.width();
-    double baseH = button.viewportSpace() ? Math.max(1.0, viewportHeight) : textBox.height();
-    double x = baseX + baseW * button.x();
-    double y = baseY + baseH * button.y();
-    double width = Math.max(8, baseW * button.width());
-    double height = Math.max(8, baseH * button.height());
-    return new VnButtonGeometry(x, y, width, height);
-  }
-
-  private record ChoiceGeometry(double choiceX, double startY, double choiceWidth, double choiceHeight, double choiceGap) {}
-  private record TextBoxGeometry(double x, double y, double width, double height) {}
   private Image loadImage(String path) {
     if (path == null) return null;
 
@@ -3342,7 +2069,7 @@ public class VnRenderer {
   }
 
   private void renderModeIndicators(VnState state, double width, double height) {
-    gc.setFont(Font.font(nameFont.getFamily(), FontWeight.BOLD, 14));
+    gc.setFont(Font.font(appearance.nameFont.getFamily(), FontWeight.BOLD, 14));
     gc.setFill(Color.rgb(255, 255, 255, 0.9));
     
     double y = 25;

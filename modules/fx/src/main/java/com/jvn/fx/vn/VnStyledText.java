@@ -262,6 +262,23 @@ final class VnStyledText {
     return contentX + available * clampedAlign;
   }
 
+  double resolvePaddedTextBaselineY(
+      double boxY,
+      double boxHeight,
+      double topPadding,
+      double bottomPadding,
+      Font font,
+      double yAlign
+  ) {
+    double contentTop = boxY + Math.max(0.0, topPadding);
+    double contentHeight = Math.max(1.0, boxHeight - Math.max(0.0, topPadding) - Math.max(0.0, bottomPadding));
+    double textHeight = textMetrics.height(font);
+    double ascent = textMetrics.ascent(font);
+    double clampedAlign = Scalars.clampFinite(yAlign, 0.0, 1.0);
+    double extra = Math.max(0.0, contentHeight - textHeight);
+    return contentTop + ascent + extra * clampedAlign;
+  }
+
   static FontWeight fontWeightOf(Font font, FontWeight fallback) {
     if (font == null || font.getStyle() == null) return fallback;
     String style = font.getStyle().toLowerCase(Locale.ROOT);
