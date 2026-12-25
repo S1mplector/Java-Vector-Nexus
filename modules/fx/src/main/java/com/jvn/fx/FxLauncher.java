@@ -393,7 +393,8 @@ public class FxLauncher extends Application {
         if (actionMap != null) {
           if (actionMap.matches(InputActions.ADVANCE, code)) { if (!handleMenuEnter()) handleAdvance(); }
           if (actionMap.matches(InputActions.MENU_CONFIRM, code)) { if (!handleMenuEnter()) handleAdvance(); }
-          if (actionMap.matches(InputActions.SKIP_TOGGLE, code)) handleToggleSkip();
+          // Control and Escape were already handled above; running them again would undo the first press.
+          if (e.getCode() != KeyCode.CONTROL && actionMap.matches(InputActions.SKIP_TOGGLE, code)) handleToggleSkip();
           if (actionMap.matches(InputActions.AUTO_TOGGLE, code)) handleToggleAutoPlay();
           if (actionMap.matches(InputActions.HIDE_UI, code)) handleToggleUI();
           if (actionMap.matches(InputActions.HISTORY, code)) handleToggleHistory();
@@ -408,7 +409,7 @@ public class FxLauncher extends Application {
               engine.scenes().push(new SaveMenuScene(engine, new com.jvn.core.vn.save.VnSaveManager(), vn));
             }
           }
-          if (actionMap.matches(InputActions.MENU_BACK, code)) handleMenuBack();
+          if (e.getCode() != KeyCode.ESCAPE && actionMap.matches(InputActions.MENU_BACK, code)) handleMenuBack();
           if (actionMap.matches(InputActions.MENU_UP, code)) handleMenuMove(-1);
           if (actionMap.matches(InputActions.MENU_DOWN, code)) handleMenuMove(1);
           if (actionMap.matches(InputActions.MENU_LEFT, code)) handleSettingsAdjust(-1);

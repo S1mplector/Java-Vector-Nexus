@@ -90,6 +90,7 @@ class GuidedTutorialIntegrationTest {
     AssetCatalog.setDefaultManager(new FilesystemAssetManager(project));
     try {
       verifySourcePanels();
+      verifyMapCharactersStartInsideTheirTile(project);
       for (String id : List.of("new_game", "continue", "settings", "quit")) {
         assertNotNull(ImageIO.read(project.resolve(MenuTheme.tutorialDockIcon(id)).toFile()), id);
       }
@@ -648,5 +649,31 @@ class GuidedTutorialIntegrationTest {
   }
   private static Object field(Object target, String name) throws Exception {
     Field field = target.getClass().getDeclaredField(name); field.setAccessible(true); return field.get(target);
+  }
+
+  /** Characters drawn outside the tile they occupy look like they walk into walls. */
+  private static void verifyMapCharactersStartInsideTheirTile(Path project) throws Exception {
+    for (String jes : List.of("tile_world", "trigger_lab", "ai_lab")) {
+      var scene = JesLoader.load(Files.readString(project.resolve("scripts/scenes/" + jes + ".jes")));
+      for (String name : jes.equals("ai_lab") ? List.of("hero", "follower") : List.of("hero")) {
+        var character = (com.jvn.core.scene2d.CharacterEntity2D) scene.find(name);
+        assertFalse(scene.isWorldBlocked(character.getX(), character.getY()), jes + ":" + name);
+        double[] offset = new double[2];
+        var recorder = (com.jvn.core.scene2d.Blitter2D) java.lang.reflect.Proxy.newProxyInstance(
+            GuidedTutorialIntegrationTest.class.getClassLoader(),
+            new Class<?>[] {com.jvn.core.scene2d.Blitter2D.class}, (proxy, method, args) -> {
+              if (method.getName().equals("drawImageRegion")) {
+                offset[0] = (double) args[5];
+                offset[1] = (double) args[6];
+              }
+              return null;
+            });
+        character.render(recorder);
+        double left = character.getX() + offset[0];
+        double top = character.getY() + offset[1];
+        assertEquals(8, left % 48, 0.001, jes + ":" + name);
+        assertEquals(8, top % 48, 0.001, jes + ":" + name);
+      }
+    }
   }
 }

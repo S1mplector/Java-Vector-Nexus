@@ -61,7 +61,7 @@ public final class InputCode {
    * @return an input code for the given key
    */
   public static InputCode key(String keyName) {
-    return new InputCode(Device.KEYBOARD, canonicalKey(keyName), -1, 0);
+    return new InputCode(Device.KEYBOARD, keyboardKey(keyName), -1, 0);
   }
 
   /**
@@ -160,13 +160,24 @@ public final class InputCode {
     int pad = parseIntSafe(parts[1]);
     int idx = parseIntSafe(parts[2]);
     String nm = parts[3].isEmpty() ? null : parts[3];
-    if (d == Device.KEYBOARD && nm != null) nm = canonicalKey(nm);
+    if (d == Device.KEYBOARD && nm != null) nm = keyboardKey(nm);
     return new InputCode(d, nm, idx, pad);
   }
 
   /** Safely parse an integer, returning -1 on failure. */
   private static int parseIntSafe(String s) {
     try { return Integer.parseInt(s); } catch (Exception e) { return -1; }
+  }
+
+  /** Canonicalise a keyboard key, mapping JavaFX display names to the names scripts and bindings use. */
+  private static String keyboardKey(String key) {
+    String name = canonicalKey(key);
+    return switch (name) {
+      case "ESC" -> "ESCAPE";
+      case "CTRL" -> "CONTROL";
+      case "BACKSPACE" -> "BACK_SPACE";
+      default -> name;
+    };
   }
 
   /** Canonicalise a key/button/axis name to upper-case, trimmed. */

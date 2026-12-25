@@ -10,7 +10,7 @@ scene "Follow behavior" {
   entity "hero" {
     component Character2D {
       spriteSheet: "assets/tutorial/labs/player.png" frameW: 16 frameH: 16 cols: 1
-      drawW: 32 drawH: 32 startTileX: 2 startTileY: 3 speed: 110 controllable: true
+      drawW: 32 drawH: 32 x: 120 y: 168 originY: 0.5 speed: 110 controllable: true
       animations: "down:0-0,up:0-0,left:0-0,right:0-0" startAnim: "down"
     }
   }
@@ -18,7 +18,7 @@ scene "Follow behavior" {
   entity "follower" {
     component Character2D {
       spriteSheet: "assets/tutorial/labs/npc.png" frameW: 16 frameH: 16 cols: 1
-      drawW: 32 drawH: 32 startTileX: 7 startTileY: 3 speed: 75
+      drawW: 32 drawH: 32 x: 360 y: 168 originY: 0.5 speed: 75
       animations: "down:0-0,up:0-0,left:0-0,right:0-0" startAnim: "down"
     }
     component Ai2D { type: "chase" target: "hero" aggroRange: 0 attackRange: 34 moveSpeed: 75 }
