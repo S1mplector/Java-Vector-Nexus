@@ -56,37 +56,33 @@ class StartupSplashOverlayTest {
     });
   }
 
-  @Test void initializationRunsInOrderAndOnlyCompletesAfterAllSteps() throws Exception {
+  @Test void initializationShowsEachStatusBeforeItsWorkAndAddsNoWaiting() throws Exception {
     CountDownLatch done = new CountDownLatch(1);
     List<String> calls = new ArrayList<>();
     AtomicReference<Throwable> failure = new AtomicReference<>();
-    java.util.concurrent.atomic.AtomicLong shownAt = new java.util.concurrent.atomic.AtomicLong();
     var splash = FxToolkit.runFx(() -> {
       var overlay = new StartupSplashOverlay();
       overlay.show();
-      shownAt.set(System.nanoTime());
       overlay.initialize(List.of(
-          new StartupSplashOverlay.InitializationStep("Preferences", () -> calls.add("preferences")),
-          new StartupSplashOverlay.InitializationStep("Plugins", () -> calls.add("plugins"))
+          new StartupSplashOverlay.InitializationStep("Preferences",
+              () -> calls.add("preferences, status shown: " + showsStatus(overlay, "Preferences"))),
+          new StartupSplashOverlay.InitializationStep("Plugins",
+              () -> calls.add("plugins, status shown: " + showsStatus(overlay, "Plugins")))
       ), () -> { calls.add("ready"); done.countDown(); }, error -> { failure.set(error); done.countDown(); });
       return overlay;
     });
     try {
-      assertFalse(done.await(1, TimeUnit.SECONDS), "Fast initialization must not dismiss the splash early");
-      assertTrue(FxToolkit.runFx(() -> {
-        assertEquals(List.of("preferences"), calls,
-            "The first initialization message should retain its share of the display time");
-        assertTrue(splash.rootForTest().lookupAll(".label").stream()
-            .filter(Label.class::isInstance).map(Label.class::cast)
-            .anyMatch(label -> label.getText().equals("Preferences") && label.getParent().isVisible()));
-        return splash.rootForTest().getScene().getWindow().isShowing();
-      }));
-      assertTrue(done.await(7, TimeUnit.SECONDS));
-      assertTrue(System.nanoTime() - shownAt.get() >= TimeUnit.SECONDS.toNanos(5));
+      assertTrue(done.await(2, TimeUnit.SECONDS), "Quick steps must not be held back");
       assertNull(failure.get());
-      assertEquals(List.of("preferences", "plugins", "ready"), calls);
+      assertEquals(List.of("preferences, status shown: true", "plugins, status shown: true", "ready"), calls);
       assertEquals(1, FxToolkit.runFx(splash::progressForTest));
     } finally { FxToolkit.runFx(() -> { splash.close(); return null; }); }
+  }
+
+  private static boolean showsStatus(StartupSplashOverlay splash, String status) {
+    return splash.rootForTest().lookupAll(".label").stream()
+        .filter(Label.class::isInstance).map(Label.class::cast)
+        .anyMatch(label -> label.getText().equals(status) && label.getParent().isVisible());
   }
 
   @Test void failedInitializationStopsLaterStepsAndDoesNotReportReady() throws Exception {

@@ -30,8 +30,6 @@ public final class StartupSplashOverlay {
   private static final String SURFACE_BOTTOM = "#171717";
   private static final String BORDER = "#3a3a3a";
   private static final int MAX_LOG_LINES = 80;
-  private static final long MIN_VISIBLE_NANOS = 5_000_000_000L;
-  private int startupStepCount;
 
   private final Stage stage = new Stage(StageStyle.TRANSPARENT);
   private final StackPane root = new StackPane();
@@ -101,16 +99,7 @@ public final class StartupSplashOverlay {
   }
 
   public void prepareForChecks(boolean clearLogs) {
-    prepareForChecks(clearLogs, 0);
-  }
-
-  public static long minimumStepMillis(int totalSteps) {
-    return (long) Math.ceil(5_000.0 / Math.max(1, totalSteps));
-  }
-
-  public void prepareForChecks(boolean clearLogs, int totalSteps) {
     runOnFx(() -> {
-      startupStepCount = Math.max(0, totalSteps);
       if (initialization != null) initialization.stop();
       loadingBar.setProgress(0);
       loadingStatus.setText("Starting JVN...");
@@ -304,10 +293,6 @@ public final class StartupSplashOverlay {
       initialization = new javafx.animation.AnimationTimer() {
         private int index;
         private boolean announced;
-        private boolean executed;
-        private long announcedAt;
-        private final long stepDuration = MIN_VISIBLE_NANOS
-            / Math.max(1, startupStepCount > 0 ? startupStepCount : sequence.size());
         @Override public void handle(long now) {
           try {
             if (index == sequence.size()) {
@@ -321,19 +306,12 @@ public final class StartupSplashOverlay {
               reportToHub(step.message());
               setStatus(step.message());
               announced = true;
-              announcedAt = System.nanoTime();
               return;
             }
-            if (!executed) {
-              step.action().run();
-              executed = true;
-            }
-            // Work and its message share this interval; slow work consumes the interval itself.
-            if (System.nanoTime() - announcedAt < stepDuration) return;
+            step.action().run();
             index++;
             setProgress(.75 + .25 * index / sequence.size());
             announced = false;
-            executed = false;
           } catch (Exception error) {
             stop();
             onFailure.accept(error);
