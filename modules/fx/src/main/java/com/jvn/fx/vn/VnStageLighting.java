@@ -107,19 +107,14 @@ final class VnStageLighting {
   }
 
   /** The character picture lit for this stage, or the best earlier version while the new one is prepared. */
-  Image character(Image rendered,
-                  String spriteTag,
-                  double x,
-                  double y,
-                  double drawWidth,
-                  double drawHeight,
-                  double canvasWidth,
-                  double canvasHeight,
-                  VnStagePreset stage) {
+  Image character(Image rendered, String spriteTag, VnSpriteBox box) {
+    VnStagePreset stage = lightingStage;
     if (stage == null || !stage.hasCharacterLighting()) return rendered;
+    double canvasWidth = lightingWidth;
+    double canvasHeight = lightingHeight;
     String renderedTag = spriteTag + "|effect:" + effectFrameId(rendered);
     String slot = "sprite|" + renderedTag + "|draw:" + lightingDrawSlot++;
-    String key = stageCharacterCacheKey(renderedTag, stage.getCacheToken(), x, y, drawWidth, drawHeight, canvasWidth, canvasHeight);
+    String key = stageCharacterCacheKey(renderedTag, stage.getCacheToken(), box.x(), box.y(), box.width(), box.height(), canvasWidth, canvasHeight);
     Image lit = stageCharacterCache.get(key);
     if (lit == null && (frozen || stageRenderJobs.canSubmit(slot))) {
       String normalPath = stage.getSubjectMaterial().normalMap();
@@ -128,7 +123,7 @@ final class VnStageLighting {
       var normals = stagePixels(normalImage);
       var rig = characterRig(stage, canvasWidth, canvasHeight);
       Supplier<VnStageLightingSupport.Raster> shade = () -> VnStageLightingSupport.shadeCharacter(
-          pixels, spriteTag, x, y, drawWidth, drawHeight, canvasWidth, canvasHeight, stage, normals, rig);
+          pixels, spriteTag, box.x(), box.y(), box.width(), box.height(), canvasWidth, canvasHeight, stage, normals, rig);
       if (pixels != null) {
         if (frozen) {
           var raster = shade.get();

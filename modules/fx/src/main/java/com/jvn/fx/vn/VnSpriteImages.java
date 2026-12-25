@@ -79,7 +79,8 @@ final class VnSpriteImages {
     return layers.isEmpty() ? List.of(imagePathSpec.trim()) : List.copyOf(layers);
   }
 
-  Image loadComposite(String imagePathSpec, List<String> layerPaths) {
+  Image loadComposite(String imagePathSpec) {
+    List<String> layerPaths = layerPathsFor(imagePathSpec);
     if (imagePathSpec == null || imagePathSpec.isBlank()) return firstAvailableImage(layerPaths);
     if (layerPaths == null || layerPaths.size() <= 1) return firstAvailableImage(layerPaths);
     String cacheKey = "__composite_sprite__:" + imagePathSpec;

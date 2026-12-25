@@ -50,10 +50,7 @@ final class VnEyeFocus {
       String expression,
       String characterId,
       List<SpriteLayer> layers,
-      double defaultX,
-      double defaultY,
-      double spriteWidth,
-      double spriteHeight,
+      VnSpriteBox box,
       Function<String, double[]> characterFocusPoint
   ) {
     if (state == null || character == null || characterId == null || layers == null || layers.isEmpty()) {
@@ -79,10 +76,10 @@ final class VnEyeFocus {
       return Draw.inactive();
     }
 
-    double sourceX = defaultX + spriteWidth * profile.sourceX();
-    double sourceY = defaultY + spriteHeight * profile.sourceY();
-    double dx = (targetX - sourceX) / Math.max(1.0, spriteWidth);
-    double dy = (targetY - sourceY) / Math.max(1.0, spriteHeight);
+    double sourceX = box.x() + box.width() * profile.sourceX();
+    double sourceY = box.y() + box.height() * profile.sourceY();
+    double dx = (targetX - sourceX) / Math.max(1.0, box.width());
+    double dy = (targetY - sourceY) / Math.max(1.0, box.height());
     EyeFocusResolver.Result resolved = EyeFocusResolver.resolve(
         0.0,
         0.0,

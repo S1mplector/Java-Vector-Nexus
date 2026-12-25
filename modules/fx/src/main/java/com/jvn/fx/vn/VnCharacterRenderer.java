@@ -4,13 +4,6 @@ import static com.jvn.fx.vn.VnCharacterLayers.LayerTransformTarget;
 import static com.jvn.fx.vn.VnCharacterLayers.SpriteLayer;
 import static com.jvn.fx.vn.VnImages.isLoaded;
 import static com.jvn.fx.vn.VnSpriteLayout.characterScale;
-import static com.jvn.fx.vn.VnTimelineProxies.hasTimelinePosition;
-import static com.jvn.fx.vn.VnTimelineProxies.timelineDrawX;
-import static com.jvn.fx.vn.VnTimelineProxies.timelineDrawY;
-import static com.jvn.fx.vn.VnTimelineProxies.timelineTransformOffsetX;
-import static com.jvn.fx.vn.VnTimelineProxies.timelineTransformOffsetY;
-import static com.jvn.fx.vn.VnTimelineProxies.transformOriginX;
-import static com.jvn.fx.vn.VnTimelineProxies.transformOriginY;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -18,7 +11,6 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import com.jvn.core.assets.CharacterImageEffect;
 import com.jvn.core.diagnostics.DrawCallStats;
@@ -26,12 +18,10 @@ import com.jvn.core.scene2d.Entity2D;
 import com.jvn.core.scene2d.RenderDiagnostics;
 import com.jvn.core.scene2d.Sprite2D;
 import com.jvn.core.vn.CharacterPosition;
-import com.jvn.core.vn.LayeredCharacterResolver;
 import com.jvn.core.vn.VnCharacter;
 import com.jvn.core.vn.VnCharacterSceneAccessor;
 import com.jvn.core.vn.VnScenario;
 import com.jvn.core.vn.VnState;
-import com.jvn.core.vn.stage.VnStagePreset;
 import com.jvn.fx.image.FxImageEffectCache;
 import com.jvn.fx.scene2d.MissingAssetPlaceholder;
 
@@ -41,15 +31,28 @@ import javafx.scene.paint.Color;
 
 /** Draws the characters on screen, including expression changes, layer animation and eye focus. */
 final class VnCharacterRenderer {
-  record LayerDrawPlanEntry(String layerId, String path, double alpha) {}
+  /** One frame of the scene. The framing values size and place characters whose pictures do not fill the screen. */
+  record Frame(VnState state, VnScenario scenario, double width, double height,
+               double characterHeightFactor, double characterBaselineY, long animationTime) {}
 
-  record Entry(
-      CharacterPosition position,
-      VnState.CharacterSlot slot,
-      VnState.CharacterVisual visual,
-      int order
-  ) {
+  /** A character on screen, before its expression is resolved. */
+  record Entry(CharacterPosition position, VnState.CharacterSlot slot, VnState.CharacterVisual visual, int order) {
+    int layerOrder() {
+      return slot.getLayerOrder();
+    }
   }
+
+  /** A character with its place on screen. The offsets come from entrance and move animations. */
+  private record Actor(VnCharacter character, String id, CharacterPosition position,
+                       double offsetX, double offsetY, double alpha) {
+    static Actor of(VnCharacter character, String id, CharacterPosition position, VnState.CharacterVisual visual) {
+      return visual == null
+          ? new Actor(character, id, position, 0.0, 0.0, 1.0)
+          : new Actor(character, id, position, visual.getOffsetX(), visual.getOffsetY(), visual.getAlpha());
+    }
+  }
+
+  private static final Color PLACEHOLDER_COLOR = Color.rgb(200, 200, 200, 0.4);
 
   private final GraphicsContext gc;
   private final DrawCallStats drawCallStats;
@@ -58,15 +61,12 @@ final class VnCharacterRenderer {
   private final VnCharacterLayers layerTargets = new VnCharacterLayers();
   private final VnEyeFocus eyeFocus = new VnEyeFocus();
   private final FxImageEffectCache imageEffects = new FxImageEffectCache();
-  private CharacterImageEffect characterEffect = CharacterImageEffect.NONE;
   // Reused each frame to reduce GC pressure.
   private final List<Entry> reusableCharacterEntries = new ArrayList<>();
   private VnCharacterSceneAccessor timelineAccessor;
-
-  // Set for each frame by beginFrame.
-  private long animationTime;
-  private double characterHeightFactor;
-  private double characterBaselineY;
+  private Frame frame;
+  /** The image effect of the character being drawn. */
+  private CharacterImageEffect characterEffect = CharacterImageEffect.NONE;
 
   VnCharacterRenderer(GraphicsContext gc, DrawCallStats drawCallStats, VnImages images, VnStageLighting lighting) {
     this.gc = gc;
@@ -84,15 +84,15 @@ final class VnCharacterRenderer {
     eyeFocus.setProjectRoot(root);
   }
 
-  void beginFrame(long animationTime, double characterHeightFactor, double characterBaselineY) {
-    this.animationTime = animationTime;
-    this.characterHeightFactor = characterHeightFactor;
-    this.characterBaselineY = characterBaselineY;
+  /** Starts a frame. The stage lighting must already have started the same frame. */
+  void beginFrame(Frame frame) {
+    this.frame = frame;
     sprites.beginFrame();
   }
 
   void endFrame() {
     sprites.endFrame();
+    frame = null;
   }
 
   void clear() {
@@ -107,327 +107,192 @@ final class VnCharacterRenderer {
 
   /** The characters on screen, from back to front. The list is reused by the next call. */
   List<Entry> ordered(VnState state) {
-    Map<CharacterPosition, VnState.CharacterSlot> characters = state.getVisibleCharacters();
-
     reusableCharacterEntries.clear();
-    for (Map.Entry<CharacterPosition, VnState.CharacterSlot> entry : characters.entrySet()) {
-      reusableCharacterEntries.add(new Entry(
-          entry.getKey(),
-          entry.getValue(),
-          state.getCharacterVisual(entry.getKey()),
-          positionOrdinal(entry.getKey())));
-    }
+    state.getVisibleCharacters().forEach((position, slot) ->
+        addEntry(position, slot, state.getCharacterVisual(position), 0));
     int detachedOrder = 1_000;
     for (VnState.DetachedCharacterSlot detached : state.getDetachedCharacters().values()) {
-      if (detached == null || detached.getSlot() == null) continue;
-      CharacterPosition basePosition = detached.getBasePosition();
-      reusableCharacterEntries.add(new Entry(
-          basePosition,
-          detached.getSlot(),
-          detached.getVisual(),
-          positionOrdinal(basePosition) + detachedOrder++));
+      addEntry(detached.getBasePosition(), detached.getSlot(), detached.getVisual(), detachedOrder++);
     }
-    reusableCharacterEntries.sort(
-        Comparator
-            .comparingInt((Entry e) ->
-                e.slot() != null ? e.slot().getLayerOrder() : 0)
-            .thenComparingInt(Entry::order)
-    );
+    reusableCharacterEntries.sort(Comparator.comparingInt(Entry::layerOrder).thenComparingInt(Entry::order));
     return reusableCharacterEntries;
   }
 
-  private static int positionOrdinal(CharacterPosition position) {
-    if (position == null) return 0;
-    return position.getOrdinal();
-  }
-
-  void render(
-      Entry entry,
-      VnState state,
-      VnScenario scenario,
-      VnStagePreset stage,
-      double width,
-      double height) {
-    if (entry == null) return;
-    try {
-      characterEffect = state == null || entry.slot() == null ? CharacterImageEffect.NONE
-          : CharacterImageEffect.from(state.getVariables(), entry.slot().getCharacterId());
-    } catch (IllegalArgumentException invalid) {
-      characterEffect = CharacterImageEffect.NONE;
-    }
-    try { renderCharacterEntryWithEffect(entry, state, scenario, stage, width, height); }
-    finally { characterEffect = CharacterImageEffect.NONE; }
-  }
-
-  private void renderCharacterEntryWithEffect(Entry entry, VnState state,
-      VnScenario scenario, VnStagePreset stage, double width, double height) {
-    CharacterPosition position = entry.position();
-    VnState.CharacterSlot slot = entry.slot();
+  private void addEntry(CharacterPosition position, VnState.CharacterSlot slot, VnState.CharacterVisual visual, int order) {
     if (slot == null) return;
-    VnState.CharacterVisual visual = entry.visual();
-    double alpha = visual != null ? visual.getAlpha() : 1.0;
-    double offsetX = visual != null ? visual.getOffsetX() : 0.0;
-    double offsetY = visual != null ? visual.getOffsetY() : 0.0;
+    int ordinal = position == null ? 0 : position.getOrdinal();
+    reusableCharacterEntries.add(new Entry(position, slot, visual, ordinal + order));
+  }
 
-    VnCharacter character = scenario.getCharacter(slot.getCharacterId());
-    if (character != null) {
-      String expression = slot.getExpression();
-      String imagePath = character.getExpressionPath(expression);
-      VnState.ExpressionTransition transition = state != null ? state.getExpressionTransition(slot) : null;
-      if (transition != null && transition.appliesTo(expression)) {
-        LayeredCharacterResolver.ExpressionLayerDiff layerDiff = transition.getLayerDiff();
-        if (layerDiff != null) {
-          renderLayeredExpressionCrossfade(layerDiff, transition, character, position,
-              width, height, offsetX, offsetY, slot.getCharacterId(), state, scenario, stage, alpha);
-          return;
-        }
-        String fromPath = character.getExpressionPath(transition.getFromExpression());
-        String toPath = character.getExpressionPath(transition.getToExpression());
-        if (fromPath != null && toPath != null) {
-          preloadSpriteSource(fromPath);
-          preloadSpriteSource(toPath);
-          double progress = transition.getProgress();
-          renderCharacterSpriteWithAlpha(
-              fromPath, transition.getFromExpression(), character, position,
-              width, height, offsetX, offsetY, slot.getCharacterId(), state, scenario, stage,
-              alpha * (1.0 - progress));
-          renderCharacterSpriteWithAlpha(
-              toPath, transition.getToExpression(), character, position,
-              width, height, offsetX, offsetY, slot.getCharacterId(), state, scenario, stage,
-              alpha * progress);
-          return;
-        }
+  void render(Entry entry) {
+    VnState.CharacterSlot slot = entry.slot();
+    VnCharacter character = frame.scenario().getCharacter(slot.getCharacterId());
+    if (character == null) return;
+    characterEffect = effectFor(slot.getCharacterId());
+    Actor actor = Actor.of(character, slot.getCharacterId(), entry.position(), entry.visual());
+
+    VnState.ExpressionTransition transition = frame.state().getExpressionTransition(slot);
+    if (transition != null && transition.appliesTo(slot.getExpression())) {
+      if (transition.getLayerDiff() != null) {
+        renderLayerCrossfade(actor, transition);
+        return;
       }
-      if (imagePath != null) {
-        renderCharacterSpriteWithAlpha(imagePath, expression, character, position,
-            width, height, offsetX, offsetY, slot.getCharacterId(), state, scenario, stage, alpha);
+      String from = transition.getFromExpression();
+      String to = transition.getToExpression();
+      if (character.getExpressionPath(from) != null && character.getExpressionPath(to) != null) {
+        // Load both now, so the new sprite does not cause a pause when it starts to appear.
+        sprites.loadComposite(character.getExpressionPath(from));
+        sprites.loadComposite(character.getExpressionPath(to));
+        renderExpression(actor, from, actor.alpha() * (1.0 - transition.getProgress()));
+        renderExpression(actor, to, actor.alpha() * transition.getProgress());
+        return;
       }
+    }
+    renderExpression(actor, slot.getExpression(), actor.alpha());
+  }
+
+  private CharacterImageEffect effectFor(String characterId) {
+    try {
+      return CharacterImageEffect.from(frame.state().getVariables(), characterId);
+    } catch (IllegalArgumentException invalid) {
+      // reason: a mistyped effect setting must not hide the character
+      return CharacterImageEffect.NONE;
     }
   }
 
-  private void preloadSpriteSource(String imagePath) {
-    if (imagePath == null || imagePath.isBlank()) return;
-    List<String> layerPaths = sprites.layerPathsFor(imagePath);
-    sprites.loadComposite(imagePath, layerPaths);
-  }
-
-  private void renderCharacterSpriteWithAlpha(
-      String imagePath,
-      String expression,
-      VnCharacter character,
-      CharacterPosition position,
-      double width,
-      double height,
-      double offsetX,
-      double offsetY,
-      String characterId,
-      VnState state,
-      VnScenario scenario,
-      VnStagePreset stage,
-      double alpha) {
+  private void renderExpression(Actor actor, String expression, double alpha) {
+    String imagePath = actor.character().getExpressionPath(expression);
     if (imagePath == null || alpha <= 0.001) return;
     gc.save();
     if (alpha < 0.999) gc.setGlobalAlpha(alpha);
-    applyGroupTransforms(characterId, state);
-    renderCharacterSprite(imagePath, expression, character, position, width, height, offsetX, offsetY,
-        characterId, state, scenario, stage);
+    applyGroupTransforms(actor.id());
+    renderSprite(actor, expression, imagePath);
     gc.restore();
   }
 
-  private void renderCharacterSprite(String imagePath, String expression, VnCharacter character, CharacterPosition position, double width, double height, double offsetX, double offsetY, String characterId, VnState state, VnScenario scenario, VnStagePreset stage) {
-    List<String> layerPaths = sprites.layerPathsFor(imagePath);
-    Image reference = sprites.loadComposite(imagePath, layerPaths);
-    if (reference == null) {
-      reportMissingCharacterLayers(character, characterId, expression, imagePath);
-    }
-    VnSpriteLayout spriteLayout = VnSpriteLayout.resolve(
-        reference == null ? 0.0 : reference.getWidth(),
-        reference == null ? 0.0 : reference.getHeight(),
-        width,
-        height,
-        characterHeightFactor,
-        characterBaselineY,
-        characterScale(character));
-    double spriteHeight = spriteLayout.height();
-    double spriteWidth = spriteLayout.width();
-    double defaultX = position.computeScreenX(width, spriteWidth) + offsetX;
-    double defaultY = position.computeScreenY(height, spriteHeight, spriteLayout.baselineY()) + offsetY;
+  private void renderSprite(Actor actor, String expression, String imagePath) {
+    Image sprite = sprites.loadComposite(imagePath);
+    if (sprite == null) reportMissingCharacterLayers(actor.character(), actor.id(), expression, imagePath);
+    VnSpriteBox box = place(actor, sprite);
 
-    if (timelineAccessor != null && characterId != null) {
-      Entity2D proxy = timelineAccessor.getProxy(characterId);
-      if (proxy != null && hasTimelinePosition(proxy)) {
-        double px = timelineDrawX(proxy, defaultX);
-        double py = timelineDrawY(proxy, defaultY);
-        boolean hasEyeFocus = state != null && state.getEyeFocusRequest(characterId) != null && layerPaths.size() > 1;
-        if (hasEyeFocus && reference != null && renderTimelineDrivenLayers(
-            character, expression, characterId, layerPaths, px, py, spriteWidth, spriteHeight, width, height, state, scenario, stage)) {
-          return;
-        }
-        if (reference != null) {
-          drawCharacterImage(reference, imagePath, px, py, spriteWidth, spriteHeight, width, height, stage);
-        } else {
-          gc.setFill(Color.rgb(200, 200, 200, 0.4));
-          gc.fillRoundRect(px, py, spriteWidth, spriteHeight, 20, 20);
-        }
-        return;
+    Entity2D proxy = timelineAccessor == null ? null : timelineAccessor.getProxy(actor.id());
+    if (VnTimelineProxies.hasTimelinePosition(proxy)) {
+      VnSpriteBox moved = box.at(
+          VnTimelineProxies.timelineDrawX(proxy, box.x()), VnTimelineProxies.timelineDrawY(proxy, box.y()));
+      if (sprite == null) {
+        fillPlaceholder(moved);
+      } else if (frame.state().getEyeFocusRequest(actor.id()) == null
+          || !renderLayers(actor.character(), actor.id(), expression, moved)) {
+        drawCharacterImage(sprite, imagePath, moved);
       }
-      if (reference != null && renderTimelineDrivenLayers(
-          character, expression, characterId, layerPaths, defaultX, defaultY, spriteWidth, spriteHeight, width, height, state, scenario, stage)) {
-        return;
-      }
-    } else if (reference != null && renderTimelineDrivenLayers(
-        character, expression, characterId, layerPaths, defaultX, defaultY, spriteWidth, spriteHeight, width, height, state, scenario, stage)) {
       return;
     }
-    double resolvedX = timelineDisplacementFallbackX(defaultX, state, characterId, offsetX);
-    double resolvedY = timelineDisplacementFallbackY(defaultY, state, characterId, offsetY);
-    if (reference == null) {
-      // Draw placeholder silhouette box
-      gc.setFill(Color.rgb(200, 200, 200, 0.4));
-      gc.fillRoundRect(resolvedX, resolvedY, spriteWidth, spriteHeight, 20, 20);
+
+    if (sprite == null) {
+      VnSpriteBox displaced = displaced(actor, box);
+      fillPlaceholder(displaced);
       gc.setStroke(Color.WHITE);
       gc.setLineWidth(2);
-      gc.strokeRoundRect(resolvedX, resolvedY, spriteWidth, spriteHeight, 20, 20);
-      return;
+      gc.strokeRoundRect(displaced.x(), displaced.y(), displaced.width(), displaced.height(), 20, 20);
+    } else if (!renderLayers(actor.character(), actor.id(), expression, box)) {
+      drawWithTimelineTransform(actor.id(), sprite, imagePath, displaced(actor, box));
     }
-
-    drawCharacterImageWithTimelineTransform(reference, imagePath, resolvedX, resolvedY, spriteWidth, spriteHeight, width, height, stage, state, characterId);
   }
 
-  private void drawCharacterImageWithTimelineTransform(
-      Image image,
-      String imagePath,
-      double x,
-      double y,
-      double width,
-      double height,
-      double canvasWidth,
-      double canvasHeight,
-      VnStagePreset stage,
-      VnState state,
-      String characterId) {
-    VnState.TimelineTransform transform = state == null ? null : state.getTimelineTransform(characterId);
-    if (transform == null || !hasRenderableTimelineTransform(transform)) {
-      drawCharacterImage(image, imagePath, x, y, width, height, canvasWidth, canvasHeight, stage);
+  private void fillPlaceholder(VnSpriteBox box) {
+    gc.setFill(PLACEHOLDER_COLOR);
+    gc.fillRoundRect(box.x(), box.y(), box.width(), box.height(), 20, 20);
+  }
+
+  private VnSpriteBox place(Actor actor, Image sprite) {
+    VnSpriteLayout layout = VnSpriteLayout.resolve(
+        sprite == null ? 0.0 : sprite.getWidth(),
+        sprite == null ? 0.0 : sprite.getHeight(),
+        frame.width(),
+        frame.height(),
+        frame.characterHeightFactor(),
+        frame.characterBaselineY(),
+        characterScale(actor.character()));
+    return place(actor, layout.width(), layout.height(), layout.baselineY());
+  }
+
+  private VnSpriteBox place(Actor actor, double width, double height, double baselineY) {
+    return new VnSpriteBox(
+        actor.position().computeScreenX(frame.width(), width) + actor.offsetX(),
+        actor.position().computeScreenY(frame.height(), height, baselineY) + actor.offsetY(),
+        width,
+        height);
+  }
+
+  /** Moves the box by the character's recorded timeline displacement, unless an animation already moves it. */
+  private VnSpriteBox displaced(Actor actor, VnSpriteBox box) {
+    VnState.TimelineDisplacement displacement = frame.state().getTimelineDisplacement(actor.id());
+    if (displacement == null) return box;
+    boolean moveX = displacement.hasX() && Math.abs(actor.offsetX()) <= 1e-6;
+    boolean moveY = displacement.hasY() && Math.abs(actor.offsetY()) <= 1e-6;
+    return box.at(
+        moveX ? box.x() + displacement.getX() : box.x(),
+        moveY ? box.y() + displacement.getY() : box.y());
+  }
+
+  private void drawWithTimelineTransform(String characterId, Image sprite, String imagePath, VnSpriteBox box) {
+    VnState.TimelineTransform transform = frame.state().getTimelineTransform(characterId);
+    double scaleX = transform != null && transform.hasScaleX() ? transform.getScaleX() : 1.0;
+    double scaleY = transform != null && transform.hasScaleY() ? transform.getScaleY() : 1.0;
+    double rotation = transform != null && transform.hasRotation() ? transform.getRotationDeg() : 0.0;
+    if (Math.abs(rotation) <= 1e-6 && Math.abs(scaleX - 1.0) <= 1e-6 && Math.abs(scaleY - 1.0) <= 1e-6) {
+      drawCharacterImage(sprite, imagePath, box);
       return;
     }
-
     double originX = transform.hasPivotX() ? transform.getPivotX() : 0.5;
     double originY = transform.hasPivotY() ? transform.getPivotY() : 1.0;
-    double scaleX = transform.hasScaleX() ? transform.getScaleX() : 1.0;
-    double scaleY = transform.hasScaleY() ? transform.getScaleY() : 1.0;
-    double rotation = transform.hasRotation() ? transform.getRotationDeg() : 0.0;
-    double pivotX = x + originX * width;
-    double pivotY = y + originY * height;
-
     gc.save();
-    gc.translate(pivotX, pivotY);
-    if (Math.abs(rotation) > 1e-6) gc.rotate(rotation);
-    if (Math.abs(scaleX - 1.0) > 1e-6 || Math.abs(scaleY - 1.0) > 1e-6) gc.scale(scaleX, scaleY);
-    gc.translate(-pivotX, -pivotY);
-    drawCharacterImage(image, imagePath, x, y, width, height, canvasWidth, canvasHeight, stage);
+    transformAround(box, originX, originY, rotation, scaleX, scaleY);
+    drawCharacterImage(sprite, imagePath, box);
     gc.restore();
   }
 
-  private boolean hasRenderableTimelineTransform(VnState.TimelineTransform transform) {
-    if (transform == null) return false;
-    return (transform.hasScaleX() && Math.abs(transform.getScaleX() - 1.0) > 1e-6)
-        || (transform.hasScaleY() && Math.abs(transform.getScaleY() - 1.0) > 1e-6)
-        || (transform.hasRotation() && Math.abs(transform.getRotationDeg()) > 1e-6);
+  /** Rotates and scales what is drawn next around a point given as a fraction of the box. */
+  private void transformAround(
+      VnSpriteBox box, double originX, double originY, double rotationDeg, double scaleX, double scaleY) {
+    double pivotX = box.x() + originX * box.width();
+    double pivotY = box.y() + originY * box.height();
+    gc.translate(pivotX, pivotY);
+    rotateAndScale(rotationDeg, scaleX, scaleY);
+    gc.translate(-pivotX, -pivotY);
   }
 
-  private double timelineDisplacementFallbackX(double defaultX, VnState state, String characterId, double visualOffsetX) {
-    VnState.TimelineDisplacement displacement = state == null ? null : state.getTimelineDisplacement(characterId);
-    if (displacement == null || !displacement.hasX() || Math.abs(visualOffsetX) > 1e-6) return defaultX;
-    return defaultX + displacement.getX();
+  private void rotateAndScale(double rotationDeg, double scaleX, double scaleY) {
+    if (rotationDeg != 0.0) gc.rotate(rotationDeg);
+    if (scaleX != 1.0 || scaleY != 1.0) gc.scale(scaleX, scaleY);
   }
 
-  private double timelineDisplacementFallbackY(double defaultY, VnState state, String characterId, double visualOffsetY) {
-    VnState.TimelineDisplacement displacement = state == null ? null : state.getTimelineDisplacement(characterId);
-    if (displacement == null || !displacement.hasY() || Math.abs(visualOffsetY) > 1e-6) return defaultY;
-    return defaultY + displacement.getY();
-  }
-
-  private void renderLayeredExpressionCrossfade(
-      LayeredCharacterResolver.ExpressionLayerDiff layerDiff,
-      VnState.ExpressionTransition transition,
-      VnCharacter character,
-      CharacterPosition position,
-      double width,
-      double height,
-      double offsetX,
-      double offsetY,
-      String characterId,
-      VnState state,
-      VnScenario scenario,
-      VnStagePreset stage,
-      double alpha) {
-    String fromExpression = transition.getFromExpression();
-    String toExpression = transition.getToExpression();
-    Map<String, String> fromLayerPathsById = layerPathsById(character, fromExpression);
-    Map<String, String> toLayerPathsById = layerPathsById(character, toExpression);
-    List<String> toLayerOrder = character.getExpressionLayerIds(toExpression);
-
-    String toImagePath = character.getExpressionPath(toExpression);
-    List<String> toImageLayerPaths = sprites.layerPathsFor(toImagePath);
-    Image reference = sprites.loadComposite(toImagePath, toImageLayerPaths);
-    double spriteHeight = height * characterHeightFactor * characterScale(character);
-    double spriteWidth = reference != null ? reference.getWidth() * (spriteHeight / reference.getHeight()) : spriteHeight * 0.5;
-    double x = position.computeScreenX(width, spriteWidth) + offsetX;
-    double y = position.computeScreenY(height, spriteHeight, characterBaselineY) + offsetY;
-
-    List<LayerDrawPlanEntry> plan = buildLayerCrossfadePlan(
-        layerDiff, toLayerOrder, fromLayerPathsById, toLayerPathsById, alpha, transition.getProgress());
+  private void renderLayerCrossfade(Actor actor, VnState.ExpressionTransition transition) {
+    VnCharacter character = actor.character();
+    String from = transition.getFromExpression();
+    String to = transition.getToExpression();
+    Image sprite = sprites.loadComposite(character.getExpressionPath(to));
+    double height = frame.height() * frame.characterHeightFactor() * characterScale(character);
+    double width = sprite != null ? sprite.getWidth() * (height / sprite.getHeight()) : height * 0.5;
+    VnSpriteBox box = place(actor, width, height, frame.characterBaselineY());
 
     gc.save();
-    applyGroupTransforms(characterId, state);
-    for (LayerDrawPlanEntry planEntry : plan) {
-      if (planEntry.alpha() <= 0.001) continue;
-      Image layerImage = sprites.loadLayer(planEntry.path());
-      if (layerImage == null) {
-        String context = characterId + ":" + fromExpression + "->" + toExpression + ":" + planEntry.layerId();
-        MissingAssetPlaceholder.report(gc, planEntry.path(), context, x, y, spriteWidth, spriteHeight);
+    applyGroupTransforms(actor.id());
+    for (VnLayerCrossfade.LayerDrawPlanEntry layer : VnLayerCrossfade.buildLayerCrossfadePlan(
+        transition.getLayerDiff(), character.getExpressionLayerIds(to),
+        layerPathsById(character, from), layerPathsById(character, to), actor.alpha(), transition.getProgress())) {
+      if (layer.alpha() <= 0.001) continue;
+      Image image = sprites.loadLayer(layer.path());
+      if (image == null) {
+        reportMissing(layer.path(), actor.id() + ":" + from + "->" + to + ":" + layer.layerId(), box);
         continue;
       }
       gc.save();
-      if (planEntry.alpha() < 0.999) gc.setGlobalAlpha(planEntry.alpha());
-      drawCharacterImage(layerImage, planEntry.path(), x, y, spriteWidth, spriteHeight, width, height, stage);
+      if (layer.alpha() < 0.999) gc.setGlobalAlpha(layer.alpha());
+      drawCharacterImage(image, layer.path(), box);
       gc.restore();
     }
     gc.restore();
-  }
-
-  /**
-   * Builds a per-layer draw plan for an expression transition: unchanged layers draw once at
-   * full alpha (no flicker), changed pairs crossfade, added layers fade in, removed layers fade out.
-   */
-  static List<LayerDrawPlanEntry> buildLayerCrossfadePlan(
-      LayeredCharacterResolver.ExpressionLayerDiff diff,
-      List<String> toLayerOrder,
-      Map<String, String> fromLayerPathsById,
-      Map<String, String> toLayerPathsById,
-      double baseAlpha,
-      double progress) {
-    List<LayerDrawPlanEntry> plan = new ArrayList<>();
-    for (String layerId : diff.unchangedLayerIds()) {
-      String path = toLayerPathsById.get(layerId);
-      if (path != null) plan.add(new LayerDrawPlanEntry(layerId, path, baseAlpha));
-    }
-    for (LayeredCharacterResolver.LayerChange change : diff.changedPairs()) {
-      String fromPath = fromLayerPathsById.get(change.fromLayerId());
-      if (fromPath != null) plan.add(new LayerDrawPlanEntry(change.fromLayerId(), fromPath, baseAlpha * (1.0 - progress)));
-      String toPath = toLayerPathsById.get(change.toLayerId());
-      if (toPath != null) plan.add(new LayerDrawPlanEntry(change.toLayerId(), toPath, baseAlpha * progress));
-    }
-    for (String layerId : diff.addedLayerIds()) {
-      String path = toLayerPathsById.get(layerId);
-      if (path != null) plan.add(new LayerDrawPlanEntry(layerId, path, baseAlpha * progress));
-    }
-    for (String layerId : diff.removedLayerIds()) {
-      String path = fromLayerPathsById.get(layerId);
-      if (path != null) plan.add(new LayerDrawPlanEntry(layerId, path, baseAlpha * (1.0 - progress)));
-    }
-    return plan;
   }
 
   private Map<String, String> layerPathsById(VnCharacter character, String expression) {
@@ -442,200 +307,115 @@ final class VnCharacterRenderer {
     return byId;
   }
 
-  boolean renderTimelineDrivenLayers(
-      VnCharacter character,
-      String expression,
-      String characterId,
-      List<String> layerPaths,
-      double defaultX,
-      double defaultY,
-      double spriteWidth,
-      double spriteHeight,
-      double canvasWidth,
-      double canvasHeight,
-      VnState state,
-      VnScenario scenario,
-      VnStagePreset stage
-  ) {
-    if (layerPaths == null || layerPaths.size() <= 1) return false;
+  /**
+   * Draws the layers one by one when a timeline moves any of them or the character is looking at something.
+   *
+   * @return false when neither applies, so the caller can draw the finished sprite instead
+   */
+  boolean renderLayers(VnCharacter character, String characterId, String expression, VnSpriteBox box) {
+    List<String> layerPaths = sprites.layerPathsFor(character.getExpressionPath(expression));
+    if (layerPaths.size() <= 1) return false;
     List<SpriteLayer> layers = layerTargets.spriteLayers(character, expression, characterId, layerPaths);
-    Map<String, Entity2D> inferredReplacementProxies = layerTargets.inferredReplacementProxies(
+    Map<String, Entity2D> inferredProxies = layerTargets.inferredReplacementProxies(
         character, characterId, expression, layers);
     VnEyeFocus.Draw focus = eyeFocus.resolve(
-        state, character, expression, characterId, layers,
-        defaultX, defaultY, spriteWidth, spriteHeight,
-        target -> characterFocusPoint(state, scenario, target, canvasWidth, canvasHeight));
-    boolean hasLayerProxy = false;
-    if (timelineAccessor != null) {
-      for (SpriteLayer layer : layers) {
-        if (layer != null && layerTargets.hasAnyLayerTransformProxy(layer, inferredReplacementProxies)) {
-          hasLayerProxy = true;
-          break;
-        }
-      }
+        frame.state(), character, expression, characterId, layers, box, this::characterFocusPoint);
+    if (!focus.active()
+        && layers.stream().noneMatch(layer -> layerTargets.hasAnyLayerTransformProxy(layer, inferredProxies))) {
+      return false;
     }
-    if (!hasLayerProxy && !focus.active()) return false;
 
     for (SpriteLayer layer : layers) {
-      if (layer == null) continue;
-      Image layerImage = isLoaded(layer.image())
-          ? layer.image()
-          : sprites.loadLayer(layer.path());
-      if (!isLoaded(layerImage)) {
-        MissingAssetPlaceholder.report(gc, layer.path(), "layer:" + layer.layerId(), defaultX, defaultY, spriteWidth, spriteHeight);
-        continue;
-      }
-      SpriteLayer drawLayer = new SpriteLayer(
-          layer.path(), layer.layerId(), layer.targetNames(), layer.groupTargets(), layerImage);
-      double nudgeX = 0.0;
-      double nudgeY = 0.0;
-      if (focus.active() && focus.isMappedLayer(layer.layerId())) {
-        boolean selectedLayerPresent = expressionContainsLayer(layers, focus.selectedLayerId());
-        boolean drawSelected = layer.layerId().equals(focus.selectedLayerId())
-            || (!selectedLayerPresent && layer.layerId().equals(focus.replacementSlotLayerId()));
-        if (!drawSelected) continue;
-        Image selectedImage = sprites.loadLayer(focus.selectedPath());
-        if (!isLoaded(selectedImage)) {
-          MissingAssetPlaceholder.report(gc, focus.selectedPath(), "layer:" + focus.selectedLayerId(), defaultX, defaultY, spriteWidth, spriteHeight);
-          continue;
-        }
-        drawLayer = new SpriteLayer(
-            focus.selectedPath(),
-            focus.selectedLayerId(),
+      Image image = loadLayerOrReport(layer, box);
+      if (image == null) continue;
+      VnSpriteBox layerBox = box;
+      if (focus.isMappedLayer(layer.layerId())) {
+        // Only one of the character's eye layers is drawn, in the place of the one the expression uses.
+        if (!layer.layerId().equals(focus.replacementSlotLayerId())) continue;
+        layer = new SpriteLayer(focus.selectedPath(), focus.selectedLayerId(),
             layerTargets.timelineDeclaredLayerTargetNames(character, characterId, expression, focus.selectedLayerId()),
-            layer.groupTargets(),
-            selectedImage);
-        nudgeX = focus.nudgeX();
-        nudgeY = focus.nudgeY();
+            layer.groupTargets());
+        image = loadLayerOrReport(layer, box);
+        if (image == null) continue;
+        layerBox = box.at(box.x() + focus.nudgeX(), box.y() + focus.nudgeY());
       }
-      List<LayerTransformTarget> transforms = layerTargets.resolveLayerTransforms(
-          drawLayer, inferredReplacementProxies);
-      if (transforms.stream().anyMatch(target -> target.exact() && target.proxy() != null && !target.proxy().isVisible())) {
-        continue;
-      }
-      drawTimelineLayer(drawLayer, transforms, defaultX + nudgeX, defaultY + nudgeY,
-          spriteWidth, spriteHeight, canvasWidth, canvasHeight, stage);
+      List<LayerTransformTarget> transforms = layerTargets.resolveLayerTransforms(layer, inferredProxies);
+      if (transforms.stream().anyMatch(target -> target.exact() && !target.proxy().isVisible())) continue;
+      drawLayer(image, layer.path(), transforms, layerBox);
     }
     return true;
   }
 
-  private static boolean expressionContainsLayer(List<SpriteLayer> layers, String layerId) {
-    if (layers == null || layerId == null || layerId.isBlank()) return false;
-    for (SpriteLayer layer : layers) {
-      if (layer != null && layerId.equals(layer.layerId())) return true;
-    }
-    return false;
+  private Image loadLayerOrReport(SpriteLayer layer, VnSpriteBox box) {
+    Image image = sprites.loadLayer(layer.path());
+    if (isLoaded(image)) return image;
+    reportMissing(layer.path(), "layer:" + layer.layerId(), box);
+    return null;
   }
 
-  private void drawTimelineLayer(
-      SpriteLayer layer,
-      List<LayerTransformTarget> transforms,
-      double x,
-      double y,
-      double width,
-      double height,
-      double canvasWidth,
-      double canvasHeight,
-      VnStagePreset stage
-  ) {
+  private void drawLayer(Image image, String path, List<LayerTransformTarget> transforms, VnSpriteBox box) {
     gc.save();
     double alpha = 1.0;
-    if (transforms != null) {
-      for (LayerTransformTarget target : transforms) {
-        if (target != null && target.proxy() instanceof Sprite2D sprite) {
-          alpha *= sprite.getAlpha();
-        }
-      }
+    for (LayerTransformTarget target : transforms) {
+      if (target.proxy() instanceof Sprite2D sprite) alpha *= sprite.getAlpha();
     }
     if (alpha < 0.999) gc.setGlobalAlpha(Math.max(0.0, Math.min(1.0, alpha)));
-    if (transforms != null) {
-      for (LayerTransformTarget target : transforms) {
-        applyLayerTransformTarget(target, x, y, width, height);
-      }
-    }
-    drawCharacterImage(layer.image(), layer.path(), x, y, width, height, canvasWidth, canvasHeight, stage);
+    for (LayerTransformTarget target : transforms) applyLayerTransform(target, box);
+    drawCharacterImage(image, path, box);
     gc.restore();
   }
 
-  private void applyLayerTransformTarget(LayerTransformTarget target,
-                                         double baseX,
-                                         double baseY,
-                                         double width,
-                                         double height) {
-    if (target == null || target.proxy() == null) return;
+  private void applyLayerTransform(LayerTransformTarget target, VnSpriteBox box) {
     Entity2D proxy = target.proxy();
-    double dx = timelineTransformOffsetX(proxy, baseX);
-    double dy = timelineTransformOffsetY(proxy, baseY);
-    if (Math.abs(dx) > 1e-6 || Math.abs(dy) > 1e-6) {
-      gc.translate(dx, dy);
-    }
-
-    double originX = transformOriginX(target);
-    double originY = transformOriginY(target);
-    double pivotX = baseX + originX * width;
-    double pivotY = baseY + originY * height;
-    gc.translate(pivotX, pivotY);
-    if (proxy.getRotationDeg() != 0.0) gc.rotate(proxy.getRotationDeg());
-    if (proxy.getScaleX() != 1.0 || proxy.getScaleY() != 1.0) gc.scale(proxy.getScaleX(), proxy.getScaleY());
-    gc.translate(-pivotX, -pivotY);
+    gc.translate(
+        VnTimelineProxies.timelineTransformOffsetX(proxy, box.x()),
+        VnTimelineProxies.timelineTransformOffsetY(proxy, box.y()));
+    transformAround(box, VnTimelineProxies.transformOriginX(target), VnTimelineProxies.transformOriginY(target),
+        proxy.getRotationDeg(), proxy.getScaleX(), proxy.getScaleY());
   }
 
-  private void applyGroupTransforms(String targetId, VnState state) {
-    if (state == null || timelineAccessor == null) return;
-    String parentId = state.getDynamicGroups().get(targetId);
+  /** Applies the timeline groups that contain this character or group, outermost first. */
+  private void applyGroupTransforms(String targetId) {
+    if (timelineAccessor == null) return;
+    String parentId = frame.state().getDynamicGroups().get(targetId);
     if (parentId == null) return;
-    
-    applyGroupTransforms(parentId, state);
-    
+    applyGroupTransforms(parentId);
+
     Entity2D proxy = timelineAccessor.getProxy(parentId);
-    if (proxy != null) {
-      double px = proxy.getX();
-      double py = proxy.getY();
-      gc.translate(px, py);
-      if (proxy.getRotationDeg() != 0.0) gc.rotate(proxy.getRotationDeg());
-      if (proxy.getScaleX() != 1.0 || proxy.getScaleY() != 1.0) gc.scale(proxy.getScaleX(), proxy.getScaleY());
-    }
+    if (proxy == null) return;
+    gc.translate(proxy.getX(), proxy.getY());
+    rotateAndScale(proxy.getRotationDeg(), proxy.getScaleX(), proxy.getScaleY());
   }
 
-  private double[] characterFocusPoint(VnState state, VnScenario scenario, String characterId, double canvasWidth, double canvasHeight) {
-    if (state == null || scenario == null || characterId == null || characterId.isBlank()) return null;
+  /** The point others look at when they look at this character, or null when the character is not on screen. */
+  private double[] characterFocusPoint(String characterId) {
+    VnState state = frame.state();
     CharacterPosition position = state.getCharacterPosition(characterId);
     VnState.CharacterSlot slot = position == null ? null : state.getVisibleCharacters().get(position);
     VnState.CharacterVisual visual = position == null ? null : state.getCharacterVisual(position);
-    VnState.DetachedCharacterSlot detached = null;
     if (slot == null) {
-      detached = state.getDetachedCharacter(characterId);
-      if (detached == null) return null;
+      VnState.DetachedCharacterSlot detached = state.getDetachedCharacter(characterId);
+      if (detached == null || detached.getSlot() == null) return null;
       position = detached.getBasePosition();
       slot = detached.getSlot();
       visual = detached.getVisual();
     }
-    if (slot == null) return null;
-    VnCharacter character = scenario.getCharacter(slot.getCharacterId());
+    VnCharacter character = frame.scenario().getCharacter(slot.getCharacterId());
     if (character == null) return null;
-    String imagePath = character.getExpressionPath(slot.getExpression());
-    List<String> layerPaths = sprites.layerPathsFor(imagePath);
-    Image reference = sprites.loadComposite(imagePath, layerPaths);
-    VnSpriteLayout spriteLayout = VnSpriteLayout.resolve(
-        reference == null ? 0.0 : reference.getWidth(),
-        reference == null ? 0.0 : reference.getHeight(),
-        canvasWidth,
-        canvasHeight,
-        characterHeightFactor,
-        characterBaselineY,
-        characterScale(character));
-    double spriteHeight = spriteLayout.height();
-    double spriteWidth = spriteLayout.width();
-    double offsetX = visual != null ? visual.getOffsetX() : 0.0;
-    double offsetY = visual != null ? visual.getOffsetY() : 0.0;
-    VnState.TimelineDisplacement displacement = state.getTimelineDisplacement(characterId);
-    if (displacement != null) {
-      if (displacement.hasX() && Math.abs(offsetX) < 1e-6) offsetX += displacement.getX();
-      if (displacement.hasY() && Math.abs(offsetY) < 1e-6) offsetY += displacement.getY();
-    }
-    double x = position.computeScreenX(canvasWidth, spriteWidth) + offsetX;
-    double y = position.computeScreenY(canvasHeight, spriteHeight, spriteLayout.baselineY()) + offsetY;
-    return new double[] {x + spriteWidth * 0.5, y + spriteHeight * 0.26};
+    Actor actor = Actor.of(character, characterId, position, visual);
+    VnSpriteBox box = displaced(actor, place(actor, sprites.loadComposite(character.getExpressionPath(slot.getExpression()))));
+    return new double[] {box.x() + box.width() * 0.5, box.y() + box.height() * 0.26};
+  }
+
+  private void drawCharacterImage(Image image, String path, VnSpriteBox box) {
+    Image rendered = imageEffects.frame(
+        image, characterEffect.id(), characterEffect.parameters(), frame.animationTime());
+    drawCallStats.incrementCharacterLayer();
+    gc.drawImage(lighting.character(rendered, path, box), box.x(), box.y(), box.width(), box.height());
+  }
+
+  private void reportMissing(String path, String context, VnSpriteBox box) {
+    MissingAssetPlaceholder.report(gc, path, context, box.x(), box.y(), box.width(), box.height());
   }
 
   /**
@@ -655,21 +435,5 @@ final class VnCharacterRenderer {
       String path = i < layerPaths.size() ? layerPaths.get(i) : character.getLayerPath(layerId);
       RenderDiagnostics.missingAsset(path == null ? imagePath : path, characterId + ":" + expression + ":" + layerId);
     }
-  }
-
-  private void drawCharacterImage(Image source,
-                                  String spriteTag,
-                                  double x,
-                                  double y,
-                                  double drawWidth,
-                                  double drawHeight,
-                                  double canvasWidth,
-                                  double canvasHeight,
-                                  VnStagePreset stage) {
-    if (source == null) return;
-    Image rendered = imageEffects.frame(source, characterEffect.id(), characterEffect.parameters(), animationTime);
-    drawCallStats.incrementCharacterLayer();
-    Image lit = lighting.character(rendered, spriteTag, x, y, drawWidth, drawHeight, canvasWidth, canvasHeight, stage);
-    gc.drawImage(lit, x, y, drawWidth, drawHeight);
   }
 }

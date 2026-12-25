@@ -14,16 +14,13 @@ import com.jvn.core.vn.LayeredCharacterResolver;
 import com.jvn.core.vn.VnCharacter;
 import com.jvn.core.vn.VnCharacterSceneAccessor;
 
-import javafx.scene.image.Image;
-
 /** Works out which timeline entities move each layer of a character expression. */
 final class VnCharacterLayers {
   record SpriteLayer(
       String path,
       String layerId,
       List<String> targetNames,
-      List<GroupLayerTarget> groupTargets,
-      Image image
+      List<GroupLayerTarget> groupTargets
   ) {
   }
 
@@ -79,7 +76,7 @@ final class VnCharacterLayers {
       // Layer rasters are only needed when an active timeline or eye-focus request requires
       // independent drawing. Loading them here made every static composite reload all of its
       // full-canvas sources on every frame, even though the composite itself was cached.
-      layers.add(new SpriteLayer(path, layerId, targetNames, groupTargets, null));
+      layers.add(new SpriteLayer(path, layerId, targetNames, groupTargets));
     }
     List<SpriteLayer> result = List.copyOf(layers);
     metadata.expressions.put(List.copyOf(layerPaths), result);
