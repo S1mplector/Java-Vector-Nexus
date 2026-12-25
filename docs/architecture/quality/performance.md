@@ -63,7 +63,7 @@ counts, not GPU time, so pair it with JFR when you need actual timings.
 The HUD's `Relights` line counts stage-lighting recomposites: full per-pixel relights of
 a character layer (`VnStageLightingSupport.buildLitCharacter`), which only run when the
 active stage has lights and the lit-bitmap cache misses. The cache key snaps character
-position to a small pixel grid (`VnRenderer.LIGHTING_CACHE_POSITION_GRID_PX`), so idle
+position to a small pixel grid (`VnStageLighting.LIGHTING_CACHE_POSITION_GRID_PX`), so idle
 bob/breathing jitter reuses the previous frame's lit bitmap instead of relighting every
 frame; a real position change, expression/layer swap, stage change, or resize still
 invalidates it correctly. A `Relights` count near zero during a static, lit scene means

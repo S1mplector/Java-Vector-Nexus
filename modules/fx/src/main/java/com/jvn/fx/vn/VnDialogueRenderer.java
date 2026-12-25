@@ -5,7 +5,7 @@ import static com.jvn.fx.vn.VnBoundsPolygons.hasPolygon;
 import static com.jvn.fx.vn.VnBoundsPolygons.parseBoundsPoints;
 import static com.jvn.fx.vn.VnBoundsPolygons.strokeLocalPolygon;
 import static com.jvn.fx.vn.VnColors.parseColor;
-import static com.jvn.fx.vn.VnRenderer.characterScale;
+import static com.jvn.fx.vn.VnSpriteLayout.characterScale;
 import static com.jvn.fx.vn.VnStateVariables.readBooleanVariable;
 import static com.jvn.fx.vn.VnStateVariables.readDoubleVariable;
 import static com.jvn.fx.vn.VnStateVariables.readStringVariable;

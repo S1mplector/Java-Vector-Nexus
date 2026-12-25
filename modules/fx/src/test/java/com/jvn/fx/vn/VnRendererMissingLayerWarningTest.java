@@ -18,7 +18,7 @@ import com.jvn.core.scene2d.RenderDiagnostics;
 import com.jvn.core.vn.VnCharacter;
 
 /**
- * Regression coverage for VnRenderer.reportMissingCharacterLayers: when a character's
+ * Regression coverage for VnCharacterRenderer.reportMissingCharacterLayers: when a character's
  * sprite fails to resolve at draw time, the renderer must warn with enough detail to
  * diagnose which character/expression/layer/path was missing, and must not spam the
  * log for repeated renders of the same failure.
@@ -49,7 +49,7 @@ class VnRendererMissingLayerWarningTest {
         .addExpression("happy", "body.png|mouth_open.png", List.of("body_default", "mouth_open"))
         .build();
 
-    VnRenderer.reportMissingCharacterLayers(character, "yui", "happy", "body.png|mouth_open.png");
+    VnCharacterRenderer.reportMissingCharacterLayers(character, "yui", "happy", "body.png|mouth_open.png");
 
     List<ILoggingEvent> warnings = appender.list.stream().filter(e -> e.getLevel() == Level.WARN).toList();
     assertEquals(2, warnings.size(), "expected one warning per declared layer");
@@ -68,9 +68,9 @@ class VnRendererMissingLayerWarningTest {
         .addExpression("neutral", "body.png", List.of("body_default"))
         .build();
 
-    VnRenderer.reportMissingCharacterLayers(character, "yui", "neutral", "body.png");
-    VnRenderer.reportMissingCharacterLayers(character, "yui", "neutral", "body.png");
-    VnRenderer.reportMissingCharacterLayers(character, "yui", "neutral", "body.png");
+    VnCharacterRenderer.reportMissingCharacterLayers(character, "yui", "neutral", "body.png");
+    VnCharacterRenderer.reportMissingCharacterLayers(character, "yui", "neutral", "body.png");
+    VnCharacterRenderer.reportMissingCharacterLayers(character, "yui", "neutral", "body.png");
 
     long warnCount = appender.list.stream().filter(e -> e.getLevel() == Level.WARN).count();
     assertEquals(1, warnCount, "repeated renders of the same missing layer must not spam the log");
@@ -82,7 +82,7 @@ class VnRendererMissingLayerWarningTest {
         .addExpression("neutral", "plain.png")
         .build();
 
-    VnRenderer.reportMissingCharacterLayers(character, "plain", "neutral", "plain.png");
+    VnCharacterRenderer.reportMissingCharacterLayers(character, "plain", "neutral", "plain.png");
 
     List<ILoggingEvent> warnings = appender.list.stream().filter(e -> e.getLevel() == Level.WARN).toList();
     assertEquals(1, warnings.size());

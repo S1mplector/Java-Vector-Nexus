@@ -10,7 +10,7 @@ class VnRendererLayerProxyFallbackTest {
   void layerGroupTargetsExposeExpressionSpecificAndStableAliases() {
     assertEquals(
         java.util.List.of("john_head", "john_neutral_head"),
-        VnRenderer.timelineGroupTargetNames("john", "neutral", "head"));
+        VnCharacterLayers.timelineGroupTargetNames("john", "neutral", "head"));
   }
 
   @Test
