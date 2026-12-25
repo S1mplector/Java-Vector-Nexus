@@ -1,6 +1,8 @@
 package com.jvn.fx;
 
 import com.jvn.branding.EngineBranding;
+import java.util.concurrent.CompletableFuture;
+import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyDoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.embed.swing.SwingFXUtils;
@@ -8,12 +10,16 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /** Engine-owned settings access and credit. Not part of project-authored menu layouts. */
 public final class RuntimeAttributionOverlay extends StackPane {
+  private static final Logger log = LoggerFactory.getLogger(RuntimeAttributionOverlay.class);
   public static final double FOOTER_HEIGHT = 72;
   private static final String SHORTCUT_STYLE =
       "-fx-background-color: #303030; -fx-text-fill: white; -fx-padding: 8 14; -fx-font-size: 13px;";
@@ -24,14 +30,22 @@ public final class RuntimeAttributionOverlay extends StackPane {
   private final SimpleDoubleProperty reservedHeight = new SimpleDoubleProperty(0);
   private final HBox credit;
   private final Button settings;
+  private final ImageView logo = new ImageView();
+  private final CompletableFuture<Image> logoImage;
 
   public RuntimeAttributionOverlay(Runnable openSettings, Runnable closeSettings) {
+    this(openSettings, closeSettings, loadLogo());
+  }
+
+  RuntimeAttributionOverlay(
+      Runnable openSettings, Runnable closeSettings, CompletableFuture<Image> logoImage) {
+    this.logoImage = logoImage;
     setPickOnBounds(false);
     settings = new Button("Settings");
     settings.setId("jvn-runtime-settings");
     settings.setAccessibleText("Open game settings");
     settings.setStyle(SHORTCUT_STYLE);
-    var logo = new ImageView(SwingFXUtils.toFXImage(EngineBranding.settingsLogo(), null));
+    logoImage.thenAccept(image -> Platform.runLater(() -> logo.setImage(image)));
     logo.setFitWidth(100); logo.setFitHeight(50); logo.setPreserveRatio(true);
     logo.setAccessibleText("JVN");
     Label prefix = new Label("Made with"); Label version = new Label("(" + EngineBranding.version() + ")");
@@ -49,6 +63,21 @@ public final class RuntimeAttributionOverlay extends StackPane {
     settings.setOnAction(event -> { if (credit.isVisible()) closeSettings.run(); else openSettings.run(); });
     getChildren().addAll(credit, settings);
   }
+
+  /** Draws the logo in the background, because it takes about half a second. */
+  static CompletableFuture<Image> loadLogo() {
+    var result = new CompletableFuture<Image>();
+    Thread.ofPlatform().daemon().name("jvn-credit-logo").start(() -> {
+      try {
+        result.complete(SwingFXUtils.toFXImage(EngineBranding.settingsLogo(), null));
+      } catch (Throwable ex) {
+        log.error("Could not draw the engine credit logo", ex);
+        result.completeExceptionally(ex);
+      }
+    });
+    return result;
+  }
+
   public void setGlassShortcut(boolean glass) {
     settings.setStyle(glass ? GLASS_SHORTCUT_STYLE : SHORTCUT_STYLE);
   }
@@ -59,6 +88,8 @@ public final class RuntimeAttributionOverlay extends StackPane {
   }
 
   public void showSettingsCredit(boolean visible, boolean hasDockSettings) {
+    // The credit is never shown without its logo, even if that means waiting for it.
+    if (visible && logo.getImage() == null) logo.setImage(logoImage.join());
     credit.setVisible(visible); credit.setManaged(visible);
     reservedHeight.set(visible ? FOOTER_HEIGHT : 0);
     boolean showShortcut = visible || !hasDockSettings;
