@@ -2640,6 +2640,10 @@ public class EditorApp extends Application {
         e.consume();
         return;
       }
+      if (scriptEditorLauncherView != null && !scriptEditorLauncherView.requestCloseEditorWindow()) {
+        e.consume();
+        return;
+      }
       e.consume();
       shutdownInProgress = true;
       new ShutdownSplashOverlay(primaryStage).show(
@@ -6673,11 +6677,12 @@ public class EditorApp extends Application {
         puppeteerLauncherPanel = null;
       }
       case SCRIPT_EDITOR -> {
-        if (scriptEditorLauncherView != null) {
+        // Keep the view while its pop-out window is open, so quitting can ask about unsaved files.
+        if (scriptEditorLauncherView != null && !scriptEditorLauncherView.isEditorWindowOpen()) {
           scriptEditorLauncherView.setProjectRoot(null);
           scriptEditorLauncherView.setWorkspaceRoot(null);
+          scriptEditorLauncherView = null;
         }
-        scriptEditorLauncherView = null;
       }
     }
     refreshOpenPanelChooserIndicators();
