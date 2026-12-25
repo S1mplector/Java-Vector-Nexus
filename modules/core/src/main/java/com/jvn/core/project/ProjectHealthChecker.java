@@ -77,7 +77,7 @@ public final class ProjectHealthChecker {
         new FilesystemAssetManager(projectRoot.toPath()),
         new ClasspathAssetManager()));
     List<Diagnostic> diagnostics = new ArrayList<>();
-    Properties manifest = loadManifest(projectRoot);
+    Properties manifest = loadManifest(projectRoot, diagnostics);
     inspectEntryScript(projectRoot, assets, manifest, diagnostics);
     inspectStoryMap(projectRoot, manifest, diagnostics);
     inspectMenu(assets, diagnostics);
@@ -294,7 +294,7 @@ public final class ProjectHealthChecker {
     try {
       return assets != null && type != null && path != null && assets.exists(type, path);
     } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+      // reason: a path that cannot be looked up is reported as missing by the caller
       return false;
     }
   }
@@ -307,7 +307,7 @@ public final class ProjectHealthChecker {
     return false;
   }
 
-  private static Properties loadManifest(File projectRoot) {
+  private static Properties loadManifest(File projectRoot, List<Diagnostic> diagnostics) {
     if (projectRoot == null) return null;
     File manifest = new File(projectRoot, "jvn.project");
     if (!manifest.isFile()) return null;
@@ -315,8 +315,13 @@ public final class ProjectHealthChecker {
       Properties props = new Properties();
       props.load(new InputStreamReader(in, StandardCharsets.UTF_8));
       return props;
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+    } catch (Exception e) {
+      diagnostics.add(new Diagnostic(
+          Severity.ERROR,
+          "project",
+          "jvn.project",
+          "jvn.project could not be read: " + e.getMessage()
+      ));
       return null;
     }
   }

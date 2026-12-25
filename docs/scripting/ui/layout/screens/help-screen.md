@@ -65,7 +65,7 @@ item.save_header.renderAs=section
 item.save_header.fontWeight=BOLD
 item.save_header.fontSize=18
 
-item.save_body.label=F5 saves and F9 loads during gameplay. You can also use the themed save and load screens from the pause menu.
+item.save_body.label=F5 opens the save menu and F9 the load menu during gameplay. You can also use the themed save and load screens from the pause menu.
 item.save_body.action=noop
 item.save_body.enabled=false
 item.save_body.renderAs=body

@@ -12,6 +12,7 @@ import java.util.function.ToDoubleFunction;
 import com.jvn.core.animation.Easing;
 import com.jvn.core.animation.TimelineData;
 import com.jvn.core.animation.TimelineRunner;
+import com.jvn.core.diagnostics.WarnOnce;
 import com.jvn.core.math.Scalars;
 import com.jvn.core.vn.rollback.VnRollbackStack;
 import com.jvn.core.vn.ui.VnOverlayScreenSpec;
@@ -2034,12 +2035,7 @@ public class VnState {
     Object value = variables.get(prefix + characterId.trim());
     if (value instanceof Number n) return n.doubleValue();
     if (value instanceof String s) {
-      try {
-        return Double.parseDouble(s.trim());
-      } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-        return 0.0;
-      }
+      return WarnOnce.number(s, 0.0, prefix + characterId.trim());
     }
     return 0.0;
   }

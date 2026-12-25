@@ -1,5 +1,6 @@
 package com.jvn.core.vn.stage;
 
+import com.jvn.core.diagnostics.WarnOnce;
 import com.jvn.core.math.Scalars;
 import java.io.IOException;
 import java.io.InputStream;
@@ -218,12 +219,8 @@ public final class VnStagePresetLoader {
   }
 
   private static int intValue(String raw, int fallback) {
-    try {
-      return raw == null ? fallback : Integer.parseInt(raw.trim());
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-      return fallback;
-    }
+    return Math.clamp(WarnOnce.wholeNumber(raw, fallback, "A whole number in a stage preset"),
+        Integer.MIN_VALUE, Integer.MAX_VALUE);
   }
 
   private static boolean boolValue(String raw, boolean fallback) {
@@ -256,12 +253,7 @@ public final class VnStagePresetLoader {
   }
 
   private static double doubleValue(String raw, double fallback) {
-    try {
-      double value = raw == null ? fallback : Double.parseDouble(raw.trim());
-      return Double.isFinite(value) ? value : fallback;
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-      return fallback;
-    }
+    double value = WarnOnce.number(raw, fallback, "A number in a stage preset");
+    return Double.isFinite(value) ? value : fallback;
   }
 }

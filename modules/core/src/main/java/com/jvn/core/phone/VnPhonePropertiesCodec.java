@@ -703,7 +703,7 @@ public final class VnPhonePropertiesCodec {
       try {
         if (assets.exists(type, path)) return true;
       } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+        // reason: a type that cannot be searched does not have the asset; the caller reports it as missing
       }
     }
     return false;

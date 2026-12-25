@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.jvn.core.audio.AudioFacade;
+import com.jvn.core.diagnostics.WarnOnce;
 import com.jvn.core.localization.Localization;
 import com.jvn.core.scene.Scene;
 import com.jvn.core.vn.rollback.VnRollbackEntry;
@@ -406,8 +407,8 @@ public class VnScene implements Scene {
   private boolean evalChoiceCondition(String cond) {
     try {
       return VnConditionEvaluator.evaluate(cond, state.getVariables());
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+    } catch (Exception e) {
+      WarnOnce.warn("A choice cannot be picked, because its condition '" + cond + "' is not valid: " + e.getMessage());
       return false;
     }
   }

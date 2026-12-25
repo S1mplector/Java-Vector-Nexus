@@ -1,6 +1,7 @@
 package com.jvn.fx.vn;
 
 import com.jvn.core.vn.VnAudioVisualizerConfig;
+import com.jvn.core.diagnostics.WarnOnce;
 import com.jvn.core.vn.VnState;
 
 /** Reads optional display settings from story variables; missing or invalid values are null. */
@@ -15,8 +16,8 @@ final class VnStateVariables {
     if (value instanceof String s) {
       try {
         return Double.parseDouble(s.trim());
-      } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+      } catch (NumberFormatException e) {
+        WarnOnce.invalid(key, s, "the default");
         return null;
       }
     }

@@ -94,8 +94,8 @@ public final class BoundsPointCodec {
     try {
       double value = Double.parseDouble(raw.trim());
       return Double.isFinite(value) ? value : null;
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+    } catch (NumberFormatException ignored) {
+      // reason: null tells the caller that this is not a point
       return null;
     }
   }

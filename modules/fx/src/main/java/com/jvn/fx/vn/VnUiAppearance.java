@@ -2,6 +2,7 @@ package com.jvn.fx.vn;
 
 import static com.jvn.fx.vn.VnBoundsPolygons.parseBoundsPoints;
 import static com.jvn.fx.vn.VnColors.parseColor;
+import static com.jvn.fx.vn.VnColors.parseFontWeight;
 import static com.jvn.fx.vn.VnStyledText.fontWeightOf;
 
 import java.io.File;
@@ -281,16 +282,6 @@ final class VnUiAppearance {
       FontWeight w = parseFontWeight(theme.choiceFontWeight(null), FontWeight.NORMAL);
       int sz = (int) choiceFont.getSize();
       this.choiceFont = ProjectFontResolver.resolve(projectRoot, themeChoiceFamily, w, sz, DEFAULT_FONT_FAMILY);
-    }
-  }
-
-  private static FontWeight parseFontWeight(String raw, FontWeight def) {
-    if (raw == null || raw.isBlank()) return def;
-    try {
-      return FontWeight.valueOf(raw.trim().toUpperCase());
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-      return def;
     }
   }
 }

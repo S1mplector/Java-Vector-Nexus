@@ -9,7 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Manages quick save/load functionality (F5/F9 keys)
+ * Manages quick save/load functionality
  */
 public class VnQuickSaveManager {
   private static final Logger log = LoggerFactory.getLogger(VnQuickSaveManager.class);
@@ -25,7 +25,7 @@ public class VnQuickSaveManager {
   }
   
   /**
-   * Quick save current state (F5)
+   * Quick save current state
    */
   public boolean quickSave(VnState state) {
     try {
@@ -38,7 +38,7 @@ public class VnQuickSaveManager {
   }
   
   /**
-   * Quick load saved state (F9)
+   * Quick load saved state
    */
   public VnSaveData quickLoad() {
     try {

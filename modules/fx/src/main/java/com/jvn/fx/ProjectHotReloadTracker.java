@@ -199,8 +199,8 @@ final class ProjectHotReloadTracker implements AutoCloseable {
       watcher = FileSystems.getDefault().newWatchService();
       registerRecursively(watcher, projectRootPath);
       return watcher;
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+    } catch (Exception e) {
+      log.warn("Could not watch {} for changes; its files are compared instead, which is slower", projectRootPath, e);
       closeQuietly(watcher);
       return null;
     }
@@ -311,8 +311,8 @@ final class ProjectHotReloadTracker implements AutoCloseable {
     if (watchService == null || path == null || !Files.isDirectory(path)) return;
     try {
       registerRecursively(watchService, path);
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+    } catch (Exception e) {
+      log.warn("Could not watch the new folder {}; hot reload may miss edits in it", path, e);
       markAllDirty();
     }
   }
@@ -420,7 +420,7 @@ final class ProjectHotReloadTracker implements AutoCloseable {
       WatchEvent.Modifier high = (WatchEvent.Modifier) Enum.valueOf(modifierClass, "HIGH");
       return new WatchEvent.Modifier[] { high };
     } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+      // reason: only some Java versions have this faster way of watching; the normal way works too
       return new WatchEvent.Modifier[0];
     }
   }
@@ -445,7 +445,7 @@ final class ProjectHotReloadTracker implements AutoCloseable {
           hash *= 1099511628211L;
         }
       } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+        // reason: the file was removed just now, which the next comparison notices
       }
     }
     return new Snapshot(hash);
@@ -460,8 +460,9 @@ final class ProjectHotReloadTracker implements AutoCloseable {
     if (!Files.isDirectory(path)) return;
     try (var stream = Files.walk(path)) {
       stream.filter(Files::isRegularFile).forEach(files::add);
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+    } catch (Exception e) {
+      // This runs again and again, and a folder can disappear while it is being read.
+      log.debug("Could not read all of {} while looking for changes: {}", path, e.toString());
     }
   }
 }

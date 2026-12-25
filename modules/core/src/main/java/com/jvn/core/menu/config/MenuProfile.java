@@ -372,7 +372,7 @@ public record MenuProfile(
             sectionItem("save_header", "Saving and Loading"),
             bodyItem(
                 "save_body",
-                "Press F5 to save and F9 to load during gameplay. You can also open the themed save and load screens from the pause menu.",
+                "Press F5 to open the save menu and F9 to open the load menu during gameplay. You can also open them from the pause menu.",
                 3
             ),
             sectionItem("editor_header", "Project Workflow"),

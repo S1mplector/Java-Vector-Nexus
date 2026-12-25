@@ -56,8 +56,8 @@ public final class VnConditionEvaluator {
     if (s.isEmpty()) return 0.0;
     try {
       return Double.parseDouble(s);
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+    } catch (NumberFormatException ignored) {
+      // reason: scripts may compare text with numbers; text that is not a number counts as 0
       return 0.0;
     }
   }
@@ -73,8 +73,8 @@ public final class VnConditionEvaluator {
     if ("false".equalsIgnoreCase(s)) return false;
     try {
       return Math.abs(Double.parseDouble(s)) > 1e-12;
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+    } catch (NumberFormatException ignored) {
+      // reason: any other text that is not empty counts as true
       return true;
     }
   }

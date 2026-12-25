@@ -300,15 +300,16 @@ This is implemented in `VnScene.advanceFromClick()`.
 | Key | Action |
 |-----|--------|
 | **Space** / **Enter** / **Left Click** | Advance / reveal text |
-| **S** | Toggle skip mode |
+| **Ctrl** / **Cmd** | Toggle skip mode |
+| **S** | Open settings |
 | **A** | Toggle auto-play mode |
-| **H** / **Right Click** | Toggle UI hidden |
-| **L** / **Backspace** | Toggle history overlay |
-| **F5** | Quick save |
-| **F9** | Quick load |
+| **H** | Toggle UI hidden |
+| **B** | Toggle history overlay |
+| **F5** / **F6** | Open the save menu |
+| **F9** | Open the load menu |
 | **Scroll Up** / **Page Up** | Rollback |
 | **Scroll Down** / **Page Down** | Roll forward |
-| **Esc** | Open menu / back |
+| **Esc** / **Right Click** | Open menu / back |
 
 ---
 

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import com.jvn.core.diagnostics.WarnOnce;
 import com.jvn.core.math.Scalars;
 import com.jvn.core.vn.text.TextEffect;
 import com.jvn.core.vn.text.TextParser;
@@ -302,9 +303,10 @@ final class VnStyledText {
         int b = Integer.parseInt(h.substring(4, 6), 16);
         return Color.rgb(r, g, b);
       }
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
+    } catch (NumberFormatException ignored) {
+      // reason: reported below, together with colours of the wrong length
+    }
+    WarnOnce.invalid("A text colour", hex, "the default colour");
     return FALLBACK_COLOR;
   }
 }

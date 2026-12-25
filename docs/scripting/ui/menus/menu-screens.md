@@ -182,7 +182,7 @@ item.controls_header.action=noop
 item.controls_header.enabled=false
 item.controls_header.renderAs=section
 
-item.controls_body.label=Click or press Enter to advance dialogue. Esc backs out of menus. F5 saves and F9 loads during gameplay.
+item.controls_body.label=Click or press Enter to advance dialogue. Esc backs out of menus. F5 opens the save menu and F9 the load menu during gameplay.
 item.controls_body.action=noop
 item.controls_body.enabled=false
 item.controls_body.renderAs=body

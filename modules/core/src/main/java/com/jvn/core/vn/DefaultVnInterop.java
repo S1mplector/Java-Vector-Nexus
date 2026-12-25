@@ -13,6 +13,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.DoubleBinaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -25,6 +26,7 @@ import com.jvn.core.animation.TimelineRunner;
 import com.jvn.core.assets.AssetCatalog;
 import com.jvn.core.assets.AssetType;
 import com.jvn.core.audio.AudioFacade;
+import com.jvn.core.diagnostics.WarnOnce;
 import com.jvn.core.math.Scalars;
 import com.jvn.core.scene2d.Entity2D;
 import com.jvn.core.text.TextValues;
@@ -317,16 +319,16 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
         vars.put(key, parseScalar(val));
         break;
       case "inc":
-        numberOp(vars, key, val, true);
+        changeNumber(vars, key, val, (current, amount) -> current + amount);
         break;
       case "dec":
-        numberOp(vars, key, val, false);
+        changeNumber(vars, key, val, (current, amount) -> current - amount);
         break;
       case "mul":
-        multiplyOp(vars, key, val);
+        changeNumber(vars, key, val, (current, factor) -> current * factor);
         break;
       case "div":
-        divideOp(vars, key, val);
+        changeNumber(vars, key, val, (current, divisor) -> divide(key, current, divisor));
         break;
       case "flag":
         vars.put(key, Boolean.TRUE);
@@ -419,50 +421,21 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
     scene.getState().setActiveStagePresetId(requested);
   }
 
-  private void numberOp(java.util.Map<String,Object> vars, String key, String deltaStr, boolean inc) {
-    Object cur = vars.get(key);
-    double curVal = 0.0;
-    if (cur instanceof Number n) curVal = n.doubleValue();
-    else if (cur instanceof String s) try { curVal = Double.parseDouble(s); } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
-    double delta = 1.0;
-    try { delta = Double.parseDouble(deltaStr); } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
-    double res = inc ? curVal + delta : curVal - delta;
-    vars.put(key, VnNumbers.compact(res));
+  /** Changes a number variable. A missing variable counts as 0, and a missing operand as 1. */
+  private static void changeNumber(Map<String, Object> vars, String key, String operand, DoubleBinaryOperator change) {
+    double current = switch (vars.get(key)) {
+      case Number n -> n.doubleValue();
+      case String s -> WarnOnce.number(s, 0.0, "The number in variable '" + key + "'");
+      case null, default -> 0.0;
+    };
+    double amount = WarnOnce.number(operand, 1.0, "The number that changes variable '" + key + "'");
+    vars.put(key, VnNumbers.compact(change.applyAsDouble(current, amount)));
   }
 
-  private void multiplyOp(java.util.Map<String,Object> vars, String key, String factorStr) {
-    Object cur = vars.get(key);
-    double curVal = 0.0;
-    if (cur instanceof Number n) curVal = n.doubleValue();
-    else if (cur instanceof String s) try { curVal = Double.parseDouble(s); } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
-    double factor = 1.0;
-    try { factor = Double.parseDouble(factorStr); } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
-    double res = curVal * factor;
-    vars.put(key, VnNumbers.compact(res));
-  }
-
-  private void divideOp(java.util.Map<String,Object> vars, String key, String divisorStr) {
-    Object cur = vars.get(key);
-    double curVal = 0.0;
-    if (cur instanceof Number n) curVal = n.doubleValue();
-    else if (cur instanceof String s) try { curVal = Double.parseDouble(s); } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
-    double divisor = 1.0;
-    try { divisor = Double.parseDouble(divisorStr); } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
-    if (Math.abs(divisor) < 1e-15) return;
-    double res = curVal / divisor;
-    vars.put(key, VnNumbers.compact(res));
+  private static double divide(String key, double current, double divisor) {
+    if (Math.abs(divisor) >= 1e-15) return current / divisor;
+    WarnOnce.warn("Variable '" + key + "' cannot be divided by 0; it keeps its value");
+    return current;
   }
 
   private boolean handleCond(String payload, VnScene scene) {
@@ -478,8 +451,9 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
     boolean ok;
     try {
       ok = VnConditionEvaluator.evaluate(expression, scene.getState().getVariables());
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+    } catch (Exception e) {
+      WarnOnce.warn("The jump to '" + label + "' is skipped, because its condition '" + expression
+          + "' is not valid: " + e.getMessage());
       return false;
     }
     if (ok) {
@@ -497,37 +471,27 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
     switch (cmd) {
       case "textspeed": {
         if (toks.length >= 2) {
-          try { s.setTextSpeed(Integer.parseInt(toks[1])); } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
+          try {
+            s.setTextSpeed(Integer.parseInt(toks[1]));
+          } catch (NumberFormatException e) {
+            WarnOnce.invalid("The text speed", toks[1], "the current speed");
+          }
         }
         break;
       }
       case "autodelay": {
         if (toks.length >= 2) {
-          try { s.setAutoPlayDelay(Long.parseLong(toks[1])); } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
+          try {
+            s.setAutoPlayDelay(Long.parseLong(toks[1]));
+          } catch (NumberFormatException e) {
+            WarnOnce.invalid("The auto-play delay", toks[1], "the current delay");
+          }
         }
         break;
       }
       case "volume": {
         if (toks.length >= 3) {
-          String which = toks[1].toLowerCase();
-          try {
-            float v = Float.parseFloat(toks[2]);
-            v = Math.max(0f, Math.min(1f, v));
-            if ("bgm".equals(which)) s.setBgmVolume(v);
-            else if ("sfx".equals(which)) s.setSfxVolume(v);
-            else if ("voice".equals(which)) s.setVoiceVolume(v);
-            if (scene.getAudioFacade() != null) {
-              if ("bgm".equals(which)) scene.getAudioFacade().setBgmVolume(s.getBgmVolume());
-              if ("sfx".equals(which)) scene.getAudioFacade().setSfxVolume(s.getSfxVolume());
-              if ("voice".equals(which)) scene.getAudioFacade().setVoiceVolume(s.getVoiceVolume());
-            }
-          } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
+          setVolume(toks[1].toLowerCase(), toks[2], s, scene.getAudioFacade());
         }
         break;
       }
@@ -726,16 +690,15 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
   }
 
   private int readVisualizerBars(VnScene scene) {
-    Object value = scene.getState().getVariables().get(VnAudioVisualizerConfig.VAR_BARS);
-    if (value instanceof Number n) return VnAudioVisualizerConfig.clampBars(n.intValue());
-    if (value instanceof String s) {
-      try {
-        return VnAudioVisualizerConfig.clampBars(Integer.parseInt(s.trim()));
-      } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-      }
-    }
-    return VnAudioVisualizerConfig.DEFAULT_BARS;
+    return VnAudioVisualizerConfig.clampBars(
+        readInt(scene, VnAudioVisualizerConfig.VAR_BARS, VnAudioVisualizerConfig.DEFAULT_BARS));
+  }
+
+  private static int readInt(VnScene scene, String variable, int fallback) {
+    Object value = scene.getState().getVariables().get(variable);
+    if (value instanceof Number n) return n.intValue();
+    if (!(value instanceof String s)) return fallback;
+    return Math.clamp(WarnOnce.wholeNumber(s, fallback, variable), Integer.MIN_VALUE, Integer.MAX_VALUE);
   }
 
   private String readVisualizerStyle(VnScene scene) {
@@ -749,16 +712,7 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
   }
 
   private int readVisualizerZ(VnScene scene) {
-    Object value = scene.getState().getVariables().get(VnAudioVisualizerConfig.VAR_Z);
-    if (value instanceof Number n) return n.intValue();
-    if (value instanceof String s) {
-      try {
-        return Integer.parseInt(s.trim());
-      } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-      }
-    }
-    return VnAudioVisualizerConfig.DEFAULT_Z;
+    return readInt(scene, VnAudioVisualizerConfig.VAR_Z, VnAudioVisualizerConfig.DEFAULT_Z);
   }
 
   private VisualizerOptions parseVisualizerOptions(String[] toks, int start) {
@@ -815,8 +769,7 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
             int parsed = Integer.parseInt(value.trim());
             if (parsed <= 0) warnings.add("bars>0");
             else bars = VnAudioVisualizerConfig.clampBars(parsed);
-          } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+          } catch (NumberFormatException e) {
             warnings.add("bad bars");
           }
         }
@@ -825,8 +778,7 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
         case "alpha" -> {
           try {
             alpha = VnAudioVisualizerConfig.clampAlpha(Double.parseDouble(value.trim()));
-          } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+          } catch (NumberFormatException e) {
             warnings.add("bad alpha");
           }
         }
@@ -847,16 +799,14 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
         case "height" -> {
           try {
             height = VnAudioVisualizerConfig.clampHeight(Double.parseDouble(value.trim()));
-          } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+          } catch (NumberFormatException e) {
             warnings.add("bad height");
           }
         }
         case "z", "zindex", "z-index", "layer", "layerorder", "layer-order" -> {
           try {
             z = Integer.parseInt(value.trim());
-          } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+          } catch (NumberFormatException e) {
             warnings.add("bad z");
           }
         }
@@ -930,9 +880,7 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
       case "hide": scene.getState().setHistoryOverlayShown(false); break;
       case "scroll": {
         if (toks.length >= 2) {
-          try { int d = Integer.parseInt(toks[1]); scene.getState().scrollHistoryByLines(d); } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
+          scene.getState().scrollHistoryByLines((int) parseLongSafe(toks[1], 0L));
         }
         break;
       }
@@ -988,9 +936,11 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
         break;
       case "seek":
         if (toks.length >= 2) {
-          try { a.seekBgmSeconds(Double.parseDouble(toks[1])); } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
+          try {
+            a.seekBgmSeconds(Double.parseDouble(toks[1]));
+          } catch (Exception e) {
+            WarnOnce.warn("The music could not jump to '" + toks[1] + "' seconds: " + e.getMessage());
+          }
         }
         break;
       case "crossfade":
@@ -1026,30 +976,31 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
     }
     if (channelToken == null || valueToken == null) return;
 
-    String channel = normalizeAudioChannel(channelToken);
-    if (!"bgm".equals(channel) && !"sfx".equals(channel) && !"voice".equals(channel)) return;
+    setVolume(normalizeAudioChannel(channelToken), valueToken, scene.getState().getSettings(), audio);
+  }
 
+  /** Sets the volume of bgm, sfx or voice from 0 to 1. Other channels are ignored. The audio may be null. */
+  private static void setVolume(String channel, String value, VnSettings settings, AudioFacade audio) {
     try {
-      float volume = Scalars.clamp01(Float.parseFloat(valueToken));
-      VnSettings settings = scene.getState().getSettings();
+      float volume = Scalars.clamp01(Float.parseFloat(value));
       switch (channel) {
         case "bgm" -> {
           settings.setBgmVolume(volume);
-          audio.setBgmVolume(volume);
+          if (audio != null) audio.setBgmVolume(settings.getBgmVolume());
         }
         case "sfx" -> {
           settings.setSfxVolume(volume);
-          audio.setSfxVolume(volume);
+          if (audio != null) audio.setSfxVolume(settings.getSfxVolume());
         }
         case "voice" -> {
           settings.setVoiceVolume(volume);
-          audio.setVoiceVolume(volume);
+          if (audio != null) audio.setVoiceVolume(settings.getVoiceVolume());
         }
         default -> {
         }
       }
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+    } catch (Exception e) {
+      WarnOnce.warn("The " + channel + " volume could not be set to '" + value + "': " + e.getMessage());
     }
   }
 
@@ -1086,9 +1037,9 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
         continue;
       }
       if (durationMs == null) {
-        long parsed = parseLongSafe(token, -1L);
-        if (parsed >= 0L) {
-          durationMs = parsed;
+        // The token can also be the loop setting, so text that is not a number is fine here.
+        if (token.matches("\\d{1,18}")) {
+          durationMs = Long.parseLong(token);
           continue;
         }
       }
@@ -2516,24 +2467,15 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
   }
 
   private static float parseFloatSafe(String s, float fallback) {
-    try { return Float.parseFloat(s); } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
-    return fallback;
+    return (float) parseDoubleSafe(s, fallback);
   }
 
   private static double parseDoubleSafe(String s, double fallback) {
-    try { return Double.parseDouble(s); } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
-    return fallback;
+    return WarnOnce.number(s, fallback, "A number in a script command");
   }
 
   private static long parseLongSafe(String s, long fallback) {
-    try { return Long.parseLong(s); } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
-    return fallback;
+    return WarnOnce.wholeNumber(s, fallback, "A whole number in a script command");
   }
 
   private enum VisualizerCommandMode {
