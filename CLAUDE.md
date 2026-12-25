@@ -96,6 +96,17 @@ Put new self-contained features in their own class rather than in these files. W
 whole responsibility; don't create pieces that all still depend on the window's fields. Keep moves and
 behavior changes in separate commits.
 
+## Keep improving this file
+
+When you learn something that would help a future session work faster or avoid a mistake here, add it to this
+file without being asked. Good candidates are behavior that is easy to misread, a file that was hard to find,
+and a check or command that saves time.
+
+- Add only what you have confirmed, and what isn't obvious from the code or already in the docs.
+- Keep it short and put it in the section where a session would look. Correct or remove entries that are out
+  of date.
+- Commit it with the related change, or on a `docs/...` branch, and mention it to the user.
+
 ## Refactoring priorities
 
 1. **First, make the code easier for AI sessions to work with.** A session should be able to find the right
@@ -116,12 +127,22 @@ Check these before writing a private helper:
 - `com.jvn.core.config.ConfigDiagnostics`: wording of config file problems
 - `com.jvn.core.vn.LayerTargetNaming`: layer and group names shared by the renderer and editor
 - `com.jvn.fx.vn.VnColors`: parsing colors and font weights
-- `com.jvn.editor.ui.EditorFiles`: saving files so that an interrupted save keeps the old contents
+- `com.jvn.editor.ui.EditorFiles`: saving text and properties files so that an interrupted save keeps the old contents
 - `com.jvn.editor.ui.actioneditor.NumberFields`: parsing numbers typed into Puppeteer fields
 - In the editor: `ImageToolSupport`, `LayeredAssetNames`, `IconShapes`, `PuppeteerControls`
 
 Some similar-looking private helpers remain. Compare null, blank, NaN and diagnostic behavior before
 replacing one.
+
+## Lessons from earlier sessions
+
+- **Event cues play differently in stories and JES scenes.** A VNS story uses the names of expressions and
+  backgrounds and ignores a cue's `path` and `layers`. A JES scene puts `path` on the sprite named by
+  `target`. The game's side is `RuntimeVnInterop.onEventCue`; the preview must match it.
+- **Before moving code out of `PuppeteerWindow`,** write tests that go through the window and pass them on the
+  old code. `PuppeteerCueDialogsFxTest` shows how to drive its dialogs through `overlayDialog`.
+- **Failing tests for a class that no longer exists** come from stale compiled files. Run
+  `./gradlew :editor:cleanCompileTestJava`.
 
 ## Rules that are easy to miss
 
