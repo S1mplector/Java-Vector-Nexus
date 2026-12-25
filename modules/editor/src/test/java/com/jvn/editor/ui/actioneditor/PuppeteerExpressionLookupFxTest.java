@@ -21,7 +21,9 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TextField;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
@@ -127,6 +129,95 @@ class PuppeteerExpressionLookupFxTest {
                 window.close();
             }
             return null;
+        });
+    }
+
+    /** The game puts the cue's path on the sprite that the cue names, whatever other sprites exist. */
+    @Test
+    void aCueForASpriteChangesOnlyThatSprite() throws Exception {
+        for (String type : List.of("expression", "show", "replace")) {
+            FxToolkit.runFx(() -> {
+                var scene = new JesScene2D();
+                for (String name : List.of("hero", "hero_sword", "hero_hat")) {
+                    var sprite = new Sprite2D(name + ".png", 10, 10);
+                    scene.add(sprite);
+                    scene.registerEntity(name, sprite);
+                }
+                var window = new PuppeteerWindow();
+                try {
+                    window.setScene(scene);
+                    window.project.addEditorEventCue(new EditorEventCue(0, type, Map.of(
+                        "target", "hero", "value", "happy", "path", "mine.png", "layers", "sword=other.png")));
+                    window.updatePreview();
+                    assertEquals(List.of("hero_hat.png", "hero_sword.png", "mine.png"),
+                        images(scene).stream().sorted().toList(), type);
+                } finally {
+                    window.close();
+                }
+                return null;
+            });
+        }
+    }
+
+    /** A story goes by the names of expressions and backgrounds and ignores a cue's images, so the preview must too. */
+    @Test
+    void storyCuesShowTheNamedExpressionAndBackground() throws Exception {
+        for (String type : List.of("expression", "show", "replace")) {
+            Map<String, String> cue = Map.of(
+                "target", "hero", "value", "happy", "path", "mine.png", "layers", "body=mine.png | eyes=mine.png");
+            assertEquals(List.of("body.png", "happy.png"), previewStory(layeredSnapshot(), type, cue), type);
+        }
+        var snapshot = new SceneSnapshot(null, "park", null, 1,
+            List.of(new CharacterEntry("mia", "left", "smile", 2)), 2,
+            Map.of("park", "park.png", "beach", "beach.png"),
+            Map.of("mia/smile", "smile.png", "mia/sad", "sad.png"), null, -1, null, -1, null);
+        for (String type : List.of("expression", "show", "replace")) {
+            assertEquals(List.of("park.png", "sad.png"), previewStory(snapshot, type,
+                Map.of("target", "mia", "value", "sad", "path", "mine.png", "layers", "face=mine.png")), type);
+        }
+        assertEquals(List.of("beach.png", "smile.png"),
+            previewStory(snapshot, "scene", Map.of("id", "beach", "path", "mine.png")));
+    }
+
+    @Test
+    void theKeyframeDialogDescribesWhatAStoryWillShow() throws Exception {
+        FxToolkit.runFx(() -> {
+            var window = new PuppeteerWindow();
+            try {
+                window.setLaunchSceneSnapshot(new SceneSnapshot(null, null, null, -1,
+                    List.of(new CharacterEntry("mia", "left", "smile", 1)), 1, Map.of(),
+                    Map.of("mia/smile", "smile.png"), null, -1, null, -1, null));
+                window.showExpressionKeyframeDialog("mia", "smile");
+                all(window.overlayDialog, TextField.class).stream()
+                    .filter(field -> "optional path override".equals(field.getPromptText())).findFirst().orElseThrow()
+                    .setText("mine.png");
+                List<String> labels = all(window.overlayDialog, Label.class).stream().map(Label::getText).toList();
+                assertTrue(labels.contains("Sprite path resolved: smile.png"), labels.toString());
+                assertTrue(labels.contains("Sprite path override (JES scenes only)"), labels.toString());
+            } finally {
+                window.close();
+            }
+            return null;
+        });
+    }
+
+    /** Opens a story position with one cue and returns the images shown, sorted. */
+    private static List<String> previewStory(SceneSnapshot snapshot, String type, Map<String, String> payload)
+            throws Exception {
+        return FxToolkit.runFx(() -> {
+            var method = EditorApp.class.getDeclaredMethod("buildSceneFromSnapshot", SceneSnapshot.class);
+            method.setAccessible(true);
+            var scene = (JesScene2D) method.invoke(new EditorApp(), snapshot);
+            var window = new PuppeteerWindow();
+            try {
+                window.setLaunchSceneSnapshot(snapshot);
+                window.setScene(scene);
+                window.project.addEditorEventCue(new EditorEventCue(0, type, payload));
+                window.updatePreview();
+                return images(scene).stream().distinct().sorted().toList();
+            } finally {
+                window.close();
+            }
         });
     }
 

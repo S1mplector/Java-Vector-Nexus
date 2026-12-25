@@ -79,7 +79,8 @@ final class PuppeteerExpressionKeyframeDialog {
             String target = comboText(cbTarget);
             String expression = comboText(cbExpression);
             List<ExpressionLayerSpec> layers = lookup.layers(target, expression, Map.of());
-            String path = TextValues.firstNonBlankOrEmpty(tfPath.getText(), lookup.imagePath(target, expression));
+            String path = TextValues.firstNonBlankOrEmpty(
+                lookup.isStory() ? "" : tfPath.getText(), lookup.imagePath(target, expression));
             if (!layers.isEmpty()) {
                 setResolved(lblResolved, true);
                 String layerNames = String.join(", ", layers.stream()
@@ -131,7 +132,7 @@ final class PuppeteerExpressionKeyframeDialog {
         timeField.setMinWidth(150);
         timeField.setPrefWidth(150);
         timeField.setMaxWidth(150);
-        VBox pathField = labeledField("Sprite path override", tfPath);
+        VBox pathField = labeledField("Sprite path override (JES scenes only)", tfPath);
         HBox detailsRow = new HBox(12, timeField, pathField);
         HBox.setHgrow(pathField, Priority.ALWAYS);
 

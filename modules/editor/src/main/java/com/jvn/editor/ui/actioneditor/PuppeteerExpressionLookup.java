@@ -34,6 +34,11 @@ final class PuppeteerExpressionLookup {
         if (snapshot.characterPresetLayers != null) snapshotLayers.putAll(snapshot.characterPresetLayers);
     }
 
+    /** Whether Puppeteer was opened from a place in a story rather than on a JES scene. */
+    boolean isStory() {
+        return snapshot != null && (snapshot.backgroundId != null || !snapshot.characters.isEmpty());
+    }
+
     /** Replaces the project's expressions with those declared in its scripts. */
     void loadProject(@Nullable File projectRoot) {
         projectLayers.clear();

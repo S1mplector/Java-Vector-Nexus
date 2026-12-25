@@ -8534,6 +8534,20 @@ public class PuppeteerWindow extends Stage {
         String target = payloadValue(payload, "target");
         com.jvn.core.scene2d.Entity2D entity = target == null || target.isBlank() ? null : scene.find(target);
 
+        if (expressions.isStory() && Set.of("expression", "show", "replace", "scene").contains(type)) {
+            // A story goes by the names of expressions and backgrounds and ignores images saved in the cue.
+            payload = new LinkedHashMap<>(payload);
+            payload.remove("path");
+            payload.remove("layers");
+        }
+        if (Set.of("expression", "show", "replace").contains(type)
+            && entity instanceof com.jvn.core.scene2d.Sprite2D sprite && !payloadValue(payload, "path").isBlank()) {
+            // In a JES scene, a sprite named by the cue gets the cue's path, and similarly named sprites are left alone.
+            sprite.setImagePath(resolvePreviewAssetPathSpec(payloadValue(payload, "path").trim()));
+            sprite.setVisible(true);
+            return;
+        }
+
         switch (type) {
             case "expression" -> {
                 String expression = payloadValue(payload, "value");
