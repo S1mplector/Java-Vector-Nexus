@@ -102,4 +102,50 @@ class VnRollbackEntryTest {
     assertEquals("talking", state.getCharacterExpression("lily"));
     assertNull(state.getExpressionTransition("lily"));
   }
+
+  @Test
+  void eachEntryKeepsTheNodesReadWhenItWasCaptured() {
+    VnState state = new VnState();
+    state.setReadNodes(java.util.Set.of(1, 2));
+    VnRollbackEntry first = VnRollbackEntry.capture(state, null, null);
+    state.markNodeAsRead(3);
+    state.markNodeAsRead(3);
+    VnRollbackEntry second = VnRollbackEntry.capture(state, null, null);
+
+    // Go back and read something else, as a player does by picking another choice.
+    first.applyTo(state);
+    assertEquals(java.util.Set.of(1, 2), state.getReadNodes());
+    state.markNodeAsRead(4);
+    VnRollbackEntry other = VnRollbackEntry.capture(state, null, null);
+
+    assertEquals(java.util.Set.of(1, 2), first.getReadNodes());
+    assertEquals(java.util.Set.of(1, 2, 3), second.getReadNodes());
+    assertEquals(java.util.Set.of(1, 2, 4), other.getReadNodes());
+
+    second.applyTo(state);
+    assertEquals(java.util.Set.of(1, 2, 3), state.getReadNodes());
+    assertTrue(state.isNodeRead(3));
+    org.junit.jupiter.api.Assertions.assertFalse(state.isNodeRead(4));
+  }
+
+  @Test
+  void entriesShareTheReadNodesInsteadOfCopyingThem() {
+    VnState state = new VnState();
+    for (int i = 0; i < 50; i++) state.markNodeAsRead(i);
+    var chain = state.getReadNodeChain();
+    VnRollbackEntry entry = VnRollbackEntry.capture(state, null, null);
+    state.markNodeAsRead(50);
+
+    entry.applyTo(state);
+
+    org.junit.jupiter.api.Assertions.assertSame(chain, state.getReadNodeChain());
+  }
+
+  @Test
+  void builtEntriesKeepTheGivenReadNodes() {
+    assertEquals(java.util.Set.of(5, 6),
+        VnRollbackEntry.builder().readNodes(java.util.Set.of(5, 6)).build().getReadNodes());
+    assertTrue(VnRollbackEntry.builder().readNodes(null).build().getReadNodes().isEmpty());
+    assertTrue(VnRollbackEntry.builder().build().getReadNodes().isEmpty());
+  }
 }
