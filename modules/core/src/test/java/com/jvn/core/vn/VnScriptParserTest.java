@@ -1260,6 +1260,19 @@ public class VnScriptParserTest {
   }
 
   @Test
+  public void maskTransitionAcceptsItsMaskImage() throws Exception {
+    for (String option : List.of("mask", "maskPath", "maskAsset")) {
+      VnScenario scenario = new VnScriptParser().parseFromString(
+          "[transition MASK 1000 park " + option + "=assets/masks/clouds.png]\n[end]\n");
+      VnTransition transition = scenario.getNodes().get(0).getTransition();
+
+      assertEquals(VnTransition.TransitionType.MASK, transition.getType());
+      assertEquals("park", transition.getTargetBackgroundId());
+      assertEquals("assets/masks/clouds.png", transition.getMaskAssetPath());
+    }
+  }
+
+  @Test
   public void transitionCommandSupportsNamedOptions() throws Exception {
     String script = """
       @label start

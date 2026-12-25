@@ -58,15 +58,12 @@ import com.jvn.core.vn.VnNodeType;
 import com.jvn.core.vn.VnScenario;
 import com.jvn.core.vn.VnSettings;
 import com.jvn.core.vn.VnState;
+import com.jvn.core.vn.VnTransition;
 import com.jvn.core.vn.VnVariableInterpolator;
 import com.jvn.core.vn.stage.VnStagePreset;
 import com.jvn.core.vn.text.TextParser;
 import com.jvn.core.vn.text.TextSpan;
 import com.jvn.core.vn.ui.VnOverlayButtonSpec;
-import com.jvn.core.vn.ui.VnOverlayScreenSpec;
-import com.jvn.core.vn.ui.VnFacetSpec;
-import com.jvn.core.vn.ui.VnReactiveOverlayScreenSpec;
-import com.jvn.core.vn.ui.VnReactiveScreenLoader;
 import com.jvn.core.vn.ui.VnUiActionButtonSpec;
 import com.jvn.core.vn.ui.VnUiLayoutLoader;
 import com.jvn.core.vn.ui.VnUiLayoutSpec;
@@ -85,9 +82,6 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
 import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
-import javafx.scene.paint.CycleMethod;
-import javafx.scene.paint.LinearGradient;
-import javafx.scene.paint.Stop;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
@@ -110,12 +104,8 @@ public class VnRenderer {
   static final long STAGE_CHARACTER_CACHE_BUDGET_BYTES = 64L * MIB;
 
   private final GraphicsContext gc;
-  private AssetCatalog facetAssets = new AssetCatalog();
+  private AssetCatalog projectAssets = new AssetCatalog();
   private MenuTheme interfaceTheme = MenuTheme.defaults();
-  private final Map<VnFacetSpec.Node, FacetCodeBlock> facetCode = new java.util.WeakHashMap<>();
-  private VnState dialogueFacetState;
-  private String dialogueFacetId;
-  private VnReactiveOverlayScreenSpec dialogueFacet;
   private final BoundedImageCache<Image> imageCache = new BoundedImageCache<>(
       VnConfig.defaults().getImageCacheMaxEntries(), SOURCE_IMAGE_CACHE_BUDGET_BYTES, FxImageMemory::estimatedBytes);
   // Layer sources are transient working data while a composite is assembled. Keeping completed
@@ -285,6 +275,9 @@ public class VnRenderer {
   private List<BoundsPointCodec.Point> choiceButtonBoundsPolygon = List.of();
   private final VnParticleLayer particles;
   private final VnAudioVisualizer audioVisualizer;
+  private final VnTransitionRenderer transitions;
+  private final VnOverlayRenderer overlays;
+  private final VnErrorScreen errorScreen;
   
   // Reusable per-frame lists to reduce GC pressure (cleared + re-populated each frame)
   private final List<CharacterRenderEntry> reusableCharacterEntries = new ArrayList<>();
@@ -299,6 +292,9 @@ public class VnRenderer {
     this.particles = new VnParticleLayer(gc, drawCallStats);
     this.audioVisualizer = new VnAudioVisualizer(gc, drawCallStats);
     this.styledText = new VnStyledText(gc, textMetrics);
+    this.transitions = new VnTransitionRenderer(gc, this::loadBackgroundImage);
+    this.overlays = new VnOverlayRenderer(gc, textMetrics, this::loadImage, this::resolveRuntimeText);
+    this.errorScreen = new VnErrorScreen(gc, textMetrics);
     this.nameFont = Font.font(DEFAULT_FONT_FAMILY, FontWeight.BOLD, DEFAULT_NAME_FONT_SIZE);
     this.dialogueFont = Font.font(DEFAULT_FONT_FAMILY, FontWeight.NORMAL, DEFAULT_DIALOGUE_FONT_SIZE);
     this.choiceFont = Font.font(DEFAULT_FONT_FAMILY, FontWeight.NORMAL, DEFAULT_CHOICE_FONT_SIZE);
@@ -310,10 +306,8 @@ public class VnRenderer {
   public void setProjectRoot(File root) {
     if (java.util.Objects.equals(this.projectRoot, root)) return;
     this.projectRoot = root;
-    facetAssets = root == null ? new AssetCatalog() : new AssetCatalog(new FilesystemAssetManager(root.toPath()));
-    facetCode.clear();
-    dialogueFacetState = null;
-    dialogueFacet = null;
+    projectAssets = root == null ? new AssetCatalog() : new AssetCatalog(new FilesystemAssetManager(root.toPath()));
+    overlays.setAssets(projectAssets);
     this.eyeFocusProfiles = null;
     imageCache.clear();
     imageEffects.clear();
@@ -371,7 +365,7 @@ public class VnRenderer {
   }
 
   public void reloadUiLayout() {
-    interfaceTheme = MenuTheme.fromAssets(facetAssets, null);
+    interfaceTheme = MenuTheme.fromAssets(projectAssets, null);
     VnUiLayoutLoader.LoadResult result = projectRoot != null
         ? VnUiLayoutLoader.loadFromProjectRootWithDiagnostics(projectRoot)
         : VnUiLayoutLoader.loadFromAssetsWithDiagnostics();
@@ -423,40 +417,59 @@ public class VnRenderer {
 
     boolean handledTransitionBackground = activeStage != null && activeStage.getBackgroundTag() != null && !activeStage.getBackgroundTag().isBlank();
     var transition = handledTransitionBackground ? null : state.getActiveTransition();
+    if (transition == null || transition.getType() != VnTransition.TransitionType.MASK) transitions.clearCache();
     if (transition != null) {
       switch (transition.getType()) {
         case CROSSFADE -> {
           String prevId = state.getPreviousBackgroundIdDuringTransition();
           String curId = state.getCurrentBackgroundId();
           if (prevId != null && curId != null) {
-            renderCrossfadeBackground(scenario.getBackground(prevId), scenario.getBackground(curId), state.getTransitionProgress(), width, height);
+            transitions.renderCrossfade(scenario.getBackground(prevId), scenario.getBackground(curId), state.getTransitionProgress(), width, height);
             handledTransitionBackground = true;
           }
         }
         case SLIDE_LEFT -> {
-          renderSlideBackground(
+          transitions.renderSlide(
             scenario.getBackground(state.getPreviousBackgroundIdDuringTransition()),
             scenario.getBackground(state.getCurrentBackgroundId()),
             state.getTransitionProgress(),
-            width, height, true
+            width, height, true, nameFont.getFamily()
           );
           handledTransitionBackground = true;
         }
         case SLIDE_RIGHT -> {
-          renderSlideBackground(
+          transitions.renderSlide(
             scenario.getBackground(state.getPreviousBackgroundIdDuringTransition()),
             scenario.getBackground(state.getCurrentBackgroundId()),
             state.getTransitionProgress(),
-            width, height, false
+            width, height, false, nameFont.getFamily()
           );
           handledTransitionBackground = true;
         }
         case WIPE -> {
-          renderWipeBackground(
+          transitions.renderWipe(
             scenario.getBackground(state.getPreviousBackgroundIdDuringTransition()),
             scenario.getBackground(state.getCurrentBackgroundId()),
             state.getTransitionProgress(),
-            width, height
+            width, height, nameFont.getFamily()
+          );
+          handledTransitionBackground = true;
+        }
+        case IRIS_OUT -> {
+          // The circle closes on the scene being left; without a background change that is the current one.
+          VnBackground previous = scenario.getBackground(state.getPreviousBackgroundIdDuringTransition());
+          if (previous != null && previous != scenario.getBackground(state.getCurrentBackgroundId())) {
+            transitions.drawBackgroundAt(previous, 0, 0, width, height, nameFont.getFamily());
+            handledTransitionBackground = true;
+          }
+        }
+        case MASK -> {
+          transitions.renderMask(
+            scenario.getBackground(state.getPreviousBackgroundIdDuringTransition()),
+            scenario.getBackground(state.getCurrentBackgroundId()),
+            transition.getMaskAssetPath(),
+            state.getTransitionProgress(),
+            width, height, nameFont.getFamily()
           );
           handledTransitionBackground = true;
         }
@@ -478,8 +491,8 @@ public class VnRenderer {
     }
 
     // Apply transition effect if active
-    if (state.getActiveTransition() != null) {
-      renderTransitionOverlay(state, width, height);
+    if (state.getActiveTransition() != null && !movesBetweenBackgrounds(transition, state, scenario)) {
+      transitions.renderOverlay(state, width, height);
     }
 
     List<CharacterRenderEntry> orderedCharacters = orderedCharacterEntries(state);
@@ -513,7 +526,7 @@ public class VnRenderer {
       }
       boolean showingDialogue = displayedDialogue != null && currentNode.getType() != VnNodeType.CHOICE
           && currentNode.getType() != VnNodeType.END;
-      renderDialogueFacet(state, width, height, showingDialogue);
+      overlays.renderDialogueFacet(state, width, height, showingDialogue, overlayFonts());
       switch (currentNode.getType()) {
         case DIALOGUE:
           renderDialogueWithFade(displayedDialogue, state, scenario, width, height,
@@ -558,7 +571,8 @@ public class VnRenderer {
       renderDialogueWithFade(dialogueFadeLine, state, scenario, width, height, -1);
     }
 
-    renderOverlayScreens(state, width, height, getHoveredOverlayButton(state, width, height, mouseX, mouseY));
+    overlays.renderScreens(state, width, height,
+        getHoveredOverlayButton(state, width, height, mouseX, mouseY), overlayFonts());
 
     // Render mode indicators (always visible)
     renderModeIndicators(state, width, height);
@@ -593,10 +607,23 @@ public class VnRenderer {
       gc.restore();
     }
 
-    renderFlashOverlay(state, width, height);
+    transitions.renderFlash(state, width, height);
   }
 
   /** Chooses the dialogue line rendered over the current non-dialogue action. */
+  /** Slides and wipes between two backgrounds are complete without the black panel used for one background. */
+  private static boolean movesBetweenBackgrounds(VnTransition transition, VnState state, VnScenario scenario) {
+    if (transition == null) return false;
+    return switch (transition.getType()) {
+      case SLIDE_LEFT, SLIDE_RIGHT, WIPE -> {
+        VnBackground previous = scenario.getBackground(state.getPreviousBackgroundIdDuringTransition());
+        VnBackground current = scenario.getBackground(state.getCurrentBackgroundId());
+        yield previous != null && current != null && previous != current;
+      }
+      default -> false;
+    };
+  }
+
   static DialogueLine displayedDialogue(VnState state) {
     if (state == null) return null;
     VnNode currentNode = state.getCurrentNode();
@@ -2443,7 +2470,7 @@ public class VnRenderer {
     for (int i = 0; i < textBoxButtons.size(); i++) {
       VnUiActionButtonSpec button = textBoxButtons.get(i);
       if (button == null) continue;
-      ButtonGeometry geometry = computeButtonGeometry(button, textBox, viewportWidth, viewportHeight);
+      VnButtonGeometry geometry = computeButtonGeometry(button, textBox, viewportWidth, viewportHeight);
       if (boundsListener != null) boundsListener.accept("Button · " + button.id(), geometry.x(), geometry.y(), geometry.width(), geometry.height(),
           button.viewportSpace() ? 0 : textBox.x(), button.viewportSpace() ? 0 : textBox.y(),
           button.viewportSpace() ? viewportWidth : textBox.width(), button.viewportSpace() ? viewportHeight : textBox.height());
@@ -2996,190 +3023,6 @@ public class VnRenderer {
     gc.fillText(text, width / 2 - 30, height / 2);
   }
 
-  private void renderTransitionOverlay(VnState state, double width, double height) {
-    if (state.getActiveTransition() == null) return;
-    float progress = state.getTransitionProgress();
-    var transitionType = state.getActiveTransition().getType();
-    
-    switch (transitionType) {
-      case FADE -> {
-        // Fade effect: black overlay with opacity based on progress
-        double opacity = 1.0 - progress; // Fade out from 1.0 to 0.0
-        gc.setFill(Color.rgb(0, 0, 0, opacity));
-        gc.fillRect(0, 0, width, height);
-      }
-      case DISSOLVE -> {
-        // Dissolve: smoother fade with easing
-        double eased = easeInOutQuad(progress);
-        double opacity = 1.0 - eased;
-        gc.setFill(Color.rgb(0, 0, 0, opacity * 0.85));
-        gc.fillRect(0, 0, width, height);
-      }
-      case SLIDE_LEFT -> {
-        // Slide from right: black panel slides off to left
-        double eased = easeOutCubic(progress);
-        double panelX = -width * eased;
-        gc.setFill(Color.BLACK);
-        gc.fillRect(panelX, 0, width, height);
-      }
-      case SLIDE_RIGHT -> {
-        // Slide from left: black panel slides off to right
-        double eased = easeOutCubic(progress);
-        double panelX = width * (1.0 - eased) - width;
-        gc.setFill(Color.BLACK);
-        gc.fillRect(width - panelX - width, 0, width, height);
-      }
-      case WIPE -> {
-        // Horizontal wipe: black rectangle shrinks from left to right
-        double eased = easeInOutQuad(progress);
-        double wipeWidth = width * (1.0 - eased);
-        gc.setFill(Color.BLACK);
-        gc.fillRect(0, 0, wipeWidth, height);
-      }
-      case PIXELATE -> {
-        // Pixelate: black overlay with decreasing mosaic-like opacity
-        double eased = easeInOutQuad(progress);
-        double opacity = 1.0 - eased;
-        int blockSize = Math.max(2, (int) (40 * (1.0 - eased)));
-        gc.setFill(Color.rgb(0, 0, 0, Math.max(0, Math.min(1, opacity * 0.8))));
-        for (int bx = 0; bx < width; bx += blockSize * 2) {
-          for (int by = 0; by < height; by += blockSize * 2) {
-            gc.fillRect(bx, by, blockSize, blockSize);
-          }
-        }
-      }
-      case BLINDS -> {
-        // Horizontal blinds closing/opening
-        double eased = easeInOutQuad(progress);
-        int slats = 12;
-        double slatH = height / slats;
-        double slatVisible = slatH * (1.0 - eased);
-        gc.setFill(Color.BLACK);
-        for (int i = 0; i < slats; i++) {
-          gc.fillRect(0, i * slatH, width, slatVisible);
-        }
-      }
-      case IRIS_IN -> {
-        // Circular iris opening from center
-        double eased = easeOutCubic(progress);
-        double maxRadius = Math.hypot(width / 2, height / 2);
-        double radius = maxRadius * eased;
-        gc.setFill(Color.BLACK);
-        gc.fillRect(0, 0, width, height);
-        gc.save();
-        gc.beginPath();
-        gc.arc(width / 2, height / 2, radius, radius, 0, 360);
-        gc.closePath();
-        gc.clip();
-        gc.clearRect(0, 0, width, height);
-        gc.restore();
-      }
-      case IRIS_OUT -> {
-        // Circular iris closing to center
-        double eased = easeOutCubic(progress);
-        double maxRadius = Math.hypot(width / 2, height / 2);
-        double radius = maxRadius * (1.0 - eased);
-        gc.setFill(Color.BLACK);
-        gc.fillRect(0, 0, width, height);
-        gc.save();
-        gc.beginPath();
-        gc.arc(width / 2, height / 2, radius, radius, 0, 360);
-        gc.closePath();
-        gc.clip();
-        gc.clearRect(0, 0, width, height);
-        gc.restore();
-      }
-      case CROSSFADE -> {
-        // Crossfade is handled separately in render() for backgrounds
-      }
-      case NONE -> {
-        // No visual effect
-      }
-    }
-  }
-
-  private double easeInOutQuad(double t) {
-    return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-  }
-
-  private double easeOutCubic(double t) {
-    return 1 - Math.pow(1 - t, 3);
-  }
-
-  private void renderSlideBackground(VnBackground prev, VnBackground cur, float progress, double width, double height, boolean left) {
-    double p = Math.max(0, Math.min(1, progress));
-    double offset = width * p;
-    double prevX = left ? -offset : offset;
-    double curX = left ? (width - offset) : (-width + offset);
-    if (prev != null || cur != null) {
-      drawBackgroundAt(prev, prevX, 0, width, height);
-      drawBackgroundAt(cur, curX, 0, width, height);
-    }
-  }
-
-  private void renderWipeBackground(VnBackground prev, VnBackground cur, float progress, double width, double height) {
-    drawBackgroundAt(prev, 0, 0, width, height);
-    if (cur != null) {
-      double p = Math.max(0, Math.min(1, progress));
-      double wipeW = width * p;
-      gc.save();
-      gc.beginPath();
-      gc.rect(0, 0, wipeW, height);
-      gc.closePath();
-      gc.clip();
-      drawBackgroundAt(cur, 0, 0, width, height);
-      gc.restore();
-    }
-  }
-
-  private void renderCrossfadeBackground(VnBackground prev, VnBackground cur, float progress, double width, double height) {
-    double alphaCur = Math.max(0, Math.min(1, progress));
-    double alphaPrev = 1.0 - alphaCur;
-    if (prev != null) {
-      Image imgPrev = loadBackgroundImage(prev.getImagePath());
-      if (imgPrev != null) {
-        gc.setGlobalAlpha(alphaPrev);
-        gc.drawImage(imgPrev, 0, 0, width, height);
-      }
-    }
-    if (cur != null) {
-      Image imgCur = loadBackgroundImage(cur.getImagePath());
-      if (imgCur != null) {
-        gc.setGlobalAlpha(alphaCur);
-        gc.drawImage(imgCur, 0, 0, width, height);
-      }
-    }
-    gc.setGlobalAlpha(1.0);
-  }
-
-  private void drawBackgroundAt(VnBackground background, double x, double y, double width, double height) {
-    if (background == null) {
-      gc.setFill(Color.DARKSLATEGRAY);
-      gc.fillRect(x, y, width, height);
-      return;
-    }
-    Image img = loadBackgroundImage(background.getImagePath());
-    if (img != null) {
-      gc.drawImage(img, x, y, width, height);
-    } else {
-      gc.setFill(Color.DARKSLATEGRAY);
-      gc.fillRect(x, y, width, height);
-      gc.setFill(Color.WHITE);
-      gc.setFont(Font.font(nameFont.getFamily(), FontWeight.BOLD, 22));
-      gc.fillText("No Background Image", x + 20, y + 40);
-    }
-  }
-
-  private void renderFlashOverlay(VnState state, double width, double height) {
-    float alpha = state.getFlashAlpha();
-    if (alpha <= 0.001f) return;
-    float r = state.getFlashR();
-    float g = state.getFlashG();
-    float b = state.getFlashB();
-    gc.setFill(Color.color(r, g, b, Math.min(1f, alpha)));
-    gc.fillRect(0, 0, width, height);
-  }
-
   private void drawPanel(
       Image asset,
       Color fillColor,
@@ -3353,24 +3196,12 @@ public class VnRenderer {
     return textBoxButtons.get(idx);
   }
 
+  private VnOverlayRenderer.FontFamilies overlayFonts() {
+    return new VnOverlayRenderer.FontFamilies(nameFont.getFamily(), dialogueFont.getFamily(), choiceFont.getFamily());
+  }
+
   public VnOverlayButtonSpec getHoveredOverlayButton(VnState state, double width, double height, double mouseX, double mouseY) {
-    if (state == null || !state.hasOverlayScreens()) return null;
-    List<VnOverlayScreenSpec> screens = state.getOverlayScreens();
-    for (int screenIndex = screens.size() - 1; screenIndex >= 0; screenIndex--) {
-      VnOverlayScreenSpec screen = screens.get(screenIndex);
-      if (screen == null) continue;
-      if (screen instanceof VnReactiveOverlayScreenSpec reactive && !reactive.isVisibleNow()) continue;
-      ScreenGeometry screenGeometry = computeOverlayScreenGeometry(screen, width, height);
-      List<VnOverlayButtonSpec> buttons = screen.getButtons();
-      for (int i = buttons.size() - 1; i >= 0; i--) {
-        VnOverlayButtonSpec button = buttons.get(i);
-        if (button == null || !button.enabled()) continue;
-        ButtonGeometry geometry = computeOverlayButtonGeometry(button, screenGeometry, width, height);
-        if (geometry.contains(mouseX, mouseY)) return button;
-      }
-      if (screen.isModal()) break;
-    }
-    return null;
+    return overlays.hoveredButton(state, width, height, mouseX, mouseY);
   }
 
   private int getHoveredTextBoxButtonIndex(VnState state, double width, double height, double mouseX, double mouseY) {
@@ -3384,13 +3215,13 @@ public class VnRenderer {
     for (int i = textBoxButtons.size() - 1; i >= 0; i--) {
       VnUiActionButtonSpec button = textBoxButtons.get(i);
       if (button == null || !button.enabled()) continue;
-      ButtonGeometry geometry = computeButtonGeometry(button, textBox, width, height);
+      VnButtonGeometry geometry = computeButtonGeometry(button, textBox, width, height);
       if (buttonContainsPoint(button, geometry, mouseX, mouseY)) return i;
     }
     return -1;
   }
 
-  private boolean buttonContainsPoint(VnUiActionButtonSpec button, ButtonGeometry geometry, double mouseX, double mouseY) {
+  private boolean buttonContainsPoint(VnUiActionButtonSpec button, VnButtonGeometry geometry, double mouseX, double mouseY) {
     if (button == null || geometry == null) return false;
     String raw = button.boundsPoints();
     if (raw != null && !raw.isBlank()) {
@@ -3434,7 +3265,7 @@ public class VnRenderer {
     return new TextBoxGeometry(textBoxX, textBoxY, textBoxWidth, textBoxHeight);
   }
 
-  private ButtonGeometry computeButtonGeometry(
+  private VnButtonGeometry computeButtonGeometry(
       VnUiActionButtonSpec button,
       TextBoxGeometry textBox,
       double viewportWidth,
@@ -3448,225 +3279,11 @@ public class VnRenderer {
     double y = baseY + baseH * button.y();
     double width = Math.max(8, baseW * button.width());
     double height = Math.max(8, baseH * button.height());
-    return new ButtonGeometry(x, y, width, height);
-  }
-
-  private void renderOverlayScreens(VnState state, double width, double height, VnOverlayButtonSpec hoveredButton) {
-    if (state == null || !state.hasOverlayScreens()) return;
-    boolean dimDrawn = false;
-    for (VnOverlayScreenSpec screen : state.getOverlayScreens()) {
-      if (screen == null) continue;
-      if (screen instanceof VnReactiveOverlayScreenSpec reactive && !reactive.isVisibleNow()) continue;
-      if (screen.isDimBackground() && !dimDrawn) {
-        gc.setFill(Color.rgb(0, 0, 0, 0.42));
-        gc.fillRect(0, 0, width, height);
-        dimDrawn = true;
-      }
-      ScreenGeometry screenGeometry = computeOverlayScreenGeometry(screen, width, height);
-      renderOverlayPanel(screen, screenGeometry, width, height);
-      if (screen instanceof VnReactiveOverlayScreenSpec reactive && reactive.getFacet() != null) {
-        renderFacet(reactive, screenGeometry);
-      }
-      for (VnOverlayButtonSpec button : screen.getButtons()) {
-        if (button == null || !button.enabled()) continue;
-        ButtonGeometry geometry = computeOverlayButtonGeometry(button, screenGeometry, width, height);
-        renderOverlayButton(button, geometry, sameOverlayButton(hoveredButton, button));
-      }
-    }
-  }
-
-  // Dialogue facets are passive decorations. Their ID and bindings follow saved/rolled-back story variables.
-  private void renderDialogueFacet(VnState state, double width, double height, boolean showingDialogue) {
-    Object setting = showingDialogue ? state.getVariable("ui.dialogueFacet") : null;
-    String id = setting instanceof String name && !name.isBlank() ? name : null;
-    if (state != dialogueFacetState || !java.util.Objects.equals(id, dialogueFacetId)) {
-      facetCode.clear();
-      dialogueFacetState = state;
-      dialogueFacetId = id;
-      dialogueFacet = null;
-      if (id != null && id.matches("[A-Za-z0-9_-]+")) {
-        var definition = VnReactiveScreenLoader.load(facetAssets, id).screen();
-        if (definition != null) dialogueFacet = new VnReactiveOverlayScreenSpec(definition, state, false);
-      }
-    }
-    if (dialogueFacet != null && dialogueFacet.isVisibleNow()) {
-      renderFacet(dialogueFacet, computeOverlayScreenGeometry(dialogueFacet, width, height));
-    }
-  }
-
-  private void renderFacet(VnReactiveOverlayScreenSpec screen, ScreenGeometry root) {
-    VnFacetSpec facet = screen.getFacet();
-    if (facet == null) return;
-    Map<String, ScreenGeometry> geometryById = new HashMap<>();
-    geometryById.put(facet.rootId(), root);
-    geometryById.put("root", root);
-    for (VnFacetSpec.Node node : facet.nodes()) {
-      if (node == null || !screen.isFacetNodeVisible(node)) continue;
-      ScreenGeometry parent = geometryById.getOrDefault(node.parent(), root);
-      ScreenGeometry box = new ScreenGeometry(
-          parent.x() + parent.width() * node.x(),
-          parent.y() + parent.height() * node.y(),
-          Math.max(1, parent.width() * node.width()),
-          Math.max(1, parent.height() * node.height())
-      );
-      geometryById.put(node.id(), box);
-      switch (node.type()) {
-        case GROUP -> { }
-        case CODE -> facetCode.computeIfAbsent(node, ignored -> new FacetCodeBlock()).draw(
-            gc, facetAssets, screen.resolveFacetText(node.source()), screen.resolveFacetText(node.region()),
-            box.x(), box.y(), box.width(), box.height());
-        case TEXT -> {
-          String value = screen.resolveFacetText(node.text());
-          if (!value.isBlank()) {
-            gc.setFill(Color.rgb(236, 240, 248, 0.98));
-            gc.setFont(Font.font(dialogueFont.getFamily(), FontWeight.NORMAL, Math.max(12, box.height() * 0.42)));
-            double lineY = box.y() + Math.min(box.height() * 0.7, 22);
-            for (String line : wrapText(value, box.width(), gc.getFont())) {
-              gc.fillText(line, box.x(), lineY);
-              lineY += Math.max(16, gc.getFont().getSize() * 1.25);
-              if (lineY > box.y() + box.height()) break;
-            }
-          }
-        }
-        case IMAGE -> {
-          String path = screen.resolveFacetText(node.value());
-          Image image = path.isBlank() ? null : loadImage(path);
-          if (image != null) gc.drawImage(image, box.x(), box.y(), box.width(), box.height());
-        }
-        case BAR -> {
-          double value = Math.max(0.0, Math.min(1.0, screen.resolveFacetNumber(node.value(), 0.0)));
-          gc.setFill(Color.rgb(255, 255, 255, 0.12));
-          gc.fillRoundRect(box.x(), box.y(), box.width(), box.height(), box.height(), box.height());
-          gc.setFill(Color.rgb(82, 210, 255, 0.88));
-          gc.fillRoundRect(box.x(), box.y(), box.width() * value, box.height(), box.height(), box.height());
-        }
-      }
-    }
-  }
-
-  private void renderOverlayPanel(VnOverlayScreenSpec screen, ScreenGeometry geometry, double viewportWidth, double viewportHeight) {
-    if (screen == null || geometry == null) return;
-    gc.setFill(Color.rgb(18, 21, 28, 0.95));
-    gc.fillRoundRect(geometry.x(), geometry.y(), geometry.width(), geometry.height(), 22, 22);
-    gc.setStroke(Color.rgb(210, 220, 240, 0.22));
-    gc.setLineWidth(1.5);
-    gc.strokeRoundRect(geometry.x(), geometry.y(), geometry.width(), geometry.height(), 22, 22);
-
-    double innerX = geometry.x() + 22;
-    double innerY = geometry.y() + 20;
-    double innerWidth = Math.max(40, geometry.width() - 44);
-    gc.setFill(Color.WHITE);
-    gc.setFont(Font.font(nameFont.getFamily(), FontWeight.BOLD, 22));
-    gc.fillText(resolveRuntimeText(screen.getTitle()), innerX, innerY + 4);
-
-    String screenText = resolveRuntimeText(screen.getText());
-    if (screenText != null && !screenText.isBlank()) {
-      gc.setFill(Color.rgb(228, 232, 240, 0.95));
-      gc.setFont(Font.font(dialogueFont.getFamily(), FontWeight.NORMAL, 17));
-      double textY = innerY + 34;
-      for (String line : wrapText(screenText, innerWidth, gc.getFont())) {
-        gc.fillText(line, innerX, textY);
-        textY += 22;
-        if (textY > geometry.y() + geometry.height() - 44) break;
-      }
-    }
-
-    if (screen.getTimerRemainingMs() > 0) {
-      double ratio = Math.max(0.0, Math.min(1.0, screen.getTimerRemainingMs() / 5000.0));
-      gc.setFill(Color.rgb(82, 210, 255, 0.65));
-      gc.fillRoundRect(
-          geometry.x() + 18,
-          geometry.y() + geometry.height() - 12,
-          Math.max(18, (geometry.width() - 36) * ratio),
-          4,
-          4,
-          4
-      );
-    }
-  }
-
-  private void renderOverlayButton(VnOverlayButtonSpec button, ButtonGeometry geometry, boolean hovered) {
-    if (button == null || geometry == null) return;
-    Color fill = hovered ? Color.rgb(74, 122, 214, 0.92) : Color.rgb(43, 49, 60, 0.92);
-    Color stroke = hovered ? Color.rgb(144, 192, 255, 0.95) : Color.rgb(255, 255, 255, 0.18);
-    gc.setFill(fill);
-    gc.fillRoundRect(geometry.x(), geometry.y(), geometry.width(), geometry.height(), 16, 16);
-    gc.setStroke(stroke);
-    gc.setLineWidth(1.2);
-    gc.strokeRoundRect(geometry.x(), geometry.y(), geometry.width(), geometry.height(), 16, 16);
-    String label = resolveRuntimeText(button.label());
-    if (label != null && !label.isBlank()) {
-      gc.setFill(Color.WHITE);
-      gc.setFont(Font.font(choiceFont.getFamily(), FontWeight.NORMAL, 16));
-      gc.fillText(label, geometry.x() + 12, geometry.y() + geometry.height() * 0.62);
-    }
-  }
-
-  private boolean sameOverlayButton(VnOverlayButtonSpec a, VnOverlayButtonSpec b) {
-    if (a == null || b == null) return false;
-    return java.util.Objects.equals(a.screenId(), b.screenId())
-        && java.util.Objects.equals(a.id(), b.id());
-  }
-
-  private List<String> wrapText(String text, double maxWidth, Font font) {
-    List<String> lines = new ArrayList<>();
-    if (text == null || text.isBlank()) return lines;
-    String[] words = text.split("\\s+");
-    StringBuilder current = new StringBuilder();
-    gc.setFont(font);
-    for (String word : words) {
-      String candidate = current.length() == 0 ? word : (current + " " + word);
-      if (measureText(candidate) <= maxWidth || current.length() == 0) {
-        current.setLength(0);
-        current.append(candidate);
-      } else {
-        lines.add(current.toString());
-        current.setLength(0);
-        current.append(word);
-      }
-    }
-    if (current.length() > 0) lines.add(current.toString());
-    return lines;
-  }
-
-  private double measureText(String text) {
-    return textMetrics.width(text, gc.getFont());
-  }
-
-  private ScreenGeometry computeOverlayScreenGeometry(VnOverlayScreenSpec screen, double viewportWidth, double viewportHeight) {
-    double x = Scalars.clampFinite(viewportWidth * screen.getX(), 0, viewportWidth);
-    double y = Scalars.clampFinite(viewportHeight * screen.getY(), 0, viewportHeight);
-    double width = Scalars.clampFinite(viewportWidth * screen.getWidth(), 40, viewportWidth - x);
-    double height = Scalars.clampFinite(viewportHeight * screen.getHeight(), 40, viewportHeight - y);
-    return new ScreenGeometry(x, y, width, height);
-  }
-
-  private ButtonGeometry computeOverlayButtonGeometry(
-      VnOverlayButtonSpec button,
-      ScreenGeometry screen,
-      double viewportWidth,
-      double viewportHeight
-  ) {
-    double baseX = button.viewportSpace() ? 0.0 : screen.x();
-    double baseY = button.viewportSpace() ? 0.0 : screen.y();
-    double baseW = button.viewportSpace() ? viewportWidth : screen.width();
-    double baseH = button.viewportSpace() ? viewportHeight : screen.height();
-    double x = baseX + baseW * button.x();
-    double y = baseY + baseH * button.y();
-    double width = Math.max(8, baseW * button.width());
-    double height = Math.max(8, baseH * button.height());
-    return new ButtonGeometry(x, y, width, height);
+    return new VnButtonGeometry(x, y, width, height);
   }
 
   private record ChoiceGeometry(double choiceX, double startY, double choiceWidth, double choiceHeight, double choiceGap) {}
   private record TextBoxGeometry(double x, double y, double width, double height) {}
-  private record ScreenGeometry(double x, double y, double width, double height) {}
-  private record ButtonGeometry(double x, double y, double width, double height) {
-    boolean contains(double px, double py) {
-      return px >= x && px <= x + width && py >= y && py <= y + height;
-    }
-  }
-
   private Image loadImage(String path) {
     if (path == null) return null;
 
@@ -3785,6 +3402,7 @@ public class VnRenderer {
     particles.clearCache();
     textMetrics.clear();
     styledText.clearCache();
+    transitions.clearCache();
   }
 
   private boolean disposed = false;
@@ -3812,24 +3430,11 @@ public class VnRenderer {
     particles.clearCache();
     textMetrics.clear();
     styledText.clearCache();
+    transitions.clearCache();
     timelineAccessor = null;
     currentState = null;
     projectRoot = null;
   }
-
-  // ─── Error Overlay ─────────────────────────────────────────────────
-
-  private static final Color ERROR_BG_COLOR = Color.rgb(28, 30, 34, 0.97);
-  private static final Color ERROR_TEXT_COLOR = Color.web("#F2F2F2");
-  private static final Color ERROR_DIM_TEXT_COLOR = Color.web("#C8CDD4");
-  private static final Color ERROR_BOX_COLOR = Color.rgb(18, 20, 24, 0.88);
-  private static final Color ERROR_ACCENT_COLOR = Color.rgb(230, 62, 72);
-  private static final Color ERROR_PANEL_BORDER_COLOR = Color.rgb(86, 92, 102);
-  private static final Color ERROR_BUTTON_COLOR = Color.rgb(56, 60, 68);
-  private static final Color ERROR_BUTTON_HOVER_COLOR = Color.rgb(76, 82, 92);
-  private static final Color ERROR_BUTTON_TEXT_COLOR = Color.web("#F0F3F7");
-  private static final Color ERROR_PRIMARY_BUTTON_COLOR = Color.web("#236b9a");
-  private static final Color ERROR_PRIMARY_BUTTON_HOVER_COLOR = Color.web("#2e84b9");
 
   /**
    * Renders a full-screen error overlay, similar to Ren'Py's traceback screen.
@@ -3845,257 +3450,6 @@ public class VnRenderer {
   public int renderErrorOverlay(com.jvn.core.vn.VnErrorOverlay error,
                                  double width, double height,
                                  double mouseX, double mouseY) {
-    if (error == null) return -1;
-
-    // Preserve the existing full-screen safety surface, but organize it like a
-    // recoverable runtime interruption rather than a raw traceback dump.
-    gc.setFill(ERROR_BG_COLOR);
-    gc.fillRect(0, 0, width, height);
-    gc.setFill(new LinearGradient(0, 0, 0, 6, false, CycleMethod.NO_CYCLE,
-        new Stop(0, ERROR_ACCENT_COLOR), new Stop(1, Color.TRANSPARENT)));
-    gc.fillRect(0, 0, width, 6);
-
-    double outerPadding = Math.max(16, Math.min(42, width * 0.045));
-    double contentW = Math.min(1080, Math.max(240, width - outerPadding * 2));
-    double contentX = (width - contentW) * 0.5;
-    double y = Math.max(20, Math.min(36, height * 0.045));
-
-    // Clear error marker and title.
-    double markerSize = Math.min(38, Math.max(30, height * 0.055));
-    gc.setFill(Color.rgb(88, 30, 36, 0.96));
-    gc.fillOval(contentX, y, markerSize, markerSize);
-    gc.setStroke(Color.rgb(244, 100, 108, 0.92));
-    gc.setLineWidth(1.5);
-    gc.strokeOval(contentX + 0.75, y + 0.75, markerSize - 1.5, markerSize - 1.5);
-    Font markerFont = Font.font(DEFAULT_FONT_FAMILY, FontWeight.BOLD, markerSize * 0.66);
-    gc.setFont(markerFont);
-    gc.setFill(Color.web("#FFE4E6"));
-    gc.fillText("!", contentX + markerSize * 0.40, y + markerSize * 0.73);
-
-    Font titleFont = Font.font(DEFAULT_FONT_FAMILY, FontWeight.BOLD,
-        Math.min(30, Math.max(21, height * 0.040)));
-    gc.setFont(titleFont);
-    gc.setFill(ERROR_TEXT_COLOR);
-    String title = error.getTitle() == null || error.getTitle().isBlank()
-        ? "Runtime Error"
-        : error.getTitle();
-    gc.fillText(title, contentX + markerSize + 14, y + titleFont.getSize());
-
-    Font subtitleFont = Font.font(DEFAULT_FONT_FAMILY, FontWeight.NORMAL,
-        Math.min(15, Math.max(12, height * 0.020)));
-    String subtitle = switch (error.getType()) {
-      case PARSE_ERROR, DSL_PARSE_ERROR, COMPILATION_ERROR ->
-          "The script could not be loaded. Fix the source, then reload to try again.";
-      default ->
-          "Playback paused safely. You can reload, copy the details, or continue past this error.";
-    };
-    gc.setFont(subtitleFont);
-    gc.setFill(ERROR_DIM_TEXT_COLOR);
-    gc.fillText(subtitle, contentX + markerSize + 14,
-        y + titleFont.getSize() + subtitleFont.getSize() + 5);
-    y += Math.max(markerSize, titleFont.getSize() + subtitleFont.getSize() + 7) + 14;
-
-    // Compact source/type metadata keeps the cause in view on smaller windows.
-    Font infoFont = Font.font(DEFAULT_FONT_FAMILY, FontWeight.BOLD,
-        Math.min(14, Math.max(11, height * 0.018)));
-    String source = error.getSourceName() == null || error.getSourceName().isBlank()
-        ? "Unknown source"
-        : error.getSourceName();
-    String location = error.getLineNumber() > 0 ? source + ":" + error.getLineNumber() : source;
-    String type = error.getType().name().replace('_', ' ');
-    String timeStr = new java.text.SimpleDateFormat("HH:mm:ss").format(new java.util.Date(error.getTimestamp()));
-    String metadata = location + "   •   " + type + "   •   " + timeStr;
-    gc.setFont(infoFont);
-    gc.setFill(ERROR_DIM_TEXT_COLOR);
-    gc.fillText(metadata, contentX, y + infoFont.getSize());
-    y += infoFont.getSize() + 12;
-
-    double buttonH = Math.min(44, Math.max(38, height * 0.065));
-    double buttonY = Math.max(8, height - outerPadding - buttonH);
-    double bodyBottom = buttonY - 16;
-    double bodyAvailable = Math.max(72, bodyBottom - y);
-
-    Font sectionFont = Font.font(DEFAULT_FONT_FAMILY, FontWeight.BOLD,
-        Math.min(15, Math.max(12, height * 0.019)));
-    Font msgFont = Font.font("Monospaced", FontWeight.NORMAL,
-        Math.min(15, Math.max(12, height * 0.019)));
-
-    // The human-readable cause is always first and always visible.
-    String message = error.getMessage() != null ? error.getMessage() : "(unknown error)";
-    gc.setFont(sectionFont);
-    gc.setFill(ERROR_TEXT_COLOR);
-    gc.fillText("What happened", contentX, y + sectionFont.getSize());
-    y += sectionFont.getSize() + 7;
-    double messageRoom = Math.max(34, bodyBottom - y);
-    double msgBoxH = Math.min(92, Math.max(54, Math.min(bodyAvailable * 0.25, messageRoom)));
-    gc.setFill(ERROR_BOX_COLOR);
-    gc.fillRoundRect(contentX, y, contentW, msgBoxH, 8, 8);
-    gc.setStroke(ERROR_PANEL_BORDER_COLOR);
-    gc.setLineWidth(1);
-    gc.strokeRoundRect(contentX, y, contentW, msgBoxH, 8, 8);
-
-    gc.setFont(msgFont);
-    gc.setFill(ERROR_TEXT_COLOR);
-    drawWrappedText(message, contentX + 14, y + 22, contentW - 28, msgBoxH - 10, msgFont);
-    y += msgBoxH + 12;
-
-    String rawLine = error.getRawLine();
-    boolean showRawLine = rawLine != null && !rawLine.isBlank() && y + 72 <= bodyBottom;
-    if (showRawLine) {
-      gc.setFont(sectionFont);
-      gc.setFill(ERROR_TEXT_COLOR);
-      gc.fillText("Source line", contentX, y + sectionFont.getSize());
-      y += sectionFont.getSize() + 7;
-      double lineBoxH = Math.min(66, bodyBottom - y);
-      gc.setFill(ERROR_BOX_COLOR);
-      gc.fillRoundRect(contentX, y, contentW, lineBoxH, 8, 8);
-      gc.setStroke(ERROR_PANEL_BORDER_COLOR);
-      gc.setLineWidth(1);
-      gc.strokeRoundRect(contentX, y, contentW, lineBoxH, 8, 8);
-      Font lineFont = Font.font("Monospaced", FontWeight.BOLD,
-          Math.min(14, Math.max(11, height * 0.018)));
-      gc.setFont(lineFont);
-      gc.setFill(ERROR_TEXT_COLOR);
-      drawWrappedText(rawLine, contentX + 14, y + 20, contentW - 28, lineBoxH - 10, lineFont);
-      y += lineBoxH + 12;
-    }
-
-    String likelyCause = error.getLikelyCause();
-    boolean showLikelyCause = likelyCause != null && !likelyCause.isBlank()
-        && y + 90 <= bodyBottom;
-    if (showLikelyCause) {
-      gc.setFont(sectionFont);
-      gc.setFill(ERROR_TEXT_COLOR);
-      gc.fillText("Likely cause", contentX, y + sectionFont.getSize());
-      y += sectionFont.getSize() + 7;
-
-      double likelyBoxH = Math.min(88, Math.max(62, (bodyBottom - y) * 0.34));
-      gc.setFill(ERROR_BOX_COLOR);
-      gc.fillRoundRect(contentX, y, contentW, likelyBoxH, 8, 8);
-      gc.setStroke(ERROR_PANEL_BORDER_COLOR);
-      gc.setLineWidth(1);
-      gc.strokeRoundRect(contentX, y, contentW, likelyBoxH, 8, 8);
-
-      gc.setFont(msgFont);
-      gc.setFill(ERROR_TEXT_COLOR);
-      drawWrappedText(likelyCause, contentX + 14, y + 22, contentW - 28, likelyBoxH - 10, msgFont);
-      y += likelyBoxH + 12;
-    }
-
-    // Technical details use only the remaining room; Copy Details always
-    // includes them even when the viewport is too small to show them.
-    String trace = error.getStackTrace();
-    if (trace != null && !trace.isBlank() && y + 72 <= bodyBottom) {
-      gc.setFont(sectionFont);
-      gc.setFill(ERROR_DIM_TEXT_COLOR);
-      gc.fillText("Technical details", contentX, y + sectionFont.getSize());
-      y += sectionFont.getSize() + 7;
-      double traceBoxH = Math.max(54, bodyBottom - y);
-      gc.setFill(ERROR_BOX_COLOR);
-      gc.fillRoundRect(contentX, y, contentW, traceBoxH, 8, 8);
-      gc.setStroke(ERROR_PANEL_BORDER_COLOR);
-      gc.setLineWidth(1);
-      gc.strokeRoundRect(contentX, y, contentW, traceBoxH, 8, 8);
-      Font traceFont = Font.font("Monospaced", FontWeight.NORMAL,
-          Math.min(13, Math.max(10, height * 0.016)));
-      gc.setFont(traceFont);
-      gc.setFill(ERROR_DIM_TEXT_COLOR);
-      drawWrappedText(trace, contentX + 14, y + 18, contentW - 28, traceBoxH - 12, traceFont);
-    }
-
-    double buttonGap = Math.max(8, Math.min(14, contentW * 0.018));
-    double buttonW = Math.min(164, (contentW - buttonGap * 2) / 3.0);
-    double buttonsWidth = buttonW * 3 + buttonGap * 2;
-    double buttonsStartX = contentX + Math.max(0, contentW - buttonsWidth);
-    int hoveredButton = -1;
-
-    if (contentW - buttonsWidth >= 250) {
-      gc.setFont(Font.font(DEFAULT_FONT_FAMILY, FontWeight.NORMAL,
-          Math.min(12, Math.max(10, height * 0.016))));
-      gc.setFill(ERROR_DIM_TEXT_COLOR);
-      gc.fillText("Enter / R  Reload    Esc  Continue    C  Copy",
-          contentX, buttonY + buttonH / 2 + 5);
-    }
-
-    String[] labels = {"Continue", "Reload Script", "Copy Details"};
-    for (int i = 0; i < labels.length; i++) {
-      double bx = buttonsStartX + i * (buttonW + buttonGap);
-      boolean hovered = mouseX >= bx && mouseX <= bx + buttonW
-          && mouseY >= buttonY && mouseY <= buttonY + buttonH;
-      if (hovered) hoveredButton = i;
-
-      boolean primary = i == 1;
-      gc.setFill(primary
-          ? (hovered ? ERROR_PRIMARY_BUTTON_HOVER_COLOR : ERROR_PRIMARY_BUTTON_COLOR)
-          : (hovered ? ERROR_BUTTON_HOVER_COLOR : ERROR_BUTTON_COLOR));
-      gc.fillRoundRect(bx, buttonY, buttonW, buttonH, 6, 6);
-      gc.setStroke(primary ? Color.web("#7cc8f4") : ERROR_PANEL_BORDER_COLOR);
-      gc.setLineWidth(1);
-      gc.strokeRoundRect(bx, buttonY, buttonW, buttonH, 6, 6);
-
-      gc.setFont(Font.font(DEFAULT_FONT_FAMILY, FontWeight.BOLD,
-          Math.min(14, Math.max(11, buttonW / 11.0))));
-      gc.setFill(ERROR_BUTTON_TEXT_COLOR);
-      double textW = computeTextWidth(labels[i], gc.getFont());
-      gc.fillText(labels[i], bx + (buttonW - textW) / 2, buttonY + buttonH / 2 + 6);
-    }
-
-    return hoveredButton;
-  }
-
-  private void drawWrappedText(String text, double x, double y,
-                               double maxWidth, double maxHeight, Font font) {
-    if (text == null || text.isEmpty()) return;
-    gc.setFont(font);
-    double lineH = font.getSize() * 1.3;
-    double currentY = y;
-    String[] lines = text.split("\n");
-    for (String line : lines) {
-      if (line.isEmpty()) {
-        currentY += lineH;
-        continue;
-      }
-      String remaining = line;
-      while (!remaining.isEmpty()) {
-        if (currentY + lineH > y + maxHeight) {
-          gc.fillText("…", x, Math.min(currentY, y + maxHeight));
-          return;
-        }
-        int end = fittingTextEnd(remaining, maxWidth, font);
-        if (end < remaining.length()) {
-          int whitespace = lastWhitespaceBefore(remaining, end);
-          if (whitespace >= Math.max(1, end / 3)) end = whitespace;
-        }
-        end = Math.max(1, end);
-        String visualLine = remaining.substring(0, end).stripTrailing();
-        gc.fillText(visualLine, x, currentY);
-        currentY += lineH;
-        remaining = remaining.substring(end).stripLeading();
-      }
-    }
-  }
-
-  private int fittingTextEnd(String text, double maxWidth, Font font) {
-    if (text == null || text.isEmpty()) return 0;
-    if (computeTextWidth(text, font) <= maxWidth) return text.length();
-    int low = 1;
-    int high = text.length();
-    while (low < high) {
-      int mid = (low + high + 1) >>> 1;
-      if (computeTextWidth(text.substring(0, mid), font) <= maxWidth) {
-        low = mid;
-      } else {
-        high = mid - 1;
-      }
-    }
-    return low;
-  }
-
-  private static int lastWhitespaceBefore(String text, int end) {
-    int safeEnd = Math.min(text == null ? 0 : text.length(), Math.max(0, end));
-    for (int i = safeEnd - 1; i > 0; i--) {
-      if (Character.isWhitespace(text.charAt(i))) return i;
-    }
-    return -1;
+    return errorScreen.render(error, width, height, mouseX, mouseY);
   }
 }
