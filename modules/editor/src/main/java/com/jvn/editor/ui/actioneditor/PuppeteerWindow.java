@@ -8466,21 +8466,8 @@ public class PuppeteerWindow extends Stage {
                 lastNanos = now;
                 double deltaMs = deltaNanos / 1_000_000.0;
 
-                double newTime = project.getPlayheadMs() + deltaMs * playbackSpeed;
-                double loopEnd = project.hasLoopRegion()
-                    ? project.getLoopEndMs()
-                    : project.getTotalDurationMs();
-                double loopStart = project.hasLoopRegion()
-                    ? project.getLoopStartMs()
-                    : 0;
-                if (newTime >= loopEnd) {
-                    if (project.isLooping()) {
-                        newTime = loopStart;
-                    } else {
-                        newTime = project.getTotalDurationMs();
-                        pause();
-                    }
-                }
+                double newTime = project.playheadAfter(deltaMs * playbackSpeed);
+                if (!project.isLooping() && newTime >= project.getTotalDurationMs()) pause();
                 project.setPlayheadMs(newTime);
                 if (playbackTimelineRefreshGate.shouldRefresh(now)) {
                     timelinePanel.setPlayhead(newTime);
