@@ -685,9 +685,9 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
       js.registerCall("return", doReturn);
       js.registerCall("vns", doReturn); // alias
       if (initProps != null && !initProps.isEmpty()) {
-        try { js.invokeCall("init", initProps); } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
+        try { js.invokeCall("init", initProps); } catch (Exception e) {
+          log.error("JES init call failed", e);
+        }
       }
       return js;
     }

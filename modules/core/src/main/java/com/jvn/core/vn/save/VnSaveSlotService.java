@@ -9,12 +9,15 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Centralized service for save-slot filesystem operations.
  * Eliminates duplicated save-slot logic across VnRenderer, FxLauncher, and other components.
  */
 public final class VnSaveSlotService {
+    private static final Logger log = LoggerFactory.getLogger(VnSaveSlotService.class);
     public static final int TOTAL_SLOTS = 10;
     public static final int QUICKSAVE_SLOT = 0;
     
@@ -142,9 +145,9 @@ public final class VnSaveSlotService {
             deleted |= Files.deleteIfExists(saveDirectory.resolve(name + JSON_EXT));
             deleted |= Files.deleteIfExists(saveDirectory.resolve(name + LEGACY_EXT));
             deleted |= Files.deleteIfExists(saveDirectory.resolve(name + THUMB_EXT));
-        } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
+        } catch (Exception e) {
+            log.warn("Could not delete save slot {}: {}", name, e.toString());
+        }
         return deleted;
     }
 
@@ -158,9 +161,9 @@ public final class VnSaveSlotService {
     private void ensureDirectoryExists() {
         try {
             Files.createDirectories(saveDirectory);
-        } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
+        } catch (Exception e) {
+            log.warn("Could not create save folder {}: {}", saveDirectory, e.toString());
+        }
     }
 
     /**

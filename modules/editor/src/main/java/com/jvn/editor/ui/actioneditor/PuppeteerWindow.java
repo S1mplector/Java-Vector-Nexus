@@ -109,8 +109,11 @@ import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import javafx.util.StringConverter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class PuppeteerWindow extends Stage {
+    private static final Logger log = LoggerFactory.getLogger(PuppeteerWindow.class);
     static final String WINDOW_ICON_RESOURCE = "/com/jvn/editor/images/jvn_puppeteer_icon.png";
     private static final StringConverter<PropertyType> PROPERTY_TYPE_LABEL_CONVERTER =
         new StringConverter<>() {
@@ -11643,14 +11646,25 @@ public class PuppeteerWindow extends Stage {
         final AnimationProject anchorProject = project;
         if (prefsToSave != null || draftsToFlush != null || anchorRoot != null) {
             Thread cleanup = new Thread(() -> {
-                try { if (prefsToSave != null) prefsToSave.save(); } catch (Throwable ignored) {}
-                try { if (draftsToFlush != null) draftsToFlush.shutdown(); } catch (Throwable ignored) {}
-                try { PuppeteerAnchorStore.save(anchorRoot, anchorProject); } catch (Throwable ignored) {}
-                try { VnEyeFocusProfileStore.save(anchorRoot, anchorProject.getEyeFocusProfilesView().values()); } catch (Throwable ignored) {}
-                try { PuppeteerRigStore.save(anchorRoot, anchorProject); } catch (Throwable ignored) {}
+                if (prefsToSave != null) saveOnClose("workspace layout", () -> {
+                    if (!prefsToSave.save()) log.warn("Could not save the Puppeteer workspace layout");
+                });
+                if (draftsToFlush != null) saveOnClose("drafts", draftsToFlush::shutdown);
+                saveOnClose("anchors", () -> PuppeteerAnchorStore.save(anchorRoot, anchorProject));
+                saveOnClose("eye focus profiles", () -> VnEyeFocusProfileStore.save(anchorRoot, anchorProject.getEyeFocusProfilesView().values()));
+                saveOnClose("rigs", () -> PuppeteerRigStore.save(anchorRoot, anchorProject));
             }, "puppeteer-close-cleanup");
             cleanup.setDaemon(true);
             cleanup.start();
+        }
+    }
+
+    /** Runs one save while closing. A failure must not stop the remaining saves. */
+    private static void saveOnClose(String what, Runnable save) {
+        try {
+            save.run();
+        } catch (RuntimeException | Error e) {
+            log.error("Could not save Puppeteer {} while closing", what, e);
         }
     }
 

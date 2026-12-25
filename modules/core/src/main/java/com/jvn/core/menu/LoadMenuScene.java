@@ -67,6 +67,8 @@ public class LoadMenuScene implements Scene {
   private VnScene gameplayVnScene;
   private boolean favoritesOnly = false;
   private int selected = -1;
+  /** Shown in place of the hints until the selection changes or a save loads. */
+  private String loadError;
 
   public LoadMenuScene(Engine engine, VnSaveManager saveManager, String defaultScriptName, com.jvn.core.vn.VnSettings settingsModel, AudioFacade audio) {
     this(engine, saveManager, defaultScriptName, settingsModel, audio, null);
@@ -158,6 +160,7 @@ public class LoadMenuScene implements Scene {
             }
           }
         } catch (Exception e) {
+          log.warn("Save {} is not listed because it could not be read: {}", n, e.toString());
           times.put(n, 0L);
         }
       }
@@ -326,6 +329,7 @@ public class LoadMenuScene implements Scene {
   }
 
   public String getDisplayHints() {
+    if (loadError != null) return loadError;
     String t = resolveDisplayText(menuScreen.hintsText());
     if (t == null) {
       return Localization.t("common.select") + ": Enter    " + Localization.t("common.back") + ": Esc    "
@@ -337,6 +341,7 @@ public class LoadMenuScene implements Scene {
   public boolean wrapsSelection() { return menuScreen.wrapSelection(); }
 
   public void moveSelection(int delta) {
+    loadError = null;
     if (saves.isEmpty()) return;
     if (selected < 0 || selected >= saves.size()) {
       selected = delta < 0 ? Math.max(0, saves.size() - 1) : 0;
@@ -350,6 +355,7 @@ public class LoadMenuScene implements Scene {
     }
   }
   public void setSelected(int idx) {
+    if (idx != selected) loadError = null;
     int count = saves.size();
     if (count <= 0) { selected = -1; return; }
     if (idx < 0) { selected = -1; return; }
@@ -538,6 +544,7 @@ public class LoadMenuScene implements Scene {
   public void loadSelected() {
     if (saves.isEmpty() || selected < 0 || selected >= saves.size()) return;
     String name = saves.get(selected);
+    loadError = null;
     try {
       VnSaveData data = saveManager.load(name);
       String script = data.getScriptName();
@@ -565,8 +572,9 @@ public class LoadMenuScene implements Scene {
       }
       MenuAudioLifecycle.beginGameplay(engine, audio);
       engine.scenes().push(scene);
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+    } catch (Exception e) {
+      LOG.error("Could not load save {}", name, e);
+      loadError = "Could not load this save. The file may be damaged.";
     }
   }
 

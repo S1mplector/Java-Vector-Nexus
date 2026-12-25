@@ -1230,9 +1230,9 @@ public class FxLauncher extends Application {
       VnScene vn = (VnScene) currentScene;
       boolean success = vn.quickSave();
       if (success) {
-        try { writeQuickSaveThumbnail(vn); } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
+        try { writeQuickSaveThumbnail(vn); } catch (Exception e) {
+          log.warn("Could not write the quick save thumbnail", e);
+        }
       }
       // HUD toast
       vn.getState().showHudMessage(success ? "Quick saved" : "Quick save failed", 1500);
@@ -1354,9 +1354,9 @@ public class FxLauncher extends Application {
       Files.createDirectories(d);
       File out = d.resolve(slotName + ".png").toFile();
       captureVnThumbnail(vnScene, out);
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
+    } catch (Exception e) {
+      log.warn("Could not write the thumbnail for save {}", slotName, e);
+    }
   }
 
   private void handleMouseClick(double x, double y) {
@@ -1820,8 +1820,8 @@ public class FxLauncher extends Application {
       Files.createDirectories(d);
       File out = d.resolve(name + ".png").toFile();
       captureVnThumbnail(vnScene, out);
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+    } catch (Exception e) {
+      log.warn("Could not write the quick save thumbnail", e);
     }
   }
 

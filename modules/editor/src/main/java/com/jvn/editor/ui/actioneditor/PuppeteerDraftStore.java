@@ -13,6 +13,8 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Debounced autosave for Puppeteer timeline drafts.
@@ -30,6 +32,7 @@ import java.util.function.Consumer;
  * <p>The store owns a single daemon scheduler thread, so it never blocks JVM exit.
  */
 public final class PuppeteerDraftStore {
+    private static final Logger log = LoggerFactory.getLogger(PuppeteerDraftStore.class);
     private static final long DEFAULT_DEBOUNCE_MS = 30_000L;
     private static final String DRAFT_HEADER_PREFIX = "# puppeteer-draft:";
 
@@ -135,8 +138,8 @@ public final class PuppeteerDraftStore {
             if (callback != null) {
                 callback.accept(snapshot.timelineName);
             }
-        } catch (IOException ignored) {
-            // reason: I/O failure on best-effort save/load; in-memory state remains valid
+        } catch (IOException e) {
+            log.warn("Could not save the draft of timeline {}: {}", snapshot.timelineName, e.toString());
             // Drafts are best-effort. Re-pushing pending would risk an infinite retry loop.
         }
     }

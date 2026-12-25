@@ -24,6 +24,7 @@ import javafx.scene.input.Dragboard;
 import javafx.scene.input.KeyCode;
 
 import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -35,6 +36,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.function.Consumer;
 
+import com.jvn.core.io.AtomicFiles;
+import com.jvn.core.io.PropertiesFiles;
 import com.jvn.core.project.StoryMapPaths;
 import com.jvn.core.text.TextValues;
 import com.jvn.core.vn.VnScenario;
@@ -345,6 +348,8 @@ public class StoryTimelineView extends BorderPane {
   private final javafx.animation.Timeline autoRefreshTimer = new javafx.animation.Timeline(
       new javafx.animation.KeyFrame(javafx.util.Duration.seconds(2.0), e -> autoRefreshFromDisk()));
   private long lastTimelineModified = -1L;
+  private boolean saveBlocked;
+  private boolean saveFailureShown;
 
   public StoryTimelineView() {
     getStyleClass().add("sidebar-tool-root");
@@ -1057,16 +1062,18 @@ public class StoryTimelineView extends BorderPane {
     javafx.scene.input.Clipboard.getSystemClipboard().setContent(cc);
   }
 
-  private void save() {
+  void save() {
     File f = timelineFile != null ? timelineFile : defaultTimelineFile();
     if (f == null) return;
-    File parent = f.getParentFile();
-    if (parent != null && !parent.exists()) parent.mkdirs();
-    try (PrintWriter pw = new PrintWriter(new FileWriter(f))) {
-      pw.print(toDsl());
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
+    // Every change saves, so report a problem once instead of after each edit.
+    if (saveBlocked) return;
+    try {
+      AtomicFiles.write(f.toPath(), toDsl().getBytes(StandardCharsets.UTF_8));
+      saveFailureShown = false;
+    } catch (Exception e) {
+      if (!saveFailureShown) FileErrors.report(this, "Story Map", "Changes to the story map were not saved.", e);
+      saveFailureShown = true;
+    }
     lastTimelineModified = f.exists() ? f.lastModified() : -1L;
   }
 
@@ -1074,16 +1081,23 @@ public class StoryTimelineView extends BorderPane {
     File f = timelineFile != null ? timelineFile : defaultTimelineFile();
     if (f == null) return;
     if (!f.exists()) {
+      saveBlocked = false;
       lastTimelineModified = -1L;
       return;
     }
     try {
       String text = java.nio.file.Files.readString(f.toPath());
       fromText(text);
+      saveBlocked = false;
       lastTimelineModified = f.lastModified();
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
+    } catch (Exception e) {
+      // The next edit saves over this file, so only allow that once its contents are safe.
+      saveBlocked = !PropertiesFiles.keepUnreadableCopy(f.toPath());
+      lastTimelineModified = f.lastModified();
+      FileErrors.report(this, "Story Map", saveBlocked
+          ? "The story map could not be read. Changes will not be saved until it can be."
+          : "The story map could not be read. A copy of the file was kept.", e);
+    }
   }
 
   private void autoRefreshFromDisk() {
@@ -1100,6 +1114,7 @@ public class StoryTimelineView extends BorderPane {
         reloaded = true;
       }
     } else if (forceReload) {
+      saveBlocked = false;
       lastTimelineModified = -1L;
     }
 

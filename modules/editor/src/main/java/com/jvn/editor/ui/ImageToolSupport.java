@@ -1,14 +1,20 @@
 package com.jvn.editor.ui;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Properties;
 import java.util.function.Consumer;
 import javafx.scene.control.Button;
 import javafx.scene.control.Tooltip;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import com.jvn.core.io.PropertiesFiles;
 
 /** Behavior shared by the image tool panels. */
 final class ImageToolSupport {
+  private static final Logger log = LoggerFactory.getLogger(ImageToolSupport.class);
   private ImageToolSupport() {}
 
   static String describePathRelativeToProject(File projectRoot, File file) {
@@ -76,6 +82,35 @@ final class ImageToolSupport {
     } else {
       button.setGraphic(SidebarToolIcon.expand("#f5c46b"));
       button.setTooltip(new Tooltip("Fullscreen this panel in the current editor window"));
+    }
+  }
+
+  /**
+   * Reads saved tool state. An unreadable file is copied first, because the tool saves over it.
+   *
+   * @return whether the state could be read
+   */
+  static boolean loadState(Path file, Properties state) {
+    state.clear();
+    if (file == null || !Files.exists(file)) return true;
+    try {
+      state.putAll(PropertiesFiles.load(file));
+      return true;
+    } catch (IOException e) {
+      log.warn("Could not read tool state from {}: {}", file, e.toString());
+      PropertiesFiles.keepUnreadableCopy(file);
+      return false;
+    }
+  }
+
+  /** Saves tool state and returns whether it was written. */
+  static boolean saveState(Path file, Properties state, String comment) {
+    try {
+      PropertiesFiles.store(file, state, comment);
+      return true;
+    } catch (IOException e) {
+      log.warn("Could not save tool state to {}: {}", file, e.toString());
+      return false;
     }
   }
 

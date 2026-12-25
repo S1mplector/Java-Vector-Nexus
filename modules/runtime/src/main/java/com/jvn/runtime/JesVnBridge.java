@@ -11,11 +11,14 @@ import com.jvn.core.vn.VnSettings;
 import com.jvn.core.vn.VnState;
 import com.jvn.core.vn.VnEntryScriptResolver;
 import com.jvn.scripting.jes.runtime.JesScene2D;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Bridges JES scenes to VNS scenes: allows JES to start VN segments and resumes on exit.
  */
 public class JesVnBridge {
+  private static final Logger log = LoggerFactory.getLogger(JesVnBridge.class);
   private static final String DEFAULT_ENTRY_SCRIPT = "story/prologue.vns";
   private final Engine engine;
   private final VnScenarioLoader scenarioLoader = new VnScenarioLoader();
@@ -71,9 +74,10 @@ public class JesVnBridge {
       } else {
         engine.scenes().push(vn);
       }
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
+    } catch (Exception e) {
+      log.error("Could not start VN script {} from a JES scene", script, e);
+      jes.setPaused(false);
+    }
   }
 
   private VnScene loadVnScene(String script, VnScene current) throws Exception {

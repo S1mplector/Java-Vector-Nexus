@@ -9,6 +9,7 @@ import javafx.scene.layout.VBox;
 
 import java.io.*;
 import java.util.Properties;
+import com.jvn.core.io.PropertiesFiles;
 
 public class SettingsEditorView extends BorderPane {
   public static class SettingsModel {
@@ -169,21 +170,21 @@ public class SettingsEditorView extends BorderPane {
     p.setProperty("skipUnread", Boolean.toString(s.isSkipUnreadText()));
     p.setProperty("skipAfterChoices", Boolean.toString(s.isSkipAfterChoices()));
     try {
-      File parent = f.getParentFile();
-      if (parent != null) parent.mkdirs();
-      try (FileOutputStream fos = new FileOutputStream(f)) { p.store(fos, "VN Settings"); }
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
+      PropertiesFiles.store(f.toPath(), p, "VN Settings");
+    } catch (Exception e) {
+      FileErrors.report(this, "Project Settings", "The settings were not saved.", e);
+    }
   }
 
   private void load() {
     File f = settingsFile();
     if (f == null || !f.exists()) return;
     Properties p = new Properties();
-    try (FileInputStream fis = new FileInputStream(f)) { p.load(fis); } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
+    try { p.putAll(PropertiesFiles.load(f.toPath())); } catch (Exception e) {
+      boolean kept = PropertiesFiles.keepUnreadableCopy(f.toPath());
+      FileErrors.report(this, "Project Settings", "The settings could not be read, so defaults are shown."
+          + (kept ? " A copy of the file was kept." : " Saving will replace the file."), e);
+    }
     SettingsModel s = new SettingsModel();
     try { s.setTextSpeed(Integer.parseInt(p.getProperty("textSpeed", "40"))); } catch (Exception ignored) {
             // reason: non-critical operation; exception swallowed to prevent crash propagation

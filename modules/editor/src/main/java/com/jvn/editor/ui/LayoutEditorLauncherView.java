@@ -1,8 +1,8 @@
 package com.jvn.editor.ui;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileWriter;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -14,6 +14,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
+import com.jvn.core.io.PropertiesFiles;
 import com.jvn.core.menu.config.MenuLayoutSpec;
 import com.jvn.core.menu.config.MenuProfile;
 import com.jvn.core.menu.config.MenuStyleSpec;
@@ -34,12 +35,15 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Sidebar utility that launches layout-related editors and reports whether
  * project files are still default or have been customized.
  */
 public class LayoutEditorLauncherView extends BorderPane {
+  private static final Logger log = LoggerFactory.getLogger(LayoutEditorLauncherView.class);
   private static final String DEFAULT_DIALOGUE_LAYOUT_PATH = "config/ui/dialogue.layout";
   private static final String DEFAULT_MENU_LAYOUT_PATH = "config/menu/layouts/default.layout";
   private static final String DEFAULT_MENU_STYLE_PATH = "config/menu/styles/default.style";
@@ -416,8 +420,8 @@ the same document with templates, line diagnostics, and asset helpers."""));
           fw.write(LayoutDslTemplates.defaultMenuScreenTemplate(screenId).replace("\n", System.lineSeparator()));
         }
       }
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+    } catch (Exception e) {
+      FileErrors.report(this, "Create File", "Could not create " + file.getName() + ".", e);
     }
   }
 
@@ -752,10 +756,10 @@ the same document with templates, line diagnostics, and asset helpers."""));
   private Properties loadProperties(File file) {
     Properties p = new Properties();
     if (file == null || !file.exists()) return p;
-    try (FileInputStream fis = new FileInputStream(file)) {
-      p.load(fis);
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+    try {
+      return PropertiesFiles.load(file.toPath());
+    } catch (Exception e) {
+      log.warn("Could not read {}: {}", file, e.toString());
     }
     return p;
   }
@@ -857,13 +861,11 @@ the same document with templates, line diagnostics, and asset helpers."""));
       String styles = TextValues.trimOr(tfStyles.getText(), "");
       if (!styles.isBlank()) p.setProperty("styles", styles.replace(" ", ""));
       try {
-        File parent = registryFile.getParentFile();
-        if (parent != null && !parent.exists()) parent.mkdirs();
-        try (java.io.FileOutputStream fos = new java.io.FileOutputStream(registryFile)) {
-          p.store(fos, "Menu registry - edited via Layout Editor");
-        }
-      } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+        // The fields were filled from this file, so do not replace one that could not be read.
+        if (registryFile.exists()) PropertiesFiles.load(registryFile.toPath());
+        PropertiesFiles.store(registryFile.toPath(), p, "Menu registry - edited via Layout Editor");
+      } catch (Exception ex) {
+        FileErrors.report(this, "Menu Registry", "The menu registry was not saved.", ex);
       }
       refreshStatus();
     });
@@ -882,8 +884,8 @@ the same document with templates, line diagnostics, and asset helpers."""));
           try (FileWriter fw = new FileWriter(registryFile)) {
             fw.write(LayoutDslTemplates.defaultMenuRegistryTemplate().replace("\n", System.lineSeparator()));
           }
-        } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+        } catch (Exception ex) {
+          FileErrors.report(this, "Menu Registry", "Could not create the menu registry.", ex);
         }
       }
       onOpenFile.accept(registryFile);
@@ -948,8 +950,8 @@ the same document with templates, line diagnostics, and asset helpers."""));
       }
       try {
         Files.copy(source.toPath(), dest.toPath());
-      } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+      } catch (Exception e) {
+        FileErrors.report(this, "Clone File", "Could not copy " + source.getName() + ".", e);
         return;
       }
       updateRegistryForNewFile(name, item.type());
@@ -964,18 +966,23 @@ the same document with templates, line diagnostics, and asset helpers."""));
     if (projectRoot == null) return;
     File file = new File(projectRoot, relativePath);
     if (!file.exists()) return;
-    Properties p = loadProperties(file);
+    try {
+      setScreenProperty(file.toPath(), key, value);
+    } catch (Exception e) {
+      FileErrors.report(this, "Menu Screen", file.getName() + " was not changed.", e);
+    }
+    // Don't full-refresh to avoid losing focus, but update the cached data
+  }
+
+  /** Changes one property. A file that cannot be read completely is left untouched. */
+  static void setScreenProperty(Path file, String key, String value) throws IOException {
+    Properties p = PropertiesFiles.load(file);
     if (value == null || value.isBlank() || "default".equalsIgnoreCase(value)) {
       p.remove(key);
     } else {
       p.setProperty(key, value);
     }
-    try (java.io.FileOutputStream fos = new java.io.FileOutputStream(file)) {
-      p.store(fos, "Menu screen - quick-assign via Layout Editor");
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-    }
-    // Don't full-refresh to avoid losing focus, but update the cached data
+    PropertiesFiles.store(file, p, "Menu screen - quick-assign via Layout Editor");
   }
 
   // ── Onboarding guidance for blank-menu projects ──
@@ -1091,7 +1098,14 @@ the same document with templates, line diagnostics, and asset helpers."""));
     if (projectRoot == null) return;
     if (type == ItemType.DIALOGUE_LAYOUT) return;
     File registryFile = new File(projectRoot, DEFAULT_MENU_REGISTRY_PATH);
-    Properties registry = loadProperties(registryFile);
+    Properties registry;
+    try {
+      registry = registryFile.exists() ? PropertiesFiles.load(registryFile.toPath()) : new Properties();
+    } catch (IOException e) {
+      FileErrors.report(this, "Menu Registry",
+          "'" + name + "' was not added to the menu registry because the registry could not be read.", e);
+      return;
+    }
 
     String key = switch (type) {
       case MENU_SCREEN -> "menus";
@@ -1118,13 +1132,9 @@ the same document with templates, line diagnostics, and asset helpers."""));
     }
 
     try {
-      File parent = registryFile.getParentFile();
-      if (parent != null && !parent.exists()) parent.mkdirs();
-      try (java.io.FileOutputStream fos = new java.io.FileOutputStream(registryFile)) {
-        registry.store(fos, "Menu registry - auto-updated by Layout Editor");
-      }
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+      PropertiesFiles.store(registryFile.toPath(), registry, "Menu registry - auto-updated by Layout Editor");
+    } catch (Exception e) {
+      FileErrors.report(this, "Menu Registry", "The menu registry was not saved.", e);
     }
   }
 

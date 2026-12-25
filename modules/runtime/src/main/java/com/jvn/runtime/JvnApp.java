@@ -351,9 +351,9 @@ public class JvnApp {
           audio.setSfxVolume(settingsModel.getSfxVolume());
           audio.setVoiceVolume(settingsModel.getVoiceVolume());
         }
-      } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
+      } catch (Exception e) {
+        log.warn("Could not apply the saved volume settings", e);
+      }
       engine.setSharedMenuBgmPath(MenuTheme.fromAssets().getSharedBgmPath());
       MainMenuScene menu = new MainMenuScene(engine, settingsModel, saveManager, resolvedEntryScript, audio);
       if (settingsModel != null) {

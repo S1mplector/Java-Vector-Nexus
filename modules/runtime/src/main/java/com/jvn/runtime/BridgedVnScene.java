@@ -2,11 +2,14 @@ package com.jvn.runtime;
 
 import com.jvn.core.vn.VnScenario;
 import com.jvn.core.vn.VnScene;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * VnScene that notifies callbacks when its script finishes and when it exits, so JES can resume.
  */
 public class BridgedVnScene extends VnScene {
+  private static final Logger log = LoggerFactory.getLogger(BridgedVnScene.class);
   private Runnable onExit;
   private Runnable onEnter;
   private Runnable onFinished;
@@ -32,8 +35,9 @@ public class BridgedVnScene extends VnScene {
   @Override
   public void onEnter() {
     if (onEnter != null) {
-      try { onEnter.run(); } catch (Exception ignored) {
-        // reason: lifecycle callback must not interrupt scene transitions
+      try { onEnter.run(); } catch (Exception e) {
+        // A failing callback must not interrupt the scene change.
+        log.error("VN segment enter callback failed", e);
       }
     }
     super.onEnter();
@@ -42,8 +46,9 @@ public class BridgedVnScene extends VnScene {
   @Override
   public void onExit() {
     if (onExit != null) {
-      try { onExit.run(); } catch (Exception ignored) {
-        // reason: lifecycle callback must not interrupt scene transitions
+      try { onExit.run(); } catch (Exception e) {
+        // A failing callback must not interrupt the scene change.
+        log.error("VN segment exit callback failed", e);
       }
     }
     super.onExit();

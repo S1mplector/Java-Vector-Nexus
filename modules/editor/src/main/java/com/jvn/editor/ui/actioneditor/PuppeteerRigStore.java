@@ -1,10 +1,9 @@
 package com.jvn.editor.ui.actioneditor;
 
+import com.jvn.core.io.PropertiesFiles;
 import com.jvn.core.text.TextValues;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -15,6 +14,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Persists reusable Puppeteer rig structure to
@@ -26,8 +27,9 @@ import java.util.Set;
  * every new scene launch.
  */
 public final class PuppeteerRigStore {
+    private static final Logger log = LoggerFactory.getLogger(PuppeteerRigStore.class);
 
-    private static final String FILENAME = "rig.properties";
+    static final String FILENAME = "rig.properties";
     private static final int SUPPORTED_VERSION = 1;
     private static final int MAX_STORED_ENTRY_COUNT = 10_000;
     private static final long MAX_RIG_FILE_BYTES = 4L * 1024L * 1024L;
@@ -99,12 +101,9 @@ public final class PuppeteerRigStore {
 
         try {
             Path dir = projectRoot.toPath().resolve("config").resolve("puppeteer");
-            Files.createDirectories(dir);
-            try (OutputStream out = Files.newOutputStream(dir.resolve(FILENAME))) {
-                props.store(out, "Puppeteer reusable rig structure");
-            }
-        } catch (IOException ignored) {
-            // best-effort persistence; in-memory rig state remains valid
+            PropertiesFiles.store(dir.resolve(FILENAME), props, "Puppeteer reusable rig structure");
+        } catch (IOException e) {
+            log.warn("Could not save Puppeteer rigs: {}", e.toString());
         }
     }
 
@@ -113,17 +112,19 @@ public final class PuppeteerRigStore {
         File file = resolveFile(projectRoot);
         if (file == null || !file.isFile()) return;
 
-        Properties props = new Properties();
+        Path filePath = file.toPath();
+        Properties props;
         try {
-            Path filePath = file.toPath();
-            if (Files.size(filePath) > MAX_RIG_FILE_BYTES) return;
-            try (InputStream in = Files.newInputStream(filePath)) {
-                props.load(in);
-            }
-        } catch (IOException ignored) {
+            if (Files.size(filePath) > MAX_RIG_FILE_BYTES) throw new IOException("File is too large");
+            props = PropertiesFiles.load(filePath);
+            String version = props.getProperty("rig.version");
+            if (parseInt(version, -1) != SUPPORTED_VERSION) throw new IOException("Unsupported rig version " + version);
+        } catch (IOException e) {
+            log.warn("Could not read Puppeteer rigs: {}", e.toString());
+            // Closing Puppeteer saves over or deletes this file.
+            PropertiesFiles.keepUnreadableCopy(filePath);
             return;
         }
-        if (parseInt(props.getProperty("rig.version"), -1) != SUPPORTED_VERSION) return;
 
         int groupCount = parseEntryCount(props, "group.count");
         Map<String, String> groupParents = new LinkedHashMap<>();

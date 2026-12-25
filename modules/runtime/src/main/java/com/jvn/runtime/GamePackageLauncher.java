@@ -12,6 +12,8 @@ import java.util.Locale;
 import java.util.Properties;
 
 import com.jvn.core.vn.VnEntryScriptResolver;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Launches packaged JVN games by resolving the bundled game directory relative
@@ -19,6 +21,7 @@ import com.jvn.core.vn.VnEntryScriptResolver;
  * {@link JvnApp}.
  */
 public final class GamePackageLauncher {
+  private static final Logger log = LoggerFactory.getLogger(GamePackageLauncher.class);
   private static final int SEARCH_DEPTH = 6;
 
   private GamePackageLauncher() {
@@ -136,8 +139,8 @@ public final class GamePackageLauncher {
     if (!manifest.isFile()) return props;
     try (FileInputStream in = new FileInputStream(manifest)) {
       props.load(in);
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+    } catch (Exception e) {
+      log.warn("Could not read {}; using default launch settings: {}", manifest, e.toString());
     }
     return props;
   }
