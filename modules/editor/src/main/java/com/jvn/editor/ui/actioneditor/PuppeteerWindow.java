@@ -434,6 +434,7 @@ public class PuppeteerWindow extends Stage {
     private CameraInteractionState activeCameraInteraction;
     public final ActionEditorDialogOverlay overlayDialog = new ActionEditorDialogOverlay();
     private final PuppeteerErrorDialog errors = new PuppeteerErrorDialog(overlayDialog);
+    private final PuppeteerClipDialogs clipDialogs = new PuppeteerClipDialogs(overlayDialog, errors);
     private final Map<String, String> launchCharacterImagePaths = new LinkedHashMap<>();
     private final Map<String, List<PuppeteerLauncherPanel.CharacterLayerEntry>> launchCharacterPresetLayers = new LinkedHashMap<>();
     private final Map<String, List<ExpressionLayerSpec>> projectCharacterPresetLayers = new LinkedHashMap<>();
@@ -11706,19 +11707,8 @@ public class PuppeteerWindow extends Stage {
         return cluster;
     }
 
-    private record ClipLibraryEntry(
-        Path file,
-        String relativePath,
-        String folderLabel,
-        AnimationClip clip
-    ) {
-        String displayName() {
-            return clip != null ? clip.getName() : file.getFileName().toString();
-        }
-    }
-
     public boolean hasSavedClips() {
-        return !scanClipLibrary().isEmpty();
+        return AnimationClipLibrary.of(projectRoot).hasClips();
     }
 
     public void saveSelectionAsClip() {
@@ -11726,301 +11716,17 @@ public class PuppeteerWindow extends Stage {
         if (track == null) return;
         double start = project.hasLoopRegion() ? project.getLoopStartMs() : 0;
         double end = project.hasLoopRegion() ? project.getLoopEndMs() : project.getTotalDurationMs();
-
-        AnimationClip clip = new AnimationClip(track.getEntityName() + "_clip");
-        clip.captureFromTrack(track, start, end);
-        if (clip.getChannels().isEmpty()) return;
-
-        if (projectRoot == null) {
-            errors.showSaveFailed(clip.getName(), "No project root set.");
-            return;
-        }
-
-        TextField clipPathField = new TextField(clip.getName());
-        clipPathField.setPromptText("motion/hero_enter");
-        clipPathField.setStyle(STYLE_TEXT_FIELD);
-
-        Label summary = makeToolbarLabel(
-            String.format(
-                "Range %.0fms → %.0fms  •  %.0fms  •  %d animated channel(s)",
-                start,
-                end,
-                clip.getDurationMs(),
-                clip.getChannels().size()
-            )
-        );
-        summary.setWrapText(true);
-
-        Label hint = makeToolbarLabel("Use nested paths to organize clips into folders under config/puppeteer/clips.");
-        hint.setWrapText(true);
-
-        VBox content = new VBox(8,
-            makeToolbarLabel("Clip Path"),
-            clipPathField,
-            summary,
-            hint
-        );
-        content.setPadding(new Insets(4, 4, 0, 4));
-
-        overlayDialog.showDialog(
-            "Save Clip",
-            "Save the selected track range as a reusable clip.",
-            content,
-            ActionEditorDialogOverlay.ActionSpec.neutral("Cancel", overlayDialog::hideOverlay).defaultFocus(true),
-            ActionEditorDialogOverlay.ActionSpec.stayOpen("Save", ActionEditorDialogOverlay.ButtonStyle.ACCENT, () -> {
-                Path clipsRoot = projectRoot.toPath().resolve("config").resolve("puppeteer").resolve("clips").normalize();
-                Path clipFile = resolveClipFile(clipsRoot, clipPathField.getText());
-                if (clipFile == null) {
-                    clipPathField.requestFocus();
-                    return;
-                }
-                try {
-                    clip.setName(stripClipExtension(clipFile.getFileName().toString()));
-                    clip.saveTo(clipFile);
-                    setTitle("Puppeteer - saved clip '" + clipFile.getFileName() + "'");
-                    overlayDialog.hideOverlay();
-                } catch (IOException ex) {
-                    errors.showSaveFailed(clip.getName(), ex.getMessage());
-                }
-            })
-        );
+        clipDialogs.showSave(projectRoot, track, start, end,
+            fileName -> setTitle("Puppeteer - saved clip '" + fileName + "'"));
     }
 
     public void loadAndApplyClip() {
         EntityTrack track = selectedTrackForEditing(true);
-        if (track == null || projectRoot == null) return;
-        List<ClipLibraryEntry> entries = scanClipLibrary();
-        if (entries.isEmpty()) return;
-
-        TextField filterField = new TextField();
-        filterField.setPromptText("Filter clips...");
-        filterField.setStyle(STYLE_TEXT_FIELD);
-
-        ListView<ClipLibraryEntry> clipList = new ListView<>();
-        clipList.setCellFactory(list -> new javafx.scene.control.ListCell<>() {
-            @Override
-            protected void updateItem(ClipLibraryEntry item, boolean empty) {
-                super.updateItem(item, empty);
-                if (empty || item == null) {
-                    setText(null);
-                    setGraphic(null);
-                    return;
-                }
-                Label name = new Label(item.displayName());
-                name.setStyle("-fx-text-fill: #f0f0f0; -fx-font-size: 12px; -fx-font-weight: bold;");
-                Label meta = new Label(item.folderLabel().isBlank()
-                    ? clipMetaLine(item.clip())
-                    : item.folderLabel() + "  •  " + clipMetaLine(item.clip()));
-                meta.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 10px;");
-                VBox box = new VBox(2, name, meta);
-                box.setMinWidth(0);
-                setGraphic(box);
-                setText(null);
-            }
+        if (track == null) return;
+        clipDialogs.showLoad(projectRoot, track, project::getPlayheadMs, () -> {
+            timelinePanel.refresh();
+            refreshExportPreviewAndMarkDirty();
         });
-        clipList.setPrefHeight(280);
-        clipList.setMinHeight(180);
-        clipList.setStyle("-fx-background-color: #14171d; -fx-control-inner-background: #14171d;");
-
-        Label selectionMeta = makeToolbarLabel("");
-        selectionMeta.setWrapText(true);
-        Label selectionProps = makeToolbarLabel("");
-        selectionProps.setWrapText(true);
-
-        TextField durationScaleField = new TextField("1.00");
-        durationScaleField.setStyle(STYLE_TEXT_FIELD);
-        durationScaleField.setPrefColumnCount(5);
-
-        ComboBox<String> applyModeBox = new ComboBox<>();
-        applyModeBox.getItems().setAll("Layer On Top", "Replace Range");
-        applyModeBox.setValue("Layer On Top");
-        applyModeBox.setStyle(STYLE_TEXT_FIELD);
-
-        CheckBox reverseClipCheck = new CheckBox("Reverse motion");
-        reverseClipCheck.setTooltip(new Tooltip("Apply the clip backwards without modifying the saved clip."));
-        reverseClipCheck.setStyle("-fx-text-fill: #d0d0d0;");
-
-        Runnable refreshClipFilter = () -> {
-            String query = filterField.getText() == null ? "" : filterField.getText().trim().toLowerCase(Locale.ROOT);
-            clipList.getItems().clear();
-            for (ClipLibraryEntry entry : entries) {
-                if (query.isBlank()
-                    || entry.displayName().toLowerCase(Locale.ROOT).contains(query)
-                    || entry.relativePath().toLowerCase(Locale.ROOT).contains(query)) {
-                    clipList.getItems().add(entry);
-                }
-            }
-            if (!clipList.getItems().isEmpty() && clipList.getSelectionModel().getSelectedItem() == null) {
-                clipList.getSelectionModel().select(0);
-            }
-        };
-        filterField.textProperty().addListener((obs, oldValue, newValue) -> refreshClipFilter.run());
-        refreshClipFilter.run();
-
-        clipList.getSelectionModel().selectedItemProperty().addListener((obs, oldValue, newValue) -> {
-            if (newValue == null || newValue.clip() == null) {
-                selectionMeta.setText("");
-                selectionProps.setText("");
-                return;
-            }
-            selectionMeta.setText("Target: " + track.getEntityName() + "  •  " + clipMetaLine(newValue.clip()));
-            selectionProps.setText("Channels: " + clipPropertySummary(newValue.clip()));
-        });
-
-        HBox options = new HBox(10,
-            new VBox(4, makeToolbarLabel("Scale"), durationScaleField),
-            new VBox(4, makeToolbarLabel("Apply Mode"), applyModeBox),
-            new VBox(4, makeToolbarLabel("Transform"), reverseClipCheck)
-        );
-        VBox preview = new VBox(6,
-            makeToolbarLabel("Clip Preview"),
-            selectionMeta,
-            selectionProps
-        );
-        preview.setStyle(STYLE_SIDEBAR_CARD);
-
-        VBox content = new VBox(10,
-            filterField,
-            clipList,
-            preview,
-            options
-        );
-        content.setPadding(new Insets(4, 4, 0, 4));
-
-        overlayDialog.showDialog(
-            "Load Clip",
-            "Apply a saved clip to '" + track.getEntityName() + "' at playhead.",
-            content,
-            ActionEditorDialogOverlay.ActionSpec.neutral("Cancel", overlayDialog::hideOverlay).defaultFocus(true),
-            ActionEditorDialogOverlay.ActionSpec.stayOpen("Apply", ActionEditorDialogOverlay.ButtonStyle.ACCENT, () -> {
-                ClipLibraryEntry selectedClip = clipList.getSelectionModel().getSelectedItem();
-                if (selectedClip == null || selectedClip.clip() == null) {
-                    clipList.requestFocus();
-                    return;
-                }
-                double scale;
-                try {
-                    scale = Math.max(0.05, Double.parseDouble(durationScaleField.getText().trim()));
-                } catch (Exception ex) {
-                    durationScaleField.requestFocus();
-                    return;
-                }
-                boolean replaceRange = "Replace Range".equals(applyModeBox.getValue());
-                try {
-                    AnimationClip clip = reverseClipCheck.isSelected()
-                        ? selectedClip.clip().reversed()
-                        : selectedClip.clip();
-                    applyClipToTrack(clip, track, project.getPlayheadMs(), scale, replaceRange);
-                    timelinePanel.refresh();
-                    refreshExportPreviewAndMarkDirty();
-                    overlayDialog.hideOverlay();
-                } catch (Exception ex) {
-                    errors.show("Clip Load Failed", "Could not apply clip '" + selectedClip.displayName() + "'", ex.getMessage());
-                }
-            })
-        );
-    }
-
-    private List<ClipLibraryEntry> scanClipLibrary() {
-        if (projectRoot == null || !projectRoot.isDirectory()) return List.of();
-        Path clipsRoot = projectRoot.toPath().resolve("config").resolve("puppeteer").resolve("clips").normalize();
-        if (!Files.isDirectory(clipsRoot)) return List.of();
-
-        List<ClipLibraryEntry> entries = new ArrayList<>();
-        try (var paths = Files.walk(clipsRoot)) {
-            paths.filter(Files::isRegularFile)
-                .filter(path -> path.getFileName().toString().endsWith(".clip"))
-                .forEach(path -> {
-                    try {
-                        AnimationClip clip = AnimationClip.loadFrom(path);
-                        String relative = clipsRoot.relativize(path).toString().replace('\\', '/');
-                        String folderLabel = "";
-                        int slash = relative.lastIndexOf('/');
-                        if (slash >= 0) {
-                            folderLabel = relative.substring(0, slash);
-                        }
-                        entries.add(new ClipLibraryEntry(path, relative, folderLabel, clip));
-                    } catch (Exception ignored) {
-                    }
-                });
-        } catch (IOException ignored) {
-            return List.of();
-        }
-        entries.sort((left, right) -> left.relativePath().compareToIgnoreCase(right.relativePath()));
-        return entries;
-    }
-
-    private static String clipMetaLine(AnimationClip clip) {
-        if (clip == null) return "Invalid clip";
-        return String.format(
-            "%.0fms  •  %d channel(s)  •  %d key(s)",
-            clip.getDurationMs(),
-            clip.getChannels().size(),
-            clip.getKeyframeCount()
-        );
-    }
-
-    private static String clipPropertySummary(AnimationClip clip) {
-        if (clip == null || clip.getChannels().isEmpty()) return "No animated channels";
-        List<String> labels = new ArrayList<>();
-        for (PropertyType property : clip.getChannels().keySet()) {
-            if (property != null) {
-                labels.add(property.getDisplayName());
-            }
-        }
-        return String.join(", ", labels);
-    }
-
-    private void applyClipToTrack(
-        AnimationClip clip,
-        EntityTrack track,
-        double insertTimeMs,
-        double durationScale,
-        boolean replaceRange
-    ) {
-        if (clip == null || track == null) return;
-        double scale = Math.max(0.05, durationScale);
-        if (replaceRange) {
-            double endTimeMs = insertTimeMs + clip.getDurationMs() * scale;
-            for (PropertyType property : clip.getChannels().keySet()) {
-                List<Keyframe> existing = new ArrayList<>(track.getKeyframes(property));
-                for (Keyframe keyframe : existing) {
-                    double time = keyframe.getTimeMs();
-                    if (time >= insertTimeMs - 0.001 && time <= endTimeMs + 0.001) {
-                        track.removeKeyframe(property, keyframe);
-                    }
-                }
-            }
-        }
-        clip.applyToTrack(track, insertTimeMs, scale);
-    }
-
-    private static Path resolveClipFile(Path clipsRoot, String rawPath) {
-        if (clipsRoot == null || rawPath == null) return null;
-        String normalized = sanitizeClipRelativePath(rawPath);
-        if (normalized.isBlank()) return null;
-        Path relative = Path.of(normalized).normalize();
-        if (relative.isAbsolute()) return null;
-        if (relative.startsWith("..")) return null;
-        Path file = clipsRoot.resolve(relative + ".clip").normalize();
-        return file.startsWith(clipsRoot) ? file : null;
-    }
-
-    private static String sanitizeClipRelativePath(String rawPath) {
-        String normalized = rawPath == null ? "" : rawPath.trim().replace('\\', '/');
-        while (normalized.startsWith("/")) normalized = normalized.substring(1);
-        while (normalized.endsWith("/")) normalized = normalized.substring(0, normalized.length() - 1);
-        if (normalized.endsWith(".clip")) {
-            normalized = normalized.substring(0, normalized.length() - 5);
-        }
-        return normalized.trim();
-    }
-
-    private static String stripClipExtension(String fileName) {
-        if (fileName == null) return "";
-        return fileName.endsWith(".clip")
-            ? fileName.substring(0, fileName.length() - 5)
-            : fileName;
     }
 
     private void placeEntityAtSlot(VnSlotHelper.Slot slot) {
