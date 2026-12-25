@@ -102,6 +102,8 @@ Check these before writing a private helper:
 - `com.jvn.core.config.ConfigDiagnostics`: wording of config file problems
 - `com.jvn.core.vn.LayerTargetNaming`: layer and group names shared by the renderer and editor
 - `com.jvn.fx.vn.VnColors`: parsing colors and font weights
+- `com.jvn.editor.ui.EditorFiles`: saving files so that an interrupted save keeps the old contents
+- `com.jvn.editor.ui.actioneditor.NumberFields`: parsing numbers typed into Puppeteer fields
 - In the editor: `ImageToolSupport`, `LayeredAssetNames`, `IconShapes`, `PuppeteerControls`
 
 Some similar-looking private helpers remain. Compare null, blank, NaN and diagnostic behavior before
@@ -128,3 +130,23 @@ replacing one.
 - Use topic branches such as `fix/...`, `feat/...`, `refactor/...` or `docs/...`.
 - Commit subjects look like `fix: keep timeline movement during expression fades`.
 - The working tree may hold unrelated work in progress. Don't revert it or include it in your commit.
+- Stage files by name. Never use `git add .` or `git add -A`.
+
+## Working in parallel
+
+Several Claude sessions may work on this repository at once.
+
+1. **Use your own worktree.** Make changes in a separate worktree, on a topic branch created from `stable`:
+   `git worktree add .claude/worktrees/<name> -b <branch> stable`. Never switch branches, stash, reset or
+   clean in a folder that another session uses.
+2. **Leave the main project folder to the user.** It stays on `stable` and is used only for merges, and only
+   when it is clean.
+3. **One session per area.** Before starting, run `git worktree list` and compare the other branches with
+   `stable`. If you need a file that another branch is changing, message that session first, or ask the
+   user if you can't. Only one session at a time works in a very large file.
+4. **Merge only with the user's approval,** one branch at a time. First bring the latest `stable` into your
+   branch and run the affected modules' tests there.
+5. **Clean up only what is yours.** Don't remove worktrees or branches that another session created.
+6. **Keep this file correct.** If your change makes it wrong, such as by splitting a class listed here,
+   update it in the same branch. If another session is already editing it, send that session the change
+   instead.
