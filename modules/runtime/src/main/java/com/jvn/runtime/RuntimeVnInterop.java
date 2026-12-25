@@ -39,6 +39,7 @@ import com.jvn.core.vn.VnErrorOverlay;
 import com.jvn.core.vn.VnExternalCommand;
 import com.jvn.core.vn.VnInterop;
 import com.jvn.core.vn.VnInteropResult;
+import com.jvn.core.vn.VnMusic;
 import com.jvn.core.vn.VnNode;
 import com.jvn.core.vn.VnScenario;
 import com.jvn.core.vn.VnScenarioLoader;
@@ -134,20 +135,13 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
         switch (normalized) {
           case "music":
           case "bgm":
-            audio.setBgmVolume(vol);
-            if (fadeInMs > 0.0) {
-              audio.crossfadeBgm(trackPath, Math.max(0L, Math.round(fadeInMs)), loop);
-            } else {
-              audio.playBgm(trackPath, loop);
-            }
+            vn.playMusic(new VnMusic(trackPath, loop, vol), Math.round(fadeInMs));
             break;
           case "voice":
-            audio.setVoiceVolume(vol);
-            audio.playVoice(trackPath);
+            audio.playVoice(trackPath, vol);
             break;
           default:
-            audio.setSfxVolume(vol);
-            audio.playSfx(trackPath);
+            audio.playSfx(trackPath, vol);
             break;
         }
       }
@@ -163,7 +157,7 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
         switch (normalized) {
           case "music":
           case "bgm":
-            audio.stopBgm();
+            vn.stopMusic();
             break;
           case "voice":
             audio.stopVoice();
@@ -173,6 +167,7 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
             audio.stopSfx();
             break;
           default:
+            vn.stopMusic();
             audio.stopAllAudio();
             break;
         }
@@ -657,7 +652,7 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
         if (msg != null) vnScene.getState().showHudMessage(String.valueOf(msg), 1500);
       });
       js.registerCall("pop", props -> engine.scenes().pop());
-      new JesVnBridge(engine).attach(js);
+      new JesVnBridge(engine, vnScene.getAudioFacade(), vnScene.getState().getSettings()).attach(js);
       java.util.function.Consumer<java.util.Map<String,Object>> doReturn = props -> {
         if (engine.scenes().peek() != js) return;
         // Set variables if provided
@@ -857,6 +852,7 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
     vn.getState().setSourceScriptName(script);
     if (current.getAudioFacade() != null) vn.setAudioFacade(current.getAudioFacade());
     vn.getState().setVariables(current.getState().getVariables());
+    vn.getState().setMusic(current.getState().getMusic());
     // carry settings
     copySettings(current.getState().getSettings(), vn.getState().getSettings());
     vn.setInterop(this);

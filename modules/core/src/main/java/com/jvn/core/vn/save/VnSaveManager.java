@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.jvn.core.vn.CharacterPosition;
+import com.jvn.core.vn.VnMusic;
 import com.jvn.core.vn.VnSettings;
 import com.jvn.core.vn.VnState;
 import com.jvn.core.vn.VnStoragePaths;
@@ -86,6 +87,12 @@ public class VnSaveManager {
     saveData.setScriptName(state.getSourceScriptName());
     saveData.setCurrentNodeIndex(state.getCurrentNodeIndex());
     saveData.setCurrentBackgroundId(state.getCurrentBackgroundId());
+    VnMusic music = state.getMusic();
+    if (music != null) {
+      saveData.setMusicTrack(music.trackId());
+      saveData.setMusicLoop(music.loop());
+      saveData.setMusicVolume(music.volume());
+    }
     saveData.setVariables(new java.util.HashMap<>(state.getVariables()));
     saveData.setReadNodes(state.getReadNodes());
     saveData.setCallStack(state.getCallStackSnapshot());
@@ -391,6 +398,8 @@ public class VnSaveManager {
     state.setCurrentNodeIndex(saveData.getCurrentNodeIndex());
     state.restoreRetainedDialogue();
     state.setCurrentBackgroundId(saveData.getCurrentBackgroundId());
+    state.setMusic(saveData.getMusicTrack() == null ? null
+        : new VnMusic(saveData.getMusicTrack(), saveData.isMusicLoop(), (float) saveData.getMusicVolume()));
     state.setVariables(saveData.getVariables());
     state.setReadNodes(saveData.getReadNodes());
     state.setCallStack(saveData.getCallStack());

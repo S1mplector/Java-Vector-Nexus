@@ -10,6 +10,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.ToDoubleFunction;
 
+import org.jspecify.annotations.Nullable;
+
 import com.jvn.core.animation.Easing;
 import com.jvn.core.animation.TimelineData;
 import com.jvn.core.animation.TimelineRunner;
@@ -39,6 +41,7 @@ public class VnState {
   public int getFocusedChoiceIndex() { return focusedChoiceIndex; }
   public void setFocusedChoiceIndex(int index) { focusedChoiceIndex = index; }
   private String currentBackgroundId;
+  private @Nullable VnMusic music;
   private String previousBackgroundId;
   private final Map<CharacterPosition, CharacterSlot> visibleCharacters;
   private final Map<String, DetachedCharacterSlot> detachedCharacters;
@@ -196,6 +199,11 @@ public class VnState {
     this.previousBackgroundId = this.currentBackgroundId;
     this.currentBackgroundId = id;
   }
+
+  /** The music the story started or stopped, or null while it has done neither. */
+  public @Nullable VnMusic getMusic() { return music; }
+  public void setMusic(@Nullable VnMusic music) { this.music = music; }
+
   public String getPreviousBackgroundId() { return previousBackgroundId; }
 
   public Map<CharacterPosition, CharacterSlot> getVisibleCharacters() {

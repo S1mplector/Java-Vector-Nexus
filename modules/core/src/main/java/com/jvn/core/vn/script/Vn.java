@@ -1,5 +1,6 @@
 package com.jvn.core.vn.script;
 
+import com.jvn.core.vn.VnMusic;
 import com.jvn.core.vn.VnScene;
 import com.jvn.core.vn.VnState;
 
@@ -165,21 +166,15 @@ public final class Vn {
   // --- Audio ---
 
   public static void playBgm(String trackId) {
-    if (scene().getAudioFacade() != null) {
-      scene().getAudioFacade().playBgm(trackId, true);
-    }
+    playBgm(trackId, true);
   }
 
   public static void playBgm(String trackId, boolean loop) {
-    if (scene().getAudioFacade() != null) {
-      scene().getAudioFacade().playBgm(trackId, loop);
-    }
+    scene().playMusic(new VnMusic(trackId, loop, 1f), 0);
   }
 
   public static void stopBgm() {
-    if (scene().getAudioFacade() != null) {
-      scene().getAudioFacade().stopBgm();
-    }
+    scene().stopMusic();
   }
 
   public static void playSfx(String trackId) {

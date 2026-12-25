@@ -44,6 +44,9 @@ public final class VnSaveSerializer {
     private static final String KEY_GLOBAL_POSITION_CHARACTERS = "globalPositionCharacters";
     private static final String KEY_CHARACTER_DEFINED_POSITIONS = "characterDefinedPositions";
     private static final String KEY_SCRIPT_NAME = "scriptName";
+    private static final String KEY_MUSIC_TRACK = "musicTrack";
+    private static final String KEY_MUSIC_LOOP = "musicLoop";
+    private static final String KEY_MUSIC_VOLUME = "musicVolume";
     private static final String KEY_RPG_STATE_SERIALIZED = "rpgStateSerialized";
 
     private VnSaveSerializer() {}
@@ -63,6 +66,9 @@ public final class VnSaveSerializer {
         appendStringField(sb, KEY_SCRIPT_NAME, data.getScriptName());
         appendField(sb, KEY_NODE_INDEX, data.getCurrentNodeIndex(), false);
         appendStringField(sb, KEY_BACKGROUND_ID, data.getCurrentBackgroundId());
+        appendStringField(sb, KEY_MUSIC_TRACK, data.getMusicTrack());
+        appendField(sb, KEY_MUSIC_LOOP, data.isMusicLoop(), false);
+        appendField(sb, KEY_MUSIC_VOLUME, data.getMusicVolume(), false);
         
         // Variables (as JSON object)
         sb.append("  \"").append(KEY_VARIABLES).append("\": ");
@@ -138,6 +144,11 @@ public final class VnSaveSerializer {
         }
         if (map.containsKey(KEY_BACKGROUND_ID)) {
             data.setCurrentBackgroundId((String) map.get(KEY_BACKGROUND_ID));
+        }
+        data.setMusicTrack((String) map.get(KEY_MUSIC_TRACK));
+        data.setMusicLoop(Boolean.TRUE.equals(map.get(KEY_MUSIC_LOOP)));
+        if (map.get(KEY_MUSIC_VOLUME) instanceof Number volume) {
+            data.setMusicVolume(volume.doubleValue());
         }
         if (map.containsKey(KEY_VARIABLES)) {
             @SuppressWarnings("unchecked")

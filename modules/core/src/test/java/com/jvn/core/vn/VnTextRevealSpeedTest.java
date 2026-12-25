@@ -34,6 +34,30 @@ class VnTextRevealSpeedTest {
     assertTrue(scene.getState().isWaitingForInput());
   }
 
+  @ParameterizedTest
+  @CsvSource({
+      "{speed=0.5}abcdefghij{/speed}, 20, 400",
+      "{speed=2}abcdefghij{/speed}, 20, 100",
+      "abcde{speed=0.5}fghij{/speed}, 20, 300",
+      "abcde{delay=500}fghij, 20, 700",
+      "{delay=500}abcdefghij, 0, 500",
+      "{speed=0}abcdefghij{/speed}, 20, 200",
+      "{speed=-1}abcdefghij{/speed}, 20, 200",
+      "{speed=oops}{delay=-9}abcdefghij, 20, 200",
+      "{SPEED=0.5}abcdefghij, 20, 400",
+  })
+  void speedAndDelayTagsChangeTheRevealTime(String text, int msPerCharacter, long ideal) {
+    for (int frameMs : new int[] {5, 16}) {
+      VnScene scene = scene(text, msPerCharacter);
+      long elapsed = 0;
+      while (scene.getState().getTextRevealProgress() < 10 && elapsed < 60_000) {
+        scene.update(frameMs);
+        elapsed += frameMs;
+      }
+      assertTrue(elapsed >= ideal && elapsed < ideal + frameMs, "expected about " + ideal + " but was " + elapsed);
+    }
+  }
+
   private static VnScene scene(String text, int msPerCharacter) {
     VnScene scene = new VnScene(new VnScenarioBuilder("reveal").dialogue("N", text).end().build());
     scene.getState().getSettings().setTextSpeed(msPerCharacter);

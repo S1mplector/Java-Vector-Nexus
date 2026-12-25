@@ -219,7 +219,7 @@ timeline {
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `volume` | 1.0 | Playback volume (0–1) |
+| `volume` | 1.0 | The cue's own volume (0–1), multiplied by the player's volume setting |
 | `loop` | `bgm` value | Loop playback |
 | `bgm` | false | Treat as background music |
 | `channel` | auto | `"sound"` or `"music"` (auto-detected from `bgm`) |

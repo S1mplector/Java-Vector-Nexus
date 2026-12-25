@@ -41,6 +41,7 @@ public class JesScene2D extends Scene2DBase {
   private final Map<String, Double> scriptVars = new HashMap<>();
   private final Map<String, Consumer<Map<String,Object>>> callHandlers = new HashMap<>();
   private final Map<String, double[]> spawnPositions = new HashMap<>();
+  private final Map<String, double[]> bodySpawnPositions = new HashMap<>();
   private boolean paused = false;
 
   private List<JesAst.TimelineAction> timeline = new ArrayList<>();
@@ -48,6 +49,7 @@ public class JesScene2D extends Scene2DBase {
   private double tlElapsedMs = 0;
   private final Map<Integer, ActionRuntime> actionState = new HashMap<>();
   private BiConsumer<String, Map<String,Object>> actionHandler;
+  private BiConsumer<String, Map<String,Object>> audioHandler;
 
   private String playerName;
   private double gridW = 16.0;
@@ -156,6 +158,7 @@ public class JesScene2D extends Scene2DBase {
     if (name == null || name.isBlank() || body == null) return;
     physicsInfos.put(body, new PhysicsInfo(name, onTrigger));
     bodyByName.put(name, body);
+    bodySpawnPositions.put(name, new double[]{ body.getX(), body.getY() });
     world.setSensorListener(this::handleSensorTrigger);
   }
 
@@ -258,6 +261,23 @@ public class JesScene2D extends Scene2DBase {
   }
   public void registerCall(String name, Consumer<Map<String,Object>> handler) { if (name != null && !name.isBlank() && handler != null) callHandlers.put(name, handler); }
   public void setActionHandler(BiConsumer<String, Map<String,Object>> handler) { this.actionHandler = handler; }
+
+  /**
+   * Plays the {@code playAudio} and {@code stopAudio} actions of timelines. The game connects its audio here. An
+   * action handler, when there is one, gets these actions instead.
+   */
+  public void setAudioHandler(BiConsumer<String, Map<String,Object>> handler) { this.audioHandler = handler; }
+
+  private void runAudioAction(String name, Map<String,Object> props) {
+    BiConsumer<String, Map<String,Object>> handler = actionHandler != null ? actionHandler : audioHandler;
+    if (handler == null) return;
+    try {
+      handler.accept(name, props);
+    } catch (Exception e) {
+      // reason: a failing callback must not stop the timeline
+      log.warn("JesScene2D: the handler of {} threw an exception", name, e);
+    }
+  }
   public void invokeCall(String name, Map<String,Object> props) {
     if (name == null || name.isBlank()) return;
     Map<String,Object> actualProps = (props == null) ? new HashMap<>() : new HashMap<>(props);
@@ -611,21 +631,11 @@ public class JesScene2D extends Scene2DBase {
         return true;
       }
       case "playAudio" -> {
-        if (actionHandler != null) {
-          try { actionHandler.accept("playAudio", a.props); } catch (Exception ignored) {
-            // reason: user-registered callback must not crash the animation loop
-            log.warn("JesScene2D: playAudio action handler threw an exception", ignored);
-          }
-        }
+        runAudioAction("playAudio", a.props);
         return true;
       }
       case "stopAudio" -> {
-        if (actionHandler != null) {
-          try { actionHandler.accept("stopAudio", a.props); } catch (Exception ignored) {
-            // reason: user-registered callback must not crash the animation loop
-            log.warn("JesScene2D: stopAudio action handler threw an exception", ignored);
-          }
-        }
+        runAudioAction("stopAudio", a.props);
         return true;
       }
       case "cameraFollow" -> {
@@ -937,21 +947,11 @@ public class JesScene2D extends Scene2DBase {
         tlIndex++; tlElapsedMs = 0;
       }
       case "playAudio" -> {
-        if (actionHandler != null) {
-          try { actionHandler.accept("playAudio", a.props); } catch (Exception ignored) {
-            // reason: user-registered callback must not crash the animation loop
-            log.warn("JesScene2D: playAudio sequential handler threw an exception", ignored);
-          }
-        }
+        runAudioAction("playAudio", a.props);
         tlIndex++; tlElapsedMs = 0;
       }
       case "stopAudio" -> {
-        if (actionHandler != null) {
-          try { actionHandler.accept("stopAudio", a.props); } catch (Exception ignored) {
-            // reason: user-registered callback must not crash the animation loop
-            log.warn("JesScene2D: stopAudio sequential handler threw an exception", ignored);
-          }
-        }
+        runAudioAction("stopAudio", a.props);
         tlIndex++; tlElapsedMs = 0;
       }
       case "cameraFollow" -> {
@@ -1211,11 +1211,11 @@ public class JesScene2D extends Scene2DBase {
     Stats s = statsByEntity.get(playerName);
     if (s != null && s.getSpeed() > 0) maxSpeed = s.getSpeed();
     if (maxSpeed <= 0) maxSpeed = 80.0;
-    heroVx += dirX * heroAccel * dt;
-    heroVy += dirY * heroAccel * dt;
-    // apply drag
-    heroVx -= heroVx * heroDrag * dt;
-    heroVy -= heroVy * heroDrag * dt;
+    // Drag slows only the movement that no key asks for, so that it can't hold the hero below its speed.
+    double along = Math.max(0, heroVx * dirX + heroVy * dirY);
+    double keep = Math.max(0, 1 - heroDrag * dt);
+    heroVx = along * dirX + (heroVx - along * dirX) * keep + dirX * heroAccel * dt;
+    heroVy = along * dirY + (heroVy - along * dirY) * keep + dirY * heroAccel * dt;
     double vLen = Math.hypot(heroVx, heroVy);
     if (vLen > maxSpeed) {
       heroVx = (heroVx / vLen) * maxSpeed;
@@ -1934,7 +1934,8 @@ public class JesScene2D extends Scene2DBase {
       }
       if (bodyByName.containsKey(name)) {
         RigidBody2D b = bodyByName.get(name);
-        if (spawn != null && spawn.length >= 2) b.setPosition(spawn[0], spawn[1]);
+        double[] bodySpawn = bodySpawnPositions.get(name);
+        b.setPosition(bodySpawn[0], bodySpawn[1]);
         b.setVelocity(0, 0);
       }
     }

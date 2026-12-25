@@ -147,6 +147,10 @@ replacing one.
   `target`. The game's side is `RuntimeVnInterop.onEventCue`; the preview must match it.
 - **In the timeline code read by `TimelineDataParser`, only `wait` moves the time on.** Actions without a `wait`
   between them start together. In a JES scene, `JesScene2D` runs them one after another.
+- **To start or stop music in a story,** use `VnScene.playMusic` and `stopMusic`, not the `AudioFacade`. They
+  remember the track, so that a save can bring it back, and end a running fade-out.
+- **`JesScene2D.setActionHandler` replaces registered calls for key bindings.** Give a scene a more specific handler,
+  such as `setAudioHandler`, instead of setting it in the game.
 - **Before moving code out of `PuppeteerWindow`,** write tests that go through the window and pass them on the
   old code. `PuppeteerCueDialogsFxTest` shows how to drive its dialogs through `overlayDialog`.
 - **Failing tests for a class that no longer exists** come from stale compiled files. Run
@@ -158,6 +162,7 @@ replacing one.
   highlighting, VS Code fixtures where relevant, and updates to `docs/scripting/spec`.
 - **Saved data:** bump the schema version and migrate old data when a format changes. Tests must never
   use the real user home directory.
+- **Keywords:** compare with `toLowerCase(Locale.ROOT)`. Without it, words containing "i" break on Turkish computers.
 - **Numbers in files:** write and parse them independently of the computer's locale, always with a decimal
   point.
 - **Errors:** don't swallow failures, especially ones that can lose work. Log with SLF4J.

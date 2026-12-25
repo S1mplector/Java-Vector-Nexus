@@ -906,7 +906,7 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
         else a.resumeBgm();
         break;
       case "stop":
-        handleAudioStop(toks, a);
+        handleAudioStop(toks, scene, a);
         break;
       case "volume":
       case "vol":
@@ -922,7 +922,7 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
         break;
       case "bgm_stop":
       case "stop_bgm":
-        a.stopBgm();
+        scene.stopMusic();
         break;
       case "sfx_stop":
       case "stop_sfx":
@@ -935,7 +935,7 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
       case "stop_all":
       case "all_stop":
       case "audio_stop_all":
-        a.stopAllAudio();
+        stopAllAudio(scene, a);
         break;
       case "seek":
         if (toks.length >= 2) {
@@ -947,18 +947,23 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
         }
         break;
       case "crossfade":
-        handleAudioCrossfade(toks, a);
+        handleAudioCrossfade(toks, scene);
         break;
     }
   }
 
-  private void handleAudioStop(String[] toks, AudioFacade audio) {
+  private static void stopAllAudio(VnScene scene, AudioFacade audio) {
+    scene.getState().setMusic(VnMusic.SILENCE);
+    audio.stopAllAudio();
+  }
+
+  private void handleAudioStop(String[] toks, VnScene scene, AudioFacade audio) {
     String channel = toks.length >= 2 ? normalizeAudioChannel(toks[1]) : "all";
     switch (channel) {
-      case "bgm" -> audio.stopBgm();
+      case "bgm" -> scene.stopMusic();
       case "sfx" -> audio.stopSfx();
       case "voice" -> audio.stopVoice();
-      default -> audio.stopAllAudio();
+      default -> stopAllAudio(scene, audio);
     }
   }
 
@@ -1007,8 +1012,8 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
     }
   }
 
-  private void handleAudioCrossfade(String[] toks, AudioFacade audio) {
-    if (toks == null || toks.length < 3 || audio == null) return;
+  private void handleAudioCrossfade(String[] toks, VnScene scene) {
+    if (toks == null || toks.length < 3) return;
 
     String track = null;
     Long durationMs = null;
@@ -1055,7 +1060,7 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
     }
 
     if (track == null || durationMs == null || durationMs < 0L) return;
-    audio.crossfadeBgm(track, durationMs, loop == null || loop);
+    scene.playMusic(new VnMusic(track, loop == null || loop, 1f), durationMs);
   }
 
   private String normalizeAudioChannel(String token) {
