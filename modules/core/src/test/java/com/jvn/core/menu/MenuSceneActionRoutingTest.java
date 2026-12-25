@@ -344,4 +344,22 @@ class MenuSceneActionRoutingTest {
             null, null, null, null, null, null, null))
     );
   }
+
+  @Test
+  void saveActionInMenusAboveTheStoryOpensTheSaveMenu() throws Exception {
+    MenuProfile profile = profileWith(
+        settingsScreenWith(new MenuActionSpec(MenuActionType.SAVE_MENU, null)),
+        loadScreenWith(new MenuActionSpec(MenuActionType.SAVE_MENU, null)),
+        saveScreenWith(new MenuActionSpec(MenuActionType.SAVE_MENU, null))
+    );
+    Engine engine = new Engine(ApplicationConfig.builder().build());
+    VnSaveManager saveManager = new VnSaveManager(Files.createTempDirectory("jvn-pause-save").toString());
+    engine.scenes().push(new VnScene(DemoScenario.createSimpleDemo()));
+
+    SettingsScene pauseMenu = new SettingsScene(engine, saveManager, "demo.vns", new VnSettings(), null, null, profile);
+    engine.scenes().push(pauseMenu);
+    pauseMenu.toggleCurrent();
+
+    assertInstanceOf(SaveMenuScene.class, engine.scenes().peek());
+  }
 }
