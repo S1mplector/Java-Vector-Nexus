@@ -320,7 +320,7 @@ public class PuppeteerWindow extends Stage {
                 File target = chooser.showSaveDialog(this);
                 if (target == null) return;
                 PuppeteerPersistenceCoordinator.backupExistingTimelineFile(target.toPath());
-                java.nio.file.Files.writeString(target.toPath(), code);
+                com.jvn.editor.ui.EditorFiles.write(target.toPath(), code);
                 statusBar.setText("Exported " + target.getName() + " · includes editable timeline and scene metadata");
             } else {
                 EditorDialogs.copyToClipboard(code);
@@ -12325,7 +12325,7 @@ public class PuppeteerWindow extends Stage {
             Files.createDirectories(dir);
             Path file = dir.resolve(name + ".jes");
             PuppeteerPersistenceCoordinator.backupExistingTimelineFile(file);
-            Files.writeString(file, jesCode);
+            com.jvn.editor.ui.EditorFiles.write(file, jesCode);
             return true;
         } catch (IOException ex) {
             errors.showSaveFailed("timeline '" + name + "'", ex.getMessage());

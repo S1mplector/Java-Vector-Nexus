@@ -1,9 +1,9 @@
 package com.jvn.editor.ui.actioneditor;
 
+import com.jvn.core.io.PropertiesFiles;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -199,9 +199,7 @@ public final class PuppeteerWorkspacePrefs {
             Properties props = new Properties();
             props.putAll(entries);
             props.setProperty(RECENT_KEY, formatRecent());
-            try (OutputStream out = Files.newOutputStream(file)) {
-                props.store(out, "Puppeteer workspace preferences");
-            }
+            PropertiesFiles.store(file, props, "Puppeteer workspace preferences");
             return true;
         } catch (IOException ex) {
             return false;

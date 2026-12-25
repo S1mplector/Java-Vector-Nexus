@@ -1615,7 +1615,7 @@ Explorer without relying on operating-system desktop integration."""));
     if (!(fileObj instanceof File file) || !(edObj instanceof TextEditorSession editor)) return false;
     String text = editor.getText();
     try {
-      Files.writeString(file.toPath(), text);
+      EditorFiles.write(file.toPath(), text);
       tab.getProperties().put("savedContent", text);
       tab.getProperties().put("dirty", Boolean.FALSE);
       markTabClean(tab);
