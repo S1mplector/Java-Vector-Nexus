@@ -2,6 +2,7 @@ package com.jvn.fx.scene2d;
 
 import com.jvn.core.scene2d.Blitter2D;
 import com.jvn.core.scene2d.RenderTarget2D;
+import java.io.File;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.image.WritableImage;
@@ -18,7 +19,7 @@ final class FxRenderTarget2D implements RenderTarget2D {
   private boolean snapshotDirty = true;
   private WritableImage cachedSnapshot;
 
-  FxRenderTarget2D(double width, double height, double pixelScale) {
+  FxRenderTarget2D(double width, double height, double pixelScale, File projectRoot) {
     validateDimensions(width, height, pixelScale);
     this.width = width;
     this.height = height;
@@ -26,6 +27,7 @@ final class FxRenderTarget2D implements RenderTarget2D {
     this.canvas = new Canvas(Math.ceil(width * pixelScale), Math.ceil(height * pixelScale));
     this.canvas.getGraphicsContext2D().scale(pixelScale, pixelScale);
     this.blitter = new FxBlitter2D(canvas.getGraphicsContext2D());
+    this.blitter.setProjectRoot(projectRoot);
     this.blitter.setViewport(width, height);
     this.blitter.attachRenderTarget(this);
   }

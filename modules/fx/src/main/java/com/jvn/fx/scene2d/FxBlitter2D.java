@@ -514,7 +514,7 @@ public class FxBlitter2D implements Blitter2D {
 
   @Override
   public RenderTarget2D createRenderTarget(double width, double height, double pixelScale) {
-    return new FxRenderTarget2D(width, height, pixelScale);
+    return new FxRenderTarget2D(width, height, pixelScale, projectRoot);
   }
 
   @Override

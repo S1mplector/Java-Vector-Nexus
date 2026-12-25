@@ -263,6 +263,7 @@ public class FxLauncher extends Application {
     }
     this.phoneRenderer.setProjectRoot(runtimeProjectRoot);
     this.blitter2D = new FxBlitter2D(gc);
+    this.blitter2D.setProjectRoot(runtimeProjectRoot);
     this.rendererRegistry = createRendererRegistry();
     this.actionMap = loadActionBindings();
     this.hotReloadTracker = ProjectHotReloadTracker.create(runtimeProjectRoot);
