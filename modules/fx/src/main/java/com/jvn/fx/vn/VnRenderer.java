@@ -491,7 +491,7 @@ public class VnRenderer {
     }
 
     // Apply transition effect if active
-    if (state.getActiveTransition() != null) {
+    if (state.getActiveTransition() != null && !movesBetweenBackgrounds(transition, state, scenario)) {
       transitions.renderOverlay(state, width, height);
     }
 
@@ -611,6 +611,19 @@ public class VnRenderer {
   }
 
   /** Chooses the dialogue line rendered over the current non-dialogue action. */
+  /** Slides and wipes between two backgrounds are complete without the black panel used for one background. */
+  private static boolean movesBetweenBackgrounds(VnTransition transition, VnState state, VnScenario scenario) {
+    if (transition == null) return false;
+    return switch (transition.getType()) {
+      case SLIDE_LEFT, SLIDE_RIGHT, WIPE -> {
+        VnBackground previous = scenario.getBackground(state.getPreviousBackgroundIdDuringTransition());
+        VnBackground current = scenario.getBackground(state.getCurrentBackgroundId());
+        yield previous != null && current != null && previous != current;
+      }
+      default -> false;
+    };
+  }
+
   static DialogueLine displayedDialogue(VnState state) {
     if (state == null) return null;
     VnNode currentNode = state.getCurrentNode();

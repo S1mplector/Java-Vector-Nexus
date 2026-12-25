@@ -46,6 +46,8 @@ final class VnTransitionRenderer {
     if (cur != null) {
       double p = Math.max(0, Math.min(1, progress));
       double wipeW = width * p;
+      // JavaFX ignores an empty clip, which would show the whole new scene.
+      if (wipeW < 1) return;
       gc.save();
       gc.beginPath();
       gc.rect(0, 0, wipeW, height);

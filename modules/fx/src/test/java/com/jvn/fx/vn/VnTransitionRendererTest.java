@@ -32,16 +32,50 @@ class VnTransitionRendererTest {
 
   @Test
   void irisInOpensOnTheNewScene() throws Exception {
-    PixelReader frame = irisFrame(TransitionType.IRIS_IN);
+    PixelReader frame = frame(TransitionType.IRIS_IN, "b");
     assertEquals(Color.BLUE, frame.getColor(W / 2, H / 2));
     assertEquals(Color.BLACK, frame.getColor(1, 1));
   }
 
   @Test
   void irisOutClosesOnTheOldScene() throws Exception {
-    PixelReader frame = irisFrame(TransitionType.IRIS_OUT);
+    PixelReader frame = frame(TransitionType.IRIS_OUT, "b");
     assertEquals(Color.RED, frame.getColor(W / 2, H / 2));
     assertEquals(Color.BLACK, frame.getColor(1, 1));
+  }
+
+  @Test
+  void slidesAndWipesShowBothScenesWithoutABlackPanel() throws Exception {
+    PixelReader left = frame(TransitionType.SLIDE_LEFT, "b");
+    assertEquals(Color.RED, left.getColor(1, 1));
+    assertEquals(Color.BLUE, left.getColor(W - 2, 1));
+    PixelReader right = frame(TransitionType.SLIDE_RIGHT, "b");
+    assertEquals(Color.BLUE, right.getColor(1, 1));
+    assertEquals(Color.RED, right.getColor(W - 2, 1));
+    PixelReader wipe = frame(TransitionType.WIPE, "b");
+    assertEquals(Color.BLUE, wipe.getColor(1, 1));
+    assertEquals(Color.RED, wipe.getColor(W - 2, 1));
+  }
+
+  @Test
+  void wipeStartsOnTheOldScene() throws Exception {
+    for (float progress : new float[] {0f, 0.001f, 0.01f}) {
+      PixelReader frame = FxToolkit.runFx(() -> {
+        Map<String, Image> images = Map.of("old", solid(Color.RED), "new", solid(Color.BLUE));
+        Canvas canvas = new Canvas(W, H);
+        new VnTransitionRenderer(canvas.getGraphicsContext2D(), images::get).renderWipe(
+            new VnBackground("a", "old"), new VnBackground("b", "new"), progress, W, H, "SansSerif");
+        return canvas.snapshot(null, null).getPixelReader();
+      });
+      assertEquals(Color.RED, frame.getColor(W / 2, H / 2), "at " + progress);
+    }
+  }
+
+  @Test
+  void wipeWithoutABackgroundChangeKeepsTheBlackPanel() throws Exception {
+    PixelReader frame = frame(TransitionType.WIPE, "a");
+    assertEquals(Color.BLACK, frame.getColor(1, 1));
+    assertEquals(Color.RED, frame.getColor(W - 2, 1));
   }
 
   @Test
@@ -73,8 +107,8 @@ class VnTransitionRendererTest {
     });
   }
 
-  /** Renders whole frames, because the old bug erased what was drawn before the transition. */
-  private PixelReader irisFrame(TransitionType type) throws Exception {
+  /** Renders a whole frame early in a change from red to the target background. */
+  private PixelReader frame(TransitionType type, String target) throws Exception {
     writeImage("red.png", 0xffff0000);
     writeImage("blue.png", 0xff0000ff);
     VnScenario scenario = new VnScenarioBuilder("iris")
@@ -92,7 +126,7 @@ class VnTransitionRendererTest {
     waitForBackground(renderer, canvas, state, scenario, "b", Color.BLUE);
     waitForBackground(renderer, canvas, state, scenario, "a", Color.RED);
     state.setActiveTransition(VnTransition.builder(type).durationMs(1000).build());
-    state.setCurrentBackgroundId("b");
+    state.setCurrentBackgroundId(target);
     while (state.getTransitionProgress() < 0.2f) Thread.sleep(10);
     state.pauseVisualClock();
     return FxToolkit.runFx(() -> {
