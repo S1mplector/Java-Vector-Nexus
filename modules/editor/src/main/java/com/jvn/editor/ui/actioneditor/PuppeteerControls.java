@@ -105,4 +105,17 @@ final class PuppeteerControls {
         button.setStyle("-fx-text-fill: #d7d7d7; -fx-font-size: 11px;");
         return button;
     }
+
+    static Region spacer(double width) {
+        Region r = new Region();
+        r.setMinWidth(width);
+        r.setPrefWidth(width);
+        return r;
+    }
+
+    static Label sectionLabel(String text) {
+        Label label = new Label(text);
+        label.setStyle("-fx-text-fill: #c0c0c0; -fx-font-size: 10px; -fx-font-weight: bold;");
+        return label;
+    }
 }

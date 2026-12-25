@@ -71,6 +71,9 @@ delegates to the classes below.
 | JES export / import (must round-trip) | `CodeExporter` / `CodeImporter` |
 | Preview / timeline / keyframe panels | `AnimationPreview` / `TimelinePanel` / `KeyframeEditor` |
 | Reusable clips | `AnimationClipLibrary`, `PuppeteerClipDialogs` |
+| Audio cue / event cue dialogs | `PuppeteerAudioCueDialog` / `PuppeteerEventCueDialog` |
+| Expression keyframe dialog | `PuppeteerExpressionKeyframeDialog` |
+| Recording to GIF or PNG | `PuppeteerRecordDialog` (dialog), `PuppeteerPreviewRecorder` (capture) |
 | Error messages | `PuppeteerErrorType`, `PuppeteerErrorDialog` |
 | Drafts / rigs on disk | `PuppeteerDraftStore` / `PuppeteerRigStore` |
 | Window wiring and everything else | `PuppeteerWindow` |
@@ -83,7 +86,7 @@ delegates to the classes below.
 Don't read these whole. Search for the method or field, then read around it, and search for its other
 uses before changing shared state.
 
-- `PuppeteerWindow` (about 13,000 lines)
+- `PuppeteerWindow` (about 12,000 lines)
 - `EditorApp`, `ImageTintToolView`, `JvnHub` (over 8,000 each)
 - `LayeredImageVisualizerView`, `AnimationPreview` (over 4,000 each)
 - the root `build.gradle.kts` (over 3,000)

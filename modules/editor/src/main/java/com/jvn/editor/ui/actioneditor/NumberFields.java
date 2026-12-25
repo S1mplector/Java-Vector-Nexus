@@ -17,4 +17,14 @@ final class NumberFields {
         }
         return Double.parseDouble(trimmed);
     }
+
+    /** Returns the number, or the fallback when the text is not one. Neither can be below zero. */
+    static double parseNonNegativeOr(String raw, double fallback) {
+        if (raw == null || raw.isBlank()) return Math.max(0.0, fallback);
+        try {
+            return Math.max(0.0, parse(raw.trim()));
+        } catch (NumberFormatException ex) {
+            return Math.max(0.0, fallback);
+        }
+    }
 }

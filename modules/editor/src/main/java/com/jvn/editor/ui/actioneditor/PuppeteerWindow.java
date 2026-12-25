@@ -8,7 +8,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.EnumMap;
@@ -63,22 +62,17 @@ import javafx.scene.control.ContextMenu;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
-import javafx.scene.control.ListView;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.OverrunStyle;
-import javafx.scene.control.ProgressBar;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SeparatorMenuItem;
-import javafx.scene.control.Spinner;
-import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
-import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.ToggleButton;
@@ -101,10 +95,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.media.Media;
-import javafx.scene.media.MediaPlayer;
 import javafx.scene.shape.Rectangle;
-import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import javafx.util.Duration;
@@ -361,7 +352,6 @@ public class PuppeteerWindow extends Stage {
     private CompositionGuideOverlay compositionGuideOverlay;
     private Button btnPreviewFullscreen;
     private Button btnPreviewBack;
-    private MediaPlayer audioPreviewPlayer;
     private Label lblSidebarSelectionTarget;
     private Label lblSidebarSelectionScope;
     private Label lblSidebarSelectionProperty;
@@ -434,6 +424,13 @@ public class PuppeteerWindow extends Stage {
     private CameraInteractionState activeCameraInteraction;
     public final ActionEditorDialogOverlay overlayDialog = new ActionEditorDialogOverlay();
     private final PuppeteerErrorDialog errors = new PuppeteerErrorDialog(overlayDialog);
+    private final PuppeteerAudioCueDialog audioCueDialog = new PuppeteerAudioCueDialog(overlayDialog, message -> {
+        if (statusBar != null) statusBar.setText(message);
+    });
+    private final PuppeteerEventCueDialog eventCueDialog = new PuppeteerEventCueDialog(overlayDialog);
+    private final PuppeteerRecordDialog recordDialog = new PuppeteerRecordDialog(overlayDialog);
+    private final PuppeteerExpressionKeyframeDialog expressionKeyframeDialog =
+        new PuppeteerExpressionKeyframeDialog(overlayDialog);
     private final PuppeteerClipDialogs clipDialogs = new PuppeteerClipDialogs(overlayDialog, errors);
     private final Map<String, String> launchCharacterImagePaths = new LinkedHashMap<>();
     private final Map<String, List<PuppeteerLauncherPanel.CharacterLayerEntry>> launchCharacterPresetLayers = new LinkedHashMap<>();
@@ -523,7 +520,6 @@ public class PuppeteerWindow extends Stage {
 
     private record GroupPivotAdjustment(double x, double y, boolean translate) {}
 
-    private record ExpressionLayerSpec(String layerId, String path) {}
     private record ExpressionLayerCandidate(String name, com.jvn.core.scene2d.Sprite2D sprite) {}
 
     public PuppeteerWindow() {
@@ -7573,342 +7569,22 @@ public class PuppeteerWindow extends Stage {
     }
 
     public void showRecordGifDialog() {
-        if (previewRecorder == null || projectRoot == null) {
-            overlayDialog.showDialog(
-                "Record Preview as GIF",
-                "Recording requires a saved project (no project root is set).",
-                null,
-                ActionEditorDialogOverlay.ActionSpec.accent("Close", overlayDialog::hideOverlay));
-            return;
-        }
-        if (previewRecorder.isActive()) {
-            overlayDialog.showDialog(
-                "Record Preview as GIF",
-                "A recording is already in progress.",
-                null,
-                ActionEditorDialogOverlay.ActionSpec.accent("OK", overlayDialog::hideOverlay));
-            return;
-        }
-
-        double durationMs = Math.max(100.0, project.getTotalDurationMs());
-        double loopStart = project.hasLoopRegion() ? project.getLoopStartMs() : 0.0;
-        double loopEnd = project.hasLoopRegion() ? project.getLoopEndMs() : durationMs;
-
-        String defaultBaseName = (tfTimelineName != null && !tfTimelineName.getText().isBlank())
-            ? tfTimelineName.getText().trim()
-            : "preview";
-        File defaultDir = projectRoot.toPath().resolve("exports").resolve("puppeteer").toFile();
-
-        TextField tfBaseName = new TextField(defaultBaseName);
-        tfBaseName.setPrefColumnCount(20);
-        TextField tfOutputDir = new TextField(defaultDir.getAbsolutePath());
-        tfOutputDir.setPrefColumnCount(28);
-        Button btnBrowse = new Button("Browse...");
-        btnBrowse.setStyle(STYLE_BTN_DARK);
-        btnBrowse.setOnAction(ev -> {
-            DirectoryChooser chooser = new DirectoryChooser();
-            chooser.setTitle("Choose recording output directory");
-            File current = new File(tfOutputDir.getText().trim());
-            File initial = current.isDirectory() ? current
-                : (current.getParentFile() != null && current.getParentFile().isDirectory()
-                    ? current.getParentFile()
-                    : projectRoot);
-            if (initial != null && initial.isDirectory()) chooser.setInitialDirectory(initial);
-            File picked = chooser.showDialog(this);
-            if (picked != null) tfOutputDir.setText(picked.getAbsolutePath());
-        });
-
-        TextField tfStart = new TextField(String.valueOf((long) loopStart));
-        tfStart.setPrefColumnCount(7);
-        TextField tfEnd = new TextField(String.valueOf((long) loopEnd));
-        tfEnd.setPrefColumnCount(7);
-        Spinner<Integer> spFps = new Spinner<>();
-        spFps.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(1, 60, 24));
-        spFps.setEditable(true);
-        spFps.setPrefWidth(90);
-        CheckBox cbGif = new CheckBox("Animated GIF");
-        cbGif.setSelected(true);
-        CheckBox cbPng = new CheckBox("PNG sequence");
-        cbPng.setSelected(false);
-
-        // Resolution controls — default to canvas dimensions, lock aspect by default.
-        javafx.scene.canvas.Canvas previewCanvas = animationPreview.getPreviewCanvas();
-        int nativeW = previewCanvas != null ? Math.max(1, (int) Math.round(previewCanvas.getWidth())) : 1280;
-        int nativeH = previewCanvas != null ? Math.max(1, (int) Math.round(previewCanvas.getHeight())) : 720;
-        double aspectRatio = nativeH == 0 ? 1.0 : (double) nativeW / nativeH;
-
-        Spinner<Integer> spWidth = new Spinner<>();
-        spWidth.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(16, 4096, nativeW, 16));
-        spWidth.setEditable(true);
-        spWidth.setPrefWidth(120);
-
-        Spinner<Integer> spHeight = new Spinner<>();
-        spHeight.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(16, 4096, nativeH, 16));
-        spHeight.setEditable(true);
-        spHeight.setPrefWidth(120);
-
-        CheckBox cbLockAspect = new CheckBox("Lock aspect");
-        cbLockAspect.setSelected(true);
-
-        Button btnResetRes = new Button("Native");
-        btnResetRes.setStyle(STYLE_BTN_DARK);
-        btnResetRes.setTooltip(new Tooltip("Reset to native preview size (" + nativeW + " x " + nativeH + ")"));
-        btnResetRes.setOnAction(ev -> {
-            spWidth.getValueFactory().setValue(nativeW);
-            spHeight.getValueFactory().setValue(nativeH);
-        });
-
-        // Lock aspect ratio: editing one side updates the other.
-        final boolean[] aspectGuard = {false};
-        spWidth.valueProperty().addListener((obs, oldV, newV) -> {
-            if (!cbLockAspect.isSelected() || aspectGuard[0] || newV == null) return;
-            aspectGuard[0] = true;
-            try {
-                int derivedH = Math.max(16, Math.min(4096, (int) Math.round(newV / aspectRatio)));
-                spHeight.getValueFactory().setValue(derivedH);
-            } finally {
-                aspectGuard[0] = false;
-            }
-        });
-        spHeight.valueProperty().addListener((obs, oldV, newV) -> {
-            if (!cbLockAspect.isSelected() || aspectGuard[0] || newV == null) return;
-            aspectGuard[0] = true;
-            try {
-                int derivedW = Math.max(16, Math.min(4096, (int) Math.round(newV * aspectRatio)));
-                spWidth.getValueFactory().setValue(derivedW);
-            } finally {
-                aspectGuard[0] = false;
-            }
-        });
-
-        ProgressBar progress = new ProgressBar(0.0);
-        progress.setPrefWidth(420);
-        progress.setMaxWidth(Double.MAX_VALUE);
-        progress.setVisible(false);
-        progress.setManaged(false);
-
-        Label lblStatus = new Label("Captures the preview canvas frame-by-frame using the chosen FPS.");
-        lblStatus.setWrapText(true);
-        lblStatus.setStyle("-fx-text-fill: #989898; -fx-font-size: 11px;");
-
-        HBox baseRow = new HBox(8, tfBaseName);
-        HBox.setHgrow(tfBaseName, Priority.ALWAYS);
-        tfBaseName.setMaxWidth(Double.MAX_VALUE);
-
-        HBox outputRow = new HBox(6, tfOutputDir, btnBrowse);
-        HBox.setHgrow(tfOutputDir, Priority.ALWAYS);
-        tfOutputDir.setMaxWidth(Double.MAX_VALUE);
-
-        HBox rangeRow = new HBox(6,
-            new Label("Start"), tfStart,
-            spacer(8),
-            new Label("End"), tfEnd);
-        rangeRow.setAlignment(Pos.CENTER_LEFT);
-
-        HBox fpsRow = new HBox(6,
-            new Label("FPS"), spFps,
-            spacer(12),
-            cbGif, cbPng);
-        fpsRow.setAlignment(Pos.CENTER_LEFT);
-
-        HBox resolutionRow = new HBox(6,
-            new Label("Width"), spWidth,
-            new Label("\u00d7"), spHeight,
-            spacer(8),
-            cbLockAspect,
-            spacer(8),
-            btnResetRes);
-        resolutionRow.setAlignment(Pos.CENTER_LEFT);
-
-        Label headerBaseName = sectionLabel("Base name");
-        Label headerOutputDir = sectionLabel("Output directory");
-        Label headerRange = sectionLabel("Time range (ms)");
-        Label headerFps = sectionLabel("Playback");
-        Label headerResolution = sectionLabel("Resolution");
-
-        VBox content = new VBox(6,
-            headerBaseName, baseRow,
-            headerOutputDir, outputRow,
-            headerRange, rangeRow,
-            headerFps, fpsRow,
-            headerResolution, resolutionRow,
-            progress, lblStatus);
-        content.setFillWidth(true);
-        content.setSpacing(6);
-        content.getStyleClass().add("puppeteer-record-form");
-
-        // Holders so callbacks can mutate state.
-        final Runnable[] showInitialActions = {null};
-        final Runnable[] showRecordingActions = {null};
-        final Runnable[] showFinishedActions = {null};
-        // Captured at record-start so the post-export Reveal button can target it
-        // even after the user typed something else into the directory field afterwards.
-        final File[] lastOutputDir = {null};
-        final java.util.concurrent.atomic.AtomicReference<java.util.function.Consumer<String>> showErrorAction =
-            new java.util.concurrent.atomic.AtomicReference<>();
-
-        Runnable beginRecording = () -> {
-            double startMs;
-            double endMs;
-            try {
-                startMs = NumberFields.parse(tfStart.getText().trim());
-                endMs = NumberFields.parse(tfEnd.getText().trim());
-            } catch (NumberFormatException ex) {
-                lblStatus.setText("Start and End must be numeric milliseconds.");
-                showInitialActions[0].run();
-                return;
-            }
-            if (endMs <= startMs) {
-                lblStatus.setText("End must be greater than Start.");
-                showInitialActions[0].run();
-                return;
-            }
-            String baseName = tfBaseName.getText().trim();
-            if (baseName.isEmpty()) {
-                lblStatus.setText("Choose a base name for the output files.");
-                showInitialActions[0].run();
-                return;
-            }
-            String dirPath = tfOutputDir.getText().trim();
-            if (dirPath.isEmpty()) {
-                lblStatus.setText("Choose an output directory.");
-                showInitialActions[0].run();
-                return;
-            }
-            File outputDir = new File(dirPath);
-            if (!cbGif.isSelected() && !cbPng.isSelected()) {
-                lblStatus.setText("Enable at least one output format (GIF or PNG sequence).");
-                showInitialActions[0].run();
-                return;
-            }
-            int fps = spFps.getValue() != null ? spFps.getValue() : 24;
-            int outW = spWidth.getValue() != null ? spWidth.getValue() : nativeW;
-            int outH = spHeight.getValue() != null ? spHeight.getValue() : nativeH;
-            PuppeteerPreviewRecorder.Spec spec = new PuppeteerPreviewRecorder.Spec(
-                outputDir, baseName, startMs, endMs, fps,
-                cbPng.isSelected(), cbGif.isSelected(),
-                outW, outH);
-
-            if (project.isPlaying()) pause();
-
-            // Snapshot the output folder so the finished-state Reveal action survives
-            // the user editing the directory field after recording completes.
-            lastOutputDir[0] = outputDir;
-
-            tfBaseName.setDisable(true);
-            tfOutputDir.setDisable(true);
-            btnBrowse.setDisable(true);
-            tfStart.setDisable(true);
-            tfEnd.setDisable(true);
-            spFps.setDisable(true);
-            cbGif.setDisable(true);
-            cbPng.setDisable(true);
-            spWidth.setDisable(true);
-            spHeight.setDisable(true);
-            cbLockAspect.setDisable(true);
-            btnResetRes.setDisable(true);
-
-            progress.setVisible(true);
-            progress.setManaged(true);
-            progress.setProgress(0.0);
-            lblStatus.setText("Recording " + spec.frameCount() + " frames at " + fps + " fps...");
-            showRecordingActions[0].run();
-
-            previewRecorder.record(spec, new PuppeteerPreviewRecorder.Hooks() {
+        String timelineName = tfTimelineName != null ? tfTimelineName.getText() : "";
+        recordDialog.show(this, projectRoot, previewRecorder, project, timelineName,
+            animationPreview.getPreviewCanvas(), new PuppeteerRecordDialog.Playback() {
                 @Override
-                public void seekAndRender(double timeMs) {
+                public void pause() {
+                    PuppeteerWindow.this.pause();
+                }
+
+                @Override
+                public void showFrame(double timeMs) {
                     project.setPlayheadMs(timeMs);
                     timelinePanel.refresh();
                     updateTimeLabel();
                     updatePreview();
                 }
-                @Override
-                public void onProgress(double normalizedProgress) {
-                    progress.setProgress(normalizedProgress);
-                }
-                @Override
-                public void onFinished(PuppeteerPreviewRecorder.Result result) {
-                    if (result.success()) {
-                        StringBuilder sb = new StringBuilder("Recording complete:\n");
-                        for (File f : result.outputs()) {
-                            sb.append("• ").append(f.getAbsolutePath()).append('\n');
-                        }
-                        lblStatus.setText(sb.toString().trim());
-                        showFinishedActions[0].run();
-                    } else {
-                        showErrorAction.get().accept(result.error());
-                    }
-                }
             });
-        };
-
-        showInitialActions[0] = () -> overlayDialog.showDialog(
-            "Record Preview as GIF",
-            "Capture the preview canvas frame-by-frame to PNG and/or animated GIF.",
-            content,
-            ActionEditorDialogOverlay.ActionSpec.neutral("Cancel", () -> {
-                if (previewRecorder.isActive()) previewRecorder.cancel();
-            }),
-            ActionEditorDialogOverlay.ActionSpec.stayOpen("Start Recording",
-                ActionEditorDialogOverlay.ButtonStyle.ACCENT, beginRecording));
-
-        showRecordingActions[0] = () -> overlayDialog.showDialog(
-            "Recording Puppeteer Preview",
-            "Recording is in progress. Stay on this dialog to monitor progress.",
-            content,
-            ActionEditorDialogOverlay.ActionSpec.danger("Cancel Recording", () -> {
-                if (previewRecorder.isActive()) previewRecorder.cancel();
-            }));
-
-        showFinishedActions[0] = () -> overlayDialog.showDialog(
-            "Recording Complete",
-            "Files were written to disk.",
-            content,
-            ActionEditorDialogOverlay.ActionSpec.accent("Reveal in Folder", () -> {
-                File dir = lastOutputDir[0];
-                if (dir == null || !dir.isDirectory()) {
-                    lblStatus.setText("Output folder is no longer available.");
-                    return;
-                }
-                if (!com.jvn.editor.ui.EditorPathExplorer.show(this, dir)) {
-                    lblStatus.setText("Could not reveal folder: " + dir.getAbsolutePath());
-                }
-            }),
-            ActionEditorDialogOverlay.ActionSpec.neutral("Close", overlayDialog::hideOverlay));
-
-        showErrorAction.set(errorMessage -> {
-            lblStatus.setText("Recording failed: " + errorMessage);
-            tfBaseName.setDisable(false);
-            tfOutputDir.setDisable(false);
-            btnBrowse.setDisable(false);
-            tfStart.setDisable(false);
-            tfEnd.setDisable(false);
-            spFps.setDisable(false);
-            cbGif.setDisable(false);
-            cbPng.setDisable(false);
-            spWidth.setDisable(false);
-            spHeight.setDisable(false);
-            cbLockAspect.setDisable(false);
-            btnResetRes.setDisable(false);
-            progress.setVisible(false);
-            progress.setManaged(false);
-            showInitialActions[0].run();
-        });
-
-        showInitialActions[0].run();
-    }
-
-    private static Region spacer(double width) {
-        Region r = new Region();
-        r.setMinWidth(width);
-        r.setPrefWidth(width);
-        return r;
-    }
-
-    private static Label sectionLabel(String text) {
-        Label label = new Label(text);
-        label.setStyle("-fx-text-fill: #c0c0c0; -fx-font-size: 10px; -fx-font-weight: bold;");
-        return label;
     }
 
     private void promptDraftRestoreIfNeeded() {
@@ -10622,861 +10298,70 @@ public class PuppeteerWindow extends Stage {
     }
 
     public void showAddAudioCueDialog() {
-        TextField tfPath = new TextField();
-        tfPath.setPromptText("assets/audio/music/softbreeze.mp3");
-        tfPath.setStyle(STYLE_TEXT_FIELD);
-
-        List<PuppeteerAudioLibrary.AudioEntry> libraryEntries = new ArrayList<>(PuppeteerAudioLibrary.scan(projectRoot));
-        TextField tfLibraryFilter = new TextField();
-        tfLibraryFilter.setPromptText("Filter project audio...");
-        tfLibraryFilter.setStyle(STYLE_TEXT_FIELD);
-
-        ListView<PuppeteerAudioLibrary.AudioEntry> libraryList = new ListView<>();
-        libraryList.setCellFactory(list -> new javafx.scene.control.ListCell<>() {
-            @Override
-            protected void updateItem(PuppeteerAudioLibrary.AudioEntry item, boolean empty) {
-                super.updateItem(item, empty);
-                setText(empty || item == null ? null : item.relativePath());
-            }
-        });
-        libraryList.setPrefHeight(180);
-        libraryList.setMinHeight(120);
-        libraryList.setStyle("-fx-background-color: #14171d; -fx-control-inner-background: #14171d;");
-
-        Label libraryMeta = makeToolbarLabel("");
-        refreshAudioLibraryList(libraryList, libraryEntries, tfLibraryFilter.getText());
-        libraryMeta.setText(libraryEntries.isEmpty()
-            ? "No project audio found yet. Use Browse or Import to seed the library."
-            : libraryEntries.size() + " project audio files");
-        tfLibraryFilter.textProperty().addListener((obs, oldValue, newValue) ->
-            refreshAudioLibraryList(libraryList, libraryEntries, newValue)
-        );
-        libraryList.getSelectionModel().selectedItemProperty().addListener((obs, oldValue, newValue) -> {
-            if (newValue != null) {
-                tfPath.setText(newValue.relativePath());
-            }
-        });
-        libraryList.setOnMouseClicked(event -> {
-            if (event.getClickCount() == 2 && libraryList.getSelectionModel().getSelectedItem() != null) {
-                tfPath.setText(libraryList.getSelectionModel().getSelectedItem().relativePath());
-                playAudioPreview(tfPath.getText());
-                event.consume();
-            }
-        });
-
-        Button btnBrowseAudio = new Button("Browse...");
-        btnBrowseAudio.setStyle(STYLE_BTN_DARK);
-        btnBrowseAudio.setOnAction(e -> {
-            FileChooser chooser = new FileChooser();
-            chooser.setTitle("Choose Audio Cue");
-            chooser.getExtensionFilters().setAll(
-                new FileChooser.ExtensionFilter("Audio", "*.ogg", "*.wav", "*.mp3", "*.m4a", "*.aac", "*.flac", "*.opus"),
-                new FileChooser.ExtensionFilter("All Files", "*.*"));
-            if (projectRoot != null && projectRoot.isDirectory()) {
-                chooser.setInitialDirectory(projectRoot);
-            }
-            File selected = chooser.showOpenDialog(this);
-            if (selected == null) return;
-            if (projectRoot != null && projectRoot.isDirectory()) {
-                Path rootPath = projectRoot.toPath().toAbsolutePath().normalize();
-                Path selectedPath = selected.toPath().toAbsolutePath().normalize();
-                if (selectedPath.startsWith(rootPath)) {
-                    tfPath.setText(rootPath.relativize(selectedPath).toString().replace('\\', '/'));
-                    return;
-                }
-            }
-            tfPath.setText(selected.getAbsolutePath().replace('\\', '/'));
-        });
-
-        Button btnImportAudio = new Button("Import...");
-        btnImportAudio.setStyle(STYLE_BTN_DARK);
-        btnImportAudio.setOnAction(e -> {
-            FileChooser chooser = new FileChooser();
-            chooser.setTitle("Import Audio Into Project");
-            chooser.getExtensionFilters().setAll(
-                new FileChooser.ExtensionFilter("Audio", "*.ogg", "*.wav", "*.mp3", "*.m4a", "*.aac", "*.flac", "*.opus"),
-                new FileChooser.ExtensionFilter("All Files", "*.*"));
-            File initialDir = projectRoot != null && projectRoot.isDirectory()
-                ? new File(projectRoot, PuppeteerAudioLibrary.IMPORT_RELATIVE_DIR)
-                : null;
-            if (initialDir != null && initialDir.isDirectory()) {
-                chooser.setInitialDirectory(initialDir);
-            } else if (projectRoot != null && projectRoot.isDirectory()) {
-                chooser.setInitialDirectory(projectRoot);
-            }
-            File selected = chooser.showOpenDialog(this);
-            if (selected == null) return;
-            if (projectRoot == null || !projectRoot.isDirectory()) {
-                tfPath.setText(selected.getAbsolutePath().replace('\\', '/'));
-                return;
-            }
-            try {
-                Path importDir = projectRoot.toPath().resolve(PuppeteerAudioLibrary.IMPORT_RELATIVE_DIR);
-                Files.createDirectories(importDir);
-                Path target = PuppeteerAudioLibrary.resolveUniqueImportTarget(importDir, selected.getName());
-                Files.copy(selected.toPath(), target, StandardCopyOption.REPLACE_EXISTING);
-                String relativePath = projectRoot.toPath().toAbsolutePath().normalize()
-                    .relativize(target.toAbsolutePath().normalize())
-                    .toString()
-                    .replace('\\', '/');
-                tfPath.setText(relativePath);
-                libraryEntries.clear();
-                libraryEntries.addAll(PuppeteerAudioLibrary.scan(projectRoot));
-                refreshAudioLibraryList(libraryList, libraryEntries, tfLibraryFilter.getText());
-                libraryMeta.setText(libraryEntries.size() + " project audio files");
-            } catch (IOException ex) {
-                statusBar.setText("Audio import failed: " + ex.getMessage());
-            }
-        });
-
-        Button btnPreviewAudio = new Button("Preview");
-        btnPreviewAudio.setStyle(STYLE_BTN_DARK);
-        btnPreviewAudio.setOnAction(e -> playAudioPreview(tfPath.getText()));
-
-        Button btnStopAudio = new Button("Stop");
-        btnStopAudio.setStyle(STYLE_BTN_DARK);
-        btnStopAudio.setOnAction(e -> stopAudioPreview());
-
-        HBox pathRow = new HBox(8, tfPath, btnBrowseAudio, btnImportAudio);
-        HBox.setHgrow(tfPath, Priority.ALWAYS);
-        pathRow.setAlignment(Pos.CENTER_LEFT);
-
-        ToggleGroup channelGroup = new ToggleGroup();
-        RadioButton rbMusic = buildChannelButton("music", channelGroup, true);
-        RadioButton rbSound = buildChannelButton("sound", channelGroup, false);
-        RadioButton rbVoice = buildChannelButton("voice", channelGroup, false);
-
-        javafx.scene.control.Slider volume = new javafx.scene.control.Slider(0.0, 1.0, 1.0);
-        volume.setBlockIncrement(0.05);
-        volume.setMajorTickUnit(0.25);
-        volume.setMinorTickCount(4);
-        volume.setShowTickMarks(false);
-        volume.setShowTickLabels(false);
-
-        Label volumeLabel = new Label("1.00");
-        volumeLabel.setStyle("-fx-text-fill: #a0a0a0; -fx-font-size: 11px;");
-        volume.valueProperty().addListener((obs, ov, nv) -> volumeLabel.setText(String.format(Locale.ROOT, "%.2f", nv.doubleValue())));
-
-        javafx.scene.layout.GridPane grid = new javafx.scene.layout.GridPane();
-        grid.setHgap(8);
-        grid.setVgap(8);
-        grid.setPadding(new Insets(8, 8, 4, 8));
-        Label lPath = makeToolbarLabel("Path");
-        Label lChannel = makeToolbarLabel("Channel");
-        Label lVolume = makeToolbarLabel("Volume");
-        grid.add(lPath, 0, 0);
-        grid.add(pathRow, 1, 0);
-        grid.add(lChannel, 0, 1);
-        grid.add(new HBox(8, rbMusic, rbSound, rbVoice), 1, 1);
-        grid.add(lVolume, 0, 2);
-        grid.add(new HBox(8, volume, volumeLabel), 1, 2);
-
-        Label libraryTitle = makeToolbarLabel("Project Audio");
-        HBox libraryActions = new HBox(8, btnPreviewAudio, btnStopAudio, libraryMeta);
-        libraryActions.setAlignment(Pos.CENTER_LEFT);
-        VBox libraryBox = new VBox(8, libraryTitle, tfLibraryFilter, libraryList, libraryActions);
-        libraryBox.setPadding(new Insets(0, 8, 8, 8));
-        overlayDialog.showDialog(
-            "Add Audio Cue",
-            "Create an audio trigger at playhead " + String.format(Locale.ROOT, "%.0fms", project.getPlayheadMs()),
-            new VBox(8, grid, libraryBox),
-            ActionEditorDialogOverlay.ActionSpec.neutral("Cancel", () -> {
-                stopAudioPreview();
-                overlayDialog.hideOverlay();
-            }).defaultFocus(true),
-            ActionEditorDialogOverlay.ActionSpec.stayOpen("Add Cue", ActionEditorDialogOverlay.ButtonStyle.ACCENT, () -> {
-            String path = tfPath.getText() != null ? tfPath.getText().trim() : "";
-                if (path.isBlank()) {
-                    tfPath.requestFocus();
-                    return;
-                }
-                RadioButton selectedChannel = (RadioButton) channelGroup.getSelectedToggle();
-                String channel = selectedChannel != null ? selectedChannel.getText() : "music";
-                AudioCue cue = new AudioCue(project.getPlayheadMs(), path, channel);
-            cue.setVolume(volume.getValue());
-            project.addAudioCue(cue);
+        audioCueDialog.show(this, projectRoot, project, () -> {
             timelinePanel.refresh();
             refreshExportPreviewAndMarkDirty();
-                stopAudioPreview();
-                overlayDialog.hideOverlay();
-            })
-        );
+        });
     }
 
     private void showExpressionKeyframeDialog() {
         showExpressionKeyframeDialog(null, null);
     }
 
-    private void showExpressionKeyframeDialog(String presetTarget, String presetExpression) {
-        String initialTarget = (presetTarget != null && !presetTarget.isBlank())
+    void showExpressionKeyframeDialog(String presetTarget, String presetExpression) {
+        String target = (presetTarget != null && !presetTarget.isBlank())
             ? presetTarget
             : inferExpressionTargetFromSelection();
-        ComboBox<String> cbTarget = new ComboBox<>();
-        cbTarget.setEditable(true);
-        styleExpressionKeyframeCombo(cbTarget);
-        cbTarget.getItems().setAll(expressionTargetSuggestions());
-        cbTarget.setValue(initialTarget);
-        cbTarget.setPromptText("character / entity");
+        expressionKeyframeDialog.show(project, target, presetExpression, expressionCatalog(), (addedTarget, expression) -> {
+            timelinePanel.refresh();
+            clearExpressionPreview();
+            if (expressionPreviewPanel != null) expressionPreviewPanel.setPreviewingState(null);
+            animationPreview.setExpressionPreviewIndicator(addedTarget, expression, false);
+            updatePreview();
+            refreshExportPreviewAndMarkDirty();
+        });
+    }
 
-        ComboBox<String> cbExpression = new ComboBox<>();
-        cbExpression.setEditable(true);
-        styleExpressionKeyframeCombo(cbExpression);
-        cbExpression.getItems().setAll(expressionSuggestionsForTarget(initialTarget));
-        String initialExpression = (presetExpression != null && !presetExpression.isBlank()
-            && expressionSuggestionsForTarget(initialTarget).contains(presetExpression))
-            ? presetExpression
-            : preferredExpressionForTarget(initialTarget);
-        cbExpression.setValue(initialExpression);
-        cbExpression.setPromptText("expression");
-
-        TextField tfTime = new TextField(String.format(Locale.ROOT, "%.0f", project.getPlayheadMs()));
-        tfTime.setPromptText("ms");
-        tfTime.getStyleClass().add("expression-keyframe-text-field");
-
-        TextField tfPath = new TextField();
-        tfPath.setPromptText("optional path override");
-        tfPath.getStyleClass().add("expression-keyframe-text-field");
-
-        CheckBox cbEmbedResolved = new CheckBox("Embed resolved sprite path / layers");
-        cbEmbedResolved.setSelected(true);
-        cbEmbedResolved.getStyleClass().add("expression-keyframe-check");
-
-        Label lblResolved = new Label();
-        lblResolved.setWrapText(true);
-        lblResolved.getStyleClass().add("expression-keyframe-resolved");
-
-        TextArea taDslPreview = new TextArea();
-        taDslPreview.setEditable(false);
-        taDslPreview.setFocusTraversable(false);
-        taDslPreview.setPrefRowCount(5);
-        taDslPreview.setWrapText(true);
-        taDslPreview.getStyleClass().add("expression-keyframe-preview");
-
-        Runnable refreshResolved = () -> {
-            String target = editableComboText(cbTarget);
-            String expression = editableComboText(cbExpression);
-            List<ExpressionLayerSpec> layers = resolveExpressionLayerSpecs(target, expression, Map.of());
-            String path = firstNonBlank(tfPath.getText(), resolveRawCueAssetPath(target, expression));
-            if (!layers.isEmpty()) {
-                setExpressionResolutionState(lblResolved, true);
-                String layerNames = String.join(", ", layers.stream()
-                    .map(ExpressionLayerSpec::layerId)
-                    .filter(name -> name != null && !name.isBlank())
-                    .toList());
-                lblResolved.setText(layers.size() + " layered sprite entries resolved"
-                    + (layerNames.isBlank() ? "" : ": " + layerNames));
-            } else if (path != null && !path.isBlank()) {
-                setExpressionResolutionState(lblResolved, true);
-                lblResolved.setText("Sprite path resolved: " + path);
-            } else {
-                setExpressionResolutionState(lblResolved, false);
-                lblResolved.setText("No mapping found; the expression name will still export for VN runtime playback.");
+    private PuppeteerExpressionKeyframeDialog.ExpressionCatalog expressionCatalog() {
+        return new PuppeteerExpressionKeyframeDialog.ExpressionCatalog() {
+            @Override
+            public List<String> targets() {
+                return expressionTargetSuggestions();
             }
-            double previewTime = parseNonNegativeDoubleOr(tfTime.getText(), project.getPlayheadMs());
-            Map<String, String> payload = buildExpressionCuePayload(
-                target,
-                expression,
-                tfPath.getText(),
-                cbEmbedResolved.isSelected());
-            taDslPreview.setText(new EditorEventCue(previewTime, "expression", payload).getDslPreview());
+
+            @Override
+            public List<String> expressions(String target) {
+                return expressionSuggestionsForTarget(target);
+            }
+
+            @Override
+            public String preferredExpression(String target) {
+                return preferredExpressionForTarget(target);
+            }
+
+            @Override
+            public List<ExpressionLayerSpec> layers(String target, String expression) {
+                return resolveExpressionLayerSpecs(target, expression, Map.of());
+            }
+
+            @Override
+            public String path(String target, String expression) {
+                return resolveRawCueAssetPath(target, expression);
+            }
+
+            @Override
+            public void addTo(String type, Map<String, String> payload, String target, String expression, String path) {
+                enrichExpressionPayload(type, payload, target, expression, path);
+            }
         };
-
-        cbTarget.valueProperty().addListener((obs, oldValue, newValue) -> {
-            List<String> expressions = expressionSuggestionsForTarget(newValue);
-            cbExpression.getItems().setAll(expressions);
-            if (cbExpression.getValue() == null || cbExpression.getValue().isBlank()
-                || !expressions.contains(cbExpression.getValue())) {
-                cbExpression.setValue(preferredExpressionForTarget(newValue));
-            }
-            refreshResolved.run();
-        });
-        cbExpression.valueProperty().addListener((obs, oldValue, newValue) -> refreshResolved.run());
-        cbTarget.getEditor().textProperty().addListener((obs, oldValue, newValue) -> refreshResolved.run());
-        cbExpression.getEditor().textProperty().addListener((obs, oldValue, newValue) -> refreshResolved.run());
-        tfPath.textProperty().addListener((obs, oldValue, newValue) -> refreshResolved.run());
-        tfTime.textProperty().addListener((obs, oldValue, newValue) -> refreshResolved.run());
-        cbEmbedResolved.selectedProperty().addListener((obs, oldValue, newValue) -> refreshResolved.run());
-        refreshResolved.run();
-
-        VBox targetField = expressionKeyframeField("Character target", cbTarget);
-        VBox expressionField = expressionKeyframeField("Expression preset", cbExpression);
-        HBox selectorRow = new HBox(12, targetField, expressionField);
-        HBox.setHgrow(targetField, Priority.ALWAYS);
-        HBox.setHgrow(expressionField, Priority.ALWAYS);
-
-        VBox timeField = expressionKeyframeField("Timeline position (ms)", tfTime);
-        timeField.setMinWidth(150);
-        timeField.setPrefWidth(150);
-        timeField.setMaxWidth(150);
-        VBox pathField = expressionKeyframeField("Sprite path override", tfPath);
-        HBox detailsRow = new HBox(12, timeField, pathField);
-        HBox.setHgrow(pathField, Priority.ALWAYS);
-
-        VBox form = new VBox(12, selectorRow, detailsRow, cbEmbedResolved);
-        form.getStyleClass().add("expression-keyframe-form");
-
-        Label previewTitle = new Label("Timeline payload");
-        previewTitle.getStyleClass().add("expression-keyframe-section-title");
-        Label previewHint = new Label("Generated automatically");
-        previewHint.getStyleClass().add("expression-keyframe-section-hint");
-        Region previewSpacer = new Region();
-        HBox.setHgrow(previewSpacer, Priority.ALWAYS);
-        HBox previewHeader = new HBox(8, previewTitle, previewSpacer, previewHint);
-        previewHeader.setAlignment(Pos.CENTER_LEFT);
-
-        VBox previewCard = new VBox(8, previewHeader, taDslPreview);
-        previewCard.getStyleClass().add("expression-keyframe-preview-card");
-        VBox.setVgrow(taDslPreview, Priority.ALWAYS);
-
-        VBox body = new VBox(12, form, lblResolved, previewCard);
-        body.getStyleClass().add("expression-keyframe-dialog");
-
-        overlayDialog.showCompactDialog(
-            "Expression Keyframe",
-            "Choose a character preset and place the expression change on the timeline.",
-            body,
-            ActionEditorDialogOverlay.ActionSpec.neutral("Cancel", overlayDialog::hideOverlay),
-            ActionEditorDialogOverlay.ActionSpec.stayOpen("Add Keyframe", ActionEditorDialogOverlay.ButtonStyle.ACCENT, () -> {
-                double timeMs;
-                try {
-                    timeMs = Math.max(0.0, NumberFields.parse(tfTime.getText().trim()));
-                } catch (NumberFormatException ex) {
-                    tfTime.requestFocus();
-                    return;
-                }
-                String target = editableComboText(cbTarget);
-                String expression = editableComboText(cbExpression);
-                if (target.isBlank()) {
-                    cbTarget.requestFocus();
-                    return;
-                }
-                if (expression.isBlank()) {
-                    cbExpression.requestFocus();
-                    return;
-                }
-                String directPath = tfPath.getText() == null ? "" : tfPath.getText().trim();
-                Map<String, String> payload = buildExpressionCuePayload(
-                    target,
-                    expression,
-                    directPath,
-                    cbEmbedResolved.isSelected());
-                project.addEditorEventCue(new EditorEventCue(timeMs, "expression", payload));
-                timelinePanel.refresh();
-                clearExpressionPreview();
-                if (expressionPreviewPanel != null) expressionPreviewPanel.setPreviewingState(null);
-                animationPreview.setExpressionPreviewIndicator(target, expression, false);
-                updatePreview();
-                refreshExportPreviewAndMarkDirty();
-                overlayDialog.hideOverlay();
-            })
-        );
-    }
-
-    private static void styleExpressionKeyframeCombo(ComboBox<String> combo) {
-        combo.getStyleClass().add("expression-keyframe-combo");
-        combo.setMaxWidth(Double.MAX_VALUE);
-        combo.setVisibleRowCount(8);
-        combo.setCellFactory(list -> {
-            if (!list.getStyleClass().contains("expression-keyframe-popup-list")) {
-                list.getStyleClass().add("expression-keyframe-popup-list");
-            }
-            return new ListCell<>() {
-                {
-                    getStyleClass().add("expression-keyframe-popup-cell");
-                }
-
-                @Override
-                protected void updateItem(String item, boolean empty) {
-                    super.updateItem(item, empty);
-                    setText(empty || item == null ? null : item);
-                }
-            };
-        });
-    }
-
-    private static void setExpressionResolutionState(Label label, boolean resolved) {
-        label.getStyleClass().removeAll(
-            "expression-keyframe-resolved-success",
-            "expression-keyframe-resolved-warning");
-        label.getStyleClass().add(resolved
-            ? "expression-keyframe-resolved-success"
-            : "expression-keyframe-resolved-warning");
-    }
-
-    private static VBox expressionKeyframeField(String labelText, Region control) {
-        Label label = new Label(labelText);
-        label.getStyleClass().add("expression-keyframe-label");
-        control.setMaxWidth(Double.MAX_VALUE);
-        VBox field = new VBox(6, label, control);
-        field.getStyleClass().add("expression-keyframe-field");
-        return field;
-    }
-
-    private static String editableComboText(ComboBox<String> combo) {
-        if (combo == null) return "";
-        String editorText = combo.isEditable() && combo.getEditor() != null
-            ? combo.getEditor().getText()
-            : null;
-        if (editorText != null && !editorText.isBlank()) return editorText.trim();
-        String value = combo.getValue();
-        return value == null ? "" : value.trim();
     }
 
     public void showEventCueManagerDialog(EditorEventCue initialSelection) {
-        List<String> presets = List.of(
-            "expression",
-            "show",
-            "hide",
-            "replace",
-            "scene",
-            "dialogue_marker",
-            "script_call",
-            "custom"
-        );
-
-        ListView<EditorEventCue> cueList = new ListView<>();
-        cueList.setPrefHeight(180);
-        cueList.setMinHeight(120);
-        cueList.setStyle("-fx-background-color: #14171d; -fx-control-inner-background: #14171d;");
-        cueList.setCellFactory(list -> new javafx.scene.control.ListCell<>() {
-            @Override
-            protected void updateItem(EditorEventCue item, boolean empty) {
-                super.updateItem(item, empty);
-                if (empty || item == null) {
-                    setText(null);
-                    return;
-                }
-                setText(item.getDisplayLabel());
-            }
+        eventCueDialog.show(project, initialSelection, this::enrichExpressionPayload, () -> {
+            timelinePanel.refresh();
+            updatePreview();
+            refreshExportPreviewAndMarkDirty();
         });
-
-        ComboBox<String> cbTypePreset = new ComboBox<>();
-        cbTypePreset.getItems().setAll(presets);
-        cbTypePreset.setValue("expression");
-        cbTypePreset.setStyle(STYLE_TEXT_FIELD);
-        cbTypePreset.setPrefWidth(160);
-
-        TextField tfType = new TextField("expression");
-        tfType.setPromptText("event type");
-        tfType.setStyle(STYLE_TEXT_FIELD);
-
-        TextField tfTime = new TextField(String.format(Locale.ROOT, "%.0f", project.getPlayheadMs()));
-        tfTime.setPromptText("playhead ms");
-        tfTime.setStyle(STYLE_TEXT_FIELD);
-
-        TextField tfTarget = new TextField();
-        tfTarget.setPromptText("entity / character id");
-        tfTarget.setStyle(STYLE_TEXT_FIELD);
-
-        TextField tfValue = new TextField();
-        tfValue.setPromptText("expression / id / name");
-        tfValue.setStyle(STYLE_TEXT_FIELD);
-
-        TextField tfPath = new TextField();
-        tfPath.setPromptText("optional image path");
-        tfPath.setStyle(STYLE_TEXT_FIELD);
-
-        TextField tfPosition = new TextField();
-        tfPosition.setPromptText("optional slot like left / center / right");
-        tfPosition.setStyle(STYLE_TEXT_FIELD);
-
-        TextArea taExtra = new TextArea();
-        taExtra.setPromptText("extra payload\nkey=value");
-        taExtra.setPrefRowCount(5);
-        taExtra.setWrapText(false);
-        taExtra.setStyle("-fx-control-inner-background: #111111; -fx-text-fill: #ececec;");
-
-        TextArea taDslPreview = new TextArea();
-        taDslPreview.setEditable(false);
-        taDslPreview.setFocusTraversable(false);
-        taDslPreview.setPrefRowCount(6);
-        taDslPreview.setWrapText(false);
-        taDslPreview.setStyle("-fx-control-inner-background: #111111; -fx-text-fill: #ececec;");
-
-        Label lblTypeHint = makeToolbarLabel("");
-        Label lblValue = makeToolbarLabel("Value");
-        Label lblPath = makeToolbarLabel("Path");
-        Label lblPosition = makeToolbarLabel("Position");
-
-        Runnable refreshList = () -> cueList.getItems().setAll(project.getEditorEventCues());
-        Runnable refreshCuePreview = () -> {
-            String preset = cbTypePreset.getValue() == null ? "expression" : cbTypePreset.getValue();
-            String type = "custom".equals(preset) ? tfType.getText().trim() : preset;
-            double timeMs = parseNonNegativeDoubleOr(tfTime.getText(), project.getPlayheadMs());
-            Map<String, String> payload = buildEventCuePayload(
-                type,
-                tfTarget.getText(),
-                tfValue.getText(),
-                tfPath.getText(),
-                tfPosition.getText(),
-                parsePayloadLines(taExtra.getText()),
-                true);
-            taDslPreview.setText(new EditorEventCue(timeMs, type, payload).getDslPreview());
-        };
-        Runnable clearForm = () -> {
-            cueList.getSelectionModel().clearSelection();
-            cbTypePreset.setValue("expression");
-            tfType.setText("expression");
-            tfTime.setText(String.format(Locale.ROOT, "%.0f", project.getPlayheadMs()));
-            tfTarget.clear();
-            tfValue.clear();
-            tfPath.clear();
-            tfPosition.clear();
-            taExtra.clear();
-            refreshCuePreview.run();
-        };
-        Runnable refreshTypeUi = () -> {
-            String preset = cbTypePreset.getValue() == null ? "expression" : cbTypePreset.getValue();
-            boolean custom = "custom".equals(preset);
-            tfType.setDisable(!custom);
-            if (!custom) {
-                tfType.setText(preset);
-            }
-            switch (preset) {
-                case "expression" -> {
-                    lblValue.setText("Expression");
-                    lblPath.setText("Path Override");
-                    lblPosition.setText("Position");
-                    lblTypeHint.setText("Swap a character or sprite to another expression at an exact frame.");
-                }
-                case "show" -> {
-                    lblValue.setText("Expression");
-                    lblPath.setText("Path Override");
-                    lblPosition.setText("Position");
-                    lblTypeHint.setText("Reveal an existing entity or character, optionally swapping its image or slot.");
-                }
-                case "hide" -> {
-                    lblValue.setText("Value");
-                    lblPath.setText("Path");
-                    lblPosition.setText("Position");
-                    lblTypeHint.setText("Hide an entity or character instantly.");
-                }
-                case "replace" -> {
-                    lblValue.setText("Expression");
-                    lblPath.setText("Replacement Path");
-                    lblPosition.setText("Position");
-                    lblTypeHint.setText("Replace the current sprite path or expression mid-sequence.");
-                }
-                case "scene" -> {
-                    lblValue.setText("Scene / BG Id");
-                    lblPath.setText("Background Path");
-                    lblPosition.setText("Position");
-                    lblTypeHint.setText("Trigger a background or cutaway change without leaving the timeline.");
-                }
-                case "dialogue_marker" -> {
-                    lblValue.setText("Marker Id");
-                    lblPath.setText("Path");
-                    lblPosition.setText("Position");
-                    lblTypeHint.setText("Drop a script-facing dialogue marker at the playhead.");
-                }
-                case "script_call" -> {
-                    lblValue.setText("Call Name");
-                    lblPath.setText("Arg");
-                    lblPosition.setText("Position");
-                    lblTypeHint.setText("Trigger a named script call cue with optional payload lines.");
-                }
-                default -> {
-                    lblValue.setText("Value");
-                    lblPath.setText("Path");
-                    lblPosition.setText("Position");
-                    lblTypeHint.setText("Author a custom event type with any payload keys you need.");
-                }
-            }
-        };
-
-        java.util.function.Consumer<EditorEventCue> loadCue = cue -> {
-            if (cue == null) {
-                clearForm.run();
-                refreshTypeUi.run();
-                return;
-            }
-            String type = cue.getType() == null ? "" : cue.getType().trim();
-            cbTypePreset.setValue(presets.contains(type) ? type : "custom");
-            tfType.setText(type);
-            tfTime.setText(String.format(Locale.ROOT, "%.0f", cue.getTimeMs()));
-            tfTarget.setText(cue.getPayloadValue("target"));
-
-            Map<String, String> remaining = new LinkedHashMap<>(cue.getPayloadView());
-            remaining.remove("target");
-            switch (type) {
-                case "expression" -> {
-                    tfValue.setText(firstNonBlank(remaining.remove("value"), remaining.remove("expression")));
-                    tfPath.setText(remaining.remove("path"));
-                    tfPosition.setText(remaining.remove("position"));
-                }
-                case "show" -> {
-                    tfValue.setText(firstNonBlank(remaining.remove("expression"), remaining.remove("value")));
-                    tfPath.setText(remaining.remove("path"));
-                    tfPosition.setText(remaining.remove("position"));
-                }
-                case "hide" -> {
-                    tfValue.clear();
-                    tfPath.clear();
-                    tfPosition.clear();
-                }
-                case "replace" -> {
-                    tfValue.setText(firstNonBlank(remaining.remove("expression"), remaining.remove("value")));
-                    tfPath.setText(remaining.remove("path"));
-                    tfPosition.clear();
-                }
-                case "scene" -> {
-                    tfValue.setText(firstNonBlank(remaining.remove("id"), remaining.remove("value")));
-                    tfPath.setText(remaining.remove("path"));
-                    tfPosition.clear();
-                }
-                case "dialogue_marker" -> {
-                    tfValue.setText(firstNonBlank(remaining.remove("id"), remaining.remove("value")));
-                    tfPath.clear();
-                    tfPosition.clear();
-                }
-                case "script_call" -> {
-                    tfValue.setText(firstNonBlank(remaining.remove("name"), remaining.remove("value")));
-                    tfPath.setText(firstNonBlank(remaining.remove("arg"), remaining.remove("path")));
-                    tfPosition.clear();
-                }
-                default -> {
-                    tfValue.setText(remaining.remove("value"));
-                    tfPath.setText(remaining.remove("path"));
-                    tfPosition.setText(remaining.remove("position"));
-                }
-            }
-            taExtra.setText(formatPayloadLines(remaining));
-            refreshTypeUi.run();
-            refreshCuePreview.run();
-        };
-
-        cueList.getSelectionModel().selectedItemProperty().addListener((obs, oldValue, newValue) -> loadCue.accept(newValue));
-        cbTypePreset.setOnAction(e -> {
-            refreshTypeUi.run();
-            refreshCuePreview.run();
-        });
-        tfType.textProperty().addListener((obs, oldValue, newValue) -> refreshCuePreview.run());
-        tfTime.textProperty().addListener((obs, oldValue, newValue) -> refreshCuePreview.run());
-        tfTarget.textProperty().addListener((obs, oldValue, newValue) -> refreshCuePreview.run());
-        tfValue.textProperty().addListener((obs, oldValue, newValue) -> refreshCuePreview.run());
-        tfPath.textProperty().addListener((obs, oldValue, newValue) -> refreshCuePreview.run());
-        tfPosition.textProperty().addListener((obs, oldValue, newValue) -> refreshCuePreview.run());
-        taExtra.textProperty().addListener((obs, oldValue, newValue) -> refreshCuePreview.run());
-
-        refreshList.run();
-        if (initialSelection != null) {
-            cueList.getSelectionModel().select(initialSelection);
-            loadCue.accept(initialSelection);
-        } else {
-            clearForm.run();
-            refreshTypeUi.run();
-        }
-
-        javafx.scene.layout.GridPane form = new javafx.scene.layout.GridPane();
-        form.setHgap(8);
-        form.setVgap(8);
-        form.setPadding(new Insets(8, 8, 4, 8));
-        form.add(makeToolbarLabel("Cue Type"), 0, 0);
-        form.add(new HBox(8, cbTypePreset, tfType), 1, 0);
-        form.add(makeToolbarLabel("Time"), 0, 1);
-        form.add(tfTime, 1, 1);
-        form.add(makeToolbarLabel("Target"), 0, 2);
-        form.add(tfTarget, 1, 2);
-        form.add(lblValue, 0, 3);
-        form.add(tfValue, 1, 3);
-        form.add(lblPath, 0, 4);
-        form.add(tfPath, 1, 4);
-        form.add(lblPosition, 0, 5);
-        form.add(tfPosition, 1, 5);
-
-        VBox body = new VBox(
-            8,
-            form,
-            lblTypeHint,
-            makeToolbarLabel("DSL Preview"),
-            taDslPreview,
-            makeToolbarLabel("Timeline Event Cues"),
-            cueList,
-            makeToolbarLabel("Extra Payload"),
-            taExtra
-        );
-        body.setPadding(new Insets(0, 8, 8, 8));
-
-        overlayDialog.showDialog(
-            "Timeline Event Cues",
-            "Author discrete sprite swaps, show/hide beats, and scene changes with a live DSL preview.",
-            body,
-            ActionEditorDialogOverlay.ActionSpec.neutral("Close", overlayDialog::hideOverlay).defaultFocus(true),
-            ActionEditorDialogOverlay.ActionSpec.stayOpen("New Cue", ActionEditorDialogOverlay.ButtonStyle.NEUTRAL, clearForm),
-            ActionEditorDialogOverlay.ActionSpec.stayOpen("Save Cue", ActionEditorDialogOverlay.ButtonStyle.ACCENT, () -> {
-                double timeMs;
-                try {
-                    timeMs = Math.max(0.0, NumberFields.parse(tfTime.getText().trim()));
-                } catch (NumberFormatException ex) {
-                    tfTime.requestFocus();
-                    return;
-                }
-
-                String preset = cbTypePreset.getValue() == null ? "expression" : cbTypePreset.getValue();
-                String type = "custom".equals(preset) ? tfType.getText().trim() : preset;
-                if (type.isBlank()) {
-                    tfType.requestFocus();
-                    return;
-                }
-
-                String target = tfTarget.getText() == null ? "" : tfTarget.getText().trim();
-                String value = tfValue.getText() == null ? "" : tfValue.getText().trim();
-                String path = tfPath.getText() == null ? "" : tfPath.getText().trim();
-                String position = tfPosition.getText() == null ? "" : tfPosition.getText().trim();
-                Map<String, String> payload = buildEventCuePayload(
-                    type,
-                    target,
-                    value,
-                    path,
-                    position,
-                    parsePayloadLines(taExtra.getText()),
-                    true);
-
-                EditorEventCue selected = cueList.getSelectionModel().getSelectedItem();
-                if (selected != null) {
-                    project.removeEditorEventCue(selected);
-                    selected.setTimeMs(timeMs);
-                    selected.setType(type);
-                    selected.getPayload().clear();
-                    selected.getPayload().putAll(payload);
-                    project.addEditorEventCue(selected);
-                } else {
-                    selected = new EditorEventCue(timeMs, type, payload);
-                    project.addEditorEventCue(selected);
-                }
-
-                refreshList.run();
-                cueList.getSelectionModel().select(selected);
-                timelinePanel.refresh();
-                updatePreview();
-                refreshExportPreviewAndMarkDirty();
-            }),
-            ActionEditorDialogOverlay.ActionSpec.stayOpen("Delete Cue", ActionEditorDialogOverlay.ButtonStyle.DANGER, () -> {
-                EditorEventCue selected = cueList.getSelectionModel().getSelectedItem();
-                if (selected == null) return;
-                project.removeEditorEventCue(selected);
-                refreshList.run();
-                clearForm.run();
-                refreshTypeUi.run();
-                timelinePanel.refresh();
-                updatePreview();
-                refreshExportPreviewAndMarkDirty();
-            })
-        );
-    }
-
-    private Map<String, String> buildExpressionCuePayload(String target,
-                                                          String expression,
-                                                          String directPath,
-                                                          boolean embedResolved) {
-        Map<String, String> payload = new LinkedHashMap<>();
-        if (target != null && !target.isBlank()) {
-            payload.put("target", target.trim());
-        }
-        if (expression != null && !expression.isBlank()) {
-            payload.put("value", expression.trim());
-        }
-        if (directPath != null && !directPath.isBlank()) {
-            payload.put("path", directPath.trim());
-        }
-        if (embedResolved) {
-            enrichExpressionPayload("expression", payload, target, expression, directPath);
-        }
-        return payload;
-    }
-
-    private Map<String, String> buildEventCuePayload(String type,
-                                                     String target,
-                                                     String value,
-                                                     String path,
-                                                     String position,
-                                                     Map<String, String> extraPayload,
-                                                     boolean enrichResolvedExpression) {
-        Map<String, String> payload = extraPayload == null
-            ? new LinkedHashMap<>()
-            : new LinkedHashMap<>(extraPayload);
-        String normalizedType = type == null ? "" : type.trim();
-        String typeKey = normalizedType.toLowerCase(Locale.ROOT);
-        String cleanTarget = target == null ? "" : target.trim();
-        String cleanValue = value == null ? "" : value.trim();
-        String cleanPath = path == null ? "" : path.trim();
-        String cleanPosition = position == null ? "" : position.trim();
-
-        if (!cleanTarget.isBlank()) payload.put("target", cleanTarget);
-
-        switch (typeKey) {
-            case "expression" -> {
-                if (!cleanValue.isBlank()) payload.put("value", cleanValue);
-                if (!cleanPath.isBlank()) payload.put("path", cleanPath);
-                if (!cleanPosition.isBlank()) payload.put("position", cleanPosition);
-            }
-            case "show" -> {
-                if (!cleanValue.isBlank()) payload.put("expression", cleanValue);
-                if (!cleanPath.isBlank()) payload.put("path", cleanPath);
-                if (!cleanPosition.isBlank()) payload.put("position", cleanPosition);
-            }
-            case "replace" -> {
-                if (!cleanValue.isBlank()) payload.put("expression", cleanValue);
-                if (!cleanPath.isBlank()) payload.put("path", cleanPath);
-            }
-            case "scene" -> {
-                if (!cleanValue.isBlank()) payload.put("id", cleanValue);
-                if (!cleanPath.isBlank()) payload.put("path", cleanPath);
-            }
-            case "dialogue_marker" -> {
-                if (!cleanValue.isBlank()) payload.put("id", cleanValue);
-            }
-            case "script_call" -> {
-                if (!cleanValue.isBlank()) payload.put("name", cleanValue);
-                if (!cleanPath.isBlank()) payload.put("arg", cleanPath);
-            }
-            default -> {
-                if (!cleanValue.isBlank()) payload.putIfAbsent("value", cleanValue);
-                if (!cleanPath.isBlank()) payload.putIfAbsent("path", cleanPath);
-                if (!cleanPosition.isBlank()) payload.putIfAbsent("position", cleanPosition);
-            }
-        }
-        if (enrichResolvedExpression) {
-            enrichExpressionPayload(typeKey, payload, cleanTarget, cleanValue, cleanPath);
-        }
-        return payload;
-    }
-
-    private static double parseNonNegativeDoubleOr(String raw, double fallback) {
-        if (raw == null || raw.isBlank()) return Math.max(0.0, fallback);
-        try {
-            return Math.max(0.0, NumberFields.parse(raw.trim()));
-        } catch (NumberFormatException ex) {
-            return Math.max(0.0, fallback);
-        }
-    }
-
-    private static Map<String, String> parsePayloadLines(String raw) {
-        Map<String, String> payload = new LinkedHashMap<>();
-        if (raw == null || raw.isBlank()) return payload;
-        for (String line : raw.split("\\r?\\n")) {
-            if (line == null) continue;
-            String trimmed = line.trim();
-            if (trimmed.isEmpty()) continue;
-            int eq = trimmed.indexOf('=');
-            if (eq <= 0) continue;
-            String key = trimmed.substring(0, eq).trim();
-            String value = trimmed.substring(eq + 1).trim();
-            if (key.isEmpty()) continue;
-            payload.put(key, value);
-        }
-        return payload;
-    }
-
-    private static String formatPayloadLines(Map<String, String> payload) {
-        if (payload == null || payload.isEmpty()) return "";
-        StringBuilder sb = new StringBuilder();
-        for (Map.Entry<String, String> entry : payload.entrySet()) {
-            if (entry.getKey() == null || entry.getKey().isBlank()) continue;
-            if (!sb.isEmpty()) sb.append('\n');
-            sb.append(entry.getKey()).append('=').append(entry.getValue() == null ? "" : entry.getValue());
-        }
-        return sb.toString();
     }
 
     private static String firstNonBlank(String first, String second) {
@@ -11484,65 +10369,9 @@ public class PuppeteerWindow extends Stage {
         return second == null ? "" : second;
     }
 
-    private void refreshAudioLibraryList(ListView<PuppeteerAudioLibrary.AudioEntry> listView,
-                                         List<PuppeteerAudioLibrary.AudioEntry> allEntries,
-                                         String filterText) {
-        if (listView == null) return;
-        String query = filterText == null ? "" : filterText.trim().toLowerCase(Locale.ROOT);
-        listView.getItems().clear();
-        for (PuppeteerAudioLibrary.AudioEntry entry : allEntries) {
-            if (entry == null) continue;
-            if (query.isEmpty() || entry.relativePath().toLowerCase(Locale.ROOT).contains(query)) {
-                listView.getItems().add(entry);
-            }
-        }
-    }
-
-    private void playAudioPreview(String rawPath) {
-        stopAudioPreview();
-        String uri = resolveAudioPreviewUri(rawPath);
-        if (uri == null || uri.isBlank()) {
-            if (statusBar != null) statusBar.setText("Audio preview not found");
-            return;
-        }
-        try {
-            audioPreviewPlayer = new MediaPlayer(new Media(uri));
-            audioPreviewPlayer.setOnError(() -> {
-                if (statusBar != null) statusBar.setText("Audio preview failed");
-                stopAudioPreview();
-            });
-            audioPreviewPlayer.play();
-        } catch (Exception ex) {
-            if (statusBar != null) statusBar.setText("Audio preview failed: " + ex.getMessage());
-            stopAudioPreview();
-        }
-    }
-
-    private void stopAudioPreview() {
-        if (audioPreviewPlayer == null) return;
-        try {
-            audioPreviewPlayer.stop();
-            audioPreviewPlayer.dispose();
-        } catch (Exception ignored) {
-        }
-        audioPreviewPlayer = null;
-    }
-
-    private String resolveAudioPreviewUri(String rawPath) {
-        String path = rawPath == null ? "" : rawPath.trim();
-        if (path.isBlank()) return null;
-        File direct = new File(path);
-        if (direct.isFile()) return direct.toURI().toString();
-        if (projectRoot != null) {
-            File fromRoot = new File(projectRoot, path.replace('\\', '/'));
-            if (fromRoot.isFile()) return fromRoot.toURI().toString();
-        }
-        return null;
-    }
-
     public void requestWindowClose() {
         if (!dirty && !previewStaged) {
-            stopAudioPreview();
+            audioCueDialog.stopPreview();
             closeNow();
             return;
         }
@@ -11566,7 +10395,7 @@ public class PuppeteerWindow extends Stage {
         // Each cleanup step is best-effort and isolated; a failure in any one step must not
         // prevent the rest from running, and must not block the JavaFX Application Thread.
         bypassCloseConfirmation = true;
-        try { stopAudioPreview(); } catch (Exception ignored) {}
+        try { audioCueDialog.stopPreview(); } catch (Exception ignored) {}
         try { if (previewRecorder != null) previewRecorder.cancel(); } catch (Exception ignored) {}
         try {
             if (assetImporterWindow != null) {
