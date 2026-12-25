@@ -46,13 +46,14 @@ The directory is created automatically if it does not exist.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `schemaVersion` | int | Schema version (current: 6) |
+| `schemaVersion` | int | Schema version (current: 7) |
 | `scenarioId` | String | Script identifier (`@scenario` ID) |
 | `currentNodeIndex` | int | Position in the node list |
 | `currentBackgroundId` | String | Active background |
 | `variables` | Map<String, Object> | Script variables |
 | `readNodes` | Set<Integer> | Which nodes have been visited |
 | `visibleCharacters` | Map<String, String[]> | Render position → [charId, expression, layerOrder, displaySlot, basePosition, x, y, custom] |
+| `timelinePoses` | Map<String, String[]> | Character id → what timelines did to the whole character: [x, y, scaleX, scaleY, rotation, pivotX, pivotY, alpha, visible], empty when not set |
 | `callStack` | List<Integer> | Subroutine return addresses |
 | `globalPositionCharacters` | Set<String> | Characters with global positioning enabled |
 | `characterDefinedPositions` | Map<String, String> | Character → last assigned position |

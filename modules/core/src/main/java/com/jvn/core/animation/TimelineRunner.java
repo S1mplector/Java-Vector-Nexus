@@ -96,6 +96,11 @@ public class TimelineRunner {
         this.onFrame = onFrame;
     }
 
+    /** Tells the frame listener about the last frame without moving the playhead or any entity. */
+    public void reportLastFrame() {
+        if (onFrame != null) onFrame.accept(timeline.getDurationMs());
+    }
+
     /**
      * Advance the animation by {@code deltaMs} milliseconds, trigger any
      * audio/event cues in the elapsed interval, and apply interpolated
@@ -169,21 +174,7 @@ public class TimelineRunner {
 
             if (entity == null) continue;
 
-            boolean hasPositionX = track.hasKeyframes(TimelineData.Property.X);
-            boolean hasPositionY = track.hasKeyframes(TimelineData.Property.Y);
-            if (hasPositionX || hasPositionY) {
-                double x = hasPositionX
-                    ? track.getValueAt(TimelineData.Property.X, timeMs)
-                    : entity.getX();
-                double y = hasPositionY
-                    ? track.getValueAt(TimelineData.Property.Y, timeMs)
-                    : entity.getY();
-                if (entity instanceof TimelineDrivenEntity drivenEntity) {
-                    drivenEntity.setTimelinePosition(x, y, hasPositionX, hasPositionY);
-                } else {
-                    entity.setPosition(x, y);
-                }
-            }
+            applyPosition(track, entity, timeMs);
             if (track.hasKeyframes(TimelineData.Property.Z)) {
                 double z = track.getValueAt(TimelineData.Property.Z, timeMs);
                 entity.setZ(z);
@@ -230,6 +221,20 @@ public class TimelineRunner {
 
         }
         if (onFrame != null) onFrame.accept(timeMs);
+    }
+
+    /** Moves the entity to where the track has it at the given time. */
+    public static void applyPosition(TimelineData.Track track, Entity2D entity, double timeMs) {
+        boolean hasX = track.hasKeyframes(TimelineData.Property.X);
+        boolean hasY = track.hasKeyframes(TimelineData.Property.Y);
+        if (!hasX && !hasY) return;
+        double x = hasX ? track.getValueAt(TimelineData.Property.X, timeMs) : entity.getX();
+        double y = hasY ? track.getValueAt(TimelineData.Property.Y, timeMs) : entity.getY();
+        if (entity instanceof TimelineDrivenEntity drivenEntity) {
+            drivenEntity.setTimelinePosition(x, y, hasX, hasY);
+        } else {
+            entity.setPosition(x, y);
+        }
     }
 
     private double[] baseScaleFor(String entityName, Entity2D entity) {

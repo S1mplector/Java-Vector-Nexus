@@ -83,6 +83,13 @@ public final class VnSaveMigration {
       changed = true;
     }
 
+    // v6 -> v7: what timelines did to characters is saved. Older saves have none.
+    if (version < 7) {
+      data.setSchemaVersion(7);
+      version = 7;
+      changed = true;
+    }
+
     // Normalize common nullable fields across all schema versions.
     if (data.getVariables() == null) {
       data.setVariables(new HashMap<>());
@@ -94,6 +101,10 @@ public final class VnSaveMigration {
     }
     if (data.getVisibleCharacters() == null) {
       data.setVisibleCharacters(new HashMap<>());
+      changed = true;
+    }
+    if (data.getTimelinePoses() == null) {
+      data.setTimelinePoses(new HashMap<>());
       changed = true;
     }
     if (data.getCallStack() == null) {

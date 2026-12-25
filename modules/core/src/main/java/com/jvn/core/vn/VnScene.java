@@ -964,19 +964,26 @@ public class VnScene implements Scene {
     return quickSaveManager != null && quickSaveManager.quickSave(state);
   }
 
+  /** Call after a save was applied to this scene's state: nothing from before the load may keep running. */
+  public void onStateLoaded() {
+    clearNodeBlocking();
+    state.keepOnlyTimelines(List.of());
+    if (interop instanceof VnTimelineAccessorProvider provider && provider.getTimelineAccessor() != null) {
+      provider.getTimelineAccessor().clear();
+    }
+    if (audioFacade == null) return;
+    audioFacade.stopVoice();
+    VnSettings s = state.getSettings();
+    audioFacade.setBgmVolume(s.getBgmVolume());
+    audioFacade.setSfxVolume(s.getSfxVolume());
+    audioFacade.setVoiceVolume(s.getVoiceVolume());
+  }
+
   public boolean quickLoad() {
     if (quickSaveManager == null) return false;
     boolean ok = quickSaveManager.applyQuickLoad(state, scenario);
     if (ok) {
-      if (audioFacade != null) {
-        audioFacade.stopVoice();
-      }
-      if (audioFacade != null) {
-        VnSettings s = state.getSettings();
-        audioFacade.setBgmVolume(s.getBgmVolume());
-        audioFacade.setSfxVolume(s.getSfxVolume());
-        audioFacade.setVoiceVolume(s.getVoiceVolume());
-      }
+      onStateLoaded();
       // Normalize node processing after loading state so the scene reflects the saved node immediately
       processCurrentNode();
     }
@@ -991,15 +998,7 @@ public class VnScene implements Scene {
     if (quickSaveManager == null) return false;
     boolean ok = quickSaveManager.applyLatestAutoSave(state, scenario);
     if (ok) {
-      if (audioFacade != null) {
-        audioFacade.stopVoice();
-      }
-      if (audioFacade != null) {
-        VnSettings s = state.getSettings();
-        audioFacade.setBgmVolume(s.getBgmVolume());
-        audioFacade.setSfxVolume(s.getSfxVolume());
-        audioFacade.setVoiceVolume(s.getVoiceVolume());
-      }
+      onStateLoaded();
       processCurrentNode();
     }
     return ok;

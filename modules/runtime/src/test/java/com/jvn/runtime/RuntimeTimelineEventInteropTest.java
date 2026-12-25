@@ -311,4 +311,32 @@ class RuntimeTimelineEventInteropTest {
     assertEquals(-120.0, visual.getOffsetX(), 0.001);
     assertEquals(35.0, visual.getOffsetY(), 0.001);
   }
+
+  @Test
+  void characterStillFadesInWhenATimelineMovesItRightAfterItIsShown() {
+    Engine engine = new Engine(ApplicationConfig.builder().build());
+    RuntimeVnInterop interop = new RuntimeVnInterop(engine);
+    VnScene vn = new VnScene(new VnScenarioBuilder("owner").end().build());
+    vn.setInterop(interop);
+    engine.scenes().push(vn);
+    var state = vn.getState();
+    state.showCharacterAnimated(CharacterPosition.LEFT, "john", "neutral");
+    interop.getBase().handle(new VnExternalCommand("jes_timeline_inline", """
+        timeline {
+          move "john" {
+            x: 100
+            dur: 400
+          }
+        }
+        """), vn);
+
+    var visual = state.getCharacterVisual(CharacterPosition.LEFT);
+    assertEquals(0.0, visual.getOffsetX(), 0.001);
+    for (int i = 0; i < 20; i++) {
+      state.updateCharacterAnimations(20);
+      state.updateTimelineRunners(20);
+    }
+    assertEquals(1.0, visual.getAlpha(), 0.001);
+    assertEquals(100.0, visual.getOffsetX(), 0.001);
+  }
 }

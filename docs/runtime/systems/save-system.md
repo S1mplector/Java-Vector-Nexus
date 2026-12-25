@@ -52,12 +52,12 @@ You can override it with `new VnSaveManager("/custom/path")`.
 ## Current Schema
 
 Current schema version:
-- `CURRENT_SCHEMA_VERSION = 6`
+- `CURRENT_SCHEMA_VERSION = 7`
 
 `VnSaveData` persists:
 - identity: `schemaVersion`, `scenarioId`, `saveName`, `saveTimestamp`
 - progression: `currentNodeIndex`, `readNodes`
-- scene state: `currentBackgroundId`, `visibleCharacters`
+- scene state: `currentBackgroundId`, `visibleCharacters`, `timelinePoses`
 - state variables: `variables`
 - call/return flow: `callStack`
 - character-global-position metadata:

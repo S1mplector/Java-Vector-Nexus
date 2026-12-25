@@ -8,8 +8,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.jvn.core.animation.TimelineRunner;
 import com.jvn.core.vn.CharacterPosition;
 import com.jvn.core.vn.VnState;
+import com.jvn.core.vn.VnTimelinePose;
 
 /**
  * Immutable snapshot of VN state at a specific point for rollback.
@@ -20,6 +22,8 @@ public final class VnRollbackEntry {
     private final String backgroundId;
     private final Map<String, Object> variables;
     private final Map<CharacterPosition, CharacterSnapshot> visibleCharacters;
+    private final Map<String, VnTimelinePose> timelinePoses;
+    private final List<TimelineRunner> runningTimelines;
     private final Set<Integer> readNodes;
     private final List<Integer> callStack;
     private final Set<String> globalPositionCharacters;
@@ -37,6 +41,8 @@ public final class VnRollbackEntry {
         this.backgroundId = builder.backgroundId;
         this.variables = builder.variables != null ? Collections.unmodifiableMap(new HashMap<>(builder.variables)) : Map.of();
         this.visibleCharacters = builder.visibleCharacters != null ? Collections.unmodifiableMap(new HashMap<>(builder.visibleCharacters)) : Map.of();
+        this.timelinePoses = Map.copyOf(builder.timelinePoses);
+        this.runningTimelines = List.copyOf(builder.runningTimelines);
         this.readNodes = builder.readNodes != null ? Collections.unmodifiableSet(new HashSet<>(builder.readNodes)) : Set.of();
         this.callStack = builder.callStack != null ? Collections.unmodifiableList(new ArrayList<>(builder.callStack)) : List.of();
         this.globalPositionCharacters = builder.globalPositionCharacters != null ? Collections.unmodifiableSet(new HashSet<>(builder.globalPositionCharacters)) : Set.of();
@@ -54,6 +60,7 @@ public final class VnRollbackEntry {
     public String getBackgroundId() { return backgroundId; }
     public Map<String, Object> getVariables() { return variables; }
     public Map<CharacterPosition, CharacterSnapshot> getVisibleCharacters() { return visibleCharacters; }
+    public Map<String, VnTimelinePose> getTimelinePoses() { return timelinePoses; }
     public Set<Integer> getReadNodes() { return readNodes; }
     public List<Integer> getCallStack() { return callStack; }
     public Set<String> getGlobalPositionCharacters() { return globalPositionCharacters; }
@@ -74,6 +81,7 @@ public final class VnRollbackEntry {
             .nodeIndex(state.getCurrentNodeIndex())
             .backgroundId(state.getCurrentBackgroundId())
             .variables(state.getVariables())
+            .timelines(state.getFinalTimelinePoses(), state.getActiveTimelines())
             .readNodes(state.getReadNodes())
             .callStack(state.getCallStackSnapshot())
             .globalPositionCharacters(state.getGlobalPositionCharactersSnapshot())
@@ -123,6 +131,8 @@ public final class VnRollbackEntry {
                 snap.layerOrder(),
                 snap.displaySlot());
         }
+        state.applyTimelinePoses(timelinePoses);
+        state.keepOnlyTimelines(runningTimelines);
         state.setGlobalPositionState(globalPositionCharacters, characterDefinedPositions);
 
         // Reset UI state for clean replay
@@ -144,6 +154,8 @@ public final class VnRollbackEntry {
         private String backgroundId;
         private Map<String, Object> variables;
         private Map<CharacterPosition, CharacterSnapshot> visibleCharacters;
+        private Map<String, VnTimelinePose> timelinePoses = Map.of();
+        private List<TimelineRunner> runningTimelines = List.of();
         private Set<Integer> readNodes;
         private List<Integer> callStack;
         private Set<String> globalPositionCharacters;
@@ -160,6 +172,11 @@ public final class VnRollbackEntry {
         public Builder backgroundId(String backgroundId) { this.backgroundId = backgroundId; return this; }
         public Builder variables(Map<String, Object> variables) { this.variables = variables; return this; }
         public Builder visibleCharacters(Map<CharacterPosition, CharacterSnapshot> visibleCharacters) { this.visibleCharacters = visibleCharacters; return this; }
+        public Builder timelines(Map<String, VnTimelinePose> poses, List<TimelineRunner> running) {
+            this.timelinePoses = poses;
+            this.runningTimelines = running;
+            return this;
+        }
         public Builder readNodes(Set<Integer> readNodes) { this.readNodes = readNodes; return this; }
         public Builder callStack(List<Integer> callStack) { this.callStack = callStack; return this; }
         public Builder globalPositionCharacters(Set<String> globalPositionCharacters) {

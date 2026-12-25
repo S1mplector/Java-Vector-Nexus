@@ -26,6 +26,7 @@ import com.jvn.core.assets.AssetCatalog;
 import com.jvn.core.assets.AssetType;
 import com.jvn.core.audio.AudioFacade;
 import com.jvn.core.math.Scalars;
+import com.jvn.core.scene2d.Entity2D;
 import com.jvn.core.text.TextValues;
 import com.jvn.core.vn.stage.VnStagePreset;
 import com.jvn.core.vn.ui.VnOverlayButtonSpec;
@@ -43,11 +44,17 @@ import com.jvn.core.vn.ui.VnReactiveScreenSpec;
  *          args are parsed as int/double/boolean if possible, else String
  *  - jes: placeholder (no-op for now), shows HUD notice
  */
-public class DefaultVnInterop implements VnInterop {
+public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
   private static final Pattern IF_GOTO_PATTERN = Pattern.compile("(?i)^if\\s+(.+?)\\s+goto\\s+(\\S+)\\s*$");
   private static final Pattern EXPR_GOTO_PATTERN = Pattern.compile("(?i)^(.+?)\\s+goto\\s+(\\S+)\\s*$");
   private static final String[] ALLOWED_JAVA_CLASS_PREFIXES = {"com.jvn."};
   private SceneAccessor sceneAccessor;
+
+  /** The positions that timelines gave to characters and layers, or null when another scene holds them. */
+  @Override
+  public VnCharacterSceneAccessor getTimelineAccessor() {
+    return sceneAccessor instanceof VnCharacterSceneAccessor accessor ? accessor : null;
+  }
 
   public void setSceneAccessor(SceneAccessor accessor) { this.sceneAccessor = accessor; }
 
@@ -1247,6 +1254,18 @@ public class DefaultVnInterop implements VnInterop {
     recordTimelineDisplacements(data, scene);
     // The scene is drawn once before the first update, so it needs the first frame too.
     recordTimelineFrame(data, scene, 0.0);
+    moveCharactersToTimelineStart(data, scene);
+  }
+
+  private void moveCharactersToTimelineStart(TimelineData data, VnScene scene) {
+    if (data == null || scene == null || scene.getState() == null || sceneAccessor == null) return;
+    for (TimelineData.Track track : data.getTracks()) {
+      if (track == null) continue;
+      String characterId = resolveTimelineTrackCharacter(track.getEntityName(), scene.getState());
+      if (characterId == null || !isCharacterTrack(track, characterId)) continue;
+      Entity2D character = sceneAccessor.findEntity(track.getEntityName());
+      if (character != null) TimelineRunner.applyPosition(track, character, 0.0);
+    }
   }
 
   /** Records where the timeline leaves each character, so it stays there when its slot or expression changes. */

@@ -39,6 +39,7 @@ public final class VnSaveSerializer {
     private static final String KEY_SETTINGS = "settings";
     private static final String KEY_SAVE_TIMESTAMP = "saveTimestamp";
     private static final String KEY_SAVE_NAME = "saveName";
+    private static final String KEY_TIMELINE_POSES = "timelinePoses";
     private static final String KEY_CALL_STACK = "callStack";
     private static final String KEY_GLOBAL_POSITION_CHARACTERS = "globalPositionCharacters";
     private static final String KEY_CHARACTER_DEFINED_POSITIONS = "characterDefinedPositions";
@@ -76,6 +77,9 @@ public final class VnSaveSerializer {
         // Visible characters
         sb.append("  \"").append(KEY_VISIBLE_CHARACTERS).append("\": ");
         appendCharactersObject(sb, data.getVisibleCharacters());
+        sb.append(",\n");
+        sb.append("  \"").append(KEY_TIMELINE_POSES).append("\": ");
+        appendCharactersObject(sb, data.getTimelinePoses());
         sb.append(",\n");
 
         // CALL/RETURN stack and character global-position metadata
@@ -152,23 +156,10 @@ public final class VnSaveSerializer {
             data.setReadNodes(readNodes);
         }
         if (map.containsKey(KEY_VISIBLE_CHARACTERS)) {
-            @SuppressWarnings("unchecked")
-            Map<String, Object> charsMap = (Map<String, Object>) map.get(KEY_VISIBLE_CHARACTERS);
-            Map<String, String[]> visibleCharacters = new HashMap<>();
-            if (charsMap != null) {
-                for (Map.Entry<String, Object> entry : charsMap.entrySet()) {
-                    @SuppressWarnings("unchecked")
-                    List<Object> arr = (List<Object>) entry.getValue();
-                    if (arr != null && arr.size() >= 2) {
-                        String[] values = new String[arr.size()];
-                        for (int i = 0; i < arr.size(); i++) {
-                            values[i] = toNullableString(arr.get(i));
-                        }
-                        visibleCharacters.put(entry.getKey(), values);
-                    }
-                }
-            }
-            data.setVisibleCharacters(visibleCharacters);
+            data.setVisibleCharacters(readCharactersObject(map.get(KEY_VISIBLE_CHARACTERS)));
+        }
+        if (map.containsKey(KEY_TIMELINE_POSES)) {
+            data.setTimelinePoses(readCharactersObject(map.get(KEY_TIMELINE_POSES)));
         }
         if (map.containsKey(KEY_CALL_STACK)) {
             @SuppressWarnings("unchecked")
@@ -375,6 +366,19 @@ public final class VnSaveSerializer {
             sb.append("  ");
         }
         sb.append("}");
+    }
+
+    /** Reads character ids with a list of values each. Entries that do not have that form are skipped. */
+    private static Map<String, String[]> readCharactersObject(Object raw) {
+        Map<String, String[]> characters = new HashMap<>();
+        if (!(raw instanceof Map<?, ?> entries)) return characters;
+        for (Map.Entry<?, ?> entry : entries.entrySet()) {
+            if (!(entry.getValue() instanceof List<?> list) || list.size() < 2) continue;
+            String[] values = new String[list.size()];
+            for (int i = 0; i < values.length; i++) values[i] = toNullableString(list.get(i));
+            characters.put(String.valueOf(entry.getKey()), values);
+        }
+        return characters;
     }
 
     private static void appendCharactersObject(StringBuilder sb, Map<String, String[]> characters) {

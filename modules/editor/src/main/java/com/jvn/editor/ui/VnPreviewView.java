@@ -1700,6 +1700,7 @@ public class VnPreviewView extends StackPane {
         return;
       }
       previewSaveManager.applyToState(saveData, scene.getState());
+      scene.onStateLoaded();
       if (audio != null) {
         var s = scene.getState().getSettings();
         audio.setBgmVolume(s.getBgmVolume());

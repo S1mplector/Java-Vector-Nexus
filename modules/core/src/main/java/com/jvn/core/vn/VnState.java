@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 
 import com.jvn.core.animation.Easing;
+import com.jvn.core.animation.TimelineData;
 import com.jvn.core.animation.TimelineRunner;
 import com.jvn.core.math.Scalars;
 import com.jvn.core.vn.rollback.VnRollbackStack;
@@ -615,6 +616,86 @@ public class VnState {
   public TimelineDisplacement getTimelineDisplacement(String characterId) {
     if (characterId == null || characterId.isBlank()) return null;
     return timelineDisplacements.get(characterId.trim());
+  }
+
+  /**
+   * Where finished timelines left the character. It has no value for a direction in which a running timeline
+   * still moves the character, because the recorded displacement is already the end of that movement.
+   */
+  public TimelineDisplacement getSettledTimelineDisplacement(String characterId) {
+    TimelineDisplacement displacement = getTimelineDisplacement(characterId);
+    if (displacement == null) return null;
+    boolean settledX = displacement.hasX() && !isMovedByRunningTimeline(characterId, TimelineData.Property.X);
+    boolean settledY = displacement.hasY() && !isMovedByRunningTimeline(characterId, TimelineData.Property.Y);
+    return new TimelineDisplacement(displacement.getX(), displacement.getY(), settledX, settledY);
+  }
+
+  private boolean isMovedByRunningTimeline(String characterId, TimelineData.Property direction) {
+    for (TimelineRunner runner : activeTimelines) {
+      if (runner.isFinished()) continue;
+      for (TimelineData.Track track : runner.getTimeline().getTracks()) {
+        if (track != null && track.getEntityName() != null && track.hasKeyframes(direction)
+            && track.getEntityName().trim().equals(characterId.trim())) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /** What timelines did to each character, as it will be once the running timelines have finished. */
+  public Map<String, VnTimelinePose> getFinalTimelinePoses() {
+    Map<String, TimelineTransform> currentTransforms = new HashMap<>(timelineTransforms);
+    Map<String, TimelineOpacity> currentOpacities = new HashMap<>(timelineOpacities);
+    Map<String, VnTimelinePose> poses = new HashMap<>();
+    try {
+      for (TimelineRunner runner : activeTimelines) {
+        if (!runner.isFinished()) runner.reportLastFrame();
+      }
+      Set<String> characterIds = new HashSet<>(timelineDisplacements.keySet());
+      characterIds.addAll(timelineTransforms.keySet());
+      characterIds.addAll(timelineOpacities.keySet());
+      for (String id : characterIds) poses.put(id, timelinePose(id));
+    } finally {
+      timelineTransforms.clear();
+      timelineTransforms.putAll(currentTransforms);
+      timelineOpacities.clear();
+      timelineOpacities.putAll(currentOpacities);
+    }
+    return poses;
+  }
+
+  private VnTimelinePose timelinePose(String id) {
+    TimelineDisplacement moved = timelineDisplacements.get(id);
+    TimelineTransform transform = timelineTransforms.get(id);
+    TimelineOpacity opacity = timelineOpacities.getOrDefault(id, TimelineOpacity.OPAQUE);
+    return new VnTimelinePose(
+        moved != null && moved.hasX() ? moved.getX() : null,
+        moved != null && moved.hasY() ? moved.getY() : null,
+        transform != null && transform.hasScaleX() ? transform.getScaleX() : null,
+        transform != null && transform.hasScaleY() ? transform.getScaleY() : null,
+        transform != null && transform.hasRotation() ? transform.getRotationDeg() : null,
+        transform != null && transform.hasPivotX() ? transform.getPivotX() : null,
+        transform != null && transform.hasPivotY() ? transform.getPivotY() : null,
+        opacity.alpha(),
+        opacity.visible());
+  }
+
+  /** Puts characters back as timelines had left them. Show the characters first, because showing resets this. */
+  public void applyTimelinePoses(Map<String, VnTimelinePose> poses) {
+    poses.forEach((id, pose) -> {
+      recordTimelineDisplacement(id, orZero(pose.x()), orZero(pose.y()), pose.x() != null, pose.y() != null);
+      recordTimelineTransform(id, 0.0, 0.0, false, false,
+          orZero(pose.scaleX()), orZero(pose.scaleY()), pose.scaleX() != null, pose.scaleY() != null,
+          orZero(pose.rotationDeg()), pose.rotationDeg() != null,
+          orZero(pose.pivotX()), orZero(pose.pivotY()), pose.pivotX() != null, pose.pivotY() != null);
+      if (pose.alpha() < 1.0) recordTimelineAlpha(id, pose.alpha());
+      if (!pose.visible()) recordTimelineVisibility(id, false);
+    });
+  }
+
+  private static double orZero(Double value) {
+    return value == null ? 0.0 : value;
   }
 
   public void recordTimelineDisplacement(String characterId, double x, double y, boolean hasX, boolean hasY) {
@@ -1596,8 +1677,19 @@ public class VnState {
     public boolean isRemoveOnComplete() { return removeOnComplete; }
     public boolean isFinished() { return !animating; }
 
-    public void setOffsetX(double offsetX) { this.offsetX = offsetX; this.animating = false; }
-    public void setOffsetY(double offsetY) { this.offsetY = offsetY; this.animating = false; }
+    /** Moves the character. An animation that is still running stops moving it, but finishes its fade. */
+    public void setOffsetX(double offsetX) {
+      this.offsetX = offsetX;
+      startOffsetX = offsetX;
+      endOffsetX = offsetX;
+    }
+
+    /** Like {@link #setOffsetX}, for the vertical direction. */
+    public void setOffsetY(double offsetY) {
+      this.offsetY = offsetY;
+      startOffsetY = offsetY;
+      endOffsetY = offsetY;
+    }
     public void setAlpha(double alpha) { this.alpha = alpha; }
 
     public void setImmediate(double alpha, double offsetX, double offsetY) {
@@ -1756,6 +1848,11 @@ public class VnState {
 
   public boolean hasActiveTimelines() {
     return !activeTimelines.isEmpty();
+  }
+
+  /** Stops every running timeline except the given ones. */
+  public void keepOnlyTimelines(java.util.Collection<TimelineRunner> runners) {
+    activeTimelines.retainAll(runners);
   }
 
   public List<TimelineRunner> getActiveTimelines() {
