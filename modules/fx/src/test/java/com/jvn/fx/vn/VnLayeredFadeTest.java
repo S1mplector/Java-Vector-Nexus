@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.jvn.core.scene2d.Entity2D;
+import com.jvn.core.scene2d.Sprite2D;
 import com.jvn.core.vn.CharacterPosition;
 import com.jvn.core.vn.VnCharacter;
 import com.jvn.core.vn.VnCharacterSceneAccessor;
@@ -112,6 +113,38 @@ class VnLayeredFadeTest {
     });
     assertEquals(RED, pixels[75 * WIDTH + 80]);
     assertEquals(HAT, pixels[30 * WIDTH + 80]);
+  }
+
+  @Test
+  void runningTimelineTransformsAndFadesTheWholeCharacter() throws Exception {
+    // A running timeline moves the character through its proxy and records the rest in the state.
+    BiConsumer<VnState, VnCharacterSceneAccessor> move =
+        (state, scene) -> ((Entity2D) scene.findEntity("hero")).setPosition(20, 0);
+    BiConsumer<VnState, VnCharacterSceneAccessor> shrink = move.andThen((state, scene) -> state.recordTimelineTransform(
+        "hero", 0, 0, false, false, 0.5, 0.5, true, true, 0, false, 0.5, 1, false, false));
+    List<Integer> moved = outline(draw(false, 0, move));
+    List<Integer> shrunk = outline(draw(false, 0, shrink));
+    assertEquals((moved.get(2) - moved.get(0)) / 2.0, shrunk.get(2) - shrunk.get(0), 1.5);
+    assertEquals(shrunk, outline(draw(true, 500, shrink)));
+
+    int hat = 30 * WIDTH + 80;
+    for (boolean fading : new boolean[] {false, true}) {
+      int[] faded = draw(fading, 500, (state, scene) -> state.recordTimelineAlpha("hero", 0.5));
+      assertNotEquals(HAT, faded[hat]);
+      assertNotEquals(faded[0], faded[hat]);
+      int[] hidden = draw(fading, 500, (state, scene) -> state.recordTimelineVisibility("hero", false));
+      assertEquals(hidden[0], hidden[hat]);
+    }
+  }
+
+  @Test
+  void layerTransparencyAddsToTheTransparencyOfTheWholeCharacter() throws Exception {
+    int hat = 30 * WIDTH + 80;
+    BiConsumer<VnState, VnCharacterSceneAccessor> layer =
+        (state, scene) -> ((Sprite2D) scene.findEntity("hero_hat")).setAlpha(0.8);
+    int alone = draw(false, 0, layer)[hat] >> 16 & 0xff;
+    int both = draw(false, 0, layer.andThen((state, scene) -> state.recordTimelineAlpha("hero", 0.25)))[hat] >> 16 & 0xff;
+    assertTrue(both < alone / 2, both + " should be much fainter than " + alone);
   }
 
   @Test

@@ -1175,7 +1175,7 @@ public class DefaultVnInterop implements VnInterop {
   ) {
     if (data == null || scene == null) return false;
     if (!validateActiveTimelineLayerTargets(data, scene)) return false;
-    recordTimelineDisplacements(data, scene);
+    recordTimelineStart(data, scene);
     final boolean[] completed = {false};
     TimelineRunner runner = createTimelineRunnerChain(data, scene, chain, 0, completed);
     scene.getState().addTimelineRunner(runner);
@@ -1193,6 +1193,7 @@ public class DefaultVnInterop implements VnInterop {
       boolean[] completed
   ) {
     TimelineRunner runner = new TimelineRunner(data, sceneAccessor);
+    runner.setOnFrame(timeMs -> recordTimelineFrame(data, scene, timeMs));
     runner.setOnFinished(() -> {
       Optional<TimelineData> next = resolveChainedTimeline(chain, index, scene);
       if (next.isEmpty()) {
@@ -1203,7 +1204,7 @@ public class DefaultVnInterop implements VnInterop {
         completed[0] = true;
         return;
       }
-      recordTimelineDisplacements(next.get(), scene);
+      recordTimelineStart(next.get(), scene);
       TimelineRunner nextRunner = createTimelineRunnerChain(next.get(), scene, chain, index + 1, completed);
       scene.getState().addTimelineRunner(nextRunner);
     });
@@ -1242,24 +1243,22 @@ public class DefaultVnInterop implements VnInterop {
     return false;
   }
 
+  private void recordTimelineStart(TimelineData data, VnScene scene) {
+    recordTimelineDisplacements(data, scene);
+    // The scene is drawn once before the first update, so it needs the first frame too.
+    recordTimelineFrame(data, scene, 0.0);
+  }
+
+  /** Records where the timeline leaves each character, so it stays there when its slot or expression changes. */
   private void recordTimelineDisplacements(TimelineData data, VnScene scene) {
     if (data == null || scene == null || scene.getState() == null) return;
     VnState state = scene.getState();
     Map<String, TimelineDisplacementAccumulator> displacements = new LinkedHashMap<>();
-    Map<String, TimelineTransformAccumulator> transforms = new LinkedHashMap<>();
     for (TimelineData.Track track : data.getTracks()) {
       if (track == null) continue;
       String characterId = resolveTimelineTrackCharacter(track.getEntityName(), state);
       if (characterId == null || characterId.isBlank()) continue;
-      boolean characterTrack = track.getEntityName() != null && track.getEntityName().trim().equals(characterId);
-      VnCharacter character = scene.getScenario() == null
-          ? null
-          : scene.getScenario().getCharacter(characterId);
-      // Layered characters are rendered from their exact layer/group proxies.
-      // Promoting several layer tracks to one character-wide transform makes
-      // unrelated layers inherit the animation and lets hidden targets surface
-      // after a later [show]. Keep the old fallback only for non-layered sprites.
-      boolean recordCharacterState = characterTrack || character == null || character.getLayerIds().isEmpty();
+      boolean recordCharacterState = appliesToWholeCharacter(track, characterId, scene);
 
       boolean hasX = track.hasKeyframes(TimelineData.Property.X);
       boolean hasY = track.hasKeyframes(TimelineData.Property.Y);
@@ -1270,6 +1269,37 @@ public class DefaultVnInterop implements VnInterop {
             .computeIfAbsent(characterId, ignored -> new TimelineDisplacementAccumulator())
             .accept(x, y, hasX, hasY);
       }
+    }
+    for (Map.Entry<String, TimelineDisplacementAccumulator> entry : displacements.entrySet()) {
+      TimelineDisplacementAccumulator displacement = entry.getValue();
+      state.recordTimelineDisplacement(
+          entry.getKey(),
+          displacement.x,
+          displacement.y,
+          displacement.hasX,
+          displacement.hasY);
+    }
+  }
+
+  /** Records how the timeline scales, rotates, hides and fades whole characters at the given time. */
+  private void recordTimelineFrame(TimelineData data, VnScene scene, double timeMs) {
+    if (data == null || scene == null || scene.getState() == null) return;
+    VnState state = scene.getState();
+    Map<String, TimelineTransformAccumulator> transforms = new LinkedHashMap<>();
+    for (TimelineData.Track track : data.getTracks()) {
+      if (track == null) continue;
+      String characterId = resolveTimelineTrackCharacter(track.getEntityName(), state);
+      if (characterId == null || characterId.isBlank()) continue;
+      boolean characterTrack = isCharacterTrack(track, characterId);
+      if (characterTrack && track.hasKeyframes(TimelineData.Property.ALPHA)) {
+        state.recordTimelineAlpha(characterId, track.getValueAt(TimelineData.Property.ALPHA, timeMs));
+      }
+      // Showing or hiding is instant, so it must not take effect before its time in the timeline.
+      if (characterTrack && track.hasKeyframes(TimelineData.Property.VISIBILITY)
+          && timeMs >= track.getKeyframes(TimelineData.Property.VISIBILITY).get(0).getTimeMs()) {
+        state.recordTimelineVisibility(
+            characterId, track.getValueAt(TimelineData.Property.VISIBILITY, timeMs) >= 0.5);
+      }
 
       boolean hasScaleX = track.hasKeyframes(TimelineData.Property.SCALE_X);
       boolean hasScaleY = track.hasKeyframes(TimelineData.Property.SCALE_Y);
@@ -1277,20 +1307,20 @@ public class DefaultVnInterop implements VnInterop {
       boolean hasRotation = track.hasKeyframes(TimelineData.Property.ROTATION);
       boolean hasPivotX = track.hasKeyframes(TimelineData.Property.PIVOT_X);
       boolean hasPivotY = track.hasKeyframes(TimelineData.Property.PIVOT_Y);
-      if (!recordCharacterState
+      if (!appliesToWholeCharacter(track, characterId, scene)
           || (!hasScaleX && !hasScaleY && !hasMirrorX && !hasRotation && !hasPivotX && !hasPivotY)) continue;
 
       double scaleX = 1.0;
       if (hasScaleX || hasMirrorX) {
-        scaleX = hasScaleX ? lastKeyframeValue(track, TimelineData.Property.SCALE_X) : 1.0;
+        scaleX = hasScaleX ? track.getValueAt(TimelineData.Property.SCALE_X, timeMs) : 1.0;
         if (hasMirrorX) {
-          scaleX *= mirrorFactor(lastKeyframeValue(track, TimelineData.Property.MIRROR_X));
+          scaleX *= mirrorFactor(track.getValueAt(TimelineData.Property.MIRROR_X, timeMs));
         }
       }
-      double scaleY = hasScaleY ? lastKeyframeValue(track, TimelineData.Property.SCALE_Y) : 1.0;
-      double rotation = hasRotation ? lastKeyframeValue(track, TimelineData.Property.ROTATION) : 0.0;
-      double pivotX = hasPivotX ? lastKeyframeValue(track, TimelineData.Property.PIVOT_X) : 0.5;
-      double pivotY = hasPivotY ? lastKeyframeValue(track, TimelineData.Property.PIVOT_Y) : 1.0;
+      double scaleY = hasScaleY ? track.getValueAt(TimelineData.Property.SCALE_Y, timeMs) : 1.0;
+      double rotation = hasRotation ? track.getValueAt(TimelineData.Property.ROTATION, timeMs) : 0.0;
+      double pivotX = hasPivotX ? track.getValueAt(TimelineData.Property.PIVOT_X, timeMs) : 0.5;
+      double pivotY = hasPivotY ? track.getValueAt(TimelineData.Property.PIVOT_Y, timeMs) : 1.0;
       transforms
           .computeIfAbsent(characterId, ignored -> new TimelineTransformAccumulator())
           .accept(
@@ -1305,15 +1335,6 @@ public class DefaultVnInterop implements VnInterop {
               hasPivotX,
               hasPivotY,
               characterTrack);
-    }
-    for (Map.Entry<String, TimelineDisplacementAccumulator> entry : displacements.entrySet()) {
-      TimelineDisplacementAccumulator displacement = entry.getValue();
-      state.recordTimelineDisplacement(
-          entry.getKey(),
-          displacement.x,
-          displacement.y,
-          displacement.hasX,
-          displacement.hasY);
     }
     for (Map.Entry<String, TimelineTransformAccumulator> entry : transforms.entrySet()) {
       TimelineTransformAccumulator transform = entry.getValue();
@@ -1334,6 +1355,20 @@ public class DefaultVnInterop implements VnInterop {
           transform.shouldRecordPivotX(),
           transform.shouldRecordPivotY());
     }
+  }
+
+  private static boolean isCharacterTrack(TimelineData.Track track, String characterId) {
+    return track.getEntityName() != null && track.getEntityName().trim().equals(characterId);
+  }
+
+  private static boolean appliesToWholeCharacter(TimelineData.Track track, String characterId, VnScene scene) {
+    if (isCharacterTrack(track, characterId)) return true;
+    VnCharacter character = scene.getScenario() == null ? null : scene.getScenario().getCharacter(characterId);
+    // Layered characters are rendered from their exact layer/group proxies.
+    // Promoting several layer tracks to one character-wide transform makes
+    // unrelated layers inherit the animation and lets hidden targets surface
+    // after a later [show]. Keep the old fallback only for non-layered sprites.
+    return character == null || character.getLayerIds().isEmpty();
   }
 
   private String resolveTimelineTrackCharacter(String entityName, VnState state) {

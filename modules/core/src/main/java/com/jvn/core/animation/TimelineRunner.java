@@ -5,6 +5,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.DoubleConsumer;
 
 import com.jvn.core.scene2d.Entity2D;
 import com.jvn.core.scene2d.Label2D;
@@ -60,6 +61,7 @@ public class TimelineRunner {
     /** {@code true} once the playhead reaches the end (non-looping only). */
     private boolean finished = false;
     private Runnable onFinished;
+    private DoubleConsumer onFrame;
 
     /**
      * Construct a runner for the given timeline.
@@ -87,6 +89,11 @@ public class TimelineRunner {
 
     public void setOnFinished(Runnable onFinished) {
         this.onFinished = onFinished;
+    }
+
+    /** Sets a listener that gets the playhead position, in milliseconds, after each applied frame. */
+    public void setOnFrame(DoubleConsumer onFrame) {
+        this.onFrame = onFrame;
     }
 
     /**
@@ -222,6 +229,7 @@ public class TimelineRunner {
             }
 
         }
+        if (onFrame != null) onFrame.accept(timeMs);
     }
 
     private double[] baseScaleFor(String entityName, Entity2D entity) {

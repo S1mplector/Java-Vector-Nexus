@@ -45,6 +45,10 @@ final class VnCharacterRenderer {
   /** A character with its place on screen. The offsets come from entrance and move animations. */
   private record Actor(VnCharacter character, String id, CharacterPosition position,
                        double offsetX, double offsetY, double alpha) {
+    Actor fadedBy(double opacity) {
+      return new Actor(character, id, position, offsetX, offsetY, alpha * opacity);
+    }
+
     static Actor of(VnCharacter character, String id, CharacterPosition position, VnState.CharacterVisual visual) {
       return visual == null
           ? new Actor(character, id, position, 0.0, 0.0, 1.0)
@@ -140,7 +144,8 @@ final class VnCharacterRenderer {
     VnCharacter character = frame.scenario().getCharacter(slot.getCharacterId());
     if (character == null) return;
     characterEffect = effectFor(slot.getCharacterId());
-    Actor actor = Actor.of(character, slot.getCharacterId(), entry.position(), entry.visual());
+    Actor actor = Actor.of(character, slot.getCharacterId(), entry.position(), entry.visual())
+        .fadedBy(frame.state().getTimelineOpacity(slot.getCharacterId()));
 
     VnState.ExpressionTransition transition = frame.state().getExpressionTransition(slot);
     if (transition != null && transition.appliesTo(slot.getExpression())) {
@@ -188,11 +193,14 @@ final class VnCharacterRenderer {
 
     VnSpriteBox moved = movedByTimeline(actor.id(), box);
     if (moved != null) {
+      gc.save();
+      applyTimelineTransform(actor.id(), moved);
       if (sprite == null) {
         fillPlaceholder(moved);
       } else if (!renderLayers(actor.character(), actor.id(), expression, moved)) {
         drawCharacterImage(sprite, imagePath, moved);
       }
+      gc.restore();
       return;
     }
 
@@ -267,7 +275,7 @@ final class VnCharacterRenderer {
         moveY ? box.y() + displacement.getY() : box.y());
   }
 
-  /** Applies the scale and rotation that a finished timeline left on the character. */
+  /** Applies the scale and rotation that timelines gave the whole character. */
   private void applyTimelineTransform(String characterId, VnSpriteBox box) {
     VnState.TimelineTransform transform = frame.state().getTimelineTransform(characterId);
     double scaleX = transform != null && transform.hasScaleX() ? transform.getScaleX() : 1.0;
@@ -319,10 +327,9 @@ final class VnCharacterRenderer {
 
     gc.save();
     applyGroupTransforms(actor.id());
-    if (moved == null && (keepsPlace || (fromLayers == null && toLayers == null))) {
-      box = displaced;
-      applyTimelineTransform(actor.id(), box);
-    }
+    boolean settled = moved == null && (keepsPlace || (fromLayers == null && toLayers == null));
+    if (settled) box = displaced;
+    if (settled || moved != null) applyTimelineTransform(actor.id(), box);
     for (VnLayerCrossfade.LayerDrawPlanEntry entry : VnLayerCrossfade.buildLayerCrossfadePlan(
         transition.getLayerDiff(), character.getExpressionLayerIds(from), character.getExpressionLayerIds(to),
         layerPathsById(character, from), layerPathsById(character, to), actor.alpha(), transition.getProgress())) {
@@ -425,7 +432,7 @@ final class VnCharacterRenderer {
     for (LayerTransformTarget target : transforms) {
       if (target.proxy() instanceof Sprite2D sprite) alpha *= sprite.getAlpha();
     }
-    if (alpha < 0.999) gc.setGlobalAlpha(Math.max(0.0, Math.min(1.0, alpha)));
+    if (alpha < 0.999) gc.setGlobalAlpha(gc.getGlobalAlpha() * Math.max(0.0, Math.min(1.0, alpha)));
     for (LayerTransformTarget target : transforms) applyLayerTransform(target, box);
     drawCharacterImage(image, path, box);
     gc.restore();
