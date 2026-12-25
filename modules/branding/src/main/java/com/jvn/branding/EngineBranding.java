@@ -11,20 +11,20 @@ public final class EngineBranding {
   public static final String POLICY = "jvn-settings-credit-v1";
   private static final String SETTINGS_MARK = "assets/branding/jvn.svg";
   private static final String VERSION = loadVersion();
-  private static final BufferedImage LOGO = renderLogo();
   private EngineBranding() {}
 
   public static String version() { return VERSION; }
   public static String accessibleCredit() { return "Made with JVN (" + VERSION + ")"; }
-  public static BufferedImage logo() { return LOGO; }
+  /** Drawing the logo takes about half a second the first time, so avoid that on the user interface thread. */
+  public static BufferedImage logo() { return Logo.IMAGE; }
   public static BufferedImage settingsLogo() {
     String root = System.getProperty("jvn.assets.root", "");
     Path file = root.isBlank() ? null : Path.of(root).resolve(SETTINGS_MARK);
-    if (file != null && !Files.isRegularFile(file)) return LOGO;
+    if (file != null && !Files.isRegularFile(file)) return logo();
     try (InputStream in = file == null
         ? EngineBranding.class.getResourceAsStream("/game/" + SETTINGS_MARK)
         : Files.newInputStream(file)) {
-      if (in == null) return LOGO;
+      if (in == null) return logo();
       BufferedImage mark = SvgRasterizer.render(in, 760);
       // A transparent or uniformly faint image cannot supply the required lettering.
       // Reading the actual letters and judging their contrast requires visual review.
@@ -36,7 +36,7 @@ public final class EngineBranding {
     } catch (IOException | RuntimeException ex) {
       System.err.println("Could not render " + SETTINGS_MARK + ": " + ex.getMessage());
     }
-    return LOGO;
+    return logo();
   }
 
   public static byte[] svg() {
@@ -55,6 +55,11 @@ public final class EngineBranding {
       return version;
     } catch (IOException e) { throw new IllegalStateException(e); }
   }
+  /** Draws the logo on first use, so that reading the version doesn't. */
+  private static final class Logo {
+    private static final BufferedImage IMAGE = renderLogo();
+  }
+
   private static BufferedImage renderLogo() {
     try {
       return SvgRasterizer.render(new ByteArrayInputStream(svg()), 760);

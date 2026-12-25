@@ -114,6 +114,7 @@ public class FxLauncher extends Application {
   private VnRenderer vnRenderer;
   private MenuRenderer menuRenderer;
   private RuntimeAttributionOverlay runtimeAttribution;
+  private java.util.concurrent.CompletableFuture<Image> creditLogo;
   private PhoneRenderer phoneRenderer;
   private FxBlitter2D blitter2D;
   private FxSceneRendererRegistry rendererRegistry;
@@ -151,6 +152,7 @@ public class FxLauncher extends Application {
     com.jvn.core.diagnostics.GraphicsPipeline.configure();
     engine = eng;
     showPerfHud = perfHudEnabled;
+    FxStartupWarmup.start();
     Application.launch();
   }
 
@@ -171,6 +173,7 @@ public class FxLauncher extends Application {
     pendingUiFontScale = Double.isFinite(uiFontScale)
         ? Math.max(0.75, Math.min(2.0, uiFontScale))
         : 1.0;
+    FxStartupWarmup.start();
     Application.launch();
   }
 
@@ -185,6 +188,11 @@ public class FxLauncher extends Application {
       vnScene.getState().clearHistoryScroll();
       engine.scenes().push(new HistoryMenuScene(engine, vnScene));
     }
+  }
+
+  @Override
+  public void init() {
+    creditLogo = RuntimeAttributionOverlay.loadLogo();
   }
 
   @Override
@@ -225,7 +233,7 @@ public class FxLauncher extends Application {
       engine.scenes().push(options);
     }, () -> {
       if (engine != null && engine.scenes().peek() instanceof SettingsScene) engine.scenes().pop();
-    });
+    }, creditLogo);
     runtimeAttribution = attribution;
     root.getChildren().add(attribution);
     StackPane.setAlignment(canvas, javafx.geometry.Pos.TOP_CENTER);
