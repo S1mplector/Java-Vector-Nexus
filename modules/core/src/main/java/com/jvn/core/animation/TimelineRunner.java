@@ -58,6 +58,9 @@ public class TimelineRunner {
     /** Current playhead position in milliseconds. */
     private double elapsedMs = 0;
 
+    /** {@code true} if the last frame landed exactly on the loop point, and so already fired the cues at time 0. */
+    private boolean startCuesFired = false;
+
     /** {@code true} once the playhead reaches the end (non-looping only). */
     private boolean finished = false;
     private Runnable onFinished;
@@ -134,6 +137,7 @@ public class TimelineRunner {
             triggerAudioInterval(prevElapsed, nextElapsed, duration, true);
             triggerEventInterval(prevElapsed, nextElapsed, duration, true);
             elapsedMs = nextElapsed % duration;
+            startCuesFired = elapsedMs <= EPS;
         } else {
             double clampedNext = Math.min(nextElapsed, duration);
             triggerAudioInterval(prevElapsed, clampedNext, duration, false);
@@ -264,12 +268,13 @@ public class TimelineRunner {
 
         long startCycle = (long) Math.floor(startAbs / duration);
         long endCycle = (long) Math.floor(endAbs / duration);
+        long firstCycle = startCycle;
         startCycle = boundedCueStartCycle(startCycle, endCycle);
         for (long cycle = startCycle; cycle <= endCycle; cycle++) {
             double cycleBase = cycle * duration;
             double localStart = (cycle == startCycle) ? (startAbs - cycleBase) : 0.0;
             double localEnd = (cycle == endCycle) ? (endAbs - cycleBase) : duration;
-            triggerAudioWindow(localStart, localEnd, localStart <= EPS);
+            triggerAudioWindow(localStart, localEnd, localStart <= EPS && !(cycle == firstCycle && startCuesFired));
             if (cycle == endCycle) break;
         }
     }
@@ -285,12 +290,13 @@ public class TimelineRunner {
 
         long startCycle = (long) Math.floor(startAbs / duration);
         long endCycle = (long) Math.floor(endAbs / duration);
+        long firstCycle = startCycle;
         startCycle = boundedCueStartCycle(startCycle, endCycle);
         for (long cycle = startCycle; cycle <= endCycle; cycle++) {
             double cycleBase = cycle * duration;
             double localStart = (cycle == startCycle) ? (startAbs - cycleBase) : 0.0;
             double localEnd = (cycle == endCycle) ? (endAbs - cycleBase) : duration;
-            triggerEventWindow(localStart, localEnd, localStart <= EPS);
+            triggerEventWindow(localStart, localEnd, localStart <= EPS && !(cycle == firstCycle && startCuesFired));
             if (cycle == endCycle) break;
         }
     }

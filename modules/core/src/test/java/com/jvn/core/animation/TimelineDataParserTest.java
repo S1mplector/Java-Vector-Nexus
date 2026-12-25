@@ -304,4 +304,48 @@ class TimelineDataParserTest {
         assertEquals(720.0, hero.getValueAt(TimelineData.Property.X, 300), 0.001);
         assertEquals(1.0, hero.getValueAt(TimelineData.Property.ALPHA, 300), 0.001);
     }
+
+    @Test
+    void visibilityChangesAtOnce() {
+        TimelineData data = TimelineDataParser.parse("visible", """
+            timeline {
+              wait 1000
+              visible "hero" { value: false }
+              wait 1000
+              visible "hero" { value: true }
+            }
+            """);
+        TimelineData.Track hero = data.getTrack("hero");
+        assertEquals(1.0, hero.getValueAt(TimelineData.Property.VISIBILITY, 999), 0.0);
+        assertEquals(0.0, hero.getValueAt(TimelineData.Property.VISIBILITY, 1000), 0.0);
+        assertEquals(0.0, hero.getValueAt(TimelineData.Property.VISIBILITY, 1999), 0.0);
+        assertEquals(1.0, hero.getValueAt(TimelineData.Property.VISIBILITY, 2000), 0.0);
+    }
+
+    @Test
+    void readsSeveralPropertiesOnALineAndIgnoresComments() {
+        TimelineData data = TimelineDataParser.parse("lines", """
+            timeline { // the intro
+              move "hero" { x: 10 // start here
+                y: 20 z: 5
+                dur: 300 } // done
+              // move "hero" { x: 99 }
+              rotate "hero" {
+                angle: 45// tilt
+                dur: 100
+              }
+              playAudio "https://example.com/a.ogg" {
+                volume: 0.5 channel: "voice" // spoken
+              }
+            }
+            """);
+        TimelineData.Track hero = data.getTrack("hero");
+        assertEquals(10.0, hero.getValueAt(TimelineData.Property.X, 300), 0.001);
+        assertEquals(20.0, hero.getValueAt(TimelineData.Property.Y, 300), 0.001);
+        assertEquals(45.0, hero.getValueAt(TimelineData.Property.ROTATION, 400), 0.001);
+        assertEquals(300.0, data.getDurationMs(), 0.001);
+        assertEquals("https://example.com/a.ogg", data.getAudioCues().get(0).getTrackPath());
+        assertEquals("voice", data.getAudioCues().get(0).getChannel());
+        assertEquals(0.5, data.getAudioCues().get(0).getVolume(), 0.001);
+    }
 }

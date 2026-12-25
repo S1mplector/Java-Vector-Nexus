@@ -505,7 +505,7 @@ In addition to the enum-backed names, the timeline parser also accepts:
 
 - `spring(stiffness, damping, mass, velocity)`
 - `damped_spring(frequency, damping_ratio, response, velocity)`
-- `curve(x1, y1, x2, y2)`
+- `curve(x1, y1, x2, y2, ...)`, with any number of points
 - `cubic_bezier(x1, y1, x2, y2)`
 - `cubic-bezier(x1, y1, x2, y2)`
 - named reusable curves: `hero_pop`, `ui_soft_in`, `camera_glide`

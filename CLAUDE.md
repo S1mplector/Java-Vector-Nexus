@@ -145,6 +145,8 @@ replacing one.
 - **Event cues play differently in stories and JES scenes.** A VNS story uses the names of expressions and
   backgrounds and ignores a cue's `path` and `layers`. A JES scene puts `path` on the sprite named by
   `target`. The game's side is `RuntimeVnInterop.onEventCue`; the preview must match it.
+- **In the timeline code read by `TimelineDataParser`, only `wait` moves the time on.** Actions without a `wait`
+  between them start together. In a JES scene, `JesScene2D` runs them one after another.
 - **Before moving code out of `PuppeteerWindow`,** write tests that go through the window and pass them on the
   old code. `PuppeteerCueDialogsFxTest` shows how to drive its dialogs through `overlayDialog`.
 - **Failing tests for a class that no longer exists** come from stale compiled files. Run

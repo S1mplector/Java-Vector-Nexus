@@ -71,8 +71,6 @@ public class TimelineDataParser {
         "property(?:\\s+\"([^\"]+)\")?\\s*\\{", Pattern.CASE_INSENSITIVE);
     private static final Pattern WAIT_PATTERN = Pattern.compile(
         "wait\\s+(\\d+(?:\\.\\d+)?)", Pattern.CASE_INSENSITIVE);
-    private static final Pattern PROP_PATTERN = Pattern.compile(
-        "^\\s*(\\w+)\\s*:\\s*(.+)\\s*$");
     /**
      * Parse an inline timeline block (the text between outer {@code timeline \{} and {@code \}})
      * into a {@link TimelineData}.
@@ -450,7 +448,12 @@ public class TimelineDataParser {
                         ? ab.getBoolean("visible", true)
                         : true;
                 EasingSpec easingSpec = parseEasingSpec(ab.getString("easing", "linear"));
-                Easing.Interpolation interpolation = parseInterpolation(ab.getString("interp", "tween"));
+                // Visibility changes at once, at the time it is written.
+                Easing.Interpolation interpolation = parseInterpolation(ab.getString("interp", "hold"));
+                if (!visible && cursor > EPS && !track.hasKeyframes(TimelineData.Property.VISIBILITY)) {
+                    track.addKeyframe(TimelineData.Property.VISIBILITY, new TimelineData.Keyframe(
+                        0.0, 1.0, EasingSpec.of(Easing.Type.LINEAR), Easing.Interpolation.HOLD));
+                }
                 track.addKeyframe(TimelineData.Property.VISIBILITY,
                     new TimelineData.Keyframe(cursor, visible ? 1.0 : 0.0, easingSpec, interpolation));
                 if (cursor > maxTime) maxTime = cursor;
@@ -617,7 +620,7 @@ public class TimelineDataParser {
                 i = ab.endIndex;
 
                 boolean bgm = ab.getBoolean("bgm", false);
-                String channel = ab.getString("channel", "");
+                String channel = decodeStringLiteral(ab.getString("channel", ""));
                 if (channel == null || channel.isBlank()) {
                     channel = bgm ? "music" : "sound";
                 }
@@ -659,7 +662,7 @@ public class TimelineDataParser {
         StringBuilder out = new StringBuilder();
         String[] rawLines = source.split("\\r?\\n", -1);
         for (String rawLine : rawLines) {
-            String line = rawLine == null ? "" : rawLine;
+            String line = stripLineComment(rawLine);
             String trimmed = line.trim();
             int open = trimmed.indexOf('{');
             int close = trimmed.lastIndexOf('}');
@@ -674,11 +677,30 @@ public class TimelineDataParser {
                         .append('\n');
                 }
                 out.append(indent).append('}').append('\n');
+            } else if (open >= 0 && close < open && open < trimmed.length() - 1
+                && TimelineActionSchema.isKnownAction(trimmed.split("[\\s{]", 2)[0])) {
+                // Properties may start on the line of the opening brace.
+                out.append(trimmed, 0, open + 1).append('\n').append(trimmed.substring(open + 1)).append('\n');
             } else {
                 out.append(line).append('\n');
             }
         }
         return out.toString();
+    }
+
+    /** Removes a {@code //} comment, but not slashes in quotes or in a web address. */
+    private static String stripLineComment(String line) {
+        if (line == null) return "";
+        boolean quoted = false;
+        for (int i = 0; i < line.length(); i++) {
+            char c = line.charAt(i);
+            if (quoted && c == '\\') i++;
+            else if (c == '"') quoted = !quoted;
+            else if (!quoted && line.startsWith("//", i) && (i == 0 || line.charAt(i - 1) != ':')) {
+                return line.substring(0, i);
+            }
+        }
+        return line;
     }
 
     private static boolean looksLikeInlineAction(String header) {
@@ -901,14 +923,12 @@ public class TimelineDataParser {
             String t = lines[i].trim();
             if (t.equals("{")) { depth++; i++; continue; }
             if (t.equals("}") || t.endsWith("}")) {
+                parseInlineProperties(t.substring(0, t.length() - 1)).forEach(ab::put);
                 if (depth > 0) { depth--; i++; continue; }
                 i++;
                 break;
             }
-            Matcher pm = PROP_PATTERN.matcher(t);
-            if (pm.matches()) {
-                ab.put(pm.group(1).trim().toLowerCase(), pm.group(2).trim());
-            }
+            parseInlineProperties(t).forEach(ab::put);
             i++;
         }
         ab.endIndex = i;

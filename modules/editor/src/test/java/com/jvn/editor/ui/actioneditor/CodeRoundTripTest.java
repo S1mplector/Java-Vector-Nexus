@@ -1,5 +1,6 @@
 package com.jvn.editor.ui.actioneditor;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.jvn.core.animation.Easing;
@@ -1155,5 +1156,28 @@ class CodeRoundTripTest {
     private static String replaceOnce(String text, String from, String to) {
         assertEquals(1, text.split(java.util.regex.Pattern.quote(from), -1).length - 1, text);
         return text.replace(from, to);
+    }
+
+    @Test
+    void audioChannelAndFadeInRoundTrip() {
+        AnimationProject project = new AnimationProject();
+        project.setName("voice");
+        AudioCue voice = new AudioCue(0, "assets/voice/hello.ogg", "voice");
+        voice.setFadeIn(true);
+        voice.setFadeDurationMs(250);
+        project.addAudioCue(voice);
+        project.addAudioCue(new AudioCue(100, "assets/sfx/click.wav", "sound"));
+
+        for (String code : java.util.List.of(CodeExporter.export(project), CodeExporter.exportCompact(project))) {
+            // Without the metadata comments, only the timeline code itself is read.
+            String bare = code.lines().filter(line -> !line.strip().startsWith("//"))
+                .collect(java.util.stream.Collectors.joining("\n"));
+            AnimationProject read = CodeImporter.importCode("voice", bare);
+            assertEquals("voice", read.getAudioCues().get(0).getChannel());
+            assertTrue(read.getAudioCues().get(0).isFadeIn());
+            assertEquals(250.0, read.getAudioCues().get(0).getFadeDurationMs(), 0.001);
+            assertEquals("sound", read.getAudioCues().get(1).getChannel());
+            assertFalse(read.getAudioCues().get(1).isFadeIn());
+        }
     }
 }

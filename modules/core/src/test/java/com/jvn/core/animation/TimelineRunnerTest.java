@@ -166,4 +166,20 @@ class TimelineRunnerTest {
         assertTrue(scene.audioPlayCount > 0);
         assertTrue(Double.isFinite(runner.getElapsedMs()));
     }
+
+    @Test
+    void cuesAtTheStartOfALoopPlayOncePerPass() {
+        TimelineData data = new TimelineData("looped_once", 500);
+        data.setLooping(true);
+        data.addAudioCue(new TimelineData.AudioCue(0, "assets/audio/sfx/chime.wav", "sound", 1.0, false, 0));
+        RecordingSceneAccessor scene = new RecordingSceneAccessor();
+        TimelineRunner runner = new TimelineRunner(data, scene);
+
+        for (int i = 0; i < 7; i++) runner.update(250); // passes start at 0, 500, 1000 and 1500
+        assertEquals(4, scene.audioPlayCount);
+        runner.update(300); // 2050 is past the next start
+        assertEquals(5, scene.audioPlayCount);
+        runner.update(100);
+        assertEquals(5, scene.audioPlayCount);
+    }
 }
