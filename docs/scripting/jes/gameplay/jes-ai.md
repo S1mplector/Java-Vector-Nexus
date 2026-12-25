@@ -259,7 +259,7 @@ AI movement uses directional smoothing (70% previous direction, 30% new directio
 ### Obstacle Avoidance
 
 When direct movement to the target is blocked by a collision tile:
-1. AI attempts A* pathfinding (up to 512 nodes)
+1. AI attempts A* pathfinding that visits up to 512 tiles, each counted once
 2. Follows the first waypoint of the computed path
 3. If pathfinding fails, the AI stops moving
 

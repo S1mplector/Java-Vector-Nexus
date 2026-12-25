@@ -1471,6 +1471,14 @@ public class JesScene2D extends Scene2DBase {
     return true;
   }
 
+  private static long tileKey(int x, int y) { return ((long) x << 32) | (y & 0xFFFFFFFFL); }
+
+  /**
+   * Finds a shortest route between two points over unblocked tiles, moving up, down, left or right.
+   *
+   * @param maxNodes the most tiles to visit before giving up
+   * @return the tiles between the start and the goal, without either, or an empty list if there is no route
+   */
   public List<int[]> findPathTiles(double sx, double sy, double tx, double ty, int maxNodes) {
     List<int[]> empty = new ArrayList<>();
     if (gridW <= 0 || gridH <= 0) return empty;
@@ -1481,28 +1489,34 @@ public class JesScene2D extends Scene2DBase {
     if (startX == goalX && startY == goalY) return empty;
     record Node(int x, int y, int g, int f, Node parent) {}
     java.util.PriorityQueue<Node> open = new java.util.PriorityQueue<>(java.util.Comparator.comparingInt(n -> n.f));
-    java.util.Set<String> closed = new java.util.HashSet<>();
+    // Fewest steps found so far to each tile, so that a tile is queued again only for a shorter route.
+    Map<Long, Integer> bestSteps = new HashMap<>();
+    bestSteps.put(tileKey(startX, startY), 0);
     open.add(new Node(startX, startY, 0, Math.abs(goalX - startX) + Math.abs(goalY - startY), null));
     int explored = 0;
     while (!open.isEmpty() && explored < maxNodes) {
-      Node n = open.poll(); explored++;
+      Node n = open.poll();
+      if (n.g > bestSteps.get(tileKey(n.x, n.y))) continue; // Replaced by a shorter route.
+      explored++;
       if (n.x == goalX && n.y == goalY) {
         List<int[]> path = new ArrayList<>();
         Node cur = n.parent;
         while (cur != null && !(cur.x == startX && cur.y == startY)) {
-          path.add(0, new int[]{cur.x, cur.y});
+          path.add(new int[]{cur.x, cur.y});
           cur = cur.parent;
         }
+        java.util.Collections.reverse(path);
         return path;
       }
-      String key = n.x + "," + n.y;
-      if (!closed.add(key)) continue;
       int[][] dirs = new int[][]{{1,0},{-1,0},{0,1},{0,-1}};
       for (int[] d : dirs) {
         int nx = n.x + d[0];
         int ny = n.y + d[1];
         if (isBlockedTile(nx, ny)) continue;
         int g = n.g + 1;
+        Integer known = bestSteps.get(tileKey(nx, ny));
+        if (known != null && known <= g) continue;
+        bestSteps.put(tileKey(nx, ny), g);
         int h = Math.abs(goalX - nx) + Math.abs(goalY - ny);
         open.add(new Node(nx, ny, g, g + h, n));
       }
