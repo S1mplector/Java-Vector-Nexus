@@ -1567,10 +1567,13 @@ button then opens it in the editor."""));
           String charId = m.group(1);
           String pos = m.group(2).toLowerCase(Locale.ROOT);
           CharacterEntry existing = findVisible(visible, charId, null);
-          String expr = existing != null ? existing.expression : "neutral";
-          putVisible(visible, existing != null
-              ? existing.withPosition(snapshotPosition(pos, customPositions), i)
-              : new CharacterEntry(charId, pos, expr, i));
+          if (existing == null) {
+            putVisible(visible, new CharacterEntry(charId, pos, "neutral", i));
+          } else {
+            // Like the game, leave the character in place when the position is unknown.
+            SnapshotPosition position = snapshotPosition(pos, customPositions);
+            if (position != null) putVisible(visible, existing.withPosition(position, i));
+          }
           continue;
         }
 

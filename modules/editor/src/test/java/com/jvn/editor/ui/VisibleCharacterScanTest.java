@@ -55,6 +55,20 @@ class VisibleCharacterScanTest {
     }
   }
 
+  @Test
+  void ignoresAMoveToAnUnknownPosition() {
+    String script = """
+        @external character b show left happy
+        @external character b move somewhere
+        """;
+
+    var characters = PuppeteerLauncherPanel.resolveSnapshot(script, 1).characters;
+
+    assertEquals(1, characters.size());
+    assertEquals("left", characters.get(0).position);
+    assertEquals("happy", characters.get(0).expression);
+  }
+
   private static int lineCount() {
     return SCRIPT.split("\n", -1).length;
   }
