@@ -21,7 +21,7 @@ class VnEyeFocusTest {
     VnState state = new VnState();
     state.setEyeFocusRequest(new VnState.EyeFocusRequest("hero", "neutral", target, x, y, 0, 1.0, 0.1));
     var layers = new VnCharacterLayers().spriteLayers(HERO, "neutral", "hero", List.of("body.png", "eyes_5.png"));
-    return new VnEyeFocus().resolve(state, HERO, "neutral", "hero", layers, 100, 0, 100, 100,
+    return new VnEyeFocus().resolve(state, HERO, "neutral", "hero", layers, new VnSpriteBox(100, 0, 100, 100),
         id -> id.equals("friend") ? new double[] {600, 26} : null);
   }
 

@@ -300,9 +300,10 @@ public class VnRenderer {
 
     List<VnCharacterRenderer.Entry> orderedCharacters = characters.ordered(state);
     VnAudioVisualizer.Settings visualizerSettings = VnAudioVisualizer.Settings.from(currentState);
-    characters.beginFrame(animationTime, characterHeightFactor, characterBaselineY);
+    characters.beginFrame(new VnCharacterRenderer.Frame(
+        state, scenario, width, height, characterHeightFactor, characterBaselineY, animationTime));
     try {
-      renderLayeredScene(orderedCharacters, state, scenario, activeStage, width, height, visualizerSettings);
+      renderLayeredScene(orderedCharacters, state, width, height, visualizerSettings);
     } finally {
       characters.endFrame();
     }
@@ -513,21 +514,15 @@ public class VnRenderer {
   private void renderLayeredScene(
       List<VnCharacterRenderer.Entry> orderedCharacters,
       VnState state,
-      VnScenario scenario,
-      VnStagePreset stage,
       double width,
       double height,
       VnAudioVisualizer.Settings visualizerSettings) {
 
     reusableLayeredDraws.clear();
     List<LayeredSceneDraw> draws = reusableLayeredDraws;
-    if (orderedCharacters != null) {
-      for (int i = 0; i < orderedCharacters.size(); i++) {
-        VnCharacterRenderer.Entry entry = orderedCharacters.get(i);
-        VnState.CharacterSlot slot = entry.slot();
-        int z = slot != null ? slot.getLayerOrder() : 0;
-        draws.add(new LayeredSceneDraw(z, i, () -> characters.render(entry, state, scenario, stage, width, height)));
-      }
+    for (int i = 0; i < orderedCharacters.size(); i++) {
+      VnCharacterRenderer.Entry entry = orderedCharacters.get(i);
+      draws.add(new LayeredSceneDraw(entry.layerOrder(), i, () -> characters.render(entry)));
     }
 
     draws.add(new LayeredSceneDraw(visualizerSettings.zIndex(), 10_000, () ->

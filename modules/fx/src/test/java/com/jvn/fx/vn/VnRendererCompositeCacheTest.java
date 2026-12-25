@@ -7,7 +7,6 @@ import com.jvn.core.vn.VnCharacterSceneAccessor;
 import com.jvn.core.vn.VnScenario;
 import com.jvn.core.vn.VnScenarioBuilder;
 import com.jvn.core.vn.VnState;
-import com.jvn.core.vn.stage.VnStagePreset;
 import com.jvn.fx.FxImageMemory;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.image.Image;
@@ -110,22 +109,11 @@ class VnRendererCompositeCacheTest {
     var stats = new DrawCallStats();
     VnImages images = new VnImages();
     VnCharacterRenderer renderer = new VnCharacterRenderer(gc, stats, images, new VnStageLighting(gc, stats, images));
+    renderer.beginFrame(new VnCharacterRenderer.Frame(new VnState(), scenario, 64, 64, 1, 1, 0));
     long missesBeforeLayerCheck = images.imageCache.missCount();
 
-    boolean rendered = renderer.renderTimelineDrivenLayers(
-        character,
-        "neutral",
-        "table_guest",
-        List.of("missing-body.png", "missing-face.png"),
-        0.0,
-        0.0,
-        64.0,
-        64.0,
-        64.0,
-        64.0,
-        new VnState(),
-        scenario,
-        null);
+    boolean rendered = renderer.renderLayers(
+        character, "table_guest", "neutral", new VnSpriteBox(0, 0, 64, 64));
 
     assertFalse(rendered);
     assertEquals(missesBeforeLayerCheck, images.imageCache.missCount(),
@@ -134,20 +122,8 @@ class VnRendererCompositeCacheTest {
     VnCharacterSceneAccessor accessor = new VnCharacterSceneAccessor();
     accessor.findEntity("table_guest_body");
     renderer.setTimelineAccessor(accessor);
-    boolean renderedAsLayers = renderer.renderTimelineDrivenLayers(
-        character,
-        "neutral",
-        "table_guest",
-        List.of("missing-body.png", "missing-face.png"),
-        0.0,
-        0.0,
-        64.0,
-        64.0,
-        64.0,
-        64.0,
-        new VnState(),
-        scenario,
-        null);
+    boolean renderedAsLayers = renderer.renderLayers(
+        character, "table_guest", "neutral", new VnSpriteBox(0, 0, 64, 64));
 
     assertTrue(renderedAsLayers);
     assertEquals(missesBeforeLayerCheck + 2, images.imageCache.missCount(),

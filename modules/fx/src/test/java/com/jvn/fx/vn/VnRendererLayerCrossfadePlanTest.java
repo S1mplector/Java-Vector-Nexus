@@ -24,15 +24,15 @@ class VnRendererLayerCrossfadePlanTest {
     Map<String, String> toPaths = Map.of(
         "body_default", "body.png", "eye_normal", "eye_normal.png", "mouth_open", "mouth_open.png");
 
-    List<VnCharacterRenderer.LayerDrawPlanEntry> plan = VnCharacterRenderer.buildLayerCrossfadePlan(
-        diff, toLayerOrder, fromPaths, toPaths, 1.0, 0.4);
+    List<VnLayerCrossfade.LayerDrawPlanEntry> plan = VnLayerCrossfade.buildLayerCrossfadePlan(
+        diff, List.of("body_default", "eye_normal", "mouth_neutral"), toLayerOrder, fromPaths, toPaths, 1.0, 0.4);
 
     assertEquals(
         List.of(
-            new VnCharacterRenderer.LayerDrawPlanEntry("body_default", "body.png", 1.0),
-            new VnCharacterRenderer.LayerDrawPlanEntry("eye_normal", "eye_normal.png", 1.0),
-            new VnCharacterRenderer.LayerDrawPlanEntry("mouth_neutral", "mouth_neutral.png", 0.6),
-            new VnCharacterRenderer.LayerDrawPlanEntry("mouth_open", "mouth_open.png", 0.4)),
+            new VnLayerCrossfade.LayerDrawPlanEntry("body_default", "body.png", 1.0),
+            new VnLayerCrossfade.LayerDrawPlanEntry("eye_normal", "eye_normal.png", 1.0),
+            new VnLayerCrossfade.LayerDrawPlanEntry("mouth_neutral", "mouth_neutral.png", 0.6),
+            new VnLayerCrossfade.LayerDrawPlanEntry("mouth_open", "mouth_open.png", 0.4)),
         plan);
   }
 
@@ -47,14 +47,33 @@ class VnRendererLayerCrossfadePlanTest {
     Map<String, String> fromPaths = Map.of("body_default", "body.png", "hat_default", "hat.png");
     Map<String, String> toPaths = Map.of("body_default", "body.png", "sparkle_fx", "sparkle.png");
 
-    List<VnCharacterRenderer.LayerDrawPlanEntry> plan = VnCharacterRenderer.buildLayerCrossfadePlan(
-        diff, toLayerOrder, fromPaths, toPaths, 1.0, 0.25);
+    List<VnLayerCrossfade.LayerDrawPlanEntry> plan = VnLayerCrossfade.buildLayerCrossfadePlan(
+        diff, List.of("body_default", "hat_default"), toLayerOrder, fromPaths, toPaths, 1.0, 0.25);
 
     assertEquals(
         List.of(
-            new VnCharacterRenderer.LayerDrawPlanEntry("body_default", "body.png", 1.0),
-            new VnCharacterRenderer.LayerDrawPlanEntry("sparkle_fx", "sparkle.png", 0.25),
-            new VnCharacterRenderer.LayerDrawPlanEntry("hat_default", "hat.png", 0.75)),
+            new VnLayerCrossfade.LayerDrawPlanEntry("body_default", "body.png", 1.0),
+            new VnLayerCrossfade.LayerDrawPlanEntry("sparkle_fx", "sparkle.png", 0.25),
+            new VnLayerCrossfade.LayerDrawPlanEntry("hat_default", "hat.png", 0.75)),
         plan);
+  }
+
+  @Test
+  void fadingLayersStayBelowTheLayersThatCoverThem() {
+    List<String> from = List.of("cape", "body", "mouth_neutral", "scarf", "hat");
+    List<String> to = List.of("body", "blush", "mouth_open", "hat");
+    LayeredCharacterResolver.ExpressionLayerDiff diff = new LayeredCharacterResolver.ExpressionLayerDiff(
+        List.of("body", "hat"),
+        List.of(new LayeredCharacterResolver.LayerChange("mouth_neutral", "mouth_open")),
+        List.of("blush"),
+        List.of("cape", "scarf"));
+    Map<String, String> fromPaths = Map.of(
+        "cape", "c.png", "body", "b.png", "mouth_neutral", "m1.png", "scarf", "s.png", "hat", "h.png");
+    Map<String, String> toPaths = Map.of("body", "b.png", "blush", "bl.png", "mouth_open", "m2.png", "hat", "h.png");
+
+    List<String> order = VnLayerCrossfade.buildLayerCrossfadePlan(diff, from, to, fromPaths, toPaths, 1.0, 0.5)
+        .stream().map(VnLayerCrossfade.LayerDrawPlanEntry::layerId).toList();
+
+    assertEquals(List.of("cape", "body", "blush", "mouth_neutral", "mouth_open", "scarf", "hat"), order);
   }
 }
