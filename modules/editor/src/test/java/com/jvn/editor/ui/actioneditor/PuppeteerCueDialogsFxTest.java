@@ -157,6 +157,44 @@ class PuppeteerCueDialogsFxTest {
     }
 
     @Test
+    void expressionKeyframeIsAddedAtTheChosenTime() throws Exception {
+        withWindow(window -> {
+            window.project.setPlayheadMs(80);
+            window.showExpressionKeyframeDialog("hero", "missing");
+            var overlay = window.overlayDialog;
+            List<ComboBox<String>> combos = combos(overlay);
+            assertEquals("hero", combos.get(0).getValue());
+            assertEquals("neutral", combos.get(1).getValue());
+            assertTrue(says(overlay,
+                "No mapping found; the expression name will still export for VN runtime playback."));
+
+            combos.get(1).getEditor().setText(" ");
+            combos.get(1).setValue("");
+            press(overlay, "Add Keyframe");
+            assertTrue(overlay.isShowingOverlay());
+            combos.get(1).setValue("smile");
+            field(overlay, "ms").setText("later");
+            press(overlay, "Add Keyframe");
+            assertTrue(overlay.isShowingOverlay());
+            assertTrue(window.project.getEditorEventCues().isEmpty());
+
+            field(overlay, "ms").setText("120");
+            field(overlay, "optional path override").setText(" hero/smile.png ");
+            assertTrue(says(overlay, "Sprite path resolved:  hero/smile.png "));
+            String preview = all(overlay, TextArea.class).get(0).getText();
+            press(overlay, "Add Keyframe");
+
+            assertFalse(overlay.isShowingOverlay());
+            EditorEventCue cue = window.project.getEditorEventCues().get(0);
+            assertEquals(120, cue.getTimeMs());
+            assertEquals("expression", cue.getType());
+            assertEquals(Map.of("target", "hero", "value", "smile", "path", "hero/smile.png"), cue.getPayloadView());
+            assertEquals(preview, cue.getDslPreview());
+            assertTrue(window.dirty);
+        });
+    }
+
+    @Test
     void recordingChecksItsSettingsBeforeStarting() throws Exception {
         withWindow(window -> {
             window.showRecordGifDialog();
@@ -237,9 +275,13 @@ class PuppeteerCueDialogsFxTest {
         });
     }
 
-    @SuppressWarnings("unchecked")
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static List<ComboBox<String>> combos(Node overlay) {
+        return (List) all(overlay, ComboBox.class);
+    }
+
     private static ComboBox<String> type(Node overlay) {
-        return (ComboBox<String>) all(overlay, ComboBox.class).get(0);
+        return combos(overlay).get(0);
     }
 
     private static TextArea extra(Node overlay) {

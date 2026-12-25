@@ -72,6 +72,7 @@ delegates to the classes below.
 | Preview / timeline / keyframe panels | `AnimationPreview` / `TimelinePanel` / `KeyframeEditor` |
 | Reusable clips | `AnimationClipLibrary`, `PuppeteerClipDialogs` |
 | Audio cue / event cue dialogs | `PuppeteerAudioCueDialog` / `PuppeteerEventCueDialog` |
+| Expression keyframe dialog | `PuppeteerExpressionKeyframeDialog` |
 | Recording to GIF or PNG | `PuppeteerRecordDialog` (dialog), `PuppeteerPreviewRecorder` (capture) |
 | Error messages | `PuppeteerErrorType`, `PuppeteerErrorDialog` |
 | Drafts / rigs on disk | `PuppeteerDraftStore` / `PuppeteerRigStore` |
