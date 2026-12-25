@@ -47,4 +47,31 @@ public class VnSceneQuickSaveLoadTest {
     assertTrue(scene.getState().isUiHidden());
     assertEquals(1, scene.getState().getCurrentNodeIndex());
   }
+
+  @Test
+  public void quickAndAutosavesOfAnotherUntitledScriptAreRefused() throws Exception {
+    VnQuickSaveManager saves = new VnQuickSaveManager(
+        new VnSaveManager(Files.createTempDirectory("vn_quick_untitled").toString()));
+    VnScene first = untitledScene("story/first.vns", saves);
+    first.advance();
+    assertTrue(first.quickSave());
+    assertTrue(first.autoSave());
+
+    VnScene second = untitledScene("story/second.vns", saves);
+    assertFalse(second.quickLoad());
+    assertFalse(second.autoLoadLatest());
+    assertEquals(0, second.getState().getCurrentNodeIndex());
+
+    VnScene firstAgain = untitledScene("story/first.vns", saves);
+    assertTrue(firstAgain.quickLoad());
+    assertEquals(1, firstAgain.getState().getCurrentNodeIndex());
+  }
+
+  private static VnScene untitledScene(String script, VnQuickSaveManager saves) {
+    VnScene scene = new VnScene(new VnScenarioBuilder(VnScenario.UNTITLED_ID)
+        .dialogue("", "Line 1").dialogue("", "Line 2").end().build());
+    scene.getState().setSourceScriptName(script);
+    scene.setQuickSaveManager(saves);
+    return scene;
+  }
 }

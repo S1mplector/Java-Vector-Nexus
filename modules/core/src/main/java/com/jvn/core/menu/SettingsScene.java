@@ -664,8 +664,9 @@ public class SettingsScene implements Scene {
       }
       case SAVE_MENU -> {
         if (engine != null) {
-          com.jvn.core.scene.Scene current = engine.scenes().peek();
-          if (current instanceof VnScene vnScene) {
+          // This menu is on top; the story being played is below it.
+          VnScene vnScene = engine.scenes().findTopmost(VnScene.class);
+          if (vnScene != null) {
             engine.scenes().push(new SaveMenuScene(engine, saveManager, vnScene, defaultScriptName));
           } else if (confirm) {
             bindingStatus = "Save menu requires an active VN scene";

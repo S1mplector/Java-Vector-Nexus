@@ -114,6 +114,8 @@ public class JesScene2D extends Scene2DBase {
     int remaining;
     String untilEvent;
     int childIndex;
+    /** Whether an action in the current pass needed more than one update. */
+    boolean waitedInPass;
     final Map<Integer, ActionRuntime> childStates = new HashMap<>();
   }
   private static class PhysicsInfo {
@@ -1026,6 +1028,10 @@ public class JesScene2D extends Scene2DBase {
             }
             st.childIndex = 0;
             st.childStates.clear();
+            boolean waited = st.waitedInPass;
+            st.waitedInPass = false;
+            // An endless loop of instant actions runs once per update, or this update would never end.
+            if (infinite && !waited) break;
             continue;
           }
           JesAst.TimelineAction child = a.children.get(st.childIndex);
@@ -1035,6 +1041,7 @@ public class JesScene2D extends Scene2DBase {
             st.childIndex++;
             continue;
           }
+          st.waitedInPass = true;
           break; // still running
         }
       }

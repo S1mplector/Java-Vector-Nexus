@@ -1,5 +1,6 @@
 package com.jvn.editor.vcs;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -203,5 +204,33 @@ class GitVcsServiceTest {
     Process p = pb.start();
     p.getInputStream().readAllBytes();
     p.waitFor();
+  }
+
+  @Test
+  void pullConflictSaysWhereUncommittedChangesWent(@TempDir Path remote) throws Exception {
+    initRepoWithCommit();
+    Path local = repoRoot.toPath();
+    Files.writeString(local.resolve("other.txt"), "committed", StandardCharsets.UTF_8);
+    vcs.commitAll(repoRoot, "add other file");
+    run("git", "init", "--bare", "-b", "main", remote.toString());
+    vcs.addRemote(repoRoot, "origin", remote.toString());
+    vcs.pushSafe(repoRoot);
+
+    // Someone else's change to the same line, pushed and then taken back locally.
+    Files.writeString(local.resolve("file.txt"), "theirs", StandardCharsets.UTF_8);
+    vcs.commitAll(repoRoot, "theirs");
+    vcs.pushSafe(repoRoot);
+    run("git", "reset", "--hard", "HEAD~1");
+    Files.writeString(local.resolve("file.txt"), "mine", StandardCharsets.UTF_8);
+    vcs.commitAll(repoRoot, "mine");
+    Files.writeString(local.resolve("other.txt"), "uncommitted", StandardCharsets.UTF_8);
+
+    GitVcsService.GitVcsException failure =
+        assertThrows(GitVcsService.GitVcsException.class, () -> vcs.pullRebase(repoRoot));
+
+    assertTrue(failure.hasMergeConflict());
+    assertEquals(java.util.List.of("file.txt"), failure.getConflictedFiles());
+    assertTrue(failure.getMessage().contains("stash list"), failure.getMessage());
+    assertEquals(1, vcs.stashList(repoRoot).size());
   }
 }

@@ -600,6 +600,8 @@ loop 3 {
 }
 ```
 
+**Endless loop:** leave out the count. If every action in it is instant, the block runs once per frame.
+
 **Event-based loop (until a call is triggered):**
 
 ```jes

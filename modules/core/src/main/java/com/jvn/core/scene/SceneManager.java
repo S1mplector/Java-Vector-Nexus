@@ -152,6 +152,14 @@ public class SceneManager {
   /** @return the current top scene, or {@code null} if the stack is empty */
   public Scene peek() { return stack.peek(); }
 
+  /** @return the scene of the given type nearest the top, also below other scenes, or {@code null} if there is none */
+  public <T extends Scene> T findTopmost(Class<T> type) {
+    for (Scene scene : stack) {
+      if (type.isInstance(scene)) return type.cast(scene);
+    }
+    return null;
+  }
+
   /** @return {@code true} if no scenes are on the stack */
   public boolean isEmpty() { return stack.isEmpty(); }
 }

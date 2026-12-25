@@ -1195,6 +1195,12 @@ Puppeteer later. Runtime parsers ignore the metadata comments, but
 `CodeImporter` uses them to restore the editor model instead of only rebuilding
 the baked runtime timeline.
 
+If you edit the timeline code of a named export by hand, your edits win over the
+metadata. Each edited property takes its keyframes from the code, and the rest of
+the editor model stays as it was. Exported code already includes the movement of
+groups, constraints and orbit anchors, so an edited entity that one of these still
+affects is taken out of it and moves exactly as the code says.
+
 ### Unsaved Changes
 
 Closing Puppeteer with unsaved changes prompts: **Save & Register**, **Discard**, or **Cancel**.

@@ -69,6 +69,7 @@ delegates to the classes below.
 | --- | --- |
 | Animation data | `AnimationProject`, `EntityTrack`, `Keyframe` |
 | JES export / import (must round-trip) | `CodeExporter` / `CodeImporter` |
+| Hand edits to exported code (they win over its metadata comments) | `HandEditedTimeline` |
 | Preview / timeline / keyframe panels | `AnimationPreview` / `TimelinePanel` / `KeyframeEditor` |
 | Reusable clips | `AnimationClipLibrary`, `PuppeteerClipDialogs` |
 | Audio cue / event cue dialogs | `PuppeteerAudioCueDialog` / `PuppeteerEventCueDialog` |
@@ -144,6 +145,8 @@ replacing one.
 - **Event cues play differently in stories and JES scenes.** A VNS story uses the names of expressions and
   backgrounds and ignores a cue's `path` and `layers`. A JES scene puts `path` on the sprite named by
   `target`. The game's side is `RuntimeVnInterop.onEventCue`; the preview must match it.
+- **The `[menu]` ... `[/menu]` block in VNS has never parsed.** `processMenu` generates `[label ...]`, which is not a
+  command. `[menu <name>]`, which opens a menu screen, is separate and works.
 - **Before moving code out of `PuppeteerWindow`,** write tests that go through the window and pass them on the
   old code. `PuppeteerCueDialogsFxTest` shows how to drive its dialogs through `overlayDialog`.
 - **Failing tests for a class that no longer exists** come from stale compiled files. Run

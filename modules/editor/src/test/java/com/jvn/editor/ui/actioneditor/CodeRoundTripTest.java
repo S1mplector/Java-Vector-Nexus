@@ -1025,4 +1025,135 @@ class CodeRoundTripTest {
         assertEquals("Wait, look out!\nGet down now!", cues.get(0).getPayloadValue("text"),
             "machine-readable metadata must round-trip the original text with the newline intact");
     }
+
+    @Test
+    void handEditedValuesTimesAndDeletionsReplaceTheMetadata() {
+        AnimationProject project = new AnimationProject();
+        project.setTotalDurationMs(1000);
+        project.setSceneEntitySnapshots(java.util.List.of(new AnimationProject.SceneEntitySnapshot(
+            "hero", "sprite", "hero.png", 640, 360, 100, 200, 0.5, 1.0, 0, true, 1.0)));
+        EntityTrack hero = project.getOrCreateTrack("hero");
+        hero.addKeyframe(PropertyType.X, new Keyframe(0, 640));
+        hero.addKeyframe(PropertyType.X, new Keyframe(1000, 740));
+        hero.addKeyframe(PropertyType.ROTATION, new Keyframe(0, 0));
+        hero.addKeyframe(PropertyType.ROTATION, new Keyframe(1000, 45, Easing.Type.EASE_OUT_QUAD));
+        String exported = CodeExporter.exportNamed(project, "edit");
+
+        AnimationProject moved = CodeImporter.importCode("edit", replaceOnce(exported, "x: 100\n", "x: 250\n"));
+        assertEquals(640, moved.getTrack("hero").getValueAt(PropertyType.X, 0), 0.001);
+        assertEquals(890, moved.getTrack("hero").getValueAt(PropertyType.X, 1000), 0.001);
+        assertEquals(Easing.Type.EASE_OUT_QUAD,
+            moved.getTrack("hero").getKeyframes(PropertyType.ROTATION).get(1).getEasing());
+
+        AnimationProject longer = CodeImporter.importCode("edit",
+            exported.replace("dur: 1000", "dur: 1500").replace("wait 1000", "wait 1500"));
+        assertEquals(1500, longer.getTotalDurationMs(), 0.001);
+        assertEquals(740, longer.getTrack("hero").getValueAt(PropertyType.X, 1500), 0.001);
+
+        AnimationProject deleted = CodeImporter.importCode("edit",
+            exported.replaceAll("rotate \"hero\" \\{[^}]*\\}", ""));
+        assertFalse(deleted.getTrack("hero").hasKeyframes(PropertyType.ROTATION));
+        assertTrue(deleted.getTrack("hero").hasKeyframes(PropertyType.X));
+    }
+
+    @Test
+    void handEditedGroupMemberMovesAsWrittenAndLeavesOthersGrouped() {
+        AnimationProject project = new AnimationProject();
+        project.setTotalDurationMs(500);
+        EntityGroup rig = project.getOrCreateGroup("rig");
+        rig.getGroupTrack().addKeyframe(PropertyType.X, new Keyframe(0, 0));
+        rig.getGroupTrack().addKeyframe(PropertyType.X, new Keyframe(500, 40));
+        for (String name : new String[] {"hand", "foot"}) {
+            EntityTrack part = project.getOrCreateTrack(name);
+            part.addKeyframe(PropertyType.X, new Keyframe(0, 0));
+            part.addKeyframe(PropertyType.X, new Keyframe(500, "hand".equals(name) ? 10 : 20));
+            project.addEntityToGroup(name, "rig");
+        }
+        String exported = CodeExporter.exportNamed(project, "rigged");
+
+        AnimationProject imported = CodeImporter.importCode("rigged", replaceOnce(exported, "x: 50\n", "x: 300\n"));
+
+        assertEquals(300, imported.computeValueAt("hand", PropertyType.X, 500), 0.001);
+        assertFalse(imported.getTrack("hand").hasParent());
+        assertEquals("rig", imported.getTrack("foot").getParentGroupName());
+        assertEquals(60, imported.computeValueAt("foot", PropertyType.X, 500), 0.001);
+    }
+
+    @Test
+    void handEditedCameraReplacesTheMetadata() {
+        AnimationProject project = new AnimationProject();
+        project.setTotalDurationMs(500);
+        EntityTrack camera = project.getOrCreateTrack(TimelinePanel.RUNTIME_CAMERA_TARGET);
+        camera.addKeyframe(PropertyType.CAMERA_ZOOM, new Keyframe(0, 1));
+        camera.addKeyframe(PropertyType.CAMERA_ZOOM, new Keyframe(500, 2));
+        String exported = CodeExporter.exportNamed(project, "camera");
+
+        AnimationProject imported = CodeImporter.importCode("camera", replaceOnce(exported, "zoom: 2\n", "zoom: 3\n"));
+
+        assertEquals(3, imported.getTrack(TimelinePanel.RUNTIME_CAMERA_TARGET)
+            .getValueAt(PropertyType.CAMERA_ZOOM, 500), 0.001);
+    }
+
+    @Test
+    void uneditedExportOfAComplexRigImportsUnchanged() {
+        AnimationProject project = new AnimationProject();
+        project.setName("rig");
+        project.setTotalDurationMs(1234.567);
+        project.setSceneEntitySnapshots(java.util.List.of(
+            new AnimationProject.SceneEntitySnapshot("hand", "sprite", "h.png", 640.12, 360.34, 100, 200, 0.5, 1.0, 0, true, 1.0),
+            new AnimationProject.SceneEntitySnapshot("arm", "sprite", "a.png", 600, 300, 100, 200, 0.5, 0.5, 0, true, 1.0)));
+        for (String name : new String[] {"outer", "inner"}) {
+            EntityTrack group = project.getOrCreateGroup(name).getGroupTrack();
+            group.addKeyframe(PropertyType.X, new Keyframe(0, 0));
+            group.addKeyframe(PropertyType.X, new Keyframe(700.333, 40.98765, Easing.Type.EASE_OUT_QUAD));
+            group.addKeyframe(PropertyType.ROTATION, new Keyframe(0, 0));
+            group.addKeyframe(PropertyType.ROTATION, new Keyframe(1200, 33.33333, Easing.Type.EASE_IN_OUT_CUBIC));
+            group.addKeyframe(PropertyType.SCALE_X, new Keyframe(0, 1));
+            group.addKeyframe(PropertyType.SCALE_X, new Keyframe(900, 1.23456));
+        }
+        project.addGroupToGroup("inner", "outer");
+        for (String name : new String[] {"hand", "arm"}) {
+            EntityTrack part = project.getOrCreateTrack(name);
+            part.addKeyframe(PropertyType.X, new Keyframe(0, 640.12));
+            part.addKeyframe(PropertyType.X, new Keyframe(333.333, 712345.6789, Easing.Type.EASE_IN_QUAD));
+            part.addKeyframe(PropertyType.Y, new Keyframe(0, 360.34));
+            part.addKeyframe(PropertyType.Y, new Keyframe(800, -20.5));
+            part.addKeyframe(PropertyType.ALPHA, new Keyframe(0, 0));
+            part.addKeyframe(PropertyType.ALPHA, new Keyframe(500, 0.77777));
+            part.addKeyframe(PropertyType.ROTATION, new Keyframe(100, 5));
+            part.addKeyframe(PropertyType.ROTATION, new Keyframe(600, -45));
+            part.addCustomKeyframe("glow", new Keyframe(0, 0));
+            part.addCustomKeyframe("glow", new Keyframe(500, 1.5));
+            project.addEntityToGroup(name, "inner");
+        }
+        project.setOrbitAnchor("hand", 620, 340);
+        EntityTrack camera = project.getOrCreateTrack(TimelinePanel.RUNTIME_CAMERA_TARGET);
+        camera.addKeyframe(PropertyType.CAMERA_X, new Keyframe(0, 0));
+        camera.addKeyframe(PropertyType.CAMERA_X, new Keyframe(400, 55.5));
+
+        for (boolean nested : new boolean[] {false, true}) {
+            String exported = CodeExporter.exportNamed(project, "rig", nested);
+            AnimationProject imported = CodeImporter.importCode("rig", exported);
+
+            for (String name : new String[] {"hand", "arm"}) {
+                assertEquals("inner", imported.getTrack(name).getParentGroupName(), "nested " + nested);
+                for (PropertyType property : project.getTrack(name).getAnimatedProperties()) {
+                    var expected = project.getTrack(name).getKeyframes(property);
+                    var actual = imported.getTrack(name).getKeyframes(property);
+                    assertEquals(expected.size(), actual.size(), name + " " + property + " nested " + nested);
+                    for (int i = 0; i < expected.size(); i++) {
+                        assertEquals(expected.get(i).getTimeMs(), actual.get(i).getTimeMs(), 0.001);
+                        assertEquals(expected.get(i).getValue(), actual.get(i).getValue(), 0.001);
+                    }
+                }
+            }
+            assertNotNull(imported.getOrbitAnchor("hand"));
+            assertEquals(exported, CodeExporter.exportNamed(imported, "rig", nested));
+        }
+    }
+
+    private static String replaceOnce(String text, String from, String to) {
+        assertEquals(1, text.split(java.util.regex.Pattern.quote(from), -1).length - 1, text);
+        return text.replace(from, to);
+    }
 }

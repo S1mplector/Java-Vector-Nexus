@@ -289,6 +289,7 @@ public class GitVcsService {
         stashed = git.stashCreate().call();
       }
       String stashRestoreWarning = null;
+      Exception pullFailure = null;
       try {
         emit(progressSink, "Pulling with rebase...");
         PullResult result = git.pull()
@@ -311,13 +312,15 @@ public class GitVcsService {
           throw new GitVcsException("Pull with rebase did not complete successfully.",
               new CommandResult(commandLine("pull", "--rebase"), 1, String.valueOf(result)));
         }
+      } catch (GitVcsException | GitAPIException | RuntimeException ex) {
+        pullFailure = ex;
       } finally {
         if (stashed != null) {
           try {
             emit(progressSink, "Restoring shelved local changes...");
             git.stashApply().call();
             git.stashDrop().call();
-          } catch (GitAPIException ex) {
+          } catch (GitAPIException | RuntimeException ex) {
             stashRestoreWarning = "Your stashed local changes could not be reapplied automatically "
                 + "(" + describeFailure(ex) + "). They are still saved in the stash list "
                 + "(Restore Shelf) — resolve manually before continuing.";
@@ -327,6 +330,12 @@ public class GitVcsService {
       }
       String message = "Pull with rebase completed."
           + (dirty ? " Local changes were temporarily shelved and restored." : "");
+      if (pullFailure != null) {
+        GitVcsException failure = pullFailure instanceof GitVcsException known ? known
+            : new GitVcsException("Failed to pull with rebase.", failureResult("pull --rebase", pullFailure));
+        // The pull error alone would not tell the user where their uncommitted changes went.
+        throw stashRestoreWarning == null ? failure : failure.withNote(stashRestoreWarning);
+      }
       if (stashRestoreWarning != null) {
         throw new GitVcsException(stashRestoreWarning,
             new CommandResult(commandLine("pull", "--rebase"), 0, message));
@@ -1115,6 +1124,18 @@ public class GitVcsService {
       this.result = result;
       this.localChangesConflict = localChangesConflict;
       this.conflictedFiles = conflictedFiles == null ? List.of() : List.copyOf(conflictedFiles);
+    }
+
+    private GitVcsException(GitVcsException original, String note) {
+      super(original.getMessage() + "\n\n" + note, original);
+      this.result = original.result;
+      this.localChangesConflict = original.localChangesConflict;
+      this.conflictedFiles = original.conflictedFiles;
+    }
+
+    /** The same failure with a further paragraph at the end of its message. */
+    private GitVcsException withNote(String note) {
+      return new GitVcsException(this, note);
     }
 
     public CommandResult getResult() {
