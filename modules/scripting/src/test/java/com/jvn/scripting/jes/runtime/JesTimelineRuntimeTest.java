@@ -164,4 +164,36 @@ public class JesTimelineRuntimeTest {
     js.update(60);
     assertEquals(0.5, a.getBrightness(), 1e-3);
   }
+
+  @Test
+  public void endlessLoopOfInstantActionsRunsOncePerUpdate() throws Exception {
+    JesScene2D js = com.jvn.scripting.jes.JesLoader.load("""
+      scene "Demo" {
+        timeline { loop { call "tick" {} } }
+      }
+      """);
+    int[] ticks = {0};
+    js.registerCall("tick", props -> ticks[0]++);
+
+    assertTimeoutPreemptively(java.time.Duration.ofSeconds(5), () -> {
+      for (int i = 0; i < 3; i++) js.update(16);
+    });
+    assertEquals(3, ticks[0]);
+  }
+
+  @Test
+  public void endlessLoopWithAWaitShorterThanAnUpdateReturns() throws Exception {
+    JesScene2D js = com.jvn.scripting.jes.JesLoader.load("""
+      scene "Demo" {
+        timeline { loop { call "tick" {} wait 5 } }
+      }
+      """);
+    int[] ticks = {0};
+    js.registerCall("tick", props -> ticks[0]++);
+
+    assertTimeoutPreemptively(java.time.Duration.ofSeconds(5), () -> {
+      for (int i = 0; i < 3; i++) js.update(16);
+    });
+    assertEquals(3, ticks[0]);
+  }
 }
