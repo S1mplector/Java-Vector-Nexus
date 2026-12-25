@@ -43,6 +43,7 @@ import com.jvn.core.ui.BoundsPointCodec;
 import com.jvn.core.vn.VnScene;
 import com.jvn.fx.ui.FxTextMetrics;
 import com.jvn.fx.ui.AeroGlass;
+import com.jvn.fx.ui.CanvasClips;
 import com.jvn.fx.ui.ProjectFontResolver;
 
 import com.jvn.fx.ui.RenderedBoundsListener;
@@ -2366,10 +2367,7 @@ public class MenuRenderer {
       Image fillImage = loadImage(fillAssetPath);
       if (fillImage != null && !fillImage.isError()) {
         gc.save();
-        gc.beginPath();
-        gc.rect(x, y, w * fill, trackH);
-        gc.closePath();
-        gc.clip();
+        CanvasClips.clipRect(gc, x, y, w * fill, trackH);
         gc.drawImage(fillImage, x, y, w, trackH);
         gc.restore();
       } else {

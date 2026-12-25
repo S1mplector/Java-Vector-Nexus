@@ -35,6 +35,7 @@ import com.jvn.core.vn.text.TextSpan;
 import com.jvn.core.vn.ui.VnUiActionButtonSpec;
 import com.jvn.core.vn.ui.VnUiLayoutSpec;
 import com.jvn.fx.ui.AeroGlass;
+import com.jvn.fx.ui.CanvasClips;
 import com.jvn.fx.ui.FxTextMetrics;
 import com.jvn.fx.ui.RenderedBoundsListener;
 
@@ -350,10 +351,7 @@ final class VnDialogueRenderer {
     if (!defaultDialogueStyle && hasPolygon(ui.dialogueTextBoundsPolygon)) {
       clipToLocalPolygon(gc, ui.dialogueTextBoundsPolygon, textX, textTop, textWidth, textHeight);
     } else {
-      gc.beginPath();
-      gc.rect(textX, textTop, textWidth, textHeight);
-      gc.closePath();
-      gc.clip();
+      CanvasClips.clipRect(gc, textX, textTop, textWidth, textHeight);
     }
     List<VnStyledText.StyledLine> dialogueLines = styledText.layout(
         spans,
@@ -410,10 +408,7 @@ final class VnDialogueRenderer {
     }
 
     gc.save();
-    gc.beginPath();
-    gc.rect(panelX, panelY, panelW, panelH);
-    gc.closePath();
-    gc.clip();
+    CanvasClips.clipRect(gc, panelX, panelY, panelW, panelH);
 
     double y = panelY + pad + ui.nameFont.getSize();
     double textX = panelX + pad + speakerW + bodyGap;

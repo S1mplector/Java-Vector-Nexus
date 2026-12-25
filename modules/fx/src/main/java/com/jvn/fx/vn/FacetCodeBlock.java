@@ -2,6 +2,7 @@ package com.jvn.fx.vn;
 
 import com.jvn.core.assets.AssetCatalog;
 import com.jvn.core.vn.ui.FacetCodeExcerpt;
+import com.jvn.fx.ui.CanvasClips;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -63,9 +64,7 @@ final class FacetCodeBlock {
     double top = y + (h - layout.height()) / 2;
     gc.save();
     gc.translate(x, top);
-    gc.beginPath();
-    gc.rect(0, 0, w, layout.height());
-    gc.clip();
+    CanvasClips.clipRect(gc, 0, 0, w, layout.height());
     gc.setTextBaseline(VPos.BASELINE);
     gc.setTextAlign(TextAlignment.LEFT);
     gc.setFill(PAPER);

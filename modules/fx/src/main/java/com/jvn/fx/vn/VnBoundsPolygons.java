@@ -3,6 +3,7 @@ package com.jvn.fx.vn;
 import java.util.List;
 
 import com.jvn.core.ui.BoundsPointCodec;
+import com.jvn.fx.ui.CanvasClips;
 
 import javafx.scene.canvas.GraphicsContext;
 
@@ -30,7 +31,7 @@ final class VnBoundsPolygons {
       else gc.lineTo(x, y);
     }
     gc.closePath();
-    gc.clip();
+    CanvasClips.clipPath(gc);
   }
 
   static void strokeLocalPolygon(GraphicsContext gc, List<BoundsPointCodec.Point> localPoints, double rectX, double rectY, double rectW, double rectH) {

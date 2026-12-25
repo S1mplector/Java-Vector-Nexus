@@ -127,6 +127,8 @@ Check these before writing a private helper:
 - `com.jvn.core.config.ConfigDiagnostics`: wording of config file problems
 - `com.jvn.core.vn.LayerTargetNaming`: layer and group names shared by the renderer and editor
 - `com.jvn.fx.vn.VnColors`: parsing colors and font weights
+- `com.jvn.fx.ui.CanvasClips`: clipping on a canvas. Plain `gc.clip()` can make what is drawn inside it almost
+  invisible after something faint was drawn.
 - `com.jvn.editor.ui.EditorFiles`: saving text and properties files so that an interrupted save keeps the old contents
 - `com.jvn.editor.ui.actioneditor.NumberFields`: parsing numbers typed into Puppeteer fields
 - In the editor: `ImageToolSupport`, `LayeredAssetNames`, `IconShapes`, `PuppeteerControls`

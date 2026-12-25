@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 
 import com.jvn.core.vn.VnBackground;
 import com.jvn.core.vn.VnState;
+import com.jvn.fx.ui.CanvasClips;
 
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
@@ -49,10 +50,7 @@ final class VnTransitionRenderer {
       // JavaFX ignores an empty clip, which would show the whole new scene.
       if (wipeW < 1) return;
       gc.save();
-      gc.beginPath();
-      gc.rect(0, 0, wipeW, height);
-      gc.closePath();
-      gc.clip();
+      CanvasClips.clipRect(gc, 0, 0, wipeW, height);
       drawBackgroundAt(cur, 0, 0, width, height, fontFamily);
       gc.restore();
     }
