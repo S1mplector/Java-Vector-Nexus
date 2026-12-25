@@ -1,6 +1,7 @@
 package com.jvn.core.vn.ui;
 
 import com.jvn.core.math.Scalars;
+import com.jvn.core.text.TextValues;
 import java.util.List;
 
 /**
@@ -27,18 +28,18 @@ public record VnReactiveScreenSpec(
     VnFacetSpec facet
 ) {
   public VnReactiveScreenSpec {
-    id = normalize(id, "screen");
-    title = normalize(title, id);
-    text = normalize(text, "");
-    visibleIf = normalize(visibleIf, "");
+    id = TextValues.trimOr(id, "screen");
+    title = TextValues.trimOr(title, id);
+    text = TextValues.trimOr(text, "");
+    visibleIf = TextValues.trimOr(visibleIf, "");
     x = Scalars.clamp01(sane(x, 0.18));
     y = Scalars.clamp01(sane(y, 0.18));
     width = Scalars.clamp(sane(width, 0.64), 0.05, 1.0);
     height = Scalars.clamp(sane(height, 0.42), 0.05, 1.0);
     timerMs = Math.max(0L, timerMs);
-    timerAction = normalize(timerAction, callScreen ? "return" : "hide");
-    timerTarget = normalize(timerTarget, "");
-    returnKey = normalize(returnKey, "screen.return." + id);
+    timerAction = TextValues.trimOr(timerAction, callScreen ? "return" : "hide");
+    timerTarget = TextValues.trimOr(timerTarget, "");
+    returnKey = TextValues.trimOr(returnKey, "screen.return." + id);
     buttons = buttons == null ? List.of() : List.copyOf(buttons);
     facet = facet == null ? new VnFacetSpec("root", List.of()) : facet;
   }
@@ -71,24 +72,18 @@ public record VnReactiveScreenSpec(
       String coordinateSpace
   ) {
     public Button {
-      id = normalize(id, "button");
-      label = normalize(label, id);
-      action = normalize(action, "noop");
-      target = normalize(target, "");
-      enabledIf = normalize(enabledIf, "");
-      visibleIf = normalize(visibleIf, "");
+      id = TextValues.trimOr(id, "button");
+      label = TextValues.trimOr(label, id);
+      action = TextValues.trimOr(action, "noop");
+      target = TextValues.trimOr(target, "");
+      enabledIf = TextValues.trimOr(enabledIf, "");
+      visibleIf = TextValues.trimOr(visibleIf, "");
       x = Scalars.clamp01(sane(x, 0.0));
       y = Scalars.clamp01(sane(y, 0.0));
       width = Scalars.clamp(sane(width, 0.25), 0.01, 1.0);
       height = Scalars.clamp(sane(height, 0.18), 0.01, 1.0);
       coordinateSpace = VnOverlayButtonSpec.normalizeCoordinateSpace(coordinateSpace);
     }
-  }
-
-  private static String normalize(String value, String fallback) {
-    if (value == null) return fallback;
-    String trimmed = value.trim();
-    return trimmed.isEmpty() ? fallback : trimmed;
   }
 
   private static double sane(double value, double fallback) {

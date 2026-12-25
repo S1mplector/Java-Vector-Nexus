@@ -26,6 +26,7 @@ import com.jvn.core.assets.AssetCatalog;
 import com.jvn.core.assets.AssetType;
 import com.jvn.core.audio.AudioFacade;
 import com.jvn.core.math.Scalars;
+import com.jvn.core.text.TextValues;
 import com.jvn.core.vn.stage.VnStagePreset;
 import com.jvn.core.vn.ui.VnOverlayButtonSpec;
 import com.jvn.core.vn.ui.VnOverlayScreenSpec;
@@ -1907,7 +1908,7 @@ public class DefaultVnInterop implements VnInterop {
       case "global":
       case "global_position": {
         if (toks.length < 3) return;
-        state.setCharacterGlobalPositionEnabled(characterId, parseBoolean(toks[2]));
+        state.setCharacterGlobalPositionEnabled(characterId, TextValues.parseBoolean(toks[2], false));
         break;
       }
       case "position":
@@ -2184,12 +2185,6 @@ public class DefaultVnInterop implements VnInterop {
       default:
         break;
     }
-  }
-
-  private boolean parseBoolean(String token) {
-    if (token == null) return false;
-    String t = token.trim().toLowerCase();
-    return "on".equals(t) || "true".equals(t) || "1".equals(t) || "yes".equals(t);
   }
 
   private Boolean parseBooleanMaybe(String token) {

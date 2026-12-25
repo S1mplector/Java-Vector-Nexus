@@ -880,7 +880,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private String sceneAssetTag(String path) {
-    String value = normalize(path);
+    String value = ImageToolSupport.trimPath(path);
     if (value.length() >= 2 && (value.startsWith("\"") && value.endsWith("\"")
         || value.startsWith("'") && value.endsWith("'"))) {
       value = value.substring(1, value.length() - 1);
@@ -1624,8 +1624,8 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   private void refreshTagLists() {
     String keepChar = selectedCharacterTag();
     String keepBg = selectedBackgroundTag();
-    String filter = normalize(filterField.getText());
-    String scope = normalize(assetScopeBox.getValue());
+    String filter = ImageToolSupport.trimPath(filterField.getText());
+    String scope = ImageToolSupport.trimPath(assetScopeBox.getValue());
     List<String> characterTags = buildCharacterTagList(scope);
     List<String> bgs = new ArrayList<>(imageByTag.keySet());
     java.util.function.Predicate<String> hidden = tag -> {
@@ -1656,21 +1656,21 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       int inspectorIndex = (int) TextValues.parseFiniteDouble(persisted.getProperty("global.inspectorTab"), 0);
       inspector.getSelectionModel().select(Math.clamp(inspectorIndex, 0, inspector.getTabs().size() - 1));
       filterField.setText(persisted.getProperty("global.filter", ""));
-      String scope = normalize(persisted.getProperty("global.assetScope", ASSET_SCOPE_CHARACTER_ASSETS_AND_PRESETS));
+      String scope = ImageToolSupport.trimPath(persisted.getProperty("global.assetScope", ASSET_SCOPE_CHARACTER_ASSETS_AND_PRESETS));
       if (!assetScopeBox.getItems().contains(scope)) {
         scope = ASSET_SCOPE_CHARACTER_ASSETS_AND_PRESETS;
       }
       assetScopeBox.getSelectionModel().select(scope);
       if (controlsPane != null) {
-        boolean hide = parseBoolean(persisted.getProperty("global.hideControls"), false);
+        boolean hide = TextValues.parseBoolean(persisted.getProperty("global.hideControls"), false);
         controlsPane.setExpanded(!hide);
       }
       if (backgroundPane != null) {
-        boolean hideBackground = parseBoolean(persisted.getProperty("global.hideBackgroundFx"), true);
+        boolean hideBackground = TextValues.parseBoolean(persisted.getProperty("global.hideBackgroundFx"), true);
         backgroundPane.setExpanded(!hideBackground);
       }
       if (exportPane != null) {
-        boolean hideExport = parseBoolean(persisted.getProperty("global.hideExport"), false);
+        boolean hideExport = TextValues.parseBoolean(persisted.getProperty("global.hideExport"), false);
         exportPane.setExpanded(!hideExport);
       }
 
@@ -1681,7 +1681,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       String exportFormat = persisted.getProperty("global.exportFormat", DEFAULT_EXPORT_PROFILE);
       if (!exportFormatBox.getItems().contains(exportFormat)) exportFormat = DEFAULT_EXPORT_PROFILE;
       exportFormatBox.getSelectionModel().select(exportFormat);
-      customExportNameCheck.setSelected(parseBoolean(persisted.getProperty("global.exportCustomName"), false));
+      customExportNameCheck.setSelected(TextValues.parseBoolean(persisted.getProperty("global.exportCustomName"), false));
       exportNameField.setText(persisted.getProperty("global.exportName", ""));
 
       tintColorPicker.setValue(parseColor(persisted.getProperty("global.tintColor"), Color.WHITE));
@@ -1698,17 +1698,17 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       bgOverlayOpacitySlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty("global.bgOverlayOpacity"), 0.0));
       bgOverlayBlendModeBox.getSelectionModel().select(canonicalBlendMode(persisted.getProperty("global.bgOverlayBlend"), "Overlay"));
       updateBackgroundSwatches();
-      showLightVectorsCheck.setSelected(parseBoolean(persisted.getProperty("global.showLightVectors"), true));
+      showLightVectorsCheck.setSelected(TextValues.parseBoolean(persisted.getProperty("global.showLightVectors"), true));
       zoom = Scalars.clampPreferMin(TextValues.parseFiniteDouble(persisted.getProperty("global.zoom"), 1.0), 0.1, 8.0);
       offsetX = TextValues.parseFiniteDouble(persisted.getProperty("global.offsetX"), 0.0);
       offsetY = TextValues.parseFiniteDouble(persisted.getProperty("global.offsetY"), 0.0);
       sidebarDividerPosition = clampSidebarDivider(
           TextValues.parseFiniteDouble(persisted.getProperty("global.sidebarDivider"), DEFAULT_SIDEBAR_DIVIDER),
           DEFAULT_SIDEBAR_DIVIDER);
-      sidebarCollapsed = parseBoolean(persisted.getProperty("global.sidebarCollapsed"), false);
+      sidebarCollapsed = TextValues.parseBoolean(persisted.getProperty("global.sidebarCollapsed"), false);
 
       if (zonesPane != null) {
-        boolean hideZones = parseBoolean(persisted.getProperty("global.hideZones"), true);
+        boolean hideZones = TextValues.parseBoolean(persisted.getProperty("global.hideZones"), true);
         zonesPane.setExpanded(!hideZones);
       }
 
@@ -1717,7 +1717,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     }
     setSidebarCollapsed(sidebarCollapsed, false);
     updateExportControls();
-    activeZoneProfileTag = normalize(selectedCharacterTag());
+    activeZoneProfileTag = ImageToolSupport.trimPath(selectedCharacterTag());
     loadPersistedZones();
     loadSceneLightsFromPrefix("global.light.");
     loadSceneOccludersFromPrefix("global.occluder.");
@@ -1777,7 +1777,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     try {
       String currentCharacter = selectedCharacterTag();
       if (currentCharacter.isBlank() || !isKnownCharacterTag(currentCharacter)) {
-        String fallbackCharacter = pickDefaultCharacterTag(buildCharacterTagList(normalize(assetScopeBox.getValue())));
+        String fallbackCharacter = pickDefaultCharacterTag(buildCharacterTagList(ImageToolSupport.trimPath(assetScopeBox.getValue())));
         if (!fallbackCharacter.isBlank()) {
           setComboTagValue(characterTagBox, fallbackCharacter);
           changed = true;
@@ -1832,7 +1832,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       sceneSelectorBindings.put(selectorKey(groupName, true), new SceneSelectorBinding(characterTag, false));
       int layerIndex = 0;
       for (String layerTag : preset.layerTags()) {
-        String normalizedLayer = normalize(layerTag);
+        String normalizedLayer = ImageToolSupport.trimPath(layerTag);
         if (normalizedLayer.isBlank()) continue;
         String entityName = uniqueSelectorEntityName(selectorName(characterTag) + "_" + selectorName(normalizedLayer));
         Sprite2D sprite = new Sprite2D(resolveSelectorImagePath(normalizedLayer), 1, 1);
@@ -1870,7 +1870,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private void selectSceneEntityForTag(String tag, boolean background) {
-    String normalized = normalize(tag);
+    String normalized = ImageToolSupport.trimPath(tag);
     if (normalized.isBlank()) return;
     for (Map.Entry<String, SceneSelectorBinding> entry : sceneSelectorBindings.entrySet()) {
       SceneSelectorBinding binding = entry.getValue();
@@ -1908,7 +1908,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private String resolveSelectorImagePath(String tag) {
-    String normalized = normalize(tag);
+    String normalized = ImageToolSupport.trimPath(tag);
     File file = imageByTag.get(normalized);
     if (file != null) return file.getPath();
     if (projectRoot != null && !normalized.isBlank()) {
@@ -1918,11 +1918,11 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private static String selectorKey(String name, boolean group) {
-    return (group ? "group:" : "entity:") + normalize(name);
+    return (group ? "group:" : "entity:") + ImageToolSupport.trimPath(name);
   }
 
   private static String selectorName(String raw) {
-    String value = normalize(raw);
+    String value = ImageToolSupport.trimPath(raw);
     if (value.startsWith(PRESET_TAG_PREFIX)) value = value.substring(PRESET_TAG_PREFIX.length());
     value = value.replace('\\', '/');
     int slash = value.lastIndexOf('/');
@@ -1946,7 +1946,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
 
   private void restoreComboSelection(ComboBox<String> box, String value) {
     if (box == null) return;
-    String normalized = normalize(value);
+    String normalized = ImageToolSupport.trimPath(value);
     if (normalized.isBlank()) return;
     // A search narrows the pickers without changing what is lit.
     box.setValue(normalized);
@@ -2130,7 +2130,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     updateBackgroundSwatches();
     invalidateBackgroundTintCache();
     persistBackgroundTint(selectedBackgroundTag());
-    activeZoneProfileTag = normalize(selectedCharacterTag());
+    activeZoneProfileTag = ImageToolSupport.trimPath(selectedCharacterTag());
     persistZones();
 
     persisted.setProperty("global.selectedSetup", name);
@@ -3333,7 +3333,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
 
   private String tintKey(String tag, Image source, CharacterRenderContext context, TintRasterSpec rasterSpec) {
     StringBuilder sb = new StringBuilder();
-    sb.append(normalize(tag))
+    sb.append(ImageToolSupport.trimPath(tag))
         .append("|").append(source.getWidth()).append("x").append(source.getHeight())
         .append("|raster:")
         .append(rasterSpec == null ? "full" : rasterSpec.cacheToken())
@@ -3435,7 +3435,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     int width = 1;
     int height = 1;
     for (String layerTag : preset.layerTags()) {
-      String normalizedLayerTag = normalize(layerTag);
+      String normalizedLayerTag = ImageToolSupport.trimPath(layerTag);
       if (normalizedLayerTag.isBlank() || normalizedLayerTag.equals(preset.tag())) continue;
       Image layer = loadImage(normalizedLayerTag);
       if (layer == null) continue;
@@ -3516,7 +3516,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private void persistBackgroundTint(String backgroundTag) {
-    String tag = normalize(backgroundTag);
+    String tag = ImageToolSupport.trimPath(backgroundTag);
     if (tag.isBlank()) return;
     String prefix = "bg." + encodeKey(tag) + ".";
     String tintColor = colorToHex(bgTintColorPicker.getValue());
@@ -3539,7 +3539,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private void applyBackgroundTintIfPresent(String backgroundTag) {
-    String tag = normalize(backgroundTag);
+    String tag = ImageToolSupport.trimPath(backgroundTag);
     if (tag.isBlank()) {
       resetBackgroundFxControls();
       return;
@@ -3580,13 +3580,13 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   private void persistGlobalState() {
     captureSidebarDividerPosition();
     persisted.setProperty("global.inspectorTab", Integer.toString(inspector.getSelectionModel().getSelectedIndex()));
-    persisted.setProperty("global.filter", normalize(filterField.getText()));
-    persisted.setProperty("global.assetScope", normalize(assetScopeBox.getValue()));
+    persisted.setProperty("global.filter", ImageToolSupport.trimPath(filterField.getText()));
+    persisted.setProperty("global.assetScope", ImageToolSupport.trimPath(assetScopeBox.getValue()));
     persisted.setProperty("global.characterTag", selectedCharacterTag());
     persisted.setProperty("global.backgroundTag", selectedBackgroundTag());
-    persisted.setProperty("global.exportFormat", normalize(exportFormatBox.getValue()));
+    persisted.setProperty("global.exportFormat", ImageToolSupport.trimPath(exportFormatBox.getValue()));
     persisted.setProperty("global.exportCustomName", Boolean.toString(customExportNameCheck.isSelected()));
-    persisted.setProperty("global.exportName", normalize(exportNameField.getText()));
+    persisted.setProperty("global.exportName", ImageToolSupport.trimPath(exportNameField.getText()));
     File configuredExportDirectory = configuredExportDirectory();
     if (configuredExportDirectory == null) {
       persisted.remove("global.exportDir");
@@ -3686,7 +3686,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private static boolean isIgnoredPath(String relative) {
-    String n = normalize(relative);
+    String n = ImageToolSupport.trimPath(relative);
     return n.startsWith(".git/")
         || n.startsWith(".gradle/")
         || n.startsWith("build/")
@@ -3699,7 +3699,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private static boolean isLikelyBackgroundTag(String tag) {
-    String n = normalize(tag);
+    String n = ImageToolSupport.trimPath(tag);
     return n.contains("/background")
         || n.contains("/backgrounds/")
         || n.contains("/bg/")
@@ -3712,9 +3712,9 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   static boolean matchesTagSearch(String tag, String queryRaw) {
-    String normalizedTag = normalize(tag).toLowerCase(Locale.ROOT);
+    String normalizedTag = ImageToolSupport.trimPath(tag).toLowerCase(Locale.ROOT);
     if (normalizedTag.isBlank()) return false;
-    String query = normalize(queryRaw).toLowerCase(Locale.ROOT);
+    String query = ImageToolSupport.trimPath(queryRaw).toLowerCase(Locale.ROOT);
     if (query.isBlank()) return true;
 
     boolean presetTag = normalizedTag.startsWith(PRESET_TAG_PREFIX);
@@ -3722,7 +3722,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
 
     String[] terms = query.split("\\s+");
     for (String term : terms) {
-      String t = normalize(term).toLowerCase(Locale.ROOT);
+      String t = ImageToolSupport.trimPath(term).toLowerCase(Locale.ROOT);
       if (t.isBlank()) continue;
       if (!matchesSearchTerm(normalizedTag, t, presetTag, backgroundTag)) {
         return false;
@@ -3762,15 +3762,15 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   static String pickDefaultCharacterTag(List<String> tags) {
     if (tags == null || tags.isEmpty()) return "";
     for (String tag : tags) {
-      if (!isLikelyBackgroundTag(tag)) return normalize(tag);
+      if (!isLikelyBackgroundTag(tag)) return ImageToolSupport.trimPath(tag);
     }
-    return normalize(tags.get(0));
+    return ImageToolSupport.trimPath(tags.get(0));
   }
 
   static String pickDefaultBackgroundTag(List<String> tags) {
     if (tags == null || tags.isEmpty()) return "";
     for (String tag : tags) {
-      if (isLikelyBackgroundTag(tag)) return normalize(tag);
+      if (isLikelyBackgroundTag(tag)) return ImageToolSupport.trimPath(tag);
     }
     return "";
   }
@@ -3811,7 +3811,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private String currentExportFormat() {
-    String format = normalize(exportFormatBox.getValue());
+    String format = ImageToolSupport.trimPath(exportFormatBox.getValue());
     if (DEFAULT_EXPORT_SETUP.equalsIgnoreCase(format)) return DEFAULT_EXPORT_SETUP;
     if (DEFAULT_EXPORT_STAGE_PRESET.equalsIgnoreCase(format)) return DEFAULT_EXPORT_STAGE_PRESET;
     return DEFAULT_EXPORT_PROFILE;
@@ -3880,7 +3880,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private File configuredExportDirectory() {
-    String raw = normalize(persisted.getProperty("global.exportDir", ""));
+    String raw = ImageToolSupport.trimPath(persisted.getProperty("global.exportDir", ""));
     return raw.isBlank() ? null : new File(raw);
   }
 
@@ -3951,7 +3951,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   static String buildStagePresetId(String baseName) {
-    String normalized = normalize(baseName);
+    String normalized = ImageToolSupport.trimPath(baseName);
     String stem = normalized.startsWith(PRESET_TAG_PREFIX)
         ? sanitizeExportStem(normalized.substring(PRESET_TAG_PREFIX.length()), "stage_preset")
         : sanitizeExportStem(stripExtension(baseName), "stage_preset");
@@ -4027,14 +4027,14 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
 
   private static String selectedTag(ComboBox<String> box) {
     if (box == null) return "";
-    String selected = normalize(box.getValue());
+    String selected = ImageToolSupport.trimPath(box.getValue());
     if (!selected.isBlank()) return selected;
     if (!box.isEditable()) return "";
-    return normalize(box.getEditor() == null ? "" : box.getEditor().getText());
+    return ImageToolSupport.trimPath(box.getEditor() == null ? "" : box.getEditor().getText());
   }
 
   private static String shortTag(String tag) {
-    String value = normalize(tag);
+    String value = ImageToolSupport.trimPath(tag);
     if (value.isBlank()) return "(none)";
     if (value.length() <= 48) return value;
     return "..." + value.substring(value.length() - 45);
@@ -4112,10 +4112,10 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   static String describeAssetTag(String rawTag, boolean compact) {
-    String tag = normalize(rawTag);
+    String tag = ImageToolSupport.trimPath(rawTag);
     if (tag.isBlank()) return "";
     if (tag.startsWith(PRESET_TAG_PREFIX)) {
-      String remainder = normalize(tag.substring(PRESET_TAG_PREFIX.length()));
+      String remainder = ImageToolSupport.trimPath(tag.substring(PRESET_TAG_PREFIX.length()));
       return remainder.isBlank() ? "Preset" : "Preset · " + remainder;
     }
     if (!compact) return tag;
@@ -4128,7 +4128,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     if (items == null || items.isEmpty()) {
       return List.of();
     }
-    String normalizedQuery = normalize(query);
+    String normalizedQuery = ImageToolSupport.trimPath(query);
     if (normalizedQuery.isBlank()) {
       return new ArrayList<>(items);
     }
@@ -4144,7 +4144,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
 
   private void setComboTagValue(ComboBox<String> box, String rawValue) {
     if (box == null) return;
-    String value = normalize(rawValue);
+    String value = ImageToolSupport.trimPath(rawValue);
     if (value.isBlank()) {
       box.getSelectionModel().clearSelection();
       box.setValue(null);
@@ -4300,7 +4300,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     }
 
     private void selectCurrentValue() {
-      String current = normalize(owner.getValue());
+      String current = ImageToolSupport.trimPath(owner.getValue());
       if (current.isBlank()) {
         if (!listView.getItems().isEmpty()) {
           listView.getSelectionModel().select(0);
@@ -4319,7 +4319,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     }
 
     private void commitSelection() {
-      String selected = normalize(listView.getSelectionModel().getSelectedItem());
+      String selected = ImageToolSupport.trimPath(listView.getSelectionModel().getSelectedItem());
       if (selected.isBlank()) return;
       setComboTagValue(owner, selected);
       hide();
@@ -4335,7 +4335,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   static List<String> filterCharacterTagsForScope(List<String> imageTags, List<String> presetTags, String scopeRaw) {
-    String scope = normalize(scopeRaw);
+    String scope = ImageToolSupport.trimPath(scopeRaw);
     List<String> tags = new ArrayList<>();
     boolean includePresets = false;
     boolean includeAllImages = false;
@@ -4371,7 +4371,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private boolean isKnownCharacterTag(String tag) {
-    String n = normalize(tag);
+    String n = ImageToolSupport.trimPath(tag);
     return imageByTag.containsKey(n) || presetByTag.containsKey(n);
   }
 
@@ -4425,9 +4425,9 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
 
       Matcher layerMatcher = CHARLAYER_PATTERN.matcher(rawLine);
       if (layerMatcher.find()) {
-        String characterId = normalize(layerMatcher.group(1));
-        String layerId = normalize(layerMatcher.group(2));
-        String path = normalize(unquote(layerMatcher.group(3)));
+        String characterId = ImageToolSupport.trimPath(layerMatcher.group(1));
+        String layerId = ImageToolSupport.trimPath(layerMatcher.group(2));
+        String path = ImageToolSupport.trimPath(unquote(layerMatcher.group(3)));
         if (characterId.isBlank() || layerId.isBlank() || path.isBlank()) continue;
         layersByCharacter.computeIfAbsent(characterId, k -> new LinkedHashMap<>()).put(layerId, path);
         continue;
@@ -4435,9 +4435,9 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
 
       Matcher presetMatcher = CHARPRESET_PATTERN.matcher(rawLine);
       if (presetMatcher.find()) {
-        String characterId = normalize(presetMatcher.group(1));
-        String expressionId = normalize(presetMatcher.group(2));
-        String spec = normalize(presetMatcher.group(3));
+        String characterId = ImageToolSupport.trimPath(presetMatcher.group(1));
+        String expressionId = ImageToolSupport.trimPath(presetMatcher.group(2));
+        String spec = ImageToolSupport.trimPath(presetMatcher.group(3));
         if (characterId.isBlank() || expressionId.isBlank() || spec.isBlank()) continue;
         declarations.add(new PresetDecl(characterId, expressionId, spec));
       }
@@ -4445,8 +4445,8 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   static String buildPresetTag(String characterId, String expressionId) {
-    String character = normalize(characterId);
-    String expression = normalize(expressionId);
+    String character = ImageToolSupport.trimPath(characterId);
+    String expression = ImageToolSupport.trimPath(expressionId);
     if (character.isBlank() || expression.isBlank()) return "";
     return PRESET_TAG_PREFIX + character + "/" + expression;
   }
@@ -4456,19 +4456,19 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
                                              String spec) {
     List<String> resolved = new ArrayList<>();
     if (layersByCharacter == null) return resolved;
-    String rawSpec = normalize(spec);
+    String rawSpec = ImageToolSupport.trimPath(spec);
     if (rawSpec.isBlank()) return resolved;
 
     String[] tokens = rawSpec.split("\\|");
     for (String token : tokens) {
-      String part = normalize(unquote(token));
+      String part = ImageToolSupport.trimPath(unquote(token));
       if (part.isBlank()) continue;
       if (part.startsWith("$")) {
         LayerRef layerRef = parseLayerRef(part.substring(1), defaultCharacterId);
         if (layerRef.characterId().isBlank() || layerRef.layerId().isBlank()) continue;
         Map<String, String> characterLayers = layersByCharacter.get(layerRef.characterId());
         if (characterLayers == null) continue;
-        String path = normalize(characterLayers.get(layerRef.layerId()));
+        String path = ImageToolSupport.trimPath(characterLayers.get(layerRef.layerId()));
         if (path.isBlank()) continue;
         resolved.add(path);
       } else {
@@ -4479,9 +4479,9 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private static LayerRef parseLayerRef(String rawRef, String defaultCharacterId) {
-    String ref = normalize(rawRef);
-    if (ref.isBlank()) return new LayerRef(normalize(defaultCharacterId), "");
-    String characterId = normalize(defaultCharacterId);
+    String ref = ImageToolSupport.trimPath(rawRef);
+    if (ref.isBlank()) return new LayerRef(ImageToolSupport.trimPath(defaultCharacterId), "");
+    String characterId = ImageToolSupport.trimPath(defaultCharacterId);
     String layerId = ref;
 
     int colon = ref.indexOf(':');
@@ -4489,14 +4489,14 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     int sep = colon >= 0 ? colon : dot;
     if (colon >= 0 && dot >= 0) sep = Math.min(colon, dot);
     if (sep > 0 && sep < ref.length() - 1) {
-      characterId = normalize(ref.substring(0, sep));
-      layerId = normalize(ref.substring(sep + 1));
+      characterId = ImageToolSupport.trimPath(ref.substring(0, sep));
+      layerId = ImageToolSupport.trimPath(ref.substring(sep + 1));
     }
     return new LayerRef(characterId, layerId);
   }
 
   private static String unquote(String raw) {
-    String value = normalize(raw);
+    String value = ImageToolSupport.trimPath(raw);
     if (value.length() < 2) return value;
     char first = value.charAt(0);
     char last = value.charAt(value.length() - 1);
@@ -4620,7 +4620,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private static Color parseColor(String raw, Color fallback) {
-    String value = normalize(raw);
+    String value = ImageToolSupport.trimPath(raw);
     if (value.isBlank()) return fallback == null ? Color.WHITE : fallback;
     try {
       return Color.web(value);
@@ -4631,38 +4631,25 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private static String encodeKey(String raw) {
-    String n = normalize(raw);
+    String n = ImageToolSupport.trimPath(raw);
     if (n.isBlank()) return "_";
     return Base64.getUrlEncoder().withoutPadding().encodeToString(n.getBytes(StandardCharsets.UTF_8));
   }
 
-  private static String normalize(String raw) {
-    if (raw == null) return "";
-    return raw.trim().replace('\\', '/');
-  }
-
   private static String canonicalBlendMode(String raw, String fallback) {
-    String mode = normalize(raw);
+    String mode = ImageToolSupport.trimPath(raw);
     if (!mode.isBlank()) {
       for (String candidate : BLEND_MODES) {
         if (candidate.equalsIgnoreCase(mode)) return candidate;
       }
     }
-    String fb = normalize(fallback);
+    String fb = ImageToolSupport.trimPath(fallback);
     if (!fb.isBlank()) {
       for (String candidate : BLEND_MODES) {
         if (candidate.equalsIgnoreCase(fb)) return candidate;
       }
     }
     return BLEND_MODES[0];
-  }
-
-  private static boolean parseBoolean(String raw, boolean fallback) {
-    String n = normalize(raw).toLowerCase(Locale.ROOT);
-    if (n.isBlank()) return fallback;
-    if ("true".equals(n) || "1".equals(n) || "yes".equals(n) || "on".equals(n)) return true;
-    if ("false".equals(n) || "0".equals(n) || "no".equals(n) || "off".equals(n)) return false;
-    return fallback;
   }
 
   static double defaultLightSourceX(double targetX) {
@@ -6232,7 +6219,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
 
   private void applyZoneNameToSelected() {
     if (selectedZoneIndex < 0 || selectedZoneIndex >= tintZones.size()) return;
-    tintZones.get(selectedZoneIndex).name = normalize(zoneNameField.getText());
+    tintZones.get(selectedZoneIndex).name = ImageToolSupport.trimPath(zoneNameField.getText());
     refreshZoneList();
     persistZones();
   }
@@ -6818,7 +6805,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   private void applyOccluderControlsToSelected() {
     if (selectedOccluderIndex < 0 || selectedOccluderIndex >= sceneOccluders.size()) return;
     SceneOccluder occluder = sceneOccluders.get(selectedOccluderIndex);
-    occluder.name = normalize(occluderNameField.getText());
+    occluder.name = ImageToolSupport.trimPath(occluderNameField.getText());
     occluder.opacity = occluderOpacitySlider.getValue();
     occluder.softness = occluderSoftnessSlider.getValue();
     occluder.contactY = occluderContactSlider.getValue() <= 0 ? -1 : occluderContactSlider.getValue() / 100;
@@ -6958,7 +6945,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
         light.polygon.add(new double[]{Scalars.clampPreferMin(light.sceneX - halfSize, 0.0, 1.0), Scalars.clampPreferMin(light.sceneY + halfSize, 0.0, 1.0)});
       }
     }
-    light.group = normalize(lightGroupField.getText());
+    light.group = ImageToolSupport.trimPath(lightGroupField.getText());
     light.muted = lightMutedCheck.isSelected();
     light.locked = lightLockedCheck.isSelected();
     light.solo = lightSoloCheck.isSelected();
@@ -6970,14 +6957,14 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
 
   private void applyLightNameToSelected() {
     if (selectedLightIndex < 0 || selectedLightIndex >= sceneLights.size()) return;
-    sceneLights.get(selectedLightIndex).name = normalize(lightNameField.getText());
+    sceneLights.get(selectedLightIndex).name = ImageToolSupport.trimPath(lightNameField.getText());
     refreshLightList();
     persistGlobalState();
   }
 
   private void applyLightGroupToSelected() {
     if (selectedLightIndex < 0 || selectedLightIndex >= sceneLights.size()) return;
-    sceneLights.get(selectedLightIndex).group = normalize(lightGroupField.getText());
+    sceneLights.get(selectedLightIndex).group = ImageToolSupport.trimPath(lightGroupField.getText());
     refreshLightList();
     persistGlobalState();
   }
@@ -7647,14 +7634,14 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     light.layer = SceneLightLayer.fromPersisted(props.getProperty(prefix + "layer"));
     light.blend = LightBlend.from(props.getProperty(prefix + "blend"));
     light.falloff = LightFalloff.from(props.getProperty(prefix + "falloff"));
-    light.castsShadows = parseBoolean(props.getProperty(prefix + "castsShadows"), true);
+    light.castsShadows = TextValues.parseBoolean(props.getProperty(prefix + "castsShadows"), true);
     light.shadowQuality = ShadowQuality.from(props.getProperty(prefix + "shadowQuality"));
     light.beamAngle = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "beamAngle"), 0), 0, 175);
     light.areaAspect = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "areaAspect"), 0), 0, 1);
     light.groundProjection = VnStagePresetLoader.loadGroundProjection(props, prefix);
-    light.muted = parseBoolean(props.getProperty(prefix + "muted"), false);
-    light.locked = parseBoolean(props.getProperty(prefix + "locked"), false);
-    light.solo = parseBoolean(props.getProperty(prefix + "solo"), false);
+    light.muted = TextValues.parseBoolean(props.getProperty(prefix + "muted"), false);
+    light.locked = TextValues.parseBoolean(props.getProperty(prefix + "locked"), false);
+    light.solo = TextValues.parseBoolean(props.getProperty(prefix + "solo"), false);
     light.group = props.getProperty(prefix + "group", "");
     String polygonRaw = props.getProperty(prefix + "polygon", "");
     if (!polygonRaw.isBlank()) {
@@ -7679,7 +7666,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   // ── Zone persistence ──
 
   private String zoneProfilePrefix(String characterTag) {
-    String tag = normalize(characterTag);
+    String tag = ImageToolSupport.trimPath(characterTag);
     if (tag.isBlank()) return ZONE_PROFILE_PREFIX + GLOBAL_ZONE_PROFILE_KEY + ".";
     return ZONE_PROFILE_PREFIX + encodeKey(tag) + ".";
   }
@@ -7737,7 +7724,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private void switchZoneProfileForCharacter(String characterTag, boolean persistCurrentFirst) {
-    String nextTag = normalize(characterTag);
+    String nextTag = ImageToolSupport.trimPath(characterTag);
     if (Objects.equals(nextTag, activeZoneProfileTag)) return;
     if (persistCurrentFirst && !activeZoneProfileTag.isBlank()) {
       writeZonesToPrefix(zoneProfilePrefix(activeZoneProfileTag));
@@ -7748,7 +7735,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private void persistZones() {
-    String selectedTag = normalize(selectedCharacterTag());
+    String selectedTag = ImageToolSupport.trimPath(selectedCharacterTag());
     if (!selectedTag.isBlank()) {
       activeZoneProfileTag = selectedTag;
     }
@@ -7758,7 +7745,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
 
   private void loadPersistedZones() {
     if (activeZoneProfileTag.isBlank()) {
-      activeZoneProfileTag = normalize(selectedCharacterTag());
+      activeZoneProfileTag = ImageToolSupport.trimPath(selectedCharacterTag());
     }
 
     String profilePrefix = zoneProfilePrefix(activeZoneProfileTag);
@@ -7802,7 +7789,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     z.surfaceClass = SubjectSurfaceClass.fromPersisted(props.getProperty(prefix + "surface"));
     z.depthBias = TextValues.parseFiniteDouble(props.getProperty(prefix + "depthBias"), 0);
     z.responseScale = TextValues.parseFiniteDouble(props.getProperty(prefix + "responseScale"), 100);
-    z.overlayVisible = parseBoolean(props.getProperty(prefix + "overlayVisible"), true);
+    z.overlayVisible = TextValues.parseBoolean(props.getProperty(prefix + "overlayVisible"), true);
     String polyRaw = props.getProperty(prefix + "polygon", "");
     if (polyRaw != null && !polyRaw.isBlank()) {
       List<double[]> pts = new ArrayList<>();
@@ -8044,7 +8031,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     invalidateTintCache();
     invalidateBackgroundTintCache();
     persistBackgroundTint(selectedBackgroundTag());
-    activeZoneProfileTag = normalize(selectedCharacterTag());
+    activeZoneProfileTag = ImageToolSupport.trimPath(selectedCharacterTag());
     persistZones();
     persistGlobalState();
     redrawPreview();
@@ -8088,7 +8075,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     z.surfaceClass = SubjectSurfaceClass.fromPersisted(props.getProperty(prefix + "surface"));
     z.depthBias = setupPercentage(props.getProperty(prefix + "depthBias"), 0);
     z.responseScale = TextValues.parseFiniteDouble(props.getProperty(prefix + "responseScale"), 1.0) * 100.0;
-    z.overlayVisible = parseBoolean(
+    z.overlayVisible = TextValues.parseBoolean(
         props.getProperty(prefix + "overlayVisible", props.getProperty(prefix + "visible")),
         true
     );
@@ -8147,14 +8134,14 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     light.layer = SceneLightLayer.fromPersisted(props.getProperty(prefix + "layer"));
     light.blend = LightBlend.from(props.getProperty(prefix + "blend"));
     light.falloff = LightFalloff.from(props.getProperty(prefix + "falloff"));
-    light.castsShadows = parseBoolean(props.getProperty(prefix + "castsShadows"), true);
+    light.castsShadows = TextValues.parseBoolean(props.getProperty(prefix + "castsShadows"), true);
     light.shadowQuality = ShadowQuality.from(props.getProperty(prefix + "shadowQuality"));
     light.beamAngle = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "beamAngle"), 0), 0, 175);
     light.areaAspect = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "areaAspect"), 0), 0, 1);
     light.groundProjection = VnStagePresetLoader.loadGroundProjection(props, prefix);
-    light.muted = parseBoolean(props.getProperty(prefix + "muted"), false);
-    light.locked = parseBoolean(props.getProperty(prefix + "locked"), false);
-    light.solo = parseBoolean(props.getProperty(prefix + "solo"), false);
+    light.muted = TextValues.parseBoolean(props.getProperty(prefix + "muted"), false);
+    light.locked = TextValues.parseBoolean(props.getProperty(prefix + "locked"), false);
+    light.solo = TextValues.parseBoolean(props.getProperty(prefix + "solo"), false);
     light.group = props.getProperty(prefix + "group", "");
     String polygonRaw = props.getProperty(prefix + "polygon", "");
     if (!polygonRaw.isBlank()) {
@@ -8213,7 +8200,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private static String quoteVnsTokenIfNeeded(String raw) {
-    String value = normalize(raw);
+    String value = ImageToolSupport.trimPath(raw);
     if (value.isBlank()) return "\"\"";
     if (value.matches("[A-Za-z0-9_./:@+-]+")) return value;
     return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";

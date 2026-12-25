@@ -1,6 +1,7 @@
 package com.jvn.core.vn.ui;
 
 import com.jvn.core.math.Scalars;
+import com.jvn.core.text.TextValues;
 
 /**
  * Typed style settings for VN dialogue and choice UI.
@@ -291,72 +292,72 @@ public record VnUiStyleSpec(
   }
 
   public VnUiStyleSpec {
-    textBoxAssetPath = normalize(textBoxAssetPath);
-    textBoxNarrationAssetPath = normalize(textBoxNarrationAssetPath);
-    textBoxColor = normalize(textBoxColor);
+    textBoxAssetPath = TextValues.trimToNull(textBoxAssetPath);
+    textBoxNarrationAssetPath = TextValues.trimToNull(textBoxNarrationAssetPath);
+    textBoxColor = TextValues.trimToNull(textBoxColor);
     if (textBoxOpacity != null) textBoxOpacity = Scalars.clamp(textBoxOpacity, 0.0, 1.0);
-    textBoxBoundsPoints = normalize(textBoxBoundsPoints);
-    nameBoxAssetPath = normalize(nameBoxAssetPath);
-    nameBoxColor = normalize(nameBoxColor);
-    nameTextColor = normalize(nameTextColor);
-    nameTextFontFamily = normalize(nameTextFontFamily);
+    textBoxBoundsPoints = TextValues.trimToNull(textBoxBoundsPoints);
+    nameBoxAssetPath = TextValues.trimToNull(nameBoxAssetPath);
+    nameBoxColor = TextValues.trimToNull(nameBoxColor);
+    nameTextColor = TextValues.trimToNull(nameTextColor);
+    nameTextFontFamily = TextValues.trimToNull(nameTextFontFamily);
     if (nameTextFontSize != null && nameTextFontSize <= 0) nameTextFontSize = null;
-    nameTextFontWeight = normalize(nameTextFontWeight);
+    nameTextFontWeight = TextValues.trimToNull(nameTextFontWeight);
     if (nameTextXAlign != null) nameTextXAlign = Scalars.clamp(nameTextXAlign, 0.0, 1.0);
-    nameBoxBoundsPoints = normalize(nameBoxBoundsPoints);
+    nameBoxBoundsPoints = TextValues.trimToNull(nameBoxBoundsPoints);
     if (nameBoxOpacity != null) nameBoxOpacity = Scalars.clamp(nameBoxOpacity, 0.0, 1.0);
-    dialogueTextColor = normalize(dialogueTextColor);
-    dialogueTextFontFamily = normalize(dialogueTextFontFamily);
+    dialogueTextColor = TextValues.trimToNull(dialogueTextColor);
+    dialogueTextFontFamily = TextValues.trimToNull(dialogueTextFontFamily);
     if (dialogueTextFontSize != null && dialogueTextFontSize <= 0) dialogueTextFontSize = null;
-    dialogueTextFontWeight = normalize(dialogueTextFontWeight);
+    dialogueTextFontWeight = TextValues.trimToNull(dialogueTextFontWeight);
     if (dialogueTextXAlign != null) dialogueTextXAlign = Scalars.clamp(dialogueTextXAlign, 0.0, 1.0);
-    dialogueTextBoundsPoints = normalize(dialogueTextBoundsPoints);
+    dialogueTextBoundsPoints = TextValues.trimToNull(dialogueTextBoundsPoints);
 
-    choiceButtonAssetPath = normalize(choiceButtonAssetPath);
-    choiceButtonHoverAssetPath = normalize(choiceButtonHoverAssetPath);
-    choiceButtonSelectedAssetPath = normalize(choiceButtonSelectedAssetPath);
-    choiceButtonDisabledAssetPath = normalize(choiceButtonDisabledAssetPath);
-    choiceButtonBoundsPoints = normalize(choiceButtonBoundsPoints);
+    choiceButtonAssetPath = TextValues.trimToNull(choiceButtonAssetPath);
+    choiceButtonHoverAssetPath = TextValues.trimToNull(choiceButtonHoverAssetPath);
+    choiceButtonSelectedAssetPath = TextValues.trimToNull(choiceButtonSelectedAssetPath);
+    choiceButtonDisabledAssetPath = TextValues.trimToNull(choiceButtonDisabledAssetPath);
+    choiceButtonBoundsPoints = TextValues.trimToNull(choiceButtonBoundsPoints);
 
-    choiceBackgroundColor = normalize(choiceBackgroundColor);
-    choiceHoverColor = normalize(choiceHoverColor);
-    choiceSelectedColor = normalize(choiceSelectedColor);
-    choiceDisabledColor = normalize(choiceDisabledColor);
+    choiceBackgroundColor = TextValues.trimToNull(choiceBackgroundColor);
+    choiceHoverColor = TextValues.trimToNull(choiceHoverColor);
+    choiceSelectedColor = TextValues.trimToNull(choiceSelectedColor);
+    choiceDisabledColor = TextValues.trimToNull(choiceDisabledColor);
 
-    choiceTextColor = normalize(choiceTextColor);
-    choiceHoverTextColor = normalize(choiceHoverTextColor);
-    choiceSelectedTextColor = normalize(choiceSelectedTextColor);
-    choiceDisabledTextColor = normalize(choiceDisabledTextColor);
+    choiceTextColor = TextValues.trimToNull(choiceTextColor);
+    choiceHoverTextColor = TextValues.trimToNull(choiceHoverTextColor);
+    choiceSelectedTextColor = TextValues.trimToNull(choiceSelectedTextColor);
+    choiceDisabledTextColor = TextValues.trimToNull(choiceDisabledTextColor);
 
-    choiceBorderColor = normalize(choiceBorderColor);
-    choiceHoverBorderColor = normalize(choiceHoverBorderColor);
-    choiceSelectedBorderColor = normalize(choiceSelectedBorderColor);
-    choiceDisabledBorderColor = normalize(choiceDisabledBorderColor);
+    choiceBorderColor = TextValues.trimToNull(choiceBorderColor);
+    choiceHoverBorderColor = TextValues.trimToNull(choiceHoverBorderColor);
+    choiceSelectedBorderColor = TextValues.trimToNull(choiceSelectedBorderColor);
+    choiceDisabledBorderColor = TextValues.trimToNull(choiceDisabledBorderColor);
 
     choiceCornerRadius = Scalars.clamp(sane(choiceCornerRadius, 10.0), 0.0, 96.0);
     choiceBorderWidth = Scalars.clamp(sane(choiceBorderWidth, 2.0), 0.0, 12.0);
     choiceTextBaselineOffset = Scalars.clamp(sane(choiceTextBaselineOffset, 5.0), -120.0, 120.0);
     if (choiceTextXAlign != null) choiceTextXAlign = Scalars.clamp(choiceTextXAlign, 0.0, 1.0);
-    choiceFontFamily = normalize(choiceFontFamily);
+    choiceFontFamily = TextValues.trimToNull(choiceFontFamily);
     if (choiceFontSize != null && choiceFontSize <= 0) choiceFontSize = null;
-    choiceFontWeight = normalize(choiceFontWeight);
+    choiceFontWeight = TextValues.trimToNull(choiceFontWeight);
     if (characterHeightFactor != null) {
       characterHeightFactor = Scalars.clamp(characterHeightFactor, 0.1, 3.0);
     }
     if (characterBaselineY != null) {
       characterBaselineY = Scalars.clamp(characterBaselineY, -0.5, 2.0);
     }
-    nvlPanelAssetPath = normalize(nvlPanelAssetPath);
-    nvlPanelColor = normalize(nvlPanelColor);
+    nvlPanelAssetPath = TextValues.trimToNull(nvlPanelAssetPath);
+    nvlPanelColor = TextValues.trimToNull(nvlPanelColor);
     if (nvlPanelOpacity != null) nvlPanelOpacity = Scalars.clamp(nvlPanelOpacity, 0.0, 1.0);
-    nvlSpeakerTextColor = normalize(nvlSpeakerTextColor);
-    nvlTextColor = normalize(nvlTextColor);
-    bubbleAssetPath = normalize(bubbleAssetPath);
-    bubbleColor = normalize(bubbleColor);
+    nvlSpeakerTextColor = TextValues.trimToNull(nvlSpeakerTextColor);
+    nvlTextColor = TextValues.trimToNull(nvlTextColor);
+    bubbleAssetPath = TextValues.trimToNull(bubbleAssetPath);
+    bubbleColor = TextValues.trimToNull(bubbleColor);
     if (bubbleOpacity != null) bubbleOpacity = Scalars.clamp(bubbleOpacity, 0.0, 1.0);
-    bubbleBorderColor = normalize(bubbleBorderColor);
-    bubbleSpeakerTextColor = normalize(bubbleSpeakerTextColor);
-    bubbleTextColor = normalize(bubbleTextColor);
+    bubbleBorderColor = TextValues.trimToNull(bubbleBorderColor);
+    bubbleSpeakerTextColor = TextValues.trimToNull(bubbleSpeakerTextColor);
+    bubbleTextColor = TextValues.trimToNull(bubbleTextColor);
     bubbleCornerRadius = Scalars.clamp(sane(bubbleCornerRadius, 20.0), 0.0, 96.0);
     bubbleBorderWidth = Scalars.clamp(sane(bubbleBorderWidth, 2.0), 0.0, 12.0);
   }
@@ -377,12 +378,6 @@ public record VnUiStyleSpec(
         null, "#08111acc", 0.84, "#F7D89A", "#E8EDF6",
         null, "#152238ee", 0.96, "#A9BCD9", "#FFD78A", "#F1F5FF", 20.0, 2.0
     );
-  }
-
-  private static String normalize(String value) {
-    if (value == null) return null;
-    String trimmed = value.trim();
-    return trimmed.isEmpty() ? null : trimmed;
   }
 
   private static double sane(double value, double fallback) {

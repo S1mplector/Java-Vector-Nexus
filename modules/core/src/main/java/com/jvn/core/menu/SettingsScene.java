@@ -1,7 +1,6 @@
 package com.jvn.core.menu;
 
 import static com.jvn.core.menu.MenuSceneText.resolveDisplayText;
-import static com.jvn.core.menu.MenuSceneText.normalize;
 import static com.jvn.core.menu.MenuSceneText.titleize;
 
 import java.util.ArrayList;
@@ -24,6 +23,7 @@ import com.jvn.core.menu.config.MenuProfileLoader;
 import com.jvn.core.menu.config.MenuScreenSpec;
 import com.jvn.core.menu.config.MenuStyleSpec;
 import com.jvn.core.scene.Scene;
+import com.jvn.core.text.TextValues;
 import com.jvn.core.vn.VnScenario;
 import com.jvn.core.vn.VnScenarioLoader;
 import com.jvn.core.vn.VnScene;
@@ -165,7 +165,7 @@ public class SettingsScene implements Scene {
     this.engine = engine;
     this.saveManager = saveManager == null ? new VnSaveManager() : saveManager;
     String resolvedDefault = VnEntryScriptResolver.resolveEntryScript(defaultScriptName, null);
-    this.defaultScriptName = normalize(resolvedDefault, "story/prologue.vns");
+    this.defaultScriptName = TextValues.trimOr(resolvedDefault, "story/prologue.vns");
     this.settings = settings == null ? new VnSettings() : settings;
     this.audio = audio;
     if (bindings != null) {
@@ -184,7 +184,7 @@ public class SettingsScene implements Scene {
     } else {
       this.menuProfile = profile;
     }
-    String requestedMenu = normalize(menuId, "settings");
+    String requestedMenu = TextValues.trimOr(menuId, "settings");
     if (!this.menuProfile.hasScreen(requestedMenu)) {
       LOG.warn("Settings menu '{}' is not defined in menu profile; using 'settings'", requestedMenu);
       requestedMenu = "settings";
@@ -574,10 +574,10 @@ public class SettingsScene implements Scene {
     if (!menuScreen.items().isEmpty()) {
       for (MenuItemSpec item : menuScreen.items()) {
         if (item == null) continue;
-        String id = normalize(item.id(), "item");
+        String id = TextValues.trimOr(item.id(), "item");
         MenuActionSpec action = item.action() == null ? MenuActionSpec.noop() : item.action();
         String key = canonicalKey(action.target() != null ? action.target() : id);
-        MenuStyleSpec style = menuProfile.style(normalize(item.styleId(), menuScreen.defaultStyleId()));
+        MenuStyleSpec style = menuProfile.style(TextValues.trimOr(item.styleId(), menuScreen.defaultStyleId()));
         String label = resolveItemLabelText(item.label());
         out.add(new Row(id, key, label, item.enabled(), style, action, item));
       }
@@ -654,12 +654,12 @@ public class SettingsScene implements Scene {
         yield true;
       }
       case RUN_SCRIPT -> {
-        startNewGame(normalize(action.target(), defaultScriptName));
+        startNewGame(TextValues.trimOr(action.target(), defaultScriptName));
         yield true;
       }
       case LOAD_MENU -> {
         if (engine != null) {
-          String script = normalize(action.target(), defaultScriptName);
+          String script = TextValues.trimOr(action.target(), defaultScriptName);
           engine.scenes().push(new LoadMenuScene(engine, saveManager, script, settings, audio));
         } else if (confirm) {
           bindingStatus = "Load menu unavailable in standalone settings";
@@ -682,7 +682,7 @@ public class SettingsScene implements Scene {
       case OPEN_MENU -> {
         boolean opened = openConfiguredMenu(action.target());
         if (!opened && confirm) {
-          bindingStatus = "Menu not found: " + normalize(action.target(), "(empty)");
+          bindingStatus = "Menu not found: " + TextValues.trimOr(action.target(), "(empty)");
         }
         yield true;
       }
@@ -695,7 +695,7 @@ public class SettingsScene implements Scene {
       case SETTINGS_MENU -> {
         boolean opened = openSettingsMenu(action.target());
         if (!opened && confirm) {
-          bindingStatus = "Settings menu not found: " + normalize(action.target(), "settings");
+          bindingStatus = "Settings menu not found: " + TextValues.trimOr(action.target(), "settings");
         }
         yield true;
       }
@@ -716,7 +716,7 @@ public class SettingsScene implements Scene {
       return handler.handle(new MenuActionContext(
           engine,
           menuId,
-          normalize(itemId, ""),
+          TextValues.trimOr(itemId, ""),
           defaultScriptName,
           action
       ));
@@ -730,7 +730,7 @@ public class SettingsScene implements Scene {
   }
 
   private boolean openConfiguredMenu(String targetMenu) {
-    String requested = normalize(targetMenu, null);
+    String requested = TextValues.trimOr(targetMenu, null);
     if (requested == null) return false;
     if (engine == null) {
       closeRequested = true;
@@ -746,7 +746,7 @@ public class SettingsScene implements Scene {
   }
 
   private boolean openSettingsMenu(String targetMenu) {
-    String requested = normalize(targetMenu, "settings");
+    String requested = TextValues.trimOr(targetMenu, "settings");
     if (requested == null) return false;
     if (!menuProfile.hasScreen(requested)) {
       LOG.debug("Configured settings menu '{}' not found in profile", requested);
@@ -775,7 +775,7 @@ public class SettingsScene implements Scene {
   }
 
   private boolean openQuitConfirmationMenu(String targetMenu) {
-    String requested = normalize(targetMenu, null);
+    String requested = TextValues.trimOr(targetMenu, null);
     if (requested == null && menuProfile.screens().containsKey("confirm_exit")) {
       requested = "confirm_exit";
     }
@@ -785,7 +785,7 @@ public class SettingsScene implements Scene {
 
   private void startNewGame(String scriptName) {
     if (engine == null) return;
-    String resolvedScript = normalize(scriptName, defaultScriptName);
+    String resolvedScript = TextValues.trimOr(scriptName, defaultScriptName);
     VnScene vnScene;
     try {
       VnScenario scenario = scenarioLoader.load(resolvedScript);
@@ -818,7 +818,7 @@ public class SettingsScene implements Scene {
   private int resolvePreferredSelectionIndex(String preferredKey) {
     int count = itemCount();
     if (count <= 0) return 0;
-    String requestedKey = normalize(preferredKey, null);
+    String requestedKey = TextValues.trimOr(preferredKey, null);
     if (requestedKey != null) {
       int match = indexForPrimaryKey(requestedKey);
       if (match >= 0) return match;
@@ -846,7 +846,7 @@ public class SettingsScene implements Scene {
   }
 
   private String preferredSelectionKeyForSwitch() {
-    String remembered = normalize(lastPrimarySelectionKey, null);
+    String remembered = TextValues.trimOr(lastPrimarySelectionKey, null);
     if (remembered != null) return remembered;
     Row current = rowAt(selected);
     if (current != null && current.enabled() && isPrimarySelectionKey(current.key())) {

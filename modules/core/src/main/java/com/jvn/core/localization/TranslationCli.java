@@ -1,5 +1,6 @@
 package com.jvn.core.localization;
 
+import com.jvn.core.text.TextValues;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -27,8 +28,8 @@ public final class TranslationCli {
     Path output = options.containsKey("output")
         ? Path.of(options.get("output")).toAbsolutePath().normalize()
         : project.resolve("config/locales/" + locale + ".properties");
-    boolean emptyMissing = parseBoolean(options.get("empty-missing"));
-    boolean dryRun = parseBoolean(options.get("dry-run"));
+    boolean emptyMissing = TextValues.parseBoolean(options.get("empty-missing"), false);
+    boolean dryRun = TextValues.parseBoolean(options.get("dry-run"), false);
 
     List<TranslationEntry> entries = TranslationExtractor.extract(project);
     if (dryRun) {
@@ -95,12 +96,6 @@ public final class TranslationCli {
     } catch (Exception ex) {
       return "en";
     }
-  }
-
-  private static boolean parseBoolean(String raw) {
-    if (raw == null || raw.isBlank()) return false;
-    String value = raw.trim().toLowerCase(Locale.ROOT);
-    return value.equals("true") || value.equals("1") || value.equals("yes") || value.equals("on");
   }
 
   private static final class PropertiesReader {

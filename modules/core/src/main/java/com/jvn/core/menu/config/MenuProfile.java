@@ -1,5 +1,6 @@
 package com.jvn.core.menu.config;
 
+import com.jvn.core.text.TextValues;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -12,14 +13,14 @@ public record MenuProfile(
     Map<String, MenuStyleSpec> styles
 ) {
   public MenuProfile {
-    defaultScreenId = normalize(defaultScreenId, "main");
+    defaultScreenId = TextValues.trimOr(defaultScreenId, "main");
     screens = screens == null ? Map.of() : Map.copyOf(screens);
     layouts = layouts == null ? Map.of() : Map.copyOf(layouts);
     styles = styles == null ? Map.of() : Map.copyOf(styles);
   }
 
   public MenuScreenSpec screen(String id) {
-    String key = normalize(id, defaultScreenId);
+    String key = TextValues.trimOr(id, defaultScreenId);
     MenuScreenSpec out = screens.get(key);
     if (out != null) return out;
     out = screens.get(defaultScreenId);
@@ -30,17 +31,17 @@ public record MenuProfile(
   }
 
   public boolean hasScreen(String id) {
-    String key = normalize(id, null);
+    String key = TextValues.trimOr(id, null);
     return key != null && screens.containsKey(key);
   }
 
   public boolean hasLayout(String id) {
-    String key = normalize(id, null);
+    String key = TextValues.trimOr(id, null);
     return key != null && layouts.containsKey(key);
   }
 
   public boolean hasStyle(String id) {
-    String key = normalize(id, null);
+    String key = TextValues.trimOr(id, null);
     return key != null && styles.containsKey(key);
   }
 
@@ -57,7 +58,7 @@ public record MenuProfile(
   }
 
   public MenuLayoutSpec layout(String id) {
-    String key = normalize(id, "default");
+    String key = TextValues.trimOr(id, "default");
     MenuLayoutSpec out = layouts.get(key);
     if (out != null) return out;
     out = layouts.get("default");
@@ -65,7 +66,7 @@ public record MenuProfile(
   }
 
   public MenuStyleSpec style(String id) {
-    String key = normalize(id, "default");
+    String key = TextValues.trimOr(id, "default");
     MenuStyleSpec out = styles.get(key);
     if (out != null) return out;
     out = styles.get("default");
@@ -383,12 +384,6 @@ public record MenuProfile(
             new MenuItemSpec("back", "Back", "submenu", null, true, new MenuActionSpec(MenuActionType.BACK, null), null, null, null, null, null, null, null)
         )
     );
-  }
-
-  private static String normalize(String v, String def) {
-    if (v == null) return def;
-    String t = v.trim();
-    return t.isEmpty() ? def : t;
   }
 
   private static MenuItemSpec sectionItem(String id, String label) {

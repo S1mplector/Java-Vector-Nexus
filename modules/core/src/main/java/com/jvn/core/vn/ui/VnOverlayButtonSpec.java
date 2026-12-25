@@ -1,6 +1,7 @@
 package com.jvn.core.vn.ui;
 
 import com.jvn.core.math.Scalars;
+import com.jvn.core.text.TextValues;
 
 public record VnOverlayButtonSpec(
     String id,
@@ -16,11 +17,11 @@ public record VnOverlayButtonSpec(
     String coordinateSpace
 ) {
   public VnOverlayButtonSpec {
-    id = normalize(id, "button");
-    screenId = normalize(screenId, "");
-    label = normalize(label, id);
-    action = normalize(action, "noop");
-    target = normalize(target, "");
+    id = TextValues.trimOr(id, "button");
+    screenId = TextValues.trimOr(screenId, "");
+    label = TextValues.trimOr(label, id);
+    action = TextValues.trimOr(action, "noop");
+    target = TextValues.trimOr(target, "");
     coordinateSpace = normalizeCoordinateSpace(coordinateSpace);
     x = Scalars.clamp01(sane(x, 0.0));
     y = Scalars.clamp01(sane(y, 0.0));
@@ -33,17 +34,11 @@ public record VnOverlayButtonSpec(
   }
 
   public static String normalizeCoordinateSpace(String raw) {
-    String normalized = normalize(raw, "screen");
+    String normalized = TextValues.trimOr(raw, "screen");
     if ("viewport".equalsIgnoreCase(normalized) || "screen_global".equalsIgnoreCase(normalized)) {
       return "viewport";
     }
     return "screen";
-  }
-
-  private static String normalize(String value, String fallback) {
-    if (value == null) return fallback;
-    String trimmed = value.trim();
-    return trimmed.isEmpty() ? fallback : trimmed;
   }
 
   private static double sane(double value, double fallback) {

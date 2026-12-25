@@ -1,7 +1,6 @@
 package com.jvn.core.menu;
 
 import static com.jvn.core.menu.MenuSceneText.resolveDisplayText;
-import static com.jvn.core.menu.MenuSceneText.normalize;
 import static com.jvn.core.menu.MenuSceneText.summarizeRpgState;
 
 import org.slf4j.Logger;
@@ -21,6 +20,7 @@ import com.jvn.core.menu.config.MenuProfileLoader;
 import com.jvn.core.menu.config.MenuScreenSpec;
 import com.jvn.core.menu.config.MenuStyleSpec;
 import com.jvn.core.scene.Scene;
+import com.jvn.core.text.TextValues;
 import com.jvn.core.vn.VnScene;
 import com.jvn.core.vn.VnScenarioLoader;
 import com.jvn.core.vn.VnScenario;
@@ -389,14 +389,14 @@ public class LoadMenuScene implements Scene {
         yield true;
       }
       case RUN_SCRIPT -> {
-        startNewGame(normalize(action.target(), defaultScriptName));
+        startNewGame(TextValues.trimOr(action.target(), defaultScriptName));
         yield true;
       }
       case SETTINGS_MENU -> {
         com.jvn.core.input.ActionBindingProfile profile =
             com.jvn.core.input.ActionBindingProfile.deserialize(settingsModel.getInputProfileSerialized());
         if (engine != null) {
-          String targetMenu = normalize(action.target(), "settings");
+          String targetMenu = TextValues.trimOr(action.target(), "settings");
           engine.scenes().push(new SettingsScene(
               engine,
               saveManager,
@@ -451,7 +451,7 @@ public class LoadMenuScene implements Scene {
     if (selectedItem == null) {
       selectedItem = getMenuItemSpec(0);
     }
-    String sourceItemId = selectedItem != null ? normalize(selectedItem.id(), "") : "";
+    String sourceItemId = selectedItem != null ? TextValues.trimOr(selectedItem.id(), "") : "";
     try {
       return handler.handle(new MenuActionContext(
           engine,
@@ -571,7 +571,7 @@ public class LoadMenuScene implements Scene {
   }
 
   private void openConfiguredMenu(String targetMenu) {
-    String requested = normalize(targetMenu, null);
+    String requested = TextValues.trimOr(targetMenu, null);
     if (requested == null || engine == null) return;
     if (!menuProfile.screens().containsKey(requested)) {
       LOG.debug("Configured menu '{}' not found in profile", requested);
@@ -582,7 +582,7 @@ public class LoadMenuScene implements Scene {
   }
 
   private boolean openQuitConfirmationMenu(String targetMenu) {
-    String requested = normalize(targetMenu, null);
+    String requested = TextValues.trimOr(targetMenu, null);
     if (requested == null && menuProfile.screens().containsKey("confirm_exit")) {
       requested = "confirm_exit";
     }
@@ -594,7 +594,7 @@ public class LoadMenuScene implements Scene {
   }
 
   private void startNewGame(String scriptName) {
-    String resolvedScript = normalize(scriptName, defaultScriptName);
+    String resolvedScript = TextValues.trimOr(scriptName, defaultScriptName);
     VnScene scene;
     try {
       VnScenario scenario = scenarioLoader.load(resolvedScript);
@@ -625,7 +625,7 @@ public class LoadMenuScene implements Scene {
   private boolean matchesCurrentScope(VnSaveData data) {
     if (data == null) return false;
     String saveScriptName = normalizeScriptName(data.getScriptName());
-    String saveScenarioId = normalize(data.getScenarioId(), null);
+    String saveScenarioId = TextValues.trimOr(data.getScenarioId(), null);
     boolean scriptMatch = saveScriptName != null && scopedScriptName != null && saveScriptName.equals(scopedScriptName);
     boolean scenarioMatch = saveScenarioId != null && scopedScenarioId != null && saveScenarioId.equals(scopedScenarioId);
     return scriptMatch || scenarioMatch;
@@ -636,7 +636,7 @@ public class LoadMenuScene implements Scene {
     if (scopedScript == null) return null;
     try {
       VnScenario scenario = scenarioLoader.load(scopedScript);
-      return scenario == null ? null : normalize(scenario.getId(), null);
+      return scenario == null ? null : TextValues.trimOr(scenario.getId(), null);
     } catch (Exception e) {
       LOG.debug("Could not resolve scenario ID for script '{}': {}", scopedScript, e.toString());
       return null;

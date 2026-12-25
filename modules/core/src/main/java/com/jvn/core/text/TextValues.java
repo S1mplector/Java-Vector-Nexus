@@ -1,5 +1,7 @@
 package com.jvn.core.text;
 
+import java.util.Locale;
+
 /** Chooses and parses text values shared by the engine, renderers and editor. */
 public final class TextValues {
   private TextValues() {}
@@ -22,6 +24,32 @@ public final class TextValues {
   /** Returns the first value that is not blank, trimmed, or an empty string when there is none. */
   public static String firstNonBlankTrimmed(String... values) {
     return firstNonBlankOrEmpty(values).trim();
+  }
+
+  /** Returns the trimmed value, or the fallback when it is null or empty after trimming. */
+  public static String trimOr(String value, String fallback) {
+    if (value == null) return fallback;
+    String trimmed = value.trim();
+    return trimmed.isEmpty() ? fallback : trimmed;
+  }
+
+  /** Returns the trimmed value, or null when it is null or empty after trimming. */
+  public static String trimToNull(String value) {
+    return trimOr(value, null);
+  }
+
+  /** Returns the trimmed value in lower case, or an empty string for null. */
+  public static String trimmedLowerCase(String value) {
+    return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+  }
+
+  /** Parses true/false, yes/no, on/off or 1/0. Returns the fallback for missing or other text. */
+  public static boolean parseBoolean(String raw, boolean fallback) {
+    return switch (trimmedLowerCase(raw)) {
+      case "true", "1", "yes", "on" -> true;
+      case "false", "0", "no", "off" -> false;
+      default -> fallback;
+    };
   }
 
   /** Parses a number, including NaN and infinities. Returns the fallback for missing or invalid text. */

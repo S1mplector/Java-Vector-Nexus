@@ -424,13 +424,13 @@ the same document with templates, line diagnostics, and asset helpers."""));
   private boolean isBlankMenuProject() {
     if (projectRoot == null) return false;
     Properties manifest = loadManifest(projectRoot);
-    return "true".equalsIgnoreCase(normalize(manifest.getProperty("feature.blankMenus"), "false"));
+    return "true".equalsIgnoreCase(TextValues.trimOr(manifest.getProperty("feature.blankMenus"), "false"));
   }
 
   private List<LayoutItem> collectItems(File root) {
     List<LayoutItem> items = new ArrayList<>();
     Properties manifest = loadManifest(root);
-    boolean blankMenus = "true".equalsIgnoreCase(normalize(manifest.getProperty("feature.blankMenus"), "false"));
+    boolean blankMenus = "true".equalsIgnoreCase(TextValues.trimOr(manifest.getProperty("feature.blankMenus"), "false"));
 
     String dialoguePath = manifestPath(manifest, "dialogueLayout", DEFAULT_DIALOGUE_LAYOUT_PATH);
     String menuRegistryPath = manifestPath(manifest, "menuRegistry", DEFAULT_MENU_REGISTRY_PATH);
@@ -490,7 +490,7 @@ the same document with templates, line diagnostics, and asset helpers."""));
     File registry = new File(root, registryRelativePath);
     if (!registry.exists()) return;
     Properties p = loadProperties(registry);
-    registryDefaultMenu = normalize(p.getProperty("defaultMenu", p.getProperty("defaultScreen")), "");
+    registryDefaultMenu = TextValues.trimOr(p.getProperty("defaultMenu", p.getProperty("defaultScreen")), "");
     for (String part : parseCsv(p.getProperty("menus"))) registryMenus.add(part);
     for (String part : parseCsv(p.getProperty("layouts"))) registryLayouts.add(part);
     for (String part : parseCsv(p.getProperty("styles"))) registryStyles.add(part);
@@ -514,7 +514,7 @@ the same document with templates, line diagnostics, and asset helpers."""));
     Properties p = loadProperties(file);
     VnUiLayoutSpec actual = VnUiLayoutLoader.parse(p, VnUiLayoutSpec.defaults());
     boolean changed = !actual.equals(VnUiLayoutSpec.defaults());
-    String textBoxAsset = normalize(p.getProperty("textBoxAsset"), "");
+    String textBoxAsset = TextValues.trimOr(p.getProperty("textBoxAsset"), "");
     if (!textBoxAsset.isBlank()) changed = true;
     if (hasAnyNonBlank(
         p,
@@ -559,11 +559,11 @@ the same document with templates, line diagnostics, and asset helpers."""));
     double listYStart = TextValues.parseDouble(p.getProperty("listYStart"), base.listYStart());
     double lineHeight = TextValues.parseDouble(p.getProperty("lineHeight"), base.lineHeight());
     double listWidthFactor = TextValues.parseDouble(TextValues.firstNonBlankTrimmed(p.getProperty("listWidthFactor"), p.getProperty("listWidth")), base.listWidthFactor());
-    String align = normalize(p.getProperty("textAlign"), base.textAlign()).toLowerCase(Locale.ROOT);
-    String titleAlign = normalize(p.getProperty("titleAlign"), base.titleAlign()).toLowerCase(Locale.ROOT);
+    String align = TextValues.trimOr(p.getProperty("textAlign"), base.textAlign()).toLowerCase(Locale.ROOT);
+    String titleAlign = TextValues.trimOr(p.getProperty("titleAlign"), base.titleAlign()).toLowerCase(Locale.ROOT);
     double hintsBottom = TextValues.parseDouble(p.getProperty("hintsBottomMargin"), base.hintsBottomMargin());
     double subtitleGap = TextValues.parseDouble(p.getProperty("subtitleGap"), base.subtitleGap());
-    String hintsAlign = normalize(p.getProperty("hintsAlign"), base.hintsAlign()).toLowerCase(Locale.ROOT);
+    String hintsAlign = TextValues.trimOr(p.getProperty("hintsAlign"), base.hintsAlign()).toLowerCase(Locale.ROOT);
     Double hintsX = parseOptionalDouble(p.getProperty("hintsX"));
     Double titleY = parseOptionalDouble(p.getProperty("titleY"));
     boolean changed = !approxEqual(listYStart, base.listYStart())
@@ -594,9 +594,9 @@ the same document with templates, line diagnostics, and asset helpers."""));
 
     Properties p = loadProperties(file);
     boolean changed = false;
-    String itemColor = normalize(p.getProperty("itemColor"), "");
-    String selectedColor = normalize(p.getProperty("itemSelectedColor"), "");
-    String disabledColor = normalize(p.getProperty("itemDisabledColor"), "");
+    String itemColor = TextValues.trimOr(p.getProperty("itemColor"), "");
+    String selectedColor = TextValues.trimOr(p.getProperty("itemSelectedColor"), "");
+    String disabledColor = TextValues.trimOr(p.getProperty("itemDisabledColor"), "");
     String itemPrefix = p.getProperty("itemPrefix");
     String selectedPrefix = p.getProperty("itemSelectedPrefix");
     String disabledPrefix = p.getProperty("itemDisabledPrefix");
@@ -607,12 +607,12 @@ the same document with templates, line diagnostics, and asset helpers."""));
     if (itemPrefix != null && !itemPrefix.equals("  ")) changed = true;
     if (selectedPrefix != null && !selectedPrefix.equals("> ")) changed = true;
     if (disabledPrefix != null && !disabledPrefix.equals("- ")) changed = true;
-    if (!normalize(p.getProperty("itemFontFamily"), "").isBlank()) changed = true;
-    if (!normalize(p.getProperty("itemFontWeight"), "").isBlank()) changed = true;
+    if (!TextValues.trimOr(p.getProperty("itemFontFamily"), "").isBlank()) changed = true;
+    if (!TextValues.trimOr(p.getProperty("itemFontWeight"), "").isBlank()) changed = true;
     if (parseOptionalDouble(p.getProperty("itemFontSize")) != null) changed = true;
-    if (!normalize(p.getProperty("buttonAsset"), "").isBlank()) changed = true;
-    if (!normalize(p.getProperty("buttonSelectedAsset"), "").isBlank()) changed = true;
-    if (!normalize(p.getProperty("buttonDisabledAsset"), "").isBlank()) changed = true;
+    if (!TextValues.trimOr(p.getProperty("buttonAsset"), "").isBlank()) changed = true;
+    if (!TextValues.trimOr(p.getProperty("buttonSelectedAsset"), "").isBlank()) changed = true;
+    if (!TextValues.trimOr(p.getProperty("buttonDisabledAsset"), "").isBlank()) changed = true;
 
     Double padX = parseOptionalDouble(p.getProperty("buttonTextPaddingX"));
     Double padY = parseOptionalDouble(p.getProperty("buttonTextPaddingY"));
@@ -642,10 +642,10 @@ the same document with templates, line diagnostics, and asset helpers."""));
     }
     Properties p = loadProperties(file);
     boolean customized = false;
-    String layoutId = normalize(TextValues.firstNonBlankTrimmed(p.getProperty("layout"), p.getProperty("layoutId")), "default");
-    String styleId = normalize(p.getProperty("defaultItemStyle"), "default");
-    String subtitleText = normalize(p.getProperty("subtitleText"), "");
-    String backgroundAsset = normalize(p.getProperty("backgroundAsset"), "");
+    String layoutId = TextValues.trimOr(TextValues.firstNonBlankTrimmed(p.getProperty("layout"), p.getProperty("layoutId")), "default");
+    String styleId = TextValues.trimOr(p.getProperty("defaultItemStyle"), "default");
+    String subtitleText = TextValues.trimOr(p.getProperty("subtitleText"), "");
+    String backgroundAsset = TextValues.trimOr(p.getProperty("backgroundAsset"), "");
     if (!"default".equalsIgnoreCase(layoutId)) customized = true;
     if (!"default".equalsIgnoreCase(styleId)) customized = true;
     if (!subtitleText.isBlank()) customized = true;
@@ -655,7 +655,7 @@ the same document with templates, line diagnostics, and asset helpers."""));
     List<String> actionTargets = new ArrayList<>();
     for (String key : p.stringPropertyNames()) {
       if (key.startsWith("item.") && key.endsWith(".target")) {
-        String target = normalize(p.getProperty(key), "");
+        String target = TextValues.trimOr(p.getProperty(key), "");
         if (!target.isBlank()) actionTargets.add(target);
       }
       if (key.startsWith("item.") && (
@@ -762,7 +762,7 @@ the same document with templates, line diagnostics, and asset helpers."""));
 
   private String manifestPath(Properties manifest, String key, String fallback) {
     if (manifest == null) return fallback;
-    return normalize(manifest.getProperty(key), fallback).replace('\\', '/');
+    return TextValues.trimOr(manifest.getProperty(key), fallback).replace('\\', '/');
   }
 
   private String toRelativePath(File root, Path path) {
@@ -788,12 +788,6 @@ the same document with templates, line diagnostics, and asset helpers."""));
     return Math.abs(a - b) < 1e-6;
   }
 
-  private static String normalize(String value, String fallback) {
-    if (value == null) return fallback;
-    String t = value.trim();
-    return t.isBlank() ? fallback : t;
-  }
-
   private static Double parseOptionalDouble(String raw) {
     if (raw == null || raw.isBlank()) return null;
     try {
@@ -807,7 +801,7 @@ the same document with templates, line diagnostics, and asset helpers."""));
   private static boolean hasAnyNonBlank(Properties p, String... keys) {
     if (p == null || keys == null) return false;
     for (String key : keys) {
-      if (!normalize(p.getProperty(key), "").isBlank()) return true;
+      if (!TextValues.trimOr(p.getProperty(key), "").isBlank()) return true;
     }
     return false;
   }
@@ -854,13 +848,13 @@ the same document with templates, line diagnostics, and asset helpers."""));
       if (projectRoot == null) return;
       File registryFile = new File(projectRoot, DEFAULT_MENU_REGISTRY_PATH);
       Properties p = new Properties();
-      String dm = normalize(tfDefaultMenu.getText(), "");
+      String dm = TextValues.trimOr(tfDefaultMenu.getText(), "");
       if (!dm.isBlank()) p.setProperty("defaultMenu", dm);
-      String menus = normalize(tfMenus.getText(), "");
+      String menus = TextValues.trimOr(tfMenus.getText(), "");
       if (!menus.isBlank()) p.setProperty("menus", menus.replace(" ", ""));
-      String layouts = normalize(tfLayouts.getText(), "");
+      String layouts = TextValues.trimOr(tfLayouts.getText(), "");
       if (!layouts.isBlank()) p.setProperty("layouts", layouts.replace(" ", ""));
-      String styles = normalize(tfStyles.getText(), "");
+      String styles = TextValues.trimOr(tfStyles.getText(), "");
       if (!styles.isBlank()) p.setProperty("styles", styles.replace(" ", ""));
       try {
         File parent = registryFile.getParentFile();
@@ -1107,7 +1101,7 @@ the same document with templates, line diagnostics, and asset helpers."""));
     };
     if (key == null) return;
 
-    String existing = normalize(registry.getProperty(key), "");
+    String existing = TextValues.trimOr(registry.getProperty(key), "");
     Set<String> ids = new LinkedHashSet<>();
     if (!existing.isBlank()) {
       for (String part : existing.split(",")) {

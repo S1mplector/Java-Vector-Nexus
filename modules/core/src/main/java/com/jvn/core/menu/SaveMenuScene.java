@@ -1,7 +1,6 @@
 package com.jvn.core.menu;
 
 import static com.jvn.core.menu.MenuSceneText.resolveDisplayText;
-import static com.jvn.core.menu.MenuSceneText.normalize;
 import static com.jvn.core.menu.MenuSceneText.summarizeRpgState;
 
 import com.jvn.core.engine.Engine;
@@ -15,6 +14,7 @@ import com.jvn.core.menu.config.MenuProfileLoader;
 import com.jvn.core.menu.config.MenuScreenSpec;
 import com.jvn.core.menu.config.MenuStyleSpec;
 import com.jvn.core.scene.Scene;
+import com.jvn.core.text.TextValues;
 import com.jvn.core.vn.VnBackground;
 import com.jvn.core.vn.VnEntryScriptResolver;
 import com.jvn.core.vn.VnScene;
@@ -67,7 +67,7 @@ public class SaveMenuScene implements Scene {
     this.saveManager = saveManager == null ? new VnSaveManager() : saveManager;
     this.currentVnScene = vnScene;
     String resolvedDefault = VnEntryScriptResolver.resolveEntryScript(defaultScriptName, null);
-    this.defaultScriptName = normalize(resolvedDefault, "story/prologue.vns");
+    this.defaultScriptName = TextValues.trimOr(resolvedDefault, "story/prologue.vns");
     this.settingsModel = (vnScene != null && vnScene.getState() != null && vnScene.getState().getSettings() != null)
         ? vnScene.getState().getSettings()
         : new VnSettings();
@@ -197,12 +197,12 @@ public class SaveMenuScene implements Scene {
         yield true;
       }
       case RUN_SCRIPT -> {
-        startNewGame(normalize(action.target(), defaultScriptName));
+        startNewGame(TextValues.trimOr(action.target(), defaultScriptName));
         yield true;
       }
       case LOAD_MENU -> {
         if (engine != null) {
-          String script = normalize(action.target(), defaultScriptName);
+          String script = TextValues.trimOr(action.target(), defaultScriptName);
           engine.scenes().push(new LoadMenuScene(engine, saveManager, script, settingsModel, currentAudio()));
         }
         yield true;
@@ -211,7 +211,7 @@ public class SaveMenuScene implements Scene {
         if (engine != null) {
           com.jvn.core.input.ActionBindingProfile profile =
               com.jvn.core.input.ActionBindingProfile.deserialize(settingsModel.getInputProfileSerialized());
-          String targetMenu = normalize(action.target(), "settings");
+          String targetMenu = TextValues.trimOr(action.target(), "settings");
           engine.scenes().push(new SettingsScene(
               engine,
               saveManager,
@@ -257,7 +257,7 @@ public class SaveMenuScene implements Scene {
     if (handler == null) return false;
 
     MenuItemSpec selectedItem = getMenuItemSpec(selected);
-    String sourceItemId = selectedItem != null ? normalize(selectedItem.id(), "") : "";
+    String sourceItemId = selectedItem != null ? TextValues.trimOr(selectedItem.id(), "") : "";
     try {
       return handler.handle(new MenuActionContext(
           engine,
@@ -392,7 +392,7 @@ public class SaveMenuScene implements Scene {
   @Override public void onExit() { }
 
   private void openConfiguredMenu(String targetMenu) {
-    String requested = normalize(targetMenu, null);
+    String requested = TextValues.trimOr(targetMenu, null);
     if (requested == null || engine == null) return;
     if (!menuProfile.screens().containsKey(requested)) {
       LOG.debug("Configured menu '{}' not found in profile", requested);
@@ -403,7 +403,7 @@ public class SaveMenuScene implements Scene {
   }
 
   private boolean openQuitConfirmationMenu(String targetMenu) {
-    String requested = normalize(targetMenu, null);
+    String requested = TextValues.trimOr(targetMenu, null);
     if (requested == null && menuProfile.screens().containsKey("confirm_exit")) {
       requested = "confirm_exit";
     }
@@ -415,7 +415,7 @@ public class SaveMenuScene implements Scene {
   }
 
   private void startNewGame(String scriptName) {
-    String resolvedScript = normalize(scriptName, defaultScriptName);
+    String resolvedScript = TextValues.trimOr(scriptName, defaultScriptName);
     VnScene scene;
     try {
       VnScenario scenario = scenarioLoader.load(resolvedScript);
@@ -464,7 +464,7 @@ public class SaveMenuScene implements Scene {
   private boolean matchesCurrentScope(com.jvn.core.vn.save.VnSaveData data, String scriptName, String scenarioId) {
     if (data == null) return false;
     String saveScriptName = normalizeScriptName(data.getScriptName());
-    String saveScenarioId = normalize(data.getScenarioId(), null);
+    String saveScenarioId = TextValues.trimOr(data.getScenarioId(), null);
     boolean scriptMatch = saveScriptName != null && scriptName != null && saveScriptName.equals(scriptName);
     boolean scenarioMatch = saveScenarioId != null && scenarioId != null && saveScenarioId.equals(scenarioId);
     return scriptMatch || scenarioMatch;
@@ -482,7 +482,7 @@ public class SaveMenuScene implements Scene {
     if (currentVnScene == null || currentVnScene.getState() == null || currentVnScene.getState().getScenario() == null) {
       return null;
     }
-    return normalize(currentVnScene.getState().getScenario().getId(), null);
+    return TextValues.trimOr(currentVnScene.getState().getScenario().getId(), null);
   }
 
   private static String normalizeScriptName(String scriptName) {

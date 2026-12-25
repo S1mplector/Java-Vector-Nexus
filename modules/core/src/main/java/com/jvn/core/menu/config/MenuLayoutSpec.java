@@ -1,6 +1,7 @@
 package com.jvn.core.menu.config;
 
 import com.jvn.core.math.Scalars;
+import com.jvn.core.text.TextValues;
 
 public record MenuLayoutSpec(
     String id,
@@ -40,7 +41,7 @@ public record MenuLayoutSpec(
   }
 
   public MenuLayoutSpec {
-    id = normalize(id, "default");
+    id = TextValues.trimOr(id, "default");
     listYStart = sane(listYStart, 0.35);
     lineHeight = sane(lineHeight, 40.0);
     listWidthFactor = Scalars.clamp(sane(listWidthFactor, 1.0), 0.1, 1.0);
@@ -56,14 +57,8 @@ public record MenuLayoutSpec(
     if (hintsX != null) hintsX = Scalars.clamp(sane(hintsX, 0.5), 0.0, 1.0);
   }
 
-  private static String normalize(String v, String def) {
-    if (v == null) return def;
-    String t = v.trim();
-    return t.isEmpty() ? def : t;
-  }
-
   private static String normalizeAlign(String v, String def) {
-    String normalized = normalize(v, def).toLowerCase();
+    String normalized = TextValues.trimOr(v, def).toLowerCase();
     return switch (normalized) {
       case "left", "center", "right" -> normalized;
       default -> def;

@@ -1,6 +1,7 @@
 package com.jvn.core.menu;
 
 import com.jvn.core.localization.Localization;
+import com.jvn.core.text.TextValues;
 
 /** Text helpers shared by the menu scenes. */
 final class MenuSceneText {
@@ -13,14 +14,8 @@ final class MenuSceneText {
     return Localization.translateText(raw);
   }
 
-  static String normalize(String v, String def) {
-    if (v == null) return def;
-    String t = v.trim();
-    return t.isEmpty() ? def : t;
-  }
-
   static String titleize(String raw) {
-    String s = normalize(raw, "item").replace('_', ' ').replace('-', ' ');
+    String s = TextValues.trimOr(raw, "item").replace('_', ' ').replace('-', ' ');
     if (s.isEmpty()) return "item";
     StringBuilder out = new StringBuilder();
     boolean upper = true;

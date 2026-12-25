@@ -1,7 +1,6 @@
 package com.jvn.core.menu;
 
 import static com.jvn.core.menu.MenuSceneText.resolveDisplayText;
-import static com.jvn.core.menu.MenuSceneText.normalize;
 import static com.jvn.core.menu.MenuSceneText.titleize;
 
 import java.util.List;
@@ -21,6 +20,7 @@ import com.jvn.core.menu.config.MenuProfileLoader;
 import com.jvn.core.menu.config.MenuScreenSpec;
 import com.jvn.core.menu.config.MenuStyleSpec;
 import com.jvn.core.scene.Scene;
+import com.jvn.core.text.TextValues;
 import com.jvn.core.vn.VnEntryScriptResolver;
 import com.jvn.core.vn.VnScenario;
 import com.jvn.core.vn.VnScenarioLoader;
@@ -74,7 +74,7 @@ public class MainMenuScene implements Scene {
     } else {
       this.menuProfile = profile;
     }
-    this.menuId = normalize(menuId, menuProfile.defaultScreenId());
+    this.menuId = TextValues.trimOr(menuId, menuProfile.defaultScreenId());
     this.menuScreen = menuProfile.screen(this.menuId);
     this.menuLayout = menuProfile.layout(menuScreen.layoutId());
     this.allowNoSelection = equalsIgnoreCase(this.menuId, menuProfile.defaultScreenId());
@@ -119,7 +119,7 @@ public class MainMenuScene implements Scene {
 
   public MenuStyleSpec getStyleForIndex(int idx) {
     MenuItemSpec item = getItem(idx);
-    String styleId = item != null ? normalize(item.styleId(), menuScreen.defaultStyleId()) : menuScreen.defaultStyleId();
+    String styleId = item != null ? TextValues.trimOr(item.styleId(), menuScreen.defaultStyleId()) : menuScreen.defaultStyleId();
     return menuProfile.style(styleId);
   }
 
@@ -190,15 +190,15 @@ public class MainMenuScene implements Scene {
     }
     switch (action.type()) {
       case NEW_GAME -> startNewGame(defaultScriptName);
-      case RUN_SCRIPT -> startNewGame(normalize(action.target(), defaultScriptName));
+      case RUN_SCRIPT -> startNewGame(TextValues.trimOr(action.target(), defaultScriptName));
       case LOAD_MENU -> {
-        String script = normalize(action.target(), defaultScriptName);
+        String script = TextValues.trimOr(action.target(), defaultScriptName);
         engine.scenes().push(new LoadMenuScene(engine, saveManager, script, settingsModel, audio));
       }
       case SETTINGS_MENU -> {
         com.jvn.core.input.ActionBindingProfile profile =
             com.jvn.core.input.ActionBindingProfile.deserialize(settingsModel.getInputProfileSerialized());
-        String targetMenu = normalize(action.target(), "settings");
+        String targetMenu = TextValues.trimOr(action.target(), "settings");
         engine.scenes().push(new SettingsScene(
             engine,
             saveManager,
@@ -244,7 +244,7 @@ public class MainMenuScene implements Scene {
       return handler.handle(new MenuActionContext(
           engine,
           menuId,
-          normalize(itemId, ""),
+          TextValues.trimOr(itemId, ""),
           defaultScriptName,
           action
       ));
@@ -255,7 +255,7 @@ public class MainMenuScene implements Scene {
   }
 
   private void openConfiguredMenu(String targetMenu) {
-    String requested = normalize(targetMenu, null);
+    String requested = TextValues.trimOr(targetMenu, null);
     if (requested == null || engine == null) return;
     if (!menuProfile.screens().containsKey(requested)) {
       LOG.debug("Configured menu '{}' not found in profile", requested);
@@ -270,7 +270,7 @@ public class MainMenuScene implements Scene {
   }
 
   private boolean openQuitConfirmationMenu(MenuActionSpec action) {
-    String target = normalize(action != null ? action.target() : null, null);
+    String target = TextValues.trimOr(action != null ? action.target() : null, null);
     if (target == null && !equalsIgnoreCase(menuId, "confirm_exit") && menuProfile.hasScreen("confirm_exit")) {
       target = "confirm_exit";
     }
@@ -286,7 +286,7 @@ public class MainMenuScene implements Scene {
 
   /** Start gameplay directly at an authored arc entry, with normal settings, audio and interop. */
   public void startFromEntry(String scriptName, String entryLabel) {
-    String resolvedScript = normalize(scriptName, defaultScriptName);
+    String resolvedScript = TextValues.trimOr(scriptName, defaultScriptName);
     VnScene vnScene;
     int startIndex = 0;
     try {
@@ -428,7 +428,7 @@ public class MainMenuScene implements Scene {
       case SAVE_MENU -> Localization.t("save.title");
       case MAIN_MENU -> Localization.t("app.title");
       case RUN_SCRIPT -> Localization.t("menu.new_game");
-      case OPEN_MENU -> titleize(normalize(item.action().target(), item.id()));
+      case OPEN_MENU -> titleize(TextValues.trimOr(item.action().target(), item.id()));
       case GALLERY -> Localization.t("menu.gallery");
       case MUSIC_ROOM -> Localization.t("menu.music_room");
       case NOOP -> titleize(item.id());

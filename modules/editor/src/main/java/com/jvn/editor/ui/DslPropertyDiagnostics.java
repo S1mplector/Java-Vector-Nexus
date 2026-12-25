@@ -11,6 +11,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.jvn.core.menu.config.MenuActionType;
+import com.jvn.core.text.TextValues;
 
 import javafx.scene.paint.Color;
 
@@ -77,7 +78,7 @@ public final class DslPropertyDiagnostics {
         case "listXCenter", "titleX", "hintsX" -> addRangeCheck(issues, line.line(), key, value, 0.0, 1.0,
             "Use 0..1 (for example 0.5).");
         case "textAlign" -> {
-          String normalized = normalize(value);
+          String normalized = TextValues.trimmedLowerCase(value);
           if (!Set.of("left", "center", "right").contains(normalized)) {
             issues.add(issue(line.line(), key,
                 "Unsupported align value '" + value + "'.",
@@ -85,7 +86,7 @@ public final class DslPropertyDiagnostics {
           }
         }
         case "titleAlign", "hintsAlign" -> {
-          String normalized = normalize(value);
+          String normalized = TextValues.trimmedLowerCase(value);
           if (!Set.of("left", "center", "right").contains(normalized)) {
             issues.add(issue(line.line(), key,
                 "Unsupported align value '" + value + "'.",
@@ -112,10 +113,10 @@ public final class DslPropertyDiagnostics {
             "Fix typo or keep in Custom Properties only if runtime supports this key."));
         continue;
       }
-      if (MENU_STYLE_REQUIRED_COLORS.contains(key) && normalize(value).isBlank()) {
+      if (MENU_STYLE_REQUIRED_COLORS.contains(key) && TextValues.trimmedLowerCase(value).isBlank()) {
         issues.add(issue(line.line(), key, key + " is required.", "Set a hex color like #D3D3D3."));
       }
-      if (MENU_STYLE_COLOR_KEYS.contains(key) && !normalize(value).isBlank() && !isValidColor(value)) {
+      if (MENU_STYLE_COLOR_KEYS.contains(key) && !TextValues.trimmedLowerCase(value).isBlank() && !isValidColor(value)) {
         issues.add(issue(line.line(), key,
             "Invalid color value '" + value + "'.",
             "Use #RRGGBB or #RRGGBBAA."));
@@ -190,7 +191,7 @@ public final class DslPropertyDiagnostics {
               "Use a normalized size in (0..1].");
         }
         if ("action".equals(field)) {
-          String action = normalize(value).replace('-', '_');
+          String action = TextValues.trimmedLowerCase(value).replace('-', '_');
           if (!action.isBlank() && !MENU_SCREEN_ACTIONS.contains(action)) {
             String suggestion = closest(action, MENU_SCREEN_ACTIONS);
             String fix = suggestion == null
@@ -318,7 +319,7 @@ public final class DslPropertyDiagnostics {
   }
 
   private static void addBooleanCheck(LinkedHashSet<String> issues, int line, String key, String value, String fix) {
-    String normalized = normalize(value);
+    String normalized = TextValues.trimmedLowerCase(value);
     if (normalized.equals("true") || normalized.equals("false")
         || normalized.equals("yes") || normalized.equals("no")
         || normalized.equals("1") || normalized.equals("0")) {
@@ -375,7 +376,7 @@ public final class DslPropertyDiagnostics {
   }
 
   private static String quickFixForDialogue(String message, String key) {
-    String lower = normalize(message);
+    String lower = TextValues.trimmedLowerCase(message);
     if (lower.contains("unknown dialogue layout key")) {
       return "Fix typo or remove unsupported key.";
     }
@@ -458,22 +459,18 @@ public final class DslPropertyDiagnostics {
     }
   }
 
-  private static String normalize(String value) {
-    return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
-  }
-
   private static String issue(int line, String key, String message, String quickFix) {
     return "L" + line + " " + key + ": " + message + " Quick fix: " + quickFix;
   }
 
   private static String closest(String raw, Set<String> candidates) {
     if (raw == null || raw.isBlank() || candidates == null || candidates.isEmpty()) return null;
-    String target = normalize(raw);
+    String target = TextValues.trimmedLowerCase(raw);
     String best = null;
     int bestDistance = Integer.MAX_VALUE;
     for (String candidate : candidates) {
       if (candidate == null || candidate.isBlank()) continue;
-      String normalized = normalize(candidate);
+      String normalized = TextValues.trimmedLowerCase(candidate);
       int distance = levenshtein(target, normalized);
       if (distance < bestDistance) {
         bestDistance = distance;

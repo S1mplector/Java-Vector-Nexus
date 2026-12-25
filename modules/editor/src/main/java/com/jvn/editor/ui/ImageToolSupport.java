@@ -78,4 +78,9 @@ final class ImageToolSupport {
       button.setTooltip(new Tooltip("Fullscreen this panel in the current editor window"));
     }
   }
+
+  /** Returns a trimmed path with forward slashes, or an empty string for null. */
+  static String trimPath(String raw) {
+    return raw == null ? "" : raw.trim().replace('\\', '/');
+  }
 }

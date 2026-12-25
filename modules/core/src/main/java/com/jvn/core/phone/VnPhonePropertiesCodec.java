@@ -2,7 +2,6 @@ package com.jvn.core.phone;
 
 import static com.jvn.core.phone.VnPhoneValues.splitPipe;
 import static com.jvn.core.phone.VnPhoneValues.parseInt;
-import static com.jvn.core.phone.VnPhoneValues.parseBoolean;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -240,7 +239,7 @@ public final class VnPhonePropertiesCodec {
           props.getProperty(prefix + "displayName")));
       contact.setAvatarPath(props.getProperty(prefix + "avatar"));
       contact.setColor(props.getProperty(prefix + "color"));
-      contact.setSelf(parseBoolean(props.getProperty(prefix + "self"), contact.isSelf()));
+      contact.setSelf(TextValues.parseBoolean(props.getProperty(prefix + "self"), contact.isSelf()));
     }
 
     List<String> chatIds = parseCsv(props.getProperty("chats"));
@@ -255,7 +254,7 @@ public final class VnPhonePropertiesCodec {
       chat.setTitle(props.getProperty(prefix + "title"));
       chat.setIconPath(props.getProperty(prefix + "icon"));
       chat.setParticipants(parseCsv(props.getProperty(prefix + "participants")));
-      chat.setUnread(parseBoolean(props.getProperty(prefix + "unread"), false));
+      chat.setUnread(TextValues.parseBoolean(props.getProperty(prefix + "unread"), false));
       chat.setComposerText(props.getProperty(prefix + "composerText"));
       chat.setComposerHint(props.getProperty(prefix + "composerHint"));
 
@@ -338,7 +337,7 @@ public final class VnPhonePropertiesCodec {
       call.setAvatarPath(props.getProperty(prefix + "avatar"));
       call.setStatusText(props.getProperty(prefix + "status"));
       call.setParticipantId(props.getProperty(prefix + "participant"));
-      call.setVideo(parseBoolean(props.getProperty(prefix + "video"), false));
+      call.setVideo(TextValues.parseBoolean(props.getProperty(prefix + "video"), false));
     }
 
     for (VnPhoneData.Chat chat : data.getChats().values()) {

@@ -1,5 +1,6 @@
 package com.jvn.core.menu.config;
 
+import com.jvn.core.text.TextValues;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -31,28 +32,28 @@ public record MenuItemSpec(
     Integer fontSize
 ) {
   public MenuItemSpec {
-    id = normalize(id, "item");
+    id = TextValues.trimOr(id, "item");
     label = normalizeText(label, null);
-    styleId = normalize(styleId, null);
-    iconPath = normalize(iconPath, null);
+    styleId = TextValues.trimOr(styleId, null);
+    iconPath = TextValues.trimOr(iconPath, null);
     action = action == null ? MenuActionSpec.noop() : action;
-    buttonAssetPath = normalize(buttonAssetPath, null);
-    buttonSelectedAssetPath = normalize(buttonSelectedAssetPath, null);
-    buttonDisabledAssetPath = normalize(buttonDisabledAssetPath, null);
+    buttonAssetPath = TextValues.trimOr(buttonAssetPath, null);
+    buttonSelectedAssetPath = TextValues.trimOr(buttonSelectedAssetPath, null);
+    buttonDisabledAssetPath = TextValues.trimOr(buttonDisabledAssetPath, null);
     if (boundsX != null && !Double.isFinite(boundsX)) boundsX = null;
     if (boundsY != null && !Double.isFinite(boundsY)) boundsY = null;
     if (boundsWidth != null && !Double.isFinite(boundsWidth)) boundsWidth = null;
     if (boundsHeight != null && !Double.isFinite(boundsHeight)) boundsHeight = null;
-    slotPreviewPlaceholderAssetPath = normalize(slotPreviewPlaceholderAssetPath, null);
-    slotPreviewFrameAssetPath = normalize(slotPreviewFrameAssetPath, null);
+    slotPreviewPlaceholderAssetPath = TextValues.trimOr(slotPreviewPlaceholderAssetPath, null);
+    slotPreviewFrameAssetPath = TextValues.trimOr(slotPreviewFrameAssetPath, null);
     if (slotPreviewX != null && !Double.isFinite(slotPreviewX)) slotPreviewX = null;
     if (slotPreviewY != null && !Double.isFinite(slotPreviewY)) slotPreviewY = null;
     if (slotPreviewWidth != null && !Double.isFinite(slotPreviewWidth)) slotPreviewWidth = null;
     if (slotPreviewHeight != null && !Double.isFinite(slotPreviewHeight)) slotPreviewHeight = null;
     extras = extras == null ? Collections.emptyMap()
         : Collections.unmodifiableMap(new LinkedHashMap<>(extras));
-    fontFamily = normalize(fontFamily, null);
-    fontWeight = normalize(fontWeight, null);
+    fontFamily = TextValues.trimOr(fontFamily, null);
+    fontWeight = TextValues.trimOr(fontWeight, null);
     if (fontSize != null && fontSize <= 0) fontSize = null;
   }
 
@@ -97,12 +98,6 @@ public record MenuItemSpec(
         null,
         null
     );
-  }
-
-  private static String normalize(String v, String def) {
-    if (v == null) return def;
-    String t = v.trim();
-    return t.isEmpty() ? def : t;
   }
 
   private static String normalizeText(String v, String def) {

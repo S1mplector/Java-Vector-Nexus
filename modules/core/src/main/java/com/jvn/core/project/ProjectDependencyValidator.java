@@ -40,6 +40,7 @@ import com.jvn.core.menu.config.MenuItemSpec;
 import com.jvn.core.menu.config.MenuProfile;
 import com.jvn.core.menu.config.MenuProfileLoader;
 import com.jvn.core.menu.config.MenuScreenSpec;
+import com.jvn.core.text.TextValues;
 import com.jvn.core.vn.VnArgTokenizer;
 import com.jvn.core.vn.LayeredCharacterResolver;
 import com.jvn.core.vn.script.VnScriptParser;
@@ -58,18 +59,18 @@ public final class ProjectDependencyValidator {
   public record Finding(Severity severity, String category, String location, String message, String target) {
     public Finding {
       severity = severity == null ? Severity.WARNING : severity;
-      category = normalize(category, "project");
-      location = normalize(location, "project");
-      message = normalize(message, "");
-      target = normalize(target, null);
+      category = TextValues.trimOr(category, "project");
+      location = TextValues.trimOr(location, "project");
+      message = TextValues.trimOr(message, "");
+      target = TextValues.trimOr(target, null);
     }
   }
 
   public record AssetReference(String path, String kind, String location) {
     public AssetReference {
       path = normalizePath(path);
-      kind = normalize(kind, "asset");
-      location = normalize(location, "project");
+      kind = TextValues.trimOr(kind, "asset");
+      location = TextValues.trimOr(location, "project");
     }
   }
 
@@ -256,14 +257,14 @@ public final class ProjectDependencyValidator {
       return;
     }
 
-    String type = normalize(manifest.getProperty("type"), "vn").toLowerCase(Locale.ROOT);
+    String type = TextValues.trimOr(manifest.getProperty("type"), "vn").toLowerCase(Locale.ROOT);
     if (!Set.of("vn", "jes").contains(type)) {
       ctx.add(Severity.ERROR, "packaging", "jvn.project",
           "Unsupported game type '" + type + "'; supported types are vn and jes", type);
     }
 
-    String name = normalize(manifest.getProperty("name"), null);
-    String version = normalize(manifest.getProperty("version"), null);
+    String name = TextValues.trimOr(manifest.getProperty("name"), null);
+    String version = TextValues.trimOr(manifest.getProperty("version"), null);
     if (name == null) {
       ctx.add(Severity.WARNING, "packaging", "jvn.project",
           "Manifest has no name; distribution tasks will fall back to a generic game name", null);
@@ -557,8 +558,8 @@ public final class ProjectDependencyValidator {
       String provider,
       String payload
   ) {
-    String normalizedProvider = normalize(provider, "").toLowerCase(Locale.ROOT);
-    String normalizedPayload = normalize(payload, "");
+    String normalizedProvider = TextValues.trimOr(provider, "").toLowerCase(Locale.ROOT);
+    String normalizedPayload = TextValues.trimOr(payload, "");
     if ("jes_timeline".equals(normalizedProvider)) {
       String name = firstToken(normalizedPayload);
       if (name != null) ctx.timelineUses.add(new NamedReference(name, location));
@@ -1157,7 +1158,7 @@ public final class ProjectDependencyValidator {
   private static String firstNonBlank(String... values) {
     if (values == null) return null;
     for (String value : values) {
-      String normalized = normalize(value, null);
+      String normalized = TextValues.trimOr(value, null);
       if (normalized != null) return normalized;
     }
     return null;
@@ -1226,12 +1227,6 @@ public final class ProjectDependencyValidator {
     while (t.startsWith("/")) t = t.substring(1);
     while (t.contains("//")) t = t.replace("//", "/");
     return t.isBlank() ? null : t;
-  }
-
-  private static String normalize(String value, String fallback) {
-    if (value == null) return fallback;
-    String t = value.trim();
-    return t.isEmpty() ? fallback : t;
   }
 
   private static final class ValidationContext {

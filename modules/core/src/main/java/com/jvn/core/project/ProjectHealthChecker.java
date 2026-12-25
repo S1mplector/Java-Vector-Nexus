@@ -22,6 +22,7 @@ import com.jvn.core.menu.config.MenuScreenSpec;
 import com.jvn.core.menu.config.MenuStyleSpec;
 import com.jvn.core.phone.VnPhoneData;
 import com.jvn.core.phone.VnPhonePropertiesCodec;
+import com.jvn.core.text.TextValues;
 import com.jvn.core.vn.VnEntryScriptResolver;
 import com.jvn.core.vn.ui.VnCursorConfigLoader;
 import com.jvn.core.vn.ui.VnUiActionButtonSpec;
@@ -40,9 +41,9 @@ public final class ProjectHealthChecker {
   public record Diagnostic(Severity severity, String category, String location, String message) {
     public Diagnostic {
       severity = severity == null ? Severity.WARNING : severity;
-      category = normalize(category, "project");
-      location = normalize(location, null);
-      message = normalize(message, "");
+      category = TextValues.trimOr(category, "project");
+      location = TextValues.trimOr(location, null);
+      message = TextValues.trimOr(message, "");
     }
   }
 
@@ -92,7 +93,7 @@ public final class ProjectHealthChecker {
       Properties manifest,
       List<Diagnostic> diagnostics
   ) {
-    String configured = manifest == null ? null : normalize(manifest.getProperty("entryVns"), null);
+    String configured = manifest == null ? null : TextValues.trimOr(manifest.getProperty("entryVns"), null);
     if (configured != null && !assetExists(assets, AssetType.SCRIPT, configured)) {
       diagnostics.add(new Diagnostic(
           Severity.ERROR,
@@ -233,7 +234,7 @@ public final class ProjectHealthChecker {
   }
 
   private static void inspectLocalization(AssetCatalog assets, Properties manifest, List<Diagnostic> diagnostics) {
-    String locale = manifest == null ? null : normalize(manifest.getProperty("runtime.locale"), null);
+    String locale = manifest == null ? null : TextValues.trimOr(manifest.getProperty("runtime.locale"), null);
     if (locale == null) locale = "en";
     String english = "config/locales/en.properties";
     if (!assetExistsAny(assets, english, "game/strings/en.properties", "strings/en.properties")) {
@@ -318,11 +319,5 @@ public final class ProjectHealthChecker {
             // reason: non-critical operation; exception swallowed to prevent crash propagation
       return null;
     }
-  }
-
-  private static String normalize(String value, String fallback) {
-    if (value == null) return fallback;
-    String trimmed = value.trim();
-    return trimmed.isEmpty() ? fallback : trimmed;
   }
 }

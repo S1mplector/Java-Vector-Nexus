@@ -1,5 +1,6 @@
 package com.jvn.core.menu.config;
 
+import com.jvn.core.text.TextValues;
 import java.util.List;
 
 public record MenuScreenSpec(
@@ -26,20 +27,14 @@ public record MenuScreenSpec(
   }
 
   public MenuScreenSpec {
-    id = normalize(id, "main");
+    id = TextValues.trimOr(id, "main");
     titleText = normalizeText(titleText, null);
     subtitleText = normalizeText(subtitleText, null);
     hintsText = normalizeText(hintsText, null);
-    layoutId = normalize(layoutId, "default");
-    defaultStyleId = normalize(defaultStyleId, "default");
+    layoutId = TextValues.trimOr(layoutId, "default");
+    defaultStyleId = TextValues.trimOr(defaultStyleId, "default");
     items = items == null ? List.of() : List.copyOf(items);
-    backgroundAsset = normalize(backgroundAsset, null);
-  }
-
-  private static String normalize(String v, String def) {
-    if (v == null) return def;
-    String t = v.trim();
-    return t.isEmpty() ? def : t;
+    backgroundAsset = TextValues.trimOr(backgroundAsset, null);
   }
 
   private static String normalizeText(String v, String def) {

@@ -1,6 +1,7 @@
 package com.jvn.core.menu.config;
 
 import com.jvn.core.math.Scalars;
+import com.jvn.core.text.TextValues;
 
 public record MenuStyleSpec(
     String id,
@@ -46,45 +47,39 @@ public record MenuStyleSpec(
     Double backgroundOpacity
 ) {
   public MenuStyleSpec {
-    id = normalize(id, "default");
-    itemColor = normalize(itemColor, null);
-    itemSelectedColor = normalize(itemSelectedColor, null);
-    itemHoverColor = normalize(itemHoverColor, null);
-    itemDisabledColor = normalize(itemDisabledColor, null);
+    id = TextValues.trimOr(id, "default");
+    itemColor = TextValues.trimOr(itemColor, null);
+    itemSelectedColor = TextValues.trimOr(itemSelectedColor, null);
+    itemHoverColor = TextValues.trimOr(itemHoverColor, null);
+    itemDisabledColor = TextValues.trimOr(itemDisabledColor, null);
     itemPrefix = normalizePrefix(itemPrefix, null);
     itemSelectedPrefix = normalizePrefix(itemSelectedPrefix, null);
     itemDisabledPrefix = normalizePrefix(itemDisabledPrefix, null);
-    itemFontFamily = normalize(itemFontFamily, null);
-    itemFontWeight = normalize(itemFontWeight, null);
+    itemFontFamily = TextValues.trimOr(itemFontFamily, null);
+    itemFontWeight = TextValues.trimOr(itemFontWeight, null);
     if (itemFontSize != null && itemFontSize <= 0) itemFontSize = null;
-    itemShadowColor = normalize(itemShadowColor, null);
+    itemShadowColor = TextValues.trimOr(itemShadowColor, null);
     if (itemShadowOffsetX != null && !Double.isFinite(itemShadowOffsetX)) itemShadowOffsetX = null;
     if (itemShadowOffsetY != null && !Double.isFinite(itemShadowOffsetY)) itemShadowOffsetY = null;
     if (itemOpacity != null) itemOpacity = Scalars.clamp(itemOpacity, 0.0, 1.0);
-    buttonAssetPath = normalize(buttonAssetPath, null);
-    buttonSelectedAssetPath = normalize(buttonSelectedAssetPath, null);
-    buttonHoverAssetPath = normalize(buttonHoverAssetPath, null);
-    buttonDisabledAssetPath = normalize(buttonDisabledAssetPath, null);
+    buttonAssetPath = TextValues.trimOr(buttonAssetPath, null);
+    buttonSelectedAssetPath = TextValues.trimOr(buttonSelectedAssetPath, null);
+    buttonHoverAssetPath = TextValues.trimOr(buttonHoverAssetPath, null);
+    buttonDisabledAssetPath = TextValues.trimOr(buttonDisabledAssetPath, null);
     if (buttonTextPaddingX != null && !Double.isFinite(buttonTextPaddingX)) buttonTextPaddingX = null;
     if (buttonTextPaddingY != null && !Double.isFinite(buttonTextPaddingY)) buttonTextPaddingY = null;
-    titleColor = normalize(titleColor, null);
-    titleFontFamily = normalize(titleFontFamily, null);
-    titleFontWeight = normalize(titleFontWeight, null);
+    titleColor = TextValues.trimOr(titleColor, null);
+    titleFontFamily = TextValues.trimOr(titleFontFamily, null);
+    titleFontWeight = TextValues.trimOr(titleFontWeight, null);
     if (titleFontSize != null && titleFontSize <= 0) titleFontSize = null;
-    titleShadowColor = normalize(titleShadowColor, null);
-    hintsColor = normalize(hintsColor, null);
-    hintsFontFamily = normalize(hintsFontFamily, null);
-    hintsFontWeight = normalize(hintsFontWeight, null);
+    titleShadowColor = TextValues.trimOr(titleShadowColor, null);
+    hintsColor = TextValues.trimOr(hintsColor, null);
+    hintsFontFamily = TextValues.trimOr(hintsFontFamily, null);
+    hintsFontWeight = TextValues.trimOr(hintsFontWeight, null);
     if (hintsFontSize != null && hintsFontSize <= 0) hintsFontSize = null;
-    backgroundAssetPath = normalize(backgroundAssetPath, null);
-    backgroundColor = normalize(backgroundColor, null);
+    backgroundAssetPath = TextValues.trimOr(backgroundAssetPath, null);
+    backgroundColor = TextValues.trimOr(backgroundColor, null);
     if (backgroundOpacity != null) backgroundOpacity = Scalars.clamp(backgroundOpacity, 0.0, 1.0);
-  }
-
-  private static String normalize(String v, String def) {
-    if (v == null) return def;
-    String t = v.trim();
-    return t.isEmpty() ? def : t;
   }
 
   private static String normalizePrefix(String v, String def) {
