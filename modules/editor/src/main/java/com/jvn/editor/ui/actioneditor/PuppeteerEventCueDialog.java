@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 import javafx.geometry.Insets;
 import javafx.scene.control.ComboBox;
@@ -28,6 +29,8 @@ final class PuppeteerEventCueDialog {
     interface ExpressionDetails {
         void addTo(String type, Map<String, String> payload, String target, String expression, String path);
     }
+
+    private static final Set<String> EXPRESSION_TYPES = Set.of("expression", "show", "replace");
 
     private final ActionEditorDialogOverlay overlay;
 
@@ -127,6 +130,7 @@ final class PuppeteerEventCueDialog {
                 tfPath.getText(),
                 tfPosition.getText(),
                 parsePayloadLines(taExtra.getText()),
+                cueList.getSelectionModel().getSelectedItem(),
                 expressionDetails);
             taDslPreview.setText(new EditorEventCue(timeMs, type, payload).getDslPreview());
         };
@@ -347,6 +351,7 @@ final class PuppeteerEventCueDialog {
                     path,
                     position,
                     parsePayloadLines(taExtra.getText()),
+                    cueList.getSelectionModel().getSelectedItem(),
                     expressionDetails);
 
                 EditorEventCue selected = cueList.getSelectionModel().getSelectedItem();
@@ -384,6 +389,7 @@ final class PuppeteerEventCueDialog {
                                             String path,
                                             String position,
                                             Map<String, String> extraPayload,
+                                            @Nullable EditorEventCue original,
                                             ExpressionDetails expressionDetails) {
         Map<String, String> payload = extraPayload == null
             ? new LinkedHashMap<>()
@@ -429,8 +435,35 @@ final class PuppeteerEventCueDialog {
                 if (!cleanPosition.isBlank()) payload.putIfAbsent("position", cleanPosition);
             }
         }
-        expressionDetails.addTo(typeKey, payload, cleanTarget, cleanValue, cleanPath);
+        if (EXPRESSION_TYPES.contains(typeKey)) {
+            dropOldSprites(original, payload, cleanTarget, cleanValue, expressionDetails);
+        }
+        expressionDetails.addTo(typeKey, payload, cleanTarget, cleanValue, payload.getOrDefault("path", ""));
         return payload;
+    }
+
+    /**
+     * Removes the sprites saved for a cue's previous expression, so that they don't replace the new one.
+     * Layers edited in this dialog and a path chosen by hand are kept.
+     */
+    private static void dropOldSprites(@Nullable EditorEventCue original,
+                                       Map<String, String> payload,
+                                       String target,
+                                       String expression,
+                                       ExpressionDetails expressionDetails) {
+        if (original == null) return;
+        String type = original.getType().trim().toLowerCase(Locale.ROOT);
+        if (!EXPRESSION_TYPES.contains(type)) return;
+        String oldTarget = original.getPayloadValue("target").trim();
+        String oldExpression = TextValues.firstNonBlankTrimmed(
+            original.getPayloadValue("expression".equals(type) ? "value" : "expression"),
+            original.getPayloadValue("expression".equals(type) ? "expression" : "value"));
+        if (oldTarget.equals(target) && oldExpression.equals(expression)) return;
+
+        payload.remove("layers", original.getPayloadValue("layers"));
+        Map<String, String> oldDetails = new LinkedHashMap<>();
+        expressionDetails.addTo(type, oldDetails, oldTarget, oldExpression, "");
+        payload.remove("path", oldDetails.get("path"));
     }
 
     static Map<String, String> parsePayloadLines(String raw) {

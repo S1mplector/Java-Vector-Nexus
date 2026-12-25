@@ -122,6 +122,41 @@ class PuppeteerCueDialogsFxTest {
     }
 
     @Test
+    void changingTheExpressionReplacesTheOldSprites() throws Exception {
+        assertEquals(Map.of("target", "hero", "value", "sad", "path", "hero/sad.png", "layers", "face=hero/sad_face.png"),
+            changeExpression(Map.of("target", "hero", "value", "happy",
+                "path", "hero/happy.png", "layers", "face=hero/happy_face.png"), "sad", null));
+    }
+
+    @Test
+    void spritesChosenByHandAreKept() throws Exception {
+        Map<String, String> custom = Map.of("target", "hero", "value", "happy",
+            "path", "mine.png", "layers", "face=mine_face.png");
+        assertEquals(custom, changeExpression(custom, "happy", null));
+        assertEquals(Map.of("target", "hero", "value", "sad", "path", "mine.png", "layers", "face=other.png"),
+            changeExpression(custom, "sad", "layers=face=other.png"));
+    }
+
+    /** Opens a cue, changes its expression and perhaps its extra payload, saves it and returns its payload. */
+    private static Map<String, String> changeExpression(Map<String, String> before, String expression, String extra)
+            throws Exception {
+        return FxToolkit.runFx(() -> {
+            var overlay = new ActionEditorDialogOverlay();
+            var project = new AnimationProject();
+            var cue = new EditorEventCue(10, "expression", before);
+            project.addEditorEventCue(cue);
+            new PuppeteerEventCueDialog(overlay).show(project, cue, (type, payload, target, name, path) -> {
+                payload.putIfAbsent("path", target + "/" + name + ".png");
+                payload.putIfAbsent("layers", "face=" + target + "/" + name + "_face.png");
+            }, () -> {});
+            field(overlay, "expression / id / name").setText(expression);
+            if (extra != null) extra(overlay).setText(extra);
+            press(overlay, "Save Cue");
+            return Map.copyOf(cue.getPayloadView());
+        });
+    }
+
+    @Test
     void recordingChecksItsSettingsBeforeStarting() throws Exception {
         withWindow(window -> {
             window.showRecordGifDialog();
