@@ -24,15 +24,15 @@ class VnRendererLayerCrossfadePlanTest {
     Map<String, String> toPaths = Map.of(
         "body_default", "body.png", "eye_normal", "eye_normal.png", "mouth_open", "mouth_open.png");
 
-    List<VnRenderer.LayerDrawPlanEntry> plan = VnRenderer.buildLayerCrossfadePlan(
+    List<VnCharacterRenderer.LayerDrawPlanEntry> plan = VnCharacterRenderer.buildLayerCrossfadePlan(
         diff, toLayerOrder, fromPaths, toPaths, 1.0, 0.4);
 
     assertEquals(
         List.of(
-            new VnRenderer.LayerDrawPlanEntry("body_default", "body.png", 1.0),
-            new VnRenderer.LayerDrawPlanEntry("eye_normal", "eye_normal.png", 1.0),
-            new VnRenderer.LayerDrawPlanEntry("mouth_neutral", "mouth_neutral.png", 0.6),
-            new VnRenderer.LayerDrawPlanEntry("mouth_open", "mouth_open.png", 0.4)),
+            new VnCharacterRenderer.LayerDrawPlanEntry("body_default", "body.png", 1.0),
+            new VnCharacterRenderer.LayerDrawPlanEntry("eye_normal", "eye_normal.png", 1.0),
+            new VnCharacterRenderer.LayerDrawPlanEntry("mouth_neutral", "mouth_neutral.png", 0.6),
+            new VnCharacterRenderer.LayerDrawPlanEntry("mouth_open", "mouth_open.png", 0.4)),
         plan);
   }
 
@@ -47,14 +47,14 @@ class VnRendererLayerCrossfadePlanTest {
     Map<String, String> fromPaths = Map.of("body_default", "body.png", "hat_default", "hat.png");
     Map<String, String> toPaths = Map.of("body_default", "body.png", "sparkle_fx", "sparkle.png");
 
-    List<VnRenderer.LayerDrawPlanEntry> plan = VnRenderer.buildLayerCrossfadePlan(
+    List<VnCharacterRenderer.LayerDrawPlanEntry> plan = VnCharacterRenderer.buildLayerCrossfadePlan(
         diff, toLayerOrder, fromPaths, toPaths, 1.0, 0.25);
 
     assertEquals(
         List.of(
-            new VnRenderer.LayerDrawPlanEntry("body_default", "body.png", 1.0),
-            new VnRenderer.LayerDrawPlanEntry("sparkle_fx", "sparkle.png", 0.25),
-            new VnRenderer.LayerDrawPlanEntry("hat_default", "hat.png", 0.75)),
+            new VnCharacterRenderer.LayerDrawPlanEntry("body_default", "body.png", 1.0),
+            new VnCharacterRenderer.LayerDrawPlanEntry("sparkle_fx", "sparkle.png", 0.25),
+            new VnCharacterRenderer.LayerDrawPlanEntry("hat_default", "hat.png", 0.75)),
         plan);
   }
 }

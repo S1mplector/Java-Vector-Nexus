@@ -12,16 +12,16 @@ class VnRendererCharacterScaleTest {
 
   @Test
   void resolvesAuthoredCharacterScaleAndDefault() {
-    assertEquals(1.0, VnRenderer.characterScale(null), 1e-9);
-    assertEquals(1.0, VnRenderer.characterScale(
+    assertEquals(1.0, VnSpriteLayout.characterScale(null), 1e-9);
+    assertEquals(1.0, VnSpriteLayout.characterScale(
         VnCharacter.builder("regular").build()), 1e-9);
-    assertEquals(1.25, VnRenderer.characterScale(
+    assertEquals(1.25, VnSpriteLayout.characterScale(
         VnCharacter.builder("large").scale(1.25).build()), 1e-9);
   }
 
   @Test
   void canvasAlignedSpriteSheetsIgnorePortraitFraming() {
-    VnRenderer.SpriteLayout layout = VnRenderer.resolveSpriteLayout(
+    VnSpriteLayout layout = VnSpriteLayout.resolve(
         1920.0, 1080.0, 1920.0, 1080.0, 1.435, 1.325, 1.0);
 
     assertEquals(1920.0, layout.width(), 1e-9);
@@ -32,7 +32,7 @@ class VnRendererCharacterScaleTest {
 
   @Test
   void portraitSpritesRetainConfiguredFraming() {
-    VnRenderer.SpriteLayout layout = VnRenderer.resolveSpriteLayout(
+    VnSpriteLayout layout = VnSpriteLayout.resolve(
         1240.0, 1550.0, 1920.0, 1080.0, 1.435, 1.325, 1.0);
 
     assertEquals(1240.0 * (1549.8 / 1550.0), layout.width(), 1e-9);

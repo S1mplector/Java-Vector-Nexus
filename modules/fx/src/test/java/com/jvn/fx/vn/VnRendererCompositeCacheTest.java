@@ -1,6 +1,7 @@
 package com.jvn.fx.vn;
 
 import com.jvn.core.assets.BoundedImageCache;
+import com.jvn.core.diagnostics.DrawCallStats;
 import com.jvn.core.vn.VnCharacter;
 import com.jvn.core.vn.VnCharacterSceneAccessor;
 import com.jvn.core.vn.VnScenario;
@@ -13,8 +14,6 @@ import javafx.scene.image.Image;
 import javafx.scene.image.WritableImage;
 import org.junit.jupiter.api.Test;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -31,15 +30,15 @@ class VnRendererCompositeCacheTest {
   @Test
   void dedicatedCompositeCacheSurvivesFullCanvasLayerSourceChurn() {
     Image fullHdRaster = new WritableImage(FULL_HD_WIDTH, FULL_HD_HEIGHT);
-    BoundedImageCache<Image> shared = cache(VnRenderer.SOURCE_IMAGE_CACHE_BUDGET_BYTES);
+    BoundedImageCache<Image> shared = cache(VnImages.SOURCE_IMAGE_CACHE_BUDGET_BYTES);
 
     // Model six layered characters with twelve full-canvas source layers each. In the former
     // shared cache, building the next character evicts the composite from the previous one.
     populateLunchTableFrame(shared, shared, fullHdRaster);
     assertNull(shared.get("composite:0"));
 
-    BoundedImageCache<Image> sources = cache(VnRenderer.SOURCE_IMAGE_CACHE_BUDGET_BYTES);
-    BoundedImageCache<Image> composites = cache(VnRenderer.COMPOSITE_SPRITE_CACHE_BUDGET_BYTES);
+    BoundedImageCache<Image> sources = cache(VnImages.SOURCE_IMAGE_CACHE_BUDGET_BYTES);
+    BoundedImageCache<Image> composites = cache(VnSpriteImages.COMPOSITE_SPRITE_CACHE_BUDGET_BYTES);
     populateLunchTableFrame(sources, composites, fullHdRaster);
 
     assertEquals(6, composites.size());
@@ -49,8 +48,8 @@ class VnRendererCompositeCacheTest {
       }
     }
     assertEquals(720, composites.hitCount());
-    assertTrue(sources.currentWeight() <= VnRenderer.SOURCE_IMAGE_CACHE_BUDGET_BYTES);
-    assertTrue(composites.currentWeight() <= VnRenderer.COMPOSITE_SPRITE_CACHE_BUDGET_BYTES);
+    assertTrue(sources.currentWeight() <= VnImages.SOURCE_IMAGE_CACHE_BUDGET_BYTES);
+    assertTrue(composites.currentWeight() <= VnSpriteImages.COMPOSITE_SPRITE_CACHE_BUDGET_BYTES);
   }
 
   @Test
@@ -58,13 +57,13 @@ class VnRendererCompositeCacheTest {
     long fullHdBytes = (long) FULL_HD_WIDTH * FULL_HD_HEIGHT * 4L;
 
     // Six visible characters can each cross-fade between two expressions.
-    assertTrue(VnRenderer.COMPOSITE_SPRITE_CACHE_BUDGET_BYTES >= 12L * fullHdBytes);
+    assertTrue(VnSpriteImages.COMPOSITE_SPRITE_CACHE_BUDGET_BYTES >= 12L * fullHdBytes);
   }
 
   @Test
   void dedicatedBackgroundCacheSurvivesExpressionLayerChurn() {
     Image fullHdRaster = new WritableImage(FULL_HD_WIDTH, FULL_HD_HEIGHT);
-    BoundedImageCache<Image> shared = cache(VnRenderer.SOURCE_IMAGE_CACHE_BUDGET_BYTES);
+    BoundedImageCache<Image> shared = cache(VnImages.SOURCE_IMAGE_CACHE_BUDGET_BYTES);
     shared.put("background", fullHdRaster);
     for (int layer = 0; layer < 12; layer++) {
       shared.put("next-expression-layer:" + layer, fullHdRaster);
@@ -72,8 +71,8 @@ class VnRendererCompositeCacheTest {
     assertNull(shared.get("background"),
         "The former shared cache evicted the background while composing the next expression");
 
-    BoundedImageCache<Image> sources = cache(VnRenderer.SOURCE_IMAGE_CACHE_BUDGET_BYTES);
-    BoundedImageCache<Image> backgrounds = cache(VnRenderer.BACKGROUND_IMAGE_CACHE_BUDGET_BYTES);
+    BoundedImageCache<Image> sources = cache(VnImages.SOURCE_IMAGE_CACHE_BUDGET_BYTES);
+    BoundedImageCache<Image> backgrounds = cache(VnImages.BACKGROUND_IMAGE_CACHE_BUDGET_BYTES);
     backgrounds.put("background", fullHdRaster);
     for (int line = 0; line < 120; line++) {
       for (int layer = 0; layer < 12; layer++) {
@@ -83,18 +82,18 @@ class VnRendererCompositeCacheTest {
     }
 
     assertEquals(120, backgrounds.hitCount());
-    assertTrue(backgrounds.currentWeight() <= VnRenderer.BACKGROUND_IMAGE_CACHE_BUDGET_BYTES);
+    assertTrue(backgrounds.currentWeight() <= VnImages.BACKGROUND_IMAGE_CACHE_BUDGET_BYTES);
   }
 
   @Test
   void backgroundBudgetRetainsBothSidesOfAFullHdTransition() {
     long fullHdBytes = (long) FULL_HD_WIDTH * FULL_HD_HEIGHT * 4L;
 
-    assertTrue(VnRenderer.BACKGROUND_IMAGE_CACHE_BUDGET_BYTES >= 2L * fullHdBytes);
+    assertTrue(VnImages.BACKGROUND_IMAGE_CACHE_BUDGET_BYTES >= 2L * fullHdBytes);
   }
 
   @Test
-  void staticCompositePathDoesNotProbeEveryLayerRaster() throws Exception {
+  void staticCompositePathDoesNotProbeEveryLayerRaster() {
     VnCharacter character = VnCharacter.builder("table_guest")
         .addLayer("body", "missing-body.png")
         .addLayer("face", "missing-face.png")
@@ -107,31 +106,13 @@ class VnRendererCompositeCacheTest {
         .addCharacter(character)
         .end()
         .build();
-    VnRenderer renderer = new VnRenderer(new Canvas(64, 64).getGraphicsContext2D());
+    var gc = new Canvas(64, 64).getGraphicsContext2D();
+    var stats = new DrawCallStats();
+    VnImages images = new VnImages();
+    VnCharacterRenderer renderer = new VnCharacterRenderer(gc, stats, images, new VnStageLighting(gc, stats, images));
+    long missesBeforeLayerCheck = images.imageCache.missCount();
 
-    Field cacheField = VnRenderer.class.getDeclaredField("imageCache");
-    cacheField.setAccessible(true);
-    BoundedImageCache<?> sourceCache = (BoundedImageCache<?>) cacheField.get(renderer);
-    long missesBeforeLayerCheck = sourceCache.missCount();
-    Method renderLayers = VnRenderer.class.getDeclaredMethod(
-        "renderTimelineDrivenLayers",
-        VnCharacter.class,
-        String.class,
-        String.class,
-        List.class,
-        double.class,
-        double.class,
-        double.class,
-        double.class,
-        double.class,
-        double.class,
-        VnState.class,
-        VnScenario.class,
-        VnStagePreset.class);
-    renderLayers.setAccessible(true);
-
-    boolean rendered = (boolean) renderLayers.invoke(
-        renderer,
+    boolean rendered = renderer.renderTimelineDrivenLayers(
         character,
         "neutral",
         "table_guest",
@@ -147,14 +128,13 @@ class VnRendererCompositeCacheTest {
         null);
 
     assertFalse(rendered);
-    assertEquals(missesBeforeLayerCheck, sourceCache.missCount(),
+    assertEquals(missesBeforeLayerCheck, images.imageCache.missCount(),
         "Static composites must not load their raw layers during each render pass");
 
     VnCharacterSceneAccessor accessor = new VnCharacterSceneAccessor();
     accessor.findEntity("table_guest_body");
     renderer.setTimelineAccessor(accessor);
-    boolean renderedAsLayers = (boolean) renderLayers.invoke(
-        renderer,
+    boolean renderedAsLayers = renderer.renderTimelineDrivenLayers(
         character,
         "neutral",
         "table_guest",
@@ -170,7 +150,7 @@ class VnRendererCompositeCacheTest {
         null);
 
     assertTrue(renderedAsLayers);
-    assertEquals(missesBeforeLayerCheck + 2, sourceCache.missCount(),
+    assertEquals(missesBeforeLayerCheck + 2, images.imageCache.missCount(),
         "An active layer timeline must still request every raster needed for independent drawing");
   }
 
