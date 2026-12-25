@@ -15,7 +15,7 @@ scene "Find the checkpoint" {
   entity "hero" {
     component Character2D {
       spriteSheet: "assets/tutorial/labs/player.png" frameW: 16 frameH: 16 cols: 1
-      drawW: 32 drawH: 32 startTileX: 2 startTileY: 3 controllable: true
+      drawW: 32 drawH: 32 x: 120 y: 168 originY: 0.5 controllable: true
       animations: "down:0-0,left:0-0,right:0-0" startAnim: "down"
     }
   }
