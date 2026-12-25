@@ -24,7 +24,7 @@ public final class VnRollbackEntry {
     private final Map<CharacterPosition, CharacterSnapshot> visibleCharacters;
     private final Map<String, VnTimelinePose> timelinePoses;
     private final List<TimelineRunner> runningTimelines;
-    private final Set<Integer> readNodes;
+    private final ReadNodeChain readNodes;
     private final List<Integer> callStack;
     private final Set<String> globalPositionCharacters;
     private final Map<String, CharacterPosition> characterDefinedPositions;
@@ -43,7 +43,7 @@ public final class VnRollbackEntry {
         this.visibleCharacters = builder.visibleCharacters != null ? Collections.unmodifiableMap(new HashMap<>(builder.visibleCharacters)) : Map.of();
         this.timelinePoses = Map.copyOf(builder.timelinePoses);
         this.runningTimelines = List.copyOf(builder.runningTimelines);
-        this.readNodes = builder.readNodes != null ? Collections.unmodifiableSet(new HashSet<>(builder.readNodes)) : Set.of();
+        this.readNodes = builder.readNodes;
         this.callStack = builder.callStack != null ? Collections.unmodifiableList(new ArrayList<>(builder.callStack)) : List.of();
         this.globalPositionCharacters = builder.globalPositionCharacters != null ? Collections.unmodifiableSet(new HashSet<>(builder.globalPositionCharacters)) : Set.of();
         this.characterDefinedPositions = builder.characterDefinedPositions != null ? Collections.unmodifiableMap(new HashMap<>(builder.characterDefinedPositions)) : Map.of();
@@ -61,7 +61,8 @@ public final class VnRollbackEntry {
     public Map<String, Object> getVariables() { return variables; }
     public Map<CharacterPosition, CharacterSnapshot> getVisibleCharacters() { return visibleCharacters; }
     public Map<String, VnTimelinePose> getTimelinePoses() { return timelinePoses; }
-    public Set<Integer> getReadNodes() { return readNodes; }
+    /** Builds a new set on each call. */
+    public Set<Integer> getReadNodes() { return Collections.unmodifiableSet(readNodes.toSet()); }
     public List<Integer> getCallStack() { return callStack; }
     public Set<String> getGlobalPositionCharacters() { return globalPositionCharacters; }
     public Map<String, CharacterPosition> getCharacterDefinedPositions() { return characterDefinedPositions; }
@@ -82,7 +83,7 @@ public final class VnRollbackEntry {
             .backgroundId(state.getCurrentBackgroundId())
             .variables(state.getVariables())
             .timelines(state.getFinalTimelinePoses(), state.getActiveTimelines())
-            .readNodes(state.getReadNodes())
+            .readNodeChain(state.getReadNodeChain())
             .callStack(state.getCallStackSnapshot())
             .globalPositionCharacters(state.getGlobalPositionCharactersSnapshot())
             .characterDefinedPositions(state.getCharacterDefinedPositionsSnapshot())
@@ -118,7 +119,7 @@ public final class VnRollbackEntry {
         state.setCurrentNodeIndex(nodeIndex);
         state.setCurrentBackgroundId(backgroundId);
         state.setVariables(variables);
-        state.setReadNodes(readNodes);
+        state.setReadNodeChain(readNodes);
         state.setCallStack(callStack);
 
         // Restore visible characters (immediate, no animation)
@@ -156,7 +157,7 @@ public final class VnRollbackEntry {
         private Map<CharacterPosition, CharacterSnapshot> visibleCharacters;
         private Map<String, VnTimelinePose> timelinePoses = Map.of();
         private List<TimelineRunner> runningTimelines = List.of();
-        private Set<Integer> readNodes;
+        private ReadNodeChain readNodes = ReadNodeChain.EMPTY;
         private List<Integer> callStack;
         private Set<String> globalPositionCharacters;
         private Map<String, CharacterPosition> characterDefinedPositions;
@@ -177,7 +178,10 @@ public final class VnRollbackEntry {
             this.runningTimelines = running;
             return this;
         }
-        public Builder readNodes(Set<Integer> readNodes) { this.readNodes = readNodes; return this; }
+        public Builder readNodes(Set<Integer> readNodes) {
+            return readNodeChain(readNodes == null ? ReadNodeChain.EMPTY : ReadNodeChain.of(readNodes));
+        }
+        public Builder readNodeChain(ReadNodeChain readNodes) { this.readNodes = readNodes; return this; }
         public Builder callStack(List<Integer> callStack) { this.callStack = callStack; return this; }
         public Builder globalPositionCharacters(Set<String> globalPositionCharacters) {
             this.globalPositionCharacters = globalPositionCharacters;

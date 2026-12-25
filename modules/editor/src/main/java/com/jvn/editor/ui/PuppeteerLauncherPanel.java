@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -1234,320 +1235,397 @@ button then opens it in the editor."""));
     source = LayeredCharacterResolver.collapseLayerDirectiveContinuations(source);
     String[] lines = source.split("\n", -1);
     int limit = Math.max(0, Math.min(upToLine, lines.length - 1));
+    SceneScan scan = new SceneScan(source, limit, sourceName, includeResolver);
+    scan.read(lines, 0, limit);
+    return scan.snapshot(source, limit);
+  }
 
-    String currentLabel = null;
-    String backgroundId = null;
-    String previousBackgroundId = null;
-    int backgroundLine = -1;
-    Map<String, CharacterEntry> visible = new LinkedHashMap<>();
-    Map<String, String> bgPaths = new LinkedHashMap<>();
-    Map<String, String> stagePresetPaths = new LinkedHashMap<>();
-    Map<String, String> charImgPaths = new LinkedHashMap<>();
-    Map<String, Double> characterScales = new LinkedHashMap<>();
-    Map<String, Map<String, String>> charLayerPaths = new LinkedHashMap<>();
-    Map<String, List<CharacterLayerEntry>> charPresetLayers = new LinkedHashMap<>();
-    Map<String, CharacterLayerGroupEntry> charLayerGroups = new LinkedHashMap<>();
-    Map<String, SnapshotPosition> customPositions = new LinkedHashMap<>();
-    Map<String, List<DisplayPresetEntry>> displayPresets = new LinkedHashMap<>();
-    Map<String, String> dynamicGroups = new LinkedHashMap<>();
-    String activeStagePresetId = null;
+  /**
+   * Finds the characters on stage at several lines of one script. Asking for lines in increasing order
+   * reads the script about once in total, where calling {@link #resolveSnapshot(String, int)} for each
+   * line would start from the top every time.
+   *
+   * <p>A command can only use declarations up to the requested line, but it can use one that comes after
+   * the command itself. The scan therefore starts again when there are new declarations since the last
+   * requested line.</p>
+   */
+  static final class VisibleCharacterScan {
+    private final String source;
+    private final String[] lines;
+    private final BitSet declarationLines = new BitSet();
+    private SceneScan scan;
+    private int readUpTo;
 
-    boolean firstBackgroundFound = false;
-    int activeStageLine = -1;
-    String referencedTimelineName = null;
-    int referencedTimelineLine = -1;
+    VisibleCharacterScan(String source) {
+      this.source = LayeredCharacterResolver.collapseLayerDirectiveContinuations(source);
+      this.lines = this.source.split("\n", -1);
+      new SceneScan().declare(this.source, lines.length - 1, null, null, declarationLines);
+    }
 
-    collectDeclarations(
-        source,
-        limit,
-        sourceName,
-        includeResolver,
-        bgPaths,
-        stagePresetPaths,
-        charImgPaths,
-        characterScales,
-        charLayerPaths,
-        charPresetLayers,
-        charLayerGroups,
-        customPositions,
-        displayPresets,
-        dynamicGroups,
-        new HashSet<>());
-
-    for (int i = 0; i <= limit; i++) {
-      String line = lines[i];
-      String commandLine = stripInlineComment(line);
-      String trimmed = line.trim();
-      if (trimmed.isEmpty() || trimmed.startsWith("#")) continue;
-
-      Matcher m;
-
-      // Label
-      m = LABEL_PATTERN.matcher(line);
-      if (m.find()) {
-        currentLabel = m.group(1);
-        continue;
+    /** Returns the same characters as {@code resolveSnapshot(source, upToLine).characters}. */
+    List<CharacterEntry> charactersAt(int upToLine) {
+      int limit = Math.max(0, Math.min(upToLine, lines.length - 1));
+      SceneScan current = scan;
+      int from = readUpTo + 1;
+      scan = null; // If reading fails partway, the next request starts again.
+      if (current == null || limit < readUpTo || hasDeclarationBetween(from, limit)) {
+        current = new SceneScan(source, limit, null, null);
+        from = 0;
       }
+      current.read(lines, from, limit);
+      scan = current;
+      readUpTo = limit;
+      return current.characters();
+    }
 
-      // Background command [bg id] or [background id]
-      m = BG_CMD_PATTERN.matcher(line);
-      if (m.find()) {
-        previousBackgroundId = backgroundId;
-        backgroundId = m.group(1);
-        backgroundLine = i;
-        continue;
-      }
+    private boolean hasDeclarationBetween(int from, int to) {
+      int next = declarationLines.nextSetBit(from);
+      return next >= 0 && next <= to;
+    }
+  }
 
-      String transitionBackground = parseTransitionBackground(commandLine);
-      if (transitionBackground != null) {
-        previousBackgroundId = backgroundId;
-        backgroundId = transitionBackground;
-        backgroundLine = i;
-        continue;
-      }
+  /** Scene state built up by reading a script from the top. */
+  private static final class SceneScan {
+    private String sourceName;
+    private String currentLabel;
+    private String backgroundId;
+    private String previousBackgroundId;
+    private int backgroundLine = -1;
+    private final Map<String, CharacterEntry> visible = new LinkedHashMap<>();
+    private final Map<String, String> bgPaths = new LinkedHashMap<>();
+    private final Map<String, String> stagePresetPaths = new LinkedHashMap<>();
+    private final Map<String, String> charImgPaths = new LinkedHashMap<>();
+    private final Map<String, Double> characterScales = new LinkedHashMap<>();
+    private final Map<String, Map<String, String>> charLayerPaths = new LinkedHashMap<>();
+    private final Map<String, List<CharacterLayerEntry>> charPresetLayers = new LinkedHashMap<>();
+    private final Map<String, CharacterLayerGroupEntry> charLayerGroups = new LinkedHashMap<>();
+    private final Map<String, SnapshotPosition> customPositions = new LinkedHashMap<>();
+    private final Map<String, List<DisplayPresetEntry>> displayPresets = new LinkedHashMap<>();
+    private final Map<String, String> dynamicGroups = new LinkedHashMap<>();
+    private String activeStagePresetId;
 
-      // @background declaration — capture id → path mapping
-      m = BG_DECL_PATTERN.matcher(line);
-      if (m.find()) {
-        bgPaths.put(m.group(1), m.group(2).trim());
-        continue;
-      }
+    private int activeStageLine = -1;
+    private String referencedTimelineName;
+    private int referencedTimelineLine = -1;
 
-      m = STAGE_PRESET_PATTERN.matcher(line);
-      if (m.find()) {
-        stagePresetPaths.put(m.group(1), resolveDeclarationPath(sourceName, stripQuotes(m.group(2).trim())));
-        continue;
-      }
+    SceneScan() {}
 
-      // @charimg declaration — capture charId+expression → path mapping
-      m = CHARIMG_PATTERN.matcher(line);
-      if (m.find()) {
-        String key = m.group(1) + "/" + m.group(2);
-        String pathSpec = m.group(3).trim();
-        charImgPaths.put(key, pathSpec);
-        List<CharacterLayerEntry> directLayers = directLayerEntries(pathSpec);
-        if (!directLayers.isEmpty()) charPresetLayers.put(key, directLayers);
-        continue;
-      }
+    SceneScan(String source, int limit, String sourceName, IncludeSourceResolver includeResolver) {
+      declare(source, limit, sourceName, includeResolver, null);
+    }
 
-      // @group declaration
-      m = GROUP_DECL_PATTERN.matcher(trimmed);
-      if (m.find()) {
-        String targetId = m.group(1).trim();
-        String parentId = m.group(2) != null ? m.group(2).trim() : null;
-        if (parentId == null || "none".equalsIgnoreCase(parentId) || "root".equalsIgnoreCase(parentId)) {
-          dynamicGroups.remove(targetId);
-        } else {
-          dynamicGroups.put(targetId, parentId);
-        }
-        continue;
-      }
-
-      // @charlayer declaration — capture charId/layerId -> path mapping
-      m = CHARLAYER_PATTERN.matcher(line);
-      if (m.find()) {
-        String charId = m.group(1);
-        String layerId = m.group(2);
-        String path = m.group(3).trim();
-        charLayerPaths.computeIfAbsent(charId, k -> new LinkedHashMap<>()).put(layerId, path);
-        continue;
-      }
-
-      m = CHARGROUP_PATTERN.matcher(line);
-      if (m.find()) {
-        String charId = m.group(1);
-        String groupId = m.group(2);
-        String spec = m.group(3).trim();
-        CharacterLayerGroupEntry group = resolveLayerGroupEntry(
-            charLayerPaths,
-            charLayerGroups,
-            charId,
-            groupId,
-            spec);
-        if (group != null && !group.layerIds.isEmpty()) {
-          charLayerGroups.put(charId + "/" + groupId, group);
-        }
-        continue;
-      }
-
-      // @charpreset declaration — resolve $layer references into an @charimg-style mapping
-      m = CHARPRESET_PATTERN.matcher(line);
-      if (m.find()) {
-        String charId = m.group(1);
-        String expr = m.group(2);
-        String spec = m.group(3).trim();
-        String resolved = resolvePresetSpec(charLayerPaths, charImgPaths, charLayerGroups, charId, spec);
-        List<CharacterLayerEntry> layers = resolvePresetLayerEntries(
-            charLayerPaths, charImgPaths, charLayerGroups, charPresetLayers, charId, spec);
-        if (!resolved.isBlank()) {
-          charImgPaths.put(charId + "/" + expr, resolved);
-        }
-        if (!layers.isEmpty()) {
-          charPresetLayers.put(charId + "/" + expr, layers);
-        }
-        continue;
-      }
-
-      // [show charId pos expression? slot=...? z=...?]
-      CharacterEntry showEntry = parseShowCommand(
-          commandLine,
-          i,
-          customPositions,
-          charLayerPaths,
+    /** Collects the declarations up to a line. This comes before {@link #read}. */
+    void declare(
+        String source,
+        int limit,
+        String sourceName,
+        IncludeSourceResolver includeResolver,
+        BitSet declarationLines
+    ) {
+      this.sourceName = sourceName;
+      collectDeclarations(
+          source,
+          limit,
+          sourceName,
+          includeResolver,
+          bgPaths,
+          stagePresetPaths,
           charImgPaths,
-          charLayerGroups,
-          charPresetLayers);
-      if (showEntry != null) {
-        putVisible(visible, showEntry);
-        continue;
-      }
-
-      HideTarget hideTarget = parseHideCommand(commandLine);
-      if (hideTarget != null) {
-        removeVisible(visible, hideTarget.characterId(), hideTarget.displaySlot());
-        continue;
-      }
-
-      if (applyDisplayPresetCommand(
-          commandLine, i, visible, displayPresets, customPositions,
-          charLayerPaths, charImgPaths, charLayerGroups, charPresetLayers)) {
-        continue;
-      }
-
-      if (applyMoveCommand(
-          commandLine,
-          i,
-          visible,
-          customPositions,
+          characterScales,
           charLayerPaths,
-          charImgPaths,
+          charPresetLayers,
           charLayerGroups,
-          charPresetLayers)) {
-        continue;
-      }
+          customPositions,
+          displayPresets,
+          dynamicGroups,
+          new HashSet<>(),
+          declarationLines);
+    }
 
-	      if (applyCharacterCommand(
-              commandLine,
-              i,
-              visible,
-              customPositions,
+    /** Applies the lines from {@code from} to {@code to}, both included. */
+    void read(String[] lines, int from, int to) {
+      for (int i = from; i <= to; i++) {
+        String line = lines[i];
+        String commandLine = stripInlineComment(line);
+        String trimmed = line.trim();
+        if (trimmed.isEmpty() || trimmed.startsWith("#")) continue;
+
+        Matcher m;
+
+        // Label
+        m = LABEL_PATTERN.matcher(line);
+        if (m.find()) {
+          currentLabel = m.group(1);
+          continue;
+        }
+
+        // Background command [bg id] or [background id]
+        m = BG_CMD_PATTERN.matcher(line);
+        if (m.find()) {
+          previousBackgroundId = backgroundId;
+          backgroundId = m.group(1);
+          backgroundLine = i;
+          continue;
+        }
+
+        String transitionBackground = parseTransitionBackground(commandLine);
+        if (transitionBackground != null) {
+          previousBackgroundId = backgroundId;
+          backgroundId = transitionBackground;
+          backgroundLine = i;
+          continue;
+        }
+
+        // @background declaration — capture id → path mapping
+        m = BG_DECL_PATTERN.matcher(line);
+        if (m.find()) {
+          bgPaths.put(m.group(1), m.group(2).trim());
+          continue;
+        }
+
+        m = STAGE_PRESET_PATTERN.matcher(line);
+        if (m.find()) {
+          stagePresetPaths.put(m.group(1), resolveDeclarationPath(sourceName, stripQuotes(m.group(2).trim())));
+          continue;
+        }
+
+        // @charimg declaration — capture charId+expression → path mapping
+        m = CHARIMG_PATTERN.matcher(line);
+        if (m.find()) {
+          String key = m.group(1) + "/" + m.group(2);
+          String pathSpec = m.group(3).trim();
+          charImgPaths.put(key, pathSpec);
+          List<CharacterLayerEntry> directLayers = directLayerEntries(pathSpec);
+          if (!directLayers.isEmpty()) charPresetLayers.put(key, directLayers);
+          continue;
+        }
+
+        // @group declaration
+        m = GROUP_DECL_PATTERN.matcher(trimmed);
+        if (m.find()) {
+          String targetId = m.group(1).trim();
+          String parentId = m.group(2) != null ? m.group(2).trim() : null;
+          if (parentId == null || "none".equalsIgnoreCase(parentId) || "root".equalsIgnoreCase(parentId)) {
+            dynamicGroups.remove(targetId);
+          } else {
+            dynamicGroups.put(targetId, parentId);
+          }
+          continue;
+        }
+
+        // @charlayer declaration — capture charId/layerId -> path mapping
+        m = CHARLAYER_PATTERN.matcher(line);
+        if (m.find()) {
+          String charId = m.group(1);
+          String layerId = m.group(2);
+          String path = m.group(3).trim();
+          charLayerPaths.computeIfAbsent(charId, k -> new LinkedHashMap<>()).put(layerId, path);
+          continue;
+        }
+
+        m = CHARGROUP_PATTERN.matcher(line);
+        if (m.find()) {
+          String charId = m.group(1);
+          String groupId = m.group(2);
+          String spec = m.group(3).trim();
+          CharacterLayerGroupEntry group = resolveLayerGroupEntry(
               charLayerPaths,
-              charImgPaths,
               charLayerGroups,
-              charPresetLayers)) {
-	        continue;
-	      }
-
-      List<String> groupTokens = parseGroupCommand(commandLine);
-      if (groupTokens != null) {
-        String targetId = groupTokens.get(0);
-        String parentId = groupTokens.get(1);
-        if (parentId == null || "none".equalsIgnoreCase(parentId) || "root".equalsIgnoreCase(parentId)) {
-          dynamicGroups.remove(targetId);
-        } else {
-          dynamicGroups.put(targetId, parentId);
+              charId,
+              groupId,
+              spec);
+          if (group != null && !group.layerIds.isEmpty()) {
+            charLayerGroups.put(charId + "/" + groupId, group);
+          }
+          continue;
         }
-        continue;
-      }
 
-      String stageCommand = parseStageCommand(commandLine);
-      if (stageCommand != null) {
-        activeStagePresetId = stageCommand.isBlank() ? null : stageCommand;
-        activeStageLine = i;
-        continue;
-      }
+        // @charpreset declaration — resolve $layer references into an @charimg-style mapping
+        m = CHARPRESET_PATTERN.matcher(line);
+        if (m.find()) {
+          String charId = m.group(1);
+          String expr = m.group(2);
+          String spec = m.group(3).trim();
+          String resolved = resolvePresetSpec(charLayerPaths, charImgPaths, charLayerGroups, charId, spec);
+          List<CharacterLayerEntry> layers = resolvePresetLayerEntries(
+              charLayerPaths, charImgPaths, charLayerGroups, charPresetLayers, charId, spec);
+          if (!resolved.isBlank()) {
+            charImgPaths.put(charId + "/" + expr, resolved);
+          }
+          if (!layers.isEmpty()) {
+            charPresetLayers.put(charId + "/" + expr, layers);
+          }
+          continue;
+        }
 
-      m = JES_TIMELINE_PATTERN.matcher(line);
-      if (m.find()) {
-        referencedTimelineName = m.group(1);
-        referencedTimelineLine = i;
-        continue;
-      }
+        // [show charId pos expression? slot=...? z=...?]
+        CharacterEntry showEntry = parseShowCommand(
+            commandLine,
+            i,
+            customPositions,
+            charLayerPaths,
+            charImgPaths,
+            charLayerGroups,
+            charPresetLayers);
+        if (showEntry != null) {
+          putVisible(visible, showEntry);
+          continue;
+        }
 
-      m = EXT_STAGE_PATTERN.matcher(line);
-      if (m.find()) {
-        String stageId = parseStageTokenList(simpleTokens(m.group(1)));
-        if (stageId != null) {
-          activeStagePresetId = stageId.isBlank() ? null : stageId;
+        HideTarget hideTarget = parseHideCommand(commandLine);
+        if (hideTarget != null) {
+          removeVisible(visible, hideTarget.characterId(), hideTarget.displaySlot());
+          continue;
+        }
+
+        if (applyDisplayPresetCommand(
+            commandLine, i, visible, displayPresets, customPositions,
+            charLayerPaths, charImgPaths, charLayerGroups, charPresetLayers)) {
+          continue;
+        }
+
+        if (applyMoveCommand(
+            commandLine,
+            i,
+            visible,
+            customPositions,
+            charLayerPaths,
+            charImgPaths,
+            charLayerGroups,
+            charPresetLayers)) {
+          continue;
+        }
+
+            if (applyCharacterCommand(
+                commandLine,
+                i,
+                visible,
+                customPositions,
+                charLayerPaths,
+                charImgPaths,
+                charLayerGroups,
+                charPresetLayers)) {
+              continue;
+            }
+
+        List<String> groupTokens = parseGroupCommand(commandLine);
+        if (groupTokens != null) {
+          String targetId = groupTokens.get(0);
+          String parentId = groupTokens.get(1);
+          if (parentId == null || "none".equalsIgnoreCase(parentId) || "root".equalsIgnoreCase(parentId)) {
+            dynamicGroups.remove(targetId);
+          } else {
+            dynamicGroups.put(targetId, parentId);
+          }
+          continue;
+        }
+
+        String stageCommand = parseStageCommand(commandLine);
+        if (stageCommand != null) {
+          activeStagePresetId = stageCommand.isBlank() ? null : stageCommand;
           activeStageLine = i;
+          continue;
         }
-        continue;
-      }
 
-      // @external character <id> show <pos> [expr]
-      m = EXT_CHAR_SHOW.matcher(line);
-      if (m.find()) {
-        String charId = m.group(1);
-        String pos = m.group(2).toLowerCase(Locale.ROOT);
-        String expr = m.group(3) != null ? m.group(3) : "neutral";
-        putVisible(visible, new CharacterEntry(charId, pos, expr, i));
-        continue;
-      }
+        m = JES_TIMELINE_PATTERN.matcher(line);
+        if (m.find()) {
+          referencedTimelineName = m.group(1);
+          referencedTimelineLine = i;
+          continue;
+        }
 
-      // @external character <id> hide
-      m = EXT_CHAR_HIDE.matcher(line);
-      if (m.find()) {
-        removeVisible(visible, m.group(1), null);
-        continue;
-      }
+        m = EXT_STAGE_PATTERN.matcher(line);
+        if (m.find()) {
+          String stageId = parseStageTokenList(simpleTokens(m.group(1)));
+          if (stageId != null) {
+            activeStagePresetId = stageId.isBlank() ? null : stageId;
+            activeStageLine = i;
+          }
+          continue;
+        }
 
-      // @external character <id> move <pos>
-      m = EXT_CHAR_MOVE.matcher(line);
-      if (m.find()) {
-        String charId = m.group(1);
-        String pos = m.group(2).toLowerCase(Locale.ROOT);
-        CharacterEntry existing = findVisible(visible, charId, null);
-        String expr = existing != null ? existing.expression : "neutral";
-        putVisible(visible, existing != null
-            ? existing.withPosition(snapshotPosition(pos, customPositions), i)
-            : new CharacterEntry(charId, pos, expr, i));
-        continue;
-      }
+        // @external character <id> show <pos> [expr]
+        m = EXT_CHAR_SHOW.matcher(line);
+        if (m.find()) {
+          String charId = m.group(1);
+          String pos = m.group(2).toLowerCase(Locale.ROOT);
+          String expr = m.group(3) != null ? m.group(3) : "neutral";
+          putVisible(visible, new CharacterEntry(charId, pos, expr, i));
+          continue;
+        }
 
-      // @external character <id> expr <expression>
-      m = EXT_CHAR_EXPR.matcher(line);
-      if (m.find()) {
-        String charId = m.group(1);
-        String expr = m.group(2);
-        CharacterEntry existing = findVisible(visible, charId, null);
-        String pos = existing != null ? existing.position : "center";
-        putVisible(visible, existing != null
-            ? existing.withExpression(expr, i)
-            : new CharacterEntry(charId, pos, expr, i));
+        // @external character <id> hide
+        m = EXT_CHAR_HIDE.matcher(line);
+        if (m.find()) {
+          removeVisible(visible, m.group(1), null);
+          continue;
+        }
+
+        // @external character <id> move <pos>
+        m = EXT_CHAR_MOVE.matcher(line);
+        if (m.find()) {
+          String charId = m.group(1);
+          String pos = m.group(2).toLowerCase(Locale.ROOT);
+          CharacterEntry existing = findVisible(visible, charId, null);
+          if (existing == null) {
+            putVisible(visible, new CharacterEntry(charId, pos, "neutral", i));
+          } else {
+            // Like the game, leave the character in place when the position is unknown.
+            SnapshotPosition position = snapshotPosition(pos, customPositions);
+            if (position != null) putVisible(visible, existing.withPosition(position, i));
+          }
+          continue;
+        }
+
+        // @external character <id> expr <expression>
+        m = EXT_CHAR_EXPR.matcher(line);
+        if (m.find()) {
+          String charId = m.group(1);
+          String expr = m.group(2);
+          CharacterEntry existing = findVisible(visible, charId, null);
+          String pos = existing != null ? existing.position : "center";
+          putVisible(visible, existing != null
+              ? existing.withExpression(expr, i)
+              : new CharacterEntry(charId, pos, expr, i));
+        }
       }
     }
 
-	    List<InlineTimelineContext> inlineTimelineHistory = resolveInlineTimelineContexts(source, limit);
-	    InlineTimelineContext inlineTimeline = inlineTimelineHistory.isEmpty()
-	        ? null
-	        : inlineTimelineHistory.get(inlineTimelineHistory.size() - 1);
-	    String inlineTimelineName = inlineTimeline != null ? deriveInlineTimelineName(currentLabel, inlineTimeline.startLine()) : null;
+    List<CharacterEntry> characters() {
+      return visible.values().stream()
+          .map(entry -> entry.withScale(characterScales.getOrDefault(entry.characterId, 1.0)))
+          .toList();
+    }
 
-    List<CharacterEntry> scaledCharacters = visible.values().stream()
-        .map(entry -> entry.withScale(characterScales.getOrDefault(entry.characterId, 1.0)))
-        .toList();
+    SceneSnapshot snapshot(String source, int limit) {
+      List<InlineTimelineContext> inlineTimelineHistory = resolveInlineTimelineContexts(source, limit);
+      InlineTimelineContext inlineTimeline = inlineTimelineHistory.isEmpty()
+          ? null
+          : inlineTimelineHistory.get(inlineTimelineHistory.size() - 1);
+      String inlineTimelineName = inlineTimeline != null ? deriveInlineTimelineName(currentLabel, inlineTimeline.startLine()) : null;
 
-    return new SceneSnapshot(
-        currentLabel,
-        backgroundId,
-        previousBackgroundId,
-        backgroundLine,
-        scaledCharacters,
-        limit,
-        bgPaths,
-        stagePresetPaths,
-        charImgPaths,
-        charPresetLayers,
-        charLayerGroups,
-        activeStagePresetId,
-        activeStageLine,
-        referencedTimelineName,
-        referencedTimelineLine,
-        inlineTimeline != null ? inlineTimeline.body() : null,
-        inlineTimeline != null ? inlineTimeline.startLine() : -1,
-        inlineTimelineName,
-        inlineTimelineHistory,
-        dynamicGroups);
+      return new SceneSnapshot(
+          currentLabel,
+          backgroundId,
+          previousBackgroundId,
+          backgroundLine,
+          characters(),
+          limit,
+          bgPaths,
+          stagePresetPaths,
+          charImgPaths,
+          charPresetLayers,
+          charLayerGroups,
+          activeStagePresetId,
+          activeStageLine,
+          referencedTimelineName,
+          referencedTimelineLine,
+          inlineTimeline != null ? inlineTimeline.body() : null,
+          inlineTimeline != null ? inlineTimeline.startLine() : -1,
+          inlineTimelineName,
+          inlineTimelineHistory,
+          dynamicGroups);
+    }
   }
 
   private SceneSnapshot buildSnapshot(int lineIdx) {
@@ -2383,7 +2461,8 @@ button then opens it in the editor."""));
       Map<String, SnapshotPosition> customPositions,
       Map<String, List<DisplayPresetEntry>> displayPresets,
       Map<String, String> dynamicGroups,
-      Set<String> includeStack
+      Set<String> includeStack,
+      BitSet declarationLines
   ) {
     if (source == null || source.isBlank()) return;
     source = LayeredCharacterResolver.collapseLayerDirectiveContinuations(source);
@@ -2397,6 +2476,8 @@ button then opens it in the editor."""));
         String line = lines[i];
         String trimmed = stripInlineComment(line).trim();
         if (trimmed.isEmpty() || trimmed.startsWith("#")) continue;
+        // Every branch that uses this line as a declaration ends with continue.
+        if (declarationLines != null) declarationLines.set(i);
 
         Matcher includeMatcher = INCLUDE_PATTERN.matcher(trimmed);
         if (includeMatcher.matches() && includeResolver != null) {
@@ -2420,7 +2501,8 @@ button then opens it in the editor."""));
                     customPositions,
                     displayPresets,
                     dynamicGroups,
-                    includeStack);
+                    includeStack,
+                    null);
               }
             } catch (IOException ignored) {
             // reason: I/O failure on best-effort save/load; in-memory state remains valid
@@ -2543,6 +2625,7 @@ button then opens it in the editor."""));
           }
           activeDisplayPresetId = null;
         }
+        if (declarationLines != null) declarationLines.clear(i);
       }
     } finally {
       includeStack.remove(normalizedSource);

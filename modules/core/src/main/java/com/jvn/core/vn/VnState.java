@@ -14,6 +14,7 @@ import com.jvn.core.animation.TimelineData;
 import com.jvn.core.animation.TimelineRunner;
 import com.jvn.core.diagnostics.WarnOnce;
 import com.jvn.core.math.Scalars;
+import com.jvn.core.vn.rollback.ReadNodeChain;
 import com.jvn.core.vn.rollback.VnRollbackStack;
 import com.jvn.core.vn.ui.VnOverlayScreenSpec;
 import com.jvn.core.vn.ui.VnReactiveOverlayScreenSpec;
@@ -67,6 +68,7 @@ public class VnState {
   private boolean autoPlayMode = false;
   private long autoPlayTimer = 0;
   private final Set<Integer> readNodes; // Track which nodes have been read
+  private ReadNodeChain readNodeChain = ReadNodeChain.EMPTY; // The same nodes, in a form rollback entries can share
   private VnTransition activeTransition;
   private long transitionStartTime;
   private long transitionPausedAt;
@@ -1334,7 +1336,10 @@ public class VnState {
   public void resetAutoPlayTimer() { this.autoPlayTimer = 0; }
 
   public boolean isNodeRead(int nodeIndex) { return readNodes.contains(nodeIndex); }
-  public void markNodeAsRead(int nodeIndex) { readNodes.add(nodeIndex); }
+  public void markNodeAsRead(int nodeIndex) {
+    Integer node = nodeIndex;
+    if (readNodes.add(node)) readNodeChain = readNodeChain.plus(node);
+  }
 
   public VnTransition getActiveTransition() { return activeTransition; }
   public void setActiveTransition(VnTransition transition) { 
@@ -1501,6 +1506,17 @@ public class VnState {
   public void setReadNodes(Set<Integer> read) {
     this.readNodes.clear();
     if (read != null) this.readNodes.addAll(read);
+    this.readNodeChain = ReadNodeChain.of(this.readNodes);
+  }
+
+  /** Returns the read nodes without copying them. */
+  public ReadNodeChain getReadNodeChain() { return readNodeChain; }
+
+  /** Goes back to the nodes that had been read when the chain was taken from this state. */
+  public void setReadNodeChain(ReadNodeChain chain) {
+    this.readNodes.clear();
+    this.readNodes.addAll(chain.toSet());
+    this.readNodeChain = chain;
   }
 
   // --- Call stack for CALL/RETURN subroutine support ---
