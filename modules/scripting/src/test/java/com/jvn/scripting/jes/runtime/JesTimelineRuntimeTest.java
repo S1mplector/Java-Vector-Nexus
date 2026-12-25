@@ -196,4 +196,93 @@ public class JesTimelineRuntimeTest {
     });
     assertEquals(3, ticks[0]);
   }
+
+  @Test
+  public void timelineCallsRunBuiltInsAndHandlers() throws Exception {
+    JesScene2D js = com.jvn.scripting.jes.JesLoader.load("""
+      scene "Demo" {
+        entity "a" { component Sprite2D { x: 0 y: 0 w: 1 h: 1 image: "a.png" } }
+        entity "b" { component Sprite2D { x: 0 y: 0 w: 1 h: 1 image: "a.png" } }
+        timeline {
+          call "removeEntity" { target: "a" }
+          parallel { call "removeEntity" { target: "b" } }
+          call "custom" { count: 2 }
+        }
+      }
+      """);
+    List<String> actions = new ArrayList<>();
+    js.setActionHandler((name, props) -> actions.add(name));
+    for (int i = 0; i < 5; i++) js.update(16);
+    assertNull(js.find("a"));
+    assertNull(js.find("b"));
+    assertTrue(actions.contains("custom"));
+  }
+
+  @Test
+  public void loopUntilRepeatsUntilTheEvent() throws Exception {
+    JesScene2D js = com.jvn.scripting.jes.JesLoader.load("""
+      scene "Demo" {
+        entity "s" { component Sprite2D { x: 0 y: 0 w: 1 h: 1 image: "a.png" } }
+        timeline {
+          loop until "ready" { call "tick" wait 100 }
+          move "s" { x: 10 y: 0 dur: 10 }
+        }
+      }
+      """);
+    List<String> actions = new ArrayList<>();
+    js.setActionHandler((name, props) -> actions.add(name));
+    for (int i = 0; i < 20; i++) js.update(50);
+    int ticks = java.util.Collections.frequency(actions, "tick");
+    assertTrue(ticks > 3, "ticks: " + ticks);
+    assertEquals(0.0, js.find("s").getX(), 1e-6);
+
+    js.invokeCall("ready", Map.of());
+    for (int i = 0; i < 6; i++) js.update(50);
+    assertEquals(10.0, js.find("s").getX(), 1e-3);
+  }
+
+  @Test
+  public void instantLoopUntilRunsOncePerUpdate() throws Exception {
+    JesScene2D js = com.jvn.scripting.jes.JesLoader.load("""
+      scene "Demo" { timeline { loop until "ready" { call "tick" } } }
+      """);
+    List<String> actions = new ArrayList<>();
+    js.setActionHandler((name, props) -> actions.add(name));
+    for (int i = 0; i < 3; i++) js.update(16);
+    assertEquals(List.of("tick", "tick", "tick"), actions);
+  }
+
+  @Test
+  public void leftClicksReachButtonsAndSlidersUntilTheyAreRemoved() throws Exception {
+    JesScene2D js = com.jvn.scripting.jes.JesLoader.load("""
+      scene "Demo" {
+        entity "ok" { component Button2D { x: 0 y: 0 w: 50 h: 20 call: "pressed" } }
+        entity "volume" { component Slider2D { x: 0 y: 40 w: 100 h: 20 call: "slid" } }
+      }
+      """);
+    com.jvn.core.input.Input input = new com.jvn.core.input.Input();
+    js.setInput(input);
+    List<String> actions = new ArrayList<>();
+    js.setActionHandler((name, props) -> actions.add(name));
+
+    click(js, input, 10, 10);
+    click(js, input, 80, 50);
+    assertEquals(List.of("pressed", "slid"), actions);
+
+    js.removeEntity("ok");
+    js.removeEntity("volume");
+    click(js, input, 10, 10);
+    click(js, input, 20, 50);
+    assertEquals(List.of("pressed", "slid"), actions);
+  }
+
+  private static void click(JesScene2D scene, com.jvn.core.input.Input input, double x, double y) {
+    input.setMousePosition(x, y);
+    input.mouseDown(1);
+    scene.update(16);
+    input.endFrame();
+    input.mouseUp(1);
+    scene.update(16);
+    input.endFrame();
+  }
 }

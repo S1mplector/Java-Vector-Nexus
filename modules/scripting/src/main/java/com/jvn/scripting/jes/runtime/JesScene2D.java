@@ -54,6 +54,7 @@ public class JesScene2D extends Scene2DBase {
   private String playerFacing = "down";
   private final List<TileMap2D> collisionTilemaps = new ArrayList<>();
   private boolean continuousMovementEnabled = false;
+  private static final int PRIMARY_MOUSE_BUTTON = 1;
   private final List<Button2D> buttons = new ArrayList<>();
   private final List<Slider2D> sliders = new ArrayList<>();
   private String cameraFollowTarget;
@@ -325,6 +326,8 @@ public class JesScene2D extends Scene2DBase {
     Entity2D e = named.remove(name);
     if (e != null) {
       remove(e);
+      if (e instanceof Button2D button) buttons.remove(button);
+      if (e instanceof Slider2D slider) sliders.remove(slider);
       RigidBody2D body = bodyByName.remove(name);
       if (body != null) {
         physicsInfos.remove(body);
@@ -390,13 +393,7 @@ public class JesScene2D extends Scene2DBase {
         return false;
       }
       case "call" -> {
-        Consumer<Map<String,Object>> h = callHandlers.get(a.target);
-        if (h != null) {
-          try { h.accept(a.props == null ? java.util.Collections.emptyMap() : a.props); } catch (Exception ignored) {
-            // reason: user-registered callback must not crash the animation loop
-            log.warn("JesScene2D: timeline call handler '{}' threw an exception", a.target, ignored);
-          }
-        }
+        invokeCall(a.target, a.props);
         return true;
       }
       case "event" -> {
@@ -671,13 +668,7 @@ public class JesScene2D extends Scene2DBase {
         }
       }
       case "call" -> {
-        Consumer<Map<String,Object>> h = callHandlers.get(a.target);
-        if (h != null) {
-          try { h.accept(a.props == null ? java.util.Collections.emptyMap() : a.props); } catch (Exception ignored) {
-            // reason: user-registered callback must not crash the animation loop
-            log.warn("JesScene2D: sequential timeline call handler '{}' threw an exception", a.target, ignored);
-          }
-        }
+        invokeCall(a.target, a.props);
         tlIndex++;
         tlElapsedMs = 0;
         if (deltaMs > 0) updateTimeline(deltaMs);
@@ -1009,7 +1000,7 @@ public class JesScene2D extends Scene2DBase {
           return lr;
         });
         if (a.children == null || a.children.isEmpty()) { tlIndex++; tlElapsedMs = 0; actionState.remove(tlIndex-1); break; }
-        boolean infinite = st.remaining <= 0 && st.untilEvent == null;
+        boolean infinite = st.remaining <= 0;
         while (true) {
           if (st.childIndex >= a.children.size()) {
             boolean finishedByEvent = st.untilEvent != null && triggeredEvents.remove(st.untilEvent);
@@ -1030,7 +1021,7 @@ public class JesScene2D extends Scene2DBase {
             st.childStates.clear();
             boolean waited = st.waitedInPass;
             st.waitedInPass = false;
-            // An endless loop of instant actions runs once per update, or this update would never end.
+            // A loop without a count and with only instant actions runs once per update, or this update would never end.
             if (infinite && !waited) break;
             continue;
           }
@@ -1635,9 +1626,9 @@ public class JesScene2D extends Scene2DBase {
     if (buttons.isEmpty() || in == null) return;
     double mx = in.getMouseX();
     double my = in.getMouseY();
-    boolean mouseDown = in.isMouseDown(0);
-    boolean mousePressed = in.wasMousePressed(0);
-    for (Button2D btn : buttons) {
+    boolean mouseDown = in.isMouseDown(PRIMARY_MOUSE_BUTTON);
+    boolean mousePressed = in.wasMousePressed(PRIMARY_MOUSE_BUTTON);
+    for (Button2D btn : List.copyOf(buttons)) { // a call may remove a button
       if (btn == null || !btn.isVisible()) continue;
       double bx = btn.getX();
       double by = btn.getY();
@@ -1662,9 +1653,9 @@ public class JesScene2D extends Scene2DBase {
     if (sliders.isEmpty() || in == null) return;
     double mx = in.getMouseX();
     double my = in.getMouseY();
-    boolean mouseDown = in.isMouseDown(0);
-    boolean mousePressed = in.wasMousePressed(0);
-    for (Slider2D sl : sliders) {
+    boolean mouseDown = in.isMouseDown(PRIMARY_MOUSE_BUTTON);
+    boolean mousePressed = in.wasMousePressed(PRIMARY_MOUSE_BUTTON);
+    for (Slider2D sl : List.copyOf(sliders)) {
       if (sl == null || !sl.isVisible()) continue;
       double sx = sl.getX();
       double sy = sl.getY();
