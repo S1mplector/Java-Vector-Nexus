@@ -15,6 +15,7 @@ import com.jvn.core.vn.VnErrorOverlay;
 import com.jvn.editor.commands.CommandStack;
 import com.jvn.editor.commands.MoveEntityCommand;
 import com.jvn.fx.scene2d.FxBlitter2D;
+import com.jvn.fx.ui.CanvasClips;
 import com.jvn.scripting.jes.runtime.JesScene2D;
 import com.jvn.scripting.jes.runtime.PhysicsBodyEntity2D;
 
@@ -241,10 +242,7 @@ public class ViewportView extends StackPane {
     PreviewSurface surface = previewSurface(w, h);
 
     gc.save();
-    gc.beginPath();
-    gc.rect(surface.x, surface.y, surface.width, surface.height);
-    gc.closePath();
-    gc.clip();
+    CanvasClips.clipRect(gc, surface.x, surface.y, surface.width, surface.height);
     gc.translate(surface.x, surface.y);
 
     if (showGrid) drawGrid(surface.width, surface.height);

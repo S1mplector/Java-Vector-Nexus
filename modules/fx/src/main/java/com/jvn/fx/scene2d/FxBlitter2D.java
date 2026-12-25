@@ -21,6 +21,7 @@ import com.jvn.core.scene2d.RenderTarget2D;
 import com.jvn.core.scene2d.RendererCapabilities;
 import com.jvn.core.scene2d.TextFontMetrics2D;
 import com.jvn.fx.FxImageMemory;
+import com.jvn.fx.ui.CanvasClips;
 
 import javafx.geometry.VPos;
 import javafx.scene.SnapshotParameters;
@@ -328,10 +329,7 @@ public class FxBlitter2D implements Blitter2D {
 
   @Override
   public void setClipRect(double x, double y, double w, double h) {
-    gc.beginPath();
-    gc.rect(x, y, w, h);
-    gc.closePath();
-    gc.clip();
+    CanvasClips.clipRect(gc, x, y, w, h);
   }
 
   @Override

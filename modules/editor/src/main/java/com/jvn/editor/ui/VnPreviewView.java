@@ -55,6 +55,7 @@ import com.jvn.fx.audio.FxAudioService;
 import com.jvn.fx.menu.MenuRenderer;
 import com.jvn.fx.menu.MenuTheme;
 import com.jvn.fx.phone.PhoneRenderer;
+import com.jvn.fx.ui.CanvasClips;
 import com.jvn.fx.vn.VnRenderer;
 import com.jvn.fx.vn.VnTopicMapView;
 
@@ -753,10 +754,7 @@ public class VnPreviewView extends StackPane {
     if (isStoryboardModeActive()) {
       StoryboardCanvasLayout layout = storyboardCanvasLayout(canvasW, canvasH);
       gc.save();
-      gc.beginPath();
-      gc.rect(layout.viewportX, layout.viewportY, layout.viewportWidth, layout.viewportHeight);
-      gc.closePath();
-      gc.clip();
+      CanvasClips.clipRect(gc, layout.viewportX, layout.viewportY, layout.viewportWidth, layout.viewportHeight);
       gc.translate(layout.viewportX, layout.viewportY);
       gc.scale(layout.viewportScale, layout.viewportScale);
       gc.setFill(javafx.scene.paint.Color.color(0.06, 0.06, 0.08, 0.96));
@@ -779,10 +777,7 @@ public class VnPreviewView extends StackPane {
   private void renderStoryboardMode(double canvasW, double canvasH) {
     StoryboardCanvasLayout layout = storyboardCanvasLayout(canvasW, canvasH);
     gc.save();
-    gc.beginPath();
-    gc.rect(layout.viewportX, layout.viewportY, layout.viewportWidth, layout.viewportHeight);
-    gc.closePath();
-    gc.clip();
+    CanvasClips.clipRect(gc, layout.viewportX, layout.viewportY, layout.viewportWidth, layout.viewportHeight);
     gc.translate(layout.viewportX, layout.viewportY);
     gc.scale(layout.viewportScale, layout.viewportScale);
     double virtualMouseX = (mouseX - layout.viewportX) / layout.viewportScale;
@@ -812,10 +807,7 @@ public class VnPreviewView extends StackPane {
   private void drawStoryboardOverlay(StoryboardCanvasLayout layout) {
     if (!isStoryboardModeActive() || layout == null) return;
     gc.save();
-    gc.beginPath();
-    gc.rect(layout.viewportX, layout.viewportY, layout.viewportWidth, layout.viewportHeight);
-    gc.closePath();
-    gc.clip();
+    CanvasClips.clipRect(gc, layout.viewportX, layout.viewportY, layout.viewportWidth, layout.viewportHeight);
     gc.setGlobalAlpha(storyboardOverlay.opacity());
     StoryboardOverlayPlacement.Rect placement = StoryboardOverlayPlacement.compute(
         storyboardOverlay,

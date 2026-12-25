@@ -495,7 +495,7 @@ public class VnScriptParserTest {
 
     assertEquals(com.jvn.core.animation.Easing.Type.EASE_IN_OUT_QUAD, move.getMoveEasingType());
     assertEquals(500, move.getMoveDurationMs());
-    assertEquals("neutral", move.getShowExpression());
+    assertNull(move.getShowExpression());
   }
 
   @Test
