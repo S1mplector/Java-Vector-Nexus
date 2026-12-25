@@ -724,8 +724,7 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
       }
       case "main": {
         String script = toks.length >= 2 ? toks[1] : resolveDefaultScript(scene);
-        VnSettings settings = engine.getSharedMenuBgmPath() != null ? scene.getState().getSettings() : new VnSettings();
-        MainMenuScene m = new MainMenuScene(engine, settings, new com.jvn.core.vn.save.VnSaveManager(), script, scene.getAudioFacade());
+        MainMenuScene m = new MainMenuScene(engine, scene.getState().getSettings(), new com.jvn.core.vn.save.VnSaveManager(), script, scene.getAudioFacade());
         engine.scenes().push(m);
         return VnInteropResult.advance();
       }
@@ -735,7 +734,7 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
         String script = toks.length >= 2 ? toks[1] : resolveDefaultScript(scene);
         MainMenuScene custom = new MainMenuScene(
             engine,
-            new VnSettings(),
+            scene.getState().getSettings(),
             new com.jvn.core.vn.save.VnSaveManager(),
             script,
             scene.getAudioFacade(),

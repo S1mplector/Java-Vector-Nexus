@@ -1,5 +1,6 @@
 package com.jvn.runtime;
 
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -100,5 +101,18 @@ class RuntimeVnInteropDefaultScriptTest {
     assertTrue(newGameIndex >= 0, "Main menu profile must expose an enabled NEW_GAME item");
     mainMenu.setSelected(newGameIndex);
     mainMenu.activateSelected();
+  }
+
+  @Test
+  void menusOpenedFromTheStoryUseThePlayersSettings() {
+    Engine engine = new Engine(ApplicationConfig.builder().build());
+    RuntimeVnInterop interop = new RuntimeVnInterop(engine);
+    VnScene current = new VnScene(new VnScenarioBuilder("route").label("start").end().build());
+
+    for (String menu : new String[] {"main", "extras"}) {
+      interop.handle(new VnExternalCommand("menu", menu), current);
+      MainMenuScene opened = assertInstanceOf(MainMenuScene.class, engine.scenes().peek());
+      assertSame(current.getState().getSettings(), opened.getSettingsModel(), menu);
+    }
   }
 }
