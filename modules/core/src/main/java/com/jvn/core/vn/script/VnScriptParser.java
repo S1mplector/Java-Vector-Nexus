@@ -1822,7 +1822,7 @@ public class VnScriptParser {
                 if (dur < 0) throw parseError(sourceName, lineNumber, "[transition] duration must be >= 0", rawLine);
               }
               case "bg", "background" -> bg = option.value();
-              case "mask", "maskPath", "maskAsset" -> maskAssetPath = option.value();
+              case "mask", "maskpath", "maskasset" -> maskAssetPath = option.value();
               default -> throw parseError(sourceName, lineNumber, "[transition] unknown option: " + option.key(), rawLine);
             }
             continue;
@@ -2667,7 +2667,7 @@ public class VnScriptParser {
         default -> false;
       };
       case "transition" -> switch (key) {
-        case "type", "kind", "style", "dur", "duration", "ms", "bg", "background" -> true;
+        case "type", "kind", "style", "dur", "duration", "ms", "bg", "background", "mask", "maskpath", "maskasset" -> true;
         default -> false;
       };
       case "bgm_crossfade" -> switch (key) {

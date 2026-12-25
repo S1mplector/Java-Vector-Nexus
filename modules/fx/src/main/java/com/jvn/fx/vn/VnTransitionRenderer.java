@@ -1,6 +1,10 @@
 package com.jvn.fx.vn;
 
+import java.util.Objects;
 import java.util.function.Function;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.jvn.core.vn.VnBackground;
 import com.jvn.core.vn.VnState;
@@ -8,13 +12,18 @@ import com.jvn.core.vn.VnState;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.FillRule;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
 /** Draws scene transitions and the screen flash. */
 final class VnTransitionRenderer {
+  private static final Logger log = LoggerFactory.getLogger(VnTransitionRenderer.class);
+
   private final GraphicsContext gc;
   private final Function<String, Image> loadBackground;
+  private VnMaskReveal maskReveal;
+  private String reportedMask;
 
   VnTransitionRenderer(GraphicsContext gc, Function<String, Image> loadBackground) {
     this.gc = gc;
@@ -67,11 +76,42 @@ final class VnTransitionRenderer {
     gc.setGlobalAlpha(1.0);
   }
 
+  /** Reveals the current background where the mask is white first and where it is black last. */
+  void renderMask(VnBackground prev, VnBackground cur, String maskPath, float progress,
+                  double width, double height, String fontFamily) {
+    Image image = cur == null ? null : loadBackground.apply(cur.getImagePath());
+    Image mask = loadBackground.apply(maskPath);
+    if (mask == null || mask.isError()) {
+      if (!Objects.equals(maskPath, reportedMask)) {
+        reportedMask = maskPath;
+        log.warn("Transition mask could not be loaded, using a crossfade instead: {}", maskPath);
+      }
+      renderCrossfade(prev, cur, progress, width, height);
+      return;
+    }
+    drawBackgroundAt(prev, 0, 0, width, height, fontFamily);
+    if (cur == null) return;
+    if (image == null || image.isError()) {
+      if (progress >= 0.5f) drawBackgroundAt(cur, 0, 0, width, height, fontFamily);
+      return;
+    }
+    // Images load in the background; keep the old scene until both are ready.
+    if (mask.getProgress() < 1.0 || image.getProgress() < 1.0) return;
+    if (maskReveal == null || !maskReveal.isFor(image, mask)) maskReveal = new VnMaskReveal(image, mask);
+    gc.drawImage(maskReveal.frame(progress), 0, 0, width, height);
+  }
+
+  /** Frees the images kept for the last mask transition. */
+  void clearCache() {
+    maskReveal = null;
+    reportedMask = null;
+  }
+
   void renderOverlay(VnState state, double width, double height) {
     if (state.getActiveTransition() == null) return;
     float progress = state.getTransitionProgress();
     var transitionType = state.getActiveTransition().getType();
-    
+
     switch (transitionType) {
       case FADE -> {
         // Fade effect: black overlay with opacity based on progress
@@ -132,36 +172,17 @@ final class VnTransitionRenderer {
       }
       case IRIS_IN -> {
         // Circular iris opening from center
-        double eased = easeOutCubic(progress);
-        double maxRadius = Math.hypot(width / 2, height / 2);
-        double radius = maxRadius * eased;
-        gc.setFill(Color.BLACK);
-        gc.fillRect(0, 0, width, height);
-        gc.save();
-        gc.beginPath();
-        gc.arc(width / 2, height / 2, radius, radius, 0, 360);
-        gc.closePath();
-        gc.clip();
-        gc.clearRect(0, 0, width, height);
-        gc.restore();
+        drawIris(easeOutCubic(progress), width, height);
       }
       case IRIS_OUT -> {
         // Circular iris closing to center
-        double eased = easeOutCubic(progress);
-        double maxRadius = Math.hypot(width / 2, height / 2);
-        double radius = maxRadius * (1.0 - eased);
-        gc.setFill(Color.BLACK);
-        gc.fillRect(0, 0, width, height);
-        gc.save();
-        gc.beginPath();
-        gc.arc(width / 2, height / 2, radius, radius, 0, 360);
-        gc.closePath();
-        gc.clip();
-        gc.clearRect(0, 0, width, height);
-        gc.restore();
+        drawIris(1.0 - easeOutCubic(progress), width, height);
       }
       case CROSSFADE -> {
         // Crossfade is handled separately in render() for backgrounds
+      }
+      case MASK -> {
+        // Drawn by renderMask
       }
       case NONE -> {
         // No visual effect
@@ -179,7 +200,24 @@ final class VnTransitionRenderer {
     gc.fillRect(0, 0, width, height);
   }
 
-  private void drawBackgroundAt(VnBackground background, double x, double y, double width, double height, String fontFamily) {
+  /** Covers everything outside a centered circle; at 1 the circle reaches the corners. */
+  private void drawIris(double openness, double width, double height) {
+    double radius = Math.hypot(width / 2, height / 2) * openness;
+    gc.save();
+    gc.setFill(Color.BLACK);
+    gc.setFillRule(FillRule.EVEN_ODD);
+    gc.beginPath();
+    gc.rect(0, 0, width, height);
+    if (radius > 0) {
+      gc.moveTo(width / 2 + radius, height / 2);
+      gc.arc(width / 2, height / 2, radius, radius, 0, 360);
+      gc.closePath();
+    }
+    gc.fill();
+    gc.restore();
+  }
+
+  void drawBackgroundAt(VnBackground background, double x, double y, double width, double height, String fontFamily) {
     if (background == null) {
       gc.setFill(Color.DARKSLATEGRAY);
       gc.fillRect(x, y, width, height);

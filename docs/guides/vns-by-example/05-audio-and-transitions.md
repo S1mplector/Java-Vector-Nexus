@@ -167,6 +167,9 @@ Visual transitions when changing backgrounds:
 | `SLIDE_LEFT` | Slide new scene in from right |
 | `SLIDE_RIGHT` | Slide new scene in from left |
 | `WIPE` | Wipe effect |
+| `IRIS_IN` | Black screen with a circle that opens on the new scene |
+| `IRIS_OUT` | Circle closes to black on the old scene, then the new scene appears |
+| `MASK` | Reveal the new scene in the pattern of a grayscale image |
 
 ### With Background Change
 
@@ -176,6 +179,14 @@ Visual transitions when changing backgrounds:
 [transition CROSSFADE 1000 sunset]      # crossfade to sunset
 [transition SLIDE_LEFT 600 next_room]   # slide in from right
 ```
+
+### With a Mask Image
+
+```vns
+[transition MASK 1000 park mask=assets/masks/clouds.png]
+```
+
+The new background appears first where the mask is white and last where it is black. The mask is stretched to fit the background. If it can't be loaded, the transition becomes a crossfade.
 
 ### Without Background Change
 

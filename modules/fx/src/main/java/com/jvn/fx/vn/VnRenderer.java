@@ -58,6 +58,7 @@ import com.jvn.core.vn.VnNodeType;
 import com.jvn.core.vn.VnScenario;
 import com.jvn.core.vn.VnSettings;
 import com.jvn.core.vn.VnState;
+import com.jvn.core.vn.VnTransition;
 import com.jvn.core.vn.VnVariableInterpolator;
 import com.jvn.core.vn.stage.VnStagePreset;
 import com.jvn.core.vn.text.TextParser;
@@ -416,6 +417,7 @@ public class VnRenderer {
 
     boolean handledTransitionBackground = activeStage != null && activeStage.getBackgroundTag() != null && !activeStage.getBackgroundTag().isBlank();
     var transition = handledTransitionBackground ? null : state.getActiveTransition();
+    if (transition == null || transition.getType() != VnTransition.TransitionType.MASK) transitions.clearCache();
     if (transition != null) {
       switch (transition.getType()) {
         case CROSSFADE -> {
@@ -448,6 +450,24 @@ public class VnRenderer {
           transitions.renderWipe(
             scenario.getBackground(state.getPreviousBackgroundIdDuringTransition()),
             scenario.getBackground(state.getCurrentBackgroundId()),
+            state.getTransitionProgress(),
+            width, height, nameFont.getFamily()
+          );
+          handledTransitionBackground = true;
+        }
+        case IRIS_OUT -> {
+          // The circle closes on the scene being left; without a background change that is the current one.
+          VnBackground previous = scenario.getBackground(state.getPreviousBackgroundIdDuringTransition());
+          if (previous != null && previous != scenario.getBackground(state.getCurrentBackgroundId())) {
+            transitions.drawBackgroundAt(previous, 0, 0, width, height, nameFont.getFamily());
+            handledTransitionBackground = true;
+          }
+        }
+        case MASK -> {
+          transitions.renderMask(
+            scenario.getBackground(state.getPreviousBackgroundIdDuringTransition()),
+            scenario.getBackground(state.getCurrentBackgroundId()),
+            transition.getMaskAssetPath(),
             state.getTransitionProgress(),
             width, height, nameFont.getFamily()
           );
@@ -3369,6 +3389,7 @@ public class VnRenderer {
     particles.clearCache();
     textMetrics.clear();
     styledText.clearCache();
+    transitions.clearCache();
   }
 
   private boolean disposed = false;
@@ -3396,6 +3417,7 @@ public class VnRenderer {
     particles.clearCache();
     textMetrics.clear();
     styledText.clearCache();
+    transitions.clearCache();
     timelineAccessor = null;
     currentState = null;
     projectRoot = null;
