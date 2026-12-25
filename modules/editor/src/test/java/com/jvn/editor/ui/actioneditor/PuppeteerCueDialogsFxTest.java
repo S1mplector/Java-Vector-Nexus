@@ -15,6 +15,7 @@ import java.util.function.Consumer;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
@@ -139,6 +140,39 @@ class PuppeteerCueDialogsFxTest {
             press(overlay, "Cancel");
             assertFalse(overlay.isShowingOverlay());
         });
+    }
+
+    @Test
+    void recordingWritesTheChosenFiles() throws Exception {
+        var window = FxToolkit.runFx(() -> {
+            var opened = new PuppeteerWindow();
+            opened.setProjectRoot(root.toFile());
+            opened.showRecordGifDialog();
+            var overlay = opened.overlayDialog;
+            List<TextField> fields = all(overlay, TextField.class);
+            fields.stream().filter(f -> f.getText().equals("0")).findFirst().orElseThrow().setText("40");
+            fields.stream().filter(f -> f.getText().equals(String.valueOf((long) opened.project.getTotalDurationMs())))
+                .findFirst().orElseThrow().setText("120");
+            all(overlay, CheckBox.class).stream()
+                .filter(box -> box.getText().equals("PNG sequence")).findFirst().orElseThrow().setSelected(true);
+            press(overlay, "Start Recording");
+            return opened;
+        });
+        try {
+            long deadline = System.nanoTime() + 20_000_000_000L;
+            while (!FxToolkit.runFx(() -> says(window.overlayDialog, "Recording Complete"))) {
+                assertTrue(System.nanoTime() < deadline, "the recording did not finish");
+                Thread.sleep(20);
+            }
+            assertEquals(120, FxToolkit.runFx(window.project::getPlayheadMs), 1);
+            try (var files = Files.walk(root.resolve("exports/puppeteer"))) {
+                List<String> names = files.filter(Files::isRegularFile).map(p -> p.getFileName().toString()).toList();
+                assertEquals(1, names.stream().filter(name -> name.endsWith(".gif")).count(), names.toString());
+                assertEquals(3, names.stream().filter(name -> name.endsWith(".png")).count(), names.toString());
+            }
+        } finally {
+            FxToolkit.runFx(() -> { window.close(); return null; });
+        }
     }
 
     @Test
