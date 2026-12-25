@@ -35,7 +35,7 @@ class VnRendererLayerCrossfadeNoBlankFrameTest {
 
     for (double progress = 0.0; progress <= 1.0; progress += 0.05) {
       List<VnLayerCrossfade.LayerDrawPlanEntry> plan = VnLayerCrossfade.buildLayerCrossfadePlan(
-          diff, toLayerOrder, fromPaths, toPaths, 1.0, progress);
+          diff, List.of("body_default", "eye_normal", "mouth_neutral"), toLayerOrder, fromPaths, toPaths, 1.0, progress);
 
       boolean mouthPresent = plan.stream().anyMatch(entry ->
           (entry.layerId().equals("mouth_neutral") || entry.layerId().equals("mouth_open"))
@@ -85,7 +85,7 @@ class VnRendererLayerCrossfadeNoBlankFrameTest {
     Map<String, String> toPaths = layerPathsById(character, "happy");
 
     List<VnLayerCrossfade.LayerDrawPlanEntry> planAtStart = VnLayerCrossfade.buildLayerCrossfadePlan(
-        diff, toLayerIds, fromPaths, toPaths, 1.0, 0.0);
+        diff, fromLayerIds, toLayerIds, fromPaths, toPaths, 1.0, 0.0);
 
     boolean mouthPresentAtStart = planAtStart.stream().anyMatch(entry ->
         (entry.layerId().equals("mouth_neutral") || entry.layerId().equals("mouth_open"))

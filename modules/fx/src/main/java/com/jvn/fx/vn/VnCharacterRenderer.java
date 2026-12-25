@@ -213,15 +213,11 @@ final class VnCharacterRenderer {
         frame.characterHeightFactor(),
         frame.characterBaselineY(),
         characterScale(actor.character()));
-    return place(actor, layout.width(), layout.height(), layout.baselineY());
-  }
-
-  private VnSpriteBox place(Actor actor, double width, double height, double baselineY) {
     return new VnSpriteBox(
-        actor.position().computeScreenX(frame.width(), width) + actor.offsetX(),
-        actor.position().computeScreenY(frame.height(), height, baselineY) + actor.offsetY(),
-        width,
-        height);
+        actor.position().computeScreenX(frame.width(), layout.width()) + actor.offsetX(),
+        actor.position().computeScreenY(frame.height(), layout.height(), layout.baselineY()) + actor.offsetY(),
+        layout.width(),
+        layout.height());
   }
 
   /** Moves the box by the character's recorded timeline displacement, unless an animation already moves it. */
@@ -272,14 +268,12 @@ final class VnCharacterRenderer {
     String from = transition.getFromExpression();
     String to = transition.getToExpression();
     Image sprite = sprites.loadComposite(character.getExpressionPath(to));
-    double height = frame.height() * frame.characterHeightFactor() * characterScale(character);
-    double width = sprite != null ? sprite.getWidth() * (height / sprite.getHeight()) : height * 0.5;
-    VnSpriteBox box = place(actor, width, height, frame.characterBaselineY());
+    VnSpriteBox box = place(actor, sprite);
 
     gc.save();
     applyGroupTransforms(actor.id());
     for (VnLayerCrossfade.LayerDrawPlanEntry layer : VnLayerCrossfade.buildLayerCrossfadePlan(
-        transition.getLayerDiff(), character.getExpressionLayerIds(to),
+        transition.getLayerDiff(), character.getExpressionLayerIds(from), character.getExpressionLayerIds(to),
         layerPathsById(character, from), layerPathsById(character, to), actor.alpha(), transition.getProgress())) {
       if (layer.alpha() <= 0.001) continue;
       Image image = sprites.loadLayer(layer.path());
