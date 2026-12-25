@@ -333,6 +333,8 @@ public final class VnConditionEvaluator {
     private final boolean syntaxOnly;
     private final List<Token> tokens;
     private int cursor = 0;
+    /** Above 0 while reading an operand that cannot change the result, so it must not be calculated. */
+    private int skipped = 0;
 
     Parser(String input, Map<String, ?> vars, boolean syntaxOnly) {
       this.input = input;
@@ -353,8 +355,11 @@ public final class VnConditionEvaluator {
     private Object parseOr() {
       Object left = parseAnd();
       while (match(TokenType.OP_OR)) {
+        boolean known = asBoolean(left);
+        if (known) skipped++;
         Object right = parseAnd();
-        left = asBoolean(left) || asBoolean(right);
+        if (known) skipped--;
+        left = known || asBoolean(right);
       }
       return left;
     }
@@ -362,7 +367,10 @@ public final class VnConditionEvaluator {
     private Object parseAnd() {
       Object left = parseEquality();
       while (match(TokenType.OP_AND)) {
+        boolean known = !syntaxOnly && !asBoolean(left);
+        if (known) skipped++;
         Object right = parseEquality();
+        if (known) skipped--;
         left = asBoolean(left) && asBoolean(right);
       }
       return left;
@@ -373,7 +381,7 @@ public final class VnConditionEvaluator {
       while (true) {
         if (match(TokenType.OP_EQ)) {
           Object right = parseComparison();
-          if (syntaxOnly && (left == UnknownValue.INSTANCE || right == UnknownValue.INSTANCE)) {
+          if (isUnknown(left, right)) {
             left = false;
           } else {
             left = equalsValue(left, right);
@@ -382,7 +390,7 @@ public final class VnConditionEvaluator {
         }
         if (match(TokenType.OP_NE)) {
           Object right = parseComparison();
-          if (syntaxOnly && (left == UnknownValue.INSTANCE || right == UnknownValue.INSTANCE)) {
+          if (isUnknown(left, right)) {
             left = true;
           } else {
             left = !equalsValue(left, right);
@@ -397,8 +405,8 @@ public final class VnConditionEvaluator {
       Object left = parseAdditive();
       while (true) {
         if (match(TokenType.OP_GT)) {
-          Object right = parseUnary();
-          if (syntaxOnly && (left == UnknownValue.INSTANCE || right == UnknownValue.INSTANCE)) {
+          Object right = parseAdditive();
+          if (isUnknown(left, right)) {
             left = false;
           } else {
             left = compareValue(left, right) > 0;
@@ -407,7 +415,7 @@ public final class VnConditionEvaluator {
         }
         if (match(TokenType.OP_LT)) {
           Object right = parseAdditive();
-          if (syntaxOnly && (left == UnknownValue.INSTANCE || right == UnknownValue.INSTANCE)) {
+          if (isUnknown(left, right)) {
             left = false;
           } else {
             left = compareValue(left, right) < 0;
@@ -416,7 +424,7 @@ public final class VnConditionEvaluator {
         }
         if (match(TokenType.OP_GE)) {
           Object right = parseAdditive();
-          if (syntaxOnly && (left == UnknownValue.INSTANCE || right == UnknownValue.INSTANCE)) {
+          if (isUnknown(left, right)) {
             left = false;
           } else {
             left = compareValue(left, right) >= 0;
@@ -425,7 +433,7 @@ public final class VnConditionEvaluator {
         }
         if (match(TokenType.OP_LE)) {
           Object right = parseAdditive();
-          if (syntaxOnly && (left == UnknownValue.INSTANCE || right == UnknownValue.INSTANCE)) {
+          if (isUnknown(left, right)) {
             left = false;
           } else {
             left = compareValue(left, right) <= 0;
@@ -441,7 +449,9 @@ public final class VnConditionEvaluator {
       while (true) {
         if (match(TokenType.OP_ADD)) {
           Object right = parseMultiplicative();
-          if (left instanceof String || right instanceof String) {
+          if (isUnknown(left, right)) {
+            left = UnknownValue.INSTANCE;
+          } else if (left instanceof String || right instanceof String) {
             left = String.valueOf(left) + String.valueOf(right);
           } else {
             left = asNumber(left) + asNumber(right);
@@ -450,7 +460,7 @@ public final class VnConditionEvaluator {
         }
         if (match(TokenType.OP_SUB)) {
           Object right = parseMultiplicative();
-          left = asNumber(left) - asNumber(right);
+          left = isUnknown(left, right) ? UnknownValue.INSTANCE : (Object) (asNumber(left) - asNumber(right));
           continue;
         }
         return left;
@@ -462,11 +472,15 @@ public final class VnConditionEvaluator {
       while (true) {
         if (match(TokenType.OP_MUL)) {
           Object right = parseUnary();
-          left = asNumber(left) * asNumber(right);
+          left = isUnknown(left, right) ? UnknownValue.INSTANCE : (Object) (asNumber(left) * asNumber(right));
           continue;
         }
         if (match(TokenType.OP_DIV)) {
           Object right = parseUnary();
+          if (skipped > 0 || isUnknown(left, right)) {
+            left = UnknownValue.INSTANCE;
+            continue;
+          }
           double divisor = asNumber(right);
           if (Math.abs(divisor) < 1e-15) {
             throw new IllegalArgumentException("Division by zero");
@@ -476,6 +490,10 @@ public final class VnConditionEvaluator {
         }
         if (match(TokenType.OP_MOD)) {
           Object right = parseUnary();
+          if (skipped > 0 || isUnknown(left, right)) {
+            left = UnknownValue.INSTANCE;
+            continue;
+          }
           double divisor = asNumber(right);
           if (Math.abs(divisor) < 1e-15) {
             throw new IllegalArgumentException("Modulo by zero");
@@ -492,7 +510,8 @@ public final class VnConditionEvaluator {
         return !asBoolean(parseUnary());
       }
       if (match(TokenType.OP_SUB)) {
-        return -asNumber(parseUnary());
+        Object value = parseUnary();
+        return value == UnknownValue.INSTANCE ? value : (Object) (-asNumber(value));
       }
       return parsePrimary();
     }
@@ -515,6 +534,7 @@ public final class VnConditionEvaluator {
           return Boolean.parseBoolean(t.text.toLowerCase());
         case IDENT:
           consume();
+          if (skipped > 0) return UnknownValue.INSTANCE;
           if (vars.containsKey(t.text)) return vars.get(t.text);
           return syntaxOnly ? UnknownValue.INSTANCE : null;
         case LPAREN:
@@ -529,6 +549,10 @@ public final class VnConditionEvaluator {
         default:
           throw error("Unexpected token '" + t.text + "'", t);
       }
+    }
+
+    private static boolean isUnknown(Object left, Object right) {
+      return left == UnknownValue.INSTANCE || right == UnknownValue.INSTANCE;
     }
 
     private Token peek() {

@@ -148,4 +148,75 @@ class VnRollbackEntryTest {
     assertTrue(VnRollbackEntry.builder().readNodes(null).build().getReadNodes().isEmpty());
     assertTrue(VnRollbackEntry.builder().build().getReadNodes().isEmpty());
   }
+
+  @Test
+  void charactersFadingOutAreNotRestoredByRollbackOrSaves() throws Exception {
+    VnState state = new VnState();
+    state.setScenario(threeLines());
+    state.showCharacter(CharacterPosition.LEFT, "hero", "neutral");
+    state.showCharacter(CharacterPosition.RIGHT, "friend", "neutral");
+    state.hideCharacterAnimated(CharacterPosition.LEFT);
+
+    VnRollbackEntry entry = VnRollbackEntry.capture(state, null, null);
+    var saves = new com.jvn.core.vn.save.VnSaveManager(java.nio.file.Files.createTempDirectory("vn_fade").toString());
+    saves.save(state, "fading");
+
+    entry.applyTo(state);
+    assertEquals(java.util.Set.of(CharacterPosition.RIGHT), state.getVisibleCharacters().keySet());
+    assertEquals(1, saves.load("fading").getVisibleCharacters().size());
+  }
+
+  @Test
+  void eachRollbackGoesOneLineBackAndEachRollforwardOneLineOn() {
+    VnScene scene = new VnScene(threeLines());
+    scene.onEnter();
+    assertEquals(false, scene.canRollback());
+    assertEquals(false, scene.rollback());
+    next(scene);
+    next(scene);
+    assertEquals("Three", line(scene));
+
+    assertTrue(scene.rollback());
+    assertEquals("Two", line(scene));
+    assertTrue(scene.rollback());
+    assertEquals("One", line(scene));
+    assertEquals(false, scene.rollback());
+
+    assertTrue(scene.rollforward());
+    assertEquals("Two", line(scene));
+    assertTrue(scene.rollforward());
+    assertEquals("Three", line(scene));
+    assertEquals(false, scene.rollforward());
+    assertTrue(scene.rollback());
+    assertEquals("Two", line(scene));
+    next(scene);
+    assertEquals("Three", line(scene));
+  }
+
+  @Test
+  void rollbackTurnsSkipOffAndLeavesAutoPlayAlone() {
+    VnScene scene = new VnScene(threeLines());
+    scene.getState().setSkipMode(true);
+    scene.onEnter();
+    next(scene);
+    scene.getState().setSkipMode(false);
+    scene.getState().setAutoPlayMode(true);
+
+    assertTrue(scene.rollback());
+    assertEquals(false, scene.getState().isSkipMode());
+    assertTrue(scene.getState().isAutoPlayMode());
+  }
+
+  private static VnScenario threeLines() {
+    return new VnScenarioBuilder("three").dialogue("", "One").dialogue("", "Two").dialogue("", "Three").end().build();
+  }
+
+  private static String line(VnScene scene) {
+    return scene.getState().getCurrentNode().getDialogue().getText();
+  }
+
+  private static void next(VnScene scene) {
+    int before = scene.getState().getCurrentNodeIndex();
+    for (int i = 0; i < 5 && scene.getState().getCurrentNodeIndex() == before; i++) scene.advance();
+  }
 }

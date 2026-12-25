@@ -97,7 +97,7 @@ public final class VnRollbackEntry {
 
         // Capture visible characters
         Map<CharacterPosition, CharacterSnapshot> chars = new HashMap<>();
-        for (var entry : state.getVisibleCharacters().entrySet()) {
+        for (var entry : state.getStayingCharacters().entrySet()) {
             VnState.CharacterSlot slot = entry.getValue();
             if (slot != null) {
                 chars.put(entry.getKey(), new CharacterSnapshot(

@@ -109,8 +109,8 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
         handleSettings(payload, scene);
         return VnInteropResult.advance();
       case "save":
-        handleSave(payload, scene);
-        return VnInteropResult.advance();
+        // A loaded game is already at the line it was saved on.
+        return handleSave(payload, scene) ? VnInteropResult.block() : VnInteropResult.advance();
       case "mode":
         handleMode(payload, scene);
         return VnInteropResult.advance();
@@ -498,14 +498,17 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
     }
   }
 
-  private void handleSave(String payload, VnScene scene) {
+  /** Returns whether a saved game was loaded. */
+  private boolean handleSave(String payload, VnScene scene) {
     String p = payload == null ? "" : payload.trim().toLowerCase();
     if (p.startsWith("quickload")) {
       boolean ok = scene.quickLoad();
       scene.getState().showHudMessage(ok ? "Loaded" : "No quick save", 1200);
+      return ok;
     } else {
       boolean ok = scene.quickSave();
       scene.getState().showHudMessage(ok ? "Saved" : "Save failed", 1200);
+      return false;
     }
   }
 

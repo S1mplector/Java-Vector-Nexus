@@ -12,7 +12,7 @@ History: `modules/core/src/main/java/com/jvn/core/vn/VnHistory.java`
 
 JVN provides two complementary systems for reviewing past story content:
 
-- **Rollback** — rewinds or fast-forwards the entire VN state to a previous/future dialogue point. Restores all visuals, characters, variables, and modes exactly as they were.
+- **Rollback** — rewinds or fast-forwards the entire VN state to a previous/future dialogue point. Restores visuals, characters and variables as they were.
 - **History** — a read-only log of speaker/text pairs for scrolling through past dialogue without changing game state.
 
 ---
@@ -28,7 +28,7 @@ Every time a **dialogue node** is processed, the engine captures a snapshot of t
 | `nodeIndex` | Position in the node list |
 | `backgroundId` | Current background |
 | `variables` | Full variable map (deep copy) |
-| `visibleCharacters` | Character positions, expressions, layer orders, and display slot ids |
+| `visibleCharacters` | Character positions, expressions, layer orders, and display slot ids. Characters that are fading out are left out. |
 | `timelinePoses` | What timelines did to whole characters: position, scale, rotation, transparency, visibility |
 | `readNodes` | Which nodes have been visited |
 | `callStack` | Subroutine return addresses |
@@ -78,20 +78,21 @@ if (state.canRollback()) {
 
 When rolling back:
 1. The current state is pushed onto the **future stack** (enabling forward)
-2. The top of the **history stack** is popped
-3. The popped entry is applied to `VnState`, restoring everything
+2. If the top of the **history stack** is the line being shown, it is popped, because a line is captured as soon as it appears
+3. The entry that is now on top is applied to `VnState`. It stays on the stack, as the line now shown
+
+`VnScene.rollback()` and `VnScene.rollforward()` then turn skip mode off, so that the restored line stays on screen, and leave auto-play as the player has it.
 
 ### Rolling Forward
 
 ```java
 if (state.canRollforward()) {
-    VnRollbackEntry current = VnRollbackEntry.capture(state, currentSpeaker, currentText);
-    VnRollbackEntry next = rollbackStack.rollforward(current);
+    VnRollbackEntry next = rollbackStack.rollforward();
     next.applyTo(state);
 }
 ```
 
-The inverse: current → history, future → applied.
+The inverse: the top of the future stack is applied, and goes back onto the history stack if it is a dialogue line.
 
 ### State Restoration Details
 
@@ -128,8 +129,8 @@ VnRollbackStack stack = new VnRollbackStack(200);
 | `push(entry)` | Push entry, clear future stack |
 | `capture(state, speaker, text)` | Capture and push current state |
 | `rollback(currentEntry)` | Roll back one step, returns entry to restore |
-| `rollforward(currentEntry)` | Roll forward one step, returns entry to restore |
-| `canRollback()` | True if history stack is non-empty |
+| `rollforward()` | Roll forward one step, returns entry to restore |
+| `canRollback(currentNodeIndex)` | True if there is an earlier line than the one being shown |
 | `canRollforward()` | True if future stack is non-empty |
 | `peek()` | View top entry without removing |
 | `size()` | Number of entries in history |

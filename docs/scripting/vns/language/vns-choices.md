@@ -1,6 +1,6 @@
 # VNS Choices & Branching
 
-Choices are how players influence story flow. VNS supports multi-line choices, inline choices, conditional visibility, and several branching patterns.
+Choices are how players influence story flow. VNS supports multi-line choices, inline choices, conditional choices, and several branching patterns.
 
 ---
 
@@ -119,7 +119,7 @@ narrator: The next day begins.
 
 ## Conditional Choices
 
-Both multi-line and inline choices support condition suffixes with `[if expression]`. Choices whose condition evaluates to false are **hidden** from the player.
+Both multi-line and inline choices support condition suffixes with `[if expression]`. Choices whose condition evaluates to false are drawn in the disabled style, and the player cannot pick them.
 
 ### Multi-line conditional:
 
@@ -132,7 +132,7 @@ narrator: What will you do?
 > Retreat -> retreat
 ```
 
-Only choices whose conditions are true (or that have no condition) are shown.
+The player can only pick choices whose conditions are true, or that have no condition.
 
 ### Inline conditional:
 

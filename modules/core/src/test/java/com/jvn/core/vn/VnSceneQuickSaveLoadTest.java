@@ -74,4 +74,25 @@ public class VnSceneQuickSaveLoadTest {
     scene.setQuickSaveManager(saves);
     return scene;
   }
+
+  @Test
+  public void quickLoadCommandStopsAtTheSavedLine() throws Exception {
+    VnScene scene = new VnScene(new VnScenarioBuilder("qs_command")
+        .dialogue("", "Saved").dialogue("", "Later").external("save", "quickload").dialogue("", "After").end().build());
+    scene.setInterop(new DefaultVnInterop());
+    scene.setQuickSaveManager(new VnQuickSaveManager(
+        new VnSaveManager(Files.createTempDirectory("vn_quick_command").toString())));
+    scene.onEnter();
+    assertTrue(scene.quickSave());
+    for (int i = 0; i < 5 && !"Later".equals(text(scene)); i++) scene.advance();
+    assertEquals("Later", text(scene));
+
+    scene.advance();
+    if ("Later".equals(text(scene))) scene.advance();
+    assertEquals("Saved", text(scene));
+  }
+
+  private static String text(VnScene scene) {
+    return scene.getState().getCurrentNode().getDialogue().getText();
+  }
 }
