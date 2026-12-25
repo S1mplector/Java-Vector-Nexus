@@ -93,7 +93,7 @@ public class VnQuickSaveManager {
     if (saveData == null) return false;
     
     // Verify scenario matches
-    if (!saveData.getScenarioId().equals(scenario.getId())) {
+    if (!isForScenario(saveData, state, scenario)) {
       log.warn("Quick save is for different scenario");
       return false;
     }
@@ -110,13 +110,24 @@ public class VnQuickSaveManager {
     if (saveData == null) return false;
 
     // Verify scenario matches.
-    if (scenario == null || saveData.getScenarioId() == null || !saveData.getScenarioId().equals(scenario.getId())) {
+    if (!isForScenario(saveData, state, scenario)) {
       log.warn("Autosave is for different scenario");
       return false;
     }
 
     saveManager.applyToState(saveData, state);
     return true;
+  }
+
+  /** Scripts without an {@code @scenario} line all have the same ID, so those are told apart by script name. */
+  private static boolean isForScenario(VnSaveData saveData, VnState state, VnScenario scenario) {
+    if (scenario == null || saveData.getScenarioId() == null) return false;
+    if (!saveData.getScenarioId().equals(scenario.getId())) return false;
+    if (!VnScenario.UNTITLED_ID.equals(scenario.getId())) return true;
+    String savedScript = VnEntryScriptResolver.normalizeScriptKey(saveData.getScriptName());
+    String currentScript = VnEntryScriptResolver.normalizeScriptKey(state.getSourceScriptName());
+    if (savedScript == null || savedScript.isBlank() || currentScript == null || currentScript.isBlank()) return true;
+    return savedScript.equals(currentScript);
   }
 
   /**

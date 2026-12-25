@@ -156,7 +156,7 @@ manager.applyToState(data, state);
 boolean ok = qsm.applyQuickLoad(state, scenario);
 ```
 
-Verifies the scenario ID matches before applying.
+Verifies the scenario ID matches before applying. Scripts without an `@scenario` line all share the ID `untitled`, so for those the script name must match too.
 
 ### Latest Autosave
 

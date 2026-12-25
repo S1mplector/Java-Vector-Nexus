@@ -11,6 +11,9 @@ import com.jvn.core.vn.stage.VnStagePreset;
  * Represents a complete visual novel scenario with script nodes and branches
  */
 public class VnScenario {
+  /** The ID of every script that has no {@code @scenario} line. */
+  public static final String UNTITLED_ID = "untitled";
+
   private final String id;
   private final List<VnNode> nodes;
   private final Map<String, Integer> labels; // label -> node index

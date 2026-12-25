@@ -177,7 +177,7 @@ public class VnScriptParser {
   }
 
   private static class ParseState {
-    String scenarioId = "untitled";
+    String scenarioId = VnScenario.UNTITLED_ID;
     VnScenarioBuilder builder;
     boolean scenarioDeclared = false;
     boolean contentEmitted = false;
@@ -198,6 +198,8 @@ public class VnScriptParser {
     int currentSourceLine;
 
     boolean insideMenu = false;
+    int menuBlockStartLine = 0;
+    String menuBlockStartSource = null;
     List<BufferedLine> menuBuffer = new ArrayList<>();
 
     boolean insideJava = false;
@@ -349,6 +351,11 @@ public class VnScriptParser {
     if (!state.conditionalBlocks.isEmpty()) {
       ConditionalBlock open = state.conditionalBlocks.peek();
       state.errors.add(parseError(open.source, open.line, "Unclosed [if] block (missing [endif])", "[if ...]"));
+    }
+
+    if (state.insideMenu) {
+      state.errors.add(parseError(state.menuBlockStartSource, state.menuBlockStartLine,
+          "Unclosed [menu] block (missing [/menu]). To open a menu, name it, as in [menu main]", "[menu]"));
     }
 
     if (state.insideJava) {
@@ -602,6 +609,8 @@ public class VnScriptParser {
 
       if (trimmed.equals("[menu]")) {
         state.insideMenu = true;
+        state.menuBlockStartLine = lineNumber;
+        state.menuBlockStartSource = sourceName;
         continue;
       }
       if (trimmed.equals("[/menu]")) {

@@ -2998,4 +2998,32 @@ public class VnScriptParserTest {
     assertEquals("plugin", command.getProvider());
     assertEquals("studio.inventory.grant key 1", command.getPayload());
   }
+
+  @Test
+  public void rejectsUnclosedMenuBlocksAtTheirFirstLine() {
+    String script = """
+      @label start
+      [menu]
+      > Stay -> start
+      narrator: never reached
+      """;
+
+    com.jvn.core.vn.script.MultipleParseErrorsException ex = assertThrows(
+        com.jvn.core.vn.script.MultipleParseErrorsException.class, () -> new VnScriptParser().parseFromString(script));
+    assertEquals(1, ex.getErrors().size());
+    assertTrue(ex.getErrors().get(0).getDetailMessage().contains("Unclosed [menu] block"));
+    assertEquals(2, ex.getErrors().get(0).getLineNumber());
+  }
+
+  @Test
+  public void openingANamedMenuKeepsTheRestOfTheScript() throws Exception {
+    VnScenario scenario = new VnScriptParser().parseFromString("""
+      @label start
+      [menu settings]
+      narrator: reached
+      """);
+
+    assertTrue(scenario.getNodes().stream().anyMatch(
+        node -> node.getDialogue() != null && "reached".equals(node.getDialogue().getText())));
+  }
 }

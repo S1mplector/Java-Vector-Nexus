@@ -162,7 +162,7 @@ All commands use `[command args]` form. See [Commands Reference](../language/vns
 | **Settings** | `[textspeed]`, `[autodelay]`, `[volume]`, `[skip]`, `[auto]` |
 | **UI** | `[ui]`, `[history]`, `[visualizer]`, `[hud]` |
 | **Save** | `[save]`, `[quickload]` |
-| **Navigation** | `[menu]`, `[settings]`, `[mainmenu]`, `[load]` |
+| **Navigation** | `[menu <name>]`, `[settings]`, `[mainmenu]`, `[load]` |
 | **Interop** | `[call]`, `[jes]`, `[java]`, `[jes_push]`, `[jes_call]`, `timeline { }` |
 
 ---
