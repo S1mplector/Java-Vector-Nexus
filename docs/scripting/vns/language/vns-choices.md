@@ -86,6 +86,37 @@ Inline choices also support condition suffixes:
 
 ---
 
+## Menu Blocks
+
+A `[menu]` block keeps the lines that each choice runs next to that choice, so short branches need no labels:
+
+```vns
+[menu]
+narrator: What do you want to do?
+
+> Rest at camp
+narrator: You sleep until morning.
+[inc health 10]
+
+> Explore the forest -> forest
+narrator: You pack your things.
+
+> Leave -> town [if has_map]
+[/menu]
+
+narrator: The next day begins.
+```
+
+- Lines before the first choice run before the choices are shown.
+- A picked choice runs the lines below it, up to the next choice or `[/menu]`. It then jumps to its
+  `-> label` if it has one, and otherwise continues after `[/menu]`.
+- Any VNS lines can be used under a choice, including another `[menu]` block. An `[if]` must be closed
+  before the next choice.
+- `[menu]` must be closed with `[/menu]`, in the same file. `[menu <name>]` is a different command, which
+  opens a menu screen.
+
+---
+
 ## Conditional Choices
 
 Both multi-line and inline choices support condition suffixes with `[if expression]`. Choices whose condition evaluates to false are **hidden** from the player.

@@ -41,6 +41,18 @@
     ],
     "description": "Create a VNS choice block."
   },
+  "Menu Block": {
+    "prefix": "menu",
+    "body": [
+      "[menu]",
+      "> ${1:First choice}",
+      "${2:Speaker}: ${3:Line for the first choice.}",
+      "> ${4:Second choice}",
+      "${5:Speaker}: ${6:Line for the second choice.}",
+      "[/menu]"
+    ],
+    "description": "Create choices with the lines each one runs."
+  },
   "Conditional Block": {
     "prefix": "if",
     "body": [

@@ -58,8 +58,8 @@
   ],
   "folding": {
     "markers": {
-      "start": "^\\s*(?:@label\\b|\\[if\\b|\\[choice\\b|timeline\\b)",
-      "end": "^\\s*(?:\\[endif\\]|\\[/if\\]|\\[end\\])"
+      "start": "^\\s*(?:@label\\b|\\[if\\b|\\[menu\\]|\\[choice\\b|timeline\\b)",
+      "end": "^\\s*(?:\\[endif\\]|\\[/if\\]|\\[/menu\\]|\\[end\\])"
     }
   }
 }

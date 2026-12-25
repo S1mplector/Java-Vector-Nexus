@@ -65,7 +65,7 @@ public enum SyntaxRules {
         "audio_resume_all", "audio_pause_all", "audio_stop_all", "audio", "sfx_stop", "sfx", "voice_stop", "voice",
         "volume", "textspeed", "autodelay", "hud", "save", "quickload", "skip", "auto",
         "mode", "ui", "visualizer", "viz", "history", "screen", "phone", "jes_push",
-        "jes_replace", "jes_pop", "jes_call", "jes", "java", "transition", "stage", "menu",
+        "jes_replace", "jes_pop", "jes_call", "jes", "java", "transition", "stage", "menu", "/menu",
         "settings", "mainmenu", "load", "goto", "set", "eval", "inc", "dec",
         "mul", "div", "toggle", "flag", "unflag", "clear", "persistent", "if",
         "elif", "else", "endif", "/if", "call", "gosub", "return", "character",

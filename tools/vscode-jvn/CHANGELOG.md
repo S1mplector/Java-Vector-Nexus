@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Add persistent `scale=` metadata to the VNS character declaration snippet.
+- Add a VNS `[menu]` block snippet and fold these blocks.
 
 ## 0.1.5
 
