@@ -166,4 +166,27 @@ class AnimationClipTest {
         assertEquals(Easing.Type.CUSTOM, channel.get(2).getEasing());
         assertTrue(channel.get(2).hasBezierParams());
     }
+
+    @Test
+    void numbersSurviveOnComputersWithADecimalComma() {
+        EntityTrack source = new EntityTrack("sprite");
+        source.addKeyframe(PropertyType.X, new Keyframe(12.5, 0.25, Easing.Type.LINEAR));
+        AnimationClip clip = new AnimationClip("comma");
+        clip.captureFromTrack(source, 0, 100);
+        java.util.Locale before = java.util.Locale.getDefault();
+        String saved;
+        try {
+            java.util.Locale.setDefault(java.util.Locale.GERMANY);
+            saved = clip.serialize();
+        } finally {
+            java.util.Locale.setDefault(before);
+        }
+        for (String text : new String[] {saved, saved.replace("12.5", "12,5").replace("0.25", "0,25")}) {
+            AnimationClip.ClipKeyframe key =
+                AnimationClip.deserialize(text).getChannels().get(PropertyType.X).get(0);
+            assertEquals(12.5, key.getOffsetMs());
+            assertEquals(0.25, key.getValue());
+        }
+        assertTrue(saved.contains("0.25"));
+    }
 }

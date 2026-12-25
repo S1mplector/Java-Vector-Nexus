@@ -44,7 +44,7 @@ final class PuppeteerClipDialogs {
 
         AnimationClipLibrary library = AnimationClipLibrary.of(projectRoot);
         if (!library.canSave()) {
-            errors.showSaveFailed(clip.getName(), "No project root set.");
+            errors.showSaveFailed("clip '" + clip.getName() + "'", "No project root set.");
             return;
         }
 
@@ -89,7 +89,7 @@ final class PuppeteerClipDialogs {
                     onSaved.accept(fileName);
                     overlay.hideOverlay();
                 } catch (IOException ex) {
-                    errors.showSaveFailed(clip.getName(), ex.getMessage());
+                    errors.showSaveFailed("clip '" + clip.getName() + "'", ex.getMessage());
                 }
             })
         );
@@ -143,7 +143,6 @@ final class PuppeteerClipDialogs {
             }
         };
         filterField.textProperty().addListener((obs, oldValue, newValue) -> refreshClipFilter.run());
-        refreshClipFilter.run();
 
         clipList.getSelectionModel().selectedItemProperty().addListener((obs, oldValue, newValue) -> {
             if (newValue == null) {
@@ -154,6 +153,7 @@ final class PuppeteerClipDialogs {
             selectionMeta.setText("Target: " + track.getEntityName() + "  •  " + clipMetaLine(newValue.clip()));
             selectionProps.setText("Channels: " + clipPropertySummary(newValue.clip()));
         });
+        refreshClipFilter.run();
 
         HBox options = new HBox(10,
             new VBox(4, makeToolbarLabel("Scale"), durationScaleField),
@@ -202,7 +202,8 @@ final class PuppeteerClipDialogs {
                     onApplied.run();
                     overlay.hideOverlay();
                 } catch (Exception ex) {
-                    errors.show("Clip Load Failed", "Could not apply clip '" + selectedClip.displayName() + "'", ex.getMessage());
+                    errors.show(PuppeteerErrorType.CLIP, "Clip Load Failed",
+                        "Could not apply clip '" + selectedClip.displayName() + "'", ex.getMessage(), ex);
                 }
             })
         );

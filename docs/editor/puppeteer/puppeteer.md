@@ -1019,6 +1019,10 @@ modules/editor/src/main/java/com/jvn/editor/
 │   ├── VnsCodeEditor.java                  # RichTextFX editor with caret tracking
 │   └── actioneditor/
 │       ├── PuppeteerWindow.java            # Main Puppeteer Stage
+│       ├── PuppeteerControls.java          # Shared look of buttons, labels and cards
+│       ├── PuppeteerErrorDialog.java       # Error messages with suggestions
+│       ├── PuppeteerClipDialogs.java       # Save and load dialogs for clips
+│       ├── AnimationClipLibrary.java       # Clip files saved in a project
 │       ├── AnimationProject.java           # Data model (tracks, groups, keyframes)
 │       ├── AnimationPreview.java           # Canvas viewport with entity interaction
 │       ├── EntitySelector.java             # Entity tree panel

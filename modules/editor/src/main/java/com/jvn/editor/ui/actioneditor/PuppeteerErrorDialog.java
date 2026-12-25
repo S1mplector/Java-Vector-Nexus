@@ -23,11 +23,12 @@ final class PuppeteerErrorDialog {
         this.overlay = overlay;
     }
 
-    void showSaveFailed(String name, @Nullable String detail) {
+    /** Shows that something, such as {@code clip 'walk'}, could not be saved. */
+    void showSaveFailed(String what, @Nullable String detail) {
         Platform.runLater(() -> show(
             PuppeteerErrorType.SAVE_IO,
             "Save Failed",
-            "Could not save timeline '" + name + "' to disk.",
+            "Could not save " + what + " to disk.",
             detail,
             null));
     }
@@ -106,7 +107,7 @@ final class PuppeteerErrorDialog {
         if (containsAny(text, "timeline name", "filename")) {
             hints.add("Use a portable name like hero_intro_01 with no spaces or path separators.");
         }
-        if (containsAny(text, "loop", "in", "out")) {
+        if (containsAny(text, "loop")) {
             hints.add("Ensure loop IN is before loop OUT and both are within the timeline duration.");
         }
         if (text.contains("duration") && text.contains("negative")) {

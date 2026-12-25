@@ -12326,11 +12326,11 @@ public class PuppeteerWindow extends Stage {
 
     private boolean saveTimelineFile(String name, String jesCode) {
         if (projectRoot == null) {
-            errors.showSaveFailed(name, "No project root is set. Open Puppeteer from a saved JVN project before registering.");
+            errors.showSaveFailed("timeline '" + name + "'", "No project root is set. Open Puppeteer from a saved JVN project before registering.");
             return false;
         }
         if (!PuppeteerVerification.isValidTimelineName(name)) {
-            errors.showSaveFailed(name, "Timeline name is not safe to use as a .jes filename.");
+            errors.showSaveFailed("timeline '" + name + "'", "Timeline name is not safe to use as a .jes filename.");
             return false;
         }
         try {
@@ -12341,7 +12341,7 @@ public class PuppeteerWindow extends Stage {
             Files.writeString(file, jesCode);
             return true;
         } catch (IOException ex) {
-            errors.showSaveFailed(name, ex.getMessage());
+            errors.showSaveFailed("timeline '" + name + "'", ex.getMessage());
             return false;
         }
     }
