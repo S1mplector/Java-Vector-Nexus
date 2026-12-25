@@ -8,6 +8,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import com.jvn.core.animation.Easing;
@@ -217,7 +218,7 @@ public class AnimationClip {
             }
         }
         AnimationClip clip = new AnimationClip(props.getOrDefault("clip.name", "Untitled"));
-        clip.durationMs = TextValues.parseDouble(props.get("clip.durationMs"), 0);
+        clip.durationMs = parseNumber(props.get("clip.durationMs"));
 
         for (PropertyType pt : PropertyType.values()) {
             String countKey = "clip.channel." + pt.getCode() + ".count";
@@ -226,8 +227,8 @@ public class AnimationClip {
             List<ClipKeyframe> kfs = new ArrayList<>();
             for (int i = 0; i < count; i++) {
                 String prefix = "clip.channel." + pt.getCode() + "." + i;
-                double offset = TextValues.parseDouble(props.get(prefix + ".offset"), 0);
-                double value = TextValues.parseDouble(props.get(prefix + ".value"), 0);
+                double offset = parseNumber(props.get(prefix + ".offset"));
+                double value = parseNumber(props.get(prefix + ".value"));
                 EasingSpec easingSpec = parseEasingSpec(
                     props.get(prefix + ".easing"),
                     props.get(prefix + ".params"),
@@ -257,7 +258,12 @@ public class AnimationClip {
 
     private static String formatNum(double v) {
         if (Math.abs(v - Math.round(v)) < 0.0001) return Long.toString(Math.round(v));
-        return String.format("%.4f", v).replaceAll("0+$", "").replaceAll("\\.$", "");
+        return String.format(Locale.ROOT, "%.4f", v).replaceAll("0+$", "").replaceAll("\\.$", "");
+    }
+
+    /** Reads a number. Older versions wrote a decimal comma on some computers. */
+    private static double parseNumber(String text) {
+        return TextValues.parseDouble(text == null ? null : text.replace(',', '.'), 0);
     }
 
     private static int parseInt(String s, int def) {

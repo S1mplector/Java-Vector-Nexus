@@ -1,11 +1,11 @@
 package com.jvn.editor.ui.actioneditor;
 
+import static com.jvn.editor.ui.actioneditor.PuppeteerControls.*;
+
 import java.io.File;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.PrintWriter;
-import java.io.StringWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -274,7 +274,7 @@ public class PuppeteerWindow extends Stage {
             try {
                 if (onRevealSource != null) onRevealSource.run();
             } catch (Exception ex) {
-                showOverlayError(PuppeteerErrorType.EXPORT, "Source Unavailable",
+                errors.show(PuppeteerErrorType.EXPORT, "Source Unavailable",
                     ex.getMessage(), ex.getMessage(), ex);
             }
         });
@@ -327,7 +327,7 @@ public class PuppeteerWindow extends Stage {
                 statusBar.setText("Editable timeline block copied · paste into a VNS script to reopen later");
             }
         } catch (Exception ex) {
-            showOverlayError(PuppeteerErrorType.EXPORT, "Timeline Workflow", ex.getMessage(), ex.getMessage(), ex);
+            errors.show(PuppeteerErrorType.EXPORT, "Timeline Workflow", ex.getMessage(), ex.getMessage(), ex);
         }
     }
 
@@ -433,6 +433,8 @@ public class PuppeteerWindow extends Stage {
     private TransformInteractionState activeTransformInteraction;
     private CameraInteractionState activeCameraInteraction;
     public final ActionEditorDialogOverlay overlayDialog = new ActionEditorDialogOverlay();
+    private final PuppeteerErrorDialog errors = new PuppeteerErrorDialog(overlayDialog);
+    private final PuppeteerClipDialogs clipDialogs = new PuppeteerClipDialogs(overlayDialog, errors);
     private final Map<String, String> launchCharacterImagePaths = new LinkedHashMap<>();
     private final Map<String, List<PuppeteerLauncherPanel.CharacterLayerEntry>> launchCharacterPresetLayers = new LinkedHashMap<>();
     private final Map<String, List<ExpressionLayerSpec>> projectCharacterPresetLayers = new LinkedHashMap<>();
@@ -507,41 +509,6 @@ public class PuppeteerWindow extends Stage {
         PropertyType.CAMERA_Y,
         PropertyType.CAMERA_ZOOM
     };
-
-    enum PuppeteerErrorType {
-        VALIDATION("Validation"),
-        PROJECT_CONTEXT("Project context"),
-        CODE_PARSE("Code parse"),
-        EXPORT("Export"),
-        SAVE_IO("Save / disk"),
-        REGISTRATION("Runtime registration"),
-        PREVIEW("Preview"),
-        ASSET("Asset"),
-        AUDIO("Audio"),
-        CLIP("Animation clip"),
-        CLIPBOARD("Clipboard"),
-        TIMELINE("Timeline"),
-        KEYFRAME("Keyframe"),
-        PROPERTY("Property"),
-        ENTITY("Entity / Track"),
-        CAMERA("Camera"),
-        CUE("Cue"),
-        INTERPOLATION("Interpolation"),
-        IMPORT("Import"),
-        STATE("State"),
-        PLAYBACK("Playback"),
-        UNKNOWN("Unknown");
-
-        private final String label;
-
-        PuppeteerErrorType(String label) {
-            this.label = label;
-        }
-
-        String label() {
-            return label;
-        }
-    }
 
     private record TransformInteractionState(
         String entityName,
@@ -1124,7 +1091,7 @@ public class PuppeteerWindow extends Stage {
                 refreshExportPreviewAndMarkDirty();
             } catch (NumberFormatException ex) {
                 syncDurationUi();
-                showOverlayError(
+                errors.show(
                     PuppeteerErrorType.VALIDATION,
                     "Invalid Duration",
                     "Puppeteer could not apply the timeline duration.",
@@ -10027,7 +9994,7 @@ public class PuppeteerWindow extends Stage {
             if (statusBar != null) statusBar.setText("Exported timeline code copied to clipboard");
             if (onCopyCode != null) onCopyCode.accept(code);
         } catch (Exception ex) {
-            showOverlayError(
+            errors.show(
                 PuppeteerErrorType.EXPORT,
                 "Export Failed",
                 "Could not generate timeline code.",
@@ -10206,7 +10173,7 @@ public class PuppeteerWindow extends Stage {
                         parseDialogDouble(strengthField, 1.0),
                         layers);
                     if (profile.characterId().isBlank() || profile.layerIds().isEmpty()) {
-                        showOverlayError("Eye Focus Failed", "Missing eye-focus rig data.", "Provide a character id and at least one pupil layer mapping.");
+                        errors.show("Eye Focus Failed", "Missing eye-focus rig data.", "Provide a character id and at least one pupil layer mapping.");
                         return;
                     }
                     AnimationProject before = project.copy();
@@ -10229,7 +10196,7 @@ public class PuppeteerWindow extends Stage {
                     refreshExportPreviewAndMarkDirty();
                     overlayDialog.hideOverlay();
                 } catch (Exception ex) {
-                    showOverlayError("Eye Focus Failed", "Could not bake the eye focus pose.", ex.getMessage());
+                    errors.show("Eye Focus Failed", "Could not bake the eye focus pose.", ex.getMessage());
                 }
             })
         );
@@ -11705,97 +11672,6 @@ public class PuppeteerWindow extends Stage {
 
     public PuppeteerCommand.Stack getCommandStack() { return commandStack; }
 
-    // --- Toolbar styling helpers ---
-
-    private static final String STYLE_BTN_DARK =
-        "-fx-background-color: #2a2a2a; -fx-text-fill: #e6e6e6; -fx-background-radius: 4; " +
-        "-fx-border-color: #3a3a3a; -fx-border-radius: 4; -fx-padding: 4 10; -fx-font-size: 11px; -fx-cursor: hand;";
-    private static final String STYLE_BTN_ACCENT =
-        "-fx-background-color: #4da3ff; -fx-text-fill: #0a0a0a; -fx-background-radius: 4; " +
-        "-fx-border-color: #5bb3ff; -fx-border-radius: 4; -fx-padding: 4 10; -fx-font-size: 11px; -fx-font-weight: bold; -fx-cursor: hand;";
-    private static final String STYLE_BTN_GREEN =
-        "-fx-background-color: #58d68d; -fx-text-fill: #0a0a0a; -fx-background-radius: 4; " +
-        "-fx-border-color: #68e69d; -fx-border-radius: 4; -fx-padding: 4 10; -fx-font-size: 11px; -fx-font-weight: bold; -fx-cursor: hand;";
-    private static final String STYLE_TEXT_FIELD =
-        "-fx-background-color: #1a1a1a; -fx-text-fill: #e6e6e6; -fx-border-color: #3a3a3a; " +
-        "-fx-border-radius: 3; -fx-background-radius: 3; -fx-padding: 3 6; -fx-font-size: 11px;";
-    private static final String STYLE_SIDEBAR_CARD =
-        "-fx-background-color: #151515; -fx-border-color: #2f2f2f; -fx-border-radius: 8; "
-            + "-fx-background-radius: 8; -fx-padding: 10 12;";
-    private static final String STYLE_SIDEBAR_CARD_TITLE =
-        "-fx-text-fill: #efefef; -fx-font-size: 12px; -fx-font-weight: bold;";
-    private static final String STYLE_SIDEBAR_META_LABEL =
-        "-fx-text-fill: #8c8c8c; -fx-font-size: 10px; -fx-font-weight: bold;";
-    private static final String STYLE_SIDEBAR_VALUE_LABEL =
-        "-fx-text-fill: #f0f0f0; -fx-font-size: 12px;";
-
-    private static Button makeToolbarIconButton(javafx.scene.layout.Region iconClass, String tooltip) {
-        Button btn = new Button();
-        btn.getStyleClass().add("puppeteer-toolbar-icon-button");
-        btn.setText("");
-        btn.setGraphic(iconClass);
-        installToolbarTooltip(btn, tooltip);
-        btn.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
-        btn.setGraphicTextGap(0);
-        btn.setMnemonicParsing(false);
-        btn.setMinSize(36, 32);
-        btn.setPrefSize(36, 32);
-        btn.setMaxSize(36, 32);
-        btn.setFocusTraversable(false);
-        return btn;
-    }
-
-    private static com.jvn.editor.ui.PuppeteerAeroIcon puppeteerAeroIcon(
-        com.jvn.editor.ui.PuppeteerAeroIcon.Kind kind) {
-        return com.jvn.editor.ui.PuppeteerAeroIcon.of(kind, 23);
-    }
-
-    private static Button makeToolbarSuccessIconButton(javafx.scene.layout.Region iconClass, String tooltip) {
-        Button btn = makeToolbarIconButton(iconClass, tooltip);
-        btn.getStyleClass().add("puppeteer-toolbar-icon-button-success");
-        return btn;
-    }
-
-    private static ToggleButton makeToolbarIconToggle(javafx.scene.layout.Region iconClass, String tooltip) {
-        ToggleButton toggle = new ToggleButton();
-        toggle.getStyleClass().add("puppeteer-toolbar-icon-toggle");
-        toggle.setText("");
-        toggle.setGraphic(iconClass);
-        installToolbarTooltip(toggle, tooltip);
-        toggle.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
-        toggle.setGraphicTextGap(0);
-        toggle.setMnemonicParsing(false);
-        toggle.setMinSize(36, 32);
-        toggle.setPrefSize(36, 32);
-        toggle.setMaxSize(36, 32);
-        toggle.setFocusTraversable(false);
-        return toggle;
-    }
-
-    private static void installToolbarTooltip(ButtonBase control, String tooltipText) {
-        Tooltip tooltip = new Tooltip(tooltipText);
-        tooltip.setShowDelay(Duration.millis(220));
-        tooltip.setShowDuration(Duration.seconds(8));
-        tooltip.setHideDelay(Duration.millis(80));
-        control.setTooltip(tooltip);
-        control.setAccessibleText(tooltipText);
-        control.setAccessibleHelp(tooltipText);
-    }
-
-    private static Label makeToolbarLabel(String text) {
-        Label lbl = new Label(text);
-        lbl.setStyle("-fx-text-fill: #a0a0a0; -fx-font-size: 11px;");
-        return lbl;
-    }
-
-    private static RadioButton buildChannelButton(String channel, ToggleGroup group, boolean selected) {
-        RadioButton button = new RadioButton(channel);
-        button.setToggleGroup(group);
-        button.setSelected(selected);
-        button.setStyle("-fx-text-fill: #d7d7d7; -fx-font-size: 11px;");
-        return button;
-    }
-
     private Button buildOverlayMenuButton(String label, Runnable action) {
         Button button = new Button(label);
         button.setMaxWidth(Double.MAX_VALUE);
@@ -11831,19 +11707,8 @@ public class PuppeteerWindow extends Stage {
         return cluster;
     }
 
-    private record ClipLibraryEntry(
-        Path file,
-        String relativePath,
-        String folderLabel,
-        AnimationClip clip
-    ) {
-        String displayName() {
-            return clip != null ? clip.getName() : file.getFileName().toString();
-        }
-    }
-
     public boolean hasSavedClips() {
-        return !scanClipLibrary().isEmpty();
+        return AnimationClipLibrary.of(projectRoot).hasClips();
     }
 
     public void saveSelectionAsClip() {
@@ -11851,301 +11716,17 @@ public class PuppeteerWindow extends Stage {
         if (track == null) return;
         double start = project.hasLoopRegion() ? project.getLoopStartMs() : 0;
         double end = project.hasLoopRegion() ? project.getLoopEndMs() : project.getTotalDurationMs();
-
-        AnimationClip clip = new AnimationClip(track.getEntityName() + "_clip");
-        clip.captureFromTrack(track, start, end);
-        if (clip.getChannels().isEmpty()) return;
-
-        if (projectRoot == null) {
-            showSaveError(clip.getName(), "No project root set.");
-            return;
-        }
-
-        TextField clipPathField = new TextField(clip.getName());
-        clipPathField.setPromptText("motion/hero_enter");
-        clipPathField.setStyle(STYLE_TEXT_FIELD);
-
-        Label summary = makeToolbarLabel(
-            String.format(
-                "Range %.0fms → %.0fms  •  %.0fms  •  %d animated channel(s)",
-                start,
-                end,
-                clip.getDurationMs(),
-                clip.getChannels().size()
-            )
-        );
-        summary.setWrapText(true);
-
-        Label hint = makeToolbarLabel("Use nested paths to organize clips into folders under config/puppeteer/clips.");
-        hint.setWrapText(true);
-
-        VBox content = new VBox(8,
-            makeToolbarLabel("Clip Path"),
-            clipPathField,
-            summary,
-            hint
-        );
-        content.setPadding(new Insets(4, 4, 0, 4));
-
-        overlayDialog.showDialog(
-            "Save Clip",
-            "Save the selected track range as a reusable clip.",
-            content,
-            ActionEditorDialogOverlay.ActionSpec.neutral("Cancel", overlayDialog::hideOverlay).defaultFocus(true),
-            ActionEditorDialogOverlay.ActionSpec.stayOpen("Save", ActionEditorDialogOverlay.ButtonStyle.ACCENT, () -> {
-                Path clipsRoot = projectRoot.toPath().resolve("config").resolve("puppeteer").resolve("clips").normalize();
-                Path clipFile = resolveClipFile(clipsRoot, clipPathField.getText());
-                if (clipFile == null) {
-                    clipPathField.requestFocus();
-                    return;
-                }
-                try {
-                    clip.setName(stripClipExtension(clipFile.getFileName().toString()));
-                    clip.saveTo(clipFile);
-                    setTitle("Puppeteer - saved clip '" + clipFile.getFileName() + "'");
-                    overlayDialog.hideOverlay();
-                } catch (IOException ex) {
-                    showSaveError(clip.getName(), ex.getMessage());
-                }
-            })
-        );
+        clipDialogs.showSave(projectRoot, track, start, end,
+            fileName -> setTitle("Puppeteer - saved clip '" + fileName + "'"));
     }
 
     public void loadAndApplyClip() {
         EntityTrack track = selectedTrackForEditing(true);
-        if (track == null || projectRoot == null) return;
-        List<ClipLibraryEntry> entries = scanClipLibrary();
-        if (entries.isEmpty()) return;
-
-        TextField filterField = new TextField();
-        filterField.setPromptText("Filter clips...");
-        filterField.setStyle(STYLE_TEXT_FIELD);
-
-        ListView<ClipLibraryEntry> clipList = new ListView<>();
-        clipList.setCellFactory(list -> new javafx.scene.control.ListCell<>() {
-            @Override
-            protected void updateItem(ClipLibraryEntry item, boolean empty) {
-                super.updateItem(item, empty);
-                if (empty || item == null) {
-                    setText(null);
-                    setGraphic(null);
-                    return;
-                }
-                Label name = new Label(item.displayName());
-                name.setStyle("-fx-text-fill: #f0f0f0; -fx-font-size: 12px; -fx-font-weight: bold;");
-                Label meta = new Label(item.folderLabel().isBlank()
-                    ? clipMetaLine(item.clip())
-                    : item.folderLabel() + "  •  " + clipMetaLine(item.clip()));
-                meta.setStyle("-fx-text-fill: #8c8c8c; -fx-font-size: 10px;");
-                VBox box = new VBox(2, name, meta);
-                box.setMinWidth(0);
-                setGraphic(box);
-                setText(null);
-            }
+        if (track == null) return;
+        clipDialogs.showLoad(projectRoot, track, project::getPlayheadMs, () -> {
+            timelinePanel.refresh();
+            refreshExportPreviewAndMarkDirty();
         });
-        clipList.setPrefHeight(280);
-        clipList.setMinHeight(180);
-        clipList.setStyle("-fx-background-color: #14171d; -fx-control-inner-background: #14171d;");
-
-        Label selectionMeta = makeToolbarLabel("");
-        selectionMeta.setWrapText(true);
-        Label selectionProps = makeToolbarLabel("");
-        selectionProps.setWrapText(true);
-
-        TextField durationScaleField = new TextField("1.00");
-        durationScaleField.setStyle(STYLE_TEXT_FIELD);
-        durationScaleField.setPrefColumnCount(5);
-
-        ComboBox<String> applyModeBox = new ComboBox<>();
-        applyModeBox.getItems().setAll("Layer On Top", "Replace Range");
-        applyModeBox.setValue("Layer On Top");
-        applyModeBox.setStyle(STYLE_TEXT_FIELD);
-
-        CheckBox reverseClipCheck = new CheckBox("Reverse motion");
-        reverseClipCheck.setTooltip(new Tooltip("Apply the clip backwards without modifying the saved clip."));
-        reverseClipCheck.setStyle("-fx-text-fill: #d0d0d0;");
-
-        Runnable refreshClipFilter = () -> {
-            String query = filterField.getText() == null ? "" : filterField.getText().trim().toLowerCase(Locale.ROOT);
-            clipList.getItems().clear();
-            for (ClipLibraryEntry entry : entries) {
-                if (query.isBlank()
-                    || entry.displayName().toLowerCase(Locale.ROOT).contains(query)
-                    || entry.relativePath().toLowerCase(Locale.ROOT).contains(query)) {
-                    clipList.getItems().add(entry);
-                }
-            }
-            if (!clipList.getItems().isEmpty() && clipList.getSelectionModel().getSelectedItem() == null) {
-                clipList.getSelectionModel().select(0);
-            }
-        };
-        filterField.textProperty().addListener((obs, oldValue, newValue) -> refreshClipFilter.run());
-        refreshClipFilter.run();
-
-        clipList.getSelectionModel().selectedItemProperty().addListener((obs, oldValue, newValue) -> {
-            if (newValue == null || newValue.clip() == null) {
-                selectionMeta.setText("");
-                selectionProps.setText("");
-                return;
-            }
-            selectionMeta.setText("Target: " + track.getEntityName() + "  •  " + clipMetaLine(newValue.clip()));
-            selectionProps.setText("Channels: " + clipPropertySummary(newValue.clip()));
-        });
-
-        HBox options = new HBox(10,
-            new VBox(4, makeToolbarLabel("Scale"), durationScaleField),
-            new VBox(4, makeToolbarLabel("Apply Mode"), applyModeBox),
-            new VBox(4, makeToolbarLabel("Transform"), reverseClipCheck)
-        );
-        VBox preview = new VBox(6,
-            makeToolbarLabel("Clip Preview"),
-            selectionMeta,
-            selectionProps
-        );
-        preview.setStyle(STYLE_SIDEBAR_CARD);
-
-        VBox content = new VBox(10,
-            filterField,
-            clipList,
-            preview,
-            options
-        );
-        content.setPadding(new Insets(4, 4, 0, 4));
-
-        overlayDialog.showDialog(
-            "Load Clip",
-            "Apply a saved clip to '" + track.getEntityName() + "' at playhead.",
-            content,
-            ActionEditorDialogOverlay.ActionSpec.neutral("Cancel", overlayDialog::hideOverlay).defaultFocus(true),
-            ActionEditorDialogOverlay.ActionSpec.stayOpen("Apply", ActionEditorDialogOverlay.ButtonStyle.ACCENT, () -> {
-                ClipLibraryEntry selectedClip = clipList.getSelectionModel().getSelectedItem();
-                if (selectedClip == null || selectedClip.clip() == null) {
-                    clipList.requestFocus();
-                    return;
-                }
-                double scale;
-                try {
-                    scale = Math.max(0.05, Double.parseDouble(durationScaleField.getText().trim()));
-                } catch (Exception ex) {
-                    durationScaleField.requestFocus();
-                    return;
-                }
-                boolean replaceRange = "Replace Range".equals(applyModeBox.getValue());
-                try {
-                    AnimationClip clip = reverseClipCheck.isSelected()
-                        ? selectedClip.clip().reversed()
-                        : selectedClip.clip();
-                    applyClipToTrack(clip, track, project.getPlayheadMs(), scale, replaceRange);
-                    timelinePanel.refresh();
-                    refreshExportPreviewAndMarkDirty();
-                    overlayDialog.hideOverlay();
-                } catch (Exception ex) {
-                    showOverlayError("Clip Load Failed", "Could not apply clip '" + selectedClip.displayName() + "'", ex.getMessage());
-                }
-            })
-        );
-    }
-
-    private List<ClipLibraryEntry> scanClipLibrary() {
-        if (projectRoot == null || !projectRoot.isDirectory()) return List.of();
-        Path clipsRoot = projectRoot.toPath().resolve("config").resolve("puppeteer").resolve("clips").normalize();
-        if (!Files.isDirectory(clipsRoot)) return List.of();
-
-        List<ClipLibraryEntry> entries = new ArrayList<>();
-        try (var paths = Files.walk(clipsRoot)) {
-            paths.filter(Files::isRegularFile)
-                .filter(path -> path.getFileName().toString().endsWith(".clip"))
-                .forEach(path -> {
-                    try {
-                        AnimationClip clip = AnimationClip.loadFrom(path);
-                        String relative = clipsRoot.relativize(path).toString().replace('\\', '/');
-                        String folderLabel = "";
-                        int slash = relative.lastIndexOf('/');
-                        if (slash >= 0) {
-                            folderLabel = relative.substring(0, slash);
-                        }
-                        entries.add(new ClipLibraryEntry(path, relative, folderLabel, clip));
-                    } catch (Exception ignored) {
-                    }
-                });
-        } catch (IOException ignored) {
-            return List.of();
-        }
-        entries.sort((left, right) -> left.relativePath().compareToIgnoreCase(right.relativePath()));
-        return entries;
-    }
-
-    private static String clipMetaLine(AnimationClip clip) {
-        if (clip == null) return "Invalid clip";
-        return String.format(
-            "%.0fms  •  %d channel(s)  •  %d key(s)",
-            clip.getDurationMs(),
-            clip.getChannels().size(),
-            clip.getKeyframeCount()
-        );
-    }
-
-    private static String clipPropertySummary(AnimationClip clip) {
-        if (clip == null || clip.getChannels().isEmpty()) return "No animated channels";
-        List<String> labels = new ArrayList<>();
-        for (PropertyType property : clip.getChannels().keySet()) {
-            if (property != null) {
-                labels.add(property.getDisplayName());
-            }
-        }
-        return String.join(", ", labels);
-    }
-
-    private void applyClipToTrack(
-        AnimationClip clip,
-        EntityTrack track,
-        double insertTimeMs,
-        double durationScale,
-        boolean replaceRange
-    ) {
-        if (clip == null || track == null) return;
-        double scale = Math.max(0.05, durationScale);
-        if (replaceRange) {
-            double endTimeMs = insertTimeMs + clip.getDurationMs() * scale;
-            for (PropertyType property : clip.getChannels().keySet()) {
-                List<Keyframe> existing = new ArrayList<>(track.getKeyframes(property));
-                for (Keyframe keyframe : existing) {
-                    double time = keyframe.getTimeMs();
-                    if (time >= insertTimeMs - 0.001 && time <= endTimeMs + 0.001) {
-                        track.removeKeyframe(property, keyframe);
-                    }
-                }
-            }
-        }
-        clip.applyToTrack(track, insertTimeMs, scale);
-    }
-
-    private static Path resolveClipFile(Path clipsRoot, String rawPath) {
-        if (clipsRoot == null || rawPath == null) return null;
-        String normalized = sanitizeClipRelativePath(rawPath);
-        if (normalized.isBlank()) return null;
-        Path relative = Path.of(normalized).normalize();
-        if (relative.isAbsolute()) return null;
-        if (relative.startsWith("..")) return null;
-        Path file = clipsRoot.resolve(relative + ".clip").normalize();
-        return file.startsWith(clipsRoot) ? file : null;
-    }
-
-    private static String sanitizeClipRelativePath(String rawPath) {
-        String normalized = rawPath == null ? "" : rawPath.trim().replace('\\', '/');
-        while (normalized.startsWith("/")) normalized = normalized.substring(1);
-        while (normalized.endsWith("/")) normalized = normalized.substring(0, normalized.length() - 1);
-        if (normalized.endsWith(".clip")) {
-            normalized = normalized.substring(0, normalized.length() - 5);
-        }
-        return normalized.trim();
-    }
-
-    private static String stripClipExtension(String fileName) {
-        if (fileName == null) return "";
-        return fileName.endsWith(".clip")
-            ? fileName.substring(0, fileName.length() - 5)
-            : fileName;
     }
 
     private void placeEntityAtSlot(VnSlotHelper.Slot slot) {
@@ -12429,7 +12010,7 @@ public class PuppeteerWindow extends Stage {
             }
             return true;
         } catch (Exception ex) {
-            showOverlayError(
+            errors.show(
                 PuppeteerErrorType.REGISTRATION,
                 "Registration Failed",
                 "Puppeteer could not register this timeline for runtime playback.",
@@ -12745,11 +12326,11 @@ public class PuppeteerWindow extends Stage {
 
     private boolean saveTimelineFile(String name, String jesCode) {
         if (projectRoot == null) {
-            showSaveError(name, "No project root is set. Open Puppeteer from a saved JVN project before registering.");
+            errors.showSaveFailed("timeline '" + name + "'", "No project root is set. Open Puppeteer from a saved JVN project before registering.");
             return false;
         }
         if (!PuppeteerVerification.isValidTimelineName(name)) {
-            showSaveError(name, "Timeline name is not safe to use as a .jes filename.");
+            errors.showSaveFailed("timeline '" + name + "'", "Timeline name is not safe to use as a .jes filename.");
             return false;
         }
         try {
@@ -12760,238 +12341,9 @@ public class PuppeteerWindow extends Stage {
             Files.writeString(file, jesCode);
             return true;
         } catch (IOException ex) {
-            showSaveError(name, ex.getMessage());
+            errors.showSaveFailed("timeline '" + name + "'", ex.getMessage());
             return false;
         }
-    }
-
-    private void showSaveError(String name, String detail) {
-        Platform.runLater(() -> showOverlayError(
-            PuppeteerErrorType.SAVE_IO,
-            "Save Failed",
-            "Could not save timeline '" + name + "' to disk.",
-            detail != null ? detail : "Unknown error",
-            null));
-    }
-
-    void showOverlayError(String title, String header, String detail) {
-        showOverlayError(classifyPuppeteerError(title, header, detail, null), title, header, detail, null);
-    }
-
-    void showOverlayError(PuppeteerErrorType type,
-                                  String title,
-                                  String header,
-                                  String detail,
-                                  Throwable cause) {
-        PuppeteerErrorType effectiveType = type == null
-            ? classifyPuppeteerError(title, header, detail, cause)
-            : type;
-        String normalizedTitle = title == null || title.isBlank() ? "Puppeteer Error" : title.trim();
-        String normalizedHeader = header == null || header.isBlank()
-            ? "Puppeteer could not complete this action."
-            : header.trim();
-        String normalizedDetail = firstNonBlank(detail, cause != null ? cause.getMessage() : "Unknown error").trim();
-        if (normalizedDetail.isBlank()) normalizedDetail = "Unknown error";
-        List<String> hints = overlayErrorHints(effectiveType, normalizedHeader, normalizedDetail);
-
-        VBox content = new VBox(10);
-        content.setFillWidth(true);
-        content.getChildren().addAll(
-            overlaySectionLabel("Type"),
-            overlayBodyLabel(effectiveType.label(), "#9eb8d8"),
-            overlaySectionLabel("What happened"),
-            overlayBodyLabel(normalizedHeader, "#d8d8d8"),
-            overlaySectionLabel("Details"),
-            overlayBodyLabel(normalizedDetail, "#e6a8b3"));
-        if (!hints.isEmpty()) {
-            content.getChildren().add(overlaySectionLabel("What you can try"));
-            for (String hint : hints) {
-                content.getChildren().add(overlayBodyLabel("- " + hint, "#b8b8b8"));
-            }
-        }
-
-        String report = overlayErrorReport(effectiveType, normalizedTitle, normalizedHeader, normalizedDetail, hints, cause);
-        overlayDialog.showDialog(
-            normalizedTitle,
-            "JVN could not complete this Puppeteer action.",
-            content,
-            ActionEditorDialogOverlay.ActionSpec.neutral("Copy Details", () -> EditorDialogs.copyToClipboard(report))
-                .closeOnAction(false),
-            ActionEditorDialogOverlay.ActionSpec.accent("Close", overlayDialog::hideOverlay)
-        );
-    }
-
-    private Label overlaySectionLabel(String text) {
-        Label label = new Label(text);
-        label.setStyle("-fx-text-fill: #f0f0f0; -fx-font-size: 11px; -fx-font-weight: bold;");
-        return label;
-    }
-
-    private Label overlayBodyLabel(String text, String color) {
-        Label label = new Label(text == null ? "" : text);
-        label.setWrapText(true);
-        label.setStyle("-fx-text-fill: " + (color == null ? "#b0b0b0" : color) + "; -fx-font-size: 11px;");
-        return label;
-    }
-
-    private List<String> overlayErrorHints(PuppeteerErrorType type, String header, String detail) {
-        LinkedHashSet<String> hints = new LinkedHashSet<>();
-        String haystack = ((header == null ? "" : header) + " " + (detail == null ? "" : detail))
-            .toLowerCase(Locale.ROOT);
-        switch (type == null ? PuppeteerErrorType.UNKNOWN : type) {
-            case VALIDATION -> hints.add("Correct the highlighted field or timeline diagnostic, then try again.");
-            case PROJECT_CONTEXT -> hints.add("Open Puppeteer from a project-backed scene or reopen the project in the editor.");
-            case CODE_PARSE -> hints.add("Check the edited JES timeline code for missing braces, missing quoted targets, or invalid values.");
-            case EXPORT -> hints.add("Open the code pane diagnostics and fix blocking export errors before copying or registering.");
-            case SAVE_IO -> hints.add("Confirm the project folder exists, is writable, and is not locked by another process.");
-            case REGISTRATION -> hints.add("Run Runtime Verification and fix errors before registering for VNS interop.");
-            case PREVIEW -> hints.add("Regenerate the code preview, then stage the code again once parser diagnostics are clear.");
-            case ASSET -> hints.add("Relink missing image or stage assets from inside the project folder.");
-            case AUDIO -> hints.add("Check the audio path, channel, and file format, then retry preview or registration.");
-            case CLIP -> hints.add("Verify the clip still matches the selected track and entity/property type.");
-            case CLIPBOARD -> hints.add("Try copying again after focusing the editor window.");
-            case TIMELINE -> hints.add("Check timeline duration, loop region bounds, and playhead position. Use Fit Duration if needed.");
-            case KEYFRAME -> hints.add("Verify keyframe times are non-negative and properly sorted. Use Timeline Diagnostics to locate conflicts.");
-            case PROPERTY -> hints.add("Confirm the property is supported for the selected entity type. Check value ranges in the Keyframe Editor.");
-            case ENTITY -> hints.add("Ensure the entity exists in the project and is visible in the Entities tab. Check spelling and case sensitivity.");
-            case CAMERA -> hints.add("Verify camera bounds are within the viewport. Check DOF values are non-negative and within valid ranges.");
-            case CUE -> hints.add("Confirm audio cue files exist and event cue payloads are valid. Check cue timing is within timeline duration.");
-            case INTERPOLATION -> hints.add("Verify easing curve control points are valid. Try resetting to LINEAR or a built-in easing preset.");
-            case IMPORT -> hints.add("Check the source file exists and has a valid format. Ensure you have read permissions on the file.");
-            case STATE -> hints.add("Try undoing recent changes or reopening Puppeteer. Check if the command stack is corrupted.");
-            case PLAYBACK -> hints.add("Verify the timeline has keyframes to play. Check if auto-key is enabled and try setting a keyframe first.");
-            case UNKNOWN -> hints.add("Review the selected timeline, track, and project context, then try again.");
-        }
-        if (haystack.contains("project root")) {
-            hints.add("Open Puppeteer from a project-backed scene or reopen the project in the editor.");
-        }
-        if (haystack.contains("save") || haystack.contains("disk") || haystack.contains("write")) {
-            hints.add("Confirm the destination folder exists and your account can write to it.");
-        }
-        if (haystack.contains("parse") || haystack.contains("code") || haystack.contains("syntax")) {
-            hints.add("Use the line-numbered diagnostics in the code pane to locate the bad action or property.");
-        }
-        if (haystack.contains("asset") || haystack.contains("image") || haystack.contains("missing")) {
-            hints.add("Verify referenced files exist relative to the project root.");
-        }
-        if (haystack.contains("audio")) {
-            hints.add("Use music, sound, or voice channels and keep audio assets under the project folder.");
-        }
-        if (haystack.contains("timeline name") || haystack.contains("filename")) {
-            hints.add("Use a portable name like hero_intro_01 with no spaces or path separators.");
-        }
-        if (haystack.contains("loop") || haystack.contains("in") || haystack.contains("out")) {
-            hints.add("Ensure loop IN is before loop OUT and both are within the timeline duration.");
-        }
-        if (haystack.contains("duration") && haystack.contains("negative")) {
-            hints.add("Timeline duration must be a positive number. Use Fit Duration to auto-adjust based on keyframes.");
-        }
-        if (haystack.contains("snap") || haystack.contains("grid")) {
-            hints.add("Adjust the snap step value or disable snapping if you need finer time resolution.");
-        }
-        if (hints.isEmpty()) {
-            hints.add("Review the selected timeline, track, and project context, then try again.");
-        }
-        hints.add("Copy the details if you need to report the issue.");
-        return new ArrayList<>(hints);
-    }
-
-    private String overlayErrorReport(PuppeteerErrorType type,
-                                      String title,
-                                      String header,
-                                      String detail,
-                                      List<String> hints,
-                                      Throwable cause) {
-        StringBuilder report = new StringBuilder();
-        report.append("Title: ").append(title).append('\n');
-        report.append("Type: ").append(type == null ? PuppeteerErrorType.UNKNOWN.label() : type.label()).append('\n');
-        report.append("Summary: ").append(header).append('\n');
-        report.append("Details: ").append(detail).append('\n');
-        if (hints != null && !hints.isEmpty()) {
-            report.append('\n').append("Suggested next steps:").append('\n');
-            for (String hint : hints) {
-                report.append("- ").append(hint).append('\n');
-            }
-        }
-        if (cause != null) {
-            report.append('\n').append("Stack trace:").append('\n');
-            StringWriter stack = new StringWriter();
-            cause.printStackTrace(new PrintWriter(stack));
-            report.append(stack.toString().stripTrailing());
-        }
-        return report.toString().stripTrailing();
-    }
-
-    private PuppeteerErrorType classifyPuppeteerError(String title, String header, String detail, Throwable cause) {
-        String haystack = ((title == null ? "" : title) + " "
-            + (header == null ? "" : header) + " "
-            + (detail == null ? "" : detail) + " "
-            + (cause == null || cause.getMessage() == null ? "" : cause.getMessage()))
-            .toLowerCase(Locale.ROOT);
-        if (haystack.contains("duration") || haystack.contains("timeline name") || haystack.contains("validation")) {
-            return PuppeteerErrorType.VALIDATION;
-        }
-        if (haystack.contains("project root") || haystack.contains("project-backed")) {
-            return PuppeteerErrorType.PROJECT_CONTEXT;
-        }
-        if (haystack.contains("parse") || haystack.contains("syntax") || haystack.contains("code")) {
-            return PuppeteerErrorType.CODE_PARSE;
-        }
-        if (haystack.contains("export") || haystack.contains("generate")) {
-            return PuppeteerErrorType.EXPORT;
-        }
-        if (haystack.contains("save") || haystack.contains("disk") || haystack.contains("write")) {
-            return PuppeteerErrorType.SAVE_IO;
-        }
-        if (haystack.contains("register") || haystack.contains("runtime")) {
-            return PuppeteerErrorType.REGISTRATION;
-        }
-        if (haystack.contains("preview")) {
-            return PuppeteerErrorType.PREVIEW;
-        }
-        if (haystack.contains("asset") || haystack.contains("image") || haystack.contains("missing")) {
-            return PuppeteerErrorType.ASSET;
-        }
-        if (haystack.contains("audio") || haystack.contains("media")) {
-            return PuppeteerErrorType.AUDIO;
-        }
-        if (haystack.contains("clip")) {
-            return PuppeteerErrorType.CLIP;
-        }
-        if (haystack.contains("clipboard") || haystack.contains("copy")) {
-            return PuppeteerErrorType.CLIPBOARD;
-        }
-        if (haystack.contains("timeline") || haystack.contains("loop") || haystack.contains("playhead")) {
-            return PuppeteerErrorType.TIMELINE;
-        }
-        if (haystack.contains("keyframe") || haystack.contains("key") || haystack.contains("kf")) {
-            return PuppeteerErrorType.KEYFRAME;
-        }
-        if (haystack.contains("property") || haystack.contains("prop") || haystack.contains("channel")) {
-            return PuppeteerErrorType.PROPERTY;
-        }
-        if (haystack.contains("entity") || haystack.contains("track") || haystack.contains("sprite") || haystack.contains("character")) {
-            return PuppeteerErrorType.ENTITY;
-        }
-        if (haystack.contains("camera") || haystack.contains("dof") || haystack.contains("zoom") || haystack.contains("pan")) {
-            return PuppeteerErrorType.CAMERA;
-        }
-        if (haystack.contains("cue") || haystack.contains("event") || haystack.contains("marker")) {
-            return PuppeteerErrorType.CUE;
-        }
-        if (haystack.contains("easing") || haystack.contains("interpol") || haystack.contains("curve") || haystack.contains("bezier")) {
-            return PuppeteerErrorType.INTERPOLATION;
-        }
-        if (haystack.contains("import") || haystack.contains("load") || haystack.contains("read")) {
-            return PuppeteerErrorType.IMPORT;
-        }
-        if (haystack.contains("state") || haystack.contains("undo") || haystack.contains("redo") || haystack.contains("command")) {
-            return PuppeteerErrorType.STATE;
-        }
-        if (haystack.contains("playback") || haystack.contains("play") || haystack.contains("pause") || haystack.contains("stop")) {
-            return PuppeteerErrorType.PLAYBACK;
-        }
-        return PuppeteerErrorType.UNKNOWN;
     }
 
     void showClipboardHistoryPopup() {
@@ -13266,7 +12618,7 @@ public class PuppeteerWindow extends Stage {
             setDirty(dirty);
             refreshExportPreview();
         } catch (Exception ex) {
-            Platform.runLater(() -> showOverlayError(
+            Platform.runLater(() -> errors.show(
                 PuppeteerErrorType.CODE_PARSE,
                 "Preview Failed",
                 "Could not parse the edited code.",

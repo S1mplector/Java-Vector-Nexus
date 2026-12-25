@@ -21,6 +21,8 @@ Puppeteer provides a mature timeline workspace for:
 | Area | Source |
 |------|--------|
 | Main window and workspace orchestration | `PuppeteerWindow.java` |
+| Saved clips | `AnimationClipLibrary.java`, `PuppeteerClipDialogs.java` |
+| Error messages | `PuppeteerErrorDialog.java`, `PuppeteerErrorType.java` |
 | Project data model | `AnimationProject.java` |
 | Timeline canvas and keyframe interaction | `TimelinePanel.java` |
 | Preview canvas and scene manipulation | `AnimationPreview.java` |
