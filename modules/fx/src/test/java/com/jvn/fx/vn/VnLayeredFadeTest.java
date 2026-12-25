@@ -31,14 +31,19 @@ class VnLayeredFadeTest {
   private static final int WIDTH = 160;
   private static final int HEIGHT = 90;
   private static final int HAT = 0xffffff00;
+  private static final int RED = 0xffcc0000;
+  private static final int EYES = 0xff00ffff;
 
   @TempDir Path root;
 
   @BeforeEach
   void writePictures() throws Exception {
     picture("body.png", 0xff228822, 60, 30, 100, 90);
-    picture("mouth_a.png", 0xffcc0000, 70, 40, 90, 50);
+    picture("mouth_a.png", RED, 70, 40, 90, 50);
     picture("mouth_b.png", 0xff0000cc, 70, 40, 90, 50);
+    picture("eyes_4.png", EYES, 62, 54, 72, 60);
+    picture("eyes_5.png", EYES, 75, 54, 85, 60);
+    picture("eyes_6.png", EYES, 88, 54, 98, 60);
     picture("hat.png", HAT, 60, 20, 100, 46);
   }
 
@@ -79,6 +84,49 @@ class VnLayeredFadeTest {
     assertNotEquals(HAT, hidden[43 * WIDTH + 80]);
   }
 
+  @Test
+  void singleLayerMovementAddsToTheMovementOfTheWholeCharacter() throws Exception {
+    // The mouth is moved out from under the hat, and the character 25 pixels to the right.
+    int movedMouth = 75 * WIDTH + 80 + 25;
+    for (boolean running : new boolean[] {false, true}) {
+      BiConsumer<VnState, VnCharacterSceneAccessor> timeline = (state, scene) -> {
+        ((Entity2D) scene.findEntity("hero_mouth_a")).setPosition(0, 30);
+        if (running) {
+          ((Entity2D) scene.findEntity("hero")).setPosition(25, 0);
+        } else {
+          state.recordTimelineDisplacement("hero", 25, 0, true, false);
+        }
+      };
+      assertEquals(RED, draw(false, 0, timeline)[movedMouth]);
+      assertEquals(outline(draw(false, 0, timeline)), outline(draw(true, 500, timeline)));
+    }
+  }
+
+  @Test
+  void layerMovementIsNotCountedTwiceWithoutDeclaredLayers() throws Exception {
+    // This is what the game records when a timeline moves a layer of such a character.
+    int[] pixels = draw(false, 0, (state, scene) -> {
+      ((Entity2D) scene.findEntity("plain_mouth_a")).setPosition(0, 30);
+      state.recordTimelineDisplacement("plain", 0, 30, false, true);
+      state.showCharacter(CharacterPosition.CENTER, "plain", "neutral");
+    });
+    assertEquals(RED, pixels[75 * WIDTH + 80]);
+    assertEquals(HAT, pixels[30 * WIDTH + 80]);
+  }
+
+  @Test
+  void eyesKeepLookingDuringTheFade() throws Exception {
+    BiConsumer<VnState, VnCharacterSceneAccessor> look = (state, scene) -> state.setEyeFocusRequest(
+        new VnState.EyeFocusRequest("hero", "neutral", null, 0.0, 23.0, 0, 1.0, 0.05));
+    int leftEye = 57 * WIDTH + 66;
+    int middleEye = 57 * WIDTH + 80;
+    for (int[] pixels : List.of(draw(false, 0, look), draw(true, 0, look), draw(true, 500, look))) {
+      assertEquals(EYES, pixels[leftEye]);
+      assertNotEquals(EYES, pixels[middleEye]);
+    }
+    assertEquals(EYES, draw(true, 500)[middleEye]);
+  }
+
   /** The left, top, right and bottom of what is drawn, ignoring faint smoothed edges. */
   private static List<Integer> outline(int[] pixels) {
     int left = WIDTH;
@@ -104,8 +152,14 @@ class VnLayeredFadeTest {
     VnScenario scenario = new VnScenarioBuilder("fade")
         .addCharacter(VnCharacter.builder("hero").displayName("Hero")
             .addLayer("mouth_a", "mouth_a.png").addLayer("mouth_b", "mouth_b.png")
-            .addExpression("neutral", "body.png|mouth_a.png|hat.png", List.of("body", "mouth_a", "hat"))
-            .addExpression("happy", "body.png|mouth_b.png|hat.png", List.of("body", "mouth_b", "hat"))
+            .addLayer("eyes_4", "eyes_4.png").addLayer("eyes_5", "eyes_5.png").addLayer("eyes_6", "eyes_6.png")
+            .addExpression("neutral", "body.png|mouth_a.png|eyes_5.png|hat.png",
+                List.of("body", "mouth_a", "eyes_5", "hat"))
+            .addExpression("happy", "body.png|mouth_b.png|eyes_5.png|hat.png",
+                List.of("body", "mouth_b", "eyes_5", "hat"))
+            .build())
+        .addCharacter(VnCharacter.builder("plain").displayName("Plain")
+            .addExpression("neutral", "body.png|mouth_a.png|hat.png")
             .build())
         .build();
     VnState state = new VnState();
