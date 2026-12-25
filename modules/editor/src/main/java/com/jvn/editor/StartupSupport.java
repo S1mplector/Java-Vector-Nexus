@@ -55,12 +55,4 @@ public final class StartupSupport {
     String msg = detail == null ? "" : detail.trim();
     return "[" + time + "] [" + lv + "] " + cat + " - " + msg;
   }
-
-  static void startupSleep(long millis) {
-    try {
-      Thread.sleep(Math.max(0L, millis));
-    } catch (InterruptedException ex) {
-      Thread.currentThread().interrupt();
-    }
-  }
 }

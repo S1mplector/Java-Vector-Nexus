@@ -4,7 +4,6 @@ import static com.jvn.editor.StartupSupport.readGradleWrapperVersion;
 import static com.jvn.editor.StartupSupport.normalizeRuntimeScriptPath;
 import static com.jvn.editor.StartupSupport.quoteCliArg;
 import static com.jvn.editor.StartupSupport.startupLogLine;
-import static com.jvn.editor.StartupSupport.startupSleep;
 import static com.jvn.fx.LinuxWindowState.applyLinuxDefaultWindowState;
 
 import java.io.BufferedReader;
@@ -309,7 +308,6 @@ public class EditorApp extends Application {
       ".settings", ".project", ".properties", ".md", ".json",
       ".yaml", ".yml", ".toml", ".ini", ".cfg", ".xml", ".csv", ".tsv"
   };
-  private static final long STARTUP_STEP_DELAY_MS = StartupSplashOverlay.minimumStepMillis(16);
   private static final boolean STRICT_STARTUP_GRADLE_CHECK =
       Boolean.getBoolean("jvn.editor.strictStartupGradleCheck");
   private static final Pattern STARTUP_PROCESS_NOISE = Pattern.compile(
@@ -946,7 +944,7 @@ public class EditorApp extends Application {
   private void launchStartupSequence(Stage primaryStage,
                                      StartupSplashOverlay splash,
                                      boolean clearLogs) {
-    splash.prepareForChecks(clearLogs, 16);
+    splash.prepareForChecks(clearLogs);
     splash.setProgress(0.0);
     splash.setStatus("Running startup health checks...");
     splash.appendLog(startupLogLine("INFO", "Bootstrap",
@@ -1030,14 +1028,14 @@ public class EditorApp extends Application {
         }
         logSplash(splash, "OK", "Workspace", workspace.getAbsolutePath());
         updateMessage("Workspace root resolved");
-        advance(++step, totalChecks);
+        updateProgress(++step, totalChecks);
 
         Path stateDir = workspace.toPath().resolve(".jvn");
         StartupSplashOverlay.reportToHub("Checking access to the workspace state directory");
         ensureWritableStateDir(stateDir);
         logSplash(splash, "OK", "State", "Writable state path: " + stateDir.toAbsolutePath());
         updateMessage("State directory writable");
-        advance(++step, totalChecks);
+        updateProgress(++step, totalChecks);
 
         StartupSplashOverlay.reportToHub("Checking the JDK compiler and runtime version");
         int requiredJava = readRequiredJavaVersion(workspace.toPath());
@@ -1063,13 +1061,13 @@ public class EditorApp extends Application {
             "Java " + System.getProperty("java.version", "unknown")
                 + " at " + System.getProperty("java.home", "<unknown>"));
         updateMessage("JDK toolchain verified");
-        advance(++step, totalChecks);
+        updateProgress(++step, totalChecks);
 
         StartupSplashOverlay.reportToHub("Reading the JavaFX runtime version");
         String fxVersion = System.getProperty("javafx.version", "unknown");
         logSplash(splash, "OK", "Runtime", "JavaFX " + fxVersion);
         updateMessage("JavaFX runtime verified");
-        advance(++step, totalChecks);
+        updateProgress(++step, totalChecks);
 
         StartupSplashOverlay.reportToHub("Finding the Gradle wrapper and its configuration");
         Path gradlew = workspace.toPath().resolve(isWindowsOs() ? "gradlew.bat" : "gradlew");
@@ -1092,7 +1090,7 @@ public class EditorApp extends Application {
           logSplash(splash, "OK", "Gradle", "Wrapper ready (Gradle " + readGradleWrapperVersion(wrapperProps) + ")");
         }
         updateMessage("Gradle wrapper located");
-        advance(++step, totalChecks);
+        updateProgress(++step, totalChecks);
 
         if (STRICT_STARTUP_GRADLE_CHECK) {
           updateMessage("Checking Gradle environment");
@@ -1109,22 +1107,22 @@ public class EditorApp extends Application {
               "Wrapper process check skipped; set -Djvn.editor.strictStartupGradleCheck=true to enable it.");
           updateMessage("Gradle wrapper process check skipped");
         }
-        advance(++step, totalChecks);
+        updateProgress(++step, totalChecks);
 
         StartupSplashOverlay.reportToHub("Checking Git and its user configuration");
         collectGitSetupIssues(workspace, splash, setupIssues);
         updateMessage("Git setup checked");
-        advance(++step, totalChecks);
+        updateProgress(++step, totalChecks);
 
         StartupSplashOverlay.reportToHub("Checking the GitHub CLI connection");
         collectGitHubSetupIssues(workspace, splash, setupIssues);
         updateMessage("GitHub setup checked");
-        advance(++step, totalChecks);
+        updateProgress(++step, totalChecks);
 
         updateMessage("Checking available resources...");
         logSplash(splash, "INFO", "Tests", "Full repository test suite not run during splash launch.");
         updateMessage("Checking storage and memory...");
-        advance(++step, totalChecks);
+        updateProgress(++step, totalChecks);
 
         StartupSplashOverlay.reportToHub("Checking available workspace storage");
         File diskRoot = workspace;
@@ -1134,14 +1132,14 @@ public class EditorApp extends Application {
         logSplash(splash, diskOk ? "OK" : "WARN", "Storage",
             String.format(Locale.ROOT, "Free disk %.2f GB at %s", freeGb, diskRoot.getAbsolutePath()));
         updateMessage("Storage check complete");
-        advance(++step, totalChecks);
+        updateProgress(++step, totalChecks);
 
         StartupSplashOverlay.reportToHub("Checking available Java heap");
         long maxHeapMb = Runtime.getRuntime().maxMemory() / (1024L * 1024L);
         boolean heapOk = maxHeapMb >= 768L;
         logSplash(splash, heapOk ? "OK" : "WARN", "Memory", "Max heap " + maxHeapMb + " MB");
         updateMessage("Memory check complete");
-        advance(++step, totalChecks);
+        updateProgress(++step, totalChecks);
 
         StartupSplashOverlay.reportToHub("Checking the selected project directory");
         boolean projectOk = projectRoot == null || projectRoot.isDirectory();
@@ -1150,18 +1148,11 @@ public class EditorApp extends Application {
                 ? "No project selected yet"
                 : (projectOk ? projectRoot.getAbsolutePath() : "Missing project path: " + projectRoot.getAbsolutePath()));
         updateMessage("Startup health checks complete");
-        advance(++step, totalChecks);
+        updateProgress(++step, totalChecks);
 
         logSplash(splash, "INFO", "Bootstrap", "Health checks complete");
         startupSetupIssues = EditorWorkspaceHubView.SetupIssue.copyOf(setupIssues);
         return null;
-      }
-
-      private void advance(int currentStep, int totalChecks) {
-        updateProgress(currentStep, totalChecks);
-        if (!isCancelled()) {
-          startupSleep(STARTUP_STEP_DELAY_MS);
-        }
       }
     };
   }

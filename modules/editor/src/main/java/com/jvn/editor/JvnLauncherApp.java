@@ -4,7 +4,6 @@ import static com.jvn.editor.StartupSupport.readGradleWrapperVersion;
 import static com.jvn.editor.StartupSupport.normalizeRuntimeScriptPath;
 import static com.jvn.editor.StartupSupport.quoteCliArg;
 import static com.jvn.editor.StartupSupport.startupLogLine;
-import static com.jvn.editor.StartupSupport.startupSleep;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -68,7 +67,6 @@ public class JvnLauncherApp extends Application {
   private static final String EDITOR_OPEN_PROJECT_PROPERTY = "jvn.editor.openProject";
   private static final String EDITOR_OPEN_FILE_PROPERTY = "jvn.editor.openFile";
   private static final String LAUNCHER_START_PROJECT_PROPERTY = "jvn.launcher.project";
-  private static final long STARTUP_STEP_DELAY_MS = StartupSplashOverlay.minimumStepMillis(8);
   private static final DateTimeFormatter PROCESS_LOG_TIME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
   private static final boolean DEVELOPER_MODE = Boolean.getBoolean("jvn.launcher.developerMode");
 
@@ -110,7 +108,7 @@ public class JvnLauncherApp extends Application {
   private void launchStartupSequence(Stage stage,
                                      StartupSplashOverlay splash,
                                      boolean clearLogs) {
-    splash.prepareForChecks(clearLogs, 8);
+    splash.prepareForChecks(clearLogs);
     splash.setSubtitle("Loading launcher environment");
     splash.setStatus("Preparing launcher workspace...");
     splash.setProgress(0.0);
@@ -195,14 +193,14 @@ public class JvnLauncherApp extends Application {
         }
         logSplash(splash, "OK", "Workspace", workspace.getAbsolutePath());
         updateMessage("Workspace root resolved");
-        advance(++step, totalChecks);
+        updateProgress(++step, totalChecks);
 
         logSplash(splash, "OK", "Runtime",
             "Java " + System.getProperty("java.version", "unknown")
                 + " at " + System.getProperty("java.home", "<unknown>"));
         logSplash(splash, "OK", "Runtime", "JavaFX " + System.getProperty("javafx.version", "unknown"));
         updateMessage("Java runtime verified");
-        advance(++step, totalChecks);
+        updateProgress(++step, totalChecks);
 
         StartupSplashOverlay.reportToHub("Finding the Gradle wrapper and its configuration");
         Path gradlew = workspace.toPath().resolve(isWindowsOs() ? "gradlew.bat" : "gradlew");
@@ -216,7 +214,7 @@ public class JvnLauncherApp extends Application {
           logSplash(splash, "OK", "Gradle", "Wrapper ready (Gradle " + readGradleWrapperVersion(wrapperProps) + ")");
         }
         updateMessage("Gradle tooling checked");
-        advance(++step, totalChecks);
+        updateProgress(++step, totalChecks);
 
         StartupSplashOverlay.reportToHub("Restoring the selected project");
         File startupProject = resolveStartupProject();
@@ -225,19 +223,12 @@ public class JvnLauncherApp extends Application {
                 ? "Startup project selected: " + startupProject.getAbsolutePath()
                 : "No startup project provided");
         updateMessage("Project selection restored");
-        advance(++step, totalChecks);
+        updateProgress(++step, totalChecks);
 
         logSplash(splash, "INFO", "Bootstrap", "Launcher checks complete");
         updateMessage("Launching JVN Launcher");
-        advance(++step, totalChecks);
+        updateProgress(++step, totalChecks);
         return workspace;
-      }
-
-      private void advance(int currentStep, int totalChecks) {
-        updateProgress(currentStep, totalChecks);
-        if (!isCancelled()) {
-          startupSleep(STARTUP_STEP_DELAY_MS);
-        }
       }
     };
   }
