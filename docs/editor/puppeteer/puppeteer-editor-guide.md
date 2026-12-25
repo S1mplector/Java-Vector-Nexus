@@ -854,10 +854,10 @@ The cue list is sorted on the project model and each saved cue immediately updat
 
 ### Where Path Overrides Apply
 
-A path override changes the image of a sprite in a JES scene whose name is the cue's `target`. In a VNS
-story, the game shows the character's named expression and ignores the path. The preview does the same for
-layered characters, but still shows the override for a character drawn from a single image. To show a
-different image in a story, declare it as another expression of the character.
+Path overrides only apply to JES scenes, where they change the image of the sprite whose name is the cue's
+`target`. In a VNS story, the game shows the named expression or background and ignores the path. The preview
+does the same when Puppeteer is opened from a story. To show a different image in a story, declare it as
+another expression of the character or another background.
 
 ### Extra Payload
 

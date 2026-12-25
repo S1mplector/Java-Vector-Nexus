@@ -156,13 +156,13 @@ final class PuppeteerEventCueDialog {
             switch (preset) {
                 case "expression" -> {
                     lblValue.setText("Expression");
-                    lblPath.setText("Path Override");
+                    lblPath.setText("Path Override (JES only)");
                     lblPosition.setText("Position");
                     lblTypeHint.setText("Swap a character or sprite to another expression at an exact frame.");
                 }
                 case "show" -> {
                     lblValue.setText("Expression");
-                    lblPath.setText("Path Override");
+                    lblPath.setText("Path Override (JES only)");
                     lblPosition.setText("Position");
                     lblTypeHint.setText("Reveal an existing entity or character, optionally swapping its image or slot.");
                 }
@@ -174,13 +174,13 @@ final class PuppeteerEventCueDialog {
                 }
                 case "replace" -> {
                     lblValue.setText("Expression");
-                    lblPath.setText("Replacement Path");
+                    lblPath.setText("Replacement Path (JES only)");
                     lblPosition.setText("Position");
                     lblTypeHint.setText("Replace the current sprite path or expression mid-sequence.");
                 }
                 case "scene" -> {
                     lblValue.setText("Scene / BG Id");
-                    lblPath.setText("Background Path");
+                    lblPath.setText("Background Path (JES only)");
                     lblPosition.setText("Position");
                     lblTypeHint.setText("Trigger a background or cutaway change without leaving the timeline.");
                 }
