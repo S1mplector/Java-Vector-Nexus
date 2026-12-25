@@ -39,6 +39,11 @@ public final class AsyncAudioService implements AudioFacade {
   @Override public void setProjectRoot(File root) { submit(() -> backend.setProjectRoot(root)); }
   @Override public void playBgm(String path, boolean loop) { submit(() -> backend.playBgm(path, loop)); }
   @Override public void ensureBgmPlaying(String path, boolean loop) { submit(() -> backend.ensureBgmPlaying(path, loop)); }
+  @Override public void playBgm(String path, boolean loop, float volume) { submit(() -> backend.playBgm(path, loop, volume)); }
+  @Override public void ensureBgmPlaying(String path, boolean loop, float volume) { submit(() -> backend.ensureBgmPlaying(path, loop, volume)); }
+  @Override public void crossfadeBgm(String path, long ms, boolean loop, float volume) { submit(() -> backend.crossfadeBgm(path, ms, loop, volume)); }
+  @Override public void playSfx(String path, float volume) { submit(() -> backend.playSfx(path, volume)); }
+  @Override public void playVoice(String path, float volume) { submit(() -> backend.playVoice(path, volume)); }
   @Override public void stopBgm() { submit(backend::stopBgm); }
   @Override public void playSfx(String path) { submit(() -> backend.playSfx(path)); }
   @Override public void playVoice(String path) { submit(() -> backend.playVoice(path)); }

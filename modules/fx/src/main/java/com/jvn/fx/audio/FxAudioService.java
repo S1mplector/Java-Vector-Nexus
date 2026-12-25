@@ -5,6 +5,7 @@ import com.jvn.core.audio.AudioCapabilities;
 import com.jvn.core.audio.AudioChannel;
 import com.jvn.core.audio.AudioFacade;
 import com.jvn.core.audio.AudioListener;
+import com.jvn.core.audio.AudioMix;
 import com.jvn.core.audio.AudioSnapshot;
 import com.jvn.core.audio.AudioStateTracker;
 import javafx.animation.KeyFrame;
@@ -20,9 +21,11 @@ import org.slf4j.LoggerFactory;
 import java.io.File;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public class FxAudioService implements AudioFacade {
   private static final int MAX_SFX_PLAYERS = 32;
@@ -34,8 +37,12 @@ public class FxAudioService implements AudioFacade {
   private Timeline bgmCrossfadeTimeline;
   private Timeline bgmFadeTimeline;
   private double bgmCrossfadeProgress;
+  /** The volume of the current track and of the one fading in, on top of the player's settings. */
+  private double bgmTrackVolume = 1.0;
+  private double crossfadeTrackVolume = 1.0;
   private final List<MediaPlayer> sfxPlayers = new ArrayList<>();
   private final List<MediaPlayer> voicePlayers = new ArrayList<>();
+  private final Map<MediaPlayer, Double> clipVolumes = new IdentityHashMap<>();
   private final AudioStateTracker state = new AudioStateTracker("javafx", AudioCapabilities.full(true));
   private volatile boolean closed;
   private File projectRoot;
@@ -59,7 +66,17 @@ public class FxAudioService implements AudioFacade {
 
   @Override
   public void playBgm(String trackId, boolean loop) {
-    runOnFxThread(() -> playBgmFx(trackId, loop));
+    playBgm(trackId, loop, 1f);
+  }
+
+  @Override
+  public void playBgm(String trackId, boolean loop, float volume) {
+    runOnFxThread(() -> playBgmFx(trackId, loop, AudioMix.clamp(volume)));
+  }
+
+  @Override
+  public void ensureBgmPlaying(String trackId, boolean loop, float volume) {
+    runOnFxThread(() -> AudioFacade.super.ensureBgmPlaying(trackId, loop, volume));
   }
 
   @Override
@@ -83,12 +100,22 @@ public class FxAudioService implements AudioFacade {
 
   @Override
   public void playSfx(String sfxId) {
-    runOnFxThread(() -> playClipFx(sfxId, state.mix().effective(AudioChannel.SFX), sfxPlayers, AudioChannel.SFX));
+    playSfx(sfxId, 1f);
+  }
+
+  @Override
+  public void playSfx(String sfxId, float volume) {
+    runOnFxThread(() -> playClipFx(sfxId, AudioMix.clamp(volume), sfxPlayers, AudioChannel.SFX));
   }
 
   @Override
   public void playVoice(String voiceId) {
-    runOnFxThread(() -> playClipFx(voiceId, state.mix().effective(AudioChannel.VOICE), voicePlayers, AudioChannel.VOICE));
+    playVoice(voiceId, 1f);
+  }
+
+  @Override
+  public void playVoice(String voiceId, float volume) {
+    runOnFxThread(() -> playClipFx(voiceId, AudioMix.clamp(volume), voicePlayers, AudioChannel.VOICE));
   }
 
   @Override
@@ -212,7 +239,12 @@ public class FxAudioService implements AudioFacade {
 
   @Override
   public void crossfadeBgm(String trackId, long ms, boolean loop) {
-    runOnFxThread(() -> crossfadeBgmFx(trackId, ms, loop));
+    crossfadeBgm(trackId, ms, loop, 1f);
+  }
+
+  @Override
+  public void crossfadeBgm(String trackId, long ms, boolean loop, float volume) {
+    runOnFxThread(() -> crossfadeBgmFx(trackId, ms, loop, AudioMix.clamp(volume)));
   }
 
   @Override
@@ -220,15 +252,19 @@ public class FxAudioService implements AudioFacade {
     runOnFxThread(() -> fadeOutBgmFx(ms));
   }
 
-  private void playBgmFx(String trackId, boolean loop) {
+  private void playBgmFx(String trackId, boolean loop, double volume) {
     cancelCrossfadeFx();
     cancelFadeOutFx();
     state.loading(trackId, loop);
-    MediaPlayer next = createPlayer(trackId, loop, state.mix().effective(AudioChannel.BGM), true, AudioChannel.BGM);
-    if (next == null) return;
+    MediaPlayer next = createPlayer(trackId, loop, state.mix().effective(AudioChannel.BGM) * volume, true, AudioChannel.BGM);
+    if (next == null) {
+      applyBgmVolumesFx(); // a crossfade stopped halfway left the current track quieter
+      return;
+    }
 
     stopPlayer(bgmPlayer);
     bgmPlayer = next;
+    bgmTrackVolume = volume;
     resetSpectrumData();
     next.play();
     state.started(AudioChannel.BGM, trackId);
@@ -243,13 +279,13 @@ public class FxAudioService implements AudioFacade {
     state.stopped(AudioChannel.BGM, "");
   }
 
-  private void playClipFx(String trackId, double volume, List<MediaPlayer> players, AudioChannel channel) {
+  private void playClipFx(String trackId, double clipVolume, List<MediaPlayer> players, AudioChannel channel) {
     cleanupStoppedPlayers(players);
     int limit = channel == AudioChannel.VOICE ? MAX_VOICE_PLAYERS : MAX_SFX_PLAYERS;
     while (players.size() >= limit) {
       stopPlayer(players.remove(0));
     }
-    MediaPlayer player = createPlayer(trackId, false, volume, false, channel);
+    MediaPlayer player = createPlayer(trackId, false, state.mix().effective(channel) * clipVolume, false, channel);
     if (player == null) return;
 
     player.setOnEndOfMedia(() -> {
@@ -258,18 +294,19 @@ public class FxAudioService implements AudioFacade {
       state.completed(channel, trackId);
     });
     players.add(player);
+    clipVolumes.put(player, clipVolume);
     player.play();
     state.started(channel, trackId);
   }
 
-  private void crossfadeBgmFx(String trackId, long ms, boolean loop) {
+  private void crossfadeBgmFx(String trackId, long ms, boolean loop, double volume) {
     cancelCrossfadeFx();
 
     cancelFadeOutFx();
     state.loading(trackId, loop);
     MediaPlayer next = createPlayer(trackId, loop, 0.0, true, AudioChannel.BGM);
     if (next == null) {
-      playBgmFx(trackId, loop);
+      playBgmFx(trackId, loop, volume);
       return;
     }
 
@@ -278,7 +315,8 @@ public class FxAudioService implements AudioFacade {
       stopPlayer(previous);
       bgmPlayer = next;
       bgmCrossfadeProgress = 1.0;
-      next.setVolume(state.mix().effective(AudioChannel.BGM));
+      bgmTrackVolume = volume;
+      next.setVolume(state.mix().effective(AudioChannel.BGM) * volume);
       next.play();
       state.started(AudioChannel.BGM, trackId);
       return;
@@ -290,6 +328,7 @@ public class FxAudioService implements AudioFacade {
 
     next.play();
     crossfadePlayer = next;
+    crossfadeTrackVolume = volume;
     bgmCrossfadeProgress = 0.0;
 
     KeyFrame tick = new KeyFrame(Duration.millis(33), event ->
@@ -315,9 +354,7 @@ public class FxAudioService implements AudioFacade {
     double progress = Math.min(1.0, Math.max(0.0, (System.nanoTime() - startedAtNanos) / 1_000_000.0 / durationMs));
     bgmCrossfadeProgress = progress;
 
-    double targetVolume = state.mix().effective(AudioChannel.BGM);
-    safeSetVolume(previous, targetVolume * (1.0 - progress));
-    safeSetVolume(next, targetVolume * progress);
+    applyBgmVolumesFx();
 
     if (progress >= 1.0) {
       timeline.stop();
@@ -326,7 +363,8 @@ public class FxAudioService implements AudioFacade {
       crossfadePlayer = null;
       bgmCrossfadeTimeline = null;
       bgmCrossfadeProgress = 1.0;
-      safeSetVolume(next, targetVolume);
+      bgmTrackVolume = crossfadeTrackVolume;
+      applyBgmVolumesFx();
       state.started(AudioChannel.BGM, "");
     }
   }
@@ -447,11 +485,11 @@ public class FxAudioService implements AudioFacade {
   private void applyBgmVolumesFx() {
     double target = state.mix().effective(AudioChannel.BGM);
     if (crossfadePlayer != null && bgmCrossfadeTimeline != null) {
-      safeSetVolume(bgmPlayer, target * (1.0 - bgmCrossfadeProgress));
-      safeSetVolume(crossfadePlayer, target * bgmCrossfadeProgress);
+      safeSetVolume(bgmPlayer, target * bgmTrackVolume * (1.0 - bgmCrossfadeProgress));
+      safeSetVolume(crossfadePlayer, target * crossfadeTrackVolume * bgmCrossfadeProgress);
       return;
     }
-    safeSetVolume(bgmPlayer, target);
+    safeSetVolume(bgmPlayer, target * bgmTrackVolume);
   }
 
   private void applyAllVolumesFx() {
@@ -462,12 +500,13 @@ public class FxAudioService implements AudioFacade {
 
   private void applyVolumeFx(List<MediaPlayer> players, double volume) {
     for (MediaPlayer player : new ArrayList<>(players)) {
-      safeSetVolume(player, volume);
+      safeSetVolume(player, volume * clipVolumes.getOrDefault(player, 1.0));
     }
   }
 
   private void stopPlayer(MediaPlayer player) {
     if (player == null) return;
+    clipVolumes.remove(player);
     try {
       player.stop();
     } catch (Exception e) {
