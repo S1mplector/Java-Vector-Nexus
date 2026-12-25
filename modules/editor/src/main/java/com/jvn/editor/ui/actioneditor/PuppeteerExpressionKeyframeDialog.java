@@ -21,20 +21,6 @@ import org.jspecify.annotations.Nullable;
 
 /** The dialog that changes a character's expression at a point on the timeline. */
 final class PuppeteerExpressionKeyframeDialog {
-    /** The characters and expressions known to the project. */
-    interface ExpressionCatalog extends PuppeteerEventCueDialog.ExpressionDetails {
-        List<String> targets();
-
-        List<String> expressions(String target);
-
-        String preferredExpression(String target);
-
-        List<ExpressionLayerSpec> layers(String target, String expression);
-
-        /** Returns the expression's image, or an empty string when there is none. */
-        String path(String target, String expression);
-    }
-
     private final ActionEditorDialogOverlay overlay;
 
     PuppeteerExpressionKeyframeDialog(ActionEditorDialogOverlay overlay) {
@@ -44,24 +30,25 @@ final class PuppeteerExpressionKeyframeDialog {
     /** Asks for an expression and its time. {@code onAdded} receives the character and the expression. */
     void show(AnimationProject project,
               String initialTarget,
+              List<String> targets,
               @Nullable String presetExpression,
-              ExpressionCatalog catalog,
+              PuppeteerExpressionLookup lookup,
               BiConsumer<String, String> onAdded) {
         ComboBox<String> cbTarget = new ComboBox<>();
         cbTarget.setEditable(true);
         styleCombo(cbTarget);
-        cbTarget.getItems().setAll(catalog.targets());
+        cbTarget.getItems().setAll(targets);
         cbTarget.setValue(initialTarget);
         cbTarget.setPromptText("character / entity");
 
         ComboBox<String> cbExpression = new ComboBox<>();
         cbExpression.setEditable(true);
         styleCombo(cbExpression);
-        cbExpression.getItems().setAll(catalog.expressions(initialTarget));
+        cbExpression.getItems().setAll(lookup.expressionsOf(initialTarget));
         String initialExpression = (presetExpression != null && !presetExpression.isBlank()
-            && catalog.expressions(initialTarget).contains(presetExpression))
+            && lookup.expressionsOf(initialTarget).contains(presetExpression))
             ? presetExpression
-            : catalog.preferredExpression(initialTarget);
+            : lookup.preferredExpression(initialTarget);
         cbExpression.setValue(initialExpression);
         cbExpression.setPromptText("expression");
 
@@ -91,8 +78,8 @@ final class PuppeteerExpressionKeyframeDialog {
         Runnable refreshResolved = () -> {
             String target = comboText(cbTarget);
             String expression = comboText(cbExpression);
-            List<ExpressionLayerSpec> layers = catalog.layers(target, expression);
-            String path = TextValues.firstNonBlankOrEmpty(tfPath.getText(), catalog.path(target, expression));
+            List<ExpressionLayerSpec> layers = lookup.layers(target, expression, Map.of());
+            String path = TextValues.firstNonBlankOrEmpty(tfPath.getText(), lookup.imagePath(target, expression));
             if (!layers.isEmpty()) {
                 setResolved(lblResolved, true);
                 String layerNames = String.join(", ", layers.stream()
@@ -113,16 +100,16 @@ final class PuppeteerExpressionKeyframeDialog {
                 target,
                 expression,
                 tfPath.getText(),
-                cbEmbedResolved.isSelected() ? catalog : null);
+                cbEmbedResolved.isSelected() ? lookup : null);
             taDslPreview.setText(new EditorEventCue(previewTime, "expression", payload).getDslPreview());
         };
 
         cbTarget.valueProperty().addListener((obs, oldValue, newValue) -> {
-            List<String> expressions = catalog.expressions(newValue);
+            List<String> expressions = lookup.expressionsOf(newValue);
             cbExpression.getItems().setAll(expressions);
             if (cbExpression.getValue() == null || cbExpression.getValue().isBlank()
                 || !expressions.contains(cbExpression.getValue())) {
-                cbExpression.setValue(catalog.preferredExpression(newValue));
+                cbExpression.setValue(lookup.preferredExpression(newValue));
             }
             refreshResolved.run();
         });
@@ -195,7 +182,7 @@ final class PuppeteerExpressionKeyframeDialog {
                     target,
                     expression,
                     directPath,
-                    cbEmbedResolved.isSelected() ? catalog : null);
+                    cbEmbedResolved.isSelected() ? lookup : null);
                 project.addEditorEventCue(new EditorEventCue(timeMs, "expression", payload));
                 onAdded.accept(target, expression);
                 overlay.hideOverlay();
@@ -206,7 +193,7 @@ final class PuppeteerExpressionKeyframeDialog {
     private static Map<String, String> buildPayload(String target,
                                                    String expression,
                                                    String directPath,
-                                                   PuppeteerEventCueDialog.@Nullable ExpressionDetails expressionDetails) {
+                                                   @Nullable PuppeteerExpressionLookup lookup) {
         Map<String, String> payload = new LinkedHashMap<>();
         if (target != null && !target.isBlank()) {
             payload.put("target", target.trim());
@@ -217,8 +204,8 @@ final class PuppeteerExpressionKeyframeDialog {
         if (directPath != null && !directPath.isBlank()) {
             payload.put("path", directPath.trim());
         }
-        if (expressionDetails != null) {
-            expressionDetails.addTo("expression", payload, target, expression, directPath);
+        if (lookup != null) {
+            lookup.addDetails("expression", payload, target, expression, directPath);
         }
         return payload;
     }

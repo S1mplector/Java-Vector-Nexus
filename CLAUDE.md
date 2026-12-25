@@ -72,6 +72,7 @@ delegates to the classes below.
 | Preview / timeline / keyframe panels | `AnimationPreview` / `TimelinePanel` / `KeyframeEditor` |
 | Reusable clips | `AnimationClipLibrary`, `PuppeteerClipDialogs` |
 | Audio cue / event cue dialogs | `PuppeteerAudioCueDialog` / `PuppeteerEventCueDialog` |
+| Finding characters, expressions and their images | `PuppeteerExpressionLookup` |
 | Expression keyframe dialog | `PuppeteerExpressionKeyframeDialog` |
 | Recording to GIF or PNG | `PuppeteerRecordDialog` (dialog), `PuppeteerPreviewRecorder` (capture) |
 | Error messages | `PuppeteerErrorType`, `PuppeteerErrorDialog` |
@@ -94,6 +95,16 @@ uses before changing shared state.
 Put new self-contained features in their own class rather than in these files. When splitting one, move a
 whole responsibility; don't create pieces that all still depend on the window's fields. Keep moves and
 behavior changes in separate commits.
+
+## Refactoring priorities
+
+1. **First, make the code easier for AI sessions to work with.** A session should be able to find the right
+   file by its name or the tables above, understand it without reading the rest of a large class, and check
+   a change with a narrow test. Prefer focused classes, specific names that are easy to search for, explicit
+   inputs instead of shared window fields, and tests for each piece that is moved.
+2. **Second, make it easier for people to read.** When the two conflict, the first priority wins.
+
+Neither is a reason to change behavior.
 
 ## Shared helpers
 

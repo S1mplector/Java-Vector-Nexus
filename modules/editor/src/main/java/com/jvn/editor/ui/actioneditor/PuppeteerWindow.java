@@ -34,7 +34,6 @@ import com.jvn.editor.ui.CompositionGuideOverlay;
 import com.jvn.editor.ui.EditorDialogs;
 import com.jvn.editor.ui.EditorTheme;
 import com.jvn.editor.ui.JvnStatusBar;
-import com.jvn.editor.ui.LayeredCharacterProjectCatalog;
 import com.jvn.editor.ui.ProjectViewportSpec;
 import com.jvn.editor.ui.PuppeteerLauncherPanel;
 import com.jvn.editor.ui.RefreshIcon;
@@ -432,9 +431,7 @@ public class PuppeteerWindow extends Stage {
     private final PuppeteerExpressionKeyframeDialog expressionKeyframeDialog =
         new PuppeteerExpressionKeyframeDialog(overlayDialog);
     private final PuppeteerClipDialogs clipDialogs = new PuppeteerClipDialogs(overlayDialog, errors);
-    private final Map<String, String> launchCharacterImagePaths = new LinkedHashMap<>();
-    private final Map<String, List<PuppeteerLauncherPanel.CharacterLayerEntry>> launchCharacterPresetLayers = new LinkedHashMap<>();
-    private final Map<String, List<ExpressionLayerSpec>> projectCharacterPresetLayers = new LinkedHashMap<>();
+    private final PuppeteerExpressionLookup expressions = new PuppeteerExpressionLookup();
     private final Map<String, String> launchBackgroundPaths = new LinkedHashMap<>();
     private final Map<String, String> launchAudioPaths = new LinkedHashMap<>();
     final List<List<com.jvn.editor.ui.actioneditor.TimelinePanel.ClipboardEntry>> clipboardHistory = new java.util.ArrayList<>();
@@ -688,7 +685,7 @@ public class PuppeteerWindow extends Stage {
             expressionPreviewPanel.setPreviewingState(null);
             if (target != null && !target.isBlank()) {
                 animationPreview.setExpressionPreviewIndicator(
-                    target, preferredExpressionForTarget(target), false);
+                    target, expressions.preferredExpression(target), false);
             }
         });
 
@@ -3155,9 +3152,9 @@ public class PuppeteerWindow extends Stage {
             animationPreview.setExpressionPreviewIndicator(null, null, false);
             return;
         }
-        String characterId = inferCharacterIdFromSelection(name);
-        List<String> expressionNames = expressionSuggestionsForTarget(name);
-        String currentExpression = preferredExpressionForTarget(name);
+        String characterId = expressions.characterId(name);
+        List<String> expressionNames = expressions.expressionsOf(name);
+        String currentExpression = expressions.preferredExpression(name);
         expressionPreviewPanel.setDisable(false);
         expressionPreviewPanel.setCharacterContext(characterId, expressionNames, currentExpression);
         animationPreview.setExpressionPreviewIndicator(name, currentExpression, false);
@@ -6984,16 +6981,9 @@ public class PuppeteerWindow extends Stage {
 
     public void setLaunchSceneSnapshot(PuppeteerLauncherPanel.SceneSnapshot snapshot) {
         this.launchSceneSnapshot = snapshot;
-        launchCharacterImagePaths.clear();
-        launchCharacterPresetLayers.clear();
+        expressions.setSnapshot(snapshot);
         launchBackgroundPaths.clear();
         if (snapshot != null) {
-            if (snapshot.characterImagePaths != null) {
-                launchCharacterImagePaths.putAll(snapshot.characterImagePaths);
-            }
-            if (snapshot.characterPresetLayers != null) {
-                launchCharacterPresetLayers.putAll(snapshot.characterPresetLayers);
-            }
             if (snapshot.backgroundPaths != null) {
                 launchBackgroundPaths.putAll(snapshot.backgroundPaths);
             }
@@ -7218,7 +7208,7 @@ public class PuppeteerWindow extends Stage {
 
     public void setProjectRoot(java.io.File root) {
         this.projectRoot = root;
-        reloadProjectExpressionPresets();
+        expressions.loadProject(root);
         animationPreview.setProjectRoot(root);
         ProjectViewportSpec.Dimensions guideDimensions = animationPreview.getViewportDimensions();
         compositionGuideOverlay.setVirtualResolution(guideDimensions.width(), guideDimensions.height());
@@ -7232,32 +7222,6 @@ public class PuppeteerWindow extends Stage {
         refreshSidebarTabs();
         installWorkspaceServicesForProjectRoot();
         updateStatusBar();
-    }
-
-    private void reloadProjectExpressionPresets() {
-        projectCharacterPresetLayers.clear();
-        Map<String, Map<String, List<LayeredCharacterProjectCatalog.ExpressionLayer>>> catalog =
-            LayeredCharacterProjectCatalog.loadExpressionPresets(projectRoot);
-        for (Map.Entry<String, Map<String, List<LayeredCharacterProjectCatalog.ExpressionLayer>>> character
-            : catalog.entrySet()) {
-            String characterId = character.getKey();
-            if (characterId == null || characterId.isBlank() || character.getValue() == null) continue;
-            for (Map.Entry<String, List<LayeredCharacterProjectCatalog.ExpressionLayer>> expression
-                : character.getValue().entrySet()) {
-                if (expression.getKey() == null || expression.getKey().isBlank()) continue;
-                List<ExpressionLayerSpec> layers = expression.getValue() == null
-                    ? List.of()
-                    : expression.getValue().stream()
-                        .filter(layer -> layer != null && layer.path() != null && !layer.path().isBlank())
-                        .map(layer -> new ExpressionLayerSpec(layer.layerId(), layer.path()))
-                        .toList();
-                if (!layers.isEmpty()) {
-                    projectCharacterPresetLayers.put(
-                        characterId.trim() + "/" + expression.getKey().trim(),
-                        layers);
-                }
-            }
-        }
     }
 
     private void installWorkspaceServicesForProjectRoot() {
@@ -8644,47 +8608,8 @@ public class PuppeteerWindow extends Stage {
         return null;
     }
 
-    private String inferExpressionTargetFromSelection() {
-        String selected = timelinePanel != null ? timelinePanel.getSelectedEntity() : "";
-        String inferred = inferCharacterIdFromSelection(selected);
-        if (inferred != null && !inferred.isBlank()) return inferred;
-        if (launchSceneSnapshot != null && !launchSceneSnapshot.characters.isEmpty()) {
-            PuppeteerLauncherPanel.CharacterEntry first = launchSceneSnapshot.characters.get(0);
-            if (first != null && first.characterId != null && !first.characterId.isBlank()) {
-                return first.characterId;
-            }
-        }
-        return "";
-    }
-
-    private String inferCharacterIdFromSelection(String rawSelection) {
-        String selection = rawSelection == null ? "" : rawSelection.trim();
-        if (selection.isBlank()) return "";
-        if (launchSceneSnapshot != null) {
-            for (PuppeteerLauncherPanel.CharacterEntry character : launchSceneSnapshot.characters) {
-                if (character == null || character.characterId == null || character.characterId.isBlank()) continue;
-                String characterId = character.characterId.trim();
-                String safeCharacter = selectorSafeName(characterId);
-                String groupName = snapshotCharacterGroupName(character);
-                if (selection.equals(characterId)
-                    || selection.equals(groupName)
-                    || selection.startsWith(groupName + "_")
-                    || (!safeCharacter.isBlank() && selection.startsWith(safeCharacter + "_"))) {
-                    return characterId;
-                }
-            }
-        }
-        for (String key : projectCharacterPresetLayers.keySet()) {
-            int slash = key == null ? -1 : key.indexOf('/');
-            if (slash <= 0) continue;
-            String characterId = key.substring(0, slash);
-            String safeCharacter = selectorSafeName(characterId);
-            if (selection.equals(characterId)
-                || (!safeCharacter.isBlank() && selection.startsWith(safeCharacter + "_"))) {
-                return characterId;
-            }
-        }
-        return selection;
+    private String selectedCharacterId() {
+        return expressions.characterIdOrFirst(timelinePanel != null ? timelinePanel.getSelectedEntity() : "");
     }
 
     private record ResolvedCharacterContext(com.jvn.core.vn.VnCharacter character, String characterId) {
@@ -8694,125 +8619,18 @@ public class PuppeteerWindow extends Stage {
     private ResolvedCharacterContext resolveCharacterForDiagnostics() {
         File scriptFile = getSourceScriptFile();
         if (scriptFile == null) return ResolvedCharacterContext.EMPTY;
-        String characterId = inferExpressionTargetFromSelection();
+        String characterId = selectedCharacterId();
         if (characterId == null || characterId.isBlank()) return ResolvedCharacterContext.EMPTY;
         com.jvn.core.vn.VnCharacter character = PuppeteerCharacterRigResolver.resolve(scriptFile, characterId);
         if (character == null) return ResolvedCharacterContext.EMPTY;
         return new ResolvedCharacterContext(character, characterId);
     }
 
-    private List<String> expressionTargetSuggestions() {
-        LinkedHashSet<String> targets = new LinkedHashSet<>();
-        String inferred = inferExpressionTargetFromSelection();
-        if (inferred != null && !inferred.isBlank()) targets.add(inferred);
-        if (launchSceneSnapshot != null) {
-            for (PuppeteerLauncherPanel.CharacterEntry character : launchSceneSnapshot.characters) {
-                if (character != null && character.characterId != null && !character.characterId.isBlank()) {
-                    targets.add(character.characterId.trim());
-                }
-            }
-        }
-        for (String key : launchCharacterImagePaths.keySet()) {
-            int slash = key == null ? -1 : key.indexOf('/');
-            if (slash > 0) targets.add(key.substring(0, slash));
-        }
-        for (String key : launchCharacterPresetLayers.keySet()) {
-            int slash = key == null ? -1 : key.indexOf('/');
-            if (slash > 0) targets.add(key.substring(0, slash));
-        }
-        for (String key : projectCharacterPresetLayers.keySet()) {
-            int slash = key == null ? -1 : key.indexOf('/');
-            if (slash > 0) targets.add(key.substring(0, slash));
-        }
-        for (EntityTrack track : project.getTracks()) {
-            if (track != null && track.getEntityName() != null && !track.getEntityName().isBlank()) {
-                targets.add(inferCharacterIdFromSelection(track.getEntityName()));
-            }
-        }
-        return List.copyOf(targets);
-    }
-
-    private List<String> expressionSuggestionsForTarget(String rawTarget) {
-        String target = inferCharacterIdFromSelection(rawTarget);
-        LinkedHashSet<String> expressions = new LinkedHashSet<>();
-        if (launchSceneSnapshot != null) {
-            for (PuppeteerLauncherPanel.CharacterEntry character : launchSceneSnapshot.characters) {
-                if (character == null || !Objects.equals(character.characterId, target)) continue;
-                if (character.expression != null && !character.expression.isBlank()) {
-                    expressions.add(character.expression.trim());
-                }
-            }
-        }
-        String prefix = target == null || target.isBlank() ? "" : target + "/";
-        for (String key : launchCharacterImagePaths.keySet()) {
-            if (key != null && key.startsWith(prefix) && key.length() > prefix.length()) {
-                expressions.add(key.substring(prefix.length()));
-            }
-        }
-        for (String key : launchCharacterPresetLayers.keySet()) {
-            if (key != null && key.startsWith(prefix) && key.length() > prefix.length()) {
-                expressions.add(key.substring(prefix.length()));
-            }
-        }
-        for (String key : projectCharacterPresetLayers.keySet()) {
-            if (key != null && key.startsWith(prefix) && key.length() > prefix.length()) {
-                expressions.add(key.substring(prefix.length()));
-            }
-        }
-        if (expressions.isEmpty()) expressions.add("neutral");
-        return List.copyOf(expressions);
-    }
-
-    private String preferredExpressionForTarget(String rawTarget) {
-        String target = inferCharacterIdFromSelection(rawTarget);
-        if (launchSceneSnapshot != null) {
-            for (PuppeteerLauncherPanel.CharacterEntry character : launchSceneSnapshot.characters) {
-                if (character == null || !Objects.equals(character.characterId, target)) continue;
-                if (character.expression != null && !character.expression.isBlank()) return character.expression.trim();
-            }
-        }
-        List<String> suggestions = expressionSuggestionsForTarget(target);
-        return suggestions.isEmpty() ? "neutral" : suggestions.get(0);
-    }
-
-    private void enrichExpressionPayload(String type,
-                                         Map<String, String> payload,
-                                         String rawTarget,
-                                         String expression,
-                                         String directPath) {
-        if (payload == null) return;
-        String normalizedType = type == null ? "" : type.trim().toLowerCase(Locale.ROOT);
-        if (!Set.of("expression", "show", "replace").contains(normalizedType)) return;
-        String target = inferCharacterIdFromSelection(rawTarget);
-        if (target.isBlank() || expression == null || expression.isBlank()) return;
-        String path = directPath == null || directPath.isBlank()
-            ? resolveRawCueAssetPath(target, expression)
-            : directPath.trim();
-        if (!path.isBlank()) {
-            payload.putIfAbsent("path", path);
-        }
-        if (!payload.containsKey("layers")) {
-            Map<String, String> pathPayload = path.isBlank() ? Map.of() : Map.of("path", path);
-            String layerPayload = encodeLayerPayload(resolveExpressionLayerSpecs(target, expression, pathPayload));
-            if (!layerPayload.isBlank()) {
-                payload.put("layers", layerPayload);
-            }
-        }
-    }
-
-    private String resolveRawCueAssetPath(String rawTarget, String expressionOrId) {
-        String target = inferCharacterIdFromSelection(rawTarget);
-        String token = expressionOrId == null ? "" : expressionOrId.trim();
-        if (target.isBlank() || token.isBlank()) return "";
-        String mapped = launchCharacterImagePaths.get(target + "/" + token);
-        return mapped == null ? "" : mapped.trim();
-    }
-
     private boolean applyLayeredExpressionCue(String rawTarget, String expression, Map<String, String> payload) {
         if (scene == null) return false;
-        String target = inferCharacterIdFromSelection(rawTarget);
+        String target = expressions.characterId(rawTarget);
         if (target.isBlank()) return false;
-        List<ExpressionLayerSpec> layers = resolveExpressionLayerSpecs(target, expression, payload);
+        List<ExpressionLayerSpec> layers = expressions.layers(target, expression, payload);
         if (layers.isEmpty()) return false;
 
         List<ExpressionLayerCandidate> candidates = expressionLayerCandidates(target);
@@ -8886,93 +8704,14 @@ public class PuppeteerWindow extends Stage {
         return expressionPreviewExpression;
     }
 
-    private List<ExpressionLayerSpec> resolveExpressionLayerSpecs(String rawTarget,
-                                                                  String expression,
-                                                                  Map<String, String> payload) {
-        List<ExpressionLayerSpec> fromPayload = parseLayerPayload(payloadValue(payload, "layers"));
-        if (!fromPayload.isEmpty()) return fromPayload;
-
-        String target = inferCharacterIdFromSelection(rawTarget);
-        String token = expression == null ? "" : expression.trim();
-        if (!target.isBlank() && !token.isBlank()) {
-            List<PuppeteerLauncherPanel.CharacterLayerEntry> mapped = launchCharacterPresetLayers.get(target + "/" + token);
-            if (mapped != null && !mapped.isEmpty()) {
-                List<ExpressionLayerSpec> specs = new ArrayList<>();
-                for (PuppeteerLauncherPanel.CharacterLayerEntry layer : mapped) {
-                    if (layer == null || layer.path == null || layer.path.isBlank()) continue;
-                    specs.add(new ExpressionLayerSpec(layer.layerId, layer.path));
-                }
-                if (!specs.isEmpty()) return specs;
-            }
-            List<ExpressionLayerSpec> projectMapped = projectCharacterPresetLayers.get(target + "/" + token);
-            if (projectMapped != null && !projectMapped.isEmpty()) {
-                return List.copyOf(projectMapped);
-            }
-        }
-
-        String path = firstNonBlank(payloadValue(payload, "path"), resolveRawCueAssetPath(target, token));
-        if (path == null || path.isBlank() || path.indexOf('|') < 0) return List.of();
-        List<ExpressionLayerSpec> specs = new ArrayList<>();
-        int index = 1;
-        for (String part : path.split("\\|")) {
-            String layerPath = part == null ? "" : part.trim();
-            if (layerPath.isBlank()) continue;
-            specs.add(new ExpressionLayerSpec("layer" + index++, layerPath));
-        }
-        return List.copyOf(specs);
-    }
-
-    private List<ExpressionLayerSpec> parseLayerPayload(String raw) {
-        if (raw == null || raw.isBlank()) return List.of();
-        List<ExpressionLayerSpec> specs = new ArrayList<>();
-        int index = 1;
-        for (String token : raw.split("\\|")) {
-            String part = token == null ? "" : token.trim();
-            if (part.isBlank()) continue;
-            int sep = part.indexOf('=');
-            String layerId = sep > 0 ? part.substring(0, sep).trim() : "layer" + index;
-            String path = sep > 0 && sep < part.length() - 1 ? part.substring(sep + 1).trim() : part;
-            if (!path.isBlank()) specs.add(new ExpressionLayerSpec(layerId, path));
-            index++;
-        }
-        return List.copyOf(specs);
-    }
-
-    private String encodeLayerPayload(List<ExpressionLayerSpec> layers) {
-        if (layers == null || layers.isEmpty()) return "";
-        StringBuilder encoded = new StringBuilder();
-        int index = 1;
-        for (ExpressionLayerSpec layer : layers) {
-            if (layer == null || layer.path() == null || layer.path().isBlank()) continue;
-            if (!encoded.isEmpty()) encoded.append(" | ");
-            String layerId = layer.layerId() == null || layer.layerId().isBlank()
-                ? "layer" + index
-                : layer.layerId().trim();
-            encoded.append(layerId).append('=').append(layer.path().trim());
-            index++;
-        }
-        return encoded.toString();
-    }
-
     private String pathSpecFromLayerPayload(Map<String, String> payload) {
-        return pathSpecFromLayers(parseLayerPayload(payloadValue(payload, "layers")));
-    }
-
-    private String pathSpecFromLayers(List<ExpressionLayerSpec> layers) {
-        if (layers == null || layers.isEmpty()) return "";
-        StringBuilder pathSpec = new StringBuilder();
-        for (ExpressionLayerSpec layer : layers) {
-            if (layer == null || layer.path() == null || layer.path().isBlank()) continue;
-            if (!pathSpec.isEmpty()) pathSpec.append(" | ");
-            pathSpec.append(layer.path().trim());
-        }
-        return pathSpec.toString();
+        return PuppeteerExpressionLookup.pathSpec(PuppeteerExpressionLookup.parseLayers(payloadValue(payload, "layers")));
     }
 
     private List<ExpressionLayerCandidate> expressionLayerCandidates(String rawTarget) {
         if (scene == null) return List.of();
-        String target = inferCharacterIdFromSelection(rawTarget);
-        String safeTarget = selectorSafeName(target);
+        String target = expressions.characterId(rawTarget);
+        String safeTarget = PuppeteerLauncherPanel.selectorSafeName(target);
         if (safeTarget.isBlank()) return List.of();
         List<ExpressionLayerCandidate> candidates = new ArrayList<>();
         for (String name : scene.names()) {
@@ -8993,7 +8732,7 @@ public class PuppeteerWindow extends Stage {
                                                                   String layerId,
                                                                   Set<String> used) {
         if (candidates == null || candidates.isEmpty()) return null;
-        String safeLayer = selectorSafeName(layerId);
+        String safeLayer = PuppeteerLauncherPanel.selectorSafeName(layerId);
         if (!safeLayer.isBlank()) {
             for (ExpressionLayerCandidate candidate : candidates) {
                 if (candidate == null || used.contains(candidate.name())) continue;
@@ -9017,9 +8756,9 @@ public class PuppeteerWindow extends Stage {
                                                                  int index) {
         if (scene == null || template == null || template.sprite() == null || layer == null) return null;
         com.jvn.core.scene2d.Sprite2D source = template.sprite();
-        String baseName = selectorSafeName(target) + "_"
-            + selectorSafeName(expression == null || expression.isBlank() ? "expression" : expression)
-            + "_" + selectorSafeName(layer.layerId() == null || layer.layerId().isBlank() ? "layer" + (index + 1) : layer.layerId());
+        String baseName = PuppeteerLauncherPanel.selectorSafeName(target) + "_"
+            + PuppeteerLauncherPanel.selectorSafeName(expression == null || expression.isBlank() ? "expression" : expression)
+            + "_" + PuppeteerLauncherPanel.selectorSafeName(layer.layerId() == null || layer.layerId().isBlank() ? "layer" + (index + 1) : layer.layerId());
         if (baseName.isBlank()) baseName = "expression_layer";
         String entityName = baseName;
         int suffix = 2;
@@ -9055,13 +8794,11 @@ public class PuppeteerWindow extends Stage {
             String mapped = launchBackgroundPaths.get(token);
             return mapped == null || mapped.isBlank() ? null : resolvePreviewAssetPathSpec(mapped);
         }
-        target = inferCharacterIdFromSelection(target);
+        target = expressions.characterId(target);
         if (target == null || target.isBlank()) return null;
-        String mapped = launchCharacterImagePaths.get(target + "/" + token);
-        if ((mapped == null || mapped.isBlank()) && !"neutral".equals(token)) {
-            mapped = launchCharacterImagePaths.get(target + "/neutral");
-        }
-        return mapped == null || mapped.isBlank() ? null : resolvePreviewAssetPathSpec(mapped);
+        String mapped = expressions.imagePath(target, token);
+        if (mapped.isBlank()) mapped = expressions.imagePath(target, "neutral");
+        return mapped.isBlank() ? null : resolvePreviewAssetPathSpec(mapped);
     }
 
     private String resolvePreviewAssetPathSpec(String pathSpec) {
@@ -10311,8 +10048,9 @@ public class PuppeteerWindow extends Stage {
     void showExpressionKeyframeDialog(String presetTarget, String presetExpression) {
         String target = (presetTarget != null && !presetTarget.isBlank())
             ? presetTarget
-            : inferExpressionTargetFromSelection();
-        expressionKeyframeDialog.show(project, target, presetExpression, expressionCatalog(), (addedTarget, expression) -> {
+            : selectedCharacterId();
+        String selected = timelinePanel.getSelectedEntity();
+        expressionKeyframeDialog.show(project, target, expressions.characterIds(selected, project), presetExpression, expressions, (addedTarget, expression) -> {
             timelinePanel.refresh();
             clearExpressionPreview();
             if (expressionPreviewPanel != null) expressionPreviewPanel.setPreviewingState(null);
@@ -10322,42 +10060,8 @@ public class PuppeteerWindow extends Stage {
         });
     }
 
-    private PuppeteerExpressionKeyframeDialog.ExpressionCatalog expressionCatalog() {
-        return new PuppeteerExpressionKeyframeDialog.ExpressionCatalog() {
-            @Override
-            public List<String> targets() {
-                return expressionTargetSuggestions();
-            }
-
-            @Override
-            public List<String> expressions(String target) {
-                return expressionSuggestionsForTarget(target);
-            }
-
-            @Override
-            public String preferredExpression(String target) {
-                return preferredExpressionForTarget(target);
-            }
-
-            @Override
-            public List<ExpressionLayerSpec> layers(String target, String expression) {
-                return resolveExpressionLayerSpecs(target, expression, Map.of());
-            }
-
-            @Override
-            public String path(String target, String expression) {
-                return resolveRawCueAssetPath(target, expression);
-            }
-
-            @Override
-            public void addTo(String type, Map<String, String> payload, String target, String expression, String path) {
-                enrichExpressionPayload(type, payload, target, expression, path);
-            }
-        };
-    }
-
     public void showEventCueManagerDialog(EditorEventCue initialSelection) {
-        eventCueDialog.show(project, initialSelection, this::enrichExpressionPayload, () -> {
+        eventCueDialog.show(project, initialSelection, expressions::addDetails, () -> {
             timelinePanel.refresh();
             updatePreview();
             refreshExportPreviewAndMarkDirty();
@@ -11837,10 +11541,6 @@ public class PuppeteerWindow extends Stage {
 
     private static String snapshotCharacterGroupName(PuppeteerLauncherPanel.CharacterEntry character) {
         return PuppeteerLauncherPanel.snapshotCharacterGroupName(character);
-    }
-
-    private static String selectorSafeName(String raw) {
-        return PuppeteerLauncherPanel.selectorSafeName(raw);
     }
 
     private java.util.List<Keyframe> findAdjacentKeyframes(Keyframe kf, PropertyType property) {
