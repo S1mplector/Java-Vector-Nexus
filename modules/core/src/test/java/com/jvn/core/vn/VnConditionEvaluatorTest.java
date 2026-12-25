@@ -98,4 +98,30 @@ class VnConditionEvaluatorTest {
     assertFalse(VnConditionEvaluator.evaluate("coins >= price * 5", vars));
     assertTrue(VnConditionEvaluator.evaluate("coins - price * 2 >= 50", vars));
   }
+
+  @Test
+  void comparisonsAcceptArithmeticOnTheirRightSide() {
+    Map<String, Object> vars = Map.of("a", 5, "b", 3);
+    assertTrue(VnConditionEvaluator.evaluate("a > b + 1", vars));
+    assertFalse(VnConditionEvaluator.evaluate("a > b * 2", vars));
+    assertTrue(VnConditionEvaluator.evaluate("a - 1 > b and b < a - 1", vars));
+  }
+
+  @Test
+  void theSideThatCannotChangeTheResultIsNotCalculated() {
+    Map<String, Object> zero = Map.of("x", 0);
+    assertFalse(VnConditionEvaluator.evaluate("x != 0 and 10 / x > 1", zero));
+    assertTrue(VnConditionEvaluator.evaluate("x == 0 or 10 % x > 1", zero));
+    assertTrue(VnConditionEvaluator.evaluate("x != 0 and 10 / x > 1", Map.of("x", 2)));
+    assertFalse(VnConditionEvaluator.evaluate("(x != 0 and (true or 10 / x > 1)) or false", zero));
+    assertThrows(IllegalArgumentException.class, () -> VnConditionEvaluator.evaluate("10 / x > 1", zero));
+    assertThrows(IllegalArgumentException.class, () -> VnConditionEvaluator.evaluate("x != 0 and (10 /", zero));
+  }
+
+  @Test
+  void validationAcceptsDivisionByAVariable() {
+    VnConditionEvaluator.validate("10 / x > 1");
+    VnConditionEvaluator.validate("gold % (x - 1) == 0 and -x < 2");
+    assertThrows(IllegalArgumentException.class, () -> VnConditionEvaluator.validate("10 / > 1"));
+  }
 }

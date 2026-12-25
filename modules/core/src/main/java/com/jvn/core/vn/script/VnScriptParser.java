@@ -3645,7 +3645,8 @@ public class VnScriptParser {
     StringBuffer sb = new StringBuffer();
     while (m.find()) {
       String key = m.group(1);
-      String val = defines.getOrDefault(key, "");
+      // Any other name is a story variable, which is filled in while the game runs.
+      String val = defines.getOrDefault(key, m.group());
       m.appendReplacement(sb, Matcher.quoteReplacement(val));
     }
     m.appendTail(sb);

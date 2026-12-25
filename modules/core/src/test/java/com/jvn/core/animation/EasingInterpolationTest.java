@@ -74,4 +74,15 @@ class EasingInterpolationTest {
         }
         assertTrue(max > 1.0, "hero_pop should overshoot to feel springy");
     }
+
+    @Test
+    void curvesKeepEveryPointTheyWereGiven() {
+      EasingSpec five = EasingSpec.curve(0.1, 0.5, 0.3, 0.2, 0.5, 0.9, 0.7, 0.4, 0.9, 0.8);
+      assertEquals(10, five.getParameters().length);
+      assertEquals(0.4, Easing.apply(five, 0.7), 1e-6);
+      assertEquals(0.8, Easing.apply(five, 0.9), 1e-6);
+      assertEquals(2, EasingSpec.curve(0.5, 0.2).getParameters().length);
+      assertEquals(0.2, Easing.apply(EasingSpec.curve(0.5, 0.2), 0.5), 1e-6);
+      assertEquals(five, EasingSpec.parseOrDefault(five.toDslString()));
+    }
 }

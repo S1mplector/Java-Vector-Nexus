@@ -611,13 +611,15 @@ loop until "playerReady" {
 }
 ```
 
+The event is checked after each pass, so the pass that is running always finishes.
+
 ---
 
 ## Call Actions
 
 ### `call`
 
-Invokes a registered call handler or the scene's action handler.
+Runs a built-in call such as `removeEntity`, `warpMap` or `giveItem`, then invokes a registered call handler or the scene's action handler. It also counts as the event that `waitForCall` and `loop until` wait for.
 
 ```jes
 call "handlerName" { key1: value1 key2: value2 }
@@ -687,7 +689,7 @@ Accepted forms:
 |---------|---------|
 | `spring(stiffness, damping, mass, velocity)` | Physical spring response |
 | `damped_spring(frequency, damping_ratio, response, velocity)` | Motion-design spring response |
-| `curve(x1, y1, x2, y2)` | Custom cubic curve shorthand |
+| `curve(x1, y1, x2, y2, ...)` | Smooth curve from (0, 0) to (1, 1) through any number of points |
 | `cubic_bezier(x1, y1, x2, y2)` | CSS-style cubic Bezier with underscore |
 | `cubic-bezier(x1, y1, x2, y2)` | CSS-style cubic Bezier spelling |
 

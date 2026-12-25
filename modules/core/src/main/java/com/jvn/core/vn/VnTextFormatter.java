@@ -1,5 +1,6 @@
 package com.jvn.core.vn;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -15,9 +16,10 @@ import java.util.regex.Pattern;
  */
 public final class VnTextFormatter {
     private static final Pattern PLACEHOLDER = Pattern.compile("\\$\\{([A-Za-z0-9_.-]+)\\}");
-    private static final Pattern ICU_BLOCK = Pattern.compile("\\{([A-Za-z0-9_.-]+),\\s*(plural|select|number)(?:,\\s*(.+))?\\}");
-    private static final Pattern PLURAL_CASE = Pattern.compile("(zero|one|two|few|many|other|=\\d+)\\{([^}]*)\\}");
-    private static final Pattern SELECT_CASE = Pattern.compile("([A-Za-z0-9_-]+)\\{([^}]*)\\}");
+    private static final Pattern ICU_BLOCK_START =
+        Pattern.compile("\\{([A-Za-z0-9_.-]+),\\s*(plural|select|number)\\s*(?=[,}])");
+    private static final Pattern PLURAL_CASE_START = Pattern.compile("(zero|one|two|few|many|other|=\\d+)\\s*\\{");
+    private static final Pattern SELECT_CASE_START = Pattern.compile("([A-Za-z0-9_-]+)\\s*\\{");
 
     private VnTextFormatter() {}
 
@@ -39,26 +41,51 @@ public final class VnTextFormatter {
     }
 
     private static String processIcuBlocks(String template, Map<String, ?> variables) {
-        Matcher matcher = ICU_BLOCK.matcher(template);
+        Matcher matcher = ICU_BLOCK_START.matcher(template);
         StringBuilder sb = new StringBuilder();
+        int copied = 0;
 
-        while (matcher.find()) {
-            String varName = matcher.group(1);
-            String type = matcher.group(2);
-            String options = matcher.group(3);
-            Object value = variables.get(varName);
+        while (matcher.find(copied)) {
+            int close = closingBrace(template, matcher.start());
+            if (close < 0) break;
+            Object value = variables.get(matcher.group(1));
+            String options = template.substring(matcher.end(), close);
 
-            String replacement = switch (type) {
+            sb.append(template, copied, matcher.start());
+            sb.append(switch (matcher.group(2)) {
                 case "plural" -> formatPlural(value, options);
                 case "select" -> formatSelect(value, options);
-                case "number" -> formatNumber(value);
-                default -> matcher.group(0);
-            };
-
-            matcher.appendReplacement(sb, Matcher.quoteReplacement(replacement));
+                default -> formatNumber(value);
+            });
+            copied = close + 1;
         }
-        matcher.appendTail(sb);
-        return sb.toString();
+        return sb.append(template, copied, template.length()).toString();
+    }
+
+    /** The brace that closes the one at {@code open}, or -1 if there is none. */
+    private static int closingBrace(String text, int open) {
+        int depth = 0;
+        for (int i = open; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '{') depth++;
+            else if (c == '}' && --depth == 0) return i;
+        }
+        return -1;
+    }
+
+    /** Splits {@code one{a} other{b}} into its names and texts. A text may hold placeholders with braces. */
+    private static Map<String, String> readCases(String options, Pattern caseStart) {
+        Map<String, String> cases = new LinkedHashMap<>();
+        Matcher matcher = caseStart.matcher(options);
+        int from = 0;
+        while (matcher.find(from)) {
+            int open = matcher.end() - 1;
+            int close = closingBrace(options, open);
+            if (close < 0) break;
+            cases.put(matcher.group(1), options.substring(open + 1, close));
+            from = close + 1;
+        }
+        return cases;
     }
 
     private static String formatPlural(Object value, String options) {
@@ -68,14 +95,13 @@ public final class VnTextFormatter {
         String category = getPluralCategory(count);
 
         // First try exact match (=N)
-        Matcher caseMatcher = PLURAL_CASE.matcher(options);
         String exactMatch = null;
         String categoryMatch = null;
         String otherMatch = "";
 
-        while (caseMatcher.find()) {
-            String caseKey = caseMatcher.group(1);
-            String caseValue = caseMatcher.group(2);
+        for (var entry : readCases(options, PLURAL_CASE_START).entrySet()) {
+            String caseKey = entry.getKey();
+            String caseValue = entry.getValue();
 
             if (caseKey.startsWith("=")) {
                 int exactNum = Integer.parseInt(caseKey.substring(1));
@@ -98,13 +124,12 @@ public final class VnTextFormatter {
         if (options == null || options.isBlank()) return "";
 
         String key = value != null ? value.toString().toLowerCase() : "other";
-        Matcher caseMatcher = SELECT_CASE.matcher(options);
         String match = null;
         String otherMatch = "";
 
-        while (caseMatcher.find()) {
-            String caseKey = caseMatcher.group(1).toLowerCase();
-            String caseValue = caseMatcher.group(2);
+        for (var entry : readCases(options, SELECT_CASE_START).entrySet()) {
+            String caseKey = entry.getKey().toLowerCase();
+            String caseValue = entry.getValue();
 
             if (caseKey.equals(key)) {
                 match = caseValue;

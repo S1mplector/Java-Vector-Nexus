@@ -98,7 +98,7 @@ public class VnSaveManager {
     saveData.setCharacterDefinedPositions(definedPositions);
 
     java.util.Map<String, String[]> vis = new java.util.HashMap<>();
-    for (var entry : state.getVisibleCharacters().entrySet()) {
+    for (var entry : state.getStayingCharacters().entrySet()) {
       String pos = entry.getKey().getName();
       CharacterPosition basePosition = entry.getKey().getBasePosition();
       VnState.CharacterSlot slot = entry.getValue();

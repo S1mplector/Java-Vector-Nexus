@@ -53,39 +53,38 @@ public final class VnRollbackStack {
     }
 
     /**
-     * Roll back one step, returning the entry to restore.
-     * The current state should be captured before calling this if forward navigation is desired.
+     * Roll back one step, returning the entry to restore. That entry stays on the stack as the line now shown.
+     *
+     * @param currentState the state being left, kept for rolling forward
      */
     public VnRollbackEntry rollback(VnRollbackEntry currentState) {
-        if (history.isEmpty()) return null;
-
-        // Save current state to future stack for potential forward navigation
-        if (currentState != null) {
-            future.push(currentState);
-        }
-
-        return history.pop();
+        if (!canRollback(currentState.getNodeIndex())) return null;
+        if (isShown(currentState.getNodeIndex())) history.pop();
+        future.push(currentState);
+        return history.peek();
     }
 
     /**
      * Roll forward one step (redo), returning the entry to restore.
      */
-    public VnRollbackEntry rollforward(VnRollbackEntry currentState) {
+    public VnRollbackEntry rollforward() {
         if (future.isEmpty()) return null;
-
-        // Save current state to history stack
-        if (currentState != null) {
-            history.push(currentState);
-        }
-
-        return future.pop();
+        VnRollbackEntry next = future.pop();
+        // Only dialogue lines are places to roll back to.
+        if (next.getDialogueText() != null) history.push(next);
+        return next;
     }
 
     /**
-     * Check if rollback is possible.
+     * Check if there is an earlier line than the node being shown.
      */
-    public boolean canRollback() {
-        return !history.isEmpty();
+    public boolean canRollback(int currentNodeIndex) {
+        return history.size() > (isShown(currentNodeIndex) ? 1 : 0);
+    }
+
+    /** A line is captured as soon as it is shown, so the latest entry is usually the current line itself. */
+    private boolean isShown(int nodeIndex) {
+        return !history.isEmpty() && history.peek().getNodeIndex() == nodeIndex;
     }
 
     /**

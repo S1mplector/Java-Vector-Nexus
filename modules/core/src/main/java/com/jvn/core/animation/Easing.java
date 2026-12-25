@@ -320,6 +320,8 @@ public class Easing {
     Type resolved = type != null ? type : Type.LINEAR;
     double[] defaults = defaultParameters(resolved);
     if (defaults == null) return null;
+    // A curve has as many points as it was given.
+    if (resolved == Type.CURVE) return sanitizeParameters(resolved, params != null ? params : defaults);
 
     double[] out = defaults.clone();
     if (params != null) {

@@ -296,7 +296,7 @@ playAudio "assets/audio/sfx/whoosh.wav" {
 | `channel` | string | auto | Audio channel: `"sound"`, `"music"`, or `"voice"` (auto-detected from `bgm` if omitted) |
 | `fadein` | number | 0 | Fade-in duration in milliseconds (aliases: `fadein_ms`, `fade_in`) |
 
-Audio actions have no `dur` or `easing` — they fire instantly at their timestamp. Puppeteer's exporter writes `volume`, `loop`, and `bgm`; `channel` and `fadein` are recognized by the parser for hand-authored timelines.
+Audio actions have no `dur` or `easing` — they fire instantly at their timestamp. Puppeteer's exporter writes `volume`, `loop`, and `bgm`. It adds `channel` for voice and other channels that `bgm` cannot express, and `fadein` when the cue fades in.
 
 ### `event` — Event Cue
 

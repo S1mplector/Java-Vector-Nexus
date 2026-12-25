@@ -7,7 +7,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.jvn.core.audio.AudioFacade;
-import com.jvn.core.diagnostics.WarnOnce;
 import com.jvn.core.localization.Localization;
 import com.jvn.core.scene.Scene;
 import com.jvn.core.vn.rollback.VnRollbackEntry;
@@ -375,8 +374,7 @@ public class VnScene implements Scene {
     for (int i = 0; i < count; i++) {
       index = Math.floorMod(index + direction, count);
       Choice choice = node.getChoices().get(index);
-      String condition = choice.getCondition();
-      if (choice.isEnabled() && (condition == null || condition.isBlank() || evalChoiceCondition(condition))) {
+      if (state.isChoiceAvailable(choice)) {
         state.setFocusedChoiceIndex(index);
         return;
       }
@@ -389,11 +387,7 @@ public class VnScene implements Scene {
 
     if (choiceIndex >= 0 && choiceIndex < current.getChoices().size()) {
       Choice choice = current.getChoices().get(choiceIndex);
-      if (!choice.isEnabled()) return;
-      String cond = choice.getCondition();
-      if (cond != null && !cond.isEmpty()) {
-        if (!evalChoiceCondition(cond)) return;
-      }
+      if (!state.isChoiceAvailable(choice)) return;
       if (choice.getTargetLabel() != null) {
         state.jumpToLabel(choice.getTargetLabel());
         processCurrentNode();
@@ -401,15 +395,6 @@ public class VnScene implements Scene {
         state.advance();
         processCurrentNode();
       }
-    }
-  }
-
-  private boolean evalChoiceCondition(String cond) {
-    try {
-      return VnConditionEvaluator.evaluate(cond, state.getVariables());
-    } catch (Exception e) {
-      WarnOnce.warn("A choice cannot be picked, because its condition '" + cond + "' is not valid: " + e.getMessage());
-      return false;
     }
   }
 
@@ -1022,35 +1007,10 @@ public class VnScene implements Scene {
   public boolean rollback() {
     if (!state.canRollback()) return false;
 
-    // Capture current state for potential roll-forward
-    VnNode current = state.getCurrentNode();
-    String speaker = null;
-    String text = null;
-    if (current != null && current.getType() == VnNodeType.DIALOGUE) {
-      DialogueLine dl = current.getDialogue();
-      if (dl != null) {
-        speaker = resolveInterpolatedText(dl.getSpeakerName());
-        text = resolveInterpolatedText(dl.getText());
-      }
-    }
-    VnRollbackEntry currentEntry = VnRollbackEntry.capture(state, speaker, text);
-
-    // Get previous state and apply
-    VnRollbackEntry previous = state.getRollbackStack().rollback(currentEntry);
-    if (previous != null) {
-      if (audioFacade != null) audioFacade.stopVoice();
-      previous.applyTo(state);
-      // Reset blocking states
-      clearNodeBlocking();
-      resetDialogueControlState();
-      // Cancel any audio fades
-      if (bgmFadeActive && audioFacade != null) {
-        bgmFadeActive = false;
-        audioFacade.setBgmVolume(state.getSettings().getBgmVolume());
-      }
-      return true;
-    }
-    return false;
+    VnRollbackEntry previous = state.getRollbackStack().rollback(captureCurrentState());
+    if (previous == null) return false;
+    restoreRollbackEntry(previous);
+    return true;
   }
 
   /**
@@ -1060,7 +1020,11 @@ public class VnScene implements Scene {
   public boolean rollforward() {
     if (!state.canRollforward()) return false;
 
-    // Capture current state
+    restoreRollbackEntry(state.getRollbackStack().rollforward());
+    return true;
+  }
+
+  private VnRollbackEntry captureCurrentState() {
     VnNode current = state.getCurrentNode();
     String speaker = null;
     String text = null;
@@ -1071,22 +1035,24 @@ public class VnScene implements Scene {
         text = resolveInterpolatedText(dl.getText());
       }
     }
-    VnRollbackEntry currentEntry = VnRollbackEntry.capture(state, speaker, text);
+    return VnRollbackEntry.capture(state, speaker, text);
+  }
 
-    // Get next state and apply
-    VnRollbackEntry next = state.getRollbackStack().rollforward(currentEntry);
-    if (next != null) {
-      if (audioFacade != null) audioFacade.stopVoice();
-      next.applyTo(state);
-      clearNodeBlocking();
-      resetDialogueControlState();
-      if (bgmFadeActive && audioFacade != null) {
-        bgmFadeActive = false;
-        audioFacade.setBgmVolume(state.getSettings().getBgmVolume());
-      }
-      return true;
+  private void restoreRollbackEntry(VnRollbackEntry entry) {
+    if (audioFacade != null) audioFacade.stopVoice();
+    // Auto-play is the player's current choice, not part of the story, and skipping would leave this line at once.
+    boolean autoPlay = state.isAutoPlayMode();
+    entry.applyTo(state);
+    state.setSkipMode(false);
+    state.setAutoPlayMode(autoPlay);
+    state.resetAutoPlayTimer();
+    clearNodeBlocking();
+    resetDialogueControlState();
+    // Cancel any audio fades
+    if (bgmFadeActive && audioFacade != null) {
+      bgmFadeActive = false;
+      audioFacade.setBgmVolume(state.getSettings().getBgmVolume());
     }
-    return false;
   }
 
   /**

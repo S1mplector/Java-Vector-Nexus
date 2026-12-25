@@ -383,4 +383,20 @@ class VnStateCharacterSlotsTest {
     assertNotNull(state.getDisplaySlotPosition("body"));
     assertNull(state.getDisplaySlotPosition("head"));
   }
+
+  @Test
+  void aCharacterShownAgainWhileFadingOutStays() {
+    VnState state = new VnState();
+    state.showCharacter(CharacterPosition.LEFT, "hero", "neutral");
+    state.hideCharacterAnimated(CharacterPosition.LEFT);
+    state.updateCharacterAnimations(50);
+    double faded = state.getCharacterVisual(CharacterPosition.LEFT).getAlpha();
+    assertTrue(faded > 0 && faded < 1);
+
+    state.showCharacterAnimated(CharacterPosition.LEFT, "hero", "neutral");
+    assertEquals(faded, state.getCharacterVisual(CharacterPosition.LEFT).getAlpha(), 1e-9);
+    for (int i = 0; i < 100; i++) state.updateCharacterAnimations(50);
+    assertNotNull(state.getVisibleCharacters().get(CharacterPosition.LEFT));
+    assertEquals(1.0, state.getCharacterVisual(CharacterPosition.LEFT).getAlpha(), 1e-9);
+  }
 }

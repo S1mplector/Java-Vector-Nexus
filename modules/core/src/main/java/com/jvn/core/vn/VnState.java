@@ -205,6 +205,29 @@ public class VnState {
     return dynamicGroups;
   }
 
+  /** The visible characters without those that are fading out, which are gone as far as the story is concerned. */
+  public Map<CharacterPosition, CharacterSlot> getStayingCharacters() {
+    Map<CharacterPosition, CharacterSlot> staying = new HashMap<>(visibleCharacters);
+    staying.keySet().removeIf(position -> {
+      CharacterVisual visual = characterVisuals.get(position);
+      return visual != null && visual.isRemoveOnComplete();
+    });
+    return staying;
+  }
+
+  /** Whether the player can pick a choice now. */
+  public boolean isChoiceAvailable(Choice choice) {
+    if (choice == null || !choice.isEnabled()) return false;
+    String condition = choice.getCondition();
+    if (condition == null || condition.isBlank()) return true;
+    try {
+      return VnConditionEvaluator.evaluate(condition, variables);
+    } catch (IllegalArgumentException e) {
+      WarnOnce.warn("A choice cannot be picked, because its condition '" + condition + "' is not valid: " + e.getMessage());
+      return false;
+    }
+  }
+
   public Map<String, DetachedCharacterSlot> getDetachedCharacters() {
     return Collections.unmodifiableMap(detachedCharacters);
   }
@@ -348,7 +371,10 @@ public class VnState {
       updateVisibleSlotExpression(target, existingSlot, resolvedExpression, resolvedLayerOrder,
           resolvedExpressionDurationMs, null);
       pendingExpressionSwitches.remove(target);
-      ensureCharacterVisual(target);
+      CharacterVisual visual = ensureCharacterVisual(target);
+      if (visual.isRemoveOnComplete()) {
+        visual.startReturning(customDurationMs > 0 ? customDurationMs : CHARACTER_TWEEN_MS, easingType);
+      }
       if (normalizedSlot.isEmpty() && isCharacterGlobalPositionEnabled(characterId)) {
         characterDefinedPositions.put(characterId, baseTarget);
       }
@@ -1562,7 +1588,7 @@ public class VnState {
   }
 
   public boolean canRollback() {
-    return rollbackStack.canRollback();
+    return rollbackStack.canRollback(currentNodeIndex);
   }
 
   public boolean canRollforward() {
@@ -1762,6 +1788,14 @@ public class VnState {
       VnCharacterSlide unfinished = slide;
       double left = slideLeft;
       startAnimation(alpha, 0.0, offsetX, endOffsetX, offsetY, 0.0, CHARACTER_TWEEN_MS, true);
+      setSlide(unfinished, left);
+    }
+
+    /** Undoes {@link #startLeaving} from wherever the character is now. */
+    private void startReturning(long durationMs, Easing.Type easingType) {
+      VnCharacterSlide unfinished = slide;
+      double left = slideLeft;
+      startAnimation(alpha, 1.0, offsetX, 0.0, offsetY, 0.0, durationMs, false, easingType);
       setSlide(unfinished, left);
     }
 

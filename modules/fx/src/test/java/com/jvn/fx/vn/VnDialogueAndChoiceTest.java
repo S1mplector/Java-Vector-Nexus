@@ -172,4 +172,42 @@ class VnDialogueAndChoiceTest {
       assertEquals(-1, menu.hoveredIndex(choices, 640, 360, box[0] + box[2] / 2, box[1] - 5));
     });
   }
+
+  @Test
+  void choicesThatCannotBePickedUseTheDisabledStyle() throws Exception {
+    VnState state = new VnState();
+    state.setVariable("a", 6);
+    Choice plain = Choice.builder().text("Go").build();
+    java.util.function.Function<String, Choice> when = condition -> Choice.builder().text("Go").condition(condition).build();
+
+    assertTrue(state.isChoiceAvailable(plain));
+    assertFalse(state.isChoiceAvailable(when.apply("has_map")));
+    assertFalse(state.isChoiceAvailable(when.apply("a > 5 and b")));
+    assertFalse(state.isChoiceAvailable(when.apply("a >")));
+    assertTrue(state.isChoiceAvailable(when.apply("a > 5 and not b")));
+
+    FxToolkit.runFx(() -> {
+      assertFalse(sameChoicePixel(state, plain, when.apply("has_map")));
+      assertTrue(sameChoicePixel(state, plain, when.apply("a > 5")));
+    });
+  }
+
+  private static boolean sameChoicePixel(VnState state, Choice first, Choice second) {
+    return choicePixel(state, first).equals(choicePixel(state, second));
+  }
+
+  private static Color choicePixel(VnState state, Choice choice) {
+    Canvas canvas = new Canvas(320, 180);
+    GraphicsContext gc = canvas.getGraphicsContext2D();
+    FxTextMetrics metrics = new FxTextMetrics();
+    VnChoiceRenderer menu = new VnChoiceRenderer(gc, metrics, new VnStyledText(gc, metrics), UnaryOperator.identity());
+    menu.setStyle(VnUiLayoutSpec.defaults(), appearance("highcontrast", 1.0));
+    double[] box = new double[4];
+    menu.setRenderedBoundsListener((id, x, y, w, h, ox, oy, sw, sh) -> {
+      box[0] = x; box[1] = y; box[2] = w; box[3] = h;
+    });
+    menu.render(List.of(choice), state, 320, 180, -1);
+    return canvas.snapshot(null, null).getPixelReader()
+        .getColor((int) (box[0] + box[2] - 10), (int) (box[1] + box[3] / 2));
+  }
 }

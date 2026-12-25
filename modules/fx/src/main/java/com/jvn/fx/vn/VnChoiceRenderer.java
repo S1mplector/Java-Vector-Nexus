@@ -58,7 +58,7 @@ final class VnChoiceRenderer {
     for (int i = 0; i < choices.size(); i++) {
       Choice choice = choices.get(i);
       double y = geo.startY() + i * (geo.choiceHeight() + geo.choiceGap());
-      boolean enabled = choice.isEnabled() && choiceConditionSatisfied(choice, state);
+      boolean enabled = state.isChoiceAvailable(choice);
       boolean selected = i == selectedIndex;
       boolean hovered = selectedIndex < 0 && i == hoverIndex;
 
@@ -171,45 +171,6 @@ final class VnChoiceRenderer {
         : (height * layout.choiceYStart()) - totalHeight * layout.choiceYAnchor();
     startY = Scalars.clampFinite(startY, 0, Math.max(0, height - totalHeight));
     return new ChoiceGeometry(choiceX, startY, choiceWidth, choiceHeight, choiceGap);
-  }
-
-  private static boolean choiceConditionSatisfied(Choice c, VnState state) {
-    String cond = c.getCondition();
-    if (cond == null || cond.isEmpty()) return true;
-    String[] toks = cond.trim().split("\\s+");
-    if (toks.length < 3) return true;
-    Object lhs = null;
-    if (toks.length >= 1) lhs = state != null ? state.getVariables().get(toks[0]) : null;
-    String op = toks.length >= 2 ? toks[1] : "==";
-    String rhsRaw = toks.length >= 3 ? toks[2] : "";
-    Object rhs = parseScalar(rhsRaw);
-    if (lhs instanceof Number ln && rhs instanceof Number rn) {
-      double a = ln.doubleValue();
-      double b = rn.doubleValue();
-      if ("==".equals(op)) return a == b;
-      if ("!=".equals(op)) return a != b;
-      if (">".equals(op)) return a > b;
-      if ("<".equals(op)) return a < b;
-      if (">=".equals(op)) return a >= b;
-      if ("<=".equals(op)) return a <= b;
-      return false;
-    }
-    String a = lhs == null ? "" : lhs.toString();
-    String b = rhs == null ? "" : rhs.toString();
-    if ("==".equals(op)) return a.equals(b);
-    if ("!=".equals(op)) return !a.equals(b);
-    return false;
-  }
-
-  private static Object parseScalar(String s) {
-    if (s == null) return "";
-    String t = s.trim();
-    if (t.equalsIgnoreCase("true")) return Boolean.TRUE;
-    if (t.equalsIgnoreCase("false")) return Boolean.FALSE;
-    try { if (t.contains(".")) return Double.parseDouble(t); else return Integer.parseInt(t); }
-    catch (Exception ignored) { // reason: not a number; caller treats it as a string
-    }
-    return t;
   }
 
   private static Image firstNonNull(Image primary, Image fallback) {

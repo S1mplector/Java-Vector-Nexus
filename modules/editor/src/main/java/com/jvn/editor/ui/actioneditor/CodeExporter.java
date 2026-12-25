@@ -477,6 +477,9 @@ public class CodeExporter {
             boolean isMusic = "music".equalsIgnoreCase(cue.getChannel());
             ev.props.put("loop", isMusic);
             ev.props.put("bgm", isMusic);
+            // Without a channel, the cue is read as music or sound, depending on bgm.
+            if (!isMusic && !"sound".equalsIgnoreCase(cue.getChannel())) ev.props.put("channel", cue.getChannel());
+            if (cue.isFadeIn() && cue.getFadeDurationMs() > 0) ev.props.put("fadein", cue.getFadeDurationMs());
             events.add(ev);
         }
 

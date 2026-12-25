@@ -493,6 +493,7 @@ Defines a compile-time macro for text substitution.
 
 - Substitutes `${KEY}` tokens in **all subsequent script lines** during parsing.
 - This is parser-time text replacement (not runtime interpolation).
+- A `${name}` that no `@define` declares is left alone, so runtime variables keep working.
 - Useful for build-level constants like version strings, character name overrides, or path prefixes.
 
 **Examples:**
