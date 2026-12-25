@@ -66,6 +66,7 @@ public class CodeImporter {
         applySceneMetadata(project, parseSceneEntitySnapshots(code), !restoredEditorModel);
         project.setStageContext(parseStageContext(code));
         project.setEyeFocusProfiles(metadata.eyeFocusProfiles);
+        if (restoredEditorModel) HandEditedTimeline.apply(project, data, code);
         return project;
     }
 
@@ -152,7 +153,7 @@ public class CodeImporter {
         return project;
     }
 
-    private static PropertyType mapPropertyBack(TimelineData.Property p) {
+    static PropertyType mapPropertyBack(TimelineData.Property p) {
         return switch (p) {
             case X -> PropertyType.X;
             case Y -> PropertyType.Y;

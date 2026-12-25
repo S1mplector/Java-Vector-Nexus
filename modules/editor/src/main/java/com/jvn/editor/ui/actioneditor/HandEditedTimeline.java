@@ -1,0 +1,172 @@
+package com.jvn.editor.ui.actioneditor;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.jvn.core.animation.TimelineData;
+import com.jvn.core.animation.TimelineDataParser;
+
+/**
+ * Carries hand edits of exported code into the project restored from its metadata comments.
+ *
+ * <p>The comments still describe the timeline as it was exported. Exporting the restored project again shows
+ * what the code looked like then, so every channel that now differs was edited and takes the code's keyframes.
+ */
+final class HandEditedTimeline {
+    private static final Logger log = LoggerFactory.getLogger(HandEditedTimeline.class);
+    private static final Pattern TIMELINE_BLOCK = Pattern.compile("\\btimeline\\b[^{\\n]*\\{");
+    private static final Pattern GROUP_BLOCK = Pattern.compile("(?m)^\\s*\\[group\\s");
+    private static final String CAMERA = TimelinePanel.RUNTIME_CAMERA_TARGET;
+    private static final double TIME_TOLERANCE_MS = 0.01;
+
+    /** One animated value of an entity: a built-in property, or a custom one when {@code property} is null. */
+    private record Channel(TimelineData.Property property, String customKey) {}
+
+    private HandEditedTimeline() {}
+
+    /** Updates a project whose scene snapshots are already set. Unedited code leaves it unchanged. */
+    static void apply(AnimationProject project, TimelineData code, String source) {
+        if (!TIMELINE_BLOCK.matcher(source).find()) return;
+        boolean nested = GROUP_BLOCK.matcher(source).find();
+
+        TimelineData exported = export(project, nested);
+        if (Math.abs(code.getDurationMs() - exported.getDurationMs()) > TIME_TOLERANCE_MS) {
+            project.setTotalDurationMs(Math.max(code.getDurationMs(), 100));
+        }
+        Map<String, Set<Channel>> edited = differences(code, exported);
+        if (edited.isEmpty()) return;
+        edited.forEach((entity, channels) -> replaceChannels(project, code, entity, channels));
+
+        // Code holds the final movement, including that of groups and constraints. Where those still change
+        // the result, the entity has to leave them to move as written.
+        Set<String> detached = new HashSet<>();
+        while (true) {
+            Map<String, Set<Channel>> remaining = differences(code, export(project, nested));
+            remaining.keySet().removeIf(entity -> CAMERA.equals(entity) || project.getTrack(entity) == null
+                || !detached.add(entity));
+            if (remaining.isEmpty()) return;
+            for (String entity : remaining.keySet()) {
+                log.info("'{}' no longer follows its group, constraint or orbit anchor, because its code was edited", entity);
+                project.removeEntityFromGroup(entity);
+                project.removeConstraint(entity);
+                project.removeOrbitAnchor(entity);
+                Set<Channel> all = new LinkedHashSet<>(channelsOf(code.getTrack(entity)).keySet());
+                all.addAll(channelsOf(project.getTrack(entity)));
+                replaceChannels(project, code, entity, all);
+            }
+        }
+    }
+
+    private static TimelineData export(AnimationProject project, boolean nested) {
+        return TimelineDataParser.parse(project.getName(), CodeExporter.export(project, nested));
+    }
+
+    private static Map<String, Set<Channel>> differences(TimelineData code, TimelineData exported) {
+        Set<String> entities = new LinkedHashSet<>();
+        for (TimelineData.Track track : code.getTracks()) entities.add(track.getEntityName());
+        for (TimelineData.Track track : exported.getTracks()) entities.add(track.getEntityName());
+
+        Map<String, Set<Channel>> result = new LinkedHashMap<>();
+        for (String entity : entities) {
+            Map<Channel, List<TimelineData.Keyframe>> now = channelsOf(code.getTrack(entity));
+            Map<Channel, List<TimelineData.Keyframe>> before = channelsOf(exported.getTrack(entity));
+            Set<Channel> channels = new LinkedHashSet<>(now.keySet());
+            channels.addAll(before.keySet());
+            channels.removeIf(channel -> same(now.getOrDefault(channel, List.of()), before.getOrDefault(channel, List.of())));
+            if (!channels.isEmpty()) result.put(entity, channels);
+        }
+        return result;
+    }
+
+    private static Map<Channel, List<TimelineData.Keyframe>> channelsOf(TimelineData.Track track) {
+        Map<Channel, List<TimelineData.Keyframe>> channels = new LinkedHashMap<>();
+        if (track == null) return channels;
+        for (TimelineData.Property property : TimelineData.Property.values()) {
+            if (track.hasKeyframes(property)) channels.put(new Channel(property, null), track.getKeyframes(property));
+        }
+        track.getAllCustomKeyframes().forEach((key, keyframes) -> {
+            if (!keyframes.isEmpty()) channels.put(new Channel(null, key), keyframes);
+        });
+        return channels;
+    }
+
+    private static Set<Channel> channelsOf(EntityTrack track) {
+        Set<Channel> channels = new LinkedHashSet<>();
+        for (TimelineData.Property property : TimelineData.Property.values()) {
+            if (track.hasKeyframes(CodeImporter.mapPropertyBack(property))) channels.add(new Channel(property, null));
+        }
+        for (PropertyType property : track.getAnimatedProperties()) {
+            if (property.isTimelineCustomProperty()) channels.add(new Channel(null, property.getTimelineCustomKey()));
+        }
+        for (String key : track.getAnimatedCustomProperties()) channels.add(new Channel(null, key));
+        return channels;
+    }
+
+    private static boolean same(List<TimelineData.Keyframe> a, List<TimelineData.Keyframe> b) {
+        if (a.size() != b.size()) return false;
+        for (int i = 0; i < a.size(); i++) {
+            TimelineData.Keyframe left = a.get(i);
+            TimelineData.Keyframe right = b.get(i);
+            // Metadata and code are both rounded, so a large value can differ in its last digits.
+            double tolerance = Math.max(0.0005, Math.abs(right.getValue()) * 0.00001);
+            if (Math.abs(left.getTimeMs() - right.getTimeMs()) > TIME_TOLERANCE_MS
+                || Math.abs(left.getValue() - right.getValue()) > tolerance
+                || left.getInterpolation() != right.getInterpolation()
+                || !Objects.equals(left.getEasingSpec().toDslString(), right.getEasingSpec().toDslString())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static void replaceChannels(AnimationProject project, TimelineData code, String entity, Set<Channel> channels) {
+        EntityTrack track = trackFor(project, entity);
+        Map<Channel, List<TimelineData.Keyframe>> written = channelsOf(code.getTrack(entity));
+        for (Channel channel : channels) {
+            double offset = moveOffset(project, entity, channel.property());
+            List<Keyframe> keyframes = new ArrayList<>();
+            for (TimelineData.Keyframe keyframe : written.getOrDefault(channel, List.of())) {
+                keyframes.add(new Keyframe(keyframe.getTimeMs(), keyframe.getValue() + offset,
+                    keyframe.getEasingSpec(), keyframe.getInterpolation()));
+            }
+            PropertyType property = channel.property() != null
+                ? CodeImporter.mapPropertyBack(channel.property())
+                : PropertyType.fromTimelineCustomKey(channel.customKey());
+            if (property != null) track.setKeyframes(property, keyframes);
+            if (channel.customKey() != null) {
+                track.setCustomKeyframes(channel.customKey(), property == null ? keyframes : List.of());
+            }
+        }
+    }
+
+    private static EntityTrack trackFor(AnimationProject project, String entity) {
+        if (CAMERA.equals(entity)) {
+            for (EntityTrack track : project.getTracks()) {
+                if (track.hasKeyframes(PropertyType.CAMERA_X) || track.hasKeyframes(PropertyType.CAMERA_Y)
+                    || track.hasKeyframes(PropertyType.CAMERA_ZOOM)) {
+                    return track;
+                }
+            }
+        }
+        EntityGroup group = project.getTrack(entity) == null ? project.getGroup(entity) : null;
+        return group != null ? group.getGroupTrack() : project.getOrCreateTrack(entity);
+    }
+
+    /** Code moves an entity relative to its place in the scene; the project stores positions on the stage. */
+    private static double moveOffset(AnimationProject project, String entity, TimelineData.Property property) {
+        AnimationProject.SceneEntitySnapshot snapshot = project.getSceneEntitySnapshot(entity);
+        if (snapshot == null) return 0.0;
+        if (property == TimelineData.Property.X) return snapshot.runtimeBaseX();
+        return property == TimelineData.Property.Y ? snapshot.runtimeBaseY() : 0.0;
+    }
+}
