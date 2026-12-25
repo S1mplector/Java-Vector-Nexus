@@ -248,6 +248,13 @@ public class VnSaveManager {
     return data;
   }
 
+  /** When the file of a save last changed, in milliseconds, or 0 when that is unknown. Works for damaged saves too. */
+  public long lastModified(String saveName) {
+    String slot = sanitizeFileName(saveName);
+    File file = saveDirectory.resolve(slot + SAVE_EXTENSION).toFile();
+    return file.exists() ? file.lastModified() : saveDirectory.resolve(slot + LEGACY_EXTENSION).toFile().lastModified();
+  }
+
   /**
    * Load the newest autosave by timestamp.
    */
@@ -504,7 +511,8 @@ public class VnSaveManager {
     }
   }
 
-  private static final class NewerSaveException extends IOException {
+  /** The save is intact, but was made by a newer version of the engine. */
+  public static final class NewerSaveException extends IOException {
     private static final long serialVersionUID = 1L;
 
     NewerSaveException(String message) {

@@ -9,6 +9,7 @@ import com.jvn.core.assets.AssetManager;
 import com.jvn.core.assets.ClasspathAssetManager;
 import com.jvn.core.assets.FilesystemAssetManager;
 import com.jvn.core.assets.OverlayAssetManager;
+import com.jvn.core.diagnostics.WarnOnce;
 import com.jvn.core.vn.VnSettings;
 import com.jvn.core.vn.VnSettingsStore;
 import com.jvn.core.vn.VnEntryScriptResolver;
@@ -464,8 +465,8 @@ public class JvnApp {
     try {
       int parsed = Integer.parseInt(raw.trim());
       return parsed > 0 ? parsed : null;
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+    } catch (NumberFormatException e) {
+      WarnOnce.invalid("A size in the game's settings", raw, "the default size");
       return null;
     }
   }

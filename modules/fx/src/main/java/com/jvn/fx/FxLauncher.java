@@ -7,11 +7,14 @@ import java.io.IOException;
 import java.lang.management.ManagementFactory;
 import java.lang.management.MemoryMXBean;
 import java.lang.management.MemoryUsage;
+import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
+import java.util.concurrent.Callable;
 
 import javax.imageio.ImageIO;
 
@@ -22,6 +25,7 @@ import org.slf4j.LoggerFactory;
 import com.jvn.core.assets.AssetCatalog;
 import com.jvn.core.assets.AssetType;
 import com.jvn.core.demo.Example2DScene;
+import com.jvn.core.diagnostics.WarnOnce;
 import com.jvn.core.engine.Engine;
 import com.jvn.core.graphics.Camera2D;
 import com.jvn.core.graphics.ViewportScaler2D;
@@ -965,50 +969,26 @@ public class FxLauncher extends Application {
 
   private Image loadCursorImage(String path) {
     if (path == null || path.isBlank()) return null;
-    try {
-      AssetCatalog assets = new AssetCatalog();
-      var url = assets.url(AssetType.IMAGE, path);
-      if (url != null) {
+    List<Callable<URL>> places = List.of(
+        () -> new AssetCatalog().url(AssetType.IMAGE, path),
+        () -> getClass().getClassLoader().getResource(path),
+        () -> existingFileUrl(new File(path)),
+        () -> existingFileUrl(new File(resolveAssetsRoot(), path)));
+    for (Callable<URL> place : places) {
+      try {
+        URL url = place.call();
+        if (url == null) continue;
         Image image = new Image(url.toExternalForm());
         if (!image.isError() && image.getWidth() > 0 && image.getHeight() > 0) return image;
+      } catch (Exception e) {
+        log.warn("Cursor image {} could not be read from one of its possible places: {}", path, e.toString());
       }
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-    }
-
-    try {
-      var classpath = getClass().getClassLoader().getResource(path);
-      if (classpath != null) {
-        Image image = new Image(classpath.toExternalForm());
-        if (!image.isError() && image.getWidth() > 0 && image.getHeight() > 0) return image;
-      }
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-    }
-
-    try {
-      File file = new File(path);
-      if (file.exists()) {
-        Image image = new Image(file.toURI().toString());
-        if (!image.isError() && image.getWidth() > 0 && image.getHeight() > 0) return image;
-      }
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-    }
-
-    try {
-      File projectRoot = resolveAssetsRoot();
-      if (projectRoot != null) {
-        File relative = new File(projectRoot, path);
-        if (relative.exists()) {
-          Image image = new Image(relative.toURI().toString());
-          if (!image.isError() && image.getWidth() > 0 && image.getHeight() > 0) return image;
-        }
-      }
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
     }
     return null;
+  }
+
+  private static @Nullable URL existingFileUrl(File file) throws IOException {
+    return file.exists() ? file.toURI().toURL() : null;
   }
 
   private File resolveAssetsRoot() {
@@ -1143,8 +1123,8 @@ public class FxLauncher extends Application {
       try {
         int parsed = Integer.parseInt(raw.trim());
         if (parsed > 0) return parsed;
-      } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+      } catch (NumberFormatException e) {
+        WarnOnce.invalid("The setting " + key, raw, "the default size");
       }
     }
     return 0;
@@ -2026,8 +2006,8 @@ public class FxLauncher extends Application {
           if (configured != null && !configured.isBlank()) {
             return configured.trim();
           }
-        } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+        } catch (Exception e) {
+          log.warn("The language set in {} is ignored, because the file could not be read: {}", manifest, e.toString());
         }
       }
     }

@@ -1,5 +1,7 @@
 package com.jvn.fx.menu;
 
+import static com.jvn.fx.vn.VnColors.parseFontWeight;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -19,6 +21,7 @@ import com.jvn.core.assets.AssetCatalog;
 import com.jvn.core.assets.BoundedImageCache;
 import com.jvn.fx.FxImageMemory;
 import com.jvn.core.assets.AssetType;
+import com.jvn.core.diagnostics.WarnOnce;
 import com.jvn.core.localization.Localization;
 import com.jvn.core.menu.HistoryMenuScene;
 import com.jvn.core.menu.LoadMenuScene;
@@ -35,6 +38,7 @@ import com.jvn.core.menu.gallery.GalleryScene;
 import com.jvn.core.menu.gallery.MusicRoomEntry;
 import com.jvn.core.menu.gallery.MusicRoomScene;
 import com.jvn.core.scene.Scene;
+import com.jvn.core.scene2d.RenderDiagnostics;
 import com.jvn.core.ui.BoundsPointCodec;
 import com.jvn.core.vn.VnScene;
 import com.jvn.fx.ui.FxTextMetrics;
@@ -340,7 +344,7 @@ public class MenuRenderer {
         drawCenteredText(Localization.t("load.no_saves"), w, h / 2, theme.getItemFont(), Color.GRAY);
       }
     } else {
-      String[] items = saves.toArray(new String[0]);
+      String[] items = scene.getDisplayNames().toArray(new String[0]);
       int startIndex = scene.getVisibleStartIndex();
       int dataVisibleCount = scene.getVisibleCount();
       dataVisibleCount = Math.max(0, Math.min(dataVisibleCount, items.length - startIndex));
@@ -872,8 +876,8 @@ public class MenuRenderer {
           Image img = new Image(resolved.toExternalForm());
           if (!img.isError() && img.getWidth() > 0 && img.getHeight() > 0) return img;
         }
-      } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+      } catch (Exception e) {
+        RenderDiagnostics.missingAsset(path, "menu image could not be read from the project: " + e);
       }
 
       // Try classpath first
@@ -2636,16 +2640,6 @@ public class MenuRenderer {
     return Font.font(font.getFamily(), font.getSize() * activeUiFontScale);
   }
 
-  private FontWeight parseFontWeight(String raw, FontWeight def) {
-    if (raw == null || raw.isBlank()) return def;
-    try {
-      return FontWeight.valueOf(raw.trim().toUpperCase());
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-      return def;
-    }
-  }
-
   private Color parseColor(String raw, Color def) {
     if (raw == null || raw.isBlank()) return def;
     String t = raw.trim();
@@ -2680,9 +2674,10 @@ public class MenuRenderer {
           return Color.color(r, g, b, a);
         }
       }
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+    } catch (IllegalArgumentException | IndexOutOfBoundsException ignored) {
+      // reason: reported below, together with colours in an unknown format
     }
+    WarnOnce.invalid("A menu colour", raw, "the default colour");
     return def;
   }
 

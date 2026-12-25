@@ -35,7 +35,7 @@ public final class VnStageLightOverlay {
       int right = (int) Math.min(Math.ceil(rasterWidth), Math.ceil(field.right()));
       int bottom = (int) Math.min(Math.ceil(rasterHeight), Math.ceil(field.bottom()));
       if (left >= right || top >= bottom) continue;
-      Color color = VnStageLightingSupport.parseColor(light.color(), Color.web("#ffd7a8"));
+      Color color = VnColors.parseColor(light.color(), Color.web("#ffd7a8"));
       int rgb = ((int) Math.round(color.getRed() * 255) << 16)
           | ((int) Math.round(color.getGreen() * 255) << 8) | (int) Math.round(color.getBlue() * 255);
       double opacity = light.intensity() * (layer == LightLayer.FOREGROUND ? 0.16 : 0.18) * color.getOpacity() * 255;

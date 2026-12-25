@@ -3,12 +3,10 @@ package com.jvn.core.menu;
 import static com.jvn.core.menu.MenuSceneText.resolveDisplayText;
 import static com.jvn.core.menu.MenuSceneText.summarizeRpgState;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import com.jvn.core.assets.AssetCatalog;
 import com.jvn.core.assets.AssetType;
 import com.jvn.core.audio.AudioFacade;
+import com.jvn.core.diagnostics.WarnOnce;
 import com.jvn.core.engine.Engine;
 import com.jvn.core.localization.Localization;
 import com.jvn.core.menu.config.MenuActionSpec;
@@ -31,8 +29,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.BufferedReader;
+import java.io.FileNotFoundException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -41,13 +41,13 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class LoadMenuScene implements Scene {
-  private static final Logger log = LoggerFactory.getLogger(LoadMenuScene.class);
   private static final Logger LOG = LoggerFactory.getLogger(LoadMenuScene.class);
   private static final String FAVORITES_FILE_NAME = ".load-favorites.properties";
   private static final String FAVORITES_PROPERTY = "favorites";
@@ -61,6 +61,10 @@ public class LoadMenuScene implements Scene {
   private final MenuLayoutSpec menuLayout;
   private final VnScenarioLoader scenarioLoader = new VnScenarioLoader();
   private final List<String> saves = new ArrayList<>();
+  /** What the listed saves contain, read once per refresh because the menu shows it on every frame. */
+  private final Map<String, VnSaveData> contents = new HashMap<>();
+  private final Map<String, SaveProblem> problems = new HashMap<>();
+  private final Map<String, String> previewImages = new HashMap<>();
   private final Set<String> favorites = new HashSet<>();
   private final String scopedScriptName;
   private final String scopedScenarioId;
@@ -105,45 +109,62 @@ public class LoadMenuScene implements Scene {
     refresh();
   }
 
-  public Long getSelectedTimestamp() {
-    String name = getSelectedName();
-    if (name == null) return null;
-    try {
-      VnSaveData data = saveManager.load(name);
-      return data.getSaveTimestamp();
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-      return null;
+  /** Why a listed save cannot be loaded. */
+  private enum SaveProblem {
+    DAMAGED("damaged", "Could not load this save. The file may be damaged."),
+    NEWER("needs a newer version", "This save was made with a newer version of the game engine."),
+    UNAVAILABLE("cannot be opened", "Could not open this save. Another program may be using the file.");
+
+    private final String label;
+    private final String message;
+
+    SaveProblem(String label, String message) {
+      this.label = label;
+      this.message = message;
     }
+
+    static SaveProblem of(Exception e) {
+      if (e instanceof VnSaveManager.NewerSaveException) return NEWER;
+      return e instanceof FileSystemException || e instanceof FileNotFoundException ? UNAVAILABLE : DAMAGED;
+    }
+  }
+
+  private VnSaveData selectedSave() {
+    String name = getSelectedName();
+    return name == null ? null : contents.get(name);
+  }
+
+  /** The names to show, in the order of {@link #getSaves()}. Saves that cannot be loaded are marked. */
+  public List<String> getDisplayNames() {
+    List<String> names = new ArrayList<>(saves.size());
+    for (String name : saves) {
+      SaveProblem problem = problems.get(name);
+      names.add(problem == null ? name : name + " (" + Localization.translateText(problem.label) + ")");
+    }
+    return names;
+  }
+
+  public Long getSelectedTimestamp() {
+    VnSaveData data = selectedSave();
+    return data == null ? null : data.getSaveTimestamp();
   }
 
   public String getSelectedScenarioId() {
-    String name = getSelectedName();
-    if (name == null) return null;
-    try {
-      VnSaveData data = saveManager.load(name);
-      return data.getScenarioId();
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-      return null;
-    }
+    VnSaveData data = selectedSave();
+    return data == null ? null : data.getScenarioId();
   }
 
   public Integer getSelectedNodeIndex() {
-    String name = getSelectedName();
-    if (name == null) return null;
-    try {
-      VnSaveData data = saveManager.load(name);
-      return data.getCurrentNodeIndex();
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-      return null;
-    }
+    VnSaveData data = selectedSave();
+    return data == null ? null : data.getCurrentNodeIndex();
   }
 
   public void refresh() {
     String selectedName = selected >= 0 && selected < saves.size() ? saves.get(selected) : null;
     saves.clear();
+    contents.clear();
+    problems.clear();
+    previewImages.clear();
     List<String> names = new ArrayList<>(saveManager.listSaves());
     favorites.retainAll(names);
     boolean gameScoped = saveManager.isGameScoped();
@@ -157,17 +178,23 @@ public class LoadMenuScene implements Scene {
           if (gameScoped || matchesCurrentScope(d)) {
             if (!favoritesOnly || favorites.contains(n)) {
               filtered.add(n);
+              contents.put(n, d);
             }
           }
         } catch (Exception e) {
-          log.warn("Save {} is not listed because it could not be read: {}", n, e.toString());
-          times.put(n, 0L);
+          WarnOnce.warn("Save " + n + " could not be read: " + e);
+          // In a folder shared by several games, there is no way to tell whether an unreadable save is from this one.
+          if (gameScoped && (!favoritesOnly || favorites.contains(n))) {
+            filtered.add(n);
+            problems.put(n, SaveProblem.of(e));
+            times.put(n, saveManager.lastModified(n));
+          }
         }
       }
       filtered.sort(Comparator.comparing((String n) -> times.getOrDefault(n, 0L)).reversed());
     } catch (Exception e) {
       // reason: timestamp-based sort is best-effort; unsorted list is a safe fallback
-      log.warn("Save list sort failed, falling back to insertion order", e);
+      LOG.warn("Save list sort failed, falling back to insertion order", e);
     }
     saves.addAll(filtered);
     if (selectedName != null) {
@@ -478,13 +505,12 @@ public class LoadMenuScene implements Scene {
     return saves.get(selected);
   }
   public String getSelectedRpgSummary() {
-    String name = getSelectedName();
-    if (name == null) return null;
+    VnSaveData data = selectedSave();
+    if (data == null) return null;
     try {
-      VnSaveData data = saveManager.load(name);
       return summarizeRpgState(data.getRpgState());
-    } catch (Exception ignored) {
-      // reason: RPG state summary is display-only; unreadable save data yields null preview
+    } catch (Exception e) {
+      WarnOnce.warn("The party summary of save " + getSelectedName() + " could not be shown: " + e);
       return null;
     }
   }
@@ -520,25 +546,25 @@ public class LoadMenuScene implements Scene {
   /**
    * Try to provide a preview image path for the selected save.
    * Uses the currentBackgroundId from the saved data and maps it via the scenario's backgrounds.
-   * Returns a classpath resource path (e.g., game/images/bg_room.png) or null on failure.
+   * Returns a classpath resource path (e.g., game/images/bg_room.png) or null when there is none.
    */
   public String getSelectedPreviewImagePath() {
+    VnSaveData data = selectedSave();
+    if (data == null) return null;
     String name = getSelectedName();
-    if (name == null) return null;
-    try {
-      VnSaveData data = saveManager.load(name);
-      String bgId = data.getCurrentBackgroundId();
-      if (bgId == null) return null;
-      String scenId = data.getScenarioId();
-      String script = scenId != null ? resolveScriptForScenarioId(scenId) : null;
-      VnScenario scen = loadScenario(script != null ? script : defaultScriptName);
-      if (scen == null) return null;
-      com.jvn.core.vn.VnBackground bg = scen.getBackground(bgId);
-      return bg != null ? bg.getImagePath() : null;
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-      return null;
-    }
+    if (!previewImages.containsKey(name)) previewImages.put(name, findPreviewImage(data));
+    return previewImages.get(name);
+  }
+
+  private String findPreviewImage(VnSaveData data) {
+    String bgId = data.getCurrentBackgroundId();
+    if (bgId == null) return null;
+    String scenId = data.getScenarioId();
+    String script = scenId != null ? resolveScriptForScenarioId(scenId) : null;
+    VnScenario scen = loadScenario(script != null ? script : defaultScriptName);
+    if (scen == null) return null;
+    com.jvn.core.vn.VnBackground bg = scen.getBackground(bgId);
+    return bg != null ? bg.getImagePath() : null;
   }
 
   public void loadSelected() {
@@ -574,7 +600,7 @@ public class LoadMenuScene implements Scene {
       engine.scenes().push(scene);
     } catch (Exception e) {
       LOG.error("Could not load save {}", name, e);
-      loadError = "Could not load this save. The file may be damaged.";
+      loadError = Localization.translateText(SaveProblem.of(e).message);
     }
   }
 

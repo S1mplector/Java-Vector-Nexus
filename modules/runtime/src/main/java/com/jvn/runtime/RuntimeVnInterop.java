@@ -888,8 +888,8 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
           return script;
         }
       }
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+    } catch (Exception e) {
+      log.warn("The script for arc '{}' could not be looked up in {}; using {}", arcName, timelineFile, fallback, e);
     }
     return fallback;
   }

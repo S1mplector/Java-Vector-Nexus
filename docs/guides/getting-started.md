@@ -222,13 +222,14 @@ Or run from terminal:
 | Key | Action |
 |-----|--------|
 | **Enter / Click** | Advance dialogue / complete text reveal |
-| **1-9** | Select choice option |
-| **S** | Toggle skip mode |
+| **Up / Down**, then **Enter** | Select choice option |
+| **Ctrl** / **Cmd** | Toggle skip mode |
+| **S** | Open settings |
 | **A** | Toggle auto-advance |
 | **H** | Hide/show UI |
-| **L** | Open history/backlog |
-| **Ctrl+S** | Quick save |
-| **Ctrl+L** | Quick load |
+| **B** | Open history/backlog |
+| **F5** | Open the save menu |
+| **F9** | Open the load menu |
 | **Esc** | Open menu |
 
 ---

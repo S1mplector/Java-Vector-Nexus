@@ -1,5 +1,7 @@
 package com.jvn.fx.vn;
 
+import static com.jvn.fx.vn.VnColors.parseColor;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -473,16 +475,6 @@ public final class VnStageLightingSupport {
       ));
     }
     return zones;
-  }
-
-  static Color parseColor(String raw, Color fallback) {
-    try {
-      if (raw == null || raw.isBlank()) return fallback;
-      return Color.web(raw.trim());
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-      return fallback;
-    }
   }
 
   private static ResponseInfluence resolveResponse(double nx, double ny, List<ResponseRuntime> zones, double aspect) {

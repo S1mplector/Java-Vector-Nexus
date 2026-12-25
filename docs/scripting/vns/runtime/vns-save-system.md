@@ -14,7 +14,7 @@ Quick save: `modules/core/src/main/java/com/jvn/core/vn/VnQuickSaveManager.java`
 The VN save system persists the complete playback state of a visual novel to disk and restores it later. It supports:
 
 - **Named save slots** — arbitrary slot names (e.g., `"slot_1"`, `"chapter_3_save"`)
-- **Quick save/load** — single-key F5/F9 instant save and restore
+- **Quick save/load** — instant save and restore from a script or a key you bind yourself
 - **Autosave** — rotating autosave slots (3 by default)
 - **Schema migration** — automatic upgrade of older saves to the current format
 - **Atomic writes** — crash-safe persistence via temp-file + rename
@@ -105,7 +105,7 @@ manager.save(state, "slot_1");
 
 This captures all state fields from `VnState` and writes to `~/.jvn/games/<game-id>/saves/slot_1.json`.
 
-### Quick Save (F5)
+### Quick Save
 
 ```java
 VnQuickSaveManager qsm = new VnQuickSaveManager();
@@ -150,7 +150,7 @@ VnSaveData data = manager.load("slot_1");
 manager.applyToState(data, state);
 ```
 
-### Quick Load (F9)
+### Quick Load
 
 ```java
 boolean ok = qsm.applyQuickLoad(state, scenario);
@@ -312,9 +312,9 @@ VnSaveTypes.allow(MyGameState.class);
 
 | Command | Description |
 |---------|-------------|
-| `[save quick]` | Quick save (F5 equivalent) |
+| `[save quick]` | Quick save |
 | `[save auto]` | Trigger autosave |
-| `[quickload]` | Quick load (F9 equivalent) |
+| `[quickload]` | Quick load |
 | `[save slot <name>]` | Save to named slot |
 | `[load slot <name>]` | Load from named slot |
 
@@ -341,14 +341,18 @@ narrator: A critical choice approaches...
 > Walk away -> leave
 ```
 
-### Quick Save/Load Hotkeys
+### Save and Load Keys
 
 The runtime binds these by default:
 
 | Key | Action |
 |-----|--------|
-| **F5** | Quick save |
-| **F9** | Quick load |
+| **F5** / **F6** | Open the save menu |
+| **F9** | Open the load menu |
+
+The load menu also lists saves that cannot be loaded, marked as `(damaged)`, `(needs a newer version)` or
+`(cannot be opened)`. They can be deleted there. In a save folder shared by several games they are left out, because
+the engine cannot tell which game they belong to.
 
 ---
 

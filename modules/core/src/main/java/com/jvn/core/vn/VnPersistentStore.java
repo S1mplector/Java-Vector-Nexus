@@ -1,6 +1,7 @@
 package com.jvn.core.vn;
 
 import java.io.IOException;
+import com.jvn.core.diagnostics.WarnOnce;
 import com.jvn.core.io.AtomicFiles;
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
@@ -90,12 +91,7 @@ public class VnPersistentStore {
     if (existing instanceof Number number) {
       current = number.doubleValue();
     } else if (existing instanceof String text) {
-      try {
-        current = Double.parseDouble(text.trim());
-      } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-        current = 0.0;
-      }
+      current = WarnOnce.number(text, 0.0, "The number in persistent variable '" + normalized + "'");
     }
     double next = current + delta;
     values.put(normalized, VnNumbers.compact(next));
@@ -199,8 +195,8 @@ public class VnPersistentStore {
     try {
       if (text.contains(".")) return Double.parseDouble(text);
       return VnNumbers.parseWhole(text);
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+    } catch (NumberFormatException ignored) {
+      // reason: a value that is not a number is kept as text
       return text;
     }
   }
@@ -307,8 +303,8 @@ public class VnPersistentStore {
       try {
         if (token.contains(".")) return Double.parseDouble(token);
         return VnNumbers.parseWhole(token);
-      } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+      } catch (NumberFormatException ignored) {
+        // reason: a value that is not a number is kept as text
         return token;
       }
     }

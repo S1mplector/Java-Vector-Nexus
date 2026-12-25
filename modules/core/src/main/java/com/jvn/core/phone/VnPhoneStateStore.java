@@ -2,6 +2,8 @@ package com.jvn.core.phone;
 
 import java.io.IOException;
 import java.util.function.Supplier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.jvn.core.vn.VnState;
 
@@ -10,6 +12,7 @@ import com.jvn.core.vn.VnState;
  * rollback inherit the behavior automatically.
  */
 public final class VnPhoneStateStore {
+  private static final Logger log = LoggerFactory.getLogger(VnPhoneStateStore.class);
   public static final String VAR_PHONE_PROPERTIES = "ui.phone.properties";
 
   private VnPhoneStateStore() {
@@ -39,8 +42,8 @@ public final class VnPhoneStateStore {
     try {
       VnPhoneData data = seedSupplier.get();
       return data == null ? new VnPhoneData() : data;
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+    } catch (Exception e) {
+      log.warn("The phone's starting content could not be read, so the phone is empty", e);
       return new VnPhoneData();
     }
   }

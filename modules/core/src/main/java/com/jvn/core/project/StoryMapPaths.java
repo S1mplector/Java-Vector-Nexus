@@ -1,11 +1,14 @@
 package com.jvn.core.project;
 
 import java.io.File;
-import java.io.FileInputStream;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Properties;
+
+import com.jvn.core.diagnostics.WarnOnce;
+import com.jvn.core.io.PropertiesFiles;
 
 /**
  * Shared path policy for the story arc/link DSL.
@@ -72,12 +75,10 @@ public final class StoryMapPaths {
     if (projectRoot == null) return null;
     File manifestFile = new File(projectRoot, "jvn.project");
     if (!manifestFile.isFile()) return null;
-    try (FileInputStream in = new FileInputStream(manifestFile)) {
-      Properties manifest = new Properties();
-      manifest.load(in);
-      return manifest;
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+    try {
+      return PropertiesFiles.load(manifestFile.toPath());
+    } catch (IOException e) {
+      WarnOnce.warn("The story map set in " + manifestFile + " is ignored, because the file could not be read: " + e);
       return null;
     }
   }

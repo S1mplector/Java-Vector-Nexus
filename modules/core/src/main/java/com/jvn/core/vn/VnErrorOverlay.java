@@ -319,7 +319,7 @@ public class VnErrorOverlay {
       Object value = cause.getClass().getMethod(methodName).invoke(cause);
       if (value instanceof Number n) return n.intValue();
     } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
+      // reason: most errors do not have this method; the fallback is shown for them
     }
     return fallback;
   }
