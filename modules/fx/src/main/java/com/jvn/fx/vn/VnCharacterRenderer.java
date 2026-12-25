@@ -52,6 +52,9 @@ final class VnCharacterRenderer {
     }
   }
 
+  /** The layers of an expression, when a timeline or eye focus needs them drawn one by one. */
+  private record SeparateLayers(List<SpriteLayer> layers, Map<String, Entity2D> inferredProxies, VnEyeFocus.Draw focus) {}
+
   private static final Color PLACEHOLDER_COLOR = Color.rgb(200, 200, 200, 0.4);
 
   private final GraphicsContext gc;
@@ -175,10 +178,8 @@ final class VnCharacterRenderer {
     if (sprite == null) reportMissingCharacterLayers(actor.character(), actor.id(), expression, imagePath);
     VnSpriteBox box = place(actor, sprite);
 
-    Entity2D proxy = timelineAccessor == null ? null : timelineAccessor.getProxy(actor.id());
-    if (VnTimelineProxies.hasTimelinePosition(proxy)) {
-      VnSpriteBox moved = box.at(
-          VnTimelineProxies.timelineDrawX(proxy, box.x()), VnTimelineProxies.timelineDrawY(proxy, box.y()));
+    VnSpriteBox moved = movedByTimeline(actor.id(), box);
+    if (moved != null) {
       if (sprite == null) {
         fillPlaceholder(moved);
       } else if (frame.state().getEyeFocusRequest(actor.id()) == null
@@ -195,8 +196,19 @@ final class VnCharacterRenderer {
       gc.setLineWidth(2);
       gc.strokeRoundRect(displaced.x(), displaced.y(), displaced.width(), displaced.height(), 20, 20);
     } else if (!renderLayers(actor.character(), actor.id(), expression, box)) {
-      drawWithTimelineTransform(actor.id(), sprite, imagePath, displaced(actor, box));
+      VnSpriteBox displaced = displaced(actor, box);
+      gc.save();
+      applyTimelineTransform(actor.id(), displaced);
+      drawCharacterImage(sprite, imagePath, displaced);
+      gc.restore();
     }
+  }
+
+  /** Where a running timeline puts the character, or null when none moves it. */
+  private VnSpriteBox movedByTimeline(String characterId, VnSpriteBox box) {
+    Entity2D proxy = timelineAccessor == null ? null : timelineAccessor.getProxy(characterId);
+    if (!VnTimelineProxies.hasTimelinePosition(proxy)) return null;
+    return box.at(VnTimelineProxies.timelineDrawX(proxy, box.x()), VnTimelineProxies.timelineDrawY(proxy, box.y()));
   }
 
   private void fillPlaceholder(VnSpriteBox box) {
@@ -231,21 +243,18 @@ final class VnCharacterRenderer {
         moveY ? box.y() + displacement.getY() : box.y());
   }
 
-  private void drawWithTimelineTransform(String characterId, Image sprite, String imagePath, VnSpriteBox box) {
+  /** Applies the scale and rotation that a finished timeline left on the character. */
+  private void applyTimelineTransform(String characterId, VnSpriteBox box) {
     VnState.TimelineTransform transform = frame.state().getTimelineTransform(characterId);
     double scaleX = transform != null && transform.hasScaleX() ? transform.getScaleX() : 1.0;
     double scaleY = transform != null && transform.hasScaleY() ? transform.getScaleY() : 1.0;
     double rotation = transform != null && transform.hasRotation() ? transform.getRotationDeg() : 0.0;
     if (Math.abs(rotation) <= 1e-6 && Math.abs(scaleX - 1.0) <= 1e-6 && Math.abs(scaleY - 1.0) <= 1e-6) {
-      drawCharacterImage(sprite, imagePath, box);
       return;
     }
     double originX = transform.hasPivotX() ? transform.getPivotX() : 0.5;
     double originY = transform.hasPivotY() ? transform.getPivotY() : 1.0;
-    gc.save();
     transformAround(box, originX, originY, rotation, scaleX, scaleY);
-    drawCharacterImage(sprite, imagePath, box);
-    gc.restore();
   }
 
   /** Rotates and scales what is drawn next around a point given as a fraction of the box. */
@@ -270,8 +279,19 @@ final class VnCharacterRenderer {
     Image sprite = sprites.loadComposite(character.getExpressionPath(to));
     VnSpriteBox box = place(actor, sprite);
 
+    // Follow the same rules as renderSprite, so the character does not jump when the fade starts or ends.
+    VnSpriteBox moved = movedByTimeline(actor.id(), box);
+    if (moved != null) box = moved;
+    boolean wholeSprite = moved != null && frame.state().getEyeFocusRequest(actor.id()) == null;
+    SeparateLayers fromLayers = wholeSprite ? null : separateLayers(character, actor.id(), from, box);
+    SeparateLayers toLayers = wholeSprite ? null : separateLayers(character, actor.id(), to, box);
+
     gc.save();
     applyGroupTransforms(actor.id());
+    if (moved == null && fromLayers == null && toLayers == null) {
+      box = displaced(actor, box);
+      applyTimelineTransform(actor.id(), box);
+    }
     for (VnLayerCrossfade.LayerDrawPlanEntry layer : VnLayerCrossfade.buildLayerCrossfadePlan(
         transition.getLayerDiff(), character.getExpressionLayerIds(from), character.getExpressionLayerIds(to),
         layerPathsById(character, from), layerPathsById(character, to), actor.alpha(), transition.getProgress())) {
@@ -281,12 +301,27 @@ final class VnCharacterRenderer {
         reportMissing(layer.path(), actor.id() + ":" + from + "->" + to + ":" + layer.layerId(), box);
         continue;
       }
-      gc.save();
-      if (layer.alpha() < 0.999) gc.setGlobalAlpha(layer.alpha());
-      drawCharacterImage(image, layer.path(), box);
-      gc.restore();
+      List<LayerTransformTarget> transforms = layerTransforms(layer.layerId(), toLayers, fromLayers);
+      if (!isHidden(transforms)) drawLayer(image, layer.path(), transforms, box, layer.alpha());
     }
     gc.restore();
+  }
+
+  /** The timeline transforms of a layer, from the first of the expressions that has it. */
+  private List<LayerTransformTarget> layerTransforms(String layerId, SeparateLayers... expressions) {
+    for (SeparateLayers expression : expressions) {
+      if (expression == null) continue;
+      for (SpriteLayer layer : expression.layers()) {
+        if (layer.layerId().equals(layerId)) {
+          return layerTargets.resolveLayerTransforms(layer, expression.inferredProxies());
+        }
+      }
+    }
+    return List.of();
+  }
+
+  private static boolean isHidden(List<LayerTransformTarget> transforms) {
+    return transforms.stream().anyMatch(target -> target.exact() && !target.proxy().isVisible());
   }
 
   private Map<String, String> layerPathsById(VnCharacter character, String expression) {
@@ -301,25 +336,32 @@ final class VnCharacterRenderer {
     return byId;
   }
 
+  /** The expression's layers when a timeline moves any of them or the character is looking at something, else null. */
+  private SeparateLayers separateLayers(
+      VnCharacter character, String characterId, String expression, VnSpriteBox box) {
+    List<String> layerPaths = sprites.layerPathsFor(character.getExpressionPath(expression));
+    if (layerPaths.size() <= 1) return null;
+    List<SpriteLayer> layers = layerTargets.spriteLayers(character, expression, characterId, layerPaths);
+    Map<String, Entity2D> inferredProxies = layerTargets.inferredReplacementProxies(
+        character, characterId, expression, layers);
+    VnEyeFocus.Draw focus = eyeFocus.resolve(
+        frame.state(), character, expression, characterId, layers, box, this::characterFocusPoint);
+    boolean separate = focus.active()
+        || layers.stream().anyMatch(layer -> layerTargets.hasAnyLayerTransformProxy(layer, inferredProxies));
+    return separate ? new SeparateLayers(layers, inferredProxies, focus) : null;
+  }
+
   /**
    * Draws the layers one by one when a timeline moves any of them or the character is looking at something.
    *
    * @return false when neither applies, so the caller can draw the finished sprite instead
    */
   boolean renderLayers(VnCharacter character, String characterId, String expression, VnSpriteBox box) {
-    List<String> layerPaths = sprites.layerPathsFor(character.getExpressionPath(expression));
-    if (layerPaths.size() <= 1) return false;
-    List<SpriteLayer> layers = layerTargets.spriteLayers(character, expression, characterId, layerPaths);
-    Map<String, Entity2D> inferredProxies = layerTargets.inferredReplacementProxies(
-        character, characterId, expression, layers);
-    VnEyeFocus.Draw focus = eyeFocus.resolve(
-        frame.state(), character, expression, characterId, layers, box, this::characterFocusPoint);
-    if (!focus.active()
-        && layers.stream().noneMatch(layer -> layerTargets.hasAnyLayerTransformProxy(layer, inferredProxies))) {
-      return false;
-    }
+    SeparateLayers separate = separateLayers(character, characterId, expression, box);
+    if (separate == null) return false;
+    VnEyeFocus.Draw focus = separate.focus();
 
-    for (SpriteLayer layer : layers) {
+    for (SpriteLayer layer : separate.layers()) {
       Image image = loadLayerOrReport(layer, box);
       if (image == null) continue;
       VnSpriteBox layerBox = box;
@@ -333,9 +375,8 @@ final class VnCharacterRenderer {
         if (image == null) continue;
         layerBox = box.at(box.x() + focus.nudgeX(), box.y() + focus.nudgeY());
       }
-      List<LayerTransformTarget> transforms = layerTargets.resolveLayerTransforms(layer, inferredProxies);
-      if (transforms.stream().anyMatch(target -> target.exact() && !target.proxy().isVisible())) continue;
-      drawLayer(image, layer.path(), transforms, layerBox);
+      List<LayerTransformTarget> transforms = layerTargets.resolveLayerTransforms(layer, separate.inferredProxies());
+      if (!isHidden(transforms)) drawLayer(image, layer.path(), transforms, layerBox, 1.0);
     }
     return true;
   }
@@ -347,9 +388,9 @@ final class VnCharacterRenderer {
     return null;
   }
 
-  private void drawLayer(Image image, String path, List<LayerTransformTarget> transforms, VnSpriteBox box) {
+  private void drawLayer(
+      Image image, String path, List<LayerTransformTarget> transforms, VnSpriteBox box, double alpha) {
     gc.save();
-    double alpha = 1.0;
     for (LayerTransformTarget target : transforms) {
       if (target.proxy() instanceof Sprite2D sprite) alpha *= sprite.getAlpha();
     }
