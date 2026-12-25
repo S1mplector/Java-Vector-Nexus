@@ -1,8 +1,10 @@
 package com.jvn.editor.ui;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.IntStream;
 
 import com.jvn.core.animation.TimelineData;
 import com.jvn.core.animation.TimelineDataParser;
@@ -23,28 +25,29 @@ final class VnsTimelineDiagnostics {
   static List<VnsScriptAnalyzer.Diagnostic> analyze(
       String source, VnScenario scenario, int largeBlockActionThreshold) {
     if (source == null || source.isBlank() || scenario == null) return List.of();
-    String[] lines = source.split("\n", -1);
+    int[] lineStarts = lineStarts(source);
     PuppeteerLauncherPanel.SceneSnapshot document = PuppeteerLauncherPanel.resolveSnapshot(
-        source, Math.max(0, lines.length - 1));
+        source, Math.max(0, lineStarts.length - 1));
     if (document.inlineTimelineHistory == null || document.inlineTimelineHistory.isEmpty()) return List.of();
 
     List<VnsScriptAnalyzer.Diagnostic> diagnostics = new ArrayList<>();
+    PuppeteerLauncherPanel.VisibleCharacterScan characters =
+        new PuppeteerLauncherPanel.VisibleCharacterScan(source);
     for (PuppeteerLauncherPanel.InlineTimelineContext context : document.inlineTimelineHistory) {
       if (context == null || context.body() == null || context.body().isBlank()) continue;
       try {
         TimelineData data = TimelineDataParser.parse(
             "_vns_diagnostic_" + Math.max(0, context.startLine()),
             context.body());
-        PuppeteerLauncherPanel.SceneSnapshot snapshot = PuppeteerLauncherPanel.resolveSnapshot(
-            source, Math.max(0, context.startLine() - 1));
-        VnScene scene = sceneAtSnapshot(scenario, snapshot);
+        VnScene scene = sceneWithCharacters(
+            scenario, characters.charactersAt(Math.max(0, context.startLine() - 1)));
         VnTimelineDiagnostics.Report report = VnTimelineDiagnostics.diagnose(
             data, scenario, scene.getState());
         for (VnTimelineDiagnostics.Finding finding : report.findings()) {
-          diagnostics.add(toEditorDiagnostic(source, context, finding));
+          diagnostics.add(toEditorDiagnostic(source, lineStarts, context, finding));
         }
         VnsScriptAnalyzer.Diagnostic sizeHint =
-            largeBlockHint(source, context, data, largeBlockActionThreshold);
+            largeBlockHint(source, lineStarts, context, data, largeBlockActionThreshold);
         if (sizeHint != null) diagnostics.add(sizeHint);
       } catch (RuntimeException ignored) {
         // The strict VNS/JES parser already reports syntax failures with a more
@@ -71,6 +74,7 @@ final class VnsTimelineDiagnostics {
 
   private static VnsScriptAnalyzer.Diagnostic largeBlockHint(
       String source,
+      int[] lineStarts,
       PuppeteerLauncherPanel.InlineTimelineContext context,
       TimelineData data,
       int threshold) {
@@ -79,7 +83,7 @@ final class VnsTimelineDiagnostics {
     if (actionCount <= threshold) return null;
 
     int startLine = Math.max(0, context.startLine());
-    int[] lineBounds = lineBounds(source, startLine);
+    int[] lineBounds = lineBounds(source, lineStarts, startLine);
     String duration = VnsCodeEditor.formatTimelineOutlineDuration(context.body());
     String message = String.format(Locale.ROOT,
         "Large timeline block (%d actions, %s, %d track%s, lines %d-%d). "
@@ -101,13 +105,12 @@ final class VnsTimelineDiagnostics {
         -1);
   }
 
-  private static VnScene sceneAtSnapshot(
+  private static VnScene sceneWithCharacters(
       VnScenario scenario,
-      PuppeteerLauncherPanel.SceneSnapshot snapshot
+      List<PuppeteerLauncherPanel.CharacterEntry> characters
   ) {
     VnScene scene = new VnScene(scenario);
-    if (snapshot == null) return scene;
-    for (PuppeteerLauncherPanel.CharacterEntry character : snapshot.characters) {
+    for (PuppeteerLauncherPanel.CharacterEntry character : characters) {
       if (character == null || character.characterId == null || character.characterId.isBlank()) continue;
       CharacterPosition base = character.customPosition && Double.isFinite(character.positionX)
           ? CharacterPosition.at(character.positionX, character.positionY)
@@ -127,20 +130,24 @@ final class VnsTimelineDiagnostics {
 
   private static VnsScriptAnalyzer.Diagnostic toEditorDiagnostic(
       String source,
+      int[] lineStarts,
       PuppeteerLauncherPanel.InlineTimelineContext context,
       VnTimelineDiagnostics.Finding finding
   ) {
     int line = Math.max(0, context.startLine());
-    int[] lineBounds = lineBounds(source, line);
+    int[] lineBounds = lineBounds(source, lineStarts, line);
     int start = lineBounds[0];
     int end = lineBounds[1];
     if (finding.target() != null && !finding.target().startsWith("(")) {
-      int searchEnd = offsetForLine(source, Math.max(line + 1, context.endLine() + 1));
-      int found = source.indexOf("\"" + finding.target() + "\"", start);
-      if (found >= start && found < searchEnd) {
+      int searchEnd = offsetForLine(source, lineStarts, Math.max(line + 1, context.endLine() + 1));
+      String quoted = "\"" + finding.target() + "\"";
+      // The match has to start before searchEnd but may continue past it.
+      int found = source.indexOf(
+          quoted, start, Math.max(start, Math.min(source.length(), searchEnd + quoted.length() - 1)));
+      if (found >= start) {
         start = found + 1;
         end = start + finding.target().length();
-        line = lineForOffset(source, start);
+        line = lineForOffset(lineStarts, start);
       }
     }
     String message = finding.description();
@@ -152,30 +159,28 @@ final class VnsTimelineDiagnostics {
     return VnsScriptAnalyzer.Diagnostic.warning(kind, message, start, end, line, null, null, -1);
   }
 
-  private static int[] lineBounds(String source, int line) {
-    int start = offsetForLine(source, line);
+  private static int[] lineBounds(String source, int[] lineStarts, int line) {
+    int start = offsetForLine(source, lineStarts, line);
     int end = source.indexOf('\n', start);
     if (end < 0) end = source.length();
     return new int[] {start, Math.max(start + 1, end)};
   }
 
-  private static int offsetForLine(String source, int line) {
-    if (source == null || source.isEmpty() || line <= 0) return 0;
-    int offset = 0;
-    for (int current = 0; current < line && offset < source.length(); current++) {
-      int newline = source.indexOf('\n', offset);
-      if (newline < 0) return source.length();
-      offset = newline + 1;
-    }
-    return offset;
+  /** Returns the offset where each line starts. */
+  private static int[] lineStarts(String source) {
+    return IntStream.concat(
+        IntStream.of(0),
+        IntStream.range(0, source.length()).filter(i -> source.charAt(i) == '\n').map(i -> i + 1)
+    ).toArray();
   }
 
-  private static int lineForOffset(String source, int offset) {
-    int line = 0;
-    int limit = Math.max(0, Math.min(offset, source == null ? 0 : source.length()));
-    for (int i = 0; i < limit; i++) {
-      if (source.charAt(i) == '\n') line++;
-    }
-    return line;
+  private static int offsetForLine(String source, int[] lineStarts, int line) {
+    if (line <= 0) return 0;
+    return line < lineStarts.length ? lineStarts[line] : source.length();
+  }
+
+  private static int lineForOffset(int[] lineStarts, int offset) {
+    int index = Arrays.binarySearch(lineStarts, offset);
+    return index >= 0 ? index : -index - 2;
   }
 }

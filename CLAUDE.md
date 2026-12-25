@@ -136,6 +136,9 @@ replacing one.
 
 ## Lessons from earlier sessions
 
+- **To find who is on stage at many lines of a script,** use `PuppeteerLauncherPanel.VisibleCharacterScan`.
+  Each `resolveSnapshot` call reads the script from the top, and a command can use a declaration that comes
+  after it, so its results can't simply be continued from line to line.
 - **Event cues play differently in stories and JES scenes.** A VNS story uses the names of expressions and
   backgrounds and ignores a cue's `path` and `layers`. A JES scene puts `path` on the sprite named by
   `target`. The game's side is `RuntimeVnInterop.onEventCue`; the preview must match it.
