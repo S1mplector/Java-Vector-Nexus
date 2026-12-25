@@ -302,6 +302,18 @@ public class AnimationProject {
         this.loopEndMs = Keyframe.sanitizeNonNegativeFinite(endMs, this.loopStartMs + 1.0);
         normalizeLoopRegion();
     }
+    /**
+     * Returns where the playhead is after {@code deltaMs} of playback. The loop region applies only
+     * while looping; otherwise playback runs through it to the end of the timeline.
+     */
+    double playheadAfter(double deltaMs) {
+        double next = playheadMs + deltaMs;
+        if (!looping) return Math.min(next, totalDurationMs);
+        double end = hasLoopRegion() ? loopEndMs : totalDurationMs;
+        if (next < end) return next;
+        return hasLoopRegion() ? loopStartMs : 0.0;
+    }
+
     public void clearLoopRegion() {
         this.loopStartMs = -1;
         this.loopEndMs = -1;

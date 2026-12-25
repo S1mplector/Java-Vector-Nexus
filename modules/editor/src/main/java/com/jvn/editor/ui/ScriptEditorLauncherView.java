@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
 
 import com.jvn.editor.ui.ScriptEditorWorkspaceModel.ScriptFileEntry;
 import com.jvn.editor.ui.ScriptEditorWorkspaceModel.WorkspaceSnapshot;
@@ -53,6 +54,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.stage.Window;
+import javafx.stage.WindowEvent;
 
 /**
  * Sidebar text explorer + launcher for the dedicated project text editor window.
@@ -1009,6 +1011,10 @@ Explorer without relying on operating-system desktop integration."""));
 
       editorWindow.setScene(scene);
       editorWindow.setOnCloseRequest(e -> {
+        if (!confirmClose(editorTabs.getTabs(), windowStatus, this::promptUnsavedChanges)) {
+          e.consume();
+          return;
+        }
         editorWindow = null;
         editorWindowTabs = null;
         editorWindowStatus = null;
@@ -1026,6 +1032,51 @@ Explorer without relying on operating-system desktop integration."""));
       editorWindowLaunchRoot = null;
       showLaunchError("Failed to open text editor window:\n" + ex.getMessage());
     }
+  }
+
+  /** Returns whether the pop-out text editor window is open. */
+  public boolean isEditorWindowOpen() {
+    return editorWindow != null && editorWindow.isShowing();
+  }
+
+  /**
+   * Closes the pop-out text editor window, asking about unsaved files first.
+   *
+   * @return false when the user cancelled or a file could not be saved
+   */
+  public boolean requestCloseEditorWindow() {
+    Stage window = editorWindow;
+    if (window == null || !window.isShowing()) return true;
+    window.fireEvent(new WindowEvent(window, WindowEvent.WINDOW_CLOSE_REQUEST));
+    return !window.isShowing();
+  }
+
+  private String promptUnsavedChanges(String fileName) {
+    return EditorDialogs.show(
+        editorWindow,
+        "Unsaved Changes",
+        "Save changes to " + fileName + "?",
+        new Label("Your changes will be lost if you discard."),
+        EditorDialogs.ActionSpec.neutral("cancel", "Cancel", null),
+        EditorDialogs.ActionSpec.danger("discard", "Discard", null),
+        EditorDialogs.ActionSpec.accent("save", "Save", null)).orElse("cancel");
+  }
+
+  /**
+   * Asks about each unsaved tab. The prompt receives a file name and answers
+   * "save", "discard" or "cancel".
+   *
+   * @return whether every tab may be closed
+   */
+  static boolean confirmClose(List<Tab> tabs, Label status, UnaryOperator<String> prompt) {
+    for (Tab tab : List.copyOf(tabs)) {
+      if (!isTabDirty(tab)) continue;
+      String name = (String) tab.getProperties().getOrDefault("baseName", tab.getText());
+      String choice = prompt.apply(name);
+      if ("discard".equals(choice)) continue;
+      if (!"save".equals(choice) || !saveTab(tab, status)) return false;
+    }
+    return true;
   }
 
   private HBox buildStandaloneMenuShell(TreeView<String> fileTree,
@@ -1053,8 +1104,7 @@ Explorer without relying on operating-system desktop integration."""));
         menuItem("Close All Tabs", () -> closeAllStandaloneTabs(editorTabs, windowStatus), "Shortcut+Shift+W"),
         new SeparatorMenuItem(),
         menuItem("Close Window", () -> {
-          Window window = editorWindow != null ? editorWindow : getScene() == null ? null : getScene().getWindow();
-          if (window instanceof Stage stage) stage.close();
+          requestCloseEditorWindow();
         }, null)
     );
 
@@ -1516,6 +1566,10 @@ Explorer without relying on operating-system desktop integration."""));
       }
     });
 
+    tab.setOnCloseRequest(e -> {
+      if (!confirmClose(List.of(tab), status, this::promptUnsavedChanges)) e.consume();
+    });
+
     tabs.getTabs().add(tab);
     tabs.getSelectionModel().select(tab);
     status.setText("Opened: " + rel);
@@ -1534,34 +1588,42 @@ Explorer without relying on operating-system desktop integration."""));
     saveTab(sel, status);
   }
 
-  private void saveAllTabs(TabPane tabs, Label status) {
+  static void saveAllTabs(TabPane tabs, Label status) {
     int saved = 0;
+    List<String> failed = new ArrayList<>();
     for (Tab t : tabs.getTabs()) {
-      if (isTabDirty(t)) {
-        saveTab(t, status);
+      if (!isTabDirty(t)) continue;
+      if (saveTab(t, status)) {
         saved++;
+      } else {
+        failed.add((String) t.getProperties().getOrDefault("baseName", t.getText()));
       }
     }
-    if (saved == 0) {
+    if (!failed.isEmpty()) {
+      status.setText("Could not save " + String.join(", ", failed) + ". Saved " + saved + " of "
+          + (saved + failed.size()) + " files.");
+    } else if (saved == 0) {
       status.setText("All files are already saved.");
     } else {
       status.setText("Saved " + saved + " file" + (saved > 1 ? "s" : "") + ".");
     }
   }
 
-  private void saveTab(Tab tab, Label status) {
+  private static boolean saveTab(Tab tab, Label status) {
     Object fileObj = tab.getProperties().get("file");
     Object edObj = tab.getProperties().get("editor");
-    if (!(fileObj instanceof File file) || !(edObj instanceof TextEditorSession editor)) return;
+    if (!(fileObj instanceof File file) || !(edObj instanceof TextEditorSession editor)) return false;
     String text = editor.getText();
     try {
-      Files.writeString(file.toPath(), text);
+      EditorFiles.write(file.toPath(), text);
       tab.getProperties().put("savedContent", text);
       tab.getProperties().put("dirty", Boolean.FALSE);
       markTabClean(tab);
       status.setText("Saved: " + file.getName());
+      return true;
     } catch (IOException ex) {
       status.setText("Save failed: " + file.getName() + " — " + ex.getMessage());
+      return false;
     }
   }
 
@@ -1801,7 +1863,7 @@ Explorer without relying on operating-system desktop integration."""));
     };
   }
 
-  private interface TextEditorSession {
+  interface TextEditorSession {
     javafx.scene.Node node();
     String getText();
     void setText(String text);

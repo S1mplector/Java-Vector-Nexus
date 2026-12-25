@@ -1,5 +1,6 @@
 package com.jvn.editor.ui.actioneditor;
 
+import java.util.Locale;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -1000,7 +1001,7 @@ public class AnchorEditor extends VBox {
             : "-fx-text-fill: #d0d0d0; -fx-font-size: 11px;");
         HBox.setHgrow(lblName, Priority.ALWAYS);
 
-        Label lblCoords = new Label(String.format("%.2f, %.2f", anchor.getX(), anchor.getY()));
+        Label lblCoords = new Label(String.format(Locale.ROOT, "%.2f, %.2f", anchor.getX(), anchor.getY()));
         lblCoords.setStyle(S_DIM);
 
         Button btnPivot = new Button("Set Pivot");

@@ -1,5 +1,6 @@
 package com.jvn.editor.ui.actioneditor;
 
+import com.jvn.editor.ui.EditorFiles;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -132,7 +133,7 @@ public final class PuppeteerDraftStore {
             Files.createDirectories(file.getParent());
             String header = DRAFT_HEADER_PREFIX + " " + snapshot.timelineName
                 + " @ " + System.currentTimeMillis() + "\n";
-            Files.writeString(file, header + snapshot.code, StandardCharsets.UTF_8);
+            EditorFiles.write(file, header + snapshot.code);
             Files.setLastModifiedTime(file, FileTime.fromMillis(System.currentTimeMillis()));
             Consumer<String> callback = onSaveCallback;
             if (callback != null) {

@@ -1,5 +1,7 @@
 package com.jvn.editor.ui.actioneditor;
 
+import java.io.StringWriter;
+import com.jvn.editor.ui.EditorFiles;
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.IOException;
@@ -113,7 +115,8 @@ final class PuppeteerEasingPresetStore {
     List<Preset> ordered = presets == null ? List.of() : List.copyOf(presets);
     Path parent = file.getParent();
     if (parent != null) Files.createDirectories(parent);
-    try (BufferedWriter writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
+    StringWriter text = new StringWriter();
+    try (BufferedWriter writer = new BufferedWriter(text)) {
       writer.write("# Puppeteer easing presets");
       writer.newLine();
       writer.write("# Saved by the Puppeteer keyframe editor");
@@ -131,6 +134,7 @@ final class PuppeteerEasingPresetStore {
         writer.newLine();
       }
     }
+    EditorFiles.write(file, text.toString());
   }
 
   static String normalizeName(String raw) {

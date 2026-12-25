@@ -1,7 +1,6 @@
 package com.jvn.editor.ui;
 
 import java.io.File;
-import java.io.FileWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -391,6 +390,19 @@ public class TilemapEditorView extends BorderPane {
     redrawTileset();
   }
 
+  /** Writes one line per row; empty tiles are left blank. */
+  static String toCsv(int[][] tiles) {
+    StringBuilder csv = new StringBuilder();
+    for (int[] row : tiles) {
+      for (int x = 0; x < row.length; x++) {
+        if (x > 0) csv.append(',');
+        if (row[x] >= 0) csv.append(row[x]);
+      }
+      csv.append('\n');
+    }
+    return csv.toString();
+  }
+
   private void saveLayer() {
     if (currentLayer == null || tiles == null) return;
     if (projectRoot == null) return;
@@ -398,20 +410,7 @@ public class TilemapEditorView extends BorderPane {
     if (!(d instanceof String s) || s.isBlank()) return;
     File f = new File(projectRoot, s);
     try {
-      File parent = f.getParentFile();
-      if (parent != null && !parent.exists()) parent.mkdirs();
-      try (FileWriter fw = new FileWriter(f, false)) {
-        for (int y = 0; y < rows; y++) {
-          StringBuilder sb = new StringBuilder();
-          for (int x = 0; x < cols; x++) {
-            if (x > 0) sb.append(',');
-            int v = tiles[y][x];
-            if (v >= 0) sb.append(v);
-          }
-          sb.append('\n');
-          fw.write(sb.toString());
-        }
-      }
+      EditorFiles.write(f.toPath(), toCsv(tiles));
       statusLabel.setText("Saved " + f.getName());
     } catch (Exception ex) {
       statusLabel.setText("Save failed");

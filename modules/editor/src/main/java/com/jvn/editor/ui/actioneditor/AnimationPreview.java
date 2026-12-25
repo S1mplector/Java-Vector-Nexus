@@ -851,6 +851,7 @@ public class AnimationPreview extends VBox {
     private void drawCameraHud() {
         String modeText = scrollZoomMode == ScrollZoomMode.CAMERA ? "Camera Zoom" : "View Zoom";
         String hud = String.format(
+            Locale.ROOT,
             "Wheel: %s  |  Cam (x=%.1f y=%.1f z=%.2f)  |  View %.2fx%s",
             modeText,
             camera.getX(),
@@ -1340,7 +1341,7 @@ public class AnimationPreview extends VBox {
 
                 gc.setFill(color);
                 gc.setFont(javafx.scene.text.Font.font(8.0 / z));
-                gc.fillText(String.format("%.0f", t), x + entityW / 2 + (2.0 / z), y);
+                gc.fillText(String.format(Locale.ROOT, "%.0f", t), x + entityW / 2 + (2.0 / z), y);
             }
         }
         gc.restore();
@@ -1486,7 +1487,7 @@ public class AnimationPreview extends VBox {
             // Draw time label on ghost frame
             gc.setFill(ghostColor);
             gc.setFont(javafx.scene.text.Font.font(8.0 / z));
-            gc.fillText(String.format("%.0f", t), x + entityW / 2 + (2.0 / z), y);
+            gc.fillText(String.format(Locale.ROOT, "%.0f", t), x + entityW / 2 + (2.0 / z), y);
         }
         
         gc.restore();
@@ -2347,17 +2348,17 @@ public class AnimationPreview extends VBox {
             case TRANSLATE -> {
                 tx = Scalars.clampFinite(local[0], -WORLD_POSITION_LIMIT, WORLD_POSITION_LIMIT);
                 ty = Scalars.clampFinite(local[1], -WORLD_POSITION_LIMIT, WORLD_POSITION_LIMIT);
-                matrixOverlayText = String.format("Matrix T: (%.2f, %.2f)", tx, ty);
+                matrixOverlayText = String.format(Locale.ROOT, "Matrix T: (%.2f, %.2f)", tx, ty);
             }
             case X_AXIS -> {
                 mxx = Scalars.clampFinite((local[0] - tx) / matrixDragState.axisLength, -MATRIX_COMPONENT_LIMIT, MATRIX_COMPONENT_LIMIT);
                 myx = Scalars.clampFinite((local[1] - ty) / matrixDragState.axisLength, -MATRIX_COMPONENT_LIMIT, MATRIX_COMPONENT_LIMIT);
-                matrixOverlayText = String.format("Matrix X: (%.2f, %.2f)", mxx, myx);
+                matrixOverlayText = String.format(Locale.ROOT, "Matrix X: (%.2f, %.2f)", mxx, myx);
             }
             case Y_AXIS -> {
                 mxy = Scalars.clampFinite((local[0] - tx) / matrixDragState.axisLength, -MATRIX_COMPONENT_LIMIT, MATRIX_COMPONENT_LIMIT);
                 myy = Scalars.clampFinite((local[1] - ty) / matrixDragState.axisLength, -MATRIX_COMPONENT_LIMIT, MATRIX_COMPONENT_LIMIT);
-                matrixOverlayText = String.format("Matrix Y: (%.2f, %.2f)", mxy, myy);
+                matrixOverlayText = String.format(Locale.ROOT, "Matrix Y: (%.2f, %.2f)", mxy, myy);
             }
         }
 
@@ -2788,7 +2789,7 @@ public class AnimationPreview extends VBox {
                 selectedEntity.setPosition(worldX, worldY);
                 setEntityPivot(selectedEntity, pivotX, pivotY);
 
-                pivotOverlayText = String.format("Pivot: (%.2f, %.2f)", pivotX, pivotY);
+                pivotOverlayText = String.format(Locale.ROOT, "Pivot: (%.2f, %.2f)", pivotX, pivotY);
                 pivotOverlayScreenX = e.getX() + 14;
                 pivotOverlayScreenY = e.getY() - 6;
 
@@ -3828,7 +3829,7 @@ public class AnimationPreview extends VBox {
                 gc.setLineDashes((double[]) null);
             }
 
-            String label = String.format("(%.2f, %.2f)", ox, oy);
+            String label = String.format(Locale.ROOT, "(%.2f, %.2f)", ox, oy);
             gc.setFill(Color.web("#f7d07a", 0.7));
             gc.setFont(javafx.scene.text.Font.font(8.0 / z));
             gc.fillText(label, px + arm + (2.0 / z), py - (2.0 / z));

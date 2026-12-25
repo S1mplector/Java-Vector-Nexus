@@ -141,7 +141,7 @@ public class EditorEventCue implements Comparable<EditorEventCue> {
 
     @Override
     public String toString() {
-        return String.format("EditorEventCue[t=%.0fms, %s, %s]", timeMs, type, payload);
+        return String.format(Locale.ROOT, "EditorEventCue[t=%.0fms, %s, %s]", timeMs, type, payload);
     }
 
     private String normalizedType() {

@@ -1,5 +1,6 @@
 package com.jvn.editor.ui.actioneditor;
 
+import java.util.Locale;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -535,6 +536,7 @@ public class KeyframeEditor extends VBox {
         });
 
         cbEasing.setOnAction(e -> {
+            applySelectedEasing();
             applyChanges();
             syncCurveEditBaseline(resolveEditorEasingSpec());
             syncPresetEditSessionFromSelection(false);
@@ -558,7 +560,7 @@ public class KeyframeEditor extends VBox {
         sliderTime.valueProperty().addListener((obs, oldV, newV) -> {
             if (currentKeyframe == null || !sliderTime.isValueChanging()) return;
             currentKeyframe.setTimeMs(newV.doubleValue());
-            tfTime.setText(String.format("%.0f", newV.doubleValue()));
+            tfTime.setText(String.format(Locale.ROOT, "%.0f", newV.doubleValue()));
             if (onKeyframeChanged != null) onKeyframeChanged.run();
         });
         sliderTime.valueChangingProperty().addListener((obs, wasChanging, isChanging) -> {
@@ -570,7 +572,7 @@ public class KeyframeEditor extends VBox {
         sliderValue.valueProperty().addListener((obs, oldV, newV) -> {
             if (currentKeyframe == null || !sliderValue.isValueChanging()) return;
             currentKeyframe.setValue(newV.doubleValue());
-            tfValue.setText(String.format("%.2f", newV.doubleValue()));
+            tfValue.setText(String.format(Locale.ROOT, "%.2f", newV.doubleValue()));
             if (onKeyframeChanged != null) onKeyframeChanged.run();
         });
         sliderValue.valueChangingProperty().addListener((obs, wasChanging, isChanging) -> {
@@ -588,7 +590,7 @@ public class KeyframeEditor extends VBox {
                 if (onKeyframeChanged != null) onKeyframeChanged.run();
             } else if (currentKeyframe != null && currentProperty != null) {
                 currentKeyframe.setValue(currentProperty.getDefaultValue());
-                tfValue.setText(String.format("%.2f", currentProperty.getDefaultValue()));
+                tfValue.setText(String.format(Locale.ROOT, "%.2f", currentProperty.getDefaultValue()));
                 sliderValue.setValue(currentProperty.getDefaultValue());
                 if (onKeyframeChanged != null) onKeyframeChanged.run();
             }
@@ -833,12 +835,12 @@ public class KeyframeEditor extends VBox {
 
     private String formatStep(double value) {
         if (Math.abs(value - Math.rint(value)) < 0.0001) {
-            return String.format("%.0f", value);
+            return String.format(Locale.ROOT, "%.0f", value);
         }
         if (Math.abs(value) >= 1.0) {
-            return String.format("%.2f", value);
+            return String.format(Locale.ROOT, "%.2f", value);
         }
-        return String.format("%.2f", value);
+        return String.format(Locale.ROOT, "%.2f", value);
     }
 
     public void setTimelineDurationMs(double durationMs) {
@@ -888,8 +890,8 @@ public class KeyframeEditor extends VBox {
             syncCurveEditBaseline(kf.getEasingSpec());
             showEmptyState(false);
             lblProperty.setText(property != null ? property.getDisplayName() : "-");
-            tfTime.setText(String.format("%.0f", kf.getTimeMs()));
-            tfValue.setText(String.format("%.2f", kf.getValue()));
+            tfTime.setText(formatTime(kf.getTimeMs()));
+            tfValue.setText(formatValue(kf.getValue()));
             cbInterpolation.setValue(kf.getInterpolation());
             cbEasing.setCurrentSpec(kf.getEasingSpec());
             syncPresetEditSessionFromSelection(false);
@@ -992,7 +994,7 @@ public class KeyframeEditor extends VBox {
     }
 
     public void setCameraState(double cameraX, double cameraY, double cameraZoom) {
-        lblCameraState.setText(String.format("X %.1f  Y %.1f  Z %.2f", cameraX, cameraY, cameraZoom));
+        lblCameraState.setText(String.format(Locale.ROOT, "X %.1f  Y %.1f  Z %.2f", cameraX, cameraY, cameraZoom));
         updateCameraViewportSummary();
     }
 
@@ -1154,6 +1156,11 @@ public class KeyframeEditor extends VBox {
             return;
         }
 
+        if (raw.trim().equals(formatCurveSpecInput(current))) {
+            setFieldError(tfCurveSpec, false);
+            return;
+        }
+
         EasingSpec parsed = EasingSpec.tryParse(raw);
         if (parsed == null) {
             setFieldError(tfCurveSpec, true);
@@ -1289,7 +1296,6 @@ public class KeyframeEditor extends VBox {
         if (currentSelection.size() > 1) {
             for (Keyframe keyframe : currentSelection) {
                 keyframe.setInterpolation(cbInterpolation.getValue());
-                applySelectedEasing(keyframe);
             }
             refreshCurveEditorPreview();
             if (onKeyframeChanged != null) onKeyframeChanged.run();
@@ -1300,11 +1306,12 @@ public class KeyframeEditor extends VBox {
 
         boolean hasError = false;
         try {
-            double time = Math.max(0.0, Double.parseDouble(tfTime.getText().trim()));
+            double time = Math.max(0.0, readEdited(
+                tfTime.getText(), currentKeyframe.getTimeMs(), formatTime(currentKeyframe.getTimeMs())));
             currentKeyframe.setTimeMs(time);
             syncTimeSliderBounds(time);
             sliderTime.setValue(time);
-            tfTime.setText(String.format("%.0f", time));
+            tfTime.setText(formatTime(time));
             setFieldError(tfTime, false);
         } catch (NumberFormatException ignored) {
 // reason: malformed numeric text input; caller uses fallback value
@@ -1313,10 +1320,11 @@ public class KeyframeEditor extends VBox {
         }
 
         try {
-            double value = Double.parseDouble(tfValue.getText().trim());
+            double value = readEdited(
+                tfValue.getText(), currentKeyframe.getValue(), formatValue(currentKeyframe.getValue()));
             currentKeyframe.setValue(value);
             sliderValue.setValue(value);
-            tfValue.setText(String.format("%.2f", value));
+            tfValue.setText(formatValue(value));
             setFieldError(tfValue, false);
         } catch (NumberFormatException ignored) {
 // reason: malformed numeric text input; caller uses fallback value
@@ -1327,7 +1335,6 @@ public class KeyframeEditor extends VBox {
         if (hasError) return;
 
         currentKeyframe.setInterpolation(cbInterpolation.getValue());
-        applySelectedEasing(currentKeyframe);
         refreshCurveEditorPreview();
 
         if (onKeyframeChanged != null) onKeyframeChanged.run();
@@ -1340,14 +1347,14 @@ public class KeyframeEditor extends VBox {
         double timeDelta;
         double valueDelta;
         try {
-            timeDelta = Double.parseDouble(tfTimeOffset.getText().trim());
+            timeDelta = NumberFields.parse(tfTimeOffset.getText().trim());
             setFieldError(tfTimeOffset, false);
         } catch (NumberFormatException ex) {
             setFieldError(tfTimeOffset, true);
             return;
         }
         try {
-            valueDelta = Double.parseDouble(tfValueOffset.getText().trim());
+            valueDelta = NumberFields.parse(tfValueOffset.getText().trim());
             setFieldError(tfValueOffset, false);
         } catch (NumberFormatException ex) {
             setFieldError(tfValueOffset, true);
@@ -1357,8 +1364,6 @@ public class KeyframeEditor extends VBox {
         for (Keyframe keyframe : currentSelection) {
             keyframe.setTimeMs(Math.max(0.0, keyframe.getTimeMs() + timeDelta));
             keyframe.setValue(keyframe.getValue() + valueDelta);
-            keyframe.setInterpolation(cbInterpolation.getValue());
-            applySelectedEasing(keyframe);
         }
         tfTimeOffset.setText("0");
         tfValueOffset.setText("0");
@@ -1435,7 +1440,7 @@ public class KeyframeEditor extends VBox {
         if (currentSelection.size() > 1 || currentKeyframe == null) return;
         double base = parseOrFallback(tfTime.getText(), currentKeyframe.getTimeMs());
         double next = Math.max(0.0, base + deltaMs);
-        tfTime.setText(String.format("%.0f", next));
+        tfTime.setText(String.format(Locale.ROOT, "%.0f", next));
         applyChanges();
     }
 
@@ -1470,7 +1475,8 @@ public class KeyframeEditor extends VBox {
         for (int i = 0; i < fields.length; i++) {
             TextField field = fields[i];
             try {
-                double value = clampCurveParam(i, Double.parseDouble(field.getText().trim()));
+                double value = clampCurveParam(i,
+                    readEdited(field.getText(), current[i], formatCurveParam(current[i])));
                 next[i] = value;
                 field.setText(formatCurveParam(value));
                 setFieldError(field, false);
@@ -1486,18 +1492,31 @@ public class KeyframeEditor extends VBox {
     private double parseOrFallback(String raw, double fallback) {
         if (raw == null || raw.isBlank()) return fallback;
         try {
-            return Double.parseDouble(raw.trim());
+            return NumberFields.parse(raw.trim());
         } catch (NumberFormatException ex) {
             return fallback;
         }
     }
 
+    /**
+     * Reads a number field. Fields show rounded numbers, so text that still matches the
+     * current number returns that number unrounded.
+     */
+    static double readEdited(String text, double current, String currentText) {
+        String trimmed = text.trim();
+        return trimmed.equals(currentText) ? current : NumberFields.parse(trimmed);
+    }
+
+    private static String formatTime(double timeMs) {
+        return String.format(Locale.ROOT, "%.0f", timeMs);
+    }
+
     private String formatValue(double value) {
-        return String.format("%.2f", value);
+        return String.format(Locale.ROOT, "%.2f", value);
     }
 
     private String formatCurveParam(double value) {
-        return String.format("%.3f", value);
+        return String.format(Locale.ROOT, "%.3f", value);
     }
 
     private double[] resolveCurveParams(EasingSpec spec) {
@@ -1742,7 +1761,7 @@ public class KeyframeEditor extends VBox {
 
         double axisValue = (currentProperty == PropertyType.PIVOT_X) ? px : py;
         currentKeyframe.setValue(axisValue);
-        tfValue.setText(String.format("%.2f", axisValue));
+        tfValue.setText(String.format(Locale.ROOT, "%.2f", axisValue));
         sliderValue.setValue(axisValue);
         if (onKeyframeChanged != null) onKeyframeChanged.run();
 
@@ -1802,11 +1821,15 @@ public class KeyframeEditor extends VBox {
         refreshCurveActionState();
     }
 
-    private void applySelectedEasing(Keyframe keyframe) {
-        if (keyframe == null) return;
-        EasingSpec selectedSpec = cbEasing.getSelectedSpec();
-        if (Objects.equals(keyframe.getEasingSpec(), selectedSpec)) return;
-        keyframe.setEasingSpec(selectedSpec);
+    /**
+     * Applies the picked easing. Call only when the user picks one: the entry shown for a
+     * custom curve or spring holds default parameters, not those of the keyframe.
+     */
+    private void applySelectedEasing() {
+        if (updatingUi) return;
+        EasingSpec selected = cbEasing.getSelectedSpec();
+        for (Keyframe keyframe : currentSelection) keyframe.setEasingSpec(selected);
+        if (currentKeyframe != null) currentKeyframe.setEasingSpec(selected);
     }
 
     private void refreshCurveEditorPreview() {

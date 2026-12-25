@@ -1,5 +1,6 @@
 package com.jvn.editor.ui.actioneditor;
 
+import com.jvn.editor.ui.EditorFiles;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -60,7 +61,7 @@ public final class PuppeteerPersistenceCoordinator {
         Files.createDirectories(dir);
         Path file = dir.resolve(name + ".jes");
         backupExistingTimelineFile(file);
-        Files.writeString(file, jesCode);
+        EditorFiles.write(file, jesCode);
     }
 
     /**

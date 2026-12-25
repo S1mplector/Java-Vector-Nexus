@@ -1,5 +1,6 @@
 package com.jvn.editor.ui.actioneditor;
 
+import com.jvn.editor.ui.EditorFiles;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -246,7 +247,7 @@ public class AnimationClip {
      */
     public void saveTo(Path path) throws IOException {
         Files.createDirectories(path.getParent());
-        Files.writeString(path, serialize());
+        EditorFiles.write(path, serialize());
     }
 
     /**

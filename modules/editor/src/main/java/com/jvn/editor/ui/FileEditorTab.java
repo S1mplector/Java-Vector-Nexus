@@ -2,7 +2,6 @@ package com.jvn.editor.ui;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
-import com.jvn.core.io.AtomicFiles;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -651,10 +650,8 @@ public class FileEditorTab extends BorderPane {
   private boolean writeDocument(File target, boolean notifyRuntime) {
     try {
       if (getEditorNode() == null) throw new IOException("No editable document is open");
-      Path path = target.toPath();
-      if (Files.isSymbolicLink(path)) path = path.toRealPath();
       String content = getCurrentText();
-      AtomicFiles.write(path, content.getBytes(StandardCharsets.UTF_8));
+      EditorFiles.write(target.toPath(), content);
       if (recovery != null) recovery.snapshot(null);
       savedSnapshot = content;
       if (onStatus != null) onStatus.accept("Saved: " + target.getName());
