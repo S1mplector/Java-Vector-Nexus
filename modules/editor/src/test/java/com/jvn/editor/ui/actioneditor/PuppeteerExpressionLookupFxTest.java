@@ -130,6 +130,57 @@ class PuppeteerExpressionLookupFxTest {
         });
     }
 
+    /** The game puts the cue's path on the sprite that the cue names, whatever other sprites exist. */
+    @Test
+    void aCueForASpriteChangesOnlyThatSprite() throws Exception {
+        for (String type : List.of("expression", "show", "replace")) {
+            FxToolkit.runFx(() -> {
+                var scene = new JesScene2D();
+                for (String name : List.of("hero", "hero_sword", "hero_hat")) {
+                    var sprite = new Sprite2D(name + ".png", 10, 10);
+                    scene.add(sprite);
+                    scene.registerEntity(name, sprite);
+                }
+                var window = new PuppeteerWindow();
+                try {
+                    window.setScene(scene);
+                    window.project.addEditorEventCue(new EditorEventCue(0, type, Map.of(
+                        "target", "hero", "value", "happy", "path", "mine.png", "layers", "sword=other.png")));
+                    window.updatePreview();
+                    assertEquals(List.of("hero_hat.png", "hero_sword.png", "mine.png"),
+                        images(scene).stream().sorted().toList(), type);
+                } finally {
+                    window.close();
+                }
+                return null;
+            });
+        }
+    }
+
+    /** A story shows the named expression and does not use the cue's path, so the preview must not either. */
+    @Test
+    void aCueForALayeredStoryCharacterShowsTheNamedExpression() throws Exception {
+        FxToolkit.runFx(() -> {
+            var snapshot = layeredSnapshot();
+            var method = EditorApp.class.getDeclaredMethod("buildSceneFromSnapshot", SceneSnapshot.class);
+            method.setAccessible(true);
+            var scene = (JesScene2D) method.invoke(new EditorApp(), snapshot);
+            var window = new PuppeteerWindow();
+            try {
+                window.setLaunchSceneSnapshot(snapshot);
+                window.setScene(scene);
+                window.project.addEditorEventCue(new EditorEventCue(0, "expression", Map.of(
+                    "target", "hero", "value", "happy", "path", "mine.png")));
+                window.updatePreview();
+                assertTrue(images(scene).contains("happy.png"), images(scene).toString());
+                assertFalse(images(scene).contains("mine.png"), images(scene).toString());
+            } finally {
+                window.close();
+            }
+            return null;
+        });
+    }
+
     private static SceneSnapshot layeredSnapshot() {
         return PuppeteerLauncherPanel.resolveSnapshot(LAYERED, LAYERED.split("\n", -1).length - 1);
     }

@@ -852,6 +852,13 @@ The cue list is sorted on the project model and each saved cue immediately updat
 | `script_call` | `Call Name`, optional `Arg` | Emit a named cue for external script handling |
 | `custom` | freeform `type` plus payload | Emit any other event payload you need |
 
+### Where Path Overrides Apply
+
+A path override changes the image of a sprite in a JES scene whose name is the cue's `target`. In a VNS
+story, the game shows the character's named expression and ignores the path. The preview does the same for
+layered characters, but still shows the override for a character drawn from a single image. To show a
+different image in a story, declare it as another expression of the character.
+
 ### Extra Payload
 
 The `Extra Payload` field accepts one `key=value` pair per line. Those payload entries are merged into the event cue and exported into the final JES timeline event block.
