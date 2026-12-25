@@ -1,9 +1,16 @@
 package com.jvn.fx.vn;
 
+import static com.jvn.fx.vn.VnColors.parseColor;
+import static com.jvn.fx.vn.VnStateVariables.readBooleanVariable;
+import static com.jvn.fx.vn.VnStateVariables.readDoubleVariable;
+import static com.jvn.fx.vn.VnStateVariables.readStringVariable;
+import static com.jvn.fx.vn.VnStyledText.fontWeightOf;
+import static com.jvn.fx.vn.VnStyledText.lineHeight;
+import static com.jvn.fx.vn.VnStyledText.resolveAlignedTextX;
+
 import java.io.File;
 import java.net.URL;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -29,7 +36,6 @@ import com.jvn.core.config.VnConfig;
 import com.jvn.core.localization.Localization;
 import com.jvn.core.math.Scalars;
 import com.jvn.core.scene2d.Entity2D;
-import com.jvn.core.scene2d.ParticleEmitter2D;
 import com.jvn.core.scene2d.RenderDiagnostics;
 import com.jvn.core.scene2d.Sprite2D;
 import com.jvn.core.text.TextValues;
@@ -42,7 +48,6 @@ import com.jvn.core.vn.DialogueLine;
 import com.jvn.core.vn.DialoguePresentationMode;
 import com.jvn.core.vn.EyeFocusResolver;
 import com.jvn.core.vn.LayeredCharacterResolver;
-import com.jvn.core.vn.VnAudioVisualizerConfig;
 import com.jvn.core.vn.VnBackground;
 import com.jvn.core.vn.VnCharacter;
 import com.jvn.core.vn.VnCharacterSceneAccessor;
@@ -50,14 +55,11 @@ import com.jvn.core.vn.VnEyeFocusProfile;
 import com.jvn.core.vn.VnEyeFocusProfileStore;
 import com.jvn.core.vn.VnNode;
 import com.jvn.core.vn.VnNodeType;
-import com.jvn.core.vn.VnParticleCommand;
-import com.jvn.core.vn.VnParticlePresetLibrary;
 import com.jvn.core.vn.VnScenario;
 import com.jvn.core.vn.VnSettings;
 import com.jvn.core.vn.VnState;
 import com.jvn.core.vn.VnVariableInterpolator;
 import com.jvn.core.vn.stage.VnStagePreset;
-import com.jvn.core.vn.text.TextEffect;
 import com.jvn.core.vn.text.TextParser;
 import com.jvn.core.vn.text.TextSpan;
 import com.jvn.core.vn.ui.VnOverlayButtonSpec;
@@ -72,7 +74,6 @@ import com.jvn.core.vn.ui.VnUiStyleSpec;
 import com.jvn.fx.RenderThreadGuard;
 import com.jvn.fx.FxImageMemory;
 import com.jvn.fx.menu.MenuTheme;
-import com.jvn.fx.scene2d.FxBlitter2D;
 import com.jvn.fx.ui.AeroGlass;
 import com.jvn.fx.ui.FxTextMetrics;
 import com.jvn.fx.ui.ProjectFontResolver;
@@ -162,6 +163,7 @@ public class VnRenderer {
   }
 
   private final FxTextMetrics textMetrics = new FxTextMetrics();
+  private final VnStyledText styledText;
   private Font nameFont;
   private Font dialogueFont;
   private Font choiceFont;
@@ -211,7 +213,6 @@ public class VnRenderer {
   private static final double DEFAULT_CHOICE_TEXT_BASELINE_OFFSET = 4.0;
   private static final double DEFAULT_CHARACTER_HEIGHT_FACTOR = 0.85;
   private static final double DEFAULT_CHARACTER_BASELINE_Y = 1.0;
-  private static final int VISUALIZER_BAR_COUNT = VnAudioVisualizerConfig.MAX_BARS;
   private static final int MAX_CACHED_LAYER_PATH_SPECS = 256;
   // Position is bucketed to this grid (in scene pixels) when building the stage-lighting
   // cache key, so idle-bob/breathing jitter of a few pixels reuses the last lit bitmap
@@ -282,26 +283,8 @@ public class VnRenderer {
   private List<BoundsPointCodec.Point> nameBoxBoundsPolygon = List.of();
   private List<BoundsPointCodec.Point> dialogueTextBoundsPolygon = List.of();
   private List<BoundsPointCodec.Point> choiceButtonBoundsPolygon = List.of();
-  private final double[] visualizerLevels = new double[VISUALIZER_BAR_COUNT];
-  private final double[] visualizerTargets = new double[VISUALIZER_BAR_COUNT];
-  private final double[] visualizerLevelVelocities = new double[VISUALIZER_BAR_COUNT];
-  private final double[] visualizerPeakLevels = new double[VISUALIZER_BAR_COUNT];
-  private final double[] visualizerPeakVelocities = new double[VISUALIZER_BAR_COUNT];
-  private final double[] visualizerWidthMultipliers = new double[VISUALIZER_BAR_COUNT];
-  private final double[] visualizerWidthVelocities = new double[VISUALIZER_BAR_COUNT];
-  private final double[] visualizerGlowLevels = new double[VISUALIZER_BAR_COUNT];
-  private final double[] visualizerBassHistory = new double[12];
-  private int visualizerBassHistoryIndex = 0;
-  private long visualizerLastBeatAtNanos = 0L;
-  private double visualizerBeatFlashIntensity = 0.0;
-  private double visualizerHue = 182.0;
-  private final ParticleEmitter2D particleEmitter = new ParticleEmitter2D();
-  private final FxBlitter2D particleBlitter;
-  private VnParticleCommand renderedParticleCommand;
-  private long particleLastFrameNanos = 0L;
-  private int lastParticleLayer = 100;
-  private double particleConfigWidth = -1.0;
-  private double particleConfigHeight = -1.0;
+  private final VnParticleLayer particles;
+  private final VnAudioVisualizer audioVisualizer;
   
   // Reusable per-frame lists to reduce GC pressure (cleared + re-populated each frame)
   private final List<CharacterRenderEntry> reusableCharacterEntries = new ArrayList<>();
@@ -313,12 +296,12 @@ public class VnRenderer {
 
   public VnRenderer(GraphicsContext gc) {
     this.gc = gc;
-    this.particleBlitter = new FxBlitter2D(gc);
-    resetParticleState();
+    this.particles = new VnParticleLayer(gc, drawCallStats);
+    this.audioVisualizer = new VnAudioVisualizer(gc, drawCallStats);
+    this.styledText = new VnStyledText(gc, textMetrics);
     this.nameFont = Font.font(DEFAULT_FONT_FAMILY, FontWeight.BOLD, DEFAULT_NAME_FONT_SIZE);
     this.dialogueFont = Font.font(DEFAULT_FONT_FAMILY, FontWeight.NORMAL, DEFAULT_DIALOGUE_FONT_SIZE);
     this.choiceFont = Font.font(DEFAULT_FONT_FAMILY, FontWeight.NORMAL, DEFAULT_CHOICE_FONT_SIZE);
-    Arrays.fill(visualizerWidthMultipliers, 1.0);
     reloadUiLayout();
   }
 
@@ -339,8 +322,7 @@ public class VnRenderer {
     timelineLayerWorkingSet.clear();
     layerMetadataCache.clear();
     backgroundImageCache.clear();
-    particleBlitter.clearCache();
-    particleBlitter.setProjectRoot(root);
+    particles.setProjectRoot(root);
     stageBackgroundCache.clear();
     stageCharacterCache.clear();
     stageSourcePixels.clear();
@@ -357,14 +339,7 @@ public class VnRenderer {
   }
 
   public void resetParticleState() {
-    particleEmitter.clear();
-    particleEmitter.setEmitting(false);
-    particleEmitter.setEmissionRate(0);
-    renderedParticleCommand = null;
-    particleLastFrameNanos = 0L;
-    lastParticleLayer = 100;
-    particleConfigWidth = -1.0;
-    particleConfigHeight = -1.0;
+    particles.reset();
   }
 
   public void setUiLayout(VnUiLayoutSpec layout) {
@@ -508,7 +483,7 @@ public class VnRenderer {
     }
 
     List<CharacterRenderEntry> orderedCharacters = orderedCharacterEntries(state);
-    AudioVisualizerSettings visualizerSettings = resolveAudioVisualizerSettings();
+    VnAudioVisualizer.Settings visualizerSettings = VnAudioVisualizer.Settings.from(currentState);
     timelineLayerWorkingSet.beginFrame();
     try {
       renderLayeredScene(orderedCharacters, state, scenario, activeStage, width, height, visualizerSettings);
@@ -637,49 +612,6 @@ public class VnRenderer {
     renderFrame(state, scenario, width, height, mouseX, mouseY);
   }
 
-  private boolean prepareParticles(VnState state, double width, double height) {
-    VnParticleCommand cmd = state == null ? null : state.getActiveParticleCommand();
-    boolean sizeChanged = Math.abs(width - particleConfigWidth) > 0.5
-        || Math.abs(height - particleConfigHeight) > 0.5;
-
-    if (cmd == null && renderedParticleCommand == null && particleEmitter.getParticleCount() <= 0) {
-      return false;
-    }
-
-    if (cmd != null && (cmd != renderedParticleCommand || sizeChanged)) {
-      VnParticlePresetLibrary.apply(particleEmitter, cmd, width, height);
-      if (cmd.getPrewarmMs() > 0L && particleEmitter.getParticleCount() == 0) {
-        long remaining = cmd.getPrewarmMs();
-        while (remaining > 0L) {
-          long step = Math.min(16L, remaining);
-          particleEmitter.update(step);
-          remaining -= step;
-        }
-      }
-      renderedParticleCommand = cmd;
-      lastParticleLayer = cmd.getLayer();
-      particleConfigWidth = width;
-      particleConfigHeight = height;
-    } else if (cmd == null && renderedParticleCommand != null) {
-      particleEmitter.setEmitting(false);
-      renderedParticleCommand = null;
-    }
-
-    long now = System.nanoTime();
-    if (freezeTransientEffects) {
-      particleLastFrameNanos = now;
-      return cmd != null || particleEmitter.getParticleCount() > 0;
-    }
-    long deltaMs = 16L;
-    if (particleLastFrameNanos > 0L) {
-      deltaMs = Math.max(0L, Math.min(250L, (now - particleLastFrameNanos) / 1_000_000L));
-    }
-    particleLastFrameNanos = now;
-    particleEmitter.update(deltaMs);
-
-    return cmd != null || particleEmitter.getParticleCount() > 0;
-  }
-
   public void renderFrozen(VnState state, VnScenario scenario, double width, double height) {
     boolean previous = freezeTransientEffects;
     freezeTransientEffects = true;
@@ -688,22 +620,6 @@ public class VnRenderer {
     } finally {
       freezeTransientEffects = previous;
     }
-  }
-
-  private void renderParticles(double width, double height) {
-    if (particleEmitter.getParticleCount() <= 0 && renderedParticleCommand == null) return;
-    drawCallStats.incrementOther();
-    particleBlitter.setViewport(width, height);
-    particleBlitter.push();
-    particleBlitter.translate(particleEmitter.getX(), particleEmitter.getY());
-    if (particleEmitter.getRotationDeg() != 0.0) {
-      particleBlitter.rotateDeg(particleEmitter.getRotationDeg());
-    }
-    if (particleEmitter.getScaleX() != 1.0 || particleEmitter.getScaleY() != 1.0) {
-      particleBlitter.scale(particleEmitter.getScaleX(), particleEmitter.getScaleY());
-    }
-    particleEmitter.render(particleBlitter);
-    particleBlitter.pop();
   }
 
   private int positionOrdinal(CharacterPosition position) {
@@ -827,7 +743,7 @@ public class VnRenderer {
       VnStagePreset stage,
       double width,
       double height,
-      AudioVisualizerSettings visualizerSettings) {
+      VnAudioVisualizer.Settings visualizerSettings) {
 
     reusableLayeredDraws.clear();
     List<LayeredSceneDraw> draws = reusableLayeredDraws;
@@ -841,11 +757,11 @@ public class VnRenderer {
     }
 
     draws.add(new LayeredSceneDraw(visualizerSettings.zIndex(), 10_000, () ->
-        renderAudioVisualizer(width, height, visualizerSettings)));
+        audioVisualizer.render(audioFacade, width, height,
+            computeTextBoxGeometry(width, height).y(), visualizerSettings)));
 
-    if (prepareParticles(state, width, height)) {
-      draws.add(new LayeredSceneDraw(lastParticleLayer, 20_000, () ->
-          renderParticles(width, height)));
+    if (particles.prepare(state, width, height, freezeTransientEffects)) {
+      draws.add(new LayeredSceneDraw(particles.layer(), 20_000, () -> particles.render(width, height)));
     }
 
     draws.sort(java.util.Comparator
@@ -2052,360 +1968,10 @@ public class VnRenderer {
     stageOverlays.computeIfAbsent(layer, key -> VnStageLightOverlay.prepare(stage, key, width, height)).draw(gc);
   }
 
-  private void renderAudioVisualizer(double width, double height, AudioVisualizerSettings settings) {
-    if (!settings.enabled()) {
-      decayVisualizer(0.86, true);
-      return;
-    }
-    drawCallStats.incrementOther();
-    int activeBars = settings.bars();
-    if (activeBars <= 0) {
-      decayVisualizer(0.86, true);
-      return;
-    }
-    double maxLevel = sampleAudioVisualizer(audioFacade, activeBars, false);
-    if (maxLevel < 0.015) return;
-
-    TextBoxGeometry textBox = computeTextBoxGeometry(width, height);
-    double regionBottom = Math.min(height, textBox.y() - 2.0);
-    if (regionBottom <= 8.0) return;
-    double regionHeight = Math.max(24.0, regionBottom * settings.heightFactor());
-    double regionTop = Math.max(0.0, regionBottom - regionHeight);
-    double sidePadding = Math.max(0.0, width * 0.018);
-    double regionWidth = Math.max(1.0, width - sidePadding * 2.0);
-    if (regionWidth <= 8.0) return;
-
-    AudioVisualizerPalette palette = resolveAudioVisualizerPalette(settings, maxLevel);
-
-    gc.save();
-    gc.setGlobalAlpha(1.0);
-    drawAudioVisualizerBackdrop(settings, palette, sidePadding, regionTop, regionWidth, regionHeight, regionBottom);
-    drawAudioVisualizerBars(settings, palette, activeBars, sidePadding, regionWidth, regionTop, regionBottom, regionHeight);
-    gc.restore();
-  }
-
   /** Draw the spectrum bars as a quiet layer over the title artwork. */
   public void renderTitleAudioVisualizer(AudioFacade audio, double width, double height, double opacity) {
-    if (opacity <= 0.0 || width <= 8.0 || height <= 8.0) return;
-    AudioVisualizerSettings settings = new AudioVisualizerSettings(
-        true, VnAudioVisualizerConfig.DEFAULT_BARS, VnAudioVisualizerConfig.STYLE_MINIMAL,
-        "#805A4A", "#B1856E", opacity, false, .33, VnAudioVisualizerConfig.DEFAULT_Z);
-    double maxLevel = sampleAudioVisualizer(audio, settings.bars(), true);
-    if (maxLevel < 0.015) return;
-
-    double sidePadding = width * .07;
-    double regionBottom = height;
-    double regionHeight = height * settings.heightFactor();
-    AudioVisualizerPalette palette = resolveAudioVisualizerPalette(settings, maxLevel);
-    gc.save();
-    drawAudioVisualizerBars(settings, palette, settings.bars(), sidePadding, width - sidePadding * 2.0,
-        regionBottom - regionHeight, regionBottom, regionHeight);
-    gc.restore();
+    audioVisualizer.renderTitle(audio, width, height, opacity);
   }
-
-  private double sampleAudioVisualizer(AudioFacade audio, int activeBars, boolean titleSpectrum) {
-    if (audio == null) {
-      decayVisualizer(0.86, true);
-      return 0.0;
-    }
-
-    float[] magnitudes = audio.getBgmSpectrumMagnitudes();
-    long updatedAt = audio.getBgmSpectrumUpdatedAtNanos();
-    long nowNs = System.nanoTime();
-    boolean hasFreshData = magnitudes != null
-        && magnitudes.length > 0
-        && (updatedAt <= 0L || (nowNs - updatedAt) <= VnAudioVisualizerConfig.STALE_NS);
-
-    if (hasFreshData) {
-      if (titleSpectrum) {
-        mapTitleSpectrumToTargets(magnitudes, activeBars);
-      } else {
-        mapSpectrumToTargets(magnitudes, visualizerTargets, activeBars);
-      }
-      updateAudioVisualizerState(activeBars);
-    } else {
-      decayVisualizer(0.9, false);
-      clearInactiveVisualizerState(activeBars);
-    }
-
-    double maxLevel = 0.0;
-    for (int i = 0; i < activeBars; i++) {
-      double level = visualizerLevels[i];
-      if (level > maxLevel) maxLevel = level;
-    }
-    return maxLevel;
-  }
-
-  private void updateAudioVisualizerState(int activeBars) {
-    boolean beat = detectVisualizerBeat(activeBars);
-    visualizerBeatFlashIntensity = beat ? 1.0 : visualizerBeatFlashIntensity * 0.90;
-
-    for (int i = 0; i < activeBars; i++) {
-      double target = visualizerTargets[i];
-      double diff = target - visualizerLevels[i];
-
-      visualizerLevelVelocities[i] = (visualizerLevelVelocities[i] + diff * 0.28) * 0.84;
-      visualizerLevels[i] = Scalars.clampFinite(visualizerLevels[i] + visualizerLevelVelocities[i], 0.0, 1.0);
-      if (Math.abs(diff) < 0.015) {
-        visualizerLevels[i] = Scalars.clampFinite(visualizerLevels[i] * 0.82 + target * 0.18, 0.0, 1.0);
-      }
-
-      if (visualizerLevels[i] > visualizerPeakLevels[i]) {
-        visualizerPeakLevels[i] = visualizerLevels[i];
-        visualizerPeakVelocities[i] = 0.0;
-        visualizerGlowLevels[i] = Math.max(visualizerGlowLevels[i], 0.18 + visualizerLevels[i] * 0.82);
-      } else {
-        visualizerPeakVelocities[i] += 0.012 + (1.0 - visualizerLevels[i]) * 0.010;
-        visualizerPeakLevels[i] = Math.max(visualizerLevels[i], visualizerPeakLevels[i] - visualizerPeakVelocities[i] * 0.045);
-      }
-
-      double targetWidth = 0.70 + Math.pow(visualizerLevels[i], 0.72) * 0.62;
-      visualizerWidthVelocities[i] = (visualizerWidthVelocities[i]
-          + (targetWidth - visualizerWidthMultipliers[i]) * 0.22) * 0.86;
-      visualizerWidthMultipliers[i] = Scalars.clampFinite(visualizerWidthMultipliers[i] + visualizerWidthVelocities[i], 0.62, 1.42);
-      visualizerGlowLevels[i] *= 0.91;
-
-      if (beat) {
-        visualizerGlowLevels[i] = Math.max(visualizerGlowLevels[i], 0.28 + visualizerLevels[i] * 0.45);
-        visualizerWidthMultipliers[i] = Scalars.clampFinite(visualizerWidthMultipliers[i] + 0.06, 0.62, 1.42);
-      }
-    }
-
-    clearInactiveVisualizerState(activeBars);
-  }
-
-  private boolean detectVisualizerBeat(int activeBars) {
-    int bassBars = Math.min(6, activeBars);
-    if (bassBars <= 0) return false;
-
-    double bassEnergy = 0.0;
-    for (int i = 0; i < bassBars; i++) {
-      bassEnergy += visualizerTargets[i];
-    }
-    bassEnergy /= bassBars;
-
-    double average = 0.0;
-    for (double value : visualizerBassHistory) {
-      average += value;
-    }
-    average /= visualizerBassHistory.length;
-
-    visualizerBassHistory[visualizerBassHistoryIndex] = bassEnergy;
-    visualizerBassHistoryIndex = (visualizerBassHistoryIndex + 1) % visualizerBassHistory.length;
-
-    long nowNs = System.nanoTime();
-    double threshold = average * 1.35 + 0.06;
-    if (bassEnergy > threshold && (nowNs - visualizerLastBeatAtNanos) > 180_000_000L) {
-      visualizerLastBeatAtNanos = nowNs;
-      return true;
-    }
-    return false;
-  }
-
-  private AudioVisualizerPalette resolveAudioVisualizerPalette(AudioVisualizerSettings settings, double maxLevel) {
-    boolean cycleColors = VnAudioVisualizerConfig.isAutoToken(settings.colorToken());
-    if (cycleColors) {
-      visualizerHue += 0.55 + maxLevel * 0.45 + visualizerBeatFlashIntensity * 0.30;
-      while (visualizerHue >= 360.0) visualizerHue -= 360.0;
-    }
-
-    Color base = cycleColors
-        ? Color.hsb(visualizerHue, 0.76, 1.0)
-        : parseColor(settings.colorToken(), Color.web("#7DE2FF"));
-    Color accent = VnAudioVisualizerConfig.isAutoToken(settings.accentToken())
-        ? base.interpolate(Color.WHITE, 0.36)
-        : parseColor(settings.accentToken(), base.interpolate(Color.WHITE, 0.36));
-    return new AudioVisualizerPalette(base, accent, base.darker().darker());
-  }
-
-  private void drawAudioVisualizerBackdrop(
-      AudioVisualizerSettings settings,
-      AudioVisualizerPalette palette,
-      double x,
-      double regionTop,
-      double regionWidth,
-      double regionHeight,
-      double regionBottom) {
-    gc.setFill(new LinearGradient(
-        0, regionTop, 0, regionBottom,
-        false, CycleMethod.NO_CYCLE,
-        new Stop(0.0, palette.base().deriveColor(0, 1.0, 1.12, settings.alpha() * 0.12)),
-        new Stop(0.42, palette.base().deriveColor(0, 1.0, 1.0, settings.alpha() * 0.03)),
-        new Stop(1.0, Color.TRANSPARENT)));
-    gc.fillRect(x, regionTop, regionWidth, regionHeight);
-
-    if (visualizerBeatFlashIntensity > 0.02 && VnAudioVisualizerConfig.STYLE_DYNAMIC.equals(settings.style())) {
-      gc.setFill(palette.accent().deriveColor(0, 1.0, 1.0, settings.alpha() * 0.08 * visualizerBeatFlashIntensity));
-      gc.fillRect(x, regionTop, regionWidth, regionHeight);
-    }
-
-    gc.setStroke(palette.accent().deriveColor(0, 1.0, 1.0, settings.alpha() * 0.28));
-    gc.setLineWidth(1.0);
-    gc.strokeLine(x, regionBottom + 0.5, x + regionWidth, regionBottom + 0.5);
-  }
-
-  private void drawAudioVisualizerBars(
-      AudioVisualizerSettings settings,
-      AudioVisualizerPalette palette,
-      int activeBars,
-      double sidePadding,
-      double regionWidth,
-      double regionTop,
-      double regionBottom,
-      double regionHeight) {
-    double bandWidth = regionWidth / activeBars;
-    double baseBarWidth = bandWidth * (VnAudioVisualizerConfig.STYLE_DYNAMIC.equals(settings.style()) ? 0.76 : 0.68);
-    boolean traceStarted = false;
-
-    if (VnAudioVisualizerConfig.STYLE_DYNAMIC.equals(settings.style())) {
-      gc.setStroke(palette.accent().deriveColor(0, 1.0, 1.0, settings.alpha() * 0.52));
-      gc.setLineWidth(1.8);
-      gc.beginPath();
-    }
-
-    for (int i = 0; i < activeBars; i++) {
-      double level = visualizerLevels[i];
-      if (level <= 0.002) continue;
-
-      double normalized = Math.pow(level, VnAudioVisualizerConfig.STYLE_DYNAMIC.equals(settings.style()) ? 0.68 : 0.78);
-      double barHeight = Math.max(2.0, normalized * regionHeight);
-      double widthMultiplier = VnAudioVisualizerConfig.STYLE_DYNAMIC.equals(settings.style()) ? visualizerWidthMultipliers[i] : 1.0;
-      double actualWidth = Scalars.clampFinite(baseBarWidth * widthMultiplier, 1.0, Math.max(1.0, bandWidth - 0.6));
-      double barX = sidePadding + i * bandWidth + (bandWidth - actualWidth) * 0.5;
-      double barY = regionBottom - barHeight;
-
-      Color barBase = palette.base().interpolate(palette.accent(), (i / (double) Math.max(1, activeBars - 1)) * 0.24);
-      Color barTop = barBase.interpolate(palette.accent(), 0.46).interpolate(Color.WHITE, Math.min(0.28, level * 0.24));
-      Color barBottom = palette.shadow().interpolate(barBase, 0.30);
-
-      if (settings.glow() && VnAudioVisualizerConfig.STYLE_DYNAMIC.equals(settings.style())) {
-        double glowPad = 2.0 + visualizerGlowLevels[i] * 5.0;
-        gc.setFill(barBase.deriveColor(0, 1.0, 1.0, settings.alpha() * (0.08 + visualizerGlowLevels[i] * 0.12)));
-        gc.fillRoundRect(
-            barX - glowPad * 0.5,
-            Math.max(regionTop, barY - glowPad),
-            actualWidth + glowPad,
-            Math.min(regionHeight, barHeight + glowPad * 1.5),
-            actualWidth + glowPad,
-            actualWidth + glowPad);
-      }
-
-      gc.setFill(new LinearGradient(
-          0, barY, 0, regionBottom,
-          false, CycleMethod.NO_CYCLE,
-          new Stop(0.0, barTop.deriveColor(0, 1.0, 1.0, settings.alpha())),
-          new Stop(0.55, barBase.deriveColor(0, 1.0, 1.0, settings.alpha() * 0.96)),
-          new Stop(1.0, barBottom.deriveColor(0, 1.0, 1.0, settings.alpha() * 0.92))));
-      gc.fillRoundRect(barX, barY, actualWidth, barHeight, 5.0, 5.0);
-
-      if (VnAudioVisualizerConfig.STYLE_DYNAMIC.equals(settings.style())) {
-        double peakLevel = Math.max(level, visualizerPeakLevels[i]);
-        if (peakLevel > level + 0.015) {
-          double peakY = regionBottom - Math.max(2.0, Math.pow(peakLevel, 0.70) * regionHeight);
-          gc.setFill(palette.accent().interpolate(Color.WHITE, 0.20).deriveColor(0, 1.0, 1.0, settings.alpha() * 0.90));
-          gc.fillRoundRect(barX, peakY, actualWidth, 3.0, 3.0, 3.0);
-        }
-
-        double traceX = barX + actualWidth * 0.5;
-        double traceY = Math.max(regionTop, barY - Math.min(14.0, 3.0 + visualizerGlowLevels[i] * 7.0));
-        if (!traceStarted) {
-          gc.moveTo(traceX, traceY);
-          traceStarted = true;
-        } else {
-          gc.lineTo(traceX, traceY);
-        }
-      }
-    }
-
-    if (traceStarted && VnAudioVisualizerConfig.STYLE_DYNAMIC.equals(settings.style())) {
-      gc.stroke();
-    }
-  }
-
-  private void decayVisualizer(double factor, boolean hard) {
-    for (int i = 0; i < visualizerLevels.length; i++) {
-      visualizerLevels[i] *= factor;
-      if (visualizerLevels[i] < 0.0001) visualizerLevels[i] = 0.0;
-      visualizerLevelVelocities[i] *= hard ? 0.68 : 0.82;
-      visualizerPeakVelocities[i] += hard ? 0.006 : 0.010;
-      visualizerPeakLevels[i] = Math.max(visualizerLevels[i], visualizerPeakLevels[i] - visualizerPeakVelocities[i] * (hard ? 0.065 : 0.045));
-      if (visualizerPeakLevels[i] < 0.0001) visualizerPeakLevels[i] = 0.0;
-      visualizerWidthVelocities[i] *= hard ? 0.72 : 0.82;
-      visualizerWidthMultipliers[i] = Scalars.clampFinite(1.0 + (visualizerWidthMultipliers[i] - 1.0) * factor, 0.62, 1.42);
-      if (Math.abs(visualizerWidthMultipliers[i] - 1.0) < 0.002) visualizerWidthMultipliers[i] = 1.0;
-      visualizerGlowLevels[i] *= hard ? 0.80 : 0.88;
-    }
-    visualizerBeatFlashIntensity *= hard ? 0.82 : 0.90;
-  }
-
-  private void clearInactiveVisualizerState(int activeBars) {
-    for (int i = activeBars; i < visualizerLevels.length; i++) {
-      visualizerLevels[i] = 0.0;
-      visualizerTargets[i] = 0.0;
-      visualizerLevelVelocities[i] = 0.0;
-      visualizerPeakLevels[i] = 0.0;
-      visualizerPeakVelocities[i] = 0.0;
-      visualizerWidthMultipliers[i] = 1.0;
-      visualizerWidthVelocities[i] = 0.0;
-      visualizerGlowLevels[i] = 0.0;
-    }
-  }
-
-  private void mapSpectrumToTargets(float[] magnitudes, double[] out, int activeBars) {
-    Arrays.fill(out, 0.0);
-    if (magnitudes == null || magnitudes.length == 0 || out.length == 0 || activeBars <= 0) return;
-    double bandsPerBar = magnitudes.length / (double) activeBars;
-
-    for (int i = 0; i < activeBars; i++) {
-      int start = (int) Math.floor(i * bandsPerBar);
-      int end = (int) Math.ceil((i + 1) * bandsPerBar);
-      if (end <= start) end = start + 1;
-      start = Math.max(0, Math.min(start, magnitudes.length - 1));
-      end = Math.max(start + 1, Math.min(end, magnitudes.length));
-
-      double sum = 0.0;
-      int count = 0;
-      for (int j = start; j < end; j++) {
-        sum += normalizeSpectrumLevel(magnitudes[j]);
-        count++;
-      }
-      double avg = count == 0 ? 0.0 : (sum / count);
-      double freqWeight = 1.0 - (i / (double) activeBars) * 0.35;
-      out[i] = Scalars.clampFinite(avg * freqWeight, 0.0, 1.0);
-    }
-  }
-
-  private void mapTitleSpectrumToTargets(float[] magnitudes, int bars) {
-    // Center the bass under the dock and give the lower bands more room.
-    double highestBin = (magnitudes.length - 1) * .25;
-    for (int i = 0; i < bars; i++) {
-      double distance = Math.abs(2.0 * (i + .5) / bars - 1.0);
-      double bin = distance * distance * highestBin;
-      int lower = (int) bin;
-      int upper = Math.min(lower + 1, magnitudes.length - 1);
-      double fraction = bin - lower;
-      double low = normalizeSpectrumLevel(magnitudes[lower]);
-      double high = normalizeSpectrumLevel(magnitudes[upper]);
-      visualizerTargets[i] = low + fraction * (high - low);
-    }
-  }
-
-  private double normalizeSpectrumLevel(double db) {
-    return Math.pow(Scalars.clampFinite((db + 60.0) / 60.0, 0.0, 1.0), 0.72);
-  }
-
-  private record AudioVisualizerSettings(
-      boolean enabled,
-      int bars,
-      String style,
-      String colorToken,
-      String accentToken,
-      double alpha,
-      boolean glow,
-      double heightFactor,
-      int zIndex) {}
-
-  private record AudioVisualizerPalette(Color base, Color accent, Color shadow) {}
 
   private record DialogueRenderEntry(
       String speaker,
@@ -2608,7 +2174,7 @@ public class VnRenderer {
 
     // Parse and render dialogue text with effects
     String fullText = resolveRuntimeText(dialogue.getText());
-    List<TextSpan> spans = parsedText(fullText);
+    List<TextSpan> spans = styledText.parse(fullText);
     int plainLength = TextParser.plainLength(fullText);
     int revealedLength = Math.min(state.getTextRevealProgress(), plainLength);
 
@@ -2630,20 +2196,20 @@ public class VnRenderer {
       gc.closePath();
       gc.clip();
     }
-    List<StyledLine> dialogueLines = layoutStyledLines(
+    List<VnStyledText.StyledLine> dialogueLines = styledText.layout(
         spans,
         revealedLength,
         textWidth,
         activeDialogueFont,
         activeDialogueTextFillColor);
-    drawStyledLines(
+    styledText.drawLines(
         dialogueLines,
         textX,
         textBaselineY,
         textWidth,
         dialogueTextXAlign,
         activeDialogueFont,
-        activeDialogueTextFillColor);
+        activeDialogueTextFillColor, animationTime);
     gc.restore();
 
     // Draw continue indicator if text is fully revealed
@@ -2707,11 +2273,11 @@ public class VnRenderer {
       gc.fillText(truncateText(speaker, Math.max(20.0, speakerW - 8.0), nameFont), speakerX, y);
 
       String text = entry.text() == null ? "" : entry.text();
-      List<TextSpan> spans = parsedText(text);
+      List<TextSpan> spans = styledText.parse(text);
       int revealed = Math.min(entry.revealedChars(), TextParser.plainLength(text));
       double bodyTop = y;
-      drawStyledText(spans, revealed, textX, bodyTop, textWidth, 0.0, dialogueFont, nvlTextFillColor);
-      double bodyHeight = measureStyledTextHeight(spans, revealed, textWidth, dialogueFont);
+      styledText.draw(spans, revealed, textX, bodyTop, textWidth, 0.0, dialogueFont, nvlTextFillColor, animationTime);
+      double bodyHeight = styledText.measureHeight(spans, revealed, textWidth, dialogueFont, nvlTextFillColor);
       double entryHeight = Math.max(nameFont.getSize() * 1.2, bodyHeight);
       y += entryHeight + entryGap;
     }
@@ -2728,7 +2294,7 @@ public class VnRenderer {
     if (dialogue == null) return;
     String speaker = resolveRuntimeText(dialogue.getSpeakerName());
     String fullText = resolveRuntimeText(dialogue.getText());
-    List<TextSpan> spans = parsedText(fullText);
+    List<TextSpan> spans = styledText.parse(fullText);
     int revealedChars = Math.min(state.getTextRevealProgress(), TextParser.plainLength(fullText));
 
     BubbleGeometry bubble = resolveBubbleGeometry(
@@ -2746,7 +2312,7 @@ public class VnRenderer {
       gc.fillText(speaker, textX, y);
       y += nameFont.getSize() * 0.95;
     }
-    drawStyledText(spans, revealedChars, textX, y, contentWidth, 0.0, dialogueFont, bubbleTextFillColor);
+    styledText.draw(spans, revealedChars, textX, y, contentWidth, 0.0, dialogueFont, bubbleTextFillColor, animationTime);
 
     if (revealedChars >= TextParser.plainLength(fullText) && state.isWaitingForInput()) {
       double indicatorY = bubble.tailOnTop() ? bubble.y() + bubble.height() - 14.0 : bubble.y() + bubble.height() - 18.0;
@@ -2767,7 +2333,7 @@ public class VnRenderer {
     double maxWidth = Scalars.clampFinite(width * uiLayout.bubbleWidthFactor(), 180.0, Math.min(width - 32.0, 620.0));
     double pad = uiLayout.bubbleTextPadding();
     double contentWidth = Math.max(120.0, maxWidth - pad * 2);
-    double textHeight = measureStyledTextHeight(spans, revealedChars, contentWidth, dialogueFont);
+    double textHeight = styledText.measureHeight(spans, revealedChars, contentWidth, dialogueFont, bubbleTextFillColor);
     double speakerHeight = (speaker == null || speaker.isBlank()) ? 0.0 : nameFont.getSize() * 1.15;
     double bubbleH = Math.max(uiLayout.bubbleMinHeight(), pad * 2 + textHeight + speakerHeight);
     double tailSize = uiLayout.bubbleTailSize();
@@ -2937,218 +2503,8 @@ public class VnRenderer {
     }
   }
 
-  private final Map<String, List<TextSpan>> parsedTextCache = new LinkedHashMap<>(32, .75f, true);
-  private record StyledLayoutKey(List<TextSpan> spans, double width, Font font, Color color) {}
-  private final Map<StyledLayoutKey, List<StyledLine>> styledLayoutCache = new LinkedHashMap<>(32, .75f, true);
-
-  private List<TextSpan> parsedText(String text) {
-    List<TextSpan> cached = parsedTextCache.get(text);
-    if (cached != null) return cached;
-    List<TextSpan> parsed = List.copyOf(TextParser.parse(text));
-    // Very long author text is deliberately not retained.
-    if (text != null && text.length() <= 16_384) {
-      if (parsedTextCache.size() >= 64) parsedTextCache.remove(parsedTextCache.keySet().iterator().next());
-      parsedTextCache.put(text, parsed);
-    }
-    return parsed;
-  }
-
-  record StyledGlyph(
-      char value,
-      Font font,
-      Color color,
-      TextEffect effect,
-      int glyphIndex,
-      double width,
-      boolean syntheticItalic
-  ) {}
-
-  record StyledLine(List<StyledGlyph> glyphs, double width) {}
-
-  private void drawStyledText(
-      List<TextSpan> spans,
-      int revealedChars,
-      double startX,
-      double startY,
-      double maxWidth,
-      double xAlign,
-      Font baseFont,
-      Color defaultTextColor
-  ) {
-    List<StyledLine> lines = layoutStyledLines(spans, revealedChars, maxWidth, baseFont, defaultTextColor);
-    drawStyledLines(lines, startX, startY, maxWidth, xAlign, baseFont, defaultTextColor);
-  }
-
-  List<StyledLine> layoutStyledLines(
-      List<TextSpan> spans,
-      int revealedChars,
-      double maxWidth,
-      Font baseFont,
-      Color defaultTextColor
-  ) {
-    StyledLayoutKey key = new StyledLayoutKey(spans, maxWidth, baseFont, defaultTextColor);
-    List<StyledLine> lines = styledLayoutCache.get(key);
-    int length = spans.stream().mapToInt(TextSpan::length).sum();
-    if (lines == null) {
-      lines = wrapStyledText(spans, maxWidth, baseFont, defaultTextColor);
-      if (length <= 16_384) {
-        if (styledLayoutCache.size() >= 96) styledLayoutCache.remove(styledLayoutCache.keySet().iterator().next());
-        styledLayoutCache.put(key, lines);
-      }
-    }
-    if (revealedChars >= length) return lines;
-
-    // Use the final line breaks from the first typewriter tick, including across style changes.
-    List<StyledLine> visible = new ArrayList<>();
-    for (StyledLine line : lines) {
-      List<StyledGlyph> glyphs = line.glyphs();
-      if (glyphs.isEmpty() || glyphs.get(glyphs.size() - 1).glyphIndex() < revealedChars) {
-        visible.add(line);
-        continue;
-      }
-      int count = 0;
-      double width = 0;
-      while (count < glyphs.size() && glyphs.get(count).glyphIndex() < revealedChars) {
-        width += glyphs.get(count++).width();
-      }
-      if (count > 0) visible.add(new StyledLine(glyphs.subList(0, count), width));
-      break;
-    }
-    return visible;
-  }
-
-  private List<StyledLine> wrapStyledText(List<TextSpan> spans, double maxWidth, Font baseFont, Color defaultTextColor) {
-    List<StyledGlyph> glyphs = new ArrayList<>();
-    for (TextSpan span : spans) {
-      Color color = span.hasColor() ? parseColorHex(span.getColorHex()) : defaultTextColor;
-      Font font = baseFont;
-      boolean syntheticItalic = false;
-      if (span.getEffect() == TextEffect.BOLD) {
-        font = Font.font(baseFont.getFamily(), FontWeight.BOLD, baseFont.getSize());
-      } else if (span.getEffect() == TextEffect.ITALIC) {
-        var italic = ItalicFontSupport.resolve(baseFont, fontWeightOf(baseFont, FontWeight.NORMAL));
-        font = italic.font();
-        syntheticItalic = italic.synthetic();
-      }
-      for (char c : span.getText().toCharArray()) {
-        double width = c == '\n' ? 0 : computeTextWidth(String.valueOf(c), font);
-        glyphs.add(new StyledGlyph(c, font, color, span.getEffect(), glyphs.size(), width, syntheticItalic));
-      }
-    }
-
-    List<StyledLine> lines = new ArrayList<>();
-    int start = 0;
-    while (start < glyphs.size()) {
-      int end = start;
-      int lastSpace = -1;
-      double width = 0;
-      double widthBeforeSpace = 0;
-      while (end < glyphs.size()) {
-        StyledGlyph glyph = glyphs.get(end);
-        if (glyph.value() == '\n') break;
-        if (Character.isWhitespace(glyph.value()) && end > start) {
-          lastSpace = end;
-          widthBeforeSpace = width;
-        }
-        if (end > start && width + glyph.width() > maxWidth) break;
-        width += glyph.width();
-        end++;
-      }
-      int next = end;
-      if (end < glyphs.size() && glyphs.get(end).value() == '\n') {
-        next++;
-      } else if (end < glyphs.size() && lastSpace > start) {
-        end = lastSpace;
-        width = widthBeforeSpace;
-        next = lastSpace + 1;
-      }
-      lines.add(new StyledLine(List.copyOf(glyphs.subList(start, end)), width));
-      start = next;
-    }
-    return List.copyOf(lines);
-  }
-
-  private void drawStyledLines(
-      List<StyledLine> lines,
-      double startX,
-      double startY,
-      double maxWidth,
-      double xAlign,
-      Font baseFont,
-      Color defaultTextColor
-  ) {
-    double lineHeight = Math.max(22.0, baseFont.getSize() * 1.15);
-    for (int lineIndex = 0; lineIndex < lines.size(); lineIndex++) {
-      StyledLine line = lines.get(lineIndex);
-      double x = resolveAlignedTextX(startX, maxWidth, line.width(), xAlign);
-      double y = startY + lineIndex * lineHeight;
-
-      for (int glyphOffset = 0; glyphOffset < line.glyphs().size(); glyphOffset++) {
-        StyledGlyph glyph = line.glyphs().get(glyphOffset);
-        // Static text is painted in style runs. Animated effects keep per-glyph positions.
-        if (!animatedTextEffect(glyph.effect()) && !glyph.syntheticItalic()) {
-          StringBuilder run = new StringBuilder().append(glyph.value());
-          double runWidth = glyph.width();
-          while (glyphOffset + 1 < line.glyphs().size()) {
-            StyledGlyph next = line.glyphs().get(glyphOffset + 1);
-            if (animatedTextEffect(next.effect()) || next.syntheticItalic()
-                || !next.font().equals(glyph.font()) || !next.color().equals(glyph.color())) break;
-            run.append(next.value()); runWidth += next.width(); glyphOffset++;
-          }
-          gc.setFill(glyph.color()); gc.setFont(glyph.font());
-          gc.fillText(run.toString(), x, y);
-          x += runWidth;
-          continue;
-        }
-        gc.setFill(glyph.color());
-        gc.setFont(glyph.font());
-
-        double offsetX = 0.0;
-        double offsetY = 0.0;
-        double effectPhase = (animationTime * 0.01) + glyph.glyphIndex() * 0.3;
-        switch (glyph.effect()) {
-          case SHAKE -> {
-            offsetX = (Math.random() - 0.5) * 3;
-            offsetY = (Math.random() - 0.5) * 3;
-          }
-          case WAVE -> offsetY = Math.sin(effectPhase) * 3;
-          case BOUNCE -> offsetY = Math.abs(Math.sin(effectPhase * 2)) * -4;
-          case RAINBOW -> gc.setFill(Color.hsb((effectPhase * 50) % 360, 0.8, 1.0));
-          default -> {}
-        }
-
-        double drawX = x + offsetX;
-        double drawY = y + offsetY;
-        if (glyph.syntheticItalic()) {
-          gc.save();
-          gc.transform(
-              1.0,
-              0.0,
-              ItalicFontSupport.SYNTHETIC_SHEAR,
-              1.0,
-              -ItalicFontSupport.SYNTHETIC_SHEAR * drawY,
-              0.0
-          );
-          gc.fillText(String.valueOf(glyph.value()), drawX, drawY);
-          gc.restore();
-        } else {
-          gc.fillText(String.valueOf(glyph.value()), drawX, drawY);
-        }
-        x += glyph.width();
-      }
-    }
-
-    gc.setFont(baseFont);
-    gc.setFill(defaultTextColor);
-  }
-
-  private static boolean animatedTextEffect(TextEffect effect) {
-    return effect == TextEffect.SHAKE || effect == TextEffect.WAVE
-        || effect == TextEffect.BOUNCE || effect == TextEffect.RAINBOW;
-  }
-
   private void drawContinueIndicatorAfterText(
-      List<StyledLine> lines,
+      List<VnStyledText.StyledLine> lines,
       double startX,
       double startY,
       double maxWidth,
@@ -3162,8 +2518,8 @@ public class VnRenderer {
       return;
     }
 
-    StyledLine lastLine = lines.get(lines.size() - 1);
-    double lineHeight = Math.max(22.0, baseFont.getSize() * 1.15);
+    VnStyledText.StyledLine lastLine = lines.get(lines.size() - 1);
+    double lineHeight = lineHeight(baseFont);
     double lineX = resolveAlignedTextX(startX, maxWidth, lastLine.width(), xAlign);
     double imageWidth = continueIndicatorImage.getWidth();
     double imageHeight = continueIndicatorImage.getHeight();
@@ -3174,28 +2530,6 @@ public class VnRenderer {
       y += lineHeight;
     }
     gc.drawImage(continueIndicatorImage, x, y, imageWidth, imageHeight);
-  }
-
-  private double measureStyledTextHeight(List<TextSpan> spans, int revealedChars, double maxWidth, Font baseFont) {
-    List<StyledLine> lines = layoutStyledLines(spans, revealedChars, maxWidth, baseFont, dialogueTextFillColor);
-    double lineHeight = Math.max(22.0, baseFont.getSize() * 1.15);
-    return Math.max(lineHeight, lines.size() * lineHeight);
-  }
-
-  private Color parseColorHex(String hex) {
-    if (hex == null || hex.isEmpty()) return TEXT_COLOR;
-    try {
-      String h = hex.startsWith("#") ? hex.substring(1) : hex;
-      if (h.length() == 6) {
-        int r = Integer.parseInt(h.substring(0, 2), 16);
-        int g = Integer.parseInt(h.substring(2, 4), 16);
-        int b = Integer.parseInt(h.substring(4, 6), 16);
-        return Color.rgb(r, g, b);
-      }
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-            }
-    return TEXT_COLOR;
   }
 
   private void applyUiStyle(VnUiStyleSpec style) {
@@ -3355,19 +2689,6 @@ public class VnRenderer {
         : themeName.trim().toLowerCase(Locale.ROOT);
   }
 
-  private static FontWeight fontWeightOf(Font font, FontWeight fallback) {
-    if (font == null || font.getStyle() == null) return fallback;
-    String style = font.getStyle().toLowerCase(Locale.ROOT);
-    if (style.contains("black")) return FontWeight.BLACK;
-    if (style.contains("extra bold") || style.contains("ultra bold")) return FontWeight.EXTRA_BOLD;
-    if (style.contains("semi bold") || style.contains("demi bold")) return FontWeight.SEMI_BOLD;
-    if (style.contains("bold")) return FontWeight.BOLD;
-    if (style.contains("medium")) return FontWeight.MEDIUM;
-    if (style.contains("light")) return FontWeight.LIGHT;
-    if (style.contains("thin")) return FontWeight.THIN;
-    return fallback;
-  }
-
   private void applyAccessibilityThemeOverrides(AccessibilityThemeLoader theme) {
     // Colours
     dialogueTextFillColor  = parseColor(theme.dialogueTextColor(null),  dialogueTextFillColor);
@@ -3436,47 +2757,9 @@ public class VnRenderer {
     );
   }
 
-  private Double readDoubleVariable(VnState state, String key) {
-    if (state == null || key == null || key.isBlank()) return null;
-    Object value = state.getVariables().get(key);
-    if (value == null) return null;
-    if (value instanceof Number n) return n.doubleValue();
-    if (value instanceof String s) {
-      try {
-        return Double.parseDouble(s.trim());
-      } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-        return null;
-      }
-    }
-    return null;
-  }
-
   static double characterScale(VnCharacter character) {
     if (character == null) return 1.0;
     return Math.max(0.1, Math.min(3.0, character.getScale()));
-  }
-
-  private String readStringVariable(VnState state, String key) {
-    if (state == null || key == null || key.isBlank()) return null;
-    Object value = state.getVariables().get(key);
-    if (value == null) return null;
-    String text = value.toString().trim();
-    return text.isEmpty() ? null : text;
-  }
-
-  private Boolean readBooleanVariable(VnState state, String key) {
-    if (state == null || key == null || key.isBlank()) return null;
-    Object value = state.getVariables().get(key);
-    if (value == null) return null;
-    if (value instanceof Boolean b) return b;
-    if (value instanceof Number n) return n.doubleValue() != 0.0;
-    if (value instanceof String s) {
-      String text = s.trim();
-      if (text.isEmpty()) return null;
-      return VnAudioVisualizerConfig.isTruthy(text);
-    }
-    return null;
   }
 
   private boolean shouldUseDefaultDialogueUi(VnState state) {
@@ -3518,46 +2801,6 @@ public class VnRenderer {
       case "default", "builtin", "built-in", "solid", "fill", "plain", "none", "off", "false", "0", "no" -> true;
       default -> false;
     };
-  }
-
-  private boolean isAudioVisualizerEnabled() {
-    return currentState != null && VnAudioVisualizerConfig.isTruthy(currentState.getVariables().get(VnAudioVisualizerConfig.VAR_ENABLED));
-  }
-
-  private int resolveAudioVisualizerBarCount() {
-    Double override = readDoubleVariable(currentState, VnAudioVisualizerConfig.VAR_BARS);
-    if (override == null) return VnAudioVisualizerConfig.DEFAULT_BARS;
-    return VnAudioVisualizerConfig.clampBars((int) Math.round(override));
-  }
-
-  private AudioVisualizerSettings resolveAudioVisualizerSettings() {
-    String style = VnAudioVisualizerConfig.normalizeStyle(readStringVariable(currentState, VnAudioVisualizerConfig.VAR_STYLE));
-    String colorToken = readStringVariable(currentState, VnAudioVisualizerConfig.VAR_COLOR);
-    String accentToken = readStringVariable(currentState, VnAudioVisualizerConfig.VAR_ACCENT);
-    Double alphaValue = readDoubleVariable(currentState, VnAudioVisualizerConfig.VAR_ALPHA);
-    Double heightValue = readDoubleVariable(currentState, VnAudioVisualizerConfig.VAR_HEIGHT);
-    Double zValue = readDoubleVariable(currentState, VnAudioVisualizerConfig.VAR_Z);
-    Boolean glowValue = readBooleanVariable(currentState, VnAudioVisualizerConfig.VAR_GLOW);
-    return new AudioVisualizerSettings(
-        isAudioVisualizerEnabled(),
-        resolveAudioVisualizerBarCount(),
-        style,
-        colorToken,
-        accentToken,
-        alphaValue == null ? VnAudioVisualizerConfig.DEFAULT_ALPHA : VnAudioVisualizerConfig.clampAlpha(alphaValue),
-        glowValue == null || glowValue,
-        heightValue == null ? VnAudioVisualizerConfig.DEFAULT_HEIGHT : VnAudioVisualizerConfig.clampHeight(heightValue),
-        zValue == null ? VnAudioVisualizerConfig.DEFAULT_Z : (int) Math.round(zValue));
-  }
-
-  private Color parseColor(String raw, Color fallback) {
-    if (raw == null || raw.isBlank()) return fallback;
-    try {
-      return Color.web(raw.trim());
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-      return fallback;
-    }
   }
 
   private static FontWeight parseFontWeight(String raw, FontWeight def) {
@@ -4030,12 +3273,6 @@ public class VnRenderer {
     double clampedAlign = Scalars.clampFinite(yAlign, 0.0, 1.0);
     double extra = Math.max(0.0, contentHeight - textHeight);
     return contentTop + ascent + extra * clampedAlign;
-  }
-
-  private double resolveAlignedTextX(double contentX, double contentWidth, double textWidth, double xAlign) {
-    double clampedAlign = Scalars.clampFinite(xAlign, 0.0, 1.0);
-    double available = Math.max(0.0, contentWidth - textWidth);
-    return contentX + available * clampedAlign;
   }
 
   private String truncateText(String text, double maxWidth, Font font) {
@@ -4545,10 +3782,9 @@ public class VnRenderer {
     characterRig = null;
     stageOverlays.clear();
     layerPathCache.clear();
-    particleBlitter.clearCache();
+    particles.clearCache();
     textMetrics.clear();
-    parsedTextCache.clear();
-    styledLayoutCache.clear();
+    styledText.clearCache();
   }
 
   private boolean disposed = false;
@@ -4573,10 +3809,9 @@ public class VnRenderer {
     characterRig = null;
     stageOverlays.clear();
     layerPathCache.clear();
-    particleBlitter.clearCache();
+    particles.clearCache();
     textMetrics.clear();
-    parsedTextCache.clear();
-    styledLayoutCache.clear();
+    styledText.clearCache();
     timelineAccessor = null;
     currentState = null;
     projectRoot = null;
