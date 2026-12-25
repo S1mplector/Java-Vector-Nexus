@@ -120,7 +120,7 @@ With global mode ON, characters **slide smoothly** between positions:
 |-----------|----------|-------------|
 | `charId` | yes | Character to move |
 | `position` | yes | Target position |
-| `expression` | no | Expression to switch to after move |
+| `expression` | no | Expression to switch to after move (default: keeps the current one) |
 | `easing` | no | Animation curve |
 | `durationMs` | no | Duration in ms (default ~320ms) |
 

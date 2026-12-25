@@ -271,8 +271,9 @@ public class VnScenarioBuilder {
     VnNode.Builder b = VnNode.builder(VnNodeType.MOVE)
         .characterToShow(characterId)
         .showPosition(position)
+        // Without an expression, the character keeps the current one.
+        .showExpression(expression)
         .displaySlot(displaySlot);
-    if (expression != null) b.showExpression(expression);
     if (easingType != null) b.moveEasingType(easingType);
     if (durationMs > 0) b.moveDurationMs(durationMs);
     if (expressionDurationMs >= 0L) b.expressionDurationMs(expressionDurationMs);

@@ -201,7 +201,7 @@ To get a smooth slide, enable global mode first with `[char <charId> global on]`
 |-----------|----------|-------------|
 | `charId` | Yes | Character ID to move |
 | `position` | Yes | Target position (predefined, named `@position`, or `at x,y`) |
-| `expression` | No | Expression to switch to after move |
+| `expression` | No | Expression to switch to after move (default: keeps the current one) |
 | `easing` | No | Easing curve for the slide animation (see table below) |
 | `durationMs` | No | Duration in ms (default: ~320ms for slides, ~200ms for entrances) |
 
