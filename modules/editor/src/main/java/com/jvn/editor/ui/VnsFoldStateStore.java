@@ -3,7 +3,6 @@ package com.jvn.editor.ui;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -72,9 +71,7 @@ public final class VnsFoldStateStore {
             for (Map.Entry<String, List<FoldedBlockKey>> entry : byScript.entrySet()) {
                 props.setProperty(entry.getKey(), formatBlocks(entry.getValue()));
             }
-            try (OutputStream out = Files.newOutputStream(file)) {
-                props.store(out, "VNS timeline fold state");
-            }
+            EditorFiles.storeProperties(file, props, "VNS timeline fold state");
             return true;
         } catch (IOException ex) {
             return false;

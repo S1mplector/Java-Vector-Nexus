@@ -1392,7 +1392,8 @@ public class WelcomeCenterView extends BorderPane {
       }
 
       Files.createDirectories(history.getParent());
-      Files.write(history, existing, StandardCharsets.UTF_8);
+      EditorFiles.write(history,
+          String.join(System.lineSeparator(), existing) + System.lineSeparator());
     } catch (Exception e) {
       log.warning("Could not update the recent projects list: " + e);
     }

@@ -17,7 +17,6 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -4135,9 +4134,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     try {
       Path parent = file.getParent();
       if (parent != null && !Files.exists(parent)) Files.createDirectories(parent);
-      try (OutputStream out = Files.newOutputStream(file)) {
-        persisted.store(out, "JVN " + toolTitle + " State");
-      }
+      EditorFiles.storeProperties(file, persisted, "JVN " + toolTitle + " State");
     } catch (Exception ex) {
       status("Failed to save persistent state: " + ex.getMessage());
     }
