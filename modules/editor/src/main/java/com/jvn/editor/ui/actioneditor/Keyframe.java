@@ -1,5 +1,6 @@
 package com.jvn.editor.ui.actioneditor;
 
+import java.util.Locale;
 import com.jvn.core.animation.Easing;
 import com.jvn.core.animation.EasingSpec;
 
@@ -85,7 +86,7 @@ public class Keyframe implements Comparable<Keyframe> {
 
     @Override
     public String toString() {
-        return String.format("Keyframe[t=%.0fms, v=%.2f, %s, %s]",
+        return String.format(Locale.ROOT, "Keyframe[t=%.0fms, v=%.2f, %s, %s]",
             timeMs, value, interpolation, easingSpec);
     }
 }

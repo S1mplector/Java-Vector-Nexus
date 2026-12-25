@@ -54,6 +54,7 @@ final class PuppeteerClipDialogs {
 
         Label summary = makeToolbarLabel(
             String.format(
+                Locale.ROOT,
                 "Range %.0fms → %.0fms  •  %.0fms  •  %d animated channel(s)",
                 start,
                 end,
@@ -188,7 +189,7 @@ final class PuppeteerClipDialogs {
                 }
                 double scale;
                 try {
-                    scale = Math.max(0.05, Double.parseDouble(durationScaleField.getText().trim()));
+                    scale = Math.max(0.05, NumberFields.parse(durationScaleField.getText().trim()));
                 } catch (Exception ex) {
                     durationScaleField.requestFocus();
                     return;
@@ -232,6 +233,7 @@ final class PuppeteerClipDialogs {
 
     private static String clipMetaLine(AnimationClip clip) {
         return String.format(
+            Locale.ROOT,
             "%.0fms  •  %d channel(s)  •  %d key(s)",
             clip.getDurationMs(),
             clip.getChannels().size(),

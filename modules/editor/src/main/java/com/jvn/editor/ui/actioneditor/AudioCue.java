@@ -1,5 +1,7 @@
 package com.jvn.editor.ui.actioneditor;
 
+import java.util.Locale;
+
 public class AudioCue implements Comparable<AudioCue> {
     private double timeMs;
     private String audioFile;
@@ -49,7 +51,7 @@ public class AudioCue implements Comparable<AudioCue> {
 
     @Override
     public String toString() {
-        return String.format("AudioCue[t=%.0fms, %s, %s]", timeMs, channel, audioFile);
+        return String.format(Locale.ROOT, "AudioCue[t=%.0fms, %s, %s]", timeMs, channel, audioFile);
     }
 
     private static String normalizeText(String value) {

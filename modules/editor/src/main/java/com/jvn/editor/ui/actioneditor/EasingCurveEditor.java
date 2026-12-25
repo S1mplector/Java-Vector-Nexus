@@ -1,5 +1,6 @@
 package com.jvn.editor.ui.actioneditor;
 
+import java.util.Locale;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -814,12 +815,12 @@ public class EasingCurveEditor extends Pane {
     }
 
     private String formatReadout(double progress, double value) {
-        return String.format("t %.2f  ->  %.2f", progress, value);
+        return String.format(Locale.ROOT, "t %.2f  ->  %.2f", progress, value);
     }
 
     private String formatHandleReadout(int handle) {
         if (handle > 0 && handle <= editableHandleCount()) {
-            return String.format("P%d  x %.3f  y %.3f", handle, handleX(handle), handleY(handle));
+            return String.format(Locale.ROOT, "P%d  x %.3f  y %.3f", handle, handleX(handle), handleY(handle));
         }
         return "";
     }
@@ -1060,7 +1061,7 @@ public class EasingCurveEditor extends Pane {
             drawHandle(gc, p1x, p1y, HANDLE_COLOR, "P1", hoveredHandle == 1 || draggingHandle == 1 || selectedHandle == 1);
             drawHandle(gc, p2x, p2y, HANDLE2_COLOR, "P2", hoveredHandle == 2 || draggingHandle == 2 || selectedHandle == 2);
             drawFooterLabel(gc,
-                String.format("cubic-bezier(%.2f, %.2f, %.2f, %.2f)", cx1, cy1, cx2, cy2),
+                String.format(Locale.ROOT, "cubic-bezier(%.2f, %.2f, %.2f, %.2f)", cx1, cy1, cx2, cy2),
                 plotX + 2,
                 plotY + plotH + 15,
                 Color.web("#a5adb7"));
@@ -1144,7 +1145,7 @@ public class EasingCurveEditor extends Pane {
 
             // Value readout badge
             drawBadge(gc, plotX + plotW - 6, plotY + plotH - 42,
-                String.format("t %.2f → %.3f", ap, av), true);
+                String.format(Locale.ROOT, "t %.2f → %.3f", ap, av), true);
         }
 
         // Axis labels.

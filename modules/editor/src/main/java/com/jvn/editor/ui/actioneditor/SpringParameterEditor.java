@@ -1,5 +1,6 @@
 package com.jvn.editor.ui.actioneditor;
 
+import java.util.Locale;
 import java.util.function.Consumer;
 
 import com.jvn.core.animation.Easing;
@@ -432,7 +433,7 @@ final class SpringParameterEditor extends VBox {
         for (double v : values) peak = Math.max(peak, v);
         double overshootPct = peak > 1.001 ? (peak - 1.0) * 100.0 : 0;
         String info = overshootPct > 0.5
-            ? String.format("Peak overshoot: %.1f%%", overshootPct)
+            ? String.format(Locale.ROOT, "Peak overshoot: %.1f%%", overshootPct)
             : "No overshoot (critically or over-damped)";
         gc.setFill(Color.web("#909090"));
         gc.setFont(BADGE_FONT);
@@ -525,8 +526,8 @@ final class SpringParameterEditor extends VBox {
 
     private String formatParam(double value) {
         if (Math.abs(value) < 0.005) return "0";
-        if (Math.abs(value - Math.rint(value)) < 0.005) return String.format("%.0f", value);
-        return String.format("%.2f", value);
+        if (Math.abs(value - Math.rint(value)) < 0.005) return String.format(Locale.ROOT, "%.0f", value);
+        return String.format(Locale.ROOT, "%.2f", value);
     }
 
     private Region createSpacer() {

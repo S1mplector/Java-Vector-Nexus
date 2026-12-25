@@ -8,6 +8,7 @@ import com.jvn.core.animation.EasingSpec;
 import com.jvn.fx.testkit.FxToolkit;
 import com.jvn.fx.testkit.FxToolkitExtension;
 import java.util.List;
+import java.util.Locale;
 import javafx.event.ActionEvent;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -61,6 +62,27 @@ class KeyframeEditorPrecisionFxTest {
       assertEquals(TIME, keyframe.getTimeMs());
       return null;
     });
+  }
+
+  @Test
+  void fieldsWorkOnSystemsWithADecimalComma() throws Exception {
+    Locale before = Locale.getDefault();
+    Locale.setDefault(Locale.GERMANY);
+    try {
+      FxToolkit.runFx(() -> {
+        Keyframe keyframe = new Keyframe(TIME, VALUE);
+        KeyframeEditor editor = show(keyframe);
+        TextField value = field(editor, "value");
+        assertEquals("0.33", value.getText());
+        value.setText("1,5");
+        value.fireEvent(new ActionEvent());
+        assertEquals(1.5, keyframe.getValue());
+        assertEquals("1.50", value.getText());
+        return null;
+      });
+    } finally {
+      Locale.setDefault(before);
+    }
   }
 
   @Test

@@ -1857,9 +1857,9 @@ public class TimelinePanel extends VBox {
     private String formatZoomLevel() {
         double msPerPx = 1.0 / Math.max(MIN_PIXELS_PER_MS, pixelsPerMs);
         if (msPerPx >= 1000) {
-            return String.format("%.1fs/px", msPerPx / 1000.0);
+            return String.format(Locale.ROOT, "%.1fs/px", msPerPx / 1000.0);
         } else {
-            return String.format("%.0fms/px", msPerPx);
+            return String.format(Locale.ROOT, "%.0fms/px", msPerPx);
         }
     }
 

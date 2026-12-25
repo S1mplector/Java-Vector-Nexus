@@ -1081,7 +1081,7 @@ public class PuppeteerWindow extends Stage {
         tfDuration.setStyle(STYLE_TEXT_FIELD);
         tfDuration.setOnAction(e -> {
             try {
-                double dur = Double.parseDouble(tfDuration.getText());
+                double dur = NumberFields.parse(tfDuration.getText());
                 if (!Double.isFinite(dur) || dur < 0.0) {
                     throw new NumberFormatException("Duration must be a finite non-negative number.");
                 }
@@ -3194,7 +3194,7 @@ public class PuppeteerWindow extends Stage {
             lblSidebarSelectionProperty.setText(selectedProperty != null ? selectedProperty.getDisplayName() : "None");
         }
         if (lblSidebarSelectionPlayhead != null) {
-            lblSidebarSelectionPlayhead.setText(String.format("%.0f ms", project.getPlayheadMs()));
+            lblSidebarSelectionPlayhead.setText(String.format(Locale.ROOT, "%.0f ms", project.getPlayheadMs()));
         }
         if (lblSidebarSelectionCount != null) {
             lblSidebarSelectionCount.setText(String.valueOf(selectionCount));
@@ -3219,7 +3219,7 @@ public class PuppeteerWindow extends Stage {
             lblSidebarSceneGroups.setText(String.valueOf(countItems(project.getGroups())));
         }
         if (lblSidebarSceneDuration != null) {
-            lblSidebarSceneDuration.setText(String.format("%.0f ms", project.getTotalDurationMs()));
+            lblSidebarSceneDuration.setText(String.format(Locale.ROOT, "%.0f ms", project.getTotalDurationMs()));
         }
         if (lblSidebarSceneAnchors != null) {
             lblSidebarSceneAnchors.setText(String.valueOf(project.getOrbitAnchorsView().size()));
@@ -3233,7 +3233,7 @@ public class PuppeteerWindow extends Stage {
         }
         if (lblSidebarSceneCamera != null) {
             var camera = animationPreview.getCamera();
-            lblSidebarSceneCamera.setText(String.format("X %.1f  Y %.1f  Z %.2f", camera.getX(), camera.getY(), camera.getZoom()));
+            lblSidebarSceneCamera.setText(String.format(Locale.ROOT, "X %.1f  Y %.1f  Z %.2f", camera.getX(), camera.getY(), camera.getZoom()));
         }
         if (lblSidebarSceneCodePane != null) {
             lblSidebarSceneCodePane.setText(isCodePaneVisible() ? "Visible" : "Hidden");
@@ -3601,7 +3601,7 @@ public class PuppeteerWindow extends Stage {
         String text = field.getText();
         if (text == null || text.isBlank()) return fallback;
         try {
-            double value = Double.parseDouble(text.trim());
+            double value = NumberFields.parse(text.trim());
             return Double.isFinite(value) ? value : fallback;
         } catch (NumberFormatException ex) {
             return fallback;
@@ -7751,8 +7751,8 @@ public class PuppeteerWindow extends Stage {
             double startMs;
             double endMs;
             try {
-                startMs = Double.parseDouble(tfStart.getText().trim());
-                endMs = Double.parseDouble(tfEnd.getText().trim());
+                startMs = NumberFields.parse(tfStart.getText().trim());
+                endMs = NumberFields.parse(tfEnd.getText().trim());
             } catch (NumberFormatException ex) {
                 lblStatus.setText("Start and End must be numeric milliseconds.");
                 showInitialActions[0].run();
@@ -8481,7 +8481,7 @@ public class PuppeteerWindow extends Stage {
     }
 
     public void updateTimeLabel() {
-        lblTime.setText(String.format("%.0f ms", project.getPlayheadMs()));
+        lblTime.setText(String.format(Locale.ROOT, "%.0f ms", project.getPlayheadMs()));
         updateStatusBar();
     }
 
@@ -10197,7 +10197,7 @@ public class PuppeteerWindow extends Stage {
 
     private double parseDialogDouble(TextField field, double fallback) {
         try {
-            double value = Double.parseDouble(field == null || field.getText() == null ? "" : field.getText().trim());
+            double value = NumberFields.parse(field == null || field.getText() == null ? "" : field.getText().trim());
             return Double.isFinite(value) ? value : fallback;
         } catch (NumberFormatException ex) {
             return fallback;
@@ -10612,11 +10612,11 @@ public class PuppeteerWindow extends Stage {
 
     private void applySnapStepFromField() {
         try {
-            double step = Double.parseDouble(tfSnapMs.getText().trim());
+            double step = NumberFields.parse(tfSnapMs.getText().trim());
             timelinePanel.setSnapStepMs(step);
-            tfSnapMs.setText(String.format("%.0f", timelinePanel.getSnapStepMs()));
+            tfSnapMs.setText(String.format(Locale.ROOT, "%.0f", timelinePanel.getSnapStepMs()));
         } catch (Exception ex) {
-            tfSnapMs.setText(String.format("%.0f", timelinePanel.getSnapStepMs()));
+            tfSnapMs.setText(String.format(Locale.ROOT, "%.0f", timelinePanel.getSnapStepMs()));
         }
         updateStatusBar();
     }
@@ -10755,7 +10755,7 @@ public class PuppeteerWindow extends Stage {
 
         Label volumeLabel = new Label("1.00");
         volumeLabel.setStyle("-fx-text-fill: #a0a0a0; -fx-font-size: 11px;");
-        volume.valueProperty().addListener((obs, ov, nv) -> volumeLabel.setText(String.format("%.2f", nv.doubleValue())));
+        volume.valueProperty().addListener((obs, ov, nv) -> volumeLabel.setText(String.format(Locale.ROOT, "%.2f", nv.doubleValue())));
 
         javafx.scene.layout.GridPane grid = new javafx.scene.layout.GridPane();
         grid.setHgap(8);
@@ -10778,7 +10778,7 @@ public class PuppeteerWindow extends Stage {
         libraryBox.setPadding(new Insets(0, 8, 8, 8));
         overlayDialog.showDialog(
             "Add Audio Cue",
-            "Create an audio trigger at playhead " + String.format("%.0fms", project.getPlayheadMs()),
+            "Create an audio trigger at playhead " + String.format(Locale.ROOT, "%.0fms", project.getPlayheadMs()),
             new VBox(8, grid, libraryBox),
             ActionEditorDialogOverlay.ActionSpec.neutral("Cancel", () -> {
                 stopAudioPreview();
@@ -10939,7 +10939,7 @@ public class PuppeteerWindow extends Stage {
             ActionEditorDialogOverlay.ActionSpec.stayOpen("Add Keyframe", ActionEditorDialogOverlay.ButtonStyle.ACCENT, () -> {
                 double timeMs;
                 try {
-                    timeMs = Math.max(0.0, Double.parseDouble(tfTime.getText().trim()));
+                    timeMs = Math.max(0.0, NumberFields.parse(tfTime.getText().trim()));
                 } catch (NumberFormatException ex) {
                     tfTime.requestFocus();
                     return;
@@ -11060,7 +11060,7 @@ public class PuppeteerWindow extends Stage {
         tfType.setPromptText("event type");
         tfType.setStyle(STYLE_TEXT_FIELD);
 
-        TextField tfTime = new TextField(String.format("%.0f", project.getPlayheadMs()));
+        TextField tfTime = new TextField(String.format(Locale.ROOT, "%.0f", project.getPlayheadMs()));
         tfTime.setPromptText("playhead ms");
         tfTime.setStyle(STYLE_TEXT_FIELD);
 
@@ -11117,7 +11117,7 @@ public class PuppeteerWindow extends Stage {
             cueList.getSelectionModel().clearSelection();
             cbTypePreset.setValue("expression");
             tfType.setText("expression");
-            tfTime.setText(String.format("%.0f", project.getPlayheadMs()));
+            tfTime.setText(String.format(Locale.ROOT, "%.0f", project.getPlayheadMs()));
             tfTarget.clear();
             tfValue.clear();
             tfPath.clear();
@@ -11193,7 +11193,7 @@ public class PuppeteerWindow extends Stage {
             String type = cue.getType() == null ? "" : cue.getType().trim();
             cbTypePreset.setValue(presets.contains(type) ? type : "custom");
             tfType.setText(type);
-            tfTime.setText(String.format("%.0f", cue.getTimeMs()));
+            tfTime.setText(String.format(Locale.ROOT, "%.0f", cue.getTimeMs()));
             tfTarget.setText(cue.getPayloadValue("target"));
 
             Map<String, String> remaining = new LinkedHashMap<>(cue.getPayloadView());
@@ -11306,7 +11306,7 @@ public class PuppeteerWindow extends Stage {
             ActionEditorDialogOverlay.ActionSpec.stayOpen("Save Cue", ActionEditorDialogOverlay.ButtonStyle.ACCENT, () -> {
                 double timeMs;
                 try {
-                    timeMs = Math.max(0.0, Double.parseDouble(tfTime.getText().trim()));
+                    timeMs = Math.max(0.0, NumberFields.parse(tfTime.getText().trim()));
                 } catch (NumberFormatException ex) {
                     tfTime.requestFocus();
                     return;
@@ -11445,7 +11445,7 @@ public class PuppeteerWindow extends Stage {
     private static double parseNonNegativeDoubleOr(String raw, double fallback) {
         if (raw == null || raw.isBlank()) return Math.max(0.0, fallback);
         try {
-            return Math.max(0.0, Double.parseDouble(raw.trim()));
+            return Math.max(0.0, NumberFields.parse(raw.trim()));
         } catch (NumberFormatException ex) {
             return Math.max(0.0, fallback);
         }
