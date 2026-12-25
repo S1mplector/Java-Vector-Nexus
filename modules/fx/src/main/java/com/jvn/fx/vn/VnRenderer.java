@@ -442,8 +442,7 @@ public class VnRenderer {
             dialogue.renderNvlHistory(state, width, height);
           }
           choiceMenu.render(currentNode.getChoices(), state, width, height,
-              state.getFocusedChoiceIndex() >= 0 ? state.getFocusedChoiceIndex() :
-                  getHoveredChoiceIndex(currentNode.getChoices(), width, height, mouseX, mouseY));
+              getHoveredChoiceIndex(currentNode.getChoices(), width, height, mouseX, mouseY));
           break;
         case BACKGROUND:
         case TRANSITION:

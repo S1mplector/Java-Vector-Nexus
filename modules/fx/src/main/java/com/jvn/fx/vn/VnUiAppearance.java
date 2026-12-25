@@ -50,6 +50,7 @@ final class VnUiAppearance {
   Font choiceFont;
   Image choiceButtonImage;
   Image choiceButtonHoverImage;
+  Image choiceButtonSelectedImage;
   Image choiceButtonDisabledImage;
   Image textBoxImage;
   Image narrationTextBoxImage;
@@ -74,12 +75,15 @@ final class VnUiAppearance {
   double bubbleOpacity;
   Color choiceBgColor;
   Color choiceHoverColor;
+  Color choiceSelectedColor;
   Color choiceDisabledColor;
   Color choiceTextColor;
   Color choiceHoverTextColor;
+  Color choiceSelectedTextColor;
   Color choiceDisabledTextColor;
   Color choiceBorderColor;
   Color choiceHoverBorderColor;
+  Color choiceSelectedBorderColor;
   Color choiceDisabledBorderColor;
   double choiceCornerRadius;
   double choiceBorderWidth;
@@ -141,6 +145,9 @@ final class VnUiAppearance {
     choiceButtonHoverImage = loadImage.apply(TextValues.firstNonBlank(
         resolved.choiceButtonHoverAssetPath(),
         resolved.choiceButtonSelectedAssetPath()));
+    choiceButtonSelectedImage = loadImage.apply(TextValues.firstNonBlank(
+        resolved.choiceButtonSelectedAssetPath(),
+        resolved.choiceButtonHoverAssetPath()));
     choiceButtonDisabledImage = loadImage.apply(resolved.choiceButtonDisabledAssetPath());
     choiceButtonBoundsPolygon = parseBoundsPoints(resolved.choiceButtonBoundsPoints());
 
@@ -149,6 +156,7 @@ final class VnUiAppearance {
         TextValues.firstNonBlank(resolved.choiceHoverColor(), resolved.choiceSelectedColor()),
         CHOICE_HOVER_COLOR
     );
+    choiceSelectedColor = parseColor(resolved.choiceSelectedColor(), choiceHoverColor);
     choiceDisabledColor = parseColor(resolved.choiceDisabledColor(), CHOICE_DISABLED_COLOR);
 
     choiceTextColor = parseColor(resolved.choiceTextColor(), TEXT_COLOR);
@@ -156,6 +164,7 @@ final class VnUiAppearance {
         TextValues.firstNonBlank(resolved.choiceHoverTextColor(), resolved.choiceSelectedTextColor()),
         choiceTextColor
     );
+    choiceSelectedTextColor = parseColor(resolved.choiceSelectedTextColor(), choiceHoverTextColor);
     choiceDisabledTextColor = parseColor(resolved.choiceDisabledTextColor(), TEXT_COLOR_DISABLED);
 
     choiceBorderColor = parseColor(resolved.choiceBorderColor(), TEXT_COLOR);
@@ -163,6 +172,7 @@ final class VnUiAppearance {
         TextValues.firstNonBlank(resolved.choiceHoverBorderColor(), resolved.choiceSelectedBorderColor()),
         choiceBorderColor
     );
+    choiceSelectedBorderColor = parseColor(resolved.choiceSelectedBorderColor(), choiceHoverBorderColor);
     choiceDisabledBorderColor = parseColor(resolved.choiceDisabledBorderColor(), CHOICE_DISABLED_BORDER_COLOR);
 
     choiceBorderWidth = Scalars.clampFinite(resolved.choiceBorderWidth(), 0.0, 12.0);
@@ -235,8 +245,11 @@ final class VnUiAppearance {
     choiceTextColor        = parseColor(theme.choiceTextColor(null),     choiceTextColor);
     choiceHoverColor       = parseColor(theme.choiceHoverColor(null),    choiceHoverColor);
     choiceHoverTextColor   = parseColor(theme.choiceHoverTextColor(null), choiceHoverTextColor);
+    choiceSelectedColor    = parseColor(theme.choiceSelectedColor(null), choiceSelectedColor);
+    choiceSelectedTextColor = parseColor(theme.choiceSelectedTextColor(null), choiceSelectedTextColor);
     choiceBorderColor      = parseColor(theme.choiceBorderColor(null),   choiceBorderColor);
     choiceHoverBorderColor = parseColor(theme.choiceHoverBorderColor(null), choiceHoverBorderColor);
+    choiceSelectedBorderColor = parseColor(theme.choiceSelectedBorderColor(null), choiceSelectedBorderColor);
     choiceBorderWidth      = theme.choiceBorderWidth(choiceBorderWidth);
     choiceCornerRadius     = theme.choiceCornerRadius(choiceCornerRadius);
     nvlPanelFillColor      = parseColor(theme.nvlPanelColor(null),       nvlPanelFillColor);

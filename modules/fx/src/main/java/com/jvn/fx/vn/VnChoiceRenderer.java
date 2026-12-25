@@ -48,20 +48,24 @@ final class VnChoiceRenderer {
     boundsListener = listener;
   }
 
+  /** Draws the choices. A choice selected with the keyboard takes the highlight from the one under the mouse. */
   void render(List<Choice> choices, VnState state, double width, double height, int hoverIndex) {
     if (choices == null || choices.isEmpty()) return;
     ChoiceGeometry geo = computeChoiceGeometry(choices.size(), width, height);
     if (boundsListener != null) boundsListener.accept("Choices", geo.choiceX(), geo.startY(), geo.choiceWidth(), geo.choiceHeight(), 0, 0, width, height);
 
+    int selectedIndex = state.getFocusedChoiceIndex();
     for (int i = 0; i < choices.size(); i++) {
       Choice choice = choices.get(i);
       double y = geo.startY() + i * (geo.choiceHeight() + geo.choiceGap());
       boolean enabled = choice.isEnabled() && choiceConditionSatisfied(choice, state);
-      boolean hovered = i == hoverIndex;
+      boolean selected = i == selectedIndex;
+      boolean hovered = selectedIndex < 0 && i == hoverIndex;
 
       Image buttonImage = !enabled
           ? firstNonNull(ui.choiceButtonDisabledImage, ui.choiceButtonImage)
-          : (hovered ? firstNonNull(ui.choiceButtonHoverImage, ui.choiceButtonImage) : ui.choiceButtonImage);
+          : selected ? firstNonNull(ui.choiceButtonSelectedImage, ui.choiceButtonImage)
+          : hovered ? firstNonNull(ui.choiceButtonHoverImage, ui.choiceButtonImage) : ui.choiceButtonImage;
       double radius = ui.choiceCornerRadius;
       boolean clipChoiceButton = hasPolygon(ui.choiceButtonBoundsPolygon);
       boolean glass = ui.glass && buttonImage == null && !clipChoiceButton;
@@ -77,11 +81,11 @@ final class VnChoiceRenderer {
       } else if (glass) {
         gc.save();
         if (!enabled) gc.setGlobalAlpha(gc.getGlobalAlpha() * .58);
-        (hovered && enabled ? AeroGlass.FOCUSED : AeroGlass.BUTTON)
+        ((selected || hovered) && enabled ? AeroGlass.FOCUSED : AeroGlass.BUTTON)
             .draw(gc, geo.choiceX(), y, geo.choiceWidth(), geo.choiceHeight(), 8);
         gc.restore();
       } else {
-        Color bg = !enabled ? ui.choiceDisabledColor : (hovered ? ui.choiceHoverColor : ui.choiceBgColor);
+        Color bg = !enabled ? ui.choiceDisabledColor : selected ? ui.choiceSelectedColor : hovered ? ui.choiceHoverColor : ui.choiceBgColor;
         if (clipChoiceButton) {
           gc.save();
           clipToLocalPolygon(gc, ui.choiceButtonBoundsPolygon, geo.choiceX(), y, geo.choiceWidth(), geo.choiceHeight());
@@ -95,7 +99,7 @@ final class VnChoiceRenderer {
       }
 
       // Border
-      Color borderColor = !enabled ? ui.choiceDisabledBorderColor : (hovered ? ui.choiceHoverBorderColor : ui.choiceBorderColor);
+      Color borderColor = !enabled ? ui.choiceDisabledBorderColor : selected ? ui.choiceSelectedBorderColor : hovered ? ui.choiceHoverBorderColor : ui.choiceBorderColor;
       gc.setStroke(borderColor);
       gc.setLineWidth(ui.choiceBorderWidth);
       if (!glass) {
@@ -107,7 +111,7 @@ final class VnChoiceRenderer {
       }
 
       // Text
-      Color textColor = !enabled ? ui.choiceDisabledTextColor : (hovered ? ui.choiceHoverTextColor : ui.choiceTextColor);
+      Color textColor = !enabled ? ui.choiceDisabledTextColor : selected ? ui.choiceSelectedTextColor : hovered ? ui.choiceHoverTextColor : ui.choiceTextColor;
       gc.setFill(textColor);
       gc.setFont(ui.choiceFont);
       String choiceText = resolveText.apply(choice.getText());
