@@ -8,6 +8,8 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.jvn.core.math.Scalars;
+import com.jvn.core.text.TextValues;
 import com.jvn.fx.RenderThreadGuard;
 import com.jvn.core.assets.AssetCatalog;
 import com.jvn.core.assets.BoundedImageCache;
@@ -369,19 +371,19 @@ public final class PhoneRenderer extends StackPane {
 
     double step = shiftDown ? 0.18 : 0.10;
     if (code == KeyCode.UP) {
-      messageScroll.setVvalue(clamp(messageScroll.getVvalue() - step));
+      messageScroll.setVvalue(Scalars.clamp01(messageScroll.getVvalue() - step));
       return true;
     }
     if (code == KeyCode.DOWN) {
-      messageScroll.setVvalue(clamp(messageScroll.getVvalue() + step));
+      messageScroll.setVvalue(Scalars.clamp01(messageScroll.getVvalue() + step));
       return true;
     }
     if (code == KeyCode.PAGE_UP) {
-      messageScroll.setVvalue(clamp(messageScroll.getVvalue() - 0.45));
+      messageScroll.setVvalue(Scalars.clamp01(messageScroll.getVvalue() - 0.45));
       return true;
     }
     if (code == KeyCode.PAGE_DOWN) {
-      messageScroll.setVvalue(clamp(messageScroll.getVvalue() + 0.45));
+      messageScroll.setVvalue(Scalars.clamp01(messageScroll.getVvalue() + 0.45));
       return true;
     }
     if (code == KeyCode.END) {
@@ -400,7 +402,7 @@ public final class PhoneRenderer extends StackPane {
     }
     double amount = shiftDown ? 0.16 : 0.08;
     double direction = deltaY > 0 ? -amount : amount;
-    messageScroll.setVvalue(clamp(messageScroll.getVvalue() + direction));
+    messageScroll.setVvalue(Scalars.clamp01(messageScroll.getVvalue() + direction));
   }
 
   public void refresh() {
@@ -446,8 +448,8 @@ public final class PhoneRenderer extends StackPane {
       }
     } else if (sceneModel.isShowingCall()) {
       VnPhoneData.Call call = sceneModel.getCurrentCall();
-      titleLabel.setText(call == null ? "Call" : firstNonBlank(call.getTitle(), call.getId()));
-      subtitleLabel.setText(call == null ? "" : firstNonBlank(call.getSubtitle(), call.isVideo() ? "Video call" : "Voice call"));
+      titleLabel.setText(call == null ? "Call" : TextValues.firstNonBlankOrEmpty(call.getTitle(), call.getId()));
+      subtitleLabel.setText(call == null ? "" : TextValues.firstNonBlankOrEmpty(call.getSubtitle(), call.isVideo() ? "Video call" : "Voice call"));
       navButton.setText(sceneModel.canReturnHome() ? "Back" : "Close");
       auxButton.setVisible(sceneModel.canReturnHome());
       auxButton.setManaged(sceneModel.canReturnHome());
@@ -460,7 +462,7 @@ public final class PhoneRenderer extends StackPane {
     } else {
       VnPhoneData.Chat chat = sceneModel.getCurrentChat();
       boolean hasSecondaryNav = hasText(data.getSkinNavTrailingSecondaryPath());
-      titleLabel.setText(chat == null ? "Conversation" : firstNonBlank(chat.getTitle(), data.defaultChatTitle(chat)));
+      titleLabel.setText(chat == null ? "Conversation" : TextValues.firstNonBlankOrEmpty(chat.getTitle(), data.defaultChatTitle(chat)));
       subtitleLabel.setText(chat == null ? "" : chat.getParticipants().size() + " participant(s)");
       navButton.setText(sceneModel.canReturnHome() ? "Back" : "Close");
       auxButton.setVisible(sceneModel.canReturnHome());
@@ -539,13 +541,13 @@ public final class PhoneRenderer extends StackPane {
 
   private Node buildAppTile(VnPhoneData.PhoneApp app) {
     StackPane icon = avatarNode(app == null ? null : app.getIconPath(), app == null ? "?" : initials(app.getTitle()), "phone-app-icon");
-    Label title = new Label(app == null ? "App" : firstNonBlank(app.getTitle(), app.getId()));
+    Label title = new Label(app == null ? "App" : TextValues.firstNonBlankOrEmpty(app.getTitle(), app.getId()));
     title.getStyleClass().add("phone-app-title");
     title.setWrapText(true);
     title.setMaxWidth(82);
     title.setAlignment(Pos.CENTER);
 
-    Label badge = new Label(app == null ? "" : firstNonBlank(app.getBadgeText(), ""));
+    Label badge = new Label(app == null ? "" : TextValues.firstNonBlankOrEmpty(app.getBadgeText(), ""));
     badge.getStyleClass().add("phone-app-badge");
     badge.setVisible(app != null && hasText(app.getBadgeText()));
     badge.setManaged(app != null && hasText(app.getBadgeText()));
@@ -560,7 +562,7 @@ public final class PhoneRenderer extends StackPane {
 
   private Node buildChatRow(VnPhoneData.Chat chat) {
     StackPane avatar = avatarNode(chat == null ? null : chat.getIconPath(), chat == null ? "?" : initials(chat.getTitle()), "phone-chat-avatar");
-    Label title = new Label(chat == null ? "Conversation" : firstNonBlank(chat.getTitle(), sceneModel.getData().defaultChatTitle(chat)));
+    Label title = new Label(chat == null ? "Conversation" : TextValues.firstNonBlankOrEmpty(chat.getTitle(), sceneModel.getData().defaultChatTitle(chat)));
     title.getStyleClass().add("phone-chat-title");
     Label preview = new Label(chat == null ? "" : chat.getLastPreview());
     preview.getStyleClass().add("phone-chat-preview");
@@ -587,30 +589,30 @@ public final class PhoneRenderer extends StackPane {
     }
 
     String participantName = participantName(call);
-    StackPane avatar = avatarNode(call.getAvatarPath(), initials(firstNonBlank(participantName, call.getTitle(), call.getId())), "phone-call-avatar");
+    StackPane avatar = avatarNode(call.getAvatarPath(), initials(TextValues.firstNonBlankOrEmpty(participantName, call.getTitle(), call.getId())), "phone-call-avatar");
     avatar.setMinSize(88, 88);
     avatar.setPrefSize(88, 88);
     avatar.setMaxSize(88, 88);
 
-    Label title = new Label(firstNonBlank(call.getTitle(), participantName, "Call"));
+    Label title = new Label(TextValues.firstNonBlankOrEmpty(call.getTitle(), participantName, "Call"));
     title.getStyleClass().add("phone-call-title");
     title.setWrapText(true);
     title.setAlignment(Pos.CENTER);
     title.setMaxWidth(Double.MAX_VALUE);
 
-    Label subtitle = new Label(firstNonBlank(call.getSubtitle(), participantName, ""));
+    Label subtitle = new Label(TextValues.firstNonBlankOrEmpty(call.getSubtitle(), participantName, ""));
     subtitle.getStyleClass().add("phone-call-subtitle");
     subtitle.setWrapText(true);
     subtitle.setAlignment(Pos.CENTER);
     subtitle.setMaxWidth(Double.MAX_VALUE);
 
-    Label status = new Label(firstNonBlank(call.getStatusText(), call.isVideo() ? "Connecting video..." : "Calling..."));
+    Label status = new Label(TextValues.firstNonBlankOrEmpty(call.getStatusText(), call.isVideo() ? "Connecting video..." : "Calling..."));
     status.getStyleClass().add("phone-call-status");
 
     Label mode = new Label(call.isVideo() ? "Video" : "Voice");
     mode.getStyleClass().add("phone-call-mode");
 
-    HBox chips = new HBox(8, mode, new Label(firstNonBlank(participantName, "")));
+    HBox chips = new HBox(8, mode, new Label(TextValues.firstNonBlankOrEmpty(participantName, "")));
     chips.setAlignment(Pos.CENTER);
     for (Node child : chips.getChildren()) {
       child.getStyleClass().add("phone-call-chip");
@@ -659,8 +661,8 @@ public final class PhoneRenderer extends StackPane {
   }
 
   private String formatMeta(VnPhoneData.Contact sender, VnPhoneData.Message message) {
-    String name = sender == null ? firstNonBlank(message.getSenderId(), "") : firstNonBlank(sender.getDisplayName(), sender.getId());
-    String time = firstNonBlank(message.getTimeText(), "");
+    String name = sender == null ? TextValues.firstNonBlankOrEmpty(message.getSenderId(), "") : TextValues.firstNonBlankOrEmpty(sender.getDisplayName(), sender.getId());
+    String time = TextValues.firstNonBlankOrEmpty(message.getTimeText(), "");
     if (name.isBlank()) return time;
     return time.isBlank() ? name : name + "  " + time;
   }
@@ -677,7 +679,7 @@ public final class PhoneRenderer extends StackPane {
   }
 
   private Label buildTextBubble(VnPhoneData.Message message, boolean outgoing) {
-    Label bubble = new Label(firstNonBlank(message.getText(), message.getCaption(), ""));
+    Label bubble = new Label(TextValues.firstNonBlankOrEmpty(message.getText(), message.getCaption(), ""));
     bubble.getStyleClass().addAll("phone-bubble", outgoing ? "outgoing" : "incoming");
     bubble.setWrapText(true);
     bubble.setMaxWidth(220);
@@ -695,12 +697,12 @@ public final class PhoneRenderer extends StackPane {
       view.setSmooth(true);
       bubble.getChildren().add(view);
     } else {
-      Label missing = new Label(firstNonBlank(message.getAssetPath(), "Missing image"));
+      Label missing = new Label(TextValues.firstNonBlankOrEmpty(message.getAssetPath(), "Missing image"));
       missing.getStyleClass().add("phone-media-copy");
       missing.setWrapText(true);
       bubble.getChildren().add(missing);
     }
-    String caption = firstNonBlank(message.getCaption(), message.getText(), "");
+    String caption = TextValues.firstNonBlankOrEmpty(message.getCaption(), message.getText(), "");
     if (!caption.isBlank()) {
       Label label = new Label(caption);
       label.getStyleClass().add("phone-media-caption");
@@ -712,11 +714,11 @@ public final class PhoneRenderer extends StackPane {
 
   private VBox buildAudioBubble(VnPhoneData.Message message, boolean outgoing) {
     VBox bubble = bubbleCard(outgoing);
-    Label title = new Label(firstNonBlank(message.getCaption(), message.getText(), displayAssetName(message.getAssetPath()), "Voice message"));
+    Label title = new Label(TextValues.firstNonBlankOrEmpty(message.getCaption(), message.getText(), displayAssetName(message.getAssetPath()), "Voice message"));
     title.getStyleClass().add("phone-media-title");
     title.setWrapText(true);
 
-    Label detail = new Label(firstNonBlank(message.getDurationText(), message.getAssetPath(), ""));
+    Label detail = new Label(TextValues.firstNonBlankOrEmpty(message.getDurationText(), message.getAssetPath(), ""));
     detail.getStyleClass().add("phone-media-copy");
     detail.setWrapText(true);
 
@@ -726,7 +728,7 @@ public final class PhoneRenderer extends StackPane {
 
   private VBox buildMenuBubble(VnPhoneData.Message message, boolean outgoing) {
     VBox bubble = bubbleCard(outgoing);
-    String prompt = firstNonBlank(message.getText(), message.getCaption(), "");
+    String prompt = TextValues.firstNonBlankOrEmpty(message.getText(), message.getCaption(), "");
     if (!prompt.isBlank()) {
       Label label = new Label(prompt);
       label.getStyleClass().add("phone-media-title");
@@ -751,7 +753,7 @@ public final class PhoneRenderer extends StackPane {
   }
 
   private Node buildSystemMessageRow(VnPhoneData.Message message) {
-    Label label = new Label(firstNonBlank(message.getText(), message.getCaption(), message.getPreviewText()));
+    Label label = new Label(TextValues.firstNonBlankOrEmpty(message.getText(), message.getCaption(), message.getPreviewText()));
     label.getStyleClass().add("phone-system-message");
     if (message.getType() == VnPhoneData.MessageType.DATE) {
       label.getStyleClass().add("is-date");
@@ -790,7 +792,7 @@ public final class PhoneRenderer extends StackPane {
       view.setPreserveRatio(false);
       avatar.getChildren().add(view);
     } else {
-      Label initial = new Label(firstNonBlank(fallback, "?"));
+      Label initial = new Label(TextValues.firstNonBlankOrEmpty(fallback, "?"));
       initial.getStyleClass().add("phone-avatar-fallback");
       avatar.getChildren().add(initial);
     }
@@ -799,7 +801,7 @@ public final class PhoneRenderer extends StackPane {
 
   private void updateStatusBar(VnPhoneData data) {
     statusTimeLabel.setText(data == null ? "" : data.getStatusTimeText());
-    statusModeLabel.setText(data == null ? "" : firstNonBlank(data.getStatusModeText(), ""));
+    statusModeLabel.setText(data == null ? "" : TextValues.firstNonBlankOrEmpty(data.getStatusModeText(), ""));
     statusSignalLabel.setText(data == null ? "" : data.getStatusSignalText());
     statusBatteryLabel.setText(data == null ? "" : data.getStatusBatteryText());
 
@@ -810,7 +812,7 @@ public final class PhoneRenderer extends StackPane {
   private void updateComposerPreview(VnPhoneData.Chat chat) {
     String value = chat == null
         ? ""
-        : firstNonBlank(chat.getComposerText(), chat.getComposerHint(), "");
+        : TextValues.firstNonBlankOrEmpty(chat.getComposerText(), chat.getComposerHint(), "");
     boolean visible = hasText(value);
     composerPreviewLabel.setText(visible ? value : "");
     composerPreviewLabel.setVisible(visible);
@@ -843,7 +845,7 @@ public final class PhoneRenderer extends StackPane {
       navButton.getStyleClass().add("is-skinned");
       auxButton.getStyleClass().add("is-skinned");
       auxSecondaryButton.getStyleClass().add("is-skinned");
-      String skin = firstNonBlank(data.getSkinId(), "default").toLowerCase(Locale.ROOT);
+      String skin = TextValues.firstNonBlankOrEmpty(data.getSkinId(), "default").toLowerCase(Locale.ROOT);
       if ("sms".equals(skin)) {
         shell.getStyleClass().add("skin-sms");
       } else if ("discord".equals(skin)) {
@@ -852,7 +854,7 @@ public final class PhoneRenderer extends StackPane {
         shell.getStyleClass().add("skin-custom");
       }
     }
-    shell.setStyle("-fx-background-color: " + firstNonBlank(data.getSurfaceColor(), "#101826") + ";");
+    shell.setStyle("-fx-background-color: " + TextValues.firstNonBlankOrEmpty(data.getSurfaceColor(), "#101826") + ";");
     return skinned;
   }
 
@@ -871,8 +873,8 @@ public final class PhoneRenderer extends StackPane {
       return;
     }
     String color = outgoing
-        ? firstNonBlank(data.getOutgoingBubbleColor(), "#2563eb")
-        : firstNonBlank(data.getIncomingBubbleColor(), "#1c2738");
+        ? TextValues.firstNonBlankOrEmpty(data.getOutgoingBubbleColor(), "#2563eb")
+        : TextValues.firstNonBlankOrEmpty(data.getIncomingBubbleColor(), "#1c2738");
     bubble.setStyle("-fx-background-color: " + color + "; -fx-background-image: null;");
   }
 
@@ -979,12 +981,12 @@ public final class PhoneRenderer extends StackPane {
     if (bottomBar != null) bottomStart = Math.min(bottomStart, bottomBar.minY());
     if (messageField != null) bottomStart = Math.min(bottomStart, messageField.minY());
 
-    String skin = firstNonBlank(data.getSkinId(), "default").toLowerCase(Locale.ROOT);
+    String skin = TextValues.firstNonBlankOrEmpty(data.getSkinId(), "default").toLowerCase(Locale.ROOT);
     double side = "discord".equals(skin) ? 14.0 : 16.0;
-    double headerTop = clamp(topCover * height * 0.08, 4.0, 20.0);
-    double headerBottom = clamp(topCover * height * 0.06, 6.0, 24.0);
-    double listTop = clamp(topCover * height * 0.18, 16.0, 74.0);
-    double listBottom = clamp((1.0 - bottomStart) * height + 10.0, 48.0, 180.0);
+    double headerTop = Scalars.clamp(topCover * height * 0.08, 4.0, 20.0);
+    double headerBottom = Scalars.clamp(topCover * height * 0.06, 6.0, 24.0);
+    double listTop = Scalars.clamp(topCover * height * 0.18, 16.0, 74.0);
+    double listBottom = Scalars.clamp((1.0 - bottomStart) * height + 10.0, 48.0, 180.0);
     return new SkinInsets(side, headerTop, headerBottom, listTop, listBottom);
   }
 
@@ -1128,7 +1130,7 @@ public final class PhoneRenderer extends StackPane {
   private String participantName(VnPhoneData.Call call) {
     if (call == null || call.getParticipantId() == null || sceneModel == null) return "";
     VnPhoneData.Contact contact = sceneModel.getData().getContact(call.getParticipantId());
-    return contact == null ? call.getParticipantId() : firstNonBlank(contact.getDisplayName(), contact.getId());
+    return contact == null ? call.getParticipantId() : TextValues.firstNonBlankOrEmpty(contact.getDisplayName(), contact.getId());
   }
 
   private static String displayAssetName(String path) {
@@ -1136,20 +1138,6 @@ public final class PhoneRenderer extends StackPane {
     String normalized = path.replace('\\', '/');
     int slash = normalized.lastIndexOf('/');
     return slash >= 0 ? normalized.substring(slash + 1) : normalized;
-  }
-
-  private static String firstNonBlank(String... values) {
-    if (values == null) return "";
-    for (String value : values) {
-      if (value != null && !value.isBlank()) return value;
-    }
-    return "";
-  }
-
-  private static double clamp(double value) {
-    if (value < 0.0) return 0.0;
-    if (value > 1.0) return 1.0;
-    return value;
   }
 
   private void updateEmbeddedLayout() {
@@ -1179,12 +1167,6 @@ public final class PhoneRenderer extends StackPane {
     double width = Math.max(1.0, availableWidth);
     double height = Math.max(1.0, availableHeight);
     double scale = Math.min(width / SHELL_WIDTH, height / SHELL_HEIGHT);
-    return clamp(scale, 0.0, 1.0);
-  }
-
-  private static double clamp(double value, double min, double max) {
-    if (value < min) return min;
-    if (value > max) return max;
-    return value;
+    return Scalars.clamp(scale, 0.0, 1.0);
   }
 }

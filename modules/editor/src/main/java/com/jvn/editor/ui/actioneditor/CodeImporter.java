@@ -12,6 +12,7 @@ import com.jvn.core.animation.Easing;
 import com.jvn.core.animation.EasingSpec;
 import com.jvn.core.animation.TimelineData;
 import com.jvn.core.animation.TimelineDataParser;
+import com.jvn.core.text.TextValues;
 import com.jvn.core.vn.VnEyeFocusProfile;
 
 /**
@@ -430,18 +431,18 @@ public class CodeImporter {
             if (target.isBlank()) return null;
             return new OrbitMeta(
                 target,
-                parseDouble(attrs.get("x"), 0.0),
-                parseDouble(attrs.get("y"), 0.0),
+                TextValues.parseFiniteDouble(attrs.get("x"), 0.0),
+                TextValues.parseFiniteDouble(attrs.get("y"), 0.0),
                 decode(attrs.get("source")),
-                parseDouble(attrs.get("offsetX"), 0.0),
-                parseDouble(attrs.get("offsetY"), 0.0)
+                TextValues.parseFiniteDouble(attrs.get("offsetX"), 0.0),
+                TextValues.parseFiniteDouble(attrs.get("offsetY"), 0.0)
             );
         }
     }
 
     private record CueMeta(double timeMs, String speaker, String text, String id) {
         static CueMeta from(Map<String, String> attrs) {
-            double timeMs = parseDouble(attrs.get("time"), -1);
+            double timeMs = TextValues.parseFiniteDouble(attrs.get("time"), -1);
             if (timeMs < 0) return null;
             return new CueMeta(
                 timeMs,
@@ -470,8 +471,8 @@ public class CodeImporter {
                 target,
                 type,
                 source,
-                parseDouble(attrs.get("offsetX"), 0.0),
-                parseDouble(attrs.get("offsetY"), 0.0),
+                TextValues.parseFiniteDouble(attrs.get("offsetX"), 0.0),
+                TextValues.parseFiniteDouble(attrs.get("offsetY"), 0.0),
                 parseBoolean(attrs.get("inheritRot"), true),
                 parseBoolean(attrs.get("inheritScale"), true)
             );
@@ -490,8 +491,8 @@ public class CodeImporter {
             return new AnchorMeta(
                 entity,
                 name,
-                parseDouble(attrs.get("x"), 0.5),
-                parseDouble(attrs.get("y"), 0.5),
+                TextValues.parseFiniteDouble(attrs.get("x"), 0.5),
+                TextValues.parseFiniteDouble(attrs.get("y"), 0.5),
                 parseBoolean(attrs.get("relative"), true)
             );
         }
@@ -522,8 +523,8 @@ public class CodeImporter {
                 "group".equalsIgnoreCase(kind),
                 property,
                 customKey,
-                parseDouble(attrs.get("time"), 0.0),
-                parseDouble(attrs.get("value"), 0.0),
+                TextValues.parseFiniteDouble(attrs.get("time"), 0.0),
+                TextValues.parseFiniteDouble(attrs.get("value"), 0.0),
                 easingSpec,
                 parseInterpolation(decode(attrs.get("interp")))
             );
@@ -549,11 +550,11 @@ public class CodeImporter {
             character,
             decode(attrs.get("expression")),
             decode(attrs.get("sourceAnchor")),
-            parseDouble(attrs.get("sourceX"), 0.5),
-            parseDouble(attrs.get("sourceY"), 0.26),
-            parseDouble(attrs.get("deadZone"), 0.12),
-            parseDouble(attrs.get("maxNudge"), 3.0),
-            parseDouble(attrs.get("strength"), 1.0),
+            TextValues.parseFiniteDouble(attrs.get("sourceX"), 0.5),
+            TextValues.parseFiniteDouble(attrs.get("sourceY"), 0.26),
+            TextValues.parseFiniteDouble(attrs.get("deadZone"), 0.12),
+            TextValues.parseFiniteDouble(attrs.get("maxNudge"), 3.0),
+            TextValues.parseFiniteDouble(attrs.get("strength"), 1.0),
             layers
         );
     }
@@ -571,21 +572,21 @@ public class CodeImporter {
                 name,
                 decode(attrs.get("type")),
                 decode(attrs.get("image")),
-                parseDouble(attrs.get("x"), 0.0),
-                parseDouble(attrs.get("y"), 0.0),
-                parseDouble(attrs.get("w"), 1.0),
-                parseDouble(attrs.get("h"), 1.0),
-                parseDouble(attrs.get("ox"), 0.0),
-                parseDouble(attrs.get("oy"), 0.0),
-                parseDouble(attrs.get("z"), 0.0),
+                TextValues.parseFiniteDouble(attrs.get("x"), 0.0),
+                TextValues.parseFiniteDouble(attrs.get("y"), 0.0),
+                TextValues.parseFiniteDouble(attrs.get("w"), 1.0),
+                TextValues.parseFiniteDouble(attrs.get("h"), 1.0),
+                TextValues.parseFiniteDouble(attrs.get("ox"), 0.0),
+                TextValues.parseFiniteDouble(attrs.get("oy"), 0.0),
+                TextValues.parseFiniteDouble(attrs.get("z"), 0.0),
                 !"0".equals(attrs.getOrDefault("visible", "1")),
-                parseDouble(attrs.get("alpha"), 1.0),
-                parseDouble(attrs.get("vminx"), parseDouble(attrs.get("x"), 0.0) - parseDouble(attrs.get("ox"), 0.0) * parseDouble(attrs.get("w"), 1.0)),
-                parseDouble(attrs.get("vminy"), parseDouble(attrs.get("y"), 0.0) - parseDouble(attrs.get("oy"), 0.0) * parseDouble(attrs.get("h"), 1.0)),
-                parseDouble(attrs.get("vmaxx"), parseDouble(attrs.get("x"), 0.0) - parseDouble(attrs.get("ox"), 0.0) * parseDouble(attrs.get("w"), 1.0) + parseDouble(attrs.get("w"), 1.0)),
-                parseDouble(attrs.get("vmaxy"), parseDouble(attrs.get("y"), 0.0) - parseDouble(attrs.get("oy"), 0.0) * parseDouble(attrs.get("h"), 1.0) + parseDouble(attrs.get("h"), 1.0)),
-                parseDouble(attrs.get("rbx"), parseDouble(attrs.get("x"), 0.0)),
-                parseDouble(attrs.get("rby"), parseDouble(attrs.get("y"), 0.0))
+                TextValues.parseFiniteDouble(attrs.get("alpha"), 1.0),
+                TextValues.parseFiniteDouble(attrs.get("vminx"), TextValues.parseFiniteDouble(attrs.get("x"), 0.0) - TextValues.parseFiniteDouble(attrs.get("ox"), 0.0) * TextValues.parseFiniteDouble(attrs.get("w"), 1.0)),
+                TextValues.parseFiniteDouble(attrs.get("vminy"), TextValues.parseFiniteDouble(attrs.get("y"), 0.0) - TextValues.parseFiniteDouble(attrs.get("oy"), 0.0) * TextValues.parseFiniteDouble(attrs.get("h"), 1.0)),
+                TextValues.parseFiniteDouble(attrs.get("vmaxx"), TextValues.parseFiniteDouble(attrs.get("x"), 0.0) - TextValues.parseFiniteDouble(attrs.get("ox"), 0.0) * TextValues.parseFiniteDouble(attrs.get("w"), 1.0) + TextValues.parseFiniteDouble(attrs.get("w"), 1.0)),
+                TextValues.parseFiniteDouble(attrs.get("vmaxy"), TextValues.parseFiniteDouble(attrs.get("y"), 0.0) - TextValues.parseFiniteDouble(attrs.get("oy"), 0.0) * TextValues.parseFiniteDouble(attrs.get("h"), 1.0) + TextValues.parseFiniteDouble(attrs.get("h"), 1.0)),
+                TextValues.parseFiniteDouble(attrs.get("rbx"), TextValues.parseFiniteDouble(attrs.get("x"), 0.0)),
+                TextValues.parseFiniteDouble(attrs.get("rby"), TextValues.parseFiniteDouble(attrs.get("y"), 0.0))
             ));
         }
         return snapshots;
@@ -604,9 +605,9 @@ public class CodeImporter {
                 decode(attrs.get("source")),
                 decode(attrs.get("bg")),
                 decode(attrs.get("subject")),
-                Math.max(0, (int) parseDouble(attrs.get("lights"), 0.0)),
-                Math.max(0, (int) parseDouble(attrs.get("occluders"), 0.0)),
-                Math.max(0, (int) parseDouble(attrs.get("zones"), 0.0))
+                Math.max(0, (int) TextValues.parseFiniteDouble(attrs.get("lights"), 0.0)),
+                Math.max(0, (int) TextValues.parseFiniteDouble(attrs.get("occluders"), 0.0)),
+                Math.max(0, (int) TextValues.parseFiniteDouble(attrs.get("zones"), 0.0))
             );
         }
         return null;
@@ -631,16 +632,6 @@ public class CodeImporter {
             return URLDecoder.decode(raw, StandardCharsets.UTF_8);
         } catch (IllegalArgumentException ex) {
             return raw;
-        }
-    }
-
-    private static double parseDouble(String raw, double fallback) {
-        if (raw == null || raw.isBlank()) return fallback;
-        try {
-            double value = Double.parseDouble(raw);
-            return Double.isFinite(value) ? value : fallback;
-        } catch (NumberFormatException ex) {
-            return fallback;
         }
     }
 

@@ -1,5 +1,7 @@
 package com.jvn.core.vn;
 
+import com.jvn.core.math.Scalars;
+
 /**
  * VNS command to start or stop particle effects.
  *
@@ -71,10 +73,10 @@ public class VnParticleCommand {
 
   private VnParticleCommand(Builder b, boolean stop) {
     this.preset = b.preset;
-    this.intensity = clamp01(b.intensity);
+    this.intensity = Scalars.clamp01(b.intensity);
     this.layer = b.layer;
     this.stop = stop;
-    this.opacityScale = clamp01d(b.opacityScale);
+    this.opacityScale = Scalars.clamp01(b.opacityScale);
     this.speedScale = Math.max(0.0, b.speedScale);
     this.windX = b.windX;
     this.durationMs = Math.max(0L, b.durationMs);
@@ -156,9 +158,6 @@ public class VnParticleCommand {
       return new VnParticleCommand(this, false);
     }
   }
-
-  private static float clamp01(float v)   { return Math.max(0f, Math.min(1f, v)); }
-  private static double clamp01d(double v) { return Math.max(0.0, Math.min(1.0, v)); }
 
   private static String normalizePath(String path) {
     if (path == null) return null;

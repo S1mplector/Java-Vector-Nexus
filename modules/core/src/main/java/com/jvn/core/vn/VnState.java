@@ -10,6 +10,7 @@ import java.util.Set;
 
 import com.jvn.core.animation.Easing;
 import com.jvn.core.animation.TimelineRunner;
+import com.jvn.core.math.Scalars;
 import com.jvn.core.vn.rollback.VnRollbackStack;
 import com.jvn.core.vn.ui.VnOverlayScreenSpec;
 import com.jvn.core.vn.ui.VnReactiveOverlayScreenSpec;
@@ -1283,9 +1284,9 @@ public class VnState {
   }
 
   public void triggerFlash(float r, float g, float b, float strength, long durationMs) {
-    this.flashR = clamp01(r);
-    this.flashG = clamp01(g);
-    this.flashB = clamp01(b);
+    this.flashR = Scalars.clamp01(r);
+    this.flashG = Scalars.clamp01(g);
+    this.flashB = Scalars.clamp01(b);
     this.flashStrength = Math.max(0f, strength);
     this.flashDurationMs = Math.max(0L, durationMs);
     this.flashRemainingMs = this.flashDurationMs;
@@ -1818,12 +1819,6 @@ public class VnState {
         hideOverlayScreen(screen.getId());
       }
     }
-  }
-
-  private float clamp01(float v) {
-    if (v < 0f) return 0f;
-    if (v > 1f) return 1f;
-    return v;
   }
 
   private double readBubbleOffset(String characterId, String prefix) {

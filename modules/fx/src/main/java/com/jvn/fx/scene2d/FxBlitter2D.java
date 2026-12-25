@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory;
 
 import com.jvn.core.math.Capsule2;
 import com.jvn.core.assets.BoundedImageCache;
+import com.jvn.core.math.Scalars;
 import com.jvn.core.scene2d.Blitter2D;
 import com.jvn.core.scene2d.RenderFeature;
 import com.jvn.core.scene2d.RenderBlendMode;
@@ -148,25 +149,25 @@ public class FxBlitter2D implements Blitter2D {
   @Override
   public void clear(double r, double g, double b, double a) {
     markOwnerDirty();
-    gc.setFill(Color.color(clamp01(r), clamp01(g), clamp01(b), clamp01(a)));
+    gc.setFill(Color.color(Scalars.clamp01(r), Scalars.clamp01(g), Scalars.clamp01(b), Scalars.clamp01(a)));
     gc.fillRect(0, 0, viewportW, viewportH);
   }
 
   @Override
   public void setFill(double r, double g, double b, double a) {
-    gc.setFill(Color.color(clamp01(r), clamp01(g), clamp01(b), clamp01(a)));
+    gc.setFill(Color.color(Scalars.clamp01(r), Scalars.clamp01(g), Scalars.clamp01(b), Scalars.clamp01(a)));
   }
 
   @Override
   public void setStroke(double r, double g, double b, double a) {
-    gc.setStroke(Color.color(clamp01(r), clamp01(g), clamp01(b), clamp01(a)));
+    gc.setStroke(Color.color(Scalars.clamp01(r), Scalars.clamp01(g), Scalars.clamp01(b), Scalars.clamp01(a)));
   }
 
   @Override
   public void setStrokeWidth(double w) { gc.setLineWidth(w); }
 
   @Override
-  public void setGlobalAlpha(double a) { gc.setGlobalAlpha(clamp01(a)); }
+  public void setGlobalAlpha(double a) { gc.setGlobalAlpha(Scalars.clamp01(a)); }
 
   @Override
   public void setFont(String family, double size, boolean bold) {
@@ -629,8 +630,6 @@ public class FxBlitter2D implements Blitter2D {
     clearCache();
     this.projectRoot = root;
   }
-
-  private double clamp01(double v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
 
   private void applyEffectState() {
     Effect effect = null;

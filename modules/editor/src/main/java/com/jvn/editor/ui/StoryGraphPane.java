@@ -1,5 +1,6 @@
 package com.jvn.editor.ui;
 
+import com.jvn.core.math.Scalars;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
@@ -533,7 +534,7 @@ public class StoryGraphPane extends Pane {
     int density = Math.min(20, Math.max(8, title.length()));
     double width = 132.0 + density * 3.8;
     if (arc != null && arc.priority != 0) width += 28.0;
-    return clamp(width, MIN_NODE_WIDTH, MAX_NODE_WIDTH);
+    return Scalars.clamp(width, MIN_NODE_WIDTH, MAX_NODE_WIDTH);
   }
 
   public static double nodeHeightForArc(StoryTimelineView.Arc arc) {
@@ -1636,9 +1637,5 @@ public class StoryGraphPane extends Pane {
 
   private static String nn(String s) {
     return s == null ? "" : s;
-  }
-
-  private static double clamp(double value, double min, double max) {
-    return Math.max(min, Math.min(max, value));
   }
 }

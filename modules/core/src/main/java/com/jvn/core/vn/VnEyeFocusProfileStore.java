@@ -2,6 +2,7 @@ package com.jvn.core.vn;
 
 import com.jvn.core.assets.AssetCatalog;
 import com.jvn.core.assets.AssetType;
+import com.jvn.core.text.TextValues;
 
 import java.io.File;
 import java.io.IOException;
@@ -128,11 +129,11 @@ public final class VnEyeFocusProfileStore {
     if (character.isBlank()) return null;
     String expression = clean(props.getProperty(prefix + "expression"));
     String sourceAnchor = clean(props.getProperty(prefix + "sourceAnchor"));
-    double sourceX = parseDouble(props.getProperty(prefix + "sourceX"), 0.5);
-    double sourceY = parseDouble(props.getProperty(prefix + "sourceY"), 0.26);
-    double deadZone = parseDouble(props.getProperty(prefix + "deadZone"), 0.12);
-    double maxNudge = parseDouble(props.getProperty(prefix + "maxNudge"), 3.0);
-    double strength = parseDouble(props.getProperty(prefix + "strength"), 1.0);
+    double sourceX = TextValues.parseFiniteDouble(props.getProperty(prefix + "sourceX"), 0.5);
+    double sourceY = TextValues.parseFiniteDouble(props.getProperty(prefix + "sourceY"), 0.26);
+    double deadZone = TextValues.parseFiniteDouble(props.getProperty(prefix + "deadZone"), 0.12);
+    double maxNudge = TextValues.parseFiniteDouble(props.getProperty(prefix + "maxNudge"), 3.0);
+    double strength = TextValues.parseFiniteDouble(props.getProperty(prefix + "strength"), 1.0);
     Map<Integer, String> layers = new LinkedHashMap<>();
     for (int keypad = 1; keypad <= 9; keypad++) {
       String layer = clean(props.getProperty(prefix + "layer." + keypad));
@@ -182,15 +183,6 @@ public final class VnEyeFocusProfileStore {
   private static int parseInt(String raw, int fallback) {
     try {
       return Integer.parseInt(clean(raw));
-    } catch (NumberFormatException ex) {
-      return fallback;
-    }
-  }
-
-  private static double parseDouble(String raw, double fallback) {
-    try {
-      double value = Double.parseDouble(clean(raw));
-      return Double.isFinite(value) ? value : fallback;
     } catch (NumberFormatException ex) {
       return fallback;
     }

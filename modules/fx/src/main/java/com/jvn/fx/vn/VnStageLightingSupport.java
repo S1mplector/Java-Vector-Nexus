@@ -3,6 +3,7 @@ package com.jvn.fx.vn;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.jvn.core.math.Scalars;
 import com.jvn.core.vn.stage.VnStagePreset;
 
 import javafx.scene.image.Image;
@@ -47,10 +48,10 @@ public final class VnStageLightingSupport {
     VnStagePreset.BackgroundGrade grade = stage == null ? VnStagePreset.BackgroundGrade.defaults() : stage.getBackgroundGrade();
     Color tintColor = parseColor(grade.tintColor(), Color.WHITE);
     Color overlayColor = parseColor(grade.overlayColor(), Color.BLACK);
-    double tintStrength = clamp(grade.tintStrength(), 0.0, 1.0);
-    double satAdjust = clamp(grade.saturation(), -1.0, 1.0);
-    double conAdjust = clamp(grade.contrast(), -1.0, 1.0);
-    double overlayOpacity = clamp(grade.overlayOpacity(), 0.0, 1.0);
+    double tintStrength = Scalars.clampPreferMin(grade.tintStrength(), 0.0, 1.0);
+    double satAdjust = Scalars.clampPreferMin(grade.saturation(), -1.0, 1.0);
+    double conAdjust = Scalars.clampPreferMin(grade.contrast(), -1.0, 1.0);
+    double overlayOpacity = Scalars.clampPreferMin(grade.overlayOpacity(), 0.0, 1.0);
     double exposure = Math.pow(2, grade.exposure());
     int tintMode = VnStageGradeBlend.index(grade.tintBlend());
     int overlayMode = VnStageGradeBlend.index(grade.overlayBlend());
@@ -65,7 +66,7 @@ public final class VnStageLightingSupport {
     List<LightRuntime> runtimeLights = prepareLights(stage, width, height, true);
     int[] sourceColumns = new int[outWidth];
     for (int x = 0; x < outWidth; x++) {
-      sourceColumns[x] = (int) Math.round(clamp((x - drawX) / scale, 0.0, sourceWidth - 1.0));
+      sourceColumns[x] = (int) Math.round(Scalars.clampPreferMin((x - drawX) / scale, 0.0, sourceWidth - 1.0));
     }
     int[] output = new int[outWidth * outHeight];
     byte[] groundShadows = stage == null ? null : VnGroundShadows.mask(stage, outWidth, outHeight);
@@ -88,7 +89,7 @@ public final class VnStageLightingSupport {
 
     for (int y = 0; y < outHeight; y++) {
       if (Thread.currentThread().isInterrupted()) return null;
-      double sourceY = clamp((y - drawY) / scale, 0.0, sourceHeight - 1.0);
+      double sourceY = Scalars.clampPreferMin((y - drawY) / scale, 0.0, sourceHeight - 1.0);
       double v = (y + 0.5) / outHeight;
       boolean floorRow = floor != null && v > floor.horizon();
       int sy = (int) Math.round(sourceY);
@@ -137,7 +138,7 @@ public final class VnStageLightingSupport {
           if (influence <= 0.001) continue;
           if (light.blend == VnStagePreset.LightBlend.PHYSICAL) {
             double albedo = linearLuminance(r, g, b);
-            double tintWeight = clamp(influence * 0.14, 0.0, 0.32);
+            double tintWeight = Scalars.clampPreferMin(influence * 0.14, 0.0, 0.32);
             r = lightChannel(r, light.color.getRed(), influence, albedo, tintWeight);
             g = lightChannel(g, light.color.getGreen(), influence, albedo, tintWeight);
             b = lightChannel(b, light.color.getBlue(), influence, albedo, tintWeight);
@@ -164,9 +165,9 @@ public final class VnStageLightingSupport {
           g *= shade;
           b *= shade;
         }
-        int rr = (int) Math.round(clamp(r, 0.0, 1.0) * 255.0);
-        int gg = (int) Math.round(clamp(g, 0.0, 1.0) * 255.0);
-        int bb = (int) Math.round(clamp(b, 0.0, 1.0) * 255.0);
+        int rr = (int) Math.round(Scalars.clampPreferMin(r, 0.0, 1.0) * 255.0);
+        int gg = (int) Math.round(Scalars.clampPreferMin(g, 0.0, 1.0) * 255.0);
+        int bb = (int) Math.round(Scalars.clampPreferMin(b, 0.0, 1.0) * 255.0);
         output[y * outWidth + x] = (a << 24) | (rr << 16) | (gg << 8) | bb;
       }
     }
@@ -237,7 +238,7 @@ public final class VnStageLightingSupport {
 
     for (int y = 0; y < outHeight; y++) {
       if (Thread.currentThread().isInterrupted()) return null;
-      double srcYf = clamp((y / Math.max(1.0, outHeight - 1.0)) * (sourceHeight - 1.0), 0.0, sourceHeight - 1.0);
+      double srcYf = Scalars.clampPreferMin((y / Math.max(1.0, outHeight - 1.0)) * (sourceHeight - 1.0), 0.0, sourceHeight - 1.0);
       int sy = (int) Math.round(srcYf);
       double normalizedY = outHeight <= 1 ? 0.5 : (y / (double) (outHeight - 1));
       double sceneY = drawY + normalizedY * drawHeight;
@@ -282,7 +283,7 @@ public final class VnStageLightingSupport {
                 * material.response(normal, light.sourceX - sceneX, light.sourceY - sceneY, lightHeight);
             if (light.blend == VnStagePreset.LightBlend.PHYSICAL) {
               double albedo = linearLuminance(r, g, b);
-              double tintWeight = clamp(influence * response.tintFactor, 0.0, 0.35);
+              double tintWeight = Scalars.clampPreferMin(influence * response.tintFactor, 0.0, 0.35);
               r = lightChannel(r, light.color.getRed(), influence, albedo, tintWeight);
               g = lightChannel(g, light.color.getGreen(), influence, albedo, tintWeight);
               b = lightChannel(b, light.color.getBlue(), influence, albedo, tintWeight);
@@ -317,7 +318,7 @@ public final class VnStageLightingSupport {
           double lightDirLength = Math.hypot(lightDirX, lightDirY);
           double facing = 1.0;
           if (lightDirLength > 1e-6 && (edgeX != 0 || edgeY != 0)) {
-            facing = clamp(
+            facing = Scalars.clampPreferMin(
                 edgeX * (lightDirX / lightDirLength) + edgeY * (lightDirY / lightDirLength),
                 0.0,
                 1.0
@@ -337,9 +338,9 @@ public final class VnStageLightingSupport {
           }
         }
 
-        int rr = (int) Math.round(clamp(r, 0.0, 1.0) * 255.0);
-        int gg = (int) Math.round(clamp(g, 0.0, 1.0) * 255.0);
-        int bb = (int) Math.round(clamp(b, 0.0, 1.0) * 255.0);
+        int rr = (int) Math.round(Scalars.clampPreferMin(r, 0.0, 1.0) * 255.0);
+        int gg = (int) Math.round(Scalars.clampPreferMin(g, 0.0, 1.0) * 255.0);
+        int bb = (int) Math.round(Scalars.clampPreferMin(b, 0.0, 1.0) * 255.0);
         output[y * outWidth + x] = (a << 24) | (rr << 16) | (gg << 8) | bb;
       }
     }
@@ -441,8 +442,8 @@ public final class VnStageLightingSupport {
       var floor = background && light.groundProjection() != null && light.groundProjection().floorLight() > 0
           ? VnGroundShadows.FloorLight.from(light, canvasWidth / canvasHeight) : null;
       lights.add(new LightRuntime(light.layer(), x, y, sourceX, sourceY,
-          parseColor(light.color(), Color.web("#ffd7a8")), clamp(light.intensity(), 0, 1),
-          clamp(light.silhouette(), 0, 1), light.blend(), light.castsShadows() && light.groundProjection() == null, light.shadowQuality(), field, floor));
+          parseColor(light.color(), Color.web("#ffd7a8")), Scalars.clampPreferMin(light.intensity(), 0, 1),
+          Scalars.clampPreferMin(light.silhouette(), 0, 1), light.blend(), light.castsShadows() && light.groundProjection() == null, light.shadowQuality(), field, floor));
     }
     return lights;
   }
@@ -498,7 +499,7 @@ public final class VnStageLightingSupport {
   }
 
   private static ResponseInfluence influenceFor(VnStagePreset.SurfaceClass surfaceClass, double depthBias, double responseScale) {
-    double scale = clamp(responseScale, 0.1, 2.5);
+    double scale = Scalars.clampPreferMin(responseScale, 0.1, 2.5);
     return switch (surfaceClass) {
       case SKIN -> new ResponseInfluence(1.05 * scale, 0.92, 0.18, 0.92 + depthBias * 0.12, 0.88 + depthBias * 0.16);
       case HAIR -> new ResponseInfluence(0.96 * scale, 1.12, 0.14, 0.96 + depthBias * 0.10, 1.08 + depthBias * 0.20);
@@ -522,7 +523,7 @@ public final class VnStageLightingSupport {
     double pixelOffsetY = sceneY - targetY;
     double pixelOffsetLength = Math.hypot(pixelOffsetX, pixelOffsetY);
     if (towardSourceLength < 1e-6 || pixelOffsetLength < 1e-6) return 1.0;
-    double facing = clamp(
+    double facing = Scalars.clampPreferMin(
         (pixelOffsetX / pixelOffsetLength) * (towardSourceX / towardSourceLength)
             + (pixelOffsetY / pixelOffsetLength) * (towardSourceY / towardSourceLength),
         -1.0,
@@ -532,16 +533,16 @@ public final class VnStageLightingSupport {
   }
 
   static double applySceneLightChannel(double base, double light, double influence, double albedo, boolean rim) {
-    double safeBase = clamp(base, 0.0, 1.0);
-    double safeLight = clamp(light, 0.0, 1.0);
+    double safeBase = Scalars.clampPreferMin(base, 0.0, 1.0);
+    double safeLight = Scalars.clampPreferMin(light, 0.0, 1.0);
     double strength = Math.max(0.0, influence);
     if (strength <= 1e-6) return safeBase;
-    double safeAlbedo = clamp(albedo, 0.0, 1.0);
+    double safeAlbedo = Scalars.clampPreferMin(albedo, 0.0, 1.0);
     double exposure = strength * (rim ? 1.85 : 1.35) * (0.55 + 0.45 * Math.sqrt(Math.max(0.02, safeAlbedo)));
     double litLinear = 1.0 - Math.exp(-(srgbToLinear(safeBase) + srgbToLinear(safeLight) * exposure));
-    double lit = linearToSrgb(clamp(litLinear, 0.0, 1.0));
-    double blendWeight = clamp(strength * (rim ? 0.92 : 0.78), 0.0, 1.0);
-    return clamp(safeBase * (1.0 - blendWeight) + lit * blendWeight, 0.0, 1.0);
+    double lit = linearToSrgb(Scalars.clampPreferMin(litLinear, 0.0, 1.0));
+    double blendWeight = Scalars.clampPreferMin(strength * (rim ? 0.92 : 0.78), 0.0, 1.0);
+    return Scalars.clampPreferMin(safeBase * (1.0 - blendWeight) + lit * blendWeight, 0.0, 1.0);
   }
 
   static double applyBlend(double base, double tone, double weight, int mode) {
@@ -610,14 +611,14 @@ public final class VnStageLightingSupport {
     double dy = by - ay;
     double lenSq = dx * dx + dy * dy;
     if (lenSq < 1e-12) return Math.hypot(px - ax, py - ay);
-    double t = clamp(((px - ax) * dx + (py - ay) * dy) / lenSq, 0.0, 1.0);
+    double t = Scalars.clampPreferMin(((px - ax) * dx + (py - ay) * dy) / lenSq, 0.0, 1.0);
     double cx = ax + t * dx;
     double cy = ay + t * dy;
     return Math.hypot(px - cx, py - cy);
   }
 
   static double linearLuminance(double r, double g, double b) {
-    return clamp(0.2126 * srgbToLinear(r) + 0.7152 * srgbToLinear(g) + 0.0722 * srgbToLinear(b), 0.0, 1.0);
+    return Scalars.clampPreferMin(0.2126 * srgbToLinear(r) + 0.7152 * srgbToLinear(g) + 0.0722 * srgbToLinear(b), 0.0, 1.0);
   }
 
 
@@ -625,10 +626,6 @@ public final class VnStageLightingSupport {
   private static double srgbToLinear(double value) { return VnStageGradeBlend.srgbToLinear(value); }
 
   private static double linearToSrgb(double value) { return VnStageGradeBlend.linearToSrgb(value); }
-
-  static double clamp(double value, double min, double max) {
-    return Math.max(min, Math.min(max, value));
-  }
 
   private record LightRuntime(
       VnStagePreset.LightLayer layer,
@@ -670,7 +667,7 @@ public final class VnStageLightingSupport {
     static ResponseInfluence defaults() { return DEFAULT; }
 
     ResponseInfluence mix(ResponseInfluence other, double weight) {
-      double w = clamp(weight, 0.0, 1.0);
+      double w = Scalars.clampPreferMin(weight, 0.0, 1.0);
       return new ResponseInfluence(
           lerp(responseScale, other.responseScale, w),
           lerp(rimFactor, other.rimFactor, w),

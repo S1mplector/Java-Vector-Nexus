@@ -1,5 +1,7 @@
 package com.jvn.core.menu.config;
 
+import com.jvn.core.math.Scalars;
+
 public record MenuStyleSpec(
     String id,
     // --- Item text colors ---
@@ -58,7 +60,7 @@ public record MenuStyleSpec(
     itemShadowColor = normalize(itemShadowColor, null);
     if (itemShadowOffsetX != null && !Double.isFinite(itemShadowOffsetX)) itemShadowOffsetX = null;
     if (itemShadowOffsetY != null && !Double.isFinite(itemShadowOffsetY)) itemShadowOffsetY = null;
-    if (itemOpacity != null) itemOpacity = clamp(itemOpacity, 0.0, 1.0);
+    if (itemOpacity != null) itemOpacity = Scalars.clamp(itemOpacity, 0.0, 1.0);
     buttonAssetPath = normalize(buttonAssetPath, null);
     buttonSelectedAssetPath = normalize(buttonSelectedAssetPath, null);
     buttonHoverAssetPath = normalize(buttonHoverAssetPath, null);
@@ -76,7 +78,7 @@ public record MenuStyleSpec(
     if (hintsFontSize != null && hintsFontSize <= 0) hintsFontSize = null;
     backgroundAssetPath = normalize(backgroundAssetPath, null);
     backgroundColor = normalize(backgroundColor, null);
-    if (backgroundOpacity != null) backgroundOpacity = clamp(backgroundOpacity, 0.0, 1.0);
+    if (backgroundOpacity != null) backgroundOpacity = Scalars.clamp(backgroundOpacity, 0.0, 1.0);
   }
 
   private static String normalize(String v, String def) {
@@ -88,11 +90,5 @@ public record MenuStyleSpec(
   private static String normalizePrefix(String v, String def) {
     if (v == null) return def;
     return v.trim();
-  }
-
-  private static double clamp(double v, double min, double max) {
-    if (v < min) return min;
-    if (v > max) return max;
-    return v;
   }
 }

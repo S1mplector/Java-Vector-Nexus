@@ -27,10 +27,12 @@ import com.jvn.core.animation.TimelineDrivenEntity;
 import com.jvn.core.audio.AudioFacade;
 import com.jvn.core.config.VnConfig;
 import com.jvn.core.localization.Localization;
+import com.jvn.core.math.Scalars;
 import com.jvn.core.scene2d.Entity2D;
 import com.jvn.core.scene2d.ParticleEmitter2D;
 import com.jvn.core.scene2d.RenderDiagnostics;
 import com.jvn.core.scene2d.Sprite2D;
+import com.jvn.core.text.TextValues;
 import com.jvn.fx.scene2d.MissingAssetPlaceholder;
 import com.jvn.core.ui.BoundsPointCodec;
 import com.jvn.core.vn.BubbleAnchor;
@@ -602,7 +604,7 @@ public class VnRenderer {
       double boxW = toast.width();
       double boxH = toast.height();
       double bx = (width - boxW) / 2;
-      double by = clamp(height * 0.1, 16.0, Math.max(16.0, height - boxH - 16.0));
+      double by = Scalars.clampFinite(height * 0.1, 16.0, Math.max(16.0, height - boxH - 16.0));
       gc.fillRoundRect(bx, by, boxW, boxH, 10, 10);
       gc.setFill(Color.WHITE);
       double baseline = by + HudToastLayout.VERTICAL_PADDING + computeTextAscent(hudFont);
@@ -2143,9 +2145,9 @@ public class VnRenderer {
       double diff = target - visualizerLevels[i];
 
       visualizerLevelVelocities[i] = (visualizerLevelVelocities[i] + diff * 0.28) * 0.84;
-      visualizerLevels[i] = clamp(visualizerLevels[i] + visualizerLevelVelocities[i], 0.0, 1.0);
+      visualizerLevels[i] = Scalars.clampFinite(visualizerLevels[i] + visualizerLevelVelocities[i], 0.0, 1.0);
       if (Math.abs(diff) < 0.015) {
-        visualizerLevels[i] = clamp(visualizerLevels[i] * 0.82 + target * 0.18, 0.0, 1.0);
+        visualizerLevels[i] = Scalars.clampFinite(visualizerLevels[i] * 0.82 + target * 0.18, 0.0, 1.0);
       }
 
       if (visualizerLevels[i] > visualizerPeakLevels[i]) {
@@ -2160,12 +2162,12 @@ public class VnRenderer {
       double targetWidth = 0.70 + Math.pow(visualizerLevels[i], 0.72) * 0.62;
       visualizerWidthVelocities[i] = (visualizerWidthVelocities[i]
           + (targetWidth - visualizerWidthMultipliers[i]) * 0.22) * 0.86;
-      visualizerWidthMultipliers[i] = clamp(visualizerWidthMultipliers[i] + visualizerWidthVelocities[i], 0.62, 1.42);
+      visualizerWidthMultipliers[i] = Scalars.clampFinite(visualizerWidthMultipliers[i] + visualizerWidthVelocities[i], 0.62, 1.42);
       visualizerGlowLevels[i] *= 0.91;
 
       if (beat) {
         visualizerGlowLevels[i] = Math.max(visualizerGlowLevels[i], 0.28 + visualizerLevels[i] * 0.45);
-        visualizerWidthMultipliers[i] = clamp(visualizerWidthMultipliers[i] + 0.06, 0.62, 1.42);
+        visualizerWidthMultipliers[i] = Scalars.clampFinite(visualizerWidthMultipliers[i] + 0.06, 0.62, 1.42);
       }
     }
 
@@ -2268,7 +2270,7 @@ public class VnRenderer {
       double normalized = Math.pow(level, VnAudioVisualizerConfig.STYLE_DYNAMIC.equals(settings.style()) ? 0.68 : 0.78);
       double barHeight = Math.max(2.0, normalized * regionHeight);
       double widthMultiplier = VnAudioVisualizerConfig.STYLE_DYNAMIC.equals(settings.style()) ? visualizerWidthMultipliers[i] : 1.0;
-      double actualWidth = clamp(baseBarWidth * widthMultiplier, 1.0, Math.max(1.0, bandWidth - 0.6));
+      double actualWidth = Scalars.clampFinite(baseBarWidth * widthMultiplier, 1.0, Math.max(1.0, bandWidth - 0.6));
       double barX = sidePadding + i * bandWidth + (bandWidth - actualWidth) * 0.5;
       double barY = regionBottom - barHeight;
 
@@ -2329,7 +2331,7 @@ public class VnRenderer {
       visualizerPeakLevels[i] = Math.max(visualizerLevels[i], visualizerPeakLevels[i] - visualizerPeakVelocities[i] * (hard ? 0.065 : 0.045));
       if (visualizerPeakLevels[i] < 0.0001) visualizerPeakLevels[i] = 0.0;
       visualizerWidthVelocities[i] *= hard ? 0.72 : 0.82;
-      visualizerWidthMultipliers[i] = clamp(1.0 + (visualizerWidthMultipliers[i] - 1.0) * factor, 0.62, 1.42);
+      visualizerWidthMultipliers[i] = Scalars.clampFinite(1.0 + (visualizerWidthMultipliers[i] - 1.0) * factor, 0.62, 1.42);
       if (Math.abs(visualizerWidthMultipliers[i] - 1.0) < 0.002) visualizerWidthMultipliers[i] = 1.0;
       visualizerGlowLevels[i] *= hard ? 0.80 : 0.88;
     }
@@ -2369,7 +2371,7 @@ public class VnRenderer {
       }
       double avg = count == 0 ? 0.0 : (sum / count);
       double freqWeight = 1.0 - (i / (double) activeBars) * 0.35;
-      out[i] = clamp(avg * freqWeight, 0.0, 1.0);
+      out[i] = Scalars.clampFinite(avg * freqWeight, 0.0, 1.0);
     }
   }
 
@@ -2389,7 +2391,7 @@ public class VnRenderer {
   }
 
   private double normalizeSpectrumLevel(double db) {
-    return Math.pow(clamp((db + 60.0) / 60.0, 0.0, 1.0), 0.72);
+    return Math.pow(Scalars.clampFinite((db + 60.0) / 60.0, 0.0, 1.0), 0.72);
   }
 
   private record AudioVisualizerSettings(
@@ -2449,7 +2451,7 @@ public class VnRenderer {
   ) {
     if (dialogue == null || dialogueFadeAlpha <= 0.001) return;
     gc.save();
-    gc.setGlobalAlpha(gc.getGlobalAlpha() * clamp(dialogueFadeAlpha, 0.0, 1.0));
+    gc.setGlobalAlpha(gc.getGlobalAlpha() * Scalars.clampFinite(dialogueFadeAlpha, 0.0, 1.0));
     renderDialogue(dialogue, state, scenario, width, height, hoveredButtonIndex);
     gc.restore();
   }
@@ -2484,13 +2486,13 @@ public class VnRenderer {
       double durationMs = 500.0;
       Double configured = readDoubleVariable(state, VAR_DIALOGUE_FADE_MS);
       if (configured != null && Double.isFinite(configured)) {
-        durationMs = clamp(configured, 0.0, 10_000.0);
+        durationMs = Scalars.clampFinite(configured, 0.0, 10_000.0);
       }
       if (durationMs <= 0.0) {
         dialogueFadeAlpha = dialogueFadeTarget;
       } else {
         double elapsedMs = Math.max(0.0, (System.nanoTime() - dialogueFadeStartedAtNanos) / 1_000_000.0);
-        double progress = clamp(elapsedMs / durationMs, 0.0, 1.0);
+        double progress = Scalars.clampFinite(elapsedMs / durationMs, 0.0, 1.0);
         dialogueFadeAlpha = dialogueFadeFrom + (dialogueFadeTarget - dialogueFadeFrom) * progress;
       }
     }
@@ -2670,10 +2672,10 @@ public class VnRenderer {
 
   private void renderNvlEntries(List<DialogueRenderEntry> entries, double width, double height) {
     if (entries == null || entries.isEmpty()) return;
-    double panelX = clamp(uiLayout.nvlX() * width, 0.0, width);
-    double panelY = clamp(uiLayout.nvlY() * height, 0.0, height);
-    double panelW = clamp(uiLayout.nvlWidth() * width, 120.0, width - panelX);
-    double panelH = clamp(uiLayout.nvlHeight() * height, 80.0, height - panelY);
+    double panelX = Scalars.clampFinite(uiLayout.nvlX() * width, 0.0, width);
+    double panelY = Scalars.clampFinite(uiLayout.nvlY() * height, 0.0, height);
+    double panelW = Scalars.clampFinite(uiLayout.nvlWidth() * width, 120.0, width - panelX);
+    double panelH = Scalars.clampFinite(uiLayout.nvlHeight() * height, 80.0, height - panelY);
     if (boundsListener != null) boundsListener.accept("NVL panel", panelX, panelY, panelW, panelH, 0, 0, width, height);
     double pad = uiLayout.nvlPadding();
     double speakerW = Math.max(40.0, uiLayout.nvlSpeakerWidth());
@@ -2762,7 +2764,7 @@ public class VnRenderer {
       List<TextSpan> spans,
       int revealedChars
   ) {
-    double maxWidth = clamp(width * uiLayout.bubbleWidthFactor(), 180.0, Math.min(width - 32.0, 620.0));
+    double maxWidth = Scalars.clampFinite(width * uiLayout.bubbleWidthFactor(), 180.0, Math.min(width - 32.0, 620.0));
     double pad = uiLayout.bubbleTextPadding();
     double contentWidth = Math.max(120.0, maxWidth - pad * 2);
     double textHeight = measureStyledTextHeight(spans, revealedChars, contentWidth, dialogueFont);
@@ -2827,14 +2829,14 @@ public class VnRenderer {
       anchorY = dialogue.getPosition().computeScreenY(height, spriteHeight, characterBaselineY) + spriteHeight * 0.22;
     }
 
-    double bubbleX = clamp(anchorX - maxWidth / 2.0, 16.0, Math.max(16.0, width - maxWidth - 16.0));
+    double bubbleX = Scalars.clampFinite(anchorX - maxWidth / 2.0, 16.0, Math.max(16.0, width - maxWidth - 16.0));
     double bubbleY = anchorY - bubbleH - tailSize - uiLayout.bubbleYOffset();
     boolean tailOnTop = false;
     if (bubbleY < 16.0) {
       bubbleY = anchorY + tailSize + Math.max(8.0, uiLayout.bubbleYOffset() * 0.35);
       tailOnTop = true;
     }
-    bubbleY = clamp(bubbleY, 16.0, Math.max(16.0, height - bubbleH - 16.0));
+    bubbleY = Scalars.clampFinite(bubbleY, 16.0, Math.max(16.0, height - bubbleH - 16.0));
     return new BubbleGeometry(bubbleX, bubbleY, maxWidth, bubbleH, anchorX, anchorY, tailSize, tailOnTop);
   }
 
@@ -2882,9 +2884,9 @@ public class VnRenderer {
       boolean hovered = i == hoveredButtonIndex;
       boolean enabled = button.enabled();
 
-      Image asset = firstNonBlank(button.assetPath(), null) != null ? loadImage(button.assetPath()) : null;
-      Image hoverAsset = firstNonBlank(button.hoverAssetPath(), null) != null ? loadImage(button.hoverAssetPath()) : asset;
-      Image disabledAsset = firstNonBlank(button.disabledAssetPath(), null) != null ? loadImage(button.disabledAssetPath()) : asset;
+      Image asset = TextValues.firstNonBlank(button.assetPath(), null) != null ? loadImage(button.assetPath()) : null;
+      Image hoverAsset = TextValues.firstNonBlank(button.hoverAssetPath(), null) != null ? loadImage(button.hoverAssetPath()) : asset;
+      Image disabledAsset = TextValues.firstNonBlank(button.disabledAssetPath(), null) != null ? loadImage(button.disabledAssetPath()) : asset;
       Image drawAsset = !enabled
           ? firstNonNull(disabledAsset, asset)
           : (hovered ? firstNonNull(hoverAsset, asset) : asset);
@@ -2925,7 +2927,7 @@ public class VnRenderer {
         }
 
         gc.setFill(!enabled ? Color.rgb(172, 176, 188, 0.75) : (hovered ? Color.rgb(245, 252, 255) : Color.rgb(225, 232, 246)));
-        gc.setFont(Font.font(choiceFont.getFamily(), FontWeight.BOLD, clamp(geometry.height() * 0.42, 10, 18)));
+        gc.setFont(Font.font(choiceFont.getFamily(), FontWeight.BOLD, Scalars.clampFinite(geometry.height() * 0.42, 10, 18)));
         String label = button.label() == null || button.label().isBlank() ? button.id() : button.label();
         double textW = computeTextWidth(label, gc.getFont());
         double textX = geometry.x() + Math.max(8, (geometry.width() - textW) / 2.0);
@@ -3215,17 +3217,17 @@ public class VnRenderer {
     bubbleBorderFillColor = parseColor(resolved.bubbleBorderColor(), Color.web("#A9BCD9"));
     bubbleSpeakerTextFillColor = parseColor(resolved.bubbleSpeakerTextColor(), Color.web("#FFD78A"));
     bubbleTextFillColor = parseColor(resolved.bubbleTextColor(), dialogueTextFillColor);
-    textBoxAssetOverlayOpacity = clamp(
+    textBoxAssetOverlayOpacity = Scalars.clampFinite(
         resolved.textBoxOpacity() == null ? 0.88 : resolved.textBoxOpacity(),
         0.0,
         1.0
     );
-    nvlPanelOpacity = clamp(
+    nvlPanelOpacity = Scalars.clampFinite(
         resolved.nvlPanelOpacity() == null ? 0.84 : resolved.nvlPanelOpacity(),
         0.0,
         1.0
     );
-    bubbleOpacity = clamp(
+    bubbleOpacity = Scalars.clampFinite(
         resolved.bubbleOpacity() == null ? 0.96 : resolved.bubbleOpacity(),
         0.0,
         1.0
@@ -3234,7 +3236,7 @@ public class VnRenderer {
     nameBoxBoundsPolygon = parseBoundsPoints(resolved.nameBoxBoundsPoints());
     dialogueTextBoundsPolygon = parseBoundsPoints(resolved.dialogueTextBoundsPoints());
     choiceButtonImage = loadImage(resolved.choiceButtonAssetPath());
-    choiceButtonHoverImage = loadImage(firstNonBlank(
+    choiceButtonHoverImage = loadImage(TextValues.firstNonBlank(
         resolved.choiceButtonHoverAssetPath(),
         resolved.choiceButtonSelectedAssetPath()));
     choiceButtonDisabledImage = loadImage(resolved.choiceButtonDisabledAssetPath());
@@ -3242,62 +3244,62 @@ public class VnRenderer {
 
     choiceBgColor = parseColor(resolved.choiceBackgroundColor(), CHOICE_BG_COLOR);
     choiceHoverColor = parseColor(
-        firstNonBlank(resolved.choiceHoverColor(), resolved.choiceSelectedColor()),
+        TextValues.firstNonBlank(resolved.choiceHoverColor(), resolved.choiceSelectedColor()),
         CHOICE_HOVER_COLOR
     );
     choiceDisabledColor = parseColor(resolved.choiceDisabledColor(), CHOICE_DISABLED_COLOR);
 
     choiceTextColor = parseColor(resolved.choiceTextColor(), TEXT_COLOR);
     choiceHoverTextColor = parseColor(
-        firstNonBlank(resolved.choiceHoverTextColor(), resolved.choiceSelectedTextColor()),
+        TextValues.firstNonBlank(resolved.choiceHoverTextColor(), resolved.choiceSelectedTextColor()),
         choiceTextColor
     );
     choiceDisabledTextColor = parseColor(resolved.choiceDisabledTextColor(), TEXT_COLOR_DISABLED);
 
     choiceBorderColor = parseColor(resolved.choiceBorderColor(), TEXT_COLOR);
     choiceHoverBorderColor = parseColor(
-        firstNonBlank(resolved.choiceHoverBorderColor(), resolved.choiceSelectedBorderColor()),
+        TextValues.firstNonBlank(resolved.choiceHoverBorderColor(), resolved.choiceSelectedBorderColor()),
         choiceBorderColor
     );
     choiceDisabledBorderColor = parseColor(resolved.choiceDisabledBorderColor(), CHOICE_DISABLED_BORDER_COLOR);
 
-    choiceBorderWidth = clamp(resolved.choiceBorderWidth(), 0.0, 12.0);
-    choiceCornerRadius = clamp(resolved.choiceCornerRadius(), 0.0, 96.0);
-    choiceTextBaselineOffset = clamp(resolved.choiceTextBaselineOffset(), -120.0, 120.0);
-    bubbleCornerRadius = clamp(resolved.bubbleCornerRadius(), 0.0, 96.0);
-    bubbleBorderWidth = clamp(resolved.bubbleBorderWidth(), 0.0, 12.0);
-    nameTextXAlign = clamp(resolved.nameTextXAlign() == null ? 0.0 : resolved.nameTextXAlign(), 0.0, 1.0);
-    dialogueTextXAlign = clamp(resolved.dialogueTextXAlign() == null ? 0.0 : resolved.dialogueTextXAlign(), 0.0, 1.0);
-    choiceTextXAlign = clamp(resolved.choiceTextXAlign() == null ? 0.0 : resolved.choiceTextXAlign(), 0.0, 1.0);
+    choiceBorderWidth = Scalars.clampFinite(resolved.choiceBorderWidth(), 0.0, 12.0);
+    choiceCornerRadius = Scalars.clampFinite(resolved.choiceCornerRadius(), 0.0, 96.0);
+    choiceTextBaselineOffset = Scalars.clampFinite(resolved.choiceTextBaselineOffset(), -120.0, 120.0);
+    bubbleCornerRadius = Scalars.clampFinite(resolved.bubbleCornerRadius(), 0.0, 96.0);
+    bubbleBorderWidth = Scalars.clampFinite(resolved.bubbleBorderWidth(), 0.0, 12.0);
+    nameTextXAlign = Scalars.clampFinite(resolved.nameTextXAlign() == null ? 0.0 : resolved.nameTextXAlign(), 0.0, 1.0);
+    dialogueTextXAlign = Scalars.clampFinite(resolved.dialogueTextXAlign() == null ? 0.0 : resolved.dialogueTextXAlign(), 0.0, 1.0);
+    choiceTextXAlign = Scalars.clampFinite(resolved.choiceTextXAlign() == null ? 0.0 : resolved.choiceTextXAlign(), 0.0, 1.0);
 
     // Apply font settings from style spec (font weight from spec, with sensible defaults)
-    String nameFontFamily = interfaceTheme.interfaceFontFamily(firstNonBlank(resolved.nameTextFontFamily(), DEFAULT_FONT_FAMILY));
+    String nameFontFamily = interfaceTheme.interfaceFontFamily(TextValues.firstNonBlank(resolved.nameTextFontFamily(), DEFAULT_FONT_FAMILY));
     int nameFontSize = resolved.nameTextFontSize() != null ? resolved.nameTextFontSize() : DEFAULT_NAME_FONT_SIZE;
     FontWeight nameFontWeight = parseFontWeight(resolved.nameTextFontWeight(), FontWeight.BOLD);
     this.nameFont = ProjectFontResolver.resolve(projectRoot, nameFontFamily, nameFontWeight, nameFontSize, DEFAULT_FONT_FAMILY);
 
-    String dialogueFontFamily = interfaceTheme.interfaceFontFamily(firstNonBlank(resolved.dialogueTextFontFamily(), DEFAULT_FONT_FAMILY));
+    String dialogueFontFamily = interfaceTheme.interfaceFontFamily(TextValues.firstNonBlank(resolved.dialogueTextFontFamily(), DEFAULT_FONT_FAMILY));
     int dialogueFontSize = resolved.dialogueTextFontSize() != null ? resolved.dialogueTextFontSize() : DEFAULT_DIALOGUE_FONT_SIZE;
     FontWeight dialogueFontWeight = parseFontWeight(resolved.dialogueTextFontWeight(), FontWeight.NORMAL);
     this.dialogueFont = ProjectFontResolver.resolve(projectRoot, dialogueFontFamily, dialogueFontWeight, dialogueFontSize, DEFAULT_FONT_FAMILY);
 
-    String choiceFontFamily = interfaceTheme.interfaceFontFamily(firstNonBlank(resolved.choiceFontFamily(), DEFAULT_FONT_FAMILY));
+    String choiceFontFamily = interfaceTheme.interfaceFontFamily(TextValues.firstNonBlank(resolved.choiceFontFamily(), DEFAULT_FONT_FAMILY));
     int choiceFontSize = resolved.choiceFontSize() != null ? resolved.choiceFontSize() : DEFAULT_CHOICE_FONT_SIZE;
     FontWeight choiceFontWeightVal = parseFontWeight(resolved.choiceFontWeight(), FontWeight.NORMAL);
     this.choiceFont = ProjectFontResolver.resolve(projectRoot, choiceFontFamily, choiceFontWeightVal, choiceFontSize, DEFAULT_FONT_FAMILY);
 
     // Name box opacity
-    this.nameBoxRenderOpacity = clamp(
+    this.nameBoxRenderOpacity = Scalars.clampFinite(
         resolved.nameBoxOpacity() == null ? 1.0 : resolved.nameBoxOpacity(),
         0.0, 1.0
     );
 
     // Character framing: lets projects opt into waist-up portraits.
-    this.styleCharacterHeightFactor = clamp(
+    this.styleCharacterHeightFactor = Scalars.clampFinite(
         resolved.characterHeightFactor() == null ? DEFAULT_CHARACTER_HEIGHT_FACTOR : resolved.characterHeightFactor(),
         0.1, 3.0
     );
-    this.styleCharacterBaselineY = clamp(
+    this.styleCharacterBaselineY = Scalars.clampFinite(
         resolved.characterBaselineY() == null ? DEFAULT_CHARACTER_BASELINE_Y : resolved.characterBaselineY(),
         -0.5, 2.0
     );
@@ -3422,12 +3424,12 @@ public class VnRenderer {
     }
     Double heightOverride = readDoubleVariable(state, VAR_CHARACTER_HEIGHT_FACTOR);
     Double baselineOverride = readDoubleVariable(state, VAR_CHARACTER_BASELINE_Y);
-    characterHeightFactor = clamp(
+    characterHeightFactor = Scalars.clampFinite(
         heightOverride == null ? styleCharacterHeightFactor : heightOverride,
         0.1,
         3.0
     );
-    characterBaselineY = clamp(
+    characterBaselineY = Scalars.clampFinite(
         baselineOverride == null ? styleCharacterBaselineY : baselineOverride,
         -0.5,
         2.0
@@ -3603,12 +3605,6 @@ public class VnRenderer {
     }
     gc.closePath();
     gc.stroke();
-  }
-
-  private static String firstNonBlank(String first, String second) {
-    if (first != null && !first.isBlank()) return first;
-    if (second != null && !second.isBlank()) return second;
-    return null;
   }
 
   private static Image firstNonNull(Image primary, Image fallback) {
@@ -3954,7 +3950,7 @@ public class VnRenderer {
       double borderWidth
   ) {
     double prevAlpha = gc.getGlobalAlpha();
-    gc.setGlobalAlpha(prevAlpha * clamp(opacity, 0.0, 1.0));
+    gc.setGlobalAlpha(prevAlpha * Scalars.clampFinite(opacity, 0.0, 1.0));
     if (asset != null) {
       gc.drawImage(asset, x, y, width, height);
     } else {
@@ -3990,7 +3986,7 @@ public class VnRenderer {
     }
 
     double tailHalf = bubble.tailSize() * 0.58;
-    double tailCenter = clamp(
+    double tailCenter = Scalars.clampFinite(
         bubble.anchorX(),
         bubble.x() + bubble.tailSize(),
         bubble.x() + bubble.width() - bubble.tailSize());
@@ -4031,22 +4027,15 @@ public class VnRenderer {
     double contentHeight = Math.max(1.0, boxHeight - Math.max(0.0, topPadding) - Math.max(0.0, bottomPadding));
     double textHeight = computeTextHeight(font);
     double ascent = computeTextAscent(font);
-    double clampedAlign = clamp(yAlign, 0.0, 1.0);
+    double clampedAlign = Scalars.clampFinite(yAlign, 0.0, 1.0);
     double extra = Math.max(0.0, contentHeight - textHeight);
     return contentTop + ascent + extra * clampedAlign;
   }
 
   private double resolveAlignedTextX(double contentX, double contentWidth, double textWidth, double xAlign) {
-    double clampedAlign = clamp(xAlign, 0.0, 1.0);
+    double clampedAlign = Scalars.clampFinite(xAlign, 0.0, 1.0);
     double available = Math.max(0.0, contentWidth - textWidth);
     return contentX + available * clampedAlign;
-  }
-
-  private double clamp(double value, double min, double max) {
-    if (Double.isNaN(value) || Double.isInfinite(value)) return min;
-    if (value < min) return min;
-    if (value > max) return max;
-    return value;
   }
 
   private String truncateText(String text, double maxWidth, Font font) {
@@ -4187,24 +4176,24 @@ public class VnRenderer {
   private ChoiceGeometry computeChoiceGeometry(int count, double width, double height) {
     double choiceHeight = Math.max(12, uiLayout.choiceHeight());
     double choiceGap = Math.max(0, uiLayout.choiceGap());
-    double choiceWidth = clamp(width * uiLayout.choiceWidthFactor(), 20, width);
+    double choiceWidth = Scalars.clampFinite(width * uiLayout.choiceWidthFactor(), 20, width);
     double choiceX = width * uiLayout.choiceXCenter() - choiceWidth / 2.0;
-    choiceX = clamp(choiceX, 0, Math.max(0, width - choiceWidth));
+    choiceX = Scalars.clampFinite(choiceX, 0, Math.max(0, width - choiceWidth));
     double totalHeight = count * choiceHeight + Math.max(0, count - 1) * choiceGap;
     double startY = uiLayout.choiceYStart() < 0
         ? (height - totalHeight) / 2.0
         : (height * uiLayout.choiceYStart()) - totalHeight * uiLayout.choiceYAnchor();
-    startY = clamp(startY, 0, Math.max(0, height - totalHeight));
+    startY = Scalars.clampFinite(startY, 0, Math.max(0, height - totalHeight));
     return new ChoiceGeometry(choiceX, startY, choiceWidth, choiceHeight, choiceGap);
   }
 
   private TextBoxGeometry computeTextBoxGeometry(double width, double height) {
-    double textBoxX = clamp(width * uiLayout.textBoxX(), 0, width);
-    double textBoxY = clamp(height * uiLayout.textBoxY(), 0, height);
+    double textBoxX = Scalars.clampFinite(width * uiLayout.textBoxX(), 0, width);
+    double textBoxY = Scalars.clampFinite(height * uiLayout.textBoxY(), 0, height);
     double maxBoxWidth = Math.max(1, width - textBoxX);
     double maxBoxHeight = Math.max(1, height - textBoxY);
-    double textBoxWidth = clamp(width * uiLayout.textBoxWidth(), 1, maxBoxWidth);
-    double textBoxHeight = clamp(height * uiLayout.textBoxHeight(), 1, maxBoxHeight);
+    double textBoxWidth = Scalars.clampFinite(width * uiLayout.textBoxWidth(), 1, maxBoxWidth);
+    double textBoxHeight = Scalars.clampFinite(height * uiLayout.textBoxHeight(), 1, maxBoxHeight);
     return new TextBoxGeometry(textBoxX, textBoxY, textBoxWidth, textBoxHeight);
   }
 
@@ -4408,10 +4397,10 @@ public class VnRenderer {
   }
 
   private ScreenGeometry computeOverlayScreenGeometry(VnOverlayScreenSpec screen, double viewportWidth, double viewportHeight) {
-    double x = clamp(viewportWidth * screen.getX(), 0, viewportWidth);
-    double y = clamp(viewportHeight * screen.getY(), 0, viewportHeight);
-    double width = clamp(viewportWidth * screen.getWidth(), 40, viewportWidth - x);
-    double height = clamp(viewportHeight * screen.getHeight(), 40, viewportHeight - y);
+    double x = Scalars.clampFinite(viewportWidth * screen.getX(), 0, viewportWidth);
+    double y = Scalars.clampFinite(viewportHeight * screen.getY(), 0, viewportHeight);
+    double width = Scalars.clampFinite(viewportWidth * screen.getWidth(), 40, viewportWidth - x);
+    double height = Scalars.clampFinite(viewportHeight * screen.getHeight(), 40, viewportHeight - y);
     return new ScreenGeometry(x, y, width, height);
   }
 

@@ -1,5 +1,7 @@
 package com.jvn.fx.scene2d;
 
+import com.jvn.core.math.Scalars;
+
 /** Bulk CPU pixel effects used only when JavaFX cannot express an effect in the Prism pipeline. */
 final class PixelEffects {
   private PixelEffects() {
@@ -42,10 +44,10 @@ final class PixelEffects {
       double g = ((argb >>> 8) & 0xff) / 255.0;
       double b = (argb & 0xff) / 255.0;
 
-      double outR = clamp01(matrix[0] * r + matrix[1] * g + matrix[2] * b + matrix[3] * a + matrix[4]);
-      double outG = clamp01(matrix[5] * r + matrix[6] * g + matrix[7] * b + matrix[8] * a + matrix[9]);
-      double outB = clamp01(matrix[10] * r + matrix[11] * g + matrix[12] * b + matrix[13] * a + matrix[14]);
-      double outA = clamp01(matrix[15] * r + matrix[16] * g + matrix[17] * b + matrix[18] * a + matrix[19]);
+      double outR = Scalars.clamp01(matrix[0] * r + matrix[1] * g + matrix[2] * b + matrix[3] * a + matrix[4]);
+      double outG = Scalars.clamp01(matrix[5] * r + matrix[6] * g + matrix[7] * b + matrix[8] * a + matrix[9]);
+      double outB = Scalars.clamp01(matrix[10] * r + matrix[11] * g + matrix[12] * b + matrix[13] * a + matrix[14]);
+      double outA = Scalars.clamp01(matrix[15] * r + matrix[16] * g + matrix[17] * b + matrix[18] * a + matrix[19]);
 
       pixels[i] =
           ((int) Math.round(outA * 255.0) << 24)
@@ -53,9 +55,5 @@ final class PixelEffects {
               | ((int) Math.round(outG * 255.0) << 8)
               | (int) Math.round(outB * 255.0);
     }
-  }
-
-  private static double clamp01(double value) {
-    return Math.max(0.0, Math.min(1.0, value));
   }
 }

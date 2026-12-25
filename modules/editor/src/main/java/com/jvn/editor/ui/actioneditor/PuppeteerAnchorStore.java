@@ -1,5 +1,6 @@
 package com.jvn.editor.ui.actioneditor;
 
+import com.jvn.core.text.TextValues;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -104,8 +105,8 @@ public final class PuppeteerAnchorStore {
             String entity = unescape(props.getProperty(pfx + ".entity", ""));
             String name   = unescape(props.getProperty(pfx + ".name", ""));
             if (entity.isEmpty() || name.isEmpty()) continue;
-            double x        = parseDouble(props.getProperty(pfx + ".x"), 0.5);
-            double y        = parseDouble(props.getProperty(pfx + ".y"), 0.5);
+            double x        = TextValues.parseDouble(props.getProperty(pfx + ".x"), 0.5);
+            double y        = TextValues.parseDouble(props.getProperty(pfx + ".y"), 0.5);
             boolean relative = Boolean.parseBoolean(props.getProperty(pfx + ".relative", "true"));
             project.setAnchor(entity, new Anchor(name, x, y, relative));
         }
@@ -135,11 +136,6 @@ public final class PuppeteerAnchorStore {
     private static String unescape(String s) {
         if (s == null) return "";
         return s.replace("\\=", "=").replace("\\n", "\n").replace("\\\\", "\\");
-    }
-
-    private static double parseDouble(String s, double def) {
-        if (s == null || s.isBlank()) return def;
-        try { return Double.parseDouble(s.trim()); } catch (NumberFormatException e) { return def; }
     }
 
     private static int parseInt(String s, int def) {

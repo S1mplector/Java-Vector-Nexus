@@ -1,5 +1,6 @@
 package com.jvn.core.phone;
 
+import com.jvn.core.text.TextValues;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -259,7 +260,7 @@ public final class VnPhoneData {
   }
 
   public String getStatusTimeText() {
-    return firstNonBlank(statusTimeText, DEFAULT_STATUS_TIME);
+    return TextValues.firstNonBlankOrEmpty(statusTimeText, DEFAULT_STATUS_TIME);
   }
 
   public void setStatusTimeText(String statusTimeText) {
@@ -275,7 +276,7 @@ public final class VnPhoneData {
   }
 
   public String getStatusSignalText() {
-    return firstNonBlank(statusSignalText, DEFAULT_STATUS_SIGNAL);
+    return TextValues.firstNonBlankOrEmpty(statusSignalText, DEFAULT_STATUS_SIGNAL);
   }
 
   public void setStatusSignalText(String statusSignalText) {
@@ -283,7 +284,7 @@ public final class VnPhoneData {
   }
 
   public String getStatusBatteryText() {
-    return firstNonBlank(statusBatteryText, DEFAULT_STATUS_BATTERY);
+    return TextValues.firstNonBlankOrEmpty(statusBatteryText, DEFAULT_STATUS_BATTERY);
   }
 
   public void setStatusBatteryText(String statusBatteryText) {
@@ -580,14 +581,6 @@ public final class VnPhoneData {
     if (value == null) return null;
     String trimmed = value.trim();
     return trimmed.isEmpty() ? null : trimmed;
-  }
-
-  private static String firstNonBlank(String... values) {
-    if (values == null) return "";
-    for (String value : values) {
-      if (value != null && !value.isBlank()) return value;
-    }
-    return "";
   }
 
   public enum HomeMode {
@@ -1048,12 +1041,12 @@ public final class VnPhoneData {
 
     public String getPreviewText() {
       return switch (type) {
-        case IMAGE -> joinPreview("[Image]", firstNonBlank(caption, text, assetPath));
-        case AUDIO -> joinPreview("[Audio]", firstNonBlank(caption, durationText, text, assetPath));
+        case IMAGE -> joinPreview("[Image]", TextValues.firstNonBlankOrEmpty(caption, text, assetPath));
+        case AUDIO -> joinPreview("[Audio]", TextValues.firstNonBlankOrEmpty(caption, durationText, text, assetPath));
         case MENU -> options.isEmpty() ? "[Menu]" : "[Menu] " + options.get(0);
-        case DATE -> firstNonBlank(text, caption, "Date");
-        case LABEL -> firstNonBlank(text, caption, "Marker");
-        case TEXT -> firstNonBlank(text, caption, "Message");
+        case DATE -> TextValues.firstNonBlankOrEmpty(text, caption, "Date");
+        case LABEL -> TextValues.firstNonBlankOrEmpty(text, caption, "Marker");
+        case TEXT -> TextValues.firstNonBlankOrEmpty(text, caption, "Message");
       };
     }
 

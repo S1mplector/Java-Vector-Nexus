@@ -17,6 +17,7 @@ import java.util.Set;
 
 import com.jvn.core.assets.AssetCatalog;
 import com.jvn.core.assets.AssetType;
+import com.jvn.core.math.Scalars;
 
 public final class MenuProfileLoader {
   private static final String[] REGISTRY_PATHS = new String[] {
@@ -370,7 +371,7 @@ public final class MenuProfileLoader {
         sourcePath,
         "listWidthFactor");
     if (listWidthFactor < 0.1 || listWidthFactor > 1.0) {
-      double clamped = clamp(listWidthFactor, 0.1, 1.0);
+      double clamped = Scalars.clamp(listWidthFactor, 0.1, 1.0);
       diagnostics.add("Value for 'listWidthFactor' in " + sourcePath + " was out of range (0.1..1.0): " + listWidthFactor
           + " (using " + clamped + ")");
       listWidthFactor = clamped;
@@ -934,7 +935,7 @@ public final class MenuProfileLoader {
       String key
   ) {
     if (value == null) return null;
-    double clamped = clamp(value, min, max);
+    double clamped = Scalars.clamp(value, min, max);
     if (clamped != value) {
       diagnostics.add("Value for '" + key + "' in " + sourcePath + " was out of range (" + min + ".." + max + "): "
           + value + " (using " + clamped + ")");
@@ -1015,12 +1016,6 @@ public final class MenuProfileLoader {
     if ("false".equals(v) || "no".equals(v) || "0".equals(v) || "off".equals(v)) return false;
     diagnostics.add("Invalid boolean for '" + key + "' in " + sourcePath + ": '" + raw + "' (using " + def + ")");
     return def;
-  }
-
-  private static double clamp(double value, double min, double max) {
-    if (value < min) return min;
-    if (value > max) return max;
-    return value;
   }
 
   private static boolean isMissingAssetError(Exception ex) {

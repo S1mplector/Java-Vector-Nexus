@@ -27,6 +27,26 @@ public final class Scalars {
     return value < lo ? lo : Math.min(value, hi);
   }
 
+  /**
+   * Clamps like {@link #clamp(double, double, double)}, but returns {@code min} for NaN and
+   * infinite values.
+   */
+  public static double clampFinite(double value, double min, double max) {
+    if (!Double.isFinite(value)) return min;
+    if (value < min) return min;
+    if (value > max) return max;
+    return value;
+  }
+
+  /**
+   * Clamps a value, returning {@code min} when {@code max} is smaller. Suits layout code, where the
+   * available space can be smaller than the content. {@link #clamp(double, double, double)} swaps
+   * reversed bounds instead.
+   */
+  public static double clampPreferMin(double value, double min, double max) {
+    return Math.max(min, Math.min(max, value));
+  }
+
   public static double clamp01(double value) {
     return clamp(value, 0.0, 1.0);
   }

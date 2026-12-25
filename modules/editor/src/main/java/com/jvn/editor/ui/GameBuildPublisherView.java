@@ -20,6 +20,7 @@ import java.util.function.IntConsumer;
 import javafx.application.Platform;
 import org.jspecify.annotations.Nullable;
 import com.jvn.core.project.ProjectDependencyValidator;
+import com.jvn.core.text.TextValues;
 import com.jvn.editor.ui.build.ProjectManifestService;
 import com.jvn.editor.ui.build.BuildArtifactService;
 import com.jvn.editor.ui.build.BuildCliFormatter;
@@ -747,7 +748,7 @@ public class GameBuildPublisherView extends BorderPane {
     }
 
     String name = manifest.getProperty("name", root == null ? "JVN Game" : root.getName()).trim();
-    String version = ProjectManifestService.firstNonBlank(
+    String version = TextValues.firstNonBlankTrimmed(
         manifest.getProperty("version"),
         manifest.getProperty("releaseVersion"),
         manifest.getProperty("build.version"),

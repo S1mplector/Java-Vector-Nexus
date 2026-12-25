@@ -33,4 +33,19 @@ class ScalarsTest {
     assertFalse(Scalars.approxEquals(1.0, 1.1));
     assertFalse(Scalars.approxEquals(Double.POSITIVE_INFINITY, 1.0));
   }
+
+  @Test
+  void clampFiniteUsesTheMinimumForNonFiniteValues() {
+    assertEquals(2.0, Scalars.clampFinite(Double.NaN, 2.0, 5.0));
+    assertEquals(2.0, Scalars.clampFinite(Double.POSITIVE_INFINITY, 2.0, 5.0));
+    assertEquals(5.0, Scalars.clampFinite(9.0, 2.0, 5.0));
+    assertEquals(3.0, Scalars.clampFinite(3.0, 2.0, 5.0));
+  }
+
+  @Test
+  void clampPreferMinReturnsTheMinimumWhenBoundsAreReversed() {
+    assertEquals(8.0, Scalars.clampPreferMin(5.0, 8.0, 2.0));
+    assertEquals(8.0, Scalars.clampPreferMin(20.0, 8.0, 2.0));
+    assertEquals(4.0, Scalars.clampPreferMin(4.0, 2.0, 8.0));
+  }
 }

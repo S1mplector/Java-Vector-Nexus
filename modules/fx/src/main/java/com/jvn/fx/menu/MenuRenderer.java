@@ -12,6 +12,8 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 import com.jvn.branding.SvgRasterizer;
+import com.jvn.core.math.Scalars;
+import com.jvn.core.text.TextValues;
 import com.jvn.fx.RenderThreadGuard;
 import com.jvn.core.assets.AssetCatalog;
 import com.jvn.core.assets.BoundedImageCache;
@@ -723,7 +725,7 @@ public class MenuRenderer {
         Color base = parseColor(style != null ? style.backgroundColor() : null, theme.getBackgroundColor());
         if (base == null) base = Color.BLACK;
         double baseOpacity = style != null && style.backgroundOpacity() != null
-            ? clamp01(style.backgroundOpacity())
+            ? Scalars.clamp01(style.backgroundOpacity())
             : 1.0;
         gc.setFill(Color.color(base.getRed(), base.getGreen(), base.getBlue(), baseOpacity));
         gc.fillRect(0, 0, w, h);
@@ -735,7 +737,7 @@ public class MenuRenderer {
     if (styleAsset != null && !styleAsset.isBlank()) {
       Image styleImage = loadImage(styleAsset);
       if (styleImage != null) {
-        double alpha = style != null && style.backgroundOpacity() != null ? clamp01(style.backgroundOpacity()) : 1.0;
+        double alpha = style != null && style.backgroundOpacity() != null ? Scalars.clamp01(style.backgroundOpacity()) : 1.0;
         if (isFrostedOverlayStyle(style)) {
           drawBlurredSubmenuBackground(styleImage, w, h, alpha);
           return;
@@ -753,7 +755,7 @@ public class MenuRenderer {
     if (isFrostedOverlayStyle(style) && theme.getBackgroundImagePath() != null) {
       Image fallbackFrostSource = loadImage(theme.getBackgroundImagePath());
       if (fallbackFrostSource != null) {
-        double alpha = style != null && style.backgroundOpacity() != null ? clamp01(style.backgroundOpacity()) : 1.0;
+        double alpha = style != null && style.backgroundOpacity() != null ? Scalars.clamp01(style.backgroundOpacity()) : 1.0;
         drawBlurredSubmenuBackground(fallbackFrostSource, w, h, alpha);
         return;
       }
@@ -764,7 +766,7 @@ public class MenuRenderer {
     // instead of falling back to slot/submenu hardcoded colors.
     if (isFrostedOverlayStyle(style)) {
       Color base = theme.getBackgroundColor() == null ? Color.BLACK : theme.getBackgroundColor();
-      double opacity = style != null && style.backgroundOpacity() != null ? clamp01(style.backgroundOpacity()) : base.getOpacity();
+      double opacity = style != null && style.backgroundOpacity() != null ? Scalars.clamp01(style.backgroundOpacity()) : base.getOpacity();
       gc.setFill(Color.color(base.getRed(), base.getGreen(), base.getBlue(), opacity));
       gc.fillRect(0, 0, w, h);
       gc.setFill(SUBMENU_FROST_TINT);
@@ -775,7 +777,7 @@ public class MenuRenderer {
     String styleColorRaw = style != null ? style.backgroundColor() : null;
     if (styleColorRaw != null && !styleColorRaw.isBlank()) {
       Color color = parseColor(styleColorRaw, theme.getBackgroundColor());
-      double opacity = style != null && style.backgroundOpacity() != null ? clamp01(style.backgroundOpacity()) : color.getOpacity();
+      double opacity = style != null && style.backgroundOpacity() != null ? Scalars.clamp01(style.backgroundOpacity()) : color.getOpacity();
       gc.setFill(Color.color(color.getRed(), color.getGreen(), color.getBlue(), opacity));
       gc.fillRect(0, 0, w, h);
       return;
@@ -1016,7 +1018,7 @@ public class MenuRenderer {
           case "right" -> w - textW - 24.0;
           default -> (w - textW) / 2.0;
         };
-    return clamp(tx, 0, Math.max(0, w - textW));
+    return Scalars.clampFinite(tx, 0, Math.max(0, w - textW));
   }
 
   private void drawMenuList(
@@ -1112,7 +1114,7 @@ public class MenuRenderer {
       Image iconImage = item != null ? loadMenuIcon(item.iconPath()) : null;
       double iconSize = 0;
       if (iconImage != null) {
-        iconSize = clamp(rect.h() * 0.56, 12, 36);
+        iconSize = Scalars.clampFinite(rect.h() * 0.56, 12, 36);
         double iconX = rect.x() + 10;
         double iconY = rect.y() + (rect.h() - iconSize) / 2.0;
         double previousAlpha = gc.getGlobalAlpha();
@@ -1167,7 +1169,7 @@ public class MenuRenderer {
           case "right" -> w - textW - 20.0;
           default -> (w - textW) / 2.0;
         };
-    double left = clamp(x, 0, Math.max(0, w - textW));
+    double left = Scalars.clampFinite(x, 0, Math.max(0, w - textW));
     double baseline = h - Math.max(0, bottomMargin);
     reportTextBounds("@footer", text, hintFont, left, baseline, w);
     gc.fillText(text, left, baseline);
@@ -1302,7 +1304,7 @@ public class MenuRenderer {
     Rect selectorRect = resolveLoadPageSelectorRect(template, trackRect, scene.getPageProgress01());
     if (trackRect.contains(mouseX, mouseY) || selectorRect.contains(mouseX, mouseY)) {
       double t = trackRect.w() <= 1 ? 0.0 : (mouseX - trackRect.x()) / trackRect.w();
-      return new LoadControlHit(LoadControlType.SET_PAGE, -1, clamp01(t));
+      return new LoadControlHit(LoadControlType.SET_PAGE, -1, Scalars.clamp01(t));
     }
     return LoadControlHit.none();
   }
@@ -1367,10 +1369,10 @@ public class MenuRenderer {
       double y = resolveCoordinate(itemSpec.boundsY(), h);
       double w = resolveSize(itemSpec.boundsWidth(), areaWidth);
       double hh = resolveSize(itemSpec.boundsHeight(), h);
-      w = clamp(w, 8, Math.max(8, areaWidth));
-      hh = clamp(hh, 8, Math.max(8, h));
-      x = clamp(x, areaX, areaX + Math.max(0, areaWidth - w));
-      y = clamp(y, 0, Math.max(0, h - hh));
+      w = Scalars.clampFinite(w, 8, Math.max(8, areaWidth));
+      hh = Scalars.clampFinite(hh, 8, Math.max(8, h));
+      x = Scalars.clampFinite(x, areaX, areaX + Math.max(0, areaWidth - w));
+      y = Scalars.clampFinite(y, 0, Math.max(0, h - hh));
       return new Rect(x, y, w, hh);
     }
     return null;
@@ -1390,13 +1392,13 @@ public class MenuRenderer {
     double lineH = layout != null ? layout.lineHeight() : theme.getLineHeight();
     if (lineH <= 0) lineH = theme.getLineHeight();
     if (theme.usesPaperMenus()) lineH = Math.min(lineH, h * .70 / Math.max(1, count));
-    double widthFactor = layout != null ? clamp(layout.listWidthFactor(), 0.1, 1.0) : 1.0;
+    double widthFactor = layout != null ? Scalars.clampFinite(layout.listWidthFactor(), 0.1, 1.0) : 1.0;
     double listW = areaWidth * widthFactor;
     Double xCenter = layout != null ? layout.listXCenter() : null;
     double listX;
     if (xCenter != null) {
       listX = areaX + areaWidth * xCenter - listW / 2.0;
-      listX = clamp(listX, areaX, areaX + Math.max(0, areaWidth - listW));
+      listX = Scalars.clampFinite(listX, areaX, areaX + Math.max(0, areaWidth - listW));
     } else {
       String align = layout != null ? layout.textAlign() : "center";
       listX = switch (align == null ? "center" : align.toLowerCase()) {
@@ -1426,13 +1428,13 @@ public class MenuRenderer {
   private Rect resolveHistoryContentRect(MenuLayoutSpec layout, double w, double h, Font titleFont, Font subtitleFont, String subtitleText) {
     double yStart = layout != null ? resolve(layout.listYStart(), h) : resolve(0.16, h);
     double lineH = layout != null && layout.lineHeight() > 0 ? layout.lineHeight() : 34.0;
-    double widthFactor = layout != null ? clamp(layout.listWidthFactor(), 0.1, 1.0) : 0.88;
+    double widthFactor = layout != null ? Scalars.clampFinite(layout.listWidthFactor(), 0.1, 1.0) : 0.88;
     double listW = w * widthFactor;
     Double xCenter = layout != null ? layout.listXCenter() : null;
     double listX;
     if (xCenter != null) {
       listX = w * xCenter - listW / 2.0;
-      listX = clamp(listX, 24, Math.max(24, w - listW - 24));
+      listX = Scalars.clampFinite(listX, 24, Math.max(24, w - listW - 24));
     } else {
       String align = layout != null ? layout.textAlign() : "center";
       listX = switch (align == null ? "center" : align.toLowerCase()) {
@@ -1479,14 +1481,14 @@ public class MenuRenderer {
 
   private String normalizedRenderRole(MenuItemSpec itemSpec) {
     if (itemSpec == null || itemSpec.extras() == null) return null;
-    String raw = firstNonBlank(itemSpec.extras().get("renderAs"), itemSpec.extras().get("role"));
+    String raw = TextValues.firstNonBlank(itemSpec.extras().get("renderAs"), itemSpec.extras().get("role"));
     if (raw == null) return null;
     return raw.trim().toLowerCase();
   }
 
   private int resolveItemRowSpan(MenuItemSpec itemSpec) {
     if (itemSpec == null || itemSpec.extras() == null) return 1;
-    String raw = firstNonBlank(itemSpec.extras().get("rowSpan"), itemSpec.extras().get("rows"));
+    String raw = TextValues.firstNonBlank(itemSpec.extras().get("rowSpan"), itemSpec.extras().get("rows"));
     if (raw == null || raw.isBlank()) return 1;
     try {
       return Math.max(1, Math.min(32, Integer.parseInt(raw.trim())));
@@ -1497,7 +1499,7 @@ public class MenuRenderer {
 
   private String resolveBodyAlign(MenuItemSpec itemSpec, MenuLayoutSpec layout) {
     if (itemSpec != null && itemSpec.extras() != null) {
-      String raw = firstNonBlank(itemSpec.extras().get("bodyAlign"), itemSpec.extras().get("textAlign"));
+      String raw = TextValues.firstNonBlank(itemSpec.extras().get("bodyAlign"), itemSpec.extras().get("textAlign"));
       if (raw != null) {
         String normalized = raw.trim().toLowerCase();
         if ("left".equals(normalized) || "center".equals(normalized) || "right".equals(normalized)) {
@@ -1510,7 +1512,7 @@ public class MenuRenderer {
 
   private String resolveItemTextAlign(MenuItemSpec itemSpec, String defaultAlign) {
     if (itemSpec != null && itemSpec.extras() != null) {
-      String raw = firstNonBlank(itemSpec.extras().get("textAlign"), itemSpec.extras().get("align"));
+      String raw = TextValues.firstNonBlank(itemSpec.extras().get("textAlign"), itemSpec.extras().get("align"));
       if (raw != null) {
         String normalized = raw.trim().toLowerCase();
         if ("left".equals(normalized) || "center".equals(normalized) || "right".equals(normalized)) {
@@ -1688,16 +1690,16 @@ public class MenuRenderer {
       double y = itemRect.y() + resolveCoordinate(itemSpec.slotPreviewY(), itemRect.h());
       double w = resolveSize(itemSpec.slotPreviewWidth(), itemRect.w());
       double h = resolveSize(itemSpec.slotPreviewHeight(), itemRect.h());
-      w = clamp(w, 8, Math.max(8, itemRect.w()));
-      h = clamp(h, 8, Math.max(8, itemRect.h()));
-      x = clamp(x, itemRect.x(), itemRect.x() + Math.max(0, itemRect.w() - w));
-      y = clamp(y, itemRect.y(), itemRect.y() + Math.max(0, itemRect.h() - h));
+      w = Scalars.clampFinite(w, 8, Math.max(8, itemRect.w()));
+      h = Scalars.clampFinite(h, 8, Math.max(8, itemRect.h()));
+      x = Scalars.clampFinite(x, itemRect.x(), itemRect.x() + Math.max(0, itemRect.w() - w));
+      y = Scalars.clampFinite(y, itemRect.y(), itemRect.y() + Math.max(0, itemRect.h() - h));
       return new Rect(x, y, w, h);
     }
 
     double margin = 6;
-    double h = clamp(itemRect.h() - margin * 2, 14, Math.max(14, itemRect.h() - margin * 2));
-    double w = clamp(Math.min(itemRect.w() * 0.34, h * 1.6), 24, Math.max(24, itemRect.w() - margin * 2));
+    double h = Scalars.clampFinite(itemRect.h() - margin * 2, 14, Math.max(14, itemRect.h() - margin * 2));
+    double w = Scalars.clampFinite(Math.min(itemRect.w() * 0.34, h * 1.6), 24, Math.max(24, itemRect.w() - margin * 2));
     double x = itemRect.x() + itemRect.w() - w - margin;
     double y = itemRect.y() + (itemRect.h() - h) / 2.0;
     return new Rect(x, y, w, h);
@@ -1706,14 +1708,14 @@ public class MenuRenderer {
   private String resolveButtonAssetPath(MenuItemSpec item, MenuStyleSpec style, boolean selected, boolean enabled) {
     String path = null;
     if (!enabled) {
-      path = firstNonBlank(
+      path = TextValues.firstNonBlank(
           item != null ? item.buttonDisabledAssetPath() : null,
           item != null ? item.buttonAssetPath() : null,
           style != null ? style.buttonDisabledAssetPath() : null,
           style != null ? style.buttonAssetPath() : null
       );
     } else if (selected) {
-      path = firstNonBlank(
+      path = TextValues.firstNonBlank(
           item != null ? item.buttonSelectedAssetPath() : null,
           style != null ? style.buttonSelectedAssetPath() : null,
           style != null ? style.buttonHoverAssetPath() : null,
@@ -1721,7 +1723,7 @@ public class MenuRenderer {
           style != null ? style.buttonAssetPath() : null
       );
     } else {
-      path = firstNonBlank(
+      path = TextValues.firstNonBlank(
           item != null ? item.buttonAssetPath() : null,
           style != null ? style.buttonAssetPath() : null
       );
@@ -1944,9 +1946,9 @@ public class MenuRenderer {
     double selectorH = selectorHRaw == null
         ? trackRect.h() * 0.8769
         : (selectorHRaw <= 1.0 ? trackRect.h() * selectorHRaw : selectorHRaw);
-    selectorW = clamp(selectorW, 10.0, Math.max(10.0, trackRect.w()));
-    selectorH = clamp(selectorH, 10.0, Math.max(10.0, trackRect.h() * 1.4));
-    double t = clamp01(progress01);
+    selectorW = Scalars.clampFinite(selectorW, 10.0, Math.max(10.0, trackRect.w()));
+    selectorH = Scalars.clampFinite(selectorH, 10.0, Math.max(10.0, trackRect.h() * 1.4));
+    double t = Scalars.clamp01(progress01);
     double x = trackRect.x() + t * Math.max(0.0, trackRect.w() - selectorW);
     double y = trackRect.y() + (trackRect.h() - selectorH) / 2.0;
     return new Rect(x, y, selectorW, selectorH);
@@ -1962,10 +1964,10 @@ public class MenuRenderer {
     double y = itemRect.y() + resolveCoordinate(yVal != null ? yVal : 0.002, itemRect.h());
     double w = resolveSize(wVal != null ? wVal : 0.0928, itemRect.w());
     double h = resolveSize(hVal != null ? hVal : 0.1455, itemRect.h());
-    w = clamp(w, 8, Math.max(8, itemRect.w()));
-    h = clamp(h, 8, Math.max(8, itemRect.h()));
-    x = clamp(x, itemRect.x(), itemRect.x() + Math.max(0.0, itemRect.w() - w));
-    y = clamp(y, itemRect.y(), itemRect.y() + Math.max(0.0, itemRect.h() - h));
+    w = Scalars.clampFinite(w, 8, Math.max(8, itemRect.w()));
+    h = Scalars.clampFinite(h, 8, Math.max(8, itemRect.h()));
+    x = Scalars.clampFinite(x, itemRect.x(), itemRect.x() + Math.max(0.0, itemRect.w() - w));
+    y = Scalars.clampFinite(y, itemRect.y(), itemRect.y() + Math.max(0.0, itemRect.h() - h));
     return new Rect(x, y, w, h);
   }
 
@@ -1987,41 +1989,41 @@ public class MenuRenderer {
     double y = resolveCoordinate(yVal != null ? yVal : defaultY, viewportH);
     double w = resolveSize(wVal != null ? wVal : defaultW, viewportW);
     double h = resolveSize(hVal != null ? hVal : defaultH, viewportH);
-    w = clamp(w, 8, Math.max(8, viewportW));
-    h = clamp(h, 8, Math.max(8, viewportH));
-    x = clamp(x, 0, Math.max(0, viewportW - w));
-    y = clamp(y, 0, Math.max(0, viewportH - h));
+    w = Scalars.clampFinite(w, 8, Math.max(8, viewportW));
+    h = Scalars.clampFinite(h, 8, Math.max(8, viewportH));
+    x = Scalars.clampFinite(x, 0, Math.max(0, viewportW - w));
+    y = Scalars.clampFinite(y, 0, Math.max(0, viewportH - h));
     return new Rect(x, y, w, h);
   }
 
   private String resolveLoadCycleLeftAsset(MenuItemSpec itemSpec, boolean active) {
     return active
-        ? firstNonBlank(extra(itemSpec, "cycleLeftActiveAsset"), LOAD_CYCLE_LEFT_ACTIVE_ASSET)
-        : firstNonBlank(extra(itemSpec, "cycleLeftInactiveAsset"), LOAD_CYCLE_LEFT_INACTIVE_ASSET);
+        ? TextValues.firstNonBlank(extra(itemSpec, "cycleLeftActiveAsset"), LOAD_CYCLE_LEFT_ACTIVE_ASSET)
+        : TextValues.firstNonBlank(extra(itemSpec, "cycleLeftInactiveAsset"), LOAD_CYCLE_LEFT_INACTIVE_ASSET);
   }
 
   private String resolveLoadCycleRightAsset(MenuItemSpec itemSpec, boolean active) {
     return active
-        ? firstNonBlank(extra(itemSpec, "cycleRightActiveAsset"), LOAD_CYCLE_RIGHT_ACTIVE_ASSET)
-        : firstNonBlank(extra(itemSpec, "cycleRightInactiveAsset"), LOAD_CYCLE_RIGHT_INACTIVE_ASSET);
+        ? TextValues.firstNonBlank(extra(itemSpec, "cycleRightActiveAsset"), LOAD_CYCLE_RIGHT_ACTIVE_ASSET)
+        : TextValues.firstNonBlank(extra(itemSpec, "cycleRightInactiveAsset"), LOAD_CYCLE_RIGHT_INACTIVE_ASSET);
   }
 
   private String resolveLoadPageTrackAsset(MenuItemSpec itemSpec) {
-    return firstNonBlank(extra(itemSpec, "pageTrackAsset"), LOAD_PAGE_TRACK_ASSET);
+    return TextValues.firstNonBlank(extra(itemSpec, "pageTrackAsset"), LOAD_PAGE_TRACK_ASSET);
   }
 
   private String resolveLoadPageSelectorAsset(MenuItemSpec itemSpec) {
-    return firstNonBlank(extra(itemSpec, "pageSelectorAsset"), LOAD_PAGE_SELECTOR_ASSET);
+    return TextValues.firstNonBlank(extra(itemSpec, "pageSelectorAsset"), LOAD_PAGE_SELECTOR_ASSET);
   }
 
   private String resolveLoadFavoritesButtonAsset(MenuItemSpec itemSpec, boolean active) {
     return active
-        ? firstNonBlank(extra(itemSpec, "favoritesButtonActiveAsset"), LOAD_FAVORITES_BUTTON_ACTIVE_ASSET)
-        : firstNonBlank(extra(itemSpec, "favoritesButtonInactiveAsset"), LOAD_FAVORITES_BUTTON_INACTIVE_ASSET);
+        ? TextValues.firstNonBlank(extra(itemSpec, "favoritesButtonActiveAsset"), LOAD_FAVORITES_BUTTON_ACTIVE_ASSET)
+        : TextValues.firstNonBlank(extra(itemSpec, "favoritesButtonInactiveAsset"), LOAD_FAVORITES_BUTTON_INACTIVE_ASSET);
   }
 
   private String resolveLoadSlotFavoriteIconAsset(MenuItemSpec itemSpec) {
-    return firstNonBlank(extra(itemSpec, "slotFavoriteAsset"), LOAD_SLOT_FAVORITE_ICON_ASSET);
+    return TextValues.firstNonBlank(extra(itemSpec, "slotFavoriteAsset"), LOAD_SLOT_FAVORITE_ICON_ASSET);
   }
 
   private String extra(MenuItemSpec itemSpec, String key) {
@@ -2117,7 +2119,7 @@ public class MenuRenderer {
         gc.setFill(theme.usesWhiteSubmenus() ? Color.gray(.32)
             : theme.usesPaperMenus() ? Color.web("#544b44") : Color.rgb(205, 212, 225, 0.85));
         gc.setFont(theme.getHintFont());
-        String txt = firstNonBlank(
+        String txt = TextValues.firstNonBlank(
             extra(itemSpec, "slotPreviewFallbackText"),
             extra(itemSpec, "previewFallbackText"),
             fallbackText
@@ -2142,7 +2144,7 @@ public class MenuRenderer {
 
   private String resolveSlotPreviewFitMode(MenuItemSpec itemSpec) {
     if (itemSpec == null || itemSpec.extras() == null) return "cover";
-    String raw = firstNonBlank(itemSpec.extras().get("slotPreviewFit"), itemSpec.extras().get("previewFit"));
+    String raw = TextValues.firstNonBlank(itemSpec.extras().get("slotPreviewFit"), itemSpec.extras().get("previewFit"));
     if (raw == null || raw.isBlank()) return "cover";
     String normalized = raw.trim().toLowerCase();
     if ("contain".equals(normalized) || "fit".equals(normalized)) return "contain";
@@ -2276,9 +2278,9 @@ public class MenuRenderer {
     double sliderY = sliderYRaw != null ? resolveCoordinate(sliderYRaw, h) : defaultSliderY;
     double sliderW = sliderWRaw != null ? resolveSize(sliderWRaw, w) : defaultSliderW;
 
-    sliderW = clamp(sliderW, 12, Math.max(12, w));
-    sliderX = clamp(sliderX, 0, Math.max(0, w - sliderW));
-    sliderY = clamp(sliderY, 0, Math.max(0, h - 1));
+    sliderW = Scalars.clampFinite(sliderW, 12, Math.max(12, w));
+    sliderX = Scalars.clampFinite(sliderX, 0, Math.max(0, w - sliderW));
+    sliderY = Scalars.clampFinite(sliderY, 0, Math.max(0, h - 1));
     return new double[]{sliderX, sliderY, sliderW};
   }
 
@@ -2320,20 +2322,20 @@ public class MenuRenderer {
   }
 
   private void drawSlider(double x, double y, double w, double value01, boolean highlight, MenuItemSpec item) {
-    double fill = clamp01(value01);
+    double fill = Scalars.clamp01(value01);
     Double sliderTrackHeight = parseExtraDouble(item, "sliderTrackHeight");
     boolean showFill = parseItemExtraBoolean(item, "sliderShowFill", true);
 
-    String trackAssetPath = firstNonBlank(
+    String trackAssetPath = TextValues.firstNonBlank(
         extra(item, "sliderTrackAsset"),
         extra(item, "sliderBaseAsset")
     );
-    String fillAssetPath = firstNonBlank(
+    String fillAssetPath = TextValues.firstNonBlank(
         highlight ? extra(item, "sliderFillActiveAsset") : null,
         !highlight ? extra(item, "sliderFillInactiveAsset") : null,
         extra(item, "sliderFillAsset")
     );
-    String knobAssetPath = firstNonBlank(
+    String knobAssetPath = TextValues.firstNonBlank(
         highlight ? extra(item, "sliderKnobActiveAsset") : null,
         !highlight ? extra(item, "sliderKnobInactiveAsset") : null,
         extra(item, "sliderKnobAsset"),
@@ -2399,7 +2401,7 @@ public class MenuRenderer {
 
   private void drawSettingsSliderReset(MenuItemSpec item, boolean highlight, Rect rect) {
     if (item == null || rect == null) return;
-    String resetAssetPath = firstNonBlank(
+    String resetAssetPath = TextValues.firstNonBlank(
         highlight ? extra(item, "sliderResetActiveAsset") : null,
         !highlight ? extra(item, "sliderResetInactiveAsset") : null,
         extra(item, "sliderResetAsset"),
@@ -2427,7 +2429,7 @@ public class MenuRenderer {
       double canvasH
   ) {
     if (item == null) return null;
-    String resetAssetPath = firstNonBlank(
+    String resetAssetPath = TextValues.firstNonBlank(
         highlight ? extra(item, "sliderResetActiveAsset") : null,
         !highlight ? extra(item, "sliderResetInactiveAsset") : null,
         extra(item, "sliderResetAsset"),
@@ -2444,7 +2446,7 @@ public class MenuRenderer {
     }
 
     Image resetImage = loadImage(resetAssetPath);
-    Image trackImage = loadImage(firstNonBlank(extra(item, "sliderTrackAsset"), extra(item, "sliderBaseAsset")));
+    Image trackImage = loadImage(TextValues.firstNonBlank(extra(item, "sliderTrackAsset"), extra(item, "sliderBaseAsset")));
     Double sliderTrackHeight = parseExtraDouble(item, "sliderTrackHeight");
     double trackH = sliderTrackHeight != null
         ? Math.max(2.0, sliderTrackHeight)
@@ -2467,14 +2469,14 @@ public class MenuRenderer {
     double defaultY = sliderY + (trackH - resetH) * 0.5;
     double x = resetXRaw != null ? resolveCoordinate(resetXRaw, canvasW) : defaultX;
     double y = resetYRaw != null ? resolveCoordinate(resetYRaw, canvasH) : defaultY;
-    x = clamp(x, 0, Math.max(0, canvasW - resetW));
-    y = clamp(y, 0, Math.max(0, canvasH - resetH));
+    x = Scalars.clampFinite(x, 0, Math.max(0, canvasW - resetW));
+    y = Scalars.clampFinite(y, 0, Math.max(0, canvasH - resetH));
     return new Rect(x, y, resetW, resetH);
   }
 
   private void drawSettingsToggle(MenuItemSpec item, boolean enabled, boolean highlight, Rect rect) {
     if (item == null || rect == null) return;
-    String assetPath = firstNonBlank(
+    String assetPath = TextValues.firstNonBlank(
         enabled ? extra(item, "toggleCheckedAsset") : null,
         !enabled ? extra(item, "toggleUncheckedAsset") : null,
         enabled ? extra(item, "toggleUncheckedAsset") : null
@@ -2531,7 +2533,7 @@ public class MenuRenderer {
       return null;
     }
 
-    Image toggleImage = loadImage(firstNonBlank(checkedAsset, uncheckedAsset));
+    Image toggleImage = loadImage(TextValues.firstNonBlank(checkedAsset, uncheckedAsset));
     double toggleW = toggleWidthRaw != null
         ? Math.max(2.0, resolveSize(toggleWidthRaw, canvasW))
         : (toggleImage != null && !toggleImage.isError() && toggleImage.getWidth() > 0 ? toggleImage.getWidth() : 26.0);
@@ -2542,33 +2544,22 @@ public class MenuRenderer {
     double defaultY = rowRect.y() + Math.max(0.0, (rowRect.h() - toggleH) * 0.5);
     double x = toggleXRaw != null ? resolveCoordinate(toggleXRaw, canvasW) : defaultX;
     double y = toggleYRaw != null ? resolveCoordinate(toggleYRaw, canvasH) : defaultY;
-    x = clamp(x, 0, Math.max(0, canvasW - toggleW));
-    y = clamp(y, 0, Math.max(0, canvasH - toggleH));
+    x = Scalars.clampFinite(x, 0, Math.max(0, canvasW - toggleW));
+    y = Scalars.clampFinite(y, 0, Math.max(0, canvasH - toggleH));
     return new Rect(x, y, toggleW, toggleH);
-  }
-
-  private double clamp01(double v) {
-    return v < 0 ? 0 : (v > 1 ? 1 : v);
-  }
-
-  private static double clamp(double v, double min, double max) {
-    if (Double.isNaN(v) || Double.isInfinite(v)) return min;
-    if (v < min) return min;
-    if (v > max) return max;
-    return v;
   }
 
   private String withPrefix(String label, MenuStyleSpec style, boolean selected, boolean enabled) {
     String base = label == null ? "" : label;
     String prefix;
     if (!enabled) {
-      prefix = firstNonBlank(style != null ? style.itemDisabledPrefix() : null,
+      prefix = TextValues.firstNonBlank(style != null ? style.itemDisabledPrefix() : null,
           style != null ? style.itemPrefix() : null,
           theme.getItemPrefix());
     } else if (selected) {
-      prefix = firstNonBlank(style != null ? style.itemSelectedPrefix() : null, theme.getItemSelectedPrefix());
+      prefix = TextValues.firstNonBlank(style != null ? style.itemSelectedPrefix() : null, theme.getItemSelectedPrefix());
     } else {
-      prefix = firstNonBlank(style != null ? style.itemPrefix() : null, theme.getItemPrefix());
+      prefix = TextValues.firstNonBlank(style != null ? style.itemPrefix() : null, theme.getItemPrefix());
     }
     if (theme.usesPaperMenus() && selected && prefix != null && ">".equals(prefix.trim())) return base;
     return (prefix == null ? "" : prefix) + base;
@@ -2593,14 +2584,14 @@ public class MenuRenderer {
 
   private Font resolveItemFont(MenuStyleSpec style, MenuItemSpec item) {
     if (style == null && item == null) return scaledFont(theme.getItemFont());
-    String family = theme.interfaceFontFamily(firstNonBlank(
+    String family = theme.interfaceFontFamily(TextValues.firstNonBlank(
         item != null ? item.fontFamily() : null,
         style != null ? style.itemFontFamily() : null,
         theme.getItemFont().getFamily()));
     double size = (item != null && item.fontSize() != null ? item.fontSize()
         : style != null && style.itemFontSize() != null ? style.itemFontSize()
         : theme.getItemFont().getSize()) * activeUiFontScale;
-    String weightRaw = firstNonBlank(
+    String weightRaw = TextValues.firstNonBlank(
         item != null ? item.fontWeight() : null,
         style != null ? style.itemFontWeight() : null);
     if (weightRaw == null || weightRaw.isBlank()) {
@@ -2612,7 +2603,7 @@ public class MenuRenderer {
 
   private Font resolveTitleFont(MenuStyleSpec style) {
     if (style == null) return scaledFont(theme.getTitleFont());
-    String family = theme.interfaceFontFamily(firstNonBlank(style.titleFontFamily(), theme.getTitleFont().getFamily()));
+    String family = theme.interfaceFontFamily(TextValues.firstNonBlank(style.titleFontFamily(), theme.getTitleFont().getFamily()));
     double size = (style.titleFontSize() != null ? style.titleFontSize() : theme.getTitleFont().getSize())
         * activeUiFontScale;
     FontWeight weight = parseFontWeight(style.titleFontWeight(), FontWeight.BOLD);
@@ -2623,17 +2614,17 @@ public class MenuRenderer {
     Font titleFont = resolveTitleFont(style);
     Font hintFont = resolveHintFont(style);
     String family = theme.interfaceFontFamily(
-        style != null ? firstNonBlank(style.titleFontFamily(), hintFont.getFamily(), titleFont.getFamily()) : hintFont.getFamily());
+        style != null ? TextValues.firstNonBlank(style.titleFontFamily(), hintFont.getFamily(), titleFont.getFamily()) : hintFont.getFamily());
     double size = Math.max(14.0, Math.min(titleFont.getSize() * 0.55, hintFont.getSize() * 1.35));
     FontWeight weight = style != null
-        ? parseFontWeight(firstNonBlank(style.titleFontWeight(), style.hintsFontWeight()), FontWeight.NORMAL)
+        ? parseFontWeight(TextValues.firstNonBlank(style.titleFontWeight(), style.hintsFontWeight()), FontWeight.NORMAL)
         : FontWeight.NORMAL;
     return ProjectFontResolver.resolve(projectRoot, family, weight, size, hintFont.getFamily());
   }
 
   private Font resolveHintFont(MenuStyleSpec style) {
     if (style == null) return scaledFont(theme.getHintFont());
-    String family = theme.interfaceFontFamily(firstNonBlank(style.hintsFontFamily(), theme.getHintFont().getFamily()));
+    String family = theme.interfaceFontFamily(TextValues.firstNonBlank(style.hintsFontFamily(), theme.getHintFont().getFamily()));
     double size = (style.hintsFontSize() != null ? style.hintsFontSize() : theme.getHintFont().getSize())
         * activeUiFontScale;
     FontWeight weight = parseFontWeight(style.hintsFontWeight(), FontWeight.NORMAL);
@@ -2693,14 +2684,6 @@ public class MenuRenderer {
             // reason: non-critical operation; exception swallowed to prevent crash propagation
     }
     return def;
-  }
-
-  private String firstNonBlank(String... values) {
-    if (values == null) return null;
-    for (String v : values) {
-      if (v != null && !v.isBlank()) return v;
-    }
-    return null;
   }
 
   private double resolve(double v, double total) {

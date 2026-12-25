@@ -1,5 +1,6 @@
 package com.jvn.editor.ui;
 
+import com.jvn.core.text.TextValues;
 import com.jvn.editor.ui.AssetAutoLabelService.AssetKind;
 import com.jvn.editor.ui.AssetAutoLabelService.LabelStatus;
 import java.io.IOException;
@@ -51,7 +52,7 @@ final class AssetLabelRegistry {
           properties.getProperty(prefix + "owner", ""),
           properties.getProperty(prefix + "label", ""),
           LabelStatus.parse(properties.getProperty(prefix + "status")),
-          parseDouble(properties.getProperty(prefix + "confidence"), 1.0),
+          TextValues.parseFiniteDouble(properties.getProperty(prefix + "confidence"), 1.0),
           properties.getProperty(prefix + "reason", ""),
           properties.getProperty(prefix + "updated", "")));
     }
@@ -101,15 +102,6 @@ final class AssetLabelRegistry {
       return Optional.of(new String(Base64.getUrlDecoder().decode(encoded), StandardCharsets.UTF_8));
     } catch (IllegalArgumentException ignored) {
       return Optional.empty();
-    }
-  }
-
-  private static double parseDouble(String value, double fallback) {
-    try {
-      double parsed = Double.parseDouble(value);
-      return Double.isFinite(parsed) ? parsed : fallback;
-    } catch (RuntimeException ignored) {
-      return fallback;
     }
   }
 

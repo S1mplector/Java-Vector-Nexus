@@ -18,6 +18,7 @@ import java.util.stream.Collectors;
 
 import com.jvn.core.animation.Easing;
 import com.jvn.core.animation.EasingSpec;
+import com.jvn.core.math.Scalars;
 import com.jvn.editor.ui.CssIcon;
 
 import javafx.animation.AnimationTimer;
@@ -1263,7 +1264,7 @@ public class TimelinePanel extends VBox {
 
         String label = formatTime(project.getPlayheadMs());
         double badgeWidth = Math.max(48.0, label.length() * 6.4 + 16.0);
-        double badgeX = clamp(x - badgeWidth / 2.0, LABEL_WIDTH + 4.0, width - badgeWidth - 4.0);
+        double badgeX = Scalars.clampPreferMin(x - badgeWidth / 2.0, LABEL_WIDTH + 4.0, width - badgeWidth - 4.0);
         gc.setFill(Color.web("#2d141d", 0.94));
         gc.fillRoundRect(badgeX, 4, badgeWidth, 18, 6, 6);
         gc.setStroke(Color.web("#f38ba8", 0.55));
@@ -1289,12 +1290,12 @@ public class TimelinePanel extends VBox {
         text = abbreviate(text, Math.max(18, (int) ((width - 28.0) / 6.2)));
         double boxWidth = Math.min(width - 16.0, Math.max(92.0, text.length() * 6.2 + 18.0));
         double boxHeight = 22.0;
-        double boxX = clamp(hoverX + 12.0, LABEL_WIDTH + 6.0, width - boxWidth - 8.0);
+        double boxX = Scalars.clampPreferMin(hoverX + 12.0, LABEL_WIDTH + 6.0, width - boxWidth - 8.0);
         double boxY = hoverY + 14.0;
         if (boxY + boxHeight > height - 8.0) {
             boxY = hoverY - boxHeight - 10.0;
         }
-        boxY = clamp(boxY, HEADER_HEIGHT + 4.0, Math.max(HEADER_HEIGHT + 4.0, height - boxHeight - 6.0));
+        boxY = Scalars.clampPreferMin(boxY, HEADER_HEIGHT + 4.0, Math.max(HEADER_HEIGHT + 4.0, height - boxHeight - 6.0));
 
         gc.setFill(Color.web("#111820", 0.94));
         gc.fillRoundRect(boxX, boxY, boxWidth, boxHeight, 6, 6);
@@ -2581,11 +2582,6 @@ public class TimelinePanel extends VBox {
         if (value == null) return "";
         if (maxChars <= 3) return value.length() <= maxChars ? value : value.substring(0, Math.max(0, maxChars));
         return value.length() <= maxChars ? value : value.substring(0, maxChars - 3) + "...";
-    }
-
-    private static double clamp(double value, double min, double max) {
-        if (max < min) return min;
-        return Math.max(min, Math.min(max, value));
     }
 
     private void notifyEdited() {

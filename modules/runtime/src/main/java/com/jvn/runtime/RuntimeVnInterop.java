@@ -17,6 +17,7 @@ import com.jvn.core.assets.AssetType;
 import com.jvn.core.audio.AudioFacade;
 import com.jvn.core.engine.Engine;
 import com.jvn.core.graphics.Camera2D;
+import com.jvn.core.math.Scalars;
 import com.jvn.core.menu.LoadMenuScene;
 import com.jvn.core.menu.MainMenuScene;
 import com.jvn.core.menu.SaveMenuScene;
@@ -128,7 +129,7 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
         AudioFacade audio = vn.getAudioFacade();
         if (audio == null) return;
 
-        float vol = (float) clamp01(volume);
+        float vol = (float) Scalars.clamp01(volume);
         String normalized = channel == null ? "sound" : channel.trim().toLowerCase();
         switch (normalized) {
           case "music":
@@ -269,12 +270,6 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
   private Camera2D activeCamera() {
     JesScene2D jes = topJesScene();
     return jes == null ? null : jes.getCamera();
-  }
-
-  private static double clamp01(double value) {
-    if (value < 0.0) return 0.0;
-    if (value > 1.0) return 1.0;
-    return value;
   }
 
   private void applyJesSceneEventCue(JesScene2D scene, String type, Map<String, String> payload) {

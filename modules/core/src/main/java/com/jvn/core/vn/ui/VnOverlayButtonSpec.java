@@ -1,5 +1,7 @@
 package com.jvn.core.vn.ui;
 
+import com.jvn.core.math.Scalars;
+
 public record VnOverlayButtonSpec(
     String id,
     String screenId,
@@ -20,10 +22,10 @@ public record VnOverlayButtonSpec(
     action = normalize(action, "noop");
     target = normalize(target, "");
     coordinateSpace = normalizeCoordinateSpace(coordinateSpace);
-    x = clamp01(sane(x, 0.0));
-    y = clamp01(sane(y, 0.0));
-    width = clamp(sane(width, 0.25), 0.01, 1.0);
-    height = clamp(sane(height, 0.18), 0.01, 1.0);
+    x = Scalars.clamp01(sane(x, 0.0));
+    y = Scalars.clamp01(sane(y, 0.0));
+    width = Scalars.clamp(sane(width, 0.25), 0.01, 1.0);
+    height = Scalars.clamp(sane(height, 0.18), 0.01, 1.0);
   }
 
   public boolean viewportSpace() {
@@ -46,15 +48,5 @@ public record VnOverlayButtonSpec(
 
   private static double sane(double value, double fallback) {
     return Double.isFinite(value) ? value : fallback;
-  }
-
-  private static double clamp01(double value) {
-    return clamp(value, 0.0, 1.0);
-  }
-
-  private static double clamp(double value, double min, double max) {
-    if (value < min) return min;
-    if (value > max) return max;
-    return value;
   }
 }
