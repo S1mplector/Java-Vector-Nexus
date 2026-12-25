@@ -1,5 +1,6 @@
 package com.jvn.editor.vcs;
 
+import com.jvn.editor.ui.EditorFiles;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
@@ -925,7 +926,7 @@ public class GitVcsService {
       updated = normalized + managed + "\n";
     }
 
-    Files.writeString(file, updated, StandardCharsets.UTF_8);
+    EditorFiles.write(file, updated);
   }
 
   private String normalizeEol(String value) {

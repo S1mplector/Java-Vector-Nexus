@@ -1,8 +1,8 @@
 package com.jvn.editor.runtime;
 
+import com.jvn.editor.ui.EditorFiles;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
@@ -57,9 +57,7 @@ public final class RuntimeGradleOptionsStore {
     properties.setProperty(
         KEY_SHARED_DEPENDENCY_CACHE, Boolean.toString(options.sharedDependencyCache()));
     properties.setProperty(KEY_MAX_WORKERS, Integer.toString(options.maxWorkers()));
-    try (OutputStream output = Files.newOutputStream(optionsFile)) {
-      properties.store(output, "JVN Runtime Gradle Launch Options");
-    }
+    EditorFiles.storeProperties(optionsFile, properties, "JVN Runtime Gradle Launch Options");
   }
 
   public Path optionsFile() {

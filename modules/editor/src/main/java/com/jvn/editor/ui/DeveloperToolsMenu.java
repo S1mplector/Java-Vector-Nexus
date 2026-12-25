@@ -289,9 +289,7 @@ public final class DeveloperToolsMenu {
     Path file = settingsFile();
     try {
       ensureSettingsFile(file);
-      try (var out = Files.newOutputStream(file)) {
-        props.store(out, "JVN Developer Tools");
-      }
+      EditorFiles.storeProperties(file, props, "JVN Developer Tools");
     } catch (IOException ignored) {
     }
   }

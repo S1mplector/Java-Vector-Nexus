@@ -2101,7 +2101,8 @@ public class GameBuildPublisherView extends BorderPane {
       if (!lines.isEmpty() && !lines.get(lines.size() - 1).isBlank()) lines.add("");
       lines.add(prefix + value);
     }
-    Files.write(config.toPath(), lines);
+    String text = lines.isEmpty() ? "" : String.join(System.lineSeparator(), lines) + System.lineSeparator();
+    EditorFiles.write(config.toPath(), text);
   }
 
   private String currentGameIcon() {

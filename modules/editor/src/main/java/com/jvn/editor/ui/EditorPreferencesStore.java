@@ -3,7 +3,6 @@ package com.jvn.editor.ui;
 import com.jvn.core.text.TextValues;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
@@ -74,9 +73,7 @@ public final class EditorPreferencesStore {
     Path parent = preferencesFile.getParent();
     if (parent != null) Files.createDirectories(parent);
     Properties props = toProperties(preferences);
-    try (OutputStream out = Files.newOutputStream(preferencesFile)) {
-      props.store(out, "JVN Editor Preferences");
-    }
+    EditorFiles.storeProperties(preferencesFile, props, "JVN Editor Preferences");
   }
 
   static Path defaultPreferencesPath() {
