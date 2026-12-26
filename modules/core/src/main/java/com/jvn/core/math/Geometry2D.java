@@ -57,29 +57,29 @@ public final class Geometry2D {
     return intersects(capsule, circle);
   }
 
-  /**
-   * Returns whether a capsule and a rectangle overlap or touch; {@code false} if either is {@code null}. The
-   * rectangle's corners are treated as square after adding the radius, so a capsule just outside a corner can
-   * count as touching.
-   */
+  /** Returns whether a capsule and a rectangle overlap or touch; {@code false} if either is {@code null}. */
   public static boolean intersects(Capsule2 capsule, Rect rect) {
     if (capsule == null || rect == null) return false;
     double radius = Double.isFinite(capsule.r) ? Math.max(0.0, capsule.r) : 0.0;
-    double left = rect.left() - radius;
-    double top = rect.top() - radius;
-    double right = rect.right() + radius;
-    double bottom = rect.bottom() + radius;
-    return segmentIntersectsAabb(
-            capsule.x1, capsule.y1, capsule.x2, capsule.y2,
-            left, top, right, bottom)
-        || rect.contains(capsule.x1, capsule.y1)
-        || rect.contains(capsule.x2, capsule.y2);
+    double left = rect.left();
+    double top = rect.top();
+    double right = rect.right();
+    double bottom = rect.bottom();
+    // Unless they cross, the nearest points include an end of the segment or a corner of the rectangle.
+    return segmentIntersectsAabb(capsule.x1, capsule.y1, capsule.x2, capsule.y2, left, top, right, bottom)
+        || intersects(new Circle(capsule.x1, capsule.y1, radius), rect)
+        || intersects(new Circle(capsule.x2, capsule.y2, radius), rect)
+        || cornerWithin(capsule, left, top, radius)
+        || cornerWithin(capsule, right, top, radius)
+        || cornerWithin(capsule, left, bottom, radius)
+        || cornerWithin(capsule, right, bottom, radius);
   }
 
-  /**
-   * Returns whether a rectangle and a capsule overlap or touch, with the same inaccuracy at corners as {@link
-   * #intersects(Capsule2, Rect)}.
-   */
+  private static boolean cornerWithin(Capsule2 capsule, double x, double y, double radius) {
+    return distancePointSegmentSq(x, y, capsule.x1, capsule.y1, capsule.x2, capsule.y2) <= radius * radius;
+  }
+
+  /** Returns whether a rectangle and a capsule overlap or touch; {@code false} if either is {@code null}. */
   public static boolean intersects(Rect rect, Capsule2 capsule) {
     return intersects(capsule, rect);
   }

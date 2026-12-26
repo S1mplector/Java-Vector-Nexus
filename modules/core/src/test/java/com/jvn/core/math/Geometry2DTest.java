@@ -96,4 +96,17 @@ class Geometry2DTest {
     copy[0] = 99;
     assertTrue(square.contains(1, 1));
   }
+
+  @Test
+  void capsuleTouchesARectangleOnlyWithinItsRadius() {
+    Rect rect = new Rect(10, 10, 10, 10);
+    assertFalse(Geometry2D.intersects(new Capsule2(0, 8.1, 8.1, 8.1, 2), rect), "outside the corner");
+    assertTrue(Geometry2D.intersects(new Capsule2(0, 9, 9, 9, 2), rect), "touching the corner");
+    assertTrue(Geometry2D.intersects(new Capsule2(0, 12, 8.1, 12, 2), rect), "touching a side");
+    assertFalse(Geometry2D.intersects(new Capsule2(0, 12, 7.9, 12, 2), rect), "beside a side");
+    assertFalse(Geometry2D.intersects(new Capsule2(6, 13, 13, 6, 0.6), rect), "passing the corner");
+    assertTrue(Geometry2D.intersects(new Capsule2(6, 13, 13, 6, 0.8), rect), "grazing the corner");
+    assertTrue(Geometry2D.intersects(new Capsule2(0, 15, 30, 15, 0), rect), "crossing");
+    assertTrue(Geometry2D.intersects(new Capsule2(14, 14, 16, 16, 1), rect), "inside");
+  }
 }
