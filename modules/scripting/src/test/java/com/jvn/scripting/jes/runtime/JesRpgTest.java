@@ -23,6 +23,51 @@ class JesRpgTest {
     assertEquals(20, scene.getStats("slime").getHp());
   }
 
+  @Test
+  void unequippingKeepsAnItemThatDoesNotFitInTheInventory() throws Exception {
+    JesScene2D scene = scene("""
+        item "sword" { type: "equipment" equipSlot: "weapon" }
+        item "herb" { type: "consumable" }
+        entity "hero" {
+          component Inventory { slots: 1 items: "herb*2" }
+          component Equipment { weapon: "sword" }
+        }
+        """);
+
+    scene.invokeCall("unequipItem", Map.of("user", "hero", "slot", "weapon"));
+
+    assertEquals("sword", scene.getEquipment("hero").get("weapon"));
+
+    scene.takeItem("hero", "herb", 2);
+    scene.invokeCall("unequipItem", Map.of("user", "hero", "slot", "weapon"));
+
+    assertNull(scene.getEquipment("hero").get("weapon"));
+    assertEquals(1, scene.getInventory("hero").getCount("sword"));
+  }
+
+  @Test
+  void swappingEquipmentKeepsBothItemsWhenTheOldOneDoesNotFitInTheInventory() throws Exception {
+    JesScene2D scene = scene("""
+        item "sword" { type: "equipment" equipSlot: "weapon" }
+        item "axe" { type: "equipment" equipSlot: "weapon" }
+        entity "hero" {
+          component Inventory { slots: 1 items: "axe*2" }
+          component Equipment { weapon: "sword" }
+        }
+        """);
+
+    scene.invokeCall("equipItem", Map.of("user", "hero", "slot", "weapon", "itemId", "axe"));
+
+    assertEquals("sword", scene.getEquipment("hero").get("weapon"));
+    assertEquals(2, scene.getInventory("hero").getCount("axe"));
+
+    scene.takeItem("hero", "axe", 1);
+    scene.invokeCall("equipItem", Map.of("user", "hero", "slot", "weapon", "itemId", "axe"));
+
+    assertEquals("axe", scene.getEquipment("hero").get("weapon"));
+    assertEquals(Map.of("sword", 1), scene.getInventory("hero").getItemCounts());
+  }
+
   private static JesScene2D scene(String body) throws Exception {
     return JesLoader.load("scene \"Rpg\" {\n" + body + "}\n");
   }

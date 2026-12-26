@@ -1346,19 +1346,14 @@ public class JesScene2D extends Scene2DBase {
     }
 
     String previous = eq.get(slot);
+    if (previous != null && !previous.isBlank()
+        && !inv.addBounded(previous, 1, getMaxStackForItem(items.get(previous)))) {
+      // The worn item would be lost, so both items stay where they were.
+      inv.add(itemId, 1);
+      return;
+    }
     eq.set(slot, itemId);
     recomputeEquipmentBonuses(user);
-
-    if (previous != null && !previous.isBlank()) {
-      Item prevItem = items.get(previous);
-      int maxStackPrev = getMaxStackForItem(prevItem);
-      Inventory inv2 = inventories.get(user);
-      if (inv2 == null) {
-        inv2 = new Inventory();
-        inventories.put(user, inv2);
-      }
-      inv2.addBounded(previous, 1, maxStackPrev);
-    }
   }
 
   private void handleUnequipItem(Map<String,Object> props) {
@@ -1370,8 +1365,6 @@ public class JesScene2D extends Scene2DBase {
     if (eq == null) return;
     String current = eq.get(slot);
     if (current == null || current.isBlank()) return;
-    eq.set(slot, null);
-    recomputeEquipmentBonuses(user);
 
     Item item = items.get(current);
     int maxStack = getMaxStackForItem(item);
@@ -1380,7 +1373,9 @@ public class JesScene2D extends Scene2DBase {
       inv = new Inventory();
       inventories.put(user, inv);
     }
-    inv.addBounded(current, 1, maxStack);
+    if (!inv.addBounded(current, 1, maxStack)) return; // It stays worn, because it would be lost.
+    eq.set(slot, null);
+    recomputeEquipmentBonuses(user);
   }
 
   private void recomputeEquipmentBonuses(String name) {
