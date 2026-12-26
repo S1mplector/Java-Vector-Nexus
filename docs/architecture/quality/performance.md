@@ -117,6 +117,9 @@ drawing code, or keep their results:
   The save menu also refreshes when the player returns to it.
 - **Measuring text.** `Font.font(...)` returns a new object on each call. `FxTextMetrics` therefore
   keeps its results by the font's name and size, for up to 64 fonts. Don't use fonts as identity keys.
+- **Converting pixels.** When all pixels of an image change on every frame, write premultiplied colors into
+  a `PixelBuffer`, as `VnMaskReveal` does. `PixelWriter.setPixels` with other colors converts each pixel on
+  the JavaFX thread.
 - **Translating text.** `Localization.sourceKey` keeps the keys of the 512 most recently used texts.
 
 ### Layered timeline CPU cost
