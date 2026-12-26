@@ -1415,8 +1415,8 @@ public class JesScene2D extends Scene2DBase {
 
   private void spawnCircle(Map<String,Object> props) {
     Input in = getInput(); if (in == null) return;
-    double x = toNum(props.get("x"), in.getMouseX());
-    double y = toNum(props.get("y"), in.getMouseY());
+    double x = toNum(props.get("x"), toWorldX(in.getMouseX()));
+    double y = toNum(props.get("y"), toWorldY(in.getMouseY()));
     double r = toNum(props.get("r"), 10);
     double mass = toNum(props.get("mass"), 1);
     double rest = toNum(props.get("restitution"), 0.4);
@@ -1788,6 +1788,52 @@ public class JesScene2D extends Scene2DBase {
     }
   }
 
+  private static boolean isInside(double[] point, double width, double height) {
+    return point != null && point[0] >= 0 && point[0] <= width && point[1] >= 0 && point[1] <= height;
+  }
+
+  /**
+   * Finds the point of an entity that is drawn at a position on the screen. This undoes the transforms of
+   * {@link com.jvn.core.scene2d.Scene2DBase#render}, so that a click reaches what the player sees there even
+   * after the camera or the entity has moved, turned or changed its size.
+   *
+   * @return the point in the entity's own coordinates, or {@code null} if the entity is squeezed to nothing
+   */
+  private double[] toEntityPoint(Entity2D e, double screenX, double screenY) {
+    double x = toWorldX(screenX) - e.getX();
+    double y = toWorldY(screenY) - e.getY();
+    com.jvn.core.graphics.Camera2D cam = getCamera();
+    if (cam != null) {
+      x -= cam.getX() * (1.0 - e.getParallaxX());
+      y -= cam.getY() * (1.0 - e.getParallaxY());
+    }
+    double angle = Math.toRadians(e.getRotationDeg());
+    double cos = Math.cos(angle);
+    double sin = Math.sin(angle);
+    double px = (x * cos + y * sin) / e.getScaleX();
+    double py = (y * cos - x * sin) / e.getScaleY();
+    if (e.hasSupplementalTransform()) {
+      double det = e.getMatrixMxx() * e.getMatrixMyy() - e.getMatrixMxy() * e.getMatrixMyx();
+      double dx = px - e.getMatrixTx();
+      double dy = py - e.getMatrixTy();
+      px = (e.getMatrixMyy() * dx - e.getMatrixMxy() * dy) / det;
+      py = (e.getMatrixMxx() * dy - e.getMatrixMyx() * dx) / det;
+    }
+    return Double.isFinite(px) && Double.isFinite(py) ? new double[] {px, py} : null;
+  }
+
+  /** Returns the world position that the camera shows at a horizontal position on the screen. */
+  private double toWorldX(double screenX) {
+    com.jvn.core.graphics.Camera2D cam = getCamera();
+    return cam == null ? screenX : (screenX + cam.getX()) / cam.getZoom();
+  }
+
+  /** Returns the world position that the camera shows at a vertical position on the screen. */
+  private double toWorldY(double screenY) {
+    com.jvn.core.graphics.Camera2D cam = getCamera();
+    return cam == null ? screenY : (screenY + cam.getY()) / cam.getZoom();
+  }
+
   private void handleButtons(Input in) {
     if (buttons.isEmpty() || in == null) return;
     double mx = in.getMouseX();
@@ -1796,11 +1842,8 @@ public class JesScene2D extends Scene2DBase {
     boolean mousePressed = in.wasMousePressed(PRIMARY_MOUSE_BUTTON);
     for (Button2D btn : List.copyOf(buttons)) { // a call may remove a button
       if (btn == null || !btn.isVisible()) continue;
-      double bx = btn.getX();
-      double by = btn.getY();
-      double bw = btn.getWidth();
-      double bh = btn.getHeight();
-      boolean hit = mx >= bx && mx <= bx + bw && my >= by && my <= by + bh;
+      double[] point = toEntityPoint(btn, mx, my);
+      boolean hit = isInside(point, btn.getWidth(), btn.getHeight());
       btn.setHovered(hit);
       btn.setDown(hit && mouseDown);
       if (hit && mousePressed) {
@@ -1823,16 +1866,13 @@ public class JesScene2D extends Scene2DBase {
     boolean mousePressed = in.wasMousePressed(PRIMARY_MOUSE_BUTTON);
     for (Slider2D sl : List.copyOf(sliders)) {
       if (sl == null || !sl.isVisible()) continue;
-      double sx = sl.getX();
-      double sy = sl.getY();
-      double sw = sl.getWidth();
-      double sh = sl.getHeight();
-      boolean hit = mx >= sx && mx <= sx + sw && my >= sy && my <= sy + sh;
+      double[] point = toEntityPoint(sl, mx, my);
+      boolean hit = isInside(point, sl.getWidth(), sl.getHeight());
       if (mousePressed && hit) sl.setDragging(true);
       if (!mouseDown) sl.setDragging(false);
-      if (sl.isDragging() && mouseDown) {
+      if (sl.isDragging() && mouseDown && point != null) {
         double old = sl.getValue();
-        sl.setFromPixel(mx - sx);
+        sl.setFromPixel(point[0]);
         if (Math.abs(sl.getValue() - old) > 1e-6) {
           String call = sl.getCall();
           if (call != null && !call.isBlank()) {
@@ -2164,8 +2204,8 @@ public class JesScene2D extends Scene2DBase {
 
   private void spawnBox(Map<String,Object> props) {
     Input in = getInput(); if (in == null) return;
-    double x = toNum(props.get("x"), in.getMouseX());
-    double y = toNum(props.get("y"), in.getMouseY());
+    double x = toNum(props.get("x"), toWorldX(in.getMouseX()));
+    double y = toNum(props.get("y"), toWorldY(in.getMouseY()));
     double w = toNum(props.get("w"), 40);
     double h = toNum(props.get("h"), 40);
     double mass = toNum(props.get("mass"), 1);

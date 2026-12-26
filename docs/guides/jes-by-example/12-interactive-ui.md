@@ -283,7 +283,7 @@ For a full main menu, save/load surface, or keyboard/controller-first row naviga
 ## Testing Checklist
 
 - Hover every button and verify its label remains readable.
-- Click the edges of each button to confirm its hit area matches the artwork.
+- Click the edges of each button to confirm its hit area matches the artwork. Widgets are clicked where they are drawn, also after the camera or the widget moves, turns or changes size.
 - Drag the slider to both limits and verify the callback reaches `min` and `max`.
 - Confirm repeated button presses respect the intended bounds.
 - Reload the scene and verify the visual defaults agree with the backing state.
