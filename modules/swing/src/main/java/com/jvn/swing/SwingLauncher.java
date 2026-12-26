@@ -106,12 +106,9 @@ public class SwingLauncher {
     });
     frame.setVisible(true);
 
-    final long[] lastNs = { -1L };
+    FrameClock clock = new FrameClock();
     Timer timer = new Timer(16, evt -> {
-      long now = System.nanoTime();
-      if (lastNs[0] < 0) { lastNs[0] = now; return; }
-      long deltaMs = (now - lastNs[0]) / 1_000_000L;
-      lastNs[0] = now;
+      long deltaMs = clock.tick(System.nanoTime());
       if (engine != null) engine.update(deltaMs);
       panel.repaint();
     });
@@ -146,6 +143,30 @@ public class SwingLauncher {
       }
     }
     return Map.copyOf(names);
+  }
+
+  /**
+   * Measures the time between frames in whole milliseconds. What is left over counts towards the next frame, so
+   * that the game doesn't fall behind the clock.
+   */
+  static final class FrameClock {
+    private long measuredUntil;
+    private boolean running;
+
+    /**
+     * Returns the milliseconds since the last call; 0 for the first one.
+     *
+     * @param nowNanos the current {@link System#nanoTime()}
+     */
+    long tick(long nowNanos) {
+      if (!running) {
+        running = true;
+        measuredUntil = nowNanos;
+      }
+      long elapsedMs = (nowNanos - measuredUntil) / 1_000_000L;
+      measuredUntil += elapsedMs * 1_000_000L;
+      return elapsedMs;
+    }
   }
 
   static JDialog createEngineSettings(JFrame owner) {
