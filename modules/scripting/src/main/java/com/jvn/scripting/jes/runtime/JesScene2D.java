@@ -1230,15 +1230,17 @@ public class JesScene2D extends Scene2DBase {
       double nxX = e.getX() + heroVx * dt;
       double nyY = e.getY() + heroVy * dt;
       if (!isBlockedWorld(nxX, e.getY())) {
-        e.setPosition(nxX, e.getY());
+        nx = nxX;
+        ny = e.getY();
         heroVy = 0;
       } else if (!isBlockedWorld(e.getX(), nyY)) {
-        e.setPosition(e.getX(), nyY);
+        nx = e.getX();
+        ny = nyY;
         heroVx = 0;
       } else {
         heroVx = 0; heroVy = 0;
+        return;
       }
-      return;
     }
     e.setPosition(nx, ny);
     checkTriggersAt(nx, ny);
