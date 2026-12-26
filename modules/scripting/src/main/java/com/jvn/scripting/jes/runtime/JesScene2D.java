@@ -2322,7 +2322,8 @@ public class JesScene2D extends Scene2DBase {
         Map<String,Integer> counts = entry.getValue();
         if (counts == null) continue;
         Inventory inv = inventories.computeIfAbsent(entry.getKey(), k -> new Inventory());
-        Integer slots = state.inventorySlots.get(entry.getKey());
+        // A saved state may have no slot counts.
+        Integer slots = state.inventorySlots == null ? null : state.inventorySlots.get(entry.getKey());
         if (slots != null) inv.setSlots(slots);
         inv.getItemCounts().clear();
         inv.getItemCounts().putAll(counts);
