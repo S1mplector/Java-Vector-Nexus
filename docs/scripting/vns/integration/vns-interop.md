@@ -201,7 +201,7 @@ Call a public static Java method via reflection:
 ```vns
 [java com.example.GameHooks#beginEncounter goblin 3]
 [java com.example.Analytics#logEvent chapter_start]
-[java com.jvn.core.util.DebugTools#dumpState]
+[java com.example.DebugTools#dumpState]
 ```
 
 ### Syntax

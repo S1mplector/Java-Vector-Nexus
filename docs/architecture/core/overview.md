@@ -52,7 +52,7 @@ This page is the high-level map. Use the linked docs for deeper implementation d
 
 - **Parser**: `VnScriptParser` — compiles `.vns` text to `VnScenario` with strict diagnostics
 - **Runtime scene**: `VnScene` — drives node progression, character animation, screen effects
-- **Interop**: `DefaultVnInterop` + runtime extension `RuntimeVnInterop` — 14 provider types
+- **Interop**: `DefaultVnInterop` handles the built-in command providers; `RuntimeVnInterop` extends it in the running game
 - **Save/load**: schema-based `VnSaveData`, migration layer, autosave slots, atomic writes
 
 ### 2D Scene Runtime
@@ -61,7 +61,7 @@ This page is the high-level map. Use the linked docs for deeper implementation d
 - **Camera**: `Camera2D` with exponential smoothing, bounds clamping, world↔screen transforms
 - **Physics**: `PhysicsWorld2D` with gravity, broadphase spatial hashing, raycasts, collision/sensor callbacks
 - **JES runtime**: tokenize → parse AST → load to `JesScene2D` with validated components
-- **Timeline actions**: 22 action types for motion, camera, audio, calls, and flow control
+- **Timeline actions**: motion, camera, audio, calls, and flow control; see [JES Timeline Actions](../../scripting/jes/timeline/jes-timeline.md)
 
 ### Menu Framework
 

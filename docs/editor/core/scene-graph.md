@@ -4,11 +4,15 @@ Entity list panel for JES scenes, providing a filterable, type-badged overview o
 
 Source: `modules/editor/src/main/java/com/jvn/editor/ui/SceneGraphView.java`
 
+> [!NOTE]
+> The current editor does not open this panel. The class remains in the source, and this page describes
+> how it behaves when code embeds it.
+
 ---
 
 ## Overview
 
-The Scene Graph View is an embedded panel (typically docked in the left sidebar or integrated into the JES viewport area) that lists every `Entity2D` in the currently loaded `JesScene2D`. It is the primary way to browse, select, and manage entities when editing JES scenes.
+The Scene Graph View is a panel that lists every `Entity2D` in the currently loaded `JesScene2D`.
 
 ---
 
