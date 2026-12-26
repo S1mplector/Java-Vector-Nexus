@@ -287,6 +287,23 @@ public class JesTimelineRuntimeTest {
   }
 
   @Test
+  public void cameraFollowKeepsStillInsideItsDeadZone() throws Exception {
+    JesScene2D js = com.jvn.scripting.jes.JesLoader.load("""
+      scene "Demo" {
+        entity "hero" { component Sprite2D { x: 0 y: 0 w: 1 h: 1 image: "a.png" } }
+        timeline { cameraFollow "hero" { lerp: 1 deadZoneW: 100 deadZoneH: 60 } }
+      }
+      """);
+    Camera2D cam = new Camera2D();
+    js.setCamera(cam);
+    js.update(16);
+    js.find("hero").setPosition(20, 10);
+    js.update(16);
+    assertEquals(0.0, cam.getX(), 1e-6);
+    assertEquals(0.0, cam.getY(), 1e-6);
+  }
+
+  @Test
   public void aLoopInsideALoopRunsEachTime() throws Exception {
     assertEquals(List.of("a", "b", "b", "a", "b", "b", "end"), callsOf("""
       loop 2 { call "a" loop 2 { wait 10 call "b" } } call "end"

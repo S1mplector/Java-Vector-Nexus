@@ -1009,6 +1009,8 @@ public class JesScene2D extends Scene2DBase {
         cameraFollowLerp = toNum(a.props.get("lerp"), cameraFollowLerp);
         cameraOffsetX = toNum(a.props.get("offsetX"), cameraOffsetX);
         cameraOffsetY = toNum(a.props.get("offsetY"), cameraOffsetY);
+        cameraDeadZoneW = toNum(a.props.get("deadZoneW"), cameraDeadZoneW);
+        cameraDeadZoneH = toNum(a.props.get("deadZoneH"), cameraDeadZoneH);
         tlIndex++; tlElapsedMs = 0;
       }
       case "setParallax" -> {
