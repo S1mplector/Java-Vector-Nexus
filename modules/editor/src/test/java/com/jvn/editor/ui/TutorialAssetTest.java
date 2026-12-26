@@ -16,8 +16,8 @@ class TutorialAssetTest {
     var initial = service.scan(root);
     var labeled = initial.assets().stream().filter(a -> a.status() == LabelStatus.LABELED)
         .map(a -> a.relativePath()).toList();
-    // Four SVGs replace the eight ink/wash PNGs. The backdrop is drawn on the canvas.
-    assertEquals(15, labeled.size());
+    assertEquals(16, labeled.size());
+    assertTrue(labeled.contains(com.jvn.fx.menu.MenuTheme.TUTORIAL_GUIDEBOOK));
     for (String id : List.of("new_game", "continue", "settings", "quit")) {
       assertTrue(labeled.contains(com.jvn.fx.menu.MenuTheme.tutorialAeroIcon(id)), id);
     }

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 128" width="160" height="128">
+  <defs>
+    <linearGradient id="cover" x2="0" y2="1">
+      <stop stop-color="#88efff"/><stop offset=".32" stop-color="#168ccf"/>
+      <stop offset=".77" stop-color="#05418a"/><stop offset=".91" stop-color="#168bd4"/><stop offset="1" stop-color="#99ffff"/>
+    </linearGradient>
+    <linearGradient id="paper">
+      <stop stop-color="#93c6eb"/><stop offset=".05" stop-color="#e8faff"/><stop offset=".4" stop-color="#fff"/>
+      <stop offset=".8" stop-color="#e4f5ff"/><stop offset=".96" stop-color="#9cbede"/><stop offset="1" stop-color="#5185b9"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x2=".15" y2="1">
+      <stop stop-color="#ffd74d"/><stop offset=".32" stop-color="#fff9af"/><stop offset=".53" stop-color="#ffa315"/><stop offset="1" stop-color="#e95c09"/>
+    </linearGradient>
+    <radialGradient id="shadow"><stop stop-color="#084e87" stop-opacity=".5"/><stop offset="1" stop-color="#08659f" stop-opacity="0"/></radialGradient>
+    <radialGradient id="light"><stop stop-color="#fff"/><stop offset="1" stop-color="#e4ffff" stop-opacity="0"/></radialGradient>
+    <g id="page">
+      <path d="M80 61 Q60 44 22 50 L13 95 Q58 87 80 106Z" fill="#90b5cf" stroke="#326592" stroke-width="1.6"/>
+      <path d="M78 102 Q56 85 15 92 M78 99 Q56 81 16 88" stroke="#fff" stroke-width="2" fill="none"/>
+      <path d="M80 59 Q60 40 26 44 L17 87 Q56 79 80 98Z" fill="#eaf6ff" stroke="#6097be" stroke-width="1.5"/>
+      <path d="M80 57 Q59 34 32 36 L21 82 Q50 76 80 97Z" fill="url(#paper)" stroke="#4882b5" stroke-width="1.6"/>
+      <path d="M24 79 L34 38 Q57 36 78 57" stroke="white" stroke-width="2" fill="none"/>
+      <path d="M38 49 Q55 49 69 59 M36 56 Q53 56 68 65 M34 63 Q52 62 68 72 M32 70 Q47 69 57 74" fill="none" stroke="#6ca3c9" stroke-width="2.3" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <ellipse cx="80" cy="114" rx="74" ry="12" fill="url(#shadow)"/>
+  <ellipse cx="80" cy="57" rx="79" ry="56" fill="url(#light)"/>
+  <path d="M80 62 Q57 43 18 49 L5 99 Q4 104 10 103 Q49 96 71 110 Q80 119 89 110 Q111 96 150 103 Q156 104 155 99 L142 49 Q103 43 80 62Z" fill="url(#cover)" stroke="#0f4a82" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M19 52 L8 100 Q49 92 72 107 Q80 114 88 107 Q111 92 152 100 L141 52" fill="none" stroke="#8feaff" stroke-width="2"/>
+  <use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#page"/>
+  <use xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="#page" transform="translate(160 0) scale(-1 1)"/>
+  <path d="M109 39 L121 37 L135 112 L127 107 L121 115Z" fill="url(#ribbon)" stroke="#a85c13" stroke-width="1.3" stroke-linejoin="round"/>
+  <path d="M111 41 L122 106" stroke="#fff8ad" stroke-width="1.5"/>
+</svg>

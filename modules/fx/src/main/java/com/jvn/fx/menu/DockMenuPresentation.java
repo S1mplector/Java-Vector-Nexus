@@ -125,8 +125,11 @@ final class DockMenuPresentation implements AutoCloseable {
     if (title == null || title.isBlank()) title = theme.getTitleText();
     if (title == null || title.isBlank()) title = "JVN";
     boolean aero = theme.isTutorialDock() && theme.usesAeroGlass();
+    double titleSize = Math.min(theme.getTitleFontSize() * fontScale, w * .085);
+    // Leave space between the book and subtitle on wide, short windows.
+    if (aero) titleSize = Math.min(titleSize, h * .152);
     Font font = ProjectFontResolver.resolve(root, theme.getDockTitleFontFamily(), aero ? FontWeight.BOLD : FontWeight.NORMAL,
-        Math.min(theme.getTitleFontSize() * fontScale, w * .085), "SansSerif");
+        titleSize, "SansSerif");
     String key = title + "|" + font + "|" + theme.getTitleColor() + "|" + aero;
     if (!key.equals(titleKey)) {
       Text measure = new Text(title); measure.setFont(font);
@@ -149,7 +152,24 @@ final class DockMenuPresentation implements AutoCloseable {
     boolean showVersion = theme.showsEngineVersionOnDock();
     if (showVersion) drawEngineVersion(gc, theme, w, h, fontScale);
     String subtitle = scene.getDisplaySubtitle();
-    if (subtitle != null) {
+    String hint = scene.getDisplayHints();
+    if (aero) {
+      // Earlier tutorial projects left both fields empty. Keep authored text intact.
+      if ("Tutorial".equals(title) && (subtitle == null || subtitle.isBlank()) && (hint == null || hint.isBlank())) {
+        subtitle = MenuTheme.TUTORIAL_SUBTITLE;
+        hint = MenuTheme.TUTORIAL_HINT;
+      }
+      Image book = loadIcon.apply(MenuTheme.TUTORIAL_GUIDEBOOK);
+      if (book != null) {
+        double width = Math.min(w * .165, h * .27);
+        gc.drawImage(book, (w - width) / 2, h * .05, width, width * .8);
+      }
+      if (subtitle != null && !subtitle.isBlank()) {
+        gc.setFont(Font.font("System", FontWeight.MEDIUM, Math.min(18 * fontScale, h * .031)));
+        gc.setFill(Color.web("#194a71"));
+        gc.fillText(subtitle, w / 2, h * .46, w * .85);
+      }
+    } else if (subtitle != null) {
       gc.setFill(theme.getHintColor());
       gc.setFont(Font.font(theme.interfaceFontFamily("SansSerif"), Math.min(18, w * .015) * fontScale));
       gc.fillText(subtitle, w / 2, h * (showVersion ? .61 : .53), w * .88);
@@ -158,7 +178,7 @@ final class DockMenuPresentation implements AutoCloseable {
     if (usesSimjotDock(scene, theme)) {
       if (tutorial == null || !tutorial.matches(scene)) tutorial = new TutorialDock(scene, theme, loadIcon);
       tutorial.draw(gc, w, h, theme.isMenuMotion(), boundsListener);
-      drawHint(gc, scene, theme, w, h, fontScale);
+      drawHint(gc, hint, theme, w, h, fontScale, scene.getSelected() >= 0);
       gc.restore();
       return;
     }
@@ -217,14 +237,25 @@ final class DockMenuPresentation implements AutoCloseable {
       gc.fillText(scene.getDisplayItems()[i], cx, y + b.height() * (aero ? .85 : .78), b.width() - 16);
     }
     gc.setGlobalAlpha(layerOpacity);
-    drawHint(gc, scene, theme, w, h, fontScale);
+    drawHint(gc, hint, theme, w, h, fontScale, scene.getSelected() >= 0);
     gc.restore();
   }
 
-  private static void drawHint(GraphicsContext gc, MainMenuScene scene, MenuTheme theme, double w, double h, double fontScale) {
-    gc.setFill(theme.getHintColor()); gc.setFont(Font.font(theme.interfaceFontFamily("SansSerif"), 13 * fontScale));
-    String hint = scene.getDisplayHints();
-    if (hint != null) gc.fillText(hint, w / 2, h * .94, w * .9);
+  private static void drawHint(GraphicsContext gc, String hint, MenuTheme theme, double w, double h,
+                               double fontScale, boolean selected) {
+    if (hint == null || hint.isBlank()) return;
+    if (theme.isTutorialDock() && theme.usesAeroGlass()) {
+      if (selected) return;
+      gc.setFont(Font.font("System", FontWeight.MEDIUM, Math.min(15 * fontScale, h * .026)));
+      gc.setFill(Color.web("#083766"));
+      gc.fillText(hint, w / 2, h * .95 + 1, w * .88);
+      gc.setFill(Color.WHITE);
+      gc.fillText(hint, w / 2, h * .95, w * .88);
+    } else {
+      gc.setFill(theme.getHintColor());
+      gc.setFont(Font.font(theme.interfaceFontFamily("SansSerif"), 13 * fontScale));
+      gc.fillText(hint, w / 2, h * .94, w * .9);
+    }
   }
 
   private void drawEngineVersion(GraphicsContext gc, MenuTheme theme, double w, double h, double fontScale) {

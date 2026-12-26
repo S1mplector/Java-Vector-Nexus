@@ -30,6 +30,9 @@ import org.slf4j.LoggerFactory;
 public class MenuTheme {
   private static final Logger log = LoggerFactory.getLogger(MenuTheme.class);
   public static final String TUTORIAL_TITLE_ART = "assets/tutorial/ginger-autumn.jpg";
+  public static final String TUTORIAL_GUIDEBOOK = "assets/tutorial/icons/guidebook.svg";
+  public static final String TUTORIAL_SUBTITLE = "Build your first visual novel";
+  public static final String TUTORIAL_HINT = "Hover over the icons or use the arrow keys";
   public static final String TUTORIAL_TITLE_MUSIC = "assets/tutorial/zephiramusic-lofi-focus-606303.mp3";
   private static final double TUTORIAL_VISUALIZER_OPACITY = .18;
   private static final String LEGACY_TUTORIAL_BACKGROUND = "assets/tutorial/white.png";

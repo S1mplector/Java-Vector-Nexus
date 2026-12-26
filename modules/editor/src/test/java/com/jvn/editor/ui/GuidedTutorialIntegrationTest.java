@@ -72,6 +72,7 @@ class GuidedTutorialIntegrationTest {
     assertFalse(Files.exists(project.resolve("assets/tutorial/window-room.jpg")));
     assertFalse(Files.exists(project.resolve(MenuTheme.TUTORIAL_TITLE_ART)));
     assertTrue(Files.size(project.resolve(MenuTheme.TUTORIAL_TITLE_MUSIC)) > 0);
+    assertTrue(Files.size(project.resolve(MenuTheme.TUTORIAL_GUIDEBOOK)) > 0);
     var backdrop = ImageIO.read(project.resolve("assets/tutorial/white.png").toFile());
     for (int y = 0; y < backdrop.getHeight(); y++)
       for (int x = 0; x < backdrop.getWidth(); x++) assertEquals(0xffffffff, backdrop.getRGB(x, y));
@@ -319,8 +320,8 @@ class GuidedTutorialIntegrationTest {
         var legacyMenu = previousWizardMenu();
         var menu = new MainMenuScene(null, new VnSettings(), null, "story/tutorial_hub.vns", null);
         assertEquals("Tutorial", menu.getDisplayTitle());
-        assertEquals("", menu.getDisplaySubtitle());
-        assertEquals("", menu.getDisplayHints());
+        assertEquals("Build your first visual novel", menu.getDisplaySubtitle());
+        assertEquals("Hover over the icons or use the arrow keys", menu.getDisplayHints());
         assertNull(MenuTheme.fromAssets().getSecondaryMenuPortrait());
         assertEquals("Start tutorial", menu.getDisplayItems()[0]);
         assertNull(menu.getMenuScreen().backgroundAsset());
@@ -431,6 +432,7 @@ class GuidedTutorialIntegrationTest {
     Path path = project.resolve("config/menu/menus/main.menu");
     String fresh = Files.readString(path);
     var legacy = new StringBuilder(fresh
+        .replaceAll("(?m)^(subtitleText|hintsText)=.*$", "$1=")
         .replaceAll("(?m)^item\\.[^.]+\\.icon=.*\\R", "")).append("\nbackgroundAsset=assets/tutorial/white.png\n");
     String[] ids = {"new_game", "continue", "settings", "extras", "quit"};
     for (int row = 0; row < ids.length; row++) {
@@ -477,6 +479,8 @@ class GuidedTutorialIntegrationTest {
     var sky = pixels.getColor(w * 9 / 10, h / 12);
     assertTrue(sky.getBlue() > sky.getRed() + .15);
     assertNotEquals(sky, pixels.getColor(w / 2, h / 2));
+    var bookmark = pixels.getColor((int) (w * .54), (int) (h * .18));
+    assertTrue(bookmark.getRed() > bookmark.getBlue(), "Gold bookmark on the open book");
     var glass = pixels.getColor(w / 2, (int) (h * .79));
     assertTrue(glass.getBlue() > glass.getRed());
   }
