@@ -39,6 +39,7 @@ import org.eclipse.jgit.revplot.PlotLane;
 import org.eclipse.jgit.revplot.PlotWalk;
 import org.eclipse.jgit.revwalk.RevCommit;
 import org.eclipse.jgit.storage.file.FileRepositoryBuilder;
+import org.eclipse.jgit.storage.file.WindowCacheConfig;
 import org.eclipse.jgit.transport.ChainingCredentialsProvider;
 import org.eclipse.jgit.transport.CredentialsProvider;
 import org.eclipse.jgit.transport.NetRCCredentialsProvider;
@@ -230,6 +231,8 @@ public class GitVcsService {
         remoteReachable = true;
       } catch (Exception ex) {
         remoteCheckError = describeFailure(ex);
+      } finally {
+        closePackFiles();
       }
     }
 
@@ -343,6 +346,8 @@ public class GitVcsService {
       return new CommandResult(commandLine("pull", "--rebase"), 0, message);
     } catch (GitAPIException ex) {
       throw new GitVcsException("Failed to pull with rebase.", failureResult("pull --rebase", ex));
+    } finally {
+      closePackFiles();
     }
   }
 
@@ -382,6 +387,8 @@ public class GitVcsService {
     } catch (IOException ex) {
       throw new GitVcsException("Failed to force-pull (hard reset to remote).",
           failureResult("reset --hard origin/" + branch, ex));
+    } finally {
+      closePackFiles();
     }
   }
 
@@ -406,6 +413,8 @@ public class GitVcsService {
       return new CommandResult(commandLine("fetch", "--all", "--prune"), 0, "Fetched remote state.");
     } catch (GitAPIException ex) {
       throw new GitVcsException("Failed to fetch remote state.", failureResult("fetch", ex));
+    } finally {
+      closePackFiles();
     }
   }
 
@@ -802,6 +811,8 @@ public class GitVcsService {
       return new CommandResult(commandLine("push", "--force-with-lease"), 0, "Force-pushed to origin.");
     } catch (GitAPIException ex) {
       throw new GitVcsException("Failed to force-push changes.", failureResult("push --force-with-lease", ex));
+    } finally {
+      closePackFiles();
     }
   }
 
@@ -862,7 +873,18 @@ public class GitVcsService {
       return new CommandResult(commandLine("push"), 0, "Pushed to origin.");
     } catch (GitAPIException ex) {
       throw new GitVcsException("Failed to push changes.", failureResult("push", ex));
+    } finally {
+      closePackFiles();
     }
+  }
+
+  /**
+   * Closes the pack files that JGit keeps open for reuse. After using a remote that is a folder on this computer,
+   * JGit sometimes leaves one of its pack files open although the remote is closed. Windows then refuses to delete
+   * or replace the file, usually until the editor exits. JGit opens files again when it needs them.
+   */
+  private static void closePackFiles() {
+    new WindowCacheConfig().install();
   }
 
   private boolean isUntracked(Git git, String path) throws GitVcsException {
