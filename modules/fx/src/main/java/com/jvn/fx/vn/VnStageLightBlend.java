@@ -7,6 +7,7 @@ import javafx.scene.effect.BlendMode;
 public final class VnStageLightBlend {
   private VnStageLightBlend() {}
 
+  /** Returns the JavaFX blend mode for a light. Physical light has no equivalent and is drawn normally. */
   public static BlendMode canvasMode(LightBlend blend) {
     return switch (blend) {
       case PHYSICAL, NORMAL -> BlendMode.SRC_OVER;

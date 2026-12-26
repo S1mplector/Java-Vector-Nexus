@@ -93,6 +93,10 @@ import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
+/**
+ * The JavaFX window of a running game. It passes input to the engine, updates it for each frame and draws the
+ * current scene.
+ */
 public class FxLauncher extends Application {
   private static final Logger log = LoggerFactory.getLogger(FxLauncher.class);
   private static final String DEFAULT_ENTRY_SCRIPT = "story/prologue.vns";
@@ -144,10 +148,15 @@ public class FxLauncher extends Application {
   private double smoothedFps = Double.NaN;
   private boolean firstFrameRendered;
 
+  /**
+   * Opens the game window without the performance display. See {@link #launch(Engine, boolean, String,
+   * double)}.
+   */
   public static void launch(Engine eng) {
     launch(eng, false);
   }
 
+  /** Opens the game window. See {@link #launch(Engine, boolean, String, double)}. */
   public static void launch(Engine eng, boolean perfHudEnabled) {
     com.jvn.core.diagnostics.GraphicsPipeline.configure();
     engine = eng;
@@ -156,10 +165,19 @@ public class FxLauncher extends Application {
     Application.launch();
   }
 
+  /** Opens the game window with normal text size. See {@link #launch(Engine, boolean, String, double)}. */
   public static void launch(Engine eng, boolean perfHudEnabled, String accessibilityTheme) {
     launch(eng, perfHudEnabled, accessibilityTheme, 1.0);
   }
 
+  /**
+   * Opens the game window and returns when the game has ended. JavaFX allows this only once per process.
+   *
+   * @param eng the engine to run
+   * @param perfHudEnabled whether the performance display is shown from the start
+   * @param accessibilityTheme name of the accessibility theme; {@code null} means {@code none}
+   * @param uiFontScale factor for text sizes, limited to 0.75 through 2; a value that isn't finite means 1
+   */
   public static void launch(
       Engine eng,
       boolean perfHudEnabled,

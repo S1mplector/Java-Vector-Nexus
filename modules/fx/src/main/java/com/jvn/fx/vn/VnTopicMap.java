@@ -14,17 +14,64 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 
+/**
+ * The contents of a choice map: branches with groups, sections and lessons. A target is the label that the
+ * story continues at; it is empty if the entry can't be chosen itself.
+ *
+ * @param title title of the map
+ * @param portrait image shown with it; empty for none
+ * @param startGroup group shown first; empty for none
+ * @param branches the branches, unmodifiable
+ */
 public record VnTopicMap(String title, String portrait, String startGroup, List<Branch> branches) {
   static final String VARIABLE = "ui.topicMap";
+  /**
+   * A main direction of the map.
+   *
+   * @param target label it leads to
+   * @param title title
+   * @param icon image; empty for none
+   * @param color color; empty for the default
+   * @param groups its groups
+   */
   public record Branch(String target, String title, String icon, String color, List<Group> groups) {}
+  /**
+   * A group of sections.
+   *
+   * @param target label it leads to; empty for lessons directly below the branch
+   * @param title title
+   * @param sections its sections
+   */
   public record Group(String target, String title, List<Section> sections) {}
+  /**
+   * A list of lessons.
+   *
+   * @param target label it leads to; empty for lessons directly below the group
+   * @param title title
+   * @param lessons its lessons
+   */
   public record Section(String target, String title, List<Lesson> lessons) {}
+  /**
+   * One entry to choose.
+   *
+   * @param target label it leads to
+   * @param title title
+   * @param icon image; empty for none
+   * @param completedFlag story variable that is {@code true} once the lesson is done
+   */
   public record Lesson(String target, String title, String icon, String completedFlag) {
     boolean completed(VnScene scene) {
       return Boolean.TRUE.equals(scene.getState().getVariable(completedFlag));
     }
   }
 
+  /**
+   * Loads a map.
+   *
+   * @param root project folder, or {@code null} for the game's assets
+   * @param path path within the config assets
+   * @throws IOException if the file is missing or can't be read
+   */
   public static VnTopicMap load(File root, String path) throws IOException {
     Properties data = new Properties();
     try (var reader = new InputStreamReader(assets(root).open(AssetType.CONFIG, path), StandardCharsets.UTF_8)) {

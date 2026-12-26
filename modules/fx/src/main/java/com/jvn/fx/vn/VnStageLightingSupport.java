@@ -13,6 +13,7 @@ import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
 
+/** Applies stage lighting to the pixels of backgrounds and characters. */
 public final class VnStageLightingSupport {
   private VnStageLightingSupport() {}
 
@@ -28,6 +29,7 @@ public final class VnStageLightingSupport {
 
     public BackgroundPreviewSource(Image source) { this.source = source; }
 
+    /** Returns whether this source was made for exactly this image object. */
     public boolean matches(Image candidate) { return source == candidate; }
 
     private synchronized PixelData pixels() {
@@ -35,6 +37,12 @@ public final class VnStageLightingSupport {
       return pixels;
     }
 
+    /**
+     * Returns the lit background, or {@code null} if the thread was interrupted.
+     *
+     * @param width width of the stage in pixels
+     * @param height height of the stage in pixels
+     */
     public Image render(VnStagePreset stage, double width, double height) {
       if (Thread.currentThread().isInterrupted()) return null;
       Raster raster = shadeBackground(pixels(), stage, width, height);
@@ -502,6 +510,17 @@ public final class VnStageLightingSupport {
     };
   }
 
+  /**
+   * Returns how strongly a light affects a pixel depending on its side: 1 on the side towards the source,
+   * falling to 0.78.
+   *
+   * @param sceneX horizontal position of the pixel
+   * @param sceneY vertical position of the pixel
+   * @param targetX horizontal position of the lit area
+   * @param targetY vertical position of the lit area
+   * @param sourceX horizontal position of the light source
+   * @param sourceY vertical position of the light source
+   */
   public static double sceneLightDirectionalBias(double sceneX,
                                           double sceneY,
                                           double targetX,

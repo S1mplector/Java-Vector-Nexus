@@ -14,6 +14,12 @@ public final class VnStageShadowDebug {
   private final int width;
   private final int height;
 
+  /**
+   * Prepares the check of one light.
+   *
+   * @param width width of the raster in pixels
+   * @param height height of the raster in pixels
+   */
   public VnStageShadowDebug(VnStagePreset preset, Light light, int width, int height) {
     this.stage = preset;
     this.light = light;
@@ -23,6 +29,10 @@ public final class VnStageShadowDebug {
     blockers = light.castsShadows() ? VnStageShadow.prepare(preset.getOccluders(), width, height) : List.of();
   }
 
+  /**
+   * Returns an image that marks shadowed pixels in red, more opaque where they are darker. The ARGB pixels
+   * are in rows from the top.
+   */
   public int[] mask() {
     int[] pixels = new int[width * height];
     if (light.groundProjection() != null) {
@@ -42,6 +52,10 @@ public final class VnStageShadowDebug {
     return pixels;
   }
 
+  /**
+   * Returns light rays to a coarse grid of lit points or, for a light on the floor, to the corners of the
+   * shadows.
+   */
   public List<Ray> sampledRays() {
     List<Ray> rays = new ArrayList<>();
     if (light.groundProjection() != null) {
@@ -79,5 +93,14 @@ public final class VnStageShadowDebug {
     return 1 - field.transmission(blockers, x, y, light.shadowQuality());
   }
 
+  /**
+   * A light ray in raster pixels.
+   *
+   * @param sourceX horizontal start
+   * @param sourceY vertical start
+   * @param x horizontal end
+   * @param y vertical end
+   * @param blocked how much of the light is lost, 0 through 1
+   */
   public record Ray(double sourceX, double sourceY, double x, double y, double blocked) {}
 }

@@ -11,11 +11,24 @@ import java.util.concurrent.ConcurrentHashMap;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
+/**
+ * Finds the fonts that a project uses, whether they are installed or files in the project. Loaded fonts are
+ * kept.
+ */
 public final class ProjectFontResolver {
   private static final Map<FontKey, Font> FONT_CACHE = new ConcurrentHashMap<>();
 
   private ProjectFontResolver() {}
 
+  /**
+   * Returns a font.
+   *
+   * @param projectRoot folder in which font files are searched, or {@code null}
+   * @param fontSpec name of a font family or path of a font file
+   * @param weight weight of the font
+   * @param size size in points; 12 if it isn't positive and finite
+   * @param fallbackFamily font to use if the wanted one can't be loaded; blank means {@code SansSerif}
+   */
   public static Font resolve(File projectRoot, String fontSpec, FontWeight weight, double size, String fallbackFamily) {
     String normalizedFallback = normalizeFamily(fallbackFamily, "SansSerif");
     double resolvedSize = Double.isFinite(size) && size > 0.0 ? size : 12.0;
@@ -28,6 +41,7 @@ public final class ProjectFontResolver {
     );
   }
 
+  /** Drops all fonts, so that changed files are read again. */
   public static void clearCache() {
     FONT_CACHE.clear();
   }

@@ -27,6 +27,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+/**
+ * Plays audio with JavaFX media. Music tracks can fade into one another, and several sounds and voices can
+ * play at once.
+ */
 public class FxAudioService implements AudioFacade {
   private static final int MAX_SFX_PLAYERS = 32;
   private static final int MAX_VOICE_PLAYERS = 8;

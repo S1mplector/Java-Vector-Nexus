@@ -36,6 +36,11 @@ public enum AeroGlass {
         + prefix + "-rim: " + rim.toString().replace("0x", "#") + ";";
   }
 
+  /**
+   * Draws a glass surface. Does nothing if it is smaller than 4 pixels.
+   *
+   * @param arc diameter of the rounded corners
+   */
   public void draw(GraphicsContext gc, double x, double y, double w, double h, double arc) {
     if (w < 4 || h < 4) return;
     gc.save();

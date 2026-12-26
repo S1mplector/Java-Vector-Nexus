@@ -20,6 +20,12 @@ public final class VnStageLightOverlay {
 
   private VnStageLightOverlay(List<Patch> patches) { this.patches = patches; }
 
+  /**
+   * Computes the textures of all active lights on one layer. Large stages are computed at a lower resolution.
+   *
+   * @param width width of the stage in pixels
+   * @param height height of the stage in pixels
+   */
   public static VnStageLightOverlay prepare(VnStagePreset stage, LightLayer layer, double width, double height) {
     List<Patch> patches = new ArrayList<>();
     if (width <= 0 || height <= 0) return new VnStageLightOverlay(patches);
@@ -59,6 +65,7 @@ public final class VnStageLightOverlay {
     return new VnStageLightOverlay(patches);
   }
 
+  /** Draws the lights at their places on the stage. The canvas state is restored afterwards. */
   public void draw(GraphicsContext graphics) {
     if (patches.isEmpty()) return;
     graphics.save();
