@@ -51,6 +51,7 @@ dependencies {
   runtimeOnly("ch.qos.logback:logback-classic:1.5.6")
 
   testImplementation(testFixtures(project(":fx")))
+  testImplementation(project(":runtime"))
 
   errorprone("com.google.errorprone:error_prone_core:2.28.0")
   errorprone("com.uber.nullaway:nullaway:0.11.0")
