@@ -45,6 +45,9 @@ Gradle project `:name` is in `modules/name`.
 
 `core`, `render-api` and `plugin-api` must not depend on JavaFX or the editor.
 
+`modules/artwork` and `modules/performance` are not Gradle modules. `editor` and `hub` each compile these source
+folders as part of their own code.
+
 ## Where to look
 
 **Story rendering** (`modules/fx/src/main/java/com/jvn/fx/vn`): `VnRenderer` coordinates a frame and
