@@ -65,7 +65,6 @@ import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.OverrunStyle;
-import javafx.scene.control.RadioButton;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SeparatorMenuItem;
@@ -126,11 +125,6 @@ public class PuppeteerWindow extends Stage {
             }
         };
     private static final double LEFT_LIBRARY_WORKING_WIDTH = 360.0;
-    private static final double FLOATING_DOCKER_SNAP_DISTANCE = 24.0;
-    private static final double FLOATING_DOCKER_SNAP_ALIGNMENT_DISTANCE = 28.0;
-    private static final double FLOATING_DOCKER_SNAP_RANGE_PADDING = 32.0;
-    private static final double FLOATING_DOCKER_SNAP_LINK_TOLERANCE = 6.0;
-    private static final double FLOATING_DOCKER_SNAP_OVERLAP_RATIO = 0.22;
     private static final double EDGE_BAR_HANDLE_THICKNESS = 8.0;
     private static final double EDGE_BAR_HANDLE_LENGTH = 78.0;
     private static final double EDGE_BAR_PANEL_MIN_WIDTH = 220.0;
@@ -294,7 +288,7 @@ public class PuppeteerWindow extends Stage {
                 context.character(), context.characterId()));
             findings.addAll(TimelineDiagnostic.diagnoseDsl(code));
             if (findings.stream().anyMatch(m -> m.severity() == TimelineDiagnostic.Severity.ERROR)) {
-                showVerificationOverlay("Export Blocked", "Resolve timeline errors before exporting.", findings, null, null);
+                exportReview.showFindings("Export Blocked", "Resolve timeline errors before exporting.", findings);
                 return;
             }
             if (update) {
@@ -395,7 +389,8 @@ public class PuppeteerWindow extends Stage {
     private final Map<SplitPane, String> dockGroupIds = new LinkedHashMap<>();
     private final Map<String, SplitPane> dockGroupsById = new LinkedHashMap<>();
     private final Map<String, FloatingDocker> floatingToolbarDockers = new LinkedHashMap<>();
-    private final Map<String, Set<String>> floatingDockerSnapLinks = new LinkedHashMap<>();
+    private final FloatingDockerSnapLinks floatingSnapLinks =
+        new FloatingDockerSnapLinks(floatingToolbarDockers::containsKey);
     private final Set<String> edgeBarDockItemIds = new LinkedHashSet<>();
     private final Set<String> hiddenDockItemIds = new LinkedHashSet<>();
     private Pane floatingToolbarLayer;
@@ -423,6 +418,7 @@ public class PuppeteerWindow extends Stage {
     private CameraInteractionState activeCameraInteraction;
     public final ActionEditorDialogOverlay overlayDialog = new ActionEditorDialogOverlay();
     private final PuppeteerErrorDialog errors = new PuppeteerErrorDialog(overlayDialog);
+    private final PuppeteerExportReviewDialogs exportReview = new PuppeteerExportReviewDialogs(overlayDialog);
     private final PuppeteerAudioCueDialog audioCueDialog = new PuppeteerAudioCueDialog(overlayDialog, message -> {
         if (statusBar != null) statusBar.setText(message);
     });
@@ -3804,7 +3800,7 @@ public class PuppeteerWindow extends Stage {
             detachNode(floating);
             detachNode(floating.restoreTab());
         }
-        removeFloatingSnapLinks(item.id());
+        floatingSnapLinks.disconnect(item.id());
         edgeBarDockItemIds.remove(item.id());
         hiddenDockItemIds.remove(item.id());
         CollapsibleToolbarCluster cluster = item.asToolbarCluster();
@@ -4445,7 +4441,7 @@ public class PuppeteerWindow extends Stage {
         } else {
             edgeBarDockItemIds.remove(itemId);
             hiddenDockItemIds.add(itemId);
-            removeFloatingSnapLinks(itemId);
+            floatingSnapLinks.disconnect(itemId);
             floating.hideSmoothly();
         }
         refreshEdgeBar();
@@ -4470,7 +4466,7 @@ public class PuppeteerWindow extends Stage {
             edgeBarEnabled = true;
         }
         hiddenDockItemIds.remove(item.id());
-        removeFloatingSnapLinks(item.id());
+        floatingSnapLinks.disconnect(item.id());
         edgeBarDockItemIds.add(item.id());
         floating.hideImmediately();
         refreshEdgeBar();
@@ -4619,72 +4615,20 @@ public class PuppeteerWindow extends Stage {
         }
     }
 
-    private void addFloatingSnapLink(String firstId, String secondId) {
-        if (firstId == null || secondId == null || firstId.equals(secondId)) return;
-        if (!floatingToolbarDockers.containsKey(firstId) || !floatingToolbarDockers.containsKey(secondId)) return;
-        floatingDockerSnapLinks.computeIfAbsent(firstId, key -> new LinkedHashSet<>()).add(secondId);
-        floatingDockerSnapLinks.computeIfAbsent(secondId, key -> new LinkedHashSet<>()).add(firstId);
-    }
-
-    private void removeFloatingSnapLinks(String itemId) {
-        if (itemId == null) return;
-        Set<String> linked = floatingDockerSnapLinks.remove(itemId);
-        if (linked != null) {
-            for (String linkedId : linked) {
-                Set<String> peers = floatingDockerSnapLinks.get(linkedId);
-                if (peers != null) {
-                    peers.remove(itemId);
-                    if (peers.isEmpty()) {
-                        floatingDockerSnapLinks.remove(linkedId);
-                    }
-                }
-            }
-        }
-        floatingDockerSnapLinks.values().forEach(peers -> peers.remove(itemId));
-        floatingDockerSnapLinks.entrySet().removeIf(entry -> entry.getValue().isEmpty());
-    }
-
     private void unsnapFloatingDocker(String itemId) {
-        removeFloatingSnapLinks(itemId);
+        floatingSnapLinks.disconnect(itemId);
         persistWorkspacePrefsNow();
     }
 
     private void unsnapFloatingDockerCluster(String itemId) {
-        Set<String> group = floatingSnapGroupIds(itemId);
-        for (String id : new ArrayList<>(group)) {
-            removeFloatingSnapLinks(id);
-        }
+        floatingSnapLinks.disconnectGroup(itemId);
         persistWorkspacePrefsNow();
-    }
-
-    private boolean hasFloatingSnapLinks(String itemId) {
-        Set<String> peers = floatingDockerSnapLinks.get(itemId);
-        return peers != null && !peers.isEmpty();
-    }
-
-    private Set<String> floatingSnapGroupIds(String itemId) {
-        LinkedHashSet<String> group = new LinkedHashSet<>();
-        if (itemId == null || !floatingToolbarDockers.containsKey(itemId)) return group;
-        List<String> stack = new ArrayList<>();
-        group.add(itemId);
-        stack.add(itemId);
-        while (!stack.isEmpty()) {
-            String current = stack.remove(stack.size() - 1);
-            Set<String> peers = floatingDockerSnapLinks.get(current);
-            if (peers == null) continue;
-            for (String peer : peers) {
-                if (!floatingToolbarDockers.containsKey(peer) || group.contains(peer)) continue;
-                group.add(peer);
-                stack.add(peer);
-            }
-        }
-        return group;
     }
 
     private List<FloatingDocker> visibleFloatingSnapGroup(FloatingDocker docker) {
         if (docker == null) return List.of();
         List<FloatingDocker> group = new ArrayList<>();
-        for (String id : floatingSnapGroupIds(docker.item.id())) {
+        for (String id : floatingSnapLinks.group(docker.item.id())) {
             FloatingDocker member = floatingToolbarDockers.get(id);
             if (isActiveFloatingDocker(member)) {
                 group.add(member);
@@ -4705,249 +4649,38 @@ public class PuppeteerWindow extends Stage {
             && !hiddenDockItemIds.contains(docker.item.id());
     }
 
-    private FloatingSnapAdjustment calculateFloatingSnapAdjustment(List<FloatingDocker> group) {
-        if (group == null || group.isEmpty()) return new FloatingSnapAdjustment(0.0, 0.0);
-        Set<String> groupIds = new LinkedHashSet<>();
-        for (FloatingDocker docker : group) {
-            groupIds.add(docker.item.id());
-        }
-        FloatingBounds groupBounds = floatingBounds(group);
-        if (groupBounds == null) return new FloatingSnapAdjustment(0.0, 0.0);
-
-        FloatingSnapCandidate best = null;
-        for (FloatingDocker other : floatingToolbarDockers.values()) {
-            if (!isActiveFloatingDocker(other) || groupIds.contains(other.item.id())) continue;
-            FloatingBounds otherBounds = floatingBounds(other);
-            if (otherBounds == null) continue;
-
-            FloatingAlignment verticalAlignment = bestFloatingVerticalAlignment(groupBounds, otherBounds);
-            if (floatingRangesCanSnap(
-                groupBounds.minY(), groupBounds.maxY(), otherBounds.minY(), otherBounds.maxY(), verticalAlignment
-            )) {
-                best = betterFloatingSnapCandidate(
-                    best,
-                    horizontalFloatingSnapCandidate(otherBounds.minX() - groupBounds.maxX(), verticalAlignment, 0.0)
-                );
-                best = betterFloatingSnapCandidate(
-                    best,
-                    horizontalFloatingSnapCandidate(otherBounds.maxX() - groupBounds.minX(), verticalAlignment, 0.0)
-                );
-                best = betterFloatingSnapCandidate(
-                    best,
-                    horizontalFloatingSnapCandidate(otherBounds.minX() - groupBounds.minX(), verticalAlignment, 10.0)
-                );
-                best = betterFloatingSnapCandidate(
-                    best,
-                    horizontalFloatingSnapCandidate(otherBounds.maxX() - groupBounds.maxX(), verticalAlignment, 10.0)
-                );
-            }
-
-            FloatingAlignment horizontalAlignment = bestFloatingHorizontalAlignment(groupBounds, otherBounds);
-            if (floatingRangesCanSnap(
-                groupBounds.minX(), groupBounds.maxX(), otherBounds.minX(), otherBounds.maxX(), horizontalAlignment
-            )) {
-                best = betterFloatingSnapCandidate(
-                    best,
-                    verticalFloatingSnapCandidate(otherBounds.minY() - groupBounds.maxY(), horizontalAlignment, 0.0)
-                );
-                best = betterFloatingSnapCandidate(
-                    best,
-                    verticalFloatingSnapCandidate(otherBounds.maxY() - groupBounds.minY(), horizontalAlignment, 0.0)
-                );
-                best = betterFloatingSnapCandidate(
-                    best,
-                    verticalFloatingSnapCandidate(otherBounds.minY() - groupBounds.minY(), horizontalAlignment, 10.0)
-                );
-                best = betterFloatingSnapCandidate(
-                    best,
-                    verticalFloatingSnapCandidate(otherBounds.maxY() - groupBounds.maxY(), horizontalAlignment, 10.0)
-                );
-            }
-        }
-        return best == null ? new FloatingSnapAdjustment(0.0, 0.0) : new FloatingSnapAdjustment(best.dx(), best.dy());
-    }
-
-    private FloatingSnapCandidate horizontalFloatingSnapCandidate(double dx, FloatingAlignment verticalAlignment, double bias) {
-        return floatingSnapCandidate(dx, verticalAlignment.delta(), dx, verticalAlignment, bias);
-    }
-
-    private FloatingSnapCandidate verticalFloatingSnapCandidate(double dy, FloatingAlignment horizontalAlignment, double bias) {
-        return floatingSnapCandidate(horizontalAlignment.delta(), dy, dy, horizontalAlignment, bias);
-    }
-
-    private FloatingSnapCandidate floatingSnapCandidate(
-        double dx,
-        double dy,
-        double contactDelta,
-        FloatingAlignment alignment,
-        double bias
-    ) {
-        double contactDistance = Math.abs(contactDelta);
-        if (contactDistance > FLOATING_DOCKER_SNAP_DISTANCE) return null;
-        double score = contactDistance + alignment.score() * 0.45 + bias;
-        return new FloatingSnapCandidate(dx, dy, score);
-    }
-
-    private FloatingSnapCandidate betterFloatingSnapCandidate(FloatingSnapCandidate best, FloatingSnapCandidate candidate) {
-        if (candidate == null) return best;
-        if (best == null || candidate.score() < best.score()) return candidate;
-        return best;
-    }
-
-    private boolean floatingRangesCanSnap(double aMin, double aMax, double bMin, double bMax, FloatingAlignment alignment) {
-        if (rangesOverlapEnough(aMin, aMax, bMin, bMax)) return true;
-        if (alignment.active()) return true;
-        return rangeGap(aMin, aMax, bMin, bMax) <= FLOATING_DOCKER_SNAP_RANGE_PADDING;
-    }
-
-    private FloatingAlignment bestFloatingVerticalAlignment(FloatingBounds groupBounds, FloatingBounds otherBounds) {
-        FloatingAlignment best = defaultFloatingAlignment(
-            groupBounds.minY(), groupBounds.maxY(), otherBounds.minY(), otherBounds.maxY()
-        );
-        best = betterFloatingAlignment(best, otherBounds.minY() - groupBounds.minY(), 0.0);
-        best = betterFloatingAlignment(best, otherBounds.maxY() - groupBounds.maxY(), 0.0);
-        best = betterFloatingAlignment(best, otherBounds.centerY() - groupBounds.centerY(), 3.0);
-        best = betterFloatingAlignment(best, otherBounds.minY() - groupBounds.maxY(), 8.0);
-        best = betterFloatingAlignment(best, otherBounds.maxY() - groupBounds.minY(), 8.0);
-        return best;
-    }
-
-    private FloatingAlignment bestFloatingHorizontalAlignment(FloatingBounds groupBounds, FloatingBounds otherBounds) {
-        FloatingAlignment best = defaultFloatingAlignment(
-            groupBounds.minX(), groupBounds.maxX(), otherBounds.minX(), otherBounds.maxX()
-        );
-        best = betterFloatingAlignment(best, otherBounds.minX() - groupBounds.minX(), 0.0);
-        best = betterFloatingAlignment(best, otherBounds.maxX() - groupBounds.maxX(), 0.0);
-        best = betterFloatingAlignment(best, otherBounds.centerX() - groupBounds.centerX(), 3.0);
-        best = betterFloatingAlignment(best, otherBounds.minX() - groupBounds.maxX(), 8.0);
-        best = betterFloatingAlignment(best, otherBounds.maxX() - groupBounds.minX(), 8.0);
-        return best;
-    }
-
-    private FloatingAlignment defaultFloatingAlignment(double aMin, double aMax, double bMin, double bMax) {
-        if (rangesOverlapEnough(aMin, aMax, bMin, bMax)) return new FloatingAlignment(0.0, 0.0);
-        double gap = rangeGap(aMin, aMax, bMin, bMax);
-        if (gap <= FLOATING_DOCKER_SNAP_RANGE_PADDING) {
-            return new FloatingAlignment(0.0, FLOATING_DOCKER_SNAP_ALIGNMENT_DISTANCE + gap * 0.5);
-        }
-        return new FloatingAlignment(0.0, FLOATING_DOCKER_SNAP_ALIGNMENT_DISTANCE * 2.0 + gap);
-    }
-
-    private FloatingAlignment betterFloatingAlignment(FloatingAlignment best, double delta, double penalty) {
-        double distance = Math.abs(delta);
-        if (distance > FLOATING_DOCKER_SNAP_ALIGNMENT_DISTANCE) return best;
-        double score = distance + penalty;
-        if (score < best.score()) {
-            return new FloatingAlignment(delta, score);
-        }
-        return best;
-    }
-
-    private double rangeGap(double aMin, double aMax, double bMin, double bMax) {
-        if (aMax < bMin) return bMin - aMax;
-        if (bMax < aMin) return aMin - bMax;
-        return 0.0;
-    }
-
+    /** Links the dragged toolbars to those they now touch, so that they move together from now on. */
     private void updateFloatingSnapLinksAfterDrag(List<FloatingDocker> group) {
-        if (group == null || group.isEmpty()) return;
-        Set<String> groupIds = new LinkedHashSet<>();
-        for (FloatingDocker docker : group) {
-            groupIds.add(docker.item.id());
-        }
+        List<FloatingDocker> others = activeFloatingDockersOutside(group);
         for (FloatingDocker docker : group) {
             if (!isActiveFloatingDocker(docker)) continue;
-            for (FloatingDocker other : floatingToolbarDockers.values()) {
-                if (!isActiveFloatingDocker(other) || groupIds.contains(other.item.id())) continue;
-                if (areFloatingDockersSnapped(docker, other)) {
-                    addFloatingSnapLink(docker.item.id(), other.item.id());
+            for (FloatingDocker other : others) {
+                if (FloatingDockerSnapping.touching(floatingBounds(docker), floatingBounds(other))) {
+                    floatingSnapLinks.connect(docker.item.id(), other.item.id());
                 }
             }
         }
         persistWorkspacePrefsNow();
     }
 
-    private boolean areFloatingDockersSnapped(FloatingDocker first, FloatingDocker second) {
-        FloatingBounds a = floatingBounds(first);
-        FloatingBounds b = floatingBounds(second);
-        if (a == null || b == null) return false;
-        boolean verticalOverlap = rangesTouchForSnapLink(a.minY(), a.maxY(), b.minY(), b.maxY());
-        boolean horizontalOverlap = rangesTouchForSnapLink(a.minX(), a.maxX(), b.minX(), b.maxX());
-        return (verticalOverlap
-            && (Math.abs(a.maxX() - b.minX()) <= FLOATING_DOCKER_SNAP_LINK_TOLERANCE
-                || Math.abs(a.minX() - b.maxX()) <= FLOATING_DOCKER_SNAP_LINK_TOLERANCE))
-            || (horizontalOverlap
-                && (Math.abs(a.maxY() - b.minY()) <= FLOATING_DOCKER_SNAP_LINK_TOLERANCE
-                    || Math.abs(a.minY() - b.maxY()) <= FLOATING_DOCKER_SNAP_LINK_TOLERANCE));
+    private List<FloatingDocker> activeFloatingDockersOutside(List<FloatingDocker> group) {
+        return floatingToolbarDockers.values().stream()
+            .filter(docker -> isActiveFloatingDocker(docker) && !group.contains(docker))
+            .toList();
     }
 
-    private FloatingBounds floatingBounds(FloatingDocker docker) {
-        if (docker == null) return null;
+    private List<FloatingDockerSnapping.Bounds> floatingBounds(List<FloatingDocker> dockers) {
+        return dockers.stream().map(this::floatingBounds).toList();
+    }
+
+    private FloatingDockerSnapping.Bounds floatingBounds(FloatingDocker docker) {
         double width = docker.getBoundsInParent().getWidth();
         double height = docker.getBoundsInParent().getHeight();
         if (width <= 0.0) width = Math.max(1.0, docker.prefWidth(-1));
         if (height <= 0.0) height = Math.max(1.0, docker.prefHeight(-1));
         double x = docker.getLayoutX();
         double y = docker.getLayoutY();
-        return new FloatingBounds(x, y, x + width, y + height);
-    }
-
-    private FloatingBounds floatingBounds(List<FloatingDocker> dockers) {
-        if (dockers == null || dockers.isEmpty()) return null;
-        double minX = Double.MAX_VALUE;
-        double minY = Double.MAX_VALUE;
-        double maxX = -Double.MAX_VALUE;
-        double maxY = -Double.MAX_VALUE;
-        boolean found = false;
-        for (FloatingDocker docker : dockers) {
-            FloatingBounds bounds = floatingBounds(docker);
-            if (bounds == null) continue;
-            minX = Math.min(minX, bounds.minX());
-            minY = Math.min(minY, bounds.minY());
-            maxX = Math.max(maxX, bounds.maxX());
-            maxY = Math.max(maxY, bounds.maxY());
-            found = true;
-        }
-        return found ? new FloatingBounds(minX, minY, maxX, maxY) : null;
-    }
-
-    private boolean rangesOverlapEnough(double aMin, double aMax, double bMin, double bMax) {
-        double overlap = Math.min(aMax, bMax) - Math.max(aMin, bMin);
-        if (overlap <= 0.0) return false;
-        double minSpan = Math.min(Math.max(1.0, aMax - aMin), Math.max(1.0, bMax - bMin));
-        double required = Math.min(32.0, Math.max(6.0, minSpan * FLOATING_DOCKER_SNAP_OVERLAP_RATIO));
-        return overlap >= required;
-    }
-
-    private boolean rangesTouchForSnapLink(double aMin, double aMax, double bMin, double bMax) {
-        if (rangesOverlapEnough(aMin, aMax, bMin, bMax)) return true;
-        return rangeGap(aMin, aMax, bMin, bMax) <= FLOATING_DOCKER_SNAP_LINK_TOLERANCE;
-    }
-
-    private String formatFloatingSnapLinks() {
-        List<String> records = new ArrayList<>();
-        Set<String> emitted = new LinkedHashSet<>();
-        for (Map.Entry<String, Set<String>> entry : floatingDockerSnapLinks.entrySet()) {
-            String first = entry.getKey();
-            for (String second : entry.getValue()) {
-                if (!floatingToolbarDockers.containsKey(first) || !floatingToolbarDockers.containsKey(second)) continue;
-                String key = first.compareTo(second) <= 0 ? first + "~" + second : second + "~" + first;
-                if (emitted.add(key)) {
-                    records.add(key);
-                }
-            }
-        }
-        return String.join(",", records);
-    }
-
-    private void applyFloatingSnapLinks(String raw) {
-        floatingDockerSnapLinks.clear();
-        if (raw == null || raw.isBlank()) return;
-        for (String record : raw.split(",")) {
-            String[] ids = record.trim().split("~", 2);
-            if (ids.length != 2) continue;
-            addFloatingSnapLink(ids[0].trim(), ids[1].trim());
-        }
+        return new FloatingDockerSnapping.Bounds(x, y, x + width, y + height);
     }
 
     private ContextMenu createFloatingDockerContextMenu(FloatingDocker docker) {
@@ -4955,12 +4688,12 @@ public class PuppeteerWindow extends Stage {
         if (docker == null) return menu;
         String itemId = docker.item.id();
         boolean inEdgeBar = edgeBarDockItemIds.contains(itemId);
-        boolean snapped = hasFloatingSnapLinks(itemId);
+        boolean snapped = floatingSnapLinks.isLinked(itemId);
         MenuItem miUnsnapThis = new MenuItem("Unsnap This Docker");
         miUnsnapThis.setDisable(inEdgeBar || !snapped);
         miUnsnapThis.setOnAction(event -> unsnapFloatingDocker(itemId));
         MenuItem miUnsnapCluster = new MenuItem("Unsnap Cluster");
-        miUnsnapCluster.setDisable(inEdgeBar || floatingSnapGroupIds(itemId).size() <= 1);
+        miUnsnapCluster.setDisable(inEdgeBar || floatingSnapLinks.group(itemId).size() <= 1);
         miUnsnapCluster.setOnAction(event -> unsnapFloatingDockerCluster(itemId));
         MenuItem miHide = new MenuItem("Kill / Hide " + docker.item.title());
         miHide.setOnAction(event -> hideDockItem(docker.item));
@@ -5273,7 +5006,7 @@ public class PuppeteerWindow extends Stage {
         FloatingDocker floating = floatingToolbarDockers.get(item.id());
         if (floating != null) {
             hiddenDockItemIds.add(item.id());
-            removeFloatingSnapLinks(item.id());
+            floatingSnapLinks.disconnect(item.id());
             floating.hideSmoothly();
             refreshEdgeBar();
             refreshAfterDockSwap();
@@ -5893,39 +5626,6 @@ public class PuppeteerWindow extends Stage {
         }
     }
 
-    private record FloatingBounds(double minX, double minY, double maxX, double maxY) {
-        double width() {
-            return Math.max(1.0, maxX - minX);
-        }
-
-        double height() {
-            return Math.max(1.0, maxY - minY);
-        }
-
-        double centerX() {
-            return minX + width() * 0.5;
-        }
-
-        double centerY() {
-            return minY + height() * 0.5;
-        }
-    }
-
-    private record FloatingAlignment(double delta, double score) {
-        boolean active() {
-            return Math.abs(delta) > 0.01 && Math.abs(delta) <= FLOATING_DOCKER_SNAP_ALIGNMENT_DISTANCE;
-        }
-    }
-
-    private record FloatingSnapCandidate(double dx, double dy, double score) {
-    }
-
-    private record FloatingSnapAdjustment(double dx, double dy) {
-        boolean active() {
-            return Math.abs(dx) > 0.01 || Math.abs(dy) > 0.01;
-        }
-    }
-
     private final class FloatingDocker extends BorderPane {
         private final DockItem item;
         private final Label titleLabel = new Label();
@@ -6070,7 +5770,8 @@ public class PuppeteerWindow extends Stage {
                 docker.setLayoutX(origin[0] + dx);
                 docker.setLayoutY(origin[1] + dy);
             }
-            FloatingSnapAdjustment snap = calculateFloatingSnapAdjustment(dragGroup);
+            FloatingDockerSnapping.Adjustment snap = FloatingDockerSnapping.adjustment(
+                floatingBounds(dragGroup), floatingBounds(activeFloatingDockersOutside(dragGroup)));
             if (snap.active()) {
                 for (FloatingDocker docker : dragGroupOrigins.keySet()) {
                     docker.setLayoutX(docker.getLayoutX() + snap.dx());
@@ -7202,7 +6903,7 @@ public class PuppeteerWindow extends Stage {
     private PuppeteerLauncherPanel.SceneSnapshot launchSceneSnapshot;
     private final Map<String, Map<PropertyType, Double>> runtimeExportBaselines = new LinkedHashMap<>();
     private PuppeteerWorkspacePrefs workspacePrefs;
-    private PuppeteerDraftStore draftStore;
+    PuppeteerDraftStore draftStore;
     private PuppeteerPreviewRecorder previewRecorder;
     private boolean draftRestorePromptShown;
 
@@ -7475,8 +7176,8 @@ public class PuppeteerWindow extends Stage {
                 ensureFloatingToolbarDocker(item, 18.0, 18.0);
             }
         }
-        workspacePrefs.getString(PuppeteerWorkspacePrefs.KEY_FLOATING_DOCKER_SNAP_LINKS)
-            .ifPresentOrElse(this::applyFloatingSnapLinks, floatingDockerSnapLinks::clear);
+        floatingSnapLinks.restore(
+            workspacePrefs.getString(PuppeteerWorkspacePrefs.KEY_FLOATING_DOCKER_SNAP_LINKS).orElse(null));
         for (Map.Entry<String, FloatingDocker> entry : floatingToolbarDockers.entrySet()) {
             FloatingDocker floating = entry.getValue();
             workspacePrefs.getString(PuppeteerWorkspacePrefs.KEY_FLOATING_DOCKER_PREFIX + entry.getKey())
@@ -7499,7 +7200,7 @@ public class PuppeteerWindow extends Stage {
             prefs.setString(PuppeteerWorkspacePrefs.KEY_FLOATING_DOCKER_PREFIX + entry.getKey(),
                 entry.getValue().formatPositionPref());
         }
-        prefs.setString(PuppeteerWorkspacePrefs.KEY_FLOATING_DOCKER_SNAP_LINKS, formatFloatingSnapLinks());
+        prefs.setString(PuppeteerWorkspacePrefs.KEY_FLOATING_DOCKER_SNAP_LINKS, floatingSnapLinks.format());
         prefs.setBoolean(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_ENABLED, edgeBarEnabled);
         prefs.setString(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_EDGE, edgeBarEdge.name());
         prefs.setDouble(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_OFFSET, edgeBarOffsetRatio);
@@ -9419,12 +9120,10 @@ public class PuppeteerWindow extends Stage {
             boolean hasErrors = findings.stream()
                 .anyMatch(message -> message.severity() == TimelineDiagnostic.Severity.ERROR);
             if (hasErrors) {
-                showVerificationOverlay(
+                exportReview.showFindings(
                     "Export Blocked",
                     "Puppeteer found export errors. Fix them before copying this timeline code.",
-                    findings,
-                    null,
-                    null
+                    findings
                 );
                 return;
             }
@@ -10125,14 +9824,24 @@ public class PuppeteerWindow extends Stage {
             message,
             null,
             ActionEditorDialogOverlay.ActionSpec.neutral("Cancel", overlayDialog::hideOverlay).defaultFocus(true),
-            ActionEditorDialogOverlay.ActionSpec.danger("Discard", this::closeNow),
+            ActionEditorDialogOverlay.ActionSpec.danger("Discard", () -> closeNow(PuppeteerDraftStore::discardAndShutdown)),
             ActionEditorDialogOverlay.ActionSpec.accent("Save & Register", () -> {
                 requestRegisterTimeline(this::closeNow);
             })
         );
     }
 
+    /** Closes the window and keeps edits that were not registered as a draft. */
     private void closeNow() {
+        closeNow(PuppeteerDraftStore::shutdown);
+    }
+
+    /**
+     * Closes the window and saves its layout, anchors, eye focus profiles and rigs in the background.
+     *
+     * @param finishDrafts what to do with the window's drafts; runs in the background too
+     */
+    private void closeNow(Consumer<PuppeteerDraftStore> finishDrafts) {
         // Hide the window FIRST so the user doesn't see a frozen editor while we clean up.
         // Each cleanup step is best-effort and isolated; a failure in any one step must not
         // prevent the rest from running, and must not block the JavaFX Application Thread.
@@ -10166,15 +9875,15 @@ public class PuppeteerWindow extends Stage {
 
         // Background best-effort persistence — never blocks the FX thread.
         final PuppeteerWorkspacePrefs prefsToSave = prefsSnapshot;
-        final PuppeteerDraftStore draftsToFlush = draftSnapshot;
+        final PuppeteerDraftStore draftsToFinish = draftSnapshot;
         final java.io.File anchorRoot = projectRoot;
         final AnimationProject anchorProject = project;
-        if (prefsToSave != null || draftsToFlush != null || anchorRoot != null) {
+        if (prefsToSave != null || draftsToFinish != null || anchorRoot != null) {
             Thread cleanup = new Thread(() -> {
                 if (prefsToSave != null) saveOnClose("workspace layout", () -> {
                     if (!prefsToSave.save()) log.warn("Could not save the Puppeteer workspace layout");
                 });
-                if (draftsToFlush != null) saveOnClose("drafts", draftsToFlush::shutdown);
+                if (draftsToFinish != null) saveOnClose("drafts", () -> finishDrafts.accept(draftsToFinish));
                 saveOnClose("anchors", () -> PuppeteerAnchorStore.save(anchorRoot, anchorProject));
                 saveOnClose("eye focus profiles", () -> VnEyeFocusProfileStore.save(anchorRoot, anchorProject.getEyeFocusProfilesView().values()));
                 saveOnClose("rigs", () -> PuppeteerRigStore.save(anchorRoot, anchorProject));
@@ -10331,28 +10040,26 @@ public class PuppeteerWindow extends Stage {
         }
 
         if (hasErrors) {
-            showVerificationOverlay(
+            exportReview.showFindings(
                 "Runtime Verification (Errors Found)",
                 "Puppeteer checked this timeline and found errors blocking registration.",
-                findings,
-                null,
-                null
+                findings
             );
         } else if (hasWarnings) {
-            showVerificationOverlay(
+            exportReview.showFindings(
                 "Runtime Verification (Warnings Found)",
                 "Puppeteer checked this timeline and found potential issues. Proceed with registration?",
                 findings,
                 "Register Anyway",
-                () -> requestRegisterTimeline() 
+                this::requestRegisterTimeline
             );
         } else {
-            showVerificationOverlay(
+            exportReview.showFindings(
                 "Runtime Verification Passed",
                 "Puppeteer checked this timeline. It is ready for runtime registration.",
                 findings,
                 "Register Now",
-                () -> requestRegisterTimeline()
+                this::requestRegisterTimeline
             );
         }
     }
@@ -10367,12 +10074,10 @@ public class PuppeteerWindow extends Stage {
         boolean hasNameErrors = nameFindings.stream()
             .anyMatch(message -> message.severity() == TimelineDiagnostic.Severity.ERROR);
         if (hasNameErrors) {
-            showVerificationOverlay(
+            exportReview.showFindings(
                 "Registration Blocked",
                 "Puppeteer found timeline name problems. Fix the name before registering.",
-                nameFindings,
-                null,
-                null
+                nameFindings
             );
             return;
         }
@@ -10387,26 +10092,22 @@ public class PuppeteerWindow extends Stage {
             rigContext.characterId()
         );
         boolean hasErrors = findings.stream().anyMatch(message -> message.severity() == TimelineDiagnostic.Severity.ERROR);
-        boolean hasWarnings = findings.stream().anyMatch(message -> message.severity() == TimelineDiagnostic.Severity.WARNING);
 
         if (hasErrors) {
-            showVerificationOverlay(
+            exportReview.showFindings(
                 "Registration Blocked",
                 "Puppeteer found runtime registration errors. Fix them before registering this timeline.",
-                findings,
-                null,
-                null
+                findings
             );
             return;
         }
-        showRegistrationActionPreview(name, findings, onSuccess, hasWarnings);
+        showRegistrationActionPreview(name, findings, onSuccess);
     }
 
     private void showRegistrationActionPreview(
         String name,
         List<TimelineDiagnostic.Message> findings,
-        Runnable onSuccess,
-        boolean hasWarnings
+        Runnable onSuccess
     ) {
         String filePath = Optional.ofNullable(resolveRegisteredJesFile(name))
             .map(File::getAbsolutePath)
@@ -10419,108 +10120,10 @@ public class PuppeteerWindow extends Stage {
                 .resolve(name + ".jes.bak")
                 .toString()
             : "scripts/timelines/.backups/" + name + ".jes.bak";
-
-        List<String> details = new ArrayList<>();
-        details.add("Validate the timeline name and runtime registration diagnostics.");
-        details.add("Capture current scene entity snapshots so Puppeteer can reopen the animation with the same visible scene context.");
-        details.add("Convert the visual timeline to TimelineData named \"" + name + "\".");
-        details.add("Generate a named JES export with VNS usage comments and Puppeteer metadata comments.");
-        details.add("Write the file to: " + filePath);
-        details.add("If that file already exists, write a backup to: " + backupPath);
-        details.add("Save Puppeteer anchor/orbit metadata for this project.");
-        details.add("Register the TimelineData in TimelineRegistry for immediate runtime/VNS playback in this editor session.");
-        details.add("Mark the animation clean, remove its autosave draft, and add it to Puppeteer's recent registered timelines.");
-        if (previewStaged) {
-            details.add("Keep the currently staged code-preview model as the saved registered model.");
-        }
-        if (onSuccess != null) {
-            details.add("Run the requested follow-up action after registration succeeds, such as closing this Puppeteer window.");
-        }
-        details.add("This will not insert or edit any .vns script line; reference it manually with @external jes_timeline " + name + " when needed.");
-
-        boolean hasOrbitPivotRisk = findings.stream()
-            .anyMatch(message -> message.description().contains(PuppeteerVerification.ORBIT_PIVOT_RISK_MARKER));
-        boolean hasUnresolvedLayerProxies = findings.stream()
-            .anyMatch(message -> message.description().contains(PuppeteerVerification.UNRESOLVED_LAYER_PROXY_MARKER));
-
-        VBox body = new VBox(10);
-        body.setFillWidth(true);
-        body.getChildren().add(buildExportSummaryContent(name));
-        body.getChildren().add(buildActionDetailsContent(details));
-        if (hasWarnings) {
-            Label warningHeader = new Label("Warnings that will be accepted if you continue:");
-            warningHeader.setStyle("-fx-text-fill: #ffe2a8; -fx-font-size: 11px; -fx-font-weight: bold;");
-            body.getChildren().add(warningHeader);
-            body.getChildren().add(buildVerificationContent(findings));
-        }
-
-        javafx.scene.control.CheckBox strictOrbitCheck = null;
-        if (hasOrbitPivotRisk) {
-            strictOrbitCheck = new javafx.scene.control.CheckBox(
-                "Treat orbit-pivot warnings as blocking for this registration");
-            strictOrbitCheck.setStyle("-fx-text-fill: #d0d0d0; -fx-font-size: 11px;");
-            body.getChildren().add(strictOrbitCheck);
-        }
-        javafx.scene.control.CheckBox strictCheckRef = strictOrbitCheck;
-
-        javafx.scene.control.CheckBox strictUnresolvedLayerCheck = null;
-        if (hasUnresolvedLayerProxies) {
-            strictUnresolvedLayerCheck = new javafx.scene.control.CheckBox(
-                "Treat unresolved-layer warnings as blocking for this registration");
-            strictUnresolvedLayerCheck.setStyle("-fx-text-fill: #d0d0d0; -fx-font-size: 11px;");
-            body.getChildren().add(strictUnresolvedLayerCheck);
-        }
-        javafx.scene.control.CheckBox strictUnresolvedLayerCheckRef = strictUnresolvedLayerCheck;
-
-        Label playbackHeader = new Label("Timeline playback:");
-        playbackHeader.setStyle("-fx-text-fill: #d8eefc; -fx-font-size: 11px; -fx-font-weight: bold;");
-        javafx.scene.control.ToggleGroup playbackGroup = new javafx.scene.control.ToggleGroup();
-        javafx.scene.control.RadioButton nonBlockingOption = new javafx.scene.control.RadioButton(
-            "Non-blocking - dialogue can continue during playback");
-        nonBlockingOption.setToggleGroup(playbackGroup);
-        nonBlockingOption.setSelected(true);
-        nonBlockingOption.setStyle("-fx-text-fill: #d0d0d0; -fx-font-size: 11px;");
-        javafx.scene.control.RadioButton blockingOption = new javafx.scene.control.RadioButton(
-            "Blocking - VNS waits for the timeline to finish before advancing");
-        blockingOption.setToggleGroup(playbackGroup);
-        blockingOption.setStyle("-fx-text-fill: #d0d0d0; -fx-font-size: 11px;");
-        body.getChildren().add(playbackHeader);
-        body.getChildren().add(nonBlockingOption);
-        body.getChildren().add(blockingOption);
-
-        overlayDialog.showDialog(
-            hasWarnings ? "Register Timeline With Warnings?" : "Register Timeline?",
-            "Review exactly what Puppeteer will do before it saves and registers \"" + name + "\".",
-            body,
-            ActionEditorDialogOverlay.ActionSpec.neutral("Cancel", overlayDialog::hideOverlay).defaultFocus(true),
-            ActionEditorDialogOverlay.ActionSpec.accent("Register", () -> {
-                if (strictCheckRef != null && strictCheckRef.isSelected()) {
-                    showVerificationOverlay(
-                        "Registration Blocked",
-                        "Strict validation is on for this registration. Resolve the orbit-pivot warnings below before registering.",
-                        findings.stream()
-                            .filter(message -> message.description().contains(PuppeteerVerification.ORBIT_PIVOT_RISK_MARKER))
-                            .toList(),
-                        null,
-                        null
-                    );
-                    return;
-                }
-                if (strictUnresolvedLayerCheckRef != null && strictUnresolvedLayerCheckRef.isSelected()) {
-                    showVerificationOverlay(
-                        "Registration Blocked",
-                        "Strict validation is on for this registration. Resolve the unresolved-layer warnings below before registering.",
-                        findings.stream()
-                            .filter(message -> message.description().contains(PuppeteerVerification.UNRESOLVED_LAYER_PROXY_MARKER))
-                            .toList(),
-                        null,
-                        null
-                    );
-                    return;
-                }
-                performRegisterTimeline(name, onSuccess, blockingOption.isSelected());
-            })
-        );
+        exportReview.confirmRegistration(
+            new PuppeteerExportReviewDialogs.Registration(
+                name, exportSummary(name), findings, filePath, backupPath, previewStaged, onSuccess != null),
+            blockingPlayback -> performRegisterTimeline(name, onSuccess, blockingPlayback));
     }
 
     private boolean performRegisterTimeline(String name, Runnable onSuccess, boolean blockingPlayback) {
@@ -10529,12 +10132,10 @@ public class PuppeteerWindow extends Stage {
             boolean hasNameErrors = nameFindings.stream()
                 .anyMatch(message -> message.severity() == TimelineDiagnostic.Severity.ERROR);
             if (hasNameErrors) {
-                showVerificationOverlay(
+                exportReview.showFindings(
                     "Registration Blocked",
                     "Puppeteer found timeline name problems. Fix the name before registering.",
-                    nameFindings,
-                    null,
-                    null
+                    nameFindings
                 );
                 return false;
             }
@@ -10559,7 +10160,7 @@ public class PuppeteerWindow extends Stage {
             }
             setDirty(false);
             setTitle("Puppeteer - " + name + " (saved & registered)");
-            if (draftStore != null) draftStore.deleteDraft(name);
+            if (draftStore != null) draftStore.deleteDraftsAfterRegistering(name);
             if (workspacePrefs != null) {
                 workspacePrefs.pushRecent(name, resolveRegisteredJesFile(name));
             }
@@ -10579,36 +10180,7 @@ public class PuppeteerWindow extends Stage {
         }
     }
 
-    void showVerificationOverlay(
-        String title,
-        String header,
-        List<TimelineDiagnostic.Message> findings,
-        String continueText,
-        Runnable onContinue
-    ) {
-        VBox body = buildVerificationContent(findings);
-        if (continueText != null) {
-            overlayDialog.showDialog(
-                title,
-                header,
-                body,
-                ActionEditorDialogOverlay.ActionSpec.neutral("Cancel", overlayDialog::hideOverlay).defaultFocus(true),
-                ActionEditorDialogOverlay.ActionSpec.accent(continueText, () -> {
-                    if (onContinue != null) {
-                        onContinue.run();
-                    }
-                })
-            );
-            return;
-        }
-        overlayDialog.showDialog(
-            title,
-            header,
-            body,
-            ActionEditorDialogOverlay.ActionSpec.neutral("Close", overlayDialog::hideOverlay).defaultFocus(true)
-        );
-    }
-
+    /** Asks for confirmation before code is generated, showing what the export contains and its risks. */
     private void showCodeGenerationActionPreview(
         String title,
         String header,
@@ -10617,269 +10189,37 @@ public class PuppeteerWindow extends Stage {
         Runnable onContinue
     ) {
         String previewName = tfTimelineName.getText() != null ? tfTimelineName.getText().trim() : "";
-        VBox body = new VBox(10);
-        body.setFillWidth(true);
-        body.getChildren().add(buildExportSummaryContent(previewName.isBlank() ? project.getName() : previewName));
-        body.getChildren().add(buildActionDetailsContent(details));
+        exportReview.confirmCodeGeneration(
+            new PuppeteerExportReviewDialogs.CodeGeneration(
+                title,
+                header,
+                actionLabel,
+                details,
+                exportSummary(previewName.isBlank() ? project.getName() : previewName),
+                PuppeteerVerification.orbitPivotExportWarnings(project),
+                unresolvedLayerWarnings()),
+            onContinue);
+    }
 
-        List<TimelineDiagnostic.Message> orbitRiskFindings = new ArrayList<>();
-        for (EntityTrack track : project.getTracks()) {
-            if (track == null) continue;
-            String entity = track.getEntityName();
-            if (!project.isOrbitPivotAtRisk(entity)) continue;
-            orbitRiskFindings.add(new TimelineDiagnostic.Message(
-                TimelineDiagnostic.Severity.WARNING,
-                entity,
-                "\"" + entity + "\" " + PuppeteerVerification.ORBIT_PIVOT_RISK_MARKER
-                    + "; rotation will export as a plain positional move instead of pivoting",
-                "Open the orbit-pivot warning badge on this entity's track for details"
-            ));
-        }
-
-        List<TimelineDiagnostic.Message> unresolvedLayerFindings = new ArrayList<>();
+    private List<TimelineDiagnostic.Message> unresolvedLayerWarnings() {
         ResolvedCharacterContext rigContext = resolveCharacterForDiagnostics();
-        if (rigContext.character() != null) {
-            for (TimelineDiagnostic.Message message : PuppeteerVerification.diagnose(
+        if (rigContext.character() == null) return List.of();
+        return PuppeteerVerification.diagnose(
                 project,
                 knownSceneEntities(),
                 projectRoot,
                 PuppeteerVerification.Mode.EXPORT_CODE,
                 rigContext.character(),
                 rigContext.characterId()
-            )) {
-                if (message.description().contains(PuppeteerVerification.UNRESOLVED_LAYER_PROXY_MARKER)) {
-                    unresolvedLayerFindings.add(message);
-                }
-            }
-        }
-
-        javafx.scene.control.CheckBox strictOrbitCheck = null;
-        if (!orbitRiskFindings.isEmpty()) {
-            Label warningHeader = new Label("Orbit-pivot warnings that will be accepted if you continue:");
-            warningHeader.setStyle("-fx-text-fill: #ffe2a8; -fx-font-size: 11px; -fx-font-weight: bold;");
-            body.getChildren().add(warningHeader);
-            body.getChildren().add(buildVerificationContent(orbitRiskFindings));
-            strictOrbitCheck = new javafx.scene.control.CheckBox(
-                "Treat orbit-pivot warnings as blocking for this action");
-            strictOrbitCheck.setStyle("-fx-text-fill: #d0d0d0; -fx-font-size: 11px;");
-            body.getChildren().add(strictOrbitCheck);
-        }
-        javafx.scene.control.CheckBox strictCheckRef = strictOrbitCheck;
-        List<TimelineDiagnostic.Message> orbitRiskFindingsRef = orbitRiskFindings;
-
-        javafx.scene.control.CheckBox strictUnresolvedLayerCheck = null;
-        if (!unresolvedLayerFindings.isEmpty()) {
-            Label unresolvedLayerHeader = new Label("Unresolved-layer warnings that will be accepted if you continue:");
-            unresolvedLayerHeader.setStyle("-fx-text-fill: #ffe2a8; -fx-font-size: 11px; -fx-font-weight: bold;");
-            body.getChildren().add(unresolvedLayerHeader);
-            body.getChildren().add(buildVerificationContent(unresolvedLayerFindings));
-            strictUnresolvedLayerCheck = new javafx.scene.control.CheckBox(
-                "Treat unresolved-layer warnings as blocking for this action");
-            strictUnresolvedLayerCheck.setStyle("-fx-text-fill: #d0d0d0; -fx-font-size: 11px;");
-            body.getChildren().add(strictUnresolvedLayerCheck);
-        }
-        javafx.scene.control.CheckBox strictUnresolvedLayerCheckRef = strictUnresolvedLayerCheck;
-        List<TimelineDiagnostic.Message> unresolvedLayerFindingsRef = unresolvedLayerFindings;
-
-        overlayDialog.showDialog(
-            title,
-            header,
-            body,
-            ActionEditorDialogOverlay.ActionSpec.neutral("Cancel", overlayDialog::hideOverlay).defaultFocus(true),
-            ActionEditorDialogOverlay.ActionSpec.accent(actionLabel, () -> {
-                if (strictCheckRef != null && strictCheckRef.isSelected()) {
-                    showVerificationOverlay(
-                        "Action Blocked",
-                        "Strict validation is on for this action. Resolve the orbit-pivot warnings below before continuing.",
-                        orbitRiskFindingsRef,
-                        null,
-                        null
-                    );
-                    return;
-                }
-                if (strictUnresolvedLayerCheckRef != null && strictUnresolvedLayerCheckRef.isSelected()) {
-                    showVerificationOverlay(
-                        "Action Blocked",
-                        "Strict validation is on for this action. Resolve the unresolved-layer warnings below before continuing.",
-                        unresolvedLayerFindingsRef,
-                        null,
-                        null
-                    );
-                    return;
-                }
-                if (onContinue != null) {
-                    onContinue.run();
-                }
-            })
-        );
+            ).stream()
+            .filter(message -> message.description().contains(PuppeteerVerification.UNRESOLVED_LAYER_PROXY_MARKER))
+            .toList();
     }
 
-    private VBox buildExportSummaryContent(String timelineName) {
+    private TimelineExportSummary exportSummary(String timelineName) {
         String safeName = timelineName == null || timelineName.isBlank() ? project.getName() : timelineName;
         String code = CodeExporter.exportNamed(project, safeName, exportNestedBlocks);
-        TimelineData data = project.toTimelineData(safeName);
-        TimelineExportSummary summary = TimelineExportSummary.of(project, code, data);
-
-        VBox content = new VBox(4);
-        content.setFillWidth(true);
-        content.setMaxWidth(520);
-        content.setStyle(
-            "-fx-background-color: #14202b;"
-                + "-fx-background-radius: 6;"
-                + "-fx-border-color: #2c4257;"
-                + "-fx-border-radius: 6;"
-                + "-fx-padding: 8 10;"
-        );
-
-        Label statsLine = new Label(String.format(
-            Locale.ROOT,
-            "%d lines (%d metadata comments, %d script actions) - %d tracks - %d actions - %.1fs duration",
-            summary.totalLineCount(),
-            summary.commentLineCount(),
-            summary.actionLineCount(),
-            summary.trackCount(),
-            summary.actionCount(),
-            summary.durationMs() / 1000.0
-        ));
-        statsLine.setWrapText(true);
-        statsLine.setStyle("-fx-text-fill: #d8eefc; -fx-font-size: 11px; -fx-font-weight: bold;");
-        content.getChildren().add(statsLine);
-
-        if (!summary.affectedEntityNames().isEmpty()) {
-            Label affected = new Label("Affected: " + String.join(", ", summary.affectedEntityNames()));
-            affected.setWrapText(true);
-            affected.setStyle("-fx-text-fill: #9eb8d8; -fx-font-size: 11px;");
-            content.getChildren().add(affected);
-        }
-
-        if (summary.isLarge()) {
-            Label warning = new Label(
-                "Large export - may increase editor parse time and runtime script load.");
-            warning.setWrapText(true);
-            warning.setStyle("-fx-text-fill: #ffe2a8; -fx-font-size: 11px; -fx-font-weight: bold;");
-            content.getChildren().add(warning);
-        }
-
-        return content;
-    }
-
-    private VBox buildActionDetailsContent(List<String> details) {
-        VBox content = new VBox(8);
-        content.setFillWidth(true);
-        content.setMaxWidth(520);
-        content.setStyle("-fx-padding: 0 0 2 0;");
-
-        for (String detail : details == null ? List.<String>of() : details) {
-            if (detail == null || detail.isBlank()) continue;
-            HBox row = new HBox(8);
-            row.setAlignment(Pos.TOP_LEFT);
-            Label bullet = new Label("-");
-            bullet.setStyle("-fx-text-fill: #7ab3e0; -fx-font-size: 12px; -fx-font-weight: bold;");
-            Label text = new Label(detail.trim());
-            text.setWrapText(true);
-            text.setMaxWidth(470);
-            text.setStyle("-fx-text-fill: #d7d7d7; -fx-font-size: 11px;");
-            HBox.setHgrow(text, Priority.ALWAYS);
-            row.getChildren().addAll(bullet, text);
-            content.getChildren().add(row);
-        }
-
-        if (content.getChildren().isEmpty()) {
-            Label fallback = new Label("Puppeteer will perform the selected action after you confirm.");
-            fallback.setWrapText(true);
-            fallback.setStyle("-fx-text-fill: #d7d7d7; -fx-font-size: 11px;");
-            content.getChildren().add(fallback);
-        }
-        return content;
-    }
-
-    private VBox buildVerificationContent(List<TimelineDiagnostic.Message> findings) {
-        VBox content = new VBox(8);
-        content.setFillWidth(true);
-        content.setMaxWidth(500);
-        content.setStyle("-fx-padding: 0 0 2 0;");
-
-        List<TimelineDiagnostic.Message> safeFindings = findings == null
-            ? List.of()
-            : findings.stream().filter(Objects::nonNull).toList();
-        if (safeFindings.isEmpty()) {
-            safeFindings = List.of(new TimelineDiagnostic.Message(
-                TimelineDiagnostic.Severity.INFO,
-                "(timeline)",
-                "No issues found.",
-                ""
-            ));
-        }
-
-        for (TimelineDiagnostic.Message finding : safeFindings) {
-            content.getChildren().add(buildVerificationMessageRow(finding));
-        }
-        return content;
-    }
-
-    private Node buildVerificationMessageRow(TimelineDiagnostic.Message finding) {
-        TimelineDiagnostic.Severity severity = finding.severity() == null
-            ? TimelineDiagnostic.Severity.INFO
-            : finding.severity();
-
-        Label badge = new Label(verificationSeverityLabel(severity));
-        badge.setMinWidth(58);
-        badge.setAlignment(Pos.CENTER);
-        badge.setStyle(verificationSeverityBadgeStyle(severity));
-
-        Label target = new Label(firstNonBlank(finding.entityOrTrack(), "(timeline)"));
-        target.setWrapText(true);
-        target.setStyle("-fx-text-fill: #f0f0f0; -fx-font-size: 11px; -fx-font-weight: bold;");
-
-        Label description = new Label(firstNonBlank(finding.description(), "No details available."));
-        description.setWrapText(true);
-        description.setStyle("-fx-text-fill: #cfcfcf; -fx-font-size: 11px;");
-
-        VBox text = new VBox(3, target, description);
-        text.setFillWidth(true);
-        HBox.setHgrow(text, Priority.ALWAYS);
-
-        String quickFix = finding.quickFix();
-        if (quickFix != null && !quickFix.isBlank()) {
-            Label fix = new Label("Fix: " + quickFix.trim());
-            fix.setWrapText(true);
-            fix.setStyle("-fx-text-fill: #9eb8d8; -fx-font-size: 11px;");
-            text.getChildren().add(fix);
-        }
-
-        HBox row = new HBox(10, badge, text);
-        row.setAlignment(Pos.TOP_LEFT);
-        row.setMaxWidth(Double.MAX_VALUE);
-        row.setStyle(
-            "-fx-background-color: #111111;"
-                + "-fx-background-radius: 6;"
-                + "-fx-border-color: #2e2e2e;"
-                + "-fx-border-radius: 6;"
-                + "-fx-padding: 8 10;"
-        );
-        return row;
-    }
-
-    private static String verificationSeverityLabel(TimelineDiagnostic.Severity severity) {
-        return switch (severity) {
-            case ERROR -> "ERROR";
-            case WARNING -> "WARN";
-            case INFO -> "INFO";
-        };
-    }
-
-    private static String verificationSeverityBadgeStyle(TimelineDiagnostic.Severity severity) {
-        String colors = switch (severity) {
-            case ERROR -> "-fx-background-color: #5d2430; -fx-text-fill: #ffd9df; -fx-border-color: #8a3a49;";
-            case WARNING -> "-fx-background-color: #4b3a1d; -fx-text-fill: #ffe2a8; -fx-border-color: #765c2d;";
-            case INFO -> "-fx-background-color: #213a4a; -fx-text-fill: #d8eefc; -fx-border-color: #365a70;";
-        };
-        return colors
-            + " -fx-background-radius: 999;"
-            + " -fx-border-radius: 999;"
-            + " -fx-font-size: 10px;"
-            + " -fx-font-weight: bold;"
-            + " -fx-padding: 3 8;";
+        return TimelineExportSummary.of(project, code, project.toTimelineData(safeName));
     }
 
     private boolean saveTimelineFile(String name, String jesCode) {

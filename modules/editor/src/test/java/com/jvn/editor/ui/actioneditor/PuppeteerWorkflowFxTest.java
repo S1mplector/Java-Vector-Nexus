@@ -58,7 +58,7 @@ class PuppeteerWorkflowFxTest {
                 assertEquals(true, save.invoke(window, "intro", "first"));
                 assertFalse(Files.exists(backup));
                 assertEquals(true, save.invoke(window, "intro", "second"));
-            } finally { window.close(); }
+            } finally { PuppeteerWindows.closeWithoutSaving(window); }
             return null;
         });
         assertEquals("second", Files.readString(saved));

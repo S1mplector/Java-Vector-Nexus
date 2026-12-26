@@ -244,7 +244,7 @@ class PuppeteerCueDialogsFxTest {
                 assertEquals(3, names.stream().filter(name -> name.endsWith(".png")).count(), names.toString());
             }
         } finally {
-            FxToolkit.runFx(() -> { window.close(); return null; });
+            FxToolkit.runFx(() -> { PuppeteerWindows.closeWithoutSaving(window); return null; });
         }
     }
 
@@ -256,7 +256,7 @@ class PuppeteerCueDialogsFxTest {
                 window.showRecordGifDialog();
                 assertTrue(says(window.overlayDialog, "Recording requires a saved project (no project root is set)."));
             } finally {
-                window.close();
+                PuppeteerWindows.closeWithoutSaving(window);
             }
             return null;
         });
@@ -269,7 +269,7 @@ class PuppeteerCueDialogsFxTest {
                 window.setProjectRoot(root.toFile());
                 test.accept(window);
             } finally {
-                window.close();
+                PuppeteerWindows.closeWithoutSaving(window);
             }
             return null;
         });
