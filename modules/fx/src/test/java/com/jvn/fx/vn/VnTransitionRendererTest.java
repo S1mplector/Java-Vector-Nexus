@@ -166,4 +166,17 @@ class VnTransitionRendererTest {
     for (int x = 0; x < 4; x++) image.getPixelWriter().setColor(x, 0, x < 2 ? Color.WHITE : Color.BLACK);
     return image;
   }
+
+  @Test
+  void crossfadeKeepsWhatBothBackgroundsShow() throws Exception {
+    Color middle = FxToolkit.runFx(() -> {
+      Map<String, Image> images = Map.of("old", solid(Color.WHITE), "new", solid(Color.WHITE));
+      Canvas canvas = new Canvas(W, H);
+      canvas.getGraphicsContext2D().fillRect(0, 0, W, H);
+      new VnTransitionRenderer(canvas.getGraphicsContext2D(), images::get).renderCrossfade(
+          new VnBackground("a", "old"), new VnBackground("b", "new"), 0.5f, W, H);
+      return canvas.snapshot(null, null).getPixelReader().getColor(W / 2, H / 2);
+    });
+    assertEquals(1.0, middle.getBrightness(), 0.02);
+  }
 }
