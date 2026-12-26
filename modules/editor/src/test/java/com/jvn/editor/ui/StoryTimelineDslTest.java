@@ -4,9 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class StoryTimelineDslTest {
 
@@ -116,5 +120,49 @@ class StoryTimelineDslTest {
     assertEquals("choice:a", endpoint.label);
     assertTrue(endpoint.arcEnd > endpoint.arcStart);
     assertTrue(endpoint.labelEnd > endpoint.labelStart);
+  }
+
+  @Test
+  void arcsMovedVeryCloseToTheEdgeOrVeryFarAwayAreReadAgain() {
+    StoryTimelineView.Arc arc = new StoryTimelineView.Arc();
+    arc.name = "Prologue";
+    arc.x = -1.4210854715202004E-14;
+    arc.y = 1.25E7;
+
+    String dsl = StoryTimelineView.serializeDsl(List.of(arc), List.of());
+    StoryTimelineView.ParsedTimeline parsed = StoryTimelineView.parseTimelineDsl(dsl);
+
+    assertEquals(1, parsed.arcs.size(), dsl);
+    assertEquals(arc.x, parsed.arcs.get(0).x);
+    assertEquals(arc.y, parsed.arcs.get(0).y);
+    assertEquals(1, StoryTimelineView.parseTimelineDsl("arc \"Old\" at 1.0E-4,-2.5e7").arcs.size());
+  }
+
+  @Test
+  void commentsAndLinesThatCannotBeReadAreKept() {
+    String dsl = """
+        # Draft of the second act
+        arc "A" script "a.vns" at 40.0,40.0
+        arc "B" at 80.0,40.0 script "b.vns"
+        link A -> B
+        lnik B -> A
+        """;
+
+    StoryTimelineView.ParsedTimeline parsed = StoryTimelineView.parseTimelineDsl(dsl);
+
+    assertEquals(1, parsed.arcs.size());
+    assertEquals(1, parsed.links.size());
+    assertEquals(List.of(
+        "# Draft of the second act", "arc \"B\" at 80.0,40.0 script \"b.vns\"", "lnik B -> A"), parsed.otherLines);
+  }
+
+  @Test
+  void scriptsAreStoredRelativeToTheProjectOnlyWhenTheyAreInside(@TempDir Path folder) throws Exception {
+    File project = Files.createDirectories(folder.resolve("game")).toFile();
+    File inside = folder.resolve("game/scripts/a.vns").toFile();
+    File beside = folder.resolve("game2/scripts/a.vns").toFile();
+
+    assertEquals("scripts/a.vns", StoryTimelineView.toRelative(project, inside));
+    assertEquals(beside.getCanonicalPath(), StoryTimelineView.toRelative(project, beside));
   }
 }

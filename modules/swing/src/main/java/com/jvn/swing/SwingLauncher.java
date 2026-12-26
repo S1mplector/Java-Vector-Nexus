@@ -11,7 +11,10 @@ import com.jvn.core.scene.Scene;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
+import java.lang.reflect.Field;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 
 /** The Swing window of a running game. */
 public class SwingLauncher {
@@ -27,6 +30,7 @@ public class SwingLauncher {
     int h = engine != null && engine.getConfig() != null ? engine.getConfig().height() : 540;
     SwingSceneRendererRegistry rendererRegistry = createRendererRegistry(engine);
 
+    SwingBlitter2D.Images images = new SwingBlitter2D.Images();
     JPanel panel = new JPanel() {
       @Override protected void paintComponent(Graphics g) {
         super.paintComponent(g);
@@ -35,7 +39,7 @@ public class SwingLauncher {
         g2.fillRect(0, 0, getWidth(), getHeight());
         if (engine != null) {
           Scene current = engine.scenes().peek();
-          SwingBlitter2D bl = new SwingBlitter2D(g2);
+          SwingBlitter2D bl = new SwingBlitter2D(g2, images);
           boolean rendered = rendererRegistry.render(current,
               new SwingSceneRendererRegistry.RenderContext(g2, bl, getWidth(), getHeight()));
           if (!rendered) {
@@ -53,10 +57,10 @@ public class SwingLauncher {
     // Input wiring
     panel.addKeyListener(new KeyAdapter() {
       @Override public void keyPressed(KeyEvent e) {
-        if (engine != null && engine.input() != null) engine.input().keyDown(InputCode.key(KeyEvent.getKeyText(e.getKeyCode())));
+        if (engine != null && engine.input() != null) engine.input().keyDown(inputCode(e.getKeyCode()));
       }
       @Override public void keyReleased(KeyEvent e) {
-        if (engine != null && engine.input() != null) engine.input().keyUp(InputCode.key(KeyEvent.getKeyText(e.getKeyCode())));
+        if (engine != null && engine.input() != null) engine.input().keyUp(inputCode(e.getKeyCode()));
       }
     });
     panel.addMouseMotionListener(new MouseMotionAdapter() {
@@ -103,16 +107,67 @@ public class SwingLauncher {
     });
     frame.setVisible(true);
 
-    final long[] lastNs = { -1L };
+    FrameClock clock = new FrameClock();
     Timer timer = new Timer(16, evt -> {
-      long now = System.nanoTime();
-      if (lastNs[0] < 0) { lastNs[0] = now; return; }
-      long deltaMs = (now - lastNs[0]) / 1_000_000L;
-      lastNs[0] = now;
+      long deltaMs = clock.tick(System.nanoTime());
       if (engine != null) engine.update(deltaMs);
       panel.repaint();
     });
     timer.start();
+  }
+
+  /**
+   * Returns the input code of a key, with the name that JavaFX gives it. {@link KeyEvent#getKeyText} can't be
+   * used, because it returns names in the language of the computer, which match no key binding.
+   *
+   * @param awtKey one of the {@code VK_} constants of {@link KeyEvent}
+   */
+  static InputCode inputCode(int awtKey) {
+    String name = KEY_NAMES.get(awtKey);
+    return InputCode.key(name == null ? "KEY_" + awtKey : name);
+  }
+
+  private static final Map<Integer, String> KEY_NAMES = keyNames();
+
+  private static Map<Integer, String> keyNames() {
+    Map<Integer, String> names = new HashMap<>();
+    for (Field field : KeyEvent.class.getFields()) {
+      if (!field.getName().startsWith("VK_")) continue;
+      String name = field.getName().substring("VK_".length());
+      if (name.startsWith("KP_")) name = name.substring("KP_".length()); // Arrows on the number pad.
+      else if (name.matches("NUMPAD\\d")) name = "NUMPAD_" + name.charAt(name.length() - 1);
+      else if (name.equals("PRINTSCREEN")) name = "PRINT_SCREEN";
+      try {
+        names.putIfAbsent(field.getInt(null), name);
+      } catch (IllegalAccessException impossible) {
+        throw new IllegalStateException(impossible);
+      }
+    }
+    return Map.copyOf(names);
+  }
+
+  /**
+   * Measures the time between frames in whole milliseconds. What is left over counts towards the next frame, so
+   * that the game doesn't fall behind the clock.
+   */
+  static final class FrameClock {
+    private long measuredUntil;
+    private boolean running;
+
+    /**
+     * Returns the milliseconds since the last call; 0 for the first one.
+     *
+     * @param nowNanos the current {@link System#nanoTime()}
+     */
+    long tick(long nowNanos) {
+      if (!running) {
+        running = true;
+        measuredUntil = nowNanos;
+      }
+      long elapsedMs = (nowNanos - measuredUntil) / 1_000_000L;
+      measuredUntil += elapsedMs * 1_000_000L;
+      return elapsedMs;
+    }
   }
 
   static JDialog createEngineSettings(JFrame owner) {

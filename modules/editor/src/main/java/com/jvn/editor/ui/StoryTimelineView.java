@@ -45,6 +45,10 @@ import com.jvn.core.vn.script.MultipleParseErrorsException;
 import com.jvn.core.vn.script.VnParseException;
 import com.jvn.core.vn.script.VnScriptParser;
 
+/**
+ * The Story Map: edits the arcs of a project, which are its story scripts, and the links between them, as a graph
+ * and as lists. Every change is saved to the map file at once.
+ */
 public class StoryTimelineView extends BorderPane {
   static final Pattern ARC_DSL_LINE = Pattern.compile(
       "^\\s*arc\\s+(?:\"((?:[^\"\\\\]|\\\\.)+)\"|(\\S+))"
@@ -54,7 +58,7 @@ public class StoryTimelineView extends BorderPane {
           + "(?:\\s+priority\\s+(-?\\d+))?"
           + "(?:\\s+color\\s+\"((?:[^\"\\\\]|\\\\.)*)\")?"
           + "(?:\\s+tags\\s+\"((?:[^\"\\\\]|\\\\.)*)\")?"
-          + "(?:\\s+at\\s+(-?\\d+(?:\\.\\d+)?),\\s*(-?\\d+(?:\\.\\d+)?))?"
+          + "(?:\\s+at\\s+(-?\\d+(?:\\.\\d+)?(?:E[-+]?\\d+)?),\\s*(-?\\d+(?:\\.\\d+)?(?:E[-+]?\\d+)?))?"
           + "\\s*$",
       Pattern.CASE_INSENSITIVE
   );
@@ -66,10 +70,13 @@ public class StoryTimelineView extends BorderPane {
   static final class ParsedTimeline {
     final List<Arc> arcs;
     final List<Link> links;
+    /** Comments and lines that are neither an arc nor a link, such as one with a typing mistake. */
+    final List<String> otherLines;
 
-    ParsedTimeline(List<Arc> arcs, List<Link> links) {
+    ParsedTimeline(List<Arc> arcs, List<Link> links, List<String> otherLines) {
       this.arcs = arcs;
       this.links = links;
+      this.otherLines = otherLines;
     }
   }
 
@@ -91,6 +98,7 @@ public class StoryTimelineView extends BorderPane {
     }
   }
 
+  /** One story script on the map. The position is that of its box in the graph. */
   public static class Arc {
     public String name;
     public String script;
@@ -310,6 +318,7 @@ public class StoryTimelineView extends BorderPane {
     }
     return sourceFile == null ? null : sourceFile.getParentFile();
   }
+  /** A connection from one arc to another. Blank labels stand for no particular label. */
   public static class Link {
     public String fromArc;
     public String fromLabel;
@@ -350,6 +359,8 @@ public class StoryTimelineView extends BorderPane {
       new javafx.animation.KeyFrame(javafx.util.Duration.seconds(2.0), e -> autoRefreshFromDisk()));
   private long lastTimelineModified = -1L;
   private boolean saveBlocked;
+  /** What the map can't show of its file. Saving writes it back, so that it isn't lost. */
+  private List<String> otherLines = List.of();
   private boolean saveFailureShown;
 
   public StoryTimelineView() {
@@ -724,6 +735,7 @@ public class StoryTimelineView extends BorderPane {
     setProjectMap(dir, timelineFile);
   }
 
+  /** Shows the map of a project. Without a file, the default map file of the project is used. */
   public void setProjectMap(File root, File file) {
     boolean changed = !java.util.Objects.equals(projectRoot, root)
         || !java.util.Objects.equals(timelineFile, file);
@@ -734,6 +746,7 @@ public class StoryTimelineView extends BorderPane {
       tfSearch.clear();
       arcs.getItems().clear();
       links.getItems().clear();
+      otherLines = List.of();
       focusOnLoad = true;
       choseMode = false;
       explorer.reset();
@@ -752,13 +765,18 @@ public class StoryTimelineView extends BorderPane {
     }
   }
 
+  /** Sets what opens the script of an arc. */
   public void setOnOpenArc(Consumer<Arc> c) { this.onOpenArc = c; }
+  /** Sets what starts the game at an arc. */
   public void setOnRunArc(Consumer<Arc> c) { this.onRunArc = c; }
+  /** Sets what starts the game at a link. */
   public void setOnRunLink(Consumer<Link> c) { this.onRunLink = c; }
+  /** Sets what runs after the arcs or links were edited here. */
   public void setOnChanged(Runnable r) { this.onChanged = r; }
   public void setTimelineFile(File f) { setProjectMap(projectRoot, f); }
   public List<Arc> getArcs() { return new ArrayList<>(arcs.getItems()); }
   public List<Link> getLinks() { return new ArrayList<>(links.getItems()); }
+  /** Returns the first arc with exactly this name, or {@code null}. */
   public Arc findArc(String name) {
     for (Arc a : arcs.getItems()) if (a != null && name != null && name.equals(a.name)) return a; return null;
   }
@@ -1162,16 +1180,16 @@ public class StoryTimelineView extends BorderPane {
   private static String n(String s) { return s == null ? "" : s; }
 
   private String toRelative(File f) {
+    return toRelative(projectRoot, f);
+  }
+
+  /** Returns the path of a file from the project folder, or its full path if it isn't in there. */
+  static String toRelative(File projectRoot, File f) {
     try {
       if (projectRoot == null) return f.getAbsolutePath();
-      String root = projectRoot.getCanonicalPath();
-      String abs = f.getCanonicalPath();
-      if (abs.startsWith(root)) {
-        String rel = abs.substring(root.length());
-        if (rel.startsWith(File.separator)) rel = rel.substring(1);
-        return rel.replace('\\', '/');
-      }
-      return abs;
+      Path root = projectRoot.getCanonicalFile().toPath();
+      Path file = f.getCanonicalFile().toPath();
+      return file.startsWith(root) ? root.relativize(file).toString().replace('\\', '/') : file.toString();
     } catch (Exception e) {
       return f.getPath();
     }
@@ -1254,10 +1272,17 @@ public class StoryTimelineView extends BorderPane {
     if (n == null) return "Arc"; int i = n.lastIndexOf('.'); return (i>0) ? n.substring(0,i) : n;
   }
 
+  /**
+   * Returns the text of the map file. Comments and lines that could not be read come first, followed by the arcs
+   * and links.
+   */
   public String toDsl() {
-    return serializeDsl(arcs.getItems(), links.getItems());
+    StringBuilder text = new StringBuilder();
+    for (String line : otherLines) text.append(line).append('\n');
+    return text.append(serializeDsl(arcs.getItems(), links.getItems())).toString();
   }
 
+  /** Writes one line for each arc, then one for each link. */
   static String serializeDsl(List<Arc> arcList, List<Link> linkList) {
     StringBuilder sb = new StringBuilder();
     if (arcList != null) for (Arc a : arcList) {
@@ -1280,31 +1305,37 @@ public class StoryTimelineView extends BorderPane {
     return sb.toString();
   }
 
+  /** Shows the arcs and links of a map file's text, without saving it. */
   public void fromText(String text) {
     ParsedTimeline parsed = parseTimelineDsl(text);
+    otherLines = parsed.otherLines;
     arcs.getItems().setAll(parsed.arcs);
     links.getItems().setAll(parsed.links);
     refreshGraph();
     updateGraphHint();
   }
 
+  /** Reads the text of a map file, also in the older format with {@code |} between the fields. */
   static ParsedTimeline parseTimelineDsl(String text) {
     List<Arc> alist = new ArrayList<>();
     List<Link> llist = new ArrayList<>();
+    List<String> others = new ArrayList<>();
     if (text == null) text = "";
     String[] lines = text.split("\r?\n");
     for (String line : lines) {
       if (line == null) continue;
       String s = line.trim();
-      if (s.isEmpty() || s.startsWith("#")) continue;
+      if (s.isEmpty()) continue;
       if (LEGACY_ARC.matcher(s).find()) {
         Arc a = parseLegacyArc(s);
         if (a != null) alist.add(a);
+        else others.add(s);
         continue;
       }
       if (LEGACY_LINK.matcher(s).find()) {
         Link l = parseLegacyLink(s);
         if (l != null) llist.add(l);
+        else others.add(s);
         continue;
       }
       Matcher ma = ARC_DSL_LINE.matcher(s);
@@ -1328,16 +1359,21 @@ public class StoryTimelineView extends BorderPane {
       if (ml.matches()) {
         LinkEndpoint left = parseLinkEndpoint(ml.group(1));
         LinkEndpoint right = parseLinkEndpoint(ml.group(2));
-        if (left.arc.isBlank() || right.arc.isBlank()) continue;
+        if (left.arc.isBlank() || right.arc.isBlank()) {
+          others.add(s);
+          continue;
+        }
         Link l = new Link();
         l.fromArc = left.arc;
         l.fromLabel = left.label;
         l.toArc = right.arc;
         l.toLabel = right.label;
         llist.add(l);
+        continue;
       }
+      others.add(s);
     }
-    return new ParsedTimeline(alist, llist);
+    return new ParsedTimeline(alist, llist, List.copyOf(others));
   }
 
   static LinkEndpoint parseLinkEndpoint(String token) {

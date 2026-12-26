@@ -263,6 +263,8 @@ When direct movement to the target is blocked by a collision tile:
 2. Follows the first waypoint of the computed path
 3. If pathfinding fails, the AI stops moving
 
+An AI that flees doesn't use pathfinding. It slides along the wall, or stops in a corner.
+
 ### Line of Sight
 
 When `requiresLineOfSight: true`:

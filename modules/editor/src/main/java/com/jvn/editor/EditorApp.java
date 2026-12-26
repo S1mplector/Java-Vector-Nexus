@@ -63,6 +63,7 @@ import com.jvn.editor.ui.EditorPanelPlacement;
 import com.jvn.editor.ui.EditorPathExplorer;
 import com.jvn.editor.ui.EditorPerformanceGraph;
 import com.jvn.editor.ui.EditorPreferences;
+import com.jvn.editor.ui.EditorPreferencesSession;
 import com.jvn.editor.ui.EditorPreferencesStore;
 import com.jvn.editor.ui.EditorSettingsView;
 import com.jvn.editor.ui.EditorSidebarPanel;
@@ -276,6 +277,7 @@ public class EditorApp extends Application {
   private File projectRoot;
   private StoryboardOverlayState storyboardOverlayState = StoryboardOverlayState.none();
   private EditorPreferencesStore editorPreferencesStore;
+  private EditorPreferencesSession preferencesSession;
   private EditorPreferences editorPreferences = EditorPreferences.defaults();
   private com.jvn.core.diagnostics.ProcessCpuMeter cpuMeter;
   private long lastPerfUpdateNs = -1L;
@@ -389,9 +391,7 @@ public class EditorApp extends Application {
           ? EditorPreferences.LAUNCHER_THEME_LIGHT
           : EditorPreferences.LAUNCHER_THEME_DARK);
       persistEditorPreferences();
-      if (editorSettingsView != null) {
-        editorSettingsView.loadIntoForm(editorPreferences);
-      }
+      showPreferencesInSettings();
     }
     if (status != null) {
       status.setText("Theme: " + (target == EditorTheme.Theme.LIGHT ? "Light" : "Dark"));
@@ -963,7 +963,8 @@ public class EditorApp extends Application {
     splash.initialize(List.of(
         new StartupSplashOverlay.InitializationStep("Loading editor preferences...", () -> {
           editorPreferencesStore = new EditorPreferencesStore();
-          editorPreferences = SAFE_MODE ? EditorPreferences.defaults() : editorPreferencesStore.load();
+          preferencesSession = new EditorPreferencesSession(editorPreferencesStore, SAFE_MODE);
+          editorPreferences = preferencesSession.initial();
         }),
         new StartupSplashOverlay.InitializationStep("Discovering and starting editor plugins...",
             () -> reloadPlugins(projectRoot)),
@@ -4182,9 +4183,7 @@ public class EditorApp extends Application {
 
   private void applyEditorPreferences(EditorPreferences preferences) {
     editorPreferences = preferences == null ? EditorPreferences.defaults() : preferences.copy();
-    if (editorSettingsView != null) {
-      editorSettingsView.loadIntoForm(editorPreferences);
-    }
+    showPreferencesInSettings();
     int maxFps = editorPreferences.getEditorMaxFps();
     if (maxFps <= 0) {
       targetFps = 60.0; // used only for perf HUD display
@@ -4212,17 +4211,22 @@ public class EditorApp extends Application {
   private void rememberPanelPlacement(EditorSidebarPanel panel, EditorPanelPlacement placement) {
     if (panel == null || placement == null) return;
     editorPreferences.setPlacement(panel, placement);
-    if (editorSettingsView != null) {
-      editorSettingsView.loadIntoForm(editorPreferences);
-    }
+    showPreferencesInSettings();
     persistEditorPreferences();
     refreshOpenPanelChooserIndicators();
   }
 
+  /** Updates the Editor Settings form, if it was opened, after preferences changed elsewhere. */
+  private void showPreferencesInSettings() {
+    if (editorSettingsView == null) return;
+    editorSettingsView.loadIntoForm(preferencesSession.forSettingsForm(editorPreferences));
+  }
+
+  /** Saves preferences that changed without a Save in Editor Settings. */
   private void persistEditorPreferences() {
-    if (editorPreferencesStore == null || editorPreferences == null) return;
+    if (preferencesSession == null || editorPreferences == null) return;
     try {
-      editorPreferencesStore.save(editorPreferences);
+      preferencesSession.saveAutomatically(editorPreferences);
     } catch (IOException ex) {
       if (status != null) {
         status.setText("Failed to save editor preferences: " + ex.getMessage());
@@ -4470,7 +4474,7 @@ public class EditorApp extends Application {
     if (editorSettingsView != null) return editorSettingsView;
     editorSettingsView = new EditorSettingsView(editorPreferencesStore);
     editorSettingsView.setOnPreferencesApplied(this::applyEditorPreferences);
-    editorSettingsView.loadIntoForm(editorPreferences);
+    showPreferencesInSettings();
     return editorSettingsView;
   }
 

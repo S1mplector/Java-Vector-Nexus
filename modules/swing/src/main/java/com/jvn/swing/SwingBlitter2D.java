@@ -3,6 +3,8 @@ package com.jvn.swing;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.jvn.core.assets.AssetCatalog;
+import com.jvn.core.assets.AssetType;
 import com.jvn.core.math.Capsule2;
 import com.jvn.core.scene2d.Blitter2D;
 import com.jvn.core.scene2d.RenderFeature;
@@ -32,7 +34,7 @@ import javax.imageio.ImageIO;
 
 /**
  * Draws 2D scenes with Java2D. It supports fewer features than the JavaFX renderer; see {@link
- * #CAPABILITIES}.
+ * #CAPABILITIES}. Images are looked up on the classpath and then in the game's assets.
  */
 public class SwingBlitter2D implements Blitter2D {
   public static final RendererCapabilities CAPABILITIES = RendererCapabilities.of(
@@ -73,18 +75,32 @@ public class SwingBlitter2D implements Blitter2D {
   private Path2D currentPath = null;
   private String hAlign = "left";
   private String vAlign = "baseline";
-  private int cacheCapacity = 128;
-  private final Map<String, BufferedImage> imageCache = new LinkedHashMap<>(16, 0.75f, true) {
-    @Override protected boolean removeEldestEntry(Map.Entry<String, BufferedImage> eldest) { return size() > cacheCapacity; }
-  };
-  private final Set<String> missing = new HashSet<>();
+  private final Images images;
   private SwingRenderTarget2D ownerTarget;
+
+  /**
+   * The images that were loaded and the paths that were reported as missing. A window draws every frame with a
+   * new renderer and passes them on, so that images are not read from the disk again for every frame.
+   */
+  static final class Images {
+    private int capacity = 128;
+    private final Map<String, BufferedImage> loaded = new LinkedHashMap<>(16, 0.75f, true) {
+      @Override protected boolean removeEldestEntry(Map.Entry<String, BufferedImage> eldest) { return size() > capacity; }
+    };
+    private final Set<String> missing = new HashSet<>();
+  }
 
   /**
    * Creates a renderer that draws on a copy of the graphics, so that the original keeps its state. Call
    * {@link #dispose()} afterwards.
    */
   public SwingBlitter2D(Graphics2D g2) {
+    this(g2, new Images());
+  }
+
+  /** Creates a renderer like {@link #SwingBlitter2D(Graphics2D)} that shares its images with others. */
+  SwingBlitter2D(Graphics2D g2, Images images) {
+    this.images = images;
     this.g2 = (Graphics2D) g2.create();
     this.g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
     this.g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
@@ -101,11 +117,11 @@ public class SwingBlitter2D implements Blitter2D {
   }
 
   /** Sets how many images are kept, at least 16. */
-  public void setCacheCapacity(int capacity) { this.cacheCapacity = Math.max(16, capacity); }
+  public void setCacheCapacity(int capacity) { images.capacity = Math.max(16, capacity); }
   /** Drops an image, so that it is loaded again when it is next drawn. */
-  public void evict(String path) { if (path != null) { imageCache.remove(path); missing.remove(path); } }
+  public void evict(String path) { if (path != null) { images.loaded.remove(path); images.missing.remove(path); } }
   /** Drops all loaded images. */
-  public void clearCache() { imageCache.clear(); missing.clear(); }
+  public void clearCache() { images.loaded.clear(); images.missing.clear(); }
 
   @Override
   public void clear(double r, double g, double b, double a) {
@@ -532,14 +548,15 @@ public class SwingBlitter2D implements Blitter2D {
 
   private BufferedImage loadImage(String path) {
     if (path == null || path.isBlank()) return null;
-    BufferedImage cached = imageCache.get(path);
+    BufferedImage cached = images.loaded.get(path);
     if (cached != null) return cached;
     try {
       ClassLoader loader = getClass().getClassLoader();
       URL url = loader.getResource(path);
+      if (url == null) url = new AssetCatalog().url(AssetType.OTHER, path);
       if (url == null) return null;
       BufferedImage img = ImageIO.read(url);
-      if (img != null) imageCache.put(path, img);
+      if (img != null) images.loaded.put(path, img);
       return img;
     } catch (Exception e) {
       return null;
@@ -561,7 +578,7 @@ public class SwingBlitter2D implements Blitter2D {
 
   private void reportMissing(String path) {
     if (path == null || path.isBlank()) return;
-    if (missing.add(path)) {
+    if (images.missing.add(path)) {
       log.warn("Swing: missing image asset '{}'", path);
     }
   }

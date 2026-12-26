@@ -209,6 +209,8 @@ arc "Chapter 1" script "scripts/ch1.vns" entry "begin" at 270,40
 link Prologue:end_choice_a -> "Chapter 1":begin
 ```
 
+The fields of an arc must be in this order: `script`, `entry`, `cluster`, `priority`, `color`, `tags`, `at`. Lines that start with `#` are comments. When the map is saved, comments and lines that can't be read are kept and moved to the top of the file.
+
 ---
 
 ## State Persistence

@@ -1,7 +1,7 @@
 package com.jvn.hub;
 
 import java.io.IOException;
-import java.io.InputStream;
+import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -79,6 +79,7 @@ final class JvmLaunchSettings {
     this.extraJvmArgs = extraJvmArgs == null ? "" : extraJvmArgs.trim();
   }
 
+  /** Returns settings that leave everything to the JVM. */
   static JvmLaunchSettings defaults() {
     return new JvmLaunchSettings(0, 0, Collector.DEFAULT, false, false, false, "");
   }
@@ -95,11 +96,12 @@ final class JvmLaunchSettings {
     return Paths.get(System.getProperty("user.home", "."), ".jvn", "heap-dumps");
   }
 
+  /** Reads saved settings. A missing, unreadable or invalid file gives the defaults. */
   static JvmLaunchSettings load(Path file) {
     JvmLaunchSettings defaults = defaults();
     if (file == null || !Files.isRegularFile(file)) return defaults;
     Properties properties = new Properties();
-    try (InputStream input = Files.newInputStream(file)) {
+    try (Reader input = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
       properties.load(input);
     } catch (IOException | IllegalArgumentException ignored) {
       return defaults;

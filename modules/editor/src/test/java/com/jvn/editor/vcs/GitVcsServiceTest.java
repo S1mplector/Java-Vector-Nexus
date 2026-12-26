@@ -11,9 +11,14 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import org.eclipse.jgit.api.Git;
+import org.eclipse.jgit.lib.Repository;
+import org.eclipse.jgit.storage.file.WindowCacheStats;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class GitVcsServiceTest {
 
@@ -232,5 +237,30 @@ class GitVcsServiceTest {
     assertEquals(java.util.List.of("file.txt"), failure.getConflictedFiles());
     assertTrue(failure.getMessage().contains("stash list"), failure.getMessage());
     assertEquals(1, vcs.stashList(repoRoot).size());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"push", "force push", "fetch", "pull", "force pull", "preflight"})
+  void usingAFolderAsRemoteLeavesNoneOfItsFilesOpen(String operation, @TempDir Path remote) throws Exception {
+    initRepoWithCommit();
+    run("git", "init", "--bare", "-b", "main", remote.toString());
+    vcs.addRemote(repoRoot, "origin", remote.toString());
+    vcs.pushSafe(repoRoot);
+
+    // JGit only sometimes leaves a pack file open. This does it every time.
+    Repository leftOpen = Git.open(remote.toFile()).getRepository();
+    leftOpen.open(leftOpen.resolve("refs/heads/main"));
+    assertTrue(WindowCacheStats.getStats().getOpenFileCount() > 0);
+
+    switch (operation) {
+      case "push" -> vcs.pushSafe(repoRoot);
+      case "force push" -> vcs.forcePush(repoRoot, null);
+      case "fetch" -> vcs.fetch(repoRoot);
+      case "pull" -> vcs.pullRebase(repoRoot);
+      case "force pull" -> vcs.forcePull(repoRoot, null);
+      default -> vcs.preflight(repoRoot);
+    }
+
+    assertEquals(0, WindowCacheStats.getStats().getOpenFileCount());
   }
 }

@@ -34,4 +34,25 @@ class JesProjectTilemapTest {
       AssetCatalog.setDefaultManager(new ClasspathAssetManager());
     }
   }
+
+  @Test
+  void readsTheFirstTileOfALayerSavedWithAByteOrderMark(@TempDir Path project) throws Exception {
+    Files.writeString(project.resolve("walls.csv"), "\uFEFF0,-1\n");
+    AssetCatalog.setDefaultManager(new FilesystemAssetManager(project));
+    try {
+      var scene = JesLoader.load("""
+          scene "Map" {
+            tileset "tiles" { image: "tiles.png" tileW: 16 tileH: 16 cols: 1 }
+            map "room" {
+              tileset: "tiles" width: 2 height: 1
+              layer "walls" { data: "walls.csv" collision: true }
+            }
+          }
+          """);
+      assertTrue(scene.isTileBlocked(0, 0));
+      assertFalse(scene.isTileBlocked(1, 0));
+    } finally {
+      AssetCatalog.setDefaultManager(new ClasspathAssetManager());
+    }
+  }
 }

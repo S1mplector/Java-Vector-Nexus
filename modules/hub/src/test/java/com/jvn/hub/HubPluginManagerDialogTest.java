@@ -10,6 +10,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -52,7 +54,7 @@ class HubPluginManagerDialogTest {
     HubPluginManagerDialog.Verification result = verifier().verify(bundle);
 
     assertFalse(result.isValid());
-    assertTrue(result.error().contains("provides 1.1.0"));
+    assertTrue(result.error().contains("provides 1.2.0"));
   }
 
   @Test
@@ -91,5 +93,33 @@ class HubPluginManagerDialogTest {
       }
     }
     return output;
+  }
+
+  @Test
+  void acceptsImageEffectPluginsForTheCurrentApi() throws Exception {
+    Path bundle = bundle("sepia.jar", """
+        {"id":"dev.jvn.sepia","name":"Sepia","version":"1.0.0","jvnApi":">=1.2.0 <2.0.0",
+         "entrypoint":"dev.jvn.SamplePlugin","capabilities":["image.effect"]}
+        """);
+
+    HubPluginManagerDialog.Verification result = verifier().verify(bundle);
+
+    assertTrue(result.isValid(), result.error());
+  }
+
+  /** The Hub can't depend on the plugin modules, so this compares its copies with their source code. */
+  @Test
+  void knowsTheApiVersionAndCapabilitiesOfTheEngine() throws Exception {
+    Path modules = Path.of("").toAbsolutePath().getParent();
+    String host = Files.readString(modules.resolve(
+        "plugin-runtime/src/main/java/com/jvn/plugin/runtime/PluginHost.java"));
+    String capabilities = Files.readString(modules.resolve(
+        "plugin-api/src/main/java/com/jvn/plugin/api/PluginCapability.java"));
+
+    assertTrue(host.contains("API_VERSION = \"" + HubPluginManagerDialog.HubPluginBundleVerifier.API_VERSION + "\""));
+    assertEquals(
+        Pattern.compile("[A-Z_]+\\(\"([a-z.]+)\"\\)").matcher(capabilities).results()
+            .map(match -> match.group(1)).collect(Collectors.toSet()),
+        HubPluginManagerDialog.HubPluginBundleVerifier.CAPABILITIES);
   }
 }

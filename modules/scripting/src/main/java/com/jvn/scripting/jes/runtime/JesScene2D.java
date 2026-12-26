@@ -140,6 +140,7 @@ public class JesScene2D extends Scene2DBase {
     PhysicsInfo(String name, String onTrigger) { this.name = name; this.onTrigger = onTrigger; }
   }
 
+  /** Returns the physics world that moves the bodies of this scene. */
   public PhysicsWorld2D getWorld() { return world; }
   /** Adds a tile map whose tiles block movement and line of sight. It isn't added for drawing. */
   public void addCollisionTilemap(TileMap2D tm) { if (tm != null) collisionTilemaps.add(tm); }
@@ -337,6 +338,10 @@ public class JesScene2D extends Scene2DBase {
    * change. Blank names and {@code null} handlers are ignored.
    */
   public void registerCall(String name, Consumer<Map<String,Object>> handler) { if (name != null && !name.isBlank() && handler != null) callHandlers.put(name, handler); }
+  /**
+   * Sets the handler of calls and key bindings that nothing else handles. For key bindings it can take the place of a
+   * registered call, so prefer a more specific handler such as {@link #setAudioHandler}.
+   */
   public void setActionHandler(BiConsumer<String, Map<String,Object>> handler) { this.actionHandler = handler; }
 
   /**
@@ -406,12 +411,15 @@ public class JesScene2D extends Scene2DBase {
       }
     }
   }
+  /** Sets the name of the entity that the player controls. */
   public void setPlayerName(String name) { this.playerName = name; }
   /** Sets the size of a grid tile in world units, used for tile coordinates and grid movement. */
   public void setGridSize(double w, double h) { this.gridW = w; this.gridH = h; }
   /** Sets the direction the player faces, such as {@code down}. Blank values are ignored. */
   public void setPlayerFacing(String facing) { if (facing != null && !facing.isBlank()) this.playerFacing = facing; }
+  /** Returns the direction the player faces, such as {@code down}. */
   public String getPlayerFacing() { return playerFacing; }
+  /** Sets whether the player walks freely while a movement key is held. */
   public void setContinuousMovementEnabled(boolean enabled) { this.continuousMovementEnabled = enabled; }
   /**
    * Makes the camera follow an entity.
@@ -428,6 +436,7 @@ public class JesScene2D extends Scene2DBase {
    * camera. Negative sizes become 0.
    */
   public void setCameraDeadZone(double w, double h) { this.cameraDeadZoneW = Math.max(0, w); this.cameraDeadZoneH = Math.max(0, h); }
+  /** Stops or continues the scene. A paused scene is still drawn. */
   public void setPaused(boolean paused) { this.paused = paused; }
   public boolean isPaused() { return paused; }
   /**
@@ -1415,8 +1424,8 @@ public class JesScene2D extends Scene2DBase {
 
   private void spawnCircle(Map<String,Object> props) {
     Input in = getInput(); if (in == null) return;
-    double x = toNum(props.get("x"), in.getMouseX());
-    double y = toNum(props.get("y"), in.getMouseY());
+    double x = toNum(props.get("x"), toWorldX(in.getMouseX()));
+    double y = toNum(props.get("y"), toWorldY(in.getMouseY()));
     double r = toNum(props.get("r"), 10);
     double mass = toNum(props.get("mass"), 1);
     double rest = toNum(props.get("restitution"), 0.4);
@@ -1788,6 +1797,52 @@ public class JesScene2D extends Scene2DBase {
     }
   }
 
+  private static boolean isInside(double[] point, double width, double height) {
+    return point != null && point[0] >= 0 && point[0] <= width && point[1] >= 0 && point[1] <= height;
+  }
+
+  /**
+   * Finds the point of an entity that is drawn at a position on the screen. This undoes the transforms of
+   * {@link com.jvn.core.scene2d.Scene2DBase#render}, so that a click reaches what the player sees there even
+   * after the camera or the entity has moved, turned or changed its size.
+   *
+   * @return the point in the entity's own coordinates, or {@code null} if the entity is squeezed to nothing
+   */
+  private double[] toEntityPoint(Entity2D e, double screenX, double screenY) {
+    double x = toWorldX(screenX) - e.getX();
+    double y = toWorldY(screenY) - e.getY();
+    com.jvn.core.graphics.Camera2D cam = getCamera();
+    if (cam != null) {
+      x -= cam.getX() * (1.0 - e.getParallaxX());
+      y -= cam.getY() * (1.0 - e.getParallaxY());
+    }
+    double angle = Math.toRadians(e.getRotationDeg());
+    double cos = Math.cos(angle);
+    double sin = Math.sin(angle);
+    double px = (x * cos + y * sin) / e.getScaleX();
+    double py = (y * cos - x * sin) / e.getScaleY();
+    if (e.hasSupplementalTransform()) {
+      double det = e.getMatrixMxx() * e.getMatrixMyy() - e.getMatrixMxy() * e.getMatrixMyx();
+      double dx = px - e.getMatrixTx();
+      double dy = py - e.getMatrixTy();
+      px = (e.getMatrixMyy() * dx - e.getMatrixMxy() * dy) / det;
+      py = (e.getMatrixMxx() * dy - e.getMatrixMyx() * dx) / det;
+    }
+    return Double.isFinite(px) && Double.isFinite(py) ? new double[] {px, py} : null;
+  }
+
+  /** Returns the world position that the camera shows at a horizontal position on the screen. */
+  private double toWorldX(double screenX) {
+    com.jvn.core.graphics.Camera2D cam = getCamera();
+    return cam == null ? screenX : (screenX + cam.getX()) / cam.getZoom();
+  }
+
+  /** Returns the world position that the camera shows at a vertical position on the screen. */
+  private double toWorldY(double screenY) {
+    com.jvn.core.graphics.Camera2D cam = getCamera();
+    return cam == null ? screenY : (screenY + cam.getY()) / cam.getZoom();
+  }
+
   private void handleButtons(Input in) {
     if (buttons.isEmpty() || in == null) return;
     double mx = in.getMouseX();
@@ -1796,11 +1851,8 @@ public class JesScene2D extends Scene2DBase {
     boolean mousePressed = in.wasMousePressed(PRIMARY_MOUSE_BUTTON);
     for (Button2D btn : List.copyOf(buttons)) { // a call may remove a button
       if (btn == null || !btn.isVisible()) continue;
-      double bx = btn.getX();
-      double by = btn.getY();
-      double bw = btn.getWidth();
-      double bh = btn.getHeight();
-      boolean hit = mx >= bx && mx <= bx + bw && my >= by && my <= by + bh;
+      double[] point = toEntityPoint(btn, mx, my);
+      boolean hit = isInside(point, btn.getWidth(), btn.getHeight());
       btn.setHovered(hit);
       btn.setDown(hit && mouseDown);
       if (hit && mousePressed) {
@@ -1823,16 +1875,13 @@ public class JesScene2D extends Scene2DBase {
     boolean mousePressed = in.wasMousePressed(PRIMARY_MOUSE_BUTTON);
     for (Slider2D sl : List.copyOf(sliders)) {
       if (sl == null || !sl.isVisible()) continue;
-      double sx = sl.getX();
-      double sy = sl.getY();
-      double sw = sl.getWidth();
-      double sh = sl.getHeight();
-      boolean hit = mx >= sx && mx <= sx + sw && my >= sy && my <= sy + sh;
+      double[] point = toEntityPoint(sl, mx, my);
+      boolean hit = isInside(point, sl.getWidth(), sl.getHeight());
       if (mousePressed && hit) sl.setDragging(true);
       if (!mouseDown) sl.setDragging(false);
-      if (sl.isDragging() && mouseDown) {
+      if (sl.isDragging() && mouseDown && point != null) {
         double old = sl.getValue();
-        sl.setFromPixel(mx - sx);
+        sl.setFromPixel(point[0]);
         if (Math.abs(sl.getValue() - old) > 1e-6) {
           String call = sl.getCall();
           if (call != null && !call.isBlank()) {
@@ -1995,7 +2044,12 @@ public class JesScene2D extends Scene2DBase {
     double step = Math.min(maxStep, dist);
     double nx = ex + dirX * step;
     double ny = ey + dirY * step;
-    if (isBlockedWorld(nx, ny)) {
+    if (isBlockedWorld(nx, ny) && shouldFlee) {
+      // A path to the target would lead the wrong way, so slide along the wall instead.
+      if (!isBlockedWorld(nx, ey)) ny = ey;
+      else if (!isBlockedWorld(ex, ny)) nx = ex;
+      else return;
+    } else if (isBlockedWorld(nx, ny)) {
       // attempt simple grid pathfinding fallback
       List<int[]> path = findPathTiles(ex, ey, tx, ty, 512);
       if (!path.isEmpty()) {
@@ -2164,8 +2218,8 @@ public class JesScene2D extends Scene2DBase {
 
   private void spawnBox(Map<String,Object> props) {
     Input in = getInput(); if (in == null) return;
-    double x = toNum(props.get("x"), in.getMouseX());
-    double y = toNum(props.get("y"), in.getMouseY());
+    double x = toNum(props.get("x"), toWorldX(in.getMouseX()));
+    double y = toNum(props.get("y"), toWorldY(in.getMouseY()));
     double w = toNum(props.get("w"), 40);
     double h = toNum(props.get("h"), 40);
     double mass = toNum(props.get("mass"), 1);
@@ -2180,7 +2234,8 @@ public class JesScene2D extends Scene2DBase {
   /**
    * Reduces an entity's health; defense is not taken into account. If the entity is then dead, its death call
    * is invoked with {@code entity} and {@code source}, and it is removed if its stats say so. Nothing happens
-   * without stats or with an amount of zero or less.
+   * without stats, with an amount of zero or less, or to an entity that is already dead, so that a death is
+   * reported once.
    *
    * @param source name of the attacker, or {@code null}
    */
@@ -2188,7 +2243,7 @@ public class JesScene2D extends Scene2DBase {
     if (name == null) return;
     if (amount <= 0) return;
     Stats stats = statsByEntity.get(name);
-    if (stats == null) return;
+    if (stats == null || stats.isDead()) return;
     double currentHp = stats.getHp();
     double maxHp = stats.getMaxHp();
     double newHp = currentHp - amount;

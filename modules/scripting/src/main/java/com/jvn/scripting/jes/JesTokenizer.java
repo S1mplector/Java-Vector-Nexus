@@ -9,8 +9,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Splits JES source code into tokens. White space and {@code //} comments are dropped. An instance reads its
- * source once.
+ * Splits JES source code into tokens. White space, {@code //} comments and the byte order mark that some text
+ * editors put at the start of a file are dropped. An instance reads its source once.
  */
 public class JesTokenizer {
   private final String src;
@@ -20,7 +20,8 @@ public class JesTokenizer {
   private int col = 1;
 
   public JesTokenizer(String src) {
-    this.src = src == null ? "" : src;
+    String text = src == null ? "" : src;
+    this.src = text.startsWith("\uFEFF") ? text.substring(1) : text;
     this.n = this.src.length();
   }
 
