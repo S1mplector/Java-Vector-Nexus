@@ -1,18 +1,24 @@
 package com.jvn.fx.ui;
 
-import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 import javafx.scene.text.Font;
 import javafx.scene.text.Text;
 
-/** Measures text and fonts and remembers the results. For use on the JavaFX thread only. */
+/**
+ * Measures text and fonts and remembers the results. For use on the JavaFX thread only.
+ *
+ * <p>Results are kept by a font's name and size, because {@code Font.font} returns a new object on each call and
+ * renderers call it on every frame. Call {@link #clear()} when a font file is replaced by another version of the
+ * same font.
+ */
 public final class FxTextMetrics {
+  private static final int MAX_FONTS = 64;
   private static final int MAX_WIDTH_CACHE_ENTRIES_PER_FONT = 256;
   private final Text probe = new Text();
-  private final IdentityHashMap<Font, Map<String, Double>> widthCache = new IdentityHashMap<>();
-  private final IdentityHashMap<Font, FontMetrics> fontMetricsCache = new IdentityHashMap<>();
+  private final Map<Font, Map<String, Double>> widthCache = leastRecentlyUsed(MAX_FONTS);
+  private final Map<Font, FontMetrics> fontMetricsCache = leastRecentlyUsed(MAX_FONTS);
 
   /** Returns the width of a text in pixels, or 0 if the text is empty or an argument is {@code null}. */
   public double width(String text, Font font) {
@@ -45,6 +51,11 @@ public final class FxTextMetrics {
     fontMetricsCache.clear();
   }
 
+  /** Returns for how many fonts widths are remembered. */
+  int rememberedFonts() {
+    return widthCache.size();
+  }
+
   private FontMetrics resolveFontMetrics(Font font) {
     if (font == null) {
       return new FontMetrics(1.0, 1.0);
@@ -73,6 +84,15 @@ public final class FxTextMetrics {
       @Override
       protected boolean removeEldestEntry(Map.Entry<String, Double> eldest) {
         return size() > MAX_WIDTH_CACHE_ENTRIES_PER_FONT;
+      }
+    };
+  }
+
+  private static <V> Map<Font, V> leastRecentlyUsed(int maxEntries) {
+    return new LinkedHashMap<>(16, 0.75f, true) {
+      @Override
+      protected boolean removeEldestEntry(Map.Entry<Font, V> eldest) {
+        return size() > maxEntries;
       }
     };
   }
