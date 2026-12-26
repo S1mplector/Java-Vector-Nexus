@@ -68,6 +68,28 @@ public class VnSceneQuickSaveLoadTest {
     assertEquals(1, firstAgain.getState().getCurrentNodeIndex());
   }
 
+  @Test
+  void quickAndAutosavesOfAnotherStoryAreRefused(@TempDir Path dir) {
+    var saves = new VnQuickSaveManager(new VnSaveManager(dir.toString()));
+    VnScene first = namedStory("first", saves);
+    first.advance();
+    assertTrue(first.quickSave());
+    assertTrue(first.autoSave());
+
+    VnScene second = namedStory("second", saves);
+    assertFalse(second.quickLoad());
+    assertFalse(second.autoLoadLatest());
+    assertEquals(0, second.getState().getCurrentNodeIndex());
+    assertTrue(namedStory("first", saves).quickLoad());
+  }
+
+  private static VnScene namedStory(String id, VnQuickSaveManager saves) {
+    VnScene scene = new VnScene(new VnScenarioBuilder(id)
+        .dialogue("", "Line 1").dialogue("", "Line 2").end().build());
+    scene.setQuickSaveManager(saves);
+    return scene;
+  }
+
   private static VnScene untitledScene(String script, VnQuickSaveManager saves) {
     VnScene scene = new VnScene(new VnScenarioBuilder(VnScenario.UNTITLED_ID)
         .dialogue("", "Line 1").dialogue("", "Line 2").end().build());

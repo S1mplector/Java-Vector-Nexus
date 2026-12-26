@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.jvn.core.vn.CharacterPosition;
 import com.jvn.core.vn.VnScenarioBuilder;
 import com.jvn.core.vn.VnState;
 
@@ -180,6 +181,49 @@ class VnSaveManagerSlotSafetyTest {
   @Test
   void unsafeCharactersAreStillReplaced() {
     assertEquals(".._a_b_c_d", manager.sanitizeSaveName("../a\\b:c d"));
+  }
+
+  @Test
+  void autosaveReplacesTheOldestSlot() throws Exception {
+    for (String marker : List.of("1", "2", "3")) {
+      manager.autosave(state(marker));
+      Thread.sleep(5); // Slots are compared by their time in milliseconds.
+    }
+
+    assertEquals("_autosave_0", manager.autosave(state("4")));
+    Thread.sleep(5);
+    assertEquals("_autosave_1", manager.autosave(state("5")));
+
+    assertEquals("4", manager.load("_autosave_0").getVariables().get("marker"));
+    assertEquals("5", manager.load("_autosave_1").getVariables().get("marker"));
+    assertEquals("3", manager.load("_autosave_2").getVariables().get("marker"));
+  }
+
+  @Test
+  void deletingAnOldFormatSaveRemovesIt() throws Exception {
+    Files.writeString(saves.resolve("old.sav"), "legacy");
+    assertEquals(List.of("old"), manager.listSaves());
+
+    assertTrue(manager.deleteSave("old"));
+
+    assertEquals(List.of(), manager.listSaves());
+  }
+
+  @Test
+  void customPositionsAndDecimalsKeepTheirExactValues() throws Exception {
+    VnState before = state("exact");
+    before.setVariable("score", 1234567.891);
+    before.showCharacter(CharacterPosition.at(0.3, 0.4), "alice", "neutral");
+    manager.save(before, "exact");
+
+    VnState after = state("other");
+    manager.applyToState(manager.load("exact"), after);
+
+    assertEquals(1234567.891, after.getVariables().get("score"));
+    assertEquals(1, after.getVisibleCharacters().size());
+    CharacterPosition position = after.getCharacterPosition("alice");
+    assertEquals(0.3, position.getXFraction());
+    assertEquals(0.4, position.getYFraction());
   }
 
   private Path slot(String name) {

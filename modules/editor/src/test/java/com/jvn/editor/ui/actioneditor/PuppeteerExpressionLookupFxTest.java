@@ -179,6 +179,46 @@ class PuppeteerExpressionLookupFxTest {
             previewStory(snapshot, "scene", Map.of("id", "beach", "path", "mine.png")));
     }
 
+    /** RuntimeTimelineEventInteropTest checks the same cues in the game. */
+    @Test
+    void hideCueHidesItsCharacterInAStory() throws Exception {
+        var snapshot = new SceneSnapshot(null, "park", null, 1,
+            List.of(new CharacterEntry("mia", "left", "smile", 2), new CharacterEntry("leo", "right", "calm", 3)), 3,
+            Map.of("park", "park.png"), Map.of("mia/smile", "smile.png", "leo/calm", "calm.png"),
+            null, -1, null, -1, null);
+        assertEquals(List.of("calm.png", "park.png"), previewStory(snapshot, "hide", Map.of("target", "mia")));
+    }
+
+    /** RuntimeTimelineEventInteropTest checks the same cues in the game. */
+    @Test
+    void cuesInASceneApplyOnceThePlayheadReachesThem() throws Exception {
+        FxToolkit.runFx(() -> {
+            var scene = new JesScene2D();
+            for (String name : List.of("bg_room", "john")) {
+                var sprite = new Sprite2D(name + ".png", 10, 10);
+                scene.add(sprite);
+                scene.registerEntity(name, sprite);
+            }
+            var window = new PuppeteerWindow();
+            try {
+                window.setScene(scene);
+                window.project.addEditorEventCue(new EditorEventCue(200, "hide", Map.of("target", "john")));
+                window.project.addEditorEventCue(new EditorEventCue(400, "scene", Map.of("path", "park.png")));
+                for (var step : Map.of(
+                    100, List.of("bg_room.png", "john.png"),
+                    200, List.of("bg_room.png"),
+                    400, List.of("park.png")).entrySet()) {
+                    window.project.setPlayheadMs(step.getKey());
+                    window.updatePreview();
+                    assertEquals(step.getValue(), images(scene).stream().sorted().toList(), "at " + step.getKey());
+                }
+            } finally {
+                window.close();
+            }
+            return null;
+        });
+    }
+
     @Test
     void theKeyframeDialogDescribesWhatAStoryWillShow() throws Exception {
         FxToolkit.runFx(() -> {

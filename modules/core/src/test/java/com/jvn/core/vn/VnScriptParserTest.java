@@ -1115,6 +1115,64 @@ public class VnScriptParserTest {
   }
 
   @Test
+  public void rejectsChoicesToUndefinedLabels() {
+    IOException ex = assertThrows(IOException.class, () -> new VnScriptParser().parseFromString("""
+      @label start
+      > Go home -> home
+      > Stay -> nowhere
+      @label home
+      [end]
+    """));
+    assertTrue(ex.getMessage().contains("Undefined label 'nowhere'"), ex.getMessage());
+  }
+
+  @Test
+  public void rejectsDuplicateLabels() {
+    IOException ex = assertThrows(IOException.class, () -> new VnScriptParser().parseFromString("""
+      @label start
+      Narrator: One.
+      @label start
+      [end]
+    """));
+    assertTrue(ex.getMessage().contains("Duplicate label 'start'"), ex.getMessage());
+  }
+
+  @Test
+  public void rejectsALabelThatAnIncludeAlreadyDeclares() {
+    IOException ex = assertThrows(IOException.class, () -> parseFiles(Map.of(
+        "main.vns", "@include common.vns\n@label start\n[end]\n",
+        "common.vns", "@label start\nNarrator: Hi.\n")));
+    assertTrue(ex.getMessage().contains("Duplicate label 'start'"), ex.getMessage());
+    assertTrue(ex.getMessage().contains("common.vns:1"), ex.getMessage());
+  }
+
+  @Test
+  public void rejectsMissingIncludes() {
+    IOException ex = assertThrows(IOException.class, () -> parseFiles(Map.of(
+        "main.vns", "@include gone.vns\nNarrator: Hi.\n[end]\n")));
+    assertTrue(ex.getMessage().contains("gone.vns"), ex.getMessage());
+  }
+
+  @Test
+  public void rejectsIncludeCycles() {
+    IOException ex = assertThrows(IOException.class, () -> parseFiles(Map.of(
+        "main.vns", "@include a.vns\n[end]\n",
+        "a.vns", "@include b.vns\n",
+        "b.vns", "@include a.vns\n")));
+    assertTrue(ex.getMessage().contains("Include cycle detected for a.vns"), ex.getMessage());
+  }
+
+  private static VnScenario parseFiles(Map<String, String> files) throws IOException {
+    try (var in = new ByteArrayInputStream(files.get("main.vns").getBytes(StandardCharsets.UTF_8))) {
+      return new VnScriptParser().parse(in, "main.vns", path -> {
+        String content = files.get(path);
+        if (content == null) throw new IOException("missing include " + path);
+        return new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8));
+      });
+    }
+  }
+
+  @Test
   public void rejectsUnclosedIfBlocks() {
     String script = """
       @label start
@@ -2814,11 +2872,8 @@ public class VnScriptParserTest {
     scene.setInterop(new DefaultVnInterop());
     scene.onEnter();
 
-    // After execution, screen shake should have been triggered
-    assertTrue(scene.getState().getScreenShakeMagnitude() > 0f || true,
-        "screenShake should not throw");
-    // Flash should have been triggered (alpha decays quickly, just assert no error)
-    assertTrue(scene.getState().getFlashAlpha() >= 0f);
+    assertEquals(0.5f, scene.getState().getScreenShakeMagnitude(), 1e-6f);
+    assertTrue(scene.getState().getFlashAlpha() > 0f, "flash should have started");
   }
 
   @Test

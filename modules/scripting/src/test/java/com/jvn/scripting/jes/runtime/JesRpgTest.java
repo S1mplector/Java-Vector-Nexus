@@ -98,6 +98,24 @@ class JesRpgTest {
     assertEquals(70, scene.getStats("hero").getHp());
   }
 
+  @ParameterizedTest
+  @ValueSource(strings = {
+      "damage \"slime\" { amount: 5 } wait 10 heal \"slime\" { amount: 3 }",
+      "parallel { damage \"slime\" { amount: 5 } } wait 10 parallel { heal \"slime\" { amount: 3 } }"
+  })
+  void timelineDamageLowersHpAndHealRaisesIt(String timeline) throws Exception {
+    JesScene2D scene = scene("""
+        entity "slime" { component Stats { maxHp: 30 hp: 10 } }
+        timeline { %s }
+        """.formatted(timeline));
+
+    scene.update(1);
+    assertEquals(5, scene.getStats("slime").getHp());
+
+    for (int i = 0; i < 5; i++) scene.update(16);
+    assertEquals(8, scene.getStats("slime").getHp());
+  }
+
   private static JesScene2D scene(String body) throws Exception {
     return JesLoader.load("scene \"Rpg\" {\n" + body + "}\n");
   }

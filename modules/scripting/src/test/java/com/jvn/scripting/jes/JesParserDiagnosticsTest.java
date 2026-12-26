@@ -58,6 +58,17 @@ public class JesParserDiagnosticsTest {
   }
 
   @Test
+  public void rejectsUnknownTimelineProperty() {
+    // "move" is checked by TimelineActionSchema, "damage" by the parser's own list.
+    for (String action : List.of("move", "damage")) {
+      JesParseException ex = assertThrows(JesParseException.class,
+          () -> parse("scene \"Demo\" { timeline { " + action + " \"hero\" { bogus: 2 } } }"), action);
+      assertTrue(ex.getMessage().contains(
+          "Unknown property 'bogus' for timeline action '" + action + "'"), ex.getMessage());
+    }
+  }
+
+  @Test
   public void tokenizerReportsUnexpectedCharacter() {
     JesParseException ex = assertThrows(JesParseException.class, () -> new JesTokenizer("scene \"X\" { @ }").tokenize());
     assertEquals(1, ex.getLine());

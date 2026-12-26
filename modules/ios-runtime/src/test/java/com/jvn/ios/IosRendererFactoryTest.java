@@ -58,6 +58,6 @@ public class IosRendererFactoryTest {
   void testRendererNameCorrect() {
     IosRendererFactory factory = new IosRendererFactory();
     String name = factory.getRendererName();
-    assertTrue(name.contains("iOS") || name.contains("CoreGraphics"));
+    assertEquals("iOS CoreGraphics", name);
   }
 }

@@ -60,6 +60,6 @@ public class AndroidRendererFactoryTest {
   void testRendererNameCorrect() {
     AndroidRendererFactory factory = new AndroidRendererFactory();
     String name = factory.getRendererName();
-    assertTrue(name.contains("Android") || name.contains("Canvas"));
+    assertEquals("Android Canvas", name);
   }
 }

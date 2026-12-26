@@ -348,6 +348,24 @@ public class JesTimelineRuntimeTest {
       """, 20));
   }
 
+  @Test
+  public void jumpRepeatsFromItsLabel() throws Exception {
+    List<String> calls = callsOf("""
+      call "start" label "again" call "tick" wait 10 jump "again" call "never"
+      """, 40);
+    assertEquals("start", calls.get(0));
+    assertEquals(1, java.util.Collections.frequency(calls, "start"));
+    assertTrue(java.util.Collections.frequency(calls, "tick") > 3, "calls: " + calls);
+    assertFalse(calls.contains("never"));
+  }
+
+  @Test
+  public void jumpSkipsForwardToALaterLabel() throws Exception {
+    assertEquals(List.of("a", "end"), callsOf("""
+      call "a" jump "done" call "skipped" label "done" call "end"
+      """, 20));
+  }
+
   private static List<String> callsOf(String timeline, int updates) throws Exception {
     JesScene2D js = com.jvn.scripting.jes.JesLoader.load("scene \"Demo\" { timeline {" + timeline + "} }");
     List<String> calls = new ArrayList<>();
