@@ -132,4 +132,19 @@ class PluginHostTest {
       @Override public JvnPlugin create() { return plugin; }
     };
   }
+
+  @Test
+  void anUnreadableVersionRangeOnlyRejectsItsOwnPlugin() {
+    List<String> calls = new ArrayList<>();
+    PluginHost host = host();
+    host.addBundled(provider(descriptor("base", List.of(), Set.of()), plugin("base", calls, false)));
+    host.addBundled(provider(descriptor("feature", List.of(new PluginDependency("base", "latest")), Set.of()),
+        plugin("feature", calls, false)));
+
+    host.start();
+
+    assertEquals(List.of("base:init", "base:start"), calls);
+    assertTrue(host.diagnostics().stream().anyMatch(d -> d.code().equals("dependency-incompatible")));
+    host.close();
+  }
 }
