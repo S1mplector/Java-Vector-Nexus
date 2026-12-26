@@ -5,6 +5,7 @@ import com.jvn.core.audio.AudioCapabilities;
 import com.jvn.core.audio.AudioChannel;
 import com.jvn.core.audio.AudioFacade;
 import com.jvn.core.audio.AudioListener;
+import com.jvn.core.audio.AudioMix;
 import com.jvn.core.audio.AudioSnapshot;
 import com.jvn.core.audio.AudioStateTracker;
 import com.musicplayer.core.audio.AudioEngine;
@@ -21,13 +22,15 @@ import java.net.URL;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Iterator;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
 /**
  * Direct Simp3-backed audio facade.
@@ -41,10 +44,10 @@ public class Simp3AudioService implements AudioFacade {
 
   private AudioEngine bgmEngine;
   private AudioEngine crossEngine;
-  private volatile boolean loopBgm = false;
   private final AudioStateTracker state = new AudioStateTracker("simp3-hybrid", AudioCapabilities.full(true));
   private volatile ScheduledFuture<?> crossfadeTask = null;
   private BgmTrack bgmTrack = null;
+  private BgmTrack crossTrack = null;
   private final Map<String, File> extractedAudioCache = new HashMap<>();
   private volatile float[] latestBgmSpectrum;
   private volatile long latestBgmSpectrumUpdatedAtNanos;
@@ -57,7 +60,9 @@ public class Simp3AudioService implements AudioFacade {
   };
   private File projectRoot;
   private volatile boolean closed;
-  private volatile double crossfadeProgress;
+  private double crossfadeProgress;
+  /** How loud the current track was when it started fading, from 0 to 1. Below 1 after an interrupted fade. */
+  private double fadeStartLevel = 1.0;
 
   private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(r -> {
     Thread t = new Thread(r, "simp3-audio-fader");
@@ -67,8 +72,18 @@ public class Simp3AudioService implements AudioFacade {
 
   private final List<AudioEngine> sfxEngines = new ArrayList<>();
   private final List<AudioEngine> voiceEngines = new ArrayList<>();
+  /** The volume each sound was started with, on top of the player's settings. */
+  private final Map<AudioEngine, Double> clipVolumes = new IdentityHashMap<>();
+
+  private final Supplier<AudioEngine> engines;
 
   public Simp3AudioService() {
+    this(HybridAudioEngine::new);
+  }
+
+  /** Lets tests play through engines that make no sound. */
+  Simp3AudioService(Supplier<AudioEngine> engines) {
+    this.engines = engines;
     this.bgmEngine = newEngine();
     attachBgmSpectrumListener(this.bgmEngine);
     this.bgmEngine.setVolume(state.mix().effective(AudioChannel.BGM));
@@ -80,10 +95,14 @@ public class Simp3AudioService implements AudioFacade {
   }
 
   @Override
-  public synchronized void playBgm(String trackId, boolean loop) {
+  public void playBgm(String trackId, boolean loop) {
+    playBgm(trackId, loop, 1f);
+  }
+
+  @Override
+  public synchronized void playBgm(String trackId, boolean loop, float volume) {
     try {
       ensureOpen();
-      cancelCrossfadeTaskLocked();
       state.loading(trackId, loop);
       File audioFile = resolveToFile(trackId);
       if (audioFile == null || !audioFile.exists()) {
@@ -91,19 +110,19 @@ public class Simp3AudioService implements AudioFacade {
         state.error(AudioChannel.BGM, trackId, "Audio asset not found");
         return;
       }
+      settleFadeLocked();
       AudioEngine engine = ensureBgmEngine();
-      BgmTrack track = new BgmTrack(trackId, audioFile.getAbsolutePath());
-      Song song = toSong(track);
-      if (!engine.loadSong(song)) {
+      BgmTrack track = new BgmTrack(trackId, audioFile.getAbsolutePath(), loop, AudioMix.clamp(volume));
+      if (!engine.loadSong(toSong(track))) {
         log.warn("Failed to load BGM trackId={} file={}", trackId, audioFile.getAbsolutePath());
         state.error(AudioChannel.BGM, trackId, "Backend could not load audio asset");
         return;
       }
 
-      this.loopBgm = loop;
       this.bgmTrack = track;
-      engine.setOnSongEnded(createLoopCallback(engine));
-      engine.setVolume(state.mix().effective(AudioChannel.BGM));
+      this.fadeStartLevel = 1.0;
+      engine.setOnSongEnded(createLoopCallback(engine, track));
+      applyBgmVolumes();
       engine.play();
       state.started(AudioChannel.BGM, trackId);
     } catch (Exception e) {
@@ -115,15 +134,13 @@ public class Simp3AudioService implements AudioFacade {
   @Override
   public synchronized void stopBgm() {
     try {
-      cancelCrossfadeTaskLocked();
-      safeStop(crossEngine);
-      crossEngine = null;
+      settleFadeLocked();
+      fadeStartLevel = 1.0;
       safeStop(bgmEngine);
       bgmEngine = newEngine();
       attachBgmSpectrumListener(bgmEngine);
       bgmEngine.setVolume(state.mix().effective(AudioChannel.BGM));
       bgmTrack = null;
-      loopBgm = false;
       latestBgmSpectrum = null;
       latestBgmSpectrumUpdatedAtNanos = 0L;
       state.stopped(AudioChannel.BGM, "");
@@ -133,13 +150,23 @@ public class Simp3AudioService implements AudioFacade {
   }
 
   @Override
-  public synchronized void playSfx(String sfxId) {
-    playClip(sfxId, state.mix().effective(AudioChannel.SFX), sfxEngines, AudioChannel.SFX, MAX_SFX_ENGINES);
+  public void playSfx(String sfxId) {
+    playSfx(sfxId, 1f);
   }
 
   @Override
-  public synchronized void playVoice(String voiceId) {
-    playClip(voiceId, state.mix().effective(AudioChannel.VOICE), voiceEngines, AudioChannel.VOICE, MAX_VOICE_ENGINES);
+  public synchronized void playSfx(String sfxId, float volume) {
+    playClip(sfxId, AudioMix.clamp(volume), sfxEngines, AudioChannel.SFX, MAX_SFX_ENGINES);
+  }
+
+  @Override
+  public void playVoice(String voiceId) {
+    playVoice(voiceId, 1f);
+  }
+
+  @Override
+  public synchronized void playVoice(String voiceId, float volume) {
+    playClip(voiceId, AudioMix.clamp(volume), voiceEngines, AudioChannel.VOICE, MAX_VOICE_ENGINES);
   }
 
   @Override
@@ -202,6 +229,12 @@ public class Simp3AudioService implements AudioFacade {
 
   @Override
   public synchronized void pauseBgm() {
+    // Only one track can be resumed, so a crossfade ends here.
+    if (crossEngine != null) {
+      settleFadeLocked();
+      fadeStartLevel = 1.0;
+      applyBgmVolumes();
+    }
     if (bgmEngine != null) bgmEngine.pause();
     state.paused();
   }
@@ -209,7 +242,7 @@ public class Simp3AudioService implements AudioFacade {
   @Override
   public synchronized void resumeBgm() {
     if (bgmEngine != null) {
-      bgmEngine.setVolume(state.mix().effective(AudioChannel.BGM));
+      applyBgmVolumes();
       bgmEngine.play();
       state.resumed();
     }
@@ -263,10 +296,14 @@ public class Simp3AudioService implements AudioFacade {
   }
 
   @Override
-  public synchronized void crossfadeBgm(String trackId, long ms, boolean loop) {
+  public void crossfadeBgm(String trackId, long ms, boolean loop) {
+    crossfadeBgm(trackId, ms, loop, 1f);
+  }
+
+  @Override
+  public synchronized void crossfadeBgm(String trackId, long ms, boolean loop, float volume) {
     try {
       ensureOpen();
-      cancelCrossfadeTaskLocked();
       state.loading(trackId, loop);
       File audioFile = resolveToFile(trackId);
       if (audioFile == null || !audioFile.exists()) {
@@ -277,78 +314,27 @@ public class Simp3AudioService implements AudioFacade {
 
       AudioEngine next = newEngine();
       attachBgmSpectrumListener(next);
-      BgmTrack nextTrack = new BgmTrack(trackId, audioFile.getAbsolutePath());
+      BgmTrack nextTrack = new BgmTrack(trackId, audioFile.getAbsolutePath(), loop, AudioMix.clamp(volume));
       if (!next.loadSong(toSong(nextTrack))) {
         log.warn("Crossfade failed to load target trackId={} file={}", trackId, audioFile.getAbsolutePath());
         state.error(AudioChannel.BGM, trackId, "Backend could not load audio asset");
+        safeStop(next);
         return;
       }
 
-      next.setVolume(0.0);
+      settleFadeLocked();
+      this.crossEngine = next;
+      this.crossTrack = nextTrack;
+      next.setOnSongEnded(createLoopCallback(next, nextTrack));
+      if (ms <= 0) {
+        finishCrossfadeLocked();
+        next.play();
+        return;
+      }
+      applyBgmVolumes();
       next.play();
 
-      final AudioEngine prev = this.bgmEngine;
-      final double startVol = state.mix().effective(AudioChannel.BGM);
-      final long duration = Math.max(0, ms);
-      final long start = System.nanoTime();
-
-      this.loopBgm = loop;
-      this.bgmTrack = nextTrack;
-
-      if (duration == 0) {
-        safeStop(prev);
-        this.bgmEngine = next;
-        this.crossEngine = null;
-        next.setOnSongEnded(createLoopCallback(next));
-        next.setVolume(startVol);
-        state.started(AudioChannel.BGM, trackId);
-        return;
-      }
-
-      this.crossEngine = next;
-      this.crossfadeProgress = 0.0;
-      final ScheduledFuture<?>[] taskRef = new ScheduledFuture<?>[1];
-      Runnable tick = () -> {
-        try {
-          long elapsedMs = (System.nanoTime() - start) / 1_000_000L;
-          double p = Math.min(1.0, Math.max(0.0, elapsedMs / (double) duration));
-          crossfadeProgress = p;
-          double effective = state.mix().effective(AudioChannel.BGM);
-          double outVol = effective * (1.0 - p);
-          double inVol = effective * p;
-          if (prev != null) prev.setVolume(outVol);
-          next.setVolume(inVol);
-          if (p >= 1.0) {
-            safeStop(prev);
-            synchronized (Simp3AudioService.this) {
-              bgmEngine = next;
-              crossEngine = null;
-              crossfadeProgress = 0.0;
-              if (crossfadeTask == taskRef[0]) {
-                crossfadeTask = null;
-              }
-            }
-            next.setOnSongEnded(createLoopCallback(next));
-            state.started(AudioChannel.BGM, trackId);
-            if (taskRef[0] != null) taskRef[0].cancel(false);
-          }
-        } catch (Throwable t) {
-          log.warn("crossfade tick error for trackId={}", trackId, t);
-          state.error(AudioChannel.BGM, trackId, t.getMessage());
-          safeStop(next);
-          synchronized (Simp3AudioService.this) {
-            if (crossEngine == next) {
-              crossEngine = null;
-            }
-            if (crossfadeTask == taskRef[0]) {
-              crossfadeTask = null;
-            }
-          }
-          if (taskRef[0] != null) taskRef[0].cancel(false);
-        }
-      };
-      taskRef[0] = scheduler.scheduleAtFixedRate(tick, 0, 33, TimeUnit.MILLISECONDS);
-      this.crossfadeTask = taskRef[0];
+      startFadeLocked(ms, trackId, this::finishCrossfadeLocked);
     } catch (Exception e) {
       log.warn("crossfadeBgm error for trackId={}", trackId, e);
       state.error(AudioChannel.BGM, trackId, e.getMessage());
@@ -361,29 +347,63 @@ public class Simp3AudioService implements AudioFacade {
       stopBgm();
       return;
     }
-    cancelCrossfadeTaskLocked();
-    final AudioEngine engine = bgmEngine;
-    final long duration = Math.max(1L, ms);
+    settleFadeLocked();
+    startFadeLocked(ms, bgmTrack == null ? "" : bgmTrack.id, this::stopBgm);
+  }
+
+  /** Moves {@link #crossfadeProgress} from 0 to 1, then runs {@code onFinished}. Everything runs under this lock. */
+  private void startFadeLocked(long durationMs, String trackId, Runnable onFinished) {
     final long start = System.nanoTime();
-    final double initial = engine.getVolume();
     final ScheduledFuture<?>[] taskRef = new ScheduledFuture<?>[1];
     Runnable tick = () -> {
-      double progress = Math.min(1.0, (System.nanoTime() - start) / 1_000_000.0 / duration);
-      try {
-        engine.setVolume(initial * (1.0 - progress));
-        if (progress >= 1.0) {
-          synchronized (Simp3AudioService.this) {
-            if (bgmEngine == engine) stopBgm();
-          }
-          taskRef[0].cancel(false);
+      synchronized (Simp3AudioService.this) {
+        if (crossfadeTask != taskRef[0]) return; // replaced while this tick was waiting
+        try {
+          crossfadeProgress = Math.min(1.0, (System.nanoTime() - start) / 1_000_000.0 / durationMs);
+          applyBgmVolumes();
+          if (crossfadeProgress >= 1.0) onFinished.run();
+        } catch (RuntimeException error) {
+          log.warn("Music fade failed for trackId={}", trackId, error);
+          state.error(AudioChannel.BGM, trackId, error.getMessage());
+          cancelFadeTaskLocked();
         }
-      } catch (RuntimeException error) {
-        state.error(AudioChannel.BGM, bgmTrack == null ? "" : bgmTrack.id, error.getMessage());
-        taskRef[0].cancel(false);
       }
     };
     taskRef[0] = scheduler.scheduleAtFixedRate(tick, 0, 33, TimeUnit.MILLISECONDS);
     crossfadeTask = taskRef[0];
+  }
+
+  private void finishCrossfadeLocked() {
+    cancelFadeTaskLocked();
+    safeStop(bgmEngine);
+    bgmEngine = crossEngine;
+    bgmTrack = crossTrack;
+    crossEngine = null;
+    crossTrack = null;
+    fadeStartLevel = 1.0;
+    applyBgmVolumes();
+    state.started(AudioChannel.BGM, bgmTrack.id);
+  }
+
+  /**
+   * Ends a running fade so that only {@link #bgmEngine} is left. Of the two tracks of a crossfade, the louder one
+   * stays, at the volume it had reached.
+   */
+  private void settleFadeLocked() {
+    if (crossfadeTask == null) return;
+    double progress = crossfadeProgress;
+    cancelFadeTaskLocked();
+    if (crossEngine != null && progress >= 0.5) {
+      safeStop(bgmEngine);
+      bgmEngine = crossEngine;
+      bgmTrack = crossTrack;
+      fadeStartLevel = progress;
+    } else {
+      safeStop(crossEngine);
+      fadeStartLevel *= 1.0 - progress;
+    }
+    crossEngine = null;
+    crossTrack = null;
   }
 
   private AudioEngine ensureBgmEngine() {
@@ -396,11 +416,11 @@ public class Simp3AudioService implements AudioFacade {
   }
 
   private AudioEngine newEngine() {
-    return new HybridAudioEngine();
+    return engines.get();
   }
 
-  private void playClip(String trackId, double volume, List<AudioEngine> engines, AudioChannel channel, int limit) {
-    String channelName = channel.name().toLowerCase();
+  private void playClip(String trackId, double clipVolume, List<AudioEngine> engines, AudioChannel channel, int limit) {
+    String channelName = channel.name().toLowerCase(Locale.ROOT);
     try {
       ensureOpen();
       File audioFile = resolveToFile(trackId);
@@ -411,7 +431,7 @@ public class Simp3AudioService implements AudioFacade {
       }
 
       AudioEngine engine = newEngine();
-      Song song = toSong(new BgmTrack(trackId, audioFile.getAbsolutePath()));
+      Song song = toSong(new BgmTrack(trackId, audioFile.getAbsolutePath(), false, clipVolume));
       if (!engine.loadSong(song)) {
         log.warn("Failed to load {} trackId={} file={}", channelName, trackId, audioFile.getAbsolutePath());
         state.error(channel, trackId, "Backend could not load audio asset");
@@ -419,17 +439,20 @@ public class Simp3AudioService implements AudioFacade {
         return;
       }
 
-      cleanupEngines(engines);
+      // Sounds remove themselves when they end or fail. isPlaying() can't tell: it is false for one that is
+      // still starting or is paused.
       while (engines.size() >= limit) {
         safeStop(engines.remove(0));
       }
-      engine.setVolume(volume);
+      clipVolumes.put(engine, clipVolume);
+      engine.setVolume(state.mix().effective(channel) * clipVolume);
       engine.setOnSongEnded(() -> {
-        safeStop(engine);
-        synchronized (Simp3AudioService.this) {
-          engines.remove(engine);
-        }
+        removeClip(engine, engines);
         state.completed(channel, trackId);
+      });
+      engine.setOnError(() -> {
+        removeClip(engine, engines);
+        state.error(channel, trackId, "Playback failed");
       });
       engines.add(engine);
       engine.play();
@@ -437,6 +460,14 @@ public class Simp3AudioService implements AudioFacade {
     } catch (Exception e) {
       log.debug("play{} error for trackId={}", channelName, trackId, e);
       state.error(channel, trackId, e.getMessage());
+    }
+  }
+
+  private void removeClip(AudioEngine engine, List<AudioEngine> engines) {
+    safeStop(engine);
+    synchronized (this) {
+      engines.remove(engine);
+      clipVolumes.remove(engine);
     }
   }
 
@@ -464,24 +495,27 @@ public class Simp3AudioService implements AudioFacade {
     );
   }
 
-  private Runnable createLoopCallback(AudioEngine engine) {
+  private Runnable createLoopCallback(AudioEngine engine, BgmTrack track) {
     return () -> {
-      if (!loopBgm || bgmTrack == null || engine == null) return;
+      synchronized (this) {
+        if (!track.loop || (track != bgmTrack && track != crossTrack)) return; // stopped or replaced meanwhile
+      }
       try {
-        Song song = toSong(bgmTrack);
-        if (engine.loadSong(song)) {
-          engine.setVolume(state.mix().effective(AudioChannel.BGM));
+        if (engine.loadSong(toSong(track))) {
+          synchronized (this) {
+            applyBgmVolumes();
+          }
           engine.play();
         } else {
-          log.warn("Loop reload failed for trackId={} file={}", bgmTrack.id, bgmTrack.absolutePath);
+          log.warn("Loop reload failed for trackId={} file={}", track.id, track.absolutePath);
         }
       } catch (Exception e) {
-        log.warn("Loop reload threw for trackId={} file={}", bgmTrack.id, bgmTrack.absolutePath, e);
+        log.warn("Loop reload threw for trackId={} file={}", track.id, track.absolutePath, e);
       }
     };
   }
 
-  private void cancelCrossfadeTaskLocked() {
+  private void cancelFadeTaskLocked() {
     if (crossfadeTask != null) {
       crossfadeTask.cancel(false);
       crossfadeTask = null;
@@ -492,6 +526,7 @@ public class Simp3AudioService implements AudioFacade {
   private void stopEngines(List<AudioEngine> engines) {
     for (AudioEngine engine : new ArrayList<>(engines)) {
       safeStop(engine);
+      clipVolumes.remove(engine);
     }
     engines.clear();
   }
@@ -499,26 +534,11 @@ public class Simp3AudioService implements AudioFacade {
   private void applyVolume(List<AudioEngine> engines, double volume) {
     for (AudioEngine engine : new ArrayList<>(engines)) {
       try {
-        engine.setVolume(volume);
+        engine.setVolume(volume * clipVolumes.getOrDefault(engine, 1.0));
       } catch (Exception e) {
         safeStop(engine);
         engines.remove(engine);
-      }
-    }
-  }
-
-  private void cleanupEngines(List<AudioEngine> engines) {
-    Iterator<AudioEngine> it = engines.iterator();
-    while (it.hasNext()) {
-      AudioEngine engine = it.next();
-      try {
-        if (engine == null || !engine.isPlaying()) {
-          safeStop(engine);
-          it.remove();
-        }
-      } catch (Exception e) {
-        safeStop(engine);
-        it.remove();
+        clipVolumes.remove(engine);
       }
     }
   }
@@ -586,12 +606,11 @@ public class Simp3AudioService implements AudioFacade {
 
   private void applyBgmVolumes() {
     double volume = state.mix().effective(AudioChannel.BGM);
-    if (crossEngine != null && crossfadeTask != null) {
-      if (bgmEngine != null) bgmEngine.setVolume(volume * (1.0 - crossfadeProgress));
-      crossEngine.setVolume(volume * crossfadeProgress);
-      return;
+    if (bgmEngine != null) {
+      double trackVolume = bgmTrack == null ? 1.0 : bgmTrack.volume;
+      bgmEngine.setVolume(volume * trackVolume * fadeStartLevel * (1.0 - crossfadeProgress));
     }
-    if (bgmEngine != null) bgmEngine.setVolume(volume);
+    if (crossEngine != null) crossEngine.setVolume(volume * crossTrack.volume * crossfadeProgress);
   }
 
   private void applyAllVolumes() {
@@ -604,15 +623,7 @@ public class Simp3AudioService implements AudioFacade {
     if (closed) throw new IllegalStateException("Audio backend is closed");
   }
 
-  private static final class BgmTrack {
-    final String id;
-    final String absolutePath;
-
-    BgmTrack(String id, String absolutePath) {
-      this.id = id;
-      this.absolutePath = absolutePath;
-    }
-  }
+  private record BgmTrack(String id, String absolutePath, boolean loop, double volume) {}
 
   @Override
   public float[] getBgmSpectrumMagnitudes() {
@@ -656,12 +667,13 @@ public class Simp3AudioService implements AudioFacade {
   public synchronized void close() {
     if (closed) return;
     closed = true;
-    cancelCrossfadeTaskLocked();
+    cancelFadeTaskLocked();
     stopEngines(sfxEngines);
     stopEngines(voiceEngines);
     safeStop(crossEngine);
     safeStop(bgmEngine);
     crossEngine = null;
+    crossTrack = null;
     bgmEngine = null;
     bgmTrack = null;
     scheduler.shutdownNow();

@@ -1,5 +1,7 @@
 package com.jvn.core.vn;
 
+import java.util.Locale;
+
 /**
  * Horizontal anchor presets for bubble dialogue placement.
  */
@@ -21,7 +23,7 @@ public enum BubbleAnchor {
 
   public static BubbleAnchor fromToken(String raw) {
     if (raw == null || raw.isBlank()) return AUTO;
-    return switch (raw.trim().toLowerCase()) {
+    return switch (raw.trim().toLowerCase(Locale.ROOT)) {
       case "left", "l", "far_left", "farleft" -> LEFT;
       case "center", "centre", "c", "middle" -> CENTER;
       case "right", "r", "far_right", "farright" -> RIGHT;

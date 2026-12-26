@@ -6,6 +6,8 @@ import java.util.function.BooleanSupplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import org.jspecify.annotations.Nullable;
+
 import com.jvn.core.audio.AudioFacade;
 import com.jvn.core.localization.Localization;
 import com.jvn.core.scene.Scene;
@@ -25,7 +27,7 @@ public class VnScene implements Scene {
 
   private final VnState state;
   private VnScenario scenario;
-  private long textRevealTimer;
+  private double textRevealTimer;
   private AudioFacade audioFacade;
   private VnQuickSaveManager quickSaveManager;
   private boolean waitingNode = false;
@@ -48,6 +50,7 @@ public class VnScene implements Scene {
   private boolean nowaitPending = false;
   private long nowaitRemainingMs = 0;
   private String cachedResolvedDialogueText;
+  private TextParser.@Nullable RevealTiming dialogueRevealTiming;
   private int cachedResolvedDialogueNodeIndex = -1;
   /** Node being shown for the first time, or -1 when the current node was already read. */
   private int firstReadNodeIndex = -1;
@@ -620,25 +623,26 @@ public class VnScene implements Scene {
     nowaitPending = false;
     nowaitRemainingMs = 0;
     cachedResolvedDialogueText = null;
+    dialogueRevealTiming = null;
     cachedResolvedDialogueNodeIndex = -1;
   }
 
   private void revealDialogueText(long deltaMs, int textLength) {
+    if (dialogueRevealTiming == null) dialogueRevealTiming = TextParser.revealTiming(cachedResolvedDialogueText);
     long textSpeed = state.getSettings().getTextSpeed();
-    if (textSpeed <= 0) {
-      state.setTextRevealProgress(nextDialogueControlPositionOrEnd(textLength));
-      textRevealTimer = 0;
-      return;
-    }
+    int progress = state.getTextRevealProgress();
+    int stop = nextDialogueControlPositionOrEnd(textLength);
 
+    // Reveal every character that is due, carrying leftover time so speed ignores frame rate.
     textRevealTimer += deltaMs;
-    if (textRevealTimer >= textSpeed) {
-      // Reveal every character that is due, carrying leftover time so speed ignores frame rate.
-      long due = state.getTextRevealProgress() + textRevealTimer / textSpeed;
-      int stop = nextDialogueControlPositionOrEnd(textLength);
-      state.setTextRevealProgress((int) Math.min(due, stop));
-      textRevealTimer = due >= stop ? 0 : textRevealTimer % textSpeed;
+    while (progress < stop) {
+      double due = dialogueRevealTiming.millisBefore(progress, textSpeed);
+      if (textRevealTimer < due) break;
+      textRevealTimer -= due;
+      progress++;
     }
+    if (progress >= stop) textRevealTimer = 0;
+    state.setTextRevealProgress(progress);
   }
 
   private boolean handleDialogueControlTags(long deltaMs) {
@@ -891,29 +895,65 @@ public class VnScene implements Scene {
     }
   }
 
-  private void processAudioCommand(VnAudioCommand cmd) {
+  /** Starts music and remembers it, so that a save can bring it back. A crossfade lasts {@code fadeInMs}. */
+  public void playMusic(VnMusic music, long fadeInMs) {
+    if (music.isSilence()) {
+      stopMusic();
+      return;
+    }
+    state.setMusic(music);
     if (audioFacade == null) return;
+    // A fade-out that is still running must not end the new track.
+    bgmFadeActive = false;
+    if (fadeInMs > 0) audioFacade.crossfadeBgm(music.trackId(), fadeInMs, music.loop(), music.volume());
+    else audioFacade.playBgm(music.trackId(), music.loop(), music.volume());
+    audioFacade.setBgmVolume(state.getSettings().getBgmVolume());
+  }
+
+  /** Stops the music and remembers that there is none. */
+  public void stopMusic() {
+    state.setMusic(VnMusic.SILENCE);
+    if (audioFacade == null) return;
+    cancelMusicFade();
+    audioFacade.stopBgm();
+  }
+
+  /**
+   * Makes the music match the state, such as after loading a save.
+   *
+   * @return false if the state does not say what should play, in which case nothing changes
+   */
+  public boolean restoreMusic() {
+    VnMusic music = state.getMusic();
+    if (music == null || audioFacade == null) return false;
+    cancelMusicFade();
+    if (music.isSilence()) audioFacade.stopBgm();
+    else audioFacade.ensureBgmPlaying(music.trackId(), music.loop(), music.volume());
+    return true;
+  }
+
+  private void cancelMusicFade() {
+    if (!bgmFadeActive) return;
+    bgmFadeActive = false;
+    audioFacade.setBgmVolume(state.getSettings().getBgmVolume());
+  }
+
+  private void processAudioCommand(VnAudioCommand cmd) {
 
     switch (cmd.getType()) {
       case PLAY_BGM:
-        // Cancel any active fade and ensure volume is restored from settings
-        if (bgmFadeActive) {
-          bgmFadeActive = false;
-          audioFacade.setBgmVolume(state.getSettings().getBgmVolume());
-        }
-        audioFacade.playBgm(cmd.getTrackId(), cmd.isLoop());
-        audioFacade.setBgmVolume(state.getSettings().getBgmVolume());
+        playMusic(new VnMusic(cmd.getTrackId(), cmd.isLoop(), 1f), 0);
         break;
       case STOP_BGM:
-        // Cancel fade and stop immediately
-        bgmFadeActive = false;
-        audioFacade.stopBgm();
+        stopMusic();
         break;
       case FADE_OUT_BGM:
         long dur = Math.max(0, cmd.getDurationMs());
         if (dur <= 0) {
-          audioFacade.stopBgm();
+          stopMusic();
         } else {
+          state.setMusic(VnMusic.SILENCE);
+          if (audioFacade == null) break;
           bgmFadeActive = true;
           bgmFadeDurationMs = dur;
           bgmFadeRemainingMs = dur;
@@ -923,10 +963,10 @@ public class VnScene implements Scene {
         }
         break;
       case PLAY_SFX:
-        audioFacade.playSfx(cmd.getTrackId());
+        if (audioFacade != null) audioFacade.playSfx(cmd.getTrackId());
         break;
       case PLAY_VOICE:
-        audioFacade.playVoice(cmd.getTrackId());
+        if (audioFacade != null) audioFacade.playVoice(cmd.getTrackId());
         break;
     }
   }
@@ -963,6 +1003,7 @@ public class VnScene implements Scene {
     audioFacade.setBgmVolume(s.getBgmVolume());
     audioFacade.setSfxVolume(s.getSfxVolume());
     audioFacade.setVoiceVolume(s.getVoiceVolume());
+    restoreMusic();
   }
 
   public boolean quickLoad() {

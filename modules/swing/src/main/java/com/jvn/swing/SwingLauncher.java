@@ -54,10 +54,10 @@ public class SwingLauncher {
     });
     panel.addMouseMotionListener(new MouseMotionAdapter() {
       @Override public void mouseMoved(MouseEvent e) {
-        if (engine != null && engine.input() != null) engine.input().setMousePosition(e.getX(), e.getY());
+        moveMouse(engine, panel.getWidth(), panel.getHeight(), e.getX(), e.getY());
       }
       @Override public void mouseDragged(MouseEvent e) {
-        if (engine != null && engine.input() != null) engine.input().setMousePosition(e.getX(), e.getY());
+        moveMouse(engine, panel.getWidth(), panel.getHeight(), e.getX(), e.getY());
       }
     });
     panel.addMouseListener(new MouseAdapter() {
@@ -130,6 +130,18 @@ public class SwingLauncher {
 
   private static void showEngineSettings(JFrame owner) { createEngineSettings(owner).setVisible(true); }
 
+  /** Turns a position in the window into one in the scene, which is drawn scaled to fit the window. */
+  static void moveMouse(Engine engine, int panelWidth, int panelHeight, double x, double y) {
+    if (engine == null || engine.input() == null) return;
+    var vp = viewport(engine, panelWidth, panelHeight);
+    engine.input().setMousePosition(vp.screenToLogicalX(x), vp.screenToLogicalY(y));
+  }
+
+  private static ViewportScaler2D.Transform viewport(Engine engine, double w, double h) {
+    var config = engine == null ? null : engine.getConfig();
+    return ViewportScaler2D.fit(config == null ? w : config.width(), config == null ? h : config.height(), w, h);
+  }
+
   private static int mapButton(int awtButton) {
     return switch (awtButton) {
       case MouseEvent.BUTTON1 -> 1;
@@ -150,9 +162,7 @@ public class SwingLauncher {
         if (engine != null) s2db.setInput(engine.input());
         if (s2db.getCamera() == null) s2db.setCamera(new Camera2D());
       }
-      double targetW = (engine != null && engine.getConfig() != null) ? engine.getConfig().width() : w;
-      double targetH = (engine != null && engine.getConfig() != null) ? engine.getConfig().height() : h;
-      var vp = ViewportScaler2D.fit(targetW, targetH, w, h);
+      var vp = viewport(engine, w, h);
       bl.push();
       bl.translate(vp.offsetX(), vp.offsetY());
       bl.scale(vp.scale(), vp.scale());

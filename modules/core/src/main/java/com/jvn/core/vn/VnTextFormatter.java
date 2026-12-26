@@ -1,6 +1,7 @@
 package com.jvn.core.vn;
 
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -123,12 +124,12 @@ public final class VnTextFormatter {
     private static String formatSelect(Object value, String options) {
         if (options == null || options.isBlank()) return "";
 
-        String key = value != null ? value.toString().toLowerCase() : "other";
+        String key = value != null ? value.toString().toLowerCase(Locale.ROOT) : "other";
         String match = null;
         String otherMatch = "";
 
         for (var entry : readCases(options, SELECT_CASE_START).entrySet()) {
-            String caseKey = entry.getKey().toLowerCase();
+            String caseKey = entry.getKey().toLowerCase(Locale.ROOT);
             String caseValue = entry.getValue();
 
             if (caseKey.equals(key)) {

@@ -5077,7 +5077,7 @@ public final class JvnHub {
     }
     startSteps("Build Shortcuts");
     setActivity("Preparing shortcuts", "Detecting operating system.", true, ACCENT_NEUTRAL);
-    String os = System.getProperty("os.name", "").toLowerCase();
+    String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
     List<String> cmd = new ArrayList<>();
     Path script;
     String label = "Build Shortcuts";
@@ -6540,7 +6540,7 @@ public final class JvnHub {
   }
 
   private String gradleCommand() {
-    String os = System.getProperty("os.name", "").toLowerCase();
+    String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
     String name = os.contains("win") ? "gradlew.bat" : "gradlew";
     Path wrapper = projectRoot.resolve(name);
     return wrapper.toAbsolutePath().toString();
@@ -6561,13 +6561,13 @@ public final class JvnHub {
     if (command == null || command.isBlank()) return false;
     String path = System.getenv("PATH");
     if (path == null || path.isBlank()) return false;
-    String os = System.getProperty("os.name", "").toLowerCase();
+    String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
     String[] dirs = path.split(java.io.File.pathSeparator);
     if (os.contains("win")) {
       String pathext = System.getenv("PATHEXT");
       String[] exts = pathext == null || pathext.isBlank()
           ? new String[] { ".exe", ".cmd", ".bat", "" }
-          : pathext.toLowerCase().split(";");
+          : pathext.toLowerCase(Locale.ROOT).split(";");
       for (String dir : dirs) {
         for (String ext : exts) {
           Path candidate = Paths.get(dir, command + ext);

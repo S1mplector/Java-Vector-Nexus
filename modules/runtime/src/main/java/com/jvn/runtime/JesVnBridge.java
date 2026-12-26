@@ -3,12 +3,12 @@ package com.jvn.runtime;
 import java.util.HashMap;
 import java.util.Map;
 
+import com.jvn.core.audio.AudioFacade;
 import com.jvn.core.engine.Engine;
 import com.jvn.core.vn.VnScenario;
 import com.jvn.core.vn.VnScenarioLoader;
 import com.jvn.core.vn.VnScene;
 import com.jvn.core.vn.VnSettings;
-import com.jvn.core.vn.VnState;
 import com.jvn.core.vn.VnEntryScriptResolver;
 import com.jvn.scripting.jes.runtime.JesScene2D;
 import org.slf4j.Logger;
@@ -23,12 +23,27 @@ public class JesVnBridge {
   private final Engine engine;
   private final VnScenarioLoader scenarioLoader = new VnScenarioLoader();
 
+  private final AudioFacade audio;
+  private final VnSettings settings;
+
   public JesVnBridge(Engine engine) {
+    this(engine, null, null);
+  }
+
+  /**
+   * @param audio audio for the scene and the stories it starts, or null to use that of the story below the scene
+   * @param settings settings for stories started while there is no story below the scene, or null for the defaults
+   */
+  public JesVnBridge(Engine engine, AudioFacade audio, VnSettings settings) {
     this.engine = engine;
+    this.audio = audio;
+    this.settings = settings;
   }
 
   public void attach(JesScene2D jes) {
     if (jes == null) return;
+    AudioFacade sceneAudio = currentAudio();
+    if (sceneAudio != null) jes.setAudioHandler(new JesTimelineAudio(sceneAudio));
     jes.registerCall("startVns", props -> startVns(jes, props));
     jes.registerCall("startVn", props -> startVns(jes, props));
     jes.registerCall("vns", props -> startVns(jes, props));
@@ -42,20 +57,13 @@ public class JesVnBridge {
     // A replacement has no JES scene beneath it to return to, so it stays unless asked otherwise.
     boolean popOnExit = bool(props, "popOnExit", !replace);
     try {
-      VnScene vn = loadVnScene(script, topVn());
+      VnScene vn = loadVnScene(script, currentVn());
       if (vn == null) return;
       if (label != null && !label.isBlank()) {
         vn.getState().jumpToLabel(label);
       }
       jes.setPaused(true);
       if (vn instanceof BridgedVnScene b) {
-        b.setOnEnter(() -> {
-          // ensure VN inherits latest audio facade if present on top VN
-          var cur = topVn();
-          if (cur != null && cur.getAudioFacade() != null) {
-            vn.setAudioFacade(cur.getAudioFacade());
-          }
-        });
         b.setOnExit(() -> {
           jes.setPaused(false);
           Map<String,Object> ev = new HashMap<>();
@@ -86,34 +94,23 @@ public class JesVnBridge {
     BridgedVnScene vn = new BridgedVnScene(sc);
     vn.getState().setSourceScriptName(script);
     vn.setInterop(new RuntimeVnInterop(engine));
-    VnSettings settings = new VnSettings();
-    if (current != null) copySettings(current.getState(), settings);
-    copySettingsIntoState(settings, vn.getState());
-    if (current != null && current.getAudioFacade() != null) {
-      vn.setAudioFacade(current.getAudioFacade());
-    }
+    VnSettings from = current != null ? current.getState().getSettings() : settings;
+    if (from != null) vn.getState().getSettings().copyFrom(from);
+    AudioFacade sceneAudio = currentAudio();
+    if (sceneAudio != null) vn.setAudioFacade(sceneAudio);
     return vn;
   }
 
-  private VnScene topVn() {
+  /** The story closest to the top. The JES scene itself is usually above it. */
+  private VnScene currentVn() {
     if (engine == null || engine.scenes() == null) return null;
-    com.jvn.core.scene.Scene top = engine.scenes().peek();
-    if (top instanceof VnScene vn) return vn;
-    return null;
+    return engine.scenes().findTopmost(VnScene.class);
   }
 
-  private static void copySettings(VnState from, VnSettings to) {
-    if (from == null || to == null) return;
-    VnSettings s = from.getSettings();
-    if (s == null) return;
-    to.copyFrom(s);
-  }
-
-  private static void copySettingsIntoState(VnSettings src, VnState state) {
-    if (src == null || state == null) return;
-    VnSettings dst = state.getSettings();
-    if (dst == null) return;
-    dst.copyFrom(src);
+  private AudioFacade currentAudio() {
+    if (audio != null) return audio;
+    VnScene current = currentVn();
+    return current == null ? null : current.getAudioFacade();
   }
 
   private static String str(Map<String,Object> props, String key, String def) {
@@ -133,7 +130,7 @@ public class JesVnBridge {
   }
 
   private String defaultScriptName() {
-    VnScene vn = topVn();
+    VnScene vn = currentVn();
     if (vn != null && vn.getState() != null) {
       String source = VnEntryScriptResolver.normalizeScriptKey(vn.getState().getSourceScriptName());
       if (source != null) return source;

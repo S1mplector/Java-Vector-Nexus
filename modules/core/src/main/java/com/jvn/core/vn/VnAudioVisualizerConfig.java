@@ -1,5 +1,7 @@
 package com.jvn.core.vn;
 
+import java.util.Locale;
+
 /**
  * Shared audio visualizer variable names and normalization helpers.
  */
@@ -52,7 +54,7 @@ public final class VnAudioVisualizerConfig {
 
   public static String normalizeStyle(String raw) {
     if (raw == null || raw.isBlank()) return DEFAULT_STYLE;
-    String style = raw.trim().toLowerCase();
+    String style = raw.trim().toLowerCase(Locale.ROOT);
     if (STYLE_MINIMAL.equals(style)) return STYLE_MINIMAL;
     return STYLE_DYNAMIC;
   }
@@ -62,7 +64,7 @@ public final class VnAudioVisualizerConfig {
     if (value instanceof Boolean b) return b;
     if (value instanceof Number n) return n.doubleValue() != 0.0;
     if (value instanceof String s) {
-      String t = s.trim().toLowerCase();
+      String t = s.trim().toLowerCase(Locale.ROOT);
       return "1".equals(t) || "true".equals(t) || "on".equals(t) || "yes".equals(t);
     }
     return false;
@@ -70,7 +72,7 @@ public final class VnAudioVisualizerConfig {
 
   public static Boolean parseBooleanToken(String raw) {
     if (raw == null || raw.isBlank()) return null;
-    return switch (raw.trim().toLowerCase()) {
+    return switch (raw.trim().toLowerCase(Locale.ROOT)) {
       case "on", "show", "true", "1", "yes" -> Boolean.TRUE;
       case "off", "hide", "false", "0", "no" -> Boolean.FALSE;
       default -> null;

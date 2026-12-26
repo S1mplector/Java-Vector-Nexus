@@ -1,7 +1,9 @@
 package com.jvn.core.vn.text;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -70,7 +72,7 @@ public class TextParser {
       }
 
       String isClosing = matcher.group(1);
-      String tagName = matcher.group(2).toLowerCase();
+      String tagName = matcher.group(2).toLowerCase(Locale.ROOT);
       String tagValue = matcher.group(3);
 
       if (isClosing.isEmpty()) {
@@ -87,14 +89,12 @@ public class TextParser {
           }
           case "speed" -> {
             if (tagValue != null) {
-              try { currentSpeed = Float.parseFloat(tagValue); } 
-              catch (NumberFormatException ignored) {}
+              currentSpeed = parseSpeed(tagValue, currentSpeed);
             }
           }
           case "delay" -> {
             if (tagValue != null) {
-              try { pendingDelay = Integer.parseInt(tagValue); } 
-              catch (NumberFormatException ignored) {}
+              pendingDelay = parseDelay(tagValue, pendingDelay);
             }
           }
           case "ruby" -> {
@@ -176,7 +176,7 @@ public class TextParser {
 
       String isClosing = matcher.group(1);
       if (isClosing.isEmpty()) {
-        String tagName = matcher.group(2).toLowerCase();
+        String tagName = matcher.group(2).toLowerCase(Locale.ROOT);
         String tagValue = matcher.group(3);
         ControlTagType type = switch (tagName) {
           case "w", "wait" -> ControlTagType.WAIT;
@@ -199,7 +199,7 @@ public class TextParser {
       return null;
     }
 
-    String value = raw.trim().toLowerCase();
+    String value = raw.trim().toLowerCase(Locale.ROOT);
     double multiplier = 1000.0;
     if (value.endsWith("ms")) {
       multiplier = 1.0;
@@ -217,46 +217,59 @@ public class TextParser {
     }
   }
 
-  /**
-   * Get character at reveal index, accounting for speed modifiers.
-   * Returns the actual character position and any accumulated delay.
-   */
-  public static RevealInfo getRevealInfo(List<TextSpan> spans, int revealIndex) {
-    int charCount = 0;
-    int totalDelay = 0;
-    float avgSpeed = 1.0f;
-
-    for (TextSpan span : spans) {
-      int spanLen = span.length();
-      if (charCount + spanLen > revealIndex) {
-        // This span contains the reveal position
-        int posInSpan = revealIndex - charCount;
-        totalDelay += span.getDelayMs();
-        avgSpeed = span.getSpeedMultiplier();
-        return new RevealInfo(revealIndex, totalDelay, avgSpeed, span);
-      }
-      charCount += spanLen;
-      totalDelay += span.getDelayMs();
+  /** Keeps the current speed when the value is not a number above zero. */
+  private static float parseSpeed(String raw, float current) {
+    try {
+      float speed = Float.parseFloat(raw.trim());
+      return Float.isFinite(speed) && speed > 0 ? speed : current;
+    } catch (NumberFormatException e) {
+      return current;
     }
-
-    // Past end
-    return new RevealInfo(charCount, totalDelay, 1.0f, null);
   }
 
-  /**
-   * Information about a reveal position
-   */
-  public static class RevealInfo {
-    public final int charIndex;
-    public final int accumulatedDelayMs;
-    public final float speedMultiplier;
-    public final TextSpan currentSpan;
+  /** Keeps the current delay when the value is not a whole number of milliseconds from zero. */
+  private static int parseDelay(String raw, int current) {
+    try {
+      int delayMs = Integer.parseInt(raw.trim());
+      return delayMs >= 0 ? delayMs : current;
+    } catch (NumberFormatException e) {
+      return current;
+    }
+  }
 
-    public RevealInfo(int charIndex, int accumulatedDelayMs, float speedMultiplier, TextSpan currentSpan) {
-      this.charIndex = charIndex;
-      this.accumulatedDelayMs = accumulatedDelayMs;
-      this.speedMultiplier = speedMultiplier;
-      this.currentSpan = currentSpan;
+  /** How the {@code {speed}} and {@code {delay}} tags of a text change when each visible character appears. */
+  public static RevealTiming revealTiming(String text) {
+    float[] speeds = new float[plainLength(text)];
+    int[] delays = new int[speeds.length];
+    int position = 0;
+    for (TextSpan span : parse(text)) {
+      if (span.length() == 0) continue;
+      delays[position] = span.getDelayMs();
+      Arrays.fill(speeds, position, position + span.length(), span.getSpeedMultiplier());
+      position += span.length();
+    }
+    return new RevealTiming(speeds, delays);
+  }
+
+  /** The time between the visible characters of a text. */
+  public static final class RevealTiming {
+    private final float[] speeds;
+    private final int[] delays;
+
+    private RevealTiming(float[] speeds, int[] delays) {
+      this.speeds = speeds;
+      this.delays = delays;
+    }
+
+    /**
+     * @param position index of a visible character
+     * @param msPerCharacter the player's text speed; 0 shows text at once, apart from delays
+     * @return milliseconds from the previous character to this one
+     */
+    public double millisBefore(int position, long msPerCharacter) {
+      double normal = Math.max(0, msPerCharacter);
+      if (position < 0 || position >= speeds.length) return normal;
+      return normal / speeds[position] + delays[position];
     }
   }
 }

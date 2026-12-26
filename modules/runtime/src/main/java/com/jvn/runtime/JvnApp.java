@@ -326,35 +326,35 @@ public class JvnApp {
     engine.start();
 
     VnSettings settingsModel = new VnSettingsStore().load();
-    if (jesScript != null) {
-      loadJes(engine, jesScript);
-    } else {
-      VnSaveManager saveManager = new VnSaveManager();
-      AudioFacade audio = null;
-      if ("simp3".equalsIgnoreCase(audioBackend) || "auto".equalsIgnoreCase(audioBackend)) {
-        try {
-          Class<?> cls = Class.forName("com.jvn.audio.simp3.Simp3AudioService");
-          Object inst = cls.getDeclaredConstructor().newInstance();
-          audio = new com.jvn.audio.simp3.AsyncAudioService((AudioFacade) inst);
-        } catch (Throwable t) {
-          // Fallback to FX if adapter not on classpath
-          audio = new FxAudioService();
-        }
-      } else {
+    AudioFacade audio = null;
+    if ("simp3".equalsIgnoreCase(audioBackend) || "auto".equalsIgnoreCase(audioBackend)) {
+      try {
+        Class<?> cls = Class.forName("com.jvn.audio.simp3.Simp3AudioService");
+        Object inst = cls.getDeclaredConstructor().newInstance();
+        audio = new com.jvn.audio.simp3.AsyncAudioService((AudioFacade) inst);
+      } catch (Throwable t) {
+        // Fallback to FX if adapter not on classpath
         audio = new FxAudioService();
       }
-      engine.own(audio);
-      configureAudioProjectRoot(audio, assetRoot);
-      // Apply user settings to audio backend immediately
-      try {
-        if (audio != null && settingsModel != null) {
-          audio.setBgmVolume(settingsModel.getBgmVolume());
-          audio.setSfxVolume(settingsModel.getSfxVolume());
-          audio.setVoiceVolume(settingsModel.getVoiceVolume());
-        }
-      } catch (Exception e) {
-        log.warn("Could not apply the saved volume settings", e);
+    } else {
+      audio = new FxAudioService();
+    }
+    engine.own(audio);
+    configureAudioProjectRoot(audio, assetRoot);
+    // Apply user settings to audio backend immediately
+    try {
+      if (audio != null && settingsModel != null) {
+        audio.setBgmVolume(settingsModel.getBgmVolume());
+        audio.setSfxVolume(settingsModel.getSfxVolume());
+        audio.setVoiceVolume(settingsModel.getVoiceVolume());
       }
+    } catch (Exception e) {
+      log.warn("Could not apply the saved volume settings", e);
+    }
+    if (jesScript != null) {
+      loadJes(engine, jesScript, new JesVnBridge(engine, audio, settingsModel));
+    } else {
+      VnSaveManager saveManager = new VnSaveManager();
       engine.setSharedMenuBgmPath(MenuTheme.fromAssets().getSharedBgmPath());
       MainMenuScene menu = new MainMenuScene(engine, settingsModel, saveManager, resolvedEntryScript, audio);
       if (settingsModel != null) {
@@ -480,14 +480,14 @@ public class JvnApp {
     return null;
   }
 
-  private static void loadJes(Engine engine, String jesScript) {
+  private static void loadJes(Engine engine, String jesScript, JesVnBridge bridge) {
     try {
       AssetCatalog cat = new AssetCatalog();
       String[] parts = jesScript.split("[,;]");
       if (parts.length == 1) {
         try (InputStream in = cat.open(AssetType.SCRIPT, jesScript)) {
           JesScene2D scene = JesLoader.load(in);
-          new JesVnBridge(engine).attach(scene);
+          bridge.attach(scene);
           engine.scenes().push(scene);
         }
       } else {
@@ -498,7 +498,7 @@ public class JvnApp {
           ins.add(cat.open(AssetType.SCRIPT, path));
         }
         JesScene2D scene = JesLoader.loadMerged(ins);
-        new JesVnBridge(engine).attach(scene);
+        bridge.attach(scene);
         engine.scenes().push(scene);
       }
     } catch (Exception e) {
@@ -511,7 +511,7 @@ public class JvnApp {
             "}\n";
         var in2 = new ByteArrayInputStream(sample.getBytes());
         var scene = JesLoader.load(in2);
-        new JesVnBridge(engine).attach(scene);
+        bridge.attach(scene);
         engine.scenes().push(scene);
       } catch (Exception ex) {
         log.warn("Inline JES sample failed: {}", ex.toString());

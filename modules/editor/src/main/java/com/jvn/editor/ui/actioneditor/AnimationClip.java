@@ -191,7 +191,7 @@ public class AnimationClip {
                 sb.append(prefix).append(".offset=").append(formatNum(ckf.getOffsetMs())).append("\n");
                 sb.append(prefix).append(".value=").append(formatNum(ckf.getValue())).append("\n");
                 sb.append(prefix).append(".easing=").append(ckf.getEasingSpec().toDslString()).append("\n");
-                sb.append(prefix).append(".interp=").append(ckf.getInterpolation().name().toLowerCase()).append("\n");
+                sb.append(prefix).append(".interp=").append(ckf.getInterpolation().name().toLowerCase(Locale.ROOT)).append("\n");
                 if (ckf.getEasingSpec().hasParameters()) {
                     double[] params = ckf.getEasingSpec().getParameters();
                     sb.append(prefix).append(".params=");
@@ -295,7 +295,7 @@ public class AnimationClip {
     private static Easing.Interpolation parseInterpolation(String s) {
         if (s == null || s.isBlank()) return Easing.Interpolation.TWEEN;
         try {
-            return Easing.Interpolation.valueOf(s.trim().toUpperCase());
+            return Easing.Interpolation.valueOf(s.trim().toUpperCase(Locale.ROOT));
         } catch (Exception e) {
             return Easing.Interpolation.TWEEN;
         }

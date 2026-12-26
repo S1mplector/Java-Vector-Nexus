@@ -1,8 +1,10 @@
 package com.jvn.core.vn.script;
 
+import com.jvn.core.vn.VnMusic;
 import com.jvn.core.vn.VnScene;
 import com.jvn.core.vn.VnState;
 
+import java.util.Locale;
 import java.util.Map;
 
 import org.slf4j.Logger;
@@ -110,7 +112,7 @@ public final class Vn {
     Object v = state().getVariable(key);
     if (v instanceof Boolean b) return b;
     if (v == null) return false;
-    String s = v.toString().toLowerCase();
+    String s = v.toString().toLowerCase(Locale.ROOT);
     return "true".equals(s) || "1".equals(s) || "yes".equals(s) || "on".equals(s);
   }
 
@@ -164,21 +166,15 @@ public final class Vn {
   // --- Audio ---
 
   public static void playBgm(String trackId) {
-    if (scene().getAudioFacade() != null) {
-      scene().getAudioFacade().playBgm(trackId, true);
-    }
+    playBgm(trackId, true);
   }
 
   public static void playBgm(String trackId, boolean loop) {
-    if (scene().getAudioFacade() != null) {
-      scene().getAudioFacade().playBgm(trackId, loop);
-    }
+    scene().playMusic(new VnMusic(trackId, loop, 1f), 0);
   }
 
   public static void stopBgm() {
-    if (scene().getAudioFacade() != null) {
-      scene().getAudioFacade().stopBgm();
-    }
+    scene().stopMusic();
   }
 
   public static void playSfx(String trackId) {

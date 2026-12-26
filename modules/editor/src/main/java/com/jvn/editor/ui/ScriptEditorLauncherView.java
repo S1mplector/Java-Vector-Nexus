@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
@@ -587,7 +588,7 @@ Explorer without relying on operating-system desktop integration."""));
     if (item == null) return;
     item.getChildren().sort(Comparator
         .comparing((TreeItem<ExplorerNode> child) -> !child.getValue().directory)
-        .thenComparing(child -> child.getValue().displayName.toLowerCase()));
+        .thenComparing(child -> child.getValue().displayName.toLowerCase(Locale.ROOT)));
     item.getChildren().forEach(this::sortTree);
   }
 
@@ -1761,7 +1762,7 @@ Explorer without relying on operating-system desktop integration."""));
     if (path == null) return false;
     Path name = path.getFileName();
     if (name == null) return false;
-    String lower = name.toString().toLowerCase();
+    String lower = name.toString().toLowerCase(Locale.ROOT);
     return lower.equals(".git")
         || lower.equals(".gradle")
         || lower.equals(".idea")

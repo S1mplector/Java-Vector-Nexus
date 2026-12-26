@@ -5,6 +5,7 @@ import static com.jvn.core.menu.MenuSceneText.titleize;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -698,7 +699,7 @@ public class SettingsScene implements Scene {
       }
       default -> {
         if (confirm) {
-          bindingStatus = "Unsupported settings action: " + action.type().name().toLowerCase();
+          bindingStatus = "Unsupported settings action: " + action.type().name().toLowerCase(Locale.ROOT);
         }
         yield true;
       }
@@ -980,7 +981,7 @@ public class SettingsScene implements Scene {
     if (row == null || row.itemSpec() == null || row.itemSpec().extras() == null || key == null) return defaultValue;
     String raw = row.itemSpec().extras().get(key);
     if (raw == null || raw.isBlank()) return defaultValue;
-    return switch (raw.trim().toLowerCase()) {
+    return switch (raw.trim().toLowerCase(Locale.ROOT)) {
       case "true", "1", "yes", "y", "on" -> true;
       case "false", "0", "no", "n", "off" -> false;
       default -> defaultValue;
@@ -995,7 +996,7 @@ public class SettingsScene implements Scene {
 
   private String canonicalKey(String raw) {
     if (raw == null || raw.isBlank()) return "";
-    String v = raw.trim().toLowerCase().replace('-', '_').replace(' ', '_');
+    String v = raw.trim().toLowerCase(Locale.ROOT).replace('-', '_').replace(' ', '_');
     return switch (v) {
       case "textspeed", "text_speed", "dialogue_speed" -> KEY_TEXT_SPEED;
       case "bgm", "music", "bgm_volume", "music_volume" -> KEY_BGM_VOLUME;

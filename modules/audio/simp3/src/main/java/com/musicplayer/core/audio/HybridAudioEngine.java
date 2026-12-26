@@ -3,6 +3,7 @@ package com.musicplayer.core.audio;
 import java.io.File;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -76,7 +77,7 @@ public class HybridAudioEngine implements AudioEngine {
         }
         
         // Determine the appropriate engine based on file extension
-        String fileExtension = getFileExtension(song.getFilePath()).toLowerCase();
+        String fileExtension = getFileExtension(song.getFilePath()).toLowerCase(Locale.ROOT);
         AudioEngine targetEngine = selectEngineForFormat(fileExtension);
         
         // Switch engines if necessary
@@ -139,7 +140,7 @@ public class HybridAudioEngine implements AudioEngine {
      */
     private AudioEngine selectEngineForFormat(String format) {
         // On Linux, prefer JavaZoom for MP3 files due to JavaFX codec issues
-        if ("mp3".equals(format) && System.getProperty("os.name").toLowerCase().contains("linux")) {
+        if ("mp3".equals(format) && System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("linux")) {
             LOGGER.info("Linux detected - using JavaZoom for MP3: " + format);
             return javaZoomEngine;
         }

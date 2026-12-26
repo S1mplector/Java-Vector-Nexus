@@ -2,6 +2,7 @@ package com.jvn.core.menu.config;
 
 import com.jvn.core.math.Scalars;
 import com.jvn.core.text.TextValues;
+import java.util.Locale;
 
 public record MenuLayoutSpec(
     String id,
@@ -58,7 +59,7 @@ public record MenuLayoutSpec(
   }
 
   private static String normalizeAlign(String v, String def) {
-    String normalized = TextValues.trimOr(v, def).toLowerCase();
+    String normalized = TextValues.trimOr(v, def).toLowerCase(Locale.ROOT);
     return switch (normalized) {
       case "left", "center", "right" -> normalized;
       default -> def;

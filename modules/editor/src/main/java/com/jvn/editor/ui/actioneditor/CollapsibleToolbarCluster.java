@@ -25,6 +25,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
+import java.util.Locale;
 
 public class CollapsibleToolbarCluster extends VBox {
     private static final Duration TOGGLE_DURATION = Duration.millis(180);
@@ -407,7 +408,7 @@ public class CollapsibleToolbarCluster extends VBox {
         if (value == null || value.isBlank()) {
             return "cluster";
         }
-        String normalized = value.trim().toLowerCase();
+        String normalized = value.trim().toLowerCase(Locale.ROOT);
         StringBuilder out = new StringBuilder();
         for (int i = 0; i < normalized.length(); i++) {
             char ch = normalized.charAt(i);

@@ -296,7 +296,7 @@ public class CodeExporter {
             .append(" time=").append(formatMetadataNumber(keyframe.getTimeMs()))
             .append(" value=").append(formatMetadataNumber(keyframe.getValue()))
             .append(" easing=").append(encode(keyframe.getEasingSpec().toDslString()))
-            .append(" interp=").append(encode(keyframe.getInterpolation().name().toLowerCase()))
+            .append(" interp=").append(encode(keyframe.getInterpolation().name().toLowerCase(Locale.ROOT)))
             .append("\n");
     }
 
@@ -547,7 +547,7 @@ public class CodeExporter {
 
     private static String mapActionTypeForEventCue(EditorEventCue cue) {
         if (cue == null || cue.getType() == null) return "event";
-        String normalized = cue.getType().trim().toLowerCase();
+        String normalized = cue.getType().trim().toLowerCase(Locale.ROOT);
         if ("scene".equals(normalized)) return cue.getType().trim();
         if (("expression".equals(normalized)
             || "show".equals(normalized)
@@ -1020,7 +1020,7 @@ public class CodeExporter {
         }
 
         if (ev.interpolation != Easing.Interpolation.TWEEN) {
-            sb.append(indent).append("  interp: ").append(ev.interpolation.name().toLowerCase()).append("\n");
+            sb.append(indent).append("  interp: ").append(ev.interpolation.name().toLowerCase(Locale.ROOT)).append("\n");
         }
 
         if (ev.interpolation == Easing.Interpolation.TWEEN
@@ -1191,7 +1191,7 @@ public class CodeExporter {
             sb.append(" dur:").append(formatNumber(ev.duration));
         }
         if (ev.interpolation != Easing.Interpolation.TWEEN) {
-            sb.append(" interp:").append(ev.interpolation.name().toLowerCase());
+            sb.append(" interp:").append(ev.interpolation.name().toLowerCase(Locale.ROOT));
         }
         if (ev.interpolation == Easing.Interpolation.TWEEN
             && ev.easingSpec != null

@@ -161,8 +161,9 @@ narrator: He spoke {speed=0.3}very... slowly...{/speed} then suddenly {speed=3}r
 
 - `speed=0.5` — half speed (slower reveal)
 - `speed=2.0` — double speed (faster reveal)
+- A value that is not above zero is ignored
 
-**`{delay=<ms>}`** — inserts a pause before the next character.
+**`{delay=<ms>}`** — inserts a pause before the next character. It also applies when the player shows text instantly, but not after a click reveals the whole line.
 
 ```vns
 narrator: {delay=500}The door opened.

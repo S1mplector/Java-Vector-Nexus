@@ -7,6 +7,7 @@ import javafx.scene.control.DialogPane;
 import javafx.scene.effect.ColorAdjust;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
+import java.util.Locale;
 
 public final class EditorTheme {
   public enum Theme {
@@ -56,7 +57,7 @@ public final class EditorTheme {
 
   private static Theme parseTheme(String value) {
     if (value == null || value.isBlank()) return Theme.DARK;
-    String normalized = value.trim().toLowerCase();
+    String normalized = value.trim().toLowerCase(Locale.ROOT);
     return normalized.equals("light") ? Theme.LIGHT : Theme.DARK;
   }
 

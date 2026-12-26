@@ -1125,7 +1125,7 @@ public class TimelinePanel extends VBox {
             gc.strokeLine(x, HEADER_HEIGHT, x, cueY - 4);
 
             gc.setFill(Color.web("#f0b673", 0.7));
-            String label = cue.getChannel().substring(0, 1).toUpperCase();
+            String label = cue.getChannel().substring(0, 1).toUpperCase(Locale.ROOT);
             gc.fillText(label, x - 3, cueY + 12);
 
             // Pseudo-waveform visualization: draw a small decorative waveform block after each cue
@@ -1170,7 +1170,7 @@ public class TimelinePanel extends VBox {
 
     private static Color eventCueColor(String type) {
         if (type == null) return Color.web("#76d7ea", 0.9);
-        return switch (type.trim().toLowerCase()) {
+        return switch (type.trim().toLowerCase(Locale.ROOT)) {
             case "expression" -> Color.web("#7bd88f", 0.92);
             case "show" -> Color.web("#76d7ea", 0.92);
             case "hide" -> Color.web("#ff7b8a", 0.92);

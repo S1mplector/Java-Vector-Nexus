@@ -5,9 +5,12 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.ToDoubleFunction;
+
+import org.jspecify.annotations.Nullable;
 
 import com.jvn.core.animation.Easing;
 import com.jvn.core.animation.TimelineData;
@@ -38,6 +41,7 @@ public class VnState {
   public int getFocusedChoiceIndex() { return focusedChoiceIndex; }
   public void setFocusedChoiceIndex(int index) { focusedChoiceIndex = index; }
   private String currentBackgroundId;
+  private @Nullable VnMusic music;
   private String previousBackgroundId;
   private final Map<CharacterPosition, CharacterSlot> visibleCharacters;
   private final Map<String, DetachedCharacterSlot> detachedCharacters;
@@ -195,6 +199,11 @@ public class VnState {
     this.previousBackgroundId = this.currentBackgroundId;
     this.currentBackgroundId = id;
   }
+
+  /** The music the story started or stopped, or null while it has done neither. */
+  public @Nullable VnMusic getMusic() { return music; }
+  public void setMusic(@Nullable VnMusic music) { this.music = music; }
+
   public String getPreviousBackgroundId() { return previousBackgroundId; }
 
   public Map<CharacterPosition, CharacterSlot> getVisibleCharacters() {
@@ -2071,7 +2080,7 @@ public class VnState {
       if (screen != null && screen.tick(deltaMs)) expired.add(screen);
     }
     for (VnOverlayScreenSpec screen : expired) {
-      String action = screen.getTimerAction() == null ? "hide" : screen.getTimerAction().trim().toLowerCase();
+      String action = screen.getTimerAction() == null ? "hide" : screen.getTimerAction().trim().toLowerCase(Locale.ROOT);
       if ("return".equals(action)) {
         returnOverlayScreen(screen.getId(), screen.getTimerTarget());
       } else {

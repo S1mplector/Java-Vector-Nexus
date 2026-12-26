@@ -407,10 +407,10 @@ playAudio "path/to/audio.ogg" { volume: <0.0-1.0> loop: <bool> bgm: <bool> chann
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `volume` | 1.0 | Playback volume |
-| `loop` | false | Loop playback |
+| `volume` | 1.0 | The volume of this track or sound, multiplied by the player's volume setting for its channel |
+| `loop` | false | Loop playback. Only music can loop |
 | `bgm` | false | Treat as background music |
-| `channel` | auto | Audio channel name. Defaults to `music` when `bgm` is true, otherwise `sound` |
+| `channel` | auto | `music`, `sound` or `voice`. Defaults to `music` when `bgm` is true, otherwise `sound` |
 | `fadeinms` | 0 | Fade-in duration in milliseconds. Aliases: `fadein_ms`, `fadein`, `fade_in` |
 
 **Examples:**
@@ -422,16 +422,17 @@ playAudio "assets/audio/sfx/explosion.ogg"
 // Looping background music at 70% volume
 playAudio "assets/audio/bgm/dungeon.ogg" { volume: 0.7 loop: true bgm: true }
 
-// Quiet ambient sound
-playAudio "assets/audio/sfx/rain.ogg" { volume: 0.3 loop: true }
+// Quiet sound effect
+playAudio "assets/audio/sfx/rain.ogg" { volume: 0.3 }
 ```
 
 ### `stopAudio`
 
-Stops a playing audio track.
+Stops the channel that a track was played on. Every sound on that channel stops, not only the named one. Name a `channel` (`music`, `sound`, `voice` or `all`) to stop it whatever is playing.
 
 ```jes
 stopAudio "assets/audio/bgm/dungeon.ogg"
+stopAudio "everything" { channel: "all" }
 ```
 
 ---

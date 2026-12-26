@@ -90,6 +90,15 @@ public final class VnSaveMigration {
       changed = true;
     }
 
+    // v7 -> v8: the music is saved. Older saves don't say what was playing, so loading them leaves the music alone.
+    if (version < 8) {
+      data.setMusicTrack(null);
+      data.setMusicVolume(1.0);
+      data.setSchemaVersion(8);
+      version = 8;
+      changed = true;
+    }
+
     // Normalize common nullable fields across all schema versions.
     if (data.getVariables() == null) {
       data.setVariables(new HashMap<>());

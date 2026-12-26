@@ -176,7 +176,7 @@ entity "hero" {
 
 Continuous movement uses acceleration/drag smoothing:
 - **Acceleration** — ramps up to max speed
-- **Drag** — slows down when no input
+- **Drag** — slows down movement in directions no key is held for
 - **Max speed** — capped by `Character2D.speed` or `Stats.speed`
 - **Collision** — axis-slide against blocked tiles (player slides along walls instead of stopping)
 - **Facing** — automatically updates `playerFacing` and plays directional animation

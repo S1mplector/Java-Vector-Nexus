@@ -11,7 +11,7 @@ import java.util.Set;
  */
 public class VnSaveData implements Serializable {
   private static final long serialVersionUID = 1L;
-  public static final int CURRENT_SCHEMA_VERSION = 7;
+  public static final int CURRENT_SCHEMA_VERSION = 8;
   
   private int schemaVersion = CURRENT_SCHEMA_VERSION;
   private String scenarioId;
@@ -33,6 +33,9 @@ public class VnSaveData implements Serializable {
   private long saveTimestamp;
   private String saveName;
   private String scriptName;
+  private String musicTrack; // null when unknown, empty for silence
+  private boolean musicLoop;
+  private double musicVolume = 1.0;
   
   public VnSaveData() {
     this.schemaVersion = CURRENT_SCHEMA_VERSION;
@@ -107,6 +110,17 @@ public class VnSaveData implements Serializable {
 
   public String getScriptName() { return scriptName; }
   public void setScriptName(String scriptName) { this.scriptName = scriptName; }
+
+  /** The music playing when the game was saved: empty for silence, or null when the save does not say. */
+  public String getMusicTrack() { return musicTrack; }
+  public void setMusicTrack(String musicTrack) { this.musicTrack = musicTrack; }
+
+  public boolean isMusicLoop() { return musicLoop; }
+  public void setMusicLoop(boolean musicLoop) { this.musicLoop = musicLoop; }
+
+  /** The track's own volume, before the player's music volume. */
+  public double getMusicVolume() { return musicVolume; }
+  public void setMusicVolume(double musicVolume) { this.musicVolume = musicVolume; }
 
   public Object getRpgState() { return rpgState; }
   public void setRpgState(Object rpgState) { this.rpgState = rpgState; }

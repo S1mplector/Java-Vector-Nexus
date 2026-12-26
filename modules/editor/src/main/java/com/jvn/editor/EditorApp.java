@@ -629,7 +629,7 @@ public class EditorApp extends Application {
 
   private @Nullable RunConsoleView runGradle(File root, String task, String[] args, String title, String targetName,
                          java.util.function.IntConsumer completion) {
-    boolean windows = System.getProperty("os.name", "").toLowerCase().contains("win");
+    boolean windows = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
     File gradlew = new File(root, windows ? "gradlew.bat" : "gradlew");
     try {
       RunConsoleView console = new RunConsoleView(title);
@@ -3862,7 +3862,7 @@ public class EditorApp extends Application {
 
   private boolean isEditableFile(File f) {
     if (f == null || !f.isFile()) return false;
-    String name = f.getName().toLowerCase();
+    String name = f.getName().toLowerCase(Locale.ROOT);
     if ("menu.theme".equals(name) || "jvn.project".equals(name) || "vn.settings".equals(name)) return true;
     for (String ext : EDITABLE_EXTENSIONS) {
       if (name.endsWith(ext)) return true;

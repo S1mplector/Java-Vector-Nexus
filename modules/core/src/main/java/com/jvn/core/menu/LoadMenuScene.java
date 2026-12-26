@@ -600,7 +600,7 @@ public class LoadMenuScene implements Scene {
         audio.setSfxVolume(s.getSfxVolume());
         audio.setVoiceVolume(s.getVoiceVolume());
       }
-      MenuAudioLifecycle.beginGameplay(engine, audio);
+      if (!scene.restoreMusic()) MenuAudioLifecycle.beginGameplay(engine, audio);
       engine.scenes().push(scene);
     } catch (Exception e) {
       LOG.error("Could not load save {}", name, e);

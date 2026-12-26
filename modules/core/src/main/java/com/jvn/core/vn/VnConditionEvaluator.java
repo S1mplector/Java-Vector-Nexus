@@ -1,6 +1,7 @@
 package com.jvn.core.vn;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -531,7 +532,7 @@ public final class VnConditionEvaluator {
           return t.text;
         case BOOLEAN:
           consume();
-          return Boolean.parseBoolean(t.text.toLowerCase());
+          return Boolean.parseBoolean(t.text.toLowerCase(Locale.ROOT));
         case IDENT:
           consume();
           if (skipped > 0) return UnknownValue.INSTANCE;

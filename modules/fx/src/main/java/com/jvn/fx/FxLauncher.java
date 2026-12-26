@@ -100,7 +100,7 @@ public class FxLauncher extends Application {
   private static final long PERF_HUD_UPDATE_INTERVAL_NS = 300_000_000L;
   private static final double PERF_CPU_SMOOTH_ALPHA = 0.28;
   private static final double PERF_FPS_SMOOTH_ALPHA = 0.20;
-  private static Engine engine;
+  static Engine engine;
   private static boolean showPerfHud;
   private static String pendingAccessibilityTheme = "none";
   private static double pendingUiFontScale = 1.0;
@@ -109,9 +109,9 @@ public class FxLauncher extends Application {
   private long inspectorStart, renderNanos;
   private int measuredFrames;
   private volatile boolean inventoryBusy;
-  private Canvas canvas;
+  Canvas canvas;
   private GraphicsContext gc;
-  private VnRenderer vnRenderer;
+  VnRenderer vnRenderer;
   private MenuRenderer menuRenderer;
   private RuntimeAttributionOverlay runtimeAttribution;
   private java.util.concurrent.CompletableFuture<Image> creditLogo;
@@ -1104,14 +1104,15 @@ public class FxLauncher extends Application {
     return viewportTransform(canvas.getWidth(), canvas.getHeight(), scene).targetHeight();
   }
 
-  private double toSceneX(double canvasX, com.jvn.core.scene.Scene scene) {
-    if (canvas == null || !shouldUseAspectFitViewport(scene)) return canvasX;
+  /** Every scene is drawn scaled to fit the window, including the 2D scenes that do their own scaling. */
+  double toSceneX(double canvasX, com.jvn.core.scene.Scene scene) {
+    if (canvas == null) return canvasX;
     ViewportScaler2D.Transform vp = viewportTransform(canvas.getWidth(), canvas.getHeight(), scene);
     return vp.screenToLogicalX(canvasX);
   }
 
-  private double toSceneY(double canvasY, com.jvn.core.scene.Scene scene) {
-    if (canvas == null || !shouldUseAspectFitViewport(scene)) return canvasY;
+  double toSceneY(double canvasY, com.jvn.core.scene.Scene scene) {
+    if (canvas == null) return canvasY;
     ViewportScaler2D.Transform vp = viewportTransform(canvas.getWidth(), canvas.getHeight(), scene);
     return vp.screenToLogicalY(canvasY);
   }
@@ -1336,11 +1337,10 @@ public class FxLauncher extends Application {
     }
   }
 
-  private void writeSaveThumbnail(VnScene vnScene, String slotName) {
+  void writeSaveThumbnail(VnScene vnScene, String saveDirectory, String slotName) {
     try {
       if (vnScene == null || slotName == null || slotName.isBlank()) return;
-      String dir = System.getProperty("user.home") + "/.jvn/saves";
-      Path d = Paths.get(dir);
+      Path d = Paths.get(saveDirectory);
       Files.createDirectories(d);
       File out = d.resolve(slotName + ".png").toFile();
       captureVnThumbnail(vnScene, out);
@@ -1712,7 +1712,7 @@ public class FxLauncher extends Application {
         slotName = save.saveOverwriteSelected();
       }
       if (slotName != null) {
-        writeSaveThumbnail(vnScene, slotName);
+        writeSaveThumbnail(vnScene, save.getSaveDirectory(), slotName);
       }
       return true;
     }
@@ -2164,6 +2164,7 @@ public class FxLauncher extends Application {
       }
       copySettings(vnScene.getState().getSettings(), replacement.getState().getSettings());
       replacement.getState().getVariables().putAll(vnScene.getState().getVariables());
+      replacement.getState().setMusic(vnScene.getState().getMusic());
       replacement.getState().setUiHidden(vnScene.getState().isUiHidden());
       replacement.getState().setSkipMode(vnScene.getState().isSkipMode());
       replacement.getState().setAutoPlayMode(vnScene.getState().isAutoPlayMode());

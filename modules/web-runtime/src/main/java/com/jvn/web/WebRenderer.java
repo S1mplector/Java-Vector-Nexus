@@ -2,6 +2,7 @@ package com.jvn.web;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.Locale;
 import org.teavm.jso.JSObject;
 import org.teavm.jso.canvas.CanvasImageSource;
 import org.teavm.jso.canvas.CanvasRenderingContext2D;
@@ -224,10 +225,10 @@ public class WebRenderer implements Blitter2D {
   @Override
   public void setBlendMode(String mode) {
     if (mode != null) {
-      String normalized = switch (mode.toLowerCase()) {
+      String normalized = switch (mode.toLowerCase(Locale.ROOT)) {
         case "normal" -> "source-over";
         case "add", "additive" -> "lighter";
-        default -> mode.toLowerCase();
+        default -> mode.toLowerCase(Locale.ROOT);
       };
       context.setGlobalCompositeOperation(normalized);
     }
@@ -265,12 +266,12 @@ public class WebRenderer implements Blitter2D {
 
   @Override
   public void setStrokeCap(String cap) {
-    context.setLineCap(cap == null ? "square" : cap.toLowerCase());
+    context.setLineCap(cap == null ? "square" : cap.toLowerCase(Locale.ROOT));
   }
 
   @Override
   public void setStrokeJoin(String join) {
-    context.setLineJoin(join == null ? "miter" : join.toLowerCase());
+    context.setLineJoin(join == null ? "miter" : join.toLowerCase(Locale.ROOT));
   }
 
   @Override
@@ -330,16 +331,16 @@ public class WebRenderer implements Blitter2D {
   }
 
   private static String normalizeHorizontalTextAlign(String align) {
-    return switch (align.toLowerCase()) {
-      case "left", "center", "right", "start", "end" -> align.toLowerCase();
+    return switch (align.toLowerCase(Locale.ROOT)) {
+      case "left", "center", "right", "start", "end" -> align.toLowerCase(Locale.ROOT);
       default -> "left";
     };
   }
 
   private static String normalizeVerticalTextAlign(String align) {
-    return switch (align.toLowerCase()) {
+    return switch (align.toLowerCase(Locale.ROOT)) {
       case "top", "hanging", "middle", "alphabetic", "ideographic", "bottom" ->
-          align.toLowerCase();
+          align.toLowerCase(Locale.ROOT);
       case "center" -> "middle";
       default -> "alphabetic";
     };

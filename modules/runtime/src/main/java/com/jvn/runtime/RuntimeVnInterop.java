@@ -39,6 +39,7 @@ import com.jvn.core.vn.VnErrorOverlay;
 import com.jvn.core.vn.VnExternalCommand;
 import com.jvn.core.vn.VnInterop;
 import com.jvn.core.vn.VnInteropResult;
+import com.jvn.core.vn.VnMusic;
 import com.jvn.core.vn.VnNode;
 import com.jvn.core.vn.VnScenario;
 import com.jvn.core.vn.VnScenarioLoader;
@@ -130,24 +131,17 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
         if (audio == null) return;
 
         float vol = (float) Scalars.clamp01(volume);
-        String normalized = channel == null ? "sound" : channel.trim().toLowerCase();
+        String normalized = channel == null ? "sound" : channel.trim().toLowerCase(Locale.ROOT);
         switch (normalized) {
           case "music":
           case "bgm":
-            audio.setBgmVolume(vol);
-            if (fadeInMs > 0.0) {
-              audio.crossfadeBgm(trackPath, Math.max(0L, Math.round(fadeInMs)), loop);
-            } else {
-              audio.playBgm(trackPath, loop);
-            }
+            vn.playMusic(new VnMusic(trackPath, loop, vol), Math.round(fadeInMs));
             break;
           case "voice":
-            audio.setVoiceVolume(vol);
-            audio.playVoice(trackPath);
+            audio.playVoice(trackPath, vol);
             break;
           default:
-            audio.setSfxVolume(vol);
-            audio.playSfx(trackPath);
+            audio.playSfx(trackPath, vol);
             break;
         }
       }
@@ -159,11 +153,11 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
         AudioFacade audio = vn.getAudioFacade();
         if (audio == null) return;
 
-        String normalized = channel == null ? "all" : channel.trim().toLowerCase();
+        String normalized = channel == null ? "all" : channel.trim().toLowerCase(Locale.ROOT);
         switch (normalized) {
           case "music":
           case "bgm":
-            audio.stopBgm();
+            vn.stopMusic();
             break;
           case "voice":
             audio.stopVoice();
@@ -173,6 +167,7 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
             audio.stopSfx();
             break;
           default:
+            vn.stopMusic();
             audio.stopAllAudio();
             break;
         }
@@ -522,7 +517,7 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
   public VnInteropResult handle(VnExternalCommand command, VnScene scene) {
     String provider = safe(command.getProvider());
     String payload = safe(command.getPayload());
-    switch (provider.toLowerCase()) {
+    switch (provider.toLowerCase(Locale.ROOT)) {
       case "jes":
         return handleJes(payload, scene);
       case "menu":
@@ -568,7 +563,7 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
 
     String[] toks = split(payload);
     if (toks.length == 0) return VnInteropResult.advance();
-    String cmd = toks[0].toLowerCase();
+    String cmd = toks[0].toLowerCase(Locale.ROOT);
     try {
       switch (cmd) {
         case "push": {
@@ -657,7 +652,7 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
         if (msg != null) vnScene.getState().showHudMessage(String.valueOf(msg), 1500);
       });
       js.registerCall("pop", props -> engine.scenes().pop());
-      new JesVnBridge(engine).attach(js);
+      new JesVnBridge(engine, vnScene.getAudioFacade(), vnScene.getState().getSettings()).attach(js);
       java.util.function.Consumer<java.util.Map<String,Object>> doReturn = props -> {
         if (engine.scenes().peek() != js) return;
         // Set variables if provided
@@ -696,7 +691,7 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
   private VnInteropResult handleMenu(String payload, VnScene scene) {
     String[] toks = split(payload);
     if (toks.length == 0) return VnInteropResult.advance();
-    String kind = toks[0].toLowerCase();
+    String kind = toks[0].toLowerCase(Locale.ROOT);
     switch (kind) {
       case "settings": {
         VnSettings s = scene.getState().getSettings();
@@ -789,7 +784,7 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
     // payload: push|replace scriptName [label LABEL]
     List<String> toks = new ArrayList<>(java.util.Arrays.asList(split(payload)));
     if (toks.isEmpty()) return VnInteropResult.advance();
-    String cmd = toks.remove(0).toLowerCase();
+    String cmd = toks.remove(0).toLowerCase(Locale.ROOT);
     if ("goto".equals(cmd)) {
       if (toks.isEmpty()) return VnInteropResult.advance();
       String target = toks.remove(0);
@@ -857,6 +852,7 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
     vn.getState().setSourceScriptName(script);
     if (current.getAudioFacade() != null) vn.setAudioFacade(current.getAudioFacade());
     vn.getState().setVariables(current.getState().getVariables());
+    vn.getState().setMusic(current.getState().getMusic());
     // carry settings
     copySettings(current.getState().getSettings(), vn.getState().getSettings());
     vn.setInterop(this);

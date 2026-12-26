@@ -77,17 +77,19 @@ on key "Q" do castSpell { spellId: "fireball" }
 
 ---
 
-## Audio Callback
+## Timeline Audio
 
-Register audio playback handling:
+The game plays `playAudio` and `stopAudio` timeline actions through its audio backend. When you host a scene yourself, connect your own player:
 
 ```java
-scene.setAudioCallback((path, volume, loop, isBgm) -> {
-    audioEngine.play(path, volume, loop, isBgm);
+scene.setAudioHandler((action, props) -> {
+    if ("playAudio".equals(action)) {
+        audioEngine.play((String) props.get("id"));
+    }
 });
 ```
 
-Called by `playAudio` / `stopAudio` timeline actions.
+`props` holds the track as `id` and the properties written in the script. If the scene has an action handler, that handler receives these actions instead.
 
 ---
 

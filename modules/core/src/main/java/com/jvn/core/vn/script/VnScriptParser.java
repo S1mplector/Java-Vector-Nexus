@@ -11,6 +11,7 @@ import java.util.Deque;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -88,7 +89,7 @@ public class VnScriptParser {
 
   private boolean isBooleanToken(String token) {
     if (token == null || token.isBlank()) return false;
-    String t = token.trim().toLowerCase();
+    String t = token.trim().toLowerCase(Locale.ROOT);
     return "true".equals(t) || "false".equals(t)
         || "on".equals(t) || "off".equals(t)
         || "1".equals(t) || "0".equals(t)
@@ -96,7 +97,7 @@ public class VnScriptParser {
   }
 
   private boolean parseBooleanToken(String token) {
-    String t = token.trim().toLowerCase();
+    String t = token.trim().toLowerCase(Locale.ROOT);
     return "true".equals(t) || "on".equals(t) || "1".equals(t) || "yes".equals(t);
   }
 
@@ -161,7 +162,7 @@ public class VnScriptParser {
     if (sep <= 0 || sep >= token.length() - 1) {
       throw parseError(sourceName, lineNumber, commandName + " options must use key:value or key=value syntax", rawLine);
     }
-    String key = token.substring(0, sep).trim().toLowerCase();
+    String key = token.substring(0, sep).trim().toLowerCase(Locale.ROOT);
     String value = token.substring(sep + 1).trim();
     if (key.isEmpty() || value.isEmpty()) {
       throw parseError(sourceName, lineNumber, commandName + " has malformed option: " + token, rawLine);
@@ -214,7 +215,7 @@ public class VnScriptParser {
 
     CharacterPosition getCustomPosition(String name) {
       if (name == null || name.isBlank()) return null;
-      return customPositions.get(name.trim().toLowerCase());
+      return customPositions.get(name.trim().toLowerCase(Locale.ROOT));
     }
   }
 
@@ -950,7 +951,7 @@ public class VnScriptParser {
 
       Matcher positionMatcher = POSITION_PATTERN.matcher(trimmed);
       if (positionMatcher.matches()) {
-        String posName = positionMatcher.group(1).trim().toLowerCase();
+        String posName = positionMatcher.group(1).trim().toLowerCase(Locale.ROOT);
         String coords = positionMatcher.group(2).trim();
         if (CharacterPosition.predefined(posName) != null) {
           throw parseError(sourceName, lineNumber, "@position name '" + posName + "' conflicts with a predefined position", rawLine);
@@ -1111,7 +1112,7 @@ public class VnScriptParser {
     }
 
     String[] parts = body.split("\\s+", 2);
-    String cmd = parts[0].toLowerCase();
+    String cmd = parts[0].toLowerCase(Locale.ROOT);
     String arg = parts.length > 1 ? parts[1].trim() : null;
 
     if ("voice".equals(cmd)) {
@@ -1167,7 +1168,7 @@ public class VnScriptParser {
 
           int eq = option.indexOf('=');
           if (eq > 0) {
-            String key = option.substring(0, eq).trim().toLowerCase();
+            String key = option.substring(0, eq).trim().toLowerCase(Locale.ROOT);
             String value = option.substring(eq + 1).trim();
             if (key.isEmpty() || value.isEmpty()) {
               throw parseError(sourceName, lineNumber, "[bgm] malformed option: " + option, rawLine);
@@ -2459,7 +2460,7 @@ public class VnScriptParser {
     if (token == null || token.isBlank()) return false;
     int sep = optionSeparator(token);
     if (sep <= 0) return false;
-    String key = token.substring(0, sep).trim().toLowerCase();
+    String key = token.substring(0, sep).trim().toLowerCase(Locale.ROOT);
     return switch (key) {
       case "char", "character", "id", "sprite",
            "pos", "position", "at", "coord", "coords", "xy",
@@ -2473,7 +2474,7 @@ public class VnScriptParser {
     if (token == null || token.isBlank()) return false;
     int sep = optionSeparator(token);
     if (sep <= 0) return false;
-    String key = token.substring(0, sep).trim().toLowerCase();
+    String key = token.substring(0, sep).trim().toLowerCase(Locale.ROOT);
     return switch (key) {
       case "pos", "position", "at", "coord", "coords", "xy",
            "ease", "easing", "dur", "duration", "ms" -> true;
@@ -2715,7 +2716,7 @@ public class VnScriptParser {
     if (eq > 0 && colon > 0) sep = Math.min(eq, colon);
     else sep = Math.max(eq, colon);
     if (sep <= 0) return false;
-    String key = token.substring(0, sep).trim().toLowerCase();
+    String key = token.substring(0, sep).trim().toLowerCase(Locale.ROOT);
     return switch (commandName) {
       case "show" -> switch (key) {
         case "pos", "position", "at", "coord", "coords", "xy",
@@ -3040,7 +3041,7 @@ public class VnScriptParser {
     if (toks.length < 2) return payload;
 
     String characterId = toks[0].trim();
-    String cmd = toks[1].trim().toLowerCase();
+    String cmd = toks[1].trim().toLowerCase(Locale.ROOT);
     if (characterId.isEmpty() || cmd.isEmpty()) return payload;
 
     switch (cmd) {
@@ -3114,7 +3115,7 @@ public class VnScriptParser {
                                                    String rawLine) throws IOException {
     int sep = optionSeparator(token);
     if (sep <= 0 || sep >= token.length() - 1) return token;
-    String key = token.substring(0, sep).trim().toLowerCase();
+    String key = token.substring(0, sep).trim().toLowerCase(Locale.ROOT);
     if (!("expr".equals(key) || "expression".equals(key) || "preset".equals(key))) return token;
     String value = token.substring(sep + 1).trim();
     String resolved = resolveInlineExpressionToken(state, characterId, value, sourceName, lineNumber, rawLine);
@@ -3330,7 +3331,7 @@ public class VnScriptParser {
       base = "_" + base;
     }
     String hash = Integer.toUnsignedString(resolvedSpec.hashCode(), 36);
-    return "__inline_" + base.toLowerCase() + "_" + hash;
+    return "__inline_" + base.toLowerCase(Locale.ROOT) + "_" + hash;
   }
 
   private void validateLabelReferences(ParseState state) throws IOException {

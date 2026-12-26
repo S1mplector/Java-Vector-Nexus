@@ -23,6 +23,7 @@ import java.awt.image.BufferedImage;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.HashSet;
 import java.util.Set;
@@ -398,7 +399,7 @@ public class SwingBlitter2D implements Blitter2D {
 
   @Override
   public void setStrokeCap(String cap) {
-    int c = switch (cap == null ? "square" : cap.toLowerCase()) {
+    int c = switch (cap == null ? "square" : cap.toLowerCase(Locale.ROOT)) {
       case "butt" -> BasicStroke.CAP_BUTT;
       case "round" -> BasicStroke.CAP_ROUND;
       default -> BasicStroke.CAP_SQUARE;
@@ -408,7 +409,7 @@ public class SwingBlitter2D implements Blitter2D {
 
   @Override
   public void setStrokeJoin(String join) {
-    int j = switch (join == null ? "miter" : join.toLowerCase()) {
+    int j = switch (join == null ? "miter" : join.toLowerCase(Locale.ROOT)) {
       case "round" -> BasicStroke.JOIN_ROUND;
       case "bevel" -> BasicStroke.JOIN_BEVEL;
       default -> BasicStroke.JOIN_MITER;

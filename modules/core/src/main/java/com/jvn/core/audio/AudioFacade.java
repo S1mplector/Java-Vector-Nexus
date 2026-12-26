@@ -81,6 +81,38 @@ public interface AudioFacade extends AutoCloseable {
   }
 
   // ──────────────────────────────────────────────────────────────────────────
+  //  Playback with its own volume
+  //
+  //  The volume (0 to 1) belongs to this one track or sound and is multiplied by the player's
+  //  channel volume, which stays as it is. Backends that don't support it play at the channel volume.
+  // ──────────────────────────────────────────────────────────────────────────
+
+  /** Play music at its own volume. */
+  default void playBgm(String trackId, boolean loop, float volume) { playBgm(trackId, loop); }
+
+  /** Like {@link #ensureBgmPlaying(String, boolean)}, starting the track at its own volume if it is not playing. */
+  default void ensureBgmPlaying(String trackId, boolean loop, float volume) {
+    AudioSnapshot current = snapshot();
+    if (trackId.equals(current.bgmTrackId()) && loop == current.bgmLooping()) {
+      switch (current.bgmStatus()) {
+        case PLAYING, LOADING -> { return; }
+        case PAUSED -> { resumeBgm(); return; }
+        default -> { }
+      }
+    }
+    playBgm(trackId, loop, volume);
+  }
+
+  /** Crossfade to music with its own volume. */
+  default void crossfadeBgm(String trackId, long ms, boolean loop, float volume) { crossfadeBgm(trackId, ms, loop); }
+
+  /** Play a sound effect at its own volume. */
+  default void playSfx(String sfxId, float volume) { playSfx(sfxId); }
+
+  /** Play a voice clip at its own volume. */
+  default void playVoice(String voiceId, float volume) { playVoice(voiceId); }
+
+  // ──────────────────────────────────────────────────────────────────────────
   //  Volume controls
   // ──────────────────────────────────────────────────────────────────────────
 
