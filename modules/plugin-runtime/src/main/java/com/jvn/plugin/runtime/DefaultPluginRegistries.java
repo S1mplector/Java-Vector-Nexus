@@ -12,6 +12,10 @@ import com.jvn.plugin.api.editor.EditorTool;
 import com.jvn.plugin.api.runtime.RuntimeListener;
 import com.jvn.plugin.api.script.ScriptCommand;
 
+/**
+ * The host's extension registries, one for each extension type. Every entry remembers the plugin that added
+ * it, so that {@link PluginHost} can remove all of a plugin's extensions when it fails or stops.
+ */
 public final class DefaultPluginRegistries {
   private final OwnedExtensionRegistry<ScriptCommand> commands = new OwnedExtensionRegistry<>();
   private final OwnedExtensionRegistry<EditorTool> tools = new OwnedExtensionRegistry<>();
@@ -68,6 +72,10 @@ public final class DefaultPluginRegistries {
     };
   }
 
+  /**
+   * Returns a live, read-only view of the extensions of all plugins. Its registries can be searched and
+   * listed without declaring a capability; {@code register} throws {@link UnsupportedOperationException}.
+   */
   public PluginRegistries view() {
     return new PluginRegistries() {
       @Override public ExtensionRegistry<ScriptCommand> scriptCommands() { return commands.view(); }
