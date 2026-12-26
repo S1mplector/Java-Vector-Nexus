@@ -1,23 +1,20 @@
 package com.jvn.fx.menu;
 
 import java.io.File;
-import java.io.IOException;
-import java.util.Iterator;
-
-import javax.imageio.ImageIO;
-import javax.imageio.ImageReader;
-import javax.imageio.stream.ImageInputStream;
+import java.util.stream.IntStream;
 
 import com.jvn.core.assets.BoundedImageCache;
 import com.jvn.fx.FxImageMemory;
 
 import javafx.scene.image.Image;
+import javafx.scene.image.PixelFormat;
+import javafx.scene.image.WritableImage;
 
 /**
  * Loads and keeps the pictures that belong to saves. For use on the JavaFX thread only.
  *
  * <p>The files are as large as the game's window was when saving, but menus draw them small and a list can show
- * many at once. A picture is therefore only kept about as large as it is drawn. It is read again when it is needed
+ * many at once. A picture is therefore only kept with the detail that is needed to draw it. It is read again when it is needed
  * larger or when its file changes, for example because the player overwrote the save.
  */
 final class SavePreviewImages {
@@ -27,14 +24,18 @@ final class SavePreviewImages {
   /** Pixels per drawn unit in each direction. More than one keeps pictures sharp on displays with scaled content. */
   private static final double DETAIL = 2.0;
 
-  /** A picture and the part of its full size at which it was read, from 0 to 1. */
-  private record Preview(Image image, double scale, Size fullSize, long lastModified, long length) {
+  /**
+   * How many times smaller than its file a picture can be kept. Larger steps than one mean that resizing the window
+   * rarely reads the pictures again.
+   */
+  private static final int[] REDUCTIONS = {16, 12, 8, 6, 4, 3, 2};
+
+  /** A picture and how many times smaller than its file it is. */
+  private record Preview(Image image, int reduction, double fullWidth, double fullHeight, long lastModified, long length) {
     boolean isFrom(File file) {
       return lastModified == file.lastModified() && length == file.length();
     }
   }
-
-  private record Size(int width, int height) {}
 
   private final BoundedImageCache<Preview> previews =
       new BoundedImageCache<>(MAX_PICTURES, BUDGET_BYTES, preview -> FxImageMemory.estimatedBytes(preview.image()));
@@ -52,17 +53,20 @@ final class SavePreviewImages {
   Image load(File file, double width, double height, boolean cover) {
     String path = file.getAbsolutePath();
     Preview preview = previews.get(path);
-    boolean current = preview != null && preview.isFrom(file);
-    if (current && preview.scale() >= neededScale(preview.fullSize(), width, height, cover)) return preview.image();
+    if (preview != null && preview.isFrom(file)
+        && preview.reduction() <= reduction(preview.fullWidth(), preview.fullHeight(), width, height, cover)) {
+      return preview.image();
+    }
 
     // Read the time before the picture, so that a change in between is noticed on the next frame.
     long lastModified = file.lastModified();
     long length = file.length();
-    Size fullSize = current ? preview.fullSize() : readSize(file);
-    double scale = stepAtLeast(neededScale(fullSize, width, height, cover));
-    preview = new Preview(read(file, fullSize, scale), scale, fullSize, lastModified, length);
-    previews.put(path, preview);
-    return preview.image();
+    readCount++;
+    Image full = new Image(file.toURI().toString());
+    int reduction = full.isError() ? 1 : reduction(full.getWidth(), full.getHeight(), width, height, cover);
+    Image kept = reduction == 1 ? full : reduced(full, reduction);
+    previews.put(path, new Preview(kept, reduction, full.getWidth(), full.getHeight(), lastModified, length));
+    return kept;
   }
 
   /** Drops all pictures. */
@@ -80,43 +84,57 @@ final class SavePreviewImages {
     return previews.currentWeight();
   }
 
-  private Image read(File file, Size fullSize, double scale) {
-    readCount++;
-    String url = file.toURI().toString();
-    if (scale >= 1) return new Image(url);
-    return new Image(url, Math.ceil(fullSize.width() * scale), Math.ceil(fullSize.height() * scale), false, true);
+  /** Returns how many times smaller a picture can be and still have enough detail for an area. */
+  private static int reduction(double fullWidth, double fullHeight, double width, double height, boolean cover) {
+    double horizontal = fullWidth / (width * DETAIL);
+    double vertical = fullHeight / (height * DETAIL);
+    double possible = cover ? Math.min(horizontal, vertical) : Math.max(horizontal, vertical);
+    for (int reduction : REDUCTIONS) if (reduction <= possible) return reduction;
+    return 1;
   }
 
-  private static double neededScale(Size fullSize, double width, double height, boolean cover) {
-    if (fullSize == null) return 1;
-    double horizontal = width / fullSize.width();
-    double vertical = height / fullSize.height();
-    return Math.min(1, DETAIL * (cover ? Math.max(horizontal, vertical) : Math.min(horizontal, vertical)));
-  }
-
-  /** Rounds up to 1, 0.71, 0.5, 0.35 and so on, so that resizing the window rarely reads the pictures again. */
-  private static double stepAtLeast(double scale) {
-    if (!(scale > 0)) return 1;
-    int step = (int) Math.floor(-2 * Math.log(scale) / Math.log(2) + 1e-9);
-    return Math.max(scale, Math.pow(2, -step / 2.0));
-  }
-
-  /** Returns the size without decoding the picture, or null if it can't be read. */
-  private static Size readSize(File file) {
-    try (ImageInputStream input = ImageIO.createImageInputStream(file)) {
-      if (input == null) return null;
-      Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
-      if (!readers.hasNext()) return null;
-      ImageReader reader = readers.next();
-      try {
-        reader.setInput(input);
-        return new Size(reader.getWidth(0), reader.getHeight(0));
-      } finally {
-        reader.dispose();
+  /**
+   * Makes a picture smaller by averaging squares of pixels. This takes less time than letting JavaFX scale it while
+   * decoding, which matters when a long list opens.
+   */
+  static Image reduced(Image full, int reduction) {
+    int fullWidth = (int) full.getWidth();
+    int fullHeight = (int) full.getHeight();
+    int width = (fullWidth + reduction - 1) / reduction;
+    int height = (fullHeight + reduction - 1) / reduction;
+    int[] source = new int[fullWidth * fullHeight];
+    int[] result = new int[width * height];
+    // Premultiplied colors, so that transparent pixels don't darken the edges next to them.
+    var format = PixelFormat.getIntArgbPreInstance();
+    full.getPixelReader().getPixels(0, 0, fullWidth, fullHeight, format, source, 0, fullWidth);
+    IntStream.range(0, height).parallel().forEach(y -> {
+      int bottom = Math.min(fullHeight, (y + 1) * reduction);
+      for (int x = 0; x < width; x++) {
+        int right = Math.min(fullWidth, (x + 1) * reduction);
+        result[y * width + x] = average(source, fullWidth, x * reduction, y * reduction, right, bottom);
       }
-    } catch (IOException | RuntimeException unreadable) {
-      // reason: the picture is then read in full size, which reports whether it is damaged
-      return null;
+    });
+    WritableImage image = new WritableImage(width, height);
+    image.getPixelWriter().setPixels(0, 0, width, height, format, result, 0, width);
+    return image;
+  }
+
+  private static int average(int[] pixels, int rowLength, int left, int top, int right, int bottom) {
+    int alpha = 0;
+    int red = 0;
+    int green = 0;
+    int blue = 0;
+    for (int y = top; y < bottom; y++) {
+      for (int i = y * rowLength + left, end = y * rowLength + right; i < end; i++) {
+        int color = pixels[i];
+        alpha += color >>> 24;
+        red += color >> 16 & 0xff;
+        green += color >> 8 & 0xff;
+        blue += color & 0xff;
+      }
     }
+    int count = (right - left) * (bottom - top);
+    int half = count / 2;
+    return (alpha + half) / count << 24 | (red + half) / count << 16 | (green + half) / count << 8 | (blue + half) / count;
   }
 }

@@ -112,7 +112,7 @@ drawing code, or keep their results:
   (`RecentMisses`). An added file still appears without a restart.
 - **Decoding images.** The save and load menus read a save's picture again only when its file changes
   or it is drawn larger (`SavePreviewImages`). The files are as large as the game's window was, so the
-  menus keep them at about twice the size they are drawn at. Otherwise a long list would not fit in memory.
+  menus keep only about two to four times the detail they draw. Otherwise a long list would not fit in memory.
 - **Reading saves.** `SaveMenuScene` and `LoadMenuScene` keep what they show from the last `refresh()`.
   The save menu also refreshes when the player returns to it.
 - **Measuring text.** `Font.font(...)` returns a new object on each call. `FxTextMetrics` therefore

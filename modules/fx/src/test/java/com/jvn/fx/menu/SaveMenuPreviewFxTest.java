@@ -20,6 +20,8 @@ import java.nio.file.Path;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.image.Image;
 import javafx.scene.image.PixelReader;
+import javafx.scene.image.PixelWriter;
+import javafx.scene.image.WritableImage;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -88,6 +90,31 @@ class SaveMenuPreviewFxTest {
       assertEquals(1600, large.getWidth());
       assertSame(large, previews.load(file, 4000, 4000, true));
       assertSame(large, previews.load(file, 160, 90, false));
+      return null;
+    });
+  }
+
+  @Test
+  void reducedPicturesAverageTheirPixels() throws Exception {
+    FxToolkit.runFx(() -> {
+      WritableImage full = new WritableImage(5, 2);
+      PixelWriter pixels = full.getPixelWriter();
+      for (int y = 0; y < 2; y++) {
+        pixels.setArgb(0, y, 0xff000000);
+        pixels.setArgb(1, y, 0xffffffff);
+        pixels.setArgb(2, y, RED);
+        pixels.setArgb(3, y, 0x00000000);
+        pixels.setArgb(4, y, BLUE);
+      }
+
+      Image reduced = SavePreviewImages.reduced(full, 2);
+
+      assertEquals(3, reduced.getWidth());
+      assertEquals(1, reduced.getHeight());
+      assertEquals(0xff808080, reduced.getPixelReader().getArgb(0, 0));
+      // Half transparent, but as red as before.
+      assertEquals(0x80ff0000, reduced.getPixelReader().getArgb(1, 0));
+      assertEquals(BLUE, reduced.getPixelReader().getArgb(2, 0));
       return null;
     });
   }
