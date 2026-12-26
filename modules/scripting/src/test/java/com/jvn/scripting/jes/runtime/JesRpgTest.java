@@ -82,6 +82,22 @@ class JesRpgTest {
     assertEquals(15, scene.getStats("hero").getAtk());
   }
 
+  @ParameterizedTest
+  @ValueSource(strings = {"healAmount", "hpRestore"})
+  void usingAHealingItemRestoresHp(String property) throws Exception {
+    JesScene2D scene = scene("""
+        item "potion" { type: "consumable" %s: 50 }
+        entity "hero" {
+          component Stats { maxHp: 100 hp: 20 }
+          component Inventory { items: "potion" }
+        }
+        """.formatted(property));
+
+    scene.invokeCall("useItem", Map.of("user", "hero", "itemId", "potion"));
+
+    assertEquals(70, scene.getStats("hero").getHp());
+  }
+
   private static JesScene2D scene(String body) throws Exception {
     return JesLoader.load("scene \"Rpg\" {\n" + body + "}\n");
   }

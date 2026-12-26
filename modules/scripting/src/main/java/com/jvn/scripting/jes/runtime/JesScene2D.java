@@ -1292,7 +1292,8 @@ public class JesScene2D extends Scene2DBase {
 
     Map<String,Object> ip = item.getProps();
 
-    double hpRestore = toNum(ip.get("hpRestore"), 0);
+    // healAmount is the documented name; hpRestore is also in use, such as in the tutorial project.
+    double hpRestore = toNum(ip.get("healAmount"), toNum(ip.get("hpRestore"), 0));
     if (hpRestore > 0) {
       heal(target, hpRestore, itemId);
     }
