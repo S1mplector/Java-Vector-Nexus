@@ -9,6 +9,9 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Properties;
 
 /**
@@ -41,6 +44,17 @@ public final class Localization {
 
   /** Active locale code (e.g. "en", "ja"). */
   private static String currentLocale = "en";
+
+  private static final int MAX_CACHED_KEYS = 512;
+  private static final int MAX_CACHED_KEY_LENGTH = 4096;
+
+  /** Keys of recently used source texts. Synchronize on the map to use it. */
+  private static final Map<String, String> SOURCE_KEYS = new LinkedHashMap<>(16, 0.75f, true) {
+    @Override
+    protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
+      return size() > MAX_CACHED_KEYS;
+    }
+  };
 
   /** Non-instantiable utility class. */
   private Localization() {}
@@ -124,11 +138,18 @@ public final class Localization {
   }
 
   /**
-   * Stable generated key for literal source text.
+   * Stable generated key for literal source text. It depends on nothing but the text, so the keys of recent texts
+   * are kept: renderers look up the visible texts on every frame. Safe to call from any thread.
    */
   public static String sourceKey(String sourceText) {
-    String normalized = normalizeSourceText(sourceText);
-    return "source." + shortSha1(normalized);
+    if (sourceText == null || sourceText.length() > MAX_CACHED_KEY_LENGTH) return createSourceKey(sourceText);
+    synchronized (SOURCE_KEYS) {
+      return SOURCE_KEYS.computeIfAbsent(sourceText, Localization::createSourceKey);
+    }
+  }
+
+  private static String createSourceKey(String sourceText) {
+    return "source." + shortSha1(normalizeSourceText(sourceText));
   }
 
   private static InputStream open(ClassLoader loader, AssetCatalog assets, String path) throws IOException {
@@ -170,11 +191,7 @@ public final class Localization {
     try {
       MessageDigest digest = MessageDigest.getInstance("SHA-1");
       byte[] hash = digest.digest(value.getBytes(StandardCharsets.UTF_8));
-      StringBuilder sb = new StringBuilder();
-      for (int i = 0; i < hash.length && sb.length() < 12; i++) {
-        sb.append(String.format("%02x", hash[i]));
-      }
-      return sb.toString();
+      return HexFormat.of().formatHex(hash, 0, 6);
     } catch (NoSuchAlgorithmException ex) {
       return Integer.toHexString(value.hashCode());
     }

@@ -38,4 +38,14 @@ class HudToastLayoutTest {
     double contentWidth = layout.width() - HudToastLayout.HORIZONTAL_PADDING * 2.0;
     assertTrue(layout.lines().stream().allMatch(line -> MONOSPACE.applyAsDouble(line) <= contentWidth));
   }
+
+  @Test
+  void aLongWordIsNotCutWithinAnEmoji() {
+    String smile = "\uD83D\uDE00";
+    HudToastLayout.Layout layout = HudToastLayout.compute("a" + smile.repeat(300), 400, 22, MONOSPACE);
+
+    assertTrue(layout.lines().size() > 1);
+    for (String line : layout.lines()) assertTrue(line.matches("a?(" + smile + ")+"), line);
+    assertEquals(601, String.join("", layout.lines()).length());
+  }
 }

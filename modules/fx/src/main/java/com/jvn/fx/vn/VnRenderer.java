@@ -148,6 +148,9 @@ public class VnRenderer {
     characters.setProjectRoot(root);
     particles.setProjectRoot(root);
     clearImages();
+    // Two projects can contain different versions of a font with the same name.
+    textMetrics.clear();
+    styledText.clearCache();
     reloadUiLayout();
   }
 
@@ -203,9 +206,7 @@ public class VnRenderer {
     applyUiStyle(this.uiStyle);
   }
 
-  /**
-   * Render the complete VN scene
-   */
+  /** Returns how much the last frame drew. The object is reused by the next frame. */
   public com.jvn.core.diagnostics.DrawCallStats getDrawCallStats() {
     return drawCallStats;
   }
@@ -463,7 +464,12 @@ public class VnRenderer {
   }
 
   /**
-   * Render with mouse hover support for choices
+   * Draws the story and highlights the button or choice under the mouse. Must be called on the JavaFX thread.
+   *
+   * @param width width in pixels
+   * @param height height in pixels
+   * @param mouseX horizontal position of the mouse in the same coordinates, or NaN for no mouse
+   * @param mouseY vertical position of the mouse, or NaN
    */
   public void render(VnState state, VnScenario scenario, double width, double height, double mouseX, double mouseY) {
     renderFrame(state, scenario, width, height, mouseX, mouseY);

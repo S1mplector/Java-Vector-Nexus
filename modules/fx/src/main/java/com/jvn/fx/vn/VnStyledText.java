@@ -8,6 +8,7 @@ import java.util.Map;
 
 import com.jvn.core.diagnostics.WarnOnce;
 import com.jvn.core.math.Scalars;
+import com.jvn.core.text.TextCharacters;
 import com.jvn.core.vn.text.TextEffect;
 import com.jvn.core.vn.text.TextParser;
 import com.jvn.core.vn.text.TextSpan;
@@ -25,16 +26,32 @@ final class VnStyledText {
   private final GraphicsContext gc;
   private final FxTextMetrics textMetrics;
 
+  /**
+   * One character as the player sees it, with its style.
+   *
+   * @param text the character. An emoji or an accented letter can take several {@code char}s.
+   * @param glyphIndex position of its first {@code char} in the text without tags, as in
+   *     {@link TextParser#plainLength}
+   */
   record StyledGlyph(
-      char value,
+      String text,
       Font font,
       Color color,
       TextEffect effect,
       int glyphIndex,
       double width,
       boolean syntheticItalic
-  ) {}
+  ) {
+    boolean isLineBreak() {
+      return text.equals("\n") || text.equals("\r\n");
+    }
 
+    boolean isSpace() {
+      return text.length() == 1 && Character.isWhitespace(text.charAt(0));
+    }
+  }
+
+  /** The characters of a line, from left to right, and their total width in pixels. */
   record StyledLine(List<StyledGlyph> glyphs, double width) {}
 
   private final Map<String, List<TextSpan>> parsedTextCache = new LinkedHashMap<>(32, .75f, true);
@@ -46,11 +63,13 @@ final class VnStyledText {
     this.textMetrics = textMetrics;
   }
 
+  /** Drops the kept results, so that changed fonts are used. */
   void clearCache() {
     parsedTextCache.clear();
     styledLayoutCache.clear();
   }
 
+  /** Splits a text with tags into parts of one style. Recent results are kept. */
   List<TextSpan> parse(String text) {
     List<TextSpan> cached = parsedTextCache.get(text);
     if (cached != null) return cached;
@@ -63,6 +82,7 @@ final class VnStyledText {
     return parsed;
   }
 
+  /** Wraps and draws a text as far as it is revealed. See {@link #layout} and {@link #drawLines}. */
   void draw(
       List<TextSpan> spans,
       int revealedChars,
@@ -78,6 +98,12 @@ final class VnStyledText {
     drawLines(lines, startX, startY, maxWidth, xAlign, baseFont, defaultTextColor, animationTime);
   }
 
+  /**
+   * Splits a text into lines, as far as it is revealed. Words are already on their final line while they appear.
+   *
+   * @param revealedChars how many {@code char}s without tags are shown. A character of several {@code char}s
+   *     appears whole with its first one.
+   */
   List<StyledLine> layout(
       List<TextSpan> spans,
       int revealedChars,
@@ -118,6 +144,7 @@ final class VnStyledText {
 
   private List<StyledLine> wrapStyledText(List<TextSpan> spans, double maxWidth, Font baseFont, Color defaultTextColor) {
     List<StyledGlyph> glyphs = new ArrayList<>();
+    int spanStart = 0;
     for (TextSpan span : spans) {
       Color color = span.hasColor() ? parseColorHex(span.getColorHex()) : defaultTextColor;
       Font font = baseFont;
@@ -129,10 +156,14 @@ final class VnStyledText {
         font = italic.font();
         syntheticItalic = italic.synthetic();
       }
-      for (char c : span.getText().toCharArray()) {
-        double width = c == '\n' ? 0 : textMetrics.width(String.valueOf(c), font);
-        glyphs.add(new StyledGlyph(c, font, color, span.getEffect(), glyphs.size(), width, syntheticItalic));
+      String text = span.getText();
+      int[] boundaries = TextCharacters.boundaries(text);
+      for (int i = 1; i < boundaries.length; i++) {
+        String character = text.substring(boundaries[i - 1], boundaries[i]);
+        glyphs.add(new StyledGlyph(character, font, color, span.getEffect(), spanStart + boundaries[i - 1],
+            textMetrics.width(character, font), syntheticItalic));
       }
+      spanStart += text.length();
     }
 
     List<StyledLine> lines = new ArrayList<>();
@@ -144,8 +175,8 @@ final class VnStyledText {
       double widthBeforeSpace = 0;
       while (end < glyphs.size()) {
         StyledGlyph glyph = glyphs.get(end);
-        if (glyph.value() == '\n') break;
-        if (Character.isWhitespace(glyph.value()) && end > start) {
+        if (glyph.isLineBreak()) break;
+        if (glyph.isSpace() && end > start) {
           lastSpace = end;
           widthBeforeSpace = width;
         }
@@ -154,7 +185,7 @@ final class VnStyledText {
         end++;
       }
       int next = end;
-      if (end < glyphs.size() && glyphs.get(end).value() == '\n') {
+      if (end < glyphs.size() && glyphs.get(end).isLineBreak()) {
         next++;
       } else if (end < glyphs.size() && lastSpace > start) {
         end = lastSpace;
@@ -167,6 +198,13 @@ final class VnStyledText {
     return List.copyOf(lines);
   }
 
+  /**
+   * Draws lines from {@link #layout}. Afterwards the canvas has the base font and the default text color.
+   *
+   * @param startY baseline of the first line
+   * @param xAlign 0 for left, 0.5 for centered and 1 for right within {@code maxWidth}
+   * @param animationTime time in milliseconds for moving effects
+   */
   void drawLines(
       List<StyledLine> lines,
       double startX,
@@ -187,13 +225,13 @@ final class VnStyledText {
         StyledGlyph glyph = line.glyphs().get(glyphOffset);
         // Static text is painted in style runs. Animated effects keep per-glyph positions.
         if (!animatedTextEffect(glyph.effect()) && !glyph.syntheticItalic()) {
-          StringBuilder run = new StringBuilder().append(glyph.value());
+          StringBuilder run = new StringBuilder(glyph.text());
           double runWidth = glyph.width();
           while (glyphOffset + 1 < line.glyphs().size()) {
             StyledGlyph next = line.glyphs().get(glyphOffset + 1);
             if (animatedTextEffect(next.effect()) || next.syntheticItalic()
                 || !next.font().equals(glyph.font()) || !next.color().equals(glyph.color())) break;
-            run.append(next.value()); runWidth += next.width(); glyphOffset++;
+            run.append(next.text()); runWidth += next.width(); glyphOffset++;
           }
           gc.setFill(glyph.color()); gc.setFont(glyph.font());
           gc.fillText(run.toString(), x, y);
@@ -229,10 +267,10 @@ final class VnStyledText {
               -ItalicFontSupport.SYNTHETIC_SHEAR * drawY,
               0.0
           );
-          gc.fillText(String.valueOf(glyph.value()), drawX, drawY);
+          gc.fillText(glyph.text(), drawX, drawY);
           gc.restore();
         } else {
-          gc.fillText(String.valueOf(glyph.value()), drawX, drawY);
+          gc.fillText(glyph.text(), drawX, drawY);
         }
         x += glyph.width();
       }

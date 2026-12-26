@@ -1,12 +1,17 @@
 package com.jvn.fx.vn;
 
+import java.nio.IntBuffer;
 import java.util.stream.IntStream;
 
 import javafx.scene.image.Image;
+import javafx.scene.image.PixelBuffer;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
 
-/** Fades an image in, pixel by pixel, in the order given by a grayscale mask. */
+/**
+ * Fades an image in, pixel by pixel, in the order given by a grayscale mask. Every frame of the transition changes
+ * all pixels, so they are written directly in the format that JavaFX draws, without a conversion on its thread.
+ */
 final class VnMaskReveal {
   /** Share of the transition each pixel spends fading; softens the moving edge. */
   static final double EDGE = 0.15;
@@ -18,6 +23,7 @@ final class VnMaskReveal {
   private final int[] colors;
   private final byte[] brightness;
   private final int[] pixels;
+  private final PixelBuffer<IntBuffer> buffer;
   private final WritableImage frame;
 
   VnMaskReveal(Image source, Image mask) {
@@ -28,13 +34,16 @@ final class VnMaskReveal {
     this.colors = read(source);
     this.brightness = scaledBrightness(mask, width, height);
     this.pixels = new int[colors.length];
-    this.frame = new WritableImage(width, height);
+    this.buffer = new PixelBuffer<>(
+        width, height, IntBuffer.wrap(pixels), PixelFormat.getIntArgbPreInstance());
+    this.frame = new WritableImage(buffer);
   }
 
   boolean isFor(Image otherSource, Image otherMask) {
     return source == otherSource && mask == otherMask;
   }
 
+  /** Returns the image at a point of the transition, from 0 to 1. The next call changes the same image. */
   Image frame(double progress) {
     int[] opacity = new int[256];
     for (int i = 0; i < 256; i++) opacity[i] = (int) Math.round(255 * opacity(i / 255.0, progress));
@@ -42,11 +51,21 @@ final class VnMaskReveal {
       for (int i = y * width, end = i + width; i < end; i++) {
         int color = colors[i];
         int alpha = (color >>> 24) * opacity[brightness[i] & 0xff] / 255;
-        pixels[i] = alpha << 24 | color & 0xffffff;
+        pixels[i] = premultiplied(color, alpha);
       }
     });
-    frame.getPixelWriter().setPixels(0, 0, width, height, PixelFormat.getIntArgbInstance(), pixels, 0, width);
+    buffer.updateBuffer(ignored -> null);
     return frame;
+  }
+
+  /** Scales the colors by the opacity, rounded in the same way as JavaFX does it. */
+  static int premultiplied(int color, int alpha) {
+    if (alpha == 255) return color | 0xff000000;
+    if (alpha == 0) return 0;
+    int red = ((color >> 16 & 0xff) * alpha + 127) / 255;
+    int green = ((color >> 8 & 0xff) * alpha + 127) / 255;
+    int blue = ((color & 0xff) * alpha + 127) / 255;
+    return alpha << 24 | red << 16 | green << 8 | blue;
   }
 
   /** How visible a pixel is: white (1) starts at once, black (0) finishes with the transition. */

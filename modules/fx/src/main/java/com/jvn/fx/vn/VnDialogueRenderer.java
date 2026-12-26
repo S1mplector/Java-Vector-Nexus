@@ -19,6 +19,7 @@ import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
 import com.jvn.core.math.Scalars;
+import com.jvn.core.text.TextCharacters;
 import com.jvn.core.text.TextValues;
 import com.jvn.core.ui.BoundsPointCodec;
 import com.jvn.core.vn.BubbleAnchor;
@@ -880,13 +881,12 @@ final class VnDialogueRenderer {
     if (textMetrics.width(text, font) <= maxWidth) return text;
     String ellipsis = "...";
     double ellipsisWidth = textMetrics.width(ellipsis, font);
-    int len = text.length();
-    while (len > 0) {
-      String base = text.substring(0, len);
+    int[] ends = TextCharacters.boundaries(text);
+    for (int i = ends.length - 1; i > 0; i--) {
+      String base = text.substring(0, ends[i]);
       if (textMetrics.width(base, font) + ellipsisWidth <= maxWidth) {
         return base + ellipsis;
       }
-      len--;
     }
     return ellipsis;
   }

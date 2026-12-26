@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Save menu for creating/overwriting/deleting/renaming save slots.
@@ -47,6 +48,8 @@ public class SaveMenuScene implements Scene {
   private final VnScenarioLoader scenarioLoader = new VnScenarioLoader();
   private int selected = 0;
   private List<String> saves = new ArrayList<>();
+  /** When the listed saves were made, read once per refresh because the menu shows it on every frame. */
+  private final Map<String, Long> timestamps = new HashMap<>();
 
   public SaveMenuScene(Engine engine, VnSaveManager saveManager, VnScene vnScene) {
     this(engine, saveManager, vnScene, null, null);
@@ -100,6 +103,7 @@ public class SaveMenuScene implements Scene {
   public void refresh() {
     List<String> list = new ArrayList<>(saveManager.listSaves());
     List<String> filtered = new ArrayList<>();
+    timestamps.clear();
     String activeScriptName = resolveActiveScriptName();
     String activeScenarioId = resolveActiveScenarioId();
     boolean filterByScene = !saveManager.isGameScoped() && (activeScriptName != null || activeScenarioId != null);
@@ -111,6 +115,7 @@ public class SaveMenuScene implements Scene {
           times.put(n, data.getSaveTimestamp());
           if (!filterByScene || matchesCurrentScope(data, activeScriptName, activeScenarioId)) {
             filtered.add(n);
+            timestamps.put(n, data.getSaveTimestamp());
           }
         } catch (Exception e) {
           times.put(n, 0L);
@@ -433,18 +438,12 @@ public class SaveMenuScene implements Scene {
   }
 
   /**
-   * Returns when the selected save was made, or {@code null} if none is selected or it can't be read. This
-   * reads the save from disk.
+   * Returns when the selected save was made, or {@code null} if none is selected. The time is from the last
+   * {@link #refresh()}.
    */
   public Long getSelectedTimestamp() {
     String name = getSelectedName();
-    if (name == null) return null;
-    try {
-      return saveManager.load(name).getSaveTimestamp();
-    } catch (Exception ignored) {
-      // reason: timestamp is display-only; unreadable save slot yields null
-      return null;
-    }
+    return name == null ? null : timestamps.get(name);
   }
 
   /** Returns a line about the party in the current story, or {@code null} if there is none. */
@@ -456,6 +455,18 @@ public class SaveMenuScene implements Scene {
   }
 
   @Override public void onEnter() { }
+
+  /**
+   * Reads the saves again after a menu that was opened from here closes, because the load menu can delete and rename
+   * them. The same save stays selected if it still exists.
+   */
+  @Override public void onResume() {
+    String name = getSelectedName();
+    refresh();
+    int index = name == null ? -1 : saves.indexOf(name);
+    if (index >= 0) setSelected(index + 1);
+  }
+
   @Override public void update(long deltaMs) { }
   @Override public void onExit() { }
 

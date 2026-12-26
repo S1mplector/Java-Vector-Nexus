@@ -1,5 +1,7 @@
 package com.jvn.fx.vn;
 
+import com.jvn.core.text.TextCharacters;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.ToDoubleFunction;
@@ -105,6 +107,6 @@ final class HudToastLayout {
         high = middle - 1;
       }
     }
-    return low;
+    return TextCharacters.wholeEnd(text, low);
   }
 }
