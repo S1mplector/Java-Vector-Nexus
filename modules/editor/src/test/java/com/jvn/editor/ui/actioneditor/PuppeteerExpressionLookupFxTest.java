@@ -73,7 +73,7 @@ class PuppeteerExpressionLookupFxTest {
                 assertTrue(john.get("layers").contains("=john/body.png | "), john.toString());
                 assertTrue(john.get("layers").endsWith("=john/open.png"), john.toString());
             } finally {
-                window.close();
+                PuppeteerWindows.closeWithoutSaving(window);
             }
             return null;
         });

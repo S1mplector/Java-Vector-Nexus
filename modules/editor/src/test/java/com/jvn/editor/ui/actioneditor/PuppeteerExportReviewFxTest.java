@@ -237,7 +237,7 @@ class PuppeteerExportReviewFxTest {
                 window.setProjectRoot(root.toFile());
                 test.accept(window);
             } finally {
-                window.close();
+                PuppeteerWindows.closeWithoutSaving(window);
             }
             return null;
         });
