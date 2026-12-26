@@ -3270,6 +3270,15 @@ subprojects {
   tasks.withType<Test>().configureEach {
     systemProperty("jvn.test.engineVersion", jvnVersion)
     useJUnitPlatform()
+
+    // Tests save settings, stories and logs below user.home. Give each run an empty one, so that they
+    // can't change the files of the person running them.
+    val testHome = temporaryDir.resolve("home")
+    systemProperty("user.home", testHome.absolutePath)
+    doFirst {
+      testHome.deleteRecursively()
+      testHome.mkdirs()
+    }
   }
 
   dependencies {
