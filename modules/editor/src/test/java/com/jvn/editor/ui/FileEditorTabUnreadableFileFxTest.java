@@ -62,4 +62,38 @@ class FileEditorTabUnreadableFileFxTest {
     });
     assertEquals("@label begin\n", Files.readString(script));
   }
+
+  @Test
+  void failedReloadCannotOverwriteNewDiskContentsWithStaleText() throws Exception {
+    Path script = Files.writeString(folder.resolve("intro.vns"), "@label start\nAda: Hello\n");
+    byte[] updated = "Ada: Café".getBytes(StandardCharsets.ISO_8859_1);
+    FxToolkit.runFx(() -> {
+      FileEditorTab tab = new FileEditorTab(script.toFile());
+      try {
+        Files.write(script, updated);
+        tab.reloadFromDisk();
+        tab.saveTo(script.toFile());
+      } finally {
+        tab.dispose();
+      }
+      return null;
+    });
+    assertArrayEquals(updated, Files.readAllBytes(script));
+  }
+
+  @Test
+  void alternatePathCannotOverwriteAnUnreadableFile() throws Exception {
+    byte[] original = {(byte) 0xe9};
+    Path script = Files.write(folder.resolve("intro.vns"), original);
+    FxToolkit.runFx(() -> {
+      FileEditorTab tab = new FileEditorTab(script.toFile());
+      try {
+        tab.saveTo(folder.resolve(".").resolve("intro.vns").toFile());
+      } finally {
+        tab.dispose();
+      }
+      return null;
+    });
+    assertArrayEquals(original, Files.readAllBytes(script));
+  }
 }

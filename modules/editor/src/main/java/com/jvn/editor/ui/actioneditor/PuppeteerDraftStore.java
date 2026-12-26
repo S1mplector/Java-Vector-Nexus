@@ -12,7 +12,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,7 +39,7 @@ public final class PuppeteerDraftStore {
     private final File projectRoot;
     private final long debounceMillis;
     private final ScheduledExecutorService scheduler;
-    private final AtomicReference<PendingSave> pending = new AtomicReference<>(null);
+    private PendingSave pending;
     private ScheduledFuture<?> scheduledTask;
     private Consumer<String> onSaveCallback;
 
@@ -63,7 +62,7 @@ public final class PuppeteerDraftStore {
         if (projectRoot == null) return;
         if (timelineName == null || timelineName.isBlank()) return;
         if (jesCode == null) jesCode = "";
-        pending.set(new PendingSave(timelineName.trim(), jesCode));
+        pending = new PendingSave(timelineName.trim(), jesCode);
         if (scheduledTask != null) scheduledTask.cancel(false);
         scheduledTask = scheduler.schedule(this::writePendingSafely,
             debounceMillis, TimeUnit.MILLISECONDS);
@@ -81,11 +80,10 @@ public final class PuppeteerDraftStore {
     }
 
     /** Delete the draft file for the given timeline (called after a successful Save & Register). */
-    public void deleteDraft(String timelineName) {
+    public synchronized void deleteDraft(String timelineName) {
         if (projectRoot == null || timelineName == null || timelineName.isBlank()) return;
-        // A save that is still waiting would bring the draft back.
-        pending.updateAndGet(save ->
-            save != null && save.timelineName.equals(timelineName.trim()) ? null : save);
+        // Serialize deletion with in-flight writes and cancel an unwritten draft of the same name.
+        if (pending != null && pending.timelineName.equals(timelineName.trim())) pending = null;
         try {
             Path file = draftPath(timelineName);
             Files.deleteIfExists(file);
@@ -127,8 +125,9 @@ public final class PuppeteerDraftStore {
         }
     }
 
-    private void writePendingSafely() {
-        PendingSave snapshot = pending.getAndSet(null);
+    private synchronized void writePendingSafely() {
+        PendingSave snapshot = pending;
+        pending = null;
         if (snapshot == null) return;
         if (snapshot.code == null || snapshot.code.isBlank()) return;
         try {
@@ -151,7 +150,7 @@ public final class PuppeteerDraftStore {
     private Path draftPath(String timelineName) {
         return projectRoot.toPath()
             .resolve("config").resolve("puppeteer").resolve(".draft")
-            .resolve(sanitize(timelineName) + ".jes");
+            .resolve(sanitize(timelineName.trim()) + ".jes");
     }
 
     private static String sanitize(String name) {

@@ -27,4 +27,14 @@ class PuppeteerDraftStoreTest {
 
         assertTrue(store.findRestorableDraft("outro", null).isPresent());
     }
+
+    @Test
+    void deletingADraftUsesTheSameNameAsSaving(@TempDir Path tempDir) {
+        PuppeteerDraftStore store = new PuppeteerDraftStore(tempDir.toFile());
+        store.scheduleSave(" intro ", "timeline { wait 100 }");
+        store.flushNow();
+        store.deleteDraft(" intro ");
+        store.shutdown();
+        assertTrue(store.findRestorableDraft("intro", null).isEmpty());
+    }
 }

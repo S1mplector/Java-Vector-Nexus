@@ -642,7 +642,7 @@ public class FileEditorTab extends BorderPane {
       loadProblem = null;
       if (!suppressReloadStatus && onStatus != null) onStatus.accept("Reloaded: " + file.getName());
     } catch (Exception ex) {
-      if (getCurrentText().isEmpty()) loadProblem = "Could not read " + file.getName() + ": " + ex.getMessage();
+      if (ex instanceof IOException || getCurrentText().isEmpty()) loadProblem = "Could not read " + file.getName() + ": " + ex.getMessage();
       if (onStatus != null) onStatus.accept("Reload failed: " + ex.getMessage());
     }
   }
@@ -659,7 +659,10 @@ public class FileEditorTab extends BorderPane {
   private boolean writeDocument(File target, boolean notifyRuntime) {
     try {
       if (getEditorNode() == null) throw new IOException("No editable document is open");
-      if (loadProblem != null && target.equals(file)) throw new IOException(loadProblem);
+      if (loadProblem != null && (target.getCanonicalFile().equals(file.getCanonicalFile())
+          || (Files.exists(target.toPath()) && Files.isSameFile(target.toPath(), file.toPath())))) {
+        throw new IOException(loadProblem);
+      }
       String content = getCurrentText();
       EditorFiles.write(target.toPath(), content);
       if (recovery != null) recovery.snapshot(null);

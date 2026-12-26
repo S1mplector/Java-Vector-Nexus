@@ -5,6 +5,7 @@ import com.jvn.core.text.TextValues;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -40,7 +41,16 @@ public final class PuppeteerRigStore {
         if (projectRoot == null || project == null) return;
         List<EntityGroup> groups = sortedGroups(project);
         Map<String, Constraint> constraints = project.getConstraintsView();
-        Properties stored = readStored(projectRoot);
+        Properties stored;
+        try {
+            stored = readStored(resolveFile(projectRoot).toPath());
+        } catch (NoSuchFileException missing) {
+            stored = new Properties();
+        } catch (IOException e) {
+            // The file may have changed since opening. Never treat a failed merge as an empty rig.
+            log.warn("Leaving unreadable Puppeteer rigs unchanged: {}", e.toString());
+            return;
+        }
         List<String> otherTracks = tracksOfOtherScenes(stored, project);
         List<String> otherConstraints = constraintsOfOtherScenes(stored, project);
         if (groups.isEmpty() && constraints.isEmpty() && otherTracks.isEmpty() && otherConstraints.isEmpty()) {
@@ -123,13 +133,9 @@ public final class PuppeteerRigStore {
         Path filePath = file.toPath();
         Properties props;
         try {
-            if (Files.size(filePath) > MAX_RIG_FILE_BYTES) throw new IOException("File is too large");
-            props = PropertiesFiles.load(filePath);
-            String version = props.getProperty("rig.version");
-            if (parseInt(version, -1) != SUPPORTED_VERSION) throw new IOException("Unsupported rig version " + version);
+            props = readStored(filePath);
         } catch (IOException e) {
             log.warn("Could not read Puppeteer rigs: {}", e.toString());
-            // Closing Puppeteer saves over or deletes this file.
             PropertiesFiles.keepUnreadableCopy(filePath);
             return;
         }
@@ -215,21 +221,16 @@ public final class PuppeteerRigStore {
         }
     }
 
-    /** The saved rigs, or no entries if there are none that can be read. {@link #load} reports problems. */
-    private static Properties readStored(File projectRoot) {
-        Path file = resolveFile(projectRoot).toPath();
-        try {
-            if (Files.isRegularFile(file) && Files.size(file) <= MAX_RIG_FILE_BYTES) {
-                Properties props = PropertiesFiles.load(file);
-                if (parseInt(props.getProperty("rig.version"), -1) == SUPPORTED_VERSION) return props;
-            }
-        } catch (IOException e) {
-            log.warn("Could not read the saved Puppeteer rigs of other scenes: {}", e.toString());
-        }
-        return new Properties();
+    /** Loading and merging must accept the same file sizes and format versions. */
+    private static Properties readStored(Path file) throws IOException {
+        if (Files.size(file) > MAX_RIG_FILE_BYTES) throw new IOException("File is too large");
+        Properties props = PropertiesFiles.load(file);
+        String version = props.getProperty("rig.version");
+        if (parseInt(version, -1) != SUPPORTED_VERSION) throw new IOException("Unsupported rig version " + version);
+        return props;
     }
 
-    /** Saved tracks that the project doesn't have: they belong to other scenes and must stay in the file. */
+    /** Saved tracks that the project doesn't have belong to other scenes and must stay in the file. */
     private static List<String> tracksOfOtherScenes(Properties stored, AnimationProject project) {
         List<String> entries = new ArrayList<>();
         for (int i = 0; i < parseEntryCount(stored, "track.count"); i++) {
