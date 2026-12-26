@@ -42,4 +42,20 @@ class SwingBlitterImagesTest {
 
     assertEquals(Color.GREEN.getRGB(), screen.getRGB(4, 4));
   }
+
+  @Test
+  void imagesStayLoadedBetweenFrames() throws Exception {
+    BufferedImage screen = new BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB);
+    SwingBlitter2D.Images images = new SwingBlitter2D.Images();
+    SwingBlitter2D first = new SwingBlitter2D(screen.createGraphics(), images);
+    first.drawImage("assets/sprites/hero.png", 0, 0, 1, 1);
+    first.dispose();
+    Files.delete(project.resolve("assets/sprites/hero.png"));
+
+    SwingBlitter2D second = new SwingBlitter2D(screen.createGraphics(), images);
+    second.drawImage("assets/sprites/hero.png", 0, 0, 8, 8);
+    second.dispose();
+
+    assertEquals(Color.GREEN.getRGB(), screen.getRGB(4, 4));
+  }
 }

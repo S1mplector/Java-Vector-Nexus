@@ -30,6 +30,7 @@ public class SwingLauncher {
     int h = engine != null && engine.getConfig() != null ? engine.getConfig().height() : 540;
     SwingSceneRendererRegistry rendererRegistry = createRendererRegistry(engine);
 
+    SwingBlitter2D.Images images = new SwingBlitter2D.Images();
     JPanel panel = new JPanel() {
       @Override protected void paintComponent(Graphics g) {
         super.paintComponent(g);
@@ -38,7 +39,7 @@ public class SwingLauncher {
         g2.fillRect(0, 0, getWidth(), getHeight());
         if (engine != null) {
           Scene current = engine.scenes().peek();
-          SwingBlitter2D bl = new SwingBlitter2D(g2);
+          SwingBlitter2D bl = new SwingBlitter2D(g2, images);
           boolean rendered = rendererRegistry.render(current,
               new SwingSceneRendererRegistry.RenderContext(g2, bl, getWidth(), getHeight()));
           if (!rendered) {
