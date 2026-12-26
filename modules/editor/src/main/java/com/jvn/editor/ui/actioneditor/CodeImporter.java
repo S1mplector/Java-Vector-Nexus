@@ -66,7 +66,7 @@ public class CodeImporter {
         applySceneMetadata(project, parseSceneEntitySnapshots(code), !restoredEditorModel);
         project.setStageContext(parseStageContext(code));
         project.setEyeFocusProfiles(metadata.eyeFocusProfiles);
-        if (restoredEditorModel) HandEditedTimeline.apply(project, data, code);
+        if (restoredEditorModel) HandEditedTimeline.apply(project, data, code, metadata.fullPrecision);
         return project;
     }
 
@@ -252,6 +252,7 @@ public class CodeImporter {
     }
 
     private static final class EditorProjectMetadata {
+        private boolean fullPrecision;
         private Double durationMs;
         private Double playheadMs;
         private Boolean looping;
@@ -268,6 +269,7 @@ public class CodeImporter {
         private final List<CueMeta> cues = new ArrayList<>();
 
         void applyProjectAttributes(Map<String, String> attrs) {
+            fullPrecision = "full".equals(attrs.get("precision"));
             durationMs = parseOptionalDouble(attrs.get("duration"));
             playheadMs = parseOptionalDouble(attrs.get("playhead"));
             looping = parseOptionalBoolean(attrs.get("looping"));

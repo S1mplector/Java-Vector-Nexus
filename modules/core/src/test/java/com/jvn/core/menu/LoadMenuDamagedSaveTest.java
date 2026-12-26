@@ -60,6 +60,15 @@ class LoadMenuDamagedSaveTest {
   }
 
   @Test
+  void unregisteredGameDataIsMarkedIncompatible() throws Exception {
+    VnSaveManager saves = new VnSaveManager();
+    VnSaveData data = new VnSaveData();
+    data.setRpgState(java.net.URI.create("game:chapter"));
+    com.jvn.core.vn.save.VnSaveSerializer.writeToFile(data, Path.of(saves.getSaveDirectory(), "chapter.json"));
+    assertEquals(java.util.List.of("chapter (incompatible game data)"), menu(saves).getDisplayNames());
+  }
+
+  @Test
   void showingASaveDoesNotReadItsFileAgain() throws Exception {
     VnSaveManager saves = new VnSaveManager();
     writeSaves(saves);

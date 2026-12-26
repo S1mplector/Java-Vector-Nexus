@@ -7,7 +7,7 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.FileSystemException;
+import java.nio.file.FileAlreadyExistsException;
 import java.text.Normalizer;
 import com.jvn.core.io.AtomicFiles;
 
@@ -474,6 +474,11 @@ public class VnSaveManager {
       s.setUiFontScale(sd.getUiFontScale());
     }
     state.setRpgState(saveData.getRpgState());
+    // The loaded branch starts its own history when the scene processes the saved node.
+    state.getRollbackStack().clear();
+    state.getHistory().clear();
+    state.clearHistoryScroll();
+    state.setHistoryOverlayShown(false);
   }
 
   private int chooseAutosaveSlot() throws IOException {
@@ -492,12 +497,12 @@ public class VnSaveManager {
           oldest = data.getSaveTimestamp();
           candidate = i;
         }
-      } catch (NewerSaveException | FileSystemException e) {
-        // Newer or temporarily inaccessible saves are intact, so leave them alone.
-        unavailable = e;
-      } catch (IOException | RuntimeException e) {
-        // Corrupt slot gets replaced first.
+      } catch (VnSaveSerializer.MalformedJsonException e) {
         return i;
+      } catch (IOException e) {
+        unavailable = e;
+      } catch (RuntimeException e) {
+        unavailable = new IOException("Cannot safely interpret " + path.getFileName(), e);
       }
     }
     if (candidate < 0) {
@@ -511,12 +516,20 @@ public class VnSaveManager {
     if (!Files.isRegularFile(path)) return;
     try {
       VnSaveSerializer.readFromFile(path);
-    } catch (FileSystemException e) {
-      throw e;
-    } catch (IOException | RuntimeException e) {
-      Path backup = path.resolveSibling(path.getFileName() + ".corrupt");
-      Files.move(path, backup, StandardCopyOption.REPLACE_EXISTING);
-      log.warn("Autosave slot {} was corrupt; its contents were moved to {}", slot, backup.getFileName());
+    } catch (VnSaveSerializer.MalformedJsonException e) {
+      for (int copy = 1; ; copy++) {
+        String suffix = copy == 1 ? ".corrupt" : ".corrupt-" + copy;
+        Path backup = path.resolveSibling(path.getFileName() + suffix);
+        try {
+          Files.move(path, backup);
+          log.warn("Autosave slot {} was corrupt; its contents were moved to {}", slot, backup.getFileName());
+          return;
+        } catch (FileAlreadyExistsException taken) {
+          // Keep the earlier recovery copy and try the next name.
+        }
+      }
+    } catch (RuntimeException e) {
+      throw new IOException("Cannot safely interpret " + path.getFileName(), e);
     }
   }
 
@@ -529,7 +542,7 @@ public class VnSaveManager {
     }
   }
 
-  private static void checkVersion(VnSaveData data) throws IOException {
+  static void checkVersion(VnSaveData data) throws NewerSaveException {
     if (data.getSchemaVersion() > VnSaveData.CURRENT_SCHEMA_VERSION) {
       throw new NewerSaveException("This save needs a newer version of JVN (schema "
           + data.getSchemaVersion() + "). The slot was left unchanged.");

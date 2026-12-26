@@ -19,6 +19,7 @@ import com.jvn.core.vn.VnTimelinePose;
  */
 public final class VnRollbackEntry {
     private final int nodeIndex;
+    private final long waitRemainingMs;
     private final String backgroundId;
     private final Map<String, Object> variables;
     private final Map<CharacterPosition, CharacterSnapshot> visibleCharacters;
@@ -38,6 +39,7 @@ public final class VnRollbackEntry {
 
     private VnRollbackEntry(Builder builder) {
         this.nodeIndex = builder.nodeIndex;
+        this.waitRemainingMs = builder.waitRemainingMs;
         this.backgroundId = builder.backgroundId;
         this.variables = builder.variables != null ? Collections.unmodifiableMap(new HashMap<>(builder.variables)) : Map.of();
         this.visibleCharacters = builder.visibleCharacters != null ? Collections.unmodifiableMap(new HashMap<>(builder.visibleCharacters)) : Map.of();
@@ -57,6 +59,7 @@ public final class VnRollbackEntry {
     }
 
     public int getNodeIndex() { return nodeIndex; }
+    public long getWaitRemainingMs() { return waitRemainingMs; }
     public String getBackgroundId() { return backgroundId; }
     public Map<String, Object> getVariables() { return variables; }
     public Map<CharacterPosition, CharacterSnapshot> getVisibleCharacters() { return visibleCharacters; }
@@ -78,6 +81,11 @@ public final class VnRollbackEntry {
      * Capture current state into a rollback entry.
      */
     public static VnRollbackEntry capture(VnState state, String speaker, String text) {
+        return capture(state, speaker, text, 0);
+    }
+
+    /** Captures the time left when rolling back partway through a timed wait. */
+    public static VnRollbackEntry capture(VnState state, String speaker, String text, long waitRemainingMs) {
         Builder builder = new Builder()
             .nodeIndex(state.getCurrentNodeIndex())
             .backgroundId(state.getCurrentBackgroundId())
@@ -94,6 +102,8 @@ public final class VnRollbackEntry {
             .dialogueSpeaker(speaker)
             .dialogueText(text)
             .timestamp(System.currentTimeMillis());
+
+        builder.waitRemainingMs = waitRemainingMs;
 
         // Capture visible characters
         Map<CharacterPosition, CharacterSnapshot> chars = new HashMap<>();
@@ -152,6 +162,7 @@ public final class VnRollbackEntry {
 
     public static class Builder {
         private int nodeIndex;
+        private long waitRemainingMs;
         private String backgroundId;
         private Map<String, Object> variables;
         private Map<CharacterPosition, CharacterSnapshot> visibleCharacters;

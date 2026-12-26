@@ -126,8 +126,9 @@ public class VnQuickSaveManager {
     if (!VnScenario.UNTITLED_ID.equals(scenario.getId())) return true;
     String savedScript = VnEntryScriptResolver.normalizeScriptKey(saveData.getScriptName());
     String currentScript = VnEntryScriptResolver.normalizeScriptKey(state.getSourceScriptName());
-    if (savedScript == null || savedScript.isBlank() || currentScript == null || currentScript.isBlank()) return true;
-    return savedScript.equals(currentScript);
+    // Anonymous in-memory scenarios can still round-trip. A named script cannot
+    // safely apply a node index from a save whose source is unknown.
+    return java.util.Objects.equals(savedScript, currentScript);
   }
 
   /**

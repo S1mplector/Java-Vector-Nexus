@@ -111,6 +111,7 @@ public class LoadMenuScene implements Scene {
 
   /** Why a listed save cannot be loaded. */
   private enum SaveProblem {
+    INCOMPATIBLE("incompatible game data", "This save requires game data that this version cannot load."),
     DAMAGED("damaged", "Could not load this save. The file may be damaged."),
     NEWER("needs a newer version", "This save was made with a newer version of the game engine."),
     UNAVAILABLE("cannot be opened", "Could not open this save. Another program may be using the file.");
@@ -125,6 +126,8 @@ public class LoadMenuScene implements Scene {
 
     static SaveProblem of(Exception e) {
       if (e instanceof VnSaveManager.NewerSaveException) return NEWER;
+      if (e instanceof java.io.InvalidClassException || e instanceof ClassNotFoundException
+          || e.getCause() instanceof ClassNotFoundException) return INCOMPATIBLE;
       return e instanceof FileSystemException || e instanceof FileNotFoundException ? UNAVAILABLE : DAMAGED;
     }
   }

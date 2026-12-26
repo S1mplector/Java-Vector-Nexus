@@ -28,6 +28,20 @@ class VnScenePlaybackRegressionTest {
   }
 
   @Test
+  void rollforwardResumesOnlyTheRemainingWait() {
+    VnScene scene = enter(waitScenario());
+    finishLine(scene);
+    scene.update(400);
+    assertTrue(scene.rollback());
+    assertTrue(scene.rollforward());
+    assertEquals("One", scene.getState().getRetainedDialogue().getText());
+    scene.update(599);
+    assertEquals(1, scene.getState().getCurrentNodeIndex());
+    scene.update(1);
+    assertEquals(2, scene.getState().getCurrentNodeIndex());
+  }
+
+  @Test
   void unattendedWaitStillAdvancesOnItsOwn() {
     VnScene scene = enter(waitScenario());
     finishLine(scene);

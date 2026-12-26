@@ -99,6 +99,9 @@ final class VnSpriteImages {
     if (layers.isEmpty()) return null;
     Canvas canvas = new Canvas(width, height);
     GraphicsContext spriteGc = canvas.getGraphicsContext2D();
+    // Copy layers at native size. Filtering on a HiDPI canvas here would soften the
+    // composite twice, while expression fades draw the original layers directly.
+    spriteGc.setImageSmoothing(false);
     for (Image layer : layers) {
       spriteGc.drawImage(layer, 0, 0);
     }

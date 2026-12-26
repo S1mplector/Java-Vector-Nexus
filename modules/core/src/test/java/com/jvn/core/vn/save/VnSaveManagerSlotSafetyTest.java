@@ -48,6 +48,52 @@ class VnSaveManagerSlotSafetyTest {
     assertEquals("new", manager.load("_autosave_0").getVariables().get("marker"));
   }
 
+  private record Progress(int coins) implements java.io.Serializable {}
+
+  @Test
+  void unregisteredGameTypeIsNotCorruption() throws Exception {
+    checkProtectedSlot(6, VnSaveTypes.BlockedTypeException.class);
+  }
+
+  @Test
+  void newerSchemaIsDetectedBeforeReadingCustomGameState() throws Exception {
+    checkProtectedSlot(VnSaveData.CURRENT_SCHEMA_VERSION + 1, VnSaveManager.NewerSaveException.class);
+  }
+
+  private void checkProtectedSlot(int version, Class<? extends IOException> reason) throws Exception {
+    var data = new VnSaveData();
+    data.setScenarioId("slots");
+    data.setSchemaVersion(version);
+    data.setRpgState(new Progress(45));
+    String original = VnSaveSerializer.toJson(data);
+    Path file = Files.writeString(slot("_autosave_0"), original);
+
+    assertThrows(reason, () -> manager.load("_autosave_0"));
+    assertThrows(reason, () -> manager.autosave(state("new"), 0));
+    assertEquals("_autosave_1", manager.autosave(state("new")));
+    assertEquals(original, Files.readString(file));
+    assertFalse(Files.exists(saves.resolve("_autosave_0.json.corrupt")));
+  }
+
+  @Test
+  void unsupportedNumbersInNewerSavesDoNotTriggerRecovery() throws Exception {
+    String original = "{\"schemaVersion\":99,\"futureValue\":9223372036854775808}";
+    Path file = Files.writeString(slot("_autosave_0"), original);
+    assertEquals("_autosave_1", manager.autosave(state("new")));
+    assertEquals(original, Files.readString(file));
+  }
+
+  @Test
+  void secondRecoveryKeepsTheFirstBackup() throws Exception {
+    Path file = slot("_autosave_0");
+    Files.writeString(file, "{first");
+    manager.autosave(state("one"), 0);
+    Files.writeString(file, "{second");
+    manager.autosave(state("two"), 0);
+    assertEquals("{first", Files.readString(saves.resolve("_autosave_0.json.corrupt")));
+    assertEquals("{second", Files.readString(saves.resolve("_autosave_0.json.corrupt-2")));
+  }
+
   @Test
   void autosaveSkipsSlotsFromANewerEngine() throws Exception {
     for (int i = 0; i < 3; i++) manager.autosave(state("old"));

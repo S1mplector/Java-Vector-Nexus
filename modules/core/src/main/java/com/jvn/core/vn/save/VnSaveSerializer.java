@@ -131,7 +131,13 @@ public final class VnSaveSerializer {
         Map<String, Object> map = parseJsonObject(json);
         
         if (map.containsKey(KEY_SCHEMA_VERSION)) {
-            data.setSchemaVersion(((Number) map.get(KEY_SCHEMA_VERSION)).intValue());
+            if (!(map.get(KEY_SCHEMA_VERSION) instanceof Number version)
+                    || version.doubleValue() != version.intValue()) {
+                throw new IOException("Unsupported save schema version");
+            }
+            data.setSchemaVersion(version.intValue());
+            // A newer schema may change field types or require game classes we cannot load.
+            VnSaveManager.checkVersion(data);
         }
         if (map.containsKey(KEY_SCENARIO_ID)) {
             data.setScenarioId((String) map.get(KEY_SCENARIO_ID));
@@ -541,11 +547,8 @@ public final class VnSaveSerializer {
         try {
             byte[] bytes = Base64.getDecoder().decode(encoded);
             return VnSaveTypes.read(bytes);
-        } catch (VnSaveTypes.BlockedTypeException e) {
-            throw e;
-        } catch (Exception e) {
-            log.warn("Custom game state could not be loaded: {}", e.toString());
-            return null;
+        } catch (ClassNotFoundException | RuntimeException e) {
+            throw new IOException("Custom game state could not be loaded", e);
         }
     }
 
@@ -575,8 +578,24 @@ public final class VnSaveSerializer {
 
     // --- Minimal JSON parser ---
 
+    /** Only a syntax failure permits autosave recovery. An incompatible payload must stay in place. */
+    static final class MalformedJsonException extends IOException {
+        private static final long serialVersionUID = 1L;
+
+        MalformedJsonException(Exception cause) {
+            super(cause.getMessage(), cause);
+        }
+    }
+
     private static Map<String, Object> parseJsonObject(String json) throws IOException {
-        return new JsonParser(json).parseObject();
+        try {
+            return new JsonParser(json).parseObject();
+        } catch (NumberFormatException e) {
+            // A valid JSON integer can exceed the range of this engine's number types.
+            throw new IOException("Unsupported numeric value in save", e);
+        } catch (IOException e) {
+            throw new MalformedJsonException(e);
+        }
     }
 
     private static class JsonParser {

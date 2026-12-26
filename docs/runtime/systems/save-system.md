@@ -151,8 +151,9 @@ Autosave defaults:
 - prefix: `_autosave_`
 - slots: `3`
 - policy: overwrite the oldest slot, or a corrupt slot first
-- a corrupt slot's contents are kept beside it as `<slot>.json.corrupt`
-- slots written by a newer engine version are never overwritten
+- malformed JSON is kept beside the slot as `<slot>.json.corrupt`, then `.corrupt-2`, `.corrupt-3` and so on
+- rotation skips slots with newer schemas, unavailable files or incompatible game data, including unregistered types
+- writing to one of these protected slots by index fails and leaves the file in place
 
 Main APIs:
 - `autosave(state)`

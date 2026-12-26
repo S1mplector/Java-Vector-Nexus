@@ -52,7 +52,11 @@ timeline {
 }
 ```
 
-Named export can also include Puppeteer-only metadata comments. Runtime parsers ignore these comments; the editor uses them when reopening a registered animation.
+Named exports include editor metadata in comments that the runtime ignores. The `precision=full` attribute
+on the project comment means Puppeteer kept the original keyframe and rig values. When you reopen the
+animation, Puppeteer compares the timeline body with the movement calculated from those values. This
+preserves fine edits to the code while keeping untouched characters attached to their groups. Older
+exports can have rounded rig values, so the editor allows extra rounding error for those tracks.
 
 ```jes
 // Puppeteer stage metadata. Runtime parsers ignore these comments.

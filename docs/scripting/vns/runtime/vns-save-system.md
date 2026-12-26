@@ -129,8 +129,9 @@ manager.autosave(state, 1); // _autosave_1
 manager.autosave(state, 2); // _autosave_2
 ```
 
-Autosave uses rotating slots (3 by default). The oldest slot is overwritten. A corrupt slot is replaced first,
-after its contents are moved to `<slot>.json.corrupt`.
+Autosave rotates through three slots by default. It skips newer schemas and incompatible game data.
+When a slot contains malformed JSON, the engine moves it to `<slot>.json.corrupt` before reusing the slot.
+Later recoveries use numbered names such as `<slot>.json.corrupt-2` so earlier backups survive.
 
 ### From VNS Script
 
@@ -159,7 +160,7 @@ manager.applyToState(data, state);
 boolean ok = qsm.applyQuickLoad(state, scenario);
 ```
 
-Verifies the scenario ID matches before applying. Scripts without an `@scenario` line all share the ID `untitled`, so for those the script name must match too.
+Verifies the scenario ID matches before applying. Scripts without an `@scenario` line all share the ID `untitled`, so their script names must also match. This includes scripts launched from JES. An older untitled save with no source name cannot quick-load into a named script.
 
 ### Latest Autosave
 
@@ -353,7 +354,7 @@ The runtime binds these by default:
 | **F5** / **F6** | Open the save menu |
 | **F9** | Open the load menu |
 
-The load menu also lists saves that cannot be loaded, marked as `(damaged)`, `(needs a newer version)` or
+The load menu also lists saves that cannot be loaded, marked as `(damaged)`, `(incompatible game data)`, `(needs a newer version)` or
 `(cannot be opened)`. They can be deleted there. In a save folder shared by several games they are left out, because
 the engine cannot tell which game they belong to.
 
