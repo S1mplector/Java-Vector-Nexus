@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.jvn.core.math.Scalars;
+import com.jvn.core.text.TextCharacters;
 import com.jvn.core.text.TextValues;
 import com.jvn.fx.RenderThreadGuard;
 import com.jvn.core.assets.AssetCatalog;
@@ -1140,8 +1141,12 @@ public final class PhoneRenderer extends StackPane {
   private static String initials(String value) {
     if (value == null || value.isBlank()) return "?";
     String[] parts = value.trim().split("\\s+");
-    if (parts.length == 1) return parts[0].substring(0, 1).toUpperCase();
-    return (parts[0].substring(0, 1) + parts[1].substring(0, 1)).toUpperCase();
+    if (parts.length == 1) return firstCharacter(parts[0]).toUpperCase();
+    return (firstCharacter(parts[0]) + firstCharacter(parts[1])).toUpperCase();
+  }
+
+  private static String firstCharacter(String word) {
+    return word.substring(0, TextCharacters.wholeEnd(word, 1));
   }
 
   private String participantName(VnPhoneData.Call call) {

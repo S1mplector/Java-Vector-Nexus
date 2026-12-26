@@ -16,6 +16,7 @@ import java.util.function.Function;
 
 import com.jvn.branding.SvgRasterizer;
 import com.jvn.core.math.Scalars;
+import com.jvn.core.text.TextCharacters;
 import com.jvn.core.text.TextValues;
 import com.jvn.fx.RenderThreadGuard;
 import com.jvn.core.assets.AssetCatalog;
@@ -1279,17 +1280,17 @@ public class MenuRenderer {
     return textMetrics.width(s, f);
   }
 
-  private String truncateToWidth(String text, double maxWidth, Font font) {
+  /** Shortens a text with "..." until it fits. */
+  String truncateToWidth(String text, double maxWidth, Font font) {
     if (text == null) return "";
     if (maxWidth <= 0) return "";
     if (measure(text, font) <= maxWidth) return text;
     String ellipsis = "...";
     if (measure(ellipsis, font) > maxWidth) return ellipsis;
-    int end = text.length();
-    while (end > 0) {
-      String candidate = text.substring(0, end).stripTrailing() + ellipsis;
+    int[] ends = TextCharacters.boundaries(text);
+    for (int i = ends.length - 1; i > 0; i--) {
+      String candidate = text.substring(0, ends[i]).stripTrailing() + ellipsis;
       if (measure(candidate, font) <= maxWidth) return candidate;
-      end--;
     }
     return ellipsis;
   }
@@ -1759,18 +1760,19 @@ public class MenuRenderer {
     return lines.isEmpty() ? List.of("") : lines;
   }
 
-  private List<String> breakLongWord(String word, double maxWidth, Font font) {
+  /** Splits a word into pieces that fit, with at least one character each. */
+  List<String> breakLongWord(String word, double maxWidth, Font font) {
     List<String> pieces = new ArrayList<>();
     if (word == null || word.isEmpty()) return pieces;
+    int[] ends = TextCharacters.boundaries(word);
     int start = 0;
-    while (start < word.length()) {
+    while (start < ends.length - 1) {
       int end = start + 1;
-      while (end <= word.length() && measure(word.substring(start, end), font) <= maxWidth) {
+      while (end + 1 < ends.length && measure(word.substring(ends[start], ends[end + 1]), font) <= maxWidth) {
         end++;
       }
-      int safeEnd = Math.max(start + 1, end - 1);
-      pieces.add(word.substring(start, safeEnd));
-      start = safeEnd;
+      pieces.add(word.substring(ends[start], ends[end]));
+      start = end;
     }
     return pieces;
   }

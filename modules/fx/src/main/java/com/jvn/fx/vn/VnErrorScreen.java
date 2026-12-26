@@ -1,5 +1,6 @@
 package com.jvn.fx.vn;
 
+import com.jvn.core.text.TextCharacters;
 import com.jvn.core.vn.VnErrorOverlay;
 import com.jvn.fx.ui.FxTextMetrics;
 
@@ -279,7 +280,7 @@ final class VnErrorScreen {
         high = mid - 1;
       }
     }
-    return low;
+    return TextCharacters.wholeEnd(text, low);
   }
 
   private static int lastWhitespaceBefore(String text, int end) {
