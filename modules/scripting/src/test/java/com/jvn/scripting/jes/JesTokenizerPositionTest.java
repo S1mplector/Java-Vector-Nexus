@@ -66,4 +66,12 @@ public class JesTokenizerPositionTest {
     JesToken str = toks.stream().filter(t -> t.type == JesTokenType.STRING).findFirst().orElseThrow();
     assertEquals("a\tb\\c\"d", str.lexeme);
   }
+
+  @Test
+  public void byteOrderMarkAtTheStartIsIgnored() throws Exception {
+    List<JesToken> toks = JesTokenizer.tokenize(
+        new ByteArrayInputStream("\uFEFFscene \"X\" { }".getBytes(StandardCharsets.UTF_8)));
+    assertEquals("scene", toks.get(0).lexeme);
+    assertEquals(1, toks.get(0).col);
+  }
 }

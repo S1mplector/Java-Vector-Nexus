@@ -524,6 +524,7 @@ public class JesLoader {
         int rows = tm.getRows();
         int cols = tm.getCols();
         while ((line = br.readLine()) != null && y < rows) {
+          if (y == 0 && line.startsWith("\uFEFF")) line = line.substring(1); // Spreadsheets add a byte order mark.
           String[] parts = line.split(",");
           for (int x = 0; x < parts.length && x < cols; x++) {
             String sVal = parts[x].trim();
