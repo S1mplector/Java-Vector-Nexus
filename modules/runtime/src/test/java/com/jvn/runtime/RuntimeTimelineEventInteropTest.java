@@ -248,6 +248,77 @@ class RuntimeTimelineEventInteropTest {
   }
 
   @Test
+  void hideEventCueRemovesOnlyItsTargetFromTheStory() {
+    VnScene vn = storyScene();
+    vn.getState().showCharacter(CharacterPosition.LEFT, "john", "neutral");
+    vn.getState().showCharacter(CharacterPosition.RIGHT, "lily", "neutral");
+
+    runTimeline(vn, """
+        event "hide" { target: john }
+        """);
+    vn.getState().updateCharacterAnimations(60_000);
+
+    assertEquals(java.util.Set.of(CharacterPosition.RIGHT), vn.getState().getVisibleCharacters().keySet());
+  }
+
+  @Test
+  void sceneEventCueChangesTheStoryBackground() {
+    VnScene vn = storyScene();
+    vn.getState().setCurrentBackgroundId("old");
+
+    runTimeline(vn, """
+        event "scene" { id: park }
+        """);
+    assertEquals("park", vn.getState().getCurrentBackgroundId());
+
+    // A story looks a background up by name, so a cue with only a path changes nothing.
+    runTimeline(vn, """
+        event "scene" { path: "images/cafe.png" }
+        """);
+    assertEquals("park", vn.getState().getCurrentBackgroundId());
+  }
+
+  @Test
+  void hideAndSceneEventCuesDriveJesSprites() throws Exception {
+    Engine engine = new Engine(ApplicationConfig.builder().build());
+    RuntimeVnInterop interop = new RuntimeVnInterop(engine);
+    JesScene2D jes = JesLoader.load("""
+        scene "Beat" {
+          entity "bg_room" { component Sprite2D { x: 0 y: 0 w: 1 h: 1 image: "room.png" } }
+          entity "john" { component Sprite2D { x: 0 y: 0 w: 1 h: 1 image: "john.png" } }
+        }
+        """);
+    engine.scenes().push(jes);
+    VnScene owner = new VnScene(new VnScenarioBuilder("owner").end().build());
+
+    interop.getBase().handle(new VnExternalCommand("jes_timeline_inline", """
+        timeline {
+          event "hide" { target: john }
+          event "scene" { path: "park.png" }
+        }
+        """), owner);
+    owner.getState().updateTimelineRunners(1);
+
+    assertFalse(jes.find("john").isVisible());
+    assertTrue(jes.find("bg_room").isVisible());
+    var background = assertInstanceOf(com.jvn.core.scene2d.Sprite2D.class, jes.find("bg_room"));
+    assertTrue(background.getImagePath().endsWith("park.png"), background.getImagePath());
+  }
+
+  private static VnScene storyScene() {
+    Engine engine = new Engine(ApplicationConfig.builder().build());
+    VnScene vn = new VnScene(new VnScenarioBuilder("owner").end().build());
+    vn.setInterop(new RuntimeVnInterop(engine));
+    engine.scenes().push(vn);
+    return vn;
+  }
+
+  private static void runTimeline(VnScene vn, String actions) {
+    vn.getInterop().handle(new VnExternalCommand("jes_timeline_inline", "timeline {\n" + actions + "}\n"), vn);
+    vn.getState().updateTimelineRunners(1);
+  }
+
+  @Test
   void inlineLayerMirrorRecordsCharacterTransformForExpressionFallback() {
     Engine engine = new Engine(ApplicationConfig.builder().build());
     RuntimeVnInterop interop = new RuntimeVnInterop(engine);
