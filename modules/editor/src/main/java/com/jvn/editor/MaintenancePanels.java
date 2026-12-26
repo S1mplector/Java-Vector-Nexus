@@ -29,18 +29,22 @@ final class MaintenancePanels {
 
   private MaintenancePanels() {}
 
+  /** Covers a panel with the maintenance notice. A null panel becomes an empty one. */
   static MaintenanceOverlay wrapMaintenance(Node content) {
     return MaintenanceOverlay.wrap(content == null ? new StackPane() : content, MAINTENANCE_LATE_MAY_2026);
   }
 
+  /** Returns true if the panel is being reworked, whether or not it can still be opened. */
   static boolean isUnderMaintenancePanel(EditorSidebarPanel panel) {
     return panel == EditorSidebarPanel.IMAGE_ATTRIBUTES;
   }
 
+  /** Returns true if the panel can't be opened. {@code -Djvn.editor.allowMaintenanceTools=true} lifts the block. */
   static boolean isMaintenanceLaunchBlocked(EditorSidebarPanel panel) {
     return isUnderMaintenancePanel(panel) && !ALLOW_MAINTENANCE_TOOL_LAUNCHES;
   }
 
+  /** Returns the tooltip for a panel under maintenance. A blank name is replaced by the panel's own. */
   static String maintenanceText(EditorSidebarPanel panel, String panelName) {
     String name = panelName == null || panelName.isBlank()
         ? panel != null ? panel.displayName() : "This tool"
@@ -51,6 +55,7 @@ final class MaintenancePanels {
     return name + " is under maintenance until " + MAINTENANCE_LATE_MAY_2026 + ". " + action;
   }
 
+  /** Disables and labels a menu item whose panel can't be opened. Other items are left as they are. */
   static void disableMaintenanceMenuItem(MenuItem item, EditorSidebarPanel panel) {
     if (item == null || !isMaintenanceLaunchBlocked(panel)) return;
     item.setDisable(true);
@@ -59,6 +64,10 @@ final class MaintenancePanels {
     }
   }
 
+  /**
+   * Creates moving warning stripes that fill {@code shell}, and clips the shell to its bounds. They only move while
+   * they are in a scene.
+   */
   static Canvas maintenanceChooserStripeCanvas(StackPane shell) {
     Canvas canvas = new Canvas();
     double period = MAINTENANCE_CHOOSER_STRIPE_WIDTH * 2.0;
@@ -101,6 +110,7 @@ final class MaintenancePanels {
     return canvas;
   }
 
+  /** Draws one frame of the diagonal stripes over the whole canvas. */
   private static void drawMaintenanceChooserStripes(Canvas canvas) {
     if (canvas == null) return;
     double w = canvas.getWidth();
@@ -123,6 +133,7 @@ final class MaintenancePanels {
     }
   }
 
+  /** Returns true if the tab's content is already covered by the notice. */
   static boolean isMaintenanceWrapped(Tab tab) {
     return tab != null && tab.getContent() instanceof MaintenanceOverlay;
   }

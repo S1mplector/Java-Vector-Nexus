@@ -11,6 +11,7 @@ final class LayeredSetDefaults {
 
   private LayeredSetDefaults() {}
 
+  /** Rates how well a label suits as the first choice. Lower is better, and 10 means that nothing speaks for it. */
   static int defaultOptionScore(String label) {
     String key = sanitizeId(label);
     if ("neutral".equals(key)) return 0;
@@ -22,6 +23,7 @@ final class LayeredSetDefaults {
     return 10;
   }
 
+  /** Returns true if the group's name suggests something that can be left out, such as a hand or a prop. */
   static boolean isLikelyOptionalOverlayGroup(String groupName) {
     String g = sanitizeId(groupName);
     if (g.isBlank()) return false;
@@ -40,6 +42,7 @@ final class LayeredSetDefaults {
         || g.contains("tail_front");
   }
 
+  /** Returns true if the group's name suggests a background and not a part of a character. */
   static boolean isLikelyBackgroundGroupName(String groupName) {
     String g = sanitizeId(groupName);
     if (g.isBlank()) return false;
@@ -56,6 +59,7 @@ final class LayeredSetDefaults {
         || g.equals("backdrop");
   }
 
+  /** Returns true if backgrounds should be left out because other groups are selected too. */
   static boolean shouldSuppressBackgroundGroups(List<String> selectedGroupNames) {
     if (selectedGroupNames == null || selectedGroupNames.isEmpty()) return false;
     boolean hasBackground = false;
@@ -70,10 +74,16 @@ final class LayeredSetDefaults {
     return hasBackground && hasForeground;
   }
 
+  /** Chooses a set without knowing how many groups each one has. */
   static String chooseSetSelection(String previous, String preferred, List<String> visibleSetIds) {
     return chooseSetSelection(previous, preferred, visibleSetIds, Map.of());
   }
 
+  /**
+   * Chooses the set to show: the previous one if it is still visible, then the preferred one, then a character, then
+   * the set with the most groups. A preferred set that isn't a character gives way to a character. Returns null without
+   * any sets.
+   */
   static String chooseSetSelection(String previous, String preferred, List<String> visibleSetIds, Map<String, Integer> groupCounts) {
     if (visibleSetIds == null || visibleSetIds.isEmpty()) return null;
 
@@ -101,6 +111,7 @@ final class LayeredSetDefaults {
     return visibleSetIds.get(0);
   }
 
+  /** Returns true if the set comes from a {@code characters} folder. */
   static boolean isCharacterSetId(String setId) {
     if (setId == null || setId.isBlank()) return false;
     String normalized = setId.replace('\\', '/').toLowerCase(Locale.ROOT);
@@ -108,6 +119,7 @@ final class LayeredSetDefaults {
         || normalized.contains("/characters/");
   }
 
+  /** Returns the first character set, or null. */
   private static String findFirstCharacterSet(List<String> visibleSetIds) {
     if (visibleSetIds == null) return null;
     for (String id : visibleSetIds) {
@@ -116,6 +128,7 @@ final class LayeredSetDefaults {
     return null;
   }
 
+  /** Returns the set with the most groups, or null if none has more than one. */
   private static String findLayeredDefaultSet(List<String> visibleSetIds, Map<String, Integer> groupCounts) {
     if (visibleSetIds == null || visibleSetIds.isEmpty()) return null;
     int bestGroups = 1;
@@ -130,6 +143,7 @@ final class LayeredSetDefaults {
     return best;
   }
 
+  /** Returns the number of groups of a set, or 0 if it is unknown. */
   private static int layeredSetSize(String setId, Map<String, Integer> groupCounts) {
     if (setId == null || groupCounts == null) return 0;
     Integer size = groupCounts.get(setId);

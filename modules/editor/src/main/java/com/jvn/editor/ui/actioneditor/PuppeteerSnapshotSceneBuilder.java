@@ -29,11 +29,16 @@ public final class PuppeteerSnapshotSceneBuilder {
   private final File projectRoot;
   private final ImageDimensions imageDimensions;
 
+  /**
+   * Creates a builder for a project, which can be null. {@code imageDimensions} should be kept between builders, so
+   * that images aren't measured again.
+   */
   public PuppeteerSnapshotSceneBuilder(File projectRoot, ImageDimensions imageDimensions) {
     this.projectRoot = projectRoot;
     this.imageDimensions = imageDimensions;
   }
 
+  /** Builds the scene for a timeline that holds scene coordinates. */
   public JesScene2D resolvePuppeteerLaunchScene(
       AnimationProject imported,
       PuppeteerLauncherPanel.SceneSnapshot snapshot
@@ -41,6 +46,7 @@ public final class PuppeteerSnapshotSceneBuilder {
     return resolvePuppeteerLaunchScene(imported, snapshot, false);
   }
 
+  /** Builds the scene, adds what the timeline needs, and fits the timeline to it. This changes {@code imported}. */
   public JesScene2D resolvePuppeteerLaunchScene(
       AnimationProject imported,
       PuppeteerLauncherPanel.SceneSnapshot snapshot,
@@ -51,6 +57,7 @@ public final class PuppeteerSnapshotSceneBuilder {
     return scene;
   }
 
+  /** Builds only the scene of the story position. It is empty if nothing is shown there. */
   public JesScene2D resolvePuppeteerBaseLaunchScene(
       AnimationProject imported,
       PuppeteerLauncherPanel.SceneSnapshot snapshot
@@ -65,6 +72,10 @@ public final class PuppeteerSnapshotSceneBuilder {
     return scene;
   }
 
+  /**
+   * Adds the entities that the timeline moves, and fits its keyframes to the scene. {@code vnOffsetBaselines} can be
+   * null.
+   */
   public void attachImportedTimelineToLaunchScene(
       JesScene2D scene,
       AnimationProject imported,
@@ -78,6 +89,7 @@ public final class PuppeteerSnapshotSceneBuilder {
     }
   }
 
+  /** Adds an entity for each track that has none in the scene. Camera tracks need none. */
   public void ensureSceneEntitiesForProject(
       JesScene2D scene,
       AnimationProject imported,
@@ -99,6 +111,10 @@ public final class PuppeteerSnapshotSceneBuilder {
     }
   }
 
+  /**
+   * Adds the image that a track moves, or a framed placeholder if no image is known. Layers of an expression that isn't
+   * shown at the position are added hidden.
+   */
   private void addMissingSceneEntity(
       JesScene2D scene,
       AnimationProject imported,
@@ -211,6 +227,7 @@ public final class PuppeteerSnapshotSceneBuilder {
     scene.registerEntity(entityName, placeholder);
   }
 
+  /** Builds the backgrounds and characters of the position, sized and placed like in the game. */
   public JesScene2D buildSceneFromSnapshot(PuppeteerLauncherPanel.SceneSnapshot snapshot) {
     JesScene2D scene = new JesScene2D();
     ProjectViewportSpec.Dimensions viewport = ProjectViewportSpec.resolve(projectRoot);
@@ -282,6 +299,7 @@ public final class PuppeteerSnapshotSceneBuilder {
     return scene;
   }
 
+  /** Adds one sprite for each layer, all of the same size and position, and registers the names of layers and groups. */
   private void addLayeredSnapshotCharacter(
       JesScene2D scene,
       PuppeteerLauncherPanel.SceneSnapshot snapshot,
@@ -360,6 +378,7 @@ public final class PuppeteerSnapshotSceneBuilder {
     }
   }
 
+  /** Spreads entities without a known position over the stage. */
   private String fallbackTrackPosition(int index, int total) {
     if (total <= 1) return "center";
     return switch (Math.max(0, index) % 5) {
@@ -371,6 +390,7 @@ public final class PuppeteerSnapshotSceneBuilder {
     };
   }
 
+  /** Returns the left edge of a sprite at a named position. Unknown names mean the center. */
   private double positionToLeftX(String position, double sceneW, double spriteW) {
     if (position == null) return (sceneW - spriteW) * 0.5;
     return switch (position) {
@@ -383,6 +403,7 @@ public final class PuppeteerSnapshotSceneBuilder {
     };
   }
 
+  /** Returns the left edge of a character, at its custom position if it has one. */
   private double snapshotPositionToLeftX(
       PuppeteerLauncherPanel.CharacterEntry character, double sceneW, double spriteW) {
     if (character != null && character.customPosition && Double.isFinite(character.positionX)) {
@@ -391,6 +412,7 @@ public final class PuppeteerSnapshotSceneBuilder {
     return positionToLeftX(character == null ? null : character.position, sceneW, spriteW);
   }
 
+  /** Returns the lower edge of a character, at its custom position if it has one. */
   private double snapshotPositionBottomY(
       PuppeteerLauncherPanel.CharacterEntry character, double sceneH, double baselineY) {
     if (character != null && character.customPosition
@@ -400,6 +422,7 @@ public final class PuppeteerSnapshotSceneBuilder {
     return sceneH * baselineY;
   }
 
+  /** Reads the character height and baseline from the project's UI style, or returns the runtime's defaults. */
   private PuppeteerCharacterFraming resolvePuppeteerCharacterFraming() {
     double heightFactor = 0.85;
     double baselineY = 1.0;
@@ -422,6 +445,10 @@ public final class PuppeteerSnapshotSceneBuilder {
     return new PuppeteerCharacterFraming(heightFactor, baselineY);
   }
 
+  /**
+   * Returns a sprite's size and baseline. Images with the viewport's shape fill it, others get {@code targetHeight}.
+   * Unreadable images are taken to be half as wide as high.
+   */
   private SnapshotSpriteLayout estimateSnapshotSpriteLayout(
       String spritePath,
       double targetHeight,
@@ -452,6 +479,7 @@ public final class PuppeteerSnapshotSceneBuilder {
         new double[] { width, height }, canvasAligned ? 1.0 : baselineY, canvasAligned);
   }
 
+  /** Returns width and height for the target height. Unreadable images are taken to be half as wide as high. */
   private double[] estimateSpriteSize(String spritePath, double targetHeight) {
     double height = Math.max(1.0, targetHeight);
     double width = height * 0.5;
@@ -473,6 +501,7 @@ public final class PuppeteerSnapshotSceneBuilder {
   private record SnapshotSpriteLayout(double[] size, double baselineY, boolean canvasAligned) {
   }
 
+  /** Returns the first path of a list separated by {@code |}. */
   private static String firstLayerPath(String pathSpec) {
     if (pathSpec == null) return "";
     int idx = pathSpec.indexOf('|');
@@ -480,6 +509,7 @@ public final class PuppeteerSnapshotSceneBuilder {
     return raw == null ? "" : raw.trim();
   }
 
+  /** Returns the absolute path of a file in the project, or the given path if there is no such file. */
   private String resolveProjectPath(String relativePath) {
     if (relativePath == null) return "";
     if (projectRoot != null) {
@@ -489,6 +519,7 @@ public final class PuppeteerSnapshotSceneBuilder {
     return relativePath;
   }
 
+  /** Resolves each path of a list separated by {@code |}. */
   private String resolveProjectPathSpec(String pathSpec) {
     if (pathSpec == null || pathSpec.isBlank()) return "";
     if (pathSpec.indexOf('|') < 0) return resolveProjectPath(pathSpec.trim());

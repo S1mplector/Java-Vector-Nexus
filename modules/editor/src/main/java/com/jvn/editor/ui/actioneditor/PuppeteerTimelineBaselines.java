@@ -16,6 +16,10 @@ public final class PuppeteerTimelineBaselines {
 
   private PuppeteerTimelineBaselines() {}
 
+  /**
+   * Makes the scene's values the timeline's starting values. Offsets from a story are first turned into scene
+   * coordinates, using {@code vnOffsetBaselines} where it has the entity. This changes {@code imported}.
+   */
   static void rebaseImportedPuppeteerProject(
       JesScene2D scene,
       AnimationProject imported,
@@ -36,6 +40,7 @@ public final class PuppeteerTimelineBaselines {
     }
   }
 
+  /** Chooses the starting values of each track's entity, preferring the first map over the second. */
   private static Map<String, Map<PropertyType, Double>> timelineEntityBaselines(
       AnimationProject imported,
       Map<String, Map<PropertyType, Double>> preferredBaselines,
@@ -57,6 +62,7 @@ public final class PuppeteerTimelineBaselines {
     return resolved;
   }
 
+  /** Reads the values of the entities that the timeline moves. */
   private static Map<String, Map<PropertyType, Double>> captureTimelineEntityBaseline(
       JesScene2D scene,
       AnimationProject imported
@@ -74,6 +80,7 @@ public final class PuppeteerTimelineBaselines {
     return baseline;
   }
 
+  /** Reads the values of every named entity in the scene. */
   public static Map<String, Map<PropertyType, Double>> captureRuntimeExportBaselines(JesScene2D scene) {
     Map<String, Map<PropertyType, Double>> baseline = new LinkedHashMap<>();
     if (scene == null) return baseline;
@@ -86,6 +93,7 @@ public final class PuppeteerTimelineBaselines {
     return baseline;
   }
 
+  /** Reads all properties of an entity that a timeline can animate. */
   static Map<PropertyType, Double> captureEntityProperties(Entity2D entity) {
     Map<PropertyType, Double> props = new EnumMap<>(PropertyType.class);
     if (entity == null) return props;
@@ -111,6 +119,7 @@ public final class PuppeteerTimelineBaselines {
     return props;
   }
 
+  /** Adds each entity's starting position to its position keyframes. */
   private static void translateVnOffsetPositionKeysToSceneCoordinates(
       AnimationProject imported,
       Map<String, Map<PropertyType, Double>> baseline
@@ -125,6 +134,7 @@ public final class PuppeteerTimelineBaselines {
     }
   }
 
+  /** Adds {@code delta} to every keyframe. A null or tiny delta changes nothing. */
   private static void translateKeyframes(List<Keyframe> keyframes, Double delta) {
     if (keyframes == null || keyframes.isEmpty() || delta == null || !Double.isFinite(delta)) return;
     if (Math.abs(delta) <= 0.0001) return;
@@ -135,6 +145,7 @@ public final class PuppeteerTimelineBaselines {
     }
   }
 
+  /** Returns the opacity of a sprite, label or panel, and 1 for other entities. */
   private static double entityAlpha(Entity2D entity) {
     if (entity instanceof Sprite2D sprite) return sprite.getAlpha();
     if (entity instanceof Label2D label) return label.getAlpha();
@@ -142,6 +153,7 @@ public final class PuppeteerTimelineBaselines {
     return 1.0;
   }
 
+  /** Returns true if the track moves the camera and not an entity. A null track counts as one, so that it is skipped. */
   static boolean isCameraTrack(EntityTrack track) {
     if (track == null) return true;
     String entityName = track.getEntityName();

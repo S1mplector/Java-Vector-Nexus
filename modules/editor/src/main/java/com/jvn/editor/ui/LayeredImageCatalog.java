@@ -36,6 +36,10 @@ final class LayeredImageCatalog {
 
   private static final Pattern LEADING_NUMBER = Pattern.compile("^(\\d+)");
 
+  /**
+   * Reads the project's scripts and image files, up to ten folders deep. Sets declared in scripts win over guessed
+   * ones. {@code cancelled} is asked before each file, and {@code progress} receives files done and files in total.
+   */
   static LayeredCatalogScanResult scanCatalog(File rootDir, boolean charactersOnlyMode,
                                                BooleanSupplier cancelled, BiConsumer<Integer, Integer> progress)
       throws IOException {
@@ -89,7 +93,10 @@ final class LayeredImageCatalog {
     return new LayeredCatalogScanResult(scannedSets, imageCount, false, charactersOnlyMode);
   }
 
-  // Full sprites are alternatives, not extra layers on top of a character's rig.
+  /**
+   * Adds a set for each character's complete sprites, and records their paths. Full sprites are alternatives, not extra
+   * layers on top of a character's rig.
+   */
   private static void addSpriteSets(File rootDir, LayeredCharacterProjectCatalog.Catalog catalog,
                                     Map<String, LayeredSet> sets, Set<String> spritePaths) {
     if (catalog.spritesByCharacter().isEmpty()) return;
@@ -111,6 +118,7 @@ final class LayeredImageCatalog {
     });
   }
 
+  /** Returns true for the image types that can be used as layers, by file extension. */
   private static boolean isImageFile(Path path) {
     String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
     return name.endsWith(".png")
@@ -119,6 +127,7 @@ final class LayeredImageCatalog {
         || name.endsWith(".webp");
   }
 
+  /** Returns true for build output and the folders of tools. */
   private static boolean isIgnoredPath(String relative) {
     String path = relative.toLowerCase(Locale.ROOT);
     return path.startsWith(".git/")
@@ -130,11 +139,13 @@ final class LayeredImageCatalog {
         || path.startsWith(".jvn/");
   }
 
+  /** Returns true if the file belongs in the scan: every file, or only those in a {@code characters} folder. */
   static boolean shouldIncludePathForScan(String relative, boolean charactersOnlyMode) {
     if (!charactersOnlyMode) return true;
     return isCharacterAssetPath(relative);
   }
 
+  /** Returns true if a {@code characters} folder is part of the path. */
   static boolean isCharacterAssetPath(String relative) {
     if (relative == null || relative.isBlank()) return false;
     String normalized = relative.replace('\\', '/').toLowerCase(Locale.ROOT);
@@ -145,6 +156,7 @@ final class LayeredImageCatalog {
         || normalized.contains("/characters/");
   }
 
+  /** Guesses an image's group, label and order from its path. Returns null for images that should not be offered. */
   private static LayerOption parseOption(String relative, File file) {
     if (relative == null || file == null) return null;
     String normalizedRelative = relative.replace('\\', '/');
@@ -180,6 +192,7 @@ final class LayeredImageCatalog {
     return new LayerOption(label, group, normalizedRelative, file, sortKey, "");
   }
 
+  /** Returns the group that the folders below the set's own folder stand for, or an empty text. */
   static String inferGroupFromSetSubfolder(String relativePath) {
     if (relativePath == null || relativePath.isBlank()) return "";
     String normalized = relativePath.replace('\\', '/');
@@ -230,6 +243,7 @@ final class LayeredImageCatalog {
     return normalizeLayerGroupId(first);
   }
 
+  /** Builds the sets that scripts declare, with their presets, by set ID. */
   private static Map<String, LayeredSet> buildDeclaredLayeredSets(File rootDir, LayeredCharacterProjectCatalog.Catalog catalog) {
     Map<String, LayeredSet> out = new LinkedHashMap<>();
     if (rootDir == null || catalog == null || catalog.setsById().isEmpty()) return out;
@@ -262,6 +276,7 @@ final class LayeredImageCatalog {
     return out;
   }
 
+  /** Moves an image that was found by its file name to the matching group of a declared set. */
   private static LayerOption normalizeScannedOptionForSet(LayeredSet set, LayerOption option) {
     if (set == null || option == null || !set.scriptBacked) return option;
     String group = resolveGroupForSet(set.groups.keySet(), option.group);
@@ -269,6 +284,7 @@ final class LayeredImageCatalog {
     return new LayerOption(option.label, group, option.relativePath, option.file, option.sortKey, option.layerId);
   }
 
+  /** Returns the existing group that a guessed group name means, or the guessed name if none or several match. */
   static String resolveGroupForSet(Set<String> existingGroups, String scannedGroup) {
     if (existingGroups == null || existingGroups.isEmpty()) return scannedGroup;
     String scanned = normalizeLayerGroupId(scannedGroup);
@@ -303,6 +319,7 @@ final class LayeredImageCatalog {
     return scannedGroup;
   }
 
+  /** Returns true if the image is directly in the set's folder, not in a folder below it. */
   static boolean isTopLevelSetImage(String relativePath, String setId) {
     if (relativePath == null || relativePath.isBlank() || setId == null || setId.isBlank()) return false;
     String normalized = relativePath.replace('\\', '/');
@@ -310,6 +327,7 @@ final class LayeredImageCatalog {
     return parentPath(normalized).equals(normalizedSet);
   }
 
+  /** Returns the file for a path that is absolute or relative to the project, or null for a blank path. */
   private static File resolveProjectAssetFile(File projectRoot, String relativePath) {
     if (relativePath == null || relativePath.isBlank()) return null;
     try {
@@ -320,6 +338,7 @@ final class LayeredImageCatalog {
     return projectRoot.toPath().resolve(relativePath).normalize().toFile();
   }
 
+  /** Returns the number of images in all sets. */
   private static int countLayerOptions(Map<String, LayeredSet> sets) {
     if (sets == null || sets.isEmpty()) return 0;
     int count = 0;
@@ -332,6 +351,7 @@ final class LayeredImageCatalog {
     return count;
   }
 
+  /** Returns true for the empty placeholder images that art exports contain. */
   static boolean isIgnoredLayerPreviewPath(String relativePath) {
     if (relativePath == null || relativePath.isBlank()) return false;
     String normalized = relativePath.replace('\\', '/').toLowerCase(Locale.ROOT);
@@ -342,6 +362,7 @@ final class LayeredImageCatalog {
         || normalized.contains("/null_");
   }
 
+  /** Returns the part of the file name after the group's name, or its last part if the group isn't in it. */
   static String inferLabelFromFilenameForGroup(String baseName, String group) {
     String[] tokens = splitTokens(baseName);
     if (tokens.length == 0) return "";
@@ -366,6 +387,7 @@ final class LayeredImageCatalog {
     return sanitizeLabel(tokens[tokens.length - 1]);
   }
 
+  /** Like {@link #inferLabelFromFilenameForGroup}, but adds the pose or style that some folders stand for. */
   static String inferLabelFromPathAndFilename(String relativePath, String baseName, String group) {
     String label = inferLabelFromFilenameForGroup(baseName, group);
     String path = relativePath == null ? "" : relativePath.replace('\\', '/').toLowerCase(Locale.ROOT);
@@ -392,6 +414,7 @@ final class LayeredImageCatalog {
     return sanitizeLabel(prefix + "_" + label);
   }
 
+  /** Returns one common name for a group's different spellings, such as {@code face} for {@code heads}. */
   static String normalizeLayerGroupId(String group) {
     String key = sanitizeId(group);
     if (key.isBlank()) return "";
@@ -403,6 +426,7 @@ final class LayeredImageCatalog {
     };
   }
 
+  /** Splits a file name into group and label. The group is empty if the name has only one unknown part. */
   private static InferredGroupLabel inferGroupAndLabelFromFilename(String baseName) {
     String[] tokens = splitTokens(baseName);
     if (tokens.length == 0) {
@@ -437,6 +461,7 @@ final class LayeredImageCatalog {
       boolean cancelled,
       boolean charactersOnly
   ) {
+    /** Returns the empty result of a scan that was stopped. */
     static LayeredCatalogScanResult cancelledResult(boolean charactersOnly) {
       return new LayeredCatalogScanResult(Map.of(), 0, true, charactersOnly);
     }

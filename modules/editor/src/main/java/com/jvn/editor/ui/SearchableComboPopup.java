@@ -35,6 +35,7 @@ final class SearchableComboPopup<T> {
   private final ListView<T> listView = new ListView<>();
   private List<T> sourceItems = List.of();
 
+  /** Builds the popup without showing it. */
   private SearchableComboPopup(ComboBox<T> owner, SearchableComboAdapter<T> adapter) {
     this.owner = owner;
     this.adapter = adapter;
@@ -92,10 +93,12 @@ final class SearchableComboPopup<T> {
     });
   }
 
+  /** Returns true while the list is open. */
   boolean isShowing() {
     return popup.isShowing();
   }
 
+  /** Opens the list below the combo box with an empty search and the current value selected. */
   void show() {
     if (owner.isShowing()) {
       owner.hide();
@@ -118,16 +121,19 @@ final class SearchableComboPopup<T> {
     Platform.runLater(searchField::requestFocus);
   }
 
+  /** Closes the list without changing the selection. */
   void hide() {
     popup.hide();
   }
 
+  /** Takes over the combo box's current items while keeping the search text. */
   void refreshFromItems() {
     sourceItems = new ArrayList<>(owner.getItems());
     applyFilter();
     selectCurrentValue();
   }
 
+  /** Lists only the items that match the search text. */
   private void applyFilter() {
     List<T> filtered = new ArrayList<>();
     String query = searchField.getText();
@@ -142,6 +148,7 @@ final class SearchableComboPopup<T> {
     }
   }
 
+  /** Selects the combo box's value in the list, or the first item if it isn't listed. */
   private void selectCurrentValue() {
     T current = owner.getValue();
     if (current == null) {
@@ -161,6 +168,7 @@ final class SearchableComboPopup<T> {
     }
   }
 
+  /** Passes the selected item to the combo box, fires its action if the value changed, and closes the list. */
   private void commitSelection() {
     T selected = listView.getSelectionModel().getSelectedItem();
     if (selected == null) return;
@@ -229,6 +237,7 @@ final class SearchableComboPopup<T> {
     return popup;
   }
 
+  /** Closes the popup if it is open, otherwise opens it. */
   private static void toggleSearchablePopup(SearchableComboPopup<?> popup, BooleanSupplier disposed) {
     if (popup == null) return;
     if (popup.isShowing()) {
@@ -238,11 +247,13 @@ final class SearchableComboPopup<T> {
     openSearchablePopup(popup, disposed);
   }
 
+  /** Opens the popup unless its tool has been closed. */
   private static void openSearchablePopup(SearchableComboPopup<?> popup, BooleanSupplier disposed) {
     if (popup == null || disposed.getAsBoolean()) return;
     popup.show();
   }
 
+  /** Creates a cell with the adapter's text for the closed box or for the open list. */
   private static <T> ListCell<T> createSearchableComboCell(SearchableComboAdapter<T> adapter, boolean buttonCell) {
     return new ListCell<>() {
       @Override
@@ -261,6 +272,7 @@ final class SearchableComboPopup<T> {
     };
   }
 
+  /** Returns true if the text contains the search, ignoring case and separators. A blank search matches everything. */
   static boolean matchesSearchableText(String text, String query) {
     String value = text == null ? "" : text.trim();
     String normalizedQuery = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);

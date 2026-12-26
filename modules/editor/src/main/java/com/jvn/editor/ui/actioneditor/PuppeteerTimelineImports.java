@@ -18,6 +18,10 @@ public final class PuppeteerTimelineImports {
     this.onFailure = onFailure;
   }
 
+  /**
+   * Returns true if the position is inside or after a timeline and the user didn't choose another. The playhead then
+   * starts at its end.
+   */
   public static boolean shouldApplySnapshotTimelineAtCursor(
       String selectedTimelineName,
       PuppeteerLauncherPanel.SceneSnapshot snapshot
@@ -28,6 +32,7 @@ public final class PuppeteerTimelineImports {
     return snapshot.referencedTimelineName != null && !snapshot.referencedTimelineName.isBlank();
   }
 
+  /** Returns true if a timeline of the story is opened for editing, so that only the timelines before it are replayed. */
   public static boolean shouldPrimeLoadedTimelineScene(
       String selectedTimelineName,
       PuppeteerLauncherPanel.SceneSnapshot snapshot,
@@ -39,6 +44,10 @@ public final class PuppeteerTimelineImports {
     return launchMode == PuppeteerLauncherPanel.LaunchTimelineMode.LOAD_TIMELINE;
   }
 
+  /**
+   * Returns true if the timeline's positions are offsets from where the story placed the entities. Timelines that store
+   * their own scene use scene coordinates.
+   */
   public static boolean shouldTreatImportedTimelineAsVnOffsets(
       String selectedTimelineName,
       PuppeteerLauncherPanel.SceneSnapshot snapshot,
@@ -52,10 +61,15 @@ public final class PuppeteerTimelineImports {
     return snapshot.hasTimelineContext();
   }
 
+  /** Loads the position's timeline and reports a failure. */
   public AnimationProject importTimelineFromSnapshot(PuppeteerLauncherPanel.SceneSnapshot snapshot) {
     return importTimelineFromSnapshot(snapshot, true);
   }
 
+  /**
+   * Loads the position's timeline, written in the script or referenced by name. Returns null if there is none or it
+   * can't be read.
+   */
   public AnimationProject importTimelineFromSnapshot(
       PuppeteerLauncherPanel.SceneSnapshot snapshot,
       boolean showWarningOnFailure
@@ -80,6 +94,7 @@ public final class PuppeteerTimelineImports {
     return null;
   }
 
+  /** Loads one of the timelines written in the script. Returns null if it is empty or can't be read. */
   AnimationProject importInlineTimelineFromSnapshot(
       PuppeteerLauncherPanel.SceneSnapshot snapshot,
       PuppeteerLauncherPanel.InlineTimelineContext context,
@@ -97,6 +112,7 @@ public final class PuppeteerTimelineImports {
     }
   }
 
+  /** Returns a name made of the story label and the line, starting from 1. */
   private static String inlineTimelineName(
       PuppeteerLauncherPanel.SceneSnapshot snapshot,
       PuppeteerLauncherPanel.InlineTimelineContext context
@@ -112,12 +128,17 @@ public final class PuppeteerTimelineImports {
     return normalized + "_inline_" + line;
   }
 
+  /** Turns the lines of a timeline into complete JES code. */
   private static String wrapInlineTimeline(String body) {
     String content = body != null ? body.strip() : "";
     if (content.isEmpty()) return "timeline {\n}\n";
     return "timeline {\n" + content + "\n}\n";
   }
 
+  /**
+   * Loads a timeline from the project's {@code scripts/timelines} folder. Returns null if it is missing or can't be
+   * read.
+   */
   public AnimationProject importNamedTimeline(String selectedName, boolean showWarningOnFailure) {
     if (projectRoot == null || selectedName == null || selectedName.isBlank()) return null;
     try {

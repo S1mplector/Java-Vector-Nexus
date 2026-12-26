@@ -15,10 +15,12 @@ final class LayeredSet {
   final List<String> defaultGroupOrder = new ArrayList<>();
   final Map<String, Map<String, String>> projectPresets = new LinkedHashMap<>();
 
+  /** Creates an empty set. A null ID is replaced by a placeholder. */
   LayeredSet(String id) {
     this.id = Objects.requireNonNullElse(id, "(set)");
   }
 
+  /** Adds an option to its group, and the group to the default order if it is new. Null is ignored. */
   void add(LayerOption option) {
     if (option == null) return;
     groups.computeIfAbsent(option.group, k -> {
@@ -29,6 +31,7 @@ final class LayeredSet {
     }).add(option);
   }
 
+  /** Returns true if the image is already in the set, in any group. */
   boolean containsRelativePath(String relativePath) {
     if (relativePath == null || relativePath.isBlank()) return false;
     for (List<LayerOption> options : groups.values()) {
@@ -42,6 +45,7 @@ final class LayeredSet {
     return false;
   }
 
+  /** Returns the preset to start with: a neutral one if there is any, otherwise the first, or an empty text. */
   String defaultProjectPresetName() {
     if (projectPresets.isEmpty()) return "";
     for (String key : List.of("neutral", "default", "idle", "normal")) {

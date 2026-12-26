@@ -19,6 +19,7 @@ record PerfEnvironment(
     String projectShapeChip) {
   private static final int COUNT_LIMIT = 999;
 
+  /** Reads the current facts. Gradle settings come from the project if its folder exists, otherwise from the workspace. */
   static PerfEnvironment capture(File projectRoot, File workspaceRoot) {
     File buildRoot = firstExistingDirectory(projectRoot, workspaceRoot);
     String toolchain = gradleProperty(buildRoot, "javaVersion");
@@ -37,6 +38,7 @@ record PerfEnvironment(
         gradleSummary.shape().chipText());
   }
 
+  /** Describes the running Java: version, build target, JDK or JRE, vendor and location. */
   private static String javaRuntimeSummary(File root, String runtime, String toolchain, String compiler) {
     String vendor = cleanProperty("java.vendor", "unknown vendor");
     String vm = cleanProperty("java.vm.name", "VM");
@@ -46,6 +48,7 @@ record PerfEnvironment(
         + (home.isBlank() ? "" : " | " + compactHome(home));
   }
 
+  /** Describes the Gradle setup of {@code root} and the size of the project, or of {@code root} without one. */
   private static GradleSummary gradleSummary(File root, File projectRoot) {
     String wrapper = gradleWrapperVersion(root);
     String jvmArgs = gradleProperty(root, "org.gradle.jvmargs");
@@ -65,6 +68,7 @@ record PerfEnvironment(
     return new GradleSummary(wrapperText, shape, text);
   }
 
+  /** Returns the major version, such as 21 for {@code 21.0.4+7} and 8 for {@code 1.8.0}, or {@code ?}. */
   private static String javaFeatureVersion(String version) {
     if (version == null || version.isBlank()) return "?";
     String clean = version.trim();
@@ -82,23 +86,27 @@ record PerfEnvironment(
     return clean.substring(0, end);
   }
 
+  /** Returns the first of the two that is a folder, or null. */
   private static File firstExistingDirectory(File first, File second) {
     if (first != null && first.isDirectory()) return first.getAbsoluteFile();
     if (second != null && second.isDirectory()) return second.getAbsoluteFile();
     return null;
   }
 
+  /** Returns a trimmed system property, or the fallback if it is missing or blank. */
   private static String cleanProperty(String key, String fallback) {
     String value = System.getProperty(key, "").trim();
     return value.isBlank() ? fallback : value;
   }
 
+  /** Shortens a path inside the user's home folder to start with {@code ~}. */
   private static String compactHome(String path) {
     String home = System.getProperty("user.home", "").trim();
     if (!home.isBlank() && path.startsWith(home)) return "~" + path.substring(home.length());
     return path;
   }
 
+  /** Returns a value from {@code gradle.properties}, or null if it or the file can't be read. */
   private static String gradleProperty(File root, String key) {
     if (root == null || key == null || key.isBlank()) return null;
     Path path = root.toPath().resolve("gradle.properties");
@@ -113,10 +121,12 @@ record PerfEnvironment(
     }
   }
 
+  /** Returns true only if the Gradle property is set to true. */
   private static boolean booleanGradleProperty(File root, String key) {
     return Boolean.parseBoolean(String.valueOf(gradleProperty(root, key)));
   }
 
+  /** Returns the Gradle version named in the wrapper's download address, or null. */
   private static String gradleWrapperVersion(File root) {
     if (root == null) return null;
     Path path = root.toPath().resolve("gradle").resolve("wrapper").resolve("gradle-wrapper.properties");
@@ -135,6 +145,7 @@ record PerfEnvironment(
     return null;
   }
 
+  /** Puts JVM arguments on one line of at most 42 characters. */
   private static String summarizeJvmArgs(String value) {
     String normalized = value.replaceAll("\\s+", " ").trim();
     if (normalized.length() <= 42) return normalized;
@@ -145,6 +156,7 @@ record PerfEnvironment(
   }
 
   private record ProjectShape(int modules, int javaFiles, int gradleFiles) {
+    /** Counts build and Java files up to five folders deep, stopping at {@link #COUNT_LIMIT} of each. */
     static ProjectShape capture(File root) {
       if (root == null || !root.isDirectory()) return new ProjectShape(0, 0, 0);
       int modules = 0;
@@ -171,11 +183,13 @@ record PerfEnvironment(
       return new ProjectShape(modules, javaFiles, gradleFiles);
     }
 
+    /** Returns the counts as a sentence for the tooltip. */
     String text() {
       if (modules == 0 && javaFiles == 0 && gradleFiles == 0) return "project shape ?";
       return modules + " modules, " + javaFiles + " Java files, " + gradleFiles + " Gradle files";
     }
 
+    /** Returns the short text for the status chip. */
     String chipText() {
       if (modules == 0 && javaFiles == 0 && gradleFiles == 0) return "Project ?";
       return modules + " modules";

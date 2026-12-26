@@ -14,6 +14,7 @@ final class PuppeteerSnapshotEntities {
 
   private PuppeteerSnapshotEntities() {}
 
+  /** Returns the names of all entities that the visible characters use. The set can be changed by the caller. */
   static Set<String> currentSnapshotEntityNames(PuppeteerLauncherPanel.SceneSnapshot snapshot) {
     Set<String> names = new LinkedHashSet<>();
     if (snapshot == null) return names;
@@ -23,6 +24,7 @@ final class PuppeteerSnapshotEntities {
     return names;
   }
 
+  /** Returns the names a character's visible layers and groups can have, or its ID if it has no layers. */
   static List<String> currentSnapshotEntityNames(
       PuppeteerLauncherPanel.SceneSnapshot snapshot,
       PuppeteerLauncherPanel.CharacterEntry character
@@ -45,6 +47,7 @@ final class PuppeteerSnapshotEntities {
     return new ArrayList<>(names);
   }
 
+  /** Returns the first of the character's entities that is in the scene, or null. */
   static Entity2D firstSnapshotEntity(
       JesScene2D scene,
       PuppeteerLauncherPanel.SceneSnapshot snapshot,
@@ -58,6 +61,10 @@ final class PuppeteerSnapshotEntities {
     return null;
   }
 
+  /**
+   * Returns the ID of the character that a track moves, by its own name or by its layers' prefix, or null. Longer names
+   * are tried first, so that one character's name can start with another's.
+   */
   static String resolveSnapshotTrackCharacter(
       String entityName,
       PuppeteerLauncherPanel.SceneSnapshot snapshot
@@ -80,6 +87,7 @@ final class PuppeteerSnapshotEntities {
     return null;
   }
 
+  /** Returns false only if the name is known not to belong to the character's visible expression. */
   static boolean isVisibleSnapshotTarget(
       PuppeteerLauncherPanel.SceneSnapshot snapshot,
       PuppeteerLauncherPanel.CharacterEntry snapshotEntry,
@@ -90,6 +98,7 @@ final class PuppeteerSnapshotEntities {
     return currentSnapshotEntityNames(snapshot, snapshotEntry).contains(entityName);
   }
 
+  /** Returns the name in the form used for entity names in a scene. */
   static String selectorSafeName(String raw) {
     return PuppeteerLauncherPanel.selectorSafeName(raw);
   }

@@ -12,6 +12,10 @@ final class LayeredSnippets {
 
   private LayeredSnippets() {}
 
+  /**
+   * Writes a {@code @charlayer} line for each selected layer and the {@code @charpreset} that combines them. Declares
+   * {@code fallbackPath} as the only layer if nothing usable is selected.
+   */
   static CharpresetSnippet buildCharpresetSnippet(
       String characterId, String expression, String fallbackPath, List<LayerSelection> selected) {
     Map<String, Integer> layerIdCounts = new HashMap<>();
@@ -75,6 +79,7 @@ final class LayeredSnippets {
     return new CharpresetSnippet(declarations.toString(), presetLine, List.copyOf(layerRefs));
   }
 
+  /** Writes a {@code [show]} line that names the layers directly, or the preset if there are none. */
   static String buildInlineCompositeShowSnippet(String characterId, CharpresetSnippet charpreset, String expression) {
     String inlineExpression = formatInlineLayerExpressionToken(charpreset.layerRefs());
     if (inlineExpression.isBlank()) {
@@ -83,12 +88,14 @@ final class LayeredSnippets {
     return formatShowSnippet(characterId, inlineExpression);
   }
 
+  /** Returns the reference to a preset, such as {@code @happy}. A blank name becomes neutral. */
   static String formatPresetShowExpressionToken(String expression) {
     String normalized = sanitizeId(expression);
     if (normalized.isBlank()) normalized = "neutral";
     return "@" + normalized;
   }
 
+  /** Joins layer references for a {@code [show]} line, such as {@code $body+$eyes=open}. */
   static String formatInlineLayerExpressionToken(List<String> layerRefs) {
     if (layerRefs == null || layerRefs.isEmpty()) return "";
     StringBuilder out = new StringBuilder();
@@ -101,6 +108,7 @@ final class LayeredSnippets {
     return out.toString();
   }
 
+  /** Cleans up a layer ID or a {@code group=variant} reference. Returns an empty text if nothing is left. */
   private static String normalizeLayerReferenceToken(String layerRef) {
     String raw = layerRef == null ? "" : layerRef.trim();
     if (raw.isBlank()) return "";
@@ -117,6 +125,7 @@ final class LayeredSnippets {
     return sanitizeId(raw);
   }
 
+  /** Writes a {@code [show]} line in the center, with placeholders for blank values. */
   static String formatShowSnippet(String characterId, String expressionToken) {
     String normalizedCharacterId = sanitizeId(characterId);
     if (normalizedCharacterId.isBlank()) normalizedCharacterId = "character_id";
@@ -125,6 +134,7 @@ final class LayeredSnippets {
     return "[show " + normalizedCharacterId + " center " + normalizedExpression + "]";
   }
 
+  /** Returns the ID, with a number added from its second use on, and counts the use. */
   private static String nextLayerId(Map<String, Integer> counts, String base) {
     String normalizedBase = sanitizeId(base);
     if (normalizedBase.isBlank()) normalizedBase = "layer";

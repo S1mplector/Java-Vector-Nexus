@@ -195,11 +195,13 @@ final class StartupHealthCheckTask extends Task<Void> {
     return null;
   }
 
+  /** Adds a line to the splash screen's log, if there is a splash screen. */
   private static void logSplash(StartupSplashOverlay splash, String level, String category, String detail) {
     if (splash == null) return;
     splash.appendLog(startupLogLine(level, category, detail));
   }
 
+  /** Adds an issue if Git can't be run or has no global user name and email. */
   private void collectGitSetupIssues(File workspace,
                                      StartupSplashOverlay splash,
                                      List<EditorWorkspaceHubView.SetupIssue> issues) {
@@ -233,6 +235,7 @@ final class StartupHealthCheckTask extends Task<Void> {
     }
   }
 
+  /** Adds an issue if the GitHub CLI is missing or not signed in. */
   private void collectGitHubSetupIssues(File workspace,
                                         StartupSplashOverlay splash,
                                         List<EditorWorkspaceHubView.SetupIssue> issues) {
@@ -260,6 +263,10 @@ final class StartupHealthCheckTask extends Task<Void> {
     }
   }
 
+  /**
+   * Runs a command and waits for at most {@code timeoutMs}, but no less than 250 ms. Failures to start and timeouts are
+   * returned with exit code -1, not thrown.
+   */
   private QuickCommandResult runQuickCommand(File workspace, List<String> command, long timeoutMs) {
     if (command == null || command.isEmpty()) {
       return new QuickCommandResult(-1, "No command");
@@ -281,6 +288,7 @@ final class StartupHealthCheckTask extends Task<Void> {
     }
   }
 
+  /** Returns an error's message, or its class name if it has none. */
   static String safeMessage(Throwable throwable) {
     if (throwable == null) return "Unknown startup error";
     String message = throwable.getMessage();
@@ -288,6 +296,7 @@ final class StartupHealthCheckTask extends Task<Void> {
     return message.trim();
   }
 
+  /** Creates the folder and writes a test file to it. Throws {@link StartupFailure} if that fails. */
   private static void ensureWritableStateDir(Path stateDir) {
     try {
       Files.createDirectories(stateDir);
@@ -302,6 +311,7 @@ final class StartupHealthCheckTask extends Task<Void> {
     }
   }
 
+  /** Returns {@code javaVersion} from {@code gradle.properties}, or -1 if it is missing or not a number. */
   static int readRequiredJavaVersion(Path root) {
     String raw = readGradleProperty(root, "javaVersion");
     if (raw == null || raw.isBlank()) return -1;
@@ -312,6 +322,7 @@ final class StartupHealthCheckTask extends Task<Void> {
     }
   }
 
+  /** Returns a value from {@code gradle.properties}, or null if it or the file can't be read. */
   private static String readGradleProperty(Path root, String key) {
     if (root == null || key == null || key.isBlank()) return null;
     Path propsPath = root.resolve("gradle.properties");
@@ -325,6 +336,7 @@ final class StartupHealthCheckTask extends Task<Void> {
     }
   }
 
+  /** Returns the major version, such as 21 for {@code 21.0.4} and 8 for {@code 1.8.0}, or -1. */
   static int parseJavaMajor(String raw) {
     if (raw == null || raw.isBlank()) return -1;
     String trimmed = raw.trim();
@@ -343,19 +355,23 @@ final class StartupHealthCheckTask extends Task<Void> {
     }
   }
 
+  /** Returns true on Windows, where the Gradle wrapper is a batch file. */
   private static boolean isWindowsOs() {
     return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
   }
 
   private record QuickCommandResult(int exitCode, String output) {
+    /** Returns true if the command ended with exit code 0. */
     boolean success() {
       return exitCode == 0;
     }
 
+    /** Returns the output without surrounding blank space, never null. */
     public String output() {
       return output == null ? "" : output.strip();
     }
 
+    /** Returns the first line of the output, or the exit code if there is none. */
     String summary() {
       String text = output();
       if (text.isBlank()) return "exit " + exitCode;
@@ -364,6 +380,7 @@ final class StartupHealthCheckTask extends Task<Void> {
     }
   }
 
+  /** Returns the workspace's Gradle wrapper, or {@code gradle} if it has none. */
   private static String resolveGradleCommand(File workspace) {
     File gradlew = new File(workspace, isWindowsOs() ? "gradlew.bat" : "gradlew");
     if (gradlew.isFile()) {
@@ -372,6 +389,10 @@ final class StartupHealthCheckTask extends Task<Void> {
     return "gradle";
   }
 
+  /**
+   * Runs a command to its end and logs its output. Throws {@link StartupFailure} with the last lines of the output if
+   * it can't be run or fails.
+   */
   private void runStartupProcess(File workspace,
                                  StartupSplashOverlay splash,
                                  String category,
@@ -422,6 +443,7 @@ final class StartupHealthCheckTask extends Task<Void> {
     }
   }
 
+  /** Keeps a line of output, dropping the oldest once {@link #STARTUP_COMMAND_TAIL_LINES} are held. */
   private static void rememberStartupTail(Deque<String> tail, String line) {
     if (line == null || line.isBlank()) return;
     while (tail.size() >= STARTUP_COMMAND_TAIL_LINES) {
@@ -430,6 +452,7 @@ final class StartupHealthCheckTask extends Task<Void> {
     tail.addLast(line.trim());
   }
 
+  /** Returns the log level that a line's wording suggests: ERROR, WARN or INFO. */
   static String classifyStartupLine(String line) {
     String normalized = line == null ? "" : line.toLowerCase(Locale.ROOT);
     if (normalized.contains("error") || normalized.contains("failed") || normalized.contains("exception")) {

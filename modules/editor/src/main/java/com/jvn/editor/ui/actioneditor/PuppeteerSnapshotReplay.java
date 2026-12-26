@@ -19,11 +19,16 @@ public final class PuppeteerSnapshotReplay {
   private final PuppeteerSnapshotSceneBuilder scenes;
   private final PuppeteerTimelineImports imports;
 
+  /** Creates a replay that adds missing entities with {@code scenes} and reads timelines with {@code imports}. */
   public PuppeteerSnapshotReplay(PuppeteerSnapshotSceneBuilder scenes, PuppeteerTimelineImports imports) {
     this.scenes = scenes;
     this.imports = imports;
   }
 
+  /**
+   * Moves the scene to where all timelines up to the position leave it. {@code selectedTimelineName} is the timeline
+   * the user chose, or null. {@code vnOffsetBaselines} holds the values that story offsets are added to.
+   */
   public void applySnapshotTimelineEndStateToScene(
       JesScene2D scene,
       PuppeteerLauncherPanel.SceneSnapshot snapshot,
@@ -56,6 +61,7 @@ public final class PuppeteerSnapshotReplay {
     applySnapshotStateTimelineToScene(scene, snapshot, stateTimeline, usesVnOffsets, snapshotBaselines);
   }
 
+  /** Completes the given starting values with those of the scene, its characters and their groups. */
   private Map<String, Map<PropertyType, Double>> snapshotTimelineBaselines(
       JesScene2D scene,
       PuppeteerLauncherPanel.SceneSnapshot snapshot,
@@ -93,6 +99,7 @@ public final class PuppeteerSnapshotReplay {
     return baselines;
   }
 
+  /** Like {@link #applySnapshotTimelineEndStateToScene}, but stops before the timeline that is opened for editing. */
   public void applySnapshotTimelineHistoryBeforeLoadedTimeline(
       JesScene2D scene,
       PuppeteerLauncherPanel.SceneSnapshot snapshot,
@@ -120,6 +127,7 @@ public final class PuppeteerSnapshotReplay {
     groupReplay.apply(scene, snapshot, snapshotBaselines);
   }
 
+  /** Applies the last frame of one timeline, then hides entities that were only added for it. */
   private void applySnapshotStateTimelineToScene(
       JesScene2D scene,
       PuppeteerLauncherPanel.SceneSnapshot snapshot,
@@ -144,6 +152,7 @@ public final class PuppeteerSnapshotReplay {
     hideReplayOnlyEntities(scene, stateTimeline, snapshotEntities);
   }
 
+  /** Sets every entity to its value at a time. Camera tracks are skipped. */
   private void applyTimelineFrameToScene(
       JesScene2D scene,
       AnimationProject project,
@@ -182,6 +191,7 @@ public final class PuppeteerSnapshotReplay {
     applySnapshotCharacterTimelineStates(scene, snapshot, characterStates);
   }
 
+  /** Returns the layer group that a track moves, with its members in the scene, or null if it isn't a group. */
   private SnapshotLayerGroupTarget resolveSnapshotLayerGroupTarget(
       JesScene2D scene,
       PuppeteerLauncherPanel.SceneSnapshot snapshot,
@@ -216,6 +226,7 @@ public final class PuppeteerSnapshotReplay {
     return null;
   }
 
+  /** Moves the entity's pivot to that of its group without moving its picture, unless the track animates the pivot. */
   private void applySnapshotGroupPivot(
       Entity2D entity,
       PuppeteerLauncherPanel.CharacterLayerGroupEntry group,
@@ -236,6 +247,7 @@ public final class PuppeteerSnapshotReplay {
     entity.setOrigin(originX, originY);
   }
 
+  /** Sets the entity to the track's values at a time. Properties without keyframes stay as they are. */
   private void applyTimelineTrackFrame(Entity2D entity, EntityTrack track, double timeMs) {
     if (entity == null || track == null) return;
     boolean hasX = track.hasKeyframes(PropertyType.X);
@@ -290,6 +302,7 @@ public final class PuppeteerSnapshotReplay {
     applyTimelineFrameEffects(entity, track, timeMs);
   }
 
+  /** Applies movement that concerns a whole character to all of its visible layers. */
   private void applySnapshotCharacterTimelineStates(
       JesScene2D scene,
       PuppeteerLauncherPanel.SceneSnapshot snapshot,
@@ -325,6 +338,7 @@ public final class PuppeteerSnapshotReplay {
     }
   }
 
+  /** Hides the timeline's entities that aren't part of the story position. */
   private void hideReplayOnlyEntities(
       JesScene2D scene,
       AnimationProject stateTimeline,
@@ -340,6 +354,7 @@ public final class PuppeteerSnapshotReplay {
     }
   }
 
+  /** Returns the horizontal scale of a mirror value: 1 for 0, -1 for 1, and a turn in between. */
   private static double mirrorFactor(double mirrorX) {
     if (!Double.isFinite(mirrorX)) return 1.0;
     double clamped = Math.max(0.0, Math.min(1.0, mirrorX));
@@ -418,6 +433,7 @@ public final class PuppeteerSnapshotReplay {
   ) {
   }
 
+  /** Sets the matrix, blur and brightness that the track animates. */
   private void applyTimelineFrameEffects(Entity2D entity, EntityTrack track, double timeMs) {
     if (entity == null || track == null) return;
     if (track.hasKeyframes(PropertyType.MATRIX_MXX)
@@ -442,6 +458,7 @@ public final class PuppeteerSnapshotReplay {
     }
   }
 
+  /** Sets the opacity of a sprite, panel or label, limited to 0 to 1. Other entities have none. */
   private void applyEntityAlpha(Entity2D entity, double alpha) {
     double clamped = Math.max(0.0, Math.min(1.0, alpha));
     if (entity instanceof Sprite2D sprite) {
