@@ -1020,6 +1020,8 @@ modules/editor/src/main/java/com/jvn/editor/
 │   └── actioneditor/
 │       ├── PuppeteerWindow.java            # Main Puppeteer Stage
 │       ├── PuppeteerControls.java          # Shared look of buttons, labels and cards
+│       ├── FloatingDockerSnapping.java     # Where dragged floating toolbars snap to each other
+│       ├── FloatingDockerSnapLinks.java    # Which floating toolbars move together
 │       ├── PuppeteerErrorDialog.java       # Error messages with suggestions
 │       ├── PuppeteerExportReviewDialogs.java # Findings and confirmation before registering or generating code
 │       ├── PuppeteerAudioCueDialog.java    # Audio cue dialog

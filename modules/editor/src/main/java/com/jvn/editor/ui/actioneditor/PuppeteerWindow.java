@@ -125,11 +125,6 @@ public class PuppeteerWindow extends Stage {
             }
         };
     private static final double LEFT_LIBRARY_WORKING_WIDTH = 360.0;
-    private static final double FLOATING_DOCKER_SNAP_DISTANCE = 24.0;
-    private static final double FLOATING_DOCKER_SNAP_ALIGNMENT_DISTANCE = 28.0;
-    private static final double FLOATING_DOCKER_SNAP_RANGE_PADDING = 32.0;
-    private static final double FLOATING_DOCKER_SNAP_LINK_TOLERANCE = 6.0;
-    private static final double FLOATING_DOCKER_SNAP_OVERLAP_RATIO = 0.22;
     private static final double EDGE_BAR_HANDLE_THICKNESS = 8.0;
     private static final double EDGE_BAR_HANDLE_LENGTH = 78.0;
     private static final double EDGE_BAR_PANEL_MIN_WIDTH = 220.0;
@@ -394,7 +389,8 @@ public class PuppeteerWindow extends Stage {
     private final Map<SplitPane, String> dockGroupIds = new LinkedHashMap<>();
     private final Map<String, SplitPane> dockGroupsById = new LinkedHashMap<>();
     private final Map<String, FloatingDocker> floatingToolbarDockers = new LinkedHashMap<>();
-    private final Map<String, Set<String>> floatingDockerSnapLinks = new LinkedHashMap<>();
+    private final FloatingDockerSnapLinks floatingSnapLinks =
+        new FloatingDockerSnapLinks(floatingToolbarDockers::containsKey);
     private final Set<String> edgeBarDockItemIds = new LinkedHashSet<>();
     private final Set<String> hiddenDockItemIds = new LinkedHashSet<>();
     private Pane floatingToolbarLayer;
@@ -3804,7 +3800,7 @@ public class PuppeteerWindow extends Stage {
             detachNode(floating);
             detachNode(floating.restoreTab());
         }
-        removeFloatingSnapLinks(item.id());
+        floatingSnapLinks.disconnect(item.id());
         edgeBarDockItemIds.remove(item.id());
         hiddenDockItemIds.remove(item.id());
         CollapsibleToolbarCluster cluster = item.asToolbarCluster();
@@ -4445,7 +4441,7 @@ public class PuppeteerWindow extends Stage {
         } else {
             edgeBarDockItemIds.remove(itemId);
             hiddenDockItemIds.add(itemId);
-            removeFloatingSnapLinks(itemId);
+            floatingSnapLinks.disconnect(itemId);
             floating.hideSmoothly();
         }
         refreshEdgeBar();
@@ -4470,7 +4466,7 @@ public class PuppeteerWindow extends Stage {
             edgeBarEnabled = true;
         }
         hiddenDockItemIds.remove(item.id());
-        removeFloatingSnapLinks(item.id());
+        floatingSnapLinks.disconnect(item.id());
         edgeBarDockItemIds.add(item.id());
         floating.hideImmediately();
         refreshEdgeBar();
@@ -4619,72 +4615,20 @@ public class PuppeteerWindow extends Stage {
         }
     }
 
-    private void addFloatingSnapLink(String firstId, String secondId) {
-        if (firstId == null || secondId == null || firstId.equals(secondId)) return;
-        if (!floatingToolbarDockers.containsKey(firstId) || !floatingToolbarDockers.containsKey(secondId)) return;
-        floatingDockerSnapLinks.computeIfAbsent(firstId, key -> new LinkedHashSet<>()).add(secondId);
-        floatingDockerSnapLinks.computeIfAbsent(secondId, key -> new LinkedHashSet<>()).add(firstId);
-    }
-
-    private void removeFloatingSnapLinks(String itemId) {
-        if (itemId == null) return;
-        Set<String> linked = floatingDockerSnapLinks.remove(itemId);
-        if (linked != null) {
-            for (String linkedId : linked) {
-                Set<String> peers = floatingDockerSnapLinks.get(linkedId);
-                if (peers != null) {
-                    peers.remove(itemId);
-                    if (peers.isEmpty()) {
-                        floatingDockerSnapLinks.remove(linkedId);
-                    }
-                }
-            }
-        }
-        floatingDockerSnapLinks.values().forEach(peers -> peers.remove(itemId));
-        floatingDockerSnapLinks.entrySet().removeIf(entry -> entry.getValue().isEmpty());
-    }
-
     private void unsnapFloatingDocker(String itemId) {
-        removeFloatingSnapLinks(itemId);
+        floatingSnapLinks.disconnect(itemId);
         persistWorkspacePrefsNow();
     }
 
     private void unsnapFloatingDockerCluster(String itemId) {
-        Set<String> group = floatingSnapGroupIds(itemId);
-        for (String id : new ArrayList<>(group)) {
-            removeFloatingSnapLinks(id);
-        }
+        floatingSnapLinks.disconnectGroup(itemId);
         persistWorkspacePrefsNow();
-    }
-
-    private boolean hasFloatingSnapLinks(String itemId) {
-        Set<String> peers = floatingDockerSnapLinks.get(itemId);
-        return peers != null && !peers.isEmpty();
-    }
-
-    private Set<String> floatingSnapGroupIds(String itemId) {
-        LinkedHashSet<String> group = new LinkedHashSet<>();
-        if (itemId == null || !floatingToolbarDockers.containsKey(itemId)) return group;
-        List<String> stack = new ArrayList<>();
-        group.add(itemId);
-        stack.add(itemId);
-        while (!stack.isEmpty()) {
-            String current = stack.remove(stack.size() - 1);
-            Set<String> peers = floatingDockerSnapLinks.get(current);
-            if (peers == null) continue;
-            for (String peer : peers) {
-                if (!floatingToolbarDockers.containsKey(peer) || group.contains(peer)) continue;
-                group.add(peer);
-                stack.add(peer);
-            }
-        }
-        return group;
     }
 
     private List<FloatingDocker> visibleFloatingSnapGroup(FloatingDocker docker) {
         if (docker == null) return List.of();
         List<FloatingDocker> group = new ArrayList<>();
-        for (String id : floatingSnapGroupIds(docker.item.id())) {
+        for (String id : floatingSnapLinks.group(docker.item.id())) {
             FloatingDocker member = floatingToolbarDockers.get(id);
             if (isActiveFloatingDocker(member)) {
                 group.add(member);
@@ -4705,249 +4649,38 @@ public class PuppeteerWindow extends Stage {
             && !hiddenDockItemIds.contains(docker.item.id());
     }
 
-    private FloatingSnapAdjustment calculateFloatingSnapAdjustment(List<FloatingDocker> group) {
-        if (group == null || group.isEmpty()) return new FloatingSnapAdjustment(0.0, 0.0);
-        Set<String> groupIds = new LinkedHashSet<>();
-        for (FloatingDocker docker : group) {
-            groupIds.add(docker.item.id());
-        }
-        FloatingBounds groupBounds = floatingBounds(group);
-        if (groupBounds == null) return new FloatingSnapAdjustment(0.0, 0.0);
-
-        FloatingSnapCandidate best = null;
-        for (FloatingDocker other : floatingToolbarDockers.values()) {
-            if (!isActiveFloatingDocker(other) || groupIds.contains(other.item.id())) continue;
-            FloatingBounds otherBounds = floatingBounds(other);
-            if (otherBounds == null) continue;
-
-            FloatingAlignment verticalAlignment = bestFloatingVerticalAlignment(groupBounds, otherBounds);
-            if (floatingRangesCanSnap(
-                groupBounds.minY(), groupBounds.maxY(), otherBounds.minY(), otherBounds.maxY(), verticalAlignment
-            )) {
-                best = betterFloatingSnapCandidate(
-                    best,
-                    horizontalFloatingSnapCandidate(otherBounds.minX() - groupBounds.maxX(), verticalAlignment, 0.0)
-                );
-                best = betterFloatingSnapCandidate(
-                    best,
-                    horizontalFloatingSnapCandidate(otherBounds.maxX() - groupBounds.minX(), verticalAlignment, 0.0)
-                );
-                best = betterFloatingSnapCandidate(
-                    best,
-                    horizontalFloatingSnapCandidate(otherBounds.minX() - groupBounds.minX(), verticalAlignment, 10.0)
-                );
-                best = betterFloatingSnapCandidate(
-                    best,
-                    horizontalFloatingSnapCandidate(otherBounds.maxX() - groupBounds.maxX(), verticalAlignment, 10.0)
-                );
-            }
-
-            FloatingAlignment horizontalAlignment = bestFloatingHorizontalAlignment(groupBounds, otherBounds);
-            if (floatingRangesCanSnap(
-                groupBounds.minX(), groupBounds.maxX(), otherBounds.minX(), otherBounds.maxX(), horizontalAlignment
-            )) {
-                best = betterFloatingSnapCandidate(
-                    best,
-                    verticalFloatingSnapCandidate(otherBounds.minY() - groupBounds.maxY(), horizontalAlignment, 0.0)
-                );
-                best = betterFloatingSnapCandidate(
-                    best,
-                    verticalFloatingSnapCandidate(otherBounds.maxY() - groupBounds.minY(), horizontalAlignment, 0.0)
-                );
-                best = betterFloatingSnapCandidate(
-                    best,
-                    verticalFloatingSnapCandidate(otherBounds.minY() - groupBounds.minY(), horizontalAlignment, 10.0)
-                );
-                best = betterFloatingSnapCandidate(
-                    best,
-                    verticalFloatingSnapCandidate(otherBounds.maxY() - groupBounds.maxY(), horizontalAlignment, 10.0)
-                );
-            }
-        }
-        return best == null ? new FloatingSnapAdjustment(0.0, 0.0) : new FloatingSnapAdjustment(best.dx(), best.dy());
-    }
-
-    private FloatingSnapCandidate horizontalFloatingSnapCandidate(double dx, FloatingAlignment verticalAlignment, double bias) {
-        return floatingSnapCandidate(dx, verticalAlignment.delta(), dx, verticalAlignment, bias);
-    }
-
-    private FloatingSnapCandidate verticalFloatingSnapCandidate(double dy, FloatingAlignment horizontalAlignment, double bias) {
-        return floatingSnapCandidate(horizontalAlignment.delta(), dy, dy, horizontalAlignment, bias);
-    }
-
-    private FloatingSnapCandidate floatingSnapCandidate(
-        double dx,
-        double dy,
-        double contactDelta,
-        FloatingAlignment alignment,
-        double bias
-    ) {
-        double contactDistance = Math.abs(contactDelta);
-        if (contactDistance > FLOATING_DOCKER_SNAP_DISTANCE) return null;
-        double score = contactDistance + alignment.score() * 0.45 + bias;
-        return new FloatingSnapCandidate(dx, dy, score);
-    }
-
-    private FloatingSnapCandidate betterFloatingSnapCandidate(FloatingSnapCandidate best, FloatingSnapCandidate candidate) {
-        if (candidate == null) return best;
-        if (best == null || candidate.score() < best.score()) return candidate;
-        return best;
-    }
-
-    private boolean floatingRangesCanSnap(double aMin, double aMax, double bMin, double bMax, FloatingAlignment alignment) {
-        if (rangesOverlapEnough(aMin, aMax, bMin, bMax)) return true;
-        if (alignment.active()) return true;
-        return rangeGap(aMin, aMax, bMin, bMax) <= FLOATING_DOCKER_SNAP_RANGE_PADDING;
-    }
-
-    private FloatingAlignment bestFloatingVerticalAlignment(FloatingBounds groupBounds, FloatingBounds otherBounds) {
-        FloatingAlignment best = defaultFloatingAlignment(
-            groupBounds.minY(), groupBounds.maxY(), otherBounds.minY(), otherBounds.maxY()
-        );
-        best = betterFloatingAlignment(best, otherBounds.minY() - groupBounds.minY(), 0.0);
-        best = betterFloatingAlignment(best, otherBounds.maxY() - groupBounds.maxY(), 0.0);
-        best = betterFloatingAlignment(best, otherBounds.centerY() - groupBounds.centerY(), 3.0);
-        best = betterFloatingAlignment(best, otherBounds.minY() - groupBounds.maxY(), 8.0);
-        best = betterFloatingAlignment(best, otherBounds.maxY() - groupBounds.minY(), 8.0);
-        return best;
-    }
-
-    private FloatingAlignment bestFloatingHorizontalAlignment(FloatingBounds groupBounds, FloatingBounds otherBounds) {
-        FloatingAlignment best = defaultFloatingAlignment(
-            groupBounds.minX(), groupBounds.maxX(), otherBounds.minX(), otherBounds.maxX()
-        );
-        best = betterFloatingAlignment(best, otherBounds.minX() - groupBounds.minX(), 0.0);
-        best = betterFloatingAlignment(best, otherBounds.maxX() - groupBounds.maxX(), 0.0);
-        best = betterFloatingAlignment(best, otherBounds.centerX() - groupBounds.centerX(), 3.0);
-        best = betterFloatingAlignment(best, otherBounds.minX() - groupBounds.maxX(), 8.0);
-        best = betterFloatingAlignment(best, otherBounds.maxX() - groupBounds.minX(), 8.0);
-        return best;
-    }
-
-    private FloatingAlignment defaultFloatingAlignment(double aMin, double aMax, double bMin, double bMax) {
-        if (rangesOverlapEnough(aMin, aMax, bMin, bMax)) return new FloatingAlignment(0.0, 0.0);
-        double gap = rangeGap(aMin, aMax, bMin, bMax);
-        if (gap <= FLOATING_DOCKER_SNAP_RANGE_PADDING) {
-            return new FloatingAlignment(0.0, FLOATING_DOCKER_SNAP_ALIGNMENT_DISTANCE + gap * 0.5);
-        }
-        return new FloatingAlignment(0.0, FLOATING_DOCKER_SNAP_ALIGNMENT_DISTANCE * 2.0 + gap);
-    }
-
-    private FloatingAlignment betterFloatingAlignment(FloatingAlignment best, double delta, double penalty) {
-        double distance = Math.abs(delta);
-        if (distance > FLOATING_DOCKER_SNAP_ALIGNMENT_DISTANCE) return best;
-        double score = distance + penalty;
-        if (score < best.score()) {
-            return new FloatingAlignment(delta, score);
-        }
-        return best;
-    }
-
-    private double rangeGap(double aMin, double aMax, double bMin, double bMax) {
-        if (aMax < bMin) return bMin - aMax;
-        if (bMax < aMin) return aMin - bMax;
-        return 0.0;
-    }
-
+    /** Links the dragged toolbars to those they now touch, so that they move together from now on. */
     private void updateFloatingSnapLinksAfterDrag(List<FloatingDocker> group) {
-        if (group == null || group.isEmpty()) return;
-        Set<String> groupIds = new LinkedHashSet<>();
-        for (FloatingDocker docker : group) {
-            groupIds.add(docker.item.id());
-        }
+        List<FloatingDocker> others = activeFloatingDockersOutside(group);
         for (FloatingDocker docker : group) {
             if (!isActiveFloatingDocker(docker)) continue;
-            for (FloatingDocker other : floatingToolbarDockers.values()) {
-                if (!isActiveFloatingDocker(other) || groupIds.contains(other.item.id())) continue;
-                if (areFloatingDockersSnapped(docker, other)) {
-                    addFloatingSnapLink(docker.item.id(), other.item.id());
+            for (FloatingDocker other : others) {
+                if (FloatingDockerSnapping.touching(floatingBounds(docker), floatingBounds(other))) {
+                    floatingSnapLinks.connect(docker.item.id(), other.item.id());
                 }
             }
         }
         persistWorkspacePrefsNow();
     }
 
-    private boolean areFloatingDockersSnapped(FloatingDocker first, FloatingDocker second) {
-        FloatingBounds a = floatingBounds(first);
-        FloatingBounds b = floatingBounds(second);
-        if (a == null || b == null) return false;
-        boolean verticalOverlap = rangesTouchForSnapLink(a.minY(), a.maxY(), b.minY(), b.maxY());
-        boolean horizontalOverlap = rangesTouchForSnapLink(a.minX(), a.maxX(), b.minX(), b.maxX());
-        return (verticalOverlap
-            && (Math.abs(a.maxX() - b.minX()) <= FLOATING_DOCKER_SNAP_LINK_TOLERANCE
-                || Math.abs(a.minX() - b.maxX()) <= FLOATING_DOCKER_SNAP_LINK_TOLERANCE))
-            || (horizontalOverlap
-                && (Math.abs(a.maxY() - b.minY()) <= FLOATING_DOCKER_SNAP_LINK_TOLERANCE
-                    || Math.abs(a.minY() - b.maxY()) <= FLOATING_DOCKER_SNAP_LINK_TOLERANCE));
+    private List<FloatingDocker> activeFloatingDockersOutside(List<FloatingDocker> group) {
+        return floatingToolbarDockers.values().stream()
+            .filter(docker -> isActiveFloatingDocker(docker) && !group.contains(docker))
+            .toList();
     }
 
-    private FloatingBounds floatingBounds(FloatingDocker docker) {
-        if (docker == null) return null;
+    private List<FloatingDockerSnapping.Bounds> floatingBounds(List<FloatingDocker> dockers) {
+        return dockers.stream().map(this::floatingBounds).toList();
+    }
+
+    private FloatingDockerSnapping.Bounds floatingBounds(FloatingDocker docker) {
         double width = docker.getBoundsInParent().getWidth();
         double height = docker.getBoundsInParent().getHeight();
         if (width <= 0.0) width = Math.max(1.0, docker.prefWidth(-1));
         if (height <= 0.0) height = Math.max(1.0, docker.prefHeight(-1));
         double x = docker.getLayoutX();
         double y = docker.getLayoutY();
-        return new FloatingBounds(x, y, x + width, y + height);
-    }
-
-    private FloatingBounds floatingBounds(List<FloatingDocker> dockers) {
-        if (dockers == null || dockers.isEmpty()) return null;
-        double minX = Double.MAX_VALUE;
-        double minY = Double.MAX_VALUE;
-        double maxX = -Double.MAX_VALUE;
-        double maxY = -Double.MAX_VALUE;
-        boolean found = false;
-        for (FloatingDocker docker : dockers) {
-            FloatingBounds bounds = floatingBounds(docker);
-            if (bounds == null) continue;
-            minX = Math.min(minX, bounds.minX());
-            minY = Math.min(minY, bounds.minY());
-            maxX = Math.max(maxX, bounds.maxX());
-            maxY = Math.max(maxY, bounds.maxY());
-            found = true;
-        }
-        return found ? new FloatingBounds(minX, minY, maxX, maxY) : null;
-    }
-
-    private boolean rangesOverlapEnough(double aMin, double aMax, double bMin, double bMax) {
-        double overlap = Math.min(aMax, bMax) - Math.max(aMin, bMin);
-        if (overlap <= 0.0) return false;
-        double minSpan = Math.min(Math.max(1.0, aMax - aMin), Math.max(1.0, bMax - bMin));
-        double required = Math.min(32.0, Math.max(6.0, minSpan * FLOATING_DOCKER_SNAP_OVERLAP_RATIO));
-        return overlap >= required;
-    }
-
-    private boolean rangesTouchForSnapLink(double aMin, double aMax, double bMin, double bMax) {
-        if (rangesOverlapEnough(aMin, aMax, bMin, bMax)) return true;
-        return rangeGap(aMin, aMax, bMin, bMax) <= FLOATING_DOCKER_SNAP_LINK_TOLERANCE;
-    }
-
-    private String formatFloatingSnapLinks() {
-        List<String> records = new ArrayList<>();
-        Set<String> emitted = new LinkedHashSet<>();
-        for (Map.Entry<String, Set<String>> entry : floatingDockerSnapLinks.entrySet()) {
-            String first = entry.getKey();
-            for (String second : entry.getValue()) {
-                if (!floatingToolbarDockers.containsKey(first) || !floatingToolbarDockers.containsKey(second)) continue;
-                String key = first.compareTo(second) <= 0 ? first + "~" + second : second + "~" + first;
-                if (emitted.add(key)) {
-                    records.add(key);
-                }
-            }
-        }
-        return String.join(",", records);
-    }
-
-    private void applyFloatingSnapLinks(String raw) {
-        floatingDockerSnapLinks.clear();
-        if (raw == null || raw.isBlank()) return;
-        for (String record : raw.split(",")) {
-            String[] ids = record.trim().split("~", 2);
-            if (ids.length != 2) continue;
-            addFloatingSnapLink(ids[0].trim(), ids[1].trim());
-        }
+        return new FloatingDockerSnapping.Bounds(x, y, x + width, y + height);
     }
 
     private ContextMenu createFloatingDockerContextMenu(FloatingDocker docker) {
@@ -4955,12 +4688,12 @@ public class PuppeteerWindow extends Stage {
         if (docker == null) return menu;
         String itemId = docker.item.id();
         boolean inEdgeBar = edgeBarDockItemIds.contains(itemId);
-        boolean snapped = hasFloatingSnapLinks(itemId);
+        boolean snapped = floatingSnapLinks.isLinked(itemId);
         MenuItem miUnsnapThis = new MenuItem("Unsnap This Docker");
         miUnsnapThis.setDisable(inEdgeBar || !snapped);
         miUnsnapThis.setOnAction(event -> unsnapFloatingDocker(itemId));
         MenuItem miUnsnapCluster = new MenuItem("Unsnap Cluster");
-        miUnsnapCluster.setDisable(inEdgeBar || floatingSnapGroupIds(itemId).size() <= 1);
+        miUnsnapCluster.setDisable(inEdgeBar || floatingSnapLinks.group(itemId).size() <= 1);
         miUnsnapCluster.setOnAction(event -> unsnapFloatingDockerCluster(itemId));
         MenuItem miHide = new MenuItem("Kill / Hide " + docker.item.title());
         miHide.setOnAction(event -> hideDockItem(docker.item));
@@ -5273,7 +5006,7 @@ public class PuppeteerWindow extends Stage {
         FloatingDocker floating = floatingToolbarDockers.get(item.id());
         if (floating != null) {
             hiddenDockItemIds.add(item.id());
-            removeFloatingSnapLinks(item.id());
+            floatingSnapLinks.disconnect(item.id());
             floating.hideSmoothly();
             refreshEdgeBar();
             refreshAfterDockSwap();
@@ -5893,39 +5626,6 @@ public class PuppeteerWindow extends Stage {
         }
     }
 
-    private record FloatingBounds(double minX, double minY, double maxX, double maxY) {
-        double width() {
-            return Math.max(1.0, maxX - minX);
-        }
-
-        double height() {
-            return Math.max(1.0, maxY - minY);
-        }
-
-        double centerX() {
-            return minX + width() * 0.5;
-        }
-
-        double centerY() {
-            return minY + height() * 0.5;
-        }
-    }
-
-    private record FloatingAlignment(double delta, double score) {
-        boolean active() {
-            return Math.abs(delta) > 0.01 && Math.abs(delta) <= FLOATING_DOCKER_SNAP_ALIGNMENT_DISTANCE;
-        }
-    }
-
-    private record FloatingSnapCandidate(double dx, double dy, double score) {
-    }
-
-    private record FloatingSnapAdjustment(double dx, double dy) {
-        boolean active() {
-            return Math.abs(dx) > 0.01 || Math.abs(dy) > 0.01;
-        }
-    }
-
     private final class FloatingDocker extends BorderPane {
         private final DockItem item;
         private final Label titleLabel = new Label();
@@ -6070,7 +5770,8 @@ public class PuppeteerWindow extends Stage {
                 docker.setLayoutX(origin[0] + dx);
                 docker.setLayoutY(origin[1] + dy);
             }
-            FloatingSnapAdjustment snap = calculateFloatingSnapAdjustment(dragGroup);
+            FloatingDockerSnapping.Adjustment snap = FloatingDockerSnapping.adjustment(
+                floatingBounds(dragGroup), floatingBounds(activeFloatingDockersOutside(dragGroup)));
             if (snap.active()) {
                 for (FloatingDocker docker : dragGroupOrigins.keySet()) {
                     docker.setLayoutX(docker.getLayoutX() + snap.dx());
@@ -7475,8 +7176,8 @@ public class PuppeteerWindow extends Stage {
                 ensureFloatingToolbarDocker(item, 18.0, 18.0);
             }
         }
-        workspacePrefs.getString(PuppeteerWorkspacePrefs.KEY_FLOATING_DOCKER_SNAP_LINKS)
-            .ifPresentOrElse(this::applyFloatingSnapLinks, floatingDockerSnapLinks::clear);
+        floatingSnapLinks.restore(
+            workspacePrefs.getString(PuppeteerWorkspacePrefs.KEY_FLOATING_DOCKER_SNAP_LINKS).orElse(null));
         for (Map.Entry<String, FloatingDocker> entry : floatingToolbarDockers.entrySet()) {
             FloatingDocker floating = entry.getValue();
             workspacePrefs.getString(PuppeteerWorkspacePrefs.KEY_FLOATING_DOCKER_PREFIX + entry.getKey())
@@ -7499,7 +7200,7 @@ public class PuppeteerWindow extends Stage {
             prefs.setString(PuppeteerWorkspacePrefs.KEY_FLOATING_DOCKER_PREFIX + entry.getKey(),
                 entry.getValue().formatPositionPref());
         }
-        prefs.setString(PuppeteerWorkspacePrefs.KEY_FLOATING_DOCKER_SNAP_LINKS, formatFloatingSnapLinks());
+        prefs.setString(PuppeteerWorkspacePrefs.KEY_FLOATING_DOCKER_SNAP_LINKS, floatingSnapLinks.format());
         prefs.setBoolean(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_ENABLED, edgeBarEnabled);
         prefs.setString(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_EDGE, edgeBarEdge.name());
         prefs.setDouble(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_OFFSET, edgeBarOffsetRatio);

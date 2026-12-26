@@ -21,6 +21,7 @@ Puppeteer provides a mature timeline workspace for:
 | Area | Source |
 |------|--------|
 | Main window and workspace orchestration | `PuppeteerWindow.java` |
+| Snapping of floating toolbars | `FloatingDockerSnapping.java`, `FloatingDockerSnapLinks.java` |
 | Saved clips | `AnimationClipLibrary.java`, `PuppeteerClipDialogs.java` |
 | Error messages | `PuppeteerErrorDialog.java`, `PuppeteerErrorType.java` |
 | Verification findings, confirmation before registering or generating code | `PuppeteerExportReviewDialogs.java`, `PuppeteerVerification.java` |
