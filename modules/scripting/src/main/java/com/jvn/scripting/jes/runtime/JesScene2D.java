@@ -1378,7 +1378,8 @@ public class JesScene2D extends Scene2DBase {
     recomputeEquipmentBonuses(user);
   }
 
-  private void recomputeEquipmentBonuses(String name) {
+  /** Sets the bonuses in the entity's stats to those of the items it wears. */
+  public void recomputeEquipmentBonuses(String name) {
     if (name == null || name.isBlank()) return;
     Stats stats = statsByEntity.get(name);
     if (stats == null) return;

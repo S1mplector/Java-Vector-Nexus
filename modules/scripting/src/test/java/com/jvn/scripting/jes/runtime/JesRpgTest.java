@@ -68,6 +68,20 @@ class JesRpgTest {
     assertEquals(Map.of("sword", 1), scene.getInventory("hero").getItemCounts());
   }
 
+  @ParameterizedTest
+  @ValueSource(strings = {
+      "component Stats { atk: 10 } component Equipment { weapon: \"sword\" }",
+      "component Equipment { weapon: \"sword\" } component Stats { atk: 10 }"
+  })
+  void equipmentWornFromTheStartGivesItsBonus(String components) throws Exception {
+    JesScene2D scene = scene("""
+        item "sword" { type: "equipment" equipSlot: "weapon" atkBonus: 5 }
+        entity "hero" { %s }
+        """.formatted(components));
+
+    assertEquals(15, scene.getStats("hero").getAtk());
+  }
+
   private static JesScene2D scene(String body) throws Exception {
     return JesLoader.load("scene \"Rpg\" {\n" + body + "}\n");
   }
