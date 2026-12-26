@@ -19,6 +19,8 @@ The same store is used by both entry points so a launcher choice, such as spawne
 
 If the file can't be read, the editor starts with the defaults and keeps a copy as `editor-preferences.properties.corrupt`. If that copy can't be made, new preferences are not saved over the file.
 
+In Safe Mode the editor starts with the default preferences. Changes to the theme, panel placement and layout then last until the editor closes and are not saved. **Editor Settings** still shows the saved preferences, and its **Save** writes them, with your changes, and applies them all to the open editor.
+
 ## Opening Settings
 
 ### Editor
