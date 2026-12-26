@@ -177,6 +177,8 @@ replacing one.
 - **The Hub keeps its own copy of the plugin API version and capabilities** in
   `HubPluginManagerDialog.HubPluginBundleVerifier`, because it can't depend on the plugin modules. Update it with them;
   `HubPluginManagerDialogTest` compares them.
+- **JGit can keep a file of a local folder remote open** after the repository is closed, and Windows then refuses to delete it.
+  Call `closePackFiles()` in a `finally` block of each new `GitVcsService` operation that contacts a remote.
 - **A `ComboBox` reports a selection made in code only once it has a skin.** In an FX test, put it in a scene and call
   `applyCss()` before relying on its `onAction`.
 - **Failing tests for a class that no longer exists** come from stale compiled files. Run
