@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import com.jvn.branding.SvgRasterizer;
 import com.jvn.core.math.Scalars;
@@ -20,6 +21,7 @@ import com.jvn.fx.RenderThreadGuard;
 import com.jvn.core.assets.AssetCatalog;
 import com.jvn.core.assets.BoundedImageCache;
 import com.jvn.fx.FxImageMemory;
+import com.jvn.fx.image.RecentMisses;
 import com.jvn.core.assets.AssetType;
 import com.jvn.core.diagnostics.WarnOnce;
 import com.jvn.core.localization.Localization;
@@ -90,6 +92,8 @@ public class MenuRenderer {
   private static final long IMAGE_CACHE_BUDGET_BYTES = 48L * 1024L * 1024L;
   private final BoundedImageCache<Image> imageCache =
       new BoundedImageCache<>(128, IMAGE_CACHE_BUDGET_BYTES, FxImageMemory::estimatedBytes);
+  private final RecentMisses missingImages = new RecentMisses();
+  private final SavePreviewImages savePreviews = new SavePreviewImages();
   private final Set<String> failedSvgIcons = new HashSet<>();
   private final FxTextMetrics textMetrics = new FxTextMetrics();
   private File projectRoot;
@@ -914,6 +918,7 @@ public class MenuRenderer {
     if (path == null || path.isBlank()) return null;
     Image cached = imageCache.get(path);
     if (cached != null) return cached;
+    if (missingImages.contains(path)) return null;
 
     List<String> candidates = new ArrayList<>();
     candidates.add(path);
@@ -927,6 +932,7 @@ public class MenuRenderer {
         return img;
       }
     }
+    missingImages.add(path);
     return null;
   }
 
@@ -1016,7 +1022,9 @@ public class MenuRenderer {
   /** Drops all loaded images, so that changed files are read again. */
   public void clearImageCache() {
     failedSvgIcons.clear();
+    missingImages.clear();
     imageCache.clear();
+    savePreviews.clear();
     dock.clear();
   }
 
@@ -1034,6 +1042,7 @@ public class MenuRenderer {
     disposed = true;
     dock.close();
     imageCache.clear();
+    savePreviews.clear();
     textMetrics.clear();
     dock.clear();
   }
@@ -2130,17 +2139,14 @@ public class MenuRenderer {
       MenuItemSpec spec = specs != null && i < specs.length ? specs[i] : scene.getMenuItemSpec(i);
       if (!isInlineSlotPreviewEnabled(spec, true)) continue;
       Rect itemRect = resolveItemRect(i, count, spec, specs, layout, areaX, areaWidth, h);
-      String previewPath = null;
+      Supplier<Image> preview;
       if (i == 0) {
-        previewPath = scene.getCurrentBackgroundPreviewPath();
+        preview = () -> loadImage(scene.getCurrentBackgroundPreviewPath());
       } else {
-        int saveIndex = i - 1;
-        if (saveIndex >= 0 && saveIndex < saves.size()) {
-          File thumb = new File(scene.getSaveDirectory(), saves.get(saveIndex) + ".png");
-          if (thumb.exists()) previewPath = thumb.getAbsolutePath();
-        }
+        String save = i <= saves.size() ? saves.get(i - 1) : null;
+        preview = () -> loadSavePreview(scene.getSaveDirectory(), save);
       }
-      drawInlineSlotPreview(itemRect, spec, previewPath, i == scene.getSelected(), i == 0 ? Localization.t("save.new") : Localization.t("load.no_preview"));
+      drawInlineSlotPreview(itemRect, spec, preview, i == scene.getSelected(), i == 0 ? Localization.t("save.new") : Localization.t("load.no_preview"), h);
     }
   }
 
@@ -2162,26 +2168,34 @@ public class MenuRenderer {
       MenuItemSpec spec = specs != null && i < specs.length ? specs[i] : scene.getMenuItemSpec(globalIndex);
       if (!isInlineSlotPreviewEnabled(spec, true)) continue;
       Rect itemRect = resolveItemRect(i, count, spec, specs, layout, areaX, areaWidth, h);
-      String previewPath = null;
-      if (globalIndex >= 0 && globalIndex < saves.size()) {
-        File thumb = new File(scene.getSaveDirectory(), saves.get(globalIndex) + ".png");
-        if (thumb.exists()) previewPath = thumb.getAbsolutePath();
-      }
-      drawInlineSlotPreview(itemRect, spec, previewPath, globalIndex == scene.getSelected(), Localization.t("load.no_preview"));
+      String save = globalIndex >= 0 && globalIndex < saves.size() ? saves.get(globalIndex) : null;
+      drawInlineSlotPreview(itemRect, spec, () -> loadSavePreview(scene.getSaveDirectory(), save),
+          globalIndex == scene.getSelected(), Localization.t("load.no_preview"), h);
     }
   }
 
-  private void drawInlineSlotPreview(Rect itemRect, MenuItemSpec itemSpec, String previewPath, boolean selected, String fallbackText) {
+  /** The picture of a save, or null if it has none. */
+  private Image loadSavePreview(String saveDirectory, String save) {
+    if (save == null) return null;
+    File file = new File(saveDirectory, save + ".png");
+    return file.exists() ? savePreviews.load(file) : null;
+  }
+
+  /** Draws the picture within a save slot. The picture is only loaded if the slot is on the canvas. */
+  private void drawInlineSlotPreview(Rect itemRect, MenuItemSpec itemSpec, Supplier<Image> preview, boolean selected,
+      String fallbackText, double canvasHeight) {
     if (itemRect == null) return;
     Rect previewRect = resolveInlineSlotPreviewRect(itemSpec, itemRect);
     if (previewRect.w() <= 1 || previewRect.h() <= 1) return;
+    // A layout without pages lists all saves, also those below the edge. The margin is for the border.
+    if (previewRect.y() - 2 > canvasHeight || previewRect.y() + previewRect.h() + 2 < 0) return;
     String fitMode = resolveSlotPreviewFitMode(itemSpec);
     boolean containFit = "contain".equals(fitMode) || "fit".equals(fitMode);
 
     gc.setFill(Color.rgb(6, 9, 14, 0.95));
     gc.fillRoundRect(previewRect.x(), previewRect.y(), previewRect.w(), previewRect.h(), 7, 7);
 
-    Image previewImage = loadImage(previewPath);
+    Image previewImage = preview.get();
     if (previewImage != null && !previewImage.isError()) {
       if (containFit) {
         drawImageContain(previewImage, previewRect);
@@ -2272,19 +2286,32 @@ public class MenuRenderer {
 
   private void drawPreviewResource(String path, double w, double h) {
     try {
-      var url = getClass().getClassLoader().getResource(path);
-      if (url == null) { drawPreviewPlaceholder(w, h); return; }
-      Image img = new Image(url.toExternalForm());
+      Image img = loadClasspathImage(path);
+      if (img == null) { drawPreviewPlaceholder(w, h); return; }
       drawPreviewImage(img, w, h);
     } catch (Exception e) {
       drawPreviewPlaceholder(w, h);
     }
   }
 
+  private Image loadClasspathImage(String path) {
+    String key = "classpath:" + path;
+    Image cached = imageCache.get(key);
+    if (cached != null) return cached;
+    if (missingImages.contains(key)) return null;
+    var url = getClass().getClassLoader().getResource(path);
+    if (url == null) {
+      missingImages.add(key);
+      return null;
+    }
+    Image image = new Image(url.toExternalForm());
+    imageCache.put(key, image);
+    return image;
+  }
+
   private void drawPreviewFile(File file, double w, double h) {
     try {
-      Image img = new Image(file.toURI().toString());
-      drawPreviewImage(img, w, h);
+      drawPreviewImage(savePreviews.loadSelected(file), w, h);
     } catch (Exception e) {
       drawPreviewPlaceholder(w, h);
     }
