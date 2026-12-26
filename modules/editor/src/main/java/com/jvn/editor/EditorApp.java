@@ -91,7 +91,6 @@ import com.jvn.editor.ui.RefreshIcon;
 import com.jvn.editor.ui.PuppeteerLauncherPanel;
 import com.jvn.editor.ui.RunConsoleView;
 import com.jvn.editor.ui.ScriptEditorLauncherView;
-import com.jvn.editor.ui.SettingsEditorView;
 import com.jvn.editor.ui.SidebarToolIcon;
 import com.jvn.editor.ui.StartupSplashOverlay;
 import com.jvn.editor.ui.ShutdownSplashOverlay;
@@ -231,8 +230,6 @@ public class EditorApp extends Application {
   private ImageTintToolView imageTintToolView;
   private LayoutStudioWindowManager layoutStudioWindowManager;
   private EditorSettingsView editorSettingsView;
-  private SettingsEditorView settingsEditor;
-  private com.jvn.editor.ui.MenuThemeEditorView menuThemeEditor;
   private TilemapEditorView mapEditorView;
   private PuppeteerLauncherPanel puppeteerLauncherPanel;
   private ScriptEditorLauncherView scriptEditorLauncherView;
@@ -587,8 +584,6 @@ public class EditorApp extends Application {
     if (timelineView != null) {
       timelineView.setProjectMap(root, resolveStoryMapFile(root, mf));
     }
-    if (settingsEditor != null) settingsEditor.setProjectRoot(root);
-    if (menuThemeEditor != null) menuThemeEditor.setProjectRoot(root);
     if (mapEditorView != null) mapEditorView.setProjectRoot(root);
     if (assetBrowserView != null) assetBrowserView.setProjectRoot(root);
     if (versionControlView != null) versionControlView.setProjectRoot(root);
