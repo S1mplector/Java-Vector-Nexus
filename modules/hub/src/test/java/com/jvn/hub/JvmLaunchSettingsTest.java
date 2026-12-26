@@ -103,4 +103,14 @@ class JvmLaunchSettingsTest {
         "--jvm-memory-settings"));
     assertFalse(JvnHub.hasArgument(new String[] {"--safe-mode"}, "--jvm-memory-settings"));
   }
+
+  @Test
+  void keepsArgumentsWithLettersOutsideEnglish(@TempDir Path temporaryDirectory) throws Exception {
+    Path file = temporaryDirectory.resolve("jvm.properties");
+    String arguments = "-Dsaves=C:/Usuarios/Peña/物語";
+
+    new JvmLaunchSettings(0, 0, JvmLaunchSettings.Collector.DEFAULT, false, false, false, arguments).save(file);
+
+    assertEquals(arguments, JvmLaunchSettings.load(file).extraJvmArgs());
+  }
 }

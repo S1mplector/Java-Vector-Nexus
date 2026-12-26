@@ -1,7 +1,7 @@
 package com.jvn.hub;
 
 import java.io.IOException;
-import java.io.InputStream;
+import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -99,7 +99,7 @@ final class JvmLaunchSettings {
     JvmLaunchSettings defaults = defaults();
     if (file == null || !Files.isRegularFile(file)) return defaults;
     Properties properties = new Properties();
-    try (InputStream input = Files.newInputStream(file)) {
+    try (Reader input = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
       properties.load(input);
     } catch (IOException | IllegalArgumentException ignored) {
       return defaults;
