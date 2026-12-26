@@ -1,0 +1,140 @@
+package com.jvn.hub;
+
+import java.util.Locale;
+import java.util.concurrent.TimeUnit;
+
+/** What an engine update did, and the text that tells the user about it. */
+final class EngineUpdateReport {
+  private EngineUpdateReport() {}
+
+  static boolean updateProperlyIntegrated(
+      int revisionExit,
+      int behindExit,
+      int behindCount,
+      boolean statusUnavailable,
+      boolean interruptedOperation,
+      String afterRevision
+  ) {
+    return revisionExit == 0
+        && behindExit == 0
+        && behindCount == 0
+        && !statusUnavailable
+        && !interruptedOperation
+        && afterRevision != null
+        && !afterRevision.isBlank()
+        && !"unknown".equalsIgnoreCase(afterRevision.trim());
+  }
+
+  static String formatUpdateIntegrationDetails(UpdateIntegrationResult result) {
+    UpdatePreflight postflight = result.postflight();
+    String revisionStatus = result.beforeRevision().equals(result.afterRevision())
+        ? "already current"
+        : result.beforeRevision() + " -> " + result.afterRevision();
+    String versionStatus = result.beforeVersion().equals(result.afterVersion())
+        ? result.afterVersion() + " (unchanged)"
+        : result.beforeVersion() + " -> " + result.afterVersion();
+    String worktreeStatus = postflight.statusUnavailable()
+        ? "unavailable: " + postflight.statusError()
+        : postflight.hasChanges()
+            ? postflight.allChanges().size() + " local change(s) present/preserved"
+            : "clean";
+    String integration = result.integrated() ? "verified" : "not verified";
+    String behind = result.behindCount() < 0 ? "unavailable" : Integer.toString(result.behindCount());
+    return "Integration status: " + integration
+        + "\nBranch: " + result.branch()
+        + "\nRevision: " + revisionStatus
+        + "\nEngine version: " + versionStatus
+        + "\nCommits pending from " + EngineCheckout.ENGINE_UPDATE_REMOTE_REF + ": " + behind
+        + "\nInterrupted Git operation: " + (postflight.hasInterruptedGitOperation() ? "detected" : "none")
+        + "\nWorktree after integration: " + worktreeStatus
+        + "\nElapsed: " + Math.max(0, result.elapsedMillis()) + " ms"
+        + "\n\nGit output:\n" + HubText.compactForDialog(result.gitOutput());
+  }
+
+  static String recoverySummary(UpdateRecoveryResult result) {
+    UpdatePreflight preflight = result != null ? result.preflight() : UpdatePreflight.empty();
+    if (preflight.isEmpty()) {
+      return "Safe Mode aborted any unfinished Git operation. Retry Update Engine when ready.";
+    }
+    if (preflight.statusUnavailable()) {
+      return "Safe Mode aborted the unfinished Git operation, but Git status could not be checked.";
+    }
+    if (preflight.hasInterruptedGitOperation()) {
+      return "Git still reports an interrupted operation after recovery.";
+    }
+    if (preflight.hasChanges()) {
+      return "Git is no longer mid-update. Local changes are still present; Safe Mode will use autostash when retrying.";
+    }
+    return "Git is no longer mid-update and the checkout is clean. Retry Update Engine when ready.";
+  }
+
+  static String friendlyUpdateFailureSummary(String output, UpdatePreflight preflight) {
+    if (preflight != null && preflight.hasInterruptedGitOperation()) {
+      return "Git stopped during an update and left an unfinished operation in the checkout.";
+    }
+    String text = output == null ? "" : output.toLowerCase(Locale.ROOT);
+    if (text.contains("conflict") || text.contains("resolve all conflicts")) {
+      return "Git hit a content conflict while applying the engine update.";
+    }
+    if (text.contains("would be overwritten")) {
+      return "Local files would be overwritten by the engine update.";
+    }
+    if (text.contains("no tracking information") || text.contains("no upstream")) {
+      return "This checkout does not have an upstream branch configured.";
+    }
+    if (text.contains("could not resolve host") || text.contains("failed to connect")
+        || text.contains("network is unreachable") || text.contains("timed out")) {
+      return "Git could not reach the remote repository. This is likely a network problem.";
+    }
+    if (text.contains("permission denied") || text.contains("authentication failed")
+        || text.contains("could not read from remote repository")) {
+      return "Git could not authenticate with the remote repository.";
+    }
+    if (text.contains("index.lock") || text.contains("another git process")) {
+      return "Another Git process or a stale Git lock is blocking the update.";
+    }
+    if (text.contains("not a git repository")) {
+      return "The Hub is not running from a valid Git checkout.";
+    }
+    return "Git returned a failure while updating the engine checkout.";
+  }
+
+  record UpdateAttempt(
+      String beforeRevision,
+      String branch,
+      String beforeVersion,
+      long startedNanos) {}
+
+  record UpdateIntegrationResult(
+      boolean integrated,
+      String beforeRevision,
+      String afterRevision,
+      String branch,
+      String beforeVersion,
+      String afterVersion,
+      int behindCount,
+      UpdatePreflight postflight,
+      long elapsedMillis,
+      String gitOutput) {
+
+    static UpdateIntegrationResult failed(UpdateAttempt attempt, String gitOutput, String failure) {
+      return new UpdateIntegrationResult(
+          false,
+          attempt.beforeRevision(),
+          "unknown",
+          attempt.branch(),
+          attempt.beforeVersion(),
+          attempt.beforeVersion(),
+          -1,
+          UpdatePreflight.unavailable(HubText.firstNonBlank(failure, "Integration verification failed.")),
+          TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - attempt.startedNanos()),
+          gitOutput);
+    }
+  }
+
+  record UpdateRecoveryResult(
+      boolean ok,
+      CommandResult abortResult,
+      UpdatePreflight preflight,
+      String sourceOutput) {}
+}

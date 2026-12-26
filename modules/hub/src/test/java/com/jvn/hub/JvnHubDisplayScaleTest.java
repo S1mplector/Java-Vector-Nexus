@@ -18,41 +18,41 @@ class JvnHubDisplayScaleTest {
 
   @Test
   void retinaLogicalResolutionDoesNotReceiveASecondScaleFactor() {
-    assertEquals(1.0, JvnHub.automaticScaleForDisplay(1470, 956, 72));
+    assertEquals(1.0, HubUiScale.automaticScaleForDisplay(1470, 956, 72));
   }
 
   @Test
   void highResolutionDisplayStillReceivesAReadableAutomaticScale() {
-    assertEquals(1.45, JvnHub.automaticScaleForDisplay(3840, 2160, 96));
+    assertEquals(1.45, HubUiScale.automaticScaleForDisplay(3840, 2160, 96));
   }
 
   @Test
   void compactAndDefaultPresetsResizeTheWholeHubFootprint() {
-    assertEquals(new Dimension(480, 488), JvnHub.hubSizeForScale(0.75));
-    assertEquals(new Dimension(640, 650), JvnHub.hubSizeForScale(1.0));
+    assertEquals(new Dimension(480, 488), HubUiScale.hubSizeForScale(0.75));
+    assertEquals(new Dimension(640, 650), HubUiScale.hubSizeForScale(1.0));
   }
 
   @Test
   void explicitScaleIsClampedToSupportedBounds() {
-    assertEquals(new Dimension(480, 488), JvnHub.hubSizeForScale(0.1));
-    assertEquals(new Dimension(1184, 1203), JvnHub.hubSizeForScale(3.0));
+    assertEquals(new Dimension(480, 488), HubUiScale.hubSizeForScale(0.1));
+    assertEquals(new Dimension(1184, 1203), HubUiScale.hubSizeForScale(3.0));
   }
 
   @Test
   void resizeOverlayReportsClampedPixelDimensions() {
-    assertEquals("1280 × 720 px", JvnHub.formatWindowPixels(1280, 720));
-    assertEquals("0 × 480 px", JvnHub.formatWindowPixels(-1, 480));
+    assertEquals("1280 × 720 px", ResizeOverlay.formatWindowPixels(1280, 720));
+    assertEquals("0 × 480 px", ResizeOverlay.formatWindowPixels(-1, 480));
   }
 
   @Test
   void customScaleAcceptsPercentFactorAndLocaleDecimalForms() {
-    assertEquals(1.25, JvnHub.parseCustomUiScale("125"));
-    assertEquals(1.25, JvnHub.parseCustomUiScale("125%"));
-    assertEquals(1.25, JvnHub.parseCustomUiScale("1.25"));
-    assertEquals(1.25, JvnHub.parseCustomUiScale("1,25"));
-    assertTrue(Double.isNaN(JvnHub.parseCustomUiScale("74%")));
-    assertTrue(Double.isNaN(JvnHub.parseCustomUiScale("200%")));
-    assertTrue(Double.isNaN(JvnHub.parseCustomUiScale("large")));
+    assertEquals(1.25, HubUiScale.parseCustomUiScale("125"));
+    assertEquals(1.25, HubUiScale.parseCustomUiScale("125%"));
+    assertEquals(1.25, HubUiScale.parseCustomUiScale("1.25"));
+    assertEquals(1.25, HubUiScale.parseCustomUiScale("1,25"));
+    assertTrue(Double.isNaN(HubUiScale.parseCustomUiScale("74%")));
+    assertTrue(Double.isNaN(HubUiScale.parseCustomUiScale("200%")));
+    assertTrue(Double.isNaN(HubUiScale.parseCustomUiScale("large")));
   }
 
   @Test
@@ -62,28 +62,28 @@ class JvnHubDisplayScaleTest {
     properties.setProperty("performance.chips.visible", "off");
     properties.setProperty("tooltips.enabled", "disabled");
 
-    assertTrue(JvnHub.booleanPreference(properties, "performance.graph.visible", false));
-    assertFalse(JvnHub.booleanPreference(properties, "performance.chips.visible", true));
-    assertFalse(JvnHub.booleanPreference(properties, "tooltips.enabled", true));
-    assertTrue(JvnHub.booleanPreference(properties, "missing", true));
+    assertTrue(HubUiState.booleanPreference(properties, "performance.graph.visible", false));
+    assertFalse(HubUiState.booleanPreference(properties, "performance.chips.visible", true));
+    assertFalse(HubUiState.booleanPreference(properties, "tooltips.enabled", true));
+    assertTrue(HubUiState.booleanPreference(properties, "missing", true));
   }
 
   @Test
   void tooltipVisibilityControlsTheSharedSwingManager() {
     boolean previous = ToolTipManager.sharedInstance().isEnabled();
     try {
-      JvnHub.configureToolTipManager(false);
+      HubMenus.configureToolTipManager(false);
       assertFalse(ToolTipManager.sharedInstance().isEnabled());
-      JvnHub.configureToolTipManager(true);
+      HubMenus.configureToolTipManager(true);
       assertTrue(ToolTipManager.sharedInstance().isEnabled());
     } finally {
-      JvnHub.configureToolTipManager(previous);
+      HubMenus.configureToolTipManager(previous);
     }
   }
 
   @Test
   void sourceBuildIndicatorUsesTheHubOrangeAccent() {
-    String label = JvnHub.formatVersionLabel("0.4.3");
+    String label = HubVersion.formatVersionLabel("0.4.3");
     if (label.startsWith("<html>")) {
       org.junit.jupiter.api.Assertions.assertTrue(label.contains("color:#ff9933"));
       org.junit.jupiter.api.Assertions.assertTrue(label.contains("Running from source"));

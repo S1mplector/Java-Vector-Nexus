@@ -29,13 +29,13 @@ class JvnHubUpdateLifecycleTest {
 
   @Test
   void integrationRequiresRevisionUpstreamAndCheckoutChecksToPass() {
-    assertTrue(JvnHub.updateProperlyIntegrated(0, 0, 0, false, false, "abc1234"));
+    assertTrue(EngineUpdateReport.updateProperlyIntegrated(0, 0, 0, false, false, "abc1234"));
 
-    assertFalse(JvnHub.updateProperlyIntegrated(1, 0, 0, false, false, "abc1234"));
-    assertFalse(JvnHub.updateProperlyIntegrated(0, 1, -1, false, false, "abc1234"));
-    assertFalse(JvnHub.updateProperlyIntegrated(0, 0, 2, false, false, "abc1234"));
-    assertFalse(JvnHub.updateProperlyIntegrated(0, 0, 0, true, false, "abc1234"));
-    assertFalse(JvnHub.updateProperlyIntegrated(0, 0, 0, false, true, "abc1234"));
-    assertFalse(JvnHub.updateProperlyIntegrated(0, 0, 0, false, false, "unknown"));
+    assertFalse(EngineUpdateReport.updateProperlyIntegrated(1, 0, 0, false, false, "abc1234"));
+    assertFalse(EngineUpdateReport.updateProperlyIntegrated(0, 1, -1, false, false, "abc1234"));
+    assertFalse(EngineUpdateReport.updateProperlyIntegrated(0, 0, 2, false, false, "abc1234"));
+    assertFalse(EngineUpdateReport.updateProperlyIntegrated(0, 0, 0, true, false, "abc1234"));
+    assertFalse(EngineUpdateReport.updateProperlyIntegrated(0, 0, 0, false, true, "abc1234"));
+    assertFalse(EngineUpdateReport.updateProperlyIntegrated(0, 0, 0, false, false, "unknown"));
   }
 }

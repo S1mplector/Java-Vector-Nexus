@@ -1,11 +1,16 @@
 package com.jvn.hub;
 
+import static com.jvn.hub.HubActivityWidgets.*;
+import static com.jvn.hub.HubButtons.*;
+import static com.jvn.hub.HubInputs.*;
+import static com.jvn.hub.HubMenus.*;
+import static com.jvn.hub.HubTheme.*;
+import static com.jvn.hub.HubUiScale.*;
+
 import com.jvn.artwork.CommandIcon;
 
 import com.jvn.performance.PerformanceChart;
 import com.jvn.performance.PerformanceChart.Metric;
-import java.awt.AlphaComposite;
-import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.CardLayout;
@@ -14,7 +19,6 @@ import java.awt.Dimension;
 import java.awt.Desktop;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.GraphicsConfiguration;
 import java.awt.GraphicsDevice;
@@ -24,12 +28,8 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Image;
-import java.awt.LayoutManager;
-import java.awt.LinearGradientPaint;
-import java.awt.RadialGradientPaint;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
-import java.awt.Shape;
 import java.awt.Toolkit;
 import java.awt.datatransfer.StringSelection;
 import java.awt.event.WindowAdapter;
@@ -37,15 +37,7 @@ import java.awt.event.WindowEvent;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.event.KeyEvent;
-import java.awt.font.GlyphVector;
-import java.awt.geom.AffineTransform;
-import java.awt.geom.Ellipse2D;
-import java.awt.geom.Path2D;
-import java.awt.geom.Point2D;
-import java.awt.geom.RoundRectangle2D;
-import java.awt.image.BufferedImage;
 import java.io.BufferedReader;
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -55,7 +47,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.security.CodeSource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -71,8 +62,6 @@ import javax.swing.AbstractButton;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.ButtonGroup;
-import javax.swing.ButtonModel;
-import javax.swing.DefaultListCellRenderer;
 import javax.swing.JCheckBox;
 import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JComboBox;
@@ -86,20 +75,14 @@ import javax.swing.JMenu;
 import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
 import javax.swing.JLabel;
-import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JRadioButtonMenuItem;
-import javax.swing.JScrollBar;
 import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
-import javax.swing.JToolTip;
-import javax.swing.JToggleButton;
-import javax.swing.JWindow;
 import javax.swing.JProgressBar;
-import javax.swing.KeyStroke;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
@@ -107,12 +90,7 @@ import javax.swing.SpinnerNumberModel;
 import javax.swing.ToolTipManager;
 import javax.swing.UIManager;
 import javax.swing.WindowConstants;
-import javax.swing.border.EmptyBorder;
 import javax.swing.plaf.basic.BasicCheckBoxUI;
-import javax.swing.plaf.basic.BasicComboBoxUI;
-import javax.swing.plaf.basic.BasicComboPopup;
-import javax.swing.plaf.basic.BasicSpinnerUI;
-import javax.swing.plaf.basic.BasicToggleButtonUI;
 
 /**
  * Standalone engine hub. a tiny Swing app that lets the user launch the editor,
@@ -131,84 +109,18 @@ public final class JvnHub {
   private static final String PACKAGED_GRADLE_CACHE_MARKER_FILE = ".jvn-packaged-gradle-cache.properties";
   private static final String PUBLIC_DOCUMENTATION_URL = "https://javavectornexus.com";
   private static final String SOURCE_REPOSITORY_URL = "https://github.com/S1mplector/Java-Vector-Nexus";
-  private static final String ENGINE_UPDATE_REMOTE = "origin";
-  private static final String ENGINE_UPDATE_BRANCH = "stable";
-  private static final String ENGINE_UPDATE_REMOTE_REF = ENGINE_UPDATE_REMOTE + "/" + ENGINE_UPDATE_BRANCH;
-  private static final String ENGINE_UPDATE_FETCH_REFSPEC =
-      "refs/heads/" + ENGINE_UPDATE_BRANCH + ":refs/remotes/" + ENGINE_UPDATE_REMOTE_REF;
-
-  // Graphite Aero palette shared by the Hub and its dialogs.
-  private static final Color BG             = Color.decode("#101010");
-  private static final Color BG_TOP         = Color.decode("#2a2a2a");
-  private static final Color BG_BOTTOM      = Color.decode("#1e1e1e");
-  static final Color PANEL_BG              = Color.decode("#212121");
-  static final Color PANEL_BG_TOP          = Color.decode("#3c3c3c");
-  private static final Color HOVER_BG       = Color.decode("#303030");
-  private static final Color PRESSED_BG     = Color.decode("#303030");
-  static final Color BORDER_NEUTRAL        = Color.decode("#5b5b5b");
-  static final Color SELECTION_BG          = Color.decode("#494949");
-  static final Color FOCUS_RING            = Color.decode("#b1b1b1");
-  static final Color TEXT_PRIMARY   = Color.decode("#f0f0f0");
-  private static final Color TEXT_MUTED     = Color.decode("#9a9a9a");
-  static final Color TEXT_SOFT      = Color.decode("#c5c5c5");
-  /** High-contrast neutral for emphasis (version tag, dates, running-task state). */
-  private static final Color ACCENT_NEUTRAL = Color.decode("#c2c2c2");
-  private static final Color ACCENT_GREEN   = Color.decode("#7ed39a");
-  private static final Color ACCENT_DEV     = Color.decode("#8cc5ff");
-  static final Color ACCENT_RENDER  = Color.decode("#c58cff");
-  private static final Color ACCENT_TOOLS   = Color.decode("#68c7d8");
-  static final Color ACCENT_SAFE    = Color.decode("#ffd166");
-  private static final Color ACCENT_ERROR   = Color.decode("#f38ba8");
-  private static final Color ACCENT_MAINTENANCE = Color.decode("#ff9933");
-  private static final Color LOG_TEXT       = Color.decode("#cfcfcf");
   private static final int PROCESS_OUTPUT_PREFIX_LIMIT = 8192;
-  private static final int PROCESS_OUTPUT_TAIL_LINES = 40;
-
-  /** Resolved at class-init time from a Gradle-generated resource. */
-  private static final String VERSION = readVersion();
-  private static final int BASE_HUB_WIDTH = 640;
-  private static final int BASE_HUB_HEIGHT = 650;
   private static final int MIN_HUB_HEIGHT = 540;
-  private static final double MIN_UI_SCALE = 0.75;
-  private static final double MAX_UI_SCALE = 1.85;
-  private static final String UI_SCALE_KEY = "ui.scale";
   private static final String PERFORMANCE_GRAPH_VISIBLE_KEY = "performance.graph.visible";
   private static final String PERFORMANCE_CHIPS_VISIBLE_KEY = "performance.chips.visible";
   private static final String TOOLTIPS_ENABLED_KEY = "tooltips.enabled";
   static {
-    // Display detection initializes AWT. Register the process identity first.
-    HubApplicationIcon.configureMacApplication();
-  }
-
-  private static final HubDisplayProfile DISPLAY_PROFILE = HubDisplayProfile.detect();
-  private static double activeUiScale = initialUiScale();
-
-  static int ui(int value) {
-    if (value == 0) return 0;
-    return Math.max(1, (int) Math.round(value * activeUiScale));
-  }
-
-  static float uiFont(float value) {
-    return (float) (value * activeUiScale);
-  }
-
-  private static float uiStroke(float value) {
-    return (float) Math.max(1.0, value * activeUiScale);
-  }
-
-  static Dimension uiDimension(int width, int height) {
-    return new Dimension(ui(width), ui(height));
-  }
-
-  static EmptyBorder uiPadding(int top, int left, int bottom, int right) {
-    return new EmptyBorder(ui(top), ui(left), ui(bottom), ui(right));
-  }
-
-  static CommandIcon uiIcon(CommandIcon.Kind kind, int size) {
-    return CommandIcon.of(kind, ui(size));
+    // Detects the display, which must happen before anything else in the Hub starts AWT.
+    HubUiScale.currentUiScale();
   }
 
   private final Path projectRoot;
+  private final EngineCheckout checkout;
   private final Path renderPipelinePreferencesFile;
   private final Path renderPipelineTuningFile;
   private final Path projectIconSettingsFile;
@@ -234,7 +146,7 @@ public final class JvnHub {
   private final List<AbstractButton> actionButtons = new ArrayList<>();
   private final AtomicReference<Process> runningProcess = new AtomicReference<>();
   private final AtomicReference<UpdateProgressDialog> updateProgressDialog = new AtomicReference<>();
-  private final AtomicReference<UpdateAttempt> activeUpdateAttempt = new AtomicReference<>();
+  private final AtomicReference<EngineUpdateReport.UpdateAttempt> activeUpdateAttempt = new AtomicReference<>();
   private final AtomicReference<HubPerformancePanel> performancePanel = new AtomicReference<>();
   private final RenderGraphCapture renderGraphCapture = new RenderGraphCapture();
   private final AtomicReference<JDialog> renderGraphViewer = new AtomicReference<>();
@@ -242,9 +154,9 @@ public final class JvnHub {
   private int lastKnownIncoming = -1;
   private int activeStepIndex = -1;
   private String activeStepLabel = "";
-  private boolean performanceGraphVisible = loadUiBoolean(PERFORMANCE_GRAPH_VISIBLE_KEY, true);
-  private boolean performanceChipsVisible = loadUiBoolean(PERFORMANCE_CHIPS_VISIBLE_KEY, true);
-  private boolean tooltipsEnabled = loadUiBoolean(TOOLTIPS_ENABLED_KEY, true);
+  private boolean performanceGraphVisible = HubUiState.loadUiBoolean(PERFORMANCE_GRAPH_VISIBLE_KEY, true);
+  private boolean performanceChipsVisible = HubUiState.loadUiBoolean(PERFORMANCE_CHIPS_VISIBLE_KEY, true);
+  private boolean tooltipsEnabled = HubUiState.loadUiBoolean(TOOLTIPS_ENABLED_KEY, true);
 
   /** Developer Mode exposes engineering-focused actions and launch flags. */
   private boolean developerModeEnabled = false;
@@ -288,6 +200,7 @@ public final class JvnHub {
 
   private JvnHub(Path projectRoot) {
     this.projectRoot = projectRoot;
+    this.checkout = new EngineCheckout(projectRoot);
     this.renderPipelinePreferencesFile = RenderPipelineSettings.defaultPreferencesFile();
     this.renderPipelineTuningFile = RenderPipelineSettings.defaultTuningFile();
     this.projectIconSettingsFile = ProjectIconThemeSettings.defaultFile();
@@ -434,192 +347,27 @@ public final class JvnHub {
     }
   }
 
-  private record HubDisplayProfile(
-      double uiScale,
-      int screenWidth,
-      int screenHeight,
-      int dpi,
-      double deviceScale,
-      boolean override) {
-
-    static HubDisplayProfile detect() {
-      double overrideScale = parseScaleOverride(System.getProperty("jvn.hub.uiScale"));
-      if (!Double.isFinite(overrideScale)) overrideScale = parseScaleOverride(System.getenv("JVN_HUB_UI_SCALE"));
-      if (Double.isFinite(overrideScale)) {
-        return new HubDisplayProfile(clampScale(overrideScale), 0, 0, 0, 1.0, true);
-      }
-
-      int screenWidth = 0;
-      int screenHeight = 0;
-      int dpi = 96;
-      double deviceScale = 1.0;
-      try {
-        GraphicsEnvironment environment = GraphicsEnvironment.getLocalGraphicsEnvironment();
-        GraphicsDevice device = environment.getDefaultScreenDevice();
-        GraphicsConfiguration configuration = device.getDefaultConfiguration();
-        Rectangle bounds = configuration.getBounds();
-        screenWidth = Math.max(0, bounds.width);
-        screenHeight = Math.max(0, bounds.height);
-        AffineTransform transform = configuration.getDefaultTransform();
-        deviceScale = Math.max(Math.abs(transform.getScaleX()), Math.abs(transform.getScaleY()));
-      } catch (Exception ignored) {
-        // Headless or unusual desktop environments fall back to a normal 1x hub.
-      }
-      try {
-        dpi = Toolkit.getDefaultToolkit().getScreenResolution();
-      } catch (Exception ignored) {
-        // Some containerized desktops do not expose DPI to AWT.
-      }
-
-      double scale = automaticScaleForDisplay(screenWidth, screenHeight, dpi);
-      return new HubDisplayProfile(scale, screenWidth, screenHeight, dpi, deviceScale, false);
-    }
-
-    private static double parseScaleOverride(String raw) {
-      if (raw == null || raw.isBlank()) return Double.NaN;
-      try {
-        double parsed = Double.parseDouble(raw.trim());
-        return Double.isFinite(parsed) && parsed > 0.0 ? parsed : Double.NaN;
-      } catch (NumberFormatException ignored) {
-        return Double.NaN;
-      }
-    }
-
-    private static double clampScale(double value) {
-      return Math.max(MIN_UI_SCALE, Math.min(MAX_UI_SCALE, value));
-    }
-  }
-
-  static double automaticScaleForDisplay(int screenWidth, int screenHeight, int dpi) {
-      int longSide = Math.max(screenWidth, screenHeight);
-      int shortSide = screenWidth > 0 && screenHeight > 0 ? Math.min(screenWidth, screenHeight) : 0;
-      double resolutionScale = 1.0;
-      if (longSide >= 3800 || shortSide >= 2100) {
-        resolutionScale = 1.45;
-      } else if (longSide >= 3200 || shortSide >= 1800) {
-        resolutionScale = 1.32;
-      } else if (longSide >= 2800 || shortSide >= 1600) {
-        resolutionScale = 1.20;
-      }
-
-      double dpiScale = 1.0;
-      if (dpi >= 216) {
-        dpiScale = 1.50;
-      } else if (dpi >= 168) {
-        dpiScale = 1.35;
-      } else if (dpi >= 132) {
-        dpiScale = 1.20;
-      }
-
-      // Swing already renders in logical coordinates on HiDPI displays. Applying the
-      // graphics transform again makes Retina windows roughly 1.5x too large.
-      double scale = Math.max(resolutionScale, dpiScale);
-      if (screenWidth > 0 && screenHeight > 0) {
-        double widthCap = (screenWidth * 0.82) / BASE_HUB_WIDTH;
-        double heightCap = (screenHeight * 0.82) / BASE_HUB_HEIGHT;
-        double screenCap = Math.max(1.0, Math.min(widthCap, heightCap));
-        scale = Math.min(scale, screenCap);
-      }
-      return HubDisplayProfile.clampScale(scale);
-  }
-
-  static double currentUiScale() {
-    return activeUiScale;
-  }
-
-  static Dimension hubSizeForScale(double scale) {
-    double bounded = HubDisplayProfile.clampScale(scale);
-    return new Dimension(
-        (int) Math.round(BASE_HUB_WIDTH * bounded),
-        (int) Math.round(BASE_HUB_HEIGHT * bounded));
-  }
-
-  private static String displayScaleSummary() {
-    return String.format(Locale.ROOT, "Hub UI scale %.2fx", activeUiScale);
-  }
-
-  private static String displayScaleDetails() {
-    if (DISPLAY_PROFILE.override()) {
-      return "Manual override from jvn.hub.uiScale or JVN_HUB_UI_SCALE.";
-    }
-    String screen = DISPLAY_PROFILE.screenWidth() > 0 && DISPLAY_PROFILE.screenHeight() > 0
-        ? DISPLAY_PROFILE.screenWidth() + "x" + DISPLAY_PROFILE.screenHeight()
-        : "unknown";
-    String dpi = DISPLAY_PROFILE.dpi() > 0 ? Integer.toString(DISPLAY_PROFILE.dpi()) : "unknown";
-    return "screen=" + screen
-        + "; dpi=" + dpi
-        + "; deviceScale=" + String.format(Locale.ROOT, "%.2f", DISPLAY_PROFILE.deviceScale());
-  }
-
-  private static double initialUiScale() {
-    if (DISPLAY_PROFILE.override()) return DISPLAY_PROFILE.uiScale();
-    Properties properties = loadUiState();
-    String value = properties.getProperty(UI_SCALE_KEY, "auto").trim();
-    if (value.equalsIgnoreCase("auto")) return DISPLAY_PROFILE.uiScale();
-    try {
-      return HubDisplayProfile.clampScale(Double.parseDouble(value));
-    } catch (NumberFormatException ignored) {
-      return DISPLAY_PROFILE.uiScale();
-    }
-  }
-
-  private static Path uiStateFile() {
-    return Paths.get(System.getProperty("user.home", "."), ".jvn", "hub-ui.properties");
-  }
-
-  private static boolean automaticUiScaleSelected() {
-    if (DISPLAY_PROFILE.override()) return false;
-    return loadUiState().getProperty(UI_SCALE_KEY, "auto").trim().equalsIgnoreCase("auto");
-  }
-
   private void saveUiScale(String value) {
-    Properties properties = loadUiState();
+    Properties properties = HubUiState.loadUiState();
     properties.setProperty(UI_SCALE_KEY, value);
     writeUiState(properties);
   }
 
-  private static boolean loadUiBoolean(String key, boolean fallback) {
-    return booleanPreference(loadUiState(), key, fallback);
-  }
-
-  static boolean booleanPreference(Properties properties, String key, boolean fallback) {
-    if (properties == null || key == null || key.isBlank()) return fallback;
-    String value = properties.getProperty(key);
-    if (value == null || value.isBlank()) return fallback;
-    return switch (value.trim().toLowerCase(Locale.ROOT)) {
-      case "true", "1", "yes", "on", "enabled" -> true;
-      case "false", "0", "no", "off", "disabled" -> false;
-      default -> fallback;
-    };
-  }
-
-  private static Properties loadUiState() {
-    Properties properties = new Properties();
-    Path file = uiStateFile();
-    if (!Files.isRegularFile(file)) return properties;
-    try (InputStream input = Files.newInputStream(file)) {
-      properties.load(input);
-    } catch (IOException | IllegalArgumentException ignored) {
-      // Invalid or unreadable preferences fall back to defaults without blocking Hub startup.
-    }
-    return properties;
-  }
-
   private void savePerformanceVisibility() {
-    Properties properties = loadUiState();
+    Properties properties = HubUiState.loadUiState();
     properties.setProperty(PERFORMANCE_GRAPH_VISIBLE_KEY, Boolean.toString(performanceGraphVisible));
     properties.setProperty(PERFORMANCE_CHIPS_VISIBLE_KEY, Boolean.toString(performanceChipsVisible));
     writeUiState(properties);
   }
 
   private void saveTooltipVisibility() {
-    Properties properties = loadUiState();
+    Properties properties = HubUiState.loadUiState();
     properties.setProperty(TOOLTIPS_ENABLED_KEY, Boolean.toString(tooltipsEnabled));
     writeUiState(properties);
   }
 
   private void writeUiState(Properties properties) {
-    Path file = uiStateFile();
+    Path file = HubUiState.uiStateFile();
     try {
       Files.createDirectories(file.getParent());
       try (var output = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
@@ -684,10 +432,6 @@ public final class JvnHub {
     });
   }
 
-  static String formatWindowPixels(int width, int height) {
-    return Math.max(0, width) + " × " + Math.max(0, height) + " px";
-  }
-
   private JMenuBar buildMenuBar() {
     JMenuBar bar = new JMenuBar() {
       @Override
@@ -703,11 +447,11 @@ public final class JvnHub {
     bar.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, BORDER_NEUTRAL));
 
     boolean busy = runningProcess.get() != null;
-    String branch = resolveBranch(projectRoot);
-    String version = displayVersionLabel(readDiskVersion());
+    String branch = EngineCheckout.resolveBranch(projectRoot);
+    String version = HubVersion.displayVersionLabel(readDiskVersion());
     String updateSummary = lastKnownIncoming > 0
         ? lastKnownIncoming + " incoming commit" + (lastKnownIncoming == 1 ? "" : "s")
-        : lastKnownIncoming == 0 ? "Up to date with " + ENGINE_UPDATE_REMOTE_REF : "Update status unavailable";
+        : lastKnownIncoming == 0 ? "Up to date with " + EngineCheckout.ENGINE_UPDATE_REMOTE_REF : "Update status unavailable";
 
     JMenu file = hubMenu("File", TEXT_SOFT, KeyEvent.VK_F);
     file.add(menuStatusCard("Engine workspace", compactMenuPath(projectRoot), TEXT_SOFT));
@@ -746,7 +490,7 @@ public final class JvnHub {
 
     JMenu engine = hubMenu("Engine", ACCENT_NEUTRAL, KeyEvent.VK_E);
     engine.add(menuStatusCard(version + " · " + branch,
-        isRunningFromSource() ? "Source checkout" : "Packaged engine workspace", ACCENT_NEUTRAL));
+        HubVersion.isRunningFromSource() ? "Source checkout" : "Packaged engine workspace", ACCENT_NEUTRAL));
     engine.addSeparator();
     engine.add(hubMenuItem(
         "Module Inventory",
@@ -899,7 +643,7 @@ public final class JvnHub {
     JMenu tools = hubMenu("Tools", ACCENT_TOOLS, KeyEvent.VK_T);
     tools.add(menuStatusCard(
         busy ? "Background task active" : "Tooling ready",
-        busy ? firstNonBlank(activeStepLabel, "Working") : "No background task is running",
+        busy ? HubText.firstNonBlank(activeStepLabel, "Working") : "No background task is running",
         ACCENT_TOOLS));
     tools.add(menuStatusCard(
         "Application JVM",
@@ -1228,7 +972,7 @@ public final class JvnHub {
 
   private void runGraphicsTool(String action) {
     String label = "probe".equals(action) ? "Check Actual Renderer" : "Render Benchmark";
-    if (isRunningFromSource() || !Files.isRegularFile(projectRoot.resolve(".jvn-desktop/editor.args"))) {
+    if (HubVersion.isRunningFromSource() || !Files.isRegularFile(projectRoot.resolve(".jvn-desktop/editor.args"))) {
       runGradle(":editor:" + action + "Graphics", label);
     } else {
       var command = installedAppCommand(action, label);
@@ -1964,7 +1708,7 @@ public final class JvnHub {
     try {
       ProjectIconThemeSettings.save(projectIconSettingsFile, options);
       projectIconOptions = options;
-      String label = firstNonBlank(changedSetting, "Project icon setting");
+      String label = HubText.firstNonBlank(changedSetting, "Project icon setting");
       appendLog("[hub] project icon theme updated: " + ProjectIconThemeSettings.summary(options) + ".");
       setStatus(label + " updated", ACCENT_GREEN);
       setActivity(
@@ -2116,22 +1860,6 @@ public final class JvnHub {
     dialog.setVisible(true);
   }
 
-  static double parseCustomUiScale(String rawValue) {
-    if (rawValue == null || rawValue.isBlank()) return Double.NaN;
-    String value = rawValue.trim().replace(" ", "");
-    boolean percent = value.endsWith("%");
-    if (percent) value = value.substring(0, value.length() - 1);
-    if (value.indexOf(',') >= 0 && value.indexOf('.') < 0) value = value.replace(',', '.');
-    try {
-      double parsed = Double.parseDouble(value);
-      if (!Double.isFinite(parsed)) return Double.NaN;
-      double scale = percent || parsed > MAX_UI_SCALE ? parsed / 100.0 : parsed;
-      return scale >= MIN_UI_SCALE && scale <= MAX_UI_SCALE ? scale : Double.NaN;
-    } catch (NumberFormatException ignored) {
-      return Double.NaN;
-    }
-  }
-
   private String performanceVisibilitySummary() {
     if (performanceGraphVisible && performanceChipsVisible) return "Graph and metric chips shown";
     if (performanceGraphVisible) return "Graph shown · metric chips hidden";
@@ -2165,10 +1893,6 @@ public final class JvnHub {
     refreshModeMenus();
   }
 
-  static void configureToolTipManager(boolean enabled) {
-    ToolTipManager.sharedInstance().setEnabled(enabled);
-  }
-
   private void applyUiScale(double requestedScale) {
     if (runningProcess.get() != null) {
       appendLog("[hub] UI scale cannot change while an action is running.");
@@ -2193,260 +1917,11 @@ public final class JvnHub {
     appendLog("[hub] UI scale changed to " + String.format(Locale.ROOT, "%.0f%%", newScale * 100.0) + ".");
   }
 
-  private static JMenu hubMenu(String text, Color accent) {
-    return hubMenu(text, accent, 0);
-  }
-
-  private static JMenu hubMenu(String text, Color accent, int mnemonic) {
-    Color tone = accent == null ? TEXT_PRIMARY : accent;
-    JMenu menu = new HelpMenu(text);
-    menu.setOpaque(true);
-    menu.setBackground(BG_TOP);
-    menu.setForeground(tone);
-    menu.setFont(menu.getFont().deriveFont(Font.PLAIN, uiFont(12f)));
-    if (mnemonic > 0) menu.setMnemonic(mnemonic);
-    menu.getPopupMenu().setOpaque(true);
-    menu.getPopupMenu().setBackground(PANEL_BG);
-    menu.getPopupMenu().setBorder(BorderFactory.createCompoundBorder(
-        BorderFactory.createMatteBorder(ui(2), ui(1), ui(1), ui(1), tone.darker()),
-        uiPadding(4, 3, 4, 3)));
-    menu.putClientProperty("jvn.menu.accent", tone);
-    return menu;
-  }
-
-  private static JMenuItem hubMenuItem(
-      String text,
-      String tooltip,
-      CommandIcon.Kind iconKind,
-      Color accent,
-      Runnable action) {
-    JMenuItem item = new HelpMenuItem(text);
-    styleMenuItem(item, accent);
-    if (tooltip != null && !tooltip.isBlank()) item.setToolTipText(tooltip);
-    if (iconKind != null) item.setIcon(uiIcon(iconKind, 15));
-    item.addActionListener(e -> action.run());
-    return item;
-  }
-
-  private static JCheckBoxMenuItem hubCheckMenuItem(
-      String text,
-      String tooltip,
-      Color accent,
-      boolean selected) {
-    JCheckBoxMenuItem item = new HelpCheckBoxMenuItem(text, selected);
-    styleMenuItem(item, accent);
-    if (tooltip != null && !tooltip.isBlank()) item.setToolTipText(tooltip);
-    return item;
-  }
-
-  private static void styleMenuItem(JMenuItem item, Color accent) {
-    item.setOpaque(true);
-    item.setBackground(PANEL_BG);
-    item.setForeground(TEXT_PRIMARY);
-    item.setFont(item.getFont().deriveFont(Font.PLAIN, uiFont(12f)));
-    item.setBorder(uiPadding(5, 8, 5, 10));
-    item.setBorderPainted(false);
-    item.putClientProperty("jvn.menu.accent", accent == null ? TEXT_SOFT : accent);
-  }
-
-  private static JComponent menuStatusCard(String titleText, String detailText, Color accent) {
-    Color tone = accent == null ? ACCENT_NEUTRAL : accent;
-    JPanel card = new JPanel(new BorderLayout(0, ui(2)));
-    card.setBackground(PRESSED_BG);
-    card.setBorder(BorderFactory.createCompoundBorder(
-        BorderFactory.createMatteBorder(0, ui(3), 0, 0, tone),
-        uiPadding(7, 10, 7, 10)));
-
-    JLabel title = new JLabel(firstNonBlank(titleText, "Status"));
-    title.setForeground(tone);
-    title.setFont(title.getFont().deriveFont(Font.BOLD, uiFont(11f)));
-    JLabel detail = new JLabel(firstNonBlank(detailText, "Ready"));
-    detail.setForeground(TEXT_MUTED);
-    detail.setFont(detail.getFont().deriveFont(Font.PLAIN, uiFont(9.5f)));
-    card.add(title, BorderLayout.NORTH);
-    card.add(detail, BorderLayout.CENTER);
-    card.setMaximumSize(new Dimension(Integer.MAX_VALUE, ui(48)));
-    card.setPreferredSize(uiDimension(310, 48));
-    return card;
-  }
-
-  private static JMenuItem withAccelerator(JMenuItem item, int keyCode, int modifiers) {
-    if (item != null) item.setAccelerator(KeyStroke.getKeyStroke(keyCode, modifiers));
-    return item;
-  }
-
-  private static int menuShortcutMask() {
-    try {
-      return Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
-    } catch (java.awt.HeadlessException ignored) {
-      return java.awt.event.InputEvent.CTRL_DOWN_MASK;
-    }
-  }
-
   private static String compactMenuPath(Path path) {
     if (path == null) return "Path unavailable";
     String text = path.toAbsolutePath().normalize().toString();
     int max = 54;
     return text.length() <= max ? text : "…" + text.substring(text.length() - max + 1);
-  }
-
-  private static Dimension contextHelpPreferredSize(JMenuItem item, Dimension base) {
-    if (!hasContextHelp(item)) return base;
-    return new Dimension(base.width + ui(24), base.height);
-  }
-
-  private static void paintContextHelpIndicator(JMenuItem item, Graphics graphics) {
-    if (!hasContextHelp(item)) return;
-    Icon icon = uiIcon(CommandIcon.Kind.HELP, 16);
-    int trailing = ui(7);
-    if (item instanceof JMenu) trailing += ui(13);
-    KeyStroke accelerator = item.getAccelerator();
-    if (accelerator != null) {
-      String modifier = java.awt.event.InputEvent.getModifiersExText(accelerator.getModifiers());
-      String key = KeyEvent.getKeyText(accelerator.getKeyCode());
-      String label = modifier.isBlank() ? key : modifier + "+" + key;
-      trailing += item.getFontMetrics(item.getFont()).stringWidth(label) + ui(12);
-    }
-    int x = Math.max(ui(4), item.getWidth() - trailing - icon.getIconWidth());
-    int y = Math.max(0, (item.getHeight() - icon.getIconHeight()) / 2);
-    if (item.getModel().isArmed()) {
-      Graphics2D glow = (Graphics2D) graphics.create();
-      glow.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-      Color tone = item.getClientProperty("jvn.menu.accent") instanceof Color accent
-          ? accent : Color.decode("#a9e5fb");
-      glow.setColor(alpha(tone, 0.24f));
-      glow.fillOval(x - ui(2), y - ui(2), icon.getIconWidth() + ui(4), icon.getIconHeight() + ui(4));
-      glow.dispose();
-    }
-    icon.paintIcon(item, graphics, x, y);
-  }
-
-  static boolean hasContextHelp(JMenuItem item) {
-    return ToolTipManager.sharedInstance().isEnabled()
-        && item != null
-        && item.getToolTipText() != null
-        && !item.getToolTipText().isBlank();
-  }
-
-  private static JToolTip hubToolTip(JComponent owner) {
-    return new HubToolTip(owner);
-  }
-
-  private static final class HelpMenu extends JMenu {
-    HelpMenu(String text) {
-      super(text);
-    }
-
-    @Override public Dimension getPreferredSize() {
-      return contextHelpPreferredSize(this, super.getPreferredSize());
-    }
-
-    @Override protected void paintComponent(Graphics graphics) {
-      super.paintComponent(graphics);
-      paintContextHelpIndicator(this, graphics);
-    }
-
-    @Override public JToolTip createToolTip() {
-      return hubToolTip(this);
-    }
-  }
-
-  private static final class HelpMenuItem extends JMenuItem {
-    HelpMenuItem(String text) {
-      super(text);
-    }
-
-    @Override public Dimension getPreferredSize() {
-      return contextHelpPreferredSize(this, super.getPreferredSize());
-    }
-
-    @Override protected void paintComponent(Graphics graphics) {
-      super.paintComponent(graphics);
-      paintContextHelpIndicator(this, graphics);
-    }
-
-    @Override public JToolTip createToolTip() {
-      return hubToolTip(this);
-    }
-  }
-
-  private static final class HelpCheckBoxMenuItem extends JCheckBoxMenuItem {
-    HelpCheckBoxMenuItem(String text, boolean selected) {
-      super(text, selected);
-    }
-
-    @Override public Dimension getPreferredSize() {
-      return contextHelpPreferredSize(this, super.getPreferredSize());
-    }
-
-    @Override protected void paintComponent(Graphics graphics) {
-      super.paintComponent(graphics);
-      paintContextHelpIndicator(this, graphics);
-    }
-
-    @Override public JToolTip createToolTip() {
-      return hubToolTip(this);
-    }
-  }
-
-  private static final class HelpRadioButtonMenuItem extends JRadioButtonMenuItem {
-    HelpRadioButtonMenuItem(String text, boolean selected) {
-      super(text, selected);
-    }
-
-    @Override public Dimension getPreferredSize() {
-      return contextHelpPreferredSize(this, super.getPreferredSize());
-    }
-
-    @Override protected void paintComponent(Graphics graphics) {
-      super.paintComponent(graphics);
-      paintContextHelpIndicator(this, graphics);
-    }
-
-    @Override public JToolTip createToolTip() {
-      return hubToolTip(this);
-    }
-  }
-
-  private static final class HelpCheckBox extends JCheckBox {
-    HelpCheckBox(String text, boolean selected) {
-      super(text, selected);
-    }
-
-    @Override public JToolTip createToolTip() {
-      return hubToolTip(this);
-    }
-  }
-
-  private static final class HelpTextField extends JTextField {
-    HelpTextField(String text) {
-      super(text);
-    }
-
-    @Override public JToolTip createToolTip() {
-      return hubToolTip(this);
-    }
-  }
-
-  private static final class HubToolTip extends JToolTip {
-    private final Icon helpIcon = uiIcon(CommandIcon.Kind.HELP, 18);
-
-    HubToolTip(JComponent owner) {
-      setComponent(owner);
-      setOpaque(true);
-      setBackground(BG);
-      setForeground(TEXT_SOFT);
-      setFont(getFont().deriveFont(Font.PLAIN, uiFont(11f)));
-      setBorder(BorderFactory.createCompoundBorder(
-          BorderFactory.createLineBorder(Color.decode("#345d78")),
-          uiPadding(6, 31, 6, 10)));
-    }
-
-    @Override protected void paintComponent(Graphics graphics) {
-      super.paintComponent(graphics);
-      int y = Math.max(0, (getHeight() - helpIcon.getIconHeight()) / 2);
-      helpIcon.paintIcon(this, graphics, ui(7), y);
-    }
   }
 
   private JPanel buildHeader() {
@@ -2464,7 +1939,7 @@ public final class JvnHub {
     title.setForeground(TEXT_PRIMARY);
     title.setFont(title.getFont().deriveFont(Font.BOLD, uiFont(16f)));
 
-    versionLabel.setText(formatVersionLabel(readDiskVersion()));
+    versionLabel.setText(HubVersion.formatVersionLabel(readDiskVersion()));
     versionLabel.setForeground(ACCENT_NEUTRAL);
     versionLabel.setFont(versionLabel.getFont().deriveFont(Font.BOLD, uiFont(10f)));
 
@@ -2540,7 +2015,7 @@ public final class JvnHub {
 
     updateEngineButton = new UpdateEngineButton("Update Engine",
         uiIcon(CommandIcon.Kind.UPDATE, 26));
-    updateEngineButton.setToolTipText("git pull --rebase " + ENGINE_UPDATE_REMOTE + " " + ENGINE_UPDATE_BRANCH);
+    updateEngineButton.setToolTipText("git pull --rebase " + EngineCheckout.ENGINE_UPDATE_REMOTE + " " + EngineCheckout.ENGINE_UPDATE_BRANCH);
     updateEngineButton.addActionListener(e -> updateEngine());
     actionButtons.add(updateEngineButton);
     rebuildActionGrid();
@@ -2618,16 +2093,6 @@ public final class JvnHub {
     return activityPanel;
   }
 
-  static void styleScrollBar(JScrollBar bar) {
-    if (bar == null) return;
-    bar.setUI(new HubAeroControls.ScrollBarUi(ui(17)));
-    bar.setOpaque(true);
-    bar.setBackground(BG);
-    bar.setBorder(BorderFactory.createEmptyBorder());
-    bar.setPreferredSize(uiDimension(17, 17));
-    bar.setUnitIncrement(ui(16));
-  }
-
   private JPanel buildFooter() {
     JPanel footer = new GradientPanel(new GridBagLayout(), PANEL_BG_TOP, BG_TOP);
     footer.setBorder(BorderFactory.createCompoundBorder(
@@ -2637,7 +2102,7 @@ public final class JvnHub {
     statusLabel.setForeground(TEXT_SOFT);
     statusLabel.setFont(statusLabel.getFont().deriveFont(Font.BOLD, uiFont(11f)));
 
-    footerBranchLabel.setText(resolveBranch(projectRoot));
+    footerBranchLabel.setText(EngineCheckout.resolveBranch(projectRoot));
     footerBranchLabel.setForeground(TEXT_SOFT);
     footerBranchLabel.setFont(footerBranchLabel.getFont().deriveFont(Font.BOLD, uiFont(11f)));
 
@@ -2650,7 +2115,7 @@ public final class JvnHub {
     footerModeLabel.setFont(footerModeLabel.getFont().deriveFont(Font.BOLD, uiFont(11f)));
 
     JLabel javaLabel = footerLabel("Java " + javaFeatureVersion(), TEXT_SOFT);
-    JLabel version = footerLabel(VERSION, TEXT_SOFT);
+    JLabel version = footerLabel(HubVersion.VERSION, TEXT_SOFT);
 
     FlatButton cancel = new FlatButton("Cancel",
         uiIcon(CommandIcon.Kind.CANCEL, 18), ACCENT_ERROR);
@@ -2737,7 +2202,7 @@ public final class JvnHub {
         uiPadding(4, 3, 4, 3)));
     menu.add(menuStatusCard(
         busy ? "Background task active" : "Engine Hub ready",
-        busy ? firstNonBlank(activeStepLabel, "Working") : compactMenuPath(projectRoot),
+        busy ? HubText.firstNonBlank(activeStepLabel, "Working") : compactMenuPath(projectRoot),
         ACCENT_TOOLS));
     menu.addSeparator();
     menu.add(popupItem(
@@ -2852,7 +2317,7 @@ public final class JvnHub {
   }
 
   private void copyCurrentBranch() {
-    String branch = resolveBranch(projectRoot);
+    String branch = EngineCheckout.resolveBranch(projectRoot);
     Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(branch), null);
     setStatus("Copied branch " + branch, ACCENT_NEUTRAL);
   }
@@ -2912,50 +2377,6 @@ public final class JvnHub {
     int dash = version.indexOf('-');
     int end = dot > 0 ? dot : (dash > 0 ? dash : version.length());
     return version.substring(0, end);
-  }
-
-  private static String resolveBranch(Path projectRoot) {
-    Path dir = projectRoot == null ? null : projectRoot.toAbsolutePath().normalize();
-    for (int i = 0; i < 8 && dir != null; i++, dir = dir.getParent()) {
-      Optional<Path> gitDirOpt = resolveGitDir(dir.resolve(".git"));
-      if (gitDirOpt.isEmpty()) continue;
-      Path gitDir = gitDirOpt.get();
-      Path head = gitDir.resolve("HEAD");
-      if (!Files.isRegularFile(head)) continue;
-      try {
-        String value = Files.readString(head).trim();
-        if (value.startsWith("ref:")) {
-          String ref = value.substring(4).trim();
-          int slash = ref.lastIndexOf('/');
-          return slash >= 0 ? ref.substring(slash + 1) : ref;
-        }
-        return value.length() > 7 ? value.substring(0, 7).toLowerCase(Locale.ROOT) : value;
-      } catch (IOException ignored) {
-        return "No branch";
-      }
-    }
-    return "No branch";
-  }
-
-  private static Optional<Path> resolveGitDir(Path gitPath) {
-    try {
-      if (gitPath == null) return Optional.empty();
-      if (Files.isDirectory(gitPath)) return Optional.of(gitPath);
-      if (Files.isRegularFile(gitPath)) {
-        String text = Files.readString(gitPath).trim();
-        if (text.startsWith("gitdir:")) {
-          Path target = Paths.get(text.substring("gitdir:".length()).trim());
-          Path parent = gitPath.getParent();
-          if (parent == null) return Optional.empty();
-          return Optional.of(target.isAbsolute()
-              ? target.normalize()
-              : parent.resolve(target).normalize());
-        }
-      }
-    } catch (IOException ignored) {
-      return Optional.empty();
-    }
-    return Optional.empty();
   }
 
   private void setSafeModeEnabled(boolean enabled) {
@@ -3021,7 +2442,7 @@ public final class JvnHub {
     try {
       RenderPipelineSettings.saveOptions(renderPipelineTuningFile, options);
       renderPipelineOptions = options;
-      String label = firstNonBlank(changedSetting, "Rendering option");
+      String label = HubText.firstNonBlank(changedSetting, "Rendering option");
       appendLog("[hub] render tuning updated: " + label + ".");
       setStatus(label + " updated", ACCENT_RENDER);
       setActivity(
@@ -3175,8 +2596,8 @@ public final class JvnHub {
         CheckStatus.INFO,
         "Desktop graphics session",
         renderSessionSummary(),
-        "OS=" + firstNonBlank(System.getProperty("os.name"), "unknown")
-            + "; arch=" + firstNonBlank(System.getProperty("os.arch"), "unknown")));
+        "OS=" + HubText.firstNonBlank(System.getProperty("os.name"), "unknown")
+            + "; arch=" + HubText.firstNonBlank(System.getProperty("os.arch"), "unknown")));
 
     String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
     if (os.contains("linux")) {
@@ -3231,7 +2652,7 @@ public final class JvnHub {
       return new HealthCheck(
           capabilities.isAccelerated() ? CheckStatus.PASS : CheckStatus.INFO,
           "Hub display device",
-          firstNonBlank(device.getIDstring(), "Default display"),
+          HubText.firstNonBlank(device.getIDstring(), "Default display"),
           bounds.width + "x" + bounds.height
               + "; color depth=" + configuration.getColorModel().getPixelSize()
               + " bit; AWT accelerated images=" + capabilities.isAccelerated()
@@ -3247,67 +2668,67 @@ public final class JvnHub {
 
   private String renderSessionSummary() {
     String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
-    if (!os.contains("linux")) return firstNonBlank(System.getProperty("os.name"), "Desktop session");
-    String session = firstNonBlank(System.getenv("XDG_SESSION_TYPE"), "unknown");
-    String wayland = firstNonBlank(System.getenv("WAYLAND_DISPLAY"), "not set");
-    String x11 = firstNonBlank(System.getenv("DISPLAY"), "not set");
+    if (!os.contains("linux")) return HubText.firstNonBlank(System.getProperty("os.name"), "Desktop session");
+    String session = HubText.firstNonBlank(System.getenv("XDG_SESSION_TYPE"), "unknown");
+    String wayland = HubText.firstNonBlank(System.getenv("WAYLAND_DISPLAY"), "not set");
+    String x11 = HubText.firstNonBlank(System.getenv("DISPLAY"), "not set");
     return session + " · WAYLAND_DISPLAY=" + wayland + " · DISPLAY=" + x11;
   }
 
   private HealthCheck linuxOpenGlCheck() {
-    if (!commandExists("glxinfo")) {
+    if (!HubCommands.commandExists("glxinfo")) {
       return new HealthCheck(
           CheckStatus.INFO,
           "Linux OpenGL probe",
           "glxinfo is not installed; the launcher's automatic fallback remains available.",
           "Install mesa-utils to include the active OpenGL vendor and renderer in this report.");
     }
-    if (firstNonBlank(System.getenv("DISPLAY"), "").isBlank()) {
+    if (HubText.firstNonBlank(System.getenv("DISPLAY"), "").isBlank()) {
       return new HealthCheck(
           CheckStatus.INFO,
           "Linux OpenGL probe",
           "No X11 DISPLAY is available for glxinfo.",
           "A native Wayland session may still provide a working JavaFX hardware pipeline.");
     }
-    CommandResult result = runLocalCommand(List.of("glxinfo", "-B"), 6);
-    if (result.exitCode != 0) {
-      CommandResult mesa = commandExists("env")
-          ? runLocalCommand(
+    CommandResult result = HubCommands.runLocalCommand(projectRoot, List.of("glxinfo", "-B"), 6);
+    if (result.exitCode() != 0) {
+      CommandResult mesa = HubCommands.commandExists("env")
+          ? HubCommands.runLocalCommand(projectRoot, 
               List.of("env", "__GLX_VENDOR_LIBRARY_NAME=mesa", "glxinfo", "-B"),
               6)
           : new CommandResult(-1, "env command not found");
-      if (mesa.exitCode == 0) {
+      if (mesa.exitCode() == 0) {
         return new HealthCheck(
             CheckStatus.PASS,
             "Linux OpenGL recovery",
             "Default GLX failed, but the Mesa GPU provider is available.",
             "Mesa can be selected by the managed GLX recovery option.\n"
-                + summarizeOpenGlProbe(mesa.output));
+                + summarizeOpenGlProbe(mesa.output()));
       }
       return new HealthCheck(
           CheckStatus.WARN,
           "Linux OpenGL probe",
           "Neither the default nor Mesa GLX provider initialized.",
-          "Default: " + compactMessage(result.output)
-              + "\nMesa: " + compactMessage(mesa.output));
+          "Default: " + HubText.compactMessage(result.output())
+              + "\nMesa: " + HubText.compactMessage(mesa.output()));
     }
     return new HealthCheck(
         CheckStatus.PASS,
         "Linux OpenGL probe",
         "Direct OpenGL initialization succeeded.",
-        summarizeOpenGlProbe(result.output));
+        summarizeOpenGlProbe(result.output()));
   }
 
   private HealthCheck linuxDiscreteGpuLaunchCheck() {
     Path launcher = projectRoot.resolve("scripts").resolve("launch-app.sh");
-    if (!Files.isExecutable(launcher) || !commandExists("env")) {
+    if (!Files.isExecutable(launcher) || !HubCommands.commandExists("env")) {
       return new HealthCheck(
           CheckStatus.INFO,
           "Linux discrete-GPU launch probe",
           "The managed launch probe is unavailable.",
           "Expected executable: " + launcher.toAbsolutePath());
     }
-    CommandResult result = runLocalCommand(
+    CommandResult result = HubCommands.runLocalCommand(projectRoot, 
         List.of(
             "env",
             RenderPipelineSettings.GRAPHICS_MODE_ENVIRONMENT + "=hardware",
@@ -3315,13 +2736,13 @@ public final class JvnHub {
             "runtime",
             "--gpu-info"),
         8);
-    String detail = result.output == null ? "" : result.output.trim();
-    if (result.exitCode != 0) {
+    String detail = result.output() == null ? "" : result.output().trim();
+    if (result.exitCode() != 0) {
       return new HealthCheck(
           CheckStatus.WARN,
           "Linux discrete-GPU launch probe",
           "The GPU preference probe did not complete.",
-          detail.isBlank() ? "Exit code " + result.exitCode : detail);
+          detail.isBlank() ? "Exit code " + result.exitCode() : detail);
     }
     boolean rendererReported = detail.toLowerCase(Locale.ROOT).contains("renderer=");
     return new HealthCheck(
@@ -3368,9 +2789,9 @@ public final class JvnHub {
         "Linux GLX recovery: " + tuning.linuxGlxRecovery(),
         "Scope: editor, previews, launcher, and game runtime",
         "Desktop session: " + renderSessionSummary(),
-        "OS: " + firstNonBlank(System.getProperty("os.name"), "unknown")
-            + " " + firstNonBlank(System.getProperty("os.arch"), "unknown"),
-        "Java: " + firstNonBlank(System.getProperty("java.version"), "unknown"),
+        "OS: " + HubText.firstNonBlank(System.getProperty("os.name"), "unknown")
+            + " " + HubText.firstNonBlank(System.getProperty("os.arch"), "unknown"),
+        "Java: " + HubText.firstNonBlank(System.getProperty("java.version"), "unknown"),
         "Profile preferences: " + renderPipelinePreferencesFile.toAbsolutePath(),
         "Tuning preferences: " + renderPipelineTuningFile.toAbsolutePath(),
         "Applies on next process launch: yes");
@@ -3880,42 +3301,6 @@ public final class JvnHub {
     return row;
   }
 
-  static <T> void styleHubComboBox(JComboBox<T> combo, Dimension preferredSize) {
-    combo.setRenderer(new HubComboBoxRenderer());
-    combo.setUI(new HubComboBoxUI());
-    combo.setOpaque(true);
-    combo.setBackground(BG);
-    combo.setForeground(TEXT_PRIMARY);
-    combo.setBorder(BorderFactory.createLineBorder(BORDER_NEUTRAL));
-    combo.setFont(combo.getFont().deriveFont(Font.PLAIN, uiFont(12f)));
-    combo.setPreferredSize(preferredSize);
-  }
-
-  static void styleHubSpinner(JSpinner spinner, Dimension preferredSize) {
-    spinner.setUI(new HubSpinnerUI());
-    spinner.setOpaque(true);
-    spinner.setBackground(BG);
-    spinner.setForeground(TEXT_PRIMARY);
-    spinner.setBorder(BorderFactory.createLineBorder(BORDER_NEUTRAL));
-    spinner.setPreferredSize(preferredSize);
-    if (spinner.getEditor() instanceof JSpinner.DefaultEditor defaultEditor) {
-      JTextField field = defaultEditor.getTextField();
-      defaultEditor.setOpaque(true);
-      defaultEditor.setBackground(BG);
-      defaultEditor.setBorder(null);
-      field.setOpaque(true);
-      field.setBackground(BG);
-      field.setForeground(TEXT_PRIMARY);
-      field.setCaretColor(TEXT_PRIMARY);
-      field.setSelectionColor(HOVER_BG);
-      field.setSelectedTextColor(TEXT_PRIMARY);
-      field.setDisabledTextColor(TEXT_MUTED);
-      field.setHorizontalAlignment(SwingConstants.RIGHT);
-      field.setBorder(uiPadding(0, 8, 0, 8));
-      field.setFont(field.getFont().deriveFont(Font.PLAIN, uiFont(12f)));
-    }
-  }
-
   private boolean writeJvmLaunchArguments(JvmLaunchSettings settings, boolean persistSettings) {
     try {
       if (persistSettings) settings.save(jvmLaunchSettingsFile);
@@ -3927,7 +3312,7 @@ public final class JvnHub {
       if (frame.isShowing()) {
         javax.swing.JOptionPane.showMessageDialog(
             frame,
-            "Could not save JVM launch settings:\n" + exceptionMessage(error),
+            "Could not save JVM launch settings:\n" + HubText.exceptionMessage(error),
             "JVM Settings Error",
             javax.swing.JOptionPane.ERROR_MESSAGE);
       }
@@ -4063,22 +3448,22 @@ public final class JvnHub {
   }
 
   private void showEngineConfiguration() {
-    String buildDir = firstNonBlank(readGradleProperty("jvnBuildDir"), "build/ (workspace default)");
+    String buildDir = HubText.firstNonBlank(readGradleProperty("jvnBuildDir"), "build/ (workspace default)");
     List<HealthCheck> report = List.of(
         new HealthCheck(
             CheckStatus.INFO,
             "Engine version",
-            displayVersionLabel(readDiskVersion()),
+            HubVersion.displayVersionLabel(readDiskVersion()),
             "Configured by jvnVersion."),
         new HealthCheck(
             CheckStatus.INFO,
             "Java toolchain",
-            "Java " + firstNonBlank(readGradleProperty("javaVersion"), "not configured"),
-            "Running Hub JVM: " + firstNonBlank(System.getProperty("java.version"), "unknown")),
+            "Java " + HubText.firstNonBlank(readGradleProperty("javaVersion"), "not configured"),
+            "Running Hub JVM: " + HubText.firstNonBlank(System.getProperty("java.version"), "unknown")),
         new HealthCheck(
             CheckStatus.INFO,
             "JavaFX",
-            firstNonBlank(readGradleProperty("jvnJavaFxVersion"), "not configured"),
+            HubText.firstNonBlank(readGradleProperty("jvnJavaFxVersion"), "not configured"),
             "Shared JavaFX dependency version."),
         new HealthCheck(
             CheckStatus.INFO,
@@ -4101,11 +3486,11 @@ public final class JvnHub {
     showReportDialog(
         "Engine Configuration",
         report,
-        displayVersionLabel(readDiskVersion()) + " build environment");
+        HubVersion.displayVersionLabel(readDiskVersion()) + " build environment");
   }
 
   private static String enabledLabel(String value) {
-    return Boolean.parseBoolean(firstNonBlank(value, "false")) ? "enabled" : "disabled";
+    return Boolean.parseBoolean(HubText.firstNonBlank(value, "false")) ? "enabled" : "disabled";
   }
 
   private void openEngineConfiguration() {
@@ -4135,16 +3520,16 @@ public final class JvnHub {
 
   private void copyEngineEnvironmentSummary() {
     String summary = String.join("\n",
-        "JVN " + displayVersionLabel(readDiskVersion()),
-        "Mode: " + (isRunningFromSource() ? "source" : "packaged"),
-        "Revision: " + readGitValue(List.of("git", "rev-parse", "--short", "HEAD"), "unknown"),
-        "Branch: " + resolveBranch(projectRoot),
+        "JVN " + HubVersion.displayVersionLabel(readDiskVersion()),
+        "Mode: " + (HubVersion.isRunningFromSource() ? "source" : "packaged"),
+        "Revision: " + checkout.readGitValue(List.of("git", "rev-parse", "--short", "HEAD"), "unknown"),
+        "Branch: " + EngineCheckout.resolveBranch(projectRoot),
         "Modules: " + discoverEngineModules(projectRoot).size(),
-        "Java: " + firstNonBlank(System.getProperty("java.version"), "unknown")
-            + " (toolchain " + firstNonBlank(readGradleProperty("javaVersion"), "unknown") + ")",
-        "JavaFX: " + firstNonBlank(readGradleProperty("jvnJavaFxVersion"), "unknown"),
-        "OS: " + firstNonBlank(System.getProperty("os.name"), "unknown")
-            + " " + firstNonBlank(System.getProperty("os.arch"), "unknown"),
+        "Java: " + HubText.firstNonBlank(System.getProperty("java.version"), "unknown")
+            + " (toolchain " + HubText.firstNonBlank(readGradleProperty("javaVersion"), "unknown") + ")",
+        "JavaFX: " + HubText.firstNonBlank(readGradleProperty("jvnJavaFxVersion"), "unknown"),
+        "OS: " + HubText.firstNonBlank(System.getProperty("os.name"), "unknown")
+            + " " + HubText.firstNonBlank(System.getProperty("os.arch"), "unknown"),
         "Engine root: " + projectRoot.toAbsolutePath());
     Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(summary), null);
     setStatus("Copied engine environment summary", ACCENT_NEUTRAL);
@@ -4160,9 +3545,9 @@ public final class JvnHub {
     checks.add(new HealthCheck(
         javaOk ? CheckStatus.PASS : CheckStatus.FAIL,
         "Java runtime",
-        "Running Java " + firstNonBlank(System.getProperty("java.version"), "unknown")
+        "Running Java " + HubText.firstNonBlank(System.getProperty("java.version"), "unknown")
             + (requiredJava > 0 ? "; project requests Java " + requiredJava + "." : "."),
-        "java.home=" + firstNonBlank(System.getProperty("java.home"), "unknown")));
+        "java.home=" + HubText.firstNonBlank(System.getProperty("java.home"), "unknown")));
 
     Path wrapper = Path.of(gradleCommand());
     boolean wrapperExists = Files.isRegularFile(wrapper);
@@ -4175,24 +3560,24 @@ public final class JvnHub {
         wrapper.toString()));
 
     Path gitDir = projectRoot.resolve(".git");
-    CommandResult status = commandExists("git") && Files.isDirectory(gitDir)
-        ? runGit(List.of("git", "-c", "core.quotePath=false", "status", "--porcelain=v1", "--untracked-files=all"), 8)
-        : new CommandResult(-1, commandExists("git") ? ".git directory not found" : "git command not found");
-    if (status.exitCode == 0) {
-      List<GitStatusEntry> entries = parseGitStatus(status.output);
+    CommandResult status = HubCommands.commandExists("git") && Files.isDirectory(gitDir)
+        ? checkout.runGit(List.of("git", "-c", "core.quotePath=false", "status", "--porcelain=v1", "--untracked-files=all"), 8)
+        : new CommandResult(-1, HubCommands.commandExists("git") ? ".git directory not found" : "git command not found");
+    if (status.exitCode() == 0) {
+      List<GitStatusEntry> entries = GitStatusEntry.parse(status.output());
       checks.add(new HealthCheck(
           entries.isEmpty() ? CheckStatus.PASS : CheckStatus.WARN,
           "Repository status",
           entries.isEmpty()
               ? "Working tree is clean."
               : entries.size() + " local change" + (entries.size() == 1 ? "" : "s") + " detected.",
-          entries.isEmpty() ? "git status --porcelain returned no changes." : summarizeEntries(entries)));
+          entries.isEmpty() ? "git status --porcelain returned no changes." : UpdatePreflight.summarizeEntries(entries)));
     } else {
       checks.add(new HealthCheck(
           CheckStatus.WARN,
           "Repository status",
           "Git status is unavailable.",
-          status.output.strip()));
+          status.output().strip()));
     }
 
     String javafxVersion = readGradleProperty("jvnJavaFxVersion");
@@ -4209,18 +3594,18 @@ public final class JvnHub {
     Path stateDir = projectRoot.resolve(".jvn");
     checks.add(checkWritableStateDirectory(stateDir));
 
-    int incoming = readIncomingCommitCount();
+    int incoming = checkout.readIncomingCommitCount();
     checks.add(new HealthCheck(
         incoming < 0 ? CheckStatus.WARN : CheckStatus.PASS,
         "Update status",
         incoming > 0
             ? incoming + " incoming commit" + (incoming == 1 ? "" : "s") + " available."
             : incoming == 0
-                ? "Engine appears up to date with " + ENGINE_UPDATE_REMOTE_REF + "."
+                ? "Engine appears up to date with " + EngineCheckout.ENGINE_UPDATE_REMOTE_REF + "."
                 : "Incoming update count is unavailable.",
         incoming < 0
-            ? "Git unavailable, " + ENGINE_UPDATE_REMOTE_REF + " unavailable, or rev-list failed."
-            : "Compared HEAD.." + ENGINE_UPDATE_REMOTE_REF + "."));
+            ? "Git unavailable, " + EngineCheckout.ENGINE_UPDATE_REMOTE_REF + " unavailable, or rev-list failed."
+            : "Compared HEAD.." + EngineCheckout.ENGINE_UPDATE_REMOTE_REF + "."));
 
     return checks;
   }
@@ -4322,11 +3707,11 @@ public final class JvnHub {
   }
 
   private void showAboutReport() {
-    String version = displayVersionLabel(readDiskVersion());
-    String sourceMode = isRunningFromSource() ? "Running from source" : "Packaged build";
-    String commit = readGitValue(List.of("git", "rev-parse", "--short", "HEAD"), "unknown");
-    String branch = readGitValue(List.of("git", "rev-parse", "--abbrev-ref", "HEAD"), "unknown");
-    int incoming = readIncomingCommitCount();
+    String version = HubVersion.displayVersionLabel(readDiskVersion());
+    String sourceMode = HubVersion.isRunningFromSource() ? "Running from source" : "Packaged build";
+    String commit = checkout.readGitValue(List.of("git", "rev-parse", "--short", "HEAD"), "unknown");
+    String branch = checkout.readGitValue(List.of("git", "rev-parse", "--abbrev-ref", "HEAD"), "unknown");
+    int incoming = checkout.readIncomingCommitCount();
     String updateStatus = incoming > 0
         ? incoming + " incoming commit" + (incoming == 1 ? "" : "s") + " available"
         : incoming == 0
@@ -4336,7 +3721,7 @@ public final class JvnHub {
     List<HealthCheck> report = List.of(
         new HealthCheck(CheckStatus.INFO, "Version", version, sourceMode),
         new HealthCheck(CheckStatus.INFO, "Source / build mode", sourceMode,
-            isRunningFromSource()
+            HubVersion.isRunningFromSource()
                 ? "Launched from compiled classes in the engine checkout."
                 : "Launched from a packaged runtime artifact."),
         new HealthCheck(CheckStatus.INFO, "Git revision",
@@ -4364,13 +3749,13 @@ public final class JvnHub {
                 ? "Editor-side launches receive safe-mode flags while preserving the normal Gradle cache."
                 : "Editor-side launches use the standard startup path."),
         new HealthCheck(incoming > 0 ? CheckStatus.WARN : incoming == 0 ? CheckStatus.PASS : CheckStatus.INFO,
-            "Update status", updateStatus, "Compared HEAD.." + ENGINE_UPDATE_REMOTE_REF + "."),
+            "Update status", updateStatus, "Compared HEAD.." + EngineCheckout.ENGINE_UPDATE_REMOTE_REF + "."),
         new HealthCheck(CheckStatus.INFO, "Java runtime",
-            firstNonBlank(System.getProperty("java.version"), "unknown"),
-            "java.home=" + firstNonBlank(System.getProperty("java.home"), "unknown")),
+            HubText.firstNonBlank(System.getProperty("java.version"), "unknown"),
+            "java.home=" + HubText.firstNonBlank(System.getProperty("java.home"), "unknown")),
         new HealthCheck(CheckStatus.INFO, "Operating system",
-            firstNonBlank(System.getProperty("os.name"), "unknown"),
-            firstNonBlank(System.getProperty("os.arch"), "unknown")),
+            HubText.firstNonBlank(System.getProperty("os.name"), "unknown"),
+            HubText.firstNonBlank(System.getProperty("os.arch"), "unknown")),
         new HealthCheck(CheckStatus.INFO, "Display scale",
             displayScaleSummary(),
             displayScaleDetails())
@@ -4434,7 +3819,7 @@ public final class JvnHub {
     String commitWord = lastKnownIncoming == 1 ? "commit" : "commits";
     int choice = showUpdateDialog(
         "Engine Update Available",
-        "Your engine is " + lastKnownIncoming + " " + commitWord + " behind " + ENGINE_UPDATE_REMOTE_REF + ".",
+        "Your engine is " + lastKnownIncoming + " " + commitWord + " behind " + EngineCheckout.ENGINE_UPDATE_REMOTE_REF + ".",
         "Running '" + label + "' without updating may cause unexpected behaviour "
             + "or use outdated project files.\n\n"
             + "Click 'Update Now' to pull the latest changes first, "
@@ -4518,7 +3903,7 @@ public final class JvnHub {
   }
 
   private void runFastApp(String app, String label) {
-    boolean installed = !isRunningFromSource() && Files.isRegularFile(projectRoot.resolve(".jvn-desktop/editor.args"));
+    boolean installed = !HubVersion.isRunningFromSource() && Files.isRegularFile(projectRoot.resolve(".jvn-desktop/editor.args"));
     List<String> prepared = installed ? installedAppCommand(app, label) : List.of();
     if (installed && prepared.isEmpty()) return;
     if (!installed && System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win")) {
@@ -4575,7 +3960,7 @@ public final class JvnHub {
   }
 
   private boolean hasConfigurationCacheFlag() {
-    for (String arg : splitExtraGradleArgs(gradleExtraArgs)) {
+    for (String arg : HubCommands.splitExtraGradleArgs(gradleExtraArgs)) {
       if (arg.equals("--configuration-cache")
           || arg.startsWith("--configuration-cache=")
           || arg.equals("--no-configuration-cache")
@@ -4596,7 +3981,7 @@ public final class JvnHub {
   }
 
   private boolean hasMaxWorkersFlag() {
-    for (String arg : splitExtraGradleArgs(gradleExtraArgs)) {
+    for (String arg : HubCommands.splitExtraGradleArgs(gradleExtraArgs)) {
       if (arg.equals("--max-workers") || arg.startsWith("--max-workers=")) {
         return true;
       }
@@ -4624,7 +4009,7 @@ public final class JvnHub {
     }
     if (gradleNoBuildCacheEnabled) options.add("--no-build-cache");
     if (gradleNoDaemonEnabled) options.add("--no-daemon");
-    options.addAll(splitExtraGradleArgs(gradleExtraArgs));
+    options.addAll(HubCommands.splitExtraGradleArgs(gradleExtraArgs));
     return options;
   }
 
@@ -4658,7 +4043,7 @@ public final class JvnHub {
   }
 
   private void updateEngine() {
-    if (!isRunningFromSource() && !Files.isDirectory(projectRoot.resolve(".git"))) {
+    if (!HubVersion.isRunningFromSource() && !Files.isDirectory(projectRoot.resolve(".git"))) {
       openWebsite("Install or restore an Engine Hub version", SOURCE_REPOSITORY_URL + "/releases");
       return;
     }
@@ -4669,22 +4054,22 @@ public final class JvnHub {
     UpdateProgressDialog progress = showUpdateProgress();
     progress.begin(
         "Preparing engine update",
-        "Inspecting the checkout before integrating " + ENGINE_UPDATE_REMOTE_REF + ".",
-        "Preflight status: running\nRemote target: " + ENGINE_UPDATE_REMOTE_REF);
+        "Inspecting the checkout before integrating " + EngineCheckout.ENGINE_UPDATE_REMOTE_REF + ".",
+        "Preflight status: running\nRemote target: " + EngineCheckout.ENGINE_UPDATE_REMOTE_REF);
     if (updateEngineButton != null) updateEngineButton.setChecking(true);
     setButtonsEnabled(false);
     startSteps("Update Engine");
     setActivity("Inspecting update readiness", "Checking Git worktree before pulling.", true, ACCENT_NEUTRAL);
     new SwingWorker<UpdatePreflightInspection, Void>() {
       @Override protected UpdatePreflightInspection doInBackground() {
-        String beforeRevision = readGitValue(
+        String beforeRevision = checkout.readGitValue(
             List.of("git", "rev-parse", "--short", "HEAD"), "unknown");
-        String branch = readGitValue(
+        String branch = checkout.readGitValue(
             List.of("git", "rev-parse", "--abbrev-ref", "HEAD"), "unknown");
         String version = readDiskVersion();
         return new UpdatePreflightInspection(
-            inspectUpdatePreflight(),
-            new UpdateAttempt(beforeRevision, branch, version, System.nanoTime()));
+            checkout.inspectUpdatePreflight(),
+            new EngineUpdateReport.UpdateAttempt(beforeRevision, branch, version, System.nanoTime()));
       }
 
       @Override protected void done() {
@@ -4694,8 +4079,8 @@ public final class JvnHub {
           inspection = get();
         } catch (Exception ex) {
           inspection = new UpdatePreflightInspection(
-              UpdatePreflight.unavailable(exceptionMessage(ex)),
-              new UpdateAttempt("unknown", "unknown", readDiskVersion(), System.nanoTime()));
+              UpdatePreflight.unavailable(HubText.exceptionMessage(ex)),
+              new EngineUpdateReport.UpdateAttempt("unknown", "unknown", readDiskVersion(), System.nanoTime()));
         }
         activeUpdateAttempt.set(inspection.attempt());
         handleUpdatePreflight(inspection.preflight());
@@ -4727,7 +4112,7 @@ public final class JvnHub {
       if (safeModeEnabled && preflight.hasChanges() && !preflight.onlyBuildOutput()) {
         completeCurrentStep("Local changes detected; Safe Mode will use Git autostash.");
         appendLog("[hub] Safe Mode: local changes detected; using git pull --rebase --autostash "
-            + ENGINE_UPDATE_REMOTE + " " + ENGINE_UPDATE_BRANCH + ".");
+            + EngineCheckout.ENGINE_UPDATE_REMOTE + " " + EngineCheckout.ENGINE_UPDATE_BRANCH + ".");
         startUpdateEngine();
         return;
       }
@@ -4746,17 +4131,17 @@ public final class JvnHub {
     if (!acquire("Update Engine", false)) return;
     if (updateEngineButton != null) updateEngineButton.setChecking(true);
     List<String> cmd = safeModeEnabled
-        ? List.of("git", "pull", "--rebase", "--autostash", ENGINE_UPDATE_REMOTE, ENGINE_UPDATE_BRANCH)
-        : List.of("git", "pull", "--rebase", ENGINE_UPDATE_REMOTE, ENGINE_UPDATE_BRANCH);
+        ? List.of("git", "pull", "--rebase", "--autostash", EngineCheckout.ENGINE_UPDATE_REMOTE, EngineCheckout.ENGINE_UPDATE_BRANCH)
+        : List.of("git", "pull", "--rebase", EngineCheckout.ENGINE_UPDATE_REMOTE, EngineCheckout.ENGINE_UPDATE_BRANCH);
     completeCurrentStep("Git command assembled.");
-    advanceStep("Fetching from " + ENGINE_UPDATE_REMOTE_REF + ".");
+    advanceStep("Fetching from " + EngineCheckout.ENGINE_UPDATE_REMOTE_REF + ".");
     if (safeModeEnabled) {
       appendLog("[hub] Safe Mode: Update Engine will autostash tracked local changes and auto-recover failed rebase state.");
     }
     updateProgress(
         "Updating JVN Engine Hub",
-        "Fetching and integrating " + ENGINE_UPDATE_REMOTE_REF + ".",
-        "Integration command: " + quoteCommandForLog(cmd)
+        "Fetching and integrating " + EngineCheckout.ENGINE_UPDATE_REMOTE_REF + ".",
+        "Integration command: " + HubCommands.quoteCommandForLog(cmd)
             + "\nSafe Mode autostash: " + (safeModeEnabled ? "enabled" : "disabled")
             + "\nIntegration status: running",
         true,
@@ -4776,18 +4161,6 @@ public final class JvnHub {
         "Integration status: cancelled\n" + technicalReason,
         false,
         UpdateDialogTone.WARNING);
-  }
-
-  private UpdatePreflight inspectUpdatePreflight() {
-    CommandResult status = runGit(
-        List.of("git", "-c", "core.quotePath=false", "status", "--porcelain=v1", "--untracked-files=all"),
-        10);
-    if (status.exitCode != 0) {
-      return UpdatePreflight.unavailable(status.output.strip().isBlank()
-          ? "git status failed with exit " + status.exitCode
-          : status.output.strip());
-    }
-    return UpdatePreflight.from(parseGitStatus(status.output), inspectInterruptedGitOperations());
   }
 
   private boolean confirmUpdateWithUnknownStatus(String details) {
@@ -5028,12 +4401,12 @@ public final class JvnHub {
       @Override protected Boolean doInBackground() {
         publish("[hub] cleaning local files before Update Engine...");
         CommandResult result = preflight.onlyBuildOutput() && !preflight.hasInterruptedGitOperation()
-            ? cleanBuildOutputChanges(preflight)
-            : cleanAllLocalChanges();
-        if (result.exitCode != 0) {
-          failure = result.output.strip().isBlank()
-              ? "clean command failed with exit " + result.exitCode
-              : compactMessage(result.output);
+            ? checkout.cleanBuildOutputChanges(preflight)
+            : checkout.cleanAllLocalChanges();
+        if (result.exitCode() != 0) {
+          failure = result.output().strip().isBlank()
+              ? "clean command failed with exit " + result.exitCode()
+              : HubText.compactMessage(result.output());
           return false;
         }
         return true;
@@ -5064,7 +4437,7 @@ public final class JvnHub {
               "Engine update could not start",
               "The checkout cleanup failed, so no update was integrated.",
               "Integration status: not started\nCleanup status: failed\nTechnical result: "
-                  + firstNonBlank(failure, "Git could not clean the checkout."),
+                  + HubText.firstNonBlank(failure, "Git could not clean the checkout."),
               false,
               UpdateDialogTone.DANGER);
           return;
@@ -5074,77 +4447,6 @@ public final class JvnHub {
         startUpdateEngine();
       }
     }.execute();
-  }
-
-  private CommandResult cleanBuildOutputChanges(UpdatePreflight preflight) {
-    List<String> tracked = preflight.buildOutputChanges().stream()
-        .filter(GitStatusEntry::trackedChange)
-        .map(GitStatusEntry::path)
-        .distinct()
-        .toList();
-    if (!tracked.isEmpty()) {
-      List<String> restore = new ArrayList<>(List.of("git", "restore", "--staged", "--worktree", "--"));
-      restore.addAll(tracked);
-      CommandResult result = runGit(restore, 60);
-      if (result.exitCode != 0) return result;
-    }
-
-    List<String> untracked = preflight.buildOutputChanges().stream()
-        .filter(GitStatusEntry::untracked)
-        .map(GitStatusEntry::path)
-        .distinct()
-        .toList();
-    if (!untracked.isEmpty()) {
-      List<String> clean = new ArrayList<>(List.of("git", "clean", "-fd", "--"));
-      clean.addAll(untracked);
-      CommandResult result = runGit(clean, 60);
-      if (result.exitCode != 0) return result;
-    }
-
-    return new CommandResult(0, "cleaned build output");
-  }
-
-  private CommandResult cleanAllLocalChanges() {
-    CommandResult abort = abortInterruptedGitOperations();
-    if (abort.exitCode != 0) return abort;
-    CommandResult reset = runGit(List.of("git", "reset", "--hard", "HEAD"), 60);
-    if (reset.exitCode != 0) return reset;
-    CommandResult clean = runGit(List.of("git", "clean", "-fd"), 60);
-    if (clean.exitCode != 0) return clean;
-    return new CommandResult(0, abort.output + reset.output + clean.output);
-  }
-
-  private CommandResult abortInterruptedGitOperations() {
-    StringBuilder output = new StringBuilder();
-    if (gitPathExists("rebase-merge") || gitPathExists("rebase-apply")) {
-      CommandResult result = runGit(List.of("git", "rebase", "--abort"), 30);
-      output.append(result.output);
-      if (result.exitCode != 0) {
-        return new CommandResult(result.exitCode, "git rebase --abort failed:\n" + result.output);
-      }
-    }
-    if (gitPathExists("MERGE_HEAD")) {
-      CommandResult result = runGit(List.of("git", "merge", "--abort"), 30);
-      output.append(result.output);
-      if (result.exitCode != 0) {
-        return new CommandResult(result.exitCode, "git merge --abort failed:\n" + result.output);
-      }
-    }
-    if (gitPathExists("CHERRY_PICK_HEAD")) {
-      CommandResult result = runGit(List.of("git", "cherry-pick", "--abort"), 30);
-      output.append(result.output);
-      if (result.exitCode != 0) {
-        return new CommandResult(result.exitCode, "git cherry-pick --abort failed:\n" + result.output);
-      }
-    }
-    if (gitPathExists("REVERT_HEAD")) {
-      CommandResult result = runGit(List.of("git", "revert", "--abort"), 30);
-      output.append(result.output);
-      if (result.exitCode != 0) {
-        return new CommandResult(result.exitCode, "git revert --abort failed:\n" + result.output);
-      }
-    }
-    return new CommandResult(0, output.toString());
   }
 
   private void installShortcuts() {
@@ -5190,7 +4492,7 @@ public final class JvnHub {
     if (!acquire(label, false)) return;
     completeCurrentStep("Installer command assembled.");
     advanceStep("Starting shortcut installer.");
-    appendLog("$ " + quoteCommandForLog(cmd));
+    appendLog("$ " + HubCommands.quoteCommandForLog(cmd));
     startProcess(cmd, label);
   }
 
@@ -5284,7 +4586,7 @@ public final class JvnHub {
             .redirectErrorStream(true);
         publish("[jvn-progress] Preparing the Java environment");
         pb.environment().put("JVN_HUB_PROGRESS", "1");
-        configurePackagedJava(pb);
+        HubCommands.configurePackagedJava(pb);
         pb.environment().putAll(extraEnvironment);
         boolean managedGraphicsLaunch = RenderPipelineSettings.applyLaunchEnvironment(
             pb.environment(), command, launchPipelineMode, launchPipelineOptions);
@@ -5329,8 +4631,8 @@ public final class JvnHub {
               boolean renderGraphLine = managedGraphicsLaunch && renderGraphCapture.accept(line);
               if (!line.isBlank() && !renderGraphLine) {
                 if (fullOutput.length() < PROCESS_OUTPUT_PREFIX_LIMIT) fullOutput.append(line).append('\n');
-                rememberProcessOutput(recentOutput, line);
-                lastOutput = compactMessage(line);
+                ProcessFailureText.rememberProcessOutput(recentOutput, line);
+                lastOutput = HubText.compactMessage(line);
                 publish(line);
               }
             }
@@ -5354,7 +4656,7 @@ public final class JvnHub {
             String event = HubProcessHistory.milestone(line);
             if (!event.isEmpty()) {
               processHistory.append(event);
-              activityDetail.setText(compactMessage(event));
+              activityDetail.setText(HubText.compactMessage(event));
             }
           }
         } else {
@@ -5400,7 +4702,7 @@ public final class JvnHub {
             setActivityDetail(lastOutput);
           }
         } else {
-          String failureSummary = summarizeProcessFailure(fullOutput.toString(), recentOutput, lastOutput);
+          String failureSummary = ProcessFailureText.summarizeProcessFailure(fullOutput.toString(), recentOutput, lastOutput);
           if (!failureSummary.isBlank()) {
             appendLog("[hub] failure summary: " + failureSummary);
             setActivityDetail(failureSummary);
@@ -5422,7 +4724,7 @@ public final class JvnHub {
               "Engine update failed",
               "Git did not integrate the update. The Hub will not relaunch.",
               "Integration status: failed\nGit exit code: " + exit + "\n\nGit output:\n"
-                  + compactForDialog(output),
+                  + HubText.compactForDialog(output),
               false,
               UpdateDialogTone.DANGER);
           handleUpdateEngineFailure(exit, output);
@@ -5446,28 +4748,28 @@ public final class JvnHub {
         true,
         UpdateDialogTone.QUESTION);
 
-    UpdateAttempt attempt = Optional.ofNullable(activeUpdateAttempt.get())
-        .orElseGet(() -> new UpdateAttempt("unknown", "unknown", readDiskVersion(), System.nanoTime()));
-    new SwingWorker<UpdateIntegrationResult, Void>() {
-      @Override protected UpdateIntegrationResult doInBackground() {
-        CommandResult revisionResult = runGit(List.of("git", "rev-parse", "--short", "HEAD"), 8);
+    EngineUpdateReport.UpdateAttempt attempt = Optional.ofNullable(activeUpdateAttempt.get())
+        .orElseGet(() -> new EngineUpdateReport.UpdateAttempt("unknown", "unknown", readDiskVersion(), System.nanoTime()));
+    new SwingWorker<EngineUpdateReport.UpdateIntegrationResult, Void>() {
+      @Override protected EngineUpdateReport.UpdateIntegrationResult doInBackground() {
+        CommandResult revisionResult = checkout.runGit(List.of("git", "rev-parse", "--short", "HEAD"), 8);
         String afterRevision = revisionResult.exitCode() == 0
-            ? firstNonBlank(revisionResult.output(), "unknown")
+            ? HubText.firstNonBlank(revisionResult.output(), "unknown")
             : "unknown";
-        CommandResult branchResult = runGit(List.of("git", "rev-parse", "--abbrev-ref", "HEAD"), 8);
+        CommandResult branchResult = checkout.runGit(List.of("git", "rev-parse", "--abbrev-ref", "HEAD"), 8);
         String branch = branchResult.exitCode() == 0
-            ? firstNonBlank(branchResult.output(), attempt.branch())
+            ? HubText.firstNonBlank(branchResult.output(), attempt.branch())
             : attempt.branch();
-        CommandResult behindResult = runGit(
-            List.of("git", "rev-list", "--count", "HEAD.." + ENGINE_UPDATE_REMOTE_REF), 8);
-        int behind = parseNonNegativeInt(behindResult.output(), -1);
-        UpdatePreflight postflight = inspectUpdatePreflight();
+        CommandResult behindResult = checkout.runGit(
+            List.of("git", "rev-list", "--count", "HEAD.." + EngineCheckout.ENGINE_UPDATE_REMOTE_REF), 8);
+        int behind = HubText.parseNonNegativeInt(behindResult.output(), -1);
+        UpdatePreflight postflight = checkout.inspectUpdatePreflight();
         String afterVersion = readDiskVersion();
         long elapsedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - attempt.startedNanos());
-        boolean integrated = updateProperlyIntegrated(
+        boolean integrated = EngineUpdateReport.updateProperlyIntegrated(
             revisionResult.exitCode(), behindResult.exitCode(), behind,
             postflight.statusUnavailable(), postflight.hasInterruptedGitOperation(), afterRevision);
-        return new UpdateIntegrationResult(
+        return new EngineUpdateReport.UpdateIntegrationResult(
             integrated,
             attempt.beforeRevision(),
             afterRevision,
@@ -5481,15 +4783,15 @@ public final class JvnHub {
       }
 
       @Override protected void done() {
-        UpdateIntegrationResult result;
+        EngineUpdateReport.UpdateIntegrationResult result;
         try {
           result = get();
         } catch (Exception ex) {
-          result = UpdateIntegrationResult.failed(attempt, gitOutput, exceptionMessage(ex));
+          result = EngineUpdateReport.UpdateIntegrationResult.failed(attempt, gitOutput, HubText.exceptionMessage(ex));
         }
         refreshFromDisk();
         if (updateEngineButton != null) updateEngineButton.setChecking(false);
-        String details = formatUpdateIntegrationDetails(result);
+        String details = EngineUpdateReport.formatUpdateIntegrationDetails(result);
         if (!result.integrated()) {
           setButtonsEnabled(true);
           finishSteps(false, "Post-update integration checks did not pass.");
@@ -5544,7 +4846,7 @@ public final class JvnHub {
         "Relaunching JVN Engine Hub",
         "Building and starting the updated Hub. This window stays open until the replacement is ready.",
         integrationDetails + "\n\nRelaunch status: waiting for startup confirmation"
-            + "\nCommand: " + quoteCommandForLog(command)
+            + "\nCommand: " + HubCommands.quoteCommandForLog(command)
             + "\nRelaunch log: " + logFile,
         true,
         UpdateDialogTone.SUCCESS);
@@ -5559,10 +4861,10 @@ public final class JvnHub {
               .directory(projectRoot.toFile())
               .redirectErrorStream(true)
               .redirectOutput(ProcessBuilder.Redirect.appendTo(logFile.toFile()));
-          configurePackagedJava(builder);
+          HubCommands.configurePackagedJava(builder);
           builder.environment().put("JVN_HUB_RELAUNCH_READY_FILE", readyFile.toString());
           Process replacement = builder.start();
-          appendLog("[hub] replacement Hub command started: " + quoteCommandForLog(command));
+          appendLog("[hub] replacement Hub command started: " + HubCommands.quoteCommandForLog(command));
           boolean detachedWindowsLauncher = System.getProperty("os.name", "")
               .toLowerCase(Locale.ROOT).contains("win");
           long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(45);
@@ -5584,7 +4886,7 @@ public final class JvnHub {
           Thread.currentThread().interrupt();
           return new HubRelaunchResult(false, "Interrupted while waiting for the replacement Hub.");
         } catch (IOException ex) {
-          return new HubRelaunchResult(false, exceptionMessage(ex));
+          return new HubRelaunchResult(false, HubText.exceptionMessage(ex));
         }
       }
 
@@ -5593,7 +4895,7 @@ public final class JvnHub {
         try {
           result = get();
         } catch (Exception ex) {
-          result = new HubRelaunchResult(false, exceptionMessage(ex));
+          result = new HubRelaunchResult(false, HubText.exceptionMessage(ex));
         }
         if (!result.ready()) {
           setButtonsEnabled(true);
@@ -5607,7 +4909,7 @@ public final class JvnHub {
               "Engine updated; relaunch failed",
               "The update was properly integrated, but the Hub could not confirm an automatic relaunch.",
               integrationDetails + "\n\nRelaunch status: failed\nTechnical result: " + result.details()
-                  + "\nCommand: " + quoteCommandForLog(command)
+                  + "\nCommand: " + HubCommands.quoteCommandForLog(command)
                   + "\nRelaunch log: " + logFile,
               false,
               UpdateDialogTone.WARNING);
@@ -5657,58 +4959,6 @@ public final class JvnHub {
     return List.of("bash", root.resolve("jvn").toString(), "--rebuild-launcher");
   }
 
-  static boolean updateProperlyIntegrated(
-      int revisionExit,
-      int behindExit,
-      int behindCount,
-      boolean statusUnavailable,
-      boolean interruptedOperation,
-      String afterRevision
-  ) {
-    return revisionExit == 0
-        && behindExit == 0
-        && behindCount == 0
-        && !statusUnavailable
-        && !interruptedOperation
-        && afterRevision != null
-        && !afterRevision.isBlank()
-        && !"unknown".equalsIgnoreCase(afterRevision.trim());
-  }
-
-  private static int parseNonNegativeInt(String value, int fallback) {
-    try {
-      return Math.max(0, Integer.parseInt(value == null ? "" : value.strip()));
-    } catch (NumberFormatException ignored) {
-      return fallback;
-    }
-  }
-
-  private static String formatUpdateIntegrationDetails(UpdateIntegrationResult result) {
-    UpdatePreflight postflight = result.postflight();
-    String revisionStatus = result.beforeRevision().equals(result.afterRevision())
-        ? "already current"
-        : result.beforeRevision() + " -> " + result.afterRevision();
-    String versionStatus = result.beforeVersion().equals(result.afterVersion())
-        ? result.afterVersion() + " (unchanged)"
-        : result.beforeVersion() + " -> " + result.afterVersion();
-    String worktreeStatus = postflight.statusUnavailable()
-        ? "unavailable: " + postflight.statusError()
-        : postflight.hasChanges()
-            ? postflight.allChanges().size() + " local change(s) present/preserved"
-            : "clean";
-    String integration = result.integrated() ? "verified" : "not verified";
-    String behind = result.behindCount() < 0 ? "unavailable" : Integer.toString(result.behindCount());
-    return "Integration status: " + integration
-        + "\nBranch: " + result.branch()
-        + "\nRevision: " + revisionStatus
-        + "\nEngine version: " + versionStatus
-        + "\nCommits pending from " + ENGINE_UPDATE_REMOTE_REF + ": " + behind
-        + "\nInterrupted Git operation: " + (postflight.hasInterruptedGitOperation() ? "detected" : "none")
-        + "\nWorktree after integration: " + worktreeStatus
-        + "\nElapsed: " + Math.max(0, result.elapsedMillis()) + " ms"
-        + "\n\nGit output:\n" + compactForDialog(result.gitOutput());
-  }
-
   private void handleUpdateEngineFailure(int exitCode, String output) {
     if (safeModeEnabled) {
       recoverSafeModeUpdateFailure(output);
@@ -5717,14 +4967,14 @@ public final class JvnHub {
 
     setActivity(
         "Update Engine failed",
-        friendlyUpdateFailureSummary(output, UpdatePreflight.empty())
+        EngineUpdateReport.friendlyUpdateFailureSummary(output, UpdatePreflight.empty())
             + " Enable Safe Mode to recover the checkout automatically.",
         false,
         ACCENT_ERROR);
 
     new SwingWorker<UpdatePreflight, Void>() {
       @Override protected UpdatePreflight doInBackground() {
-        return inspectUpdatePreflight();
+        return checkout.inspectUpdatePreflight();
       }
 
       @Override protected void done() {
@@ -5739,7 +4989,7 @@ public final class JvnHub {
               "Update Engine Needs Recovery",
               "Git was left in an unfinished update state.",
               "Safe Mode can abort the unfinished Git operation, re-check the checkout, and let the user retry without staying stuck in a failure loop.\n\n"
-                  + friendlyUpdateFailureSummary(output, preflight)
+                  + EngineUpdateReport.friendlyUpdateFailureSummary(output, preflight)
                   + "\n\n"
                   + preflight.summary(),
               new String[]{"Recover in Safe Mode", "Close"},
@@ -5765,7 +5015,7 @@ public final class JvnHub {
         "Recovering the engine checkout",
         "Safe Mode is removing interrupted Git state before another update attempt.",
         "Integration status: not integrated\nRecovery status: running\n\nSource details:\n"
-            + compactForDialog(output),
+            + HubText.compactForDialog(output),
         true,
         UpdateDialogTone.WARNING);
     startSteps("Safe Mode Update Recovery");
@@ -5776,17 +5026,17 @@ public final class JvnHub {
         ACCENT_SAFE);
     advanceStep("Aborting interrupted Git operation.");
 
-    new SwingWorker<UpdateRecoveryResult, String>() {
-      @Override protected UpdateRecoveryResult doInBackground() {
-        CommandResult abort = abortInterruptedGitOperations();
-        publish(abort.exitCode == 0
+    new SwingWorker<EngineUpdateReport.UpdateRecoveryResult, String>() {
+      @Override protected EngineUpdateReport.UpdateRecoveryResult doInBackground() {
+        CommandResult abort = checkout.abortInterruptedGitOperations();
+        publish(abort.exitCode() == 0
             ? "[hub] Safe Mode recovery: interrupted Git operations aborted."
             : "[hub] Safe Mode recovery: abort failed.");
-        if (abort.exitCode != 0) {
-          return new UpdateRecoveryResult(false, abort, UpdatePreflight.empty(), output);
+        if (abort.exitCode() != 0) {
+          return new EngineUpdateReport.UpdateRecoveryResult(false, abort, UpdatePreflight.empty(), output);
         }
-        UpdatePreflight preflight = inspectUpdatePreflight();
-        return new UpdateRecoveryResult(true, abort, preflight, output);
+        UpdatePreflight preflight = checkout.inspectUpdatePreflight();
+        return new EngineUpdateReport.UpdateRecoveryResult(true, abort, preflight, output);
       }
 
       @Override protected void process(List<String> chunks) {
@@ -5796,13 +5046,13 @@ public final class JvnHub {
       }
 
       @Override protected void done() {
-        UpdateRecoveryResult result;
+        EngineUpdateReport.UpdateRecoveryResult result;
         try {
           result = get();
         } catch (Exception ex) {
-          result = new UpdateRecoveryResult(
+          result = new EngineUpdateReport.UpdateRecoveryResult(
               false,
-              new CommandResult(-1, exceptionMessage(ex)),
+              new CommandResult(-1, HubText.exceptionMessage(ex)),
               UpdatePreflight.empty(),
               output);
         }
@@ -5813,14 +5063,14 @@ public final class JvnHub {
           setStatus("Safe Mode recovered update", ACCENT_SAFE);
           setActivity(
               "Safe Mode recovered update",
-              recoverySummary(result),
+              EngineUpdateReport.recoverySummary(result),
               false,
               ACCENT_SAFE);
           updateProgress(
               "Engine checkout recovered",
               "Git is stable again. The previous update was not integrated; you can now retry it.",
               "Integration status: not integrated\nRecovery status: complete\n"
-                  + recoverySummary(result),
+                  + EngineUpdateReport.recoverySummary(result),
               false,
               UpdateDialogTone.SUCCESS);
           showSafeModeRecoveryDialog(result);
@@ -5829,14 +5079,14 @@ public final class JvnHub {
           setStatus("Safe Mode recovery failed", ACCENT_ERROR);
           setActivity(
               "Safe Mode recovery failed",
-              compactMessage(result.abortResult() != null ? result.abortResult().output : ""),
+              HubText.compactMessage(result.abortResult() != null ? result.abortResult().output() : ""),
               false,
               ACCENT_ERROR);
           updateProgress(
               "Engine checkout recovery failed",
               "The update was not integrated and Git still needs manual attention.",
               "Integration status: not integrated\nRecovery status: failed\n"
-                  + recoverySummary(result),
+                  + EngineUpdateReport.recoverySummary(result),
               false,
               UpdateDialogTone.DANGER);
           showManualRecoveryDialog(result);
@@ -5845,15 +5095,15 @@ public final class JvnHub {
     }.execute();
   }
 
-  private void showSafeModeRecoveryDialog(UpdateRecoveryResult result) {
+  private void showSafeModeRecoveryDialog(EngineUpdateReport.UpdateRecoveryResult result) {
     UpdatePreflight preflight = result != null ? result.preflight() : UpdatePreflight.empty();
-    String details = recoverySummary(result);
+    String details = EngineUpdateReport.recoverySummary(result);
     if (preflight != null && preflight.statusUnavailable()) {
       details += "\n\nGit status check:\n" + preflight.statusError();
     } else if (preflight != null && (preflight.hasChanges() || preflight.hasInterruptedGitOperation())) {
       details += "\n\nCurrent checkout state:\n" + preflight.summary();
     }
-    details += "\n\nOriginal failure:\n" + compactForDialog(result != null ? result.sourceOutput() : "");
+    details += "\n\nOriginal failure:\n" + HubText.compactForDialog(result != null ? result.sourceOutput() : "");
 
     int choice = showUpdateDialog(
         "Safe Mode Recovery Complete",
@@ -5867,13 +5117,13 @@ public final class JvnHub {
   }
 
   private void showUpdateFailureDialog(String title, String output, UpdatePreflight preflight) {
-    String details = friendlyUpdateFailureSummary(output, preflight)
+    String details = EngineUpdateReport.friendlyUpdateFailureSummary(output, preflight)
         + "\n\n"
         + (preflight != null && (preflight.hasChanges() || preflight.hasInterruptedGitOperation())
             ? "Current checkout state:\n" + preflight.summary() + "\n\n"
             : "")
         + "Git output:\n"
-        + compactForDialog(output);
+        + HubText.compactForDialog(output);
     showUpdateDialog(
         title,
         "Update Engine could not complete.",
@@ -5882,8 +5132,8 @@ public final class JvnHub {
         UpdateDialogTone.WARNING);
   }
 
-  private void showManualRecoveryDialog(UpdateRecoveryResult result) {
-    String output = result != null && result.abortResult() != null ? result.abortResult().output : "";
+  private void showManualRecoveryDialog(EngineUpdateReport.UpdateRecoveryResult result) {
+    String output = result != null && result.abortResult() != null ? result.abortResult().output() : "";
     String details = "Safe Mode could not abort the interrupted Git operation automatically.\n\n"
         + "Open a terminal in the engine folder and run:\n\n"
         + "git status\n"
@@ -5893,75 +5143,13 @@ public final class JvnHub {
         + "git revert --abort\n\n"
         + "Then retry Update Engine. If those abort commands report that no operation is in progress, send the git status output.\n\n"
         + "Git output:\n"
-        + compactForDialog(output);
+        + HubText.compactForDialog(output);
     showUpdateDialog(
         "Manual Git Recovery Needed",
         "The Hub could not safely recover the engine checkout.",
         details,
         new String[]{"Close"},
         UpdateDialogTone.DANGER);
-  }
-
-  private String recoverySummary(UpdateRecoveryResult result) {
-    UpdatePreflight preflight = result != null ? result.preflight() : UpdatePreflight.empty();
-    if (preflight.isEmpty()) {
-      return "Safe Mode aborted any unfinished Git operation. Retry Update Engine when ready.";
-    }
-    if (preflight.statusUnavailable()) {
-      return "Safe Mode aborted the unfinished Git operation, but Git status could not be checked.";
-    }
-    if (preflight.hasInterruptedGitOperation()) {
-      return "Git still reports an interrupted operation after recovery.";
-    }
-    if (preflight.hasChanges()) {
-      return "Git is no longer mid-update. Local changes are still present; Safe Mode will use autostash when retrying.";
-    }
-    return "Git is no longer mid-update and the checkout is clean. Retry Update Engine when ready.";
-  }
-
-  private String friendlyUpdateFailureSummary(String output, UpdatePreflight preflight) {
-    if (preflight != null && preflight.hasInterruptedGitOperation()) {
-      return "Git stopped during an update and left an unfinished operation in the checkout.";
-    }
-    String text = output == null ? "" : output.toLowerCase(Locale.ROOT);
-    if (text.contains("conflict") || text.contains("resolve all conflicts")) {
-      return "Git hit a content conflict while applying the engine update.";
-    }
-    if (text.contains("would be overwritten")) {
-      return "Local files would be overwritten by the engine update.";
-    }
-    if (text.contains("no tracking information") || text.contains("no upstream")) {
-      return "This checkout does not have an upstream branch configured.";
-    }
-    if (text.contains("could not resolve host") || text.contains("failed to connect")
-        || text.contains("network is unreachable") || text.contains("timed out")) {
-      return "Git could not reach the remote repository. This is likely a network problem.";
-    }
-    if (text.contains("permission denied") || text.contains("authentication failed")
-        || text.contains("could not read from remote repository")) {
-      return "Git could not authenticate with the remote repository.";
-    }
-    if (text.contains("index.lock") || text.contains("another git process")) {
-      return "Another Git process or a stale Git lock is blocking the update.";
-    }
-    if (text.contains("not a git repository")) {
-      return "The Hub is not running from a valid Git checkout.";
-    }
-    return "Git returned a failure while updating the engine checkout.";
-  }
-
-  private static String compactForDialog(String text) {
-    if (text == null || text.isBlank()) return "(no Git output captured)";
-    String trimmed = text.strip();
-    int limit = 1800;
-    if (trimmed.length() <= limit) return trimmed;
-    return trimmed.substring(0, limit) + "\n... output truncated ...";
-  }
-
-  private static String exceptionMessage(Throwable ex) {
-    if (ex == null) return "Unknown failure";
-    String message = ex.getMessage();
-    return message == null || message.isBlank() ? ex.getClass().getSimpleName() : message;
   }
 
   private static boolean isGradleWrapperCommand(List<String> command) {
@@ -6036,14 +5224,14 @@ public final class JvnHub {
 
   private void appendLog(String line) {
     if (line == null) return;
-    setActivityDetail(compactMessage(line));
+    setActivityDetail(HubText.compactMessage(line));
   }
 
   private void setActivity(String title, String detail, boolean spinning, Color tone) {
     SwingUtilities.invokeLater(() -> {
-      activityTitle.setText(compactMessage(title));
+      activityTitle.setText(HubText.compactMessage(title));
       activityTitle.setForeground(tone != null ? tone : TEXT_PRIMARY);
-      activityDetail.setText(compactMessage(detail));
+      activityDetail.setText(HubText.compactMessage(detail));
       activitySpinner.setActive(spinning);
       activityPanel.setTone(tone != null ? tone : ACCENT_NEUTRAL, spinning || runningProcess.get() != null);
       if (spinning && !spinnerTimer.isRunning()) {
@@ -6055,7 +5243,7 @@ public final class JvnHub {
   }
 
   private void setActivityDetail(String detail) {
-    SwingUtilities.invokeLater(() -> activityDetail.setText(compactMessage(detail)));
+    SwingUtilities.invokeLater(() -> activityDetail.setText(HubText.compactMessage(detail)));
   }
 
   private void startSteps(String label) {
@@ -6074,7 +5262,7 @@ public final class JvnHub {
   private void completeCurrentStep(String detail) {
     SwingUtilities.invokeLater(() -> {
       if (activeStepIndex >= 0) activitySteps.setStatus(activeStepIndex, StepStatus.DONE);
-      if (detail != null && !detail.isBlank()) activityDetail.setText(compactMessage(detail));
+      if (detail != null && !detail.isBlank()) activityDetail.setText(HubText.compactMessage(detail));
       updateActivityProgressFill();
     });
   }
@@ -6087,7 +5275,7 @@ public final class JvnHub {
         activeStepIndex = next;
         activitySteps.setStatus(activeStepIndex, StepStatus.RUNNING);
       }
-      if (detail != null && !detail.isBlank()) activityDetail.setText(compactMessage(detail));
+      if (detail != null && !detail.isBlank()) activityDetail.setText(HubText.compactMessage(detail));
       updateActivityProgressFill();
     });
   }
@@ -6104,7 +5292,7 @@ public final class JvnHub {
         activeStepIndex = target;
         activitySteps.setStatus(activeStepIndex, StepStatus.RUNNING);
       }
-      if (detail != null && !detail.isBlank()) activityDetail.setText(compactMessage(detail));
+      if (detail != null && !detail.isBlank()) activityDetail.setText(HubText.compactMessage(detail));
       updateActivityProgressFill();
     });
   }
@@ -6123,7 +5311,7 @@ public final class JvnHub {
       }
       activeStepIndex = -1;
       activeStepLabel = "";
-      if (detail != null && !detail.isBlank()) activityDetail.setText(compactMessage(detail));
+      if (detail != null && !detail.isBlank()) activityDetail.setText(HubText.compactMessage(detail));
       activityPanel.setProgress(success ? 1.0 : Math.max(activityPanel.progress(), activitySteps.progressFraction()));
       activityPanel.setTone(success ? ACCENT_GREEN : ACCENT_ERROR, false);
     });
@@ -6198,12 +5386,12 @@ public final class JvnHub {
 
   private void checkIncomingUpdates(boolean fetchFirst) {
     if (updateEngineButton == null) return;
-    if (!isRunningFromSource() && !Files.isDirectory(projectRoot.resolve(".git"))) {
+    if (!HubVersion.isRunningFromSource() && !Files.isDirectory(projectRoot.resolve(".git"))) {
       updateEngineButton.setToolTipText("Browse installers and previous versions. Projects stay in place.");
       if (!fetchFirst || !updateCheckRunning.compareAndSet(false, true)) return;
       new SwingWorker<String, Void>() {
         @Override protected String doInBackground() throws Exception {
-          return DesktopReleases.newerVersion(SOURCE_REPOSITORY_URL, VERSION);
+          return DesktopReleases.newerVersion(SOURCE_REPOSITORY_URL, HubVersion.VERSION);
         }
 
         @Override protected void done() {
@@ -6228,7 +5416,7 @@ public final class JvnHub {
       updateEngineButton.setIncomingCount(-1);
       return;
     }
-    if (!commandExists("git")) {
+    if (!HubCommands.commandExists("git")) {
       lastKnownIncoming = -1;
       updateEngineButton.setIncomingCount(-1);
       return;
@@ -6240,12 +5428,12 @@ public final class JvnHub {
     new SwingWorker<Integer, Void>() {
       @Override protected Integer doInBackground() {
         if (fetchFirst) {
-          runGit(List.of("git", "fetch", "--quiet", "--prune", "--no-tags", ENGINE_UPDATE_REMOTE, ENGINE_UPDATE_FETCH_REFSPEC), 45);
+          checkout.runGit(List.of("git", "fetch", "--quiet", "--prune", "--no-tags", EngineCheckout.ENGINE_UPDATE_REMOTE, EngineCheckout.ENGINE_UPDATE_FETCH_REFSPEC), 45);
         }
-        CommandResult result = runGit(List.of("git", "rev-list", "--count", "HEAD.." + ENGINE_UPDATE_REMOTE_REF), 10);
-        if (result.exitCode != 0) return -1;
+        CommandResult result = checkout.runGit(List.of("git", "rev-list", "--count", "HEAD.." + EngineCheckout.ENGINE_UPDATE_REMOTE_REF), 10);
+        if (result.exitCode() != 0) return -1;
         try {
-          return Math.max(0, Integer.parseInt(result.output.strip()));
+          return Math.max(0, Integer.parseInt(result.output().strip()));
         } catch (NumberFormatException e) {
           return -1;
         }
@@ -6267,378 +5455,13 @@ public final class JvnHub {
     }.execute();
   }
 
-  private CommandResult runGit(List<String> command, long timeoutSeconds) {
-    return runLocalCommand(command, timeoutSeconds);
-  }
-
-  private static void configurePackagedJava(ProcessBuilder child) {
-    if (System.getProperty("jpackage.app-path") == null) return;
-    Path javaHome = Path.of(System.getProperty("java.home"));
-    var environment = child.environment();
-    environment.put("JAVA_HOME", javaHome.toString());
-    environment.put("PATH", javaHome.resolve("bin") + java.io.File.pathSeparator + environment.getOrDefault("PATH", ""));
-  }
-
-  private CommandResult runLocalCommand(List<String> command, long timeoutSeconds) {
-    Process process;
-    try {
-      ProcessBuilder builder = new ProcessBuilder(command).directory(projectRoot.toFile()).redirectErrorStream(true);
-      configurePackagedJava(builder);
-      process = builder.start();
-    } catch (IOException e) {
-      return new CommandResult(-1, e.getMessage());
-    }
-
-    StringBuilder output = new StringBuilder();
-    Thread reader = new Thread(() -> {
-      try (BufferedReader br = new BufferedReader(
-          new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
-        String line;
-        while ((line = br.readLine()) != null) {
-          if (output.length() < 4096) output.append(line).append('\n');
-        }
-      } catch (IOException ignored) {
-            // reason: I/O failure on best-effort save/load; in-memory state remains valid
-        // Best-effort capture only.
-      }
-    }, "jvn-hub-command-output");
-    reader.setDaemon(true);
-    reader.start();
-
-    try {
-      boolean finished = process.waitFor(timeoutSeconds, TimeUnit.SECONDS);
-      if (!finished) {
-        process.destroyForcibly();
-        return new CommandResult(-1, "timed out");
-      }
-      reader.join(1000);
-      return new CommandResult(process.exitValue(), output.toString());
-    } catch (InterruptedException e) {
-      Thread.currentThread().interrupt();
-      process.destroyForcibly();
-      return new CommandResult(-1, "interrupted");
-    }
-  }
-
-  private List<String> inspectInterruptedGitOperations() {
-    List<String> operations = new ArrayList<>();
-    if (gitPathExists("rebase-merge") || gitPathExists("rebase-apply")) {
-      operations.add("rebase in progress");
-    }
-    if (gitPathExists("MERGE_HEAD")) {
-      operations.add("merge in progress");
-    }
-    if (gitPathExists("CHERRY_PICK_HEAD")) {
-      operations.add("cherry-pick in progress");
-    }
-    if (gitPathExists("REVERT_HEAD")) {
-      operations.add("revert in progress");
-    }
-    return List.copyOf(operations);
-  }
-
-  private boolean gitPathExists(String gitPath) {
-    if (gitPath == null || gitPath.isBlank()) return false;
-    CommandResult result = runGit(List.of("git", "rev-parse", "--git-path", gitPath), 5);
-    if (result.exitCode != 0 || result.output.isBlank()) return false;
-    String firstLine = result.output.split("\\R", 2)[0].trim();
-    if (firstLine.isBlank()) return false;
-    Path path = Paths.get(firstLine);
-    if (!path.isAbsolute()) path = projectRoot.resolve(path);
-    return Files.exists(path);
-  }
-
-  private static List<GitStatusEntry> parseGitStatus(String output) {
-    if (output == null || output.isBlank()) return List.of();
-    List<GitStatusEntry> entries = new ArrayList<>();
-    for (String line : output.split("\\R")) {
-      if (line.length() < 4) continue;
-      String code = line.substring(0, 2);
-      String path = line.substring(3).trim();
-      int renameArrow = path.indexOf(" -> ");
-      if (renameArrow >= 0) {
-        path = path.substring(renameArrow + 4).trim();
-      }
-      if (!path.isBlank()) entries.add(new GitStatusEntry(code, path));
-    }
-    return entries;
-  }
-
-  private static boolean isBuildOutputPath(String rawPath) {
-    if (rawPath == null || rawPath.isBlank()) return false;
-    String path = rawPath.replace('\\', '/');
-    return path.equals("build")
-        || path.startsWith("build/")
-        || path.contains("/build/")
-        || path.endsWith("/build")
-        || path.equals("bin")
-        || path.startsWith("bin/")
-        || path.contains("/bin/")
-        || path.endsWith("/bin")
-        || path.equals("out")
-        || path.startsWith("out/")
-        || path.contains("/out/")
-        || path.endsWith("/out")
-        || path.equals(".gradle")
-        || path.startsWith(".gradle/")
-        || path.contains("/.gradle/")
-        || path.equals(".jvn-gradle-user-home")
-        || path.startsWith(".jvn-gradle-user-home/");
-  }
-
-  private static String summarizeEntries(List<GitStatusEntry> entries) {
-    if (entries == null || entries.isEmpty()) return "No changed files.";
-    StringBuilder out = new StringBuilder();
-    int limit = Math.min(entries.size(), 12);
-    for (int i = 0; i < limit; i++) {
-      GitStatusEntry entry = entries.get(i);
-      out.append(entry.code().trim().isBlank() ? "changed" : entry.code().trim())
-          .append("  ")
-          .append(entry.path())
-          .append('\n');
-    }
-    if (entries.size() > limit) {
-      out.append("... and ").append(entries.size() - limit).append(" more.\n");
-    }
-    return out.toString().trim();
-  }
-
-  private record CommandResult(int exitCode, String output) {}
-
-  private record UpdateAttempt(
-      String beforeRevision,
-      String branch,
-      String beforeVersion,
-      long startedNanos) {}
-
-  private record UpdatePreflightInspection(UpdatePreflight preflight, UpdateAttempt attempt) {}
+  private record UpdatePreflightInspection(UpdatePreflight preflight, EngineUpdateReport.UpdateAttempt attempt) {}
 
   private record HubRelaunchResult(boolean ready, String details) {}
-
-  private record UpdateIntegrationResult(
-      boolean integrated,
-      String beforeRevision,
-      String afterRevision,
-      String branch,
-      String beforeVersion,
-      String afterVersion,
-      int behindCount,
-      UpdatePreflight postflight,
-      long elapsedMillis,
-      String gitOutput) {
-
-    static UpdateIntegrationResult failed(UpdateAttempt attempt, String gitOutput, String failure) {
-      return new UpdateIntegrationResult(
-          false,
-          attempt.beforeRevision(),
-          "unknown",
-          attempt.branch(),
-          attempt.beforeVersion(),
-          attempt.beforeVersion(),
-          -1,
-          UpdatePreflight.unavailable(firstNonBlank(failure, "Integration verification failed.")),
-          TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - attempt.startedNanos()),
-          gitOutput);
-    }
-  }
-
-  private record UpdateRecoveryResult(
-      boolean ok,
-      CommandResult abortResult,
-      UpdatePreflight preflight,
-      String sourceOutput) {}
 
   private enum UpdatePreflightAction {
     CLEAN_AND_UPDATE,
     CANCEL
-  }
-
-  private record GitStatusEntry(String code, String path) {
-    boolean untracked() {
-      return "??".equals(code);
-    }
-
-    boolean trackedChange() {
-      return !untracked() && !"!!".equals(code);
-    }
-  }
-
-  private record UpdatePreflight(
-      List<GitStatusEntry> allChanges,
-      List<GitStatusEntry> buildOutputChanges,
-      List<GitStatusEntry> otherChanges,
-      List<String> interruptedGitOperations,
-      String statusError) {
-
-    static UpdatePreflight unavailable(String error) {
-      return new UpdatePreflight(List.of(), List.of(), List.of(), List.of(), error == null ? "" : error);
-    }
-
-    static UpdatePreflight empty() {
-      return new UpdatePreflight(List.of(), List.of(), List.of(), List.of(), "");
-    }
-
-    static UpdatePreflight from(List<GitStatusEntry> entries) {
-      return from(entries, List.of());
-    }
-
-    static UpdatePreflight from(List<GitStatusEntry> entries, List<String> interruptedGitOperations) {
-      List<GitStatusEntry> build = new ArrayList<>();
-      List<GitStatusEntry> other = new ArrayList<>();
-      for (GitStatusEntry entry : entries) {
-        if (isBuildOutputPath(entry.path())) {
-          build.add(entry);
-        } else {
-          other.add(entry);
-        }
-      }
-      return new UpdatePreflight(
-          List.copyOf(entries),
-          List.copyOf(build),
-          List.copyOf(other),
-          interruptedGitOperations == null ? List.of() : List.copyOf(interruptedGitOperations),
-          "");
-    }
-
-    boolean statusUnavailable() {
-      return statusError != null && !statusError.isBlank();
-    }
-
-    boolean isEmpty() {
-      return !statusUnavailable() && !hasChanges() && !hasInterruptedGitOperation();
-    }
-
-    boolean hasChanges() {
-      return !allChanges.isEmpty();
-    }
-
-    boolean hasInterruptedGitOperation() {
-      return interruptedGitOperations != null && !interruptedGitOperations.isEmpty();
-    }
-
-    boolean onlyBuildOutput() {
-      return hasChanges() && !buildOutputChanges.isEmpty() && otherChanges.isEmpty();
-    }
-
-    String summary() {
-      StringBuilder out = new StringBuilder();
-      if (hasInterruptedGitOperation()) {
-        out.append("Interrupted Git state:\n");
-        for (String operation : interruptedGitOperations) {
-          out.append("- ").append(operation).append('\n');
-        }
-      }
-      if (onlyBuildOutput()) {
-        if (out.length() > 0) out.append('\n');
-        out.append("Build output:\n").append(summarizeEntries(buildOutputChanges));
-        return out.toString();
-      }
-      if (!otherChanges.isEmpty()) {
-        if (out.length() > 0) out.append('\n');
-        out.append("Other local changes:\n").append(summarizeEntries(otherChanges));
-      }
-      if (!buildOutputChanges.isEmpty()) {
-        if (out.length() > 0) out.append("\n\n");
-        out.append("Build output:\n").append(summarizeEntries(buildOutputChanges));
-      }
-      return out.length() == 0 ? "No changed files." : out.toString();
-    }
-  }
-
-  private static String compactMessage(String text) {
-    if (text == null) return "";
-    String compact = text.replaceAll("\\s+", " ").trim();
-    if (compact.startsWith("[hub] ")) compact = compact.substring(6);
-    if (compact.length() > 96) {
-      compact = compact.substring(0, 93) + "...";
-    }
-    return compact;
-  }
-
-  private static void rememberProcessOutput(List<String> recentOutput, String line) {
-    if (recentOutput == null || line == null || line.isBlank()) return;
-    while (recentOutput.size() >= PROCESS_OUTPUT_TAIL_LINES) {
-      recentOutput.remove(0);
-    }
-    recentOutput.add(line.trim());
-  }
-
-  private static String summarizeProcessFailure(String outputPrefix, List<String> recentOutput, String fallback) {
-    String combined = ((outputPrefix == null ? "" : outputPrefix) + "\n"
-        + (recentOutput == null ? "" : String.join("\n", recentOutput))).strip();
-    String friendly = friendlyProcessFailure(combined);
-    if (!friendly.isBlank()) return friendly;
-
-    List<String> candidates = new ArrayList<>();
-    if (outputPrefix != null && !outputPrefix.isBlank()) {
-      candidates.addAll(List.of(outputPrefix.split("\\R")));
-    }
-    if (recentOutput != null) candidates.addAll(recentOutput);
-
-    for (int i = candidates.size() - 1; i >= 0; i--) {
-      String line = candidates.get(i);
-      if (isActionableFailureLine(line)) return compactMessage(line);
-    }
-    if (fallback != null && !fallback.isBlank() && !isProcessNoiseLine(fallback)) {
-      return compactMessage(fallback);
-    }
-    return "";
-  }
-
-  private static String friendlyProcessFailure(String output) {
-    if (output == null || output.isBlank()) return "";
-    String lower = output.toLowerCase(Locale.ROOT);
-    if (lower.contains("javafx runtime components are missing")) {
-      return "JavaFX runtime components are missing from the launch classpath.";
-    }
-    if (lower.contains("unable to open display")) {
-      return "JavaFX could not open a desktop display for this session.";
-    }
-    if (lower.contains("incompatible architecture") && lower.contains("javafx")) {
-      return "JavaFX native libraries do not match this CPU architecture.";
-    }
-    if (lower.contains("glass gtk") || lower.contains("glassgtk") || lower.contains("libgtk")
-        || (lower.contains("gtk") && lower.contains("javafx"))) {
-      return "JavaFX GTK native support is missing or cannot load on this Linux desktop.";
-    }
-    if (lower.contains("x11") && (lower.contains("javafx") || lower.contains("glass"))) {
-      return "JavaFX could not connect to the Linux X11 desktop session.";
-    }
-    if (lower.contains("graphics device initialization failed") || lower.contains("quantumrenderer")) {
-      return "JavaFX graphics pipeline failed to initialize.";
-    }
-    if (lower.contains("no toolkit found")) {
-      return "JavaFX toolkit native runtime was not available.";
-    }
-    return "";
-  }
-
-  private static boolean isActionableFailureLine(String line) {
-    if (line == null || line.isBlank() || isProcessNoiseLine(line)) return false;
-    String lower = line.toLowerCase(Locale.ROOT);
-    return lower.contains("exception")
-        || lower.contains("caused by:")
-        || lower.contains("error")
-        || lower.contains("failed")
-        || lower.contains("could not")
-        || lower.contains("unable to")
-        || lower.contains("unsupportedclassversion")
-        || lower.contains("java.lang.")
-        || lower.contains("com.sun.glass")
-        || lower.contains("graphics device initialization");
-  }
-
-  private static boolean isProcessNoiseLine(String line) {
-    if (line == null) return true;
-    String lower = line.trim().toLowerCase(Locale.ROOT);
-    return lower.isBlank()
-        || lower.startsWith("> task ")
-        || lower.startsWith("reusing configuration cache")
-        || lower.startsWith("configuration cache entry")
-        || lower.startsWith("calculating task graph")
-        || lower.startsWith("build failed")
-        || lower.startsWith("build successful")
-        || lower.startsWith("deprecated gradle features were used");
   }
 
   private String gradleCommand() {
@@ -6649,7 +5472,7 @@ public final class JvnHub {
   }
 
   private String windowsPowerShellCommand() {
-    if (commandExists("pwsh")) return "pwsh";
+    if (HubCommands.commandExists("pwsh")) return "pwsh";
     for (String envName : List.of("SystemRoot", "WINDIR")) {
       String root = System.getenv(envName);
       if (root == null || root.isBlank()) continue;
@@ -6657,85 +5480,6 @@ public final class JvnHub {
       if (Files.isRegularFile(candidate)) return candidate.toAbsolutePath().toString();
     }
     return "powershell.exe";
-  }
-
-  private boolean commandExists(String command) {
-    if (command == null || command.isBlank()) return false;
-    String path = System.getenv("PATH");
-    if (path == null || path.isBlank()) return false;
-    String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
-    String[] dirs = path.split(java.io.File.pathSeparator);
-    if (os.contains("win")) {
-      String pathext = System.getenv("PATHEXT");
-      String[] exts = pathext == null || pathext.isBlank()
-          ? new String[] { ".exe", ".cmd", ".bat", "" }
-          : pathext.toLowerCase(Locale.ROOT).split(";");
-      for (String dir : dirs) {
-        for (String ext : exts) {
-          Path candidate = Paths.get(dir, command + ext);
-          if (Files.isRegularFile(candidate) || Files.isExecutable(candidate)) return true;
-        }
-      }
-      return false;
-    }
-    for (String dir : dirs) {
-      Path candidate = Paths.get(dir, command);
-      if (Files.isExecutable(candidate)) return true;
-    }
-    return false;
-  }
-
-  private static String quoteCommandForLog(List<String> command) {
-    if (command == null || command.isEmpty()) return "";
-    List<String> quoted = new ArrayList<>();
-    for (String part : command) {
-      if (part == null) continue;
-      boolean needsQuotes = part.isBlank()
-          || part.chars().anyMatch(Character::isWhitespace)
-          || part.contains("\"");
-      quoted.add(needsQuotes ? "\"" + part.replace("\"", "\\\"") + "\"" : part);
-    }
-    return String.join(" ", quoted);
-  }
-
-  private static List<String> splitExtraGradleArgs(String raw) {
-    if (raw == null || raw.isBlank()) return List.of();
-    List<String> out = new ArrayList<>();
-    StringBuilder current = new StringBuilder();
-    boolean inSingle = false;
-    boolean inDouble = false;
-    boolean escaping = false;
-    for (int i = 0; i < raw.length(); i++) {
-      char ch = raw.charAt(i);
-      if (escaping) {
-        current.append(ch);
-        escaping = false;
-        continue;
-      }
-      if (ch == '\\' && !inSingle) {
-        escaping = true;
-        continue;
-      }
-      if (ch == '\'' && !inDouble) {
-        inSingle = !inSingle;
-        continue;
-      }
-      if (ch == '"' && !inSingle) {
-        inDouble = !inDouble;
-        continue;
-      }
-      if (Character.isWhitespace(ch) && !inSingle && !inDouble) {
-        if (current.length() > 0) {
-          out.add(current.toString());
-          current.setLength(0);
-        }
-        continue;
-      }
-      current.append(ch);
-    }
-    if (escaping) current.append('\\');
-    if (current.length() > 0) out.add(current.toString());
-    return out;
   }
 
   private int readRequiredJavaVersion() {
@@ -6763,26 +5507,6 @@ public final class JvnHub {
     }
   }
 
-  private int readIncomingCommitCount() {
-    if (!commandExists("git") || !Files.isDirectory(projectRoot.resolve(".git"))) return -1;
-    CommandResult result = runGit(List.of("git", "rev-list", "--count", "HEAD.." + ENGINE_UPDATE_REMOTE_REF), 8);
-    if (result.exitCode != 0) return -1;
-    try {
-      return Math.max(0, Integer.parseInt(result.output.strip()));
-    } catch (NumberFormatException ignored) {
-// reason: malformed numeric text input; caller uses fallback value
-      return -1;
-    }
-  }
-
-  private String readGitValue(List<String> command, String fallback) {
-    if (!commandExists("git") || !Files.isDirectory(projectRoot.resolve(".git"))) return fallback;
-    CommandResult result = runGit(command, 5);
-    if (result.exitCode != 0) return fallback;
-    String value = result.output.strip();
-    return value.isBlank() ? fallback : value;
-  }
-
   private static int parseJavaMajor(String version) {
     if (version == null || version.isBlank()) return -1;
     String v = version.trim();
@@ -6798,10 +5522,6 @@ public final class JvnHub {
 // reason: malformed numeric text input; caller uses fallback value
       return -1;
     }
-  }
-
-  private static String firstNonBlank(String value, String fallback) {
-    return value == null || value.isBlank() ? fallback : value.trim();
   }
 
   private enum CheckStatus {
@@ -6824,21 +5544,6 @@ public final class JvnHub {
 
   private record HealthCheck(CheckStatus status, String title, String summary, String details) {}
 
-  private static String readVersion() {
-    try (InputStream in = JvnHub.class.getResourceAsStream("/com/jvn/hub/version.properties")) {
-      if (in != null) {
-        Properties props = new Properties();
-        props.load(in);
-        String v = props.getProperty("version");
-        if (v != null && !v.isBlank()) return v.trim();
-      }
-    } catch (IOException ignored) {
-            // reason: I/O failure on best-effort save/load; in-memory state remains valid
-      // fall through
-    }
-    return "dev";
-  }
-
   /**
    * Live version lookup: read {@code gradle.properties} from disk so an Update
    * Engine pull surfaces a bumped {@code jvnVersion} without rebuilding. Falls
@@ -6857,59 +5562,7 @@ public final class JvnHub {
         // fall through
       }
     }
-    return VERSION;
-  }
-
-  static String formatVersionLabel(String rawVersion) {
-    String version = displayVersionLabel(rawVersion);
-    if (!isRunningFromSource()) return version;
-    return "<html>" + version
-        + "<br><span style='color:#ff9933;font-size:9px;font-weight:normal'>Running from source</span></html>";
-  }
-
-  private static String displayVersionLabel(String rawVersion) {
-    String raw = rawVersion == null ? "" : rawVersion.trim();
-    if (raw.isBlank() || raw.equalsIgnoreCase("dev") || raw.equalsIgnoreCase("vdev")) {
-      return "v" + VERSION;
-    }
-
-    String version = raw.startsWith("v") || raw.startsWith("V") ? raw.substring(1) : raw;
-    String lower = version.toLowerCase(Locale.ROOT);
-    String maturity = null;
-    if (lower.contains("alpha") || lower.contains("snapshot") || lower.contains("dev")) {
-      maturity = "Alpha";
-    } else if (lower.contains("beta")) {
-      maturity = "Beta";
-    } else if (lower.contains("rc")) {
-      maturity = "RC";
-    }
-
-    int suffix = version.indexOf('-');
-    if (suffix >= 0) version = version.substring(0, suffix);
-    int plus = version.indexOf('+');
-    if (plus >= 0) version = version.substring(0, plus);
-    version = version.trim();
-    if (version.isBlank()) version = VERSION;
-    return "v" + version + (maturity == null ? "" : " " + maturity);
-  }
-
-  private static boolean isRunningFromSource() {
-    String override = System.getProperty("jvn.runningFromSource");
-    if (override != null && !override.isBlank()) {
-      String normalized = override.trim().toLowerCase(Locale.ROOT);
-      return normalized.equals("true") || normalized.equals("1") || normalized.equals("yes");
-    }
-    try {
-      CodeSource source = JvnHub.class.getProtectionDomain().getCodeSource();
-      if (source == null || source.getLocation() == null) return false;
-      Path location = Path.of(source.getLocation().toURI()).toAbsolutePath().normalize();
-      if (Files.isDirectory(location)) return true;
-      String path = location.toString().replace('\\', '/').toLowerCase(Locale.ROOT);
-      return path.contains("/build/classes/") || path.contains("/out/production/");
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-      return false;
-    }
+    return HubVersion.VERSION;
   }
 
   /** Re-reads engine metadata from disk and refreshes the Hub UI on the EDT. */
@@ -6925,7 +5578,7 @@ public final class JvnHub {
       renderPipelineMode = refreshedPipeline;
       renderPipelineOptions = refreshedRenderOptions;
       projectIconOptions = refreshedProjectIcons;
-      versionLabel.setText(formatVersionLabel(newVersion));
+      versionLabel.setText(HubVersion.formatVersionLabel(newVersion));
       appendLog("[hub] refresh: engine version " + newVersion + ".");
       frame.setJMenuBar(buildMenuBar());
       frame.revalidate();
@@ -6969,386 +5622,6 @@ public final class JvnHub {
   // ===========================================================================
   //  Nested UI primitives: flat neutral button, vector icons, scrollbar UI.
   // ===========================================================================
-
-  /** Lightweight Swing panel for the hub's charcoal launcher-style surface. */
-  static final class GradientPanel extends JPanel {
-    private final Color top;
-    private final Color bottom;
-
-    GradientPanel(LayoutManager layout, Color top, Color bottom) {
-      super(layout);
-      this.top = top;
-      this.bottom = bottom;
-      setOpaque(false);
-    }
-
-    @Override
-    protected void paintComponent(Graphics g) {
-      Graphics2D g2 = (Graphics2D) g.create();
-      g2.setPaint(new LinearGradientPaint(
-          0f,
-          0f,
-          0f,
-          Math.max(1f, getHeight()),
-          new float[] {0f, 1f},
-          new Color[] {top, bottom}));
-      g2.fillRect(0, 0, getWidth(), getHeight());
-      g2.dispose();
-      super.paintComponent(g);
-    }
-  }
-
-  private static Color lighten(Color color, float amount) {
-    float t = Math.max(0f, Math.min(1f, amount));
-    int r = Math.round(color.getRed() + (255 - color.getRed()) * t);
-    int g = Math.round(color.getGreen() + (255 - color.getGreen()) * t);
-    int b = Math.round(color.getBlue() + (255 - color.getBlue()) * t);
-    return new Color(r, g, b, color.getAlpha());
-  }
-
-  private static LinearGradientPaint chromePaint(int height, Color upper, Color lower) {
-    return new LinearGradientPaint(0f, 0f, 0f, Math.max(1f, height),
-        new float[] {0f, 0.47f, 0.51f, 1f},
-        new Color[] {lighten(upper, 0.07f), upper, lower, lighten(lower, 0.035f)});
-  }
-
-  private static Color alpha(Color color, float alpha) {
-    return new Color(
-        color.getRed(),
-        color.getGreen(),
-        color.getBlue(),
-        Math.round(Math.max(0f, Math.min(1f, alpha)) * 255f));
-  }
-
-  private enum StepStatus {
-    PENDING,
-    RUNNING,
-    DONE,
-    FAILED
-  }
-
-  /** Paints launch progress behind the activity header and auto-scrolling step list. */
-  private static final class ActivityProgressPanel extends JPanel {
-    private double progress = 0.0;
-    private Color tone = ACCENT_NEUTRAL;
-    private boolean active = false;
-
-    ActivityProgressPanel(LayoutManager layout) {
-      super(layout);
-      setOpaque(true);
-    }
-
-    void setProgress(double value) {
-      double next = Double.isFinite(value) ? Math.max(0.0, Math.min(1.0, value)) : 0.0;
-      if (Math.abs(progress - next) < 0.001) return;
-      progress = next;
-      repaint();
-    }
-
-    double progress() {
-      return progress;
-    }
-
-    void setTone(Color color, boolean active) {
-      tone = color == null ? ACCENT_NEUTRAL : color;
-      this.active = active;
-      repaint();
-    }
-
-    @Override
-    protected void paintComponent(Graphics g) {
-      super.paintComponent(g);
-      if (progress <= 0.001 || getWidth() <= 0 || getHeight() <= 0) return;
-
-      Graphics2D g2 = (Graphics2D) g.create();
-      g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-      Shape oldClip = g2.getClip();
-      RoundRectangle2D clip = new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), ui(14), ui(14));
-      g2.setClip(clip);
-
-      int fillWidth = Math.max(1, (int) Math.round(getWidth() * progress));
-      float alpha = active ? 0.22f : 0.16f;
-      g2.setPaint(new LinearGradientPaint(
-          0f,
-          0f,
-          Math.max(1f, fillWidth),
-          0f,
-          new float[] {0f, 1f},
-          new Color[] {withAlpha(tone, alpha), withAlpha(tone, Math.max(0.08f, alpha * 0.58f))}));
-      g2.fillRect(0, 0, fillWidth, getHeight());
-
-      g2.setPaint(new LinearGradientPaint(
-          0f,
-          0f,
-          0f,
-          Math.max(1f, getHeight()),
-          new float[] {0f, 0.55f, 1f},
-          new Color[] {
-              withAlpha(Color.WHITE, active ? 0.045f : 0.025f),
-              withAlpha(Color.WHITE, 0.0f),
-              withAlpha(Color.BLACK, 0.10f)
-          }));
-      g2.fillRect(0, 0, fillWidth, getHeight());
-
-      g2.setClip(oldClip);
-      g2.dispose();
-    }
-
-    private static Color withAlpha(Color color, float alpha) {
-      if (color == null) color = ACCENT_NEUTRAL;
-      return new Color(
-          color.getRed(),
-          color.getGreen(),
-          color.getBlue(),
-          Math.round(Math.max(0f, Math.min(1f, alpha)) * 255f));
-    }
-  }
-
-  /** Checklist-style progress surface for long hub actions. */
-  private static final class StepListPanel extends JComponent {
-    private static final int ROW_HEIGHT = ui(22);
-    private static final int TOP_BLUR_BAND = ui(46);
-
-    private final List<String> steps = new ArrayList<>();
-    private final List<StepStatus> statuses = new ArrayList<>();
-    private final javax.swing.Timer scrollTimer;
-    private double scrollOffset = 0.0;
-    private double targetScrollOffset = 0.0;
-
-    StepListPanel() {
-      setOpaque(true);
-      setBackground(PANEL_BG);
-      setPreferredSize(uiDimension(0, 62));
-      setMinimumSize(uiDimension(0, 62));
-      scrollTimer = new javax.swing.Timer(16, e -> animateScroll());
-    }
-
-    void setSteps(List<String> newSteps) {
-      steps.clear();
-      statuses.clear();
-      scrollOffset = 0.0;
-      targetScrollOffset = 0.0;
-      if (scrollTimer.isRunning()) scrollTimer.stop();
-      if (newSteps != null) {
-        for (String step : newSteps) {
-          if (step == null || step.isBlank()) continue;
-          steps.add(step.trim());
-          statuses.add(StepStatus.PENDING);
-        }
-      }
-      repaint();
-    }
-
-    int stepCount() {
-      return steps.size();
-    }
-
-    StepStatus statusAt(int index) {
-      if (index < 0 || index >= statuses.size()) return StepStatus.PENDING;
-      return statuses.get(index);
-    }
-
-    String stepAt(int index) {
-      if (index < 0 || index >= steps.size()) return "";
-      return steps.get(index);
-    }
-
-    void setStatus(int index, StepStatus status) {
-      if (index < 0 || index >= statuses.size()) return;
-      statuses.set(index, status == null ? StepStatus.PENDING : status);
-      retargetScroll();
-      repaint();
-    }
-
-    double progressFraction() {
-      if (statuses.isEmpty()) return 0.0;
-      double units = 0.0;
-      for (StepStatus status : statuses) {
-        if (status == StepStatus.DONE || status == StepStatus.FAILED) {
-          units += 1.0;
-        } else if (status == StepStatus.RUNNING) {
-          units += 0.55;
-        }
-      }
-      return Math.max(0.0, Math.min(1.0, units / statuses.size()));
-    }
-
-    @Override
-    protected void paintComponent(Graphics g) {
-      super.paintComponent(g);
-      Graphics2D g2 = (Graphics2D) g.create();
-      g2.setColor(getBackground());
-      g2.fillRect(0, 0, getWidth(), getHeight());
-      g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-      g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-      Shape oldClip = g2.getClip();
-      g2.clipRect(0, 0, getWidth(), getHeight());
-
-      Font stepFont = getFont().deriveFont(Font.PLAIN, uiFont(10f));
-      g2.setFont(stepFont);
-      FontMetrics fm = g2.getFontMetrics();
-
-      BufferedImage blurredDoneLayer = null;
-      Graphics2D blurG = null;
-      if (getWidth() > 0 && getHeight() > 0) {
-        blurredDoneLayer = new BufferedImage(getWidth(), getHeight(), BufferedImage.TYPE_INT_ARGB);
-        blurG = blurredDoneLayer.createGraphics();
-        blurG.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        blurG.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        blurG.setFont(stepFont);
-        blurG.clipRect(0, 0, getWidth(), Math.min(getHeight(), TOP_BLUR_BAND));
-      }
-
-      for (int i = 0; i < steps.size(); i++) {
-        StepStatus status = statuses.get(i);
-        int yTop = (int) Math.round(i * ROW_HEIGHT - scrollOffset);
-        int yCenter = yTop + ROW_HEIGHT / 2;
-        if (yTop > getHeight() + ROW_HEIGHT || yTop + ROW_HEIGHT < -ROW_HEIGHT) continue;
-
-        boolean blurCompleted = status == StepStatus.DONE && yTop < TOP_BLUR_BAND;
-        if (blurCompleted && blurG != null) {
-          drawStepRow(blurG, i, yCenter, fm, 0.68f, true);
-        } else {
-          drawStepRow(g2, i, yCenter, fm, 1.0f, false);
-        }
-      }
-
-      if (blurG != null) {
-        blurG.dispose();
-        BufferedImage softened = soften(blurredDoneLayer);
-        g2.drawImage(softened, 0, 0, null);
-        paintTopVeil(g2);
-      }
-      g2.setClip(oldClip);
-      g2.dispose();
-    }
-
-    private void drawStepRow(Graphics2D g2, int index, int y, FontMetrics fm, float alpha, boolean softened) {
-      StepStatus status = statuses.get(index);
-      CommandIcon icon = uiIcon(switch (status) {
-        case DONE -> CommandIcon.Kind.CHECK;
-        case RUNNING -> CommandIcon.Kind.RUNNING;
-        case FAILED -> CommandIcon.Kind.ERROR;
-        case PENDING -> CommandIcon.Kind.PENDING;
-      }, 16);
-      int cx = ui(8);
-      int radius = icon.getIconWidth() / 2;
-      if (index < steps.size() - 1) {
-        g2.setColor(alpha(BORDER_NEUTRAL, softened ? 0.24f : 0.75f));
-        g2.setStroke(new BasicStroke(uiStroke(1.2f)));
-        g2.drawLine(cx, y + radius, cx, y + ROW_HEIGHT - radius);
-      }
-      Graphics2D symbol = (Graphics2D) g2.create();
-      try {
-        symbol.setComposite(AlphaComposite.SrcOver.derive(alpha));
-        icon.paintIcon(this, symbol, cx - radius, y - radius);
-      } finally {
-        symbol.dispose();
-      }
-
-      g2.setColor(alpha(status == StepStatus.PENDING ? TEXT_MUTED : TEXT_SOFT, softened ? 0.54f : alpha));
-      String text = steps.get(index);
-      int textX = ui(22);
-      int maxW = Math.max(ui(20), getWidth() - textX - ui(4));
-      while (fm.stringWidth(text) > maxW && text.length() > 4) {
-        text = text.substring(0, text.length() - 4) + "...";
-      }
-      g2.drawString(text, textX, y + (fm.getAscent() - fm.getDescent()) / 2 - ui(1));
-    }
-
-    private void paintTopVeil(Graphics2D g2) {
-      int band = Math.min(getHeight(), TOP_BLUR_BAND);
-      if (band <= 0) return;
-      g2.setPaint(new LinearGradientPaint(
-          0f,
-          0f,
-          0f,
-          band,
-          new float[] {0f, 1f},
-          new Color[] {alpha(PANEL_BG, 0.38f), alpha(PANEL_BG, 0.02f)}));
-      g2.fillRect(0, 0, getWidth(), band);
-    }
-
-    private void retargetScroll() {
-      int focus = focusedStepIndex();
-      int visibleRows = Math.max(1, getHeight() / ROW_HEIGHT);
-      double desired = Math.max(0, (focus - Math.max(1, visibleRows - 2)) * ROW_HEIGHT);
-      double max = Math.max(0, steps.size() * ROW_HEIGHT - getHeight());
-      targetScrollOffset = Math.max(0, Math.min(max, desired));
-      if (!scrollTimer.isRunning()) scrollTimer.start();
-    }
-
-    private int focusedStepIndex() {
-      for (int i = 0; i < statuses.size(); i++) {
-        if (statuses.get(i) == StepStatus.RUNNING || statuses.get(i) == StepStatus.FAILED) return i;
-      }
-      for (int i = 0; i < statuses.size(); i++) {
-        if (statuses.get(i) == StepStatus.PENDING) return i;
-      }
-      return Math.max(0, statuses.size() - 1);
-    }
-
-    private void animateScroll() {
-      double delta = targetScrollOffset - scrollOffset;
-      if (Math.abs(delta) < 0.35) {
-        scrollOffset = targetScrollOffset;
-        scrollTimer.stop();
-      } else {
-        scrollOffset += delta * 0.18;
-      }
-      repaint();
-    }
-
-    private static BufferedImage soften(BufferedImage source) {
-      if (source == null) return null;
-      float ninth = 1f / 9f;
-      float[] kernel = {
-          ninth, ninth, ninth,
-          ninth, ninth, ninth,
-          ninth, ninth, ninth
-      };
-      return new java.awt.image.ConvolveOp(
-          new java.awt.image.Kernel(3, 3, kernel),
-          java.awt.image.ConvolveOp.EDGE_NO_OP,
-          null).filter(source, null);
-    }
-  }
-
-  /** Compact indeterminate spinner used in place of terminal-style output. */
-  private static final class ActivitySpinner extends JComponent {
-    private int frame = 0;
-    private boolean active = false;
-
-    ActivitySpinner() {
-      setOpaque(false);
-      Dimension size = uiDimension(24, 24);
-      setPreferredSize(size);
-      setMinimumSize(size);
-      setMaximumSize(size);
-    }
-
-    void setActive(boolean active) {
-      this.active = active;
-      if (!active) frame = 0;
-      repaint();
-    }
-
-    void tick() {
-      if (!active) return;
-      frame = (frame + 1) % 12;
-      repaint();
-    }
-
-    @Override
-    protected void paintComponent(Graphics graphics) {
-      int size = Math.min(getWidth(), getHeight());
-      if (size <= 0) return;
-      int x = (getWidth() - size) / 2;
-      int y = (getHeight() - size) / 2;
-      if (active) CommandIcon.paintSpinner((Graphics2D) graphics, x, y, size, frame);
-      else CommandIcon.of(CommandIcon.Kind.IDLE, size).paintIcon(this, graphics, x, y);
-    }
-  }
 
   private final class UpdateProgressDialog {
     private final JDialog dialog = new JDialog(frame, "Update Engine", false);
@@ -7431,7 +5704,7 @@ public final class JvnHub {
     }
 
     void update(String title, String message, String details, boolean running, UpdateDialogTone nextTone) {
-      titleLabel.setText(firstNonBlank(title, "Update Engine"));
+      titleLabel.setText(HubText.firstNonBlank(title, "Update Engine"));
       messageArea.setText(message == null ? "" : message);
       detailArea.setText(details == null ? "" : details);
       detailArea.setCaretPosition(0);
@@ -7483,744 +5756,6 @@ public final class JvnHub {
     }
   }
 
-  private static void styleFlatButton(AbstractButton button) {
-    button.setHorizontalAlignment(SwingConstants.CENTER);
-    button.setHorizontalTextPosition(SwingConstants.RIGHT);
-    button.setFont(button.getFont().deriveFont(Font.PLAIN, uiFont(12f)));
-    button.setBorder(uiPadding(10, 18, 10, 18));
-    button.setContentAreaFilled(false);
-    button.setBorderPainted(false);
-    button.setFocusPainted(false);
-    button.setOpaque(false);
-    button.setRolloverEnabled(true);
-  }
-
-  private static void paintFlatButton(Graphics g, AbstractButton button, Color accent) {
-    Graphics2D g2 = (Graphics2D) g.create();
-    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-    int arc = ui(6);
-    int w = button.getWidth();
-    int h = button.getHeight();
-
-    Color fill;
-    if (!button.isEnabled()) {
-      fill = BG;
-    } else if (button.getModel().isPressed()) {
-      fill = PRESSED_BG;
-    } else if (button.getModel().isRollover()) {
-      fill = SELECTION_BG;
-    } else {
-      fill = BG_TOP;
-    }
-    Color upper = fill.equals(BG_TOP) ? PANEL_BG_TOP : lighten(fill, 0.035f);
-    g2.setPaint(chromePaint(h, upper, fill));
-    g2.fillRoundRect(0, 0, w, h, arc, arc);
-
-    Color borderColor = accent;
-    if (button.isFocusOwner() || (BORDER_NEUTRAL.equals(accent) && button.getModel().isRollover())) {
-      borderColor = FOCUS_RING;
-    }
-    if (!button.isEnabled()) borderColor = BORDER_NEUTRAL;
-    g2.setColor(borderColor);
-    g2.setStroke(new BasicStroke(uiStroke(1f)));
-    g2.drawRoundRect(0, 0, w - 1, h - 1, arc, arc);
-
-    g2.dispose();
-  }
-
-  static JToggleButton flatToggle(String text, boolean selected) {
-    return flatToggle(text, selected, ACCENT_DEV);
-  }
-
-  static JToggleButton flatToggle(String text, boolean selected, Color active) {
-    var toggle = new JToggleButton(text, selected);
-    // Keep the platform's selected-state fill from covering the Hub gradient.
-    toggle.setUI(new BasicToggleButtonUI() {
-      @Override public void paint(Graphics g, JComponent c) {
-        paintFlatButton(g, toggle, toggle.isSelected() ? active : BORDER_NEUTRAL);
-        super.paint(g, c);
-      }
-    });
-    styleFlatButton(toggle);
-    toggle.setForeground(selected ? active : TEXT_PRIMARY);
-    toggle.addItemListener(e -> toggle.setForeground(toggle.isSelected() ? active : TEXT_PRIMARY));
-    return toggle;
-  }
-
-  static class FlatButton extends JButton {
-    private final Color accent;
-
-    FlatButton(String text, Icon icon, Color accentOrNull) {
-      super(text);
-      this.accent = accentOrNull != null ? accentOrNull : BORDER_NEUTRAL;
-      if (icon != null) {
-        setIcon(icon);
-        setIconTextGap(ui(10));
-      }
-      styleFlatButton(this);
-      setForeground(accentOrNull != null ? accentOrNull : TEXT_PRIMARY);
-    }
-
-    @Override public JToolTip createToolTip() {
-      return hubToolTip(this);
-    }
-
-    @Override
-    protected void paintComponent(Graphics g) {
-      paintFlatButton(g, this, accent);
-      super.paintComponent(g);
-    }
-  }
-
-  /** Update button that paints incoming commit count as a right-aligned badge. */
-  private static final class UpdateEngineButton extends FlatButton {
-    private int incomingCount = -1;
-    private boolean checking = false;
-
-    UpdateEngineButton(String text, Icon icon) {
-      super(text, icon, ACCENT_NEUTRAL);
-      setBorder(uiPadding(10, 18, 10, 52));
-    }
-
-    void setChecking(boolean checking) {
-      SwingUtilities.invokeLater(() -> {
-        this.checking = checking;
-        if (checking && incomingCount < 0) {
-          setToolTipText("Checking for incoming engine updates...");
-        } else if (!checking) {
-          refreshTooltip();
-        }
-        repaint();
-      });
-    }
-
-    void setIncomingCount(int count) {
-      SwingUtilities.invokeLater(() -> {
-        this.checking = false;
-        this.incomingCount = count;
-        refreshTooltip();
-        repaint();
-      });
-    }
-
-    private void refreshTooltip() {
-      if (incomingCount > 0) {
-        setToolTipText(incomingCount + " incoming commit" + (incomingCount == 1 ? "" : "s")
-            + " available from " + ENGINE_UPDATE_REMOTE_REF + ". Click to pull --rebase.");
-      } else if (incomingCount == 0) {
-        setToolTipText("Engine is up to date with " + ENGINE_UPDATE_REMOTE_REF + ".");
-      } else {
-        setToolTipText("Update Engine — incoming commit count unavailable.");
-      }
-    }
-
-    @Override
-    protected void paintComponent(Graphics g) {
-      super.paintComponent(g);
-      if (incomingCount <= 0) return;
-
-      Graphics2D g2 = (Graphics2D) g.create();
-      g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-      g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-
-      String text = incomingCount > 99 ? "99+" : Integer.toString(incomingCount);
-      Font badgeFont = getFont().deriveFont(Font.BOLD, uiFont(11f));
-      g2.setFont(badgeFont);
-      FontMetrics fm = g2.getFontMetrics();
-      int textW = fm.stringWidth(text);
-      int badgeH = ui(22);
-      int badgeW = Math.max(ui(26), textW + ui(14));
-      int badgeX = getWidth() - badgeW - ui(14);
-      int badgeY = (getHeight() - badgeH) / 2;
-
-      Color fill = isEnabled() ? ACCENT_GREEN : BORDER_NEUTRAL;
-      g2.setColor(fill);
-      g2.fillRoundRect(badgeX, badgeY, badgeW, badgeH, badgeH, badgeH);
-      g2.setColor(BG);
-      int textX = badgeX + (badgeW - textW) / 2;
-      int textY = badgeY + badgeH - (badgeH - fm.getAscent() + fm.getDescent()) / 2 - ui(1);
-      g2.drawString(text, textX, textY);
-      g2.dispose();
-    }
-  }
-
-  /** Toggleable Developer Mode header control; blue when active, muted when inactive. */
-  private static final class DeveloperModeToggleButton extends JToggleButton {
-    DeveloperModeToggleButton() {
-      setDeveloperModeEnabled(false);
-      setContentAreaFilled(false);
-      setBorderPainted(false);
-      setFocusPainted(false);
-      setOpaque(false);
-      setRolloverEnabled(true);
-      setBorder(uiPadding(8, 8, 8, 8));
-      setPreferredSize(uiDimension(40, 40));
-    }
-
-    @Override public JToolTip createToolTip() {
-      return hubToolTip(this);
-    }
-
-    void setDeveloperModeEnabled(boolean enabled) {
-      setSelected(enabled);
-      setIcon(uiIcon(
-          enabled ? CommandIcon.Kind.DEVELOPER_ACTIVE : CommandIcon.Kind.DEVELOPER, 24));
-      setToolTipText(enabled
-          ? "Developer Mode ON — tests and engineering launch flags are enabled"
-          : "Developer Mode OFF — click to show developer actions");
-      repaint();
-    }
-
-    @Override
-    protected void paintComponent(Graphics g) {
-      Graphics2D h = (Graphics2D) g.create();
-      h.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-      if (getModel().isRollover() || getModel().isPressed()) {
-        paintHeaderHoverBackdrop(h, this, getModel().isPressed());
-      }
-      if (isSelected()) {
-        h.setColor(alpha(ACCENT_DEV, getModel().isPressed() ? 0.26f : getModel().isRollover() ? 0.20f : 0.14f));
-        h.fillRoundRect(0, 0, getWidth(), getHeight(), ui(10), ui(10));
-        h.setColor(alpha(ACCENT_DEV, 0.70f));
-        h.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, ui(10), ui(10));
-      }
-      h.dispose();
-      super.paintComponent(g);
-    }
-  }
-
-  /** Toggleable Safe Mode header control; amber when active, muted when inactive. */
-  private static final class SafeModeToggleButton extends JToggleButton {
-    SafeModeToggleButton() {
-      setSafeModeEnabled(false);
-      setContentAreaFilled(false);
-      setBorderPainted(false);
-      setFocusPainted(false);
-      setOpaque(false);
-      setRolloverEnabled(true);
-      setBorder(uiPadding(8, 8, 8, 8));
-      setPreferredSize(uiDimension(40, 40));
-    }
-
-    @Override public JToolTip createToolTip() {
-      return hubToolTip(this);
-    }
-
-    void setSafeModeEnabled(boolean enabled) {
-      setSelected(enabled);
-      setIcon(uiIcon(
-          enabled ? CommandIcon.Kind.SAFE_ACTIVE : CommandIcon.Kind.SAFE, 24));
-      setToolTipText(enabled
-          ? "Safe Mode ON — launches use safe-mode flags; Update Engine uses guarded Git recovery"
-          : "Safe Mode OFF — click to launch with safe-mode flags; Update Engine uses normal Git update");
-      repaint();
-    }
-
-    @Override
-    protected void paintComponent(Graphics g) {
-      Graphics2D h = (Graphics2D) g.create();
-      h.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-      if (getModel().isRollover() || getModel().isPressed()) {
-        paintHeaderHoverBackdrop(h, this, getModel().isPressed());
-      }
-      if (isSelected()) {
-        h.setColor(alpha(ACCENT_SAFE, getModel().isPressed() ? 0.26f : getModel().isRollover() ? 0.20f : 0.14f));
-        h.fillRoundRect(0, 0, getWidth(), getHeight(), ui(10), ui(10));
-        h.setColor(alpha(ACCENT_SAFE, 0.70f));
-        h.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, ui(10), ui(10));
-      }
-      h.dispose();
-      super.paintComponent(g);
-    }
-  }
-
-  /** Borderless header utility button with the shared Hub hover treatment. */
-  private static class HeaderIconButton extends JButton {
-    HeaderIconButton(Icon icon, String tooltip) {
-      setIcon(icon);
-      setToolTipText(tooltip);
-      setContentAreaFilled(false);
-      setBorderPainted(false);
-      setFocusPainted(false);
-      setOpaque(false);
-      setRolloverEnabled(true);
-      setBorder(uiPadding(8, 8, 8, 8));
-      setPreferredSize(uiDimension(40, 40));
-    }
-
-    @Override public JToolTip createToolTip() {
-      return hubToolTip(this);
-    }
-
-    @Override
-    protected void paintComponent(Graphics g) {
-      if (getModel().isRollover() || getModel().isPressed()) {
-        Graphics2D h = (Graphics2D) g.create();
-        h.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        paintHeaderHoverBackdrop(h, this, getModel().isPressed());
-        h.dispose();
-      }
-      super.paintComponent(g);
-    }
-  }
-
-  private static void paintHeaderHoverBackdrop(Graphics2D g, JComponent component, boolean pressed) {
-    float radius = ui(17);
-    float centerX = component.getWidth() / 2.0f;
-    float centerY = component.getHeight() / 2.0f + ui(1);
-    float strength = pressed ? 0.34f : 0.24f;
-    RadialGradientPaint shadow = new RadialGradientPaint(
-        new Point2D.Float(centerX, centerY),
-        radius,
-        new float[]{0.0f, 0.48f, 0.76f, 1.0f},
-        new Color[]{
-            alpha(Color.WHITE, strength),
-            alpha(Color.WHITE, strength * 0.72f),
-            alpha(Color.WHITE, strength * 0.24f),
-            alpha(Color.WHITE, 0.0f)
-        });
-    g.setPaint(shadow);
-    g.fillOval(
-        Math.round(centerX - radius),
-        Math.round(centerY - radius),
-        Math.round(radius * 2.0f),
-        Math.round(radius * 2.0f));
-  }
-
-  /** Temporary terminal-style size readout painted over the Hub during live resize. */
-  private static final class ResizeOverlay extends JComponent {
-    private final JFrame owner;
-    private String windowSize = "";
-    private String contentSize = "";
-
-    ResizeOverlay(JFrame owner) {
-      this.owner = owner;
-      setOpaque(false);
-      setVisible(false);
-    }
-
-    void updateDimensions() {
-      windowSize = formatWindowPixels(owner.getWidth(), owner.getHeight());
-      Component content = owner.getContentPane();
-      contentSize = "CONTENT  " + formatWindowPixels(content.getWidth(), content.getHeight());
-      repaint();
-    }
-
-    @Override
-    protected void paintComponent(Graphics graphics) {
-      int width = getWidth();
-      int height = getHeight();
-      if (width <= 0 || height <= 0) return;
-      Graphics2D g = (Graphics2D) graphics.create();
-      try {
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setColor(new Color(30, 14, 2, 112));
-        g.fillRect(0, 0, width, height);
-        paintCloud(g, width * 0.18f, height * 0.35f, Math.max(width, height) * 0.46f, 86);
-        paintCloud(g, width * 0.52f, height * 0.62f, Math.max(width, height) * 0.55f, 72);
-        paintCloud(g, width * 0.84f, height * 0.28f, Math.max(width, height) * 0.40f, 64);
-        paintCloud(g, width * 0.70f, height * 0.88f, Math.max(width, height) * 0.34f, 52);
-
-        Font dimensionFont = getFont().deriveFont(Font.BOLD, uiFont(34f));
-        g.setFont(dimensionFont);
-        FontMetrics dimensionMetrics = g.getFontMetrics();
-        int dimensionX = (width - dimensionMetrics.stringWidth(windowSize)) / 2;
-        int baseline = height / 2 + dimensionMetrics.getAscent() / 3;
-        g.setColor(new Color(0, 0, 0, 145));
-        g.drawString(windowSize, dimensionX + ui(2), baseline + ui(3));
-        g.setColor(Color.decode("#fff4e8"));
-        g.drawString(windowSize, dimensionX, baseline);
-
-        Font detailFont = getFont().deriveFont(Font.BOLD, uiFont(10f));
-        g.setFont(detailFont);
-        FontMetrics detailMetrics = g.getFontMetrics();
-        int detailX = (width - detailMetrics.stringWidth(contentSize)) / 2;
-        int detailBaseline = baseline + ui(24);
-        g.setColor(new Color(255, 210, 168, 225));
-        g.drawString(contentSize, detailX, detailBaseline);
-      } finally {
-        g.dispose();
-      }
-    }
-
-    private static void paintCloud(Graphics2D g, float centerX, float centerY, float radius, int alpha) {
-      float safeRadius = Math.max(1f, radius);
-      g.setPaint(new RadialGradientPaint(
-          new Point2D.Float(centerX, centerY),
-          safeRadius,
-          new float[] {0f, 0.45f, 1f},
-          new Color[] {
-              new Color(255, 145, 38, alpha),
-              new Color(225, 91, 12, alpha / 2),
-              new Color(116, 36, 0, 0)
-          }));
-      g.fill(new Ellipse2D.Float(
-          centerX - safeRadius,
-          centerY - safeRadius,
-          safeRadius * 2f,
-          safeRadius * 2f));
-    }
-  }
-
-  /**
-   * Vector logomark for the JVN engine, fully painted with no PNG dependency.
-   * Renders "JVN" in bold sans-serif with the same white-to-gray treatment used
-   * by the editor and launcher wordmark.
-   */
-  static final class JvnLogoIcon implements Icon {
-    private static final Color WORDMARK_TOP = Color.decode("#ffffff");
-    private static final Color WORDMARK_HIGH = Color.decode("#cfd8df");
-    private static final Color WORDMARK_DARK = Color.decode("#7c8791");
-    private static final Color WORDMARK_FLASH = Color.decode("#f9fbfc");
-    private static final Color WORDMARK_MID = Color.decode("#9da8b2");
-    private static final Color WORDMARK_LOW = Color.decode("#eef3f7");
-    private static final Color WORDMARK_BOTTOM = Color.decode("#59636d");
-
-    private final int width;
-    private final int height;
-
-    JvnLogoIcon(int width, int height) {
-      this.width = width;
-      this.height = height;
-    }
-
-    @Override public int getIconWidth()  { return width; }
-    @Override public int getIconHeight() { return height; }
-
-    @Override
-    public void paintIcon(Component c, Graphics g, int x, int y) {
-      Graphics2D g2 = (Graphics2D) g.create();
-      g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-      g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-      g2.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
-      g2.translate(x, y);
-
-      int jvnSize = Math.max(18, Math.round(height * 0.72f));
-      Font jvnFont = new Font(Font.SANS_SERIF, Font.BOLD, jvnSize);
-      g2.setFont(jvnFont);
-      String jvn = "JVN";
-      GlyphVector glyphs = jvnFont.createGlyphVector(g2.getFontRenderContext(), jvn);
-      Rectangle bounds = glyphs.getPixelBounds(g2.getFontRenderContext(), 0, 0);
-      double tx = (width - bounds.getWidth()) / 2.0 - bounds.getX();
-      double ty = (height - bounds.getHeight()) / 2.0 - bounds.getY() - Math.max(1.0, height * 0.03);
-      Shape wordmark = AffineTransform.getTranslateInstance(tx, ty).createTransformedShape(glyphs.getOutline());
-      Rectangle shapeBounds = wordmark.getBounds();
-
-      paintBrushSwipe(g2, width, height);
-
-      g2.setColor(new Color(0, 0, 0, 95));
-      g2.translate(0, Math.max(1, height * 0.05));
-      g2.fill(wordmark);
-      g2.translate(0, -Math.max(1, height * 0.05));
-
-      LinearGradientPaint gradient = new LinearGradientPaint(
-          0f, (float) shapeBounds.getMinY(),
-          0f, (float) shapeBounds.getMaxY(),
-          new float[] {0f, 0.14f, 0.27f, 0.42f, 0.58f, 0.76f, 1f},
-          new Color[] {
-              WORDMARK_TOP,
-              WORDMARK_HIGH,
-              WORDMARK_DARK,
-              WORDMARK_FLASH,
-              WORDMARK_MID,
-              WORDMARK_LOW,
-              WORDMARK_BOTTOM
-          });
-      g2.setPaint(gradient);
-      g2.fill(wordmark);
-
-      g2.dispose();
-    }
-
-    private static void paintBrushSwipe(Graphics2D g2, int width, int height) {
-      Path2D main = new Path2D.Double();
-      main.moveTo(width * 0.08, height * 0.76);
-      main.curveTo(
-          width * 0.24, height * 0.58,
-          width * 0.47, height * 0.66,
-          width * 0.88, height * 0.44);
-      g2.setPaint(new LinearGradientPaint(
-          0f, 0f,
-          (float) width, 0f,
-          new float[] {0f, 0.18f, 0.56f, 0.84f, 1f},
-          new Color[] {
-              new Color(255, 122, 26, 15),
-              new Color(255, 143, 36, 118),
-              new Color(242, 106, 33, 148),
-              new Color(255, 179, 71, 78),
-              new Color(255, 122, 26, 10)
-          }));
-      g2.setStroke(new BasicStroke(
-          Math.max(7f, height * 0.22f),
-          BasicStroke.CAP_ROUND,
-          BasicStroke.JOIN_ROUND));
-      g2.draw(main);
-
-      Path2D highlight = new Path2D.Double();
-      highlight.moveTo(width * 0.17, height * 0.84);
-      highlight.curveTo(
-          width * 0.36, height * 0.70,
-          width * 0.56, height * 0.74,
-          width * 0.80, height * 0.58);
-      g2.setColor(new Color(255, 179, 71, 55));
-      g2.setStroke(new BasicStroke(
-          Math.max(1.8f, height * 0.045f),
-          BasicStroke.CAP_ROUND,
-          BasicStroke.JOIN_ROUND));
-      g2.draw(highlight);
-
-      Path2D texture = new Path2D.Double();
-      texture.moveTo(width * 0.12, height * 0.64);
-      texture.curveTo(
-          width * 0.33, height * 0.50,
-          width * 0.57, height * 0.55,
-          width * 0.92, height * 0.32);
-      g2.setColor(new Color(243, 107, 33, 40));
-      g2.setStroke(new BasicStroke(
-          Math.max(2.4f, height * 0.07f),
-          BasicStroke.CAP_ROUND,
-          BasicStroke.JOIN_ROUND));
-      g2.draw(texture);
-    }
-  }
-
-  /** Basic combo delegate with a host-independent popup and arrow button. */
-  private static final class HubComboBoxUI extends BasicComboBoxUI {
-    @Override
-    protected JButton createArrowButton() {
-      return new HubComboArrowButton();
-    }
-
-    @Override
-    protected BasicComboPopup createPopup() {
-      BasicComboPopup result = new BasicComboPopup(comboBox);
-      result.setBorder(BorderFactory.createLineBorder(BORDER_NEUTRAL));
-      result.getList().setBackground(BG);
-      result.getList().setForeground(TEXT_PRIMARY);
-      result.getList().setSelectionBackground(HOVER_BG);
-      result.getList().setSelectionForeground(TEXT_PRIMARY);
-      return result;
-    }
-
-    @Override
-    public void paintCurrentValueBackground(Graphics graphics, Rectangle bounds, boolean focused) {
-      graphics.setColor(comboBox.isEnabled() ? BG : PANEL_BG);
-      graphics.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
-    }
-  }
-
-  private static final class HubComboBoxRenderer extends DefaultListCellRenderer {
-    @Override
-    public Component getListCellRendererComponent(
-        JList<?> list,
-        Object value,
-        int index,
-        boolean selected,
-        boolean focused) {
-      super.getListCellRendererComponent(list, value, index, selected, focused);
-      setOpaque(true);
-      setBackground(selected ? HOVER_BG : BG);
-      setForeground(list.isEnabled() ? TEXT_PRIMARY : TEXT_MUTED);
-      setBorder(uiPadding(6, 9, 6, 9));
-      return this;
-    }
-  }
-
-  private static final class HubComboArrowButton extends JButton {
-    HubComboArrowButton() {
-      setName("ComboBox.arrowButton");
-      setFocusable(false);
-      setBorderPainted(false);
-      setContentAreaFilled(false);
-      setRolloverEnabled(true);
-      setPreferredSize(uiDimension(30, 32));
-    }
-
-    @Override
-    protected void paintComponent(Graphics graphics) {
-      Graphics2D g2 = (Graphics2D) graphics.create();
-      g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-      ButtonModel model = getModel();
-      Color fill = model.isPressed() ? PRESSED_BG : model.isRollover() ? HOVER_BG : PANEL_BG;
-      if (!isEnabled()) fill = BG;
-      g2.setColor(fill);
-      g2.fillRect(0, 0, getWidth(), getHeight());
-      g2.setColor(BORDER_NEUTRAL);
-      g2.drawLine(0, 0, 0, getHeight());
-
-      Icon arrow = uiIcon(CommandIcon.Kind.ARROW_DOWN, 12);
-      arrow.paintIcon(this, g2, (getWidth() - arrow.getIconWidth()) / 2,
-          (getHeight() - arrow.getIconHeight()) / 2);
-      g2.dispose();
-    }
-  }
-
-  /** Plain graphite spinner delegate with host-independent arrow controls. */
-  private static final class HubSpinnerUI extends BasicSpinnerUI {
-    @Override
-    protected Component createNextButton() {
-      JButton button = new HubSpinnerArrowButton(true);
-      installNextButtonListeners(button);
-      return button;
-    }
-
-    @Override
-    protected Component createPreviousButton() {
-      JButton button = new HubSpinnerArrowButton(false);
-      installPreviousButtonListeners(button);
-      return button;
-    }
-  }
-
-  private static final class HubSpinnerArrowButton extends JButton {
-    private final boolean pointsUp;
-
-    HubSpinnerArrowButton(boolean pointsUp) {
-      this.pointsUp = pointsUp;
-      setName(pointsUp ? "Spinner.nextButton" : "Spinner.previousButton");
-      setFocusable(false);
-      setBorderPainted(false);
-      setContentAreaFilled(false);
-      setRolloverEnabled(true);
-      setPreferredSize(uiDimension(24, 16));
-      setMinimumSize(uiDimension(20, 12));
-    }
-
-    @Override
-    protected void paintComponent(Graphics graphics) {
-      Graphics2D g2 = (Graphics2D) graphics.create();
-      g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-      ButtonModel model = getModel();
-      Color fill = model.isPressed() ? PRESSED_BG : model.isRollover() ? HOVER_BG : PANEL_BG;
-      if (!isEnabled()) fill = BG;
-      g2.setColor(fill);
-      g2.fillRect(0, 0, getWidth(), getHeight());
-      g2.setColor(BORDER_NEUTRAL);
-      g2.drawLine(0, 0, 0, getHeight());
-      if (pointsUp) g2.drawLine(0, getHeight() - 1, getWidth(), getHeight() - 1);
-
-      Icon arrow = uiIcon(pointsUp ? CommandIcon.Kind.ARROW_UP : CommandIcon.Kind.ARROW_DOWN, 12);
-      arrow.paintIcon(this, g2, (getWidth() - arrow.getIconWidth()) / 2,
-          (getHeight() - arrow.getIconHeight()) / 2);
-      g2.dispose();
-    }
-  }
-
-  private static final class HubLifecycleSplash extends JWindow {
-    private final JLabel status;
-    private final JLabel thanks;
-    private final JProgressBar progress;
-
-    private HubLifecycleSplash(JPanel content, int width, int height,
-                               JLabel status, JLabel thanks, JProgressBar progress) {
-      this.status = status;
-      this.thanks = thanks;
-      this.progress = progress;
-      HubApplicationIcon.applyTo(this);
-      setBackground(new Color(0, 0, 0, 0));
-      setContentPane(content);
-      setAlwaysOnTop(true);
-      setSize(ui(width), ui(height));
-    }
-
-    static HubLifecycleSplash startup() {
-      JPanel pane = new JPanel();
-      pane.setOpaque(false);
-      pane.setLayout(new BoxLayout(pane, BoxLayout.Y_AXIS));
-      pane.setBorder(uiPadding(18, 18, 18, 18));
-
-      JLabel logo = centered(new JLabel(new JvnLogoIcon(ui(230), ui(118))));
-      JLabel version = centered(new JLabel(displayVersionLabel(VERSION)));
-      version.setForeground(Color.decode("#f4f6f8"));
-      version.setFont(version.getFont().deriveFont(Font.BOLD, uiFont(18f)));
-      JLabel source = centered(new JLabel(isRunningFromSource() ? "Running from source" : ""));
-      source.setForeground(Color.decode("#d5dae0"));
-      source.setFont(source.getFont().deriveFont(Font.BOLD, uiFont(12f)));
-      source.setVisible(!source.getText().isBlank());
-
-      pane.add(Box.createVerticalGlue());
-      pane.add(logo);
-      pane.add(version);
-      pane.add(Box.createVerticalStrut(ui(4)));
-      pane.add(source);
-      pane.add(Box.createVerticalGlue());
-      return new HubLifecycleSplash(pane, 520, 300, null, null, null);
-    }
-
-    static HubLifecycleSplash shutdown(String detail) {
-      JPanel pane = new JPanel(new GridBagLayout());
-      pane.setOpaque(false);
-      pane.setBorder(uiPadding(24, 34, 24, 34));
-      JPanel stack = new JPanel();
-      stack.setOpaque(false);
-      stack.setLayout(new BoxLayout(stack, BoxLayout.Y_AXIS));
-
-      JLabel logo = centered(new JLabel(new JvnLogoIcon(ui(150), ui(76))));
-      JLabel title = centered(new JLabel("Closing JVN"));
-      title.setForeground(Color.decode("#f4f4f4"));
-      title.setFont(title.getFont().deriveFont(Font.BOLD, uiFont(20f)));
-      JLabel status = centered(new JLabel(detail));
-      status.setForeground(Color.decode("#b8b8b8"));
-      status.setFont(status.getFont().deriveFont(Font.BOLD, uiFont(12f)));
-      JProgressBar progress = new JProgressBar();
-      progress.setAlignmentX(Component.CENTER_ALIGNMENT);
-      progress.setIndeterminate(true);
-      progress.setBorderPainted(false);
-      progress.setBackground(Color.decode("#111111"));
-      progress.setForeground(ACCENT_DEV);
-      progress.setMaximumSize(new Dimension(ui(300), ui(5)));
-      progress.setPreferredSize(new Dimension(ui(300), ui(5)));
-      JLabel thanks = centered(new JLabel("Thank you for choosing JVN."));
-      thanks.setForeground(Color.decode("#ff9933"));
-      thanks.setFont(thanks.getFont().deriveFont(Font.BOLD, uiFont(14f)));
-      thanks.setVisible(false);
-
-      stack.add(logo);
-      stack.add(Box.createVerticalStrut(ui(9)));
-      stack.add(title);
-      stack.add(Box.createVerticalStrut(ui(9)));
-      stack.add(status);
-      stack.add(Box.createVerticalStrut(ui(9)));
-      stack.add(progress);
-      stack.add(Box.createVerticalStrut(ui(9)));
-      stack.add(thanks);
-      pane.add(stack);
-      return new HubLifecycleSplash(pane, 390, 245, status, thanks, progress);
-    }
-
-    private static JLabel centered(JLabel label) {
-      label.setAlignmentX(Component.CENTER_ALIGNMENT);
-      label.setHorizontalAlignment(SwingConstants.CENTER);
-      return label;
-    }
-
-    void showCentered() {
-      setLocationRelativeTo(null);
-      setVisible(true);
-      toFront();
-    }
-
-    void completeShutdown(Runnable afterClose) {
-      status.setText("Everything is safely closed.");
-      progress.setIndeterminate(false);
-      progress.setValue(100);
-      thanks.setVisible(true);
-      revalidate();
-      repaint();
-      closeAfter(850, afterClose);
-    }
-
-    void closeAfter(int visibleMillis, Runnable afterClose) {
-      javax.swing.Timer closeDelay = new javax.swing.Timer(visibleMillis, event -> {
-        ((javax.swing.Timer) event.getSource()).stop();
-        dispose();
-        if (afterClose != null) afterClose.run();
-      });
-      closeDelay.setRepeats(false);
-      closeDelay.start();
-    }
-  }
-
   private final class HubPerformancePanel extends JPanel {
     private final JLabel cpuValue = metricValue();
     private final JLabel heapValue = metricValue();
@@ -8232,7 +5767,7 @@ public final class JvnHub {
     private long previousCollections = -1;
     private final JPanel header = new JPanel(new BorderLayout());
     private final JPanel metricsSafeArea = new JPanel(new BorderLayout());
-    private final String revision = readGitValue(List.of("git", "rev-parse", "--short", "HEAD"), "unknown");
+    private final String revision = checkout.readGitValue(List.of("git", "rev-parse", "--short", "HEAD"), "unknown");
     private final javax.swing.Timer refreshTimer = new javax.swing.Timer(1000, event -> refreshMetrics());
     private boolean graphVisible;
     private boolean chipsVisible;
@@ -8331,7 +5866,7 @@ public final class JvnHub {
       String updates = lastKnownIncoming > 0
           ? lastKnownIncoming + " incoming"
           : lastKnownIncoming == 0 ? "up to date" : "updates unknown";
-      engineValue.setText(resolveBranch(projectRoot) + " @ " + revision + "  ·  " + updates
+      engineValue.setText(EngineCheckout.resolveBranch(projectRoot) + " @ " + revision + "  ·  " + updates
           + "  ·  uptime " + formatUptime(uptimeSeconds));
       long collections = -1;
       for (var collector : ManagementFactory.getGarbageCollectorMXBeans()) {

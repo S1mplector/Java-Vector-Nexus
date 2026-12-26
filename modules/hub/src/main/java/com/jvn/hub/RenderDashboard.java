@@ -8,7 +8,10 @@ import java.awt.event.MouseMotionAdapter;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.*;
-import static com.jvn.hub.JvnHub.*;
+import static com.jvn.hub.HubButtons.*;
+import static com.jvn.hub.HubInputs.*;
+import static com.jvn.hub.HubTheme.*;
+import static com.jvn.hub.HubUiScale.*;
 import static com.jvn.hub.RenderPipelineSettings.*;
 
 /** Draft launch preferences and measurements from the last managed process. */

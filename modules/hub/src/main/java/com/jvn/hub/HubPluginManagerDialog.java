@@ -26,10 +26,10 @@ import javax.swing.plaf.basic.BasicSplitPaneUI;
 /** Mature, code-free plugin bundle manager launched by the Engine Hub. */
 final class HubPluginManagerDialog extends JDialog {
   private static final Color BG = Color.decode("#101010");
-  private static final Color PANEL = JvnHub.PANEL_BG;
-  private static final Color RAISED = JvnHub.PANEL_BG_TOP;
-  private static final Color SELECTED = JvnHub.SELECTION_BG;
-  private static final Color BORDER = JvnHub.BORDER_NEUTRAL;
+  private static final Color PANEL = HubTheme.PANEL_BG;
+  private static final Color RAISED = HubTheme.PANEL_BG_TOP;
+  private static final Color SELECTED = HubTheme.SELECTION_BG;
+  private static final Color BORDER = HubTheme.BORDER_NEUTRAL;
   private static final Color TEXT = Color.decode("#f0f0f0");
   private static final Color SOFT = Color.decode("#c5c5c5");
   private static final Color MUTED = Color.decode("#9a9a9a");
@@ -104,7 +104,7 @@ final class HubPluginManagerDialog extends JDialog {
     JPanel bar = panel(new BorderLayout(16, 0), RAISED);
     bar.setBorder(BorderFactory.createCompoundBorder(
         BorderFactory.createMatteBorder(0, 0, 1, 0, BORDER), empty(17, 21, 17, 21)));
-    bar.add(new JLabel(new JvnHub.JvnLogoIcon(110, 58)), BorderLayout.WEST);
+    bar.add(new JLabel(new JvnLogoIcon(110, 58)), BorderLayout.WEST);
 
     JPanel titles = vertical(RAISED);
     titles.add(label("Plugin Manager", TEXT, 19, true));
@@ -433,7 +433,7 @@ final class HubPluginManagerDialog extends JDialog {
     diagnostics.setText(note);
     diagnostics.setCaretPosition(0);
     toggle.setText(row.enabled() ? "Disable" : "Enable");
-    toggle.setIcon(JvnHub.uiIcon(row.enabled() ? CommandIcon.Kind.STOP : CommandIcon.Kind.PLAY, 16));
+    toggle.setIcon(HubUiScale.uiIcon(row.enabled() ? CommandIcon.Kind.STOP : CommandIcon.Kind.PLAY, 16));
     toggle.setEnabled(row.verification().isValid());
     detailsLayout.show(details, "selected");
   }
@@ -613,15 +613,15 @@ final class HubPluginManagerDialog extends JDialog {
   }
   private static JScrollPane scroller(Component view, boolean border) {
     JScrollPane s = new JScrollPane(view); s.setBackground(PANEL); s.getViewport().setBackground(PANEL);
-    s.setBorder(border ? BorderFactory.createLineBorder(BORDER) : null); JvnHub.styleScrollBar(s.getVerticalScrollBar());
-    JvnHub.styleScrollBar(s.getHorizontalScrollBar());
+    s.setBorder(border ? BorderFactory.createLineBorder(BORDER) : null); HubInputs.styleScrollBar(s.getVerticalScrollBar());
+    HubInputs.styleScrollBar(s.getHorizontalScrollBar());
     return s;
   }
   private static void styleCombo(JComboBox<String> combo, int width) {
-    JvnHub.styleHubComboBox(combo, new Dimension(width, 34));
+    HubInputs.styleHubComboBox(combo, new Dimension(width, 34));
   }
   private static JButton button(String text, CommandIcon.Kind kind, boolean primary, Runnable action) {
-    JButton button = new JvnHub.FlatButton(text, JvnHub.uiIcon(kind, 16), primary ? ACCENT : null);
+    JButton button = new HubButtons.FlatButton(text, HubUiScale.uiIcon(kind, 16), primary ? ACCENT : null);
     button.addActionListener(e -> action.run());
     return button;
   }
@@ -650,9 +650,9 @@ final class HubPluginManagerDialog extends JDialog {
         int index, boolean selected, boolean focus) {
       JPanel card = panel(new BorderLayout(10, 0), selected ? SELECTED : PANEL);
       card.setBorder(BorderFactory.createCompoundBorder(
-          BorderFactory.createMatteBorder(0, selected ? 3 : 0, 1, 0, selected ? JvnHub.FOCUS_RING : BORDER),
+          BorderFactory.createMatteBorder(0, selected ? 3 : 0, 1, 0, selected ? HubTheme.FOCUS_RING : BORDER),
           empty(12, selected ? 9 : 12, 12, 12)));
-      JLabel icon = new JLabel(JvnHub.uiIcon(row.kind().icon, 30), SwingConstants.CENTER);
+      JLabel icon = new JLabel(HubUiScale.uiIcon(row.kind().icon, 30), SwingConstants.CENTER);
       icon.setPreferredSize(new Dimension(icon.getIcon().getIconWidth() + 4, 38));
       card.add(icon, BorderLayout.WEST);
       JPanel names = vertical(card.getBackground());
