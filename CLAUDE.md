@@ -134,6 +134,7 @@ Check these before writing a private helper:
 - `com.jvn.fx.vn.VnColors`: parsing colors and font weights
 - `com.jvn.fx.ui.CanvasClips`: clipping on a canvas. Plain `gc.clip()` can make what is drawn inside it almost
   invisible after something faint was drawn.
+- `com.jvn.fx.image.RecentMisses`: not searching for a missing image again on every frame
 - `com.jvn.editor.ui.EditorFiles`: saving text and properties files so that an interrupted save keeps the old contents
 - `com.jvn.editor.ui.actioneditor.NumberFields`: parsing numbers typed into Puppeteer fields
 - In the editor: `ImageToolSupport`, `LayeredAssetNames`, `IconShapes`, `PuppeteerControls`
@@ -161,6 +162,10 @@ replacing one.
   old code. `PuppeteerCueDialogsFxTest` shows how to drive its dialogs through `overlayDialog`.
 - **Listeners on static JavaFX properties must be weak.** The property outlives every window, so a plain listener keeps its
   closed window in memory. Use `WeakChangeListener` with the listener in a field, as in `CompositionGuideOverlay`.
+- **Menu scene getters run on every frame,** because `MenuRenderer` calls them while drawing. Read files in `refresh()`, not in
+  a getter.
+- **`Font.font` returns a new object on each call.** Don't use fonts as identity keys. Compare them with `equals` and limit the
+  size of the cache, as `FxTextMetrics` does.
 - **To find the scene position under the mouse,** use `(screen + camera) / zoom`, because `Scene2DBase.render` moves by the
   camera before it zooms. `Camera2D.screenToWorldX` computes `screen / zoom + camera`, which differs when zoomed.
 - **The Hub keeps its own copy of the plugin API version and capabilities** in
