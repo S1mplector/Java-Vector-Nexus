@@ -431,12 +431,6 @@ public class JesScene2D extends Scene2DBase {
   public void setPaused(boolean paused) { this.paused = paused; }
   public boolean isPaused() { return paused; }
   /**
-   * Gives a registered entity another name. Only the entity itself moves to the new name: components such as
-   * {@link Stats}, its physics body and references in the timeline keep the old one.
-   *
-   * @return {@code false} if the entity doesn't exist or the new name is blank, unchanged or taken
-   */
-  /**
    * Gives an entity another name, along with its stats, inventory, equipment, AI settings and physics body.
    * The timeline, key bindings, tile triggers and the AI of other entities then use the new name.
    *
