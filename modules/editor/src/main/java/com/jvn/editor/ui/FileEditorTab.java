@@ -99,6 +99,8 @@ public class FileEditorTab extends BorderPane {
   private File projectRoot;
   private VnsFoldStateStore foldStateStore;
   private String savedSnapshot = "";
+  /** Why the file could not be read, or null. Until it is read, saving must not replace it with the empty editor. */
+  private String loadProblem;
   private EditorDrafts recovery;
 
   public void discardDraft() {
@@ -637,10 +639,17 @@ public class FileEditorTab extends BorderPane {
         textEditor.setText(code);
       }
       savedSnapshot = getCurrentText();
+      loadProblem = null;
       if (!suppressReloadStatus && onStatus != null) onStatus.accept("Reloaded: " + file.getName());
     } catch (Exception ex) {
+      if (getCurrentText().isEmpty()) loadProblem = "Could not read " + file.getName() + ": " + ex.getMessage();
       if (onStatus != null) onStatus.accept("Reload failed: " + ex.getMessage());
     }
+  }
+
+  /** Returns why the file could not be read, or null if it was. */
+  public String getLoadProblem() {
+    return loadProblem;
   }
 
   public void saveTo(File target) {
@@ -650,6 +659,7 @@ public class FileEditorTab extends BorderPane {
   private boolean writeDocument(File target, boolean notifyRuntime) {
     try {
       if (getEditorNode() == null) throw new IOException("No editable document is open");
+      if (loadProblem != null && target.equals(file)) throw new IOException(loadProblem);
       String content = getCurrentText();
       EditorFiles.write(target.toPath(), content);
       if (recovery != null) recovery.snapshot(null);
