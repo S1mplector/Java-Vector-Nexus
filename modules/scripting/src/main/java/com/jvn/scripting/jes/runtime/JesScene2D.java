@@ -797,16 +797,14 @@ public class JesScene2D extends Scene2DBase {
         Entity2D e = named.get(a.target);
         if (e == null) { tlIndex++; tlElapsedMs = 0; return; }
         if (gridW == 0 || gridH == 0) { tlIndex++; tlElapsedMs = 0; return; }
-        double txTile = toNum(a.props.get("tx"), Double.NaN);
-        double tyTile = toNum(a.props.get("ty"), Double.NaN);
         double tx;
         double ty;
-        if (Double.isNaN(txTile) || Double.isNaN(tyTile)) {
+        if (a.props.containsKey("tx") || a.props.containsKey("ty")) {
+          tx = toNum(a.props.get("tx"), e.getX() / gridW) * gridW;
+          ty = toNum(a.props.get("ty"), e.getY() / gridH) * gridH;
+        } else {
           tx = toNum(a.props.get("x"), e.getX());
           ty = toNum(a.props.get("y"), e.getY());
-        } else {
-          tx = txTile * gridW;
-          ty = tyTile * gridH;
         }
         double dur = toNum(a.props.get("dur"), 0);
         ActionRuntime st = actionState.computeIfAbsent(tlIndex, k -> new ActionRuntime());

@@ -304,6 +304,23 @@ public class JesTimelineRuntimeTest {
   }
 
   @Test
+  public void walkToTileKeepsTheCoordinateThatIsLeftOut() throws Exception {
+    JesScene2D js = com.jvn.scripting.jes.JesLoader.load("""
+      scene "Demo" {
+        entity "s" { component Sprite2D { x: 32 y: 48 w: 10 h: 10 image: "a.png" } }
+        timeline { walkToTile "s" { tx: 5 } walkToTile "s" { ty: 1 } }
+      }
+      """);
+    js.setGridSize(16, 16);
+    js.update(16);
+    assertEquals(80.0, js.find("s").getX(), 1e-6);
+    assertEquals(48.0, js.find("s").getY(), 1e-6);
+    js.update(16);
+    assertEquals(80.0, js.find("s").getX(), 1e-6);
+    assertEquals(16.0, js.find("s").getY(), 1e-6);
+  }
+
+  @Test
   public void aLoopInsideALoopRunsEachTime() throws Exception {
     assertEquals(List.of("a", "b", "b", "a", "b", "b", "end"), callsOf("""
       loop 2 { call "a" loop 2 { wait 10 call "b" } } call "end"
