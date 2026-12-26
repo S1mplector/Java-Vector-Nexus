@@ -30,7 +30,17 @@ import com.jvn.scripting.jes.runtime.PhysicsBodyEntity2D;
 import com.jvn.scripting.jes.runtime.Slider2D;
 import com.jvn.scripting.jes.runtime.Stats;
 
+/** Builds playable scenes from JES source code. */
 public class JesLoader {
+  /**
+   * Reads a UTF-8 script and builds its first scene; any other scenes are ignored. The stream is closed.
+   *
+   * <p>A repeated item id keeps its first definition. Components of an unknown type are skipped, and a map
+   * layer whose data can't be read stays empty.
+   *
+   * @throws JesParseException if the script is malformed
+   * @throws IllegalArgumentException if the script has no scene
+   */
   public static JesScene2D load(InputStream in) throws Exception {
     List<JesToken> toks = JesTokenizer.tokenize(in);
     JesAst.Program prog = new JesParser(toks).parseProgram();
@@ -39,6 +49,14 @@ public class JesLoader {
     return buildScene(s);
   }
 
+  /**
+   * Builds the first scene of a script held in a string. A {@code null} script is treated as empty and
+   * therefore has no scene.
+   *
+   * @throws JesParseException if the script is malformed
+   * @throws IllegalArgumentException if the script has no scene
+   * @see #load(InputStream)
+   */
   public static JesScene2D load(String code) throws Exception {
     java.io.InputStream in = new java.io.ByteArrayInputStream(
       (code == null ? "" : code).getBytes(java.nio.charset.StandardCharsets.UTF_8)

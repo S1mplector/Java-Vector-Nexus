@@ -4,6 +4,7 @@ import com.jvn.core.physics.RigidBody2D;
 import com.jvn.core.scene2d.Blitter2D;
 import com.jvn.core.scene2d.Entity2D;
 
+/** Outlines every body in a scene's physics world: sensors in blue, other bodies in red. */
 public class PhysicsDebugOverlay2D extends Entity2D {
   private final JesScene2D scene;
   public PhysicsDebugOverlay2D(JesScene2D scene) { this.scene = scene; }

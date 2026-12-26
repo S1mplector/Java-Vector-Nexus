@@ -26,14 +26,26 @@ public class Slider2D extends Entity2D {
   public double getWidth() { return width; }
   public double getHeight() { return height; }
 
+  /**
+   * Sets the lowest and highest value and moves the current value into the range. If {@code max} is not above
+   * {@code min}, it is set just above it.
+   */
   public void setRange(double min, double max) { this.min = min; this.max = max; clamp(); }
+  /** Sets the value, limited to the range. This doesn't invoke the slider's call. */
   public void setValue(double v) { this.value = v; clamp(); }
   public double getValue() { return value; }
 
+  /**
+   * Sets the name of the call to invoke when the player changes the value; blank or {@code null} for none.
+   */
   public void setCall(String call) { this.call = call; }
   public String getCall() { return call; }
   public java.util.Map<String,Object> getProps() { return props; }
 
+  /**
+   * Sets the colors as red, green, blue and alpha from 0 to 1. A {@code null} or shorter array leaves that
+   * color unchanged. The arrays are kept, not copied.
+   */
   public void setColors(double[] track, double[] fill, double[] knob) {
     if (track != null && track.length >= 4) this.trackColor = track;
     if (fill != null && fill.length >= 4) this.fillColor = fill;
@@ -43,12 +55,17 @@ public class Slider2D extends Entity2D {
   public void setDragging(boolean dragging) { this.dragging = dragging; }
   public boolean isDragging() { return dragging; }
 
+  /** Returns the distance of a value from the slider's left edge, limited to the slider's width. */
   public double valueToPixel(double v) {
     double t = (v - min) / (max - min);
     t = Math.max(0, Math.min(1, t));
     return t * width;
   }
 
+  /**
+   * Sets the value from a distance to the slider's left edge. Points outside the slider give the lowest or
+   * highest value.
+   */
   public void setFromPixel(double px) {
     double t = Math.max(0, Math.min(1, px / width));
     this.value = min + t * (max - min);

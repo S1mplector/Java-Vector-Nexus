@@ -19,6 +19,11 @@ import static com.jvn.scripting.jes.JesTokenType.RPAREN;
 import static com.jvn.scripting.jes.JesTokenType.STRING;
 import com.jvn.scripting.jes.ast.JesAst;
 
+/**
+ * Turns the tokens of a JES script into a {@link JesAst}. An instance parses one token list once.
+ *
+ * <p>The static methods describe the language, for editor completion and diagnostics.
+ */
 public class JesParser {
   private final List<JesToken> toks;
   private int i = 0;
@@ -73,16 +78,22 @@ public class JesParser {
   );
   private static final Set<String> TIMELINE_FREE_PROPS = Set.of("call", "event");
 
+  /** Returns the names of all built-in component types, sorted. */
   public static Set<String> componentTypes() {
     Set<String> types = new java.util.TreeSet<>(COMPONENT_PROPS.keySet());
     types.addAll(COMPONENT_FREE_PROPS);
     return types;
   }
 
+  /**
+   * Returns the property names that a component type accepts. The result is empty for an unknown type and for
+   * {@code Equipment}, which accepts any slot name.
+   */
   public static Set<String> componentProperties(String type) {
     return COMPONENT_PROPS.getOrDefault(type, Set.of());
   }
 
+  /** Returns the names of all timeline actions, sorted. */
   public static Set<String> timelineActions() {
     Set<String> actions = new java.util.TreeSet<>(TIMELINE_PROPS.keySet());
     actions.addAll(TIMELINE_FREE_PROPS);
@@ -90,6 +101,10 @@ public class JesParser {
     return actions;
   }
 
+  /**
+   * Returns the property names that a timeline action accepts, including aliases such as {@code duration}.
+   * The result is empty for an unknown action and for {@code call} and {@code event}, which accept any name.
+   */
   public static Set<String> timelineProperties(String action) {
     return TimelineActionSchema.isKnownAction(action)
         ? TimelineActionSchema.acceptedKeys(action) : TIMELINE_PROPS.getOrDefault(action, Set.of());
@@ -114,6 +129,12 @@ public class JesParser {
     return new JesParseException(m, at.line, at.col);
   }
 
+  /**
+   * Parses all scenes of the script and replaces timeline property aliases with their canonical names.
+   *
+   * @throws JesParseException at the first syntax error, unknown timeline action, or unknown property of a
+   *     built-in component or action. Unknown component types are accepted.
+   */
   public JesAst.Program parseProgram() {
     JesAst.Program p = new JesAst.Program();
     while (peek().type != EOF) {

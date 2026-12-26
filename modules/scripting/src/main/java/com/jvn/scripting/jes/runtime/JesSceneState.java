@@ -16,6 +16,7 @@ public class JesSceneState {
   public Map<String, Integer> inventorySlots = new HashMap<>();
   public Map<String, Map<String,String>> equipment = new HashMap<>();
 
+  /** Saved values of a {@link Stats}. Attack, defense and speed are stored without their bonuses. */
   public static class StatsSnapshot {
     public double maxHp;
     public double hp;

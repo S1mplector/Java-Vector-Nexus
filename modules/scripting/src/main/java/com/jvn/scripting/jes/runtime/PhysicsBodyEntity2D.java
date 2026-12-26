@@ -4,6 +4,10 @@ import com.jvn.core.physics.RigidBody2D;
 import com.jvn.core.scene2d.Blitter2D;
 import com.jvn.core.scene2d.Entity2D;
 
+/**
+ * Draws a rigid body as a circle or box. The shape's place comes from the body, in world units; the entity's
+ * own position is an additional offset.
+ */
 public class PhysicsBodyEntity2D extends Entity2D {
   private final RigidBody2D body;
   private double r = 0.9, g = 0.9, b = 0.9, a = 1.0;
@@ -12,7 +16,12 @@ public class PhysicsBodyEntity2D extends Entity2D {
   public PhysicsBodyEntity2D(RigidBody2D body) { this.body = body; }
   public RigidBody2D getBody() { return body; }
 
+  /** Sets the fill color, with components from 0 to 1. The alpha also applies to the outline. */
   public void setColor(double r, double g, double b, double a) { this.r = r; this.g = g; this.b = b; this.a = a; }
+  /**
+   * Sets the outline color, with components from 0 to 1, and its width in world units. A width of zero or
+   * less draws no outline.
+   */
   public void setStroke(double r, double g, double b, double a, double w) { this.sr = r; this.sg = g; this.sb = b; this.sa = a; this.sw = Math.max(0, w); }
   public double getColorR() { return r; }
   public double getColorG() { return g; }

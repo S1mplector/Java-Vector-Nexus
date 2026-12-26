@@ -23,6 +23,17 @@ import com.jvn.scripting.jes.ast.JesAst;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * A running JES scene: named entities, their gameplay components, input bindings, a physics world and a
+ * timeline. {@link com.jvn.scripting.jes.JesLoader} usually builds it.
+ *
+ * <p>Scripts reach the game through named calls. A call first runs its built-in effect, if there is one, and
+ * then the handler from {@link #registerCall} or, when that call has none, the one from {@link
+ * #setActionHandler}.
+ *
+ * <p>Setters that take a name ignore a {@code null} name. The class is not thread-safe; use it from the
+ * thread that updates the scene.
+ */
 public class JesScene2D extends Scene2DBase {
   private static final Logger log = LoggerFactory.getLogger(JesScene2D.class);
   private final PhysicsWorld2D world = new PhysicsWorld2D();
@@ -87,6 +98,7 @@ public class JesScene2D extends Scene2DBase {
   }
   private final List<TriggerLayer> triggerLayers = new ArrayList<>();
 
+  /** An action that runs when a key is pressed. */
   public static class Binding {
     public final String key;
     public final String action;
@@ -129,10 +141,25 @@ public class JesScene2D extends Scene2DBase {
   }
 
   public PhysicsWorld2D getWorld() { return world; }
+  /** Adds a tile map whose tiles block movement and line of sight. It isn't added for drawing. */
   public void addCollisionTilemap(TileMap2D tm) { if (tm != null) collisionTilemaps.add(tm); }
+  /**
+   * Adds a trigger layer that isn't tied to a named map.
+   *
+   * @see #addTriggerLayer(String, TileMap2D, String, Map)
+   */
   public void addTriggerLayer(TileMap2D tm, String call, Map<String,Object> props) {
     addTriggerLayer(null, tm, call, props);
   }
+  /**
+   * Adds a tile map whose tiles invoke a call when the player moves onto them. It isn't added for drawing. A
+   * missing tile map or blank call is ignored.
+   *
+   * @param mapName name of the map the layer belongs to, or {@code null}
+   * @param tm the tiles
+   * @param call name of the call to invoke
+   * @param props properties passed to the call; copied, and may be {@code null}
+   */
   public void addTriggerLayer(String mapName, TileMap2D tm, String call, Map<String,Object> props) {
     if (tm == null || call == null || call.isBlank()) return;
     Map<String,Object> copy = (props == null) ? new HashMap<>() : new HashMap<>(props);
@@ -140,6 +167,10 @@ public class JesScene2D extends Scene2DBase {
   }
   public void setDebug(boolean d) { this.debug = d; }
   public void addBinding(String key, String action, Map<String,Object> props) { bindings.add(new Binding(key, action, props)); }
+  /**
+   * Gives an entity a name and remembers its position as its spawn point. The entity isn't added for drawing.
+   * Nothing happens if the name is blank or already used by an entity or alias.
+   */
   public void registerEntity(String name, Entity2D e) {
     if (name != null && !name.isBlank() && e != null
         && !named.containsKey(name) && !aliases.containsKey(name)) {
@@ -147,6 +178,10 @@ public class JesScene2D extends Scene2DBase {
       spawnPositions.put(name, new double[]{ e.getX(), e.getY() });
     }
   }
+  /**
+   * Gives an entity a name that {@link #find} knows but {@link #names()} and {@link #exportNamed()} leave
+   * out. Otherwise this works like {@link #registerEntity}.
+   */
   public void registerEntityAlias(String name, Entity2D e) {
     if (name != null && !name.isBlank() && e != null
         && !named.containsKey(name) && !aliases.containsKey(name)) {
@@ -154,6 +189,13 @@ public class JesScene2D extends Scene2DBase {
       spawnPositions.put(name, new double[]{ e.getX(), e.getY() });
     }
   }
+  /**
+   * Connects a body to an entity name, for removal, resetting and sensor calls. The body must be added to
+   * {@link #getWorld()} separately.
+   *
+   * @param onTrigger call to invoke when another body touches this sensor; when blank, {@code sensorHit} is
+   *     used
+   */
   public void registerPhysicsEntity(String name, RigidBody2D body, String onTrigger) {
     if (name == null || name.isBlank() || body == null) return;
     physicsInfos.put(body, new PhysicsInfo(name, onTrigger));
@@ -175,6 +217,10 @@ public class JesScene2D extends Scene2DBase {
       invokeCall("sensorHit", props);
     }
   }
+  /**
+   * Replaces the timeline and starts it from the beginning. The list is copied; {@code null} gives an empty
+   * timeline.
+   */
   public void setTimeline(List<JesAst.TimelineAction> tl) {
     this.timeline = tl == null ? new ArrayList<>() : new ArrayList<>(tl);
     this.tlIndex = 0;
@@ -194,17 +240,25 @@ public class JesScene2D extends Scene2DBase {
       }
     }
   }
+  /** Returns a live view of the registered entity names, without aliases. */
   public java.util.Set<String> names() { return named.keySet(); }
+  /** Returns the entity with this name or alias, or {@code null}. */
   public Entity2D find(String name) {
     Entity2D entity = named.get(name);
     return entity != null ? entity : aliases.get(name);
   }
+  /** Returns an unmodifiable copy of the entities by name, without aliases. */
   public Map<String, Entity2D> exportNamed() { return java.util.Collections.unmodifiableMap(new java.util.HashMap<>(named)); }
+  /** Returns an unmodifiable copy of the list of key bindings. */
   public java.util.List<Binding> exportBindings() { return java.util.Collections.unmodifiableList(new java.util.ArrayList<>(bindings)); }
+  /**
+   * Returns an unmodifiable copy of the timeline's list. The actions themselves are shared with the scene.
+   */
   public java.util.List<JesAst.TimelineAction> exportTimeline() { return java.util.Collections.unmodifiableList(new java.util.ArrayList<>(timeline)); }
   public Stats getStats(String name) { return name == null ? null : statsByEntity.get(name); }
   public void setStats(String name, Stats stats) { if (name != null && stats != null) statsByEntity.put(name, stats); }
   public Item getItem(String id) { return id == null ? null : items.get(id); }
+  /** Adds an item definition. The first definition of an id is kept, and an item without an id is ignored. */
   public void registerItem(Item item) {
     if (item == null) return;
     String id = item.getId();
@@ -213,6 +267,12 @@ public class JesScene2D extends Scene2DBase {
   }
   public Inventory getInventory(String name) { return name == null ? null : inventories.get(name); }
   public void setInventory(String name, Inventory inv) { if (name != null && inv != null) inventories.put(name, inv); }
+  /**
+   * Adds items without checking that the item is defined or that it fits. Creates the inventory if the entity
+   * has none.
+   *
+   * @return {@code false} if a name is blank or the count is below 1
+   */
   public boolean addItemToInventory(String name, String itemId, int count) {
     if (name == null || name.isBlank()) return false;
     if (itemId == null || itemId.isBlank()) return false;
@@ -225,6 +285,12 @@ public class JesScene2D extends Scene2DBase {
     inv.add(itemId, count);
     return true;
   }
+  /**
+   * Adds a defined item within the inventory's slot limit and the item's stack limit. Creates the inventory
+   * if the entity has none.
+   *
+   * @return whether anything was added
+   */
   public boolean giveItem(String name, String itemId, int count) {
     if (name == null || name.isBlank()) return false;
     if (itemId == null || itemId.isBlank()) return false;
@@ -239,6 +305,11 @@ public class JesScene2D extends Scene2DBase {
     int maxStack = getMaxStackForItem(item);
     return inv.addBounded(itemId, count, maxStack);
   }
+  /**
+   * Removes items from an inventory, or nothing if there are too few.
+   *
+   * @return whether the items were removed
+   */
   public boolean takeItem(String name, String itemId, int count) {
     if (name == null || name.isBlank()) return false;
     if (itemId == null || itemId.isBlank()) return false;
@@ -252,13 +323,19 @@ public class JesScene2D extends Scene2DBase {
     if (name == null || name.isBlank() || eq == null) return;
     equipmentByEntity.put(name, eq);
   }
+  /** Lets a button react to the pointer. It must be added to the scene separately to be drawn. */
   public void addButton(Button2D btn) { if (btn != null) buttons.add(btn); }
+  /** Lets a slider react to the pointer. It must be added to the scene separately to be drawn. */
   public void addSlider(Slider2D s) { if (s != null) sliders.add(s); }
   public Ai2D getAi(String name) { return name == null ? null : aiByEntity.get(name); }
   public void setAi(String name, Ai2D ai) {
     if (name == null || name.isBlank() || ai == null) return;
     aiByEntity.put(name, ai);
   }
+  /**
+   * Sets the handler of one call, replacing an earlier one. Its properties are a copy that the handler may
+   * change. Blank names and {@code null} handlers are ignored.
+   */
   public void registerCall(String name, Consumer<Map<String,Object>> handler) { if (name != null && !name.isBlank() && handler != null) callHandlers.put(name, handler); }
   public void setActionHandler(BiConsumer<String, Map<String,Object>> handler) { this.actionHandler = handler; }
 
@@ -278,6 +355,13 @@ public class JesScene2D extends Scene2DBase {
       log.warn("JesScene2D: the handler of {} threw an exception", name, e);
     }
   }
+  /**
+   * Runs a call: its built-in effect, if any, and then its handler. The call also counts as having happened
+   * for timeline steps that wait for it. Exceptions from handlers are logged, not thrown.
+   *
+   * @param name name of the call; blank does nothing
+   * @param props properties for the call; copied, and may be {@code null}
+   */
   public void invokeCall(String name, Map<String,Object> props) {
     if (name == null || name.isBlank()) return;
     Map<String,Object> actualProps = (props == null) ? new HashMap<>() : new HashMap<>(props);
@@ -323,17 +407,35 @@ public class JesScene2D extends Scene2DBase {
     }
   }
   public void setPlayerName(String name) { this.playerName = name; }
+  /** Sets the size of a grid tile in world units, used for tile coordinates and grid movement. */
   public void setGridSize(double w, double h) { this.gridW = w; this.gridH = h; }
+  /** Sets the direction the player faces, such as {@code down}. Blank values are ignored. */
   public void setPlayerFacing(String facing) { if (facing != null && !facing.isBlank()) this.playerFacing = facing; }
   public String getPlayerFacing() { return playerFacing; }
   public void setContinuousMovementEnabled(boolean enabled) { this.continuousMovementEnabled = enabled; }
+  /**
+   * Makes the camera follow an entity.
+   *
+   * @param target entity name, or {@code null} to stop following
+   * @param lerp how quickly the camera catches up; zero or less keeps the current setting
+   */
   public void setCameraFollow(String target, double lerp) {
     this.cameraFollowTarget = target;
     if (lerp > 0) this.cameraFollowLerp = lerp;
   }
+  /**
+   * Sets the size of the area, in world units, in which the followed entity can move without moving the
+   * camera. Negative sizes become 0.
+   */
   public void setCameraDeadZone(double w, double h) { this.cameraDeadZoneW = Math.max(0, w); this.cameraDeadZoneH = Math.max(0, h); }
   public void setPaused(boolean paused) { this.paused = paused; }
   public boolean isPaused() { return paused; }
+  /**
+   * Gives a registered entity another name. Only the entity itself moves to the new name: components such as
+   * {@link Stats}, its physics body and references in the timeline keep the old one.
+   *
+   * @return {@code false} if the entity doesn't exist or the new name is blank, unchanged or taken
+   */
   public boolean rename(String oldName, String newName) {
     if (oldName == null || newName == null || newName.isBlank() || oldName.equals(newName)) return false;
     if (!named.containsKey(oldName) || named.containsKey(newName)) return false;
@@ -342,6 +444,12 @@ public class JesScene2D extends Scene2DBase {
     named.put(newName, e);
     return true;
   }
+  /**
+   * Removes a named entity from the scene, together with its physics body. Its stats, inventory, equipment
+   * and AI settings are kept.
+   *
+   * @return whether there was an entity with this name
+   */
   public boolean removeEntity(String name) {
     if (name == null) return false;
     Entity2D e = named.remove(name);
@@ -1447,8 +1555,20 @@ public class JesScene2D extends Scene2DBase {
     return false;
   }
 
+  /**
+   * Returns whether a point in world units is on a collision tile or outside a collision map. Without
+   * collision maps nothing is blocked.
+   */
   public boolean isWorldBlocked(double x, double y) { return isBlockedWorld(x, y); }
+  /**
+   * Returns whether a grid tile is a collision tile or outside a collision map. Without collision maps
+   * nothing is blocked.
+   */
   public boolean isTileBlocked(int tx, int ty) { return isBlockedTile(tx, ty); }
+  /**
+   * Returns the first hit of a line between two world points in the physics world, or {@code null} if it hits
+   * nothing or has no length.
+   */
   public com.jvn.core.physics.PhysicsWorld2D.RaycastHit raycast(double x1, double y1, double x2, double y2) {
     return world == null ? null : world.raycast(x1, y1, x2, y2);
   }
@@ -2009,6 +2129,13 @@ public class JesScene2D extends Scene2DBase {
     add(vis);
   }
 
+  /**
+   * Reduces an entity's health; defense is not taken into account. If the entity is then dead, its death call
+   * is invoked with {@code entity} and {@code source}, and it is removed if its stats say so. Nothing happens
+   * without stats or with an amount of zero or less.
+   *
+   * @param source name of the attacker, or {@code null}
+   */
   public void applyDamage(String name, double amount, String source) {
     if (name == null) return;
     if (amount <= 0) return;
@@ -2036,6 +2163,12 @@ public class JesScene2D extends Scene2DBase {
     }
   }
 
+  /**
+   * Increases an entity's health up to its maximum. Nothing happens without stats or with an amount of zero
+   * or less.
+   *
+   * @param source name of the healer; currently unused
+   */
   public void heal(String name, double amount, String source) {
     if (name == null) return;
     if (amount <= 0) return;
@@ -2092,6 +2225,10 @@ public class JesScene2D extends Scene2DBase {
   }
 
   // --- State save/load helpers ---
+  /**
+   * Returns a copy of the player's name and facing, entity positions, stats, inventories and equipment. The
+   * timeline, script variables, AI state and the positions of physics bodies are not included.
+   */
   public JesSceneState saveState() {
     JesSceneState st = new JesSceneState();
     st.playerName = this.playerName;
@@ -2137,6 +2274,10 @@ public class JesScene2D extends Scene2DBase {
     return st;
   }
 
+  /**
+   * Restores a snapshot into a scene that was built from the same script. Entities that aren't in the scene
+   * are ignored, and nothing is removed that isn't in the snapshot. {@code null} does nothing.
+   */
   public void loadState(JesSceneState state) {
     if (state == null) return;
     if (state.entityPositions != null) {
