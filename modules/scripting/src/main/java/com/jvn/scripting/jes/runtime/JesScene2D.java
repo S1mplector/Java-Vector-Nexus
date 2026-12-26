@@ -218,11 +218,14 @@ public class JesScene2D extends Scene2DBase {
     }
   }
   /**
-   * Replaces the timeline and starts it from the beginning. The list is copied; {@code null} gives an empty
-   * timeline.
+   * Replaces the timeline and starts it from the beginning. Actions are copied so renaming an entity
+   * only updates this scene. Passing {@code null} gives an empty timeline.
    */
   public void setTimeline(List<JesAst.TimelineAction> tl) {
-    this.timeline = tl == null ? new ArrayList<>() : new ArrayList<>(tl);
+    this.timeline = new ArrayList<>();
+    if (tl != null) {
+      for (var action : tl) timeline.add(copyAction(action));
+    }
     this.tlIndex = 0;
     this.tlElapsedMs = 0;
     this.actionState.clear();
@@ -230,6 +233,17 @@ public class JesScene2D extends Scene2DBase {
     this.labelIndex.clear();
     indexLabels(this.timeline);
   }
+
+  private static JesAst.TimelineAction copyAction(JesAst.TimelineAction action) {
+    if (action == null) return null;
+    var copy = new JesAst.TimelineAction();
+    copy.type = action.type;
+    copy.target = action.target;
+    copy.props.putAll(action.props);
+    for (var child : action.children) copy.children.add(copyAction(child));
+    return copy;
+  }
+
   private void indexLabels(List<JesAst.TimelineAction> list) {
     if (list == null) return;
     for (int idx = 0; idx < list.size(); idx++) {
@@ -473,13 +487,21 @@ public class JesScene2D extends Scene2DBase {
     for (JesAst.TimelineAction action : actions) {
       if (action == null) continue;
       if (oldName.equals(action.target) && !ACTIONS_WITHOUT_ENTITY.contains(action.type)) action.target = newName;
-      renameInProps(action.props, oldName, newName);
+      // script_call uses target as a fallback handler name when no handler was specified.
+      boolean handlerTarget = "event".equals(action.type) && isScriptCall(action.target)
+          && firstString(action.props, "handler", "call", "name") == null;
+      renameInProps(action.props, oldName, newName, handlerTarget);
       renameInTimeline(action.children, oldName, newName);
     }
   }
 
   private static void renameInProps(Map<String, Object> props, String oldName, String newName) {
-    for (String key : List.of("target", "source", "user", "attacker")) {
+    renameInProps(props, oldName, newName, false);
+  }
+
+  private static void renameInProps(Map<String, Object> props, String oldName, String newName, boolean handlerTarget) {
+    if (!handlerTarget) props.replace("target", oldName, newName);
+    for (String key : List.of("source", "user", "attacker")) {
       if (oldName.equals(props.get(key))) props.put(key, newName);
     }
   }
@@ -834,6 +856,7 @@ public class JesScene2D extends Scene2DBase {
   /** Runs the actions of a loop as far as this update allows, and returns whether the loop has ended. */
   private boolean processLoop(JesAst.TimelineAction a, LoopRuntime st, long deltaMs) {
     if (a.children == null || a.children.isEmpty()) return true;
+    var activeTimeline = timeline;
     boolean infinite = st.remaining <= 0;
     while (true) {
       if (st.childIndex >= a.children.size()) {
@@ -849,7 +872,10 @@ public class JesScene2D extends Scene2DBase {
       }
       JesAst.TimelineAction child = a.children.get(st.childIndex);
       ActionRuntime cr = st.childStates.computeIfAbsent(st.childIndex, k -> newRuntime(child));
-      if (!processAsyncAction(child, cr, deltaMs)) {
+      boolean done = processAsyncAction(child, cr, deltaMs);
+      // Calls can install a new timeline. Stop every enclosing loop without advancing its new cursor.
+      if (timeline != activeTimeline) return false;
+      if (!done) {
         st.waitedInPass = true;
         return false;
       }
@@ -873,14 +899,11 @@ public class JesScene2D extends Scene2DBase {
           if (deltaMs > 0) updateTimeline(deltaMs);
         }
       }
-      case "call" -> {
-        invokeCall(a.target, a.props);
-        tlIndex++;
-        tlElapsedMs = 0;
-        if (deltaMs > 0) updateTimeline(deltaMs);
-      }
-      case "event" -> {
-        dispatchTimelineEvent(a);
+      case "call", "event" -> {
+        var activeTimeline = timeline;
+        if ("call".equals(a.type)) invokeCall(a.target, a.props);
+        else dispatchTimelineEvent(a);
+        if (timeline != activeTimeline) return;
         tlIndex++;
         tlElapsedMs = 0;
         if (deltaMs > 0) updateTimeline(deltaMs);
@@ -1283,13 +1306,17 @@ public class JesScene2D extends Scene2DBase {
     if (entity != null) entity.applyCustomProperty(key, value);
   }
 
+  private static boolean isScriptCall(String type) {
+    return "script_call".equalsIgnoreCase(type) || "scriptcall".equalsIgnoreCase(type);
+  }
+
   private void dispatchTimelineEvent(JesAst.TimelineAction action) {
     if (action == null) return;
     String eventType = action.target;
     if (eventType == null || eventType.isBlank()) return;
     Map<String,Object> props = action.props == null ? java.util.Collections.emptyMap() : action.props;
     String normalized = eventType.trim();
-    if ("script_call".equalsIgnoreCase(normalized) || "scriptcall".equalsIgnoreCase(normalized)) {
+    if (isScriptCall(normalized)) {
       String handler = firstString(props, "handler", "call", "name", "target");
       if (handler != null && !handler.isBlank()) {
         invokeCall(handler, eventProps(props));
