@@ -56,6 +56,20 @@ class VnLargeNumberTest {
   }
 
   @Test
+  void aNumberTooLargeForADecimalDoesNotBreakTheSave(@TempDir Path saves) throws Exception {
+    VnSaveManager manager = new VnSaveManager(saves.toString());
+    run("set gold 1.0e308");
+    run("mul gold 10");
+    run("set name Ann");
+
+    manager.save(scene.getState(), "overflow");
+
+    assertEquals("Ann", manager.load("overflow").getVariables().get("name"));
+    assertEquals(Double.POSITIVE_INFINITY, manager.load("overflow").getVariables().get("gold"));
+    manager.save(scene.getState(), "overflow");
+  }
+
+  @Test
   void largeNumbersSurviveASave(@TempDir Path saves) throws Exception {
     VnSaveManager manager = new VnSaveManager(saves.toString());
     run("set gold 3000000000");

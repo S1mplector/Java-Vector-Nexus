@@ -1219,4 +1219,54 @@ class CodeRoundTripTest {
             assertFalse(read.getAudioCues().get(1).isFadeIn());
         }
     }
+
+    @Test
+    void axesWithTheirOwnEasingAndTimesPlayInTheGameAsInThePreview() {
+        AnimationProject project = new AnimationProject();
+        project.setTotalDurationMs(1000);
+        EntityTrack hero = project.getOrCreateTrack("hero");
+        hero.addKeyframe(PropertyType.X, new Keyframe(0, 0, Easing.Type.LINEAR));
+        hero.addKeyframe(PropertyType.X, new Keyframe(1000, 100, Easing.Type.EASE_IN_QUAD));
+        hero.addKeyframe(PropertyType.Y, new Keyframe(0, 0, Easing.Type.LINEAR));
+        hero.addKeyframe(PropertyType.Y, new Keyframe(1000, 100, Easing.Type.EASE_OUT_QUAD));
+        hero.addKeyframe(PropertyType.SCALE_X, new Keyframe(0, 1, Easing.Type.LINEAR));
+        hero.addKeyframe(PropertyType.SCALE_X, new Keyframe(1000, 2, Easing.Type.EASE_IN_QUAD));
+        hero.addKeyframe(PropertyType.SCALE_Y, new Keyframe(0, 1, Easing.Type.LINEAR));
+        hero.addKeyframe(PropertyType.SCALE_Y, new Keyframe(400, 3, Easing.Type.EASE_OUT_QUAD));
+
+        TimelineData game = TimelineDataParser.parse("arc", CodeExporter.export(project));
+
+        TimelineData.Track track = game.getTrack("hero");
+        for (double time = 0; time <= 1000; time += 50) {
+            assertEquals(hero.getValueAt(PropertyType.X, time), track.getValueAt(TimelineData.Property.X, time), 0.01);
+            assertEquals(hero.getValueAt(PropertyType.Y, time), track.getValueAt(TimelineData.Property.Y, time), 0.01);
+            assertEquals(hero.getValueAt(PropertyType.SCALE_X, time),
+                track.getValueAt(TimelineData.Property.SCALE_X, time), 0.01);
+            assertEquals(hero.getValueAt(PropertyType.SCALE_Y, time),
+                track.getValueAt(TimelineData.Property.SCALE_Y, time), 0.01);
+        }
+    }
+
+    @Test
+    void codeFromOlderVersionsThatJoinedTheAxesStillRestoresTheProject() {
+        AnimationProject project = new AnimationProject();
+        project.setTotalDurationMs(1000);
+        EntityTrack hero = project.getOrCreateTrack("hero");
+        hero.addKeyframe(PropertyType.X, new Keyframe(0, 0, Easing.Type.LINEAR));
+        hero.addKeyframe(PropertyType.X, new Keyframe(1000, 100, Easing.Type.EASE_IN_QUAD));
+        hero.addKeyframe(PropertyType.Y, new Keyframe(0, 0, Easing.Type.LINEAR));
+        hero.addKeyframe(PropertyType.Y, new Keyframe(400, 100, Easing.Type.EASE_OUT_QUAD));
+        String current = CodeExporter.exportEditableInline(project, false);
+        String older = current.replace(
+            CodeExporter.export(project).substring("timeline {".length()),
+            CodeExporter.export(project, false, true).substring("timeline {".length()));
+        assertNotEquals(current, older);
+
+        for (String code : List.of(current, older)) {
+            EntityTrack restored = CodeImporter.importCode("arc", code).getTrack("hero");
+            assertEquals(2, restored.getKeyframes(PropertyType.X).size());
+            assertEquals(Easing.Type.EASE_IN_QUAD, restored.getKeyframes(PropertyType.X).get(1).getEasing());
+            assertEquals(Easing.Type.EASE_OUT_QUAD, restored.getKeyframes(PropertyType.Y).get(1).getEasing());
+        }
+    }
 }

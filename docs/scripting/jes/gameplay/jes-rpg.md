@@ -306,6 +306,8 @@ Equip behavior:
 6. If there was a previous item in the slot, returns it to inventory
 7. Recalculates equipment bonuses on stats
 
+If the previous item doesn't fit in the inventory, because its slots or the item's stack are full, nothing changes.
+
 ### Unequipping Items
 
 ```jes
@@ -316,6 +318,8 @@ Unequip behavior:
 1. Removes item from equipment slot
 2. Returns the item to inventory
 3. Recalculates equipment bonuses
+
+If the item doesn't fit in the inventory, it stays equipped.
 
 ### Equipment Bonuses
 

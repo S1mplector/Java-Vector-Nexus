@@ -151,6 +151,8 @@ replacing one.
   remember the track, so that a save can bring it back, and end a running fade-out.
 - **`JesScene2D.setActionHandler` replaces registered calls for key bindings.** Give a scene a more specific handler,
   such as `setAudioHandler`, instead of setting it in the game.
+- **Changing what `CodeExporter` writes makes older code look hand-edited.** `HandEditedTimeline` compares code with a fresh
+  export of its metadata, and a difference replaces keyframes. Let it also compare with the old form, as `joinAxes` does.
 - **Before moving code out of `PuppeteerWindow`,** write tests that go through the window and pass them on the
   old code. `PuppeteerCueDialogsFxTest` shows how to drive its dialogs through `overlayDialog`.
 - **Failing tests for a class that no longer exists** come from stale compiled files. Run

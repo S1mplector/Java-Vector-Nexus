@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.jvn.core.input.Input;
 import com.jvn.core.scene2d.CharacterEntity2D;
 import com.jvn.core.scene2d.SpriteSheet;
+import com.jvn.core.scene2d.TileMap2D;
 import com.jvn.scripting.jes.JesLoader;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -68,6 +69,33 @@ class JesMovementTest {
     // The body is drawn at its own position, so moving the entity too would draw it twice as far away.
     assertEquals(0, ball.getX());
     assertTrue(ball.isVisible());
+  }
+
+  @Test
+  void slidingAlongAWallStillReachesTriggers() {
+    JesScene2D scene = hero(80);
+    scene.setGridSize(16, 16);
+    TileMap2D wall = new TileMap2D(null, 20, 2, 16, 16);
+    TileMap2D door = new TileMap2D(null, 20, 2, 16, 16);
+    for (int x = 0; x < 20; x++) {
+      for (int y = 0; y < 2; y++) {
+        wall.setTile(x, y, y == 0 ? 1 : -1);
+        door.setTile(x, y, x == 3 && y == 1 ? 1 : -1);
+      }
+    }
+    scene.addCollisionTilemap(wall);
+    scene.addTriggerLayer(door, "enterDoor", java.util.Map.of());
+    java.util.List<Object> doors = new java.util.ArrayList<>();
+    scene.registerCall("enterDoor", props -> doors.add(props.get("tileX")));
+    scene.find("hero").setPosition(8, 20);
+    scene.getInput().keyDown("D");
+    scene.getInput().keyDown("W");
+
+    run(scene, 3000, 16);
+
+    assertTrue(scene.find("hero").getX() > 64);
+    assertTrue(doors.contains(3.0));
+    assertEquals("right", scene.getPlayerFacing());
   }
 
   private static JesScene2D hero(double speed) {

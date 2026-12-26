@@ -496,14 +496,14 @@ public class JesScene2D extends Scene2DBase {
   }
 
   private void updateAsyncActions(long deltaMs) {
-    if (asyncActions.isEmpty()) return;
-    java.util.Iterator<RunningAsyncAction> it = asyncActions.iterator();
-    while (it.hasNext()) {
-      RunningAsyncAction ra = it.next();
-      if (ra == null || ra.action == null) { it.remove(); continue; }
-      if (processAsyncAction(ra.action, ra.state, deltaMs)) {
-        it.remove();
-      }
+    int i = 0;
+    while (i < asyncActions.size()) {
+      RunningAsyncAction ra = asyncActions.get(i);
+      boolean done = processAsyncAction(ra.action, ra.state, deltaMs);
+      // A call may have replaced the timeline, and a nested parallel adds actions at the end.
+      if (i >= asyncActions.size() || asyncActions.get(i) != ra) return;
+      if (done) asyncActions.remove(i);
+      else i++;
     }
   }
 
@@ -535,13 +535,13 @@ public class JesScene2D extends Scene2DBase {
         double tx;
         double ty;
         if ("walkToTile".equals(type) && gridW != 0 && gridH != 0 && (a.props.containsKey("tx") || a.props.containsKey("ty"))) {
-          double txTile = toNum(a.props.get("tx"), e.getX() / gridW);
-          double tyTile = toNum(a.props.get("ty"), e.getY() / gridH);
+          double txTile = toNum(a.props.get("tx"), Double.NaN);
+          double tyTile = toNum(a.props.get("ty"), Double.NaN);
           tx = txTile * gridW;
           ty = tyTile * gridH;
         } else {
-          tx = toNum(a.props.get("x"), e.getX());
-          ty = toNum(a.props.get("y"), e.getY());
+          tx = toNum(a.props.get("x"), Double.NaN);
+          ty = toNum(a.props.get("y"), Double.NaN);
         }
         double dur = toNum(a.props.get("dur"), 0);
         if (!st.started) {
@@ -553,7 +553,7 @@ public class JesScene2D extends Scene2DBase {
         st.elapsed += deltaMs;
         double p = (dur <= 0) ? 1.0 : Math.min(1.0, st.elapsed / dur);
         double ep = applyTimelineEasing(st, p);
-        e.setPosition(st.sx + (tx - st.sx) * ep, st.sy + (ty - st.sy) * ep);
+        e.setPosition(tween(st.sx, tx, ep, e.getX()), tween(st.sy, ty, ep, e.getY()));
         return p >= 1.0;
       }
       case "depth" -> {
@@ -575,8 +575,8 @@ public class JesScene2D extends Scene2DBase {
       case "pivot" -> {
         Entity2D e = named.get(a.target);
         if (e == null) return true;
-        double tox = toNum(a.props.get("ox"), getPivotX(e));
-        double toy = toNum(a.props.get("oy"), getPivotY(e));
+        double tox = toNum(a.props.get("ox"), Double.NaN);
+        double toy = toNum(a.props.get("oy"), Double.NaN);
         double dur = toNum(a.props.get("dur"), 0);
         if (!st.started) {
           st.started = true;
@@ -587,7 +587,7 @@ public class JesScene2D extends Scene2DBase {
         st.elapsed += deltaMs;
         double p = (dur <= 0) ? 1.0 : Math.min(1.0, st.elapsed / dur);
         double ep = applyTimelineEasing(st, p);
-        setPivot(e, st.sx + (tox - st.sx) * ep, st.sy + (toy - st.sy) * ep);
+        setPivot(e, tween(st.sx, tox, ep, getPivotX(e)), tween(st.sy, toy, ep, getPivotY(e)));
         return p >= 1.0;
       }
       case "rotate" -> {
@@ -609,8 +609,8 @@ public class JesScene2D extends Scene2DBase {
       case "scale" -> {
         Entity2D e = named.get(a.target);
         if (e == null) return true;
-        double tsx = toNum(a.props.get("sx"), e.getScaleX());
-        double tsy = toNum(a.props.get("sy"), e.getScaleY());
+        double tsx = toNum(a.props.get("sx"), Double.NaN);
+        double tsy = toNum(a.props.get("sy"), Double.NaN);
         double dur = toNum(a.props.get("dur"), 0);
         if (!st.started) {
           st.started = true;
@@ -621,7 +621,7 @@ public class JesScene2D extends Scene2DBase {
         st.elapsed += deltaMs;
         double p = (dur <= 0) ? 1.0 : Math.min(1.0, st.elapsed / dur);
         double ep = applyTimelineEasing(st, p);
-        e.setScale(st.ssx + (tsx - st.ssx) * ep, st.ssy + (tsy - st.ssy) * ep);
+        e.setScale(tween(st.ssx, tsx, ep, e.getScaleX()), tween(st.ssy, tsy, ep, e.getScaleY()));
         return p >= 1.0;
       }
       case "fade" -> {
@@ -658,8 +658,8 @@ public class JesScene2D extends Scene2DBase {
       case "cameraMove" -> {
         com.jvn.core.graphics.Camera2D cam = getCamera();
         if (cam == null) return true;
-        double tx = toNum(a.props.get("x"), cam.getX());
-        double ty = toNum(a.props.get("y"), cam.getY());
+        double tx = toNum(a.props.get("x"), Double.NaN);
+        double ty = toNum(a.props.get("y"), Double.NaN);
         double dur = toNum(a.props.get("dur"), 0);
         if (!st.started) {
           st.started = true;
@@ -670,8 +670,8 @@ public class JesScene2D extends Scene2DBase {
         st.elapsed += deltaMs;
         double p = (dur <= 0) ? 1.0 : Math.min(1.0, st.elapsed / dur);
         double ep = applyTimelineEasing(st, p);
-        double nx = st.sx + (tx - st.sx) * ep;
-        double ny = st.sy + (ty - st.sy) * ep;
+        double nx = tween(st.sx, tx, ep, cam.getX());
+        double ny = tween(st.sy, ty, ep, cam.getY());
         cam.setPosition(nx, ny);
         return p >= 1.0;
       }
@@ -766,7 +766,55 @@ public class JesScene2D extends Scene2DBase {
         }
         return true;
       }
+      case "parallel" -> {
+        startParallel(a);
+        return true;
+      }
+      case "loop" -> {
+        return processLoop(a, (LoopRuntime) st, deltaMs);
+      }
       default -> { return true; }
+    }
+  }
+
+  private static ActionRuntime newRuntime(JesAst.TimelineAction action) {
+    if (action == null || !"loop".equals(action.type)) return new ActionRuntime();
+    LoopRuntime loop = new LoopRuntime();
+    loop.remaining = (int) Math.max(0, toNum(action.props.get("count"), 0));
+    loop.untilEvent = toStr(action.props.get("until"), null);
+    return loop;
+  }
+
+  private void startParallel(JesAst.TimelineAction a) {
+    if (a.children == null) return;
+    for (JesAst.TimelineAction child : a.children) {
+      if (child != null) asyncActions.add(new RunningAsyncAction(child, newRuntime(child)));
+    }
+  }
+
+  /** Runs the actions of a loop as far as this update allows, and returns whether the loop has ended. */
+  private boolean processLoop(JesAst.TimelineAction a, LoopRuntime st, long deltaMs) {
+    if (a.children == null || a.children.isEmpty()) return true;
+    boolean infinite = st.remaining <= 0;
+    while (true) {
+      if (st.childIndex >= a.children.size()) {
+        if (st.untilEvent != null && triggeredEvents.remove(st.untilEvent)) return true;
+        if (!infinite && --st.remaining <= 0) return true;
+        st.childIndex = 0;
+        st.childStates.clear();
+        boolean waited = st.waitedInPass;
+        st.waitedInPass = false;
+        // A loop without a count and with only instant actions runs once per update, or this update would never end.
+        if (infinite && !waited) return false;
+        continue;
+      }
+      JesAst.TimelineAction child = a.children.get(st.childIndex);
+      ActionRuntime cr = st.childStates.computeIfAbsent(st.childIndex, k -> newRuntime(child));
+      if (!processAsyncAction(child, cr, deltaMs)) {
+        st.waitedInPass = true;
+        return false;
+      }
+      st.childIndex++;
     }
   }
 
@@ -801,8 +849,8 @@ public class JesScene2D extends Scene2DBase {
       case "move" -> {
         Entity2D e = named.get(a.target);
         if (e == null) { tlIndex++; tlElapsedMs = 0; return; }
-        double tx = toNum(a.props.get("x"), e.getX());
-        double ty = toNum(a.props.get("y"), e.getY());
+        double tx = toNum(a.props.get("x"), Double.NaN);
+        double ty = toNum(a.props.get("y"), Double.NaN);
         double dur = toNum(a.props.get("dur"), 0);
         ActionRuntime st = actionState.computeIfAbsent(tlIndex, k -> new ActionRuntime());
         if (!st.started) { 
@@ -814,7 +862,7 @@ public class JesScene2D extends Scene2DBase {
         tlElapsedMs += deltaMs;
         double p = (dur <= 0) ? 1.0 : Math.min(1.0, tlElapsedMs / dur);
         double ep = applyTimelineEasing(st, p);
-        e.setPosition(st.sx + (tx - st.sx) * ep, st.sy + (ty - st.sy) * ep);
+        e.setPosition(tween(st.sx, tx, ep, e.getX()), tween(st.sy, ty, ep, e.getY()));
         if (p >= 1.0) { tlIndex++; tlElapsedMs = 0; actionState.remove(tlIndex-1); }
       }
       case "depth" -> {
@@ -837,8 +885,8 @@ public class JesScene2D extends Scene2DBase {
       case "pivot" -> {
         Entity2D e = named.get(a.target);
         if (e == null) { tlIndex++; tlElapsedMs = 0; return; }
-        double tox = toNum(a.props.get("ox"), getPivotX(e));
-        double toy = toNum(a.props.get("oy"), getPivotY(e));
+        double tox = toNum(a.props.get("ox"), Double.NaN);
+        double toy = toNum(a.props.get("oy"), Double.NaN);
         double dur = toNum(a.props.get("dur"), 0);
         ActionRuntime st = actionState.computeIfAbsent(tlIndex, k -> new ActionRuntime());
         if (!st.started) {
@@ -850,23 +898,21 @@ public class JesScene2D extends Scene2DBase {
         tlElapsedMs += deltaMs;
         double p = (dur <= 0) ? 1.0 : Math.min(1.0, tlElapsedMs / dur);
         double ep = applyTimelineEasing(st, p);
-        setPivot(e, st.sx + (tox - st.sx) * ep, st.sy + (toy - st.sy) * ep);
+        setPivot(e, tween(st.sx, tox, ep, getPivotX(e)), tween(st.sy, toy, ep, getPivotY(e)));
         if (p >= 1.0) { tlIndex++; tlElapsedMs = 0; actionState.remove(tlIndex-1); }
       }
       case "walkToTile" -> {
         Entity2D e = named.get(a.target);
         if (e == null) { tlIndex++; tlElapsedMs = 0; return; }
         if (gridW == 0 || gridH == 0) { tlIndex++; tlElapsedMs = 0; return; }
-        double txTile = toNum(a.props.get("tx"), Double.NaN);
-        double tyTile = toNum(a.props.get("ty"), Double.NaN);
         double tx;
         double ty;
-        if (Double.isNaN(txTile) || Double.isNaN(tyTile)) {
-          tx = toNum(a.props.get("x"), e.getX());
-          ty = toNum(a.props.get("y"), e.getY());
+        if (a.props.containsKey("tx") || a.props.containsKey("ty")) {
+          tx = toNum(a.props.get("tx"), Double.NaN) * gridW;
+          ty = toNum(a.props.get("ty"), Double.NaN) * gridH;
         } else {
-          tx = txTile * gridW;
-          ty = tyTile * gridH;
+          tx = toNum(a.props.get("x"), Double.NaN);
+          ty = toNum(a.props.get("y"), Double.NaN);
         }
         double dur = toNum(a.props.get("dur"), 0);
         ActionRuntime st = actionState.computeIfAbsent(tlIndex, k -> new ActionRuntime());
@@ -879,7 +925,7 @@ public class JesScene2D extends Scene2DBase {
         tlElapsedMs += deltaMs;
         double p = (dur <= 0) ? 1.0 : Math.min(1.0, tlElapsedMs / dur);
         double ep = applyTimelineEasing(st, p);
-        e.setPosition(st.sx + (tx - st.sx) * ep, st.sy + (ty - st.sy) * ep);
+        e.setPosition(tween(st.sx, tx, ep, e.getX()), tween(st.sy, ty, ep, e.getY()));
         if (p >= 1.0) { tlIndex++; tlElapsedMs = 0; actionState.remove(tlIndex-1); }
       }
       case "rotate" -> {
@@ -902,8 +948,8 @@ public class JesScene2D extends Scene2DBase {
       case "scale" -> {
         Entity2D e = named.get(a.target);
         if (e == null) { tlIndex++; tlElapsedMs = 0; return; }
-        double tsx = toNum(a.props.get("sx"), e.getScaleX());
-        double tsy = toNum(a.props.get("sy"), e.getScaleY());
+        double tsx = toNum(a.props.get("sx"), Double.NaN);
+        double tsy = toNum(a.props.get("sy"), Double.NaN);
         double dur = toNum(a.props.get("dur"), 0);
         ActionRuntime st = actionState.computeIfAbsent(tlIndex, k -> new ActionRuntime());
         if (!st.started) { 
@@ -915,7 +961,7 @@ public class JesScene2D extends Scene2DBase {
         tlElapsedMs += deltaMs;
         double p = (dur <= 0) ? 1.0 : Math.min(1.0, tlElapsedMs / dur);
         double ep = applyTimelineEasing(st, p);
-        e.setScale(st.ssx + (tsx - st.ssx) * ep, st.ssy + (tsy - st.ssy) * ep);
+        e.setScale(tween(st.ssx, tsx, ep, e.getScaleX()), tween(st.ssy, tsy, ep, e.getScaleY()));
         if (p >= 1.0) { tlIndex++; tlElapsedMs = 0; actionState.remove(tlIndex-1); }
       }
       case "fade" -> {
@@ -958,8 +1004,8 @@ public class JesScene2D extends Scene2DBase {
       case "cameraMove" -> {
         com.jvn.core.graphics.Camera2D cam = getCamera();
         if (cam == null) { tlIndex++; tlElapsedMs = 0; return; }
-        double tx = toNum(a.props.get("x"), cam.getX());
-        double ty = toNum(a.props.get("y"), cam.getY());
+        double tx = toNum(a.props.get("x"), Double.NaN);
+        double ty = toNum(a.props.get("y"), Double.NaN);
         double dur = toNum(a.props.get("dur"), 0);
         ActionRuntime st = actionState.computeIfAbsent(tlIndex, k -> new ActionRuntime());
         if (!st.started) {
@@ -971,8 +1017,8 @@ public class JesScene2D extends Scene2DBase {
         tlElapsedMs += deltaMs;
         double p = (dur <= 0) ? 1.0 : Math.min(1.0, tlElapsedMs / dur);
         double ep = applyTimelineEasing(st, p);
-        double nx = st.sx + (tx - st.sx) * ep;
-        double ny = st.sy + (ty - st.sy) * ep;
+        double nx = tween(st.sx, tx, ep, cam.getX());
+        double ny = tween(st.sy, ty, ep, cam.getY());
         cam.setPosition(nx, ny);
         if (p >= 1.0) { tlIndex++; tlElapsedMs = 0; actionState.remove(tlIndex-1); }
       }
@@ -1069,6 +1115,8 @@ public class JesScene2D extends Scene2DBase {
         cameraFollowLerp = toNum(a.props.get("lerp"), cameraFollowLerp);
         cameraOffsetX = toNum(a.props.get("offsetX"), cameraOffsetX);
         cameraOffsetY = toNum(a.props.get("offsetY"), cameraOffsetY);
+        cameraDeadZoneW = toNum(a.props.get("deadZoneW"), cameraDeadZoneW);
+        cameraDeadZoneH = toNum(a.props.get("deadZoneH"), cameraDeadZoneH);
         tlIndex++; tlElapsedMs = 0;
       }
       case "setParallax" -> {
@@ -1092,61 +1140,20 @@ public class JesScene2D extends Scene2DBase {
         tlElapsedMs = 0;
       }
       case "parallel" -> {
-        if (a.children != null && !a.children.isEmpty()) {
-          for (JesAst.TimelineAction child : a.children) {
-            if (child == null) continue;
-            asyncActions.add(new RunningAsyncAction(child, new ActionRuntime()));
-          }
-        }
+        startParallel(a);
         tlIndex++; tlElapsedMs = 0;
       }
       case "loop" -> {
-        LoopRuntime st = (LoopRuntime) actionState.computeIfAbsent(tlIndex, k -> {
-          LoopRuntime lr = new LoopRuntime();
-          lr.remaining = (int) Math.max(0, toNum(a.props.get("count"), 0));
-          Object untilObj = a.props.get("until");
-          if (untilObj instanceof String s) lr.untilEvent = s;
-          return lr;
-        });
-        if (a.children == null || a.children.isEmpty()) { tlIndex++; tlElapsedMs = 0; actionState.remove(tlIndex-1); break; }
-        boolean infinite = st.remaining <= 0;
-        while (true) {
-          if (st.childIndex >= a.children.size()) {
-            boolean finishedByEvent = st.untilEvent != null && triggeredEvents.remove(st.untilEvent);
-            if (finishedByEvent) {
-              actionState.remove(tlIndex);
-              tlIndex++; tlElapsedMs = 0;
-              break;
-            }
-            if (!infinite) {
-              if (st.remaining > 0) st.remaining--;
-              if (st.remaining <= 0) {
-                actionState.remove(tlIndex);
-                tlIndex++; tlElapsedMs = 0;
-                break;
-              }
-            }
-            st.childIndex = 0;
-            st.childStates.clear();
-            boolean waited = st.waitedInPass;
-            st.waitedInPass = false;
-            // A loop without a count and with only instant actions runs once per update, or this update would never end.
-            if (infinite && !waited) break;
-            continue;
-          }
-          JesAst.TimelineAction child = a.children.get(st.childIndex);
-          ActionRuntime cr = st.childStates.computeIfAbsent(st.childIndex, k -> new ActionRuntime());
-          boolean done = processAsyncAction(child, cr, deltaMs);
-          if (done) {
-            st.childIndex++;
-            continue;
-          }
-          st.waitedInPass = true;
-          break; // still running
-        }
+        LoopRuntime st = (LoopRuntime) actionState.computeIfAbsent(tlIndex, k -> newRuntime(a));
+        if (processLoop(a, st, deltaMs)) { tlIndex++; tlElapsedMs = 0; actionState.remove(tlIndex-1); }
       }
       default -> { tlIndex++; tlElapsedMs = 0; }
     }
+  }
+
+  /** An axis without a target keeps its value, so that another action can change it meanwhile. */
+  private static double tween(double start, double target, double progress, double current) {
+    return Double.isNaN(target) ? current : start + (target - start) * progress;
   }
 
   private void configureTimelineEasing(ActionRuntime state, Map<String,Object> props) {
@@ -1336,15 +1343,17 @@ public class JesScene2D extends Scene2DBase {
       double nxX = e.getX() + heroVx * dt;
       double nyY = e.getY() + heroVy * dt;
       if (!isBlockedWorld(nxX, e.getY())) {
-        e.setPosition(nxX, e.getY());
+        nx = nxX;
+        ny = e.getY();
         heroVy = 0;
       } else if (!isBlockedWorld(e.getX(), nyY)) {
-        e.setPosition(e.getX(), nyY);
+        nx = e.getX();
+        ny = nyY;
         heroVx = 0;
       } else {
         heroVx = 0; heroVy = 0;
+        return;
       }
-      return;
     }
     e.setPosition(nx, ny);
     checkTriggersAt(nx, ny);
@@ -1396,7 +1405,8 @@ public class JesScene2D extends Scene2DBase {
 
     Map<String,Object> ip = item.getProps();
 
-    double hpRestore = toNum(ip.get("hpRestore"), 0);
+    // healAmount is the documented name; hpRestore is also in use, such as in the tutorial project.
+    double hpRestore = toNum(ip.get("healAmount"), toNum(ip.get("hpRestore"), 0));
     if (hpRestore > 0) {
       heal(target, hpRestore, itemId);
     }
@@ -1450,19 +1460,14 @@ public class JesScene2D extends Scene2DBase {
     }
 
     String previous = eq.get(slot);
+    if (previous != null && !previous.isBlank()
+        && !inv.addBounded(previous, 1, getMaxStackForItem(items.get(previous)))) {
+      // The worn item would be lost, so both items stay where they were.
+      inv.add(itemId, 1);
+      return;
+    }
     eq.set(slot, itemId);
     recomputeEquipmentBonuses(user);
-
-    if (previous != null && !previous.isBlank()) {
-      Item prevItem = items.get(previous);
-      int maxStackPrev = getMaxStackForItem(prevItem);
-      Inventory inv2 = inventories.get(user);
-      if (inv2 == null) {
-        inv2 = new Inventory();
-        inventories.put(user, inv2);
-      }
-      inv2.addBounded(previous, 1, maxStackPrev);
-    }
   }
 
   private void handleUnequipItem(Map<String,Object> props) {
@@ -1474,8 +1479,6 @@ public class JesScene2D extends Scene2DBase {
     if (eq == null) return;
     String current = eq.get(slot);
     if (current == null || current.isBlank()) return;
-    eq.set(slot, null);
-    recomputeEquipmentBonuses(user);
 
     Item item = items.get(current);
     int maxStack = getMaxStackForItem(item);
@@ -1484,10 +1487,13 @@ public class JesScene2D extends Scene2DBase {
       inv = new Inventory();
       inventories.put(user, inv);
     }
-    inv.addBounded(current, 1, maxStack);
+    if (!inv.addBounded(current, 1, maxStack)) return; // It stays worn, because it would be lost.
+    eq.set(slot, null);
+    recomputeEquipmentBonuses(user);
   }
 
-  private void recomputeEquipmentBonuses(String name) {
+  /** Sets the bonuses in the entity's stats to those of the items it wears. */
+  public void recomputeEquipmentBonuses(String name) {
     if (name == null || name.isBlank()) return;
     Stats stats = statsByEntity.get(name);
     if (stats == null) return;
@@ -2030,7 +2036,7 @@ public class JesScene2D extends Scene2DBase {
       Stats s = statsByEntity.get(attacker);
       if (s != null) amount = s.getAtk();
     }
-    if (amount <= 0) return;
+    if (Double.isNaN(amount) || amount <= 0) return;
     applyDamage(target, amount, attacker);
   }
 

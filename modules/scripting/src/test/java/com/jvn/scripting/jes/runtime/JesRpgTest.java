@@ -1,0 +1,104 @@
+package com.jvn.scripting.jes.runtime;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+import com.jvn.scripting.jes.JesLoader;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+class JesRpgTest {
+  @Test
+  void anAttackerWithoutStatsDoesNotDamageItsTarget() throws Exception {
+    JesScene2D scene = scene("""
+        entity "slime" { component Stats { maxHp: 30 hp: 30 } }
+        """);
+
+    scene.invokeCall("attack", Map.of("attacker", "trap", "target", "slime"));
+    assertEquals(30, scene.getStats("slime").getHp());
+
+    scene.applyDamage("slime", 10, "hero");
+    assertEquals(20, scene.getStats("slime").getHp());
+  }
+
+  @Test
+  void unequippingKeepsAnItemThatDoesNotFitInTheInventory() throws Exception {
+    JesScene2D scene = scene("""
+        item "sword" { type: "equipment" equipSlot: "weapon" }
+        item "herb" { type: "consumable" }
+        entity "hero" {
+          component Inventory { slots: 1 items: "herb*2" }
+          component Equipment { weapon: "sword" }
+        }
+        """);
+
+    scene.invokeCall("unequipItem", Map.of("user", "hero", "slot", "weapon"));
+
+    assertEquals("sword", scene.getEquipment("hero").get("weapon"));
+
+    scene.takeItem("hero", "herb", 2);
+    scene.invokeCall("unequipItem", Map.of("user", "hero", "slot", "weapon"));
+
+    assertNull(scene.getEquipment("hero").get("weapon"));
+    assertEquals(1, scene.getInventory("hero").getCount("sword"));
+  }
+
+  @Test
+  void swappingEquipmentKeepsBothItemsWhenTheOldOneDoesNotFitInTheInventory() throws Exception {
+    JesScene2D scene = scene("""
+        item "sword" { type: "equipment" equipSlot: "weapon" }
+        item "axe" { type: "equipment" equipSlot: "weapon" }
+        entity "hero" {
+          component Inventory { slots: 1 items: "axe*2" }
+          component Equipment { weapon: "sword" }
+        }
+        """);
+
+    scene.invokeCall("equipItem", Map.of("user", "hero", "slot", "weapon", "itemId", "axe"));
+
+    assertEquals("sword", scene.getEquipment("hero").get("weapon"));
+    assertEquals(2, scene.getInventory("hero").getCount("axe"));
+
+    scene.takeItem("hero", "axe", 1);
+    scene.invokeCall("equipItem", Map.of("user", "hero", "slot", "weapon", "itemId", "axe"));
+
+    assertEquals("axe", scene.getEquipment("hero").get("weapon"));
+    assertEquals(Map.of("sword", 1), scene.getInventory("hero").getItemCounts());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {
+      "component Stats { atk: 10 } component Equipment { weapon: \"sword\" }",
+      "component Equipment { weapon: \"sword\" } component Stats { atk: 10 }"
+  })
+  void equipmentWornFromTheStartGivesItsBonus(String components) throws Exception {
+    JesScene2D scene = scene("""
+        item "sword" { type: "equipment" equipSlot: "weapon" atkBonus: 5 }
+        entity "hero" { %s }
+        """.formatted(components));
+
+    assertEquals(15, scene.getStats("hero").getAtk());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"healAmount", "hpRestore"})
+  void usingAHealingItemRestoresHp(String property) throws Exception {
+    JesScene2D scene = scene("""
+        item "potion" { type: "consumable" %s: 50 }
+        entity "hero" {
+          component Stats { maxHp: 100 hp: 20 }
+          component Inventory { items: "potion" }
+        }
+        """.formatted(property));
+
+    scene.invokeCall("useItem", Map.of("user", "hero", "itemId", "potion"));
+
+    assertEquals(70, scene.getStats("hero").getHp());
+  }
+
+  private static JesScene2D scene(String body) throws Exception {
+    return JesLoader.load("scene \"Rpg\" {\n" + body + "}\n");
+  }
+}

@@ -22,6 +22,8 @@ import java.util.List;
 
 import com.jvn.core.vn.CharacterPosition;
 import com.jvn.core.vn.VnMusic;
+import com.jvn.core.vn.VnNode;
+import com.jvn.core.vn.VnScenario;
 import com.jvn.core.vn.VnSettings;
 import com.jvn.core.vn.VnState;
 import com.jvn.core.vn.VnStoragePaths;
@@ -420,12 +422,8 @@ public class VnSaveManager {
       String characterId = entry.getKey();
       String positionName = entry.getValue();
       if (characterId == null || characterId.isBlank() || positionName == null || positionName.isBlank()) continue;
-      try {
-        CharacterPosition cp = CharacterPosition.predefined(positionName);
-        if (cp != null) definedPositions.put(characterId, cp);
-      } catch (Exception ignored) {
-        // reason: unknown predefined position name in save data; character entry skipped
-      }
+      CharacterPosition cp = findPositionByName(positionName, state.getScenario());
+      if (cp != null) definedPositions.put(characterId, cp);
     }
 
     state.clearAllCharacters();
@@ -584,6 +582,20 @@ public class VnSaveManager {
     if (inline != null) return CharacterPosition.at(inline.x(), inline.y());
     inline = parseInlinePositionName(savedKey);
     if (inline != null) return CharacterPosition.at(inline.x(), inline.y());
+    return null;
+  }
+
+  /** Finds a position that a save stores only by name, or returns null if the story no longer uses it. */
+  private CharacterPosition findPositionByName(String name, VnScenario scenario) {
+    CharacterPosition predefined = CharacterPosition.predefined(name);
+    if (predefined != null) return predefined;
+    ParsedInlinePosition inline = parseInlinePositionName(name);
+    if (inline != null) return CharacterPosition.at(inline.x(), inline.y());
+    if (scenario == null) return null;
+    for (VnNode node : scenario.getNodes()) {
+      CharacterPosition position = node.getShowPosition();
+      if (position != null && position.getName().equals(name)) return position;
+    }
     return null;
   }
 
