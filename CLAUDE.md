@@ -128,6 +128,7 @@ Neither is a reason to change behavior.
 Check these before writing a private helper:
 
 - `com.jvn.core.text.TextValues`: blank fallbacks, trimming, parsing booleans and numbers
+- `com.jvn.core.text.TextCharacters`: cutting a text without splitting an emoji or another character of several `char`s
 - `com.jvn.core.math.Scalars`: clamping, interpolation, remapping. `clamp` swaps reversed bounds;
   `clampPreferMin` returns the minimum instead.
 - `com.jvn.core.config.ConfigDiagnostics`: wording of config file problems
@@ -167,6 +168,8 @@ replacing one.
   closed window in memory. Use `WeakChangeListener` with the listener in a field, as in `CompositionGuideOverlay`.
 - **Menu scene getters run on every frame,** because `MenuRenderer` calls them while drawing. Read files in `refresh()`, not in
   a getter.
+- **Test save and load menus with the built-in profile and with the guided tutorial's.** The tutorial's `save.menu` and
+  `load.menu` show a picture in every row, while the built-in menus show only the selected save's picture.
 - **`Font.font` returns a new object on each call.** Don't use fonts as identity keys. Compare them with `equals` and limit the
   size of the cache, as `FxTextMetrics` does.
 - **To find the scene position under the mouse,** use `(screen + camera) / zoom`, because `Scene2DBase.render` moves by the
