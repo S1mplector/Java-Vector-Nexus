@@ -27,6 +27,10 @@ import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 import java.util.Locale;
 
+/**
+ * A titled group of toolbar controls that can be collapsed to its header, or pinned. It is placed by an {@link
+ * AnimatedToolbarPane}.
+ */
 public class CollapsibleToolbarCluster extends VBox {
     private static final Duration TOGGLE_DURATION = Duration.millis(180);
     private static final Interpolator SIZE_INTERPOLATOR = Interpolator.SPLINE(0.2, 0.0, 0.2, 1.0);

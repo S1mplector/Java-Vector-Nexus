@@ -39,12 +39,14 @@ public record MenuLayoutSpec(
     String hintsAlign,
     Double hintsX
 ) {
+  /** Creates a layout with default positions across and as many visible items as fit. */
   public MenuLayoutSpec(String id, double listYStart, double lineHeight,
                         double listWidthFactor, String textAlign,
                         double hintsBottomMargin, Double titleY) {
     this(id, listYStart, lineHeight, listWidthFactor, textAlign, hintsBottomMargin, titleY, 12.0, null, null, null, "center", "center", null);
   }
 
+  /** Creates a layout with the default space below the title and centered title and hints. */
   public MenuLayoutSpec(String id, double listYStart, double lineHeight,
                         double listWidthFactor, String textAlign,
                         double hintsBottomMargin, Double titleY,
@@ -52,6 +54,7 @@ public record MenuLayoutSpec(
     this(id, listYStart, lineHeight, listWidthFactor, textAlign, hintsBottomMargin, titleY, 12.0, listXCenter, titleX, maxVisibleItems, "center", "center", null);
   }
 
+  /** Creates a layout with centered title and hints. */
   public MenuLayoutSpec(String id, double listYStart, double lineHeight,
                         double listWidthFactor, String textAlign,
                         double hintsBottomMargin, Double titleY,

@@ -24,6 +24,10 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
+/**
+ * The settings form of the launcher. The main editor has its own, {@link EditorSettingsView}, for the same
+ * {@link EditorPreferences}.
+ */
 public class LauncherSettingsView extends BorderPane {
   private static final String TEXT_EDITOR_LABEL_JVN = "JVN Editor";
   private static final String TEXT_EDITOR_LABEL_SYSTEM = "System Default App";

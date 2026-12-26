@@ -36,6 +36,10 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.TilePane;
 import javafx.scene.layout.VBox;
 
+/**
+ * The settings form of the main editor. The launcher has its own, {@link LauncherSettingsView}, for the same
+ * {@link EditorPreferences}.
+ */
 public class EditorSettingsView extends BorderPane {
   private static final String TEXT_EDITOR_LABEL_JVN = "JVN Editor";
   private static final String TEXT_EDITOR_LABEL_SYSTEM = "System Default App";

@@ -51,10 +51,23 @@ public class SaveMenuScene implements Scene {
   /** When the listed saves were made, read once per refresh because the menu shows it on every frame. */
   private final Map<String, Long> timestamps = new HashMap<>();
 
+  /**
+   * Creates the menu with the game's own menus and default start script.
+   *
+   * @param saveManager where saves are; {@code null} means the default folder
+   * @param vnScene the story to save; without one, saving does nothing
+   */
   public SaveMenuScene(Engine engine, VnSaveManager saveManager, VnScene vnScene) {
     this(engine, saveManager, vnScene, null, null);
   }
 
+  /**
+   * Creates the menu with the game's own menus.
+   *
+   * @param saveManager where saves are; {@code null} means the default folder
+   * @param vnScene the story to save; without one, saving does nothing
+   * @param defaultScriptName script that a new game starts with; a default is found if it is blank
+   */
   public SaveMenuScene(Engine engine, VnSaveManager saveManager, VnScene vnScene, String defaultScriptName) {
     this(engine, saveManager, vnScene, defaultScriptName, null);
   }
@@ -129,14 +142,23 @@ public class SaveMenuScene implements Scene {
     if (selected < 0) selected = 0;
   }
 
+  /** Returns the names of the existing saves. Row 0 of the menu isn't among them. */
   public List<String> getSaves() { return saves; }
+  /** Returns the index of the selected row. Row 0 is the entry for a new save. */
   public int getSelected() { return selected; }
+  /** Returns where the saves are. */
   public VnSaveManager getSaveManager() { return saveManager; }
+  /** Returns the script that a new game starts with. */
   public String getDefaultScriptName() { return defaultScriptName; }
+  /** Returns the layout of the menu. */
   public MenuLayoutSpec getMenuLayout() { return menuLayout; }
+  /** Returns the menu as it is configured. */
   public MenuScreenSpec getMenuScreen() { return menuScreen; }
+  /** Returns the default style of the menu's items. */
   public MenuStyleSpec getDefaultMenuStyle() { return menuProfile.style(menuScreen.defaultStyleId()); }
+  /** Returns the number of rows, including the entry for a new save. */
   public int getItemCount() { return getEntriesCount(); }
+  /** Returns whether the selection continues at the other end of the list. */
   public boolean wrapsSelection() { return menuScreen.wrapSelection(); }
 
   /** Returns the style of a list row. Row 0 is the entry for a new save. */
@@ -321,9 +343,12 @@ public class SaveMenuScene implements Scene {
     if (idx >= count) idx = count - 1;
     selected = idx;
   }
+  /** Returns the path of the folder with the saves. */
   public String getSaveDirectory() { return saveManager.getSaveDirectory(); }
+  /** Returns the story to save, or {@code null} if there is none. */
   public VnScene getCurrentVnScene() { return currentVnScene; }
 
+  /** Returns whether the entry for a new save is selected. */
   public boolean isNewItemSelected() { return selected == 0; }
   /** Returns the name of the selected save, or {@code null} for the entry for a new save. */
   public String getSelectedName() {

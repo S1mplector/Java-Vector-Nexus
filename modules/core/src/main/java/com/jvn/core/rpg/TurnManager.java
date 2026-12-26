@@ -12,8 +12,11 @@ public class TurnManager implements Serializable {
   private final List<Combatant> combatants = new ArrayList<>();
   private double atbThreshold = 100.0;
 
+  /** Adds a combatant. {@code null} is ignored. */
   public void add(Combatant c) { if (c != null) combatants.add(c); }
+  /** Removes all combatants. */
   public void clear() { combatants.clear(); }
+  /** Returns the live list of combatants. */
   public List<Combatant> getCombatants() { return combatants; }
 
   /** Sets how full a meter must be for a turn. 0 or less means 1. */

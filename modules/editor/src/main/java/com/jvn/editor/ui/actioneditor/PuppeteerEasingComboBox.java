@@ -23,6 +23,10 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 
+/**
+ * Drop-down list of the easings in {@link PuppeteerEasingCatalog}. The project's saved presets can be updated,
+ * renamed and deleted from it.
+ */
 final class PuppeteerEasingComboBox extends ComboBox<PuppeteerEasingCatalog.Entry> {
     private static final String OWNER_STYLE =
         "-fx-background-color: #121212; -fx-text-fill: #e6e6e6; -fx-border-color: #3a3a3a; " +

@@ -14,6 +14,10 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
+/**
+ * Shows the code exported from the current animation and lets the user edit it, preview the edit and then apply
+ * or discard it.
+ */
 public class CodePreviewPane extends VBox {
     private final JesCodeEditor jesEditor;
     private final Button btnCopy;
@@ -157,6 +161,7 @@ public class CodePreviewPane extends VBox {
         lblDiagnostics.setManaged(show);
     }
 
+    /** Shows newly exported code. Code that the user has edited by hand is kept instead. */
     public void setCode(String code) {
         if (manuallyEdited) return;
         try {

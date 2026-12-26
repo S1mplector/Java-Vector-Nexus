@@ -11,8 +11,10 @@ public class Item {
   private String id;
   private final Map<String,Object> props = new HashMap<>();
 
+  /** Returns the id by which inventories and equipment refer to the item. */
   public String getId() { return id; }
 
+  /** Sets the item's id. Set it before the item is registered, because the scene stores items by id. */
   public void setId(String id) { this.id = id; }
 
   /** Returns the live, mutable map of properties. */

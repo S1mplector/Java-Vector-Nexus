@@ -25,6 +25,7 @@ public class FrameStats {
   private double minMs;
   private double maxMs;
 
+  /** Creates statistics over the last 60 frames. */
   public FrameStats() {
     this(DEFAULT_WINDOW);
   }

@@ -18,7 +18,7 @@ public class VersionComparator {
      * 
      * @param version1 First version string
      * @param version2 Second version string
-     * @return negative if version1 < version2, 0 if equal, positive if version1 > version2
+     * @return negative if version1 &lt; version2, 0 if equal, positive if version1 &gt; version2
      */
     public static int compare(String version1, String version2) {
         if (version1 == null || version2 == null) {

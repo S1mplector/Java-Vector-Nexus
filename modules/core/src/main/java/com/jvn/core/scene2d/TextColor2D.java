@@ -15,8 +15,10 @@ public record TextColor2D(double red, double green, double blue, double alpha, b
     }
   }
 
+  /** Returns the marker for the text color that is already set. */
   public static TextColor2D inherit() { return INHERITED; }
 
+  /** Returns a color with components from 0 through 1. */
   public static TextColor2D rgba(double red, double green, double blue, double alpha) {
     return new TextColor2D(red, green, blue, alpha, false);
   }

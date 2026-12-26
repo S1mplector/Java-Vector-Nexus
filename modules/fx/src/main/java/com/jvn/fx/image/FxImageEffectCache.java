@@ -33,6 +33,10 @@ public final class FxImageEffectCache implements AutoCloseable {
   private long bytes;
   private boolean closed;
   private String status = "Choose an image";
+  /**
+   * Returns a text for the user about the last call of {@link #frame}: the progress, the size of the finished
+   * animation or an error.
+   */
   public String status() { return status; }
 
   /**

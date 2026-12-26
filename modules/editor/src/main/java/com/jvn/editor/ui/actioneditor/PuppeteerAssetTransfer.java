@@ -5,15 +5,21 @@ import java.util.Base64;
 
 import javafx.scene.input.Dragboard;
 
+/** Turns an asset that is dragged within Puppeteer into clipboard text and back. */
 final class PuppeteerAssetTransfer {
     private static final String PREFIX = "jvn-puppeteer-asset:";
 
+    /**
+     * The dragged asset: its path in the project and a name for the new entity. {@code null} texts become
+     * empty.
+     */
     record Payload(String relativePath, String suggestedName) {
         Payload {
             relativePath = relativePath == null ? "" : relativePath.trim();
             suggestedName = suggestedName == null ? "" : suggestedName.trim();
         }
 
+        /** Returns whether there is a path. */
         boolean isValid() {
             return !relativePath.isBlank();
         }
@@ -22,12 +28,14 @@ final class PuppeteerAssetTransfer {
     private PuppeteerAssetTransfer() {
     }
 
+    /** Returns the text for a drag, or an empty string if the path is blank. */
     static String encode(String relativePath, String suggestedName) {
         Payload payload = new Payload(relativePath, suggestedName);
         if (!payload.isValid()) return "";
         return PREFIX + encodePart(payload.relativePath()) + "|" + encodePart(payload.suggestedName());
     }
 
+    /** Returns the asset in a dragged text, or {@code null} if the text doesn't come from {@link #encode}. */
     static Payload decode(String raw) {
         if (raw == null || !raw.startsWith(PREFIX)) return null;
         String encoded = raw.substring(PREFIX.length());
@@ -39,6 +47,7 @@ final class PuppeteerAssetTransfer {
         return payload.isValid() ? payload : null;
     }
 
+    /** Returns the asset being dragged, or {@code null} if something else is dragged. */
     static Payload fromDragboard(Dragboard dragboard) {
         return dragboard == null ? null : decode(dragboard.getString());
     }

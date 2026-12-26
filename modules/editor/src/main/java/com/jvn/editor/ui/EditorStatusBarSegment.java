@@ -1,5 +1,6 @@
 package com.jvn.editor.ui;
 
+/** The parts of the editor's status bar that the user can show or hide. */
 public enum EditorStatusBarSegment {
   PRODUCT("product", "Product", "Editor product name and home menu."),
   BRANCH("branch", "Git Branch", "Current Git branch."),
@@ -29,18 +30,22 @@ public enum EditorStatusBarSegment {
     this.description = description;
   }
 
+  /** Returns the name used in the preferences file. It must not change. */
   public String key() {
     return key;
   }
 
+  /** Returns the name shown to the user. */
   public String displayName() {
     return displayName;
   }
 
+  /** Returns a sentence about what the segment shows. */
   public String description() {
     return description;
   }
 
+  /** Returns whether the segment is shown until the user changes it. */
   public boolean defaultVisible() {
     return true;
   }

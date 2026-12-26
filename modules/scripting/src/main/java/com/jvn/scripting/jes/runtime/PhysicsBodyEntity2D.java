@@ -13,7 +13,9 @@ public class PhysicsBodyEntity2D extends Entity2D {
   private double r = 0.9, g = 0.9, b = 0.9, a = 1.0;
   private double sr = 0, sg = 0, sb = 0, sa = 1.0, sw = 0.01;
 
+  /** Creates an entity that draws a body. The body must be added to a physics world separately to move. */
   public PhysicsBodyEntity2D(RigidBody2D body) { this.body = body; }
+  /** Returns the drawn body. */
   public RigidBody2D getBody() { return body; }
 
   /** Sets the fill color, with components from 0 to 1. The alpha also applies to the outline. */
@@ -23,9 +25,13 @@ public class PhysicsBodyEntity2D extends Entity2D {
    * less draws no outline.
    */
   public void setStroke(double r, double g, double b, double a, double w) { this.sr = r; this.sg = g; this.sb = b; this.sa = a; this.sw = Math.max(0, w); }
+  /** Returns the red part of the fill color, from 0 to 1. */
   public double getColorR() { return r; }
+  /** Returns the green part of the fill color, from 0 to 1. */
   public double getColorG() { return g; }
+  /** Returns the blue part of the fill color, from 0 to 1. */
   public double getColorB() { return b; }
+  /** Returns the opacity of the fill and outline, from 0 to 1. */
   public double getColorA() { return a; }
 
   @Override

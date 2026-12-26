@@ -90,6 +90,7 @@ public class TimelineRunner {
     /** @return the current playhead position in milliseconds */
     public double getElapsedMs() { return elapsedMs; }
 
+    /** Sets what runs once when the timeline ends, or {@code null} for nothing. */
     public void setOnFinished(Runnable onFinished) {
         this.onFinished = onFinished;
     }

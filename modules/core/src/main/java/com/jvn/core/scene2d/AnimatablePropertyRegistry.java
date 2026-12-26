@@ -37,9 +37,13 @@ public final class AnimatablePropertyRegistry<T> {
       this.setter = setter;
     }
 
+    /** Returns the name used in timelines. */
     public String getKey() { return key; }
+    /** Returns the value that the property has without an animation. */
     public double getDefaultValue() { return defaultValue; }
+    /** Returns whether the property can be read. */
     public boolean hasGetter() { return getter != null; }
+    /** Returns whether the property can be changed. */
     public boolean hasSetter() { return setter != null; }
 
     /** Returns the property's value, or its default if it has no getter or the target is {@code null}. */
@@ -84,6 +88,7 @@ public final class AnimatablePropertyRegistry<T> {
     return definitions.get(key.trim());
   }
 
+  /** Returns whether a property is registered under a name. */
   public synchronized boolean contains(String key) {
     if (key == null || key.isBlank()) return false;
     return definitions.containsKey(key.trim());

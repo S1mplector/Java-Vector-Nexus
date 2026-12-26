@@ -14,11 +14,14 @@ public class BridgedVnScene extends VnScene {
   private Runnable onEnter;
   private Runnable onFinished;
 
+  /** Creates a scene for a story without callbacks. */
   public BridgedVnScene(VnScenario scenario) {
     super(scenario);
   }
 
+  /** Sets what runs each time before the scene is entered. Its exceptions are only logged. */
   public void setOnEnter(Runnable onEnter) { this.onEnter = onEnter; }
+  /** Sets what runs each time before the scene is left. Its exceptions are only logged. */
   public void setOnExit(Runnable onExit) { this.onExit = onExit; }
   /** Runs once, on the first update after the script reaches its end. */
   public void setOnFinished(Runnable onFinished) { this.onFinished = onFinished; }

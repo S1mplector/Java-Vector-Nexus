@@ -17,7 +17,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Lays out {@link CollapsibleToolbarCluster}s in rows that fit its width, and animates them to their new places
+ * when the width changes or a cluster is expanded or pinned.
+ */
 public class AnimatedToolbarPane extends Region {
+    /** How clusters are laid out. Only {@code DYNAMIC} animates changes. */
     public enum LayoutMode {
         DYNAMIC,
         COMPACT
@@ -49,6 +54,7 @@ public class AnimatedToolbarPane extends Region {
         });
     }
 
+    /** Adds a cluster after the others. A cluster that is already in the pane is ignored. */
     public void addCluster(CollapsibleToolbarCluster cluster) {
         if (cluster == null || clusters.contains(cluster)) {
             return;
@@ -61,6 +67,10 @@ public class AnimatedToolbarPane extends Region {
         cluster.pinnedProperty().addListener((obs, oldValue, newValue) -> triggerAnimatedLayout());
     }
 
+    /**
+     * Puts a cluster in the place of another. If the old one isn't in the pane, the new one is added at the
+     * end.
+     */
     public void replaceCluster(CollapsibleToolbarCluster oldCluster, CollapsibleToolbarCluster newCluster) {
         if (oldCluster == null || newCluster == null || oldCluster == newCluster) {
             return;
@@ -89,6 +99,7 @@ public class AnimatedToolbarPane extends Region {
         triggerAnimatedLayout();
     }
 
+    /** Removes a cluster from the pane. */
     public void removeCluster(CollapsibleToolbarCluster cluster) {
         if (cluster == null) {
             return;
@@ -104,10 +115,12 @@ public class AnimatedToolbarPane extends Region {
         triggerAnimatedLayout();
     }
 
+    /** Returns an unmodifiable copy of the clusters. */
     public List<CollapsibleToolbarCluster> getClustersSnapshot() {
         return List.copyOf(clusters);
     }
 
+    /** Exchanges the places of two clusters. Nothing happens if either isn't in the pane. */
     public void swapClusters(CollapsibleToolbarCluster first, CollapsibleToolbarCluster second) {
         if (first == null || second == null || first == second) {
             return;
@@ -126,10 +139,12 @@ public class AnimatedToolbarPane extends Region {
         triggerAnimatedLayout();
     }
 
+    /** Returns the current layout mode. */
     public LayoutMode getLayoutMode() {
         return layoutMode;
     }
 
+    /** Sets the layout mode of the pane and of every cluster in it; {@code null} means {@code DYNAMIC}. */
     public void setLayoutMode(LayoutMode mode) {
         LayoutMode resolved = mode != null ? mode : LayoutMode.DYNAMIC;
         if (layoutMode == resolved) {
@@ -152,6 +167,7 @@ public class AnimatedToolbarPane extends Region {
         getChildren().add(marker);
     }
 
+    /** Requests a new layout and animates the clusters to their places. */
     public void triggerAnimatedLayout() {
         animateNextLayout = true;
         requestLayout();

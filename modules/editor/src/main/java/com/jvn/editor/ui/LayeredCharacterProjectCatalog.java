@@ -29,6 +29,10 @@ import java.util.regex.Pattern;
 
 import com.jvn.core.vn.LayeredCharacterResolver;
 
+/**
+ * Collects the layered characters that a project's VNS scripts declare with {@code @charlayer}, {@code
+ * @chargroup} and {@code @charpreset}.
+ */
 public final class LayeredCharacterProjectCatalog {
   private static final Pattern CHARLAYER_PATTERN =
       Pattern.compile("^\\s*@charlayer\\s+(\\S+)\\s+(\\S+)\\s+(.+)$", Pattern.CASE_INSENSITIVE);
@@ -39,6 +43,7 @@ public final class LayeredCharacterProjectCatalog {
 
   private LayeredCharacterProjectCatalog() {}
 
+  /** Reads the declarations of every script in a project. Without a scripts folder, the catalog is empty. */
   static Catalog load(File projectRoot) {
     if (projectRoot == null || !projectRoot.isDirectory()) return Catalog.empty();
     Path scriptsRoot = ScriptEditorWorkspaceModel.resolveScriptsRoot(projectRoot);
@@ -98,6 +103,7 @@ public final class LayeredCharacterProjectCatalog {
     return java.util.Collections.unmodifiableMap(resolved);
   }
 
+  /** Reads the declarations in script texts, given by file name. */
   static Catalog parseSources(Map<String, String> sources) {
     if (sources == null || sources.isEmpty()) return Catalog.empty();
 
@@ -623,6 +629,7 @@ public final class LayeredCharacterProjectCatalog {
 
   record GroupLabel(String groupId, String label) {}
 
+  /** One image of an expression and the layer that shows it. */
   public record ExpressionLayer(String layerId, String path) {}
 
   private record ResolvedLayer(String characterId, String layerId, String relativePath) {}

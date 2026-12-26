@@ -52,8 +52,11 @@ public final class GalleryRegistry {
     this.byCategory = Collections.unmodifiableMap(map);
   }
 
+  /** Returns all entries. */
   public List<GalleryEntry> entries() { return entries; }
+  /** Returns the entries by category. */
   public Map<String, List<GalleryEntry>> byCategory() { return byCategory; }
+  /** Returns whether there are no entries. */
   public boolean isEmpty() { return entries.isEmpty(); }
 
   /** Returns whether the player has unlocked an image. Without an entry or store it counts as locked. */
@@ -71,6 +74,7 @@ public final class GalleryRegistry {
     store.put(entry.unlockFlag(), Boolean.TRUE);
   }
 
+  /** Returns how many entries the player has unlocked. */
   public int unlockedCount(VnPersistentStore store) {
     int count = 0;
     for (GalleryEntry e : entries) {

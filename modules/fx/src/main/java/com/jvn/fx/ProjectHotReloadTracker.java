@@ -21,12 +21,17 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * Notices changed files in a project while its game runs, and reports which parts must be reloaded. It uses the
+ * operating system's file watching or, where that fails, compares the files at each poll.
+ */
 final class ProjectHotReloadTracker implements AutoCloseable {
   private static final Logger log = LoggerFactory.getLogger(ProjectHotReloadTracker.class);
   private static final long DEFAULT_POLL_INTERVAL_MS = 400L;
   private static final ChangeSet NO_CHANGES = new ChangeSet(false, false, false, false, false, false);
   private static final WatchEvent.Modifier[] WATCH_MODIFIERS = loadWatchModifiers();
 
+  /** The parts of a project that changed since the last poll. */
   record ChangeSet(
       boolean scriptsChanged,
       boolean menuChanged,
@@ -105,11 +110,18 @@ final class ProjectHotReloadTracker implements AutoCloseable {
     }
   }
 
+  /** Starts watching a project folder. Returns {@code null} if it isn't a folder. */
   static ProjectHotReloadTracker create(File projectRoot) {
     if (projectRoot == null || !projectRoot.isDirectory()) return null;
     return new ProjectHotReloadTracker(projectRoot, DEFAULT_POLL_INTERVAL_MS);
   }
 
+  /**
+   * Returns the changes since the last poll. Polls that follow each other too quickly report nothing; their
+   * changes are reported later.
+   *
+   * @param nowNs current time in nanoseconds
+   */
   ChangeSet poll(long nowNs) {
     if (watchService != null) {
       return pollWatchService(nowNs);

@@ -16,6 +16,13 @@ public final class ReleaseIntegrityVerifier {
       "com/jvn/runtime/GamePackageLauncher.class");
   private ReleaseIntegrityVerifier() {}
 
+  /**
+   * Checks an exported game in a ZIP file. It must have exactly one export contract, and entry names must be
+   * safe on every system.
+   *
+   * @param expected contract of this engine build
+   * @throws IOException if the file can't be read or anything differs from the contract
+   */
   public static void verifyZip(Path archive, Properties expected) throws IOException {
     try (var zip = new ZipFile(archive.toFile())) {
       Map<String, ZipEntry> entries = new HashMap<>();
@@ -39,6 +46,12 @@ public final class ReleaseIntegrityVerifier {
     }
   }
 
+  /**
+   * Checks an exported game in a folder. It must have exactly one export contract.
+   *
+   * @param expected contract of this engine build
+   * @throws IOException if a file can't be read or anything differs from the contract
+   */
   public static void verifyDirectory(Path directory, Properties expected) throws IOException {
     Map<String, Path> entries = new HashMap<>();
     try (var files = Files.walk(directory)) {
@@ -102,6 +115,11 @@ public final class ReleaseIntegrityVerifier {
     if (jars == 0 || !code.containsAll(REQUIRED_CODE)) throw new IOException("Runtime components are missing");
   }
 
+  /**
+   * Reads properties of at most 1 MiB. The stream stays open.
+   *
+   * @throws IOException if they can't be read or are larger
+   */
   public static Properties readProperties(InputStream input) throws IOException {
     Properties p = new Properties();
     byte[] bytes = input.readNBytes(1_048_577);

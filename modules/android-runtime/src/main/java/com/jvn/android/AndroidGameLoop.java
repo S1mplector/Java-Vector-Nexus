@@ -26,6 +26,7 @@ public class AndroidGameLoop {
   private volatile boolean paused = false;
   private long lastFrameTimeNs = 0;
 
+  /** Creates a loop that isn't running yet. */
   public AndroidGameLoop(Engine engine, AndroidRenderer renderer, RenderSurface surface) {
     this.engine = engine;
     this.renderer = renderer;

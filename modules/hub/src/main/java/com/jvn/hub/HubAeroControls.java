@@ -37,11 +37,14 @@ public final class HubAeroControls {
     UIManager.put("ScrollBar.width", 17);
   }
 
+  /** Draws scroll bars. Swing creates it by its class name. */
   public static final class ScrollBarUi extends BasicScrollBarUI {
     private final int size;
 
+    /** Creates the look with the normal width of 17 pixels. */
     public ScrollBarUi() { this(17); }
     ScrollBarUi(int size) { this.size = size; }
+    /** Called by Swing to create the look of a scroll bar. */
     public static ComponentUI createUI(JComponent component) { return new ScrollBarUi(); }
 
     @Override protected JButton createDecreaseButton(int direction) { return new Arrow(direction, size); }
@@ -68,6 +71,7 @@ public final class HubAeroControls {
     }
   }
 
+  /** Draws sliders. Swing creates it by its class name. */
   public static final class SliderUi extends BasicSliderUI {
     private boolean rollover;
     private final MouseAdapter mouse = new MouseAdapter() {
@@ -77,7 +81,9 @@ public final class HubAeroControls {
       @Override public void mouseExited(MouseEvent event) { updateRollover(false); }
     };
 
+    /** Creates the look for a slider. */
     public SliderUi(JSlider slider) { super(slider); }
+    /** Called by Swing to create the look of a slider. */
     public static ComponentUI createUI(JComponent component) { return new SliderUi((JSlider) component); }
 
     @Override protected void installListeners(JSlider slider) {

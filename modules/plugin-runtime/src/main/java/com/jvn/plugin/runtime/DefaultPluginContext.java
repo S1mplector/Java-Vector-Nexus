@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.util.Map;
 import org.slf4j.Logger;
 
+/** The {@link PluginContext} that the host gives to a plugin. */
 record DefaultPluginContext(
     PluginDescriptor descriptor,
     PluginEnvironment environment,

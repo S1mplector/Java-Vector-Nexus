@@ -36,22 +36,27 @@ public final class VnPhoneCommands {
    * @param targetId chat or call to open, or {@code null}
    */
   public record Result(Action action, String targetId) {
+    /** Returns the result that opens and closes nothing. */
     public static Result none() {
       return new Result(Action.NONE, null);
     }
 
+    /** Returns the result that opens the home screen. */
     public static Result openHome() {
       return new Result(Action.OPEN_HOME, null);
     }
 
+    /** Returns the result that opens a conversation. */
     public static Result openChat(String chatId) {
       return new Result(Action.OPEN_CHAT, VnPhoneData.normalizeId(chatId));
     }
 
+    /** Returns the result that opens a call. */
     public static Result openCall(String callId) {
       return new Result(Action.OPEN_CALL, VnPhoneData.normalizeId(callId));
     }
 
+    /** Returns the result that closes the phone. */
     public static Result close() {
       return new Result(Action.CLOSE, null);
     }

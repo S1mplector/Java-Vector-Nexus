@@ -15,6 +15,7 @@ public class WarningManager implements WarningFacade {
     private WarningStrategy strategy;
     private final List<Warning> warnings;
 
+    /** Creates a manager without warnings. */
     public WarningManager() {
         this.warnings = new ArrayList<>();
     }

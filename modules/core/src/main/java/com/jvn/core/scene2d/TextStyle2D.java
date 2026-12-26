@@ -41,11 +41,16 @@ public final class TextStyle2D {
     return new TextStyle2D(List.of(family), size, bold, TextColor2D.inherit());
   }
 
+  /** Returns the fonts in order of preference. There is always at least one. */
   public List<String> fontFamilies() { return fontFamilies; }
+  /** Returns the font size in logical pixels. */
   public double size() { return size; }
+  /** Returns whether the text is bold. */
   public boolean bold() { return bold; }
+  /** Returns the text color. */
   public TextColor2D color() { return color; }
 
+  /** Returns a copy with another color. */
   public TextStyle2D withColor(TextColor2D value) {
     return new TextStyle2D(fontFamilies, size, bold, value);
   }

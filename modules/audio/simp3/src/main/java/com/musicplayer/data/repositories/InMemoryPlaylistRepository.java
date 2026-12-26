@@ -8,6 +8,10 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import com.musicplayer.data.models.Playlist;
 
+/**
+ * Keeps playlists in memory only, so they are lost when the player closes. Saving a playlist whose id is 0
+ * gives it a new id.
+ */
 public class InMemoryPlaylistRepository implements PlaylistRepository {
     private final Map<Long, Playlist> playlists = new HashMap<>();
     private final AtomicLong idCounter = new AtomicLong();

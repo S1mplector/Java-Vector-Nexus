@@ -10,6 +10,7 @@ public class JesToken {
   public final int line;
   public final int col;
 
+  /** Creates a token with its text and the position of its first character. */
   public JesToken(JesTokenType type, String lexeme, int line, int col) {
     this.type = type;
     this.lexeme = lexeme;

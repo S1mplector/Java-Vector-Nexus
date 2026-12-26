@@ -14,6 +14,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
+/** Asks for a name on top of a Puppeteer window. Escape and a click outside the card cancel it. */
 final class ActionEditorTextPromptOverlay extends StackPane {
     private final Label titleLabel = new Label("Prompt");
     private final Label messageLabel = new Label();
@@ -97,6 +98,14 @@ final class ActionEditorTextPromptOverlay extends StackPane {
         refreshState();
     }
 
+    /**
+     * Shows the prompt and replaces the one that is showing. The text can only be confirmed if it isn't blank.
+     *
+     * @param promptText hint shown while the field is empty
+     * @param initialValue text to start with, which is selected
+     * @param onConfirm receives the trimmed text after the prompt has closed; it isn't called when the prompt
+     * is canceled
+     */
     void showPrompt(
         String title,
         String message,
@@ -123,6 +132,7 @@ final class ActionEditorTextPromptOverlay extends StackPane {
         });
     }
 
+    /** Closes the prompt without confirming it. */
     void hideOverlay() {
         inputField.clear();
         onConfirm = value -> {};
@@ -130,6 +140,7 @@ final class ActionEditorTextPromptOverlay extends StackPane {
         setManaged(false);
     }
 
+    /** Returns whether the prompt is showing. */
     boolean isShowingOverlay() {
         return isVisible();
     }

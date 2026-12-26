@@ -8,6 +8,10 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import com.musicplayer.data.models.Album;
 
+/**
+ * Keeps albums in memory only, so they are lost when the player closes. Saving an album whose id is 0 gives it
+ * a new id.
+ */
 public class InMemoryAlbumRepository implements AlbumRepository {
     private final Map<Long, Album> albums = new HashMap<>();
     private final AtomicLong idCounter = new AtomicLong();

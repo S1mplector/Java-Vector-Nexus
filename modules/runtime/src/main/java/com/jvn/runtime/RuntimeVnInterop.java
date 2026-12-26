@@ -66,6 +66,7 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
   private final VnCharacterSceneAccessor timelineAccessor = new VnCharacterSceneAccessor();
   private final java.util.Map<String, VnCharacterProxyEntity> vnCharacterProxies = new java.util.HashMap<>();
 
+  /** Creates the interop for an engine without plugins. */
   public RuntimeVnInterop(Engine engine) {
     this(engine, null);
   }

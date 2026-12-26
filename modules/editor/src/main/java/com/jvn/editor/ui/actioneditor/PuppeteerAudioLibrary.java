@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
+/** Finds the audio files of a project and chooses file names for imported ones. */
 final class PuppeteerAudioLibrary {
     static final String IMPORT_RELATIVE_DIR = "assets/audio/puppeteer";
 
@@ -18,6 +19,10 @@ final class PuppeteerAudioLibrary {
     private PuppeteerAudioLibrary() {
     }
 
+    /**
+     * Returns the project's audio files, sorted by path. Hidden folders, build output and {@code node_modules}
+     * are skipped.
+     */
     static List<AudioEntry> scan(File projectRoot) {
         List<AudioEntry> out = new ArrayList<>();
         if (projectRoot == null || !projectRoot.isDirectory()) {
@@ -33,6 +38,10 @@ final class PuppeteerAudioLibrary {
         return out;
     }
 
+    /**
+     * Returns a path in a folder that no file uses yet, by adding a number to the name if necessary. This
+     * doesn't create the file.
+     */
     static Path resolveUniqueImportTarget(Path importDir, String fileName) {
         if (importDir == null) {
             return Path.of(fileName == null ? "audio" : fileName);
@@ -57,6 +66,7 @@ final class PuppeteerAudioLibrary {
         }
     }
 
+    /** Returns whether a file name has a known audio extension. */
     static boolean isAudioFile(String fileName) {
         return AUDIO_EXTENSIONS.contains(extensionOf(fileName));
     }
@@ -96,6 +106,7 @@ final class PuppeteerAudioLibrary {
         return normalized.isBlank() ? "" : normalized;
     }
 
+    /** An audio file with its path in the project and its name without the extension. */
     record AudioEntry(String relativePath, String baseName, File file) {
     }
 }

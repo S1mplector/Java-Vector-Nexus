@@ -33,6 +33,12 @@ public final class RuntimeAttributionOverlay extends StackPane {
   private final Button settings;
   private final ImageView logo = new ImageView();
 
+  /**
+   * Creates the overlay and starts drawing the logo in the background.
+   *
+   * @param openSettings run by the button while the settings are closed
+   * @param closeSettings run by the button while the settings are open
+   */
   public RuntimeAttributionOverlay(Runnable openSettings, Runnable closeSettings) {
     this(openSettings, closeSettings, loadLogo());
   }
@@ -85,6 +91,7 @@ public final class RuntimeAttributionOverlay extends StackPane {
     settings.setStyle(glass ? GLASS_SHORTCUT_STYLE : SHORTCUT_STYLE);
   }
 
+  /** Returns the height at the bottom that the credit covers, 0 while it is hidden. */
   public ReadOnlyDoubleProperty reservedHeightProperty() { return reservedHeight; }
   /** Shows the overlay for a menu without a settings item of its own. */
   public void showSettingsCredit(boolean visible) {

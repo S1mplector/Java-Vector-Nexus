@@ -11,10 +11,12 @@ public class WarningLoggingStrategy implements WarningStrategy {
 
     private final List<LoggingStrategy> loggingStrategies;
 
+    /** Creates a strategy that writes nowhere until a logging strategy is added. */
     public WarningLoggingStrategy() {
         this.loggingStrategies = new ArrayList<>();
     }
 
+    /** Adds a place to which warnings are written. */
     public void addLoggingStrategy(LoggingStrategy loggingStrategy) {
         loggingStrategies.add(loggingStrategy);
     }

@@ -65,6 +65,7 @@ public class FxAudioService implements AudioFacade {
     this.projectRoot = root;
   }
 
+  /** Creates the service. Nothing plays yet. */
   public FxAudioService() {
   }
 

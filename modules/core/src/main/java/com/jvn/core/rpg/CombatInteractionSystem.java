@@ -31,12 +31,15 @@ public class CombatInteractionSystem {
   private final List<DamagePopup> popups = new ArrayList<>();
   private final TweenRunner tweens;
 
+  /** Creates the system for a physics world. */
   public CombatInteractionSystem(PhysicsWorld2D world, TweenRunner tweens) {
     this.world = world;
     this.tweens = tweens;
   }
 
+  /** Adds a hitbox. {@code null} is ignored. */
   public void registerHitbox(Hitbox hb) { if (hb != null) hitboxes.add(hb); }
+  /** Removes all hitboxes. */
   public void clearHitboxes() { hitboxes.clear(); }
 
   /** Returns the hitboxes that contain a point, except those of the attacker's own team. */
@@ -58,6 +61,7 @@ public class CombatInteractionSystem {
     popups.add(p);
   }
 
+  /** Returns the live list of popups that are shown. */
   public List<DamagePopup> getPopups() { return popups; }
 
   /**

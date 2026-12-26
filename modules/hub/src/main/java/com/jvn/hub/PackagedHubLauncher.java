@@ -37,6 +37,10 @@ public final class PackagedHubLauncher {
   private PackagedHubLauncher() {
   }
 
+  /**
+   * Unpacks the engine if needed and starts the Hub. With {@code --project-root}, the Hub starts with that
+   * folder instead.
+   */
   public static void main(String[] args) {
     try {
       Path explicitRoot = explicitProjectRoot(args);

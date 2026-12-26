@@ -13,6 +13,7 @@ import java.util.Locale;
 
 /** UI-thread history and common artwork for the Swing Hub and JavaFX monitors. */
 public final class PerformanceChart {
+  /** What a line of the chart shows. {@code TASK} takes the place of {@code FPS} in the Hub. */
   public enum Metric {
     CPU("CPU", 0xffbd74), HEAP("Heap", 0x6bcdf6), FPS("FPS", 0x8ce381), TASK("Task", 0x8ce381);
     public final String label;
@@ -23,6 +24,7 @@ public final class PerformanceChart {
     }
   }
 
+  /** How much time the chart shows. */
   public enum Range {
     SHORT(30, "30 s"), MINUTE(60, "1 min"), LONG(300, "5 min");
     final long millis;
@@ -77,6 +79,11 @@ public final class PerformanceChart {
 
   private final boolean timing;
 
+  /**
+   * Creates an empty chart.
+   *
+   * @param hub whether it shows the activity of tasks, as in the Hub, instead of the frame rate
+   */
   public PerformanceChart(boolean hub) {
     this(hub, false);
   }
@@ -84,6 +91,12 @@ public final class PerformanceChart {
   /** A single series in milliseconds, with its own scale and the same history controls. */
   public static PerformanceChart frameTimes() { return new PerformanceChart(false, true); }
 
+  /**
+   * Adds a frame time to a chart from {@link #frameTimes()}.
+   *
+   * @param time time of the measurement, from {@link #now()}
+   * @throws IllegalStateException if this is another kind of chart
+   */
   public void addFrameTime(long time, double milliseconds) {
     if (!timing) throw new IllegalStateException("Use a frame time chart");
     add(new Sample(time, -1, -1, -1, milliseconds, 100, -1));
@@ -95,13 +108,24 @@ public final class PerformanceChart {
     metrics = timing ? new Metric[]{Metric.FPS} : new Metric[]{Metric.HEAP, hub ? Metric.TASK : Metric.FPS, Metric.CPU};
   }
 
+  /** Removes all samples. */
   public void clear() { samples.clear(); }
+  /** Returns how much time is shown. */
   public Range range() { return range; }
+  /** Sets how much time is shown. Samples of up to five minutes are kept in any case. */
   public void setRange(Range value) { range = value; }
+  /** Returns whether a line isn't hidden by {@link #isolate}. */
   public boolean visible(Metric metric) { return solo == null || solo == metric; }
+  /** Shows only one line or, if it is already the only one, all of them. */
   public void isolate(Metric metric) { solo = solo == metric ? null : metric; }
+  /** Returns the time for new samples in milliseconds. It isn't the time of day. */
   public static long now() { return System.nanoTime() / 1_000_000L; }
 
+  /**
+   * Adds a sample and removes those older than five minutes.
+   *
+   * @throws IllegalArgumentException if the sample is older than the last one
+   */
   public void add(Sample sample) {
     if (!samples.isEmpty() && sample.time < samples.getLast().time) throw new IllegalArgumentException("Time reversed");
     samples.addLast(sample);
@@ -110,6 +134,11 @@ public final class PerformanceChart {
 
   private long start() { return samples.getLast().time - range.millis; }
 
+  /**
+   * Returns the sample closest to a position, or {@code null} if there is none nearby.
+   *
+   * @param fraction position in the range that is shown, 0 for its start through 1 for the latest sample
+   */
   public Sample nearest(double fraction) {
     if (samples.isEmpty() || fraction < 0 || fraction > 1) return null;
     double time = start() + fraction * range.millis;
@@ -126,6 +155,7 @@ public final class PerformanceChart {
     return best;
   }
 
+  /** Returns the sample with the highest value in the range that is shown, or {@code null} if there is none. */
   public Sample peak(Metric metric) {
     Sample best = null;
     for (Sample sample : samples) {
@@ -135,6 +165,7 @@ public final class PerformanceChart {
     return best;
   }
 
+  /** Returns a line with the range, the highest values and the number of garbage collections. */
   public String summary() {
     var text = new StringBuilder(range + "   ·   Peaks");
     for (Metric metric : metrics) {
@@ -160,6 +191,13 @@ public final class PerformanceChart {
     return nearest((mouse - left(width)) / (width - 8 - left(width)));
   }
 
+  /**
+   * Returns the text for the mouse position.
+   *
+   * @param width width of the chart
+   * @param mouse horizontal position of the mouse
+   * @param expanded whether this is the large chart; the small one adds a hint that it can be clicked
+   */
   public String tooltip(int width, double mouse, boolean expanded) {
     Sample target = cursor(width, mouse);
     if (target == null) return range + (expanded ? "  ·  No sample here" : "  ·  Click to expand and change range");
@@ -227,6 +265,11 @@ public final class PerformanceChart {
     }
   }
 
+  /**
+   * Draws the chart. Nothing is drawn below 54 by 22 pixels.
+   *
+   * @param mouse horizontal position of the mouse, or a negative number if it isn't over the chart
+   */
   public void paint(Graphics2D g, int width, int height, double mouse) {
     if (width < 54 || height < 22) return;
     g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);

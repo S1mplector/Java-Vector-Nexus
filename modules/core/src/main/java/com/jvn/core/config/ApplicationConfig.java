@@ -97,6 +97,7 @@ public class ApplicationConfig {
     /** Set the application title. */
     public Builder title(String title) { this.title = title; return this; }
 
+    /** Sets whether the settings show the engine credit. It does by default. */
     public Builder settingsCredit(boolean visible) { this.settingsCredit = visible; return this; }
 
     /** Set the viewport width in pixels. */

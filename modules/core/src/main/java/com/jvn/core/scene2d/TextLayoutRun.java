@@ -34,11 +34,17 @@ public final class TextLayoutRun {
     this.caretOffsets = caretOffsets.clone();
   }
 
+  /** Returns the text of the run. */
   public String text() { return text; }
+  /** Returns the style of the whole run. */
   public TextStyle2D style() { return style; }
+  /** Returns the index of the first character in the whole text. */
   public int startIndex() { return startIndex; }
+  /** Returns the index after the last character in the whole text. */
   public int endIndex() { return endIndex; }
+  /** Returns the horizontal position of the run in the layout. */
   public double x() { return x; }
+  /** Returns the width of the run. */
   public double width() { return width; }
   /** Returns a copy of the character indexes where a caret can stand, in ascending order. */
   public int[] caretIndices() { return caretIndices.clone(); }

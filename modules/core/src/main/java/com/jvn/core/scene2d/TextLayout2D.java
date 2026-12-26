@@ -18,10 +18,15 @@ public final class TextLayout2D {
     this.textLength = textLength;
   }
 
+  /** Returns the lines from top to bottom. */
   public List<TextLayoutLine> lines() { return lines; }
+  /** Returns the width of the layout. */
   public double width() { return width; }
+  /** Returns the height of the layout. */
   public double height() { return height; }
+  /** Returns whether text was left out because of a limit. */
   public boolean truncated() { return truncated; }
+  /** Returns the number of characters in the text that was laid out. */
   public int textLength() { return textLength; }
 
   /**

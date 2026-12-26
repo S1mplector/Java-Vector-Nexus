@@ -1,5 +1,6 @@
 package com.jvn.editor.ui.actioneditor;
 
+/** What an image dropped onto Puppeteer's stage is used for. */
 enum PuppeteerAssetPlacementRole {
     BACKGROUND("Background", -1000.0),
     CHARACTER("Character", 0.0),
@@ -13,10 +14,12 @@ enum PuppeteerAssetPlacementRole {
         this.defaultZ = defaultZ;
     }
 
+    /** Returns the name shown to the user. */
     String displayName() {
         return displayName;
     }
 
+    /** Returns the depth given to new images. Backgrounds are behind characters, and props in front of them. */
     double defaultZ() {
         return defaultZ;
     }

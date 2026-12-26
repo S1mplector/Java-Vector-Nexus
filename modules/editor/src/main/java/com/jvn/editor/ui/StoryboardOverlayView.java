@@ -57,6 +57,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.jvn.core.io.PropertiesFiles;
 
+/** The Storyboard Overlay panel: chooses a storyboard image and sets how it is drawn over the preview. */
 public class StoryboardOverlayView extends BorderPane {
   private static final Logger log = LoggerFactory.getLogger(StoryboardOverlayView.class);
   private static final String STATE_FILE = ".jvn/storyboard-overlay.properties";

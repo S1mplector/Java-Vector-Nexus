@@ -25,6 +25,7 @@ import java.util.regex.Pattern;
 import com.jvn.core.animation.EasingSpec;
 import com.jvn.core.io.PropertiesFiles;
 
+/** Reads and writes a project's easing presets in {@value #CONFIG_PATH}. */
 final class PuppeteerEasingPresetStore {
   static final String CONFIG_PATH = "config/puppeteer/easing-presets.properties";
 
@@ -33,6 +34,10 @@ final class PuppeteerEasingPresetStore {
   private static final DecimalFormat INDEX_FORMAT =
       new DecimalFormat("000", DecimalFormatSymbols.getInstance(Locale.ROOT));
 
+  /**
+   * A named easing. The id is reduced to lowercase letters, digits and underscores, and is made from the name
+   * if it is blank. A name that gives no id is rejected.
+   */
   record Preset(String id, String name, EasingSpec spec) {
     Preset {
       id = sanitizeId(id);
@@ -51,10 +56,15 @@ final class PuppeteerEasingPresetStore {
 
   private PuppeteerEasingPresetStore() {}
 
+  /** Returns the preset file of a project, or {@code null} without a project. */
   static Path resolveProjectFile(File projectRoot) {
     return projectRoot == null ? null : projectRoot.toPath().resolve(CONFIG_PATH);
   }
 
+  /**
+   * Returns a project's presets, or an empty list if there are none. A file that can't be read is copied first,
+   * because the next save replaces it.
+   */
   static List<Preset> load(File projectRoot) {
     if (projectRoot == null) return List.of();
     Path file = resolveProjectFile(projectRoot);
@@ -67,6 +77,7 @@ final class PuppeteerEasingPresetStore {
     }
   }
 
+  /** Returns the presets in a file, or an empty list if it is missing or can't be read. */
   static List<Preset> load(Path file) {
     try {
       return read(file);
@@ -126,11 +137,17 @@ final class PuppeteerEasingPresetStore {
     return List.copyOf(presets);
   }
 
+  /**
+   * Replaces a project's presets.
+   *
+   * @throws IOException if there is no project or the file can't be written
+   */
   static void save(File projectRoot, Collection<Preset> presets) throws IOException {
     if (projectRoot == null) throw new IOException("Project root is missing");
     save(resolveProjectFile(projectRoot), presets);
   }
 
+  /** Replaces the presets in a file, creating its folder if necessary. */
   static void save(Path file, Collection<Preset> presets) throws IOException {
     Objects.requireNonNull(file, "file");
     List<Preset> ordered = presets == null ? List.of() : List.copyOf(presets);
@@ -158,10 +175,16 @@ final class PuppeteerEasingPresetStore {
     EditorFiles.write(file, text.toString());
   }
 
+  /** Returns a name without outer spaces and with single spaces inside. */
   static String normalizeName(String raw) {
     return raw == null ? "" : raw.trim().replaceAll("\\s+", " ");
   }
 
+  /**
+   * Makes an id from a name that no preset uses yet, by adding a number if necessary.
+   *
+   * @param reservedId id that may be used again, such as that of the preset being renamed, or {@code null}
+   */
   static String uniqueId(String preferredName, Collection<Preset> presets, String reservedId) {
     String base = sanitizeId(preferredName);
     if (base.isBlank()) base = "preset";

@@ -5,10 +5,12 @@ import com.jvn.core.vn.VnScenarioBuilder;
 import com.jvn.core.vn.VnErrorOverlay;
 import com.jvn.core.vn.VnScene;
 
+/** Makes the stand-ins that menus open when a story script can't be loaded. */
 final class MenuScenarioFallbacks {
   private MenuScenarioFallbacks() {
   }
 
+  /** Returns an empty scene that shows the error overlay for the failed script. */
   static VnScene scriptLoadErrorScene(String scriptName, Exception cause) {
     String script = scriptName == null || scriptName.isBlank() ? "<unspecified>" : scriptName.trim();
     VnScene scene = new VnScene(new VnScenarioBuilder("script_load_error")
@@ -20,6 +22,7 @@ final class MenuScenarioFallbacks {
     return scene;
   }
 
+  /** Returns a short scenario whose dialogue names the script and the reason it couldn't be loaded. */
   static VnScenario missingScriptScenario(String scriptName, Exception cause) {
     String script = scriptName == null || scriptName.isBlank() ? "<unspecified>" : scriptName.trim();
     String detail = cause == null

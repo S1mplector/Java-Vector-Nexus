@@ -19,6 +19,7 @@ public class JesTokenizer {
   private int line = 1;
   private int col = 1;
 
+  /** Creates a tokenizer for source code. {@code null} is treated as an empty script. */
   public JesTokenizer(String src) {
     String text = src == null ? "" : src;
     this.src = text.startsWith("\uFEFF") ? text.substring(1) : text;

@@ -27,12 +27,16 @@ public final class FxPerformanceHudOverlay {
   private final PerformanceHud hud;
   private boolean visible = false;
 
+  /** Creates the overlay for the measurements of a HUD. */
   public FxPerformanceHudOverlay(PerformanceHud hud) {
     this.hud = hud;
   }
 
+  /** Sets whether {@link #render} draws anything. */
   public void setVisible(boolean visible) { this.visible = visible; }
+  /** Returns whether {@link #render} draws anything. */
   public boolean isVisible() { return visible; }
+  /** Shows the overlay if it is hidden, and otherwise hides it. */
   public void toggle() { this.visible = !this.visible; }
 
   /**

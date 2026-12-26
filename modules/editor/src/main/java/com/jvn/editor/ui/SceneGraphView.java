@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
+/** Lists the named entities of a JES scene. They can be filtered, selected, renamed and deleted. */
 public class SceneGraphView extends VBox {
   private final Label header = new Label("Scene Graph");
   private final TextField filter = new TextField();
@@ -116,6 +117,13 @@ public class SceneGraphView extends VBox {
     });
   }
 
+  /**
+   * Sets the scene and the listeners. Call {@link #refresh()} afterwards to show the scene.
+   *
+   * @param onSelected receives the selected entity, or {@code null} after it is deleted
+   * @param onFit receives an entity that the view should zoom to
+   * @param setStatus receives messages for the status bar
+   */
   public void setContext(JesScene2D scene, Consumer<Entity2D> onSelected, Consumer<Entity2D> onFit, Consumer<String> setStatus) {
     this.scene = scene;
     this.onSelected = onSelected;
@@ -123,6 +131,7 @@ public class SceneGraphView extends VBox {
     this.setStatus = setStatus;
   }
 
+  /** Reads the names of the scene's entities again. */
   public void refresh() {
     getChildren().setAll(header, filter, list);
     if (scene == null) {

@@ -31,6 +31,12 @@ public class HistoryMenuScene implements Scene {
   private final MenuScreenSpec menuScreen;
   private final MenuLayoutSpec menuLayout;
 
+  /**
+   * Creates the screen with the game's own menus.
+   *
+   * @param engine used to close the screen; may be {@code null}
+   * @param vnScene the running story; may be {@code null}
+   */
   public HistoryMenuScene(Engine engine, VnScene vnScene) {
     this(engine, vnScene, null);
   }
@@ -58,18 +64,22 @@ public class HistoryMenuScene implements Scene {
     this.menuLayout = menuProfile.layout(menuScreen.layoutId());
   }
 
+  /** Returns the running story, or {@code null} if there is none. */
   public VnScene getVnScene() {
     return vnScene;
   }
 
+  /** Returns the layout of the menu. */
   public MenuLayoutSpec getMenuLayout() {
     return menuLayout;
   }
 
+  /** Returns the menu as it is configured. */
   public MenuScreenSpec getMenuScreen() {
     return menuScreen;
   }
 
+  /** Returns the default style of the menu's items. */
   public MenuStyleSpec getDefaultMenuStyle() {
     return menuProfile.style(menuScreen.defaultStyleId());
   }
@@ -118,11 +128,17 @@ public class HistoryMenuScene implements Scene {
     return vnScene.getState().getHistoryScroll();
   }
 
+  /** Goes back to the newest lines. */
   public void clearScroll() {
     if (vnScene == null || vnScene.getState() == null) return;
     vnScene.getState().clearHistoryScroll();
   }
 
+  /**
+   * Scrolls the history.
+   *
+   * @param delta lines to scroll, positive towards older ones
+   */
   public void scrollByLines(int delta) {
     if (vnScene == null || vnScene.getState() == null) return;
     vnScene.getState().scrollHistoryByLines(delta);

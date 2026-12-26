@@ -21,7 +21,7 @@ import javafx.stage.Stage;
 
 /**
  * Combined "Album Settings" dialog that shows album statistics (read-only)
- * on top of the existing edit form (title & cover-art editing).
+ * on top of the existing edit form (title &amp; cover-art editing).
  */
 public class AlbumSettingsDialog extends Stage {
 

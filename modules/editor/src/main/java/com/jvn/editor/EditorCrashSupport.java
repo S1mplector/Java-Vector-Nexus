@@ -19,6 +19,7 @@ import com.jvn.editor.ui.EditorDialogs;
 
 import javafx.application.Platform;
 
+/** Handles exceptions that nothing else in the editor caught: writes a crash log and shows an error dialog. */
 final class EditorCrashSupport {
   private static final Logger log = LoggerFactory.getLogger(EditorCrashSupport.class);
   private static final AtomicBoolean INSTALLED = new AtomicBoolean(false);
@@ -29,11 +30,17 @@ final class EditorCrashSupport {
 
   private EditorCrashSupport() {}
 
+  /** Makes this class the handler of uncaught exceptions on every thread. Later calls do nothing. */
   static void installProcessHandler() {
     if (!INSTALLED.compareAndSet(false, true)) return;
     Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> handleUncaught(thread, throwable));
   }
 
+  /**
+   * Writes a crash report as readable text and as JSON to the user's log folder.
+   *
+   * @return the text file, or {@code null} if the report couldn't be written
+   */
   static Path writeCrashLog(Throwable throwable, Thread thread) {
     try {
       Path dir = defaultLogDirectory();
@@ -67,6 +74,7 @@ final class EditorCrashSupport {
     }
   }
 
+  /** Returns the readable text of a crash report. {@code null} arguments are replaced by stand-ins. */
   static String buildCrashReport(Throwable throwable, Thread thread) {
     Throwable failure = throwable != null ? throwable : new RuntimeException("Unknown editor failure");
     Thread sourceThread = thread != null ? thread : Thread.currentThread();
@@ -114,6 +122,9 @@ final class EditorCrashSupport {
     }
   }
 
+  /**
+   * Returns whether an exception comes from a known JavaFX toolbar bug (JDK-8364088) that is safe to ignore.
+   */
   static boolean isRecoverableJavaFxToolbarTraversalBug(Throwable throwable) {
     if (!(throwable instanceof NullPointerException)) return false;
     boolean toolbarSelect = false;
@@ -131,6 +142,7 @@ final class EditorCrashSupport {
     return toolbarSelect && focusCleanup;
   }
 
+  /** Returns whether an exception or one of its causes is an {@link OutOfMemoryError}. */
   static boolean containsOutOfMemory(Throwable throwable) {
     Throwable current = throwable;
     for (int depth = 0; current != null && depth < 32; depth++) {

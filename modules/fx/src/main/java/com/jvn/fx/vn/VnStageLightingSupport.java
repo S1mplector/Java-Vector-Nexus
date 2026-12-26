@@ -27,6 +27,7 @@ public final class VnStageLightingSupport {
     private final Image source;
     private PixelData pixels;
 
+    /** Creates a source for a background image. Its pixels are read when they are first needed. */
     public BackgroundPreviewSource(Image source) { this.source = source; }
 
     /** Returns whether this source was made for exactly this image object. */

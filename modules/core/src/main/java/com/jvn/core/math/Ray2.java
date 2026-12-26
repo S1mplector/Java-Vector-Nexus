@@ -9,10 +9,12 @@ public class Ray2 {
   public double dx;
   public double dy;
 
+  /** Creates a ray at the origin without a direction. */
   public Ray2() {
     this(0, 0, 0, 0);
   }
 
+  /** Creates a ray with a start and a direction, which needn't have length 1. */
   public Ray2(double x, double y, double dx, double dy) {
     this.x = x;
     this.y = y;
@@ -20,6 +22,7 @@ public class Ray2 {
     this.dy = dy;
   }
 
+  /** Sets the start and direction, and returns this ray. */
   public Ray2 set(double x, double y, double dx, double dy) {
     this.x = x;
     this.y = y;
@@ -41,20 +44,24 @@ public class Ray2 {
     return set(ox, oy, vx, vy);
   }
 
+  /** Moves the start and returns this ray. */
   public Ray2 translate(double dx, double dy) {
     this.x += dx;
     this.y += dy;
     return this;
   }
 
+  /** Returns an independent copy. */
   public Ray2 copy() {
     return new Ray2(x, y, dx, dy);
   }
 
+  /** Returns the squared length of the direction, which is faster than {@link #directionLength()}. */
   public double directionLengthSquared() {
     return dx * dx + dy * dy;
   }
 
+  /** Returns the length of the direction. */
   public double directionLength() {
     return Math.sqrt(directionLengthSquared());
   }

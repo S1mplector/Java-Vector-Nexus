@@ -8,16 +8,26 @@ public final class AudioMix {
   private volatile float voice = 1f;
   private volatile boolean muted;
 
+  /** Returns the volume that applies to all channels, 0 through 1. */
   public float masterVolume() { return master; }
+  /** Returns the volume of music, 0 through 1. */
   public float bgmVolume() { return bgm; }
+  /** Returns the volume of sound effects, 0 through 1. */
   public float sfxVolume() { return sfx; }
+  /** Returns the volume of voices, 0 through 1. */
   public float voiceVolume() { return voice; }
+  /** Returns whether everything is silent. */
   public boolean muted() { return muted; }
 
+  /** Sets the volume that applies to all channels, limited to 0 through 1. */
   public void setMasterVolume(float value) { master = clamp(value); }
+  /** Sets the volume of music, limited to 0 through 1. */
   public void setBgmVolume(float value) { bgm = clamp(value); }
+  /** Sets the volume of sound effects, limited to 0 through 1. */
   public void setSfxVolume(float value) { sfx = clamp(value); }
+  /** Sets the volume of voices, limited to 0 through 1. */
   public void setVoiceVolume(float value) { voice = clamp(value); }
+  /** Sets whether everything is silent. The volumes are kept. */
   public void setMuted(boolean value) { muted = value; }
 
   /**

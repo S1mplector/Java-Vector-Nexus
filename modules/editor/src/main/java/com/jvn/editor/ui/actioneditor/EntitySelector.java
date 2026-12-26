@@ -35,6 +35,10 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 
+/**
+ * Puppeteer's tree of entities and groups, with a filter and actions to group, rename, lock, hide and reorder
+ * them.
+ */
 public class EntitySelector extends VBox {
     private static final String GROUP_PREFIX = "__group__:";
 

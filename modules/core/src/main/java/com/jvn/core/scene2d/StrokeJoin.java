@@ -6,5 +6,6 @@ public enum StrokeJoin {
 
   private final String apiName;
   StrokeJoin(String apiName) { this.apiName = apiName; }
+  /** Returns the name passed to {@link Blitter2D#setStrokeJoin(String)}. */
   public String apiName() { return apiName; }
 }

@@ -13,9 +13,13 @@ public class RpgState implements Serializable {
   private final Map<String, Equipment> equipment = new HashMap<>();
   private final QuestLog questLog = new QuestLog();
 
+  /** Returns the live map of stats by character id. */
   public Map<String, RpgStats> getActors() { return actors; }
+  /** Returns the live map of inventories by owner id. */
   public Map<String, Inventory> getInventories() { return inventories; }
+  /** Returns the live map of equipment by character id. */
   public Map<String, Equipment> getEquipment() { return equipment; }
+  /** Returns the quests of the player. */
   public QuestLog getQuestLog() { return questLog; }
 
   /** Returns the stats of a character, creating empty ones the first time. */

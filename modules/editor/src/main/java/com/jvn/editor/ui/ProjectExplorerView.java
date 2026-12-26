@@ -20,6 +20,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
 
+/** The Project panel: a tree of the project's files with a filter. */
 public class ProjectExplorerView extends VBox {
   private final Label header = new Label("Project");
   private final TextField filter = new TextField();

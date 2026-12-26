@@ -115,14 +115,17 @@ public final class ProjectDependencyValidator {
           : Set.copyOf(knownAssets);
     }
 
+    /** Returns the number of errors. */
     public int errorCount() {
       return count(Severity.ERROR);
     }
 
+    /** Returns the number of warnings. */
     public int warningCount() {
       return count(Severity.WARNING);
     }
 
+    /** Returns the number of notes that are neither errors nor warnings. */
     public int infoCount() {
       return count(Severity.INFO);
     }

@@ -23,6 +23,7 @@ public class IosGameLoop {
   private volatile boolean paused = false;
   private long lastFrameTimeNs = 0;
 
+  /** Creates a loop that isn't running yet. */
   public IosGameLoop(Engine engine, IosRenderer renderer, RenderSurface surface) {
     this.engine = engine;
     this.renderer = renderer;

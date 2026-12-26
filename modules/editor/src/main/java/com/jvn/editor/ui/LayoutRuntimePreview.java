@@ -55,7 +55,12 @@ import java.util.Set;
 
 import static com.jvn.editor.ui.LayoutStudioWindowManager.Kind;
 
+/**
+ * Draws a menu or dialogue layout with the game's own renderers, including changes that aren't saved yet. Call
+ * {@link #close()} to release it.
+ */
 final class LayoutRuntimePreview implements AutoCloseable {
+  /** Where an element was drawn, and the area that its layout values are relative to. */
   record Element(Rectangle2D bounds, Rectangle2D space) {}
   static final String SAMPLE = "Sample menu";
   final Canvas frame = new Canvas();
@@ -105,6 +110,10 @@ final class LayoutRuntimePreview implements AutoCloseable {
     setRoot(root);
   }
 
+  /**
+   * Sets the project that supplies assets and the size of the game; {@code null} for the folder of the layout
+   * file.
+   */
   void setRoot(@Nullable File project) {
     root = project == null ? file.getAbsoluteFile().getParentFile() : project;
     if (menu != null) menu.setProjectRoot(root);
@@ -121,6 +130,7 @@ final class LayoutRuntimePreview implements AutoCloseable {
     frame.setHeight(dimension(manifest, "height", defaults.height()));
   }
 
+  /** Sets the background image behind a dialogue layout, or {@code null} for none. */
   void setBackdrop(@Nullable String path) {
     if (path == null) {
       scenario = sampleScenario;
@@ -270,6 +280,7 @@ final class LayoutRuntimePreview implements AutoCloseable {
         id.equals(candidate.defaultStyleId()) || candidate.items().stream().anyMatch(i -> id.equals(i.styleId()));
   }
 
+  /** Returns the path in a project from which the game loads a menu file. */
   static String menuPath(Kind kind, File file) {
     String folder = switch (kind) {
       case MENU_LAYOUT -> "layouts";

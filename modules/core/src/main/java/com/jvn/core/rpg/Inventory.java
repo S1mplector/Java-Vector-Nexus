@@ -10,12 +10,15 @@ public class Inventory implements Serializable {
   private int slots;
   private final Map<String, Integer> itemCounts = new HashMap<>();
 
+  /** Returns how many different items fit. 0 or less means there is no limit. */
   public int getSlots() { return slots; }
   /** Sets how many different items fit. 0 or less means there is no limit. Items already held are kept. */
   public void setSlots(int slots) { this.slots = Math.max(0, slots); }
 
+  /** Returns a live view of the counts by item id. It can't be changed. */
   public Map<String, Integer> getItemCounts() { return Collections.unmodifiableMap(itemCounts); }
 
+  /** Returns how many of an item there are, 0 if there are none. */
   public int getCount(String itemId) {
     if (itemId == null) return 0;
     return itemCounts.getOrDefault(itemId, 0);

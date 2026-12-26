@@ -101,6 +101,7 @@ import com.musicplayer.ui.dialogs.AudioConversionDialog;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/** Controller of the SiMP3 main window: the library, playlists, song table and playback controls. */
 public class MainController implements Initializable, IControllerCommunication {
 
     private static final Logger log = LoggerFactory.getLogger(MainController.class);

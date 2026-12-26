@@ -127,12 +127,17 @@ public final class EasingSpec {
     return parsed != null ? parsed : of(Easing.Type.LINEAR);
   }
 
+  /** Returns the built-in curve. It is {@code LINEAR} for plugin curves. */
   public Easing.Type getType() { return type; }
   /** Returns whether the curve comes from a plugin. Its built-in type is then only a placeholder. */
   public boolean isExtension() { return extensionId != null; }
+  /** Returns the id of the plugin curve, or {@code null} for a built-in one. */
   public String getExtensionId() { return extensionId; }
+  /** Returns the parameters of a plugin curve. The map can't be changed and is empty for built-in curves. */
   public Map<String, Double> getNamedParameters() { return namedParameters; }
+  /** Returns whether the curve has any parameters. */
   public boolean hasParameters() { return isExtension() ? !namedParameters.isEmpty() : parameters != null && parameters.length > 0; }
+  /** Returns a copy of the parameters of a built-in curve, or {@code null} if it has none. */
   public double[] getParameters() { return parameters != null ? Arrays.copyOf(parameters, parameters.length) : null; }
   /** Returns the timeline code for this curve. */
   public String toDslString() { return Easing.formatSpec(this); }

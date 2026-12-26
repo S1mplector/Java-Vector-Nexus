@@ -18,6 +18,7 @@ public class Polygon2 implements Shape2D {
     set(xy);
   }
 
+  /** Creates a polygon from x, y pairs, which are treated as in {@link #set(double...)}. */
   public static Polygon2 of(double... xy) {
     return new Polygon2(xy);
   }
@@ -39,14 +40,17 @@ public class Polygon2 implements Shape2D {
     return this;
   }
 
+  /** Returns an independent copy. */
   public Polygon2 copy() {
     return new Polygon2(xy);
   }
 
+  /** Returns the number of corners. */
   public int pointCount() {
     return pointCount;
   }
 
+  /** Returns whether the polygon has no corners. */
   public boolean isEmpty() {
     return pointCount == 0;
   }

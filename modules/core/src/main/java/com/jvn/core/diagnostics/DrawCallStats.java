@@ -21,10 +21,12 @@ public final class DrawCallStats {
     stageLightingRecomposites = 0;
   }
 
+  /** Counts a drawn character layer. */
   public void incrementCharacterLayer() {
     characterLayerDraws++;
   }
 
+  /** Counts any other draw call. */
   public void incrementOther() {
     otherDraws++;
   }
@@ -34,8 +36,12 @@ public final class DrawCallStats {
     stageLightingRecomposites++;
   }
 
+  /** Returns how many character layers were drawn since the last reset. */
   public int getCharacterLayerDraws() { return characterLayerDraws; }
+  /** Returns how many other draw calls there were since the last reset. */
   public int getOtherDraws() { return otherDraws; }
+  /** Returns the number of all draw calls since the last reset. */
   public int getTotalDraws() { return characterLayerDraws + otherDraws; }
+  /** Returns how often stage lighting was calculated again since the last reset. */
   public int getStageLightingRecomposites() { return stageLightingRecomposites; }
 }

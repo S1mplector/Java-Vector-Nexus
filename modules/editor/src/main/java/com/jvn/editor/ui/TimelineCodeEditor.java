@@ -28,6 +28,10 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 
+/**
+ * Code editor for story maps ({@code .storymap} and {@code .timeline} files), which list the arcs of a story
+ * and their links. It isn't for Puppeteer timelines, which are JES code.
+ */
 public class TimelineCodeEditor extends BorderPane {
   private final CodeArea code = new CodeArea();
   private Consumer<String> onTextChanged;

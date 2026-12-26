@@ -267,6 +267,7 @@ public class Engine implements AutoCloseable {
     this.paused = paused;
   }
 
+  /** Returns whether the engine is paused. */
   public boolean isPaused() {
     return paused;
   }
@@ -640,5 +641,6 @@ public class Engine implements AutoCloseable {
   /** Optional music shared by the title menu and the game it opens. */
   public void setSharedMenuBgmPath(String path) { sharedMenuBgmPath = path; }
 
+  /** Returns the music shared by the title menu and the game, or {@code null} for none. */
   public String getSharedMenuBgmPath() { return sharedMenuBgmPath; }
 }

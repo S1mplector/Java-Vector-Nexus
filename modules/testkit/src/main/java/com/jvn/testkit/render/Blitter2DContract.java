@@ -19,6 +19,11 @@ import java.util.function.Supplier;
 public final class Blitter2DContract {
   private Blitter2DContract() {}
 
+  /**
+   * Checks that the drawing calls don't throw and that text widths are plausible.
+   *
+   * @param factory creates the blitter to test
+   */
   public static void assertSmokeContract(Supplier<? extends Blitter2D> factory) {
     Objects.requireNonNull(factory, "factory");
     Blitter2D b = Objects.requireNonNull(factory.get(), "factory returned null");
@@ -56,6 +61,13 @@ public final class Blitter2DContract {
     assertTrue(wide >= narrow, "longer text should not measure narrower than shorter text");
   }
 
+  /**
+   * Checks the smoke contract and then the drawn pixels of fills, transforms, clips and opacity.
+   *
+   * @param factory creates a blitter that draws where {@code pixels} reads
+   * @param pixels reads what was drawn
+   * @param resetPixels clears the drawing before each check
+   */
   public static void assertPixelContract(
       Supplier<? extends Blitter2D> factory,
       PixelProbe pixels,
@@ -145,6 +157,11 @@ public final class Blitter2DContract {
     assertTrue(pixel.b() <= 8, "half-alpha fill should not add blue");
   }
 
+  /**
+   * Checks that red, green and blue are each within 8 of the expected value. The opacity isn't checked.
+   *
+   * @param label name of the pixel in failure messages
+   */
   public static void assertColorNear(int r, int g, int b, Rgba actual, String label) {
     assertNotNull(actual, label + " was not readable");
     assertEquals((double) r, actual.r(), 8.0, label + " red");
@@ -152,10 +169,12 @@ public final class Blitter2DContract {
     assertEquals((double) b, actual.b(), 8.0, label + " blue");
   }
 
+  /** Reads pixels of the drawing under test. */
   @FunctionalInterface
   public interface PixelProbe {
     Rgba rgbaAt(int x, int y);
   }
 
+  /** A color with components from 0 through 255. */
   public record Rgba(int r, int g, int b, int a) {}
 }

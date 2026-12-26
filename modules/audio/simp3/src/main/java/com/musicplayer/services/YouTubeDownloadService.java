@@ -58,7 +58,7 @@ public class YouTubeDownloadService {
      * Downloads the best audio stream as MP3 to the given directory.
      * <p>
      * The command executed resembles:
-     * yt-dlp -f bestaudio --extract-audio --audio-format mp3 -o "%(title)s.%(ext)s" <url>
+     * yt-dlp -f bestaudio --extract-audio --audio-format mp3 -o "%(title)s.%(ext)s" &lt;url&gt;
      *
      * @param url              the YouTube (or supported site) url
      * @param outputDirectory  directory to place the resulting file

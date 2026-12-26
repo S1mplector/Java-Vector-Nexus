@@ -58,14 +58,17 @@ public record MenuProfile(
     return key != null && styles.containsKey(key);
   }
 
+  /** Returns the ids of all menus. */
   public Set<String> screenIds() {
     return screens.keySet();
   }
 
+  /** Returns the ids of all layouts. */
   public Set<String> layoutIds() {
     return layouts.keySet();
   }
 
+  /** Returns the ids of all styles. */
   public Set<String> styleIds() {
     return styles.keySet();
   }
@@ -119,26 +122,32 @@ public record MenuProfile(
     return new MenuProfile("main", screens, layouts, styles);
   }
 
+  /** Returns the built-in layout of the main menu. */
   public static MenuLayoutSpec defaultLayout() {
     return new MenuLayoutSpec("default", 0.38, 62.0, 0.36, "center", 32.0, 0.16);
   }
 
+  /** Returns the built-in layout of submenus. */
   public static MenuLayoutSpec defaultSubmenuLayout() {
     return new MenuLayoutSpec("submenu", 0.26, 56.0, 0.52, "left", 28.0, 0.13);
   }
 
+  /** Returns the built-in layout of the settings. */
   public static MenuLayoutSpec defaultSettingsLayout() {
     return new MenuLayoutSpec("settings", 0.24, 56.0, 0.6, "left", 22.0, 0.12, 0.5, 0.5, null);
   }
 
+  /** Returns the built-in layout of save and load menus. */
   public static MenuLayoutSpec defaultSlotsLayout() {
     return new MenuLayoutSpec("slots", 0.22, 68.0, 0.54, "left", 28.0, 0.12);
   }
 
+  /** Returns the built-in layout of the dialogue history. */
   public static MenuLayoutSpec defaultHistoryLayout() {
     return new MenuLayoutSpec("history", 0.16, 34.0, 0.88, "left", 18.0, 0.1, 0.5, 0.5, null);
   }
 
+  /** Returns the built-in style of the main menu. */
   public static MenuStyleSpec defaultStyle() {
     return new MenuStyleSpec(
         "default",
@@ -154,6 +163,7 @@ public record MenuProfile(
     );
   }
 
+  /** Returns the built-in style of submenus. */
   public static MenuStyleSpec defaultSubmenuStyle() {
     return new MenuStyleSpec(
         "submenu",
@@ -169,6 +179,7 @@ public record MenuProfile(
     );
   }
 
+  /** Returns the built-in style of save slots. */
   public static MenuStyleSpec defaultSlotStyle() {
     return new MenuStyleSpec(
         "slot",
@@ -184,6 +195,7 @@ public record MenuProfile(
     );
   }
 
+  /** Returns the built-in style of the settings. */
   public static MenuStyleSpec defaultSettingsStyle() {
     return new MenuStyleSpec(
         "settings",
@@ -199,6 +211,7 @@ public record MenuProfile(
     );
   }
 
+  /** Returns the built-in style of the dialogue history. */
   public static MenuStyleSpec defaultHistoryStyle() {
     return new MenuStyleSpec(
         "history",
@@ -214,6 +227,7 @@ public record MenuProfile(
     );
   }
 
+  /** Returns the built-in main menu. */
   public static MenuScreenSpec defaultMainScreen() {
     return new MenuScreenSpec(
         "main",
@@ -232,6 +246,7 @@ public record MenuProfile(
     );
   }
 
+  /** Returns the built-in menu for the gallery and other extras. */
   public static MenuScreenSpec defaultExtrasScreen() {
     return new MenuScreenSpec(
         "extras",
@@ -249,6 +264,7 @@ public record MenuProfile(
     );
   }
 
+  /** Returns the built-in credits. */
   public static MenuScreenSpec defaultCreditsScreen() {
     return new MenuScreenSpec(
         "credits",
@@ -267,6 +283,7 @@ public record MenuProfile(
     );
   }
 
+  /** Returns the built-in question before quitting. */
   public static MenuScreenSpec defaultConfirmExitScreen() {
     return new MenuScreenSpec(
         "confirm_exit",
@@ -332,6 +349,7 @@ public record MenuProfile(
     );
   }
 
+  /** Returns the built-in pause menu. */
   public static MenuScreenSpec defaultPauseScreen() {
     return new MenuScreenSpec(
         "pause",
@@ -350,6 +368,7 @@ public record MenuProfile(
     );
   }
 
+  /** Returns the built-in settings menu. */
   public static MenuScreenSpec defaultSettingsScreen() {
     return new MenuScreenSpec(
         "settings",
@@ -376,6 +395,7 @@ public record MenuProfile(
     );
   }
 
+  /** Returns the built-in help. */
   public static MenuScreenSpec defaultHelpScreen() {
     return new MenuScreenSpec(
         "help",

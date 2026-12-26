@@ -62,187 +62,233 @@ public final class VnPhoneData {
   private final LinkedHashMap<String, Call> calls = new LinkedHashMap<>();
   private final List<String> callOrder = new ArrayList<>();
 
+  /** Returns the title of the home screen, or the default one if none is set. */
   public String getTitle() {
     return title == null || title.isBlank() ? DEFAULT_TITLE : title;
   }
 
+  /** Sets the title of the home screen. Blank means the default one. */
   public void setTitle(String title) {
     this.title = blankToNull(title);
   }
 
+  /** Returns the subtitle of the home screen, or the default one if none is set. */
   public String getSubtitle() {
     return subtitle == null || subtitle.isBlank() ? DEFAULT_SUBTITLE : subtitle;
   }
 
+  /** Sets the subtitle of the home screen. Blank means the default one. */
   public void setSubtitle(String subtitle) {
     this.subtitle = blankToNull(subtitle);
   }
 
+  /** Returns the path of the wallpaper, or {@code null} if none is set. */
   public String getWallpaperPath() {
     return wallpaperPath;
   }
 
+  /** Sets the path of the wallpaper. Blank means none. */
   public void setWallpaperPath(String wallpaperPath) {
     this.wallpaperPath = blankToNull(wallpaperPath);
   }
 
+  /** Returns the accent color, or {@code null} if none is set. */
   public String getAccentColor() {
     return accentColor;
   }
 
+  /** Sets the accent color. Blank means none. */
   public void setAccentColor(String accentColor) {
     this.accentColor = blankToNull(accentColor);
   }
 
+  /** Returns the background color of the phone, or {@code null} if none is set. */
   public String getSurfaceColor() {
     return surfaceColor;
   }
 
+  /** Sets the background color of the phone. Blank means none. */
   public void setSurfaceColor(String surfaceColor) {
     this.surfaceColor = blankToNull(surfaceColor);
   }
 
+  /** Returns the color of messages from others, or {@code null} if none is set. */
   public String getIncomingBubbleColor() {
     return incomingBubbleColor;
   }
 
+  /** Sets the color of messages from others. Blank means none. */
   public void setIncomingBubbleColor(String incomingBubbleColor) {
     this.incomingBubbleColor = blankToNull(incomingBubbleColor);
   }
 
+  /** Returns the color of the player's messages, or {@code null} if none is set. */
   public String getOutgoingBubbleColor() {
     return outgoingBubbleColor;
   }
 
+  /** Sets the color of the player's messages. Blank means none. */
   public void setOutgoingBubbleColor(String outgoingBubbleColor) {
     this.outgoingBubbleColor = blankToNull(outgoingBubbleColor);
   }
 
+  /** Returns the name of the skin, {@code default} if none is set. */
   public String getSkinId() {
     return skinId == null || skinId.isBlank() ? "default" : skinId;
   }
 
+  /** Sets the name of the skin, which is put in lower case. Blank means {@code default}. */
   public void setSkinId(String skinId) {
     String normalized = blankToNull(skinId);
     this.skinId = normalized == null ? "default" : normalized.toLowerCase(Locale.ROOT);
   }
 
+  /** Returns the path of the skin's background image, or {@code null} if none is set. */
   public String getSkinBackgroundPath() {
     return skinBackgroundPath;
   }
 
+  /** Sets the path of the skin's background image. Blank means none. */
   public void setSkinBackgroundPath(String skinBackgroundPath) {
     this.skinBackgroundPath = blankToNull(skinBackgroundPath);
   }
 
+  /** Returns the path of the skin's image for the top bar, or {@code null} if none is set. */
   public String getSkinTopBarPath() {
     return skinTopBarPath;
   }
 
+  /** Sets the path of the skin's image for the top bar. Blank means none. */
   public void setSkinTopBarPath(String skinTopBarPath) {
     this.skinTopBarPath = blankToNull(skinTopBarPath);
   }
 
+  /** Returns the path of the skin's image for the bottom bar, or {@code null} if none is set. */
   public String getSkinBottomBarPath() {
     return skinBottomBarPath;
   }
 
+  /** Sets the path of the skin's image for the bottom bar. Blank means none. */
   public void setSkinBottomBarPath(String skinBottomBarPath) {
     this.skinBottomBarPath = blankToNull(skinBottomBarPath);
   }
 
+  /** Returns the path of the skin's image for the message field, or {@code null} if none is set. */
   public String getSkinMessageFieldPath() {
     return skinMessageFieldPath;
   }
 
+  /** Sets the path of the skin's image for the message field. Blank means none. */
   public void setSkinMessageFieldPath(String skinMessageFieldPath) {
     this.skinMessageFieldPath = blankToNull(skinMessageFieldPath);
   }
 
+  /** Returns the path of the skin's first image in the top bar, or {@code null} if none is set. */
   public String getSkinNavLeadingPath() {
     return skinNavLeadingPath;
   }
 
+  /** Sets the path of the skin's first image in the top bar. Blank means none. */
   public void setSkinNavLeadingPath(String skinNavLeadingPath) {
     this.skinNavLeadingPath = blankToNull(skinNavLeadingPath);
   }
 
+  /** Returns the path of the skin's main image at the end of the top bar, or {@code null} if none is set. */
   public String getSkinNavTrailingPrimaryPath() {
     return skinNavTrailingPrimaryPath;
   }
 
+  /** Sets the path of the skin's main image at the end of the top bar. Blank means none. */
   public void setSkinNavTrailingPrimaryPath(String skinNavTrailingPrimaryPath) {
     this.skinNavTrailingPrimaryPath = blankToNull(skinNavTrailingPrimaryPath);
   }
 
+  /** Returns the path of the skin's second image at the end of the top bar, or {@code null} if none is set. */
   public String getSkinNavTrailingSecondaryPath() {
     return skinNavTrailingSecondaryPath;
   }
 
+  /** Sets the path of the skin's second image at the end of the top bar. Blank means none. */
   public void setSkinNavTrailingSecondaryPath(String skinNavTrailingSecondaryPath) {
     this.skinNavTrailingSecondaryPath = blankToNull(skinNavTrailingSecondaryPath);
   }
 
+  /** Returns the path of the skin's image before the message field, or {@code null} if none is set. */
   public String getSkinComposerLeadingPath() {
     return skinComposerLeadingPath;
   }
 
+  /** Sets the path of the skin's image before the message field. Blank means none. */
   public void setSkinComposerLeadingPath(String skinComposerLeadingPath) {
     this.skinComposerLeadingPath = blankToNull(skinComposerLeadingPath);
   }
 
+  /** Returns the path of the skin's main image after the message field, or {@code null} if none is set. */
   public String getSkinComposerTrailingPrimaryPath() {
     return skinComposerTrailingPrimaryPath;
   }
 
+  /** Sets the path of the skin's main image after the message field. Blank means none. */
   public void setSkinComposerTrailingPrimaryPath(String skinComposerTrailingPrimaryPath) {
     this.skinComposerTrailingPrimaryPath = blankToNull(skinComposerTrailingPrimaryPath);
   }
 
+  /** Returns the path of the skin's second image after the message field, or {@code null} if none is set. */
   public String getSkinComposerTrailingSecondaryPath() {
     return skinComposerTrailingSecondaryPath;
   }
 
+  /** Sets the path of the skin's second image after the message field. Blank means none. */
   public void setSkinComposerTrailingSecondaryPath(String skinComposerTrailingSecondaryPath) {
     this.skinComposerTrailingSecondaryPath = blankToNull(skinComposerTrailingSecondaryPath);
   }
 
+  /** Returns the path of the skin's image behind the status, or {@code null} if none is set. */
   public String getSkinStatusBackdropPath() {
     return skinStatusBackdropPath;
   }
 
+  /** Sets the path of the skin's image behind the status. Blank means none. */
   public void setSkinStatusBackdropPath(String skinStatusBackdropPath) {
     this.skinStatusBackdropPath = blankToNull(skinStatusBackdropPath);
   }
 
+  /** Returns the path of the skin's status icon, or {@code null} if none is set. */
   public String getSkinStatusIconPath() {
     return skinStatusIconPath;
   }
 
+  /** Sets the path of the skin's status icon. Blank means none. */
   public void setSkinStatusIconPath(String skinStatusIconPath) {
     this.skinStatusIconPath = blankToNull(skinStatusIconPath);
   }
 
+  /** Returns the path of the skin's image for the floating button, or {@code null} if none is set. */
   public String getSkinFloatingActionPath() {
     return skinFloatingActionPath;
   }
 
+  /** Sets the path of the skin's image for the floating button. Blank means none. */
   public void setSkinFloatingActionPath(String skinFloatingActionPath) {
     this.skinFloatingActionPath = blankToNull(skinFloatingActionPath);
   }
 
+  /** Returns the path of the image behind messages from others, or {@code null} if none is set. */
   public String getIncomingBubbleImagePath() {
     return incomingBubbleImagePath;
   }
 
+  /** Sets the path of the image behind messages from others. Blank means none. */
   public void setIncomingBubbleImagePath(String incomingBubbleImagePath) {
     this.incomingBubbleImagePath = blankToNull(incomingBubbleImagePath);
   }
 
+  /** Returns the path of the image behind the player's messages, or {@code null} if none is set. */
   public String getOutgoingBubbleImagePath() {
     return outgoingBubbleImagePath;
   }
 
+  /** Sets the path of the image behind the player's messages. Blank means none. */
   public void setOutgoingBubbleImagePath(String outgoingBubbleImagePath) {
     this.outgoingBubbleImagePath = blankToNull(outgoingBubbleImagePath);
   }
@@ -252,70 +298,87 @@ public final class VnPhoneData {
     return homeMode == null ? HomeMode.THREADS : homeMode;
   }
 
+  /** Sets what the home screen shows. {@code null} means {@code THREADS}. */
   public void setHomeMode(HomeMode homeMode) {
     this.homeMode = homeMode == null ? HomeMode.THREADS : homeMode;
   }
 
+  /** Sets what the home screen shows, by its name in scripts. */
   public void setHomeMode(String token) {
     this.homeMode = HomeMode.fromToken(token);
   }
 
+  /** Returns the time in the status bar, or the default one if none is set. */
   public String getStatusTimeText() {
     return TextValues.firstNonBlankOrEmpty(statusTimeText, DEFAULT_STATUS_TIME);
   }
 
+  /** Sets the time in the status bar. Blank means the default one. */
   public void setStatusTimeText(String statusTimeText) {
     this.statusTimeText = blankToNull(statusTimeText);
   }
 
+  /** Returns the text for the mode in the status bar, or {@code null} if none is set. */
   public String getStatusModeText() {
     return statusModeText;
   }
 
+  /** Sets the text for the mode in the status bar. Blank means none. */
   public void setStatusModeText(String statusModeText) {
     this.statusModeText = blankToNull(statusModeText);
   }
 
+  /** Returns the signal in the status bar, or the default one if none is set. */
   public String getStatusSignalText() {
     return TextValues.firstNonBlankOrEmpty(statusSignalText, DEFAULT_STATUS_SIGNAL);
   }
 
+  /** Sets the signal in the status bar. Blank means the default one. */
   public void setStatusSignalText(String statusSignalText) {
     this.statusSignalText = blankToNull(statusSignalText);
   }
 
+  /** Returns the battery level in the status bar, or the default one if none is set. */
   public String getStatusBatteryText() {
     return TextValues.firstNonBlankOrEmpty(statusBatteryText, DEFAULT_STATUS_BATTERY);
   }
 
+  /** Sets the battery level in the status bar. Blank means the default one. */
   public void setStatusBatteryText(String statusBatteryText) {
     this.statusBatteryText = blankToNull(statusBatteryText);
   }
 
+  /** Returns the live map of contacts by id. */
   public Map<String, Contact> getContacts() {
     return contacts;
   }
 
+  /** Returns the live map of conversations by id. */
   public Map<String, Chat> getChats() {
     return chats;
   }
 
+  /** Returns the live list of conversation ids in the order in which they are shown. */
   public List<String> getChatOrder() {
     return chatOrder;
   }
 
+  /** Returns the live map of apps by id. */
   public Map<String, PhoneApp> getApps() {
     return apps;
   }
 
+  /** Returns the live list of app ids in the order in which they are shown. */
   public List<String> getAppOrder() {
     return appOrder;
   }
 
+  /** Returns the live map of calls by id. */
   public Map<String, Call> getCalls() {
     return calls;
   }
 
+  /** Returns the live list of call ids in the order in which they are shown. */
   public List<String> getCallOrder() {
     return callOrder;
   }
@@ -390,6 +453,7 @@ public final class VnPhoneData {
     return call;
   }
 
+  /** Removes a conversation if it exists. */
   public void removeChat(String id) {
     String normalized = normalizeId(id);
     if (normalized == null) return;
@@ -397,6 +461,7 @@ public final class VnPhoneData {
     chatOrder.removeIf(normalized::equals);
   }
 
+  /** Removes an app if it exists. */
   public void removeApp(String id) {
     String normalized = normalizeId(id);
     if (normalized == null) return;
@@ -404,6 +469,7 @@ public final class VnPhoneData {
     appOrder.removeIf(normalized::equals);
   }
 
+  /** Removes a call if it exists. */
   public void removeCall(String id) {
     String normalized = normalizeId(id);
     if (normalized == null) return;
@@ -411,16 +477,19 @@ public final class VnPhoneData {
     callOrder.removeIf(normalized::equals);
   }
 
+  /** Removes all conversations. */
   public void clearChats() {
     chats.clear();
     chatOrder.clear();
   }
 
+  /** Removes all apps. */
   public void clearApps() {
     apps.clear();
     appOrder.clear();
   }
 
+  /** Removes all calls. */
   public void clearCalls() {
     calls.clear();
     callOrder.clear();
@@ -531,6 +600,7 @@ public final class VnPhoneData {
     chat.setUnread(false);
   }
 
+  /** Sets whether a conversation is unread. Does nothing if it doesn't exist. */
   public void markChatUnread(String chatId, boolean unread) {
     Chat chat = getChat(chatId);
     if (chat == null) return;
@@ -650,6 +720,7 @@ public final class VnPhoneData {
       this.token = token;
     }
 
+    /** Returns the name used in scripts and saves. */
     public String token() {
       return token;
     }
@@ -675,6 +746,7 @@ public final class VnPhoneData {
       this.token = token;
     }
 
+    /** Returns the name used in scripts and saves. */
     public String token() {
       return token;
     }
@@ -711,6 +783,7 @@ public final class VnPhoneData {
       this.token = token;
     }
 
+    /** Returns the name used in scripts and saves. */
     public String token() {
       return token;
     }
@@ -757,30 +830,37 @@ public final class VnPhoneData {
       this.id = normalized;
     }
 
+    /** Returns the id. */
     public String getId() {
       return id;
     }
 
+    /** Returns the name shown to the player, or {@code null} if none is set. */
     public String getDisplayName() {
       return displayName;
     }
 
+    /** Sets the name shown to the player. Blank means none. */
     public void setDisplayName(String displayName) {
       this.displayName = blankToNull(displayName);
     }
 
+    /** Returns the path of the contact's picture, or {@code null} if none is set. */
     public String getAvatarPath() {
       return avatarPath;
     }
 
+    /** Sets the path of the contact's picture. Blank means none. */
     public void setAvatarPath(String avatarPath) {
       this.avatarPath = blankToNull(avatarPath);
     }
 
+    /** Returns the color of the contact, or {@code null} if none is set. */
     public String getColor() {
       return color;
     }
 
+    /** Sets the color of the contact. Blank means none. */
     public void setColor(String color) {
       this.color = blankToNull(color);
     }
@@ -790,6 +870,7 @@ public final class VnPhoneData {
       return self || "mc".equals(id) || "player".equals(id) || "self".equals(id);
     }
 
+    /** Sets whether this contact is the player. */
     public void setSelf(boolean self) {
       this.self = self;
     }
@@ -817,30 +898,37 @@ public final class VnPhoneData {
       this.id = normalized;
     }
 
+    /** Returns the id. */
     public String getId() {
       return id;
     }
 
+    /** Returns the title of the conversation, or {@code null} if none is set. */
     public String getTitle() {
       return title;
     }
 
+    /** Sets the title of the conversation. Blank means none. */
     public void setTitle(String title) {
       this.title = blankToNull(title);
     }
 
+    /** Returns the path of the conversation's icon, or {@code null} if none is set. */
     public String getIconPath() {
       return iconPath;
     }
 
+    /** Sets the path of the conversation's icon. Blank means none. */
     public void setIconPath(String iconPath) {
       this.iconPath = blankToNull(iconPath);
     }
 
+    /** Returns the live list of the participants' ids. */
     public List<String> getParticipants() {
       return participants;
     }
 
+    /** Replaces the participants. {@code null} removes them all. */
     public void setParticipants(List<String> participants) {
       this.participants.clear();
       if (participants == null) return;
@@ -856,30 +944,37 @@ public final class VnPhoneData {
       participants.add(normalized);
     }
 
+    /** Returns the live list of messages, oldest first. */
     public List<Message> getMessages() {
       return messages;
     }
 
+    /** Returns whether there are messages that the player hasn't seen. */
     public boolean isUnread() {
       return unread;
     }
 
+    /** Sets whether there are messages that the player hasn't seen. */
     public void setUnread(boolean unread) {
       this.unread = unread;
     }
 
+    /** Returns the text in the message field, or {@code null} if there is none. */
     public String getComposerText() {
       return composerText;
     }
 
+    /** Sets the text in the message field. Blank means none. */
     public void setComposerText(String composerText) {
       this.composerText = blankToNull(composerText);
     }
 
+    /** Returns the hint in the empty message field, or {@code null} if none is set. */
     public String getComposerHint() {
       return composerHint;
     }
 
+    /** Sets the hint in the empty message field. Blank means none. */
     public void setComposerHint(String composerHint) {
       this.composerHint = blankToNull(composerHint);
     }
@@ -918,66 +1013,82 @@ public final class VnPhoneData {
       this.id = normalized;
     }
 
+    /** Returns the id. */
     public String getId() {
       return id;
     }
 
+    /** Returns the name of the app, or {@code null} if none is set. */
     public String getTitle() {
       return title;
     }
 
+    /** Sets the name of the app. Blank means none. */
     public void setTitle(String title) {
       this.title = blankToNull(title);
     }
 
+    /** Returns the path of the app's icon, or {@code null} if none is set. */
     public String getIconPath() {
       return iconPath;
     }
 
+    /** Sets the path of the app's icon. Blank means none. */
     public void setIconPath(String iconPath) {
       this.iconPath = blankToNull(iconPath);
     }
 
+    /** Returns the text on the app's badge, or {@code null} for no badge. */
     public String getBadgeText() {
       return badgeText;
     }
 
+    /** Sets the text on the app's badge. Blank means no badge. */
     public void setBadgeText(String badgeText) {
       this.badgeText = blankToNull(badgeText);
     }
 
+    /** Returns the accent color of the app, or {@code null} if none is set. */
     public String getAccentColor() {
       return accentColor;
     }
 
+    /** Sets the accent color of the app. Blank means none. */
     public void setAccentColor(String accentColor) {
       this.accentColor = blankToNull(accentColor);
     }
 
+    /** Returns the page of the home screen with the app, starting at 0. */
     public int getPage() {
       return page;
     }
 
+    /** Sets the page of the home screen with the app. Negative numbers mean 0. */
     public void setPage(int page) {
       this.page = Math.max(0, page);
     }
 
+    /** Returns what the app opens, never {@code null}. */
     public AppTargetType getTargetType() {
       return targetType == null ? AppTargetType.NONE : targetType;
     }
 
+    /** Sets what the app opens. {@code null} means nothing. */
     public void setTargetType(AppTargetType targetType) {
       this.targetType = targetType == null ? AppTargetType.NONE : targetType;
     }
 
+    /** Sets what the app opens, by its name in scripts. */
     public void setTargetType(String token) {
       this.targetType = AppTargetType.fromToken(token);
     }
 
+    /** Returns which conversation, call or other target the app opens, or {@code null} if none is set. */
     public String getTargetValue() {
       return targetValue;
     }
 
+    /** Sets which conversation, call or other target the app opens. Blank means none. */
     public void setTargetValue(String targetValue) {
       this.targetValue = blankToNull(targetValue);
     }
@@ -1004,54 +1115,67 @@ public final class VnPhoneData {
       this.id = normalized;
     }
 
+    /** Returns the id. */
     public String getId() {
       return id;
     }
 
+    /** Returns the title of the call, or {@code null} if none is set. */
     public String getTitle() {
       return title;
     }
 
+    /** Sets the title of the call. Blank means none. */
     public void setTitle(String title) {
       this.title = blankToNull(title);
     }
 
+    /** Returns the subtitle of the call, or {@code null} if none is set. */
     public String getSubtitle() {
       return subtitle;
     }
 
+    /** Sets the subtitle of the call. Blank means none. */
     public void setSubtitle(String subtitle) {
       this.subtitle = blankToNull(subtitle);
     }
 
+    /** Returns the path of the picture for the call, or {@code null} if none is set. */
     public String getAvatarPath() {
       return avatarPath;
     }
 
+    /** Sets the path of the picture for the call. Blank means none. */
     public void setAvatarPath(String avatarPath) {
       this.avatarPath = blankToNull(avatarPath);
     }
 
+    /** Returns the status of the call as text, or {@code null} if none is set. */
     public String getStatusText() {
       return statusText;
     }
 
+    /** Sets the status of the call as text. Blank means none. */
     public void setStatusText(String statusText) {
       this.statusText = blankToNull(statusText);
     }
 
+    /** Returns the id of the contact in the call, or {@code null} if none is set. */
     public String getParticipantId() {
       return participantId;
     }
 
+    /** Sets the id of the contact in the call. */
     public void setParticipantId(String participantId) {
       this.participantId = normalizeId(participantId);
     }
 
+    /** Returns whether it is a video call. */
     public boolean isVideo() {
       return video;
     }
 
+    /** Sets whether it is a video call. */
     public void setVideo(boolean video) {
       this.video = video;
     }
@@ -1069,6 +1193,12 @@ public final class VnPhoneData {
     private final String durationText;
     private final List<String> options;
 
+    /**
+     * Creates a text message.
+     *
+     * @param senderId id of the contact who sent it
+     * @param timeText time to show, as text
+     */
     public Message(String id, String senderId, String text, String timeText) {
       this(id, senderId, text, timeText, MessageType.TEXT, null, null, null, List.of());
     }
@@ -1105,38 +1235,47 @@ public final class VnPhoneData {
       this.options = Collections.unmodifiableList(normalizedOptions);
     }
 
+    /** Returns the id. */
     public String getId() {
       return id;
     }
 
+    /** Returns the id of the contact who sent the message. */
     public String getSenderId() {
       return senderId;
     }
 
+    /** Returns the text of the message. */
     public String getText() {
       return text;
     }
 
+    /** Returns the time to show, as text. */
     public String getTimeText() {
       return timeText;
     }
 
+    /** Returns the kind of the message. */
     public MessageType getType() {
       return type;
     }
 
+    /** Returns the path of the image or other file in the message. */
     public String getAssetPath() {
       return assetPath;
     }
 
+    /** Returns the caption of the file in the message. */
     public String getCaption() {
       return caption;
     }
 
+    /** Returns the length to show, as text. */
     public String getDurationText() {
       return durationText;
     }
 
+    /** Returns the answers that the player can choose from. */
     public List<String> getOptions() {
       return options;
     }

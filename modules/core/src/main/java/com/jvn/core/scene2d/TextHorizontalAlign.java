@@ -6,5 +6,6 @@ public enum TextHorizontalAlign {
 
   private final String apiName;
   TextHorizontalAlign(String apiName) { this.apiName = apiName; }
+  /** Returns the name passed to {@link Blitter2D#setTextAlign(String, String)}. */
   public String apiName() { return apiName; }
 }

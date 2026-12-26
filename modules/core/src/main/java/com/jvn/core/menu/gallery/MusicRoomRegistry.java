@@ -45,8 +45,11 @@ public final class MusicRoomRegistry {
     this.byCategory = Collections.unmodifiableMap(map);
   }
 
+  /** Returns all tracks. */
   public List<MusicRoomEntry> entries() { return entries; }
+  /** Returns the tracks by category. */
   public Map<String, List<MusicRoomEntry>> byCategory() { return byCategory; }
+  /** Returns whether there are no tracks. */
   public boolean isEmpty() { return entries.isEmpty(); }
 
   /** Returns whether the player has unlocked a track. Without an entry or store it counts as locked. */

@@ -3,13 +3,21 @@ package com.jvn.editor.ui.actioneditor;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Smooth curves through the positions of an entity, used to draw its motion path in the preview. */
 public class SplinePath {
 
+    /** A position in scene units. */
     public static class Point {
         public final double x, y;
         public Point(double x, double y) { this.x = x; this.y = y; }
     }
 
+    /**
+     * Returns points along a Catmull-Rom curve that passes through every control point. With fewer than two
+     * control points, the result is a copy of them.
+     *
+     * @param segmentsPerSpan number of curve pieces between two control points
+     */
     public static List<Point> catmullRom(List<Point> controlPoints, int segmentsPerSpan) {
         if (controlPoints == null || controlPoints.size() < 2) {
             return controlPoints != null ? new ArrayList<>(controlPoints) : new ArrayList<>();
@@ -47,6 +55,10 @@ public class SplinePath {
         return result;
     }
 
+    /**
+     * Returns the point of the curve at a position from 0 (start) to 1 (end). Each span between control points
+     * takes an equal part of that range, whatever its length.
+     */
     public static Point interpolate(List<Point> controlPoints, double t) {
         if (controlPoints == null || controlPoints.isEmpty()) return new Point(0, 0);
         if (controlPoints.size() == 1) return controlPoints.get(0);
@@ -79,6 +91,11 @@ public class SplinePath {
         return new Point(x, y);
     }
 
+    /**
+     * Returns the entity's position at each time that has an X or Y keyframe.
+     *
+     * @param totalDurationMs currently unused
+     */
     public static List<Point> buildControlPoints(EntityTrack track, double totalDurationMs) {
         List<Keyframe> xFrames = track.getKeyframes(PropertyType.X);
         List<Keyframe> yFrames = track.getKeyframes(PropertyType.Y);

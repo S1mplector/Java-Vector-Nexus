@@ -23,7 +23,9 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
+/** Code editor for JES scripts with highlighting, completion and error checking. */
 public class JesCodeEditor extends BorderPane {
+  /** Whether the text is checked as a whole JES document or as the content of a timeline block. */
   public enum LintMode {
     JES_DOCUMENT,
     TIMELINE_BLOCK

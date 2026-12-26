@@ -42,6 +42,13 @@ public class PauseMenuScene implements Scene {
   private final MenuLayoutSpec menuLayout;
   private int selected = 0;
 
+  /**
+   * Creates the menu with the game's own menus.
+   *
+   * @param vnScene the paused story; without one, saving isn't possible
+   * @param saveManager where saves are; {@code null} means the default folder
+   * @param audio may be {@code null}
+   */
   public PauseMenuScene(Engine engine, VnScene vnScene, VnSaveManager saveManager,
                         String defaultScriptName, AudioFacade audio) {
     this(engine, vnScene, saveManager, defaultScriptName, audio, null);
@@ -78,15 +85,25 @@ public class PauseMenuScene implements Scene {
     this.selected = firstSelectableIndex(0);
   }
 
+  /** Returns the paused story, or {@code null} if there is none. */
   public VnScene getVnScene() { return vnScene; }
+  /** Returns where the saves are. */
   public VnSaveManager getSaveManager() { return saveManager; }
+  /** Returns the script that a new game starts with. */
   public String getDefaultScriptName() { return defaultScriptName; }
+  /** Returns the audio, or {@code null} if there is none. */
   public AudioFacade getAudioFacade() { return audio; }
+  /** Returns all menus of the game. */
   public MenuProfile getMenuProfile() { return menuProfile; }
+  /** Returns the menu as it is configured. */
   public MenuScreenSpec getMenuScreen() { return menuScreen; }
+  /** Returns the layout of the menu. */
   public MenuLayoutSpec getMenuLayout() { return menuLayout; }
+  /** Returns the default style of the menu's items. */
   public MenuStyleSpec getDefaultMenuStyle() { return menuProfile.style(menuScreen.defaultStyleId()); }
+  /** Returns the number of items. */
   public int getItemCount() { return menuScreen.items().size(); }
+  /** Returns the index of the selected item. */
   public int getSelected() { return selected; }
 
   /** Returns whether an item can be selected; {@code false} for an invalid index. */
@@ -101,10 +118,12 @@ public class PauseMenuScene implements Scene {
     return menuScreen.items().get(idx);
   }
 
+  /** Returns an item as it is configured, or {@code null} for an invalid index. */
   public MenuItemSpec getMenuItemSpec(int idx) {
     return getItem(idx);
   }
 
+  /** Returns the style of an item, which is the menu's default style if it has none of its own. */
   public MenuStyleSpec getStyleForIndex(int idx) {
     MenuItemSpec item = getItem(idx);
     String styleId = item != null ? TextValues.trimOr(item.styleId(), menuScreen.defaultStyleId()) : menuScreen.defaultStyleId();

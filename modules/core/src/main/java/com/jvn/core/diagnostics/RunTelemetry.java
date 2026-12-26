@@ -9,6 +9,7 @@ import java.util.List;
 public record RunTelemetry(String scene, double fps, double renderMs, long heapBytes, int width,
                            int height, int layerDraws, int otherDraws, int relights, double cpuPercent, List<Cache> caches,
                            long heapLimitBytes, long collectionCount) {
+  /** Creates a sample without a heap limit and garbage collection count, which become -1. */
   public RunTelemetry(String scene, double fps, double renderMs, long heapBytes, int width, int height,
                       int layerDraws, int otherDraws, int relights, double cpuPercent, List<Cache> caches) {
     this(scene, fps, renderMs, heapBytes, width, height, layerDraws, otherDraws, relights, cpuPercent, caches, -1, -1);

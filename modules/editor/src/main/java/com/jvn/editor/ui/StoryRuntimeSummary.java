@@ -3,7 +3,9 @@ package com.jvn.editor.ui;
 import com.jvn.core.diagnostics.RunTelemetry;
 import java.util.Locale;
 
+/** Performance values of a running game as three lines of text. */
 record StoryRuntimeSummary(String frame, String heap, String images) {
+  /** Describes one telemetry sample. */
   static StoryRuntimeSummary of(RunTelemetry sample) {
     long bytes = 0;
     long entries = 0;
@@ -17,6 +19,7 @@ record StoryRuntimeSummary(String frame, String heap, String images) {
         "Image caches   " + size(bytes) + "  ·  " + entries + " entries");
   }
 
+  /** Formats a number of bytes in MiB. */
   static String size(long bytes) {
     return String.format(Locale.ROOT, "%.1f MiB", bytes / 1048576.0);
   }

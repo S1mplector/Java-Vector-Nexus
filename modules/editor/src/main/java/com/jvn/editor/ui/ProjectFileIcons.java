@@ -6,6 +6,7 @@ import java.util.Locale;
 
 import javafx.scene.layout.Region;
 
+/** Chooses the icons of files and folders in the project tree. */
 final class ProjectFileIcons {
   enum Kind {
     ROOT,

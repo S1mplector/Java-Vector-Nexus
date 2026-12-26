@@ -13,11 +13,13 @@ public class FxRenderSurface implements RenderSurface {
   private final Canvas canvas;
   private final GraphicsContext gc;
 
+  /** Creates a surface that draws onto a canvas. */
   public FxRenderSurface(Canvas canvas) {
     this.canvas = canvas;
     this.gc = canvas.getGraphicsContext2D();
   }
 
+  /** Returns the graphics context of the canvas. */
   public GraphicsContext getGraphicsContext() {
     return gc;
   }

@@ -9,14 +9,22 @@ import com.jvn.core.animation.Easing;
 import com.jvn.core.animation.EasingSpec;
 import com.jvn.core.animation.EasingExtensions;
 
+/**
+ * Lists every easing that Puppeteer offers: built-in ones, those of plugins and the project's saved presets.
+ */
 final class PuppeteerEasingCatalog {
 
+    /** Where an easing comes from. */
     enum Source {
         BUILTIN,
         PRESET,
         PLUGIN
     }
 
+    /**
+     * One easing in the list. The id starts with {@code builtin:}, {@code plugin:} or {@code preset:}, and
+     * {@code searchText} is lowercase.
+     */
     record Entry(
         String id,
         String label,
@@ -25,18 +33,24 @@ final class PuppeteerEasingCatalog {
         EasingSpec spec,
         String searchText
     ) {
+        /** Returns whether this is a saved preset. */
         boolean isPreset() {
             return source == Source.PRESET;
         }
 
+        /** Returns whether the easing comes from a plugin. */
         boolean isPlugin() {
             return source == Source.PLUGIN;
         }
 
+        /** Returns the short label shown next to the name. */
         String badge() {
             return isPreset() ? "Preset" : isPlugin() ? "Plugin" : group;
         }
 
+        /**
+         * Returns whether the easing matches a search. Case is ignored, and a blank search matches everything.
+         */
         boolean matches(String query) {
             if (query == null || query.isBlank()) return true;
             return searchText.contains(query.trim().toLowerCase(Locale.ROOT));
@@ -45,6 +59,7 @@ final class PuppeteerEasingCatalog {
 
     private PuppeteerEasingCatalog() {}
 
+    /** Returns the built-in easings, then those of plugins, then the presets sorted by name. */
     static List<Entry> buildEntries(List<PuppeteerEasingPresetStore.Preset> presets) {
         List<Entry> entries = new ArrayList<>();
         for (EasingPickerModel.Option option : EasingPickerModel.allOptions()) {
@@ -85,6 +100,7 @@ final class PuppeteerEasingCatalog {
         return Collections.unmodifiableList(entries);
     }
 
+    /** Returns the entries that match a search. */
     static List<Entry> filter(List<Entry> entries, String query) {
         if (entries == null || entries.isEmpty()) return List.of();
         if (query == null || query.isBlank()) return entries;
@@ -96,6 +112,11 @@ final class PuppeteerEasingCatalog {
         return matches;
     }
 
+    /**
+     * Returns the entry that best represents an easing: an equal preset, any equal entry, or a built-in one of
+     * the same type. If nothing matches, the first entry is returned, and {@code null} only if the list is
+     * empty.
+     */
     static Entry matchForSpec(List<Entry> entries, EasingSpec spec) {
         if (entries == null || entries.isEmpty()) return null;
         EasingSpec resolved = spec != null ? spec : EasingSpec.of(Easing.Type.LINEAR);

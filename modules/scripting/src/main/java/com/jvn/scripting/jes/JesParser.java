@@ -110,6 +110,7 @@ public class JesParser {
         ? TimelineActionSchema.acceptedKeys(action) : TIMELINE_PROPS.getOrDefault(action, Set.of());
   }
 
+  /** Creates a parser for tokens from {@link JesTokenizer}. {@code null} is treated as an empty script. */
   public JesParser(List<JesToken> toks) { this.toks = toks == null ? new ArrayList<>() : toks; }
 
   private JesToken peek() { return i < toks.size() ? toks.get(i) : new JesToken(EOF, "", -1, -1); }

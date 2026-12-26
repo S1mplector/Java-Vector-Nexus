@@ -46,6 +46,12 @@ public class AndroidRenderer implements Blitter2D {
     }
   }
 
+  /**
+   * Creates a renderer.
+   *
+   * @param surface surface to draw on, which must be an {@link AndroidRenderSurface}
+   * @param assetManager assets from which images are loaded
+   */
   public AndroidRenderer(RenderSurface surface, AssetManager assetManager) {
     this.surface = surface;
     this.imageCache = new AndroidImageCache(assetManager);

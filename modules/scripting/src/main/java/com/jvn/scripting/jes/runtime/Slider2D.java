@@ -20,10 +20,14 @@ public class Slider2D extends Entity2D {
   private double[] fillColor = new double[]{0.3, 0.6, 0.9, 0.9};
   private double[] knobColor = new double[]{0.9, 0.9, 0.9, 1.0};
 
+  /** Creates a slider with a size in world units and a range from 0 to 1. */
   public Slider2D(double w, double h) { this.width = w; this.height = h; }
 
+  /** Sets the size of the drawn and clickable area in world units. */
   public void setSize(double w, double h) { this.width = w; this.height = h; }
+  /** Returns the width in world units. */
   public double getWidth() { return width; }
+  /** Returns the height in world units. */
   public double getHeight() { return height; }
 
   /**
@@ -33,13 +37,19 @@ public class Slider2D extends Entity2D {
   public void setRange(double min, double max) { this.min = min; this.max = max; clamp(); }
   /** Sets the value, limited to the range. This doesn't invoke the slider's call. */
   public void setValue(double v) { this.value = v; clamp(); }
+  /** Returns the current value, which is within the range. */
   public double getValue() { return value; }
 
   /**
    * Sets the name of the call to invoke when the player changes the value; blank or {@code null} for none.
    */
   public void setCall(String call) { this.call = call; }
+  /** Returns the name of the call to invoke when the player changes the value, or {@code null} for none. */
   public String getCall() { return call; }
+  /**
+   * Returns the live, mutable map of properties passed to the call. The scene adds {@code value} to a copy of
+   * it.
+   */
   public java.util.Map<String,Object> getProps() { return props; }
 
   /**
@@ -52,7 +62,9 @@ public class Slider2D extends Entity2D {
     if (knob != null && knob.length >= 4) this.knobColor = knob;
   }
 
+  /** Sets whether the player is dragging the knob. The scene updates this from the pointer. */
   public void setDragging(boolean dragging) { this.dragging = dragging; }
+  /** Returns whether the player is dragging the knob. */
   public boolean isDragging() { return dragging; }
 
   /** Returns the distance of a value from the slider's left edge, limited to the slider's width. */

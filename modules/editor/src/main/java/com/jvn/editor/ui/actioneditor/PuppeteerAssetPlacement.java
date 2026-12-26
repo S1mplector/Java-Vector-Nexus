@@ -2,7 +2,15 @@ package com.jvn.editor.ui.actioneditor;
 
 import com.jvn.editor.ui.ProjectViewportSpec;
 
+/**
+ * Chooses the size and position of an image that is dropped onto Puppeteer's stage, depending on what the image
+ * is used for.
+ */
 final class PuppeteerAssetPlacement {
+    /**
+     * A size and position in scene units. The origin is the point of the image, as a fraction of its size, that
+     * is placed at {@code x} and {@code y}.
+     */
     record Placement(
         double width,
         double height,
@@ -16,6 +24,15 @@ final class PuppeteerAssetPlacement {
     private PuppeteerAssetPlacement() {
     }
 
+    /**
+     * Plans a placement: a background covers the stage, a character stands at its bottom edge and a prop is
+     * centered.
+     *
+     * @param role use of the image; {@code null} for a prop
+     * @param viewport size of the stage, or {@code null} for the default size
+     * @param naturalWidth width of the image; 1 or less if unknown
+     * @param naturalHeight height of the image; 1 or less if unknown
+     */
     static Placement plan(
         PuppeteerAssetPlacementRole role,
         ProjectViewportSpec.Dimensions viewport,

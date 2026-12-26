@@ -27,12 +27,14 @@ public record MenuScreenSpec(
     List<MenuItemSpec> items,
     String backgroundAsset
 ) {
+  /** Creates a menu without a subtitle. */
   public MenuScreenSpec(String id, String titleText, String hintsText,
                         String layoutId, String defaultStyleId,
                         boolean wrapSelection, List<MenuItemSpec> items) {
     this(id, titleText, null, hintsText, layoutId, defaultStyleId, wrapSelection, items, null);
   }
 
+  /** Creates a menu with a subtitle. */
   public MenuScreenSpec(String id, String titleText, String subtitleText, String hintsText,
                         String layoutId, String defaultStyleId,
                         boolean wrapSelection, List<MenuItemSpec> items) {

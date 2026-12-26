@@ -58,6 +58,11 @@ public class WebRenderer implements Blitter2D {
     }
   }
 
+  /**
+   * Creates a renderer.
+   *
+   * @param surface surface to draw on, which must be a {@link WebCanvasRenderSurface}
+   */
   public WebRenderer(RenderSurface surface) {
     if (!(surface instanceof WebCanvasRenderSurface webSurface)) {
       throw new IllegalArgumentException("WebRenderer requires WebCanvasRenderSurface");

@@ -117,6 +117,10 @@ import javafx.util.Duration;
  * as PNG files or reusable scene setup files. Those setups can be loaded back into the tool or used as a reference for manual lighting in layered/image-attributes tools.
  */
 
+/**
+ * The Scene Lighting Studio: previews characters and backgrounds under colored light, and exports the result as
+ * images or stage presets.
+ */
 public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   private static final String STATE_FILE = ".jvn/image-tint-tool.properties";
   private static final String TOOL_TITLE = "Scene Lighting Studio";

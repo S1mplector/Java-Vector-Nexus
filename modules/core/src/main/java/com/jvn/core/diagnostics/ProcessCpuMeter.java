@@ -17,6 +17,7 @@ public final class ProcessCpuMeter {
   private long lastCpuNanos;
   private long lastClockNanos;
 
+  /** Creates a meter for this process. */
   public ProcessCpuMeter() {
     this(platformCpuTime(), System::nanoTime, Runtime.getRuntime().availableProcessors());
   }

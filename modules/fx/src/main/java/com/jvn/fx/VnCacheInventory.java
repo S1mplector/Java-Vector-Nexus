@@ -5,10 +5,21 @@ import java.io.IOException;
 import java.nio.file.*;
 import java.util.*;
 
+/**
+ * Writes a report of the images that a running story keeps in memory, and of the project images that it
+ * doesn't.
+ */
 final class VnCacheInventory {
   private static final Set<String> FORMATS = Set.of("png", "jpg", "jpeg", "gif", "bmp", "webp");
   private VnCacheInventory() {}
 
+  /**
+   * Writes the report into the folder of a telemetry session, replacing an earlier one.
+   *
+   * @param session folder to write to
+   * @param project root folder of the project, or {@code null} to list only the caches
+   * @param resident keys held by each cache, by cache name
+   */
   static void write(Path session, Path project, Map<String, List<String>> resident) throws IOException {
     var report = new StringBuilder();
     var sources = new HashSet<Path>();

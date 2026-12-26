@@ -26,6 +26,7 @@ public class JesVnBridge {
   private final AudioFacade audio;
   private final VnSettings settings;
 
+  /** Creates a bridge that uses the audio of the story below the scene and default settings. */
   public JesVnBridge(Engine engine) {
     this(engine, null, null);
   }

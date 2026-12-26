@@ -339,37 +339,64 @@ public class MenuTheme {
     return def;
   }
 
+  /** Returns the color behind the menus. */
   public Color getBackgroundColor() { return backgroundColor; }
+  /** Returns the text color of titles. */
   public Color getTitleColor() { return titleColor; }
+  /** Returns the text color of items that aren't selected. */
   public Color getItemColor() { return itemColor; }
+  /** Returns the text color of the selected item. */
   public Color getItemSelectedColor() { return itemSelectedColor; }
+  /** Returns the text color of hints. */
   public Color getHintColor() { return hintColor; }
+  /** Returns the accent color. */
   public Color getAccentColor() { return accentColor; }
 
+  /** Returns the font family set for titles. {@link #getTitleFont()} can use another one in the glass style. */
   public String getTitleFontFamily() { return titleFontFamily; }
+  /** Returns the font size of titles. */
   public int getTitleFontSize() { return titleFontSize; }
+  /** Returns the font of titles, as a new object on each call. */
   public Font getTitleFont() { return Font.font(interfaceFontFamily(titleFontFamily), titleFontWeight, titleFontSize); }
+  /** Returns the font of items, as a new object on each call. */
   public Font getItemFont() { return Font.font(interfaceFontFamily(itemFontFamily), itemFontWeight, itemFontSize); }
+  /** Returns the font of hints, as a new object on each call. */
   public Font getHintFont() { return Font.font(interfaceFontFamily(hintFontFamily), hintFontWeight, hintFontSize); }
 
+  /** Returns the vertical position of titles in pixels, or as a fraction of the height if it is below 1. */
   public double getTitleY() { return titleY; }
+  /** Returns where the list of items begins, as a fraction of the height. */
   public double getListYStart() { return listYStart; }
+  /** Returns the height of an item in pixels. */
   public double getLineHeight() { return lineHeight; }
+  /** Returns the text before items that aren't selected. */
   public String getItemPrefix() { return itemPrefix; }
+  /** Returns the text before the selected item. */
   public String getItemSelectedPrefix() { return itemSelectedPrefix; }
+  /** Returns the hints of the main menu, or {@code null} for the default ones. */
   public String getMainHintsText() { return mainHintsText; }
 
+  /** Returns the title of the main menu, or {@code null} for the localized name of the game. */
   public String getTitleText() { return titleText; }
+  /** Returns the label of the item for a new game, or {@code null} for the localized one. */
   public String getLabelNewGame() { return labelNewGame; }
+  /** Returns the label of the item for loading, or {@code null} for the localized one. */
   public String getLabelLoad() { return labelLoad; }
+  /** Returns the label of the settings item, or {@code null} for the localized one. */
   public String getLabelSettings() { return labelSettings; }
+  /** Returns the label of the item for quitting, or {@code null} for the localized one. */
   public String getLabelQuit() { return labelQuit; }
 
   // Title screen asset getters
+  /** Returns the path of the title screen's background image, or {@code null} for none. */
   public String getBackgroundImagePath() { return backgroundImagePath; }
+  /** Returns the opacity of the title screen's background image, 0 through 1. */
   public double getBackgroundImageOpacity() { return backgroundImageOpacity; }
+  /** Returns the opacity of the music visualizer behind the title screen, 0 through 1. 0 hides it. */
   public double getBackgroundVisualizerOpacity() { return backgroundVisualizerOpacity; }
+  /** Returns whether the menus after the title screen have the paper look. It is also true for white menus. */
   public boolean usesPaperMenus() { return paperMenus; }
+  /** Returns whether the menus after the title screen are the white variant of the paper look. */
   public boolean usesWhiteSubmenus() { return whiteSubmenus; }
   boolean useAeroBackdrop(String screenAsset) {
     return aeroBackdrop && (backgroundImagePath == null || TUTORIAL_TITLE_ART.equals(backgroundImagePath))
@@ -383,8 +410,13 @@ public class MenuTheme {
     return screenAsset == null || screenAsset.isBlank() || screenAsset.equals(backgroundImagePath)
         ? backgroundImagePath : null;
   }
+  /**
+   * Returns the path of the character image beside the menus after the title screen, or {@code null} for none.
+   */
   public String getSecondaryMenuPortrait() { return secondaryMenuPortrait; }
+  /** Returns whether the main menu shows its items as a dock of icons instead of a list. */
   public boolean isDockPresentation() { return dockPresentation; }
+  /** Returns whether the main menu is the dock of the guided tutorial. */
   public boolean isTutorialDock() { return tutorialDock; }
   /**
    * Returns the tutorial's icon for a menu item, or {@code null} if it has none.
@@ -418,29 +450,47 @@ public class MenuTheme {
     String icon = tutorialDockIcon(itemId);
     return icon == null ? null : icon.replace(".png", "-wash.png");
   }
+  /** Returns the accent color of the dock. */
   public Color getDockAccentColor() { return dockAccentColor; }
+  /** Returns the font family of the title above the dock. */
   public String getDockTitleFontFamily() { return valueOr(dockTitleFontFamily, titleFontFamily); }
+  /** Returns whether the dock shows the version of the engine. */
   public boolean showsEngineVersionOnDock() { return dockShowsEngineVersion; }
+  /** Returns whether menus are drawn in the glass style. */
   public boolean usesAeroGlass() { return aeroGlass; }
   /**
    * Returns the font family for interface text: the title font in the glass style and the fallback
    * otherwise.
    */
   public String interfaceFontFamily(String fallback) { return aeroGlass ? getDockTitleFontFamily() : fallback; }
+  /** Returns whether menus are animated. */
   public boolean isMenuMotion() { return menuMotion; }
+  /** Returns the id of the effect on the title image, or {@code null} for none. */
   public String getTitleImageEffect() { return titleImageEffect; }
+  /** Returns the path of the title screen's logo, or {@code null} for none. */
   public String getLogoImagePath() { return logoImagePath; }
+  /** Returns the path of the title music, or {@code null} for none. */
   public String getBgmPath() { return bgmPath; }
   /** Returns the title music if it goes on into the game, or {@code null} if it doesn't. */
   public String getSharedBgmPath() { return continueBgmInGame ? bgmPath : null; }
+  /** Returns the horizontal center of the logo as a fraction of the width. */
   public double getLogoX() { return logoX; }
+  /** Returns the top edge of the logo as a fraction of the height. */
   public double getLogoY() { return logoY; }
+  /** Returns the factor by which the logo image is enlarged. */
   public double getLogoScale() { return logoScale; }
+  /** Returns the volume of the title music, or {@code NaN} for the volume that the player chose. */
   public double getBgmVolume() { return bgmVolume; }
+  /** Returns whether the logo has a shadow. */
   public boolean isLogoShadow() { return logoShadow; }
+  /** Returns the color drawn over the game behind a menu that is opened while playing. */
   public Color getGameplayDimColor() { return gameplayDimColor; }
+  /** Returns the path of the panel behind menus opened while playing, or {@code null} for none. */
   public String getGameplayPanelImagePath() { return gameplayPanelImagePath; }
+  /** Returns the path of the logo on menus opened while playing, or {@code null} for none. */
   public String getGameplayLogoImagePath() { return gameplayLogoImagePath; }
+  /** Returns the factor by which the panel image is enlarged, at least 0.05. */
   public double getGameplayPanelScale() { return gameplayPanelScale; }
+  /** Returns the factor by which the logo on menus opened while playing is enlarged, at least 0.05. */
   public double getGameplayLogoScale() { return gameplayLogoScale; }
 }
