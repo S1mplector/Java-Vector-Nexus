@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
+import java.util.function.Function;
 
 import com.jvn.branding.SvgRasterizer;
 import com.jvn.core.math.Scalars;
@@ -93,6 +93,9 @@ public class MenuRenderer {
   private final BoundedImageCache<Image> imageCache =
       new BoundedImageCache<>(128, IMAGE_CACHE_BUDGET_BYTES, FxImageMemory::estimatedBytes);
   private final RecentMisses missingImages = new RecentMisses();
+  /** Size of the large preview beside the list, as a part of the window. */
+  private static final double PREVIEW_PANEL_WIDTH = 0.3;
+  private static final double PREVIEW_PANEL_HEIGHT = 0.5;
   private final SavePreviewImages savePreviews = new SavePreviewImages();
   private final Set<String> failedSvgIcons = new HashSet<>();
   private final FxTextMetrics textMetrics = new FxTextMetrics();
@@ -2139,12 +2142,12 @@ public class MenuRenderer {
       MenuItemSpec spec = specs != null && i < specs.length ? specs[i] : scene.getMenuItemSpec(i);
       if (!isInlineSlotPreviewEnabled(spec, true)) continue;
       Rect itemRect = resolveItemRect(i, count, spec, specs, layout, areaX, areaWidth, h);
-      Supplier<Image> preview;
+      Function<Rect, Image> preview;
       if (i == 0) {
-        preview = () -> loadImage(scene.getCurrentBackgroundPreviewPath());
+        preview = area -> loadImage(scene.getCurrentBackgroundPreviewPath());
       } else {
         String save = i <= saves.size() ? saves.get(i - 1) : null;
-        preview = () -> loadSavePreview(scene.getSaveDirectory(), save);
+        preview = area -> loadSavePreview(scene.getSaveDirectory(), save, area, spec);
       }
       drawInlineSlotPreview(itemRect, spec, preview, i == scene.getSelected(), i == 0 ? Localization.t("save.new") : Localization.t("load.no_preview"), h);
     }
@@ -2169,20 +2172,21 @@ public class MenuRenderer {
       if (!isInlineSlotPreviewEnabled(spec, true)) continue;
       Rect itemRect = resolveItemRect(i, count, spec, specs, layout, areaX, areaWidth, h);
       String save = globalIndex >= 0 && globalIndex < saves.size() ? saves.get(globalIndex) : null;
-      drawInlineSlotPreview(itemRect, spec, () -> loadSavePreview(scene.getSaveDirectory(), save),
+      drawInlineSlotPreview(itemRect, spec, area -> loadSavePreview(scene.getSaveDirectory(), save, area, spec),
           globalIndex == scene.getSelected(), Localization.t("load.no_preview"), h);
     }
   }
 
-  /** The picture of a save, or null if it has none. */
-  private Image loadSavePreview(String saveDirectory, String save) {
+  /** Returns the picture of a save for an area of its slot, or null if it has none. */
+  private Image loadSavePreview(String saveDirectory, String save, Rect area, MenuItemSpec spec) {
     if (save == null) return null;
     File file = new File(saveDirectory, save + ".png");
-    return file.exists() ? savePreviews.load(file) : null;
+    boolean cover = "cover".equals(resolveSlotPreviewFitMode(spec));
+    return file.exists() ? savePreviews.load(file, area.w(), area.h(), cover) : null;
   }
 
   /** Draws the picture within a save slot. The picture is only loaded if the slot is on the canvas. */
-  private void drawInlineSlotPreview(Rect itemRect, MenuItemSpec itemSpec, Supplier<Image> preview, boolean selected,
+  private void drawInlineSlotPreview(Rect itemRect, MenuItemSpec itemSpec, Function<Rect, Image> preview, boolean selected,
       String fallbackText, double canvasHeight) {
     if (itemRect == null) return;
     Rect previewRect = resolveInlineSlotPreviewRect(itemSpec, itemRect);
@@ -2195,7 +2199,7 @@ public class MenuRenderer {
     gc.setFill(Color.rgb(6, 9, 14, 0.95));
     gc.fillRoundRect(previewRect.x(), previewRect.y(), previewRect.w(), previewRect.h(), 7, 7);
 
-    Image previewImage = preview.get();
+    Image previewImage = preview.apply(previewRect);
     if (previewImage != null && !previewImage.isError()) {
       if (containFit) {
         drawImageContain(previewImage, previewRect);
@@ -2311,7 +2315,7 @@ public class MenuRenderer {
 
   private void drawPreviewFile(File file, double w, double h) {
     try {
-      drawPreviewImage(savePreviews.loadSelected(file), w, h);
+      drawPreviewImage(savePreviews.load(file, w * PREVIEW_PANEL_WIDTH, h * PREVIEW_PANEL_HEIGHT, false), w, h);
     } catch (Exception e) {
       drawPreviewPlaceholder(w, h);
     }
@@ -2320,8 +2324,8 @@ public class MenuRenderer {
   private void drawPreviewImage(Image img, double w, double h) {
     double panelX = w * 0.65;
     double panelY = h * 0.25;
-    double panelW = w * 0.3;
-    double panelH = h * 0.5;
+    double panelW = w * PREVIEW_PANEL_WIDTH;
+    double panelH = h * PREVIEW_PANEL_HEIGHT;
     gc.setFill(Color.rgb(255,255,255,0.1));
     gc.fillRoundRect(panelX - 8, panelY - 8, panelW + 16, panelH + 16, 12, 12);
     double scale = Math.min(panelW / img.getWidth(), panelH / img.getHeight());
@@ -2335,8 +2339,8 @@ public class MenuRenderer {
   private void drawPreviewPlaceholder(double w, double h) {
     double panelX = w * 0.65;
     double panelY = h * 0.25;
-    double panelW = w * 0.3;
-    double panelH = h * 0.5;
+    double panelW = w * PREVIEW_PANEL_WIDTH;
+    double panelH = h * PREVIEW_PANEL_HEIGHT;
     gc.setFill(Color.rgb(255,255,255,0.1));
     gc.fillRoundRect(panelX - 8, panelY - 8, panelW + 16, panelH + 16, 12, 12);
     gc.setFill(Color.GRAY);
@@ -2347,7 +2351,7 @@ public class MenuRenderer {
   private void drawPreviewMetadata(String scenarioId, Long timestampMs, Integer nodeIndex, double w, double h) {
     double panelX = w * 0.65;
     double panelY = h * 0.25;
-    double panelH = h * 0.5;
+    double panelH = h * PREVIEW_PANEL_HEIGHT;
     double textY = panelY + panelH + 20;
     gc.setFill(Color.LIGHTGRAY);
     gc.setFont(theme.getHintFont());

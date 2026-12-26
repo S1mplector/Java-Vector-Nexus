@@ -12,6 +12,7 @@ import com.jvn.core.vn.VnState;
 import com.jvn.core.vn.save.VnSaveManager;
 import com.jvn.fx.testkit.FxToolkit;
 import com.jvn.fx.testkit.FxToolkitExtension;
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.nio.file.Files;
@@ -37,18 +38,18 @@ class SaveMenuPreviewFxTest {
     File file = picture("slot", RED, 1_000);
     FxToolkit.runFx(() -> {
       SavePreviewImages previews = new SavePreviewImages();
-      Image first = previews.load(file);
-      assertSame(first, previews.load(file));
-      assertSame(first, previews.loadSelected(file));
+      Image first = previews.load(file, 160, 90, false);
+      assertSame(first, previews.load(file, 160, 90, false));
+      assertSame(first, previews.load(file, 160, 90, false));
       assertEquals(RED, first.getPixelReader().getArgb(5, 5));
 
       picture("slot", BLUE, 5_000);
-      Image changed = previews.loadSelected(file);
+      Image changed = previews.load(file, 160, 90, false);
       assertEquals(BLUE, changed.getPixelReader().getArgb(5, 5));
-      assertSame(changed, previews.load(file));
+      assertSame(changed, previews.load(file, 160, 90, false));
 
       previews.clear();
-      assertNotSame(changed, previews.loadSelected(file));
+      assertNotSame(changed, previews.load(file, 160, 90, false));
       return null;
     });
   }
@@ -60,12 +61,61 @@ class SaveMenuPreviewFxTest {
     assertTrue(file.setLastModified(1_000));
     FxToolkit.runFx(() -> {
       SavePreviewImages previews = new SavePreviewImages();
-      Image damaged = previews.load(file);
+      Image damaged = previews.load(file, 160, 90, false);
       assertTrue(damaged.isError());
-      assertSame(damaged, previews.load(file));
+      assertSame(damaged, previews.load(file, 160, 90, false));
 
       picture("slot", BLUE, 5_000);
-      assertEquals(BLUE, previews.load(file).getPixelReader().getArgb(5, 5));
+      assertEquals(BLUE, previews.load(file, 160, 90, false).getPixelReader().getArgb(5, 5));
+      return null;
+    });
+  }
+
+  @Test
+  void picturesAreKeptOnlyAsLargeAsTheyAreDrawn() throws Exception {
+    File file = picture("slot", RED, 1_000, 1600, 900);
+    FxToolkit.runFx(() -> {
+      SavePreviewImages previews = new SavePreviewImages();
+      Image small = previews.load(file, 160, 90, false);
+      assertTrue(small.getWidth() >= 320 && small.getWidth() < 640, "width " + small.getWidth());
+      assertEquals(16.0 / 9, small.getWidth() / small.getHeight(), 0.02);
+      assertSame(small, previews.load(file, 100, 60, true));
+
+      // To cover a tall area, the picture must be as high as the area.
+      Image covering = previews.load(file, 90, 200, true);
+      assertTrue(covering.getHeight() >= 400, "height " + covering.getHeight());
+      Image large = previews.load(file, 1200, 700, false);
+      assertEquals(1600, large.getWidth());
+      assertSame(large, previews.load(file, 4000, 4000, true));
+      assertSame(large, previews.load(file, 160, 90, false));
+      return null;
+    });
+  }
+
+  @Test
+  void resizingTheWindowRarelyReadsAPictureAgain() throws Exception {
+    File file = picture("slot", RED, 1_000, 1600, 900);
+    FxToolkit.runFx(() -> {
+      SavePreviewImages previews = new SavePreviewImages();
+      for (int width = 100; width <= 800; width++) previews.load(file, width, width * 9 / 16.0, false);
+      assertTrue(previews.readCount() <= 7, "read " + previews.readCount() + " times");
+      return null;
+    });
+  }
+
+  @Test
+  void aLongListOfLargePicturesIsReadOnlyOnce() throws Exception {
+    File first = picture("slot0", RED, 1_000, 3840, 2160);
+    for (int i = 1; i < 24; i++) Files.copy(first.toPath(), saves.resolve("slot" + i + ".png"));
+    FxToolkit.runFx(() -> {
+      SavePreviewImages previews = new SavePreviewImages();
+      for (int frame = 0; frame < 30; frame++) {
+        for (int i = 0; i < 24; i++) previews.load(saves.resolve("slot" + i + ".png").toFile(), 160, 90, true);
+        previews.load(first, 576, 540, false);
+      }
+      // The selected picture is also shown large.
+      assertEquals(25, previews.readCount());
+      assertTrue(previews.keptBytes() < SavePreviewImages.BUDGET_BYTES / 4, previews.keptBytes() + " bytes");
       return null;
     });
   }
@@ -96,10 +146,15 @@ class SaveMenuPreviewFxTest {
   }
 
   private File picture(String name, int argb, long lastModified) throws Exception {
-    BufferedImage image = new BufferedImage(160, 90, BufferedImage.TYPE_INT_ARGB);
-    for (int y = 0; y < 90; y++) {
-      for (int x = 0; x < 160; x++) image.setRGB(x, y, argb);
-    }
+    return picture(name, argb, lastModified, 160, 90);
+  }
+
+  private File picture(String name, int argb, long lastModified, int width, int height) throws Exception {
+    BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+    Graphics2D graphics = image.createGraphics();
+    graphics.setColor(new java.awt.Color(argb, true));
+    graphics.fillRect(0, 0, width, height);
+    graphics.dispose();
     File file = saves.resolve(name + ".png").toFile();
     ImageIO.write(image, "png", file);
     assertTrue(file.setLastModified(lastModified));

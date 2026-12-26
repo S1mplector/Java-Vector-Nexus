@@ -111,7 +111,8 @@ drawing code, or keep their results:
 - **Looking for files.** A renderer looks for an image that it could not find at most twice per second
   (`RecentMisses`). An added file still appears without a restart.
 - **Decoding images.** The save and load menus read a save's picture again only when its file changes
-  (`SavePreviewImages`). These pictures are as large as the game's window was.
+  or it is drawn larger (`SavePreviewImages`). The files are as large as the game's window was, so the
+  menus keep them at about twice the size they are drawn at. Otherwise a long list would not fit in memory.
 - **Reading saves.** `SaveMenuScene` and `LoadMenuScene` keep what they show from the last `refresh()`.
 - **Measuring text.** `Font.font(...)` returns a new object on each call. `FxTextMetrics` therefore
   keeps its results by the font's name and size, for up to 64 fonts. Don't use fonts as identity keys.
