@@ -30,15 +30,22 @@ public final class AsyncAudioService implements AudioFacade {
     master = backend.getMasterVolume(); bgm = backend.getBgmVolume();
     sfx = backend.getSfxVolume(); voice = backend.getVoiceVolume(); muted = backend.isMuted();
   }
-  private synchronized void submit(Runnable command) {
-    if (closed) return;
+  /**
+   * Queues a command for the audio thread.
+   *
+   * @return whether the command will run; {@code false} if the service is closed or the queue is full
+   */
+  private synchronized boolean submit(Runnable command) {
+    if (closed) return false;
     try {
       commands.execute(() -> {
         try { command.run(); latest = backend.snapshot(); snapshotTime = System.nanoTime(); }
         catch (RuntimeException error) { LoggerFactory.getLogger(getClass()).warn("Audio command failed", error); }
       });
+      return true;
     } catch (RejectedExecutionException full) {
       LoggerFactory.getLogger(getClass()).warn("Audio command queue is full; command discarded");
+      return false;
     }
   }
   @Override public void setProjectRoot(File root) { submit(() -> backend.setProjectRoot(root)); }
@@ -81,7 +88,10 @@ public final class AsyncAudioService implements AudioFacade {
   @Override public boolean supportsBgmSpectrum() { return backend.supportsBgmSpectrum(); }
   @Override public AudioSnapshot snapshot() {
     if (System.nanoTime() - snapshotTime > 250_000_000L && snapshotPending.compareAndSet(false, true)) {
-      submit(() -> { try { latest = backend.snapshot(); } finally { snapshotPending.set(false); } });
+      if (!submit(() -> { try { latest = backend.snapshot(); } finally { snapshotPending.set(false); } })) {
+        snapshotTime = System.nanoTime(); // Try again after the usual interval, not in the next frame.
+        snapshotPending.set(false);
+      }
     }
     return latest;
   }
