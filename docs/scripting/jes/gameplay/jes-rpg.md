@@ -70,7 +70,7 @@ scene.heal("hero", 50.0, "healer");
 
 ### Damage Flow
 
-1. Damage amount is applied directly to target's HP
+1. Damage to a target that is already dead is ignored; otherwise the amount is applied directly to its HP
 2. HP is clamped to minimum 0
 3. If `HP <= 0` (dead):
    - If `onDeathCall` is set, invoke the handler with `{ entity, source }`
@@ -94,6 +94,8 @@ component Stats {
   removeOnDeath: true
 }
 ```
+
+The handler runs once per death. An entity that stays in the scene can be healed and die again.
 
 The death handler receives:
 

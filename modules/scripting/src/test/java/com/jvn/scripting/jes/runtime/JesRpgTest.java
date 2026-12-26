@@ -119,4 +119,27 @@ class JesRpgTest {
   private static JesScene2D scene(String body) throws Exception {
     return JesLoader.load("scene \"Rpg\" {\n" + body + "}\n");
   }
+
+  @Test
+  void theDeathCallRunsOncePerDeath() throws Exception {
+    JesScene2D scene = scene("""
+        entity "hero" {
+          component Panel2D { x: 0 y: 0 w: 10 h: 10 }
+          component Stats { maxHp: 10 hp: 10 onDeathCall: "gameOver" }
+        }
+        entity "slime" {
+          component Panel2D { x: 5 y: 0 w: 10 h: 10 }
+          component Ai2D { type: "chase" target: "hero" attackRange: 50 attackAmount: 10 attackIntervalMs: 100 }
+        }
+        """);
+    int[] deaths = {0};
+    scene.registerCall("gameOver", props -> deaths[0]++);
+
+    for (int i = 0; i < 60; i++) scene.update(16);
+    assertEquals(1, deaths[0]);
+
+    scene.heal("hero", 10, null);
+    for (int i = 0; i < 60; i++) scene.update(16);
+    assertEquals(2, deaths[0]);
+  }
 }

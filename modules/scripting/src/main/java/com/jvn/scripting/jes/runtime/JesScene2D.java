@@ -2220,7 +2220,8 @@ public class JesScene2D extends Scene2DBase {
   /**
    * Reduces an entity's health; defense is not taken into account. If the entity is then dead, its death call
    * is invoked with {@code entity} and {@code source}, and it is removed if its stats say so. Nothing happens
-   * without stats or with an amount of zero or less.
+   * without stats, with an amount of zero or less, or to an entity that is already dead, so that a death is
+   * reported once.
    *
    * @param source name of the attacker, or {@code null}
    */
@@ -2228,7 +2229,7 @@ public class JesScene2D extends Scene2DBase {
     if (name == null) return;
     if (amount <= 0) return;
     Stats stats = statsByEntity.get(name);
-    if (stats == null) return;
+    if (stats == null || stats.isDead()) return;
     double currentHp = stats.getHp();
     double maxHp = stats.getMaxHp();
     double newHp = currentHp - amount;
