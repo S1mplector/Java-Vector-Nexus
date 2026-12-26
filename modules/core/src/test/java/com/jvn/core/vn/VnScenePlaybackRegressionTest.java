@@ -168,6 +168,43 @@ class VnScenePlaybackRegressionTest {
         .dialogue(DialogueLine.builder().speakerName("N").text(text).build()).build();
   }
 
+  @Test
+  void lockedChoicesCannotBeSelected() {
+    VnScenario scenario = new VnScenarioBuilder("choices")
+        .choice(
+            Choice.builder().text("Off").targetLabel("off").enabled(false).build(),
+            Choice.builder().text("Needs key").targetLabel("off").condition("has_key").build(),
+            Choice.builder().text("Open").targetLabel("open").build())
+        .label("off").dialogue("", "Locked").end()
+        .label("open").dialogue("", "Opened").end()
+        .build();
+    VnScene scene = enter(scenario);
+    scene.getState().setVariable("has_key", false);
+
+    scene.selectChoice(0);
+    scene.selectChoice(1);
+    assertEquals(VnNodeType.CHOICE, scene.getState().getCurrentNode().getType());
+
+    scene.selectChoice(2);
+    assertEquals("Opened", scene.getState().getCurrentNode().getDialogue().getText());
+  }
+
+  @Test
+  void autoPlayWaitsForItsDelayBeforeTheNextLine() {
+    VnScene scene = enter(new VnScenarioBuilder("auto")
+        .dialogue("", "One").dialogue("", "Two").end().build());
+    scene.getState().getSettings().setAutoPlayDelay(500);
+    scene.getState().setAutoPlayMode(true);
+    scene.getState().setTextRevealProgress(Integer.MAX_VALUE);
+
+    scene.update(250);
+    scene.update(249);
+    assertEquals("One", scene.getState().getCurrentNode().getDialogue().getText());
+
+    scene.update(1);
+    assertEquals("Two", scene.getState().getCurrentNode().getDialogue().getText());
+  }
+
   private static VnScene enter(VnScenario scenario) {
     VnScene scene = new VnScene(scenario);
     scene.onEnter();
