@@ -56,6 +56,12 @@ public final class VnStageLightField {
   double top() { return top; }
   double bottom() { return bottom; }
 
+  /**
+   * Creates a field from positions and a radius in pixels. The radius is at least 1; the reach of shadows and
+   * the angle of the beam follow from it.
+   *
+   * @param polygon corners of the lit area as pairs of x and y, or {@code null} for none
+   */
   public VnStageLightField(LightType type, double targetX, double targetY, double sourceX,
       double sourceY, double radius, double softness, LightFalloff falloff, List<double[]> polygon) {
     this(type, targetX, targetY, sourceX, sourceY, radius, softness, falloff, polygon, radius * 8, Math.min(175, 12 + radius * 0.14), 0);

@@ -18,6 +18,11 @@ import javax.swing.event.DocumentListener;
 public final class LicenseAcceptanceDialog {
   private LicenseAcceptanceDialog() {}
 
+  /**
+   * Shows the license and terms included in this build, or an error message if they can't be read.
+   *
+   * @param appVersion version of the Hub, which is written to the receipt
+   */
   public static void show(Frame owner, String appVersion) {
     try {
       LicenseTerms terms = LicenseTerms.bundled();

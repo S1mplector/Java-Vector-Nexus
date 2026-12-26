@@ -18,6 +18,7 @@ public class FxInputSource implements InputSource {
 
   private final InputSource delegate;
 
+  /** Creates an adapter that passes events on to another input source. */
   public FxInputSource(InputSource delegate) {
     this.delegate = delegate;
   }
@@ -44,6 +45,7 @@ public class FxInputSource implements InputSource {
     }
   }
 
+  /** Passes on a scroll event with its position and distances. */
   public void handleScrollEvent(javafx.scene.input.ScrollEvent e) {
     double x = e.getX();
     double y = e.getY();

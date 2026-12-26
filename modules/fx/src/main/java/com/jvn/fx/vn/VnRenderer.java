@@ -92,6 +92,7 @@ public class VnRenderer {
     this.timelineAccessor = accessor;
     characters.setTimelineAccessor(accessor);
   }
+  /** Sets the audio whose spectrum the music visualizer shows. */
   public void setAudioFacade(AudioFacade facade) { this.audioFacade = facade; }
 
   private static final String VAR_CHARACTER_HEIGHT_FACTOR = "ui.characterHeightFactor";
@@ -154,6 +155,7 @@ public class VnRenderer {
     reloadUiLayout();
   }
 
+  /** Returns the positions of dialogue and choices. */
   public VnUiLayoutSpec getUiLayout() {
     return uiLayout;
   }
@@ -169,6 +171,7 @@ public class VnRenderer {
     applyUiStyle(uiStyle);
   }
 
+  /** Returns the look of dialogue and choices, before the accessibility theme is applied. */
   public VnUiStyleSpec getUiStyle() {
     return uiStyle;
   }
@@ -186,10 +189,12 @@ public class VnRenderer {
     applyUiStyle(this.uiStyle);
   }
 
+  /** Returns the buttons at the text box. The list can't be changed. */
   public List<VnUiActionButtonSpec> getTextBoxButtons() {
     return dialogue.getButtons();
   }
 
+  /** Sets the buttons at the text box. {@code null} means none. */
   public void setTextBoxButtons(List<VnUiActionButtonSpec> buttons) {
     dialogue.setButtons(buttons);
   }

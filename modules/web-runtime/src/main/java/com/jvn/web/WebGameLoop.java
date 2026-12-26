@@ -26,6 +26,7 @@ public class WebGameLoop {
   private Runnable frameRenderer;
   private boolean running;
 
+  /** Creates a stopped loop that uses the browser's animation frames. */
   public WebGameLoop(Engine engine, RenderSurface surface) {
     this(engine, surface, callback -> Window.requestAnimationFrame(callback));
   }

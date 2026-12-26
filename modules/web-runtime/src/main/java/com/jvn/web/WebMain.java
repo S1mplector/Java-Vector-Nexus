@@ -13,6 +13,7 @@ public final class WebMain {
 
   private WebMain() {}
 
+  /** Starts the game with the configuration in the page and shows on the page whether that worked. */
   public static void main(String[] args) {
     HTMLDocument document = HTMLDocument.current();
     HTMLElement configElement = document.getElementById(CONFIG_ELEMENT_ID);

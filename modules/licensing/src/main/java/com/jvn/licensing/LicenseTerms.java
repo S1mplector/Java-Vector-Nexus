@@ -19,10 +19,12 @@ public record LicenseTerms(String license, String terms) {
     version(terms);
   }
 
+  /** Returns the license and terms that are included in this build. */
   public static LicenseTerms bundled() throws IOException {
     return new LicenseTerms(resource("LICENSE.md"), resource("TERMS.md"));
   }
 
+  /** Returns the version of this build. */
   public static String applicationVersion() throws IOException {
     var properties = new java.util.Properties();
     try (var input = LicenseTerms.class.getResourceAsStream("build.properties")) {
@@ -52,14 +54,20 @@ public record LicenseTerms(String license, String terms) {
     return match.group(1);
   }
 
+  /** Returns the number in the license's version line. */
   public String licenseVersion() { return version(license); }
+  /** Returns the number in the terms' version line. */
   public String termsVersion() { return version(terms); }
+  /** Returns the SHA-256 of the license text. */
   public String licenseHash() { return sha256(license.getBytes(StandardCharsets.UTF_8)); }
+  /** Returns the SHA-256 of the terms. */
   public String termsHash() { return sha256(terms.getBytes(StandardCharsets.UTF_8)); }
+  /** Returns a SHA-256 that identifies license and terms together. Receipts are compared by it. */
   public String bundleHash() {
     return sha256(("JVN-LEGAL-1\n" + licenseHash() + "\n" + termsHash()).getBytes(StandardCharsets.UTF_8));
   }
 
+  /** Returns a SHA-256 in lowercase hexadecimal. */
   public static String sha256(byte[] bytes) {
     try {
       return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));

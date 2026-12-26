@@ -20,12 +20,11 @@ import com.jvn.render.RenderSurface;
  * In a real Android project, this would extend {@code android.app.Activity}; for now,
  * it's a POJO that can be instantiated by an Activity wrapper.</p>
  *
- * <p>Asset loading strategy:
+ * <p>Asset loading strategy:</p>
  * <ol>
  *   <li>Primary: PackFileAssetManager (assets.pack bundled in APK)
  *   <li>Fallback: ClasspathAssetManager (default assets)
  * </ol>
- * </p>
  */
 @SuppressWarnings("NullAway")
 public class AndroidLauncher {

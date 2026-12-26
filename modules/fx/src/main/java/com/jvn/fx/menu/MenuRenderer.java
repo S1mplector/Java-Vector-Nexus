@@ -66,6 +66,7 @@ import javafx.scene.text.FontWeight;
 public class MenuRenderer {
   private RenderedBoundsListener boundsListener;
 
+  /** Sets who is told where each element was drawn, or {@code null} for nobody. */
   public void setRenderedBoundsListener(RenderedBoundsListener listener) {
     boundsListener = listener;
   }
@@ -127,7 +128,9 @@ public class MenuRenderer {
     public boolean handled() { return type != null && type != LoadControlType.NONE; }
   }
 
+  /** Creates a renderer with the default theme. */
   public MenuRenderer(GraphicsContext gc) { this.gc = gc; this.theme = MenuTheme.defaults(); }
+  /** Creates a renderer with a theme. {@code null} means the default one. */
   public MenuRenderer(GraphicsContext gc, MenuTheme theme) { this.gc = gc; this.theme = (theme == null ? MenuTheme.defaults() : theme); }
   /** Changes the theme. {@code null} means the default one. */
   public void setTheme(MenuTheme t) {
@@ -137,6 +140,7 @@ public class MenuRenderer {
     textMetrics.clear();
     dock.clear();
   }
+  /** Returns the current theme, never {@code null}. */
   public MenuTheme getTheme() { return theme; }
   /** Sets the folder from which images and fonts are loaded, or {@code null} for the game's assets. */
   public void setProjectRoot(File root) {

@@ -58,6 +58,12 @@ public class IosRenderer implements Blitter2D {
     }
   }
 
+  /**
+   * Creates a renderer.
+   *
+   * @param surface surface to draw on, which must be an {@link IosRenderSurface}
+   * @param assetManager assets from which images are loaded
+   */
   public IosRenderer(RenderSurface surface, AssetManager assetManager) {
     this.surface = surface;
     this.imageCache = new IosImageCache(assetManager);

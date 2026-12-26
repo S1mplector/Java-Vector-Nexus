@@ -130,6 +130,7 @@ public class FxBlitter2D implements Blitter2D {
   private final Map<String, MediaView> videoViews = new LinkedHashMap<>();
   private final Map<String, WritableImage> videoFrames = new LinkedHashMap<>();
 
+  /** Creates a blitter that draws onto a canvas. */
   public FxBlitter2D(GraphicsContext gc) {
     this.gc = gc;
   }

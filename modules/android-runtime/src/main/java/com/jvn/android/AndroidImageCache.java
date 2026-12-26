@@ -19,6 +19,7 @@ public class AndroidImageCache {
   private final AssetManager assetManager;
   private final Map<String, Object> cache = new HashMap<>();
 
+  /** Creates an empty cache that loads images from the given assets. */
   public AndroidImageCache(AssetManager assetManager) {
     this.assetManager = assetManager;
   }

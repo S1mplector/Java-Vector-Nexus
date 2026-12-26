@@ -13,10 +13,16 @@ public final class EngineBranding {
   private static final String VERSION = loadVersion();
   private EngineBranding() {}
 
+  /** Returns the version of the engine. */
   public static String version() { return VERSION; }
+  /** Returns the engine credit as text, for screen readers. */
   public static String accessibleCredit() { return "Made with JVN (" + VERSION + ")"; }
   /** Drawing the logo takes about half a second the first time, so avoid that on the user interface thread. */
   public static BufferedImage logo() { return Logo.IMAGE; }
+  /**
+   * Draws the logo for the settings: the project's own {@code assets/branding/jvn.svg} or, if that is missing,
+   * unreadable or too faint, the engine's logo.
+   */
   public static BufferedImage settingsLogo() {
     String root = System.getProperty("jvn.assets.root", "");
     Path file = root.isBlank() ? null : Path.of(root).resolve(SETTINGS_MARK);
@@ -39,6 +45,7 @@ public final class EngineBranding {
     return logo();
   }
 
+  /** Returns the contents of the engine's logo as an SVG file. */
   public static byte[] svg() {
     try (var input = EngineBranding.class.getResourceAsStream("jvn_logo.svg")) {
       if (input == null) throw new IllegalStateException("Official JVN SVG is missing");

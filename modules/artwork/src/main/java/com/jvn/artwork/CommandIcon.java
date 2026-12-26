@@ -21,6 +21,7 @@ import javax.swing.Icon;
 
 /** Resolution-independent Aero artwork for shared Editor and Engine Hub commands, controls, and status. */
 public final class CommandIcon implements Icon {
+  /** The pictures that can be drawn. */
   public enum Kind {
     EDITOR, LAUNCHER, BUILD, SHORTCUT, UPDATE, TESTS, OPTIONS, MORE, CANCEL, QUIT,
     DEVELOPER, DEVELOPER_ACTIVE, SAFE, SAFE_ACTIVE, DIAGNOSTICS, ABOUT, DOCUMENTATION,
@@ -56,10 +57,20 @@ public final class CommandIcon implements Icon {
     this.size = Math.max(1, size);
   }
 
+  /**
+   * Returns an icon.
+   *
+   * @param size width and height, at least 1
+   */
   public static CommandIcon of(Kind kind, int size) {
     return new CommandIcon(kind, size);
   }
 
+  /**
+   * Draws an icon into a new transparent image.
+   *
+   * @param size width and height of the image, at least 1
+   */
   public static BufferedImage image(Kind kind, int size) {
     BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
     Graphics2D g = image.createGraphics();
@@ -71,6 +82,12 @@ public final class CommandIcon implements Icon {
     return image;
   }
 
+  /**
+   * Returns the icon of a check box or radio button. It follows whether the button that it is drawn on is
+   * selected.
+   *
+   * @param radio whether it is for a radio button
+   */
   public static Icon selection(boolean radio, int size) {
     CommandIcon off = of(radio ? Kind.RADIO : Kind.BOX, size);
     CommandIcon on = of(radio ? Kind.RADIO_CHECKED : Kind.BOX_CHECKED, size);
@@ -103,6 +120,11 @@ public final class CommandIcon implements Icon {
     }
   }
 
+  /**
+   * Draws one step of the progress animation.
+   *
+   * @param phase number of the step; the animation repeats after 12
+   */
   public static void paintSpinner(Graphics2D source, int x, int y, int size, int phase) {
     Graphics2D g = (Graphics2D) source.create();
     try {

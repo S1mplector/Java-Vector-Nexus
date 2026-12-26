@@ -7,11 +7,20 @@ import java.nio.file.Path;
 /** Explicit acceptance utilities. No command infers consent from launching JVN. */
 public final class LicenseCli {
   private LicenseCli() {}
+  /** Runs a command on the user's own store and exits with its code if it fails. */
   public static void main(String[] args) {
     int code = run(args, AcceptanceStore.local(), System.out, System.err);
     if (code != 0) System.exit(code);
   }
 
+  /**
+   * Runs a command. Without arguments, it shows the status.
+   *
+   * @param store where receipts are looked up and saved
+   * @param out receives results
+   * @param err receives errors and the usage text
+   * @return exit code: 0 for success, 2 for an error or wrong arguments
+   */
   public static int run(String[] args, AcceptanceStore store, PrintStream out, PrintStream err) {
     try {
       String command = args.length == 0 ? "status" : args[0];

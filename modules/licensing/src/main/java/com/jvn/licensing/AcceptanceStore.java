@@ -19,8 +19,24 @@ import java.util.zip.ZipOutputStream;
 
 /** Local evidence only. A valid signature does not authenticate a person or a timestamp. */
 public final class AcceptanceStore {
+  /**
+   * Whether the terms were accepted. {@code OUTDATED} means that only earlier terms were, and {@code INVALID}
+   * that records can't be read or verified.
+   */
   public enum State { NOT_ACCEPTED, CURRENT, OUTDATED, INVALID }
+  /**
+   * The result of looking for an acceptance.
+   *
+   * @param detail explanation for the user
+   * @param receipt folder of the receipt, or {@code null} if none applies
+   */
   public record Status(State state, String detail, Path receipt) {}
+  /**
+   * The result of checking a receipt.
+   *
+   * @param detail explanation for the user
+   * @param keyFingerprint SHA-256 of the key that signed the receipt, or an empty text if it is invalid
+   */
   public record Verification(boolean valid, String detail, String keyFingerprint) {}
   private static final Set<String> FIELDS = Set.of("schema", "id", "acceptedAt", "name", "organization",
       "appVersion", "interface", "consent", "licenseVersion", "termsVersion", "licenseSha256",
@@ -29,18 +45,34 @@ public final class AcceptanceStore {
   private final Path root;
   private final Clock clock;
 
+  /** Creates a store in a folder, which needn't exist yet. */
   public AcceptanceStore(Path root) { this(root, Clock.systemUTC()); }
+  /**
+   * Creates a store in a folder, which needn't exist yet.
+   *
+   * @param clock source of the time written to receipts
+   */
   public AcceptanceStore(Path root, Clock clock) {
     this.root = Objects.requireNonNull(root).toAbsolutePath().normalize();
     this.clock = Objects.requireNonNull(clock);
   }
+  /**
+   * Returns the user's own store: the folder in the system property {@code jvn.legalDir} or, if that isn't set,
+   * {@code .jvn/legal} in the home folder.
+   */
   public static AcceptanceStore local() {
     String override = System.getProperty("jvn.legalDir", "").trim();
     return new AcceptanceStore(override.isEmpty()
         ? Path.of(System.getProperty("user.home"), ".jvn", "legal") : Path.of(override));
   }
+  /** Returns the absolute path of the store's folder. */
   public Path root() { return root; }
 
+  /**
+   * Checks that these terms were accepted.
+   *
+   * @throws IOException if there is no valid receipt for them
+   */
   public void requireCurrent(LicenseTerms terms) throws IOException {
     Status status = status(terms);
     if (status.state() != State.CURRENT) throw new IOException(

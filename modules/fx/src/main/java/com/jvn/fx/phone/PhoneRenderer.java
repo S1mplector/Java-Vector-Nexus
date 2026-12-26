@@ -105,6 +105,7 @@ public final class PhoneRenderer extends StackPane {
   private File projectRoot;
   private boolean embeddedPreview;
 
+  /** Creates the control. It stays hidden until a phone is set with {@link #setSceneModel}. */
   public PhoneRenderer() {
     getStyleClass().add("phone-overlay");
     setVisible(false);
@@ -302,6 +303,7 @@ public final class PhoneRenderer extends StackPane {
     alphaBoundsCache.clear();
   }
 
+  /** Returns the phone that is shown, or {@code null} for none. */
   public PhoneScene getSceneModel() {
     return sceneModel;
   }
@@ -336,6 +338,7 @@ public final class PhoneRenderer extends StackPane {
     updateEmbeddedLayout();
   }
 
+  /** Returns whether the phone is part of an editor panel instead of lying over the game. */
   public boolean isEmbeddedPreview() {
     return embeddedPreview;
   }

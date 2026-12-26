@@ -26,18 +26,22 @@ public final class WebRuntimeSession implements AutoCloseable {
     this.gameLoop = gameLoop;
   }
 
+  /** Returns the engine of the game. */
   public Engine engine() {
     return engine;
   }
 
+  /** Returns the canvas that the game draws on. */
   public WebCanvasRenderSurface surface() {
     return surface;
   }
 
+  /** Returns the renderer for the canvas. */
   public WebRenderer renderer() {
     return renderer;
   }
 
+  /** Returns the loop that updates and draws the game. */
   public WebGameLoop gameLoop() {
     return gameLoop;
   }
@@ -48,6 +52,7 @@ public final class WebRuntimeSession implements AutoCloseable {
     gameLoop.setFrameRenderer(frameRenderer);
   }
 
+  /** Returns whether the game loop runs. It is always {@code false} after {@link #close()}. */
   public boolean isRunning() {
     return !closed && gameLoop.isRunning();
   }

@@ -19,6 +19,13 @@ public final class SvgRasterizer {
 
   private SvgRasterizer() {}
 
+  /**
+   * Draws an SVG image. Its external files aren't loaded.
+   *
+   * @param input SVG document of at most 256 KiB; it stays open
+   * @param width width in pixels, 1 through 1024; the height is limited to the same number
+   * @throws IOException if the document is invalid or a limit is exceeded
+   */
   public static BufferedImage render(InputStream input, int width) throws IOException {
     byte[] bytes = input.readNBytes(MAX_SVG_BYTES + 1);
     if (bytes.length > MAX_SVG_BYTES) throw new IOException("SVG is too large");
