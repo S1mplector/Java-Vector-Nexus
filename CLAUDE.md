@@ -81,6 +81,7 @@ delegates to the classes below.
 | Recording to GIF or PNG | `PuppeteerRecordDialog` (dialog), `PuppeteerPreviewRecorder` (capture) |
 | Verification findings, confirmation before registering or generating code | `PuppeteerExportReviewDialogs` (dialogs), `PuppeteerVerification` (checks) |
 | Error messages | `PuppeteerErrorType`, `PuppeteerErrorDialog` |
+| Snapping of floating toolbars | `FloatingDockerSnapping` (geometry), `FloatingDockerSnapLinks` (which move together) |
 | Drafts / rigs on disk | `PuppeteerDraftStore` / `PuppeteerRigStore` |
 | Window wiring and everything else | `PuppeteerWindow` |
 
@@ -92,7 +93,7 @@ delegates to the classes below.
 Don't read these whole. Search for the method or field, then read around it, and search for its other
 uses before changing shared state.
 
-- `PuppeteerWindow` (about 11,300 lines)
+- `PuppeteerWindow` (about 11,000 lines)
 - `EditorApp`, `ImageTintToolView`, `JvnHub` (over 8,000 each)
 - `LayeredImageVisualizerView`, `AnimationPreview` (over 4,000 each)
 - the root `build.gradle.kts` (over 3,000)
@@ -160,6 +161,8 @@ replacing one.
   export of its metadata, and a difference replaces keyframes. Let it also compare with the old form, as `joinAxes` does.
 - **Before moving code out of `PuppeteerWindow`,** write tests that go through the window and pass them on the
   old code. `PuppeteerCueDialogsFxTest` shows how to drive its dialogs through `overlayDialog`.
+- **Tests that edit a project in a `PuppeteerWindow` must close it with `PuppeteerWindows.closeWithoutSaving`.** After an
+  edit, a plain `close()` leaves the draft thread running, which keeps the window in memory.
 - **Listeners on static JavaFX properties must be weak.** The property outlives every window, so a plain listener keeps its
   closed window in memory. Use `WeakChangeListener` with the listener in a field, as in `CompositionGuideOverlay`.
 - **Menu scene getters run on every frame,** because `MenuRenderer` calls them while drawing. Read files in `refresh()`, not in
