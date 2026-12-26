@@ -331,12 +331,18 @@ public class SaveMenuScene implements Scene {
   public int getEntriesCount() { return saves.size() + 1; } // +1 for "New Save..."
 
   /**
-   * Returns a name for a new save made from the current date and time. Two calls in the same second give the
-   * same name.
+   * Returns a name for a new save made from the current date and time. A number is added when a save already
+   * has that name.
    */
   public String generateSaveName() {
     java.time.format.DateTimeFormatter fmt = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH.mm.ss");
-    return "Save " + java.time.LocalDateTime.now().format(fmt);
+    String name = "Save " + java.time.LocalDateTime.now().format(fmt);
+    List<String> taken = saveManager.listSaves();
+    String unique = name;
+    for (int number = 2; taken.contains(saveManager.sanitizeSaveName(unique)); number++) {
+      unique = name + " " + number;
+    }
+    return unique;
   }
 
   /**

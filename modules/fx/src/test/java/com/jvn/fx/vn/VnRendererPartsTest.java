@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.jvn.core.diagnostics.DrawCallStats;
+import com.jvn.core.vn.DialogueLine;
 import com.jvn.core.vn.VnAudioVisualizerConfig;
 import com.jvn.core.vn.VnErrorOverlay;
 import com.jvn.core.vn.VnParticleCommand;
@@ -90,5 +91,14 @@ class VnRendererPartsTest {
   private static VnOverlayScreenSpec screen(String id, double x, boolean modal) {
     return new VnOverlayScreenSpec(id, id, "", x, 0, 0.5, 1, modal, false, false, false, 0, null, null, null,
         List.of(new VnOverlayButtonSpec("ok", id, "OK", "noop", "", true, 0, 0, 0.8, 0.5, null)));
+  }
+
+  @Test
+  void formattingTagsAreNotReadAloud() throws Exception {
+    FxToolkit.runFx(() -> {
+      VnRenderer renderer = new VnRenderer(new Canvas(64, 36).getGraphicsContext2D());
+      DialogueLine line = DialogueLine.builder().speakerName("Ada").text("{color=#FF0000}Stop{/color}!{w=0.5} Now.").build();
+      assertEquals("Ada. Stop! Now.", renderer.spokenText(line));
+    });
   }
 }

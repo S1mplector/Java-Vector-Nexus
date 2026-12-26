@@ -83,6 +83,9 @@ public final class PuppeteerDraftStore {
     /** Delete the draft file for the given timeline (called after a successful Save & Register). */
     public void deleteDraft(String timelineName) {
         if (projectRoot == null || timelineName == null || timelineName.isBlank()) return;
+        // A save that is still waiting would bring the draft back.
+        pending.updateAndGet(save ->
+            save != null && save.timelineName.equals(timelineName.trim()) ? null : save);
         try {
             Path file = draftPath(timelineName);
             Files.deleteIfExists(file);

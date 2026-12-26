@@ -2,6 +2,7 @@ package com.jvn.editor.ui.actioneditor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.jvn.core.vn.VnEyeFocusProfileStore;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
@@ -20,5 +21,14 @@ class PuppeteerUnreadableStoreTest {
     PuppeteerRigStore.save(project.toFile(), animation);
     assertEquals("rig.version=999\n",
         Files.readString(file.resolveSibling(file.getFileName() + ".corrupt")));
+  }
+
+  @Test
+  void closingAfterAnUnreadableEyeFocusFileKeepsACopy() throws Exception {
+    Path file = Files.createDirectories(project.resolve("config/puppeteer")).resolve("eye-focus.properties");
+    String saved = "profile.count=1\nprofile.0.character=lily\nprofile.0.sourceAnchor=\\user\n";
+    Files.writeString(file, saved);
+    VnEyeFocusProfileStore.save(project.toFile(), VnEyeFocusProfileStore.load(project.toFile()));
+    assertEquals(saved, Files.readString(file.resolveSibling(file.getFileName() + ".corrupt")));
   }
 }

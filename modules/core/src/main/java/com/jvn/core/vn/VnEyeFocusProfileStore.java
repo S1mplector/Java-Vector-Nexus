@@ -36,11 +36,12 @@ public final class VnEyeFocusProfileStore {
     if (projectRoot == null) return List.of();
     Path file = projectRoot.toPath().resolve(CONFIG_PATH);
     if (!Files.isRegularFile(file)) return List.of();
-    Properties props = new Properties();
-    try (InputStream in = Files.newInputStream(file)) {
-      props.load(in);
-      return parse(props);
-    } catch (IOException ex) {
+    try {
+      return parse(PropertiesFiles.load(file));
+    } catch (IOException e) {
+      log.warn("Could not read eye focus profiles: {}", e.toString());
+      // Closing Puppeteer saves over this file.
+      PropertiesFiles.keepUnreadableCopy(file);
       return List.of();
     }
   }
@@ -174,7 +175,8 @@ public final class VnEyeFocusProfileStore {
     try (InputStream in = assets.open(type, path)) {
       props.load(in);
       return props;
-    } catch (IOException ex) {
+    } catch (IOException | IllegalArgumentException e) {
+      log.warn("Could not read eye focus profiles: {}", e.toString());
       return null;
     }
   }
