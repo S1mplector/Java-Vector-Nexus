@@ -47,6 +47,15 @@ public class PauseMenuScene implements Scene {
     this(engine, vnScene, saveManager, defaultScriptName, audio, null);
   }
 
+  /**
+   * Creates the menu.
+   *
+   * @param vnScene the paused story; without one, saving isn't possible
+   * @param saveManager where saves are; {@code null} means the default folder
+   * @param defaultScriptName script that a new game starts with; a default is found if it is blank
+   * @param audio may be {@code null}
+   * @param profile the game's menus; {@code null} loads them from the assets
+   */
   public PauseMenuScene(Engine engine, VnScene vnScene, VnSaveManager saveManager,
                         String defaultScriptName, AudioFacade audio, MenuProfile profile) {
     this.engine = engine;
@@ -80,11 +89,13 @@ public class PauseMenuScene implements Scene {
   public int getItemCount() { return menuScreen.items().size(); }
   public int getSelected() { return selected; }
 
+  /** Returns whether an item can be selected; {@code false} for an invalid index. */
   public boolean isItemEnabled(int idx) {
     MenuItemSpec item = getItem(idx);
     return item != null && item.enabled();
   }
 
+  /** Returns an item, or {@code null} for an invalid index. */
   public MenuItemSpec getItem(int idx) {
     if (idx < 0 || idx >= getItemCount()) return null;
     return menuScreen.items().get(idx);
@@ -100,18 +111,22 @@ public class PauseMenuScene implements Scene {
     return menuProfile.style(styleId);
   }
 
+  /** Returns the title in the player's language, or {@code null} if there is none. */
   public String getDisplayTitle() {
     return resolveDisplayText(menuScreen.titleText());
   }
 
+  /** Returns the subtitle in the player's language, or {@code null} if there is none. */
   public String getDisplaySubtitle() {
     return resolveDisplayText(menuScreen.subtitleText());
   }
 
+  /** Returns the key hints in the player's language, or {@code null} if there are none. */
   public String getDisplayHints() {
     return resolveDisplayText(menuScreen.hintsText());
   }
 
+  /** Returns the labels of all items in the player's language. */
   public String[] getDisplayItems() {
     List<MenuItemSpec> items = menuScreen.items();
     String[] labels = new String[items.size()];
@@ -121,6 +136,7 @@ public class PauseMenuScene implements Scene {
     return labels;
   }
 
+  /** Moves the selection by a number of enabled items, skipping disabled ones. */
   public void moveSelection(int delta) {
     int count = getItemCount();
     if (count <= 0 || delta == 0) return;
@@ -133,6 +149,7 @@ public class PauseMenuScene implements Scene {
     selected = next;
   }
 
+  /** Selects an item or, if it is disabled, another enabled one. The index is limited to the list. */
   public void setSelected(int idx) {
     int count = getItemCount();
     if (count <= 0) { selected = 0; return; }
@@ -141,6 +158,10 @@ public class PauseMenuScene implements Scene {
     selected = firstSelectableIndex(clamped);
   }
 
+  /**
+   * Runs the selected item's action, giving the game's own menu action handler the first chance for custom
+   * ones. Does nothing if the item is disabled.
+   */
   public void activateSelected() {
     MenuItemSpec item = getItem(selected);
     if (item == null || !item.enabled()) return;

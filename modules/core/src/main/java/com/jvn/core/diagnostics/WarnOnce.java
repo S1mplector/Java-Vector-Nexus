@@ -18,6 +18,10 @@ public final class WarnOnce {
 
   private WarnOnce() {}
 
+  /**
+   * Logs a message unless the same text was logged before. After a fixed number of different messages, new
+   * ones are dropped.
+   */
   public static void warn(String message) {
     if (REPORTED.size() < MAX_WARNINGS && REPORTED.add(message)) log.warn(message);
   }

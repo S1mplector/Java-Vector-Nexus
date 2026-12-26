@@ -15,6 +15,7 @@ import com.jvn.core.vn.script.VnParseException;
  */
 public class VnErrorOverlay {
 
+  /** Where an error comes from. */
   public enum ErrorType {
     PARSE_ERROR,
     DSL_PARSE_ERROR,
@@ -39,6 +40,15 @@ public class VnErrorOverlay {
     this(type, title, message, sourceName, lineNumber, null, null, stackTrace);
   }
 
+  /**
+   * Creates an error with the current time.
+   *
+   * @param sourceName script in which it happened, or {@code null}
+   * @param lineNumber line number from 1, or -1 if unknown
+   * @param likelyCause hint for the author, or {@code null}
+   * @param rawLine text of the line, or {@code null}
+   * @param stackTrace technical details, or {@code null}
+   */
   public VnErrorOverlay(ErrorType type, String title, String message,
                         String sourceName, int lineNumber,
                         String likelyCause, String rawLine, String stackTrace) {
@@ -90,6 +100,13 @@ public class VnErrorOverlay {
         source, line, likelyCause, rawLine, stackTrace);
   }
 
+  /**
+   * Returns a syntax error in one of the engine's languages, with a hint at its cause.
+   *
+   * @param dslName name of the language, as shown to the author
+   * @param column column from 1; 0 or less if unknown
+   * @param cause the exception, for its stack trace; may be {@code null}
+   */
   public static VnErrorOverlay dslParseError(String dslName, String source, int line, int column,
                                              String message, String rawLine, Throwable cause) {
     String name = normalizeDslName(dslName);
@@ -108,6 +125,7 @@ public class VnErrorOverlay {
         formatStackTrace(cause));
   }
 
+  /** Returns an error that happened while a script in one of the engine's languages was running. */
   public static VnErrorOverlay dslRuntimeError(String dslName, String source, int line,
                                                String message, Throwable cause) {
     String name = normalizeDslName(dslName);
@@ -122,6 +140,12 @@ public class VnErrorOverlay {
         formatStackTrace(cause));
   }
 
+  /**
+   * Returns a JES syntax error. Its position is taken from the exception.
+   *
+   * @param sourceName name of the script
+   * @param source text of the script, to quote the line
+   */
   public static VnErrorOverlay jesParseError(String sourceName, String source, Throwable cause) {
     int line = readIntMethod(cause, "getLine", -1);
     int column = readIntMethod(cause, "getCol", -1);
@@ -135,6 +159,7 @@ public class VnErrorOverlay {
         cause);
   }
 
+  /** Like {@link #jesParseError}, for a timeline exported from Puppeteer. */
   public static VnErrorOverlay puppeteerJesParseError(String sourceName, String source, Throwable cause) {
     int line = readIntMethod(cause, "getLine", -1);
     int column = readIntMethod(cause, "getCol", -1);
@@ -148,6 +173,7 @@ public class VnErrorOverlay {
         cause);
   }
 
+  /** Returns an error about a timeline that moves something that isn't on stage. */
   public static VnErrorOverlay puppeteerTimelineTargetError(String sourceName, int line,
                                                             String message, String likelyCause,
                                                             String rawTimeline) {
@@ -162,6 +188,7 @@ public class VnErrorOverlay {
         null);
   }
 
+  /** Returns an error about a timeline that wasn't played because of its problems. */
   public static VnErrorOverlay puppeteerTimelineDiagnosticsError(String sourceName, int line,
                                                                  String message, String likelyCause,
                                                                  String rawTimeline) {
@@ -176,6 +203,11 @@ public class VnErrorOverlay {
         null);
   }
 
+  /**
+   * Returns the error to show when a script can't be loaded. Syntax errors keep their positions.
+   *
+   * @param fallbackSource script name to use if the exception doesn't tell it
+   */
   public static VnErrorOverlay fromScriptLoadFailure(String fallbackSource, Exception cause) {
     if (cause instanceof MultipleParseErrorsException multi) {
       return fromMultipleParseErrors(fallbackSource, multi);

@@ -142,6 +142,7 @@ public final class HotReloadServer implements AutoCloseable {
     try { socket.close(); } catch (IOException ignored) { /* Best-effort shutdown. */ }
   }
 
+  /** Ends the server and closes all connections. Further calls do nothing. */
   public void stop() {
     synchronized (clients) {
       if (stopped) return;

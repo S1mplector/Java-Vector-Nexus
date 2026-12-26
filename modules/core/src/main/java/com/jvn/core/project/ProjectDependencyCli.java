@@ -12,6 +12,7 @@ public final class ProjectDependencyCli {
   private ProjectDependencyCli() {
   }
 
+  /** Runs the check and ends the process with a nonzero exit code if it fails. */
   public static void main(String[] args) {
     int exit = run(args);
     if (exit != 0) System.exit(exit);

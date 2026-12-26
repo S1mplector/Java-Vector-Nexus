@@ -7,6 +7,13 @@ import java.util.Map;
 public record CharacterImageEffect(String id, Map<String, Double> parameters) {
   public static final CharacterImageEffect NONE = new CharacterImageEffect("", Map.of());
   public CharacterImageEffect { parameters = Map.copyOf(parameters); }
+  /**
+   * Reads a character's effect from the variables {@code character.<id>.imageEffect} and {@code
+   * character.<id>.imageEffect.<parameter>}. The value {@code default} counts as not set.
+   *
+   * @return the effect, or {@link #NONE} when it is missing, {@code none} or {@code off}
+   * @throws IllegalArgumentException if a parameter isn't a finite number
+   */
   public static CharacterImageEffect from(Map<String, Object> variables, String characterId) {
     String key = "character." + characterId + ".imageEffect";
     String id = String.valueOf(variables.getOrDefault(key, "")).trim();

@@ -34,6 +34,7 @@ public final class CrashReport {
 
   public static Builder builder() { return new Builder(); }
 
+  /** Collects the details of a crash. The time, Java version and operating system are filled in already. */
   public static final class Builder {
     private String timestamp = Instant.now().toString();
     private String jvmVersion = System.getProperty("java.version", "unknown");

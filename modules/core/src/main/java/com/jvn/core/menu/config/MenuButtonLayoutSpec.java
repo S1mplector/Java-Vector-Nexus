@@ -13,7 +13,7 @@ import java.util.Map;
  * within the menu viewport. A button layout file carries context about which
  * menu it targets, an optional resolution hint, and a menu-type tag.
  *
- * <h3>DSL property format</h3>
+ * <h2>DSL property format</h2>
  * <pre>
  * # Button layout header
  * menuId=main

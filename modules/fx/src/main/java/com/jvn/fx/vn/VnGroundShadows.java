@@ -12,6 +12,11 @@ import java.util.List;
 public final class VnGroundShadows {
   private VnGroundShadows() {}
 
+  /**
+   * Projects a silhouette onto the floor.
+   *
+   * @return the outline of the shadow as fractions of the stage size; empty if there is none
+   */
   public static List<Point> project(Light light, Occluder sprite) { return project(light, sprite, 0); }
 
   private static List<Point> project(Light light, Occluder sprite, double depthOffset) {
@@ -131,6 +136,10 @@ public final class VnGroundShadows {
     Vec cross(Vec other) { return new Vec(y * other.z - z * other.y, z * other.x - x * other.z, x * other.y - y * other.x); }
   }
 
+  /**
+   * Returns how dark the floor shadows of all lights are at each pixel. See {@link #mask(VnStagePreset, int,
+   * int, Light)}.
+   */
   public static byte[] mask(VnStagePreset preset, int width, int height) {
     return mask(preset, width, height, null);
   }

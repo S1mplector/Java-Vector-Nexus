@@ -41,6 +41,11 @@ public class VnPersistentStore {
     this(VnStoragePaths.persistentData());
   }
 
+  /**
+   * Loads the values from a file.
+   *
+   * @param file where the values are stored, or {@code null} to keep them in memory only
+   */
   public VnPersistentStore(Path file) {
     this.file = file;
     load();
@@ -50,10 +55,12 @@ public class VnPersistentStore {
     return file;
   }
 
+  /** Returns an unmodifiable copy of all values. */
   public Map<String, Object> snapshot() {
     return Collections.unmodifiableMap(new LinkedHashMap<>(values));
   }
 
+  /** Returns a value, or {@code null} if it isn't set. */
   public Object get(String key) {
     if (key == null || key.isBlank()) return null;
     return values.get(key.trim());
@@ -64,24 +71,35 @@ public class VnPersistentStore {
     return values.containsKey(key.trim());
   }
 
+  /**
+   * Sets a value and saves the file. Anything but booleans and numbers is stored as text, and text that reads
+   * as a boolean or number is converted to one. Does nothing if the key is blank.
+   */
   public void put(String key, Object value) {
     if (key == null || key.isBlank()) return;
     values.put(key.trim(), sanitizeValue(value));
     save();
   }
 
+  /** Removes a value and saves the file. */
   public void remove(String key) {
     if (key == null || key.isBlank()) return;
     values.remove(key.trim());
     save();
   }
 
+  /** Removes all values and saves the file, even if it couldn't be read before. */
   public void clear() {
     needsRecovery = false;
     values.clear();
     save();
   }
 
+  /**
+   * Adds to a number and saves the file. A value that is missing or isn't a number counts as 0.
+   *
+   * @return the new value, or 0 if the key is blank
+   */
   public double add(String key, double delta) {
     String normalized = key == null ? "" : key.trim();
     if (normalized.isEmpty()) return 0.0;
@@ -99,6 +117,10 @@ public class VnPersistentStore {
     return next;
   }
 
+  /**
+   * Replaces all values with those in the file. If the file is damaged, those that can still be read are
+   * used.
+   */
   public void load() {
     values.clear();
     needsRecovery = false;
@@ -171,6 +193,7 @@ public class VnPersistentStore {
     }
   }
 
+  /** Saves all values. Does nothing if there is no file. A failure is only logged. */
   public void save() {
     if (file == null) return;
     if (needsRecovery && !recover()) {

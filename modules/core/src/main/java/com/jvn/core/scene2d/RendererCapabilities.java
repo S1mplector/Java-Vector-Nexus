@@ -27,6 +27,7 @@ public final class RendererCapabilities {
             : EnumSet.copyOf(supportedBlendModes));
   }
 
+  /** Returns the capabilities of a renderer without optional features. It only supports normal blending. */
   public static RendererCapabilities baseline(String rendererName) {
     return new RendererCapabilities(
         rendererName,
@@ -34,12 +35,14 @@ public final class RendererCapabilities {
         EnumSet.of(RenderBlendMode.NORMAL));
   }
 
+  /** Returns the capabilities of a renderer with these features and normal blending only. */
   public static RendererCapabilities of(String rendererName, RenderFeature... features) {
     EnumSet<RenderFeature> supported = EnumSet.noneOf(RenderFeature.class);
     if (features != null) Collections.addAll(supported, features);
     return new RendererCapabilities(rendererName, supported, EnumSet.of(RenderBlendMode.NORMAL));
   }
 
+  /** Returns a copy that supports these blend modes and normal blending. They replace the previous modes. */
   public RendererCapabilities withBlendModes(RenderBlendMode... modes) {
     EnumSet<RenderFeature> features = supportedFeatures.isEmpty()
         ? EnumSet.noneOf(RenderFeature.class)
@@ -64,6 +67,11 @@ public final class RendererCapabilities {
     return supportedBlendModes.contains(Objects.requireNonNull(mode, "mode"));
   }
 
+  /**
+   * Checks that a blend mode is supported.
+   *
+   * @throws UnsupportedOperationException if it isn't
+   */
   public void requireBlendMode(RenderBlendMode mode) {
     if (!supportsBlendMode(mode)) {
       throw new UnsupportedOperationException(
@@ -83,6 +91,11 @@ public final class RendererCapabilities {
     return true;
   }
 
+  /**
+   * Checks that a feature is supported.
+   *
+   * @throws UnsupportedOperationException if it isn't
+   */
   public void require(RenderFeature feature) {
     if (!supports(feature)) {
       throw new UnsupportedOperationException(
@@ -90,6 +103,11 @@ public final class RendererCapabilities {
     }
   }
 
+  /**
+   * Checks that all these features are supported.
+   *
+   * @throws UnsupportedOperationException if one isn't
+   */
   public void requireAll(RenderFeature... features) {
     if (features == null) return;
     for (RenderFeature feature : features) require(feature);

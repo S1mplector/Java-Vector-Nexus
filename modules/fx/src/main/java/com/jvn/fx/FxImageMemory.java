@@ -8,6 +8,7 @@ public final class FxImageMemory {
 
   private FxImageMemory() {}
 
+  /** Returns roughly how much memory an image takes, at least 1. {@code null} counts as 1. */
   public static long estimatedBytes(Image image) {
     if (image == null) return 1L;
     long width = finiteDimension(image.getWidth());

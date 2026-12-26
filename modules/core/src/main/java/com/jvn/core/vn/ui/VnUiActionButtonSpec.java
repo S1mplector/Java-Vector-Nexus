@@ -44,6 +44,7 @@ public record VnUiActionButtonSpec(
     this(id, label, action, target, enabled, assetPath, hoverAssetPath, disabledAssetPath, boundsPoints, x, y, width, height, "textbox");
   }
 
+  /** Trims the texts, fills in defaults and limits the button to its coordinate space. */
   public VnUiActionButtonSpec {
     id = TextValues.trimOr(id, "button");
     label = TextValues.trimOr(label, id);
@@ -62,6 +63,7 @@ public record VnUiActionButtonSpec(
     if (y + height > 1.0) height = Math.max(0.01, 1.0 - y);
   }
 
+  /** Returns a button with this id that does nothing. */
   public static VnUiActionButtonSpec defaults(String id) {
     String safe = TextValues.trimOr(id, "button");
     return new VnUiActionButtonSpec(
@@ -82,10 +84,15 @@ public record VnUiActionButtonSpec(
     );
   }
 
+  /** Returns whether the position refers to the whole viewport instead of the text box. */
   public boolean viewportSpace() {
     return "viewport".equalsIgnoreCase(coordinateSpace);
   }
 
+  /**
+   * Returns {@code viewport} for {@code viewport}, {@code screen} and {@code global}, and {@code textbox} for
+   * anything else.
+   */
   public static String normalizeCoordinateSpace(String value) {
     String normalized = TextValues.trimOr(value, "textbox");
     if (normalized == null) return "textbox";

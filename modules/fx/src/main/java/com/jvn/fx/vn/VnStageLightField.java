@@ -33,6 +33,13 @@ public final class VnStageLightField {
   private final List<double[]> polygon;
   private final double[] curve = new double[CURVE_STEPS + 1];
 
+  /**
+   * Converts a light to pixels.
+   *
+   * @param width width of the stage
+   * @param height height of the stage
+   * @param scale factor from stage to raster size
+   */
   public static VnStageLightField forLight(Light light, double width, double height, double scale) {
     double w = width * scale;
     double h = height * scale;
@@ -120,10 +127,12 @@ public final class VnStageLightField {
     }
   }
 
+  /** Returns whether a rectangle in raster pixels may be lit. It only compares bounds. */
   public boolean intersects(double x, double y, double w, double h) {
     return x <= right && x + w >= left && y <= bottom && y + h >= top;
   }
 
+  /** Returns the strength of the light at a raster pixel, 0 through 1, without shadows and intensity. */
   public double weight(double x, double y) {
     if (x < left || x > right || y < top || y > bottom) return 0;
     return switch (type) {
@@ -136,6 +145,7 @@ public final class VnStageLightField {
     };
   }
 
+  /** Returns how much of the light reaches a raster pixel past the shadows, 0 through 1. */
   public double transmission(List<VnStageShadow> shadows, double x, double y, ShadowQuality quality) {
     if (shadows.isEmpty() || type == LightType.AMBIENT) return 1;
     return VnStageShadow.transmission(shadows, raySourceX(x), raySourceY(y), x, y, quality.samples());

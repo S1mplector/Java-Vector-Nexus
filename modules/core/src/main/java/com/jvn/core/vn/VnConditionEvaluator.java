@@ -25,6 +25,13 @@ public final class VnConditionEvaluator {
   private VnConditionEvaluator() {
   }
 
+  /**
+   * Evaluates a condition. Unknown variables count as {@code null}, which is false.
+   *
+   * @param variables values by name; {@code null} means none
+   * @throws IllegalArgumentException if the expression is blank or malformed, or can't be calculated with
+   *     these values
+   */
   public static boolean evaluate(String expression, Map<String, ?> variables) {
     if (expression == null || expression.isBlank()) {
       throw new IllegalArgumentException("Condition expression is empty");
@@ -33,6 +40,14 @@ public final class VnConditionEvaluator {
     return asBoolean(parser.parseExpression());
   }
 
+  /**
+   * Evaluates an expression and returns its value as it is, such as a number or text.
+   *
+   * @param variables values by name; {@code null} means none
+   * @return the value, or {@code null} for an unknown variable
+   * @throws IllegalArgumentException if the expression is blank or malformed, or can't be calculated with
+   *     these values
+   */
   public static Object evaluateValue(String expression, Map<String, ?> variables) {
     if (expression == null || expression.isBlank()) {
       throw new IllegalArgumentException("Condition expression is empty");
@@ -41,6 +56,11 @@ public final class VnConditionEvaluator {
     return parser.parseExpression();
   }
 
+  /**
+   * Checks the syntax of an expression without knowing its variables.
+   *
+   * @throws IllegalArgumentException if it is blank or malformed
+   */
   public static void validate(String expression) {
     if (expression == null || expression.isBlank()) {
       throw new IllegalArgumentException("Condition expression is empty");

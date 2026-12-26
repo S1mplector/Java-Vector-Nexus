@@ -17,6 +17,12 @@ import java.util.Set;
  * Loads reactive overlay screen definitions from project properties files.
  */
 public final class VnReactiveScreenLoader {
+  /**
+   * A screen with the problems found while loading it.
+   *
+   * @param screen the screen, or {@code null} if it doesn't exist
+   * @param diagnostics messages for authors; empty if there were no problems
+   */
   public record LoadResult(VnReactiveScreenSpec screen, List<String> diagnostics) {
     public LoadResult {
       diagnostics = diagnostics == null ? List.of() : List.copyOf(diagnostics);
@@ -29,10 +35,12 @@ public final class VnReactiveScreenLoader {
   private VnReactiveScreenLoader() {
   }
 
+  /** Loads a screen from the running game's assets. */
   public static LoadResult loadFromAssets(String id) {
     return load(new AssetCatalog(), id);
   }
 
+  /** Loads a screen from these assets. Errors are reported as diagnostics instead of being thrown. */
   public static LoadResult load(AssetCatalog assets, String id) {
     List<String> diagnostics = new ArrayList<>();
     String screenId = TextValues.trimOr(id, null);

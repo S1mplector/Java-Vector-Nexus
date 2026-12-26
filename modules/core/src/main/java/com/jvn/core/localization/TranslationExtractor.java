@@ -36,6 +36,14 @@ public final class TranslationExtractor {
   private TranslationExtractor() {
   }
 
+  /**
+   * Finds the translatable text in all story scripts and user interface config files of a project. Equal
+   * texts are combined.
+   *
+   * @param projectRoot the project folder; {@code null} means the working directory
+   * @return the texts, ordered by where they first appear
+   * @throws IOException if the project can't be read
+   */
   public static List<TranslationEntry> extract(Path projectRoot) throws IOException {
     Path root = projectRoot == null ? Path.of(".").toAbsolutePath().normalize() : projectRoot.toAbsolutePath().normalize();
     Map<String, MutableEntry> entries = new LinkedHashMap<>();

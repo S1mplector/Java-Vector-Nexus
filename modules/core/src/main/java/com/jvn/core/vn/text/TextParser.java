@@ -34,11 +34,18 @@ public class TextParser {
   // Pattern to match tags like {shake}, {/shake}, {color=#FF0000}, {delay=500}
   private static final Pattern TAG_PATTERN = Pattern.compile("\\{(/?)([a-zA-Z]+)(?:=([^}]+))?\\}");
 
+  /** What a control tag does: pause the text, or go on without waiting for the player. */
   public enum ControlTagType {
     WAIT,
     NOWAIT
   }
 
+  /**
+   * A control tag in a text.
+   *
+   * @param position number of visible characters before it
+   * @param durationMs pause in milliseconds, or {@code null} if the tag names none
+   */
   public record ControlTag(ControlTagType type, int position, @Nullable Long durationMs) {}
 
   /**

@@ -37,10 +37,15 @@ public final class Vn {
 
   // --- Lifecycle (called by the compiler/interop, not by user code) ---
 
+  /**
+   * Sets the story that the methods of this class act on, for the calling thread only. Call {@link #unbind}
+   * afterwards.
+   */
   public static void bind(VnScene scene) {
     CURRENT_SCENE.set(scene);
   }
 
+  /** Ends the effect of {@link #bind} on the calling thread. */
   public static void unbind() {
     CURRENT_SCENE.remove();
   }
@@ -57,19 +62,27 @@ public final class Vn {
 
   // --- Variables ---
 
+  /** Sets a story variable. */
   public static void setVar(String key, Object value) {
     state().setVariable(key, value);
   }
 
+  /** Returns a story variable, or {@code null} if it isn't set. */
   public static Object getVar(String key) {
     return state().getVariable(key);
   }
 
+  /** Returns a story variable, or the default if it isn't set. */
   public static Object getVar(String key, Object defaultValue) {
     Object v = state().getVariable(key);
     return v != null ? v : defaultValue;
   }
 
+  /**
+   * Returns a variable as a whole number, dropping decimals, or 0 if it isn't set.
+   *
+   * @throws NumberFormatException if it holds something else
+   */
   public static int intVar(String key) {
     Object v = state().getVariable(key);
     if (v instanceof Number n) return n.intValue();
@@ -77,6 +90,7 @@ public final class Vn {
     return Integer.parseInt(v.toString());
   }
 
+  /** Returns a variable as a whole number, or the default if it isn't set or holds something else. */
   public static int intVar(String key, int defaultValue) {
     Object v = state().getVariable(key);
     if (v instanceof Number n) return n.intValue();
@@ -84,6 +98,11 @@ public final class Vn {
     try { return Integer.parseInt(v.toString()); } catch (NumberFormatException e) { return defaultValue; }
   }
 
+  /**
+   * Returns a variable as a number, or 0 if it isn't set.
+   *
+   * @throws NumberFormatException if it holds something else
+   */
   public static double doubleVar(String key) {
     Object v = state().getVariable(key);
     if (v instanceof Number n) return n.doubleValue();
@@ -91,6 +110,7 @@ public final class Vn {
     return Double.parseDouble(v.toString());
   }
 
+  /** Returns a variable as a number, or the default if it isn't set or holds something else. */
   public static double doubleVar(String key, double defaultValue) {
     Object v = state().getVariable(key);
     if (v instanceof Number n) return n.doubleValue();
@@ -98,16 +118,22 @@ public final class Vn {
     try { return Double.parseDouble(v.toString()); } catch (NumberFormatException e) { return defaultValue; }
   }
 
+  /** Returns a variable as text, or an empty text if it isn't set. */
   public static String strVar(String key) {
     Object v = state().getVariable(key);
     return v != null ? v.toString() : "";
   }
 
+  /** Returns a variable as text, or the default if it isn't set. */
   public static String strVar(String key, String defaultValue) {
     Object v = state().getVariable(key);
     return v != null ? v.toString() : defaultValue;
   }
 
+  /**
+   * Returns a variable as a boolean. Besides {@code true}, the texts and numbers that read {@code true},
+   * {@code 1}, {@code yes} or {@code on} count as true.
+   */
   public static boolean boolVar(String key) {
     Object v = state().getVariable(key);
     if (v instanceof Boolean b) return b;
@@ -120,36 +146,47 @@ public final class Vn {
     return state().getVariable(key) != null;
   }
 
+  /** Returns all story variables. Changes to the map change the story. */
   public static Map<String, Object> vars() {
     return state().getVariables();
   }
 
   // --- Persistent Store ---
 
+  /** Sets a value that is shared by all saves of the game. */
   public static void setPersistent(String key, Object value) {
     state().setPersistentValue(key, value);
   }
 
+  /** Returns a value shared by all saves of the game, or {@code null} if it isn't set. */
   public static Object getPersistent(String key) {
     return state().getPersistentValue(key);
   }
 
   // --- Character Display ---
 
+  /**
+   * Shows a character.
+   *
+   * @param position name of a predefined position, such as {@code left}; other names mean the center
+   */
   public static void show(String characterId, String expression, String position) {
     com.jvn.core.vn.CharacterPosition pos = com.jvn.core.vn.CharacterPosition.predefined(position);
     if (pos == null) pos = com.jvn.core.vn.CharacterPosition.CENTER;
     state().showCharacter(pos, characterId, expression);
   }
 
+  /** Shows a character in the center. */
   public static void show(String characterId, String expression) {
     show(characterId, expression, "center");
   }
 
+  /** Shows a character in the center with the {@code neutral} expression. */
   public static void show(String characterId) {
     show(characterId, "neutral", "center");
   }
 
+  /** Removes a character from the stage at once, without a transition. */
   public static void hide(String characterId) {
     var visible = state().getVisibleCharacters();
     var toRemove = new java.util.ArrayList<com.jvn.core.vn.CharacterPosition>();
@@ -165,10 +202,12 @@ public final class Vn {
 
   // --- Audio ---
 
+  /** Plays music in a loop. */
   public static void playBgm(String trackId) {
     playBgm(trackId, true);
   }
 
+  /** Plays music in place of the current track. It is remembered in saves. */
   public static void playBgm(String trackId, boolean loop) {
     scene().playMusic(new VnMusic(trackId, loop, 1f), 0);
   }
@@ -177,12 +216,14 @@ public final class Vn {
     scene().stopMusic();
   }
 
+  /** Plays a sound effect. Does nothing if the game has no audio. */
   public static void playSfx(String trackId) {
     if (scene().getAudioFacade() != null) {
       scene().getAudioFacade().playSfx(trackId);
     }
   }
 
+  /** Plays a voice line. Does nothing if the game has no audio. */
   public static void playVoice(String trackId) {
     if (scene().getAudioFacade() != null) {
       scene().getAudioFacade().playVoice(trackId);
@@ -197,36 +238,44 @@ public final class Vn {
 
   // --- Scene Control ---
 
+  /** Changes the background at once, without a transition. */
   public static void setBackground(String backgroundId) {
     state().setCurrentBackgroundId(backgroundId);
   }
 
+  /** Returns the id of the current background, or {@code null} if there is none. */
   public static String getBackground() {
     return state().getCurrentBackgroundId();
   }
 
+  /** Continues the story at a label. Does nothing if there is no such label. */
   public static void jump(String label) {
     state().jumpToLabel(label);
   }
 
+  /** Shows a message over the story for 2 seconds. */
   public static void hud(String message) {
     state().showHudMessage(message, 2000);
   }
 
+  /** Shows a message over the story. Variables in it are replaced with their values. */
   public static void hud(String message, int durationMs) {
     state().showHudMessage(message, durationMs);
   }
 
   // --- Screen Effects ---
 
+  /** Shakes the screen, weaker towards the end. */
   public static void screenShake(float intensity, long durationMs) {
     state().triggerScreenShake(intensity, durationMs);
   }
 
+  /** Covers the screen with a color that fades away. The color channels range from 0 through 1. */
   public static void flash(float r, float g, float b, float strength, long durationMs) {
     state().triggerFlash(r, g, b, strength, durationMs);
   }
 
+  /** Flashes the screen white. */
   public static void flash(long durationMs) {
     state().triggerFlash(1f, 1f, 1f, 1f, durationMs);
   }
@@ -237,10 +286,12 @@ public final class Vn {
     return state().getCharacterPosition(characterId) != null;
   }
 
+  /** Returns the expression a character shows, or {@code null} if it isn't on stage. */
   public static String getExpression(String characterId) {
     return state().getCharacterExpression(characterId);
   }
 
+  /** Returns where a character stands, or {@code null} if it isn't on stage. */
   public static com.jvn.core.vn.CharacterPosition getPosition(String characterId) {
     return state().getCharacterPosition(characterId);
   }
@@ -269,14 +320,20 @@ public final class Vn {
 
   // --- Scene State ---
 
+  /** Returns whether the story has reached its end. */
   public static boolean isComplete() {
     return state().isScenarioComplete();
   }
 
+  /** Returns the index of the current step in the story. */
   public static int nodeIndex() {
     return state().getCurrentNodeIndex();
   }
 
+  /**
+   * Blocks the calling thread. The game stands still meanwhile, because story code runs on the game's own
+   * thread; use the VNS {@code [wait]} command for a pause in the story.
+   */
   public static void wait(int durationMs) throws InterruptedException {
     Thread.sleep(Math.max(0, durationMs));
   }
@@ -291,10 +348,16 @@ public final class Vn {
     return state();
   }
 
+  /** Writes a debug message to the log. */
   public static void log(String message) {
     log.debug("[VNS Java] {}", message);
   }
 
+  /**
+   * Writes a debug message to the log.
+   *
+   * @param format message with {@code {}} in place of each argument
+   */
   public static void log(String format, Object... args) {
     log.debug("[VNS Java] " + format, args);
   }

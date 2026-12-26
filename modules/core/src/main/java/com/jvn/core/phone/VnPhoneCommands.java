@@ -20,6 +20,7 @@ public final class VnPhoneCommands {
   private VnPhoneCommands() {
   }
 
+  /** What the caller should do with the phone screen after a command. */
   public enum Action {
     NONE,
     OPEN_HOME,
@@ -28,6 +29,12 @@ public final class VnPhoneCommands {
     CLOSE
   }
 
+  /**
+   * The outcome of a command.
+   *
+   * @param action what to do with the phone screen
+   * @param targetId chat or call to open, or {@code null}
+   */
   public record Result(Action action, String targetId) {
     public static Result none() {
       return new Result(Action.NONE, null);
@@ -50,6 +57,15 @@ public final class VnPhoneCommands {
     }
   }
 
+  /**
+   * Runs a {@code phone} command from a script. Changes to the phone's data are made here; opening and
+   * closing the screen is left to the caller. A mistake in the command shows a message to the player and
+   * gives {@link Action#NONE}.
+   *
+   * @param payload the command with its arguments
+   * @param scene the running story; without one, nothing happens
+   * @param seedSupplier provides the initial phone data if the story has none yet
+   */
   public static Result handle(String payload, VnScene scene, Supplier<VnPhoneData> seedSupplier) {
     if (scene == null || scene.getState() == null) return Result.none();
     VnState state = scene.getState();

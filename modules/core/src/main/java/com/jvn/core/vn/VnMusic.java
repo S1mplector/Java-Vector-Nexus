@@ -18,6 +18,7 @@ public record VnMusic(String trackId, boolean loop, float volume) {
     volume = AudioMix.clamp(volume);
   }
 
+  /** Returns whether no music is playing. */
   public boolean isSilence() {
     return trackId.isEmpty();
   }

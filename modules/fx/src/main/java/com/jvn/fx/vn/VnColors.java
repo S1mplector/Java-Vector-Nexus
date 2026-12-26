@@ -9,6 +9,10 @@ import javafx.scene.text.FontWeight;
 public final class VnColors {
   private VnColors() {}
 
+  /**
+   * Reads a font weight such as {@code bold}. Case doesn't matter. Blank text gives the fallback, and so does
+   * an unknown name, with a warning in the log.
+   */
   public static FontWeight parseFontWeight(String raw, FontWeight fallback) {
     if (raw == null || raw.isBlank()) return fallback;
     try {

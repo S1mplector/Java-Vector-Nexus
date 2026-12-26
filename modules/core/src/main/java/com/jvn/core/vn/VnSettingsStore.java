@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.jvn.core.io.PropertiesFiles;
 
+/** Loads and saves the player's settings as a properties file. */
 public class VnSettingsStore {
   private static final Logger log = LoggerFactory.getLogger(VnSettingsStore.class);
   private final Path settingsPath;
@@ -17,10 +18,15 @@ public class VnSettingsStore {
     this(VnStoragePaths.settings().toString());
   }
 
+  /** Uses a settings file, which doesn't have to exist yet. */
   public VnSettingsStore(String path) {
     this.settingsPath = Paths.get(path);
   }
 
+  /**
+   * Loads the settings. Values that are missing or can't be read keep their defaults. Never returns {@code
+   * null} or throws.
+   */
   public VnSettings load() {
     VnSettings s = new VnSettings();
     try {
@@ -55,6 +61,7 @@ public class VnSettingsStore {
     return s;
   }
 
+  /** Saves the settings. A failure is only logged. {@code null} is ignored. */
   public void save(VnSettings s) {
     if (s == null) return;
     try {

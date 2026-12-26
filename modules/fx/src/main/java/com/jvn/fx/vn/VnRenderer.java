@@ -53,6 +53,9 @@ import javafx.scene.text.FontWeight;
  * Renders visual novel elements using JavaFX Canvas
  */
 public class VnRenderer {
+  /**
+   * Sets who is told where dialogue and choices are drawn, or {@code null} for nobody. The editor uses this.
+   */
   public void setRenderedBoundsListener(RenderedBoundsListener listener) {
     dialogue.setRenderedBoundsListener(listener);
     choiceMenu.setRenderedBoundsListener(listener);
@@ -83,6 +86,7 @@ public class VnRenderer {
   private boolean textToSpeechEnabled;
   private double appliedUiFontScale = 1.0;
 
+  /** Sets where the changes that timelines make to characters are read from, or {@code null} for none. */
   public void setTimelineAccessor(VnCharacterSceneAccessor accessor) {
     this.timelineAccessor = accessor;
     characters.setTimelineAccessor(accessor);
@@ -109,6 +113,10 @@ public class VnRenderer {
   private final List<LayeredSceneDraw> reusableLayeredDraws = new ArrayList<>();
   private final com.jvn.core.diagnostics.DrawCallStats drawCallStats = new com.jvn.core.diagnostics.DrawCallStats();
 
+  /**
+   * Creates a renderer and loads the running game's layout. Call {@link #dispose()} when it is no longer
+   * needed.
+   */
   public VnRenderer(GraphicsContext gc) {
     this.gc = gc;
     this.lighting = new VnStageLighting(gc, drawCallStats, images);
@@ -126,6 +134,10 @@ public class VnRenderer {
 
   // Optional base directory used to resolve asset paths from filesystem (editor preview)
   private File projectRoot;
+  /**
+   * Sets the folder from which images, fonts and the layout are loaded, or {@code null} for the game's
+   * assets. If it changes, everything is loaded again.
+   */
   public void setProjectRoot(File root) {
     if (java.util.Objects.equals(this.projectRoot, root)) return;
     this.projectRoot = root;
@@ -142,10 +154,12 @@ public class VnRenderer {
     return uiLayout;
   }
 
+  /** Removes all particles, for example after a jump in the story. */
   public void resetParticleState() {
     particles.reset();
   }
 
+  /** Sets the positions of dialogue and choices. {@code null} means the defaults. */
   public void setUiLayout(VnUiLayoutSpec layout) {
     this.uiLayout = layout == null ? VnUiLayoutSpec.defaults() : layout;
     applyUiStyle(uiStyle);
@@ -155,11 +169,13 @@ public class VnRenderer {
     return uiStyle;
   }
 
+  /** Sets the look of dialogue and choices. {@code null} means the defaults. */
   public void setUiStyle(VnUiStyleSpec style) {
     this.uiStyle = style == null ? VnUiStyleSpec.defaults() : style;
     applyUiStyle(this.uiStyle);
   }
 
+  /** Sets the accessibility theme by name. Its values take precedence over the style. */
   public void setAccessibilityTheme(String themeName) {
     this.appliedAccessibilityThemeName = normalizeAccessibilityThemeName(themeName);
     this.accessibilityTheme = AccessibilityThemeLoader.load(appliedAccessibilityThemeName);
@@ -174,6 +190,7 @@ public class VnRenderer {
     dialogue.setButtons(buttons);
   }
 
+  /** Loads theme, layout, style and text box buttons again, replacing those that were set. */
   public void reloadUiLayout() {
     interfaceTheme = MenuTheme.fromAssets(projectAssets, null);
     VnUiLayoutLoader.LoadResult result = projectRoot != null
@@ -192,6 +209,12 @@ public class VnRenderer {
     return drawCallStats;
   }
 
+  /**
+   * Draws the story without mouse effects. Must be called on the JavaFX thread.
+   *
+   * @param width width in pixels
+   * @param height height in pixels
+   */
   public void render(VnState state, VnScenario scenario, double width, double height) {
     renderFrame(state, scenario, width, height, Double.NaN, Double.NaN);
   }
@@ -443,6 +466,7 @@ public class VnRenderer {
     renderFrame(state, scenario, width, height, mouseX, mouseY);
   }
 
+  /** Draws the story without moving time-based effects on, as a background for menus. */
   public void renderFrozen(VnState state, VnScenario scenario, double width, double height) {
     boolean previous = freezeTransientEffects;
     freezeTransientEffects = true;
@@ -554,6 +578,7 @@ public class VnRenderer {
     }
   }
 
+  /** Splits the image of an expression into the paths of its layers, the lowest first. */
   public static List<String> parseLayerPaths(String imagePathSpec) {
     return VnSpriteImages.parseLayerPaths(imagePathSpec);
   }
@@ -653,14 +678,21 @@ public class VnRenderer {
     return VnVariableInterpolator.interpolate(translated, currentState.getVariables());
   }
 
+  /**
+   * Moves the time for text and particle animations on.
+   *
+   * @param deltaMs time passed in milliseconds
+   */
   public void updateAnimation(long deltaMs) {
     animationTime += deltaMs;
   }
 
+  /** Returns the index of the choice at a point, or -1 if there is none. */
   public int getHoveredChoiceIndex(List<Choice> choices, double width, double height, double mouseX, double mouseY) {
     return choiceMenu.hoveredIndex(choices, width, height, mouseX, mouseY);
   }
 
+  /** Returns the text box button at a point, or {@code null} if there is none. */
   public VnUiActionButtonSpec getHoveredTextBoxButton(VnState state, double width, double height, double mouseX, double mouseY) {
     return dialogue.hoveredButton(state, width, height, mouseX, mouseY);
   }
@@ -669,6 +701,7 @@ public class VnRenderer {
     return new VnOverlayRenderer.FontFamilies(appearance.nameFont.getFamily(), appearance.dialogueFont.getFamily(), appearance.choiceFont.getFamily());
   }
 
+  /** Returns the overlay screen button at a point, or {@code null} if there is none. */
   public VnOverlayButtonSpec getHoveredOverlayButton(VnState state, double width, double height, double mouseX, double mouseY) {
     return overlays.hoveredButton(state, width, height, mouseX, mouseY);
   }
@@ -697,6 +730,7 @@ public class VnRenderer {
     }
   }
 
+  /** Returns the fill levels of the image caches, for diagnostics. */
   public List<com.jvn.core.diagnostics.RunTelemetry.Cache> inspectImageCaches() {
     return List.of(images.imageCache.inspect("Sprite and UI images"), images.backgroundImageCache.inspect("Background images"),
         characters.sprites.compositeSpriteCache.inspect("Sprite composites"), lighting.stageBackgroundCache.inspect("Lit backgrounds"),
@@ -721,6 +755,7 @@ public class VnRenderer {
     lighting.clear();
   }
 
+  /** Drops all loaded images and measurements, so that changed files are read again. */
   public void clearCache() {
     clearImages();
     particles.clearCache();
@@ -731,6 +766,7 @@ public class VnRenderer {
 
   private boolean disposed = false;
 
+  /** Releases all images and background work. The renderer can't be used afterwards. */
   public void dispose() {
     characters.close();
     lighting.close();

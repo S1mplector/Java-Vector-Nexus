@@ -5,11 +5,13 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
+/** Item counts by item id, with an optional limit on the number of different items. */
 public class Inventory implements Serializable {
   private int slots;
   private final Map<String, Integer> itemCounts = new HashMap<>();
 
   public int getSlots() { return slots; }
+  /** Sets how many different items fit. 0 or less means there is no limit. Items already held are kept. */
   public void setSlots(int slots) { this.slots = Math.max(0, slots); }
 
   public Map<String, Integer> getItemCounts() { return Collections.unmodifiableMap(itemCounts); }
@@ -19,6 +21,12 @@ public class Inventory implements Serializable {
     return itemCounts.getOrDefault(itemId, 0);
   }
 
+  /**
+   * Adds items. The limit applies to different items, not to how many there are of each.
+   *
+   * @return whether they were added; {@code false} if the inventory is full, the id is blank or the count
+   *     isn't positive
+   */
   public boolean add(String itemId, int count) {
     if (itemId == null || itemId.isBlank() || count <= 0) return false;
     boolean hasItem = itemCounts.containsKey(itemId);
@@ -27,6 +35,11 @@ public class Inventory implements Serializable {
     return true;
   }
 
+  /**
+   * Removes items. If there aren't enough, nothing is removed.
+   *
+   * @return whether they were removed
+   */
   public boolean remove(String itemId, int count) {
     if (itemId == null || itemId.isBlank() || count <= 0) return false;
     int existing = getCount(itemId);

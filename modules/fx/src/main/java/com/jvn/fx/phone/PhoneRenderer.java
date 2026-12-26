@@ -272,6 +272,7 @@ public final class PhoneRenderer extends StackPane {
     getStylesheets().add(css);
   }
 
+  /** Sets the folder from which images are loaded, or {@code null} for the game's assets. */
   public void setProjectRoot(File projectRoot) {
     if ((this.projectRoot == null && projectRoot == null)
         || (this.projectRoot != null && this.projectRoot.equals(projectRoot))) {
@@ -283,6 +284,7 @@ public final class PhoneRenderer extends StackPane {
     refresh();
   }
 
+  /** Drops all loaded images and draws the phone with the current files. */
   public void clearAssetCache() {
     imageCache.clear();
     alphaBoundsCache.clear();
@@ -291,6 +293,7 @@ public final class PhoneRenderer extends StackPane {
 
   private boolean disposed = false;
 
+  /** Releases all images. Further calls do nothing. */
   public void dispose() {
     if (disposed) return;
     disposed = true;
@@ -302,6 +305,7 @@ public final class PhoneRenderer extends StackPane {
     return sceneModel;
   }
 
+  /** Sets the phone to show. {@code null} hides this control. */
   public void setSceneModel(PhoneScene sceneModel) {
     if (this.sceneModel == sceneModel) {
       setVisible(sceneModel != null);
@@ -317,6 +321,7 @@ public final class PhoneRenderer extends StackPane {
     refresh();
   }
 
+  /** Sets whether the phone is part of an editor panel instead of lying over the game. */
   public void setEmbeddedPreview(boolean embeddedPreview) {
     if (this.embeddedPreview == embeddedPreview) return;
     this.embeddedPreview = embeddedPreview;
@@ -334,6 +339,11 @@ public final class PhoneRenderer extends StackPane {
     return embeddedPreview;
   }
 
+  /**
+   * Handles a key.
+   *
+   * @return whether the phone used it; always {@code false} if none is shown
+   */
   public boolean handleKeyPressed(KeyCode code, boolean shiftDown) {
     if (sceneModel == null || code == null) return false;
     if (code == KeyCode.ESCAPE || code == KeyCode.BACK_SPACE) {
@@ -393,6 +403,12 @@ public final class PhoneRenderer extends StackPane {
     return false;
   }
 
+  /**
+   * Scrolls the messages or, on the home screen, moves the selection.
+   *
+   * @param deltaY direction as in JavaFX, positive for upwards
+   * @param shiftDown whether to scroll in larger steps
+   */
   public void scrollContent(double deltaY, boolean shiftDown) {
     if (sceneModel == null) return;
     if (sceneModel.isShowingHome()) {
@@ -405,6 +421,7 @@ public final class PhoneRenderer extends StackPane {
     messageScroll.setVvalue(Scalars.clamp01(messageScroll.getVvalue() + direction));
   }
 
+  /** Shows the current state of the phone. Must be called on the JavaFX thread. */
   public void refresh() {
     RenderThreadGuard.requireFxThread("PhoneRenderer.refresh");
     if (sceneModel == null) {

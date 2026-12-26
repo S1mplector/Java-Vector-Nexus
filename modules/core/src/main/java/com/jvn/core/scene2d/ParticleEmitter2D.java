@@ -30,6 +30,7 @@ public class ParticleEmitter2D extends Entity2D {
   /** Bound direct emitter updates even when it is driven outside Engine's clamped loop. */
   private static final double MAX_UPDATE_SECONDS = 0.25;
   private static final double MIN_LIFE_SECONDS = 0.001;
+  /** The shape of particles without a texture: a circle, or a streak along the direction of movement. */
   public enum RenderMode {
     CIRCLE,
     STREAK

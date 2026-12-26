@@ -50,6 +50,10 @@ public final class TextLayoutRequest {
   public Locale locale() { return locale; }
   public String ellipsis() { return ellipsis; }
 
+  /**
+   * Collects the settings of a request. By default, text wraps at words, is aligned to the left and has no
+   * size limits.
+   */
   public static final class Builder {
     private final List<TextSpan2D> spans = new ArrayList<>();
     private double maxWidth = Double.POSITIVE_INFINITY;
@@ -61,12 +65,14 @@ public final class TextLayoutRequest {
     private Locale locale = Locale.ROOT;
     private String ellipsis = "…";
 
+    /** Replaces the whole text. */
     public Builder text(String text, TextStyle2D style) {
       spans.clear();
       spans.add(new TextSpan2D(text, style));
       return this;
     }
 
+    /** Adds text in its own style after the text so far. */
     public Builder addSpan(String text, TextStyle2D style) {
       spans.add(new TextSpan2D(text, style));
       return this;
@@ -79,7 +85,13 @@ public final class TextLayoutRequest {
     public Builder alignment(TextHorizontalAlign value) { alignment = Objects.requireNonNull(value); return this; }
     public Builder direction(TextDirection value) { direction = Objects.requireNonNull(value); return this; }
     public Builder locale(Locale value) { locale = Objects.requireNonNull(value); return this; }
+    /** Sets the mark that ends a text that was cut off by the line limit. It may be empty. */
     public Builder ellipsis(String value) { ellipsis = Objects.requireNonNull(value); return this; }
+    /**
+     * Creates the request.
+     *
+     * @throws IllegalArgumentException if a limit isn't positive
+     */
     public TextLayoutRequest build() { return new TextLayoutRequest(this); }
   }
 }

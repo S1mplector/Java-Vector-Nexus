@@ -16,6 +16,14 @@ public final class VnStageGradeBlend {
 
   private VnStageGradeBlend() {}
 
+  /**
+   * Blends one color channel and returns the result in sRGB.
+   *
+   * @param base channel of the picture, 0 through 1 in sRGB
+   * @param zone channel of the color laid over it, 0 through 1 in sRGB
+   * @param weight how much that color counts, 0 through 1
+   * @param mode blend mode from {@link #index}
+   */
   public static double composite(double base, double zone, double weight, int mode) {
     return composite(base, zone, weight, mode, false);
   }
@@ -111,6 +119,10 @@ public final class VnStageGradeBlend {
     return table[start] + (table[start + 1] - table[start]) * (position - start);
   }
 
+  /**
+   * Returns the number of a blend mode, for {@link #composite}. Case doesn't matter. {@code null} and unknown
+   * names mean normal blending, which is 0.
+   */
   public static int index(String mode) {
     if (mode == null) return 0;
     return switch (mode.toLowerCase(java.util.Locale.ROOT).strip()) {

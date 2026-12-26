@@ -15,6 +15,15 @@ public record FacetCodeExcerpt(String filename, SyntaxRules syntax, int firstLin
     lines = List.copyOf(lines);
   }
 
+  /**
+   * Reads a project file or a region of it. A region lies between the comment lines {@code region name} and
+   * {@code endregion}, which aren't included.
+   *
+   * @param source path with forward slashes, in the script or config assets
+   * @param region name of the region, or blank for the whole file
+   * @throws IOException if the path or file type isn't allowed, the file exceeds 256 KiB, the region is
+   *     missing or reading fails
+   */
   public static FacetCodeExcerpt load(AssetCatalog assets, String source, String region) throws IOException {
     if (source == null || !source.matches("(?:[\\w .-]+/)*[\\w .-]+") ||
         Arrays.asList(source.split("/")).contains("..")) throw new IOException("Invalid code source");

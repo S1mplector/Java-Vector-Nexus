@@ -22,6 +22,7 @@ public class FxInputSource implements InputSource {
     this.delegate = delegate;
   }
 
+  /** Passes on a pressed or released key. */
   public void handleKeyEvent(KeyEvent e) {
     int keyCode = fxKeyCodeToInt(e.getCode());
     char keyChar = e.getText() != null && !e.getText().isEmpty() ? e.getText().charAt(0) : '\0';
@@ -29,6 +30,7 @@ public class FxInputSource implements InputSource {
     delegate.onKeyEvent(keyCode, keyChar, pressed);
   }
 
+  /** Passes on a mouse event. Movements have the button -1. */
   public void handleMouseEvent(MouseEvent e) {
     double x = e.getX();
     double y = e.getY();

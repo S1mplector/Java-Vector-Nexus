@@ -18,7 +18,10 @@ public class RpgState implements Serializable {
   public Map<String, Equipment> getEquipment() { return equipment; }
   public QuestLog getQuestLog() { return questLog; }
 
+  /** Returns the stats of a character, creating empty ones the first time. */
   public RpgStats actor(String id) { return actors.computeIfAbsent(id, k -> new RpgStats()); }
+  /** Returns the inventory of a character, creating an empty one the first time. */
   public Inventory inventory(String id) { return inventories.computeIfAbsent(id, k -> new Inventory()); }
+  /** Returns the equipment of a character, creating an empty set the first time. */
   public Equipment equip(String id) { return equipment.computeIfAbsent(id, k -> new Equipment()); }
 }

@@ -13,7 +13,14 @@ import java.awt.*;
 import java.awt.event.*;
 import java.util.Locale;
 
+/** The Swing window of a running game. */
 public class SwingLauncher {
+  /**
+   * Opens the game window and returns at once. The engine is updated about 60 times a second, and closing the
+   * window ends the program.
+   *
+   * @param engine the engine to run; {@code null} shows an empty window
+   */
   public static void launch(Engine engine) {
     JFrame frame = new JFrame(engine != null && engine.getConfig() != null ? engine.getConfig().title() : "JVN");
     int w = engine != null && engine.getConfig() != null ? engine.getConfig().width() : 960;

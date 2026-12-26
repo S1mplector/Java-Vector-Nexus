@@ -19,10 +19,17 @@ public class VnHistory {
     this.maxEntries = maxEntries;
   }
 
+  /** Adds a line in the default name color. */
   public void addEntry(String speaker, String text) {
     addEntry(speaker, text, null);
   }
 
+  /**
+   * Adds a line with the current time. The oldest line is removed if there are too many.
+   *
+   * @param speaker name shown, or blank for narration
+   * @param speakerColor color of the name, or {@code null} for the default
+   */
   public void addEntry(String speaker, String text, String speakerColor) {
     entries.addLast(new HistoryEntry(speaker, text, speakerColor, System.currentTimeMillis()));
     
@@ -44,6 +51,7 @@ public class VnHistory {
     return entries.size();
   }
 
+  /** One line of the history. */
   public static class HistoryEntry {
     private final String speaker;
     private final String text;

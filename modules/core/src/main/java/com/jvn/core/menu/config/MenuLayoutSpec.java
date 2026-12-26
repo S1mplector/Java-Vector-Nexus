@@ -4,6 +4,25 @@ import com.jvn.core.math.Scalars;
 import com.jvn.core.text.TextValues;
 import java.util.Locale;
 
+/**
+ * Where the parts of a menu are placed. Vertical positions of 1 or less are fractions of the screen height;
+ * larger values are pixels. Horizontal positions are fractions of the screen width.
+ *
+ * @param id name by which menus refer to this layout
+ * @param listYStart top of the item list
+ * @param lineHeight distance between items in pixels
+ * @param listWidthFactor width of the list as a fraction of the screen, 0.1 through 1
+ * @param textAlign {@code left}, {@code center} or {@code right}
+ * @param hintsBottomMargin distance of the hints from the bottom in pixels
+ * @param titleY vertical position of the title, or {@code null} for the default
+ * @param subtitleGap space between title and subtitle in pixels
+ * @param listXCenter center of the list, or {@code null} for the default
+ * @param titleX position of the title, or {@code null} for the default
+ * @param maxVisibleItems items shown at once, or {@code null} for as many as fit
+ * @param titleAlign alignment of the title
+ * @param hintsAlign alignment of the hints
+ * @param hintsX position of the hints, or {@code null} for the default
+ */
 public record MenuLayoutSpec(
     String id,
     double listYStart,
@@ -41,6 +60,10 @@ public record MenuLayoutSpec(
     this(id, listYStart, lineHeight, listWidthFactor, textAlign, hintsBottomMargin, titleY, subtitleGap, listXCenter, titleX, maxVisibleItems, "center", "center", null);
   }
 
+  /**
+   * Replaces values that aren't finite with defaults, limits fractions to their range and treats unknown
+   * alignments as {@code center}.
+   */
   public MenuLayoutSpec {
     id = TextValues.trimOr(id, "default");
     listYStart = sane(listYStart, 0.35);

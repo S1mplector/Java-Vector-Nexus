@@ -83,6 +83,12 @@ public final class VnPhonePropertiesCodec {
   private static final Set<String> APP_FIELDS = Set.of("title", "icon", "badge", "accent", "page", "target", "targetValue");
   private static final Set<String> CALL_FIELDS = Set.of("title", "subtitle", "avatar", "status", "participant", "video");
 
+  /**
+   * Phone data with the problems found while reading it.
+   *
+   * @param data the data; empty if none could be read
+   * @param diagnostics messages for authors; empty if there were no problems
+   */
   public record LoadResult(VnPhoneData data, List<String> diagnostics) {
     public LoadResult {
       data = data == null ? new VnPhoneData() : data;
@@ -93,20 +99,33 @@ public final class VnPhonePropertiesCodec {
   private VnPhonePropertiesCodec() {
   }
 
+  /**
+   * Reads phone data and discards the diagnostics. The stream is read as ISO 8859-1, as {@link
+   * Properties#load(InputStream)} does, and isn't closed.
+   *
+   * @param in the properties, or {@code null} for empty data
+   */
   public static VnPhoneData load(InputStream in) throws IOException {
     return loadWithDiagnostics(in).data();
   }
 
+  /**
+   * Reads phone data without checking that the images it names exist.
+   *
+   * @param in the properties, or {@code null} for empty data; not closed
+   */
   public static LoadResult loadWithDiagnostics(InputStream in) throws IOException {
     Properties props = new Properties();
     if (in != null) props.load(in);
     return fromPropertiesWithDiagnostics(props, null);
   }
 
+  /** Reads phone data from properties text and discards the diagnostics. */
   public static VnPhoneData loadFromString(String text) throws IOException {
     return loadFromStringWithDiagnostics(text).data();
   }
 
+  /** Reads phone data from properties text. Blank text gives empty data. */
   public static LoadResult loadFromStringWithDiagnostics(String text) throws IOException {
     Properties props = new Properties();
     if (text != null && !text.isBlank()) {
@@ -115,10 +134,15 @@ public final class VnPhonePropertiesCodec {
     return fromPropertiesWithDiagnostics(props, null);
   }
 
+  /** Loads the phone data that the game ships with, or empty data if there is none. */
   public static VnPhoneData loadSeedFromAssets() {
     return loadSeedFromAssetsWithDiagnostics().data();
   }
 
+  /**
+   * Loads the phone data that the game ships with. Errors are reported as diagnostics instead of being
+   * thrown.
+   */
   public static LoadResult loadSeedFromAssetsWithDiagnostics() {
     AssetCatalog assets = new AssetCatalog();
     List<String> diagnostics = new ArrayList<>();
@@ -143,6 +167,10 @@ public final class VnPhonePropertiesCodec {
     return new LoadResult(new VnPhoneData(), diagnostics);
   }
 
+  /**
+   * Loads the phone data of a project folder. The first of the supported files that can be read is used.
+   * Errors are reported as diagnostics instead of being thrown.
+   */
   public static LoadResult loadFromProjectRootWithDiagnostics(File projectRoot) {
     List<String> diagnostics = new ArrayList<>();
     if (projectRoot == null) {
@@ -166,16 +194,28 @@ public final class VnPhonePropertiesCodec {
     return new LoadResult(new VnPhoneData(), diagnostics);
   }
 
+  /**
+   * Reads phone data.
+   *
+   * @param in the properties, or {@code null} for empty data; not closed
+   * @param assets where to look for the images that the data names, or {@code null} to skip that check
+   */
   public static LoadResult loadWithDiagnostics(InputStream in, AssetCatalog assets) throws IOException {
     Properties props = new Properties();
     if (in != null) props.load(in);
     return fromPropertiesWithDiagnostics(props, assets);
   }
 
+  /** Converts properties to phone data and discards the diagnostics. */
   public static VnPhoneData fromProperties(Properties props) {
     return fromPropertiesWithDiagnostics(props, null).data();
   }
 
+  /**
+   * Converts properties to phone data. Unknown keys are reported.
+   *
+   * @param assets where to look for the images that the data names, or {@code null} to skip that check
+   */
   public static LoadResult fromPropertiesWithDiagnostics(Properties props, AssetCatalog assets) {
     VnPhoneData data = new VnPhoneData();
     List<String> diagnostics = new ArrayList<>();
@@ -363,6 +403,10 @@ public final class VnPhonePropertiesCodec {
     return new LoadResult(data, diagnostics);
   }
 
+  /**
+   * Converts phone data to the properties that {@link #fromProperties} reads. {@code null} gives an empty
+   * result.
+   */
   public static Properties toProperties(VnPhoneData data) {
     Properties props = new Properties();
     if (data == null) return props;
@@ -489,6 +533,7 @@ public final class VnPhonePropertiesCodec {
     return props;
   }
 
+  /** Returns phone data as properties text, which {@link #loadFromString} reads back. */
   public static String toPropertiesString(VnPhoneData data) {
     Properties props = toProperties(data);
     try {
@@ -500,6 +545,7 @@ public final class VnPhonePropertiesCodec {
     }
   }
 
+  /** Returns the text of {@link #toPropertiesString} in UTF-8. */
   public static byte[] toBytes(VnPhoneData data) {
     return toPropertiesString(data).getBytes(StandardCharsets.UTF_8);
   }

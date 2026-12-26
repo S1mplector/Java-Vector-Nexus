@@ -21,6 +21,13 @@ public final class AudioAssetResolver {
   private AudioAssetResolver() {
   }
 
+  /**
+   * Finds an audio file on disk. The id is tried as a direct path, inside the project folder, and with a
+   * leading project or working folder name removed, before the usual asset folders.
+   *
+   * @param projectRoot the project folder, or {@code null}
+   * @return an existing file, or {@code null} if none is found or the id is blank
+   */
   public static File resolveFile(File projectRoot, String id) {
     if (id == null || id.isBlank()) return null;
 
@@ -64,6 +71,11 @@ public final class AudioAssetResolver {
     return null;
   }
 
+  /**
+   * Finds an audio file on the class path, trying the usual asset folders.
+   *
+   * @return its URL, or {@code null} if it isn't found or an argument is missing
+   */
   public static URL resolveClasspathUrl(ClassLoader classLoader, String id) {
     if (classLoader == null || id == null || id.isBlank()) return null;
     for (String candidate : candidatePaths(id)) {

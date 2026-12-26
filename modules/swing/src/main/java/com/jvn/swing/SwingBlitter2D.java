@@ -30,6 +30,10 @@ import java.util.Set;
 import java.net.URL;
 import javax.imageio.ImageIO;
 
+/**
+ * Draws 2D scenes with Java2D. It supports fewer features than the JavaFX renderer; see {@link
+ * #CAPABILITIES}.
+ */
 public class SwingBlitter2D implements Blitter2D {
   public static final RendererCapabilities CAPABILITIES = RendererCapabilities.of(
       "Swing",
@@ -76,6 +80,10 @@ public class SwingBlitter2D implements Blitter2D {
   private final Set<String> missing = new HashSet<>();
   private SwingRenderTarget2D ownerTarget;
 
+  /**
+   * Creates a renderer that draws on a copy of the graphics, so that the original keeps its state. Call
+   * {@link #dispose()} afterwards.
+   */
   public SwingBlitter2D(Graphics2D g2) {
     this.g2 = (Graphics2D) g2.create();
     this.g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -87,12 +95,16 @@ public class SwingBlitter2D implements Blitter2D {
 
   void attachRenderTarget(SwingRenderTarget2D target) { this.ownerTarget = target; }
 
+  /** Releases the copy of the graphics. */
   public void dispose() {
     if (g2 != null) g2.dispose();
   }
 
+  /** Sets how many images are kept, at least 16. */
   public void setCacheCapacity(int capacity) { this.cacheCapacity = Math.max(16, capacity); }
+  /** Drops an image, so that it is loaded again when it is next drawn. */
   public void evict(String path) { if (path != null) { imageCache.remove(path); missing.remove(path); } }
+  /** Drops all loaded images. */
   public void clearCache() { imageCache.clear(); missing.clear(); }
 
   @Override

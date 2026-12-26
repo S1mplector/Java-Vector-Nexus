@@ -43,6 +43,12 @@ public final class VnStageShadow {
     bottom = maxY;
   }
 
+  /**
+   * Converts the active occluders to pixels. Those without effect are left out.
+   *
+   * @param width width of the raster in pixels
+   * @param height height of the raster in pixels
+   */
   public static List<VnStageShadow> prepare(List<Occluder> shapes, double width, double height) {
     if (shapes.isEmpty()) return List.of();
     List<VnStageShadow> shadows = new ArrayList<>();
@@ -54,6 +60,15 @@ public final class VnStageShadow {
     return shadows;
   }
 
+  /**
+   * Returns how much light gets from one point to another, 0 through 1. Overlapping shadows don't add up; the
+   * darkest counts.
+   *
+   * @param sx horizontal position of the source
+   * @param sy vertical position of the source
+   * @param x horizontal position of the lit pixel
+   * @param y vertical position of the lit pixel
+   */
   public static double transmission(List<VnStageShadow> shadows, double sx, double sy, double x, double y) {
     return transmission(shadows, sx, sy, x, y, 4);
   }

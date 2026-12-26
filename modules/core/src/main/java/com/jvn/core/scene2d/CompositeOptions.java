@@ -12,6 +12,15 @@ public final class CompositeOptions {
   private final double blurRadius;
   private final double[] colorMatrix;
 
+  /**
+   * Creates the options.
+   *
+   * @param alpha opacity from 0 through 1
+   * @param blendMode how the layer is combined with what is below it
+   * @param blurRadius blur radius in pixels; 0 for none
+   * @param colorMatrix 20 values, which are copied, or {@code null} to keep the colors
+   * @throws IllegalArgumentException if a number is out of range or the matrix has a different length
+   */
   public CompositeOptions(
       double alpha,
       RenderBlendMode blendMode,
@@ -38,6 +47,7 @@ public final class CompositeOptions {
   public double alpha() { return alpha; }
   public RenderBlendMode blendMode() { return blendMode; }
   public double blurRadius() { return blurRadius; }
+  /** Returns a copy of the color matrix, or {@code null} if the colors aren't changed. */
   public double[] colorMatrix() { return colorMatrix == null ? null : colorMatrix.clone(); }
 
   public CompositeOptions withAlpha(double value) {

@@ -39,6 +39,13 @@ public final class VnCursorConfigLoader {
       "vn.settings"
   };
 
+  /**
+   * A mouse cursor image.
+   *
+   * @param assetPath the image, or {@code null} for the system's cursor
+   * @param hotspotX horizontal position of the pointing spot in the image, in pixels
+   * @param hotspotY vertical position of the pointing spot in the image, in pixels
+   */
   public record VnCursorConfig(String assetPath, double hotspotX, double hotspotY) {
     public VnCursorConfig {
       assetPath = TextValues.trimToNull(assetPath);
@@ -47,6 +54,12 @@ public final class VnCursorConfigLoader {
     }
   }
 
+  /**
+   * The cursor with the problems found while loading it.
+   *
+   * @param config the settings
+   * @param diagnostics messages for authors; empty if there were no problems
+   */
   public record LoadResult(VnCursorConfig config, List<String> diagnostics) {
     public LoadResult {
       diagnostics = diagnostics == null ? List.of() : List.copyOf(diagnostics);
@@ -55,18 +68,22 @@ public final class VnCursorConfigLoader {
 
   private VnCursorConfigLoader() {}
 
+  /** Loads the running game's cursor and discards the diagnostics. */
   public static VnCursorConfig loadFromAssets() {
     return loadFromAssetsWithDiagnostics().config();
   }
 
+  /** Loads the cursor of a project folder and discards the diagnostics. */
   public static VnCursorConfig loadFromProjectRoot(File projectRoot) {
     return loadFromProjectRootWithDiagnostics(projectRoot).config();
   }
 
+  /** Loads the running game's cursor. */
   public static LoadResult loadFromAssetsWithDiagnostics() {
     return loadFromAssetsWithDiagnostics(new AssetCatalog());
   }
 
+  /** Loads the cursor from these assets. */
   public static LoadResult loadFromAssetsWithDiagnostics(AssetCatalog assets) {
     List<String> diagnostics = new ArrayList<>();
     Properties props = loadPropertiesFromAssetsInternal(assets, diagnostics);
@@ -74,6 +91,7 @@ public final class VnCursorConfigLoader {
     return new LoadResult(cfg, diagnostics);
   }
 
+  /** Loads the cursor of a project folder. */
   public static LoadResult loadFromProjectRootWithDiagnostics(File projectRoot) {
     List<String> diagnostics = new ArrayList<>();
     Properties props = loadPropertiesFromProjectRootInternal(projectRoot, diagnostics);

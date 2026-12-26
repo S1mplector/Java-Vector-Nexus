@@ -33,6 +33,7 @@ public final class VnSaveSlotService {
         this(DEFAULT_SAVE_DIR);
     }
 
+    /** Uses a folder for the save slots and creates it if necessary. */
     public VnSaveSlotService(String saveDir) {
         this.saveDirectory = Paths.get(saveDir);
         ensureDirectoryExists();

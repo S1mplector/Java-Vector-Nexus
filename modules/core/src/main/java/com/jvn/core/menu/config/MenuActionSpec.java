@@ -3,7 +3,16 @@ package com.jvn.core.menu.config;
 import com.jvn.core.text.TextValues;
 import java.util.Locale;
 
+/**
+ * What a menu item does. An action name that isn't built in is kept in {@code rawAction}, so that a game can
+ * handle it itself.
+ *
+ * @param type the built-in action, or {@code NOOP} for a custom one
+ * @param target what the action applies to, such as a menu id or script name; may be {@code null}
+ * @param rawAction the action as written in the config file; may be {@code null}
+ */
 public record MenuActionSpec(MenuActionType type, String target, String rawAction) {
+  /** Trims the texts. Blank ones become {@code null}, and a {@code null} type becomes {@code NOOP}. */
   public MenuActionSpec {
     type = type == null ? MenuActionType.NOOP : type;
     target = TextValues.trimToNull(target);
@@ -14,10 +23,15 @@ public record MenuActionSpec(MenuActionType type, String target, String rawActio
     this(type, target, canonicalActionName(type));
   }
 
+  /** Returns the action that does nothing. */
   public static MenuActionSpec noop() {
     return new MenuActionSpec(MenuActionType.NOOP, null, "noop");
   }
 
+  /**
+   * Reads an action from a config file. The target can also follow the action name after a colon, as in
+   * {@code open_menu:extras}, if {@code rawTarget} is blank.
+   */
   public static MenuActionSpec parse(String rawAction, String rawTarget) {
     String action = rawAction == null ? "" : rawAction.trim();
     String target = TextValues.trimToNull(rawTarget);
@@ -32,10 +46,15 @@ public record MenuActionSpec(MenuActionType type, String target, String rawActio
     return new MenuActionSpec(parsedType, target, action);
   }
 
+  /** Returns the action as it was written or, if that is missing, the built-in action's name. */
   public String actionKey() {
     return rawAction != null ? rawAction : canonicalActionName(type);
   }
 
+  /**
+   * Returns whether the action's name isn't built in, so that only the game's own menu action handler can run
+   * it.
+   */
   public boolean isCustomAction() {
     if (rawAction == null || rawAction.isBlank()) return false;
     if (type != MenuActionType.NOOP) return false;

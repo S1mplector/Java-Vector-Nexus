@@ -23,6 +23,7 @@ public class VnTransition {
 
   public static Builder builder(TransitionType type) { return new Builder(type); }
 
+  /** Collects the settings of a transition, which takes 500 ms by default. */
   public static class Builder {
     private final TransitionType type;
     private long durationMs = 500;
@@ -37,6 +38,7 @@ public class VnTransition {
     public VnTransition build() { return new VnTransition(this); }
   }
 
+  /** The visual effect of a transition. */
   public enum TransitionType {
     NONE,
     FADE,

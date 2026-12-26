@@ -109,13 +109,21 @@ public class MenuTheme {
   private double gameplayPanelScale = 1.0;
   private double gameplayLogoScale = 0.25;
 
+  /** Returns a new theme with the engine's defaults. */
   public static MenuTheme defaults() { return new MenuTheme(); }
 
+  /** Loads the running game's theme. */
   public static MenuTheme fromAssets() {
     AssetCatalog cat = new AssetCatalog();
     return fromAssets(cat, MenuProfileLoader.load(cat));
   }
 
+  /**
+   * Loads a theme from these assets. What its file doesn't set comes from the menu profile. A file that can't
+   * be read is skipped with a warning.
+   *
+   * @param profile provides the styles; may be {@code null}
+   */
   public static MenuTheme fromAssets(AssetCatalog cat, MenuProfile profile) {
     MenuTheme t = fromMenuProfile(profile);
     String[] candidates = new String[] {
@@ -181,6 +189,10 @@ public class MenuTheme {
     return value;
   }
 
+  /**
+   * Changes the values that the properties set. Those that can't be read stay as they are. {@code null} is
+   * ignored.
+   */
   public void apply(Properties p) {
     if (p == null) return;
     // Colors
@@ -374,6 +386,11 @@ public class MenuTheme {
   public String getSecondaryMenuPortrait() { return secondaryMenuPortrait; }
   public boolean isDockPresentation() { return dockPresentation; }
   public boolean isTutorialDock() { return tutorialDock; }
+  /**
+   * Returns the tutorial's icon for a menu item, or {@code null} if it has none.
+   *
+   * @param itemId id of the menu item, not {@code null}
+   */
   public static String tutorialDockIcon(String itemId) {
     String file = switch (itemId) {
       case "new_game" -> "new_entry";
@@ -384,6 +401,7 @@ public class MenuTheme {
     };
     return file == null ? null : "assets/tutorial/icons/" + file + ".png";
   }
+  /** Like {@link #tutorialDockIcon}, for the glass style. */
   public static String tutorialAeroIcon(String itemId) {
     String icon = tutorialDockIcon(itemId);
     return icon == null ? null : icon.replace(".png", ".svg");
@@ -395,6 +413,7 @@ public class MenuTheme {
     return usesAeroGlass() ? tutorialAeroIcon(id) : original;
   }
 
+  /** Like {@link #tutorialDockIcon}, for the watercolor background behind the icon. */
   public static String tutorialWashIcon(String itemId) {
     String icon = tutorialDockIcon(itemId);
     return icon == null ? null : icon.replace(".png", "-wash.png");
@@ -403,11 +422,16 @@ public class MenuTheme {
   public String getDockTitleFontFamily() { return valueOr(dockTitleFontFamily, titleFontFamily); }
   public boolean showsEngineVersionOnDock() { return dockShowsEngineVersion; }
   public boolean usesAeroGlass() { return aeroGlass; }
+  /**
+   * Returns the font family for interface text: the title font in the glass style and the fallback
+   * otherwise.
+   */
   public String interfaceFontFamily(String fallback) { return aeroGlass ? getDockTitleFontFamily() : fallback; }
   public boolean isMenuMotion() { return menuMotion; }
   public String getTitleImageEffect() { return titleImageEffect; }
   public String getLogoImagePath() { return logoImagePath; }
   public String getBgmPath() { return bgmPath; }
+  /** Returns the title music if it goes on into the game, or {@code null} if it doesn't. */
   public String getSharedBgmPath() { return continueBgmInGame ? bgmPath : null; }
   public double getLogoX() { return logoX; }
   public double getLogoY() { return logoY; }

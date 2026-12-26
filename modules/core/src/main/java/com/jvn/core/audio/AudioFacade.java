@@ -181,6 +181,7 @@ public interface AudioFacade extends AutoCloseable {
   /** Point-in-time transport and mixer state. */
   default AudioSnapshot snapshot() { return AudioSnapshot.unavailable(); }
 
+  /** Registers a listener for playback events. Backends without event support ignore this. */
   default void addListener(AudioListener listener) {}
   default void removeListener(AudioListener listener) {}
 

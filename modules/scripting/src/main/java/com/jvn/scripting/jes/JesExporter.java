@@ -10,8 +10,22 @@ import java.io.StringWriter;
 import java.util.Locale;
 import java.util.Map;
 
+/**
+ * Writes a running scene as JES source code.
+ *
+ * <p>Not everything survives. Panels, labels, sprites, physics bodies and particle emitters are written with
+ * their properties; other entities become empty blocks. Of the timeline, only {@code wait}, {@code call}
+ * (without properties), {@code event}, {@code move}, {@code rotate} and {@code scale} are written. Tile maps,
+ * items and gameplay components such as {@code Stats} are left out.
+ */
 public class JesExporter {
   
+  /**
+   * Returns the source of a scene in its current state. Entities appear in no particular order.
+   *
+   * @param scene the scene to write; must not be {@code null}
+   * @param sceneName name for the scene block, inserted without escaping
+   */
   public static String export(JesScene2D scene, String sceneName) {
     StringWriter sw = new StringWriter();
     PrintWriter pw = new PrintWriter(sw);

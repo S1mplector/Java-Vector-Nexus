@@ -243,6 +243,10 @@ public record VnUiLayoutSpec(
         0.0);
   }
 
+  /**
+   * Replaces values that aren't finite with defaults and limits the others to their ranges, so that the text
+   * box stays on the screen.
+   */
   public VnUiLayoutSpec {
     textBoxX = Scalars.clamp(sane(textBoxX, 0.0), 0.0, 1.0);
     textBoxY = Scalars.clamp(sane(textBoxY, 0.75), 0.0, 1.0);
@@ -299,6 +303,7 @@ public record VnUiLayoutSpec(
     choiceYAnchor = Scalars.clamp(sane(choiceYAnchor, 0.0), 0.0, 1.0);
   }
 
+  /** Returns the layout used by games that don't set their own. */
   public static VnUiLayoutSpec defaults() {
     return new VnUiLayoutSpec(
         0.0,

@@ -6,6 +6,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+/**
+ * A screen shown over the story, with text, buttons and an optional timer. Positions and sizes are fractions
+ * of the viewport.
+ */
 public class VnOverlayScreenSpec {
   private final String id;
   private final String title;
@@ -24,6 +28,19 @@ public class VnOverlayScreenSpec {
   private final double height;
   private long timerRemainingMs;
 
+  /**
+   * Creates a screen. Missing texts are replaced with defaults, and positions and sizes are limited to their
+   * ranges.
+   *
+   * @param modal whether the story can't be used while it is open
+   * @param dimBackground whether the story behind it is darkened
+   * @param dismissOnAdvance whether advancing the story closes it
+   * @param callScreen whether the story waits for its result
+   * @param timerMs time until the timer action in milliseconds, or 0 for no timer
+   * @param timerAction what happens when the time is up
+   * @param timerTarget what that action applies to
+   * @param returnKey variable that receives the result
+   */
   public VnOverlayScreenSpec(
       String id,
       String title,
@@ -77,6 +94,12 @@ public class VnOverlayScreenSpec {
   public List<VnOverlayButtonSpec> getButtons() { return buttons; }
   public long getTimerRemainingMs() { return timerRemainingMs; }
 
+  /**
+   * Moves the timer on.
+   *
+   * @param deltaMs time passed in milliseconds
+   * @return whether the time ran out with this call; {@code true} only once
+   */
   public boolean tick(long deltaMs) {
     if (timerRemainingMs <= 0) return false;
     timerRemainingMs = Math.max(0L, timerRemainingMs - Math.max(0L, deltaMs));

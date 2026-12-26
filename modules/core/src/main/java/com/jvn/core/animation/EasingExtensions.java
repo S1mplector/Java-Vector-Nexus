@@ -25,12 +25,17 @@ public final class EasingExtensions {
   /** Removes a previously installed host view. Primarily useful for isolated tests. */
   public static void clear() { registry = null; }
 
+  /**
+   * Returns the plugin curve with this id. The result is empty when no plugins are installed or the id is
+   * blank or unknown.
+   */
   public static Optional<AnimationEasing> find(String id) {
     ExtensionRegistry<AnimationEasing> current = registry;
     if (current == null || id == null || id.isBlank()) return Optional.empty();
     return current.find(normalizeId(id));
   }
 
+  /** Returns all curves contributed by plugins. */
   public static List<ExtensionEntry<AnimationEasing>> entries() {
     ExtensionRegistry<AnimationEasing> current = registry;
     return current == null ? List.of() : current.entries();

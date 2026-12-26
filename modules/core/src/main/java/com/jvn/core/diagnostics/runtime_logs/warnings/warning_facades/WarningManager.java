@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+/** Keeps every warning in memory in addition to passing it to the strategy. Not thread-safe. */
 public class WarningManager implements WarningFacade {
 
     private WarningFactory factory;

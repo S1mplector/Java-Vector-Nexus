@@ -52,6 +52,7 @@ public final class VnAudioVisualizerConfig {
     return Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, value));
   }
 
+  /** Returns the minimal style if it is named, and the dynamic one otherwise. */
   public static String normalizeStyle(String raw) {
     if (raw == null || raw.isBlank()) return DEFAULT_STYLE;
     String style = raw.trim().toLowerCase(Locale.ROOT);
@@ -59,6 +60,10 @@ public final class VnAudioVisualizerConfig {
     return STYLE_DYNAMIC;
   }
 
+  /**
+   * Returns whether a variable's value means yes: {@code true}, a number other than 0, or {@code 1}, {@code
+   * true}, {@code on} or {@code yes}.
+   */
   public static boolean isTruthy(Object value) {
     if (value == null) return false;
     if (value instanceof Boolean b) return b;
@@ -70,6 +75,10 @@ public final class VnAudioVisualizerConfig {
     return false;
   }
 
+  /**
+   * Reads a word such as {@code on}, {@code show}, {@code off} or {@code hide}. Returns {@code null} if it is
+   * neither.
+   */
   public static Boolean parseBooleanToken(String raw) {
     if (raw == null || raw.isBlank()) return null;
     return switch (raw.trim().toLowerCase(Locale.ROOT)) {
@@ -79,6 +88,7 @@ public final class VnAudioVisualizerConfig {
     };
   }
 
+  /** Returns whether a value leaves the choice to the engine, which blank ones also do. */
   public static boolean isAutoToken(String raw) {
     return raw == null || raw.isBlank() || AUTO.equalsIgnoreCase(raw.trim());
   }
