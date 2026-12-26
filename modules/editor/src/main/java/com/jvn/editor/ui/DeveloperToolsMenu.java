@@ -9,7 +9,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.Properties;
 import java.util.function.Supplier;
 
 import javafx.scene.control.CheckMenuItem;
@@ -20,6 +19,7 @@ import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.stage.Window;
 
+/** The DevTools menu of the editor and launcher, and the options that it stores. */
 public final class DeveloperToolsMenu {
   private static final String KEY_EDITOR_MAX_HEAP_MB = "editor.jvm.maxHeapMb";
   private static final String KEY_CAPTURE_EDITOR_OUTPUT = "launcher.captureEditorOutput";
@@ -29,12 +29,14 @@ public final class DeveloperToolsMenu {
 
   private DeveloperToolsMenu() {}
 
+  /** Creates a menu whose diagnostics bundle has no files of a project. */
   public static Menu create(String appName,
                             Supplier<Window> ownerSupplier,
                             Runnable refreshLogs) {
     return create(appName, ownerSupplier, refreshLogs, List::of);
   }
 
+  /** Creates a menu without the option to write editor diagnostics automatically. */
   public static Menu create(String appName,
                             Supplier<Window> ownerSupplier,
                             Runnable refreshLogs,
@@ -42,6 +44,15 @@ public final class DeveloperToolsMenu {
     return create(appName, ownerSupplier, refreshLogs, contextRootsSupplier, false);
   }
 
+  /**
+   * Creates the menu.
+   *
+   * @param appName the program's name in runtime details and diagnostics
+   * @param ownerSupplier gives the window that dialogs belong to
+   * @param refreshLogs updates the logs panel, or {@code null} if there is none
+   * @param contextRootsSupplier gives the folders to search for files for a diagnostics bundle
+   * @param includeEditorDiagnosticHeartbeat whether to offer writing editor diagnostics automatically
+   */
   public static Menu create(String appName,
                             Supplier<Window> ownerSupplier,
                             Runnable refreshLogs,
@@ -80,7 +91,10 @@ public final class DeveloperToolsMenu {
     CheckMenuItem miCaptureEditorOutput = new CheckMenuItem("Capture Editor Process Output");
     miCaptureEditorOutput.setSelected(isCaptureEditorProcessOutputEnabled());
     miCaptureEditorOutput.setOnAction(e -> {
-      setCaptureEditorProcessOutputEnabled(miCaptureEditorOutput.isSelected());
+      if (!save(owner(ownerSupplier), KEY_CAPTURE_EDITOR_OUTPUT, Boolean.toString(miCaptureEditorOutput.isSelected()))) {
+        miCaptureEditorOutput.setSelected(isCaptureEditorProcessOutputEnabled());
+        return;
+      }
       EditorDialogs.info(
           owner(ownerSupplier),
           "DevTools",
@@ -91,7 +105,11 @@ public final class DeveloperToolsMenu {
     CheckMenuItem miAutoWriteDiagnostics = new CheckMenuItem("Auto-write Editor Diagnostics");
     miAutoWriteDiagnostics.setSelected(isAutoWriteEditorDiagnosticsEnabled());
     miAutoWriteDiagnostics.setOnAction(e -> {
-      setAutoWriteEditorDiagnosticsEnabled(miAutoWriteDiagnostics.isSelected());
+      if (!save(owner(ownerSupplier), KEY_AUTO_WRITE_EDITOR_DIAGNOSTICS,
+          Boolean.toString(miAutoWriteDiagnostics.isSelected()))) {
+        miAutoWriteDiagnostics.setSelected(isAutoWriteEditorDiagnosticsEnabled());
+        return;
+      }
       EditorDialogs.info(
           owner(ownerSupplier),
           "DevTools",
@@ -126,6 +144,7 @@ public final class DeveloperToolsMenu {
     return menu;
   }
 
+  /** Returns the JVM arguments for starting the editor: those set in the Hub, and the heap size set here. */
   public static List<String> configuredEditorJvmArgs() {
     List<String> managed = managedJvmArgs();
     Optional<Integer> heapMb = configuredEditorHeapMb();
@@ -150,16 +169,18 @@ public final class DeveloperToolsMenu {
     }
   }
 
+  /** Returns whether the launcher records what an editor that it starts prints. */
   public static boolean isCaptureEditorProcessOutputEnabled() {
-    return Boolean.parseBoolean(settings().getProperty(KEY_CAPTURE_EDITOR_OUTPUT, "true"));
+    return Boolean.parseBoolean(settings().get(KEY_CAPTURE_EDITOR_OUTPUT, "true"));
   }
 
+  /** Returns whether the editor writes diagnostics by itself while it runs. */
   public static boolean isAutoWriteEditorDiagnosticsEnabled() {
-    return Boolean.parseBoolean(settings().getProperty(KEY_AUTO_WRITE_EDITOR_DIAGNOSTICS, "false"));
+    return Boolean.parseBoolean(settings().get(KEY_AUTO_WRITE_EDITOR_DIAGNOSTICS, "false"));
   }
 
   private static Optional<Integer> configuredEditorHeapMb() {
-    String raw = settings().getProperty(KEY_EDITOR_MAX_HEAP_MB, "").trim();
+    String raw = settings().get(KEY_EDITOR_MAX_HEAP_MB, "").trim();
     if (raw.isBlank()) return Optional.empty();
     try {
       int value = Integer.parseInt(raw);
@@ -183,10 +204,8 @@ public final class DeveloperToolsMenu {
     if (value.isEmpty()) return;
 
     String raw = value.get() == null ? "" : value.get().trim();
-    Properties props = settings();
     if (raw.isBlank()) {
-      props.remove(KEY_EDITOR_MAX_HEAP_MB);
-      saveSettings(props);
+      if (!save(owner, KEY_EDITOR_MAX_HEAP_MB, null)) return;
       EditorDialogs.info(owner, "Editor JVM Memory", "Editor launches will use the JVM default heap size.");
       return;
     }
@@ -196,24 +215,23 @@ public final class DeveloperToolsMenu {
         EditorDialogs.warning(owner, "Editor JVM Memory", "Use a value between " + MIN_HEAP_MB + " and " + MAX_HEAP_MB + " MB.");
         return;
       }
-      props.setProperty(KEY_EDITOR_MAX_HEAP_MB, Integer.toString(mb));
-      saveSettings(props);
+      if (!save(owner, KEY_EDITOR_MAX_HEAP_MB, Integer.toString(mb))) return;
       EditorDialogs.info(owner, "Editor JVM Memory", "Editor launches will use -Xmx" + mb + "m on the next launch.");
     } catch (NumberFormatException ex) {
       EditorDialogs.warning(owner, "Editor JVM Memory", "Enter a whole number of megabytes, or leave the field blank.");
     }
   }
 
-  private static void setCaptureEditorProcessOutputEnabled(boolean enabled) {
-    Properties props = settings();
-    props.setProperty(KEY_CAPTURE_EDITOR_OUTPUT, Boolean.toString(enabled));
-    saveSettings(props);
-  }
-
-  private static void setAutoWriteEditorDiagnosticsEnabled(boolean enabled) {
-    Properties props = settings();
-    props.setProperty(KEY_AUTO_WRITE_EDITOR_DIAGNOSTICS, Boolean.toString(enabled));
-    saveSettings(props);
+  /** Changes an option and tells the user if that failed. Returns whether it was saved. */
+  private static boolean save(Window owner, String key, String value) {
+    try {
+      settings().set(key, value);
+      return true;
+    } catch (IOException ex) {
+      EditorDialogs.error(owner, "DevTools Settings", "The option was not saved.", ex,
+          "Check the settings file: " + settingsFile().toAbsolutePath());
+      return false;
+    }
   }
 
   private static void showRuntimeInfo(Window owner, String appName) {
@@ -258,7 +276,7 @@ public final class DeveloperToolsMenu {
   private static void openSettingsFile(Window owner) {
     try {
       Path file = settingsFile();
-      ensureSettingsFile(file);
+      settings().ensureExists();
       if (EditorPathExplorer.show(owner, file.toFile())) return;
       EditorDialogs.warning(
           owner,
@@ -274,32 +292,8 @@ public final class DeveloperToolsMenu {
     }
   }
 
-  private static Properties settings() {
-    Properties props = new Properties();
-    Path file = settingsFile();
-    if (!Files.isRegularFile(file)) return props;
-    try (var in = Files.newInputStream(file)) {
-      props.load(in);
-    } catch (IOException ignored) {
-    }
-    return props;
-  }
-
-  private static void saveSettings(Properties props) {
-    Path file = settingsFile();
-    try {
-      ensureSettingsFile(file);
-      EditorFiles.storeProperties(file, props, "JVN Developer Tools");
-    } catch (IOException ignored) {
-    }
-  }
-
-  private static void ensureSettingsFile(Path file) throws IOException {
-    Path parent = file.getParent();
-    if (parent != null) Files.createDirectories(parent);
-    if (!Files.exists(file)) {
-      Files.writeString(file, "# JVN Developer Tools\n");
-    }
+  private static DeveloperToolsSettings settings() {
+    return new DeveloperToolsSettings(settingsFile());
   }
 
   private static Path settingsFile() {
