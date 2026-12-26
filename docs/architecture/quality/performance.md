@@ -61,7 +61,7 @@ points at background/effects work. The counter resets every frame and only track
 counts, not GPU time, so pair it with JFR when you need actual timings.
 
 The HUD's `Relights` line counts stage-lighting recomposites: full per-pixel relights of
-a character layer (`VnStageLightingSupport.buildLitCharacter`), which only run when the
+a character layer (`VnStageLightingSupport.shadeCharacter`), which only run when the
 active stage has lights and the lit-bitmap cache misses. The cache key snaps character
 position to a small pixel grid (`VnStageLighting.LIGHTING_CACHE_POSITION_GRID_PX`), so idle
 bob/breathing jitter reuses the previous frame's lit bitmap instead of relighting every
@@ -72,8 +72,9 @@ or idle animation means something is defeating the cache (e.g. a new custom tran
 path bypassing `drawCharacterImage`) and is worth investigating.
 
 The `:testkit:jmh` suite is useful for deterministic CPU-side microbenchmarks, but it
-does not prove which GPU rendered a JavaFX window. In particular, do not use the
-placeholder `RenderFrameBench` as an adapter-usage test.
+does not prove which GPU rendered a JavaFX window. `RenderFrameBench` measures how long
+`VnRenderer` takes to record a story frame on the JavaFX thread. It needs a display, and it
+does not include painting, so do not use it as an adapter-usage test.
 
 Editor VNS preview windows use bounded frame pacing: 60 FPS on a hardware-capable
 pipeline and 30 FPS when JavaFX reports the software path. This keeps CPU rendering
@@ -101,6 +102,20 @@ Use `ProcessCpuMeter` for CPU figures shown while the application runs. On Windo
 `OperatingSystemMXBean.getProcessCpuLoad()` can block its caller for about 60 ms. Calling it several
 times per second on the JavaFX thread wastes CPU and delays frames. The Hub uses its own
 `HubCpuMeter` because it is built from JDK-only sources without the core module.
+
+### Work that must not repeat on every frame
+
+Menus and stories are drawn again on every frame, even when nothing moves. Keep these out of the
+drawing code, or keep their results:
+
+- **Looking for files.** A renderer looks for an image that it could not find at most twice per second
+  (`RecentMisses`). An added file still appears without a restart.
+- **Decoding images.** The save and load menus read a save's picture again only when its file changes
+  (`SavePreviewImages`). These pictures are as large as the game's window was.
+- **Reading saves.** `SaveMenuScene` and `LoadMenuScene` keep what they show from the last `refresh()`.
+- **Measuring text.** `Font.font(...)` returns a new object on each call. `FxTextMetrics` therefore
+  keeps its results by the font's name and size, for up to 64 fonts. Don't use fonts as identity keys.
+- **Translating text.** `Localization.sourceKey` keeps the keys of the 512 most recently used texts.
 
 ### Layered timeline CPU cost
 
