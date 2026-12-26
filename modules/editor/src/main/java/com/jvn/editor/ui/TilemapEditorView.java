@@ -5,7 +5,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.jvn.scripting.jes.JesParser;
 import com.jvn.scripting.jes.JesToken;
@@ -57,6 +59,8 @@ public class TilemapEditorView extends BorderPane {
   private int cols;
   private int rows;
   private int[][] tiles;
+  /** Painted grids that were not saved yet, by CSV file, so that they survive a look at another layer. */
+  private final Map<File, int[][]> unsaved = new HashMap<>();
   private int selectedIndex = 0;
   private double cellSize = 24.0;
 
@@ -92,7 +96,10 @@ public class TilemapEditorView extends BorderPane {
 
     Button reloadButton = new Button("Reload");
     reloadButton.setGraphic(RefreshIcon.compact());
-    reloadButton.setOnAction(e -> reloadFromJes());
+    reloadButton.setOnAction(e -> {
+      unsaved.clear();
+      reloadFromJes();
+    });
 
     Button saveButton = new Button("Save Layer");
     saveButton.setOnAction(e -> saveLayer());
@@ -284,6 +291,12 @@ public class TilemapEditorView extends BorderPane {
       return;
     }
     File f = new File(projectRoot, dataPath);
+    int[][] painted = unsaved.get(f);
+    if (painted != null) {
+      showTiles(painted);
+      statusLabel.setText("Not saved yet: " + f.getName());
+      return;
+    }
     if (!f.exists()) {
       showTiles(parseCsv(List.of(), (int) getMapProp(currentMap, "width", 32),
           (int) getMapProp(currentMap, "height", 32)));
@@ -428,6 +441,7 @@ public class TilemapEditorView extends BorderPane {
     File f = new File(projectRoot, s);
     try {
       EditorFiles.write(f.toPath(), toCsv(tiles));
+      unsaved.remove(f);
       statusLabel.setText("Saved " + f.getName());
     } catch (Exception ex) {
       statusLabel.setText("Save failed");
@@ -472,6 +486,10 @@ public class TilemapEditorView extends BorderPane {
       tiles[ty][tx] = selectedIndex;
     } else {
       return;
+    }
+    if (projectRoot != null && currentLayer != null && currentLayer.props.get("data") instanceof String path) {
+      unsaved.put(new File(projectRoot, path), tiles);
+      statusLabel.setText("Not saved yet: " + path);
     }
     redraw();
   }

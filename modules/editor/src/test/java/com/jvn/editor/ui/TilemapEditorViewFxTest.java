@@ -104,4 +104,35 @@ class TilemapEditorViewFxTest {
     return tools(view).stream().filter(Button.class::isInstance).map(Button.class::cast)
         .filter(button -> button.getText().equals(text)).findFirst().orElseThrow();
   }
+
+  @Test
+  void paintingIsKeptWhileAnotherLayerIsShown() throws Exception {
+    Files.writeString(project.resolve("floor.csv"), "7,7,7\n7,7,7\n");
+
+    FxToolkit.runFx(() -> {
+      TilemapEditorView view = open();
+      paint(view, 1, 0);
+      layers(view).getSelectionModel().select(1);
+      layers(view).getSelectionModel().select(0);
+      button(view, "Save Layer").fire();
+      return null;
+    });
+
+    assertEquals("7,0,7\n7,7,7\n", Files.readString(project.resolve("floor.csv")));
+  }
+
+  @Test
+  void reloadingDropsPaintingThatWasNotSaved() throws Exception {
+    Files.writeString(project.resolve("floor.csv"), "7,7,7\n7,7,7\n");
+
+    FxToolkit.runFx(() -> {
+      TilemapEditorView view = open();
+      paint(view, 1, 0);
+      button(view, "Reload").fire();
+      button(view, "Save Layer").fire();
+      return null;
+    });
+
+    assertEquals("7,7,7\n7,7,7\n", Files.readString(project.resolve("floor.csv")));
+  }
 }

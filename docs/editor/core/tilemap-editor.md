@@ -22,9 +22,9 @@ The Tilemap Editor opens when a `.jes` file containing `map` declarations is loa
 | **Layer selector** | ComboBox listing the layers of the selected map that have a `data` file |
 | **Tile index spinner** | Numeric spinner to select the active tile index for painting |
 | **Grid-** / **Grid+**, **Tileset-** / **Tileset+** | Change the size of the grid and of the palette |
-| **Reload** | Reads the scene and its layers again |
+| **Reload** | Reads the scene and its layers again, and drops painting that was not saved |
 | **Save Layer** | Writes the tiles to the layer's CSV file |
-| **Status label** | Shows whether the layer was loaded, created or saved |
+| **Status label** | Shows whether the layer was loaded or created, and whether it is saved |
 
 ### Main Canvas
 
@@ -54,6 +54,8 @@ The Tilemap Editor opens when a `.jes` file containing `map` declarations is loa
 5. **Left-click** on the grid canvas to paint
 6. **Right-click** to erase
 7. Click **Save Layer** to write the layer to its CSV file
+
+Painting that was not saved is kept while you look at other layers, maps and scenes, until the editor closes. Save each layer that you painted.
 
 ---
 
