@@ -33,6 +33,7 @@ import com.jvn.core.vn.VnState;
 import com.jvn.core.vn.VnTransition;
 import com.jvn.core.vn.VnVariableInterpolator;
 import com.jvn.core.vn.stage.VnStagePreset;
+import com.jvn.core.vn.text.TextParser;
 import com.jvn.core.vn.ui.VnOverlayButtonSpec;
 import com.jvn.core.vn.ui.VnUiActionButtonSpec;
 import com.jvn.core.vn.ui.VnUiLayoutLoader;
@@ -321,12 +322,7 @@ public class VnRenderer {
         String nodeKey = scenarioId + ":" + state.getCurrentNodeIndex() + ":" + currentNode.getSourceLine();
         if (!nodeKey.equals(lastTtsNodeId) && textToSpeechEnabled && tts.isAvailable()) {
           lastTtsNodeId = nodeKey;
-          String spokenText = resolveRuntimeText(currentNode.getDialogue().getText());
-          String speaker = resolveRuntimeText(currentNode.getDialogue().getSpeakerName());
-          if (speaker != null && !speaker.isBlank()) {
-            spokenText = speaker + ". " + spokenText;
-          }
-          tts.speak(spokenText, Locale.getDefault());
+          tts.speak(spokenText(currentNode.getDialogue()), Locale.getDefault());
         }
       }
       boolean showingDialogue = displayedDialogue != null && currentNode.getType() != VnNodeType.CHOICE
@@ -425,6 +421,13 @@ public class VnRenderer {
       }
       default -> false;
     };
+  }
+
+  /** What text-to-speech reads for a line. */
+  String spokenText(DialogueLine line) {
+    String text = TextParser.stripTags(resolveRuntimeText(line.getText()));
+    String speaker = TextParser.stripTags(resolveRuntimeText(line.getSpeakerName()));
+    return speaker.isBlank() ? text : speaker + ". " + text;
   }
 
   /** Chooses the dialogue line rendered over the current non-dialogue action. */
