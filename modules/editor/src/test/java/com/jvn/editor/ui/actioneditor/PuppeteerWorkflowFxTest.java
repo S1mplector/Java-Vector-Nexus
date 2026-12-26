@@ -2,10 +2,13 @@ package com.jvn.editor.ui.actioneditor;
 
 import com.jvn.fx.testkit.FxToolkit;
 import com.jvn.fx.testkit.FxToolkitExtension;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import javafx.event.Event;
 import javafx.scene.control.Menu;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
 
 @ExtendWith(FxToolkitExtension.class)
@@ -41,5 +44,24 @@ class PuppeteerWorkflowFxTest {
             } finally { window.close(); }
             return null;
         });
+    }
+
+    @Test void savingATimelineAgainKeepsABackupOfTheOldFile(@TempDir Path root) throws Exception {
+        Path saved = root.resolve("scripts/timelines/intro.jes");
+        Path backup = root.resolve("scripts/timelines/.backups/intro.jes.bak");
+        FxToolkit.runFx(() -> {
+            var window = new PuppeteerWindow();
+            try {
+                window.setProjectRoot(root.toFile());
+                var save = PuppeteerWindow.class.getDeclaredMethod("saveTimelineFile", String.class, String.class);
+                save.setAccessible(true);
+                assertEquals(true, save.invoke(window, "intro", "first"));
+                assertFalse(Files.exists(backup));
+                assertEquals(true, save.invoke(window, "intro", "second"));
+            } finally { window.close(); }
+            return null;
+        });
+        assertEquals("second", Files.readString(saved));
+        assertEquals("first", Files.readString(backup));
     }
 }

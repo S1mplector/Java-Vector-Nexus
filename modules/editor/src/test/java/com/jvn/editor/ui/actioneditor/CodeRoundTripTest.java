@@ -382,11 +382,7 @@ class CodeRoundTripTest {
 
         // Export and check it contains event blocks
         String exported = CodeExporter.export(project1);
-        assertTrue(
-            exported.contains("expression \"lavender\"")
-                || exported.contains("event \"expression\""),
-            "expected expression action/event header"
-        );
+        assertTrue(exported.contains("expression \"lavender\""), exported);
         // dialogue_marker cues have no runtime footprint: excluded from the DSL event{} path.
         assertFalse(exported.contains("event \"dialogue_marker\""));
 
@@ -1063,6 +1059,44 @@ class CodeRoundTripTest {
             AnimationProject imported = CodeImporter.importCode("edit", edited);
             assertEquals(Double.parseDouble(value), imported.getTrack("hero").getValueAt(PropertyType.X, 1000), 1e-7);
             assertTrue(CodeExporter.exportNamed(imported, "edit").contains("x: " + value + "\n"));
+        }
+    }
+
+    @Test
+    void handEditedMovesAreRelativeToTheEntitysPlaceInTheScene() {
+        AnimationProject project = new AnimationProject();
+        EntityTrack hero = project.getOrCreateTrack("hero");
+        hero.addKeyframe(PropertyType.X, new Keyframe(0, 200, Easing.Type.LINEAR));
+        hero.addKeyframe(PropertyType.X, new Keyframe(1000, 300, Easing.Type.LINEAR));
+        hero.addKeyframe(PropertyType.Y, new Keyframe(0, 360, Easing.Type.LINEAR));
+        hero.addKeyframe(PropertyType.Y, new Keyframe(1000, 500, Easing.Type.LINEAR));
+        project.setSceneEntitySnapshots(List.of(new AnimationProject.SceneEntitySnapshot(
+            "hero", "sprite", "hero.png", 200, 360, 100, 100, 0.5, 1.0, 0, true, 1.0)));
+        String exported = CodeExporter.exportNamed(project, "edit");
+
+        String edited = replaceOnce(replaceOnce(exported, "x: 100\n", "x: 70\n"), "y: 140\n", "y: 250\n");
+        EntityTrack imported = CodeImporter.importCode("edit", edited).getTrack("hero");
+
+        assertEquals(270, imported.getValueAt(PropertyType.X, 1000), 1e-6);
+        assertEquals(610, imported.getValueAt(PropertyType.Y, 1000), 1e-6);
+        assertEquals(360, imported.getValueAt(PropertyType.Y, 0), 1e-6);
+    }
+
+    @Test
+    void exportedDecimalsDoNotDependOnTheComputersLanguage() {
+        AnimationProject project = new AnimationProject();
+        EntityTrack hero = project.getOrCreateTrack("hero");
+        hero.addKeyframe(PropertyType.SCALE_X, new Keyframe(0, 1, Easing.Type.LINEAR));
+        hero.addKeyframe(PropertyType.SCALE_X, new Keyframe(1000, 1.5, Easing.Type.LINEAR));
+        java.util.Locale before = java.util.Locale.getDefault();
+        try {
+            java.util.Locale.setDefault(java.util.Locale.GERMANY);
+            String exported = CodeExporter.exportNamed(project, "decimals");
+            assertTrue(exported.contains("sx: 1.5\n"), exported);
+            assertEquals(1.5, CodeImporter.importCode("decimals", exported)
+                .getTrack("hero").getValueAt(PropertyType.SCALE_X, 1000), 1e-9);
+        } finally {
+            java.util.Locale.setDefault(before);
         }
     }
 
