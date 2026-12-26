@@ -150,6 +150,17 @@ class Simp3AudioServiceTest {
     assertEquals(1.0, engine("two.mp3").volume, 1e-6);
   }
 
+  /** Loading a save asks for its music this way, and must not mistake a finished track for a playing one. */
+  @Test
+  void aTrackThatFinishedCanBeStartedAgain() {
+    audio.playBgm("one.mp3", false);
+    engine("one.mp3").end();
+
+    audio.ensureBgmPlaying("one.mp3", false);
+
+    assertEquals(List.of("one.mp3"), playing());
+  }
+
   private SilentEngine engine(String track) {
     return engines.stream().filter(e -> e.started && track.equals(e.track)).findFirst().orElseThrow();
   }
