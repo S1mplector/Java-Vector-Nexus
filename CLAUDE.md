@@ -132,6 +132,8 @@ Check these before writing a private helper:
 - `com.jvn.core.math.Scalars`: clamping, interpolation, remapping. `clamp` swaps reversed bounds;
   `clampPreferMin` returns the minimum instead.
 - `com.jvn.core.config.ConfigDiagnostics`: wording of config file problems
+- `com.jvn.core.io.PropertiesFiles`: `keepUnreadableCopy` before a file that couldn't be read is replaced. If it returns
+  false, don't save over the file.
 - `com.jvn.core.vn.LayerTargetNaming`: layer and group names shared by the renderer and editor
 - `com.jvn.fx.vn.VnColors`: parsing colors and font weights
 - `com.jvn.fx.ui.CanvasClips`: clipping on a canvas. Plain `gc.clip()` can make what is drawn inside it almost
@@ -179,6 +181,8 @@ replacing one.
   `HubPluginManagerDialogTest` compares them.
 - **JGit can keep a file of a local folder remote open** after the repository is closed, and Windows then refuses to delete it.
   Call `closePackFiles()` in a `finally` block of each new `GitVcsService` operation that contacts a remote.
+- **In safe mode the editor runs with default preferences.** Save changes made outside Editor Settings with
+  `EditorPreferencesSession.saveAutomatically`, not with the store, or the defaults replace what the user saved.
 - **A `ComboBox` reports a selection made in code only once it has a skin.** In an FX test, put it in a scene and call
   `applyCss()` before relying on its `onAction`.
 - **Failing tests for a class that no longer exists** come from stale compiled files. Run
