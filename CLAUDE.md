@@ -79,6 +79,7 @@ delegates to the classes below.
 | Finding characters, expressions and their images | `PuppeteerExpressionLookup` |
 | Expression keyframe dialog | `PuppeteerExpressionKeyframeDialog` |
 | Recording to GIF or PNG | `PuppeteerRecordDialog` (dialog), `PuppeteerPreviewRecorder` (capture) |
+| Verification findings, confirmation before registering or generating code | `PuppeteerExportReviewDialogs` (dialogs), `PuppeteerVerification` (checks) |
 | Error messages | `PuppeteerErrorType`, `PuppeteerErrorDialog` |
 | Drafts / rigs on disk | `PuppeteerDraftStore` / `PuppeteerRigStore` |
 | Window wiring and everything else | `PuppeteerWindow` |
@@ -91,7 +92,7 @@ delegates to the classes below.
 Don't read these whole. Search for the method or field, then read around it, and search for its other
 uses before changing shared state.
 
-- `PuppeteerWindow` (about 12,000 lines)
+- `PuppeteerWindow` (about 11,300 lines)
 - `EditorApp`, `ImageTintToolView`, `JvnHub` (over 8,000 each)
 - `LayeredImageVisualizerView`, `AnimationPreview` (over 4,000 each)
 - the root `build.gradle.kts` (over 3,000)
