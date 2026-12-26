@@ -16,6 +16,7 @@ public final class WarningInstanceCache<T> {
 
     private final Map<String, T> instances = new ConcurrentHashMap<>();
 
+    /** Returns the instance stored for a key, creating it first if there is none. */
     public T getOrCreate(String key, Supplier<T> factory) {
         return instances.computeIfAbsent(key, k -> factory.get());
     }

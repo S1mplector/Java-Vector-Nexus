@@ -113,6 +113,7 @@ public class VnNode {
 
   public static Builder builder(VnNodeType type) { return new Builder(type); }
 
+  /** Collects the settings of a node. Only those for the node's type are used. */
   public static class Builder {
     private final VnNodeType type;
     private DialogueLine dialogue;

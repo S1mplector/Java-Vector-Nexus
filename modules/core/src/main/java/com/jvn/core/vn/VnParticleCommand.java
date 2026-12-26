@@ -30,6 +30,7 @@ public class VnParticleCommand {
   /** Avoid pathological authored warmups from stalling the render thread. */
   private static final long MAX_PREWARM_MS = 60_000L;
 
+  /** The built-in effects. {@code NONE} ends the current one. */
   public enum Preset {
     SNOW,
     RAIN,
@@ -39,6 +40,7 @@ public class VnParticleCommand {
     LEAVES,
     NONE;
 
+    /** Reads an effect name or alias. Case doesn't matter. Blank and unknown names mean {@code NONE}. */
     public static Preset parse(String token) {
       if (token == null || token.isBlank()) return NONE;
       return switch (token.trim().toUpperCase(java.util.Locale.ENGLISH)) {

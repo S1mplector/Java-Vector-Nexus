@@ -20,6 +20,10 @@ public final class AudioMix {
   public void setVoiceVolume(float value) { voice = clamp(value); }
   public void setMuted(boolean value) { muted = value; }
 
+  /**
+   * Returns the gain to play a channel with: its own volume times the master volume, or 0 while muted. For
+   * {@link AudioChannel#MASTER} or {@code null}, this is the master volume.
+   */
   public double effective(AudioChannel channel) {
     if (muted) return 0.0;
     float channelGain = switch (channel == null ? AudioChannel.MASTER : channel) {
@@ -31,6 +35,7 @@ public final class AudioMix {
     return (double) master * channelGain;
   }
 
+  /** Limits a volume to 0 through 1. A value that isn't finite becomes 0. */
   public static float clamp(float value) {
     if (!Float.isFinite(value) || value <= 0f) return 0f;
     return Math.min(1f, value);

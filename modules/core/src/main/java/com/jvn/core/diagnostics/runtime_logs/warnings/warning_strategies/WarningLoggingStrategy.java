@@ -6,6 +6,7 @@ import com.jvn.core.diagnostics.runtime_logs.warnings.Warning;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Writes a warning to all of its logging strategies. */
 public class WarningLoggingStrategy implements WarningStrategy {
 
     private final List<LoggingStrategy> loggingStrategies;

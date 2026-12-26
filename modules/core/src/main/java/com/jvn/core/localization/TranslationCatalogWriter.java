@@ -17,6 +17,19 @@ public final class TranslationCatalogWriter {
   private TranslationCatalogWriter() {
   }
 
+  /**
+   * Updates a catalog with the given entries and creates its folder if needed. Existing translations are
+   * kept, including those whose source text no longer appears.
+   *
+   * @param output the {@code .properties} file
+   * @param entries the texts found in the project; {@code null} means none
+   * @param locale language of the catalog; blank means {@code en}
+   * @param sourceLocale language of the source texts
+   * @param emptyMissing whether to leave new entries empty instead of filling in the source text; ignored for the source locale
+   * @return how many entries were written, added and kept
+   * @throws IllegalArgumentException if {@code output} is {@code null}
+   * @throws IOException if the catalog can't be read or written
+   */
   public static WriteResult write(
       Path output,
       List<TranslationEntry> entries,
@@ -122,6 +135,15 @@ public final class TranslationCatalogWriter {
     return out.toString();
   }
 
+  /**
+   * What a call to {@link #write} did.
+   *
+   * @param output the catalog file
+   * @param entries number of source texts given
+   * @param added texts new to the catalog
+   * @param preserved existing translations that were kept
+   * @param retained old translations kept although their source text was not found
+   */
   public record WriteResult(Path output, int entries, int added, int preserved, int retained) {
   }
 }

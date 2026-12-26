@@ -10,6 +10,10 @@ import java.util.List;
  */
 public class Easing {
 
+  /**
+   * The built-in curves. {@code SPRING}, {@code DAMPED_SPRING}, {@code CUSTOM} and {@code CURVE} take
+   * parameters; see {@link EasingSpec} for their meaning.
+   */
   public enum Type {
     LINEAR,
     EASE_IN_QUAD, EASE_OUT_QUAD, EASE_IN_OUT_QUAD,
@@ -27,16 +31,32 @@ public class Easing {
     CUSTOM, CURVE
   }
 
+  /**
+   * How a value gets from one keyframe to the next. {@code TWEEN} follows the easing curve, {@code HOLD}
+   * keeps the old value until the end, and {@code STEP} takes the new value as soon as the segment begins.
+   */
   public enum Interpolation {
     TWEEN,
     HOLD,
     STEP
   }
 
+  /**
+   * Evaluates a curve with its default parameters.
+   *
+   * @see #apply(Type, double[], double)
+   */
   public static double apply(Type type, double t) {
     return apply(type, null, t);
   }
 
+  /**
+   * Evaluates a built-in or plugin curve.
+   *
+   * @param spec the curve; {@code null} means linear
+   * @param t progress, limited to 0 through 1
+   * @return the eased progress
+   */
   public static double apply(EasingSpec spec, double t) {
     EasingSpec resolved = spec != null ? spec : EasingSpec.of(Type.LINEAR);
     if (resolved.isExtension()) {
@@ -46,6 +66,14 @@ public class Easing {
     return apply(resolved.getType(), resolved.getParameters(), t);
   }
 
+  /**
+   * Evaluates a built-in curve.
+   *
+   * @param type the curve; {@code null} means linear
+   * @param params the curve's parameters, or {@code null} for its defaults
+   * @param t progress, limited to 0 through 1
+   * @return the eased progress; elastic, back and spring curves can go below 0 or above 1
+   */
   public static double apply(Type type, double[] params, double t) {
     t = Math.max(0, Math.min(1, t));
     Type resolved = type != null ? type : Type.LINEAR;
@@ -170,10 +198,18 @@ public class Easing {
     };
   }
 
+  /** Evaluates a segment between two keyframes with the curve's default parameters. */
   public static double applyInterpolation(Type type, Interpolation interpolation, double t) {
     return applyInterpolation(type, interpolation, null, t);
   }
 
+  /**
+   * Evaluates a segment between two keyframes.
+   *
+   * @param interpolation the mode; {@code null} means {@link Interpolation#TWEEN}. The other modes ignore the
+   *     curve.
+   * @param t progress, limited to 0 through 1
+   */
   public static double applyInterpolation(
       Type type,
       Interpolation interpolation,
@@ -189,6 +225,10 @@ public class Easing {
     };
   }
 
+  /**
+   * Evaluates a segment between two keyframes with a built-in or plugin curve. A {@code null} curve means
+   * linear, and a {@code null} mode means {@link Interpolation#TWEEN}.
+   */
   public static double applyInterpolation(EasingSpec spec, Interpolation interpolation, double t) {
     EasingSpec resolved = spec != null ? spec : EasingSpec.of(Type.LINEAR);
     t = Math.max(0, Math.min(1, t));
@@ -199,10 +239,20 @@ public class Easing {
     return applyInterpolation(resolved.getType(), interpolation, resolved.getParameters(), t);
   }
 
+  /**
+   * Interpolates from {@code a} to {@code b}. {@code t} is not limited, so values outside 0 through 1
+   * extrapolate.
+   */
   public static double lerp(double a, double b, double t) {
     return a + (b - a) * t;
   }
 
+  /**
+   * Evaluates a CSS-style cubic Bezier curve from (0, 0) to (1, 1) with two control points.
+   *
+   * @param x horizontal position, limited to 0 through 1
+   * @return the curve's height at {@code x}
+   */
   public static double cubicBezier(double cx1, double cy1, double cx2, double cy2, double x) {
     x = Math.max(0, Math.min(1, x));
     if (x == 0) return 0;
@@ -219,6 +269,12 @@ public class Easing {
     return bezierComponent(t, cy1, cy2);
   }
 
+  /**
+   * Evaluates a smooth curve from (0, 0) to (1, 1) through the given points.
+   *
+   * @param params the points between the ends as x, y pairs
+   * @param x horizontal position, limited to 0 through 1
+   */
   public static double curve(double[] params, double x) {
     double[] anchors = curveAnchors(params);
     int count = anchors.length / 2;
@@ -267,11 +323,16 @@ public class Easing {
     return 3 * u * u * c1 + 6 * u * t * (c2 - c1) + 3 * t * t * (1 - c2);
   }
 
+  /**
+   * Returns 0 below {@code edge0}, 1 above {@code edge1} and a smooth value between them. The edges must
+   * differ.
+   */
   public static double smoothstep(double edge0, double edge1, double x) {
     double t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
     return t * t * (3 - 2 * t);
   }
 
+  /** Returns whether a curve's shape depends on parameters. */
   public static boolean usesParameters(Type type) {
     return type == Type.CUSTOM
         || type == Type.CURVE
@@ -279,18 +340,22 @@ public class Easing {
         || type == Type.DAMPED_SPRING;
   }
 
+  /** Returns whether a curve is made of points that can be dragged in an editor. */
   public static boolean isEditableCurve(Type type) {
     return type == Type.CUSTOM || type == Type.CURVE;
   }
 
+  /** Returns whether this is a preset that {@link #namedCurveSpec} can turn into an editable curve. */
   public static boolean isNamedCurve(Type type) {
     return type == Type.HERO_POP || type == Type.UI_SOFT_IN || type == Type.CAMERA_GLIDE;
   }
 
+  /** Returns the lowercase name used in timeline code. {@code null} means linear. */
   public static String token(Type type) {
     return (type != null ? type : Type.LINEAR).name().toLowerCase(Locale.ROOT);
   }
 
+  /** Returns the name shown in menus. {@code null} means linear. */
   public static String displayName(Type type) {
     Type resolved = type != null ? type : Type.LINEAR;
     return switch (resolved) {
@@ -305,6 +370,7 @@ public class Easing {
     };
   }
 
+  /** Returns a new array with a curve's default parameters, or {@code null} if it takes none. */
   public static double[] defaultParameters(Type type) {
     if (type == null) return null;
     return switch (type) {
@@ -316,6 +382,12 @@ public class Easing {
     };
   }
 
+  /**
+   * Returns valid parameters for a curve. Missing and non-finite values are replaced by defaults, and values
+   * out of range are limited. The given array isn't changed.
+   *
+   * @return the parameters, or {@code null} if the curve takes none
+   */
   public static double[] coerceParameters(Type type, double[] params) {
     Type resolved = type != null ? type : Type.LINEAR;
     double[] defaults = defaultParameters(resolved);
@@ -332,6 +404,10 @@ public class Easing {
     return sanitizeParameters(resolved, out);
   }
 
+  /**
+   * Writes a curve as timeline code, such as {@code ease_out_quad} or {@code cubic_bezier(0.25, 0.1, 0.25,
+   * 1)}. {@link EasingSpec#tryParse} reads it back.
+   */
   public static String formatSpec(EasingSpec spec) {
     EasingSpec resolved = spec != null ? spec : EasingSpec.of(Type.LINEAR);
     if (resolved.isExtension()) {
@@ -363,6 +439,10 @@ public class Easing {
     };
   }
 
+  /**
+   * Returns the parameterized curve behind a preset. Other types are returned as they are, and {@code null}
+   * means linear.
+   */
   public static EasingSpec namedCurveSpec(Type type) {
     if (type == null) return EasingSpec.of(Type.LINEAR);
     return switch (type) {
@@ -394,6 +474,11 @@ public class Easing {
     };
   }
 
+  /**
+   * Approximates any curve with evenly spaced points, for use as {@link Type#CURVE} parameters.
+   *
+   * @param interiorPointCount number of points between the ends; at least 1 is used
+   */
   public static double[] sampledCurveParameters(EasingSpec spec, int interiorPointCount) {
     EasingSpec resolved = spec != null ? spec : EasingSpec.of(Type.LINEAR);
     int count = Math.max(1, interiorPointCount);
@@ -406,6 +491,7 @@ public class Easing {
     return coerceParameters(Type.CURVE, params);
   }
 
+  /** Returns the number of points between the ends of a {@link Type#CURVE} with these parameters. */
   public static int curvePointCount(double[] params) {
     return coerceParameters(Type.CURVE, params).length / 2;
   }

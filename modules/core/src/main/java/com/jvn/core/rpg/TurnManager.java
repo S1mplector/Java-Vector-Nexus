@@ -16,8 +16,15 @@ public class TurnManager implements Serializable {
   public void clear() { combatants.clear(); }
   public List<Combatant> getCombatants() { return combatants; }
 
+  /** Sets how full a meter must be for a turn. 0 or less means 1. */
   public void setAtbThreshold(double threshold) { this.atbThreshold = threshold <= 0 ? 1.0 : threshold; }
 
+  /**
+   * Fills the meters by each combatant's speed per second and returns those whose turn it is, fastest first.
+   * Their meters start again at 0. The dead are skipped.
+   *
+   * @param deltaMs time passed in milliseconds
+   */
   public List<Combatant> step(double deltaMs) {
     List<Combatant> ready = new ArrayList<>();
     double dt = deltaMs / 1000.0;

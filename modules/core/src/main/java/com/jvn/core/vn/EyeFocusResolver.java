@@ -17,6 +17,15 @@ public final class EyeFocusResolver {
 
   private EyeFocusResolver() {}
 
+  /**
+   * The pose to show.
+   *
+   * @param keypadIndex pose from 1 through 9, as on a keypad
+   * @param normalizedX horizontal direction from -1 (left) through 1
+   * @param normalizedY vertical direction from -1 through 1
+   * @param nudgeX distance in pixels to move the eyes horizontally
+   * @param nudgeY distance in pixels to move the eyes vertically
+   */
   public record Result(
       int keypadIndex,
       double normalizedX,
@@ -24,6 +33,7 @@ public final class EyeFocusResolver {
       double nudgeX,
       double nudgeY
   ) {
+    /** Returns whether the eyes look straight ahead. */
     public boolean neutral() {
       return keypadIndex == 5;
     }

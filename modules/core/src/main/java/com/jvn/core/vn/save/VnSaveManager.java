@@ -39,6 +39,10 @@ public class VnSaveManager {
 
   private final Path saveDirectory;
 
+  /**
+   * Uses a folder for the saves and creates it if necessary. If that fails, the error is only logged, and
+   * saving will fail later.
+   */
   public VnSaveManager(String saveDir) {
     this.saveDirectory = Paths.get(saveDir);
     try {
@@ -56,10 +60,12 @@ public class VnSaveManager {
     return saveDirectory.toString();
   }
 
+  /** Returns whether the folder belongs to one game only, so that all saves in it are from that game. */
   public boolean isGameScoped() {
     return VnStoragePaths.isGameSaveDirectory(saveDirectory);
   }
 
+  /** Returns the file name used for a save, without its extension. */
   public String sanitizeSaveName(String name) {
     return sanitizeFileName(name);
   }
@@ -68,6 +74,11 @@ public class VnSaveManager {
     return AUTOSAVE_SLOT_COUNT;
   }
 
+  /**
+   * Returns the name of an autosave slot.
+   *
+   * @param slotIndex index from 0; values out of range give the nearest slot
+   */
   public String getAutosaveSlotName(int slotIndex) {
     int idx = Math.max(0, Math.min(slotIndex, AUTOSAVE_SLOT_COUNT - 1));
     return AUTOSAVE_PREFIX + idx;

@@ -316,6 +316,7 @@ public class InMemoryJavaCompiler {
     };
   }
 
+  /** Forgets the classes compiled for a scenario, so that they can be unloaded. {@code null} is ignored. */
   public static void clearScenarioContext(String scenarioId) {
     if (scenarioId != null) {
       SCENARIO_CLASSES.remove(scenarioId);
@@ -379,6 +380,7 @@ public class InMemoryJavaCompiler {
     public String sourceName = null;
     public String code = "";
 
+    /** Reads a payload. One without the code marker is taken as code only. Never returns {@code null}. */
     public static ExecutionContext parse(String payload) {
       ExecutionContext ctx = new ExecutionContext();
       if (payload == null || payload.isEmpty()) return ctx;
@@ -470,6 +472,7 @@ public class InMemoryJavaCompiler {
       this.name = name;
     }
 
+    /** Reads a declaration such as {@code int:hp}. Without a type, it is {@code Object}. */
     public static BindDecl parse(String token) {
       int colon = token.indexOf(':');
       if (colon < 0) return new BindDecl("Object", token);

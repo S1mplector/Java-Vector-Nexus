@@ -33,11 +33,20 @@ import com.jvn.core.vn.ui.VnUiStyleSpec;
  * Aggregates engine-facing project diagnostics for runtime and editor consumers.
  */
 public final class ProjectHealthChecker {
+  /** How serious a problem is. */
   public enum Severity {
     ERROR,
     WARNING
   }
 
+  /**
+   * One problem in a project.
+   *
+   * @param severity how serious it is; {@code WARNING} if {@code null}
+   * @param category area of the project
+   * @param location file or setting concerned, or {@code null}
+   * @param message explanation for the author
+   */
   public record Diagnostic(Severity severity, String category, String location, String message) {
     public Diagnostic {
       severity = severity == null ? Severity.WARNING : severity;
@@ -47,6 +56,11 @@ public final class ProjectHealthChecker {
     }
   }
 
+  /**
+   * The problems found in a project.
+   *
+   * @param diagnostics the problems, unmodifiable; empty if there are none
+   */
   public record Report(List<Diagnostic> diagnostics) {
     public Report {
       diagnostics = diagnostics == null ? List.of() : List.copyOf(diagnostics);
@@ -68,6 +82,10 @@ public final class ProjectHealthChecker {
   private ProjectHealthChecker() {
   }
 
+  /**
+   * Checks a project's manifest, entry script, story map, menus, dialogue style, phone data and translations.
+   * Returns an empty report if the folder is missing or {@code null}.
+   */
   public static Report inspect(File projectRoot) {
     if (projectRoot == null || !projectRoot.isDirectory()) {
       return new Report(List.of());

@@ -47,6 +47,13 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+/**
+ * The menu for loading saves. It lists the newest saves first, in pages, and lets the player mark favorites.
+ * If several games share a save folder, only saves of the current script are listed.
+ *
+ * <p>A save that can't be read is still listed if it surely belongs to this game, so that the player can
+ * delete it.
+ */
 public class LoadMenuScene implements Scene {
   private static final Logger LOG = LoggerFactory.getLogger(LoadMenuScene.class);
   private static final String FAVORITES_FILE_NAME = ".load-favorites.properties";
@@ -78,6 +85,16 @@ public class LoadMenuScene implements Scene {
     this(engine, saveManager, defaultScriptName, settingsModel, audio, null);
   }
 
+  /**
+   * Creates the menu and reads the saves.
+   *
+   * @param saveManager where the saves are; must not be {@code null}
+   * @param defaultScriptName script used to start a new game and to recognize the saves of this game; a
+   *     default is found if it is blank
+   * @param settingsModel the player's settings; {@code null} means defaults
+   * @param audio may be {@code null}
+   * @param profile the game's menus; {@code null} loads them from the assets
+   */
   public LoadMenuScene(
       Engine engine,
       VnSaveManager saveManager,
@@ -147,21 +164,29 @@ public class LoadMenuScene implements Scene {
     return names;
   }
 
+  /** Returns when the selected save was made, or {@code null} if none is selected or it can't be read. */
   public Long getSelectedTimestamp() {
     VnSaveData data = selectedSave();
     return data == null ? null : data.getSaveTimestamp();
   }
 
+  /** Returns the scenario of the selected save, or {@code null} if none is selected or it can't be read. */
   public String getSelectedScenarioId() {
     VnSaveData data = selectedSave();
     return data == null ? null : data.getScenarioId();
   }
 
+  /**
+   * Returns the story position of the selected save, or {@code null} if none is selected or it can't be read.
+   */
   public Integer getSelectedNodeIndex() {
     VnSaveData data = selectedSave();
     return data == null ? null : data.getCurrentNodeIndex();
   }
 
+  /**
+   * Reads all saves again and keeps the selected one selected if it is still there. This accesses the disk.
+   */
   public void refresh() {
     String selectedName = selected >= 0 && selected < saves.size() ? saves.get(selected) : null;
     saves.clear();
@@ -224,17 +249,20 @@ public class LoadMenuScene implements Scene {
   public int getItemCount() { return saves.size(); }
   public boolean isFavoritesOnly() { return favoritesOnly; }
 
+  /** Returns the number of saves on a page. If the layout sets no limit, all saves are on one page. */
   public int getPageSize() {
     Integer configured = menuLayout != null ? menuLayout.maxVisibleItems() : null;
     return configured != null && configured > 0 ? configured : Math.max(1, saves.size());
   }
 
+  /** Returns the number of pages, at least 1. */
   public int getPageCount() {
     if (saves.isEmpty()) return 1;
     int pageSize = getPageSize();
     return Math.max(1, (saves.size() + pageSize - 1) / pageSize);
   }
 
+  /** Returns the page with the selected save, starting at 0. */
   public int getCurrentPageIndex() {
     if (saves.isEmpty()) return 0;
     int pageSize = getPageSize();
@@ -242,29 +270,37 @@ public class LoadMenuScene implements Scene {
     return Math.max(0, Math.min(maxPage, selected / pageSize));
   }
 
+  /** Returns the index of the first save on the current page. */
   public int getVisibleStartIndex() {
     int pageSize = getPageSize();
     int start = getCurrentPageIndex() * pageSize;
     return Math.max(0, Math.min(start, Math.max(0, saves.size() - 1)));
   }
 
+  /** Returns the number of saves on the current page. */
   public int getVisibleCount() {
     if (saves.isEmpty()) return 0;
     int start = getVisibleStartIndex();
     return Math.max(0, Math.min(getPageSize(), saves.size() - start));
   }
 
+  /** Returns the current page as a scroll position from 0 (first) to 1 (last). */
   public double getPageProgress01() {
     int pages = getPageCount();
     if (pages <= 1) return 0.0;
     return (double) getCurrentPageIndex() / (double) (pages - 1);
   }
 
+  /** Goes forward or back by a number of pages without passing the first or last. */
   public void movePage(int deltaPages) {
     if (deltaPages == 0) return;
     setPageIndex(getCurrentPageIndex() + deltaPages);
   }
 
+  /**
+   * Goes to a page, limited to the existing ones, and keeps the selection at the same place on the page if
+   * possible.
+   */
   public void setPageIndex(int pageIndex) {
     if (saves.isEmpty()) {
       selected = -1;
@@ -279,6 +315,7 @@ public class LoadMenuScene implements Scene {
     selected = Math.max(0, Math.min(next, saves.size() - 1));
   }
 
+  /** Goes to the page nearest to a scroll position from 0 to 1. Used for dragging the scroll bar. */
   public void setPageFromProgress01(double progress01) {
     int pages = getPageCount();
     if (pages <= 1) return;
@@ -295,6 +332,11 @@ public class LoadMenuScene implements Scene {
     return favorites.contains(saves.get(index));
   }
 
+  /**
+   * Marks or unmarks a save as a favorite and stores that on disk.
+   *
+   * @return whether it is a favorite now; {@code false} if the index is invalid
+   */
   public boolean toggleFavoriteAt(int index) {
     if (index < 0 || index >= saves.size()) return false;
     String name = saves.get(index);
@@ -314,10 +356,16 @@ public class LoadMenuScene implements Scene {
     return nowFavorite;
   }
 
+  /**
+   * Marks or unmarks the selected save as a favorite.
+   *
+   * @return whether it is a favorite now
+   */
   public boolean toggleFavoriteSelected() {
     return toggleFavoriteAt(selected);
   }
 
+  /** Switches between all saves and favorites. */
   public void toggleFavoritesOnly() {
     favoritesOnly = !favoritesOnly;
     refresh();
@@ -327,6 +375,10 @@ public class LoadMenuScene implements Scene {
   public MenuScreenSpec getMenuScreen() { return menuScreen; }
   public MenuStyleSpec getDefaultMenuStyle() { return menuProfile.style(menuScreen.defaultStyleId()); }
 
+  /**
+   * Returns the style of a list row. Rows without a menu item of their own use the {@code save_slot} item's
+   * style.
+   */
   public MenuStyleSpec getStyleForIndex(int idx) {
     if (idx < 0) return menuProfile.style(menuScreen.defaultStyleId());
     if (idx < menuScreen.items().size()) {
@@ -348,16 +400,19 @@ public class LoadMenuScene implements Scene {
     return menuProfile.style(menuScreen.defaultStyleId());
   }
 
+  /** Returns the title in the player's language. */
   public String getDisplayTitle() {
     String t = resolveDisplayText(menuScreen.titleText());
     String resolved = t != null ? t : Localization.t("load.title");
     return !resolved.isBlank() && "load journey".equalsIgnoreCase(resolved.trim()) ? "Load Save" : resolved;
   }
 
+  /** Returns the subtitle in the player's language, or {@code null} if there is none. */
   public String getDisplaySubtitle() {
     return resolveDisplayText(menuScreen.subtitleText());
   }
 
+  /** Returns the key hints in the player's language or, after a failed attempt to load, the error message. */
   public String getDisplayHints() {
     if (loadError != null) return loadError;
     String t = resolveDisplayText(menuScreen.hintsText());
@@ -370,6 +425,10 @@ public class LoadMenuScene implements Scene {
 
   public boolean wrapsSelection() { return menuScreen.wrapSelection(); }
 
+  /**
+   * Moves the selection by a number of saves. Whether it continues at the other end depends on the menu. This
+   * also clears the error message.
+   */
   public void moveSelection(int delta) {
     loadError = null;
     if (saves.isEmpty()) return;
@@ -384,6 +443,7 @@ public class LoadMenuScene implements Scene {
       selected = Math.max(0, Math.min(selected + delta, count - 1));
     }
   }
+  /** Selects a save. An index beyond the end selects the last one, and a negative index selects none. */
   public void setSelected(int idx) {
     if (idx != selected) loadError = null;
     int count = saves.size();
@@ -392,11 +452,16 @@ public class LoadMenuScene implements Scene {
     selected = Math.max(0, Math.min(idx, count - 1));
   }
 
+  /** Returns what activating a save does. It is the same for all saves and usually loads the save. */
   public MenuActionSpec getSelectedAction() {
     MenuActionSpec action = MenuItemLookup.actionForItemId(menuScreen, "save_slot", "slot", "entry");
     return action != null ? action : new MenuActionSpec(MenuActionType.LOAD_MENU, null);
   }
 
+  /**
+   * Returns the menu item that describes a list row, or {@code null}. Rows without an item of their own use
+   * the {@code save_slot} item.
+   */
   public MenuItemSpec getMenuItemSpec(int idx) {
     if (idx < 0) return null;
     if (idx < menuScreen.items().size()) {
@@ -410,6 +475,11 @@ public class LoadMenuScene implements Scene {
     return null;
   }
 
+  /**
+   * Runs the menu's action, giving the game's own menu action handler the first chance for custom ones.
+   *
+   * @return whether the action was handled
+   */
   public boolean activateSelected() {
     MenuActionSpec action = getSelectedAction();
     if (handleCustomMenuAction(action)) {
@@ -504,10 +574,12 @@ public class LoadMenuScene implements Scene {
   }
 
   public String getSaveDirectory() { return saveManager.getSaveDirectory(); }
+  /** Returns the name of the selected save, or {@code null}. */
   public String getSelectedName() {
     if (saves.isEmpty() || selected < 0 || selected >= saves.size()) return null;
     return saves.get(selected);
   }
+  /** Returns a line about the party in the selected save, or {@code null} if there is none. */
   public String getSelectedRpgSummary() {
     VnSaveData data = selectedSave();
     if (data == null) return null;
@@ -519,6 +591,11 @@ public class LoadMenuScene implements Scene {
     }
   }
 
+  /**
+   * Deletes the selected save from disk without asking.
+   *
+   * @return whether it was deleted
+   */
   public boolean deleteSelected() {
     if (saves.isEmpty() || selected < 0 || selected >= saves.size()) return false;
     String name = saves.get(selected);
@@ -531,6 +608,11 @@ public class LoadMenuScene implements Scene {
     return ok;
   }
 
+  /**
+   * Renames the selected save and keeps its favorite mark.
+   *
+   * @return {@code false} if nothing is selected, the name is blank or taken, or the file can't be renamed
+   */
   public boolean renameSelected(String newName) {
     if (saves.isEmpty() || selected < 0 || selected >= saves.size() || newName == null || newName.isBlank()) return false;
     String old = saves.get(selected);
@@ -571,6 +653,10 @@ public class LoadMenuScene implements Scene {
     return bg != null ? bg.getImagePath() : null;
   }
 
+  /**
+   * Loads the selected save and shows its story. If that fails, the menu stays open and {@link
+   * #getDisplayHints()} gives the reason.
+   */
   public void loadSelected() {
     if (saves.isEmpty() || selected < 0 || selected >= saves.size()) return;
     String name = saves.get(selected);

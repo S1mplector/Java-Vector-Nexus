@@ -26,6 +26,13 @@ public class VnScenarioLoader {
     this(new AssetCatalog(), new VnScriptParser(), DEFAULT_SCRIPTS_BASE);
   }
 
+  /**
+   * Creates a loader.
+   *
+   * @param assets where scripts are read from; {@code null} for the running game's assets
+   * @param parser parser to use; {@code null} for a new one
+   * @param scriptsBase folder of the scripts; blank for the default
+   */
   public VnScenarioLoader(AssetCatalog assets, VnScriptParser parser, String scriptsBase) {
     this.assets = assets == null ? new AssetCatalog() : assets;
     this.parser = parser == null ? new VnScriptParser() : parser;
@@ -33,6 +40,11 @@ public class VnScenarioLoader {
     this.scriptsBase = base.endsWith("/") ? base : base + "/";
   }
 
+  /**
+   * Loads a script and what it includes, in the current language if there is a translation.
+   *
+   * @throws IOException if a script is missing, can't be read or has errors
+   */
   public VnScenario load(String scriptName) throws IOException {
     String normalized = scriptName == null ? "" : scriptName.trim();
     OpenResult opened = openWithDiagnostics(normalized);
@@ -50,6 +62,11 @@ public class VnScenarioLoader {
     }
   }
 
+  /**
+   * Opens a script, in the current language if there is a translation.
+   *
+   * @return the stream, which the caller must close, or {@code null} if the script can't be opened
+   */
   public InputStream open(String scriptName) {
     return openWithDiagnostics(scriptName).stream;
   }
@@ -115,6 +132,10 @@ public class VnScenarioLoader {
     }
   }
 
+  /**
+   * Returns the paths where a script may be found, those for the current language first. Empty for a blank
+   * name.
+   */
   public List<String> localizedScriptCandidates(String scriptName) {
     LinkedHashSet<String> candidates = new LinkedHashSet<>();
     if (scriptName == null || scriptName.isBlank()) return List.of();

@@ -31,6 +31,12 @@ public class VnScenarioBuilder {
     return this;
   }
 
+  /**
+   * Declares a character without images.
+   *
+   * @param scale size relative to the default, 0.1 through 3
+   * @throws IllegalArgumentException if the scale is out of range
+   */
   public VnScenarioBuilder addCharacter(String id, String displayName, double scale) {
     VnCharacter character = VnCharacter.builder(id)
       .displayName(displayName)
@@ -40,6 +46,12 @@ public class VnScenarioBuilder {
     return this;
   }
 
+  /**
+   * Declares a character with its images.
+   *
+   * @param expressionPaths images; the first is {@code neutral}, and the others are named {@code
+   *     expression1}, {@code expression2} and so on
+   */
   public VnScenarioBuilder addCharacterWithExpressions(String id, String displayName, 
                                                        String... expressionPaths) {
     VnCharacter.Builder builder = VnCharacter.builder(id).displayName(displayName);
@@ -64,27 +76,36 @@ public class VnScenarioBuilder {
     return this;
   }
 
+  /** Declares a background. */
   public VnScenarioBuilder addBackground(String id, String imagePath) {
     scenarioBuilder.addBackground(new VnBackground(id, imagePath));
     return this;
   }
 
+  /** Declares a stage lighting. Ignored if it is {@code null} or has no id. */
   public VnScenarioBuilder addStagePreset(VnStagePreset stagePreset) {
     scenarioBuilder.addStagePreset(stagePreset);
     return this;
   }
 
+  /**
+   * Declares a group.
+   *
+   * @param parentId group that contains it, or {@code null}
+   */
   public VnScenarioBuilder addGroup(String id, String parentId) {
     scenarioBuilder.addGroup(new VnGroup(id, parentId));
     return this;
   }
 
+  /** Sets a label at the next step, as a target for jumps. */
   public VnScenarioBuilder label(String labelName) {
     this.lastLabel = labelName;
     scenarioBuilder.addLabel(labelName);
     return this;
   }
 
+  /** Changes the background. */
   public VnScenarioBuilder background(String backgroundId) {
     scenarioBuilder.addNode(
       VnNode.builder(VnNodeType.BACKGROUND)
@@ -94,10 +115,21 @@ public class VnScenarioBuilder {
     return this;
   }
 
+  /**
+   * Adds a line.
+   *
+   * @param speaker name shown; empty for narration
+   */
   public VnScenarioBuilder dialogue(String speaker, String text) {
     return dialogue(speaker, text, null);
   }
 
+  /**
+   * Adds a line.
+   *
+   * @param speaker name shown; empty for narration
+   * @param voiceTrackId voice recording to play, or {@code null}
+   */
   public VnScenarioBuilder dialogue(String speaker, String text, String voiceTrackId) {
     scenarioBuilder.addNode(
       VnNode.builder(VnNodeType.DIALOGUE)
@@ -111,11 +143,17 @@ public class VnScenarioBuilder {
     return this;
   }
 
+  /** Adds a line that also shows a character. */
   public VnScenarioBuilder dialogue(String speaker, String text, String characterId, 
                                     String expression, CharacterPosition position) {
     return dialogue(speaker, text, characterId, expression, position, null);
   }
 
+  /**
+   * Adds a line that also shows a character.
+   *
+   * @param voiceTrackId voice recording to play, or {@code null}
+   */
   public VnScenarioBuilder dialogue(String speaker, String text, String characterId,
                                     String expression, CharacterPosition position,
                                     String voiceTrackId) {
@@ -143,6 +181,7 @@ public class VnScenarioBuilder {
     return this;
   }
 
+  /** Offers choices after which the story goes on with the next step, whichever is taken. */
   public VnScenarioBuilder choice(String... choices) {
     List<Choice> choiceList = new ArrayList<>();
     for (String choiceText : choices) {
@@ -156,6 +195,11 @@ public class VnScenarioBuilder {
     return this;
   }
 
+  /**
+   * Offers choices that jump to labels.
+   *
+   * @param choiceData for each choice its text and, optionally, the label to jump to
+   */
   public VnScenarioBuilder choiceWithTargets(String[][] choiceData) {
     // choiceData format: [["choice text", "target label"], ...]
     List<Choice> choiceList = new ArrayList<>();
@@ -172,6 +216,7 @@ public class VnScenarioBuilder {
     return this;
   }
 
+  /** Offers choices. {@code null} means none. */
   public VnScenarioBuilder choiceNodes(List<Choice> choiceList) {
     if (choiceList == null) choiceList = new ArrayList<>();
     scenarioBuilder.addNode(
@@ -186,6 +231,7 @@ public class VnScenarioBuilder {
     return choiceNodes(choices == null ? new ArrayList<>() : java.util.Arrays.asList(choices));
   }
 
+  /** Continues at a label. */
   public VnScenarioBuilder jump(String labelName) {
     scenarioBuilder.addNode(
       VnNode.builder(VnNodeType.JUMP)
@@ -195,6 +241,7 @@ public class VnScenarioBuilder {
     return this;
   }
 
+  /** Ends the story. */
   public VnScenarioBuilder end() {
     scenarioBuilder.addNode(
       VnNode.builder(VnNodeType.END).build()
@@ -216,6 +263,13 @@ public class VnScenarioBuilder {
     return show(characterId, expression, position, layerOrder, null);
   }
 
+  /**
+   * Shows a character at once.
+   *
+   * @param position where to show it, or {@code null} for its last position
+   * @param layerOrder drawing order, higher in front; {@code null} for the default
+   * @param displaySlot named slot of a display preset, or {@code null}
+   */
   public VnScenarioBuilder show(String characterId,
                                  String expression,
                                  CharacterPosition position,
@@ -237,6 +291,11 @@ public class VnScenarioBuilder {
     return hide(characterId, null);
   }
 
+  /**
+   * Hides a character.
+   *
+   * @param displaySlot named slot to clear, or {@code null}
+   */
   public VnScenarioBuilder hide(String characterId, String displaySlot) {
     scenarioBuilder.addNode(
       VnNode.builder(VnNodeType.HIDE)
@@ -252,6 +311,9 @@ public class VnScenarioBuilder {
     return move(characterId, position, expression, easingType, durationMs, null);
   }
 
+  /**
+   * Moves a character. See {@link #move(String, CharacterPosition, String, Easing.Type, long, String, long)}.
+   */
   public VnScenarioBuilder move(String characterId,
                                  CharacterPosition position,
                                  String expression,
@@ -261,6 +323,15 @@ public class VnScenarioBuilder {
     return move(characterId, position, expression, easingType, durationMs, displaySlot, -1L);
   }
 
+  /**
+   * Moves a character.
+   *
+   * @param expression expression to change to, or {@code null} to keep the current one
+   * @param easingType course of the movement, or {@code null} for the default
+   * @param durationMs duration in milliseconds; 0 or less for the default
+   * @param displaySlot named slot to move, or {@code null}
+   * @param expressionDurationMs duration of the expression change in milliseconds; negative for the default
+   */
   public VnScenarioBuilder move(String characterId,
                                  CharacterPosition position,
                                  String expression,
@@ -281,6 +352,7 @@ public class VnScenarioBuilder {
     return this;
   }
 
+  /** Puts a character or group into a group from this point on. */
   public VnScenarioBuilder group(String targetId, String parentId) {
     scenarioBuilder.addNode(
       VnNode.builder(VnNodeType.GROUP)
@@ -291,6 +363,7 @@ public class VnScenarioBuilder {
     return this;
   }
 
+  /** Pauses the story for some milliseconds. */
   public VnScenarioBuilder waitMs(long ms) {
     scenarioBuilder.addNode(
       VnNode.builder(VnNodeType.WAIT)
@@ -300,6 +373,7 @@ public class VnScenarioBuilder {
     return this;
   }
 
+  /** Plays music in place of the current track. */
   public VnScenarioBuilder playBgm(String trackId, boolean loop) {
     scenarioBuilder.addNode(
       VnNode.builder(VnNodeType.AUDIO)
@@ -321,6 +395,7 @@ public class VnScenarioBuilder {
     return this;
   }
 
+  /** Stops the music. */
   public VnScenarioBuilder fadeOutBgm() {
     scenarioBuilder.addNode(
       VnNode.builder(VnNodeType.AUDIO)
@@ -330,6 +405,11 @@ public class VnScenarioBuilder {
     return this;
   }
 
+  /**
+   * Fades the music out.
+   *
+   * @param durationMs duration in milliseconds; 0 or less stops it at once
+   */
   public VnScenarioBuilder fadeOutBgm(long durationMs) {
     scenarioBuilder.addNode(
       VnNode.builder(VnNodeType.AUDIO)
@@ -369,6 +449,12 @@ public class VnScenarioBuilder {
     return transition(type, durationMs, targetBackgroundId, null);
   }
 
+  /**
+   * Adds a visual transition.
+   *
+   * @param targetBackgroundId background to change to, or {@code null} to keep the current one
+   * @param maskAssetPath image that controls the course of a {@code MASK} transition, or {@code null}
+   */
   public VnScenarioBuilder transition(VnTransition.TransitionType type, long durationMs, String targetBackgroundId, String maskAssetPath) {
     scenarioBuilder.addNode(
       VnNode.builder(VnNodeType.TRANSITION)
@@ -384,6 +470,7 @@ public class VnScenarioBuilder {
 
   // --- Subroutine support ---
 
+  /** Continues at a label until {@link #returnFromCall()}, and then after this step. */
   public VnScenarioBuilder call(String labelName) {
     scenarioBuilder.addNode(
       VnNode.builder(VnNodeType.CALL)
@@ -393,6 +480,7 @@ public class VnScenarioBuilder {
     return this;
   }
 
+  /** Goes back to the step after the last {@link #call}. */
   public VnScenarioBuilder returnFromCall() {
     scenarioBuilder.addNode(
       VnNode.builder(VnNodeType.RETURN)
@@ -402,6 +490,7 @@ public class VnScenarioBuilder {
   }
 
   // --- Particle effects ---
+  /** Starts or ends a particle effect. */
   public VnScenarioBuilder particles(VnParticleCommand cmd) {
     scenarioBuilder.addNode(
       VnNode.builder(VnNodeType.PARTICLE)
@@ -412,6 +501,12 @@ public class VnScenarioBuilder {
   }
 
   // --- Interop ---
+  /**
+   * Adds a command for a {@link VnInterop}.
+   *
+   * @param provider who handles it
+   * @param payload its arguments, in a format that the provider defines
+   */
   public VnScenarioBuilder external(String provider, String payload) {
     scenarioBuilder.addNode(
       VnNode.builder(VnNodeType.EXTERNAL)

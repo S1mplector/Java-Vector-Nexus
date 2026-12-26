@@ -17,15 +17,22 @@ public class Aabb2 implements Shape2D {
     this(0, 0, 0, 0);
   }
 
+  /** Creates a box from two opposite corners, in any order. */
   public Aabb2(double minX, double minY, double maxX, double maxY) {
     set(minX, minY, maxX, maxY);
   }
 
+  /** Returns the box covering a rectangle, or an empty box at the origin for {@code null}. */
   public static Aabb2 fromRect(Rect rect) {
     if (rect == null) return new Aabb2();
     return new Aabb2(rect.left(), rect.top(), rect.right(), rect.bottom());
   }
 
+  /**
+   * Moves the box to two opposite corners, in any order.
+   *
+   * @return this box
+   */
   public Aabb2 set(double minX, double minY, double maxX, double maxY) {
     this.minX = Math.min(minX, maxX);
     this.minY = Math.min(minY, maxY);
@@ -34,6 +41,11 @@ public class Aabb2 implements Shape2D {
     return this;
   }
 
+  /**
+   * Makes the box cover a rectangle; {@code null} gives an empty box at the origin.
+   *
+   * @return this box
+   */
   public Aabb2 set(Rect rect) {
     if (rect == null) return set(0, 0, 0, 0);
     return set(rect.left(), rect.top(), rect.right(), rect.bottom());
@@ -48,12 +60,18 @@ public class Aabb2 implements Shape2D {
   public double centerX() { return (minX + maxX) * 0.5; }
   public double centerY() { return (minY + maxY) * 0.5; }
 
+  /** Returns whether two boxes overlap or touch. {@code null} never does. */
   public boolean intersects(Aabb2 other) {
     return other != null
         && maxX >= other.minX && minX <= other.maxX
         && maxY >= other.minY && minY <= other.maxY;
   }
 
+  /**
+   * Grows the box, if necessary, until it contains a point.
+   *
+   * @return this box
+   */
   public Aabb2 include(double x, double y) {
     minX = Math.min(minX, x);
     minY = Math.min(minY, y);
@@ -62,6 +80,11 @@ public class Aabb2 implements Shape2D {
     return this;
   }
 
+  /**
+   * Writes the box to a rectangle.
+   *
+   * @param out receives the result; a new rectangle is made if it is {@code null}
+   */
   public Rect toRect(Rect out) {
     Rect target = out == null ? new Rect() : out;
     target.x = minX;

@@ -2,6 +2,7 @@ package com.jvn.core.diagnostics.runtime_logs.warnings;
 
 import java.time.LocalDateTime;
 
+/** A problem found while the game runs, with the time at which this object was created. */
 public class Warning {
 
     private final String message;

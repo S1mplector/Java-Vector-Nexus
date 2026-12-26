@@ -18,6 +18,10 @@ import org.slf4j.LoggerFactory;
 
 import java.util.List;
 
+/**
+ * The screen that shows the dialogue so far. It reads the history and scroll position of the running story
+ * and stays empty without one.
+ */
 public class HistoryMenuScene implements Scene {
   private static final Logger LOG = LoggerFactory.getLogger(HistoryMenuScene.class);
 
@@ -31,6 +35,13 @@ public class HistoryMenuScene implements Scene {
     this(engine, vnScene, null);
   }
 
+  /**
+   * Creates the screen.
+   *
+   * @param engine used to close the screen; may be {@code null}
+   * @param vnScene the running story; may be {@code null}
+   * @param profile the game's menus; {@code null} loads them from the assets
+   */
   public HistoryMenuScene(Engine engine, VnScene vnScene, MenuProfile profile) {
     this.engine = engine;
     this.vnScene = vnScene;
@@ -63,6 +74,7 @@ public class HistoryMenuScene implements Scene {
     return menuProfile.style(menuScreen.defaultStyleId());
   }
 
+  /** Returns the style of the menu's {@code history_entry} item, or the menu's default style. */
   public MenuStyleSpec getEntryStyle() {
     for (MenuItemSpec item : menuScreen.items()) {
       if (item != null && "history_entry".equalsIgnoreCase(item.id())) {
@@ -75,20 +87,24 @@ public class HistoryMenuScene implements Scene {
     return getDefaultMenuStyle();
   }
 
+  /** Returns the title in the player's language. */
   public String getDisplayTitle() {
     String title = resolveDisplayText(menuScreen.titleText());
     return title != null ? title : Localization.t("history.title");
   }
 
+  /** Returns the subtitle in the player's language, or {@code null} if there is none. */
   public String getDisplaySubtitle() {
     return resolveDisplayText(menuScreen.subtitleText());
   }
 
+  /** Returns the key hints in the player's language. */
   public String getDisplayHints() {
     String hints = resolveDisplayText(menuScreen.hintsText());
     return hints != null ? hints : Localization.t("history.hint");
   }
 
+  /** Returns the story's dialogue history; empty without a story. */
   public List<VnHistory.HistoryEntry> getEntries() {
     if (vnScene == null || vnScene.getState() == null || vnScene.getState().getHistory() == null) {
       return List.of();
@@ -96,6 +112,7 @@ public class HistoryMenuScene implements Scene {
     return vnScene.getState().getHistory().getEntries();
   }
 
+  /** Returns how many lines the history is scrolled. */
   public int getScrollOffset() {
     if (vnScene == null || vnScene.getState() == null) return 0;
     return vnScene.getState().getHistoryScroll();
@@ -111,12 +128,18 @@ public class HistoryMenuScene implements Scene {
     vnScene.getState().scrollHistoryByLines(delta);
   }
 
+  /** Leaves the screen. */
   public void close() {
     if (engine != null) {
       engine.scenes().pop();
     }
   }
 
+  /**
+   * Returns how many lines fit on the screen, at least 1. A limit in the menu's layout takes precedence.
+   *
+   * @param height height of the screen in pixels
+   */
   public int linesPerPage(double height) {
     double top = resolveCoordinate(menuLayout.listYStart(), height);
     double titleY = menuLayout.titleY() != null ? resolveCoordinate(menuLayout.titleY(), height) : 0.0;

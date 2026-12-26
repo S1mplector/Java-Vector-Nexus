@@ -17,6 +17,11 @@ public record GalleryEntry(
     int order,
     String unlockFlag
 ) {
+  /**
+   * Trims the values and fills in the default category and unlock flag.
+   *
+   * @throws IllegalArgumentException if the id or image path is blank
+   */
   public GalleryEntry {
     if (id == null || id.isBlank()) throw new IllegalArgumentException("id must not be blank");
     if (imagePath == null || imagePath.isBlank()) throw new IllegalArgumentException("imagePath must not be blank");

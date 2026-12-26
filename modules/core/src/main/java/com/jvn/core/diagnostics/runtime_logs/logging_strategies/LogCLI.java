@@ -2,6 +2,7 @@ package com.jvn.core.diagnostics.runtime_logs.logging_strategies;
 
 import com.jvn.core.diagnostics.runtime_logs.warnings.Warning;
 
+/** Writes warnings to the console. */
 public class LogCLI implements LoggingStrategy {
 
     @Override

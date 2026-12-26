@@ -3,6 +3,11 @@ package com.jvn.core.menu.config;
 import com.jvn.core.math.Scalars;
 import com.jvn.core.text.TextValues;
 
+/**
+ * How a menu and its items look. Every value except the id may be {@code null}, which leaves it to the
+ * engine's theme. Colors are written as in CSS, font sizes, shadow offsets and paddings are in pixels, and
+ * opacities go from 0 to 1. Prefixes are put in front of an item's label.
+ */
 public record MenuStyleSpec(
     String id,
     // --- Item text colors ---
@@ -46,6 +51,10 @@ public record MenuStyleSpec(
     String backgroundColor,
     Double backgroundOpacity
 ) {
+  /**
+   * Turns blank texts, non-finite numbers and font sizes below 1 into {@code null}, and limits opacities to 0
+   * through 1.
+   */
   public MenuStyleSpec {
     id = TextValues.trimOr(id, "default");
     itemColor = TextValues.trimOr(itemColor, null);

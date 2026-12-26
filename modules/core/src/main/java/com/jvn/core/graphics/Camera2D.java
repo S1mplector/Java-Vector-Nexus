@@ -124,10 +124,12 @@ public class Camera2D {
   public double getDepthOfFieldStrength() { return depthOfFieldStrength; }
   public double getDepthOfFieldMaxBlur() { return depthOfFieldMaxBlur; }
 
+  /** Returns whether both the strength and the largest blur are above zero. */
   public boolean hasDepthOfField() {
     return depthOfFieldStrength > 1e-9 && depthOfFieldMaxBlur > 1e-9;
   }
 
+  /** Returns an unmodifiable copy of the custom properties. */
   public Map<String, Double> getCustomPropertiesView() {
     return Collections.unmodifiableMap(new LinkedHashMap<>(customProperties));
   }
@@ -158,23 +160,33 @@ public class Camera2D {
     clampToBounds();
   }
 
+  /** Sets the depth that is in focus. A value that isn't finite becomes 0. */
   public void setFocusDepth(double focusDepth) {
     this.focusDepth = sanitizeFinite(focusDepth, 0.0);
   }
 
+  /**
+   * Sets how quickly the blur grows with distance from the focus. Negative and non-finite values become 0.
+   */
   public void setDepthOfFieldStrength(double depthOfFieldStrength) {
     this.depthOfFieldStrength = Math.max(0.0, sanitizeFinite(depthOfFieldStrength, 0.0));
   }
 
+  /** Sets the largest blur. Negative and non-finite values become 0. */
   public void setDepthOfFieldMaxBlur(double depthOfFieldMaxBlur) {
     this.depthOfFieldMaxBlur = Math.max(0.0, sanitizeFinite(depthOfFieldMaxBlur, 0.0));
   }
 
+  /**
+   * Stores a value under a free name. It doesn't affect the camera itself. A blank name is ignored, and a
+   * value that isn't finite becomes 0.
+   */
   public void setCustomProperty(String key, double value) {
     if (key == null || key.isBlank()) return;
     customProperties.put(key.trim(), sanitizeFinite(value, 0.0));
   }
 
+  /** Returns a stored custom value, or 0 if there is none. */
   public double getCustomProperty(String key) {
     if (key == null || key.isBlank()) return 0.0;
     return customProperties.getOrDefault(key.trim(), 0.0);
@@ -184,6 +196,10 @@ public class Camera2D {
     customProperties.clear();
   }
 
+  /**
+   * Sets a registered animatable property or, if the name isn't registered, a custom property. Timelines use
+   * this for names that they don't know.
+   */
   public void applyCustomProperty(String key, double value) {
     if (key == null || key.isBlank()) return;
     AnimatablePropertyRegistry.Definition<Camera2D> definition = PROPERTY_REGISTRY.get(key);
@@ -194,6 +210,10 @@ public class Camera2D {
     }
   }
 
+  /**
+   * Returns the value of a registered animatable property or, if the name isn't registered, of a custom
+   * property.
+   */
   public double readCustomProperty(String key) {
     if (key == null || key.isBlank()) return 0.0;
     AnimatablePropertyRegistry.Definition<Camera2D> definition = PROPERTY_REGISTRY.get(key);
@@ -201,6 +221,11 @@ public class Camera2D {
     return getCustomProperty(key);
   }
 
+  /**
+   * Makes a camera property available to timelines by name, for all cameras.
+   *
+   * @param defaultValue the property's value when nothing animates it
+   */
   public static AnimatablePropertyRegistry.Definition<Camera2D> registerAnimatableProperty(
       String key,
       double defaultValue,
@@ -210,6 +235,7 @@ public class Camera2D {
     return PROPERTY_REGISTRY.register(key, defaultValue, getter, setter);
   }
 
+  /** Returns a registered property, or {@code null}. */
   public static AnimatablePropertyRegistry.Definition<Camera2D> getAnimatableProperty(String key) {
     return PROPERTY_REGISTRY.get(key);
   }

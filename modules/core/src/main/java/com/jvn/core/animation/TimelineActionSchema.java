@@ -17,6 +17,13 @@ import java.util.Set;
 public final class TimelineActionSchema {
     private static final Map<String, ActionSpec> ACTIONS;
 
+    /**
+     * The properties one action accepts.
+     *
+     * @param name canonical action name
+     * @param keys canonical property names
+     * @param keyAliases accepted alternative names, mapped to canonical ones
+     */
     public record ActionSpec(String name, Set<String> keys, Map<String, String> keyAliases) {
         public ActionSpec {
             name = name == null ? "" : name.trim();
@@ -24,16 +31,19 @@ public final class TimelineActionSchema {
             keyAliases = Collections.unmodifiableMap(new LinkedHashMap<>(keyAliases != null ? keyAliases : Map.of()));
         }
 
+        /** Returns whether the action accepts a property name or alias. Case doesn't matter. */
         public boolean allowsKey(String key) {
             String normalized = normalize(key);
             return keys.contains(normalized) || keyAliases.containsKey(normalized);
         }
 
+        /** Returns the canonical name for an alias. Any other key is only trimmed and put in lower case. */
         public String canonicalKey(String key) {
             String normalized = normalize(key);
             return keyAliases.getOrDefault(normalized, normalized);
         }
 
+        /** Returns the canonical names followed by the aliases. */
         public Set<String> acceptedKeys() {
             LinkedHashSet<String> accepted = new LinkedHashSet<>(keys);
             accepted.addAll(keyAliases.keySet());
@@ -86,6 +96,7 @@ public final class TimelineActionSchema {
         return Collections.unmodifiableSet(ACTIONS.keySet());
     }
 
+    /** Returns the description of an action, or {@code null} if it isn't known. */
     public static ActionSpec spec(String action) {
         return ACTIONS.get(normalize(action));
     }
@@ -95,16 +106,24 @@ public final class TimelineActionSchema {
         return spec != null && spec.allowsKey(key);
     }
 
+    /**
+     * Returns the canonical name of an action's property. For an unknown action or key, the key is only
+     * trimmed and put in lower case.
+     */
     public static String canonicalKey(String action, String key) {
         ActionSpec spec = spec(action);
         return spec != null ? spec.canonicalKey(key) : normalize(key);
     }
 
+    /**
+     * Returns the property names and aliases an action accepts, or an empty set if the action isn't known.
+     */
     public static Set<String> acceptedKeys(String action) {
         ActionSpec spec = spec(action);
         return spec != null ? spec.acceptedKeys() : Set.of();
     }
 
+    /** Trims a name and puts it in lower case; {@code null} becomes an empty string. */
     public static String normalize(String value) {
         return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
     }

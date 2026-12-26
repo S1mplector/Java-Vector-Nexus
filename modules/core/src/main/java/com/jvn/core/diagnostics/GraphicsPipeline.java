@@ -30,11 +30,16 @@ public final class GraphicsPipeline {
   static final String PRISM_PRINT_RENDER_GRAPH_PROPERTY = "prism.printrendergraph";
   static final String JAVAFX_PULSE_LOGGER_PROPERTY = "javafx.pulseLogger";
 
+  /** The kind of rendering that was asked for. {@code AUTO} leaves the choice to JavaFX. */
   public enum Mode {
     AUTO,
     HARDWARE,
     SOFTWARE;
 
+    /**
+     * Reads a mode, accepting aliases such as {@code gpu} and {@code sw}. Blank and unknown values mean
+     * {@link #AUTO}.
+     */
     public static Mode parse(String value) {
       if (value == null || value.isBlank()) return AUTO;
       return switch (value.trim().toLowerCase(Locale.ROOT)) {
@@ -72,6 +77,10 @@ public final class GraphicsPipeline {
     return mode;
   }
 
+  /**
+   * Returns the mode asked for by the system property, else by the environment variable, else by the user's
+   * saved preference.
+   */
   public static Mode requestedMode() {
     String property = System.getProperty(MODE_PROPERTY);
     if (property != null && !property.isBlank()) return Mode.parse(property);

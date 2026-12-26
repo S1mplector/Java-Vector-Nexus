@@ -160,6 +160,7 @@ public final class VnRollbackEntry {
 
     public static Builder builder() { return new Builder(); }
 
+    /** Collects the state for an entry. */
     public static class Builder {
         private int nodeIndex;
         private long waitRemainingMs;
@@ -184,11 +185,18 @@ public final class VnRollbackEntry {
         public Builder backgroundId(String backgroundId) { this.backgroundId = backgroundId; return this; }
         public Builder variables(Map<String, Object> variables) { this.variables = variables; return this; }
         public Builder visibleCharacters(Map<CharacterPosition, CharacterSnapshot> visibleCharacters) { this.visibleCharacters = visibleCharacters; return this; }
+        /**
+         * Sets the timeline state.
+         *
+         * @param poses poses left by timelines, by target name
+         * @param running timelines that were still playing
+         */
         public Builder timelines(Map<String, VnTimelinePose> poses, List<TimelineRunner> running) {
             this.timelinePoses = poses;
             this.runningTimelines = running;
             return this;
         }
+        /** Sets the story nodes that have been read. {@code null} means none. */
         public Builder readNodes(Set<Integer> readNodes) {
             return readNodeChain(readNodes == null ? ReadNodeChain.EMPTY : ReadNodeChain.of(readNodes));
         }

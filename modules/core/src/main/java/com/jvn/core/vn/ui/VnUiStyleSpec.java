@@ -291,6 +291,10 @@ public record VnUiStyleSpec(
     );
   }
 
+  /**
+   * Trims the texts and limits the numbers to their ranges. Blank texts and font sizes that aren't positive
+   * become {@code null}, which means the engine's default.
+   */
   public VnUiStyleSpec {
     textBoxAssetPath = TextValues.trimToNull(textBoxAssetPath);
     textBoxNarrationAssetPath = TextValues.trimToNull(textBoxNarrationAssetPath);
@@ -362,6 +366,7 @@ public record VnUiStyleSpec(
     bubbleBorderWidth = Scalars.clamp(sane(bubbleBorderWidth, 2.0), 0.0, 12.0);
   }
 
+  /** Returns the style used by games that don't set their own. */
   public static VnUiStyleSpec defaults() {
     return new VnUiStyleSpec(
         null, null, "#0C1220E0", 0.88, null,                 // textbox: dark navy, high opacity

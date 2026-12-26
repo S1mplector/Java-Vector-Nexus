@@ -56,6 +56,7 @@ public final class GalleryRegistry {
   public Map<String, List<GalleryEntry>> byCategory() { return byCategory; }
   public boolean isEmpty() { return entries.isEmpty(); }
 
+  /** Returns whether the player has unlocked an image. Without an entry or store it counts as locked. */
   public boolean isUnlocked(GalleryEntry entry, VnPersistentStore store) {
     if (entry == null || store == null) return false;
     Object val = store.get(entry.unlockFlag());
@@ -64,6 +65,7 @@ public final class GalleryRegistry {
     return val != null;
   }
 
+  /** Records that the player has unlocked an image. Does nothing if an argument is {@code null}. */
   public void unlock(GalleryEntry entry, VnPersistentStore store) {
     if (entry == null || store == null) return;
     store.put(entry.unlockFlag(), Boolean.TRUE);
@@ -89,10 +91,19 @@ public final class GalleryRegistry {
 
   // --- Loading ---
 
+  /**
+   * Loads the gallery from its default file.
+   *
+   * @see #load(String)
+   */
   public static GalleryRegistry load() {
     return load(DEFAULT_FILE);
   }
 
+  /**
+   * Loads the gallery from a file or, if there is none, from the class path. A missing or unreadable file
+   * gives an empty gallery.
+   */
   public static GalleryRegistry load(String path) {
     Path file = Path.of(path);
     if (Files.exists(file)) {
@@ -111,6 +122,7 @@ public final class GalleryRegistry {
     return new GalleryRegistry(List.of());
   }
 
+  /** Reads a gallery from UTF-8 text and closes the stream. Lines without {@code =} are ignored. */
   public static GalleryRegistry parse(InputStream is) throws IOException {
     Map<String, String> props = new LinkedHashMap<>();
     try (BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
@@ -128,6 +140,10 @@ public final class GalleryRegistry {
     return parseProperties(props);
   }
 
+  /**
+   * Builds a gallery from its properties. Entries without an image are left out, and the rest are sorted by
+   * {@code order} and then by id.
+   */
   public static GalleryRegistry parseProperties(Map<String, String> props) {
     String idsRaw = props.getOrDefault("entry.ids", "");
     String[] ids = idsRaw.isEmpty() ? new String[0] : idsRaw.split("[,;\\s]+");

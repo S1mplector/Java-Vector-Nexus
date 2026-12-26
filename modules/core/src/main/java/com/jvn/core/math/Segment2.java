@@ -28,6 +28,11 @@ public class Segment2 {
     return this;
   }
 
+  /**
+   * Replaces the end points; {@code null} means the origin.
+   *
+   * @return this segment
+   */
   public Segment2 set(Vec2 start, Vec2 end) {
     double sx = start == null ? 0.0 : start.x;
     double sy = start == null ? 0.0 : start.y;
@@ -66,26 +71,52 @@ public class Segment2 {
     return Math.sqrt(lengthSquared());
   }
 
+  /**
+   * Returns the start point.
+   *
+   * @param out receives the result; a new vector is made if it is {@code null}
+   */
   public Vec2 start(Vec2 out) {
     Vec2 target = out == null ? new Vec2() : out;
     return target.set(x1, y1);
   }
 
+  /**
+   * Returns the end point.
+   *
+   * @param out receives the result; a new vector is made if it is {@code null}
+   */
   public Vec2 end(Vec2 out) {
     Vec2 target = out == null ? new Vec2() : out;
     return target.set(x2, y2);
   }
 
+  /**
+   * Returns the vector from start to end.
+   *
+   * @param out receives the result; a new vector is made if it is {@code null}
+   */
   public Vec2 delta(Vec2 out) {
     Vec2 target = out == null ? new Vec2() : out;
     return target.set(dx(), dy());
   }
 
+  /**
+   * Returns the point halfway between the ends.
+   *
+   * @param out receives the result; a new vector is made if it is {@code null}
+   */
   public Vec2 midpoint(Vec2 out) {
     Vec2 target = out == null ? new Vec2() : out;
     return target.set((x1 + x2) * 0.5, (y1 + y2) * 0.5);
   }
 
+  /**
+   * Returns the point at a fraction of the way from start to end. The fraction isn't limited, so the point
+   * can be beyond the ends.
+   *
+   * @param out receives the result; a new vector is made if it is {@code null}
+   */
   public Vec2 pointAt(double t, Vec2 out) {
     Vec2 target = out == null ? new Vec2() : out;
     return target.set(
@@ -93,6 +124,11 @@ public class Segment2 {
         y1 + (y2 - y1) * t);
   }
 
+  /**
+   * Returns the smallest rectangle around the segment.
+   *
+   * @param out receives the result; a new rectangle is made if it is {@code null}
+   */
   public Rect bounds(Rect out) {
     Rect target = out == null ? new Rect() : out;
     double minX = Math.min(x1, x2);

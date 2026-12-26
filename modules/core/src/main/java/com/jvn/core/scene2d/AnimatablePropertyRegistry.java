@@ -14,6 +14,11 @@ import java.util.function.ToDoubleFunction;
  * onto engine objects without hardcoding every property into the timeline model.</p>
  */
 public final class AnimatablePropertyRegistry<T> {
+  /**
+   * A property that can be animated.
+   *
+   * @param <T> type of the objects that have it
+   */
   public static final class Definition<T> {
     private final String key;
     private final double defaultValue;
@@ -37,10 +42,12 @@ public final class AnimatablePropertyRegistry<T> {
     public boolean hasGetter() { return getter != null; }
     public boolean hasSetter() { return setter != null; }
 
+    /** Returns the property's value, or its default if it has no getter or the target is {@code null}. */
     public double getValue(T target) {
       return getter != null && target != null ? getter.applyAsDouble(target) : defaultValue;
     }
 
+    /** Changes the property. Does nothing if it has no setter or the target is {@code null}. */
     public void setValue(T target, double value) {
       if (setter != null && target != null) setter.accept(target, value);
     }
@@ -48,6 +55,15 @@ public final class AnimatablePropertyRegistry<T> {
 
   private final Map<String, Definition<T>> definitions = new LinkedHashMap<>();
 
+  /**
+   * Adds a property, replacing one with the same key.
+   *
+   * @param key name used in timelines; surrounding spaces are removed
+   * @param defaultValue value to report without a getter
+   * @param getter reads the property; may be {@code null}
+   * @param setter changes the property; may be {@code null}
+   * @throws IllegalArgumentException if the key is blank
+   */
   public synchronized Definition<T> register(
       String key,
       double defaultValue,
@@ -62,6 +78,7 @@ public final class AnimatablePropertyRegistry<T> {
     return definition;
   }
 
+  /** Returns the property with this key, or {@code null} if there is none. */
   public synchronized Definition<T> get(String key) {
     if (key == null || key.isBlank()) return null;
     return definitions.get(key.trim());
@@ -72,6 +89,7 @@ public final class AnimatablePropertyRegistry<T> {
     return definitions.containsKey(key.trim());
   }
 
+  /** Returns an unmodifiable view that follows later registrations. */
   public synchronized Collection<Definition<T>> definitions() {
     return Collections.unmodifiableCollection(definitions.values());
   }

@@ -20,6 +20,7 @@ public final class ReadNodeChain {
         this.nodeIndex = nodeIndex;
     }
 
+    /** Returns a chain with all these nodes. */
     public static ReadNodeChain of(Set<Integer> nodeIndexes) {
         ReadNodeChain chain = EMPTY;
         for (Integer nodeIndex : nodeIndexes) chain = chain.plus(nodeIndex);
