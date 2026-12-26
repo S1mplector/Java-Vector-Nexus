@@ -316,9 +316,10 @@ public final class VnSaveSerializer {
             sb.append("null");
         } else if (value instanceof String) {
             sb.append("\"").append(escapeJson((String) value)).append("\"");
-        } else if (value instanceof Double number && !Double.isFinite(number)) {
+        } else if (value instanceof Number number && (number instanceof Double || number instanceof Float)
+                && !Double.isFinite(number.doubleValue())) {
             // JSON has no infinity or NaN. An exponent that is too large is valid and is read back as infinity.
-            sb.append(Double.isNaN(number) ? "\"NaN\"" : number > 0 ? "1e999" : "-1e999");
+            sb.append(Double.isNaN(number.doubleValue()) ? "\"NaN\"" : number.doubleValue() > 0 ? "1e999" : "-1e999");
         } else if (value instanceof Number || value instanceof Boolean) {
             sb.append(value);
         } else {

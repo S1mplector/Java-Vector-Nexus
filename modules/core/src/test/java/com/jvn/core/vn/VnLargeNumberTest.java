@@ -114,4 +114,12 @@ class VnLargeNumberTest {
   private Object gold() {
     return scene.getState().getVariables().get("gold");
   }
+
+  @Test
+  void overflowingFloatDoesNotMakeTheSlotUnreadable(@TempDir Path saves) throws Exception {
+    VnSaveManager manager = new VnSaveManager(saves.toString());
+    scene.getState().setVariable("speed", Float.NEGATIVE_INFINITY);
+    manager.save(scene.getState(), "float");
+    assertEquals(Double.NEGATIVE_INFINITY, manager.load("float").getVariables().get("speed"));
+  }
 }
