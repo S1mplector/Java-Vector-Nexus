@@ -140,6 +140,7 @@ public class JesScene2D extends Scene2DBase {
     PhysicsInfo(String name, String onTrigger) { this.name = name; this.onTrigger = onTrigger; }
   }
 
+  /** Returns the physics world that moves the bodies of this scene. */
   public PhysicsWorld2D getWorld() { return world; }
   /** Adds a tile map whose tiles block movement and line of sight. It isn't added for drawing. */
   public void addCollisionTilemap(TileMap2D tm) { if (tm != null) collisionTilemaps.add(tm); }
@@ -337,6 +338,10 @@ public class JesScene2D extends Scene2DBase {
    * change. Blank names and {@code null} handlers are ignored.
    */
   public void registerCall(String name, Consumer<Map<String,Object>> handler) { if (name != null && !name.isBlank() && handler != null) callHandlers.put(name, handler); }
+  /**
+   * Sets the handler of calls and key bindings that nothing else handles. For key bindings it can take the place of a
+   * registered call, so prefer a more specific handler such as {@link #setAudioHandler}.
+   */
   public void setActionHandler(BiConsumer<String, Map<String,Object>> handler) { this.actionHandler = handler; }
 
   /**
@@ -406,12 +411,15 @@ public class JesScene2D extends Scene2DBase {
       }
     }
   }
+  /** Sets the name of the entity that the player controls. */
   public void setPlayerName(String name) { this.playerName = name; }
   /** Sets the size of a grid tile in world units, used for tile coordinates and grid movement. */
   public void setGridSize(double w, double h) { this.gridW = w; this.gridH = h; }
   /** Sets the direction the player faces, such as {@code down}. Blank values are ignored. */
   public void setPlayerFacing(String facing) { if (facing != null && !facing.isBlank()) this.playerFacing = facing; }
+  /** Returns the direction the player faces, such as {@code down}. */
   public String getPlayerFacing() { return playerFacing; }
+  /** Sets whether the player walks freely while a movement key is held. */
   public void setContinuousMovementEnabled(boolean enabled) { this.continuousMovementEnabled = enabled; }
   /**
    * Makes the camera follow an entity.
@@ -428,6 +436,7 @@ public class JesScene2D extends Scene2DBase {
    * camera. Negative sizes become 0.
    */
   public void setCameraDeadZone(double w, double h) { this.cameraDeadZoneW = Math.max(0, w); this.cameraDeadZoneH = Math.max(0, h); }
+  /** Stops or continues the scene. A paused scene is still drawn. */
   public void setPaused(boolean paused) { this.paused = paused; }
   public boolean isPaused() { return paused; }
   /**

@@ -98,6 +98,7 @@ public class StoryTimelineView extends BorderPane {
     }
   }
 
+  /** One story script on the map. The position is that of its box in the graph. */
   public static class Arc {
     public String name;
     public String script;
@@ -317,6 +318,7 @@ public class StoryTimelineView extends BorderPane {
     }
     return sourceFile == null ? null : sourceFile.getParentFile();
   }
+  /** A connection from one arc to another. Blank labels stand for no particular label. */
   public static class Link {
     public String fromArc;
     public String fromLabel;
@@ -733,6 +735,7 @@ public class StoryTimelineView extends BorderPane {
     setProjectMap(dir, timelineFile);
   }
 
+  /** Shows the map of a project. Without a file, the default map file of the project is used. */
   public void setProjectMap(File root, File file) {
     boolean changed = !java.util.Objects.equals(projectRoot, root)
         || !java.util.Objects.equals(timelineFile, file);
@@ -762,13 +765,18 @@ public class StoryTimelineView extends BorderPane {
     }
   }
 
+  /** Sets what opens the script of an arc. */
   public void setOnOpenArc(Consumer<Arc> c) { this.onOpenArc = c; }
+  /** Sets what starts the game at an arc. */
   public void setOnRunArc(Consumer<Arc> c) { this.onRunArc = c; }
+  /** Sets what starts the game at a link. */
   public void setOnRunLink(Consumer<Link> c) { this.onRunLink = c; }
+  /** Sets what runs after the arcs or links were edited here. */
   public void setOnChanged(Runnable r) { this.onChanged = r; }
   public void setTimelineFile(File f) { setProjectMap(projectRoot, f); }
   public List<Arc> getArcs() { return new ArrayList<>(arcs.getItems()); }
   public List<Link> getLinks() { return new ArrayList<>(links.getItems()); }
+  /** Returns the first arc with exactly this name, or {@code null}. */
   public Arc findArc(String name) {
     for (Arc a : arcs.getItems()) if (a != null && name != null && name.equals(a.name)) return a; return null;
   }
@@ -1274,6 +1282,7 @@ public class StoryTimelineView extends BorderPane {
     return text.append(serializeDsl(arcs.getItems(), links.getItems())).toString();
   }
 
+  /** Writes one line for each arc, then one for each link. */
   static String serializeDsl(List<Arc> arcList, List<Link> linkList) {
     StringBuilder sb = new StringBuilder();
     if (arcList != null) for (Arc a : arcList) {
@@ -1306,6 +1315,7 @@ public class StoryTimelineView extends BorderPane {
     updateGraphHint();
   }
 
+  /** Reads the text of a map file, also in the older format with {@code |} between the fields. */
   static ParsedTimeline parseTimelineDsl(String text) {
     List<Arc> alist = new ArrayList<>();
     List<Link> llist = new ArrayList<>();
