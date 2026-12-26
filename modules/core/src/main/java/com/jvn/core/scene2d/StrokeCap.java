@@ -6,5 +6,6 @@ public enum StrokeCap {
 
   private final String apiName;
   StrokeCap(String apiName) { this.apiName = apiName; }
+  /** Returns the name passed to {@link Blitter2D#setStrokeCap(String)}. */
   public String apiName() { return apiName; }
 }

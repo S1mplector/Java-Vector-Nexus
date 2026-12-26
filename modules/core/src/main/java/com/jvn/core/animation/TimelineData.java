@@ -69,8 +69,11 @@ public class TimelineData {
                 : Collections.emptyMap();
         }
 
+        /** Returns when the cue fires, in milliseconds from the start. */
         public double getTimeMs() { return timeMs; }
+        /** Returns the type of the event, or an empty string if it has none. */
         public String getType() { return type; }
+        /** Returns the details of the event. The map can't be changed. */
         public java.util.Map<String, String> getPayload() { return payload; }
         /** Returns a payload value, or an empty string if there is none. */
         public String getPayloadValue(String key) { return payload.getOrDefault(key, ""); }
@@ -120,11 +123,17 @@ public class TimelineData {
             this.fadeInMs = Math.max(0.0, fadeInMs);
         }
 
+        /** Returns when the cue fires, in milliseconds from the start. */
         public double getTimeMs() { return timeMs; }
+        /** Returns the path of the audio file, or an empty string if there is none. */
         public String getTrackPath() { return trackPath; }
+        /** Returns the name of the audio channel. */
         public String getChannel() { return channel; }
+        /** Returns the volume, 0 through 1. */
         public double getVolume() { return volume; }
+        /** Returns whether the audio repeats. */
         public boolean isLoop() { return loop; }
+        /** Returns the length of the fade-in in milliseconds. */
         public double getFadeInMs() { return fadeInMs; }
 
     }
@@ -147,14 +156,22 @@ public class TimelineData {
         /** Interpolation mode for the segment ending at this keyframe. */
         private final Easing.Interpolation interpolation;
 
+        /** Creates a keyframe that is reached with a built-in curve. */
         public Keyframe(double timeMs, double value, Easing.Type easing) {
             this(timeMs, value, easing, Easing.Interpolation.TWEEN);
         }
 
+        /** Creates a keyframe with a built-in curve and a kind of interpolation. */
         public Keyframe(double timeMs, double value, Easing.Type easing, Easing.Interpolation interpolation) {
             this(timeMs, value, EasingSpec.of(easing), interpolation);
         }
 
+        /**
+         * Creates a keyframe with a built-in curve and its parameters.
+         *
+         * @param timeMs time in milliseconds from the start
+         * @param easingParams parameters of the curve; missing or invalid ones get their defaults
+         */
         public Keyframe(
             double timeMs,
             double value,
@@ -181,16 +198,22 @@ public class TimelineData {
             this.interpolation = interpolation != null ? interpolation : Easing.Interpolation.TWEEN;
         }
 
+        /** Returns the time of the keyframe, in milliseconds from the start. */
         public double getTimeMs() { return timeMs; }
+        /** Returns the value at the time of the keyframe. */
         public double getValue() { return value; }
         /**
          * Returns the built-in curve type. For a plugin curve this is only a placeholder; use the easing
          * spec.
          */
         public Easing.Type getEasing() { return easingSpec.getType(); }
+        /** Returns the curve of the keyframe with its parameters. */
         public EasingSpec getEasingSpec() { return easingSpec; }
+        /** Returns how values between keyframes are worked out. */
         public Easing.Interpolation getInterpolation() { return interpolation; }
+        /** Returns whether the curve has parameters. */
         public boolean hasEasingParams() { return easingSpec.hasParameters(); }
+        /** Returns a copy of the parameters of a built-in curve, or {@code null} if it has none. */
         public double[] getEasingParams() { return easingSpec.getParameters(); }
         /** Returns whether this keyframe uses a custom cubic Bezier curve. */
         public boolean hasBezierParams() {
@@ -221,10 +244,12 @@ public class TimelineData {
         /** Dynamically-registered property channels keyed by string. */
         private final Map<String, List<Keyframe>> customKeyframes = new LinkedHashMap<>();
 
+        /** Creates an empty track for an entity. The name is trimmed. */
         public Track(String entityName) {
             this.entityName = entityName == null ? "" : entityName.trim();
         }
 
+        /** Returns the name of the entity that the track animates, never {@code null}. */
         public String getEntityName() { return entityName; }
 
         /**
@@ -265,21 +290,25 @@ public class TimelineData {
             return list != null ? Collections.unmodifiableList(list) : Collections.emptyList();
         }
 
+        /** Returns whether a property has any keyframes. */
         public boolean hasKeyframes(Property prop) {
             List<Keyframe> list = keyframes.get(prop);
             return list != null && !list.isEmpty();
         }
 
+        /** Returns whether a custom property has any keyframes. */
         public boolean hasCustomKeyframes(String propertyKey) {
             if (propertyKey == null || propertyKey.isBlank()) return false;
             List<Keyframe> list = customKeyframes.get(propertyKey.trim());
             return list != null && !list.isEmpty();
         }
 
+        /** Returns a live view of the keyframes by property. The map can't be changed. */
         public Map<Property, List<Keyframe>> getAllKeyframes() {
             return Collections.unmodifiableMap(keyframes);
         }
 
+        /** Returns a live view of the keyframes by custom property. The map can't be changed. */
         public Map<String, List<Keyframe>> getAllCustomKeyframes() {
             return Collections.unmodifiableMap(customKeyframes);
         }

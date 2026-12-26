@@ -59,18 +59,22 @@ public final class ViewportScaler2D {
       return targetHeight * scale;
     }
 
+    /** Returns the left edge of the content in physical pixels. */
     public double minX() {
       return offsetX;
     }
 
+    /** Returns the top edge of the content in physical pixels. */
     public double minY() {
       return offsetY;
     }
 
+    /** Returns the right edge of the content in physical pixels. */
     public double maxX() {
       return offsetX + contentWidth();
     }
 
+    /** Returns the bottom edge of the content in physical pixels. */
     public double maxY() {
       return offsetY + contentHeight();
     }
@@ -88,10 +92,12 @@ public final class ViewportScaler2D {
       return x >= 0.0 && x <= targetWidth && y >= 0.0 && y <= targetHeight;
     }
 
+    /** Converts a horizontal logical position to physical pixels. */
     public double logicalToScreenX(double logicalX) {
       return offsetX + logicalX * scale;
     }
 
+    /** Converts a vertical logical position to physical pixels. */
     public double logicalToScreenY(double logicalY) {
       return offsetY + logicalY * scale;
     }

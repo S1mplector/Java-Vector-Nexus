@@ -28,14 +28,19 @@ public final class AudioStateTracker {
     this.capabilities = capabilities == null ? AudioCapabilities.basic() : capabilities;
   }
 
+  /** Returns the id of the audio backend. */
   public String backendId() { return backendId; }
+  /** Returns what the audio backend supports. */
   public AudioCapabilities capabilities() { return capabilities; }
+  /** Returns the volumes. Changing them changes this tracker's state. */
   public AudioMix mix() { return mix; }
 
+  /** Adds a listener. {@code null} is ignored. */
   public void addListener(AudioListener listener) {
     if (listener != null) listeners.add(listener);
   }
 
+  /** Removes a listener if it was added. */
   public void removeListener(AudioListener listener) {
     listeners.remove(listener);
   }

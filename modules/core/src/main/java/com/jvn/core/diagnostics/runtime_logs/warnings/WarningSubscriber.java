@@ -11,6 +11,7 @@ public class WarningSubscriber {
 
     private final WarningFacade warningFacade;
 
+    /** Creates a subscriber that passes warnings on to a facade. */
     public WarningSubscriber(WarningFacade warningFacade) {
         this.warningFacade = warningFacade;
     }

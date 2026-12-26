@@ -13,6 +13,8 @@ public interface TimelineDrivenEntity {
      * @param hasY the same for the vertical axis
      */
     void setTimelinePosition(double x, double y, boolean hasX, boolean hasY);
+    /** Returns whether the timeline drives the horizontal position. */
     boolean hasTimelineX();
+    /** Returns whether the timeline drives the vertical position. */
     boolean hasTimelineY();
 }

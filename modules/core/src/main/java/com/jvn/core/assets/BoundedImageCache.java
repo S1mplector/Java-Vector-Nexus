@@ -32,6 +32,7 @@ public class BoundedImageCache<V> {
   private long currentWeight;
   private String lastMiss = "";
 
+  /** Creates a cache that is limited only by the number of its entries. */
   public BoundedImageCache(int maxEntries) {
     this(maxEntries, Long.MAX_VALUE, ignored -> 1L);
   }

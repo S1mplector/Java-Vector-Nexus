@@ -161,13 +161,21 @@ public class Entity2D {
   /** @return Y component of the transform origin */
   public double getOriginY() { return originY; }
 
+  /** Returns how much the horizontal position adds to the horizontal result. */
   public double getMatrixMxx() { return matrixMxx; }
+  /** Returns how much the vertical position adds to the horizontal result. */
   public double getMatrixMxy() { return matrixMxy; }
+  /** Returns how much the horizontal position adds to the vertical result. */
   public double getMatrixMyx() { return matrixMyx; }
+  /** Returns how much the vertical position adds to the vertical result. */
   public double getMatrixMyy() { return matrixMyy; }
+  /** Returns the horizontal shift of the matrix. */
   public double getMatrixTx() { return matrixTx; }
+  /** Returns the vertical shift of the matrix. */
   public double getMatrixTy() { return matrixTy; }
+  /** Returns the blur radius, 0 for none. */
   public double getBlurRadius() { return blurRadius; }
+  /** Returns the brightness, where 1 is unchanged and 0 is black. */
   public double getBrightness() { return brightness; }
 
   /** Returns a copy of the 20 color matrix values. */
@@ -183,6 +191,10 @@ public class Entity2D {
    * @param out the array to write into 
    * */
    
+   /**
+    * Copies the 20 values of the color matrix into an array. Nothing is copied if it is too short or {@code
+    * null}.
+    */
    public void getColorMatrix(double[] out) {
      if (out != null && out.length >= colorMatrix.length) {
        System.arraycopy(colorMatrix, 0, out, 0, colorMatrix.length);
@@ -287,11 +299,17 @@ public class Entity2D {
     setSupplementalTransform(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
   }
 
+  /** Sets how much the horizontal position adds to the horizontal result. Values that aren't finite mean 1. */
   public void setMatrixMxx(double value) { this.matrixMxx = sanitizeFinite(value, 1.0); }
+  /** Sets how much the vertical position adds to the horizontal result. Values that aren't finite mean 0. */
   public void setMatrixMxy(double value) { this.matrixMxy = sanitizeFinite(value, 0.0); }
+  /** Sets how much the horizontal position adds to the vertical result. Values that aren't finite mean 0. */
   public void setMatrixMyx(double value) { this.matrixMyx = sanitizeFinite(value, 0.0); }
+  /** Sets how much the vertical position adds to the vertical result. Values that aren't finite mean 1. */
   public void setMatrixMyy(double value) { this.matrixMyy = sanitizeFinite(value, 1.0); }
+  /** Sets the horizontal shift of the matrix. Values that aren't finite mean 0. */
   public void setMatrixTx(double value) { this.matrixTx = sanitizeFinite(value, 0.0); }
+  /** Sets the vertical shift of the matrix. Values that aren't finite mean 0. */
   public void setMatrixTy(double value) { this.matrixTy = sanitizeFinite(value, 0.0); }
 
   /**
@@ -373,6 +391,7 @@ public class Entity2D {
     return 0.0;
   }
 
+  /** Removes all custom properties. */
   public void clearCustomProperties() {
     customPropertyCount = 0;
   }

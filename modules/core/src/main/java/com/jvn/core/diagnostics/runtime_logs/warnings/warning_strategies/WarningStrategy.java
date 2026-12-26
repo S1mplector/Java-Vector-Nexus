@@ -9,6 +9,8 @@ import com.jvn.core.diagnostics.runtime_logs.warnings.Warning;
  * that the program might want to perform when a warning is created
  */
 public interface WarningStrategy {
+    /** Handles a warning. */
     void execute(Warning warning);
+    /** Adds a place to which warnings are written. */
     void addLoggingStrategy(LoggingStrategy loggingStrategy);
 }

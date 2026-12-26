@@ -13,6 +13,7 @@ public class Capsule2 implements Shape2D {
   public double y2;
   public double r;
 
+  /** Creates a capsule without size at the origin. */
   public Capsule2() {
     this(0, 0, 0, 0, 0);
   }
@@ -36,6 +37,7 @@ public class Capsule2 implements Shape2D {
     return this;
   }
 
+  /** Returns an independent copy. */
   public Capsule2 copy() {
     return new Capsule2(x1, y1, x2, y2, r);
   }

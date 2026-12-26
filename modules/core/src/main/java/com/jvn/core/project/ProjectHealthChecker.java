@@ -66,14 +66,17 @@ public final class ProjectHealthChecker {
       diagnostics = diagnostics == null ? List.of() : List.copyOf(diagnostics);
     }
 
+    /** Returns the number of errors. */
     public int errorCount() {
       return (int) diagnostics.stream().filter(d -> d.severity() == Severity.ERROR).count();
     }
 
+    /** Returns the number of warnings. */
     public int warningCount() {
       return (int) diagnostics.stream().filter(d -> d.severity() == Severity.WARNING).count();
     }
 
+    /** Returns whether there are any diagnostics, whatever their severity. */
     public boolean hasIssues() {
       return !diagnostics.isEmpty();
     }

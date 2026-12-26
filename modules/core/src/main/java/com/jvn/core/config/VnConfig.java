@@ -34,6 +34,7 @@ public class VnConfig {
 
   // ── Accessors ──────────────────────────────────────────────────────────────
 
+  /** Returns how many images the cache holds at most. */
   public int getImageCacheMaxEntries() { return imageCacheMaxEntries; }
 
   /** Sets how many images may be cached. Values below 1 become 1. */
@@ -41,8 +42,10 @@ public class VnConfig {
     this.imageCacheMaxEntries = Math.max(1, imageCacheMaxEntries);
   }
 
+  /** Returns whether images are decoded in the background. */
   public boolean isAsyncImageDecode() { return asyncImageDecode; }
 
+  /** Sets whether images are decoded in the background. */
   public void setAsyncImageDecode(boolean asyncImageDecode) {
     this.asyncImageDecode = asyncImageDecode;
   }

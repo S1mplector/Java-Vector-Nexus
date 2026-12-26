@@ -53,16 +53,20 @@ public final class RendererCapabilities {
     return new RendererCapabilities(rendererName, features, blends);
   }
 
+  /** Returns the name of the renderer. */
   public String rendererName() {
     return rendererName;
   }
 
+  /** Returns the optional features that the renderer has. */
   public Set<RenderFeature> supportedFeatures() {
     return supportedFeatures;
   }
 
+  /** Returns the blend modes that the renderer has. */
   public Set<RenderBlendMode> supportedBlendModes() { return supportedBlendModes; }
 
+  /** Returns whether the renderer has a blend mode. */
   public boolean supportsBlendMode(RenderBlendMode mode) {
     return supportedBlendModes.contains(Objects.requireNonNull(mode, "mode"));
   }
@@ -79,10 +83,12 @@ public final class RendererCapabilities {
     }
   }
 
+  /** Returns whether the renderer has an optional feature. */
   public boolean supports(RenderFeature feature) {
     return supportedFeatures.contains(Objects.requireNonNull(feature, "feature"));
   }
 
+  /** Returns whether the renderer has all of these features. {@code null} counts as none. */
   public boolean supportsAll(RenderFeature... features) {
     if (features == null) return true;
     for (RenderFeature feature : features) {

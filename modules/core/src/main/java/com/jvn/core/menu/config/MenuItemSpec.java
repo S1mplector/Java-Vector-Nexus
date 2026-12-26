@@ -93,6 +93,7 @@ public record MenuItemSpec(
     if (fontSize != null && fontSize <= 0) fontSize = null;
   }
 
+  /** Creates an item without a picture of a save slot. */
   public MenuItemSpec(
       String id,
       String label,

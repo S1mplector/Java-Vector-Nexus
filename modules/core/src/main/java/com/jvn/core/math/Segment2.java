@@ -9,10 +9,12 @@ public class Segment2 {
   public double x2;
   public double y2;
 
+  /** Creates a segment without length at the origin. */
   public Segment2() {
     this(0, 0, 0, 0);
   }
 
+  /** Creates a segment between two points. */
   public Segment2(double x1, double y1, double x2, double y2) {
     this.x1 = x1;
     this.y1 = y1;
@@ -20,6 +22,7 @@ public class Segment2 {
     this.y2 = y2;
   }
 
+  /** Sets both ends and returns this segment. */
   public Segment2 set(double x1, double y1, double x2, double y2) {
     this.x1 = x1;
     this.y1 = y1;
@@ -41,6 +44,7 @@ public class Segment2 {
     return set(sx, sy, ex, ey);
   }
 
+  /** Moves both ends and returns this segment. */
   public Segment2 translate(double dx, double dy) {
     this.x1 += dx;
     this.y1 += dy;
@@ -49,24 +53,29 @@ public class Segment2 {
     return this;
   }
 
+  /** Returns an independent copy. */
   public Segment2 copy() {
     return new Segment2(x1, y1, x2, y2);
   }
 
+  /** Returns the horizontal distance from the first to the second end. */
   public double dx() {
     return x2 - x1;
   }
 
+  /** Returns the vertical distance from the first to the second end. */
   public double dy() {
     return y2 - y1;
   }
 
+  /** Returns the squared length, which is faster than {@link #length()}. */
   public double lengthSquared() {
     double dx = dx();
     double dy = dy();
     return dx * dx + dy * dy;
   }
 
+  /** Returns the length. */
   public double length() {
     return Math.sqrt(lengthSquared());
   }

@@ -32,6 +32,7 @@ public final class CrashReport {
     this.vnState = b.vnState;
   }
 
+  /** Returns a builder with the current time, Java version and operating system. */
   public static Builder builder() { return new Builder(); }
 
   /** Collects the details of a crash. The time, Java version and operating system are filled in already. */
@@ -47,13 +48,21 @@ public final class CrashReport {
     private List<String> recentLogLines = List.of();
     private String vnState;
 
+    /** Sets the used heap memory in mebibytes. */
     public Builder heapUsedMb(long v) { heapUsedMb = v; return this; }
+    /** Sets the name of the thread that failed. */
     public Builder thread(String v) { thread = v; return this; }
+    /** Sets the class name of the exception. */
     public Builder exceptionType(String v) { exceptionType = v; return this; }
+    /** Sets the message of the exception. */
     public Builder exceptionMessage(String v) { exceptionMessage = v; return this; }
+    /** Sets the stack trace as text. */
     public Builder stackTrace(String v) { stackTrace = v; return this; }
+    /** Sets the last lines of the log, which are copied. {@code null} means none. */
     public Builder recentLogLines(List<String> v) { recentLogLines = v != null ? List.copyOf(v) : List.of(); return this; }
+    /** Sets a description of the story's state. */
     public Builder vnState(String v) { vnState = v; return this; }
+    /** Creates the report. */
     public CrashReport build() { return new CrashReport(this); }
   }
 

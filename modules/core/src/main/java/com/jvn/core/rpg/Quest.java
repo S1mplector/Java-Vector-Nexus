@@ -12,15 +12,23 @@ public class Quest implements Serializable {
   private int currentStage = 0;
   private boolean completed;
 
+  /** Creates a quest without an id or title. */
   public Quest() {}
+  /** Creates a quest without stages. */
   public Quest(String id, String title) { this.id = id; this.title = title; }
 
+  /** Returns the id. */
   public String getId() { return id; }
+  /** Sets the id. */
   public void setId(String id) { this.id = id; }
+  /** Returns the title shown to the player. */
   public String getTitle() { return title; }
+  /** Sets the title shown to the player. */
   public void setTitle(String title) { this.title = title; }
 
+  /** Returns the live list of stages in their order. */
   public List<QuestStage> getStages() { return stages; }
+  /** Adds a stage at the end. {@code null} is ignored. */
   public void addStage(QuestStage stage) { if (stage != null) stages.add(stage); }
 
   /** Returns the active stage, or {@code null} if there are no stages left. */
@@ -38,6 +46,8 @@ public class Quest implements Serializable {
     if (currentStage >= stages.size()) completed = true;
   }
 
+  /** Returns whether the whole quest is completed. */
   public boolean isCompleted() { return completed; }
+  /** Sets whether the whole quest is completed. The stages aren't changed. */
   public void setCompleted(boolean completed) { this.completed = completed; }
 }

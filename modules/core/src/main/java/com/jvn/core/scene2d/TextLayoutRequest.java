@@ -38,16 +38,26 @@ public final class TextLayoutRequest {
     this.ellipsis = builder.ellipsis;
   }
 
+  /** Returns a new builder with the default settings. */
   public static Builder builder() { return new Builder(); }
 
+  /** Returns the parts of the text in their order. */
   public List<TextSpan2D> spans() { return spans; }
+  /** Returns the width at which lines wrap. It is infinite if there is no limit. */
   public double maxWidth() { return maxWidth; }
+  /** Returns the largest number of lines. */
   public int maxLines() { return maxLines; }
+  /** Returns the factor for the normal line height. */
   public double lineHeightMultiplier() { return lineHeightMultiplier; }
+  /** Returns where lines may wrap. */
   public TextWrapMode wrapMode() { return wrapMode; }
+  /** Returns how lines are aligned. */
   public TextHorizontalAlign alignment() { return alignment; }
+  /** Returns the reading direction. */
   public TextDirection direction() { return direction; }
+  /** Returns the locale of the text. */
   public Locale locale() { return locale; }
+  /** Returns the text that marks where a text was cut off. */
   public String ellipsis() { return ellipsis; }
 
   /**
@@ -78,12 +88,19 @@ public final class TextLayoutRequest {
       return this;
     }
 
+    /** Sets the width at which lines wrap. It must be above 0; infinity means no limit. */
     public Builder maxWidth(double value) { maxWidth = value; return this; }
+    /** Sets the largest number of lines, which must be above 0. */
     public Builder maxLines(int value) { maxLines = value; return this; }
+    /** Sets the factor for the normal line height, which must be above 0. */
     public Builder lineHeightMultiplier(double value) { lineHeightMultiplier = value; return this; }
+    /** Sets where lines may wrap. */
     public Builder wrapMode(TextWrapMode value) { wrapMode = Objects.requireNonNull(value); return this; }
+    /** Sets how lines are aligned. */
     public Builder alignment(TextHorizontalAlign value) { alignment = Objects.requireNonNull(value); return this; }
+    /** Sets the reading direction. */
     public Builder direction(TextDirection value) { direction = Objects.requireNonNull(value); return this; }
+    /** Sets the locale of the text. */
     public Builder locale(Locale value) { locale = Objects.requireNonNull(value); return this; }
     /** Sets the mark that ends a text that was cut off by the line limit. It may be empty. */
     public Builder ellipsis(String value) { ellipsis = Objects.requireNonNull(value); return this; }

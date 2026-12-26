@@ -31,6 +31,12 @@ public class GalleryScene implements Scene {
   private boolean viewingFullscreen = false;
   private GalleryEntry fullscreenEntry = null;
 
+  /**
+   * Creates the gallery with the images from the default file.
+   *
+   * @param engine used to leave the screen; may be {@code null}
+   * @param persistentStore what the player has unlocked; {@code null} means nothing
+   */
   public GalleryScene(Engine engine, VnPersistentStore persistentStore) {
     this(engine, persistentStore, GalleryRegistry.load());
   }
@@ -51,17 +57,29 @@ public class GalleryScene implements Scene {
 
   // --- Accessors for renderer ---
 
+  /** Returns all images of the gallery. */
   public GalleryRegistry getRegistry() { return registry; }
+  /** Returns what the player has unlocked, or {@code null} if that isn't known. */
   public VnPersistentStore getPersistentStore() { return persistentStore; }
+  /** Returns the names of the categories. */
   public List<String> getCategories() { return categories; }
+  /** Returns the index of the current category. */
   public int getCategoryIndex() { return categoryIndex; }
+  /** Returns the name of the current category, or an empty string if there are none. */
   public String getCurrentCategory() { return categories.isEmpty() ? "" : categories.get(categoryIndex); }
+  /** Returns the entries of the current category on all pages, locked ones included. */
   public List<GalleryEntry> getCurrentEntries() { return currentEntries; }
+  /** Returns the index of the selected entry. */
   public int getSelectedIndex() { return selectedIndex; }
+  /** Returns the number of images in a row. */
   public int getColumns() { return columns; }
+  /** Returns the current page, starting at 0. */
   public int getPage() { return page; }
+  /** Returns the number of images on a page. */
   public int getPageSize() { return pageSize; }
+  /** Returns whether an image is shown in full. */
   public boolean isViewingFullscreen() { return viewingFullscreen; }
+  /** Returns the image that is shown in full, or {@code null} if there is none. */
   public GalleryEntry getFullscreenEntry() { return fullscreenEntry; }
 
   /** Returns the number of pages in the current category, at least 1. */
@@ -77,11 +95,14 @@ public class GalleryScene implements Scene {
     return currentEntries.subList(start, end);
   }
 
+  /** Returns whether the player has unlocked an entry. */
   public boolean isUnlocked(GalleryEntry entry) {
     return registry.isUnlocked(entry, persistentStore);
   }
 
+  /** Returns the number of images in all categories. */
   public int getTotalCount() { return registry.entries().size(); }
+  /** Returns how many images the player has unlocked in all categories. */
   public int getUnlockedCount() { return registry.unlockedCount(persistentStore); }
 
   // --- Navigation ---
@@ -147,6 +168,7 @@ public class GalleryScene implements Scene {
     }
   }
 
+  /** Closes the image that is shown in full. */
   public void closeFullscreen() {
     viewingFullscreen = false;
     fullscreenEntry = null;

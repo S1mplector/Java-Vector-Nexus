@@ -12,6 +12,7 @@ public class TextMetrics {
     public final List<String> lines;
     public final double width;
     public final double height;
+    /** Creates a layout from its lines and size. */
     public Layout(List<String> lines, double width, double height) {
       this.lines = lines;
       this.width = width;

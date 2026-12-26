@@ -9,10 +9,12 @@ public class Line2 {
   public double dx;
   public double dy;
 
+  /** Creates a horizontal line through the origin. */
   public Line2() {
     this(0, 0, 1, 0);
   }
 
+  /** Creates a line through a point with a direction, which needn't have length 1. */
   public Line2(double x, double y, double dx, double dy) {
     set(x, y, dx, dy);
   }
@@ -22,6 +24,7 @@ public class Line2 {
     return new Line2(x1, y1, x2 - x1, y2 - y1);
   }
 
+  /** Sets the point and direction, and returns this line. */
   public Line2 set(double x, double y, double dx, double dy) {
     this.x = x;
     this.y = y;
@@ -30,6 +33,7 @@ public class Line2 {
     return this;
   }
 
+  /** Returns an independent copy. */
   public Line2 copy() {
     return new Line2(x, y, dx, dy);
   }
@@ -49,6 +53,7 @@ public class Line2 {
     return ((px - x) * dy - (py - y) * dx) / len;
   }
 
+  /** Returns the distance from a point to the line. */
   public double distance(double px, double py) {
     return Math.abs(signedDistance(px, py));
   }

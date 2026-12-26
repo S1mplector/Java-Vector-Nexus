@@ -52,10 +52,21 @@ public class Tween {
 
   // --- Legacy constructors (preserved for backward compatibility) -------------
 
+  /**
+   * Creates a tween that plays once.
+   *
+   * @param durationMs length in milliseconds, at least 1
+   * @param easing maps the progress from 0 through 1 to the eased progress, or {@code null} for a steady change
+   */
   public Tween(double start, double end, long durationMs, DoubleUnaryOperator easing) {
     this(start, end, durationMs, 0L, easing, 1, false, null, null);
   }
 
+  /**
+   * Creates a tween that plays once with a built-in curve.
+   *
+   * @param durationMs length in milliseconds, at least 1
+   */
   public Tween(double start, double end, long durationMs, Easing.Type easingType) {
     this(start, end, durationMs, 0L, toOperator(easingType), 1, false, null, null);
   }
@@ -170,8 +181,11 @@ public class Tween {
     return start + (end - start) * k;
   }
 
+  /** Returns whether all loops have been played. */
   public boolean isFinished() { return finished; }
+  /** Returns the value after the last update, or the start value before the first one. */
   public double currentValue() { return currentValue; }
+  /** Returns how many loops have been played. */
   public int loopsCompleted() { return completedLoopCount(); }
 
   /** Starts again from the beginning, including the delay. No callbacks are run. */
@@ -209,6 +223,7 @@ public class Tween {
     return t -> Easing.apply(resolved, t);
   }
 
+  /** Collects the settings of a tween. By default, it plays once in 500 ms with a steady change. */
   public static final class Builder {
     private final double start;
     private double end;
@@ -225,20 +240,29 @@ public class Tween {
       this.end = start;
     }
 
+    /** Sets the end value. It is the start value by default. */
     public Builder to(double end) { this.end = end; return this; }
+    /** Sets the length of a loop in milliseconds. It is 500 by default and at least 1. */
     public Builder duration(long millis) { this.durationMs = millis; return this; }
+    /** Sets the wait before the first loop in milliseconds. */
     public Builder delay(long millis) { this.delayMs = millis; return this; }
 
+    /**
+     * Sets a function that maps the progress from 0 through 1 to the eased progress. {@code null} means a
+     * steady change.
+     */
     public Builder easing(DoubleUnaryOperator fn) { this.easing = fn != null ? fn : t -> t; return this; }
     /** Sets one of the built-in easing curves. */
     public Builder easing(Easing.Type type) { this.easing = toOperator(type); return this; }
 
     /** Play {@code count} loops. {@link Tween#LOOP_INFINITE} for unbounded. */
     public Builder loops(int count) { this.loops = count; return this; }
+    /** Makes the tween repeat without an end. */
     public Builder loopForever() { this.loops = LOOP_INFINITE; return this; }
 
     /** Alternate direction every loop (ping-pong). Requires loops &gt; 1 to have effect. */
     public Builder yoyo() { this.yoyo = true; return this; }
+    /** Sets whether every second loop runs backwards. */
     public Builder yoyo(boolean enabled) { this.yoyo = enabled; return this; }
 
     /** Invoked after each {@link Tween#update(long)} with the current value. */
@@ -247,6 +271,7 @@ public class Tween {
     /** Invoked once when the tween finishes all loops (never for {@link Tween#LOOP_INFINITE}). */
     public Builder onComplete(Runnable fn) { this.onComplete = fn; return this; }
 
+    /** Creates the tween. */
     public Tween build() {
       return new Tween(start, end, durationMs, delayMs, easing, loops, yoyo, onUpdate, onComplete);
     }

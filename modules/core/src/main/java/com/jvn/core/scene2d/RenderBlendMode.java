@@ -14,6 +14,7 @@ public enum RenderBlendMode {
     this.apiName = apiName;
   }
 
+  /** Returns the name passed to {@link Blitter2D#setBlendMode(String)}. */
   public String apiName() {
     return apiName;
   }

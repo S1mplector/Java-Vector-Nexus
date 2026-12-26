@@ -12,10 +12,12 @@ public class Transform2 {
   public double scaleX;
   public double scaleY;
 
+  /** Creates a transform that changes nothing. */
   public Transform2() {
     this(0, 0, 0, 1, 1);
   }
 
+  /** Creates a transform with a rotation in degrees. */
   public Transform2(double x, double y, double rotationDeg, double scaleX, double scaleY) {
     this.x = x;
     this.y = y;
@@ -24,6 +26,7 @@ public class Transform2 {
     this.scaleY = scaleY;
   }
 
+  /** Sets all values and returns this transform. */
   public Transform2 set(double x, double y, double rotationDeg, double scaleX, double scaleY) {
     this.x = x;
     this.y = y;
@@ -42,28 +45,33 @@ public class Transform2 {
     return set(0, 0, 0, 1, 1);
   }
 
+  /** Sets the position and returns this transform. */
   public Transform2 setPosition(double x, double y) {
     this.x = x;
     this.y = y;
     return this;
   }
 
+  /** Sets the same scale for both axes and returns this transform. */
   public Transform2 setScale(double scale) {
     return setScale(scale, scale);
   }
 
+  /** Sets the scale of each axis and returns this transform. */
   public Transform2 setScale(double scaleX, double scaleY) {
     this.scaleX = scaleX;
     this.scaleY = scaleY;
     return this;
   }
 
+  /** Moves the position and returns this transform. */
   public Transform2 translate(double dx, double dy) {
     this.x += dx;
     this.y += dy;
     return this;
   }
 
+  /** Adds to the rotation in degrees and returns this transform. */
   public Transform2 rotateDeg(double deltaDeg) {
     this.rotationDeg += deltaDeg;
     return this;
@@ -89,6 +97,7 @@ public class Transform2 {
     return this;
   }
 
+  /** Returns an independent copy. */
   public Transform2 copy() {
     return new Transform2(x, y, rotationDeg, scaleX, scaleY);
   }

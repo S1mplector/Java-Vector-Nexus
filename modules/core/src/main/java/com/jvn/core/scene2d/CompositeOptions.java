@@ -42,26 +42,34 @@ public final class CompositeOptions {
     this.colorMatrix = colorMatrix == null ? null : colorMatrix.clone();
   }
 
+  /** Returns options that draw a layer unchanged. */
   public static CompositeOptions normal() { return NORMAL; }
 
+  /** Returns the opacity, 0 through 1. */
   public double alpha() { return alpha; }
+  /** Returns how the layer is combined with what is below it. */
   public RenderBlendMode blendMode() { return blendMode; }
+  /** Returns the blur radius in pixels, 0 for none. */
   public double blurRadius() { return blurRadius; }
   /** Returns a copy of the color matrix, or {@code null} if the colors aren't changed. */
   public double[] colorMatrix() { return colorMatrix == null ? null : colorMatrix.clone(); }
 
+  /** Returns a copy with another opacity. */
   public CompositeOptions withAlpha(double value) {
     return new CompositeOptions(value, blendMode, blurRadius, colorMatrix);
   }
 
+  /** Returns a copy with another blend mode. */
   public CompositeOptions withBlendMode(RenderBlendMode value) {
     return new CompositeOptions(alpha, value, blurRadius, colorMatrix);
   }
 
+  /** Returns a copy with another blur radius. */
   public CompositeOptions withBlurRadius(double value) {
     return new CompositeOptions(alpha, blendMode, value, colorMatrix);
   }
 
+  /** Returns a copy with another color matrix. {@code null} keeps the colors. */
   public CompositeOptions withColorMatrix(double[] value) {
     return new CompositeOptions(alpha, blendMode, blurRadius, value);
   }

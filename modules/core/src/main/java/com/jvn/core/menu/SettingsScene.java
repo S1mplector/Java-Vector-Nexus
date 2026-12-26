@@ -93,28 +93,35 @@ public class SettingsScene implements Scene {
       MenuItemSpec itemSpec
   ) {}
 
+  /** Returns the story that is shown behind the menu, or {@code null} if there is none. */
   public VnScene getGameplayVnScene() { return gameplayVnScene; }
+  /** Sets the story that is shown behind the menu, and returns this menu. */
   public SettingsScene withGameplayVnScene(VnScene scene) {
     this.gameplayVnScene = scene;
     return this;
   }
 
+  /** Creates a menu that only changes settings, without an engine or audio. */
   public SettingsScene(VnSettings settings) {
     this(null, null, null, settings, null, null, null, "settings");
   }
 
+  /** Creates a menu without an engine that applies volumes to the audio. */
   public SettingsScene(VnSettings settings, AudioFacade audio) {
     this(null, null, null, settings, audio, null, null, "settings");
   }
 
+  /** Creates a settings page from a set of menus, without an engine. */
   public SettingsScene(VnSettings settings, AudioFacade audio, MenuProfile profile, String menuId) {
     this(null, null, null, settings, audio, null, profile, menuId);
   }
 
+  /** Creates a menu without an engine that also shows key bindings. */
   public SettingsScene(VnSettings settings, AudioFacade audio, ActionBindingProfile bindings) {
     this(null, null, null, settings, audio, bindings, null, "settings");
   }
 
+  /** Creates the game's settings menu with the key bindings from the settings. */
   public SettingsScene(
       Engine engine,
       VnSaveManager saveManager,
@@ -125,6 +132,7 @@ public class SettingsScene implements Scene {
     this(engine, saveManager, defaultScriptName, settings, audio, null, null, "settings");
   }
 
+  /** Creates the game's settings menu with the given key bindings. */
   public SettingsScene(
       Engine engine,
       VnSaveManager saveManager,
@@ -148,6 +156,7 @@ public class SettingsScene implements Scene {
     this(engine, saveManager, defaultScriptName, settings, audio, bindings, profile, "settings");
   }
 
+  /** Creates one of the game's settings pages with the given key bindings. */
   public SettingsScene(
       Engine engine,
       VnSaveManager saveManager,
@@ -216,20 +225,30 @@ public class SettingsScene implements Scene {
     rememberPrimarySelection(this.selected);
   }
 
+  /** Returns the settings that the menu changes. */
   public VnSettings model() { return settings; }
+  /** Returns the id of the settings page. */
   public String getMenuId() { return menuId; }
+  /** Returns where the saves are. */
   public VnSaveManager getSaveManager() { return saveManager; }
+  /** Returns the script that a new game starts with. */
   public String getDefaultScriptName() { return defaultScriptName; }
+  /** Returns the audio to which volumes are applied, or {@code null} if there is none. */
   public AudioFacade getAudioFacade() { return audio; }
+  /** Returns the number of rows. */
   public int itemCount() { return rows.size(); }
+  /** Returns the index of the selected row. */
   public int getSelected() { return selected; }
   /** Returns the setting of the selected row, or {@code null} if there are no rows. */
   public String getSelectedKey() {
     Row row = rowAt(selected);
     return row == null ? null : row.key();
   }
+  /** Returns the layout of the menu. */
   public MenuLayoutSpec getMenuLayout() { return menuLayout; }
+  /** Returns the menu as it is configured. */
   public MenuScreenSpec getMenuScreen() { return menuScreen; }
+  /** Returns the default style of the menu's items. */
   public MenuStyleSpec getDefaultMenuStyle() { return menuProfile.style(menuScreen.defaultStyleId()); }
   /**
    * Returns the menu that the player asked to open and forgets the request.
@@ -390,6 +409,7 @@ public class SettingsScene implements Scene {
     };
   }
 
+  /** Returns the player's factor for the size of interface text. */
   public double getUiFontScale() {
     return settings.getUiFontScale();
   }
@@ -595,6 +615,7 @@ public class SettingsScene implements Scene {
     new VnSettingsStore().save(settings);
   }
 
+  /** Returns a message about the last action, such as loading key bindings, or an empty string. */
   public String getBindingStatus() { return bindingStatus; }
 
   /** Replaces the key bindings with those in the player's profile file and shows a status message. */
@@ -605,6 +626,7 @@ public class SettingsScene implements Scene {
     bindingStatus = "Loaded from " + store.getPath();
   }
 
+  /** Returns the key bindings. */
   public ActionBindingProfile getBindings() { return bindings; }
 
   private void saveBindingsToDisk() {

@@ -13,6 +13,7 @@ public class Aabb2 implements Shape2D {
   public double maxX;
   public double maxY;
 
+  /** Creates an empty box at the origin. */
   public Aabb2() {
     this(0, 0, 0, 0);
   }
@@ -51,13 +52,18 @@ public class Aabb2 implements Shape2D {
     return set(rect.left(), rect.top(), rect.right(), rect.bottom());
   }
 
+  /** Returns an independent copy. */
   public Aabb2 copy() {
     return new Aabb2(minX, minY, maxX, maxY);
   }
 
+  /** Returns the width. */
   public double width() { return maxX - minX; }
+  /** Returns the height. */
   public double height() { return maxY - minY; }
+  /** Returns the horizontal center. */
   public double centerX() { return (minX + maxX) * 0.5; }
+  /** Returns the vertical center. */
   public double centerY() { return (minY + maxY) * 0.5; }
 
   /** Returns whether two boxes overlap or touch. {@code null} never does. */

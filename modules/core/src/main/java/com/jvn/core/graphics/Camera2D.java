@@ -120,8 +120,11 @@ public class Camera2D {
   /** @return current zoom factor (always > 0) */
   public double getZoom() { return zoom; }
 
+  /** Returns the depth that is in focus. */
   public double getFocusDepth() { return focusDepth; }
+  /** Returns how strongly depth blurs what is out of focus. 0 turns the effect off. */
   public double getDepthOfFieldStrength() { return depthOfFieldStrength; }
+  /** Returns the largest blur radius of the depth effect. 0 turns the effect off. */
   public double getDepthOfFieldMaxBlur() { return depthOfFieldMaxBlur; }
 
   /** Returns whether both the strength and the largest blur are above zero. */
@@ -192,6 +195,7 @@ public class Camera2D {
     return customProperties.getOrDefault(key.trim(), 0.0);
   }
 
+  /** Removes all custom properties. */
   public void clearCustomProperties() {
     customProperties.clear();
   }
@@ -240,6 +244,7 @@ public class Camera2D {
     return PROPERTY_REGISTRY.get(key);
   }
 
+  /** Returns the camera properties that timelines can animate. */
   public static Collection<AnimatablePropertyRegistry.Definition<Camera2D>> animatableProperties() {
     return PROPERTY_REGISTRY.definitions();
   }

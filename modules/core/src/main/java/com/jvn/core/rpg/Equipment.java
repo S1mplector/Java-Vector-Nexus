@@ -8,6 +8,7 @@ import java.util.Map;
 public class Equipment implements Serializable {
   private final Map<String, String> slots = new HashMap<>();
 
+  /** Returns the live map from slots to item ids. */
   public Map<String, String> getSlots() { return slots; }
 
   /**

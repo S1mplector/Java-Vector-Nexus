@@ -88,10 +88,12 @@ public final class TimelineActionSchema {
     private TimelineActionSchema() {
     }
 
+    /** Returns whether an action exists. Case doesn't matter. */
     public static boolean isKnownAction(String action) {
         return ACTIONS.containsKey(normalize(action));
     }
 
+    /** Returns the canonical names of all actions. The set can't be changed. */
     public static Set<String> knownActions() {
         return Collections.unmodifiableSet(ACTIONS.keySet());
     }
@@ -101,6 +103,7 @@ public final class TimelineActionSchema {
         return ACTIONS.get(normalize(action));
     }
 
+    /** Returns whether an action exists and accepts a property name or alias. Case doesn't matter. */
     public static boolean isKnownKey(String action, String key) {
         ActionSpec spec = spec(action);
         return spec != null && spec.allowsKey(key);

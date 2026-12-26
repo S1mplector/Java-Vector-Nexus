@@ -21,6 +21,12 @@ public final class PhoneScene implements Scene {
   private String currentCallId;
   private int selectedHomeIndex;
 
+  /**
+   * Creates the phone with its home screen open.
+   *
+   * @param data what the phone shows; {@code null} means an empty phone
+   * @param persistCallback called after each change with the data to keep; may be {@code null}
+   */
   public PhoneScene(VnScene vnScene, VnPhoneData data, Consumer<VnPhoneData> persistCallback) {
     this(vnScene, data, persistCallback, null);
   }
@@ -50,54 +56,70 @@ public final class PhoneScene implements Scene {
     }
   }
 
+  /** Returns the story that opened the phone. */
   public VnScene getVnScene() {
     return vnScene;
   }
 
+  /** Returns what the phone shows, never {@code null}. */
   public VnPhoneData getData() {
     return data;
   }
 
+  /** Returns the conversations in the order in which they are shown. */
   public List<VnPhoneData.Chat> getOrderedChats() {
     return data.orderedChats();
   }
 
+  /** Returns the apps in the order in which they are shown. */
   public List<VnPhoneData.PhoneApp> getOrderedApps() {
     return data.orderedApps();
   }
 
+  /** Returns whether the home screen is open. */
   public boolean isShowingHome() {
     return currentChatId == null && currentCallId == null;
   }
 
+  /**
+   * Returns whether the player can get to the home screen. They can't if the phone was opened with a
+   * conversation.
+   */
   public boolean canReturnHome() {
     return homeAccessible;
   }
 
+  /** Returns whether a conversation is open. */
   public boolean isShowingChat() {
     return currentChatId != null;
   }
 
+  /** Returns whether a call is open. */
   public boolean isShowingCall() {
     return currentCallId != null;
   }
 
+  /** Returns the id of the open conversation, or {@code null} if none is open. */
   public String getCurrentChatId() {
     return currentChatId;
   }
 
+  /** Returns the id of the open call, or {@code null} if none is open. */
   public String getCurrentCallId() {
     return currentCallId;
   }
 
+  /** Returns the open conversation, or {@code null} if none is open or it no longer exists. */
   public VnPhoneData.Chat getCurrentChat() {
     return currentChatId == null ? null : data.getChat(currentChatId);
   }
 
+  /** Returns the open call, or {@code null} if none is open or it no longer exists. */
   public VnPhoneData.Call getCurrentCall() {
     return currentCallId == null ? null : data.getCall(currentCallId);
   }
 
+  /** Returns the index of the selected entry on the home screen. */
   public int getSelectedHomeIndex() {
     return selectedHomeIndex;
   }
@@ -198,6 +220,7 @@ public final class PhoneScene implements Scene {
     closeRequested = true;
   }
 
+  /** Asks the player to close the phone. */
   public void requestClose() {
     closeRequested = true;
   }
@@ -209,6 +232,7 @@ public final class PhoneScene implements Scene {
     return result;
   }
 
+  /** Marks the open conversation as read and saves that. Does nothing if it isn't unread. */
   public void markCurrentChatRead() {
     VnPhoneData.Chat chat = getCurrentChat();
     if (chat == null || !chat.isUnread()) return;

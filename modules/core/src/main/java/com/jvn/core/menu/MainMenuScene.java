@@ -54,10 +54,16 @@ public class MainMenuScene implements Scene {
   private double titleBgmVolume = 0.7;
   private boolean bgmStarted = false;
 
+  /** Creates the menu {@code main} with the game's own menus. */
   public MainMenuScene(Engine engine, VnSettings settingsModel, VnSaveManager saveManager, String defaultScriptName, AudioFacade audio) {
     this(engine, settingsModel, saveManager, defaultScriptName, audio, "main");
   }
 
+  /**
+   * Creates one of the game's own menus.
+   *
+   * @param menuId the menu to show; blank means the default menu
+   */
   public MainMenuScene(Engine engine, VnSettings settingsModel, VnSaveManager saveManager, String defaultScriptName, AudioFacade audio, String menuId) {
     this(engine, settingsModel, saveManager, defaultScriptName, audio, menuId, null);
   }
@@ -103,18 +109,31 @@ public class MainMenuScene implements Scene {
     this.titleBgmVolume = Double.isNaN(volume) ? volume : Math.max(0, Math.min(1, volume));
   }
 
+  /** Returns the path of the title music, or {@code null} for none. */
   public String getTitleBgmPath() { return titleBgmPath; }
+  /** Returns the volume of the title music, or {@code NaN} for the volume that the player chose. */
   public double getTitleBgmVolume() { return titleBgmVolume; }
+  /** Returns the id of the menu. */
   public String getMenuId() { return menuId; }
+  /** Returns the player's settings. */
   public VnSettings getSettingsModel() { return settingsModel; }
+  /** Returns where the saves are. */
   public VnSaveManager getSaveManager() { return saveManager; }
+  /** Returns the script that a new game starts with. */
   public String getDefaultScriptName() { return defaultScriptName; }
+  /** Returns the audio, or {@code null} if there is none. */
   public AudioFacade getAudioFacade() { return audio; }
+  /** Returns all menus of the game. */
   public MenuProfile getMenuProfile() { return menuProfile; }
+  /** Returns the menu as it is configured. */
   public MenuScreenSpec getMenuScreen() { return menuScreen; }
+  /** Returns the layout of the menu. */
   public MenuLayoutSpec getMenuLayout() { return menuLayout; }
+  /** Returns the default style of the menu's items. */
   public MenuStyleSpec getDefaultMenuStyle() { return menuProfile.style(menuScreen.defaultStyleId()); }
+  /** Returns the number of items. */
   public int getItemCount() { return menuScreen.items().size(); }
+  /** Returns the index of the selected item, or -1 if none is selected. */
   public int getSelected() { return selected; }
 
   /** Returns whether an item can be selected; {@code false} for an invalid index. */
@@ -129,10 +148,12 @@ public class MainMenuScene implements Scene {
     return menuScreen.items().get(idx);
   }
 
+  /** Returns an item as it is configured, or {@code null} for an invalid index. */
   public MenuItemSpec getMenuItemSpec(int idx) {
     return getItem(idx);
   }
 
+  /** Returns the style of an item, which is the menu's default style if it has none of its own. */
   public MenuStyleSpec getStyleForIndex(int idx) {
     MenuItemSpec item = getItem(idx);
     String styleId = item != null ? TextValues.trimOr(item.styleId(), menuScreen.defaultStyleId()) : menuScreen.defaultStyleId();

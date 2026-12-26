@@ -81,6 +81,13 @@ public class LoadMenuScene implements Scene {
   /** Shown in place of the hints until the selection changes or a save loads. */
   private String loadError;
 
+  /**
+   * Creates the menu with the game's own menus.
+   *
+   * @param saveManager where the saves are; must not be {@code null}
+   * @param settingsModel the player's settings; {@code null} means defaults
+   * @param audio may be {@code null}
+   */
   public LoadMenuScene(Engine engine, VnSaveManager saveManager, String defaultScriptName, com.jvn.core.vn.VnSettings settingsModel, AudioFacade audio) {
     this(engine, saveManager, defaultScriptName, settingsModel, audio, null);
   }
@@ -235,18 +242,28 @@ public class LoadMenuScene implements Scene {
     selected = saves.isEmpty() ? -1 : Math.max(0, Math.min(selected, saves.size() - 1));
   }
 
+  /** Returns the live list of the names of the saves that are listed. */
   public List<String> getSaves() { return saves; }
+  /** Returns the index of the selected save, or -1 if none is selected. */
   public int getSelected() { return selected; }
+  /** Returns where the saves are. */
   public VnSaveManager getSaveManager() { return saveManager; }
+  /** Returns the script that a new game starts with. */
   public String getDefaultScriptName() { return defaultScriptName; }
+  /** Returns the player's settings. */
   public com.jvn.core.vn.VnSettings getSettingsModel() { return settingsModel; }
+  /** Returns the audio, or {@code null} if there is none. */
   public AudioFacade getAudioFacade() { return audio; }
+  /** Returns the story that is shown behind the menu, or {@code null} if there is none. */
   public VnScene getGameplayVnScene() { return gameplayVnScene; }
+  /** Sets the story that is shown behind the menu, and returns this menu. */
   public LoadMenuScene withGameplayVnScene(VnScene scene) {
     this.gameplayVnScene = scene;
     return this;
   }
+  /** Returns the number of saves that are listed. */
   public int getItemCount() { return saves.size(); }
+  /** Returns whether only favorites are listed. */
   public boolean isFavoritesOnly() { return favoritesOnly; }
 
   /** Returns the number of saves on a page. If the layout sets no limit, all saves are on one page. */
@@ -327,6 +344,7 @@ public class LoadMenuScene implements Scene {
     setPageIndex(targetPage);
   }
 
+  /** Returns whether a listed save is a favorite; {@code false} for an invalid index. */
   public boolean isFavoriteAt(int index) {
     if (index < 0 || index >= saves.size()) return false;
     return favorites.contains(saves.get(index));
@@ -371,8 +389,11 @@ public class LoadMenuScene implements Scene {
     refresh();
   }
 
+  /** Returns the layout of the menu. */
   public MenuLayoutSpec getMenuLayout() { return menuLayout; }
+  /** Returns the menu as it is configured. */
   public MenuScreenSpec getMenuScreen() { return menuScreen; }
+  /** Returns the default style of the menu's items. */
   public MenuStyleSpec getDefaultMenuStyle() { return menuProfile.style(menuScreen.defaultStyleId()); }
 
   /**
@@ -423,6 +444,7 @@ public class LoadMenuScene implements Scene {
     return t;
   }
 
+  /** Returns whether the selection continues at the other end of the list. */
   public boolean wrapsSelection() { return menuScreen.wrapSelection(); }
 
   /**
@@ -573,6 +595,7 @@ public class LoadMenuScene implements Scene {
     }
   }
 
+  /** Returns the path of the folder with the saves. */
   public String getSaveDirectory() { return saveManager.getSaveDirectory(); }
   /** Returns the name of the selected save, or {@code null}. */
   public String getSelectedName() {

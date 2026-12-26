@@ -29,6 +29,13 @@ public class MusicRoomScene implements Scene {
   private MusicRoomEntry nowPlaying = null;
   private boolean playing = false;
 
+  /**
+   * Creates the music room with the tracks from the default file.
+   *
+   * @param engine used to leave the screen; may be {@code null}
+   * @param audio plays the tracks; may be {@code null}
+   * @param persistentStore what the player has unlocked; {@code null} means nothing
+   */
   public MusicRoomScene(Engine engine, AudioFacade audio, VnPersistentStore persistentStore) {
     this(engine, audio, persistentStore, MusicRoomRegistry.load());
   }
@@ -51,16 +58,26 @@ public class MusicRoomScene implements Scene {
 
   // --- Accessors for renderer ---
 
+  /** Returns all tracks of the music room. */
   public MusicRoomRegistry getRegistry() { return registry; }
+  /** Returns what the player has unlocked, or {@code null} if that isn't known. */
   public VnPersistentStore getPersistentStore() { return persistentStore; }
+  /** Returns the names of the categories. */
   public List<String> getCategories() { return categories; }
+  /** Returns the index of the current category. */
   public int getCategoryIndex() { return categoryIndex; }
+  /** Returns the name of the current category, or an empty string if there are none. */
   public String getCurrentCategory() { return categories.isEmpty() ? "" : categories.get(categoryIndex); }
+  /** Returns the tracks of the current category, locked ones included. */
   public List<MusicRoomEntry> getCurrentEntries() { return currentEntries; }
+  /** Returns the index of the selected track. */
   public int getSelectedIndex() { return selectedIndex; }
+  /** Returns the track that was started here, or {@code null} if there is none. */
   public MusicRoomEntry getNowPlaying() { return nowPlaying; }
+  /** Returns whether a track that was started here is playing. */
   public boolean isPlaying() { return playing; }
 
+  /** Returns whether the player has unlocked a track. */
   public boolean isUnlocked(MusicRoomEntry entry) {
     return registry.isUnlocked(entry, persistentStore);
   }

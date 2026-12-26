@@ -19,6 +19,7 @@ public record MenuActionSpec(MenuActionType type, String target, String rawActio
     rawAction = TextValues.trimToNull(rawAction);
   }
 
+  /** Creates a built-in action, written with its usual name. */
   public MenuActionSpec(MenuActionType type, String target) {
     this(type, target, canonicalActionName(type));
   }

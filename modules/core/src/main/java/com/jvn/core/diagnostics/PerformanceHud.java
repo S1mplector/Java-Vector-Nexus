@@ -42,11 +42,13 @@ public final class PerformanceHud {
     heapMb = MEMORY.getHeapMemoryUsage().getUsed() / (1024 * 1024);
   }
 
+  /** Sets how many image lookups were found in the cache and how many weren't. */
   public void setImageCacheStats(long hits, long misses) {
     this.imageCacheHits = hits;
     this.imageCacheMisses = misses;
   }
 
+  /** Sets how many timelines are playing. */
   public void setActiveTimelines(int count) {
     this.activeTimelines = count;
   }
@@ -62,14 +64,23 @@ public final class PerformanceHud {
     this.stageLightingRecomposites = count;
   }
 
+  /** Returns the average frame rate over the last frames. */
   public double getFps() { return fps; }
+  /** Returns the used heap memory in mebibytes. */
   public long getHeapMb() { return heapMb; }
+  /** Returns how many image lookups were found in the cache. */
   public long getImageCacheHits() { return imageCacheHits; }
+  /** Returns how many image lookups weren't found in the cache. */
   public long getImageCacheMisses() { return imageCacheMisses; }
+  /** Returns how many timelines are playing. */
   public int getActiveTimelines() { return activeTimelines; }
+  /** Returns how many character layers the last frame drew. */
   public int getCharacterLayerDrawCalls() { return characterLayerDrawCalls; }
+  /** Returns how many other draw calls the last frame had. */
   public int getOtherDrawCalls() { return otherDrawCalls; }
+  /** Returns the number of all draw calls of the last frame. */
   public int getTotalDrawCalls() { return characterLayerDrawCalls + otherDrawCalls; }
+  /** Returns how often the last frame calculated stage lighting again. */
   public int getStageLightingRecomposites() { return stageLightingRecomposites; }
 
   /** Hit rate in [0,1], or NaN if no accesses yet. */
