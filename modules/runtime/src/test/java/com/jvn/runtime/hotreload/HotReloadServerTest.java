@@ -3,6 +3,7 @@ package com.jvn.runtime.hotreload;
 import org.junit.jupiter.api.Test;
 import java.net.InetAddress;
 import java.net.Socket;
+import java.net.SocketException;
 import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -32,7 +33,11 @@ class HotReloadServerTest {
       client.setSoTimeout(3000);
       server.stop();
       server.stop();
-      assertEquals(-1, client.getInputStream().read());
+      try {
+        assertEquals(-1, client.getInputStream().read());
+      } catch (SocketException reset) {
+        // A client that the server had not accepted yet is disconnected with a reset. A timeout still fails.
+      }
     }
     try (ServerSocket rebound = new ServerSocket(port, 1, java.net.InetAddress.getByName("127.0.0.1"))) {
       assertEquals(port, rebound.getLocalPort());
