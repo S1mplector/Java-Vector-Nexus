@@ -506,7 +506,8 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
       scene.getState().showHudMessage(ok ? "Loaded" : "No quick save", 1200);
       return ok;
     } else {
-      boolean ok = scene.quickSave();
+      boolean auto = p.split("\\s+")[0].equals("auto");
+      boolean ok = auto ? scene.autoSave() : scene.quickSave();
       scene.getState().showHudMessage(ok ? "Saved" : "Save failed", 1200);
       return false;
     }
