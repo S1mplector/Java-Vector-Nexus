@@ -423,7 +423,7 @@ public class MenuTheme {
   public boolean showsEngineVersionOnDock() { return dockShowsEngineVersion; }
   public boolean usesAeroGlass() { return aeroGlass; }
   /**
-   * Returns the font for text outside the menus: the title font in the glass style and the fallback
+   * Returns the font family for interface text: the title font in the glass style and the fallback
    * otherwise.
    */
   public String interfaceFontFamily(String fallback) { return aeroGlass ? getDockTitleFontFamily() : fallback; }
