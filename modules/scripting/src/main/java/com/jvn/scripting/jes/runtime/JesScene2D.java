@@ -388,14 +388,14 @@ public class JesScene2D extends Scene2DBase {
   }
 
   private void updateAsyncActions(long deltaMs) {
-    if (asyncActions.isEmpty()) return;
-    java.util.Iterator<RunningAsyncAction> it = asyncActions.iterator();
-    while (it.hasNext()) {
-      RunningAsyncAction ra = it.next();
-      if (ra == null || ra.action == null) { it.remove(); continue; }
-      if (processAsyncAction(ra.action, ra.state, deltaMs)) {
-        it.remove();
-      }
+    int i = 0;
+    while (i < asyncActions.size()) {
+      RunningAsyncAction ra = asyncActions.get(i);
+      boolean done = processAsyncAction(ra.action, ra.state, deltaMs);
+      // A call may have replaced the timeline, and a nested parallel adds actions at the end.
+      if (i >= asyncActions.size() || asyncActions.get(i) != ra) return;
+      if (done) asyncActions.remove(i);
+      else i++;
     }
   }
 
@@ -658,7 +658,55 @@ public class JesScene2D extends Scene2DBase {
         }
         return true;
       }
+      case "parallel" -> {
+        startParallel(a);
+        return true;
+      }
+      case "loop" -> {
+        return processLoop(a, (LoopRuntime) st, deltaMs);
+      }
       default -> { return true; }
+    }
+  }
+
+  private static ActionRuntime newRuntime(JesAst.TimelineAction action) {
+    if (action == null || !"loop".equals(action.type)) return new ActionRuntime();
+    LoopRuntime loop = new LoopRuntime();
+    loop.remaining = (int) Math.max(0, toNum(action.props.get("count"), 0));
+    loop.untilEvent = toStr(action.props.get("until"), null);
+    return loop;
+  }
+
+  private void startParallel(JesAst.TimelineAction a) {
+    if (a.children == null) return;
+    for (JesAst.TimelineAction child : a.children) {
+      if (child != null) asyncActions.add(new RunningAsyncAction(child, newRuntime(child)));
+    }
+  }
+
+  /** Runs the actions of a loop as far as this update allows, and returns whether the loop has ended. */
+  private boolean processLoop(JesAst.TimelineAction a, LoopRuntime st, long deltaMs) {
+    if (a.children == null || a.children.isEmpty()) return true;
+    boolean infinite = st.remaining <= 0;
+    while (true) {
+      if (st.childIndex >= a.children.size()) {
+        if (st.untilEvent != null && triggeredEvents.remove(st.untilEvent)) return true;
+        if (!infinite && --st.remaining <= 0) return true;
+        st.childIndex = 0;
+        st.childStates.clear();
+        boolean waited = st.waitedInPass;
+        st.waitedInPass = false;
+        // A loop without a count and with only instant actions runs once per update, or this update would never end.
+        if (infinite && !waited) return false;
+        continue;
+      }
+      JesAst.TimelineAction child = a.children.get(st.childIndex);
+      ActionRuntime cr = st.childStates.computeIfAbsent(st.childIndex, k -> newRuntime(child));
+      if (!processAsyncAction(child, cr, deltaMs)) {
+        st.waitedInPass = true;
+        return false;
+      }
+      st.childIndex++;
     }
   }
 
@@ -984,58 +1032,12 @@ public class JesScene2D extends Scene2DBase {
         tlElapsedMs = 0;
       }
       case "parallel" -> {
-        if (a.children != null && !a.children.isEmpty()) {
-          for (JesAst.TimelineAction child : a.children) {
-            if (child == null) continue;
-            asyncActions.add(new RunningAsyncAction(child, new ActionRuntime()));
-          }
-        }
+        startParallel(a);
         tlIndex++; tlElapsedMs = 0;
       }
       case "loop" -> {
-        LoopRuntime st = (LoopRuntime) actionState.computeIfAbsent(tlIndex, k -> {
-          LoopRuntime lr = new LoopRuntime();
-          lr.remaining = (int) Math.max(0, toNum(a.props.get("count"), 0));
-          Object untilObj = a.props.get("until");
-          if (untilObj instanceof String s) lr.untilEvent = s;
-          return lr;
-        });
-        if (a.children == null || a.children.isEmpty()) { tlIndex++; tlElapsedMs = 0; actionState.remove(tlIndex-1); break; }
-        boolean infinite = st.remaining <= 0;
-        while (true) {
-          if (st.childIndex >= a.children.size()) {
-            boolean finishedByEvent = st.untilEvent != null && triggeredEvents.remove(st.untilEvent);
-            if (finishedByEvent) {
-              actionState.remove(tlIndex);
-              tlIndex++; tlElapsedMs = 0;
-              break;
-            }
-            if (!infinite) {
-              if (st.remaining > 0) st.remaining--;
-              if (st.remaining <= 0) {
-                actionState.remove(tlIndex);
-                tlIndex++; tlElapsedMs = 0;
-                break;
-              }
-            }
-            st.childIndex = 0;
-            st.childStates.clear();
-            boolean waited = st.waitedInPass;
-            st.waitedInPass = false;
-            // A loop without a count and with only instant actions runs once per update, or this update would never end.
-            if (infinite && !waited) break;
-            continue;
-          }
-          JesAst.TimelineAction child = a.children.get(st.childIndex);
-          ActionRuntime cr = st.childStates.computeIfAbsent(st.childIndex, k -> new ActionRuntime());
-          boolean done = processAsyncAction(child, cr, deltaMs);
-          if (done) {
-            st.childIndex++;
-            continue;
-          }
-          st.waitedInPass = true;
-          break; // still running
-        }
+        LoopRuntime st = (LoopRuntime) actionState.computeIfAbsent(tlIndex, k -> newRuntime(a));
+        if (processLoop(a, st, deltaMs)) { tlIndex++; tlElapsedMs = 0; actionState.remove(tlIndex-1); }
       }
       default -> { tlIndex++; tlElapsedMs = 0; }
     }

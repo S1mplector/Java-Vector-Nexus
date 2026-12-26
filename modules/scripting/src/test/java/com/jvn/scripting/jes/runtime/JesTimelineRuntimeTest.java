@@ -285,4 +285,54 @@ public class JesTimelineRuntimeTest {
     scene.update(16);
     input.endFrame();
   }
+
+  @Test
+  public void aLoopInsideALoopRunsEachTime() throws Exception {
+    assertEquals(List.of("a", "b", "b", "a", "b", "b", "end"), callsOf("""
+      loop 2 { call "a" loop 2 { wait 10 call "b" } } call "end"
+      """, 20));
+  }
+
+  @Test
+  public void aLoopInsideParallelRunsBesideTheMainTimeline() throws Exception {
+    assertEquals(List.of("next", "a", "a", "a"), callsOf("""
+      parallel { loop 3 { wait 40 call "a" } } call "next"
+      """, 20));
+  }
+
+  @Test
+  public void parallelInsideALoopStartsItsActionsOnEveryPass() throws Exception {
+    assertEquals(List.of("a", "a", "end"), callsOf("""
+      loop 2 { parallel { call "a" } wait 40 } call "end"
+      """, 20));
+  }
+
+  @Test
+  public void parallelInsideParallelStartsItsActions() throws Exception {
+    assertEquals(List.of("a", "b"), callsOf("""
+      parallel { parallel { call "a" } wait 10 } wait 40 call "b"
+      """, 20));
+  }
+
+  private static List<String> callsOf(String timeline, int updates) throws Exception {
+    JesScene2D js = com.jvn.scripting.jes.JesLoader.load("scene \"Demo\" { timeline {" + timeline + "} }");
+    List<String> calls = new ArrayList<>();
+    js.setActionHandler((name, props) -> calls.add(name));
+    for (int i = 0; i < updates; i++) js.update(16);
+    return calls;
+  }
+
+  @Test
+  public void aCallInParallelCanReplaceTheTimeline() throws Exception {
+    JesScene2D js = com.jvn.scripting.jes.JesLoader.load("""
+      scene "Demo" { timeline { parallel { call "restart" call "old" } } }
+      """);
+    List<String> calls = new ArrayList<>();
+    js.setActionHandler((name, props) -> calls.add(name));
+    js.registerCall("restart", props -> js.setTimeline(
+        sceneFrom("scene \"S\" { timeline { call \"new\" } }").timeline));
+    js.update(16);
+    js.update(16);
+    assertEquals(List.of("new"), calls);
+  }
 }
