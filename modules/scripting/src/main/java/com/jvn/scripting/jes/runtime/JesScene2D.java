@@ -2035,7 +2035,12 @@ public class JesScene2D extends Scene2DBase {
     double step = Math.min(maxStep, dist);
     double nx = ex + dirX * step;
     double ny = ey + dirY * step;
-    if (isBlockedWorld(nx, ny)) {
+    if (isBlockedWorld(nx, ny) && shouldFlee) {
+      // A path to the target would lead the wrong way, so slide along the wall instead.
+      if (!isBlockedWorld(nx, ey)) ny = ey;
+      else if (!isBlockedWorld(ex, ny)) nx = ex;
+      else return;
+    } else if (isBlockedWorld(nx, ny)) {
       // attempt simple grid pathfinding fallback
       List<int[]> path = findPathTiles(ex, ey, tx, ty, 512);
       if (!path.isEmpty()) {
