@@ -16,6 +16,8 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -37,11 +39,28 @@ public class JsonLibraryStorage implements LibraryStorage {
     
     private final ObjectMapper objectMapper;
     private final Path dataDirectory;
+    /** Files that could be neither read nor copied. */
+    private final Set<Path> unsafeToReplace = ConcurrentHashMap.newKeySet();
     
     public JsonLibraryStorage() {
+        this(defaultDataDirectory());
+    }
+
+    JsonLibraryStorage(Path dataDirectory) {
         this.objectMapper = new ObjectMapper();
         this.objectMapper.enable(SerializationFeature.INDENT_OUTPUT);
+        this.dataDirectory = dataDirectory;
         
+        // Create the directory if it doesn't exist
+        try {
+            Files.createDirectories(dataDirectory);
+        } catch (IOException e) {
+            log.error("Failed to create data directory", e);
+            throw new RuntimeException("Cannot create application data directory", e);
+        }
+    }
+
+    private static Path defaultDataDirectory() {
         // Create data directory in user's AppData/Local or equivalent
         String userHome = System.getProperty("user.home");
         String osName = System.getProperty("os.name").toLowerCase();
@@ -66,15 +85,7 @@ public class JsonLibraryStorage implements LibraryStorage {
             }
         }
         
-        this.dataDirectory = baseDir.resolve(APP_DATA_DIR);
-        
-        // Create the directory if it doesn't exist
-        try {
-            Files.createDirectories(dataDirectory);
-        } catch (IOException e) {
-            log.error("Failed to create data directory", e);
-            throw new RuntimeException("Cannot create application data directory", e);
-        }
+        return baseDir.resolve(APP_DATA_DIR);
     }
     
     @Override
@@ -94,7 +105,7 @@ public class JsonLibraryStorage implements LibraryStorage {
             return objectMapper.readValue(songsFile, new TypeReference<List<Song>>() {});
         } catch (IOException e) {
             log.error("Failed to load songs from storage", e);
-            // Return empty list if file is corrupted
+            keepUnreadableCopy(songsFile.toPath());
             return new ArrayList<>();
         }
     }
@@ -116,6 +127,7 @@ public class JsonLibraryStorage implements LibraryStorage {
             return objectMapper.readValue(albumsFile, new TypeReference<List<Album>>() {});
         } catch (IOException e) {
             log.error("Failed to load albums from storage", e);
+            keepUnreadableCopy(albumsFile.toPath());
             return new ArrayList<>();
         }
     }
@@ -137,6 +149,7 @@ public class JsonLibraryStorage implements LibraryStorage {
             return objectMapper.readValue(artistsFile, new TypeReference<List<Artist>>() {});
         } catch (IOException e) {
             log.error("Failed to load artists from storage", e);
+            keepUnreadableCopy(artistsFile.toPath());
             return new ArrayList<>();
         }
     }
@@ -158,6 +171,7 @@ public class JsonLibraryStorage implements LibraryStorage {
             return objectMapper.readValue(playlistsFile, new TypeReference<List<Playlist>>() {});
         } catch (IOException e) {
             log.error("Failed to load playlists from storage", e);
+            keepUnreadableCopy(playlistsFile.toPath());
             return new ArrayList<>();
         }
     }
@@ -172,7 +186,26 @@ public class JsonLibraryStorage implements LibraryStorage {
         return dataDirectory.resolve(SONGS_FILE).toFile().exists();
     }
 
+    /** Keeps what a library file held, because the next change to the library is saved over it. */
+    private void keepUnreadableCopy(Path file) {
+        try {
+            Path copy = file.resolveSibling(file.getFileName() + ".corrupt");
+            for (int i = 2; Files.exists(copy); i++) {
+                if (Files.mismatch(file, copy) == -1) return;
+                copy = file.resolveSibling(file.getFileName() + ".corrupt-" + i);
+            }
+            Files.copy(file, copy);
+            log.warn("Kept a copy of unreadable file {} as {}", file, copy.getFileName());
+        } catch (IOException e) {
+            unsafeToReplace.add(file);
+            log.error("Could not keep a copy of unreadable file {}. It will not be saved over.", file, e);
+        }
+    }
+
     private void writeJsonAtomically(Path target, Object value) throws IOException {
+        if (unsafeToReplace.contains(target)) {
+            throw new IOException(target + " could not be read, so it was not replaced");
+        }
         Files.createDirectories(target.getParent());
         Path temp = target.resolveSibling(target.getFileName().toString() + ".tmp");
         objectMapper.writeValue(temp.toFile(), value);
