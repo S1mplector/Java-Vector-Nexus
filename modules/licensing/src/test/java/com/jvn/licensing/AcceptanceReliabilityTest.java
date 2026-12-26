@@ -94,7 +94,8 @@ class AcceptanceReliabilityTest {
   }
   @Test void localKeyAndExportPermissionsArePrivateOnPosix() throws Exception {
     var store = new AcceptanceStore(temporary.resolve("legal")); Path receipt = accept(store);
-    if (!Files.getFileStore(temporary).supportsFileAttributeView("posix")) return;
+    org.junit.jupiter.api.Assumptions.assumeTrue(
+        Files.getFileStore(temporary).supportsFileAttributeView("posix"), "POSIX file permissions are not supported here");
     assertEquals(PosixFilePermissions.fromString("rwx------"), Files.getPosixFilePermissions(store.root()));
     assertEquals(PosixFilePermissions.fromString("rw-------"),
         Files.getPosixFilePermissions(store.root().resolve("identity/private-key.pk8")));

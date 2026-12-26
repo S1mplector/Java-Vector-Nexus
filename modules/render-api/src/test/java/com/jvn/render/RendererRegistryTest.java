@@ -1,56 +1,79 @@
 package com.jvn.render;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.jvn.core.scene2d.Blitter2D;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
-import java.util.List;
+import org.junit.jupiter.api.io.TempDir;
 
-/**
- * Tests for {@link RendererRegistry}.
- */
-public class RendererRegistryTest {
+/** Tests for {@link RendererRegistry}. */
+class RendererRegistryTest {
+  @TempDir Path services;
 
   @Test
-  void testRegistryLoadsAvailableFactories() {
-    RendererRegistry registry = new RendererRegistry();
-    List<String> renderers = registry.getAvailableRenderers();
-    assertNotNull(renderers, "Available renderers list should not be null");
+  void findsEveryRegisteredFactoryByName() throws Exception {
+    RendererRegistry registry = registryWith(FirstFactory.class, SecondFactory.class);
+
+    assertEquals(Set.of("First", "Second"), Set.copyOf(registry.getAvailableRenderers()));
+    assertEquals(2, registry.getAvailableRenderers().size());
+    assertTrue(registry.isAvailable("Second"));
+    assertInstanceOf(SecondFactory.class, registry.get("Second"));
+    assertInstanceOf(FirstFactory.class, registry.get("First"));
+    assertFalse(registry.isAvailable("Missing"));
+    assertNull(registry.get("Missing"));
   }
 
   @Test
-  void testGetFirstFactory() {
-    RendererRegistry registry = new RendererRegistry();
-    RendererFactory factory = registry.getFirst();
-    // Factory may be null in test context if no implementations loaded
-    // This is acceptable - registry handles empty state gracefully
-    if (factory != null) {
-      assertNotNull(factory.getRendererName());
+  void getFirstReturnsARegisteredFactory() throws Exception {
+    assertInstanceOf(FirstFactory.class, registryWith(FirstFactory.class).getFirst());
+  }
+
+  @Test
+  void isEmptyWithoutFactories() throws Exception {
+    RendererRegistry registry = registryWith();
+
+    assertTrue(registry.getAvailableRenderers().isEmpty());
+    assertNull(registry.getFirst());
+  }
+
+  /** Lists the factories in a service file that only this registry can see. */
+  private RendererRegistry registryWith(Class<?>... factories) throws Exception {
+    Path file = services.resolve("META-INF/services/" + RendererFactory.class.getName());
+    Files.createDirectories(file.getParent());
+    Files.write(file, java.util.Arrays.stream(factories).map(Class::getName).toList());
+    Thread thread = Thread.currentThread();
+    ClassLoader before = thread.getContextClassLoader();
+    try (URLClassLoader loader =
+        new URLClassLoader(new URL[] {services.toUri().toURL()}, getClass().getClassLoader())) {
+      thread.setContextClassLoader(loader);
+      return new RendererRegistry();
+    } finally {
+      thread.setContextClassLoader(before);
     }
   }
 
-  @Test
-  void testIsAvailableCheck() {
-    RendererRegistry registry = new RendererRegistry();
-    List<String> available = registry.getAvailableRenderers();
-    // In test context, availability depends on what's on classpath
-    // Just verify the registry doesn't crash
-    assertNotNull(available, "Available renderers list should not be null");
-  }
+  public static class FirstFactory implements RendererFactory {
+    @Override public Blitter2D createBlitter2D(RenderSurface surface) {
+      throw new UnsupportedOperationException();
+    }
 
-  @Test
-  void testGetByName() {
-    RendererRegistry registry = new RendererRegistry();
-    RendererFactory factory = registry.get("JavaFX");
-    // May return null if not on classpath
-    if (registry.isAvailable("JavaFX")) {
-      assertNotNull(factory, "Should retrieve JavaFX factory by name");
-      assertEquals("JavaFX", factory.getRendererName(), "Factory should return correct name");
+    @Override public String getRendererName() {
+      return "First";
     }
   }
 
-  @Test
-  void testGetNonexistentFactory() {
-    RendererRegistry registry = new RendererRegistry();
-    RendererFactory factory = registry.get("NonExistent");
-    assertNull(factory, "Non-existent factory should return null");
+  public static class SecondFactory extends FirstFactory {
+    @Override public String getRendererName() {
+      return "Second";
+    }
   }
 }
