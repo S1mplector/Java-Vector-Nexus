@@ -711,8 +711,12 @@ final class HubPluginManagerDialog extends JDialog {
   /** Structural preflight. It deliberately never loads a class from the bundle. */
   static final class HubPluginBundleVerifier {
     private static final int MAX_MANIFEST = 1024 * 1024;
-    private static final Set<String> CAPABILITIES = Set.of(
-        "script.command", "editor.tool", "asset.importer", "runtime.listener", "animation.easing");
+    /** The plugin API of this engine; the same as {@code PluginHost.API_VERSION}, which the Hub can't use. */
+    static final String API_VERSION = "1.2.0";
+    /** The capabilities that a plugin can ask for; the same as in {@code PluginCapability}. */
+    static final Set<String> CAPABILITIES = Set.of(
+        "script.command", "editor.tool", "asset.importer", "runtime.listener", "animation.easing",
+        "image.effect");
 
     Verification verify(Path source) { return verify(source, true); }
     Verification verifyArchive(Path source) { return verify(source, false); }
@@ -731,8 +735,9 @@ final class HubPluginManagerDialog extends JDialog {
         Object parsed = new Json(new String(bytes, StandardCharsets.UTF_8)).parse();
         if (!(parsed instanceof Map<?, ?> root)) throw new IOException("Plugin manifest must be a JSON object");
         Descriptor descriptor = descriptor(root);
-        if (!acceptsVersion(descriptor.jvnApi(), "1.1.0")) return failed(jar, descriptor,
-            "Requires JVN Plugin API " + descriptor.jvnApi() + "; this engine provides 1.1.0", size, modified, hash);
+        if (!acceptsVersion(descriptor.jvnApi(), API_VERSION)) return failed(jar, descriptor,
+            "Requires JVN Plugin API " + descriptor.jvnApi() + "; this engine provides " + API_VERSION,
+            size, modified, hash);
         var entrypoint = archive.getJarEntry(descriptor.entrypoint().replace('.', '/') + ".class");
         if (entrypoint == null || entrypoint.isDirectory()) return failed(jar, descriptor,
             "Entrypoint class is not present in the JAR", size, modified, hash);
