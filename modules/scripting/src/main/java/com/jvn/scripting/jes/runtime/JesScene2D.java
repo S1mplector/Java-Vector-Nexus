@@ -427,13 +427,13 @@ public class JesScene2D extends Scene2DBase {
         double tx;
         double ty;
         if ("walkToTile".equals(type) && gridW != 0 && gridH != 0 && (a.props.containsKey("tx") || a.props.containsKey("ty"))) {
-          double txTile = toNum(a.props.get("tx"), e.getX() / gridW);
-          double tyTile = toNum(a.props.get("ty"), e.getY() / gridH);
+          double txTile = toNum(a.props.get("tx"), Double.NaN);
+          double tyTile = toNum(a.props.get("ty"), Double.NaN);
           tx = txTile * gridW;
           ty = tyTile * gridH;
         } else {
-          tx = toNum(a.props.get("x"), e.getX());
-          ty = toNum(a.props.get("y"), e.getY());
+          tx = toNum(a.props.get("x"), Double.NaN);
+          ty = toNum(a.props.get("y"), Double.NaN);
         }
         double dur = toNum(a.props.get("dur"), 0);
         if (!st.started) {
@@ -445,7 +445,7 @@ public class JesScene2D extends Scene2DBase {
         st.elapsed += deltaMs;
         double p = (dur <= 0) ? 1.0 : Math.min(1.0, st.elapsed / dur);
         double ep = applyTimelineEasing(st, p);
-        e.setPosition(st.sx + (tx - st.sx) * ep, st.sy + (ty - st.sy) * ep);
+        e.setPosition(tween(st.sx, tx, ep, e.getX()), tween(st.sy, ty, ep, e.getY()));
         return p >= 1.0;
       }
       case "depth" -> {
@@ -467,8 +467,8 @@ public class JesScene2D extends Scene2DBase {
       case "pivot" -> {
         Entity2D e = named.get(a.target);
         if (e == null) return true;
-        double tox = toNum(a.props.get("ox"), getPivotX(e));
-        double toy = toNum(a.props.get("oy"), getPivotY(e));
+        double tox = toNum(a.props.get("ox"), Double.NaN);
+        double toy = toNum(a.props.get("oy"), Double.NaN);
         double dur = toNum(a.props.get("dur"), 0);
         if (!st.started) {
           st.started = true;
@@ -479,7 +479,7 @@ public class JesScene2D extends Scene2DBase {
         st.elapsed += deltaMs;
         double p = (dur <= 0) ? 1.0 : Math.min(1.0, st.elapsed / dur);
         double ep = applyTimelineEasing(st, p);
-        setPivot(e, st.sx + (tox - st.sx) * ep, st.sy + (toy - st.sy) * ep);
+        setPivot(e, tween(st.sx, tox, ep, getPivotX(e)), tween(st.sy, toy, ep, getPivotY(e)));
         return p >= 1.0;
       }
       case "rotate" -> {
@@ -501,8 +501,8 @@ public class JesScene2D extends Scene2DBase {
       case "scale" -> {
         Entity2D e = named.get(a.target);
         if (e == null) return true;
-        double tsx = toNum(a.props.get("sx"), e.getScaleX());
-        double tsy = toNum(a.props.get("sy"), e.getScaleY());
+        double tsx = toNum(a.props.get("sx"), Double.NaN);
+        double tsy = toNum(a.props.get("sy"), Double.NaN);
         double dur = toNum(a.props.get("dur"), 0);
         if (!st.started) {
           st.started = true;
@@ -513,7 +513,7 @@ public class JesScene2D extends Scene2DBase {
         st.elapsed += deltaMs;
         double p = (dur <= 0) ? 1.0 : Math.min(1.0, st.elapsed / dur);
         double ep = applyTimelineEasing(st, p);
-        e.setScale(st.ssx + (tsx - st.ssx) * ep, st.ssy + (tsy - st.ssy) * ep);
+        e.setScale(tween(st.ssx, tsx, ep, e.getScaleX()), tween(st.ssy, tsy, ep, e.getScaleY()));
         return p >= 1.0;
       }
       case "fade" -> {
@@ -550,8 +550,8 @@ public class JesScene2D extends Scene2DBase {
       case "cameraMove" -> {
         com.jvn.core.graphics.Camera2D cam = getCamera();
         if (cam == null) return true;
-        double tx = toNum(a.props.get("x"), cam.getX());
-        double ty = toNum(a.props.get("y"), cam.getY());
+        double tx = toNum(a.props.get("x"), Double.NaN);
+        double ty = toNum(a.props.get("y"), Double.NaN);
         double dur = toNum(a.props.get("dur"), 0);
         if (!st.started) {
           st.started = true;
@@ -562,8 +562,8 @@ public class JesScene2D extends Scene2DBase {
         st.elapsed += deltaMs;
         double p = (dur <= 0) ? 1.0 : Math.min(1.0, st.elapsed / dur);
         double ep = applyTimelineEasing(st, p);
-        double nx = st.sx + (tx - st.sx) * ep;
-        double ny = st.sy + (ty - st.sy) * ep;
+        double nx = tween(st.sx, tx, ep, cam.getX());
+        double ny = tween(st.sy, ty, ep, cam.getY());
         cam.setPosition(nx, ny);
         return p >= 1.0;
       }
@@ -741,8 +741,8 @@ public class JesScene2D extends Scene2DBase {
       case "move" -> {
         Entity2D e = named.get(a.target);
         if (e == null) { tlIndex++; tlElapsedMs = 0; return; }
-        double tx = toNum(a.props.get("x"), e.getX());
-        double ty = toNum(a.props.get("y"), e.getY());
+        double tx = toNum(a.props.get("x"), Double.NaN);
+        double ty = toNum(a.props.get("y"), Double.NaN);
         double dur = toNum(a.props.get("dur"), 0);
         ActionRuntime st = actionState.computeIfAbsent(tlIndex, k -> new ActionRuntime());
         if (!st.started) { 
@@ -754,7 +754,7 @@ public class JesScene2D extends Scene2DBase {
         tlElapsedMs += deltaMs;
         double p = (dur <= 0) ? 1.0 : Math.min(1.0, tlElapsedMs / dur);
         double ep = applyTimelineEasing(st, p);
-        e.setPosition(st.sx + (tx - st.sx) * ep, st.sy + (ty - st.sy) * ep);
+        e.setPosition(tween(st.sx, tx, ep, e.getX()), tween(st.sy, ty, ep, e.getY()));
         if (p >= 1.0) { tlIndex++; tlElapsedMs = 0; actionState.remove(tlIndex-1); }
       }
       case "depth" -> {
@@ -777,8 +777,8 @@ public class JesScene2D extends Scene2DBase {
       case "pivot" -> {
         Entity2D e = named.get(a.target);
         if (e == null) { tlIndex++; tlElapsedMs = 0; return; }
-        double tox = toNum(a.props.get("ox"), getPivotX(e));
-        double toy = toNum(a.props.get("oy"), getPivotY(e));
+        double tox = toNum(a.props.get("ox"), Double.NaN);
+        double toy = toNum(a.props.get("oy"), Double.NaN);
         double dur = toNum(a.props.get("dur"), 0);
         ActionRuntime st = actionState.computeIfAbsent(tlIndex, k -> new ActionRuntime());
         if (!st.started) {
@@ -790,7 +790,7 @@ public class JesScene2D extends Scene2DBase {
         tlElapsedMs += deltaMs;
         double p = (dur <= 0) ? 1.0 : Math.min(1.0, tlElapsedMs / dur);
         double ep = applyTimelineEasing(st, p);
-        setPivot(e, st.sx + (tox - st.sx) * ep, st.sy + (toy - st.sy) * ep);
+        setPivot(e, tween(st.sx, tox, ep, getPivotX(e)), tween(st.sy, toy, ep, getPivotY(e)));
         if (p >= 1.0) { tlIndex++; tlElapsedMs = 0; actionState.remove(tlIndex-1); }
       }
       case "walkToTile" -> {
@@ -800,11 +800,11 @@ public class JesScene2D extends Scene2DBase {
         double tx;
         double ty;
         if (a.props.containsKey("tx") || a.props.containsKey("ty")) {
-          tx = toNum(a.props.get("tx"), e.getX() / gridW) * gridW;
-          ty = toNum(a.props.get("ty"), e.getY() / gridH) * gridH;
+          tx = toNum(a.props.get("tx"), Double.NaN) * gridW;
+          ty = toNum(a.props.get("ty"), Double.NaN) * gridH;
         } else {
-          tx = toNum(a.props.get("x"), e.getX());
-          ty = toNum(a.props.get("y"), e.getY());
+          tx = toNum(a.props.get("x"), Double.NaN);
+          ty = toNum(a.props.get("y"), Double.NaN);
         }
         double dur = toNum(a.props.get("dur"), 0);
         ActionRuntime st = actionState.computeIfAbsent(tlIndex, k -> new ActionRuntime());
@@ -817,7 +817,7 @@ public class JesScene2D extends Scene2DBase {
         tlElapsedMs += deltaMs;
         double p = (dur <= 0) ? 1.0 : Math.min(1.0, tlElapsedMs / dur);
         double ep = applyTimelineEasing(st, p);
-        e.setPosition(st.sx + (tx - st.sx) * ep, st.sy + (ty - st.sy) * ep);
+        e.setPosition(tween(st.sx, tx, ep, e.getX()), tween(st.sy, ty, ep, e.getY()));
         if (p >= 1.0) { tlIndex++; tlElapsedMs = 0; actionState.remove(tlIndex-1); }
       }
       case "rotate" -> {
@@ -840,8 +840,8 @@ public class JesScene2D extends Scene2DBase {
       case "scale" -> {
         Entity2D e = named.get(a.target);
         if (e == null) { tlIndex++; tlElapsedMs = 0; return; }
-        double tsx = toNum(a.props.get("sx"), e.getScaleX());
-        double tsy = toNum(a.props.get("sy"), e.getScaleY());
+        double tsx = toNum(a.props.get("sx"), Double.NaN);
+        double tsy = toNum(a.props.get("sy"), Double.NaN);
         double dur = toNum(a.props.get("dur"), 0);
         ActionRuntime st = actionState.computeIfAbsent(tlIndex, k -> new ActionRuntime());
         if (!st.started) { 
@@ -853,7 +853,7 @@ public class JesScene2D extends Scene2DBase {
         tlElapsedMs += deltaMs;
         double p = (dur <= 0) ? 1.0 : Math.min(1.0, tlElapsedMs / dur);
         double ep = applyTimelineEasing(st, p);
-        e.setScale(st.ssx + (tsx - st.ssx) * ep, st.ssy + (tsy - st.ssy) * ep);
+        e.setScale(tween(st.ssx, tsx, ep, e.getScaleX()), tween(st.ssy, tsy, ep, e.getScaleY()));
         if (p >= 1.0) { tlIndex++; tlElapsedMs = 0; actionState.remove(tlIndex-1); }
       }
       case "fade" -> {
@@ -896,8 +896,8 @@ public class JesScene2D extends Scene2DBase {
       case "cameraMove" -> {
         com.jvn.core.graphics.Camera2D cam = getCamera();
         if (cam == null) { tlIndex++; tlElapsedMs = 0; return; }
-        double tx = toNum(a.props.get("x"), cam.getX());
-        double ty = toNum(a.props.get("y"), cam.getY());
+        double tx = toNum(a.props.get("x"), Double.NaN);
+        double ty = toNum(a.props.get("y"), Double.NaN);
         double dur = toNum(a.props.get("dur"), 0);
         ActionRuntime st = actionState.computeIfAbsent(tlIndex, k -> new ActionRuntime());
         if (!st.started) {
@@ -909,8 +909,8 @@ public class JesScene2D extends Scene2DBase {
         tlElapsedMs += deltaMs;
         double p = (dur <= 0) ? 1.0 : Math.min(1.0, tlElapsedMs / dur);
         double ep = applyTimelineEasing(st, p);
-        double nx = st.sx + (tx - st.sx) * ep;
-        double ny = st.sy + (ty - st.sy) * ep;
+        double nx = tween(st.sx, tx, ep, cam.getX());
+        double ny = tween(st.sy, ty, ep, cam.getY());
         cam.setPosition(nx, ny);
         if (p >= 1.0) { tlIndex++; tlElapsedMs = 0; actionState.remove(tlIndex-1); }
       }
@@ -1041,6 +1041,11 @@ public class JesScene2D extends Scene2DBase {
       }
       default -> { tlIndex++; tlElapsedMs = 0; }
     }
+  }
+
+  /** An axis without a target keeps its value, so that another action can change it meanwhile. */
+  private static double tween(double start, double target, double progress, double current) {
+    return Double.isNaN(target) ? current : start + (target - start) * progress;
   }
 
   private void configureTimelineEasing(ActionRuntime state, Map<String,Object> props) {

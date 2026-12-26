@@ -369,4 +369,28 @@ public class JesTimelineRuntimeTest {
     js.update(16);
     assertEquals(List.of("new"), calls);
   }
+
+  @Test
+  public void parallelMovesOfEachAxisDoNotDisturbEachOther() throws Exception {
+    JesScene2D js = com.jvn.scripting.jes.JesLoader.load("""
+      scene "Demo" {
+        entity "s" { component Sprite2D { x: 0 y: 0 w: 10 h: 10 image: "a.png" } }
+        timeline { parallel {
+          move "s" { x: 100 dur: 100 }
+          move "s" { y: 100 dur: 200 }
+          scale "s" { sx: 3 dur: 100 }
+          scale "s" { sy: 3 dur: 200 }
+        } }
+      }
+      """);
+    js.update(50);
+    assertEquals(50.0, js.find("s").getX(), 1e-6);
+    assertEquals(25.0, js.find("s").getY(), 1e-6);
+    assertEquals(2.0, js.find("s").getScaleX(), 1e-6);
+    assertEquals(1.5, js.find("s").getScaleY(), 1e-6);
+    js.update(50);
+    js.update(50);
+    assertEquals(100.0, js.find("s").getX(), 1e-6);
+    assertEquals(75.0, js.find("s").getY(), 1e-6);
+  }
 }
