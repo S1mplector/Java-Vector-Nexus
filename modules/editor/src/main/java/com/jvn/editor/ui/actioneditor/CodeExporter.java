@@ -324,12 +324,19 @@ public class CodeExporter {
     }
 
     public static String export(AnimationProject project, boolean exportNestedBlocks) {
+        return export(project, exportNestedBlocks, false);
+    }
+
+    /**
+     * @param joinAxes write one action for both axes even if their easing or times differ, as older versions did
+     */
+    static String export(AnimationProject project, boolean exportNestedBlocks, boolean joinAxes) {
         if (project == null) return "timeline {\n}\n";
 
         StringBuilder sb = new StringBuilder();
         sb.append("timeline {\n");
 
-        List<TimelineEvent> allEvents = collectEvents(project);
+        List<TimelineEvent> allEvents = collectEvents(project, joinAxes);
         
         if (exportNestedBlocks) {
             // Group events by target
@@ -402,6 +409,10 @@ public class CodeExporter {
     }
 
     private static List<TimelineEvent> collectEvents(AnimationProject project) {
+        return collectEvents(project, false);
+    }
+
+    private static List<TimelineEvent> collectEvents(AnimationProject project, boolean joinAxes) {
         List<TimelineEvent> events = new ArrayList<>();
         EntityTrack cameraTrack = null;
 
@@ -426,14 +437,14 @@ public class CodeExporter {
             if (orbitPivotEntities.contains(entity)) {
                 emitOrbitPivotEvent(events, project, entity);
             } else {
-                collectPropertyEvents(events, project, entity, track, PropertyType.X, PropertyType.Y, "move", true);
+                collectPropertyEvents(events, project, entity, track, PropertyType.X, PropertyType.Y, "move", true, joinAxes);
             }
-            collectPropertyEvents(events, project, entity, track, PropertyType.Z, null, "depth", true);
-            collectPropertyEvents(events, project, entity, track, PropertyType.PIVOT_X, PropertyType.PIVOT_Y, "pivot", true);
-            collectPropertyEvents(events, project, entity, track, PropertyType.ROTATION, null, "rotate", true);
-            collectPropertyEvents(events, project, entity, track, PropertyType.SCALE_X, PropertyType.SCALE_Y, "scale", true);
-            collectPropertyEvents(events, project, entity, track, PropertyType.MIRROR_X, null, "mirror", true);
-            collectPropertyEvents(events, project, entity, track, PropertyType.ALPHA, null, "fade", true);
+            collectPropertyEvents(events, project, entity, track, PropertyType.Z, null, "depth", true, joinAxes);
+            collectPropertyEvents(events, project, entity, track, PropertyType.PIVOT_X, PropertyType.PIVOT_Y, "pivot", true, joinAxes);
+            collectPropertyEvents(events, project, entity, track, PropertyType.ROTATION, null, "rotate", true, joinAxes);
+            collectPropertyEvents(events, project, entity, track, PropertyType.SCALE_X, PropertyType.SCALE_Y, "scale", true, joinAxes);
+            collectPropertyEvents(events, project, entity, track, PropertyType.MIRROR_X, null, "mirror", true, joinAxes);
+            collectPropertyEvents(events, project, entity, track, PropertyType.ALPHA, null, "fade", true, joinAxes);
             collectVisibilityEvents(events, project, entity, track);
             collectTimelineCustomPropertyEvents(events, entity, track, PropertyType.MATRIX_MXX);
             collectTimelineCustomPropertyEvents(events, entity, track, PropertyType.MATRIX_MXY);
@@ -458,8 +469,8 @@ public class CodeExporter {
         }
 
         if (cameraTrack != null) {
-            collectPropertyEvents(events, null, "__camera__", cameraTrack, PropertyType.CAMERA_X, PropertyType.CAMERA_Y, "cameraMove", false);
-            collectPropertyEvents(events, null, "__camera__", cameraTrack, PropertyType.CAMERA_ZOOM, null, "cameraZoom", false);
+            collectPropertyEvents(events, null, "__camera__", cameraTrack, PropertyType.CAMERA_X, PropertyType.CAMERA_Y, "cameraMove", false, joinAxes);
+            collectPropertyEvents(events, null, "__camera__", cameraTrack, PropertyType.CAMERA_ZOOM, null, "cameraZoom", false, joinAxes);
             collectTimelineCustomPropertyEvents(events, "__camera__", cameraTrack, PropertyType.CAMERA_DOF_FOCUS);
             collectTimelineCustomPropertyEvents(events, "__camera__", cameraTrack, PropertyType.CAMERA_DOF_STRENGTH);
             collectTimelineCustomPropertyEvents(events, "__camera__", cameraTrack, PropertyType.CAMERA_DOF_MAX_BLUR);
@@ -578,13 +589,66 @@ public class CodeExporter {
         PropertyType p1,
         PropertyType p2,
         String actionType,
-        boolean effective
+        boolean effective,
+        boolean joinAxes
     ) {
         if (track == null) return;
         List<Keyframe> list1 = effective && project != null ? project.getEffectiveKeyframes(target, p1) : track.getKeyframes(p1);
         List<Keyframe> list2 = p2 != null
             ? (effective && project != null ? project.getEffectiveKeyframes(target, p2) : track.getKeyframes(p2))
             : null;
+        if (joinAxes || canShareActions(list1, list2)) {
+            collectPropertyEvents(events, project, target, track, p1, p2, actionType, effective, list1, list2);
+        } else {
+            collectPropertyEvents(events, project, target, track, p1, p2, actionType, effective, list1, List.of());
+            collectPropertyEvents(events, project, target, track, p1, p2, actionType, effective, List.of(), list2);
+        }
+    }
+
+    /** An action has one duration and one easing, so axes that change differently need their own actions. */
+    private static boolean canShareActions(List<Keyframe> list1, List<Keyframe> list2) {
+        if (list1.isEmpty() || list2 == null || list2.isEmpty()) return true;
+        List<Double> times = collectUniqueTimes(list1, list2);
+        for (List<Keyframe> list : List.of(list1, list2)) {
+            for (int i = 1; i < list.size(); i++) {
+                Keyframe start = list.get(i - 1);
+                Keyframe end = list.get(i);
+                if (Math.abs(end.getValue() - start.getValue()) <= 0.001) continue;
+                for (double time : times) {
+                    if (time <= start.getTimeMs() + 0.0005 || time > end.getTimeMs() + 0.0005) continue;
+                    Keyframe style = findKeyframeAt(list1, time);
+                    if (style == null) style = findKeyframeAt(list2, time);
+                    // Only a linear change can be divided at a keyframe of the other axis.
+                    boolean divided = time < end.getTimeMs() - 0.0005;
+                    if (style == null || !sameStyle(style, end) || (divided && !isLinear(end))) return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private static boolean sameStyle(Keyframe a, Keyframe b) {
+        return a.getInterpolation() == b.getInterpolation()
+            && a.getEasingSpec().toDslString().equals(b.getEasingSpec().toDslString());
+    }
+
+    private static boolean isLinear(Keyframe keyframe) {
+        return keyframe.getInterpolation() == Easing.Interpolation.TWEEN
+            && keyframe.getEasingSpec().getType() == Easing.Type.LINEAR;
+    }
+
+    private static void collectPropertyEvents(
+        List<TimelineEvent> events,
+        AnimationProject project,
+        String target,
+        EntityTrack track,
+        PropertyType p1,
+        PropertyType p2,
+        String actionType,
+        boolean effective,
+        List<Keyframe> list1,
+        List<Keyframe> list2
+    ) {
         boolean hasP1 = !list1.isEmpty();
         boolean hasP2 = p2 != null && list2 != null && !list2.isEmpty();
 

@@ -89,7 +89,7 @@ parallel {
 
 - All actions inside `parallel` start at the same time
 - The `parallel` block completes when the **longest** action finishes
-- You **cannot** nest `parallel` inside `parallel` — use multiple `parallel` blocks separated by `wait`
+- A `parallel` or `loop` inside `parallel` starts together with the other actions. Use separate `parallel` blocks with a `wait` between them for steps that follow each other
 - `parallel` is ideal for coordinating multi-entity choreography
 
 ### Common Patterns

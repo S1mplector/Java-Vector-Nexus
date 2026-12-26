@@ -519,6 +519,8 @@ The metadata is URL-encoded key/value text so paths, tags, group state, anchors,
 
 Puppeteer group tracks are editor metadata, not separate JES runtime nodes. During standard export and runtime registration, group X/Y, pivot, rotation, scale, depth, and alpha are baked into the affected child entity tracks. Child-part keyframes remain local before the parent group transform is applied, so layered character presets can move as one rig while individual parts still animate independently.
 
+When X and Y, or both scale or pivot axes, have different easing or keyframe times, the export writes a separate action for each axis so that the game plays the same movement as the preview.
+
 For VN character layers, exports also seed snapshot pivots when a layer has pivot-sensitive transforms such as mirror, scale, or rotation. This keeps pasted VNS timelines visually aligned with the Puppeteer preview. Orbit-anchored rotation exports the orbit anchor as a `pivot` command instead of exporting the preview arc as X/Y movement.
 
 ### Incremental Export

@@ -452,6 +452,8 @@ public class JesLoader {
           default -> {}
         }
       });
+      // Both components are needed, and they may be written in either order.
+      if (scene.getEquipment(e.name) != null) scene.recomputeEquipmentBonuses(e.name);
     }
     return scene;
   }

@@ -285,4 +285,112 @@ public class JesTimelineRuntimeTest {
     scene.update(16);
     input.endFrame();
   }
+
+  @Test
+  public void cameraFollowKeepsStillInsideItsDeadZone() throws Exception {
+    JesScene2D js = com.jvn.scripting.jes.JesLoader.load("""
+      scene "Demo" {
+        entity "hero" { component Sprite2D { x: 0 y: 0 w: 1 h: 1 image: "a.png" } }
+        timeline { cameraFollow "hero" { lerp: 1 deadZoneW: 100 deadZoneH: 60 } }
+      }
+      """);
+    Camera2D cam = new Camera2D();
+    js.setCamera(cam);
+    js.update(16);
+    js.find("hero").setPosition(20, 10);
+    js.update(16);
+    assertEquals(0.0, cam.getX(), 1e-6);
+    assertEquals(0.0, cam.getY(), 1e-6);
+  }
+
+  @Test
+  public void walkToTileKeepsTheCoordinateThatIsLeftOut() throws Exception {
+    JesScene2D js = com.jvn.scripting.jes.JesLoader.load("""
+      scene "Demo" {
+        entity "s" { component Sprite2D { x: 32 y: 48 w: 10 h: 10 image: "a.png" } }
+        timeline { walkToTile "s" { tx: 5 } walkToTile "s" { ty: 1 } }
+      }
+      """);
+    js.setGridSize(16, 16);
+    js.update(16);
+    assertEquals(80.0, js.find("s").getX(), 1e-6);
+    assertEquals(48.0, js.find("s").getY(), 1e-6);
+    js.update(16);
+    assertEquals(80.0, js.find("s").getX(), 1e-6);
+    assertEquals(16.0, js.find("s").getY(), 1e-6);
+  }
+
+  @Test
+  public void aLoopInsideALoopRunsEachTime() throws Exception {
+    assertEquals(List.of("a", "b", "b", "a", "b", "b", "end"), callsOf("""
+      loop 2 { call "a" loop 2 { wait 10 call "b" } } call "end"
+      """, 20));
+  }
+
+  @Test
+  public void aLoopInsideParallelRunsBesideTheMainTimeline() throws Exception {
+    assertEquals(List.of("next", "a", "a", "a"), callsOf("""
+      parallel { loop 3 { wait 40 call "a" } } call "next"
+      """, 20));
+  }
+
+  @Test
+  public void parallelInsideALoopStartsItsActionsOnEveryPass() throws Exception {
+    assertEquals(List.of("a", "a", "end"), callsOf("""
+      loop 2 { parallel { call "a" } wait 40 } call "end"
+      """, 20));
+  }
+
+  @Test
+  public void parallelInsideParallelStartsItsActions() throws Exception {
+    assertEquals(List.of("a", "b"), callsOf("""
+      parallel { parallel { call "a" } wait 10 } wait 40 call "b"
+      """, 20));
+  }
+
+  private static List<String> callsOf(String timeline, int updates) throws Exception {
+    JesScene2D js = com.jvn.scripting.jes.JesLoader.load("scene \"Demo\" { timeline {" + timeline + "} }");
+    List<String> calls = new ArrayList<>();
+    js.setActionHandler((name, props) -> calls.add(name));
+    for (int i = 0; i < updates; i++) js.update(16);
+    return calls;
+  }
+
+  @Test
+  public void aCallInParallelCanReplaceTheTimeline() throws Exception {
+    JesScene2D js = com.jvn.scripting.jes.JesLoader.load("""
+      scene "Demo" { timeline { parallel { call "restart" call "old" } } }
+      """);
+    List<String> calls = new ArrayList<>();
+    js.setActionHandler((name, props) -> calls.add(name));
+    js.registerCall("restart", props -> js.setTimeline(
+        sceneFrom("scene \"S\" { timeline { call \"new\" } }").timeline));
+    js.update(16);
+    js.update(16);
+    assertEquals(List.of("new"), calls);
+  }
+
+  @Test
+  public void parallelMovesOfEachAxisDoNotDisturbEachOther() throws Exception {
+    JesScene2D js = com.jvn.scripting.jes.JesLoader.load("""
+      scene "Demo" {
+        entity "s" { component Sprite2D { x: 0 y: 0 w: 10 h: 10 image: "a.png" } }
+        timeline { parallel {
+          move "s" { x: 100 dur: 100 }
+          move "s" { y: 100 dur: 200 }
+          scale "s" { sx: 3 dur: 100 }
+          scale "s" { sy: 3 dur: 200 }
+        } }
+      }
+      """);
+    js.update(50);
+    assertEquals(50.0, js.find("s").getX(), 1e-6);
+    assertEquals(25.0, js.find("s").getY(), 1e-6);
+    assertEquals(2.0, js.find("s").getScaleX(), 1e-6);
+    assertEquals(1.5, js.find("s").getScaleY(), 1e-6);
+    js.update(50);
+    js.update(50);
+    assertEquals(100.0, js.find("s").getX(), 1e-6);
+    assertEquals(75.0, js.find("s").getY(), 1e-6);
+  }
 }
