@@ -159,6 +159,15 @@ replacing one.
   export of its metadata, and a difference replaces keyframes. Let it also compare with the old form, as `joinAxes` does.
 - **Before moving code out of `PuppeteerWindow`,** write tests that go through the window and pass them on the
   old code. `PuppeteerCueDialogsFxTest` shows how to drive its dialogs through `overlayDialog`.
+- **Listeners on static JavaFX properties must be weak.** The property outlives every window, so a plain listener keeps its
+  closed window in memory. Use `WeakChangeListener` with the listener in a field, as in `CompositionGuideOverlay`.
+- **To find the scene position under the mouse,** use `(screen + camera) / zoom`, because `Scene2DBase.render` moves by the
+  camera before it zooms. `Camera2D.screenToWorldX` computes `screen / zoom + camera`, which differs when zoomed.
+- **The Hub keeps its own copy of the plugin API version and capabilities** in
+  `HubPluginManagerDialog.HubPluginBundleVerifier`, because it can't depend on the plugin modules. Update it with them;
+  `HubPluginManagerDialogTest` compares them.
+- **A `ComboBox` reports a selection made in code only once it has a skin.** In an FX test, put it in a scene and call
+  `applyCss()` before relying on its `onAction`.
 - **Failing tests for a class that no longer exists** come from stale compiled files. Run
   `./gradlew :editor:cleanCompileTestJava`.
 
