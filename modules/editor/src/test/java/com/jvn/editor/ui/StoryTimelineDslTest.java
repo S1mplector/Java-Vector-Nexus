@@ -133,4 +133,22 @@ class StoryTimelineDslTest {
     assertEquals(arc.y, parsed.arcs.get(0).y);
     assertEquals(1, StoryTimelineView.parseTimelineDsl("arc \"Old\" at 1.0E-4,-2.5e7").arcs.size());
   }
+
+  @Test
+  void commentsAndLinesThatCannotBeReadAreKept() {
+    String dsl = """
+        # Draft of the second act
+        arc "A" script "a.vns" at 40.0,40.0
+        arc "B" at 80.0,40.0 script "b.vns"
+        link A -> B
+        lnik B -> A
+        """;
+
+    StoryTimelineView.ParsedTimeline parsed = StoryTimelineView.parseTimelineDsl(dsl);
+
+    assertEquals(1, parsed.arcs.size());
+    assertEquals(1, parsed.links.size());
+    assertEquals(List.of(
+        "# Draft of the second act", "arc \"B\" at 80.0,40.0 script \"b.vns\"", "lnik B -> A"), parsed.otherLines);
+  }
 }

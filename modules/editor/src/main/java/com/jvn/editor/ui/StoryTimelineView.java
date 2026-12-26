@@ -70,10 +70,13 @@ public class StoryTimelineView extends BorderPane {
   static final class ParsedTimeline {
     final List<Arc> arcs;
     final List<Link> links;
+    /** Comments and lines that are neither an arc nor a link, such as one with a typing mistake. */
+    final List<String> otherLines;
 
-    ParsedTimeline(List<Arc> arcs, List<Link> links) {
+    ParsedTimeline(List<Arc> arcs, List<Link> links, List<String> otherLines) {
       this.arcs = arcs;
       this.links = links;
+      this.otherLines = otherLines;
     }
   }
 
@@ -354,6 +357,8 @@ public class StoryTimelineView extends BorderPane {
       new javafx.animation.KeyFrame(javafx.util.Duration.seconds(2.0), e -> autoRefreshFromDisk()));
   private long lastTimelineModified = -1L;
   private boolean saveBlocked;
+  /** What the map can't show of its file. Saving writes it back, so that it isn't lost. */
+  private List<String> otherLines = List.of();
   private boolean saveFailureShown;
 
   public StoryTimelineView() {
@@ -738,6 +743,7 @@ public class StoryTimelineView extends BorderPane {
       tfSearch.clear();
       arcs.getItems().clear();
       links.getItems().clear();
+      otherLines = List.of();
       focusOnLoad = true;
       choseMode = false;
       explorer.reset();
@@ -1258,8 +1264,14 @@ public class StoryTimelineView extends BorderPane {
     if (n == null) return "Arc"; int i = n.lastIndexOf('.'); return (i>0) ? n.substring(0,i) : n;
   }
 
+  /**
+   * Returns the text of the map file. Comments and lines that could not be read come first, followed by the arcs
+   * and links.
+   */
   public String toDsl() {
-    return serializeDsl(arcs.getItems(), links.getItems());
+    StringBuilder text = new StringBuilder();
+    for (String line : otherLines) text.append(line).append('\n');
+    return text.append(serializeDsl(arcs.getItems(), links.getItems())).toString();
   }
 
   static String serializeDsl(List<Arc> arcList, List<Link> linkList) {
@@ -1284,8 +1296,10 @@ public class StoryTimelineView extends BorderPane {
     return sb.toString();
   }
 
+  /** Shows the arcs and links of a map file's text, without saving it. */
   public void fromText(String text) {
     ParsedTimeline parsed = parseTimelineDsl(text);
+    otherLines = parsed.otherLines;
     arcs.getItems().setAll(parsed.arcs);
     links.getItems().setAll(parsed.links);
     refreshGraph();
@@ -1295,20 +1309,23 @@ public class StoryTimelineView extends BorderPane {
   static ParsedTimeline parseTimelineDsl(String text) {
     List<Arc> alist = new ArrayList<>();
     List<Link> llist = new ArrayList<>();
+    List<String> others = new ArrayList<>();
     if (text == null) text = "";
     String[] lines = text.split("\r?\n");
     for (String line : lines) {
       if (line == null) continue;
       String s = line.trim();
-      if (s.isEmpty() || s.startsWith("#")) continue;
+      if (s.isEmpty()) continue;
       if (LEGACY_ARC.matcher(s).find()) {
         Arc a = parseLegacyArc(s);
         if (a != null) alist.add(a);
+        else others.add(s);
         continue;
       }
       if (LEGACY_LINK.matcher(s).find()) {
         Link l = parseLegacyLink(s);
         if (l != null) llist.add(l);
+        else others.add(s);
         continue;
       }
       Matcher ma = ARC_DSL_LINE.matcher(s);
@@ -1332,16 +1349,21 @@ public class StoryTimelineView extends BorderPane {
       if (ml.matches()) {
         LinkEndpoint left = parseLinkEndpoint(ml.group(1));
         LinkEndpoint right = parseLinkEndpoint(ml.group(2));
-        if (left.arc.isBlank() || right.arc.isBlank()) continue;
+        if (left.arc.isBlank() || right.arc.isBlank()) {
+          others.add(s);
+          continue;
+        }
         Link l = new Link();
         l.fromArc = left.arc;
         l.fromLabel = left.label;
         l.toArc = right.arc;
         l.toLabel = right.label;
         llist.add(l);
+        continue;
       }
+      others.add(s);
     }
-    return new ParsedTimeline(alist, llist);
+    return new ParsedTimeline(alist, llist, List.copyOf(others));
   }
 
   static LinkEndpoint parseLinkEndpoint(String token) {
