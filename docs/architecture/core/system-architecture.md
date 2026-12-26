@@ -18,6 +18,25 @@ This document describes the engine structure and the key execution paths across 
   - JavaFX content tooling: file editors, visual editors, project explorer, timeline graph, and documentation links.
 - `audio`
   - Bundled Simp3-compatible audio integration layer (available by default).
+- `render-api`
+  - Renderer and input contracts shared by the backends, without JavaFX.
+- `plugin-api`, `plugin-runtime`
+  - Public plugin contracts, and the host that loads plugins. `core` depends on `plugin-api`.
+- `hub`
+  - Engine Hub desktop app: launching, builds, updates, and installation.
+- `testkit`
+  - Shared test support and JMH benchmarks.
+- `branding`, `licensing`
+  - Engine name, version and logo; license terms, receipts and release verification.
+- `android-runtime`, `ios-runtime`, `web-runtime`
+  - Compile-tested scaffolds, not supported player targets.
+- `plugin-example`, `plugin-pikupiku`
+  - Example plugin, and the bundled Pikupiku image effect plugin.
+- `scala-utils`, `clojure-utils`, `demo-game`
+  - Scala and Clojure helpers for menus, scenes and timelines, and the demo project.
+
+The source folders `modules/artwork` and `modules/performance` are not Gradle modules. `editor` and `hub`
+each compile them as part of their own sources.
 
 ## Engine Core
 
@@ -27,7 +46,7 @@ The `Engine` class is the central orchestrator. It owns the scene stack, input s
 
 ### Update Loop — Frame Pipeline
 
-Each frame, the renderer calls `engine.update(deltaMs)`. The engine runs a seven-stage pipeline:
+Each frame, the renderer calls `engine.update(deltaMs)`. The engine runs an eight-stage pipeline:
 
 1. **Record & notify** — record raw delta in `FrameStats`; fire `EngineListener.preUpdate(rawDelta)`.
 2. **Delta clamping** — caps `deltaMs` to `maxDeltaMs` (default 75ms) to prevent simulation explosions from frame spikes or debugger pauses.

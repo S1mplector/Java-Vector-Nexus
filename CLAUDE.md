@@ -45,6 +45,9 @@ Gradle project `:name` is in `modules/name`.
 
 `core`, `render-api` and `plugin-api` must not depend on JavaFX or the editor.
 
+`modules/artwork` and `modules/performance` are not Gradle modules. `editor` and `hub` each compile these source
+folders as part of their own code.
+
 ## Where to look
 
 **Story rendering** (`modules/fx/src/main/java/com/jvn/fx/vn`): `VnRenderer` coordinates a frame and
@@ -76,7 +79,9 @@ delegates to the classes below.
 | Finding characters, expressions and their images | `PuppeteerExpressionLookup` |
 | Expression keyframe dialog | `PuppeteerExpressionKeyframeDialog` |
 | Recording to GIF or PNG | `PuppeteerRecordDialog` (dialog), `PuppeteerPreviewRecorder` (capture) |
+| Verification findings, confirmation before registering or generating code | `PuppeteerExportReviewDialogs` (dialogs), `PuppeteerVerification` (checks) |
 | Error messages | `PuppeteerErrorType`, `PuppeteerErrorDialog` |
+| Snapping of floating toolbars | `FloatingDockerSnapping` (geometry), `FloatingDockerSnapLinks` (which move together) |
 | Drafts / rigs on disk | `PuppeteerDraftStore` / `PuppeteerRigStore` |
 | Window wiring and everything else | `PuppeteerWindow` |
 
@@ -88,7 +93,7 @@ delegates to the classes below.
 Don't read these whole. Search for the method or field, then read around it, and search for its other
 uses before changing shared state.
 
-- `PuppeteerWindow` (about 12,000 lines)
+- `PuppeteerWindow` (about 11,000 lines)
 - `EditorApp`, `ImageTintToolView`, `JvnHub` (over 8,000 each)
 - `LayeredImageVisualizerView`, `AnimationPreview` (over 4,000 each)
 - the root `build.gradle.kts` (over 3,000)
@@ -123,13 +128,17 @@ Neither is a reason to change behavior.
 Check these before writing a private helper:
 
 - `com.jvn.core.text.TextValues`: blank fallbacks, trimming, parsing booleans and numbers
+- `com.jvn.core.text.TextCharacters`: cutting a text without splitting an emoji or another character of several `char`s
 - `com.jvn.core.math.Scalars`: clamping, interpolation, remapping. `clamp` swaps reversed bounds;
   `clampPreferMin` returns the minimum instead.
 - `com.jvn.core.config.ConfigDiagnostics`: wording of config file problems
+- `com.jvn.core.io.PropertiesFiles`: `keepUnreadableCopy` before a file that couldn't be read is replaced. If it returns
+  false, don't save over the file.
 - `com.jvn.core.vn.LayerTargetNaming`: layer and group names shared by the renderer and editor
 - `com.jvn.fx.vn.VnColors`: parsing colors and font weights
 - `com.jvn.fx.ui.CanvasClips`: clipping on a canvas. Plain `gc.clip()` can make what is drawn inside it almost
   invisible after something faint was drawn.
+- `com.jvn.fx.image.RecentMisses`: not searching for a missing image again on every frame
 - `com.jvn.editor.ui.EditorFiles`: saving text and properties files so that an interrupted save keeps the old contents
 - `com.jvn.editor.ui.actioneditor.NumberFields`: parsing numbers typed into Puppeteer fields
 - In the editor: `ImageToolSupport`, `LayeredAssetNames`, `IconShapes`, `PuppeteerControls`
@@ -155,6 +164,27 @@ replacing one.
   export of its metadata, and a difference replaces keyframes. Let it also compare with the old form, as `joinAxes` does.
 - **Before moving code out of `PuppeteerWindow`,** write tests that go through the window and pass them on the
   old code. `PuppeteerCueDialogsFxTest` shows how to drive its dialogs through `overlayDialog`.
+- **Tests that edit a project in a `PuppeteerWindow` must close it with `PuppeteerWindows.closeWithoutSaving`.** After an
+  edit, a plain `close()` leaves the draft thread running, which keeps the window in memory.
+- **Listeners on static JavaFX properties must be weak.** The property outlives every window, so a plain listener keeps its
+  closed window in memory. Use `WeakChangeListener` with the listener in a field, as in `CompositionGuideOverlay`.
+- **Menu scene getters run on every frame,** because `MenuRenderer` calls them while drawing. Read files in `refresh()`, not in
+  a getter.
+- **Test save and load menus with the built-in profile and with the guided tutorial's.** The tutorial's `save.menu` and
+  `load.menu` show a picture in every row, while the built-in menus show only the selected save's picture.
+- **`Font.font` returns a new object on each call.** Don't use fonts as identity keys. Compare them with `equals` and limit the
+  size of the cache, as `FxTextMetrics` does.
+- **To find the scene position under the mouse,** use `(screen + camera) / zoom`, because `Scene2DBase.render` moves by the
+  camera before it zooms. `Camera2D.screenToWorldX` computes `screen / zoom + camera`, which differs when zoomed.
+- **The Hub keeps its own copy of the plugin API version and capabilities** in
+  `HubPluginManagerDialog.HubPluginBundleVerifier`, because it can't depend on the plugin modules. Update it with them;
+  `HubPluginManagerDialogTest` compares them.
+- **JGit can keep a file of a local folder remote open** after the repository is closed, and Windows then refuses to delete it.
+  Call `closePackFiles()` in a `finally` block of each new `GitVcsService` operation that contacts a remote.
+- **In safe mode the editor runs with default preferences.** Save changes made outside Editor Settings with
+  `EditorPreferencesSession.saveAutomatically`, not with the store, or the defaults replace what the user saved.
+- **A `ComboBox` reports a selection made in code only once it has a skin.** In an FX test, put it in a scene and call
+  `applyCss()` before relying on its `onAction`.
 - **Failing tests for a class that no longer exists** come from stale compiled files. Run
   `./gradlew :editor:cleanCompileTestJava`.
 
