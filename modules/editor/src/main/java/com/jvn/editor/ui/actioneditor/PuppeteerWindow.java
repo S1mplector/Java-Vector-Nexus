@@ -10160,7 +10160,7 @@ public class PuppeteerWindow extends Stage {
             }
             setDirty(false);
             setTitle("Puppeteer - " + name + " (saved & registered)");
-            if (draftStore != null) draftStore.deleteDraft(name);
+            if (draftStore != null) draftStore.deleteDraftsAfterRegistering(name);
             if (workspacePrefs != null) {
                 workspacePrefs.pushRecent(name, resolveRegisteredJesFile(name));
             }

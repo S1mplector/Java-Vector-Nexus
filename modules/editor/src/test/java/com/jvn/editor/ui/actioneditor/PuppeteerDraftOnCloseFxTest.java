@@ -9,18 +9,21 @@ import com.jvn.fx.testkit.FxToolkit;
 import com.jvn.fx.testkit.FxToolkitExtension;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.util.Optional;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Button;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 
-/** Which autosaved drafts are left after each way to close a Puppeteer window. */
+/** Which autosaved drafts are left after a Puppeteer window is closed or its timeline is registered. */
 @ExtendWith(FxToolkitExtension.class)
 class PuppeteerDraftOnCloseFxTest {
     private static final String NAME = "draft_on_close";
+    private static final String RENAMED = "draft_renamed";
 
     @TempDir Path root;
 
@@ -48,14 +51,14 @@ class PuppeteerDraftOnCloseFxTest {
         PuppeteerWindow window = open();
         edit(window);
         autosave(window);
-        rename(window, "draft_renamed");
+        rename(window, RENAMED);
         edit(window);
         autosave(window);
         assertTrue(draft(NAME).isPresent());
-        assertTrue(draft("draft_renamed").isPresent());
+        assertTrue(draft(RENAMED).isPresent());
         closeWith(window, "Discard");
         assertEquals(Optional.empty(), draft(NAME));
-        assertEquals(Optional.empty(), draft("draft_renamed"));
+        assertEquals(Optional.empty(), draft(RENAMED));
     }
 
     @Test
@@ -92,20 +95,131 @@ class PuppeteerDraftOnCloseFxTest {
 
     @Test
     void saveAndRegisterReplacesTheDraft() throws Exception {
-        try {
+        PuppeteerWindow window = open();
+        edit(window);
+        autosave(window);
+        edit(window);
+        FxToolkit.runFx(() -> { window.requestWindowClose(); return null; });
+        press(window, "Save & Register");
+        press(window, "Register");
+        finishClosing();
+        assertTrue(Files.readString(registered(NAME)).contains("hero"));
+        assertFalse(Files.exists(root.resolve("config/puppeteer/.draft/" + NAME + ".jes")));
+    }
+
+    @Test
+    void registeringUnderANewNameDropsTheDraftOfTheEarlierName() throws Exception {
+        PuppeteerWindow window = open();
+        edit(window);
+        autosave(window);
+        rename(window, RENAMED);
+        assertTrue(draft(NAME).isPresent());
+        register(window);
+        assertEquals(Optional.empty(), draft(NAME));
+        closeWith(window, null);
+        assertEquals(Optional.empty(), draft(NAME));
+    }
+
+    @Test
+    void registeringUnderANewNameDropsTheWaitingSaveOfTheEarlierName() throws Exception {
+        PuppeteerWindow window = open();
+        edit(window);
+        rename(window, RENAMED);
+        register(window);
+        autosave(window);
+        assertEquals(Optional.empty(), draft(NAME));
+        closeWith(window, null);
+    }
+
+    @Test
+    void closingWithSaveAndRegisterDropsDraftsOfTheEarlierName() throws Exception {
+        for (boolean autosaved : new boolean[] {true, false}) {
             PuppeteerWindow window = open();
             edit(window);
-            autosave(window);
-            edit(window);
+            if (autosaved) autosave(window);
+            rename(window, RENAMED);
             FxToolkit.runFx(() -> { window.requestWindowClose(); return null; });
             press(window, "Save & Register");
             press(window, "Register");
             finishClosing();
-            assertTrue(Files.readString(registered(NAME)).contains("hero"));
-            assertFalse(Files.exists(root.resolve("config/puppeteer/.draft/" + NAME + ".jes")));
-        } finally {
-            TimelineRegistry.remove(NAME);
+            assertTrue(Files.exists(registered(RENAMED)));
+            assertEquals(Optional.empty(), draft(NAME), "autosaved: " + autosaved);
         }
+    }
+
+    @Test
+    void registeringUnderANewNameLeavesAnOlderDraftOfTheEarlierName() throws Exception {
+        writeOlderDraft();
+        PuppeteerWindow window = open();
+        press(window, "Keep Draft");
+        edit(window);
+        rename(window, RENAMED);
+        register(window);
+        closeWith(window, null);
+        assertEquals("older draft", draft(NAME).orElseThrow().code());
+    }
+
+    @Test
+    void registeringUnderANewNameLeavesADraftThatAnotherWindowWrote() throws Exception {
+        PuppeteerWindow window = open();
+        edit(window);
+        autosave(window);
+        var other = new PuppeteerDraftStore(root.toFile());
+        other.scheduleSave(NAME, "from another window");
+        other.shutdown();
+        rename(window, RENAMED);
+        register(window);
+        closeWith(window, null);
+        assertTrue(draft(NAME).orElseThrow().code().contains("from another window"));
+    }
+
+    @Test
+    void editsAfterRegisteringAreStillAutosaved() throws Exception {
+        PuppeteerWindow window = open();
+        edit(window);
+        rename(window, RENAMED);
+        register(window);
+        // The draft has to be newer than the registered file to be offered.
+        Files.setLastModifiedTime(registered(RENAMED), FileTime.fromMillis(System.currentTimeMillis() - 5_000));
+        edit(window);
+        autosave(window);
+        assertTrue(draft(RENAMED).isPresent());
+        closeWith(window, "Discard");
+    }
+
+    @Test
+    void cancelledOrFailedRegistrationLeavesDraftsAndWaitingSaves() throws Exception {
+        PuppeteerWindow window = open();
+        edit(window);
+        autosave(window);
+        rename(window, RENAMED);
+        edit(window);
+        FxToolkit.runFx(() -> { window.requestRegisterTimeline(); return null; });
+        press(window, "Cancel");
+        assertTrue(draft(NAME).isPresent());
+
+        // A file where the folder should be makes saving the timeline fail.
+        Files.writeString(root.resolve("scripts"), "");
+        FxToolkit.runFx(() -> { window.requestRegisterTimeline(); return null; });
+        press(window, "Register");
+        assertTrue(window.dirty);
+        assertTrue(draft(NAME).isPresent());
+        assertEquals(Optional.empty(), draft(RENAMED));
+        autosave(window);
+        assertTrue(draft(RENAMED).isPresent());
+        closeWith(window, "Discard");
+    }
+
+    @AfterEach
+    void forgetRegisteredTimelines() {
+        TimelineRegistry.remove(NAME);
+        TimelineRegistry.remove(RENAMED);
+    }
+
+    private static void register(PuppeteerWindow window) throws Exception {
+        FxToolkit.runFx(() -> { window.requestRegisterTimeline(); return null; });
+        press(window, "Register");
+        assertFalse(window.dirty, "the timeline was not registered");
     }
 
     private PuppeteerWindow open() throws Exception {

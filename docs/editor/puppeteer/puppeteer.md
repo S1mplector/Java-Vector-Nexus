@@ -1137,8 +1137,9 @@ Entities and groups carry `layerOrder` metadata. Context-menu Raise (+10) / Lowe
 - **Discard** deletes the draft
 
 Drafts are separate from registered timeline files. A successful Save & Register
-writes the named `.jes` timeline with reopen metadata and clears the matching
-draft. Closing the window with **Discard** deletes the drafts saved by that window,
+writes the named `.jes` timeline with reopen metadata and deletes its draft. If you
+renamed the timeline, it also deletes the drafts that window saved under the earlier
+names. A failed or cancelled registration leaves all drafts in place. Closing the window with **Discard** deletes the drafts saved by that window,
 under every timeline name it used, but not an older draft that you kept.
 
 ### Preview Recorder
