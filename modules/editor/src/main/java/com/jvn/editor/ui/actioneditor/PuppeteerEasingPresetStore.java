@@ -23,6 +23,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.jvn.core.animation.EasingSpec;
+import com.jvn.core.io.PropertiesFiles;
 
 final class PuppeteerEasingPresetStore {
   static final String CONFIG_PATH = "config/puppeteer/easing-presets.properties";
@@ -56,17 +57,32 @@ final class PuppeteerEasingPresetStore {
 
   static List<Preset> load(File projectRoot) {
     if (projectRoot == null) return List.of();
-    return load(resolveProjectFile(projectRoot));
+    Path file = resolveProjectFile(projectRoot);
+    try {
+      return read(file);
+    } catch (IOException ex) {
+      // The next change to the presets is saved over this file.
+      PropertiesFiles.keepUnreadableCopy(file);
+      return List.of();
+    }
   }
 
   static List<Preset> load(Path file) {
+    try {
+      return read(file);
+    } catch (IOException ignored) {
+            // reason: I/O failure on best-effort save/load; in-memory state remains valid
+      return List.of();
+    }
+  }
+
+  private static List<Preset> read(Path file) throws IOException {
     if (file == null || !Files.isRegularFile(file)) return List.of();
     Properties properties = new Properties();
     try (var reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
       properties.load(reader);
-    } catch (IOException ignored) {
-            // reason: I/O failure on best-effort save/load; in-memory state remains valid
-      return List.of();
+    } catch (IllegalArgumentException ex) {
+      throw new IOException("Malformed properties file " + file, ex);
     }
 
     Map<Integer, String> ids = new LinkedHashMap<>();
