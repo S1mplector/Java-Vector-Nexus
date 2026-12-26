@@ -61,4 +61,22 @@ class JesRenameTest {
     assertEquals(90, scene.find("knight").getRotationDeg(), 1e-9);
     assertEquals(90, scene.getStats("knight").getHp(), 1e-9);
   }
+
+  @Test
+  void scriptCallTargetCanNameAHandlerInsteadOfAnEntity() throws Exception {
+    JesScene2D scene = JesLoader.load("""
+        scene "Rename" {
+          entity "hero" { component Panel2D { x: 0 y: 0 w: 10 h: 10 } }
+          timeline {
+            event "script_call" { target: "hero" }
+            event "script_call" { handler: "focus" target: "hero" }
+          }
+        }
+        """);
+    assertTrue(scene.rename("hero", "knight"));
+    var calls = new java.util.ArrayList<String>();
+    scene.setActionHandler((name, props) -> calls.add(name + "/" + props.get("target")));
+    scene.update(16);
+    assertEquals(java.util.List.of("hero/hero", "focus/knight"), calls);
+  }
 }

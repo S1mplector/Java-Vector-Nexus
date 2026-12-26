@@ -73,4 +73,18 @@ class PuppeteerEasingPresetStoreTest {
         assertEquals(1, loaded.size());
         assertEquals(EasingSpec.cubicBezier(0.16, 1.0, 0.30, 1.0), loaded.get(0).spec());
     }
+
+    @Test
+    void oversizedIndexDoesNotPreventLoadingOtherPresets() throws Exception {
+        Path file = tempDir.resolve(PuppeteerEasingPresetStore.CONFIG_PATH);
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, """
+            preset.9999999999999.name=Broken
+            preset.002.name=Normal
+            preset.002.spec=linear
+            """);
+        var loaded = PuppeteerEasingPresetStore.load(tempDir.toFile());
+        assertEquals(1, loaded.size());
+        assertEquals("Normal", loaded.get(0).name());
+    }
 }

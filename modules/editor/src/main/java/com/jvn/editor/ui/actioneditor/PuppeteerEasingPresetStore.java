@@ -91,7 +91,12 @@ final class PuppeteerEasingPresetStore {
     for (String key : properties.stringPropertyNames()) {
       Matcher matcher = PRESET_KEY.matcher(key);
       if (!matcher.matches()) continue;
-      int index = Integer.parseInt(matcher.group(1));
+      int index;
+      try {
+        index = Integer.parseInt(matcher.group(1));
+      } catch (NumberFormatException outOfRange) {
+        continue; // Ignore an invalid entry without losing the rest of the presets.
+      }
       String field = matcher.group(2);
       String value = properties.getProperty(key, "").trim();
       switch (field) {

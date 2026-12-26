@@ -219,7 +219,7 @@ public final class PuppeteerDraftStore {
     private Path draftPath(String timelineName) {
         return projectRoot.toPath()
             .resolve("config").resolve("puppeteer").resolve(".draft")
-            .resolve(sanitize(timelineName) + ".jes");
+            .resolve(sanitize(timelineName.trim()) + ".jes");
     }
 
     private static String sanitize(String name) {

@@ -411,4 +411,38 @@ public class JesTimelineRuntimeTest {
     assertEquals(100.0, js.find("s").getX(), 1e-6);
     assertEquals(75.0, js.find("s").getY(), 1e-6);
   }
+
+  @Test
+  void replacingATimelineStopsOldCallsAndStartsAtTheFirstNewStep() throws Exception {
+    for (String action : List.of(
+        "call \"restart\"",
+        "loop 2 { loop 1 { call \"restart\" call \"stale\" } }",
+        "parallel { loop 2 { call \"restart\" call \"stale\" } }")) {
+      JesScene2D scene = com.jvn.scripting.jes.JesLoader.load("scene \"Demo\" { timeline { " + action + " } }");
+      List<String> calls = new ArrayList<>();
+      scene.setActionHandler((name, props) -> calls.add(name));
+      scene.registerCall("restart", props -> scene.setTimeline(
+          sceneFrom("scene \"Next\" { timeline { call \"first\" call \"second\" } }").timeline));
+      for (int i = 0; i < 4; i++) scene.update(16);
+      assertEquals(List.of("first", "second"), calls, action);
+    }
+  }
+
+  @Test
+  void renamingDoesNotRewriteAnotherScenesTimeline() throws Exception {
+    String source = """
+        scene "Demo" {
+          entity "hero" { component Panel2D { x: 0 y: 0 w: 10 h: 10 } }
+          timeline { parallel { move "hero" { x: 20 dur: 0 } } }
+        }
+        """;
+    JesScene2D first = com.jvn.scripting.jes.JesLoader.load(source);
+    JesScene2D second = com.jvn.scripting.jes.JesLoader.load(source);
+    second.setTimeline(first.exportTimeline());
+    assertTrue(second.rename("hero", "knight"));
+    first.update(16);
+    second.update(16);
+    assertEquals(20, first.find("hero").getX(), 1e-9);
+    assertEquals(20, second.find("knight").getX(), 1e-9);
+  }
 }

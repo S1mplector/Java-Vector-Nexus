@@ -43,4 +43,16 @@ class PuppeteerUnreadableStoreTest {
     PuppeteerEasingPresetStore.save(project.toFile(), PuppeteerEasingPresetStore.load(project.toFile()));
     assertArrayEquals(saved, Files.readAllBytes(file.resolveSibling(file.getFileName() + ".corrupt")));
   }
+
+  @Test
+  void closingDoesNotDeleteARigThatBecameUnreadableAfterOpening() throws Exception {
+    AnimationProject animation = new AnimationProject();
+    PuppeteerRigStore.load(project.toFile(), animation);
+    Path folder = Files.createDirectories(project.resolve("config/puppeteer"));
+    Path file = folder.resolve(PuppeteerRigStore.FILENAME);
+    String newerRig = "rig.version=999\ntrack.count=1\ntrack.0.name=lily\n";
+    Files.writeString(file, newerRig);
+    PuppeteerRigStore.save(project.toFile(), animation);
+    assertEquals(newerRig, Files.readString(file));
+  }
 }
