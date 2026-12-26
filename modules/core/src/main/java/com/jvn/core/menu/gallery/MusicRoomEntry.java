@@ -20,6 +20,11 @@ public record MusicRoomEntry(
     int order,
     String unlockFlag
 ) {
+  /**
+   * Trims the values and fills in the default title, category and unlock flag.
+   *
+   * @throws IllegalArgumentException if the id or audio path is blank
+   */
   public MusicRoomEntry {
     if (id == null || id.isBlank()) throw new IllegalArgumentException("id must not be blank");
     if (audioPath == null || audioPath.isBlank()) throw new IllegalArgumentException("audioPath must not be blank");

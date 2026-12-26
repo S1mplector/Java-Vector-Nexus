@@ -9,6 +9,11 @@ public class Polygon2 implements Shape2D {
   private double[] xy;
   private int pointCount;
 
+  /**
+   * Creates a polygon from x, y pairs.
+   *
+   * @see #set(double...)
+   */
   public Polygon2(double... xy) {
     set(xy);
   }
@@ -17,6 +22,12 @@ public class Polygon2 implements Shape2D {
     return new Polygon2(xy);
   }
 
+  /**
+   * Replaces the points with a copy of the given x, y pairs. Fewer than three points or an odd number of
+   * values makes the polygon empty.
+   *
+   * @return this polygon
+   */
   public Polygon2 set(double... xy) {
     if (xy == null || xy.length < 6 || xy.length % 2 != 0) {
       this.xy = new double[0];
@@ -40,16 +51,27 @@ public class Polygon2 implements Shape2D {
     return pointCount == 0;
   }
 
+  /**
+   * Returns the x coordinate of a point.
+   *
+   * @throws IndexOutOfBoundsException if there is no such point
+   */
   public double x(int index) {
     checkIndex(index);
     return xy[index * 2];
   }
 
+  /**
+   * Returns the y coordinate of a point.
+   *
+   * @throws IndexOutOfBoundsException if there is no such point
+   */
   public double y(int index) {
     checkIndex(index);
     return xy[index * 2 + 1];
   }
 
+  /** Returns a copy of the points as x, y pairs. */
   public double[] toArray() {
     return Arrays.copyOf(xy, xy.length);
   }

@@ -42,6 +42,7 @@ public class TextSpan {
   public boolean hasDelay() { return delayMs > 0; }
   public boolean hasRubyText() { return rubyText != null && !rubyText.isEmpty(); }
 
+  /** Returns the number of characters, without ruby text. */
   public int length() { return text != null ? text.length() : 0; }
 
   @Override

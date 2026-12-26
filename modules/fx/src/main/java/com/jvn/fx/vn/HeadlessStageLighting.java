@@ -18,6 +18,13 @@ import javax.imageio.ImageIO;
 public final class HeadlessStageLighting {
   private HeadlessStageLighting() {}
 
+  /**
+   * Lights an image with a preset and saves the result as PNG.
+   *
+   * @param args input image, preset file and output file, optionally followed by files for the silhouettes
+   *     and a shadow test image
+   * @throws IllegalArgumentException if the number of arguments is wrong
+   */
   public static void main(String[] args) throws IOException {
     if (args.length >= 1 && "--segment".equals(args[0])) {
       segment(args);

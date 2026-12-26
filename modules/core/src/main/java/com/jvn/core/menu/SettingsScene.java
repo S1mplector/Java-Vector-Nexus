@@ -33,6 +33,13 @@ import com.jvn.core.vn.VnSettings;
 import com.jvn.core.vn.VnSettingsStore;
 import com.jvn.core.vn.save.VnSaveManager;
 
+/**
+ * The settings menu. Its rows come from the menu profile; changes apply to the {@link VnSettings} at once,
+ * and volume changes can be heard immediately.
+ *
+ * <p>The renderer reads the rows by index: a slider has a position from 0 to 1, a toggle is on or off.
+ * Requests to close the menu or open another one are collected with the {@code consume...} methods.
+ */
 public class SettingsScene implements Scene {
   private static final Logger LOG = LoggerFactory.getLogger(SettingsScene.class);
   private static final String KEY_TEXT_SPEED = "text_speed";
@@ -153,6 +160,17 @@ public class SettingsScene implements Scene {
     this(engine, saveManager, defaultScriptName, settings, audio, bindings, null, menuId);
   }
 
+  /**
+   * Creates the menu.
+   *
+   * @param saveManager where saves are; {@code null} means the default folder
+   * @param defaultScriptName script that a new game starts with; a default is found if it is blank
+   * @param settings the settings to change; {@code null} means new defaults
+   * @param audio volumes are applied to it; may be {@code null}
+   * @param bindings the key bindings; {@code null} takes them from the settings
+   * @param profile the game's menus; {@code null} loads them from the assets
+   * @param menuId the settings page to show; an unknown one gives {@code settings}
+   */
   public SettingsScene(
       Engine engine,
       VnSaveManager saveManager,
@@ -205,6 +223,7 @@ public class SettingsScene implements Scene {
   public AudioFacade getAudioFacade() { return audio; }
   public int itemCount() { return rows.size(); }
   public int getSelected() { return selected; }
+  /** Returns the setting of the selected row, or {@code null} if there are no rows. */
   public String getSelectedKey() {
     Row row = rowAt(selected);
     return row == null ? null : row.key();
@@ -212,29 +231,38 @@ public class SettingsScene implements Scene {
   public MenuLayoutSpec getMenuLayout() { return menuLayout; }
   public MenuScreenSpec getMenuScreen() { return menuScreen; }
   public MenuStyleSpec getDefaultMenuStyle() { return menuProfile.style(menuScreen.defaultStyleId()); }
+  /**
+   * Returns the menu that the player asked to open and forgets the request.
+   *
+   * @return the menu id, or {@code null} if there was no request
+   */
   public String consumeRequestedMenuId() {
     String requested = requestedMenuId;
     requestedMenuId = null;
     return requested;
   }
 
+  /** Returns the setting to select in the menu that opens next and forgets it, or returns {@code null}. */
   public String consumeRequestedSelectionKey() {
     String requested = requestedSelectionKey;
     requestedSelectionKey = null;
     return requested;
   }
 
+  /** Selects the row of a setting if there is one; otherwise a suitable default is selected. */
   public void preferSelectionKey(String preferredKey) {
     selected = resolvePreferredSelectionIndex(preferredKey);
     rememberPrimarySelection(selected);
   }
 
+  /** Returns the style of a row, or the menu's default style. */
   public MenuStyleSpec getStyleForIndex(int idx) {
     Row r = rowAt(idx);
     if (r == null || r.style() == null) return menuProfile.style(menuScreen.defaultStyleId());
     return r.style();
   }
 
+  /** Returns the menu item behind a row, or {@code null}. */
   public MenuItemSpec getMenuItemSpec(int idx) {
     Row row = rowAt(idx);
     if (row == null) return null;
@@ -247,20 +275,24 @@ public class SettingsScene implements Scene {
     return null;
   }
 
+  /** Returns whether a row can be selected; {@code false} for an invalid index. */
   public boolean isItemEnabled(int idx) {
     Row r = rowAt(idx);
     return r != null && r.enabled();
   }
 
+  /** Returns the title in the player's language. */
   public String getDisplayTitle() {
     String t = resolveDisplayText(menuScreen.titleText());
     return t != null ? t : Localization.t("settings.title");
   }
 
+  /** Returns the subtitle in the player's language, or {@code null} if there is none. */
   public String getDisplaySubtitle() {
     return resolveDisplayText(menuScreen.subtitleText());
   }
 
+  /** Returns the key hints in the player's language. */
   public String getDisplayHints() {
     String t = resolveDisplayText(menuScreen.hintsText());
     if (t == null) {
@@ -269,6 +301,7 @@ public class SettingsScene implements Scene {
     return t;
   }
 
+  /** Returns the texts of all rows with their current values filled in. */
   public String[] getDisplayItems() {
     String[] out = new String[rows.size()];
     for (int i = 0; i < rows.size(); i++) {
@@ -289,6 +322,7 @@ public class SettingsScene implements Scene {
     return out;
   }
 
+  /** Returns whether a row is a setting with a range of values. */
   public boolean hasSliderAt(int idx) {
     Row r = rowAt(idx);
     if (r == null) return false;
@@ -308,6 +342,7 @@ public class SettingsScene implements Scene {
     };
   }
 
+  /** Returns whether a row is a setting that is on or off. */
   public boolean hasToggleAt(int idx) {
     Row r = rowAt(idx);
     if (r == null) return false;
@@ -321,6 +356,7 @@ public class SettingsScene implements Scene {
     };
   }
 
+  /** Returns a row's value as a slider position from 0 to 1; 0 if the row has no slider. */
   public double sliderValue01At(int idx) {
     Row r = rowAt(idx);
     if (r == null) return 0;
@@ -340,6 +376,7 @@ public class SettingsScene implements Scene {
     };
   }
 
+  /** Returns whether a row's setting is on; {@code false} if it isn't a toggle. */
   public boolean toggleValueAt(int idx) {
     Row r = rowAt(idx);
     if (r == null) return false;
@@ -357,6 +394,7 @@ public class SettingsScene implements Scene {
     return settings.getUiFontScale();
   }
 
+  /** Moves the selection by a number of enabled rows, skipping disabled ones. */
   public void moveSelection(int delta) {
     int count = itemCount();
     if (count <= 0 || delta == 0) return;
@@ -370,6 +408,7 @@ public class SettingsScene implements Scene {
     rememberPrimarySelection(selected);
   }
 
+  /** Selects a row or, if it is disabled, another enabled one. The index is limited to the list. */
   public void setSelected(int idx) {
     int count = itemCount();
     if (count <= 0) {
@@ -386,6 +425,10 @@ public class SettingsScene implements Scene {
     rememberPrimarySelection(selected);
   }
 
+  /**
+   * Changes the selected setting by a number of steps, as with the left and right keys. A toggle switches
+   * whatever the number is.
+   */
   public void adjustCurrent(int delta) {
     Row row = rowAt(selected);
     if (row == null || !row.enabled()) return;
@@ -423,6 +466,7 @@ public class SettingsScene implements Scene {
     applyLiveVolumes();
   }
 
+  /** Switches or activates the selected row, as with the Enter key. Sliders aren't changed. */
   public void toggleCurrent() {
     Row row = rowAt(selected);
     if (row == null || !row.enabled()) return;
@@ -446,6 +490,11 @@ public class SettingsScene implements Scene {
     applyLiveVolumes();
   }
 
+  /**
+   * Sets a row's value from a slider position, as when dragging with the mouse.
+   *
+   * @param value01 position from 0 to 1; a toggle is on from 0.5
+   */
   public void setValueByIndex(int idx, double value01) {
     Row row = rowAt(idx);
     if (row == null || !row.enabled()) return;
@@ -501,6 +550,7 @@ public class SettingsScene implements Scene {
     applyLiveVolumes();
   }
 
+  /** Puts one setting back to its default. Rows that aren't settings are ignored. */
   public void resetValueByIndex(int idx) {
     Row row = rowAt(idx);
     if (row == null || !row.enabled()) return;
@@ -530,6 +580,7 @@ public class SettingsScene implements Scene {
     applyLiveVolumes();
   }
 
+  /** Returns whether the player asked to close the menu and forgets the request. */
   public boolean consumeCloseRequested() {
     boolean out = closeRequested;
     closeRequested = false;
@@ -546,6 +597,7 @@ public class SettingsScene implements Scene {
 
   public String getBindingStatus() { return bindingStatus; }
 
+  /** Replaces the key bindings with those in the player's profile file and shows a status message. */
   public void loadBindingsFromDisk() {
     ActionBindingProfileStore store = new ActionBindingProfileStore(settings.getInputProfilePath());
     bindings = store.load();

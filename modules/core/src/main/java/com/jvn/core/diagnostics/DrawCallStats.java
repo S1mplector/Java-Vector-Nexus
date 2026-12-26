@@ -14,6 +14,7 @@ public final class DrawCallStats {
   private int otherDraws = 0;
   private int stageLightingRecomposites = 0;
 
+  /** Sets all counters to zero for a new frame. */
   public void reset() {
     characterLayerDraws = 0;
     otherDraws = 0;

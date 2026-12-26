@@ -8,6 +8,13 @@ public final class RenderPulseMonitor {
   private long start, previous, worst;
   private int frames, spikes;
 
+  /**
+   * Records one frame and prints a summary line to standard output about every half second. Does nothing
+   * unless the Hub asked for this data.
+   *
+   * @param now time of the frame in nanoseconds
+   * @param target intended frames per second; zero or less means 60
+   */
   public void frame(long now, double target) {
     if (cpu == null) return;
     if (previous == 0) { start = previous = now; return; }

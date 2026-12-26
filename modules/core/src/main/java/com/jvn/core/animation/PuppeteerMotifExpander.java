@@ -18,6 +18,12 @@ public final class PuppeteerMotifExpander {
 
   private PuppeteerMotifExpander() { }
 
+  /**
+   * Removes the {@code motif} definitions from timeline code and replaces each use with the motif's body. A
+   * motif may use other motifs, up to 16 levels deep. Uses of unknown motifs are left as they are.
+   *
+   * @return the expanded code, or an empty string for {@code null}
+   */
   public static String expand(String source) {
     if (source == null || source.isBlank()) return source == null ? "" : source;
     Map<String, Motif> motifs = new LinkedHashMap<>();

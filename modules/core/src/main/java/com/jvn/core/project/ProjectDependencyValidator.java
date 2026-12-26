@@ -50,12 +50,22 @@ import com.jvn.core.vn.stage.VnStagePresetLoader;
  * Performs a project-wide dependency scan for shipping-time validation.
  */
 public final class ProjectDependencyValidator {
+  /** How serious a finding is. Only an {@code ERROR} blocks shipping. */
   public enum Severity {
     ERROR,
     WARNING,
     INFO
   }
 
+  /**
+   * One result of the scan.
+   *
+   * @param severity how serious it is; {@code WARNING} if {@code null}
+   * @param category area of the project, such as {@code packaging}
+   * @param location file or setting it was found in
+   * @param message explanation for the author
+   * @param target the asset or file concerned, or {@code null}
+   */
   public record Finding(Severity severity, String category, String location, String message, String target) {
     public Finding {
       severity = severity == null ? Severity.WARNING : severity;
@@ -66,6 +76,13 @@ public final class ProjectDependencyValidator {
     }
   }
 
+  /**
+   * A place in the project that uses an asset.
+   *
+   * @param path normalized path of the asset
+   * @param kind what the asset is used as
+   * @param location file or setting that names it
+   */
   public record AssetReference(String path, String kind, String location) {
     public AssetReference {
       path = normalizePath(path);
@@ -74,6 +91,14 @@ public final class ProjectDependencyValidator {
     }
   }
 
+  /**
+   * The result of a scan.
+   *
+   * @param projectRoot absolute path of the project
+   * @param findings everything that was found, unmodifiable
+   * @param referencedAssets paths of the assets that the project uses
+   * @param knownAssets paths of the assets that exist
+   */
   public record Report(
       Path projectRoot,
       List<Finding> findings,
@@ -102,10 +127,12 @@ public final class ProjectDependencyValidator {
       return count(Severity.INFO);
     }
 
+    /** Returns whether there is at least one error. Warnings don't count. */
     public boolean hasBlockingIssues() {
       return errorCount() > 0;
     }
 
+    /** Returns the findings with exactly this severity. {@code null} gives an empty list. */
     public List<Finding> bySeverity(Severity severity) {
       if (severity == null) return List.of();
       return findings.stream().filter(f -> f.severity() == severity).toList();
@@ -180,10 +207,17 @@ public final class ProjectDependencyValidator {
   private ProjectDependencyValidator() {
   }
 
+  /** Scans a project. See {@link #inspect(Path)}. */
   public static Report inspect(File projectRoot) {
     return inspect(projectRoot == null ? null : projectRoot.toPath());
   }
 
+  /**
+   * Scans a project's settings, menus, scripts, timelines and assets. A missing folder gives a report with an
+   * error.
+   *
+   * @param projectRoot the project, or {@code null} for the current folder
+   */
   public static Report inspect(Path projectRoot) {
     Path root = projectRoot == null ? Path.of(".") : projectRoot;
     root = root.toAbsolutePath().normalize();

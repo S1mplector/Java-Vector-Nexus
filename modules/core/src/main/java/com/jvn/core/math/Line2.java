@@ -17,6 +17,7 @@ public class Line2 {
     set(x, y, dx, dy);
   }
 
+  /** Returns the line through two points. Equal points give a degenerate line. */
   public static Line2 through(double x1, double y1, double x2, double y2) {
     return new Line2(x1, y1, x2 - x1, y2 - y1);
   }
@@ -33,10 +34,15 @@ public class Line2 {
     return new Line2(x, y, dx, dy);
   }
 
+  /** Returns whether the direction is close to zero, so that this is a point and not a line. */
   public boolean isDegenerate() {
     return Scalars.approxEquals(dx, 0.0) && Scalars.approxEquals(dy, 0.0);
   }
 
+  /**
+   * Returns the distance from a point to the line, positive on one side and negative on the other. A line
+   * without a direction is treated as a point.
+   */
   public double signedDistance(double px, double py) {
     double len = Math.hypot(dx, dy);
     if (len == 0.0) return Math.hypot(px - x, py - y);
@@ -47,6 +53,11 @@ public class Line2 {
     return Math.abs(signedDistance(px, py));
   }
 
+  /**
+   * Returns the point of the line nearest to a given point.
+   *
+   * @param out receives the result; a new vector is made if it is {@code null}
+   */
   public Vec2 project(double px, double py, Vec2 out) {
     Vec2 target = out == null ? new Vec2() : out;
     double lenSq = dx * dx + dy * dy;

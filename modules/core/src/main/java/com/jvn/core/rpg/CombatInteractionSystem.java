@@ -8,13 +8,16 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
+/** Finds what an attack at a point hits, and keeps the floating damage numbers. */
 public class CombatInteractionSystem {
+  /** An area in which a combatant can be hit, in world coordinates. */
   public static class Hitbox {
     public String id;
     public int team;
     public Rect bounds = new Rect();
   }
 
+  /** A number that rises and fades away over its lifetime. */
   public static class DamagePopup {
     public String text;
     public double x, y;
@@ -36,6 +39,7 @@ public class CombatInteractionSystem {
   public void registerHitbox(Hitbox hb) { if (hb != null) hitboxes.add(hb); }
   public void clearHitboxes() { hitboxes.clear(); }
 
+  /** Returns the hitboxes that contain a point, except those of the attacker's own team. */
   public List<Hitbox> getTargetsAt(double x, double y, int attackerTeam) {
     List<Hitbox> out = new ArrayList<>();
     for (Hitbox hb : hitboxes) {
@@ -45,6 +49,7 @@ public class CombatInteractionSystem {
     return out;
   }
 
+  /** Shows a text that floats up from a point in world coordinates and disappears after 800 ms. */
   public void spawnDamagePopup(String text, double x, double y) {
     DamagePopup p = new DamagePopup();
     p.text = text;
@@ -55,6 +60,11 @@ public class CombatInteractionSystem {
 
   public List<DamagePopup> getPopups() { return popups; }
 
+  /**
+   * Moves and fades the popups and removes those that have ended.
+   *
+   * @param deltaMs time passed in milliseconds; does nothing if it isn't positive
+   */
   public void update(long deltaMs) {
     if (deltaMs <= 0) return;
     Iterator<DamagePopup> it = popups.iterator();

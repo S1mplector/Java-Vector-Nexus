@@ -60,6 +60,7 @@ public class TimelineData {
         /** Immutable key-value payload describing the event. */
         private final java.util.Map<String, String> payload;
 
+        /** Creates a cue. A negative time becomes 0, and the payload is copied. */
         public EventCue(double timeMs, String type, java.util.Map<String, String> payload) {
             this.timeMs = Math.max(0.0, timeMs);
             this.type = type == null ? "" : type.trim();
@@ -71,6 +72,7 @@ public class TimelineData {
         public double getTimeMs() { return timeMs; }
         public String getType() { return type; }
         public java.util.Map<String, String> getPayload() { return payload; }
+        /** Returns a payload value, or an empty string if there is none. */
         public String getPayloadValue(String key) { return payload.getOrDefault(key, ""); }
     }
 
@@ -94,6 +96,14 @@ public class TimelineData {
         /** Fade-in duration in milliseconds. */
         private final double fadeInMs;
 
+        /**
+         * Creates a cue.
+         *
+         * @param timeMs time in milliseconds; negative becomes 0
+         * @param channel audio channel; {@code null} means {@code sound}
+         * @param volume limited to 0 through 1
+         * @param fadeInMs length of the fade-in in milliseconds; negative becomes 0
+         */
         public AudioCue(
             double timeMs,
             String trackPath,
@@ -155,6 +165,10 @@ public class TimelineData {
             this(timeMs, value, EasingSpec.of(easing, easingParams), interpolation);
         }
 
+        /**
+         * Creates a keyframe. A {@code null} easing means linear, and a {@code null} interpolation means
+         * {@link Easing.Interpolation#TWEEN}.
+         */
         public Keyframe(
             double timeMs,
             double value,
@@ -169,16 +183,22 @@ public class TimelineData {
 
         public double getTimeMs() { return timeMs; }
         public double getValue() { return value; }
+        /**
+         * Returns the built-in curve type. For a plugin curve this is only a placeholder; use the easing
+         * spec.
+         */
         public Easing.Type getEasing() { return easingSpec.getType(); }
         public EasingSpec getEasingSpec() { return easingSpec; }
         public Easing.Interpolation getInterpolation() { return interpolation; }
         public boolean hasEasingParams() { return easingSpec.hasParameters(); }
         public double[] getEasingParams() { return easingSpec.getParameters(); }
+        /** Returns whether this keyframe uses a custom cubic Bezier curve. */
         public boolean hasBezierParams() {
             return getEasing() == Easing.Type.CUSTOM
                 && hasEasingParams()
                 && getEasingParams().length == 4;
         }
+        /** Returns the four Bezier control values, or {@code null} for any other curve. */
         public double[] getBezierParams() {
             if (!hasBezierParams()) return null;
             return getEasingParams();
@@ -207,6 +227,10 @@ public class TimelineData {
 
         public String getEntityName() { return entityName; }
 
+        /**
+         * Adds a keyframe and keeps the property's keyframes in time order. Does nothing if either argument
+         * is {@code null}.
+         */
         public void addKeyframe(Property prop, Keyframe kf) {
             if (prop == null || kf == null) return;
             List<Keyframe> list = keyframes.computeIfAbsent(prop, k -> new ArrayList<>());
@@ -214,11 +238,16 @@ public class TimelineData {
             list.sort(java.util.Comparator.comparingDouble(Keyframe::getTimeMs));
         }
 
+        /** Returns an unmodifiable view of a property's keyframes in time order; empty if there are none. */
         public List<Keyframe> getKeyframes(Property prop) {
             List<Keyframe> list = keyframes.get(prop);
             return list != null ? Collections.unmodifiableList(list) : Collections.emptyList();
         }
 
+        /**
+         * Adds a keyframe for a property that isn't in {@link Property}, in time order. A blank name or
+         * {@code null} keyframe is ignored.
+         */
         public void addCustomKeyframe(String propertyKey, Keyframe kf) {
             if (propertyKey == null || propertyKey.isBlank() || kf == null) return;
             List<Keyframe> list = customKeyframes.computeIfAbsent(propertyKey.trim(), k -> new ArrayList<>());
@@ -226,6 +255,10 @@ public class TimelineData {
             list.sort(java.util.Comparator.comparingDouble(Keyframe::getTimeMs));
         }
 
+        /**
+         * Returns an unmodifiable view of a custom property's keyframes in time order; empty if there are
+         * none.
+         */
         public List<Keyframe> getCustomKeyframes(String propertyKey) {
             if (propertyKey == null || propertyKey.isBlank()) return Collections.emptyList();
             List<Keyframe> list = customKeyframes.get(propertyKey.trim());
@@ -259,6 +292,10 @@ public class TimelineData {
             return interpolateValue(list, timeMs, getDefaultValue(prop));
         }
 
+        /**
+         * Returns a custom property's interpolated value at a time, or {@code defaultValue} if it has no
+         * keyframes.
+         */
         public double getCustomValueAt(String propertyKey, double timeMs, double defaultValue) {
             if (propertyKey == null || propertyKey.isBlank()) return defaultValue;
             List<Keyframe> list = customKeyframes.get(propertyKey.trim());

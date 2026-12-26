@@ -6,9 +6,15 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
+/** Finds mistakes in menus, such as references to layouts, styles or menus that don't exist. */
 public final class MenuProfileValidator {
   private MenuProfileValidator() {}
 
+  /**
+   * Checks a profile without changing it.
+   *
+   * @return messages for authors; empty if there are no problems
+   */
   public static List<String> validate(MenuProfile profile) {
     List<String> warnings = new ArrayList<>();
     if (profile == null) {

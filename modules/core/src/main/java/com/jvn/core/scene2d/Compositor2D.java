@@ -10,21 +10,40 @@ public final class Compositor2D implements AutoCloseable {
   private final Blitter2D destination;
   private final List<RenderTarget2D> ownedTargets = new ArrayList<>();
 
+  /**
+   * Creates a compositor that draws onto a renderer.
+   *
+   * @throws UnsupportedOperationException if the renderer has no {@link
+   *     RenderFeature#OFFSCREEN_RENDER_TARGETS}
+   */
   public Compositor2D(Blitter2D destination) {
     this.destination = Objects.requireNonNull(destination, "destination");
     destination.require(RenderFeature.OFFSCREEN_RENDER_TARGETS);
   }
 
+  /** Creates a layer with one physical pixel per logical pixel. The compositor owns it. */
   public RenderTarget2D createTarget(double width, double height) {
     return createTarget(width, height, 1.0);
   }
 
+  /**
+   * Creates a layer that the compositor owns.
+   *
+   * @param width width in logical pixels
+   * @param height height in logical pixels
+   * @param pixelScale physical pixels per logical pixel
+   */
   public RenderTarget2D createTarget(double width, double height, double pixelScale) {
     RenderTarget2D target = destination.createRenderTarget(width, height, pixelScale);
     ownedTargets.add(target);
     return target;
   }
 
+  /**
+   * Creates a layer that the compositor owns and draws its contents.
+   *
+   * @param renderer draws the contents, and is called before this method returns
+   */
   public RenderTarget2D renderToTarget(
       double width,
       double height,
@@ -37,10 +56,17 @@ public final class Compositor2D implements AutoCloseable {
     return target;
   }
 
+  /** Draws a layer onto the destination without effects. */
   public void composite(RenderTarget2D target, double x, double y, double width, double height) {
     composite(target, x, y, width, height, CompositeOptions.normal());
   }
 
+  /**
+   * Draws a layer onto the destination, scaled to the given size. The destination's drawing state is restored
+   * afterwards.
+   *
+   * @throws UnsupportedOperationException if the renderer lacks a feature that the options need
+   */
   public void composite(
       RenderTarget2D target,
       double x,

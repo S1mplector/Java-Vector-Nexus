@@ -81,6 +81,7 @@ public class VnQuickSaveManager {
     }
   }
 
+  /** Returns whether there is at least one autosave. */
   public boolean hasAutoSave() {
     return !saveManager.listAutoSaves().isEmpty();
   }

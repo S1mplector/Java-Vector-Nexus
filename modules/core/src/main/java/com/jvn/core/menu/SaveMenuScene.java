@@ -56,6 +56,14 @@ public class SaveMenuScene implements Scene {
     this(engine, saveManager, vnScene, defaultScriptName, null);
   }
 
+  /**
+   * Creates the menu and reads the saves.
+   *
+   * @param saveManager where saves are; {@code null} means the default folder
+   * @param vnScene the story to save; without one, saving does nothing
+   * @param defaultScriptName script that a new game starts with; a default is found if it is blank
+   * @param profile the game's menus; {@code null} loads them from the assets
+   */
   public SaveMenuScene(
       Engine engine,
       VnSaveManager saveManager,
@@ -85,6 +93,10 @@ public class SaveMenuScene implements Scene {
     refresh();
   }
 
+  /**
+   * Reads the list of saves again, newest first. If several games share the folder, only saves of the current
+   * story are listed. This accesses the disk.
+   */
   public void refresh() {
     List<String> list = new ArrayList<>(saveManager.listSaves());
     List<String> filtered = new ArrayList<>();
@@ -122,6 +134,7 @@ public class SaveMenuScene implements Scene {
   public int getItemCount() { return getEntriesCount(); }
   public boolean wrapsSelection() { return menuScreen.wrapSelection(); }
 
+  /** Returns the style of a list row. Row 0 is the entry for a new save. */
   public MenuStyleSpec getStyleForIndex(int idx) {
     String styleId = menuScreen.defaultStyleId();
     if (idx == 0) {
@@ -138,15 +151,18 @@ public class SaveMenuScene implements Scene {
     return menuProfile.style(styleId);
   }
 
+  /** Returns the title in the player's language. */
   public String getDisplayTitle() {
     String t = resolveDisplayText(menuScreen.titleText());
     return t != null ? t : Localization.t("save.title");
   }
 
+  /** Returns the subtitle in the player's language, or {@code null} if there is none. */
   public String getDisplaySubtitle() {
     return resolveDisplayText(menuScreen.subtitleText());
   }
 
+  /** Returns the key hints in the player's language. */
   public String getDisplayHints() {
     String t = resolveDisplayText(menuScreen.hintsText());
     if (t == null) {
@@ -156,11 +172,13 @@ public class SaveMenuScene implements Scene {
     return t;
   }
 
+  /** Returns the label of the entry for a new save. */
   public String getNewSlotLabel() {
     String custom = labelForItemId("new_save", "new_slot", "new");
     return (custom == null || custom.isBlank()) ? Localization.t("save.new") : custom;
   }
 
+  /** Returns what activating the selected row does, which is usually saving. */
   public MenuActionSpec getSelectedAction() {
     MenuActionSpec action;
     if (isNewItemSelected()) {
@@ -171,6 +189,10 @@ public class SaveMenuScene implements Scene {
     return action != null ? action : new MenuActionSpec(MenuActionType.SAVE_MENU, null);
   }
 
+  /**
+   * Returns the menu item that describes a list row, or {@code null}. All existing saves share the {@code
+   * save_slot} item.
+   */
   public MenuItemSpec getMenuItemSpec(int idx) {
     if (idx < 0) return null;
     if (idx == 0) {
@@ -186,6 +208,12 @@ public class SaveMenuScene implements Scene {
     return null;
   }
 
+  /**
+   * Runs the selected row's action if it needs no question to the player first.
+   *
+   * @return {@code false} if the action is saving, which the caller must do after asking for a name or for
+   *     confirmation
+   */
   public boolean activateSelectedWithoutPrompt() {
     MenuActionSpec action = getSelectedAction();
     if (handleCustomMenuAction(action)) {
@@ -272,6 +300,7 @@ public class SaveMenuScene implements Scene {
     }
   }
 
+  /** Moves the selection. Whether it continues at the other end depends on the menu. */
   public void moveSelection(int delta) {
     int count = getEntriesCount();
     if (menuScreen.wrapSelection()) {
@@ -280,6 +309,7 @@ public class SaveMenuScene implements Scene {
       selected = Math.max(0, Math.min(selected + delta, count - 1));
     }
   }
+  /** Selects a row, limited to the list. Row 0 is the entry for a new save. */
   public void setSelected(int idx) {
     int count = getEntriesCount();
     if (idx < 0) idx = 0;
@@ -290,19 +320,30 @@ public class SaveMenuScene implements Scene {
   public VnScene getCurrentVnScene() { return currentVnScene; }
 
   public boolean isNewItemSelected() { return selected == 0; }
+  /** Returns the name of the selected save, or {@code null} for the entry for a new save. */
   public String getSelectedName() {
     if (isNewItemSelected()) return null;
     int index = selected - 1;
     if (index >= 0 && index < saves.size()) return saves.get(index);
     return null;
   }
+  /** Returns the number of rows, including the entry for a new save. */
   public int getEntriesCount() { return saves.size() + 1; } // +1 for "New Save..."
 
+  /**
+   * Returns a name for a new save made from the current date and time. Two calls in the same second give the
+   * same name.
+   */
   public String generateSaveName() {
     java.time.format.DateTimeFormatter fmt = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH.mm.ss");
     return "Save " + java.time.LocalDateTime.now().format(fmt);
   }
 
+  /**
+   * Saves the story under a name and closes the menu. A save with the same name is overwritten.
+   *
+   * @return the name actually used, or {@code null} if saving failed
+   */
   public String saveNew(String name) {
     if (name == null || name.isBlank()) return null;
     if (currentVnScene == null || currentVnScene.getState() == null) {
@@ -321,6 +362,11 @@ public class SaveMenuScene implements Scene {
     }
   }
 
+  /**
+   * Replaces the selected save without asking and closes the menu.
+   *
+   * @return the name of the save, or {@code null} if none is selected or saving failed
+   */
   public String saveOverwriteSelected() {
     String name = getSelectedName();
     if (name == null) return null;
@@ -340,6 +386,11 @@ public class SaveMenuScene implements Scene {
     }
   }
 
+  /**
+   * Deletes the selected save from disk without asking.
+   *
+   * @return whether it was deleted
+   */
   public boolean deleteSelected() {
     String name = getSelectedName();
     if (name == null) return false;
@@ -348,6 +399,11 @@ public class SaveMenuScene implements Scene {
     return ok;
   }
 
+  /**
+   * Renames the selected save.
+   *
+   * @return {@code false} if none is selected, the name is blank or taken, or the file can't be renamed
+   */
   public boolean renameSelected(String newName) {
     String old = getSelectedName();
     if (old == null || newName == null || newName.isBlank()) return false;
@@ -356,6 +412,7 @@ public class SaveMenuScene implements Scene {
     return ok;
   }
 
+  /** Returns the image of the story's current background as a preview for a new save, or {@code null}. */
   public String getCurrentBackgroundPreviewPath() {
     try {
       var state = currentVnScene.getState();
@@ -369,6 +426,10 @@ public class SaveMenuScene implements Scene {
     }
   }
 
+  /**
+   * Returns when the selected save was made, or {@code null} if none is selected or it can't be read. This
+   * reads the save from disk.
+   */
   public Long getSelectedTimestamp() {
     String name = getSelectedName();
     if (name == null) return null;
@@ -380,6 +441,7 @@ public class SaveMenuScene implements Scene {
     }
   }
 
+  /** Returns a line about the party in the current story, or {@code null} if there is none. */
   public String getCurrentRpgSummary() {
     try {
       Object rpg = currentVnScene.getState().getRpgState();

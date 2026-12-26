@@ -17,6 +17,7 @@ public record AudioSnapshot(
     int activeVoiceCount,
     String lastError
 ) {
+  /** Replaces {@code null} values with defaults, and negative or non-finite positions and counts with 0. */
   public AudioSnapshot {
     backendId = backendId == null || backendId.isBlank() ? "unknown" : backendId;
     bgmStatus = bgmStatus == null ? AudioPlaybackStatus.STOPPED : bgmStatus;
@@ -28,6 +29,7 @@ public record AudioSnapshot(
     activeVoiceCount = Math.max(0, activeVoiceCount);
   }
 
+  /** Returns the snapshot of a backend that doesn't report its state: stopped, at full volume. */
   public static AudioSnapshot unavailable() {
     return new AudioSnapshot(
         "unknown", AudioPlaybackStatus.STOPPED, "", false, 0, 0,

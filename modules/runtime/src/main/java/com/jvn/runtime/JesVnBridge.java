@@ -40,6 +40,10 @@ public class JesVnBridge {
     this.settings = settings;
   }
 
+  /**
+   * Lets a scene start stories with the calls {@code startVns}, {@code startVn} and {@code vns}, and connects
+   * its timelines to the game's audio. {@code null} is ignored.
+   */
   public void attach(JesScene2D jes) {
     if (jes == null) return;
     AudioFacade sceneAudio = currentAudio();

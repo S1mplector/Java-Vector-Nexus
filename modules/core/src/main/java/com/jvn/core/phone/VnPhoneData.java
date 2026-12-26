@@ -247,6 +247,7 @@ public final class VnPhoneData {
     this.outgoingBubbleImagePath = blankToNull(outgoingBubbleImagePath);
   }
 
+  /** Returns what the home screen shows, never {@code null}. */
   public HomeMode getHomeMode() {
     return homeMode == null ? HomeMode.THREADS : homeMode;
   }
@@ -319,20 +320,32 @@ public final class VnPhoneData {
     return callOrder;
   }
 
+  /** Returns a contact, or {@code null} if there is none with this id. Case doesn't matter. */
   public Contact getContact(String id) {
     return contacts.get(normalizeId(id));
   }
 
+  /**
+   * Returns a contact and creates it first if needed.
+   *
+   * @throws IllegalArgumentException if the id is blank
+   */
   public Contact getOrCreateContact(String id) {
     String normalized = normalizeId(id);
     if (normalized == null) throw new IllegalArgumentException("contact id cannot be blank");
     return contacts.computeIfAbsent(normalized, Contact::new);
   }
 
+  /** Returns a chat, or {@code null} if there is none with this id. Case doesn't matter. */
   public Chat getChat(String id) {
     return chats.get(normalizeId(id));
   }
 
+  /**
+   * Returns a chat and creates it first if needed. A new chat comes last.
+   *
+   * @throws IllegalArgumentException if the id is blank
+   */
   public Chat getOrCreateChat(String id) {
     String normalized = normalizeId(id);
     if (normalized == null) throw new IllegalArgumentException("chat id cannot be blank");
@@ -341,10 +354,16 @@ public final class VnPhoneData {
     return chat;
   }
 
+  /** Returns an app, or {@code null} if there is none with this id. Case doesn't matter. */
   public PhoneApp getApp(String id) {
     return apps.get(normalizeId(id));
   }
 
+  /**
+   * Returns an app and creates it first if needed. A new app comes last.
+   *
+   * @throws IllegalArgumentException if the id is blank
+   */
   public PhoneApp getOrCreateApp(String id) {
     String normalized = normalizeId(id);
     if (normalized == null) throw new IllegalArgumentException("app id cannot be blank");
@@ -353,10 +372,16 @@ public final class VnPhoneData {
     return app;
   }
 
+  /** Returns a call, or {@code null} if there is none with this id. Case doesn't matter. */
   public Call getCall(String id) {
     return calls.get(normalizeId(id));
   }
 
+  /**
+   * Returns a call and creates it first if needed. A new call comes last.
+   *
+   * @throws IllegalArgumentException if the id is blank
+   */
   public Call getOrCreateCall(String id) {
     String normalized = normalizeId(id);
     if (normalized == null) throw new IllegalArgumentException("call id cannot be blank");
@@ -401,30 +426,37 @@ public final class VnPhoneData {
     callOrder.clear();
   }
 
+  /** Sets the order of the chats by id. Chats that aren't named come after those that are. */
   public void setChatOrder(List<String> order) {
     replaceOrder(chatOrder, order);
   }
 
+  /** Sets the order of the apps by id. Apps that aren't named come after those that are. */
   public void setAppOrder(List<String> order) {
     replaceOrder(appOrder, order);
   }
 
+  /** Sets the order of the calls by id. Calls that aren't named come after those that are. */
   public void setCallOrder(List<String> order) {
     replaceOrder(callOrder, order);
   }
 
+  /** Returns a new list of all chats in display order. */
   public List<Chat> orderedChats() {
     return orderedValues(chats, chatOrder);
   }
 
+  /** Returns a new list of all apps in display order. */
   public List<PhoneApp> orderedApps() {
     return orderedValues(apps, appOrder);
   }
 
+  /** Returns a new list of all calls in display order. */
   public List<Call> orderedCalls() {
     return orderedValues(calls, callOrder);
   }
 
+  /** Puts a chat first in the display order. */
   public void moveChatToFront(String id) {
     String normalized = normalizeId(id);
     if (normalized == null) return;
@@ -433,10 +465,28 @@ public final class VnPhoneData {
     chatOrder.add(0, normalized);
   }
 
+  /**
+   * Adds a text message to a chat.
+   *
+   * @see #appendMessage(String, String, String, String, MessageType, String, String, String, List, boolean)
+   */
   public void appendMessage(String chatId, String senderId, String text, String timeText, boolean unread) {
     appendMessage(chatId, senderId, text, timeText, MessageType.TEXT, null, null, null, List.of(), unread);
   }
 
+  /**
+   * Adds a message to a chat, puts the chat first and sets whether it is unread. The chat and the sender are
+   * created if they don't exist.
+   *
+   * @param senderId contact who wrote the message; blank for none
+   * @param timeText time shown with the message; may be {@code null}
+   * @param type kind of message; {@code null} means text
+   * @param assetPath image or audio file for such messages
+   * @param caption text below an image
+   * @param durationText length shown for an audio message
+   * @param options answers offered by a menu message
+   * @throws IllegalArgumentException if the chat id is blank
+   */
   public void appendMessage(String chatId,
                             String senderId,
                             String text,
@@ -473,6 +523,7 @@ public final class VnPhoneData {
     moveChatToFront(chat.getId());
   }
 
+  /** Removes all messages of a chat and marks it as read. An unknown chat is ignored. */
   public void clearMessages(String chatId) {
     Chat chat = getChat(chatId);
     if (chat == null) return;
@@ -486,6 +537,7 @@ public final class VnPhoneData {
     chat.setUnread(unread);
   }
 
+  /** Returns the chat's title or, if it has none, the names of its participants. */
   public String defaultChatTitle(Chat chat) {
     if (chat == null) return "Conversation";
     if (chat.getTitle() != null && !chat.getTitle().isBlank()) return chat.getTitle();
@@ -508,14 +560,17 @@ public final class VnPhoneData {
     return String.join(", ", names);
   }
 
+  /** Adds a chat to the end of the display order unless it is already in it. */
   public void ensureChatOrder(String chatId) {
     ensureOrder(chatOrder, chatId);
   }
 
+  /** Adds an app to the end of the display order unless it is already in it. */
   public void ensureAppOrder(String appId) {
     ensureOrder(appOrder, appId);
   }
 
+  /** Adds a call to the end of the display order unless it is already in it. */
   public void ensureCallOrder(String callId) {
     ensureOrder(callOrder, callId);
   }
@@ -570,6 +625,7 @@ public final class VnPhoneData {
     return candidate;
   }
 
+  /** Trims an id and puts it in lower case. A blank id becomes {@code null}. */
   public static String normalizeId(String raw) {
     if (raw == null) return null;
     String value = raw.trim();
@@ -583,6 +639,7 @@ public final class VnPhoneData {
     return trimmed.isEmpty() ? null : trimmed;
   }
 
+  /** What the home screen shows: the list of chats or a grid of apps. */
   public enum HomeMode {
     THREADS("threads"),
     APPS("apps");
@@ -597,12 +654,14 @@ public final class VnPhoneData {
       return token;
     }
 
+    /** Reads a mode from a config file. Anything other than {@code apps} means {@link #THREADS}. */
     public static HomeMode fromToken(String token) {
       if (token == null || token.isBlank()) return THREADS;
       return "apps".equalsIgnoreCase(token.trim()) ? APPS : THREADS;
     }
   }
 
+  /** What tapping an app does. */
   public enum AppTargetType {
     NONE("none"),
     HOME("home"),
@@ -620,6 +679,10 @@ public final class VnPhoneData {
       return token;
     }
 
+    /**
+     * Reads a type from a config file, accepting aliases such as {@code thread}. Blank and unknown values
+     * mean {@link #NONE}.
+     */
     public static AppTargetType fromToken(String token) {
       if (token == null || token.isBlank()) return NONE;
       String normalized = token.trim().toLowerCase(Locale.ROOT);
@@ -633,6 +696,7 @@ public final class VnPhoneData {
     }
   }
 
+  /** The kind of a message. */
   public enum MessageType {
     TEXT("text"),
     IMAGE("image"),
@@ -651,10 +715,15 @@ public final class VnPhoneData {
       return token;
     }
 
+    /** Returns whether this is a line in the conversation that nobody wrote, such as a date. */
     public boolean isSystemType() {
       return this == DATE || this == LABEL;
     }
 
+    /**
+     * Reads a type from a config file, accepting aliases such as {@code photo}. Blank and unknown values mean
+     * {@link #TEXT}.
+     */
     public static MessageType fromToken(String token) {
       if (token == null || token.isBlank()) return TEXT;
       String normalized = token.trim().toLowerCase(Locale.ROOT);
@@ -669,6 +738,7 @@ public final class VnPhoneData {
     }
   }
 
+  /** A person on the phone. */
   public static final class Contact {
     private final String id;
     private String displayName;
@@ -676,6 +746,11 @@ public final class VnPhoneData {
     private String color;
     private boolean self;
 
+    /**
+     * Creates a contact with only an id, which is put in lower case.
+     *
+     * @throws IllegalArgumentException if the id is blank
+     */
     public Contact(String id) {
       String normalized = normalizeId(id);
       if (normalized == null) throw new IllegalArgumentException("contact id cannot be blank");
@@ -710,6 +785,7 @@ public final class VnPhoneData {
       this.color = blankToNull(color);
     }
 
+    /** Returns whether this is the player. The ids {@code mc}, {@code player} and {@code self} always are. */
     public boolean isSelf() {
       return self || "mc".equals(id) || "player".equals(id) || "self".equals(id);
     }
@@ -719,6 +795,7 @@ public final class VnPhoneData {
     }
   }
 
+  /** A conversation with its participants and messages. */
   public static final class Chat {
     private final String id;
     private String title;
@@ -729,6 +806,11 @@ public final class VnPhoneData {
     private String composerText;
     private String composerHint;
 
+    /**
+     * Creates an empty chat. The id is put in lower case.
+     *
+     * @throws IllegalArgumentException if the id is blank
+     */
     public Chat(String id) {
       String normalized = normalizeId(id);
       if (normalized == null) throw new IllegalArgumentException("chat id cannot be blank");
@@ -767,6 +849,7 @@ public final class VnPhoneData {
       }
     }
 
+    /** Adds a contact id unless it is blank or already there. This doesn't create the contact. */
     public void addParticipant(String participantId) {
       String normalized = normalizeId(participantId);
       if (normalized == null || participants.contains(normalized)) return;
@@ -801,16 +884,19 @@ public final class VnPhoneData {
       this.composerHint = blankToNull(composerHint);
     }
 
+    /** Returns the newest message, or {@code null} if there is none. */
     public Message getLastMessage() {
       return messages.isEmpty() ? null : messages.get(messages.size() - 1);
     }
 
+    /** Returns the text to show for this chat in the list of chats. */
     public String getLastPreview() {
       Message last = getLastMessage();
       return last == null ? "No messages yet" : last.getPreviewText();
     }
   }
 
+  /** An icon on the home screen. */
   public static final class PhoneApp {
     private final String id;
     private String title;
@@ -821,6 +907,11 @@ public final class VnPhoneData {
     private AppTargetType targetType = AppTargetType.NONE;
     private String targetValue;
 
+    /**
+     * Creates an app that does nothing when tapped. The id is put in lower case.
+     *
+     * @throws IllegalArgumentException if the id is blank
+     */
     public PhoneApp(String id) {
       String normalized = normalizeId(id);
       if (normalized == null) throw new IllegalArgumentException("app id cannot be blank");
@@ -892,6 +983,7 @@ public final class VnPhoneData {
     }
   }
 
+  /** A voice or video call. */
   public static final class Call {
     private final String id;
     private String title;
@@ -901,6 +993,11 @@ public final class VnPhoneData {
     private String participantId;
     private boolean video;
 
+    /**
+     * Creates a call. The id is put in lower case.
+     *
+     * @throws IllegalArgumentException if the id is blank
+     */
     public Call(String id) {
       String normalized = normalizeId(id);
       if (normalized == null) throw new IllegalArgumentException("call id cannot be blank");
@@ -960,6 +1057,7 @@ public final class VnPhoneData {
     }
   }
 
+  /** One message, unmodifiable. */
   public static final class Message {
     private final String id;
     private final String senderId;
@@ -975,6 +1073,10 @@ public final class VnPhoneData {
       this(id, senderId, text, timeText, MessageType.TEXT, null, null, null, List.of());
     }
 
+    /**
+     * Creates a message. Missing texts become {@code null} except for {@code text}, which becomes empty; a
+     * {@code null} type means text, and blank options are left out.
+     */
     public Message(String id,
                    String senderId,
                    String text,
@@ -1039,6 +1141,7 @@ public final class VnPhoneData {
       return options;
     }
 
+    /** Returns a short text for the list of chats. */
     public String getPreviewText() {
       return switch (type) {
         case IMAGE -> joinPreview("[Image]", TextValues.firstNonBlankOrEmpty(caption, text, assetPath));

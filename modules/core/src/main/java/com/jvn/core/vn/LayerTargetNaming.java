@@ -15,6 +15,11 @@ public final class LayerTargetNaming {
     private LayerTargetNaming() {
     }
 
+    /**
+     * Converts a name to one that can be used as a timeline target. Everything but letters, digits and
+     * hyphens becomes a single underscore, and none is left at the start or end. {@code null} gives an empty
+     * text.
+     */
     public static String selectorSafeName(String raw) {
         String value = raw == null ? "" : raw.trim();
         StringBuilder out = new StringBuilder(value.length());
@@ -34,6 +39,13 @@ public final class LayerTargetNaming {
         return out.toString();
     }
 
+    /**
+     * Returns the names by which a timeline can address a layer of an expression, the more specific one
+     * first.
+     *
+     * @param expression expression, or blank for {@code neutral}
+     * @return the names; empty if a part is missing
+     */
     public static List<String> layerTargetNames(String characterId, String expression, String layerId) {
         String safeCharacter = selectorSafeName(characterId);
         String safeExpression = selectorSafeName(expression == null || expression.isBlank() ? "neutral" : expression);
@@ -45,6 +57,12 @@ public final class LayerTargetNaming {
         return List.copyOf(names);
     }
 
+    /**
+     * Returns the names by which a timeline can address a layer group, the general one first.
+     *
+     * @param expression expression, or blank for {@code neutral}
+     * @return the names; empty if a part is missing
+     */
     public static List<String> groupTargetNames(String characterId, String expression, String groupId) {
         String safeCharacter = selectorSafeName(characterId);
         String safeExpression = selectorSafeName(expression == null || expression.isBlank() ? "neutral" : expression);
@@ -56,6 +74,13 @@ public final class LayerTargetNaming {
         return List.copyOf(names);
     }
 
+    /**
+     * Returns the names by which a timeline can address a layer in any of the character's expressions.
+     *
+     * @param character the character with its expressions; may be {@code null}
+     * @param expression expression now shown, or blank for {@code neutral}
+     * @return the names; empty if the character id or layer id is missing
+     */
     public static List<String> declaredLayerTargetNames(
         VnCharacter character,
         String characterId,

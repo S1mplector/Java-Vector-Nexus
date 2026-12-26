@@ -28,12 +28,20 @@ public final class StoryMapPaths {
   private StoryMapPaths() {
   }
 
+  /**
+   * Returns the story map path set in the manifest, also under its older key, or {@code null} if there is
+   * none.
+   */
   public static String configuredPath(Properties manifest) {
     String storyMap = property(manifest, MANIFEST_KEY);
     if (storyMap != null) return storyMap;
     return property(manifest, LEGACY_MANIFEST_KEY);
   }
 
+  /**
+   * Returns the paths where a story map may be, best first: the configured one, the default one and those of
+   * older projects.
+   */
   public static List<String> candidatePaths(Properties manifest) {
     LinkedHashSet<String> paths = new LinkedHashSet<>();
     add(paths, configuredPath(manifest));
@@ -44,6 +52,10 @@ public final class StoryMapPaths {
     return new ArrayList<>(paths);
   }
 
+  /**
+   * Returns the project's story map file. If none exists, returns where it should be created. {@code null}
+   * without a project folder.
+   */
   public static File resolveExistingOrDefault(File projectRoot, Properties manifest) {
     if (projectRoot == null) return null;
     for (String candidate : candidatePaths(manifest)) {
@@ -54,6 +66,7 @@ public final class StoryMapPaths {
     return new File(projectRoot, configured == null ? DEFAULT_PATH : configured);
   }
 
+  /** Like {@link #resolveExistingOrDefault}, with the manifest read from the project folder. */
   public static File resolveForProjectRoot(File projectRoot) {
     return resolveExistingOrDefault(projectRoot, loadManifest(projectRoot));
   }

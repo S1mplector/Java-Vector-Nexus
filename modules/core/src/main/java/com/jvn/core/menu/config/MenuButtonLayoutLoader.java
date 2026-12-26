@@ -17,7 +17,7 @@ import java.util.Set;
  * Parses and serializes {@link MenuButtonLayoutSpec} from/to a properties
  * representation.
  *
- * <h3>Property format</h3>
+ * <h2>Property format</h2>
  * <pre>
  * menuId=main
  * resolution=1920x1080
@@ -51,6 +51,12 @@ public final class MenuButtonLayoutLoader {
 
   // ── Parsing ──────────────────────────────────────────────────
 
+  /**
+   * A parsed layout with the problems found in it.
+   *
+   * @param spec the layout; an empty default if it was {@code null}
+   * @param diagnostics messages for authors; empty if there were no problems
+   */
   public record ParseResult(MenuButtonLayoutSpec spec, List<String> diagnostics) {
     public ParseResult {
       spec = spec == null ? MenuButtonLayoutSpec.empty("default", "default", null) : spec;

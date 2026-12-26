@@ -16,6 +16,12 @@ public final class VnVariableInterpolator {
   private VnVariableInterpolator() {
   }
 
+  /**
+   * Replaces the placeholders in a text. Placeholders in inserted values stay as they are. {@code null} gives
+   * an empty text.
+   *
+   * @param variables values by name; {@code null} means none
+   */
   public static String interpolate(String template, Map<String, ?> variables) {
     if (template == null) return "";
     if (template.isEmpty()) return template;

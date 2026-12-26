@@ -36,6 +36,7 @@ public class VnConfig {
 
   public int getImageCacheMaxEntries() { return imageCacheMaxEntries; }
 
+  /** Sets how many images may be cached. Values below 1 become 1. */
   public void setImageCacheMaxEntries(int imageCacheMaxEntries) {
     this.imageCacheMaxEntries = Math.max(1, imageCacheMaxEntries);
   }

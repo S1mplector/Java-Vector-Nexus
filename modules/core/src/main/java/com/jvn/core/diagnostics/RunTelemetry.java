@@ -23,9 +23,19 @@ public record RunTelemetry(String scene, double fps, double renderMs, long heapB
   public static final String INVENTORY_REPORT = "cache-inventory.txt";
   public static final String INVENTORY_READY = "[JVN-INSPECT] Cache inventory ready";
 
+  /**
+   * The state of one cache.
+   *
+   * @param bytes memory used
+   * @param hits lookups that were found
+   * @param misses lookups that were not found
+   * @param recentResident the entry used last
+   * @param lastMiss the last key that was not found
+   */
   public record Cache(String name, int entries, long bytes, long hits, long misses,
                       String recentResident, String lastMiss) {}
 
+  /** Writes the sample as one line of text. {@link #decode} reads it back. */
   public String encode() {
     var fields = new ArrayList<>(List.of(text(scene), Double.toString(fps), Double.toString(renderMs),
         Long.toString(heapBytes), Integer.toString(width), Integer.toString(height),
@@ -41,10 +51,16 @@ public record RunTelemetry(String scene, double fps, double renderMs, long heapB
     return (extended ? V2 : PREFIX) + String.join("\t", fields);
   }
 
+  /** Returns whether a line of process output is a sample of any supported version. */
   public static boolean isSample(String line) {
     return line.startsWith(PREFIX) || line.startsWith(V2);
   }
 
+  /**
+   * Reads a line written by {@link #encode}. Values missing from the older version become -1.
+   *
+   * @throws IllegalArgumentException if the line isn't a complete sample or is too long
+   */
   public static RunTelemetry decode(String line) {
     if (!isSample(line) || line.length() > 65536) throw new IllegalArgumentException("Invalid sample");
     boolean extended = line.startsWith(V2);

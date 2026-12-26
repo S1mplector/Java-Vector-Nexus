@@ -11,6 +11,7 @@ import com.jvn.core.input.ActionMap;
 import java.util.ArrayList;
 import java.util.List;
 
+/** A demonstration scene with physics bodies and a camera. */
 public class Example2DScene extends Scene2DBase {
   private static class GridEntity extends Entity2D {
     final double spacing;

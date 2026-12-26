@@ -28,6 +28,10 @@ import com.jvn.core.vn.VnScene;
 import com.jvn.core.vn.VnSettings;
 import com.jvn.core.vn.save.VnSaveManager;
 
+/**
+ * A menu made of configured items: the title screen or any of its submenus. The title screen starts without a
+ * selection; submenus select their first enabled item.
+ */
 public class MainMenuScene implements Scene {
   private static final Logger LOG = LoggerFactory.getLogger(MainMenuScene.class);
   private static final int NO_SELECTION = -1;
@@ -58,6 +62,16 @@ public class MainMenuScene implements Scene {
     this(engine, settingsModel, saveManager, defaultScriptName, audio, menuId, null);
   }
 
+  /**
+   * Creates a menu.
+   *
+   * @param settingsModel the player's settings; {@code null} means defaults
+   * @param saveManager where saves are; {@code null} means the default folder
+   * @param defaultScriptName script that a new game starts with; a default is found if it is blank
+   * @param audio may be {@code null}
+   * @param menuId the menu to show; blank means the profile's default menu
+   * @param profile the game's menus; {@code null} loads them from the assets
+   */
   public MainMenuScene(Engine engine, VnSettings settingsModel, VnSaveManager saveManager, String defaultScriptName, AudioFacade audio, String menuId, MenuProfile profile) {
     this.engine = engine;
     this.settingsModel = settingsModel == null ? new VnSettings() : settingsModel;
@@ -103,11 +117,13 @@ public class MainMenuScene implements Scene {
   public int getItemCount() { return menuScreen.items().size(); }
   public int getSelected() { return selected; }
 
+  /** Returns whether an item can be selected; {@code false} for an invalid index. */
   public boolean isItemEnabled(int idx) {
     MenuItemSpec item = getItem(idx);
     return item != null && item.enabled();
   }
 
+  /** Returns an item, or {@code null} for an invalid index. */
   public MenuItemSpec getItem(int idx) {
     if (idx < 0 || idx >= getItemCount()) return null;
     return menuScreen.items().get(idx);
@@ -123,18 +139,22 @@ public class MainMenuScene implements Scene {
     return menuProfile.style(styleId);
   }
 
+  /** Returns the title in the player's language, or {@code null} if there is none. */
   public String getDisplayTitle() {
     return resolveDisplayText(menuScreen.titleText());
   }
 
+  /** Returns the subtitle in the player's language, or {@code null} if there is none. */
   public String getDisplaySubtitle() {
     return resolveDisplayText(menuScreen.subtitleText());
   }
 
+  /** Returns the key hints in the player's language, or {@code null} if there are none. */
   public String getDisplayHints() {
     return resolveDisplayText(menuScreen.hintsText());
   }
 
+  /** Returns the labels of all items in the player's language. */
   public String[] getDisplayItems() {
     List<MenuItemSpec> items = menuScreen.items();
     String[] labels = new String[items.size()];
@@ -144,6 +164,7 @@ public class MainMenuScene implements Scene {
     return labels;
   }
 
+  /** Moves the selection by a number of enabled items, skipping disabled ones. */
   public void moveSelection(int delta) {
     int count = getItemCount();
     if (count <= 0 || delta == 0) return;
@@ -160,6 +181,10 @@ public class MainMenuScene implements Scene {
     selected = next;
   }
 
+  /**
+   * Selects an item or, if it is disabled, another enabled one. A negative index clears the selection on the
+   * title screen and selects the first item elsewhere.
+   */
   public void setSelected(int idx) {
     int count = getItemCount();
     if (count <= 0) {
@@ -181,6 +206,10 @@ public class MainMenuScene implements Scene {
     selected = firstSelectableIndex(clamped);
   }
 
+  /**
+   * Runs the selected item's action, giving the game's own menu action handler the first chance for custom
+   * ones. Does nothing without an enabled selection.
+   */
   public void activateSelected() {
     MenuItemSpec item = getItem(selected);
     if (item == null || !item.enabled()) return;

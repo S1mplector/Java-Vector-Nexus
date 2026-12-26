@@ -56,8 +56,26 @@ public final class PluginHost implements AutoCloseable {
     pluginDirectories = List.copyOf(builder.pluginDirectories);
   }
 
+  /**
+   * Starts configuring a host. It scans {@code ~/.jvn/plugins} in addition to the directories added to the
+   * builder.
+   *
+   * @param environment the application the plugins will run in
+   * @throws IllegalArgumentException if {@code environment} is {@code null}
+   */
   public static Builder builder(PluginEnvironment environment) { return new Builder(environment); }
 
+  /**
+   * Finds plugins in the plugin directories and those offered by {@link BundledPluginProvider} services.
+   * Directories come first, each in file name order. When two plugins have the same id, the first one found
+   * is kept.
+   *
+   * <p>Entrypoints of valid jars are constructed here, but not initialized or started. A plugin that can't be
+   * used becomes an entry in {@link #diagnostics()} instead of an exception. Setting the system property
+   * {@code jvn.plugins.disabled} to {@code true} makes this method find nothing.
+   *
+   * @throws IllegalStateException if the host was already started or closed
+   */
   public synchronized void discover() {
     ensureNotStarted();
     if (Boolean.getBoolean("jvn.plugins.disabled")) {
@@ -81,6 +99,17 @@ public final class PluginHost implements AutoCloseable {
     addCandidate(new Candidate(provider.descriptor(), provider.create(), null, null));
   }
 
+  /**
+   * Initializes all found plugins and then starts them, each after the plugins it depends on. Runtime
+   * listeners are then told that the runtime started and, if there is a project directory, that the project
+   * was opened.
+   *
+   * <p>A plugin with a missing, incompatible or cyclic dependency is not initialized. One that throws is
+   * stopped, loses its registrations and is marked {@link PluginState#FAILED}; plugins that need it don't
+   * start either. The rest continue, and the problems are in {@link #diagnostics()}.
+   *
+   * @throws IllegalStateException if the host was already started or closed
+   */
   public synchronized void start() {
     ensureNotStarted();
     started = true;
@@ -109,14 +138,21 @@ public final class PluginHost implements AutoCloseable {
     if (projectDirectory != null) dispatch(listener -> listener.onProjectOpened(event), "project-open-listener");
   }
 
+  /** Calls {@link #discover()} and then {@link #start()}. */
   public synchronized void discoverAndStart() {
     discover();
     start();
   }
 
+  /** Returns a live, read-only view of everything the plugins have registered. */
   public PluginRegistries registries() { return registries.view(); }
+  /** Returns a snapshot of everything recorded so far, oldest first. */
   public synchronized List<PluginDiagnostic> diagnostics() { return List.copyOf(diagnostics); }
 
+  /**
+   * Returns a snapshot of all accepted plugins in the order they were found. A plugin rejected during
+   * discovery appears only in {@link #diagnostics()}.
+   */
   public synchronized List<LoadedPlugin> plugins() {
     List<LoadedPlugin> result = new ArrayList<>();
     for (Candidate candidate : candidates.values()) {
@@ -318,6 +354,10 @@ public final class PluginHost implements AutoCloseable {
   }
   @FunctionalInterface private interface ListenerCall { void invoke(RuntimeListener listener) throws Exception; }
 
+  /**
+   * Collects the settings of a {@link PluginHost}. Methods other than {@link #projectDirectory(Path)} ignore
+   * {@code null}.
+   */
   public static final class Builder {
     private final PluginEnvironment environment;
     private String jvnVersion = System.getProperty("jvn.version", "dev");
@@ -330,14 +370,34 @@ public final class PluginHost implements AutoCloseable {
       this.environment = environment;
       pluginDirectories.add(Path.of(System.getProperty("user.home"), ".jvn", "plugins"));
     }
+    /**
+     * Sets the engine version reported to plugins. The default is the {@code jvn.version} system property, or
+     * {@code dev}. Blank values are ignored.
+     */
     public Builder jvnVersion(String value) { if (value != null && !value.isBlank()) jvnVersion = value; return this; }
+    /**
+     * Sets the open project and adds its {@code plugins} folder to the directories to scan. Passing {@code
+     * null} clears the project, but keeps a folder that was already added.
+     */
     public Builder projectDirectory(Path value) {
       projectDirectory = value == null ? null : value.toAbsolutePath().normalize();
       if (projectDirectory != null) pluginDirectories.add(projectDirectory.resolve("plugins"));
       return this;
     }
+    /**
+     * Sets the folder in which each plugin gets a data folder named after its id. The default is {@code
+     * ~/.jvn/plugin-data}.
+     */
     public Builder userDataDirectory(Path value) { if (value != null) userDataDirectory = value; return this; }
+    /**
+     * Adds a directory to scan for plugin jars, after those added before it. Subdirectories are not scanned,
+     * and a directory that doesn't exist is skipped.
+     */
     public Builder pluginDirectory(Path value) { if (value != null) pluginDirectories.add(value); return this; }
+    /**
+     * Creates a host with the current settings. It does nothing until {@link PluginHost#discover()} or {@link
+     * PluginHost#start()} is called.
+     */
     public PluginHost build() { return new PluginHost(this); }
   }
 }

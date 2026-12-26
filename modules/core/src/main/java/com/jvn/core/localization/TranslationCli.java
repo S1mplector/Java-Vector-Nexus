@@ -14,6 +14,12 @@ public final class TranslationCli {
   private TranslationCli() {
   }
 
+  /**
+   * Runs {@code extract} or {@code update}, which do the same. Options are {@code project}, {@code locale},
+   * {@code source-locale}, {@code output}, {@code empty-missing} and {@code dry-run}.
+   *
+   * @throws IllegalArgumentException if the command isn't known
+   */
   public static void main(String[] args) throws Exception {
     Map<String, String> options = parseOptions(args);
     String command = options.getOrDefault("_command", "extract");

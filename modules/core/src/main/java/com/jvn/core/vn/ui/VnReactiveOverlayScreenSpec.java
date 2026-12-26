@@ -47,14 +47,17 @@ public final class VnReactiveOverlayScreenSpec extends VnOverlayScreenSpec {
     return definition == null ? new VnFacetSpec("root", List.of()) : definition.facet();
   }
 
+  /** Returns whether an element's condition is met now. One without a condition is visible. */
   public boolean isFacetNodeVisible(VnFacetSpec.Node node) {
     return node != null && evalBool(node.visibleIf(), true);
   }
 
+  /** Returns a text with its variables replaced by their current values. */
   public String resolveFacetText(String raw) {
     return resolveText(raw);
   }
 
+  /** Returns the current number that a text stands for, or the fallback if it isn't a number. */
   public double resolveFacetNumber(String raw, double fallback) {
     String value = resolveText(raw);
     if (value == null || value.isBlank()) return fallback;
@@ -65,6 +68,7 @@ public final class VnReactiveOverlayScreenSpec extends VnOverlayScreenSpec {
     }
   }
 
+  /** Returns whether the screen's condition is met now. */
   public boolean isVisibleNow() {
     return definition == null || evalBool(definition.visibleIf(), true);
   }

@@ -56,6 +56,10 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
+/**
+ * Draws the menus onto a canvas and finds the item under the mouse. The latter must be given the same size as
+ * the drawing. Call {@link #dispose()} when it is no longer needed.
+ */
 public class MenuRenderer {
   private RenderedBoundsListener boundsListener;
 
@@ -91,6 +95,7 @@ public class MenuRenderer {
   private File projectRoot;
   private double activeUiFontScale = 1.0;
 
+  /** The controls of the load menu besides its items. */
   public enum LoadControlType {
     NONE,
     CYCLE_LEFT,
@@ -100,13 +105,23 @@ public class MenuRenderer {
     SET_PAGE
   }
 
+  /**
+   * The load menu control at a point.
+   *
+   * @param type the control
+   * @param saveIndex index of the save slot, or -1 if the control doesn't belong to one
+   * @param pageProgress01 position on the page bar, 0 through 1; only for {@code SET_PAGE}
+   */
   public record LoadControlHit(LoadControlType type, int saveIndex, double pageProgress01) {
+    /** Returns the result for a point without a control. */
     public static LoadControlHit none() { return new LoadControlHit(LoadControlType.NONE, -1, 0.0); }
+    /** Returns whether there is a control at the point. */
     public boolean handled() { return type != null && type != LoadControlType.NONE; }
   }
 
   public MenuRenderer(GraphicsContext gc) { this.gc = gc; this.theme = MenuTheme.defaults(); }
   public MenuRenderer(GraphicsContext gc, MenuTheme theme) { this.gc = gc; this.theme = (theme == null ? MenuTheme.defaults() : theme); }
+  /** Changes the theme. {@code null} means the default one. */
   public void setTheme(MenuTheme t) {
     this.theme = (t == null ? MenuTheme.defaults() : t);
     resetTutorialMenuTransition();
@@ -115,12 +130,14 @@ public class MenuRenderer {
     dock.clear();
   }
   public MenuTheme getTheme() { return theme; }
+  /** Sets the folder from which images and fonts are loaded, or {@code null} for the game's assets. */
   public void setProjectRoot(File root) {
     if (!java.util.Objects.equals(projectRoot, root)) clearImageCache();
     this.projectRoot = root;
     textMetrics.clear();
     dock.clear();
   }
+  /** Sets the factor for text sizes, limited to 0.75 through 2. A value that isn't finite means 1. */
   public void setUiFontScale(double scale) {
     if (!Double.isFinite(scale)) scale = 1.0;
     double nextScale = Math.clamp(scale, 0.75, 2.0);
@@ -130,10 +147,17 @@ public class MenuRenderer {
     dock.clear();
   }
 
+  /** Draws a main menu or one of its submenus. */
   public void renderMainMenu(MainMenuScene scene, double w, double h) {
     renderMainMenu(scene, w, h, null);
   }
 
+  /**
+   * Draws a main menu or one of its submenus. Must be called on the JavaFX thread.
+   *
+   * @param drawTitleBackgroundLayer draws something between the title's background and its items, if menu
+   *     animations are on; may be {@code null}
+   */
   public void renderMainMenu(MainMenuScene scene, double w, double h, Runnable drawTitleBackgroundLayer) {
     RenderThreadGuard.requireFxThread("MenuRenderer.renderMainMenu");
     MenuStyleSpec screenStyle = scene != null ? scene.getDefaultMenuStyle() : null;
@@ -216,6 +240,7 @@ public class MenuRenderer {
     drawHints(hints, w, h, bottomMargin, screenStyle, layout);
   }
 
+  /** Draws the pause menu. */
   public void renderPauseMenu(PauseMenuScene scene, double w, double h) {
     drawPauseMenu(scene, w, h, false);
   }
@@ -252,6 +277,7 @@ public class MenuRenderer {
     drawHints(hints, w, h, bottomMargin, screenStyle, layout);
   }
 
+  /** Draws the save menu. */
   public void renderSaveMenu(SaveMenuScene scene, double w, double h) {
     drawSaveMenu(scene, w, h, false);
   }
@@ -310,6 +336,7 @@ public class MenuRenderer {
     drawHints(hints, w, h, layout != null ? layout.hintsBottomMargin() : 20.0, screenStyle, layout);
   }
 
+  /** Draws the load menu. */
   public void renderLoadMenu(LoadMenuScene scene, double w, double h) {
     drawLoadMenu(scene, w, h, false);
   }
@@ -434,6 +461,7 @@ public class MenuRenderer {
     drawHints(hints, w, h, layout != null ? layout.hintsBottomMargin() : 20.0, screenStyle, layout);
   }
 
+  /** Draws the dialogue history. */
   public void renderHistoryMenu(HistoryMenuScene scene, double w, double h) {
     MenuLayoutSpec layout = scene != null ? scene.getMenuLayout() : null;
     MenuStyleSpec screenStyle = scene != null ? scene.getDefaultMenuStyle() : null;
@@ -534,6 +562,7 @@ public class MenuRenderer {
     drawHints(hints, w, h, layout != null ? layout.hintsBottomMargin() : 18.0, screenStyle, layout);
   }
 
+  /** Draws the settings with the text size they are set to. */
   public void renderSettings(SettingsScene scene, double w, double h) {
     if (scene != null) setUiFontScale(scene.getUiFontScale());
     drawSettings(scene, w, h, false);
@@ -586,20 +615,32 @@ public class MenuRenderer {
     drawHints(hints, w, h, layout != null ? layout.hintsBottomMargin() : 20.0, screenStyle, layout);
   }
 
+  /**
+   * Returns whether a scene is drawn with {@link #renderTutorialMenu}, which only the tutorial's theme uses.
+   */
   public boolean usesTutorialMenu(Scene scene) {
     return theme.isTutorialDock() && theme.usesAeroGlass()
         && (scene instanceof MainMenuScene main && isTitleMenu(main)
             || scene instanceof PauseMenuScene || isTutorialPanel(scene));
   }
 
+  /** Returns whether the menu reacts to the mouse now. It doesn't during some transitions. */
   public boolean acceptsTutorialMenuPointer(Scene scene) {
     return !usesTutorialMenu(scene) || tutorialTransition.acceptsPointer(scene);
   }
 
+  /** Ends the current transition between the tutorial's menus. */
   public void resetTutorialMenuTransition() {
     tutorialTransition.reset();
   }
 
+  /**
+   * Draws a menu of the tutorial, with transitions between menus. Must be called on the JavaFX thread.
+   *
+   * @param now current time, for the animations
+   * @param drawGameplay draws the story below the menu, if there is one
+   * @param drawSpectrum draws the music display of the title screen
+   */
   public void renderTutorialMenu(Scene scene, double w, double h, long now,
       Consumer<VnScene> drawGameplay, Consumer<MainMenuScene> drawSpectrum) {
     RenderThreadGuard.requireFxThread("MenuRenderer.renderTutorialMenu");
@@ -972,12 +1013,14 @@ public class MenuRenderer {
     return out;
   }
 
+  /** Drops all loaded images, so that changed files are read again. */
   public void clearImageCache() {
     failedSvgIcons.clear();
     imageCache.clear();
     dock.clear();
   }
 
+  /** Drops all text measurements, which is necessary after fonts have changed. */
   public void clearTextMeasureCache() {
     textMetrics.clear();
     dock.clear();
@@ -985,6 +1028,7 @@ public class MenuRenderer {
 
   private boolean disposed = false;
 
+  /** Releases all images. The renderer can't be used afterwards. Further calls do nothing. */
   public void dispose() {
     if (disposed) return;
     disposed = true;
@@ -1238,6 +1282,7 @@ public class MenuRenderer {
     return ellipsis;
   }
 
+  /** Returns the item at a point of a list with the default layout, or -1 if there is none. */
   public int getHoverIndexForList(int count, double w, double h, double mouseX, double mouseY) {
     if (count <= 0) return -1;
     return hoverIndex(count, null, null, 0, w, h, mouseX, mouseY);
@@ -1247,6 +1292,7 @@ public class MenuRenderer {
     return scene != null && theme.isDockPresentation() && isTitleMenu(scene);
   }
 
+  /** Returns whether the menu itself offers the settings, so that no extra button is needed. */
   public boolean hasTutorialDockSettings(MainMenuScene scene) {
     if (!theme.isTutorialDock() || !usesDock(scene)) return false;
     for (int i = 0; i < scene.getItemCount(); i++) {
@@ -1255,10 +1301,15 @@ public class MenuRenderer {
     return false;
   }
 
+  /**
+   * Returns whether this is the title screen and not one of its submenus. {@code null} counts as the title
+   * screen.
+   */
   public boolean isTitleMenu(MainMenuScene scene) {
     return scene == null || scene.getMenuId().equals(scene.getMenuProfile().defaultScreenId());
   }
 
+  /** Returns the menu item at a point, or -1 if there is none. */
   public int getHoverIndexForMainMenu(MainMenuScene scene, double w, double h, double mouseX, double mouseY) {
     if (usesDock(scene)) return dock.hover(scene, theme, this::loadMenuIcon, w, h, mouseX, mouseY);
     if (scene == null) return -1;
@@ -1267,6 +1318,7 @@ public class MenuRenderer {
     return hoverIndex(scene.getItemCount(), mainLayout(scene), specs, 0, w, h, mouseX, mouseY);
   }
 
+  /** Returns the menu item at a point, or -1 if there is none. */
   public int getHoverIndexForPauseMenu(PauseMenuScene scene, double w, double h, double mouseX, double mouseY) {
     if (scene == null) return -1;
     MenuItemSpec[] specs = new MenuItemSpec[scene.getItemCount()];
@@ -1274,6 +1326,7 @@ public class MenuRenderer {
     return hoverIndex(scene.getItemCount(), scene.getMenuLayout(), specs, 0, w, h, mouseX, mouseY);
   }
 
+  /** Returns the index of the save slot at a point in the whole list, or -1 if there is none. */
   public int getHoverIndexForLoadMenu(LoadMenuScene scene, double w, double h, double mouseX, double mouseY) {
     if (scene == null) return -1;
     int total = scene.getItemCount();
@@ -1290,6 +1343,7 @@ public class MenuRenderer {
     return local < 0 ? -1 : (startIndex + local);
   }
 
+  /** Returns which control of the load menu is at a point. Never returns {@code null}. */
   public LoadControlHit getLoadControlHit(LoadMenuScene scene, double w, double h, double mouseX, double mouseY) {
     if (scene == null) return LoadControlHit.none();
     MenuItemSpec template = resolveLoadTemplateItem(scene, null);
@@ -1337,6 +1391,7 @@ public class MenuRenderer {
     return LoadControlHit.none();
   }
 
+  /** Returns the menu item at a point, or -1 if there is none. */
   public int getHoverIndexForSaveMenu(SaveMenuScene scene, double w, double h, double mouseX, double mouseY) {
     if (scene == null) return -1;
     MenuItemSpec[] specs = new MenuItemSpec[scene.getItemCount()];
@@ -1345,6 +1400,7 @@ public class MenuRenderer {
     return hoverIndex(scene.getItemCount(), scene.getMenuLayout(), specs, 0, listAreaWidth, h, mouseX, mouseY);
   }
 
+  /** Returns the setting at a point, or -1 if there is none. */
   public int getHoverIndexForSettings(SettingsScene scene, double w, double h, double mouseX, double mouseY) {
     if (scene == null) return -1;
     MenuItemSpec[] specs = new MenuItemSpec[scene.itemCount()];
@@ -2312,6 +2368,14 @@ public class MenuRenderer {
     return new double[]{sliderX, sliderY, sliderW};
   }
 
+  /**
+   * Returns the value that a slider gets when it is dragged to a point, 0 through 1.
+   *
+   * @param itemIndex index of the setting
+   * @param canvasW width with which the menu was drawn
+   * @param canvasH height with which the menu was drawn
+   * @param mouseX horizontal position of the mouse
+   */
   public double computeSettingsSliderValue01(SettingsScene scene, int itemIndex, double canvasW, double canvasH, double mouseX) {
     if (scene == null || itemIndex < 0) return 0;
     int count = scene.itemCount();
@@ -2329,6 +2393,13 @@ public class MenuRenderer {
     return v;
   }
 
+  /**
+   * Returns whether the reset button of a slider is at a point.
+   *
+   * @param itemIndex index of the setting
+   * @param canvasW width with which the menu was drawn
+   * @param canvasH height with which the menu was drawn
+   */
   public boolean isSettingsSliderResetHit(
       SettingsScene scene,
       int itemIndex,
@@ -2709,6 +2780,7 @@ public class MenuRenderer {
 
   // --- Gallery rendering ---
 
+  /** Draws the image gallery. */
   public void renderGallery(GalleryScene scene, double w, double h) {
     gc.setFill(Color.rgb(20, 20, 30));
     gc.fillRect(0, 0, w, h);
@@ -2812,6 +2884,7 @@ public class MenuRenderer {
 
   // --- Music Room rendering ---
 
+  /** Draws the music room. */
   public void renderMusicRoom(MusicRoomScene scene, double w, double h) {
     gc.setFill(Color.rgb(18, 18, 28));
     gc.fillRect(0, 0, w, h);

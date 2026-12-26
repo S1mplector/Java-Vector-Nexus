@@ -150,6 +150,7 @@ public class BoundedImageCache<V> {
     return misses.get();
   }
 
+  /** Returns a copy of the cached keys, least recently used first. This doesn't count as using them. */
   public synchronized java.util.List<String> residentKeys() {
     return new java.util.ArrayList<>(map.keySet());
   }

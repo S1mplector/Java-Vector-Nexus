@@ -18,6 +18,13 @@ public final class VnPhoneStateStore {
   private VnPhoneStateStore() {
   }
 
+  /**
+   * Returns the phone data stored in a story's variables or, if there is none or it can't be read, the seed
+   * data.
+   *
+   * @param state the story, or {@code null} to use the seed
+   * @param seedSupplier provides the initial data; {@code null} means empty data
+   */
   public static VnPhoneData load(VnState state, Supplier<VnPhoneData> seedSupplier) {
     if (state == null) {
       return seedSupplier == null ? new VnPhoneData() : safeSeed(seedSupplier);
@@ -33,6 +40,7 @@ public final class VnPhoneStateStore {
     return seedSupplier == null ? new VnPhoneData() : safeSeed(seedSupplier);
   }
 
+  /** Stores phone data in the story's variables. Does nothing if either argument is {@code null}. */
   public static void save(VnState state, VnPhoneData data) {
     if (state == null || data == null) return;
     state.setVariable(VAR_PHONE_PROPERTIES, VnPhonePropertiesCodec.toPropertiesString(data));

@@ -132,6 +132,7 @@ public class VnState {
   }
 
   public VnScenario getScenario() { return scenario; }
+  /** Sets the scenario and goes to its first node. The rest of the state is kept. */
   public void setScenario(VnScenario scenario) {
     this.scenario = scenario;
     this.currentNodeIndex = 0;
@@ -142,12 +143,16 @@ public class VnState {
   public void setSourceScriptName(String sourceScriptName) { this.sourceScriptName = sourceScriptName; }
 
   public int getCurrentNodeIndex() { return currentNodeIndex; }
+  /** Goes to a node without running it. The line shown before isn't kept. */
   public void setCurrentNodeIndex(int index) {
     this.currentNodeIndex = index;
     // Indexed navigation starts a new presentation position and must not
     // inherit dialogue from the point that was navigated away from.
     this.retainedDialogue = null;
   }
+  /**
+   * Goes to the next node without running it. A line stays visible until the next line, a choice or the end.
+   */
   public void advance() {
     VnNode current = getCurrentNode();
     if (current != null && current.getType() == VnNodeType.DIALOGUE) {
@@ -160,6 +165,7 @@ public class VnState {
     }
   }
 
+  /** Returns the current node, or {@code null} past the end or without a scenario. */
   public VnNode getCurrentNode() {
     return scenario != null ? scenario.getNode(currentNodeIndex) : null;
   }
@@ -195,6 +201,7 @@ public class VnState {
   }
 
   public String getCurrentBackgroundId() { return currentBackgroundId; }
+  /** Changes the background and remembers the previous one. */
   public void setCurrentBackgroundId(String id) {
     this.previousBackgroundId = this.currentBackgroundId;
     this.currentBackgroundId = id;
@@ -241,29 +248,51 @@ public class VnState {
     return Collections.unmodifiableMap(detachedCharacters);
   }
 
+  /**
+   * Returns a character that has lost its position on stage to another one but is still shown where a
+   * timeline moved it, or {@code null} if this isn't the case.
+   */
   public DetachedCharacterSlot getDetachedCharacter(String characterId) {
     String key = stateKey(characterId, null);
     return key.isEmpty() ? null : detachedCharacters.get(key);
   }
 
+  /** Like {@link #getDetachedCharacter(String)}, for a named display slot. */
   public DetachedCharacterSlot getDetachedCharacter(String characterId, String displaySlot) {
     String key = stateKey(characterId, displaySlot);
     return key.isEmpty() ? null : detachedCharacters.get(key);
   }
 
+  /** Like {@link #getDetachedCharacter(String)}, for a named display slot with any character. */
   public DetachedCharacterSlot getDetachedDisplaySlot(String displaySlot) {
     String key = stateKey(null, displaySlot);
     return key.isEmpty() ? null : detachedCharacters.get(key);
   }
 
+  /**
+   * Shows a character at once. See {@link #showCharacter(CharacterPosition, String, String, Integer,
+   * String)}.
+   */
   public void showCharacter(CharacterPosition position, String characterId, String expression) {
     showCharacter(position, characterId, expression, null);
   }
 
+  /**
+   * Shows a character at once. See {@link #showCharacter(CharacterPosition, String, String, Integer,
+   * String)}.
+   */
   public void showCharacter(CharacterPosition position, String characterId, String expression, Integer layerOrder) {
     showCharacter(position, characterId, expression, layerOrder, null);
   }
 
+  /**
+   * Shows a character at once, replacing whoever is at the position. If it was elsewhere, it leaves there.
+   *
+   * @param position where to show it, or {@code null} for its last position
+   * @param expression expression, or blank for {@code neutral}
+   * @param layerOrder drawing order, higher in front; {@code null} for the current or default one
+   * @param displaySlot named slot of a display preset, or {@code null}
+   */
   public void showCharacter(CharacterPosition position,
                             String characterId,
                             String expression,
@@ -293,10 +322,17 @@ public class VnState {
     }
   }
 
+  /** Removes the character at a position at once. */
   public void hideCharacter(CharacterPosition position) {
     removeSlot(position);
   }
 
+  /**
+   * Removes a character at once.
+   *
+   * @param characterId the character; may be blank with a slot
+   * @param displaySlot named slot to clear, or {@code null}
+   */
   public void hideCharacter(String characterId, String displaySlot) {
     String key = stateKey(characterId, displaySlot);
     if (key.isEmpty()) return;
@@ -312,6 +348,7 @@ public class VnState {
     timelineOpacities.remove(key);
   }
 
+  /** Removes all characters at once, with everything timelines did to them. */
   public void clearAllCharacters() {
     visibleCharacters.clear();
     detachedCharacters.clear();
@@ -324,19 +361,29 @@ public class VnState {
     timelineOpacities.clear();
   }
 
+  /** Shows or moves a character with the default animation. */
   public void showCharacterAnimated(CharacterPosition position, String characterId, String expression) {
     showCharacterAnimated(position, characterId, expression, null);
   }
 
+  /** Shows or moves a character with the default animation. */
   public void showCharacterAnimated(CharacterPosition position, String characterId, String expression, Integer layerOrder) {
     showCharacterAnimated(position, characterId, expression, layerOrder, null, 0);
   }
 
+  /**
+   * Shows or moves a character. See {@link #showCharacterAnimated(CharacterPosition, String, String, Integer,
+   * Easing.Type, long, String, long)}.
+   */
   public void showCharacterAnimated(CharacterPosition position, String characterId, String expression,
                                      Integer layerOrder, Easing.Type easingType, long customDurationMs) {
     showCharacterAnimated(position, characterId, expression, layerOrder, easingType, customDurationMs, null);
   }
 
+  /**
+   * Shows or moves a character. See {@link #showCharacterAnimated(CharacterPosition, String, String, Integer,
+   * Easing.Type, long, String, long)}.
+   */
   public void showCharacterAnimated(CharacterPosition position,
                                     String characterId,
                                     String expression,
@@ -355,6 +402,17 @@ public class VnState {
         -1L);
   }
 
+  /**
+   * Shows a character with an entrance or, if it is already on stage, moves it.
+   *
+   * @param position where it goes, or {@code null} for its last position
+   * @param expression expression, or blank to keep the current one
+   * @param layerOrder drawing order, higher in front; {@code null} for the current or default one
+   * @param easingType course of the movement, or {@code null} for the default
+   * @param customDurationMs duration in milliseconds; 0 or less for the default
+   * @param displaySlot named slot of a display preset, or {@code null}
+   * @param expressionDurationMs duration of an expression change in milliseconds; negative for the default
+   */
   public void showCharacterAnimated(CharacterPosition position,
                                     String characterId,
                                     String expression,
@@ -436,6 +494,10 @@ public class VnState {
     }
   }
 
+  /**
+   * Moves the character in a named display slot. See {@link #moveDisplaySlotAnimated(String,
+   * CharacterPosition, String, Easing.Type, long, long)}.
+   */
   public boolean moveDisplaySlotAnimated(String displaySlot,
                                          CharacterPosition position,
                                          String expression,
@@ -444,6 +506,15 @@ public class VnState {
     return moveDisplaySlotAnimated(displaySlot, position, expression, easingType, customDurationMs, -1L);
   }
 
+  /**
+   * Moves the character in a named display slot.
+   *
+   * @param expression expression to change to, or {@code null} to keep the current one
+   * @param easingType course of the movement, or {@code null} for the default
+   * @param customDurationMs duration in milliseconds; 0 or less for the default
+   * @param expressionDurationMs duration of the expression change in milliseconds; negative for the default
+   * @return whether there was a character in the slot
+   */
   public boolean moveDisplaySlotAnimated(String displaySlot,
                                          CharacterPosition position,
                                          String expression,
@@ -464,16 +535,24 @@ public class VnState {
     return true;
   }
 
+  /** Fades out the character at a position. It is removed when the animation ends. */
   public void hideCharacterAnimated(CharacterPosition position) {
     if (position == null || !visibleCharacters.containsKey(position)) return;
     CharacterVisual visual = ensureCharacterVisual(position);
     visual.startLeaving(entranceOffsetX(position));
   }
 
+  /** Fades out a character. It is removed when the animation ends. */
   public void hideCharacterAnimated(String characterId) {
     hideCharacterAnimated(characterId, null);
   }
 
+  /**
+   * Fades out a character. It is removed when the animation ends.
+   *
+   * @param characterId the character; may be blank with a slot
+   * @param displaySlot named slot to clear, or {@code null}
+   */
   public void hideCharacterAnimated(String characterId, String displaySlot) {
     String id = normalizeCharacterId(characterId);
     String slot = normalizeDisplaySlotId(displaySlot);
@@ -489,18 +568,26 @@ public class VnState {
     visual.startLeaving(entranceOffsetX(detached.getBasePosition()));
   }
 
+  /** Fades out the character in a named display slot. */
   public void hideDisplaySlotAnimated(String displaySlot) {
     hideCharacterAnimated(null, displaySlot);
   }
 
+  /** Returns the animation state at a position, or {@code null} if there is none. */
   public CharacterVisual getCharacterVisual(CharacterPosition position) {
     return characterVisuals.get(position);
   }
 
+  /** Returns the animation state at a position, creating it if necessary. */
   public CharacterVisual getOrCreateCharacterVisual(CharacterPosition position) {
     return ensureCharacterVisual(position);
   }
 
+  /**
+   * Moves all character animations on and removes the characters that have left.
+   *
+   * @param deltaMs time passed in milliseconds
+   */
   public void updateCharacterAnimations(long deltaMs) {
     if (!characterVisuals.isEmpty()) {
       var it = characterVisuals.entrySet().iterator();
@@ -583,6 +670,7 @@ public class VnState {
     }
   }
 
+  /** Sets whether a character keeps its position when it is shown again later. */
   public void setCharacterGlobalPositionEnabled(String characterId, boolean enabled) {
     if (characterId == null || characterId.isBlank()) return;
     String id = characterId.trim();
@@ -601,14 +689,17 @@ public class VnState {
     return globalPositionCharacters.contains(characterId.trim());
   }
 
+  /** Returns a copy of the ids of the characters that keep their positions. */
   public Set<String> getGlobalPositionCharactersSnapshot() {
     return new HashSet<>(globalPositionCharacters);
   }
 
+  /** Returns a copy of the remembered positions by character id. */
   public Map<String, CharacterPosition> getCharacterDefinedPositionsSnapshot() {
     return new HashMap<>(characterDefinedPositions);
   }
 
+  /** Replaces the remembered positions, for example when loading a save. {@code null} means none. */
   public void setGlobalPositionState(Set<String> globalCharacters, Map<String, CharacterPosition> definedPositions) {
     globalPositionCharacters.clear();
     characterDefinedPositions.clear();
@@ -631,28 +722,41 @@ public class VnState {
     }
   }
 
+  /** Sets where a character appears if it is shown without a position. */
   public void setCharacterDefinedPosition(String characterId, CharacterPosition position) {
     if (characterId == null || characterId.isBlank() || position == null) return;
     characterDefinedPositions.put(characterId.trim(), position);
   }
 
+  /**
+   * Returns where a character appears if it is shown without a position, or {@code null} if nothing is
+   * remembered.
+   */
   public CharacterPosition getCharacterDefinedPosition(String characterId) {
     if (characterId == null || characterId.isBlank()) return null;
     return characterDefinedPositions.get(characterId.trim());
   }
 
+  /** Returns where a character stands, or {@code null} if it isn't at any position. */
   public CharacterPosition getCharacterPosition(String characterId) {
     return findCharacterPosition(characterId);
   }
 
+  /**
+   * Returns where a character stands.
+   *
+   * @param displaySlot named slot to look in, or {@code null}
+   */
   public CharacterPosition getCharacterPosition(String characterId, String displaySlot) {
     return findTargetPosition(characterId, displaySlot);
   }
 
+  /** Returns the position of a named display slot, or {@code null} if nobody is in it. */
   public CharacterPosition getDisplaySlotPosition(String displaySlot) {
     return findDisplaySlotPosition(displaySlot);
   }
 
+  /** Returns how far finished timelines moved a character, or {@code null} if they didn't. */
   public TimelineDisplacement getTimelineDisplacement(String characterId) {
     if (characterId == null || characterId.isBlank()) return null;
     return timelineDisplacements.get(characterId.trim());
@@ -738,6 +842,14 @@ public class VnState {
     return value == null ? 0.0 : value;
   }
 
+  /**
+   * Remembers how far a timeline moved a character, so that it stays there.
+   *
+   * @param x horizontal distance from its position in pixels
+   * @param y vertical distance from its position in pixels
+   * @param hasX whether {@code x} is set; if not, the earlier value is kept
+   * @param hasY whether {@code y} is set; if not, the earlier value is kept
+   */
   public void recordTimelineDisplacement(String characterId, double x, double y, boolean hasX, boolean hasY) {
     String id = normalizeCharacterId(characterId);
     if (id.isEmpty() || (!hasX && !hasY)) return;
@@ -775,11 +887,22 @@ public class VnState {
         false);
   }
 
+  /** Returns what finished timelines changed about a character, or {@code null} if nothing. */
   public TimelineTransform getTimelineTransform(String characterId) {
     if (characterId == null || characterId.isBlank()) return null;
     return timelineTransforms.get(characterId.trim());
   }
 
+  /**
+   * Remembers what a timeline changed about a character, so that it stays that way. Values whose flag is
+   * {@code false} keep their earlier state.
+   *
+   * @param x horizontal distance from its position in pixels
+   * @param y vertical distance from its position in pixels
+   * @param rotationDeg rotation in degrees
+   * @param pivotX horizontal center of rotation as a fraction of the sprite's width
+   * @param pivotY vertical center of rotation as a fraction of the sprite's height
+   */
   public void recordTimelineTransform(
       String characterId,
       double x,
@@ -886,10 +1009,16 @@ public class VnState {
     timelineOpacities.put(id, new TimelineOpacity(existing.alpha(), visible));
   }
 
+  /** Returns the expression a character shows, or {@code null} if it isn't on stage. */
   public String getCharacterExpression(String characterId) {
     return getCharacterExpression(characterId, null);
   }
 
+  /**
+   * Returns the expression a character shows, or {@code null} if it isn't on stage.
+   *
+   * @param displaySlot named slot to look in, or {@code null}
+   */
   public String getCharacterExpression(String characterId, String displaySlot) {
     CharacterPosition position = findTargetPosition(characterId, displaySlot);
     CharacterSlot slot = position == null ? null : visibleCharacters.get(position);
@@ -900,18 +1029,46 @@ public class VnState {
     return slot == null ? null : slot.getExpression();
   }
 
+  /**
+   * Changes a character's expression with the default crossfade.
+   *
+   * @return whether the character is on stage
+   */
   public boolean setCharacterExpression(String characterId, String expression) {
     return setCharacterExpression(characterId, expression, DEFAULT_EXPRESSION_TRANSITION_MS);
   }
 
+  /**
+   * Changes a character's expression.
+   *
+   * @param transitionDurationMs duration of the crossfade in milliseconds
+   * @return whether the character is on stage
+   */
   public boolean setCharacterExpression(String characterId, String expression, long transitionDurationMs) {
     return setCharacterExpression(characterId, expression, transitionDurationMs, null);
   }
 
+  /**
+   * Changes a character's expression.
+   *
+   * @param transitionDurationMs duration of the crossfade in milliseconds
+   * @param easingType course of the crossfade, or {@code null} for the default
+   * @return whether the character is on stage
+   */
   public boolean setCharacterExpression(String characterId, String expression, long transitionDurationMs, Easing.Type easingType) {
     return setCharacterExpression(characterId, null, expression, transitionDurationMs, easingType);
   }
 
+  /**
+   * Changes a character's expression.
+   *
+   * @param characterId the character; may be blank with a slot
+   * @param displaySlot named slot to change, or {@code null}
+   * @param expression expression, or blank for {@code neutral}
+   * @param transitionDurationMs duration of the crossfade in milliseconds
+   * @param easingType course of the crossfade, or {@code null} for the default
+   * @return whether the character is on stage
+   */
   public boolean setCharacterExpression(String characterId,
                                         String displaySlot,
                                         String expression,
@@ -944,6 +1101,7 @@ public class VnState {
     return true;
   }
 
+  /** Returns a character's running expression change, or {@code null} if there is none. */
   public ExpressionTransition getExpressionTransition(String characterId) {
     String key = stateKey(characterId, null);
     if (key.isEmpty()) return null;
@@ -951,6 +1109,7 @@ public class VnState {
     return transition != null && !transition.isFinished() ? transition : null;
   }
 
+  /** Returns the running expression change of a character on stage, or {@code null} if there is none. */
   public ExpressionTransition getExpressionTransition(CharacterSlot slot) {
     String key = stateKey(slot);
     if (key.isEmpty()) return null;
@@ -958,21 +1117,25 @@ public class VnState {
     return transition != null && !transition.isFinished() ? transition : null;
   }
 
+  /** Makes a character look at something until this is cleared or replaced. */
   public void setEyeFocusRequest(EyeFocusRequest request) {
     if (request == null || request.characterId().isBlank()) return;
     eyeFocusRequests.put(request.characterId(), request);
   }
 
+  /** Ends what {@link #setEyeFocusRequest} started. */
   public void clearEyeFocusRequest(String characterId) {
     if (characterId == null || characterId.isBlank()) return;
     eyeFocusRequests.remove(characterId.trim());
   }
 
+  /** Returns what a character is looking at, or {@code null} if nothing is set. */
   public EyeFocusRequest getEyeFocusRequest(String characterId) {
     if (characterId == null || characterId.isBlank()) return null;
     return eyeFocusRequests.get(characterId.trim());
   }
 
+  /** Returns a copy of all requests by character id. */
   public Map<String, EyeFocusRequest> getEyeFocusRequestsSnapshot() {
     return new HashMap<>(eyeFocusRequests);
   }
@@ -1228,6 +1391,18 @@ public class VnState {
     return position != null ? position.getDefaultLayerOrder() : 0;
   }
 
+  /**
+   * What a character looks at: a point or another character.
+   *
+   * @param characterId character whose eyes move
+   * @param expression expression whose eye layers are used; blank means {@code neutral}
+   * @param targetCharacterId character to look at; empty if a point is given
+   * @param targetX horizontal position of the point on the canvas in pixels, or {@code null}
+   * @param targetY vertical position of the point on the canvas in pixels, or {@code null}
+   * @param durationMs duration in milliseconds
+   * @param strength factor for the movement of the eyes
+   * @param deadZone distance within which the eyes look straight ahead, as a fraction of the sprite's size
+   */
   public record EyeFocusRequest(
       String characterId,
       String expression,
@@ -1247,6 +1422,7 @@ public class VnState {
       deadZone = Double.isFinite(deadZone) ? deadZone : 0.12;
     }
 
+    /** Returns whether both coordinates are set. A point takes precedence over a character. */
     public boolean hasPointTarget() {
       return targetX != null && targetY != null
           && Double.isFinite(targetX)
@@ -1269,20 +1445,28 @@ public class VnState {
   public Object getVariable(String key) { return variables.get(key); }
   public VnPersistentStore getPersistentStore() { return persistentStore; }
 
+  /** Returns a value shared by all saves of the game, or {@code null} if it isn't set. */
   public Object getPersistentValue(String key) {
     return persistentStore.get(key);
   }
 
+  /** Sets a value that is shared by all saves of the game and saves it to disk. */
   public void setPersistentValue(String key, Object value) {
     persistentStore.put(key, value);
     syncPersistentVariableMirror();
   }
 
+  /** Removes a value shared by all saves of the game. */
   public void removePersistentValue(String key) {
     persistentStore.remove(key);
     syncPersistentVariableMirror();
   }
 
+  /**
+   * Adds to a number shared by all saves of the game.
+   *
+   * @return the new value
+   */
   public double addPersistentValue(String key, double delta) {
     double result = persistentStore.add(key, delta);
     syncPersistentVariableMirror();
@@ -1302,11 +1486,13 @@ public class VnState {
     setDialoguePresentationMode(DialoguePresentationMode.STANDARD);
   }
 
+  /** Returns where a character's speech bubble goes. {@code AUTO} if nothing is set. */
   public BubbleAnchor getBubbleAnchorPreference(String characterId) {
     if (characterId == null || characterId.isBlank()) return BubbleAnchor.AUTO;
     return BubbleAnchor.fromVariable(variables.get(VAR_BUBBLE_ANCHOR_PREFIX + characterId.trim()));
   }
 
+  /** Sets where a character's speech bubble goes. {@code null} means {@code AUTO}. */
   public void setBubbleAnchorPreference(String characterId, BubbleAnchor anchor) {
     if (characterId == null || characterId.isBlank()) return;
     String key = VAR_BUBBLE_ANCHOR_PREFIX + characterId.trim();
@@ -1318,14 +1504,17 @@ public class VnState {
     }
   }
 
+  /** Returns how far a character's speech bubble is moved horizontally. */
   public double getBubbleOffsetXPreference(String characterId) {
     return readBubbleOffset(characterId, VAR_BUBBLE_OFFSET_X_PREFIX);
   }
 
+  /** Returns how far a character's speech bubble is moved vertically. */
   public double getBubbleOffsetYPreference(String characterId) {
     return readBubbleOffset(characterId, VAR_BUBBLE_OFFSET_Y_PREFIX);
   }
 
+  /** Sets how far a character's speech bubble is moved from its normal place. */
   public void setBubbleOffsetPreference(String characterId, double x, double y) {
     if (characterId == null || characterId.isBlank()) return;
     String id = characterId.trim();
@@ -1333,6 +1522,7 @@ public class VnState {
     variables.put(VAR_BUBBLE_OFFSET_Y_PREFIX + id, y);
   }
 
+  /** Puts a character's speech bubble back in its normal place. */
   public void clearBubblePlacementPreference(String characterId) {
     if (characterId == null || characterId.isBlank()) return;
     String id = characterId.trim();
@@ -1341,6 +1531,10 @@ public class VnState {
     variables.remove(VAR_BUBBLE_OFFSET_Y_PREFIX + id);
   }
 
+  /**
+   * Goes to a label without running the step there. Does nothing if there is no such label. Use {@link
+   * VnScene#jumpToLabel} to continue the story there.
+   */
   public void jumpToLabel(String label) {
     if (scenario != null) {
       Integer index = scenario.getLabelIndex(label);
@@ -1350,6 +1544,7 @@ public class VnState {
     }
   }
 
+  /** Returns whether the story is at its end, or there is no scenario. */
   public boolean isScenarioComplete() {
     if (scenario == null) return true;
     VnNode node = getCurrentNode();
@@ -1371,12 +1566,14 @@ public class VnState {
   public void resetAutoPlayTimer() { this.autoPlayTimer = 0; }
 
   public boolean isNodeRead(int nodeIndex) { return readNodes.contains(nodeIndex); }
+  /** Remembers that the player has seen a node, which lets it be skipped. */
   public void markNodeAsRead(int nodeIndex) {
     Integer node = nodeIndex;
     if (readNodes.add(node)) readNodeChain = readNodeChain.plus(node);
   }
 
   public VnTransition getActiveTransition() { return activeTransition; }
+  /** Starts a visual transition from the current background. */
   public void setActiveTransition(VnTransition transition) { 
     this.activeTransition = transition;
     this.transitionStartTime = System.currentTimeMillis();
@@ -1389,6 +1586,7 @@ public class VnState {
   }
   
   public long getTransitionStartTime() { return transitionStartTime; }
+  /** Returns how much of the transition is over, 0 through 1. 1 if there is none. */
   public float getTransitionProgress() {
     if (activeTransition == null) return 1.0f;
     long now = transitionPausedAt > 0L ? transitionPausedAt : System.currentTimeMillis();
@@ -1396,12 +1594,14 @@ public class VnState {
     return Math.min(1.0f, elapsed / (float) activeTransition.getDurationMs());
   }
 
+  /** Stops the running transition while the game is paused. */
   public void pauseVisualClock() {
     if (activeTransition != null && transitionPausedAt == 0L) {
       transitionPausedAt = System.currentTimeMillis();
     }
   }
 
+  /** Lets a transition go on after {@link #pauseVisualClock()} from where it stopped. */
   public void resumeVisualClock() {
     if (transitionPausedAt <= 0L) return;
     transitionStartTime += Math.max(0L, System.currentTimeMillis() - transitionPausedAt);
@@ -1421,6 +1621,11 @@ public class VnState {
 
   public int getHistoryScroll() { return Math.max(0, historyScroll); }
   public void clearHistoryScroll() { this.historyScroll = 0; }
+  /**
+   * Scrolls the history. It isn't limited at its far end.
+   *
+   * @param delta lines to scroll, positive towards older ones
+   */
   public void scrollHistoryByLines(int delta) {
     this.historyScroll = Math.max(0, this.historyScroll + delta);
   }
@@ -1428,6 +1633,11 @@ public class VnState {
   // Save slot overlay
   public boolean isSaveSlotOverlayShown() { return saveSlotOverlayShown; }
   public void setSaveSlotOverlayShown(boolean shown) { this.saveSlotOverlayShown = shown; }
+  /**
+   * Opens the save slots with the first one selected.
+   *
+   * @param isSaveMode {@code true} to save, {@code false} to load
+   */
   public void showSaveSlotOverlay(boolean isSaveMode) {
     this.saveSlotOverlayShown = true;
     this.saveSlotOverlayIsSaveMode = isSaveMode;
@@ -1436,7 +1646,9 @@ public class VnState {
   public void hideSaveSlotOverlay() { this.saveSlotOverlayShown = false; }
   public boolean isSaveSlotOverlaySaveMode() { return saveSlotOverlayIsSaveMode; }
   public int getSaveSlotSelected() { return saveSlotSelected; }
+  /** Selects a save slot, 0 through 9. */
   public void setSaveSlotSelected(int slot) { this.saveSlotSelected = Math.max(0, Math.min(9, slot)); }
+  /** Moves the selection. It wraps around at both ends. */
   public void moveSaveSlotSelection(int delta) {
     int newSlot = saveSlotSelected + delta;
     if (newSlot < 0) newSlot = 9;
@@ -1446,23 +1658,39 @@ public class VnState {
 
   public String getHudMessage() { return hudMessage; }
   public long getHudMessageExpireAt() { return hudMessageExpireAt; }
+  /**
+   * Shows a message over the story, replacing the current one. Variables in it are filled in now.
+   *
+   * @param durationMs duration in milliseconds, measured in real time
+   */
   public void showHudMessage(String message, long durationMs) {
     this.hudMessage = VnTextFormatter.format(message, variables);
     this.hudMessageExpireAt = System.currentTimeMillis() + Math.max(0, durationMs);
   }
 
+  /**
+   * Shakes the screen, weaker towards the end.
+   *
+   * @param intensity largest movement in pixels
+   */
   public void triggerScreenShake(float intensity, long durationMs) {
     this.screenShakeIntensity = Math.max(0f, intensity);
     this.screenShakeDurationMs = Math.max(0L, durationMs);
     this.screenShakeRemainingMs = this.screenShakeDurationMs;
   }
 
+  /** Returns how strongly the screen shakes now, or 0 if it doesn't. */
   public float getScreenShakeMagnitude() {
     if (screenShakeRemainingMs <= 0 || screenShakeDurationMs <= 0) return 0f;
     float t = screenShakeRemainingMs / (float) screenShakeDurationMs;
     return screenShakeIntensity * t;
   }
 
+  /**
+   * Covers the screen with a color that fades away. The color channels range from 0 through 1.
+   *
+   * @param strength opacity at the start
+   */
   public void triggerFlash(float r, float g, float b, float strength, long durationMs) {
     this.flashR = Scalars.clamp01(r);
     this.flashG = Scalars.clamp01(g);
@@ -1472,6 +1700,7 @@ public class VnState {
     this.flashRemainingMs = this.flashDurationMs;
   }
 
+  /** Returns the opacity of the flash now, or 0 if there is none. */
   public float getFlashAlpha() {
     if (flashRemainingMs <= 0 || flashDurationMs <= 0) return 0f;
     float t = flashRemainingMs / (float) flashDurationMs;
@@ -1482,6 +1711,11 @@ public class VnState {
   public float getFlashG() { return flashG; }
   public float getFlashB() { return flashB; }
 
+  /**
+   * Moves the shake and flash on.
+   *
+   * @param deltaMs time passed in milliseconds
+   */
   public void updateScreenEffects(long deltaMs) {
     if (screenShakeRemainingMs > 0) {
       screenShakeRemainingMs = Math.max(0L, screenShakeRemainingMs - deltaMs);
@@ -1498,6 +1732,7 @@ public class VnState {
   public VnParticleCommand getActiveParticleCommand() { return activeParticleCommand; }
   public long getActiveParticleRemainingMs() { return activeParticleRemainingMs; }
 
+  /** Starts a particle effect, or ends the current one if {@code null}. */
   public void setActiveParticleCommand(VnParticleCommand cmd) {
     this.activeParticleCommand = cmd;
     this.activeParticleRemainingMs = cmd == null ? 0L : cmd.getDurationMs();
@@ -1508,6 +1743,12 @@ public class VnState {
     this.activeParticleRemainingMs = 0L;
   }
 
+  /**
+   * Counts down the duration of the particle effect and ends it when it is over. An effect with a duration of
+   * 0 has no end.
+   *
+   * @param deltaMs time passed in milliseconds
+   */
   public void updateParticleEffect(long deltaMs) {
     if (activeParticleCommand == null || activeParticleRemainingMs <= 0L) return;
     activeParticleRemainingMs = Math.max(0L, activeParticleRemainingMs - Math.max(0L, deltaMs));
@@ -1517,10 +1758,12 @@ public class VnState {
   }
 
   public Map<String, Object> getVariables() { return variables; }
+  /** Returns the id of the stage lighting in use, or {@code null} if there is none. */
   public String getActiveStagePresetId() {
     Object value = variables.get(VAR_ACTIVE_STAGE_PRESET_ID);
     return value == null ? null : String.valueOf(value);
   }
+  /** Sets the stage lighting. A blank id switches it off. */
   public void setActiveStagePresetId(String stagePresetId) {
     if (stagePresetId == null || stagePresetId.isBlank()) {
       variables.remove(VAR_ACTIVE_STAGE_PRESET_ID);
@@ -1528,6 +1771,7 @@ public class VnState {
       variables.put(VAR_ACTIVE_STAGE_PRESET_ID, stagePresetId.trim());
     }
   }
+  /** Replaces all story variables, for example when loading a save. {@code null} means none. */
   public void setVariables(Map<String, Object> vars) {
     this.variables.clear();
     if (vars != null) this.variables.putAll(vars);
@@ -1537,6 +1781,7 @@ public class VnState {
   public Object getRpgState() { return rpgState; }
   public void setRpgState(Object rpgState) { this.rpgState = rpgState; }
 
+  /** Returns a copy of the indexes of the nodes the player has seen. */
   public Set<Integer> getReadNodes() { return new HashSet<>(readNodes); }
   public void setReadNodes(Set<Integer> read) {
     this.readNodes.clear();
@@ -1556,10 +1801,20 @@ public class VnState {
 
   // --- Call stack for CALL/RETURN subroutine support ---
 
+  /**
+   * Remembers where to return after a call.
+   *
+   * @param returnIndex index of the node to continue with
+   */
   public void pushCallStack(int returnIndex) {
     callStack.add(returnIndex);
   }
 
+  /**
+   * Removes the last return position.
+   *
+   * @return its node index, or -1 if there is none
+   */
   public int popCallStack() {
     if (callStack.isEmpty()) return -1;
     return callStack.remove(callStack.size() - 1);
@@ -1577,6 +1832,7 @@ public class VnState {
     callStack.clear();
   }
 
+  /** Returns a copy of the return positions, the latest last. */
   public List<Integer> getCallStackSnapshot() {
     return new ArrayList<>(callStack);
   }
@@ -1592,18 +1848,27 @@ public class VnState {
     return rollbackStack;
   }
 
+  /**
+   * Remembers the current state so that the player can go back to it.
+   *
+   * @param speaker speaker of the line being shown
+   * @param text the line
+   */
   public void captureRollbackState(String speaker, String text) {
     rollbackStack.capture(this, speaker, text);
   }
 
+  /** Returns whether there is an earlier line to go back to. */
   public boolean canRollback() {
     return rollbackStack.canRollback(currentNodeIndex);
   }
 
+  /** Returns whether the player has gone back and can go forward again. */
   public boolean canRollforward() {
     return rollbackStack.canRollforward();
   }
 
+  /** A character on stage. */
   public static class CharacterSlot {
     private final String characterId;
     private final String expression;
@@ -1631,6 +1896,7 @@ public class VnState {
     public String getDisplaySlot() { return displaySlot; }
   }
 
+  /** A character that has lost its position to another one but is still shown where a timeline moved it. */
   public static class DetachedCharacterSlot {
     private final CharacterPosition basePosition;
     private final CharacterSlot slot;
@@ -1647,6 +1913,7 @@ public class VnState {
     public CharacterVisual getVisual() { return visual; }
   }
 
+  /** How far timelines moved a character from its position, in pixels. */
   public static class TimelineDisplacement {
     private final double x;
     private final double y;
@@ -1666,6 +1933,10 @@ public class VnState {
     public boolean hasY() { return hasY; }
   }
 
+  /**
+   * What timelines changed about a character's position, size and rotation. Each value has a flag that tells
+   * whether it was set.
+   */
   public static class TimelineTransform {
     private final double x;
     private final double y;
@@ -1733,6 +2004,7 @@ public class VnState {
     static final TimelineOpacity OPAQUE = new TimelineOpacity(1.0, true);
   }
 
+  /** The animation of a character as it enters, moves or leaves. Offsets are in pixels. */
   public static class CharacterVisual {
     private static final double MIN_OFFSET = 1e-6;
 
@@ -1823,6 +2095,7 @@ public class VnState {
     }
     public void setAlpha(double alpha) { this.alpha = alpha; }
 
+    /** Ends any animation and sets the values. */
     public void setImmediate(double alpha, double offsetX, double offsetY) {
       this.alpha = alpha;
       this.offsetX = offsetX;
@@ -1832,6 +2105,7 @@ public class VnState {
       setSlide(null, 0.0);
     }
 
+    /** Starts an animation with the default easing. */
     public void startAnimation(double startAlpha, double endAlpha,
                                double startOffsetX, double endOffsetX,
                                double startOffsetY, double endOffsetY,
@@ -1839,6 +2113,13 @@ public class VnState {
       startAnimation(startAlpha, endAlpha, startOffsetX, endOffsetX, startOffsetY, endOffsetY, durationMs, removeOnComplete, null);
     }
 
+    /**
+     * Starts an animation, replacing one that is still running.
+     *
+     * @param durationMs duration in milliseconds, at least 1
+     * @param removeOnComplete whether the character leaves the stage at the end
+     * @param easingType course of the animation, or {@code null} for the default
+     */
     public void startAnimation(double startAlpha, double endAlpha,
                                double startOffsetX, double endOffsetX,
                                double startOffsetY, double endOffsetY,
@@ -1861,6 +2142,11 @@ public class VnState {
       setSlide(null, 0.0);
     }
 
+    /**
+     * Moves the animation on.
+     *
+     * @param deltaMs time passed in milliseconds
+     */
     public void update(long deltaMs) {
       if (!animating) return;
       elapsedMs += deltaMs;
@@ -1887,6 +2173,7 @@ public class VnState {
     }
   }
 
+  /** A crossfade between two expressions. */
   public static class ExpressionTransition {
     private final String fromExpression;
     private final String toExpression;
@@ -1914,6 +2201,7 @@ public class VnState {
     public LayeredCharacterResolver.ExpressionLayerDiff getLayerDiff() { return layerDiff; }
     public boolean isFinished() { return elapsedMs >= durationMs; }
 
+    /** Returns how much of the crossfade is over, with easing applied. */
     public double getProgress() {
       double raw = elapsedMs / (double) durationMs;
       double clamped = Math.max(0.0, Math.min(1.0, raw));
@@ -1924,6 +2212,7 @@ public class VnState {
       elapsedMs = Math.min(durationMs, elapsedMs + Math.max(0L, deltaMs));
     }
 
+    /** Returns whether this crossfade leads to the given expression. */
     public boolean appliesTo(String expression) {
       return toExpression.equals(expression);
     }
@@ -1969,6 +2258,11 @@ public class VnState {
     if (runner != null) activeTimelines.add(runner);
   }
 
+  /**
+   * Moves all running timelines on and removes those that have finished.
+   *
+   * @param deltaMs time passed in milliseconds
+   */
   public void updateTimelineRunners(long deltaMs) {
     if (activeTimelines.isEmpty()) return;
     List<TimelineRunner> snapshot = new ArrayList<>(activeTimelines);
@@ -1994,6 +2288,7 @@ public class VnState {
     return activeTimelines;
   }
 
+  /** Returns an unmodifiable view of the open screens, the topmost last. */
   public List<VnOverlayScreenSpec> getOverlayScreens() {
     return java.util.Collections.unmodifiableList(overlayScreens);
   }
@@ -2010,6 +2305,7 @@ public class VnState {
     return !overlayScreens.isEmpty();
   }
 
+  /** Returns whether an open screen keeps the player from using the story. */
   public boolean hasModalOverlayScreen() {
     for (int i = overlayScreens.size() - 1; i >= 0; i--) {
       VnOverlayScreenSpec screen = overlayScreens.get(i);
@@ -2018,16 +2314,19 @@ public class VnState {
     return false;
   }
 
+  /** Returns the topmost open screen, or {@code null} if there is none. */
   public VnOverlayScreenSpec getTopOverlayScreen() {
     return overlayScreens.isEmpty() ? null : overlayScreens.get(overlayScreens.size() - 1);
   }
 
+  /** Opens a screen on top, replacing one with the same id. */
   public void showOverlayScreen(VnOverlayScreenSpec screen) {
     if (screen == null) return;
     hideOverlayScreen(screen.getId());
     overlayScreens.add(screen);
   }
 
+  /** Closes a screen without a result. */
   public void hideOverlayScreen(String id) {
     if (id == null || id.isBlank()) return;
     overlayScreens.removeIf(screen -> screen != null && id.trim().equals(screen.getId()));
@@ -2037,6 +2336,12 @@ public class VnState {
     overlayScreens.clear();
   }
 
+  /**
+   * Closes a screen and stores its result in its return variable and in {@code screen.return}.
+   *
+   * @param id the screen, or blank for the topmost one
+   * @param returnValue the result; {@code null} counts as empty
+   */
   public void returnOverlayScreen(String id, String returnValue) {
     VnOverlayScreenSpec target = null;
     if (id != null && !id.isBlank()) {
@@ -2059,6 +2364,7 @@ public class VnState {
     hideOverlayScreen(target.getId());
   }
 
+  /** Closes the topmost screen. One that was called returns an empty result. */
   public void dismissTopOverlayScreen() {
     VnOverlayScreenSpec top = getTopOverlayScreen();
     if (top == null) return;
@@ -2069,6 +2375,12 @@ public class VnState {
     }
   }
 
+  /**
+   * Moves the timers of the open screens on. Screens whose time is up or whose condition no longer holds are
+   * closed with their timer action.
+   *
+   * @param deltaMs time passed in milliseconds
+   */
   public void updateOverlayScreens(long deltaMs) {
     if (overlayScreens.isEmpty()) return;
     List<VnOverlayScreenSpec> expired = new ArrayList<>();

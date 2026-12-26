@@ -25,6 +25,14 @@ public final class PhoneScene implements Scene {
     this(vnScene, data, persistCallback, null);
   }
 
+  /**
+   * Creates the phone.
+   *
+   * @param data what the phone shows; {@code null} means an empty phone
+   * @param persistCallback called after each change with the data to keep; may be {@code null}
+   * @param initialChatId a conversation to show at once, in which case the player can't get to the home
+   *     screen; blank starts at the home screen
+   */
   public PhoneScene(VnScene vnScene,
                     VnPhoneData data,
                     Consumer<VnPhoneData> persistCallback,
@@ -94,17 +102,20 @@ public final class PhoneScene implements Scene {
     return selectedHomeIndex;
   }
 
+  /** Selects an entry of the home screen, limited to the existing ones. */
   public void setSelectedHomeIndex(int selectedHomeIndex) {
     int max = Math.max(0, getHomeEntryCount() - 1);
     this.selectedHomeIndex = Math.max(0, Math.min(selectedHomeIndex, max));
   }
 
+  /** Returns the number of apps or chats on the home screen, depending on its mode. */
   public int getHomeEntryCount() {
     return data.getHomeMode() == VnPhoneData.HomeMode.APPS
         ? getOrderedApps().size()
         : getOrderedChats().size();
   }
 
+  /** Moves the selection on the home screen. Going past one end selects the entry at the other end. */
   public void moveSelection(int delta) {
     if (!isShowingHome()) return;
     int count = getHomeEntryCount();
@@ -118,6 +129,7 @@ public final class PhoneScene implements Scene {
     selectedHomeIndex = next;
   }
 
+  /** Opens the selected app or chat. */
   public void openSelectedHomeEntry() {
     if (data.getHomeMode() == VnPhoneData.HomeMode.APPS) {
       List<VnPhoneData.PhoneApp> apps = getOrderedApps();
@@ -129,6 +141,7 @@ public final class PhoneScene implements Scene {
     openSelectedChat();
   }
 
+  /** Opens the selected chat. Does nothing if there are no chats. */
   public void openSelectedChat() {
     List<VnPhoneData.Chat> chats = getOrderedChats();
     if (chats.isEmpty()) return;
@@ -136,6 +149,7 @@ public final class PhoneScene implements Scene {
     if (chat != null) openChat(chat.getId());
   }
 
+  /** Shows a chat and marks it as read. A chat that doesn't exist is created. A blank id does nothing. */
   public void openChat(String chatId) {
     String normalized = VnPhoneData.normalizeId(chatId);
     if (normalized == null) return;
@@ -150,6 +164,7 @@ public final class PhoneScene implements Scene {
     persist();
   }
 
+  /** Shows a call. A call that doesn't exist is created. A blank id does nothing. */
   public void openCall(String callId) {
     String normalized = VnPhoneData.normalizeId(callId);
     if (normalized == null) return;
@@ -165,11 +180,16 @@ public final class PhoneScene implements Scene {
     persist();
   }
 
+  /** Shows the home screen, even if the phone was opened directly at a chat. */
   public void showHome() {
     currentChatId = null;
     currentCallId = null;
   }
 
+  /**
+   * Goes to the home screen or, if the player is already there or may not see it, asks for the phone to be
+   * closed.
+   */
   public void back() {
     if ((isShowingChat() || isShowingCall()) && homeAccessible) {
       showHome();
@@ -182,6 +202,7 @@ public final class PhoneScene implements Scene {
     closeRequested = true;
   }
 
+  /** Returns whether the player asked to close the phone and forgets the request. */
   public boolean consumeCloseRequested() {
     boolean result = closeRequested;
     closeRequested = false;
@@ -195,6 +216,7 @@ public final class PhoneScene implements Scene {
     persist();
   }
 
+  /** Passes the current data to the callback given at creation. */
   public void persist() {
     persistCallback.accept(data);
   }

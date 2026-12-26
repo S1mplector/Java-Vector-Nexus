@@ -5,5 +5,6 @@ package com.jvn.core.vn;
  * Puppeteer-driven VN layers from the same proxy state that timelines update.
  */
 public interface VnTimelineAccessorProvider {
+  /** Returns the accessor, or {@code null} if timelines aren't available. */
   VnCharacterSceneAccessor getTimelineAccessor();
 }

@@ -14,6 +14,11 @@ public final class VnStageMaterial {
   private final double specular;
   private final double gloss;
 
+  /**
+   * Creates a material.
+   *
+   * @param normalMap direction of the surface at each point, or {@code null} for a flat one
+   */
   public VnStageMaterial(Image normalMap, SubjectMaterial material) {
     normals = normalMap == null ? null : normalMap.getPixelReader();
     width = normalMap == null ? 0 : (int) normalMap.getWidth();
@@ -23,11 +28,25 @@ public final class VnStageMaterial {
     gloss = material.gloss();
   }
 
+  /**
+   * Returns the normal map's color as ARGB at a point, or 0 if there is no normal map.
+   *
+   * @param u horizontal position, 0 through 1
+   * @param v vertical position, 0 through 1
+   */
   public int sample(double u, double v) {
     if (normals == null || width == 0 || height == 0 || strength <= 0) return 0;
     return normals.getArgb((int) Math.round(u * (width - 1)), (int) Math.round(v * (height - 1)));
   }
 
+  /**
+   * Returns the factor by which a surface changes the light. 1 means no change; highlights can exceed it.
+   *
+   * @param normal value from {@link #sample}
+   * @param lightX horizontal direction to the light
+   * @param lightY vertical direction to the light
+   * @param lightHeight distance of the light in front of the picture
+   */
   public double response(int normal, double lightX, double lightY, double lightHeight) {
     if ((normal >>> 24) == 0) return 1;
     double nx = ((normal >>> 16) & 255) * (2.0 / 255) - 1;

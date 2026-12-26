@@ -24,6 +24,12 @@ public final class TextLayout2D {
   public boolean truncated() { return truncated; }
   public int textLength() { return textLength; }
 
+  /**
+   * Returns the caret position nearest to a point. Points outside the text give the nearest line.
+   *
+   * @param x horizontal position within the layout
+   * @param y vertical position within the layout
+   */
   public TextHitResult hitTest(double x, double y) {
     if (lines.isEmpty()) return new TextHitResult(0, 0, false);
     int lineIndex = lines.size() - 1;
@@ -43,6 +49,10 @@ public final class TextLayout2D {
     return new TextHitResult(line.endIndex(), lineIndex, true);
   }
 
+  /**
+   * Returns the horizontal position of the caret before a character. An index outside the visible text gives
+   * the end of the last line, or 0 for an empty layout.
+   */
   public double caretX(int characterIndex) {
     for (TextLayoutLine line : lines) {
       if (characterIndex < line.startIndex() || characterIndex > line.endIndex()) continue;

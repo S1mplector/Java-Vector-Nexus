@@ -34,10 +34,13 @@ public class VnScenario {
 
   public String getId() { return id; }
   public List<VnNode> getNodes() { return nodes; }
+  /** Returns the node at an index, or {@code null} if it is out of range. */
   public VnNode getNode(int index) {
     return index >= 0 && index < nodes.size() ? nodes.get(index) : null;
   }
+  /** Returns the index of the node after a label, or {@code null} if there is no such label. */
   public Integer getLabelIndex(String label) { return labels.get(label); }
+  /** Returns the label nearest above a node, or {@code null} if there is none. */
   public String findLabelAtOrBefore(int nodeIndex) {
     String best = null;
     int bestIndex = Integer.MIN_VALUE;
@@ -49,17 +52,22 @@ public class VnScenario {
     }
     return best;
   }
+  /** Returns the character with this id, or {@code null} if there is none. */
   public VnCharacter getCharacter(String id) { return characters.get(id); }
   public Map<String, VnCharacter> getCharacters() { return Map.copyOf(characters); }
+  /** Returns the background with this id, or {@code null} if there is none. */
   public VnBackground getBackground(String id) { return backgrounds.get(id); }
   public Map<String, VnBackground> getBackgrounds() { return Map.copyOf(backgrounds); }
+  /** Returns the stage lighting with this id, or {@code null} if there is none. */
   public VnStagePreset getStagePreset(String id) { return stagePresets.get(id); }
   public Map<String, VnStagePreset> getStagePresets() { return stagePresets; }
+  /** Returns the group with this id, or {@code null} if there is none. */
   public VnGroup getGroup(String id) { return groups.get(id); }
   public Map<String, VnGroup> getGroups() { return groups; }
 
   public static Builder builder(String id) { return new Builder(id); }
 
+  /** Collects the parts of a scenario. */
   public static class Builder {
     private final String id;
     private final List<VnNode> nodes = new ArrayList<>();
@@ -72,6 +80,7 @@ public class VnScenario {
 
     private Builder(String id) { this.id = id; }
 
+    /** Adds a node at the end. If it has no source line, it gets the one set with {@link #sourceLine}. */
     public Builder addNode(VnNode node) {
       if (node != null && node.getSourceLine() <= 0 && sourceLine > 0) {
         node = node.withSourceLine(sourceLine);
@@ -80,11 +89,13 @@ public class VnScenario {
       return this;
     }
 
+    /** Sets the script line for the nodes that follow. 0 or less means it is unknown. */
     public Builder sourceLine(int line) {
       sourceLine = Math.max(0, line);
       return this;
     }
 
+    /** Sets a label at the next node. If there already is one with this name, it moves here. */
     public Builder addLabel(String label) {
       labels.put(label, nodes.size());
       return this;

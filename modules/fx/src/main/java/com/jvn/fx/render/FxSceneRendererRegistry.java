@@ -13,6 +13,16 @@ import java.util.function.BiConsumer;
  * does not need to hard-code instanceof chains.
  */
 public class FxSceneRendererRegistry {
+  /**
+   * What a renderer needs to draw a scene. Sizes and positions are in pixels.
+   *
+   * @param gc canvas to draw on
+   * @param blitter renderer for 2D scenes on the same canvas
+   * @param width width of the canvas
+   * @param height height of the canvas
+   * @param mouseX horizontal position of the mouse
+   * @param mouseY vertical position of the mouse
+   */
   public record RenderContext(GraphicsContext gc, FxBlitter2D blitter,
                               double width, double height,
                               double mouseX, double mouseY) {}
@@ -28,6 +38,11 @@ public class FxSceneRendererRegistry {
 
   private final List<Entry<?>> renderers = new ArrayList<>();
 
+  /**
+   * Registers the renderer for a type of scene and its subtypes. Ignored if an argument is {@code null}.
+   *
+   * @param <T> type of the scene
+   */
   public <T extends Scene> void register(Class<T> type, BiConsumer<T, RenderContext> renderer) {
     if (type == null || renderer == null) return;
     renderers.add(new Entry<>(type, renderer));

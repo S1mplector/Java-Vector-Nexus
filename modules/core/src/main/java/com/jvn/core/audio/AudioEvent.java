@@ -8,6 +8,7 @@ public record AudioEvent(
     String message,
     long emittedAtNanos
 ) {
+  /** What happened. */
   public enum Type {
     LOADING,
     STARTED,
@@ -20,6 +21,10 @@ public record AudioEvent(
     CLOSED
   }
 
+  /**
+   * Replaces missing values: a {@code null} type becomes {@code ERROR}, a {@code null} channel becomes {@code
+   * MASTER}, and a time of zero or less becomes the current {@link System#nanoTime()}.
+   */
   public AudioEvent {
     type = type == null ? Type.ERROR : type;
     channel = channel == null ? AudioChannel.MASTER : channel;

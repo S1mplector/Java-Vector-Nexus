@@ -25,6 +25,19 @@ public final class VnEyeFocusProfile {
   private final double strength;
   private final Map<Integer, String> layerIds;
 
+  /**
+   * Creates a profile. Numbers that aren't finite are replaced with defaults.
+   *
+   * @param characterId character it applies to
+   * @param expression expression it applies to; blank means {@code neutral}
+   * @param sourceAnchor name of the point that the eyes look from
+   * @param sourceX horizontal position of the eyes as a fraction of the sprite's width
+   * @param sourceY vertical position of the eyes as a fraction of the sprite's height
+   * @param deadZone distance within which the eyes look straight ahead, as a fraction of the sprite's size
+   * @param maxNudgePx how far the eyes move at most, in pixels
+   * @param strength factor for that movement
+   * @param layerIds layer to show for each keypad position from 1 through 9; other entries are ignored
+   */
   public VnEyeFocusProfile(
       String characterId,
       String expression,
@@ -65,13 +78,17 @@ public final class VnEyeFocusProfile {
   public double maxNudgePx() { return maxNudgePx; }
   public double strength() { return strength; }
   public Map<Integer, String> layerIds() { return layerIds; }
+  /** Returns the layer for a keypad position, or {@code null} if there is none. */
   public String layerIdFor(int keypadIndex) { return layerIds.get(keypadIndex); }
+  /** Returns whether there is a layer for all nine directions. */
   public boolean complete() { return layerIds.size() >= 9; }
 
+  /** Returns the key under which this profile is stored. */
   public String key() {
     return key(characterId, expression);
   }
 
+  /** Returns the key for a character and expression. A blank expression means {@code neutral}. */
   public static String key(String characterId, String expression) {
     String c = clean(characterId);
     String e = clean(expression);
@@ -79,6 +96,9 @@ public final class VnEyeFocusProfile {
     return c + "/" + e;
   }
 
+  /**
+   * Creates a profile from the names of a character's eye layers. Empty if none of them names a direction.
+   */
   public static Optional<VnEyeFocusProfile> autoDetect(VnCharacter character, String expression) {
     if (character == null) return Optional.empty();
     String expr = clean(expression).isBlank() ? "neutral" : clean(expression);
@@ -102,6 +122,7 @@ public final class VnEyeFocusProfile {
         layers));
   }
 
+  /** Returns the keypad position in the name of an eye or pupil layer such as {@code eyes_7}, or -1 if there is none. */
   public static int detectKeypadIndex(String layerId) {
     String value = clean(layerId);
     if (value.isBlank()) return -1;

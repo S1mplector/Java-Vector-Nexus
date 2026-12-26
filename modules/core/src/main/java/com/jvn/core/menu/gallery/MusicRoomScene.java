@@ -33,6 +33,14 @@ public class MusicRoomScene implements Scene {
     this(engine, audio, persistentStore, MusicRoomRegistry.load());
   }
 
+  /**
+   * Creates the music room.
+   *
+   * @param engine used to leave the screen; may be {@code null}
+   * @param audio plays the tracks; may be {@code null}
+   * @param persistentStore what the player has unlocked; {@code null} means nothing
+   * @param registry the tracks; {@code null} loads the default file
+   */
   public MusicRoomScene(Engine engine, AudioFacade audio, VnPersistentStore persistentStore, MusicRoomRegistry registry) {
     this.engine = engine;
     this.audio = audio;
@@ -59,23 +67,27 @@ public class MusicRoomScene implements Scene {
 
   // --- Navigation ---
 
+  /** Moves the selection without going past the ends of the list. */
   public void moveSelection(int delta) {
     if (currentEntries.isEmpty()) return;
     selectedIndex = Math.max(0, Math.min(selectedIndex + delta, currentEntries.size() - 1));
   }
 
+  /** Shows the next category, starting over after the last. */
   public void nextCategory() {
     if (categories.size() <= 1) return;
     categoryIndex = (categoryIndex + 1) % categories.size();
     onCategoryChanged();
   }
 
+  /** Shows the previous category, continuing with the last before the first. */
   public void prevCategory() {
     if (categories.size() <= 1) return;
     categoryIndex = (categoryIndex - 1 + categories.size()) % categories.size();
     onCategoryChanged();
   }
 
+  /** Plays the selected track if it is unlocked. */
   public void activateSelected() {
     if (selectedIndex < 0 || selectedIndex >= currentEntries.size()) return;
     MusicRoomEntry entry = currentEntries.get(selectedIndex);
@@ -83,12 +95,14 @@ public class MusicRoomScene implements Scene {
     playTrack(entry);
   }
 
+  /** Stops the music, even if it wasn't started here. */
   public void stopPlayback() {
     if (audio != null) audio.stopBgm();
     nowPlaying = null;
     playing = false;
   }
 
+  /** Stops the music and leaves the music room. */
   public void back() {
     stopPlayback();
     if (engine != null) engine.scenes().pop();

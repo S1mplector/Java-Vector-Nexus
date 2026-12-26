@@ -23,6 +23,7 @@ public class Choice {
 
   public static Builder builder() { return new Builder(); }
 
+  /** Collects the settings of a choice. Without a target label, the story goes on after the choice. */
   public static class Builder {
     private String text = "";
     private String targetLabel = null;

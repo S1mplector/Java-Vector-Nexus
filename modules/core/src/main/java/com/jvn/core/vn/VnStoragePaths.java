@@ -24,6 +24,7 @@ public final class VnStoragePaths {
   private VnStoragePaths() {
   }
 
+  /** Sets which game's files are used from now on, in this process. A blank id means none. */
   public static void configureGame(String gameId) {
     String normalized = normalizeId(gameId);
     if (normalized.isEmpty()) {
@@ -33,6 +34,13 @@ public final class VnStoragePaths {
     }
   }
 
+  /**
+   * Returns the id for a game's files: the one in the manifest or, if it is missing, one made from author and
+   * name, or else from the folder. Never blank.
+   *
+   * @param manifest the project's properties, or {@code null}
+   * @param projectRoot the project folder, or {@code null}
+   */
   public static String resolveGameId(Properties manifest, Path projectRoot) {
     String explicitId = manifest == null ? "" : normalizeId(manifest.getProperty("id"));
     if (!explicitId.isEmpty()) return explicitId;
@@ -49,11 +57,13 @@ public final class VnStoragePaths {
     return "game";
   }
 
+  /** Returns an id that can be used as a folder name, or {@code game} if nothing usable is left. */
   public static String sanitizeGameId(String gameId) {
     String normalized = normalizeId(gameId);
     return normalized.isEmpty() ? "game" : normalized;
   }
 
+  /** Returns the folder for the current game's files. It isn't created. */
   public static Path root() {
     String configuredRoot = System.getProperty(STORAGE_ROOT_PROPERTY, "").trim();
     if (!configuredRoot.isEmpty()) {
@@ -77,14 +87,17 @@ public final class VnStoragePaths {
     return expected.toAbsolutePath().normalize().equals(directory.toAbsolutePath().normalize());
   }
 
+  /** Returns the folder for saves. */
   public static Path saves() {
     return root().resolve("saves");
   }
 
+  /** Returns the file for values shared by all saves. */
   public static Path persistentData() {
     return root().resolve("persistent.json");
   }
 
+  /** Returns the file for the player's settings. */
   public static Path settings() {
     return root().resolve("settings.properties");
   }

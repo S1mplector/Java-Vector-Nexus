@@ -5,6 +5,38 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/**
+ * One entry of a menu. Values that are {@code null} are taken from the item's style or the engine's defaults.
+ *
+ * <p>Bounds and preview coordinates of 1 or less are fractions of the available space; larger values are
+ * pixels.
+ *
+ * @param id identifier, unique within its menu
+ * @param label text shown, which may be an {@code i18n:} key; {@code null} for generated entries such as save
+ *     slots
+ * @param styleId style to use, or {@code null} for the menu's default style
+ * @param iconPath icon asset
+ * @param enabled whether the item can be selected
+ * @param action what selecting the item does
+ * @param buttonAssetPath button image
+ * @param buttonSelectedAssetPath button image while selected
+ * @param buttonDisabledAssetPath button image while disabled
+ * @param boundsX left edge of an explicit position
+ * @param boundsY top edge
+ * @param boundsWidth width
+ * @param boundsHeight height
+ * @param slotPreviewEnabled whether a save slot shows its picture
+ * @param slotPreviewPlaceholderAssetPath picture for a slot without one
+ * @param slotPreviewFrameAssetPath frame drawn around the picture
+ * @param slotPreviewX left edge of the picture within the item
+ * @param slotPreviewY top edge of the picture within the item
+ * @param slotPreviewWidth width of the picture
+ * @param slotPreviewHeight height of the picture
+ * @param extras other properties from the config file, unmodifiable
+ * @param fontFamily font of this item
+ * @param fontWeight weight of the font
+ * @param fontSize size of the font
+ */
 public record MenuItemSpec(
     String id,
     String label,
@@ -31,6 +63,10 @@ public record MenuItemSpec(
     String fontWeight,
     Integer fontSize
 ) {
+  /**
+   * Trims texts and replaces unusable values: a blank id becomes {@code item}, a {@code null} action does
+   * nothing, and non-finite coordinates and sizes below 1 become {@code null}.
+   */
   public MenuItemSpec {
     id = TextValues.trimOr(id, "item");
     label = normalizeText(label, null);

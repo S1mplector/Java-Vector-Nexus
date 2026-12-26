@@ -49,6 +49,7 @@ public final class MusicRoomRegistry {
   public Map<String, List<MusicRoomEntry>> byCategory() { return byCategory; }
   public boolean isEmpty() { return entries.isEmpty(); }
 
+  /** Returns whether the player has unlocked a track. Without an entry or store it counts as locked. */
   public boolean isUnlocked(MusicRoomEntry entry, VnPersistentStore store) {
     if (entry == null || store == null) return false;
     Object val = store.get(entry.unlockFlag());
@@ -57,11 +58,16 @@ public final class MusicRoomRegistry {
     return val != null;
   }
 
+  /** Records that the player has unlocked a track. Does nothing if an argument is {@code null}. */
   public void unlock(MusicRoomEntry entry, VnPersistentStore store) {
     if (entry == null || store == null) return;
     store.put(entry.unlockFlag(), Boolean.TRUE);
   }
 
+  /**
+   * Returns the track that uses an audio file, or {@code null}. Backslashes count as slashes, but case
+   * matters.
+   */
   public MusicRoomEntry findByAudioPath(String audioPath) {
     if (audioPath == null || audioPath.isBlank()) return null;
     String normalized = audioPath.trim().replace('\\', '/');
@@ -73,10 +79,19 @@ public final class MusicRoomRegistry {
 
   // --- Loading ---
 
+  /**
+   * Loads the tracks from their default file.
+   *
+   * @see #load(String)
+   */
   public static MusicRoomRegistry load() {
     return load(DEFAULT_FILE);
   }
 
+  /**
+   * Loads the tracks from a file or, if there is none, from the class path. A missing or unreadable file
+   * gives an empty list.
+   */
   public static MusicRoomRegistry load(String path) {
     Path file = Path.of(path);
     if (Files.exists(file)) {
@@ -94,6 +109,7 @@ public final class MusicRoomRegistry {
     return new MusicRoomRegistry(List.of());
   }
 
+  /** Reads the tracks from UTF-8 text and closes the stream. Lines without {@code =} are ignored. */
   public static MusicRoomRegistry parse(InputStream is) throws IOException {
     Map<String, String> props = new LinkedHashMap<>();
     try (BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
@@ -109,6 +125,10 @@ public final class MusicRoomRegistry {
     return parseProperties(props);
   }
 
+  /**
+   * Builds the track list from its properties. Tracks without an audio file are left out, and the rest are
+   * sorted by {@code order} and then by id.
+   */
   public static MusicRoomRegistry parseProperties(Map<String, String> props) {
     String idsRaw = props.getOrDefault("track.ids", "");
     String[] ids = idsRaw.isEmpty() ? new String[0] : idsRaw.split("[,;\\s]+");

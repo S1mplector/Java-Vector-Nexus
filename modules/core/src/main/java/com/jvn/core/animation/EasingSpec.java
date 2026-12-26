@@ -31,14 +31,24 @@ public final class EasingSpec {
         : Collections.unmodifiableMap(new LinkedHashMap<>(namedParameters));
   }
 
+  /** Returns a built-in curve with its default parameters. */
   public static EasingSpec of(Easing.Type type) {
     return new EasingSpec(type, Easing.coerceParameters(type, null), null, null);
   }
 
+  /**
+   * Returns a built-in curve. Missing or invalid parameters are replaced as in {@link
+   * Easing#coerceParameters}.
+   */
   public static EasingSpec of(Easing.Type type, double[] parameters) {
     return new EasingSpec(type, Easing.coerceParameters(type, parameters), null, null);
   }
 
+  /**
+   * Returns a plugin curve. Parameters that aren't given get the plugin's defaults.
+   *
+   * @throws IllegalArgumentException if no installed plugin offers this curve or it rejects a parameter
+   */
   public static EasingSpec extension(String id, Map<String, Double> parameters) {
     String normalized = EasingExtensions.normalizeId(id);
     AnimationEasing easing = EasingExtensions.find(normalized)
@@ -47,17 +57,41 @@ public final class EasingSpec {
     return new EasingSpec(Easing.Type.LINEAR, null, normalized, resolved);
   }
 
+  /** Returns a CSS-style cubic Bezier curve with two control points. */
   public static EasingSpec cubicBezier(double cx1, double cy1, double cx2, double cy2) {
     return of(Easing.Type.CUSTOM, new double[]{cx1, cy1, cx2, cy2});
   }
+  /** Returns a smooth curve through the given x, y pairs. The ends (0, 0) and (1, 1) are implied. */
   public static EasingSpec curve(double... points) { return of(Easing.Type.CURVE, points); }
+  /**
+   * Returns a spring given by its physical properties, where one unit of time is the whole animation.
+   *
+   * @param stiffness how strongly it is pulled to the target
+   * @param damping how quickly it loses energy; 0 never settles
+   * @param mass its inertia
+   * @param velocity its initial speed
+   */
   public static EasingSpec spring(double stiffness, double damping, double mass, double velocity) {
     return of(Easing.Type.SPRING, new double[]{stiffness, damping, mass, velocity});
   }
+  /**
+   * Returns a spring described by how it looks.
+   *
+   * @param frequency oscillations during the animation
+   * @param dampingRatio below 1 it overshoots; at 1 and above it doesn't
+   * @param response factor for the frequency
+   * @param velocity its initial speed
+   */
   public static EasingSpec dampedSpring(double frequency, double dampingRatio, double response, double velocity) {
     return of(Easing.Type.DAMPED_SPRING, new double[]{frequency, dampingRatio, response, velocity});
   }
 
+  /**
+   * Reads a curve from timeline code: a type name, a function such as {@code spring(180, 20, 1, 0)} or a
+   * plugin curve's id with optional named parameters. Quotes around it are ignored.
+   *
+   * @return the curve, linear for blank text, or {@code null} if the text isn't valid
+   */
   public static EasingSpec tryParse(String raw) {
     if (raw == null || raw.isBlank()) return of(Easing.Type.LINEAR);
     String value = stripQuotes(raw.trim());
@@ -87,17 +121,20 @@ public final class EasingSpec {
     catch (Exception ignored) { return null; }
   }
 
+  /** Reads a curve like {@link #tryParse}, but returns linear for invalid text. */
   public static EasingSpec parseOrDefault(String raw) {
     EasingSpec parsed = tryParse(raw);
     return parsed != null ? parsed : of(Easing.Type.LINEAR);
   }
 
   public Easing.Type getType() { return type; }
+  /** Returns whether the curve comes from a plugin. Its built-in type is then only a placeholder. */
   public boolean isExtension() { return extensionId != null; }
   public String getExtensionId() { return extensionId; }
   public Map<String, Double> getNamedParameters() { return namedParameters; }
   public boolean hasParameters() { return isExtension() ? !namedParameters.isEmpty() : parameters != null && parameters.length > 0; }
   public double[] getParameters() { return parameters != null ? Arrays.copyOf(parameters, parameters.length) : null; }
+  /** Returns the timeline code for this curve. */
   public String toDslString() { return Easing.formatSpec(this); }
   @Override public String toString() { return toDslString(); }
 

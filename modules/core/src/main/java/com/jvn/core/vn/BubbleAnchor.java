@@ -21,6 +21,10 @@ public enum BubbleAnchor {
     return token;
   }
 
+  /**
+   * Reads an anchor name or one of its short forms. Case doesn't matter. Blank and unknown names mean {@link
+   * #AUTO}.
+   */
   public static BubbleAnchor fromToken(String raw) {
     if (raw == null || raw.isBlank()) return AUTO;
     return switch (raw.trim().toLowerCase(Locale.ROOT)) {
@@ -31,6 +35,7 @@ public enum BubbleAnchor {
     };
   }
 
+  /** Reads an anchor from a story variable, which may hold an anchor or its name. */
   public static BubbleAnchor fromVariable(Object value) {
     if (value instanceof BubbleAnchor anchor) return anchor;
     return fromToken(value == null ? null : String.valueOf(value));

@@ -4,6 +4,11 @@ package com.jvn.core.scene2d;
 public record TextColor2D(double red, double green, double blue, double alpha, boolean inherited) {
   private static final TextColor2D INHERITED = new TextColor2D(0, 0, 0, 0, true);
 
+  /**
+   * Checks the channels of a color.
+   *
+   * @throws IllegalArgumentException if a channel of a color that isn't inherited lies outside 0 through 1
+   */
   public TextColor2D {
     if (!inherited && (!channel(red) || !channel(green) || !channel(blue) || !channel(alpha))) {
       throw new IllegalArgumentException("Text color channels must be finite and in [0, 1]");

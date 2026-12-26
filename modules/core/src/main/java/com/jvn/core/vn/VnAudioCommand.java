@@ -26,6 +26,7 @@ public class VnAudioCommand {
 
   public static Builder builder(AudioCommandType type) { return new Builder(type); }
 
+  /** Collects the settings of a command. By default, it plays in a loop at full volume without fading. */
   public static class Builder {
     private final AudioCommandType type;
     private String trackId;
@@ -42,6 +43,7 @@ public class VnAudioCommand {
     public VnAudioCommand build() { return new VnAudioCommand(this); }
   }
 
+  /** What an audio command does. */
   public enum AudioCommandType {
     PLAY_BGM,
     STOP_BGM,

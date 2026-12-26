@@ -40,7 +40,9 @@ public final class TextLayoutRun {
   public int endIndex() { return endIndex; }
   public double x() { return x; }
   public double width() { return width; }
+  /** Returns a copy of the character indexes where a caret can stand, in ascending order. */
   public int[] caretIndices() { return caretIndices.clone(); }
+  /** Returns a copy of the distances from the start of the run to each of {@link #caretIndices()}. */
   public double[] caretOffsets() { return caretOffsets.clone(); }
 
   double caretX(int index) {

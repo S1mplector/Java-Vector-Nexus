@@ -35,6 +35,15 @@ public final class FxImageEffectCache implements AutoCloseable {
   private String status = "Choose an image";
   public String status() { return status; }
 
+  /**
+   * Returns an image with an effect applied. The work is done in the background: until it is finished, and if
+   * it fails, the original image is returned. {@link #status()} tells why.
+   *
+   * @param source the image
+   * @param effectId effect to apply; blank for none
+   * @param supplied settings of the effect by name
+   * @param timeMs time in milliseconds, which selects the frame of an animated effect
+   */
   public Image frame(Image source, String effectId, Map<String, Double> supplied, long timeMs) {
     if (closed || source == null || effectId == null || effectId.isBlank()) return source;
     ImageEffect effect = ImageEffects.registry() == null ? null : ImageEffects.registry().find(effectId).orElse(null);
@@ -119,6 +128,7 @@ public final class FxImageEffectCache implements AutoCloseable {
     }
     return new ImagePixels(w, h, pixels);
   }
+  /** Drops all prepared images and cancels work that is still running. */
   public void clear() {
     entries.values().forEach(entry -> { if (entry.pending != null) entry.pending.cancel(true); });
     entries.clear(); bytes = 0; worker.purge(); lastEffect = null; lastSupplied = null; lastResolved = null;
