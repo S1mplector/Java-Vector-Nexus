@@ -9,7 +9,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.jvn.core.accessibility.AccessibilityThemeLoader;
 import com.jvn.core.vn.Choice;
 import com.jvn.core.vn.DialogueLine;
+import com.jvn.core.vn.DialoguePresentationMode;
+import com.jvn.core.vn.VnScenario;
+import com.jvn.core.vn.VnScenarioBuilder;
 import com.jvn.core.vn.VnState;
+import com.jvn.core.vn.ui.VnUiActionButtonSpec;
 import com.jvn.core.vn.ui.VnUiLayoutLoader;
 import com.jvn.core.vn.ui.VnUiLayoutSpec;
 import com.jvn.core.vn.ui.VnUiStyleSpec;
@@ -209,5 +213,29 @@ class VnDialogueAndChoiceTest {
     menu.render(List.of(choice), state, 320, 180, -1);
     return canvas.snapshot(null, null).getPixelReader()
         .getColor((int) (box[0] + box[2] - 10), (int) (box[1] + box[3] / 2));
+  }
+
+  private static VnDialogueRenderer dialogueRenderer(GraphicsContext gc) {
+    FxTextMetrics metrics = new FxTextMetrics();
+    VnDialogueRenderer dialogue = new VnDialogueRenderer(
+        gc, metrics, new VnStyledText(gc, metrics), path -> null, UnaryOperator.identity());
+    dialogue.setStyle(VnUiLayoutSpec.defaults(), appearance("none", 1.0));
+    return dialogue;
+  }
+
+  @Test
+  void hiddenDialogueButtonsCannotBeClicked() throws Exception {
+    FxToolkit.runFx(() -> {
+      VnDialogueRenderer dialogue = dialogueRenderer(new Canvas(320, 180).getGraphicsContext2D());
+      dialogue.setButtons(List.of(new VnUiActionButtonSpec(
+          "save", "Save", "quick_save", null, true, null, null, null, null, 0, 0, 1, 1, "viewport")));
+      VnScenario scenario = new VnScenarioBuilder("buttons").dialogue("Ada", "Hello").build();
+      VnState state = new VnState();
+      state.setScenario(scenario);
+      assertEquals(0, dialogue.hoveredButtonIndex(state, 320, 180, 160, 90));
+
+      state.setVariable("ui.textBoxButtons", "off");
+      assertEquals(-1, dialogue.hoveredButtonIndex(state, 320, 180, 160, 90));
+    });
   }
 }

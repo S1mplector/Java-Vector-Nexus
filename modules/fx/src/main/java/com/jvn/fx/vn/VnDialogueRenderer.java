@@ -187,6 +187,7 @@ final class VnDialogueRenderer {
   int hoveredButtonIndex(VnState state, double width, double height, double mouseX, double mouseY) {
     if (state == null || state.isUiHidden()) return -1;
     if (state.getDialoguePresentationMode() != DialoguePresentationMode.STANDARD) return -1;
+    if (!shouldRenderTextBoxButtons(state)) return -1;
     if (buttons == null || buttons.isEmpty()) return -1;
     VnNode currentNode = state.getCurrentNode();
     if (currentNode == null || currentNode.getType() != VnNodeType.DIALOGUE) return -1;
