@@ -528,7 +528,7 @@ public class LoadMenuScene implements Scene {
         // This menu is on top; the story being played is below it.
         VnScene vnScene = engine != null ? engine.scenes().findTopmost(VnScene.class) : null;
         if (vnScene != null) {
-          engine.scenes().push(new SaveMenuScene(engine, saveManager, vnScene));
+          engine.scenes().push(new SaveMenuScene(engine, saveManager, vnScene, defaultScriptName, menuProfile));
         }
         yield true;
       }

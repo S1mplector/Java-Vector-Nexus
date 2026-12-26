@@ -231,7 +231,7 @@ public class SaveMenuScene implements Scene {
       case LOAD_MENU -> {
         if (engine != null) {
           String script = TextValues.trimOr(action.target(), defaultScriptName);
-          engine.scenes().push(new LoadMenuScene(engine, saveManager, script, settingsModel, currentAudio()));
+          engine.scenes().push(new LoadMenuScene(engine, saveManager, script, settingsModel, currentAudio(), menuProfile));
         }
         yield true;
       }

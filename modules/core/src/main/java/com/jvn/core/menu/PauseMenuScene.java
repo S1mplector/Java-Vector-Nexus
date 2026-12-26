@@ -174,14 +174,14 @@ public class PauseMenuScene implements Scene {
       }
       case SAVE_MENU -> {
         if (engine != null && vnScene != null) {
-          engine.scenes().push(new SaveMenuScene(engine, saveManager, vnScene));
+          engine.scenes().push(new SaveMenuScene(engine, saveManager, vnScene, defaultScriptName, menuProfile));
         }
       }
       case LOAD_MENU -> {
         if (engine != null) {
           VnSettings s = vnScene != null ? vnScene.getState().getSettings() : new VnSettings();
           engine.scenes().push(
-              new LoadMenuScene(engine, saveManager, defaultScriptName, s, audio)
+              new LoadMenuScene(engine, saveManager, defaultScriptName, s, audio, menuProfile)
                   .withGameplayVnScene(vnScene));
         }
       }
@@ -205,7 +205,7 @@ public class PauseMenuScene implements Scene {
       case HISTORY_MENU -> {
         if (engine != null && vnScene != null) {
           vnScene.getState().clearHistoryScroll();
-          engine.scenes().push(new HistoryMenuScene(engine, vnScene));
+          engine.scenes().push(new HistoryMenuScene(engine, vnScene, menuProfile));
         }
       }
       case TOGGLE_SKIP -> {
@@ -244,7 +244,7 @@ public class PauseMenuScene implements Scene {
       case "history", "toggle_history" -> {
         if (vnScene != null) {
           vnScene.getState().clearHistoryScroll();
-          engine.scenes().push(new HistoryMenuScene(engine, vnScene));
+          engine.scenes().push(new HistoryMenuScene(engine, vnScene, menuProfile));
         }
         return true;
       }

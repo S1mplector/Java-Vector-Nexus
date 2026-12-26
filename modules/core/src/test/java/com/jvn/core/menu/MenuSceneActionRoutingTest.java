@@ -8,6 +8,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
@@ -361,5 +362,40 @@ class MenuSceneActionRoutingTest {
     pauseMenu.toggleCurrent();
 
     assertInstanceOf(SaveMenuScene.class, engine.scenes().peek());
+  }
+
+  @Test
+  void menusOpenOtherMenusWithTheirOwnProfile() throws Exception {
+    for (MenuActionType type : List.of(MenuActionType.SAVE_MENU, MenuActionType.LOAD_MENU)) {
+      MenuActionSpec action = new MenuActionSpec(type, null);
+      MenuProfile base = profileWith(settingsScreenWith(action), loadScreenWith(action), saveScreenWith(action));
+      MenuItemSpec item = loadScreenWith(action).items().get(0);
+      Map<String, MenuScreenSpec> screens = withAdditionalScreen(base.screens(),
+          new MenuScreenSpec("pause", "Pause", null, "default", "default", true, List.of(item)));
+      MenuProfile profile = new MenuProfile("main", screens, base.layouts(), base.styles());
+      MenuScreenSpec expected = profile.screen(type == MenuActionType.SAVE_MENU ? "save" : "load");
+      Engine engine = new Engine(ApplicationConfig.builder().build());
+      VnSaveManager saves = new VnSaveManager(Files.createTempDirectory("jvn-menu-profile").toString());
+      VnScene story = new VnScene(DemoScenario.createSimpleDemo());
+      engine.scenes().push(story);
+
+      PauseMenuScene pause = new PauseMenuScene(engine, story, saves, "demo.vns", null, profile);
+      engine.scenes().push(pause);
+      pause.activateSelected();
+      assertSame(expected, shownScreen(engine), "from the pause menu, " + type);
+
+      SettingsScene settings = new SettingsScene(engine, saves, "demo.vns", new VnSettings(), null, null, profile);
+      engine.scenes().push(settings);
+      settings.toggleCurrent();
+      assertSame(expected, shownScreen(engine), "from the settings, " + type);
+    }
+  }
+
+  private static MenuScreenSpec shownScreen(Engine engine) {
+    return switch (engine.scenes().peek()) {
+      case SaveMenuScene save -> save.getMenuScreen();
+      case LoadMenuScene load -> load.getMenuScreen();
+      default -> null;
+    };
   }
 }
