@@ -97,6 +97,20 @@ final class PuppeteerExpressionLookup {
         return selection;
     }
 
+    /**
+     * Returns whether a sprite is a layer of this character, and not of another one whose longer id starts the same
+     * way, such as {@code hero_twin} for {@code hero}.
+     */
+    boolean belongsTo(String entityName, String characterId) {
+        String prefix = PuppeteerLauncherPanel.selectorSafeName(characterId) + "_";
+        if (!entityName.startsWith(prefix)) return false;
+        if (snapshot == null) return true;
+        return snapshot.characters.stream()
+            .filter(character -> character != null && character.characterId != null)
+            .map(character -> PuppeteerLauncherPanel.selectorSafeName(character.characterId.trim()) + "_")
+            .noneMatch(other -> other.length() > prefix.length() && other.startsWith(prefix) && entityName.startsWith(other));
+    }
+
     /** Returns the character that a selected entity belongs to, or the first one in the scene when nothing is selected. */
     String characterIdOrFirst(@Nullable String selected) {
         String inferred = characterId(selected);

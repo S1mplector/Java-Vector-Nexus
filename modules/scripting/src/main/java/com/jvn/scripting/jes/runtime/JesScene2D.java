@@ -431,10 +431,10 @@ public class JesScene2D extends Scene2DBase {
   public void setPaused(boolean paused) { this.paused = paused; }
   public boolean isPaused() { return paused; }
   /**
-   * Gives a registered entity another name. Only the entity itself moves to the new name: components such as
-   * {@link Stats}, its physics body and references in the timeline keep the old one.
+   * Gives an entity another name, along with its stats, inventory, equipment, AI settings and physics body.
+   * The timeline, key bindings, tile triggers and the AI of other entities then use the new name.
    *
-   * @return {@code false} if the entity doesn't exist or the new name is blank, unchanged or taken
+   * @return {@code false} if there is no such entity or the new name is blank or already used
    */
   public boolean rename(String oldName, String newName) {
     if (oldName == null || newName == null || newName.isBlank() || oldName.equals(newName)) return false;
@@ -442,7 +442,46 @@ public class JesScene2D extends Scene2DBase {
     Entity2D e = named.remove(oldName);
     if (e == null) return false;
     named.put(newName, e);
+    for (Map<String, ?> byName : List.of(statsByEntity, inventories, equipmentByEntity, aiByEntity, bodyByName,
+        spawnPositions, bodySpawnPositions)) {
+      moveKey(byName, oldName, newName);
+    }
+    physicsInfos.replaceAll((body, info) ->
+        oldName.equals(info.name) ? new PhysicsInfo(newName, info.onTrigger) : info);
+    if (oldName.equals(playerName)) playerName = newName;
+    if (oldName.equals(cameraFollowTarget)) cameraFollowTarget = newName;
+    for (Ai2D ai : aiByEntity.values()) {
+      if (oldName.equals(ai.getTarget())) ai.setTarget(newName);
+    }
+    renameInTimeline(timeline, oldName, newName);
+    bindings.replaceAll(b -> new Binding(b.key, b.action, new HashMap<>(b.props)));
+    for (Binding binding : bindings) renameInProps(binding.props, oldName, newName);
+    for (TriggerLayer layer : triggerLayers) renameInProps(layer.props, oldName, newName);
     return true;
+  }
+
+  private static <T> void moveKey(Map<String, T> map, String oldName, String newName) {
+    T value = map.remove(oldName);
+    if (value != null) map.put(newName, value);
+  }
+
+  /** Timeline actions whose target is the name of a call, label or sound instead of an entity. */
+  private static final java.util.Set<String> ACTIONS_WITHOUT_ENTITY =
+      java.util.Set.of("call", "waitForCall", "event", "label", "jump", "playAudio", "stopAudio");
+
+  private static void renameInTimeline(List<JesAst.TimelineAction> actions, String oldName, String newName) {
+    for (JesAst.TimelineAction action : actions) {
+      if (action == null) continue;
+      if (oldName.equals(action.target) && !ACTIONS_WITHOUT_ENTITY.contains(action.type)) action.target = newName;
+      renameInProps(action.props, oldName, newName);
+      renameInTimeline(action.children, oldName, newName);
+    }
+  }
+
+  private static void renameInProps(Map<String, Object> props, String oldName, String newName) {
+    for (String key : List.of("target", "source", "user", "attacker")) {
+      if (oldName.equals(props.get(key))) props.put(key, newName);
+    }
   }
   /**
    * Removes a named entity from the scene, together with its physics body. Its stats, inventory, equipment

@@ -222,7 +222,7 @@ public class MainMenuScene implements Scene {
       case RUN_SCRIPT -> startNewGame(TextValues.trimOr(action.target(), defaultScriptName));
       case LOAD_MENU -> {
         String script = TextValues.trimOr(action.target(), defaultScriptName);
-        engine.scenes().push(new LoadMenuScene(engine, saveManager, script, settingsModel, audio));
+        engine.scenes().push(new LoadMenuScene(engine, saveManager, script, settingsModel, audio, menuProfile));
       }
       case SETTINGS_MENU -> {
         com.jvn.core.input.ActionBindingProfile profile =
@@ -235,7 +235,7 @@ public class MainMenuScene implements Scene {
             settingsModel,
             audio,
             profile,
-            null,
+            menuProfile,
             targetMenu
         ));
       }

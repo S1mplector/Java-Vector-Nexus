@@ -4143,7 +4143,7 @@ public class EditorApp extends Application {
     filesTabs.getTabs().add(tab);
     filesTabs.getSelectionModel().select(tab);
     lastOpened = f;
-    status.setText("Loaded: " + f.getName());
+    status.setText(editor.getLoadProblem() == null ? "Loaded: " + f.getName() : editor.getLoadProblem());
     updateContextForActiveTab();
     if (editor.getKind() == FileEditorTab.Kind.VNS || editor.getKind() == FileEditorTab.Kind.TIMELINE) {
       selectTimelineTab();

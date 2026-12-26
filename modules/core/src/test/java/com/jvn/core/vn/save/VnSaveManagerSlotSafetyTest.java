@@ -242,4 +242,16 @@ class VnSaveManagerSlotSafetyTest {
     state.setVariable("marker", marker);
     return state;
   }
+
+  @Test
+  void renamesALegacySaveWithItsThumbnail() throws Exception {
+    Files.writeString(saves.resolve("old.sav"), "legacy");
+    Files.writeString(saves.resolve("old.png"), "picture");
+
+    assertTrue(manager.renameSave("old", "new"));
+
+    assertEquals("legacy", Files.readString(saves.resolve("new.sav")));
+    assertEquals("picture", Files.readString(saves.resolve("new.png")));
+    assertFalse(Files.exists(saves.resolve("old.sav")));
+  }
 }

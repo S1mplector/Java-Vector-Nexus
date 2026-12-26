@@ -62,6 +62,24 @@ class PuppeteerGamePreviewFxTest {
     }
 
     @Test
+    void hidingACharacterMadeOfLayers() throws Exception {
+        assertBothShow(List.of("park.png", "smile.png"), "hide", Map.of("target", "hero"));
+    }
+
+    @Test
+    void showingAHiddenCharacterMadeOfLayersAgain() throws Exception {
+        List<EditorEventCue> cues = List.of(new EditorEventCue(0, "hide", Map.of("target", "hero")),
+            new EditorEventCue(1, "show", Map.of("target", "hero")));
+        assertEquals(List.of("body.png", "eyes.png", "park.png", "smile.png"), inPreview(cues, 2));
+        assertEquals(List.of("park.png", "smile.png"), inPreview(cues, 0));
+    }
+
+    @Test
+    void changingTheBackgroundByValue() throws Exception {
+        assertBothShow(List.of("beach.png", "body.png", "eyes.png", "smile.png"), "scene", Map.of("value", "beach"));
+    }
+
+    @Test
     void changingExpressions() throws Exception {
         for (String type : List.of("expression", "show", "replace")) {
             assertBothShow(List.of("body.png", "eyes.png", "park.png", "sad.png"), type,
@@ -103,6 +121,10 @@ class PuppeteerGamePreviewFxTest {
 
     /** Opens the story's line in Puppeteer with the cue and returns the visible images, sorted. */
     private static List<String> inPreview(EditorEventCue cue) throws Exception {
+        return inPreview(cue == null ? List.of() : List.of(cue), 0);
+    }
+
+    private static List<String> inPreview(List<EditorEventCue> cues, double timeMs) throws Exception {
         List<String> lines = STORY.lines().toList();
         SceneSnapshot snapshot = PuppeteerLauncherPanel.resolveSnapshot(STORY, lines.indexOf("Narrator: Here.") + 1);
         return FxToolkit.runFx(() -> {
@@ -113,7 +135,8 @@ class PuppeteerGamePreviewFxTest {
             try {
                 window.setLaunchSceneSnapshot(snapshot);
                 window.setScene(scene);
-                if (cue != null) window.project.addEditorEventCue(cue);
+                cues.forEach(window.project::addEditorEventCue);
+                window.project.setPlayheadMs(timeMs);
                 window.updatePreview();
                 return scene.names().stream().map(scene::find).distinct()
                     .filter(entity -> entity instanceof Sprite2D sprite && sprite.isVisible())

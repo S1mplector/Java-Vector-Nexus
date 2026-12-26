@@ -8515,7 +8515,25 @@ public class PuppeteerWindow extends Stage {
         restoreCameraCustomPropertyBaseline(animationPreview.getCamera(), sceneBaselineCameraCustomProperties);
     }
 
+    /** The layers that a "hide" cue has hidden so far in the frame being previewed, by character. */
+    private final Map<String, List<com.jvn.core.scene2d.Sprite2D>> layersHiddenByCues = new LinkedHashMap<>();
+
+    /** Hides a character that is made of several sprites, such as {@code hero_body} and {@code hero_eyes}. */
+    private void hideCharacterLayers(String rawTarget) {
+        String character = expressions.characterId(rawTarget);
+        if (character.isBlank()) return;
+        List<com.jvn.core.scene2d.Sprite2D> visible = expressionLayerCandidates(character).stream()
+            .filter(layer -> expressions.belongsTo(layer.name(), character))
+            .map(ExpressionLayerCandidate::sprite)
+            .filter(com.jvn.core.scene2d.Entity2D::isVisible)
+            .toList();
+        if (visible.isEmpty()) return;
+        visible.forEach(layer -> layer.setVisible(false));
+        layersHiddenByCues.put(character, visible);
+    }
+
     private void applyPreviewEventCuesUpTo(double timeMs) {
+        layersHiddenByCues.clear();
         for (EditorEventCue cue : project.getEditorEventCues()) {
             if (cue == null || cue.getType() == null || cue.getType().isBlank()) continue;
             if (cue.getTimeMs() > timeMs + 0.001) break;
@@ -8564,6 +8582,8 @@ public class PuppeteerWindow extends Stage {
             }
             case "show" -> {
                 if (entity != null) entity.setVisible(true);
+                layersHiddenByCues.getOrDefault(expressions.characterId(target), List.of())
+                    .forEach(layer -> layer.setVisible(true));
                 String expression = payloadValue(payload, "expression");
                 if (expression.isBlank()) expression = payloadValue(payload, "value");
                 if (applyLayeredExpressionCue(target, expression, payload)) {
@@ -8576,7 +8596,11 @@ public class PuppeteerWindow extends Stage {
                 }
             }
             case "hide" -> {
-                if (entity != null) entity.setVisible(false);
+                if (entity != null) {
+                    entity.setVisible(false);
+                } else if (expressions.isStory()) {
+                    hideCharacterLayers(target);
+                }
             }
             case "replace" -> {
                 String expression = payloadValue(payload, "expression");
@@ -8592,7 +8616,7 @@ public class PuppeteerWindow extends Stage {
                 }
             }
             case "scene" -> {
-                String resolvedPath = resolveCueAssetPath(target, payloadValue(payload, "id"), payloadValue(payload, "path"), true);
+                String resolvedPath = resolveCueAssetPath(target, firstNonBlank(payloadValue(payload, "id"), payloadValue(payload, "value")), payloadValue(payload, "path"), true);
                 com.jvn.core.scene2d.Entity2D background = entity;
                 if (background == null) {
                     background = findBackgroundEntity();

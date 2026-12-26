@@ -1,8 +1,10 @@
 package com.jvn.editor.ui.actioneditor;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.jvn.core.vn.VnEyeFocusProfileStore;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
@@ -30,5 +32,15 @@ class PuppeteerUnreadableStoreTest {
     Files.writeString(file, saved);
     VnEyeFocusProfileStore.save(project.toFile(), VnEyeFocusProfileStore.load(project.toFile()));
     assertEquals(saved, Files.readString(file.resolveSibling(file.getFileName() + ".corrupt")));
+  }
+
+  @Test
+  void savingAPresetAfterAnUnreadablePresetFileKeepsACopy() throws Exception {
+    Path file = project.resolve(PuppeteerEasingPresetStore.CONFIG_PATH);
+    Files.createDirectories(file.getParent());
+    byte[] saved = "preset.001.name=Caf\u00e9\npreset.001.spec=linear\n".getBytes(StandardCharsets.ISO_8859_1);
+    Files.write(file, saved);
+    PuppeteerEasingPresetStore.save(project.toFile(), PuppeteerEasingPresetStore.load(project.toFile()));
+    assertArrayEquals(saved, Files.readAllBytes(file.resolveSibling(file.getFileName() + ".corrupt")));
   }
 }

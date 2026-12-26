@@ -709,7 +709,7 @@ public class SettingsScene implements Scene {
       case LOAD_MENU -> {
         if (engine != null) {
           String script = TextValues.trimOr(action.target(), defaultScriptName);
-          engine.scenes().push(new LoadMenuScene(engine, saveManager, script, settings, audio));
+          engine.scenes().push(new LoadMenuScene(engine, saveManager, script, settings, audio, menuProfile));
         } else if (confirm) {
           bindingStatus = "Load menu unavailable in standalone settings";
         }
@@ -720,7 +720,7 @@ public class SettingsScene implements Scene {
           // This menu is on top; the story being played is below it.
           VnScene vnScene = engine.scenes().findTopmost(VnScene.class);
           if (vnScene != null) {
-            engine.scenes().push(new SaveMenuScene(engine, saveManager, vnScene, defaultScriptName));
+            engine.scenes().push(new SaveMenuScene(engine, saveManager, vnScene, defaultScriptName, menuProfile));
           } else if (confirm) {
             bindingStatus = "Save menu requires an active VN scene";
           }
