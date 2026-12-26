@@ -7,7 +7,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
+import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -30,17 +32,23 @@ import org.slf4j.LoggerFactory;
  * strictly newer than the registered timeline file (or the registered file is missing
  * entirely). Empty drafts are ignored.
  *
+ * <p>Each window has its own store. {@link #shutdown()} keeps the unsaved edits as a draft, while
+ * {@link #discardAndShutdown()} removes what this store wrote and leaves other drafts alone.
+ *
  * <p>The store owns a single daemon scheduler thread, so it never blocks JVM exit.
  */
 public final class PuppeteerDraftStore {
     private static final Logger log = LoggerFactory.getLogger(PuppeteerDraftStore.class);
     private static final long DEFAULT_DEBOUNCE_MS = 30_000L;
+    private static final long DISCARD_WAIT_SECONDS = 5L;
     private static final String DRAFT_HEADER_PREFIX = "# puppeteer-draft:";
 
     private final File projectRoot;
     private final long debounceMillis;
     private final ScheduledExecutorService scheduler;
     private final AtomicReference<PendingSave> pending = new AtomicReference<>(null);
+    /** The text this store last wrote to each draft file. */
+    private final Map<Path, String> written = new ConcurrentHashMap<>();
     private ScheduledFuture<?> scheduledTask;
     private Consumer<String> onSaveCallback;
 
@@ -94,10 +102,39 @@ public final class PuppeteerDraftStore {
         }
     }
 
-    /** Stop the background scheduler. The store should not be reused afterwards. */
+    /** Writes a save that is still waiting and stops the background scheduler. The store can't be used afterwards. */
     public void shutdown() {
         flushNow();
         scheduler.shutdownNow();
+    }
+
+    /**
+     * Drops the edits this store saved or was about to save, under every timeline name it used, and stops the
+     * background scheduler. A draft that something else wrote stays. Waits for a save that is being written, so call
+     * it off the JavaFX thread. The store can't be used afterwards.
+     */
+    public void discardAndShutdown() {
+        synchronized (this) {
+            pending.set(null);
+            if (scheduledTask != null) scheduledTask.cancel(false);
+            scheduler.shutdown();
+        }
+        try {
+            if (!scheduler.awaitTermination(DISCARD_WAIT_SECONDS, TimeUnit.SECONDS)) {
+                log.warn("A Puppeteer draft was still being saved while discarding it");
+            }
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+        }
+        written.forEach((file, text) -> {
+            try {
+                // Another window may have saved a draft of the same timeline since.
+                if (Files.isRegularFile(file) && Files.readString(file).equals(text)) Files.delete(file);
+            } catch (IOException ex) {
+                log.warn("Could not delete the discarded draft {}: {}", file, ex.toString());
+            }
+        });
+        written.clear();
     }
 
     /**
@@ -136,7 +173,9 @@ public final class PuppeteerDraftStore {
             Files.createDirectories(file.getParent());
             String header = DRAFT_HEADER_PREFIX + " " + snapshot.timelineName
                 + " @ " + System.currentTimeMillis() + "\n";
-            EditorFiles.write(file, header + snapshot.code);
+            String text = header + snapshot.code;
+            EditorFiles.write(file, text);
+            written.put(file, text);
             Files.setLastModifiedTime(file, FileTime.fromMillis(System.currentTimeMillis()));
             Consumer<String> callback = onSaveCallback;
             if (callback != null) {

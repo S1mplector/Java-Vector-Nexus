@@ -1128,11 +1128,16 @@ The easing picker (`EasingPickerModel`) is searchable — type part of a family 
 Entities and groups carry `layerOrder` metadata. Context-menu Raise (+10) / Lower (-10) controls adjust order. The effective Z is computed hierarchically through groups, exported to `TimelineData`, and applied at runtime via `entity.setZ()`.
 
 ### Draft Auto-Save
-`PuppeteerDraftStore` auto-saves unsaved work periodically. If Puppeteer is reopened after a crash or accidental close, the draft is restored automatically with a notification.
+`PuppeteerDraftStore` saves unsaved work as a draft after 30 seconds without further edits. If a draft is newer than the registered timeline when Puppeteer opens it, for example after a crash, Puppeteer asks what to do:
+
+- **Restore** loads the draft into the code preview, where you can review and commit it
+- **Keep Draft** leaves the draft for the next session
+- **Discard** deletes the draft
 
 Drafts are separate from registered timeline files. A successful Save & Register
 writes the named `.jes` timeline with reopen metadata and clears the matching
-draft.
+draft. Closing the window with **Discard** deletes the drafts saved by that window,
+under every timeline name it used, but not an older draft that you kept.
 
 ### Preview Recorder
 `PuppeteerPreviewRecorder` captures the preview canvas to image sequences or animated GIFs for documentation and asset review workflows.

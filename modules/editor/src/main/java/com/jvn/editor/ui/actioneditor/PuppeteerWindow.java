@@ -7202,7 +7202,7 @@ public class PuppeteerWindow extends Stage {
     private PuppeteerLauncherPanel.SceneSnapshot launchSceneSnapshot;
     private final Map<String, Map<PropertyType, Double>> runtimeExportBaselines = new LinkedHashMap<>();
     private PuppeteerWorkspacePrefs workspacePrefs;
-    private PuppeteerDraftStore draftStore;
+    PuppeteerDraftStore draftStore;
     private PuppeteerPreviewRecorder previewRecorder;
     private boolean draftRestorePromptShown;
 
@@ -10123,14 +10123,24 @@ public class PuppeteerWindow extends Stage {
             message,
             null,
             ActionEditorDialogOverlay.ActionSpec.neutral("Cancel", overlayDialog::hideOverlay).defaultFocus(true),
-            ActionEditorDialogOverlay.ActionSpec.danger("Discard", this::closeNow),
+            ActionEditorDialogOverlay.ActionSpec.danger("Discard", () -> closeNow(PuppeteerDraftStore::discardAndShutdown)),
             ActionEditorDialogOverlay.ActionSpec.accent("Save & Register", () -> {
                 requestRegisterTimeline(this::closeNow);
             })
         );
     }
 
+    /** Closes the window and keeps edits that were not registered as a draft. */
     private void closeNow() {
+        closeNow(PuppeteerDraftStore::shutdown);
+    }
+
+    /**
+     * Closes the window and saves its layout, anchors, eye focus profiles and rigs in the background.
+     *
+     * @param finishDrafts what to do with the window's drafts; runs in the background too
+     */
+    private void closeNow(Consumer<PuppeteerDraftStore> finishDrafts) {
         // Hide the window FIRST so the user doesn't see a frozen editor while we clean up.
         // Each cleanup step is best-effort and isolated; a failure in any one step must not
         // prevent the rest from running, and must not block the JavaFX Application Thread.
@@ -10164,15 +10174,15 @@ public class PuppeteerWindow extends Stage {
 
         // Background best-effort persistence — never blocks the FX thread.
         final PuppeteerWorkspacePrefs prefsToSave = prefsSnapshot;
-        final PuppeteerDraftStore draftsToFlush = draftSnapshot;
+        final PuppeteerDraftStore draftsToFinish = draftSnapshot;
         final java.io.File anchorRoot = projectRoot;
         final AnimationProject anchorProject = project;
-        if (prefsToSave != null || draftsToFlush != null || anchorRoot != null) {
+        if (prefsToSave != null || draftsToFinish != null || anchorRoot != null) {
             Thread cleanup = new Thread(() -> {
                 if (prefsToSave != null) saveOnClose("workspace layout", () -> {
                     if (!prefsToSave.save()) log.warn("Could not save the Puppeteer workspace layout");
                 });
-                if (draftsToFlush != null) saveOnClose("drafts", draftsToFlush::shutdown);
+                if (draftsToFinish != null) saveOnClose("drafts", () -> finishDrafts.accept(draftsToFinish));
                 saveOnClose("anchors", () -> PuppeteerAnchorStore.save(anchorRoot, anchorProject));
                 saveOnClose("eye focus profiles", () -> VnEyeFocusProfileStore.save(anchorRoot, anchorProject.getEyeFocusProfilesView().values()));
                 saveOnClose("rigs", () -> PuppeteerRigStore.save(anchorRoot, anchorProject));
