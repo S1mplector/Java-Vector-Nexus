@@ -4,9 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class StoryTimelineDslTest {
 
@@ -150,5 +154,15 @@ class StoryTimelineDslTest {
     assertEquals(1, parsed.links.size());
     assertEquals(List.of(
         "# Draft of the second act", "arc \"B\" at 80.0,40.0 script \"b.vns\"", "lnik B -> A"), parsed.otherLines);
+  }
+
+  @Test
+  void scriptsAreStoredRelativeToTheProjectOnlyWhenTheyAreInside(@TempDir Path folder) throws Exception {
+    File project = Files.createDirectories(folder.resolve("game")).toFile();
+    File inside = folder.resolve("game/scripts/a.vns").toFile();
+    File beside = folder.resolve("game2/scripts/a.vns").toFile();
+
+    assertEquals("scripts/a.vns", StoryTimelineView.toRelative(project, inside));
+    assertEquals(beside.getCanonicalPath(), StoryTimelineView.toRelative(project, beside));
   }
 }

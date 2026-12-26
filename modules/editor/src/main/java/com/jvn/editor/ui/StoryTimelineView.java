@@ -1180,16 +1180,16 @@ public class StoryTimelineView extends BorderPane {
   private static String n(String s) { return s == null ? "" : s; }
 
   private String toRelative(File f) {
+    return toRelative(projectRoot, f);
+  }
+
+  /** Returns the path of a file from the project folder, or its full path if it isn't in there. */
+  static String toRelative(File projectRoot, File f) {
     try {
       if (projectRoot == null) return f.getAbsolutePath();
-      String root = projectRoot.getCanonicalPath();
-      String abs = f.getCanonicalPath();
-      if (abs.startsWith(root)) {
-        String rel = abs.substring(root.length());
-        if (rel.startsWith(File.separator)) rel = rel.substring(1);
-        return rel.replace('\\', '/');
-      }
-      return abs;
+      Path root = projectRoot.getCanonicalFile().toPath();
+      Path file = f.getCanonicalFile().toPath();
+      return file.startsWith(root) ? root.relativize(file).toString().replace('\\', '/') : file.toString();
     } catch (Exception e) {
       return f.getPath();
     }
