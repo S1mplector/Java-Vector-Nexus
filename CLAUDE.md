@@ -154,6 +154,16 @@ and a check or command that saves time.
   of date.
 - Commit it with the related change, or on a `docs/...` branch, and mention it to the user.
 
+## Rules for new code
+
+- **Javadoc:** every new class needs Javadoc on the class and on its methods. This includes classes made by splitting an
+  existing one. Say what the method is for and what isn't obvious, such as units, null handling and side effects,
+  instead of repeating its name.
+- **SOLID:** all new code must follow the SOLID principles. Give a class one responsibility, pass in what it depends
+  on, keep interfaces small, and extend behavior without editing unrelated code.
+- **Design patterns:** use one when it fits the problem and makes the code simpler to change. Don't add one for its
+  own sake.
+
 ## Refactoring priorities
 
 1. **First, make the code easier for AI sessions to work with.** A session should be able to find the right
