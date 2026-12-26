@@ -6,6 +6,8 @@ import java.util.prefs.Preferences;
 
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.CheckMenuItem;
@@ -37,6 +39,10 @@ public final class CompositionGuideOverlay extends Pane {
   private static final Preferences PREFS = Preferences.userNodeForPackage(CompositionGuideOverlay.class);
   private static final Map<Guide, BooleanProperty> ENABLED = new EnumMap<>(Guide.class);
   private final Canvas canvas = new Canvas();
+  private final Map<Guide, BooleanProperty> guides;
+  // The guides outlive every overlay and refer to this listener only weakly, so that a closed preview can be
+  // collected. This field keeps the listener alive for as long as the overlay.
+  private final ChangeListener<Boolean> redraw = (obs, oldValue, value) -> draw();
   private double virtualWidth;
   private double virtualHeight;
 
@@ -49,14 +55,21 @@ public final class CompositionGuideOverlay extends Pane {
     }
   }
 
+  /** Creates an overlay that shows the guides chosen in the menu made by {@link #createMenu()}. */
   public CompositionGuideOverlay() {
+    this(ENABLED);
+  }
+
+  /** Creates an overlay for other guide switches, so that tests don't change the user's saved ones. */
+  CompositionGuideOverlay(Map<Guide, BooleanProperty> guides) {
+    this.guides = guides;
     setMouseTransparent(true);
     setPickOnBounds(false);
     setMinSize(0.0, 0.0);
     setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
     getChildren().add(canvas);
-    for (BooleanProperty property : ENABLED.values()) {
-      property.addListener((obs, oldValue, value) -> draw());
+    for (BooleanProperty property : guides.values()) {
+      property.addListener(new WeakChangeListener<>(redraw));
     }
   }
 
@@ -184,8 +197,8 @@ public final class CompositionGuideOverlay extends Pane {
     gc.restore();
   }
 
-  private static boolean enabled(Guide guide) {
-    return ENABLED.get(guide).get();
+  private boolean enabled(Guide guide) {
+    return guides.get(guide).get();
   }
 
   private static void drawGrid(GraphicsContext gc, double width, double height, double[] fractions, Color color) {
