@@ -11,6 +11,7 @@ import com.jvn.core.assets.AssetType;
 import com.jvn.core.assets.BoundedImageCache;
 import com.jvn.core.config.VnConfig;
 import com.jvn.fx.FxImageMemory;
+import com.jvn.fx.image.RecentMisses;
 
 import javafx.scene.image.Image;
 
@@ -29,26 +30,34 @@ final class VnImages {
   final BoundedImageCache<Image> backgroundImageCache = new BoundedImageCache<>(
       16, BACKGROUND_IMAGE_CACHE_BUDGET_BYTES, FxImageMemory::estimatedBytes);
 
+  /** Pictures that were not found. */
+  private final RecentMisses missing = new RecentMisses();
+  /** Sprite layers that were not found or can not be read, which would otherwise be decoded again on every frame. */
+  private final RecentMisses unusableLayers = new RecentMisses();
   private File projectRoot;
 
   void setProjectRoot(File root) {
     projectRoot = root;
+    missing.clear();
+    unusableLayers.clear();
   }
 
   void clear() {
     imageCache.clear();
     backgroundImageCache.clear();
+    missing.clear();
+    unusableLayers.clear();
   }
 
   Image load(String path) {
     if (path == null) return null;
 
-    return imageCache.computeIfAbsent(path, p -> loadResolvedImage(p, true));
+    return imageCache.computeIfAbsent(path, this::loadInBackground);
   }
 
   Image loadBackground(String path) {
     if (path == null) return null;
-    return backgroundImageCache.computeIfAbsent(path, p -> loadResolvedImage(p, true));
+    return backgroundImageCache.computeIfAbsent(path, this::loadInBackground);
   }
 
   /** Loads a sprite layer before returning, so a sprite is never drawn half finished. */
@@ -56,11 +65,13 @@ final class VnImages {
     if (path == null || path.isBlank()) return null;
     Image cached = imageCache.get(path);
     if (isLoaded(cached)) return cached;
-    Image loaded = loadImageBlocking(path);
+    if (unusableLayers.contains(path)) return null;
+    Image loaded = loadResolvedImage(path, false);
     if (isLoaded(loaded)) {
       imageCache.put(path, loaded);
       return loaded;
     }
+    unusableLayers.add(path);
     return null;
   }
 
@@ -68,9 +79,12 @@ final class VnImages {
     return image != null && !image.isError() && image.getWidth() > 0.0 && image.getHeight() > 0.0;
   }
 
-  private Image loadImageBlocking(String path) {
-    if (path == null) return null;
-    return loadResolvedImage(path, false);
+  /** Starts loading a picture that may appear a few frames later. */
+  private Image loadInBackground(String path) {
+    if (missing.contains(path)) return null;
+    Image image = loadResolvedImage(path, true);
+    if (image == null) missing.add(path);
+    return image;
   }
 
   private Image loadResolvedImage(String path, boolean backgroundLoading) {

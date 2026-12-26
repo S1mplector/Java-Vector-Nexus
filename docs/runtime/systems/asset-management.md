@@ -171,7 +171,7 @@ When a character's sprite (or one of its `@charlayer` layers) fails to resolve t
 Missing asset 'assets/characters/aria/mouth_open.png' (aria:happy:mouth_open)
 ```
 
-Each distinct `(path, context)` pair is logged only once per process — repeated renders of the same missing layer (e.g. every frame a character stays on screen) do not spam the log. This is always-on diagnostic logging; it doesn't require developer mode and doesn't block playback. When `-Djvn.fx.developerMode=true` is set, a labeled magenta placeholder box is also drawn over the missing layer so it's visible on screen, not just in logs (see `MissingAssetPlaceholder`).
+Each distinct `(path, context)` pair is logged only once per process — repeated renders of the same missing layer (e.g. every frame a character stays on screen) do not spam the log. The renderer looks for the file again twice per second, so it appears soon after you add it. This is always-on diagnostic logging; it doesn't require developer mode and doesn't block playback. When `-Djvn.fx.developerMode=true` is set, a labeled magenta placeholder box is also drawn over the missing layer so it's visible on screen, not just in logs (see `MissingAssetPlaceholder`).
 
 ---
 
