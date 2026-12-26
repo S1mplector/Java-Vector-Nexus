@@ -1,14 +1,19 @@
 package com.jvn.editor.ui;
 
+import com.jvn.core.io.PropertiesFiles;
 import com.jvn.core.text.TextValues;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Properties;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
+/** Keeps the preferences of the editor and launcher in a properties file. */
 public final class EditorPreferencesStore {
+  private static final Logger log = LoggerFactory.getLogger(EditorPreferencesStore.class);
+
   static final String KEY_CODE_EDITOR_FONT_SIZE = "codeEditorFontSize";
   static final String KEY_EDITOR_MAX_FPS = "editorMaxFps";
   static final String KEY_LARGE_TIMELINE_BLOCK_ACTION_THRESHOLD = "vns.largeTimelineBlockActionThreshold";
@@ -44,33 +49,56 @@ public final class EditorPreferencesStore {
   static final String KEY_ACTIVE_RIGHT_TAB = "activeRightTab";
 
   private final Path preferencesFile;
+  /** Whether the file could not be read or copied, so that saving would lose what is in it. */
+  private boolean saveBlocked;
 
+  /** Uses the file in the user's home folder. */
   public EditorPreferencesStore() {
     this(defaultPreferencesPath());
   }
 
+  /** Uses another file, or none if it is {@code null}. */
   public EditorPreferencesStore(Path preferencesFile) {
     this.preferencesFile = preferencesFile;
   }
 
+  /** Returns the file, which may not exist yet. */
   public Path preferencesFile() {
     return preferencesFile;
   }
 
+  /**
+   * Reads the preferences. A file that can't be read gives the defaults, so that the editor still starts, and a
+   * copy of it is kept.
+   */
   public EditorPreferences load() {
     Properties props = new Properties();
+    saveBlocked = false;
     if (preferencesFile != null && Files.isRegularFile(preferencesFile)) {
-      try (InputStream in = Files.newInputStream(preferencesFile)) {
-        props.load(in);
-      } catch (IOException | IllegalArgumentException ignored) {
-        // reason: preferences are user-local state; malformed files must not block editor startup
+      try {
+        props = PropertiesFiles.load(preferencesFile);
+      } catch (IOException e) {
+        log.warn("The preferences in {} could not be read; using the defaults", preferencesFile, e);
+        saveBlocked = !PropertiesFiles.keepUnreadableCopy(preferencesFile);
       }
     }
     return fromProperties(props);
   }
 
+  /**
+   * Writes the preferences.
+   *
+   * @throws IOException if they were not saved, also because the last {@link #load()} could neither read nor copy
+   *     the file
+   */
   public void save(EditorPreferences preferences) throws IOException {
     if (preferencesFile == null || preferences == null) return;
+    if (saveBlocked && Files.exists(preferencesFile)) {
+      if (!PropertiesFiles.keepUnreadableCopy(preferencesFile)) {
+        throw new IOException("The existing preferences could not be read or copied: " + preferencesFile);
+      }
+      saveBlocked = false;
+    }
     Path parent = preferencesFile.getParent();
     if (parent != null) Files.createDirectories(parent);
     Properties props = toProperties(preferences);

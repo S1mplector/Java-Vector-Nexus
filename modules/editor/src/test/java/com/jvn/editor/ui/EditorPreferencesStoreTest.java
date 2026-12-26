@@ -2,8 +2,10 @@ package com.jvn.editor.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -203,4 +205,31 @@ class EditorPreferencesStoreTest {
 
     assertEquals(EditorPanelPlacement.HIDDEN, preferences.getPlacement(EditorSidebarPanel.SCRIPT_EDITOR));
   }
+
+  @Test
+  void savingAfterAnUnreadableFileKeepsACopyOfIt() throws Exception {
+    Path file = Files.writeString(tempDir.resolve("editor-preferences.properties"), UNREADABLE);
+    EditorPreferencesStore store = new EditorPreferencesStore(file);
+
+    store.save(store.load());
+
+    assertEquals(UNREADABLE, Files.readString(tempDir.resolve("editor-preferences.properties.corrupt")));
+    assertEquals(EditorPreferences.DEFAULT_CODE_EDITOR_FONT_SIZE, store.load().getCodeEditorFontSize());
+  }
+
+  @Test
+  void anUnreadableFileIsNotOverwrittenIfItCannotBeCopied() throws Exception {
+    // With the ending of the copy, this name is too long for the file system.
+    Path file = Files.writeString(tempDir.resolve("p".repeat(250)), UNREADABLE);
+    EditorPreferencesStore store = new EditorPreferencesStore(file);
+    EditorPreferences preferences = store.load();
+
+    assertThrows(IOException.class, () -> store.save(preferences));
+    assertEquals(UNREADABLE, Files.readString(file));
+
+    Files.writeString(file, "codeEditorFontSize=20\n"); // Repaired by hand.
+    assertEquals(20, store.load().getCodeEditorFontSize());
+  }
+
+  private static final String UNREADABLE = "codeEditorFontSize=18\ncustomTextEditorCommand=C:\\users\\me\\edit.exe\n";
 }

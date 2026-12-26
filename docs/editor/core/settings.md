@@ -17,6 +17,8 @@ Editor and launcher preferences are shared through:
 
 The same store is used by both entry points so a launcher choice, such as spawned editor theme, is available when the editor starts.
 
+If the file can't be read, the editor starts with the defaults and keeps a copy as `editor-preferences.properties.corrupt`. If that copy can't be made, new preferences are not saved over the file.
+
 ## Opening Settings
 
 ### Editor
