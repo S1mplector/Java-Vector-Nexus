@@ -8616,7 +8616,7 @@ public class PuppeteerWindow extends Stage {
                 }
             }
             case "scene" -> {
-                String resolvedPath = resolveCueAssetPath(target, payloadValue(payload, "id"), payloadValue(payload, "path"), true);
+                String resolvedPath = resolveCueAssetPath(target, firstNonBlank(payloadValue(payload, "id"), payloadValue(payload, "value")), payloadValue(payload, "path"), true);
                 com.jvn.core.scene2d.Entity2D background = entity;
                 if (background == null) {
                     background = findBackgroundEntity();

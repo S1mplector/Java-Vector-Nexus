@@ -75,6 +75,11 @@ class PuppeteerGamePreviewFxTest {
     }
 
     @Test
+    void changingTheBackgroundByValue() throws Exception {
+        assertBothShow(List.of("beach.png", "body.png", "eyes.png", "smile.png"), "scene", Map.of("value", "beach"));
+    }
+
+    @Test
     void changingExpressions() throws Exception {
         for (String type : List.of("expression", "show", "replace")) {
             assertBothShow(List.of("body.png", "eyes.png", "park.png", "sad.png"), type,
