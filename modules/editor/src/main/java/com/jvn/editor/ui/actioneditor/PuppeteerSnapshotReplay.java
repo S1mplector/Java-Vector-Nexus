@@ -303,23 +303,23 @@ public final class PuppeteerSnapshotReplay {
       for (String entityName : PuppeteerSnapshotEntities.currentSnapshotEntityNames(snapshot, character)) {
         Entity2D entity = scene.find(entityName);
         if (entity == null) continue;
-        if (state.shouldApplyX() || state.shouldApplyY()) {
+        if (state.x.applies() || state.y.applies()) {
           entity.setPosition(
-              state.shouldApplyX() ? state.x : entity.getX(),
-              state.shouldApplyY() ? state.y : entity.getY());
+              state.x.orElse(entity.getX()),
+              state.y.orElse(entity.getY()));
         }
-        if (state.shouldApplyPivotX() || state.shouldApplyPivotY()) {
+        if (state.pivotX.applies() || state.pivotY.applies()) {
           entity.setOrigin(
-              state.shouldApplyPivotX() ? state.pivotX : entity.getOriginX(),
-              state.shouldApplyPivotY() ? state.pivotY : entity.getOriginY());
+              state.pivotX.orElse(entity.getOriginX()),
+              state.pivotY.orElse(entity.getOriginY()));
         }
-        if (state.shouldApplyRotation()) {
-          entity.setRotationDeg(state.rotation);
+        if (state.rotation.applies()) {
+          entity.setRotationDeg(state.rotation.value);
         }
-        if (state.shouldApplyScaleX() || state.shouldApplyScaleY()) {
+        if (state.scaleX.applies() || state.scaleY.applies()) {
           entity.setScale(
-              state.shouldApplyScaleX() ? state.scaleX : entity.getScaleX(),
-              state.shouldApplyScaleY() ? state.scaleY : entity.getScaleY());
+              state.scaleX.orElse(entity.getScaleX()),
+              state.scaleY.orElse(entity.getScaleY()));
         }
       }
     }
@@ -346,149 +346,69 @@ public final class PuppeteerSnapshotReplay {
     return Math.cos(clamped * Math.PI);
   }
 
+  /** What the tracks of one character and its layers say about the character as a whole. */
   private static final class SnapshotCharacterTimelineState {
-    private double x;
-    private double y;
-    private double scaleX = 1.0;
-    private double scaleY = 1.0;
-    private double rotation;
-    private double pivotX = 0.5;
-    private double pivotY = 1.0;
-    private int xCount;
-    private int yCount;
-    private int scaleXCount;
-    private int scaleYCount;
-    private int rotationCount;
-    private int pivotXCount;
-    private int pivotYCount;
-    private boolean xConsistent = true;
-    private boolean yConsistent = true;
-    private boolean scaleXConsistent = true;
-    private boolean scaleYConsistent = true;
-    private boolean rotationConsistent = true;
-    private boolean pivotXConsistent = true;
-    private boolean pivotYConsistent = true;
-    private boolean characterX;
-    private boolean characterY;
-    private boolean characterScaleX;
-    private boolean characterScaleY;
-    private boolean characterRotation;
-    private boolean characterPivotX;
-    private boolean characterPivotY;
+    private final AgreedValue x = new AgreedValue(0.01);
+    private final AgreedValue y = new AgreedValue(0.01);
+    private final AgreedValue scaleX = new AgreedValue(0.0001);
+    private final AgreedValue scaleY = new AgreedValue(0.0001);
+    private final AgreedValue rotation = new AgreedValue(0.0001);
+    private final AgreedValue pivotX = new AgreedValue(0.0001);
+    private final AgreedValue pivotY = new AgreedValue(0.0001);
 
+    /** Adds a track's values at a time. {@code characterTrack} is true if the track targets the character itself. */
     private void accept(EntityTrack track, double timeMs, boolean characterTrack) {
       if (track == null) return;
-      acceptX(track.hasKeyframes(PropertyType.X), track.hasKeyframes(PropertyType.X)
-          ? track.getValueAt(PropertyType.X, timeMs)
-          : 0.0, characterTrack);
-      acceptY(track.hasKeyframes(PropertyType.Y), track.hasKeyframes(PropertyType.Y)
-          ? track.getValueAt(PropertyType.Y, timeMs)
-          : 0.0, characterTrack);
-
-      boolean hasScaleX = track.hasKeyframes(PropertyType.SCALE_X) || track.hasKeyframes(PropertyType.MIRROR_X);
-      double nextScaleX = track.hasKeyframes(PropertyType.SCALE_X)
-          ? track.getValueAt(PropertyType.SCALE_X, timeMs)
-          : 1.0;
+      x.accept(track, PropertyType.X, timeMs, characterTrack);
+      y.accept(track, PropertyType.Y, timeMs, characterTrack);
       if (track.hasKeyframes(PropertyType.MIRROR_X)) {
-        nextScaleX *= mirrorFactor(track.getValueAt(PropertyType.MIRROR_X, timeMs));
+        double scale = track.hasKeyframes(PropertyType.SCALE_X) ? track.getValueAt(PropertyType.SCALE_X, timeMs) : 1.0;
+        scaleX.accept(scale * mirrorFactor(track.getValueAt(PropertyType.MIRROR_X, timeMs)), characterTrack);
+      } else {
+        scaleX.accept(track, PropertyType.SCALE_X, timeMs, characterTrack);
       }
-      acceptScaleX(hasScaleX, nextScaleX, characterTrack);
-      acceptScaleY(track.hasKeyframes(PropertyType.SCALE_Y), track.hasKeyframes(PropertyType.SCALE_Y)
-          ? track.getValueAt(PropertyType.SCALE_Y, timeMs)
-          : 1.0, characterTrack);
-      acceptRotation(track.hasKeyframes(PropertyType.ROTATION), track.hasKeyframes(PropertyType.ROTATION)
-          ? track.getValueAt(PropertyType.ROTATION, timeMs)
-          : 0.0, characterTrack);
-      acceptPivotX(track.hasKeyframes(PropertyType.PIVOT_X), track.hasKeyframes(PropertyType.PIVOT_X)
-          ? track.getValueAt(PropertyType.PIVOT_X, timeMs)
-          : 0.5, characterTrack);
-      acceptPivotY(track.hasKeyframes(PropertyType.PIVOT_Y), track.hasKeyframes(PropertyType.PIVOT_Y)
-          ? track.getValueAt(PropertyType.PIVOT_Y, timeMs)
-          : 1.0, characterTrack);
+      scaleY.accept(track, PropertyType.SCALE_Y, timeMs, characterTrack);
+      rotation.accept(track, PropertyType.ROTATION, timeMs, characterTrack);
+      pivotX.accept(track, PropertyType.PIVOT_X, timeMs, characterTrack);
+      pivotY.accept(track, PropertyType.PIVOT_Y, timeMs, characterTrack);
+    }
+  }
+
+  /** One property's last value, and whether it moves the whole character or only some of its layers. */
+  private static final class AgreedValue {
+    private final double tolerance;
+    private double value;
+    private int count;
+    private boolean consistent = true;
+    private boolean fromCharacter;
+
+    /** Values further apart than {@code tolerance} count as different. */
+    private AgreedValue(double tolerance) {
+      this.tolerance = tolerance;
     }
 
-    private void acceptX(boolean hasValue, double value, boolean characterTrack) {
-      if (!hasValue || !Double.isFinite(value)) return;
-      if (xCount > 0 && Math.abs(value - x) > 0.01) xConsistent = false;
-      x = value;
-      xCount++;
-      characterX |= characterTrack;
+    /** Adds the track's value at a time, if it animates the property. */
+    private void accept(EntityTrack track, PropertyType property, double timeMs, boolean characterTrack) {
+      if (track.hasKeyframes(property)) accept(track.getValueAt(property, timeMs), characterTrack);
     }
 
-    private void acceptY(boolean hasValue, double value, boolean characterTrack) {
-      if (!hasValue || !Double.isFinite(value)) return;
-      if (yCount > 0 && Math.abs(value - y) > 0.01) yConsistent = false;
-      y = value;
-      yCount++;
-      characterY |= characterTrack;
+    /** Adds a value. One that isn't finite is ignored. */
+    private void accept(double next, boolean characterTrack) {
+      if (!Double.isFinite(next)) return;
+      if (count > 0 && Math.abs(next - value) > tolerance) consistent = false;
+      value = next;
+      count++;
+      fromCharacter |= characterTrack;
     }
 
-    private void acceptScaleX(boolean hasValue, double value, boolean characterTrack) {
-      if (!hasValue || !Double.isFinite(value)) return;
-      if (scaleXCount > 0 && Math.abs(value - scaleX) > 0.0001) scaleXConsistent = false;
-      scaleX = value;
-      scaleXCount++;
-      characterScaleX |= characterTrack;
+    /** Returns true if the character's own track set the value, or if several layer tracks agree on it. */
+    private boolean applies() {
+      return fromCharacter || (count > 1 && consistent);
     }
 
-    private void acceptScaleY(boolean hasValue, double value, boolean characterTrack) {
-      if (!hasValue || !Double.isFinite(value)) return;
-      if (scaleYCount > 0 && Math.abs(value - scaleY) > 0.0001) scaleYConsistent = false;
-      scaleY = value;
-      scaleYCount++;
-      characterScaleY |= characterTrack;
-    }
-
-    private void acceptRotation(boolean hasValue, double value, boolean characterTrack) {
-      if (!hasValue || !Double.isFinite(value)) return;
-      if (rotationCount > 0 && Math.abs(value - rotation) > 0.0001) rotationConsistent = false;
-      rotation = value;
-      rotationCount++;
-      characterRotation |= characterTrack;
-    }
-
-    private void acceptPivotX(boolean hasValue, double value, boolean characterTrack) {
-      if (!hasValue || !Double.isFinite(value)) return;
-      if (pivotXCount > 0 && Math.abs(value - pivotX) > 0.0001) pivotXConsistent = false;
-      pivotX = value;
-      pivotXCount++;
-      characterPivotX |= characterTrack;
-    }
-
-    private void acceptPivotY(boolean hasValue, double value, boolean characterTrack) {
-      if (!hasValue || !Double.isFinite(value)) return;
-      if (pivotYCount > 0 && Math.abs(value - pivotY) > 0.0001) pivotYConsistent = false;
-      pivotY = value;
-      pivotYCount++;
-      characterPivotY |= characterTrack;
-    }
-
-    private boolean shouldApplyX() {
-      return characterX || (xCount > 1 && xConsistent);
-    }
-
-    private boolean shouldApplyY() {
-      return characterY || (yCount > 1 && yConsistent);
-    }
-
-    private boolean shouldApplyScaleX() {
-      return characterScaleX || (scaleXCount > 1 && scaleXConsistent);
-    }
-
-    private boolean shouldApplyScaleY() {
-      return characterScaleY || (scaleYCount > 1 && scaleYConsistent);
-    }
-
-    private boolean shouldApplyRotation() {
-      return characterRotation || (rotationCount > 1 && rotationConsistent);
-    }
-
-    private boolean shouldApplyPivotX() {
-      return characterPivotX || (pivotXCount > 1 && pivotXConsistent);
-    }
-
-    private boolean shouldApplyPivotY() {
-      return characterPivotY || (pivotYCount > 1 && pivotYConsistent);
+    /** Returns the value if it applies to the whole character, otherwise {@code current}. */
+    private double orElse(double current) {
+      return applies() ? value : current;
     }
   }
 
