@@ -1028,6 +1028,45 @@ class CodeRoundTripTest {
     }
 
     @Test
+    void roundingCombinedCoordinatesDoesNotDetachAnUneditedRig() {
+        AnimationProject project = new AnimationProject();
+        project.setTotalDurationMs(1000);
+        EntityTrack rig = project.getOrCreateGroup("rig").getGroupTrack();
+        EntityTrack hero = project.getOrCreateTrack("hero");
+        rig.addKeyframe(PropertyType.X, new Keyframe(0, 0));
+        rig.addKeyframe(PropertyType.X, new Keyframe(1000, 140.65432147));
+        hero.addKeyframe(PropertyType.X, new Keyframe(0, 0));
+        hero.addKeyframe(PropertyType.X, new Keyframe(1000, 30.12345647));
+        project.addEntityToGroup("hero", "rig");
+        String exported = CodeExporter.exportNamed(project, "rigged");
+        String older = exported.replace(" precision=full", "")
+            .replace("140.65432147", "140.654321").replace("30.12345647", "30.123456");
+        for (String code : List.of(exported, older)) {
+            AnimationProject imported = CodeImporter.importCode("rigged", code);
+            assertEquals("rig", imported.getTrack("hero").getParentGroupName());
+        }
+        String edited = replaceOnce(exported, "x: 170.777778\n", "x: 170.778\n");
+        AnimationProject imported = CodeImporter.importCode("rigged", edited);
+        assertEquals(170.778, imported.computeValueAt("hero", PropertyType.X, 1000), 1e-7);
+    }
+
+    @Test
+    void importKeepsFineEditsEvenAtLargeCoordinates() {
+        AnimationProject project = new AnimationProject();
+        project.setTotalDurationMs(1000);
+        EntityTrack hero = project.getOrCreateTrack("hero");
+        hero.addKeyframe(PropertyType.X, new Keyframe(0, 0));
+        hero.addKeyframe(PropertyType.X, new Keyframe(1000, 1000));
+        String original = CodeExporter.exportNamed(project, "edit");
+        for (String value : List.of("1000.005", "1000.00001")) {
+            String edited = replaceOnce(original, "x: 1000\n", "x: " + value + "\n");
+            AnimationProject imported = CodeImporter.importCode("edit", edited);
+            assertEquals(Double.parseDouble(value), imported.getTrack("hero").getValueAt(PropertyType.X, 1000), 1e-7);
+            assertTrue(CodeExporter.exportNamed(imported, "edit").contains("x: " + value + "\n"));
+        }
+    }
+
+    @Test
     void handEditedValuesTimesAndDeletionsReplaceTheMetadata() {
         AnimationProject project = new AnimationProject();
         project.setTotalDurationMs(1000);

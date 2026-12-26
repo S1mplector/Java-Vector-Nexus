@@ -35,7 +35,7 @@ final class HandEditedTimeline {
     private HandEditedTimeline() {}
 
     /** Updates a project whose scene snapshots are already set. Unedited code leaves it unchanged. */
-    static void apply(AnimationProject project, TimelineData code, String source) {
+    static void apply(AnimationProject project, TimelineData code, String source, boolean fullPrecision) {
         if (!TIMELINE_BLOCK.matcher(source).find()) return;
         boolean nested = GROUP_BLOCK.matcher(source).find();
 
@@ -43,7 +43,7 @@ final class HandEditedTimeline {
         if (Math.abs(code.getDurationMs() - exported.getDurationMs()) > TIME_TOLERANCE_MS) {
             project.setTotalDurationMs(Math.max(code.getDurationMs(), 100));
         }
-        Map<String, Set<Channel>> edited = differences(code, exported);
+        Map<String, Set<Channel>> edited = differences(project, code, exported, fullPrecision);
         if (edited.isEmpty()) return;
         edited.forEach((entity, channels) -> replaceChannels(project, code, entity, channels));
 
@@ -51,7 +51,7 @@ final class HandEditedTimeline {
         // the result, the entity has to leave them to move as written.
         Set<String> detached = new HashSet<>();
         while (true) {
-            Map<String, Set<Channel>> remaining = differences(code, export(project, nested));
+            Map<String, Set<Channel>> remaining = differences(project, code, export(project, nested), fullPrecision);
             remaining.keySet().removeIf(entity -> CAMERA.equals(entity) || project.getTrack(entity) == null
                 || !detached.add(entity));
             if (remaining.isEmpty()) return;
@@ -71,7 +71,8 @@ final class HandEditedTimeline {
         return TimelineDataParser.parse(project.getName(), CodeExporter.export(project, nested));
     }
 
-    private static Map<String, Set<Channel>> differences(TimelineData code, TimelineData exported) {
+    private static Map<String, Set<Channel>> differences(
+            AnimationProject project, TimelineData code, TimelineData exported, boolean fullPrecision) {
         Set<String> entities = new LinkedHashSet<>();
         for (TimelineData.Track track : code.getTracks()) entities.add(track.getEntityName());
         for (TimelineData.Track track : exported.getTracks()) entities.add(track.getEntityName());
@@ -82,7 +83,12 @@ final class HandEditedTimeline {
             Map<Channel, List<TimelineData.Keyframe>> before = channelsOf(exported.getTrack(entity));
             Set<Channel> channels = new LinkedHashSet<>(now.keySet());
             channels.addAll(before.keySet());
-            channels.removeIf(channel -> same(now.getOrDefault(channel, List.of()), before.getOrDefault(channel, List.of())));
+            EntityTrack track = project.getTrack(entity);
+            // Older exports rounded every input. Small errors can compound in a rig.
+            boolean roundedRig = !fullPrecision && ((track != null && track.hasParent())
+                || project.getConstraint(entity) != null || project.getOrbitAnchor(entity) != null);
+            channels.removeIf(channel -> same(now.getOrDefault(channel, List.of()),
+                before.getOrDefault(channel, List.of()), roundedRig));
             if (!channels.isEmpty()) result.put(entity, channels);
         }
         return result;
@@ -112,13 +118,12 @@ final class HandEditedTimeline {
         return channels;
     }
 
-    private static boolean same(List<TimelineData.Keyframe> a, List<TimelineData.Keyframe> b) {
+    private static boolean same(List<TimelineData.Keyframe> a, List<TimelineData.Keyframe> b, boolean roundedRig) {
         if (a.size() != b.size()) return false;
         for (int i = 0; i < a.size(); i++) {
             TimelineData.Keyframe left = a.get(i);
             TimelineData.Keyframe right = b.get(i);
-            // Metadata and code are both rounded, so a large value can differ in its last digits.
-            double tolerance = Math.max(0.0005, Math.abs(right.getValue()) * 0.00001);
+            double tolerance = roundedRig ? Math.max(0.0005, Math.abs(right.getValue()) * 0.00001) : 0.0000005;
             if (Math.abs(left.getTimeMs() - right.getTimeMs()) > TIME_TOLERANCE_MS
                 || Math.abs(left.getValue() - right.getValue()) > tolerance
                 || left.getInterpolation() != right.getInterpolation()

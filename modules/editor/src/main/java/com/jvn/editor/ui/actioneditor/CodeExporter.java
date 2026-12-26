@@ -105,7 +105,7 @@ public class CodeExporter {
         if (sb == null || project == null) return;
         sb.append("// Puppeteer editor metadata. Runtime parsers ignore these comments.\n");
         sb.append("// @jvn-puppeteer-project")
-            .append(" schema=2")
+            .append(" schema=2 precision=full")
             .append(" duration=").append(formatMetadataNumber(project.getTotalDurationMs()))
             .append(" playhead=").append(formatMetadataNumber(project.getPlayheadMs()))
             .append(" looping=").append(project.isLooping() ? "1" : "0");
@@ -1033,19 +1033,16 @@ public class CodeExporter {
         return sb.toString();
     }
 
-    private static String formatNumber(double v) {
-        if (!Double.isFinite(v)) return "0";
-        if (Math.abs(v - Math.round(v)) < 0.0001) {
-            return Long.toString(Math.round(v));
-        }
-        return String.format(Locale.ROOT, "%.6f", v)
-            .replaceAll("0+$", "")
-            .replaceAll("\\.$", "");
-    }
-
+    // Keep local rig inputs exact. Rounding them before combining rotations and offsets
+    // can make an untouched track look like a manual edit when it is reopened.
     private static String formatMetadataNumber(double v) {
         if (!Double.isFinite(v)) return "0";
-        if (Math.abs(v - Math.round(v)) < 0.000001) {
+        return java.math.BigDecimal.valueOf(v).stripTrailingZeros().toPlainString();
+    }
+
+    private static String formatNumber(double v) {
+        if (!Double.isFinite(v)) return "0";
+        if (Math.abs(v - Math.round(v)) < 0.0000005) {
             return Long.toString(Math.round(v));
         }
         return String.format(Locale.ROOT, "%.6f", v)
