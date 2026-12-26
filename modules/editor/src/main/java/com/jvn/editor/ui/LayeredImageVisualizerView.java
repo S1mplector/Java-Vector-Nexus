@@ -3108,7 +3108,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
   private String currentExportBaseName() {
     String defaultName = buildDefaultExportStem(currentSetId, characterIdField.getText(), expressionField.getText());
     if (customExportNameCheck.isSelected()) {
-      String custom = ImageTintToolView.sanitizeExportStem(exportNameField.getText(), "");
+      String custom = ImageExportNames.sanitizeExportStem(exportNameField.getText(), "");
       if (!custom.isBlank()) return custom;
     }
     return defaultName;
@@ -3127,7 +3127,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
   }
 
   static String buildCharpresetSnippetFileName(String baseName) {
-    String stem = ImageTintToolView.sanitizeExportStem(baseName, "charpreset");
+    String stem = ImageExportNames.sanitizeExportStem(baseName, "charpreset");
     if (!stem.endsWith("_charpreset")) {
       stem = stem + "_charpreset";
     }
@@ -3135,11 +3135,11 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
   }
 
   static String buildDefaultExportStem(String setId, String characterId, String expressionId) {
-    String base = ImageTintToolView.sanitizeExportStem(characterId, "");
+    String base = ImageExportNames.sanitizeExportStem(characterId, "");
     if (base.isBlank()) {
-      base = ImageTintToolView.sanitizeExportStem(takeLastPathToken(setId), "layered_image");
+      base = ImageExportNames.sanitizeExportStem(takeLastPathToken(setId), "layered_image");
     }
-    String expr = ImageTintToolView.sanitizeExportStem(expressionId, "");
+    String expr = ImageExportNames.sanitizeExportStem(expressionId, "");
     if (!expr.isBlank() && !base.equals(expr) && !base.endsWith("_" + expr)) {
       base = base + "_" + expr;
     }
@@ -3147,8 +3147,8 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
   }
 
   static String buildExportFileName(String baseName, String extension) {
-    String ext = ImageTintToolView.sanitizeExportStem(extension, "dat");
-    String stem = ImageTintToolView.sanitizeExportStem(baseName, "export");
+    String ext = ImageExportNames.sanitizeExportStem(extension, "dat");
+    String stem = ImageExportNames.sanitizeExportStem(baseName, "export");
     return stem + "." + ext;
   }
 
