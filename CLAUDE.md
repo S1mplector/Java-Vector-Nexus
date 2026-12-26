@@ -83,6 +83,9 @@ delegates to the classes below.
 | Error messages | `PuppeteerErrorType`, `PuppeteerErrorDialog` |
 | Snapping of floating toolbars | `FloatingDockerSnapping` (geometry), `FloatingDockerSnapLinks` (which move together) |
 | Drafts / rigs on disk | `PuppeteerDraftStore` / `PuppeteerRigStore` |
+| Scene that opens for a story position | `PuppeteerSnapshotSceneBuilder`; entity names in `PuppeteerSnapshotEntities` |
+| Effect of timelines before that position | `PuppeteerSnapshotReplay`, `PuppeteerTimelineBaselines` |
+| Which timeline opens, and importing it | `PuppeteerTimelineImports`; `EditorApp.launchPuppeteerFromLauncher` connects them |
 | Window wiring and everything else | `PuppeteerWindow` |
 
 **Scene Lighting Studio** (`modules/editor/src/main/java/com/jvn/editor/ui`):
@@ -96,6 +99,19 @@ delegates to the classes below.
 | Light handles and beams in the viewport | `LightGuidePainter` |
 | Finding charpresets, searching image tags | `LightingAssetTags` |
 | Controls and everything else | `ImageTintToolView` |
+
+**Layered Image Visualizer** (`modules/editor/src/main/java/com/jvn/editor/ui`):
+
+| Change | Start in |
+| --- | --- |
+| Finding image sets, guessing groups and labels from file names | `LayeredImageCatalog` (`LayeredSet`, `LayerOption`) |
+| What is selected at first | `LayeredSetDefaults` |
+| Generated `@charpreset` and `[show]` lines | `LayeredSnippets` |
+| Combo boxes with a search field | `SearchableComboPopup` |
+| Controls and everything else | `LayeredImageVisualizerView` |
+
+**Editor startup** (`modules/editor/src/main/java/com/jvn/editor`): checks behind the splash screen are in
+`StartupHealthCheckTask`, panels that are switched off in `MaintenancePanels`, the rest in `EditorApp`.
 
 **Engine Hub** (`modules/hub/src/main/java/com/jvn/hub`):
 
@@ -119,9 +135,8 @@ Don't read these whole. Search for the method or field, then read around it, and
 uses before changing shared state.
 
 - `PuppeteerWindow` (about 11,000 lines)
-- `EditorApp` (over 8,000)
-- `ImageTintToolView`, `JvnHub` (about 6,000 each)
-- `LayeredImageVisualizerView`, `AnimationPreview` (over 4,000 each)
+- `EditorApp`, `ImageTintToolView`, `JvnHub` (about 6,000 to 7,000 each)
+- `LayeredImageVisualizerView`, `AnimationPreview` (about 4,000 each)
 - the root `build.gradle.kts` (over 3,000)
 
 Put new self-contained features in their own class rather than in these files. When splitting one, move a
