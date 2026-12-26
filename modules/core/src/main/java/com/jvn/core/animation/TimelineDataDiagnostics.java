@@ -20,12 +20,21 @@ public final class TimelineDataDiagnostics {
     private static final double SINGLE_FRAME_MS = 1000.0 / 60.0;
     private static final String CAMERA_TRACK = "__camera__";
 
+    /** How serious a finding is. */
     public enum Severity {
         INFO,
         WARNING,
         ERROR
     }
 
+    /**
+     * One finding.
+     *
+     * @param severity how serious it is; {@code null} becomes {@code INFO}
+     * @param target the track or cue concerned; {@code (timeline)} for the timeline as a whole
+     * @param description what is wrong
+     * @param quickFix a suggested remedy, or {@code null}
+     */
     public record Message(
         Severity severity,
         String target,
@@ -43,6 +52,11 @@ public final class TimelineDataDiagnostics {
     private TimelineDataDiagnostics() {
     }
 
+    /**
+     * Checks a timeline without changing it. Passing {@code null} gives an error message, not an exception.
+     *
+     * @return the findings, unmodifiable; empty if there are none
+     */
     public static List<Message> diagnose(TimelineData data) {
         List<Message> messages = new ArrayList<>();
         if (data == null) {

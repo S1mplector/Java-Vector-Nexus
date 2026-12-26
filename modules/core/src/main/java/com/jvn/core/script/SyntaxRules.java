@@ -12,6 +12,7 @@ public enum SyntaxRules {
   JES(Jes.PATTERN, Jes::style),
   PROPERTIES(PropertiesDsl.PROPERTIES_PATTERN, PropertiesDsl::style);
 
+  /** Receives the pieces of a highlighted text. */
   @FunctionalInterface
   public interface SpanConsumer {
     /** An empty style denotes ordinary source text. Offsets are UTF-16 indices. */
@@ -29,6 +30,11 @@ public enum SyntaxRules {
     this.style = style;
   }
 
+  /**
+   * Splits source text into styled pieces that cover all of it in order. Empty text gives one empty piece.
+   *
+   * @param consumer receives each piece
+   */
   public void scan(String source, SpanConsumer consumer) {
     Matcher matcher = tokens.matcher(source);
     int last = 0;
@@ -45,7 +51,9 @@ public enum SyntaxRules {
     if (last < source.length() || source.isEmpty()) consumer.accept(last, source.length(), "");
   }
 
+  /** Returns the names of the VNS directives. */
   public static List<String> vnsDirectives() { return Vns.DIRECTIVES; }
+  /** Returns the names of the VNS commands. */
   public static List<String> vnsCommands() { return Vns.COMMANDS; }
 
   private static final class Vns {

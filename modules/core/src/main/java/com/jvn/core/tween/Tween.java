@@ -174,6 +174,7 @@ public class Tween {
   public double currentValue() { return currentValue; }
   public int loopsCompleted() { return completedLoopCount(); }
 
+  /** Starts again from the beginning, including the delay. No callbacks are run. */
   public void reset() {
     delayRemainingMs = delayMs;
     loopElapsedMs = 0;
@@ -229,6 +230,7 @@ public class Tween {
     public Builder delay(long millis) { this.delayMs = millis; return this; }
 
     public Builder easing(DoubleUnaryOperator fn) { this.easing = fn != null ? fn : t -> t; return this; }
+    /** Sets one of the built-in easing curves. */
     public Builder easing(Easing.Type type) { this.easing = toOperator(type); return this; }
 
     /** Play {@code count} loops. {@link Tween#LOOP_INFINITE} for unbounded. */

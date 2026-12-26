@@ -1,5 +1,6 @@
 package com.jvn.core.scene2d;
 
+/** The horizontal alignment of text. */
 public enum TextHorizontalAlign {
   LEFT("left"), CENTER("center"), RIGHT("right");
 

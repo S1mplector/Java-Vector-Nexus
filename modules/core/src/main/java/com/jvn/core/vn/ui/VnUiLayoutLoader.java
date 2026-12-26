@@ -161,6 +161,14 @@ public final class VnUiLayoutLoader {
       "height"
   );
 
+  /**
+   * Everything read from a dialogue layout file.
+   *
+   * @param layout positions and sizes
+   * @param style images, colors and fonts
+   * @param textBoxButtons extra buttons on the text box
+   * @param diagnostics messages for authors; empty if there were no problems
+   */
   public record LoadResult(
       VnUiLayoutSpec layout,
       VnUiStyleSpec style,
@@ -177,46 +185,57 @@ public final class VnUiLayoutLoader {
 
   private VnUiLayoutLoader() {}
 
+  /** Loads the running game's layout, or the default one. */
   public static VnUiLayoutSpec loadFromAssets() {
     return loadFromAssetsWithDiagnostics().layout();
   }
 
+  /** Loads the layout from these assets, or the default one. */
   public static VnUiLayoutSpec loadFromAssets(AssetCatalog assets) {
     return loadFromAssetsWithDiagnostics(assets).layout();
   }
 
+  /** Loads the running game's style, or the default one. */
   public static VnUiStyleSpec loadStyleFromAssets() {
     return loadFromAssetsWithDiagnostics().style();
   }
 
+  /** Loads the style from these assets, or the default one. */
   public static VnUiStyleSpec loadStyleFromAssets(AssetCatalog assets) {
     return loadFromAssetsWithDiagnostics(assets).style();
   }
 
+  /** Loads the layout of a project folder, or the default one. */
   public static VnUiLayoutSpec loadFromProjectRoot(File projectRoot) {
     return loadFromProjectRootWithDiagnostics(projectRoot).layout();
   }
 
+  /** Loads the style of a project folder, or the default one. */
   public static VnUiStyleSpec loadStyleFromProjectRoot(File projectRoot) {
     return loadFromProjectRootWithDiagnostics(projectRoot).style();
   }
 
+  /** Loads the running game's text box buttons. */
   public static List<VnUiActionButtonSpec> loadTextBoxButtonsFromAssets() {
     return loadFromAssetsWithDiagnostics().textBoxButtons();
   }
 
+  /** Loads the text box buttons from these assets. */
   public static List<VnUiActionButtonSpec> loadTextBoxButtonsFromAssets(AssetCatalog assets) {
     return loadFromAssetsWithDiagnostics(assets).textBoxButtons();
   }
 
+  /** Loads the text box buttons of a project folder. */
   public static List<VnUiActionButtonSpec> loadTextBoxButtonsFromProjectRoot(File projectRoot) {
     return loadFromProjectRootWithDiagnostics(projectRoot).textBoxButtons();
   }
 
+  /** Loads layout, style and buttons of the running game. */
   public static LoadResult loadFromAssetsWithDiagnostics() {
     return loadFromAssetsWithDiagnostics(new AssetCatalog());
   }
 
+  /** Loads layout, style and buttons from these assets. Missing values are replaced with defaults. */
   public static LoadResult loadFromAssetsWithDiagnostics(AssetCatalog assets) {
     List<String> diagnostics = new ArrayList<>();
     Properties props = loadPropertiesFromAssetsInternal(assets, diagnostics);
@@ -229,6 +248,7 @@ public final class VnUiLayoutLoader {
     );
   }
 
+  /** Loads layout, style and buttons of a project folder. Missing values are replaced with defaults. */
   public static LoadResult loadFromProjectRootWithDiagnostics(File projectRoot) {
     List<String> diagnostics = new ArrayList<>();
     Properties props = loadPropertiesFromProjectRootInternal(projectRoot, diagnostics);
@@ -241,26 +261,45 @@ public final class VnUiLayoutLoader {
     );
   }
 
+  /** Loads the running game's layout file without interpreting it. */
   public static Properties loadPropertiesFromAssets() {
     return loadPropertiesFromAssets(new AssetCatalog());
   }
 
+  /** Loads the layout file from these assets without interpreting it. */
   public static Properties loadPropertiesFromAssets(AssetCatalog assets) {
     return loadPropertiesFromAssetsInternal(assets, null);
   }
 
+  /** Loads the layout file of a project folder without interpreting it. */
   public static Properties loadPropertiesFromProjectRoot(File projectRoot) {
     return loadPropertiesFromProjectRootInternal(projectRoot, null);
   }
 
+  /**
+   * Reads a layout.
+   *
+   * @param base provides the values that the properties don't set
+   */
   public static VnUiLayoutSpec parse(Properties props, VnUiLayoutSpec base) {
     return parseWithDiagnostics(props, base, VnUiStyleSpec.defaults()).layout();
   }
 
+  /**
+   * Reads a style.
+   *
+   * @param base provides the values that the properties don't set
+   */
   public static VnUiStyleSpec parseStyle(Properties props, VnUiStyleSpec base) {
     return parseWithDiagnostics(props, VnUiLayoutSpec.defaults(), base).style();
   }
 
+  /**
+   * Reads a layout and style.
+   *
+   * @param baseLayout provides the layout values that the properties don't set
+   * @param baseStyle provides the style values that the properties don't set
+   */
   public static LoadResult parseWithDiagnostics(
       Properties props,
       VnUiLayoutSpec baseLayout,
@@ -552,6 +591,7 @@ public final class VnUiLayoutLoader {
     return new LoadResult(layout, style, buttons, diagnostics);
   }
 
+  /** Converts a layout to properties that {@link #parse} reads. {@code null} means the default layout. */
   public static Properties toProperties(VnUiLayoutSpec spec) {
     VnUiLayoutSpec s = spec == null ? VnUiLayoutSpec.defaults() : spec;
     Properties p = new Properties();
@@ -600,6 +640,10 @@ public final class VnUiLayoutLoader {
     return p;
   }
 
+  /**
+   * Converts a style to properties that {@link #parseStyle} reads. Values that aren't set are left out.
+   * {@code null} means the default style.
+   */
   public static Properties toStyleProperties(VnUiStyleSpec style) {
     VnUiStyleSpec s = style == null ? VnUiStyleSpec.defaults() : style;
     Properties p = new Properties();
@@ -672,6 +716,7 @@ public final class VnUiLayoutLoader {
     return p;
   }
 
+  /** Converts text box buttons to properties. If two have the same id, the last one counts. */
   public static Properties toButtonProperties(List<VnUiActionButtonSpec> buttons) {
     Properties p = new Properties();
     if (buttons == null || buttons.isEmpty()) return p;
@@ -710,10 +755,12 @@ public final class VnUiLayoutLoader {
     return p;
   }
 
+  /** Converts a layout and style to the properties of one file. */
   public static Properties toProperties(VnUiLayoutSpec layout, VnUiStyleSpec style) {
     return toProperties(layout, style, List.of());
   }
 
+  /** Converts a layout, style and text box buttons to the properties of one file. */
   public static Properties toProperties(VnUiLayoutSpec layout, VnUiStyleSpec style, List<VnUiActionButtonSpec> buttons) {
     Properties merged = new Properties();
     Properties lp = toProperties(layout);
@@ -731,6 +778,7 @@ public final class VnUiLayoutLoader {
     return merged;
   }
 
+  /** Returns where a new layout file should be saved, relative to the project folder. */
   public static String defaultProjectRelativePath() {
     return DEFAULT_LAYOUT_PATHS[0];
   }

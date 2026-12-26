@@ -102,9 +102,12 @@ public final class CharacterPosition {
   public double  getXFraction() { return xFraction; }
   public double  getYFraction() { return yFraction; }
   public boolean isCustom()     { return custom; }
+  /** Returns whether the position also sets the height on the screen. */
   public boolean hasCustomY()   { return yFraction >= 0.0; }
+  /** Returns whether the position belongs to a named slot of a display preset. */
   public boolean isDisplaySlot() { return displaySlot != null && !displaySlot.isBlank(); }
   public String  getDisplaySlot() { return displaySlot; }
+  /** Returns the position that this one was derived from, or this position itself. */
   public CharacterPosition getBasePosition() { return basePosition == null ? this : basePosition; }
 
   // ── Rendering helpers ────────────────────────────────────────────

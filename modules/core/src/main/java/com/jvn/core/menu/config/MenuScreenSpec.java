@@ -3,6 +3,19 @@ package com.jvn.core.menu.config;
 import com.jvn.core.text.TextValues;
 import java.util.List;
 
+/**
+ * One menu. The texts may be {@code i18n:} keys.
+ *
+ * @param id name by which actions refer to this menu
+ * @param titleText title, or {@code null} for the default
+ * @param subtitleText subtitle, or {@code null} for none
+ * @param hintsText key hints at the bottom, or {@code null} for the default
+ * @param layoutId layout in the {@link MenuProfile}
+ * @param defaultStyleId style for items that don't name one
+ * @param wrapSelection whether moving past the last item selects the first
+ * @param items the entries, in order
+ * @param backgroundAsset background image, or {@code null} to use the style's
+ */
 public record MenuScreenSpec(
     String id,
     String titleText,

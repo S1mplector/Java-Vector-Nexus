@@ -6,6 +6,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+/**
+ * All menus of a game with the layouts and styles they use. The lookup methods never return {@code null}: an
+ * unknown id gives a default.
+ *
+ * @param defaultScreenId menu shown first
+ * @param screens menus by id
+ * @param layouts layouts by id
+ * @param styles styles by id
+ */
 public record MenuProfile(
     String defaultScreenId,
     Map<String, MenuScreenSpec> screens,
@@ -19,6 +28,7 @@ public record MenuProfile(
     styles = styles == null ? Map.of() : Map.copyOf(styles);
   }
 
+  /** Returns a menu. An unknown id gives the default menu, and a blank id does too. */
   public MenuScreenSpec screen(String id) {
     String key = TextValues.trimOr(id, defaultScreenId);
     MenuScreenSpec out = screens.get(key);
@@ -30,16 +40,19 @@ public record MenuProfile(
     return defaultMainScreen();
   }
 
+  /** Returns whether this profile defines a menu itself, without falling back to a default. */
   public boolean hasScreen(String id) {
     String key = TextValues.trimOr(id, null);
     return key != null && screens.containsKey(key);
   }
 
+  /** Returns whether this profile defines a layout itself, without falling back to a default. */
   public boolean hasLayout(String id) {
     String key = TextValues.trimOr(id, null);
     return key != null && layouts.containsKey(key);
   }
 
+  /** Returns whether this profile defines a style itself, without falling back to a default. */
   public boolean hasStyle(String id) {
     String key = TextValues.trimOr(id, null);
     return key != null && styles.containsKey(key);
@@ -57,6 +70,7 @@ public record MenuProfile(
     return styles.keySet();
   }
 
+  /** Returns a layout. An unknown or blank id gives the layout {@code default}. */
   public MenuLayoutSpec layout(String id) {
     String key = TextValues.trimOr(id, "default");
     MenuLayoutSpec out = layouts.get(key);
@@ -65,6 +79,7 @@ public record MenuProfile(
     return out != null ? out : defaultLayout();
   }
 
+  /** Returns a style. An unknown or blank id gives the style {@code default}. */
   public MenuStyleSpec style(String id) {
     String key = TextValues.trimOr(id, "default");
     MenuStyleSpec out = styles.get(key);
@@ -73,6 +88,7 @@ public record MenuProfile(
     return out != null ? out : defaultStyle();
   }
 
+  /** Returns the menus the engine uses for games without menu config files. */
   public static MenuProfile defaults() {
     Map<String, MenuLayoutSpec> layouts = new LinkedHashMap<>();
     layouts.put("default", defaultLayout());
@@ -267,6 +283,7 @@ public record MenuProfile(
     );
   }
 
+  /** Returns the built-in load menu. Its {@code save_slot} item is the template for every save. */
   public static MenuScreenSpec defaultLoadScreen() {
     return new MenuScreenSpec(
         "load",
@@ -281,6 +298,10 @@ public record MenuProfile(
     );
   }
 
+  /**
+   * Returns the built-in save menu. {@code new_slot} is the entry for a new save, and {@code save_slot} is
+   * the template for every existing one.
+   */
   public static MenuScreenSpec defaultSaveScreen() {
     return new MenuScreenSpec(
         "save",
@@ -296,6 +317,7 @@ public record MenuProfile(
     );
   }
 
+  /** Returns the built-in dialogue history. Its {@code history_entry} item is the template for every line. */
   public static MenuScreenSpec defaultHistoryScreen() {
     return new MenuScreenSpec(
         "history",

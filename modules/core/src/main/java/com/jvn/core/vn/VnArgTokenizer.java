@@ -12,6 +12,12 @@ public final class VnArgTokenizer {
   private VnArgTokenizer() {
   }
 
+  /**
+   * Splits arguments at whitespace outside quotes. Quotes and escaping backslashes are removed, and a quote
+   * that isn't closed extends to the end. Empty quoted arguments are dropped.
+   *
+   * @return the arguments; empty for blank input
+   */
   public static List<String> tokenize(String input) {
     List<String> out = new ArrayList<>();
     if (input == null || input.isBlank()) return out;
@@ -58,6 +64,7 @@ public final class VnArgTokenizer {
     return out;
   }
 
+  /** Like {@link #tokenize}, as an array. */
   public static String[] tokenizeToArray(String input) {
     List<String> tokens = tokenize(input);
     return tokens.toArray(new String[0]);

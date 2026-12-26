@@ -37,6 +37,20 @@ public final class VnStagePreset {
         SubjectMaterial.defaults(), SubjectGrade.defaults());
   }
 
+  /**
+   * Creates a preset. Missing texts become empty and missing settings neutral.
+   *
+   * @param id identifier of the preset
+   * @param sourcePath file it was loaded from
+   * @param backgroundTag background it was made for; empty for any
+   * @param subjectTag character sprite it was made for; empty for any
+   * @param backgroundGrade color changes to the background
+   * @param lights the lights, first one lowest
+   * @param occluders shapes that cast shadows
+   * @param responseZones areas that reflect light in their own way
+   * @param subjectMaterial surface of the character
+   * @param subjectGrade color changes to the character
+   */
   public VnStagePreset(String id, String sourcePath, String backgroundTag, String subjectTag,
       BackgroundGrade backgroundGrade, List<Light> lights, List<Occluder> occluders,
       List<ResponseZone> responseZones, SubjectMaterial subjectMaterial, SubjectGrade subjectGrade) {
@@ -73,6 +87,7 @@ public final class VnStagePreset {
   public SubjectMaterial getSubjectMaterial() { return subjectMaterial; }
   public SubjectGrade getSubjectGrade() { return subjectGrade; }
 
+  /** Returns whether the preset applies to a character sprite. One without a subject applies to all. */
   public boolean matchesSubject(String sprite) {
     return subjectTag.isEmpty() || subjectTag.equals(sprite) || subjectMaterial.layers().contains(sprite);
   }
@@ -83,6 +98,7 @@ public final class VnStagePreset {
 
   public boolean hasBackgroundLighting() { return backgroundLighting; }
 
+  /** Returns whether a light has any effect. If a light is soloed, only soloed ones do. */
   public boolean isActive(Light light) {
     return !light.muted() && light.intensity() > 0 && (!soloLights || light.solo());
   }
@@ -161,6 +177,20 @@ public final class VnStagePreset {
     return sb.append("|material:").append(subjectMaterial).append("|subjectGrade:").append(subjectGrade).toString();
   }
 
+  /**
+   * Color changes to the background. Strengths and opacities range from 0 through 1; saturation and contrast
+   * from -1 through 1, with 0 as unchanged.
+   *
+   * @param tintColor color mixed into the background
+   * @param tintStrength how much of it is mixed in
+   * @param saturation change of the saturation
+   * @param contrast change of the contrast
+   * @param overlayColor color laid over the background
+   * @param overlayOpacity opacity of that color
+   * @param tintBlend blend mode of the tint
+   * @param overlayBlend blend mode of the overlay
+   * @param exposure brightness change in stops, -4 through 4
+   */
   public record BackgroundGrade(
       String tintColor,
       double tintStrength,
@@ -177,17 +207,37 @@ public final class VnStagePreset {
       this(tintColor, tintStrength, saturation, contrast, overlayColor, overlayOpacity, "Normal", "Soft Light", 0);
     }
 
+    /** Returns settings that change nothing. */
     public static BackgroundGrade defaults() {
       return new BackgroundGrade("#FFFFFF", 0.0, 0.0, 0.0, "#000000", 0.0);
     }
   }
 
+  /**
+   * Color changes to the character. The ranges are those of {@link BackgroundGrade}.
+   *
+   * @param color color mixed into the character
+   * @param strength how much of it is mixed in
+   * @param saturation change of the saturation
+   * @param contrast change of the contrast
+   */
   public record SubjectGrade(String color, double strength, double saturation, double contrast) {
+    /** Returns settings that change nothing. */
     public static SubjectGrade defaults() { return new SubjectGrade("#FFFFFF", 0, 0, 0); }
 
+    /** Returns whether these settings change anything. */
     public boolean active() { return strength != 0 || saturation != 0 || contrast != 0; }
   }
 
+  /**
+   * How the character's surface reflects light.
+   *
+   * @param normalMap image with the direction of the surface at each point; empty for none
+   * @param normalStrength how strongly it affects the light, 0 through 1
+   * @param specular strength of highlights, 0 through 1
+   * @param gloss sharpness of highlights, 2 through 128
+   * @param layers layer images of the character that the preset also applies to
+   */
   public record SubjectMaterial(String normalMap, double normalStrength, double specular, double gloss,
       List<String> layers) {
     public SubjectMaterial {
@@ -195,11 +245,41 @@ public final class VnStagePreset {
       layers = layers == null ? List.of() : List.copyOf(layers);
     }
 
+    /** Returns the material of a character without a normal map. */
     public static SubjectMaterial defaults() { return new SubjectMaterial("", 0.7, 0.2, 32, List.of()); }
   }
 
+  /** A point in fractional stage coordinates, with the origin in the upper-left. */
   public record Point(double x, double y) {}
 
+  /**
+   * A light on the stage. Positions are fractions of the stage size, with the origin in the upper-left.
+   *
+   * @param name name shown to the author
+   * @param type shape of the light
+   * @param layer what it falls on
+   * @param sceneX horizontal position of the lit area
+   * @param sceneY vertical position of the lit area
+   * @param sourceX horizontal position of the light source
+   * @param sourceY vertical position of the light source
+   * @param color color as a hex code
+   * @param intensity strength from 0 through 1
+   * @param radius size as a fraction of the stage
+   * @param softness how gradually the edge fades, 0 through 1
+   * @param silhouette strength of the rim light around the character
+   * @param muted whether the light is switched off
+   * @param locked whether the editor protects it from changes
+   * @param solo whether only this and other soloed lights shine
+   * @param group group in the editor
+   * @param polygon outline of a polygon light; empty for other shapes
+   * @param blend how the light is combined with the picture
+   * @param falloff how it weakens with distance
+   * @param castsShadows whether occluders block it
+   * @param shadowQuality how finely shadow edges are computed
+   * @param beamAngle opening angle in degrees up to 175, or 0 to derive it from the radius
+   * @param areaAspect proportions of an area light, 0 through 1
+   * @param groundProjection how it falls on the floor, or {@code null} if it doesn't
+   */
   public record Light(
       String name,
       LightType type,
@@ -226,6 +306,7 @@ public final class VnStagePreset {
       double areaAspect,
       GroundProjection groundProjection
   ) {
+    /** Replaces missing options with their defaults and limits the angle and aspect to their ranges. */
     public Light {
       polygon = polygon == null ? List.of() : List.copyOf(polygon);
       blend = blend == null ? LightBlend.PHYSICAL : blend;
@@ -244,6 +325,7 @@ public final class VnStagePreset {
     }
   }
 
+  /** How a light is combined with the picture below it. */
   public enum LightBlend {
     PHYSICAL("Physical"), NORMAL("Normal"), ADD("Add"), SCREEN("Screen"),
     MULTIPLY("Multiply"), OVERLAY("Overlay"), SOFT_LIGHT("Soft Light");
@@ -256,8 +338,10 @@ public final class VnStagePreset {
 
     @Override public String toString() { return label; }
 
+    /** Returns the name used in preset files. */
     public String persisted() { return name().toLowerCase(Locale.ROOT); }
 
+    /** Reads a mode by name or label. Case doesn't matter. Unknown names mean {@code PHYSICAL}. */
     public static LightBlend from(String raw) {
       if (raw == null) return PHYSICAL;
       String normalized = raw.strip();
@@ -267,6 +351,13 @@ public final class VnStagePreset {
       return PHYSICAL;
     }
 
+    /**
+     * Combines one color channel with the light's.
+     *
+     * @param base channel of the picture, 0 through 1
+     * @param light channel of the light, 0 through 1
+     * @param weight how much the light counts, 0 through 1
+     */
     public double composite(double base, double light, double weight) {
       double b = Math.clamp(base, 0.0, 1.0);
       double s = Math.clamp(light, 0.0, 1.0);
@@ -288,6 +379,7 @@ public final class VnStagePreset {
     }
   }
 
+  /** How a light weakens with distance from its center. */
   public enum LightFalloff {
     CLASSIC("Classic"), LINEAR("Linear"), SMOOTH("Smooth"), INVERSE_SQUARE("Inverse Square");
 
@@ -297,8 +389,10 @@ public final class VnStagePreset {
 
     @Override public String toString() { return label; }
 
+    /** Returns the name used in preset files. */
     public String persisted() { return name().toLowerCase(Locale.ROOT); }
 
+    /** Reads a falloff by name or label. Case doesn't matter. Unknown names mean {@code CLASSIC}. */
     public static LightFalloff from(String raw) {
       if (raw == null) return CLASSIC;
       String normalized = raw.strip();
@@ -308,6 +402,12 @@ public final class VnStagePreset {
       return CLASSIC;
     }
 
+    /**
+     * Returns the strength of the light at a point, 0 through 1.
+     *
+     * @param proximity 1 at the center and 0 at the edge of the light
+     * @param exponent steepness of {@code CLASSIC}; the others ignore it
+     */
     public double weight(double proximity, double exponent) {
       double t = Math.clamp(proximity, 0.0, 1.0);
       return switch (this) {
@@ -327,6 +427,7 @@ public final class VnStagePreset {
   /** Light footprint, perspective horizon and the darkness of projected floor shadows. */
   public record GroundProjection(double groundX, double groundY, double horizon, double strength,
       double floorLight, double floorExposure) {
+    /** Limits the values to their ranges. The lit spot always lies below the horizon. */
     public GroundProjection {
       horizon = Math.clamp(Double.isFinite(horizon) ? horizon : 0.25, 0, 0.95);
       groundX = Math.clamp(Double.isFinite(groundX) ? groundX : 0.5, 0, 1);
@@ -341,6 +442,7 @@ public final class VnStagePreset {
     }
   }
 
+  /** How finely the edges of shadows are computed. */
   public enum ShadowQuality {
     HARD("Hard", 1), SOFT("Soft · 4 samples", 4), HIGH("Soft · 8 samples", 8);
 
@@ -349,9 +451,11 @@ public final class VnStagePreset {
 
     ShadowQuality(String label, int samples) { this.label = label; this.samples = samples; }
     public int samples() { return samples; }
+    /** Returns the name used in preset files. */
     public String persisted() { return name().toLowerCase(Locale.ROOT); }
     @Override public String toString() { return label; }
 
+    /** Reads a quality by name. Case doesn't matter. Unknown names mean {@code SOFT}. */
     public static ShadowQuality from(String raw) {
       if (raw != null) for (ShadowQuality value : values()) {
         if (value.name().equalsIgnoreCase(raw.strip())) return value;
@@ -360,9 +464,11 @@ public final class VnStagePreset {
     }
   }
 
+  /** The shape of an {@link Occluder}. */
   public enum OccluderShape {
     POLYGON, BOX, ELLIPSE;
 
+    /** Reads a shape by name. Case doesn't matter. Unknown names mean {@code POLYGON}. */
     public static OccluderShape from(String raw) {
       if (raw != null) for (OccluderShape shape : values()) {
         if (shape.name().equalsIgnoreCase(raw.strip())) return shape;
@@ -373,6 +479,7 @@ public final class VnStagePreset {
 
   /** A box in fractional stage coordinates, with the origin in the upper-left. */
   public record Bounds(double x, double y, double width, double height) {
+    /** Limits the box to the stage. */
     public Bounds {
       x = Math.clamp(Double.isFinite(x) ? x : 0, 0, 1);
       y = Math.clamp(Double.isFinite(y) ? y : 0, 0, 1);
@@ -380,6 +487,10 @@ public final class VnStagePreset {
       height = Math.clamp(Double.isFinite(height) ? height : 0, 0, 1 - y);
     }
 
+    /**
+     * Returns the corners of a rectangle or, for any other shape, an ellipse with 24 corners. Empty if the
+     * box has no area.
+     */
     public List<Point> outline(OccluderShape shape) {
       if (width <= 0 || height <= 0) return List.of();
       if (shape == OccluderShape.BOX) {
@@ -396,8 +507,31 @@ public final class VnStagePreset {
     }
   }
 
+  /**
+   * A shape that blocks light and casts shadows. Positions are fractions of the stage size.
+   *
+   * @param name name shown to the author
+   * @param opacity how much light it blocks, 0 through 1
+   * @param softness how soft its shadow is, 0 through 1
+   * @param enabled whether it is used
+   * @param polygon outline; computed from the bounds for other shapes
+   * @param shape shape of the outline
+   * @param bounds box of a shape that isn't a polygon
+   * @param contactY height at which it touches the floor, or -1 to derive it from the outline
+   * @param heightScale factor for its height when casting shadows, 0 through 3
+   * @param footprintDepth how deep it stands on the floor, 0 through 1
+   * @param roundFootprint whether its base is round
+   * @param surfaceTone brightness change to the object itself, or {@code null}
+   * @param floorContacts floor height for each corner of the outline; empty to use {@code contactY}
+   * @param shadowFade how much the shadow fades with distance, 0 through 1
+   * @param shadowFraming manual adjustment of the shadow, or {@code null}
+   */
   public record Occluder(String name, double opacity, double softness, boolean enabled,
       List<Point> polygon, OccluderShape shape, Bounds bounds, double contactY, double heightScale, double footprintDepth, boolean roundFootprint, SurfaceTone surfaceTone, List<Double> floorContacts, double shadowFade, ShadowFraming shadowFraming) {
+    /**
+     * Limits the values to their ranges. A shape without bounds becomes a polygon, and floor contacts are
+     * dropped unless there is one for each corner.
+     */
     public Occluder {
       shape = shape == null || bounds == null ? OccluderShape.POLYGON : shape;
       contactY = Double.isFinite(contactY) ? Math.clamp(contactY, -1, 1) : -1;
@@ -421,6 +555,7 @@ public final class VnStagePreset {
 
   /** An artistic adjustment to the projected floor cast around its center. */
   public record ShadowFraming(double offsetX, double offsetY, double scaleX, double scaleY, double angle) {
+    /** Limits the values to their ranges. By default, nothing is moved, scaled or rotated. */
     public ShadowFraming {
       offsetX = Math.clamp(Double.isFinite(offsetX) ? offsetX : 0, -1, 1);
       offsetY = Math.clamp(Double.isFinite(offsetY) ? offsetY : 0, -1, 1);
@@ -432,12 +567,27 @@ public final class VnStagePreset {
 
   /** Optional local exposure and midtone contrast for a segmented object on a flattened plate. */
   public record SurfaceTone(double exposure, double contrast) {
+    /** Limits the exposure to -4 through 4 and the contrast to -0.8 through 2. */
     public SurfaceTone {
       exposure = Math.clamp(Double.isFinite(exposure) ? exposure : 0, -4, 4);
       contrast = Math.clamp(Double.isFinite(contrast) ? contrast : 0, -0.8, 2);
     }
   }
 
+  /**
+   * An area that reflects light in its own way. Positions are fractions of the stage size.
+   *
+   * @param name name shown to the author
+   * @param boundsX left edge
+   * @param boundsY top edge
+   * @param boundsW width
+   * @param boundsH height
+   * @param rotationDeg rotation in degrees
+   * @param surfaceClass kind of surface
+   * @param depthBias shift towards or away from the light, -1 through 1
+   * @param responseScale factor for the light, 0.1 through 2.5
+   * @param polygon outline, if it isn't a box
+   */
   public record ResponseZone(
       String name,
       double boundsX,
@@ -450,11 +600,13 @@ public final class VnStagePreset {
       double responseScale,
       List<Point> polygon
   ) {
+    /** Returns whether the outline is used instead of the box, which takes at least three corners. */
     public boolean isPolygon() {
       return polygon != null && polygon.size() >= 3;
     }
   }
 
+  /** The shape of a light. */
   public enum LightType {
     RADIAL("Radial", "radial"),
     POLYGON("Polygon", "polygon"),
@@ -476,6 +628,7 @@ public final class VnStagePreset {
 
     public String persisted() { return persisted; }
 
+    /** Reads a type by name or label. Case doesn't matter. Unknown names mean {@code RADIAL}. */
     public static LightType from(String raw) {
       if (raw == null || raw.isBlank()) return RADIAL;
       String normalized = raw.trim().toLowerCase(Locale.ROOT);
@@ -488,6 +641,7 @@ public final class VnStagePreset {
     }
   }
 
+  /** What a light falls on. */
   public enum LightLayer {
     BACKGROUND("Behind Character", "background"),
     CHARACTER("On Character", "character"),
@@ -503,6 +657,7 @@ public final class VnStagePreset {
 
     public String persisted() { return persisted; }
 
+    /** Reads a layer by name or label. Case doesn't matter. Unknown names mean {@code CHARACTER}. */
     public static LightLayer from(String raw) {
       if (raw == null || raw.isBlank()) return CHARACTER;
       String normalized = raw.trim().toLowerCase(Locale.ROOT);
@@ -515,6 +670,7 @@ public final class VnStagePreset {
     }
   }
 
+  /** A kind of surface, which decides how strongly light is reflected. */
   public enum SurfaceClass {
     DEFAULT("Default", "default"),
     SKIN("Skin", "skin"),
@@ -533,6 +689,7 @@ public final class VnStagePreset {
 
     public String persisted() { return persisted; }
 
+    /** Reads a kind by name or label. Case doesn't matter. Unknown names mean {@code DEFAULT}. */
     public static SurfaceClass from(String raw) {
       if (raw == null || raw.isBlank()) return DEFAULT;
       String normalized = raw.trim().toLowerCase(Locale.ROOT);

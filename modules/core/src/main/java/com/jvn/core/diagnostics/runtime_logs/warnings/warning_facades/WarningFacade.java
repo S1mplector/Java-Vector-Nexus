@@ -11,11 +11,18 @@ import java.util.List;
  */
 public interface WarningFacade {
 
+    /** Sets what creates the next warning. */
     void setFactory(WarningFactory factory);
 
+    /** Sets what is done with a new warning. */
     void setStrategy(WarningStrategy strategy);
 
+    /**
+     * Creates a warning with the factory and hands it to the strategy. Both must be set first. Nothing
+     * happens if the factory returns {@code null}.
+     */
     void triggerWarning();
 
+    /** Returns an unmodifiable view of all warnings so far, oldest first. */
     List<Warning> getWarnings();
 }

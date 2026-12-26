@@ -6,6 +6,7 @@ import com.jvn.core.diagnostics.runtime_logs.warnings.warning_factories.WarningF
 import com.jvn.core.diagnostics.runtime_logs.warnings.warning_strategies.WarningLoggingStrategy;
 import com.jvn.core.diagnostics.runtime_logs.warnings.warning_strategies.WarningStrategy;
 
+/** Passes warnings on to a {@link WarningFacade} and has them logged to the console. */
 public class WarningSubscriber {
 
     private final WarningFacade warningFacade;
@@ -14,6 +15,7 @@ public class WarningSubscriber {
         this.warningFacade = warningFacade;
     }
 
+    /** Creates the factory's warning and logs it. Nothing is logged if the factory returns no warning. */
     public void onWarningEvent(WarningFactory factory) {
         warningFacade.setFactory(factory);
         WarningStrategy warningStrategy = new WarningLoggingStrategy();

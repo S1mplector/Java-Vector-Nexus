@@ -3,6 +3,7 @@ package com.jvn.core.vn.script;
 import java.io.IOException;
 import java.util.List;
 
+/** Reports all errors found in a script at once. */
 public class MultipleParseErrorsException extends IOException {
   private final List<VnParseException> errors;
 

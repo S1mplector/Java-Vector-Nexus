@@ -5,5 +5,10 @@ package com.jvn.core.math;
  */
 public interface Shape2D {
   boolean contains(double x, double y);
+  /**
+   * Returns the smallest rectangle around the shape.
+   *
+   * @param out receives the result; a new rectangle is made if it is {@code null}
+   */
   Rect bounds(Rect out);
 }

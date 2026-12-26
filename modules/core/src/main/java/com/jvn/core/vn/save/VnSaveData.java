@@ -125,6 +125,7 @@ public class VnSaveData implements Serializable {
   public Object getRpgState() { return rpgState; }
   public void setRpgState(Object rpgState) { this.rpgState = rpgState; }
 
+  /** The player's settings at the time of saving. */
   public static class SettingsData implements Serializable {
     private static final long serialVersionUID = 1L;
     private int textSpeed = 30;

@@ -83,6 +83,11 @@ public final class VnTopicMapView extends StackPane {
   private VnNode activeNode;
   private MenuTheme theme = MenuTheme.defaults();
 
+  /**
+   * Creates a hidden view.
+   *
+   * @param onSelect run after the player has chosen something
+   */
   public VnTopicMapView(Runnable onSelect) {
     this.onSelect = onSelect;
     setVisible(false);
@@ -184,6 +189,7 @@ public final class VnTopicMapView extends StackPane {
     setZoom(1);
   }
 
+  /** Returns whether a map is shown. */
   public boolean isActive() {
     return activeScene != null;
   }

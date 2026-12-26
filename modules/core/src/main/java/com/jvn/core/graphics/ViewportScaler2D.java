@@ -49,10 +49,12 @@ public final class ViewportScaler2D {
    * @param targetHeight effective logical height used
    */
   public record Transform(double scale, double offsetX, double offsetY, double targetWidth, double targetHeight) {
+    /** Returns the width of the scaled content in physical pixels, without the letterbox bars. */
     public double contentWidth() {
       return targetWidth * scale;
     }
 
+    /** Returns the height of the scaled content in physical pixels, without the letterbox bars. */
     public double contentHeight() {
       return targetHeight * scale;
     }
@@ -73,10 +75,15 @@ public final class ViewportScaler2D {
       return offsetY + contentHeight();
     }
 
+    /**
+     * Returns whether a physical point is on the content and not on a letterbox bar. The edges count as
+     * inside.
+     */
     public boolean containsScreen(double x, double y) {
       return x >= minX() && x <= maxX() && y >= minY() && y <= maxY();
     }
 
+    /** Returns whether a logical point is within the target resolution. The edges count as inside. */
     public boolean containsLogical(double x, double y) {
       return x >= 0.0 && x <= targetWidth && y >= 0.0 && y <= targetHeight;
     }
@@ -89,14 +96,27 @@ public final class ViewportScaler2D {
       return offsetY + logicalY * scale;
     }
 
+    /**
+     * Converts a physical x coordinate. Points on the letterbox bars give values outside the target
+     * resolution.
+     */
     public double screenToLogicalX(double screenX) {
       return (screenX - offsetX) / Math.max(1e-9, scale);
     }
 
+    /**
+     * Converts a physical y coordinate. Points on the letterbox bars give values outside the target
+     * resolution.
+     */
     public double screenToLogicalY(double screenY) {
       return (screenY - offsetY) / Math.max(1e-9, scale);
     }
 
+    /**
+     * Returns the target resolution as a rectangle.
+     *
+     * @param out receives the result; a new rectangle is made if it is {@code null}
+     */
     public Rect logicalBounds(Rect out) {
       Rect result = out == null ? new Rect() : out;
       result.x = 0.0;
@@ -106,6 +126,11 @@ public final class ViewportScaler2D {
       return result;
     }
 
+    /**
+     * Returns the content's place in physical pixels.
+     *
+     * @param out receives the result; a new rectangle is made if it is {@code null}
+     */
     public Rect screenBounds(Rect out) {
       Rect result = out == null ? new Rect() : out;
       result.x = offsetX;

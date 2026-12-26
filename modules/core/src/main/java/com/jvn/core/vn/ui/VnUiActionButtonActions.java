@@ -52,6 +52,10 @@ public final class VnUiActionButtonActions {
   private VnUiActionButtonActions() {
   }
 
+  /**
+   * Returns the action name in lower case with underscores, without a target after a colon. Blank text gives
+   * {@code noop}.
+   */
   public static String normalize(String raw) {
     if (raw == null || raw.isBlank()) return "noop";
     String trimmed = raw.trim();
@@ -60,6 +64,10 @@ public final class VnUiActionButtonActions {
     return action.trim().toLowerCase(Locale.ROOT).replace('-', '_').replace(' ', '_');
   }
 
+  /**
+   * Returns the target written after a colon, as in {@code open_menu:extras}, or {@code null} if there is
+   * none.
+   */
   public static String inlineTarget(String raw) {
     if (raw == null || raw.isBlank()) return null;
     String trimmed = raw.trim();
@@ -69,10 +77,12 @@ public final class VnUiActionButtonActions {
     return target.isEmpty() ? null : target;
   }
 
+  /** Returns whether the engine knows the action. A target after a colon is ignored. */
   public static boolean isSupported(String raw) {
     return SUPPORTED_ACTIONS.contains(normalize(raw));
   }
 
+  /** Returns whether the action does nothing useful without a target. */
   public static boolean requiresTarget(String raw) {
     return switch (normalize(raw)) {
       case "open_menu", "menu_open" -> true;

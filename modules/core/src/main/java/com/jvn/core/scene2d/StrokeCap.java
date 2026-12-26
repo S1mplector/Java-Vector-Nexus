@@ -1,5 +1,6 @@
 package com.jvn.core.scene2d;
 
+/** The shape of the ends of a line. */
 public enum StrokeCap {
   BUTT("butt"), ROUND("round"), SQUARE("square");
 

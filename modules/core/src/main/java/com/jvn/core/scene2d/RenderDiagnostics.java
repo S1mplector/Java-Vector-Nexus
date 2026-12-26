@@ -12,6 +12,11 @@ public final class RenderDiagnostics {
 
   private RenderDiagnostics() {}
 
+  /**
+   * Logs that a drawing operation was skipped, once for each renderer, feature and operation.
+   *
+   * @param operation name of the skipped operation, for the message
+   */
   public static void unsupported(Blitter2D renderer, RenderFeature feature, String operation) {
     String rendererName = renderer.getCapabilities().rendererName();
     String key = rendererName + ':' + feature + ':' + operation;

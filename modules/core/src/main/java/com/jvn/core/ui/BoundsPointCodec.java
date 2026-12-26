@@ -14,9 +14,14 @@ public final class BoundsPointCodec {
   private BoundsPointCodec() {
   }
 
+  /** A corner of a polygon in normalized coordinates. */
   public record Point(double x, double y) {
   }
 
+  /**
+   * Converts points to text. Points that are {@code null} or not finite are left out. Returns an empty text
+   * if there are none.
+   */
   public static String encode(List<Point> points) {
     if (points == null || points.isEmpty()) return "";
     StringBuilder out = new StringBuilder();
@@ -28,6 +33,10 @@ public final class BoundsPointCodec {
     return out.toString();
   }
 
+  /**
+   * Reads points from text. Pairs that can't be read are skipped, so the result may have fewer points. Never
+   * returns {@code null}.
+   */
   public static List<Point> parse(String encoded) {
     List<Point> out = new ArrayList<>();
     if (encoded == null || encoded.isBlank()) return out;

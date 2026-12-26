@@ -19,6 +19,11 @@ public final class AsyncAudioService implements AudioFacade {
   private volatile float master = 1, bgm = 1, sfx = 1, voice = 1;
   private volatile boolean muted;
 
+  /**
+   * Wraps a backend, which must not be used directly from then on.
+   *
+   * @param backend the service that plays the audio
+   */
   public AsyncAudioService(AudioFacade backend) {
     this.backend = Objects.requireNonNull(backend);
     latest = backend.snapshot();

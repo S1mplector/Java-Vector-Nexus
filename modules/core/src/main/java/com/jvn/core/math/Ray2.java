@@ -28,6 +28,11 @@ public class Ray2 {
     return this;
   }
 
+  /**
+   * Replaces the origin and direction; {@code null} means zero.
+   *
+   * @return this ray
+   */
   public Ray2 set(Vec2 origin, Vec2 direction) {
     double ox = origin == null ? 0.0 : origin.x;
     double oy = origin == null ? 0.0 : origin.y;
@@ -54,10 +59,16 @@ public class Ray2 {
     return Math.sqrt(directionLengthSquared());
   }
 
+  /** Returns whether the direction is close to zero. */
   public boolean isDegenerate() {
     return Scalars.approxEquals(dx, 0.0) && Scalars.approxEquals(dy, 0.0);
   }
 
+  /**
+   * Makes the direction one unit long. A direction of zero stays as it is.
+   *
+   * @return this ray
+   */
   public Ray2 normalizeDirection() {
     double len = directionLength();
     if (len > 0.0) {
@@ -67,16 +78,32 @@ public class Ray2 {
     return this;
   }
 
+  /**
+   * Returns the origin.
+   *
+   * @param out receives the result; a new vector is made if it is {@code null}
+   */
   public Vec2 origin(Vec2 out) {
     Vec2 target = out == null ? new Vec2() : out;
     return target.set(x, y);
   }
 
+  /**
+   * Returns the direction.
+   *
+   * @param out receives the result; a new vector is made if it is {@code null}
+   */
   public Vec2 direction(Vec2 out) {
     Vec2 target = out == null ? new Vec2() : out;
     return target.set(dx, dy);
   }
 
+  /**
+   * Returns the point at a multiple of the direction.
+   *
+   * @param t the multiple; it is a distance only if the direction is normalized
+   * @param out receives the result; a new vector is made if it is {@code null}
+   */
   public Vec2 pointAt(double t, Vec2 out) {
     Vec2 target = out == null ? new Vec2() : out;
     return target.set(x + dx * t, y + dy * t);

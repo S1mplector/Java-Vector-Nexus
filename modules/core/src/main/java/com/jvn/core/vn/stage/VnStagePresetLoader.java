@@ -17,6 +17,12 @@ import java.util.Properties;
 public final class VnStagePresetLoader {
   private VnStagePresetLoader() {}
 
+  /**
+   * Reads a preset file in UTF-8 and closes the stream.
+   *
+   * @param id id for the preset, or blank to use the one in the file
+   * @param sourcePath path for the preset, or blank to use the one in the file
+   */
   public static VnStagePreset load(String id, String sourcePath, InputStream input) throws IOException {
     Properties props = new Properties();
     try (InputStreamReader reader = new InputStreamReader(input, StandardCharsets.UTF_8)) {
@@ -25,6 +31,14 @@ public final class VnStagePresetLoader {
     return load(id, sourcePath, props);
   }
 
+  /**
+   * Converts properties to a preset. Missing and unusable values are replaced with defaults or limited to
+   * their ranges.
+   *
+   * @param id id for the preset, or blank to use the one in the properties
+   * @param sourcePath path for the preset, or blank to use the one in the properties
+   * @param props the properties; {@code null} gives a neutral preset
+   */
   public static VnStagePreset load(String id, String sourcePath, Properties props) {
     if (props == null) props = new Properties();
     VnStagePreset.BackgroundGrade grade = new VnStagePreset.BackgroundGrade(
@@ -114,6 +128,12 @@ public final class VnStagePresetLoader {
     );
   }
 
+  /**
+   * Reads how a light falls on the floor.
+   *
+   * @param prefix start of the light's keys, such as {@code light.0.}
+   * @return the projection, or {@code null} if the light has none
+   */
   public static VnStagePreset.GroundProjection loadGroundProjection(Properties props, String prefix) {
     String raw = props.getProperty(prefix + "ground", "");
     if (raw.isBlank()) return null;
@@ -122,6 +142,7 @@ public final class VnStagePresetLoader {
         unitValue(props.getProperty(prefix + "floorLight"), 0), doubleValue(props.getProperty(prefix + "floorExposure"), 0));
   }
 
+  /** Reads the shapes that cast shadows. Those with fewer than three corners are left out. */
   public static List<VnStagePreset.Occluder> loadOccluders(Properties props) {
     List<VnStagePreset.Occluder> occluders = new ArrayList<>();
     int occluderCount = Math.min(props.size(), intValue(props.getProperty("occluders"), 0));
@@ -180,6 +201,7 @@ public final class VnStagePresetLoader {
     return exposure == 0 && contrast == 0 ? null : new VnStagePreset.SurfaceTone(exposure, contrast);
   }
 
+  /** Reads the character's surface. Missing values are replaced with defaults. */
   public static VnStagePreset.SubjectMaterial loadMaterial(Properties props) {
     List<String> subjectLayers = new ArrayList<>();
     int layerCount = Math.min(props.size(), intValue(props.getProperty("material.layers"), 0));

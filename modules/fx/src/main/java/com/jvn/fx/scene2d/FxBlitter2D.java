@@ -43,6 +43,10 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.TextAlignment;
 
+/**
+ * Draws 2D scenes on a JavaFX canvas. It keeps images and videos loaded; use {@link #clearCache()} to release
+ * them. For use on the JavaFX thread only.
+ */
 public class FxBlitter2D implements Blitter2D {
   public static final RendererCapabilities CAPABILITIES = RendererCapabilities.of(
       "JavaFX",
@@ -135,6 +139,7 @@ public class FxBlitter2D implements Blitter2D {
     return CAPABILITIES;
   }
 
+  /** Sets the size of the visible area in pixels. */
   public void setViewport(double w, double h) {
     this.viewportW = w;
     this.viewportH = h;
@@ -567,11 +572,13 @@ public class FxBlitter2D implements Blitter2D {
     gc.restore();
   }
 
+  /** Sets how many images are kept, at least 16. */
   public void setCacheCapacity(int capacity) {
     int boundedCapacity = Math.max(16, capacity);
     cache.setMaxEntries(boundedCapacity);
     processedCache.setMaxEntries(boundedCapacity);
   }
+  /** Drops an image or video, so that it is loaded again when it is next drawn. */
   public void evict(String path) {
     if (path != null) {
       cache.remove(path);
@@ -586,6 +593,7 @@ public class FxBlitter2D implements Blitter2D {
       videoFrames.remove(path);
     }
   }
+  /** Drops all images and stops and releases all videos. */
   public void clearCache() {
     cache.clear();
     processedCache.clear();
@@ -624,6 +632,10 @@ public class FxBlitter2D implements Blitter2D {
   }
 
   private java.io.File projectRoot;
+  /**
+   * Sets the folder from which files are loaded, or {@code null} for the game's assets. Drops all loaded
+   * images if it changes.
+   */
   public void setProjectRoot(java.io.File root) {
     if (java.util.Objects.equals(this.projectRoot, root)) return;
     clearCache();

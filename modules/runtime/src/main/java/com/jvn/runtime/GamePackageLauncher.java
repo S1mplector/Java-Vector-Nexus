@@ -27,6 +27,12 @@ public final class GamePackageLauncher {
   private GamePackageLauncher() {
   }
 
+  /**
+   * Starts the packaged game.
+   *
+   * @param args further options for {@link JvnApp}
+   * @throws IllegalStateException if there is no game folder near the program
+   */
   public static void main(String[] args) {
     File gameRoot = resolvePackagedGameRoot();
     if (gameRoot == null) {

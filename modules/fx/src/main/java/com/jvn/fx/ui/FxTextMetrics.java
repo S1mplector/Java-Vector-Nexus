@@ -7,12 +7,14 @@ import java.util.Map;
 import javafx.scene.text.Font;
 import javafx.scene.text.Text;
 
+/** Measures text and fonts and remembers the results. For use on the JavaFX thread only. */
 public final class FxTextMetrics {
   private static final int MAX_WIDTH_CACHE_ENTRIES_PER_FONT = 256;
   private final Text probe = new Text();
   private final IdentityHashMap<Font, Map<String, Double>> widthCache = new IdentityHashMap<>();
   private final IdentityHashMap<Font, FontMetrics> fontMetricsCache = new IdentityHashMap<>();
 
+  /** Returns the width of a text in pixels, or 0 if the text is empty or an argument is {@code null}. */
   public double width(String text, Font font) {
     if (text == null || text.isEmpty() || font == null) return 0.0;
     Map<String, Double> widths = widthCache.computeIfAbsent(font, ignored -> createWidthCache());
@@ -27,14 +29,17 @@ public final class FxTextMetrics {
     return measured;
   }
 
+  /** Returns a font's height above the baseline in pixels. */
   public double ascent(Font font) {
     return resolveFontMetrics(font).ascent();
   }
 
+  /** Returns a font's line height in pixels. */
   public double height(Font font) {
     return resolveFontMetrics(font).height();
   }
 
+  /** Drops all remembered measurements. */
   public void clear() {
     widthCache.clear();
     fontMetricsCache.clear();

@@ -11,6 +11,14 @@ public final class TextStyle2D {
   private final boolean bold;
   private final TextColor2D color;
 
+  /**
+   * Creates a style.
+   *
+   * @param fontFamilies fonts in order of preference; blank entries are skipped, and {@code SansSerif} is
+   *     used if none are left
+   * @param size font size in logical pixels
+   * @throws IllegalArgumentException if the size isn't positive and finite
+   */
   public TextStyle2D(List<String> fontFamilies, double size, boolean bold, TextColor2D color) {
     if (!Double.isFinite(size) || size <= 0.0) {
       throw new IllegalArgumentException("Text size must be positive and finite");
@@ -28,6 +36,7 @@ public final class TextStyle2D {
     this.color = Objects.requireNonNull(color, "color");
   }
 
+  /** Returns a style with one font that takes over the current text color. */
   public static TextStyle2D of(String family, double size, boolean bold) {
     return new TextStyle2D(List.of(family), size, bold, TextColor2D.inherit());
   }

@@ -17,10 +17,16 @@ public class Capsule2 implements Shape2D {
     this(0, 0, 0, 0, 0);
   }
 
+  /** Creates a capsule around a segment. A negative radius becomes 0. */
   public Capsule2(double x1, double y1, double x2, double y2, double r) {
     set(x1, y1, x2, y2, r);
   }
 
+  /**
+   * Replaces the segment and radius. A negative radius becomes 0.
+   *
+   * @return this capsule
+   */
   public Capsule2 set(double x1, double y1, double x2, double y2, double r) {
     this.x1 = x1;
     this.y1 = y1;
@@ -34,6 +40,11 @@ public class Capsule2 implements Shape2D {
     return new Capsule2(x1, y1, x2, y2, r);
   }
 
+  /**
+   * Returns the segment at the capsule's center.
+   *
+   * @param out receives the result; a new segment is made if it is {@code null}
+   */
   public Segment2 segment(Segment2 out) {
     Segment2 target = out == null ? new Segment2() : out;
     return target.set(x1, y1, x2, y2);

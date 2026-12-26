@@ -7,6 +7,12 @@ import java.util.Set;
 public final class ConfigDiagnostics {
   private ConfigDiagnostics() {}
 
+  /**
+   * Suggests a correction for a misspelled key.
+   *
+   * @return text such as {@code " (did you mean 'lineHeight'?)"}, or an empty string if no candidate is
+   *     within two edits
+   */
   public static String closestKeyHint(String key, Set<String> candidates) {
     if (key == null || key.isBlank() || candidates == null || candidates.isEmpty()) return "";
     String source = key.trim().toLowerCase(Locale.ROOT);
@@ -24,6 +30,10 @@ public final class ConfigDiagnostics {
     return " (did you mean '" + best + "'?)";
   }
 
+  /**
+   * Returns the number of single-character edits that turn one string into the other. Case matters. With a
+   * {@code null} argument it is {@link Integer#MAX_VALUE}.
+   */
   public static int levenshteinDistance(String a, String b) {
     if (a == null || b == null) return Integer.MAX_VALUE;
     int[][] dp = new int[a.length() + 1][b.length() + 1];
@@ -41,6 +51,7 @@ public final class ConfigDiagnostics {
     return dp[a.length()][b.length()];
   }
 
+  /** Returns an exception's class name and message on one line, for messages to authors. */
   public static String simplify(Exception ex) {
     if (ex == null) return "unknown error";
     String message = ex.getMessage();

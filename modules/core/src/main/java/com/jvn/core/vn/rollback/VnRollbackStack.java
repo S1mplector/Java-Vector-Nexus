@@ -20,6 +20,11 @@ public final class VnRollbackStack {
         this(DEFAULT_MAX_ENTRIES);
     }
 
+    /**
+     * Creates an empty stack.
+     *
+     * @param maxEntries how many steps back to keep, at least 1
+     */
     public VnRollbackStack(int maxEntries) {
         this.maxEntries = Math.max(1, maxEntries);
         this.history = new ArrayDeque<>(this.maxEntries);

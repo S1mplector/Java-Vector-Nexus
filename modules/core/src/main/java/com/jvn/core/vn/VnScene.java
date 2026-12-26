@@ -55,6 +55,10 @@ public class VnScene implements Scene {
   /** Node being shown for the first time, or -1 when the current node was already read. */
   private int firstReadNodeIndex = -1;
 
+  /**
+   * Creates a story at its beginning, with its own state and settings. Nothing runs before the scene is
+   * entered.
+   */
   public VnScene(VnScenario scenario) {
     this.scenario = scenario;
     this.state = new VnState();
@@ -384,6 +388,12 @@ public class VnScene implements Scene {
     }
   }
 
+  /**
+   * Takes one of the choices now offered. Does nothing if there are none, the index is out of range or the
+   * choice isn't available.
+   *
+   * @param choiceIndex index in the node's list, which includes unavailable choices
+   */
   public void selectChoice(int choiceIndex) {
     VnNode current = state.getCurrentNode();
     if (current == null || current.getType() != VnNodeType.CHOICE) return;
@@ -971,6 +981,7 @@ public class VnScene implements Scene {
     }
   }
 
+  /** Switches skipping on or off. Switching it on ends auto-play. */
   public void toggleSkipMode() {
     state.setSkipMode(!state.isSkipMode());
     if (state.isSkipMode()) {
@@ -978,6 +989,7 @@ public class VnScene implements Scene {
     }
   }
 
+  /** Switches auto-play on or off. Switching it on ends skipping. */
   public void toggleAutoPlayMode() {
     state.setAutoPlayMode(!state.isAutoPlayMode());
     if (state.isAutoPlayMode()) {
@@ -986,6 +998,11 @@ public class VnScene implements Scene {
     }
   }
 
+  /**
+   * Saves to the quick save slot.
+   *
+   * @return whether that worked
+   */
   public boolean quickSave() {
     return quickSaveManager != null && quickSaveManager.quickSave(state);
   }
@@ -1006,6 +1023,11 @@ public class VnScene implements Scene {
     restoreMusic();
   }
 
+  /**
+   * Loads the quick save and continues from there.
+   *
+   * @return whether that worked; if not, nothing changes
+   */
   public boolean quickLoad() {
     if (quickSaveManager == null) return false;
     boolean ok = quickSaveManager.applyQuickLoad(state, scenario);
@@ -1017,10 +1039,20 @@ public class VnScene implements Scene {
     return ok;
   }
 
+  /**
+   * Makes an autosave.
+   *
+   * @return whether that worked
+   */
   public boolean autoSave() {
     return quickSaveManager != null && quickSaveManager.autoSave(state);
   }
 
+  /**
+   * Loads the latest autosave and continues from there.
+   *
+   * @return whether that worked; if not, nothing changes
+   */
   public boolean autoLoadLatest() {
     if (quickSaveManager == null) return false;
     boolean ok = quickSaveManager.applyLatestAutoSave(state, scenario);
@@ -1117,6 +1149,10 @@ public class VnScene implements Scene {
     this.interopBlockCondition = condition;
   }
 
+  /**
+   * Continues at a label and runs the step there. If there is no such label, the current step runs again.
+   * Does nothing if the label is blank.
+   */
   public void jumpToLabel(String label) {
     if (label == null || label.isBlank()) return;
     state.jumpToLabel(label);

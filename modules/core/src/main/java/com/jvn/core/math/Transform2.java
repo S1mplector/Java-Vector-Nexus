@@ -33,6 +33,11 @@ public class Transform2 {
     return this;
   }
 
+  /**
+   * Resets this to a transform that changes nothing.
+   *
+   * @return this transform
+   */
   public Transform2 setIdentity() {
     return set(0, 0, 0, 1, 1);
   }
@@ -64,10 +69,20 @@ public class Transform2 {
     return this;
   }
 
+  /**
+   * Multiplies both scales. The position isn't affected.
+   *
+   * @return this transform
+   */
   public Transform2 scale(double scale) {
     return scale(scale, scale);
   }
 
+  /**
+   * Multiplies the scales. The position isn't affected.
+   *
+   * @return this transform
+   */
   public Transform2 scale(double sx, double sy) {
     this.scaleX *= sx;
     this.scaleY *= sy;
@@ -78,6 +93,11 @@ public class Transform2 {
     return new Transform2(x, y, rotationDeg, scaleX, scaleY);
   }
 
+  /**
+   * Transforms a point.
+   *
+   * @param out receives the result; a new vector is made if it is {@code null}
+   */
   public Vec2 transform(double px, double py, Vec2 out) {
     Vec2 target = out == null ? new Vec2() : out;
     double sx = px * scaleX;
@@ -90,6 +110,11 @@ public class Transform2 {
     return target.set(rx + x, ry + y);
   }
 
+  /**
+   * Transforms a point in place.
+   *
+   * @return the same vector, or {@code null} for {@code null}
+   */
   public Vec2 applyTo(Vec2 point) {
     if (point == null) return null;
     double px = point.x;

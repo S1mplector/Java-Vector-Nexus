@@ -3,6 +3,7 @@ package com.jvn.core.menu.config;
 import java.util.Locale;
 import java.util.Set;
 
+/** The built-in menu actions. */
 public enum MenuActionType {
   NEW_GAME,
   LOAD_MENU,
@@ -41,6 +42,10 @@ public enum MenuActionType {
     return ACCEPTED_TOKENS;
   }
 
+  /**
+   * Reads an action name or alias. Case doesn't matter, and hyphens count as underscores. Blank and unknown
+   * names mean {@link #NOOP}.
+   */
   public static MenuActionType parse(String raw) {
     if (raw == null || raw.isBlank()) return NOOP;
     String v = raw.trim().toLowerCase(Locale.ROOT).replace('-', '_');

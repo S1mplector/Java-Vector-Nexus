@@ -38,10 +38,12 @@ import java.nio.file.Paths;
 import java.util.Locale;
 import java.util.Properties;
 
+/** The entry point of the game player. */
 public class JvnApp {
   private static final Logger log = LoggerFactory.getLogger(JvnApp.class);
   private static final String DEFAULT_ENTRY_SCRIPT = "story/prologue.vns";
 
+  /** Starts a game according to its command line options and project settings. Options take precedence. */
   public static void main(String[] args) {
     ApplicationConfig.Builder builder = ApplicationConfig.builder().title("JVN Runtime").width(960).height(540);
     String scriptName = null;

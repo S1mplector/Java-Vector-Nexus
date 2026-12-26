@@ -20,6 +20,10 @@ import com.jvn.core.assets.AssetType;
 import com.jvn.core.math.Scalars;
 import com.jvn.core.text.TextValues;
 
+/**
+ * Loads a game's menus from the {@code config/menu} assets. Files there replace or extend the engine's
+ * default menus, and definitions can build on each other with {@code extends}.
+ */
 public final class MenuProfileLoader {
   private static final String[] REGISTRY_PATHS = new String[] {
       "config/menu/registry/menu.registry",
@@ -96,6 +100,12 @@ public final class MenuProfileLoader {
       "backgroundAsset"
   );
 
+  /**
+   * The loaded menus with the problems found in their files.
+   *
+   * @param profile the menus; the defaults if it was {@code null}
+   * @param diagnostics messages for authors; empty if there were no problems
+   */
   public record LoadResult(MenuProfile profile, List<String> diagnostics) {
     public LoadResult {
       profile = profile == null ? MenuProfile.defaults() : profile;
@@ -151,18 +161,30 @@ public final class MenuProfileLoader {
     return List.copyOf(diagnostics);
   }
 
+  /**
+   * Loads the menus of the current project. Problems are dropped; use {@link #loadWithDiagnostics()} to get
+   * them.
+   */
   public static MenuProfile loadFromAssets() {
     return load(new AssetCatalog());
   }
 
+  /** Loads the menus of the current project and reports problems in their files. */
   public static LoadResult loadWithDiagnostics() {
     return loadWithDiagnostics(new AssetCatalog());
   }
 
+  /** Loads the menus from the given assets. Problems are dropped. */
   public static MenuProfile load(AssetCatalog assets) {
     return loadWithDiagnostics(assets).profile();
   }
 
+  /**
+   * Loads the menus from the given assets. A missing or faulty definition falls back to a default and adds a
+   * message.
+   *
+   * @param assets where to read from; {@code null} gives the default menus
+   */
   public static LoadResult loadWithDiagnostics(AssetCatalog assets) {
     List<String> diagnostics = new ArrayList<>();
     if (assets == null) {

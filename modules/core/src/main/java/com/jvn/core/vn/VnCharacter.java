@@ -37,6 +37,10 @@ public class VnCharacter {
   public String getNameColor() { return nameColor; }
   /** Persistent authored sprite scale applied on top of the global character height factor. */
   public double getScale() { return scale; }
+  /**
+   * Returns the image of an expression or, if it isn't declared, of {@code neutral}. {@code null} if there is
+   * neither.
+   */
   public String getExpressionPath(String expression) {
     return expressions.getOrDefault(expression, expressions.get("neutral"));
   }
@@ -46,9 +50,13 @@ public class VnCharacter {
   public String getLayerPath(String layerId) {
     return layerPaths.get(layerId);
   }
+  /** Returns an unmodifiable copy of the image paths by layer id. */
   public Map<String, String> getLayerPaths() {
     return Map.copyOf(layerPaths);
   }
+  /**
+   * Returns the ids of all layers, whether declared on their own or by an expression, in no particular order.
+   */
   public Set<String> getLayerIds() {
     LinkedHashSet<String> ids = new LinkedHashSet<>();
     for (List<String> expressionIds : expressionLayerIds.values()) {
@@ -57,6 +65,10 @@ public class VnCharacter {
     ids.addAll(layerPaths.keySet());
     return Set.copyOf(ids);
   }
+  /**
+   * Returns the layers of an expression, first one lowest. If it has none, those of {@code neutral}. Never
+   * returns {@code null}.
+   */
   public List<String> getExpressionLayerIds(String expression) {
     List<String> ids = expressionLayerIds.get(expression);
     if ((ids == null || ids.isEmpty()) && !"neutral".equals(expression)) {
@@ -64,9 +76,11 @@ public class VnCharacter {
     }
     return ids == null ? List.of() : ids;
   }
+  /** Returns an unmodifiable copy of the layer ids by expression. */
   public Map<String, List<String>> getExpressionLayerIdsByName() {
     return Map.copyOf(expressionLayerIds);
   }
+  /** Returns the layer group with this id, or {@code null} if there is none. */
   public LayerGroup getLayerGroup(String groupId) {
     if (groupId == null || groupId.isBlank()) return null;
     return layerGroups.get(groupId.trim());
@@ -74,6 +88,7 @@ public class VnCharacter {
   public Map<String, LayerGroup> getLayerGroups() {
     return Map.copyOf(layerGroups);
   }
+  /** Returns the groups that contain a layer, from the outermost to the innermost. Empty if it is in none. */
   public List<LayerGroup> getLayerGroupChainForLayer(String layerId) {
     if (layerGroups.isEmpty() || layerId == null || layerId.isBlank()) return List.of();
     LayerGroup deepest = null;
@@ -115,6 +130,16 @@ public class VnCharacter {
         || LayeredCharacterResolver.candidateLayerIds(b).contains(a);
   }
 
+  /**
+   * Layers that move together. Groups can contain others.
+   *
+   * @param id identifier of the group
+   * @param parentId group that contains it; empty for none
+   * @param layerIds layers in it, unmodifiable
+   * @param pivotX horizontal center of rotation as a fraction of the sprite's width
+   * @param pivotY vertical center of rotation as a fraction of the sprite's height
+   * @param hasPivot whether the author set the center of rotation
+   */
   public record LayerGroup(
       String id,
       String parentId,
@@ -131,6 +156,9 @@ public class VnCharacter {
       if (!Double.isFinite(pivotY)) pivotY = 1.0;
     }
 
+    /**
+     * Returns whether a layer belongs to this group. Different spellings of its name count as the same layer.
+     */
     public boolean containsLayerId(String layerId) {
       if (layerId == null || layerId.isBlank() || layerIds.isEmpty()) return false;
       for (String member : layerIds) {
@@ -142,6 +170,7 @@ public class VnCharacter {
 
   public static Builder builder(String id) { return new Builder(id); }
 
+  /** Collects the settings of a character. */
   public static class Builder {
     private final String id;
     private String displayName;
@@ -160,10 +189,17 @@ public class VnCharacter {
     }
 
     public Builder displayName(String name) { this.displayName = name; return this; }
+    /** Sets the color of the name above the dialogue. Blank means the default. */
     public Builder nameColor(String color) {
       this.nameColor = color == null || color.isBlank() ? null : color.trim();
       return this;
     }
+    /**
+     * Sets the size relative to the default.
+     *
+     * @param scale 0.1 through 3
+     * @throws IllegalArgumentException if it is out of range
+     */
     public Builder scale(double scale) {
       if (!Double.isFinite(scale) || scale < 0.1 || scale > 3.0) {
         throw new IllegalArgumentException("Character scale must be between 0.1 and 3.0");
@@ -178,6 +214,10 @@ public class VnCharacter {
     public String getExpressionPath(String name) { return expressions.get(name); }
     public String getLayerPath(String layerId) { return layerPaths.get(layerId); }
     public Set<String> getLayerIds() { return Set.copyOf(layerPaths.keySet()); }
+    /**
+     * Returns the layers of an expression. Unlike in the finished character, {@code neutral} isn't used as a
+     * fallback.
+     */
     public List<String> getExpressionLayerIds(String name) {
       List<String> ids = expressionLayerIds.get(name);
       return ids == null ? List.of() : ids;
@@ -189,11 +229,18 @@ public class VnCharacter {
     public Map<String, LayerGroup> getLayerGroups() {
       return Map.copyOf(layerGroups);
     }
+    /** Adds an expression that consists of one image, replacing one with the same name. */
     public Builder addExpression(String name, String imagePath) {
       expressions.put(name, imagePath);
       expressionLayerIds.remove(name);
       return this;
     }
+    /**
+     * Adds an expression, replacing one with the same name.
+     *
+     * @param imagePath image, or the images of all layers
+     * @param layerIds its layers, or {@code null} or empty for one image
+     */
     public Builder addExpression(String name, String imagePath, List<String> layerIds) {
       expressions.put(name, imagePath);
       if (layerIds == null || layerIds.isEmpty()) {
@@ -206,6 +253,14 @@ public class VnCharacter {
     public Builder addLayerGroup(String groupId, String parentId, List<String> layerIds) {
       return addLayerGroup(groupId, parentId, layerIds, 0.5, 1.0, false);
     }
+    /**
+     * Adds a layer group, replacing one with the same id. Ignored if the id is blank or there are no layers.
+     *
+     * @param parentId group that contains it, or {@code null}
+     * @param pivotX horizontal center of rotation as a fraction of the sprite's width
+     * @param pivotY vertical center of rotation as a fraction of the sprite's height
+     * @param hasPivot whether the center of rotation was set by the author
+     */
     public Builder addLayerGroup(String groupId,
                                  String parentId,
                                  List<String> layerIds,
@@ -217,6 +272,7 @@ public class VnCharacter {
       }
       return this;
     }
+    /** Adds a layer image that expressions can use. Ignored if the id or path is blank. */
     public Builder addLayer(String layerId, String path) {
       if (layerId != null && !layerId.isBlank() && path != null && !path.isBlank()) {
         layerPaths.put(layerId, path);

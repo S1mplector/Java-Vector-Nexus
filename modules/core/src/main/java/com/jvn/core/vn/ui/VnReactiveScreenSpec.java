@@ -27,6 +27,7 @@ public record VnReactiveScreenSpec(
     List<Button> buttons,
     VnFacetSpec facet
 ) {
+  /** Trims the texts, fills in defaults and limits positions and sizes to their ranges. */
   public VnReactiveScreenSpec {
     id = TextValues.trimOr(id, "screen");
     title = TextValues.trimOr(title, id);
@@ -57,6 +58,13 @@ public record VnReactiveScreenSpec(
         returnKey, buttons, new VnFacetSpec("root", List.of()));
   }
 
+  /**
+   * A button whose label and state follow the story's variables. See {@link VnOverlayButtonSpec} for the
+   * other values.
+   *
+   * @param enabledIf condition for being able to press it; empty for always
+   * @param visibleIf condition for showing it; empty for always
+   */
   public record Button(
       String id,
       String label,

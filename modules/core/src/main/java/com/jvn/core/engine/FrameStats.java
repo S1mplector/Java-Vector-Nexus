@@ -29,6 +29,7 @@ public class FrameStats {
     this(DEFAULT_WINDOW);
   }
 
+  /** Creates statistics over a number of recent frames; at least 1 is used. */
   public FrameStats(int windowSize) {
     this.samples = new long[Math.max(1, windowSize)];
   }

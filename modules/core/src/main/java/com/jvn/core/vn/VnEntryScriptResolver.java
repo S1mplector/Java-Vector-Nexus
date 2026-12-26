@@ -30,6 +30,13 @@ public final class VnEntryScriptResolver {
   private VnEntryScriptResolver() {
   }
 
+  /**
+   * Finds the script a game starts with.
+   *
+   * @param explicitScript script to use in any case, or blank
+   * @param projectRoot project folder, or {@code null}
+   * @return path relative to the scripts folder, or {@code null} if there is no script
+   */
   public static String resolveEntryScript(String explicitScript, File projectRoot) {
     String explicit = normalizeScriptKey(explicitScript);
     if (explicit != null) return explicit;
@@ -43,6 +50,10 @@ public final class VnEntryScriptResolver {
     return discoverFromProject(projectRoot);
   }
 
+  /**
+   * Returns the entry script set in {@code jvn.project}, or {@code null} if there is none or the file can't
+   * be read.
+   */
   public static String resolveFromManifest(File projectRoot) {
     if (projectRoot == null) return null;
     File manifest = new File(projectRoot, "jvn.project");
@@ -56,10 +67,12 @@ public final class VnEntryScriptResolver {
     return normalizeScriptKey(props.getProperty("entryVns"));
   }
 
+  /** Returns the entry script set with {@link #publishToSystemProperty}, or {@code null} if there is none. */
   public static String resolveFromSystemProperty() {
     return normalizeScriptKey(System.getProperty(ENTRY_SCRIPT_PROPERTY));
   }
 
+  /** Sets the entry script for this process. A blank name removes it. */
   public static void publishToSystemProperty(String scriptName) {
     String normalized = normalizeScriptKey(scriptName);
     if (normalized == null) {
@@ -69,6 +82,10 @@ public final class VnEntryScriptResolver {
     }
   }
 
+  /**
+   * Returns a script path relative to the scripts folder, with forward slashes, or {@code null} if it is
+   * blank.
+   */
   public static String normalizeScriptKey(String raw) {
     if (raw == null) return null;
     String script = raw.trim().replace('\\', '/');

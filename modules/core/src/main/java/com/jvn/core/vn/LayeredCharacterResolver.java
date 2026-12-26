@@ -25,9 +25,31 @@ public final class LayeredCharacterResolver {
   private LayeredCharacterResolver() {
   }
 
+  /**
+   * A reference split into its parts.
+   *
+   * @param characterId the character, or an empty text if unknown
+   * @param localId the rest of the reference, such as a layer id
+   */
   public record CharacterRef(String characterId, String localId) {}
+  /**
+   * A layer that a reference stands for.
+   *
+   * @param characterId character that has the layer
+   * @param layerId id of the layer
+   * @param path image of the layer
+   */
   public record LayerMatch(String characterId, String layerId, String path) {}
+  /** A layer that takes the place of another when the expression changes. */
   public record LayerChange(String fromLayerId, String toLayerId) {}
+  /**
+   * How the layers of two expressions differ.
+   *
+   * @param unchangedLayerIds layers in both expressions
+   * @param changedPairs layers that replace one another
+   * @param addedLayerIds layers only in the new expression, without a counterpart
+   * @param removedLayerIds layers only in the old expression, without a counterpart
+   */
   public record ExpressionLayerDiff(
       List<String> unchangedLayerIds,
       List<LayerChange> changedPairs,
@@ -77,6 +99,13 @@ public final class LayeredCharacterResolver {
     return new ExpressionLayerDiff(unchanged, changedPairs, remainingAdded, removed);
   }
 
+  /**
+   * Splits a reference such as {@code shared.eyes=happy} into character and layer.
+   *
+   * @param rawRef the reference; {@code null} counts as empty
+   * @param defaultCharacterId character to use if the reference names none
+   * @return the parts, never {@code null}
+   */
   public static CharacterRef parseReference(String rawRef, String defaultCharacterId) {
     String ref = rawRef == null ? "" : rawRef.trim();
     String characterId = defaultCharacterId == null ? "" : defaultCharacterId.trim();
@@ -92,6 +121,12 @@ public final class LayeredCharacterResolver {
     return new CharacterRef(characterId, localId);
   }
 
+  /**
+   * Returns the image of the first layer that a reference matches, or {@code null} if there is none.
+   *
+   * @param layersByCharacter image paths by layer id, by character id
+   * @param defaultCharacterId character to use if the reference names none
+   */
   public static String resolveLayerPath(Map<String, ? extends Map<String, String>> layersByCharacter,
                                         String defaultCharacterId,
                                         String rawRef) {
@@ -137,6 +172,7 @@ public final class LayeredCharacterResolver {
         .toList();
   }
 
+  /** Returns whether a text contains the wildcards {@code *} or {@code ?}. */
   public static boolean containsGlob(String value) {
     return value != null && (value.indexOf('*') >= 0 || value.indexOf('?') >= 0);
   }
@@ -214,6 +250,10 @@ public final class LayeredCharacterResolver {
     return patternIndex == pattern.length();
   }
 
+  /**
+   * Returns the spellings under which a layer may be declared, the given one first. {@code eyes_happy} also
+   * gives {@code eyes=happy}, {@code eyes-happy} and so on. Blank ids give an empty list.
+   */
   public static List<String> candidateLayerIds(String rawLayerId) {
     String layerId = rawLayerId == null ? "" : rawLayerId.trim();
     if (layerId.isBlank()) {
@@ -268,6 +308,11 @@ public final class LayeredCharacterResolver {
     return best.layerId();
   }
 
+  /**
+   * Returns the body part that a layer shows, such as {@code arm_left}, taken from its name. Layers with the
+   * same part replace one another when the expression changes. If the name contains no known body part, its
+   * first word is returned.
+   */
   public static String replacementLane(String rawLayerId) {
     List<String> tokens = layerTokens(rawLayerId);
     if (tokens.isEmpty()) return "";
@@ -381,6 +426,9 @@ public final class LayeredCharacterResolver {
     return spec;
   }
 
+  /**
+   * Returns the index of the first whitespace character, or -1 if there is none or the text is {@code null}.
+   */
   public static int firstWhitespaceIndex(String value) {
     if (value == null) return -1;
     for (int i = 0; i < value.length(); i++) {

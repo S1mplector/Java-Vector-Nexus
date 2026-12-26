@@ -73,7 +73,14 @@ public class VnScriptParser {
   private final WarningManager warningManager = new WarningManager();
   private final WarningSubscriber warningSubscriber = new WarningSubscriber(warningManager);
 
+  /** Opens the scripts that a script includes. */
   public interface IncludeResolver {
+    /**
+     * Opens an included script. The parser closes the stream.
+     *
+     * @param path path of the script
+     * @throws IOException if it can't be read
+     */
     InputStream open(String path) throws IOException;
   }
 
@@ -330,10 +337,20 @@ public class VnScriptParser {
     }
   }
 
+  /** Parses a script that includes no others. */
   public VnScenario parse(InputStream input) throws IOException {
     return parse(input, "<input>", null);
   }
 
+  /**
+   * Parses a script with everything it includes.
+   *
+   * @param input the script in UTF-8
+   * @param sourceName name of the script for error messages
+   * @param resolver opens included scripts, or {@code null} if includes aren't available
+   * @throws MultipleParseErrorsException if the script has errors; it lists all of them
+   * @throws IOException if a script can't be read
+   */
   public VnScenario parse(InputStream input, String sourceName, IncludeResolver resolver) throws IOException {
     ParseState state = new ParseState();
     Deque<String> includeStack = new ArrayDeque<>();
@@ -388,6 +405,13 @@ public class VnScriptParser {
     return state.builder.build();
   }
 
+  /**
+   * Parses a script from the game's assets.
+   *
+   * @param scriptPath path within the script assets
+   * @throws MultipleParseErrorsException if the script has errors; it lists all of them
+   * @throws IOException if a script can't be read
+   */
   public VnScenario parse(String scriptPath) throws IOException {
     AssetCatalog cat = new AssetCatalog();
     try (InputStream in = cat.open(AssetType.SCRIPT, scriptPath)) {
@@ -395,6 +419,11 @@ public class VnScriptParser {
     }
   }
 
+  /**
+   * Parses script text that includes no others. {@code null} counts as empty.
+   *
+   * @throws MultipleParseErrorsException if the script has errors; it lists all of them
+   */
   public VnScenario parseFromString(String script) throws IOException {
     byte[] bytes = script == null ? new byte[0] : script.getBytes(StandardCharsets.UTF_8);
     return parse(new java.io.ByteArrayInputStream(bytes), "<string>", null);

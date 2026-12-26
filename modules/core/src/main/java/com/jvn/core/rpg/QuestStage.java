@@ -2,6 +2,7 @@ package com.jvn.core.rpg;
 
 import java.io.Serializable;
 
+/** One step of a {@link Quest}. */
 public class QuestStage implements Serializable {
   private String id;
   private String description;

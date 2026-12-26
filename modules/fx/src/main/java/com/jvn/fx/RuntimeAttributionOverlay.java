@@ -80,15 +80,23 @@ public final class RuntimeAttributionOverlay extends StackPane {
     return result;
   }
 
+  /** Sets whether the button is drawn in the glass style. */
   public void setGlassShortcut(boolean glass) {
     settings.setStyle(glass ? GLASS_SHORTCUT_STYLE : SHORTCUT_STYLE);
   }
 
   public ReadOnlyDoubleProperty reservedHeightProperty() { return reservedHeight; }
+  /** Shows the overlay for a menu without a settings item of its own. */
   public void showSettingsCredit(boolean visible) {
     showSettingsCredit(visible, false);
   }
 
+  /**
+   * Updates the button and credit. The button leads to the settings or, if they are open, back.
+   *
+   * @param settingsOpen whether the settings are open
+   * @param hasDockSettings whether the menu has its own settings item, so that the button is hidden
+   */
   public void showSettingsCredit(boolean settingsOpen, boolean hasDockSettings) {
     this.settingsOpen = settingsOpen;
     updateCredit();

@@ -12,10 +12,20 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
+/** Reads the JSON manifest of a plugin bundle. */
 public final class PluginManifestReader {
   public static final String MANIFEST_PATH = "jvn-plugin.json";
   private final ObjectMapper mapper = new ObjectMapper();
 
+  /**
+   * Parses and validates a manifest. {@code id}, {@code name}, {@code version}, {@code jvnApi} and {@code
+   * entrypoint} are required. A dependency without a version accepts any version.
+   *
+   * @param input the manifest; this method does not close it
+   * @return the validated manifest data
+   * @throws IOException if the JSON is malformed or a required field is missing or blank
+   * @throws IllegalArgumentException if the manifest names an unknown capability
+   */
   public PluginDescriptor read(InputStream input) throws IOException {
     JsonNode root = mapper.readTree(input);
     if (root == null || !root.isObject()) throw new IOException("Plugin manifest must be a JSON object");

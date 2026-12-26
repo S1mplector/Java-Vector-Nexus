@@ -2,6 +2,7 @@ package com.jvn.core.vn.script;
 
 import java.io.IOException;
 
+/** An error in a script, with the place where it was found. */
 public class VnParseException extends IOException {
   private final String sourceName;
   private final int lineNumber;

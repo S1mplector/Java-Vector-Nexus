@@ -42,10 +42,16 @@ public interface Blitter2D {
     return RendererCapabilities.baseline(getClass().getSimpleName());
   }
 
+  /** Returns whether this renderer has an optional feature. */
   default boolean supports(RenderFeature feature) {
     return getCapabilities().supports(feature);
   }
 
+  /**
+   * Checks that this renderer has an optional feature.
+   *
+   * @throws UnsupportedOperationException if it doesn't
+   */
   default void require(RenderFeature feature) {
     getCapabilities().require(feature);
   }
@@ -299,6 +305,7 @@ public interface Blitter2D {
     return family != null && !family.isBlank();
   }
 
+  /** Breaks and positions text for drawing, measured with this renderer's fonts. */
   default TextLayout2D layoutText(TextLayoutRequest request) {
     return TextLayoutEngine.layout(this, request);
   }
@@ -351,6 +358,11 @@ public interface Blitter2D {
   /** Set the line cap style (e.g. "butt", "round", "square"). */
   default void setStrokeCap(String cap) { RenderDiagnostics.unsupported(this, RenderFeature.ADVANCED_STROKE, "setStrokeCap"); }
 
+  /**
+   * Sets how the ends of lines are drawn.
+   *
+   * @throws UnsupportedOperationException if the renderer has no {@link RenderFeature#ADVANCED_STROKE}
+   */
   default void setStrokeCap(StrokeCap cap) {
     require(RenderFeature.ADVANCED_STROKE);
     setStrokeCap(cap.apiName());
@@ -359,6 +371,11 @@ public interface Blitter2D {
   /** Set the line join style (e.g. "miter", "round", "bevel"). */
   default void setStrokeJoin(String join) { RenderDiagnostics.unsupported(this, RenderFeature.ADVANCED_STROKE, "setStrokeJoin"); }
 
+  /**
+   * Sets how the corners of lines are drawn.
+   *
+   * @throws UnsupportedOperationException if the renderer has no {@link RenderFeature#ADVANCED_STROKE}
+   */
   default void setStrokeJoin(StrokeJoin join) {
     require(RenderFeature.ADVANCED_STROKE);
     setStrokeJoin(join.apiName());
@@ -449,6 +466,11 @@ public interface Blitter2D {
    */
   default void setTextAlign(String hAlign, String vAlign) { RenderDiagnostics.unsupported(this, RenderFeature.TEXT_ALIGNMENT, "setTextAlign"); }
 
+  /**
+   * Sets how text is placed relative to its drawing point.
+   *
+   * @throws UnsupportedOperationException if the renderer has no {@link RenderFeature#TEXT_ALIGNMENT}
+   */
   default void setTextAlign(TextHorizontalAlign horizontal, TextVerticalAlign vertical) {
     require(RenderFeature.TEXT_ALIGNMENT);
     setTextAlign(horizontal.apiName(), vertical.apiName());
@@ -461,6 +483,11 @@ public interface Blitter2D {
    */
   default void setBlendMode(String mode) { RenderDiagnostics.unsupported(this, RenderFeature.BLEND_MODES, "setBlendMode"); }
 
+  /**
+   * Sets how drawing is combined with what is already there.
+   *
+   * @throws UnsupportedOperationException if the renderer doesn't support the mode
+   */
   default void setBlendMode(RenderBlendMode mode) {
     getCapabilities().requireBlendMode(mode);
     setBlendMode(mode.apiName());
@@ -470,11 +497,26 @@ public interface Blitter2D {
   //  Optional: offscreen rendering and composition
   // ──────────────────────────────────────────────────────────────────────────
 
+  /**
+   * Creates an offscreen surface, which the caller must dispose of.
+   *
+   * @param width width in logical pixels
+   * @param height height in logical pixels
+   * @param pixelScale physical pixels per logical pixel
+   * @throws UnsupportedOperationException if the renderer has no {@link
+   *     RenderFeature#OFFSCREEN_RENDER_TARGETS}
+   */
   default RenderTarget2D createRenderTarget(double width, double height, double pixelScale) {
     require(RenderFeature.OFFSCREEN_RENDER_TARGETS);
     throw new IllegalStateException("Renderer advertised offscreen targets without implementing creation");
   }
 
+  /**
+   * Draws an offscreen surface created by the same renderer, scaled to the given size.
+   *
+   * @throws UnsupportedOperationException if the renderer has no {@link
+   *     RenderFeature#OFFSCREEN_RENDER_TARGETS}
+   */
   default void drawRenderTarget(
       RenderTarget2D target,
       double x,

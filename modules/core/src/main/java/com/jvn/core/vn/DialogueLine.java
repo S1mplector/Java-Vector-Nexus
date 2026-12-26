@@ -35,6 +35,7 @@ public class DialogueLine {
 
   public static Builder builder() { return new Builder(); }
 
+  /** Collects the settings of a line. Without a speaker name, it is narration. */
   public static class Builder {
     private String speakerName = "";
     private String speakerId = null;

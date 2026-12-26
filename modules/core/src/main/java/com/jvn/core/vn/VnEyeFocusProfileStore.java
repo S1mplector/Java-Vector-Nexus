@@ -28,6 +28,10 @@ public final class VnEyeFocusProfileStore {
 
   private VnEyeFocusProfileStore() {}
 
+  /**
+   * Loads the profiles of a project folder. Returns an empty list if there are none or the file can't be
+   * read.
+   */
   public static List<VnEyeFocusProfile> load(File projectRoot) {
     if (projectRoot == null) return List.of();
     Path file = projectRoot.toPath().resolve(CONFIG_PATH);
@@ -41,6 +45,7 @@ public final class VnEyeFocusProfileStore {
     }
   }
 
+  /** Saves the profiles to a project folder, replacing all earlier ones. A failure is only logged. */
   public static void save(File projectRoot, Iterable<VnEyeFocusProfile> profiles) {
     if (projectRoot == null || profiles == null) return;
     Path file = projectRoot.toPath().resolve(CONFIG_PATH);
@@ -52,6 +57,10 @@ public final class VnEyeFocusProfileStore {
     }
   }
 
+  /**
+   * Loads the running game's profiles by {@linkplain VnEyeFocusProfile#key() key}. Returns an empty map if
+   * there are none.
+   */
   public static Map<String, VnEyeFocusProfile> loadFromAssets(AssetCatalog assets) {
     if (assets == null) return Map.of();
     List<String> candidates = List.of(
@@ -69,6 +78,7 @@ public final class VnEyeFocusProfileStore {
     return Map.of();
   }
 
+  /** Converts profiles to properties that {@link #parse} reads. Profiles without a character are left out. */
   public static Properties write(Iterable<VnEyeFocusProfile> profiles) {
     Properties props = new Properties();
     int index = 0;
@@ -97,6 +107,7 @@ public final class VnEyeFocusProfileStore {
     return props;
   }
 
+  /** Reads profiles from properties. Entries that can't be used are left out. */
   public static List<VnEyeFocusProfile> parse(Properties props) {
     if (props == null) return List.of();
     int count = parseInt(props.getProperty("profile.count"), -1);
@@ -113,6 +124,10 @@ public final class VnEyeFocusProfileStore {
     return List.copyOf(profiles);
   }
 
+  /**
+   * Returns the profiles by {@linkplain VnEyeFocusProfile#key() key}, unmodifiable. If two have the same key,
+   * the last one counts.
+   */
   public static Map<String, VnEyeFocusProfile> byKey(Iterable<VnEyeFocusProfile> profiles) {
     Map<String, VnEyeFocusProfile> map = new LinkedHashMap<>();
     if (profiles == null) return Map.of();

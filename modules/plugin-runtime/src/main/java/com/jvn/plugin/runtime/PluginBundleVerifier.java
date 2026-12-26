@@ -14,6 +14,17 @@ import java.util.jar.JarFile;
 public final class PluginBundleVerifier {
   private final PluginManifestReader manifestReader = new PluginManifestReader();
 
+  /**
+   * Checks that a file is a {@code .jar} with a readable manifest, that it accepts this engine's plugin API
+   * version, and that its entrypoint is a public {@link JvnPlugin} class with a public no-argument
+   * constructor. The entrypoint class is loaded but not initialized, so none of the plugin's code runs.
+   *
+   * <p>Expected problems are returned as a failed verification instead of being thrown.
+   *
+   * @param source the bundle to check; {@code null} gives a failed verification
+   * @throws IllegalArgumentException if the manifest names an unknown capability or its API version range
+   *     can't be parsed
+   */
   public Verification verify(Path source) {
     Path jar = source == null ? null : source.toAbsolutePath().normalize();
     if (jar == null || !Files.isRegularFile(jar)) {
@@ -55,7 +66,15 @@ public final class PluginBundleVerifier {
     }
   }
 
+  /**
+   * The outcome of checking one bundle.
+   *
+   * @param source absolute, normalized path of the bundle, or {@code null} if none was given
+   * @param descriptor manifest data, or {@code null} if it wasn't read or the check ended with an exception
+   * @param error the reason for the failure; empty when the bundle is valid
+   */
   public record Verification(Path source, PluginDescriptor descriptor, String error) {
+    /** Returns whether the bundle passed every check. A valid bundle always has a descriptor. */
     public boolean isValid() { return error == null || error.isBlank(); }
 
     private static Verification valid(Path source, PluginDescriptor descriptor) {

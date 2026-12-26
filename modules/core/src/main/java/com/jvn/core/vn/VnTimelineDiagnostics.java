@@ -21,8 +21,13 @@ import com.jvn.core.animation.TimelineDataDiagnostics;
  * which stable layer/group targets the renderer can actually resolve.</p>
  */
 public final class VnTimelineDiagnostics {
+  /**
+   * How serious a finding is. This doesn't decide whether the timeline plays; see {@link
+   * Finding#blocksPlayback()}.
+   */
   public enum Severity { INFO, WARNING, ERROR }
 
+  /** The kinds of findings. */
   public enum Code {
     TIMELINE_DATA,
     CHARACTER_NOT_VISIBLE,
@@ -35,6 +40,16 @@ public final class VnTimelineDiagnostics {
     PERSISTENT_LAYER_STATE
   }
 
+  /**
+   * One result of the check.
+   *
+   * @param code kind of finding
+   * @param severity how serious it is
+   * @param target name of the animated object, or {@code (timeline)} if it concerns all of it
+   * @param description explanation for the author
+   * @param quickFix suggested correction, or {@code null}
+   * @param blocksPlayback whether the timeline must not be played
+   */
   public record Finding(
       Code code,
       Severity severity,
@@ -52,6 +67,11 @@ public final class VnTimelineDiagnostics {
     }
   }
 
+  /**
+   * The result of a check.
+   *
+   * @param findings everything that was found, unmodifiable
+   */
   public record Report(List<Finding> findings) {
     public Report {
       findings = findings == null ? List.of() : List.copyOf(findings);
@@ -84,6 +104,10 @@ public final class VnTimelineDiagnostics {
   private VnTimelineDiagnostics() {
   }
 
+  /**
+   * Checks a timeline against the characters that are on stage. Without a scenario or state, only the
+   * timeline itself is checked.
+   */
   public static Report diagnose(TimelineData data, VnScenario scenario, VnState state) {
     List<Finding> findings = new ArrayList<>();
     addTimelineDataFindings(data, findings);

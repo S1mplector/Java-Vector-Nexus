@@ -170,6 +170,7 @@ public class Entity2D {
   public double getBlurRadius() { return blurRadius; }
   public double getBrightness() { return brightness; }
 
+  /** Returns a copy of the 20 color matrix values. */
   public double[] getColorMatrix() {
     return colorMatrix.clone();
   }
@@ -189,11 +190,13 @@ public class Entity2D {
    }
 	   
 
+  /** Returns one value of the color matrix, or 0 if the index is out of range. */
   public double getColorMatrixValue(int index) {
     if (index < 0 || index >= colorMatrix.length) return 0.0;
     return colorMatrix[index];
   }
 
+  /** Returns whether the supplemental transform changes anything. */
   public boolean hasSupplementalTransform() {
     return Math.abs(matrixMxx - 1.0) > 1e-9
         || Math.abs(matrixMxy) > 1e-9
@@ -203,6 +206,7 @@ public class Entity2D {
         || Math.abs(matrixTy) > 1e-9;
   }
 
+  /** Returns whether the color matrix changes any colors. */
   public boolean hasNonIdentityColorMatrix() {
     for (int i = 0; i < colorMatrix.length; i++) {
       if (Math.abs(colorMatrix[i] - IDENTITY_COLOR_MATRIX[i]) > 1e-9) return true;
@@ -210,6 +214,7 @@ public class Entity2D {
     return false;
   }
 
+  /** Returns an unmodifiable snapshot of the custom properties, in the order they were added. */
   public Map<String, Double> getCustomPropertiesView() {
     Map<String, Double> map = new java.util.LinkedHashMap<>();
     for (int i = 0; i < customPropertyCount; i++) {
@@ -264,6 +269,10 @@ public class Entity2D {
    */
   public void setOrigin(double ox, double oy) { this.originX = ox; this.originY = oy; }
 
+  /**
+   * Sets a matrix that is applied in addition to position, rotation and scale. Values that aren't finite are
+   * replaced with those of the identity matrix.
+   */
   public void setSupplementalTransform(double mxx, double mxy, double myx, double myy, double tx, double ty) {
     this.matrixMxx = sanitizeFinite(mxx, 1.0);
     this.matrixMxy = sanitizeFinite(mxy, 0.0);
@@ -273,6 +282,7 @@ public class Entity2D {
     this.matrixTy = sanitizeFinite(ty, 0.0);
   }
 
+  /** Makes the supplemental transform the identity matrix, so that it has no effect. */
   public void resetSupplementalTransform() {
     setSupplementalTransform(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
   }
@@ -284,6 +294,10 @@ public class Entity2D {
   public void setMatrixTx(double value) { this.matrixTx = sanitizeFinite(value, 0.0); }
   public void setMatrixTy(double value) { this.matrixTy = sanitizeFinite(value, 0.0); }
 
+  /**
+   * Sets the color matrix. The values are copied. An array that is {@code null} or has fewer than 20 values
+   * resets it, so that colors don't change.
+   */
   public void setColorMatrix(double[] matrix) {
     if (matrix == null || matrix.length < colorMatrix.length) {
       System.arraycopy(IDENTITY_COLOR_MATRIX, 0, colorMatrix, 0, colorMatrix.length);
@@ -294,23 +308,32 @@ public class Entity2D {
     }
   }
 
+  /** Resets the color matrix, so that colors don't change. */
   public void resetColorMatrix() {
     setColorMatrix(IDENTITY_COLOR_MATRIX);
   }
 
+  /** Changes one value of the color matrix. Does nothing if the index is out of range. */
   public void setColorMatrixValue(int index, double value) {
     if (index < 0 || index >= colorMatrix.length) return;
     colorMatrix[index] = sanitizeFinite(value, IDENTITY_COLOR_MATRIX[index]);
   }
 
+  /** Sets the blur radius in pixels. Negative and non-finite values mean no blur. */
   public void setBlurRadius(double blurRadius) {
     this.blurRadius = Math.max(0.0, sanitizeFinite(blurRadius, 0.0));
   }
 
+  /** Sets the brightness, where 1 is unchanged and 0 is black. Negative values count as 0. */
   public void setBrightness(double brightness) {
     this.brightness = Math.max(0.0, sanitizeFinite(brightness, 1.0));
   }
 
+  /**
+   * Stores a named number on this entity. Unlike {@link #applyCustomProperty}, this doesn't change a
+   * registered property of the same name. Blank keys are ignored, and a value that isn't finite is stored as
+   * 0.
+   */
   public void setCustomProperty(String key, double value) {
     if (key == null || key.isBlank()) return;
     String tKey = key.trim();
@@ -338,6 +361,7 @@ public class Entity2D {
     customPropertyCount++;
   }
 
+  /** Returns a number stored with {@link #setCustomProperty}, or 0 if there is none. */
   public double getCustomProperty(String key) {
     if (key == null || key.isBlank() || customPropertyCount == 0) return 0.0;
     String tKey = key.trim();
@@ -353,6 +377,10 @@ public class Entity2D {
     customPropertyCount = 0;
   }
 
+  /**
+   * Changes the registered property with this key or, if there is none, stores the value as a custom
+   * property. Timelines use this.
+   */
   public void applyCustomProperty(String key, double value) {
     if (key == null || key.isBlank()) return;
     AnimatablePropertyRegistry.Definition<Entity2D> definition = PROPERTY_REGISTRY.get(key);
@@ -363,6 +391,10 @@ public class Entity2D {
     }
   }
 
+  /**
+   * Returns the registered property with this key or, if there is none, the custom property. 0 if neither
+   * exists.
+   */
   public double readCustomProperty(String key) {
     if (key == null || key.isBlank()) return 0.0;
     AnimatablePropertyRegistry.Definition<Entity2D> definition = PROPERTY_REGISTRY.get(key);
@@ -370,6 +402,13 @@ public class Entity2D {
     return getCustomProperty(key);
   }
 
+  /**
+   * Makes a property available to the timelines of all entities, replacing one with the same key.
+   *
+   * @param getter reads the property; may be {@code null}
+   * @param setter changes the property; may be {@code null}
+   * @throws IllegalArgumentException if the key is blank
+   */
   public static AnimatablePropertyRegistry.Definition<Entity2D> registerAnimatableProperty(
       String key,
       double defaultValue,
@@ -379,10 +418,12 @@ public class Entity2D {
     return PROPERTY_REGISTRY.register(key, defaultValue, getter, setter);
   }
 
+  /** Returns the registered property with this key, or {@code null} if there is none. */
   public static AnimatablePropertyRegistry.Definition<Entity2D> getAnimatableProperty(String key) {
     return PROPERTY_REGISTRY.get(key);
   }
 
+  /** Returns an unmodifiable view of the registered properties. */
   public static Collection<AnimatablePropertyRegistry.Definition<Entity2D>> animatableProperties() {
     return PROPERTY_REGISTRY.definitions();
   }

@@ -8,6 +8,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Splits JES source code into tokens. White space and {@code //} comments are dropped. An instance reads its
+ * source once.
+ */
 public class JesTokenizer {
   private final String src;
   private final int n;
@@ -20,6 +24,11 @@ public class JesTokenizer {
     this.n = this.src.length();
   }
 
+  /**
+   * Reads a UTF-8 script to its end, closes the stream and returns its tokens.
+   *
+   * @throws JesParseException if the script has an unexpected character or an unterminated string
+   */
   public static List<JesToken> tokenize(InputStream in) throws IOException {
     try (BufferedReader br = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
       StringBuilder sb = new StringBuilder();
@@ -29,6 +38,11 @@ public class JesTokenizer {
     }
   }
 
+  /**
+   * Returns the tokens of the source, always ending with an {@link JesTokenType#EOF} token.
+   *
+   * @throws JesParseException if the source has an unexpected character or an unterminated string
+   */
   public List<JesToken> tokenize() {
     List<JesToken> out = new ArrayList<>();
     while (true) {

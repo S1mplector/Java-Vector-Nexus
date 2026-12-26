@@ -8,6 +8,10 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.time.format.DateTimeFormatter;
 
+/**
+ * Writes each warning to its own JSON file in the {@code logs} folder of the working directory. A failed
+ * write is reported on standard error and otherwise ignored.
+ */
 public class LogJSON implements LoggingStrategy {
 
     private static final String LOGS_DIR = "logs";

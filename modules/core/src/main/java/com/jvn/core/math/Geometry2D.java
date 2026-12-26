@@ -6,18 +6,22 @@ package com.jvn.core.math;
 public final class Geometry2D {
   private Geometry2D() {}
 
+  /** Returns whether a point is in a shape. A {@code null} shape contains nothing. */
   public static boolean contains(Shape2D shape, double x, double y) {
     return shape != null && shape.contains(x, y);
   }
 
+  /** Returns whether two rectangles overlap; {@code false} if either is {@code null}. */
   public static boolean intersects(Rect a, Rect b) {
     return a != null && b != null && a.intersects(b);
   }
 
+  /** Returns whether two boxes overlap or touch; {@code false} if either is {@code null}. */
   public static boolean intersects(Aabb2 a, Aabb2 b) {
     return a != null && a.intersects(b);
   }
 
+  /** Returns whether two circles overlap or touch; {@code false} if either is {@code null}. */
   public static boolean intersects(Circle a, Circle b) {
     if (a == null || b == null) return false;
     double dx = a.x - b.x;
@@ -26,6 +30,7 @@ public final class Geometry2D {
     return dx * dx + dy * dy <= rr * rr;
   }
 
+  /** Returns whether a circle and a rectangle overlap or touch; {@code false} if either is {@code null}. */
   public static boolean intersects(Circle circle, Rect rect) {
     if (circle == null || rect == null) return false;
     double closestX = Scalars.clamp(circle.x, rect.left(), rect.right());
@@ -35,20 +40,28 @@ public final class Geometry2D {
     return dx * dx + dy * dy <= circle.r * circle.r;
   }
 
+  /** Returns whether a rectangle and a circle overlap or touch; {@code false} if either is {@code null}. */
   public static boolean intersects(Rect rect, Circle circle) {
     return intersects(circle, rect);
   }
 
+  /** Returns whether a capsule and a circle overlap or touch; {@code false} if either is {@code null}. */
   public static boolean intersects(Capsule2 capsule, Circle circle) {
     if (capsule == null || circle == null) return false;
     double rr = capsule.r + circle.r;
     return distancePointSegmentSq(circle.x, circle.y, capsule.x1, capsule.y1, capsule.x2, capsule.y2) <= rr * rr;
   }
 
+  /** Returns whether a circle and a capsule overlap or touch; {@code false} if either is {@code null}. */
   public static boolean intersects(Circle circle, Capsule2 capsule) {
     return intersects(capsule, circle);
   }
 
+  /**
+   * Returns whether a capsule and a rectangle overlap or touch; {@code false} if either is {@code null}. The
+   * rectangle's corners are treated as square after adding the radius, so a capsule just outside a corner can
+   * count as touching.
+   */
   public static boolean intersects(Capsule2 capsule, Rect rect) {
     if (capsule == null || rect == null) return false;
     double radius = Double.isFinite(capsule.r) ? Math.max(0.0, capsule.r) : 0.0;
@@ -63,10 +76,18 @@ public final class Geometry2D {
         || rect.contains(capsule.x2, capsule.y2);
   }
 
+  /**
+   * Returns whether a rectangle and a capsule overlap or touch, with the same inaccuracy at corners as {@link
+   * #intersects(Capsule2, Rect)}.
+   */
   public static boolean intersects(Rect rect, Capsule2 capsule) {
     return intersects(capsule, rect);
   }
 
+  /**
+   * Returns the squared distance from a point to the nearest point of a segment. This avoids a square root
+   * when distances are only compared.
+   */
   public static double distancePointSegmentSq(double px, double py, double x1, double y1, double x2, double y2) {
     double dx = x2 - x1;
     double dy = y2 - y1;
@@ -84,10 +105,17 @@ public final class Geometry2D {
     return ox * ox + oy * oy;
   }
 
+  /** Returns the distance from a point to the nearest point of a segment. */
   public static double distancePointSegment(double px, double py, double x1, double y1, double x2, double y2) {
     return Math.sqrt(distancePointSegmentSq(px, py, x1, y1, x2, y2));
   }
 
+  /**
+   * Returns whether a point lies on a segment.
+   *
+   * @param epsilon tolerance for the cross and dot products; it is not a distance, because it depends on the
+   *     segment's length
+   */
   public static boolean pointOnSegment(double px, double py, double x1, double y1, double x2, double y2, double epsilon) {
     double cross = (px - x1) * (y2 - y1) - (py - y1) * (x2 - x1);
     if (Math.abs(cross) > epsilon) return false;
@@ -95,11 +123,22 @@ public final class Geometry2D {
     return dot <= epsilon;
   }
 
+  /**
+   * Finds where a segment enters a rectangle.
+   *
+   * @return x, y and the fraction of the segment from 0 to 1, or {@code null} if it misses or an argument is
+   *     {@code null}
+   */
   public static double[] raycastSegmentAABB(Segment2 segment, Rect rect) {
     if (segment == null || rect == null) return null;
     return raycastSegmentAABB(segment.x1, segment.y1, segment.x2, segment.y2, rect);
   }
 
+  /**
+   * Finds where a segment enters a rectangle. If it starts inside, that is its start point.
+   *
+   * @return x, y and the fraction of the segment from 0 to 1, or {@code null} if it misses
+   */
   public static double[] raycastSegmentAABB(double sx, double sy, double ex, double ey, Rect r) {
     if (r == null) return null;
     double dx = ex - sx;
@@ -131,11 +170,24 @@ public final class Geometry2D {
     return null;
   }
 
+  /**
+   * Finds where a ray enters a rectangle.
+   *
+   * @return x, y and the multiple of the ray's direction, or {@code null} if it misses or an argument is
+   *     {@code null}
+   */
   public static double[] raycastRayAABB(Ray2 ray, Rect rect) {
     if (ray == null || rect == null) return null;
     return raycastRayAABB(ray.x, ray.y, ray.dx, ray.dy, rect);
   }
 
+  /**
+   * Finds where a ray enters a rectangle. If it starts inside, that is its origin.
+   *
+   * @param dx horizontal direction; it doesn't need to be normalized
+   * @param dy vertical direction
+   * @return x, y and the multiple of the direction, or {@code null} if it misses
+   */
   public static double[] raycastRayAABB(double ox, double oy, double dx, double dy, Rect r) {
     if (r == null) return null;
     double tmin = 0.0;
