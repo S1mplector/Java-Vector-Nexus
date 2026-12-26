@@ -19,18 +19,20 @@ The Tilemap Editor opens when a `.jes` file containing `map` declarations is loa
 | Control | Description |
 |---------|-------------|
 | **Map selector** | ComboBox listing all `map` declarations in the scene |
-| **Layer selector** | ComboBox listing layers within the selected map (tile layers, collision layers, trigger layers) |
+| **Layer selector** | ComboBox listing the layers of the selected map that have a `data` file |
 | **Tile index spinner** | Numeric spinner to select the active tile index for painting |
-| **Save** | Writes the modified tile data back to the `.jes` file |
-| **Status label** | Shows current map dimensions, layer name, and cursor position |
+| **Grid-** / **Grid+**, **Tileset-** / **Tileset+** | Change the size of the grid and of the palette |
+| **Reload** | Reads the scene and its layers again |
+| **Save Layer** | Writes the tiles to the layer's CSV file |
+| **Status label** | Shows whether the layer was loaded, created or saved |
 
 ### Main Canvas
 
 - Displays the active tile layer as a colored grid
 - **Left-click** to paint the selected tile index at the cursor position
-- **Right-click** to erase (set tile to 0)
+- **Right-click** to erase the tile
 - Grid lines separate each cell
-- Non-zero tiles are filled with a computed color based on tile index
+- Tiles that are not empty are filled with a computed color based on tile index
 - Cell size defaults to 24px, scaled by `gridScale`
 
 ### Tileset Palette
@@ -51,27 +53,27 @@ The Tilemap Editor opens when a `.jes` file containing `map` declarations is loa
 4. Click tiles in the **tileset palette** to choose a tile
 5. **Left-click** on the grid canvas to paint
 6. **Right-click** to erase
-7. Click **Save** to write changes back to the `.jes` source file
+7. Click **Save Layer** to write the layer to its CSV file
 
 ---
 
 ## Data Model
 
-The editor reads and writes JES AST nodes:
+The editor reads these JES AST nodes:
 
 | AST Node | Purpose |
 |----------|---------|
-| `MapDecl` | Map declaration with dimensions (cols × rows) |
-| `MapLayerDecl` | Layer within a map — stores the 2D tile index array |
+| `MapDecl` | Map declaration with its `width` and `height` in tiles |
+| `MapLayerDecl` | Layer within a map — `data` names the CSV file with its tiles |
 | `TilesetDecl` | Tileset reference — image path, tile width/height, columns |
 
-Tile data is stored as a flat `int[][]` array (`tiles[row][col]`), where `0` represents an empty cell.
+Tiles are kept in an `int[][]` array (`tiles[row][col]`), where `-1` is an empty cell and `0` is the first tile of the tileset. The grid has at least the size of the map, and more if the CSV file is larger.
 
 ---
 
 ## Save Format
 
-When saving, the editor serializes the modified tile array back into the JES map layer syntax within the original `.jes` file, preserving surrounding scene declarations and formatting.
+Each layer is a CSV file with one line per row. Empty tiles are left blank, so `7,,` is a row of three tiles of which only the first is filled. The `.jes` file is not changed.
 
 ---
 

@@ -4,6 +4,7 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import com.jvn.scripting.jes.JesParser;
@@ -30,6 +31,10 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 
+/**
+ * Paints the tile layers of the maps in a JES scene. Each layer with a {@code data} property is a CSV file in the
+ * project; the scene itself is only read.
+ */
 public class TilemapEditorView extends BorderPane {
   private File projectRoot;
   private File jesFile;
@@ -138,16 +143,19 @@ public class TilemapEditorView extends BorderPane {
     setCenter(centerBox);
   }
 
+  /** Sets the folder that the paths in a scene start from. */
   public void setProjectRoot(File root) {
     this.projectRoot = root;
   }
 
+  /** Shows the maps of a scene, starting with the first layer of the first map. */
   public void setContext(File projectRoot, File jesFile) {
     this.projectRoot = projectRoot;
     this.jesFile = jesFile;
     reloadFromJes();
   }
 
+  /** Shows no scene. */
   public void clearContext() {
     this.jesFile = null;
     this.currentScene = null;
@@ -277,44 +285,14 @@ public class TilemapEditorView extends BorderPane {
     }
     File f = new File(projectRoot, dataPath);
     if (!f.exists()) {
-      int w = (int) getMapProp(currentMap, "width", 32);
-      int h = (int) getMapProp(currentMap, "height", 32);
-      cols = Math.max(1, w);
-      rows = Math.max(1, h);
-      tiles = new int[rows][cols];
-      for (int y = 0; y < rows; y++) for (int x = 0; x < cols; x++) tiles[y][x] = -1;
-      redraw();
+      showTiles(parseCsv(List.of(), (int) getMapProp(currentMap, "width", 32),
+          (int) getMapProp(currentMap, "height", 32)));
       statusLabel.setText("Created new layer grid");
       return;
     }
     try {
-      List<String> lines = Files.readAllLines(f.toPath());
-      rows = lines.size();
-      cols = 0;
-      for (String line : lines) {
-        String[] parts = line.split(",");
-        if (parts.length > cols) cols = parts.length;
-      }
-      if (rows <= 0 || cols <= 0) {
-        rows = 1;
-        cols = 1;
-      }
-      tiles = new int[rows][cols];
-      for (int y = 0; y < rows; y++) {
-        String line = lines.get(y);
-        String[] parts = line.split(",");
-        for (int x = 0; x < cols; x++) {
-          int val = -1;
-          if (x < parts.length) {
-            String s = parts[x].trim();
-            if (!s.isEmpty()) {
-              try { val = Integer.parseInt(s); } catch (NumberFormatException ignore) {}
-            }
-          }
-          tiles[y][x] = val;
-        }
-      }
-      redraw();
+      showTiles(parseCsv(Files.readAllLines(f.toPath()), (int) getMapProp(currentMap, "width", 1),
+          (int) getMapProp(currentMap, "height", 1)));
       statusLabel.setText("Loaded layer");
     } catch (Exception ex) {
       tiles = null;
@@ -388,6 +366,45 @@ public class TilemapEditorView extends BorderPane {
       tilesetCols = (int) getTilesetProp(currentTileset, "cols", 8);
     }
     redrawTileset();
+  }
+
+  private void showTiles(int[][] grid) {
+    tiles = grid;
+    rows = grid.length;
+    cols = grid[0].length;
+    redraw();
+  }
+
+  /**
+   * Reads the tiles of a layer. A tile that is blank or not a number is empty, which is -1.
+   *
+   * @param lines one line per row, with commas between the tiles
+   * @param minCols the width of the map; the grid is wider if a row has more tiles
+   * @param minRows the height of the map; the grid is higher if there are more rows
+   */
+  static int[][] parseCsv(List<String> lines, int minCols, int minRows) {
+    List<String[]> cells = new ArrayList<>();
+    int width = Math.max(1, minCols);
+    for (String line : lines) {
+      if (cells.isEmpty() && line.startsWith("\uFEFF")) line = line.substring(1);
+      String[] row = line.split(",", -1);
+      cells.add(row);
+      width = Math.max(width, row.length);
+    }
+    int[][] grid = new int[Math.max(Math.max(1, minRows), cells.size())][width];
+    for (int y = 0; y < grid.length; y++) {
+      Arrays.fill(grid[y], -1);
+      if (y >= cells.size()) continue;
+      String[] row = cells.get(y);
+      for (int x = 0; x < row.length; x++) {
+        try {
+          grid[y][x] = Integer.parseInt(row[x].trim());
+        } catch (NumberFormatException empty) {
+          // Stays empty.
+        }
+      }
+    }
+    return grid;
   }
 
   /** Writes one line per row; empty tiles are left blank. */
