@@ -114,6 +114,7 @@ drawing code, or keep their results:
   or it is drawn larger (`SavePreviewImages`). The files are as large as the game's window was, so the
   menus keep them at about twice the size they are drawn at. Otherwise a long list would not fit in memory.
 - **Reading saves.** `SaveMenuScene` and `LoadMenuScene` keep what they show from the last `refresh()`.
+  The save menu also refreshes when the player returns to it.
 - **Measuring text.** `Font.font(...)` returns a new object on each call. `FxTextMetrics` therefore
   keeps its results by the font's name and size, for up to 64 fonts. Don't use fonts as identity keys.
 - **Translating text.** `Localization.sourceKey` keeps the keys of the 512 most recently used texts.

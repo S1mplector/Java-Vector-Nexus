@@ -455,6 +455,18 @@ public class SaveMenuScene implements Scene {
   }
 
   @Override public void onEnter() { }
+
+  /**
+   * Reads the saves again after a menu that was opened from here closes, because the load menu can delete and rename
+   * them. The same save stays selected if it still exists.
+   */
+  @Override public void onResume() {
+    String name = getSelectedName();
+    refresh();
+    int index = name == null ? -1 : saves.indexOf(name);
+    if (index >= 0) setSelected(index + 1);
+  }
+
   @Override public void update(long deltaMs) { }
   @Override public void onExit() { }
 
