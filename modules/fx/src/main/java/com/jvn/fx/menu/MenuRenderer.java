@@ -41,6 +41,7 @@ import com.jvn.core.scene.Scene;
 import com.jvn.core.scene2d.RenderDiagnostics;
 import com.jvn.core.ui.BoundsPointCodec;
 import com.jvn.core.vn.VnScene;
+import com.jvn.core.vn.text.TextParser;
 import com.jvn.fx.ui.FxTextMetrics;
 import com.jvn.fx.ui.AeroGlass;
 import com.jvn.fx.ui.CanvasClips;
@@ -503,7 +504,7 @@ public class MenuRenderer {
     for (int i = startIdx; i >= 0 && drawn < linesPerPage; i--) {
       com.jvn.core.vn.VnHistory.HistoryEntry entry = entries.get(i);
       String speakerPrefix = entry.getSpeaker() != null && !entry.getSpeaker().isBlank() ? entry.getSpeaker() + ": " : "";
-      String line = speakerPrefix + entry.getText();
+      String line = speakerPrefix + TextParser.stripTags(entry.getText());
       String truncated = truncateToWidth(line, Math.max(40, content.w() - 18), entryFont);
       double rowY = content.y() + drawn * lineHeight;
       if (!white) {

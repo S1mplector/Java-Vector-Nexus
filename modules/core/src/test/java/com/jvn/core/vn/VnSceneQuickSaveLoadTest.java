@@ -135,4 +135,21 @@ public class VnSceneQuickSaveLoadTest {
   private static String text(VnScene scene) {
     return scene.getState().getCurrentNode().getDialogue().getText();
   }
+
+  @Test
+  void saveAutoCommandKeepsThePlayersQuickSave(@TempDir Path dir) {
+    VnScene scene = new VnScene(new VnScenarioBuilder("checkpoint")
+        .dialogue("", "First").dialogue("", "Second").end().build());
+    scene.setQuickSaveManager(new VnQuickSaveManager(new VnSaveManager(dir.toString())));
+    scene.onEnter();
+    assertTrue(scene.quickSave());
+    scene.advance();
+
+    new DefaultVnInterop().handle(new VnExternalCommand("save", "auto"), scene);
+
+    assertTrue(scene.autoLoadLatest());
+    assertEquals("Second", text(scene));
+    assertTrue(scene.quickLoad());
+    assertEquals("First", text(scene));
+  }
 }

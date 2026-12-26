@@ -40,7 +40,10 @@ public final class PuppeteerRigStore {
         if (projectRoot == null || project == null) return;
         List<EntityGroup> groups = sortedGroups(project);
         Map<String, Constraint> constraints = project.getConstraintsView();
-        if (groups.isEmpty() && constraints.isEmpty()) {
+        Properties stored = readStored(projectRoot);
+        List<String> otherTracks = tracksOfOtherScenes(stored, project);
+        List<String> otherConstraints = constraintsOfOtherScenes(stored, project);
+        if (groups.isEmpty() && constraints.isEmpty() && otherTracks.isEmpty() && otherConstraints.isEmpty()) {
             deleteFile(projectRoot);
             return;
         }
@@ -58,6 +61,9 @@ public final class PuppeteerRigStore {
             props.setProperty(pfx + ".expanded", Boolean.toString(group.isExpanded()));
             props.setProperty(pfx + ".locked", Boolean.toString(group.isLocked()));
             groupIndex++;
+        }
+        for (String pfx : groupsNeededBy(stored, otherTracks, project)) {
+            copyEntry(stored, pfx, props, "group." + groupIndex++);
         }
         props.setProperty("group.count", Integer.toString(groupIndex));
 
@@ -77,6 +83,7 @@ public final class PuppeteerRigStore {
             props.setProperty(pfx + ".layer", Integer.toString(track.getLayerOrder()));
             trackIndex++;
         }
+        for (String pfx : otherTracks) copyEntry(stored, pfx, props, "track." + trackIndex++);
         props.setProperty("track.count", Integer.toString(trackIndex));
 
         int constraintIndex = 0;
@@ -97,6 +104,7 @@ public final class PuppeteerRigStore {
             props.setProperty(pfx + ".inheritScale", Boolean.toString(constraint.isInheritScale()));
             constraintIndex++;
         }
+        for (String pfx : otherConstraints) copyEntry(stored, pfx, props, "constraint." + constraintIndex++);
         props.setProperty("constraint.count", Integer.toString(constraintIndex));
 
         try {
@@ -204,6 +212,71 @@ public final class PuppeteerRigStore {
                 parseBoolean(props.getProperty(pfx + ".inheritScale"), true)
             );
             project.setConstraint(target, constraint);
+        }
+    }
+
+    /** The saved rigs, or no entries if there are none that can be read. {@link #load} reports problems. */
+    private static Properties readStored(File projectRoot) {
+        Path file = resolveFile(projectRoot).toPath();
+        try {
+            if (Files.isRegularFile(file) && Files.size(file) <= MAX_RIG_FILE_BYTES) {
+                Properties props = PropertiesFiles.load(file);
+                if (parseInt(props.getProperty("rig.version"), -1) == SUPPORTED_VERSION) return props;
+            }
+        } catch (IOException e) {
+            log.warn("Could not read the saved Puppeteer rigs of other scenes: {}", e.toString());
+        }
+        return new Properties();
+    }
+
+    /** Saved tracks that the project doesn't have: they belong to other scenes and must stay in the file. */
+    private static List<String> tracksOfOtherScenes(Properties stored, AnimationProject project) {
+        List<String> entries = new ArrayList<>();
+        for (int i = 0; i < parseEntryCount(stored, "track.count"); i++) {
+            String name = stored.getProperty("track." + i + ".name", "").trim();
+            if (!name.isEmpty() && project.getTrack(name) == null) entries.add("track." + i);
+        }
+        return entries;
+    }
+
+    private static List<String> constraintsOfOtherScenes(Properties stored, AnimationProject project) {
+        List<String> entries = new ArrayList<>();
+        for (int i = 0; i < parseEntryCount(stored, "constraint.count"); i++) {
+            String target = stored.getProperty("constraint." + i + ".target", "").trim();
+            String source = stored.getProperty("constraint." + i + ".source", "").trim();
+            if (target.isEmpty() || source.isEmpty() || project.getConstraint(target) != null) continue;
+            if (project.getTrack(target) == null || project.getTrack(source) == null) {
+                entries.add("constraint." + i);
+            }
+        }
+        return entries;
+    }
+
+    private static List<String> groupsNeededBy(Properties stored, List<String> tracks, AnimationProject project) {
+        Map<String, String> entries = new LinkedHashMap<>();
+        Map<String, String> parents = new LinkedHashMap<>();
+        for (int i = 0; i < parseEntryCount(stored, "group.count"); i++) {
+            String name = stored.getProperty("group." + i + ".name", "").trim();
+            if (name.isEmpty()) continue;
+            entries.put(name, "group." + i);
+            parents.put(name, stored.getProperty("group." + i + ".parent", "").trim());
+        }
+        Set<String> needed = new LinkedHashSet<>();
+        for (String track : tracks) {
+            includeGroupAncestors(stored.getProperty(track + ".parent", "").trim(), parents, needed);
+        }
+        List<String> result = new ArrayList<>();
+        for (String name : needed) {
+            if (project.getGroup(name) == null) result.add(entries.get(name));
+        }
+        return result;
+    }
+
+    private static void copyEntry(Properties from, String fromPrefix, Properties to, String toPrefix) {
+        for (String key : from.stringPropertyNames()) {
+            if (key.startsWith(fromPrefix + ".")) {
+                to.setProperty(toPrefix + key.substring(fromPrefix.length()), from.getProperty(key));
+            }
         }
     }
 

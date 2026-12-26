@@ -80,6 +80,7 @@ Volume changes are applied immediately to all currently playing tracks on that c
 ### `save`
 
 - `[save]` — quick save; shows "Saved" or "Save failed" HUD message.
+- `[save auto]` — autosave into the rotating autosave slots, leaving the quick save alone; shows the same messages.
 - `[save quickload]` — quick load; shows "Loaded" or "No quick save" HUD message.
 
 ### `mode`

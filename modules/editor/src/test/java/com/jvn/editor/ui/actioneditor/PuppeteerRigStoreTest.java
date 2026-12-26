@@ -146,4 +146,44 @@ class PuppeteerRigStoreTest {
         assertNotNull(currentScene.getGroup("current_group"));
         assertEquals("current_group", currentScene.getTrack("hero").getParentGroupName());
     }
+
+    @Test
+    void saveKeepsTheRigsOfCharactersThatAreNotInTheCurrentScene(@TempDir Path tempDir) {
+        AnimationProject lilyScene = new AnimationProject();
+        lilyScene.getOrCreateTrack("lily_head");
+        lilyScene.getOrCreateTrack("lily_hair");
+        lilyScene.getOrCreateGroup("lily");
+        lilyScene.getOrCreateGroup("lily_face");
+        lilyScene.addGroupToGroup("lily_face", "lily");
+        lilyScene.addEntityToGroup("lily_head", "lily_face");
+        lilyScene.setConstraint("lily_hair", Constraint.parentChild("lily_head", -8.5, 3.25, true, false));
+        PuppeteerRigStore.save(tempDir.toFile(), lilyScene);
+
+        AnimationProject johnScene = new AnimationProject();
+        johnScene.getOrCreateTrack("john_head");
+        PuppeteerRigStore.load(tempDir.toFile(), johnScene);
+        PuppeteerRigStore.save(tempDir.toFile(), johnScene);
+        johnScene.getOrCreateGroup("john");
+        johnScene.addEntityToGroup("john_head", "john");
+        PuppeteerRigStore.save(tempDir.toFile(), johnScene);
+
+        AnimationProject restored = new AnimationProject();
+        restored.getOrCreateTrack("lily_head");
+        restored.getOrCreateTrack("lily_hair");
+        restored.getOrCreateTrack("john_head");
+        PuppeteerRigStore.load(tempDir.toFile(), restored);
+
+        assertEquals("lily_face", restored.getTrack("lily_head").getParentGroupName());
+        assertNotNull(restored.getGroup("lily_face"));
+        assertEquals("lily", restored.getGroup("lily_face").getParentGroupName());
+        assertEquals("john", restored.getTrack("john_head").getParentGroupName());
+        assertEquals(Constraint.parentChild("lily_head", -8.5, 3.25, true, false),
+            restored.getConstraint("lily_hair"));
+
+        // Rigging that is removed in a scene with its characters stays removed.
+        restored.clearConstraints();
+        restored.clearGroups();
+        PuppeteerRigStore.save(tempDir.toFile(), restored);
+        assertFalse(Files.exists(tempDir.resolve("config/puppeteer/rig.properties")));
+    }
 }

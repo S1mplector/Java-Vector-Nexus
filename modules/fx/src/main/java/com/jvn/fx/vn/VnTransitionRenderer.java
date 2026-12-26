@@ -58,7 +58,9 @@ final class VnTransitionRenderer {
 
   void renderCrossfade(VnBackground prev, VnBackground cur, float progress, double width, double height) {
     double alphaCur = Math.max(0, Math.min(1, progress));
-    double alphaPrev = 1.0 - alphaCur;
+    Image imgCur = cur == null ? null : loadBackground.apply(cur.getImagePath());
+    // The new image covers the old one more and more. Fading both would darken the scene halfway.
+    double alphaPrev = imgCur == null ? 1.0 - alphaCur : 1.0;
     if (prev != null) {
       Image imgPrev = loadBackground.apply(prev.getImagePath());
       if (imgPrev != null) {
@@ -66,12 +68,9 @@ final class VnTransitionRenderer {
         gc.drawImage(imgPrev, 0, 0, width, height);
       }
     }
-    if (cur != null) {
-      Image imgCur = loadBackground.apply(cur.getImagePath());
-      if (imgCur != null) {
-        gc.setGlobalAlpha(alphaCur);
-        gc.drawImage(imgCur, 0, 0, width, height);
-      }
+    if (imgCur != null) {
+      gc.setGlobalAlpha(alphaCur);
+      gc.drawImage(imgCur, 0, 0, width, height);
     }
     gc.setGlobalAlpha(1.0);
   }

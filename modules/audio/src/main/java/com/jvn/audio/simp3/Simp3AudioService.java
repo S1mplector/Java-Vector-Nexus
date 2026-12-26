@@ -498,7 +498,11 @@ public class Simp3AudioService implements AudioFacade {
   private Runnable createLoopCallback(AudioEngine engine, BgmTrack track) {
     return () -> {
       synchronized (this) {
-        if (!track.loop || (track != bgmTrack && track != crossTrack)) return; // stopped or replaced meanwhile
+        if (track != bgmTrack && track != crossTrack) return; // stopped or replaced meanwhile
+        if (!track.loop) {
+          if (track == bgmTrack && crossEngine == null) state.completed(AudioChannel.BGM, track.id);
+          return;
+        }
       }
       try {
         if (engine.loadSong(toSong(track))) {

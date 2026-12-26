@@ -71,4 +71,16 @@ public class JesSceneStateTest {
     assertEquals("sword", scene.getEquipment("hero").get("weapon"));
     assertEquals("up", scene.getPlayerFacing());
   }
+
+  @Test
+  public void restoresInventoriesOfStatesWithoutSlotCounts() {
+    JesScene2D scene = new JesScene2D();
+    JesSceneState state = new JesSceneState();
+    state.inventories.put("hero", new java.util.HashMap<>(java.util.Map.of("potion", 3)));
+    state.inventorySlots = null;
+
+    scene.loadState(state);
+
+    assertEquals(3, scene.getInventory("hero").getCount("potion"));
+  }
 }

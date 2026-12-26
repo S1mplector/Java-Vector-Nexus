@@ -95,6 +95,8 @@ public class JavaZoomAudioEngine implements AudioEngine, BasicPlayerListener {
             return false;
         }
         
+        // Disposed when another engine played the previous song.
+        if (player == null) initializePlayer();
         try {
             // Stop current playback if any
             if (player.getStatus() != BasicPlayer.STOPPED) {

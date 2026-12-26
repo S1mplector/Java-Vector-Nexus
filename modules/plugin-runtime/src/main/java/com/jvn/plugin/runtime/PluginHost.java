@@ -225,13 +225,22 @@ public final class PluginHost implements AutoCloseable {
       closeLoader(candidate.loader);
       return;
     }
-    if (!VersionRange.accepts(candidate.descriptor.apiVersion(), API_VERSION)) {
+    if (!accepts(candidate.descriptor.apiVersion(), API_VERSION)) {
       diagnostic(PluginDiagnostic.Severity.ERROR, id, "api-incompatible",
           "Plugin requires JVN API " + candidate.descriptor.apiVersion() + ", host provides " + API_VERSION, null);
       closeLoader(candidate.loader);
       return;
     }
     candidates.put(id, candidate);
+  }
+
+  /** Treats a range or version that cannot be read as not matching, so that only its own plugin is rejected. */
+  private static boolean accepts(String range, String version) {
+    try {
+      return VersionRange.accepts(range, version);
+    } catch (IllegalArgumentException unreadable) {
+      return false;
+    }
   }
 
   private List<Candidate> dependencyOrder() {
@@ -255,7 +264,7 @@ public final class PluginHost implements AutoCloseable {
       if (required == null) {
         diagnostic(PluginDiagnostic.Severity.ERROR, id, "dependency-missing", "Missing dependency " + dependency.id(), null);
         valid = false;
-      } else if (!VersionRange.accepts(dependency.version(), required.descriptor.version())) {
+      } else if (!accepts(dependency.version(), required.descriptor.version())) {
         diagnostic(PluginDiagnostic.Severity.ERROR, id, "dependency-incompatible",
             "Dependency " + dependency.id() + " requires " + dependency.version() + " but found " + required.descriptor.version(), null);
         valid = false;
