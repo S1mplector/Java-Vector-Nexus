@@ -23,6 +23,10 @@ Puppeteer provides a mature timeline workspace for:
 | Main window and workspace orchestration | `PuppeteerWindow.java` |
 | Saved clips | `AnimationClipLibrary.java`, `PuppeteerClipDialogs.java` |
 | Error messages | `PuppeteerErrorDialog.java`, `PuppeteerErrorType.java` |
+| Verification findings, confirmation before registering or generating code | `PuppeteerExportReviewDialogs.java`, `PuppeteerVerification.java` |
+| Audio and event cue dialogs | `PuppeteerAudioCueDialog.java`, `PuppeteerEventCueDialog.java` |
+| Expression keyframes and image lookup | `PuppeteerExpressionKeyframeDialog.java`, `PuppeteerExpressionLookup.java` |
+| Recording | `PuppeteerRecordDialog.java`, `PuppeteerPreviewRecorder.java` |
 | Project data model | `AnimationProject.java` |
 | Timeline canvas and keyframe interaction | `TimelinePanel.java` |
 | Preview canvas and scene manipulation | `AnimationPreview.java` |

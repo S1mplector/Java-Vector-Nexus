@@ -12,6 +12,10 @@ import com.jvn.core.animation.TimelineDataDiagnostics;
 import com.jvn.core.vn.LayerTargetNaming;
 import com.jvn.core.vn.VnCharacter;
 
+/**
+ * Checks a timeline before its code is exported or it is registered for the game. Findings of severity
+ * {@code ERROR} block the action; the user may accept warnings.
+ */
 final class PuppeteerVerification {
     private static final int MAX_TIMELINE_NAME_LENGTH = 96;
     private static final String TIMELINE_NAME_RULES =
@@ -213,6 +217,7 @@ final class PuppeteerVerification {
         }
     }
 
+    /** Part of the description of every warning about a rotation that loses its pivot. */
     static final String ORBIT_PIVOT_RISK_MARKER = "orbit pivot may not export/reload correctly";
 
     private static void diagnoseOrbitPivotRisk(
@@ -248,6 +253,28 @@ final class PuppeteerVerification {
         }
     }
 
+    /**
+     * Returns a warning for each entity whose rotation would be exported as a plain move, worded for the review before
+     * code is generated. {@link #diagnose} reports the same entities with the cause of each problem.
+     */
+    static List<TimelineDiagnostic.Message> orbitPivotExportWarnings(AnimationProject project) {
+        List<TimelineDiagnostic.Message> warnings = new ArrayList<>();
+        for (EntityTrack track : project.getTracks()) {
+            if (track == null) continue;
+            String entity = track.getEntityName();
+            if (!project.isOrbitPivotAtRisk(entity)) continue;
+            warnings.add(new TimelineDiagnostic.Message(
+                TimelineDiagnostic.Severity.WARNING,
+                entity,
+                "\"" + entity + "\" " + ORBIT_PIVOT_RISK_MARKER
+                    + "; rotation will export as a plain positional move instead of pivoting",
+                "Open the orbit-pivot warning badge on this entity's track for details"
+            ));
+        }
+        return warnings;
+    }
+
+    /** Part of the description of every warning about a character layer that the game would not find. */
     static final String UNRESOLVED_LAYER_PROXY_MARKER = "does not resolve to a runtime proxy";
 
     private static void diagnoseUnresolvedLayerProxies(

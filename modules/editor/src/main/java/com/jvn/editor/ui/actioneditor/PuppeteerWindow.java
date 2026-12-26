@@ -65,7 +65,6 @@ import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.OverrunStyle;
-import javafx.scene.control.RadioButton;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SeparatorMenuItem;
@@ -294,7 +293,7 @@ public class PuppeteerWindow extends Stage {
                 context.character(), context.characterId()));
             findings.addAll(TimelineDiagnostic.diagnoseDsl(code));
             if (findings.stream().anyMatch(m -> m.severity() == TimelineDiagnostic.Severity.ERROR)) {
-                showVerificationOverlay("Export Blocked", "Resolve timeline errors before exporting.", findings, null, null);
+                exportReview.showFindings("Export Blocked", "Resolve timeline errors before exporting.", findings);
                 return;
             }
             if (update) {
@@ -423,6 +422,7 @@ public class PuppeteerWindow extends Stage {
     private CameraInteractionState activeCameraInteraction;
     public final ActionEditorDialogOverlay overlayDialog = new ActionEditorDialogOverlay();
     private final PuppeteerErrorDialog errors = new PuppeteerErrorDialog(overlayDialog);
+    private final PuppeteerExportReviewDialogs exportReview = new PuppeteerExportReviewDialogs(overlayDialog);
     private final PuppeteerAudioCueDialog audioCueDialog = new PuppeteerAudioCueDialog(overlayDialog, message -> {
         if (statusBar != null) statusBar.setText(message);
     });
@@ -9419,12 +9419,10 @@ public class PuppeteerWindow extends Stage {
             boolean hasErrors = findings.stream()
                 .anyMatch(message -> message.severity() == TimelineDiagnostic.Severity.ERROR);
             if (hasErrors) {
-                showVerificationOverlay(
+                exportReview.showFindings(
                     "Export Blocked",
                     "Puppeteer found export errors. Fix them before copying this timeline code.",
-                    findings,
-                    null,
-                    null
+                    findings
                 );
                 return;
             }
@@ -10331,28 +10329,26 @@ public class PuppeteerWindow extends Stage {
         }
 
         if (hasErrors) {
-            showVerificationOverlay(
+            exportReview.showFindings(
                 "Runtime Verification (Errors Found)",
                 "Puppeteer checked this timeline and found errors blocking registration.",
-                findings,
-                null,
-                null
+                findings
             );
         } else if (hasWarnings) {
-            showVerificationOverlay(
+            exportReview.showFindings(
                 "Runtime Verification (Warnings Found)",
                 "Puppeteer checked this timeline and found potential issues. Proceed with registration?",
                 findings,
                 "Register Anyway",
-                () -> requestRegisterTimeline() 
+                this::requestRegisterTimeline
             );
         } else {
-            showVerificationOverlay(
+            exportReview.showFindings(
                 "Runtime Verification Passed",
                 "Puppeteer checked this timeline. It is ready for runtime registration.",
                 findings,
                 "Register Now",
-                () -> requestRegisterTimeline()
+                this::requestRegisterTimeline
             );
         }
     }
@@ -10367,12 +10363,10 @@ public class PuppeteerWindow extends Stage {
         boolean hasNameErrors = nameFindings.stream()
             .anyMatch(message -> message.severity() == TimelineDiagnostic.Severity.ERROR);
         if (hasNameErrors) {
-            showVerificationOverlay(
+            exportReview.showFindings(
                 "Registration Blocked",
                 "Puppeteer found timeline name problems. Fix the name before registering.",
-                nameFindings,
-                null,
-                null
+                nameFindings
             );
             return;
         }
@@ -10387,26 +10381,22 @@ public class PuppeteerWindow extends Stage {
             rigContext.characterId()
         );
         boolean hasErrors = findings.stream().anyMatch(message -> message.severity() == TimelineDiagnostic.Severity.ERROR);
-        boolean hasWarnings = findings.stream().anyMatch(message -> message.severity() == TimelineDiagnostic.Severity.WARNING);
 
         if (hasErrors) {
-            showVerificationOverlay(
+            exportReview.showFindings(
                 "Registration Blocked",
                 "Puppeteer found runtime registration errors. Fix them before registering this timeline.",
-                findings,
-                null,
-                null
+                findings
             );
             return;
         }
-        showRegistrationActionPreview(name, findings, onSuccess, hasWarnings);
+        showRegistrationActionPreview(name, findings, onSuccess);
     }
 
     private void showRegistrationActionPreview(
         String name,
         List<TimelineDiagnostic.Message> findings,
-        Runnable onSuccess,
-        boolean hasWarnings
+        Runnable onSuccess
     ) {
         String filePath = Optional.ofNullable(resolveRegisteredJesFile(name))
             .map(File::getAbsolutePath)
@@ -10419,108 +10409,10 @@ public class PuppeteerWindow extends Stage {
                 .resolve(name + ".jes.bak")
                 .toString()
             : "scripts/timelines/.backups/" + name + ".jes.bak";
-
-        List<String> details = new ArrayList<>();
-        details.add("Validate the timeline name and runtime registration diagnostics.");
-        details.add("Capture current scene entity snapshots so Puppeteer can reopen the animation with the same visible scene context.");
-        details.add("Convert the visual timeline to TimelineData named \"" + name + "\".");
-        details.add("Generate a named JES export with VNS usage comments and Puppeteer metadata comments.");
-        details.add("Write the file to: " + filePath);
-        details.add("If that file already exists, write a backup to: " + backupPath);
-        details.add("Save Puppeteer anchor/orbit metadata for this project.");
-        details.add("Register the TimelineData in TimelineRegistry for immediate runtime/VNS playback in this editor session.");
-        details.add("Mark the animation clean, remove its autosave draft, and add it to Puppeteer's recent registered timelines.");
-        if (previewStaged) {
-            details.add("Keep the currently staged code-preview model as the saved registered model.");
-        }
-        if (onSuccess != null) {
-            details.add("Run the requested follow-up action after registration succeeds, such as closing this Puppeteer window.");
-        }
-        details.add("This will not insert or edit any .vns script line; reference it manually with @external jes_timeline " + name + " when needed.");
-
-        boolean hasOrbitPivotRisk = findings.stream()
-            .anyMatch(message -> message.description().contains(PuppeteerVerification.ORBIT_PIVOT_RISK_MARKER));
-        boolean hasUnresolvedLayerProxies = findings.stream()
-            .anyMatch(message -> message.description().contains(PuppeteerVerification.UNRESOLVED_LAYER_PROXY_MARKER));
-
-        VBox body = new VBox(10);
-        body.setFillWidth(true);
-        body.getChildren().add(buildExportSummaryContent(name));
-        body.getChildren().add(buildActionDetailsContent(details));
-        if (hasWarnings) {
-            Label warningHeader = new Label("Warnings that will be accepted if you continue:");
-            warningHeader.setStyle("-fx-text-fill: #ffe2a8; -fx-font-size: 11px; -fx-font-weight: bold;");
-            body.getChildren().add(warningHeader);
-            body.getChildren().add(buildVerificationContent(findings));
-        }
-
-        javafx.scene.control.CheckBox strictOrbitCheck = null;
-        if (hasOrbitPivotRisk) {
-            strictOrbitCheck = new javafx.scene.control.CheckBox(
-                "Treat orbit-pivot warnings as blocking for this registration");
-            strictOrbitCheck.setStyle("-fx-text-fill: #d0d0d0; -fx-font-size: 11px;");
-            body.getChildren().add(strictOrbitCheck);
-        }
-        javafx.scene.control.CheckBox strictCheckRef = strictOrbitCheck;
-
-        javafx.scene.control.CheckBox strictUnresolvedLayerCheck = null;
-        if (hasUnresolvedLayerProxies) {
-            strictUnresolvedLayerCheck = new javafx.scene.control.CheckBox(
-                "Treat unresolved-layer warnings as blocking for this registration");
-            strictUnresolvedLayerCheck.setStyle("-fx-text-fill: #d0d0d0; -fx-font-size: 11px;");
-            body.getChildren().add(strictUnresolvedLayerCheck);
-        }
-        javafx.scene.control.CheckBox strictUnresolvedLayerCheckRef = strictUnresolvedLayerCheck;
-
-        Label playbackHeader = new Label("Timeline playback:");
-        playbackHeader.setStyle("-fx-text-fill: #d8eefc; -fx-font-size: 11px; -fx-font-weight: bold;");
-        javafx.scene.control.ToggleGroup playbackGroup = new javafx.scene.control.ToggleGroup();
-        javafx.scene.control.RadioButton nonBlockingOption = new javafx.scene.control.RadioButton(
-            "Non-blocking - dialogue can continue during playback");
-        nonBlockingOption.setToggleGroup(playbackGroup);
-        nonBlockingOption.setSelected(true);
-        nonBlockingOption.setStyle("-fx-text-fill: #d0d0d0; -fx-font-size: 11px;");
-        javafx.scene.control.RadioButton blockingOption = new javafx.scene.control.RadioButton(
-            "Blocking - VNS waits for the timeline to finish before advancing");
-        blockingOption.setToggleGroup(playbackGroup);
-        blockingOption.setStyle("-fx-text-fill: #d0d0d0; -fx-font-size: 11px;");
-        body.getChildren().add(playbackHeader);
-        body.getChildren().add(nonBlockingOption);
-        body.getChildren().add(blockingOption);
-
-        overlayDialog.showDialog(
-            hasWarnings ? "Register Timeline With Warnings?" : "Register Timeline?",
-            "Review exactly what Puppeteer will do before it saves and registers \"" + name + "\".",
-            body,
-            ActionEditorDialogOverlay.ActionSpec.neutral("Cancel", overlayDialog::hideOverlay).defaultFocus(true),
-            ActionEditorDialogOverlay.ActionSpec.accent("Register", () -> {
-                if (strictCheckRef != null && strictCheckRef.isSelected()) {
-                    showVerificationOverlay(
-                        "Registration Blocked",
-                        "Strict validation is on for this registration. Resolve the orbit-pivot warnings below before registering.",
-                        findings.stream()
-                            .filter(message -> message.description().contains(PuppeteerVerification.ORBIT_PIVOT_RISK_MARKER))
-                            .toList(),
-                        null,
-                        null
-                    );
-                    return;
-                }
-                if (strictUnresolvedLayerCheckRef != null && strictUnresolvedLayerCheckRef.isSelected()) {
-                    showVerificationOverlay(
-                        "Registration Blocked",
-                        "Strict validation is on for this registration. Resolve the unresolved-layer warnings below before registering.",
-                        findings.stream()
-                            .filter(message -> message.description().contains(PuppeteerVerification.UNRESOLVED_LAYER_PROXY_MARKER))
-                            .toList(),
-                        null,
-                        null
-                    );
-                    return;
-                }
-                performRegisterTimeline(name, onSuccess, blockingOption.isSelected());
-            })
-        );
+        exportReview.confirmRegistration(
+            new PuppeteerExportReviewDialogs.Registration(
+                name, exportSummary(name), findings, filePath, backupPath, previewStaged, onSuccess != null),
+            blockingPlayback -> performRegisterTimeline(name, onSuccess, blockingPlayback));
     }
 
     private boolean performRegisterTimeline(String name, Runnable onSuccess, boolean blockingPlayback) {
@@ -10529,12 +10421,10 @@ public class PuppeteerWindow extends Stage {
             boolean hasNameErrors = nameFindings.stream()
                 .anyMatch(message -> message.severity() == TimelineDiagnostic.Severity.ERROR);
             if (hasNameErrors) {
-                showVerificationOverlay(
+                exportReview.showFindings(
                     "Registration Blocked",
                     "Puppeteer found timeline name problems. Fix the name before registering.",
-                    nameFindings,
-                    null,
-                    null
+                    nameFindings
                 );
                 return false;
             }
@@ -10579,36 +10469,7 @@ public class PuppeteerWindow extends Stage {
         }
     }
 
-    void showVerificationOverlay(
-        String title,
-        String header,
-        List<TimelineDiagnostic.Message> findings,
-        String continueText,
-        Runnable onContinue
-    ) {
-        VBox body = buildVerificationContent(findings);
-        if (continueText != null) {
-            overlayDialog.showDialog(
-                title,
-                header,
-                body,
-                ActionEditorDialogOverlay.ActionSpec.neutral("Cancel", overlayDialog::hideOverlay).defaultFocus(true),
-                ActionEditorDialogOverlay.ActionSpec.accent(continueText, () -> {
-                    if (onContinue != null) {
-                        onContinue.run();
-                    }
-                })
-            );
-            return;
-        }
-        overlayDialog.showDialog(
-            title,
-            header,
-            body,
-            ActionEditorDialogOverlay.ActionSpec.neutral("Close", overlayDialog::hideOverlay).defaultFocus(true)
-        );
-    }
-
+    /** Asks for confirmation before code is generated, showing what the export contains and its risks. */
     private void showCodeGenerationActionPreview(
         String title,
         String header,
@@ -10617,269 +10478,37 @@ public class PuppeteerWindow extends Stage {
         Runnable onContinue
     ) {
         String previewName = tfTimelineName.getText() != null ? tfTimelineName.getText().trim() : "";
-        VBox body = new VBox(10);
-        body.setFillWidth(true);
-        body.getChildren().add(buildExportSummaryContent(previewName.isBlank() ? project.getName() : previewName));
-        body.getChildren().add(buildActionDetailsContent(details));
+        exportReview.confirmCodeGeneration(
+            new PuppeteerExportReviewDialogs.CodeGeneration(
+                title,
+                header,
+                actionLabel,
+                details,
+                exportSummary(previewName.isBlank() ? project.getName() : previewName),
+                PuppeteerVerification.orbitPivotExportWarnings(project),
+                unresolvedLayerWarnings()),
+            onContinue);
+    }
 
-        List<TimelineDiagnostic.Message> orbitRiskFindings = new ArrayList<>();
-        for (EntityTrack track : project.getTracks()) {
-            if (track == null) continue;
-            String entity = track.getEntityName();
-            if (!project.isOrbitPivotAtRisk(entity)) continue;
-            orbitRiskFindings.add(new TimelineDiagnostic.Message(
-                TimelineDiagnostic.Severity.WARNING,
-                entity,
-                "\"" + entity + "\" " + PuppeteerVerification.ORBIT_PIVOT_RISK_MARKER
-                    + "; rotation will export as a plain positional move instead of pivoting",
-                "Open the orbit-pivot warning badge on this entity's track for details"
-            ));
-        }
-
-        List<TimelineDiagnostic.Message> unresolvedLayerFindings = new ArrayList<>();
+    private List<TimelineDiagnostic.Message> unresolvedLayerWarnings() {
         ResolvedCharacterContext rigContext = resolveCharacterForDiagnostics();
-        if (rigContext.character() != null) {
-            for (TimelineDiagnostic.Message message : PuppeteerVerification.diagnose(
+        if (rigContext.character() == null) return List.of();
+        return PuppeteerVerification.diagnose(
                 project,
                 knownSceneEntities(),
                 projectRoot,
                 PuppeteerVerification.Mode.EXPORT_CODE,
                 rigContext.character(),
                 rigContext.characterId()
-            )) {
-                if (message.description().contains(PuppeteerVerification.UNRESOLVED_LAYER_PROXY_MARKER)) {
-                    unresolvedLayerFindings.add(message);
-                }
-            }
-        }
-
-        javafx.scene.control.CheckBox strictOrbitCheck = null;
-        if (!orbitRiskFindings.isEmpty()) {
-            Label warningHeader = new Label("Orbit-pivot warnings that will be accepted if you continue:");
-            warningHeader.setStyle("-fx-text-fill: #ffe2a8; -fx-font-size: 11px; -fx-font-weight: bold;");
-            body.getChildren().add(warningHeader);
-            body.getChildren().add(buildVerificationContent(orbitRiskFindings));
-            strictOrbitCheck = new javafx.scene.control.CheckBox(
-                "Treat orbit-pivot warnings as blocking for this action");
-            strictOrbitCheck.setStyle("-fx-text-fill: #d0d0d0; -fx-font-size: 11px;");
-            body.getChildren().add(strictOrbitCheck);
-        }
-        javafx.scene.control.CheckBox strictCheckRef = strictOrbitCheck;
-        List<TimelineDiagnostic.Message> orbitRiskFindingsRef = orbitRiskFindings;
-
-        javafx.scene.control.CheckBox strictUnresolvedLayerCheck = null;
-        if (!unresolvedLayerFindings.isEmpty()) {
-            Label unresolvedLayerHeader = new Label("Unresolved-layer warnings that will be accepted if you continue:");
-            unresolvedLayerHeader.setStyle("-fx-text-fill: #ffe2a8; -fx-font-size: 11px; -fx-font-weight: bold;");
-            body.getChildren().add(unresolvedLayerHeader);
-            body.getChildren().add(buildVerificationContent(unresolvedLayerFindings));
-            strictUnresolvedLayerCheck = new javafx.scene.control.CheckBox(
-                "Treat unresolved-layer warnings as blocking for this action");
-            strictUnresolvedLayerCheck.setStyle("-fx-text-fill: #d0d0d0; -fx-font-size: 11px;");
-            body.getChildren().add(strictUnresolvedLayerCheck);
-        }
-        javafx.scene.control.CheckBox strictUnresolvedLayerCheckRef = strictUnresolvedLayerCheck;
-        List<TimelineDiagnostic.Message> unresolvedLayerFindingsRef = unresolvedLayerFindings;
-
-        overlayDialog.showDialog(
-            title,
-            header,
-            body,
-            ActionEditorDialogOverlay.ActionSpec.neutral("Cancel", overlayDialog::hideOverlay).defaultFocus(true),
-            ActionEditorDialogOverlay.ActionSpec.accent(actionLabel, () -> {
-                if (strictCheckRef != null && strictCheckRef.isSelected()) {
-                    showVerificationOverlay(
-                        "Action Blocked",
-                        "Strict validation is on for this action. Resolve the orbit-pivot warnings below before continuing.",
-                        orbitRiskFindingsRef,
-                        null,
-                        null
-                    );
-                    return;
-                }
-                if (strictUnresolvedLayerCheckRef != null && strictUnresolvedLayerCheckRef.isSelected()) {
-                    showVerificationOverlay(
-                        "Action Blocked",
-                        "Strict validation is on for this action. Resolve the unresolved-layer warnings below before continuing.",
-                        unresolvedLayerFindingsRef,
-                        null,
-                        null
-                    );
-                    return;
-                }
-                if (onContinue != null) {
-                    onContinue.run();
-                }
-            })
-        );
+            ).stream()
+            .filter(message -> message.description().contains(PuppeteerVerification.UNRESOLVED_LAYER_PROXY_MARKER))
+            .toList();
     }
 
-    private VBox buildExportSummaryContent(String timelineName) {
+    private TimelineExportSummary exportSummary(String timelineName) {
         String safeName = timelineName == null || timelineName.isBlank() ? project.getName() : timelineName;
         String code = CodeExporter.exportNamed(project, safeName, exportNestedBlocks);
-        TimelineData data = project.toTimelineData(safeName);
-        TimelineExportSummary summary = TimelineExportSummary.of(project, code, data);
-
-        VBox content = new VBox(4);
-        content.setFillWidth(true);
-        content.setMaxWidth(520);
-        content.setStyle(
-            "-fx-background-color: #14202b;"
-                + "-fx-background-radius: 6;"
-                + "-fx-border-color: #2c4257;"
-                + "-fx-border-radius: 6;"
-                + "-fx-padding: 8 10;"
-        );
-
-        Label statsLine = new Label(String.format(
-            Locale.ROOT,
-            "%d lines (%d metadata comments, %d script actions) - %d tracks - %d actions - %.1fs duration",
-            summary.totalLineCount(),
-            summary.commentLineCount(),
-            summary.actionLineCount(),
-            summary.trackCount(),
-            summary.actionCount(),
-            summary.durationMs() / 1000.0
-        ));
-        statsLine.setWrapText(true);
-        statsLine.setStyle("-fx-text-fill: #d8eefc; -fx-font-size: 11px; -fx-font-weight: bold;");
-        content.getChildren().add(statsLine);
-
-        if (!summary.affectedEntityNames().isEmpty()) {
-            Label affected = new Label("Affected: " + String.join(", ", summary.affectedEntityNames()));
-            affected.setWrapText(true);
-            affected.setStyle("-fx-text-fill: #9eb8d8; -fx-font-size: 11px;");
-            content.getChildren().add(affected);
-        }
-
-        if (summary.isLarge()) {
-            Label warning = new Label(
-                "Large export - may increase editor parse time and runtime script load.");
-            warning.setWrapText(true);
-            warning.setStyle("-fx-text-fill: #ffe2a8; -fx-font-size: 11px; -fx-font-weight: bold;");
-            content.getChildren().add(warning);
-        }
-
-        return content;
-    }
-
-    private VBox buildActionDetailsContent(List<String> details) {
-        VBox content = new VBox(8);
-        content.setFillWidth(true);
-        content.setMaxWidth(520);
-        content.setStyle("-fx-padding: 0 0 2 0;");
-
-        for (String detail : details == null ? List.<String>of() : details) {
-            if (detail == null || detail.isBlank()) continue;
-            HBox row = new HBox(8);
-            row.setAlignment(Pos.TOP_LEFT);
-            Label bullet = new Label("-");
-            bullet.setStyle("-fx-text-fill: #7ab3e0; -fx-font-size: 12px; -fx-font-weight: bold;");
-            Label text = new Label(detail.trim());
-            text.setWrapText(true);
-            text.setMaxWidth(470);
-            text.setStyle("-fx-text-fill: #d7d7d7; -fx-font-size: 11px;");
-            HBox.setHgrow(text, Priority.ALWAYS);
-            row.getChildren().addAll(bullet, text);
-            content.getChildren().add(row);
-        }
-
-        if (content.getChildren().isEmpty()) {
-            Label fallback = new Label("Puppeteer will perform the selected action after you confirm.");
-            fallback.setWrapText(true);
-            fallback.setStyle("-fx-text-fill: #d7d7d7; -fx-font-size: 11px;");
-            content.getChildren().add(fallback);
-        }
-        return content;
-    }
-
-    private VBox buildVerificationContent(List<TimelineDiagnostic.Message> findings) {
-        VBox content = new VBox(8);
-        content.setFillWidth(true);
-        content.setMaxWidth(500);
-        content.setStyle("-fx-padding: 0 0 2 0;");
-
-        List<TimelineDiagnostic.Message> safeFindings = findings == null
-            ? List.of()
-            : findings.stream().filter(Objects::nonNull).toList();
-        if (safeFindings.isEmpty()) {
-            safeFindings = List.of(new TimelineDiagnostic.Message(
-                TimelineDiagnostic.Severity.INFO,
-                "(timeline)",
-                "No issues found.",
-                ""
-            ));
-        }
-
-        for (TimelineDiagnostic.Message finding : safeFindings) {
-            content.getChildren().add(buildVerificationMessageRow(finding));
-        }
-        return content;
-    }
-
-    private Node buildVerificationMessageRow(TimelineDiagnostic.Message finding) {
-        TimelineDiagnostic.Severity severity = finding.severity() == null
-            ? TimelineDiagnostic.Severity.INFO
-            : finding.severity();
-
-        Label badge = new Label(verificationSeverityLabel(severity));
-        badge.setMinWidth(58);
-        badge.setAlignment(Pos.CENTER);
-        badge.setStyle(verificationSeverityBadgeStyle(severity));
-
-        Label target = new Label(firstNonBlank(finding.entityOrTrack(), "(timeline)"));
-        target.setWrapText(true);
-        target.setStyle("-fx-text-fill: #f0f0f0; -fx-font-size: 11px; -fx-font-weight: bold;");
-
-        Label description = new Label(firstNonBlank(finding.description(), "No details available."));
-        description.setWrapText(true);
-        description.setStyle("-fx-text-fill: #cfcfcf; -fx-font-size: 11px;");
-
-        VBox text = new VBox(3, target, description);
-        text.setFillWidth(true);
-        HBox.setHgrow(text, Priority.ALWAYS);
-
-        String quickFix = finding.quickFix();
-        if (quickFix != null && !quickFix.isBlank()) {
-            Label fix = new Label("Fix: " + quickFix.trim());
-            fix.setWrapText(true);
-            fix.setStyle("-fx-text-fill: #9eb8d8; -fx-font-size: 11px;");
-            text.getChildren().add(fix);
-        }
-
-        HBox row = new HBox(10, badge, text);
-        row.setAlignment(Pos.TOP_LEFT);
-        row.setMaxWidth(Double.MAX_VALUE);
-        row.setStyle(
-            "-fx-background-color: #111111;"
-                + "-fx-background-radius: 6;"
-                + "-fx-border-color: #2e2e2e;"
-                + "-fx-border-radius: 6;"
-                + "-fx-padding: 8 10;"
-        );
-        return row;
-    }
-
-    private static String verificationSeverityLabel(TimelineDiagnostic.Severity severity) {
-        return switch (severity) {
-            case ERROR -> "ERROR";
-            case WARNING -> "WARN";
-            case INFO -> "INFO";
-        };
-    }
-
-    private static String verificationSeverityBadgeStyle(TimelineDiagnostic.Severity severity) {
-        String colors = switch (severity) {
-            case ERROR -> "-fx-background-color: #5d2430; -fx-text-fill: #ffd9df; -fx-border-color: #8a3a49;";
-            case WARNING -> "-fx-background-color: #4b3a1d; -fx-text-fill: #ffe2a8; -fx-border-color: #765c2d;";
-            case INFO -> "-fx-background-color: #213a4a; -fx-text-fill: #d8eefc; -fx-border-color: #365a70;";
-        };
-        return colors
-            + " -fx-background-radius: 999;"
-            + " -fx-border-radius: 999;"
-            + " -fx-font-size: 10px;"
-            + " -fx-font-weight: bold;"
-            + " -fx-padding: 3 8;";
+        return TimelineExportSummary.of(project, code, project.toTimelineData(safeName));
     }
 
     private boolean saveTimelineFile(String name, String jesCode) {
