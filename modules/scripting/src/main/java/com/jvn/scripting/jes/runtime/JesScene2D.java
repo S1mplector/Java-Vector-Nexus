@@ -1762,6 +1762,7 @@ public class JesScene2D extends Scene2DBase {
     if (ai.isRequiresLineOfSight() && !hasLineOfSight(ex, ey, tx, ty)) return;
 
     double guardRadius = ai.getGuardRadius();
+    boolean returning = false;
     if (guardRadius > 0) {
       double[] spawn = spawnPositions.get(name);
       if (spawn != null && spawn.length >= 2) {
@@ -1772,12 +1773,14 @@ public class JesScene2D extends Scene2DBase {
           // Return to guard center
           dx = sx - ex; dy = sy - ey; dist = Math.hypot(dx, dy);
           tx = sx; ty = sy;
+          returning = true;
         }
       }
     }
 
     double fleeDistance = ai.getFleeDistance();
-    boolean shouldFlee = fleeDistance > 0 && dist < fleeDistance;
+    // While returning, dist is the distance to the spawn point, not to the target.
+    boolean shouldFlee = !returning && fleeDistance > 0 && dist < fleeDistance;
 
     double attackRange = ai.getAttackRange();
     if (attackRange <= 0) attackRange = gridW;
@@ -1785,7 +1788,7 @@ public class JesScene2D extends Scene2DBase {
     double cooldown = Math.max(0.0, ai.getAttackCooldownMs() - deltaMs);
     ai.setAttackCooldownMs(cooldown);
 
-    if (!shouldFlee && dist <= attackRange) {
+    if (!returning && !shouldFlee && dist <= attackRange) {
       double interval = ai.getAttackIntervalMs();
       if (interval <= 0) interval = 1000.0;
       if (cooldown <= 0) {
