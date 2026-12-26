@@ -238,4 +238,31 @@ class VnDialogueAndChoiceTest {
       assertEquals(-1, dialogue.hoveredButtonIndex(state, 320, 180, 160, 90));
     });
   }
+
+  @Test
+  void nvlDropsOldLinesThatWouldPushTheCurrentOneOutOfThePanel() throws Exception {
+    FxToolkit.runFx(() -> {
+      Canvas canvas = new Canvas(640, 360);
+      VnDialogueRenderer dialogue = dialogueRenderer(canvas.getGraphicsContext2D());
+      VnState state = new VnState();
+      state.setDialoguePresentationMode(DialoguePresentationMode.NVL);
+      state.setVariable("ui.dialogueFadeMs", 0);
+      for (int i = 0; i < 5; i++) state.getHistory().addEntry("Ada", "A long line of the conversation. ".repeat(5));
+      DialogueLine line = DialogueLine.builder().speakerName("Ada").text("{color=#00FF00}HHHHHH{/color}").build();
+      state.getHistory().addEntry("Ada", line.getText());
+      state.setTextRevealProgress(6);
+      dialogue.beginFrame(state, line, false, 0, 1, 1);
+      dialogue.render(line, state, null, 640, 360, -1);
+
+      var pixels = canvas.snapshot(null, null).getPixelReader();
+      boolean visible = false;
+      for (int y = 0; y < 360; y++) {
+        for (int x = 0; x < 640; x++) {
+          Color color = pixels.getColor(x, y);
+          visible |= color.getGreen() > 0.8 && color.getRed() < 0.3 && color.getBlue() < 0.3;
+        }
+      }
+      assertTrue(visible, "the current line is not on screen");
+    });
+  }
 }

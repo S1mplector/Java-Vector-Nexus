@@ -416,7 +416,7 @@ final class VnDialogueRenderer {
     double textWidth = Math.max(80.0, panelW - pad * 2 - speakerW - bodyGap);
     double speakerX = panelX + pad;
 
-    for (DialogueRenderEntry entry : entries) {
+    for (DialogueRenderEntry entry : lastFittingEntries(entries, panelH - pad, textWidth, entryGap)) {
       if (y > panelY + panelH) break;
       String speaker = entry.speaker() == null ? "" : entry.speaker();
       gc.setFill(parseColor(entry.speakerColor(), ui.nvlSpeakerTextFillColor));
@@ -429,11 +429,31 @@ final class VnDialogueRenderer {
       double bodyTop = y;
       styledText.draw(spans, revealed, textX, bodyTop, textWidth, 0.0, ui.dialogueFont, ui.nvlTextFillColor, animationTime);
       double bodyHeight = styledText.measureHeight(spans, revealed, textWidth, ui.dialogueFont, ui.nvlTextFillColor);
-      double entryHeight = Math.max(ui.nameFont.getSize() * 1.2, bodyHeight);
-      y += entryHeight + entryGap;
+      y += nvlEntryHeight(bodyHeight) + entryGap;
     }
 
     gc.restore();
+  }
+
+  /** Leaves out the oldest entries that would push the newest one out of the panel. */
+  private List<DialogueRenderEntry> lastFittingEntries(
+      List<DialogueRenderEntry> entries, double height, double textWidth, double entryGap) {
+    int first = entries.size() - 1;
+    double used = 0.0;
+    for (int i = first; i >= 0; i--) {
+      // Measure the whole text, so that entries don't disappear while the newest one is still being typed.
+      String text = entries.get(i).text() == null ? "" : entries.get(i).text();
+      used += nvlEntryHeight(styledText.measureHeight(
+          styledText.parse(text), TextParser.plainLength(text), textWidth, ui.dialogueFont, ui.nvlTextFillColor));
+      if (used > height) break;
+      first = i;
+      used += entryGap;
+    }
+    return entries.subList(first, entries.size());
+  }
+
+  private double nvlEntryHeight(double bodyHeight) {
+    return Math.max(ui.nameFont.getSize() * 1.2, bodyHeight);
   }
 
   private List<DialogueRenderEntry> collectNvlEntries(VnState state, DialogueLine currentDialogue) {
