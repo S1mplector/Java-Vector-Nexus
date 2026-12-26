@@ -1,18 +1,14 @@
 package com.jvn.editor;
 
-import static com.jvn.editor.StartupSupport.readGradleWrapperVersion;
 import static com.jvn.editor.StartupSupport.normalizeRuntimeScriptPath;
 import static com.jvn.editor.StartupSupport.quoteCliArg;
 import static com.jvn.editor.StartupSupport.startupLogLine;
 import static com.jvn.fx.LinuxWindowState.applyLinuxDefaultWindowState;
 
-import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.lang.management.ManagementFactory;
 import java.lang.management.MemoryMXBean;
 import java.lang.management.MemoryUsage;
@@ -23,31 +19,24 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Deque;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.Set;
-import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
-import javax.tools.ToolProvider;
 
 import org.jspecify.annotations.Nullable;
 
 import com.jvn.core.math.Scalars;
 import com.jvn.core.project.StoryMapPaths;
 import com.jvn.core.scene2d.Entity2D;
-import com.jvn.core.vn.ui.VnUiLayoutLoader;
-import com.jvn.core.vn.ui.VnUiStyleSpec;
 import com.jvn.editor.commands.CommandStack;
 import com.jvn.editor.runtime.GradleRuntimeLauncher;
 import com.jvn.editor.ui.AeroIcon;
@@ -81,7 +70,6 @@ import com.jvn.editor.ui.LanguageDiagnostic;
 import com.jvn.editor.ui.LayeredImageVisualizerView;
 import com.jvn.editor.ui.LayoutEditorLauncherView;
 import com.jvn.editor.ui.LayoutStudioWindowManager;
-import com.jvn.editor.ui.MaintenanceOverlay;
 import com.jvn.editor.ui.MetallicJvnLogo;
 import com.jvn.editor.ui.NewTabIcon;
 import com.jvn.editor.ui.NewProjectWizard;
@@ -111,9 +99,12 @@ import com.jvn.editor.ui.WhatsNewCatalog;
 import com.jvn.editor.ui.WhatsNewDialog;
 import com.jvn.editor.ui.actioneditor.AnimationProject;
 import com.jvn.editor.ui.actioneditor.CodeImporter;
-import com.jvn.editor.ui.actioneditor.EntityTrack;
-import com.jvn.editor.ui.actioneditor.Keyframe;
+import com.jvn.editor.ui.actioneditor.ImageDimensions;
 import com.jvn.editor.ui.actioneditor.PropertyType;
+import com.jvn.editor.ui.actioneditor.PuppeteerSnapshotReplay;
+import com.jvn.editor.ui.actioneditor.PuppeteerSnapshotSceneBuilder;
+import com.jvn.editor.ui.actioneditor.PuppeteerTimelineBaselines;
+import com.jvn.editor.ui.actioneditor.PuppeteerTimelineImports;
 import com.jvn.editor.ui.actioneditor.PuppeteerWindow;
 import com.jvn.editor.ui.actioneditor.TimelineDiagnostic;
 import com.jvn.scripting.jes.runtime.JesScene2D;
@@ -135,7 +126,6 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
-import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
@@ -171,8 +161,6 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
-import javafx.scene.shape.Rectangle;
 import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
@@ -311,11 +299,6 @@ public class EditorApp extends Application {
       ".settings", ".project", ".properties", ".md", ".json",
       ".yaml", ".yml", ".toml", ".ini", ".cfg", ".xml", ".csv", ".tsv"
   };
-  private static final boolean STRICT_STARTUP_GRADLE_CHECK =
-      Boolean.getBoolean("jvn.editor.strictStartupGradleCheck");
-  private static final Pattern STARTUP_PROCESS_NOISE = Pattern.compile(
-      "^(> Task |> Configure |BUILD SUCCESSFUL|Deprecated Gradle|\\d+ actionable|To honour the JVM|Daemon will be stopped|\\s*$)");
-  private static final int STARTUP_COMMAND_TAIL_LINES = 14;
   private static final double SIDEBAR_COLLAPSED_EPSILON = 0.01;
   private static final Duration EMPTY_SIDEBAR_AUTO_CLOSE_DELAY = Duration.seconds(5);
   private static final Duration EMPTY_SIDEBAR_CLOSE_DURATION = Duration.millis(520);
@@ -328,20 +311,8 @@ public class EditorApp extends Application {
   private static final String PANEL_WINDOW_SUPPRESS_UNLOAD_KEY = "jvn.panelWindow.suppressUnload";
   private static final String EDITOR_START_PROJECT_PROPERTY = "jvn.editor.openProject";
   private static final String EDITOR_OPEN_FILE_PROPERTY = "jvn.editor.openFile";
-  private static final String MAINTENANCE_LATE_MAY_2026 = "Late May 2026";
-  private static final boolean ALLOW_MAINTENANCE_TOOL_LAUNCHES =
-      Boolean.getBoolean("jvn.editor.allowMaintenanceTools");
-  private static final int MAINTENANCE_CHOOSER_STRIPE_WIDTH = 18;
-  private static final double MAINTENANCE_CHOOSER_STRIPE_SPEED = 48.0;
-  private static final Color MAINTENANCE_CHOOSER_STRIPE_COLOR = Color.rgb(255, 130, 0, 0.28);
-  private static final Color MAINTENANCE_CHOOSER_TINT_COLOR = Color.rgb(26, 14, 0, 0.38);
   private static final boolean DEVELOPER_MODE = Boolean.getBoolean("jvn.editor.developerMode");
   private static final boolean SAFE_MODE = Boolean.getBoolean("jvn.editor.safeMode");
-  // VNS z-order applies to scene entities, while backgrounds are always painted first.
-  // Reserve values below the complete Integer range accepted by VNS `z=` so negative-z
-  // props remain visible above the background in Puppeteer just as they are in preview.
-  private static final double PUPPETEER_PREVIOUS_BACKGROUND_Z = (double) Integer.MIN_VALUE - 0.5;
-  private static final double PUPPETEER_CURRENT_BACKGROUND_Z = (double) Integer.MIN_VALUE - 0.25;
   private static final Pattern DSL_DIAGNOSTIC_PATTERN =
       Pattern.compile("^L(\\d+)\\s+(\\S+?):\\s+(.+?)(?:\\s+Quick fix:\\s+(.+))?$");
   private final EnumMap<EditorSidebarPanel, Stage> panelWindows =
@@ -946,7 +917,8 @@ public class EditorApp extends Application {
     splash.appendLog(startupLogLine("INFO", "Bootstrap",
         clearLogs ? "Retrying preflight checks" : "Launching preflight checks"));
 
-    Task<Void> startupTask = createStartupHealthCheckTask(splash);
+    Task<Void> startupTask = new StartupHealthCheckTask(
+        splash, this::resolveWorkspaceRoot, () -> projectRoot, issues -> startupSetupIssues = issues);
     startupTask.messageProperty().addListener((o, ov, nv) -> {
       if (nv == null || nv.isBlank()) return;
       splash.setStatus(nv);
@@ -983,7 +955,7 @@ public class EditorApp extends Application {
       StartupSplashOverlay.reportToHub("Editor window ready");
       Platform.runLater(() -> maybeShowWhatsNew(primaryStage, AppBuildInfo.resolve(EditorApp.class)));
     }, error -> splash.showFailure(
-        "Could not initialize the editor", safeMessage(error)
+        "Could not initialize the editor", StartupHealthCheckTask.safeMessage(error)
             + "\nQuit and relaunch JVN to retry window initialization.", null, Platform::exit));
   }
 
@@ -994,7 +966,7 @@ public class EditorApp extends Application {
         ? sf
         : new StartupFailure(
             "Startup checks failed",
-            startupFailure == null ? "Unknown startup error" : safeMessage(startupFailure),
+            startupFailure == null ? "Unknown startup error" : StartupHealthCheckTask.safeMessage(startupFailure),
             startupFailure);
     splash.appendLog(startupLogLine("ERROR", "Preflight", failure.summary()));
     if (failure.detail() != null && !failure.detail().isBlank()) {
@@ -1005,424 +977,6 @@ public class EditorApp extends Application {
         failure.detail(),
         () -> launchStartupSequence(primaryStage, splash, true),
         Platform::exit);
-  }
-
-  private Task<Void> createStartupHealthCheckTask(StartupSplashOverlay splash) {
-    return new Task<>() {
-      @Override
-      protected Void call() {
-        final int totalChecks = 12;
-        int step = 0;
-        List<EditorWorkspaceHubView.SetupIssue> setupIssues = new ArrayList<>();
-        updateProgress(0, totalChecks);
-
-        StartupSplashOverlay.reportToHub("Locating the engine workspace");
-        File workspace = resolveWorkspaceRoot();
-        if (workspace == null || !workspace.isDirectory()) {
-          throw new StartupFailure(
-              "Workspace root not found",
-              "Launch the editor from the JVN repository root so Gradle and smoke tests can run.");
-        }
-        logSplash(splash, "OK", "Workspace", workspace.getAbsolutePath());
-        updateMessage("Workspace root resolved");
-        updateProgress(++step, totalChecks);
-
-        Path stateDir = workspace.toPath().resolve(".jvn");
-        StartupSplashOverlay.reportToHub("Checking access to the workspace state directory");
-        ensureWritableStateDir(stateDir);
-        logSplash(splash, "OK", "State", "Writable state path: " + stateDir.toAbsolutePath());
-        updateMessage("State directory writable");
-        updateProgress(++step, totalChecks);
-
-        StartupSplashOverlay.reportToHub("Checking the JDK compiler and runtime version");
-        int requiredJava = readRequiredJavaVersion(workspace.toPath());
-        int runtimeJava = parseJavaMajor(System.getProperty("java.version", "unknown"));
-        if (requiredJava > 0 && runtimeJava > 0 && runtimeJava < requiredJava) {
-          setupIssues.add(new EditorWorkspaceHubView.SetupIssue(
-              "error",
-              "JDK version mismatch",
-              "Running Java " + runtimeJava + " but Gradle toolchain requires Java " + requiredJava + ".",
-              "Launch JVN with JDK " + requiredJava + "+ or set JAVA_HOME to a compatible JDK before opening the editor."));
-          logSplash(splash, "WARN", "Runtime",
-              "Running Java " + runtimeJava + " but Gradle toolchain requires Java " + requiredJava + ".");
-        }
-        if (ToolProvider.getSystemJavaCompiler() == null) {
-          setupIssues.add(new EditorWorkspaceHubView.SetupIssue(
-              "error",
-              "Full JDK not detected",
-              "The editor is running without javac. Java source tools and Gradle checks may fail.",
-              "Install JDK 21 and launch JVN with JAVA_HOME pointing at that JDK."));
-          logSplash(splash, "WARN", "Runtime", "javac is not available in this Java runtime.");
-        }
-        logSplash(splash, "OK", "Runtime",
-            "Java " + System.getProperty("java.version", "unknown")
-                + " at " + System.getProperty("java.home", "<unknown>"));
-        updateMessage("JDK toolchain verified");
-        updateProgress(++step, totalChecks);
-
-        StartupSplashOverlay.reportToHub("Reading the JavaFX runtime version");
-        String fxVersion = System.getProperty("javafx.version", "unknown");
-        logSplash(splash, "OK", "Runtime", "JavaFX " + fxVersion);
-        updateMessage("JavaFX runtime verified");
-        updateProgress(++step, totalChecks);
-
-        StartupSplashOverlay.reportToHub("Finding the Gradle wrapper and its configuration");
-        Path gradlew = workspace.toPath().resolve(isWindowsOs() ? "gradlew.bat" : "gradlew");
-        Path wrapperProps = workspace.toPath().resolve("gradle/wrapper/gradle-wrapper.properties");
-        if (!Files.isRegularFile(gradlew) || !Files.isRegularFile(wrapperProps)) {
-          setupIssues.add(new EditorWorkspaceHubView.SetupIssue(
-              "error",
-              "Gradle wrapper is missing",
-              "The workspace is missing gradlew or gradle/wrapper/gradle-wrapper.properties.",
-              "Restore the Gradle wrapper files before running builds from the editor."));
-          logSplash(splash, "WARN", "Gradle", "Gradle wrapper files are missing.");
-        } else if (!isWindowsOs() && !Files.isExecutable(gradlew)) {
-          setupIssues.add(new EditorWorkspaceHubView.SetupIssue(
-              "warn",
-              "Gradle wrapper is not executable",
-              gradlew.toAbsolutePath() + " exists but is not executable.",
-              "Run: chmod +x gradlew"));
-          logSplash(splash, "WARN", "Gradle", "Wrapper is not executable: " + gradlew.toAbsolutePath());
-        } else {
-          logSplash(splash, "OK", "Gradle", "Wrapper ready (Gradle " + readGradleWrapperVersion(wrapperProps) + ")");
-        }
-        updateMessage("Gradle wrapper located");
-        updateProgress(++step, totalChecks);
-
-        if (STRICT_STARTUP_GRADLE_CHECK) {
-          updateMessage("Checking Gradle environment");
-          StartupSplashOverlay.reportToHub("Running the Gradle wrapper version check");
-          runStartupProcess(
-              workspace,
-              splash,
-              "Gradle",
-              List.of(resolveGradleCommand(workspace), "--version"),
-              "Gradle wrapper check failed",
-              "Fix the Gradle wrapper or local JDK configuration, then retry.");
-        } else {
-          logSplash(splash, "INFO", "Gradle",
-              "Wrapper process check skipped; set -Djvn.editor.strictStartupGradleCheck=true to enable it.");
-          updateMessage("Gradle wrapper process check skipped");
-        }
-        updateProgress(++step, totalChecks);
-
-        StartupSplashOverlay.reportToHub("Checking Git and its user configuration");
-        collectGitSetupIssues(workspace, splash, setupIssues);
-        updateMessage("Git setup checked");
-        updateProgress(++step, totalChecks);
-
-        StartupSplashOverlay.reportToHub("Checking the GitHub CLI connection");
-        collectGitHubSetupIssues(workspace, splash, setupIssues);
-        updateMessage("GitHub setup checked");
-        updateProgress(++step, totalChecks);
-
-        updateMessage("Checking available resources...");
-        logSplash(splash, "INFO", "Tests", "Full repository test suite not run during splash launch.");
-        updateMessage("Checking storage and memory...");
-        updateProgress(++step, totalChecks);
-
-        StartupSplashOverlay.reportToHub("Checking available workspace storage");
-        File diskRoot = workspace;
-        long usableBytes = diskRoot.getUsableSpace();
-        double freeGb = usableBytes / (1024.0 * 1024.0 * 1024.0);
-        boolean diskOk = usableBytes >= 512L * 1024L * 1024L;
-        logSplash(splash, diskOk ? "OK" : "WARN", "Storage",
-            String.format(Locale.ROOT, "Free disk %.2f GB at %s", freeGb, diskRoot.getAbsolutePath()));
-        updateMessage("Storage check complete");
-        updateProgress(++step, totalChecks);
-
-        StartupSplashOverlay.reportToHub("Checking available Java heap");
-        long maxHeapMb = Runtime.getRuntime().maxMemory() / (1024L * 1024L);
-        boolean heapOk = maxHeapMb >= 768L;
-        logSplash(splash, heapOk ? "OK" : "WARN", "Memory", "Max heap " + maxHeapMb + " MB");
-        updateMessage("Memory check complete");
-        updateProgress(++step, totalChecks);
-
-        StartupSplashOverlay.reportToHub("Checking the selected project directory");
-        boolean projectOk = projectRoot == null || projectRoot.isDirectory();
-        logSplash(splash, projectOk ? "OK" : "WARN", "Project",
-            projectRoot == null
-                ? "No project selected yet"
-                : (projectOk ? projectRoot.getAbsolutePath() : "Missing project path: " + projectRoot.getAbsolutePath()));
-        updateMessage("Startup health checks complete");
-        updateProgress(++step, totalChecks);
-
-        logSplash(splash, "INFO", "Bootstrap", "Health checks complete");
-        startupSetupIssues = EditorWorkspaceHubView.SetupIssue.copyOf(setupIssues);
-        return null;
-      }
-    };
-  }
-
-  private static void logSplash(StartupSplashOverlay splash, String level, String category, String detail) {
-    if (splash == null) return;
-    splash.appendLog(startupLogLine(level, category, detail));
-  }
-
-  private void collectGitSetupIssues(File workspace,
-                                     StartupSplashOverlay splash,
-                                     List<EditorWorkspaceHubView.SetupIssue> issues) {
-    QuickCommandResult gitVersion = runQuickCommand(workspace, List.of("git", "--version"), 1_000L);
-    if (!gitVersion.success()) {
-      issues.add(new EditorWorkspaceHubView.SetupIssue(
-          "warn",
-          "Git command not available",
-          "Git was not found from the editor process. Version Control and update workflows may fail.",
-          "Install Git or launch the editor from an environment where git is on PATH."));
-      logSplash(splash, "WARN", "Git", "git --version failed: " + gitVersion.summary());
-      return;
-    }
-    logSplash(splash, "OK", "Git", gitVersion.summary());
-
-    QuickCommandResult name = runQuickCommand(workspace, List.of("git", "config", "--global", "--get", "user.name"), 800L);
-    QuickCommandResult email = runQuickCommand(workspace, List.of("git", "config", "--global", "--get", "user.email"), 800L);
-    boolean missingName = !name.success() || name.output().isBlank();
-    boolean missingEmail = !email.success() || email.output().isBlank();
-    if (missingName || missingEmail) {
-      issues.add(new EditorWorkspaceHubView.SetupIssue(
-          "warn",
-          "Git identity is incomplete",
-          "Commits need a global user.name and user.email. Current name: "
-              + (missingName ? "(missing)" : name.output())
-              + ", email: " + (missingEmail ? "(missing)" : email.output()) + ".",
-          "Run: git config --global user.name \"Your Name\" && git config --global user.email \"you@example.com\""));
-      logSplash(splash, "WARN", "Git", "Global Git identity incomplete.");
-    } else {
-      logSplash(splash, "OK", "Git", "Global identity: " + name.output() + " <" + email.output() + ">");
-    }
-  }
-
-  private void collectGitHubSetupIssues(File workspace,
-                                        StartupSplashOverlay splash,
-                                        List<EditorWorkspaceHubView.SetupIssue> issues) {
-    QuickCommandResult ghVersion = runQuickCommand(workspace, List.of("gh", "--version"), 1_000L);
-    if (!ghVersion.success()) {
-      issues.add(new EditorWorkspaceHubView.SetupIssue(
-          "info",
-          "GitHub CLI is not available",
-          "GitHub auth, PR helpers, and repository publishing need the gh command.",
-          "Install GitHub CLI, then run: gh auth login"));
-      logSplash(splash, "INFO", "GitHub", "gh command not found or not runnable.");
-      return;
-    }
-
-    QuickCommandResult auth = runQuickCommand(workspace, List.of("gh", "auth", "status"), 1_500L);
-    if (!auth.success()) {
-      issues.add(new EditorWorkspaceHubView.SetupIssue(
-          "warn",
-          "GitHub CLI is not authenticated",
-          "gh is installed but no authenticated GitHub session was detected.",
-          "Run: gh auth login"));
-      logSplash(splash, "WARN", "GitHub", "gh auth status failed: " + auth.summary());
-    } else {
-      logSplash(splash, "OK", "GitHub", "gh auth status is ready.");
-    }
-  }
-
-  private QuickCommandResult runQuickCommand(File workspace, List<String> command, long timeoutMs) {
-    if (command == null || command.isEmpty()) {
-      return new QuickCommandResult(-1, "No command");
-    }
-    try {
-      ProcessBuilder pb = new ProcessBuilder(command);
-      if (workspace != null && workspace.isDirectory()) pb.directory(workspace);
-      pb.redirectErrorStream(true);
-      Process process = pb.start();
-      boolean finished = process.waitFor(Math.max(250L, timeoutMs), TimeUnit.MILLISECONDS);
-      if (!finished) {
-        process.destroyForcibly();
-        return new QuickCommandResult(-1, "Timed out");
-      }
-      String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
-      return new QuickCommandResult(process.exitValue(), output);
-    } catch (Exception ex) {
-      return new QuickCommandResult(-1, safeMessage(ex));
-    }
-  }
-
-  private static String safeMessage(Throwable throwable) {
-    if (throwable == null) return "Unknown startup error";
-    String message = throwable.getMessage();
-    if (message == null || message.isBlank()) return throwable.getClass().getSimpleName();
-    return message.trim();
-  }
-
-  private static void ensureWritableStateDir(Path stateDir) {
-    try {
-      Files.createDirectories(stateDir);
-      Path probe = stateDir.resolve(".startup-health-probe");
-      Files.writeString(probe, "ok-" + System.nanoTime());
-      Files.deleteIfExists(probe);
-    } catch (Exception ex) {
-      throw new StartupFailure(
-          "State directory is not writable",
-          "Unable to write under " + stateDir.toAbsolutePath() + ": " + safeMessage(ex),
-          ex);
-    }
-  }
-
-  private int readRequiredJavaVersion(Path root) {
-    String raw = readGradleProperty(root, "javaVersion");
-    if (raw == null || raw.isBlank()) return -1;
-    try {
-      return Integer.parseInt(raw.trim());
-    } catch (Exception ignore) {
-      return -1;
-    }
-  }
-
-  private String readGradleProperty(Path root, String key) {
-    if (root == null || key == null || key.isBlank()) return null;
-    Path propsPath = root.resolve("gradle.properties");
-    if (!Files.isRegularFile(propsPath)) return null;
-    Properties props = new Properties();
-    try (InputStream in = Files.newInputStream(propsPath)) {
-      props.load(in);
-      return props.getProperty(key);
-    } catch (Exception ignore) {
-      return null;
-    }
-  }
-
-  private int parseJavaMajor(String raw) {
-    if (raw == null || raw.isBlank()) return -1;
-    String trimmed = raw.trim();
-    if (trimmed.startsWith("1.")) {
-      trimmed = trimmed.substring(2);
-    }
-    int dot = trimmed.indexOf('.');
-    int dash = trimmed.indexOf('-');
-    int end = trimmed.length();
-    if (dot >= 0) end = Math.min(end, dot);
-    if (dash >= 0) end = Math.min(end, dash);
-    try {
-      return Integer.parseInt(trimmed.substring(0, end));
-    } catch (Exception ex) {
-      return -1;
-    }
-  }
-
-  private static boolean isWindowsOs() {
-    return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
-  }
-
-  private record QuickCommandResult(int exitCode, String output) {
-    boolean success() {
-      return exitCode == 0;
-    }
-
-    public String output() {
-      return output == null ? "" : output.strip();
-    }
-
-    String summary() {
-      String text = output();
-      if (text.isBlank()) return "exit " + exitCode;
-      String firstLine = text.split("\\R", 2)[0].trim();
-      return firstLine.isBlank() ? "exit " + exitCode : firstLine;
-    }
-  }
-
-  private static String resolveGradleCommand(File workspace) {
-    File gradlew = new File(workspace, isWindowsOs() ? "gradlew.bat" : "gradlew");
-    if (gradlew.isFile()) {
-      return gradlew.getAbsolutePath();
-    }
-    return "gradle";
-  }
-
-  private void runStartupProcess(File workspace,
-                                 StartupSplashOverlay splash,
-                                 String category,
-                                 List<String> command,
-                                 String failureSummary,
-                                 String failureDetail) {
-    logSplash(splash, "INFO", category, "Running: " + String.join(" ", command));
-    Deque<String> tail = new ArrayDeque<>();
-    try {
-      ProcessBuilder pb = new ProcessBuilder(command);
-      pb.directory(workspace);
-      pb.redirectErrorStream(true);
-      if (workspace != null) {
-        File gradleUserHome = new File(workspace, ".jvn-gradle-user-home");
-        pb.environment().put("GRADLE_USER_HOME", gradleUserHome.getAbsolutePath());
-      }
-      String runtimeJavaHome = System.getProperty("java.home", "").trim();
-      if (!runtimeJavaHome.isEmpty()) {
-        pb.environment().put("JAVA_HOME", runtimeJavaHome);
-      }
-      Process process = pb.start();
-      try (BufferedReader reader =
-               new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
-        String line;
-        while ((line = reader.readLine()) != null) {
-          String trimmed = line == null ? "" : line.trim();
-          if (trimmed.isBlank()) continue;
-          rememberStartupTail(tail, trimmed);
-          if (STARTUP_PROCESS_NOISE.matcher(trimmed).matches()) continue;
-          logSplash(splash, classifyStartupLine(trimmed), category, trimmed);
-        }
-      }
-      int exitCode = process.waitFor();
-      if (exitCode != 0) {
-        String detail = failureDetail;
-        if (!tail.isEmpty()) {
-          detail = (detail == null ? "" : detail + " ")
-              + "Recent output: " + String.join(" | ", tail);
-        }
-        throw new StartupFailure(failureSummary, detail == null ? "Command failed." : detail.trim());
-      }
-    } catch (StartupFailure ex) {
-      throw ex;
-    } catch (Exception ex) {
-      String detail = (failureDetail == null ? "" : failureDetail + " ")
-          + safeMessage(ex);
-      throw new StartupFailure(failureSummary, detail.trim(), ex);
-    }
-  }
-
-  private static void rememberStartupTail(Deque<String> tail, String line) {
-    if (line == null || line.isBlank()) return;
-    while (tail.size() >= STARTUP_COMMAND_TAIL_LINES) {
-      tail.removeFirst();
-    }
-    tail.addLast(line.trim());
-  }
-
-  private static String classifyStartupLine(String line) {
-    String normalized = line == null ? "" : line.toLowerCase(Locale.ROOT);
-    if (normalized.contains("error") || normalized.contains("failed") || normalized.contains("exception")) {
-      return "ERROR";
-    }
-    if (normalized.contains("warn") || normalized.contains("deprecated")) {
-      return "WARN";
-    }
-    return "INFO";
-  }
-
-  private static final class StartupFailure extends RuntimeException {
-    private final String summary;
-    private final String detail;
-
-    private StartupFailure(String summary, String detail) {
-      super((summary == null ? "Startup failure" : summary) + ": " + (detail == null ? "" : detail));
-      this.summary = summary == null ? "Startup failure" : summary;
-      this.detail = detail == null ? "" : detail;
-    }
-
-    private StartupFailure(String summary, String detail, Throwable cause) {
-      super((summary == null ? "Startup failure" : summary) + ": " + (detail == null ? "" : detail), cause);
-      this.summary = summary == null ? "Startup failure" : summary;
-      this.detail = detail == null ? "" : detail;
-    }
-
-    private String summary() {
-      return summary;
-    }
-
-    private String detail() {
-      return detail;
-    }
   }
 
   private static void installApplicationIcon(Stage stage) {
@@ -1662,12 +1216,12 @@ public class EditorApp extends Application {
     miShowLayoutLauncher.setOnAction(e -> selectLayoutLauncherTab());
     MenuItem miShowStoryboardOverlay = new MenuItem("Storyboard Overlay");
     miShowStoryboardOverlay.setOnAction(e -> selectStoryboardOverlayTab());
-    disableMaintenanceMenuItem(miShowStoryboardOverlay, EditorSidebarPanel.STORYBOARD_OVERLAY);
+    MaintenancePanels.disableMaintenanceMenuItem(miShowStoryboardOverlay, EditorSidebarPanel.STORYBOARD_OVERLAY);
     MenuItem miShowLayeredVisualizer = new MenuItem("Layered Image Visualizer");
     miShowLayeredVisualizer.setOnAction(e -> selectLayeredImageVisualizerTab());
     MenuItem miShowImageAttributes = new MenuItem("Image Attributes Tool");
     miShowImageAttributes.setOnAction(e -> selectImageAttributesToolTab());
-    disableMaintenanceMenuItem(miShowImageAttributes, EditorSidebarPanel.IMAGE_ATTRIBUTES);
+    MaintenancePanels.disableMaintenanceMenuItem(miShowImageAttributes, EditorSidebarPanel.IMAGE_ATTRIBUTES);
     MenuItem miShowImageTint = new MenuItem("Scene Lighting Studio");
     miShowImageTint.setOnAction(e -> selectImageTintToolTab());
     MenuItem miShowPuppeteerLauncher = new MenuItem("Puppeteer Launcher");
@@ -1755,12 +1309,12 @@ public class EditorApp extends Application {
     Menu menuNavigateVisual = new Menu("Visual Tools");
     MenuItem miNavigateStoryboard = new MenuItem("Storyboard Overlay");
     miNavigateStoryboard.setOnAction(e -> selectStoryboardOverlayTab());
-    disableMaintenanceMenuItem(miNavigateStoryboard, EditorSidebarPanel.STORYBOARD_OVERLAY);
+    MaintenancePanels.disableMaintenanceMenuItem(miNavigateStoryboard, EditorSidebarPanel.STORYBOARD_OVERLAY);
     MenuItem miNavigateLayered = new MenuItem("Layered Image Visualizer");
     miNavigateLayered.setOnAction(e -> selectLayeredImageVisualizerTab());
     MenuItem miNavigateImageAttributes = new MenuItem("Image Attributes Tool");
     miNavigateImageAttributes.setOnAction(e -> selectImageAttributesToolTab());
-    disableMaintenanceMenuItem(miNavigateImageAttributes, EditorSidebarPanel.IMAGE_ATTRIBUTES);
+    MaintenancePanels.disableMaintenanceMenuItem(miNavigateImageAttributes, EditorSidebarPanel.IMAGE_ATTRIBUTES);
     MenuItem miNavigateImageTint = new MenuItem("Scene Lighting Studio");
     miNavigateImageTint.setOnAction(e -> selectImageTintToolTab());
     menuNavigateVisual.getItems().addAll(
@@ -1910,7 +1464,7 @@ public class EditorApp extends Application {
 	    miVnsPuppeteerWindow.setOnAction(e -> openActionEditor());
 	    MenuItem miVnsStoryboard = new MenuItem("Storyboard Overlay");
 	    miVnsStoryboard.setOnAction(e -> selectStoryboardOverlayTab());
-	    disableMaintenanceMenuItem(miVnsStoryboard, EditorSidebarPanel.STORYBOARD_OVERLAY);
+	    MaintenancePanels.disableMaintenanceMenuItem(miVnsStoryboard, EditorSidebarPanel.STORYBOARD_OVERLAY);
 	    Menu menuVnsPreview = new Menu("Preview & Launch");
 	    menuVnsPreview.getItems().addAll(miVnsApplyPreview, miVnsLaunchHere, miVnsLaunchStart, new SeparatorMenuItem(), miVnsApplyAndLaunchHere, miVnsApplyAndLaunchStart);
 	    Menu menuVnsAnalysis = new Menu("Analysis");
@@ -1929,7 +1483,7 @@ public class EditorApp extends Application {
 	    miAssetsLayered.setOnAction(e -> selectLayeredImageVisualizerTab());
 	    MenuItem miAssetsAttributes = new MenuItem("Image Attributes Tool");
 	    miAssetsAttributes.setOnAction(e -> selectImageAttributesToolTab());
-	    disableMaintenanceMenuItem(miAssetsAttributes, EditorSidebarPanel.IMAGE_ATTRIBUTES);
+	    MaintenancePanels.disableMaintenanceMenuItem(miAssetsAttributes, EditorSidebarPanel.IMAGE_ATTRIBUTES);
 	    MenuItem miAssetsTint = new MenuItem("Scene Lighting Studio");
 	    miAssetsTint.setOnAction(e -> openSceneLightingStudio());
 	    MenuItem miAssetsRevealRoot = new MenuItem("Reveal Project Root in JVN Path Explorer");
@@ -2047,12 +1601,12 @@ public class EditorApp extends Application {
     miLayoutLauncher.setOnAction(e -> selectLayoutLauncherTab());
     MenuItem miStoryboardOverlay = new MenuItem("Storyboard Overlay");
     miStoryboardOverlay.setOnAction(e -> selectStoryboardOverlayTab());
-    disableMaintenanceMenuItem(miStoryboardOverlay, EditorSidebarPanel.STORYBOARD_OVERLAY);
+    MaintenancePanels.disableMaintenanceMenuItem(miStoryboardOverlay, EditorSidebarPanel.STORYBOARD_OVERLAY);
     MenuItem miLayeredVisualizer = new MenuItem("Layered Image Visualizer");
     miLayeredVisualizer.setOnAction(e -> selectLayeredImageVisualizerTab());
     MenuItem miImageAttributes = new MenuItem("Image Attributes Tool");
     miImageAttributes.setOnAction(e -> selectImageAttributesToolTab());
-    disableMaintenanceMenuItem(miImageAttributes, EditorSidebarPanel.IMAGE_ATTRIBUTES);
+    MaintenancePanels.disableMaintenanceMenuItem(miImageAttributes, EditorSidebarPanel.IMAGE_ATTRIBUTES);
     MenuItem miImageTint = new MenuItem("Scene Lighting Studio");
     miImageTint.setOnAction(e -> openSceneLightingStudio());
 
@@ -2166,16 +1720,16 @@ public class EditorApp extends Application {
       refreshStoryboardOverlayContext(getActiveFileTab());
       launchPanelAsWindow("Storyboard Overlay", view, 520, 780, EditorSidebarPanel.STORYBOARD_OVERLAY);
     });
-    disableMaintenanceMenuItem(miWindowStoryboard, EditorSidebarPanel.STORYBOARD_OVERLAY);
+    MaintenancePanels.disableMaintenanceMenuItem(miWindowStoryboard, EditorSidebarPanel.STORYBOARD_OVERLAY);
     MenuItem miWindowLayered = new MenuItem("Layered Image Visualizer");
     miWindowLayered.setOnAction(e -> selectLayeredImageVisualizerTab());
     MenuItem miWindowImageAttributes = new MenuItem("Image Attributes Tool");
     miWindowImageAttributes.setOnAction(e -> {
       ImageAttributesToolView view = ensureImageAttributesToolView();
       if (view != null) view.refreshCatalog();
-      launchPanelAsWindow("Image Attributes Tool", wrapMaintenance(view), 800, 650, EditorSidebarPanel.IMAGE_ATTRIBUTES);
+      launchPanelAsWindow("Image Attributes Tool", MaintenancePanels.wrapMaintenance(view), 800, 650, EditorSidebarPanel.IMAGE_ATTRIBUTES);
     });
-    disableMaintenanceMenuItem(miWindowImageAttributes, EditorSidebarPanel.IMAGE_ATTRIBUTES);
+    MaintenancePanels.disableMaintenanceMenuItem(miWindowImageAttributes, EditorSidebarPanel.IMAGE_ATTRIBUTES);
     MenuItem miWindowImageTint = new MenuItem("Scene Lighting Studio");
     miWindowImageTint.setOnAction(e -> openSceneLightingStudio());
     MenuItem miWindowPuppeteer = new MenuItem("Puppeteer Launcher");
@@ -3534,179 +3088,6 @@ public class EditorApp extends Application {
   private static double bytesToMb(long bytes) {
     if (bytes <= 0) return 0.0;
     return bytes / (1024.0 * 1024.0);
-  }
-
-  private record PerfEnvironment(
-      String javaText,
-      String gradleText,
-      String javaChip,
-      String jdkChip,
-      String gradleChip,
-      String projectShapeChip) {
-    private static final int COUNT_LIMIT = 999;
-
-    static PerfEnvironment capture(File projectRoot, File workspaceRoot) {
-      File buildRoot = firstExistingDirectory(projectRoot, workspaceRoot);
-      String toolchain = gradleProperty(buildRoot, "javaVersion");
-      String runtime = cleanProperty("java.runtime.version", cleanProperty("java.version", "?"));
-      String compiler = ToolProvider.getSystemJavaCompiler() == null ? "JRE" : "JDK";
-      String java = javaRuntimeSummary(buildRoot, runtime, toolchain, compiler);
-      GradleSummary gradleSummary = gradleSummary(buildRoot, projectRoot);
-      String javaMajor = javaFeatureVersion(runtime);
-      String target = toolchain == null || toolchain.isBlank() ? "" : " -> " + toolchain;
-      return new PerfEnvironment(
-          java,
-          gradleSummary.text(),
-          "Java " + javaMajor + target,
-          compiler,
-          "Gradle " + gradleSummary.wrapper(),
-          gradleSummary.shape().chipText());
-    }
-
-    private static String javaRuntimeSummary(File root, String runtime, String toolchain, String compiler) {
-      String vendor = cleanProperty("java.vendor", "unknown vendor");
-      String vm = cleanProperty("java.vm.name", "VM");
-      String home = cleanProperty("java.home", "");
-      String target = toolchain == null || toolchain.isBlank() ? "" : " target " + toolchain;
-      return "Java " + runtime + target + " | " + compiler + " | " + vendor + " " + vm
-          + (home.isBlank() ? "" : " | " + compactHome(home));
-    }
-
-    private static GradleSummary gradleSummary(File root, File projectRoot) {
-      String wrapper = gradleWrapperVersion(root);
-      String jvmArgs = gradleProperty(root, "org.gradle.jvmargs");
-      String cache = booleanGradleProperty(root, "org.gradle.caching") ? "cache on" : "cache off";
-      String parallel = booleanGradleProperty(root, "org.gradle.parallel") ? "parallel on" : "parallel off";
-      String autoJdk = booleanGradleProperty(root, "org.gradle.java.installations.auto-download")
-          ? "JDK auto-download on"
-          : "JDK auto-download off";
-      ProjectShape shape = ProjectShape.capture(projectRoot == null ? root : projectRoot);
-      String wrapperText = wrapper == null ? "?" : wrapper;
-      String text = "Gradle " + wrapperText
-          + " | " + cache
-          + " | " + parallel
-          + " | " + autoJdk
-          + " | " + shape.text()
-          + (jvmArgs == null || jvmArgs.isBlank() ? "" : " | JVM args " + summarizeJvmArgs(jvmArgs));
-      return new GradleSummary(wrapperText, shape, text);
-    }
-
-    private static String javaFeatureVersion(String version) {
-      if (version == null || version.isBlank()) return "?";
-      String clean = version.trim();
-      if (clean.startsWith("1.")) {
-        int next = clean.indexOf('.', 2);
-        return next > 0 ? clean.substring(2, next) : clean.substring(2);
-      }
-      int dot = clean.indexOf('.');
-      int dash = clean.indexOf('-');
-      int plus = clean.indexOf('+');
-      int end = clean.length();
-      if (dot > 0) end = Math.min(end, dot);
-      if (dash > 0) end = Math.min(end, dash);
-      if (plus > 0) end = Math.min(end, plus);
-      return clean.substring(0, end);
-    }
-
-    private static File firstExistingDirectory(File first, File second) {
-      if (first != null && first.isDirectory()) return first.getAbsoluteFile();
-      if (second != null && second.isDirectory()) return second.getAbsoluteFile();
-      return null;
-    }
-
-    private static String cleanProperty(String key, String fallback) {
-      String value = System.getProperty(key, "").trim();
-      return value.isBlank() ? fallback : value;
-    }
-
-    private static String compactHome(String path) {
-      String home = System.getProperty("user.home", "").trim();
-      if (!home.isBlank() && path.startsWith(home)) return "~" + path.substring(home.length());
-      return path;
-    }
-
-    private static String gradleProperty(File root, String key) {
-      if (root == null || key == null || key.isBlank()) return null;
-      Path path = root.toPath().resolve("gradle.properties");
-      if (!Files.isRegularFile(path)) return null;
-      try (InputStream in = Files.newInputStream(path)) {
-        Properties props = new Properties();
-        props.load(in);
-        String value = props.getProperty(key);
-        return value == null ? null : value.trim();
-      } catch (Exception ignored) {
-        return null;
-      }
-    }
-
-    private static boolean booleanGradleProperty(File root, String key) {
-      return Boolean.parseBoolean(String.valueOf(gradleProperty(root, key)));
-    }
-
-    private static String gradleWrapperVersion(File root) {
-      if (root == null) return null;
-      Path path = root.toPath().resolve("gradle").resolve("wrapper").resolve("gradle-wrapper.properties");
-      if (!Files.isRegularFile(path)) return null;
-      try {
-        for (String line : Files.readAllLines(path, StandardCharsets.UTF_8)) {
-          int marker = line.indexOf("gradle-");
-          if (marker < 0) continue;
-          int start = marker + "gradle-".length();
-          int end = line.indexOf('-', start);
-          if (end > start) return line.substring(start, end);
-        }
-      } catch (Exception ignored) {
-        return null;
-      }
-      return null;
-    }
-
-    private static String summarizeJvmArgs(String value) {
-      String normalized = value.replaceAll("\\s+", " ").trim();
-      if (normalized.length() <= 42) return normalized;
-      return normalized.substring(0, 39) + "...";
-    }
-
-    private record GradleSummary(String wrapper, ProjectShape shape, String text) {
-    }
-
-    private record ProjectShape(int modules, int javaFiles, int gradleFiles) {
-      static ProjectShape capture(File root) {
-        if (root == null || !root.isDirectory()) return new ProjectShape(0, 0, 0);
-        int modules = 0;
-        int javaFiles = 0;
-        int gradleFiles = 0;
-        try (var stream = Files.walk(root.toPath(), 5)) {
-          var iterator = stream.iterator();
-          while (iterator.hasNext()) {
-            Path path = iterator.next();
-            Path fileName = path.getFileName();
-            if (fileName == null) continue;
-            String name = fileName.toString();
-            if ("build.gradle.kts".equals(name) || "build.gradle".equals(name)) {
-              gradleFiles = Math.min(COUNT_LIMIT, gradleFiles + 1);
-              modules = Math.min(COUNT_LIMIT, modules + 1);
-            } else if (name.endsWith(".java")) {
-              javaFiles = Math.min(COUNT_LIMIT, javaFiles + 1);
-            }
-            if (modules >= COUNT_LIMIT && javaFiles >= COUNT_LIMIT && gradleFiles >= COUNT_LIMIT) break;
-          }
-        } catch (Exception ignored) {
-          return new ProjectShape(modules, javaFiles, gradleFiles);
-        }
-        return new ProjectShape(modules, javaFiles, gradleFiles);
-      }
-
-      String text() {
-        if (modules == 0 && javaFiles == 0 && gradleFiles == 0) return "project shape ?";
-        return modules + " modules, " + javaFiles + " Java files, " + gradleFiles + " Gradle files";
-      }
-
-      String chipText() {
-        if (modules == 0 && javaFiles == 0 && gradleFiles == 0) return "Project ?";
-        return modules + " modules";
-      }
-    }
   }
 
   private Region icon(String... styleClasses) {
@@ -5776,113 +5157,15 @@ public class EditorApp extends Application {
     return attachSidebarPanelTab(tabLayoutLauncher, EditorSidebarPanel.LAYOUT_LAUNCHER, targetPane);
   }
 
-  private MaintenanceOverlay wrapMaintenance(Node content) {
-    return MaintenanceOverlay.wrap(content == null ? new StackPane() : content, MAINTENANCE_LATE_MAY_2026);
-  }
-
-  private boolean isUnderMaintenancePanel(EditorSidebarPanel panel) {
-    return panel == EditorSidebarPanel.IMAGE_ATTRIBUTES;
-  }
-
-  private boolean isMaintenanceLaunchBlocked(EditorSidebarPanel panel) {
-    return isUnderMaintenancePanel(panel) && !ALLOW_MAINTENANCE_TOOL_LAUNCHES;
-  }
-
   private boolean blockMaintenancePanelLaunch(EditorSidebarPanel panel, String panelName) {
-    if (!isMaintenanceLaunchBlocked(panel)) return false;
+    if (!MaintenancePanels.isMaintenanceLaunchBlocked(panel)) return false;
     String name = panelName == null || panelName.isBlank()
         ? panel != null ? panel.displayName() : "This tool"
         : panelName;
     if (status != null) {
-      status.setText(name + " is under maintenance until " + MAINTENANCE_LATE_MAY_2026 + ".");
+      status.setText(name + " is under maintenance until " + MaintenancePanels.MAINTENANCE_LATE_MAY_2026 + ".");
     }
     return true;
-  }
-
-  private String maintenanceText(EditorSidebarPanel panel, String panelName) {
-    String name = panelName == null || panelName.isBlank()
-        ? panel != null ? panel.displayName() : "This tool"
-        : panelName;
-    String action = ALLOW_MAINTENANCE_TOOL_LAUNCHES
-        ? "Launch override is enabled, but incomplete behavior is expected."
-        : "Launch is disabled by default.";
-    return name + " is under maintenance until " + MAINTENANCE_LATE_MAY_2026 + ". " + action;
-  }
-
-  private void disableMaintenanceMenuItem(MenuItem item, EditorSidebarPanel panel) {
-    if (item == null || !isMaintenanceLaunchBlocked(panel)) return;
-    item.setDisable(true);
-    if (!item.getText().contains("Maintenance")) {
-      item.setText(item.getText() + " (Maintenance)");
-    }
-  }
-
-  private Canvas maintenanceChooserStripeCanvas(StackPane shell) {
-    Canvas canvas = new Canvas();
-    double period = MAINTENANCE_CHOOSER_STRIPE_WIDTH * 2.0;
-    canvas.setMouseTransparent(true);
-    canvas.setManaged(false);
-    canvas.widthProperty().bind(shell.widthProperty().add(period * 2.0));
-    canvas.heightProperty().bind(shell.heightProperty());
-    canvas.setTranslateX(-period);
-
-    Rectangle clip = new Rectangle();
-    clip.widthProperty().bind(shell.widthProperty());
-    clip.heightProperty().bind(shell.heightProperty());
-    shell.setClip(clip);
-
-    Runnable redraw = () -> drawMaintenanceChooserStripes(canvas);
-    canvas.widthProperty().addListener(o -> redraw.run());
-    canvas.heightProperty().addListener(o -> redraw.run());
-
-    Timeline stripeAnimation = new Timeline(
-        new KeyFrame(Duration.ZERO,
-            new KeyValue(canvas.translateXProperty(), -period, Interpolator.LINEAR)),
-        new KeyFrame(Duration.seconds(period / MAINTENANCE_CHOOSER_STRIPE_SPEED),
-            new KeyValue(canvas.translateXProperty(), 0.0, Interpolator.LINEAR))
-    );
-    stripeAnimation.setCycleCount(Timeline.INDEFINITE);
-    canvas.getProperties().put("maintenanceStripeAnimation", stripeAnimation);
-    canvas.sceneProperty().addListener((obs, oldScene, newScene) -> {
-      if (newScene == null) {
-        stripeAnimation.stop();
-        canvas.setTranslateX(-period);
-      } else {
-        redraw.run();
-        stripeAnimation.playFromStart();
-      }
-    });
-    if (canvas.getScene() != null) {
-      redraw.run();
-      stripeAnimation.playFromStart();
-    }
-    return canvas;
-  }
-
-  private void drawMaintenanceChooserStripes(Canvas canvas) {
-    if (canvas == null) return;
-    double w = canvas.getWidth();
-    double h = canvas.getHeight();
-    if (w <= 0 || h <= 0) return;
-
-    GraphicsContext gc = canvas.getGraphicsContext2D();
-    gc.clearRect(0, 0, w, h);
-    gc.setFill(MAINTENANCE_CHOOSER_TINT_COLOR);
-    gc.fillRect(0, 0, w, h);
-
-    double period = MAINTENANCE_CHOOSER_STRIPE_WIDTH * 2.0;
-    gc.setFill(MAINTENANCE_CHOOSER_STRIPE_COLOR);
-    for (double x = -h - period; x < w + period; x += period) {
-      gc.fillPolygon(
-          new double[]{x, x + MAINTENANCE_CHOOSER_STRIPE_WIDTH,
-              x + MAINTENANCE_CHOOSER_STRIPE_WIDTH + h, x + h},
-          new double[]{0, 0, h, h},
-          4);
-    }
-  }
-
-  private boolean isMaintenanceWrapped(Tab tab) {
-    return tab != null && tab.getContent() instanceof MaintenanceOverlay;
   }
 
   private Tab ensureStoryboardOverlayTab(TabPane targetPane) {
@@ -5928,7 +5211,7 @@ public class EditorApp extends Application {
     ImageAttributesToolView attributes = ensureImageAttributesToolView();
     if (targetPane == null || attributes == null) return null;
     if (tabImageAttributesTool == null) {
-      tabImageAttributesTool = new Tab(EditorSidebarPanel.IMAGE_ATTRIBUTES.displayName(), wrapMaintenance(attributes));
+      tabImageAttributesTool = new Tab(EditorSidebarPanel.IMAGE_ATTRIBUTES.displayName(), MaintenancePanels.wrapMaintenance(attributes));
       tabImageAttributesTool.setClosable(true);
       tabImageAttributesTool.setOnClosed(e -> {
         if (layeredVisualizerFullscreen && fullscreenImageToolView == attributes) {
@@ -5937,8 +5220,8 @@ public class EditorApp extends Application {
         tabImageAttributesTool = null;
         releaseSidebarPanelIfUnused(EditorSidebarPanel.IMAGE_ATTRIBUTES);
       });
-    } else if (!isMaintenanceWrapped(tabImageAttributesTool)) {
-      tabImageAttributesTool.setContent(wrapMaintenance(attributes));
+    } else if (!MaintenancePanels.isMaintenanceWrapped(tabImageAttributesTool)) {
+      tabImageAttributesTool.setContent(MaintenancePanels.wrapMaintenance(attributes));
     }
     return attachSidebarPanelTab(tabImageAttributesTool, EditorSidebarPanel.IMAGE_ATTRIBUTES, targetPane);
   }
@@ -5986,9 +5269,9 @@ public class EditorApp extends Application {
       Runnable embedAction, Runnable windowAction, Runnable removeAction) {
     if (actions == null || panelName == null) return;
     if (panel != null && !editorPreferences.isVisibleInChooser(panel)) return;
-    boolean underMaintenance = isUnderMaintenancePanel(panel);
-    boolean launchBlocked = isMaintenanceLaunchBlocked(panel);
-    Tooltip maintenanceTooltip = new Tooltip(maintenanceText(panel, panelName));
+    boolean underMaintenance = MaintenancePanels.isUnderMaintenancePanel(panel);
+    boolean launchBlocked = MaintenancePanels.isMaintenanceLaunchBlocked(panel);
+    Tooltip maintenanceTooltip = new Tooltip(MaintenancePanels.maintenanceText(panel, panelName));
 
     String resolvedIconClass = panel != null ? panel.iconStyleClass() : iconClass;
     Node panelIcon = panel != null
@@ -6185,7 +5468,7 @@ public class EditorApp extends Application {
       shell.setMaxWidth(Double.MAX_VALUE);
       shell.getStyleClass().add("panel-chooser-maintenance-shell");
 
-      Canvas stripes = maintenanceChooserStripeCanvas(shell);
+      Canvas stripes = MaintenancePanels.maintenanceChooserStripeCanvas(shell);
       shell.getChildren().add(stripes);
       Tooltip.install(shell, maintenanceTooltip);
       chooserNode = shell;
@@ -6822,7 +6105,7 @@ public class EditorApp extends Application {
     }, () -> {
       ImageAttributesToolView view = ensureImageAttributesToolView();
       if (view != null) view.refreshCatalog();
-      launchPanelAsWindow("Image Attributes Tool", wrapMaintenance(view), 800, 650, EditorSidebarPanel.IMAGE_ATTRIBUTES);
+      launchPanelAsWindow("Image Attributes Tool", MaintenancePanels.wrapMaintenance(view), 800, 650, EditorSidebarPanel.IMAGE_ATTRIBUTES);
     }, () -> {
       rememberPanelPlacement(EditorSidebarPanel.IMAGE_ATTRIBUTES, EditorPanelPlacement.HIDDEN);
       applyDefaultSidebarPreferences();
@@ -7154,15 +6437,15 @@ public class EditorApp extends Application {
     String preferredTimelineName = selectedTimelineName;
     AnimationProject imported;
     if (selectedTimelineName != null && !selectedTimelineName.isBlank()) {
-      imported = importNamedTimeline(selectedTimelineName, true);
+      imported = puppeteerTimelineImports().importNamedTimeline(selectedTimelineName, true);
     } else if (newFromSnapshot) {
       imported = null;
       preferredTimelineName = null;
     } else {
       preferredTimelineName = snapshot != null ? snapshot.preferredTimelineName() : null;
-      imported = importTimelineFromSnapshot(snapshot);
+      imported = puppeteerTimelineImports().importTimelineFromSnapshot(snapshot);
     }
-    if (imported != null && shouldApplySnapshotTimelineAtCursor(selectedTimelineName, snapshot)) {
+    if (imported != null && PuppeteerTimelineImports.shouldApplySnapshotTimelineAtCursor(selectedTimelineName, snapshot)) {
       imported.setPlayheadMs(imported.getTotalDurationMs());
     }
     PuppeteerWindow puppeteer = imported != null
@@ -7174,7 +6457,7 @@ public class EditorApp extends Application {
       if (currentFt == null) return;
       int caretLine = currentFt.getVnsCaretLine();
       PuppeteerLauncherPanel.SceneSnapshot newSnapshot = PuppeteerLauncherPanel.resolveProjectSnapshot(currentFt.getCurrentTextSnapshot(), caretLine, currentFt.getFile(), projectRoot);
-      JesScene2D newScene = buildSceneFromSnapshot(newSnapshot);
+      JesScene2D newScene = puppeteerScenes().buildSceneFromSnapshot(newSnapshot);
       puppeteer.syncWithSnapshot(newSnapshot, newScene);
     });
     if (projectRoot != null) puppeteer.setProjectRoot(projectRoot);
@@ -7217,29 +6500,29 @@ public class EditorApp extends Application {
       }
     }
 
-    boolean treatImportedTimelineAsVnOffsets = shouldTreatImportedTimelineAsVnOffsets(
+    boolean treatImportedTimelineAsVnOffsets = PuppeteerTimelineImports.shouldTreatImportedTimelineAsVnOffsets(
         selectedTimelineName,
         snapshot,
         imported,
         launchMode);
     Map<String, Map<PropertyType, Double>> runtimeExportBaselines = Map.of();
     Map<String, Map<PropertyType, Double>> importVnOffsetBaselines = Map.of();
-    boolean loadTimelineFromSnapshot = shouldPrimeLoadedTimelineScene(
+    boolean loadTimelineFromSnapshot = PuppeteerTimelineImports.shouldPrimeLoadedTimelineScene(
         selectedTimelineName,
         snapshot,
         imported,
         launchMode);
     JesScene2D launchScene;
     if (loadTimelineFromSnapshot) {
-      launchScene = resolvePuppeteerBaseLaunchScene(ft, imported, snapshot);
+      launchScene = puppeteerScenes().resolvePuppeteerBaseLaunchScene(imported, snapshot);
       if (launchScene != null) {
-        importVnOffsetBaselines = captureRuntimeExportBaselines(launchScene);
-        applySnapshotTimelineHistoryBeforeLoadedTimeline(
+        importVnOffsetBaselines = PuppeteerTimelineBaselines.captureRuntimeExportBaselines(launchScene);
+        puppeteerReplay().applySnapshotTimelineHistoryBeforeLoadedTimeline(
             launchScene,
             snapshot,
             importVnOffsetBaselines);
         runtimeExportBaselines = importVnOffsetBaselines;
-        attachImportedTimelineToLaunchScene(
+        puppeteerScenes().attachImportedTimelineToLaunchScene(
             launchScene,
             imported,
             snapshot,
@@ -7247,15 +6530,14 @@ public class EditorApp extends Application {
             importVnOffsetBaselines);
       }
     } else {
-      launchScene = resolvePuppeteerLaunchScene(
-          ft,
+      launchScene = puppeteerScenes().resolvePuppeteerLaunchScene(
           imported,
           snapshot,
           treatImportedTimelineAsVnOffsets);
     }
     if (newFromSnapshot && launchScene != null && snapshot != null) {
-      runtimeExportBaselines = captureRuntimeExportBaselines(launchScene);
-      applySnapshotTimelineEndStateToScene(
+      runtimeExportBaselines = PuppeteerTimelineBaselines.captureRuntimeExportBaselines(launchScene);
+      puppeteerReplay().applySnapshotTimelineEndStateToScene(
           launchScene,
           snapshot,
           selectedTimelineName,
@@ -7287,1250 +6569,26 @@ public class EditorApp extends Application {
     }
   }
 
-  private boolean shouldApplySnapshotTimelineAtCursor(
-      String selectedTimelineName,
-      PuppeteerLauncherPanel.SceneSnapshot snapshot
-  ) {
-    if (selectedTimelineName != null && !selectedTimelineName.isBlank()) return false;
-    if (snapshot == null) return false;
-    if (snapshot.hasInlineTimeline()) return true;
-    return snapshot.referencedTimelineName != null && !snapshot.referencedTimelineName.isBlank();
-  }
-
-  private boolean shouldPrimeLoadedTimelineScene(
-      String selectedTimelineName,
-      PuppeteerLauncherPanel.SceneSnapshot snapshot,
-      AnimationProject imported,
-      PuppeteerLauncherPanel.LaunchTimelineMode launchMode
-  ) {
-    if (imported == null || snapshot == null || !snapshot.hasTimelineContext()) return false;
-    if (selectedTimelineName != null && !selectedTimelineName.isBlank()) return false;
-    return launchMode == PuppeteerLauncherPanel.LaunchTimelineMode.LOAD_TIMELINE;
-  }
-
-  private JesScene2D resolvePuppeteerLaunchScene(
-      FileEditorTab fileTab,
-      AnimationProject imported,
-      PuppeteerLauncherPanel.SceneSnapshot snapshot
-  ) {
-    return resolvePuppeteerLaunchScene(fileTab, imported, snapshot, false);
-  }
-
-  private JesScene2D resolvePuppeteerLaunchScene(
-      FileEditorTab fileTab,
-      AnimationProject imported,
-      PuppeteerLauncherPanel.SceneSnapshot snapshot,
-      boolean importedTimelineUsesVnOffsets
-  ) {
-    JesScene2D scene = resolvePuppeteerBaseLaunchScene(fileTab, imported, snapshot);
-    attachImportedTimelineToLaunchScene(scene, imported, snapshot, importedTimelineUsesVnOffsets, null);
-    return scene;
-  }
-
-  private JesScene2D resolvePuppeteerBaseLaunchScene(
-      FileEditorTab fileTab,
-      AnimationProject imported,
-      PuppeteerLauncherPanel.SceneSnapshot snapshot
-  ) {
-    boolean snapshotHasScene = snapshot != null && (snapshot.backgroundId != null || !snapshot.characters.isEmpty());
-    JesScene2D scene;
-    if (snapshotHasScene) {
-      scene = buildSceneFromSnapshot(snapshot);
-    } else {
-      scene = new JesScene2D();
-    }
-    return scene;
-  }
-
-  private void attachImportedTimelineToLaunchScene(
-      JesScene2D scene,
-      AnimationProject imported,
-      PuppeteerLauncherPanel.SceneSnapshot snapshot,
-      boolean importedTimelineUsesVnOffsets,
-      Map<String, Map<PropertyType, Double>> vnOffsetBaselines
-  ) {
-    if (scene != null && imported != null) {
-      ensureSceneEntitiesForProject(scene, imported, snapshot);
-      rebaseImportedPuppeteerProject(scene, imported, importedTimelineUsesVnOffsets, vnOffsetBaselines);
-    }
-  }
-
-  private boolean shouldTreatImportedTimelineAsVnOffsets(
-      String selectedTimelineName,
-      PuppeteerLauncherPanel.SceneSnapshot snapshot,
-      AnimationProject imported,
-      PuppeteerLauncherPanel.LaunchTimelineMode launchMode
-  ) {
-    if (imported == null || snapshot == null) return false;
-    if (selectedTimelineName != null && !selectedTimelineName.isBlank()) return false;
-    if (launchMode == PuppeteerLauncherPanel.LaunchTimelineMode.NEW_FROM_SNAPSHOT) return false;
-    if (!imported.getSceneEntitySnapshotsView().isEmpty()) return false;
-    return snapshot.hasTimelineContext();
-  }
-
-  private void ensureSceneEntitiesForProject(
-      JesScene2D scene,
-      AnimationProject imported,
-      PuppeteerLauncherPanel.SceneSnapshot snapshot
-  ) {
-    if (scene == null || imported == null) return;
-    List<EntityTrack> missingTracks = new ArrayList<>();
-    for (EntityTrack track : imported.getTracks()) {
-      if (track == null) continue;
-      String entityName = track.getEntityName();
-      if (entityName == null || entityName.isBlank()) continue;
-      if (scene.find(entityName) != null) continue;
-      if (isCameraTrack(track)) continue;
-      missingTracks.add(track);
-    }
-
-    for (int i = 0; i < missingTracks.size(); i++) {
-      addMissingSceneEntity(scene, imported, missingTracks.get(i), snapshot, i, missingTracks.size());
-    }
-  }
-
-  private void rebaseImportedPuppeteerProject(
-      JesScene2D scene,
-      AnimationProject imported,
-      boolean importedTimelineUsesVnOffsets,
-      Map<String, Map<PropertyType, Double>> vnOffsetBaselines
-  ) {
-    if (scene == null || imported == null) return;
-    Map<String, Map<PropertyType, Double>> baseline = captureTimelineEntityBaseline(scene, imported);
-    if (baseline.isEmpty()) return;
-    if (importedTimelineUsesVnOffsets) {
-      translateVnOffsetPositionKeysToSceneCoordinates(
-          imported,
-          timelineEntityBaselines(imported, vnOffsetBaselines, baseline));
-    }
-    imported.setInitialSnapshot(baseline);
-    if (!importedTimelineUsesVnOffsets) {
-      imported.rebaseAutogeneratedStartKeyframes(baseline);
-    }
-  }
-
-  private Map<String, Map<PropertyType, Double>> timelineEntityBaselines(
-      AnimationProject imported,
-      Map<String, Map<PropertyType, Double>> preferredBaselines,
-      Map<String, Map<PropertyType, Double>> fallbackBaselines
-  ) {
-    if (imported == null) return fallbackBaselines == null ? Map.of() : fallbackBaselines;
-    Map<String, Map<PropertyType, Double>> resolved = new LinkedHashMap<>();
-    for (EntityTrack track : imported.getTracks()) {
-      if (track == null || isCameraTrack(track)) continue;
-      String entityName = track.getEntityName();
-      if (entityName == null || entityName.isBlank()) continue;
-      Map<PropertyType, Double> preferred = preferredBaselines == null ? null : preferredBaselines.get(entityName);
-      Map<PropertyType, Double> fallback = fallbackBaselines == null ? null : fallbackBaselines.get(entityName);
-      Map<PropertyType, Double> chosen = preferred != null ? preferred : fallback;
-      if (chosen != null && !chosen.isEmpty()) {
-        resolved.put(entityName, chosen);
-      }
-    }
-    return resolved;
-  }
-
-  private Map<String, Map<PropertyType, Double>> captureTimelineEntityBaseline(
-      JesScene2D scene,
-      AnimationProject imported
-  ) {
-    Map<String, Map<PropertyType, Double>> baseline = new LinkedHashMap<>();
-    if (scene == null || imported == null) return baseline;
-    for (EntityTrack track : imported.getTracks()) {
-      if (track == null || isCameraTrack(track)) continue;
-      String entityName = track.getEntityName();
-      if (entityName == null || entityName.isBlank()) continue;
-      Entity2D entity = scene.find(entityName);
-      if (entity == null) continue;
-      baseline.put(entityName, captureEntityProperties(entity));
-    }
-    return baseline;
-  }
-
-  private Map<String, Map<PropertyType, Double>> captureRuntimeExportBaselines(JesScene2D scene) {
-    Map<String, Map<PropertyType, Double>> baseline = new LinkedHashMap<>();
-    if (scene == null) return baseline;
-    for (String entityName : scene.names()) {
-      if (entityName == null || entityName.isBlank()) continue;
-      Entity2D entity = scene.find(entityName);
-      if (entity == null) continue;
-      baseline.put(entityName, captureEntityProperties(entity));
-    }
-    return baseline;
-  }
-
-  private Map<PropertyType, Double> captureEntityProperties(Entity2D entity) {
-    Map<PropertyType, Double> props = new EnumMap<>(PropertyType.class);
-    if (entity == null) return props;
-    props.put(PropertyType.X, entity.getX());
-    props.put(PropertyType.Y, entity.getY());
-    props.put(PropertyType.Z, entity.getZ());
-    props.put(PropertyType.PIVOT_X, entity.getOriginX());
-    props.put(PropertyType.PIVOT_Y, entity.getOriginY());
-    props.put(PropertyType.ROTATION, entity.getRotationDeg());
-    props.put(PropertyType.SCALE_X, entity.getScaleX());
-    props.put(PropertyType.SCALE_Y, entity.getScaleY());
-    props.put(PropertyType.MIRROR_X, PropertyType.MIRROR_X.getDefaultValue());
-    props.put(PropertyType.ALPHA, entityAlpha(entity));
-    props.put(PropertyType.VISIBILITY, entity.isVisible() ? 1.0 : 0.0);
-    props.put(PropertyType.MATRIX_MXX, entity.getMatrixMxx());
-    props.put(PropertyType.MATRIX_MXY, entity.getMatrixMxy());
-    props.put(PropertyType.MATRIX_MYX, entity.getMatrixMyx());
-    props.put(PropertyType.MATRIX_MYY, entity.getMatrixMyy());
-    props.put(PropertyType.MATRIX_TX, entity.getMatrixTx());
-    props.put(PropertyType.MATRIX_TY, entity.getMatrixTy());
-    props.put(PropertyType.BLUR, entity.getBlurRadius());
-    props.put(PropertyType.BRIGHTNESS, entity.getBrightness());
-    return props;
-  }
-
-  private void translateVnOffsetPositionKeysToSceneCoordinates(
-      AnimationProject imported,
-      Map<String, Map<PropertyType, Double>> baseline
-  ) {
-    if (imported == null || baseline == null || baseline.isEmpty()) return;
-    for (EntityTrack track : imported.getTracks()) {
-      if (track == null || isCameraTrack(track)) continue;
-      Map<PropertyType, Double> props = baseline.get(track.getEntityName());
-      if (props == null) continue;
-      translateKeyframes(track.getKeyframes(PropertyType.X), props.get(PropertyType.X));
-      translateKeyframes(track.getKeyframes(PropertyType.Y), props.get(PropertyType.Y));
-    }
-  }
-
-  private void translateKeyframes(List<Keyframe> keyframes, Double delta) {
-    if (keyframes == null || keyframes.isEmpty() || delta == null || !Double.isFinite(delta)) return;
-    if (Math.abs(delta) <= 0.0001) return;
-    for (Keyframe keyframe : keyframes) {
-      if (keyframe != null) {
-        keyframe.setValue(keyframe.getValue() + delta);
-      }
-    }
-  }
-
-	  private void applySnapshotTimelineEndStateToScene(
-	      JesScene2D scene,
-	      PuppeteerLauncherPanel.SceneSnapshot snapshot,
-	      String selectedTimelineName,
-	      Map<String, Map<PropertyType, Double>> vnOffsetBaselines
-	  ) {
-	    if (scene == null || snapshot == null || !snapshot.hasTimelineContext()) return;
-	    Map<String, Map<PropertyType, Double>> snapshotBaselines = snapshotTimelineBaselines(
-	        scene, snapshot, vnOffsetBaselines);
-	    if (selectedTimelineName == null && snapshot.hasInlineTimelineHistory()) {
-	      boolean applied = false;
-          var groupReplay = new com.jvn.editor.ui.actioneditor.PuppeteerGroupReplay();
-	      for (PuppeteerLauncherPanel.InlineTimelineContext context : snapshot.inlineTimelineHistory) {
-	        AnimationProject stateTimeline = importInlineTimelineFromSnapshot(snapshot, context, false);
-	        if (stateTimeline == null) continue;
-	        groupReplay.record(stateTimeline);
-            applySnapshotStateTimelineToScene(scene, snapshot, stateTimeline, true, snapshotBaselines);
-	        applied = true;
-	      }
-	      if (applied) {
-            groupReplay.apply(scene, snapshot, snapshotBaselines);
-            return;
-          }
-	    }
-	    AnimationProject stateTimeline = importTimelineFromSnapshot(snapshot, false);
-	    if (stateTimeline == null) return;
-	    boolean usesVnOffsets = selectedTimelineName == null
-	        && stateTimeline.getSceneEntitySnapshotsView().isEmpty()
-	        && snapshot.hasTimelineContext();
-	    applySnapshotStateTimelineToScene(scene, snapshot, stateTimeline, usesVnOffsets, snapshotBaselines);
-	  }
-
-	  private Map<String, Map<PropertyType, Double>> snapshotTimelineBaselines(
-	      JesScene2D scene,
-	      PuppeteerLauncherPanel.SceneSnapshot snapshot,
-	      Map<String, Map<PropertyType, Double>> provided
-	  ) {
-	    Map<String, Map<PropertyType, Double>> baselines = new LinkedHashMap<>();
-	    if (provided != null) baselines.putAll(provided);
-	    if (scene == null || snapshot == null) return baselines;
-        for (String name : scene.names()) {
-          Entity2D entity = scene.find(name);
-          if (entity != null) baselines.putIfAbsent(name, captureEntityProperties(entity));
-        }
-	    for (PuppeteerLauncherPanel.CharacterEntry character : snapshot.characters) {
-	      if (character == null) continue;
-	      Entity2D anchor = firstSnapshotEntity(scene, snapshot, character);
-	      if (anchor != null && character.characterId != null && !character.characterId.isBlank()) {
-	        baselines.putIfAbsent(character.characterId, captureEntityProperties(anchor));
-	        String safeCharacter = selectorSafeName(character.characterId);
-	        if (!safeCharacter.isBlank()) {
-	          baselines.putIfAbsent(safeCharacter, captureEntityProperties(anchor));
-	        }
-	      }
-	      for (PuppeteerLauncherPanel.CharacterLayerGroupEntry group :
-	          snapshot.resolveCharacterLayerGroups(character.characterId, character.expression)) {
-	        if (group == null) continue;
-	        for (String alias : PuppeteerLauncherPanel.equivalentSnapshotLayerGroupEntityNames(
-	            snapshot, character, group.groupId)) {
-	          Entity2D groupAnchor = scene.find(alias);
-	          if (groupAnchor != null && alias != null && !alias.isBlank()) {
-	            baselines.putIfAbsent(alias, captureEntityProperties(groupAnchor));
-	          }
-	        }
-	      }
-	    }
-	    return baselines;
-	  }
-
-	  private void applySnapshotTimelineHistoryBeforeLoadedTimeline(
-	      JesScene2D scene,
-	      PuppeteerLauncherPanel.SceneSnapshot snapshot,
-	      Map<String, Map<PropertyType, Double>> vnOffsetBaselines
-	  ) {
-	    if (scene == null || snapshot == null || !snapshot.hasInlineTimelineHistory()) return;
-	    Map<String, Map<PropertyType, Double>> snapshotBaselines = snapshotTimelineBaselines(
-	        scene, snapshot, vnOffsetBaselines);
-	    PuppeteerLauncherPanel.InlineTimelineContext loadedTimeline = snapshot.hasInlineTimeline()
-	        ? snapshot.inlineTimelineHistory.get(snapshot.inlineTimelineHistory.size() - 1)
-	        : null;
-	    var groupReplay = new com.jvn.editor.ui.actioneditor.PuppeteerGroupReplay();
-        for (PuppeteerLauncherPanel.InlineTimelineContext context : snapshot.inlineTimelineHistory) {
-	      if (context == null) continue;
-	      if (loadedTimeline != null
-	          && context.startLine() == loadedTimeline.startLine()
-	          && context.endLine() == loadedTimeline.endLine()) {
-	        break;
-	      }
-	      AnimationProject stateTimeline = importInlineTimelineFromSnapshot(snapshot, context, false);
-	      if (stateTimeline == null) continue;
-	      groupReplay.record(stateTimeline);
-          applySnapshotStateTimelineToScene(scene, snapshot, stateTimeline, true, snapshotBaselines);
-	    }
-        groupReplay.apply(scene, snapshot, snapshotBaselines);
-	  }
-
-	  private void applySnapshotStateTimelineToScene(
-	      JesScene2D scene,
-	      PuppeteerLauncherPanel.SceneSnapshot snapshot,
-	      AnimationProject stateTimeline,
-	      boolean usesVnOffsets,
-	      Map<String, Map<PropertyType, Double>> vnOffsetBaselines
-	  ) {
-	    if (scene == null || snapshot == null || stateTimeline == null) return;
-	    Set<String> snapshotEntities = currentSnapshotEntityNames(snapshot);
-        if (scene.find("bg_current") != null) {
-          snapshotEntities.add("bg_current");
-          if (snapshot.backgroundId != null) snapshotEntities.add("bg_" + snapshot.backgroundId);
-        }
-        if (scene.find("bg_prev") != null) snapshotEntities.add("bg_prev");
-	    ensureSceneEntitiesForProject(scene, stateTimeline, snapshot);
-	    rebaseImportedPuppeteerProject(
-	        scene,
-	        stateTimeline,
-	        usesVnOffsets && stateTimeline.getSceneEntitySnapshotsView().isEmpty(),
-	        vnOffsetBaselines);
-	    applyTimelineFrameToScene(scene, stateTimeline, stateTimeline.getTotalDurationMs(), snapshot);
-	    hideReplayOnlyEntities(scene, stateTimeline, snapshotEntities);
-	  }
-
-	  private void applyTimelineFrameToScene(
-	      JesScene2D scene,
-	      AnimationProject project,
-	      double timeMs,
-	      PuppeteerLauncherPanel.SceneSnapshot snapshot
-	  ) {
-	    if (scene == null || project == null) return;
-	    double t = Math.max(0.0, timeMs);
-	    Map<String, SnapshotCharacterTimelineState> characterStates = snapshot == null
-	        ? Map.of()
-	        : new LinkedHashMap<>();
-	    for (EntityTrack track : project.getTracks()) {
-	      if (track == null || isCameraTrack(track)) continue;
-	      SnapshotLayerGroupTarget groupTarget = resolveSnapshotLayerGroupTarget(
-	          scene, snapshot, track.getEntityName());
-	      if (groupTarget != null) {
-	        for (Entity2D member : groupTarget.members()) {
-	          applySnapshotGroupPivot(member, groupTarget.group(), track);
-	          applyTimelineTrackFrame(member, track, t);
-	        }
-	        // A declared but inactive overlapping group is still a resolved group target. Do not
-	        // fall through and reinterpret it as a whole-character alias.
-	        continue;
-	      }
-	      String characterId = resolveSnapshotTrackCharacter(track.getEntityName(), snapshot);
-	      if (characterId != null && !characterId.isBlank()) {
-	        characterStates
-	            .computeIfAbsent(characterId, ignored -> new SnapshotCharacterTimelineState())
-	            .accept(track, t, track.getEntityName() != null && track.getEntityName().trim().equals(characterId));
-	      }
-	      Entity2D entity = scene.find(track.getEntityName());
-	      if (entity == null) continue;
-	
-	      applyTimelineTrackFrame(entity, track, t);
-	    }
-	    applySnapshotCharacterTimelineStates(scene, snapshot, characterStates);
-	  }
-
-	  private SnapshotLayerGroupTarget resolveSnapshotLayerGroupTarget(
-	      JesScene2D scene,
-	      PuppeteerLauncherPanel.SceneSnapshot snapshot,
-	      String entityName
-	  ) {
-	    if (scene == null || snapshot == null || entityName == null || entityName.isBlank()) return null;
-	    String target = entityName.trim();
-	    for (PuppeteerLauncherPanel.CharacterEntry character : snapshot.characters) {
-	      if (character == null) continue;
-	      List<PuppeteerLauncherPanel.CharacterLayerEntry> visibleLayers =
-	          snapshot.resolveCharacterLayers(character.characterId, character.expression);
-	      List<PuppeteerLauncherPanel.CharacterLayerGroupEntry> visibleGroups =
-	          snapshot.resolveCharacterLayerGroups(character.characterId, character.expression);
-	      for (PuppeteerLauncherPanel.CharacterLayerGroupEntry group : visibleGroups) {
-	        if (group == null || !PuppeteerLauncherPanel.equivalentSnapshotLayerGroupEntityNames(
-	            snapshot, character, group.groupId).contains(target)) {
-	          continue;
-	        }
-	        List<Entity2D> members = new ArrayList<>();
-	        for (PuppeteerLauncherPanel.CharacterLayerEntry layer : visibleLayers) {
-	          if (layer == null || !PuppeteerLauncherPanel.snapshotLayerGroupChain(layer.layerId, visibleGroups).contains(group)) {
-	            continue;
-	          }
-	          for (String occurrence : PuppeteerLauncherPanel.snapshotLayerOccurrenceNames(snapshot, character, layer.layerId)) {
-                Entity2D member = scene.find(occurrence);
-                if (member != null && !members.contains(member)) members.add(member);
-              }
-	        }
-	        return new SnapshotLayerGroupTarget(group, List.copyOf(members));
-	      }
-	    }
-	    return null;
-	  }
-
-	  private void applySnapshotGroupPivot(
-	      Entity2D entity,
-	      PuppeteerLauncherPanel.CharacterLayerGroupEntry group,
-	      EntityTrack track
-	  ) {
-	    if (entity == null || group == null || !group.hasPivot || track == null) return;
-	    if (track.hasKeyframes(PropertyType.PIVOT_X) || track.hasKeyframes(PropertyType.PIVOT_Y)) return;
-	    double originX = group.pivotX;
-	    double originY = group.pivotY;
-	    if (Math.abs(originX - entity.getOriginX()) <= 1e-9
-	        && Math.abs(originY - entity.getOriginY()) <= 1e-9) {
-	      return;
-	    }
-	    double[] size = PuppeteerWindow.entityVisualSize(entity);
-	    entity.setPosition(
-	        entity.getX() + ((originX - entity.getOriginX()) * size[0]),
-	        entity.getY() + ((originY - entity.getOriginY()) * size[1]));
-	    entity.setOrigin(originX, originY);
-	  }
-
-	  private void applyTimelineTrackFrame(Entity2D entity, EntityTrack track, double timeMs) {
-	    if (entity == null || track == null) return;
-	    boolean hasX = track.hasKeyframes(PropertyType.X);
-	    boolean hasY = track.hasKeyframes(PropertyType.Y);
-	    boolean hasPivotX = track.hasKeyframes(PropertyType.PIVOT_X);
-	    boolean hasPivotY = track.hasKeyframes(PropertyType.PIVOT_Y);
-	    double x = hasX ? track.getValueAt(PropertyType.X, timeMs) : entity.getX();
-	    double y = hasY ? track.getValueAt(PropertyType.Y, timeMs) : entity.getY();
-	    if (track.hasKeyframes(PropertyType.Z)) {
-	      entity.setZ(track.getValueAt(PropertyType.Z, timeMs));
-	    }
-	    double ox = hasPivotX
-	        ? track.getValueAt(PropertyType.PIVOT_X, timeMs)
-	        : entity.getOriginX();
-	    double oy = hasPivotY
-	        ? track.getValueAt(PropertyType.PIVOT_Y, timeMs)
-	        : entity.getOriginY();
-	    if (hasPivotX || hasPivotY) {
-	      double[] size = PuppeteerWindow.entityVisualSize(entity);
-	      if (!hasX) x += (ox - entity.getOriginX()) * size[0];
-	      if (!hasY) y += (oy - entity.getOriginY()) * size[1];
-	    }
-	    if (hasX || hasY || hasPivotX || hasPivotY) {
-	      entity.setPosition(x, y);
-	    }
-	    if (hasPivotX || hasPivotY) {
-	      entity.setOrigin(ox, oy);
-	    }
-	    if (track.hasKeyframes(PropertyType.ROTATION)) {
-	      entity.setRotationDeg(track.getValueAt(PropertyType.ROTATION, timeMs));
-	    }
-	    double sx = track.hasKeyframes(PropertyType.SCALE_X)
-	        ? track.getValueAt(PropertyType.SCALE_X, timeMs)
-	        : entity.getScaleX();
-	    if (track.hasKeyframes(PropertyType.MIRROR_X)) {
-	      sx *= mirrorFactor(track.getValueAt(PropertyType.MIRROR_X, timeMs));
-	    }
-	    double sy = track.hasKeyframes(PropertyType.SCALE_Y)
-	        ? track.getValueAt(PropertyType.SCALE_Y, timeMs)
-	        : entity.getScaleY();
-	    if (track.hasKeyframes(PropertyType.SCALE_X)
-	        || track.hasKeyframes(PropertyType.SCALE_Y)
-	        || track.hasKeyframes(PropertyType.MIRROR_X)) {
-	      entity.setScale(sx, sy);
-	    }
-	    if (track.hasKeyframes(PropertyType.VISIBILITY)) {
-	      entity.setVisible(track.getValueAt(PropertyType.VISIBILITY, timeMs) >= 0.5);
-	    }
-	    if (track.hasKeyframes(PropertyType.ALPHA)) {
-	      applyEntityAlpha(entity, track.getValueAt(PropertyType.ALPHA, timeMs));
-	    }
-	    applyTimelineFrameEffects(entity, track, timeMs);
-	  }
-
-	  private void applySnapshotCharacterTimelineStates(
-	      JesScene2D scene,
-	      PuppeteerLauncherPanel.SceneSnapshot snapshot,
-	      Map<String, SnapshotCharacterTimelineState> characterStates
-	  ) {
-	    if (scene == null || snapshot == null || characterStates == null || characterStates.isEmpty()) return;
-	    for (PuppeteerLauncherPanel.CharacterEntry character : snapshot.characters) {
-	      if (character == null || character.characterId == null || character.characterId.isBlank()) continue;
-	      SnapshotCharacterTimelineState state = characterStates.get(character.characterId);
-	      if (state == null) continue;
-	      for (String entityName : currentSnapshotEntityNames(snapshot, character)) {
-	        Entity2D entity = scene.find(entityName);
-	        if (entity == null) continue;
-	        if (state.shouldApplyX() || state.shouldApplyY()) {
-	          entity.setPosition(
-	              state.shouldApplyX() ? state.x : entity.getX(),
-	              state.shouldApplyY() ? state.y : entity.getY());
-	        }
-	        if (state.shouldApplyPivotX() || state.shouldApplyPivotY()) {
-	          entity.setOrigin(
-	              state.shouldApplyPivotX() ? state.pivotX : entity.getOriginX(),
-	              state.shouldApplyPivotY() ? state.pivotY : entity.getOriginY());
-	        }
-	        if (state.shouldApplyRotation()) {
-	          entity.setRotationDeg(state.rotation);
-	        }
-	        if (state.shouldApplyScaleX() || state.shouldApplyScaleY()) {
-	          entity.setScale(
-	              state.shouldApplyScaleX() ? state.scaleX : entity.getScaleX(),
-	              state.shouldApplyScaleY() ? state.scaleY : entity.getScaleY());
-	        }
-	      }
-	    }
-	  }
-
-	  private Set<String> currentSnapshotEntityNames(PuppeteerLauncherPanel.SceneSnapshot snapshot) {
-	    Set<String> names = new LinkedHashSet<>();
-	    if (snapshot == null) return names;
-	    for (PuppeteerLauncherPanel.CharacterEntry character : snapshot.characters) {
-	      names.addAll(currentSnapshotEntityNames(snapshot, character));
-	    }
-	    return names;
-	  }
-
-	  private List<String> currentSnapshotEntityNames(
-	      PuppeteerLauncherPanel.SceneSnapshot snapshot,
-	      PuppeteerLauncherPanel.CharacterEntry character
-	  ) {
-	    if (snapshot == null || character == null) return List.of();
-	    List<PuppeteerLauncherPanel.CharacterLayerEntry> layers =
-	        snapshot.resolveCharacterLayers(character.characterId, character.expression);
-	    if (layers.isEmpty()) return List.of(character.characterId);
-	    LinkedHashSet<String> names = new LinkedHashSet<>();
-	    for (PuppeteerLauncherPanel.CharacterLayerEntry layer : layers) {
-	      if (layer == null || layer.path == null || layer.path.isBlank()) continue;
-	      names.addAll(PuppeteerLauncherPanel.equivalentSnapshotLayerEntityNames(snapshot, character, layer.layerId));
-          names.addAll(PuppeteerLauncherPanel.snapshotLayerOccurrenceNames(snapshot, character, layer.layerId));
-	    }
-	    for (PuppeteerLauncherPanel.CharacterLayerGroupEntry group :
-	        snapshot.resolveCharacterLayerGroups(character.characterId, character.expression)) {
-	      if (group == null || group.groupId == null || group.groupId.isBlank()) continue;
-	      names.addAll(PuppeteerLauncherPanel.equivalentSnapshotLayerGroupEntityNames(snapshot, character, group.groupId));
-	    }
-	    return new ArrayList<>(names);
-	  }
-
-	  private void hideReplayOnlyEntities(
-	      JesScene2D scene,
-	      AnimationProject stateTimeline,
-	      Set<String> snapshotEntities
-	  ) {
-	    if (scene == null || stateTimeline == null || snapshotEntities == null) return;
-	    for (EntityTrack track : stateTimeline.getTracks()) {
-	      if (track == null || isCameraTrack(track)) continue;
-	      String entityName = track.getEntityName();
-	      if (entityName == null || entityName.isBlank() || snapshotEntities.contains(entityName)) continue;
-	      Entity2D entity = scene.find(entityName);
-	      if (entity != null) entity.setVisible(false);
-	    }
-	  }
-
-	  private Entity2D firstSnapshotEntity(
-	      JesScene2D scene,
-	      PuppeteerLauncherPanel.SceneSnapshot snapshot,
-	      PuppeteerLauncherPanel.CharacterEntry snapshotEntry
-	  ) {
-	    if (scene == null || snapshot == null || snapshotEntry == null) return null;
-	    for (String entityName : currentSnapshotEntityNames(snapshot, snapshotEntry)) {
-	      Entity2D entity = scene.find(entityName);
-	      if (entity != null) return entity;
-	    }
-	    return null;
-	  }
-
-	  private String resolveSnapshotTrackCharacter(
-	      String entityName,
-	      PuppeteerLauncherPanel.SceneSnapshot snapshot
-	  ) {
-	    if (entityName == null || entityName.isBlank() || snapshot == null || snapshot.characters.isEmpty()) {
-	      return null;
-	    }
-	    String target = entityName.trim();
-	    List<PuppeteerLauncherPanel.CharacterEntry> characters = new ArrayList<>(snapshot.characters);
-	    characters.sort((a, b) -> Integer.compare(
-	        selectorSafeName(b == null ? "" : b.characterId).length(),
-	        selectorSafeName(a == null ? "" : a.characterId).length()));
-	    for (PuppeteerLauncherPanel.CharacterEntry character : characters) {
-	      if (character == null || character.characterId == null || character.characterId.isBlank()) continue;
-	      String characterId = character.characterId.trim();
-	      String safeCharacter = selectorSafeName(characterId);
-	      if (target.equals(characterId) || target.equals(safeCharacter)) return characterId;
-	      if (!safeCharacter.isBlank() && target.startsWith(safeCharacter + "_")) return characterId;
-	    }
-	    return null;
-	  }
-
-	  private static double mirrorFactor(double mirrorX) {
-	    if (!Double.isFinite(mirrorX)) return 1.0;
-	    double clamped = Math.max(0.0, Math.min(1.0, mirrorX));
-	    return Math.cos(clamped * Math.PI);
-	  }
-
-	  private static final class SnapshotCharacterTimelineState {
-	    private double x;
-	    private double y;
-	    private double scaleX = 1.0;
-	    private double scaleY = 1.0;
-	    private double rotation;
-	    private double pivotX = 0.5;
-	    private double pivotY = 1.0;
-	    private int xCount;
-	    private int yCount;
-	    private int scaleXCount;
-	    private int scaleYCount;
-	    private int rotationCount;
-	    private int pivotXCount;
-	    private int pivotYCount;
-	    private boolean xConsistent = true;
-	    private boolean yConsistent = true;
-	    private boolean scaleXConsistent = true;
-	    private boolean scaleYConsistent = true;
-	    private boolean rotationConsistent = true;
-	    private boolean pivotXConsistent = true;
-	    private boolean pivotYConsistent = true;
-	    private boolean characterX;
-	    private boolean characterY;
-	    private boolean characterScaleX;
-	    private boolean characterScaleY;
-	    private boolean characterRotation;
-	    private boolean characterPivotX;
-	    private boolean characterPivotY;
-
-	    private void accept(EntityTrack track, double timeMs, boolean characterTrack) {
-	      if (track == null) return;
-	      acceptX(track.hasKeyframes(PropertyType.X), track.hasKeyframes(PropertyType.X)
-	          ? track.getValueAt(PropertyType.X, timeMs)
-	          : 0.0, characterTrack);
-	      acceptY(track.hasKeyframes(PropertyType.Y), track.hasKeyframes(PropertyType.Y)
-	          ? track.getValueAt(PropertyType.Y, timeMs)
-	          : 0.0, characterTrack);
-
-	      boolean hasScaleX = track.hasKeyframes(PropertyType.SCALE_X) || track.hasKeyframes(PropertyType.MIRROR_X);
-	      double nextScaleX = track.hasKeyframes(PropertyType.SCALE_X)
-	          ? track.getValueAt(PropertyType.SCALE_X, timeMs)
-	          : 1.0;
-	      if (track.hasKeyframes(PropertyType.MIRROR_X)) {
-	        nextScaleX *= mirrorFactor(track.getValueAt(PropertyType.MIRROR_X, timeMs));
-	      }
-	      acceptScaleX(hasScaleX, nextScaleX, characterTrack);
-	      acceptScaleY(track.hasKeyframes(PropertyType.SCALE_Y), track.hasKeyframes(PropertyType.SCALE_Y)
-	          ? track.getValueAt(PropertyType.SCALE_Y, timeMs)
-	          : 1.0, characterTrack);
-	      acceptRotation(track.hasKeyframes(PropertyType.ROTATION), track.hasKeyframes(PropertyType.ROTATION)
-	          ? track.getValueAt(PropertyType.ROTATION, timeMs)
-	          : 0.0, characterTrack);
-	      acceptPivotX(track.hasKeyframes(PropertyType.PIVOT_X), track.hasKeyframes(PropertyType.PIVOT_X)
-	          ? track.getValueAt(PropertyType.PIVOT_X, timeMs)
-	          : 0.5, characterTrack);
-	      acceptPivotY(track.hasKeyframes(PropertyType.PIVOT_Y), track.hasKeyframes(PropertyType.PIVOT_Y)
-	          ? track.getValueAt(PropertyType.PIVOT_Y, timeMs)
-	          : 1.0, characterTrack);
-	    }
-
-	    private void acceptX(boolean hasValue, double value, boolean characterTrack) {
-	      if (!hasValue || !Double.isFinite(value)) return;
-	      if (xCount > 0 && Math.abs(value - x) > 0.01) xConsistent = false;
-	      x = value;
-	      xCount++;
-	      characterX |= characterTrack;
-	    }
-
-	    private void acceptY(boolean hasValue, double value, boolean characterTrack) {
-	      if (!hasValue || !Double.isFinite(value)) return;
-	      if (yCount > 0 && Math.abs(value - y) > 0.01) yConsistent = false;
-	      y = value;
-	      yCount++;
-	      characterY |= characterTrack;
-	    }
-
-	    private void acceptScaleX(boolean hasValue, double value, boolean characterTrack) {
-	      if (!hasValue || !Double.isFinite(value)) return;
-	      if (scaleXCount > 0 && Math.abs(value - scaleX) > 0.0001) scaleXConsistent = false;
-	      scaleX = value;
-	      scaleXCount++;
-	      characterScaleX |= characterTrack;
-	    }
-
-	    private void acceptScaleY(boolean hasValue, double value, boolean characterTrack) {
-	      if (!hasValue || !Double.isFinite(value)) return;
-	      if (scaleYCount > 0 && Math.abs(value - scaleY) > 0.0001) scaleYConsistent = false;
-	      scaleY = value;
-	      scaleYCount++;
-	      characterScaleY |= characterTrack;
-	    }
-
-	    private void acceptRotation(boolean hasValue, double value, boolean characterTrack) {
-	      if (!hasValue || !Double.isFinite(value)) return;
-	      if (rotationCount > 0 && Math.abs(value - rotation) > 0.0001) rotationConsistent = false;
-	      rotation = value;
-	      rotationCount++;
-	      characterRotation |= characterTrack;
-	    }
-
-	    private void acceptPivotX(boolean hasValue, double value, boolean characterTrack) {
-	      if (!hasValue || !Double.isFinite(value)) return;
-	      if (pivotXCount > 0 && Math.abs(value - pivotX) > 0.0001) pivotXConsistent = false;
-	      pivotX = value;
-	      pivotXCount++;
-	      characterPivotX |= characterTrack;
-	    }
-
-	    private void acceptPivotY(boolean hasValue, double value, boolean characterTrack) {
-	      if (!hasValue || !Double.isFinite(value)) return;
-	      if (pivotYCount > 0 && Math.abs(value - pivotY) > 0.0001) pivotYConsistent = false;
-	      pivotY = value;
-	      pivotYCount++;
-	      characterPivotY |= characterTrack;
-	    }
-
-	    private boolean shouldApplyX() {
-	      return characterX || (xCount > 1 && xConsistent);
-	    }
-
-	    private boolean shouldApplyY() {
-	      return characterY || (yCount > 1 && yConsistent);
-	    }
-
-	    private boolean shouldApplyScaleX() {
-	      return characterScaleX || (scaleXCount > 1 && scaleXConsistent);
-	    }
-
-	    private boolean shouldApplyScaleY() {
-	      return characterScaleY || (scaleYCount > 1 && scaleYConsistent);
-	    }
-
-	    private boolean shouldApplyRotation() {
-	      return characterRotation || (rotationCount > 1 && rotationConsistent);
-	    }
-
-	    private boolean shouldApplyPivotX() {
-	      return characterPivotX || (pivotXCount > 1 && pivotXConsistent);
-	    }
-
-	    private boolean shouldApplyPivotY() {
-	      return characterPivotY || (pivotYCount > 1 && pivotYConsistent);
-	    }
-	  }
-
-	  private record SnapshotLayerGroupTarget(
-	      PuppeteerLauncherPanel.CharacterLayerGroupEntry group,
-	      List<Entity2D> members
-	  ) {
-	  }
-
-	  private void applyTimelineFrameEffects(Entity2D entity, EntityTrack track, double timeMs) {
-    if (entity == null || track == null) return;
-    if (track.hasKeyframes(PropertyType.MATRIX_MXX)
-        || track.hasKeyframes(PropertyType.MATRIX_MXY)
-        || track.hasKeyframes(PropertyType.MATRIX_MYX)
-        || track.hasKeyframes(PropertyType.MATRIX_MYY)
-        || track.hasKeyframes(PropertyType.MATRIX_TX)
-        || track.hasKeyframes(PropertyType.MATRIX_TY)) {
-      entity.setSupplementalTransform(
-          track.hasKeyframes(PropertyType.MATRIX_MXX) ? track.getValueAt(PropertyType.MATRIX_MXX, timeMs) : entity.getMatrixMxx(),
-          track.hasKeyframes(PropertyType.MATRIX_MXY) ? track.getValueAt(PropertyType.MATRIX_MXY, timeMs) : entity.getMatrixMxy(),
-          track.hasKeyframes(PropertyType.MATRIX_MYX) ? track.getValueAt(PropertyType.MATRIX_MYX, timeMs) : entity.getMatrixMyx(),
-          track.hasKeyframes(PropertyType.MATRIX_MYY) ? track.getValueAt(PropertyType.MATRIX_MYY, timeMs) : entity.getMatrixMyy(),
-          track.hasKeyframes(PropertyType.MATRIX_TX) ? track.getValueAt(PropertyType.MATRIX_TX, timeMs) : entity.getMatrixTx(),
-          track.hasKeyframes(PropertyType.MATRIX_TY) ? track.getValueAt(PropertyType.MATRIX_TY, timeMs) : entity.getMatrixTy());
-    }
-    if (track.hasKeyframes(PropertyType.BLUR)) {
-      entity.setBlurRadius(track.getValueAt(PropertyType.BLUR, timeMs));
-    }
-    if (track.hasKeyframes(PropertyType.BRIGHTNESS)) {
-      entity.setBrightness(track.getValueAt(PropertyType.BRIGHTNESS, timeMs));
-    }
-  }
-
-  private void applyEntityAlpha(Entity2D entity, double alpha) {
-    double clamped = Math.max(0.0, Math.min(1.0, alpha));
-    if (entity instanceof com.jvn.core.scene2d.Sprite2D sprite) {
-      sprite.setAlpha(clamped);
-    } else if (entity instanceof com.jvn.core.scene2d.Panel2D panel) {
-      panel.setFill(panel.getFillR(), panel.getFillG(), panel.getFillB(), clamped);
-    } else if (entity instanceof com.jvn.core.scene2d.Label2D label) {
-      label.setColor(label.getColorR(), label.getColorG(), label.getColorB(), clamped);
-    }
-  }
-
-  private double entityAlpha(Entity2D entity) {
-    if (entity instanceof com.jvn.core.scene2d.Sprite2D sprite) return sprite.getAlpha();
-    if (entity instanceof com.jvn.core.scene2d.Label2D label) return label.getAlpha();
-    if (entity instanceof com.jvn.core.scene2d.Panel2D panel) return panel.getFillA();
-    return 1.0;
-  }
-
-  private void addMissingSceneEntity(
-      JesScene2D scene,
-      AnimationProject imported,
-      EntityTrack track,
-      PuppeteerLauncherPanel.SceneSnapshot snapshot,
-      int missingIndex,
-      int missingCount
-  ) {
-    if (scene == null || track == null) return;
-    String entityName = track.getEntityName();
-    if (entityName == null || entityName.isBlank()) return;
-
-    ProjectViewportSpec.Dimensions viewport = ProjectViewportSpec.resolve(projectRoot);
-    double sceneW = Math.max(1.0, viewport.width());
-    double sceneH = Math.max(1.0, viewport.height());
-    double characterHeight = sceneH * 0.85;
-    double fallbackWidth = sceneW * 0.16;
-    double fallbackHeight = sceneH * 0.62;
-
-    PuppeteerLauncherPanel.CharacterEntry snapshotEntry = null;
-    if (snapshot != null) {
-      String snapshotCharacterId = resolveSnapshotTrackCharacter(entityName, snapshot);
-      for (PuppeteerLauncherPanel.CharacterEntry entry : snapshot.characters) {
-        if (entry != null
-            && (entityName.equals(entry.characterId)
-                || (snapshotCharacterId != null && snapshotCharacterId.equals(entry.characterId)))) {
-          snapshotEntry = entry;
-          break;
-        }
-      }
-    }
-
-    Entity2D snapshotAnchorEntity = firstSnapshotEntity(scene, snapshot, snapshotEntry);
-    if (snapshotEntry != null) {
-      characterHeight *= snapshotEntry.scale;
-    }
-    boolean expressionLayerOutsideSnapshot = snapshotEntry != null
-        && !isVisibleSnapshotTarget(snapshot, snapshotEntry, entityName);
-    String expression = snapshotEntry != null ? snapshotEntry.expression : "neutral";
-    String position = snapshotEntry != null ? snapshotEntry.position : fallbackTrackPosition(missingIndex, missingCount);
-    String spritePathSpec = "";
-    if (snapshot != null && snapshot.hasCharacterPathMapping(entityName, expression)) {
-      spritePathSpec = resolveProjectPathSpec(snapshot.resolveCharacterPath(entityName, expression));
-    } else if (snapshot != null && snapshot.hasCharacterPathMapping(entityName, "neutral")) {
-      spritePathSpec = resolveProjectPathSpec(snapshot.resolveCharacterPath(entityName, "neutral"));
-    }
-
-    AnimationProject.SceneEntitySnapshot metadata = imported != null
-        ? imported.getSceneEntitySnapshot(entityName)
-        : null;
-    if (spritePathSpec.isBlank() && metadata != null && !metadata.imagePath().isBlank()) {
-      spritePathSpec = resolveProjectPathSpec(metadata.imagePath());
-    }
-
-    boolean hasTrackX = track.hasKeyframes(PropertyType.X);
-    boolean hasTrackY = track.hasKeyframes(PropertyType.Y);
-    double fallbackLeftX = positionToLeftX(position, sceneW, fallbackWidth);
-    double fallbackCenterX = fallbackLeftX + (fallbackWidth * 0.5);
-    double fallbackBottomY = sceneH;
-    double x = metadata != null
-        ? metadata.x()
-        : (snapshotAnchorEntity != null
-            ? snapshotAnchorEntity.getX()
-            : (snapshotEntry != null ? fallbackCenterX : (hasTrackX ? track.getValueAt(PropertyType.X, 0.0) : fallbackCenterX)));
-    double y = metadata != null
-        ? metadata.y()
-        : (snapshotAnchorEntity != null
-            ? snapshotAnchorEntity.getY()
-            : (snapshotEntry != null ? fallbackBottomY : (hasTrackY ? track.getValueAt(PropertyType.Y, 0.0) : fallbackBottomY)));
-    double originX = metadata != null
-        ? metadata.originX()
-        : (snapshotAnchorEntity != null ? snapshotAnchorEntity.getOriginX() : 0.5);
-    double originY = metadata != null
-        ? metadata.originY()
-        : (snapshotAnchorEntity != null ? snapshotAnchorEntity.getOriginY() : 1.0);
-
-    if (!spritePathSpec.isBlank()) {
-      double[] spriteSize = metadata != null && metadata.width() > 1.0 && metadata.height() > 1.0
-          ? new double[] { metadata.width(), metadata.height() }
-          : estimateSpriteSize(firstLayerPath(spritePathSpec), characterHeight);
-      double charW = spriteSize[0];
-      double charH = spriteSize[1];
-      if (!hasTrackX && metadata == null) {
-        x = positionToLeftX(position, sceneW, charW) + (charW * 0.5);
-      }
-      if (!hasTrackY && metadata == null) {
-        y = sceneH;
-      }
-      com.jvn.core.scene2d.Sprite2D sprite = new com.jvn.core.scene2d.Sprite2D(spritePathSpec, charW, charH);
-      sprite.setOrigin(originX, originY);
-      sprite.setPosition(x, y);
-      sprite.setZ(metadata != null ? metadata.z() : track.getLayerOrder());
-      sprite.setVisible(!expressionLayerOutsideSnapshot && (metadata == null || metadata.visible()));
-      if (metadata != null) sprite.setAlpha(metadata.alpha());
-      scene.add(sprite);
-      scene.registerEntity(entityName, sprite);
-      return;
-    }
-
-    com.jvn.core.scene2d.Panel2D placeholder = new com.jvn.core.scene2d.Panel2D(
-        metadata != null ? metadata.width() : fallbackWidth,
-        metadata != null ? metadata.height() : fallbackHeight);
-    placeholder.setOrigin(originX, originY);
-    placeholder.setFill(0.23, 0.30, 0.40, 0.22);
-    placeholder.setStroke(0.56, 0.76, 1.0, 0.88, 3.0);
-    placeholder.setPosition(x, y);
-    placeholder.setZ(metadata != null ? metadata.z() : track.getLayerOrder());
-    placeholder.setVisible(!expressionLayerOutsideSnapshot && (metadata == null || metadata.visible()));
-    scene.add(placeholder);
-    scene.registerEntity(entityName, placeholder);
-  }
-
-  private boolean isVisibleSnapshotTarget(
-      PuppeteerLauncherPanel.SceneSnapshot snapshot,
-      PuppeteerLauncherPanel.CharacterEntry snapshotEntry,
-      String entityName
-  ) {
-    if (snapshot == null || snapshotEntry == null || entityName == null || entityName.isBlank()) return true;
-    if (entityName.equals(snapshotEntry.characterId)) return true;
-    return currentSnapshotEntityNames(snapshot, snapshotEntry).contains(entityName);
-  }
-
-  private JesScene2D buildSceneFromSnapshot(PuppeteerLauncherPanel.SceneSnapshot snapshot) {
-    JesScene2D scene = new JesScene2D();
-    ProjectViewportSpec.Dimensions viewport = ProjectViewportSpec.resolve(projectRoot);
-    double sceneW = Math.max(1.0, viewport.width());
-    double sceneH = Math.max(1.0, viewport.height());
-    PuppeteerCharacterFraming framing = resolvePuppeteerCharacterFraming();
-    double characterHeight = sceneH * framing.heightFactor();
-    // The VN runtime clears its stage to opaque black, including before the first background.
-    var stageClear = new com.jvn.core.scene2d.Panel2D(sceneW, sceneH);
-    stageClear.setFill(0, 0, 0, 1);
-    stageClear.setZ((double) Integer.MIN_VALUE - 1.0);
-    scene.add(stageClear);
-
-    if (snapshot.previousBackgroundId != null) {
-      String prevBgPath = resolveProjectPathSpec(snapshot.resolvePreviousBackgroundPath());
-      com.jvn.core.scene2d.Sprite2D prevBg = new com.jvn.core.scene2d.Sprite2D(prevBgPath, sceneW, sceneH);
-      prevBg.setOrigin(0.0, 0.0);
-      prevBg.setPosition(0.0, 0.0);
-      prevBg.setZ(PUPPETEER_PREVIOUS_BACKGROUND_Z);
-      scene.add(prevBg);
-      scene.registerEntity("bg_prev", prevBg);
-    }
-
-    var stage = snapshot.loadStagePreset(projectRoot);
-    String override = stage == null ? "" : stage.getBackgroundTag();
-    if (snapshot.backgroundId != null || !override.isBlank()) {
-      String bgPath = resolveProjectPathSpec(override.isBlank() ? snapshot.resolveBackgroundPath() : override);
-      var bg = stage != null && stage.hasBackgroundLighting()
-          ? new com.jvn.editor.ui.PuppeteerStagePlate(bgPath, sceneW, sceneH, stage)
-          : new com.jvn.core.scene2d.Sprite2D(bgPath, sceneW, sceneH);
-      bg.setOrigin(0.0, 0.0);
-      bg.setPosition(0.0, 0.0);
-      bg.setZ(PUPPETEER_CURRENT_BACKGROUND_Z);
-      scene.add(bg);
-      if (snapshot.backgroundId != null) scene.registerEntity("bg_" + snapshot.backgroundId, bg);
-      scene.registerEntity("bg_current", bg);
-    }
-
-    List<PuppeteerLauncherPanel.CharacterEntry> drawOrder = new ArrayList<>(snapshot.characters);
-    drawOrder.sort(java.util.Comparator.comparingInt(character ->
-        PuppeteerLauncherPanel.snapshotPosition(character).getOrdinal()));
-    for (PuppeteerLauncherPanel.CharacterEntry ch : drawOrder) {
-      List<PuppeteerLauncherPanel.CharacterLayerEntry> layers = snapshot.resolveCharacterLayers(ch.characterId, ch.expression);
-      if (!layers.isEmpty()) {
-        addLayeredSnapshotCharacter(
-            scene, snapshot, ch, layers, sceneW, sceneH,
-            characterHeight * ch.scale, framing.baselineY());
-        continue;
-      }
-      String spritePathSpec = resolveProjectPathSpec(snapshot.resolveCharacterPath(ch.characterId, ch.expression));
-      SnapshotSpriteLayout spriteLayout = estimateSnapshotSpriteLayout(
-          firstLayerPath(spritePathSpec), characterHeight * ch.scale,
-          sceneW, sceneH, framing.baselineY(), ch.scale);
-      double[] spriteSize = spriteLayout.size();
-      double charW = spriteSize[0];
-      double charH = spriteSize[1];
-      double leftX = snapshotPositionToLeftX(ch, sceneW, charW);
-      double bottomY = snapshotPositionBottomY(ch, sceneH, spriteLayout.baselineY());
-      com.jvn.core.scene2d.Sprite2D sprite = new com.jvn.core.scene2d.Sprite2D(spritePathSpec, charW, charH);
-      // Character-friendly pivot for puppeteering: bottom-center (feet/contact point).
-      sprite.setOrigin(0.5, 1.0);
-      // Keep visual placement equivalent to prior top-left anchoring.
-      sprite.setPosition(leftX + (charW * 0.5), bottomY);
-      if (ch.layerOrder != null) sprite.setZ(ch.layerOrder);
-      scene.add(sprite);
-      scene.registerEntity(ch.characterId, sprite);
-    }
-
-    return scene;
-  }
-
-  private void addLayeredSnapshotCharacter(
-      JesScene2D scene,
-      PuppeteerLauncherPanel.SceneSnapshot snapshot,
-      PuppeteerLauncherPanel.CharacterEntry ch,
-      List<PuppeteerLauncherPanel.CharacterLayerEntry> layers,
-      double sceneW,
-      double sceneH,
-      double characterHeight,
-      double characterBaselineY
-  ) {
-    if (scene == null || ch == null || layers == null || layers.isEmpty()) return;
-    double charW = 1.0;
-    double charH = 1.0;
-    double baselineY = characterBaselineY;
-    List<String> resolvedPaths = new ArrayList<>();
-    for (PuppeteerLauncherPanel.CharacterLayerEntry layer : layers) {
-      if (layer == null || layer.path == null || layer.path.isBlank()) continue;
-      String resolvedPath = resolveProjectPath(layer.path);
-      resolvedPaths.add(resolvedPath);
-      SnapshotSpriteLayout layout = estimateSnapshotSpriteLayout(
-          resolvedPath, characterHeight, sceneW, sceneH, characterBaselineY, ch.scale);
-      double[] size = layout.size();
-      charW = Math.max(charW, size[0]);
-      charH = Math.max(charH, size[1]);
-      if (layout.canvasAligned()) baselineY = 1.0;
-    }
-    if (resolvedPaths.isEmpty()) return;
-    double leftX = snapshotPositionToLeftX(ch, sceneW, charW);
-    double bottomY = snapshotPositionBottomY(ch, sceneH, baselineY);
-    double baseZ = ch.layerOrder == null ? 0.0 : ch.layerOrder;
-    int layerIndex = 0;
-    Map<String, Entity2D> visibleEntitiesByLayerId = new LinkedHashMap<>();
-    for (PuppeteerLauncherPanel.CharacterLayerEntry layer : layers) {
-      if (layer == null || layer.path == null || layer.path.isBlank()) continue;
-      String resolvedPath = resolveProjectPath(layer.path);
-      String entityName = PuppeteerLauncherPanel.snapshotStableLayerEntityName(ch.characterId, layer.layerId);
-      while (scene.find(entityName) != null) {
-        entityName = entityName + "_" + (layerIndex + 2);
-      }
-      com.jvn.core.scene2d.Sprite2D sprite = new com.jvn.core.scene2d.Sprite2D(resolvedPath, charW, charH);
-      sprite.setOrigin(0.5, 1.0);
-      sprite.setPosition(leftX + (charW * 0.5), bottomY);
-      // Stable scene order preserves the whole character at its declared Z.
-      sprite.setZ(baseZ);
-      scene.add(sprite);
-      scene.registerEntity(entityName, sprite);
-      for (String alias : PuppeteerLauncherPanel.equivalentSnapshotLayerEntityNames(snapshot, ch, layer.layerId)) {
-        if (alias == null || alias.isBlank() || alias.equals(entityName)) continue;
-        scene.registerEntityAlias(alias, sprite);
-      }
-      visibleEntitiesByLayerId.putIfAbsent(layer.layerId, sprite);
-      layerIndex++;
-    }
-    for (PuppeteerLauncherPanel.CharacterLayerGroupEntry group :
-        snapshot.resolveCharacterLayerGroups(ch.characterId, ch.expression)) {
-      if (group == null) continue;
-      Entity2D anchor = null;
-      for (String layerId : group.layerIds) {
-        anchor = visibleEntitiesByLayerId.get(layerId);
-        if (anchor != null) break;
-      }
-      if (anchor == null) {
-        var groups = snapshot.resolveCharacterLayerGroups(ch.characterId, ch.expression);
-        for (var layer : layers) {
-          if (PuppeteerLauncherPanel.snapshotLayerGroupChain(layer.layerId, groups).contains(group)) {
-            anchor = visibleEntitiesByLayerId.get(layer.layerId);
-            if (anchor != null) break;
-          }
-        }
-      }
-      if (anchor == null) continue;
-      for (String alias : PuppeteerLauncherPanel.equivalentSnapshotLayerGroupEntityNames(
-          snapshot, ch, group.groupId)) {
-        if (alias != null && !alias.isBlank()) scene.registerEntityAlias(alias, anchor);
-      }
-    }
-  }
-
-  private boolean isCameraTrack(EntityTrack track) {
-    if (track == null) return true;
-    String entityName = track.getEntityName();
-    if ("__camera__".equals(entityName)) return true;
-    boolean hasAnimatedProperties = false;
-    for (PropertyType property : track.getAnimatedProperties()) {
-      hasAnimatedProperties = true;
-      if (property != PropertyType.CAMERA_X
-          && property != PropertyType.CAMERA_Y
-          && property != PropertyType.CAMERA_ZOOM) {
-        return false;
-      }
-    }
-    return hasAnimatedProperties;
-  }
-
-  private String fallbackTrackPosition(int index, int total) {
-    if (total <= 1) return "center";
-    return switch (Math.max(0, index) % 5) {
-      case 0 -> "left";
-      case 1 -> "center";
-      case 2 -> "right";
-      case 3 -> "far_left";
-      default -> "far_right";
-    };
-  }
-
-  private double positionToLeftX(String position, double sceneW, double spriteW) {
-    if (position == null) return (sceneW - spriteW) * 0.5;
-    return switch (position) {
-      case "far_left"  -> sceneW * 0.05;
-      case "left"      -> sceneW * 0.20;
-      case "center"    -> (sceneW - spriteW) * 0.5;
-      case "right"     -> sceneW * 0.80 - spriteW;
-      case "far_right" -> sceneW * 0.95 - spriteW;
-      default          -> (sceneW - spriteW) * 0.5;
-    };
-  }
-
-  private double snapshotPositionToLeftX(
-      PuppeteerLauncherPanel.CharacterEntry character, double sceneW, double spriteW) {
-    if (character != null && character.customPosition && Double.isFinite(character.positionX)) {
-      return (sceneW * character.positionX) - (spriteW * 0.5);
-    }
-    return positionToLeftX(character == null ? null : character.position, sceneW, spriteW);
-  }
-
-  private double snapshotPositionBottomY(
-      PuppeteerLauncherPanel.CharacterEntry character, double sceneH, double baselineY) {
-    if (character != null && character.customPosition
-        && Double.isFinite(character.positionY) && character.positionY >= 0.0) {
-      return sceneH * character.positionY;
-    }
-    return sceneH * baselineY;
-  }
-
-  private PuppeteerCharacterFraming resolvePuppeteerCharacterFraming() {
-    double heightFactor = 0.85;
-    double baselineY = 1.0;
-    if (projectRoot == null || !projectRoot.isDirectory()) {
-      return new PuppeteerCharacterFraming(heightFactor, baselineY);
-    }
-    try {
-      VnUiStyleSpec style = VnUiLayoutLoader.loadFromProjectRootWithDiagnostics(projectRoot).style();
-      if (style != null) {
-        if (style.characterHeightFactor() != null) {
-          heightFactor = Math.max(0.1, Math.min(3.0, style.characterHeightFactor()));
-        }
-        if (style.characterBaselineY() != null) {
-          baselineY = Math.max(-0.5, Math.min(2.0, style.characterBaselineY()));
-        }
-      }
-    } catch (Exception ignored) {
-      // Snapshot construction retains runtime defaults if a project's optional UI layout is bad.
-    }
-    return new PuppeteerCharacterFraming(heightFactor, baselineY);
-  }
-
-  private final com.jvn.editor.ui.actioneditor.ImageDimensions puppeteerImageDimensions =
-      new com.jvn.editor.ui.actioneditor.ImageDimensions();
-
-  private SnapshotSpriteLayout estimateSnapshotSpriteLayout(
-      String spritePath,
-      double targetHeight,
-      double viewportWidth,
-      double viewportHeight,
-      double baselineY,
-      double characterScale
-  ) {
-    double height = Math.max(1.0, targetHeight);
-    double width = height * 0.5;
-    boolean canvasAligned = false;
-    if (spritePath != null && !spritePath.isBlank()) {
-      try {
-        var image = puppeteerImageDimensions.read(spritePath);
-        if (image.getWidth() > 0.0 && image.getHeight() > 0.0) {
-          double imageAspect = image.getWidth() / image.getHeight();
-          double viewportAspect = viewportWidth / Math.max(1.0, viewportHeight);
-          canvasAligned = Math.abs(imageAspect - viewportAspect)
-              <= Math.max(1e-6, viewportAspect * 0.001);
-          height = canvasAligned ? Math.max(1.0, viewportHeight) * characterScale : height;
-          width = image.getWidth() * (height / image.getHeight());
-        }
-      } catch (Exception ignored) {
-        // Keep the deterministic fallback size for missing or unreadable source art.
-      }
-    }
-    return new SnapshotSpriteLayout(
-        new double[] { width, height }, canvasAligned ? 1.0 : baselineY, canvasAligned);
-  }
-
-  private double[] estimateSpriteSize(String spritePath, double targetHeight) {
-    double height = Math.max(1.0, targetHeight);
-    double width = height * 0.5;
-    if (spritePath == null || spritePath.isBlank()) return new double[] { width, height };
-    try {
-      var image = puppeteerImageDimensions.read(spritePath);
-      if (image.getWidth() > 0.0 && image.getHeight() > 0.0) {
-        width = image.getWidth() * (height / image.getHeight());
-      }
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-    }
-    return new double[] { width, height };
-  }
-
-  private record PuppeteerCharacterFraming(double heightFactor, double baselineY) {
-  }
-
-  private record SnapshotSpriteLayout(double[] size, double baselineY, boolean canvasAligned) {
-  }
-
-  private static String firstLayerPath(String pathSpec) {
-    if (pathSpec == null) return "";
-    int idx = pathSpec.indexOf('|');
-    String raw = idx >= 0 ? pathSpec.substring(0, idx) : pathSpec;
-    return raw == null ? "" : raw.trim();
-  }
-
-  private static String selectorSafeName(String raw) {
-    return PuppeteerLauncherPanel.selectorSafeName(raw);
-  }
-
-  private String resolveProjectPath(String relativePath) {
-    if (relativePath == null) return "";
-    if (projectRoot != null) {
-      java.io.File f = new java.io.File(projectRoot, relativePath);
-      if (f.exists()) return f.getAbsolutePath();
-    }
-    return relativePath;
-  }
-
-  private String resolveProjectPathSpec(String pathSpec) {
-    if (pathSpec == null || pathSpec.isBlank()) return "";
-    if (pathSpec.indexOf('|') < 0) return resolveProjectPath(pathSpec.trim());
-    StringBuilder out = new StringBuilder();
-    for (String token : pathSpec.split("\\|")) {
-      String part = token == null ? "" : token.trim();
-      if (part.isEmpty()) continue;
-      if (!out.isEmpty()) out.append(" | ");
-      out.append(resolveProjectPath(part));
-    }
-    return out.toString();
-  }
+  private final ImageDimensions puppeteerImageDimensions = new ImageDimensions();
 
   private Tab requireOpenPuppeteerSource(FileEditorTab source) {
     for (Tab tab : filesTabs.getTabs()) {
       if (tab.getContent() == source) return tab;
     }
     throw new IllegalStateException("The source script tab was closed. Reopen the script and launch its timeline again.");
+  }
+
+  /** Image sizes are kept between launches; the project folder can change, so the builder is made on demand. */
+  private PuppeteerSnapshotSceneBuilder puppeteerScenes() {
+    return new PuppeteerSnapshotSceneBuilder(projectRoot, puppeteerImageDimensions);
+  }
+
+  private PuppeteerTimelineImports puppeteerTimelineImports() {
+    return new PuppeteerTimelineImports(projectRoot, this::showTimelineImportWarning);
+  }
+
+  private PuppeteerSnapshotReplay puppeteerReplay() {
+    return new PuppeteerSnapshotReplay(puppeteerScenes(), puppeteerTimelineImports());
   }
 
   private void configurePuppeteerWorkflow(PuppeteerWindow window) {
@@ -8550,7 +6608,7 @@ public class EditorApp extends Application {
       String name = file.getName().replaceFirst("\\.jes$", "");
       AnimationProject imported = sceneFile ? null : CodeImporter.importCode(name, code);
       JesScene2D scene = sceneFile ? com.jvn.scripting.jes.JesLoader.load(code) : new JesScene2D();
-      if (imported != null) ensureSceneEntitiesForProject(scene, imported, null);
+      if (imported != null) puppeteerScenes().ensureSceneEntitiesForProject(scene, imported, null);
       PuppeteerWindow window = imported == null ? new PuppeteerWindow() : new PuppeteerWindow(imported);
       if (projectRoot != null) window.setProjectRoot(projectRoot);
       window.setScene(scene);
@@ -8581,7 +6639,7 @@ public class EditorApp extends Application {
       if (currentFt == null) return;
       int caretLine = currentFt.getVnsCaretLine();
       PuppeteerLauncherPanel.SceneSnapshot newSnapshot = PuppeteerLauncherPanel.resolveProjectSnapshot(currentFt.getCurrentTextSnapshot(), caretLine, currentFt.getFile(), projectRoot);
-      JesScene2D newScene = buildSceneFromSnapshot(newSnapshot);
+      JesScene2D newScene = puppeteerScenes().buildSceneFromSnapshot(newSnapshot);
       puppeteer.syncWithSnapshot(newSnapshot, newScene);
     });
     if (projectRoot != null) puppeteer.setProjectRoot(projectRoot);
@@ -8589,78 +6647,12 @@ public class EditorApp extends Application {
     if (ft != null) {
       puppeteer.setSourceScriptFile(ft.getFile());
     }
-    JesScene2D launchScene = resolvePuppeteerLaunchScene(ft, imported, null);
+    JesScene2D launchScene = puppeteerScenes().resolvePuppeteerLaunchScene(imported, null);
     if (launchScene != null) {
       puppeteer.setScene(launchScene);
     }
     configurePuppeteerWorkflow(puppeteer);
     puppeteer.show();
-  }
-
-  private AnimationProject importTimelineFromSnapshot(PuppeteerLauncherPanel.SceneSnapshot snapshot) {
-    return importTimelineFromSnapshot(snapshot, true);
-  }
-
-	  private AnimationProject importTimelineFromSnapshot(
-	      PuppeteerLauncherPanel.SceneSnapshot snapshot,
-	      boolean showWarningOnFailure
-	  ) {
-    if (snapshot == null) return null;
-    String preferredTimelineName = snapshot.preferredTimelineName();
-    if (snapshot.hasInlineTimeline()) {
-      try {
-        return CodeImporter.importCode(
-            preferredTimelineName != null && !preferredTimelineName.isBlank() ? preferredTimelineName : "inline_timeline",
-            wrapInlineTimeline(snapshot.inlineTimelineBody));
-      } catch (Exception ex) {
-        if (showWarningOnFailure) {
-          showTimelineImportWarning("inline timeline", ex);
-        }
-        return null;
-      }
-    }
-    if (preferredTimelineName != null && !preferredTimelineName.isBlank()) {
-      return importNamedTimeline(preferredTimelineName, showWarningOnFailure);
-    }
-	    return null;
-	  }
-
-	  private AnimationProject importInlineTimelineFromSnapshot(
-	      PuppeteerLauncherPanel.SceneSnapshot snapshot,
-	      PuppeteerLauncherPanel.InlineTimelineContext context,
-	      boolean showWarningOnFailure
-	  ) {
-	    if (context == null || context.body() == null || context.body().isBlank()) return null;
-	    String name = inlineTimelineName(snapshot, context);
-	    try {
-	      return CodeImporter.importCode(name, wrapInlineTimeline(context.body()));
-	    } catch (Exception ex) {
-	      if (showWarningOnFailure) {
-	        showTimelineImportWarning(name, ex);
-	      }
-	      return null;
-	    }
-	  }
-
-	  private static String inlineTimelineName(
-	      PuppeteerLauncherPanel.SceneSnapshot snapshot,
-	      PuppeteerLauncherPanel.InlineTimelineContext context
-	  ) {
-	    String base = snapshot != null && snapshot.currentLabel != null && !snapshot.currentLabel.isBlank()
-	        ? snapshot.currentLabel
-	        : "inline_timeline";
-	    String normalized = base.replaceAll("[^A-Za-z0-9_]+", "_")
-	        .replaceAll("_+", "_")
-	        .replaceAll("^_+|_+$", "");
-	    if (normalized.isBlank()) normalized = "inline_timeline";
-	    int line = context == null ? 1 : Math.max(1, context.startLine() + 1);
-	    return normalized + "_inline_" + line;
-	  }
-
-	  private static String wrapInlineTimeline(String body) {
-    String content = body != null ? body.strip() : "";
-    if (content.isEmpty()) return "timeline {\n}\n";
-    return "timeline {\n" + content + "\n}\n";
   }
 
   /**
@@ -8702,23 +6694,7 @@ public class EditorApp extends Application {
     String selectedName = listView.getSelectionModel().getSelectedItem();
     if (selectedName == null || selectedName.isBlank()) return null;
 
-    return importNamedTimeline(selectedName, true);
-  }
-
-  private AnimationProject importNamedTimeline(String selectedName, boolean showWarningOnFailure) {
-    if (projectRoot == null || selectedName == null || selectedName.isBlank()) return null;
-    try {
-      java.io.File timelinesDir = new java.io.File(projectRoot, "scripts/timelines");
-      java.io.File jesFile = new java.io.File(timelinesDir, selectedName + ".jes");
-      if (!jesFile.isFile()) return null;
-      String code = java.nio.file.Files.readString(jesFile.toPath());
-      return CodeImporter.importCode(selectedName, code);
-    } catch (Exception ex) {
-      if (showWarningOnFailure) {
-        showTimelineImportWarning(selectedName, ex);
-      }
-      return null;
-    }
+    return puppeteerTimelineImports().importNamedTimeline(selectedName, true);
   }
 
   private void showTimelineImportWarning(String timelineName, Exception ex) {

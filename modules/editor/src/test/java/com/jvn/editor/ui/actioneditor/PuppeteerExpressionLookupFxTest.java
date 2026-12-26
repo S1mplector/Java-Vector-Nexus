@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.jvn.core.scene2d.Sprite2D;
-import com.jvn.editor.EditorApp;
 import com.jvn.editor.ui.PuppeteerLauncherPanel;
 import com.jvn.editor.ui.PuppeteerLauncherPanel.CharacterEntry;
 import com.jvn.editor.ui.PuppeteerLauncherPanel.SceneSnapshot;
@@ -111,9 +110,7 @@ class PuppeteerExpressionLookupFxTest {
     void previewingAnExpressionSwapsTheLayersUntilCleared() throws Exception {
         FxToolkit.runFx(() -> {
             var snapshot = layeredSnapshot();
-            var method = EditorApp.class.getDeclaredMethod("buildSceneFromSnapshot", SceneSnapshot.class);
-            method.setAccessible(true);
-            var scene = (JesScene2D) method.invoke(new EditorApp(), snapshot);
+            var scene = new PuppeteerSnapshotSceneBuilder(null, new ImageDimensions()).buildSceneFromSnapshot(snapshot);
             var window = new PuppeteerWindow();
             try {
                 window.setLaunchSceneSnapshot(snapshot);
@@ -245,9 +242,7 @@ class PuppeteerExpressionLookupFxTest {
     private static List<String> previewStory(SceneSnapshot snapshot, String type, Map<String, String> payload)
             throws Exception {
         return FxToolkit.runFx(() -> {
-            var method = EditorApp.class.getDeclaredMethod("buildSceneFromSnapshot", SceneSnapshot.class);
-            method.setAccessible(true);
-            var scene = (JesScene2D) method.invoke(new EditorApp(), snapshot);
+            var scene = new PuppeteerSnapshotSceneBuilder(null, new ImageDimensions()).buildSceneFromSnapshot(snapshot);
             var window = new PuppeteerWindow();
             try {
                 window.setLaunchSceneSnapshot(snapshot);

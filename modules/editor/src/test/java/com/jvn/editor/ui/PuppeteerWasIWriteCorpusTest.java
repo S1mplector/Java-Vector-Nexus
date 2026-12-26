@@ -3,8 +3,6 @@ package com.jvn.editor.ui;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -27,7 +25,11 @@ import com.jvn.core.vn.VnNode;
 import com.jvn.core.vn.VnNodeType;
 import com.jvn.core.vn.VnScenario;
 import com.jvn.core.vn.script.VnScriptParser;
-import com.jvn.editor.EditorApp;
+import com.jvn.editor.ui.actioneditor.PuppeteerTimelineImports;
+import com.jvn.editor.ui.actioneditor.PuppeteerTimelineBaselines;
+import com.jvn.editor.ui.actioneditor.PuppeteerSnapshotSceneBuilder;
+import com.jvn.editor.ui.actioneditor.PuppeteerSnapshotReplay;
+import com.jvn.editor.ui.actioneditor.ImageDimensions;
 import com.jvn.editor.ui.actioneditor.AnimationProject;
 import com.jvn.editor.ui.actioneditor.CodeImporter;
 import com.jvn.editor.ui.actioneditor.EntityTrack;
@@ -77,23 +79,9 @@ class PuppeteerWasIWriteCorpusTest {
     }
     assertTrue(!scripts.isEmpty(), "No .vns files found under " + projectRoot.resolve("scripts"));
 
-    EditorApp app = new EditorApp();
-    Field projectRootField = EditorApp.class.getDeclaredField("projectRoot");
-    projectRootField.setAccessible(true);
-    projectRootField.set(app, projectRoot.toFile());
-    Method buildScene = EditorApp.class.getDeclaredMethod(
-        "buildSceneFromSnapshot", PuppeteerLauncherPanel.SceneSnapshot.class);
-    buildScene.setAccessible(true);
-    Method captureBaselines = EditorApp.class.getDeclaredMethod(
-        "captureRuntimeExportBaselines", JesScene2D.class);
-    captureBaselines.setAccessible(true);
-    Method applyTimelineEndState = EditorApp.class.getDeclaredMethod(
-        "applySnapshotTimelineEndStateToScene",
-        JesScene2D.class,
-        PuppeteerLauncherPanel.SceneSnapshot.class,
-        String.class,
-        Map.class);
-    applyTimelineEndState.setAccessible(true);
+    var scenes = new PuppeteerSnapshotSceneBuilder(projectRoot.toFile(), new ImageDimensions());
+    var replay = new PuppeteerSnapshotReplay(
+        scenes, new PuppeteerTimelineImports(projectRoot.toFile(), (name, error) -> {}));
 
     List<String> failures = new ArrayList<>();
     int cursorCount = 0;
@@ -135,12 +123,11 @@ class PuppeteerWasIWriteCorpusTest {
         compareSnapshot(projectRoot, script, cursor, canonical, expected, snapshot, failures);
 
         try {
-          JesScene2D scene = (JesScene2D) buildScene.invoke(app, snapshot);
+          JesScene2D scene = scenes.buildSceneFromSnapshot(snapshot);
           constructedSceneCount++;
           compareConstructedScene(projectRoot, script, cursor, snapshot, scene, failures);
           compareGroupedTimelineReplayAtBlockEnd(
-              projectRoot, script, cursor, snapshot, scene, app,
-              captureBaselines, applyTimelineEndState, failures);
+              projectRoot, script, cursor, snapshot, scene, replay, failures);
         } catch (Exception ex) {
           addFailure(failures, projectRoot, script, cursor,
               "launch scene construction threw " + rootMessage(ex));
@@ -375,9 +362,7 @@ class PuppeteerWasIWriteCorpusTest {
       int cursor,
       PuppeteerLauncherPanel.SceneSnapshot snapshot,
       JesScene2D scene,
-      EditorApp app,
-      Method captureBaselines,
-      Method applyTimelineEndState,
+      PuppeteerSnapshotReplay replay,
       List<String> failures) throws Exception {
     if (snapshot == null || !snapshot.hasInlineTimelineHistory()) return;
     PuppeteerLauncherPanel.InlineTimelineContext context = snapshot.inlineTimelineHistory.get(
@@ -417,10 +402,9 @@ class PuppeteerWasIWriteCorpusTest {
     }
     if (before.isEmpty()) return;
 
-    @SuppressWarnings("unchecked")
     Map<String, Map<PropertyType, Double>> baselines =
-        (Map<String, Map<PropertyType, Double>>) captureBaselines.invoke(app, scene);
-    applyTimelineEndState.invoke(app, scene, snapshot, null, baselines);
+        PuppeteerTimelineBaselines.captureRuntimeExportBaselines(scene);
+    replay.applySnapshotTimelineEndStateToScene(scene, snapshot, null, baselines);
 
     for (Map.Entry<String, List<EntityState>> checked : before.entrySet()) {
       List<Entity2D> members = groupMembersByTarget.getOrDefault(checked.getKey(), List.of());
