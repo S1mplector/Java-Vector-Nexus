@@ -33,6 +33,10 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
+/**
+ * Code editor for Java files. {@link FileEditorTab} also uses it for themes, menus, layouts and other text
+ * files.
+ */
 public class JavaCodeEditor extends BorderPane {
 
   public record Diagnostic(int line, String key, String message, String quickFix, Severity severity) {

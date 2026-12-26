@@ -179,6 +179,10 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.util.Duration;
 
+/**
+ * The JVN editor application: builds the main window with its menus, file tabs, side panels and status bar, and
+ * connects them to the open project.
+ */
 public class EditorApp extends Application {
   private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(EditorApp.class);
   // UI

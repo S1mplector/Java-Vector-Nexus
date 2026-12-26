@@ -103,6 +103,7 @@ public class JesScene2D extends Scene2DBase {
     public final String key;
     public final String action;
     public final Map<String,Object> props;
+    /** Creates a binding. The properties are kept, not copied; {@code null} means none. */
     public Binding(String key, String action, Map<String,Object> props) {
       this.key = key; this.action = action; this.props = props == null ? new HashMap<>() : props;
     }
@@ -166,7 +167,9 @@ public class JesScene2D extends Scene2DBase {
     Map<String,Object> copy = (props == null) ? new HashMap<>() : new HashMap<>(props);
     triggerLayers.add(new TriggerLayer(mapName, tm, call, copy));
   }
+  /** Sets the debug flag. This alone doesn't show or hide the outlines of physics bodies. */
   public void setDebug(boolean d) { this.debug = d; }
+  /** Adds an action that runs when a key is pressed. Earlier bindings of the same key are kept. */
   public void addBinding(String key, String action, Map<String,Object> props) { bindings.add(new Binding(key, action, props)); }
   /**
    * Gives an entity a name and remembers its position as its spawn point. The entity isn't added for drawing.
@@ -270,8 +273,11 @@ public class JesScene2D extends Scene2DBase {
    * Returns an unmodifiable copy of the timeline's list. The actions themselves are shared with the scene.
    */
   public java.util.List<JesAst.TimelineAction> exportTimeline() { return java.util.Collections.unmodifiableList(new java.util.ArrayList<>(timeline)); }
+  /** Returns an entity's stats, or {@code null} if it has none. */
   public Stats getStats(String name) { return name == null ? null : statsByEntity.get(name); }
+  /** Sets an entity's stats, replacing earlier ones. A {@code null} argument is ignored. */
   public void setStats(String name, Stats stats) { if (name != null && stats != null) statsByEntity.put(name, stats); }
+  /** Returns the definition of an item, or {@code null} if the id is unknown. */
   public Item getItem(String id) { return id == null ? null : items.get(id); }
   /** Adds an item definition. The first definition of an id is kept, and an item without an id is ignored. */
   public void registerItem(Item item) {
@@ -280,7 +286,9 @@ public class JesScene2D extends Scene2DBase {
     if (id == null || id.isBlank()) return;
     if (!items.containsKey(id)) items.put(id, item);
   }
+  /** Returns an entity's inventory, or {@code null} if it has none. */
   public Inventory getInventory(String name) { return name == null ? null : inventories.get(name); }
+  /** Sets an entity's inventory, replacing an earlier one. A {@code null} argument is ignored. */
   public void setInventory(String name, Inventory inv) { if (name != null && inv != null) inventories.put(name, inv); }
   /**
    * Adds items without checking that the item is defined or that it fits. Creates the inventory if the entity
@@ -333,7 +341,12 @@ public class JesScene2D extends Scene2DBase {
     if (inv == null) return false;
     return inv.remove(itemId, count);
   }
+  /** Returns what an entity has equipped, or {@code null} if it has no equipment. */
   public Equipment getEquipment(String name) { return name == null ? null : equipmentByEntity.get(name); }
+  /**
+   * Sets an entity's equipment, replacing earlier equipment. This doesn't apply the bonuses of its items. A
+   * blank name or {@code null} equipment is ignored.
+   */
   public void setEquipment(String name, Equipment eq) {
     if (name == null || name.isBlank() || eq == null) return;
     equipmentByEntity.put(name, eq);
@@ -342,7 +355,11 @@ public class JesScene2D extends Scene2DBase {
   public void addButton(Button2D btn) { if (btn != null) buttons.add(btn); }
   /** Lets a slider react to the pointer. It must be added to the scene separately to be drawn. */
   public void addSlider(Slider2D s) { if (s != null) sliders.add(s); }
+  /** Returns an entity's AI settings, or {@code null} if it has none. */
   public Ai2D getAi(String name) { return name == null ? null : aiByEntity.get(name); }
+  /**
+   * Sets an entity's AI settings, replacing earlier ones. A blank name or {@code null} settings are ignored.
+   */
   public void setAi(String name, Ai2D ai) {
     if (name == null || name.isBlank() || ai == null) return;
     aiByEntity.put(name, ai);
@@ -452,6 +469,7 @@ public class JesScene2D extends Scene2DBase {
   public void setCameraDeadZone(double w, double h) { this.cameraDeadZoneW = Math.max(0, w); this.cameraDeadZoneH = Math.max(0, h); }
   /** Stops or continues the scene. A paused scene is still drawn. */
   public void setPaused(boolean paused) { this.paused = paused; }
+  /** Returns whether the scene is stopped by {@link #setPaused}. */
   public boolean isPaused() { return paused; }
   /**
    * Gives an entity another name, along with its stats, inventory, equipment, AI settings and physics body.

@@ -5,12 +5,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
 
+/** Finds the folders that Gradle uses in a workspace. */
 final class GradleWorkspaceLayout {
   private static final String BUILD_DIR_PROPERTY = "jvnBuildDir";
   private static final String DEFAULT_BUILD_DIR = "build";
 
   private GradleWorkspaceLayout() {}
 
+  /** Returns the build folder: the {@code jvnBuildDir} of {@code gradle.properties}, or else {@code build}. */
   static Path buildDir(Path workspaceRoot) {
     if (workspaceRoot == null) return Path.of(DEFAULT_BUILD_DIR);
     Path normalizedRoot = workspaceRoot.toAbsolutePath().normalize();

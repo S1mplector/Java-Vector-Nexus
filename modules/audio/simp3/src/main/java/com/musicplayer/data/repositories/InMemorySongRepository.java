@@ -8,6 +8,10 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import com.musicplayer.data.models.Song;
 
+/**
+ * Keeps songs in memory only, so they are lost when the player closes. Saving a song whose id is 0 gives it a
+ * new id.
+ */
 public class InMemorySongRepository implements SongRepository {
     private final Map<Long, Song> songs = new HashMap<>();
     private final AtomicLong idCounter = new AtomicLong();

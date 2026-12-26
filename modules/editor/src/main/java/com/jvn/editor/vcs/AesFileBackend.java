@@ -28,7 +28,7 @@ import javax.crypto.spec.SecretKeySpec;
  * Stores a GitHub personal access token encrypted at rest with a locally-generated AES key.
  * The key and ciphertext files are locked down to owner-only access where the platform supports it.
  *
- * <p>This is the legacy/fallback backend, used directly when {@link StorageBackend#AES_FILE} is
+ * <p>This is the legacy/fallback backend, used directly when {@link GitHubTokenStore.StorageBackend#AES_FILE} is
  * forced, and used by {@link GitHubTokenStore} as both a fallback and a migration source when the
  * OS-native backend is unavailable.
  */

@@ -8,12 +8,19 @@ import java.util.Locale;
 import com.jvn.core.animation.Easing;
 import com.jvn.core.animation.EasingSpec;
 
+/**
+ * Lists the built-in easings with their labels and groups. {@link PuppeteerEasingCatalog} adds plugin easings
+ * and saved presets.
+ */
 final class EasingPickerModel {
+  /** One built-in easing. {@code searchText} is lowercase. */
   record Option(Easing.Type type, String label, String group, String searchText) {
+    /** Returns the easing with its default parameters. */
     EasingSpec defaultSpec() {
       return EasingSpec.of(type);
     }
 
+    /** Returns whether the easing matches a search. Case is ignored, and a blank search matches everything. */
     boolean matches(String query) {
       if (query == null || query.isBlank()) return true;
       return searchText.contains(query.trim().toLowerCase(Locale.ROOT));
@@ -29,10 +36,12 @@ final class EasingPickerModel {
 
   private EasingPickerModel() {}
 
+  /** Returns every built-in easing. */
   static List<Option> allOptions() {
     return OPTIONS;
   }
 
+  /** Returns the option of an easing type; {@code null} means linear. */
   static Option findByType(Easing.Type type) {
     Easing.Type resolved = type != null ? type : Easing.Type.LINEAR;
     for (Option option : OPTIONS) {
@@ -41,6 +50,7 @@ final class EasingPickerModel {
     return OPTIONS.get(0);
   }
 
+  /** Returns the options that match a search. */
   static List<Option> filter(String query) {
     if (query == null || query.isBlank()) return OPTIONS;
     String needle = query.trim().toLowerCase(Locale.ROOT);

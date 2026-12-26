@@ -28,6 +28,10 @@ import javafx.scene.layout.StackPane;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * Runs and draws a JES scene in the editor, and lets the user select and move its entities. {@link
+ * VnPreviewView} does this for stories.
+ */
 public class ViewportView extends StackPane {
   private static final Logger log = LoggerFactory.getLogger(ViewportView.class);
   private final Canvas canvas = new Canvas(1200, 740);

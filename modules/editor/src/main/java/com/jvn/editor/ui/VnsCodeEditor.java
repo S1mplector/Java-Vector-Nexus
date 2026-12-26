@@ -65,6 +65,7 @@ import javafx.stage.Popup;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
+/** Code editor for VNS scripts with highlighting, completion, error checking, folding and a search bar. */
 public class VnsCodeEditor extends BorderPane {
   private static final Logger log = LoggerFactory.getLogger(VnsCodeEditor.class);
   private final CodeArea codeArea = new CodeArea();

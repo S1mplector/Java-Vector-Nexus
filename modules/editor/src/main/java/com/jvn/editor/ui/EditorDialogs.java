@@ -38,7 +38,9 @@ import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import javafx.stage.Window;
 
+/** Modal dialogs in the editor's own style. The methods that show a dialog wait until it is closed. */
 public final class EditorDialogs {
+  /** The look of a button, which shows how important or risky its action is. */
   public enum ButtonStyle {
     NEUTRAL,
     ACCENT,
@@ -70,6 +72,10 @@ public final class EditorDialogs {
     }
   }
 
+  /**
+   * A button of a dialog. Its id is the result of the dialog when it is clicked. Its methods return changed
+   * copies.
+   */
   public static final class ActionSpec {
     private final String id;
     private final String label;
@@ -92,22 +98,30 @@ public final class EditorDialogs {
       this.action = action != null ? action : () -> {};
     }
 
+    /** Returns a plain button that closes the dialog. The action may be {@code null}. */
     public static ActionSpec neutral(String id, String label, Runnable action) {
       return new ActionSpec(id, label, ButtonStyle.NEUTRAL, true, false, action);
     }
 
+    /**
+     * Returns a highlighted button that closes the dialog and has the focus at first. The action may be {@code
+     * null}.
+     */
     public static ActionSpec accent(String id, String label, Runnable action) {
       return new ActionSpec(id, label, ButtonStyle.ACCENT, true, true, action);
     }
 
+    /** Returns a button in a warning color that closes the dialog. The action may be {@code null}. */
     public static ActionSpec danger(String id, String label, Runnable action) {
       return new ActionSpec(id, label, ButtonStyle.DANGER, true, false, action);
     }
 
+    /** Returns a copy that closes the dialog, or leaves it open, when clicked. */
     public ActionSpec closeOnAction(boolean value) {
       return new ActionSpec(id, label, style, value, defaultFocus, action);
     }
 
+    /** Returns a copy that has or doesn't have the focus when the dialog opens. */
     public ActionSpec defaultFocus(boolean value) {
       return new ActionSpec(id, label, style, closeOnAction, value, action);
     }
@@ -135,18 +149,27 @@ public final class EditorDialogs {
     return show(owner, title, message, content, null, actions);
   }
 
+  /** Shows a message. */
   public static void info(Window owner, String title, String message) {
     showNotice(owner, title, message, DialogIcon.Kind.INFO);
   }
 
+  /** Shows a warning. */
   public static void warning(Window owner, String title, String message) {
     showNotice(owner, title, message, DialogIcon.Kind.WARNING);
   }
 
+  /** Shows an error without a cause. */
   public static void error(Window owner, String title, String message) {
     error(owner, title, message, null);
   }
 
+  /**
+   * Shows an error with its cause, suggestions for fixing it and a button that copies the details.
+   *
+   * @param cause exception behind the error, or {@code null}
+   * @param recoveryHints things that the user can try
+   */
   public static void error(Window owner,
                            String title,
                            String message,
@@ -165,6 +188,13 @@ public final class EditorDialogs {
         ActionSpec.accent("close", "Close", null)).showAndWait();
   }
 
+  /**
+   * Asks the user to confirm something. Cancel has the focus at first.
+   *
+   * @param confirmLabel text of the confirming button, or {@code null} for "Confirm"
+   * @param danger whether to show that button in a warning color
+   * @return whether the user confirmed
+   */
   public static boolean confirm(Window owner,
                                 String title,
                                 String message,
@@ -177,6 +207,13 @@ public final class EditorDialogs {
     return show(owner, title, message, null, cancel, confirm).filter("confirm"::equals).isPresent();
   }
 
+  /**
+   * Asks for a text.
+   *
+   * @param labelText label above the field
+   * @param promptText hint shown while the field is empty
+   * @return the text as typed, which may be blank, or empty if the user canceled
+   */
   public static Optional<String> promptText(Window owner,
                                             String title,
                                             String message,
@@ -208,6 +245,13 @@ public final class EditorDialogs {
     return Optional.empty();
   }
 
+  /**
+   * Lets the user choose one of several options.
+   *
+   * @param initialValue option selected at first, or {@code null} for the first one
+   * @param labeler gives the text of an option; {@code null} to use its {@code toString()}
+   * @return the chosen option, or empty if the user canceled or there are no options
+   */
   public static <T> Optional<T> choose(Window owner,
                                        String title,
                                        String message,
@@ -251,6 +295,7 @@ public final class EditorDialogs {
     return Optional.empty();
   }
 
+  /** Shows a longer text that can be scrolled and copied but not changed. */
   public static void showTextBlock(Window owner,
                                    String title,
                                    String message,
@@ -506,6 +551,7 @@ public final class EditorDialogs {
     return normalized;
   }
 
+  /** Puts a text on the system clipboard. */
   public static void copyToClipboard(String text) {
     ClipboardContent content = new ClipboardContent();
     content.putString(text == null ? "" : text);

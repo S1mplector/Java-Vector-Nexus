@@ -17,15 +17,26 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
 
+/**
+ * Shows completions for a code editor in a popup while the user types, or when they press Ctrl+Space. A {@link
+ * Provider} supplies the suggestions for its language.
+ */
 public class CodeAutoCompleter {
+  /** A completion: the text to insert and the label shown in the list. */
   public static class Suggestion {
     public final String insert;
     public final String label;
+    /** Creates a suggestion that is shown as the text it inserts. */
     public Suggestion(String insert) { this(insert, insert); }
+    /** Creates a suggestion with a label of its own. */
     public Suggestion(String insert, String label) { this.insert = insert; this.label = label; }
     @Override public String toString() { return label; }
   }
 
+  /**
+   * What a provider needs to know: the whole text, the caret position and the start of the word before the
+   * caret.
+   */
   public static class Context {
     public final String text;
     public final int caret;
@@ -36,6 +47,7 @@ public class CodeAutoCompleter {
     }
   }
 
+  /** Supplies the suggestions for a position in the text. An empty list hides the popup. */
   public interface Provider { List<Suggestion> suggest(Context ctx); }
 
   private final CodeArea area;
@@ -45,6 +57,7 @@ public class CodeAutoCompleter {
   private File projectRoot;
   private int refreshVersion;
 
+  /** Adds completion to a code area. */
   public CodeAutoCompleter(CodeArea area, Provider provider) {
     this.area = area; this.provider = provider;
     list.setPrefWidth(320);
@@ -81,6 +94,7 @@ public class CodeAutoCompleter {
     list.setOnMouseClicked(e -> { if (e.getClickCount() == 2) commitSelected(); });
   }
 
+  /** Sets the project folder passed to the provider, or {@code null}. */
   public void setProjectRoot(File root) { this.projectRoot = root; }
 
   private void handleKeyPressed(KeyEvent e) {
@@ -216,6 +230,10 @@ public class CodeAutoCompleter {
     return ids;
   }
 
+  /**
+   * Returns the paths, relative to the project, of the files in a folder and its subfolders that have one of
+   * the extensions. If the folder can't be read, the list is empty.
+   */
   static List<String> listAssetPaths(File root, String subDir, String... exts) {
     return listAssetPaths(root, subDir, Integer.MAX_VALUE, exts);
   }

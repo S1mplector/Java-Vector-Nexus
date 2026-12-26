@@ -12,6 +12,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Stream;
 
+/** Finds the storyboard images of a project. */
 final class StoryboardOverlayCatalog {
   private static final int MAX_SCAN_DEPTH = 10;
   private static final int DISCOVERY_DEPTH = 4;
@@ -38,6 +39,12 @@ final class StoryboardOverlayCatalog {
   private StoryboardOverlayCatalog() {
   }
 
+  /**
+   * Looks for images in a chosen folder or, if that is blank, in folders that look like storyboards. If those
+   * have no images, every image of the project is listed.
+   *
+   * @param folderOverride chosen folder, absolute or relative to the project
+   */
   static ScanResult scan(Path projectRoot, String folderOverride) {
     if (projectRoot == null || !Files.isDirectory(projectRoot)) {
       return new ScanResult("No project loaded", "Open a project to browse storyboard frames.", List.of());
@@ -90,6 +97,10 @@ final class StoryboardOverlayCatalog {
         fallback);
   }
 
+  /**
+   * Returns a path relative to the project if it is inside it, and otherwise the full path. It always uses
+   * {@code /}.
+   */
   static String displayPath(Path projectRoot, Path path) {
     if (path == null) return "";
     Path normalized = path.toAbsolutePath().normalize();
@@ -237,6 +248,7 @@ final class StoryboardOverlayCatalog {
     return -1;
   }
 
+  /** The images that were found, with texts about where they come from and how the search went. */
   record ScanResult(String sourceLabel, String statusMessage, List<Path> frames) {
   }
 }

@@ -22,21 +22,32 @@ public class Button2D extends Entity2D {
   private boolean hovered;
   private boolean down;
 
+  /** Creates a button with a size in world units. */
   public Button2D(double w, double h) {
     this.width = w;
     this.height = h;
   }
 
+  /** Sets the size of the drawn and clickable area in world units. */
   public void setSize(double w, double h) { this.width = w; this.height = h; }
+  /** Returns the width in world units. */
   public double getWidth() { return width; }
+  /** Returns the height in world units. */
   public double getHeight() { return height; }
 
+  /** Sets the text drawn in the middle of the button; {@code null} for none. */
   public void setText(String t) { this.text = t == null ? "" : t; }
+  /** Returns the button's text, never {@code null}. */
   public String getText() { return text; }
 
   /** Sets the name of the call to invoke when the button is clicked; blank or {@code null} for none. */
   public void setCall(String call) { this.call = call; }
+  /** Returns the name of the call to invoke when the button is pressed, or {@code null} for none. */
   public String getCall() { return call; }
+  /**
+   * Returns the live, mutable map of properties passed to the call. The scene adds {@code x}, {@code y} and
+   * {@code value} to a copy of it.
+   */
   public java.util.Map<String,Object> getProps() { return props; }
 
   /**
@@ -50,11 +61,15 @@ public class Button2D extends Entity2D {
     if (textColor != null && textColor.length >= 4) this.textColor = textColor;
   }
 
+  /** Sets the size of the text in world units. */
   public void setFontSize(double size) { this.fontSize = size; }
+  /** Sets whether the button is drawn as hovered. The scene updates this from the pointer. */
   public void setHovered(boolean h) { this.hovered = h; }
   /** Sets whether the button is drawn as pressed. This doesn't invoke its call. */
   public void setDown(boolean d) { this.down = d; }
+  /** Returns whether the pointer is over the button. */
   public boolean isHovered() { return hovered; }
+  /** Returns whether the button is drawn as pressed. */
   public boolean isDown() { return down; }
 
   @Override

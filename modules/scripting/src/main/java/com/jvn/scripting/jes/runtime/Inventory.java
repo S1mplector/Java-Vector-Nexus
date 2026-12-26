@@ -11,6 +11,10 @@ public class Inventory {
   /** Returns how many different items fit in the inventory. Zero or less means no limit. */
   public int getSlots() { return slots; }
 
+  /**
+   * Sets how many different items fit in the inventory; zero or less for no limit. Items already in it are
+   * kept.
+   */
   public void setSlots(int slots) { this.slots = slots; }
 
   /** Returns the live, mutable map of item ids to counts. */

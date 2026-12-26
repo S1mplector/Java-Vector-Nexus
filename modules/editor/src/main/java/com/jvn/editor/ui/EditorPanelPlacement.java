@@ -1,5 +1,6 @@
 package com.jvn.editor.ui;
 
+/** Where a side panel of the editor is docked, if it is shown at all. */
 public enum EditorPanelPlacement {
   HIDDEN("Hidden"),
   LEFT("Left Sidebar"),
@@ -11,6 +12,7 @@ public enum EditorPanelPlacement {
     this.displayName = displayName;
   }
 
+  /** Returns the name shown to the user. */
   public String displayName() {
     return displayName;
   }

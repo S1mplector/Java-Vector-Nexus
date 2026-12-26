@@ -28,6 +28,10 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 
+/**
+ * Dialog for adding, renaming, hiding and removing the items of a {@link PinboardPanel}, and for choosing their
+ * icons and what they do when clicked. Changes apply immediately.
+ */
 public class PinboardManagerDialog extends Stage {
 
     private final PinboardPanel pinboardPanel;
@@ -190,6 +194,10 @@ public class PinboardManagerDialog extends Stage {
     }
 
     // Utility to build default actions map labels if needed externally
+    /**
+     * Makes a readable label for each action id, so {@code all-songs} becomes "All songs". The order of the ids
+     * is kept.
+     */
     public static LinkedHashMap<String, String> buildActionLabelsFromIds(List<String> ids) {
         return ids.stream().collect(Collectors.toMap(
             id -> id,

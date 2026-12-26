@@ -13,6 +13,11 @@ import java.util.TreeMap;
 import com.jvn.core.animation.TimelineData;
 import com.jvn.core.vn.VnEyeFocusProfile;
 
+/**
+ * All data of one Puppeteer animation: its entity tracks and groups, audio and event cues, constraints,
+ * anchors, duration and playhead. {@link CodeExporter} writes it as JES code and {@link CodeImporter} reads it
+ * back.
+ */
 public class AnimationProject {
     private static final double MIN_DURATION_MS = 100.0;
     private static final double GROUP_POSITION_BAKE_INTERVAL_MS = 100.0;

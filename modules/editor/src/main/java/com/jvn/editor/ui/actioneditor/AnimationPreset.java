@@ -5,6 +5,7 @@ import com.jvn.core.animation.Easing;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/** A ready-made animation, such as a fade or a shake, that adds keyframes to a track. */
 public class AnimationPreset {
     private final String name;
     private final String category;
@@ -16,9 +17,18 @@ public class AnimationPreset {
         this.keyframes = keyframes;
     }
 
+    /** Returns the name shown to the user. */
     public String getName() { return name; }
+    /** Returns the group in which the preset is listed, such as "Entrance". */
     public String getCategory() { return category; }
 
+    /**
+     * Adds copies of the preset's keyframes to a track, starting at a time.
+     *
+     *
+     * The values are used as they are and not added to the track's current ones, so a slide ends at position 0.
+     * A keyframe that is already at the same time gets the new value but keeps its easing.
+     */
     public void applyTo(EntityTrack track, double startTimeMs) {
         for (var entry : keyframes.entrySet()) {
             PropertyType prop = entry.getKey();

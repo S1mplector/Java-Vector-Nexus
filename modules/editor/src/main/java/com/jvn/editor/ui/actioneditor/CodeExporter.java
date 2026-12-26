@@ -15,6 +15,10 @@ import com.jvn.core.animation.Easing;
 import com.jvn.core.animation.EasingSpec;
 import com.jvn.core.vn.VnEyeFocusProfile;
 
+/**
+ * Writes an {@link AnimationProject} as JES timeline code. Comments in the code hold what the timeline itself
+ * can't express, so that {@link CodeImporter} can restore the project.
+ */
 public class CodeExporter {
     private static final double TIME_QUANTIZATION_FACTOR = 1000.0; // 0.001ms
 

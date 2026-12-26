@@ -31,6 +31,10 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.stage.FileChooser;
 
+/**
+ * Panel for saving, previewing and applying the project's easing presets, which {@link
+ * PuppeteerEasingPresetStore} keeps on disk.
+ */
 final class PuppeteerEasingPresetLibraryPanel extends VBox {
     private static final String PANEL_STYLE =
         "-fx-background-color: #121212; -fx-background-radius: 8; -fx-border-radius: 8; "

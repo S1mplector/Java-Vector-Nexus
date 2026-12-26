@@ -300,7 +300,7 @@ public class MusicLibraryManager {
     
     /**
      * Rescans the current music folder by performing a complete clear and rescan.
-     * This method uses the same reliable logic as "Clear & Scan New Folder" to ensure
+     * This method uses the same reliable logic as "Clear &amp; Scan New Folder" to ensure
      * a thorough and consistent library refresh.
      */
     public void rescanCurrentFolder() {

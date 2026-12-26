@@ -6,6 +6,10 @@ import java.security.CodeSource;
 import java.util.Locale;
 import java.util.logging.Logger;
 
+/**
+ * Finds the version of the running editor. It comes from the {@code jvn.version} system property, the jar's
+ * manifest or the bundled version, in that order.
+ */
 public final class AppBuildInfo {
   private static final Logger log = Logger.getLogger(AppBuildInfo.class.getName());
   private static String bundledVersion() {
@@ -19,10 +23,19 @@ public final class AppBuildInfo {
   private AppBuildInfo() {
   }
 
+  /**
+   * Returns the build that a class was loaded from.
+   *
+   * @param anchor a class of the application, used to find its jar or build folder
+   */
   public static BuildInfo resolve(Class<?> anchor) {
     return new BuildInfo(displayVersionLabel(resolveRawVersion(anchor)), isRunningFromSource(anchor));
   }
 
+  /**
+   * Turns a raw version such as {@code 1.2.0-beta.3} into a label such as "v1.2.0 Beta". A blank or {@code dev}
+   * version gives the bundled one.
+   */
   static String displayVersionLabel(String rawVersion) {
     String raw = rawVersion == null ? "" : rawVersion.trim();
     if (raw.isBlank() || raw.equalsIgnoreCase("dev") || raw.equalsIgnoreCase("vdev")) {
@@ -80,11 +93,14 @@ public final class AppBuildInfo {
     }
   }
 
+  /** The version label of a build, and whether it runs from compiled classes instead of a package. */
   public record BuildInfo(String versionLabel, boolean runningFromSource) {
+    /** Returns a note that the editor runs from source, or an empty string. */
     public String sourceLabel() {
       return runningFromSource ? "Running from source" : "";
     }
 
+    /** Returns the version label, followed by a note if the editor runs from source. */
     public String fullLabel() {
       return runningFromSource ? versionLabel + " | Running from source" : versionLabel;
     }

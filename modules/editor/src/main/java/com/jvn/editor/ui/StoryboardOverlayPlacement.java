@@ -1,9 +1,14 @@
 package com.jvn.editor.ui;
 
+/** Works out where a storyboard image is drawn over the preview. */
 final class StoryboardOverlayPlacement {
   private StoryboardOverlayPlacement() {
   }
 
+  /**
+   * Returns the area of the image in the same coordinates as the viewport. Its size is 0 if there is nothing to
+   * draw.
+   */
   static Rect compute(StoryboardOverlayState state, double viewportX, double viewportY, double viewportWidth, double viewportHeight) {
     if (state == null || !state.hasImage() || viewportWidth <= 0.0 || viewportHeight <= 0.0) {
       return new Rect(viewportX, viewportY, 0.0, 0.0);
@@ -76,6 +81,7 @@ final class StoryboardOverlayPlacement {
     return Math.max(0.0, Math.min(imageHeight - sourceY, state.cropHeight()));
   }
 
+  /** An area given by its top left corner and size. */
   record Rect(double x, double y, double width, double height) {
   }
 }

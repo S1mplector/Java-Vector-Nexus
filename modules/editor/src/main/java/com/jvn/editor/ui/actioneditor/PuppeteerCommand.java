@@ -6,10 +6,16 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * A change in Puppeteer that can be undone, made from two functions. The static methods create commands but
+ * don't run them; pass them to {@link Stack#execute}.
+ */
 public class PuppeteerCommand {
 
+    /** Whether a property has a keyframe at some time and, if so, its value. */
     public record PropertySnapshot(boolean present, double value) {}
 
+    /** One direction of a command. */
     @FunctionalInterface
     public interface Action {
         void execute();
@@ -19,24 +25,32 @@ public class PuppeteerCommand {
     private final Action doAction;
     private final Action undoAction;
 
+    /** Creates a command. Either action may be {@code null} to do nothing. */
     public PuppeteerCommand(String description, Action doAction, Action undoAction) {
         this.description = description != null ? description : "";
         this.doAction = doAction;
         this.undoAction = undoAction;
     }
 
+    /** Returns a short name of the change for undo and redo menus. */
     public String getDescription() { return description; }
+    /** Makes the change. */
     public void execute() { if (doAction != null) doAction.execute(); }
+    /** Reverts the change. */
     public void undo() { if (undoAction != null) undoAction.execute(); }
 
+    /** Puppeteer's undo and redo history. When it is full, it forgets the oldest commands. */
     public static class Stack {
         private final Deque<PuppeteerCommand> undoStack = new ArrayDeque<>();
         private final Deque<PuppeteerCommand> redoStack = new ArrayDeque<>();
         private final int maxSize;
 
+        /** Creates a history of up to 100 commands. */
         public Stack() { this(100); }
+        /** Creates a history of up to {@code maxSize} commands. */
         public Stack(int maxSize) { this.maxSize = maxSize; }
 
+        /** Runs a command and adds it to the history. Commands that could be redone are dropped. */
         public void execute(PuppeteerCommand cmd) {
             if (cmd == null) return;
             cmd.execute();
@@ -47,6 +61,7 @@ public class PuppeteerCommand {
             }
         }
 
+        /** Adds a command whose change was already made, such as by dragging, without running it. */
         public void pushExecuted(PuppeteerCommand cmd) {
             if (cmd == null) return;
             undoStack.push(cmd);
@@ -56,17 +71,22 @@ public class PuppeteerCommand {
             }
         }
 
+        /** Returns whether there is a command to undo. */
         public boolean canUndo() { return !undoStack.isEmpty(); }
+        /** Returns whether there is a command to redo. */
         public boolean canRedo() { return !redoStack.isEmpty(); }
 
+        /** Returns the name of the command that would be undone, or an empty string if there is none. */
         public String undoDescription() {
             return canUndo() ? undoStack.peek().getDescription() : "";
         }
 
+        /** Returns the name of the command that would be redone, or an empty string if there is none. */
         public String redoDescription() {
             return canRedo() ? redoStack.peek().getDescription() : "";
         }
 
+        /** Undoes the last command, if there is one. */
         public void undo() {
             if (!canUndo()) return;
             PuppeteerCommand cmd = undoStack.pop();
@@ -74,6 +94,7 @@ public class PuppeteerCommand {
             redoStack.push(cmd);
         }
 
+        /** Repeats the last undone command, if there is one. */
         public void redo() {
             if (!canRedo()) return;
             PuppeteerCommand cmd = redoStack.pop();
@@ -81,12 +102,14 @@ public class PuppeteerCommand {
             undoStack.push(cmd);
         }
 
+        /** Forgets the whole history without undoing anything. */
         public void clear() {
             undoStack.clear();
             redoStack.clear();
         }
     }
 
+    /** Adds a keyframe to a track. */
     public static PuppeteerCommand addKeyframe(EntityTrack track, PropertyType prop, Keyframe kf) {
         return new PuppeteerCommand("Add keyframe",
             () -> track.addKeyframe(prop, kf),
@@ -94,6 +117,7 @@ public class PuppeteerCommand {
         );
     }
 
+    /** Removes a keyframe from a track. */
     public static PuppeteerCommand removeKeyframe(EntityTrack track, PropertyType prop, Keyframe kf) {
         return new PuppeteerCommand("Remove keyframe",
             () -> track.removeKeyframe(prop, kf),
@@ -101,6 +125,7 @@ public class PuppeteerCommand {
         );
     }
 
+    /** Changes a keyframe's time. This doesn't sort the keyframe's track. */
     public static PuppeteerCommand moveKeyframe(Keyframe kf, double oldTime, double newTime) {
         return new PuppeteerCommand("Move keyframe",
             () -> kf.setTimeMs(newTime),
@@ -108,6 +133,7 @@ public class PuppeteerCommand {
         );
     }
 
+    /** Changes a keyframe's value. */
     public static PuppeteerCommand changeValue(Keyframe kf, double oldValue, double newValue) {
         return new PuppeteerCommand("Change value",
             () -> kf.setValue(newValue),
@@ -138,6 +164,10 @@ public class PuppeteerCommand {
         }
     }
 
+    /**
+     * Sets the value of a custom property at a time, adding a keyframe if there is none. Without a track or
+     * key, the command does nothing.
+     */
     public static PuppeteerCommand upsertCustomKeyframe(
         EntityTrack track,
         String propertyKey,
@@ -165,6 +195,7 @@ public class PuppeteerCommand {
         );
     }
 
+    /** Removes the keyframe of a custom property at a time. If there is none, the command does nothing. */
     public static PuppeteerCommand removeCustomKeyframeAt(
         EntityTrack track,
         String propertyKey,
@@ -215,6 +246,14 @@ public class PuppeteerCommand {
         );
     }
 
+    /**
+     * Changes the keyframes of several properties at one time. Properties that aren't in the maps are left
+     * alone.
+     *
+     * @param before state that undo restores
+     * @param after state to apply
+     * @param description name of the change; blank for "Edit properties"
+     */
     public static PuppeteerCommand applyPropertiesAtTime(
         EntityTrack track,
         double timeMs,
@@ -231,6 +270,7 @@ public class PuppeteerCommand {
         );
     }
 
+    /** Combines commands into one step. Undo reverts them in reverse order. */
     public static PuppeteerCommand composite(String description, List<PuppeteerCommand> commands) {
         List<PuppeteerCommand> safeCommands = commands == null ? List.of() : new ArrayList<>(commands);
         return new PuppeteerCommand(description,
@@ -297,6 +337,10 @@ public class PuppeteerCommand {
         }
     }
 
+    /**
+     * Adds the keyframes of a preset to a track. Undo restores all built-in properties of the track to their
+     * state when this command was created.
+     */
     public static PuppeteerCommand applyPreset(EntityTrack track, AnimationPreset preset, double startTime) {
         EntityTrack snapshot = track.copy();
         return new PuppeteerCommand("Apply preset: " + preset.getName(),

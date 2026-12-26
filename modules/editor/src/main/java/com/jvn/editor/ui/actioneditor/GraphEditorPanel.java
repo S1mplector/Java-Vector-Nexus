@@ -17,6 +17,10 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
+/**
+ * Shows how animated values change over time as curves. {@link TimelinePanel} creates it and keeps its
+ * scrolling and zoom in step with the timeline.
+ */
 public class GraphEditorPanel extends Pane {
 
     // Layout constants (mirrored from TimelinePanel)

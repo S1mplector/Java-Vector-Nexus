@@ -2,6 +2,10 @@ package com.jvn.editor.ui;
 
 import javafx.scene.image.Image;
 
+/**
+ * A storyboard image and how it is drawn over the preview. Values out of range are corrected, and sizes of 0
+ * mean that they are unknown.
+ */
 public record StoryboardOverlayState(
     boolean enabled,
     Image image,
@@ -91,10 +95,12 @@ public record StoryboardOverlayState(
         cropHeight);
   }
 
+  /** Returns the state without an image. */
   public static StoryboardOverlayState none() {
     return NONE;
   }
 
+  /** Returns whether there is an image that loaded without an error. */
   public boolean hasImage() {
     return image != null && !image.isError();
   }
@@ -103,6 +109,7 @@ public record StoryboardOverlayState(
     return Double.isFinite(value) && value > 0.0 ? value : 0.0;
   }
 
+  /** How the storyboard is scaled to the game's size, before the user's own scale is applied. */
   public enum FitMode {
     FIT("Fit"),
     FILL("Fill"),
@@ -115,6 +122,7 @@ public record StoryboardOverlayState(
       this.label = label;
     }
 
+    /** Returns the name shown to the user. */
     public String label() {
       return label;
     }
@@ -124,6 +132,7 @@ public record StoryboardOverlayState(
       return label;
     }
 
+    /** Returns the mode with a name or label, ignoring case. Unknown names mean {@link #FIT}. */
     public static FitMode parse(String raw) {
       if (raw == null || raw.isBlank()) return FIT;
       for (FitMode mode : values()) {

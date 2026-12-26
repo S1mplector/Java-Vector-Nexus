@@ -4,10 +4,12 @@ import java.util.List;
 
 import com.jvn.editor.vcs.GitVcsService;
 
+/** Turns the result of a Git check into text for the user. */
 final class PreflightSummaryFormatter {
 
   private PreflightSummaryFormatter() {}
 
+  /** Returns one line each for the branch, remote, sync state, changes and connection. */
   static List<String> format(GitVcsService.PreflightResult result) {
     return List.of(
         "Branch: " + result.branch(),

@@ -78,6 +78,10 @@ import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
+/**
+ * Plays a VNS story in the editor with the game's own renderers. It can start at a source line and keep its
+ * position when the script is reloaded.
+ */
 public class VnPreviewView extends StackPane {
   private static final String PREVIEW_HINT = String.join("\n",
       "VNS Preview Controls",

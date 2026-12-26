@@ -13,7 +13,7 @@ import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 
 /**
- * Factory for creating playback mode buttons (shuffle & repeat) with encapsulated logic.
+ * Factory for creating playback mode buttons (shuffle &amp; repeat) with encapsulated logic.
  */
 public class PlaybackModeButtons {
 

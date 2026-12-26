@@ -4,6 +4,7 @@ import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
 
+/** The user's settings for the editor and launcher. {@link EditorPreferencesStore} reads and writes them. */
 public final class EditorPreferences {
   public static final int DEFAULT_CODE_EDITOR_FONT_SIZE = 13;
   public static final int MIN_CODE_EDITOR_FONT_SIZE = 10;

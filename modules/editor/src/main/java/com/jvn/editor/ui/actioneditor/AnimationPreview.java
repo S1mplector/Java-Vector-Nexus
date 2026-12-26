@@ -34,6 +34,10 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 
+/**
+ * Puppeteer's preview panel. It draws the project at the current playhead and lets the user select and move
+ * entities on the stage.
+ */
 public class AnimationPreview extends VBox {
     private static final double PIVOT_MIN = 0.0;
     

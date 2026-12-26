@@ -17,13 +17,19 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
+/**
+ * A dialog drawn on top of a Puppeteer window instead of in a window of its own. Escape and a click outside the
+ * card close it without running an action.
+ */
 public final class ActionEditorDialogOverlay extends StackPane {
+    /** The look of a button, which shows how important or risky its action is. */
     enum ButtonStyle {
         NEUTRAL,
         ACCENT,
         DANGER
     }
 
+    /** A button of the dialog and what it does. Its methods return changed copies. */
     public static final class ActionSpec {
         private final String label;
         private final ButtonStyle style;
@@ -45,26 +51,35 @@ public final class ActionEditorDialogOverlay extends StackPane {
             this.action = action != null ? action : () -> {};
         }
 
+        /** Returns a plain button that closes the dialog before it runs its action. */
         public static ActionSpec neutral(String label, Runnable action) {
             return new ActionSpec(label, ButtonStyle.NEUTRAL, true, false, action);
         }
 
+        /**
+         * Returns a highlighted button that has the focus at first and closes the dialog before it runs its
+         * action.
+         */
         static ActionSpec accent(String label, Runnable action) {
             return new ActionSpec(label, ButtonStyle.ACCENT, true, true, action);
         }
 
+        /** Returns a button in a warning color that closes the dialog before it runs its action. */
         public static ActionSpec danger(String label, Runnable action) {
             return new ActionSpec(label, ButtonStyle.DANGER, true, false, action);
         }
 
+        /** Returns a button that leaves the dialog open. */
         static ActionSpec stayOpen(String label, ButtonStyle style, Runnable action) {
             return new ActionSpec(label, style, false, false, action);
         }
 
+        /** Returns a copy that closes the dialog, or leaves it open, before it runs its action. */
         ActionSpec closeOnAction(boolean value) {
             return new ActionSpec(label, style, value, defaultFocus, action);
         }
 
+        /** Returns a copy that has or doesn't have the focus when the dialog opens. */
         public ActionSpec defaultFocus(boolean value) {
             return new ActionSpec(label, style, closeOnAction, value, action);
         }
@@ -140,11 +155,19 @@ public final class ActionEditorDialogOverlay extends StackPane {
         });
     }
 
+    /**
+     * Shows a dialog and replaces the one that is showing.
+     *
+     * @param message text above the content; blank for none
+     * @param content main part of the dialog, or {@code null}
+     * @param actions buttons from left to right; without any, there is one that closes the dialog
+     */
     public void showDialog(String title, String message, Node content, ActionSpec... actions) {
         configureCardSize(false);
         showDialogContent(title, message, content, actions);
     }
 
+    /** Shows a dialog like {@link #showDialog}, but with a card of fixed size. */
     public void showCompactDialog(String title, String message, Node content, ActionSpec... actions) {
         configureCardSize(true);
         showDialogContent(title, message, content, actions);
@@ -210,6 +233,7 @@ public final class ActionEditorDialogOverlay extends StackPane {
         card.setMaxHeight(compact ? 560 : 620);
     }
 
+    /** Closes the dialog and removes its content. */
     public void hideOverlay() {
         setVisible(false);
         setManaged(false);
@@ -218,6 +242,7 @@ public final class ActionEditorDialogOverlay extends StackPane {
         actionButtons.clear();
     }
 
+    /** Returns whether a dialog is showing. */
     boolean isShowingOverlay() {
         return isVisible();
     }

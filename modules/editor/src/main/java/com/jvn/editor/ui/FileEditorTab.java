@@ -59,7 +59,12 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
+/** The content of one open file: the code editor for its {@link Kind} and, for scripts, a live preview. */
 public class FileEditorTab extends BorderPane {
+  /**
+   * The type of an open file, which decides its editor. {@code TIMELINE} is a story map, not a Puppeteer
+   * timeline.
+   */
   public enum Kind { JES, VNS, JAVA, TIMELINE, THEME, MENU_SCREEN, MENU_LAYOUT, MENU_STYLE, DIALOGUE_LAYOUT, OTHER }
   private enum PreviewDockPosition { TOP, BOTTOM, LEFT, RIGHT, WINDOW }
   private enum PreviewLayoutMode { PREVIEW, CODE, SPLIT }
@@ -224,6 +229,7 @@ public class FileEditorTab extends BorderPane {
     }
   }
 
+  /** Returns whether the editor can open a file as text. */
   public static boolean supportsTextEditing(File file) {
     if (file == null) return false;
     String name = file.getName().toLowerCase(Locale.ROOT);
@@ -234,6 +240,7 @@ public class FileEditorTab extends BorderPane {
     return false;
   }
 
+  /** Returns the type of a file from its name and folder, or {@code null} if it can't be opened as text. */
   public static Kind detectKind(File file) {
     if (file == null || !supportsTextEditing(file)) return null;
     String name = file.getName().toLowerCase(Locale.ROOT);

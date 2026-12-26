@@ -32,6 +32,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
+/** Puppeteer's panel for editing the time, value, interpolation and easing of the selected keyframe. */
 public class KeyframeEditor extends VBox {
     enum SelectionTargetKind {
         NONE,

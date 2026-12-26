@@ -9,7 +9,13 @@ import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import java.util.Locale;
 
+/**
+ * The editor's current color theme. It starts as the {@code jvn.editor.theme} system property or the {@code
+ * JVN_EDITOR_THEME} environment variable says, or else dark. Windows that are already open must be passed to
+ * {@code apply} again after a change.
+ */
 public final class EditorTheme {
+  /** The available color themes. */
   public enum Theme {
     DARK,
     LIGHT
@@ -79,14 +85,17 @@ public final class EditorTheme {
     return cachedCssUrl;
   }
 
+  /** Returns the address of the current theme's style sheet, or an empty string if it is missing. */
   public static String stylesheetUrl() {
     return cssUrl(currentTheme);
   }
 
+  /** Returns the current theme. */
   public static Theme theme() {
     return currentTheme;
   }
 
+  /** Sets the current theme; {@code null} for dark. This doesn't change open windows. */
   public static void setTheme(Theme theme) {
     Theme resolved = theme == null ? Theme.DARK : theme;
     if (resolved == currentTheme) return;
@@ -95,6 +104,7 @@ public final class EditorTheme {
     cachedCssUrl = null;
   }
 
+  /** Sets the current theme by name. Anything but {@code light} means dark. */
   public static void setTheme(String themeName) {
     setTheme(parseTheme(themeName));
   }
@@ -107,6 +117,10 @@ public final class EditorTheme {
     return graphic;
   }
 
+  /**
+   * Replaces a scene's theme style sheet with the current one. The run console and game build windows are
+   * always dark.
+   */
   public static void apply(Scene scene) {
     if (scene == null) return;
     boolean graphite = scene.getRoot() instanceof RunConsoleView || scene.getRoot() instanceof GameBuildPublisherView;
@@ -116,11 +130,13 @@ public final class EditorTheme {
     if (!scene.getStylesheets().contains(css)) scene.getStylesheets().add(css);
   }
 
+  /** Applies the current theme to the scene of a window. */
   public static void apply(Stage stage) {
     if (stage == null) return;
     apply(stage.getScene());
   }
 
+  /** Applies the current theme to a dialog and returns that dialog. */
   public static <T extends Dialog<?>> T apply(T dialog) {
     if (dialog == null) return null;
     DialogPane pane = dialog.getDialogPane();

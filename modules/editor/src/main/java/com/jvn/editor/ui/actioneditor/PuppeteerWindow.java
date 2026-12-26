@@ -101,6 +101,10 @@ import javafx.util.StringConverter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * The main window of Puppeteer, the editor's animation timeline tool. It connects the preview, timeline,
+ * keyframe editor and code panels to one {@link AnimationProject}.
+ */
 public class PuppeteerWindow extends Stage {
     private static final Logger log = LoggerFactory.getLogger(PuppeteerWindow.class);
     static final String WINDOW_ICON_RESOURCE = "/com/jvn/editor/images/jvn_puppeteer_icon.png";

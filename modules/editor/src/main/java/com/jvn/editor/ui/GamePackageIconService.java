@@ -15,13 +15,21 @@ import java.io.DataOutputStream;
 import java.util.Locale;
 import javax.imageio.ImageIO;
 
+/** Makes the application icons of a packaged game for Windows, macOS and Linux from one PNG image. */
 final class GamePackageIconService {
   static final int MIN_SOURCE_SIZE = 512;
 
+  /** The stored source image, the icon file for the current system, and the size of the source. */
   record IconResult(File source, File platformIcon, int width, int height) {}
 
   private GamePackageIconService() {}
 
+  /**
+   * Checks an image and writes the icons of every platform to the project's {@code packaging} folder.
+   *
+   * @param hostOs name of the current operating system, which decides the returned platform icon
+   * @throws IOException if the image isn't suitable or a file can't be written
+   */
   static IconResult install(File pngSource, File projectRoot, String hostOs) throws IOException, InterruptedException {
     BufferedImage image = readAndValidate(pngSource);
     File packagingDir = new File(projectRoot, "packaging");
@@ -45,6 +53,12 @@ final class GamePackageIconService {
     return new IconResult(storedSource, platformIcon, image.getWidth(), image.getHeight());
   }
 
+  /**
+   * Reads an icon image. It must be a square PNG of at least {@value #MIN_SOURCE_SIZE} pixels with
+   * transparency.
+   *
+   * @throws IOException if it isn't; the message can be shown to the user
+   */
   static BufferedImage readAndValidate(File source) throws IOException {
     if (source == null || !source.isFile()) throw new IOException("Choose a readable PNG image.");
     if (!source.getName().toLowerCase(Locale.ROOT).endsWith(".png")) {
@@ -64,6 +78,7 @@ final class GamePackageIconService {
     return image;
   }
 
+  /** Writes a Windows icon file with a single image of 256 pixels. */
   static void writeIco(BufferedImage source, File destination) throws IOException {
     BufferedImage icon = resize(source, 256);
     ByteArrayOutputStream png = new ByteArrayOutputStream();

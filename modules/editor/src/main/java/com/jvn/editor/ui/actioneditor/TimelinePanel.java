@@ -51,6 +51,10 @@ import javafx.scene.paint.Color;
 import javafx.stage.Window;
 import javafx.util.Pair;
 
+/**
+ * Puppeteer's timeline: shows the tracks of entities, groups and the camera with their keyframes, the cues and
+ * the playhead.
+ */
 public class TimelinePanel extends VBox {
     private static final double TRACK_HEIGHT = 24;
     private static final double HEADER_HEIGHT = 30;

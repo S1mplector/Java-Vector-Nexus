@@ -1,5 +1,6 @@
 package com.jvn.editor.ui.actioneditor;
 
+/** The built-in properties that Puppeteer can animate, of either an entity or the camera. */
 public enum PropertyType {
     X("x", "Position X"),
     Y("y", "Position Y"),
@@ -41,11 +42,19 @@ public enum PropertyType {
         this.timelineCustomKey = timelineCustomKey;
     }
 
+    /** Returns the property's name in code, such as {@code scaleX}. */
     public String getCode() { return code; }
+    /** Returns the name shown to the user. */
     public String getDisplayName() { return displayName; }
+    /**
+     * Returns the key, such as {@code effect.blur}, of a property that timelines treat as a custom one, or
+     * {@code null} for other properties.
+     */
     public String getTimelineCustomKey() { return timelineCustomKey; }
+    /** Returns whether timelines treat this as a custom property. */
     public boolean isTimelineCustomProperty() { return timelineCustomKey != null && !timelineCustomKey.isBlank(); }
 
+    /** Returns whether the property belongs to an entity. */
     public boolean isEntityProperty() {
         return this == X || this == Y || this == Z || this == PIVOT_X || this == PIVOT_Y || this == ROTATION ||
                this == SCALE_X || this == SCALE_Y || this == MIRROR_X || this == ALPHA || this == VISIBILITY ||
@@ -53,11 +62,13 @@ public enum PropertyType {
                this == MATRIX_TX || this == MATRIX_TY || this == BLUR || this == BRIGHTNESS;
     }
 
+    /** Returns whether the property belongs to the camera. */
     public boolean isCameraProperty() {
         return this == CAMERA_X || this == CAMERA_Y || this == CAMERA_ZOOM
             || this == CAMERA_DOF_FOCUS || this == CAMERA_DOF_STRENGTH || this == CAMERA_DOF_MAX_BLUR;
     }
 
+    /** Returns the value that the property has without keyframes. */
     public double getDefaultValue() {
         return switch (this) {
             case SCALE_X, SCALE_Y, ALPHA, VISIBILITY, CAMERA_ZOOM, MATRIX_MXX, MATRIX_MYY, BRIGHTNESS -> 1.0;
@@ -66,6 +77,10 @@ public enum PropertyType {
         };
     }
 
+    /**
+     * Returns the property with a custom key, or {@code null} if there is none. {@code effect.exposure} also
+     * means {@link #BRIGHTNESS}.
+     */
     public static PropertyType fromTimelineCustomKey(String key) {
         if (key == null || key.isBlank()) return null;
         key = key.trim();

@@ -3,6 +3,7 @@ package com.jvn.editor.ui;
 import java.util.EnumMap;
 import java.util.Map;
 
+/** The side panels of the editor with their names, icons, versions and default places. */
 public enum EditorSidebarPanel {
   PROJECT("project", "Project", EditorPanelPlacement.LEFT, true, "icon-panel-project", "project_inspector_orange_transparent.png", "1.8", Maturity.STABLE),
   TIMELINE("timeline", "Story Map", EditorPanelPlacement.HIDDEN, true, "icon-panel-timeline", "timeline_editor_orange_transparent.png", "1.2", Maturity.STABLE),
@@ -146,6 +147,7 @@ public enum EditorSidebarPanel {
     return null;
   }
 
+  /** How finished a panel is. */
   public enum Maturity {
     STABLE("v", "Stable", "panel-chooser-version-stable"),
     BETA("β", "Beta", "panel-chooser-version-beta"),
