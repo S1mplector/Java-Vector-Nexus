@@ -117,4 +117,20 @@ class StoryTimelineDslTest {
     assertTrue(endpoint.arcEnd > endpoint.arcStart);
     assertTrue(endpoint.labelEnd > endpoint.labelStart);
   }
+
+  @Test
+  void arcsMovedVeryCloseToTheEdgeOrVeryFarAwayAreReadAgain() {
+    StoryTimelineView.Arc arc = new StoryTimelineView.Arc();
+    arc.name = "Prologue";
+    arc.x = -1.4210854715202004E-14;
+    arc.y = 1.25E7;
+
+    String dsl = StoryTimelineView.serializeDsl(List.of(arc), List.of());
+    StoryTimelineView.ParsedTimeline parsed = StoryTimelineView.parseTimelineDsl(dsl);
+
+    assertEquals(1, parsed.arcs.size(), dsl);
+    assertEquals(arc.x, parsed.arcs.get(0).x);
+    assertEquals(arc.y, parsed.arcs.get(0).y);
+    assertEquals(1, StoryTimelineView.parseTimelineDsl("arc \"Old\" at 1.0E-4,-2.5e7").arcs.size());
+  }
 }

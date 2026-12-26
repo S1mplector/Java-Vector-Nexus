@@ -45,6 +45,10 @@ import com.jvn.core.vn.script.MultipleParseErrorsException;
 import com.jvn.core.vn.script.VnParseException;
 import com.jvn.core.vn.script.VnScriptParser;
 
+/**
+ * The Story Map: edits the arcs of a project, which are its story scripts, and the links between them, as a graph
+ * and as lists. Every change is saved to the map file at once.
+ */
 public class StoryTimelineView extends BorderPane {
   static final Pattern ARC_DSL_LINE = Pattern.compile(
       "^\\s*arc\\s+(?:\"((?:[^\"\\\\]|\\\\.)+)\"|(\\S+))"
@@ -54,7 +58,7 @@ public class StoryTimelineView extends BorderPane {
           + "(?:\\s+priority\\s+(-?\\d+))?"
           + "(?:\\s+color\\s+\"((?:[^\"\\\\]|\\\\.)*)\")?"
           + "(?:\\s+tags\\s+\"((?:[^\"\\\\]|\\\\.)*)\")?"
-          + "(?:\\s+at\\s+(-?\\d+(?:\\.\\d+)?),\\s*(-?\\d+(?:\\.\\d+)?))?"
+          + "(?:\\s+at\\s+(-?\\d+(?:\\.\\d+)?(?:E[-+]?\\d+)?),\\s*(-?\\d+(?:\\.\\d+)?(?:E[-+]?\\d+)?))?"
           + "\\s*$",
       Pattern.CASE_INSENSITIVE
   );
