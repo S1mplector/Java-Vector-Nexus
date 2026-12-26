@@ -375,14 +375,17 @@ public class VnSaveManager {
    * @return false when the save is missing, the new name is taken, or the move fails
    */
   public boolean renameSave(String oldName, String newName) {
-    Path oldFile = saveDirectory.resolve(sanitizeFileName(oldName) + SAVE_EXTENSION);
-    Path newFile = saveDirectory.resolve(sanitizeFileName(newName) + SAVE_EXTENSION);
+    String oldSlot = sanitizeFileName(oldName);
+    String newSlot = sanitizeFileName(newName);
+    boolean legacy = !Files.exists(saveDirectory.resolve(oldSlot + SAVE_EXTENSION));
+    Path oldFile = saveDirectory.resolve(oldSlot + (legacy ? LEGACY_EXTENSION : SAVE_EXTENSION));
+    Path newFile = saveDirectory.resolve(newSlot + (legacy ? LEGACY_EXTENSION : SAVE_EXTENSION));
     try {
       if (!Files.exists(oldFile)) return false;
       if (oldFile.equals(newFile)) return true;
-      Path newLegacyFile = saveDirectory.resolve(sanitizeFileName(newName) + LEGACY_EXTENSION);
+      Path otherFormat = saveDirectory.resolve(newSlot + (legacy ? SAVE_EXTENSION : LEGACY_EXTENSION));
       boolean taken = Files.exists(newFile) && !Files.isSameFile(oldFile, newFile);
-      if (taken || Files.exists(newLegacyFile)) return false;
+      if (taken || Files.exists(otherFormat)) return false;
       Files.move(oldFile, newFile);
       // Try to rename sidecar thumbnail if present.
       try {
