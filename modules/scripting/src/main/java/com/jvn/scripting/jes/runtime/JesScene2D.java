@@ -1914,7 +1914,7 @@ public class JesScene2D extends Scene2DBase {
       Stats s = statsByEntity.get(attacker);
       if (s != null) amount = s.getAtk();
     }
-    if (amount <= 0) return;
+    if (Double.isNaN(amount) || amount <= 0) return;
     applyDamage(target, amount, attacker);
   }
 
