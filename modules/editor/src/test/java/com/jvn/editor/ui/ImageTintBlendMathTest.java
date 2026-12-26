@@ -149,7 +149,7 @@ class ImageTintBlendMathTest {
 
   private static Method lookup(String name, Class<?>... parameterTypes) {
     try {
-      Method m = ImageTintToolView.class.getDeclaredMethod(name, parameterTypes);
+      Method m = LightingRaster.class.getDeclaredMethod(name, parameterTypes);
       m.setAccessible(true);
       return m;
     } catch (Exception e) {

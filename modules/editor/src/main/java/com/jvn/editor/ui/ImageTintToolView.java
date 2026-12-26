@@ -24,7 +24,6 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -43,13 +42,13 @@ import com.jvn.core.vn.stage.VnStagePreset.OccluderShape;
 import com.jvn.core.vn.stage.VnStagePreset.ShadowQuality;
 import com.jvn.core.vn.stage.VnStagePresetLoader;
 import com.jvn.fx.vn.VnGroundShadows;
-import com.jvn.fx.vn.VnStageGradeBlend;
-import com.jvn.fx.vn.VnStageLightField;
 import com.jvn.fx.vn.VnStageLightOverlay;
 import com.jvn.fx.vn.VnStageLightingSupport;
 import com.jvn.fx.vn.VnStageMaterial;
-import com.jvn.fx.vn.VnStageShadow;
 import com.jvn.fx.vn.VnStageShadowDebug;
+import com.jvn.editor.ui.LightingAssetTags.PresetTagEntry;
+import com.jvn.editor.ui.LightingRaster.CharacterRenderContext;
+import com.jvn.editor.ui.LightingRaster.TintRasterSpec;
 import com.jvn.editor.ui.actioneditor.AnimationProject;
 import com.jvn.editor.ui.actioneditor.EntityGroup;
 import com.jvn.editor.ui.actioneditor.EntitySelector;
@@ -86,7 +85,6 @@ import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.image.PixelReader;
-import javafx.scene.image.PixelWriter;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;
@@ -99,10 +97,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
-import javafx.scene.paint.CycleMethod;
-import javafx.scene.paint.LinearGradient;
-import javafx.scene.paint.RadialGradient;
-import javafx.scene.paint.Stop;
 import javafx.scene.text.TextAlignment;
 import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
@@ -124,14 +118,6 @@ import javafx.util.Duration;
 public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   private static final String STATE_FILE = ".jvn/image-tint-tool.properties";
   private static final String TOOL_TITLE = "Scene Lighting Studio";
-  private static final String PRESET_TAG_PREFIX = "preset:";
-  private static final String ASSET_SCOPE_CHARACTER_PRESETS_ONLY = "Charpresets only";
-  private static final String ASSET_SCOPE_CHARACTER_ASSETS_ONLY = "Character assets only";
-  private static final String ASSET_SCOPE_CHARACTER_ASSETS_AND_PRESETS = "Character assets + charpresets";
-  private static final String ASSET_SCOPE_ALL_ASSETS_AND_PRESETS = "All image assets + charpresets";
-  private static final Pattern CHARLAYER_PATTERN = Pattern.compile("^\\s*@charlayer\\s+(\\S+)\\s+(\\S+)\\s+(.+)$", Pattern.CASE_INSENSITIVE);
-  private static final Pattern CHARPRESET_PATTERN = Pattern.compile("^\\s*@charpreset\\s+(\\S+)\\s+(\\S+)\\s+(.+)$", Pattern.CASE_INSENSITIVE);
-
   private static final String DEFAULT_EXPORT_PROFILE = "Lighting Profile";
   private static final String DEFAULT_EXPORT_SETUP = "Scene Setup";
   private static final String DEFAULT_EXPORT_STAGE_PRESET = "Stage Preset";
@@ -139,13 +125,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   private static final String ZONE_PROFILE_PREFIX = "zone.profile.";
   private static final String GLOBAL_ZONE_PROFILE_KEY = "_global_";
   private static final double DEFAULT_SIDEBAR_DIVIDER = 0.66;
-  private static final double DEFAULT_LIGHT_RADIUS = 0.22;
   private static final double LIGHT_HANDLE_RADIUS_PX = 12.0;
-  private static final double DEFAULT_LIGHT_SILHOUETTE = 28.0;
-  private static final double INTERACTION_PREVIEW_SCALE = 0.62;
-  private static final int MAX_IDLE_PREVIEW_RASTER = 4096;
-  private static final int MAX_INTERACTION_PREVIEW_RASTER = 1152;
-
   private final Label summaryLabel = new Label("Open a project to build the lighting catalog.");
   private final Label statusLabel = new Label("");
   private final Label previewInfoLabel = new Label("No subject image selected.");
@@ -270,22 +250,6 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   private record SceneSelectorBinding(String tag, boolean background) {}
 
   // ── Zone area selector ──
-  private static final String[] BLEND_MODES = {
-      "Normal",
-      "Multiply",
-      "Screen",
-      "Overlay",
-      "Soft Light",
-      "Hard Light",
-      "Color Dodge",
-      "Color Burn",
-      "Difference",
-      "Exclusion",
-      "Lighten",
-      "Darken",
-      "Add",
-      "Subtract"
-  };
   private static final double FREEHAND_CAPTURE_MIN_DISTANCE = 1.4;
   private static final double FREEHAND_CLOSE_DISTANCE = 12.0;
   private static final double FREEHAND_RESAMPLE_STEP = 2.4;
@@ -337,9 +301,9 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   private final ListView<SceneLight> lightListView = new ListView<>();
   private final ColorPicker lightColorPicker = new ColorPicker(Color.web("#ffd7a8"));
   private final Slider lightIntensitySlider = slider(0, 100, 42);
-  private final Slider lightRadiusSlider = slider(5, 80, DEFAULT_LIGHT_RADIUS * 100.0);
+  private final Slider lightRadiusSlider = slider(5, 80, SceneLight.DEFAULT_LIGHT_RADIUS * 100.0);
   private final Slider lightSoftnessSlider = slider(0, 100, 55);
-  private final Slider lightSilhouetteSlider = slider(0, 100, DEFAULT_LIGHT_SILHOUETTE);
+  private final Slider lightSilhouetteSlider = slider(0, 100, SceneLight.DEFAULT_LIGHT_SILHOUETTE);
   private final ComboBox<String> lightShapeBox = new ComboBox<>();
   private final ComboBox<String> lightLayerBox = new ComboBox<>();
   private final ComboBox<LightBlend> lightBlendBox = new ComboBox<>();
@@ -434,11 +398,11 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       persistGlobalState();
     });
     assetScopeBox.getItems().setAll(
-        ASSET_SCOPE_CHARACTER_ASSETS_AND_PRESETS,
-        ASSET_SCOPE_CHARACTER_ASSETS_ONLY,
-        ASSET_SCOPE_CHARACTER_PRESETS_ONLY,
-        ASSET_SCOPE_ALL_ASSETS_AND_PRESETS);
-    assetScopeBox.getSelectionModel().select(ASSET_SCOPE_CHARACTER_ASSETS_AND_PRESETS);
+        LightingAssetTags.ASSET_SCOPE_CHARACTER_ASSETS_AND_PRESETS,
+        LightingAssetTags.ASSET_SCOPE_CHARACTER_ASSETS_ONLY,
+        LightingAssetTags.ASSET_SCOPE_CHARACTER_PRESETS_ONLY,
+        LightingAssetTags.ASSET_SCOPE_ALL_ASSETS_AND_PRESETS);
+    assetScopeBox.getSelectionModel().select(LightingAssetTags.ASSET_SCOPE_CHARACTER_ASSETS_AND_PRESETS);
     assetScopeBox.setTooltip(new Tooltip("Choose which assets appear in the character tag loader."));
     assetScopeBox.valueProperty().addListener((o, ov, nv) -> {
       if (applyingState) return;
@@ -873,7 +837,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
         .map(layer -> sceneAssetTag(layer.path)).filter(path -> !path.isBlank()).toList();
     String tag;
     if (layers.size() > 1) {
-      tag = buildPresetTag(character.characterId, character.expression);
+      tag = LightingAssetTags.buildPresetTag(character.characterId, character.expression);
       sceneSubjectLayers.put(tag, new PresetTagEntry(tag, layers));
     } else {
       tag = layers.isEmpty() ? sceneAssetTag(snapshot.resolveCharacterPath(character.characterId, character.expression)) : layers.getFirst();
@@ -930,7 +894,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       if (!directory.toRealPath().startsWith(projectRoot.toPath().toRealPath())) {
         throw new IOException("The lighting folder is outside the project.");
       }
-      String stem = buildStagePresetId(script.getFileName().toString().replaceFirst("(?i)\\.vns$", "")
+      String stem = ImageExportNames.buildStagePresetId(script.getFileName().toString().replaceFirst("(?i)\\.vns$", "")
           + "_" + Objects.toString(snapshot.currentLabel, "scene"));
       String active = snapshot.activeStagePresetId;
       Path existing = active != null && active.matches(Pattern.quote(stem) + "(?:_\\d+)?")
@@ -1036,9 +1000,9 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private void buildBackgroundSection() {
-    bgTintBlendModeBox.getItems().setAll(BLEND_MODES);
+    bgTintBlendModeBox.getItems().setAll(LightingValues.BLEND_MODES);
     bgTintBlendModeBox.getSelectionModel().select("Normal");
-    bgOverlayBlendModeBox.getItems().setAll(BLEND_MODES);
+    bgOverlayBlendModeBox.getItems().setAll(LightingValues.BLEND_MODES);
     bgOverlayBlendModeBox.getSelectionModel().select("Overlay");
 
     bgTintColorPicker.valueProperty().addListener((o, ov, nv) -> {
@@ -1129,7 +1093,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       if (applyingState) return;
       if (value && groundProjectionField.getText().isBlank() && selectedLightIndex >= 0) {
         SceneLight light = sceneLights.get(selectedLightIndex);
-        groundProjectionField.setText(groundProjectionString(new VnStagePreset.GroundProjection(light.sourceX, 0.70, 0.25, 0.55), 100));
+        groundProjectionField.setText(LightingValues.groundProjectionString(new VnStagePreset.GroundProjection(light.sourceX, 0.70, 0.25, 0.55), 100));
       }
       applyLightControlsToSelected();
     });
@@ -1167,7 +1131,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
         swatch.setMaxSize(10, 10);
         updateColorSwatch(swatch, item.color, Color.web("#ffd7a8"));
         setGraphic(swatch);
-        setText(fallbackLightName(item) + "  ·  " + describeLightMeta(item));
+        setText(SceneLight.fallbackLightName(item) + "  ·  " + SceneLight.describeLightMeta(item));
         setContentDisplay(ContentDisplay.LEFT);
         setStyle(item.muted ? "-fx-opacity: 0.60;" : "");
       }
@@ -1550,7 +1514,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
               .filter(Files::isRegularFile)
               .filter(ImageTintToolView.this::isImageFile)
               .map(path -> root.relativize(path).toString().replace('\\', '/'))
-              .filter(relative -> !isIgnoredPath(relative))
+              .filter(relative -> !LightingAssetTags.isIgnoredPath(relative))
               .sorted(Comparator.naturalOrder())
               .toList();
         }
@@ -1565,7 +1529,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
           }
         }
         if (isCancelled()) return TintCatalogScanResult.cancelledResult();
-        Map<String, PresetTagEntry> scannedPresets = scanScriptCharpresets(root, this);
+        Map<String, PresetTagEntry> scannedPresets = LightingAssetTags.scanScriptCharpresets(root, this);
         if (isCancelled()) return TintCatalogScanResult.cancelledResult();
         return new TintCatalogScanResult(scannedImages, scannedPresets, false);
       }
@@ -1633,11 +1597,11 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     List<String> bgs = new ArrayList<>(imageByTag.keySet());
     java.util.function.Predicate<String> hidden = tag -> {
       File file = imageByTag.get(tag);
-      return !matchesTagSearch(tag, filter) && (file == null || !matchesTagSearch(ImageToolSupport.describePathRelativeToProject(projectRoot, file), filter));
+      return !LightingAssetTags.matchesTagSearch(tag, filter) && (file == null || !LightingAssetTags.matchesTagSearch(ImageToolSupport.describePathRelativeToProject(projectRoot, file), filter));
     };
     characterTags.removeIf(hidden);
     bgs.removeIf(hidden);
-    bgs.sort(Comparator.comparingInt(tag -> isLikelyBackgroundTag(tag) ? 0 : 1));
+    bgs.sort(Comparator.comparingInt(tag -> LightingAssetTags.isLikelyBackgroundTag(tag) ? 0 : 1));
 
     boolean previousApplying = applyingState;
     applyingState = true;
@@ -1659,9 +1623,9 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       int inspectorIndex = (int) TextValues.parseFiniteDouble(persisted.getProperty("global.inspectorTab"), 0);
       inspector.getSelectionModel().select(Math.clamp(inspectorIndex, 0, inspector.getTabs().size() - 1));
       filterField.setText(persisted.getProperty("global.filter", ""));
-      String scope = ImageToolSupport.trimPath(persisted.getProperty("global.assetScope", ASSET_SCOPE_CHARACTER_ASSETS_AND_PRESETS));
+      String scope = ImageToolSupport.trimPath(persisted.getProperty("global.assetScope", LightingAssetTags.ASSET_SCOPE_CHARACTER_ASSETS_AND_PRESETS));
       if (!assetScopeBox.getItems().contains(scope)) {
-        scope = ASSET_SCOPE_CHARACTER_ASSETS_AND_PRESETS;
+        scope = LightingAssetTags.ASSET_SCOPE_CHARACTER_ASSETS_AND_PRESETS;
       }
       assetScopeBox.getSelectionModel().select(scope);
       if (controlsPane != null) {
@@ -1687,19 +1651,19 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       customExportNameCheck.setSelected(TextValues.parseBoolean(persisted.getProperty("global.exportCustomName"), false));
       exportNameField.setText(persisted.getProperty("global.exportName", ""));
 
-      tintColorPicker.setValue(parseColor(persisted.getProperty("global.tintColor"), Color.WHITE));
+      tintColorPicker.setValue(LightingValues.parseColor(persisted.getProperty("global.tintColor"), Color.WHITE));
       tintStrengthSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty("global.tintStrength"), 30.0));
       saturationSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty("global.saturation"), 0.0));
       contrastSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty("global.contrast"), 0.0));
-      bgTintColorPicker.setValue(parseColor(persisted.getProperty("global.bgTintColor"), Color.WHITE));
+      bgTintColorPicker.setValue(LightingValues.parseColor(persisted.getProperty("global.bgTintColor"), Color.WHITE));
       bgTintStrengthSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty("global.bgTintStrength"), 0.0));
       bgSaturationSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty("global.bgSaturation"), 0.0));
       bgContrastSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty("global.bgContrast"), 0.0));
       bgExposureSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty("global.bgExposure"), 0));
-      bgTintBlendModeBox.getSelectionModel().select(canonicalBlendMode(persisted.getProperty("global.bgTintBlend"), "Normal"));
-      bgOverlayColorPicker.setValue(parseColor(persisted.getProperty("global.bgOverlayColor"), Color.BLACK));
+      bgTintBlendModeBox.getSelectionModel().select(LightingValues.canonicalBlendMode(persisted.getProperty("global.bgTintBlend"), "Normal"));
+      bgOverlayColorPicker.setValue(LightingValues.parseColor(persisted.getProperty("global.bgOverlayColor"), Color.BLACK));
       bgOverlayOpacitySlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty("global.bgOverlayOpacity"), 0.0));
-      bgOverlayBlendModeBox.getSelectionModel().select(canonicalBlendMode(persisted.getProperty("global.bgOverlayBlend"), "Overlay"));
+      bgOverlayBlendModeBox.getSelectionModel().select(LightingValues.canonicalBlendMode(persisted.getProperty("global.bgOverlayBlend"), "Overlay"));
       updateBackgroundSwatches();
       showLightVectorsCheck.setSelected(TextValues.parseBoolean(persisted.getProperty("global.showLightVectors"), true));
       zoom = Scalars.clampPreferMin(TextValues.parseFiniteDouble(persisted.getProperty("global.zoom"), 1.0), 0.1, 8.0);
@@ -1780,7 +1744,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     try {
       String currentCharacter = selectedCharacterTag();
       if (currentCharacter.isBlank() || !isKnownCharacterTag(currentCharacter)) {
-        String fallbackCharacter = pickDefaultCharacterTag(buildCharacterTagList(ImageToolSupport.trimPath(assetScopeBox.getValue())));
+        String fallbackCharacter = LightingAssetTags.pickDefaultCharacterTag(buildCharacterTagList(ImageToolSupport.trimPath(assetScopeBox.getValue())));
         if (!fallbackCharacter.isBlank()) {
           setComboTagValue(characterTagBox, fallbackCharacter);
           changed = true;
@@ -1789,7 +1753,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
 
       String currentBackground = selectedBackgroundTag();
       if (currentBackground.isBlank() || !imageByTag.containsKey(currentBackground)) {
-        String fallbackBackground = pickDefaultBackgroundTag(new ArrayList<>(imageByTag.keySet()));
+        String fallbackBackground = LightingAssetTags.pickDefaultBackgroundTag(new ArrayList<>(imageByTag.keySet()));
         if (!fallbackBackground.isBlank()) {
           setComboTagValue(backgroundTagBox, fallbackBackground);
           changed = true;
@@ -1926,7 +1890,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
 
   private static String selectorName(String raw) {
     String value = ImageToolSupport.trimPath(raw);
-    if (value.startsWith(PRESET_TAG_PREFIX)) value = value.substring(PRESET_TAG_PREFIX.length());
+    if (value.startsWith(LightingAssetTags.PRESET_TAG_PREFIX)) value = value.substring(LightingAssetTags.PRESET_TAG_PREFIX.length());
     value = value.replace('\\', '/');
     int slash = value.lastIndexOf('/');
     if (slash >= 0 && slash < value.length() - 1) value = value.substring(slash + 1);
@@ -2002,53 +1966,53 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     persisted.setProperty(prefix + "name", name);
     persisted.setProperty(prefix + "characterTag", selectedCharacterTag());
     persisted.setProperty(prefix + "backgroundTag", selectedBackgroundTag());
-    persisted.setProperty(prefix + "tintColor", colorToHex(tintColorPicker.getValue()));
-    persisted.setProperty(prefix + "tintStrength", formatDouble(tintStrengthSlider.getValue()));
-    persisted.setProperty(prefix + "saturation", formatDouble(saturationSlider.getValue()));
-    persisted.setProperty(prefix + "contrast", formatDouble(contrastSlider.getValue()));
-    persisted.setProperty(prefix + "bgTintColor", colorToHex(bgTintColorPicker.getValue()));
-    persisted.setProperty(prefix + "bgTintStrength", formatDouble(bgTintStrengthSlider.getValue()));
-    persisted.setProperty(prefix + "bgSaturation", formatDouble(bgSaturationSlider.getValue()));
-    persisted.setProperty(prefix + "bgContrast", formatDouble(bgContrastSlider.getValue()));
-    persisted.setProperty(prefix + "bgExposure", formatDouble(bgExposureSlider.getValue()));
-    persisted.setProperty(prefix + "bgTintBlend", canonicalBlendMode(bgTintBlendModeBox.getValue(), "Normal"));
-    persisted.setProperty(prefix + "bgOverlayColor", colorToHex(bgOverlayColorPicker.getValue()));
-    persisted.setProperty(prefix + "bgOverlayOpacity", formatDouble(bgOverlayOpacitySlider.getValue()));
-    persisted.setProperty(prefix + "bgOverlayBlend", canonicalBlendMode(bgOverlayBlendModeBox.getValue(), "Overlay"));
-    persisted.setProperty(prefix + "zoom", formatDouble(zoom));
-    persisted.setProperty(prefix + "offsetX", formatDouble(offsetX));
-    persisted.setProperty(prefix + "offsetY", formatDouble(offsetY));
-    writeSceneLightsToPrefix(prefix + "light.");
-    writeSceneOccludersToPrefix(prefix + "occluder.");
+    persisted.setProperty(prefix + "tintColor", LightingValues.colorToHex(tintColorPicker.getValue()));
+    persisted.setProperty(prefix + "tintStrength", LightingValues.formatDouble(tintStrengthSlider.getValue()));
+    persisted.setProperty(prefix + "saturation", LightingValues.formatDouble(saturationSlider.getValue()));
+    persisted.setProperty(prefix + "contrast", LightingValues.formatDouble(contrastSlider.getValue()));
+    persisted.setProperty(prefix + "bgTintColor", LightingValues.colorToHex(bgTintColorPicker.getValue()));
+    persisted.setProperty(prefix + "bgTintStrength", LightingValues.formatDouble(bgTintStrengthSlider.getValue()));
+    persisted.setProperty(prefix + "bgSaturation", LightingValues.formatDouble(bgSaturationSlider.getValue()));
+    persisted.setProperty(prefix + "bgContrast", LightingValues.formatDouble(bgContrastSlider.getValue()));
+    persisted.setProperty(prefix + "bgExposure", LightingValues.formatDouble(bgExposureSlider.getValue()));
+    persisted.setProperty(prefix + "bgTintBlend", LightingValues.canonicalBlendMode(bgTintBlendModeBox.getValue(), "Normal"));
+    persisted.setProperty(prefix + "bgOverlayColor", LightingValues.colorToHex(bgOverlayColorPicker.getValue()));
+    persisted.setProperty(prefix + "bgOverlayOpacity", LightingValues.formatDouble(bgOverlayOpacitySlider.getValue()));
+    persisted.setProperty(prefix + "bgOverlayBlend", LightingValues.canonicalBlendMode(bgOverlayBlendModeBox.getValue(), "Overlay"));
+    persisted.setProperty(prefix + "zoom", LightingValues.formatDouble(zoom));
+    persisted.setProperty(prefix + "offsetX", LightingValues.formatDouble(offsetX));
+    persisted.setProperty(prefix + "offsetY", LightingValues.formatDouble(offsetY));
+    LightingSetupFormat.writeSceneLightsToPrefix(persisted, prefix + "light.", sceneLights);
+    LightingSetupFormat.writeSceneOccludersToPrefix(persisted, prefix + "occluder.", sceneOccluders);
     writeMaterialToPrefix(prefix + "material.");
 
     // A: Save zone data with setup.
-    clearPrefix(prefix + "zone.");
+    LightingSetupFormat.clearPrefix(persisted, prefix + "zone.");
     persisted.setProperty(prefix + "zone.count", Integer.toString(tintZones.size()));
     for (int i = 0; i < tintZones.size(); i++) {
       TintZone z = tintZones.get(i);
       String zp = prefix + "zone." + i + ".";
       persisted.setProperty(zp + "name", z.name == null ? "" : z.name);
-      persisted.setProperty(zp + "boundsX", formatDouble(z.boundsX));
-      persisted.setProperty(zp + "boundsY", formatDouble(z.boundsY));
-      persisted.setProperty(zp + "boundsW", formatDouble(z.boundsW));
-      persisted.setProperty(zp + "boundsH", formatDouble(z.boundsH));
-      persisted.setProperty(zp + "color", colorToHex(z.color));
-      persisted.setProperty(zp + "strength", formatDouble(z.strength));
-      persisted.setProperty(zp + "saturation", formatDouble(z.saturation));
-      persisted.setProperty(zp + "contrast", formatDouble(z.contrast));
-      persisted.setProperty(zp + "feather", formatDouble(z.feather));
-      persisted.setProperty(zp + "rotation", formatDouble(z.rotation));
-      persisted.setProperty(zp + "blendMode", canonicalBlendMode(z.blendMode, "Normal"));
+      persisted.setProperty(zp + "boundsX", LightingValues.formatDouble(z.boundsX));
+      persisted.setProperty(zp + "boundsY", LightingValues.formatDouble(z.boundsY));
+      persisted.setProperty(zp + "boundsW", LightingValues.formatDouble(z.boundsW));
+      persisted.setProperty(zp + "boundsH", LightingValues.formatDouble(z.boundsH));
+      persisted.setProperty(zp + "color", LightingValues.colorToHex(z.color));
+      persisted.setProperty(zp + "strength", LightingValues.formatDouble(z.strength));
+      persisted.setProperty(zp + "saturation", LightingValues.formatDouble(z.saturation));
+      persisted.setProperty(zp + "contrast", LightingValues.formatDouble(z.contrast));
+      persisted.setProperty(zp + "feather", LightingValues.formatDouble(z.feather));
+      persisted.setProperty(zp + "rotation", LightingValues.formatDouble(z.rotation));
+      persisted.setProperty(zp + "blendMode", LightingValues.canonicalBlendMode(z.blendMode, "Normal"));
       persisted.setProperty(zp + "overlayVisible", Boolean.toString(z.overlayVisible));
       persisted.setProperty(zp + "surface", z.surfaceClass.persistedValue());
-      persisted.setProperty(zp + "depthBias", formatDouble(z.depthBias));
-      persisted.setProperty(zp + "responseScale", formatDouble(z.responseScale));
+      persisted.setProperty(zp + "depthBias", LightingValues.formatDouble(z.depthBias));
+      persisted.setProperty(zp + "responseScale", LightingValues.formatDouble(z.responseScale));
       if (z.isPolygon()) {
         StringBuilder polyStr = new StringBuilder();
         for (int p = 0; p < z.polygon.size(); p++) {
           if (p > 0) polyStr.append(";");
-          polyStr.append(formatDouble(z.polygon.get(p)[0])).append(",").append(formatDouble(z.polygon.get(p)[1]));
+          polyStr.append(LightingValues.formatDouble(z.polygon.get(p)[0])).append(",").append(LightingValues.formatDouble(z.polygon.get(p)[1]));
         }
         persisted.setProperty(zp + "polygon", polyStr.toString());
       }
@@ -2083,19 +2047,19 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       setComboTagValue(characterTagBox, characterTag);
       setComboTagValue(backgroundTagBox, backgroundTag);
 
-      tintColorPicker.setValue(parseColor(persisted.getProperty(prefix + "tintColor"), Color.WHITE));
+      tintColorPicker.setValue(LightingValues.parseColor(persisted.getProperty(prefix + "tintColor"), Color.WHITE));
       tintStrengthSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "tintStrength"), tintStrengthSlider.getValue()));
       saturationSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "saturation"), saturationSlider.getValue()));
       contrastSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "contrast"), contrastSlider.getValue()));
-      bgTintColorPicker.setValue(parseColor(persisted.getProperty(prefix + "bgTintColor"), bgTintColorPicker.getValue()));
+      bgTintColorPicker.setValue(LightingValues.parseColor(persisted.getProperty(prefix + "bgTintColor"), bgTintColorPicker.getValue()));
       bgTintStrengthSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "bgTintStrength"), bgTintStrengthSlider.getValue()));
       bgSaturationSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "bgSaturation"), bgSaturationSlider.getValue()));
       bgContrastSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "bgContrast"), bgContrastSlider.getValue()));
       bgExposureSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "bgExposure"), 0));
-      bgTintBlendModeBox.getSelectionModel().select(canonicalBlendMode(persisted.getProperty(prefix + "bgTintBlend"), bgTintBlendModeBox.getValue()));
-      bgOverlayColorPicker.setValue(parseColor(persisted.getProperty(prefix + "bgOverlayColor"), bgOverlayColorPicker.getValue()));
+      bgTintBlendModeBox.getSelectionModel().select(LightingValues.canonicalBlendMode(persisted.getProperty(prefix + "bgTintBlend"), bgTintBlendModeBox.getValue()));
+      bgOverlayColorPicker.setValue(LightingValues.parseColor(persisted.getProperty(prefix + "bgOverlayColor"), bgOverlayColorPicker.getValue()));
       bgOverlayOpacitySlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "bgOverlayOpacity"), bgOverlayOpacitySlider.getValue()));
-      bgOverlayBlendModeBox.getSelectionModel().select(canonicalBlendMode(persisted.getProperty(prefix + "bgOverlayBlend"), bgOverlayBlendModeBox.getValue()));
+      bgOverlayBlendModeBox.getSelectionModel().select(LightingValues.canonicalBlendMode(persisted.getProperty(prefix + "bgOverlayBlend"), bgOverlayBlendModeBox.getValue()));
       zoom = Scalars.clampPreferMin(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "zoom"), zoom), 0.1, 8.0);
       offsetX = TextValues.parseFiniteDouble(persisted.getProperty(prefix + "offsetX"), offsetX);
       offsetY = TextValues.parseFiniteDouble(persisted.getProperty(prefix + "offsetY"), offsetY);
@@ -2111,7 +2075,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
         int loaded = 0;
         for (int i = 0; i < zoneCount; i++) {
           try {
-            TintZone z = loadZoneFromPrefix(persisted, prefix + "zone." + i + ".", i);
+            TintZone z = LightingSetupFormat.loadZoneFromPrefix(persisted, prefix + "zone." + i + ".", i);
             tintZones.add(z);
             loaded++;
           } catch (Exception ignored) {
@@ -2156,7 +2120,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       status("Setup not found.");
       return;
     }
-    clearPrefix("setup." + key + ".");
+    LightingSetupFormat.clearPrefix(persisted, "setup." + key + ".");
     if (name.equals(persisted.getProperty("global.selectedSetup", ""))) {
       persisted.remove("global.selectedSetup");
     }
@@ -2202,10 +2166,10 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private void copyTintProfile() {
-    String payload = "color=" + colorToHex(tintColorPicker.getValue())
-        + " strength=" + formatNormalized(tintStrengthSlider.getValue() / 100.0)
-        + " saturation=" + formatNormalized(saturationSlider.getValue() / 100.0)
-        + " contrast=" + formatNormalized(contrastSlider.getValue() / 100.0);
+    String payload = "color=" + LightingValues.colorToHex(tintColorPicker.getValue())
+        + " strength=" + LightingValues.formatNormalized(tintStrengthSlider.getValue() / 100.0)
+        + " saturation=" + LightingValues.formatNormalized(saturationSlider.getValue() / 100.0)
+        + " contrast=" + LightingValues.formatNormalized(contrastSlider.getValue() / 100.0);
     EditorDialogs.copyToClipboard(payload);
     status("Copied lighting profile.");
   }
@@ -2637,7 +2601,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     }
     previewInfoLabel.setText("Subject: " + shortTag(characterTag)
         + "  |  Plate: " + shortTag(selectedBackgroundTag())
-        + "  |  Zoom: " + formatNormalized(zoom)
+        + "  |  Zoom: " + LightingValues.formatNormalized(zoom)
         + "  |  Rig: " + sceneLights.size()
         + " (" + characterLights + "/" + backgroundLights + "/" + foregroundLights + ")"
         + "  |  Local grades: " + tintZones.size());
@@ -2689,7 +2653,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
         for (double[] pt : light.polygon) {
           poly.add(new double[]{pt[0] * canvasWidth, pt[1] * canvasHeight});
         }
-        if (scenePolygonLightWeightPx(canvasX, canvasY, poly, 14.0, 0.75) > 0.0) {
+        if (LightingRaster.scenePolygonLightWeightPx(canvasX, canvasY, poly, 14.0, 0.75) > 0.0) {
           return new LightHandleHit(i, false);
         }
       }
@@ -2746,13 +2710,13 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       return;
     }
     SceneLight light = sceneLights.get(selectedLightIndex);
-    light.sourceX = defaultLightSourceX(light.sceneX);
-    light.sourceY = defaultLightSourceY(light.sceneY);
+    light.sourceX = SceneLight.defaultLightSourceX(light.sceneX);
+    light.sourceY = SceneLight.defaultLightSourceY(light.sceneY);
     invalidateTintCache();
     lightListView.refresh();
     persistGlobalState();
     redrawPreview();
-    status("Reset source vector for " + fallbackLightName(light) + ".");
+    status("Reset source vector for " + SceneLight.fallbackLightName(light) + ".");
   }
 
   private Image resolvePreviewBackgroundImage(String tag, Image source, double width, double height) {
@@ -2866,60 +2830,13 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
         ? buildCharacterRenderContext(source, previewCanvas.getWidth(), previewCanvas.getHeight())
         : renderContext;
     boolean interaction = isInteractionPreviewRender();
-    int width = computePreviewRasterDimension(sourceWidth, context.drawWidth(), interaction);
-    int height = computePreviewRasterDimension(sourceHeight, context.drawHeight(), interaction);
+    int width = LightingRaster.computePreviewRasterDimension(sourceWidth, context.drawWidth(), interaction);
+    int height = LightingRaster.computePreviewRasterDimension(sourceHeight, context.drawHeight(), interaction);
     return new TintRasterSpec(width, height, true, interaction);
-  }
-
-  private static TintRasterSpec buildFullResolutionTintRasterSpec(Image source) {
-    int sourceWidth = source == null ? 1 : Math.max(1, (int) Math.round(source.getWidth()));
-    int sourceHeight = source == null ? 1 : Math.max(1, (int) Math.round(source.getHeight()));
-    return new TintRasterSpec(sourceWidth, sourceHeight, false, false);
   }
 
   private boolean isInteractionPreviewRender() {
     return dragging || draggingLight || drawingZone || drawingFreehand;
-  }
-
-  static int computePreviewRasterDimension(int sourceDimension, double drawDimension, boolean interactive) {
-    int safeSource = Math.max(1, sourceDimension);
-    int hardCap = interactive ? MAX_INTERACTION_PREVIEW_RASTER : MAX_IDLE_PREVIEW_RASTER;
-    if (!interactive) {
-      // Keep the settled preview sharp. Only the active drag/draw path should
-      // fall back to a display-sized raster.
-      return Math.max(1, Math.min(safeSource, hardCap));
-    }
-    double qualityScale = interactive ? INTERACTION_PREVIEW_SCALE : 1.0;
-    int target = (int) Math.round(Math.max(1.0, drawDimension * qualityScale));
-    return Math.max(1, Math.min(Math.min(safeSource, hardCap), target));
-  }
-
-  private static int[] buildSourceIndexMap(int sourceSize, int targetSize) {
-    int safeSource = Math.max(1, sourceSize);
-    int safeTarget = Math.max(1, targetSize);
-    int[] map = new int[safeTarget];
-    for (int i = 0; i < safeTarget; i++) {
-      map[i] = Math.min(safeSource - 1, (int) Math.floor(((i + 0.5) * safeSource) / safeTarget));
-    }
-    return map;
-  }
-
-  private static double[] buildNormalizedMap(int size) {
-    int safeSize = Math.max(1, size);
-    double[] map = new double[safeSize];
-    for (int i = 0; i < safeSize; i++) {
-      map[i] = (i + 0.5) / safeSize;
-    }
-    return map;
-  }
-
-  private static double[] buildSceneCoordinateMap(double start, double span, int size) {
-    int safeSize = Math.max(1, size);
-    double[] map = new double[safeSize];
-    for (int i = 0; i < safeSize; i++) {
-      map[i] = start + ((i + 0.5) / safeSize) * span;
-    }
-    return map;
   }
 
   private Image buildTintedImage(String tag, Image source, CharacterRenderContext renderContext, TintRasterSpec rasterSpec) {
@@ -2927,477 +2844,22 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     CharacterRenderContext context = renderContext == null
         ? buildCharacterRenderContext(source, previewCanvas.getWidth(), previewCanvas.getHeight())
         : renderContext;
-    TintRasterSpec resolvedRasterSpec = rasterSpec == null ? buildFullResolutionTintRasterSpec(source) : rasterSpec;
-    String key = tintKey(tag, source, context, resolvedRasterSpec);
+    TintRasterSpec resolvedRasterSpec = rasterSpec == null ? LightingRaster.buildFullResolutionTintRasterSpec(source) : rasterSpec;
+    var grade = new LightingRaster.SubjectGrade(tintColorPicker.getValue(), tintStrengthSlider.getValue(),
+        saturationSlider.getValue(), contrastSlider.getValue());
+    String key = LightingRaster.tintKey(tag, source, context, resolvedRasterSpec, grade, tintZones, sceneLights);
     if (Objects.equals(tintedImageTag, tag) && Objects.equals(tintedImageKey, key) && tintedImage != null) {
       return tintedImage;
     }
-    int sourceWidth = (int) Math.max(1, Math.round(source.getWidth()));
-    int sourceHeight = (int) Math.max(1, Math.round(source.getHeight()));
-    int width = Math.max(1, Math.min(sourceWidth, resolvedRasterSpec.outputWidth()));
-    int height = Math.max(1, Math.min(sourceHeight, resolvedRasterSpec.outputHeight()));
-    WritableImage out = new WritableImage(width, height);
-    PixelReader reader = source.getPixelReader();
-    PixelWriter writer = out.getPixelWriter();
-    if (reader == null) return source;
-    int[] sourceXMap = buildSourceIndexMap(sourceWidth, width);
-    int[] sourceYMap = buildSourceIndexMap(sourceHeight, height);
-    double[] normalizedX = buildNormalizedMap(width);
-    double[] normalizedY = buildNormalizedMap(height);
-    double[] sceneXMap = buildSceneCoordinateMap(context.drawX(), context.drawWidth(), width);
-    double[] sceneYMap = buildSceneCoordinateMap(context.drawY(), context.drawHeight(), height);
-
-    double tintStrength = Scalars.clampPreferMin(tintStrengthSlider.getValue() / 100.0, 0.0, 1.0);
-    double satAdjust = Scalars.clampPreferMin(saturationSlider.getValue() / 100.0, -1.0, 1.0);
-    double conAdjust = Scalars.clampPreferMin(contrastSlider.getValue() / 100.0, -1.0, 1.0);
-    Color tint = tintColorPicker.getValue() == null ? Color.WHITE : tintColorPicker.getValue();
-    double tr = tint.getRed();
-    double tg = tint.getGreen();
-    double tb = tint.getBlue();
-
-    // Pre-compute zone parameters for performance.
-    int zoneCount = tintZones.size();
-    double[] zx = new double[zoneCount], zy = new double[zoneCount];
-    double[] zw = new double[zoneCount], zh = new double[zoneCount];
-    double[] zStr = new double[zoneCount], zSat = new double[zoneCount], zCon = new double[zoneCount];
-    double[] zFeath = new double[zoneCount];
-    double[] zRot = new double[zoneCount]; // rotation in radians
-    double[] zcr = new double[zoneCount], zcg = new double[zoneCount], zcb = new double[zoneCount];
-    int[] zBlend = new int[zoneCount];
-    @SuppressWarnings("unchecked")
-    List<double[]>[] zPoly = new List[zoneCount]; // null = rectangle, non-null = polygon
-    for (int i = 0; i < zoneCount; i++) {
-      TintZone zone = tintZones.get(i);
-      zx[i] = zone.boundsX;
-      zy[i] = zone.boundsY;
-      zw[i] = zone.boundsW;
-      zh[i] = zone.boundsH;
-      zStr[i] = Scalars.clampPreferMin(zone.strength / 100.0, 0.0, 1.0);
-      zSat[i] = Scalars.clampPreferMin(zone.saturation / 100.0, -1.0, 1.0);
-      zCon[i] = Scalars.clampPreferMin(zone.contrast / 100.0, -1.0, 1.0);
-      zFeath[i] = Scalars.clampPreferMin(zone.feather / 100.0, 0.0, 1.0);
-      zRot[i] = Math.toRadians(zone.rotation);
-      zcr[i] = zone.color.getRed();
-      zcg[i] = zone.color.getGreen();
-      zcb[i] = zone.color.getBlue();
-      zBlend[i] = blendModeIndex(zone.blendMode);
-      zPoly[i] = zone.isPolygon() ? zone.polygon : null;
-    }
-
-    int lightCount = sceneLights.size();
-    double[] lightPx = new double[lightCount];
-    double[] lightPy = new double[lightCount];
-    double[] lightSourcePx = new double[lightCount];
-    double[] lightSourcePy = new double[lightCount];
-    double[] lightIntensity = new double[lightCount];
-    double[] lightSilhouette = new double[lightCount];
-    double[] lightR = new double[lightCount];
-    double[] lightG = new double[lightCount];
-    double[] lightB = new double[lightCount];
-    SceneLightLayer[] lightLayer = new SceneLightLayer[lightCount];
-    LightBlend[] lightBlend = new LightBlend[lightCount];
-    VnStageLightField[] fields = new VnStageLightField[lightCount];
-    VnStagePreset.Light[] activeLights = new VnStagePreset.Light[lightCount];
-    VnStagePreset rig = previewRig();
-    List<VnStageShadow> shadows = VnStageShadow.prepare(rig.getOccluders(), context.canvasWidth(), context.canvasHeight());
+    if (source.getPixelReader() == null) return source;
     var materialSettings = new VnStagePreset.SubjectMaterial(normalMapField.getText(),
         normalStrengthSlider.getValue() / 100, specularSlider.getValue() / 100, glossSlider.getValue(), List.of());
     VnStageMaterial material = new VnStageMaterial(loadImage(materialSettings.normalMap()), materialSettings);
-    double lightHeight = Math.max(1, Math.min(context.canvasWidth(), context.canvasHeight()) * 0.20);
-    for (int i = 0; i < lightCount; i++) {
-      SceneLight light = sceneLights.get(i);
-      VnStagePreset.Light runtimeLight = rig.getLights().get(i);
-      if (!rig.isActive(runtimeLight)) continue;
-      fields[i] = VnStageLightField.forLight(runtimeLight, context.canvasWidth(), context.canvasHeight(), 1);
-      activeLights[i] = runtimeLight;
-      lightPx[i] = light.sceneX * context.canvasWidth();
-      lightPy[i] = light.sceneY * context.canvasHeight();
-      lightSourcePx[i] = light.sourceX * context.canvasWidth();
-      lightSourcePy[i] = light.sourceY * context.canvasHeight();
-      lightIntensity[i] = runtimeLight.intensity();
-      lightBlend[i] = light.blend;
-      lightSilhouette[i] = runtimeLight.silhouette();
-      lightR[i] = light.color.getRed();
-      lightG[i] = light.color.getGreen();
-      lightB[i] = light.color.getBlue();
-      lightLayer[i] = light.layer;
-    }
-
-    double imgAspect = (double) width / height; // for aspect-correct rotation
-
-    for (int y = 0; y < height; y++) {
-      int sourceY = sourceYMap[y];
-      double ny = normalizedY[y];
-      double sceneY = sceneYMap[y];
-      for (int x = 0; x < width; x++) {
-        int sourceX = sourceXMap[x];
-        int argb = reader.getArgb(sourceX, sourceY);
-        int a = (argb >>> 24) & 0xFF;
-        if (a == 0) {
-          writer.setArgb(x, y, argb);
-          continue;
-        }
-        double r = ((argb >>> 16) & 0xFF) / 255.0;
-        double g = ((argb >>> 8) & 0xFF) / 255.0;
-        double b = (argb & 0xFF) / 255.0;
-
-        // Global tint pass.
-        double lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-        r = lum + (r - lum) * (1.0 + satAdjust);
-        g = lum + (g - lum) * (1.0 + satAdjust);
-        b = lum + (b - lum) * (1.0 + satAdjust);
-        r = (r - 0.5) * (1.0 + conAdjust) + 0.5;
-        g = (g - 0.5) * (1.0 + conAdjust) + 0.5;
-        b = (b - 0.5) * (1.0 + conAdjust) + 0.5;
-        r = r * (1.0 - tintStrength) + tr * tintStrength;
-        g = g * (1.0 - tintStrength) + tg * tintStrength;
-        b = b * (1.0 - tintStrength) + tb * tintStrength;
-
-        // Per-zone tint passes (applied in order, composited on top).
-        double nx = normalizedX[x];
-        for (int i = 0; i < zoneCount; i++) {
-          double weight = zPoly[i] != null
-              ? polyZoneWeight(nx, ny, zPoly[i], zFeath[i])
-              : zoneWeight(nx, ny, zx[i], zy[i], zw[i], zh[i], zFeath[i], zRot[i], imgAspect);
-          if (weight <= 0.0) continue;
-          double effStr = zStr[i];
-
-          // Compute zone-tinted pixel from the current (already globally-tinted) color.
-          double zl = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-          double zr = zl + (r - zl) * (1.0 + zSat[i]);
-          double zgg = zl + (g - zl) * (1.0 + zSat[i]);
-          double zb = zl + (b - zl) * (1.0 + zSat[i]);
-          zr = (zr - 0.5) * (1.0 + zCon[i]) + 0.5;
-          zgg = (zgg - 0.5) * (1.0 + zCon[i]) + 0.5;
-          zb = (zb - 0.5) * (1.0 + zCon[i]) + 0.5;
-          zr = zr * (1.0 - effStr) + zcr[i] * effStr;
-          zgg = zgg * (1.0 - effStr) + zcg[i] * effStr;
-          zb = zb * (1.0 - effStr) + zcb[i] * effStr;
-
-          // Apply blend mode.
-          r = applyBlend(r, zr, weight, zBlend[i]);
-          g = applyBlend(g, zgg, weight, zBlend[i]);
-          b = applyBlend(b, zb, weight, zBlend[i]);
-        }
-
-        if (lightCount > 0 && context.hasDrawableArea()) {
-          double sceneX = sceneXMap[x];
-          int normal = material.sample(nx, ny);
-          double edgeFactor = 0.0;
-          double edgeNormalX = 0.0;
-          double edgeNormalY = 0.0;
-          boolean edgeSampled = false;
-          for (int i = 0; i < lightCount; i++) {
-            if (lightIntensity[i] == 0) continue;
-            double weight = fields[i].weight(sceneX, sceneY);
-            if (weight > 0 && activeLights[i].castsShadows() && activeLights[i].groundProjection() == null) {
-              weight *= fields[i].transmission(shadows, sceneX, sceneY, activeLights[i].shadowQuality());
-            }
-            if (weight <= 0.0) continue;
-            if (lightLayer[i] == SceneLightLayer.CHARACTER) {
-              double influence = weight * lightIntensity[i]
-                  * VnStageLightingSupport.sceneLightDirectionalBias(
-                      sceneX,
-                      sceneY,
-                      lightPx[i],
-                      lightPy[i],
-                      lightSourcePx[i],
-                      lightSourcePy[i])
-                  * material.response(normal, lightSourcePx[i] - sceneX, lightSourcePy[i] - sceneY, lightHeight);
-              if (lightBlend[i] != LightBlend.PHYSICAL) {
-                r = lightBlend[i].composite(r, lightR[i], influence);
-                g = lightBlend[i].composite(g, lightG[i], influence);
-                b = lightBlend[i].composite(b, lightB[i], influence);
-                continue;
-              }
-              double albedo = linearLuminance(r, g, b);
-              r = applySceneLightChannel(r, lightR[i], influence, albedo, false);
-              g = applySceneLightChannel(g, lightG[i], influence, albedo, false);
-              b = applySceneLightChannel(b, lightB[i], influence, albedo, false);
-              double tintWeight = Scalars.clampPreferMin(influence * (0.10 + 0.10 * (1.0 - albedo)), 0.0, 0.28);
-              r = applyBlend(r, lightR[i], tintWeight, 4);
-              g = applyBlend(g, lightG[i], tintWeight, 4);
-              b = applyBlend(b, lightB[i], tintWeight, 4);
-              continue;
-            }
-            if (lightSilhouette[i] <= 0.0) continue;
-            if (!edgeSampled) {
-              int left = alphaAt(reader, sourceX - 1, sourceY, sourceWidth, sourceHeight);
-              int right = alphaAt(reader, sourceX + 1, sourceY, sourceWidth, sourceHeight);
-              int up = alphaAt(reader, sourceX, sourceY - 1, sourceWidth, sourceHeight);
-              int down = alphaAt(reader, sourceX, sourceY + 1, sourceWidth, sourceHeight);
-              double diff = Math.max(
-                  Math.max(Math.abs(a - left), Math.abs(a - right)),
-                  Math.max(Math.abs(a - up), Math.abs(a - down))
-              ) / 255.0;
-              edgeFactor = diff > 0.0
-                  ? Scalars.clampPreferMin(diff, 0.0, 1.0)
-                  : Scalars.clampPreferMin(1.0 - ((left + right + up + down) / (4.0 * 255.0)), 0.0, 1.0);
-              edgeNormalX = left - right;
-              edgeNormalY = up - down;
-              double normalLength = Math.hypot(edgeNormalX, edgeNormalY);
-              if (normalLength > 1e-6) {
-                edgeNormalX /= normalLength;
-                edgeNormalY /= normalLength;
-              } else {
-                edgeNormalX = 0.0;
-                edgeNormalY = 0.0;
-              }
-              edgeSampled = true;
-            }
-            if (edgeFactor <= 0.0) continue;
-            double lightDirX = lightSourcePx[i] - sceneX;
-            double lightDirY = lightSourcePy[i] - sceneY;
-            double lightDirLength = Math.hypot(lightDirX, lightDirY);
-            double facing = 1.0;
-            if (lightDirLength > 1e-6 && (Math.abs(edgeNormalX) > 1e-6 || Math.abs(edgeNormalY) > 1e-6)) {
-              facing = Scalars.clampPreferMin(
-                  edgeNormalX * (lightDirX / lightDirLength) + edgeNormalY * (lightDirY / lightDirLength),
-                  0.0,
-                  1.0
-              );
-            }
-            double directionalFactor = 0.28 + 0.72 * facing;
-            double rimWeight = weight * lightIntensity[i] * lightSilhouette[i] * edgeFactor * directionalFactor;
-            double rimBoost = lightLayer[i] == SceneLightLayer.BACKGROUND ? 1.35 : 1.08;
-            double albedo = linearLuminance(r, g, b);
-            if (lightBlend[i] == LightBlend.PHYSICAL) {
-              r = applySceneLightChannel(r, lightR[i], rimWeight * rimBoost, albedo, true);
-              g = applySceneLightChannel(g, lightG[i], rimWeight * rimBoost, albedo, true);
-              b = applySceneLightChannel(b, lightB[i], rimWeight * rimBoost, albedo, true);
-            } else {
-              r = lightBlend[i].composite(r, lightR[i], rimWeight * rimBoost);
-              g = lightBlend[i].composite(g, lightG[i], rimWeight * rimBoost);
-              b = lightBlend[i].composite(b, lightB[i], rimWeight * rimBoost);
-            }
-            double rimTintWeight = Scalars.clampPreferMin(rimWeight * 0.20, 0.0, 0.34);
-            r = applyBlend(r, lightR[i], rimTintWeight, 4);
-            g = applyBlend(g, lightG[i], rimTintWeight, 4);
-            b = applyBlend(b, lightB[i], rimTintWeight, 4);
-          }
-        }
-
-        int rr = (int) Math.round(Scalars.clampPreferMin(r, 0.0, 1.0) * 255.0);
-        int gg = (int) Math.round(Scalars.clampPreferMin(g, 0.0, 1.0) * 255.0);
-        int bb = (int) Math.round(Scalars.clampPreferMin(b, 0.0, 1.0) * 255.0);
-        writer.setArgb(x, y, (a << 24) | (rr << 16) | (gg << 8) | bb);
-      }
-    }
-
+    Image out = LightingRaster.render(source, context, resolvedRasterSpec, grade, tintZones, sceneLights, previewRig(), material);
     tintedImageTag = tag;
     tintedImageKey = key;
     tintedImage = out;
     return out;
-  }
-
-  private static double zoneWeight(double nx, double ny, double zx, double zy, double zw, double zh, double feather, double rotRad, double imgAspect) {
-    if (zw <= 0 || zh <= 0) return 0.0;
-    // Rotate test point into the rectangle's local (un-rotated) coordinate frame.
-    // We must rotate in pixel-equivalent space (aspect-corrected) so that the
-    // tinting matches the overlay which rotates in pixel space via g.rotate().
-    if (rotRad != 0.0) {
-      double cx = zx + zw * 0.5, cy = zy + zh * 0.5;
-      double cosR = Math.cos(-rotRad), sinR = Math.sin(-rotRad);
-      double dx = nx - cx;
-      double dy = (ny - cy) * imgAspect; // scale to pixel-proportional space
-      nx = cx + dx * cosR - dy * sinR;
-      ny = cy + (dx * sinR + dy * cosR) / imgAspect; // scale back
-    }
-    double x1 = zx, y1 = zy, x2 = zx + zw, y2 = zy + zh;
-    if (nx < x1 || nx > x2 || ny < y1 || ny > y2) {
-      if (feather <= 0.0) return 0.0;
-      // Outside: compute distance-based falloff.
-      double dx = nx < x1 ? x1 - nx : (nx > x2 ? nx - x2 : 0.0);
-      double dy = ny < y1 ? y1 - ny : (ny > y2 ? ny - y2 : 0.0);
-      double dist = Math.sqrt(dx * dx + dy * dy);
-      if (dist >= feather) return 0.0;
-      return 1.0 - dist / feather;
-    }
-    // Inside: always fully tinted. Feather applies outward from the boundary only.
-    return 1.0;
-  }
-
-  private static double polyZoneWeight(double px, double py, List<double[]> poly, double feather) {
-    int n = poly.size();
-    if (n < 3) return 0.0;
-    // Ray-casting point-in-polygon test.
-    boolean inside = false;
-    for (int i = 0, j = n - 1; i < n; j = i++) {
-      double yi = poly.get(i)[1], yj = poly.get(j)[1];
-      double xi = poly.get(i)[0], xj = poly.get(j)[0];
-      if ((yi > py) != (yj > py) &&
-          px < (xj - xi) * (py - yi) / (yj - yi) + xi) {
-        inside = !inside;
-      }
-    }
-    if (inside) {
-      // Inside: always fully tinted. Feather applies outward from the boundary only.
-      return 1.0;
-    } else {
-      if (feather <= 0.0) return 0.0;
-      // Outside: distance-based falloff from polygon edges.
-      double minDist = Double.MAX_VALUE;
-      for (int i = 0, j = n - 1; i < n; j = i++) {
-        double d = pointToSegmentDist(px, py,
-            poly.get(j)[0], poly.get(j)[1],
-            poly.get(i)[0], poly.get(i)[1]);
-        if (d < minDist) minDist = d;
-      }
-      if (minDist >= feather) return 0.0;
-      return 1.0 - minDist / feather;
-    }
-  }
-
-  private static double pointToSegmentDist(double px, double py, double ax, double ay, double bx, double by) {
-    double dx = bx - ax, dy = by - ay;
-    double lenSq = dx * dx + dy * dy;
-    if (lenSq < 1e-12) return Math.sqrt((px - ax) * (px - ax) + (py - ay) * (py - ay));
-    double t = Scalars.clampPreferMin(((px - ax) * dx + (py - ay) * dy) / lenSq, 0.0, 1.0);
-    double cx = ax + t * dx, cy = ay + t * dy;
-    return Math.sqrt((px - cx) * (px - cx) + (py - cy) * (py - cy));
-  }
-
-  static double sceneLightWeightPx(double px, double py, double lightX, double lightY, double radiusPx, double softness) {
-    return new VnStageLightField(VnStagePreset.LightType.RADIAL, lightX, lightY, lightX, lightY,
-        radiusPx, softness, LightFalloff.CLASSIC, List.of()).weight(px, py);
-  }
-
-  static double scenePolygonLightWeightPx(double px, double py, List<double[]> polygon, double radiusPx, double softness) {
-    return new VnStageLightField(VnStagePreset.LightType.POLYGON, px, py, px, py,
-        radiusPx, softness, LightFalloff.CLASSIC, polygon).weight(px, py);
-  }
-
-  private static int alphaAt(PixelReader reader, int x, int y, int width, int height) {
-    if (reader == null || width <= 0 || height <= 0) return 0;
-    int safeX = Math.max(0, Math.min(width - 1, x));
-    int safeY = Math.max(0, Math.min(height - 1, y));
-    return (reader.getArgb(safeX, safeY) >>> 24) & 0xFF;
-  }
-
-  static double alphaEdgeWeight(PixelReader reader, int x, int y, int width, int height) {
-    if (reader == null || width <= 0 || height <= 0) return 0.0;
-    int center = alphaAt(reader, x, y, width, height);
-    if (center == 0) return 0.0;
-    int left = alphaAt(reader, x - 1, y, width, height);
-    int right = alphaAt(reader, x + 1, y, width, height);
-    int up = alphaAt(reader, x, y - 1, width, height);
-    int down = alphaAt(reader, x, y + 1, width, height);
-    double diff = Math.max(
-        Math.max(Math.abs(center - left), Math.abs(center - right)),
-        Math.max(Math.abs(center - up), Math.abs(center - down))
-    ) / 255.0;
-    if (diff > 0.0) return Scalars.clampPreferMin(diff, 0.0, 1.0);
-    double neighborOpacity = (left + right + up + down) / (4.0 * 255.0);
-    return Scalars.clampPreferMin(1.0 - neighborOpacity, 0.0, 1.0);
-  }
-
-  private static double linearLuminance(double r, double g, double b) {
-    return Scalars.clampPreferMin(
-        0.2126 * srgbToLinear(r) + 0.7152 * srgbToLinear(g) + 0.0722 * srgbToLinear(b),
-        0.0,
-        1.0
-    );
-  }
-
-  static double applySceneLightChannel(double base, double light, double influence, double albedo, boolean rim) {
-    double safeBase = Scalars.clampPreferMin(base, 0.0, 1.0);
-    double safeLight = Scalars.clampPreferMin(light, 0.0, 1.0);
-    double strength = Math.max(0.0, influence);
-    if (strength <= 1e-6) return safeBase;
-    double safeAlbedo = Scalars.clampPreferMin(albedo, 0.0, 1.0);
-    double exposure = strength * (rim ? 1.85 : 1.35) * (0.55 + 0.45 * Math.sqrt(Math.max(0.02, safeAlbedo)));
-    double litLinear = 1.0 - Math.exp(-(srgbToLinear(safeBase) + srgbToLinear(safeLight) * exposure));
-    double lit = linearToSrgb(Scalars.clampPreferMin(litLinear, 0.0, 1.0));
-    double blendWeight = Scalars.clampPreferMin(strength * (rim ? 0.92 : 0.78), 0.0, 1.0);
-    return Scalars.clampPreferMin(safeBase * (1.0 - blendWeight) + lit * blendWeight, 0.0, 1.0);
-  }
-
-  private static double applyBlend(double base, double tone, double weight, int mode) {
-    return VnStageGradeBlend.composite(base, tone, weight, mode);
-  }
-
-  private static int blendModeIndex(String mode) {
-    return VnStageGradeBlend.index(canonicalBlendMode(mode, "Normal"));
-  }
-
-
-
-  private static double srgbToLinear(double value) {
-    double v = Scalars.clampPreferMin(value, 0.0, 1.0);
-    if (v <= 0.04045) return v / 12.92;
-    return Math.pow((v + 0.055) / 1.055, 2.4);
-  }
-
-  private static double linearToSrgb(double value) {
-    double v = Scalars.clampPreferMin(value, 0.0, 1.0);
-    if (v <= 0.0031308) return v * 12.92;
-    return 1.055 * Math.pow(v, 1.0 / 2.4) - 0.055;
-  }
-
-  private String tintKey(String tag, Image source, CharacterRenderContext context, TintRasterSpec rasterSpec) {
-    StringBuilder sb = new StringBuilder();
-    sb.append(ImageToolSupport.trimPath(tag))
-        .append("|").append(source.getWidth()).append("x").append(source.getHeight())
-        .append("|raster:")
-        .append(rasterSpec == null ? "full" : rasterSpec.cacheToken())
-        .append(":")
-        .append(rasterSpec == null ? (int) Math.round(source.getWidth()) : rasterSpec.outputWidth())
-        .append("x")
-        .append(rasterSpec == null ? (int) Math.round(source.getHeight()) : rasterSpec.outputHeight())
-        .append("|").append(colorToHex(tintColorPicker.getValue()))
-        .append("|").append(formatDouble(tintStrengthSlider.getValue()))
-        .append("|").append(formatDouble(saturationSlider.getValue()))
-        .append("|").append(formatDouble(contrastSlider.getValue()));
-    for (int i = 0; i < tintZones.size(); i++) {
-      TintZone z = tintZones.get(i);
-      sb.append("|z").append(i).append(":")
-          .append(formatDouble(z.boundsX)).append(",").append(formatDouble(z.boundsY)).append(",")
-          .append(formatDouble(z.boundsW)).append(",").append(formatDouble(z.boundsH)).append(",")
-          .append(colorToHex(z.color)).append(",")
-          .append(formatDouble(z.strength)).append(",").append(formatDouble(z.saturation)).append(",")
-          .append(formatDouble(z.contrast)).append(",").append(formatDouble(z.feather)).append(",")
-          .append(formatDouble(z.rotation)).append(",").append(canonicalBlendMode(z.blendMode, "Normal"));
-      if (z.isPolygon()) {
-        sb.append(",poly");
-        for (double[] pt : z.polygon) {
-          sb.append(";").append(formatDouble(pt[0])).append(",").append(formatDouble(pt[1]));
-        }
-      }
-    }
-    if (!sceneLights.isEmpty()) {
-      CharacterRenderContext resolved = context == null
-          ? buildCharacterRenderContext(source, previewCanvas.getWidth(), previewCanvas.getHeight())
-          : context;
-      sb.append("|ctx:")
-          .append(formatDouble(resolved.canvasWidth())).append(",")
-          .append(formatDouble(resolved.canvasHeight())).append(",")
-          .append(formatDouble(resolved.drawX())).append(",")
-          .append(formatDouble(resolved.drawY())).append(",")
-          .append(formatDouble(resolved.drawWidth())).append(",")
-          .append(formatDouble(resolved.drawHeight()));
-      for (int i = 0; i < sceneLights.size(); i++) {
-        SceneLight light = sceneLights.get(i);
-        sb.append("|l").append(i).append(":")
-            .append(formatDouble(light.sceneX)).append(",")
-            .append(formatDouble(light.sceneY)).append(",")
-            .append(formatDouble(light.sourceX)).append(",")
-            .append(formatDouble(light.sourceY)).append(",")
-            .append(colorToHex(light.color)).append(",")
-            .append(formatDouble(light.intensity)).append(",")
-            .append(formatDouble(light.radius)).append(",")
-            .append(formatDouble(light.softness)).append(",")
-            .append(formatDouble(light.silhouette)).append(",")
-            .append(light.shape == null ? SceneLightShape.RADIAL.persistedValue() : light.shape.persistedValue()).append(",")
-            .append(light.layer == null ? SceneLightLayer.CHARACTER.persistedValue() : light.layer.persistedValue());
-        if (light.isPolygon()) {
-          sb.append(",poly");
-          for (double[] pt : light.polygon) {
-            sb.append(";").append(formatDouble(pt[0])).append(",").append(formatDouble(pt[1]));
-          }
-        }
-      }
-    }
-    return sb.toString();
   }
 
   private Image loadImage(String tag) {
@@ -3484,30 +2946,6 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     }
   }
 
-  private record CharacterRenderContext(
-      double canvasWidth,
-      double canvasHeight,
-      double drawX,
-      double drawY,
-      double drawWidth,
-      double drawHeight
-  ) {
-    boolean hasDrawableArea() {
-      return canvasWidth > 1.0 && canvasHeight > 1.0 && drawWidth > 1.0 && drawHeight > 1.0;
-    }
-  }
-
-  private record TintRasterSpec(
-      int outputWidth,
-      int outputHeight,
-      boolean preview,
-      boolean interaction
-  ) {
-    String cacheToken() {
-      return preview ? (interaction ? "preview-interaction" : "preview") : "full";
-    }
-  }
-
   private record LightHandleHit(int index, boolean sourceHandle) {}
 
   private static void drawHint(GraphicsContext g, double w, double h, String text) {
@@ -3522,19 +2960,19 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     String tag = ImageToolSupport.trimPath(backgroundTag);
     if (tag.isBlank()) return;
     String prefix = "bg." + encodeKey(tag) + ".";
-    String tintColor = colorToHex(bgTintColorPicker.getValue());
-    String tintStrength = formatDouble(bgTintStrengthSlider.getValue());
-    String saturation = formatDouble(bgSaturationSlider.getValue());
-    String contrast = formatDouble(bgContrastSlider.getValue());
+    String tintColor = LightingValues.colorToHex(bgTintColorPicker.getValue());
+    String tintStrength = LightingValues.formatDouble(bgTintStrengthSlider.getValue());
+    String saturation = LightingValues.formatDouble(bgSaturationSlider.getValue());
+    String contrast = LightingValues.formatDouble(bgContrastSlider.getValue());
     persisted.setProperty(prefix + "tintColor", tintColor);
     persisted.setProperty(prefix + "tintStrength", tintStrength);
     persisted.setProperty(prefix + "saturation", saturation);
     persisted.setProperty(prefix + "contrast", contrast);
-    persisted.setProperty(prefix + "exposure", formatDouble(bgExposureSlider.getValue()));
-    persisted.setProperty(prefix + "tintBlend", canonicalBlendMode(bgTintBlendModeBox.getValue(), "Normal"));
-    persisted.setProperty(prefix + "overlayColor", colorToHex(bgOverlayColorPicker.getValue()));
-    persisted.setProperty(prefix + "overlayOpacity", formatDouble(bgOverlayOpacitySlider.getValue()));
-    persisted.setProperty(prefix + "overlayBlend", canonicalBlendMode(bgOverlayBlendModeBox.getValue(), "Overlay"));
+    persisted.setProperty(prefix + "exposure", LightingValues.formatDouble(bgExposureSlider.getValue()));
+    persisted.setProperty(prefix + "tintBlend", LightingValues.canonicalBlendMode(bgTintBlendModeBox.getValue(), "Normal"));
+    persisted.setProperty(prefix + "overlayColor", LightingValues.colorToHex(bgOverlayColorPicker.getValue()));
+    persisted.setProperty(prefix + "overlayOpacity", LightingValues.formatDouble(bgOverlayOpacitySlider.getValue()));
+    persisted.setProperty(prefix + "overlayBlend", LightingValues.canonicalBlendMode(bgOverlayBlendModeBox.getValue(), "Overlay"));
     // Backward compatibility for older keys used by previous tool versions.
     persisted.setProperty(prefix + "color", tintColor);
     persisted.setProperty(prefix + "strength", tintStrength);
@@ -3559,7 +2997,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     }
     applyingState = true;
     try {
-      bgTintColorPicker.setValue(parseColor(
+      bgTintColorPicker.setValue(LightingValues.parseColor(
           persisted.getProperty(prefix + "tintColor", persisted.getProperty(prefix + "color")),
           bgTintColorPicker.getValue()));
       bgTintStrengthSlider.setValue(TextValues.parseFiniteDouble(
@@ -3569,11 +3007,11 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       bgContrastSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "contrast"), bgContrastSlider.getValue()));
       bgExposureSlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "exposure"), 0));
       bgTintBlendModeBox.getSelectionModel().select(
-          canonicalBlendMode(persisted.getProperty(prefix + "tintBlend"), bgTintBlendModeBox.getValue()));
-      bgOverlayColorPicker.setValue(parseColor(persisted.getProperty(prefix + "overlayColor"), bgOverlayColorPicker.getValue()));
+          LightingValues.canonicalBlendMode(persisted.getProperty(prefix + "tintBlend"), bgTintBlendModeBox.getValue()));
+      bgOverlayColorPicker.setValue(LightingValues.parseColor(persisted.getProperty(prefix + "overlayColor"), bgOverlayColorPicker.getValue()));
       bgOverlayOpacitySlider.setValue(TextValues.parseFiniteDouble(persisted.getProperty(prefix + "overlayOpacity"), bgOverlayOpacitySlider.getValue()));
       bgOverlayBlendModeBox.getSelectionModel().select(
-          canonicalBlendMode(persisted.getProperty(prefix + "overlayBlend"), bgOverlayBlendModeBox.getValue()));
+          LightingValues.canonicalBlendMode(persisted.getProperty(prefix + "overlayBlend"), bgOverlayBlendModeBox.getValue()));
     } finally {
       applyingState = false;
     }
@@ -3596,25 +3034,25 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     } else {
       persisted.setProperty("global.exportDir", configuredExportDirectory.getAbsolutePath());
     }
-    persisted.setProperty("global.tintColor", colorToHex(tintColorPicker.getValue()));
-    persisted.setProperty("global.tintStrength", formatDouble(tintStrengthSlider.getValue()));
-    persisted.setProperty("global.saturation", formatDouble(saturationSlider.getValue()));
-    persisted.setProperty("global.contrast", formatDouble(contrastSlider.getValue()));
-    persisted.setProperty("global.bgTintColor", colorToHex(bgTintColorPicker.getValue()));
-    persisted.setProperty("global.bgTintStrength", formatDouble(bgTintStrengthSlider.getValue()));
-    persisted.setProperty("global.bgSaturation", formatDouble(bgSaturationSlider.getValue()));
-    persisted.setProperty("global.bgContrast", formatDouble(bgContrastSlider.getValue()));
-    persisted.setProperty("global.bgExposure", formatDouble(bgExposureSlider.getValue()));
-    persisted.setProperty("global.bgTintBlend", canonicalBlendMode(bgTintBlendModeBox.getValue(), "Normal"));
-    persisted.setProperty("global.bgOverlayColor", colorToHex(bgOverlayColorPicker.getValue()));
-    persisted.setProperty("global.bgOverlayOpacity", formatDouble(bgOverlayOpacitySlider.getValue()));
-    persisted.setProperty("global.bgOverlayBlend", canonicalBlendMode(bgOverlayBlendModeBox.getValue(), "Overlay"));
+    persisted.setProperty("global.tintColor", LightingValues.colorToHex(tintColorPicker.getValue()));
+    persisted.setProperty("global.tintStrength", LightingValues.formatDouble(tintStrengthSlider.getValue()));
+    persisted.setProperty("global.saturation", LightingValues.formatDouble(saturationSlider.getValue()));
+    persisted.setProperty("global.contrast", LightingValues.formatDouble(contrastSlider.getValue()));
+    persisted.setProperty("global.bgTintColor", LightingValues.colorToHex(bgTintColorPicker.getValue()));
+    persisted.setProperty("global.bgTintStrength", LightingValues.formatDouble(bgTintStrengthSlider.getValue()));
+    persisted.setProperty("global.bgSaturation", LightingValues.formatDouble(bgSaturationSlider.getValue()));
+    persisted.setProperty("global.bgContrast", LightingValues.formatDouble(bgContrastSlider.getValue()));
+    persisted.setProperty("global.bgExposure", LightingValues.formatDouble(bgExposureSlider.getValue()));
+    persisted.setProperty("global.bgTintBlend", LightingValues.canonicalBlendMode(bgTintBlendModeBox.getValue(), "Normal"));
+    persisted.setProperty("global.bgOverlayColor", LightingValues.colorToHex(bgOverlayColorPicker.getValue()));
+    persisted.setProperty("global.bgOverlayOpacity", LightingValues.formatDouble(bgOverlayOpacitySlider.getValue()));
+    persisted.setProperty("global.bgOverlayBlend", LightingValues.canonicalBlendMode(bgOverlayBlendModeBox.getValue(), "Overlay"));
     persisted.setProperty("global.showLightVectors", Boolean.toString(showLightVectorsCheck.isSelected()));
-    persisted.setProperty("global.zoom", formatDouble(zoom));
-    persisted.setProperty("global.offsetX", formatDouble(offsetX));
-    persisted.setProperty("global.offsetY", formatDouble(offsetY));
+    persisted.setProperty("global.zoom", LightingValues.formatDouble(zoom));
+    persisted.setProperty("global.offsetX", LightingValues.formatDouble(offsetX));
+    persisted.setProperty("global.offsetY", LightingValues.formatDouble(offsetY));
     persisted.setProperty("global.sidebarCollapsed", Boolean.toString(sidebarCollapsed));
-    persisted.setProperty("global.sidebarDivider", formatDouble(sidebarDividerPosition));
+    persisted.setProperty("global.sidebarDivider", LightingValues.formatDouble(sidebarDividerPosition));
     boolean hideControls = controlsPane != null && !controlsPane.isExpanded();
     persisted.setProperty("global.hideControls", Boolean.toString(hideControls));
     boolean hideExport = exportPane != null && !exportPane.isExpanded();
@@ -3623,8 +3061,8 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     persisted.setProperty("global.hideBackgroundFx", Boolean.toString(hideBackgroundFx));
     boolean hideZones = zonesPane != null && !zonesPane.isExpanded();
     persisted.setProperty("global.hideZones", Boolean.toString(hideZones));
-    writeSceneLightsToPrefix("global.light.");
-    writeSceneOccludersToPrefix("global.occluder.");
+    LightingSetupFormat.writeSceneLightsToPrefix(persisted, "global.light.", sceneLights);
+    LightingSetupFormat.writeSceneOccludersToPrefix(persisted, "global.occluder.", sceneOccluders);
     writeMaterialToPrefix("global.material.");
     savePersistentState();
   }
@@ -3659,13 +3097,6 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     return projectRoot.toPath().resolve(STATE_FILE);
   }
 
-  private void clearPrefix(String prefix) {
-    List<String> keys = new ArrayList<>(persisted.stringPropertyNames());
-    for (String key : keys) {
-      if (key.startsWith(prefix)) persisted.remove(key);
-    }
-  }
-
   private boolean isImageFile(Path path) {
     String n = path.getFileName().toString().toLowerCase(Locale.ROOT);
     return n.endsWith(".png")
@@ -3673,96 +3104,6 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
         || n.endsWith(".jpeg")
         || n.endsWith(".webp")
         || n.endsWith(".gif");
-  }
-
-  private static boolean isIgnoredPath(String relative) {
-    String n = ImageToolSupport.trimPath(relative);
-    return n.startsWith(".git/")
-        || n.startsWith(".gradle/")
-        || n.startsWith("build/")
-        || n.startsWith("out/");
-  }
-
-  private static boolean isVnsFile(Path path) {
-    String n = path == null || path.getFileName() == null ? "" : path.getFileName().toString().toLowerCase(Locale.ROOT);
-    return n.endsWith(".vns");
-  }
-
-  private static boolean isLikelyBackgroundTag(String tag) {
-    String n = ImageToolSupport.trimPath(tag);
-    return n.contains("/background")
-        || n.contains("/backgrounds/")
-        || n.contains("/bg/")
-        || n.contains("/scene/")
-        || n.contains("/scenes/")
-        || n.contains("bg_")
-        || n.contains("background_")
-        || n.contains("field")
-        || n.contains("mainmenu");
-  }
-
-  static boolean matchesTagSearch(String tag, String queryRaw) {
-    String normalizedTag = ImageToolSupport.trimPath(tag).toLowerCase(Locale.ROOT);
-    if (normalizedTag.isBlank()) return false;
-    String query = ImageToolSupport.trimPath(queryRaw).toLowerCase(Locale.ROOT);
-    if (query.isBlank()) return true;
-
-    boolean presetTag = normalizedTag.startsWith(PRESET_TAG_PREFIX);
-    boolean backgroundTag = !presetTag && isLikelyBackgroundTag(normalizedTag);
-
-    String[] terms = query.split("\\s+");
-    for (String term : terms) {
-      String t = ImageToolSupport.trimPath(term).toLowerCase(Locale.ROOT);
-      if (t.isBlank()) continue;
-      if (!matchesSearchTerm(normalizedTag, t, presetTag, backgroundTag)) {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  private static boolean matchesSearchTerm(String normalizedTag, String term, boolean presetTag, boolean backgroundTag) {
-    int sep = term.indexOf(':');
-    if (sep <= 0) {
-      return normalizedTag.contains(term);
-    }
-    String key = term.substring(0, sep);
-    String value = term.substring(sep + 1);
-    boolean valueMatches = value.isBlank() || normalizedTag.contains(value);
-
-    switch (key) {
-      case "preset":
-      case "charpreset":
-        return presetTag && valueMatches;
-      case "char":
-      case "character":
-        return (presetTag || !backgroundTag) && valueMatches;
-      case "asset":
-      case "image":
-      case "file":
-        return !presetTag && valueMatches;
-      case "bg":
-      case "background":
-        return backgroundTag && valueMatches;
-      default:
-        return normalizedTag.contains(term);
-    }
-  }
-
-  static String pickDefaultCharacterTag(List<String> tags) {
-    if (tags == null || tags.isEmpty()) return "";
-    for (String tag : tags) {
-      if (!isLikelyBackgroundTag(tag)) return ImageToolSupport.trimPath(tag);
-    }
-    return ImageToolSupport.trimPath(tags.get(0));
-  }
-
-  static String pickDefaultBackgroundTag(List<String> tags) {
-    if (tags == null || tags.isEmpty()) return "";
-    for (String tag : tags) {
-      if (isLikelyBackgroundTag(tag)) return ImageToolSupport.trimPath(tag);
-    }
-    return "";
   }
 
   private String selectedCharacterTag() {
@@ -3916,42 +3257,28 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private String currentExportBaseName() {
-    String defaultName = buildDefaultTintExportStem(selectedCharacterTag());
+    String defaultName = ImageExportNames.buildDefaultTintExportStem(selectedCharacterTag());
     if (customExportNameCheck.isSelected()) {
-      String custom = sanitizeExportStem(exportNameField.getText(), "");
+      String custom = ImageExportNames.sanitizeExportStem(exportNameField.getText(), "");
       if (!custom.isBlank()) return custom;
     }
     return defaultName;
   }
 
   private String buildTintPngFileName() {
-    return buildExportFileName(currentExportBaseName(), "png");
+    return ImageExportNames.buildExportFileName(currentExportBaseName(), "png");
   }
 
   private String buildTintSetupFileName() {
-    return buildExportFileName(currentExportBaseName(), "tintsetup");
+    return ImageExportNames.buildExportFileName(currentExportBaseName(), "tintsetup");
   }
 
   private String buildStagePresetFileName() {
-    return buildExportFileName(currentExportBaseName(), "stagepreset");
+    return ImageExportNames.buildExportFileName(currentExportBaseName(), "stagepreset");
   }
 
   private String currentStagePresetId() {
-    return buildStagePresetId(currentExportBaseName());
-  }
-
-  static String buildStagePresetId(String baseName) {
-    String normalized = ImageToolSupport.trimPath(baseName);
-    String stem = normalized.startsWith(PRESET_TAG_PREFIX)
-        ? sanitizeExportStem(normalized.substring(PRESET_TAG_PREFIX.length()), "stage_preset")
-        : sanitizeExportStem(stripExtension(baseName), "stage_preset");
-    if (stem.endsWith("_tint")) {
-      stem = stem.substring(0, stem.length() - "_tint".length());
-    }
-    if (stem.startsWith("preset_") && stem.length() > "preset_".length()) {
-      stem = stem.substring("preset_".length());
-    }
-    return stem.isBlank() ? "stage_preset" : stem;
+    return ImageExportNames.buildStagePresetId(currentExportBaseName());
   }
 
   private String buildStagePresetUsagePath(String fileName) {
@@ -3959,60 +3286,6 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     if (directory == null || fileName == null || fileName.isBlank()) return fileName == null ? "" : fileName;
     String path = ImageToolSupport.describePathRelativeToProject(projectRoot, new File(directory, fileName));
     return "Project root".equals(path) ? fileName : path;
-  }
-
-  static String buildDefaultTintExportStem(String tag) {
-    String normalized = tag == null ? "" : tag.trim().replace('\\', '/');
-    if (normalized.isBlank()) return "image_tint";
-    if (normalized.startsWith(PRESET_TAG_PREFIX)) {
-      String presetName = normalized.substring(PRESET_TAG_PREFIX.length());
-      String stem = sanitizeExportStem(presetName, "preset_tint");
-      return stem.endsWith("_tint") ? stem : stem + "_tint";
-    }
-    String[] segments = normalized.split("/");
-    String fileStem = sanitizeExportStem(stripExtension(segments.length == 0 ? normalized : segments[segments.length - 1]), "image");
-    String parentStem = segments.length >= 2 ? sanitizeExportStem(segments[segments.length - 2], "") : "";
-    String stem;
-    if (parentStem.isBlank() || fileStem.contains(parentStem)) {
-      stem = fileStem;
-    } else {
-      stem = parentStem + "_" + fileStem;
-    }
-    return stem.endsWith("_tint") ? stem : stem + "_tint";
-  }
-
-  static String buildExportFileName(String baseName, String extension) {
-    String ext = sanitizeExportStem(extension, "dat");
-    String stem = sanitizeExportStem(stripExtension(baseName), "export");
-    return stem + "." + ext;
-  }
-
-  static String sanitizeExportStem(String raw, String fallback) {
-    String value = raw == null ? "" : raw.trim().replace('\\', '/');
-    if (value.isBlank()) return fallback == null ? "" : fallback;
-    String sanitized = value
-        .replaceAll("\\.[A-Za-z0-9]+$", "")
-        .replaceAll("[^A-Za-z0-9]+", "_")
-        .replaceAll("_+", "_")
-        .replaceAll("^_+", "")
-        .replaceAll("_+$", "")
-        .toLowerCase(Locale.ROOT);
-    if (sanitized.isBlank()) return fallback == null ? "" : fallback;
-    return sanitized;
-  }
-
-  private static String stripExtension(String raw) {
-    if (raw == null) return "";
-    String value = raw.trim();
-    int slash = Math.max(value.lastIndexOf('/'), value.lastIndexOf('\\'));
-    if (slash >= 0 && slash < value.length() - 1) {
-      value = value.substring(slash + 1);
-    }
-    int dot = value.lastIndexOf('.');
-    if (dot > 0) {
-      value = value.substring(0, dot);
-    }
-    return value;
   }
 
   private static String selectedTag(ComboBox<String> box) {
@@ -4095,41 +3368,10 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
           setTooltip(null);
           return;
         }
-        setText(describeAssetTag(item, compact));
+        setText(LightingAssetTags.describeAssetTag(item, compact));
         setTooltip(new Tooltip(item));
       }
     };
-  }
-
-  static String describeAssetTag(String rawTag, boolean compact) {
-    String tag = ImageToolSupport.trimPath(rawTag);
-    if (tag.isBlank()) return "";
-    if (tag.startsWith(PRESET_TAG_PREFIX)) {
-      String remainder = ImageToolSupport.trimPath(tag.substring(PRESET_TAG_PREFIX.length()));
-      return remainder.isBlank() ? "Preset" : "Preset · " + remainder;
-    }
-    if (!compact) return tag;
-    String[] parts = tag.split("/");
-    if (parts.length <= 4) return tag;
-    return ".../" + String.join("/", java.util.Arrays.copyOfRange(parts, parts.length - 4, parts.length));
-  }
-
-  static List<String> filterAssetDropdownItems(List<String> items, String query) {
-    if (items == null || items.isEmpty()) {
-      return List.of();
-    }
-    String normalizedQuery = ImageToolSupport.trimPath(query);
-    if (normalizedQuery.isBlank()) {
-      return new ArrayList<>(items);
-    }
-    List<String> filtered = new ArrayList<>();
-    for (String item : items) {
-      if (matchesTagSearch(item, normalizedQuery)
-          || describeAssetTag(item, false).toLowerCase(Locale.ROOT).contains(normalizedQuery)) {
-        filtered.add(item);
-      }
-    }
-    return filtered;
   }
 
   private void setComboTagValue(ComboBox<String> box, String rawValue) {
@@ -4282,7 +3524,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     }
 
     private void applyFilter() {
-      List<String> filtered = filterAssetDropdownItems(sourceItems, searchField.getText());
+      List<String> filtered = LightingAssetTags.filterAssetDropdownItems(sourceItems, searchField.getText());
       listView.getItems().setAll(filtered);
       if (!filtered.isEmpty() && listView.getSelectionModel().isEmpty()) {
         listView.getSelectionModel().select(0);
@@ -4318,182 +3560,15 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private List<String> buildCharacterTagList(String scopeRaw) {
-    return filterCharacterTagsForScope(
+    return LightingAssetTags.filterCharacterTagsForScope(
         new ArrayList<>(imageByTag.keySet()),
         new ArrayList<>(presetByTag.keySet()),
         scopeRaw);
   }
 
-  static List<String> filterCharacterTagsForScope(List<String> imageTags, List<String> presetTags, String scopeRaw) {
-    String scope = ImageToolSupport.trimPath(scopeRaw);
-    List<String> tags = new ArrayList<>();
-    boolean includePresets = false;
-    boolean includeAllImages = false;
-    boolean includeCharacterImages = false;
-
-    if (ASSET_SCOPE_CHARACTER_PRESETS_ONLY.equals(scope)) {
-      includePresets = true;
-    } else if (ASSET_SCOPE_CHARACTER_ASSETS_ONLY.equals(scope)) {
-      includeCharacterImages = true;
-    } else if (ASSET_SCOPE_ALL_ASSETS_AND_PRESETS.equals(scope)) {
-      includePresets = true;
-      includeAllImages = true;
-    } else {
-      includePresets = true;
-      includeCharacterImages = true;
-    }
-
-    if (includeAllImages && imageTags != null) {
-      tags.addAll(imageTags);
-    } else if (includeCharacterImages && imageTags != null) {
-      for (String tag : imageTags) {
-        if (!isLikelyBackgroundTag(tag)) {
-          tags.add(tag);
-        }
-      }
-    }
-    if (includePresets && presetTags != null) {
-      tags.addAll(presetTags);
-    }
-
-    tags.sort(String.CASE_INSENSITIVE_ORDER);
-    return tags;
-  }
-
   private boolean isKnownCharacterTag(String tag) {
     String n = ImageToolSupport.trimPath(tag);
     return imageByTag.containsKey(n) || presetByTag.containsKey(n);
-  }
-
-  private Map<String, PresetTagEntry> scanScriptCharpresets(Path root, Task<?> scanTask) {
-    Map<String, PresetTagEntry> out = new LinkedHashMap<>();
-    if (root == null) return out;
-    Map<String, Map<String, String>> layersByCharacter = new LinkedHashMap<>();
-    List<PresetDecl> declarations = new ArrayList<>();
-    try (Stream<Path> stream = Files.walk(root, 10)) {
-      List<String> scriptFiles = stream
-          .filter(Files::isRegularFile)
-          .filter(ImageTintToolView::isVnsFile)
-          .map(path -> root.relativize(path).toString().replace('\\', '/'))
-          .filter(relative -> !isIgnoredPath(relative))
-          .sorted(Comparator.naturalOrder())
-          .toList();
-      for (String relative : scriptFiles) {
-        if (scanTask != null && scanTask.isCancelled()) return out;
-        parsePresetDeclarations(root.resolve(relative), layersByCharacter, declarations);
-      }
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-      return out;
-    }
-
-    for (PresetDecl declaration : declarations) {
-      if (scanTask != null && scanTask.isCancelled()) return out;
-      List<String> layers = resolvePresetLayerTags(layersByCharacter, declaration.characterId(), declaration.spec());
-      if (layers.isEmpty()) continue;
-      String tag = buildPresetTag(declaration.characterId(), declaration.expressionId());
-      out.put(tag, new PresetTagEntry(tag, layers));
-    }
-    return out;
-  }
-
-  private void parsePresetDeclarations(Path scriptFile,
-                                       Map<String, Map<String, String>> layersByCharacter,
-                                       List<PresetDecl> declarations) {
-    if (scriptFile == null) return;
-    List<String> lines;
-    try {
-      lines = Files.readAllLines(scriptFile, StandardCharsets.UTF_8);
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-      return;
-    }
-    for (String rawLine : lines) {
-      if (rawLine == null) continue;
-      String line = rawLine.trim();
-      if (line.isEmpty() || line.startsWith("#")) continue;
-
-      Matcher layerMatcher = CHARLAYER_PATTERN.matcher(rawLine);
-      if (layerMatcher.find()) {
-        String characterId = ImageToolSupport.trimPath(layerMatcher.group(1));
-        String layerId = ImageToolSupport.trimPath(layerMatcher.group(2));
-        String path = ImageToolSupport.trimPath(unquote(layerMatcher.group(3)));
-        if (characterId.isBlank() || layerId.isBlank() || path.isBlank()) continue;
-        layersByCharacter.computeIfAbsent(characterId, k -> new LinkedHashMap<>()).put(layerId, path);
-        continue;
-      }
-
-      Matcher presetMatcher = CHARPRESET_PATTERN.matcher(rawLine);
-      if (presetMatcher.find()) {
-        String characterId = ImageToolSupport.trimPath(presetMatcher.group(1));
-        String expressionId = ImageToolSupport.trimPath(presetMatcher.group(2));
-        String spec = ImageToolSupport.trimPath(presetMatcher.group(3));
-        if (characterId.isBlank() || expressionId.isBlank() || spec.isBlank()) continue;
-        declarations.add(new PresetDecl(characterId, expressionId, spec));
-      }
-    }
-  }
-
-  static String buildPresetTag(String characterId, String expressionId) {
-    String character = ImageToolSupport.trimPath(characterId);
-    String expression = ImageToolSupport.trimPath(expressionId);
-    if (character.isBlank() || expression.isBlank()) return "";
-    return PRESET_TAG_PREFIX + character + "/" + expression;
-  }
-
-  static List<String> resolvePresetLayerTags(Map<String, Map<String, String>> layersByCharacter,
-                                             String defaultCharacterId,
-                                             String spec) {
-    List<String> resolved = new ArrayList<>();
-    if (layersByCharacter == null) return resolved;
-    String rawSpec = ImageToolSupport.trimPath(spec);
-    if (rawSpec.isBlank()) return resolved;
-
-    String[] tokens = rawSpec.split("\\|");
-    for (String token : tokens) {
-      String part = ImageToolSupport.trimPath(unquote(token));
-      if (part.isBlank()) continue;
-      if (part.startsWith("$")) {
-        LayerRef layerRef = parseLayerRef(part.substring(1), defaultCharacterId);
-        if (layerRef.characterId().isBlank() || layerRef.layerId().isBlank()) continue;
-        Map<String, String> characterLayers = layersByCharacter.get(layerRef.characterId());
-        if (characterLayers == null) continue;
-        String path = ImageToolSupport.trimPath(characterLayers.get(layerRef.layerId()));
-        if (path.isBlank()) continue;
-        resolved.add(path);
-      } else {
-        resolved.add(part);
-      }
-    }
-    return resolved;
-  }
-
-  private static LayerRef parseLayerRef(String rawRef, String defaultCharacterId) {
-    String ref = ImageToolSupport.trimPath(rawRef);
-    if (ref.isBlank()) return new LayerRef(ImageToolSupport.trimPath(defaultCharacterId), "");
-    String characterId = ImageToolSupport.trimPath(defaultCharacterId);
-    String layerId = ref;
-
-    int colon = ref.indexOf(':');
-    int dot = ref.indexOf('.');
-    int sep = colon >= 0 ? colon : dot;
-    if (colon >= 0 && dot >= 0) sep = Math.min(colon, dot);
-    if (sep > 0 && sep < ref.length() - 1) {
-      characterId = ImageToolSupport.trimPath(ref.substring(0, sep));
-      layerId = ImageToolSupport.trimPath(ref.substring(sep + 1));
-    }
-    return new LayerRef(characterId, layerId);
-  }
-
-  private static String unquote(String raw) {
-    String value = ImageToolSupport.trimPath(raw);
-    if (value.length() < 2) return value;
-    char first = value.charAt(0);
-    char last = value.charAt(value.length() - 1);
-    if ((first == '"' && last == '"') || (first == '\'' && last == '\'')) {
-      return value.substring(1, value.length() - 1).trim();
-    }
-    return value;
   }
 
   private static Slider slider(double min, double max, double value) {
@@ -4601,191 +3676,14 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     return button;
   }
 
-  private static String colorToHex(Color color) {
-    Color c = color == null ? Color.WHITE : color;
-    int r = (int) Math.round(Scalars.clampPreferMin(c.getRed(), 0.0, 1.0) * 255.0);
-    int g = (int) Math.round(Scalars.clampPreferMin(c.getGreen(), 0.0, 1.0) * 255.0);
-    int b = (int) Math.round(Scalars.clampPreferMin(c.getBlue(), 0.0, 1.0) * 255.0);
-    return String.format(Locale.ROOT, "#%02X%02X%02X", r, g, b);
-  }
-
-  private static Color parseColor(String raw, Color fallback) {
-    String value = ImageToolSupport.trimPath(raw);
-    if (value.isBlank()) return fallback == null ? Color.WHITE : fallback;
-    try {
-      return Color.web(value);
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-      return fallback == null ? Color.WHITE : fallback;
-    }
-  }
-
   private static String encodeKey(String raw) {
     String n = ImageToolSupport.trimPath(raw);
     if (n.isBlank()) return "_";
     return Base64.getUrlEncoder().withoutPadding().encodeToString(n.getBytes(StandardCharsets.UTF_8));
   }
 
-  private static String canonicalBlendMode(String raw, String fallback) {
-    String mode = ImageToolSupport.trimPath(raw);
-    if (!mode.isBlank()) {
-      for (String candidate : BLEND_MODES) {
-        if (candidate.equalsIgnoreCase(mode)) return candidate;
-      }
-    }
-    String fb = ImageToolSupport.trimPath(fallback);
-    if (!fb.isBlank()) {
-      for (String candidate : BLEND_MODES) {
-        if (candidate.equalsIgnoreCase(fb)) return candidate;
-      }
-    }
-    return BLEND_MODES[0];
-  }
-
-  static double defaultLightSourceX(double targetX) {
-    return Scalars.clampPreferMin(targetX - 0.12, 0.0, 1.0);
-  }
-
-  static double defaultLightSourceY(double targetY) {
-    return Scalars.clampPreferMin(targetY - 0.18, 0.0, 1.0);
-  }
-
-  private static String formatDouble(double value) {
-    return String.format(Locale.ROOT, "%.4f", value);
-  }
-
-  private static String formatNormalized(double value) {
-    return String.format(Locale.ROOT, "%.3f", value);
-  }
-
   private void status(String message) {
     statusLabel.setText(message == null ? "" : message);
-  }
-
-  private record PresetDecl(String characterId, String expressionId, String spec) {}
-
-  private record PresetTagEntry(String tag, List<String> layerTags) {}
-
-  private record LayerRef(String characterId, String layerId) {}
-
-  private enum SceneLightShape {
-    RADIAL("Radial", "radial"),
-    POLYGON("Polygon", "polygon"),
-    CONE("Cone", "cone"),
-    STRIP("Strip", "strip"),
-    WINDOW("Window", "window"),
-    BOUNCE("Bounce", "bounce"),
-    AREA("Area", "area"),
-    DIRECTIONAL("Directional", "directional"),
-    AMBIENT("Ambient", "ambient");
-
-    private final String label;
-    private final String persisted;
-
-    SceneLightShape(String label, String persisted) {
-      this.label = label;
-      this.persisted = persisted;
-    }
-
-    String persistedValue() {
-      return persisted;
-    }
-
-    static SceneLightShape fromPersisted(String raw) {
-      if (raw == null || raw.isBlank()) return RADIAL;
-      for (SceneLightShape shape : values()) {
-        if (shape.persisted.equalsIgnoreCase(raw.trim())
-            || shape.label.equalsIgnoreCase(raw.trim())) {
-          return shape;
-        }
-      }
-      return RADIAL;
-    }
-
-    static List<String> labels() {
-      return Stream.of(values()).map(SceneLightShape::toString).toList();
-    }
-
-    @Override public String toString() {
-      return label;
-    }
-  }
-
-  private enum SubjectSurfaceClass {
-    DEFAULT("Default", "default"),
-    SKIN("Skin", "skin"),
-    HAIR("Hair", "hair"),
-    FABRIC("Fabric", "fabric"),
-    METAL("Metal", "metal"),
-    GLASS("Glass", "glass");
-
-    private final String label;
-    private final String persisted;
-
-    SubjectSurfaceClass(String label, String persisted) {
-      this.label = label;
-      this.persisted = persisted;
-    }
-
-    String persistedValue() {
-      return persisted;
-    }
-
-    static SubjectSurfaceClass fromPersisted(String raw) {
-      if (raw == null || raw.isBlank()) return DEFAULT;
-      for (SubjectSurfaceClass value : values()) {
-        if (value.persisted.equalsIgnoreCase(raw.trim())
-            || value.label.equalsIgnoreCase(raw.trim())) {
-          return value;
-        }
-      }
-      return DEFAULT;
-    }
-
-    static List<String> labels() {
-      return Stream.of(values()).map(SubjectSurfaceClass::toString).toList();
-    }
-
-    @Override public String toString() {
-      return label;
-    }
-  }
-
-  private enum SceneLightLayer {
-    BACKGROUND("Behind Character", "background"),
-    CHARACTER("On Character", "character"),
-    FOREGROUND("In Front", "foreground");
-
-    private final String label;
-    private final String persisted;
-
-    SceneLightLayer(String label, String persisted) {
-      this.label = label;
-      this.persisted = persisted;
-    }
-
-    String persistedValue() {
-      return persisted;
-    }
-
-    static SceneLightLayer fromPersisted(String raw) {
-      if (raw == null || raw.isBlank()) return CHARACTER;
-      for (SceneLightLayer layer : values()) {
-        if (layer.persisted.equalsIgnoreCase(raw.trim())
-            || layer.label.equalsIgnoreCase(raw.trim())) {
-          return layer;
-        }
-      }
-      return CHARACTER;
-    }
-
-    static List<String> labels() {
-      return Stream.of(values()).map(SceneLightLayer::toString).toList();
-    }
-
-    @Override public String toString() {
-      return label;
-    }
   }
 
   private record TintCatalogScanResult(
@@ -4800,161 +3698,10 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
 
   // ── TintZone model ──
 
-  private static final class TintZone {
-    String name;
-    double boundsX, boundsY, boundsW, boundsH; // fractional 0..1 bounding rect
-    Color color;
-    double strength;   // 0..100
-    double saturation; // -100..100
-    double contrast;   // -100..100
-    double feather;    // 0..100
-    double rotation;   // degrees, -180..180 (only for rectangles)
-    String blendMode;  // one of BLEND_MODES
-    boolean overlayVisible; // preview overlay visibility only; tint effect remains active
-    SubjectSurfaceClass surfaceClass;
-    double depthBias; // -100..100 authoring guide
-    double responseScale; // 10..250%
-    List<double[]> polygon; // fractional image coords (x,y pairs); null or <3 = rectangle
-
-    TintZone(String name, double bx, double by, double bw, double bh) {
-      this.name = name;
-      this.boundsX = bx;
-      this.boundsY = by;
-      this.boundsW = bw;
-      this.boundsH = bh;
-      this.color = Color.web("#ff8844");
-      this.strength = 50;
-      this.saturation = 0;
-      this.contrast = 0;
-      this.feather = 15;
-      this.rotation = 0;
-      this.blendMode = "Normal";
-      this.overlayVisible = true;
-      this.surfaceClass = SubjectSurfaceClass.DEFAULT;
-      this.depthBias = 0.0;
-      this.responseScale = 100.0;
-      this.polygon = null;
-    }
-
-    boolean isPolygon() {
-      return polygon != null && polygon.size() >= 3;
-    }
-
-    @Override public String toString() {
-      String shape = isPolygon()
-          ? " poly(" + polygon.size() + ")"
-          : String.format(Locale.ROOT, " [%.0f%%,%.0f%% %.0f%%x%.0f%%]",
-              boundsX * 100, boundsY * 100, boundsW * 100, boundsH * 100);
-      String surface = surfaceClass == null ? SubjectSurfaceClass.DEFAULT.persistedValue() : surfaceClass.persistedValue();
-      return (name == null || name.isBlank() ? "Zone" : name) + shape + " · " + surface;
-    }
-  }
-
-  private static final class SceneLight {
-    String name;
-    double sceneX;
-    double sceneY;
-    double sourceX;
-    double sourceY;
-    Color color;
-    double intensity;
-    double radius;
-    double softness;
-    double silhouette;
-    SceneLightShape shape;
-    SceneLightLayer layer;
-    LightBlend blend = LightBlend.PHYSICAL;
-    LightFalloff falloff = LightFalloff.CLASSIC;
-    boolean castsShadows = true;
-    ShadowQuality shadowQuality = ShadowQuality.SOFT;
-    double beamAngle;
-    double areaAspect;
-    VnStagePreset.GroundProjection groundProjection;
-    boolean muted;
-    boolean locked;
-    boolean solo;
-    String group;
-    List<double[]> polygon;
-
-    SceneLight(String name, double sceneX, double sceneY) {
-      this.name = name;
-      this.sceneX = sceneX;
-      this.sceneY = sceneY;
-      this.sourceX = defaultLightSourceX(sceneX);
-      this.sourceY = defaultLightSourceY(sceneY);
-      this.color = Color.web("#ffd7a8");
-      this.intensity = 42.0;
-      this.radius = DEFAULT_LIGHT_RADIUS;
-      this.softness = 55.0;
-      this.silhouette = DEFAULT_LIGHT_SILHOUETTE;
-      this.shape = SceneLightShape.RADIAL;
-      this.layer = SceneLightLayer.CHARACTER;
-      this.muted = false;
-      this.locked = false;
-      this.solo = false;
-      this.group = "";
-      this.polygon = null;
-    }
-
-    boolean isPolygon() {
-      return shape == SceneLightShape.POLYGON && polygon != null && polygon.size() >= 3;
-    }
-
-    @Override public String toString() {
-      return String.format(
-          Locale.ROOT,
-          "%s · %s · %s [%.0f%%, %.0f%%]",
-          (name == null || name.isBlank()) ? "Light" : name,
-          layer,
-          isPolygon() ? "poly" : (shape == null ? SceneLightShape.RADIAL : shape).persistedValue(),
-          sceneX * 100.0,
-          sceneY * 100.0
-      );
-    }
-  }
-
-  private static final class SceneOccluder {
-    String name;
-    double opacity;
-    double softness;
-    boolean enabled;
-    List<double[]> polygon;
-    OccluderShape shape = OccluderShape.POLYGON;
-    VnStagePreset.Bounds bounds;
-    double contactY = -1;
-    double heightScale = 1;
-    double footprintDepth;
-    boolean roundFootprint;
-    VnStagePreset.SurfaceTone surfaceTone;
-    List<Double> floorContacts = List.of();
-    double shadowFade;
-    VnStagePreset.ShadowFraming shadowFraming;
-
-    SceneOccluder(String name) {
-      this.name = name;
-      this.opacity = 85.0;
-      this.softness = 12.0;
-      this.enabled = true;
-      this.polygon = new ArrayList<>();
-    }
-
-    boolean isPolygon() {
-      return polygon != null && polygon.size() >= 3;
-    }
-
-    @Override public String toString() {
-      return (name == null || name.isBlank() ? "Occluder" : name)
-          + " · "
-          + Math.round(opacity)
-          + "% block"
-          + (enabled ? "" : " · off");
-    }
-  }
-
   // ── Zone UI builder ──
 
   private void buildZoneSection() {
-    zoneBlendModeBox.getItems().setAll(BLEND_MODES);
+    zoneBlendModeBox.getItems().setAll(LightingValues.BLEND_MODES);
     zoneBlendModeBox.getSelectionModel().select("Normal");
     zoneSurfaceClassBox.getItems().setAll(SubjectSurfaceClass.labels());
     zoneSurfaceClassBox.getSelectionModel().select(SubjectSurfaceClass.DEFAULT.toString());
@@ -5485,7 +4232,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     zone.saturation = zoneSaturationSlider.getValue();
     zone.contrast = zoneContrastSlider.getValue();
     zone.feather = zoneFeatherSlider.getValue();
-    zone.blendMode = canonicalBlendMode(zoneBlendModeBox.getValue(), "Normal");
+    zone.blendMode = LightingValues.canonicalBlendMode(zoneBlendModeBox.getValue(), "Normal");
     tintZones.add(zone);
     nailPoints.clear();
     invalidateTintCache();
@@ -5530,7 +4277,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     zone.saturation = zoneSaturationSlider.getValue();
     zone.contrast = zoneContrastSlider.getValue();
     zone.feather = zoneFeatherSlider.getValue();
-    zone.blendMode = canonicalBlendMode(zoneBlendModeBox.getValue(), "Normal");
+    zone.blendMode = LightingValues.canonicalBlendMode(zoneBlendModeBox.getValue(), "Normal");
     tintZones.add(zone);
     invalidateTintCache();
     refreshZoneList();
@@ -5567,7 +4314,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       double py = Scalars.clampPreferMin((pt[1] - drawY) / drawH, 0.0, 1.0) * ih;
       strokePx.add(new double[]{px, py});
     }
-    List<double[]> smoothPx = smoothFreehandStroke(
+    List<double[]> smoothPx = ScenePolygons.smoothFreehandStroke(
         strokePx,
         FREEHAND_CLOSE_DISTANCE,
         FREEHAND_RESAMPLE_STEP,
@@ -5595,7 +4342,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     }
     double bw = maxX - minX;
     double bh = maxY - minY;
-    double area = polygonAreaAbs(fracPoly);
+    double area = ScenePolygons.polygonAreaAbs(fracPoly);
     if (bw < 0.005 || bh < 0.005 || area < 0.00005) {
       freehandPoints.clear();
       status("Freehand zone too small.");
@@ -5609,7 +4356,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     zone.saturation = zoneSaturationSlider.getValue();
     zone.contrast = zoneContrastSlider.getValue();
     zone.feather = zoneFeatherSlider.getValue();
-    zone.blendMode = canonicalBlendMode(zoneBlendModeBox.getValue(), "Normal");
+    zone.blendMode = LightingValues.canonicalBlendMode(zoneBlendModeBox.getValue(), "Normal");
     tintZones.add(zone);
     freehandPoints.clear();
     invalidateTintCache();
@@ -5634,13 +4381,13 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       return;
     }
     List<double[]> fracPoly = canvasStrokeToScenePolygon(nailPoints);
-    if (!isValidScenePolygon(fracPoly)) {
+    if (!ScenePolygons.isValidScenePolygon(fracPoly)) {
       nailPoints.clear();
       status("Polygon light too small.");
       redrawPreview();
       return;
     }
-    applyPolygonToLight(light, fracPoly);
+    SceneLight.applyPolygonToLight(light, fracPoly);
     nailPoints.clear();
     disableLightPolyDrawMode();
     resetDrawButtons();
@@ -5649,7 +4396,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     selectLight(selectedLightIndex);
     persistGlobalState();
     redrawPreview();
-    status("Updated " + fallbackLightName(light) + " with a polygonal light shape.");
+    status("Updated " + SceneLight.fallbackLightName(light) + " with a polygonal light shape.");
   }
 
   private void commitFreehandSceneLight() {
@@ -5673,7 +4420,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
           Scalars.clampPreferMin(pt[1], 0.0, ch)
       });
     }
-    List<double[]> smoothPx = smoothFreehandStroke(
+    List<double[]> smoothPx = ScenePolygons.smoothFreehandStroke(
         strokePx,
         FREEHAND_CLOSE_DISTANCE,
         FREEHAND_RESAMPLE_STEP,
@@ -5687,12 +4434,12 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       return;
     }
     List<double[]> fracPoly = canvasStrokeToScenePolygon(smoothPx);
-    if (!isValidScenePolygon(fracPoly)) {
+    if (!ScenePolygons.isValidScenePolygon(fracPoly)) {
       freehandPoints.clear();
       status("Freehand light too small.");
       return;
     }
-    applyPolygonToLight(light, fracPoly);
+    SceneLight.applyPolygonToLight(light, fracPoly);
     freehandPoints.clear();
     disableLightFreehandDrawMode();
     resetDrawButtons();
@@ -5701,7 +4448,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     selectLight(selectedLightIndex);
     persistGlobalState();
     redrawPreview();
-    status("Updated " + fallbackLightName(light) + " from freehand light shape.");
+    status("Updated " + SceneLight.fallbackLightName(light) + " from freehand light shape.");
   }
 
   private List<double[]> canvasStrokeToScenePolygon(List<double[]> points) {
@@ -5718,52 +4465,6 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     return out;
   }
 
-  private static boolean isValidScenePolygon(List<double[]> polygon) {
-    if (polygon == null || polygon.size() < 3) return false;
-    double minX = Double.MAX_VALUE;
-    double minY = Double.MAX_VALUE;
-    double maxX = -Double.MAX_VALUE;
-    double maxY = -Double.MAX_VALUE;
-    for (double[] pt : polygon) {
-      minX = Math.min(minX, pt[0]);
-      minY = Math.min(minY, pt[1]);
-      maxX = Math.max(maxX, pt[0]);
-      maxY = Math.max(maxY, pt[1]);
-    }
-    double area = polygonAreaAbs(polygon);
-    return (maxX - minX) >= 0.01 && (maxY - minY) >= 0.01 && area >= 0.0002;
-  }
-
-  private void applyPolygonToLight(SceneLight light, List<double[]> polygon) {
-    if (light == null || polygon == null || polygon.size() < 3) return;
-    double previousTargetX = light.sceneX;
-    double previousTargetY = light.sceneY;
-    light.shape = SceneLightShape.POLYGON;
-    light.polygon = new ArrayList<>();
-    double minX = Double.MAX_VALUE;
-    double minY = Double.MAX_VALUE;
-    double maxX = -Double.MAX_VALUE;
-    double maxY = -Double.MAX_VALUE;
-    double sumX = 0.0;
-    double sumY = 0.0;
-    for (double[] pt : polygon) {
-      double[] copy = new double[]{pt[0], pt[1]};
-      light.polygon.add(copy);
-      sumX += copy[0];
-      sumY += copy[1];
-      minX = Math.min(minX, copy[0]);
-      minY = Math.min(minY, copy[1]);
-      maxX = Math.max(maxX, copy[0]);
-      maxY = Math.max(maxY, copy[1]);
-    }
-    light.sceneX = Scalars.clampPreferMin(sumX / polygon.size(), 0.0, 1.0);
-    light.sceneY = Scalars.clampPreferMin(sumY / polygon.size(), 0.0, 1.0);
-    light.sourceX = Scalars.clampPreferMin(light.sourceX + (light.sceneX - previousTargetX), 0.0, 1.0);
-    light.sourceY = Scalars.clampPreferMin(light.sourceY + (light.sceneY - previousTargetY), 0.0, 1.0);
-    double polygonSpan = Math.max(maxX - minX, maxY - minY);
-    light.radius = Scalars.clampPreferMin(Math.max(light.radius, polygonSpan * 0.18), 0.05, 0.80);
-  }
-
   private SceneLight ensureSelectedLightForDrawing() {
     if (selectedLightIndex >= 0 && selectedLightIndex < sceneLights.size()) {
       return sceneLights.get(selectedLightIndex);
@@ -5773,313 +4474,6 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       return sceneLights.get(selectedLightIndex);
     }
     return null;
-  }
-
-  private static String fallbackLightName(SceneLight light) {
-    if (light == null || light.name == null || light.name.isBlank()) return "Light";
-    return light.name;
-  }
-
-  static List<double[]> smoothFreehandStroke(List<double[]> rawStroke,
-                                             double closeDistancePx,
-                                             double resampleStepPx,
-                                             double splineStepPx,
-                                             double simplifyEpsilonPx,
-                                             int maxVertices) {
-    if (rawStroke == null || rawStroke.size() < 3) return List.of();
-    List<double[]> deduped = dedupeSequentialPoints(rawStroke, 0.75);
-    if (deduped.size() < 3) return List.of();
-
-    List<double[]> ring = toClosedRing(deduped, closeDistancePx);
-    if (ring.size() < 3) return List.of();
-
-    List<double[]> resampled = resampleClosedRing(ring, Math.max(0.75, resampleStepPx));
-    if (resampled.size() < 3) return List.of();
-
-    List<double[]> spline = catmullRomClosed(resampled, Math.max(0.6, splineStepPx));
-    if (spline.size() < 3) return List.of();
-
-    double epsilon = Math.max(0.2, simplifyEpsilonPx);
-    List<double[]> simplified = simplifyClosedRingRdp(spline, epsilon);
-    while (simplified.size() > Math.max(3, maxVertices) && epsilon < 20.0) {
-      epsilon *= 1.25;
-      simplified = simplifyClosedRingRdp(spline, epsilon);
-    }
-    if (simplified.size() > Math.max(3, maxVertices)) {
-      simplified = downsampleRing(simplified, Math.max(3, maxVertices));
-    }
-    return simplified;
-  }
-
-  private static List<double[]> dedupeSequentialPoints(List<double[]> points, double minDistance) {
-    if (points == null || points.isEmpty()) return List.of();
-    double minDistSq = minDistance * minDistance;
-    List<double[]> out = new ArrayList<>();
-    for (double[] src : points) {
-      if (src == null || src.length < 2) continue;
-      double[] p = new double[]{src[0], src[1]};
-      if (out.isEmpty()) {
-        out.add(p);
-        continue;
-      }
-      double[] last = out.get(out.size() - 1);
-      double dx = p[0] - last[0];
-      double dy = p[1] - last[1];
-      if ((dx * dx + dy * dy) >= minDistSq) {
-        out.add(p);
-      }
-    }
-    return out;
-  }
-
-  private static List<double[]> toClosedRing(List<double[]> points, double closeDistance) {
-    List<double[]> ring = dedupeSequentialPoints(points, 0.0001);
-    if (ring.size() < 3) return List.of();
-    double[] first = ring.get(0);
-    double[] last = ring.get(ring.size() - 1);
-    double dx = first[0] - last[0];
-    double dy = first[1] - last[1];
-    double closeDistSq = closeDistance * closeDistance;
-    if ((dx * dx + dy * dy) <= closeDistSq) {
-      ring.set(ring.size() - 1, new double[]{first[0], first[1]});
-    } else {
-      ring.add(new double[]{first[0], first[1]});
-    }
-    return ring;
-  }
-
-  private static List<double[]> normalizeRing(List<double[]> closedPoints) {
-    if (closedPoints == null || closedPoints.isEmpty()) return List.of();
-    List<double[]> out = new ArrayList<>();
-    for (double[] p : closedPoints) {
-      if (p == null || p.length < 2) continue;
-      out.add(new double[]{p[0], p[1]});
-    }
-    if (out.size() < 3) return List.of();
-    if (out.size() > 1) {
-      double[] first = out.get(0);
-      double[] last = out.get(out.size() - 1);
-      if (distanceSq(first, last) < 1e-6) out.remove(out.size() - 1);
-    }
-    if (out.size() < 3) return List.of();
-    return out;
-  }
-
-  private static List<double[]> resampleClosedRing(List<double[]> closedPoints, double step) {
-    List<double[]> ring = normalizeRing(closedPoints);
-    int n = ring.size();
-    if (n < 3) return List.of();
-    if (step <= 0.0) return ring;
-
-    double[] cumulative = new double[n + 1];
-    cumulative[0] = 0.0;
-    for (int i = 0; i < n; i++) {
-      double[] a = ring.get(i);
-      double[] b = ring.get((i + 1) % n);
-      cumulative[i + 1] = cumulative[i] + Math.sqrt(distanceSq(a, b));
-    }
-    double totalLength = cumulative[n];
-    if (totalLength <= 1e-6) return ring;
-
-    int samples = Math.max(3, (int) Math.round(totalLength / step));
-    List<double[]> out = new ArrayList<>(samples);
-    int seg = 0;
-    for (int i = 0; i < samples; i++) {
-      double target = (i * totalLength) / samples;
-      while (seg < n - 1 && target > cumulative[seg + 1]) seg++;
-      double segStart = cumulative[seg];
-      double segEnd = cumulative[seg + 1];
-      double segLen = Math.max(segEnd - segStart, 1e-6);
-      double t = Scalars.clampPreferMin((target - segStart) / segLen, 0.0, 1.0);
-      double[] a = ring.get(seg);
-      double[] b = ring.get((seg + 1) % n);
-      out.add(new double[]{
-          a[0] + (b[0] - a[0]) * t,
-          a[1] + (b[1] - a[1]) * t
-      });
-    }
-    return out;
-  }
-
-  private static List<double[]> catmullRomClosed(List<double[]> closedPoints, double targetStep) {
-    List<double[]> ring = normalizeRing(closedPoints);
-    int n = ring.size();
-    if (n < 3) return List.of();
-
-    List<double[]> out = new ArrayList<>();
-    for (int i = 0; i < n; i++) {
-      double[] p0 = ring.get((i - 1 + n) % n);
-      double[] p1 = ring.get(i);
-      double[] p2 = ring.get((i + 1) % n);
-      double[] p3 = ring.get((i + 2) % n);
-      double segmentLength = Math.sqrt(distanceSq(p1, p2));
-      int subdivisions = Math.max(1, Math.min(16, (int) Math.ceil(segmentLength / Math.max(0.4, targetStep))));
-      for (int s = 0; s < subdivisions; s++) {
-        double t = s / (double) subdivisions;
-        out.add(catmullRomPoint(p0, p1, p2, p3, t));
-      }
-    }
-    return dedupeSequentialPoints(out, 0.35);
-  }
-
-  private static double[] catmullRomPoint(double[] p0, double[] p1, double[] p2, double[] p3, double t) {
-    final double alpha = 0.5;
-    double t0 = 0.0;
-    double t1 = t0 + Math.pow(Math.sqrt(distanceSq(p0, p1)), alpha);
-    double t2 = t1 + Math.pow(Math.sqrt(distanceSq(p1, p2)), alpha);
-    double t3 = t2 + Math.pow(Math.sqrt(distanceSq(p2, p3)), alpha);
-    if (Math.abs(t1 - t0) < 1e-6) t1 = t0 + 1e-6;
-    if (Math.abs(t2 - t1) < 1e-6) t2 = t1 + 1e-6;
-    if (Math.abs(t3 - t2) < 1e-6) t3 = t2 + 1e-6;
-
-    double tt = t1 + (t2 - t1) * Scalars.clampPreferMin(t, 0.0, 1.0);
-    double[] a1 = lerp(p0, p1, (tt - t0) / (t1 - t0));
-    double[] a2 = lerp(p1, p2, (tt - t1) / (t2 - t1));
-    double[] a3 = lerp(p2, p3, (tt - t2) / (t3 - t2));
-    double[] b1 = lerp(a1, a2, (tt - t0) / (t2 - t0));
-    double[] b2 = lerp(a2, a3, (tt - t1) / (t3 - t1));
-    return lerp(b1, b2, (tt - t1) / (t2 - t1));
-  }
-
-  private static double[] lerp(double[] a, double[] b, double t) {
-    double clamped = Scalars.clampPreferMin(t, 0.0, 1.0);
-    return new double[]{
-        a[0] + (b[0] - a[0]) * clamped,
-        a[1] + (b[1] - a[1]) * clamped
-    };
-  }
-
-  private static List<double[]> simplifyClosedRingRdp(List<double[]> closedPoints, double epsilon) {
-    List<double[]> ring = normalizeRing(closedPoints);
-    if (ring.size() < 4 || epsilon <= 0.0) return ring;
-
-    int start = farthestFromCentroidIndex(ring);
-    List<double[]> rotated = rotateRing(ring, start);
-    List<double[]> open = new ArrayList<>(rotated);
-    open.add(new double[]{rotated.get(0)[0], rotated.get(0)[1]});
-
-    List<double[]> simplifiedOpen = simplifyPolylineRdp(open, epsilon);
-    if (!simplifiedOpen.isEmpty()) simplifiedOpen.remove(simplifiedOpen.size() - 1);
-    if (simplifiedOpen.size() < 3) return ring;
-    return simplifiedOpen;
-  }
-
-  private static int farthestFromCentroidIndex(List<double[]> points) {
-    double cx = 0.0;
-    double cy = 0.0;
-    for (double[] p : points) {
-      cx += p[0];
-      cy += p[1];
-    }
-    cx /= points.size();
-    cy /= points.size();
-    int bestIndex = 0;
-    double bestDistSq = -1.0;
-    for (int i = 0; i < points.size(); i++) {
-      double[] p = points.get(i);
-      double dx = p[0] - cx;
-      double dy = p[1] - cy;
-      double d = dx * dx + dy * dy;
-      if (d > bestDistSq) {
-        bestDistSq = d;
-        bestIndex = i;
-      }
-    }
-    return bestIndex;
-  }
-
-  private static List<double[]> rotateRing(List<double[]> points, int startIndex) {
-    int n = points.size();
-    List<double[]> out = new ArrayList<>(n);
-    for (int i = 0; i < n; i++) {
-      double[] p = points.get((startIndex + i) % n);
-      out.add(new double[]{p[0], p[1]});
-    }
-    return out;
-  }
-
-  private static List<double[]> simplifyPolylineRdp(List<double[]> points, double epsilon) {
-    int n = points.size();
-    if (n <= 2) return points;
-    boolean[] keep = new boolean[n];
-    keep[0] = true;
-    keep[n - 1] = true;
-    rdpMark(points, 0, n - 1, epsilon * epsilon, keep);
-    List<double[]> out = new ArrayList<>();
-    for (int i = 0; i < n; i++) {
-      if (keep[i]) {
-        double[] p = points.get(i);
-        out.add(new double[]{p[0], p[1]});
-      }
-    }
-    return out;
-  }
-
-  private static void rdpMark(List<double[]> points, int start, int end, double epsilonSq, boolean[] keep) {
-    if (end <= start + 1) return;
-    double[] a = points.get(start);
-    double[] b = points.get(end);
-    int farthest = -1;
-    double maxDistSq = -1.0;
-    for (int i = start + 1; i < end; i++) {
-      double d = pointToSegmentDistSq(points.get(i), a, b);
-      if (d > maxDistSq) {
-        maxDistSq = d;
-        farthest = i;
-      }
-    }
-    if (farthest >= 0 && maxDistSq > epsilonSq) {
-      keep[farthest] = true;
-      rdpMark(points, start, farthest, epsilonSq, keep);
-      rdpMark(points, farthest, end, epsilonSq, keep);
-    }
-  }
-
-  private static double pointToSegmentDistSq(double[] p, double[] a, double[] b) {
-    double dx = b[0] - a[0];
-    double dy = b[1] - a[1];
-    double lenSq = dx * dx + dy * dy;
-    if (lenSq < 1e-12) {
-      double px = p[0] - a[0];
-      double py = p[1] - a[1];
-      return px * px + py * py;
-    }
-    double t = Scalars.clampPreferMin(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / lenSq, 0.0, 1.0);
-    double cx = a[0] + t * dx;
-    double cy = a[1] + t * dy;
-    double px = p[0] - cx;
-    double py = p[1] - cy;
-    return px * px + py * py;
-  }
-
-  private static List<double[]> downsampleRing(List<double[]> points, int maxVertices) {
-    if (points.size() <= maxVertices) return points;
-    List<double[]> out = new ArrayList<>(maxVertices);
-    double step = points.size() / (double) maxVertices;
-    for (int i = 0; i < maxVertices; i++) {
-      int idx = Math.min(points.size() - 1, (int) Math.floor(i * step));
-      double[] p = points.get(idx);
-      out.add(new double[]{p[0], p[1]});
-    }
-    return out;
-  }
-
-  private static double polygonAreaAbs(List<double[]> polygon) {
-    if (polygon == null || polygon.size() < 3) return 0.0;
-    double area = 0.0;
-    int n = polygon.size();
-    for (int i = 0; i < n; i++) {
-      double[] a = polygon.get(i);
-      double[] b = polygon.get((i + 1) % n);
-      area += a[0] * b[1] - b[0] * a[1];
-    }
-    return Math.abs(area) * 0.5;
-  }
-
-  private static double distanceSq(double[] a, double[] b) {
-    double dx = a[0] - b[0];
-    double dy = a[1] - b[1];
-    return dx * dx + dy * dy;
   }
 
   // ── Zone management ──
@@ -6178,7 +4572,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       zoneContrastSlider.setValue(zone.contrast);
       zoneFeatherSlider.setValue(zone.feather);
       zoneRotationSlider.setValue(zone.rotation);
-      zoneBlendModeBox.getSelectionModel().select(canonicalBlendMode(zone.blendMode, "Normal"));
+      zoneBlendModeBox.getSelectionModel().select(LightingValues.canonicalBlendMode(zone.blendMode, "Normal"));
       zoneSurfaceClassBox.getSelectionModel().select((zone.surfaceClass == null ? SubjectSurfaceClass.DEFAULT : zone.surfaceClass).toString());
       zoneDepthBiasSlider.setValue(zone.depthBias);
       zoneResponseScaleSlider.setValue(zone.responseScale);
@@ -6198,7 +4592,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     zone.contrast = zoneContrastSlider.getValue();
     zone.feather = zoneFeatherSlider.getValue();
     zone.rotation = zoneRotationSlider.getValue();
-    zone.blendMode = canonicalBlendMode(zoneBlendModeBox.getValue(), "Normal");
+    zone.blendMode = LightingValues.canonicalBlendMode(zoneBlendModeBox.getValue(), "Normal");
     zone.surfaceClass = SubjectSurfaceClass.fromPersisted(zoneSurfaceClassBox.getValue());
     zone.depthBias = zoneDepthBiasSlider.getValue();
     zone.responseScale = zoneResponseScaleSlider.getValue();
@@ -6254,7 +4648,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     light.layer = layer == null ? SceneLightLayer.CHARACTER : layer;
     light.sourceX = Scalars.clampPreferMin(sourceX, 0.0, 1.0);
     light.sourceY = Scalars.clampPreferMin(sourceY, 0.0, 1.0);
-    light.color = parseColor(colorHex, Color.web("#ffd7a8"));
+    light.color = LightingValues.parseColor(colorHex, Color.web("#ffd7a8"));
     light.intensity = Scalars.clampPreferMin(intensity, 0.0, 100.0);
     light.radius = Scalars.clampPreferMin(radius, 0.05, 0.80);
     light.softness = Scalars.clampPreferMin(softness, 0.0, 100.0);
@@ -6265,7 +4659,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     selectLight(sceneLights.size() - 1);
     persistGlobalState();
     redrawPreview();
-    status("Added preset: " + fallbackLightName(light) + ".");
+    status("Added preset: " + SceneLight.fallbackLightName(light) + ".");
   }
 
   private void addKeyLightPreset() {
@@ -6298,7 +4692,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       return;
     }
     SceneLight source = sceneLights.get(selectedLightIndex);
-    SceneLight copy = new SceneLight(fallbackLightName(source) + " Copy", source.sceneX, source.sceneY);
+    SceneLight copy = new SceneLight(SceneLight.fallbackLightName(source) + " Copy", source.sceneX, source.sceneY);
     copy.sourceX = Scalars.clampPreferMin(source.sourceX + 0.03, 0.0, 1.0);
     copy.sourceY = Scalars.clampPreferMin(source.sourceY + 0.03, 0.0, 1.0);
     copy.color = source.color;
@@ -6331,7 +4725,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     selectLight(selectedLightIndex + 1);
     persistGlobalState();
     redrawPreview();
-    status("Duplicated " + fallbackLightName(source) + ".");
+    status("Duplicated " + SceneLight.fallbackLightName(source) + ".");
   }
 
   private void mirrorSelectedLight() {
@@ -6352,7 +4746,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     selectLight(selectedLightIndex);
     persistGlobalState();
     redrawPreview();
-    status("Mirrored " + fallbackLightName(light) + ".");
+    status("Mirrored " + SceneLight.fallbackLightName(light) + ".");
   }
 
   private void normalizeRigIntensity() {
@@ -6469,13 +4863,13 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     var bounds = new VnStagePreset.Bounds(Math.min(zoneDrawStartX, endX) / w, Math.min(zoneDrawStartY, endY) / h,
         Math.abs(zoneDrawStartX - endX) / w, Math.abs(zoneDrawStartY - endY) / h);
     SceneOccluder occluder = new SceneOccluder("Caster " + (sceneOccluders.size() + 1));
-    setOccluderBounds(occluder, shape, bounds);
+    SceneOccluder.setOccluderBounds(occluder, shape, bounds);
     addOccluder(occluder);
   }
 
   private void commitDrawnOccluder(List<double[]> points) {
     List<double[]> polygon = canvasStrokeToScenePolygon(points);
-    if (!isValidScenePolygon(polygon)) {
+    if (!ScenePolygons.isValidScenePolygon(polygon)) {
       status("Draw at least three distinct points to create a caster.");
       return;
     }
@@ -6484,16 +4878,6 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     disableOccluderShapeDrawModes();
     resetDrawButtons();
     addOccluder(occluder);
-  }
-
-  private static void setOccluderBounds(SceneOccluder occluder, OccluderShape shape, VnStagePreset.Bounds bounds) {
-    occluder.shape = shape;
-    occluder.bounds = bounds;
-    occluder.polygon.clear();
-    occluder.floorContacts = List.of();
-    for (VnStagePreset.Point point : bounds.outline(shape)) {
-      occluder.polygon.add(new double[]{point.x(), point.y()});
-    }
   }
 
   private void changeOccluderShape(OccluderShape shape) {
@@ -6514,7 +4898,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
         }
         bounds = new VnStagePreset.Bounds(left, top, right - left, bottom - top);
       }
-      setOccluderBounds(occluder, shape, bounds);
+      SceneOccluder.setOccluderBounds(occluder, shape, bounds);
     }
     occluderEdited();
   }
@@ -6531,7 +4915,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       }
       var bounds = new VnStagePreset.Bounds(values[0] / 100, values[1] / 100, values[2] / 100, values[3] / 100);
       if (bounds.width() <= 0 || bounds.height() <= 0) throw new IllegalArgumentException();
-      setOccluderBounds(occluder, occluder.shape, bounds);
+      SceneOccluder.setOccluderBounds(occluder, occluder.shape, bounds);
       occluderEdited();
     } catch (IllegalArgumentException invalid) {
       status("Enter four percentages with a positive width and height inside the scene.");
@@ -6555,13 +4939,6 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     }
   }
 
-  private static String framingString(VnStagePreset.ShadowFraming framing, double units) {
-    if (framing == null) return "";
-    return formatNormalized(framing.offsetX() * units) + "," + formatNormalized(framing.offsetY() * units) + ","
-        + formatNormalized(framing.scaleX() * units) + "," + formatNormalized(framing.scaleY() * units) + ","
-        + formatNormalized(framing.angle());
-  }
-
   private void commitFloorContacts() {
     if (selectedOccluderIndex < 0) return;
     SceneOccluder caster = sceneOccluders.get(selectedOccluderIndex);
@@ -6580,20 +4957,11 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     }
   }
 
-  private static String floorContactsString(List<Double> contacts, double scale) {
-    return contacts.stream().map(value -> formatNormalized(value * scale)).collect(java.util.stream.Collectors.joining(","));
-  }
-
   private void occluderEdited() {
     invalidateTintCache();
     selectOccluder(selectedOccluderIndex);
     persistGlobalState();
     redrawPreview();
-  }
-
-  private static String boundsString(VnStagePreset.Bounds bounds, double units) {
-    return formatNormalized(bounds.x() * units) + "," + formatNormalized(bounds.y() * units) + ","
-        + formatNormalized(bounds.width() * units) + "," + formatNormalized(bounds.height() * units);
   }
 
   private void drawOccluderGuides(GraphicsContext g, double width, double height) {
@@ -6635,20 +5003,6 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       g.strokeLine(a[0], a[1], b[0], b[1]);
     }
     g.restore();
-  }
-
-  private static double[] parsePercentVector(String input) {
-    double[] values = Stream.of(input.split(",")).map(String::strip).mapToDouble(Double::parseDouble).toArray();
-    if (values.length != 4 || java.util.Arrays.stream(values).anyMatch(value -> !Double.isFinite(value))) {
-      throw new IllegalArgumentException("Expected four percentages");
-    }
-    for (int i = 0; i < values.length; i++) values[i] /= 100;
-    return values;
-  }
-
-  private static String groundProjectionString(VnStagePreset.GroundProjection ground, double units) {
-    return formatNormalized(ground.groundX() * units) + "," + formatNormalized(ground.groundY() * units) + ","
-        + formatNormalized(ground.horizon() * units) + "," + formatNormalized(ground.strength() * units);
   }
 
   private void drawGroundShadowPreview(GraphicsContext g, double width, double height) {
@@ -6701,7 +5055,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
 
   private void addDefaultOccluder() {
     SceneOccluder occluder = new SceneOccluder("Occluder " + (sceneOccluders.size() + 1));
-    setOccluderBounds(occluder, OccluderShape.BOX, new VnStagePreset.Bounds(0.35, 0.18, 0.27, 0.24));
+    SceneOccluder.setOccluderBounds(occluder, OccluderShape.BOX, new VnStagePreset.Bounds(0.35, 0.18, 0.27, 0.24));
     addOccluder(occluder);
   }
 
@@ -6759,7 +5113,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       occluderNameField.setText(occluder.name == null ? "" : occluder.name);
       occluderShapeBox.setValue(occluder.shape);
       occluderBoundsField.setDisable(occluder.bounds == null);
-      occluderBoundsField.setText(occluder.bounds == null ? "" : boundsString(occluder.bounds, 100));
+      occluderBoundsField.setText(occluder.bounds == null ? "" : LightingValues.boundsString(occluder.bounds, 100));
       occluderOpacitySlider.setValue(occluder.opacity);
       occluderSoftnessSlider.setValue(occluder.softness);
       occluderContactSlider.setValue(Math.max(0, occluder.contactY * 100));
@@ -6767,8 +5121,8 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       occluderFootprintSlider.setValue(occluder.footprintDepth * 100);
       occluderFadeSlider.setValue(occluder.shadowFade * 100);
       occluderRoundCheck.setSelected(occluder.roundFootprint);
-      occluderFloorContactsField.setText(floorContactsString(occluder.floorContacts, 100));
-      occluderFramingField.setText(framingString(occluder.shadowFraming, 100));
+      occluderFloorContactsField.setText(LightingValues.floorContactsString(occluder.floorContacts, 100));
+      occluderFramingField.setText(LightingValues.framingString(occluder.shadowFraming, 100));
       occluderExposureSlider.setValue(occluder.surfaceTone == null ? 0 : occluder.surfaceTone.exposure() * 100);
       occluderContrastSlider.setValue(occluder.surfaceTone == null ? 0 : occluder.surfaceTone.contrast() * 100);
       occluderEnabledCheck.setSelected(occluder.enabled);
@@ -6865,7 +5219,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       beamAngleSlider.setValue(light.beamAngle);
       areaAspectSlider.setValue(light.areaAspect * 100);
       groundProjectionCheck.setSelected(light.groundProjection != null);
-      groundProjectionField.setText(light.groundProjection == null ? "" : groundProjectionString(light.groundProjection, 100));
+      groundProjectionField.setText(light.groundProjection == null ? "" : LightingValues.groundProjectionString(light.groundProjection, 100));
       floorLightSlider.setValue(light.groundProjection == null ? 0 : light.groundProjection.floorLight() * 100);
       floorExposureSlider.setValue(light.groundProjection == null ? 0 : light.groundProjection.floorExposure() * 100);
       lightGroupField.setText(light.group == null ? "" : light.group);
@@ -6912,7 +5266,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     if (!groundProjectionCheck.isSelected()) light.groundProjection = null;
     else {
       try {
-        double[] v = parsePercentVector(groundProjectionField.getText());
+        double[] v = LightingValues.parsePercentVector(groundProjectionField.getText());
         light.groundProjection = new VnStagePreset.GroundProjection(v[0], v[1], v[2], v[3],
             floorLightSlider.getValue() / 100, floorExposureSlider.getValue() / 100);
       } catch (IllegalArgumentException ignored) {
@@ -6999,12 +5353,6 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     lightRigSummaryLabel.setText(count + (count == 1 ? " light" : " lights") + " · " + active + " enabled");
   }
 
-  private static String describeLightMeta(SceneLight light) {
-    return light.shape + " · " + Math.round(light.intensity) + "%"
-        + (light.solo ? " · Solo" : "") + (light.locked ? " · Locked" : "")
-        + (light.group == null || light.group.isBlank() ? "" : " · " + light.group);
-  }
-
   private void invalidateTintCache() {
     previewRig = null;
     previewOverlays.clear();
@@ -7030,245 +5378,18 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     tintedBackground = null;
   }
 
-  private static void drawDiamondHandle(GraphicsContext g, double centerX, double centerY, double radius, Color fill, Color stroke) {
-    double[] xs = {centerX, centerX + radius, centerX, centerX - radius};
-    double[] ys = {centerY - radius, centerY, centerY + radius, centerY};
-    g.setFill(fill);
-    g.fillPolygon(xs, ys, 4);
-    g.setStroke(stroke);
-    g.strokePolygon(xs, ys, 4);
-  }
-
-  private static void drawEmitterHandle(GraphicsContext g,
-                                        double centerX,
-                                        double centerY,
-                                        double radius,
-                                        Color color,
-                                        boolean selected) {
-    double haloRadius = radius * (selected ? 3.8 : 3.0);
-    g.setFill(new RadialGradient(
-        0,
-        0,
-        centerX,
-        centerY,
-        haloRadius,
-        false,
-        CycleMethod.NO_CYCLE,
-        new Stop(0.0, Color.color(color.getRed(), color.getGreen(), color.getBlue(), selected ? 0.42 : 0.28)),
-        new Stop(0.48, Color.color(color.getRed(), color.getGreen(), color.getBlue(), selected ? 0.18 : 0.10)),
-        new Stop(1.0, Color.color(color.getRed(), color.getGreen(), color.getBlue(), 0.0))
-    ));
-    g.fillOval(centerX - haloRadius, centerY - haloRadius, haloRadius * 2.0, haloRadius * 2.0);
-    drawDiamondHandle(
-        g,
-        centerX,
-        centerY,
-        radius,
-        Color.color(color.getRed(), color.getGreen(), color.getBlue(), selected ? 0.97 : 0.84),
-        selected ? Color.WHITE : Color.color(1, 1, 1, 0.62));
-    g.setStroke(Color.color(1, 1, 1, selected ? 0.34 : 0.18));
-    g.setLineWidth(selected ? 1.5 : 1.0);
-    g.strokeOval(centerX - radius * 1.15, centerY - radius * 1.15, radius * 2.3, radius * 2.3);
-  }
-
-  private static void fillBeamPolygon(GraphicsContext g,
-                                      double sourceX,
-                                      double sourceY,
-                                      double targetX,
-                                      double targetY,
-                                      double[] xs,
-                                      double[] ys,
-                                      Color color,
-                                      boolean selected) {
-    g.setFill(new LinearGradient(
-        sourceX,
-        sourceY,
-        targetX,
-        targetY,
-        false,
-        CycleMethod.NO_CYCLE,
-        new Stop(0.0, Color.color(color.getRed(), color.getGreen(), color.getBlue(), selected ? 0.24 : 0.14)),
-        new Stop(0.58, Color.color(color.getRed(), color.getGreen(), color.getBlue(), selected ? 0.12 : 0.07)),
-        new Stop(1.0, Color.color(color.getRed(), color.getGreen(), color.getBlue(), 0.0))
-    ));
-    g.fillPolygon(xs, ys, xs.length);
-    g.setStroke(Color.color(color.getRed(), color.getGreen(), color.getBlue(), selected ? 0.38 : 0.20));
-    g.setLineWidth(selected ? 1.2 : 0.9);
-    g.strokePolygon(xs, ys, xs.length);
-  }
-
-  private static void drawBeam(GraphicsContext g,
-                               double sourceX,
-                               double sourceY,
-                               double targetX,
-                               double targetY,
-                               double startHalfWidth,
-                               double endHalfWidth,
-                               Color color,
-                               boolean selected) {
-    double dx = targetX - sourceX;
-    double dy = targetY - sourceY;
-    double length = Math.hypot(dx, dy);
-    if (length < 1e-6) return;
-    double nx = dx / length;
-    double ny = dy / length;
-    double perpX = -ny;
-    double perpY = nx;
-    double[] xs = {
-        sourceX + perpX * startHalfWidth,
-        targetX + perpX * endHalfWidth,
-        targetX - perpX * endHalfWidth,
-        sourceX - perpX * startHalfWidth
-    };
-    double[] ys = {
-        sourceY + perpY * startHalfWidth,
-        targetY + perpY * endHalfWidth,
-        targetY - perpY * endHalfWidth,
-        sourceY - perpY * startHalfWidth
-    };
-    fillBeamPolygon(g, sourceX, sourceY, targetX, targetY, xs, ys, color, selected);
-  }
-
-  private static void drawFootprintEllipse(GraphicsContext g,
-                                           double centerX,
-                                           double centerY,
-                                           double angleDeg,
-                                           double width,
-                                           double height,
-                                           Color color,
-                                           boolean selected) {
-    g.save();
-    g.translate(centerX, centerY);
-    g.rotate(angleDeg);
-    g.setFill(Color.color(color.getRed(), color.getGreen(), color.getBlue(), selected ? 0.17 : 0.11));
-    g.fillOval(-width * 0.5, -height * 0.5, width, height);
-    g.setStroke(Color.color(color.getRed(), color.getGreen(), color.getBlue(), selected ? 0.92 : 0.58));
-    g.setLineWidth(selected ? 1.9 : 1.1);
-    g.strokeOval(-width * 0.5, -height * 0.5, width, height);
-    g.restore();
-  }
-
-  private static void drawFootprintRect(GraphicsContext g,
-                                        double centerX,
-                                        double centerY,
-                                        double angleDeg,
-                                        double width,
-                                        double height,
-                                        Color color,
-                                        boolean selected) {
-    g.save();
-    g.translate(centerX, centerY);
-    g.rotate(angleDeg);
-    g.setFill(Color.color(color.getRed(), color.getGreen(), color.getBlue(), selected ? 0.15 : 0.10));
-    g.fillRoundRect(-width * 0.5, -height * 0.5, width, height, 8.0, 8.0);
-    g.setStroke(Color.color(color.getRed(), color.getGreen(), color.getBlue(), selected ? 0.92 : 0.58));
-    g.setLineWidth(selected ? 1.8 : 1.1);
-    g.strokeRoundRect(-width * 0.5, -height * 0.5, width, height, 8.0, 8.0);
-    g.restore();
-  }
-
-  private static double[] polygonCentroid(List<double[]> polygon, double canvasWidth, double canvasHeight) {
-    if (polygon == null || polygon.isEmpty()) return new double[]{0.0, 0.0};
-    double cx = 0.0;
-    double cy = 0.0;
-    for (double[] point : polygon) {
-      cx += point[0] * canvasWidth;
-      cy += point[1] * canvasHeight;
-    }
-    return new double[]{cx / polygon.size(), cy / polygon.size()};
-  }
-
-  private static void drawLightVectorGuide(GraphicsContext g,
-                                           SceneLight light,
-                                           double canvasWidth,
-                                           double canvasHeight,
-                                           double sourceX,
-                                           double sourceY,
-                                           double targetX,
-                                           double targetY,
-                                           double radius,
-                                           Color color,
-                                           boolean selected) {
-    double dx = targetX - sourceX;
-    double dy = targetY - sourceY;
-    double length = Math.hypot(dx, dy);
-    if (length < 1e-6) return;
-    double nx = dx / length;
-    double ny = dy / length;
-    double angleDeg = Math.toDegrees(Math.atan2(dy, dx));
-    SceneLightShape shape = light == null || light.shape == null ? SceneLightShape.RADIAL : light.shape;
-    Color guide = Color.color(color.getRed(), color.getGreen(), color.getBlue(), selected ? 0.92 : 0.58);
-    double beamStart = Math.max(4.0, radius * 0.08);
-    switch (shape) {
-      case CONE -> {
-        drawBeam(g, sourceX, sourceY, targetX, targetY, beamStart, radius * 0.76, color, selected);
-        drawFootprintEllipse(g, targetX, targetY, angleDeg, radius * 1.55, radius * 0.82, color, selected);
-      }
-      case STRIP -> {
-        drawBeam(g, sourceX, sourceY, targetX, targetY, beamStart, radius * 0.46, color, selected);
-        drawFootprintRect(g, targetX, targetY, angleDeg, radius * 1.35, radius * 0.34, color, selected);
-      }
-      case WINDOW -> {
-        drawBeam(g, sourceX, sourceY, targetX, targetY, beamStart * 1.2, radius * 0.62, color, selected);
-        drawFootprintRect(g, targetX, targetY, angleDeg, radius * 1.12, radius * 1.48, color, selected);
-      }
-      case BOUNCE -> {
-        double bounceTargetX = targetX - nx * Math.max(6.0, radius * 0.16);
-        double bounceTargetY = targetY - ny * Math.max(6.0, radius * 0.16);
-        drawBeam(g, sourceX, sourceY, bounceTargetX, bounceTargetY, beamStart * 1.5, radius * 0.52, color, selected);
-        drawFootprintEllipse(g, targetX, targetY, angleDeg, radius * 1.62, radius * 0.62, color, selected);
-      }
-      case POLYGON -> {
-        double[] centroid = polygonCentroid(light == null ? null : light.polygon, canvasWidth, canvasHeight);
-        double centroidX = centroid[0];
-        double centroidY = centroid[1];
-        if (light != null && light.polygon != null && light.polygon.size() >= 3) {
-          drawBeam(g, sourceX, sourceY, centroidX, centroidY, beamStart, Math.max(6.0, radius * 0.28), color, selected);
-          int step = Math.max(1, light.polygon.size() / 3);
-          g.setStroke(Color.color(color.getRed(), color.getGreen(), color.getBlue(), selected ? 0.46 : 0.24));
-          g.setLineWidth(selected ? 1.1 : 0.8);
-          for (int i = 0; i < light.polygon.size(); i += step) {
-            double[] point = light.polygon.get(i);
-            g.strokeLine(sourceX, sourceY, point[0] * canvasWidth, point[1] * canvasHeight);
-          }
-        }
-      }
-      case AREA, RADIAL -> {
-        drawBeam(g, sourceX, sourceY, targetX, targetY, beamStart, radius * 0.54, color, selected);
-        drawFootprintEllipse(g, targetX, targetY, angleDeg, radius * 1.22, radius * 1.00, color, selected);
-      }
-    }
-
-    g.setStroke(guide);
-    g.setLineWidth(selected ? 1.6 : 1.0);
-    g.setLineDashes(selected ? null : new double[]{6, 4});
-    g.strokeLine(sourceX, sourceY, targetX, targetY);
-    g.setLineDashes((double[]) null);
-  }
-
   private VnStagePreset previewRig() {
     if (previewRig == null) {
-      List<VnStagePreset.Light> lights = sceneLights.stream().map(light -> new VnStagePreset.Light(
-          light.name, VnStagePreset.LightType.from(light.shape.persistedValue()),
-          VnStagePreset.LightLayer.from(light.layer.persistedValue()), light.sceneX, light.sceneY,
-          light.sourceX, light.sourceY, colorToHex(light.color), light.intensity / 100, light.radius,
-          light.softness / 100, light.silhouette / 100, light.muted, light.locked, light.solo, light.group,
-          presetPoints(light.polygon), light.blend, light.falloff, light.castsShadows, light.shadowQuality, light.beamAngle, light.areaAspect, light.groundProjection)).toList();
-      List<VnStagePreset.Occluder> shadows = sceneOccluders.stream().map(occluder -> new VnStagePreset.Occluder(
-          occluder.name, occluder.opacity / 100, occluder.softness / 100, occluder.enabled,
-          presetPoints(occluder.polygon), occluder.shape, occluder.bounds, occluder.contactY, occluder.heightScale, occluder.footprintDepth, occluder.roundFootprint, occluder.surfaceTone, occluder.floorContacts, occluder.shadowFade, occluder.shadowFraming)).toList();
-      var grade = new VnStagePreset.BackgroundGrade(colorToHex(bgTintColorPicker.getValue()),
+      List<VnStagePreset.Light> lights = sceneLights.stream().map(SceneLight::toPreset).toList();
+      List<VnStagePreset.Occluder> shadows = sceneOccluders.stream().map(SceneOccluder::toPreset).toList();
+      var grade = new VnStagePreset.BackgroundGrade(LightingValues.colorToHex(bgTintColorPicker.getValue()),
           bgTintStrengthSlider.getValue() / 100, bgSaturationSlider.getValue() / 100,
-          bgContrastSlider.getValue() / 100, colorToHex(bgOverlayColorPicker.getValue()),
-          bgOverlayOpacitySlider.getValue() / 100, canonicalBlendMode(bgTintBlendModeBox.getValue(), "Normal"),
-          canonicalBlendMode(bgOverlayBlendModeBox.getValue(), "Overlay"), bgExposureSlider.getValue() / 100);
+          bgContrastSlider.getValue() / 100, LightingValues.colorToHex(bgOverlayColorPicker.getValue()),
+          bgOverlayOpacitySlider.getValue() / 100, LightingValues.canonicalBlendMode(bgTintBlendModeBox.getValue(), "Normal"),
+          LightingValues.canonicalBlendMode(bgOverlayBlendModeBox.getValue(), "Overlay"), bgExposureSlider.getValue() / 100);
       previewRig = new VnStagePreset("", "", "", "", grade, lights, shadows, List.of());
     }
     return previewRig;
-  }
-
-  private static List<VnStagePreset.Point> presetPoints(List<double[]> points) {
-    return points == null ? List.of() : points.stream().map(point -> new VnStagePreset.Point(point[0], point[1])).toList();
   }
 
   private void drawSceneLightEffects(GraphicsContext g, double canvasWidth, double canvasHeight, SceneLightLayer layer) {
@@ -7297,7 +5418,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       Color color = light.color == null ? Color.web("#ffd7a8") : light.color;
       SceneLightLayer lightLayer = light.layer == null ? SceneLightLayer.CHARACTER : light.layer;
       if (showVector) {
-        drawLightVectorGuide(g, light, canvasWidth, canvasHeight, sourceX, sourceY, cx, cy, radius, color, selected);
+        LightGuidePainter.drawLightVectorGuide(g, light, canvasWidth, canvasHeight, sourceX, sourceY, cx, cy, radius, color, selected);
       }
       if (light.isPolygon()) {
         double[] xs = new double[light.polygon.size()];
@@ -7319,17 +5440,17 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
         double angleDeg = Math.toDegrees(Math.atan2(dy, dx));
         SceneLightShape shape = light.shape == null ? SceneLightShape.RADIAL : light.shape;
         switch (shape) {
-          case CONE -> drawFootprintEllipse(g, cx, cy, angleDeg, radius * 1.55, radius * 0.82, color, selected);
-          case STRIP -> drawFootprintRect(g, cx, cy, angleDeg, radius * 1.35, radius * 0.34, color, selected);
-          case WINDOW -> drawFootprintRect(g, cx, cy, angleDeg, radius * 1.12, radius * 1.48, color, selected);
-          case BOUNCE -> drawFootprintEllipse(g, cx, cy, angleDeg, radius * 1.62, radius * 0.62, color, selected);
-          default -> drawFootprintEllipse(g, cx, cy, angleDeg, radius * 1.22, radius * 1.00, color, selected);
+          case CONE -> LightGuidePainter.drawFootprintEllipse(g, cx, cy, angleDeg, radius * 1.55, radius * 0.82, color, selected);
+          case STRIP -> LightGuidePainter.drawFootprintRect(g, cx, cy, angleDeg, radius * 1.35, radius * 0.34, color, selected);
+          case WINDOW -> LightGuidePainter.drawFootprintRect(g, cx, cy, angleDeg, radius * 1.12, radius * 1.48, color, selected);
+          case BOUNCE -> LightGuidePainter.drawFootprintEllipse(g, cx, cy, angleDeg, radius * 1.62, radius * 0.62, color, selected);
+          default -> LightGuidePainter.drawFootprintEllipse(g, cx, cy, angleDeg, radius * 1.22, radius * 1.00, color, selected);
         }
       }
 
       if (showVector) {
         double sourceHandleRadius = selected ? (LIGHT_HANDLE_RADIUS_PX - 2.0) : (LIGHT_HANDLE_RADIUS_PX - 4.0);
-        drawEmitterHandle(
+        LightGuidePainter.drawEmitterHandle(
             g,
             sourceX,
             sourceY,
@@ -7462,9 +5583,9 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
 
   private void writeMaterialToPrefix(String prefix) {
     persisted.setProperty(prefix + "normalMap", normalMapField.getText());
-    persisted.setProperty(prefix + "normalStrength", formatDouble(normalStrengthSlider.getValue()));
-    persisted.setProperty(prefix + "specular", formatDouble(specularSlider.getValue()));
-    persisted.setProperty(prefix + "gloss", formatDouble(glossSlider.getValue()));
+    persisted.setProperty(prefix + "normalStrength", LightingValues.formatDouble(normalStrengthSlider.getValue()));
+    persisted.setProperty(prefix + "specular", LightingValues.formatDouble(specularSlider.getValue()));
+    persisted.setProperty(prefix + "gloss", LightingValues.formatDouble(glossSlider.getValue()));
   }
 
   private void loadMaterialFromPrefix(String prefix) {
@@ -7479,35 +5600,6 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       applyingState = previous;
     }
     invalidateTintCache();
-  }
-
-  private void writeSceneOccludersToPrefix(String prefix) {
-    clearPrefix(prefix);
-    persisted.setProperty(prefix + "count", Integer.toString(sceneOccluders.size()));
-    for (int i = 0; i < sceneOccluders.size(); i++) {
-      SceneOccluder occluder = sceneOccluders.get(i);
-      String key = prefix + i + ".";
-      persisted.setProperty(key + "name", occluder.name);
-      persisted.setProperty(key + "opacity", formatNormalized(occluder.opacity / 100));
-      persisted.setProperty(key + "softness", formatNormalized(occluder.softness / 100));
-      persisted.setProperty(key + "enabled", Boolean.toString(occluder.enabled));
-      persisted.setProperty(key + "shape", occluder.shape.name());
-      persisted.setProperty(key + "contactY", formatNormalized(occluder.contactY));
-      persisted.setProperty(key + "heightScale", formatNormalized(occluder.heightScale));
-      persisted.setProperty(key + "footprintDepth", formatNormalized(occluder.footprintDepth));
-      persisted.setProperty(key + "roundFootprint", Boolean.toString(occluder.roundFootprint));
-      persisted.setProperty(key + "shadowFade", formatNormalized(occluder.shadowFade));
-      if (occluder.shadowFraming != null) persisted.setProperty(key + "shadowFraming", framingString(occluder.shadowFraming, 1));
-      if (!occluder.floorContacts.isEmpty()) persisted.setProperty(key + "floorContacts", floorContactsString(occluder.floorContacts, 1));
-      if (occluder.surfaceTone != null) {
-        persisted.setProperty(key + "surfaceExposure", formatNormalized(occluder.surfaceTone.exposure()));
-        persisted.setProperty(key + "surfaceContrast", formatNormalized(occluder.surfaceTone.contrast()));
-      }
-      if (occluder.bounds != null) persisted.setProperty(key + "bounds", boundsString(occluder.bounds, 1));
-      persisted.setProperty(key + "polygon", occluder.polygon.stream()
-          .map(point -> formatNormalized(point[0]) + "," + formatNormalized(point[1]))
-          .collect(java.util.stream.Collectors.joining(";")));
-    }
   }
 
   private void loadSceneOccludersFromPrefix(String prefix) {
@@ -7525,70 +5617,9 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     sceneOccluders.clear();
     selectedOccluderIndex = -1;
     for (VnStagePreset.Occluder stored : saved) {
-      SceneOccluder occluder = new SceneOccluder(stored.name());
-      occluder.enabled = stored.enabled();
-      occluder.opacity = stored.opacity() * 100;
-      occluder.softness = stored.softness() * 100;
-      occluder.shape = stored.shape();
-      occluder.bounds = stored.bounds();
-      occluder.contactY = stored.contactY();
-      occluder.heightScale = stored.heightScale();
-      occluder.footprintDepth = stored.footprintDepth();
-      occluder.roundFootprint = stored.roundFootprint();
-      occluder.surfaceTone = stored.surfaceTone();
-      occluder.floorContacts = stored.floorContacts();
-      occluder.shadowFade = stored.shadowFade();
-      occluder.shadowFraming = stored.shadowFraming();
-      for (VnStagePreset.Point point : stored.polygon()) {
-        occluder.polygon.add(new double[]{point.x(), point.y()});
-      }
-      sceneOccluders.add(occluder);
+      sceneOccluders.add(SceneOccluder.fromPreset(stored));
     }
     invalidateTintCache();
-  }
-
-  private void writeSceneLightsToPrefix(String prefix) {
-    clearPrefix(prefix);
-    persisted.setProperty(prefix + "count", Integer.toString(sceneLights.size()));
-    for (int i = 0; i < sceneLights.size(); i++) {
-      SceneLight light = sceneLights.get(i);
-      String lightPrefix = prefix + i + ".";
-      persisted.setProperty(lightPrefix + "name", light.name == null ? "" : light.name);
-      persisted.setProperty(lightPrefix + "sceneX", formatDouble(light.sceneX));
-      persisted.setProperty(lightPrefix + "sceneY", formatDouble(light.sceneY));
-      persisted.setProperty(lightPrefix + "sourceX", formatDouble(light.sourceX));
-      persisted.setProperty(lightPrefix + "sourceY", formatDouble(light.sourceY));
-      persisted.setProperty(lightPrefix + "color", colorToHex(light.color));
-      persisted.setProperty(lightPrefix + "intensity", formatDouble(light.intensity));
-      persisted.setProperty(lightPrefix + "radius", formatDouble(light.radius));
-      persisted.setProperty(lightPrefix + "softness", formatDouble(light.softness));
-      persisted.setProperty(lightPrefix + "silhouette", formatDouble(light.silhouette));
-      persisted.setProperty(lightPrefix + "shape", (light.shape == null ? SceneLightShape.RADIAL : light.shape).persistedValue());
-      persisted.setProperty(lightPrefix + "layer", (light.layer == null ? SceneLightLayer.CHARACTER : light.layer).persistedValue());
-      persisted.setProperty(lightPrefix + "blend", light.blend.persisted());
-      persisted.setProperty(lightPrefix + "falloff", light.falloff.persisted());
-      persisted.setProperty(lightPrefix + "castsShadows", Boolean.toString(light.castsShadows));
-      persisted.setProperty(lightPrefix + "shadowQuality", light.shadowQuality.persisted());
-      persisted.setProperty(lightPrefix + "beamAngle", formatNormalized(light.beamAngle));
-      persisted.setProperty(lightPrefix + "areaAspect", formatNormalized(light.areaAspect));
-      if (light.groundProjection != null) {
-        persisted.setProperty(lightPrefix + "ground", groundProjectionString(light.groundProjection, 1));
-        persisted.setProperty(lightPrefix + "floorLight", formatNormalized(light.groundProjection.floorLight()));
-        persisted.setProperty(lightPrefix + "floorExposure", formatNormalized(light.groundProjection.floorExposure()));
-      }
-      persisted.setProperty(lightPrefix + "muted", Boolean.toString(light.muted));
-      persisted.setProperty(lightPrefix + "locked", Boolean.toString(light.locked));
-      persisted.setProperty(lightPrefix + "solo", Boolean.toString(light.solo));
-      persisted.setProperty(lightPrefix + "group", Objects.toString(light.group, ""));
-      if (light.isPolygon()) {
-        StringBuilder poly = new StringBuilder();
-        for (int p = 0; p < light.polygon.size(); p++) {
-          if (p > 0) poly.append(';');
-          poly.append(formatDouble(light.polygon.get(p)[0])).append(',').append(formatDouble(light.polygon.get(p)[1]));
-        }
-        persisted.setProperty(lightPrefix + "polygon", poly.toString());
-      }
-    }
   }
 
   private void loadSceneLightsFromPrefix(String prefix) {
@@ -7597,7 +5628,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     int count = (int) TextValues.parseFiniteDouble(persisted.getProperty(prefix + "count"), 0);
     for (int i = 0; i < count; i++) {
       try {
-        sceneLights.add(loadLightFromPrefix(persisted, prefix + i + ".", i));
+        sceneLights.add(LightingSetupFormat.loadLightFromPrefix(persisted, prefix + i + ".", i));
       } catch (Exception ignored) {
             // reason: non-critical operation; exception swallowed to prevent crash propagation
             }
@@ -7608,90 +5639,12 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     invalidateTintCache();
   }
 
-  private static SceneLight loadLightFromPrefix(Properties props, String prefix, int index) {
-    double sceneX = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "sceneX"), 0.5), 0.0, 1.0);
-    double sceneY = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "sceneY"), 0.35), 0.0, 1.0);
-    String name = props.getProperty(prefix + "name", "Light " + (index + 1));
-    SceneLight light = new SceneLight(name, sceneX, sceneY);
-    light.sourceX = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "sourceX"), defaultLightSourceX(sceneX)), 0.0, 1.0);
-    light.sourceY = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "sourceY"), defaultLightSourceY(sceneY)), 0.0, 1.0);
-    light.color = parseColor(props.getProperty(prefix + "color"), Color.web("#ffd7a8"));
-    light.intensity = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "intensity"), 42.0), 0.0, 100.0);
-    light.radius = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "radius"), DEFAULT_LIGHT_RADIUS), 0.05, 0.80);
-    light.softness = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "softness"), 55.0), 0.0, 100.0);
-    light.silhouette = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "silhouette"), DEFAULT_LIGHT_SILHOUETTE), 0.0, 100.0);
-    light.shape = SceneLightShape.fromPersisted(props.getProperty(prefix + "shape"));
-    light.layer = SceneLightLayer.fromPersisted(props.getProperty(prefix + "layer"));
-    light.blend = LightBlend.from(props.getProperty(prefix + "blend"));
-    light.falloff = LightFalloff.from(props.getProperty(prefix + "falloff"));
-    light.castsShadows = TextValues.parseBoolean(props.getProperty(prefix + "castsShadows"), true);
-    light.shadowQuality = ShadowQuality.from(props.getProperty(prefix + "shadowQuality"));
-    light.beamAngle = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "beamAngle"), 0), 0, 175);
-    light.areaAspect = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "areaAspect"), 0), 0, 1);
-    light.groundProjection = VnStagePresetLoader.loadGroundProjection(props, prefix);
-    light.muted = TextValues.parseBoolean(props.getProperty(prefix + "muted"), false);
-    light.locked = TextValues.parseBoolean(props.getProperty(prefix + "locked"), false);
-    light.solo = TextValues.parseBoolean(props.getProperty(prefix + "solo"), false);
-    light.group = props.getProperty(prefix + "group", "");
-    String polygonRaw = props.getProperty(prefix + "polygon", "");
-    if (!polygonRaw.isBlank()) {
-      List<double[]> pts = new ArrayList<>();
-      for (String pair : polygonRaw.split(";")) {
-        String[] xy = pair.split(",");
-        if (xy.length == 2) {
-          pts.add(new double[]{
-              Scalars.clampPreferMin(TextValues.parseFiniteDouble(xy[0].trim(), 0.5), 0.0, 1.0),
-              Scalars.clampPreferMin(TextValues.parseFiniteDouble(xy[1].trim(), 0.5), 0.0, 1.0)
-          });
-        }
-      }
-      if (pts.size() >= 3) {
-        light.polygon = pts;
-        light.shape = SceneLightShape.POLYGON;
-      }
-    }
-    return light;
-  }
-
   // ── Zone persistence ──
 
   private String zoneProfilePrefix(String characterTag) {
     String tag = ImageToolSupport.trimPath(characterTag);
     if (tag.isBlank()) return ZONE_PROFILE_PREFIX + GLOBAL_ZONE_PROFILE_KEY + ".";
     return ZONE_PROFILE_PREFIX + encodeKey(tag) + ".";
-  }
-
-  private void writeZonesToPrefix(String prefix) {
-    clearPrefix(prefix);
-    persisted.setProperty(prefix + "count", Integer.toString(tintZones.size()));
-    for (int i = 0; i < tintZones.size(); i++) {
-      TintZone z = tintZones.get(i);
-      String zonePrefix = prefix + i + ".";
-      persisted.setProperty(zonePrefix + "name", z.name == null ? "" : z.name);
-      persisted.setProperty(zonePrefix + "boundsX", formatDouble(z.boundsX));
-      persisted.setProperty(zonePrefix + "boundsY", formatDouble(z.boundsY));
-      persisted.setProperty(zonePrefix + "boundsW", formatDouble(z.boundsW));
-      persisted.setProperty(zonePrefix + "boundsH", formatDouble(z.boundsH));
-      persisted.setProperty(zonePrefix + "color", colorToHex(z.color));
-      persisted.setProperty(zonePrefix + "strength", formatDouble(z.strength));
-      persisted.setProperty(zonePrefix + "saturation", formatDouble(z.saturation));
-      persisted.setProperty(zonePrefix + "contrast", formatDouble(z.contrast));
-      persisted.setProperty(zonePrefix + "feather", formatDouble(z.feather));
-      persisted.setProperty(zonePrefix + "rotation", formatDouble(z.rotation));
-      persisted.setProperty(zonePrefix + "blendMode", canonicalBlendMode(z.blendMode, "Normal"));
-      persisted.setProperty(zonePrefix + "overlayVisible", Boolean.toString(z.overlayVisible));
-      persisted.setProperty(zonePrefix + "surface", z.surfaceClass.persistedValue());
-      persisted.setProperty(zonePrefix + "depthBias", formatDouble(z.depthBias));
-      persisted.setProperty(zonePrefix + "responseScale", formatDouble(z.responseScale));
-      if (z.isPolygon()) {
-        StringBuilder polyStr = new StringBuilder();
-        for (int p = 0; p < z.polygon.size(); p++) {
-          if (p > 0) polyStr.append(";");
-          polyStr.append(formatDouble(z.polygon.get(p)[0])).append(",").append(formatDouble(z.polygon.get(p)[1]));
-        }
-        persisted.setProperty(zonePrefix + "polygon", polyStr.toString());
-      }
-    }
   }
 
   private int loadZonesFromPrefix(String prefix) {
@@ -7701,7 +5654,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     int skipped = 0;
     for (int i = 0; i < count; i++) {
       try {
-        TintZone z = loadZoneFromPrefix(persisted, prefix + i + ".", i);
+        TintZone z = LightingSetupFormat.loadZoneFromPrefix(persisted, prefix + i + ".", i);
         tintZones.add(z);
       } catch (Exception e) {
         skipped++;
@@ -7717,7 +5670,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     String nextTag = ImageToolSupport.trimPath(characterTag);
     if (Objects.equals(nextTag, activeZoneProfileTag)) return;
     if (persistCurrentFirst && !activeZoneProfileTag.isBlank()) {
-      writeZonesToPrefix(zoneProfilePrefix(activeZoneProfileTag));
+      LightingSetupFormat.writeZonesToPrefix(persisted, zoneProfilePrefix(activeZoneProfileTag), tintZones);
       savePersistentState();
     }
     activeZoneProfileTag = nextTag;
@@ -7729,7 +5682,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     if (!selectedTag.isBlank()) {
       activeZoneProfileTag = selectedTag;
     }
-    writeZonesToPrefix(zoneProfilePrefix(activeZoneProfileTag));
+    LightingSetupFormat.writeZonesToPrefix(persisted, zoneProfilePrefix(activeZoneProfileTag), tintZones);
     savePersistentState();
   }
 
@@ -7746,7 +5699,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       skipped = loadZonesFromPrefix(profilePrefix);
     } else if (hasLegacy) {
       skipped = loadZonesFromPrefix(LEGACY_ZONE_PREFIX);
-      writeZonesToPrefix(profilePrefix);
+      LightingSetupFormat.writeZonesToPrefix(persisted, profilePrefix, tintZones);
       savePersistentState();
     } else {
       tintZones.clear();
@@ -7760,43 +5713,6 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     }
   }
 
-  /** Shared helper: parse a single TintZone from a Properties source with the given prefix. */
-  private static TintZone loadZoneFromPrefix(Properties props, String prefix, int index) {
-    double bx = TextValues.parseFiniteDouble(props.getProperty(prefix + "boundsX"), 0.25);
-    double by = TextValues.parseFiniteDouble(props.getProperty(prefix + "boundsY"), 0.25);
-    double bw = TextValues.parseFiniteDouble(props.getProperty(prefix + "boundsW"), 0.5);
-    double bh = TextValues.parseFiniteDouble(props.getProperty(prefix + "boundsH"), 0.5);
-    String name = props.getProperty(prefix + "name", "Zone " + (index + 1));
-    TintZone z = new TintZone(name, bx, by, bw, bh);
-    z.color = parseColor(props.getProperty(prefix + "color"), Color.web("#ff8844"));
-    z.strength = TextValues.parseFiniteDouble(props.getProperty(prefix + "strength"), 50);
-    z.saturation = TextValues.parseFiniteDouble(props.getProperty(prefix + "saturation"), 0);
-    z.contrast = TextValues.parseFiniteDouble(props.getProperty(prefix + "contrast"), 0);
-    z.feather = TextValues.parseFiniteDouble(props.getProperty(prefix + "feather"), 15);
-    z.rotation = TextValues.parseFiniteDouble(props.getProperty(prefix + "rotation"), 0);
-    String bm = props.getProperty(prefix + "blendMode", "Normal");
-    z.blendMode = canonicalBlendMode(bm, "Normal");
-    z.surfaceClass = SubjectSurfaceClass.fromPersisted(props.getProperty(prefix + "surface"));
-    z.depthBias = TextValues.parseFiniteDouble(props.getProperty(prefix + "depthBias"), 0);
-    z.responseScale = TextValues.parseFiniteDouble(props.getProperty(prefix + "responseScale"), 100);
-    z.overlayVisible = TextValues.parseBoolean(props.getProperty(prefix + "overlayVisible"), true);
-    String polyRaw = props.getProperty(prefix + "polygon", "");
-    if (polyRaw != null && !polyRaw.isBlank()) {
-      List<double[]> pts = new ArrayList<>();
-      for (String pair : polyRaw.split(";")) {
-        String[] xy = pair.split(",");
-        if (xy.length == 2) {
-          try {
-            pts.add(new double[]{Double.parseDouble(xy[0].trim()), Double.parseDouble(xy[1].trim())});
-          } catch (NumberFormatException ignored) { // reason: malformed numeric text input; caller uses fallback value
-        }
-        }
-      }
-      if (pts.size() >= 3) z.polygon = pts;
-    }
-    return z;
-  }
-
   // ── B: Export tinted PNG ──
 
   private Image buildTintedExportImage() {
@@ -7806,7 +5722,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       return null;
     }
     CharacterRenderContext renderContext = buildCharacterRenderContext(source, previewCanvas.getWidth(), previewCanvas.getHeight());
-    Image tinted = buildTintedImage(selectedCharacterTag(), source, renderContext, buildFullResolutionTintRasterSpec(source));
+    Image tinted = buildTintedImage(selectedCharacterTag(), source, renderContext, LightingRaster.buildFullResolutionTintRasterSpec(source));
     if (tinted == null) {
       status("No tinted image available.");
       return null;
@@ -7964,16 +5880,9 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private void applyPortableSetup(Properties props) {
-    List<SceneLight> lights = new ArrayList<>();
-    for (int i = 0, count = entryCount(props, "lights"); i < count; i++) {
-      lights.add(loadLightFromNormalized(props, "light." + i + ".", i));
-    }
-    List<TintZone> zones = new ArrayList<>();
-    for (int i = 0, count = entryCount(props, "zones"); i < count; i++) {
-      zones.add(loadZoneFromNormalized(props, "zone." + i + ".", i));
-    }
-    entryCount(props, "occluders");
-    List<VnStagePreset.Occluder> occluders = VnStagePresetLoader.loadOccluders(props);
+    List<SceneLight> lights = LightingSetupFormat.readLights(props);
+    List<TintZone> zones = LightingSetupFormat.readZones(props);
+    List<VnStagePreset.Occluder> occluders = LightingSetupFormat.readOccluders(props);
     applyingState = true;
     try {
       setComboTagValue(characterTagBox, props.getProperty("character", ""));
@@ -7983,19 +5892,19 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       normalStrengthSlider.setValue(material.normalStrength() * 100);
       specularSlider.setValue(material.specular() * 100);
       glossSlider.setValue(material.gloss());
-      tintColorPicker.setValue(parseColor(props.getProperty("color"), Color.WHITE));
-      tintStrengthSlider.setValue(setupPercentage(props.getProperty("strength"), 0));
-      saturationSlider.setValue(setupPercentage(props.getProperty("saturation"), 0));
-      contrastSlider.setValue(setupPercentage(props.getProperty("contrast"), 0));
-      bgTintColorPicker.setValue(parseColor(props.getProperty("bgTintColor", props.getProperty("bg.color")), Color.WHITE));
-      bgTintStrengthSlider.setValue(setupPercentage(props.getProperty("bgTintStrength", props.getProperty("bg.strength")), 0));
-      bgSaturationSlider.setValue(setupPercentage(props.getProperty("bgSaturation", props.getProperty("bg.saturation")), 0));
-      bgContrastSlider.setValue(setupPercentage(props.getProperty("bgContrast", props.getProperty("bg.contrast")), 0));
+      tintColorPicker.setValue(LightingValues.parseColor(props.getProperty("color"), Color.WHITE));
+      tintStrengthSlider.setValue(LightingValues.setupPercentage(props.getProperty("strength"), 0));
+      saturationSlider.setValue(LightingValues.setupPercentage(props.getProperty("saturation"), 0));
+      contrastSlider.setValue(LightingValues.setupPercentage(props.getProperty("contrast"), 0));
+      bgTintColorPicker.setValue(LightingValues.parseColor(props.getProperty("bgTintColor", props.getProperty("bg.color")), Color.WHITE));
+      bgTintStrengthSlider.setValue(LightingValues.setupPercentage(props.getProperty("bgTintStrength", props.getProperty("bg.strength")), 0));
+      bgSaturationSlider.setValue(LightingValues.setupPercentage(props.getProperty("bgSaturation", props.getProperty("bg.saturation")), 0));
+      bgContrastSlider.setValue(LightingValues.setupPercentage(props.getProperty("bgContrast", props.getProperty("bg.contrast")), 0));
       bgExposureSlider.setValue(TextValues.parseFiniteDouble(props.getProperty("bgExposure"), 0) * 100);
-      bgTintBlendModeBox.setValue(canonicalBlendMode(props.getProperty("bgTintBlend", props.getProperty("bg.tintBlend")), "Normal"));
-      bgOverlayColorPicker.setValue(parseColor(props.getProperty("bgOverlayColor", props.getProperty("bg.overlayColor")), Color.BLACK));
-      bgOverlayOpacitySlider.setValue(setupPercentage(props.getProperty("bgOverlayOpacity", props.getProperty("bg.overlayOpacity")), 0));
-      bgOverlayBlendModeBox.setValue(canonicalBlendMode(props.getProperty("bgOverlayBlend", props.getProperty("bg.overlayBlend")), "Overlay"));
+      bgTintBlendModeBox.setValue(LightingValues.canonicalBlendMode(props.getProperty("bgTintBlend", props.getProperty("bg.tintBlend")), "Normal"));
+      bgOverlayColorPicker.setValue(LightingValues.parseColor(props.getProperty("bgOverlayColor", props.getProperty("bg.overlayColor")), Color.BLACK));
+      bgOverlayOpacitySlider.setValue(LightingValues.setupPercentage(props.getProperty("bgOverlayOpacity", props.getProperty("bg.overlayOpacity")), 0));
+      bgOverlayBlendModeBox.setValue(LightingValues.canonicalBlendMode(props.getProperty("bgOverlayBlend", props.getProperty("bg.overlayBlend")), "Overlay"));
       zoom = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty("zoom"), 1), 0.1, 8.0);
       offsetX = TextValues.parseFiniteDouble(props.getProperty("offsetX"), 0);
       offsetY = TextValues.parseFiniteDouble(props.getProperty("offsetY"), 0);
@@ -8025,132 +5934,6 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     persistZones();
     persistGlobalState();
     redrawPreview();
-  }
-
-  private static int entryCount(Properties props, String key) {
-    int count = Integer.parseInt(props.getProperty(key, "0").strip());
-    if (count < 0 || count > props.size()) throw new IllegalArgumentException("Invalid " + key + " count");
-    return count;
-  }
-
-  private static double setupPercentage(String raw, double fallback) {
-    double value = TextValues.parseFiniteDouble(raw, fallback);
-    return Math.abs(value) <= 1 ? value * 100 : value;
-  }
-
-  /** Parse zone from normalized export format (strength/sat/contrast/feather as 0.0–1.0). */
-  private static TintZone loadZoneFromNormalized(Properties props, String prefix, int index) {
-    String boundsRaw = props.getProperty(prefix + "bounds", "");
-    double bx = 0.25, by = 0.25, bw = 0.5, bh = 0.5;
-    if (!boundsRaw.isBlank()) {
-      String[] parts = boundsRaw.split(",");
-      if (parts.length == 4) {
-        bx = Double.parseDouble(parts[0].trim());
-        by = Double.parseDouble(parts[1].trim());
-        bw = Double.parseDouble(parts[2].trim());
-        bh = Double.parseDouble(parts[3].trim());
-      }
-    }
-    String name = props.getProperty(prefix + "name", "Zone " + (index + 1));
-    TintZone z = new TintZone(name, bx, by, bw, bh);
-    z.color = parseColor(props.getProperty(prefix + "color"), Color.web("#ff8844"));
-    // D: Denormalize from 0.0–1.0 to slider ranges.
-    z.strength = TextValues.parseFiniteDouble(props.getProperty(prefix + "strength"), 0.5) * 100.0;
-    z.saturation = TextValues.parseFiniteDouble(props.getProperty(prefix + "saturation"), 0) * 100.0;
-    z.contrast = TextValues.parseFiniteDouble(props.getProperty(prefix + "contrast"), 0) * 100.0;
-    z.feather = TextValues.parseFiniteDouble(props.getProperty(prefix + "feather"), 0.15) * 100.0;
-    z.rotation = TextValues.parseFiniteDouble(props.getProperty(prefix + "rotation"), 0);
-    String bm = props.getProperty(prefix + "blend", "Normal");
-    z.blendMode = canonicalBlendMode(bm, "Normal");
-    z.surfaceClass = SubjectSurfaceClass.fromPersisted(props.getProperty(prefix + "surface"));
-    z.depthBias = setupPercentage(props.getProperty(prefix + "depthBias"), 0);
-    z.responseScale = TextValues.parseFiniteDouble(props.getProperty(prefix + "responseScale"), 1.0) * 100.0;
-    z.overlayVisible = TextValues.parseBoolean(
-        props.getProperty(prefix + "overlayVisible", props.getProperty(prefix + "visible")),
-        true
-    );
-    String polyRaw = props.getProperty(prefix + "polygon", "");
-    if (polyRaw != null && !polyRaw.isBlank()) {
-      List<double[]> pts = new ArrayList<>();
-      for (String pair : polyRaw.split(";")) {
-        String[] xy = pair.split(",");
-        if (xy.length == 2) {
-          try {
-            pts.add(new double[]{Double.parseDouble(xy[0].trim()), Double.parseDouble(xy[1].trim())});
-          } catch (NumberFormatException ignored) { // reason: malformed numeric text input; caller uses fallback value
-        }
-        }
-      }
-      if (pts.size() >= 3) z.polygon = pts;
-    }
-    return z;
-  }
-
-  private static SceneLight loadLightFromNormalized(Properties props, String prefix, int index) {
-    String positionRaw = props.getProperty(prefix + "position", "");
-    double sceneX = 0.5;
-    double sceneY = 0.35;
-    if (!positionRaw.isBlank()) {
-      String[] parts = positionRaw.split(",");
-      if (parts.length == 2) {
-        sceneX = Scalars.clampPreferMin(TextValues.parseFiniteDouble(parts[0].trim(), sceneX), 0.0, 1.0);
-        sceneY = Scalars.clampPreferMin(TextValues.parseFiniteDouble(parts[1].trim(), sceneY), 0.0, 1.0);
-      }
-    }
-    String name = props.getProperty(prefix + "name", "Light " + (index + 1));
-    SceneLight light = new SceneLight(name, sceneX, sceneY);
-    String sourceRaw = props.getProperty(prefix + "source", "");
-    if (!sourceRaw.isBlank()) {
-      String[] parts = sourceRaw.split(",");
-      if (parts.length == 2) {
-        light.sourceX = Scalars.clampPreferMin(TextValues.parseFiniteDouble(parts[0].trim(), light.sourceX), 0.0, 1.0);
-        light.sourceY = Scalars.clampPreferMin(TextValues.parseFiniteDouble(parts[1].trim(), light.sourceY), 0.0, 1.0);
-      }
-    }
-    light.color = parseColor(props.getProperty(prefix + "color"), Color.web("#ffd7a8"));
-    double intensity = TextValues.parseFiniteDouble(props.getProperty(prefix + "intensity"), 0.42);
-    if (intensity <= 1.0) intensity *= 100.0;
-    light.intensity = Scalars.clampPreferMin(intensity, 0.0, 100.0);
-    double radius = TextValues.parseFiniteDouble(props.getProperty(prefix + "radius"), DEFAULT_LIGHT_RADIUS);
-    if (radius > 1.0) radius /= 100.0;
-    light.radius = Scalars.clampPreferMin(radius, 0.05, 0.80);
-    double softness = TextValues.parseFiniteDouble(props.getProperty(prefix + "softness"), 0.55);
-    if (softness <= 1.0) softness *= 100.0;
-    light.softness = Scalars.clampPreferMin(softness, 0.0, 100.0);
-    double silhouette = TextValues.parseFiniteDouble(props.getProperty(prefix + "silhouette"), DEFAULT_LIGHT_SILHOUETTE / 100.0);
-    if (silhouette <= 1.0) silhouette *= 100.0;
-    light.silhouette = Scalars.clampPreferMin(silhouette, 0.0, 100.0);
-    light.shape = SceneLightShape.fromPersisted(props.getProperty(prefix + "shape"));
-    light.layer = SceneLightLayer.fromPersisted(props.getProperty(prefix + "layer"));
-    light.blend = LightBlend.from(props.getProperty(prefix + "blend"));
-    light.falloff = LightFalloff.from(props.getProperty(prefix + "falloff"));
-    light.castsShadows = TextValues.parseBoolean(props.getProperty(prefix + "castsShadows"), true);
-    light.shadowQuality = ShadowQuality.from(props.getProperty(prefix + "shadowQuality"));
-    light.beamAngle = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "beamAngle"), 0), 0, 175);
-    light.areaAspect = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "areaAspect"), 0), 0, 1);
-    light.groundProjection = VnStagePresetLoader.loadGroundProjection(props, prefix);
-    light.muted = TextValues.parseBoolean(props.getProperty(prefix + "muted"), false);
-    light.locked = TextValues.parseBoolean(props.getProperty(prefix + "locked"), false);
-    light.solo = TextValues.parseBoolean(props.getProperty(prefix + "solo"), false);
-    light.group = props.getProperty(prefix + "group", "");
-    String polygonRaw = props.getProperty(prefix + "polygon", "");
-    if (!polygonRaw.isBlank()) {
-      List<double[]> pts = new ArrayList<>();
-      for (String pair : polygonRaw.split(";")) {
-        String[] xy = pair.split(",");
-        if (xy.length == 2) {
-          pts.add(new double[]{
-              Scalars.clampPreferMin(TextValues.parseFiniteDouble(xy[0].trim(), 0.5), 0.0, 1.0),
-              Scalars.clampPreferMin(TextValues.parseFiniteDouble(xy[1].trim(), 0.5), 0.0, 1.0)
-          });
-        }
-      }
-      if (pts.size() >= 3) {
-        light.polygon = pts;
-        light.shape = SceneLightShape.POLYGON;
-      }
-    }
-    return light;
   }
 
   /** Build the full setup text (same format for clipboard and file export). D: Uses normalized values. */
@@ -8202,147 +5985,37 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     out.append("# JVN Scene Lighting Studio setup\n");
     out.append("character=").append(selectedCharacterTag()).append('\n');
     out.append("background=").append(selectedBackgroundTag()).append('\n');
-    out.append("color=").append(colorToHex(tintColorPicker.getValue())).append('\n');
-    out.append("strength=").append(formatNormalized(tintStrengthSlider.getValue() / 100.0)).append('\n');
-    out.append("saturation=").append(formatNormalized(saturationSlider.getValue() / 100.0)).append('\n');
-    out.append("contrast=").append(formatNormalized(contrastSlider.getValue() / 100.0)).append('\n');
-    out.append("bgTintColor=").append(colorToHex(bgTintColorPicker.getValue())).append('\n');
-    out.append("bgTintStrength=").append(formatNormalized(bgTintStrengthSlider.getValue() / 100.0)).append('\n');
-    out.append("bgSaturation=").append(formatNormalized(bgSaturationSlider.getValue() / 100.0)).append('\n');
-    out.append("bgContrast=").append(formatNormalized(bgContrastSlider.getValue() / 100.0)).append('\n');
-    out.append("bgExposure=").append(formatNormalized(bgExposureSlider.getValue() / 100)).append('\n');
-    out.append("bgTintBlend=").append(canonicalBlendMode(bgTintBlendModeBox.getValue(), "Normal")).append('\n');
-    out.append("bgOverlayColor=").append(colorToHex(bgOverlayColorPicker.getValue())).append('\n');
-    out.append("bgOverlayOpacity=").append(formatNormalized(bgOverlayOpacitySlider.getValue() / 100.0)).append('\n');
-    out.append("bgOverlayBlend=").append(canonicalBlendMode(bgOverlayBlendModeBox.getValue(), "Overlay")).append('\n');
-    out.append("material.normalMap=").append(escapeSetupValue(normalMapField.getText())).append('\n');
-    out.append("material.normalStrength=").append(formatNormalized(normalStrengthSlider.getValue() / 100)).append('\n');
-    out.append("material.specular=").append(formatNormalized(specularSlider.getValue() / 100)).append('\n');
-    out.append("material.gloss=").append(formatNormalized(glossSlider.getValue())).append('\n');
+    out.append("color=").append(LightingValues.colorToHex(tintColorPicker.getValue())).append('\n');
+    out.append("strength=").append(LightingValues.formatNormalized(tintStrengthSlider.getValue() / 100.0)).append('\n');
+    out.append("saturation=").append(LightingValues.formatNormalized(saturationSlider.getValue() / 100.0)).append('\n');
+    out.append("contrast=").append(LightingValues.formatNormalized(contrastSlider.getValue() / 100.0)).append('\n');
+    out.append("bgTintColor=").append(LightingValues.colorToHex(bgTintColorPicker.getValue())).append('\n');
+    out.append("bgTintStrength=").append(LightingValues.formatNormalized(bgTintStrengthSlider.getValue() / 100.0)).append('\n');
+    out.append("bgSaturation=").append(LightingValues.formatNormalized(bgSaturationSlider.getValue() / 100.0)).append('\n');
+    out.append("bgContrast=").append(LightingValues.formatNormalized(bgContrastSlider.getValue() / 100.0)).append('\n');
+    out.append("bgExposure=").append(LightingValues.formatNormalized(bgExposureSlider.getValue() / 100)).append('\n');
+    out.append("bgTintBlend=").append(LightingValues.canonicalBlendMode(bgTintBlendModeBox.getValue(), "Normal")).append('\n');
+    out.append("bgOverlayColor=").append(LightingValues.colorToHex(bgOverlayColorPicker.getValue())).append('\n');
+    out.append("bgOverlayOpacity=").append(LightingValues.formatNormalized(bgOverlayOpacitySlider.getValue() / 100.0)).append('\n');
+    out.append("bgOverlayBlend=").append(LightingValues.canonicalBlendMode(bgOverlayBlendModeBox.getValue(), "Overlay")).append('\n');
+    out.append("material.normalMap=").append(LightingValues.escapeSetupValue(normalMapField.getText())).append('\n');
+    out.append("material.normalStrength=").append(LightingValues.formatNormalized(normalStrengthSlider.getValue() / 100)).append('\n');
+    out.append("material.specular=").append(LightingValues.formatNormalized(specularSlider.getValue() / 100)).append('\n');
+    out.append("material.gloss=").append(LightingValues.formatNormalized(glossSlider.getValue())).append('\n');
     PresetTagEntry subject = sceneSubjectLayers.getOrDefault(selectedCharacterTag(), presetByTag.get(selectedCharacterTag()));
     if (subject != null) {
       out.append("material.layers=").append(subject.layerTags().size()).append('\n');
       for (int i = 0; i < subject.layerTags().size(); i++) {
-        out.append("material.layer.").append(i).append('=').append(escapeSetupValue(subject.layerTags().get(i))).append('\n');
+        out.append("material.layer.").append(i).append('=').append(LightingValues.escapeSetupValue(subject.layerTags().get(i))).append('\n');
       }
     }
-    out.append("zoom=").append(formatNormalized(zoom)).append('\n');
-    out.append("offsetX=").append(formatNormalized(offsetX)).append('\n');
-    out.append("offsetY=").append(formatNormalized(offsetY)).append('\n');
-    if (!sceneLights.isEmpty()) {
-      out.append("lights=").append(sceneLights.size()).append('\n');
-      for (int i = 0; i < sceneLights.size(); i++) {
-        SceneLight light = sceneLights.get(i);
-        String p = "light." + i + ".";
-        out.append(p).append("name=").append(escapeSetupValue(light.name)).append('\n');
-        out.append(p).append("position=").append(formatNormalized(light.sceneX)).append(",")
-            .append(formatNormalized(light.sceneY)).append('\n');
-        out.append(p).append("source=").append(formatNormalized(light.sourceX)).append(",")
-            .append(formatNormalized(light.sourceY)).append('\n');
-        out.append(p).append("color=").append(colorToHex(light.color)).append('\n');
-        out.append(p).append("intensity=").append(formatNormalized(light.intensity / 100.0)).append('\n');
-        out.append(p).append("radius=").append(formatNormalized(light.radius)).append('\n');
-        out.append(p).append("softness=").append(formatNormalized(light.softness / 100.0)).append('\n');
-        out.append(p).append("silhouette=").append(formatNormalized(light.silhouette / 100.0)).append('\n');
-        out.append(p).append("shape=").append((light.shape == null ? SceneLightShape.RADIAL : light.shape).persistedValue()).append('\n');
-        out.append(p).append("layer=").append((light.layer == null ? SceneLightLayer.CHARACTER : light.layer).persistedValue()).append('\n');
-        out.append(p).append("blend=").append(light.blend.persisted()).append('\n');
-        out.append(p).append("falloff=").append(light.falloff.persisted()).append('\n');
-        out.append(p).append("castsShadows=").append(light.castsShadows).append('\n');
-        out.append(p).append("shadowQuality=").append(light.shadowQuality.persisted()).append('\n');
-        out.append(p).append("beamAngle=").append(formatNormalized(light.beamAngle)).append('\n');
-        out.append(p).append("areaAspect=").append(formatNormalized(light.areaAspect)).append('\n');
-        if (light.groundProjection != null) {
-          out.append(p).append("ground=").append(groundProjectionString(light.groundProjection, 1)).append('\n');
-          out.append(p).append("floorLight=").append(formatNormalized(light.groundProjection.floorLight())).append('\n');
-          out.append(p).append("floorExposure=").append(formatNormalized(light.groundProjection.floorExposure())).append('\n');
-        }
-        out.append(p).append("muted=").append(light.muted).append('\n');
-        out.append(p).append("locked=").append(light.locked).append('\n');
-        out.append(p).append("solo=").append(light.solo).append('\n');
-        out.append(p).append("group=").append(escapeSetupValue(light.group)).append('\n');
-        if (light.isPolygon()) {
-          StringBuilder polyStr = new StringBuilder();
-          for (int pi = 0; pi < light.polygon.size(); pi++) {
-            if (pi > 0) polyStr.append(";");
-            polyStr.append(formatNormalized(light.polygon.get(pi)[0])).append(",")
-                .append(formatNormalized(light.polygon.get(pi)[1]));
-          }
-          out.append(p).append("polygon=").append(polyStr).append('\n');
-        }
-      }
-    }
-    if (!tintZones.isEmpty()) {
-      out.append("zones=").append(tintZones.size()).append('\n');
-      for (int i = 0; i < tintZones.size(); i++) {
-        TintZone tz = tintZones.get(i);
-        String p = "zone." + i + ".";
-        out.append(p).append("name=").append(escapeSetupValue(tz.name)).append('\n');
-        out.append(p).append("bounds=").append(formatNormalized(tz.boundsX)).append(",")
-            .append(formatNormalized(tz.boundsY)).append(",")
-            .append(formatNormalized(tz.boundsW)).append(",")
-            .append(formatNormalized(tz.boundsH)).append('\n');
-        out.append(p).append("color=").append(colorToHex(tz.color)).append('\n');
-        out.append(p).append("strength=").append(formatNormalized(tz.strength / 100.0)).append('\n');
-        out.append(p).append("saturation=").append(formatNormalized(tz.saturation / 100.0)).append('\n');
-        out.append(p).append("contrast=").append(formatNormalized(tz.contrast / 100.0)).append('\n');
-        out.append(p).append("feather=").append(formatNormalized(tz.feather / 100.0)).append('\n');
-        out.append(p).append("rotation=").append(formatNormalized(tz.rotation)).append('\n');
-        out.append(p).append("blend=").append(canonicalBlendMode(tz.blendMode, "Normal")).append('\n');
-        out.append(p).append("visible=").append(tz.overlayVisible).append('\n');
-        out.append(p).append("surface=").append((tz.surfaceClass == null ? SubjectSurfaceClass.DEFAULT : tz.surfaceClass).persistedValue()).append('\n');
-        out.append(p).append("depthBias=").append(formatNormalized(tz.depthBias / 100.0)).append('\n');
-        out.append(p).append("responseScale=").append(formatNormalized(tz.responseScale / 100.0)).append('\n');
-        if (tz.isPolygon()) {
-          StringBuilder polyStr = new StringBuilder();
-          for (int pi = 0; pi < tz.polygon.size(); pi++) {
-            if (pi > 0) polyStr.append(";");
-            polyStr.append(formatNormalized(tz.polygon.get(pi)[0])).append(",")
-                .append(formatNormalized(tz.polygon.get(pi)[1]));
-          }
-          out.append(p).append("polygon=").append(polyStr).append('\n');
-        }
-      }
-    }
-    if (!sceneOccluders.isEmpty()) {
-      out.append("occluders=").append(sceneOccluders.size()).append('\n');
-      for (int i = 0; i < sceneOccluders.size(); i++) {
-        SceneOccluder occ = sceneOccluders.get(i);
-        String p = "occluder." + i + ".";
-        out.append(p).append("name=").append(escapeSetupValue(occ.name)).append('\n');
-        out.append(p).append("opacity=").append(formatNormalized(occ.opacity / 100.0)).append('\n');
-        out.append(p).append("softness=").append(formatNormalized(occ.softness / 100.0)).append('\n');
-        out.append(p).append("enabled=").append(occ.enabled).append('\n');
-        out.append(p).append("shape=").append(occ.shape.name().toLowerCase(Locale.ROOT)).append('\n');
-        out.append(p).append("contactY=").append(formatNormalized(occ.contactY)).append('\n');
-        out.append(p).append("heightScale=").append(formatNormalized(occ.heightScale)).append('\n');
-        out.append(p).append("footprintDepth=").append(formatNormalized(occ.footprintDepth)).append('\n');
-        out.append(p).append("roundFootprint=").append(occ.roundFootprint).append('\n');
-        out.append(p).append("shadowFade=").append(formatNormalized(occ.shadowFade)).append('\n');
-        if (occ.shadowFraming != null) out.append(p).append("shadowFraming=").append(framingString(occ.shadowFraming, 1)).append('\n');
-        if (!occ.floorContacts.isEmpty()) out.append(p).append("floorContacts=")
-            .append(floorContactsString(occ.floorContacts, 1)).append('\n');
-        if (occ.surfaceTone != null) {
-          out.append(p).append("surfaceExposure=").append(formatNormalized(occ.surfaceTone.exposure())).append('\n');
-          out.append(p).append("surfaceContrast=").append(formatNormalized(occ.surfaceTone.contrast())).append('\n');
-        }
-        if (occ.bounds != null) out.append(p).append("bounds=").append(boundsString(occ.bounds, 1)).append('\n');
-        if (occ.isPolygon()) {
-          StringBuilder polyStr = new StringBuilder();
-          for (int pi = 0; pi < occ.polygon.size(); pi++) {
-            if (pi > 0) polyStr.append(";");
-            polyStr.append(formatNormalized(occ.polygon.get(pi)[0])).append(",")
-                .append(formatNormalized(occ.polygon.get(pi)[1]));
-          }
-          out.append(p).append("polygon=").append(polyStr).append('\n');
-        }
-      }
-    }
+    out.append("zoom=").append(LightingValues.formatNormalized(zoom)).append('\n');
+    out.append("offsetX=").append(LightingValues.formatNormalized(offsetX)).append('\n');
+    out.append("offsetY=").append(LightingValues.formatNormalized(offsetY)).append('\n');
+    LightingSetupFormat.appendLights(out, sceneLights);
+    LightingSetupFormat.appendZones(out, tintZones);
+    LightingSetupFormat.appendOccluders(out, sceneOccluders);
     return out.toString();
-  }
-
-  private static String escapeSetupValue(String value) {
-    return Objects.toString(value, "").replace("\\", "\\\\").replace("\r", "\\r").replace("\n", "\\n");
   }
 
   private Button actionButton(String text, javafx.scene.layout.Region icon, String tooltip, Runnable action) {

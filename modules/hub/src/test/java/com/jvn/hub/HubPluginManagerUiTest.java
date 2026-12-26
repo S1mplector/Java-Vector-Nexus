@@ -27,7 +27,7 @@ class HubPluginManagerUiTest {
       SwingUtilities.invokeAndWait(() -> {
         try {
           assertTrue(field(dialog[0], "emptyTitle", JLabel.class).isShowing());
-          assertInstanceOf(JvnHub.FlatButton.class, field(dialog[0], "refreshButton", JButton.class));
+          assertInstanceOf(HubButtons.FlatButton.class, field(dialog[0], "refreshButton", JButton.class));
           assertTrue(field(dialog[0], "scope", JComboBox.class).getUI().getClass().getName().contains("HubComboBoxUI"));
           capture(dialog[0], "plugin-manager-empty.png");
         } catch (Exception e) { throw new RuntimeException(e); }

@@ -82,9 +82,9 @@ final class HubChart extends JPanel {
 
   JPanel buildControls() {
     var controls = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 8));
-    controls.setBackground(JvnHub.PANEL_BG);
+    controls.setBackground(HubTheme.PANEL_BG);
     for (Metric metric : new Metric[]{Metric.CPU, Metric.HEAP, Metric.TASK}) {
-      var toggle = JvnHub.flatToggle(metric.label, chart.visible(metric), metric.color);
+      var toggle = HubButtons.flatToggle(metric.label, chart.visible(metric), metric.color);
       toggle.addActionListener(e -> isolate(metric));
       toggles.put(metric, toggle);
       controls.add(toggle);
@@ -92,7 +92,7 @@ final class HubChart extends JPanel {
     controls.add(Box.createHorizontalStrut(8));
     var group = new ButtonGroup();
     for (Range range : Range.values()) {
-      var toggle = JvnHub.flatToggle(range.toString(), chart.range() == range);
+      var toggle = HubButtons.flatToggle(range.toString(), chart.range() == range);
       toggle.addActionListener(e -> { chart.setRange(range); refresh(); });
       group.add(toggle);
       controls.add(toggle);
@@ -108,7 +108,7 @@ final class HubChart extends JPanel {
       var footer = new JPanel(new BorderLayout());
       footer.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
       footer.add(stats, BorderLayout.NORTH);
-      footer.setBackground(JvnHub.PANEL_BG);
+      footer.setBackground(HubTheme.PANEL_BG);
       stats.setForeground(new Color(0xf0f0f0));
       var key = new JLabel("○ Peak    ▾ Garbage collection    ·    Green strip: active task    ·    Scale: CPU and JVM heap %");
       key.setForeground(new Color(0xc5c5c5));

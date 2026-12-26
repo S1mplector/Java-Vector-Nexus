@@ -17,23 +17,23 @@ class ImageTintToolViewTest {
 
   @Test
   void buildDefaultTintExportStemHandlesPresetAndAssetTags() {
-    assertEquals("lavender_neutral_tint", ImageTintToolView.buildDefaultTintExportStem("preset:lavender/neutral"));
-    assertEquals("lavender_base_tint", ImageTintToolView.buildDefaultTintExportStem("assets/demo/characters/lavender/base.png"));
-    assertEquals("lavender_base_tint", ImageTintToolView.buildDefaultTintExportStem(
+    assertEquals("lavender_neutral_tint", ImageExportNames.buildDefaultTintExportStem("preset:lavender/neutral"));
+    assertEquals("lavender_base_tint", ImageExportNames.buildDefaultTintExportStem("assets/demo/characters/lavender/base.png"));
+    assertEquals("lavender_base_tint", ImageExportNames.buildDefaultTintExportStem(
         "assets/demo/characters/lavender/base/lavender_base.png"));
   }
 
   @Test
   void buildExportFileNameAvoidsDuplicateExtensions() {
-    assertEquals("john_tint.png", ImageTintToolView.buildExportFileName("john_tint", "png"));
-    assertEquals("john_tint.png", ImageTintToolView.buildExportFileName("john_tint.png", "png"));
+    assertEquals("john_tint.png", ImageExportNames.buildExportFileName("john_tint", "png"));
+    assertEquals("john_tint.png", ImageExportNames.buildExportFileName("john_tint.png", "png"));
   }
 
   @Test
   void buildStagePresetIdDropsTintSuffixForVnsUsage() {
-    assertEquals("sunset_park", ImageTintToolView.buildStagePresetId("sunset_park_tint"));
-    assertEquals("lavender_neutral", ImageTintToolView.buildStagePresetId("preset:lavender/neutral_tint"));
-    assertEquals("stage_preset", ImageTintToolView.buildStagePresetId(""));
+    assertEquals("sunset_park", ImageExportNames.buildStagePresetId("sunset_park_tint"));
+    assertEquals("lavender_neutral", ImageExportNames.buildStagePresetId("preset:lavender/neutral_tint"));
+    assertEquals("stage_preset", ImageExportNames.buildStagePresetId(""));
   }
 
   @Test
@@ -43,7 +43,7 @@ class ImageTintToolViewTest {
         "assets/demo/characters/lavender/base.png",
         "assets/demo/characters/lavender/eyes_angry.png");
 
-    assertEquals("assets/demo/characters/lavender/base.png", ImageTintToolView.pickDefaultCharacterTag(tags));
+    assertEquals("assets/demo/characters/lavender/base.png", LightingAssetTags.pickDefaultCharacterTag(tags));
   }
 
   @Test
@@ -52,7 +52,7 @@ class ImageTintToolViewTest {
         "assets/demo/backgrounds/field_day.png",
         "assets/demo/backgrounds/field_night.png");
 
-    assertEquals("assets/demo/backgrounds/field_day.png", ImageTintToolView.pickDefaultCharacterTag(tags));
+    assertEquals("assets/demo/backgrounds/field_day.png", LightingAssetTags.pickDefaultCharacterTag(tags));
   }
 
   @Test
@@ -62,7 +62,7 @@ class ImageTintToolViewTest {
         "assets/demo/backgrounds/field_day.png",
         "assets/demo/characters/lavender/eyes_smile.png");
 
-    assertEquals("assets/demo/backgrounds/field_day.png", ImageTintToolView.pickDefaultBackgroundTag(tags));
+    assertEquals("assets/demo/backgrounds/field_day.png", LightingAssetTags.pickDefaultBackgroundTag(tags));
   }
 
   @Test
@@ -71,7 +71,7 @@ class ImageTintToolViewTest {
         "assets/demo/characters/lavender/base.png",
         "assets/demo/characters/lavender/eyes_smile.png");
 
-    assertEquals("", ImageTintToolView.pickDefaultBackgroundTag(tags));
+    assertEquals("", LightingAssetTags.pickDefaultBackgroundTag(tags));
   }
 
   @Test
@@ -81,7 +81,7 @@ class ImageTintToolViewTest {
         "base", "assets/demo/characters/lavender/base/lavender_base.png",
         "eyes_happy", "assets/demo/characters/lavender/eyes/lavender_eyes_happy.png"));
 
-    List<String> resolved = ImageTintToolView.resolvePresetLayerTags(
+    List<String> resolved = LightingAssetTags.resolvePresetLayerTags(
         layers,
         "lavender",
         "$base | $eyes_happy");
@@ -97,7 +97,7 @@ class ImageTintToolViewTest {
     layers.put("lavender", Map.of("base", "assets/demo/characters/lavender/base/lavender_base.png"));
     layers.put("props", Map.of("flower", "assets/demo/props/flower.png"));
 
-    List<String> resolved = ImageTintToolView.resolvePresetLayerTags(
+    List<String> resolved = LightingAssetTags.resolvePresetLayerTags(
         layers,
         "lavender",
         "$base | $props.flower | assets/demo/fx/glow.png");
@@ -110,7 +110,7 @@ class ImageTintToolViewTest {
 
   @Test
   void buildPresetTagUsesStablePrefix() {
-    assertEquals("preset:lavender/talking", ImageTintToolView.buildPresetTag("lavender", "talking"));
+    assertEquals("preset:lavender/talking", LightingAssetTags.buildPresetTag("lavender", "talking"));
   }
 
   @Test
@@ -125,12 +125,12 @@ class ImageTintToolViewTest {
 
     assertEquals(
         List.of("preset:lavender/neutral", "preset:lavender/talking"),
-        ImageTintToolView.filterCharacterTagsForScope(imageTags, presetTags, "Charpresets only"));
+        LightingAssetTags.filterCharacterTagsForScope(imageTags, presetTags, "Charpresets only"));
     assertEquals(
         List.of(
             "assets/demo/characters/lavender/base.png",
             "assets/demo/characters/lavender/eyes_happy.png"),
-        ImageTintToolView.filterCharacterTagsForScope(imageTags, presetTags, "Character assets only"));
+        LightingAssetTags.filterCharacterTagsForScope(imageTags, presetTags, "Character assets only"));
     assertEquals(
         List.of(
             "assets/demo/backgrounds/field_day.png",
@@ -138,31 +138,31 @@ class ImageTintToolViewTest {
             "assets/demo/characters/lavender/eyes_happy.png",
             "preset:lavender/neutral",
             "preset:lavender/talking"),
-        ImageTintToolView.filterCharacterTagsForScope(imageTags, presetTags, "All image assets + charpresets"));
+        LightingAssetTags.filterCharacterTagsForScope(imageTags, presetTags, "All image assets + charpresets"));
   }
 
   @Test
   void matchesTagSearchSupportsScopedTokens() {
-    assertTrue(ImageTintToolView.matchesTagSearch("preset:john/neutral", "preset:john/neut"));
-    assertTrue(ImageTintToolView.matchesTagSearch("assets/characters/john_doe/base.png", "character:john"));
-    assertTrue(ImageTintToolView.matchesTagSearch("assets/backgrounds/field_day.png", "bg:field"));
-    assertEquals(false, ImageTintToolView.matchesTagSearch("assets/backgrounds/field_day.png", "character:john"));
-    assertEquals(false, ImageTintToolView.matchesTagSearch("preset:john/neutral", "asset:john"));
+    assertTrue(LightingAssetTags.matchesTagSearch("preset:john/neutral", "preset:john/neut"));
+    assertTrue(LightingAssetTags.matchesTagSearch("assets/characters/john_doe/base.png", "character:john"));
+    assertTrue(LightingAssetTags.matchesTagSearch("assets/backgrounds/field_day.png", "bg:field"));
+    assertEquals(false, LightingAssetTags.matchesTagSearch("assets/backgrounds/field_day.png", "character:john"));
+    assertEquals(false, LightingAssetTags.matchesTagSearch("preset:john/neutral", "asset:john"));
   }
 
   @Test
   void describeAssetTagFormatsPresetAndCompactAssetLabels() {
     assertEquals(
         "Preset · lavender/neutral",
-        ImageTintToolView.describeAssetTag("preset:lavender/neutral", true));
+        LightingAssetTags.describeAssetTag("preset:lavender/neutral", true));
     assertEquals(
         ".../characters/lavender/base/lavender_test_sprite_base.png",
-        ImageTintToolView.describeAssetTag(
+        LightingAssetTags.describeAssetTag(
             "assets/demo/characters/lavender/base/lavender_test_sprite_base.png",
             true));
     assertEquals(
         "assets/demo/characters/lavender/base/lavender_test_sprite_base.png",
-        ImageTintToolView.describeAssetTag(
+        LightingAssetTags.describeAssetTag(
             "assets/demo/characters/lavender/base/lavender_test_sprite_base.png",
             false));
   }
@@ -179,10 +179,10 @@ class ImageTintToolViewTest {
         List.of(
             "assets/demo/characters/lavender/base.png",
             "preset:lavender/neutral"),
-        ImageTintToolView.filterAssetDropdownItems(items, "lavender"));
+        LightingAssetTags.filterAssetDropdownItems(items, "lavender"));
     assertEquals(
         List.of("assets/demo/backgrounds/field_day.png"),
-        ImageTintToolView.filterAssetDropdownItems(items, "bg:field"));
+        LightingAssetTags.filterAssetDropdownItems(items, "bg:field"));
   }
 
   @Test
@@ -193,7 +193,7 @@ class ImageTintToolViewTest {
     for (int i = 0; i <= 40; i++) stroke.add(new double[]{160 - i * 3, 124 + Math.sin(i * 0.2)});
     for (int i = 0; i <= 28; i++) stroke.add(new double[]{39 + Math.cos(i * 0.2), 124 - i * 3});
 
-    List<double[]> smoothed = ImageTintToolView.smoothFreehandStroke(
+    List<double[]> smoothed = ScenePolygons.smoothFreehandStroke(
         stroke, 12.0, 2.4, 1.8, 0.9, 220);
 
     assertTrue(smoothed.size() >= 8, "Expected enough vertices for a polygonal shape");
@@ -209,7 +209,7 @@ class ImageTintToolViewTest {
         new double[]{10.2, 10.1},
         new double[]{10.3, 10.1}
     );
-    List<double[]> smoothed = ImageTintToolView.smoothFreehandStroke(
+    List<double[]> smoothed = ScenePolygons.smoothFreehandStroke(
         stroke, 12.0, 2.4, 1.8, 0.9, 220);
     assertTrue(smoothed.isEmpty());
   }
@@ -225,7 +225,7 @@ class ImageTintToolViewTest {
           180.0 + Math.sin(a) * r
       });
     }
-    List<double[]> smoothed = ImageTintToolView.smoothFreehandStroke(
+    List<double[]> smoothed = ScenePolygons.smoothFreehandStroke(
         stroke, 8.0, 1.6, 1.2, 0.6, 64);
     assertTrue(smoothed.size() <= 64, "Expected capped vertex count, got " + smoothed.size());
     assertTrue(smoothed.size() >= 16, "Expected enough retained structure, got " + smoothed.size());
@@ -233,9 +233,9 @@ class ImageTintToolViewTest {
 
   @Test
   void sceneLightWeightFallsOffFromCenterToEdge() {
-    double center = ImageTintToolView.sceneLightWeightPx(100.0, 100.0, 100.0, 100.0, 80.0, 0.55);
-    double mid = ImageTintToolView.sceneLightWeightPx(140.0, 100.0, 100.0, 100.0, 80.0, 0.55);
-    double edge = ImageTintToolView.sceneLightWeightPx(180.0, 100.0, 100.0, 100.0, 80.0, 0.55);
+    double center = LightingRaster.sceneLightWeightPx(100.0, 100.0, 100.0, 100.0, 80.0, 0.55);
+    double mid = LightingRaster.sceneLightWeightPx(140.0, 100.0, 100.0, 100.0, 80.0, 0.55);
+    double edge = LightingRaster.sceneLightWeightPx(180.0, 100.0, 100.0, 100.0, 80.0, 0.55);
 
     assertTrue(center > mid, "Expected center intensity to exceed mid falloff");
     assertTrue(mid > 0.0, "Expected mid point to keep some influence");
@@ -244,32 +244,32 @@ class ImageTintToolViewTest {
 
   @Test
   void sceneLightWeightSoftnessChangesFalloffProfile() {
-    double hard = ImageTintToolView.sceneLightWeightPx(145.0, 100.0, 100.0, 100.0, 80.0, 0.1);
-    double soft = ImageTintToolView.sceneLightWeightPx(145.0, 100.0, 100.0, 100.0, 80.0, 0.9);
+    double hard = LightingRaster.sceneLightWeightPx(145.0, 100.0, 100.0, 100.0, 80.0, 0.1);
+    double soft = LightingRaster.sceneLightWeightPx(145.0, 100.0, 100.0, 100.0, 80.0, 0.9);
 
     assertTrue(soft > hard, "Softer lights should retain more energy toward the edge");
   }
 
   @Test
   void previewRasterDimensionKeepsIdlePreviewSharpAndInteractionPreviewCheap() {
-    assertEquals(2400, ImageTintToolView.computePreviewRasterDimension(2400, 420.0, false));
-    assertEquals(260, ImageTintToolView.computePreviewRasterDimension(2400, 420.0, true));
-    assertEquals(900, ImageTintToolView.computePreviewRasterDimension(900, 1400.0, false));
+    assertEquals(2400, LightingRaster.computePreviewRasterDimension(2400, 420.0, false));
+    assertEquals(260, LightingRaster.computePreviewRasterDimension(2400, 420.0, true));
+    assertEquals(900, LightingRaster.computePreviewRasterDimension(900, 1400.0, false));
   }
 
   @Test
   void defaultLightSourceOffsetsTowardUpperLeftAndClamps() {
-    assertEquals(0.38, ImageTintToolView.defaultLightSourceX(0.50), 1e-9);
-    assertEquals(0.17, ImageTintToolView.defaultLightSourceY(0.35), 1e-9);
-    assertEquals(0.0, ImageTintToolView.defaultLightSourceX(0.04), 1e-9);
-    assertEquals(0.0, ImageTintToolView.defaultLightSourceY(0.10), 1e-9);
+    assertEquals(0.38, SceneLight.defaultLightSourceX(0.50), 1e-9);
+    assertEquals(0.17, SceneLight.defaultLightSourceY(0.35), 1e-9);
+    assertEquals(0.0, SceneLight.defaultLightSourceX(0.04), 1e-9);
+    assertEquals(0.0, SceneLight.defaultLightSourceY(0.10), 1e-9);
   }
 
   @Test
   void sceneLightChannelToneMappingLiftsColorWithoutHardClipping() {
-    double litDark = ImageTintToolView.applySceneLightChannel(0.22, 0.94, 0.72, 0.22, false);
-    double litBright = ImageTintToolView.applySceneLightChannel(0.78, 0.94, 0.72, 0.78, false);
-    double rim = ImageTintToolView.applySceneLightChannel(0.36, 0.94, 0.86, 0.36, true);
+    double litDark = LightingRaster.applySceneLightChannel(0.22, 0.94, 0.72, 0.22, false);
+    double litBright = LightingRaster.applySceneLightChannel(0.78, 0.94, 0.72, 0.78, false);
+    double rim = LightingRaster.applySceneLightChannel(0.36, 0.94, 0.86, 0.36, true);
 
     assertTrue(litDark > 0.22, "Direct light should raise dark subject values");
     assertTrue(litBright > 0.78, "Direct light should still lift already bright values");
@@ -295,10 +295,10 @@ class ImageTintToolViewTest {
         new double[]{40.0, 140.0}
     );
 
-    double center = ImageTintToolView.scenePolygonLightWeightPx(90.0, 90.0, poly, 24.0, 0.55);
-    double innerEdge = ImageTintToolView.scenePolygonLightWeightPx(44.0, 90.0, poly, 24.0, 0.55);
-    double outerEdge = ImageTintToolView.scenePolygonLightWeightPx(152.0, 90.0, poly, 24.0, 0.55);
-    double farOutside = ImageTintToolView.scenePolygonLightWeightPx(180.0, 90.0, poly, 24.0, 0.55);
+    double center = LightingRaster.scenePolygonLightWeightPx(90.0, 90.0, poly, 24.0, 0.55);
+    double innerEdge = LightingRaster.scenePolygonLightWeightPx(44.0, 90.0, poly, 24.0, 0.55);
+    double outerEdge = LightingRaster.scenePolygonLightWeightPx(152.0, 90.0, poly, 24.0, 0.55);
+    double farOutside = LightingRaster.scenePolygonLightWeightPx(180.0, 90.0, poly, 24.0, 0.55);
 
     assertTrue(center > innerEdge, "Deep interior should remain brighter than the softened inner edge");
     assertTrue(innerEdge > 0.0, "Soft edge should keep some energy inside the polygon");
@@ -316,8 +316,8 @@ class ImageTintToolViewTest {
     }
     image.getPixelWriter().setArgb(1, 3, 0x00FFFFFF);
 
-    double edge = ImageTintToolView.alphaEdgeWeight(image.getPixelReader(), 2, 3, 7, 7);
-    double interior = ImageTintToolView.alphaEdgeWeight(image.getPixelReader(), 4, 4, 7, 7);
+    double edge = LightingRaster.alphaEdgeWeight(image.getPixelReader(), 2, 3, 7, 7);
+    double interior = LightingRaster.alphaEdgeWeight(image.getPixelReader(), 4, 4, 7, 7);
 
     assertTrue(edge > interior, "Pixel adjacent to transparency should register as a stronger silhouette edge");
     assertTrue(edge > 0.0, "Silhouette edge should produce a positive weight");

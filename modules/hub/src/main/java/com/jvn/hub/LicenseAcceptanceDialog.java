@@ -32,7 +32,7 @@ public final class LicenseAcceptanceDialog {
   }
 
   static JDialog create(Frame owner, String appVersion, AcceptanceStore store, LicenseTerms terms) {
-      double scale = JvnHub.currentUiScale();
+      double scale = HubUiScale.currentUiScale();
       JDialog dialog = new JDialog(owner, "JVN License & Terms", true);
       HubApplicationIcon.applyTo(dialog);
       dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
@@ -233,7 +233,7 @@ public final class LicenseAcceptanceDialog {
     if (component instanceof JScrollPane pane) {
       pane.setBorder(BorderFactory.createLineBorder(java.awt.Color.decode("#414141")));
       for (JScrollBar bar : new JScrollBar[] {pane.getVerticalScrollBar(), pane.getHorizontalScrollBar()}) {
-        JvnHub.styleScrollBar(bar);
+        HubInputs.styleScrollBar(bar);
         bar.setUnitIncrement(24);
       }
     }

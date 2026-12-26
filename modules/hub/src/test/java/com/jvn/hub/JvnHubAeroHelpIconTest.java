@@ -19,12 +19,12 @@ class JvnHubAeroHelpIconTest {
     JMenuItem item = new JMenuItem("Render Pipeline");
     item.setToolTipText("Configure rendering.");
     try {
-      JvnHub.configureToolTipManager(true);
-      assertTrue(JvnHub.hasContextHelp(item));
-      JvnHub.configureToolTipManager(false);
-      org.junit.jupiter.api.Assertions.assertFalse(JvnHub.hasContextHelp(item));
+      HubMenus.configureToolTipManager(true);
+      assertTrue(HubMenus.hasContextHelp(item));
+      HubMenus.configureToolTipManager(false);
+      org.junit.jupiter.api.Assertions.assertFalse(HubMenus.hasContextHelp(item));
     } finally {
-      JvnHub.configureToolTipManager(previous);
+      HubMenus.configureToolTipManager(previous);
     }
   }
 

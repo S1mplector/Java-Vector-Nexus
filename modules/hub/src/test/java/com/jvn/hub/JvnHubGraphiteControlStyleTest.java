@@ -31,7 +31,7 @@ class JvnHubGraphiteControlStyleTest {
     AtomicReference<JComboBox<String>> result = new AtomicReference<>();
     SwingUtilities.invokeAndWait(() -> {
       JComboBox<String> combo = new JComboBox<>(new String[] {"JDK default", "G1"});
-      JvnHub.styleHubComboBox(combo, new Dimension(230, 34));
+      HubInputs.styleHubComboBox(combo, new Dimension(230, 34));
       result.set(combo);
     });
 
@@ -58,7 +58,7 @@ class JvnHubGraphiteControlStyleTest {
     AtomicReference<JSpinner> result = new AtomicReference<>();
     SwingUtilities.invokeAndWait(() -> {
       JSpinner spinner = new JSpinner(new SpinnerNumberModel(4096, 128, 131_072, 128));
-      JvnHub.styleHubSpinner(spinner, new Dimension(110, 32));
+      HubInputs.styleHubSpinner(spinner, new Dimension(110, 32));
       result.set(spinner);
     });
 

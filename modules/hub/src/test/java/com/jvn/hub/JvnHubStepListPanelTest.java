@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class JvnHubStepListPanelTest {
   @Test
   void stepListPaintClearsTheCanvasBeforeDrawingRows() throws Exception {
-    Class<?> panelClass = Class.forName("com.jvn.hub.JvnHub$StepListPanel");
+    Class<?> panelClass = Class.forName("com.jvn.hub.HubActivityWidgets$StepListPanel");
     Constructor<?> constructor = panelClass.getDeclaredConstructor();
     constructor.setAccessible(true);
     JComponent panel = (JComponent) constructor.newInstance();

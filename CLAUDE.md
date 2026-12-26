@@ -85,6 +85,31 @@ delegates to the classes below.
 | Drafts / rigs on disk | `PuppeteerDraftStore` / `PuppeteerRigStore` |
 | Window wiring and everything else | `PuppeteerWindow` |
 
+**Scene Lighting Studio** (`modules/editor/src/main/java/com/jvn/editor/ui`):
+
+| Change | Start in |
+| --- | --- |
+| Lights, tint zones, shadow casters | `SceneLight`, `TintZone`, `SceneOccluder` |
+| Pixels of the lit character, and when they are cached | `LightingRaster` |
+| Saved state, `.tintsetup` and `.stagepreset` files | `LightingSetupFormat` (lists), `LightingValues` (single values) |
+| Outlines drawn by hand | `ScenePolygons` |
+| Light handles and beams in the viewport | `LightGuidePainter` |
+| Finding charpresets, searching image tags | `LightingAssetTags` |
+| Controls and everything else | `ImageTintToolView` |
+
+**Engine Hub** (`modules/hub/src/main/java/com/jvn/hub`):
+
+| Change | Start in |
+| --- | --- |
+| Git work of an engine update: checks, cleanup, recovery | `EngineCheckout`, `UpdatePreflight` |
+| Text about an update's result or failure | `EngineUpdateReport` |
+| Explaining why a launched process failed | `ProcessFailureText` |
+| Running command line programs | `HubCommands` |
+| Colors / scale, fonts and icon sizes | `HubTheme` / `HubUiScale` |
+| Buttons / menus and tooltips / combo boxes, spinners, scroll bars | `HubButtons` / `HubMenus` / `HubInputs` |
+| Progress panel and step list | `HubActivityWidgets` |
+| Dialogs, actions and everything else | `JvnHub` |
+
 **VNS parsing**: `VnScriptParser` in `core`. **VNS commands at runtime**: `DefaultVnInterop` in `core`,
 `RuntimeVnInterop` in `runtime`.
 
@@ -94,7 +119,8 @@ Don't read these whole. Search for the method or field, then read around it, and
 uses before changing shared state.
 
 - `PuppeteerWindow` (about 11,000 lines)
-- `EditorApp`, `ImageTintToolView`, `JvnHub` (over 8,000 each)
+- `EditorApp` (over 8,000)
+- `ImageTintToolView`, `JvnHub` (about 6,000 each)
 - `LayeredImageVisualizerView`, `AnimationPreview` (over 4,000 each)
 - the root `build.gradle.kts` (over 3,000)
 
