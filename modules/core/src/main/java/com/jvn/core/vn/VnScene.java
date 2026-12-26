@@ -1035,7 +1035,7 @@ public class VnScene implements Scene {
         text = resolveInterpolatedText(dl.getText());
       }
     }
-    return VnRollbackEntry.capture(state, speaker, text);
+    return VnRollbackEntry.capture(state, speaker, text, waitingNode ? waitRemainingMs : 0);
   }
 
   private void restoreRollbackEntry(VnRollbackEntry entry) {
@@ -1047,6 +1047,9 @@ public class VnScene implements Scene {
     state.setAutoPlayMode(autoPlay);
     state.resetAutoPlayTimer();
     clearNodeBlocking();
+    waitRemainingMs = entry.getWaitRemainingMs();
+    waitingNode = waitRemainingMs > 0;
+    if (waitingNode) state.restoreRetainedDialogue();
     resetDialogueControlState();
     // Cancel any audio fades
     if (bgmFadeActive && audioFacade != null) {

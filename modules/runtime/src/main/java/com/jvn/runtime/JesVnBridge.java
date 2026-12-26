@@ -84,6 +84,7 @@ public class JesVnBridge {
     if (script == null || script.isBlank()) return null;
     VnScenario sc = scenarioLoader.load(script);
     BridgedVnScene vn = new BridgedVnScene(sc);
+    vn.getState().setSourceScriptName(script);
     vn.setInterop(new RuntimeVnInterop(engine));
     VnSettings settings = new VnSettings();
     if (current != null) copySettings(current.getState(), settings);

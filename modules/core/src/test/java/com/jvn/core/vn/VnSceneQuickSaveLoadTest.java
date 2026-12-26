@@ -2,6 +2,7 @@ package com.jvn.core.vn;
 
 import com.jvn.core.vn.save.VnSaveManager;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -73,6 +74,45 @@ public class VnSceneQuickSaveLoadTest {
     scene.getState().setSourceScriptName(script);
     scene.setQuickSaveManager(saves);
     return scene;
+  }
+
+  @Test
+  void loadingStartsFreshHistoryOnlyAfterSuccess(@TempDir Path dir) {
+    for (boolean autosave : new boolean[]{false, true}) {
+      var scene = new VnScene(new VnScenarioBuilder("history")
+          .dialogue("N", "A").dialogue("N", "B").dialogue("N", "C").end().build());
+      var saves = new VnSaveManager(dir.resolve(autosave ? "auto" : "quick").toString());
+      scene.setQuickSaveManager(new VnQuickSaveManager(saves));
+      scene.onEnter();
+      assertTrue(autosave ? scene.autoSave() : scene.quickSave());
+      scene.advance();
+      scene.advance();
+      assertEquals(2, scene.getState().getCurrentNodeIndex());
+      assertFalse(autosave ? scene.quickLoad() : scene.autoLoadLatest());
+      assertTrue(scene.canRollback());
+      assertEquals(3, scene.getState().getHistory().size());
+      assertTrue(autosave ? scene.autoLoadLatest() : scene.quickLoad());
+      assertEquals("A", text(scene));
+      assertEquals(1, scene.getState().getHistory().size());
+      assertFalse(scene.rollback());
+      assertFalse(scene.rollforward());
+      scene.advance();
+      assertTrue(scene.rollback());
+      assertEquals("A", text(scene));
+    }
+  }
+
+  @Test
+  void unknownSourceCannotMatchANamedUntitledScript(@TempDir Path dir) {
+    var saves = new VnQuickSaveManager(new VnSaveManager(dir.toString()));
+    var anonymous = untitledScene(null, saves);
+    assertTrue(anonymous.quickSave());
+    assertTrue(anonymous.quickLoad());
+    var named = untitledScene("chapter.vns", saves);
+    assertFalse(named.quickLoad());
+    assertTrue(named.quickSave());
+    assertFalse(anonymous.quickLoad());
+    assertTrue(untitledScene("scripts/chapter.vns", saves).quickLoad());
   }
 
   @Test
