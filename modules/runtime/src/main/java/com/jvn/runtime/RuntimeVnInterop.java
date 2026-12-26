@@ -52,6 +52,10 @@ import com.jvn.scripting.jes.runtime.JesScene2D;
 import com.jvn.plugin.api.PluginRegistries;
 import com.jvn.plugin.api.script.ScriptCommandInvocation;
 
+/**
+ * Carries out the external commands of stories in the game player, such as opening menus and JES scenes and
+ * playing timelines. Everything else goes to {@link DefaultVnInterop} and the plugins.
+ */
 public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
   private static final Logger log = LoggerFactory.getLogger(RuntimeVnInterop.class);
   private static final String DEFAULT_ENTRY_SCRIPT = "story/prologue.vns";
@@ -66,6 +70,11 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
     this(engine, null);
   }
 
+  /**
+   * Creates the interop for an engine.
+   *
+   * @param pluginRegistries commands added by plugins, or {@code null} for none
+   */
   public RuntimeVnInterop(Engine engine, PluginRegistries pluginRegistries) {
     this.engine = engine;
     this.pluginRegistries = pluginRegistries;
