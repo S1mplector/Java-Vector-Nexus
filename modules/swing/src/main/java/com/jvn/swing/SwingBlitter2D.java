@@ -3,6 +3,8 @@ package com.jvn.swing;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.jvn.core.assets.AssetCatalog;
+import com.jvn.core.assets.AssetType;
 import com.jvn.core.math.Capsule2;
 import com.jvn.core.scene2d.Blitter2D;
 import com.jvn.core.scene2d.RenderFeature;
@@ -32,7 +34,7 @@ import javax.imageio.ImageIO;
 
 /**
  * Draws 2D scenes with Java2D. It supports fewer features than the JavaFX renderer; see {@link
- * #CAPABILITIES}.
+ * #CAPABILITIES}. Images are looked up on the classpath and then in the game's assets.
  */
 public class SwingBlitter2D implements Blitter2D {
   public static final RendererCapabilities CAPABILITIES = RendererCapabilities.of(
@@ -537,6 +539,7 @@ public class SwingBlitter2D implements Blitter2D {
     try {
       ClassLoader loader = getClass().getClassLoader();
       URL url = loader.getResource(path);
+      if (url == null) url = new AssetCatalog().url(AssetType.OTHER, path);
       if (url == null) return null;
       BufferedImage img = ImageIO.read(url);
       if (img != null) imageCache.put(path, img);
