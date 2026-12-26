@@ -163,7 +163,8 @@ replacing one.
 - **Languages:** a VNS or JES syntax change also needs valid and malformed tests, editor diagnostics and
   highlighting, VS Code fixtures where relevant, and updates to `docs/scripting/spec`.
 - **Saved data:** bump the schema version and migrate old data when a format changes. Tests must never
-  use the real user home directory.
+  use the real user home directory. Gradle gives each test run an empty `user.home`, but not its own credential
+  store, clipboard or Java `Preferences`: pass a test name or a stand-in for those.
 - **Keywords:** compare with `toLowerCase(Locale.ROOT)`. Without it, words containing "i" break on Turkish computers.
 - **Numbers in files:** write and parse them independently of the computer's locale, always with a decimal
   point.

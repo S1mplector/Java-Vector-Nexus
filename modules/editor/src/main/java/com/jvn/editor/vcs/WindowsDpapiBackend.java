@@ -75,6 +75,17 @@ final class WindowsDpapiBackend implements CredentialBackend {
     void CredFree(Pointer credential);
   }
 
+  private final String target;
+
+  WindowsDpapiBackend() {
+    this(CREDENTIAL_TARGET);
+  }
+
+  /** Uses a credential of its own, so that tests leave the user's saved sign-in alone. */
+  WindowsDpapiBackend(String target) {
+    this.target = target;
+  }
+
   @Override
   public boolean exists() {
     return readCredentialBlob() != null;
@@ -108,7 +119,7 @@ final class WindowsDpapiBackend implements CredentialBackend {
     CREDENTIALW credential = new CREDENTIALW();
     credential.flags = 0;
     credential.type = CRED_TYPE_GENERIC;
-    credential.targetName = new WString(CREDENTIAL_TARGET);
+    credential.targetName = new WString(target);
     credential.comment = null;
     credential.lastWritten = new FILETIME();
     credential.credentialBlobSize = blobBytes.length;
@@ -130,7 +141,7 @@ final class WindowsDpapiBackend implements CredentialBackend {
   @Override
   public void clear() throws IOException {
     boolean ok = CredAdvapi32.INSTANCE.CredDeleteW(
-        new WString(CREDENTIAL_TARGET), CRED_TYPE_GENERIC, 0);
+        new WString(target), CRED_TYPE_GENERIC, 0);
     if (!ok) {
       int errorCode = Native.getLastError();
       if (errorCode != WinError.ERROR_NOT_FOUND) {
@@ -148,7 +159,7 @@ final class WindowsDpapiBackend implements CredentialBackend {
   private @Nullable byte[] readCredentialBlob() {
     PointerByReference credentialPtrRef = new PointerByReference();
     boolean ok = CredAdvapi32.INSTANCE.CredReadW(
-        new WString(CREDENTIAL_TARGET), CRED_TYPE_GENERIC, 0, credentialPtrRef);
+        new WString(target), CRED_TYPE_GENERIC, 0, credentialPtrRef);
     if (!ok) {
       int errorCode = Native.getLastError();
       if (errorCode == WinError.ERROR_NOT_FOUND) {

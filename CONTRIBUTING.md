@@ -196,7 +196,9 @@ Code fixtures form one contract. A language change normally requires:
 Preserve per-game isolation and explicit storage overrides. Schema changes must
 bump the schema version, migrate older data step by step, retain safe defaults,
 and test both serialization and restoration. Never use a real user-home
-directory in tests.
+directory in tests. Gradle sets `user.home` to an empty folder for each test
+task. It does not isolate the system credential store, the clipboard or Java
+`Preferences`, so tests must use their own credential names and stand-ins.
 
 ### Plugins and executable project content
 
