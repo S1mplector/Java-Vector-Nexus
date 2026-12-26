@@ -39,8 +39,8 @@ final class HandEditedTimeline {
         if (!TIMELINE_BLOCK.matcher(source).find()) return;
         boolean nested = GROUP_BLOCK.matcher(source).find();
 
-        TimelineData exported = export(project, nested);
-        if (Math.abs(code.getDurationMs() - exported.getDurationMs()) > TIME_TOLERANCE_MS) {
+        List<TimelineData> exported = exports(project, nested);
+        if (Math.abs(code.getDurationMs() - exported.get(0).getDurationMs()) > TIME_TOLERANCE_MS) {
             project.setTotalDurationMs(Math.max(code.getDurationMs(), 100));
         }
         Map<String, Set<Channel>> edited = differences(project, code, exported, fullPrecision);
@@ -51,7 +51,7 @@ final class HandEditedTimeline {
         // the result, the entity has to leave them to move as written.
         Set<String> detached = new HashSet<>();
         while (true) {
-            Map<String, Set<Channel>> remaining = differences(project, code, export(project, nested), fullPrecision);
+            Map<String, Set<Channel>> remaining = differences(project, code, exports(project, nested), fullPrecision);
             remaining.keySet().removeIf(entity -> CAMERA.equals(entity) || project.getTrack(entity) == null
                 || !detached.add(entity));
             if (remaining.isEmpty()) return;
@@ -67,28 +67,32 @@ final class HandEditedTimeline {
         }
     }
 
-    private static TimelineData export(AnimationProject project, boolean nested) {
-        return TimelineDataParser.parse(project.getName(), CodeExporter.export(project, nested));
+    /** The code that this version and older ones, which joined the axes of a move, write for the project. */
+    private static List<TimelineData> exports(AnimationProject project, boolean nested) {
+        return List.of(
+            TimelineDataParser.parse(project.getName(), CodeExporter.export(project, nested, false)),
+            TimelineDataParser.parse(project.getName(), CodeExporter.export(project, nested, true)));
     }
 
     private static Map<String, Set<Channel>> differences(
-            AnimationProject project, TimelineData code, TimelineData exported, boolean fullPrecision) {
+            AnimationProject project, TimelineData code, List<TimelineData> exported, boolean fullPrecision) {
         Set<String> entities = new LinkedHashSet<>();
         for (TimelineData.Track track : code.getTracks()) entities.add(track.getEntityName());
-        for (TimelineData.Track track : exported.getTracks()) entities.add(track.getEntityName());
+        for (TimelineData.Track track : exported.get(0).getTracks()) entities.add(track.getEntityName());
 
         Map<String, Set<Channel>> result = new LinkedHashMap<>();
         for (String entity : entities) {
             Map<Channel, List<TimelineData.Keyframe>> now = channelsOf(code.getTrack(entity));
-            Map<Channel, List<TimelineData.Keyframe>> before = channelsOf(exported.getTrack(entity));
+            List<Map<Channel, List<TimelineData.Keyframe>>> before = new ArrayList<>();
+            for (TimelineData export : exported) before.add(channelsOf(export.getTrack(entity)));
             Set<Channel> channels = new LinkedHashSet<>(now.keySet());
-            channels.addAll(before.keySet());
+            before.forEach(export -> channels.addAll(export.keySet()));
             EntityTrack track = project.getTrack(entity);
             // Older exports rounded every input. Small errors can compound in a rig.
             boolean roundedRig = !fullPrecision && ((track != null && track.hasParent())
                 || project.getConstraint(entity) != null || project.getOrbitAnchor(entity) != null);
-            channels.removeIf(channel -> same(now.getOrDefault(channel, List.of()),
-                before.getOrDefault(channel, List.of()), roundedRig));
+            channels.removeIf(channel -> before.stream().anyMatch(export -> same(
+                now.getOrDefault(channel, List.of()), export.getOrDefault(channel, List.of()), roundedRig)));
             if (!channels.isEmpty()) result.put(entity, channels);
         }
         return result;
