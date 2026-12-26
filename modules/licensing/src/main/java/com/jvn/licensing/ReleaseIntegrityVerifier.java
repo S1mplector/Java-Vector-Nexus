@@ -60,7 +60,7 @@ public final class ReleaseIntegrityVerifier {
 
   private interface Payload { Set<String> names(); InputStream open(String name) throws IOException; }
   private static void verify(Payload payload, String root, Properties expected) throws IOException {
-    if (!"jvn-settings-credit-v1".equals(expected.getProperty("policy"))) throw new IOException("Unsupported export policy");
+    if (!"jvn-package-v2".equals(expected.getProperty("policy"))) throw new IOException("Unsupported export policy");
     Properties actual;
     try (var input = payload.open(root + CONTRACT)) { actual = readProperties(input); }
     if (!expected.equals(actual)) throw new IOException("Export contract differs from current engine build or license");
@@ -93,13 +93,13 @@ public final class ReleaseIntegrityVerifier {
             if (entry.getName().equals("com/jvn/branding/engine.properties")) {
               Properties p = readProperties(jar);
               if (!expected.getProperty("engine.version").equals(p.getProperty("version"))
-                  || !"required".equals(p.getProperty("settings.attribution"))) throw new IOException("Invalid runtime branding version or policy");
+                  || !expected.getProperty("policy").equals(p.getProperty("policy"))) throw new IOException("Invalid runtime branding version or policy");
             }
           }
         }
       }
     }
-    if (jars == 0 || !code.containsAll(REQUIRED_CODE)) throw new IOException("Required settings-credit runtime support is missing");
+    if (jars == 0 || !code.containsAll(REQUIRED_CODE)) throw new IOException("Runtime components are missing");
   }
 
   public static Properties readProperties(InputStream input) throws IOException {

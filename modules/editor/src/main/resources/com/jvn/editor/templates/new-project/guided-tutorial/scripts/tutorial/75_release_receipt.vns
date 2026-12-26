@@ -11,28 +11,28 @@
 [set tutorial_source scripts/tutorial/workbench.txt]
 [set tutorial_excerpt release_receipt]
 [set ui.dialogueFacet tutorial_code]
-narrator: Inspect the workflow's receipt input before starting a release build. Use the project's private configuration for the acceptance record.
+narrator: A clean runner needs to know which game to build. Find the project path and the requested output in the workflow.
 > Check the CI inputs -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_demo
 [set tutorial_source scripts/tutorial/workbench.txt]
 [set tutorial_excerpt release_receipt]
 [set ui.dialogueFacet tutorial_code]
-narrator: The shipping workflow runs on a clean machine. Review the terms in Help → License & Terms, then export your current receipt for use by your game's workflow.
+narrator: The game lives in games/MyStory. The runner looks for jvn.project there and builds a portable archive. A developer receipt is optional.
 > Try it -> practice
 > Check my understanding -> check
 > Back to topics -> return_hub
 @label practice
 [show ginger beside_code thoughtful]
-narrator: Which file does the workflow expect in this secret after base64 encoding?
-> The exported receipt ZIP -> practice_result
-> A screenshot of the acceptance page -> practice_hint
+narrator: Which directory should game_project_path point to?
+> The folder containing jvn.project -> practice_result
+> The folder containing the exported ZIP -> practice_hint
 > Back to topics -> return_hub
 @label practice_hint
-narrator: The runner checks the receipt files and their signature.
+narrator: The runner needs the source project before it can create an archive.
 [jump practice]
 @label practice_result
-narrator: Encode the exported receipt ZIP for the workflow secret. The runner can then unpack the same signed receipt that the editor exported.
+narrator: Use a path relative to the game repository. If jvn.project is at the repository root, a single dot selects it.
 [clear ui.dialogueFacet]
 > Check my understanding -> check
 > Replay example -> start
@@ -40,15 +40,15 @@ narrator: Encode the exported receipt ZIP for the workflow secret. The runner ca
 @label check
 [clear ui.dialogueFacet]
 [show ginger guide thoughtful]
-narrator: Who needs this receipt to build or use an export?
-> Each player before starting the game -> retry
-> The developer who builds the game -> correct
+narrator: How do you request a portable ZIP in this workflow?
+> Upload a developer receipt -> retry
+> Set build_portable to true -> correct
 > Back to topics -> return_hub
 @label retry
-narrator: The shipping workflow runs on a clean machine.
+narrator: Look at the second input in the example.
 [jump check]
 @label correct
-narrator: The developer who builds the game.
+narrator: The build_portable input adds a portable ZIP to the workflow outputs.
 > Replay example -> start
 > Back to topics -> return_hub
 @label return_hub

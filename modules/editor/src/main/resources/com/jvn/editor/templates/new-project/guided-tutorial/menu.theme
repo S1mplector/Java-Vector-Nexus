@@ -1,8 +1,8 @@
 titleText=Tutorial
 mainMenuPresentation=dock
 # region artwork
-backgroundImage=assets/tutorial/ginger-autumn.jpg
-backgroundImageOpacity=0.60
+tutorialBackdrop=aero
+backgroundImageOpacity=1.0
 backgroundColor=#FFFFFF
 # endregion
 # Loop the same track on the title screen and in the lessons at the player's Music volume.
@@ -14,9 +14,9 @@ titleFontFamily=assets/tutorial/CaveatBrush-Regular.ttf
 dockTitleFontFamily=Serif
 dockShowEngineVersion=true
 aeroGlass=true
-dockAccentColor=#E8AC81
+dockAccentColor=#168AD3
 titleFontSize=108
-titleColor=#272727
+titleColor=#143754
 itemColor=#333333
 itemSelectedColor=#141414
 hintColor=#686868

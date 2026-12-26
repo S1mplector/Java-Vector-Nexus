@@ -192,7 +192,14 @@ public class FxLauncher extends Application {
 
   @Override
   public void init() {
-    creditLogo = RuntimeAttributionOverlay.loadLogo();
+    // On macOS Java2D initializes Metal on the AppKit thread. Finish this
+    // before the SVG worker and the first JavaFX dock paint can race for it.
+    if (System.getProperty("os.name", "").startsWith("Mac")) {
+      java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment();
+    }
+    if (engine == null || engine.getConfig() == null || engine.getConfig().settingsCredit()) {
+      creditLogo = RuntimeAttributionOverlay.loadLogo();
+    }
   }
 
   @Override
@@ -441,6 +448,13 @@ public class FxLauncher extends Application {
       }
     });
 
+    canvas.setOnMouseExited(e -> {
+      if (engine != null && engine.scenes().peek() instanceof MainMenuScene main
+          && menuRenderer.getTheme().isTutorialDock() && menuRenderer.isTitleMenu(main)) {
+        main.setSelected(menuRenderer.getHoverIndexForMainMenu(main,
+            renderWidthForScene(main), renderHeightForScene(main), -100, -100));
+      }
+    });
     canvas.setOnMouseMoved(e -> {
       com.jvn.core.scene.Scene currentScene = engine != null ? engine.scenes().peek() : null;
       if (currentScene instanceof VnScene vn) vn.getState().setFocusedChoiceIndex(-1);
@@ -547,6 +561,8 @@ public class FxLauncher extends Application {
 
     timer = new AnimationTimer() {
       private final RuntimeFramePacer pacer = RuntimeFramePacer.fromSystemProperties();
+      private final com.jvn.core.diagnostics.RenderPulseMonitor hubMonitor = new com.jvn.core.diagnostics.RenderPulseMonitor();
+      private final int targetFps = Integer.getInteger(RuntimeFramePacer.MAX_FPS_PROPERTY, RuntimeFramePacer.DEFAULT_MAX_FPS);
 
       @Override
       public void handle(long now) {
@@ -573,6 +589,7 @@ public class FxLauncher extends Application {
         topicMap.sync(currentScene instanceof VnScene vn ? vn : null, runtimeProjectRoot);
         pollProjectHotReload();
         if (!frame.render()) return;
+        hubMonitor.frame(now, primaryStage.isIconified() ? 10 : targetFps);
         // Use the AnimationTimer's nanosecond clock for the HUD. Engine frame
         // statistics intentionally store millisecond deltas and can therefore
         // lose precision for fast frames.

@@ -3,10 +3,10 @@
 ```mermaid
 flowchart TD
   accTitle: Release a tested project with matching documentation
-  accDescr: Validate source and assets, test the full runtime, confirm license acceptance, build the chosen target, verify the package, then publish notes and synchronize documentation.
+  accDescr: Validate source and assets, test the full runtime, check source availability, build the chosen target, verify the package, then publish notes and synchronize documentation.
   Source["Scripts, configuration, assets"] --> Validate["Validate and test"]
   Validate --> Runtime["Play full runtime and both routes"]
-  Runtime --> Terms["Required license acceptance"]
+  Runtime --> Terms["Check notices and source availability"]
   Terms --> Build["Build selected target"]
   Build --> Verify["Verify package and target behavior"]
   Verify --> Publish["Publish version and release notes"]
@@ -14,7 +14,7 @@ flowchart TD
 ```
 
 > [!IMPORTANT]
-> Native packages need their target environment and required acceptance evidence. Passing a source build is not evidence that every installer or backend has been verified.
+> Native packages need their target environment. Passing a source build is not evidence that every installer or backend has been verified.
 
 Use this hub when the question is "how do we ship this game?"
 
@@ -33,8 +33,8 @@ For a guided desktop build, follow the [Build workspace walkthrough](../../edito
 - [Build System](build-system.md) — commands, targets, runtime cache, release profiles
 - [Deployment & Packaging](deployment.md) — broader packaging strategy, asset bundling, distribution tradeoffs
 
-- [Game Licensing and JVN Attribution](licensing.md) — required in-game credit, packaged notices, and license transition
-- [License Acceptance and Receipts](license-acceptance.md) — consent UI, local evidence, verification, and limitations
+- [Game Licensing and JVN Attribution](licensing.md) — optional credit, packaged notices and MPL 2.0 source requirements
+- [License Acceptance and Receipts](license-acceptance.md) — optional local records and verification
 
 ## Common Routes
 

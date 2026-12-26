@@ -115,14 +115,6 @@ jobs:
       - name: Install Linux packaging tools
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y fakeroot rpm libarchive-tools
-      - name: Exercise acceptance with isolated test documents
-        shell: bash
-        run: |
-          set -euo pipefail
-          # These fixture receipts cannot validate a production build. This job never publishes binaries.
-          printf 'Version 1.0\nSynthetic packaging test license.\n' > LICENSE.md
-          printf 'Version 1.0\nSynthetic packaging test terms.\n' > TERMS.md
-          ./gradlew :licensing:run --args="accept --agree 86d15687b13674f052d909bb2769917c959209e71d0c90e82d16675510a2f2d1 ShippingFixture"
       - name: Create a disposable Windows signing identity
         timeout-minutes: 3
         if: runner.os == 'Windows'

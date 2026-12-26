@@ -243,7 +243,7 @@ Find a lesson under the same branch name you see in the game. The number is the 
 |---|---|---|---|
 | Pick a format | 73. Decide who supplies Java | `73_portable_bundle.vns` | [Guide](../project-setup/release/build-system.md) |
 | Pick a format | 74. Pick an installer and host | `74_native_targets.vns` | [Guide](../project-setup/release/build-system.md) |
-| Verify a release | 75. Prepare a CI build | `75_release_receipt.vns` | [Guide](../project-setup/release/license-acceptance.md) |
+| Verify a release | 75. Prepare a CI build | `75_release_receipt.vns` | [Guide](../project-setup/release/build-system.md) |
 | Verify a release | 76. Test what players receive | `76_check_payload.vns` | [Guide](../project-setup/release/build-system.md) |
 
 ### JES scene construction

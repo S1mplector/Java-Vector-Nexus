@@ -331,6 +331,7 @@ public class StoryTimelineView extends BorderPane {
     tfSearch.clear();
     focusArc(arc);
   });
+  private final ComboBox<String> topic = new ComboBox<>();
   private final ToggleButton focusMode = new ToggleButton("Focus");
   private final Button scale = new Button("100%");
   private boolean choseMode;
@@ -440,7 +441,8 @@ public class StoryTimelineView extends BorderPane {
       choseMode = true;
       if (!focusMode.isSelected()) javafx.application.Platform.runLater(() -> {
         Arc selected = arcs.getSelectionModel().getSelectedItem();
-        if (selected != null) focusArc(selected);
+        if (graph.topics.filtered()) zoomToFit();
+        else if (selected != null) focusArc(selected);
       });
     });
     var minus = new Button("−");
@@ -459,7 +461,26 @@ public class StoryTimelineView extends BorderPane {
     zoom.managedProperty().bind(zoom.visibleProperty());
     var spacer = new Region();
     HBox.setHgrow(spacer, Priority.ALWAYS);
-    var navigation = new HBox(4, focusMode, spacer, zoom);
+    topic.setAccessibleText("Tutorial topic");
+    topic.setTooltip(new Tooltip("Browse lessons by topic. Choose Saved layout to move cards."));
+    topic.setMinWidth(50);
+    topic.setMaxWidth(300);
+    topic.setVisible(false);
+    topic.managedProperty().bind(topic.visibleProperty());
+    topic.setOnAction(e -> {
+      String value = topic.getValue();
+      if (value == null || value.equals(graph.topics.filter())) return;
+      graph.topics.select(value);
+      clusterFilter.setValue("All");
+      tfSearch.clear();
+      graph.setFilterCluster(null);
+      explorer.filter("", null);
+      Arc selected = arcs.getSelectionModel().getSelectedItem();
+      if (selected != null && !graph.topics.includes(selected.name)) focusArc(explorer.entry());
+      if (!focusMode.isSelected()) javafx.application.Platform.runLater(this::zoomToFit);
+    });
+    var navigation = new HBox(4, focusMode, topic, spacer, zoom);
+    navigation.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
     navigation.setPadding(new Insets(4, 6, 4, 6));
     graphPane.visibleProperty().bind(focusMode.selectedProperty().not());
     graphPane.managedProperty().bind(graphPane.visibleProperty());
@@ -502,7 +523,7 @@ public class StoryTimelineView extends BorderPane {
     Button bDelete = iconButton("Delete", SidebarToolIcon.delete(), e -> deleteSelected());
     Button bCopyGoto = iconButton("Copy Goto", SidebarToolIcon.copy(), e -> copyGoto());
     Button bRefresh = iconButton("Refresh", SidebarToolIcon.refresh(), e -> syncFromDisk(true));
-    Button bAuto = iconButton("Auto Layout", SidebarToolIcon.auto(), e -> { graph.autoLayout(); onGraphChanged(); zoomToFit(); });
+    Button bAuto = iconButton("Auto Layout", SidebarToolIcon.auto(), e -> { if (topic.isVisible()) topic.setValue(StoryTopics.SAVED); graph.autoLayout(); onGraphChanged(); zoomToFit(); });
     Button bRun = iconButton("Run entry", AeroIcon.runProject(18), e -> runSelectedArc());
     bRun.disableProperty().bind(arcs.getSelectionModel().selectedItemProperty().isNull());
     var routes = new javafx.scene.control.MenuButton("Connections", AeroIcon.of(AeroIcon.Kind.LABEL_FLOW, 18));
@@ -709,6 +730,7 @@ public class StoryTimelineView extends BorderPane {
     this.projectRoot = root;
     this.timelineFile = file;
     if (changed) {
+      graph.topics.load(null);
       tfSearch.clear();
       arcs.getItems().clear();
       links.getItems().clear();
@@ -1002,13 +1024,16 @@ public class StoryTimelineView extends BorderPane {
   }
 
   private void focusArc(Arc arc) {
+    if (arc == null) return;
+    if (!graph.topics.includes(arc.name)) topic.setValue(StoryTopics.OVERVIEW);
     String cluster = clusterFilter.getValue();
     if (cluster != null && !cluster.equals("All") && !cluster.equals(arc.cluster)) clusterFilter.setValue("All");
     if (arc.cluster != null) graph.revealCluster(arc.cluster);
     arcs.getSelectionModel().select(arc);
     arcs.scrollTo(arc);
-    centerGraphAt(arc.x + StoryGraphPane.nodeWidthForArc(arc) / 2,
-        arc.y + StoryGraphPane.nodeHeightForArc(arc) / 2);
+    if (!focusMode.isSelected() && zoomLevel < .8) setGraphZoom(1);
+    centerGraphAt(graph.displayX(arc) + StoryGraphPane.nodeWidthForArc(arc) / 2,
+        graph.displayY(arc) + StoryGraphPane.nodeHeightForArc(arc) / 2);
   }
 
   private void centerGraphAt(double x, double y) {
@@ -1087,6 +1112,7 @@ public class StoryTimelineView extends BorderPane {
     }
     try {
       String text = java.nio.file.Files.readString(f.toPath());
+      graph.topics.load(projectRoot);
       fromText(text);
       saveBlocked = false;
       lastTimelineModified = f.lastModified();
@@ -1159,6 +1185,10 @@ public class StoryTimelineView extends BorderPane {
   }
 
   private void refreshGraph() {
+    var choices = graph.topics.index(links.getItems());
+    if (!topic.getItems().equals(choices)) topic.getItems().setAll(choices);
+    topic.setVisible(!choices.isEmpty());
+    topic.setValue(choices.isEmpty() ? null : graph.topics.filter());
     graph.setModel(arcs.getItems(), links.getItems());
     if (arcs.getSelectionModel().isEmpty() && links.getSelectionModel().isEmpty() && !arcs.getItems().isEmpty())
       focusOnLoad = true;
@@ -1187,7 +1217,8 @@ public class StoryTimelineView extends BorderPane {
     if (clusterFilter == null) return;
     java.util.Set<String> names = graph.getClusterNames();
     String sel = clusterFilter.getValue();
-    clusterFilter.getItems().setAll(new java.util.ArrayList<>());
+    if (clusterFilter.getItems().size() == names.size() + 1 && clusterFilter.getItems().containsAll(names)) return;
+    clusterFilter.getItems().clear();
     clusterFilter.getItems().add("All");
     for (String n : names) clusterFilter.getItems().add(n);
     if (sel != null && clusterFilter.getItems().contains(sel)) {
@@ -1494,18 +1525,19 @@ public class StoryTimelineView extends BorderPane {
       javafx.application.Platform.runLater(this::zoomToFit);
       return;
     }
-    if (arcs.getItems().isEmpty()) return;
+    var visible = graph.visibleArcs();
+    if (visible.isEmpty()) return;
     double minX = Double.POSITIVE_INFINITY, minY = Double.POSITIVE_INFINITY, maxX = Double.NEGATIVE_INFINITY, maxY = Double.NEGATIVE_INFINITY;
-    for (Arc a : arcs.getItems()) {
+    for (Arc a : visible) {
       if (a == null) continue;
       double width = StoryGraphPane.nodeWidthForArc(a);
       double height = StoryGraphPane.nodeHeightForArc(a);
-      minX = Math.min(minX, a.x);
-      minY = Math.min(minY, a.y);
-      maxX = Math.max(maxX, a.x + width);
-      maxY = Math.max(maxY, a.y + height);
+      minX = Math.min(minX, graph.displayX(a));
+      minY = Math.min(minY, graph.displayY(a));
+      maxX = Math.max(maxX, graph.displayX(a) + width);
+      maxY = Math.max(maxY, graph.displayY(a) + height);
     }
-    double pad = 120;
+    double pad = graph.topics.filtered() ? 32 : 96;
     double widthNeeded = (maxX - minX) + pad;
     double heightNeeded = (maxY - minY) + pad;
     double vw = graphScroll.getViewportBounds().getWidth();
@@ -1517,9 +1549,16 @@ public class StoryTimelineView extends BorderPane {
   }
 
   private void setGraphZoom(double zoom) {
+    var viewport = graphScroll.getViewportBounds();
+    var bounds = graphScroll.getContent().getLayoutBounds();
+    var center = graph.parentToLocal(bounds.getMinX() + viewport.getWidth() / 2
+        + graphScroll.getHvalue() * Math.max(0, bounds.getWidth() - viewport.getWidth()),
+        bounds.getMinY() + viewport.getHeight() / 2
+        + graphScroll.getVvalue() * Math.max(0, bounds.getHeight() - viewport.getHeight()));
     zoomLevel = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
     scale.setText(Math.round(100 * zoomLevel) + "%");
     graph.setScaleX(zoomLevel);
     graph.setScaleY(zoomLevel);
+    centerGraphAt(center.getX(), center.getY());
   }
 }

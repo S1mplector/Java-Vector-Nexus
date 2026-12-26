@@ -2,10 +2,6 @@ name: Game Native Builds
 
 on:
   workflow_call:
-    secrets:
-      JVN_RECEIPT_BASE64:
-        description: Base64-encoded ZIP exported by the JVN license receipt dialog or CLI.
-        required: true
     inputs:
       game_repository:
         description: Repository containing the JVN game project. Leave empty to build the caller repository.
@@ -198,12 +194,6 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y fakeroot rpm libarchive-tools
 
-      - name: Restore exported receipt for this runner
-        working-directory: engine
-        env:
-          JVN_RECEIPT_BASE64: ${{ secrets.JVN_RECEIPT_BASE64 }}
-        run: python scripts/restore-ci-receipt.py
-
       - name: Prepare engine wrapper
         shell: bash
         working-directory: engine
@@ -244,11 +234,11 @@ jobs:
         working-directory: engine
         run: |
           set -eu
-          args=("-Djvn.legalDir=$JVN_LEGAL_DIR" -PjvnGameProject="$GAME_PROJECT_ROOT" -PjvnReleaseProfile="$INPUT_RELEASE_PROFILE" --no-daemon)
+          args=(-PjvnGameProject="$GAME_PROJECT_ROOT" -PjvnReleaseProfile="$INPUT_RELEASE_PROFILE" --no-daemon)
           if [ -n "$INPUT_GAME_VERSION" ]; then
             args+=(-PjvnGameVersion="$INPUT_GAME_VERSION")
           fi
-          ./gradlew :licensing:requireAcceptance validateJvnGameProject validateJvnGameDependencies "${args[@]}"
+          ./gradlew validateJvnGameProject validateJvnGameDependencies "${args[@]}"
 
       - name: Build portable ZIP
         if: env.INPUT_BUILD_PORTABLE == 'true'
@@ -260,7 +250,7 @@ jobs:
           if [ "$INPUT_RUN_RELEASE_PROFILE_HOOKS" = "true" ]; then
             task="releaseJvnGamePortableCurrent"
           fi
-          args=("-Djvn.legalDir=$JVN_LEGAL_DIR" -PjvnGameProject="$GAME_PROJECT_ROOT" -PjvnReleaseProfile="$INPUT_RELEASE_PROFILE" --no-daemon)
+          args=(-PjvnGameProject="$GAME_PROJECT_ROOT" -PjvnReleaseProfile="$INPUT_RELEASE_PROFILE" --no-daemon)
           if [ -n "$INPUT_GAME_VERSION" ]; then
             args+=(-PjvnGameVersion="$INPUT_GAME_VERSION")
           fi
@@ -276,7 +266,7 @@ jobs:
           if [ "$INPUT_RUN_RELEASE_PROFILE_HOOKS" = "true" ]; then
             task="releaseJvnGameBundledRuntimeCurrent"
           fi
-          args=("-Djvn.legalDir=$JVN_LEGAL_DIR" -PjvnGameProject="$GAME_PROJECT_ROOT" -PjvnReleaseProfile="$INPUT_RELEASE_PROFILE" --no-daemon)
+          args=(-PjvnGameProject="$GAME_PROJECT_ROOT" -PjvnReleaseProfile="$INPUT_RELEASE_PROFILE" --no-daemon)
           if [ -n "$INPUT_GAME_VERSION" ]; then
             args+=(-PjvnGameVersion="$INPUT_GAME_VERSION")
           fi
@@ -292,7 +282,7 @@ jobs:
           if [ "$INPUT_RUN_RELEASE_PROFILE_HOOKS" = "true" ]; then
             task="releaseJvnGameNativeCurrent"
           fi
-          args=("-Djvn.legalDir=$JVN_LEGAL_DIR" -PjvnGameProject="$GAME_PROJECT_ROOT" -PjvnReleaseProfile="$INPUT_RELEASE_PROFILE" -PjvnSmokeLaunch=true -PjvnNativePackageType=app-image --no-daemon)
+          args=(-PjvnGameProject="$GAME_PROJECT_ROOT" -PjvnReleaseProfile="$INPUT_RELEASE_PROFILE" -PjvnSmokeLaunch=true -PjvnNativePackageType=app-image --no-daemon)
           if [ -n "$INPUT_GAME_VERSION" ]; then
             args+=(-PjvnGameVersion="$INPUT_GAME_VERSION")
           fi
@@ -309,7 +299,7 @@ jobs:
             task="releaseJvnGameNativeCurrent"
           fi
           for package_type in ${{ matrix.installer_types }}; do
-            args=("-Djvn.legalDir=$JVN_LEGAL_DIR" -PjvnGameProject="$GAME_PROJECT_ROOT" -PjvnReleaseProfile="$INPUT_RELEASE_PROFILE" -PjvnSmokeLaunch=true -PjvnNativePackageType="$package_type" --no-daemon)
+            args=(-PjvnGameProject="$GAME_PROJECT_ROOT" -PjvnReleaseProfile="$INPUT_RELEASE_PROFILE" -PjvnSmokeLaunch=true -PjvnNativePackageType="$package_type" --no-daemon)
             if [ -n "$INPUT_GAME_VERSION" ]; then
               args+=(-PjvnGameVersion="$INPUT_GAME_VERSION")
             fi

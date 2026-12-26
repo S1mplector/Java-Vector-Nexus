@@ -342,7 +342,7 @@ source of truth for docs changes.
 - [Build System](project-setup/release/build-system.md)
 - [Deployment & Packaging](project-setup/release/deployment.md)
 - [Game Licensing and JVN Attribution](project-setup/release/licensing.md)
-- [License Acceptance and Receipts](project-setup/release/license-acceptance.md) — consent UI, local evidence, verification, and limitations
+- [License Acceptance and Receipts](project-setup/release/license-acceptance.md) — optional local records and verification
 
 ## Architecture And Quality
 

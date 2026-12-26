@@ -41,12 +41,9 @@ final class GuidedTutorial {
       String path = "assets/tutorial/" + file;
       copy(root, path, path);
     }
-    copyResource(root, "/" + MenuTheme.TUTORIAL_TITLE_ART, MenuTheme.TUTORIAL_TITLE_ART);
     copyResource(root, "/" + MenuTheme.TUTORIAL_TITLE_MUSIC, MenuTheme.TUTORIAL_TITLE_MUSIC);
     for (String id : List.of("new_game", "continue", "settings", "quit")) {
-      String wash = MenuTheme.tutorialWashIcon(id);
-      copyResource(root, "/" + wash, wash);
-      String path = MenuTheme.tutorialDockIcon(id);
+      String path = MenuTheme.tutorialAeroIcon(id);
       copyResource(root, "/" + path, path);
     }
     copyCourse(root, "config/ui/tutorial-topics.properties");
@@ -88,13 +85,11 @@ final class GuidedTutorial {
     }
     var labels = new Labels();
     labels.add("assets/icon.png", AssetKind.PROJECT_ICON, "icon");
-    labels.add(MenuTheme.TUTORIAL_TITLE_ART, AssetKind.BACKGROUND, "title_art");
     labels.add(MenuTheme.TUTORIAL_TITLE_MUSIC, AssetKind.MUSIC, "title_music");
     labels.add("assets/tutorial/welcome.wav", AssetKind.SOUND_EFFECT, "welcome");
     labels.add("assets/tutorial/CaveatBrush-Regular.ttf", AssetKind.FONT, "caveat_brush");
     for (String id : List.of("new_game", "continue", "settings", "quit")) {
-      labels.add(MenuTheme.tutorialWashIcon(id), AssetKind.UI, id + "_wash");
-      labels.add(MenuTheme.tutorialDockIcon(id), AssetKind.UI, id + "_icon");
+      labels.add(MenuTheme.tutorialAeroIcon(id), AssetKind.UI, id + "_icon");
     }
     String labs = "assets/tutorial/labs/";
     for (String layer : List.of("floor", "walls", "checkpoint"))
@@ -167,14 +162,14 @@ final class GuidedTutorial {
     properties.setProperty("subtitleText", "");
     properties.setProperty("item.new_game.label", "Start tutorial");
     properties.setProperty("item.continue.label", "Load game");
-    properties.setProperty("backgroundAsset", MenuTheme.TUTORIAL_TITLE_ART);
+    properties.remove("backgroundAsset");
     properties.setProperty("hintsText", "");
     try (var writer = Files.newBufferedWriter(screen, StandardCharsets.UTF_8)) {
       properties.store(writer, "Tutorial");
-      writer.write("\n# Custom icons: keep the PNG in assets/ and point item.<id>.icon to it.\n"
+      writer.write("\n# Custom icons: keep the SVG or PNG in assets/ and point item.<id>.icon to it.\n"
           + "# A square canvas leaves room for the icon above the label. The menu action is set separately.\n");
       for (String id : items) {
-        String icon = MenuTheme.tutorialDockIcon(id);
+        String icon = MenuTheme.tutorialAeroIcon(id);
         if (icon != null) writer.write("item." + id + ".icon=" + icon + "\n");
       }
     }

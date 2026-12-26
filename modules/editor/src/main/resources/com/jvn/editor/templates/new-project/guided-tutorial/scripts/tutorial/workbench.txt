@@ -23,7 +23,7 @@ git diff --cached --stat
 
 # region menu_actions
 item.new_game.label=Start tutorial
-item.new_game.icon=assets/tutorial/icons/new_entry.png
+item.new_game.icon=assets/tutorial/icons/new_entry.svg
 # endregion
 
 # region plugin_identity
@@ -72,8 +72,9 @@ Relights  Stage-lighting recomposites
 # endregion
 
 # region release_receipt
-secrets:
-  JVN_RECEIPT_BASE64: ${{ secrets.JVN_RECEIPT_BASE64 }}
+with:
+  game_project_path: games/MyStory
+  build_portable: true
 # endregion
 
 # region check_payload

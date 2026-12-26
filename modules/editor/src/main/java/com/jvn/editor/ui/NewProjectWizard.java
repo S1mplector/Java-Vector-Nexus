@@ -143,6 +143,7 @@ public class NewProjectWizard extends Stage {
   private CheckBox chkTitleScreen;
   private CheckBox chkSaveSystem;
   private CheckBox chkSettingsMenu;
+  private CheckBox chkSettingsCredit;
   private CheckBox chkHistoryBacklog;
   private CheckBox chkBlankMenus;
   private CheckBox chkGitInit;
@@ -630,6 +631,7 @@ public class NewProjectWizard extends Stage {
     chkBundledDemoAssets = createCheckBox("Lavender artwork and demo music", false);
     chkTitleScreen = createCheckBox("Main Menu Profile Pack", true);
     chkSaveSystem = createCheckBox("Load/Save Menu Profiles", true);
+    chkSettingsCredit = createCheckBox("Show JVN credit in Settings", true);
     chkSettingsMenu = createCheckBox("Settings Menu Profile", true);
     chkHistoryBacklog = createCheckBox("History/Backlog Defaults", true);
     chkBlankMenus = createCheckBox("Start from Zero (Custom Menus)", false);
@@ -689,11 +691,13 @@ public class NewProjectWizard extends Stage {
     options.add(chkSettingsMenu, 0, 2);
     options.add(chkHistoryBacklog, 1, 2);
     options.add(chkBlankMenus, 0, 3);
+    options.add(chkSettingsCredit, 1, 3);
 
     tip(chkTutorialPack, "Meet Ginger, then explore the topic tree to play any of the " + TutorialCatalog.LESSONS.size() + " lessons.");
     tip(chkBundledDemoAssets, "Copy Lavender’s sprites, backgrounds and music into the project assets folder.");
     tip(chkTitleScreen, "Create menu screens, layouts, styles and their registry.");
     tip(chkSaveSystem, "Create the default load and save menus.");
+    tip(chkSettingsCredit, "Show the optional Made with JVN credit. Change feature.settingsCredit in jvn.project later.");
     tip(chkSettingsMenu, "Create the default settings menu.");
     tip(chkHistoryBacklog, "Enable backlog defaults in vn.settings.");
     tip(chkBlankMenus, "Create an empty menu registry for a custom interface.");
@@ -1841,6 +1845,7 @@ public class NewProjectWizard extends Stage {
     manifest.setProperty("feature.titleScreen", Boolean.toString(chkTitleScreen.isSelected() && includeMenuPack));
     manifest.setProperty("feature.menuProfiles", Boolean.toString(includeMenuPack));
     manifest.setProperty("feature.saveSystem", Boolean.toString(includeSave));
+    manifest.setProperty("feature.settingsCredit", Boolean.toString(chkSettingsCredit.isSelected()));
     manifest.setProperty("feature.settingsMenu", Boolean.toString(includeSettings));
     manifest.setProperty("feature.historyBacklog", Boolean.toString(chkHistoryBacklog.isSelected()));
     manifest.setProperty("vcs.git.enabled", Boolean.toString(gitEnabled));

@@ -445,3 +445,12 @@ tasks.register<JavaExec>("probeGraphics") {
   mainClass.set("com.jvn.editor.GraphicsProbe")
   configureJavaFxRuntime()
 }
+
+tasks.register<JavaExec>("benchmarkGraphics") {
+  group = "verification"
+  description = "Measures JVN scene rendering under the selected preview pipeline."
+  dependsOn(tasks.named("classes"))
+  classpath = sourceSets["main"].runtimeClasspath
+  mainClass.set("com.jvn.editor.RenderBenchmark")
+  configureJavaFxRuntime()
+}

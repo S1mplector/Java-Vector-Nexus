@@ -10,7 +10,7 @@
 [set tutorial_excerpt custom_mark]
 [set ui.dialogueFacet tutorial_workshop]
 workshop: {b}Proof a custom Settings mark{/b}
-workshop: The Settings credit may use a custom SVG. Keep JVN readable in order, and keep the visible lettering at 75% effective opacity or higher. Transparent space around the lettering is fine.
+workshop: The Settings credit is optional. For this exercise, set feature.settingsCredit=true in jvn.project and try a custom SVG. Set it to false to hide the credit.
 > Start the exercise -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_demo

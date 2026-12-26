@@ -8,6 +8,6 @@ tasks.named<ProcessResources>("processResources") {
   inputs.property("engineVersion", engineVersion)
   doLast {
     destinationDir.resolve("com/jvn/branding/engine.properties").writeText(
-        "version=$engineVersion\nsettings.attribution=required\npolicy=jvn-settings-credit-v1\n")
+        "version=$engineVersion\npolicy=jvn-package-v2\n")
   }
 }

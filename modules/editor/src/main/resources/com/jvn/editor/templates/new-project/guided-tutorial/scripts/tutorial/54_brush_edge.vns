@@ -18,7 +18,7 @@ narrator: Read the two draw calls in the dock painter. The pigment goes down bef
 [set tutorial_source scripts/tutorial/examples/GlassDockBar.java]
 [set tutorial_excerpt brush]
 [set ui.dialogueFacet tutorial_code]
-narrator: The dock keeps two pictures for each button. One holds the pencil lines. The other holds pigment shaped to fit inside them. Look at the order in the Java painter.
+narrator: The original pencil dock used two pictures for each button. One holds the pencil lines. The other holds pigment shaped to fit inside them. Look at the order in the Java painter.
 > Try it -> practice
 > Check my understanding -> check
 > Back to topics -> return_hub
@@ -45,7 +45,7 @@ narrator: Which change would make the paint spill outside the icon?
 > Replacing the shaped wash with a solid square -> correct
 > Back to topics -> return_hub
 @label retry
-narrator: The dock keeps two pictures for each button.
+narrator: The original pencil dock used two pictures for each button.
 [jump check]
 @label correct
 narrator: Replacing the shaped wash with a solid square.

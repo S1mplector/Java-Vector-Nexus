@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.jvn.performance.PerformanceChart.Metric;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
@@ -18,6 +19,7 @@ import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JSpinner;
 import javax.swing.JTextField;
+import javax.swing.JToggleButton;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
@@ -80,6 +82,39 @@ class JvnHubGraphiteControlStyleTest {
         .noneMatch(Component::isEnabled));
     assertFalse(field.isEnabled());
     assertTrue(brightPixelRatio(spinner) < 0.12, "disabled spinner must remain graphite");
+  }
+
+  @Test
+  void performanceControlsKeepGraphiteChromeAndShowActiveFilters() throws Exception {
+    AtomicReference<JToggleButton[]> result = new AtomicReference<>();
+    SwingUtilities.invokeAndWait(() -> {
+      var controls = new HubChart().buildControls();
+      var buttons = Arrays.stream(controls.getComponents())
+          .filter(JToggleButton.class::isInstance)
+          .map(JToggleButton.class::cast)
+          .toArray(JToggleButton[]::new);
+      result.set(buttons);
+      assertEquals(6, buttons.length);
+      assertEquals(Metric.CPU.color, buttons[0].getForeground());
+      assertEquals(Metric.HEAP.color, buttons[1].getForeground());
+      assertEquals(Metric.TASK.color, buttons[2].getForeground());
+      assertTrue(buttons[4].isSelected());
+      Color selectedRange = buttons[4].getForeground();
+      buttons[1].doClick(0);
+      assertFalse(buttons[0].isSelected());
+      assertTrue(buttons[1].isSelected());
+      assertFalse(buttons[2].isSelected());
+      assertEquals(buttons[3].getForeground(), buttons[0].getForeground());
+      buttons[1].doClick(0);
+      assertEquals(Metric.CPU.color, buttons[0].getForeground());
+      assertEquals(Metric.TASK.color, buttons[2].getForeground());
+      buttons[5].doClick(0);
+      assertFalse(buttons[4].isSelected());
+      assertEquals(selectedRange, buttons[5].getForeground());
+    });
+    for (var button : Objects.requireNonNull(result.get())) {
+      assertTrue(brightPixelRatio(button) < 0.12, button.getText() + " must remain graphite");
+    }
   }
 
   private static double brightPixelRatio(Component component) throws Exception {

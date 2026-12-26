@@ -22,6 +22,7 @@ public class ApplicationConfig {
 
   /** Window / application title. */
   private final String title;
+  private final boolean settingsCredit;
 
   /** Viewport width in pixels. */
   private final int width;
@@ -40,6 +41,7 @@ public class ApplicationConfig {
 
   private ApplicationConfig(Builder b) {
     this.title = b.title;
+    this.settingsCredit = b.settingsCredit;
     this.width = b.width;
     this.height = b.height;
     this.fixedUpdateMs = b.fixedUpdateMs;
@@ -49,6 +51,9 @@ public class ApplicationConfig {
 
   /** @return the application title */
   public String title() { return title; }
+
+  /** Whether to show the optional JVN credit in Settings. */
+  public boolean settingsCredit() { return settingsCredit; }
 
   /** @return the viewport width in pixels */
   public int width() { return width; }
@@ -82,6 +87,7 @@ public class ApplicationConfig {
    */
   public static final class Builder {
     private String title = "JVN";
+    private boolean settingsCredit = true;
     private int width = 960;
     private int height = 540;
     private long fixedUpdateMs = 0;
@@ -90,6 +96,8 @@ public class ApplicationConfig {
 
     /** Set the application title. */
     public Builder title(String title) { this.title = title; return this; }
+
+    public Builder settingsCredit(boolean visible) { this.settingsCredit = visible; return this; }
 
     /** Set the viewport width in pixels. */
     public Builder width(int width) { this.width = width; return this; }

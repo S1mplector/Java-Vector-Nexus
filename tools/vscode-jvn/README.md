@@ -92,3 +92,9 @@ It does not yet provide:
 - Runtime preview
 
 Those are good candidates for a future language server once JVN exposes a stable analyzer API for external tools.
+
+## License
+
+JVN Language Tools is licensed under the [Mozilla Public License 2.0](LICENSE.md).
+See [NOTICE.txt](NOTICE.txt) for copyright and earlier MIT notices.
+[Extension source](https://github.com/S1mplector/Java-Vector-Nexus/tree/stable/tools/vscode-jvn).

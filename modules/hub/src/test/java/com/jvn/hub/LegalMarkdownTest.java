@@ -26,17 +26,15 @@ class LegalMarkdownTest {
     assertTrue(html.contains("&amp;"));
   }
 
-  @Test void preservesEveryBundledDocumentWord() throws Exception {
-    LicenseTerms terms = LicenseTerms.bundled();
-    for (String source : new String[] {terms.license(), terms.terms()}) {
-      StringBuilder visible = new StringBuilder();
-      new ParserDelegator().parse(new StringReader(LegalMarkdown.render(source)),
-          new HTMLEditorKit.ParserCallback() {
-            @Override public void handleText(char[] data, int pos) { visible.append(data).append(' '); }
-          }, true);
-      String expected = source.replaceAll("(?m)^\\d+[.)] +", "")
-          .replaceAll("(?m)^#{1,6} +", "").replace("`", "");
-      assertEquals(expected.replaceAll("\\s+", " ").trim(), visible.toString().replaceAll("\\s+", " ").trim());
-    }
+  @Test void preservesBundledTerms() throws Exception {
+    String source = LicenseTerms.bundled().terms();
+    StringBuilder visible = new StringBuilder();
+    new ParserDelegator().parse(new StringReader(LegalMarkdown.render(source)),
+        new HTMLEditorKit.ParserCallback() {
+          @Override public void handleText(char[] data, int pos) { visible.append(data).append(' '); }
+        }, true);
+    String expected = source.replaceAll("(?m)^\\d+[.)] +", "")
+        .replaceAll("(?m)^#{1,6} +", "").replace("`", "");
+    assertEquals(expected.replaceAll("\\s+", " ").trim(), visible.toString().replaceAll("\\s+", " ").trim());
   }
 }

@@ -112,6 +112,7 @@ import javax.swing.plaf.basic.BasicCheckBoxUI;
 import javax.swing.plaf.basic.BasicComboBoxUI;
 import javax.swing.plaf.basic.BasicComboPopup;
 import javax.swing.plaf.basic.BasicSpinnerUI;
+import javax.swing.plaf.basic.BasicToggleButtonUI;
 
 /**
  * Standalone engine hub. a tiny Swing app that lets the user launch the editor,
@@ -147,16 +148,16 @@ public final class JvnHub {
   static final Color BORDER_NEUTRAL        = Color.decode("#5b5b5b");
   static final Color SELECTION_BG          = Color.decode("#494949");
   static final Color FOCUS_RING            = Color.decode("#b1b1b1");
-  private static final Color TEXT_PRIMARY   = Color.decode("#f0f0f0");
+  static final Color TEXT_PRIMARY   = Color.decode("#f0f0f0");
   private static final Color TEXT_MUTED     = Color.decode("#9a9a9a");
-  private static final Color TEXT_SOFT      = Color.decode("#c5c5c5");
+  static final Color TEXT_SOFT      = Color.decode("#c5c5c5");
   /** High-contrast neutral for emphasis (version tag, dates, running-task state). */
   private static final Color ACCENT_NEUTRAL = Color.decode("#c2c2c2");
   private static final Color ACCENT_GREEN   = Color.decode("#7ed39a");
   private static final Color ACCENT_DEV     = Color.decode("#8cc5ff");
-  private static final Color ACCENT_RENDER  = Color.decode("#c58cff");
+  static final Color ACCENT_RENDER  = Color.decode("#c58cff");
   private static final Color ACCENT_TOOLS   = Color.decode("#68c7d8");
-  private static final Color ACCENT_SAFE    = Color.decode("#ffd166");
+  static final Color ACCENT_SAFE    = Color.decode("#ffd166");
   private static final Color ACCENT_ERROR   = Color.decode("#f38ba8");
   private static final Color ACCENT_MAINTENANCE = Color.decode("#ff9933");
   private static final Color LOG_TEXT       = Color.decode("#cfcfcf");
@@ -182,12 +183,12 @@ public final class JvnHub {
   private static final HubDisplayProfile DISPLAY_PROFILE = HubDisplayProfile.detect();
   private static double activeUiScale = initialUiScale();
 
-  private static int ui(int value) {
+  static int ui(int value) {
     if (value == 0) return 0;
     return Math.max(1, (int) Math.round(value * activeUiScale));
   }
 
-  private static float uiFont(float value) {
+  static float uiFont(float value) {
     return (float) (value * activeUiScale);
   }
 
@@ -195,11 +196,11 @@ public final class JvnHub {
     return (float) Math.max(1.0, value * activeUiScale);
   }
 
-  private static Dimension uiDimension(int width, int height) {
+  static Dimension uiDimension(int width, int height) {
     return new Dimension(ui(width), ui(height));
   }
 
-  private static EmptyBorder uiPadding(int top, int left, int bottom, int right) {
+  static EmptyBorder uiPadding(int top, int left, int bottom, int right) {
     return new EmptyBorder(ui(top), ui(left), ui(bottom), ui(right));
   }
 
@@ -313,7 +314,6 @@ public final class JvnHub {
     applyHubDefaults();
     SwingUtilities.invokeLater(() -> {
       HubApplicationIcon.installTaskbarIcon();
-      if (!LicenseAcceptanceDialog.requireAcceptance()) return;
       HubLifecycleSplash splash = HubLifecycleSplash.startup();
       splash.showCentered();
       javax.swing.Timer launchDelay = new javax.swing.Timer(120, event -> {
@@ -1166,9 +1166,82 @@ public final class JvnHub {
     return safe;
   }
 
+  private final RenderSession renderSession = new RenderSession();
+  private JDialog dashboardWindow;
+  private RenderDashboard dashboard;
+
+  private void showRenderDashboard() {
+    if (dashboardWindow != null && dashboardWindow.isDisplayable()) {
+      dashboardWindow.toFront();
+      return;
+    }
+    dashboardWindow = new JDialog(frame, "Render Pipeline", false);
+    dashboardWindow.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+    dashboard = new RenderDashboard(renderSession, renderPipelineMode, renderPipelineOptions, new RenderDashboard.Actions() {
+      @Override public boolean busy() {
+        return renderSession.running || runningProcess.get() != null || !runEditorButton.isEnabled();
+      }
+      @Override public boolean save(RenderPipelineSettings.Mode mode, RenderPipelineSettings.Options options) {
+        if (mode == renderPipelineMode && options.equals(renderPipelineOptions)) return true;
+        try {
+          RenderPipelineSettings.save(renderPipelinePreferencesFile, mode);
+          try {
+            RenderPipelineSettings.saveOptions(renderPipelineTuningFile, options);
+          } catch (IOException failure) {
+            RenderPipelineSettings.save(renderPipelinePreferencesFile, renderPipelineMode);
+            throw failure;
+          }
+          renderPipelineMode = mode;
+          renderPipelineOptions = options;
+          refreshModeMenus();
+          return true;
+        } catch (IOException failure) {
+          javax.swing.JOptionPane.showMessageDialog(dashboardWindow, failure.getMessage(), "Cannot save render settings",
+              javax.swing.JOptionPane.ERROR_MESSAGE);
+          return false;
+        }
+      }
+      @Override public void run(String action) {
+        switch (action) {
+          case "probe", "benchmark" -> runGraphicsTool(action);
+          case "editor" -> clickIfAvailable(runEditorButton);
+          case "profile" -> guardedRun("Profile Editor", JvnHub.this::runProfiledEditor);
+          case "stack" -> showRenderPipelineReport();
+          case "graph" -> showRenderGraphViewer();
+          case "copy" -> copyRenderPipelineSummary();
+          case "stop" -> cancelRunning();
+          default -> throw new IllegalArgumentException(action);
+        }
+      }
+    });
+    dashboard.setPreferredSize(uiDimension(790, 630));
+    var scroll = new javax.swing.JScrollPane(dashboard);
+    scroll.setBorder(null);
+    scroll.getVerticalScrollBar().setUnitIncrement(ui(22));
+    dashboardWindow.setContentPane(scroll);
+    dashboardWindow.pack();
+    var screen = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+    dashboardWindow.setSize(Math.min(screen.width, dashboardWindow.getWidth()), Math.min(screen.height, dashboardWindow.getHeight()));
+    dashboardWindow.setLocationRelativeTo(frame);
+    dashboardWindow.setVisible(true);
+  }
+
+  private void runGraphicsTool(String action) {
+    String label = "probe".equals(action) ? "Check Actual Renderer" : "Render Benchmark";
+    if (isRunningFromSource() || !Files.isRegularFile(projectRoot.resolve(".jvn-desktop/editor.args"))) {
+      runGradle(":editor:" + action + "Graphics", label);
+    } else {
+      var command = installedAppCommand(action, label);
+      if (!command.isEmpty() && acquire(label, true)) startProcess(command, label);
+    }
+  }
+
   private JMenu buildRenderPipelineMenu() {
     boolean busy = runningProcess.get() != null;
     JMenu render = hubMenu("Render Pipeline", ACCENT_RENDER, KeyEvent.VK_R);
+    render.add(hubMenuItem("Render Pipeline Dashboard…", "Choose a preset, monitor rendering and compare benchmarks.",
+        CommandIcon.Kind.DIAGNOSTICS, ACCENT_RENDER, this::showRenderDashboard));
+    render.addSeparator();
     render.add(menuStatusCard(
         "Next launch · " + renderPipelineMode.displayName(),
         renderPipelineMode.backendOrder(System.getProperty("os.name", "")),
@@ -1340,7 +1413,7 @@ public final class JvnHub {
     glxRecovery.addActionListener(e -> setRenderPipelineOptions(
         renderPipelineOptions.withLinuxGlxRecovery(glxRecovery.isSelected()),
         "Linux GLX recovery"));
-    render.add(glxRecovery);
+    if (glxRecovery.isEnabled()) render.add(glxRecovery);
 
     render.addSeparator();
     JMenuItem launch = hubMenuItem(
@@ -1352,7 +1425,7 @@ public final class JvnHub {
     launch.setEnabled(!busy);
     render.add(launch);
     JMenuItem probe = hubMenuItem("Check Actual Renderer", "Start JavaFX briefly and report the initialized backend in the console.",
-        CommandIcon.Kind.DIAGNOSTICS, ACCENT_RENDER, () -> runGradle(":editor:probeGraphics", "Check Actual Renderer"));
+        CommandIcon.Kind.DIAGNOSTICS, ACCENT_RENDER, () -> runGraphicsTool("probe"));
     probe.setEnabled(!busy);
     render.add(probe);
     render.add(hubMenuItem(
@@ -3282,7 +3355,8 @@ public final class JvnHub {
     RenderPipelineSettings.Mode mode = renderPipelineMode;
     RenderPipelineSettings.Options tuning = renderPipelineOptions;
     return String.join("\n",
-        "JVN Render Pipeline",
+        "JVN Render Pipeline", renderSession.report(),
+        "Next launch",
         "Profile: " + mode.displayName() + " (" + mode.id() + ")",
         "Backend order: " + mode.backendOrder(System.getProperty("os.name", "")),
         "Preview budget: " + RenderPipelineSettings.previewBudgetSummary(tuning),
@@ -3514,6 +3588,7 @@ public final class JvnHub {
   }
 
   private void refreshModeMenus() {
+    if (dashboard != null && dashboard.isDisplayable()) dashboard.sync(renderPipelineMode, renderPipelineOptions);
     if (!frameConfigured) return;
     frame.setJMenuBar(buildMenuBar());
     frame.revalidate();
@@ -4433,6 +4508,8 @@ public final class JvnHub {
     command.add("-Djvn.desktop.root=" + projectRoot.toAbsolutePath().normalize());
     command.add("@.jvn-desktop/" + (app.equals("runtime") ? "runtime" : "editor") + ".args");
     command.add(switch (app) {
+      case "probe" -> "com.jvn.editor.GraphicsProbe";
+      case "benchmark" -> "com.jvn.editor.RenderBenchmark";
       case "launcher" -> "com.jvn.editor.JvnLauncherApp";
       case "runtime" -> "com.jvn.runtime.JvnApp";
       default -> "com.jvn.editor.EditorLauncher";
@@ -5191,6 +5268,8 @@ public final class JvnHub {
       Map<String, String> launchEnvironment) {
     RenderPipelineSettings.Mode launchPipelineMode = renderPipelineMode;
     RenderPipelineSettings.Options launchPipelineOptions = renderPipelineOptions;
+    boolean graphics = RenderPipelineSettings.isManagedLaunchCommand(command);
+    if (graphics) renderSession.begin(label, launchPipelineMode, launchPipelineOptions);
     Map<String, String> extraEnvironment = launchEnvironment == null
         ? Map.of()
         : Map.copyOf(launchEnvironment);
@@ -5242,6 +5321,11 @@ public final class JvnHub {
               new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
             String line;
             while ((line = reader.readLine()) != null) {
+              if (managedGraphicsLaunch && (line.startsWith("[jvn-frames] ") || line.startsWith("[jvn-workload] ")
+                  || line.startsWith("[jvn-result] ") || line.startsWith("[jvn-cost] "))) {
+                publish(line);
+                continue;
+              }
               boolean renderGraphLine = managedGraphicsLaunch && renderGraphCapture.accept(line);
               if (!line.isBlank() && !renderGraphLine) {
                 if (fullOutput.length() < PROCESS_OUTPUT_PREFIX_LIMIT) fullOutput.append(line).append('\n');
@@ -5261,6 +5345,10 @@ public final class JvnHub {
       }
 
       @Override protected void process(List<String> chunks) {
+        if (graphics) {
+          chunks.forEach(renderSession::accept);
+          chunks = chunks.stream().filter(line -> !line.startsWith("[jvn-frames] ")).toList();
+        }
         if (showingProcessHistory) {
           for (String line : chunks) {
             String event = HubProcessHistory.milestone(line);
@@ -5286,6 +5374,13 @@ public final class JvnHub {
           exit = -1;
           lastOutput = "Task raised: " + e.getMessage();
         }
+        if (graphics) {
+          renderSession.finish(exit);
+          if (launchPipelineOptions.diagnosticsEnabled() && !"Check Actual Renderer".equals(label)
+              && launchPipelineOptions.equals(renderPipelineOptions) && !renderSession.backend.isBlank()) {
+            disableRenderDiagnostics();
+          }
+        }
         boolean engineUpdate = "Update Engine".equals(label);
         if (engineUpdate) {
           runningProcess.set(null);
@@ -5294,7 +5389,14 @@ public final class JvnHub {
           release(label, exit);
         }
         if (exit == 0) {
-          if ((!showingProcessHistory || "Check Actual Renderer".equals(label)) && !lastOutput.isBlank()) {
+          if (graphics && ("Check Actual Renderer".equals(label) || "Render Benchmark".equals(label)
+              || !renderSession.backend.isBlank())) {
+            String summary = renderSession.renderer();
+            if (!renderSession.result.isBlank()) summary += "   ·   " + renderSession.result;
+            if ("Render Benchmark".equals(label) && renderSession.result.isBlank()) summary += "   ·   Benchmark incomplete";
+            processHistory.append(summary);
+            setActivityDetail(summary);
+          } else if (!showingProcessHistory && !lastOutput.isBlank()) {
             setActivityDetail(lastOutput);
           }
         } else {
@@ -6869,7 +6971,7 @@ public final class JvnHub {
   // ===========================================================================
 
   /** Lightweight Swing panel for the hub's charcoal launcher-style surface. */
-  private static final class GradientPanel extends JPanel {
+  static final class GradientPanel extends JPanel {
     private final Color top;
     private final Color bottom;
 
@@ -7381,30 +7483,82 @@ public final class JvnHub {
     }
   }
 
-  /**
-   * Custom-painted button that stays free of L&F chrome and paints its own
-   * 1px border with optional accent color. Text + icon render via {@code super.paintComponent}.
-   */
+  private static void styleFlatButton(AbstractButton button) {
+    button.setHorizontalAlignment(SwingConstants.CENTER);
+    button.setHorizontalTextPosition(SwingConstants.RIGHT);
+    button.setFont(button.getFont().deriveFont(Font.PLAIN, uiFont(12f)));
+    button.setBorder(uiPadding(10, 18, 10, 18));
+    button.setContentAreaFilled(false);
+    button.setBorderPainted(false);
+    button.setFocusPainted(false);
+    button.setOpaque(false);
+    button.setRolloverEnabled(true);
+  }
+
+  private static void paintFlatButton(Graphics g, AbstractButton button, Color accent) {
+    Graphics2D g2 = (Graphics2D) g.create();
+    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+    int arc = ui(6);
+    int w = button.getWidth();
+    int h = button.getHeight();
+
+    Color fill;
+    if (!button.isEnabled()) {
+      fill = BG;
+    } else if (button.getModel().isPressed()) {
+      fill = PRESSED_BG;
+    } else if (button.getModel().isRollover()) {
+      fill = SELECTION_BG;
+    } else {
+      fill = BG_TOP;
+    }
+    Color upper = fill.equals(BG_TOP) ? PANEL_BG_TOP : lighten(fill, 0.035f);
+    g2.setPaint(chromePaint(h, upper, fill));
+    g2.fillRoundRect(0, 0, w, h, arc, arc);
+
+    Color borderColor = accent;
+    if (button.isFocusOwner() || (BORDER_NEUTRAL.equals(accent) && button.getModel().isRollover())) {
+      borderColor = FOCUS_RING;
+    }
+    if (!button.isEnabled()) borderColor = BORDER_NEUTRAL;
+    g2.setColor(borderColor);
+    g2.setStroke(new BasicStroke(uiStroke(1f)));
+    g2.drawRoundRect(0, 0, w - 1, h - 1, arc, arc);
+
+    g2.dispose();
+  }
+
+  static JToggleButton flatToggle(String text, boolean selected) {
+    return flatToggle(text, selected, ACCENT_DEV);
+  }
+
+  static JToggleButton flatToggle(String text, boolean selected, Color active) {
+    var toggle = new JToggleButton(text, selected);
+    // Keep the platform's selected-state fill from covering the Hub gradient.
+    toggle.setUI(new BasicToggleButtonUI() {
+      @Override public void paint(Graphics g, JComponent c) {
+        paintFlatButton(g, toggle, toggle.isSelected() ? active : BORDER_NEUTRAL);
+        super.paint(g, c);
+      }
+    });
+    styleFlatButton(toggle);
+    toggle.setForeground(selected ? active : TEXT_PRIMARY);
+    toggle.addItemListener(e -> toggle.setForeground(toggle.isSelected() ? active : TEXT_PRIMARY));
+    return toggle;
+  }
+
   static class FlatButton extends JButton {
     private final Color accent;
 
     FlatButton(String text, Icon icon, Color accentOrNull) {
       super(text);
-      this.accent = accentOrNull;
+      this.accent = accentOrNull != null ? accentOrNull : BORDER_NEUTRAL;
       if (icon != null) {
         setIcon(icon);
         setIconTextGap(ui(10));
       }
-      setHorizontalAlignment(SwingConstants.CENTER);
-      setHorizontalTextPosition(SwingConstants.RIGHT);
+      styleFlatButton(this);
       setForeground(accentOrNull != null ? accentOrNull : TEXT_PRIMARY);
-      setFont(getFont().deriveFont(Font.PLAIN, uiFont(12f)));
-      setBorder(uiPadding(10, 18, 10, 18));
-      setContentAreaFilled(false);
-      setBorderPainted(false);
-      setFocusPainted(false);
-      setOpaque(false);
-      setRolloverEnabled(true);
     }
 
     @Override public JToolTip createToolTip() {
@@ -7413,34 +7567,7 @@ public final class JvnHub {
 
     @Override
     protected void paintComponent(Graphics g) {
-      Graphics2D g2 = (Graphics2D) g.create();
-      g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-      int arc = ui(6);
-      int w = getWidth();
-      int h = getHeight();
-
-      Color fill;
-      if (!isEnabled()) {
-        fill = BG;
-      } else if (getModel().isPressed()) {
-        fill = PRESSED_BG;
-      } else if (getModel().isRollover()) {
-        fill = SELECTION_BG;
-      } else {
-        fill = BG_TOP;
-      }
-      Color upper = fill.equals(BG_TOP) ? PANEL_BG_TOP : lighten(fill, 0.035f);
-      g2.setPaint(chromePaint(h, upper, fill));
-      g2.fillRoundRect(0, 0, w, h, arc, arc);
-
-      Color borderColor = accent != null ? accent : BORDER_NEUTRAL;
-      if (isFocusOwner() || (accent == null && getModel().isRollover())) borderColor = FOCUS_RING;
-      if (!isEnabled()) borderColor = BORDER_NEUTRAL;
-      g2.setColor(borderColor);
-      g2.setStroke(new BasicStroke(uiStroke(1f)));
-      g2.drawRoundRect(0, 0, w - 1, h - 1, arc, arc);
-
-      g2.dispose();
+      paintFlatButton(g, this, accent);
       super.paintComponent(g);
     }
   }

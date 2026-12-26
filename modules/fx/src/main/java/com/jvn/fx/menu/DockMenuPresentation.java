@@ -29,7 +29,16 @@ final class DockMenuPresentation implements AutoCloseable {
   private final FxTextMetrics textMetrics = new FxTextMetrics();
   private TutorialDock tutorial;
   private Image titleImage;
-  private Image engineWordmark;
+  // Batik may wait for the macOS event loop during AWT initialization.
+  // Never read EngineBranding.Logo synchronously on that same thread.
+  private static final class Wordmark {
+    static final java.util.concurrent.CompletableFuture<Image> IMAGE =
+        java.util.concurrent.CompletableFuture.<Image>supplyAsync(() -> SwingFXUtils.toFXImage(EngineBranding.logo(), null))
+            .exceptionally(error -> {
+              org.slf4j.LoggerFactory.getLogger(DockMenuPresentation.class).warn("Cannot load dock wordmark", error);
+              return null;
+            });
+  }
   private String titleKey;
   private double[] focus = new double[0];
   private long previousTime;
@@ -76,6 +85,10 @@ final class DockMenuPresentation implements AutoCloseable {
 
   private boolean usesSimjotDock(MainMenuScene scene, MenuTheme theme) {
     if (!theme.isTutorialDock() || scene.getItemCount() == 0) return false;
+    return usesDefaultBounds(scene);
+  }
+
+  private boolean usesDefaultBounds(MainMenuScene scene) {
     if (hasLegacyTutorialRows(scene)) return true;
     for (int i = 0; i < scene.getItemCount(); i++)
       if (MenuRenderer.explicitItemRect(scene.getItem(i), 0, 100, 100) != null) return false;
@@ -111,9 +124,10 @@ final class DockMenuPresentation implements AutoCloseable {
     String title = scene.getDisplayTitle();
     if (title == null || title.isBlank()) title = theme.getTitleText();
     if (title == null || title.isBlank()) title = "JVN";
-    Font font = ProjectFontResolver.resolve(root, theme.getDockTitleFontFamily(), FontWeight.NORMAL,
+    boolean aero = theme.isTutorialDock() && theme.usesAeroGlass();
+    Font font = ProjectFontResolver.resolve(root, theme.getDockTitleFontFamily(), aero ? FontWeight.BOLD : FontWeight.NORMAL,
         Math.min(theme.getTitleFontSize() * fontScale, w * .085), "SansSerif");
-    String key = title + "|" + font + "|" + theme.getTitleColor();
+    String key = title + "|" + font + "|" + theme.getTitleColor() + "|" + aero;
     if (!key.equals(titleKey)) {
       Text measure = new Text(title); measure.setFont(font);
       int tw = Math.max(1, (int) Math.ceil(measure.getLayoutBounds().getWidth()) + 32);
@@ -121,7 +135,8 @@ final class DockMenuPresentation implements AutoCloseable {
       Canvas titleCanvas = new Canvas(tw, th);
       GraphicsContext titleGc = titleCanvas.getGraphicsContext2D();
       titleGc.setFont(font); titleGc.setFill(theme.getTitleColor());
-      titleGc.fillText(title, 16, font.getSize() * 1.15);
+      if (aero) TutorialAero.title(titleGc, font, title);
+      else titleGc.fillText(title, 16, font.getSize() * 1.15);
       SnapshotParameters snapshot = new SnapshotParameters(); snapshot.setFill(Color.TRANSPARENT);
       titleImage = titleCanvas.snapshot(snapshot, null); titleKey = key; effects.clear();
     }
@@ -130,7 +145,7 @@ final class DockMenuPresentation implements AutoCloseable {
         : titleImage;
     double titleWidth = Math.min(w * .9, titleImage.getWidth());
     double titleHeight = titleImage.getHeight() * titleWidth / titleImage.getWidth();
-    gc.drawImage(titleFrame, (w - titleWidth) / 2, h * .26, titleWidth, titleHeight);
+    gc.drawImage(titleFrame, (w - titleWidth) / 2, h * (aero ? .225 : .26), titleWidth, titleHeight);
     boolean showVersion = theme.showsEngineVersionOnDock();
     if (showVersion) drawEngineVersion(gc, theme, w, h, fontScale);
     String subtitle = scene.getDisplaySubtitle();
@@ -163,11 +178,15 @@ final class DockMenuPresentation implements AutoCloseable {
       double target = selected ? 1 : 0;
       focus[i] = theme.isMenuMotion() ? focus[i] + (target - focus[i]) * (1 - Math.exp(-dt * 16)) : target;
       Bounds b = itemBounds(scene, i, w, h, useProjectBounds);
-      double y = b.y() - (theme.isMenuMotion() ? focus[i] * 14 : 0);
+      double y = b.y() - (theme.isMenuMotion() ? focus[i] * (aero ? 9 : 14) : 0);
       if (boundsListener != null)
         boundsListener.accept(scene.getItem(i).id(), b.x(), y, b.width(), b.height(), 0, 0, w, h);
       gc.setGlobalAlpha(layerOpacity * (scene.isItemEnabled(i) ? 1 : .4));
-      if (theme.usesAeroGlass()) {
+      if (aero) {
+        gc.setFill(Color.web(selected ? "#085ba5ac" : "#19467866"));
+        gc.fillRoundRect(b.x(), y + 4, b.width(), b.height(), 28, 28);
+        (selected ? AeroGlass.FOCUSED : AeroGlass.BUTTON).draw(gc, b.x(), y, b.width(), b.height(), 28);
+      } else if (theme.usesAeroGlass()) {
         (selected ? AeroGlass.FOCUSED : AeroGlass.BUTTON).draw(gc, b.x(), y, b.width(), b.height(), 16);
       } else {
         gc.setFill(Color.WHITE.interpolate(theme.getAccentColor(), .20));
@@ -182,8 +201,7 @@ final class DockMenuPresentation implements AutoCloseable {
       gc.setStroke(ink); gc.setFill(ink); gc.setLineWidth(1.8);
       double cx = b.x() + b.width() / 2, cy = y + b.height() * .33;
       MenuItemSpec item = scene.getMenuItemSpec(i);
-      String iconPath = item.iconPath();
-      if (iconPath == null && theme.isTutorialDock()) iconPath = MenuTheme.tutorialDockIcon(item.id());
+      String iconPath = theme.isTutorialDock() ? theme.dockIconPath(item.id(), item.iconPath()) : item.iconPath();
       Image customIcon = iconPath == null ? null : loadIcon.apply(iconPath);
       if (customIcon != null) {
         double size = Math.min(42.0, Math.min(b.height() * .44, b.width() * .36));
@@ -193,9 +211,10 @@ final class DockMenuPresentation implements AutoCloseable {
       } else {
         icon(gc, item.id(), cx, cy);
       }
-      gc.setFont(Font.font(theme.interfaceFontFamily("SansSerif"), FontWeight.MEDIUM,
+      if (aero) gc.setFill(Color.web(selected ? "#003466" : "#143754"));
+      gc.setFont(Font.font(aero ? "System" : theme.interfaceFontFamily("SansSerif"), aero ? FontWeight.BOLD : FontWeight.MEDIUM,
           Math.min(18 * fontScale, b.width() * .15)));
-      gc.fillText(scene.getDisplayItems()[i], cx, y + b.height() * .78, b.width() - 16);
+      gc.fillText(scene.getDisplayItems()[i], cx, y + b.height() * (aero ? .85 : .78), b.width() - 16);
     }
     gc.setGlobalAlpha(layerOpacity);
     drawHint(gc, scene, theme, w, h, fontScale);
@@ -209,7 +228,8 @@ final class DockMenuPresentation implements AutoCloseable {
   }
 
   private void drawEngineVersion(GraphicsContext gc, MenuTheme theme, double w, double h, double fontScale) {
-    if (engineWordmark == null) engineWordmark = SwingFXUtils.toFXImage(EngineBranding.logo(), null);
+    Image engineWordmark = Wordmark.IMAGE.getNow(null);
+    if (engineWordmark == null) return;
     String version = "v" + EngineBranding.version();
     double size = Math.min(16 * fontScale, Math.min(w * .03, h * .038));
     Font font = ProjectFontResolver.resolve(null, theme.interfaceFontFamily("SansSerif"), FontWeight.MEDIUM, size, "SansSerif");
@@ -222,6 +242,9 @@ final class DockMenuPresentation implements AutoCloseable {
     double centerY = h * .545;
 
     gc.save();
+    if (theme.isTutorialDock() && theme.usesAeroGlass()) {
+      AeroGlass.PANEL.draw(gc, left - 19, centerY - size * 1.35, w - 2 * left + 38, size * 2.7, size * 2.7);
+    }
     gc.setFont(font);
     gc.setFill(theme.getTitleColor());
     gc.setTextBaseline(VPos.CENTER);

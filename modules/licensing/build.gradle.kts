@@ -4,6 +4,7 @@ application { mainClass.set("com.jvn.licensing.LicenseCli") }
 
 tasks.named<ProcessResources>("processResources") {
   from(rootProject.file("LICENSE.md")) { into("com/jvn/licensing") }
+  from(rootProject.file("JVN-ATTRIBUTION.txt")) { into("com/jvn/licensing") }
   from(rootProject.file("TERMS.md")) { into("com/jvn/licensing") }
   val buildVersion = rootProject.version.toString()
   inputs.property("jvnVersion", buildVersion)
@@ -19,7 +20,7 @@ tasks.named<JavaExec>("run") {
 
 tasks.register<JavaExec>("requireAcceptance") {
   group = "verification"
-  description = "Requires a valid local acceptance of the current JVN license and terms."
+  description = "Checks for a current local receipt on request. Exports do not run this task."
   dependsOn(tasks.named("classes"))
   classpath = sourceSets.main.get().runtimeClasspath
   mainClass.set("com.jvn.licensing.LicenseCli")

@@ -103,6 +103,7 @@ module.prologue=true
 module.menuProfile=true
 module.saveLoad=true
 module.settings=true
+feature.settingsCredit=true
 module.history=true
 
 # VCS toggles
@@ -127,6 +128,7 @@ from `author` and `name`.
 - **`entryLabel`** — starting label within the entry script
 - **`author`**, **`width`**, **`height`** — metadata
 - **`timeline`**, **`settingsFile`**, **`dialogueLayout`** — config references
+- **`feature.settingsCredit`** — show the optional JVN Settings credit (default `true`). Set to `false` to hide it.
 - **`module.*`** — feature flags from the New Project Wizard
 
 ---

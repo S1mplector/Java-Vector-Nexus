@@ -300,7 +300,7 @@ cache_is_stale() {
     -type d -name build ! -path "*/src/*" -prune -o \( -type f -o -type d \) \
     -newer "$STAMP_FILE" -print -quit 2>/dev/null | grep -q . && return 0
   find "$ROOT_DIR" -maxdepth 2 -type f \
-    \( -name '*.gradle' -o -name '*.gradle.kts' -o -name 'gradle.properties' -o -name 'LICENSE.md' -o -name 'TERMS.md' \) \
+    \( -name '*.gradle' -o -name '*.gradle.kts' -o -name 'gradle.properties' -o -name 'LICENSE.md' -o -name 'TERMS.md' -o -name 'JVN-ATTRIBUTION.txt' \) \
     -newer "$STAMP_FILE" -print -quit | grep -q .
 }
 

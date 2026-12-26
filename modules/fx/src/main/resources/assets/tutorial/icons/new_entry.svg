@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <defs>
+    <linearGradient id="chrome" x2="0" y2="1">
+      <stop stop-color="#fbffff"/><stop offset=".33" stop-color="#bbd3e9"/><stop offset=".5" stop-color="#617e9d"/>
+      <stop offset=".72" stop-color="#cadfea"/><stop offset=".9" stop-color="#ffffff"/><stop offset="1" stop-color="#7192ad"/>
+    </linearGradient>
+    <radialGradient id="blue" cx=".51" cy=".89" r=".86">
+      <stop stop-color="#a6ffff"/><stop offset=".27" stop-color="#13caf8"/><stop offset=".67" stop-color="#0074d4"/><stop offset="1" stop-color="#082e78"/>
+    </radialGradient>
+    <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#faffff" stop-opacity=".97"/><stop offset="1" stop-color="#cdeeff" stop-opacity=".16"/></linearGradient>
+    <linearGradient id="arrow" x2=".2" y2="1"><stop stop-color="#ffffff"/><stop offset=".7" stop-color="#f2fcff"/><stop offset="1" stop-color="#b6e9ff"/></linearGradient>
+  </defs>
+  <ellipse cx="48" cy="87" rx="34" ry="6" fill="#102c54" opacity=".28"/>
+  <circle cx="48" cy="47" r="43" fill="url(#chrome)" stroke="#325779" stroke-width="2"/>
+  <circle cx="48" cy="47" r="39" fill="url(#blue)" stroke="#ffffff" stroke-width="1.5"/>
+  <circle cx="48" cy="47" r="37" fill="none" stroke="#062b61" stroke-opacity=".65" stroke-width="2"/>
+  <path d="M37 27 Q34 25 34 30 V66 Q34 70 38 68 L69 50 Q73 47 69 45 Z" fill="#013c80" stroke="#0358a2" stroke-width="2"/>
+  <path d="M38 26 Q35 24 35 29 V64 Q35 68 38 66 L68 48 Q71 46 68 44 Z" fill="url(#arrow)" stroke="#fff" stroke-width="2"/>
+  <path d="M15 36 C20 5 75 1 81 35 Q80 45 61 42 Q36 37 18 48 Q13 47 15 36Z" fill="url(#glass)"/>
+  <path d="M22 24 Q35 9 55 13" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+  <path d="M27 74 Q48 91 70 73 Q46 85 27 74" fill="#dfffff"/>
+</svg>

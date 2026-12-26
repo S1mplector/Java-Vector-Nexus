@@ -1,21 +1,13 @@
 # License Acceptance and Receipts
 
-JVN provides an acceptance page in **Help → License & Terms** in the
-Engine Hub, Editor, and Launcher. It uses the existing Aero icons and graphite
-editor surfaces. Current acceptance is required before Hub, Editor, or Launcher startup and before
-game packaging or publishing. Read-only license utilities and ordinary source
-compilation/tests remain available. Exported-game players are not gated.
-The [License](../../../LICENSE.md) and [Terms of Use](../../../TERMS.md) govern
-the documents presented; this page describes the implementation.
+**Help → License & Terms** in the Hub, Editor and Launcher displays the
+[MPL 2.0 license](../../../LICENSE.md) and [optional receipt terms](../../../TERMS.md).
+A receipt records agreement to those exact documents on this computer.
+You can develop, export, publish and play games without recording an agreement.
+CI needs no receipt secret. Historical receipts remain independently verifiable.
 
-## Player-visible credit and developer acceptance are distinct
-
-A developer receipt records agreement to a document set. It does not certify
-that a game displays the required JVN credit. The acceptance system does not
-insert a watermark or put a developer's receipt, name, or private key into a
-game export. Exported games retain their separate license notices.
-
-Each receipt records the application version and the exact documents accepted. Builds with License v1.3 require fresh acceptance when updating from v1.2. Historical receipts remain available.
+The receipt, supplied name and private key stay out of game exports. See
+[distributing a game](licensing.md) for source and notice obligations.
 
 ## Review and accept
 
@@ -29,7 +21,7 @@ Each receipt records the application version and the exact documents accepted. B
 Opening, reading, entering a name, checking the box alone, or closing the page
 never saves acceptance. A failed write is reported; success is shown only after
 the completed receipt is verified and published to the local store. The checkbox
-resets after a successful save. **Decline and exit** on the required startup page exits the tool without recording consent.
+resets after a successful save.
 An exported receipt contains the name and organization supplied by the user.
 
 ## Storage and receipt format
@@ -98,10 +90,9 @@ versioned verification while retaining a verifier for historical v1 receipts.
   public key. Standalone verification checks the included key; an independently
   retained fingerprint may be supplied to the CLI for comparison.
 
-Status is `NOT_ACCEPTED`, `CURRENT`, `OUTDATED`, or `INVALID`. Any content change
-in either document requires a new acceptance, even without a version-number
-change. Old receipts remain independently verifiable. An invalid record never
-satisfies acceptance; a separate valid receipt for the current documents can.
+Status is `NOT_ACCEPTED`, `CURRENT`, `OUTDATED`, or `INVALID`. Changing either document
+makes a previous receipt outdated for the new bundle. This has no effect on
+access to JVN or exports.
 
 Back up the local store if retaining evidence matters. Users can remove it
 manually. Deleting local files removes local evidence; the software cannot
@@ -129,15 +120,14 @@ After personally reviewing the documents and the consent statement printed by
 
 Verification takes a receipt directory, including a directory extracted from an
 exported ZIP. A signature/hash failure, invalid argument, or storage error returns
-exit code 2. `status` is informational and returns 0 even without acceptance;
-it is not an enforcement gate. The `require` command returns exit code 2 unless
-current acceptance is valid and is used by the export pipeline. These tools are also available in the licensing
-module's application distribution, produced by `:licensing:installDist`.
+exit code 2. `status` reports the local state. The optional `require` command
+checks for a current receipt and returns exit code 2 if none is valid.
+The release pipeline does not run it.
 
 For isolated test records, add `-Djvn.legalDir=/path/to/test-store` to the Gradle
 invocation. Do not record acceptance on behalf of someone without authority.
 
-## Evidential boundary and enforcement
+## Limits of local receipts
 
 The local signature protects integrity relative to a local key. It cannot prove
 that a named person clicked, establish a trusted acceptance time, or prevent a
@@ -150,12 +140,6 @@ These distinctions matter because signature applications need assurance of the
 key owner's identity as well as signature validity, and a signed local clock
 value is not a trusted timestamp. See [NIST's identity-assurance guidance](https://www.nist.gov/publications/recommendation-obtaining-assurances-digital-signature-applications)
 and [digital-signature timeliness guidance](https://www.nist.gov/publications/recommendation-digital-signature-timeliness).
-
-The current enforcement integration consumes `AcceptanceStore.status()` and the
-immutable `LicenseTerms` document set. Missing, invalid, and obsolete records all fail the developer-tool and export gates. Stronger evidence would require a
-separately designed authenticated remote receipt service and trusted timestamps,
-with appropriate privacy notice and retention controls. No dormant network
-endpoint or secret master key has been added.
 
 ## Validation
 

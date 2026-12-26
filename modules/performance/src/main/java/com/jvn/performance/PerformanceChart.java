@@ -75,9 +75,24 @@ public final class PerformanceChart {
   private Range range = Range.MINUTE;
   private Metric solo;
 
+  private final boolean timing;
+
   public PerformanceChart(boolean hub) {
+    this(hub, false);
+  }
+
+  /** A single series in milliseconds, with its own scale and the same history controls. */
+  public static PerformanceChart frameTimes() { return new PerformanceChart(false, true); }
+
+  public void addFrameTime(long time, double milliseconds) {
+    if (!timing) throw new IllegalStateException("Use a frame time chart");
+    add(new Sample(time, -1, -1, -1, milliseconds, 100, -1));
+  }
+
+  private PerformanceChart(boolean hub, boolean timing) {
+    this.timing = timing;
     this.hub = hub;
-    metrics = new Metric[]{Metric.HEAP, hub ? Metric.TASK : Metric.FPS, Metric.CPU};
+    metrics = timing ? new Metric[]{Metric.FPS} : new Metric[]{Metric.HEAP, hub ? Metric.TASK : Metric.FPS, Metric.CPU};
   }
 
   public void clear() { samples.clear(); }
@@ -125,7 +140,7 @@ public final class PerformanceChart {
     for (Metric metric : metrics) {
       if (!visible(metric) || metric == Metric.TASK) continue;
       Sample peak = peak(metric);
-      if (peak != null) text.append("    ").append(metric.label).append(" ").append(peak.describe(metric));
+      if (peak != null) text.append("    ").append(timing ? "Worst frame (ms)" : metric.label).append(" ").append(peak.describe(metric));
     }
     if (solo == Metric.TASK) text = new StringBuilder(range + "   ·   Task activity");
     long count = 0;
@@ -150,7 +165,7 @@ public final class PerformanceChart {
     if (target == null) return range + (expanded ? "  ·  No sample here" : "  ·  Click to expand and change range");
     StringBuilder text = new StringBuilder(Math.round((samples.getLast().time - target.time) / 1000.0) + " s ago");
     for (Metric metric : metrics) {
-      if (visible(metric)) text.append("   ").append(metric.label).append(" ").append(target.describe(metric));
+      if (visible(metric)) text.append("   ").append(timing ? "Worst frame (ms)" : metric.label).append(" ").append(target.describe(metric));
     }
     if (target.gc > 0) text.append("   GC +").append(target.gc);
     if (!expanded) text.append("   ·   Click to expand");
@@ -167,6 +182,10 @@ public final class PerformanceChart {
 
   // Keep the game monitor anchored to its FPS target. Hub usage often stays below 1%.
   private int ceilingPercent() {
+    if (timing) {
+      var peak = peak(Metric.FPS);
+      return peak == null ? 40 : Math.max(20, (int) Math.ceil(peak.fps / 20) * 20);
+    }
     if (!hub || solo == Metric.TASK || samples.isEmpty()) return 100;
     double peak = 0;
     for (Sample s : samples) {
@@ -250,7 +269,7 @@ public final class PerformanceChart {
       g.drawLine(left, row, right, row);
       if (left > 8 && (large || i == 0 || i == 4 || (i == 2 && bottom - top >= 22))) {
         double percent = ceiling * (4 - i) / 4.0;
-        String label = (percent == (int) percent ? Integer.toString((int) percent) : Double.toString(percent)) + "%";
+        String label = (percent == (int) percent ? Integer.toString((int) percent) : Double.toString(percent)) + (timing ? "ms" : "%");
         if (solo == Metric.TASK) label = i == 0 ? "On" : "Off";
         g.setColor(TEXT);
         g.drawString(label, left - 4 - g.getFontMetrics().stringWidth(label), row + 3);

@@ -254,11 +254,9 @@ jobs:
       build_portable: true
       release_profile: release
       run_release_profile_hooks: true
-    secrets:
-      JVN_RECEIPT_BASE64: ${{ secrets.JVN_RECEIPT_BASE64 }}
 ```
 
-Export a current receipt in **Help → License & Terms** and store the base64-encoded ZIP in the game repository’s `JVN_RECEIPT_BASE64` Actions secret. The export contains the signer’s supplied name and public key. JVN verifies the receipt on each runner. The reusable workflow builds the engine revision specified by its `uses` reference.
+This workflow needs no acceptance receipt. Remove the old receipt secret mapping when updating your workflow. The reusable workflow builds the engine revision specified by its `uses` reference.
 
 For monorepos, set `game_project_path` to the game folder. For manual dispatches in the engine repository, set `game_repository` to the external game repo you want to package. Use `game_version` when you need to override the version coming from `jvn.project`.
 
@@ -382,18 +380,15 @@ What is still not solved:
 - mac signing/notarization and Windows signing require real local credentials/tools; JVN now provides hooks, not credentials
 
 
-## JVN 0.7.0 final release validation
+## Final release validation
 
-Developer-tool startup and game export require acceptance of the current license
-and terms. Review through **Help → License & Terms**, or use
-`:licensing:run --args=show` followed by the explicit CLI acceptance command.
-CI must provision its own valid local receipt; no auto-accept or bypass flag exists.
+Developer tools, exports and CI run without an acceptance receipt.
+Review MPL 2.0 in **Help → License & Terms** or run
+`./gradlew :licensing:run --args=show`.
 
-Every official runtime supplies visible Settings access and **Made with [JVN SVG
-logo] (actual engine version)**. In JavaFX the credit has reserved space outside
-the project canvas; Swing provides the same Settings credit. Both support a custom
-`assets/branding/jvn.svg` under the [attribution terms](licensing.md).
-There is no project preference to disable or replace these controls.
+The Settings credit is optional. Set `feature.settingsCredit=false` in
+`jvn.project` to hide it. See [distributing a game](licensing.md) for
+source requirements and custom wordmarks.
 
 Packaging adds `JVN-EXPORT-CONTRACT.properties` with the policy, engine version,
 logo/license/notice hashes, and expected runtime jar hashes. Final verification
@@ -409,13 +404,13 @@ Native verification requires platform extraction tools: `hdiutil` for DMG,
 fail validation. Use `app-image` ZIPs when installer extraction tools are unavailable.
 These platform paths require testing on their respective hosts.
 
-These controls enforce official builds, not an unmodifiable source-code trust
-boundary. A modified engine remains subject to the license's credit requirements.
+Package verification checks the engine files and notices regardless of the
+credit preference. Check that recipients can obtain the matching engine source.
 
 ## Headless game launch verification
 
 Run the packaged launcher with `--jvn-verify-package` to scan the game files it resolves and return an exit code. This opens no game window. Errors such as an invalid opening script or a missing asset fail the check. Warnings appear in the report.
 
-On a supported host with Python 3.11+, JDK 21 and its native packaging tools, run `python3 scripts/test-game-packages.py` from the engine checkout. It builds a fixture in a temporary directory, checks each release manifest and SHA-256 against the artifact, then invokes the extracted player launcher. A local run uses the existing developer receipt. Contributor CI runs this suite against isolated test documents on all four desktop targets. Use `-PjvnSmokeLaunch=true` to start the extracted native launcher during an individual game build. Signing and publishing use the game's release profile.
+On a supported host with Python 3.11+, JDK 21 and its native packaging tools, run `python3 scripts/test-game-packages.py` from the engine checkout. It builds a fixture in a temporary directory, checks each release manifest and SHA-256 against the artifact, then invokes the extracted player launcher. Contributor CI runs this suite with the bundled license on all four desktop targets. Use `-PjvnSmokeLaunch=true` to start the extracted native launcher during an individual game build. Signing and publishing use the game's release profile.
 
 On Windows, a release profile with `win.sign=true` signs the game launcher before it is archived or embedded in an installer. MSI and EXE installers also receive their own signature. The release checks both signatures before publishing. Timestamping is enabled by default. An offline test profile can use `win.timestamp=false` with a disposable certificate. The Windows CI runner exercises this path with a temporary test identity.

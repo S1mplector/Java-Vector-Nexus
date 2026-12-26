@@ -335,7 +335,7 @@ final class RenderPipelineSettings {
   static boolean isManagedGradleTask(String task) {
     if (task == null) return false;
     return switch (task.trim()) {
-      case ":editor:run", ":editor:runLauncher", ":editor:probeGraphics", ":runtime:run" -> true;
+      case ":editor:run", ":editor:runLauncher", ":editor:probeGraphics", ":editor:benchmarkGraphics", ":runtime:run" -> true;
       default -> false;
     };
   }
@@ -363,6 +363,7 @@ final class RenderPipelineSettings {
     Mode mode = requestedMode == null ? Mode.AUTO : requestedMode;
     Options options = requestedOptions == null ? Options.defaults() : requestedOptions;
     environment.put(GRAPHICS_MODE_ENVIRONMENT, mode.id());
+    environment.put("JVN_HUB_RENDER_STATS", "1");
     if (options.linuxGlxRecovery()) {
       environment.remove(DISABLE_GLX_RECOVERY_ENVIRONMENT);
     } else {

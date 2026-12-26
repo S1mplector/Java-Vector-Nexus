@@ -204,6 +204,7 @@ public class JvnApp {
     VnStoragePaths.configureGame(gameId);
     log.info("Game storage -> id={}, root={}", gameId.isBlank() ? "(legacy)" : gameId, VnStoragePaths.root());
     if (manifest != null) {
+      builder.settingsCredit(parseBooleanFlag(manifest.getProperty("feature.settingsCredit")));
       if (!titleSpecified) {
         String manifestTitle = manifest.getProperty("name", "").trim();
         if (!manifestTitle.isBlank()) builder.title(manifestTitle);

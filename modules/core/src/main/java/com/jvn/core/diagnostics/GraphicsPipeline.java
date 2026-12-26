@@ -55,6 +55,7 @@ public final class GraphicsPipeline {
    */
   public static Mode configure() {
     applyUserTuning();
+    if ("1".equals(System.getenv("JVN_HUB_RENDER_STATS"))) System.setProperty(PRISM_VERBOSE_PROPERTY, "true");
     configureRenderGraphRoots();
     Mode mode = requestedMode();
     // Launch settings are immutable for this process; the HUD must not reread disk every frame.

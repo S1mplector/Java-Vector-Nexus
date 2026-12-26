@@ -288,13 +288,11 @@ submitting a contribution, you represent that:
 - you agree that it may be distributed under the applicable repository
   license.
 
-New contributions to portions governed by the JVN Source-Available Attribution
-License are submitted under that license. Contributors retain their copyright;
-submission does not assign ownership to S1mplector or other maintainers.
-Contributions to separately licensed components follow those components' terms.
-Earlier MIT contributions and grants remain subject to their existing terms;
-maintainers must obtain any additional authorization required before claiming
-exclusive new terms over another contributor's work.
+Contributions to MPL-covered files are submitted under the
+[Mozilla Public License 2.0](LICENSE.md). Contributors retain copyright.
+For new JVN source files, use `SPDX-License-Identifier: MPL-2.0` in a comment
+where the format permits it. Keep existing copyright and license notices.
 
-See [LICENSE.md](LICENSE.md) for the current terms and the boundaries for
-previously licensed material, separately licensed files, and dependencies.
+Separately licensed components keep their own terms. Identify the origin and
+license of any third-party files you add. Earlier grants remain valid for the
+material they cover. See [licensing and provenance](docs/project-setup/release/licensing.md).

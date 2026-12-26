@@ -44,7 +44,7 @@ public final class AcceptanceStore {
   public void requireCurrent(LicenseTerms terms) throws IOException {
     Status status = status(terms);
     if (status.state() != State.CURRENT) throw new IOException(
-        "Current JVN license acceptance is required (" + status.state() + "). "
+        "No current receipt found for this explicit check (" + status.state() + "). "
         + "Open Help > License & Terms in JVN, or review ':licensing:run --args=show' "
         + "and use the explicit accept command. " + status.detail());
   }

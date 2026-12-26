@@ -435,24 +435,19 @@ engine changes.
 
 ## License
 
-JVN uses the custom [JVN Source-Available Attribution License](LICENSE.md).
-The engine and utilities remain publicly available for inspection, modification,
-and redistribution under those terms. This is a proprietary, source-available
-license; it is not presented as an OSI-approved open-source license.
+JVN is open source under the [Mozilla Public License 2.0](LICENSE.md)
+(`MPL-2.0`). This covers JVN's own engine, tools and documentation unless
+a separate notice applies. See [copyright and earlier MIT notices](JVN-ATTRIBUTION.txt).
 
-Distributed desktop and mobile games must visibly credit **JVN (Java Vector Nexus)**
-in a readily accessible Settings menu as **Made with [JVN SVG logo] (engine version)**.
-Use the bundled SVG or supply a custom `assets/branding/jvn.svg`. Keep the letters
-**JVN** readable at 75% effective opacity or higher.
-Games may be commercial and retain their own license and ownership. Distribution
-of noncompliant builds is unauthorized under the new license and may be subject
-to withdrawal demands and applicable legal remedies.
+You can sell games made with JVN and choose the license for separate game files
+that contain no MPL-covered code. If you distribute the runtime, make its
+covered source files, including your changes, available to recipients under
+MPL 2.0 and tell them where to get the matching source.
 
-Existing MIT grants and third-party licenses remain valid. See the
-[game attribution guide](docs/project-setup/release/licensing.md) for compliance,
-source-availability obligations, and the transition from MIT.
+The **Made with JVN** credit is optional. To hide it, uncheck **Show JVN credit
+in Settings** in the project wizard or set `feature.settingsCredit=false` in
+`jvn.project`. This leaves the packaged license and notices intact.
 
-Review the license and [Terms of Use](TERMS.md) through **Help → License & Terms**
-in the Hub, Editor, or Launcher. The acceptance flow creates a local
-signed receipt. Current acceptance is required to open developer tools and export games. See
-[License Acceptance and Receipts](docs/project-setup/release/license-acceptance.md).
+See [distributing a game](docs/project-setup/release/licensing.md) for examples
+and third-party licenses. **Help → License & Terms** includes an
+[optional local receipt](docs/project-setup/release/license-acceptance.md).

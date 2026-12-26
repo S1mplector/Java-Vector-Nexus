@@ -59,8 +59,8 @@ final class StoryExplorer {
           super.updateItem(item, empty);
           if (empty || item == null) { setGraphic(null); setTooltip(null); return; }
           marker.setText(item.marker());
-          name.setText(item.name());
-          detail.setText(item.detail());
+          name.setText(graph.topics.title(item.name()));
+          detail.setText(list == neighbors ? graph.topics.details(item.name(), item.detail()) : item.detail());
           setTooltip(new Tooltip(item.name() + "\n" + item.detail()));
           setGraphic(row);
         }
@@ -129,10 +129,11 @@ final class StoryExplorer {
   private void updateNeighbors() {
     Arc arc = model.nodes.get(selected);
     var rows = new ArrayList<Row>();
-    boolean filtered = !query.isEmpty() || cluster != null;
+    boolean filtered = !query.isEmpty() || cluster != null || graph.topics.filtered();
     if (filtered || arc == null) {
       current.setText(filtered ? "Matching arcs" : "Choose an arc");
       for (Arc a : model.nodes.values()) {
+        if (!graph.topics.includes(a.name)) continue;
         if (cluster != null && !cluster.equals(a.cluster)) continue;
         if (!query.isEmpty() && !graph.matchesHighlight(a)) continue;
         rows.add(new Row("›", a.name, script(a)));
@@ -149,7 +150,12 @@ final class StoryExplorer {
     current.setTooltip(new Tooltip(current.getText() + "\n" + context.getText()));
     neighbors.setPlaceholder(new Label(filtered ? "No matches" : "No mapped connections"));
     neighbors.getItems().setAll(rows);
-    if (!rows.isEmpty()) neighbors.scrollTo(0);
+    if (!rows.isEmpty()) {
+      int index = 0;
+      while (index < rows.size() && !rows.get(index).name().equals(selected)) index++;
+      if (index < rows.size()) neighbors.getSelectionModel().select(index);
+      neighbors.scrollTo(index < rows.size() ? index : 0);
+    }
   }
 
   private static String script(Arc arc) {

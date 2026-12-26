@@ -50,6 +50,9 @@ class GuidedTutorialIntegrationTest {
             .filter(choice -> choice.getText().equals("Tutorial")).findFirst().orElseThrow();
         tutorial.fire();
         assertTrue(((CheckBox) field(wizard, "chkTutorialPack")).isSelected());
+        var credit = (CheckBox) field(wizard, "chkSettingsCredit");
+        assertTrue(credit.isSelected());
+        credit.fire();
         ((CheckBox) field(wizard, "chkGitInit")).setSelected(false);
         ((javafx.scene.control.TextField) field(wizard, "txtLocation")).setText(parent.toString());
         assertEquals("Tutorial", ((javafx.scene.control.TextField) field(wizard, "txtProjectName")).getText());
@@ -67,8 +70,7 @@ class GuidedTutorialIntegrationTest {
     assertFalse(Files.exists(project.resolve("assets/demo/backgrounds/game.png")));
     assertFalse(Files.exists(project.resolve("assets/tutorial/lofi-music-2.mp3")));
     assertFalse(Files.exists(project.resolve("assets/tutorial/window-room.jpg")));
-    var titleArt = ImageIO.read(project.resolve(MenuTheme.TUTORIAL_TITLE_ART).toFile());
-    assertNotNull(titleArt);
+    assertFalse(Files.exists(project.resolve(MenuTheme.TUTORIAL_TITLE_ART)));
     assertTrue(Files.size(project.resolve(MenuTheme.TUTORIAL_TITLE_MUSIC)) > 0);
     var backdrop = ImageIO.read(project.resolve("assets/tutorial/white.png").toFile());
     for (int y = 0; y < backdrop.getHeight(); y++)
@@ -92,14 +94,35 @@ class GuidedTutorialIntegrationTest {
       verifySourcePanels();
       verifyMapCharactersStartInsideTheirTile(project);
       for (String id : List.of("new_game", "continue", "settings", "quit")) {
-        assertNotNull(ImageIO.read(project.resolve(MenuTheme.tutorialDockIcon(id)).toFile()), id);
+        var icon = project.resolve(MenuTheme.tutorialAeroIcon(id));
+        assertTrue(Files.readString(icon).contains("<svg"), id);
       }
       VnScenarioLoader loader = new VnScenarioLoader();
       String map = Files.readString(project.resolve("config/story/story.storymap"));
+      var timeline = StoryTimelineView.parseTimelineDsl(map);
+      var topics = new StoryTopics();
+      topics.load(project.toFile());
+      var choices = topics.index(timeline.links);
+      assertTrue(choices.contains("Writing and branching"));
+      topics.select("Writing and branching");
+      assertTrue(topics.includes("TutorialHub"));
+      assertTrue(topics.includes("T01_Dialogue"));
+      assertFalse(topics.includes("T06_Audio"));
+      var storyLayout = StoryGraphPane.computeAutoLayoutPositions(timeline.arcs, timeline.links);
+      assertEquals(101, storyLayout.size());
+      assertTrue(storyLayout.values().stream().mapToDouble(pos -> pos.y).max().orElseThrow() < 2500);
+      for (var a : timeline.arcs) for (var b : timeline.arcs) {
+        if (a == b) continue;
+        var left = storyLayout.get(a.name);
+        var right = storyLayout.get(b.name);
+        assertTrue(Math.abs(left.y - right.y) >= StoryGraphPane.NODE_HEIGHT ||
+            Math.abs(left.x - right.x) >= Math.max(StoryGraphPane.nodeWidthForArc(a), StoryGraphPane.nodeWidthForArc(b)));
+      }
       var manifest = new Properties();
       try (var reader = Files.newBufferedReader(project.resolve("jvn.project"))) { manifest.load(reader); }
       assertEquals("tutorial_workspace", manifest.getProperty("scaffold.template"));
       assertEquals("true", manifest.getProperty("feature.tutorialPack"));
+      assertEquals("false", manifest.getProperty("feature.settingsCredit"));
       assertEquals("scripts/story/tutorial_hub.vns", manifest.getProperty("entryVns"));
       for (String sample : List.of("prologue", "branch_demo", "epilogue")) {
         assertFalse(map.contains("scripts/story/" + sample + ".vns"));
@@ -300,9 +323,9 @@ class GuidedTutorialIntegrationTest {
         assertEquals("", menu.getDisplayHints());
         assertNull(MenuTheme.fromAssets().getSecondaryMenuPortrait());
         assertEquals("Start tutorial", menu.getDisplayItems()[0]);
-        assertEquals(MenuTheme.TUTORIAL_TITLE_ART, menu.getMenuScreen().backgroundAsset());
+        assertNull(menu.getMenuScreen().backgroundAsset());
         for (var item : menu.getMenuScreen().items()) {
-          assertEquals(MenuTheme.tutorialDockIcon(item.id()), item.iconPath());
+          assertEquals(MenuTheme.tutorialAeroIcon(item.id()), item.iconPath());
         }
         menu.setSelected(0);
         var theme = MenuTheme.fromAssets();
@@ -312,7 +335,7 @@ class GuidedTutorialIntegrationTest {
         assertTrue(theme.isDockPresentation());
         assertTrue(theme.usesWhiteSubmenus());
         assertTrue(theme.usesAeroGlass());
-        assertEquals(.60, theme.getBackgroundImageOpacity());
+        assertTrue(theme.getDockAccentColor().getBlue() > theme.getDockAccentColor().getRed());
         assertEquals("Serif", theme.getDockTitleFontFamily());
         assertTrue(theme.showsEngineVersionOnDock());
         var legacyTheme = previousTutorialTheme();
@@ -322,13 +345,13 @@ class GuidedTutorialIntegrationTest {
           titleRenderer.setProjectRoot(project.toFile());
           assertTrue(titleRenderer.hasTutorialDockSettings(menu));
           verifyTitleDock(titleRenderer, menu, size[0], size[1]);
-          assertFadedArtwork(titleCanvas, titleArt);
+          assertAeroTitle(titleCanvas);
           save(titleCanvas, size[0] == 960 ? "title-wizard-size" : "title");
           legacyMenu.setSelected(0);
           titleRenderer.setTheme(legacyTheme);
           assertTrue(titleRenderer.hasTutorialDockSettings(legacyMenu));
           verifyTitleDock(titleRenderer, legacyMenu, size[0], size[1]);
-          assertFadedArtwork(titleCanvas, titleArt);
+          assertAeroTitle(titleCanvas);
         }
         Canvas canvas = new Canvas(1280, 720);
         var renderer = new MenuRenderer(canvas.getGraphicsContext2D(), theme);
@@ -407,8 +430,8 @@ class GuidedTutorialIntegrationTest {
   private MainMenuScene previousWizardMenu() throws Exception {
     Path path = project.resolve("config/menu/menus/main.menu");
     String fresh = Files.readString(path);
-    var legacy = new StringBuilder(fresh.replace(MenuTheme.TUTORIAL_TITLE_ART, "assets/tutorial/white.png")
-        .replaceAll("(?m)^item\\.[^.]+\\.icon=.*\\R", "")).append('\n');
+    var legacy = new StringBuilder(fresh
+        .replaceAll("(?m)^item\\.[^.]+\\.icon=.*\\R", "")).append("\nbackgroundAsset=assets/tutorial/white.png\n");
     String[] ids = {"new_game", "continue", "settings", "extras", "quit"};
     for (int row = 0; row < ids.length; row++) {
       String key = "item." + ids[row] + ".bounds";
@@ -432,6 +455,7 @@ class GuidedTutorialIntegrationTest {
     try (var reader = Files.newBufferedReader(project.resolve("config/menu/theme/menu.theme"))) {
       properties.load(reader);
     }
+    properties.remove("tutorialBackdrop");
     properties.setProperty("backgroundImage", "assets/tutorial/white.png");
     properties.setProperty("secondaryMenuPresentation", "paper");
     properties.remove("backgroundImageOpacity");
@@ -447,16 +471,14 @@ class GuidedTutorialIntegrationTest {
     return theme;
   }
 
-  private static void assertFadedArtwork(Canvas canvas, BufferedImage artwork) {
-    int x = (int) (canvas.getWidth() * .10), y = (int) (canvas.getHeight() * .10);
+  private static void assertAeroTitle(Canvas canvas) {
     var pixels = canvas.snapshot(null, null).getPixelReader();
-    int actual = pixels.getArgb(x, y);
-    int source = artwork.getRGB(artwork.getWidth() / 10, artwork.getHeight() / 10);
-    assertNotEquals(0xffffffff, actual, "The title should show the fall illustration");
-    for (int shift : new int[] {0, 8, 16}) {
-      int channel = (source >> shift) & 0xff;
-      assertEquals(.60 * channel + .40 * 255, (actual >> shift) & 0xff, 9.0, "Blend the artwork against white");
-    }
+    int w = (int) canvas.getWidth(), h = (int) canvas.getHeight();
+    var sky = pixels.getColor(w * 9 / 10, h / 12);
+    assertTrue(sky.getBlue() > sky.getRed() + .15);
+    assertNotEquals(sky, pixels.getColor(w / 2, h / 2));
+    var glass = pixels.getColor(w / 2, (int) (h * .79));
+    assertTrue(glass.getBlue() > glass.getRed());
   }
 
   private static void assertGlassSubmenu(Canvas canvas) {

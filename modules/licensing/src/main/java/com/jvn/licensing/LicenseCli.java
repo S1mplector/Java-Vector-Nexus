@@ -37,7 +37,7 @@ public final class LicenseCli {
         Path artifact = Path.of(args[1]);
         if (Files.isDirectory(artifact)) ReleaseIntegrityVerifier.verifyDirectory(artifact, expected);
         else ReleaseIntegrityVerifier.verifyZip(artifact, expected);
-        out.println("Final settings-credit and runtime integrity verification passed: " + artifact);
+        out.println("Final license and runtime integrity verification passed: " + artifact);
         return 0;
       }
       LicenseTerms terms = LicenseTerms.bundled();
@@ -61,7 +61,7 @@ public final class LicenseCli {
           out.println("Local storage: " + store.root());
           out.println("Current bundle SHA-256: " + terms.bundleHash());
           if (status.receipt() != null) out.println("Receipt: " + status.receipt());
-          out.println("Enforcement enabled for developer tools and exports. Identity and time are not independently verified.");
+          out.println("Receipts are optional for developer tools and exports. Identity and time are not independently verified.");
         }
         case "save-documents" -> {
           if (args.length != 2) return usage(err);

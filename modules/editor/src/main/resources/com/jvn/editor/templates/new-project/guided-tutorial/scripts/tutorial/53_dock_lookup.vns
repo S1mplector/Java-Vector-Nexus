@@ -20,22 +20,22 @@ narrator: Follow a dock action ID into Java and inspect the returned icon path i
 [set ui.dialogueFacet tutorial_code]
 narrator: Hover over Settings on the title screen. The little gear has a name in the menu and a path on disk. Let's ask the same Java method the dock uses for that path.
 # region example
-[java com.jvn.fx.menu.MenuTheme#tutorialDockIcon settings]
+[java com.jvn.fx.menu.MenuTheme#tutorialAeroIcon settings]
 # endregion
 > Try it -> practice
 > Check my understanding -> check
 > Back to topics -> return_hub
 @label practice
 [show ginger beside_code thoughtful]
-narrator: The short message shows the PNG path that Java returned. Change the argument to quit and replay. Which filename should appear?
-> exit.png -> practice_result
-> settings.png -> practice_hint
+narrator: The short message shows the SVG path that Java returned. Change the argument to quit and replay. Which filename should appear?
+> exit.svg -> practice_result
+> settings.svg -> practice_hint
 > Back to topics -> return_hub
 @label practice_hint
 narrator: The argument names the action. Follow quit through the lookup.
 [jump practice]
 @label practice_result
-narrator: The quit lookup returns exit.png. Switching the argument back to settings brings back the gear. The menu action and its asset filename can have different names.
+narrator: The quit lookup returns exit.svg. Switching the argument back to settings brings back the gear. The menu action and its asset filename can have different names.
 [clear ui.dialogueFacet]
 > Check my understanding -> check
 > Replay example -> start

@@ -1,6 +1,6 @@
 # Play the tutorial
 
-Open this folder as a project and press **Run**. On the title screen, point at the dock to spread the pencil icons. Choose **Start tutorial**, or use the arrow keys and Enter.
+Open this folder as a project and press **Run**. On the title screen, point at the dock to expand the glass buttons. Choose **Start tutorial**, or use the arrow keys and Enter.
 
 Choose a walkthrough for a direct explanation or a workshop to edit and run an example. Several story lessons let you make a prediction with Ginger. Use **Leave this for later** at the opening to return without marking the lesson complete.
 
@@ -33,4 +33,4 @@ The editable map is in `config/ui/tutorial-topics.properties`. Its choice target
 
 ## Artwork credits
 
-The pencil icons on the title dock are by Lightning Draws (@LightningTheAn1). The watercolor overlays were generated for JVN. The project includes the artist attribution and upstream license in `assets/tutorial/icons/`. [Artist](https://x.com/LightningTheAn1)
+The title dock uses four editable SVGs in assets/tutorial/icons/. The legacy pencil icons used in the painting example are by Lightning Draws (@LightningTheAn1). The watercolor overlays were generated for JVN. The project includes the artist attribution and upstream license in `assets/tutorial/icons/`. [Artist](https://x.com/LightningTheAn1)

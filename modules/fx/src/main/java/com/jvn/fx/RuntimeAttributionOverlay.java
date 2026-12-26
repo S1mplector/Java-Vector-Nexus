@@ -28,10 +28,10 @@ public final class RuntimeAttributionOverlay extends StackPane {
           + "-fx-border-color: #668eac; -fx-background-radius: 6px; -fx-border-radius: 6px;"
           + "-fx-text-fill: #183349; -fx-padding: 8 14; -fx-font-size: 13px;";
   private final SimpleDoubleProperty reservedHeight = new SimpleDoubleProperty(0);
+  private boolean settingsOpen;
   private final HBox credit;
   private final Button settings;
   private final ImageView logo = new ImageView();
-  private final CompletableFuture<Image> logoImage;
 
   public RuntimeAttributionOverlay(Runnable openSettings, Runnable closeSettings) {
     this(openSettings, closeSettings, loadLogo());
@@ -39,13 +39,11 @@ public final class RuntimeAttributionOverlay extends StackPane {
 
   RuntimeAttributionOverlay(
       Runnable openSettings, Runnable closeSettings, CompletableFuture<Image> logoImage) {
-    this.logoImage = logoImage;
     setPickOnBounds(false);
     settings = new Button("Settings");
     settings.setId("jvn-runtime-settings");
     settings.setAccessibleText("Open game settings");
     settings.setStyle(SHORTCUT_STYLE);
-    logoImage.thenAccept(image -> Platform.runLater(() -> logo.setImage(image)));
     logo.setFitWidth(100); logo.setFitHeight(50); logo.setPreserveRatio(true);
     logo.setAccessibleText("JVN");
     Label prefix = new Label("Made with"); Label version = new Label("(" + EngineBranding.version() + ")");
@@ -60,8 +58,12 @@ public final class RuntimeAttributionOverlay extends StackPane {
     credit.setVisible(false); credit.setManaged(false);
     StackPane.setAlignment(settings, Pos.TOP_RIGHT); StackPane.setMargin(settings, new Insets(8));
     StackPane.setAlignment(credit, Pos.BOTTOM_CENTER);
-    settings.setOnAction(event -> { if (credit.isVisible()) closeSettings.run(); else openSettings.run(); });
+    settings.setOnAction(event -> { if (settingsOpen) closeSettings.run(); else openSettings.run(); });
     getChildren().addAll(credit, settings);
+    if (logoImage != null) logoImage.thenAccept(image -> Platform.runLater(() -> {
+      logo.setImage(image);
+      updateCredit();
+    }));
   }
 
   /** Draws the logo in the background, because it takes about half a second. */
@@ -87,16 +89,21 @@ public final class RuntimeAttributionOverlay extends StackPane {
     showSettingsCredit(visible, false);
   }
 
-  public void showSettingsCredit(boolean visible, boolean hasDockSettings) {
-    // The credit is never shown without its logo, even if that means waiting for it.
-    if (visible && logo.getImage() == null) logo.setImage(logoImage.join());
-    credit.setVisible(visible); credit.setManaged(visible);
-    reservedHeight.set(visible ? FOOTER_HEIGHT : 0);
-    boolean showShortcut = visible || !hasDockSettings;
+  public void showSettingsCredit(boolean settingsOpen, boolean hasDockSettings) {
+    this.settingsOpen = settingsOpen;
+    updateCredit();
+    boolean showShortcut = settingsOpen || !hasDockSettings;
     settings.setVisible(showShortcut);
     settings.setManaged(showShortcut);
-    settings.setText(visible ? "Back" : "Settings");
-    settings.setAccessibleText(visible ? "Close game settings" : "Open game settings");
+    settings.setText(settingsOpen ? "Back" : "Settings");
+    settings.setAccessibleText(settingsOpen ? "Close game settings" : "Open game settings");
     toFront();
+  }
+
+  private void updateCredit() {
+    boolean visible = settingsOpen && logo.getImage() != null;
+    credit.setVisible(visible);
+    credit.setManaged(visible);
+    reservedHeight.set(visible ? FOOTER_HEIGHT : 0);
   }
 }

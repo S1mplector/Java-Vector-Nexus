@@ -18,7 +18,7 @@ narrator: Look at the words over the artwork at the smallest supported window si
 [set tutorial_source config/menu/theme/menu.theme]
 [set tutorial_excerpt artwork]
 [set ui.dialogueFacet tutorial_code]
-narrator: On the tutorial title, white shows through the watercolor scene. The theme controls the opacity of the backdrop separately from the title.
+narrator: Lower backgroundImageOpacity to let white show through the blue glass backdrop. The theme controls the opacity of the backdrop separately from the title.
 > Try it -> practice
 > Check my understanding -> check
 > Back to topics -> return_hub
@@ -45,7 +45,7 @@ narrator: Which value shows the image at full opacity?
 > 1.0 -> correct
 > Back to topics -> return_hub
 @label retry
-narrator: On the tutorial title, white shows through the watercolor scene.
+narrator: Lower backgroundImageOpacity to let white show through the blue glass backdrop.
 [jump check]
 @label correct
 narrator: 1.0.

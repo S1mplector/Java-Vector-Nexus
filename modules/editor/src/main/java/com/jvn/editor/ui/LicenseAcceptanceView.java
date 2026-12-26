@@ -21,27 +21,7 @@ public final class LicenseAcceptanceView {
     } catch (Exception e) { error(owner, e); }
   }
 
-  public static boolean requireAcceptance(Window owner) {
-    boolean implicitExit = javafx.application.Platform.isImplicitExit();
-    javafx.application.Platform.setImplicitExit(false);
-    try {
-      StartupSplashOverlay.reportToHub("Checking the developer license receipt");
-      var terms = LicenseTerms.bundled(); var store = AcceptanceStore.local();
-      if (store.status(terms).state() == AcceptanceStore.State.CURRENT) return true;
-      Stage review = create(owner, LicenseTerms.applicationVersion(), store, terms, true);
-      review.addEventHandler(WindowEvent.WINDOW_SHOWN,
-          event -> StartupSplashOverlay.reportToHub("Waiting for your decision in the license window"));
-      review.showAndWait();
-      return store.status(terms).state() == AcceptanceStore.State.CURRENT;
-    } catch (Exception e) { error(owner, e); return false; }
-    finally { javafx.application.Platform.setImplicitExit(implicitExit); }
-  }
-
   static Stage create(Window owner, String appVersion, AcceptanceStore store, LicenseTerms terms) {
-    return create(owner, appVersion, store, terms, false);
-  }
-
-  static Stage create(Window owner, String appVersion, AcceptanceStore store, LicenseTerms terms, boolean required) {
       Stage stage = new Stage();
       if (owner != null) stage.initOwner(owner);
       if (owner instanceof Stage parent) stage.getIcons().setAll(parent.getIcons());
@@ -54,9 +34,7 @@ public final class LicenseAcceptanceView {
       heading.setGraphic(AeroIcon.of(AeroIcon.Kind.DOCUMENTATION, 34));
       heading.setGraphicTextGap(12);
       heading.getStyleClass().add("legal-heading");
-      Label optional = new Label(required
-          ? "Accept the current license and terms to use JVN. Declining closes this application."
-          : "Current acceptance is required for developer tools and game exports. Closing this page does not accept.");
+      Label optional = new Label("JVN uses MPL 2.0. Saving a receipt is optional for development and game exports.");
       optional.setWrapText(true);
       optional.getStyleClass().add("legal-muted");
       status.getStyleClass().add("legal-status");
@@ -69,7 +47,7 @@ public final class LicenseAcceptanceView {
               + "\nYou can export receipts or delete local records at the storage location."
               + "\nExports include your supplied name. The private signing key is never exported."));
       TextField name = new TextField();
-      name.setId("acceptanceName"); name.setPromptText("Your name (required, self-declared)");
+      name.setId("acceptanceName"); name.setPromptText("Required only for a receipt");
       TextField organization = new TextField(); organization.setPromptText("Organization (optional)");
       GridPane fields = new GridPane(); fields.setHgap(12); fields.setVgap(8);
       fields.addRow(0, new Label("Your name"), name);
@@ -92,8 +70,7 @@ public final class LicenseAcceptanceView {
           store.accept(terms, terms.bundleHash(), name.getText(), organization.getText(), appVersion,
               "editor-checkbox-v1", consent.isSelected());
           consent.setSelected(false); refresh.run(); export.setDisable(false);
-          if (required) stage.close();
-          else EditorDialogs.info(stage, "Acceptance saved", "Your receipt was saved locally. You can export a copy.");
+          EditorDialogs.info(stage, "Acceptance saved", "Your receipt was saved locally. You can export a copy.");
         } catch (Exception e) { error(stage, e); }
       });
       export.setOnAction(event -> {
@@ -122,7 +99,7 @@ public final class LicenseAcceptanceView {
           EditorDialogs.info(stage, "Documents saved", folder.toString());
         } catch (Exception e) { error(stage, e); }
       });
-      Button close = new Button(required ? "Decline and exit" : "Close"); close.setCancelButton(true);
+      Button close = new Button("Close"); close.setCancelButton(true);
       close.setGraphic(AeroIcon.of(AeroIcon.Kind.ARROW_BACK, 20));
       close.setOnAction(event -> stage.close());
       FlowPane buttons = new FlowPane(8, 8, save, export, close, accept);

@@ -77,6 +77,7 @@ public class MenuRenderer {
   private static final String LOAD_SLOT_FAVORITE_ICON_ASSET = "assets/ui/load/controls/slot_favorite_icon.png";
 
   private final GraphicsContext gc;
+  private final TutorialAero tutorialAero = new TutorialAero();
   private final DockMenuPresentation dock = new DockMenuPresentation();
   private final TutorialMenuTransition tutorialTransition = new TutorialMenuTransition();
   private MainMenuScene tutorialTitle;
@@ -147,8 +148,21 @@ public class MenuRenderer {
     drawMainMenuContents(scene, w, h);
   }
 
+  private MenuLayoutSpec mainLayout(MainMenuScene scene) {
+    if (scene == null) return null;
+    var layout = scene.getMenuLayout();
+    // The stock confirmation shares a left-aligned list layout with taller submenus.
+    // Keep its first row below the heading, including in 960 x 540 playtests.
+    if (theme.isTutorialDock() && "confirm_exit".equals(scene.getMenuId()) && layout != null
+        && layout.listYStart() == .18 && layout.lineHeight() == 58 && layout.listWidthFactor() == .55
+        && Double.valueOf(.654).equals(layout.listXCenter())) {
+      return new MenuLayoutSpec("confirm_exit", .40, 58, .48, "center", 26, .20, .50, .50, null);
+    }
+    return layout;
+  }
+
   private void drawMainMenuContents(MainMenuScene scene, double w, double h) {
-    MenuLayoutSpec layout = scene != null ? scene.getMenuLayout() : null;
+    MenuLayoutSpec layout = mainLayout(scene);
     MenuStyleSpec screenStyle = scene != null ? scene.getDefaultMenuStyle() : null;
     if (usesDock(scene)) {
       dock.render(gc, scene, theme, projectRoot, w, h, activeUiFontScale, boundsListener, this::loadMenuIcon);
@@ -709,6 +723,14 @@ public class MenuRenderer {
   }
 
   private void drawTitleBackdrop(double w, double h, MenuStyleSpec style, String screenAsset) {
+    if (theme.useAeroBackdrop(screenAsset)) {
+      clear(w, h);
+      gc.save();
+      gc.setGlobalAlpha(gc.getGlobalAlpha() * theme.getBackgroundImageOpacity());
+      tutorialAero.backdrop(gc, w, h);
+      gc.restore();
+      return;
+    }
     Image art = loadImage(theme.fadedTitleImage(screenAsset));
     if (art == null) {
       drawScreenBackground(w, h, style, true, screenAsset);
@@ -1241,7 +1263,7 @@ public class MenuRenderer {
     if (scene == null) return -1;
     MenuItemSpec[] specs = new MenuItemSpec[scene.getItemCount()];
     for (int i = 0; i < specs.length; i++) specs[i] = scene.getMenuItemSpec(i);
-    return hoverIndex(scene.getItemCount(), scene.getMenuLayout(), specs, 0, w, h, mouseX, mouseY);
+    return hoverIndex(scene.getItemCount(), mainLayout(scene), specs, 0, w, h, mouseX, mouseY);
   }
 
   public int getHoverIndexForPauseMenu(PauseMenuScene scene, double w, double h, double mouseX, double mouseY) {

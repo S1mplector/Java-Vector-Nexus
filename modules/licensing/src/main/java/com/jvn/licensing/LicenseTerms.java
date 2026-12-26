@@ -47,7 +47,7 @@ public record LicenseTerms(String license, String terms) {
   }
 
   private static String version(String value) {
-    var match = Pattern.compile("(?m)^Version ([0-9]+(?:\\.[0-9]+)*)\\b").matcher(value);
+    var match = Pattern.compile("(?m)^(?:Mozilla Public License )?Version ([0-9]+(?:\\.[0-9]+)*)\\b").matcher(value);
     if (!match.find()) throw new IllegalArgumentException("Legal document has no Version header");
     return match.group(1);
   }

@@ -37,6 +37,9 @@ class LicenseAcceptanceDialogTest {
       JDialog dialog = LicenseAcceptanceDialog.create(null, "test", store, terms);
       try {
         dialog.setModal(false); dialog.setVisible(true);
+        var tabs = (JTabbedPane) find(dialog, "legalDocuments");
+        var license = (JScrollPane) tabs.getComponentAt(0);
+        assertEquals(terms.license(), ((JTextArea) license.getViewport().getView()).getText());
         JTextField name = (JTextField) find(dialog, "acceptanceName");
         JCheckBox consent = (JCheckBox) find(dialog, "acceptanceConsent");
         JButton save = (JButton) find(dialog, "acceptanceSave");

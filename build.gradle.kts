@@ -968,7 +968,7 @@ fun verifyNativeArtifact(artifact: File, packageType: String) {
         commandOutput("bsdtar", "-xf", artifact.absolutePath, "-C", extracted.absolutePath)
         verifyNativePayload(extracted)
       }
-      else -> throw GradleException("Native format '$packageType' cannot be inspected for final attribution compliance. Use app-image, dmg, msi, deb, or rpm.")
+      else -> throw GradleException("Native format '$packageType' cannot be inspected for package integrity. Use app-image, dmg, msi, deb, or rpm.")
     }
     writeArtifactChecksum(artifact)
   } finally {
@@ -1426,7 +1426,7 @@ $compilerPreflight
 
 // The current engine build defines the exact runtime payload accepted for release.
 fun jvnExportContract(): Properties = Properties().apply {
-  setProperty("policy", "jvn-settings-credit-v1")
+  setProperty("policy", "jvn-package-v2")
   setProperty("engine.version", rootProject.version.toString())
   setProperty("logo.sha256", sha256Hex(rootProject.file("docs/assets/images/jvn_logo.svg")))
   setProperty("license.sha256", sha256Hex(rootProject.file("LICENSE.md")))
@@ -1441,13 +1441,10 @@ fun runJvnLicenseUtility(vararg arguments: String) {
     classpath = licensing.runtimeClasspath
     mainClass.set("com.jvn.licensing.LicenseCli")
     args(arguments.toList())
-    providers.systemProperty("jvn.legalDir").orNull?.let { systemProperty("jvn.legalDir", it) }
   }
 }
 
 fun verifyJvnReleaseIntegrity(artifact: File) {
-  // Repeat at the final boundary: a receipt removed after staging must not pass release.
-  runJvnLicenseUtility("require")
   val expected = layout.buildDirectory.file("tmp/jvn-final-verification/expected.properties").get().asFile
   expected.parentFile.mkdirs()
   expected.outputStream().use { jvnExportContract().store(it, "Expected current engine export contract") }
@@ -1455,7 +1452,7 @@ fun verifyJvnReleaseIntegrity(artifact: File) {
     runJvnLicenseUtility("verify-release", artifact.absolutePath, expected.absolutePath)
   } catch (failure: Exception) {
     artifactChecksumFile(artifact).delete()
-    throw GradleException("Final JVN settings attribution verification failed; this artifact must not be released.", failure)
+    throw GradleException("Final JVN package integrity verification failed; this artifact must not be released.", failure)
   }
 }
 
@@ -1490,7 +1487,7 @@ fun gameBundledReadme(target: JvnGameTarget, runtime: JvnBundledRuntimeSelection
     |  runtime/     bundled ${bundledRuntimeVendor()} runtime archive (${runtime.imageType})
     |  BUILD-METADATA.txt package metadata for this build
     |  JVN-LICENSE.md engine license (independent game content retains its own terms)
-    |  JVN-ATTRIBUTION.txt mandatory in-game credit and source-availability summary
+    |  JVN-ATTRIBUTION.txt engine source location and copyright notices
     |
   """.trimMargin()
 }
@@ -1509,7 +1506,7 @@ fun gameNativeReadme(): String {
     |  game/        bundled JVN project files
     |  BUILD-METADATA.txt package metadata for this build
     |  JVN-LICENSE.md engine license (independent game content retains its own terms)
-    |  JVN-ATTRIBUTION.txt mandatory in-game credit and source-availability summary
+    |  JVN-ATTRIBUTION.txt engine source location and copyright notices
     |
   """.trimMargin()
 }
@@ -2415,7 +2412,7 @@ fun gameReadme(target: JvnGameTarget, distName: String, launcherName: String): S
     |  lib/javafx/  JavaFX native jars for ${target.javafxClassifier}
     |  BUILD-METADATA.txt package metadata for this build
     |  JVN-LICENSE.md engine license (independent game content retains its own terms)
-    |  JVN-ATTRIBUTION.txt mandatory in-game credit and source-availability summary
+    |  JVN-ATTRIBUTION.txt engine source location and copyright notices
     |
     |The launcher starts com.jvn.runtime.JvnApp with --assets pointing at the bundled
     |game folder. Runtime options from jvn.project, including entryVns, width,
@@ -3394,13 +3391,12 @@ tasks.register<JavaExec>("validateJvnDependencies") {
   jvnConfigureDependencyValidationTask(this)
 }
 
-// Read-only inspection and ordinary source builds remain available without recorded consent.
+// Distribution tasks need the package verifier and bundled notices.
 tasks.configureEach {
   val gameDistribution = name.startsWith("prepareJvnGame") || name.startsWith("assembleJvnGame") ||
       name.startsWith("packageJvnGame") || name.startsWith("releaseJvnGame") ||
       name in setOf("writeJvnGameReleaseManifest", "writeJvnGameUpdateBundle", "smokeTestJvnGameRelease")
   if (gameDistribution) {
-    dependsOn(":licensing:requireAcceptance")
     dependsOn(":licensing:classes")
     if (name.startsWith("assembleJvnGamePortable") || name.startsWith("assembleJvnGameBundledRuntime")) {
       outputs.upToDateWhen { false }

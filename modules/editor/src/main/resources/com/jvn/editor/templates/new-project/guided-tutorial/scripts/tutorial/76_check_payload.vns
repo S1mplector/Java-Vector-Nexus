@@ -11,7 +11,7 @@
 [set tutorial_source scripts/tutorial/workbench.txt]
 [set tutorial_excerpt check_payload]
 [set ui.dialogueFacet tutorial_code]
-narrator: Start the game the way a player will. Check the actual launcher, opening scene and Settings credit in the extracted payload.
+narrator: Start the game the way a player will. Check the actual launcher, opening scene and packaged license notices in the extracted payload.
 > Run the extracted launcher -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_demo

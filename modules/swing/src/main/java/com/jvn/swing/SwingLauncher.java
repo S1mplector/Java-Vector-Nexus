@@ -73,12 +73,17 @@ public class SwingLauncher {
     });
 
     JPanel root = new JPanel(new BorderLayout());
-    JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
-    toolbar.setBackground(Color.decode("#202020"));
-    JButton settings = new JButton("Settings");
-    settings.setName("jvn-runtime-settings");
-    settings.addActionListener(event -> showEngineSettings(frame));
-    toolbar.add(settings); root.add(toolbar, BorderLayout.NORTH); root.add(panel, BorderLayout.CENTER);
+    // Swing's engine information dialog contains only the optional credit.
+    if (engine == null || engine.getConfig() == null || engine.getConfig().settingsCredit()) {
+      JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
+      toolbar.setBackground(Color.decode("#202020"));
+      JButton settings = new JButton("Settings");
+      settings.setName("jvn-runtime-settings");
+      settings.addActionListener(event -> showEngineSettings(frame));
+      toolbar.add(settings);
+      root.add(toolbar, BorderLayout.NORTH);
+    }
+    root.add(panel, BorderLayout.CENTER);
     frame.setContentPane(root);
     frame.setSize(w, h);
     frame.setLocationRelativeTo(null);

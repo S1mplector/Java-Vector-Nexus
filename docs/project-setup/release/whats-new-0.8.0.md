@@ -1,5 +1,7 @@
 # What's New in JVN 0.8.0
 
+> These notes describe 0.8.0. See the [current license and export guide](licensing.md) for MPL 2.0 builds.
+
 JVN 0.8.0 improves reliability across authoring, asset loading, persistence, and
 live reload. Existing project and save formats remain unchanged.
 

@@ -932,9 +932,6 @@ public class EditorApp extends Application {
   public void start(Stage primaryStage) {
     primaryStage.setTitle(EditorLauncher.NAME);
     installApplicationIcon(primaryStage);
-    if (!com.jvn.editor.ui.LicenseAcceptanceView.requireAcceptance(primaryStage)) {
-      javafx.application.Platform.exit(); return;
-    }
     EditorCrashSupport.installProcessHandler();
     StartupSplashOverlay splash = new StartupSplashOverlay(primaryStage);
     splash.show();
@@ -2685,6 +2682,7 @@ public class EditorApp extends Application {
     timer = new AnimationTimer() {
       long last = -1;
       long lastTabDirtyRefreshNs = -1;
+      final com.jvn.core.diagnostics.RenderPulseMonitor hubMonitor = new com.jvn.core.diagnostics.RenderPulseMonitor();
       long lastDraftNs = -1;
       @Override public void handle(long now) {
         if (last < 0) { last = now; return; }
@@ -2693,6 +2691,7 @@ public class EditorApp extends Application {
         long dt = elapsedNs / 1_000_000L;
         last = now;
         editorFrameStats.record(elapsedNs);
+        hubMonitor.frame(now, targetFps);
         FileEditorTab ft = getActiveFileTab();
         if (ft != null) {
           ft.setSize(filesTabs.getWidth(), filesTabs.getHeight());

@@ -8,7 +8,7 @@ import java.util.Properties;
 
 /** Engine identity, bundled fallback artwork, and the project Settings wordmark. */
 public final class EngineBranding {
-  public static final String POLICY = "jvn-settings-credit-v1";
+  public static final String POLICY = "jvn-package-v2";
   private static final String SETTINGS_MARK = "assets/branding/jvn.svg";
   private static final String VERSION = loadVersion();
   private EngineBranding() {}
@@ -26,7 +26,7 @@ public final class EngineBranding {
         : Files.newInputStream(file)) {
       if (in == null) return logo();
       BufferedImage mark = SvgRasterizer.render(in, 760);
-      // A transparent or uniformly faint image cannot supply the required lettering.
+      // Fall back to the bundled artwork for transparent or uniformly faint marks.
       // Reading the actual letters and judging their contrast requires visual review.
       for (int y = 0; y < mark.getHeight(); y++) {
         for (int x = 0; x < mark.getWidth(); x++) {
@@ -50,7 +50,7 @@ public final class EngineBranding {
       if (input == null) throw new IllegalStateException("Engine branding metadata is missing");
       var p = new Properties(); p.load(input);
       String version = p.getProperty("version", "");
-      if (version.isBlank() || !"required".equals(p.getProperty("settings.attribution")))
+      if (version.isBlank() || !POLICY.equals(p.getProperty("policy")))
         throw new IllegalStateException("Invalid engine branding metadata");
       return version;
     } catch (IOException e) { throw new IllegalStateException(e); }

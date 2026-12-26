@@ -74,6 +74,7 @@ class NewProjectWorkspaceFxTest {
     assertEquals("1.2.3-beta", manifest.getProperty("version"));
     assertEquals("lantern-studio", manifest.getProperty("id"));
     assertEquals("false", manifest.getProperty("feature.sampleContent"));
+    assertEquals("true", manifest.getProperty("feature.settingsCredit"));
     try (var scripts = Files.list(project.resolve("scripts/story"))) {
       assertEquals(List.of("prologue.vns"), scripts.map(path -> path.getFileName().toString()).toList());
     }

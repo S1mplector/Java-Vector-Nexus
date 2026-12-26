@@ -26,20 +26,7 @@ public final class LicenseAcceptanceDialog {
     } catch (Exception e) { error(owner, e); }
   }
 
-  public static boolean requireAcceptance() {
-    try {
-      var terms = LicenseTerms.bundled(); var store = AcceptanceStore.local();
-      if (store.status(terms).state() == AcceptanceStore.State.CURRENT) return true;
-      create(null, LicenseTerms.applicationVersion(), store, terms, true).setVisible(true);
-      return store.status(terms).state() == AcceptanceStore.State.CURRENT;
-    } catch (Exception e) { error(null, e); return false; }
-  }
-
   static JDialog create(Frame owner, String appVersion, AcceptanceStore store, LicenseTerms terms) {
-    return create(owner, appVersion, store, terms, false);
-  }
-
-  static JDialog create(Frame owner, String appVersion, AcceptanceStore store, LicenseTerms terms, boolean required) {
       double scale = JvnHub.currentUiScale();
       JDialog dialog = new JDialog(owner, "JVN License & Terms", true);
       HubApplicationIcon.applyTo(dialog);
@@ -57,12 +44,12 @@ public final class LicenseAcceptanceDialog {
       status.setName("legalStatus");
       titleRow.add(status, BorderLayout.EAST);
       heading.add(titleRow, BorderLayout.NORTH);
-      heading.add(new JLabel(required ? "Accept the current license and terms to use JVN. Declining closes this application."
-          : "Review the documents below. Closing this page does not record acceptance."), BorderLayout.SOUTH);
+      heading.add(new JLabel("JVN uses MPL 2.0. Saving a receipt is optional for development and game exports."), BorderLayout.SOUTH);
       content.add(heading, BorderLayout.NORTH);
       JTabbedPane documents = new JTabbedPane();
+      documents.setName("legalDocuments");
       documents.addTab("License " + terms.licenseVersion(), CommandIcon.of(CommandIcon.Kind.DOCUMENTATION, 20),
-          LegalMarkdown.view(terms.license(), scale));
+          text(terms.license()));
       documents.addTab("Terms " + terms.termsVersion(), CommandIcon.of(CommandIcon.Kind.DOCUMENT, 20),
           LegalMarkdown.view(terms.terms(), scale));
       documents.addTab("Receipt details", CommandIcon.of(CommandIcon.Kind.RECEIPT, 20), text("Storage: " + store.root() + "\n\nBundle SHA-256:\n" + terms.bundleHash()
@@ -76,7 +63,7 @@ public final class LicenseAcceptanceDialog {
       JTextField name = new JTextField(24);
       name.setName("acceptanceName");
       JTextField organization = new JTextField(24);
-      fields.add(field("Your name · required, self-declared", name));
+      fields.add(field("Your name · required only for a receipt", name));
       fields.add(field("Organization · optional", organization));
       actions.add(fields, BorderLayout.NORTH);
       JPanel consentPanel = new JPanel(new BorderLayout(4, 4));
@@ -132,12 +119,11 @@ public final class LicenseAcceptanceDialog {
           store.accept(terms, terms.bundleHash(), name.getText(), organization.getText(), appVersion,
               "hub-checkbox-v1", consent.isSelected());
           consent.setSelected(false); enable.run(); refresh.run(); export.setEnabled(true);
-          if (required) dialog.dispose();
-          else JOptionPane.showMessageDialog(dialog, "Acceptance saved locally. You can now export your receipt.");
+          JOptionPane.showMessageDialog(dialog, "Acceptance saved locally. You can now export your receipt.");
         } catch (Exception e) { error(dialog, e); }
       });
-      JButton close = new JButton(required ? "Decline and exit" : "Close",
-          CommandIcon.of(required ? CommandIcon.Kind.CANCEL : CommandIcon.Kind.CLOSE, 16));
+      JButton close = new JButton("Close",
+          CommandIcon.of(CommandIcon.Kind.CLOSE, 16));
       close.addActionListener(event -> dialog.dispose());
       JPanel utilities = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
       utilities.add(save); utilities.add(export);

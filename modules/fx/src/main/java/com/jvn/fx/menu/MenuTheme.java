@@ -74,6 +74,7 @@ public class MenuTheme {
 
   private boolean dockPresentation;
   private boolean tutorialDock;
+  private boolean aeroBackdrop;
   private boolean dockShowsEngineVersion;
   private Color dockAccentColor = Color.web("#E8AC81");
   private String dockTitleFontFamily;
@@ -226,13 +227,17 @@ public class MenuTheme {
     paperMenus = whiteSubmenus || "paper".equalsIgnoreCase(secondaryPresentation);
     secondaryMenuPortrait = p.getProperty("secondaryMenuPortrait");
     if (legacyTutorialBackground) backgroundImagePath = TUTORIAL_TITLE_ART;
-    tutorialDock = dockPresentation && whiteSubmenus && TUTORIAL_TITLE_ART.equals(backgroundImagePath)
+    boolean builtIn = "aero".equalsIgnoreCase(p.getProperty("tutorialBackdrop"));
+    tutorialDock = dockPresentation && whiteSubmenus && (builtIn || TUTORIAL_TITLE_ART.equals(backgroundImagePath))
         && "assets/tutorial/CaveatBrush-Regular.ttf".equals(titleFontFamily);
     dockAccentColor = parseColor(p.getProperty("dockAccentColor"), Color.web("#E8AC81"));
     dockTitleFontFamily = valueOr(p.getProperty("dockTitleFontFamily"), tutorialDock ? "Serif" : titleFontFamily);
     dockShowsEngineVersion = parseBool(p.getProperty("dockShowEngineVersion"), tutorialDock);
     aeroGlass = parseBool(p.getProperty("aeroGlass"), tutorialDock);
+    aeroBackdrop = tutorialDock && aeroGlass && (builtIn || !p.containsKey("tutorialBackdrop"));
+    if (tutorialDock && aeroGlass && dockAccentColor.equals(Color.web("#E8AC81"))) dockAccentColor = Color.web("#168ad3");
     double opacity = TextValues.parseDouble(p.getProperty("backgroundImageOpacity"), legacyTutorialBackground ? .60 : 1.0);
+    if (aeroBackdrop && !builtIn && opacity == .60) opacity = 1;
     backgroundImageOpacity = Double.isFinite(opacity) ? Math.clamp(opacity, 0.0, 1.0) : 1.0;
     double visualizerOpacity = TextValues.parseDouble(p.getProperty("backgroundVisualizerOpacity"),
         tutorialDock ? TUTORIAL_VISUALIZER_OPACITY : 0.0);
@@ -351,6 +356,12 @@ public class MenuTheme {
   public double getBackgroundVisualizerOpacity() { return backgroundVisualizerOpacity; }
   public boolean usesPaperMenus() { return paperMenus; }
   public boolean usesWhiteSubmenus() { return whiteSubmenus; }
+  boolean useAeroBackdrop(String screenAsset) {
+    return aeroBackdrop && (backgroundImagePath == null || TUTORIAL_TITLE_ART.equals(backgroundImagePath))
+        && (screenAsset == null || screenAsset.isBlank() || TUTORIAL_TITLE_ART.equals(screenAsset)
+            || legacyTutorialBackground && LEGACY_TUTORIAL_BACKGROUND.equals(screenAsset));
+  }
+
   String fadedTitleImage(String screenAsset) {
     if (legacyTutorialBackground && LEGACY_TUTORIAL_BACKGROUND.equals(screenAsset)) return backgroundImagePath;
     if (backgroundImageOpacity >= 1.0) return null;
@@ -370,6 +381,17 @@ public class MenuTheme {
     };
     return file == null ? null : "assets/tutorial/icons/" + file + ".png";
   }
+  public static String tutorialAeroIcon(String itemId) {
+    String icon = tutorialDockIcon(itemId);
+    return icon == null ? null : icon.replace(".png", ".svg");
+  }
+
+  String dockIconPath(String id, String configured) {
+    String original = tutorialDockIcon(id);
+    if (configured != null && !configured.equals(original)) return configured;
+    return usesAeroGlass() ? tutorialAeroIcon(id) : original;
+  }
+
   public static String tutorialWashIcon(String itemId) {
     String icon = tutorialDockIcon(itemId);
     return icon == null ? null : icon.replace(".png", "-wash.png");

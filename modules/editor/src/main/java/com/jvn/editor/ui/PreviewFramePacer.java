@@ -26,7 +26,7 @@ public final class PreviewFramePacer {
     return new PreviewFramePacer(targetFpsForCurrentPipeline());
   }
 
-  static int targetFpsForCurrentPipeline() {
+  public static int targetFpsForCurrentPipeline() {
     int override = Integer.getInteger("jvn.editor.previewMaxFps", 0);
     if (override > 0) return Math.min(240, override);
     if (GraphicsPipeline.requestedMode() == GraphicsPipeline.Mode.SOFTWARE) {

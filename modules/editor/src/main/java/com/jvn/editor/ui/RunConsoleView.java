@@ -1,6 +1,5 @@
 package com.jvn.editor.ui;
 
-import static com.jvn.editor.ui.EditorTheme.graphiteGraphic;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -139,8 +138,8 @@ public class RunConsoleView extends BorderPane {
     private Path inspectorSession;
     private final Label frameStats = new Label("Waiting for a frame from the game…");
     private final TableView<RunTelemetry.Cache> caches = new TableView<>();
-    private final Button inspectAssets = new Button("Capture asset inventory", graphiteGraphic(AeroIcon.of(AeroIcon.Kind.ASSETS, 18)));
-    private final Button reload = new Button("Hot reload", graphiteGraphic(AeroIcon.of(AeroIcon.Kind.REFRESH, 20)));
+    private final Button inspectAssets = new Button("Capture asset inventory", AeroIcon.of(AeroIcon.Kind.ASSETS, 18));
+    private final Button reload = new Button("Hot reload", AeroIcon.of(AeroIcon.Kind.REFRESH, 20));
     private final Tab inspectTab = new Tab("Render inspector");
     private final Set<String> compiledModules = Collections.synchronizedSet(new LinkedHashSet<>());
     private volatile boolean sawGradleBootstrap = false;
@@ -209,7 +208,7 @@ public class RunConsoleView extends BorderPane {
         stateLabel.getStyleClass().add("run-console-state");
         elapsedLabel.getStyleClass().add("run-console-elapsed");
 
-        Label heading = new Label("JVN Runtime".equals(title) ? "Run workspace" : title, graphiteGraphic(AeroIcon.of(AeroIcon.Kind.RUN, 30)));
+        Label heading = new Label("JVN Runtime".equals(title) ? "Run workspace" : title, AeroIcon.of(AeroIcon.Kind.RUN, 30));
         heading.getStyleClass().add("session-window-title");
         heading.setGraphicTextGap(10);
         HBox header = new HBox(16, heading, createToolBar());
@@ -217,7 +216,12 @@ public class RunConsoleView extends BorderPane {
         header.getStyleClass().add("session-header");
         HBox.setHgrow(heading, Priority.ALWAYS);
         heading.setMaxWidth(Double.MAX_VALUE);
-        setTop(new VBox(createMenuBar(title), header));
+        var strip = new EditorMenuStrip(createMenuBar(title));
+        HBox.setHgrow(strip, Priority.ALWAYS);
+        HBox commandBar = new HBox(strip);
+        commandBar.getStyleClass().add("main-editor-command-bar");
+        commandBar.setAlignment(Pos.CENTER_LEFT);
+        setTop(new VBox(commandBar, header));
 
         outputList.getStyleClass().add("run-console-output");
         outputList.setCellFactory(list -> new LogLineCell());
@@ -232,8 +236,8 @@ public class RunConsoleView extends BorderPane {
         VBox output = new VBox(filters, outputList);
         VBox.setVgrow(outputList, Priority.ALWAYS);
         outputTab.setContent(output);
-        outputTab.setGraphic(graphiteGraphic(AeroIcon.of(AeroIcon.Kind.SCRIPT_EDITOR, 18)));
-        inspectTab.setGraphic(graphiteGraphic(AeroIcon.of(AeroIcon.Kind.INSPECTOR, 18)));
+        outputTab.setGraphic(AeroIcon.of(AeroIcon.Kind.SCRIPT_EDITOR, 18));
+        inspectTab.setGraphic(AeroIcon.of(AeroIcon.Kind.INSPECTOR, 18));
         inspectTab.setContent(createInspector());
         inspectTab.setDisable(true);
         tabs.getTabs().addAll(outputTab, inspectTab);
@@ -254,7 +258,7 @@ public class RunConsoleView extends BorderPane {
     private static Button iconButton(Node icon, String tooltipText) {
         Button btn = new Button();
         btn.getStyleClass().add("run-console-icon-btn");
-        btn.setGraphic(graphiteGraphic(icon));
+        btn.setGraphic(icon);
         btn.setAccessibleText(tooltipText);
         btn.setTooltip(new Tooltip(tooltipText));
         btn.setFocusTraversable(true);
@@ -264,7 +268,7 @@ public class RunConsoleView extends BorderPane {
     private static ToggleButton iconToggle(
         Node icon, String tooltipText) {
         ToggleButton button = new ToggleButton();
-        button.setGraphic(graphiteGraphic(icon));
+        button.setGraphic(icon);
         button.setAccessibleText(tooltipText);
         button.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
         button.setTooltip(new Tooltip(tooltipText));
@@ -784,10 +788,10 @@ public class RunConsoleView extends BorderPane {
     private MenuBar createMenuBar(String title) {
         MenuBar bar = new MenuBar();
         bar.getStyleClass().add("run-console-menubar");
-        bar.setUseSystemMenuBar(isMac());
+        bar.setUseSystemMenuBar(false);
 
         // — File menu —
-        Menu fileMenu = new Menu("File");
+        Menu fileMenu = EditorMenuIcon.FILE.menu("File");
         MenuItem miSaveLog = new MenuItem("Save Log...");
         miSaveLog.setAccelerator(new KeyCodeCombination(KeyCode.S, KeyCombination.SHORTCUT_DOWN));
         miSaveLog.setOnAction(e -> saveLogToFile());
@@ -813,7 +817,7 @@ public class RunConsoleView extends BorderPane {
             miCopyAll, miCopyErrors, miCopyWarnings, new SeparatorMenuItem(), miClose);
 
         // — Edit menu —
-        Menu editMenu = new Menu("Edit");
+        Menu editMenu = EditorMenuIcon.EDIT.menu("Edit");
         MenuItem miClear = new MenuItem("Clear Output");
         miClear.setAccelerator(new KeyCodeCombination(KeyCode.K, KeyCombination.SHORTCUT_DOWN));
         miClear.setOnAction(e -> clearOutput());
@@ -829,7 +833,7 @@ public class RunConsoleView extends BorderPane {
         editMenu.getItems().addAll(miClear, new SeparatorMenuItem(), miFind);
 
         // — View menu —
-        Menu viewMenu = new Menu("View");
+        Menu viewMenu = EditorMenuIcon.VIEW.menu("View");
 
         MenuItem miShowAll = new MenuItem("Toggle Build Output");
         miShowAll.setOnAction(e -> {
@@ -863,7 +867,7 @@ public class RunConsoleView extends BorderPane {
             new SeparatorMenuItem(), miScrollTop, miScrollBottom);
 
         // — Run menu —
-        Menu runMenu = new Menu("Run");
+        Menu runMenu = EditorMenuIcon.RUN.menu("Run");
         MenuItem miRerun = new MenuItem("Re-run");
         miRerun.setAccelerator(new KeyCodeCombination(KeyCode.R, KeyCombination.SHORTCUT_DOWN));
         miRerun.setOnAction(e -> rerunProcess());
@@ -879,7 +883,7 @@ public class RunConsoleView extends BorderPane {
             miRerun, miStop, new SeparatorMenuItem(), miLaunchOptions);
 
         // — Help menu —
-        Menu helpMenu = new Menu("Help");
+        Menu helpMenu = EditorMenuIcon.HELP.menu("Help");
         MenuItem miShortcuts = new MenuItem("Keyboard Shortcuts");
         miShortcuts.setOnAction(e -> {
             EditorDialogs.showTextBlock(
@@ -1094,7 +1098,7 @@ public class RunConsoleView extends BorderPane {
 
     private void configureLaunchOptionsButton() {
         launchOptionsButton.getStyleClass().add("session-profile");
-        launchOptionsButton.setGraphic(graphiteGraphic(AeroIcon.of(AeroIcon.Kind.SETTINGS, 22)));
+        launchOptionsButton.setGraphic(AeroIcon.of(AeroIcon.Kind.SETTINGS, 22));
         launchOptionsButton.setContentDisplay(ContentDisplay.LEFT);
         launchOptionsButton.setFocusTraversable(false);
 
@@ -1355,11 +1359,5 @@ public class RunConsoleView extends BorderPane {
 
     private static double bytesToMb(long bytes) {
         return bytes < 0L ? -1.0 : bytes / (1024.0 * 1024.0);
-    }
-
-
-
-    private static boolean isMac() {
-        return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac");
     }
 }

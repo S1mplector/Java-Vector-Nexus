@@ -155,7 +155,9 @@ class AcceptanceStoreTest {
   }
   @Test void bundledDocumentsAreAvailable() throws Exception {
     var documents = LicenseTerms.bundled();
-    assertTrue(documents.license().contains("JVN Source-Available Attribution License"));
+    assertTrue(documents.license().startsWith("Mozilla Public License Version 2.0"));
+    assertEquals("2.0", documents.licenseVersion());
+    assertEquals("1.3", new LicenseTerms("# JVN License\nVersion 1.3 — 30 November 2026", documents.terms()).licenseVersion());
     assertTrue(documents.terms().contains("Electronic Acceptance"));
   }
 }

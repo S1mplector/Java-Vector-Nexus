@@ -7,6 +7,7 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.event.MouseAdapter;
@@ -61,6 +62,7 @@ final class HubChart extends JPanel {
 
   private void isolate(Metric metric) {
     chart.isolate(metric);
+    toggles.forEach((key, toggle) -> toggle.setSelected(chart.visible(key)));
     labels.forEach((key, label) -> label.setForeground(chart.visible(key) ? key.color : Color.GRAY));
     refresh();
   }
@@ -73,31 +75,36 @@ final class HubChart extends JPanel {
   private void refresh() {
     compact.repaint();
     if (window != null && window.isShowing()) {
-      toggles.forEach((metric, toggle) -> toggle.setSelected(chart.visible(metric)));
       stats.setText(chart.summary());
       window.repaint();
     }
+  }
+
+  JPanel buildControls() {
+    var controls = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 8));
+    controls.setBackground(JvnHub.PANEL_BG);
+    for (Metric metric : new Metric[]{Metric.CPU, Metric.HEAP, Metric.TASK}) {
+      var toggle = JvnHub.flatToggle(metric.label, chart.visible(metric), metric.color);
+      toggle.addActionListener(e -> isolate(metric));
+      toggles.put(metric, toggle);
+      controls.add(toggle);
+    }
+    controls.add(Box.createHorizontalStrut(8));
+    var group = new ButtonGroup();
+    for (Range range : Range.values()) {
+      var toggle = JvnHub.flatToggle(range.toString(), chart.range() == range);
+      toggle.addActionListener(e -> { chart.setRange(range); refresh(); });
+      group.add(toggle);
+      controls.add(toggle);
+    }
+    return controls;
   }
 
   private void expand() {
     if (window == null) {
       window = new JDialog(SwingUtilities.getWindowAncestor(this), "Hub performance");
       window.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
-      var controls = new JPanel();
-      controls.setBackground(JvnHub.PANEL_BG);
-      for (Metric metric : new Metric[]{Metric.CPU, Metric.HEAP, Metric.TASK}) {
-        var toggle = new JToggleButton(metric.label);
-        toggle.addActionListener(e -> isolate(metric));
-        toggles.put(metric, toggle);
-        controls.add(toggle);
-      }
-      var group = new ButtonGroup();
-      for (Range range : Range.values()) {
-        var toggle = new JToggleButton(range.toString(), chart.range() == range);
-        toggle.addActionListener(e -> { chart.setRange(range); refresh(); });
-        group.add(toggle);
-        controls.add(toggle);
-      }
+      var controls = buildControls();
       var footer = new JPanel(new BorderLayout());
       footer.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
       footer.add(stats, BorderLayout.NORTH);
@@ -109,8 +116,9 @@ final class HubChart extends JPanel {
       window.add(controls, BorderLayout.NORTH);
       window.add(new Plot());
       window.add(footer, BorderLayout.SOUTH);
-      window.setMinimumSize(new Dimension(620, 310));
-      window.setSize(760, 380);
+      int width = Math.max(620, controls.getPreferredSize().width + 16);
+      window.setMinimumSize(new Dimension(width, 310));
+      window.setSize(Math.max(760, width), 380);
       window.setLocationRelativeTo(this);
     }
     window.setVisible(true);

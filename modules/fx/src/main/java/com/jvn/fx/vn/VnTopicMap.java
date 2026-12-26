@@ -14,18 +14,18 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 
-record VnTopicMap(String title, String portrait, String startGroup, List<Branch> branches) {
+public record VnTopicMap(String title, String portrait, String startGroup, List<Branch> branches) {
   static final String VARIABLE = "ui.topicMap";
-  record Branch(String target, String title, String icon, String color, List<Group> groups) {}
-  record Group(String target, String title, List<Section> sections) {}
-  record Section(String target, String title, List<Lesson> lessons) {}
-  record Lesson(String target, String title, String icon, String completedFlag) {
+  public record Branch(String target, String title, String icon, String color, List<Group> groups) {}
+  public record Group(String target, String title, List<Section> sections) {}
+  public record Section(String target, String title, List<Lesson> lessons) {}
+  public record Lesson(String target, String title, String icon, String completedFlag) {
     boolean completed(VnScene scene) {
       return Boolean.TRUE.equals(scene.getState().getVariable(completedFlag));
     }
   }
 
-  static VnTopicMap load(File root, String path) throws IOException {
+  public static VnTopicMap load(File root, String path) throws IOException {
     Properties data = new Properties();
     try (var reader = new InputStreamReader(assets(root).open(AssetType.CONFIG, path), StandardCharsets.UTF_8)) {
       data.load(reader);

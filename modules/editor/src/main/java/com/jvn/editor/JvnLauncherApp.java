@@ -94,9 +94,6 @@ public class JvnLauncherApp extends Application {
 
   @Override
   public void start(Stage stage) {
-    if (!com.jvn.editor.ui.LicenseAcceptanceView.requireAcceptance(stage)) {
-      javafx.application.Platform.exit(); return;
-    }
     EditorCrashSupport.installProcessHandler();
     StartupSplashOverlay splash = new StartupSplashOverlay();
     splash.setSubtitle("Loading launcher environment");

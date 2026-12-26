@@ -47,6 +47,19 @@ import java.util.function.Consumer;
  * curved connectors with lightweight label chips.
  */
 public class StoryGraphPane extends Pane {
+  final StoryTopics topics = new StoryTopics();
+  private Map<String, LayoutPosition> projection = Map.of();
+
+  double displayX(StoryTimelineView.Arc arc) {
+    var pos = projection.get(arc.name);
+    return pos == null ? arc.x : pos.x;
+  }
+
+  double displayY(StoryTimelineView.Arc arc) {
+    var pos = projection.get(arc.name);
+    return pos == null ? arc.y : pos.y;
+  }
+
   static final double NODE_HEIGHT = 62.0;
   static final double MIN_NODE_WIDTH = 164.0;
   static final double MAX_NODE_WIDTH = 234.0;
@@ -89,6 +102,7 @@ public class StoryGraphPane extends Pane {
   }
 
   public static class NodeView extends Group {
+    private boolean fixed;
     final StoryTimelineView.Arc arc;
     final Rectangle rect;
     final Rectangle headerTint;
@@ -270,6 +284,7 @@ public class StoryGraphPane extends Pane {
         }
         Pane parent = (Pane) getParent();
         Point2D p = parent.sceneToLocal(e.getSceneX(), e.getSceneY());
+        if (fixed) return;
         double nx = p.getX() - dragDX;
         double ny = p.getY() - dragDY;
         setLayoutX(nx);
@@ -430,6 +445,10 @@ public class StoryGraphPane extends Pane {
     applySelectionAndHighlightState();
   }
 
+  private static int columns(int count) {
+    return count < 10 ? 1 : (int) Math.ceil(Math.sqrt(count * .6));
+  }
+
   static Map<String, LayoutPosition> computeAutoLayoutPositions(List<StoryTimelineView.Arc> arcs,
                                                                 List<StoryTimelineView.Link> links) {
     Map<String, StoryTimelineView.Arc> byName = new LinkedHashMap<>();
@@ -467,10 +486,17 @@ public class StoryGraphPane extends Pane {
     List<Integer> ranks = new ArrayList<>(maxWidthByRank.keySet());
     Collections.sort(ranks);
     Map<Integer, Double> xByRank = new HashMap<>();
+    Map<Integer, Map<String, Integer>> sizes = new HashMap<>();
+    for (var arc : byName.values()) {
+      sizes.computeIfAbsent(rankMemo.getOrDefault(arc.name, 0), key -> new HashMap<>())
+          .merge(clusterKey(arc), 1, Integer::sum);
+    }
     double x = CONTENT_MARGIN;
     for (Integer rank : ranks) {
       xByRank.put(rank, x);
-      x += maxWidthByRank.getOrDefault(rank, MIN_NODE_WIDTH) + COLUMN_GAP;
+      int widest = Collections.max(sizes.get(rank).values());
+      double width = maxWidthByRank.get(rank);
+      x += width + COLUMN_GAP + (columns(widest) - 1) * (width + ROW_GAP);
     }
 
     Map<String, List<StoryTimelineView.Arc>> byCluster = new LinkedHashMap<>();
@@ -513,13 +539,17 @@ public class StoryGraphPane extends Pane {
                 .thenComparing(arc -> nn(arc.name), String.CASE_INSENSITIVE_ORDER)
         );
 
-        double bucketY = laneTop;
-        double columnX = xByRank.getOrDefault(rank, CONTENT_MARGIN);
-        for (StoryTimelineView.Arc arc : bucket) {
-          positions.put(arc.name, new LayoutPosition(columnX, bucketY));
-          bucketY += nodeHeightForArc(arc) + ROW_GAP + Math.min(12.0, outgoingCount.getOrDefault(arc.name, 0) * 1.5);
+        int cols = columns(bucket.size());
+        double[] nextY = new double[cols];
+        java.util.Arrays.fill(nextY, laneTop);
+        for (int i = 0; i < bucket.size(); i++) {
+          var arc = bucket.get(i);
+          int col = i % cols;
+          double columnX = xByRank.get(rank) + col * (maxWidthByRank.get(rank) + ROW_GAP);
+          positions.put(arc.name, new LayoutPosition(columnX, nextY[col]));
+          nextY[col] += nodeHeightForArc(arc) + ROW_GAP + Math.min(12.0, outgoingCount.getOrDefault(arc.name, 0) * 1.5);
+          laneBottom = Math.max(laneBottom, nextY[col] - ROW_GAP);
         }
-        laneBottom = Math.max(laneBottom, bucketY - ROW_GAP);
       }
       if (laneBottom <= laneTop) {
         laneBottom = laneTop + NODE_HEIGHT;
@@ -541,6 +571,28 @@ public class StoryGraphPane extends Pane {
     return NODE_HEIGHT;
   }
 
+  private Map<String, LayoutPosition> topicLayout(List<StoryTimelineView.Arc> visible) {
+    if (!topics.projected()) return Map.of();
+    if (!topics.filtered()) return computeAutoLayoutPositions(visible, links);
+    // The focus view is temporary. Keep the authored coordinates intact.
+    var lessons = visible.stream().filter(a -> topics.lesson(a.name)).toList();
+    var hubs = visible.stream().filter(a -> !topics.lesson(a.name)).toList();
+    if (hubs.size() != 1 || lessons.size() < 2) return computeAutoLayoutPositions(visible, links);
+    var positions = new LinkedHashMap<String, LayoutPosition>();
+    var hub = hubs.getFirst();
+    double center = Math.max(460, lessons.size() * 22.0 + CONTENT_MARGIN);
+    positions.put(hub.name, new LayoutPosition(700 - nodeWidthForArc(hub) / 2, center - NODE_HEIGHT / 2));
+    for (int i = 0; i < lessons.size(); i++) {
+      var lesson = lessons.get(i);
+      int side = i % 2;
+      int count = (lessons.size() + 1 - side) / 2;
+      double x = side == 0 ? 520 - nodeWidthForArc(lesson) : 880;
+      double y = center + (i / 2 - (count - 1) / 2.0) * 82 - NODE_HEIGHT / 2;
+      positions.put(lesson.name, new LayoutPosition(x, y));
+    }
+    return positions;
+  }
+
   private void refresh() {
     getChildren().clear();
     nodeMap.clear();
@@ -555,6 +607,7 @@ public class StoryGraphPane extends Pane {
       }
     }
 
+    projection = topicLayout(visibleArcs);
     GraphBounds bounds = computeGraphBounds(visibleArcs);
     Group grid = drawGrid(bounds);
     getChildren().add(grid);
@@ -562,12 +615,21 @@ public class StoryGraphPane extends Pane {
     List<StoryTimelineView.Link> visibleLinks = visibleLinks(visibleByName.keySet());
     denseMode = visibleArcs.size() >= 8 || visibleLinks.size() >= 12;
 
-    drawClusters(visibleArcs);
+    if (!topics.filtered()) drawClusters(visibleArcs);
 
     for (StoryTimelineView.Arc arc : visibleArcs) {
       if (Double.isNaN(arc.x)) arc.x = CONTENT_MARGIN;
       if (Double.isNaN(arc.y)) arc.y = CONTENT_MARGIN;
       NodeView view = new NodeView(arc, parseArcColor(arc.color), denseMode);
+      view.setLayoutX(displayX(arc));
+      view.setLayoutY(displayY(arc));
+      view.fixed = topics.projected();
+      if (view.fixed && topics.lesson(arc.name)) {
+        view.title.setText(topics.caption(arc.name));
+        NodeView.fitText(view.title, view.cardWidth - 69);
+        view.subtitle.setText(arc.name);
+        NodeView.fitText(view.subtitle, view.cardWidth - 38);
+      }
       view.onMoved = this::updateLinks;
       view.interactionHook = this::setInteractionActive;
       Tooltip.install(view, new Tooltip(nodeTooltip(arc)));
@@ -831,12 +893,12 @@ public class StoryGraphPane extends Pane {
       double width = nodeWidthForArc(arc);
       double height = nodeHeightForArc(arc);
       double[] clusterBounds = bounds.computeIfAbsent(arc.cluster, ignored -> new double[]{
-          arc.x, arc.y, arc.x + width, arc.y + height
+          displayX(arc), displayY(arc), displayX(arc) + width, displayY(arc) + height
       });
-      clusterBounds[0] = Math.min(clusterBounds[0], arc.x);
-      clusterBounds[1] = Math.min(clusterBounds[1], arc.y);
-      clusterBounds[2] = Math.max(clusterBounds[2], arc.x + width);
-      clusterBounds[3] = Math.max(clusterBounds[3], arc.y + height);
+      clusterBounds[0] = Math.min(clusterBounds[0], displayX(arc));
+      clusterBounds[1] = Math.min(clusterBounds[1], displayY(arc));
+      clusterBounds[2] = Math.max(clusterBounds[2], displayX(arc) + width);
+      clusterBounds[3] = Math.max(clusterBounds[3], displayY(arc) + height);
       counts.merge(arc.cluster, 1, Integer::sum);
     }
 
@@ -924,10 +986,14 @@ public class StoryGraphPane extends Pane {
     double ex = to.getLayoutX() + to.inHandle.getCenterX();
     double ey = to.getLayoutY() + to.inHandle.getCenterY() + fanOffset(metrics.inIndex(), metrics.inCount(), Math.min(10.0, 40.0 / metrics.inCount()));
 
+    if (topics.filtered() && to.getLayoutX() < from.getLayoutX()) {
+      sx = from.getLayoutX() + from.inHandle.getCenterX();
+      ex = to.getLayoutX() + to.outHandle.getCenterX();
+    }
     double dx = ex - sx;
     double direction = dx >= 0 ? 1.0 : -1.0;
-    double sourceBundle = Math.max(100.0, Math.abs(dx) * 0.52);
-    double targetBundle = Math.max(78.0, Math.abs(dx) * 0.36);
+    double sourceBundle = Math.max(topics.filtered() ? 28 : 100, Math.abs(dx) * 0.52);
+    double targetBundle = Math.max(topics.filtered() ? 24 : 78, Math.abs(dx) * 0.36);
     double c1x = sx + direction * sourceBundle;
     double c2x = ex - direction * targetBundle;
     double c1y = sy + fanOffset(metrics.outIndex(), metrics.outCount(), metrics.outCount() > 3 ? 4.0 : 9.0);
@@ -1198,8 +1264,14 @@ public class StoryGraphPane extends Pane {
       boolean touchesSelectedArc = touchesArc(link, selectedArcName);
       boolean touchesHoveredArc = touchesArc(link, hoveredArcName);
       boolean highlighted = matchesHighlight(link) || (routeSteps.isEmpty() && touchesSelectedArc) || touchesHoveredArc || hovered;
+      if (linkViews.size() > 30) {
+        boolean hub = topics.projected();
+        group.setVisible(selected || hovered || matchesHighlight(link)
+            || touchesSelectedArc && (!hub || link.toArc.equals(selectedArcName))
+            || touchesHoveredArc && (!hub || link.toArc.equals(hoveredArcName)));
+      }
       Group chip = group.getProperties().get("chip") instanceof Group value ? value : null;
-      boolean showChip = chip != null && (selected || hovered || (!denseMode && (touchesSelectedArc || touchesHoveredArc)) || matchesHighlight(link));
+      boolean showChip = chip != null && (selected || hovered || (!denseMode && !topics.filtered() && (touchesSelectedArc || touchesHoveredArc)) || matchesHighlight(link));
       for (Node child : group.getChildren()) {
         if (child instanceof CubicCurve curve) {
           curve.setStrokeWidth(selected ? 2.3 : (highlighted ? 1.75 : 0.95));
@@ -1222,7 +1294,8 @@ public class StoryGraphPane extends Pane {
   boolean matchesHighlight(StoryTimelineView.Arc arc) {
     if (arc == null) return false;
     if (highlightTerm == null || highlightTerm.isBlank()) return false;
-    return nn(arc.name).toLowerCase(Locale.ROOT).contains(highlightTerm)
+    return topics.title(nn(arc.name)).toLowerCase(Locale.ROOT).contains(highlightTerm)
+        || topics.details(arc.name, "").toLowerCase(Locale.ROOT).contains(highlightTerm)
         || nn(arc.entryLabel).toLowerCase(Locale.ROOT).contains(highlightTerm)
         || nn(arc.script).toLowerCase(Locale.ROOT).contains(highlightTerm)
         || nn(arc.tags).toLowerCase(Locale.ROOT).contains(highlightTerm)
@@ -1289,10 +1362,11 @@ public class StoryGraphPane extends Pane {
     return arcName.equals(link.fromArc) || arcName.equals(link.toArc);
   }
 
-  private List<StoryTimelineView.Arc> visibleArcs() {
+  List<StoryTimelineView.Arc> visibleArcs() {
     List<StoryTimelineView.Arc> out = new ArrayList<>();
     for (StoryTimelineView.Arc arc : arcs) {
       if (arc == null) continue;
+      if (!topics.includes(arc.name)) continue;
       if (filterCluster != null) {
         String cluster = arc.cluster == null ? "" : arc.cluster;
         if (!cluster.equals(filterCluster)) continue;
@@ -1340,10 +1414,10 @@ public class StoryGraphPane extends Pane {
     for (StoryTimelineView.Arc arc : visibleArcs) {
       double width = nodeWidthForArc(arc);
       double height = nodeHeightForArc(arc);
-      minX = Math.min(minX, arc.x - CLUSTER_PAD_X);
-      minY = Math.min(minY, arc.y - CLUSTER_HEADER_HEIGHT - CLUSTER_PAD_Y);
-      maxX = Math.max(maxX, arc.x + width + CLUSTER_PAD_X);
-      maxY = Math.max(maxY, arc.y + height + CLUSTER_PAD_Y + CLUSTER_HEADER_HEIGHT);
+      minX = Math.min(minX, displayX(arc) - CLUSTER_PAD_X);
+      minY = Math.min(minY, displayY(arc) - CLUSTER_HEADER_HEIGHT - CLUSTER_PAD_Y);
+      maxX = Math.max(maxX, displayX(arc) + width + CLUSTER_PAD_X);
+      maxY = Math.max(maxY, displayY(arc) + height + CLUSTER_PAD_Y + CLUSTER_HEADER_HEIGHT);
     }
     return new GraphBounds(minX, minY, maxX, maxY);
   }

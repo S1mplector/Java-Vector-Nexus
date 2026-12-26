@@ -12,7 +12,7 @@ class ReleaseIntegrityVerifierTest {
   @TempDir Path temporary;
   private final byte[] logo = "<svg>JVN</svg>".getBytes();
   private final byte[] license = "License".getBytes();
-  private final byte[] notice = "Settings credit required".getBytes();
+  private final byte[] notice = "MPL-2.0 source notice".getBytes();
   private Properties expected;
 
   private Map<String, byte[]> payload() throws Exception {
@@ -24,10 +24,10 @@ class ReleaseIntegrityVerifierTest {
       }
       zip.putNextEntry(new ZipEntry("com/jvn/branding/jvn_logo.svg")); zip.write(logo); zip.closeEntry();
       zip.putNextEntry(new ZipEntry("com/jvn/branding/engine.properties"));
-      zip.write("version=0.7.0\nsettings.attribution=required\n".getBytes()); zip.closeEntry();
+      zip.write("version=0.7.0\npolicy=jvn-package-v2\n".getBytes()); zip.closeEntry();
     }
     expected = new Properties();
-    expected.setProperty("policy", "jvn-settings-credit-v1"); expected.setProperty("engine.version", "0.7.0");
+    expected.setProperty("policy", "jvn-package-v2"); expected.setProperty("engine.version", "0.7.0");
     expected.setProperty("license.sha256", LicenseTerms.sha256(license));
     expected.setProperty("notice.sha256", LicenseTerms.sha256(notice));
     expected.setProperty("logo.sha256", LicenseTerms.sha256(logo));

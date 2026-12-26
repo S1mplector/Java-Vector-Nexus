@@ -1,7 +1,9 @@
+The four SVG title icons are original JVN artwork. The pencil icon notice below applies to the legacy PNGs.
+
 Pencil icon artwork by Lightning Draws (@LightningTheAn1).
 https://x.com/LightningTheAn1
 
-The four tutorial title actions use new_entry.png, open_folder.png,
+The legacy PNG tutorial title actions use new_entry.png, open_folder.png,
 settings.png and exit.png. Simjot distributed these drawings with its
 Icon Assets Exception. See Simjot-Icon-LICENSE.md for the upstream terms.
 The watercolor overlays are generated for JVN.
