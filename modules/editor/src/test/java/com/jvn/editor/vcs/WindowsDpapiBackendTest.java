@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assumptions;
@@ -19,7 +20,7 @@ class WindowsDpapiBackendTest {
   void setUp() {
     Assumptions.assumeTrue(System.getProperty("os.name", "").toLowerCase().contains("win"),
         "Windows Credential Manager only available on Windows");
-    backend = new WindowsDpapiBackend();
+    backend = new WindowsDpapiBackend(testName());
     try {
       backend.clear();
     } catch (Exception ignored) {
@@ -30,6 +31,10 @@ class WindowsDpapiBackendTest {
   @AfterEach
   void tearDown() throws Exception {
     if (backend != null) backend.clear();
+  }
+
+  private static String testName() {
+    return "jvn-editor-test-" + UUID.randomUUID();
   }
 
   @Test
@@ -59,6 +64,21 @@ class WindowsDpapiBackendTest {
 
     assertFalse(backend.exists());
     assertEquals(Optional.empty(), backend.load());
+  }
+
+  @Test
+  void clearingOneEntryKeepsAnother() throws Exception {
+    WindowsDpapiBackend other = new WindowsDpapiBackend(testName());
+    try {
+      other.save("ghp_otherToken456");
+      backend.save("ghp_exampleToken123");
+
+      backend.clear();
+
+      assertEquals(Optional.of("ghp_otherToken456"), other.load());
+    } finally {
+      other.clear();
+    }
   }
 
   @Test

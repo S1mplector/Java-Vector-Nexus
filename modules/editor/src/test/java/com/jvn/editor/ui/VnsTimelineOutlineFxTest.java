@@ -9,6 +9,7 @@ import com.jvn.fx.testkit.FxToolkit;
 import com.jvn.fx.testkit.FxToolkitExtension;
 import java.util.List;
 import java.util.concurrent.Callable;
+import javafx.scene.input.ClipboardContent;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -108,9 +109,10 @@ class VnsTimelineOutlineFxTest {
       VnsTimelineOutlineView view = new VnsTimelineOutlineView();
       view.refreshSynchronouslyForTest(editor);
       view.selectRowForTest(1);
-      view.copySelectedBlockForTest();
+      ClipboardContent content = new ClipboardContent();
+      view.copySelectedBlockForTest(content::putAll);
 
-      String copied = javafx.scene.input.Clipboard.getSystemClipboard().getString();
+      String copied = content.getString();
       assertNotNull(copied);
       assertTrue(copied.startsWith("timeline {"));
       assertTrue(copied.trim().endsWith("}"));

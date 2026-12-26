@@ -49,6 +49,7 @@ public class VnsTimelineOutlineView extends BorderPane {
   private final javafx.scene.control.TextField filter = new javafx.scene.control.TextField();
   private File activeFile;
   private String lastText = "";
+  private Consumer<ClipboardContent> copyTarget = content -> Clipboard.getSystemClipboard().setContent(content);
 
   public VnsTimelineOutlineView() {
     getStyleClass().addAll("vns-timeline-outline-root", "sidebar-tool-root");
@@ -246,8 +247,9 @@ while after you stop typing, so duration parsing never blocks editing."""));
     return null;
   }
 
-  /** Test-only hook for triggering the context menu's copy action without driving real mouse input. */
-  void copySelectedBlockForTest() {
+  /** Test-only hook that copies to {@code target}, so that tests leave the real clipboard alone. */
+  void copySelectedBlockForTest(Consumer<ClipboardContent> target) {
+    copyTarget = target;
     copySelectedBlock();
   }
 
@@ -278,7 +280,7 @@ while after you stop typing, so duration parsing never blocks editing."""));
     String block = safeSubstring(lastText, entry.startOffset(), entry.endOffset());
     ClipboardContent content = new ClipboardContent();
     content.putString(block);
-    Clipboard.getSystemClipboard().setContent(content);
+    copyTarget.accept(content);
     showCopyFeedback(selectedIndex, entry.oneBasedStartLine(), entry.oneBasedEndLine());
   }
 

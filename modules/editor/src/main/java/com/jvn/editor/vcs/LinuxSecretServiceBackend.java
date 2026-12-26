@@ -28,7 +28,7 @@ import org.jspecify.annotations.Nullable;
 final class LinuxSecretServiceBackend implements CredentialBackend {
   static final String SCHEMA_NAME = "com.jvn.editor.GitHubToken";
   private static final String ACCOUNT_ATTR_KEY = "account";
-  private static final String ACCOUNT_ATTR_VALUE = "github-token";
+  static final String ACCOUNT_ATTR_VALUE = "github-token";
 
   /** {@code SECRET_COLLECTION_DEFAULT} — the well-known alias for the default collection. */
   private static final String COLLECTION_DEFAULT = "default";
@@ -99,6 +99,17 @@ final class LinuxSecretServiceBackend implements CredentialBackend {
     void secret_password_free(String password);
   }
 
+  private final String account;
+
+  LinuxSecretServiceBackend() {
+    this(ACCOUNT_ATTR_VALUE);
+  }
+
+  /** Uses an entry of its own, so that tests leave the user's saved sign-in alone. */
+  LinuxSecretServiceBackend(String account) {
+    this.account = account;
+  }
+
   private SecretSchema schema() {
     SecretSchema schema = new SecretSchema();
     schema.name = SCHEMA_NAME;
@@ -151,7 +162,7 @@ final class LinuxSecretServiceBackend implements CredentialBackend {
     String password;
     try {
       password = LibSecret.INSTANCE.secret_password_lookup_sync(schema(), Pointer.NULL, error, ACCOUNT_ATTR_KEY,
-          ACCOUNT_ATTR_VALUE, Pointer.NULL);
+          account, Pointer.NULL);
     } catch (UnsatisfiedLinkError | NoClassDefFoundError ex) {
       throw new IOException("GitHub token load failed (Linux Secret Service): libsecret unavailable", ex);
     }
@@ -177,7 +188,7 @@ final class LinuxSecretServiceBackend implements CredentialBackend {
     boolean ok;
     try {
       ok = LibSecret.INSTANCE.secret_password_store_sync(schema(), COLLECTION_DEFAULT, "JVN Editor GitHub Token",
-          token.trim(), Pointer.NULL, error, ACCOUNT_ATTR_KEY, ACCOUNT_ATTR_VALUE, Pointer.NULL);
+          token.trim(), Pointer.NULL, error, ACCOUNT_ATTR_KEY, account, Pointer.NULL);
     } catch (UnsatisfiedLinkError | NoClassDefFoundError ex) {
       throw new IOException("GitHub token save failed (Linux Secret Service): libsecret unavailable", ex);
     }
@@ -192,7 +203,7 @@ final class LinuxSecretServiceBackend implements CredentialBackend {
     boolean ok;
     try {
       ok = LibSecret.INSTANCE.secret_password_clear_sync(schema(), Pointer.NULL, error, ACCOUNT_ATTR_KEY,
-          ACCOUNT_ATTR_VALUE, Pointer.NULL);
+          account, Pointer.NULL);
     } catch (UnsatisfiedLinkError | NoClassDefFoundError ex) {
       throw new IOException("GitHub token clear failed (Linux Secret Service): libsecret unavailable", ex);
     }
