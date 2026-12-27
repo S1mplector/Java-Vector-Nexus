@@ -1,10 +1,8 @@
 package com.jvn.editor.ui.actioneditor;
 
-import com.jvn.editor.EditorApp;
 import com.jvn.editor.ui.PuppeteerLauncherPanel;
 import com.jvn.fx.testkit.FxToolkit;
 import com.jvn.fx.testkit.FxToolkitExtension;
-import com.jvn.scripting.jes.runtime.JesScene2D;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import static org.junit.jupiter.api.Assertions.*;
@@ -26,9 +24,7 @@ class PuppeteerLaunchHierarchyFxTest {
         var snapshot = PuppeteerLauncherPanel.resolveSnapshot(source, source.split("\n", -1).length - 1);
         assertEquals(4, snapshot.resolveCharacterLayerGroups("hero", "neutral").size());
         FxToolkit.runFx(() -> {
-            var method = EditorApp.class.getDeclaredMethod("buildSceneFromSnapshot", PuppeteerLauncherPanel.SceneSnapshot.class);
-            method.setAccessible(true);
-            var scene = (JesScene2D) method.invoke(new EditorApp(), snapshot);
+            var scene = new PuppeteerSnapshotSceneBuilder(null, new ImageDimensions()).buildSceneFromSnapshot(snapshot);
             var window = new PuppeteerWindow();
             try {
                 window.setLaunchSceneSnapshot(snapshot);

@@ -17,12 +17,12 @@ class LayeredImageVisualizerViewTest {
   @Test
   void tutorialOpensOnGingerEvenWithTheOldCardPreference(@TempDir Path root) throws Exception {
     GuidedTutorial.installContent(root);
-    var result = LayeredImageVisualizerView.scanCatalog(root.toFile(), true, () -> false, (done, total) -> {});
+    var result = LayeredImageCatalog.scanCatalog(root.toFile(), true, () -> false, (done, total) -> {});
     assertEquals(11, result.imageCount());
     assertEquals(2, result.sets().size());
     var card = result.sets().get("assets/tutorial");
     assertEquals("lab_card", card.characterId);
-    String selected = LayeredImageVisualizerView.chooseSetSelection(null, card.id,
+    String selected = LayeredSetDefaults.chooseSetSelection(null, card.id,
         List.copyOf(result.sets().keySet()), Map.of(card.id, card.groups.size()));
     var ginger = result.sets().get(selected);
     assertEquals("ginger", ginger.characterId);
@@ -38,7 +38,7 @@ class LayeredImageVisualizerViewTest {
     Files.createDirectories(root.resolve("scripts"));
     Files.createFile(root.resolve("portrait.png"));
     Files.writeString(root.resolve("scripts/story.vns"), "@charimg alex neutral portrait.png");
-    var result = LayeredImageVisualizerView.scanCatalog(root.toFile(), true, () -> false, (done, total) -> {});
+    var result = LayeredImageCatalog.scanCatalog(root.toFile(), true, () -> false, (done, total) -> {});
     assertEquals(1, result.imageCount());
     assertEquals("alex", result.sets().values().iterator().next().characterId);
   }
@@ -62,7 +62,7 @@ class LayeredImageVisualizerViewTest {
         @background sky sky.png
         """);
     for (boolean only : List.of(true, false)) {
-      var result = LayeredImageVisualizerView.scanCatalog(root.toFile(), only, () -> false, (done, total) -> {});
+      var result = LayeredImageCatalog.scanCatalog(root.toFile(), only, () -> false, (done, total) -> {});
       assertEquals(only ? 4 : 5, result.imageCount());
       var hero = result.sets().get("characters/hero (sprites)");
       assertEquals(Set.of("idle", "smile"), hero.projectPresets.keySet());
@@ -132,13 +132,13 @@ class LayeredImageVisualizerViewTest {
 
   @Test
   void characterPathDetectionHandlesCommonProjectLayouts() {
-    assertEquals(true, LayeredImageVisualizerView.isCharacterAssetPath("assets/characters/nora/base.png"));
-    assertEquals(true, LayeredImageVisualizerView.isCharacterAssetPath("assets/demo/characters/lavender/eyes/neutral.png"));
-    assertEquals(true, LayeredImageVisualizerView.isCharacterAssetPath("game/images/characters/john_doe/head/eyes_01.png"));
-    assertEquals(false, LayeredImageVisualizerView.isCharacterAssetPath("assets/backgrounds/school_day.png"));
-    assertEquals(false, LayeredImageVisualizerView.shouldIncludePathForScan("assets/backgrounds/school_day.png", true));
-    assertEquals(true, LayeredImageVisualizerView.shouldIncludePathForScan("assets/backgrounds/school_day.png", false));
-    assertEquals(true, LayeredImageVisualizerView.isIgnoredLayerPreviewPath("assets/characters/john_doe/null/john_doe_null_ref.png"));
+    assertEquals(true, LayeredImageCatalog.isCharacterAssetPath("assets/characters/nora/base.png"));
+    assertEquals(true, LayeredImageCatalog.isCharacterAssetPath("assets/demo/characters/lavender/eyes/neutral.png"));
+    assertEquals(true, LayeredImageCatalog.isCharacterAssetPath("game/images/characters/john_doe/head/eyes_01.png"));
+    assertEquals(false, LayeredImageCatalog.isCharacterAssetPath("assets/backgrounds/school_day.png"));
+    assertEquals(false, LayeredImageCatalog.shouldIncludePathForScan("assets/backgrounds/school_day.png", true));
+    assertEquals(true, LayeredImageCatalog.shouldIncludePathForScan("assets/backgrounds/school_day.png", false));
+    assertEquals(true, LayeredImageCatalog.isIgnoredLayerPreviewPath("assets/characters/john_doe/null/john_doe_null_ref.png"));
   }
 
   @Test
@@ -146,7 +146,7 @@ class LayeredImageVisualizerViewTest {
     List<String> visible = List.of("assets/bg", "assets/ui", "assets/demo/characters/nora", "assets/characters/ryan");
     assertEquals(
         "assets/demo/characters/nora",
-        LayeredImageVisualizerView.chooseSetSelection(null, "assets/ui", visible));
+        LayeredSetDefaults.chooseSetSelection(null, "assets/ui", visible));
   }
 
   @Test
@@ -154,15 +154,15 @@ class LayeredImageVisualizerViewTest {
     List<String> visible = List.of("assets/bg", "assets/ui", "assets/characters/nora");
     assertEquals(
         "assets/ui",
-        LayeredImageVisualizerView.chooseSetSelection("assets/ui", "assets/characters/nora", visible));
+        LayeredSetDefaults.chooseSetSelection("assets/ui", "assets/characters/nora", visible));
   }
 
   @Test
   void chooseSetSelectionFallsBackCleanlyWithoutCharacterSets() {
     List<String> visible = List.of("assets/bg", "assets/ui");
-    assertEquals("assets/ui", LayeredImageVisualizerView.chooseSetSelection(null, "assets/ui", visible));
-    assertEquals("assets/bg", LayeredImageVisualizerView.chooseSetSelection(null, null, visible));
-    assertNull(LayeredImageVisualizerView.chooseSetSelection(null, null, List.of()));
+    assertEquals("assets/ui", LayeredSetDefaults.chooseSetSelection(null, "assets/ui", visible));
+    assertEquals("assets/bg", LayeredSetDefaults.chooseSetSelection(null, null, visible));
+    assertNull(LayeredSetDefaults.chooseSetSelection(null, null, List.of()));
   }
 
   @Test
@@ -175,34 +175,34 @@ class LayeredImageVisualizerViewTest {
     );
     assertEquals(
         "demo-assets/Lavender_test_sprite",
-        LayeredImageVisualizerView.chooseSetSelection(null, "demo-assets/demo_bg_field", visible, groups));
+        LayeredSetDefaults.chooseSetSelection(null, "demo-assets/demo_bg_field", visible, groups));
   }
 
   @Test
   void inferFolderBasedGroupAndLabelForLayeredSpritePack() {
     String relative = "demo-assets/Lavender_test_sprite/eyes/lavender_test_sprite_eyes_angry.png";
-    assertEquals("eyes", LayeredImageVisualizerView.inferGroupFromSetSubfolder(relative));
+    assertEquals("eyes", LayeredImageCatalog.inferGroupFromSetSubfolder(relative));
     assertEquals(
         "angry",
-        LayeredImageVisualizerView.inferLabelFromFilenameForGroup("lavender_test_sprite_eyes_angry", "eyes"));
+        LayeredImageCatalog.inferLabelFromFilenameForGroup("lavender_test_sprite_eyes_angry", "eyes"));
     assertEquals(
         "neutral",
-        LayeredImageVisualizerView.inferLabelFromFilenameForGroup("lavender_test_sprite_mouth_neutral", "mouth"));
+        LayeredImageCatalog.inferLabelFromFilenameForGroup("lavender_test_sprite_mouth_neutral", "mouth"));
   }
 
   @Test
   void inferFolderBasedGroupHandlesBaseEyesMouthSubfolders() {
     assertEquals(
         "base",
-        LayeredImageVisualizerView.inferGroupFromSetSubfolder(
+        LayeredImageCatalog.inferGroupFromSetSubfolder(
             "demo-assets/Lavender_test_sprite/base/lavender_test_sprite_base.png"));
     assertEquals(
         "eyes",
-        LayeredImageVisualizerView.inferGroupFromSetSubfolder(
+        LayeredImageCatalog.inferGroupFromSetSubfolder(
             "demo-assets/Lavender_test_sprite/eyes/lavender_test_sprite_eyes_half_closed.png"));
     assertEquals(
         "mouth",
-        LayeredImageVisualizerView.inferGroupFromSetSubfolder(
+        LayeredImageCatalog.inferGroupFromSetSubfolder(
             "demo-assets/Lavender_test_sprite/mouth/lavender_test_sprite_mouth_smile.png"));
   }
 
@@ -210,31 +210,31 @@ class LayeredImageVisualizerViewTest {
   void inferFolderBasedGroupNormalizesNestedCharacterFolders() {
     assertEquals(
         "arm_behind",
-        LayeredImageVisualizerView.inferGroupFromSetSubfolder(
+        LayeredImageCatalog.inferGroupFromSetSubfolder(
             "assets/characters/john_doe/arm behind/holding phone/John_Doe_arm_behind_-_holding_phone_full.png"));
     assertEquals(
         "body_arms",
-        LayeredImageVisualizerView.inferGroupFromSetSubfolder(
+        LayeredImageCatalog.inferGroupFromSetSubfolder(
             "assets/characters/john_doe/body/body arms/John_Doe_body_arm_-_grabbing_neck.png"));
     assertEquals(
         "eyes",
-        LayeredImageVisualizerView.inferGroupFromSetSubfolder(
+        LayeredImageCatalog.inferGroupFromSetSubfolder(
             "assets/characters/lily_langley/head/normal/eyes/Lilily_Langley_normal_head_-_eyes_06.png"));
     assertEquals(
         "face",
-        LayeredImageVisualizerView.inferGroupFromSetSubfolder(
+        LayeredImageCatalog.inferGroupFromSetSubfolder(
             "assets/characters/lily_langley/head/normal/faces (+heads)/Lilily_Langley_normal_faces_-_default.png"));
     assertEquals(
         "snoot",
-        LayeredImageVisualizerView.inferGroupFromSetSubfolder(
+        LayeredImageCatalog.inferGroupFromSetSubfolder(
             "assets/characters/lily_langley/head/tilted/snoots/Lilily_Langley_tilted_snoots_-_mouth_open.png"));
     assertEquals(
         "add",
-        LayeredImageVisualizerView.inferGroupFromSetSubfolder(
+        LayeredImageCatalog.inferGroupFromSetSubfolder(
             "assets/characters/lily_langley/head/normal/additions/Lilily_Langley_normal_additions_-_glasses.png"));
     assertEquals(
         "arm_front",
-        LayeredImageVisualizerView.inferGroupFromSetSubfolder(
+        LayeredImageCatalog.inferGroupFromSetSubfolder(
             "assets/characters/lily_langley/arm front 02/Lilily_Langley_arm_front_-_psst.png"));
   }
 
@@ -242,32 +242,32 @@ class LayeredImageVisualizerViewTest {
   void inferLabelFromFilenameFallsBackToTailTokenWhenGroupTokenMissing() {
     assertEquals(
         "base",
-        LayeredImageVisualizerView.inferLabelFromFilenameForGroup("lavender_test_sprite_base", "base"));
+        LayeredImageCatalog.inferLabelFromFilenameForGroup("lavender_test_sprite_base", "base"));
     assertEquals(
         "smile",
-        LayeredImageVisualizerView.inferLabelFromFilenameForGroup("lavender_test_sprite_mouth_smile", "mouth"));
+        LayeredImageCatalog.inferLabelFromFilenameForGroup("lavender_test_sprite_mouth_smile", "mouth"));
     assertEquals(
         "angry",
-        LayeredImageVisualizerView.inferLabelFromFilenameForGroup("lavender_test_sprite_angry", "eyes"));
+        LayeredImageCatalog.inferLabelFromFilenameForGroup("lavender_test_sprite_angry", "eyes"));
   }
 
   @Test
   void inferLabelsPreserveLilyPoseContext() {
     assertEquals(
         "normal_very_sad_eyes_closed",
-        LayeredImageVisualizerView.inferLabelFromPathAndFilename(
+        LayeredImageCatalog.inferLabelFromPathAndFilename(
             "assets/characters/lily_langley/head/normal/faces (+heads)/Lilily_Langley_normal_faces_-_very_sad_eyes_closed.png",
             "Lilily_Langley_normal_faces_-_very_sad_eyes_closed",
             "face"));
     assertEquals(
         "tilted_01",
-        LayeredImageVisualizerView.inferLabelFromPathAndFilename(
+        LayeredImageCatalog.inferLabelFromPathAndFilename(
             "assets/characters/lily_langley/head/tilted/eyes/Lilily_Langley_tilted_head_-_eyes_01.png",
             "Lilily_Langley_tilted_head_-_eyes_01",
             "eyes"));
     assertEquals(
         "02_psst",
-        LayeredImageVisualizerView.inferLabelFromPathAndFilename(
+        LayeredImageCatalog.inferLabelFromPathAndFilename(
             "assets/characters/lily_langley/arm front 02/Lilily_Langley_arm_front_-_psst.png",
             "Lilily_Langley_arm_front_-_psst",
             "arm_front"));
@@ -277,28 +277,28 @@ class LayeredImageVisualizerViewTest {
   void scriptBackedScannedGroupsResolveToDeclaredGroupsWhenEquivalent() {
     assertEquals(
         "face",
-        LayeredImageVisualizerView.resolveGroupForSet(java.util.Set.of("face"), "faces_heads"));
+        LayeredImageCatalog.resolveGroupForSet(java.util.Set.of("face"), "faces_heads"));
     assertEquals(
         "arm_front",
-        LayeredImageVisualizerView.resolveGroupForSet(java.util.Set.of("arm_front"), "arm_front_02"));
+        LayeredImageCatalog.resolveGroupForSet(java.util.Set.of("arm_front"), "arm_front_02"));
     assertEquals(
         "tail",
-        LayeredImageVisualizerView.resolveGroupForSet(java.util.Set.of("tail"), "tail_front"));
+        LayeredImageCatalog.resolveGroupForSet(java.util.Set.of("tail"), "tail_front"));
     assertEquals(
         "eyes_06",
-        LayeredImageVisualizerView.resolveGroupForSet(java.util.Set.of("eyes_base", "eyes_06"), "eyes"));
+        LayeredImageCatalog.resolveGroupForSet(java.util.Set.of("eyes_base", "eyes_06"), "eyes"));
   }
 
   @Test
   void topLevelSetImageDetectionIdentifiesCompositeReferenceImages() {
     assertEquals(
         true,
-        LayeredImageVisualizerView.isTopLevelSetImage(
+        LayeredImageCatalog.isTopLevelSetImage(
             "assets/characters/lily_langley/Lilily_Langley.png",
             "assets/characters/lily_langley"));
     assertEquals(
         false,
-        LayeredImageVisualizerView.isTopLevelSetImage(
+        LayeredImageCatalog.isTopLevelSetImage(
             "assets/characters/lily_langley/head/normal/eyes/Lilily_Langley_normal_head_-_eyes_06.png",
             "assets/characters/lily_langley"));
   }
@@ -312,35 +312,35 @@ class LayeredImageVisualizerViewTest {
     );
     assertEquals(
         "demo-assets/Lavender_test_sprite",
-        LayeredImageVisualizerView.chooseSetSelection(null, "demo-assets/Lavender_test_sprite", visible, groups));
+        LayeredSetDefaults.chooseSetSelection(null, "demo-assets/Lavender_test_sprite", visible, groups));
   }
 
   @Test
   void defaultOptionScorePrefersNeutralThenDefaultThenBase() {
-    assertEquals(0, LayeredImageVisualizerView.defaultOptionScore("neutral"));
-    assertEquals(1, LayeredImageVisualizerView.defaultOptionScore("default"));
-    assertEquals(2, LayeredImageVisualizerView.defaultOptionScore("base"));
-    assertEquals(10, LayeredImageVisualizerView.defaultOptionScore("angry"));
+    assertEquals(0, LayeredSetDefaults.defaultOptionScore("neutral"));
+    assertEquals(1, LayeredSetDefaults.defaultOptionScore("default"));
+    assertEquals(2, LayeredSetDefaults.defaultOptionScore("base"));
+    assertEquals(10, LayeredSetDefaults.defaultOptionScore("angry"));
   }
 
   @Test
   void searchableHelpersMatchTextAndLayerPaths() {
-    assertEquals(true, LayeredImageVisualizerView.matchesSearchableText("assets/characters/john_doe", "john doe"));
+    assertEquals(true, SearchableComboPopup.matchesSearchableText("assets/characters/john_doe", "john doe"));
     assertEquals(
         "offer  ·  assets/characters/john_doe/arm behind/hand gesture/John_Doe_arm_offer.png",
-        LayeredImageVisualizerView.layerOptionPopupText(
+        LayerOption.layerOptionPopupText(
             "offer",
             "assets/characters/john_doe/arm behind/hand gesture/John_Doe_arm_offer.png"));
     assertEquals(
         true,
-        LayeredImageVisualizerView.matchesLayerOptionSearch(
+        LayerOption.matchesLayerOptionSearch(
             "offer",
             "arm_behind",
             "assets/characters/john_doe/arm behind/hand gesture/John_Doe_arm_offer.png",
             "hand gesture"));
     assertEquals(
         true,
-        LayeredImageVisualizerView.matchesLayerOptionSearch(
+        LayerOption.matchesLayerOptionSearch(
             "offer",
             "arm_behind",
             "assets/characters/john_doe/arm behind/hand gesture/John_Doe_arm_offer.png",
@@ -349,37 +349,37 @@ class LayeredImageVisualizerViewTest {
 
   @Test
   void backgroundGroupDetectionRecognizesCommonNames() {
-    assertEquals(true, LayeredImageVisualizerView.isLikelyBackgroundGroupName("field"));
-    assertEquals(true, LayeredImageVisualizerView.isLikelyBackgroundGroupName("mainmenu"));
-    assertEquals(true, LayeredImageVisualizerView.isLikelyBackgroundGroupName("background"));
-    assertEquals(false, LayeredImageVisualizerView.isLikelyBackgroundGroupName("eyes"));
-    assertEquals(false, LayeredImageVisualizerView.isLikelyBackgroundGroupName("mouth"));
-    assertEquals(false, LayeredImageVisualizerView.isLikelyBackgroundGroupName("codel"));
+    assertEquals(true, LayeredSetDefaults.isLikelyBackgroundGroupName("field"));
+    assertEquals(true, LayeredSetDefaults.isLikelyBackgroundGroupName("mainmenu"));
+    assertEquals(true, LayeredSetDefaults.isLikelyBackgroundGroupName("background"));
+    assertEquals(false, LayeredSetDefaults.isLikelyBackgroundGroupName("eyes"));
+    assertEquals(false, LayeredSetDefaults.isLikelyBackgroundGroupName("mouth"));
+    assertEquals(false, LayeredSetDefaults.isLikelyBackgroundGroupName("codel"));
   }
 
   @Test
   void optionalOverlayGroupDetectionTargetsArmsAndProps() {
-    assertEquals(true, LayeredImageVisualizerView.isLikelyOptionalOverlayGroup("arm behind"));
-    assertEquals(true, LayeredImageVisualizerView.isLikelyOptionalOverlayGroup("body_arms"));
-    assertEquals(true, LayeredImageVisualizerView.isLikelyOptionalOverlayGroup("additions"));
-    assertEquals(false, LayeredImageVisualizerView.isLikelyOptionalOverlayGroup("eyes"));
-    assertEquals(false, LayeredImageVisualizerView.isLikelyOptionalOverlayGroup("body"));
+    assertEquals(true, LayeredSetDefaults.isLikelyOptionalOverlayGroup("arm behind"));
+    assertEquals(true, LayeredSetDefaults.isLikelyOptionalOverlayGroup("body_arms"));
+    assertEquals(true, LayeredSetDefaults.isLikelyOptionalOverlayGroup("additions"));
+    assertEquals(false, LayeredSetDefaults.isLikelyOptionalOverlayGroup("eyes"));
+    assertEquals(false, LayeredSetDefaults.isLikelyOptionalOverlayGroup("body"));
   }
 
   @Test
   void backgroundSuppressionTriggersOnlyWhenMixedWithForeground() {
     assertEquals(
         true,
-        LayeredImageVisualizerView.shouldSuppressBackgroundGroups(List.of("codel", "field")));
+        LayeredSetDefaults.shouldSuppressBackgroundGroups(List.of("codel", "field")));
     assertEquals(
         false,
-        LayeredImageVisualizerView.shouldSuppressBackgroundGroups(List.of("field", "background")));
+        LayeredSetDefaults.shouldSuppressBackgroundGroups(List.of("field", "background")));
     assertEquals(
         false,
-        LayeredImageVisualizerView.shouldSuppressBackgroundGroups(List.of("eyes", "mouth", "base")));
+        LayeredSetDefaults.shouldSuppressBackgroundGroups(List.of("eyes", "mouth", "base")));
     assertEquals(
         false,
-        LayeredImageVisualizerView.shouldSuppressBackgroundGroups(List.of("mainmenu")));
+        LayeredSetDefaults.shouldSuppressBackgroundGroups(List.of("mainmenu")));
   }
 
   @Test
@@ -461,34 +461,34 @@ class LayeredImageVisualizerViewTest {
 
   @Test
   void formatPresetShowExpressionTokenUsesExplicitPresetSyntax() {
-    assertEquals("@happy", LayeredImageVisualizerView.formatPresetShowExpressionToken("happy"));
-    assertEquals("@thinking_hat", LayeredImageVisualizerView.formatPresetShowExpressionToken("Thinking Hat"));
-    assertEquals("@neutral", LayeredImageVisualizerView.formatPresetShowExpressionToken("###"));
+    assertEquals("@happy", LayeredSnippets.formatPresetShowExpressionToken("happy"));
+    assertEquals("@thinking_hat", LayeredSnippets.formatPresetShowExpressionToken("Thinking Hat"));
+    assertEquals("@neutral", LayeredSnippets.formatPresetShowExpressionToken("###"));
   }
 
   @Test
   void formatInlineLayerExpressionTokenBuildsCompositeLayerRefs() {
     assertEquals(
         "$base+$eyes=happy+$mouth=smile",
-        LayeredImageVisualizerView.formatInlineLayerExpressionToken(
+        LayeredSnippets.formatInlineLayerExpressionToken(
             List.of("base", "eyes=happy", "mouth=smile")));
     assertEquals(
         "$eyes=happy+$mouth_smile",
-        LayeredImageVisualizerView.formatInlineLayerExpressionToken(
+        LayeredSnippets.formatInlineLayerExpressionToken(
             List.of("###", "eyes=happy", "mouth smile")));
-    assertEquals("", LayeredImageVisualizerView.formatInlineLayerExpressionToken(List.of()));
+    assertEquals("", LayeredSnippets.formatInlineLayerExpressionToken(List.of()));
   }
 
   @Test
   void formatShowSnippetProducesCenteredShowCommand() {
     assertEquals(
         "[show lavender center @happy]",
-        LayeredImageVisualizerView.formatShowSnippet("lavender", "@happy"));
+        LayeredSnippets.formatShowSnippet("lavender", "@happy"));
     assertEquals(
         "[show lavender_test center $base+$eyes_happy]",
-        LayeredImageVisualizerView.formatShowSnippet("Lavender Test", "$base+$eyes_happy"));
+        LayeredSnippets.formatShowSnippet("Lavender Test", "$base+$eyes_happy"));
     assertEquals(
         "[show character_id center @neutral]",
-        LayeredImageVisualizerView.formatShowSnippet("###", ""));
+        LayeredSnippets.formatShowSnippet("###", ""));
   }
 }

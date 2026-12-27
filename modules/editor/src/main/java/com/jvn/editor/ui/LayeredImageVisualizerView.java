@@ -2,12 +2,7 @@ package com.jvn.editor.ui;
 
 import static com.jvn.editor.ui.SidebarToolLayout.iconButton;
 import static com.jvn.editor.ui.LayeredAssetNames.sanitizeId;
-import static com.jvn.editor.ui.LayeredAssetNames.sanitizeLabel;
-import static com.jvn.editor.ui.LayeredAssetNames.parentPath;
 import static com.jvn.editor.ui.LayeredAssetNames.takeLastPathToken;
-import static com.jvn.editor.ui.LayeredAssetNames.splitTokens;
-import static com.jvn.editor.ui.LayeredAssetNames.normalizeGroupToken;
-import static com.jvn.editor.ui.LayeredAssetNames.deriveSetIdFromRelative;
 import static com.jvn.editor.ui.LayeredAssetNames.parseAttributeAssignments;
 import static com.jvn.editor.ui.LayeredAssetNames.parseAttributeShortforms;
 import static com.jvn.editor.ui.LayeredAssetNames.GROUP_TOKEN_ALIASES;
@@ -15,7 +10,6 @@ import static com.jvn.editor.ui.LayeredAssetNames.GROUP_TOKEN_ALIASES;
 import java.awt.Desktop;
 import java.awt.image.BufferedImage;
 import java.io.File;
-import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -25,7 +19,6 @@ import java.util.Base64;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -34,14 +27,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Properties;
 import java.util.Random;
-import java.util.Set;
-import java.util.function.BiConsumer;
-import java.util.function.BiPredicate;
-import java.util.function.BooleanSupplier;
-import java.util.function.Function;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import java.util.stream.Stream;
 
 import javax.imageio.ImageIO;
 
@@ -56,8 +41,6 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.concurrent.Task;
 import javafx.embed.swing.SwingFXUtils;
-import javafx.event.ActionEvent;
-import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.SnapshotParameters;
@@ -84,9 +67,7 @@ import javafx.scene.image.WritableImage;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.Dragboard;
-import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.input.TransferMode;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
@@ -99,7 +80,6 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.TextAlignment;
 import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
-import javafx.stage.Popup;
 import javafx.util.Duration;
 import javafx.util.StringConverter;
 
@@ -126,8 +106,6 @@ import javafx.util.StringConverter;
  * </ul>
  */
 public class LayeredImageVisualizerView extends BorderPane implements ImageToolPanel {
-  private static final Pattern LEADING_NUMBER = Pattern.compile("^(\\d+)");
-  private static final String NONE_LABEL = "(none)";
   private static final String DEFAULT_STATE_FILE = ".jvn/layered-image-visualizer.properties";
   private static final String DEFAULT_TOOL_TITLE = "Layered Image Visualizer";
   private static final double DEFAULT_CHARACTER_HEIGHT_FACTOR = 0.85;
@@ -239,7 +217,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
   private double dragLastY;
   private boolean dragDirty;
   private boolean stateSavePending;
-  private Task<LayeredCatalogScanResult> scanTask;
+  private Task<LayeredImageCatalog.LayeredCatalogScanResult> scanTask;
   private Button refreshCatalogButton;
   private Button sidebarHideButton;
   private Button sidebarShowButton;
@@ -306,13 +284,13 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
       @Override public String toString(String object) { return object == null ? "" : object; }
       @Override public String fromString(String string) { return string; }
     });
-    setBoxSearchPopup = installSearchableComboPopup(
+    setBoxSearchPopup = SearchableComboPopup.installSearchableComboPopup(
         setBox,
-        searchableComboAdapter(
+        new SearchableComboAdapter<>(
             value -> value == null ? "" : value,
             value -> value == null ? "" : value,
             value -> value == null ? null : value,
-            (value, query) -> matchesSearchableText(value, query)));
+            (value, query) -> SearchableComboPopup.matchesSearchableText(value, query)), () -> disposed);
     setBox.setOnAction(e -> { if (!applyingState) onSetSelectionChanged(); });
 
     refreshCatalogButton = iconButton(
@@ -336,13 +314,13 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     VBox setSection = new VBox(4, filterRow, setRow);
     if (presetControlsEnabled) {
       presetBox.setPromptText("Preset");
-      presetBoxSearchPopup = installSearchableComboPopup(
+      presetBoxSearchPopup = SearchableComboPopup.installSearchableComboPopup(
           presetBox,
-          searchableComboAdapter(
+          new SearchableComboAdapter<>(
               value -> value == null ? "" : value,
               value -> value == null ? "" : value,
               value -> value == null ? null : value,
-              (value, query) -> matchesSearchableText(value, query)));
+              (value, query) -> SearchableComboPopup.matchesSearchableText(value, query)), () -> disposed);
       HBox.setHgrow(presetBox, Priority.ALWAYS);
 
       Button loadPresetButton = iconButton(
@@ -707,13 +685,13 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
       if (!applyingState) persistCurrentSetState();
     });
     shortformBox.setPromptText("Shortform");
-    shortformBoxSearchPopup = installSearchableComboPopup(
+    shortformBoxSearchPopup = SearchableComboPopup.installSearchableComboPopup(
         shortformBox,
-        searchableComboAdapter(
+        new SearchableComboAdapter<>(
             value -> value == null ? "" : value,
             value -> value == null ? "" : value,
             value -> value == null ? null : value,
-            (value, query) -> matchesSearchableText(value, query)));
+            (value, query) -> SearchableComboPopup.matchesSearchableText(value, query)), () -> disposed);
     HBox.setHgrow(shortformBox, Priority.ALWAYS);
     Button applyShortformButton = iconButton(SidebarToolIcon.check("#9ed67a"), "Apply selected shortform", this::applySelectedShortform);
     Button copyShortformButton = iconButton(SidebarToolIcon.copy("#d6b4ff"), "Copy selected shortform expression", this::copySelectedShortform);
@@ -839,7 +817,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     disposed = true;
     stateSaveDebounce.stop();
     hideAllSearchablePopups();
-    Task<LayeredCatalogScanResult> task = scanTask;
+    Task<LayeredImageCatalog.LayeredCatalogScanResult> task = scanTask;
     scanTask = null;
     if (task != null && task.isRunning()) {
       task.cancel();
@@ -943,10 +921,10 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     status("Scanning assets...");
     updateRefreshButtonUi(true);
 
-    Task<LayeredCatalogScanResult> task = new Task<>() {
+    Task<LayeredImageCatalog.LayeredCatalogScanResult> task = new Task<>() {
       @Override
-      protected LayeredCatalogScanResult call() throws Exception {
-        return scanCatalog(rootDir, charactersOnlyMode, this::isCancelled, this::updateProgress);
+      protected LayeredImageCatalog.LayeredCatalogScanResult call() throws Exception {
+        return LayeredImageCatalog.scanCatalog(rootDir, charactersOnlyMode, this::isCancelled, this::updateProgress);
       }
     };
     scanTask = task;
@@ -955,7 +933,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
       if (disposed || scanTask != task) return;
       scanTask = null;
       updateRefreshButtonUi(false);
-      LayeredCatalogScanResult result = task.getValue();
+      LayeredImageCatalog.LayeredCatalogScanResult result = task.getValue();
       if (result == null || result.cancelled()) {
         summaryLabel.setText("Layered set scan cancelled.");
         status("Scan cancelled.");
@@ -996,81 +974,6 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     scanThread.start();
   }
 
-  static LayeredCatalogScanResult scanCatalog(File rootDir, boolean charactersOnlyMode,
-                                               BooleanSupplier cancelled, BiConsumer<Integer, Integer> progress)
-      throws IOException {
-    Map<String, LayeredSet> scannedSets = new LinkedHashMap<>();
-    LayeredCharacterProjectCatalog.Catalog projectCatalog = LayeredCharacterProjectCatalog.load(rootDir);
-    Map<String, LayeredSet> declaredSets = buildDeclaredLayeredSets(rootDir, projectCatalog);
-    Set<String> spritePaths = new HashSet<>();
-    addSpriteSets(rootDir, projectCatalog, declaredSets, spritePaths);
-    Path root = rootDir.toPath();
-    List<Path> files;
-    try (Stream<Path> stream = Files.walk(root, 10)) {
-      files = stream
-          .filter(Files::isRegularFile)
-          .filter(LayeredImageVisualizerView::isImageFile)
-          .filter(path -> {
-            String relative = root.relativize(path).toString().replace('\\', '/');
-            if (isIgnoredPath(relative) || spritePaths.contains(relative)) return false;
-            return shouldIncludePathForScan(relative, charactersOnlyMode);
-          })
-          .sorted()
-          .toList();
-    }
-    int imageCount = countLayerOptions(declaredSets);
-    int total = files.size();
-    int index = 0;
-    for (Path p : files) {
-      if (cancelled.getAsBoolean()) return LayeredCatalogScanResult.cancelledResult(charactersOnlyMode);
-      String relative = root.relativize(p).toString().replace('\\', '/');
-      String setId = deriveSetIdFromRelative(relative);
-      LayerOption option = parseOption(relative, p.toFile());
-      if (option != null) {
-        LayeredSet declaredSet = declaredSets.get(setId);
-        if (declaredSet == null || !isTopLevelSetImage(relative, setId)) {
-          LayeredSet target = declaredSet == null
-              ? scannedSets.computeIfAbsent(setId, LayeredSet::new)
-              : declaredSet;
-          if (!target.containsRelativePath(option.relativePath)) {
-            target.add(normalizeScannedOptionForSet(target, option));
-            imageCount++;
-          }
-        }
-      }
-      index++;
-      if (index == total || (index % 200) == 0) {
-        progress.accept(index, total);
-      }
-    }
-    for (LayeredSet declaredSet : declaredSets.values()) {
-      scannedSets.put(declaredSet.id, declaredSet);
-    }
-    return new LayeredCatalogScanResult(scannedSets, imageCount, false, charactersOnlyMode);
-  }
-
-  // Full sprites are alternatives, not extra layers on top of a character's rig.
-  private static void addSpriteSets(File rootDir, LayeredCharacterProjectCatalog.Catalog catalog,
-                                    Map<String, LayeredSet> sets, Set<String> spritePaths) {
-    if (catalog.spritesByCharacter().isEmpty()) return;
-    var assets = new AssetUsageIndex(rootDir.toPath().toAbsolutePath().normalize());
-    catalog.spritesByCharacter().forEach((character, expressions) -> {
-      LayeredSet set = new LayeredSet("characters/" + character + " (sprites)");
-      set.scriptBacked = true;
-      set.characterId = character;
-      expressions.forEach((expression, path) -> {
-        String relative = assets.resolve(path, com.jvn.core.assets.AssetType.IMAGE);
-        if (relative.isEmpty() || isIgnoredPath(relative) || isIgnoredLayerPreviewPath(relative)) return;
-        File file = resolveProjectAssetFile(rootDir, relative);
-        if (!file.isFile() || !isImageFile(file.toPath())) return;
-        spritePaths.add(relative);
-        set.add(new LayerOption(expression, "expression", relative, file, set.projectPresets.size(), expression));
-        set.projectPresets.put(expression, Map.of("expression", relative));
-      });
-      if (!set.groups.isEmpty()) sets.put(set.id, set);
-    });
-  }
-
   private void refreshSetOptions() {
     String filter = filterField.getText() == null ? "" : filterField.getText().trim().toLowerCase(Locale.ROOT);
     String previous = setBox.getValue();
@@ -1100,7 +1003,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
       LayeredSet set = sets.get(setId);
       groupCounts.put(setId, set == null ? 0 : set.groups.size());
     }
-    String target = chooseSetSelection(previous, preferredSetId, visible, groupCounts);
+    String target = LayeredSetDefaults.chooseSetSelection(previous, preferredSetId, visible, groupCounts);
 
     if (target != null) {
       applyingState = true;
@@ -1186,305 +1089,6 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     }
   }
 
-  private static <T> SearchableComboAdapter<T> searchableComboAdapter(
-      Function<T, String> buttonText,
-      Function<T, String> popupText,
-      Function<T, String> tooltipText,
-      BiPredicate<T, String> matches
-  ) {
-    return new SearchableComboAdapter<>(buttonText, popupText, tooltipText, matches);
-  }
-
-  private <T> SearchableComboPopup<T> installSearchableComboPopup(ComboBox<T> box, SearchableComboAdapter<T> adapter) {
-    if (box == null || adapter == null) return null;
-    box.setEditable(false);
-    box.setVisibleRowCount(14);
-    box.setButtonCell(createSearchableComboCell(adapter, true));
-    box.setCellFactory(list -> createSearchableComboCell(adapter, false));
-    SearchableComboPopup<T> popup = new SearchableComboPopup<>(box, adapter);
-    box.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
-      if (disposed || box.isDisabled() || event.getButton() != MouseButton.PRIMARY) return;
-      event.consume();
-      box.requestFocus();
-      Platform.runLater(() -> {
-        if (!disposed && !box.isDisabled()) {
-          toggleSearchablePopup(popup);
-        }
-      });
-    });
-    box.addEventFilter(MouseEvent.MOUSE_RELEASED, event -> {
-      if (disposed || box.isDisabled() || event.getButton() != MouseButton.PRIMARY) return;
-      event.consume();
-    });
-    box.addEventFilter(MouseEvent.MOUSE_CLICKED, event -> {
-      if (disposed || box.isDisabled() || event.getButton() != MouseButton.PRIMARY) return;
-      event.consume();
-    });
-    box.setOnShowing(event -> {
-      event.consume();
-      popup.hide();
-    });
-    box.setOnHidden(event -> popup.hide());
-    box.showingProperty().addListener((obs, wasShowing, showing) -> {
-      if (!showing || disposed) return;
-      Platform.runLater(() -> {
-        if (box.isShowing()) {
-          box.hide();
-        }
-      });
-    });
-    box.setOnKeyPressed(event -> {
-      if (disposed || box.isDisabled()) return;
-      if (event.getCode() == KeyCode.DOWN
-          || event.getCode() == KeyCode.UP
-          || event.getCode() == KeyCode.SPACE
-          || event.getCode() == KeyCode.ENTER
-          || event.getCode() == KeyCode.F4) {
-        event.consume();
-        openSearchablePopup(popup);
-      } else if (event.getCode() == KeyCode.ESCAPE) {
-        popup.hide();
-      }
-    });
-    return popup;
-  }
-
-  private void toggleSearchablePopup(SearchableComboPopup<?> popup) {
-    if (popup == null) return;
-    if (popup.isShowing()) {
-      popup.hide();
-      return;
-    }
-    openSearchablePopup(popup);
-  }
-
-  private void openSearchablePopup(SearchableComboPopup<?> popup) {
-    if (popup == null || disposed) return;
-    popup.show();
-  }
-
-  private <T> ListCell<T> createSearchableComboCell(SearchableComboAdapter<T> adapter, boolean buttonCell) {
-    return new ListCell<>() {
-      @Override
-      protected void updateItem(T item, boolean empty) {
-        super.updateItem(item, empty);
-        if (empty || item == null) {
-          setText(null);
-          setTooltip(null);
-          return;
-        }
-        String text = buttonCell ? adapter.buttonText().apply(item) : adapter.popupText().apply(item);
-        String tooltip = adapter.tooltipText().apply(item);
-        setText(text == null || text.isBlank() ? null : text);
-        setTooltip(tooltip == null || tooltip.isBlank() ? null : new Tooltip(tooltip));
-      }
-    };
-  }
-
-  static boolean matchesSearchableText(String text, String query) {
-    String value = text == null ? "" : text.trim();
-    String normalizedQuery = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
-    if (normalizedQuery.isBlank()) return true;
-    String lower = value.toLowerCase(Locale.ROOT);
-    if (lower.contains(normalizedQuery)) return true;
-    String sanitizedValue = sanitizeId(value.replace('/', ' '));
-    String sanitizedQuery = sanitizeId(normalizedQuery);
-    return !sanitizedQuery.isBlank() && sanitizedValue.contains(sanitizedQuery);
-  }
-
-  private static String layerOptionButtonText(LayerOption option) {
-    return option == null ? "" : option.label;
-  }
-
-  static String layerOptionPopupText(LayerOption option) {
-    if (option == null) return "";
-    if (option.isNone()) return option.label;
-    return layerOptionPopupText(option.label, option.relativePath);
-  }
-
-  static String layerOptionPopupText(String label, String relativePath) {
-    String normalizedLabel = label == null ? "" : label.trim();
-    String normalizedPath = relativePath == null ? "" : relativePath.trim();
-    if (normalizedLabel.isBlank() || normalizedLabel.equals(normalizedPath)) {
-      return normalizedPath;
-    }
-    return normalizedLabel + "  ·  " + normalizedPath;
-  }
-
-  private static String layerOptionTooltipText(LayerOption option) {
-    if (option == null) return null;
-    return option.relativePath == null || option.relativePath.isBlank() ? option.label : option.relativePath;
-  }
-
-  static boolean matchesLayerOptionSearch(LayerOption option, String query) {
-    if (option == null) return false;
-    return matchesLayerOptionSearch(option.label, option.group, option.relativePath, query);
-  }
-
-  static boolean matchesLayerOptionSearch(String label, String group, String relativePath, String query) {
-    String normalizedQuery = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
-    if (normalizedQuery.isBlank()) return true;
-    return matchesSearchableText(label, normalizedQuery)
-        || matchesSearchableText(relativePath, normalizedQuery)
-        || matchesSearchableText(group, normalizedQuery)
-        || matchesSearchableText(layerOptionPopupText(label, relativePath), normalizedQuery);
-  }
-
-  private static record SearchableComboAdapter<T>(
-      Function<T, String> buttonText,
-      Function<T, String> popupText,
-      Function<T, String> tooltipText,
-      BiPredicate<T, String> matches
-  ) {}
-
-  private final class SearchableComboPopup<T> {
-    private final ComboBox<T> owner;
-    private final SearchableComboAdapter<T> adapter;
-    private final Popup popup = new Popup();
-    private final VBox root = new VBox(6);
-    private final TextField searchField = new TextField();
-    private final ListView<T> listView = new ListView<>();
-    private List<T> sourceItems = List.of();
-
-    private SearchableComboPopup(ComboBox<T> owner, SearchableComboAdapter<T> adapter) {
-      this.owner = owner;
-      this.adapter = adapter;
-      popup.setAutoHide(true);
-      popup.setHideOnEscape(true);
-      popup.setAutoFix(true);
-
-      root.setPadding(new Insets(6));
-      root.setMinWidth(220);
-      root.setStyle(
-          "-fx-background-color: #161616;"
-              + "-fx-border-color: #3a3a3a;"
-              + "-fx-border-radius: 4;"
-              + "-fx-background-radius: 4;");
-      searchField.setPromptText("Search...");
-      listView.setCellFactory(list -> createSearchableComboCell(adapter, false));
-      listView.setPlaceholder(new Label("No matching items"));
-      VBox.setVgrow(listView, Priority.ALWAYS);
-      root.getChildren().setAll(searchField, listView);
-      popup.getContent().setAll(root);
-
-      searchField.textProperty().addListener((o, ov, nv) -> applyFilter());
-      searchField.setOnKeyPressed(event -> {
-        if (event.getCode() == KeyCode.DOWN) {
-          if (!listView.getItems().isEmpty()) {
-            listView.requestFocus();
-            listView.getSelectionModel().select(Math.max(0, listView.getSelectionModel().getSelectedIndex()));
-            listView.scrollTo(listView.getSelectionModel().getSelectedIndex());
-          }
-          event.consume();
-        } else if (event.getCode() == KeyCode.ENTER) {
-          commitSelection();
-          event.consume();
-        } else if (event.getCode() == KeyCode.ESCAPE) {
-          hide();
-          owner.requestFocus();
-          event.consume();
-        }
-      });
-
-      listView.setOnMouseClicked(event -> {
-        if (event.getButton() != MouseButton.PRIMARY) return;
-        commitSelection();
-        event.consume();
-      });
-      listView.setOnKeyPressed(event -> {
-        if (event.getCode() == KeyCode.ENTER) {
-          commitSelection();
-          event.consume();
-        } else if (event.getCode() == KeyCode.ESCAPE) {
-          hide();
-          owner.requestFocus();
-          event.consume();
-        }
-      });
-    }
-
-    private boolean isShowing() {
-      return popup.isShowing();
-    }
-
-    private void show() {
-      if (owner.isShowing()) {
-        owner.hide();
-      }
-      sourceItems = new ArrayList<>(owner.getItems());
-      searchField.clear();
-      applyFilter();
-      selectCurrentValue();
-
-      Bounds bounds = owner.localToScreen(owner.getBoundsInLocal());
-      if (bounds == null) return;
-      double width = Math.max(280.0, bounds.getWidth());
-      root.setPrefWidth(width);
-      root.setMaxWidth(width);
-      searchField.setPrefWidth(width - 12);
-      listView.setPrefWidth(width - 12);
-      listView.setPrefHeight(Math.min(360.0, Math.max(160.0, listView.getItems().size() * 28.0 + 8.0)));
-
-      popup.show(owner, bounds.getMinX(), bounds.getMaxY());
-      Platform.runLater(searchField::requestFocus);
-    }
-
-    private void hide() {
-      popup.hide();
-    }
-
-    private void refreshFromItems() {
-      sourceItems = new ArrayList<>(owner.getItems());
-      applyFilter();
-      selectCurrentValue();
-    }
-
-    private void applyFilter() {
-      List<T> filtered = new ArrayList<>();
-      String query = searchField.getText();
-      for (T item : sourceItems) {
-        if (adapter.matches().test(item, query)) {
-          filtered.add(item);
-        }
-      }
-      listView.getItems().setAll(filtered);
-      if (!filtered.isEmpty() && listView.getSelectionModel().isEmpty()) {
-        listView.getSelectionModel().select(0);
-      }
-    }
-
-    private void selectCurrentValue() {
-      T current = owner.getValue();
-      if (current == null) {
-        if (!listView.getItems().isEmpty()) {
-          listView.getSelectionModel().select(0);
-          listView.scrollTo(0);
-        }
-        return;
-      }
-      int index = listView.getItems().indexOf(current);
-      if (index >= 0) {
-        listView.getSelectionModel().select(index);
-        listView.scrollTo(index);
-      } else if (!listView.getItems().isEmpty()) {
-        listView.getSelectionModel().select(0);
-        listView.scrollTo(0);
-      }
-    }
-
-    private void commitSelection() {
-      T selected = listView.getSelectionModel().getSelectedItem();
-      if (selected == null) return;
-      T previous = owner.getValue();
-      owner.getSelectionModel().select(selected);
-      if (!Objects.equals(previous, owner.getValue())) {
-        owner.fireEvent(new ActionEvent());
-      }
-      hide();
-      owner.requestFocus();
-    }
-  }
-
   private void onSetSelectionChanged() {
     String selectedSet = setBox.getValue();
     if (selectedSet == null || selectedSet.isBlank()) return;
@@ -1541,13 +1145,13 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
       combo.setMaxWidth(Double.MAX_VALUE);
       selectorSearchPopups.put(
           combo,
-          installSearchableComboPopup(
+          SearchableComboPopup.installSearchableComboPopup(
               combo,
-              searchableComboAdapter(
-                  LayeredImageVisualizerView::layerOptionButtonText,
-                  LayeredImageVisualizerView::layerOptionPopupText,
-                  LayeredImageVisualizerView::layerOptionTooltipText,
-                  LayeredImageVisualizerView::matchesLayerOptionSearch)));
+              new SearchableComboAdapter<>(
+                  LayerOption::layerOptionButtonText,
+                  LayerOption::layerOptionPopupText,
+                  LayerOption::layerOptionTooltipText,
+                  LayerOption::matchesLayerOptionSearch), () -> disposed));
 
       CheckBox activeCheck = new CheckBox();
       activeCheck.setSelected(true);
@@ -1577,7 +1181,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
 
       Button downButton = iconButton(SidebarToolIcon.arrowDown("#b0b8c8"), "Move this group down in render order", () -> moveGroupInOrder(groupName, 1));
 
-      boolean isBgGroup = isLikelyBackgroundGroupName(groupName);
+      boolean isBgGroup = LayeredSetDefaults.isLikelyBackgroundGroupName(groupName);
       String labelColor = isBgGroup ? "-fx-text-fill: -jvn-aero-warning;" : "-fx-text-fill: -jvn-aero-text;";
       Label groupLabel = new Label(groupName + " (" + options.size() + ")");
       groupLabel.setStyle(
@@ -2236,7 +1840,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     List<String> varyGroups = new ArrayList<>();
     List<List<LayerOption>> varyOptions = new ArrayList<>();
     for (String group : groupOrder) {
-      if (isLikelyBackgroundGroupName(group)) continue;
+      if (LayeredSetDefaults.isLikelyBackgroundGroupName(group)) continue;
       ComboBox<LayerOption> combo = selectors.get(group);
       if (combo == null) continue;
       List<LayerOption> realOptions = new ArrayList<>();
@@ -2271,7 +1875,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     List<LayerOption> fixedLayers = new ArrayList<>();
     for (String group : groupOrder) {
       if (varyGroups.contains(group)) continue;
-      if (isLikelyBackgroundGroupName(group)) continue;
+      if (LayeredSetDefaults.isLikelyBackgroundGroupName(group)) continue;
       ComboBox<LayerOption> combo = selectors.get(group);
       LayerOption opt = combo != null ? combo.getValue() : null;
       if (opt != null && !opt.isNone()) fixedLayers.add(opt);
@@ -2799,9 +2403,10 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     String fallbackPath = "assets/characters/" + characterId + "/" + expression + ".png";
     String imageSpec = layerSpec.isBlank() ? fallbackPath : layerSpec;
     String charimg = "@charimg " + characterId + " " + expression + " " + imageSpec;
-    CharpresetSnippet charpreset = buildCharpresetSnippet(characterId, expression, fallbackPath);
-    String show = formatShowSnippet(characterId, formatPresetShowExpressionToken(expression));
-    String inlineShow = buildInlineCompositeShowSnippet(characterId, charpreset, expression);
+    LayeredSnippets.CharpresetSnippet charpreset = LayeredSnippets.buildCharpresetSnippet(
+        characterId, expression, fallbackPath, selectedLayerEntries());
+    String show = LayeredSnippets.formatShowSnippet(characterId, LayeredSnippets.formatPresetShowExpressionToken(expression));
+    String inlineShow = LayeredSnippets.buildInlineCompositeShowSnippet(characterId, charpreset, expression);
 
     if (SNIPPET_CHARIMG.equals(format)) return charimg + "\n";
     if (SNIPPET_CHARPRESET.equals(format)) return charpreset.declarations() + charpreset.presetLine() + "\n";
@@ -2840,127 +2445,6 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     }
 
     return charimg + "\n" + show + "\n";
-  }
-
-  private CharpresetSnippet buildCharpresetSnippet(String characterId, String expression, String fallbackPath) {
-    List<LayerSelection> selected = selectedLayerEntries();
-    Map<String, Integer> layerIdCounts = new HashMap<>();
-    StringBuilder declarations = new StringBuilder();
-    StringBuilder presetSpec = new StringBuilder();
-    List<String> layerRefs = new ArrayList<>();
-
-    if (selected.isEmpty()) {
-      String layerId = nextLayerId(layerIdCounts, "base");
-      declarations.append("@charlayer ")
-          .append(characterId).append(' ')
-          .append(layerId).append(' ')
-          .append(fallbackPath)
-          .append('\n');
-      presetSpec.append('$').append(layerId);
-      layerRefs.add("base");
-    } else {
-      for (LayerSelection selection : selected) {
-        LayerOption option = selection.option();
-        if (option == null) continue;
-        String relativePath = option.relativePath == null ? "" : option.relativePath.trim();
-        if (relativePath.isBlank()) continue;
-
-        String declaredLayerId = sanitizeId(option.layerId);
-        String groupId = sanitizeId(selection.group());
-        String labelId = sanitizeId(option.label);
-        String baseLayerId = !declaredLayerId.isBlank()
-            ? declaredLayerId
-            : sanitizeId((groupId.isBlank() ? "layer" : groupId) + "_" + (labelId.isBlank() ? "variant" : labelId));
-        if (baseLayerId.isBlank()) baseLayerId = "layer";
-        String layerId = nextLayerId(layerIdCounts, baseLayerId);
-
-        declarations.append("@charlayer ")
-            .append(characterId).append(' ')
-            .append(layerId).append(' ')
-            .append(relativePath)
-            .append('\n');
-        String layerRef = !declaredLayerId.isBlank()
-            ? layerId
-            : !groupId.isBlank() && !labelId.isBlank()
-            ? groupId + "=" + labelId
-            : layerId;
-        if (presetSpec.length() > 0) presetSpec.append(" | ");
-        presetSpec.append('$').append(layerRef);
-        layerRefs.add(layerRef);
-      }
-    }
-
-    if (presetSpec.length() == 0) {
-      String layerId = nextLayerId(layerIdCounts, "base");
-      declarations.append("@charlayer ")
-          .append(characterId).append(' ')
-          .append(layerId).append(' ')
-          .append(fallbackPath)
-          .append('\n');
-      presetSpec.append('$').append(layerId);
-      layerRefs.add("base");
-    }
-
-    String presetLine = "@charpreset " + characterId + " " + expression + " " + presetSpec;
-    return new CharpresetSnippet(declarations.toString(), presetLine, List.copyOf(layerRefs));
-  }
-
-  private String buildInlineCompositeShowSnippet(String characterId, CharpresetSnippet charpreset, String expression) {
-    String inlineExpression = formatInlineLayerExpressionToken(charpreset.layerRefs());
-    if (inlineExpression.isBlank()) {
-      inlineExpression = formatPresetShowExpressionToken(expression);
-    }
-    return formatShowSnippet(characterId, inlineExpression);
-  }
-
-  static String formatPresetShowExpressionToken(String expression) {
-    String normalized = sanitizeId(expression);
-    if (normalized.isBlank()) normalized = "neutral";
-    return "@" + normalized;
-  }
-
-  static String formatInlineLayerExpressionToken(List<String> layerRefs) {
-    if (layerRefs == null || layerRefs.isEmpty()) return "";
-    StringBuilder out = new StringBuilder();
-    for (String layerRef : layerRefs) {
-      String normalized = normalizeLayerReferenceToken(layerRef);
-      if (normalized.isBlank()) continue;
-      if (out.length() > 0) out.append('+');
-      out.append('$').append(normalized);
-    }
-    return out.toString();
-  }
-
-  private static String normalizeLayerReferenceToken(String layerRef) {
-    String raw = layerRef == null ? "" : layerRef.trim();
-    if (raw.isBlank()) return "";
-    int eq = raw.indexOf('=');
-    if (eq > 0 && eq < raw.length() - 1) {
-      String group = sanitizeId(raw.substring(0, eq));
-      String variant = sanitizeId(raw.substring(eq + 1));
-      if (!group.isBlank() && !variant.isBlank()) {
-        return group + "=" + variant;
-      }
-      if (!group.isBlank()) return group;
-      return variant;
-    }
-    return sanitizeId(raw);
-  }
-
-  static String formatShowSnippet(String characterId, String expressionToken) {
-    String normalizedCharacterId = sanitizeId(characterId);
-    if (normalizedCharacterId.isBlank()) normalizedCharacterId = "character_id";
-    String normalizedExpression = expressionToken == null ? "" : expressionToken.trim();
-    if (normalizedExpression.isBlank()) normalizedExpression = "@neutral";
-    return "[show " + normalizedCharacterId + " center " + normalizedExpression + "]";
-  }
-
-  private static String nextLayerId(Map<String, Integer> counts, String base) {
-    String normalizedBase = sanitizeId(base);
-    if (normalizedBase.isBlank()) normalizedBase = "layer";
-    int next = counts.getOrDefault(normalizedBase, 0) + 1;
-    counts.put(normalizedBase, next);
-    return next <= 1 ? normalizedBase : (normalizedBase + "_" + next);
   }
 
   private String buildLayerPathSpec() {
@@ -3007,13 +2491,13 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
 
   private List<LayerOption> selectedLayers() {
     List<LayerOption> out = new ArrayList<>();
-    for (LayerSelection selection : selectedLayerEntries()) {
+    for (LayeredSnippets.LayerSelection selection : selectedLayerEntries()) {
       out.add(selection.option());
     }
     return out;
   }
 
-  private List<LayerSelection> selectedLayerEntries() {
+  private List<LayeredSnippets.LayerSelection> selectedLayerEntries() {
     List<String> selectedGroupNames = new ArrayList<>();
     for (String group : groupOrder) {
       ComboBox<LayerOption> combo = selectors.get(group);
@@ -3021,22 +2505,22 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
       if (option == null || option.isNone()) continue;
       selectedGroupNames.add(group);
     }
-    boolean suppressBackground = shouldSuppressBackgroundGroups(selectedGroupNames);
+    boolean suppressBackground = LayeredSetDefaults.shouldSuppressBackgroundGroups(selectedGroupNames);
 
-    List<LayerSelection> out = new ArrayList<>();
+    List<LayeredSnippets.LayerSelection> out = new ArrayList<>();
     for (String group : groupOrder) {
       ComboBox<LayerOption> combo = selectors.get(group);
       LayerOption option = combo != null ? combo.getValue() : null;
       if (option == null || option.isNone()) continue;
-      if (suppressBackground && isLikelyBackgroundGroupName(group)) continue;
-      out.add(new LayerSelection(group, option));
+      if (suppressBackground && LayeredSetDefaults.isLikelyBackgroundGroupName(group)) continue;
+      out.add(new LayeredSnippets.LayerSelection(group, option));
     }
     return out;
   }
 
   private Map<String, String> selectedPathsByGroup() {
     Map<String, String> out = new LinkedHashMap<>();
-    for (LayerSelection selection : selectedLayerEntries()) {
+    for (LayeredSnippets.LayerSelection selection : selectedLayerEntries()) {
       LayerOption option = selection.option();
       if (option == null || option.isNone() || option.relativePath == null || option.relativePath.isBlank()) continue;
       out.put(selection.group(), option.relativePath);
@@ -3162,76 +2646,17 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     int preferredScore = Integer.MAX_VALUE;
     for (int i = 1; i < combo.getItems().size(); i++) {
       LayerOption option = combo.getItems().get(i);
-      int score = defaultOptionScore(option == null ? null : option.label);
+      int score = LayeredSetDefaults.defaultOptionScore(option == null ? null : option.label);
       if (score < preferredScore) {
         preferredScore = score;
         preferredIdx = i;
       }
     }
-    if (preferredScore >= 10 && isLikelyOptionalOverlayGroup(groupName)) {
+    if (preferredScore >= 10 && LayeredSetDefaults.isLikelyOptionalOverlayGroup(groupName)) {
       combo.getSelectionModel().select(0);
       return;
     }
     combo.getSelectionModel().select(preferredIdx);
-  }
-
-  static int defaultOptionScore(String label) {
-    String key = sanitizeId(label);
-    if ("neutral".equals(key)) return 0;
-    if ("default".equals(key)) return 1;
-    if ("base".equals(key)) return 2;
-    if (key.contains("neutral")) return 3;
-    if (key.contains("default")) return 4;
-    if (key.contains("base")) return 5;
-    return 10;
-  }
-
-  static boolean isLikelyOptionalOverlayGroup(String groupName) {
-    String g = sanitizeId(groupName);
-    if (g.isBlank()) return false;
-    return g.contains("arm")
-        || g.contains("hand")
-        || g.contains("gesture")
-        || g.contains("phone")
-        || g.contains("additions")
-        || g.contains("addition")
-        || g.contains("accessory")
-        || g.contains("prop")
-        || g.contains("item")
-        || g.contains("glasses")
-        || g.contains("cig")
-        || g.contains("sweat")
-        || g.contains("tail_front");
-  }
-
-  static boolean isLikelyBackgroundGroupName(String groupName) {
-    String g = sanitizeId(groupName);
-    if (g.isBlank()) return false;
-    return g.equals("bg")
-        || g.contains("background")
-        || g.equals("field")
-        || g.equals("scene")
-        || g.equals("location")
-        || g.equals("room")
-        || g.equals("environment")
-        || g.equals("menu")
-        || g.equals("mainmenu")
-        || g.equals("title")
-        || g.equals("backdrop");
-  }
-
-  static boolean shouldSuppressBackgroundGroups(List<String> selectedGroupNames) {
-    if (selectedGroupNames == null || selectedGroupNames.isEmpty()) return false;
-    boolean hasBackground = false;
-    boolean hasForeground = false;
-    for (String groupName : selectedGroupNames) {
-      if (isLikelyBackgroundGroupName(groupName)) {
-        hasBackground = true;
-      } else {
-        hasForeground = true;
-      }
-    }
-    return hasBackground && hasForeground;
   }
 
   private Image loadImage(LayerOption option) {
@@ -3503,7 +2928,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
           }
           fileField.setText(opt.relativePath);
           if (opt.label.isBlank()) {
-            String inferred = inferLabelFromPathAndFilename(
+            String inferred = LayeredImageCatalog.inferLabelFromPathAndFilename(
                 opt.relativePath,
                 chosen.getName().replaceAll("\\.[^.]+$", ""),
                 grp);
@@ -4220,392 +3645,6 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     statusLabel.setText(text == null ? "" : text);
   }
 
-  private static boolean isImageFile(Path path) {
-    String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
-    return name.endsWith(".png")
-        || name.endsWith(".jpg")
-        || name.endsWith(".jpeg")
-        || name.endsWith(".webp");
-  }
-
-  private static boolean isIgnoredPath(String relative) {
-    String path = relative.toLowerCase(Locale.ROOT);
-    return path.startsWith(".git/")
-        || path.startsWith("build/")
-        || path.startsWith(".gradle/")
-        || path.contains("/build/")
-        || path.startsWith("out/")
-        || path.contains("/out/")
-        || path.startsWith(".jvn/");
-  }
-
-  static boolean shouldIncludePathForScan(String relative, boolean charactersOnlyMode) {
-    if (!charactersOnlyMode) return true;
-    return isCharacterAssetPath(relative);
-  }
-
-  static boolean isCharacterAssetPath(String relative) {
-    if (relative == null || relative.isBlank()) return false;
-    String normalized = relative.replace('\\', '/').toLowerCase(Locale.ROOT);
-    while (normalized.startsWith("/")) {
-      normalized = normalized.substring(1);
-    }
-    return normalized.startsWith("characters/")
-        || normalized.contains("/characters/");
-  }
-
-  private static LayerOption parseOption(String relative, File file) {
-    if (relative == null || file == null) return null;
-    String normalizedRelative = relative.replace('\\', '/');
-    if (isIgnoredLayerPreviewPath(normalizedRelative)) return null;
-    String fileName = file.getName();
-    int dot = fileName.lastIndexOf('.');
-    String base = dot > 0 ? fileName.substring(0, dot) : fileName;
-    if (base.isBlank()) return null;
-
-    String group = inferGroupFromSetSubfolder(normalizedRelative);
-    String label;
-    if (!group.isBlank()) {
-      label = inferLabelFromPathAndFilename(normalizedRelative, base, group);
-    } else {
-      InferredGroupLabel inferred = inferGroupAndLabelFromFilename(base);
-      group = inferred.group();
-      label = inferred.label();
-    }
-    if (group.isBlank()) {
-      group = sanitizeId(takeLastPathToken(parentPath(normalizedRelative)));
-    }
-    if (group.isBlank()) group = "layer";
-    if (label.isBlank()) label = "default";
-
-    int sortKey = Integer.MAX_VALUE / 2;
-    Matcher m = LEADING_NUMBER.matcher(base);
-    if (m.find()) {
-      try {
-        sortKey = Integer.parseInt(m.group(1));
-      } catch (NumberFormatException ignore) {
-      }
-    }
-    return new LayerOption(label, group, normalizedRelative, file, sortKey, "");
-  }
-
-  static String chooseSetSelection(String previous, String preferred, List<String> visibleSetIds) {
-    return chooseSetSelection(previous, preferred, visibleSetIds, Map.of());
-  }
-
-  static String chooseSetSelection(String previous, String preferred, List<String> visibleSetIds, Map<String, Integer> groupCounts) {
-    if (visibleSetIds == null || visibleSetIds.isEmpty()) return null;
-
-    if (previous != null && !previous.isBlank() && visibleSetIds.contains(previous)) {
-      return previous;
-    }
-
-    String firstCharacterSet = findFirstCharacterSet(visibleSetIds);
-    String layeredDefault = findLayeredDefaultSet(visibleSetIds, groupCounts);
-    if (preferred != null && !preferred.isBlank() && visibleSetIds.contains(preferred)) {
-      if (isCharacterSetId(preferred) || firstCharacterSet == null) {
-        if (isCharacterSetId(preferred)) return preferred;
-        if (layeredSetSize(preferred, groupCounts) > 1) return preferred;
-        return layeredDefault == null ? preferred : layeredDefault;
-      }
-      return firstCharacterSet;
-    }
-
-    if (firstCharacterSet != null) {
-      return firstCharacterSet;
-    }
-    if (layeredDefault != null) {
-      return layeredDefault;
-    }
-    return visibleSetIds.get(0);
-  }
-
-  static boolean isCharacterSetId(String setId) {
-    if (setId == null || setId.isBlank()) return false;
-    String normalized = setId.replace('\\', '/').toLowerCase(Locale.ROOT);
-    return normalized.startsWith("characters/")
-        || normalized.contains("/characters/");
-  }
-
-  private static String findFirstCharacterSet(List<String> visibleSetIds) {
-    if (visibleSetIds == null) return null;
-    for (String id : visibleSetIds) {
-      if (isCharacterSetId(id)) return id;
-    }
-    return null;
-  }
-
-  private static String findLayeredDefaultSet(List<String> visibleSetIds, Map<String, Integer> groupCounts) {
-    if (visibleSetIds == null || visibleSetIds.isEmpty()) return null;
-    int bestGroups = 1;
-    String best = null;
-    for (String id : visibleSetIds) {
-      int groups = layeredSetSize(id, groupCounts);
-      if (groups > bestGroups) {
-        bestGroups = groups;
-        best = id;
-      }
-    }
-    return best;
-  }
-
-  private static int layeredSetSize(String setId, Map<String, Integer> groupCounts) {
-    if (setId == null || groupCounts == null) return 0;
-    Integer size = groupCounts.get(setId);
-    return size == null ? 0 : Math.max(0, size);
-  }
-
-  static String inferGroupFromSetSubfolder(String relativePath) {
-    if (relativePath == null || relativePath.isBlank()) return "";
-    String normalized = relativePath.replace('\\', '/');
-    String parent = parentPath(normalized);
-    if (parent.isBlank()) return "";
-    String setId = deriveSetIdFromRelative(normalized);
-    if (setId == null || setId.isBlank() || "(root)".equals(setId)) return "";
-    String prefix = setId + "/";
-    if (!parent.startsWith(prefix)) return "";
-    String remainder = parent.substring(prefix.length());
-    if (remainder.isBlank()) return "";
-    String[] rawSegments = remainder.split("/");
-    List<String> segments = new ArrayList<>();
-    for (String segment : rawSegments) {
-      String normalizedSegment = sanitizeId(segment);
-      if (!normalizedSegment.isBlank()) segments.add(normalizedSegment);
-    }
-    if (segments.isEmpty()) return "";
-    if (segments.size() == 1) {
-      String only = segments.get(0);
-      if (only.startsWith("arm")) return only.replaceFirst("_[0-9]+$", "");
-      return normalizeLayerGroupId(only);
-    }
-
-    String first = segments.get(0);
-    String second = segments.get(1);
-
-    // Keep nested arm variants in one group to avoid accidental stacked overlays.
-    if (first.startsWith("arm")) {
-      return first.replaceFirst("_[0-9]+$", "");
-    }
-
-    // Body folders often nest tail/body-arms under body.
-    if ("body".equals(first)) {
-      if (second.startsWith("tail")) return second;
-      if (second.contains("arm")) return "body_arms";
-      return normalizeLayerGroupId(first);
-    }
-
-    // Head folders can include style buckets (normal/tilted) before actual groups.
-    if ("head".equals(first)) {
-      if (("normal".equals(second) || "tilted".equals(second)) && segments.size() >= 3) {
-        return normalizeLayerGroupId(segments.get(2));
-      }
-      return normalizeLayerGroupId(second);
-    }
-
-    return normalizeLayerGroupId(first);
-  }
-
-  private static Map<String, LayeredSet> buildDeclaredLayeredSets(File rootDir, LayeredCharacterProjectCatalog.Catalog catalog) {
-    Map<String, LayeredSet> out = new LinkedHashMap<>();
-    if (rootDir == null || catalog == null || catalog.setsById().isEmpty()) return out;
-    for (LayeredCharacterProjectCatalog.DeclaredSet declaredSet : catalog.setsById().values()) {
-      if (declaredSet == null || declaredSet.groups().isEmpty()) continue;
-      LayeredSet set = new LayeredSet(declaredSet.setId());
-      set.scriptBacked = true;
-      set.characterId = declaredSet.characterId();
-      set.defaultGroupOrder.addAll(declaredSet.groupOrder());
-      for (List<LayeredCharacterProjectCatalog.DeclaredOption> options : declaredSet.groups().values()) {
-        for (LayeredCharacterProjectCatalog.DeclaredOption option : options) {
-          if (option == null || option.relativePath() == null || option.relativePath().isBlank()) continue;
-          if (isIgnoredLayerPreviewPath(option.relativePath())) continue;
-          File file = resolveProjectAssetFile(rootDir, option.relativePath());
-          set.add(new LayerOption(
-              option.label(),
-              option.groupId(),
-              option.relativePath(),
-              file,
-              option.order(),
-              option.layerId()));
-        }
-      }
-      for (LayeredCharacterProjectCatalog.DeclaredPreset preset : declaredSet.presets().values()) {
-        if (preset == null || preset.name() == null || preset.name().isBlank()) continue;
-        set.projectPresets.put(preset.name(), new LinkedHashMap<>(preset.selectionsByGroup()));
-      }
-      out.put(set.id, set);
-    }
-    return out;
-  }
-
-  private static LayerOption normalizeScannedOptionForSet(LayeredSet set, LayerOption option) {
-    if (set == null || option == null || !set.scriptBacked) return option;
-    String group = resolveGroupForSet(set.groups.keySet(), option.group);
-    if (group == null || group.isBlank() || group.equals(option.group)) return option;
-    return new LayerOption(option.label, group, option.relativePath, option.file, option.sortKey, option.layerId);
-  }
-
-  static String resolveGroupForSet(Set<String> existingGroups, String scannedGroup) {
-    if (existingGroups == null || existingGroups.isEmpty()) return scannedGroup;
-    String scanned = normalizeLayerGroupId(scannedGroup);
-    if (scanned.isBlank()) return scannedGroup;
-
-    for (String group : existingGroups) {
-      if (normalizeLayerGroupId(group).equals(scanned)) return group;
-    }
-
-    for (String group : existingGroups) {
-      String existing = normalizeLayerGroupId(group);
-      if (!existing.isBlank() && scanned.startsWith(existing + "_")) return group;
-    }
-
-    String withoutTrailingNumber = scanned.replaceFirst("_[0-9]+$", "");
-    if (!withoutTrailingNumber.equals(scanned)) {
-      for (String group : existingGroups) {
-        if (normalizeLayerGroupId(group).equals(withoutTrailingNumber)) return group;
-      }
-    }
-
-    String suffixCandidate = null;
-    for (String group : existingGroups) {
-      String existing = normalizeLayerGroupId(group);
-      if (existing.startsWith(scanned + "_") && !existing.endsWith("_base")) {
-        if (suffixCandidate != null) return scannedGroup;
-        suffixCandidate = group;
-      }
-    }
-    if (suffixCandidate != null) return suffixCandidate;
-
-    return scannedGroup;
-  }
-
-  static boolean isTopLevelSetImage(String relativePath, String setId) {
-    if (relativePath == null || relativePath.isBlank() || setId == null || setId.isBlank()) return false;
-    String normalized = relativePath.replace('\\', '/');
-    String normalizedSet = setId.replace('\\', '/');
-    return parentPath(normalized).equals(normalizedSet);
-  }
-
-  private static File resolveProjectAssetFile(File projectRoot, String relativePath) {
-    if (relativePath == null || relativePath.isBlank()) return null;
-    try {
-      Path candidate = Path.of(relativePath);
-      if (candidate.isAbsolute()) return candidate.normalize().toFile();
-    } catch (Exception ignore) {
-    }
-    return projectRoot.toPath().resolve(relativePath).normalize().toFile();
-  }
-
-  private static int countLayerOptions(Map<String, LayeredSet> sets) {
-    if (sets == null || sets.isEmpty()) return 0;
-    int count = 0;
-    for (LayeredSet set : sets.values()) {
-      if (set == null) continue;
-      for (List<LayerOption> options : set.groups.values()) {
-        if (options != null) count += options.size();
-      }
-    }
-    return count;
-  }
-
-  static boolean isIgnoredLayerPreviewPath(String relativePath) {
-    if (relativePath == null || relativePath.isBlank()) return false;
-    String normalized = relativePath.replace('\\', '/').toLowerCase(Locale.ROOT);
-    return normalized.contains("/null/")
-        || normalized.endsWith("_null.png")
-        || normalized.endsWith("_null_ref.png")
-        || normalized.contains("_null_ref.")
-        || normalized.contains("/null_");
-  }
-
-  static String inferLabelFromFilenameForGroup(String baseName, String group) {
-    String[] tokens = splitTokens(baseName);
-    if (tokens.length == 0) return "";
-    String normalizedGroup = normalizeLayerGroupId(group);
-    int match = -1;
-    for (int i = 0; i < tokens.length; i++) {
-      String tokenGroup = normalizeGroupToken(tokens[i]);
-      if (!tokenGroup.isBlank() && tokenGroup.equals(normalizedGroup)) {
-        match = i;
-      }
-    }
-    if (match >= 0) {
-      java.util.List<String> labelTokens = new java.util.ArrayList<>();
-      for (int i = match + 1; i < tokens.length; i++) {
-        labelTokens.add(tokens[i]);
-      }
-      if (!labelTokens.isEmpty()) {
-        return sanitizeLabel(String.join("_", labelTokens));
-      }
-      return sanitizeLabel(tokens[match]);
-    }
-    return sanitizeLabel(tokens[tokens.length - 1]);
-  }
-
-  static String inferLabelFromPathAndFilename(String relativePath, String baseName, String group) {
-    String label = inferLabelFromFilenameForGroup(baseName, group);
-    String path = relativePath == null ? "" : relativePath.replace('\\', '/').toLowerCase(Locale.ROOT);
-    String normalizedGroup = normalizeLayerGroupId(group);
-
-    String prefix = "";
-    if (path.contains("/head/normal/")) {
-      prefix = "normal";
-    } else if (path.contains("/head/tilted/")) {
-      prefix = "tilted";
-    } else if (path.contains("/arm front 01/holding phone/")) {
-      prefix = "holding_phone";
-    } else if (path.contains("/arm front 01/phone on ear/")) {
-      prefix = "phone_on_ear";
-    } else if (path.contains("/arm front 01/") && "arm_front".equals(normalizedGroup)) {
-      prefix = "01";
-    } else if (path.contains("/arm front 02/") && "arm_front".equals(normalizedGroup)) {
-      prefix = "02";
-    }
-
-    if (prefix.isBlank() || label.isBlank() || sanitizeId(label).startsWith(prefix + "_")) {
-      return label;
-    }
-    return sanitizeLabel(prefix + "_" + label);
-  }
-
-  static String normalizeLayerGroupId(String group) {
-    String key = sanitizeId(group);
-    if (key.isBlank()) return "";
-    return switch (key) {
-      case "faces", "face_heads", "faces_heads", "head_faces", "heads" -> "face";
-      case "snoots" -> "snoot";
-      case "addition", "additions", "accessory", "accessories", "acc" -> "add";
-      default -> GROUP_TOKEN_ALIASES.getOrDefault(key, key);
-    };
-  }
-
-  private static InferredGroupLabel inferGroupAndLabelFromFilename(String baseName) {
-    String[] tokens = splitTokens(baseName);
-    if (tokens.length == 0) {
-      return new InferredGroupLabel("", "");
-    }
-
-    int groupTokenIndex = -1;
-    String normalizedGroup = "";
-    for (int i = 0; i < tokens.length; i++) {
-      String mapped = normalizeGroupToken(tokens[i]);
-      if (!mapped.isBlank()) {
-        groupTokenIndex = i;
-        normalizedGroup = mapped;
-      }
-    }
-    if (groupTokenIndex >= 0) {
-      return new InferredGroupLabel(normalizedGroup, inferLabelFromFilenameForGroup(baseName, normalizedGroup));
-    }
-
-    if (tokens.length >= 2) {
-      String group = sanitizeId(tokens[0]);
-      String label = sanitizeLabel(String.join("_", java.util.Arrays.copyOfRange(tokens, 1, tokens.length)));
-      return new InferredGroupLabel(group, label);
-    }
-
-    return new InferredGroupLabel("", sanitizeLabel(tokens[0]));
-  }
-
   private static Slider slider(double min, double max, double value) {
     Slider s = new Slider(min, max, value);
     s.setBlockIncrement(1);
@@ -4659,95 +3698,6 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
       return maxW > 0 && maxH > 0 && srcW > 0 && srcH > 0 && destW > 0 && destH > 0;
     }
   }
-
-  record LayeredCatalogScanResult(
-      Map<String, LayeredSet> sets,
-      int imageCount,
-      boolean cancelled,
-      boolean charactersOnly
-  ) {
-    static LayeredCatalogScanResult cancelledResult(boolean charactersOnly) {
-      return new LayeredCatalogScanResult(Map.of(), 0, true, charactersOnly);
-    }
-  }
-
-  static final class LayeredSet {
-    final String id;
-    String characterId;
-    boolean scriptBacked;
-    final Map<String, List<LayerOption>> groups = new LinkedHashMap<>();
-    final List<String> defaultGroupOrder = new ArrayList<>();
-    final Map<String, Map<String, String>> projectPresets = new LinkedHashMap<>();
-
-    LayeredSet(String id) {
-      this.id = Objects.requireNonNullElse(id, "(set)");
-    }
-
-    void add(LayerOption option) {
-      if (option == null) return;
-      groups.computeIfAbsent(option.group, k -> {
-        if (!defaultGroupOrder.contains(option.group)) {
-          defaultGroupOrder.add(option.group);
-        }
-        return new ArrayList<>();
-      }).add(option);
-    }
-
-    boolean containsRelativePath(String relativePath) {
-      if (relativePath == null || relativePath.isBlank()) return false;
-      for (List<LayerOption> options : groups.values()) {
-        if (options == null) continue;
-        for (LayerOption option : options) {
-          if (option != null && Objects.equals(option.relativePath, relativePath)) {
-            return true;
-          }
-        }
-      }
-      return false;
-    }
-
-    String defaultProjectPresetName() {
-      if (projectPresets.isEmpty()) return "";
-      for (String key : List.of("neutral", "default", "idle", "normal")) {
-        for (String presetName : projectPresets.keySet()) {
-          if (key.equalsIgnoreCase(presetName)) return presetName;
-        }
-      }
-      return projectPresets.keySet().iterator().next();
-    }
-  }
-
-  private static final class LayerOption {
-    final String label;
-    final String group;
-    final String relativePath;
-    final File file;
-    final int sortKey;
-    final String layerId;
-
-    LayerOption(String label, String group, String relativePath, File file, int sortKey, String layerId) {
-      this.label = label;
-      this.group = group;
-      this.relativePath = relativePath;
-      this.file = file;
-      this.sortKey = sortKey;
-      this.layerId = layerId == null ? "" : layerId;
-    }
-
-    static LayerOption none() {
-      return new LayerOption(NONE_LABEL, "none", "", null, Integer.MIN_VALUE, "");
-    }
-
-    boolean isNone() {
-      return file == null;
-    }
-  }
-
-  private record LayerSelection(String group, LayerOption option) {}
-
-  private record CharpresetSnippet(String declarations, String presetLine, List<String> layerRefs) {}
-
-  private record InferredGroupLabel(String group, String label) {}
 
   // ── File export / import ──
 

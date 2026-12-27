@@ -8,13 +8,11 @@ import com.jvn.core.scene2d.Sprite2D;
 import com.jvn.core.vn.VnExternalCommand;
 import com.jvn.core.vn.VnScene;
 import com.jvn.core.vn.script.VnScriptParser;
-import com.jvn.editor.EditorApp;
 import com.jvn.editor.ui.PuppeteerLauncherPanel;
 import com.jvn.editor.ui.PuppeteerLauncherPanel.SceneSnapshot;
 import com.jvn.fx.testkit.FxToolkit;
 import com.jvn.fx.testkit.FxToolkitExtension;
 import com.jvn.runtime.RuntimeVnInterop;
-import com.jvn.scripting.jes.runtime.JesScene2D;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -128,9 +126,7 @@ class PuppeteerGamePreviewFxTest {
         List<String> lines = STORY.lines().toList();
         SceneSnapshot snapshot = PuppeteerLauncherPanel.resolveSnapshot(STORY, lines.indexOf("Narrator: Here.") + 1);
         return FxToolkit.runFx(() -> {
-            var build = EditorApp.class.getDeclaredMethod("buildSceneFromSnapshot", SceneSnapshot.class);
-            build.setAccessible(true);
-            var scene = (JesScene2D) build.invoke(new EditorApp(), snapshot);
+            var scene = new PuppeteerSnapshotSceneBuilder(null, new ImageDimensions()).buildSceneFromSnapshot(snapshot);
             var window = new PuppeteerWindow();
             try {
                 window.setLaunchSceneSnapshot(snapshot);

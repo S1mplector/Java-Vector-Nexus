@@ -1,7 +1,5 @@
 package com.jvn.editor;
 
-import java.lang.reflect.Method;
-import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -10,6 +8,11 @@ import java.util.Map;
 import com.jvn.core.scene2d.Entity2D;
 import com.jvn.core.scene2d.Sprite2D;
 import com.jvn.editor.ui.PuppeteerLauncherPanel;
+import com.jvn.editor.ui.actioneditor.ImageDimensions;
+import com.jvn.editor.ui.actioneditor.PuppeteerSnapshotReplay;
+import com.jvn.editor.ui.actioneditor.PuppeteerSnapshotSceneBuilder;
+import com.jvn.editor.ui.actioneditor.PuppeteerTimelineBaselines;
+import com.jvn.editor.ui.actioneditor.PuppeteerTimelineImports;
 import com.jvn.scripting.jes.runtime.JesScene2D;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -34,14 +37,10 @@ class PuppeteerSnapshotSceneConstructionTest {
         Narrator: The room has moved.
         """;
     var snapshot = PuppeteerLauncherPanel.resolveSnapshot(source, source.lines().toList().size() - 1);
-    EditorApp app = new EditorApp();
-    var scene = buildScene(app, snapshot);
-    Method capture = EditorApp.class.getDeclaredMethod("captureRuntimeExportBaselines", JesScene2D.class);
-    capture.setAccessible(true);
-    Method replay = EditorApp.class.getDeclaredMethod("applySnapshotTimelineEndStateToScene", JesScene2D.class,
-        PuppeteerLauncherPanel.SceneSnapshot.class, String.class, Map.class);
-    replay.setAccessible(true);
-    replay.invoke(app, scene, snapshot, null, capture.invoke(app, scene));
+    var scenes = scenesWithoutProject();
+    var scene = scenes.buildSceneFromSnapshot(snapshot);
+    replay(scenes).applySnapshotTimelineEndStateToScene(
+        scene, snapshot, null, PuppeteerTimelineBaselines.captureRuntimeExportBaselines(scene));
     var plate = scene.find("bg_current");
     assertTrue(plate.isVisible());
     assertEquals(-96, plate.getX(), 1e-9);
@@ -132,8 +131,8 @@ class PuppeteerSnapshotSceneConstructionTest {
         """;
     PuppeteerLauncherPanel.SceneSnapshot snapshot = PuppeteerLauncherPanel.resolveSnapshot(
         source, source.split("\n", -1).length - 1);
-    EditorApp app = new EditorApp();
-    JesScene2D scene = buildScene(app, snapshot);
+    var scenes = scenesWithoutProject();
+    JesScene2D scene = scenes.buildSceneFromSnapshot(snapshot);
     Entity2D body = scene.find("hero_body");
     Entity2D eyes = scene.find("hero_eyes");
     Entity2D mouth = scene.find("hero_mouth");
@@ -146,19 +145,8 @@ class PuppeteerSnapshotSceneConstructionTest {
     double eyesX = eyes.getX();
     double mouthX = mouth.getX();
 
-    Method captureBaselines = EditorApp.class.getDeclaredMethod(
-        "captureRuntimeExportBaselines", JesScene2D.class);
-    captureBaselines.setAccessible(true);
-    @SuppressWarnings("unchecked")
-    Map<String, Map<?, ?>> baselines = (Map<String, Map<?, ?>>) captureBaselines.invoke(app, scene);
-    Method applyEndState = EditorApp.class.getDeclaredMethod(
-        "applySnapshotTimelineEndStateToScene",
-        JesScene2D.class,
-        PuppeteerLauncherPanel.SceneSnapshot.class,
-        String.class,
-        Map.class);
-    applyEndState.setAccessible(true);
-    applyEndState.invoke(app, scene, snapshot, null, baselines);
+    var baselines = PuppeteerTimelineBaselines.captureRuntimeExportBaselines(scene);
+    replay(scenes).applySnapshotTimelineEndStateToScene(scene, snapshot, null, baselines);
 
     assertEquals(bodyX, body.getX(), 1e-9, "non-member body layer must not inherit face transform");
     assertEquals(eyesX + 230.0, eyes.getX(), 1e-9,
@@ -186,20 +174,13 @@ class PuppeteerSnapshotSceneConstructionTest {
         source, source.split("\n", -1).length - 1);
     assertEquals(List.of("whole", "face"), snapshot.resolveCharacterLayerGroups("hero", "neutral")
         .stream().map(group -> group.groupId).toList());
-    EditorApp app = new EditorApp();
-    JesScene2D scene = buildScene(app, snapshot);
+    var scenes = scenesWithoutProject();
+    JesScene2D scene = scenes.buildSceneFromSnapshot(snapshot);
     Entity2D eyes = scene.find("hero_eyes");
     assertNotNull(eyes);
     double originalX = eyes.getX();
 
-    Method applyEndState = EditorApp.class.getDeclaredMethod(
-        "applySnapshotTimelineEndStateToScene",
-        JesScene2D.class,
-        PuppeteerLauncherPanel.SceneSnapshot.class,
-        String.class,
-        Map.class);
-    applyEndState.setAccessible(true);
-    applyEndState.invoke(app, scene, snapshot, null, Map.of());
+    replay(scenes).applySnapshotTimelineEndStateToScene(scene, snapshot, null, Map.of());
 
     assertEquals(originalX, eyes.getX(), 1e-9,
         "an overlapping group must not affect a layer outside the runtime's active chain");
@@ -221,12 +202,9 @@ class PuppeteerSnapshotSceneConstructionTest {
         @charimg hero neutral assets/hero.png
         [show hero center neutral]
         """;
-    EditorApp app = new EditorApp();
-    Field projectRoot = EditorApp.class.getDeclaredField("projectRoot");
-    projectRoot.setAccessible(true);
-    projectRoot.set(app, tempDir.toFile());
+    var scenes = new PuppeteerSnapshotSceneBuilder(tempDir.toFile(), new ImageDimensions());
 
-    JesScene2D scene = buildScene(app, PuppeteerLauncherPanel.resolveSnapshot(source, 1));
+    JesScene2D scene = scenes.buildSceneFromSnapshot(PuppeteerLauncherPanel.resolveSnapshot(source, 1));
     Sprite2D hero = (Sprite2D) scene.find("hero");
 
     assertNotNull(hero);
@@ -252,20 +230,16 @@ class PuppeteerSnapshotSceneConstructionTest {
         Narrator: done
         """;
     var snapshot = PuppeteerLauncherPanel.resolveSnapshot(source, source.split("\n", -1).length - 1);
-    EditorApp app = new EditorApp();
-    var scene = buildScene(app, snapshot);
+    var scenes = scenesWithoutProject();
+    var scene = scenes.buildSceneFromSnapshot(snapshot);
     var occurrences = PuppeteerLauncherPanel.snapshotLayerOccurrenceNames(snapshot, snapshot.characters.get(0), "body");
     assertEquals(2, occurrences.size());
     Entity2D first = scene.find(occurrences.get(0));
     Entity2D second = scene.find(occurrences.get(1));
     double baseX = first.getX();
     assertEquals(scene.find("booth").getZ(), second.getZ());
-    Method capture = EditorApp.class.getDeclaredMethod("captureRuntimeExportBaselines", JesScene2D.class);
-    capture.setAccessible(true);
-    Method replay = EditorApp.class.getDeclaredMethod("applySnapshotTimelineEndStateToScene", JesScene2D.class,
-        PuppeteerLauncherPanel.SceneSnapshot.class, String.class, Map.class);
-    replay.setAccessible(true);
-    replay.invoke(app, scene, snapshot, null, capture.invoke(app, scene));
+    replay(scenes).applySnapshotTimelineEndStateToScene(
+        scene, snapshot, null, PuppeteerTimelineBaselines.captureRuntimeExportBaselines(scene));
     assertEquals(baseX + 120, first.getX(), 1e-9);
     assertEquals(first.getX(), second.getX(), 1e-9);
     assertTrue(scene.getChildren().indexOf(second) < scene.getChildren().indexOf(scene.find("booth")));
@@ -293,16 +267,12 @@ class PuppeteerSnapshotSceneConstructionTest {
         Narrator: done
         """;
     var snapshot = PuppeteerLauncherPanel.resolveSnapshot(source, source.split("\n", -1).length - 1);
-    var app = new EditorApp();
-    var scene = buildScene(app, snapshot);
+    var scenes = scenesWithoutProject();
+    var scene = scenes.buildSceneFromSnapshot(snapshot);
     var eyes = scene.find("hero_eyes");
     double x = eyes.getX(), y = eyes.getY();
-    Method capture = EditorApp.class.getDeclaredMethod("captureRuntimeExportBaselines", JesScene2D.class);
-    capture.setAccessible(true);
-    Method replay = EditorApp.class.getDeclaredMethod("applySnapshotTimelineEndStateToScene", JesScene2D.class,
-        PuppeteerLauncherPanel.SceneSnapshot.class, String.class, Map.class);
-    replay.setAccessible(true);
-    replay.invoke(app, scene, snapshot, null, capture.invoke(app, scene));
+    replay(scenes).applySnapshotTimelineEndStateToScene(
+        scene, snapshot, null, PuppeteerTimelineBaselines.captureRuntimeExportBaselines(scene));
     assertEquals(x + 10, eyes.getX(), 1e-9);
     assertEquals(y + 20, eyes.getY(), 1e-9);
     assertEquals(0, eyes.getMatrixMxx(), 1e-9);
@@ -318,24 +288,23 @@ class PuppeteerSnapshotSceneConstructionTest {
     Files.writeString(tempDir.resolve("jvn.project"), "width=1920\nheight=1080\n");
     String source = "@character hero \"Hero\" scale=1.5\n@charimg hero neutral " + image + "\n[show hero center neutral]\n";
     var snapshot = PuppeteerLauncherPanel.resolveSnapshot(source, 2);
-    var app = new EditorApp();
-    Field root = EditorApp.class.getDeclaredField("projectRoot");
-    root.setAccessible(true);
-    root.set(app, tempDir.toFile());
-    Sprite2D hero = (Sprite2D) buildScene(app, snapshot).find("hero");
+    var scenes = new PuppeteerSnapshotSceneBuilder(tempDir.toFile(), new ImageDimensions());
+    Sprite2D hero = (Sprite2D) scenes.buildSceneFromSnapshot(snapshot).find("hero");
     assertEquals(1620, hero.getHeight(), 1e-9);
     assertEquals(2880, hero.getWidth(), 1e-9);
   }
 
-  private static JesScene2D buildScene(PuppeteerLauncherPanel.SceneSnapshot snapshot) throws Exception {
-    return buildScene(new EditorApp(), snapshot);
+  private static JesScene2D buildScene(PuppeteerLauncherPanel.SceneSnapshot snapshot) {
+    return scenesWithoutProject().buildSceneFromSnapshot(snapshot);
   }
 
-  private static JesScene2D buildScene(
-      EditorApp app, PuppeteerLauncherPanel.SceneSnapshot snapshot) throws Exception {
-    Method method = EditorApp.class.getDeclaredMethod(
-        "buildSceneFromSnapshot", PuppeteerLauncherPanel.SceneSnapshot.class);
-    method.setAccessible(true);
-    return (JesScene2D) method.invoke(app, snapshot);
+  private static PuppeteerSnapshotSceneBuilder scenesWithoutProject() {
+    return new PuppeteerSnapshotSceneBuilder(null, new ImageDimensions());
+  }
+
+  private static PuppeteerSnapshotReplay replay(PuppeteerSnapshotSceneBuilder scenes) {
+    return new PuppeteerSnapshotReplay(scenes, new PuppeteerTimelineImports(null, (name, error) -> {
+      throw new AssertionError("Could not import " + name, error);
+    }));
   }
 }

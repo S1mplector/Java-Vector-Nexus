@@ -14,7 +14,11 @@ import com.jvn.core.vn.VnNodeType;
 import com.jvn.core.vn.VnScenario;
 import com.jvn.core.vn.VnScenarioLoader;
 import com.jvn.core.vn.VnScene;
-import com.jvn.editor.EditorApp;
+import com.jvn.editor.ui.actioneditor.PuppeteerTimelineImports;
+import com.jvn.editor.ui.actioneditor.PuppeteerTimelineBaselines;
+import com.jvn.editor.ui.actioneditor.PuppeteerSnapshotSceneBuilder;
+import com.jvn.editor.ui.actioneditor.PuppeteerSnapshotReplay;
+import com.jvn.editor.ui.actioneditor.ImageDimensions;
 import com.jvn.editor.ui.actioneditor.AnimationProject;
 import com.jvn.editor.ui.actioneditor.CodeImporter;
 import com.jvn.editor.ui.actioneditor.EntityTrack;
@@ -30,8 +34,6 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -100,16 +102,9 @@ class PuppeteerVisualParityAuditTest {
     System.setProperty("jvn.render.width", Integer.toString(WIDTH));
     System.setProperty("jvn.render.height", Integer.toString(HEIGHT));
 
-    EditorApp app = configuredEditor(projectRoot);
-    Method buildScene = privateMethod(
-        "buildSceneFromSnapshot", PuppeteerLauncherPanel.SceneSnapshot.class);
-    Method captureBaselines = privateMethod("captureRuntimeExportBaselines", JesScene2D.class);
-    Method applyTimelineEndState = privateMethod(
-        "applySnapshotTimelineEndStateToScene",
-        JesScene2D.class,
-        PuppeteerLauncherPanel.SceneSnapshot.class,
-        String.class,
-        Map.class);
+    var scenes = new PuppeteerSnapshotSceneBuilder(projectRoot.toFile(), new ImageDimensions());
+    var replay = new PuppeteerSnapshotReplay(
+        scenes, new PuppeteerTimelineImports(projectRoot.toFile(), (name, error) -> {}));
 
     List<Path> scripts;
     try (Stream<Path> stream = Files.walk(projectRoot.resolve("scripts"))) {
@@ -173,11 +168,10 @@ class PuppeteerVisualParityAuditTest {
 
         PuppeteerLauncherPanel.SceneSnapshot snapshot = resolve(
             projectRoot, script, source, checkpoint.zeroBasedCursor());
-        JesScene2D puppeteer = (JesScene2D) buildScene.invoke(app, snapshot);
-        @SuppressWarnings("unchecked")
+        JesScene2D puppeteer = scenes.buildSceneFromSnapshot(snapshot);
         Map<String, Map<PropertyType, Double>> baselines =
-            (Map<String, Map<PropertyType, Double>>) captureBaselines.invoke(app, puppeteer);
-        applyTimelineEndState.invoke(app, puppeteer, snapshot, null, baselines);
+            PuppeteerTimelineBaselines.captureRuntimeExportBaselines(puppeteer);
+        replay.applySnapshotTimelineEndStateToScene(puppeteer, snapshot, null, baselines);
         BufferedImage reconstructed = renderPuppeteer(puppeteerRenderer, puppeteer);
 
         VisualMetric metric = compareImages(
@@ -203,20 +197,6 @@ class PuppeteerVisualParityAuditTest {
     }
     System.out.println("Rendered " + metrics.size() + " canonical/Puppeteer checkpoint pairs; "
         + visibleDiffs + " have >= 0.01% changed pixels (mode=" + checkpointMode.setting + "). Report: " + csv);
-  }
-
-  private static EditorApp configuredEditor(Path projectRoot) throws Exception {
-    EditorApp app = new EditorApp();
-    Field projectRootField = EditorApp.class.getDeclaredField("projectRoot");
-    projectRootField.setAccessible(true);
-    projectRootField.set(app, projectRoot.toFile());
-    return app;
-  }
-
-  private static Method privateMethod(String name, Class<?>... parameterTypes) throws Exception {
-    Method method = EditorApp.class.getDeclaredMethod(name, parameterTypes);
-    method.setAccessible(true);
-    return method;
   }
 
   private static List<Checkpoint> checkpoints(
