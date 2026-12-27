@@ -135,7 +135,7 @@ public final class PuppeteerTimelineBaselines {
       translateKeyframes(track.getKeyframes(PropertyType.Y), props.get(PropertyType.Y));
       Entity2D entity = scene.find(track.getEntityName());
       if (entity == null) continue;
-      double[] size = PuppeteerWindow.entityVisualSize(entity);
+      double[] size = PuppeteerEntityValues.entityVisualSize(entity);
       addPivotOffsets(track, PropertyType.X, props.get(PropertyType.PIVOT_X), size[0]);
       addPivotOffsets(track, PropertyType.Y, props.get(PropertyType.PIVOT_Y), size[1]);
     }
