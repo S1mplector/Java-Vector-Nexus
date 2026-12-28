@@ -19,6 +19,7 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Priority;
@@ -251,7 +252,8 @@ final class SearchableComboPopup<T> {
         }
       });
     });
-    box.setOnKeyPressed(event -> {
+    // A filter runs before the box's own keys, where Up and Down would change the selection.
+    box.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
       if (disposed.getAsBoolean() || box.isDisabled()) return;
       if (event.getCode() == KeyCode.DOWN
           || event.getCode() == KeyCode.UP
