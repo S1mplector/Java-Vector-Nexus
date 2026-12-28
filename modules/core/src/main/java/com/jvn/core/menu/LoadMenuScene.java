@@ -67,6 +67,7 @@ public class LoadMenuScene implements Scene {
   private final MenuScreenSpec menuScreen;
   private final MenuLayoutSpec menuLayout;
   private final VnScenarioLoader scenarioLoader = new VnScenarioLoader();
+  private final MenuNavigation navigation;
   private final List<String> saves = new ArrayList<>();
   /** What the listed saves contain, read once per refresh because the menu shows it on every frame. */
   private final Map<String, VnSaveData> contents = new HashMap<>();
@@ -116,17 +117,11 @@ public class LoadMenuScene implements Scene {
     this.defaultScriptName = resolvedDefault == null ? "story/prologue.vns" : resolvedDefault;
     this.settingsModel = settingsModel == null ? new com.jvn.core.vn.VnSettings() : settingsModel;
     this.audio = audio;
-    if (profile == null) {
-      MenuProfileLoader.LoadResult menuLoad = MenuProfileLoader.loadWithDiagnostics();
-      this.menuProfile = menuLoad.profile();
-      for (String warning : menuLoad.diagnostics()) {
-        LOG.warn("Menu profile: {}", warning);
-      }
-    } else {
-      this.menuProfile = profile;
-    }
+    this.menuProfile = MenuProfileLoader.loadIfNull(profile);
     this.menuScreen = menuProfile.screen("load");
     this.menuLayout = menuProfile.layout(menuScreen.layoutId());
+    this.navigation = new MenuNavigation(
+        engine, "load", menuProfile, this.settingsModel, this.saveManager, this.defaultScriptName, () -> audio);
     this.scopedScriptName = normalizeScriptName(this.defaultScriptName);
     this.scopedScenarioId = resolveScenarioIdForScript(this.defaultScriptName);
     loadFavoritesFromDisk();
@@ -504,7 +499,7 @@ public class LoadMenuScene implements Scene {
    */
   public boolean activateSelected() {
     MenuActionSpec action = getSelectedAction();
-    if (handleCustomMenuAction(action)) {
+    if (navigation.runCustomAction(action, selectedItemId())) {
       return true;
     }
     return switch (action.type()) {
@@ -513,45 +508,27 @@ public class LoadMenuScene implements Scene {
         yield true;
       }
       case NEW_GAME -> {
-        startNewGame(defaultScriptName);
+        navigation.startStory(defaultScriptName);
         yield true;
       }
       case RUN_SCRIPT -> {
-        startNewGame(TextValues.trimOr(action.target(), defaultScriptName));
+        navigation.startStory(action.target());
         yield true;
       }
       case SETTINGS_MENU -> {
-        com.jvn.core.input.ActionBindingProfile profile =
-            com.jvn.core.input.ActionBindingProfile.deserialize(settingsModel.getInputProfileSerialized());
-        if (engine != null) {
-          String targetMenu = TextValues.trimOr(action.target(), "settings");
-          engine.scenes().push(new SettingsScene(
-              engine,
-              saveManager,
-              defaultScriptName,
-              settingsModel,
-              audio,
-              profile,
-              menuProfile,
-              targetMenu
-          ));
-        }
+        navigation.openSettings(action.target());
         yield true;
       }
       case OPEN_MENU -> {
-        openConfiguredMenu(action.target());
+        navigation.openMenu(action.target());
         yield true;
       }
       case MAIN_MENU -> {
-        openConfiguredMenu("main");
+        navigation.openMenu("main");
         yield true;
       }
       case SAVE_MENU -> {
-        // This menu is on top; the story being played is below it.
-        VnScene vnScene = engine != null ? engine.scenes().findTopmost(VnScene.class) : null;
-        if (vnScene != null) {
-          engine.scenes().push(new SaveMenuScene(engine, saveManager, vnScene, defaultScriptName, menuProfile));
-        }
+        navigation.openSaveMenu();
         yield true;
       }
       case BACK -> {
@@ -561,7 +538,7 @@ public class LoadMenuScene implements Scene {
         yield true;
       }
       case QUIT -> {
-        if (!openQuitConfirmationMenu(action.target()) && engine != null) {
+        if (navigation.openQuitConfirmation(action.target()) == null && engine != null) {
           engine.stop();
         }
         yield true;
@@ -571,28 +548,10 @@ public class LoadMenuScene implements Scene {
     };
   }
 
-  private boolean handleCustomMenuAction(MenuActionSpec action) {
-    if (action == null || !action.isCustomAction() || engine == null) return false;
-    var handler = engine.getMenuActionHandler();
-    if (handler == null) return false;
-
-    MenuItemSpec selectedItem = getMenuItemSpec(selected);
-    if (selectedItem == null) {
-      selectedItem = getMenuItemSpec(0);
-    }
-    String sourceItemId = selectedItem != null ? TextValues.trimOr(selectedItem.id(), "") : "";
-    try {
-      return handler.handle(new MenuActionContext(
-          engine,
-          "load",
-          sourceItemId,
-          defaultScriptName,
-          action
-      ));
-    } catch (Exception ex) {
-      LOG.warn("Custom menu action '{}' failed in load menu", action.actionKey(), ex);
-      return false;
-    }
+  private String selectedItemId() {
+    MenuItemSpec item = getMenuItemSpec(selected);
+    if (item == null) item = getMenuItemSpec(0);
+    return item == null ? null : item.id();
   }
 
   /** Returns the path of the folder with the saves. */
@@ -698,74 +657,14 @@ public class LoadMenuScene implements Scene {
       VnScenario scenario = loadScenario(script);
       VnScene scene = new VnScene(scenario);
       scene.getState().setSourceScriptName(script);
-      if (audio != null) scene.setAudioFacade(audio);
-      if (engine != null && engine.getVnInteropFactory() != null) {
-        scene.setInterop(engine.getVnInteropFactory().create(engine));
-      }
+      navigation.connect(scene);
       saveManager.applyToState(data, scene.getState());
-      if (audio != null) {
-        var s = scene.getState().getSettings();
-        audio.setBgmVolume(s.getBgmVolume());
-        audio.setSfxVolume(s.getSfxVolume());
-        audio.setVoiceVolume(s.getVoiceVolume());
-      }
+      navigation.applyVolumes(scene);
       if (!scene.restoreMusic()) MenuAudioLifecycle.beginGameplay(engine, audio);
       engine.scenes().push(scene);
     } catch (Exception e) {
       LOG.error("Could not load save {}", name, e);
       loadError = Localization.translateText(SaveProblem.of(e).message);
-    }
-  }
-
-  private void openConfiguredMenu(String targetMenu) {
-    String requested = TextValues.trimOr(targetMenu, null);
-    if (requested == null || engine == null) return;
-    if (!menuProfile.screens().containsKey(requested)) {
-      LOG.debug("Configured menu '{}' not found in profile", requested);
-      return;
-    }
-    MainMenuScene child = new MainMenuScene(engine, settingsModel, saveManager, defaultScriptName, audio, requested);
-    engine.scenes().push(child);
-  }
-
-  private boolean openQuitConfirmationMenu(String targetMenu) {
-    String requested = TextValues.trimOr(targetMenu, null);
-    if (requested == null && menuProfile.screens().containsKey("confirm_exit")) {
-      requested = "confirm_exit";
-    }
-    if (requested == null || requested.isBlank() || "load".equalsIgnoreCase(requested)) return false;
-    if (!menuProfile.screens().containsKey(requested) || engine == null) return false;
-    MainMenuScene child = new MainMenuScene(engine, settingsModel, saveManager, defaultScriptName, audio, requested);
-    engine.scenes().push(child);
-    return true;
-  }
-
-  private void startNewGame(String scriptName) {
-    String resolvedScript = TextValues.trimOr(scriptName, defaultScriptName);
-    VnScene scene;
-    try {
-      VnScenario scenario = scenarioLoader.load(resolvedScript);
-      scene = new VnScene(scenario);
-    } catch (Exception e) {
-      LOG.warn("Failed to load script '{}': {}", resolvedScript, e.toString());
-      scene = MenuScenarioFallbacks.scriptLoadErrorScene(resolvedScript, e);
-    }
-    scene.getState().setSourceScriptName(resolvedScript);
-    if (audio != null) scene.setAudioFacade(audio);
-    if (engine != null && engine.getVnInteropFactory() != null) {
-      scene.setInterop(engine.getVnInteropFactory().create(engine));
-    }
-    var s = scene.getState().getSettings();
-    s.copyFrom(settingsModel);
-    if (audio != null) {
-      audio.setBgmVolume(s.getBgmVolume());
-      audio.setSfxVolume(s.getSfxVolume());
-      audio.setVoiceVolume(s.getVoiceVolume());
-    }
-    if (engine != null) {
-      engine.setFixedUpdateStepMs(settingsModel.getPhysicsFixedStepMs(), settingsModel.getPhysicsMaxSubSteps());
-      MenuAudioLifecycle.beginGameplay(engine, audio);
-      engine.scenes().push(scene);
     }
   }
 

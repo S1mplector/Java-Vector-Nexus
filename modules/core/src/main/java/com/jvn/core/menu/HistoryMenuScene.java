@@ -13,8 +13,6 @@ import com.jvn.core.menu.config.MenuStyleSpec;
 import com.jvn.core.scene.Scene;
 import com.jvn.core.vn.VnHistory;
 import com.jvn.core.vn.VnScene;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.List;
 
@@ -23,7 +21,6 @@ import java.util.List;
  * and stays empty without one.
  */
 public class HistoryMenuScene implements Scene {
-  private static final Logger LOG = LoggerFactory.getLogger(HistoryMenuScene.class);
 
   private final Engine engine;
   private final VnScene vnScene;
@@ -51,15 +48,7 @@ public class HistoryMenuScene implements Scene {
   public HistoryMenuScene(Engine engine, VnScene vnScene, MenuProfile profile) {
     this.engine = engine;
     this.vnScene = vnScene;
-    if (profile == null) {
-      MenuProfileLoader.LoadResult menuLoad = MenuProfileLoader.loadWithDiagnostics();
-      this.menuProfile = menuLoad.profile();
-      for (String warning : menuLoad.diagnostics()) {
-        LOG.warn("Menu profile: {}", warning);
-      }
-    } else {
-      this.menuProfile = profile;
-    }
+    this.menuProfile = MenuProfileLoader.loadIfNull(profile);
     this.menuScreen = menuProfile.screen("history");
     this.menuLayout = menuProfile.layout(menuScreen.layoutId());
   }

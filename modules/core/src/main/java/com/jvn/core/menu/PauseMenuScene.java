@@ -40,6 +40,7 @@ public class PauseMenuScene implements Scene {
   private final MenuProfile menuProfile;
   private final MenuScreenSpec menuScreen;
   private final MenuLayoutSpec menuLayout;
+  private final MenuNavigation navigation;
   private int selected = 0;
 
   /**
@@ -71,17 +72,12 @@ public class PauseMenuScene implements Scene {
     String resolvedDefault = VnEntryScriptResolver.resolveEntryScript(defaultScriptName, null);
     this.defaultScriptName = resolvedDefault == null ? "story/prologue.vns" : resolvedDefault;
     this.audio = audio;
-    if (profile == null) {
-      MenuProfileLoader.LoadResult menuLoad = MenuProfileLoader.loadWithDiagnostics();
-      this.menuProfile = menuLoad.profile();
-      for (String warning : menuLoad.diagnostics()) {
-        LOG.warn("Menu profile: {}", warning);
-      }
-    } else {
-      this.menuProfile = profile;
-    }
+    this.menuProfile = MenuProfileLoader.loadIfNull(profile);
     this.menuScreen = menuProfile.screen("pause");
     this.menuLayout = menuProfile.layout(menuScreen.layoutId());
+    this.navigation = new MenuNavigation(
+        engine, "pause", menuProfile, vnScene != null ? vnScene.getState().getSettings() : new VnSettings(),
+        this.saveManager, this.defaultScriptName, () -> audio);
     this.selected = firstSelectableIndex(0);
   }
 
@@ -247,7 +243,7 @@ public class PauseMenuScene implements Scene {
         }
       }
       case QUIT -> {
-        if (!openQuitConfirmationMenu(action.target()) && engine != null) {
+        if (navigation.openQuitConfirmation(action.target()) == null && engine != null) {
           engine.stop();
         }
       }
@@ -279,16 +275,7 @@ public class PauseMenuScene implements Scene {
       }
       default -> { }
     }
-    var handler = engine.getMenuActionHandler();
-    if (handler == null) return false;
-    try {
-      return handler.handle(new MenuActionContext(
-          engine, "pause", TextValues.trimOr(itemId, ""), defaultScriptName, action
-      ));
-    } catch (Exception ex) {
-      LOG.warn("Custom menu action '{}' failed in pause menu", action.actionKey(), ex);
-      return false;
-    }
+    return navigation.runCustomAction(action, itemId);
   }
 
   private void openConfiguredMenu(String targetMenu) {
@@ -307,19 +294,6 @@ public class PauseMenuScene implements Scene {
         menuProfile,
         target
     ).withGameplayVnScene(vnScene));
-  }
-
-  private boolean openQuitConfirmationMenu(String targetMenu) {
-    String requested = TextValues.trimOr(targetMenu, null);
-    if (requested == null && menuProfile.screens().containsKey("confirm_exit")) {
-      requested = "confirm_exit";
-    }
-    if (requested == null || requested.isBlank() || "pause".equalsIgnoreCase(requested)) return false;
-    if (!menuProfile.screens().containsKey(requested) || engine == null) return false;
-    VnSettings model = vnScene != null ? vnScene.getState().getSettings() : new VnSettings();
-    MainMenuScene child = new MainMenuScene(engine, model, saveManager, defaultScriptName, audio, requested);
-    engine.scenes().push(child);
-    return true;
   }
 
   @Override

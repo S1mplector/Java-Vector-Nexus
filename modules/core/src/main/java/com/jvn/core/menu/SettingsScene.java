@@ -25,8 +25,6 @@ import com.jvn.core.menu.config.MenuScreenSpec;
 import com.jvn.core.menu.config.MenuStyleSpec;
 import com.jvn.core.scene.Scene;
 import com.jvn.core.text.TextValues;
-import com.jvn.core.vn.VnScenario;
-import com.jvn.core.vn.VnScenarioLoader;
 import com.jvn.core.vn.VnScene;
 import com.jvn.core.vn.VnEntryScriptResolver;
 import com.jvn.core.vn.VnSettings;
@@ -71,7 +69,7 @@ public class SettingsScene implements Scene {
   private final MenuProfile menuProfile;
   private final MenuScreenSpec menuScreen;
   private final MenuLayoutSpec menuLayout;
-  private final VnScenarioLoader scenarioLoader = new VnScenarioLoader();
+  private final MenuNavigation navigation;
   private final List<Row> rows;
 
   private int selected = 0;
@@ -203,15 +201,7 @@ public class SettingsScene implements Scene {
     } else {
       this.bindings = new ActionBindingProfile();
     }
-    if (profile == null) {
-      MenuProfileLoader.LoadResult menuLoad = MenuProfileLoader.loadWithDiagnostics();
-      this.menuProfile = menuLoad.profile();
-      for (String warning : menuLoad.diagnostics()) {
-        LOG.warn("Menu profile: {}", warning);
-      }
-    } else {
-      this.menuProfile = profile;
-    }
+    this.menuProfile = MenuProfileLoader.loadIfNull(profile);
     String requestedMenu = TextValues.trimOr(menuId, "settings");
     if (!this.menuProfile.hasScreen(requestedMenu)) {
       LOG.warn("Settings menu '{}' is not defined in menu profile; using 'settings'", requestedMenu);
@@ -220,6 +210,8 @@ public class SettingsScene implements Scene {
     this.menuId = requestedMenu;
     this.menuScreen = menuProfile.screen(this.menuId);
     this.menuLayout = menuProfile.layout(menuScreen.layoutId());
+    this.navigation = new MenuNavigation(
+        engine, this.menuId, menuProfile, this.settings, this.saveManager, this.defaultScriptName, () -> audio);
     this.rows = buildRows();
     this.selected = resolvePreferredSelectionIndex(null);
     rememberPrimarySelection(this.selected);
@@ -702,7 +694,9 @@ public class SettingsScene implements Scene {
   private boolean handleAction(Row row, int delta, boolean confirm) {
     MenuActionSpec action = row.action();
     if (action == null) return false;
-    if (handleCustomMenuAction(action, row.id(), confirm)) {
+    if (navigation.runCustomAction(action, row.id(), () -> {
+      if (confirm) bindingStatus = "Custom action failed: " + action.actionKey();
+    })) {
       return true;
     }
     return switch (action.type()) {
@@ -712,7 +706,7 @@ public class SettingsScene implements Scene {
       }
       case QUIT -> {
         if (engine != null) {
-          if (!openQuitConfirmationMenu(action.target())) {
+          if (navigation.openQuitConfirmation(action.target()) == null) {
             engine.stop();
           }
         } else {
@@ -721,33 +715,26 @@ public class SettingsScene implements Scene {
         yield true;
       }
       case NEW_GAME -> {
-        startNewGame(defaultScriptName);
+        navigation.startStory(defaultScriptName);
         yield true;
       }
       case RUN_SCRIPT -> {
-        startNewGame(TextValues.trimOr(action.target(), defaultScriptName));
+        navigation.startStory(action.target());
         yield true;
       }
       case LOAD_MENU -> {
         if (engine != null) {
-          String script = TextValues.trimOr(action.target(), defaultScriptName);
-          engine.scenes().push(new LoadMenuScene(engine, saveManager, script, settings, audio, menuProfile));
+          navigation.openLoadMenu(action.target());
         } else if (confirm) {
           bindingStatus = "Load menu unavailable in standalone settings";
         }
         yield true;
       }
       case SAVE_MENU -> {
-        if (engine != null) {
-          // This menu is on top; the story being played is below it.
-          VnScene vnScene = engine.scenes().findTopmost(VnScene.class);
-          if (vnScene != null) {
-            engine.scenes().push(new SaveMenuScene(engine, saveManager, vnScene, defaultScriptName, menuProfile));
-          } else if (confirm) {
-            bindingStatus = "Save menu requires an active VN scene";
-          }
-        } else if (confirm) {
-          bindingStatus = "Save menu unavailable in standalone settings";
+        if (!navigation.openSaveMenu() && confirm) {
+          bindingStatus = engine == null
+              ? "Save menu unavailable in standalone settings"
+              : "Save menu requires an active VN scene";
         }
         yield true;
       }
@@ -780,41 +767,12 @@ public class SettingsScene implements Scene {
     };
   }
 
-  private boolean handleCustomMenuAction(MenuActionSpec action, String itemId, boolean confirm) {
-    if (action == null || !action.isCustomAction() || engine == null) return false;
-    var handler = engine.getMenuActionHandler();
-    if (handler == null) return false;
-    try {
-      return handler.handle(new MenuActionContext(
-          engine,
-          menuId,
-          TextValues.trimOr(itemId, ""),
-          defaultScriptName,
-          action
-      ));
-    } catch (Exception ex) {
-      LOG.warn("Custom menu action '{}' failed in settings menu", action.actionKey(), ex);
-      if (confirm) {
-        bindingStatus = "Custom action failed: " + action.actionKey();
-      }
-      return false;
-    }
-  }
-
-  private boolean openConfiguredMenu(String targetMenu) {
-    String requested = TextValues.trimOr(targetMenu, null);
-    if (requested == null) return false;
-    if (engine == null) {
+  private boolean openConfiguredMenu(String target) {
+    if (engine == null && TextValues.trimToNull(target) != null) {
       closeRequested = true;
       return true;
     }
-    if (!menuProfile.screens().containsKey(requested)) {
-      LOG.debug("Configured menu '{}' not found in profile", requested);
-      return false;
-    }
-    MainMenuScene child = new MainMenuScene(engine, settings, saveManager, defaultScriptName, audio, requested);
-    engine.scenes().push(child);
-    return true;
+    return navigation.openMenu(target) != null;
   }
 
   private boolean openSettingsMenu(String targetMenu) {
@@ -844,43 +802,6 @@ public class SettingsScene implements Scene {
     child.preferSelectionKey(preferredSelectionKey);
     engine.scenes().replace(child);
     return true;
-  }
-
-  private boolean openQuitConfirmationMenu(String targetMenu) {
-    String requested = TextValues.trimOr(targetMenu, null);
-    if (requested == null && menuProfile.screens().containsKey("confirm_exit")) {
-      requested = "confirm_exit";
-    }
-    if (requested == null || requested.isBlank() || requested.equalsIgnoreCase(menuId)) return false;
-    return openConfiguredMenu(requested);
-  }
-
-  private void startNewGame(String scriptName) {
-    if (engine == null) return;
-    String resolvedScript = TextValues.trimOr(scriptName, defaultScriptName);
-    VnScene vnScene;
-    try {
-      VnScenario scenario = scenarioLoader.load(resolvedScript);
-      vnScene = new VnScene(scenario);
-    } catch (Exception e) {
-      LOG.warn("Failed to load script '{}': {}", resolvedScript, e.toString());
-      vnScene = MenuScenarioFallbacks.scriptLoadErrorScene(resolvedScript, e);
-    }
-    vnScene.getState().setSourceScriptName(resolvedScript);
-    if (audio != null) vnScene.setAudioFacade(audio);
-    if (engine.getVnInteropFactory() != null) {
-      vnScene.setInterop(engine.getVnInteropFactory().create(engine));
-    }
-    VnSettings s = vnScene.getState().getSettings();
-    s.copyFrom(settings);
-    if (audio != null) {
-      audio.setBgmVolume(s.getBgmVolume());
-      audio.setSfxVolume(s.getSfxVolume());
-      audio.setVoiceVolume(s.getVoiceVolume());
-    }
-    engine.setFixedUpdateStepMs(settings.getPhysicsFixedStepMs(), settings.getPhysicsMaxSubSteps());
-    MenuAudioLifecycle.beginGameplay(engine, audio);
-    engine.scenes().push(vnScene);
   }
 
   private int firstSelectableIndex(int fallback) {
