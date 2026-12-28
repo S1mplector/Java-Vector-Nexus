@@ -168,7 +168,7 @@ class ImageTintToolViewTest {
   }
 
   @Test
-  void filterAssetDropdownItemsUsesSearchTokensAndPreservesOrder() {
+  void assetSearchUsesSearchTokens() {
     List<String> items = List.of(
         "assets/demo/backgrounds/field_day.png",
         "assets/demo/characters/lavender/base.png",
@@ -179,10 +179,10 @@ class ImageTintToolViewTest {
         List.of(
             "assets/demo/characters/lavender/base.png",
             "preset:lavender/neutral"),
-        LightingAssetTags.filterAssetDropdownItems(items, "lavender"));
+        items.stream().filter(tag -> LightingAssetTags.matchesAssetSearch(tag, "lavender")).toList());
     assertEquals(
         List.of("assets/demo/backgrounds/field_day.png"),
-        LightingAssetTags.filterAssetDropdownItems(items, "bg:field"));
+        items.stream().filter(tag -> LightingAssetTags.matchesAssetSearch(tag, "bg:field")).toList());
   }
 
   @Test

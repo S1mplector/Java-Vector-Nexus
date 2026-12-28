@@ -7,7 +7,6 @@ import static com.jvn.editor.ui.LayeredAssetNames.parentPath;
 import static com.jvn.editor.ui.LayeredAssetNames.takeLastPathToken;
 import static com.jvn.editor.ui.LayeredAssetNames.splitTokens;
 import static com.jvn.editor.ui.LayeredAssetNames.parseAttributeAssignments;
-import static com.jvn.editor.ui.LayeredAssetNames.parseAttributeShortforms;
 
 import com.jvn.core.math.Scalars;
 import com.jvn.core.text.TextValues;
@@ -20,7 +19,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -59,7 +57,6 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -81,7 +78,6 @@ public class ImageAttributesToolView extends BorderPane implements ImageToolPane
   private static final Pattern LEADING_NUMBER = Pattern.compile("^(\\d+)");
   private static final String STATE_FILE = ".jvn/image-attributes-tool.properties";
   private static final String TOOL_TITLE = "Image Attributes Tool";
-  private static final String NONE_LABEL = "(none)";
 
   private static final String EXPORT_SHOW_TAG_ATTRS = "show + tag + attrs";
   private static final String EXPORT_TAG_ATTRS = "tag + attrs";
@@ -139,15 +135,16 @@ public class ImageAttributesToolView extends BorderPane implements ImageToolPane
   private final VBox groupBox = new VBox(8);
 
   private final Map<String, ImageTag> tags = new LinkedHashMap<>();
-  private final Map<String, ComboBox<AttributeOption>> selectors = new LinkedHashMap<>();
+  private final Map<String, ComboBox<LayerOption>> selectors = new LinkedHashMap<>();
   private final Map<String, CheckBox> swapChecks = new LinkedHashMap<>();
   private final Map<String, HBox> groupRows = new LinkedHashMap<>();
   private final List<String> groupOrder = new ArrayList<>();
-  private final Map<String, String> shortforms = new LinkedHashMap<>();
   private final Map<String, String> profileNameToKey = new LinkedHashMap<>();
   private final Map<String, Image> imageCache = new HashMap<>();
   private final Properties persisted = new Properties();
   private final Random random = new Random();
+  private final ShortformPicker shortformPicker =
+      new ShortformPicker(shortformsArea, shortformBox, this::applyShortform, this::status);
 
   private File projectRoot;
   private String currentTagId;
@@ -259,7 +256,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     shortformsArea.setPrefRowCount(8);
     shortformsArea.textProperty().addListener((o, ov, nv) -> {
       if (applyingState) return;
-      refreshShortforms();
+      shortformPicker.refresh();
       persistGlobalState();
     });
 
@@ -355,8 +352,8 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     VBox typedRoot = new VBox(8, new Label("Type attributes to preview"), typedAttributesField, typedHeader);
     typedRoot.setPadding(new Insets(8));
 
-    Button applyShortformButton = iconButton(SidebarToolIcon.check("#9ed67a"), "Apply selected shortform", this::applySelectedShortform);
-    Button copyShortformButton = iconButton(SidebarToolIcon.copy("#d6b4ff"), "Copy selected shortform expression", this::copySelectedShortform);
+    Button applyShortformButton = iconButton(SidebarToolIcon.check("#9ed67a"), "Apply selected shortform", shortformPicker::applySelected);
+    Button copyShortformButton = iconButton(SidebarToolIcon.copy("#d6b4ff"), "Copy selected shortform expression", shortformPicker::copySelected);
     HBox shortformRow = new HBox(8, shortformBox, applyShortformButton, copyShortformButton);
     shortformRow.setAlignment(Pos.CENTER_LEFT);
     HBox.setHgrow(shortformBox, Priority.ALWAYS);
@@ -398,7 +395,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     center.setMinWidth(0);
     setCenter(scroll);
 
-    refreshShortforms();
+    shortformPicker.refresh();
   }
 
   @Override
@@ -465,7 +462,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     } finally {
       applyingState = false;
     }
-    refreshShortforms();
+    shortformPicker.refresh();
 
     if (projectRoot == null || !projectRoot.isDirectory()) {
       currentTagId = null;
@@ -480,13 +477,13 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     try (Stream<Path> stream = Files.walk(root, 10)) {
       List<Path> files = stream
           .filter(Files::isRegularFile)
-          .filter(this::isImageFile)
-          .filter(path -> !isIgnoredPath(root.relativize(path).toString().replace('\\', '/')))
+          .filter(ImageToolSupport::isImageFile)
+          .filter(path -> !LayeredImageCatalog.isIgnoredPath(root.relativize(path).toString().replace('\\', '/')))
           .sorted()
           .toList();
       for (Path path : files) {
         String relative = root.relativize(path).toString().replace('\\', '/');
-        AttributeOption option = parseOption(relative, path.toFile());
+        LayerOption option = parseOption(relative, path.toFile());
         if (option == null) continue;
         String tagId = deriveTagIdFromRelative(relative);
         tags.computeIfAbsent(tagId, ImageTag::new).add(option);
@@ -576,19 +573,19 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     List<String> groups = new ArrayList<>(tag.groups.keySet());
     groups.sort(Comparator.naturalOrder());
     for (String group : groups) {
-      List<AttributeOption> options = new ArrayList<>(tag.groups.get(group));
+      List<LayerOption> options = new ArrayList<>(tag.groups.get(group));
       options.sort(Comparator
-          .comparingInt((AttributeOption o) -> o.sortKey)
+          .comparingInt((LayerOption o) -> o.sortKey)
           .thenComparing(o -> o.label.toLowerCase(Locale.ROOT)));
 
-      ComboBox<AttributeOption> combo = new ComboBox<>();
+      ComboBox<LayerOption> combo = new ComboBox<>();
       combo.setConverter(new StringConverter<>() {
-        @Override public String toString(AttributeOption object) {
+        @Override public String toString(LayerOption object) {
           return object == null ? "" : object.label;
         }
-        @Override public AttributeOption fromString(String string) { return null; }
+        @Override public LayerOption fromString(String string) { return null; }
       });
-      combo.getItems().add(AttributeOption.none());
+      combo.getItems().add(LayerOption.none());
       combo.getItems().addAll(options);
       combo.setMaxWidth(Double.MAX_VALUE);
       selectPreferredOption(combo);
@@ -600,8 +597,8 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
         if (!applyingState) persistCurrentTagState();
       });
 
-      Button prevButton = iconButton(SidebarToolIcon.undo("#d7b2ff"), "Previous option", () -> cycleCombo(combo, -1));
-      Button nextButton = iconButton(SidebarToolIcon.redo("#8ab4f8"), "Next option", () -> cycleCombo(combo, 1));
+      Button prevButton = iconButton(SidebarToolIcon.undo("#d7b2ff"), "Previous option", () -> LayerChoices.cycle(combo, -1));
+      Button nextButton = iconButton(SidebarToolIcon.redo("#8ab4f8"), "Next option", () -> LayerChoices.cycle(combo, 1));
       Button openButton = iconButton(SidebarToolIcon.folder("#7ec8e3"), "Open selected image in OS viewer", () -> openSelectedImage(combo.getValue()));
 
       combo.valueProperty().addListener((o, ov, nv) -> {
@@ -645,7 +642,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     groupBox.getChildren().clear();
     String filter = sanitizeId(attributeFilterField.getText());
     for (String group : groupOrder) {
-      if (!matchesAttributeFilter(group, filter)) continue;
+      if (!LayerChoices.matchesFilter(selectors, group, filter)) continue;
       HBox row = groupRows.get(group);
       if (row != null) groupBox.getChildren().add(row);
     }
@@ -654,20 +651,6 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
       empty.getStyleClass().add("sidebar-tool-summary");
       groupBox.getChildren().add(empty);
     }
-  }
-
-  private boolean matchesAttributeFilter(String group, String filter) {
-    if (group == null) return false;
-    if (filter == null || filter.isBlank()) return true;
-    String groupId = sanitizeId(group);
-    if (groupId.contains(filter)) return true;
-    ComboBox<AttributeOption> combo = selectors.get(group);
-    if (combo == null) return false;
-    for (AttributeOption option : combo.getItems()) {
-      if (option == null || option.isNone()) continue;
-      if (sanitizeId(option.label).contains(filter)) return true;
-    }
-    return false;
   }
 
   private void setAllSwapGroups(boolean active) {
@@ -685,9 +668,9 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
       for (String group : groupOrder) {
         CheckBox mark = swapChecks.get(group);
         if (mark == null || !mark.isSelected()) continue;
-        ComboBox<AttributeOption> combo = selectors.get(group);
+        ComboBox<LayerOption> combo = selectors.get(group);
         if (combo == null || combo.getItems().size() <= 1) continue;
-        cycleCombo(combo, direction);
+        LayerChoices.cycle(combo, direction);
         changed++;
       }
     } finally {
@@ -714,7 +697,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
           CheckBox mark = swapChecks.get(group);
           if (mark == null || !mark.isSelected()) continue;
         }
-        ComboBox<AttributeOption> combo = selectors.get(group);
+        ComboBox<LayerOption> combo = selectors.get(group);
         if (combo == null || combo.getItems().size() <= 1) continue;
         int next = 1 + random.nextInt(combo.getItems().size() - 1);
         if (combo.getSelectionModel().getSelectedIndex() != next) {
@@ -739,7 +722,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     if (selectors.isEmpty()) return;
     applyingState = true;
     try {
-      for (ComboBox<AttributeOption> combo : selectors.values()) {
+      for (ComboBox<LayerOption> combo : selectors.values()) {
         combo.getSelectionModel().select(0);
       }
     } finally {
@@ -755,7 +738,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     if (selectors.isEmpty()) return;
     applyingState = true;
     try {
-      for (ComboBox<AttributeOption> combo : selectors.values()) {
+      for (ComboBox<LayerOption> combo : selectors.values()) {
         selectPreferredOption(combo);
       }
     } finally {
@@ -765,16 +748,6 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     redrawPreview();
     persistCurrentTagState();
     status("Restored default attributes.");
-  }
-
-  private void cycleCombo(ComboBox<AttributeOption> combo, int direction) {
-    if (combo == null || combo.getItems().size() <= 1) return;
-    int idx = combo.getSelectionModel().getSelectedIndex();
-    if (idx < 1) idx = 1;
-    int next = idx + (direction < 0 ? -1 : 1);
-    if (next < 1) next = combo.getItems().size() - 1;
-    if (next >= combo.getItems().size()) next = 1;
-    combo.getSelectionModel().select(next);
   }
 
   private void applyTypedAttributes(boolean persistStatus) {
@@ -795,102 +768,17 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
   }
 
   private int applyAttributeAssignments(Map<String, String> assignments) {
-    if (assignments == null || assignments.isEmpty()) return 0;
-    int applied = 0;
     applyingState = true;
     try {
-      for (Map.Entry<String, String> entry : assignments.entrySet()) {
-        String group = resolveGroupName(entry.getKey());
-        if (group == null || group.isBlank()) continue;
-        ComboBox<AttributeOption> combo = selectors.get(group);
-        if (combo == null) continue;
-        AttributeOption target = findOptionByValue(combo, entry.getValue());
-        if (target == null) continue;
-        combo.getSelectionModel().select(target);
-        applied++;
-      }
+      return LayerChoices.select(selectors, assignments, GROUP_TOKEN_ALIASES);
     } finally {
       applyingState = false;
     }
-    return applied;
   }
 
-  private String resolveGroupName(String rawGroup) {
-    String key = sanitizeId(rawGroup);
-    if (key.isBlank()) return null;
-    String alias = GROUP_TOKEN_ALIASES.getOrDefault(key, key);
-    for (String group : selectors.keySet()) {
-      if (sanitizeId(group).equals(alias)) return group;
-    }
-    for (String group : selectors.keySet()) {
-      String normalizedGroup = sanitizeId(group);
-      if (normalizedGroup.contains(alias) || alias.contains(normalizedGroup)) return group;
-    }
-    return null;
-  }
-
-  private AttributeOption findOptionByValue(ComboBox<AttributeOption> combo, String rawValue) {
-    if (combo == null) return null;
-    String value = sanitizeId(rawValue);
-    if (value.isBlank()) return null;
-    if ("none".equals(value) || "off".equals(value) || "clear".equals(value) || "-".equals(value)) {
-      return combo.getItems().isEmpty() ? null : combo.getItems().get(0);
-    }
-    for (AttributeOption option : combo.getItems()) {
-      if (option == null || option.isNone()) continue;
-      if (sanitizeId(option.label).equals(value)) return option;
-    }
-    for (AttributeOption option : combo.getItems()) {
-      if (option == null || option.isNone()) continue;
-      String label = sanitizeId(option.label);
-      if (label.contains(value) || value.contains(label)) return option;
-    }
-    return null;
-  }
-
-  private void refreshShortforms() {
-    Map<String, String> parsed = parseAttributeShortforms(shortformsArea.getText());
-    shortforms.clear();
-    shortforms.putAll(parsed);
-
-    String keep = shortformBox.getValue();
-    shortformBox.getItems().setAll(shortforms.keySet());
-    if (keep != null && shortforms.containsKey(keep)) {
-      shortformBox.getSelectionModel().select(keep);
-    } else if (!shortforms.isEmpty()) {
-      shortformBox.getSelectionModel().select(0);
-    }
-  }
-
-  private void applySelectedShortform() {
-    String key = shortformBox.getValue();
-    if (key == null || key.isBlank()) {
-      status("Select a shortform first.");
-      return;
-    }
-    String expression = shortforms.get(key);
-    if (expression == null || expression.isBlank()) {
-      status("Shortform is empty.");
-      return;
-    }
-    typedAttributesField.setText(expression);
+  private void applyShortform(String attributes) {
+    typedAttributesField.setText(attributes);
     applyTypedAttributes(true);
-    status("Applied shortform: " + key);
-  }
-
-  private void copySelectedShortform() {
-    String key = shortformBox.getValue();
-    if (key == null || key.isBlank()) {
-      status("Select a shortform first.");
-      return;
-    }
-    String expression = shortforms.get(key);
-    if (expression == null || expression.isBlank()) {
-      status("Shortform is empty.");
-      return;
-    }
-    EditorDialogs.copyToClipboard(expression.trim());
-    status("Copied shortform: " + key);
   }
 
   private void saveProfile() {
@@ -904,7 +792,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
       return;
     }
 
-    String profileKey = encodeKey(name);
+    String profileKey = ImageToolSupport.encodeKey(name);
     String prefix = profilePrefix(currentTagId, profileKey);
     clearPrefix(prefix);
     persisted.setProperty(prefix + "name", name);
@@ -976,7 +864,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     profileNameToKey.clear();
     List<String> names = new ArrayList<>();
     if (currentTagId != null && !currentTagId.isBlank()) {
-      String prefix = "profile." + encodeKey(currentTagId) + ".";
+      String prefix = "profile." + ImageToolSupport.encodeKey(currentTagId) + ".";
       for (String key : persisted.stringPropertyNames()) {
         if (!key.startsWith(prefix) || !key.endsWith(".name")) continue;
         String middle = key.substring(prefix.length(), key.length() - ".name".length());
@@ -1005,7 +893,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
   }
 
   private String buildExportPayload(String format) {
-    String attrs = String.join(" ", buildAttributeTokens());
+    String attrs = String.join(" ", LayerChoices.attributes(selectors, groupOrder));
     String tag = sanitizeId(exportTagField.getText());
     if (tag.isBlank()) tag = defaultScriptTag(currentTagId);
     if (tag.isBlank()) tag = "character";
@@ -1037,8 +925,8 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
   private String buildLayerSpec() {
     StringBuilder spec = new StringBuilder();
     for (String group : groupOrder) {
-      ComboBox<AttributeOption> combo = selectors.get(group);
-      AttributeOption option = combo == null ? null : combo.getValue();
+      ComboBox<LayerOption> combo = selectors.get(group);
+      LayerOption option = combo == null ? null : combo.getValue();
       if (option == null || option.isNone()) continue;
       if (spec.length() > 0) spec.append(" | ");
       spec.append(option.relativePath);
@@ -1046,22 +934,8 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     return spec.toString();
   }
 
-  private List<String> buildAttributeTokens() {
-    List<String> tokens = new ArrayList<>();
-    for (String group : groupOrder) {
-      ComboBox<AttributeOption> combo = selectors.get(group);
-      AttributeOption option = combo == null ? null : combo.getValue();
-      if (option == null || option.isNone()) continue;
-      String groupToken = sanitizeId(group);
-      String optionToken = sanitizeId(option.label);
-      if (groupToken.isBlank() || optionToken.isBlank()) continue;
-      tokens.add(groupToken + "_" + optionToken);
-    }
-    return tokens;
-  }
-
   private void updateExpressionFromSelection() {
-    List<String> tokens = buildAttributeTokens();
+    List<String> tokens = LayerChoices.attributes(selectors, groupOrder);
     String expression;
     if (tokens.isEmpty()) {
       expression = "neutral";
@@ -1084,7 +958,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
 
     drawCheckerBackground(g, cw, ch);
 
-    List<AttributeOption> selected = selectedOptions();
+    List<LayerOption> selected = selectedOptions();
     if (selected.isEmpty()) {
       previewVirtualWidth = 0;
       previewVirtualHeight = 0;
@@ -1096,7 +970,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     List<Image> layers = new ArrayList<>();
     double maxW = 0;
     double maxH = 0;
-    for (AttributeOption option : selected) {
+    for (LayerOption option : selected) {
       Image img = loadImage(option);
       if (img == null || img.isError() || img.getWidth() <= 0 || img.getHeight() <= 0) continue;
       layers.add(img);
@@ -1127,16 +1001,16 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     g.setStroke(Color.color(1, 1, 1, 0.20));
     g.strokeRect(drawX + 0.5, drawY + 0.5, Math.max(0, drawW - 1), Math.max(0, drawH - 1));
 
-    previewInfoLabel.setText("Tag: " + shortTag(currentTagId)
+    previewInfoLabel.setText("Tag: " + ImageToolSupport.shortTag(currentTagId)
         + "  |  Attributes: " + selected.size()
         + "  |  Zoom: " + formatDouble(zoom));
   }
 
-  private List<AttributeOption> selectedOptions() {
-    List<AttributeOption> out = new ArrayList<>();
+  private List<LayerOption> selectedOptions() {
+    List<LayerOption> out = new ArrayList<>();
     for (String group : groupOrder) {
-      ComboBox<AttributeOption> combo = selectors.get(group);
-      AttributeOption option = combo == null ? null : combo.getValue();
+      ComboBox<LayerOption> combo = selectors.get(group);
+      LayerOption option = combo == null ? null : combo.getValue();
       if (option == null || option.isNone()) continue;
       out.add(option);
     }
@@ -1285,28 +1159,28 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
   private void writeSelectionState(String prefix) {
     if (prefix == null || prefix.isBlank()) return;
     for (String group : groupOrder) {
-      ComboBox<AttributeOption> combo = selectors.get(group);
-      AttributeOption option = combo == null ? null : combo.getValue();
+      ComboBox<LayerOption> combo = selectors.get(group);
+      LayerOption option = combo == null ? null : combo.getValue();
       String selection = option == null || option.isNone() ? "" : option.label;
-      persisted.setProperty(prefix + "sel." + encodeKey(group), selection);
+      persisted.setProperty(prefix + "sel." + ImageToolSupport.encodeKey(group), selection);
 
       CheckBox swap = swapChecks.get(group);
-      persisted.setProperty(prefix + "swap." + encodeKey(group), Boolean.toString(swap != null && swap.isSelected()));
+      persisted.setProperty(prefix + "swap." + ImageToolSupport.encodeKey(group), Boolean.toString(swap != null && swap.isSelected()));
     }
   }
 
   private void applySelectionState(String prefix, boolean fallbackToDefault) {
     if (prefix == null || prefix.isBlank()) return;
     for (String group : groupOrder) {
-      ComboBox<AttributeOption> combo = selectors.get(group);
+      ComboBox<LayerOption> combo = selectors.get(group);
       if (combo == null) continue;
 
-      String selected = persisted.getProperty(prefix + "sel." + encodeKey(group), null);
+      String selected = persisted.getProperty(prefix + "sel." + ImageToolSupport.encodeKey(group), null);
       if (selected != null) {
         if (selected.isBlank()) {
           combo.getSelectionModel().select(0);
         } else {
-          AttributeOption option = findOptionByValue(combo, selected);
+          LayerOption option = LayerChoices.findOption(combo, selected);
           if (option != null) {
             combo.getSelectionModel().select(option);
           } else if (fallbackToDefault) {
@@ -1319,34 +1193,29 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
 
       CheckBox swap = swapChecks.get(group);
       if (swap != null) {
-        swap.setSelected(TextValues.parseBoolean(persisted.getProperty(prefix + "swap." + encodeKey(group)), false));
+        swap.setSelected(TextValues.parseBoolean(persisted.getProperty(prefix + "swap." + ImageToolSupport.encodeKey(group)), false));
       }
     }
   }
 
   private void loadPersistentState() {
-    ImageToolSupport.loadState(statePath(), persisted);
+    ImageToolSupport.loadState(ImageToolSupport.statePath(projectRoot, STATE_FILE), persisted);
   }
 
   private void savePersistentState() {
-    Path file = statePath();
+    Path file = ImageToolSupport.statePath(projectRoot, STATE_FILE);
     if (file == null) return;
     if (!ImageToolSupport.saveState(file, persisted, "JVN Image Attributes Tool State")) {
       status("Could not save this tool's settings. See the editor log for details.");
     }
   }
 
-  private Path statePath() {
-    if (projectRoot == null || !projectRoot.isDirectory()) return null;
-    return projectRoot.toPath().resolve(STATE_FILE);
-  }
-
   private static String tagStatePrefix(String tag) {
-    return "tag." + encodeKey(tag) + ".";
+    return "tag." + ImageToolSupport.encodeKey(tag) + ".";
   }
 
   private static String profilePrefix(String tag, String profileKey) {
-    return "profile." + encodeKey(tag) + "." + profileKey + ".";
+    return "profile." + ImageToolSupport.encodeKey(tag) + "." + profileKey + ".";
   }
 
   private void clearPrefix(String prefix) {
@@ -1356,7 +1225,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     }
   }
 
-  private AttributeOption parseOption(String relative, File file) {
+  private LayerOption parseOption(String relative, File file) {
     if (relative == null || relative.isBlank() || file == null) return null;
     String normalizedRelative = relative.replace('\\', '/');
 
@@ -1392,10 +1261,10 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
       }
     }
 
-    return new AttributeOption(label, group, normalizedRelative, file, sortKey);
+    return new LayerOption(label, group, normalizedRelative, file, sortKey, "");
   }
 
-  private Image loadImage(AttributeOption option) {
+  private Image loadImage(LayerOption option) {
     if (option == null || option.isNone()) return null;
     String key = option.relativePath;
     Image cached = imageCache.get(key);
@@ -1410,7 +1279,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     }
   }
 
-  private void openSelectedImage(AttributeOption option) {
+  private void openSelectedImage(LayerOption option) {
     if (option == null || option.isNone() || option.file == null || !option.file.isFile()) {
       status("No image selected.");
       return;
@@ -1427,12 +1296,12 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     }
   }
 
-  private void selectPreferredOption(ComboBox<AttributeOption> combo) {
+  private void selectPreferredOption(ComboBox<LayerOption> combo) {
     if (combo == null || combo.getItems().isEmpty()) return;
     int bestIndex = 0;
     int bestScore = Integer.MAX_VALUE;
     for (int i = 0; i < combo.getItems().size(); i++) {
-      AttributeOption option = combo.getItems().get(i);
+      LayerOption option = combo.getItems().get(i);
       if (option == null || option.isNone()) continue;
       int score = defaultOptionScore(option.label);
       if (score < bestScore) {
@@ -1547,46 +1416,13 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     return GROUP_TOKEN_ALIASES.getOrDefault(token, "");
   }
 
-  private boolean isImageFile(Path path) {
-    String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
-    return name.endsWith(".png")
-        || name.endsWith(".jpg")
-        || name.endsWith(".jpeg")
-        || name.endsWith(".webp")
-        || name.endsWith(".gif");
-  }
-
-  private static boolean isIgnoredPath(String relative) {
-    String path = ImageToolSupport.trimPath(relative).toLowerCase(Locale.ROOT);
-    return path.startsWith(".git/")
-        || path.startsWith("build/")
-        || path.startsWith(".gradle/")
-        || path.contains("/build/")
-        || path.startsWith("out/")
-        || path.contains("/out/")
-        || path.startsWith(".jvn/");
-  }
-
   private static String defaultScriptTag(String tagId) {
     String id = sanitizeId(takeLastPathToken(tagId));
     return id.isBlank() ? "character" : id;
   }
 
-  private static String encodeKey(String raw) {
-    String value = ImageToolSupport.trimPath(raw);
-    if (value.isBlank()) return "_";
-    return Base64.getUrlEncoder().withoutPadding().encodeToString(value.getBytes(StandardCharsets.UTF_8));
-  }
-
   private static String formatDouble(double value) {
     return String.format(Locale.ROOT, "%.3f", value);
-  }
-
-  private static String shortTag(String raw) {
-    String value = ImageToolSupport.trimPath(raw);
-    if (value.isBlank()) return "(none)";
-    if (value.length() <= 48) return value;
-    return "..." + value.substring(value.length() - 45);
   }
 
   private static void drawCheckerBackground(GraphicsContext g, double w, double h) {
@@ -1610,47 +1446,21 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     g.fillText(text == null ? "" : text, 10, h - 12);
   }
 
-
-
   private void status(String message) {
     statusLabel.setText(message == null ? "" : message);
   }
 
   private static final class ImageTag {
     final String id;
-    final Map<String, List<AttributeOption>> groups = new LinkedHashMap<>();
+    final Map<String, List<LayerOption>> groups = new LinkedHashMap<>();
 
     ImageTag(String id) {
       this.id = Objects.requireNonNullElse(id, "(tag)");
     }
 
-    void add(AttributeOption option) {
+    void add(LayerOption option) {
       if (option == null) return;
       groups.computeIfAbsent(option.group, k -> new ArrayList<>()).add(option);
-    }
-  }
-
-  private static final class AttributeOption {
-    final String label;
-    final String group;
-    final String relativePath;
-    final File file;
-    final int sortKey;
-
-    AttributeOption(String label, String group, String relativePath, File file, int sortKey) {
-      this.label = label;
-      this.group = group;
-      this.relativePath = relativePath;
-      this.file = file;
-      this.sortKey = sortKey;
-    }
-
-    static AttributeOption none() {
-      return new AttributeOption(NONE_LABEL, "none", "", null, Integer.MIN_VALUE);
-    }
-
-    boolean isNone() {
-      return file == null;
     }
   }
 
@@ -1659,14 +1469,14 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
   // ── File export / import ──
 
   private void exportCompositePng() {
-    List<AttributeOption> selected = selectedOptions();
+    List<LayerOption> selected = selectedOptions();
     if (selected.isEmpty()) {
       status("No attributes selected — nothing to export.");
       return;
     }
     List<Image> layers = new ArrayList<>();
     double maxW = 0, maxH = 0;
-    for (AttributeOption option : selected) {
+    for (LayerOption option : selected) {
       Image img = loadImage(option);
       if (img == null || img.isError() || img.getWidth() <= 0 || img.getHeight() <= 0) continue;
       layers.add(img);
@@ -1747,23 +1557,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
         status("No attribute assignments found in file.");
         return;
       }
-      int applied = 0;
-      applyingState = true;
-      try {
-        for (Map.Entry<String, String> entry : assignments.entrySet()) {
-          String group = resolveGroupName(entry.getKey());
-          if (group == null || group.isBlank()) continue;
-          ComboBox<AttributeOption> combo = selectors.get(group);
-          if (combo == null) continue;
-          AttributeOption target = findOptionByValue(combo, entry.getValue());
-          if (target != null) {
-            combo.getSelectionModel().select(target);
-            applied++;
-          }
-        }
-      } finally {
-        applyingState = false;
-      }
+      int applied = applyAttributeAssignments(assignments);
       updateExpressionFromSelection();
       redrawPreview();
       persistCurrentTagState();
@@ -1785,8 +1579,8 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     out.append("exportFormat=").append(ImageToolSupport.trimPath(exportFormatBox.getValue())).append('\n');
     out.append('\n');
     for (String group : groupOrder) {
-      ComboBox<AttributeOption> combo = selectors.get(group);
-      AttributeOption option = combo == null ? null : combo.getValue();
+      ComboBox<LayerOption> combo = selectors.get(group);
+      LayerOption option = combo == null ? null : combo.getValue();
       String selection = (option == null || option.isNone()) ? "(none)" : option.label;
       out.append("group.").append(group).append('=').append(selection).append('\n');
     }

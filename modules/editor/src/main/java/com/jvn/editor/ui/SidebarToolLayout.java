@@ -44,6 +44,21 @@ final class SidebarToolLayout {
     return button;
   }
 
+  /** Creates a wide button with an icon and text. */
+  static Button actionButton(String text, Region icon, String tooltip, Runnable action) {
+    var button = new Button(text, icon);
+    button.setContentDisplay(javafx.scene.control.ContentDisplay.LEFT);
+    button.setGraphicTextGap(6);
+    button.setMinHeight(28);
+    button.setMaxWidth(Double.MAX_VALUE);
+    if (tooltip != null && !tooltip.isBlank()) {
+      button.setTooltip(new javafx.scene.control.Tooltip(tooltip));
+      button.setAccessibleText(tooltip);
+    }
+    if (action != null) button.setOnAction(event -> action.run());
+    return button;
+  }
+
   static HBox heading(Label title, Button help) {
     if (!title.getStyleClass().contains("sidebar-tool-title")) title.getStyleClass().add("sidebar-tool-title");
     title.setWrapText(true);

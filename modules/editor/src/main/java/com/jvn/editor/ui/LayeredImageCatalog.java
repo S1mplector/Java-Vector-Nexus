@@ -128,7 +128,7 @@ final class LayeredImageCatalog {
   }
 
   /** Returns true for build output and the folders of tools. */
-  private static boolean isIgnoredPath(String relative) {
+  static boolean isIgnoredPath(String relative) {
     String path = relative.toLowerCase(Locale.ROOT);
     return path.startsWith(".git/")
         || path.startsWith("build/")

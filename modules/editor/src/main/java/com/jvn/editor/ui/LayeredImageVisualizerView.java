@@ -1,14 +1,13 @@
 package com.jvn.editor.ui;
 
+import static com.jvn.editor.ui.SidebarToolLayout.actionButton;
 import static com.jvn.editor.ui.SidebarToolLayout.iconButton;
 import static com.jvn.editor.ui.LayeredAssetNames.sanitizeId;
 import static com.jvn.editor.ui.LayeredAssetNames.takeLastPathToken;
 import static com.jvn.editor.ui.LayeredAssetNames.parseAttributeAssignments;
-import static com.jvn.editor.ui.LayeredAssetNames.parseAttributeShortforms;
 import static com.jvn.editor.ui.LayeredAssetNames.GROUP_TOKEN_ALIASES;
 
 import java.awt.Desktop;
-import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -28,7 +27,6 @@ import java.util.Objects;
 import java.util.Properties;
 import java.util.Random;
 
-import javax.imageio.ImageIO;
 
 import com.jvn.core.math.Scalars;
 import com.jvn.core.text.TextValues;
@@ -40,7 +38,6 @@ import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.concurrent.Task;
-import javafx.embed.swing.SwingFXUtils;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.SnapshotParameters;
@@ -49,7 +46,6 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
-import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
@@ -78,7 +74,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.TextAlignment;
-import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
 import javafx.util.Duration;
 import javafx.util.StringConverter;
@@ -188,7 +183,6 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
   private final Map<String, Button> groupCollapseBtns = new LinkedHashMap<>();
   private final Map<String, Label> groupHeaderLabels = new LinkedHashMap<>();
   private final ListView<String> layerOrderList = new ListView<>();
-  private final Map<String, String> shortforms = new LinkedHashMap<>();
   private final List<String> groupOrder = new ArrayList<>();
   private final Map<String, LayeredSet> sets = new LinkedHashMap<>();
   private final Map<String, Image> imageCache = new HashMap<>();
@@ -198,6 +192,13 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
 
   private final Properties persisted = new Properties();
   private final Random random = new Random();
+  private final ImageExportFolder exportFolder =
+      new ImageExportFolder(this, persisted, () -> this.projectRoot, this::status, () -> {
+        updateExportControls();
+        savePersistentState();
+      });
+  private final ShortformPicker shortformPicker =
+      new ShortformPicker(shortformsArea, shortformBox, this::applyShortform, this::status);
   private final PauseTransition stateSaveDebounce = new PauseTransition(Duration.millis(250));
   private final String toolTitle;
   private final String stateFile;
@@ -498,11 +499,11 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     Button chooseExportFolderButton = iconButton(
         LayeredVisualizerIcon.of(LayeredVisualizerIcon.Kind.CHOOSE_FOLDER),
         "Choose export folder",
-        this::chooseExportDirectory);
+        () -> exportFolder.choose("Choose Layered Export Folder"));
     Button revealExportFolderButton = iconButton(
         LayeredVisualizerIcon.of(LayeredVisualizerIcon.Kind.REVEAL_FOLDER),
         "Reveal export folder in JVN Path Explorer",
-        this::revealExportDirectory);
+        exportFolder::reveal);
     Button copyCharpresetExportButton = actionButton(
         "Copy Charpreset",
         LayeredVisualizerIcon.of(LayeredVisualizerIcon.Kind.COPY_CHARPRESET),
@@ -693,8 +694,8 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
             value -> value == null ? null : value,
             (value, query) -> SearchableComboPopup.matchesSearchableText(value, query)), () -> disposed);
     HBox.setHgrow(shortformBox, Priority.ALWAYS);
-    Button applyShortformButton = iconButton(SidebarToolIcon.check("#9ed67a"), "Apply selected shortform", this::applySelectedShortform);
-    Button copyShortformButton = iconButton(SidebarToolIcon.copy("#d6b4ff"), "Copy selected shortform expression", this::copySelectedShortform);
+    Button applyShortformButton = iconButton(SidebarToolIcon.check("#9ed67a"), "Apply selected shortform", shortformPicker::applySelected);
+    Button copyShortformButton = iconButton(SidebarToolIcon.copy("#d6b4ff"), "Copy selected shortform expression", shortformPicker::copySelected);
     HBox shortformRow = new HBox(4, shortformBox, applyShortformButton, copyShortformButton);
     shortformRow.setAlignment(Pos.CENTER_LEFT);
     VBox shortformsRoot = new VBox(4, new Label("Format: name = attribute expression"), shortformsArea, shortformRow);
@@ -898,7 +899,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     applyingState = true;
     filterField.setText(persisted.getProperty("global.filter", ""));
     characterAssetsOnlyScan.setSelected(parseBoolean(persisted.getProperty("global.charactersOnly"), true));
-    sidebarDividerPosition = clampSidebarDivider(
+    sidebarDividerPosition = ImageToolSupport.clampSidebarDivider(
         TextValues.parseFiniteDouble(persisted.getProperty("global.sidebarDivider"), DEFAULT_SIDEBAR_DIVIDER),
         DEFAULT_SIDEBAR_DIVIDER);
     sidebarCollapsed = parseBoolean(persisted.getProperty("global.sidebarCollapsed"), false);
@@ -996,7 +997,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
       applyingState = false;
     }
     setBox.setPromptText(visible.isEmpty() && !filter.isEmpty() ? "No matches · Esc to clear" : "Select layered set");
-    refreshVisibleSearchablePopup(setBoxSearchPopup);
+    if (setBoxSearchPopup != null) setBoxSearchPopup.refreshFromItems();
 
     Map<String, Integer> groupCounts = new HashMap<>();
     for (String setId : visible) {
@@ -1044,7 +1045,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
       sidebarCollapsed = false;
       Platform.runLater(() -> workspaceSplit.setDividerPositions(
           workspaceSplit.getOrientation() == javafx.geometry.Orientation.VERTICAL ? 0.4
-              : clampSidebarDivider(sidebarDividerPosition, DEFAULT_SIDEBAR_DIVIDER)));
+              : ImageToolSupport.clampSidebarDivider(sidebarDividerPosition, DEFAULT_SIDEBAR_DIVIDER)));
     }
     updateSidebarToggleButtons();
     if (persist && !applyingState) {
@@ -1059,12 +1060,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
   private void captureSidebarDividerPosition() {
     if (workspaceSplit == null || workspaceSplit.getOrientation() == javafx.geometry.Orientation.VERTICAL
         || workspaceSplit.getItems().size() < 2 || workspaceSplit.getDividers().isEmpty()) return;
-    sidebarDividerPosition = clampSidebarDivider(workspaceSplit.getDividerPositions()[0], DEFAULT_SIDEBAR_DIVIDER);
-  }
-
-  private static double clampSidebarDivider(double value, double fallback) {
-    if (!Double.isFinite(value)) return fallback;
-    return Math.max(0.35, Math.min(0.90, value));
+    sidebarDividerPosition = ImageToolSupport.clampSidebarDivider(workspaceSplit.getDividerPositions()[0], DEFAULT_SIDEBAR_DIVIDER);
   }
 
   private void hideAllSearchablePopups() {
@@ -1081,12 +1077,6 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     if (setBoxSearchPopup != null) setBoxSearchPopup.hide();
     if (presetBoxSearchPopup != null) presetBoxSearchPopup.hide();
     if (shortformBoxSearchPopup != null) shortformBoxSearchPopup.hide();
-  }
-
-  private void refreshVisibleSearchablePopup(SearchableComboPopup<?> popup) {
-    if (popup != null && popup.isShowing()) {
-      popup.refreshFromItems();
-    }
   }
 
   private void onSetSelectionChanged() {
@@ -1171,9 +1161,9 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
         persistCurrentSetState();
       });
 
-      Button prevButton = iconButton(SidebarToolIcon.arrowLeft("#8ab4f8"), "Cycle this group backward", () -> cycleGroupSelection(combo, -1));
+      Button prevButton = iconButton(SidebarToolIcon.arrowLeft("#8ab4f8"), "Cycle this group backward", () -> LayerChoices.cycle(combo, -1));
 
-      Button nextButton = iconButton(SidebarToolIcon.arrowRight("#8ab4f8"), "Cycle this group forward", () -> cycleGroupSelection(combo, 1));
+      Button nextButton = iconButton(SidebarToolIcon.arrowRight("#8ab4f8"), "Cycle this group forward", () -> LayerChoices.cycle(combo, 1));
 
       Button openButton = iconButton(SidebarToolIcon.folder("#7ec8e3"), "Open selected image in OS viewer", () -> openSelectedImage(combo.getValue()));
 
@@ -1293,7 +1283,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     groupBox.getChildren().clear();
     String filter = sanitizeId(attributeFilterField.getText());
     for (String groupName : groupOrder) {
-      if (!matchesAttributeFilter(groupName, filter)) continue;
+      if (!LayerChoices.matchesFilter(selectors, groupName, filter)) continue;
       Region row = groupRows.get(groupName);
       if (row != null) groupBox.getChildren().add(row);
     }
@@ -1364,7 +1354,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     int active = 0;
     int swap = 0;
     for (String groupName : groupOrder) {
-      if (matchesAttributeFilter(groupName, filter)) {
+      if (LayerChoices.matchesFilter(selectors, groupName, filter)) {
         visible++;
       }
       ComboBox<LayerOption> combo = selectors.get(groupName);
@@ -1387,16 +1377,6 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
             + "  |  Selected " + selected
             + "  |  Active " + active
             + "  |  Swap " + swap);
-  }
-
-  private void cycleGroupSelection(ComboBox<LayerOption> combo, int direction) {
-    if (combo == null || combo.getItems().size() <= 1) return;
-    int idx = combo.getSelectionModel().getSelectedIndex();
-    if (idx < 1) idx = 0;
-    int next = idx + (direction < 0 ? -1 : 1);
-    if (next < 1) next = combo.getItems().size() - 1;
-    if (next >= combo.getItems().size()) next = 1;
-    combo.getSelectionModel().select(next);
   }
 
   private void setAllGroupsActive(boolean active) {
@@ -1580,12 +1560,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
       if (mark == null || !mark.isSelected()) continue;
       ComboBox<LayerOption> combo = selectors.get(group);
       if (combo == null || combo.getItems().size() <= 1) continue;
-      int idx = combo.getSelectionModel().getSelectedIndex();
-      if (idx < 1) idx = 1;
-      int next = idx + (direction < 0 ? -1 : 1);
-      if (next < 1) next = combo.getItems().size() - 1;
-      if (next >= combo.getItems().size()) next = 1;
-      combo.getSelectionModel().select(next);
+      LayerChoices.cycle(combo, direction);
       swapped++;
     }
     applyingState = false;
@@ -1597,19 +1572,6 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     } else {
       status("No marked groups available for swapping.");
     }
-  }
-
-  private boolean matchesAttributeFilter(String groupName, String normalizedFilter) {
-    if (normalizedFilter == null || normalizedFilter.isBlank()) return true;
-    String groupKey = sanitizeId(groupName);
-    if (groupKey.contains(normalizedFilter)) return true;
-    ComboBox<LayerOption> combo = selectors.get(groupName);
-    if (combo == null) return false;
-    for (LayerOption option : combo.getItems()) {
-      if (option == null || option.isNone()) continue;
-      if (sanitizeId(option.label).contains(normalizedFilter)) return true;
-    }
-    return false;
   }
 
   private void syncSetFromImageTag() {
@@ -1638,48 +1600,13 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
   }
 
   private void refreshShortforms() {
-    Map<String, String> parsed = parseAttributeShortforms(shortformsArea.getText());
-    shortforms.clear();
-    shortforms.putAll(parsed);
-    String keep = shortformBox.getValue();
-    shortformBox.getItems().setAll(shortforms.keySet());
-    refreshVisibleSearchablePopup(shortformBoxSearchPopup);
-    if (keep != null && shortforms.containsKey(keep)) {
-      shortformBox.getSelectionModel().select(keep);
-    } else if (!shortforms.isEmpty()) {
-      shortformBox.getSelectionModel().select(0);
-    }
+    shortformPicker.refresh();
+    if (shortformBoxSearchPopup != null) shortformBoxSearchPopup.refreshFromItems();
   }
 
-  private void applySelectedShortform() {
-    String key = shortformBox.getValue();
-    if (key == null || key.isBlank()) {
-      status("Select a shortform first.");
-      return;
-    }
-    String expression = shortforms.get(key);
-    if (expression == null || expression.isBlank()) {
-      status("Shortform is empty.");
-      return;
-    }
-    typedAttributesField.setText(expression);
+  private void applyShortform(String attributes) {
+    typedAttributesField.setText(attributes);
     applyTypedAttributes(true);
-    status("Applied shortform: " + key);
-  }
-
-  private void copySelectedShortform() {
-    String key = shortformBox.getValue();
-    if (key == null || key.isBlank()) {
-      status("Select a shortform first.");
-      return;
-    }
-    String expression = shortforms.get(key);
-    if (expression == null || expression.isBlank()) {
-      status("Shortform is empty.");
-      return;
-    }
-    copy(expression);
-    status("Copied shortform: " + key);
   }
 
   private void applyTypedAttributes(boolean persist) {
@@ -1700,59 +1627,16 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
   }
 
   private int applyAttributeAssignments(Map<String, String> assignments) {
-    if (assignments == null || assignments.isEmpty()) return 0;
-    int applied = 0;
     applyingState = true;
     try {
-      for (Map.Entry<String, String> entry : assignments.entrySet()) {
-        String group = resolveGroupName(entry.getKey());
-        if (group == null || group.isBlank()) continue;
-        ComboBox<LayerOption> combo = selectors.get(group);
-        if (combo == null) continue;
-        LayerOption target = findOptionByValue(combo, entry.getValue());
-        if (target == null) continue;
-        combo.getSelectionModel().select(target);
-        applied++;
-      }
+      return LayerChoices.select(selectors, assignments, GROUP_TOKEN_ALIASES);
     } finally {
       applyingState = false;
     }
-    return applied;
-  }
-
-  private String resolveGroupName(String rawGroup) {
-    String key = sanitizeId(rawGroup);
-    if (key.isBlank()) return null;
-    String alias = GROUP_TOKEN_ALIASES.getOrDefault(key, key);
-    for (String group : selectors.keySet()) {
-      if (sanitizeId(group).equals(alias)) return group;
-    }
-    for (String group : selectors.keySet()) {
-      if (sanitizeId(group).contains(alias) || alias.contains(sanitizeId(group))) return group;
-    }
-    return null;
-  }
-
-  private LayerOption findOptionByValue(ComboBox<LayerOption> combo, String rawValue) {
-    if (combo == null) return null;
-    String value = sanitizeId(rawValue);
-    if (value.isBlank()) return null;
-    if ("none".equals(value) || "off".equals(value) || "clear".equals(value) || "-".equals(value)) {
-      return combo.getItems().isEmpty() ? null : combo.getItems().get(0);
-    }
-    for (LayerOption option : combo.getItems()) {
-      if (option == null || option.isNone()) continue;
-      if (sanitizeId(option.label).equals(value)) return option;
-    }
-    for (LayerOption option : combo.getItems()) {
-      if (option == null || option.isNone()) continue;
-      if (sanitizeId(option.label).contains(value) || value.contains(sanitizeId(option.label))) return option;
-    }
-    return null;
   }
 
   private void copyTagAttributes(boolean includeShowKeyword, boolean includeTag) {
-    String attrs = String.join(" ", buildAttributeTokens());
+    String attrs = String.join(" ", LayerChoices.attributes(selectors, groupOrder));
     String tag = sanitizeId(characterIdField.getText());
     if (tag.isBlank()) tag = "character";
     StringBuilder out = new StringBuilder();
@@ -1762,22 +1646,8 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
       if (!attrs.isBlank()) out.append(' ');
     }
     out.append(attrs);
-    copy(out.toString().trim());
+    EditorDialogs.copyToClipboard(out.toString().trim());
     status("Copied attribute string.");
-  }
-
-  private List<String> buildAttributeTokens() {
-    List<String> tokens = new ArrayList<>();
-    for (String group : groupOrder) {
-      ComboBox<LayerOption> combo = selectors.get(group);
-      LayerOption option = combo == null ? null : combo.getValue();
-      if (option == null || option.isNone()) continue;
-      String groupToken = sanitizeId(group);
-      String optionToken = sanitizeId(option.label);
-      if (groupToken.isBlank() || optionToken.isBlank()) continue;
-      tokens.add(groupToken + "_" + optionToken);
-    }
-    return tokens;
   }
 
   private void applyDefaultSelection() {
@@ -2338,22 +2208,6 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     zoomSlider.setDisable(gameFraming);
   }
 
-  private Button actionButton(String text, Region icon, String tooltip, Runnable action) {
-    Button button = new Button(text, icon);
-    button.setContentDisplay(ContentDisplay.LEFT);
-    button.setGraphicTextGap(6);
-    button.setMinHeight(28);
-    button.setMaxWidth(Double.MAX_VALUE);
-    if (tooltip != null && !tooltip.isBlank()) {
-      button.setTooltip(new Tooltip(tooltip));
-      button.setAccessibleText(tooltip);
-    }
-    button.setOnAction(e -> {
-      if (action != null) action.run();
-    });
-    return button;
-  }
-
   private void requestFullscreenToggle() {
     if (fullscreenToggleHandler != null) {
       fullscreenToggleHandler.run();
@@ -2379,7 +2233,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     String format = snippetFormatBox.getValue();
     if (format == null || format.isBlank()) format = SNIPPET_COMBINED;
     String snippet = buildSnippet(format);
-    copy(snippet);
+    EditorDialogs.copyToClipboard(snippet);
     status("Copied snippet: " + format + ".");
   }
 
@@ -2389,7 +2243,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
       status("No layers selected — nothing to export.");
       return;
     }
-    copy(snippet);
+    EditorDialogs.copyToClipboard(snippet);
     status("Copied @charpreset snippet to clipboard.");
   }
 
@@ -2458,7 +2312,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
   }
 
   private void copyLayerRecipe() {
-    copy(buildSnippet(SNIPPET_RECIPE));
+    EditorDialogs.copyToClipboard(buildSnippet(SNIPPET_RECIPE));
     status("Copied detailed layer recipe.");
   }
 
@@ -2535,58 +2389,12 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
 
   private void updateExportControls() {
     exportNameField.setDisable(!customExportNameCheck.isSelected());
-    File directory = resolveExportDirectory();
+    File directory = exportFolder.get();
     exportDirectoryField.setText(directory == null ? "(choose folder)" : ImageToolSupport.describePathRelativeToProject(projectRoot, directory));
     exportInfoLabel.setText(
         "Runtime: " + buildCharpresetSnippetFileName()
             + "\nPNG: " + buildCompositePngFileName()
             + "\nEditor setup: " + buildLayerSetupFileName());
-  }
-
-  private File configuredExportDirectory() {
-    String raw = persisted.getProperty("global.exportDir", "").trim();
-    return raw.isBlank() ? null : new File(raw);
-  }
-
-  private File resolveExportDirectory() {
-    File configured = configuredExportDirectory();
-    if (configured != null) return configured;
-    return projectRoot != null && projectRoot.isDirectory() ? projectRoot : null;
-  }
-
-  private File resolveExistingExportDirectory() {
-    return ImageToolSupport.existingDirectoryOrProject(resolveExportDirectory(), projectRoot);
-  }
-
-  private void chooseExportDirectory() {
-    DirectoryChooser chooser = new DirectoryChooser();
-    chooser.setTitle("Choose Layered Export Folder");
-    File initial = resolveExistingExportDirectory();
-    if (initial != null && initial.isDirectory()) chooser.setInitialDirectory(initial);
-    File selected = chooser.showDialog(getScene() == null ? null : getScene().getWindow());
-    if (selected == null) return;
-    setConfiguredExportDirectory(selected);
-    status("Export folder: " + ImageToolSupport.describePathRelativeToProject(projectRoot, selected));
-  }
-
-  private void revealExportDirectory() {
-    ImageToolSupport.revealExportDirectory(resolveExportDirectory(), projectRoot, this::status);
-  }
-
-  private void setConfiguredExportDirectory(File directory) {
-    if (directory == null) {
-      persisted.remove("global.exportDir");
-    } else {
-      persisted.setProperty("global.exportDir", directory.getAbsolutePath());
-    }
-    updateExportControls();
-    savePersistentState();
-  }
-
-  private File resolveQuickExportFile(String fileName) {
-    File directory = resolveExportDirectory();
-    if (directory == null || fileName == null || fileName.isBlank()) return null;
-    return new File(directory, fileName);
   }
 
   private String currentExportBaseName() {
@@ -2686,7 +2494,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
   private void refreshPresetList() {
     presetNameToKey.clear();
     presetBox.getItems().clear();
-    refreshVisibleSearchablePopup(presetBoxSearchPopup);
+    if (presetBoxSearchPopup != null) presetBoxSearchPopup.refreshFromItems();
     if (currentSetId == null || currentSetId.isBlank()) return;
 
     String prefix = "preset." + encodeKey(currentSetId) + ".";
@@ -2709,7 +2517,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     List<String> names = new ArrayList<>(namesToKeys.keySet());
     names.sort(String.CASE_INSENSITIVE_ORDER);
     presetBox.getItems().setAll(names);
-    refreshVisibleSearchablePopup(presetBoxSearchPopup);
+    if (presetBoxSearchPopup != null) presetBoxSearchPopup.refreshFromItems();
     for (String name : names) {
       presetNameToKey.put(name, namesToKeys.get(name));
     }
@@ -3333,12 +3141,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     }
     persisted.setProperty("global.sidebarCollapsed", Boolean.toString(sidebarCollapsed));
     persisted.setProperty("global.sidebarDivider", formatDouble(sidebarDividerPosition));
-    File configuredExportDirectory = configuredExportDirectory();
-    if (configuredExportDirectory == null) {
-      persisted.remove("global.exportDir");
-    } else {
-      persisted.setProperty("global.exportDir", configuredExportDirectory.getAbsolutePath());
-    }
+    exportFolder.updateState();
     savePersistentState();
   }
 
@@ -3517,7 +3320,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
   private void loadPersistentState() {
     flushPendingStateSave();
     persisted.clear();
-    Path file = statePath();
+    Path file = ImageToolSupport.statePath(projectRoot, stateFile);
     if (file == null || !Files.exists(file)) return;
     try (InputStream in = Files.newInputStream(file)) {
       persisted.load(in);
@@ -3554,7 +3357,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
   }
 
   private void savePersistentStateNow() {
-    Path file = statePath();
+    Path file = ImageToolSupport.statePath(projectRoot, stateFile);
     if (file == null) return;
     try {
       Path parent = file.getParent();
@@ -3563,11 +3366,6 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     } catch (Exception ex) {
       status("Failed to save persistent state: " + ex.getMessage());
     }
-  }
-
-  private Path statePath() {
-    if (projectRoot == null || !projectRoot.isDirectory()) return null;
-    return projectRoot.toPath().resolve(stateFile);
   }
 
   private void clearPrefix(String prefix) {
@@ -3633,12 +3431,6 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     if ("true".equals(v) || "1".equals(v) || "yes".equals(v) || "y".equals(v)) return true;
     if ("false".equals(v) || "0".equals(v) || "no".equals(v) || "n".equals(v)) return false;
     return fallback;
-  }
-
-  private void copy(String text) {
-    ClipboardContent content = new ClipboardContent();
-    content.putString(text);
-    Clipboard.getSystemClipboard().setContent(content);
   }
 
   private void status(String text) {
@@ -3733,60 +3525,39 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
   private void quickExportCompositePng() {
     WritableImage snapshot = buildCompositeExportImage();
     if (snapshot == null) return;
-    File file = resolveQuickExportFile(buildCompositePngFileName());
+    File file = exportFolder.file(buildCompositePngFileName());
     if (file == null) {
       status("Choose an export folder first.");
       return;
     }
-    writeCompositePng(snapshot, file);
+    exportFolder.writePng(snapshot, file, true);
   }
 
   private void exportCompositePngAs() {
     WritableImage snapshot = buildCompositeExportImage();
     if (snapshot == null) return;
-    File file = chooseSaveFile("Export Composited PNG", "PNG Image", "*.png", buildCompositePngFileName());
+    File file = exportFolder.chooseSaveFile("Export Composited PNG", "PNG Image", "*.png", buildCompositePngFileName());
     if (file == null) return;
-    writeCompositePng(snapshot, file);
-  }
-
-  private void writeCompositePng(WritableImage snapshot, File file) {
-    writeCompositePng(snapshot, file, true);
-  }
-
-  private boolean writeCompositePng(WritableImage snapshot, File file, boolean reportSuccess) {
-    try {
-      Path parent = file.toPath().getParent();
-      if (parent != null) Files.createDirectories(parent);
-      BufferedImage bufferedImage = SwingFXUtils.fromFXImage(snapshot, null);
-      ImageIO.write(bufferedImage, "png", file);
-      setConfiguredExportDirectory(file.getParentFile());
-      if (reportSuccess) {
-        status("Exported PNG: " + ImageToolSupport.describePathRelativeToProject(projectRoot, file));
-      }
-      return true;
-    } catch (Exception ex) {
-      status("PNG export failed: " + ex.getMessage());
-      return false;
-    }
+    exportFolder.writePng(snapshot, file, true);
   }
 
   private void quickExportSetupToFile() {
-    File file = resolveQuickExportFile(buildLayerSetupFileName());
+    File file = exportFolder.file(buildLayerSetupFileName());
     if (file == null) {
       status("Choose an export folder first.");
       return;
     }
-    writeLayerSetupFile(file, buildFullSetupText());
+    exportFolder.writeText(buildFullSetupText(), file, "setup", true);
   }
 
   private void exportSetupToFileAs() {
-    File file = chooseSaveFile("Export Layer Setup", "Layer Setup", "*.layersetup", buildLayerSetupFileName());
+    File file = exportFolder.chooseSaveFile("Export Layer Setup", "Layer Setup", "*.layersetup", buildLayerSetupFileName());
     if (file == null) return;
-    writeLayerSetupFile(file, buildFullSetupText());
+    exportFolder.writeText(buildFullSetupText(), file, "setup", true);
   }
 
   private void quickExportCharpresetToFile() {
-    File file = resolveQuickExportFile(buildCharpresetSnippetFileName());
+    File file = exportFolder.file(buildCharpresetSnippetFileName());
     if (file == null) {
       status("Choose an export folder first.");
       return;
@@ -3795,29 +3566,9 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
   }
 
   private void exportCharpresetToFileAs() {
-    File file = chooseSaveFile("Export Charpreset Snippet", "VNS Snippet", "*.vns", buildCharpresetSnippetFileName());
+    File file = exportFolder.chooseSaveFile("Export Charpreset Snippet", "VNS Snippet", "*.vns", buildCharpresetSnippetFileName());
     if (file == null) return;
     writeCharpresetSnippetFile(file, buildSnippet(SNIPPET_CHARPRESET));
-  }
-
-  private void writeLayerSetupFile(File file, String text) {
-    writeLayerSetupFile(file, text, true);
-  }
-
-  private boolean writeLayerSetupFile(File file, String text, boolean reportSuccess) {
-    try {
-      Path parent = file.toPath().getParent();
-      if (parent != null) Files.createDirectories(parent);
-      Files.writeString(file.toPath(), text, StandardCharsets.UTF_8);
-      setConfiguredExportDirectory(file.getParentFile());
-      if (reportSuccess) {
-        status("Exported setup: " + ImageToolSupport.describePathRelativeToProject(projectRoot, file));
-      }
-      return true;
-    } catch (Exception ex) {
-      status("Setup export failed: " + ex.getMessage());
-      return false;
-    }
   }
 
   private void writeCharpresetSnippetFile(File file, String text) {
@@ -3825,28 +3576,20 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
       status("No layers selected — nothing to export.");
       return;
     }
-    try {
-      Path parent = file.toPath().getParent();
-      if (parent != null) Files.createDirectories(parent);
-      Files.writeString(file.toPath(), text, StandardCharsets.UTF_8);
-      setConfiguredExportDirectory(file.getParentFile());
-      status("Exported charpreset: " + ImageToolSupport.describePathRelativeToProject(projectRoot, file));
-    } catch (Exception ex) {
-      status("Charpreset export failed: " + ex.getMessage());
-    }
+    exportFolder.writeText(text, file, "charpreset", true);
   }
 
   private void quickExportBundle() {
     WritableImage snapshot = buildCompositeExportImage();
     if (snapshot == null) return;
-    File pngFile = resolveQuickExportFile(buildCompositePngFileName());
-    File setupFile = resolveQuickExportFile(buildLayerSetupFileName());
+    File pngFile = exportFolder.file(buildCompositePngFileName());
+    File setupFile = exportFolder.file(buildLayerSetupFileName());
     if (pngFile == null || setupFile == null) {
       status("Choose an export folder first.");
       return;
     }
-    boolean pngOk = writeCompositePng(snapshot, pngFile, false);
-    boolean setupOk = writeLayerSetupFile(setupFile, buildFullSetupText(), false);
+    boolean pngOk = exportFolder.writePng(snapshot, pngFile, false);
+    boolean setupOk = exportFolder.writeText(buildFullSetupText(), setupFile, "setup", false);
     if (pngOk && setupOk) {
       status("Exported PNG + setup to " + ImageToolSupport.describePathRelativeToProject(projectRoot, pngFile.getParentFile()));
     } else if (pngOk || setupOk) {
@@ -3854,23 +3597,8 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
     }
   }
 
-  private File chooseSaveFile(String title, String description, String pattern, String suggestedName) {
-    FileChooser chooser = new FileChooser();
-    chooser.setTitle(title);
-    chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(description, pattern));
-    File initial = resolveExistingExportDirectory();
-    if (initial != null && initial.isDirectory()) chooser.setInitialDirectory(initial);
-    chooser.setInitialFileName(suggestedName);
-    return chooser.showSaveDialog(getScene() != null ? getScene().getWindow() : null);
-  }
-
   private void importSetupFromFile() {
-    FileChooser fc = new FileChooser();
-    fc.setTitle("Import Layer Setup");
-    fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("Layer Setup", "*.layersetup"));
-    File initial = resolveExistingExportDirectory();
-    if (initial != null && initial.isDirectory()) fc.setInitialDirectory(initial);
-    File file = fc.showOpenDialog(getScene() != null ? getScene().getWindow() : null);
+    File file = exportFolder.chooseOpenFile("Import Layer Setup", "Layer Setup", "*.layersetup");
     if (file == null) return;
     try {
       List<String> lines = Files.readAllLines(file.toPath(), StandardCharsets.UTF_8);
@@ -3928,7 +3656,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
       updateExpressionFromSelection();
       redrawPreview();
       persistCurrentSetState();
-      setConfiguredExportDirectory(file.getParentFile());
+      exportFolder.set(file.getParentFile());
       status("Imported " + applied + " layer(s) from " + file.getName());
     } catch (Exception ex) {
       status("Setup import failed: " + ex.getMessage());
