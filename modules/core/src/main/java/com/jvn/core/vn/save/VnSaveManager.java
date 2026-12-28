@@ -119,21 +119,14 @@ public class VnSaveManager {
 
     java.util.Map<String, String[]> vis = new java.util.HashMap<>();
     for (var entry : state.getStayingCharacters().entrySet()) {
-      String pos = entry.getKey().getName();
-      CharacterPosition basePosition = entry.getKey().getBasePosition();
-      VnState.CharacterSlot slot = entry.getValue();
-      vis.put(pos, new String[] {
-          slot.getCharacterId(),
-          slot.getExpression(),
-          Integer.toString(slot.getLayerOrder()),
-          slot.getDisplaySlot(),
-          basePosition.getName(),
-          Double.toString(basePosition.getXFraction()),
-          Double.toString(basePosition.getYFraction()),
-          Boolean.toString(basePosition.isCustom())
-      });
+      vis.put(entry.getKey().getName(), describeCharacter(entry.getValue(), entry.getKey()));
     }
     saveData.setVisibleCharacters(vis);
+
+    java.util.Map<String, String[]> detachedCharacters = new java.util.HashMap<>();
+    state.getStayingDetachedCharacters().forEach((id, detached) ->
+        detachedCharacters.put(id, describeCharacter(detached.getSlot(), detached.getBasePosition())));
+    saveData.setDetachedCharacters(detachedCharacters);
 
     java.util.Map<String, String[]> poses = new java.util.HashMap<>();
     state.getFinalTimelinePoses().forEach((id, pose) -> poses.put(id, pose.toStrings()));
@@ -430,28 +423,8 @@ public class VnSaveManager {
     }
 
     state.clearAllCharacters();
-    for (var entry : saveData.getVisibleCharacters().entrySet()) {
-      String pos = entry.getKey();
-      String[] data = entry.getValue();
-      try {
-        CharacterPosition position = restoreCharacterPosition(pos, data);
-        if (position == null) continue;
-        String charId = data.length > 0 ? data[0] : null;
-        String expr = data.length > 1 ? data[1] : "neutral";
-        Integer layer = null;
-        if (data.length > 2) {
-          try {
-            layer = Integer.parseInt(data[2]);
-          } catch (NumberFormatException ignored) {
-// reason: malformed numeric text input; caller uses fallback value
-          }
-        }
-        String displaySlot = data.length > 3 ? data[3] : null;
-        if (charId != null) state.showCharacter(position, charId, expr, layer, displaySlot);
-      } catch (IllegalArgumentException ignored) {
-        // reason: invalid argument from untrusted input; caller handles absent result
-      }
-    }
+    restoreCharacters(saveData.getVisibleCharacters(), state::showCharacter);
+    restoreCharacters(saveData.getDetachedCharacters(), state::restoreDetachedCharacter);
     java.util.Map<String, VnTimelinePose> poses = new java.util.HashMap<>();
     saveData.getTimelinePoses().forEach((id, values) -> poses.put(id, VnTimelinePose.fromStrings(values)));
     state.applyTimelinePoses(poses);
@@ -566,6 +539,52 @@ public class VnSaveManager {
     // Refuse a save that could not be loaded again because of an unregistered game type.
     if (saveData.getRpgState() != null) VnSaveSerializer.fromJson(json);
     AtomicFiles.write(finalPath, json.getBytes(StandardCharsets.UTF_8));
+  }
+
+  /** Puts a character from a save back on stage. */
+  @FunctionalInterface
+  private interface CharacterRestorer {
+    void restore(CharacterPosition position, String characterId, String expression, Integer layerOrder, String displaySlot);
+  }
+
+  /** Returns the values saved for a character. {@link #restoreCharacters} reads them. */
+  private static String[] describeCharacter(VnState.CharacterSlot slot, CharacterPosition position) {
+    CharacterPosition basePosition = position.getBasePosition();
+    return new String[] {
+        slot.getCharacterId(),
+        slot.getExpression(),
+        Integer.toString(slot.getLayerOrder()),
+        slot.getDisplaySlot(),
+        basePosition.getName(),
+        Double.toString(basePosition.getXFraction()),
+        Double.toString(basePosition.getYFraction()),
+        Boolean.toString(basePosition.isCustom())
+    };
+  }
+
+  /** Reads saved characters and passes on each one whose id and position are usable. */
+  private void restoreCharacters(java.util.Map<String, String[]> characters, CharacterRestorer restorer) {
+    for (var entry : characters.entrySet()) {
+      String[] data = entry.getValue();
+      try {
+        CharacterPosition position = restoreCharacterPosition(entry.getKey(), data);
+        if (position == null) continue;
+        String charId = data.length > 0 ? data[0] : null;
+        String expr = data.length > 1 ? data[1] : "neutral";
+        Integer layer = null;
+        if (data.length > 2) {
+          try {
+            layer = Integer.parseInt(data[2]);
+          } catch (NumberFormatException ignored) {
+            // reason: malformed numeric text input; caller uses fallback value
+          }
+        }
+        String displaySlot = data.length > 3 ? data[3] : null;
+        if (charId != null) restorer.restore(position, charId, expr, layer, displaySlot);
+      } catch (IllegalArgumentException ignored) {
+        // reason: invalid argument from untrusted input; caller handles absent result
+      }
+    }
   }
 
   private CharacterPosition restoreCharacterPosition(String savedKey, String[] data) {

@@ -3,7 +3,6 @@ package com.jvn.core.vn.save;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.ObjectOutputStream;
-import java.io.Serializable;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,15 +15,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 /**
  * JSON-based serializer for VN save data.
  * Replaces Java object serialization with a human-readable, versionable format.
  */
 public final class VnSaveSerializer {
-    private static final Logger log = LoggerFactory.getLogger(VnSaveSerializer.class);
     private static final String KEY_SCHEMA_VERSION = "schemaVersion";
     private static final String KEY_SCENARIO_ID = "scenarioId";
     private static final String KEY_NODE_INDEX = "nodeIndex";
@@ -39,6 +34,7 @@ public final class VnSaveSerializer {
     private static final String KEY_SETTINGS = "settings";
     private static final String KEY_SAVE_TIMESTAMP = "saveTimestamp";
     private static final String KEY_SAVE_NAME = "saveName";
+    private static final String KEY_DETACHED_CHARACTERS = "detachedCharacters";
     private static final String KEY_TIMELINE_POSES = "timelinePoses";
     private static final String KEY_CALL_STACK = "callStack";
     private static final String KEY_GLOBAL_POSITION_CHARACTERS = "globalPositionCharacters";
@@ -53,8 +49,10 @@ public final class VnSaveSerializer {
 
     /**
      * Serialize save data to JSON string.
+     *
+     * @throws IOException if the game's own data can't be saved, instead of leaving it out
      */
-    public static String toJson(VnSaveData data) {
+    public static String toJson(VnSaveData data) throws IOException {
         StringBuilder sb = new StringBuilder();
         sb.append("{\n");
         
@@ -83,6 +81,9 @@ public final class VnSaveSerializer {
         // Visible characters
         sb.append("  \"").append(KEY_VISIBLE_CHARACTERS).append("\": ");
         appendCharactersObject(sb, data.getVisibleCharacters());
+        sb.append(",\n");
+        sb.append("  \"").append(KEY_DETACHED_CHARACTERS).append("\": ");
+        appendCharactersObject(sb, data.getDetachedCharacters());
         sb.append(",\n");
         sb.append("  \"").append(KEY_TIMELINE_POSES).append("\": ");
         appendCharactersObject(sb, data.getTimelinePoses());
@@ -174,6 +175,9 @@ public final class VnSaveSerializer {
         }
         if (map.containsKey(KEY_VISIBLE_CHARACTERS)) {
             data.setVisibleCharacters(readCharactersObject(map.get(KEY_VISIBLE_CHARACTERS)));
+        }
+        if (map.containsKey(KEY_DETACHED_CHARACTERS)) {
+            data.setDetachedCharacters(readCharactersObject(map.get(KEY_DETACHED_CHARACTERS)));
         }
         if (map.containsKey(KEY_TIMELINE_POSES)) {
             data.setTimelinePoses(readCharactersObject(map.get(KEY_TIMELINE_POSES)));
@@ -530,19 +534,16 @@ public final class VnSaveSerializer {
         return settings;
     }
 
-    private static String serializeToBase64(Object value) {
-        if (!(value instanceof Serializable serializableValue)) {
-            return null;
-        }
+    private static String serializeToBase64(Object value) throws IOException {
+        if (value == null) return null;
         try {
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
             try (ObjectOutputStream oos = new ObjectOutputStream(baos)) {
-                oos.writeObject(serializableValue);
+                oos.writeObject(value);
             }
             return Base64.getEncoder().encodeToString(baos.toByteArray());
-        } catch (IOException e) {
-            log.warn("Custom game state could not be saved: {}", e.toString());
-            return null;
+        } catch (IOException | RuntimeException e) {
+            throw new IOException("Custom game state could not be saved: " + e, e);
         }
     }
 
