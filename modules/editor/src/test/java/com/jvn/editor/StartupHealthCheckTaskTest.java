@@ -22,11 +22,11 @@ class StartupHealthCheckTaskTest {
 
   @Test
   void readsTheRequiredJavaVersionFromTheGradleProperties() throws Exception {
-    assertEquals(-1, StartupHealthCheckTask.readRequiredJavaVersion(root));
+    assertEquals(-1, GradleProperties.javaVersion(root));
     Files.writeString(root.resolve("gradle.properties"), "javaVersion= 21 \n");
-    assertEquals(21, StartupHealthCheckTask.readRequiredJavaVersion(root));
+    assertEquals(21, GradleProperties.javaVersion(root));
     Files.writeString(root.resolve("gradle.properties"), "javaVersion=latest\n");
-    assertEquals(-1, StartupHealthCheckTask.readRequiredJavaVersion(root));
+    assertEquals(-1, GradleProperties.javaVersion(root));
   }
 
   @Test

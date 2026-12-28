@@ -1,6 +1,6 @@
 package com.jvn.editor.ui;
 
-import java.io.InputStream;
+import com.jvn.editor.GradleProperties;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
@@ -28,6 +28,7 @@ final class GradleWorkspaceLayout {
     }
   }
 
+  /** Returns the value as written, because a Windows path may contain single backslashes, which a properties file drops. */
   private static String readGradleProperty(Path workspaceRoot, String key) {
     if (workspaceRoot == null || key == null || key.isBlank()) return null;
     Path propsPath = workspaceRoot.resolve("gradle.properties");
@@ -45,12 +46,6 @@ final class GradleWorkspaceLayout {
       // Fall back to Properties if manual parsing fails
     }
 
-    Properties props = new Properties();
-    try (InputStream in = Files.newInputStream(propsPath)) {
-      props.load(in);
-      return props.getProperty(key);
-    } catch (Exception ignore) {
-      return null;
-    }
+    return GradleProperties.read(workspaceRoot, key);
   }
 }

@@ -125,7 +125,7 @@ public final class DeveloperDiagnosticsExporter {
       }
       if (size > MAX_SINGLE_FILE_BYTES) {
         skipped++;
-        manifest.add("- SKIP too large: " + source + " (" + formatBytes(size) + ")");
+        manifest.add("- SKIP too large: " + source + " (" + ByteSizes.precise(size) + ")");
         continue;
       }
       Path target = logsRoot.resolve(file.sourceLabel()).resolve(file.relativePath()).normalize();
@@ -269,9 +269,9 @@ public final class DeveloperDiagnosticsExporter {
     lines.add("User home: " + System.getProperty("user.home", ""));
     lines.add("Developer mode editor: " + System.getProperty("jvn.editor.developerMode", "false"));
     lines.add("Developer mode launcher: " + System.getProperty("jvn.launcher.developerMode", "false"));
-    lines.add("Heap used/committed/max: " + mb(heap.getUsed()) + " / " + mb(heap.getCommitted()) + " / " + mb(heap.getMax()));
-    lines.add("Non-heap used/committed/max: " + mb(nonHeap.getUsed()) + " / " + mb(nonHeap.getCommitted()) + " / " + mb(nonHeap.getMax()));
-    lines.add("Runtime free/total/max: " + mb(runtime.freeMemory()) + " / " + mb(runtime.totalMemory()) + " / " + mb(runtime.maxMemory()));
+    lines.add("Heap used/committed/max: " + ByteSizes.megabytes(heap.getUsed()) + " / " + ByteSizes.megabytes(heap.getCommitted()) + " / " + ByteSizes.megabytes(heap.getMax()));
+    lines.add("Non-heap used/committed/max: " + ByteSizes.megabytes(nonHeap.getUsed()) + " / " + ByteSizes.megabytes(nonHeap.getCommitted()) + " / " + ByteSizes.megabytes(nonHeap.getMax()));
+    lines.add("Runtime free/total/max: " + ByteSizes.megabytes(runtime.freeMemory()) + " / " + ByteSizes.megabytes(runtime.totalMemory()) + " / " + ByteSizes.megabytes(runtime.maxMemory()));
     lines.add("Processors: " + runtime.availableProcessors());
     lines.add("Input args: " + ManagementFactory.getRuntimeMXBean().getInputArguments());
     lines.add("");
@@ -332,18 +332,6 @@ public final class DeveloperDiagnosticsExporter {
 
   private static String normalizeZipPath(Path path) {
     return path.toString().replace('\\', '/');
-  }
-
-  private static String mb(long bytes) {
-    if (bytes < 0L) return "unknown";
-    return (bytes / (1024L * 1024L)) + " MB";
-  }
-
-  private static String formatBytes(long bytes) {
-    if (bytes < 1024L) return bytes + " B";
-    double kb = bytes / 1024.0;
-    if (kb < 1024.0) return String.format(Locale.ROOT, "%.1f KB", kb);
-    return String.format(Locale.ROOT, "%.1f MB", kb / 1024.0);
   }
 
   public record ExportResult(Path bundleDir, Path zipFile, int copiedFiles, int skippedFiles, int discoveredFiles) {

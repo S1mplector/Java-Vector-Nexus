@@ -301,14 +301,8 @@ public final class DeveloperLogPanel extends VBox {
     }
 
     private String statusText() {
-      return path + " (" + formatBytes(size) + ", modified " + DISPLAY_TIME.format(modified) + ")";
+      return path + " (" + ByteSizes.precise(size) + ", modified " + DISPLAY_TIME.format(modified) + ")";
     }
 
-    private static String formatBytes(long bytes) {
-      if (bytes < 1024L) return bytes + " B";
-      double kb = bytes / 1024.0;
-      if (kb < 1024.0) return String.format(Locale.ROOT, "%.1f KB", kb);
-      return String.format(Locale.ROOT, "%.1f MB", kb / 1024.0);
-    }
   }
 }

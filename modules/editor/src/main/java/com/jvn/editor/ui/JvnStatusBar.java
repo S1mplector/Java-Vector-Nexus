@@ -5,7 +5,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.EnumMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
@@ -832,16 +831,7 @@ public final class JvnStatusBar extends HBox {
   }
 
   private static String formatBytes(long bytes) {
-    if (bytes < 0) return "--";
-    double value = bytes;
-    String[] units = {"B", "KB", "MB", "GB", "TB"};
-    int unit = 0;
-    while (value >= 1024.0 && unit < units.length - 1) {
-      value /= 1024.0;
-      unit++;
-    }
-    if (unit == 0) return bytes + " B";
-    return String.format(Locale.ROOT, value >= 10.0 ? "%.0f %s" : "%.1f %s", value, units[unit]);
+    return bytes < 0 ? "--" : ByteSizes.rounded(bytes);
   }
 
   private record GitRepository(Path workTreeRoot, Path gitDir) {}

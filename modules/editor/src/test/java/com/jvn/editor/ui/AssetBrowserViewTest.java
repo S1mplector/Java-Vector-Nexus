@@ -28,9 +28,9 @@ class AssetBrowserViewTest {
 
   @Test
   void formatsFileSizesForQuickMetadata() {
-    assertEquals("800 B", AssetBrowserView.humanFileSize(800));
-    assertEquals("1.5 KB", AssetBrowserView.humanFileSize(1536));
-    assertEquals("2.0 MB", AssetBrowserView.humanFileSize(2L * 1024 * 1024));
+    assertEquals("800 B", ByteSizes.precise(800));
+    assertEquals("1.5 KB", ByteSizes.precise(1536));
+    assertEquals("2.0 MB", ByteSizes.precise(2L * 1024 * 1024));
   }
 
   @Test

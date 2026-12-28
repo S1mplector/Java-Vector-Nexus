@@ -378,7 +378,7 @@ public class AssetBrowserView extends BorderPane {
     long size = item.file().length();
     var asset = inventory.get(item.relativePath());
     String role = asset == null ? item.type() : AssetInventoryRow.identity(asset);
-    previewMeta.setText(role + "  ·  " + AssetInventoryRow.format(item.file().toPath()) + "  ·  " + humanFileSize(size));
+    previewMeta.setText(role + "  ·  " + AssetInventoryRow.format(item.file().toPath()) + "  ·  " + ByteSizes.precise(size));
     mediaPreview.show(item.file().toPath());
   }
 
@@ -413,16 +413,6 @@ public class AssetBrowserView extends BorderPane {
     String lower = fileName == null ? "" : fileName.toLowerCase(Locale.ROOT);
     return lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg")
         || lower.endsWith(".gif") || lower.endsWith(".bmp") || lower.endsWith(".webp");
-  }
-
-  public static String humanFileSize(long sizeBytes) {
-    if (sizeBytes < 1024) return sizeBytes + " B";
-    double kb = sizeBytes / 1024.0;
-    if (kb < 1024) return String.format(Locale.ROOT, "%.1f KB", kb);
-    double mb = kb / 1024.0;
-    if (mb < 1024) return String.format(Locale.ROOT, "%.1f MB", mb);
-    double gb = mb / 1024.0;
-    return String.format(Locale.ROOT, "%.2f GB", gb);
   }
 
   /** Formats a project-relative asset path as one safe VNS argument token. */

@@ -5,7 +5,6 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.text.DecimalFormat;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -32,7 +31,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
-import javafx.scene.control.Separator;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.Tab;
@@ -64,7 +62,6 @@ import javafx.stage.WindowEvent;
 public class ScriptEditorLauncherView extends BorderPane {
   private static final DateTimeFormatter MODIFIED_FORMAT =
       DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
-  private static final DecimalFormat SIZE_FORMAT = new DecimalFormat("0.0");
 
   private final Label projectLabel = new Label("No project loaded");
   private final Label scriptsRootLabel = new Label("No text workspace detected");
@@ -676,10 +673,10 @@ Explorer without relying on operating-system desktop integration."""));
     if (entry.kind() == FileEditorTab.Kind.VNS) {
       selectionMeta.setText(fileKindLabel(entry.kind()) + " • " + entry.lineCount() + " lines • "
           + entry.labelCount() + " labels • " + entry.includeCount() + " includes • "
-          + humanFileSize(entry.sizeBytes()) + " • modified " + formatModified(entry.lastModifiedMillis()));
+          + ByteSizes.precise(entry.sizeBytes()) + " • modified " + formatModified(entry.lastModifiedMillis()));
     } else {
       selectionMeta.setText(fileKindLabel(entry.kind()) + " • " + entry.lineCount() + " lines • "
-          + humanFileSize(entry.sizeBytes()) + " • modified " + formatModified(entry.lastModifiedMillis()));
+          + ByteSizes.precise(entry.sizeBytes()) + " • modified " + formatModified(entry.lastModifiedMillis()));
     }
 
     if (entry.kind() != FileEditorTab.Kind.VNS) {
@@ -1873,12 +1870,6 @@ Explorer without relying on operating-system desktop integration."""));
     default void showSearchBar() {}
     default void undo() {}
     default void redo() {}
-  }
-
-  private static String humanFileSize(long sizeBytes) {
-    if (sizeBytes < 1024) return sizeBytes + " B";
-    if (sizeBytes < 1024 * 1024) return SIZE_FORMAT.format(sizeBytes / 1024.0) + " KB";
-    return SIZE_FORMAT.format(sizeBytes / (1024.0 * 1024.0)) + " MB";
   }
 
   private static String formatModified(long lastModifiedMillis) {
