@@ -5,7 +5,6 @@ import static com.jvn.editor.StartupSupport.startupLogLine;
 
 import java.io.BufferedReader;
 import java.io.File;
-import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -15,7 +14,6 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
-import java.util.Properties;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -77,7 +75,7 @@ final class StartupHealthCheckTask extends Task<Void> {
     updateProgress(++step, totalChecks);
 
     StartupSplashOverlay.reportToHub("Checking the JDK compiler and runtime version");
-    int requiredJava = readRequiredJavaVersion(workspace.toPath());
+    int requiredJava = GradleProperties.javaVersion(workspace.toPath());
     int runtimeJava = parseJavaMajor(System.getProperty("java.version", "unknown"));
     if (requiredJava > 0 && runtimeJava > 0 && runtimeJava < requiredJava) {
       setupIssues.add(new EditorWorkspaceHubView.SetupIssue(
@@ -308,31 +306,6 @@ final class StartupHealthCheckTask extends Task<Void> {
           "State directory is not writable",
           "Unable to write under " + stateDir.toAbsolutePath() + ": " + safeMessage(ex),
           ex);
-    }
-  }
-
-  /** Returns {@code javaVersion} from {@code gradle.properties}, or -1 if it is missing or not a number. */
-  static int readRequiredJavaVersion(Path root) {
-    String raw = readGradleProperty(root, "javaVersion");
-    if (raw == null || raw.isBlank()) return -1;
-    try {
-      return Integer.parseInt(raw.trim());
-    } catch (Exception ignore) {
-      return -1;
-    }
-  }
-
-  /** Returns a value from {@code gradle.properties}, or null if it or the file can't be read. */
-  private static String readGradleProperty(Path root, String key) {
-    if (root == null || key == null || key.isBlank()) return null;
-    Path propsPath = root.resolve("gradle.properties");
-    if (!Files.isRegularFile(propsPath)) return null;
-    Properties props = new Properties();
-    try (InputStream in = Files.newInputStream(propsPath)) {
-      props.load(in);
-      return props.getProperty(key);
-    } catch (Exception ignore) {
-      return null;
     }
   }
 

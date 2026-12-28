@@ -51,7 +51,6 @@ import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 
@@ -329,8 +328,6 @@ public class GameBuildPublisherView extends BorderPane {
 
     VBox projectCard = card("Game settings", form);
 
-
-
     openProjectButton = button("Open Project", ButtonTone.SECONDARY, false);
     openProjectButton.setGraphic(graphiteGraphic(AeroIcon.of(AeroIcon.Kind.OPEN_PROJECT, 18)));
     openProjectButton.setOnAction(e -> openProjectFolder());
@@ -495,7 +492,7 @@ public class GameBuildPublisherView extends BorderPane {
         Label name = new Label(item.name());
         name.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(name, Priority.ALWAYS);
-        Label size = new Label(BuildArtifactService.formatBytes(item.bytes()));
+        Label size = new Label(ByteSizes.rounded(item.bytes()));
         Label checksum = new Label(item.checksumAvailable() ? "SHA-256 available" : "No checksum");
         setNoteTone(checksum, item.checksumAvailable() ? "ok" : "warn");
         HBox row = new HBox(12, name, size, checksum);
@@ -782,8 +779,6 @@ public class GameBuildPublisherView extends BorderPane {
     packageVariantBox.setValue(value);
     packageVariantBox.getEditor().setText(value);
   }
-
-
 
   private ValidationResult refreshFormState() {
     refreshOutputPreview();
@@ -1887,12 +1882,8 @@ public class GameBuildPublisherView extends BorderPane {
         .ifPresent(item -> artifactList.getSelectionModel().select(item));
     long bytes = artifacts.stream().mapToLong(BuildArtifactService.ArtifactSummary::bytes).sum();
     artifactInventoryLabel.setText(artifacts.size() + (artifacts.size() == 1 ? " package" : " packages")
-        + "  ·  " + BuildArtifactService.formatBytes(bytes));
+        + "  ·  " + ByteSizes.rounded(bytes));
   }
-
-
-
-
 
   private void openProjectFolder() {
     if (projectRoot == null || !projectRoot.isDirectory()) return;
@@ -2544,18 +2535,6 @@ public class GameBuildPublisherView extends BorderPane {
     return "Release profile config: " + config.getPath() + "  profiles=" + String.join(", ", profiles);
   }
 
-
-
-
-
-
-
-
-
-
-
-
-
   private static String targetTaskSuffix(TargetChoice target) {
     if (target == null) return "";
     return switch (target.outputToken()) {
@@ -2566,8 +2545,6 @@ public class GameBuildPublisherView extends BorderPane {
       default -> "";
     };
   }
-
-
 
   private static List<NativeTypeChoice> currentNativeTypeChoices() {
     String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);

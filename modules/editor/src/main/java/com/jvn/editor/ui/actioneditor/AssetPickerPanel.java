@@ -1,7 +1,7 @@
 package com.jvn.editor.ui.actioneditor;
 
+import com.jvn.editor.ui.ByteSizes;
 import com.jvn.core.vn.LayeredCharacterResolver;
-import com.jvn.editor.ui.AssetBrowserView;
 import com.jvn.editor.ui.EditorDialogs;
 import com.jvn.editor.ui.RefreshIcon;
 import java.io.File;
@@ -1676,7 +1676,7 @@ public class AssetPickerPanel extends VBox {
             return "";
         }
         List<String> parts = new ArrayList<>();
-        parts.add(AssetBrowserView.humanFileSize(item.sizeBytes));
+        parts.add(ByteSizes.precise(item.sizeBytes));
         if (item.width > 0.0 && item.height > 0.0) {
             parts.add(String.format(Locale.ROOT, "%.0f x %.0f px", item.width, item.height));
         }
@@ -1861,7 +1861,7 @@ public class AssetPickerPanel extends VBox {
                     parts.add(String.format(Locale.ROOT, "%.0f x %.0f px", preview.getWidth(), preview.getHeight()));
                 }
             } else {
-                parts.add(AssetBrowserView.humanFileSize(file.length()));
+                parts.add(ByteSizes.precise(file.length()));
                 Image preview = previewImage();
                 if (preview != null && !preview.isError()) {
                     parts.add(String.format(Locale.ROOT, "%.0f x %.0f px", preview.getWidth(), preview.getHeight()));

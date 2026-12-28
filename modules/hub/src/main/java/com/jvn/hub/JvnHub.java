@@ -5550,19 +5550,7 @@ public final class JvnHub {
    * back to the build-time classpath resource if the file is unreadable.
    */
   private String readDiskVersion() {
-    Path props = projectRoot.resolve("gradle.properties");
-    if (Files.isRegularFile(props)) {
-      Properties p = new Properties();
-      try (InputStream in = Files.newInputStream(props)) {
-        p.load(in);
-        String v = p.getProperty("jvnVersion");
-        if (v != null && !v.isBlank()) return v.trim();
-      } catch (IOException ignored) {
-            // reason: I/O failure on best-effort save/load; in-memory state remains valid
-        // fall through
-      }
-    }
-    return HubVersion.VERSION;
+    return HubText.firstNonBlank(readGradleProperty("jvnVersion"), HubVersion.VERSION);
   }
 
   /** Re-reads engine metadata from disk and refreshes the Hub UI on the EDT. */

@@ -207,6 +207,9 @@ Check these before writing a private helper:
   invisible after something faint was drawn.
 - `com.jvn.fx.image.RecentMisses`: not searching for a missing image again on every frame
 - `com.jvn.editor.ui.EditorFiles`: saving text and properties files so that an interrupted save keeps the old contents
+- `com.jvn.editor.ui.ByteSizes`: file sizes and memory as text, exact or rounded
+- `com.jvn.editor.GradleProperties`: values from a workspace's `gradle.properties`. The Hub has its own reader, because it
+  can't depend on the editor or `core`.
 - `com.jvn.editor.ui.actioneditor.NumberFields`: parsing numbers typed into Puppeteer fields
 - In the editor: `ImageToolSupport`, `LayeredAssetNames`, `IconShapes`, `PuppeteerControls`
 

@@ -1,5 +1,6 @@
 package com.jvn.editor.ui;
 
+import com.jvn.editor.GradleProperties;
 import static com.jvn.editor.StartupSupport.readGradleWrapperVersion;
 
 import java.io.File;
@@ -25,7 +26,6 @@ import java.util.stream.Stream;
 
 import com.jvn.core.project.StoryMapPaths;
 import com.jvn.editor.AppBuildInfo;
-import com.jvn.editor.StartupSupport;
 import com.jvn.editor.vcs.GitVcsService;
 
 import javafx.animation.Animation;
@@ -951,7 +951,7 @@ public class WelcomeCenterView extends BorderPane {
   private HealthRow checkJavaHealth() {
     String runtimeRaw = System.getProperty("java.version", "unknown");
     int runtimeMajor = parseJavaMajor(runtimeRaw);
-    int required = readRequiredJavaVersion();
+    int required = GradleProperties.javaVersion(workspaceRoot == null ? null : workspaceRoot.toPath());
     if (required <= 0 || runtimeMajor <= 0) {
       return new HealthRow(
           Severity.INFO,
@@ -1000,7 +1000,7 @@ public class WelcomeCenterView extends BorderPane {
     boolean hasWrapperScript = Files.isRegularFile(gradlew);
     boolean hasWrapperProps = Files.isRegularFile(wrapperProps);
     String wrapperVersion = hasWrapperProps ? readGradleWrapperVersion(wrapperProps) : "unknown";
-    String vfsWatch = readGradleProperty("org.gradle.vfs.watch");
+    String vfsWatch = GradleProperties.read(root, "org.gradle.vfs.watch");
 
     if (!hasWrapperScript || !hasWrapperProps) {
       return new HealthRow(
@@ -1329,31 +1329,6 @@ public class WelcomeCenterView extends BorderPane {
       missing.add(projectRoot.toAbsolutePath().normalize().relativize(file.toPath().toAbsolutePath().normalize()).toString().replace('\\', '/'));
     } catch (Exception ex) {
       missing.add(file.getPath().replace('\\', '/'));
-    }
-  }
-
-  private int readRequiredJavaVersion() {
-    String raw = readGradleProperty("javaVersion");
-    if (raw == null || raw.isBlank()) return -1;
-    try {
-      return Integer.parseInt(raw.trim());
-    } catch (Exception ignore) {
-      return -1;
-    }
-  }
-
-  private String readGradleProperty(String key) {
-    if (key == null || key.isBlank()) return null;
-    Path root = workspaceRoot == null ? null : workspaceRoot.toPath();
-    if (root == null) return null;
-    Path propsPath = root.resolve("gradle.properties");
-    if (!Files.isRegularFile(propsPath)) return null;
-    Properties props = new Properties();
-    try (InputStream in = Files.newInputStream(propsPath)) {
-      props.load(in);
-      return props.getProperty(key);
-    } catch (Exception ignore) {
-      return null;
     }
   }
 

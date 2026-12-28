@@ -1,11 +1,9 @@
 package com.jvn.editor;
 
 import java.io.File;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Properties;
 
 import javax.tools.ToolProvider;
 
@@ -106,19 +104,9 @@ record PerfEnvironment(
     return path;
   }
 
-  /** Returns a value from {@code gradle.properties}, or null if it or the file can't be read. */
+  /** Returns a value from the folder's {@code gradle.properties}, or null. */
   private static String gradleProperty(File root, String key) {
-    if (root == null || key == null || key.isBlank()) return null;
-    Path path = root.toPath().resolve("gradle.properties");
-    if (!Files.isRegularFile(path)) return null;
-    try (InputStream in = Files.newInputStream(path)) {
-      Properties props = new Properties();
-      props.load(in);
-      String value = props.getProperty(key);
-      return value == null ? null : value.trim();
-    } catch (Exception ignored) {
-      return null;
-    }
+    return root == null ? null : GradleProperties.read(root.toPath(), key);
   }
 
   /** Returns true only if the Gradle property is set to true. */

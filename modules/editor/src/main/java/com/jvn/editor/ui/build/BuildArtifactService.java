@@ -1,5 +1,6 @@
 package com.jvn.editor.ui.build;
 
+import com.jvn.editor.ui.ByteSizes;
 import java.io.File;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -49,13 +50,13 @@ public class BuildArtifactService {
     for (ArtifactSummary a : artifacts) totalBytes += a.bytes();
     StringBuilder out = new StringBuilder();
     out.append(artifacts.size()).append(artifacts.size() == 1 ? " artifact" : " artifacts")
-        .append("  ").append(formatBytes(totalBytes)).append(" total\n");
+        .append("  ").append(ByteSizes.rounded(totalBytes)).append(" total\n");
     int shown = Math.min(artifacts.size(), 6);
     for (int i = 0; i < shown; i++) {
       ArtifactSummary artifact = artifacts.get(i);
       out.append(artifact.name())
           .append("  ")
-          .append(formatBytes(artifact.bytes()))
+          .append(ByteSizes.rounded(artifact.bytes()))
           .append("  ")
           .append(formatTimestamp(artifact.lastModifiedMillis()));
       if (artifact.checksumAvailable()) {
@@ -67,18 +68,6 @@ public class BuildArtifactService {
       out.append("+").append(artifacts.size() - shown).append(" more");
     }
     return out.toString();
-  }
-
-  public static String formatBytes(long bytes) {
-    if (bytes < 1024L) return bytes + " B";
-    double value = bytes;
-    String[] units = {"KB", "MB", "GB"};
-    int unitIndex = -1;
-    do {
-      value /= 1024.0;
-      unitIndex++;
-    } while (value >= 1024.0 && unitIndex < units.length - 1);
-    return String.format(Locale.ROOT, value >= 10.0 ? "%.0f %s" : "%.1f %s", value, units[unitIndex]);
   }
 
   private static String formatTimestamp(long millis) {

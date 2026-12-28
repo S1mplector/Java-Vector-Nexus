@@ -257,20 +257,15 @@ public final class DeveloperToolsMenu {
     lines.add("User dir: " + System.getProperty("user.dir", ""));
     lines.add("Developer mode editor: " + System.getProperty("jvn.editor.developerMode", "false"));
     lines.add("Developer mode launcher: " + System.getProperty("jvn.launcher.developerMode", "false"));
-    lines.add("Heap used/max: " + mb(heap.getUsed()) + " / " + mb(heap.getMax()));
-    lines.add("Non-heap used: " + mb(nonHeap.getUsed()));
-    lines.add("Runtime max/free: " + mb(runtime.maxMemory()) + " / " + mb(runtime.freeMemory()));
+    lines.add("Heap used/max: " + ByteSizes.megabytes(heap.getUsed()) + " / " + ByteSizes.megabytes(heap.getMax()));
+    lines.add("Non-heap used: " + ByteSizes.megabytes(nonHeap.getUsed()));
+    lines.add("Runtime max/free: " + ByteSizes.megabytes(runtime.maxMemory()) + " / " + ByteSizes.megabytes(runtime.freeMemory()));
     lines.add("Configured editor heap: " + configuredEditorHeapMb().map(v -> v + " MB").orElse("JVM default"));
     lines.add("Capture editor output: " + isCaptureEditorProcessOutputEnabled());
     lines.add("Auto-write editor diagnostics: " + isAutoWriteEditorDiagnosticsEnabled());
     lines.add("Input args: " + ManagementFactory.getRuntimeMXBean().getInputArguments());
     lines.add("DevTools settings: " + settingsFile().toAbsolutePath());
     return String.join("\n", lines);
-  }
-
-  private static String mb(long bytes) {
-    if (bytes < 0L) return "unknown";
-    return (bytes / (1024L * 1024L)) + " MB";
   }
 
   private static void openSettingsFile(Window owner) {
