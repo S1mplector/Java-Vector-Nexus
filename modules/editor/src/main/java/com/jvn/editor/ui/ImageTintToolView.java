@@ -1,8 +1,8 @@
 package com.jvn.editor.ui;
 
+import static com.jvn.editor.ui.SidebarToolLayout.actionButton;
 import static com.jvn.editor.ui.SidebarToolLayout.iconButton;
 
-import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.InputStream;
 import java.io.IOException;
@@ -11,7 +11,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -27,7 +26,6 @@ import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-import javax.imageio.ImageIO;
 
 import com.jvn.core.math.Scalars;
 import com.jvn.core.scene2d.Sprite2D;
@@ -58,7 +56,6 @@ import com.jvn.scripting.jes.runtime.JesScene2D;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.concurrent.Task;
-import javafx.embed.swing.SwingFXUtils;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
@@ -86,7 +83,6 @@ import javafx.scene.image.Image;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.image.PixelReader;
 import javafx.scene.image.WritableImage;
-import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.BorderPane;
@@ -98,9 +94,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.TextAlignment;
-import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
-import javafx.stage.Popup;
 import javafx.util.Duration;
 
 /**
@@ -181,9 +175,14 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   private final Map<String, PresetTagEntry> presetByTag = new LinkedHashMap<>();
   private final Map<String, String> setupNameToKey = new LinkedHashMap<>();
   private final Map<String, Image> imageCache = new HashMap<>();
-  private final Map<ComboBox<String>, AssetTagSearchPopup> assetTagSearchPopups = new HashMap<>();
+  private final Map<ComboBox<String>, SearchableComboPopup<String>> assetTagSearchPopups = new HashMap<>();
   private final Map<String, SceneSelectorBinding> sceneSelectorBindings = new LinkedHashMap<>();
   private final Properties persisted = new Properties();
+  private final ImageExportFolder exportFolder =
+      new ImageExportFolder(this, persisted, () -> this.projectRoot, this::status, () -> {
+        updateExportControls();
+        savePersistentState();
+      });
   private final PauseTransition stateSaveDebounce = new PauseTransition(Duration.millis(250));
 
   private File projectRoot;
@@ -526,8 +525,8 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     Button resetTintButton = iconButton(SidebarToolIcon.palette("#f5b971"), "Reset global grade controls", this::resetTintControls);
     fullscreenButton = iconButton(SidebarToolIcon.expand("#f5c46b"), "Fullscreen", this::requestFullscreenToggle);
     updateFullscreenButtonUi();
-    Button chooseExportFolderButton = iconButton(SidebarToolIcon.folder("#f5c46b"), "Choose export folder", this::chooseExportDirectory);
-    Button revealExportFolderButton = iconButton(SidebarToolIcon.link("#9cc7ff"), "Reveal export folder in JVN Path Explorer", this::revealExportDirectory);
+    Button chooseExportFolderButton = iconButton(SidebarToolIcon.folder("#f5c46b"), "Choose export folder", () -> exportFolder.choose("Choose Scene Lighting Studio Export Folder"));
+    Button revealExportFolderButton = iconButton(SidebarToolIcon.link("#9cc7ff"), "Reveal export folder in JVN Path Explorer", exportFolder::reveal);
     exportPrimaryButton = actionButton("Export Profile", SidebarToolIcon.download("#8ab4f8"), "Quick export the selected format to the configured folder", this::quickExportSelectedFormat);
     exportPrimaryAsButton = actionButton("Export Profile As", SidebarToolIcon.save("#8ab4f8"), "Choose a destination for the selected format", this::exportSelectedFormatAs);
     Button exportPngButton = actionButton("PNG", SidebarToolIcon.download("#8ab4f8"), "Quick export the graded PNG to the configured folder", this::quickExportTintedPng);
@@ -1431,8 +1430,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     if (disposed) return;
     disposed = true;
     flushPendingStateSave();
-    assetTagSearchPopups.values().forEach(AssetTagSearchPopup::hide);
-    assetTagSearchPopups.clear();
+    assetTagSearchPopups.values().forEach(SearchableComboPopup::hide);
     Task<TintCatalogScanResult> task = scanTask;
     scanTask = null;
     if (task != null && task.isRunning()) {
@@ -1512,7 +1510,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
         try (Stream<Path> stream = Files.walk(root, 10)) {
           imagePaths = stream
               .filter(Files::isRegularFile)
-              .filter(ImageTintToolView.this::isImageFile)
+              .filter(ImageToolSupport::isImageFile)
               .map(path -> root.relativize(path).toString().replace('\\', '/'))
               .filter(relative -> !LightingAssetTags.isIgnoredPath(relative))
               .sorted(Comparator.naturalOrder())
@@ -1608,8 +1606,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     try {
       characterTagBox.getItems().setAll(characterTags);
       backgroundTagBox.getItems().setAll(bgs);
-      refreshVisibleAssetTagPopup(characterTagBox);
-      refreshVisibleAssetTagPopup(backgroundTagBox);
+      assetTagSearchPopups.values().forEach(SearchableComboPopup::refreshFromItems);
       restoreComboSelection(characterTagBox, keepChar);
       restoreComboSelection(backgroundTagBox, keepBg);
     } finally {
@@ -1669,7 +1666,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       zoom = Scalars.clampPreferMin(TextValues.parseFiniteDouble(persisted.getProperty("global.zoom"), 1.0), 0.1, 8.0);
       offsetX = TextValues.parseFiniteDouble(persisted.getProperty("global.offsetX"), 0.0);
       offsetY = TextValues.parseFiniteDouble(persisted.getProperty("global.offsetY"), 0.0);
-      sidebarDividerPosition = clampSidebarDivider(
+      sidebarDividerPosition = ImageToolSupport.clampSidebarDivider(
           TextValues.parseFiniteDouble(persisted.getProperty("global.sidebarDivider"), DEFAULT_SIDEBAR_DIVIDER),
           DEFAULT_SIDEBAR_DIVIDER);
       sidebarCollapsed = TextValues.parseBoolean(persisted.getProperty("global.sidebarCollapsed"), false);
@@ -1706,7 +1703,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       }
       sidebarCollapsed = false;
       double divider = workspaceSplit.getOrientation() == Orientation.VERTICAL ? 0.52
-          : clampSidebarDivider(sidebarDividerPosition, DEFAULT_SIDEBAR_DIVIDER);
+          : ImageToolSupport.clampSidebarDivider(sidebarDividerPosition, DEFAULT_SIDEBAR_DIVIDER);
       Platform.runLater(() -> workspaceSplit.setDividerPositions(divider));
     }
     updateOutliner();
@@ -1730,12 +1727,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   private void captureSidebarDividerPosition() {
     if (workspaceSplit.getOrientation() == Orientation.VERTICAL || workspaceSplit.getItems().size() < 2
         || workspaceSplit.getDividers().isEmpty()) return;
-    sidebarDividerPosition = clampSidebarDivider(workspaceSplit.getDividerPositions()[0], DEFAULT_SIDEBAR_DIVIDER);
-  }
-
-  private static double clampSidebarDivider(double value, double fallback) {
-    if (!Double.isFinite(value)) return fallback;
-    return Math.max(0.35, Math.min(0.90, value));
+    sidebarDividerPosition = ImageToolSupport.clampSidebarDivider(workspaceSplit.getDividerPositions()[0], DEFAULT_SIDEBAR_DIVIDER);
   }
 
   private void ensureDefaultSelections() {
@@ -1961,7 +1953,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       status("Setup name is required.");
       return;
     }
-    String key = encodeKey(name);
+    String key = ImageToolSupport.encodeKey(name);
     String prefix = "setup." + key + ".";
     persisted.setProperty(prefix + "name", name);
     persisted.setProperty(prefix + "characterTag", selectedCharacterTag());
@@ -2599,8 +2591,8 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
         case CHARACTER -> characterLights++;
       }
     }
-    previewInfoLabel.setText("Subject: " + shortTag(characterTag)
-        + "  |  Plate: " + shortTag(selectedBackgroundTag())
+    previewInfoLabel.setText("Subject: " + ImageToolSupport.shortTag(characterTag)
+        + "  |  Plate: " + ImageToolSupport.shortTag(selectedBackgroundTag())
         + "  |  Zoom: " + LightingValues.formatNormalized(zoom)
         + "  |  Rig: " + sceneLights.size()
         + " (" + characterLights + "/" + backgroundLights + "/" + foregroundLights + ")"
@@ -2959,7 +2951,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   private void persistBackgroundTint(String backgroundTag) {
     String tag = ImageToolSupport.trimPath(backgroundTag);
     if (tag.isBlank()) return;
-    String prefix = "bg." + encodeKey(tag) + ".";
+    String prefix = "bg." + ImageToolSupport.encodeKey(tag) + ".";
     String tintColor = LightingValues.colorToHex(bgTintColorPicker.getValue());
     String tintStrength = LightingValues.formatDouble(bgTintStrengthSlider.getValue());
     String saturation = LightingValues.formatDouble(bgSaturationSlider.getValue());
@@ -2985,7 +2977,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
       resetBackgroundFxControls();
       return;
     }
-    String prefix = "bg." + encodeKey(tag) + ".";
+    String prefix = "bg." + ImageToolSupport.encodeKey(tag) + ".";
     boolean hasBackgroundFx = persisted.containsKey(prefix + "tintColor")
         || persisted.containsKey(prefix + "color")
         || persisted.containsKey(prefix + "tintBlend")
@@ -3028,12 +3020,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     persisted.setProperty("global.exportFormat", ImageToolSupport.trimPath(exportFormatBox.getValue()));
     persisted.setProperty("global.exportCustomName", Boolean.toString(customExportNameCheck.isSelected()));
     persisted.setProperty("global.exportName", ImageToolSupport.trimPath(exportNameField.getText()));
-    File configuredExportDirectory = configuredExportDirectory();
-    if (configuredExportDirectory == null) {
-      persisted.remove("global.exportDir");
-    } else {
-      persisted.setProperty("global.exportDir", configuredExportDirectory.getAbsolutePath());
-    }
+    exportFolder.updateState();
     persisted.setProperty("global.tintColor", LightingValues.colorToHex(tintColorPicker.getValue()));
     persisted.setProperty("global.tintStrength", LightingValues.formatDouble(tintStrengthSlider.getValue()));
     persisted.setProperty("global.saturation", LightingValues.formatDouble(saturationSlider.getValue()));
@@ -3069,7 +3056,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
 
   private void loadPersistentState() {
     flushPendingStateSave();
-    ImageToolSupport.loadState(statePath(), persisted);
+    ImageToolSupport.loadState(ImageToolSupport.statePath(projectRoot, STATE_FILE), persisted);
   }
 
   private void savePersistentState() {
@@ -3085,25 +3072,11 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private void savePersistentStateNow() {
-    Path file = statePath();
+    Path file = ImageToolSupport.statePath(projectRoot, STATE_FILE);
     if (file == null) return;
     if (!ImageToolSupport.saveState(file, persisted, "JVN Scene Lighting Studio State")) {
       status("Could not save this tool's settings. See the editor log for details.");
     }
-  }
-
-  private Path statePath() {
-    if (projectRoot == null || !projectRoot.isDirectory()) return null;
-    return projectRoot.toPath().resolve(STATE_FILE);
-  }
-
-  private boolean isImageFile(Path path) {
-    String n = path.getFileName().toString().toLowerCase(Locale.ROOT);
-    return n.endsWith(".png")
-        || n.endsWith(".jpg")
-        || n.endsWith(".jpeg")
-        || n.endsWith(".webp")
-        || n.endsWith(".gif");
   }
 
   private String selectedCharacterTag() {
@@ -3116,7 +3089,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
 
   private void updateExportControls() {
     exportNameField.setDisable(!customExportNameCheck.isSelected());
-    File directory = resolveExportDirectory();
+    File directory = exportFolder.get();
     exportDirectoryField.setText(directory == null ? "(choose folder)" : ImageToolSupport.describePathRelativeToProject(projectRoot, directory));
     String format = currentExportFormat();
     String selectedKind = exportKindLabel(format);
@@ -3188,7 +3161,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private String describeQuickExportPath(String fileName) {
-    File directory = resolveExportDirectory();
+    File directory = exportFolder.get();
     String relative = fileName == null ? "" : fileName;
     if (directory == null) {
       return "(choose folder)/" + relative;
@@ -3208,52 +3181,6 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     if (DEFAULT_EXPORT_SETUP.equals(format)) return SidebarToolIcon.download("#9ed67a");
     if (DEFAULT_EXPORT_STAGE_PRESET.equals(format)) return SidebarToolIcon.download("#d2c6ff");
     return SidebarToolIcon.save("#8ab4f8");
-  }
-
-  private File configuredExportDirectory() {
-    String raw = ImageToolSupport.trimPath(persisted.getProperty("global.exportDir", ""));
-    return raw.isBlank() ? null : new File(raw);
-  }
-
-  private File resolveExportDirectory() {
-    File configured = configuredExportDirectory();
-    if (configured != null) return configured;
-    return projectRoot != null && projectRoot.isDirectory() ? projectRoot : null;
-  }
-
-  private File resolveExistingExportDirectory() {
-    return ImageToolSupport.existingDirectoryOrProject(resolveExportDirectory(), projectRoot);
-  }
-
-  private void chooseExportDirectory() {
-    DirectoryChooser chooser = new DirectoryChooser();
-    chooser.setTitle("Choose Scene Lighting Studio Export Folder");
-    File initial = resolveExistingExportDirectory();
-    if (initial != null && initial.isDirectory()) chooser.setInitialDirectory(initial);
-    File selected = chooser.showDialog(getScene() == null ? null : getScene().getWindow());
-    if (selected == null) return;
-    setConfiguredExportDirectory(selected);
-    status("Export folder: " + ImageToolSupport.describePathRelativeToProject(projectRoot, selected));
-  }
-
-  private void revealExportDirectory() {
-    ImageToolSupport.revealExportDirectory(resolveExportDirectory(), projectRoot, this::status);
-  }
-
-  private void setConfiguredExportDirectory(File directory) {
-    if (directory == null) {
-      persisted.remove("global.exportDir");
-    } else {
-      persisted.setProperty("global.exportDir", directory.getAbsolutePath());
-    }
-    updateExportControls();
-    savePersistentState();
-  }
-
-  private File resolveQuickExportFile(String fileName) {
-    File directory = resolveExportDirectory();
-    if (directory == null || fileName == null || fileName.isBlank()) return null;
-    return new File(directory, fileName);
   }
 
   private String currentExportBaseName() {
@@ -3282,7 +3209,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private String buildStagePresetUsagePath(String fileName) {
-    File directory = resolveExportDirectory();
+    File directory = exportFolder.get();
     if (directory == null || fileName == null || fileName.isBlank()) return fileName == null ? "" : fileName;
     String path = ImageToolSupport.describePathRelativeToProject(projectRoot, new File(directory, fileName));
     return "Project root".equals(path) ? fileName : path;
@@ -3296,82 +3223,25 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     return ImageToolSupport.trimPath(box.getEditor() == null ? "" : box.getEditor().getText());
   }
 
-  private static String shortTag(String tag) {
-    String value = ImageToolSupport.trimPath(tag);
-    if (value.isBlank()) return "(none)";
-    if (value.length() <= 48) return value;
-    return "..." + value.substring(value.length() - 45);
-  }
-
   private void configureAssetTagBox(ComboBox<String> box) {
-    if (box == null) return;
-    box.setEditable(false);
-    box.setVisibleRowCount(14);
-    box.setButtonCell(createAssetTagCell(true));
-    box.setCellFactory(list -> createAssetTagCell(false));
-    AssetTagSearchPopup popup = assetTagSearchPopups.computeIfAbsent(box, AssetTagSearchPopup::new);
-    box.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
-      if (disposed || box.isDisabled() || event.getButton() != MouseButton.PRIMARY) return;
-      event.consume();
-      box.requestFocus();
-      // Defer until after the click cycle finishes so the popup is not
-      // immediately dismissed by the matching mouse-release event.
-      Platform.runLater(() -> {
-        if (!disposed && !box.isDisabled()) {
-          toggleAssetTagPopup(box);
-        }
-      });
-    });
-    box.addEventFilter(MouseEvent.MOUSE_RELEASED, event -> {
-      if (disposed || box.isDisabled() || event.getButton() != MouseButton.PRIMARY) return;
-      event.consume();
-    });
-    box.addEventFilter(MouseEvent.MOUSE_CLICKED, event -> {
-      if (disposed || box.isDisabled() || event.getButton() != MouseButton.PRIMARY) return;
-      event.consume();
-    });
-    box.setOnShowing(event -> {
-      event.consume();
-      popup.hide();
-    });
-    box.setOnHidden(event -> popup.hide());
-    box.showingProperty().addListener((obs, wasShowing, showing) -> {
-      if (!showing || disposed) return;
-      Platform.runLater(() -> {
-        if (box.isShowing()) {
-          box.hide();
-        }
-      });
-    });
-    box.setOnKeyPressed(event -> {
-      if (disposed || box.isDisabled()) return;
-      if (event.getCode() == KeyCode.DOWN
-          || event.getCode() == KeyCode.UP
-          || event.getCode() == KeyCode.SPACE
-          || event.getCode() == KeyCode.ENTER
-          || event.getCode() == KeyCode.F4) {
-        event.consume();
-        openAssetTagPopup(box);
-      } else if (event.getCode() == KeyCode.ESCAPE) {
-        popup.hide();
-      }
-    });
+    var popup = SearchableComboPopup.installSearchableComboPopup(box, new SearchableComboAdapter<>(
+        tag -> LightingAssetTags.describeAssetTag(tag, true),
+        tag -> LightingAssetTags.describeAssetTag(tag, false),
+        tag -> tag,
+        LightingAssetTags::matchesAssetSearch), () -> disposed);
+    popup.setTexts("Search assets...", "No matching assets");
+    popup.setBeforeOpen(this::prepareAssetTags);
+    assetTagSearchPopups.put(box, popup);
   }
 
-  private ListCell<String> createAssetTagCell(boolean compact) {
-    return new ListCell<>() {
-      @Override
-      protected void updateItem(String item, boolean empty) {
-        super.updateItem(item, empty);
-        if (empty || item == null || item.isBlank()) {
-          setText(null);
-          setTooltip(null);
-          return;
-        }
-        setText(LightingAssetTags.describeAssetTag(item, compact));
-        setTooltip(new Tooltip(item));
-      }
-    };
+  /** Updates the tags before a list opens. Returns false if the project has to be scanned first. */
+  private boolean prepareAssetTags() {
+    if (imageByTag.isEmpty() && presetByTag.isEmpty() && (scanTask == null || !scanTask.isRunning())) {
+      refreshCatalog();
+      return false;
+    }
+    refreshTagLists();
+    return true;
   }
 
   private void setComboTagValue(ComboBox<String> box, String rawValue) {
@@ -3392,170 +3262,6 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     }
     if (box.isEditable() && box.getEditor() != null) {
       box.getEditor().setText(value);
-    }
-  }
-
-  private void toggleAssetTagPopup(ComboBox<String> box) {
-    AssetTagSearchPopup popup = assetTagSearchPopups.get(box);
-    if (popup == null) return;
-    if (popup.isShowing()) {
-      popup.hide();
-      return;
-    }
-    openAssetTagPopup(box);
-  }
-
-  private void openAssetTagPopup(ComboBox<String> box) {
-    if (box == null || disposed || box.isDisabled()) return;
-    if (box.isShowing()) {
-      box.hide();
-    }
-    if ((imageByTag.isEmpty() && presetByTag.isEmpty()) && (scanTask == null || !scanTask.isRunning())) {
-      refreshCatalog();
-      return;
-    }
-    refreshTagLists();
-    AssetTagSearchPopup popup = assetTagSearchPopups.computeIfAbsent(box, AssetTagSearchPopup::new);
-    popup.show();
-  }
-
-  private void refreshVisibleAssetTagPopup(ComboBox<String> box) {
-    AssetTagSearchPopup popup = assetTagSearchPopups.get(box);
-    if (popup != null && popup.isShowing()) {
-      popup.refreshFromItems();
-    }
-  }
-
-  private final class AssetTagSearchPopup {
-    private final ComboBox<String> owner;
-    private final Popup popup = new Popup();
-    private final VBox root = new VBox(6);
-    private final TextField searchField = new TextField();
-    private final ListView<String> listView = new ListView<>();
-    private List<String> sourceItems = List.of();
-
-    private AssetTagSearchPopup(ComboBox<String> owner) {
-      this.owner = owner;
-      popup.setAutoHide(true);
-      popup.setHideOnEscape(true);
-      popup.setAutoFix(true);
-
-      root.setPadding(new Insets(6));
-      root.setMinWidth(220);
-      root.setStyle(
-          "-fx-background-color: #161616;"
-              + "-fx-border-color: #3a3a3a;"
-              + "-fx-border-radius: 4;"
-              + "-fx-background-radius: 4;");
-      searchField.setPromptText("Search assets...");
-      listView.setCellFactory(list -> createAssetTagCell(false));
-      listView.setPlaceholder(new Label("No matching assets"));
-      VBox.setVgrow(listView, Priority.ALWAYS);
-      root.getChildren().setAll(searchField, listView);
-      popup.getContent().setAll(root);
-
-      searchField.textProperty().addListener((o, ov, nv) -> applyFilter());
-      searchField.setOnKeyPressed(event -> {
-        if (event.getCode() == KeyCode.DOWN) {
-          if (!listView.getItems().isEmpty()) {
-            listView.requestFocus();
-            listView.getSelectionModel().select(Math.max(0, listView.getSelectionModel().getSelectedIndex()));
-            listView.scrollTo(listView.getSelectionModel().getSelectedIndex());
-          }
-          event.consume();
-        } else if (event.getCode() == KeyCode.ENTER) {
-          commitSelection();
-          event.consume();
-        } else if (event.getCode() == KeyCode.ESCAPE) {
-          hide();
-          owner.requestFocus();
-          event.consume();
-        }
-      });
-
-      listView.setOnMouseClicked(event -> {
-        if (event.getButton() != MouseButton.PRIMARY) return;
-        commitSelection();
-        event.consume();
-      });
-      listView.setOnKeyPressed(event -> {
-        if (event.getCode() == KeyCode.ENTER) {
-          commitSelection();
-          event.consume();
-        } else if (event.getCode() == KeyCode.ESCAPE) {
-          hide();
-          owner.requestFocus();
-          event.consume();
-        }
-      });
-    }
-
-    private boolean isShowing() {
-      return popup.isShowing();
-    }
-
-    private void show() {
-      sourceItems = new ArrayList<>(owner.getItems());
-      searchField.clear();
-      applyFilter();
-      selectCurrentValue();
-
-      Bounds bounds = owner.localToScreen(owner.getBoundsInLocal());
-      if (bounds == null) return;
-      double width = Math.max(260.0, bounds.getWidth());
-      root.setPrefWidth(width);
-      root.setMaxWidth(width);
-      searchField.setPrefWidth(width - 12);
-      listView.setPrefWidth(width - 12);
-      listView.setPrefHeight(Math.min(360.0, Math.max(160.0, listView.getItems().size() * 28.0 + 8.0)));
-
-      popup.show(owner, bounds.getMinX(), bounds.getMaxY());
-      Platform.runLater(searchField::requestFocus);
-    }
-
-    private void hide() {
-      popup.hide();
-    }
-
-    private void refreshFromItems() {
-      sourceItems = new ArrayList<>(owner.getItems());
-      applyFilter();
-      selectCurrentValue();
-    }
-
-    private void applyFilter() {
-      List<String> filtered = LightingAssetTags.filterAssetDropdownItems(sourceItems, searchField.getText());
-      listView.getItems().setAll(filtered);
-      if (!filtered.isEmpty() && listView.getSelectionModel().isEmpty()) {
-        listView.getSelectionModel().select(0);
-      }
-    }
-
-    private void selectCurrentValue() {
-      String current = ImageToolSupport.trimPath(owner.getValue());
-      if (current.isBlank()) {
-        if (!listView.getItems().isEmpty()) {
-          listView.getSelectionModel().select(0);
-          listView.scrollTo(0);
-        }
-        return;
-      }
-      int index = listView.getItems().indexOf(current);
-      if (index >= 0) {
-        listView.getSelectionModel().select(index);
-        listView.scrollTo(index);
-      } else if (!listView.getItems().isEmpty()) {
-        listView.getSelectionModel().select(0);
-        listView.scrollTo(0);
-      }
-    }
-
-    private void commitSelection() {
-      String selected = ImageToolSupport.trimPath(listView.getSelectionModel().getSelectedItem());
-      if (selected.isBlank()) return;
-      setComboTagValue(owner, selected);
-      hide();
-      owner.requestFocus();
     }
   }
 
@@ -3671,15 +3377,9 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   }
 
   private Button assetTagPickerButton(javafx.scene.layout.Region icon, String tooltip, ComboBox<String> box) {
-    Button button = iconButton(icon, tooltip, () -> openAssetTagPopup(box));
+    Button button = iconButton(icon, tooltip, () -> assetTagSearchPopups.get(box).open());
     button.setAccessibleText(tooltip);
     return button;
-  }
-
-  private static String encodeKey(String raw) {
-    String n = ImageToolSupport.trimPath(raw);
-    if (n.isBlank()) return "_";
-    return Base64.getUrlEncoder().withoutPadding().encodeToString(n.getBytes(StandardCharsets.UTF_8));
   }
 
   private void status(String message) {
@@ -5644,7 +5344,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   private String zoneProfilePrefix(String characterTag) {
     String tag = ImageToolSupport.trimPath(characterTag);
     if (tag.isBlank()) return ZONE_PROFILE_PREFIX + GLOBAL_ZONE_PROFILE_KEY + ".";
-    return ZONE_PROFILE_PREFIX + encodeKey(tag) + ".";
+    return ZONE_PROFILE_PREFIX + ImageToolSupport.encodeKey(tag) + ".";
   }
 
   private int loadZonesFromPrefix(String prefix) {
@@ -5733,108 +5433,67 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
   private void quickExportTintedPng() {
     Image tinted = buildTintedExportImage();
     if (tinted == null) return;
-    File file = resolveQuickExportFile(buildTintPngFileName());
+    File file = exportFolder.file(buildTintPngFileName());
     if (file == null) {
       status("Choose an export folder first.");
       return;
     }
-    writeTintedPng(tinted, file);
+    exportFolder.writePng(tinted, file, true);
   }
 
   private void exportTintedPngAs() {
     Image tinted = buildTintedExportImage();
     if (tinted == null) return;
-    File file = chooseSaveFile("Export Tinted PNG", "PNG Image", "*.png", buildTintPngFileName());
+    File file = exportFolder.chooseSaveFile("Export Tinted PNG", "PNG Image", "*.png", buildTintPngFileName());
     if (file == null) return;
-    writeTintedPng(tinted, file);
-  }
-
-  private void writeTintedPng(Image tinted, File file) {
-    writeTintedPng(tinted, file, true);
-  }
-
-  private boolean writeTintedPng(Image tinted, File file, boolean reportSuccess) {
-    try {
-      Path parent = file.toPath().getParent();
-      if (parent != null) Files.createDirectories(parent);
-      BufferedImage bufferedImage = SwingFXUtils.fromFXImage(tinted, null);
-      ImageIO.write(bufferedImage, "png", file);
-      setConfiguredExportDirectory(file.getParentFile());
-      if (reportSuccess) {
-        status("Exported PNG: " + ImageToolSupport.describePathRelativeToProject(projectRoot, file));
-      }
-      return true;
-    } catch (Exception ex) {
-      status("PNG export failed: " + ex.getMessage());
-      return false;
-    }
+    exportFolder.writePng(tinted, file, true);
   }
 
   // ── C: File-based setup export/import (.tintsetup) ──
 
   private void quickExportSetupToFile() {
-    File file = resolveQuickExportFile(buildTintSetupFileName());
+    File file = exportFolder.file(buildTintSetupFileName());
     if (file == null) {
       status("Choose an export folder first.");
       return;
     }
-    writeSetupFile(file, buildFullSetupText(), "setup");
+    exportFolder.writeText(buildFullSetupText(), file, "setup", true);
   }
 
   private void exportSetupToFileAs() {
-    File file = chooseSaveFile("Export Tint Setup", "Tint Setup", "*.tintsetup", buildTintSetupFileName());
+    File file = exportFolder.chooseSaveFile("Export Tint Setup", "Tint Setup", "*.tintsetup", buildTintSetupFileName());
     if (file == null) return;
-    writeSetupFile(file, buildFullSetupText(), "setup");
+    exportFolder.writeText(buildFullSetupText(), file, "setup", true);
   }
 
   private void quickExportStagePresetToFile() {
-    File file = resolveQuickExportFile(buildStagePresetFileName());
+    File file = exportFolder.file(buildStagePresetFileName());
     if (file == null) {
       status("Choose an export folder first.");
       return;
     }
-    writeSetupFile(file, buildStagePresetText(), "stage preset");
+    exportFolder.writeText(buildStagePresetText(), file, "stage preset", true);
   }
 
   private void exportStagePresetToFileAs() {
-    File file = chooseSaveFile("Export Stage Preset", "Stage Preset", "*.stagepreset", buildStagePresetFileName());
+    File file = exportFolder.chooseSaveFile("Export Stage Preset", "Stage Preset", "*.stagepreset", buildStagePresetFileName());
     if (file == null) return;
-    writeSetupFile(file, buildStagePresetText(file), "stage preset");
-  }
-
-  private void writeSetupFile(File file, String content, String kind) {
-    writeSetupFile(file, content, kind, true);
-  }
-
-  private boolean writeSetupFile(File file, String content, String kind, boolean reportSuccess) {
-    try {
-      Path parent = file.toPath().getParent();
-      if (parent != null) Files.createDirectories(parent);
-      Files.writeString(file.toPath(), content, StandardCharsets.UTF_8);
-      setConfiguredExportDirectory(file.getParentFile());
-      if (reportSuccess) {
-        status("Exported " + (kind == null || kind.isBlank() ? "file" : kind) + ": " + ImageToolSupport.describePathRelativeToProject(projectRoot, file));
-      }
-      return true;
-    } catch (Exception ex) {
-      status((kind == null || kind.isBlank() ? "File" : kind.substring(0, 1).toUpperCase(Locale.ROOT) + kind.substring(1)) + " export failed: " + ex.getMessage());
-      return false;
-    }
+    exportFolder.writeText(buildStagePresetText(file), file, "stage preset", true);
   }
 
   private void quickExportBundle() {
     Image tinted = buildTintedExportImage();
     if (tinted == null) return;
-    File pngFile = resolveQuickExportFile(buildTintPngFileName());
-    File setupFile = resolveQuickExportFile(buildTintSetupFileName());
-    File stageFile = resolveQuickExportFile(buildStagePresetFileName());
+    File pngFile = exportFolder.file(buildTintPngFileName());
+    File setupFile = exportFolder.file(buildTintSetupFileName());
+    File stageFile = exportFolder.file(buildStagePresetFileName());
     if (pngFile == null || setupFile == null || stageFile == null) {
       status("Choose an export folder first.");
       return;
     }
-    boolean pngOk = writeTintedPng(tinted, pngFile, false);
-    boolean setupOk = writeSetupFile(setupFile, buildFullSetupText(), "setup", false);
-    boolean stageOk = writeSetupFile(stageFile, buildStagePresetText(stageFile), "stage preset", false);
+    boolean pngOk = exportFolder.writePng(tinted, pngFile, false);
+    boolean setupOk = exportFolder.writeText(buildFullSetupText(), setupFile, "setup", false);
+    boolean stageOk = exportFolder.writeText(buildStagePresetText(stageFile), stageFile, "stage preset", false);
     if (pngOk && setupOk && stageOk) {
       status("Exported PNG + setup + stage preset to " + ImageToolSupport.describePathRelativeToProject(projectRoot, pngFile.getParentFile()));
     } else if (pngOk || setupOk || stageOk) {
@@ -5842,27 +5501,13 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     }
   }
 
-  private File chooseSaveFile(String title, String description, String pattern, String suggestedName) {
-    FileChooser chooser = new FileChooser();
-    chooser.setTitle(title);
-    chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(description, pattern));
-    File initial = resolveExistingExportDirectory();
-    if (initial != null && initial.isDirectory()) chooser.setInitialDirectory(initial);
-    chooser.setInitialFileName(suggestedName);
-    return chooser.showSaveDialog(getScene() != null ? getScene().getWindow() : null);
-  }
-
   private void importSetupFromFile() {
-    FileChooser chooser = new FileChooser();
-    chooser.setTitle("Open Lighting Setup or Stage Preset");
-    chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Lighting Files", "*.tintsetup", "*.stagepreset"));
-    File initial = resolveExistingExportDirectory();
-    if (initial != null && initial.isDirectory()) chooser.setInitialDirectory(initial);
-    File file = chooser.showOpenDialog(getScene() != null ? getScene().getWindow() : null);
+    File file = exportFolder.chooseOpenFile(
+        "Open Lighting Setup or Stage Preset", "Lighting Files", "*.tintsetup", "*.stagepreset");
     if (file == null) return;
     try {
       applyPortableSetup(readSetup(file.toPath()));
-      setConfiguredExportDirectory(file.getParentFile());
+      exportFolder.set(file.getParentFile());
       sceneInfo.setText(file.getName());
       sceneInfo.setVisible(true);
       status("Loaded " + file.getName() + ".");
@@ -5938,7 +5583,7 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
 
   /** Build the full setup text (same format for clipboard and file export). D: Uses normalized values. */
   private String buildStagePresetText() {
-    File target = resolveQuickExportFile(buildStagePresetFileName());
+    File target = exportFolder.file(buildStagePresetFileName());
     return buildStagePresetText(target);
   }
 
@@ -6018,16 +5663,4 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     return out.toString();
   }
 
-  private Button actionButton(String text, javafx.scene.layout.Region icon, String tooltip, Runnable action) {
-    Button button = new Button(text, icon);
-    button.setContentDisplay(ContentDisplay.LEFT);
-    button.setGraphicTextGap(6);
-    button.setMinHeight(28);
-    button.setMaxWidth(Double.MAX_VALUE);
-    if (tooltip != null && !tooltip.isBlank()) button.setTooltip(new Tooltip(tooltip));
-    button.setOnAction(e -> {
-      if (action != null) action.run();
-    });
-    return button;
-  }
 }

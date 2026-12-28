@@ -110,6 +110,18 @@ delegates to the classes below.
 | Combo boxes with a search field | `SearchableComboPopup` |
 | Controls and everything else | `LayeredImageVisualizerView` |
 
+**Shared by the image tools** (Image Attributes, Layered Image Visualizer, Scene Lighting Studio; same folder):
+
+| Change | Start in |
+| --- | --- |
+| Export folder, its dialogs, writing PNG and text files | `ImageExportFolder` |
+| Next/previous image, typed attributes, group filter | `LayerChoices` |
+| Shortforms | `ShortformPicker` |
+| Saved state, state keys, image file types | `ImageToolSupport` |
+
+Image Attributes guesses groups from file names with its own rules and aliases, which differ from `LayeredImageCatalog`.
+`ImageToolsFxTest` uses the controls of all three tools.
+
 **Editor startup** (`modules/editor/src/main/java/com/jvn/editor`): checks behind the splash screen are in
 `StartupHealthCheckTask`, panels that are switched off in `MaintenancePanels`, the rest in `EditorApp`.
 

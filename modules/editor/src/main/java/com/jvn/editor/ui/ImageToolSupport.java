@@ -2,8 +2,11 @@ package com.jvn.editor.ui;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Base64;
+import java.util.Locale;
 import java.util.Properties;
 import java.util.function.Consumer;
 import javafx.scene.control.Button;
@@ -112,6 +115,43 @@ final class ImageToolSupport {
       log.warn("Could not save tool state to {}: {}", file, e.toString());
       return false;
     }
+  }
+
+  /** Returns the tool's state file in the project, or null without an open project. */
+  static Path statePath(File projectRoot, String stateFile) {
+    if (projectRoot == null || !projectRoot.isDirectory()) return null;
+    return projectRoot.toPath().resolve(stateFile);
+  }
+
+  /** Returns a name as part of a state key, where any character is safe. Changing this loses what users saved. */
+  static String encodeKey(String raw) {
+    String value = trimPath(raw);
+    if (value.isBlank()) return "_";
+    return Base64.getUrlEncoder().withoutPadding().encodeToString(value.getBytes(StandardCharsets.UTF_8));
+  }
+
+  /** Returns the tag, or only its end if it is long. */
+  static String shortTag(String raw) {
+    String value = trimPath(raw);
+    if (value.isBlank()) return "(none)";
+    if (value.length() <= 48) return value;
+    return "..." + value.substring(value.length() - 45);
+  }
+
+  /** Returns true for image files that can be previewed, by file extension. */
+  static boolean isImageFile(Path path) {
+    String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
+    return name.endsWith(".png")
+        || name.endsWith(".jpg")
+        || name.endsWith(".jpeg")
+        || name.endsWith(".webp")
+        || name.endsWith(".gif");
+  }
+
+  /** Limits the position of the divider next to the sidebar, so that neither side disappears. */
+  static double clampSidebarDivider(double value, double fallback) {
+    if (!Double.isFinite(value)) return fallback;
+    return Math.max(0.35, Math.min(0.90, value));
   }
 
   /** Returns a trimmed path with forward slashes, or an empty string for null. */

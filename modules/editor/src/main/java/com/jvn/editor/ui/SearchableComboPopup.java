@@ -33,11 +33,14 @@ final class SearchableComboPopup<T> {
   private final VBox root = new VBox(6);
   private final TextField searchField = new TextField();
   private final ListView<T> listView = new ListView<>();
+  private final BooleanSupplier disposed;
   private List<T> sourceItems = List.of();
+  private BooleanSupplier beforeOpen = () -> true;
 
   /** Builds the popup without showing it. */
-  private SearchableComboPopup(ComboBox<T> owner, SearchableComboAdapter<T> adapter) {
+  private SearchableComboPopup(ComboBox<T> owner, SearchableComboAdapter<T> adapter, BooleanSupplier disposed) {
     this.owner = owner;
+    this.disposed = disposed;
     this.adapter = adapter;
     popup.setAutoHide(true);
     popup.setHideOnEscape(true);
@@ -93,13 +96,39 @@ final class SearchableComboPopup<T> {
     });
   }
 
+  /** Changes the hint in the search field and the text shown when nothing matches. */
+  void setTexts(String searchPrompt, String nothingFound) {
+    searchField.setPromptText(searchPrompt);
+    listView.setPlaceholder(new Label(nothingFound));
+  }
+
+  /** Runs an action each time before the list opens, such as updating the items. The list stays closed if it returns false. */
+  void setBeforeOpen(BooleanSupplier action) {
+    beforeOpen = action;
+  }
+
+  /** Opens the list unless the box is disabled or its tool has been closed. */
+  void open() {
+    if (disposed.getAsBoolean() || owner.isDisabled() || !beforeOpen.getAsBoolean()) return;
+    show();
+  }
+
+  /** Closes the list if it is open, otherwise opens it. */
+  private void toggle() {
+    if (isShowing()) {
+      hide();
+    } else {
+      open();
+    }
+  }
+
   /** Returns true while the list is open. */
   boolean isShowing() {
     return popup.isShowing();
   }
 
   /** Opens the list below the combo box with an empty search and the current value selected. */
-  void show() {
+  private void show() {
     if (owner.isShowing()) {
       owner.hide();
     }
@@ -126,8 +155,9 @@ final class SearchableComboPopup<T> {
     popup.hide();
   }
 
-  /** Takes over the combo box's current items while keeping the search text. */
+  /** Takes over the combo box's current items while keeping the search text. Does nothing while the list is closed. */
   void refreshFromItems() {
+    if (!isShowing()) return;
     sourceItems = new ArrayList<>(owner.getItems());
     applyFilter();
     selectCurrentValue();
@@ -189,14 +219,14 @@ final class SearchableComboPopup<T> {
     box.setVisibleRowCount(14);
     box.setButtonCell(createSearchableComboCell(adapter, true));
     box.setCellFactory(list -> createSearchableComboCell(adapter, false));
-    SearchableComboPopup<T> popup = new SearchableComboPopup<>(box, adapter);
+    SearchableComboPopup<T> popup = new SearchableComboPopup<>(box, adapter, disposed);
     box.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
       if (disposed.getAsBoolean() || box.isDisabled() || event.getButton() != MouseButton.PRIMARY) return;
       event.consume();
       box.requestFocus();
       Platform.runLater(() -> {
         if (!disposed.getAsBoolean() && !box.isDisabled()) {
-          toggleSearchablePopup(popup, disposed);
+          popup.toggle();
         }
       });
     });
@@ -229,28 +259,12 @@ final class SearchableComboPopup<T> {
           || event.getCode() == KeyCode.ENTER
           || event.getCode() == KeyCode.F4) {
         event.consume();
-        openSearchablePopup(popup, disposed);
+        popup.open();
       } else if (event.getCode() == KeyCode.ESCAPE) {
         popup.hide();
       }
     });
     return popup;
-  }
-
-  /** Closes the popup if it is open, otherwise opens it. */
-  private static void toggleSearchablePopup(SearchableComboPopup<?> popup, BooleanSupplier disposed) {
-    if (popup == null) return;
-    if (popup.isShowing()) {
-      popup.hide();
-      return;
-    }
-    openSearchablePopup(popup, disposed);
-  }
-
-  /** Opens the popup unless its tool has been closed. */
-  private static void openSearchablePopup(SearchableComboPopup<?> popup, BooleanSupplier disposed) {
-    if (popup == null || disposed.getAsBoolean()) return;
-    popup.show();
   }
 
   /** Creates a cell with the adapter's text for the closed box or for the open list. */

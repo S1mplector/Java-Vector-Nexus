@@ -130,22 +130,11 @@ final class LightingAssetTags {
     return ".../" + String.join("/", java.util.Arrays.copyOfRange(parts, parts.length - 4, parts.length));
   }
 
-  static List<String> filterAssetDropdownItems(List<String> items, String query) {
-    if (items == null || items.isEmpty()) {
-      return List.of();
-    }
-    String normalizedQuery = ImageToolSupport.trimPath(query);
-    if (normalizedQuery.isBlank()) {
-      return new ArrayList<>(items);
-    }
-    List<String> filtered = new ArrayList<>();
-    for (String item : items) {
-      if (matchesTagSearch(item, normalizedQuery)
-          || describeAssetTag(item, false).toLowerCase(Locale.ROOT).contains(normalizedQuery)) {
-        filtered.add(item);
-      }
-    }
-    return filtered;
+  /** Returns true if the tag or its description matches the search text. A blank search matches everything. */
+  static boolean matchesAssetSearch(String tag, String query) {
+    String text = ImageToolSupport.trimPath(query);
+    return text.isBlank() || matchesTagSearch(tag, text)
+        || describeAssetTag(tag, false).toLowerCase(Locale.ROOT).contains(text);
   }
 
   static List<String> filterCharacterTagsForScope(List<String> imageTags, List<String> presetTags, String scopeRaw) {
