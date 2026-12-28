@@ -42,6 +42,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 /** Uses the controls of the three image tools on a small project, to check what they have in common. */
 @ExtendWith(FxToolkitExtension.class)
@@ -218,6 +220,29 @@ class ImageToolsFxTest {
         dispose(studio);
         assertTrue(Window.getWindows().stream().noneMatch(Popup.class::isInstance));
       } finally {
+        stage.close();
+      }
+      return null;
+    });
+  }
+
+  @ParameterizedTest
+  @EnumSource(value = KeyCode.class, names = {"UP", "DOWN", "SPACE", "ENTER", "F4"})
+  void openingAListWithTheKeyboardKeepsTheSelection(KeyCode key) throws Exception {
+    BorderPane studio = openStudio(null);
+    FxToolkit.runFx(() -> {
+      Stage stage = new Stage();
+      try {
+        stage.setScene(new Scene(studio, 1200, 800));
+        stage.show();
+        ComboBox<?> box = only(studio, ComboBox.class, combo -> "Background image tag".equals(combo.getPromptText()));
+        box.getSelectionModel().select(2);
+        Object selected = box.getValue();
+        press(box, key);
+        assertTrue(openPopup().isShowing());
+        assertEquals(selected, box.getValue());
+      } finally {
+        dispose(studio);
         stage.close();
       }
       return null;
