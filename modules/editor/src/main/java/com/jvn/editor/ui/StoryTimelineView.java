@@ -38,6 +38,7 @@ import java.util.function.Consumer;
 
 import com.jvn.core.io.AtomicFiles;
 import com.jvn.core.io.PropertiesFiles;
+import com.jvn.core.project.ProjectScripts;
 import com.jvn.core.project.StoryMapPaths;
 import com.jvn.core.text.TextValues;
 import com.jvn.core.vn.VnScenario;
@@ -188,13 +189,13 @@ public class StoryTimelineView extends BorderPane {
 
   private String validateLabel(File vnsFile, String label, String context, String missingDetail) {
     if (vnsFile == null || label == null || label.isBlank()) return "";
-    String sourceName = sourceNameForValidation(vnsFile);
+    String sourceName = ProjectScripts.nameOf(validationProjectRoot(vnsFile), vnsFile);
     try (FileInputStream in = new FileInputStream(vnsFile)) {
       VnScriptParser parser = new VnScriptParser();
       VnScenario scenario = parser.parse(
           in,
           sourceName,
-          includePath -> openVnsIncludeForValidation(vnsFile, sourceName, includePath));
+          includePath -> ProjectScripts.openInclude(validationProjectRoot(vnsFile), includePath));
       if (scenario.getLabelIndex(label) != null) return "";
       return context + " " + missingDetail + "\n";
     } catch (MultipleParseErrorsException ex) {
@@ -236,79 +237,10 @@ public class StoryTimelineView extends BorderPane {
     return out.toString();
   }
 
-  private String sourceNameForValidation(File vnsFile) {
-    if (vnsFile == null) return "<script>";
-    try {
-      Path file = vnsFile.toPath().toAbsolutePath().normalize();
-      File rootFile = validationProjectRoot(vnsFile);
-      if (rootFile != null) {
-        Path root = rootFile.toPath().toAbsolutePath().normalize();
-        Path scriptsRoot = root.resolve("scripts").normalize();
-        if (file.startsWith(scriptsRoot)) {
-          return scriptsRoot.relativize(file).toString().replace('\\', '/');
-        }
-        if (file.startsWith(root)) {
-          return root.relativize(file).toString().replace('\\', '/');
-        }
-      }
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-    }
-    return vnsFile.getName();
-  }
-
-  private InputStream openVnsIncludeForValidation(File sourceFile, String sourceName, String includePath) throws IOException {
-    String normalized = includePath == null ? "" : includePath.trim().replace('\\', '/');
-    if (normalized.isBlank()) {
-      throw new IOException("Include path is empty");
-    }
-
-    File rootFile = validationProjectRoot(sourceFile);
-    if (rootFile == null) {
-      throw new IOException("Project root not available for include: " + includePath);
-    }
-    Path root = rootFile.toPath().toAbsolutePath().normalize();
-    Path scriptsRoot = root.resolve("scripts").normalize();
-    if (!Files.isDirectory(scriptsRoot)) {
-      scriptsRoot = root;
-    }
-
-    List<Path> candidates = new ArrayList<>();
-    if (normalized.startsWith("/")) {
-      candidates.add(scriptsRoot.resolve(normalized.substring(1)));
-    } else {
-      if (sourceName != null && sourceName.contains("/")) {
-        Path sourceBase = scriptsRoot.resolve(sourceName).normalize().getParent();
-        if (sourceBase != null) candidates.add(sourceBase.resolve(normalized));
-      }
-      candidates.add(scriptsRoot.resolve(normalized));
-    }
-    candidates.add(root.resolve(normalized));
-
-    for (Path candidate : candidates) {
-      if (candidate == null) continue;
-      Path resolved = candidate.toAbsolutePath().normalize();
-      if (!resolved.startsWith(root)) continue;
-      if (Files.isRegularFile(resolved)) {
-        return Files.newInputStream(resolved);
-      }
-    }
-    throw new IOException("Included script not found: " + includePath);
-  }
-
   private File validationProjectRoot(File sourceFile) {
     if (projectRoot != null) return projectRoot;
-    if (sourceFile != null) {
-      Path current = sourceFile.toPath().toAbsolutePath().normalize().getParent();
-      while (current != null) {
-        Path name = current.getFileName();
-        if (name != null && "scripts".equalsIgnoreCase(name.toString())) {
-          Path parent = current.getParent();
-          return (parent != null ? parent : current).toFile();
-        }
-        current = current.getParent();
-      }
-    }
+    File inferred = ProjectScripts.inferRoot(sourceFile);
+    if (inferred != null) return inferred;
     if (timelineFile != null && timelineFile.getParentFile() != null) {
       File config = timelineFile.getParentFile().getParentFile();
       if (config != null && "config".equalsIgnoreCase(config.getName())) {

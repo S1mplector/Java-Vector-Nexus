@@ -961,8 +961,23 @@ public class VnScriptParser {
         if (resolver == null) {
           throw parseError(sourceName, lineNumber, "@stagepreset requires a resolver", rawLine);
         }
-        String resolved = normalizeSourceName(resolveIncludePath(sourceName, presetPath));
-        try (InputStream presetStream = resolver.open(resolved)) {
+        IOException firstFailure = null;
+        InputStream opened = null;
+        String resolved = null;
+        for (String candidate : includeCandidates(sourceName, presetPath)) {
+          try {
+            opened = resolver.open(candidate);
+            resolved = candidate;
+            break;
+          } catch (IOException ex) {
+            if (firstFailure == null) firstFailure = ex;
+          }
+        }
+        if (opened == null) {
+          if (firstFailure != null) throw firstFailure;
+          throw parseError(sourceName, lineNumber, "Stage preset not found: " + presetPath, rawLine);
+        }
+        try (InputStream presetStream = opened) {
           VnStagePreset stagePreset = VnStagePresetLoader.load(id, resolved, presetStream);
           state.builder.addStagePreset(stagePreset);
         }

@@ -31,10 +31,10 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-
 import org.jspecify.annotations.Nullable;
 
 import com.jvn.core.math.Scalars;
+import com.jvn.core.project.ProjectScripts;
 import com.jvn.core.project.StoryMapPaths;
 import com.jvn.core.scene2d.Entity2D;
 import com.jvn.editor.commands.CommandStack;
@@ -2664,7 +2664,6 @@ public class EditorApp extends Application {
     return closableCount;
   }
 
-
   private void updatePerf(long nowNs) {
     if (perfChips == null) return;
     if (lastPerfUpdateNs > 0 && (nowNs - lastPerfUpdateNs) < PERF_UPDATE_INTERVAL_NS) return;
@@ -4495,7 +4494,7 @@ public class EditorApp extends Application {
       return;
     }
 
-    File analysisRoot = resolveVnsProjectRoot(scriptFile);
+    File analysisRoot = ProjectScripts.rootFor(projectRoot, scriptFile);
 
     VnsScriptAnalyzer.Analysis analysis = VnsScriptAnalyzer.analyze(source, analysisRoot, scriptFile);
     if (vnsDiagnosticsView != null) vnsDiagnosticsView.setAnalysis(scriptFile, analysis);
@@ -4763,11 +4762,12 @@ public class EditorApp extends Application {
     
     // Create a new VnPreviewView for fullscreen
     com.jvn.editor.ui.VnPreviewView fullscreenPreview = new com.jvn.editor.ui.VnPreviewView();
-    File previewRoot = resolveVnsProjectRoot(sourceTab.getFile());
+    File previewRoot = ProjectScripts.rootFor(projectRoot, sourceTab.getFile());
     if (previewRoot != null) fullscreenPreview.setProjectRoot(previewRoot);
     
     // Copy the scenario from the source tab
-    String sourceName = resolveVnsSourceName(sourceTab.getFile(), previewRoot);
+    String sourceName = sourceTab.getFile() == null
+        ? "<editor>" : ProjectScripts.nameOf(previewRoot, sourceTab.getFile());
     try {
       String code = null;
       var editorNode = sourceTab.getEditorNode();
@@ -4779,7 +4779,7 @@ public class EditorApp extends Application {
         byte[] bytes = code.getBytes(StandardCharsets.UTF_8);
         com.jvn.core.vn.VnScenario scenario;
         try (ByteArrayInputStream in = new ByteArrayInputStream(bytes)) {
-          scenario = parser.parse(in, sourceName, includePath -> openVnsIncludeForEditor(sourceTab, includePath));
+          scenario = parser.parse(in, sourceName, includePath -> ProjectScripts.openInclude(previewRoot, includePath));
         }
         fullscreenPreview.setSourceScriptName(sourceName);
         fullscreenPreview.setScenario(scenario);
@@ -4847,90 +4847,6 @@ public class EditorApp extends Application {
     fullscreenPreview.setPlaybackActive(true);
     timer.start();
     fullscreenPreview.requestFocus();
-  }
-
-  private java.io.InputStream openVnsIncludeForEditor(FileEditorTab tab, String includePath) throws java.io.IOException {
-    if (tab == null) throw new java.io.IOException("Include resolver unavailable");
-    File sourceFile = tab.getFile();
-    if (sourceFile == null) throw new java.io.IOException("Include resolver unavailable");
-    File root = resolveVnsProjectRoot(sourceFile);
-    if (root == null) throw new java.io.IOException("Include resolver unavailable");
-
-    Path rootPath = root.toPath().toAbsolutePath().normalize();
-    Path scriptsRoot = resolveVnsScriptsRoot(root);
-    if (scriptsRoot == null) scriptsRoot = rootPath;
-
-    String normalized = includePath == null ? "" : includePath.trim().replace('\\', '/');
-    if (normalized.isBlank()) {
-      throw new java.io.IOException("Include path is empty");
-    }
-
-    List<Path> candidates = new ArrayList<>();
-    if (normalized.startsWith("/")) {
-      candidates.add(scriptsRoot.resolve(normalized.substring(1)));
-    } else {
-      Path sourcePath = sourceFile.toPath().toAbsolutePath().normalize();
-      Path sourceParent = sourcePath.getParent();
-      if (sourceParent != null) {
-        candidates.add(sourceParent.resolve(normalized));
-      }
-      candidates.add(scriptsRoot.resolve(normalized));
-    }
-    candidates.add(rootPath.resolve(normalized));
-
-    for (Path candidate : candidates) {
-      Path resolved = candidate.toAbsolutePath().normalize();
-      if (!resolved.startsWith(rootPath)) continue;
-      if (Files.isRegularFile(resolved)) {
-        return Files.newInputStream(resolved);
-      }
-    }
-    throw new java.io.IOException("Included script not found: " + includePath);
-  }
-
-  private File resolveVnsProjectRoot(File scriptFile) {
-    if (projectRoot != null) return projectRoot;
-    File inferred = inferProjectRootFromScript(scriptFile);
-    if (inferred != null) return inferred;
-    return scriptFile == null ? null : scriptFile.getParentFile();
-  }
-
-  private Path resolveVnsScriptsRoot(File root) {
-    if (root == null) return null;
-    Path rootPath = root.toPath().toAbsolutePath().normalize();
-    Path scriptsRoot = rootPath.resolve("scripts").normalize();
-    if (Files.isDirectory(scriptsRoot)) return scriptsRoot;
-    return rootPath;
-  }
-
-  private String resolveVnsSourceName(File sourceFile, File root) {
-    if (sourceFile == null) return "<editor>";
-    Path filePath = sourceFile.toPath().toAbsolutePath().normalize();
-    Path scriptsRoot = resolveVnsScriptsRoot(root);
-    if (scriptsRoot != null && filePath.startsWith(scriptsRoot)) {
-      return scriptsRoot.relativize(filePath).toString().replace('\\', '/');
-    }
-    if (root != null) {
-      Path rootPath = root.toPath().toAbsolutePath().normalize();
-      if (filePath.startsWith(rootPath)) {
-        return rootPath.relativize(filePath).toString().replace('\\', '/');
-      }
-    }
-    return sourceFile.getName();
-  }
-
-  private File inferProjectRootFromScript(File scriptFile) {
-    if (scriptFile == null) return null;
-    Path current = scriptFile.toPath().toAbsolutePath().normalize().getParent();
-    while (current != null) {
-      Path name = current.getFileName();
-      if (name != null && "scripts".equalsIgnoreCase(name.toString())) {
-        Path parent = current.getParent();
-        return (parent != null ? parent : current).toFile();
-      }
-      current = current.getParent();
-    }
-    return null;
   }
 
   private void installAddTabBehavior(TabPane pane, Tab addTab, Runnable onAddRequested) {
