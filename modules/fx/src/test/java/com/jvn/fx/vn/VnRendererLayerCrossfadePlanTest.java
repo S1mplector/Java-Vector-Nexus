@@ -25,14 +25,14 @@ class VnRendererLayerCrossfadePlanTest {
         "body_default", "body.png", "eye_normal", "eye_normal.png", "mouth_open", "mouth_open.png");
 
     List<VnLayerCrossfade.LayerDrawPlanEntry> plan = VnLayerCrossfade.buildLayerCrossfadePlan(
-        diff, List.of("body_default", "eye_normal", "mouth_neutral"), toLayerOrder, fromPaths, toPaths, 1.0, 0.4);
+        diff, List.of("body_default", "eye_normal", "mouth_neutral"), toLayerOrder, fromPaths, toPaths, 1.0, 0.375);
 
     assertEquals(
         List.of(
             new VnLayerCrossfade.LayerDrawPlanEntry("body_default", "body.png", 1.0),
             new VnLayerCrossfade.LayerDrawPlanEntry("eye_normal", "eye_normal.png", 1.0),
-            new VnLayerCrossfade.LayerDrawPlanEntry("mouth_neutral", "mouth_neutral.png", 0.6),
-            new VnLayerCrossfade.LayerDrawPlanEntry("mouth_open", "mouth_open.png", 0.4)),
+            new VnLayerCrossfade.LayerDrawPlanEntry("mouth_neutral", "mouth_neutral.png", 1.0),
+            new VnLayerCrossfade.LayerDrawPlanEntry("mouth_open", "mouth_open.png", 0.5)),
         plan);
   }
 
@@ -48,13 +48,13 @@ class VnRendererLayerCrossfadePlanTest {
     Map<String, String> toPaths = Map.of("body_default", "body.png", "sparkle_fx", "sparkle.png");
 
     List<VnLayerCrossfade.LayerDrawPlanEntry> plan = VnLayerCrossfade.buildLayerCrossfadePlan(
-        diff, List.of("body_default", "hat_default"), toLayerOrder, fromPaths, toPaths, 1.0, 0.25);
+        diff, List.of("body_default", "hat_default"), toLayerOrder, fromPaths, toPaths, 1.0, 0.875);
 
     assertEquals(
         List.of(
             new VnLayerCrossfade.LayerDrawPlanEntry("body_default", "body.png", 1.0),
-            new VnLayerCrossfade.LayerDrawPlanEntry("sparkle_fx", "sparkle.png", 0.25),
-            new VnLayerCrossfade.LayerDrawPlanEntry("hat_default", "hat.png", 0.75)),
+            new VnLayerCrossfade.LayerDrawPlanEntry("sparkle_fx", "sparkle.png", 1.0),
+            new VnLayerCrossfade.LayerDrawPlanEntry("hat_default", "hat.png", 0.5)),
         plan);
   }
 

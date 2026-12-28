@@ -689,7 +689,7 @@ Characters have smooth entrance/exit/movement animations:
 | Show (entrance) | 220ms | Slide in + fade in |
 | Hide (exit) | 220ms | Slide out + fade out |
 | Move (reposition) | 320ms | Slide between positions |
-| Expression change | 180ms | Crossfade to new expression |
+| Expression change | 180ms | Crossfade to new expression. The new picture is complete after three quarters of the time; parts of the old one that stick out disappear in the rest |
 
 These durations are engine defaults and provide a polished feel without explicit timing commands.
 

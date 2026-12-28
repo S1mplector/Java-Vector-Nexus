@@ -9,7 +9,42 @@ import com.jvn.core.vn.LayeredCharacterResolver;
 
 /** Plans how each layer of a character is drawn while its expression changes. */
 final class VnLayerCrossfade {
+  /** Part of the fade after which the new picture is complete. What is left of the old one disappears in the rest. */
+  private static final double NEW_PICTURE_COMPLETE = 0.75;
+
   private VnLayerCrossfade() {}
+
+  /**
+   * Opacity of a new picture that is drawn over the old one.
+   *
+   * @param baseAlpha opacity of the whole character
+   * @param progress progress of the fade from 0 to 1
+   */
+  static double fadeIn(double baseAlpha, double progress) {
+    return baseAlpha * newPictureShare(progress);
+  }
+
+  /**
+   * Opacity of the old picture below a new one with the opacity {@link #fadeIn}. Where both cover the same pixel,
+   * they are together as opaque as the character is without a fade. Two pictures that simply fade in opposite
+   * directions would let what is behind the character show through.
+   *
+   * @param baseAlpha opacity of the whole character
+   * @param progress progress of the fade from 0 to 1
+   */
+  static double fadeOut(double baseAlpha, double progress) {
+    double share = newPictureShare(progress);
+    if (baseAlpha >= 0.999) {
+      // An opaque old picture stays until the new one hides it. Only parts that stick out are still seen after that.
+      if (share < 1.0) return baseAlpha;
+      return baseAlpha * Math.min(1.0, Math.max(0.0, (1.0 - progress) / (1.0 - NEW_PICTURE_COMPLETE)));
+    }
+    return baseAlpha * (1.0 - share) / (1.0 - baseAlpha * share);
+  }
+
+  private static double newPictureShare(double progress) {
+    return Math.min(1.0, Math.max(0.0, progress / NEW_PICTURE_COMPLETE));
+  }
 
   record LayerDrawPlanEntry(String layerId, String path, double alpha) {}
 
@@ -48,10 +83,11 @@ final class VnLayerCrossfade {
     }
 
     List<LayerDrawPlanEntry> plan = new ArrayList<>();
-    double fadeOutAlpha = baseAlpha * (1.0 - progress);
+    double fadeInAlpha = fadeIn(baseAlpha, progress);
+    double fadeOutAlpha = fadeOut(baseAlpha, progress);
     for (String layerId : toLayerOrder) {
       addLayers(plan, fadingOutBelow.getOrDefault(layerId, List.of()), fromLayerPathsById, fadeOutAlpha);
-      double alpha = diff.unchangedLayerIds().contains(layerId) ? baseAlpha : baseAlpha * progress;
+      double alpha = diff.unchangedLayerIds().contains(layerId) ? baseAlpha : fadeInAlpha;
       addLayers(plan, List.of(layerId), toLayerPathsById, alpha);
     }
     addLayers(plan, fadingOut, fromLayerPathsById, fadeOutAlpha);

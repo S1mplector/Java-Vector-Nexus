@@ -159,8 +159,8 @@ final class VnCharacterRenderer {
         // Load both now, so the new sprite does not cause a pause when it starts to appear.
         sprites.loadComposite(character.getExpressionPath(from));
         sprites.loadComposite(character.getExpressionPath(to));
-        renderExpression(actor, from, actor.alpha() * (1.0 - transition.getProgress()));
-        renderExpression(actor, to, actor.alpha() * transition.getProgress());
+        renderExpression(actor, from, VnLayerCrossfade.fadeOut(actor.alpha(), transition.getProgress()));
+        renderExpression(actor, to, VnLayerCrossfade.fadeIn(actor.alpha(), transition.getProgress()));
         return;
       }
     }
