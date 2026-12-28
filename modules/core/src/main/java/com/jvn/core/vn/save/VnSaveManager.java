@@ -20,9 +20,11 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.jvn.core.text.TextValues;
 import com.jvn.core.vn.CharacterPosition;
 import com.jvn.core.vn.VnMusic;
 import com.jvn.core.vn.VnNode;
+import com.jvn.core.vn.VnParticleCommand;
 import com.jvn.core.vn.VnScenario;
 import com.jvn.core.vn.VnSettings;
 import com.jvn.core.vn.VnState;
@@ -38,6 +40,7 @@ public class VnSaveManager {
   private static final String LEGACY_EXTENSION = ".sav";
   private static final String AUTOSAVE_PREFIX = "_autosave_";
   private static final int AUTOSAVE_SLOT_COUNT = 3;
+  private static final String PARTICLES_REMAINING = "remaining";
 
   private final Path saveDirectory;
 
@@ -131,6 +134,13 @@ public class VnSaveManager {
     java.util.Map<String, String[]> poses = new java.util.HashMap<>();
     state.getFinalTimelinePoses().forEach((id, pose) -> poses.put(id, pose.toStrings()));
     saveData.setTimelinePoses(poses);
+
+    VnParticleCommand particles = state.getActiveParticleCommand();
+    if (particles != null) {
+      java.util.Map<String, String> values = particles.toValues();
+      values.put(PARTICLES_REMAINING, Long.toString(state.getActiveParticleRemainingMs()));
+      saveData.setParticles(values);
+    }
 
     saveData.setSkipMode(state.isSkipMode());
     saveData.setAutoPlayMode(state.isAutoPlayMode());
@@ -428,6 +438,9 @@ public class VnSaveManager {
     java.util.Map<String, VnTimelinePose> poses = new java.util.HashMap<>();
     saveData.getTimelinePoses().forEach((id, values) -> poses.put(id, VnTimelinePose.fromStrings(values)));
     state.applyTimelinePoses(poses);
+    java.util.Map<String, String> particles = saveData.getParticles();
+    state.restoreParticleEffect(VnParticleCommand.fromValues(particles),
+        (long) TextValues.parseFiniteDouble(particles.get(PARTICLES_REMAINING), 0));
     state.setGlobalPositionState(saveData.getGlobalPositionCharacters(), definedPositions);
 
     state.setSkipMode(saveData.isSkipMode());

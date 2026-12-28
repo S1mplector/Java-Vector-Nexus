@@ -31,6 +31,7 @@ Every time a **dialogue node** is processed, the engine captures a snapshot of t
 | `visibleCharacters` | Character positions, expressions, layer orders, and display slot ids. Characters that are fading out are left out. |
 | `detachedCharacters` | Characters that a timeline had moved away before another one took their position |
 | `timelinePoses` | What timelines did to whole characters: position, scale, rotation, transparency, visibility |
+| `particles` | Active particle effect and its remaining time |
 | `readNodes` | Which nodes have been visited |
 | `callStack` | Subroutine return addresses |
 | `globalPositionCharacters` | Characters with global positioning |

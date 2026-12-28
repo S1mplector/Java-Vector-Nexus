@@ -36,6 +36,7 @@ public final class VnSaveSerializer {
     private static final String KEY_SAVE_NAME = "saveName";
     private static final String KEY_DETACHED_CHARACTERS = "detachedCharacters";
     private static final String KEY_TIMELINE_POSES = "timelinePoses";
+    private static final String KEY_PARTICLES = "particles";
     private static final String KEY_CALL_STACK = "callStack";
     private static final String KEY_GLOBAL_POSITION_CHARACTERS = "globalPositionCharacters";
     private static final String KEY_CHARACTER_DEFINED_POSITIONS = "characterDefinedPositions";
@@ -87,6 +88,10 @@ public final class VnSaveSerializer {
         sb.append(",\n");
         sb.append("  \"").append(KEY_TIMELINE_POSES).append("\": ");
         appendCharactersObject(sb, data.getTimelinePoses());
+        sb.append(",\n");
+
+        sb.append("  \"").append(KEY_PARTICLES).append("\": ");
+        appendStringObject(sb, data.getParticles());
         sb.append(",\n");
 
         // CALL/RETURN stack and character global-position metadata
@@ -181,6 +186,11 @@ public final class VnSaveSerializer {
         }
         if (map.containsKey(KEY_TIMELINE_POSES)) {
             data.setTimelinePoses(readCharactersObject(map.get(KEY_TIMELINE_POSES)));
+        }
+        if (map.get(KEY_PARTICLES) instanceof Map<?, ?> saved) {
+            Map<String, String> particles = new HashMap<>();
+            saved.forEach((key, value) -> particles.put(String.valueOf(key), toNullableString(value)));
+            data.setParticles(particles);
         }
         if (map.containsKey(KEY_CALL_STACK)) {
             @SuppressWarnings("unchecked")
