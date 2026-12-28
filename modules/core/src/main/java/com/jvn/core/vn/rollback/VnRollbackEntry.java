@@ -23,6 +23,7 @@ public final class VnRollbackEntry {
     private final String backgroundId;
     private final Map<String, Object> variables;
     private final Map<CharacterPosition, CharacterSnapshot> visibleCharacters;
+    private final List<DetachedSnapshot> detachedCharacters;
     private final Map<String, VnTimelinePose> timelinePoses;
     private final List<TimelineRunner> runningTimelines;
     private final ReadNodeChain readNodes;
@@ -43,6 +44,7 @@ public final class VnRollbackEntry {
         this.backgroundId = builder.backgroundId;
         this.variables = builder.variables != null ? Collections.unmodifiableMap(new HashMap<>(builder.variables)) : Map.of();
         this.visibleCharacters = builder.visibleCharacters != null ? Collections.unmodifiableMap(new HashMap<>(builder.visibleCharacters)) : Map.of();
+        this.detachedCharacters = List.copyOf(builder.detachedCharacters);
         this.timelinePoses = Map.copyOf(builder.timelinePoses);
         this.runningTimelines = List.copyOf(builder.runningTimelines);
         this.readNodes = builder.readNodes;
@@ -63,6 +65,8 @@ public final class VnRollbackEntry {
     public String getBackgroundId() { return backgroundId; }
     public Map<String, Object> getVariables() { return variables; }
     public Map<CharacterPosition, CharacterSnapshot> getVisibleCharacters() { return visibleCharacters; }
+    /** Characters that a timeline had moved away before another one took their position. */
+    public List<DetachedSnapshot> getDetachedCharacters() { return detachedCharacters; }
     public Map<String, VnTimelinePose> getTimelinePoses() { return timelinePoses; }
     /** Builds a new set on each call. */
     public Set<Integer> getReadNodes() { return Collections.unmodifiableSet(readNodes.toSet()); }
@@ -108,16 +112,12 @@ public final class VnRollbackEntry {
         // Capture visible characters
         Map<CharacterPosition, CharacterSnapshot> chars = new HashMap<>();
         for (var entry : state.getStayingCharacters().entrySet()) {
-            VnState.CharacterSlot slot = entry.getValue();
-            if (slot != null) {
-                chars.put(entry.getKey(), new CharacterSnapshot(
-                    slot.getCharacterId(),
-                    slot.getExpression(),
-                    slot.getLayerOrder(),
-                    slot.getDisplaySlot()));
-            }
+            if (entry.getValue() != null) chars.put(entry.getKey(), CharacterSnapshot.of(entry.getValue()));
         }
         builder.visibleCharacters(chars);
+        builder.detachedCharacters(state.getStayingDetachedCharacters().values().stream()
+            .map(detached -> new DetachedSnapshot(detached.getBasePosition(), CharacterSnapshot.of(detached.getSlot())))
+            .toList());
 
         return builder.build();
     }
@@ -141,6 +141,11 @@ public final class VnRollbackEntry {
                 snap.expression(),
                 snap.layerOrder(),
                 snap.displaySlot());
+        }
+        for (DetachedSnapshot detached : detachedCharacters) {
+            CharacterSnapshot snap = detached.character();
+            state.restoreDetachedCharacter(detached.position(),
+                snap.characterId(), snap.expression(), snap.layerOrder(), snap.displaySlot());
         }
         state.applyTimelinePoses(timelinePoses);
         state.keepOnlyTimelines(runningTimelines);
@@ -167,6 +172,7 @@ public final class VnRollbackEntry {
         private String backgroundId;
         private Map<String, Object> variables;
         private Map<CharacterPosition, CharacterSnapshot> visibleCharacters;
+        private List<DetachedSnapshot> detachedCharacters = List.of();
         private Map<String, VnTimelinePose> timelinePoses = Map.of();
         private List<TimelineRunner> runningTimelines = List.of();
         private ReadNodeChain readNodes = ReadNodeChain.EMPTY;
@@ -185,6 +191,8 @@ public final class VnRollbackEntry {
         public Builder backgroundId(String backgroundId) { this.backgroundId = backgroundId; return this; }
         public Builder variables(Map<String, Object> variables) { this.variables = variables; return this; }
         public Builder visibleCharacters(Map<CharacterPosition, CharacterSnapshot> visibleCharacters) { this.visibleCharacters = visibleCharacters; return this; }
+        /** Sets the characters that a timeline had moved away before another one took their position. */
+        public Builder detachedCharacters(List<DetachedSnapshot> detachedCharacters) { this.detachedCharacters = detachedCharacters; return this; }
         /**
          * Sets the timeline state.
          *
@@ -223,5 +231,17 @@ public final class VnRollbackEntry {
     /**
      * Snapshot of a character's state at a position.
      */
-    public record CharacterSnapshot(String characterId, String expression, int layerOrder, String displaySlot) {}
+    public record CharacterSnapshot(String characterId, String expression, int layerOrder, String displaySlot) {
+        private static CharacterSnapshot of(VnState.CharacterSlot slot) {
+            return new CharacterSnapshot(
+                slot.getCharacterId(), slot.getExpression(), slot.getLayerOrder(), slot.getDisplaySlot());
+        }
+    }
+
+    /**
+     * Snapshot of a character that a timeline had moved away before another one took its position.
+     *
+     * @param position position it had before it was moved away
+     */
+    public record DetachedSnapshot(CharacterPosition position, CharacterSnapshot character) {}
 }

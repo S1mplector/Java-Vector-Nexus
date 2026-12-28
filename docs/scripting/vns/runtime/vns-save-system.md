@@ -46,7 +46,7 @@ The directory is created automatically if it does not exist.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `schemaVersion` | int | Schema version (current: 8) |
+| `schemaVersion` | int | Schema version (current: 9) |
 | `scenarioId` | String | Script identifier (`@scenario` ID) |
 | `currentNodeIndex` | int | Position in the node list |
 | `currentBackgroundId` | String | Active background |
@@ -56,6 +56,7 @@ The directory is created automatically if it does not exist.
 | `variables` | Map<String, Object> | Script variables |
 | `readNodes` | Set<Integer> | Which nodes have been visited |
 | `visibleCharacters` | Map<String, String[]> | Render position → [charId, expression, layerOrder, displaySlot, basePosition, x, y, custom] |
+| `detachedCharacters` | Map<String, String[]> | Characters that a timeline had moved away before another one took their position, with the same values as `visibleCharacters` |
 | `timelinePoses` | Map<String, String[]> | Character id → what timelines did to the whole character: [x, y, scaleX, scaleY, rotation, pivotX, pivotY, alpha, visible], empty when not set |
 | `callStack` | List<Integer> | Subroutine return addresses |
 | `globalPositionCharacters` | Set<String> | Characters with global positioning enabled |
@@ -65,7 +66,7 @@ The directory is created automatically if it does not exist.
 | `autoPlayTimer` | long | Current auto-play countdown |
 | `uiHidden` | boolean | UI visibility toggle state |
 | `settings` | SettingsData | All VnSettings values |
-| `rpgState` | Object | Optional RPG state passthrough |
+| `rpgState` | Object | Optional RPG state passthrough. If it can't be serialized, saving fails and the slot keeps its old contents |
 | `saveTimestamp` | long | Epoch millis when saved |
 | `saveName` | String | Slot name |
 
@@ -188,7 +189,7 @@ When a save is loaded, `applyToState()` restores:
 3. **Variables** — full variable map
 4. **Read nodes** — which dialogue has been seen
 5. **Call stack** — subroutine return addresses
-6. **Characters** — visible characters with positions, expressions, and layer order
+6. **Characters** — visible characters with positions, expressions, and layer order, including those that a timeline had moved away before another character took their position. After a save during a move, a character has the expression it was changing to
 7. **Global positioning** — character position memory
 8. **UI state** — skip mode, auto-play, UI hidden
 9. **Settings** — all VnSettings values

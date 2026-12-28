@@ -52,12 +52,12 @@ You can override it with `new VnSaveManager("/custom/path")`.
 ## Current Schema
 
 Current schema version:
-- `CURRENT_SCHEMA_VERSION = 8`
+- `CURRENT_SCHEMA_VERSION = 9`
 
 `VnSaveData` persists:
 - identity: `schemaVersion`, `scenarioId`, `saveName`, `saveTimestamp`
 - progression: `currentNodeIndex`, `readNodes`
-- scene state: `currentBackgroundId`, `visibleCharacters`, `timelinePoses`
+- scene state: `currentBackgroundId`, `visibleCharacters`, `detachedCharacters`, `timelinePoses`
 - music: `musicTrack`, `musicLoop`, `musicVolume`
 - state variables: `variables`
 - call/return flow: `callStack`
@@ -75,7 +75,7 @@ Current schema version:
   - input profile fields (`inputProfilePath`, `inputProfileSerialized`)
   - display fields (`displayWidth`, `displayHeight`, `autoFitResolution`)
   - accessibility fields (`accessibilityTheme`, `textToSpeechEnabled`, `uiFontScale`)
-- optional RPG payload: `rpgState` (serialized to base64 when serializable)
+- optional RPG payload: `rpgState` (serialized to base64; saving fails if that is not possible)
 
 ## Example Save Payload (Abbreviated)
 

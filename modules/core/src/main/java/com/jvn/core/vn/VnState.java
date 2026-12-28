@@ -221,14 +221,32 @@ public class VnState {
     return dynamicGroups;
   }
 
-  /** The visible characters without those that are fading out, which are gone as far as the story is concerned. */
+  /**
+   * The visible characters as the story sees them, for a save or rollback. Those that are fading out are left out,
+   * and those that will change their expression after a move already have the new one.
+   */
   public Map<CharacterPosition, CharacterSlot> getStayingCharacters() {
     Map<CharacterPosition, CharacterSlot> staying = new HashMap<>(visibleCharacters);
     staying.keySet().removeIf(position -> {
       CharacterVisual visual = characterVisuals.get(position);
       return visual != null && visual.isRemoveOnComplete();
     });
+    staying.replaceAll(this::withPendingExpression);
     return staying;
+  }
+
+  /** The characters from {@link #getDetachedCharacters()} without those that are fading out, by the same keys. */
+  public Map<String, DetachedCharacterSlot> getStayingDetachedCharacters() {
+    Map<String, DetachedCharacterSlot> staying = new HashMap<>(detachedCharacters);
+    staying.values().removeIf(detached -> detached.getVisual().isRemoveOnComplete());
+    return staying;
+  }
+
+  /** Returns the slot with the expression it will have once its move has ended. */
+  private CharacterSlot withPendingExpression(CharacterPosition position, CharacterSlot slot) {
+    PendingExpressionSwitch pending = pendingExpressionSwitches.get(position);
+    if (pending == null || !pending.matches(slot)) return slot;
+    return new CharacterSlot(slot.getCharacterId(), pending.expression, slot.getLayerOrder(), slot.getDisplaySlot());
   }
 
   /** Whether the player can pick a choice now. */
@@ -320,6 +338,31 @@ public class VnState {
     if (normalizedSlot.isEmpty() && isCharacterGlobalPositionEnabled(characterId)) {
       characterDefinedPositions.put(characterId, baseTarget);
     }
+  }
+
+  /**
+   * Shows a character that a timeline had moved away before another one took its position. Used when loading or
+   * rolling back, after the other characters are shown and before their timeline poses are applied.
+   *
+   * @param position position the character had before it was moved away
+   * @param expression expression, or blank for {@code neutral}
+   * @param layerOrder drawing order, higher in front; {@code null} for the default one
+   * @param displaySlot named slot of a display preset, or {@code null}
+   */
+  public void restoreDetachedCharacter(CharacterPosition position,
+                                       String characterId,
+                                       String expression,
+                                       Integer layerOrder,
+                                       String displaySlot) {
+    String slotId = normalizeDisplaySlotId(displaySlot);
+    CharacterPosition base = position.getBasePosition();
+    CharacterVisual visual = new CharacterVisual();
+    visual.setImmediate(1.0, 0.0, 0.0);
+    detachedCharacters.put(stateKey(characterId, slotId), new DetachedCharacterSlot(
+        displayPositionFor(base, slotId),
+        new CharacterSlot(characterId, normalizeExpression(expression, "neutral"),
+            resolveLayerOrder(base, layerOrder, null), slotId),
+        visual));
   }
 
   /** Removes the character at a position at once. */
@@ -427,7 +470,9 @@ public class VnState {
     CharacterPosition target = displayPositionFor(baseTarget, normalizedSlot);
     CharacterPosition existingPos = findTargetPosition(characterId, normalizedSlot);
     CharacterSlot existingSlot = existingPos == null ? null : visibleCharacters.get(existingPos);
-    String fallbackExpression = existingSlot != null ? existingSlot.getExpression() : "neutral";
+    String fallbackExpression = existingSlot != null
+        ? withPendingExpression(existingPos, existingSlot).getExpression()
+        : "neutral";
     String resolvedExpression = normalizeExpression(expression, fallbackExpression);
     long resolvedExpressionDurationMs = expressionDurationMs >= 0L
         ? expressionDurationMs
@@ -526,7 +571,7 @@ public class VnState {
     if (existingSlot == null) return false;
     showCharacterAnimated(position,
         existingSlot.getCharacterId(),
-        expression == null ? existingSlot.getExpression() : expression,
+        expression,
         null,
         easingType,
         customDurationMs,
@@ -1250,7 +1295,8 @@ public class VnState {
     if (!hasTimelineDisplacementAwayFromSlot(occupantId)) return;
 
     CharacterVisual visual = characterVisuals.get(target);
-    detachedCharacters.put(occupantId, new DetachedCharacterSlot(target, occupant, snapshotVisual(visual)));
+    detachedCharacters.put(occupantId, new DetachedCharacterSlot(
+        target, withPendingExpression(target, occupant), snapshotVisual(visual)));
     visibleCharacters.remove(target);
     characterVisuals.remove(target);
     pendingExpressionSwitches.remove(target);

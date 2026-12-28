@@ -29,6 +29,7 @@ Every time a **dialogue node** is processed, the engine captures a snapshot of t
 | `backgroundId` | Current background |
 | `variables` | Full variable map (deep copy) |
 | `visibleCharacters` | Character positions, expressions, layer orders, and display slot ids. Characters that are fading out are left out. |
+| `detachedCharacters` | Characters that a timeline had moved away before another one took their position |
 | `timelinePoses` | What timelines did to whole characters: position, scale, rotation, transparency, visibility |
 | `readNodes` | Which nodes have been visited |
 | `callStack` | Subroutine return addresses |
