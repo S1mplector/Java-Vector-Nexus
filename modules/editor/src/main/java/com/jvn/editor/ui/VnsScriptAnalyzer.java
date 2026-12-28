@@ -2,7 +2,6 @@ package com.jvn.editor.ui;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
-import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -21,6 +20,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import com.jvn.core.project.ProjectScripts;
 import com.jvn.core.vn.VnArgTokenizer;
 import com.jvn.core.vn.VnScenario;
 import com.jvn.core.vn.script.MultipleParseErrorsException;
@@ -66,7 +66,7 @@ public final class VnsScriptAnalyzer {
     File effectiveRoot = resolveProjectRoot(projectRoot, sourceFile);
     String analyzedSourceName = effectiveRoot == null || !effectiveRoot.exists()
         ? "<string>"
-        : resolveSourceName(effectiveRoot, sourceFile);
+        : sourceName(effectiveRoot, sourceFile);
 
     // Strict parser diagnostics first.
     VnScenario parsedScenario = null;
@@ -374,11 +374,11 @@ public final class VnsScriptAnalyzer {
       return parser.parseFromString(source);
     }
 
-    String sourceName = resolveSourceName(effectiveRoot, sourceFile);
+    String sourceName = sourceName(effectiveRoot, sourceFile);
     byte[] bytes = source == null ? new byte[0] : source.getBytes(StandardCharsets.UTF_8);
     try (InputStream in = new ByteArrayInputStream(bytes)) {
       return parser.parse(in, sourceName, includePath -> {
-        InputStream included = openIncludeForDiagnostics(effectiveRoot, sourceName, includePath);
+        InputStream included = ProjectScripts.openInclude(effectiveRoot, includePath);
         if (onIncludedSource == null) return included;
         try (included) {
           byte[] contents = included.readAllBytes();
@@ -389,8 +389,13 @@ public final class VnsScriptAnalyzer {
     }
   }
 
+  /** Returns the name of the script, or a stand-in in the story folder for text that is not in a file. */
+  private static String sourceName(File projectRoot, File sourceFile) {
+    return sourceFile == null ? "story/_analysis.vns" : ProjectScripts.nameOf(projectRoot, sourceFile);
+  }
+
   private static File resolveProjectRoot(File projectRoot, File sourceFile) {
-    File inferred = inferProjectRootFromScript(sourceFile);
+    File inferred = ProjectScripts.inferRoot(sourceFile);
     if (projectRoot == null) {
       if (inferred != null) return inferred;
       return sourceFile == null ? null : sourceFile.getParentFile();
@@ -413,76 +418,6 @@ public final class VnsScriptAnalyzer {
             // reason: non-critical operation; exception swallowed to prevent crash propagation
     }
     return projectRoot;
-  }
-
-  private static File inferProjectRootFromScript(File sourceFile) {
-    if (sourceFile == null) return null;
-    Path current = sourceFile.toPath().toAbsolutePath().normalize().getParent();
-    while (current != null) {
-      Path name = current.getFileName();
-      if (name != null && "scripts".equalsIgnoreCase(name.toString())) {
-        Path parent = current.getParent();
-        return (parent != null ? parent : current).toFile();
-      }
-      current = current.getParent();
-    }
-    return null;
-  }
-
-  private static String resolveSourceName(File projectRoot, File sourceFile) {
-    if (sourceFile == null) return "story/_analysis.vns";
-    try {
-      Path root = projectRoot.toPath().toAbsolutePath().normalize();
-      Path scriptsRoot = root.resolve("scripts").normalize();
-      Path file = sourceFile.toPath().toAbsolutePath().normalize();
-      if (file.startsWith(scriptsRoot)) {
-        return scriptsRoot.relativize(file).toString().replace('\\', '/');
-      }
-      if (file.startsWith(root)) {
-        return root.relativize(file).toString().replace('\\', '/');
-      }
-    } catch (Exception ignored) {
-            // reason: non-critical operation; exception swallowed to prevent crash propagation
-    }
-    return sourceFile.getName();
-  }
-
-  private static InputStream openIncludeForDiagnostics(File projectRoot, String sourceName, String includePath) throws IOException {
-    String normalized = includePath == null ? "" : includePath.trim().replace('\\', '/');
-    if (normalized.isBlank()) {
-      throw new IOException("Include path is empty");
-    }
-
-    Path root = projectRoot.toPath().toAbsolutePath().normalize();
-    Path scriptsRoot = root.resolve("scripts").normalize();
-    if (!Files.isDirectory(scriptsRoot)) {
-      scriptsRoot = root;
-    }
-
-    List<Path> candidates = new ArrayList<>();
-    if (normalized.startsWith("/")) {
-      candidates.add(scriptsRoot.resolve(normalized.substring(1)));
-    } else {
-      if (sourceName != null && sourceName.contains("/")) {
-        Path sourceBase = scriptsRoot.resolve(sourceName).normalize().getParent();
-        if (sourceBase != null) {
-          candidates.add(sourceBase.resolve(normalized));
-        }
-      }
-      candidates.add(scriptsRoot.resolve(normalized));
-    }
-    candidates.add(root.resolve(normalized));
-
-    for (Path candidate : candidates) {
-      if (candidate == null) continue;
-      Path resolved = candidate.toAbsolutePath().normalize();
-      if (!resolved.startsWith(root)) continue;
-      if (Files.isRegularFile(resolved)) {
-        return Files.newInputStream(resolved);
-      }
-    }
-
-    throw new IOException("Included script not found: " + includePath);
   }
 
   private static String pickStartLabel(Map<String, LabelNode> labelsByName, List<LabelNode> labels) {

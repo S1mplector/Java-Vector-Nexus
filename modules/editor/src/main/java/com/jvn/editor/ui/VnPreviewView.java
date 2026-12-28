@@ -5,7 +5,6 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -33,6 +32,7 @@ import com.jvn.core.phone.VnPhoneCommands;
 import com.jvn.core.phone.VnPhoneData;
 import com.jvn.core.phone.VnPhonePropertiesCodec;
 import com.jvn.core.phone.VnPhoneStateStore;
+import com.jvn.core.project.ProjectScripts;
 import com.jvn.core.project.StoryMapPaths;
 import com.jvn.core.scene.Scene;
 import com.jvn.core.vn.DefaultVnInterop;
@@ -535,21 +535,9 @@ public class VnPreviewView extends StackPane {
     com.jvn.core.vn.script.VnScriptParser parser = new com.jvn.core.vn.script.VnScriptParser();
     byte[] bytes = sourceText.getBytes(java.nio.charset.StandardCharsets.UTF_8);
     try (InputStream in = new java.io.ByteArrayInputStream(bytes)) {
-      return parser.parse(in, sourceName == null || sourceName.isBlank() ? "<editor>" : sourceName, this::openEditorInclude);
+      return parser.parse(in, sourceName == null || sourceName.isBlank() ? "<editor>" : sourceName,
+          path -> ProjectScripts.openInclude(projectRoot, path));
     }
-  }
-
-  private InputStream openEditorInclude(String includePath) throws IOException {
-    if (includePath == null || includePath.isBlank()) throw new IOException("Empty include path");
-    if (projectRoot != null) {
-      Path direct = projectRoot.toPath().resolve(includePath).normalize();
-      if (Files.isRegularFile(direct)) return Files.newInputStream(direct);
-      Path scripts = projectRoot.toPath().resolve("scripts").resolve(includePath).normalize();
-      if (Files.isRegularFile(scripts)) return Files.newInputStream(scripts);
-    }
-    File directFile = new File(includePath);
-    if (directFile.isFile()) return new FileInputStream(directFile);
-    throw new IOException("Include not found: " + includePath);
   }
 
   private int findNodeIndexForSourceLine(VnScenario scenario, int sourceLine) {

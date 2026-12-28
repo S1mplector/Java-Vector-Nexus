@@ -168,7 +168,7 @@ Shared character definitions, variables, and backgrounds can go in `scripts/comm
 Include them in story scripts:
 
 ```vns
-@include common/characters
+@include common/characters.vns
 ```
 
 ---

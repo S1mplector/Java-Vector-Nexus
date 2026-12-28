@@ -491,7 +491,7 @@ public final class ProjectDependencyValidator {
     try {
       String script = Files.readString(file, StandardCharsets.UTF_8);
       parser.parse(new ByteArrayInputStream(script.getBytes(StandardCharsets.UTF_8)), rel,
-          includePath -> openInclude(ctx, file, includePath));
+          includePath -> ProjectScripts.openInclude(ctx.root.toFile(), includePath));
     } catch (IOException | RuntimeException ex) {
       ctx.add(Severity.ERROR, "script", rel,
           "VNS parse failed: " + shortMessage(ex), rel);
@@ -975,13 +975,6 @@ public final class ProjectDependencyValidator {
   private static void addCandidate(Set<String> candidates, String candidate) {
     String normalized = normalizePath(candidate);
     if (normalized != null && !normalized.isBlank()) candidates.add(normalized);
-  }
-
-  private static java.io.InputStream openInclude(ValidationContext ctx, Path sourceFile, String includePath)
-      throws IOException {
-    Optional<ResolvedReference> resolved = resolveReference(ctx, includePath, RefKind.SCRIPT, sourceFile);
-    if (resolved.isPresent()) return Files.newInputStream(ctx.root.resolve(resolved.get().resolved()));
-    throw new IOException("Missing include: " + includePath);
   }
 
   private static Optional<Properties> loadProperties(Path file) {

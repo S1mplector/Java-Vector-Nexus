@@ -14,6 +14,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Consumer;
 
+import com.jvn.core.project.ProjectScripts;
 import com.jvn.editor.hotreload.HotReloadClient;
 import com.jvn.core.animation.SceneAccessor;
 import com.jvn.core.animation.TimelineData;
@@ -390,14 +391,13 @@ public class FileEditorTab extends BorderPane {
     VnScriptParser parser = new VnScriptParser();
     byte[] bytes = code == null ? new byte[0] : code.getBytes(StandardCharsets.UTF_8);
     try (InputStream in = new ByteArrayInputStream(bytes)) {
-      return parser.parse(in, resolveVnsSourceName(), this::openVnsInclude);
+      File root = ProjectScripts.rootFor(projectRoot, file);
+      return parser.parse(in, resolveVnsSourceName(), path -> ProjectScripts.openInclude(root, path));
     }
   }
 
   private String resolveVnsSourceName() {
-    String scriptKey = resolveVnsScriptKey();
-    if (scriptKey != null && !scriptKey.isBlank()) return scriptKey;
-    return file != null ? file.getName() : "<editor>";
+    return file == null ? "<editor>" : ProjectScripts.nameOf(ProjectScripts.rootFor(projectRoot, file), file);
   }
 
   private String resolveVnsScriptKey() {
@@ -425,32 +425,6 @@ public class FileEditorTab extends BorderPane {
     foldStateStore.save();
   }
 
-  private InputStream openVnsInclude(String includePath) throws IOException {
-    String normalized = includePath == null ? "" : includePath.trim().replace('\\', '/');
-    if (normalized.isBlank()) {
-      throw new IOException("Include path is empty");
-    }
-
-    Path scriptsRoot = resolveScriptsRootForVnsFile();
-    if (scriptsRoot == null) {
-      throw new IOException("Include resolver unavailable for " + includePath);
-    }
-
-    Path sourcePath = file == null ? null : file.toPath().toAbsolutePath().normalize();
-    Path sourceParent = sourcePath == null ? scriptsRoot : sourcePath.getParent();
-    if (sourceParent == null) sourceParent = scriptsRoot;
-    Path workspaceRoot = resolveWorkspaceRootForVnsFile();
-    if (workspaceRoot == null) workspaceRoot = scriptsRoot;
-
-    Path resolved = normalized.startsWith("/")
-        ? scriptsRoot.resolve(normalized.substring(1)).normalize()
-        : sourceParent.resolve(normalized).normalize();
-    if (!resolved.startsWith(workspaceRoot)) {
-      throw new IOException("Include path escapes project root: " + includePath);
-    }
-    return Files.newInputStream(resolved);
-  }
-
   private Path resolveScriptsRootForVnsFile() {
     if (projectRoot != null) {
       Path root = projectRoot.toPath().toAbsolutePath().normalize();
@@ -468,15 +442,6 @@ public class FileEditorTab extends BorderPane {
       current = current.getParent();
     }
     return file.getParentFile() == null ? null : file.getParentFile().toPath().toAbsolutePath().normalize();
-  }
-
-  private Path resolveWorkspaceRootForVnsFile() {
-    if (projectRoot != null) return projectRoot.toPath().toAbsolutePath().normalize();
-    Path scriptsRoot = resolveScriptsRootForVnsFile();
-    if (scriptsRoot != null && scriptsRoot.getParent() != null) {
-      return scriptsRoot.getParent().toAbsolutePath().normalize();
-    }
-    return scriptsRoot;
   }
 
   private void setupLayout() {
