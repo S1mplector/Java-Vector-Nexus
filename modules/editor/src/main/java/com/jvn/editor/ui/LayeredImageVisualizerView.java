@@ -1580,12 +1580,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
       if (mark == null || !mark.isSelected()) continue;
       ComboBox<LayerOption> combo = selectors.get(group);
       if (combo == null || combo.getItems().size() <= 1) continue;
-      int idx = combo.getSelectionModel().getSelectedIndex();
-      if (idx < 1) idx = 1;
-      int next = idx + (direction < 0 ? -1 : 1);
-      if (next < 1) next = combo.getItems().size() - 1;
-      if (next >= combo.getItems().size()) next = 1;
-      combo.getSelectionModel().select(next);
+      cycleGroupSelection(combo, direction);
       swapped++;
     }
     applyingState = false;
