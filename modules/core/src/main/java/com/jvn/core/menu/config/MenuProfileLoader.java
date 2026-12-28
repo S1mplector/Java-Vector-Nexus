@@ -19,12 +19,15 @@ import com.jvn.core.assets.AssetCatalog;
 import com.jvn.core.assets.AssetType;
 import com.jvn.core.math.Scalars;
 import com.jvn.core.text.TextValues;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Loads a game's menus from the {@code config/menu} assets. Files there replace or extend the engine's
  * default menus, and definitions can build on each other with {@code extends}.
  */
 public final class MenuProfileLoader {
+  private static final Logger LOG = LoggerFactory.getLogger(MenuProfileLoader.class);
   private static final String[] REGISTRY_PATHS = new String[] {
       "config/menu/registry/menu.registry",
       "config/menu/menu.registry",
@@ -99,6 +102,16 @@ public final class MenuProfileLoader {
       "itemsMode",
       "backgroundAsset"
   );
+
+  /** Returns the given menus, or loads the game's own and logs the problems found if there are none. */
+  public static MenuProfile loadIfNull(MenuProfile given) {
+    if (given != null) return given;
+    LoadResult loaded = loadWithDiagnostics();
+    for (String warning : loaded.diagnostics()) {
+      LOG.warn("Menu profile: {}", warning);
+    }
+    return loaded.profile();
+  }
 
   /**
    * The loaded menus with the problems found in their files.

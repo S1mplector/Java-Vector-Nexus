@@ -126,6 +126,9 @@ delegates to the classes below.
 | Progress panel and step list | `HubActivityWidgets` |
 | Dialogs, actions and everything else | `JvnHub` |
 
+**Game menus** (`modules/core/src/main/java/com/jvn/core/menu`): what all menus share, such as quitting, starting a
+story and opening another menu, is in `MenuNavigation`. Each `*MenuScene` and `SettingsScene` keeps only its own rules.
+
 **VNS parsing**: `VnScriptParser` in `core`. **VNS commands at runtime**: `DefaultVnInterop` in `core`,
 `RuntimeVnInterop` in `runtime`.
 
