@@ -11,7 +11,7 @@ import java.util.Set;
  */
 public class VnSaveData implements Serializable {
   private static final long serialVersionUID = 1L;
-  public static final int CURRENT_SCHEMA_VERSION = 9;
+  public static final int CURRENT_SCHEMA_VERSION = 10;
   
   private int schemaVersion = CURRENT_SCHEMA_VERSION;
   private String scenarioId;
@@ -22,6 +22,7 @@ public class VnSaveData implements Serializable {
   private Map<String, String[]> visibleCharacters; // render position -> [characterId, expression, layer, slot, basePosition, x, y, custom]
   private Map<String, String[]> detachedCharacters; // character or "slot:" id -> the same values
   private Map<String, String[]> timelinePoses; // characterId -> VnTimelinePose as text
+  private Map<String, String> particles; // VnParticleCommand as text, with "remaining" in milliseconds; empty for none
   private java.util.List<Integer> callStack;
   private Set<String> globalPositionCharacters;
   private Map<String, String> characterDefinedPositions; // characterId -> CharacterPosition enum name
@@ -45,6 +46,7 @@ public class VnSaveData implements Serializable {
     this.visibleCharacters = new HashMap<>();
     this.detachedCharacters = new HashMap<>();
     this.timelinePoses = new HashMap<>();
+    this.particles = new HashMap<>();
     this.callStack = new java.util.ArrayList<>();
     this.globalPositionCharacters = new HashSet<>();
     this.characterDefinedPositions = new HashMap<>();
@@ -80,6 +82,11 @@ public class VnSaveData implements Serializable {
 
   public Map<String, String[]> getTimelinePoses() { return timelinePoses; }
   public void setTimelinePoses(Map<String, String[]> timelinePoses) { this.timelinePoses = timelinePoses != null ? timelinePoses : new HashMap<>(); }
+
+  /** The particle effect as text. Empty if there was none. */
+  public Map<String, String> getParticles() { return particles; }
+  /** Sets the particle effect. {@code null} means none. */
+  public void setParticles(Map<String, String> particles) { this.particles = particles != null ? particles : new HashMap<>(); }
 
   public java.util.List<Integer> getCallStack() { return callStack; }
   public void setCallStack(java.util.List<Integer> callStack) { this.callStack = callStack != null ? callStack : new java.util.ArrayList<>(); }

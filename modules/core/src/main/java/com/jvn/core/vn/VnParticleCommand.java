@@ -1,6 +1,9 @@
 package com.jvn.core.vn;
 
 import com.jvn.core.math.Scalars;
+import com.jvn.core.text.TextValues;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * VNS command to start or stop particle effects.
@@ -109,6 +112,46 @@ public class VnParticleCommand {
   /** Begin building a fully-customised start command. */
   public static Builder builder(Preset preset) {
     return new Builder(preset);
+  }
+
+  /** The command as text for a save. Values that are not set are left out. */
+  public Map<String, String> toValues() {
+    Map<String, String> values = new HashMap<>();
+    values.put("preset", preset.name());
+    values.put("intensity", Float.toString(intensity));
+    values.put("layer", Integer.toString(layer));
+    values.put("opacity", Double.toString(opacityScale));
+    values.put("speed", Double.toString(speedScale));
+    values.put("wind", Double.toString(windX));
+    values.put("duration", Long.toString(durationMs));
+    values.put("size", Double.toString(sizeScale));
+    values.put("prewarm", Long.toString(prewarmMs));
+    if (texturePath != null) values.put("texture", texturePath);
+    if (tintArgb != null) values.put("tint", Integer.toString(tintArgb));
+    return values;
+  }
+
+  /**
+   * Reads {@link #toValues()}. Missing or damaged values get their defaults.
+   *
+   * @return the command, or {@code null} if the values name no effect
+   */
+  public static VnParticleCommand fromValues(Map<String, String> values) {
+    Preset preset = Preset.parse(values.get("preset"));
+    if (preset == Preset.NONE) return null;
+    Builder builder = new Builder(preset);
+    builder.intensity((float) TextValues.parseFiniteDouble(values.get("intensity"), builder.intensity));
+    builder.layer((int) TextValues.parseFiniteDouble(values.get("layer"), builder.layer));
+    builder.opacity(TextValues.parseFiniteDouble(values.get("opacity"), builder.opacityScale));
+    builder.speed(TextValues.parseFiniteDouble(values.get("speed"), builder.speedScale));
+    builder.wind(TextValues.parseFiniteDouble(values.get("wind"), builder.windX));
+    builder.duration((long) TextValues.parseFiniteDouble(values.get("duration"), builder.durationMs));
+    builder.size(TextValues.parseFiniteDouble(values.get("size"), builder.sizeScale));
+    builder.prewarm((long) TextValues.parseFiniteDouble(values.get("prewarm"), builder.prewarmMs));
+    builder.texture(values.get("texture"));
+    double tint = TextValues.parseFiniteDouble(values.get("tint"), Double.NaN);
+    if (!Double.isNaN(tint)) builder.tint((int) tint);
+    return builder.build();
   }
 
   // ── Accessors ──────────────────────────────────────────────────────────

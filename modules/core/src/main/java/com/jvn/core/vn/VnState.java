@@ -1784,6 +1784,19 @@ public class VnState {
     this.activeParticleRemainingMs = cmd == null ? 0L : cmd.getDurationMs();
   }
 
+  /**
+   * Continues a particle effect after a load or rollback.
+   *
+   * @param cmd the effect, or {@code null} for none
+   * @param remainingMs what is left of its duration in milliseconds; ignored for an effect without an end
+   */
+  public void restoreParticleEffect(VnParticleCommand cmd, long remainingMs) {
+    setActiveParticleCommand(cmd);
+    if (activeParticleRemainingMs > 0L && remainingMs > 0L) {
+      activeParticleRemainingMs = Math.min(activeParticleRemainingMs, remainingMs);
+    }
+  }
+
   public void clearParticleEffect() {
     this.activeParticleCommand = null;
     this.activeParticleRemainingMs = 0L;

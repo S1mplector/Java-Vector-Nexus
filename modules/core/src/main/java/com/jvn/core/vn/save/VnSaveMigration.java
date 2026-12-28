@@ -107,6 +107,14 @@ public final class VnSaveMigration {
       changed = true;
     }
 
+    // v9 -> v10: the particle effect is saved. Loading an older save shows none.
+    if (version < 10) {
+      data.setParticles(new HashMap<>());
+      data.setSchemaVersion(10);
+      version = 10;
+      changed = true;
+    }
+
     // Normalize common nullable fields across all schema versions.
     if (data.getVariables() == null) {
       data.setVariables(new HashMap<>());
@@ -126,6 +134,10 @@ public final class VnSaveMigration {
     }
     if (data.getTimelinePoses() == null) {
       data.setTimelinePoses(new HashMap<>());
+      changed = true;
+    }
+    if (data.getParticles() == null) {
+      data.setParticles(new HashMap<>());
       changed = true;
     }
     if (data.getCallStack() == null) {

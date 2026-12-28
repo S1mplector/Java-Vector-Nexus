@@ -10,6 +10,7 @@ import java.util.Set;
 
 import com.jvn.core.animation.TimelineRunner;
 import com.jvn.core.vn.CharacterPosition;
+import com.jvn.core.vn.VnParticleCommand;
 import com.jvn.core.vn.VnState;
 import com.jvn.core.vn.VnTimelinePose;
 
@@ -26,6 +27,8 @@ public final class VnRollbackEntry {
     private final List<DetachedSnapshot> detachedCharacters;
     private final Map<String, VnTimelinePose> timelinePoses;
     private final List<TimelineRunner> runningTimelines;
+    private final VnParticleCommand particles;
+    private final long particlesRemainingMs;
     private final ReadNodeChain readNodes;
     private final List<Integer> callStack;
     private final Set<String> globalPositionCharacters;
@@ -47,6 +50,8 @@ public final class VnRollbackEntry {
         this.detachedCharacters = List.copyOf(builder.detachedCharacters);
         this.timelinePoses = Map.copyOf(builder.timelinePoses);
         this.runningTimelines = List.copyOf(builder.runningTimelines);
+        this.particles = builder.particles;
+        this.particlesRemainingMs = builder.particlesRemainingMs;
         this.readNodes = builder.readNodes;
         this.callStack = builder.callStack != null ? Collections.unmodifiableList(new ArrayList<>(builder.callStack)) : List.of();
         this.globalPositionCharacters = builder.globalPositionCharacters != null ? Collections.unmodifiableSet(new HashSet<>(builder.globalPositionCharacters)) : Set.of();
@@ -95,6 +100,7 @@ public final class VnRollbackEntry {
             .backgroundId(state.getCurrentBackgroundId())
             .variables(state.getVariables())
             .timelines(state.getFinalTimelinePoses(), state.getActiveTimelines())
+            .particles(state.getActiveParticleCommand(), state.getActiveParticleRemainingMs())
             .readNodeChain(state.getReadNodeChain())
             .callStack(state.getCallStackSnapshot())
             .globalPositionCharacters(state.getGlobalPositionCharactersSnapshot())
@@ -149,6 +155,7 @@ public final class VnRollbackEntry {
         }
         state.applyTimelinePoses(timelinePoses);
         state.keepOnlyTimelines(runningTimelines);
+        state.restoreParticleEffect(particles, particlesRemainingMs);
         state.setGlobalPositionState(globalPositionCharacters, characterDefinedPositions);
 
         // Reset UI state for clean replay
@@ -175,6 +182,8 @@ public final class VnRollbackEntry {
         private List<DetachedSnapshot> detachedCharacters = List.of();
         private Map<String, VnTimelinePose> timelinePoses = Map.of();
         private List<TimelineRunner> runningTimelines = List.of();
+        private VnParticleCommand particles;
+        private long particlesRemainingMs;
         private ReadNodeChain readNodes = ReadNodeChain.EMPTY;
         private List<Integer> callStack;
         private Set<String> globalPositionCharacters;
@@ -202,6 +211,12 @@ public final class VnRollbackEntry {
         public Builder timelines(Map<String, VnTimelinePose> poses, List<TimelineRunner> running) {
             this.timelinePoses = poses;
             this.runningTimelines = running;
+            return this;
+        }
+        /** Sets the particle effect, or {@code null} for none, and what is left of its duration in milliseconds. */
+        public Builder particles(VnParticleCommand particles, long remainingMs) {
+            this.particles = particles;
+            this.particlesRemainingMs = remainingMs;
             return this;
         }
         /** Sets the story nodes that have been read. {@code null} means none. */
