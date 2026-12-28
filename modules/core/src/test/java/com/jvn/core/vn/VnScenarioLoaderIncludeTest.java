@@ -51,6 +51,24 @@ class VnScenarioLoaderIncludeTest {
   }
 
   @Test
+  void stagePresetPathsMayStartAtTheProjectLikeIncludes() throws Exception {
+    Path storyDir = Files.createDirectories(tempProjectRoot.resolve("scripts/story"));
+    Path stageDir = Files.createDirectories(tempProjectRoot.resolve("config/stage"));
+    Files.writeString(stageDir.resolve("park.stagepreset"), "jvn.stagePreset.id=park\n");
+    Files.writeString(storyDir.resolve("prologue.vns"), """
+        @scenario stage_demo
+        @stagepreset park config/stage/park.stagepreset
+        @label start
+        [end]
+        """);
+
+    VnScenario scenario = new VnScenarioLoader(
+        new AssetCatalog(new FilesystemAssetManager(tempProjectRoot)), null, null).load("story/prologue.vns");
+
+    assertNotNull(scenario.getStagePreset("park"));
+  }
+
+  @Test
   void loadMapsDeprecatedDemoScriptNameToResolvedEntryScript() throws Exception {
     Path storyDir = Files.createDirectories(tempProjectRoot.resolve("scripts/story"));
     Files.writeString(storyDir.resolve("custom_intro.vns"), """
