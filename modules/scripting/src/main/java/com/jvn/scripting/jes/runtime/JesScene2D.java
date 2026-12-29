@@ -57,7 +57,6 @@ public class JesScene2D extends Scene2DBase {
 
   private List<JesAst.TimelineAction> timeline = new ArrayList<>();
   private int tlIndex = 0;
-  private double tlElapsedMs = 0;
   private final Map<Integer, ActionRuntime> actionState = new HashMap<>();
   private BiConsumer<String, Map<String,Object>> actionHandler;
   private BiConsumer<String, Map<String,Object>> audioHandler;
@@ -121,7 +120,6 @@ public class JesScene2D extends Scene2DBase {
   private static class RunningAsyncAction {
     final JesAst.TimelineAction action;
     final ActionRuntime state;
-    double elapsedMs;
     RunningAsyncAction(JesAst.TimelineAction action, ActionRuntime state) {
       this.action = action;
       this.state = state;
@@ -231,7 +229,6 @@ public class JesScene2D extends Scene2DBase {
       for (var action : tl) timeline.add(copyAction(action));
     }
     this.tlIndex = 0;
-    this.tlElapsedMs = 0;
     this.actionState.clear();
     this.asyncActions.clear();
     this.labelIndex.clear();
@@ -587,7 +584,7 @@ public class JesScene2D extends Scene2DBase {
     int i = 0;
     while (i < asyncActions.size()) {
       RunningAsyncAction ra = asyncActions.get(i);
-      boolean done = processAsyncAction(ra.action, ra.state, deltaMs);
+      boolean done = processAction(ra.action, ra.state, deltaMs);
       // A call may have replaced the timeline, and a nested parallel adds actions at the end.
       if (i >= asyncActions.size() || asyncActions.get(i) != ra) return;
       if (done) asyncActions.remove(i);
@@ -595,7 +592,12 @@ public class JesScene2D extends Scene2DBase {
     }
   }
 
-  private boolean processAsyncAction(JesAst.TimelineAction a, ActionRuntime st, long deltaMs) {
+  /**
+   * Runs an action of the timeline, a parallel block or a loop for one update.
+   *
+   * @return whether the action has ended
+   */
+  private boolean processAction(JesAst.TimelineAction a, ActionRuntime st, long deltaMs) {
     if (a == null) return true;
     String type = a.type == null ? "" : a.type;
     switch (type) {
@@ -899,7 +901,7 @@ public class JesScene2D extends Scene2DBase {
       }
       JesAst.TimelineAction child = a.children.get(st.childIndex);
       ActionRuntime cr = st.childStates.computeIfAbsent(st.childIndex, k -> newRuntime(child));
-      boolean done = processAsyncAction(child, cr, deltaMs);
+      boolean done = processAction(child, cr, deltaMs);
       // Calls can install a new timeline. Stop every enclosing loop without advancing its new cursor.
       if (timeline != activeTimeline) return false;
       if (!done) {
@@ -910,333 +912,36 @@ public class JesScene2D extends Scene2DBase {
     }
   }
 
+  /** Runs the current action of the timeline, and the next one if the action was a call, an event or a wait for a call. */
   private void updateTimeline(long deltaMs) {
-    if (timeline == null || tlIndex >= timeline.size()) return;
+    if (tlIndex >= timeline.size()) return;
     JesAst.TimelineAction a = timeline.get(tlIndex);
     switch (a.type) {
-      case "wait" -> {
-        double ms = toNum(a.props.get("ms"), 0);
-        tlElapsedMs += deltaMs;
-        if (tlElapsedMs >= ms) { tlIndex++; tlElapsedMs = 0; }
-      }
-      case "waitForCall" -> {
-        String ev = toStr(a.props.get("name"), null);
-        if (ev != null && triggeredEvents.remove(ev)) {
-          tlIndex++; tlElapsedMs = 0;
-          if (deltaMs > 0) updateTimeline(deltaMs);
-        }
-      }
-      case "call", "event" -> {
-        var activeTimeline = timeline;
-        if ("call".equals(a.type)) invokeCall(a.target, a.props);
-        else dispatchTimelineEvent(a);
-        if (timeline != activeTimeline) return;
-        tlIndex++;
-        tlElapsedMs = 0;
-        if (deltaMs > 0) updateTimeline(deltaMs);
-      }
-      case "move" -> {
-        Entity2D e = named.get(a.target);
-        if (e == null) { tlIndex++; tlElapsedMs = 0; return; }
-        double tx = toNum(a.props.get("x"), Double.NaN);
-        double ty = toNum(a.props.get("y"), Double.NaN);
-        double dur = toNum(a.props.get("dur"), 0);
-        ActionRuntime st = actionState.computeIfAbsent(tlIndex, k -> new ActionRuntime());
-        if (!st.started) { 
-          st.started = true; 
-          st.sx = e.getX(); 
-          st.sy = e.getY();
-          configureTimelineEasing(st, a.props);
-        }
-        tlElapsedMs += deltaMs;
-        double p = (dur <= 0) ? 1.0 : Math.min(1.0, tlElapsedMs / dur);
-        double ep = applyTimelineEasing(st, p);
-        e.setPosition(tween(st.sx, tx, ep, e.getX()), tween(st.sy, ty, ep, e.getY()));
-        if (p >= 1.0) { tlIndex++; tlElapsedMs = 0; actionState.remove(tlIndex-1); }
-      }
-      case "depth" -> {
-        Entity2D e = named.get(a.target);
-        if (e == null) { tlIndex++; tlElapsedMs = 0; return; }
-        double targetZ = toNum(a.props.get("z"), e.getZ());
-        double dur = toNum(a.props.get("dur"), 0);
-        ActionRuntime st = actionState.computeIfAbsent(tlIndex, k -> new ActionRuntime());
-        if (!st.started) {
-          st.started = true;
-          st.sValue = e.getZ();
-          configureTimelineEasing(st, a.props);
-        }
-        tlElapsedMs += deltaMs;
-        double p = (dur <= 0) ? 1.0 : Math.min(1.0, tlElapsedMs / dur);
-        double ep = applyTimelineEasing(st, p);
-        e.setZ(st.sValue + (targetZ - st.sValue) * ep);
-        if (p >= 1.0) { tlIndex++; tlElapsedMs = 0; actionState.remove(tlIndex-1); }
-      }
-      case "pivot" -> {
-        Entity2D e = named.get(a.target);
-        if (e == null) { tlIndex++; tlElapsedMs = 0; return; }
-        double tox = toNum(a.props.get("ox"), Double.NaN);
-        double toy = toNum(a.props.get("oy"), Double.NaN);
-        double dur = toNum(a.props.get("dur"), 0);
-        ActionRuntime st = actionState.computeIfAbsent(tlIndex, k -> new ActionRuntime());
-        if (!st.started) {
-          st.started = true;
-          st.sx = getPivotX(e);
-          st.sy = getPivotY(e);
-          configureTimelineEasing(st, a.props);
-        }
-        tlElapsedMs += deltaMs;
-        double p = (dur <= 0) ? 1.0 : Math.min(1.0, tlElapsedMs / dur);
-        double ep = applyTimelineEasing(st, p);
-        setPivot(e, tween(st.sx, tox, ep, getPivotX(e)), tween(st.sy, toy, ep, getPivotY(e)));
-        if (p >= 1.0) { tlIndex++; tlElapsedMs = 0; actionState.remove(tlIndex-1); }
-      }
-      case "walkToTile" -> {
-        Entity2D e = named.get(a.target);
-        if (e == null) { tlIndex++; tlElapsedMs = 0; return; }
-        if (gridW == 0 || gridH == 0) { tlIndex++; tlElapsedMs = 0; return; }
-        double tx;
-        double ty;
-        if (a.props.containsKey("tx") || a.props.containsKey("ty")) {
-          tx = toNum(a.props.get("tx"), Double.NaN) * gridW;
-          ty = toNum(a.props.get("ty"), Double.NaN) * gridH;
-        } else {
-          tx = toNum(a.props.get("x"), Double.NaN);
-          ty = toNum(a.props.get("y"), Double.NaN);
-        }
-        double dur = toNum(a.props.get("dur"), 0);
-        ActionRuntime st = actionState.computeIfAbsent(tlIndex, k -> new ActionRuntime());
-        if (!st.started) {
-          st.started = true;
-          st.sx = e.getX();
-          st.sy = e.getY();
-          configureTimelineEasing(st, a.props);
-        }
-        tlElapsedMs += deltaMs;
-        double p = (dur <= 0) ? 1.0 : Math.min(1.0, tlElapsedMs / dur);
-        double ep = applyTimelineEasing(st, p);
-        e.setPosition(tween(st.sx, tx, ep, e.getX()), tween(st.sy, ty, ep, e.getY()));
-        if (p >= 1.0) { tlIndex++; tlElapsedMs = 0; actionState.remove(tlIndex-1); }
-      }
-      case "rotate" -> {
-        Entity2D e = named.get(a.target);
-        if (e == null) { tlIndex++; tlElapsedMs = 0; return; }
-        double tdeg = toNum(a.props.get("deg"), e.getRotationDeg());
-        double dur = toNum(a.props.get("dur"), 0);
-        ActionRuntime st = actionState.computeIfAbsent(tlIndex, k -> new ActionRuntime());
-        if (!st.started) { 
-          st.started = true; 
-          st.sRot = e.getRotationDeg();
-          configureTimelineEasing(st, a.props);
-        }
-        tlElapsedMs += deltaMs;
-        double p = (dur <= 0) ? 1.0 : Math.min(1.0, tlElapsedMs / dur);
-        double ep = applyTimelineEasing(st, p);
-        e.setRotationDeg(st.sRot + (tdeg - st.sRot) * ep);
-        if (p >= 1.0) { tlIndex++; tlElapsedMs = 0; actionState.remove(tlIndex-1); }
-      }
-      case "scale" -> {
-        Entity2D e = named.get(a.target);
-        if (e == null) { tlIndex++; tlElapsedMs = 0; return; }
-        double tsx = toNum(a.props.get("sx"), Double.NaN);
-        double tsy = toNum(a.props.get("sy"), Double.NaN);
-        double dur = toNum(a.props.get("dur"), 0);
-        ActionRuntime st = actionState.computeIfAbsent(tlIndex, k -> new ActionRuntime());
-        if (!st.started) { 
-          st.started = true; 
-          st.ssx = e.getScaleX(); 
-          st.ssy = e.getScaleY();
-          configureTimelineEasing(st, a.props);
-        }
-        tlElapsedMs += deltaMs;
-        double p = (dur <= 0) ? 1.0 : Math.min(1.0, tlElapsedMs / dur);
-        double ep = applyTimelineEasing(st, p);
-        e.setScale(tween(st.ssx, tsx, ep, e.getScaleX()), tween(st.ssy, tsy, ep, e.getScaleY()));
-        if (p >= 1.0) { tlIndex++; tlElapsedMs = 0; actionState.remove(tlIndex-1); }
-      }
-      case "fade" -> {
-        Entity2D e = named.get(a.target);
-        if (e == null) { tlIndex++; tlElapsedMs = 0; return; }
-        double targetAlpha = toNum(a.props.get("alpha"), getAlpha(e));
-        double dur = toNum(a.props.get("dur"), 0);
-        ActionRuntime st = actionState.computeIfAbsent(tlIndex, k -> new ActionRuntime());
-        if (!st.started) {
-          st.started = true;
-          st.sAlpha = getAlpha(e);
-          configureTimelineEasing(st, a.props);
-        }
-        tlElapsedMs += deltaMs;
-        double p = (dur <= 0) ? 1.0 : Math.min(1.0, tlElapsedMs / dur);
-        double ep = applyTimelineEasing(st, p);
-        double aVal = st.sAlpha + (targetAlpha - st.sAlpha) * ep;
-        setAlpha(e, aVal);
-        if (p >= 1.0) { tlIndex++; tlElapsedMs = 0; actionState.remove(tlIndex-1); }
-      }
-      case "brightness", "exposure" -> {
-        ActionRuntime st = actionState.computeIfAbsent(tlIndex, k -> new ActionRuntime());
-        boolean done = processBrightnessAction(a, st, deltaMs);
-        if (done) { tlIndex++; tlElapsedMs = 0; actionState.remove(tlIndex-1); }
-      }
-      case "visible" -> {
-        Entity2D e = named.get(a.target);
-        if (e != null) {
-          boolean vis = toBool(a.props.get("value"), true);
-          e.setVisible(vis);
-        }
-        tlIndex++;
-        tlElapsedMs = 0;
-      }
-      case "property" -> {
-        ActionRuntime st = actionState.computeIfAbsent(tlIndex, k -> new ActionRuntime());
-        boolean done = processPropertyAction(a, st, deltaMs);
-        if (done) { tlIndex++; tlElapsedMs = 0; actionState.remove(tlIndex-1); }
-      }
-      case "cameraMove" -> {
-        com.jvn.core.graphics.Camera2D cam = getCamera();
-        if (cam == null) { tlIndex++; tlElapsedMs = 0; return; }
-        double tx = toNum(a.props.get("x"), Double.NaN);
-        double ty = toNum(a.props.get("y"), Double.NaN);
-        double dur = toNum(a.props.get("dur"), 0);
-        ActionRuntime st = actionState.computeIfAbsent(tlIndex, k -> new ActionRuntime());
-        if (!st.started) {
-          st.started = true;
-          st.sx = cam.getX();
-          st.sy = cam.getY();
-          configureTimelineEasing(st, a.props);
-        }
-        tlElapsedMs += deltaMs;
-        double p = (dur <= 0) ? 1.0 : Math.min(1.0, tlElapsedMs / dur);
-        double ep = applyTimelineEasing(st, p);
-        double nx = tween(st.sx, tx, ep, cam.getX());
-        double ny = tween(st.sy, ty, ep, cam.getY());
-        cam.setPosition(nx, ny);
-        if (p >= 1.0) { tlIndex++; tlElapsedMs = 0; actionState.remove(tlIndex-1); }
-      }
-      case "cameraZoom" -> {
-        com.jvn.core.graphics.Camera2D cam = getCamera();
-        if (cam == null) { tlIndex++; tlElapsedMs = 0; return; }
-        double tz = toNum(a.props.get("zoom"), cam.getZoom());
-        double dur = toNum(a.props.get("dur"), 0);
-        ActionRuntime st = actionState.computeIfAbsent(tlIndex, k -> new ActionRuntime());
-        if (!st.started) {
-          st.started = true;
-          st.sZoom = cam.getZoom();
-          configureTimelineEasing(st, a.props);
-        }
-        tlElapsedMs += deltaMs;
-        double p = (dur <= 0) ? 1.0 : Math.min(1.0, tlElapsedMs / dur);
-        double ep = applyTimelineEasing(st, p);
-        double nz = st.sZoom + (tz - st.sZoom) * ep;
-        cam.setZoom(nz);
-        if (p >= 1.0) { tlIndex++; tlElapsedMs = 0; actionState.remove(tlIndex-1); }
-      }
-      case "cameraShake" -> {
-        com.jvn.core.graphics.Camera2D cam = getCamera();
-        if (cam == null) { tlIndex++; tlElapsedMs = 0; return; }
-        double ampX = toNum(a.props.get("ampX"), 16);
-        double ampY = toNum(a.props.get("ampY"), 16);
-        double dur = toNum(a.props.get("dur"), 300);
-        ActionRuntime st = actionState.computeIfAbsent(tlIndex, k -> new ActionRuntime());
-        if (!st.started) {
-          st.started = true;
-          st.sx = cam.getX();
-          st.sy = cam.getY();
-        }
-        tlElapsedMs += deltaMs;
-        double p = (dur <= 0) ? 1.0 : Math.min(1.0, tlElapsedMs / dur);
-        double intensity = 1.0 - p;
-        double ox = (Math.random() * 2.0 - 1.0) * ampX * intensity;
-        double oy = (Math.random() * 2.0 - 1.0) * ampY * intensity;
-        cam.setPosition(st.sx + ox, st.sy + oy);
-        if (p >= 1.0) {
-          cam.setPosition(st.sx, st.sy);
-          tlIndex++;
-          tlElapsedMs = 0;
-          actionState.remove(tlIndex-1);
-        }
+      case "label" -> tlIndex++;
+      case "jump" -> {
+        Integer idx = labelIndex.get(a.target);
+        tlIndex = idx != null ? idx : tlIndex + 1;
       }
       case "spawnCircle" -> {
-        spawnCircle(a.props == null ? java.util.Collections.emptyMap() : a.props);
+        spawnCircle(a.props);
         tlIndex++;
-        tlElapsedMs = 0;
       }
       case "spawnBox" -> {
-        spawnBox(a.props == null ? java.util.Collections.emptyMap() : a.props);
+        spawnBox(a.props);
         tlIndex++;
-        tlElapsedMs = 0;
       }
-      case "damage" -> {
-        String targetName = a.target;
-        double amt = toNum(a.props.get("amount"), 0);
-        String source = toStr(a.props.get("source"), null);
-        applyDamage(targetName, amt, source);
+      default -> {
+        var activeTimeline = timeline;
+        boolean withoutGrid = "walkToTile".equals(a.type) && (gridW == 0 || gridH == 0);
+        ActionRuntime st = actionState.computeIfAbsent(tlIndex, k -> newRuntime(a));
+        if (!withoutGrid && !processAction(a, st, deltaMs)) return;
+        // A call can install a new timeline, which starts with the next update.
+        if (timeline != activeTimeline) return;
+        actionState.remove(tlIndex);
         tlIndex++;
-        tlElapsedMs = 0;
+        boolean continues = "call".equals(a.type) || "event".equals(a.type) || "waitForCall".equals(a.type);
+        if (continues && deltaMs > 0) updateTimeline(deltaMs);
       }
-      case "heal" -> {
-        String targetName = a.target;
-        double amt = toNum(a.props.get("amount"), 0);
-        String source = toStr(a.props.get("source"), null);
-        heal(targetName, amt, source);
-        tlIndex++;
-        tlElapsedMs = 0;
-      }
-      case "emitParticles" -> {
-        Entity2D ent = named.get(a.target);
-        if (ent instanceof ParticleEmitter2D pe) {
-          int cnt = (int) toNum(a.props.get("count"), 10);
-          if (cnt <= 0) cnt = 1;
-          pe.burst(cnt);
-        }
-        tlIndex++; tlElapsedMs = 0;
-      }
-      case "playAudio" -> {
-        runAudioAction("playAudio", a.props);
-        tlIndex++; tlElapsedMs = 0;
-      }
-      case "stopAudio" -> {
-        runAudioAction("stopAudio", a.props);
-        tlIndex++; tlElapsedMs = 0;
-      }
-      case "cameraFollow" -> {
-        if (a.target != null) cameraFollowTarget = a.target;
-        String tgt = toStr(a.props.get("target"), cameraFollowTarget);
-        cameraFollowTarget = tgt;
-        cameraFollowLerp = toNum(a.props.get("lerp"), cameraFollowLerp);
-        cameraOffsetX = toNum(a.props.get("offsetX"), cameraOffsetX);
-        cameraOffsetY = toNum(a.props.get("offsetY"), cameraOffsetY);
-        cameraDeadZoneW = toNum(a.props.get("deadZoneW"), cameraDeadZoneW);
-        cameraDeadZoneH = toNum(a.props.get("deadZoneH"), cameraDeadZoneH);
-        tlIndex++; tlElapsedMs = 0;
-      }
-      case "setParallax" -> {
-        Entity2D ent = named.get(a.target);
-        if (ent != null) {
-          double px = toNum(a.props.get("px"), ent.getParallaxX());
-          double py = toNum(a.props.get("py"), ent.getParallaxY());
-          ent.setParallax(px, py);
-        }
-        tlIndex++; tlElapsedMs = 0;
-      }
-      case "label" -> { tlIndex++; tlElapsedMs = 0; }
-      case "jump" -> {
-        String label = a.target;
-        Integer idx = labelIndex.get(label);
-        if (idx != null) {
-          tlIndex = idx;
-        } else {
-          tlIndex++;
-        }
-        tlElapsedMs = 0;
-      }
-      case "parallel" -> {
-        startParallel(a);
-        tlIndex++; tlElapsedMs = 0;
-      }
-      case "loop" -> {
-        LoopRuntime st = (LoopRuntime) actionState.computeIfAbsent(tlIndex, k -> newRuntime(a));
-        if (processLoop(a, st, deltaMs)) { tlIndex++; tlElapsedMs = 0; actionState.remove(tlIndex-1); }
-      }
-      default -> { tlIndex++; tlElapsedMs = 0; }
     }
   }
 
