@@ -194,7 +194,8 @@ public class JesTimelineRuntimeTest {
     assertTimeoutPreemptively(java.time.Duration.ofSeconds(5), () -> {
       for (int i = 0; i < 3; i++) js.update(16);
     });
-    assertEquals(3, ticks[0]);
+    // At 0, 5, 10 ... 45 of the 48 ms.
+    assertEquals(10, ticks[0]);
   }
 
   @Test
@@ -308,7 +309,7 @@ public class JesTimelineRuntimeTest {
     JesScene2D js = com.jvn.scripting.jes.JesLoader.load("""
       scene "Demo" {
         entity "s" { component Sprite2D { x: 32 y: 48 w: 10 h: 10 image: "a.png" } }
-        timeline { walkToTile "s" { tx: 5 } walkToTile "s" { ty: 1 } }
+        timeline { walkToTile "s" { tx: 5 } wait 20 walkToTile "s" { ty: 1 } }
       }
       """);
     js.setGridSize(16, 16);

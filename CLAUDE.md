@@ -241,6 +241,8 @@ replacing one.
   which compares the studio with the saved and loaded settings.
 - **In the timeline code read by `TimelineDataParser`, only `wait` moves the time on.** Actions without a `wait`
   between them start together. In a JES scene, `JesScene2D` runs them one after another.
+- **JES timeline steps share the time of a frame.** `JesScene2D.processAction` returns the time a step leaves for the next one,
+  or `RUNNING`. A new kind of step must do the same, or timelines run late. `JesTimelineTimingTest` checks this.
 - **To start or stop music in a story,** use `VnScene.playMusic` and `stopMusic`, not the `AudioFacade`. They
   remember the track, so that a save can bring it back, and end a running fade-out.
 - **`JesScene2D.setActionHandler` replaces registered calls for key bindings.** Give a scene a more specific handler,
