@@ -203,7 +203,36 @@ public final class VnStageLightingSupport {
     return raster == null ? source : raster.image();
   }
 
-  static Raster shadeCharacter(
+  /**
+   * Lights a character like the game, for a preview of any size.
+   *
+   * @param source an image whose pixels can be read
+   * @param normalMap direction of the surface at each point, or {@code null} for a flat one
+   * @param x left edge of the character on the stage in pixels
+   * @param y top edge of the character on the stage in pixels
+   * @param width width of the character on the stage
+   * @param height height of the character on the stage
+   * @param outputWidth width of the returned picture in pixels
+   * @param outputHeight height of the returned picture in pixels
+   * @return the lit picture, or {@code source} itself if the stage doesn't change it
+   */
+  public static Image renderCharacterPreview(Image source, Image normalMap, VnStagePreset stage, double x, double y,
+      double width, double height, double stageWidth, double stageHeight, int outputWidth, int outputHeight) {
+    Raster raster = shadeCharacter(PixelData.capture(source), stage.getSubjectTag(), x, y, width, height, stageWidth,
+        stageHeight, stage, PixelData.capture(normalMap), new CharacterRig(stage, stageWidth, stageHeight),
+        outputWidth, outputHeight);
+    return raster == null ? source : raster.image();
+  }
+
+  /** Lights a character at the size at which it is drawn. Returns {@code null} if the stage doesn't change it. */
+  static Raster shadeCharacter(PixelData source, String spriteTag, double drawX, double drawY, double drawWidth,
+      double drawHeight, double canvasWidth, double canvasHeight, VnStagePreset stage, PixelData normalMap,
+      CharacterRig rig) {
+    return shadeCharacter(source, spriteTag, drawX, drawY, drawWidth, drawHeight, canvasWidth, canvasHeight, stage,
+        normalMap, rig, (int) Math.round(drawWidth), (int) Math.round(drawHeight));
+  }
+
+  private static Raster shadeCharacter(
       PixelData source,
       String spriteTag,
       double drawX,
@@ -214,11 +243,13 @@ public final class VnStageLightingSupport {
       double canvasHeight,
       VnStagePreset stage,
       PixelData normalMap,
-      CharacterRig rig
+      CharacterRig rig,
+      int outputWidth,
+      int outputHeight
   ) {
     if (source == null || stage == null || drawWidth <= 0 || drawHeight <= 0) return null;
-    int outWidth = Math.max(1, (int) Math.round(drawWidth));
-    int outHeight = Math.max(1, (int) Math.round(drawHeight));
+    int outWidth = Math.max(1, outputWidth);
+    int outHeight = Math.max(1, outputHeight);
 
     double sourceWidth = source.width();
     double sourceHeight = source.height();
@@ -227,7 +258,8 @@ public final class VnStageLightingSupport {
     boolean subjectMatched = stage.matchesSubject(spriteTag);
     VnStagePreset.SubjectGrade grade = stage.getSubjectGrade();
     boolean gradeActive = subjectMatched && grade.active();
-    if (runtimeLights.isEmpty() && !gradeActive) return null;
+    List<ZoneTint> tints = subjectMatched ? prepareZoneTints(stage) : List.of();
+    if (runtimeLights.isEmpty() && !gradeActive && tints.isEmpty()) return null;
     Color tint = parseColor(grade.color(), Color.WHITE);
 
     VnStageMaterial material = new VnStageMaterial(null, stage.getSubjectMaterial());
@@ -268,6 +300,14 @@ public final class VnStageLightingSupport {
           r = gradeChannel(r, tint.getRed(), lum, grade);
           g = gradeChannel(g, tint.getGreen(), lum, grade);
           b = gradeChannel(b, tint.getBlue(), lum, grade);
+        }
+        for (ZoneTint zone : tints) {
+          double weight = zone.area.weight(normalizedX, normalizedY, zone.feather, zone.feather, aspect);
+          if (weight <= 0.0) continue;
+          double lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          r = applyBlend(r, gradeChannel(r, zone.color.getRed(), lum, zone.grade), weight, zone.blend);
+          g = applyBlend(g, gradeChannel(g, zone.color.getGreen(), lum, zone.grade), weight, zone.blend);
+          b = applyBlend(b, gradeChannel(b, zone.color.getBlue(), lum, zone.grade), weight, zone.blend);
         }
         int normal = 0;
         ResponseInfluence response = null;
@@ -464,34 +504,28 @@ public final class VnStageLightingSupport {
     if (stage == null) return zones;
     for (VnStagePreset.ResponseZone zone : stage.getResponseZones()) {
       if (zone == null) continue;
-      List<double[]> polygon = null;
-      if (zone.polygon() != null && !zone.polygon().isEmpty()) {
-        polygon = new ArrayList<>();
-        for (VnStagePreset.Point point : zone.polygon()) {
-          polygon.add(new double[]{point.x(), point.y()});
-        }
-      }
-      zones.add(new ResponseRuntime(
-          zone.boundsX(),
-          zone.boundsY(),
-          zone.boundsW(),
-          zone.boundsH(),
-          zone.rotationDeg(),
-          zone.surfaceClass(),
-          zone.depthBias(),
-          zone.responseScale(),
-          polygon
-      ));
+      zones.add(new ResponseRuntime(ZoneArea.of(zone), zone.surfaceClass(), zone.depthBias(), zone.responseScale()));
     }
     return zones;
+  }
+
+  /** The zones that have a color of their own, in the order in which they are laid over the character. */
+  private static List<ZoneTint> prepareZoneTints(VnStagePreset stage) {
+    List<ZoneTint> tints = new ArrayList<>();
+    for (VnStagePreset.ResponseZone zone : stage.getResponseZones()) {
+      if (zone == null || !zone.grade().active()) continue;
+      var grade = zone.grade();
+      tints.add(new ZoneTint(ZoneArea.of(zone), parseColor(grade.color(), Color.WHITE), grade.feather(),
+          VnStageGradeBlend.index(grade.blend()),
+          new VnStagePreset.SubjectGrade(grade.color(), grade.strength(), grade.saturation(), grade.contrast())));
+    }
+    return tints;
   }
 
   private static ResponseInfluence resolveResponse(double nx, double ny, List<ResponseRuntime> zones, double aspect) {
     ResponseInfluence influence = ResponseInfluence.defaults();
     for (ResponseRuntime zone : zones) {
-      double weight = zone.polygon != null && zone.polygon.size() >= 3
-          ? polyZoneWeight(nx, ny, zone.polygon, 0.12)
-          : zoneWeight(nx, ny, zone.boundsX, zone.boundsY, zone.boundsW, zone.boundsH, 0.14, Math.toRadians(zone.rotationDeg), aspect);
+      double weight = zone.area.weight(nx, ny, 0.14, 0.12, aspect);
       if (weight <= 0.0) continue;
       ResponseInfluence candidate = influenceFor(zone.surfaceClass, zone.depthBias, zone.responseScale);
       influence = influence.mix(candidate, weight);
@@ -656,16 +690,25 @@ public final class VnStageLightingSupport {
   ) {}
 
   private record ResponseRuntime(
-      double boundsX,
-      double boundsY,
-      double boundsW,
-      double boundsH,
-      double rotationDeg,
-      VnStagePreset.SurfaceClass surfaceClass,
-      double depthBias,
-      double responseScale,
-      List<double[]> polygon
-  ) {}
+      ZoneArea area, VnStagePreset.SurfaceClass surfaceClass, double depthBias, double responseScale) {}
+
+  /** A zone's own color, with its blend mode as a number from {@link VnStageGradeBlend#index}. */
+  private record ZoneTint(ZoneArea area, Color color, double feather, int blend, VnStagePreset.SubjectGrade grade) {}
+
+  /** The box or outline of a zone in fractions of the picture. {@code polygon} is {@code null} for a box. */
+  private record ZoneArea(double x, double y, double width, double height, double rotation, List<double[]> polygon) {
+    static ZoneArea of(VnStagePreset.ResponseZone zone) {
+      return new ZoneArea(zone.boundsX(), zone.boundsY(), zone.boundsW(), zone.boundsH(),
+          Math.toRadians(zone.rotationDeg()), zone.isPolygon()
+              ? zone.polygon().stream().map(point -> new double[]{point.x(), point.y()}).toList() : null);
+    }
+
+    /** Returns 1 inside the zone, falling to 0 over the width of the soft edge outside it. */
+    double weight(double px, double py, double boxFeather, double polygonFeather, double aspect) {
+      return polygon != null ? polyZoneWeight(px, py, polygon, polygonFeather)
+          : zoneWeight(px, py, x, y, width, height, boxFeather, rotation, aspect);
+    }
+  }
 
   private record ResponseInfluence(
       double responseScale,

@@ -42,7 +42,6 @@ import com.jvn.core.vn.stage.VnStagePresetLoader;
 import com.jvn.fx.vn.VnGroundShadows;
 import com.jvn.fx.vn.VnStageLightOverlay;
 import com.jvn.fx.vn.VnStageLightingSupport;
-import com.jvn.fx.vn.VnStageMaterial;
 import com.jvn.fx.vn.VnStageShadowDebug;
 import com.jvn.editor.ui.LightingAssetTags.PresetTagEntry;
 import com.jvn.editor.ui.LightingRaster.CharacterRenderContext;
@@ -2839,15 +2838,15 @@ public class ImageTintToolView extends BorderPane implements ImageToolPanel {
     TintRasterSpec resolvedRasterSpec = rasterSpec == null ? LightingRaster.buildFullResolutionTintRasterSpec(source) : rasterSpec;
     var grade = new LightingRaster.SubjectGrade(tintColorPicker.getValue(), tintStrengthSlider.getValue(),
         saturationSlider.getValue(), contrastSlider.getValue());
-    String key = LightingRaster.tintKey(tag, source, context, resolvedRasterSpec, grade, tintZones, sceneLights);
+    var material = new VnStagePreset.SubjectMaterial(normalMapField.getText(),
+        normalStrengthSlider.getValue() / 100, specularSlider.getValue() / 100, glossSlider.getValue(), List.of());
+    VnStagePreset stage = LightingRaster.characterStage(grade, tintZones, previewRig(), material);
+    String key = LightingRaster.tintKey(tag, source, context, resolvedRasterSpec, stage);
     if (Objects.equals(tintedImageTag, tag) && Objects.equals(tintedImageKey, key) && tintedImage != null) {
       return tintedImage;
     }
     if (source.getPixelReader() == null) return source;
-    var materialSettings = new VnStagePreset.SubjectMaterial(normalMapField.getText(),
-        normalStrengthSlider.getValue() / 100, specularSlider.getValue() / 100, glossSlider.getValue(), List.of());
-    VnStageMaterial material = new VnStageMaterial(loadImage(materialSettings.normalMap()), materialSettings);
-    Image out = LightingRaster.render(source, context, resolvedRasterSpec, grade, tintZones, sceneLights, previewRig(), material);
+    Image out = LightingRaster.render(source, context, resolvedRasterSpec, stage, loadImage(material.normalMap()));
     tintedImageTag = tag;
     tintedImageKey = key;
     tintedImage = out;

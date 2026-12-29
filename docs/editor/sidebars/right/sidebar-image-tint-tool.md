@@ -341,6 +341,8 @@ Typical use cases:
 
 Zones are also where you can push more selective response for different regions instead of treating the subject as one flat material.
 
+The game draws zones like the preview: their color, blend mode and feather, and how their surface responds to lights. Like the grade of the whole character, they apply only to the character that the stage preset was made for.
+
 #### Per-Zone Controls
 
 | Control | Description |

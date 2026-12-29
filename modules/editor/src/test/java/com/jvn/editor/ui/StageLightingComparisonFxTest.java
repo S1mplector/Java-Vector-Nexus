@@ -9,7 +9,6 @@ import com.jvn.core.vn.stage.VnStagePresetLoader;
 import com.jvn.fx.testkit.FxToolkit;
 import com.jvn.fx.testkit.FxToolkitExtension;
 import com.jvn.fx.vn.GameStageLighting;
-import com.jvn.fx.vn.VnStageMaterial;
 import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,14 +38,14 @@ class StageLightingComparisonFxTest {
 
   @Test
   void gradeOfTheWholeCharacter() throws Exception {
-    assertSame("grade", 0, rig -> rig.grade = new LightingRaster.SubjectGrade(Color.web("#4060ff"), 40, -30, 25));
-    assertSame("strong grade", 0, rig -> rig.grade = new LightingRaster.SubjectGrade(Color.web("#4060ff"), 10, 80, 90));
+    assertSame("grade", rig -> rig.grade = new LightingRaster.SubjectGrade(Color.web("#4060ff"), 40, -30, 25));
+    assertSame("strong grade", rig -> rig.grade = new LightingRaster.SubjectGrade(Color.web("#4060ff"), 10, 80, 90));
   }
 
   @Test
   void lightsOfEveryShapeAndBlendMode() throws Exception {
     for (SceneLightShape shape : SceneLightShape.values()) {
-      assertSame("shape " + shape, 6, rig -> {
+      assertSame("shape " + shape, rig -> {
         SceneLight light = rig.light(SceneLightLayer.CHARACTER, 0);
         light.shape = shape;
         if (shape == SceneLightShape.POLYGON) {
@@ -55,31 +54,28 @@ class StageLightingComparisonFxTest {
       });
     }
     for (LightBlend blend : LightBlend.values()) {
-      assertSame("blend " + blend, 6, rig -> rig.light(SceneLightLayer.CHARACTER, 0).blend = blend);
+      assertSame("blend " + blend, rig -> rig.light(SceneLightLayer.CHARACTER, 0).blend = blend);
     }
-    assertSame("two lights", 6, rig -> {
+    assertSame("two lights", rig -> {
       rig.light(SceneLightLayer.CHARACTER, 0).blend = LightBlend.SCREEN;
       rig.light(SceneLightLayer.CHARACTER, 0).blend = LightBlend.MULTIPLY;
     });
-    assertSame("normal map", 6, rig -> {
+    assertSame("normal map", rig -> {
       rig.normalMap = true;
       rig.light(SceneLightLayer.CHARACTER, 0);
     });
   }
 
-  /** The studio makes the rim up to a third brighter, which only shows in a few pixels at the edge. */
   @Test
-  void rimOfLightsBehindAndInFrontOfTheCharacter() throws Exception {
-    for (SceneLightLayer layer : List.of(SceneLightLayer.BACKGROUND, SceneLightLayer.FOREGROUND)) {
-      assertSame(layer + " default", 4, rig -> rig.light(layer, SceneLight.DEFAULT_LIGHT_SILHOUETTE));
-      assertSame(layer + " full", 14, rig -> rig.light(layer, 100));
+  void rimOfLightsOnEveryLayer() throws Exception {
+    for (SceneLightLayer layer : SceneLightLayer.values()) {
+      assertSame(layer + " rim", rig -> rig.light(layer, 100));
     }
   }
 
-  /** The game measures shadows at points of a grid, so their edges are slightly softer. */
   @Test
   void shadows() throws Exception {
-    assertSame("shadow", 20, rig -> {
+    assertSame("shadow", rig -> {
       SceneLight light = rig.light(SceneLightLayer.CHARACTER, 0);
       light.sourceX = 0.1;
       SceneOccluder caster = new SceneOccluder("Post");
@@ -89,53 +85,44 @@ class StageLightingComparisonFxTest {
     });
   }
 
-  /** Known difference: the colors of local grades are saved, but the game doesn't read them. */
   @Test
-  void gameStillIgnoresTheColorOfZones() throws Exception {
-    Difference zone = compare(rig -> rig.zone().strength = 50);
-    assertEquals(0, zone.gameChange(), "The game now draws the zone's color. Expect the same pictures here.");
-    assertTrue(zone.largest() > 50, zone::toString);
-  }
-
-  /** Known difference: a zone's surface and response change the light in the game, but not in the studio. */
-  @Test
-  void studioStillIgnoresTheSurfaceOfZones() throws Exception {
-    for (SubjectSurfaceClass surface : List.of(SubjectSurfaceClass.METAL, SubjectSurfaceClass.FABRIC)) {
-      assertDifferent("surface " + surface, rig -> {
-        rig.zone().surfaceClass = surface;
-        rig.light(SceneLightLayer.CHARACTER, 0).blend = LightBlend.SCREEN;
+  void colorsOfZones() throws Exception {
+    assertSame("tint", rig -> rig.zone().strength = 50);
+    for (String blend : LightingValues.BLEND_MODES) {
+      assertSame("zone blend " + blend, rig -> {
+        TintZone zone = rig.zone();
+        zone.strength = 60;
+        zone.saturation = -40;
+        zone.contrast = 30;
+        zone.rotation = 25;
+        zone.blendMode = blend;
       });
     }
-    assertDifferent("response", rig -> {
-      rig.zone().responseScale = 200;
-      rig.light(SceneLightLayer.CHARACTER, 0).blend = LightBlend.SCREEN;
+    assertSame("outline", rig -> {
+      TintZone zone = rig.zone();
+      zone.strength = 100;
+      zone.feather = 5;
+      zone.polygon = List.of(new double[] {0.3, 0.3}, new double[] {0.7, 0.4}, new double[] {0.5, 0.8});
     });
   }
 
-  /** Known difference: in the game a light on the character also has a rim. */
   @Test
-  void studioStillIgnoresTheRimOfLightsOnTheCharacter() throws Exception {
-    FxToolkit.runFx(() -> {
-      Rig without = new Rig();
-      without.light(SceneLightLayer.CHARACTER, 0);
-      Rig with = new Rig();
-      with.light(SceneLightLayer.CHARACTER, 100);
-      assertEquals(0, largestDifference(studio(without), studio(with)));
-      assertTrue(largestDifference(game(without), game(with)) > 3);
-      return null;
-    });
+  void surfaceDepthAndResponseOfZones() throws Exception {
+    for (SubjectSurfaceClass surface : SubjectSurfaceClass.values()) {
+      assertSame("surface " + surface, rig -> {
+        TintZone zone = rig.zone();
+        zone.surfaceClass = surface;
+        zone.depthBias = 50;
+        zone.responseScale = 150;
+        rig.light(SceneLightLayer.CHARACTER, 50);
+      });
+    }
   }
 
-  private static void assertSame(String description, double tolerance, Consumer<Rig> setup) throws Exception {
+  private static void assertSame(String description, Consumer<Rig> setup) throws Exception {
     Difference difference = compare(setup);
     assertTrue(difference.gameChange() > 0, description + " has no effect, so nothing was compared");
-    assertTrue(difference.largest() <= tolerance, () -> description + ": " + difference);
-  }
-
-  private static void assertDifferent(String description, Consumer<Rig> setup) throws Exception {
-    Difference difference = compare(setup);
-    assertTrue(difference.largest() > 25,
-        () -> description + " now looks the same. Move it to the tests that expect this. " + difference);
+    assertTrue(difference.largest() <= 1, () -> description + ": " + difference);
   }
 
   private static Difference compare(Consumer<Rig> setup) throws Exception {
@@ -155,12 +142,12 @@ class StageLightingComparisonFxTest {
 
   private static Image studio(Rig rig) {
     Image character = character();
-    var stage = new VnStagePreset("", "", "", "", null, rig.lights.stream().map(SceneLight::toPreset).toList(),
+    var lights = new VnStagePreset("", "", "", "", null, rig.lights.stream().map(SceneLight::toPreset).toList(),
         rig.casters.stream().map(SceneOccluder::toPreset).toList(), List.of());
+    var stage = LightingRaster.characterStage(rig.grade, rig.zones, lights, savedStage(rig).getSubjectMaterial());
     return LightingRaster.render(character,
         new LightingRaster.CharacterRenderContext(STAGE_WIDTH, STAGE_HEIGHT, LEFT, TOP, WIDTH, HEIGHT),
-        LightingRaster.buildFullResolutionTintRasterSpec(character), rig.grade, rig.zones, rig.lights, stage,
-        new VnStageMaterial(rig.normalMap ? normalMap() : null, savedStage(rig).getSubjectMaterial()));
+        LightingRaster.buildFullResolutionTintRasterSpec(character), stage, rig.normalMap ? normalMap() : null);
   }
 
   private static VnStagePreset savedStage(Rig rig) {

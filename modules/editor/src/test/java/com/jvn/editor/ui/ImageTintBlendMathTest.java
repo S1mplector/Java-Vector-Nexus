@@ -3,8 +3,8 @@ package com.jvn.editor.ui;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Method;
 
+import com.jvn.fx.vn.VnStageGradeBlend;
 import org.junit.jupiter.api.Test;
 
 class ImageTintBlendMathTest {
@@ -26,8 +26,6 @@ class ImageTintBlendMathTest {
       "Subtract"
   };
 
-  private static final Method APPLY_BLEND = lookup("applyBlend", double.class, double.class, double.class, int.class);
-  private static final Method BLEND_MODE_INDEX = lookup("blendModeIndex", String.class);
   private static final double EPS = 1e-12;
 
   @Test
@@ -147,30 +145,12 @@ class ImageTintBlendMathTest {
     assertTrue(subtractMid >= 0.0 && subtractMid <= 1.0, "Subtract should stay in [0,1]");
   }
 
-  private static Method lookup(String name, Class<?>... parameterTypes) {
-    try {
-      Method m = LightingRaster.class.getDeclaredMethod(name, parameterTypes);
-      m.setAccessible(true);
-      return m;
-    } catch (Exception e) {
-      throw new RuntimeException(e);
-    }
-  }
-
   private static double applyBlend(double base, double zone, double weight, int mode) {
-    try {
-      return (double) APPLY_BLEND.invoke(null, base, zone, weight, mode);
-    } catch (Exception e) {
-      throw new RuntimeException(e);
-    }
+    return VnStageGradeBlend.composite(base, zone, weight, mode);
   }
 
   private static int blendModeIndex(String mode) {
-    try {
-      return (int) BLEND_MODE_INDEX.invoke(null, mode);
-    } catch (Exception e) {
-      throw new RuntimeException(e);
-    }
+    return VnStageGradeBlend.index(LightingValues.canonicalBlendMode(mode, "Normal"));
   }
 
   private static double referenceBlend(double base, double zone, double weight, int mode) {

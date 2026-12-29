@@ -94,7 +94,8 @@ delegates to the classes below.
 | Change | Start in |
 | --- | --- |
 | Lights, tint zones, shadow casters | `SceneLight`, `TintZone`, `SceneOccluder` |
-| Pixels of the lit character, and when they are cached | `LightingRaster` |
+| Size of the lit character's picture, and when it is cached | `LightingRaster` |
+| Pixels of the lit character, in the studio and the game | `VnStageLightingSupport` in `fx` |
 | Saved state, `.tintsetup` and `.stagepreset` files | `LightingSetupFormat` (lists), `LightingValues` (single values) |
 | Outlines drawn by hand | `ScenePolygons` |
 | Light handles and beams in the viewport | `LightGuidePainter` |
@@ -228,9 +229,9 @@ replacing one.
 - **After changing how a timeline is exported, previewed or played,** run `PuppeteerTimelinePlaybackFxTest` (values, every easing)
   and `PuppeteerStoryPictureFxTest` (pixels of a story). They compare the game with Puppeteer. Tests named `...Still...` hold the
   known differences: stories ignore blur, brightness, color, matrix and layer depth, for example. They fail once one is fixed.
-- **After changing how a character is lit,** in `LightingRaster` (studio) or `VnStageLightingSupport` (game), run
-  `StageLightingComparisonFxTest`. It compares the two. Tests named `...Still...` hold the known differences: the game ignores
-  the colors of zones, and the studio ignores their surface and response.
+- **The studio and the game light characters with the same code,** `VnStageLightingSupport.shadeCharacter`. A new setting of a light
+  or zone must also be saved by `LightingSetupFormat` and read by `VnStagePresetLoader`. Add it to `StageLightingComparisonFxTest`,
+  which compares the studio with the saved and loaded settings.
 - **In the timeline code read by `TimelineDataParser`, only `wait` moves the time on.** Actions without a `wait`
   between them start together. In a JES scene, `JesScene2D` runs them one after another.
 - **To start or stop music in a story,** use `VnScene.playMusic` and `stopMusic`, not the `AudioFacade`. They
