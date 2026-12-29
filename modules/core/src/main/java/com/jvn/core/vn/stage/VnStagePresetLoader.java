@@ -101,7 +101,13 @@ public final class VnStagePresetLoader {
           VnStagePreset.SurfaceClass.from(props.getProperty(prefix + "surface")),
           signedUnitValue(props.getProperty(prefix + "depthBias"), 0.0),
           Scalars.clamp(doubleValue(props.getProperty(prefix + "responseScale"), 1.0), 0.1, 2.5),
-          parsePoints(props.getProperty(prefix + "polygon"))
+          parsePoints(props.getProperty(prefix + "polygon")),
+          new VnStagePreset.ZoneGrade(props.getProperty(prefix + "color", "#FFFFFF"),
+              unitValue(props.getProperty(prefix + "strength"), 0),
+              signedUnitValue(props.getProperty(prefix + "saturation"), 0),
+              signedUnitValue(props.getProperty(prefix + "contrast"), 0),
+              unitValue(props.getProperty(prefix + "feather"), 0.15),
+              props.getProperty(prefix + "blend", "Normal").trim())
       ));
     }
 

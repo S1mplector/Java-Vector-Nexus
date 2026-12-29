@@ -65,7 +65,8 @@ public final class VnStagePreset {
     this.occluders = occluders == null ? List.of() : List.copyOf(new ArrayList<>(occluders));
     this.responseZones = responseZones == null ? List.of() : List.copyOf(new ArrayList<>(responseZones));
     this.soloLights = this.lights.stream().anyMatch(light -> light.solo() && !light.muted() && light.intensity() > 0);
-    this.characterLighting = this.subjectGrade.active() || this.lights.stream().anyMatch(light -> isActive(light)
+    this.characterLighting = this.subjectGrade.active()
+        || this.responseZones.stream().anyMatch(zone -> zone.grade().active()) || this.lights.stream().anyMatch(light -> isActive(light)
         && (light.layer() == LightLayer.CHARACTER || light.silhouette() > 0));
     this.backgroundLighting = this.lights.stream().anyMatch(light -> isActive(light) && (light.layer() == LightLayer.BACKGROUND || light.groundProjection() != null))
         || this.backgroundGrade.tintStrength() != 0 || this.backgroundGrade.saturation() != 0
@@ -167,7 +168,7 @@ public final class VnStagePreset {
           .append(zone.boundsY()).append(",")
           .append(zone.boundsW()).append(",")
           .append(zone.boundsH()).append(",")
-          .append(zone.rotationDeg());
+          .append(zone.rotationDeg()).append(",").append(zone.grade());
       if (zone.polygon() != null && !zone.polygon().isEmpty()) {
         for (Point point : zone.polygon()) {
           sb.append(";").append(point.x()).append(",").append(point.y());
@@ -587,6 +588,7 @@ public final class VnStagePreset {
    * @param depthBias shift towards or away from the light, -1 through 1
    * @param responseScale factor for the light, 0.1 through 2.5
    * @param polygon outline, if it isn't a box
+   * @param grade the zone's own color; {@code null} for none
    */
   public record ResponseZone(
       String name,
@@ -598,11 +600,37 @@ public final class VnStagePreset {
       SurfaceClass surfaceClass,
       double depthBias,
       double responseScale,
-      List<Point> polygon
+      List<Point> polygon,
+      ZoneGrade grade
   ) {
+    public ResponseZone {
+      grade = grade == null ? ZoneGrade.none() : grade;
+    }
+
     /** Returns whether the outline is used instead of the box, which takes at least three corners. */
     public boolean isPolygon() {
       return polygon != null && polygon.size() >= 3;
+    }
+  }
+
+  /**
+   * The color of a zone. The zone is graded like the whole character and then laid over it with the blend mode.
+   *
+   * @param color tint as hexadecimal text
+   * @param strength how much the tint counts, 0 through 1
+   * @param saturation change of the saturation, -1 through 1
+   * @param contrast change of the contrast, -1 through 1
+   * @param feather width of the soft edge outside the zone, as a fraction of the picture
+   * @param blend name of the blend mode
+   */
+  public record ZoneGrade(String color, double strength, double saturation, double contrast, double feather,
+      String blend) {
+    /** Returns a grade that changes nothing. */
+    public static ZoneGrade none() { return new ZoneGrade("#FFFFFF", 0, 0, 0, 0, "Normal"); }
+
+    /** Returns whether the picture changes. Other modes than normal blending also change it without a tint. */
+    public boolean active() {
+      return strength != 0 || saturation != 0 || contrast != 0 || !"Normal".equalsIgnoreCase(blend);
     }
   }
 

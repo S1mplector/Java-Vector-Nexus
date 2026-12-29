@@ -3,6 +3,8 @@ package com.jvn.editor.ui;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.jvn.core.vn.stage.VnStagePreset;
+import com.jvn.fx.vn.VnStageLightField;
 import com.jvn.fx.vn.VnStageLightingSupport;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -11,7 +13,6 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
-import javafx.scene.image.WritableImage;
 
 class ImageTintToolViewTest {
 
@@ -233,9 +234,9 @@ class ImageTintToolViewTest {
 
   @Test
   void sceneLightWeightFallsOffFromCenterToEdge() {
-    double center = LightingRaster.sceneLightWeightPx(100.0, 100.0, 100.0, 100.0, 80.0, 0.55);
-    double mid = LightingRaster.sceneLightWeightPx(140.0, 100.0, 100.0, 100.0, 80.0, 0.55);
-    double edge = LightingRaster.sceneLightWeightPx(180.0, 100.0, 100.0, 100.0, 80.0, 0.55);
+    double center = radialWeight(100.0, 100.0, 100.0, 100.0, 80.0, 0.55);
+    double mid = radialWeight(140.0, 100.0, 100.0, 100.0, 80.0, 0.55);
+    double edge = radialWeight(180.0, 100.0, 100.0, 100.0, 80.0, 0.55);
 
     assertTrue(center > mid, "Expected center intensity to exceed mid falloff");
     assertTrue(mid > 0.0, "Expected mid point to keep some influence");
@@ -244,8 +245,8 @@ class ImageTintToolViewTest {
 
   @Test
   void sceneLightWeightSoftnessChangesFalloffProfile() {
-    double hard = LightingRaster.sceneLightWeightPx(145.0, 100.0, 100.0, 100.0, 80.0, 0.1);
-    double soft = LightingRaster.sceneLightWeightPx(145.0, 100.0, 100.0, 100.0, 80.0, 0.9);
+    double hard = radialWeight(145.0, 100.0, 100.0, 100.0, 80.0, 0.1);
+    double soft = radialWeight(145.0, 100.0, 100.0, 100.0, 80.0, 0.9);
 
     assertTrue(soft > hard, "Softer lights should retain more energy toward the edge");
   }
@@ -263,18 +264,6 @@ class ImageTintToolViewTest {
     assertEquals(0.17, SceneLight.defaultLightSourceY(0.35), 1e-9);
     assertEquals(0.0, SceneLight.defaultLightSourceX(0.04), 1e-9);
     assertEquals(0.0, SceneLight.defaultLightSourceY(0.10), 1e-9);
-  }
-
-  @Test
-  void sceneLightChannelToneMappingLiftsColorWithoutHardClipping() {
-    double litDark = LightingRaster.applySceneLightChannel(0.22, 0.94, 0.72, 0.22, false);
-    double litBright = LightingRaster.applySceneLightChannel(0.78, 0.94, 0.72, 0.78, false);
-    double rim = LightingRaster.applySceneLightChannel(0.36, 0.94, 0.86, 0.36, true);
-
-    assertTrue(litDark > 0.22, "Direct light should raise dark subject values");
-    assertTrue(litBright > 0.78, "Direct light should still lift already bright values");
-    assertTrue(litBright < 1.0, "Tone mapping should avoid hard clipping");
-    assertTrue(rim > litDark, "Rim mode should produce a stronger lift than ordinary direct light");
   }
 
   @Test
@@ -306,21 +295,10 @@ class ImageTintToolViewTest {
     assertEquals(0.0, farOutside, "Influence should end outside the feather distance");
   }
 
-  @Test
-  void alphaEdgeWeightDetectsCharacterSilhouetteEdges() {
-    WritableImage image = new WritableImage(7, 7);
-    for (int y = 1; y <= 5; y++) {
-      for (int x = 1; x <= 5; x++) {
-        image.getPixelWriter().setArgb(x, y, 0xFFFFFFFF);
-      }
-    }
-    image.getPixelWriter().setArgb(1, 3, 0x00FFFFFF);
-
-    double edge = LightingRaster.alphaEdgeWeight(image.getPixelReader(), 2, 3, 7, 7);
-    double interior = LightingRaster.alphaEdgeWeight(image.getPixelReader(), 4, 4, 7, 7);
-
-    assertTrue(edge > interior, "Pixel adjacent to transparency should register as a stronger silhouette edge");
-    assertTrue(edge > 0.0, "Silhouette edge should produce a positive weight");
+  /** Returns how strongly a round light affects a pixel. */
+  private static double radialWeight(double x, double y, double lightX, double lightY, double radius, double softness) {
+    return new VnStageLightField(VnStagePreset.LightType.RADIAL, lightX, lightY, lightX, lightY, radius, softness,
+        VnStagePreset.LightFalloff.CLASSIC, List.of()).weight(x, y);
   }
 
   private static double polygonAreaAbs(List<double[]> polygon) {

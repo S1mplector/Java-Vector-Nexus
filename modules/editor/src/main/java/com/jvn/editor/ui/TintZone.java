@@ -1,5 +1,6 @@
 package com.jvn.editor.ui;
 
+import com.jvn.core.vn.stage.VnStagePreset;
 import java.util.List;
 import java.util.Locale;
 
@@ -47,6 +48,15 @@ final class TintZone {
 
   boolean isPolygon() {
     return polygon != null && polygon.size() >= 3;
+  }
+
+  /** The same zone with the units used by the game. */
+  VnStagePreset.ResponseZone toPreset() {
+    return new VnStagePreset.ResponseZone(name, boundsX, boundsY, boundsW, boundsH, rotation,
+        VnStagePreset.SurfaceClass.from(surfaceClass == null ? null : surfaceClass.persistedValue()), depthBias / 100,
+        responseScale / 100, ScenePolygons.presetPoints(polygon),
+        new VnStagePreset.ZoneGrade(LightingValues.colorToHex(color), strength / 100, saturation / 100, contrast / 100,
+            feather / 100, LightingValues.canonicalBlendMode(blendMode, "Normal")));
   }
 
   @Override public String toString() {

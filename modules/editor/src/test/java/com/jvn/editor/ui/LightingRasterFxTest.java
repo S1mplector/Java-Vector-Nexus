@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.jvn.core.vn.stage.VnStagePreset;
 import com.jvn.fx.testkit.FxToolkit;
 import com.jvn.fx.testkit.FxToolkitExtension;
-import com.jvn.fx.vn.VnStageMaterial;
 import java.util.List;
 import javafx.scene.image.Image;
 import javafx.scene.image.WritableImage;
@@ -57,6 +56,19 @@ class LightingRasterFxTest {
   }
 
   @Test
+  void lightBehindTheCharacterBrightensOnlyItsEdge() throws Exception {
+    SceneLight light = new SceneLight("Window", 0.5, 0.5);
+    light.layer = SceneLightLayer.BACKGROUND;
+    light.color = Color.WHITE;
+    light.intensity = 100;
+    light.silhouette = 100;
+    light.radius = 1;
+    Image out = render(NO_GRADE, List.of(), List.of(light));
+    assertEquals(GRAY, argb(out, 20, 20));
+    assertTrue((argb(out, 1, 20) & 0xFF) > 0x80);
+  }
+
+  @Test
   void cacheKeyChangesWithEveryInput() throws Exception {
     FxToolkit.runFx(() -> {
       Image source = new WritableImage(SIZE, SIZE);
@@ -68,6 +80,11 @@ class LightingRasterFxTest {
       zone.feather++;
       String afterZone = key(source, NO_GRADE, zone, light);
       assertNotEquals(key, afterZone);
+      zone.surfaceClass = SubjectSurfaceClass.METAL;
+      String afterSurface = key(source, NO_GRADE, zone, light);
+      assertNotEquals(afterZone, afterSurface);
+      zone.responseScale = 200;
+      assertNotEquals(afterSurface, key(source, NO_GRADE, zone, light));
       light.sceneX = 0.4;
       assertNotEquals(afterZone, key(source, NO_GRADE, zone, light));
       return null;
@@ -76,7 +93,7 @@ class LightingRasterFxTest {
 
   private static String key(Image source, LightingRaster.SubjectGrade grade, TintZone zone, SceneLight light) {
     return LightingRaster.tintKey("tag", source, context(), LightingRaster.buildFullResolutionTintRasterSpec(source),
-        grade, List.of(zone), List.of(light));
+        stage(grade, List.of(zone), List.of(light)));
   }
 
   private static LightingRaster.CharacterRenderContext context() {
@@ -89,13 +106,15 @@ class LightingRasterFxTest {
       for (int y = 1; y < SIZE; y++) {
         for (int x = 1; x < SIZE; x++) source.getPixelWriter().setArgb(x, y, GRAY);
       }
-      VnStagePreset rig = new VnStagePreset("", "", "", "",
-          new VnStagePreset.BackgroundGrade("#FFFFFF", 0, 0, 0, "#000000", 0, "Normal", "Overlay", 0),
-          lights.stream().map(SceneLight::toPreset).toList(), List.of(), List.of());
-      VnStageMaterial material = new VnStageMaterial(null, new VnStagePreset.SubjectMaterial("", 0, 0, 32, List.of()));
       return LightingRaster.render(source, context(), LightingRaster.buildFullResolutionTintRasterSpec(source),
-          grade, zones, lights, rig, material);
+          stage(grade, zones, lights), null);
     });
+  }
+
+  private static VnStagePreset stage(LightingRaster.SubjectGrade grade, List<TintZone> zones, List<SceneLight> lights) {
+    var rig = new VnStagePreset("", "", "", "", null, lights.stream().map(SceneLight::toPreset).toList(), List.of(),
+        List.of());
+    return LightingRaster.characterStage(grade, zones, rig, new VnStagePreset.SubjectMaterial("", 0, 0, 32, List.of()));
   }
 
   private static int argb(Image image, int x, int y) {
