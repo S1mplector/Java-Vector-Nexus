@@ -24,6 +24,7 @@ import java.util.function.Consumer;
 
 import com.jvn.core.animation.SceneAccessor;
 import com.jvn.core.animation.TimelineData;
+import com.jvn.core.animation.TimelineDataParser;
 import com.jvn.core.animation.TimelineRegistry;
 import com.jvn.core.animation.TimelineRunner;
 import com.jvn.core.vn.VnEyeFocusProfile;
@@ -10145,8 +10146,9 @@ public class PuppeteerWindow extends Stage {
             }
             project.setName(name);
             project.setSceneEntitySnapshots(captureSceneEntitySnapshots());
-            TimelineData data = project.toTimelineData(name);
             String code = CodeExporter.exportNamed(project, name, exportNestedBlocks, blockingPlayback);
+            // Stories need the exported positions, which are offsets. The project's own are positions on the stage.
+            TimelineData data = TimelineDataParser.parse(name, code);
             codePreview.setCode(code);
             boolean saved = saveTimelineFile(name, code);
             if (!saved) {

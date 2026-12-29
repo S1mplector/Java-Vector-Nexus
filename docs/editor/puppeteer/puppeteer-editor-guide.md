@@ -1173,7 +1173,7 @@ Undoable operations include:
 
    This only changes the usage hint comment written into the exported `.jes` file — Puppeteer never inserts or edits `.vns` script lines. Add `[call jes_timeline <name>]` (non-blocking) or `[call jes_timeline <name> wait]` (blocking) to your VNS script manually, matching the mode you chose.
 8. When registration succeeds, the animation is:
-   - converted to `TimelineData` and stored in `TimelineRegistry`
+   - stored in `TimelineRegistry` as the game reads it from the exported code, so the editor's story preview plays the same movement
    - exported as JES code to `scripts/timelines/<name>.jes`
    - marked as saved (title shows "saved & registered")
 
