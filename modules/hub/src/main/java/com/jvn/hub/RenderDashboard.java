@@ -325,7 +325,8 @@ final class RenderDashboard extends JPanel {
       setPreferredSize(uiDimension(500,160));
       setToolTipText("");
       addMouseMotionListener(new MouseMotionAdapter() {
-        @Override public void mouseMoved(MouseEvent e) { x = e.getX(); repaint(); }
+        @Override public void mouseMoved(MouseEvent e) { x = contains(e.getPoint()) ? e.getX() : -1; repaint(); }
+        @Override public void mouseDragged(MouseEvent e) { mouseMoved(e); }
       });
       addMouseListener(new java.awt.event.MouseAdapter() {
         @Override public void mouseExited(MouseEvent e) { x = -1; repaint(); }

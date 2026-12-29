@@ -1,6 +1,7 @@
 package com.jvn.editor.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
@@ -10,12 +11,19 @@ import com.jvn.performance.PerformanceChart;
 import com.jvn.performance.PerformanceChart.Metric;
 import com.jvn.performance.PerformanceChart.Range;
 import com.jvn.performance.PerformanceChart.Sample;
+import javafx.event.EventType;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 import java.nio.file.Path;
+import java.util.Optional;
 import javafx.embed.swing.SwingFXUtils;
 import javafx.scene.Scene;
 import javafx.scene.SnapshotParameters;
@@ -110,5 +118,79 @@ class EditorPerformanceGraphFxTest {
       if (output != null) ImageIO.write(SwingFXUtils.fromFXImage(image, null), "png", Path.of(output).toFile());
       return null;
     });
+  }
+
+  /** The hover text used to stay where it first appeared, and nothing followed a drag. */
+  @Test
+  void hoverTextFollowsTheMouseAlsoWhileDragging() throws Exception {
+    var stage = new Stage[1];
+    try {
+      var plot = FxToolkit.runFx(() -> {
+        var graph = new EditorPerformanceGraph();
+        for (int i = 0; i <= 60; i++) graph.pushSample(new Sample(i * 1000L, .2, 100, 1000, 60, 60, 0));
+        stage[0] = new Stage();
+        stage[0].setScene(new Scene(graph, 640, 70));
+        stage[0].setX(100);
+        stage[0].setY(100);
+        stage[0].show();
+        return graph.getChildrenUnmodifiable().get(0);
+      });
+      var first = hover(plot, MouseEvent.MOUSE_MOVED, 200);
+      var second = hover(plot, MouseEvent.MOUSE_MOVED, 300);
+      assertEquals(100, second.x() - first.x(), 1);
+      assertNotEquals(first.text(), second.text());
+      var dragged = hover(plot, MouseEvent.MOUSE_DRAGGED, 400);
+      assertEquals(200, dragged.x() - first.x(), 1);
+      assertNotEquals(second.text(), dragged.text());
+      FxToolkit.runFx(() -> {
+        plot.fireEvent(mouse(plot, MouseEvent.MOUSE_EXITED, 700));
+        plot.fireEvent(mouse(plot, MouseEvent.MOUSE_DRAGGED, 700));
+        assertTrue(shownTooltip().isEmpty());
+        return null;
+      });
+      var back = hover(plot, MouseEvent.MOUSE_DRAGGED, 300);
+      assertEquals(second.text(), back.text(), "Coming back with the button still held");
+    } finally {
+      FxToolkit.runFx(() -> {
+        if (stage[0] != null) stage[0].close();
+        return null;
+      });
+    }
+  }
+
+  @Test
+  void hoverTextMovesToTheOtherSideAtTheEndOfTheScreen() {
+    assertEquals(116, MouseReadout.beside(100, 200, 1000));
+    assertEquals(684, MouseReadout.beside(900, 200, 1000));
+  }
+
+  private record Hover(double x, String text) {}
+
+  /** Moves the mouse over the graph and returns the hover text, waiting for a delayed one. */
+  private static Hover hover(Node plot, EventType<MouseEvent> type, double x) throws Exception {
+    FxToolkit.runFx(() -> {
+      plot.fireEvent(mouse(plot, type, x));
+      return null;
+    });
+    for (int i = 0; i < 40; i++) {
+      Thread.sleep(25);
+      var found = FxToolkit.runFx(() -> {
+        plot.getScene().getRoot().layout();
+        return shownTooltip().map(tip -> new Hover(tip.getAnchorX(), tip.getText()));
+      });
+      if (found.isPresent()) return found.get();
+    }
+    throw new AssertionError("No hover text at " + x);
+  }
+
+  private static Optional<Tooltip> shownTooltip() {
+    return Window.getWindows().stream().filter(Tooltip.class::isInstance).map(Tooltip.class::cast).findFirst();
+  }
+
+  private static MouseEvent mouse(Node plot, EventType<MouseEvent> type, double x) {
+    var screen = plot.localToScreen(x, 30);
+    boolean pressed = type == MouseEvent.MOUSE_DRAGGED;
+    return new MouseEvent(type, x, 30, screen.getX(), screen.getY(), pressed ? MouseButton.PRIMARY : MouseButton.NONE,
+        0, false, false, false, false, pressed, false, false, false, false, false, null);
   }
 }
