@@ -1293,7 +1293,7 @@ class CodeRoundTripTest {
         String current = CodeExporter.exportEditableInline(project, false);
         String older = current.replace(
             CodeExporter.export(project).substring("timeline {".length()),
-            CodeExporter.export(project, false, true).substring("timeline {".length()));
+            CodeExporter.export(project, false, CodeExporter.Format.JOINED_AXES).substring("timeline {".length()));
         assertNotEquals(current, older);
 
         for (String code : List.of(current, older)) {
@@ -1302,5 +1302,68 @@ class CodeRoundTripTest {
             assertEquals(Easing.Type.EASE_IN_QUAD, restored.getKeyframes(PropertyType.X).get(1).getEasing());
             assertEquals(Easing.Type.EASE_OUT_QUAD, restored.getKeyframes(PropertyType.Y).get(1).getEasing());
         }
+    }
+
+    @Test
+    void codeFromOlderVersionsWithOneEasingPerStretchStillRestoresTheProject() {
+        AnimationProject project = projectWithPivotAndGroup();
+        String current = CodeExporter.exportEditableInline(project, false);
+        String older = current.replace(
+            CodeExporter.export(project).substring("timeline {".length()),
+            CodeExporter.export(project, false, CodeExporter.Format.ONE_EASING_PER_STRETCH).substring("timeline {".length()));
+        assertNotEquals(current, older);
+
+        for (String code : List.of(current, older)) {
+            AnimationProject restored = CodeImporter.importCode("rig", code);
+            assertEquals("rig", restored.getEntityParentGroupName("arm"));
+            for (String entity : List.of("arm", "hero")) {
+                List<Keyframe> expected = project.getTrack(entity).getKeyframes(PropertyType.X);
+                List<Keyframe> actual = restored.getTrack(entity).getKeyframes(PropertyType.X);
+                assertEquals(expected.size(), actual.size(), entity);
+                for (int i = 0; i < expected.size(); i++) {
+                    assertEquals(expected.get(i).getValue(), actual.get(i).getValue(), 0.0001, entity);
+                    assertEquals(expected.get(i).getEasing(), actual.get(i).getEasing(), entity);
+                }
+            }
+        }
+    }
+
+    @Test
+    void handEditedPivotKeepsTheWrittenMovement() {
+        String code = CodeExporter.exportEditableInline(projectWithPivotAndGroup(), false);
+        String edited = code.replaceFirst("ox: 0\\.2", "ox: 0.4");
+        assertNotEquals(code, edited);
+
+        AnimationProject restored = CodeImporter.importCode("rig", edited);
+
+        assertEquals(0.4, restored.getTrack("hero").getValueAt(PropertyType.PIVOT_X, 0), 0.0001);
+        TimelineData before = TimelineDataParser.parse("rig", code);
+        TimelineData after = TimelineDataParser.parse("rig", CodeExporter.export(restored));
+        for (double time : new double[] {0, 250, 500, 1000}) {
+            assertEquals(before.getTrack("hero").getValueAt(TimelineData.Property.X, time),
+                after.getTrack("hero").getValueAt(TimelineData.Property.X, time), 0.001);
+        }
+    }
+
+    /** {@code hero} moves with another pivot than usual, and {@code arm} moves in a group that also moves. */
+    private static AnimationProject projectWithPivotAndGroup() {
+        AnimationProject project = new AnimationProject();
+        project.setTotalDurationMs(1000);
+        EntityTrack hero = project.getOrCreateTrack("hero");
+        hero.addKeyframe(PropertyType.X, new Keyframe(0, 270));
+        hero.addKeyframe(PropertyType.X, new Keyframe(1000, 400, Easing.Type.EASE_IN_QUAD));
+        hero.addKeyframe(PropertyType.PIVOT_X, new Keyframe(0, 0.2));
+        project.setSceneEntitySnapshots(List.of(new AnimationProject.SceneEntitySnapshot(
+            "hero", "sprite", "hero.png", 300, 400, 100, 200, 0.5, 1, 0, true, 1,
+            250, 200, 350, 400, 300, 400)));
+        project.getOrCreateGroup("rig");
+        EntityTrack arm = project.getOrCreateTrack("arm");
+        project.addEntityToGroup("arm", "rig");
+        arm.addKeyframe(PropertyType.X, new Keyframe(0, 0));
+        arm.addKeyframe(PropertyType.X, new Keyframe(500, 100));
+        EntityTrack group = project.getGroup("rig").getGroupTrack();
+        group.addKeyframe(PropertyType.X, new Keyframe(0, 0));
+        group.addKeyframe(PropertyType.X, new Keyframe(1000, 300, Easing.Type.EASE_IN_OUT_CUBIC));
+        return project;
     }
 }

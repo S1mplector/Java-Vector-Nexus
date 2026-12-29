@@ -72,6 +72,7 @@ delegates to the classes below.
 | --- | --- |
 | Animation data | `AnimationProject`, `EntityTrack`, `Keyframe` |
 | JES export / import (must round-trip) | `CodeExporter` / `CodeImporter` |
+| Overlapping movements in exported code / position together with pivot | `KeyframeFitter` / `PivotOffsets` |
 | Hand edits to exported code (they win over its metadata comments) | `HandEditedTimeline` |
 | Preview / timeline / keyframe panels | `AnimationPreview` / `TimelinePanel` / `KeyframeEditor` |
 | Reusable clips | `AnimationClipLibrary`, `PuppeteerClipDialogs` |
@@ -234,7 +235,8 @@ replacing one.
 - **`JesScene2D.setActionHandler` replaces registered calls for key bindings.** Give a scene a more specific handler,
   such as `setAudioHandler`, instead of setting it in the game.
 - **Changing what `CodeExporter` writes makes older code look hand-edited.** `HandEditedTimeline` compares code with a fresh
-  export of its metadata, and a difference replaces keyframes. Let it also compare with the old form, as `joinAxes` does.
+  export of its metadata, and a difference replaces keyframes. Keep the old output as another `CodeExporter.Format`, which it
+  also compares with.
 - **Before moving code out of `PuppeteerWindow`,** write tests that go through the window and pass them on the
   old code. `PuppeteerCueDialogsFxTest` shows how to drive its dialogs through `overlayDialog`.
 - **Tests that edit a project in a `PuppeteerWindow` must close it with `PuppeteerWindows.closeWithoutSaving`.** After an

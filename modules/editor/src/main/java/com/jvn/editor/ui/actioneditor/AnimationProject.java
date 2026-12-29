@@ -1268,7 +1268,34 @@ public class AnimationProject {
             && hasInheritedGroupAnimation(track.getParentGroupName(), property);
     }
 
+    /**
+     * Returns the keyframes that move an entity on its own the way it moves with its groups and constraint. They
+     * follow the preview closely, also where several movements with different easings overlap.
+     */
     public List<Keyframe> getEffectiveKeyframes(String entityName, PropertyType property) {
+        List<Keyframe> keyframes = getRoughEffectiveKeyframes(entityName, property);
+        EntityTrack track = entityTracks.get(entityName);
+        boolean mixed = usesEffectiveGroupTransform(track, property) || usesConstraintTransform(track, property);
+        if (!mixed || property == PropertyType.VISIBILITY) return keyframes;
+        return KeyframeFitter.fit(keyframes,
+            time -> computeValueAt(entityName, property, time, property.getDefaultValue()), bakeTolerance(property));
+    }
+
+    /** Returns the largest error of a baked value that can't be seen. */
+    private static double bakeTolerance(PropertyType property) {
+        return switch (property) {
+            case X, Y -> PivotOffsets.POSITION_TOLERANCE;
+            case ROTATION -> 0.1;
+            case Z -> 0.01;
+            default -> 0.002;
+        };
+    }
+
+    /**
+     * Like {@link #getEffectiveKeyframes}, but with only one easing for each stretch between keyframes, as older
+     * versions exported it. It is kept to recognize their code.
+     */
+    List<Keyframe> getRoughEffectiveKeyframes(String entityName, PropertyType property) {
         if (entityName == null || entityName.isBlank() || property == null) return Collections.emptyList();
         EntityTrack track = entityTracks.get(entityName);
         if (track == null) return Collections.emptyList();

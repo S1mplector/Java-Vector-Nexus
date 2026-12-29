@@ -521,6 +521,10 @@ Puppeteer group tracks are editor metadata, not separate JES runtime nodes. Duri
 
 When X and Y, or both scale or pivot axes, have different easing or keyframe times, the export writes a separate action for each axis so that the game plays the same movement as the preview.
 
+Where one easing can't describe the combined movement, for example of a group and one of its members, the export divides that stretch into short linear actions.
+
+In Puppeteer a keyed position is that of the pivot, but in a story `move` shifts the picture and `pivot` only sets the point it turns around. When a track has keyframes for both, the export converts the positions, and Puppeteer converts them back when it opens the code.
+
 For VN character layers, exports also seed snapshot pivots when a layer has pivot-sensitive transforms such as mirror, scale, or rotation. This keeps pasted VNS timelines visually aligned with the Puppeteer preview. Orbit-anchored rotation exports the orbit anchor as a `pivot` command instead of exporting the preview arc as X/Y movement.
 
 ### Incremental Export

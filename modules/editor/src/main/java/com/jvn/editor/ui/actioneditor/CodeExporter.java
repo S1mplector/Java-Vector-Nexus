@@ -20,6 +20,15 @@ import com.jvn.core.vn.VnEyeFocusProfile;
  * can't express, so that {@link CodeImporter} can restore the project.
  */
 public class CodeExporter {
+    /** What the code for a project looks like. The older forms are only used to recognize code that nobody edited. */
+    enum Format {
+        CURRENT,
+        /** Rough where a group and its member both move, and wrong where the position and the pivot are both keyed. */
+        ONE_EASING_PER_STRETCH,
+        /** Like {@link #ONE_EASING_PER_STRETCH}, with one action for both axes even if their easing or times differ. */
+        JOINED_AXES
+    }
+
     private static final double TIME_QUANTIZATION_FACTOR = 1000.0; // 0.001ms
 
     public static String exportNamed(AnimationProject project, String name) {
@@ -328,19 +337,17 @@ public class CodeExporter {
     }
 
     public static String export(AnimationProject project, boolean exportNestedBlocks) {
-        return export(project, exportNestedBlocks, false);
+        return export(project, exportNestedBlocks, Format.CURRENT);
     }
 
-    /**
-     * @param joinAxes write one action for both axes even if their easing or times differ, as older versions did
-     */
-    static String export(AnimationProject project, boolean exportNestedBlocks, boolean joinAxes) {
+    /** Writes the timeline block in the given format. */
+    static String export(AnimationProject project, boolean exportNestedBlocks, Format format) {
         if (project == null) return "timeline {\n}\n";
 
         StringBuilder sb = new StringBuilder();
         sb.append("timeline {\n");
 
-        List<TimelineEvent> allEvents = collectEvents(project, joinAxes);
+        List<TimelineEvent> allEvents = collectEvents(project, format);
         
         if (exportNestedBlocks) {
             // Group events by target
@@ -413,10 +420,10 @@ public class CodeExporter {
     }
 
     private static List<TimelineEvent> collectEvents(AnimationProject project) {
-        return collectEvents(project, false);
+        return collectEvents(project, Format.CURRENT);
     }
 
-    private static List<TimelineEvent> collectEvents(AnimationProject project, boolean joinAxes) {
+    private static List<TimelineEvent> collectEvents(AnimationProject project, Format format) {
         List<TimelineEvent> events = new ArrayList<>();
         EntityTrack cameraTrack = null;
 
@@ -441,14 +448,14 @@ public class CodeExporter {
             if (orbitPivotEntities.contains(entity)) {
                 emitOrbitPivotEvent(events, project, entity);
             } else {
-                collectPropertyEvents(events, project, entity, track, PropertyType.X, PropertyType.Y, "move", true, joinAxes);
+                collectPropertyEvents(events, project, entity, track, PropertyType.X, PropertyType.Y, "move", true, format);
             }
-            collectPropertyEvents(events, project, entity, track, PropertyType.Z, null, "depth", true, joinAxes);
-            collectPropertyEvents(events, project, entity, track, PropertyType.PIVOT_X, PropertyType.PIVOT_Y, "pivot", true, joinAxes);
-            collectPropertyEvents(events, project, entity, track, PropertyType.ROTATION, null, "rotate", true, joinAxes);
-            collectPropertyEvents(events, project, entity, track, PropertyType.SCALE_X, PropertyType.SCALE_Y, "scale", true, joinAxes);
-            collectPropertyEvents(events, project, entity, track, PropertyType.MIRROR_X, null, "mirror", true, joinAxes);
-            collectPropertyEvents(events, project, entity, track, PropertyType.ALPHA, null, "fade", true, joinAxes);
+            collectPropertyEvents(events, project, entity, track, PropertyType.Z, null, "depth", true, format);
+            collectPropertyEvents(events, project, entity, track, PropertyType.PIVOT_X, PropertyType.PIVOT_Y, "pivot", true, format);
+            collectPropertyEvents(events, project, entity, track, PropertyType.ROTATION, null, "rotate", true, format);
+            collectPropertyEvents(events, project, entity, track, PropertyType.SCALE_X, PropertyType.SCALE_Y, "scale", true, format);
+            collectPropertyEvents(events, project, entity, track, PropertyType.MIRROR_X, null, "mirror", true, format);
+            collectPropertyEvents(events, project, entity, track, PropertyType.ALPHA, null, "fade", true, format);
             collectVisibilityEvents(events, project, entity, track);
             collectTimelineCustomPropertyEvents(events, entity, track, PropertyType.MATRIX_MXX);
             collectTimelineCustomPropertyEvents(events, entity, track, PropertyType.MATRIX_MXY);
@@ -473,8 +480,8 @@ public class CodeExporter {
         }
 
         if (cameraTrack != null) {
-            collectPropertyEvents(events, null, "__camera__", cameraTrack, PropertyType.CAMERA_X, PropertyType.CAMERA_Y, "cameraMove", false, joinAxes);
-            collectPropertyEvents(events, null, "__camera__", cameraTrack, PropertyType.CAMERA_ZOOM, null, "cameraZoom", false, joinAxes);
+            collectPropertyEvents(events, null, "__camera__", cameraTrack, PropertyType.CAMERA_X, PropertyType.CAMERA_Y, "cameraMove", false, format);
+            collectPropertyEvents(events, null, "__camera__", cameraTrack, PropertyType.CAMERA_ZOOM, null, "cameraZoom", false, format);
             collectTimelineCustomPropertyEvents(events, "__camera__", cameraTrack, PropertyType.CAMERA_DOF_FOCUS);
             collectTimelineCustomPropertyEvents(events, "__camera__", cameraTrack, PropertyType.CAMERA_DOF_STRENGTH);
             collectTimelineCustomPropertyEvents(events, "__camera__", cameraTrack, PropertyType.CAMERA_DOF_MAX_BLUR);
@@ -594,19 +601,37 @@ public class CodeExporter {
         PropertyType p2,
         String actionType,
         boolean effective,
-        boolean joinAxes
+        Format format
     ) {
         if (track == null) return;
-        List<Keyframe> list1 = effective && project != null ? project.getEffectiveKeyframes(target, p1) : track.getKeyframes(p1);
-        List<Keyframe> list2 = p2 != null
-            ? (effective && project != null ? project.getEffectiveKeyframes(target, p2) : track.getKeyframes(p2))
-            : null;
-        if (joinAxes || canShareActions(list1, list2)) {
-            collectPropertyEvents(events, project, target, track, p1, p2, actionType, effective, list1, list2);
+        AnimationProject source = effective ? project : null;
+        List<Keyframe> list1 = exportedKeyframes(source, target, track, p1, format);
+        List<Keyframe> list2 = p2 != null ? exportedKeyframes(source, target, track, p2, format) : null;
+        if (format == Format.JOINED_AXES || canShareActions(list1, list2)) {
+            collectPropertyEvents(events, project, target, track, p1, p2, actionType, source, format, list1, list2);
         } else {
-            collectPropertyEvents(events, project, target, track, p1, p2, actionType, effective, list1, List.of());
-            collectPropertyEvents(events, project, target, track, p1, p2, actionType, effective, List.of(), list2);
+            collectPropertyEvents(events, project, target, track, p1, p2, actionType, source, format, list1, List.of());
+            collectPropertyEvents(events, project, target, track, p1, p2, actionType, source, format, List.of(), list2);
         }
+    }
+
+    /** Returns the keyframes to write. {@code project} is null for the camera, which has no groups or pivot. */
+    private static List<Keyframe> exportedKeyframes(
+        AnimationProject project, String target, EntityTrack track, PropertyType property, Format format) {
+        if (project == null) return track.getKeyframes(property);
+        if (format != Format.CURRENT) return project.getRoughEffectiveKeyframes(target, property);
+        List<Keyframe> keyframes = project.getEffectiveKeyframes(target, property);
+        if (project.getSceneEntitySnapshot(target) == null || !PivotOffsets.applies(track, property)) return keyframes;
+        return PivotOffsets.fit(track, property, keyframes,
+            time -> exportedValue(project, target, track, property, format, time));
+    }
+
+    /** Returns the value to write for a time. A position still includes the entity's place in the scene. */
+    private static double exportedValue(
+        AnimationProject project, String target, EntityTrack track, PropertyType property, Format format, double timeMs) {
+        if (project == null) return track.getValueAt(property, timeMs);
+        double value = project.computeValueAt(target, property, timeMs, property.getDefaultValue());
+        return format == Format.CURRENT ? value - PivotOffsets.at(project, target, property, timeMs) : value;
     }
 
     /** An action has one duration and one easing, so axes that change differently need their own actions. */
@@ -649,7 +674,8 @@ public class CodeExporter {
         PropertyType p1,
         PropertyType p2,
         String actionType,
-        boolean effective,
+        AnimationProject source,
+        Format format,
         List<Keyframe> list1,
         List<Keyframe> list2
     ) {
@@ -659,29 +685,17 @@ public class CodeExporter {
         if (!hasP1 && !hasP2) return;
 
         List<Double> times = collectUniqueTimes(list1, list2);
-        emitInitialPropertyEvent(events, project, target, track, p1, p2, actionType, effective, hasP1, hasP2);
+        emitInitialPropertyEvent(events, project, target, track, p1, p2, actionType, source, format, hasP1, hasP2);
 
         for (int i = 0; i < times.size() - 1; i++) {
             double startTime = times.get(i);
             double endTime = times.get(i + 1);
             double duration = endTime - startTime;
 
-            double startVal1 = effective && project != null
-                ? project.computeValueAt(target, p1, startTime, p1.getDefaultValue())
-                : track.getValueAt(p1, startTime);
-            double endVal1 = effective && project != null
-                ? project.computeValueAt(target, p1, endTime, p1.getDefaultValue())
-                : track.getValueAt(p1, endTime);
-            double startVal2 = p2 != null
-                ? (effective && project != null
-                    ? project.computeValueAt(target, p2, startTime, p2.getDefaultValue())
-                    : track.getValueAt(p2, startTime))
-                : 0;
-            double endVal2 = p2 != null
-                ? (effective && project != null
-                    ? project.computeValueAt(target, p2, endTime, p2.getDefaultValue())
-                    : track.getValueAt(p2, endTime))
-                : 0;
+            double startVal1 = exportedValue(source, target, track, p1, format, startTime);
+            double endVal1 = exportedValue(source, target, track, p1, format, endTime);
+            double startVal2 = p2 != null ? exportedValue(source, target, track, p2, format, startTime) : 0;
+            double endVal2 = p2 != null ? exportedValue(source, target, track, p2, format, endTime) : 0;
 
             EasingSpec easingSpec = findEasingSpecAt(list1, endTime);
             if (easingSpec == null && list2 != null) easingSpec = findEasingSpecAt(list2, endTime);
@@ -718,21 +732,14 @@ public class CodeExporter {
         PropertyType p1,
         PropertyType p2,
         String actionType,
-        boolean effective,
+        AnimationProject source,
+        Format format,
         boolean hasP1,
         boolean hasP2
     ) {
         if (events == null || track == null || actionType == null) return;
-        double value1 = hasP1
-            ? (effective && project != null
-                ? project.computeValueAt(target, p1, 0.0, p1.getDefaultValue())
-                : track.getValueAt(p1, 0.0))
-            : 0.0;
-        double value2 = hasP2 && p2 != null
-            ? (effective && project != null
-                ? project.computeValueAt(target, p2, 0.0, p2.getDefaultValue())
-                : track.getValueAt(p2, 0.0))
-            : 0.0;
+        double value1 = hasP1 ? exportedValue(source, target, track, p1, format, 0.0) : 0.0;
+        double value2 = hasP2 && p2 != null ? exportedValue(source, target, track, p2, format, 0.0) : 0.0;
 
         TimelineEvent ev = new TimelineEvent();
         ev.actionType = actionType;
