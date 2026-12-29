@@ -25,6 +25,13 @@ public final class DefaultPluginRegistries {
 
   private final OwnedExtensionRegistry<com.jvn.plugin.api.image.ImageEffect> images = new OwnedExtensionRegistry<>();
 
+  /**
+   * Creates the registries through which one plugin adds its extensions.
+   *
+   * <p>The capability is checked each time a registry is requested. Easing curves and image effects are also
+   * checked when they are added: their ids must contain a dot, and the default settings and presets of an
+   * effect must be valid. A faulty one then fails here and not later in the game.
+   */
   PluginRegistries forPlugin(PluginDescriptor descriptor) {
     String pluginId = descriptor.id();
     return new PluginRegistries() {
@@ -87,6 +94,10 @@ public final class DefaultPluginRegistries {
     };
   }
 
+  /**
+   * Creates the shorter interface for a plugin. It adds extensions through {@link #forPlugin}, so all checks
+   * apply to it too.
+   */
   PluginContributions contributionsFor(PluginDescriptor descriptor) {
     PluginRegistries owned = forPlugin(descriptor);
     return new PluginContributions() {
@@ -99,6 +110,7 @@ public final class DefaultPluginRegistries {
     };
   }
 
+  /** Removes all extensions of a plugin. It can't add any afterwards. */
   void removePlugin(String pluginId) {
     commands.removePlugin(pluginId);
     tools.removePlugin(pluginId);
@@ -108,6 +120,11 @@ public final class DefaultPluginRegistries {
     images.removePlugin(pluginId);
   }
 
+  /**
+   * Checks that a curve has a name and that its parameters have different names.
+   *
+   * @throws IllegalArgumentException if something is missing or used twice
+   */
   private static void validateEasing(AnimationEasing easing) {
     if (easing == null) throw new IllegalArgumentException("Animation easing is required");
     if (easing.label() == null || easing.label().isBlank()) {

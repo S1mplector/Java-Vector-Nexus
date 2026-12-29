@@ -1,9 +1,30 @@
 package com.jvn.plugin.runtime;
 
-/** Small semantic-version matcher supporting exact, wildcard, comparison, and caret ranges. */
+/**
+ * Decides whether a version is within a range such as {@code >=1.2.0 <2.0.0}, {@code ^1.4} or {@code 1.x}.
+ *
+ * <p>Only the first three numbers of a version count. A leading {@code v} and everything after {@code -} or
+ * {@code +} are ignored, so {@code 1.2.0-beta} equals {@code 1.2.0}. It is used for the plugin API and for
+ * dependencies between plugins.
+ */
 final class VersionRange {
   private VersionRange() {}
 
+  /**
+   * Returns whether a version is within a range. The range can have several conditions with spaces between
+   * them, which must all be met:
+   * <ul>
+   * <li>{@code 1.2.0} or {@code =1.2.0}: exactly this version
+   * <li>{@code >=}, {@code <=}, {@code >} and {@code <}: compared with the version
+   * <li>{@code 1.x} or {@code 1.2.*}: the same first one or two numbers
+   * <li>{@code ^1.2.0}: at least this version with the same first number; before 1.0, the first number that
+   * isn't 0 must be the same
+   * </ul>
+   *
+   * <p>There must be no space after an operator. A missing or blank range and {@code *} accept everything.
+   *
+   * @throws IllegalArgumentException if the range or the version can't be read
+   */
   static boolean accepts(String range, String version) {
     if (range == null || range.isBlank() || "*".equals(range.trim())) return true;
     int[] actual = parse(version);
@@ -34,6 +55,11 @@ final class VersionRange {
     return true;
   }
 
+  /**
+   * Reads the three numbers of a version. Missing ones are 0, and any after the third are ignored.
+   *
+   * @throws IllegalArgumentException if there is no first number or a part isn't a number
+   */
   private static int[] parse(String value) {
     String clean = value == null ? "" : value.trim().replaceFirst("^[vV]", "").split("[-+]", 2)[0];
     String[] parts = clean.split("\\.");
@@ -43,6 +69,10 @@ final class VersionRange {
     return parsed;
   }
 
+  /**
+   * Compares two versions number by number. The result is negative if the left one is older, and 0 if they are
+   * equal.
+   */
   private static int compare(int[] left, int[] right) {
     for (int i = 0; i < 3; i++) {
       int comparison = Integer.compare(left[i], right[i]);

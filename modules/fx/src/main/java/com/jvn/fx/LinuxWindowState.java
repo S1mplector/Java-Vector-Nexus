@@ -19,6 +19,7 @@ public final class LinuxWindowState {
     });
   }
 
+  /** Returns whether the program runs on Linux, judged by the name of the operating system. */
   private static boolean isLinux() {
     return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("linux");
   }

@@ -9,7 +9,17 @@ import java.nio.file.Path;
 import java.util.Map;
 import org.slf4j.Logger;
 
-/** The {@link PluginContext} that the host gives to a plugin. */
+/**
+ * The {@link PluginContext} that {@link PluginHost} gives to one plugin. It only holds values; the rules for
+ * capabilities are in the registries.
+ *
+ * @param dataDirectory folder of this plugin, which already exists
+ * @param projectDirectory open project, or {@code null}
+ * @param configuration entries of the {@code config.properties} in the data folder, read before the plugin is
+ *     initialized
+ * @param registries registries that add extensions in the name of this plugin
+ * @param contribute shorter way to the same registries
+ */
 record DefaultPluginContext(
     PluginDescriptor descriptor,
     PluginEnvironment environment,

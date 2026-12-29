@@ -6,7 +6,12 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 
 /**
- * JavaFX implementation of {@code RenderSurface} wrapping a JavaFX {@code Canvas}.
+ * Offers a JavaFX canvas as a surface that the engine can draw on.
+ *
+ * <p>{@link FxRendererFactory} needs one to create a renderer. The surface owns nothing: JavaFX shows what is
+ * drawn without a call to {@link #present()} and releases the canvas itself, so {@link #dispose()} does nothing
+ * either. It counts as valid while the canvas is part of a JavaFX scene. The size is that of the canvas and
+ * changes with it.
  */
 public class FxRenderSurface implements RenderSurface {
 

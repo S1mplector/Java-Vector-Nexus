@@ -1,7 +1,10 @@
 package com.jvn.scripting.jes;
 
 /**
- * Parse/tokenization error that carries a line/column for diagnostics.
+ * Reports a JES script that can't be read, with the place of the mistake.
+ *
+ * <p>{@link JesTokenizer} and {@link JesParser} throw it. Editors use the line and column to mark the text, so
+ * it should point to where the author has to look.
  */
 public class JesParseException extends RuntimeException {
   private final int line;

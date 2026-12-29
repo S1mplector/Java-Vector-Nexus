@@ -4,11 +4,17 @@ import org.teavm.jso.dom.html.HTMLDocument;
 import org.teavm.jso.dom.html.HTMLElement;
 
 /**
- * TeaVM browser entrypoint used by {@code generateJavaScript}.
+ * The program that the web page runs.
+ *
+ * <p>The page contains a canvas, an element with the configuration as JSON and one for messages, which are
+ * found by the ids below. Only the canvas is required. The game then runs until the page is closed.
  */
 public final class WebMain {
+  /** Id of the canvas that the game draws on. */
   static final String CANVAS_ELEMENT_ID = "jvn-canvas";
+  /** Id of the element with the configuration. Without it, the defaults are used. */
   static final String CONFIG_ELEMENT_ID = "jvn-config";
+  /** Id of the element for messages. Without it, none are shown. */
   static final String STATUS_ELEMENT_ID = "jvn-status";
 
   private WebMain() {}
@@ -30,10 +36,12 @@ public final class WebMain {
     }
   }
 
+  /** Shows a message on the page if there is an element for it. */
   private static void setStatus(HTMLElement element, String status) {
     if (element != null) element.setInnerText(status);
   }
 
+  /** Returns the message of an exception, or the name of its class if it has none. */
   private static String safeMessage(RuntimeException error) {
     String message = error.getMessage();
     return message == null || message.isBlank() ? error.getClass().getSimpleName() : message;

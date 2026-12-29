@@ -27,9 +27,11 @@ public class FxSceneRendererRegistry {
                               double width, double height,
                               double mouseX, double mouseY) {}
 
+  /** A kind of scene with the renderer for it. */
   private static class Entry<T extends Scene> {
     final Class<T> type;
     final BiConsumer<T, RenderContext> renderer;
+    /** Creates an entry. */
     Entry(Class<T> type, BiConsumer<T, RenderContext> renderer) {
       this.type = type;
       this.renderer = renderer;

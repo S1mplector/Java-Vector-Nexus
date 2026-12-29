@@ -33,10 +33,14 @@ import java.net.URL;
 import javax.imageio.ImageIO;
 
 /**
- * Draws 2D scenes with Java2D. It supports fewer features than the JavaFX renderer; see {@link
- * #CAPABILITIES}. Images are looked up on the classpath and then in the game's assets.
+ * Draws 2D scenes with Java2D, for the Swing window.
+ *
+ * <p>It supports fewer features than the JavaFX renderer; see {@link #CAPABILITIES}. Images are looked up on
+ * the classpath and then in the game's assets. A missing one is drawn as a magenta box with a cross and logged
+ * once. Call {@link #dispose()} at the end.
  */
 public class SwingBlitter2D implements Blitter2D {
+  /** What this renderer can draw. */
   public static final RendererCapabilities CAPABILITIES = RendererCapabilities.of(
       "Swing",
       RenderFeature.AFFINE_TRANSFORM,
@@ -53,6 +57,7 @@ public class SwingBlitter2D implements Blitter2D {
       RenderFeature.TEXT_LAYOUT)
       .withBlendModes(RenderBlendMode.NORMAL, RenderBlendMode.DESTINATION_IN);
   private static final Logger log = LoggerFactory.getLogger(SwingBlitter2D.class);
+  /** Stands for "no clipping" on the stack of saved clips, because the stack can't hold {@code null}. */
   private static final Shape NO_CLIP = new java.awt.geom.Rectangle2D.Double(
       Double.NaN, Double.NaN, Double.NaN, Double.NaN);
 
@@ -109,6 +114,7 @@ public class SwingBlitter2D implements Blitter2D {
   @Override
   public RendererCapabilities getCapabilities() { return CAPABILITIES; }
 
+  /** Tells the renderer which offscreen image it draws into. Alpha masks can only be applied to such an image. */
   void attachRenderTarget(SwingRenderTarget2D target) { this.ownerTarget = target; }
 
   /** Releases the copy of the graphics. */
@@ -546,6 +552,12 @@ public class SwingBlitter2D implements Blitter2D {
     fillPaint = new RadialGradientPaint(new Point((int) cx, (int) cy), (float) r, fr, cs);
   }
 
+  /**
+   * Returns a picture from memory, the classpath or the game's assets. A picture that fails to load isn't
+   * remembered, so it is tried again the next time.
+   *
+   * @return the picture, or {@code null} if it is missing or can't be read
+   */
   private BufferedImage loadImage(String path) {
     if (path == null || path.isBlank()) return null;
     BufferedImage cached = images.loaded.get(path);
@@ -563,6 +575,10 @@ public class SwingBlitter2D implements Blitter2D {
     }
   }
 
+  /**
+   * Draws a magenta box with a black cross where a picture is missing. The color and line of the graphics are
+   * restored afterwards.
+   */
   private void drawMissingPlaceholder(double x, double y, double w, double h) {
     Color oldColor = g2.getColor();
     Stroke oldStroke = g2.getStroke();
@@ -576,6 +592,10 @@ public class SwingBlitter2D implements Blitter2D {
     g2.setStroke(oldStroke);
   }
 
+  /**
+   * Logs a missing picture, but only once for each path. {@link #evict} and {@link #clearCache()} let it be
+   * logged again.
+   */
   private void reportMissing(String path) {
     if (path == null || path.isBlank()) return;
     if (images.missing.add(path)) {

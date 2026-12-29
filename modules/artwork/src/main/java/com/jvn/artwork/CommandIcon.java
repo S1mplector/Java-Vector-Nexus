@@ -19,7 +19,18 @@ import java.awt.image.BufferedImage;
 import javax.swing.AbstractButton;
 import javax.swing.Icon;
 
-/** Resolution-independent Aero artwork for shared Editor and Engine Hub commands, controls, and status. */
+/**
+ * The glossy icons of the editor and the Engine Hub, drawn with Java2D at any size.
+ *
+ * <p>Every icon is painted from shapes on a grid of 24 by 24 units and then scaled, so it stays sharp on
+ * screens with any scaling. Buttons and menus of the Hub use it directly as a Swing {@link Icon}; the editor
+ * turns {@link #image} into a JavaFX picture. If the component that shows an icon is disabled, the icon is
+ * drawn faintly.
+ *
+ * <p>To add an icon, add a {@link Kind}, a method that draws it and a line in {@link #paint}. The shapes should
+ * be built from {@link #surface}, {@link #filled} and {@link #mark}, so that all icons share the same light.
+ * This source folder is compiled into both the editor and the Hub.
+ */
 public final class CommandIcon implements Icon {
   /** The pictures that can be drawn. */
   public enum Kind {
@@ -30,6 +41,14 @@ public final class CommandIcon implements Icon {
     DOCUMENT, FOLDER, IMAGE, JAVA, PLUGIN, PLUGIN_DISABLED, PLUGIN_ALERT, INSTALL, COPY, TRASH, SAVE, EXPORT, RECEIPT
   }
 
+  /**
+   * The colors of a glossy surface.
+   *
+   * @param shine color where the light falls
+   * @param color main color
+   * @param shade color of the dark side
+   * @param edge color of the outline
+   */
   private record Finish(Color shine, Color color, Color shade, Color edge) {}
 
   private static final Finish GLASS = finish(0xecfaff, 0x68cfff, 0x12649b, 0x24485e);
@@ -52,6 +71,7 @@ public final class CommandIcon implements Icon {
   private final Kind kind;
   private final int size;
 
+  /** Creates an icon. A size below 1 counts as 1. */
   private CommandIcon(Kind kind, int size) {
     this.kind = kind;
     this.size = Math.max(1, size);
@@ -144,6 +164,10 @@ public final class CommandIcon implements Icon {
     }
   }
 
+  /**
+   * Moves and scales the graphics so that an icon can be drawn with coordinates from 0 to 24, and turns on
+   * smooth edges.
+   */
   private static void prepare(Graphics2D g, int x, int y, int size) {
     g.translate(x, y);
     g.scale(size / 24.0, size / 24.0);
@@ -151,6 +175,7 @@ public final class CommandIcon implements Icon {
     g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
   }
 
+  /** Draws one icon on the grid of 24 by 24 units. */
   private static void paint(Graphics2D g, Kind kind) {
     switch (kind) {
       case EDITOR -> editor(g);
@@ -193,6 +218,7 @@ public final class CommandIcon implements Icon {
     }
   }
 
+  /** Draws a screen with a pencil. */
   private static void editor(Graphics2D g) {
     surface(g, polygon(9, 14, 14, 14, 15, 20, 7, 20), SLATE);
     surface(g, oval(4, 18.5, 14, 3), SILVER);
@@ -204,6 +230,7 @@ public final class CommandIcon implements Icon {
     badge(g, 3.2, 3.4, 20.5, CommandIcon::stylus);
   }
 
+  /** Draws a rocket that flies to the upper right. */
   private static void rocket(Graphics2D g) {
     surface(g, polygon(7, 13, 2, 21.7, 11.8, 17), ORANGE);
     filled(g, polygon(8, 14, 4.5, 19.5, 10.4, 16.8), color(0xfffc92));
@@ -218,6 +245,7 @@ public final class CommandIcon implements Icon {
     line(g, SLATE.shade(), 1.6f, 6.7, 13.7, 10.2, 17.2);
   }
 
+  /** Draws a red toolbox with a hammer. */
   private static void build(Graphics2D g) {
     draw(g, rounded(5.7, 6.5, 8.5, 5, 2), SILVER.color(), 2);
     surface(g, rounded(2, 10, 17.5, 11.2, 2), RED);
@@ -238,6 +266,7 @@ public final class CommandIcon implements Icon {
     surface(g, hammer, SILVER);
   }
 
+  /** Draws a folder with the bent arrow of a shortcut. */
   private static void shortcut(Graphics2D g) {
     folder(g);
     surface(g, rounded(1.8, 10.6, 11.8, 11, 2), PAPER);
@@ -251,6 +280,11 @@ public final class CommandIcon implements Icon {
     filled(g, arrow, BLUE.shade());
   }
 
+  /**
+   * Draws an arrow that points down into a tray.
+   *
+   * @param install whether the arrow is blue, for installing, instead of green, for updating
+   */
   private static void transfer(Graphics2D g, boolean install) {
     surface(g, polygon(2, 15, 5, 11.8, 19, 11.8, 22, 15, 21, 20.5, 3, 20.5), SLATE);
     surface(g, rounded(2, 14, 20, 7, 2.4), SILVER);
@@ -260,6 +294,7 @@ public final class CommandIcon implements Icon {
         12, 17.2, 4, 9.5, 8.3, 9.5), install ? BLUE : GREEN);
   }
 
+  /** Draws two arrows that follow each other in a circle. */
   private static void refresh(Graphics2D g) {
     // Two swept arrows with an open centre so the direction survives at menu size.
     Path2D arrow = path(2.2, 12);
@@ -280,6 +315,7 @@ public final class CommandIcon implements Icon {
     }
   }
 
+  /** Draws a clipboard with two ticked lines. */
   private static void clipboard(Graphics2D g) {
     surface(g, rounded(4, 3.8, 16, 18, 2.5), GOLD);
     surface(g, rounded(6, 5, 12, 15, 1.2), PAPER);
@@ -290,6 +326,7 @@ public final class CommandIcon implements Icon {
     line(g, LIGHT_INK, 1.1f, 13.6, 16.3, 16.5, 16.3);
   }
 
+  /** Draws a gear. */
   private static void settings(Graphics2D g) {
     Path2D gear = new Path2D.Double();
     for (int i = 0; i < 32; i++) {
@@ -310,6 +347,7 @@ public final class CommandIcon implements Icon {
     }
   }
 
+  /** Draws a button with three dots. */
   private static void more(Graphics2D g) {
     surface(g, rounded(1.8, 5, 20.4, 14, 5), SILVER);
     surface(g, rounded(3, 6.2, 18, 11.6, 3.5), BLUE);
@@ -319,6 +357,11 @@ public final class CommandIcon implements Icon {
     }
   }
 
+  /**
+   * Draws an octagonal sign.
+   *
+   * @param stop whether it is orange with a square, for stopping, instead of red with a cross, for canceling
+   */
   private static void stopSign(Graphics2D g, boolean stop) {
     surface(g, polygon(7, 2.3, 17, 2.3, 21.7, 7, 21.7, 17, 17, 21.7, 7, 21.7, 2.3, 17, 2.3, 7),
         stop ? ORANGE : RED);
@@ -326,6 +369,7 @@ public final class CommandIcon implements Icon {
     else cross(g, 7.7, 16.3, 2.5f);
   }
 
+  /** Draws a red power button. */
   private static void power(Graphics2D g) {
     surface(g, oval(1.9, 1.9, 20.2, 20.2), SLATE);
     surface(g, oval(3, 3, 18, 18), RED);
@@ -333,6 +377,11 @@ public final class CommandIcon implements Icon {
     mark(g, path(12, 5.6, 12, 11.4), 2.05f);
   }
 
+  /**
+   * Draws a command line window.
+   *
+   * @param active whether it is violet with a green light, for developer mode being on
+   */
   private static void terminal(Graphics2D g, boolean active) {
     surface(g, rounded(2, 3.9, 20, 16, 3), active ? VIOLET : SLATE);
     surface(g, rounded(3.7, 6.3, 16.6, 11.7, 1.5), active ? SCREEN : BLUE);
@@ -341,6 +390,11 @@ public final class CommandIcon implements Icon {
     if (active) surface(g, oval(16.5, 2, 5.4, 5.4), GREEN);
   }
 
+  /**
+   * Draws a shield with a check mark.
+   *
+   * @param active whether it is gold instead of glass, for safe mode being on
+   */
   private static void shield(Graphics2D g, boolean active) {
     Path2D outline = path(12, 2, 21.5, 5, 20.2, 13.5);
     outline.quadTo(18.9, 18.5, 12, 22);
@@ -352,6 +406,7 @@ public final class CommandIcon implements Icon {
     mark(g, path(7.5, 11.8, 10.6, 15, 16.6, 8.7), 2.35f);
   }
 
+  /** Draws a monitor with a measuring curve. */
   private static void diagnostics(Graphics2D g) {
     surface(g, rounded(1.6, 3.5, 20.8, 17, 3), TEAL);
     surface(g, rounded(3.7, 5.6, 16.6, 12.3, 1.6), SCREEN);
@@ -361,6 +416,11 @@ public final class CommandIcon implements Icon {
         color(0xb1ff9d), 1.6f);
   }
 
+  /**
+   * Draws a round button with a sign in it. The color and the sign depend on the kind.
+   *
+   * @throws IllegalArgumentException if the kind isn't one of the round icons
+   */
   private static void jewel(Graphics2D g, Kind kind) {
     Finish finish = switch (kind) {
       case CHECK, PLAY -> GREEN;
@@ -394,6 +454,7 @@ public final class CommandIcon implements Icon {
     }
   }
 
+  /** Draws an open book with a bookmark. */
   private static void book(Graphics2D g) {
     surface(g, rounded(1.5, 5.2, 21, 15, 2.3), BLUE);
     Path2D left = path(3, 4);
@@ -415,11 +476,13 @@ public final class CommandIcon implements Icon {
     surface(g, polygon(16.6, 6.5, 19.6, 5.9, 19.6, 21.1, 18, 19.1, 16.6, 20.4), ORANGE);
   }
 
+  /** Draws a page with a pencil. */
   private static void pencil(Graphics2D g) {
     page(g);
     stylus(g);
   }
 
+  /** Draws only the pencil, which is also part of other icons. */
   private static void stylus(Graphics2D g) {
     surface(g, polygon(7.2, 20.3, 8.4, 15.6, 18.8, 5.2, 22.1, 8.5, 11.7, 19), GOLD);
     surface(g, polygon(16.9, 7.1, 19.3, 4.7, 22.6, 8, 20.2, 10.4), RED);
@@ -427,11 +490,13 @@ public final class CommandIcon implements Icon {
     line(g, GLINT, 0.9f, 9.9, 15.8, 17.8, 7.9);
   }
 
+  /** Draws a red button with a cross. */
   private static void close(Graphics2D g) {
     surface(g, rounded(3.6, 3.6, 16.8, 16.8, 4), RED);
     cross(g, 7.5, 16.5, 2.3f);
   }
 
+  /** Draws a yellow triangle with an exclamation mark. */
   private static void warning(Graphics2D g) {
     Path2D plate = path(10.65, 3.2);
     plate.quadTo(12, .9, 13.35, 3.2);
@@ -446,23 +511,31 @@ public final class CommandIcon implements Icon {
     filled(g, oval(10.9, 15.1, 2.2, 2.2), INK);
   }
 
+  /** Draws a check box. */
   private static void box(Graphics2D g, boolean selected) {
     surface(g, rounded(3.4, 3.4, 17.2, 17.2, 3.7), selected ? BLUE : SILVER);
     if (selected) mark(g, path(7.1, 12.3, 10.4, 15.4, 17.1, 8.5), 2.6f);
     else surface(g, rounded(6, 6, 12, 12, 2), SCREEN);
   }
 
+  /** Draws a radio button. */
   private static void radio(Graphics2D g, boolean selected) {
     surface(g, oval(3, 3, 18, 18), selected ? BLUE : SILVER);
     surface(g, oval(6, 6, 12, 12), SCREEN);
     if (selected) surface(g, oval(7.7, 7.7, 8.6, 8.6), BLUE);
   }
 
+  /**
+   * Draws an arrowhead.
+   *
+   * @param angle rotation in radians, clockwise from pointing up
+   */
   private static void chevron(Graphics2D g, double angle) {
     g.rotate(angle, 12, 12);
     surface(g, polygon(2.8, 16, 12, 5.8, 21.2, 16, 16.4, 16, 12, 11.5, 7.6, 16), SILVER);
   }
 
+  /** Draws a page with a folded corner and lines of text. */
   private static void page(Graphics2D g) {
     surface(g, polygon(4.8, 2.4, 14.4, 2.4, 19.5, 7.4, 19.5, 21.4, 4.8, 21.4), PAPER);
     surface(g, polygon(14.4, 2.4, 19.5, 7.4, 14.4, 7.4), GLASS);
@@ -471,6 +544,7 @@ public final class CommandIcon implements Icon {
     }
   }
 
+  /** Draws a folder. */
   private static void folder(Graphics2D g) {
     surface(g, polygon(2, 6, 3.5, 4.5, 9.1, 4.5, 11, 6.6, 20.7, 6.6, 20.7, 18.6, 2, 18.6), GOLD);
     filled(g, rounded(4, 8, 15.8, 8.5, 1.2), PAPER.color());
@@ -478,6 +552,7 @@ public final class CommandIcon implements Icon {
     line(g, GLINT, 0.9f, 5.1, 11.6, 20.5, 11.6);
   }
 
+  /** Draws a picture frame with mountains and the sun. */
   private static void picture(Graphics2D g) {
     surface(g, rounded(2, 3.9, 20, 16.3, 2.4), SILVER);
     surface(g, rounded(4.2, 6.1, 15.6, 11.9, 1), GLASS);
@@ -486,6 +561,7 @@ public final class CommandIcon implements Icon {
     draw(g, path(5, 17, 9.8, 11.3, 13.1, 15.2), GREEN.shine(), 0.8f);
   }
 
+  /** Draws a steaming cup of coffee. */
   private static void java(Graphics2D g) {
     surface(g, oval(2.5, 15.4, 18.1, 5.5), SILVER);
     draw(g, new Arc2D.Double(14.2, 8.6, 6.5, 6, -98, 193, Arc2D.OPEN), BLUE.shade(), 2);
@@ -501,6 +577,7 @@ public final class CommandIcon implements Icon {
     draw(g, steam, ORANGE.color(), 1.4f);
   }
 
+  /** Draws a chip with a small sign in the corner: a check mark, a dash if the plugin is disabled, or a warning. */
   private static void plugin(Graphics2D g, Kind kind) {
     Finish base = kind == Kind.PLUGIN_DISABLED ? SLATE : VIOLET;
     surface(g, rounded(3, 3, 14, 17, 2.8), base);
@@ -517,11 +594,13 @@ public final class CommandIcon implements Icon {
     badge(g, 11, 11, 13, art -> paint(art, badge));
   }
 
+  /** Draws two pages, one in front of the other. */
   private static void copy(Graphics2D g) {
     surface(g, rounded(2.7, 2.7, 13.4, 16, 2), GLASS);
     badge(g, 3.9, 3.2, 20.4, CommandIcon::page);
   }
 
+  /** Draws a trash can. */
   private static void trash(Graphics2D g) {
     surface(g, polygon(5.4, 7.7, 18.6, 7.7, 17.3, 21, 6.7, 21), RED);
     surface(g, rounded(4, 5.7, 16, 3.2, 1.7), SILVER);
@@ -530,6 +609,7 @@ public final class CommandIcon implements Icon {
     line(g, GLINT, 1, 14.8, 10.3, 14.2, 18.2);
   }
 
+  /** Draws a floppy disk. */
   private static void disk(Graphics2D g) {
     surface(g, polygon(3, 2.7, 17.3, 2.7, 21, 6.5, 21, 21.3, 3, 21.3), BLUE);
     surface(g, rounded(7, 3.4, 9.5, 6.7, 1), SILVER);
@@ -539,17 +619,27 @@ public final class CommandIcon implements Icon {
     line(g, LIGHT_INK, 1, 8.8, 17.3, 13.9, 17.3);
   }
 
+  /** Draws a folder with an arrow that points up. */
   private static void export(Graphics2D g) {
     folder(g);
     badge(g, 9, -0.3, 15, art -> surface(art,
         polygon(8.2, 13, 8.2, 21, 15.8, 21, 15.8, 13, 20.6, 13, 12, 3.5, 3.4, 13), TEAL));
   }
 
+  /** Draws a page with a check mark. */
   private static void receipt(Graphics2D g) {
     page(g);
     badge(g, 11, 12, 11.5, art -> jewel(art, Kind.CHECK));
   }
 
+  /**
+   * Draws something smaller inside an icon, for example a sign in its corner.
+   *
+   * @param x left edge on the grid of the icon
+   * @param y upper edge on the grid of the icon
+   * @param size width and height on that grid
+   * @param render draws on a grid of 24 by 24 units of its own
+   */
   private static void badge(Graphics2D g, double x, double y, double size,
                             java.util.function.Consumer<Graphics2D> render) {
     Graphics2D badge = (Graphics2D) g.create();
@@ -562,6 +652,13 @@ public final class CommandIcon implements Icon {
     }
   }
 
+  /**
+   * Draws a glossy shape: its shadow, a dark edge, the color, a reflection of the sky from above and a thin
+   * bright line around it.
+   *
+   * <p>Round shapes are lit like a lens, with light gathering at the bottom, and silver and slate like metal.
+   * {@link #PAPER} and very flat shapes have no reflection.
+   */
   private static void surface(Graphics2D g, Shape shape, Finish finish) {
     Rectangle2D bounds = shape.getBounds2D();
     float top = (float) bounds.getMinY();
@@ -605,43 +702,61 @@ public final class CommandIcon implements Icon {
     }
   }
 
+  /**
+   * Draws a white cross.
+   *
+   * @param low upper left end of both lines, for x and y
+   * @param high lower right end of both lines, for x and y
+   */
   private static void cross(Graphics2D g, double low, double high, float width) {
     mark(g, path(low, low, high, high), width);
     mark(g, path(high, low, low, high), width);
   }
 
+  /** Draws a white line with a dark outline, so that it can be seen on every color. */
   private static void mark(Graphics2D g, Shape path, float width) {
     draw(g, path, new Color(12, 22, 30, 185), width + 1.05f);
     draw(g, path, WHITE, width);
   }
 
+  /** Draws a straight line with round ends. */
   private static void line(Graphics2D g, Color color, float width, double x1, double y1, double x2, double y2) {
     draw(g, path(x1, y1, x2, y2), color, width);
   }
 
+  /** Draws the outline of a shape in one color. */
   private static void draw(Graphics2D g, Shape shape, Color color, float width) {
     g.setColor(color);
     g.setStroke(stroke(width));
     g.draw(shape);
   }
 
+  /** Fills a shape with one color, without any gloss. */
   private static void filled(Graphics2D g, Shape shape, Color color) {
     g.setColor(color);
     g.fill(shape);
   }
 
+  /** Returns a line style with round ends and corners. */
   private static BasicStroke stroke(float width) {
     return new BasicStroke(width, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
   }
 
+  /**
+   * Returns a rectangle with rounded corners.
+   *
+   * @param round diameter of the corners
+   */
   private static Shape rounded(double x, double y, double width, double height, double round) {
     return new RoundRectangle2D.Double(x, y, width, height, round, round);
   }
 
+  /** Returns an ellipse by the rectangle around it. */
   private static Shape oval(double x, double y, double width, double height) {
     return new Ellipse2D.Double(x, y, width, height);
   }
 
+  /** Returns an open line through points, given as x and y in turn. */
   private static Path2D path(double... points) {
     Path2D path = new Path2D.Double();
     path.moveTo(points[0], points[1]);
@@ -649,16 +764,19 @@ public final class CommandIcon implements Icon {
     return path;
   }
 
+  /** Returns a closed shape through points, given as x and y in turn. */
   private static Shape polygon(double... points) {
     Path2D polygon = path(points);
     polygon.closePath();
     return polygon;
   }
 
+  /** Creates a {@link Finish} from colors written as {@code 0xRRGGBB}. */
   private static Finish finish(int shine, int color, int shade, int edge) {
     return new Finish(color(shine), color(color), color(shade), color(edge));
   }
 
+  /** Turns {@code 0xRRGGBB} into an opaque color. */
   private static Color color(int rgb) {
     return new Color(rgb);
   }

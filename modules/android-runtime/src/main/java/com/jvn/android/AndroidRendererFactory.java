@@ -8,7 +8,10 @@ import com.jvn.render.RendererFactory;
 import com.jvn.render.RenderSurface;
 
 /**
- * Factory for creating Android-based renderer instances (Canvas).
+ * Creates {@link AndroidRenderer}s for {@link com.jvn.render.RendererRegistry}.
+ *
+ * <p>This is part of the Android scaffold. It only accepts an {@link AndroidRenderSurface}; any other surface
+ * throws an {@link IllegalArgumentException}.
  */
 public class AndroidRendererFactory implements RendererFactory {
 

@@ -22,16 +22,35 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Notices changed files in a project while its game runs, and reports which parts must be reloaded. It uses the
- * operating system's file watching or, where that fails, compares the files at each poll.
+ * Notices changed files in a project while its game runs, and reports which parts must be reloaded.
+ *
+ * <p>It uses the operating system's file watching or, where that fails, compares the files at each poll.
+ * {@link FxLauncher} calls {@link #poll} while the game runs and reloads scripts, menus, interface, phone,
+ * assets or texts, whichever the returned {@link ChangeSet} names. The tracker itself reloads nothing.
+ *
+ * <p>One file can belong to several parts; {@code jvn.project}, for example, concerns scripts, interface and
+ * texts. Use the tracker on one thread and close it to end the watching.
  */
 final class ProjectHotReloadTracker implements AutoCloseable {
   private static final Logger log = LoggerFactory.getLogger(ProjectHotReloadTracker.class);
+  /** Shortest time between two polls that really look for changes. */
   private static final long DEFAULT_POLL_INTERVAL_MS = 400L;
+  /** The answer when nothing changed or a poll came too early. */
   private static final ChangeSet NO_CHANGES = new ChangeSet(false, false, false, false, false, false);
+  /** Asks the operating system to report changes quickly, where Java has such an option. */
   private static final WatchEvent.Modifier[] WATCH_MODIFIERS = loadWatchModifiers();
 
-  /** The parts of a project that changed since the last poll. */
+  /**
+   * The parts of a project that changed since the last poll.
+   *
+   * @param scriptsChanged a script or the project file changed
+   * @param menuChanged a file in the menu configuration changed
+   * @param uiChanged the dialogue layout, the story settings or the project file changed
+   * @param phoneChanged the phone's configuration changed
+   * @param assetsChanged an image, sound, font or other asset changed
+   * @param localizationChanged a text table in {@code game/strings} or {@code strings}, or the project file
+   *     changed; {@code config/locales} isn't watched
+   */
   record ChangeSet(
       boolean scriptsChanged,
       boolean menuChanged,
@@ -40,14 +59,20 @@ final class ProjectHotReloadTracker implements AutoCloseable {
       boolean assetsChanged,
       boolean localizationChanged
   ) {
+    /** Returns whether any part changed. */
     boolean hasChanges() {
       return scriptsChanged || menuChanged || uiChanged || phoneChanged || assetsChanged || localizationChanged;
     }
   }
 
+  /**
+   * The state of a group of files as one number. Paths, times of change and sizes go into it, so any change to
+   * them gives another number.
+   */
   private record Snapshot(long hash) {
   }
 
+  /** The parts of a project that can be reloaded separately, one for each value of {@link ChangeSet}. */
   private enum Category {
     SCRIPTS,
     MENU,
@@ -57,9 +82,20 @@ final class ProjectHotReloadTracker implements AutoCloseable {
     LOCALIZATION
   }
 
+  /**
+   * A file or folder of the project and the parts that must be reloaded when something in it changes.
+   *
+   * @param relativePath path relative to the project, with forward slashes
+   * @param categories the parts it belongs to
+   */
   private record WatchTarget(String relativePath, EnumSet<Category> categories) {
   }
 
+  /**
+   * Everything that is watched. The same paths are listed again in {@link #initializeSnapshots} and
+   * {@link #pollSnapshots}, which are used where watching doesn't work, so a new path must be added in all
+   * three.
+   */
   private static final List<WatchTarget> WATCH_TARGETS = List.of(
       target("jvn.project", Category.SCRIPTS, Category.UI, Category.LOCALIZATION),
       target("scripts", Category.SCRIPTS),
@@ -88,8 +124,11 @@ final class ProjectHotReloadTracker implements AutoCloseable {
   private final Path projectRootPath;
   private final long pollIntervalNs;
   private final WatchService watchService;
+  /** The folder that each registration with the operating system stands for. */
   private final Map<WatchKey, Path> watchDirectories = new HashMap<>();
+  /** Folders that are already registered, so that none is registered twice. */
   private final Set<Path> registeredDirectories = new HashSet<>();
+  /** Parts that changed and haven't been reported yet. */
   private final EnumSet<Category> dirtyCategories = EnumSet.noneOf(Category.class);
   private long lastPollNs;
   private Snapshot scriptsSnapshot;
@@ -99,6 +138,11 @@ final class ProjectHotReloadTracker implements AutoCloseable {
   private Snapshot assetsSnapshot;
   private Snapshot localizationSnapshot;
 
+  /**
+   * Starts watching, or remembers the state of all files if watching isn't possible.
+   *
+   * @param pollIntervalMs shortest time between two polls; less than 100 milliseconds counts as 100
+   */
   private ProjectHotReloadTracker(File projectRoot, long pollIntervalMs) {
     this.projectRoot = projectRoot;
     this.projectRootPath = projectRoot == null ? null : projectRoot.toPath().toAbsolutePath().normalize();
@@ -138,6 +182,10 @@ final class ProjectHotReloadTracker implements AutoCloseable {
     closeQuietly(watchService);
   }
 
+  /**
+   * Reports what the operating system announced since the last poll and forgets it. If the interval isn't over
+   * yet, nothing is read and the changes stay for the next poll.
+   */
   private ChangeSet pollWatchService(long nowNs) {
     if (nowNs > 0 && lastPollNs > 0 && nowNs - lastPollNs < pollIntervalNs) {
       return NO_CHANGES;
@@ -159,6 +207,10 @@ final class ProjectHotReloadTracker implements AutoCloseable {
     return changes;
   }
 
+  /**
+   * Compares all files with their state at the last poll. This reads every folder on the list completely, which
+   * takes time in large projects.
+   */
   private ChangeSet pollSnapshots(long nowNs) {
     if (nowNs > 0 && lastPollNs > 0 && nowNs - lastPollNs < pollIntervalNs) {
       return NO_CHANGES;
@@ -204,6 +256,11 @@ final class ProjectHotReloadTracker implements AutoCloseable {
     );
   }
 
+  /**
+   * Registers the project folder and everything below it with the operating system.
+   *
+   * @return {@code null} if that fails, after a warning in the log; the files are then compared instead
+   */
   private WatchService initializeWatchService() {
     if (projectRootPath == null) return null;
     WatchService watcher = null;
@@ -218,6 +275,7 @@ final class ProjectHotReloadTracker implements AutoCloseable {
     }
   }
 
+  /** Remembers the current state of all files as the starting point for {@link #pollSnapshots}. */
   private void initializeSnapshots() {
     this.scriptsSnapshot = snapshot(paths(
         "jvn.project",
@@ -256,6 +314,7 @@ final class ProjectHotReloadTracker implements AutoCloseable {
     ));
   }
 
+  /** Turns paths relative to the project into complete ones. They don't have to exist. */
   private List<Path> paths(String... relatives) {
     List<Path> resolved = new ArrayList<>();
     if (projectRootPath == null || relatives == null) return resolved;
@@ -266,6 +325,7 @@ final class ProjectHotReloadTracker implements AutoCloseable {
     return resolved;
   }
 
+  /** Processes all events that have arrived, without waiting for more, and marks the parts that they concern. */
   private void drainWatchEvents() {
     if (watchService == null) return;
     boolean requiresResync = false;
@@ -305,6 +365,10 @@ final class ProjectHotReloadTracker implements AutoCloseable {
     }
   }
 
+  /**
+   * Drops all registrations and registers every folder again. This is needed when events were lost or a watched
+   * folder disappeared.
+   */
   private void resyncWatches() {
     if (watchService == null || projectRootPath == null || !Files.isDirectory(projectRootPath)) return;
     for (WatchKey key : new ArrayList<>(watchDirectories.keySet())) {
@@ -319,6 +383,10 @@ final class ProjectHotReloadTracker implements AutoCloseable {
     }
   }
 
+  /**
+   * Watches a path that has just appeared, if it is a folder, together with the folders in it. If that fails,
+   * every part counts as changed, because changes in there might go unnoticed.
+   */
   private void registerRecursivelyIfDirectory(Path path) {
     if (watchService == null || path == null || !Files.isDirectory(path)) return;
     try {
@@ -329,6 +397,7 @@ final class ProjectHotReloadTracker implements AutoCloseable {
     }
   }
 
+  /** Registers a folder and all folders below it. */
   private void registerRecursively(WatchService watcher, Path root) throws IOException {
     if (watcher == null || root == null || !Files.isDirectory(root)) return;
     Files.walkFileTree(root, new java.nio.file.SimpleFileVisitor<>() {
@@ -340,6 +409,7 @@ final class ProjectHotReloadTracker implements AutoCloseable {
     });
   }
 
+  /** Registers one folder unless it is registered already. */
   private void registerDirectory(WatchService watcher, Path directory) throws IOException {
     if (watcher == null || directory == null || !Files.isDirectory(directory) || !registeredDirectories.add(directory)) {
       return;
@@ -363,11 +433,13 @@ final class ProjectHotReloadTracker implements AutoCloseable {
     watchDirectories.put(key, directory);
   }
 
+  /** Casts an event to the type that events of folders have. File watching only gives an event of unknown type. */
   @SuppressWarnings("unchecked")
   private static WatchEvent<Path> cast(WatchEvent<?> event) {
     return (WatchEvent<Path>) event;
   }
 
+  /** Marks the parts that a changed path belongs to. Paths outside of the project are ignored. */
   private void markDirty(Path absolutePath) {
     if (absolutePath == null || projectRootPath == null) return;
     Path normalizedAbsolute = absolutePath.toAbsolutePath().normalize();
@@ -381,16 +453,19 @@ final class ProjectHotReloadTracker implements AutoCloseable {
     }
   }
 
+  /** Marks every part as changed, for when it isn't known what happened. */
   private void markAllDirty() {
     dirtyCategories.addAll(EnumSet.allOf(Category.class));
   }
 
+  /** Returns whether a change of one path can concern the other: they are the same, or one contains the other. */
   private static boolean isRelatedPath(String changedPath, String watchedPath) {
     return changedPath.equals(watchedPath)
         || changedPath.startsWith(watchedPath + "/")
         || watchedPath.startsWith(changedPath + "/");
   }
 
+  /** Creates an entry for {@link #WATCH_TARGETS}. */
   private static WatchTarget target(String relativePath, Category... categories) {
     EnumSet<Category> categorySet = EnumSet.noneOf(Category.class);
     for (Category category : categories) {
@@ -399,10 +474,15 @@ final class ProjectHotReloadTracker implements AutoCloseable {
     return new WatchTarget(normalize(relativePath), categorySet);
   }
 
+  /** Writes a path the way the watch list does, with forward slashes. */
   private static String normalize(Path path) {
     return normalize(path == null ? null : path.toString());
   }
 
+  /**
+   * Writes a path the way the watch list does: forward slashes, no {@code ./} at the start and no slash at the
+   * end.
+   */
   private static String normalize(String path) {
     if (path == null || path.isBlank()) return "";
     String normalized = path.replace('\\', '/');
@@ -415,6 +495,7 @@ final class ProjectHotReloadTracker implements AutoCloseable {
     return normalized;
   }
 
+  /** Closes the watching. {@code null} and errors are ignored. */
   private static void closeQuietly(WatchService watcher) {
     if (watcher == null) return;
     try {
@@ -424,6 +505,10 @@ final class ProjectHotReloadTracker implements AutoCloseable {
     }
   }
 
+  /**
+   * Finds Java's option for quick file watching. It isn't part of the official interface, so it is looked up by
+   * name; without it the array is empty.
+   */
   @SuppressWarnings({"rawtypes", "unchecked"})
   private static WatchEvent.Modifier[] loadWatchModifiers() {
     try {
@@ -437,6 +522,7 @@ final class ProjectHotReloadTracker implements AutoCloseable {
     }
   }
 
+  /** Computes the state of these files and of all files in these folders. Missing ones don't contribute. */
   private static Snapshot snapshot(List<Path> paths) {
     List<Path> files = new ArrayList<>();
     if (paths != null) {
@@ -463,6 +549,7 @@ final class ProjectHotReloadTracker implements AutoCloseable {
     return new Snapshot(hash);
   }
 
+  /** Adds a file, or all files below a folder, to the list. A missing path adds nothing. */
   private static void collect(Path path, List<Path> files) {
     if (path == null || files == null || !Files.exists(path)) return;
     if (Files.isRegularFile(path)) {

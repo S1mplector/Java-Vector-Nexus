@@ -4,10 +4,13 @@ import java.nio.file.Path;
 import java.util.Map;
 
 /**
- * One asset import operation.
- * @param source existing input file or directory
- * @param destinationDirectory host-approved output directory
- * @param options immutable importer-specific settings
+ * Tells an {@link AssetImporter} what to import and where to put the result.
+ *
+ * <p>The importer should only write below the destination. The record doesn't check the paths itself.
+ *
+ * @param source existing input file or folder
+ * @param destinationDirectory folder for everything that the importer creates
+ * @param options settings that only this importer understands, by name; never {@code null}
  */
 public record AssetImportRequest(Path source, Path destinationDirectory, Map<String, String> options) {
   /** Normalizes options to an immutable map. */

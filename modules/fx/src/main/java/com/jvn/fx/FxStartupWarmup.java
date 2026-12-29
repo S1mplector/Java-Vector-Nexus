@@ -22,6 +22,11 @@ final class FxStartupWarmup {
     return Thread.ofPlatform().daemon().name("jvn-fx-warmup").start(() -> load(CONTRAST_THEMES));
   }
 
+  /**
+   * Loads and initializes a class, which does its slow static setup now instead of later.
+   *
+   * @return false if the class doesn't exist or its setup failed, which is only logged for debugging
+   */
   static boolean load(String className) {
     try {
       Class.forName(className, true, FxStartupWarmup.class.getClassLoader());

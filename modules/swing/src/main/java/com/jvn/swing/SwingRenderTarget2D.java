@@ -5,7 +5,13 @@ import com.jvn.core.scene2d.RenderTarget2D;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 
-/** BufferedImage-backed offscreen render target for the Swing renderer. */
+/**
+ * An image that a scene can draw into instead of the window, for effects that need a finished picture first.
+ *
+ * <p>{@link SwingBlitter2D} creates it. The size is in the units of the scene, and the image has more pixels if
+ * the pixel scale is above 1. After {@link #dispose()}, asking for the image or the renderer throws an
+ * {@link IllegalStateException}.
+ */
 final class SwingRenderTarget2D implements RenderTarget2D {
   private final double width;
   private final double height;
@@ -14,6 +20,14 @@ final class SwingRenderTarget2D implements RenderTarget2D {
   private final SwingBlitter2D blitter;
   private boolean valid = true;
 
+  /**
+   * Creates an empty, transparent image.
+   *
+   * @param width width in units of the scene
+   * @param height height in units of the scene
+   * @param pixelScale pixels for each unit; the number of pixels is rounded up
+   * @throws IllegalArgumentException if a value isn't positive and finite
+   */
   SwingRenderTarget2D(double width, double height, double pixelScale) {
     validateDimensions(width, height, pixelScale);
     this.width = width;
@@ -29,6 +43,7 @@ final class SwingRenderTarget2D implements RenderTarget2D {
     graphics.dispose();
   }
 
+  /** Returns the image with what was drawn so far. It isn't a copy. */
   BufferedImage image() {
     ensureValid();
     return image;
@@ -48,10 +63,12 @@ final class SwingRenderTarget2D implements RenderTarget2D {
     image.flush();
   }
 
+  /** Throws an {@link IllegalStateException} if the image was already released. */
   private void ensureValid() {
     if (!valid) throw new IllegalStateException("Render target has been disposed");
   }
 
+  /** Throws an {@link IllegalArgumentException} if a value isn't positive and finite. */
   private static void validateDimensions(double width, double height, double pixelScale) {
     if (!Double.isFinite(width) || width <= 0.0
         || !Double.isFinite(height) || height <= 0.0

@@ -16,7 +16,12 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
-/** The Swing window of a running game. */
+/**
+ * Shows a running game in a Swing window, as an alternative to the JavaFX one.
+ *
+ * <p>{@code JvnApp} uses it when the user chooses the Swing interface. It draws 2D scenes, scaled to fit the
+ * window; for other scenes, it only shows a message. Keyboard and mouse are passed to the engine's input.
+ */
 public class SwingLauncher {
   /**
    * Opens the game window and returns at once. The engine is updated about 60 times a second, and closing the
@@ -127,8 +132,13 @@ public class SwingLauncher {
     return InputCode.key(name == null ? "KEY_" + awtKey : name);
   }
 
+  /** Name of each AWT key as JavaFX calls it, by its {@code VK_} number. */
   private static final Map<Integer, String> KEY_NAMES = keyNames();
 
+  /**
+   * Collects the names from the constants of {@link KeyEvent} and changes those that JavaFX names differently.
+   * If two constants have the same number, the one found first is used.
+   */
   private static Map<Integer, String> keyNames() {
     Map<Integer, String> names = new HashMap<>();
     for (Field field : KeyEvent.class.getFields()) {
@@ -170,6 +180,11 @@ public class SwingLauncher {
     }
   }
 
+  /**
+   * Creates the window with the engine's logo and version. It isn't shown yet.
+   *
+   * @param owner game window that it blocks and is centered on
+   */
   static JDialog createEngineSettings(JFrame owner) {
     JDialog dialog = new JDialog(owner, "Settings", true);
     JPanel content = new JPanel(new BorderLayout(12, 12));
@@ -195,6 +210,7 @@ public class SwingLauncher {
     return dialog;
   }
 
+  /** Shows the engine information and waits until it is closed. */
   private static void showEngineSettings(JFrame owner) { createEngineSettings(owner).setVisible(true); }
 
   /** Turns a position in the window into one in the scene, which is drawn scaled to fit the window. */
@@ -204,11 +220,19 @@ public class SwingLauncher {
     engine.input().setMousePosition(vp.screenToLogicalX(x), vp.screenToLogicalY(y));
   }
 
+  /**
+   * Returns how the scene is scaled and moved to fit into the window. Without a configuration, the scene is as
+   * large as the window.
+   */
   private static ViewportScaler2D.Transform viewport(Engine engine, double w, double h) {
     var config = engine == null ? null : engine.getConfig();
     return ViewportScaler2D.fit(config == null ? w : config.width(), config == null ? h : config.height(), w, h);
   }
 
+  /**
+   * Returns the engine's number of a mouse button: 1 for left, 2 for middle and 3 for right. Other buttons
+   * count as left.
+   */
   private static int mapButton(int awtButton) {
     return switch (awtButton) {
       case MouseEvent.BUTTON1 -> 1;
@@ -218,6 +242,10 @@ public class SwingLauncher {
     };
   }
 
+  /**
+   * Creates the renderers for the window. Only {@link Scene2D} has one: it fills the window with black and
+   * draws the scene scaled into it. A {@link Scene2DBase} without a camera gets one.
+   */
   private static SwingSceneRendererRegistry createRendererRegistry(Engine engine) {
     SwingSceneRendererRegistry reg = new SwingSceneRendererRegistry();
     reg.register(Scene2D.class, (scene2D, ctx) -> {
@@ -239,11 +267,13 @@ public class SwingLauncher {
     return reg;
   }
 
+  /** Maximizes the window on Linux and does nothing on other systems. */
   private static void applyLinuxDefaultWindowState(JFrame frame) {
     if (frame == null || !isLinux()) return;
     frame.setExtendedState(frame.getExtendedState() | Frame.MAXIMIZED_BOTH);
   }
 
+  /** Returns whether this computer runs Linux. */
   private static boolean isLinux() {
     return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("linux");
   }

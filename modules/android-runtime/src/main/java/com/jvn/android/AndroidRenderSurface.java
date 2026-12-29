@@ -3,10 +3,12 @@ package com.jvn.android;
 import com.jvn.render.RenderSurface;
 
 /**
- * {@code RenderSurface} implementation for Android using SurfaceView and Canvas.
+ * The part of the Android screen that a game draws on.
  *
- * <p>This surface wraps an Android {@code android.view.SurfaceView} and provides
- * access to its {@code SurfaceHolder} for drawing with {@code Canvas}.</p>
+ * <p>This is part of the Android scaffold. The size of the display and its view would come from the native
+ * methods below, which have no implementation yet, so creating a surface fails with an
+ * {@link UnsatisfiedLinkError}. The size is meant to be read once and doesn't follow later changes such as
+ * turning the device.
  */
 public class AndroidRenderSurface implements RenderSurface {
 
@@ -19,9 +21,9 @@ public class AndroidRenderSurface implements RenderSurface {
   private boolean valid = true;
 
   /**
-   * Construct an Android render surface.
+   * Creates the view and reads the size and pixel density of the display.
    *
-   * @param context Android application context
+   * @param context Android's {@code android.content.Context}
    */
   public AndroidRenderSurface(Object context) {
     this.context = context;
@@ -82,21 +84,25 @@ public class AndroidRenderSurface implements RenderSurface {
     return null;
   }-*/;
 
+  /** Placeholder for getting the {@code SurfaceHolder} of a view. */
   private static native Object getSurfaceHolder(Object surfaceView) /*-{
     // Would use reflection to call getHolder() on SurfaceView
     return null;
   }-*/;
 
+  /** Placeholder for reading the width of the display. */
   private static native double getDisplayWidth(Object context) /*-{
     // Would use reflection to get display metrics
     return 1280.0;
   }-*/;
 
+  /** Placeholder for reading the height of the display. */
   private static native double getDisplayHeight(Object context) /*-{
     // Would use reflection to get display metrics
     return 720.0;
   }-*/;
 
+  /** Placeholder for reading how many pixels the display has for each logical unit. */
   private static native double getDevicePixelRatio(Object context) /*-{
     // Would use reflection to get device density
     return 1.0;

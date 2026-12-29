@@ -7,7 +7,11 @@ import com.jvn.render.RendererFactory;
 import com.jvn.render.RenderSurface;
 
 /**
- * Factory for creating JavaFX-based renderer instances.
+ * Creates renderers that draw on a JavaFX canvas.
+ *
+ * <p>It accepts only an {@link FxRenderSurface} and throws an {@link IllegalArgumentException} for any other.
+ * The new renderer gets the size that the surface has at that moment; if the canvas changes later, tell it with
+ * {@link com.jvn.fx.scene2d.FxBlitter2D#setViewport}.
  */
 public class FxRendererFactory implements RendererFactory {
 

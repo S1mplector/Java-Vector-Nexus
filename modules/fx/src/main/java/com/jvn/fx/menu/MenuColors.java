@@ -4,7 +4,13 @@ import com.jvn.core.diagnostics.WarnOnce;
 import java.util.Locale;
 import javafx.scene.paint.Color;
 
-/** Parsing of the colours in menu styles and themes. */
+/**
+ * Reads the colors in menu styles and themes.
+ *
+ * <p>{@link MenuTheme} and {@link MenuRenderer} use it for all colors that a project writes into its menu
+ * files. Beware of eight-digit colors: here the first two digits are the opacity, while the story's
+ * {@link com.jvn.fx.vn.VnColors} expects it at the end.
+ */
 final class MenuColors {
   private MenuColors() {}
 

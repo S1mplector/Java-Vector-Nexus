@@ -17,7 +17,11 @@ public record ImagePixels(int width, int height, int[] pixels) {
     }
     pixels = pixels.clone();
   }
-  /** Describes this value.
-   * @return a defensive copy of the pixel buffer */
+  /**
+   * Returns the colors of the picture row by row, each as {@code 0xAARRGGBB} and not multiplied with its
+   * opacity.
+   *
+   * @return a new copy on every call, so read it once instead of for each pixel
+   */
   @Override public int[] pixels() { return pixels.clone(); }
 }

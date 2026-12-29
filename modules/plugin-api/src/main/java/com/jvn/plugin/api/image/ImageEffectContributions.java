@@ -2,7 +2,12 @@ package com.jvn.plugin.api.image;
 
 import com.jvn.plugin.api.Registration;
 
-/** Plugin-owned image effects; requires the image.effect capability. */
+/**
+ * Adds image effects for the calling plugin, which needs the {@code image.effect} capability.
+ *
+ * <p>The id must be qualified with a dot and in lower case, such as {@code pikupiku.lineboil}. The host checks
+ * the default settings and all presets of the effect when it is added.
+ */
 @FunctionalInterface
 public interface ImageEffectContributions {
   /**

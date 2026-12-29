@@ -3,10 +3,11 @@ package com.jvn.web;
 import com.jvn.core.engine.Engine;
 
 /**
- * Live browser runtime handles returned by {@link WebLauncher}.
+ * A game that runs in a web page, with access to its parts.
  *
- * <p>The session exposes the engine and Canvas 2D renderer so a web game bootstrap can push its
- * initial scene and replace the default frame renderer as browser support matures.</p>
+ * <p>{@link WebLauncher} returns it after the start. Use it to show a scene through the engine and to replace
+ * what is drawn in each frame. {@link #close()} stops the loop and gives up the canvas. It doesn't call
+ * {@code stop} on the engine; do that separately if something in the engine has to be released.
  */
 public final class WebRuntimeSession implements AutoCloseable {
   private final Engine engine;
@@ -15,6 +16,7 @@ public final class WebRuntimeSession implements AutoCloseable {
   private final WebGameLoop gameLoop;
   private boolean closed;
 
+  /** Creates the session for a loop that is about to start. */
   WebRuntimeSession(
       Engine engine,
       WebCanvasRenderSurface surface,
@@ -46,7 +48,12 @@ public final class WebRuntimeSession implements AutoCloseable {
     return gameLoop;
   }
 
-  /** Replace the callback responsible for drawing each browser frame. */
+  /**
+   * Sets what draws each frame, in place of the note that is shown at first. It runs after the engine was
+   * updated.
+   *
+   * @throws IllegalStateException if the session was closed
+   */
   public void setFrameRenderer(Runnable frameRenderer) {
     if (closed) throw new IllegalStateException("Web runtime session is closed");
     gameLoop.setFrameRenderer(frameRenderer);

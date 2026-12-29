@@ -2,7 +2,13 @@ package com.jvn.plugin.api.animation;
 
 import com.jvn.plugin.api.Registration;
 
-/** Fluent animation contribution surface owned by the calling plugin. */
+/**
+ * Adds easing curves for the calling plugin.
+ *
+ * <p>Scripts refer to a curve by its id, which must be qualified with a dot, such as {@code hello.elastic-pop}.
+ * The plugin needs the {@code animation.easing} capability. {@link AnimationEasingDefinition} creates curves
+ * without a class of their own.
+ */
 public interface AnimationContributions {
   /**
    * Contributes a named easing curve owned by the calling plugin.

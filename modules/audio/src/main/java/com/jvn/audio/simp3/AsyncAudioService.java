@@ -7,13 +7,28 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.LoggerFactory;
 
-/** Serializes blocking backend operations away from the game/UI thread. */
+/**
+ * Runs the commands of an audio service on their own thread, so that slow file access and decoding don't make
+ * the game stutter.
+ *
+ * <p>Commands are queued, return at once and run in the order they were given. Up to 256 can wait; if there are
+ * more, the new one is dropped with a warning. An exception of the backend appears only in the log.
+ *
+ * <p>Volumes and the playback state are answered without waiting for the backend: volumes come from copies kept
+ * here, and the state from the last {@link AudioSnapshot}, which can be slightly out of date. {@code JvnApp}
+ * puts this around {@link Simp3AudioService}.
+ */
 public final class AsyncAudioService implements AudioFacade {
   private final AudioFacade backend;
   private final ThreadPoolExecutor commands = new ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS,
       new ArrayBlockingQueue<>(256), task -> { Thread t = new Thread(task, "jvn-audio-commands"); t.setDaemon(true); return t; });
   private final AtomicBoolean snapshotPending = new AtomicBoolean();
+  /** State of the backend after the last command or refresh. */
   private volatile AudioSnapshot latest;
+  /**
+   * When {@link #latest} was last updated by a command, as {@link System#nanoTime()}. After 250 milliseconds,
+   * the state is read again when it is asked for.
+   */
   private volatile long snapshotTime;
   private boolean closed;
   private volatile float master = 1, bgm = 1, sfx = 1, voice = 1;
@@ -102,5 +117,6 @@ public final class AsyncAudioService implements AudioFacade {
     commands.execute(() -> { try { backend.close(); } catch (Exception error) { LoggerFactory.getLogger(getClass()).warn("Audio cleanup failed", error); } });
     commands.shutdown();
   }
+  /** Limits a volume to 0 through 1. A value that isn't a finite number becomes 0. */
   private static float gain(float value) { return Float.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0; }
 }

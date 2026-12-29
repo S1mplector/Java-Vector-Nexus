@@ -2,11 +2,29 @@ package com.jvn.fx.scene2d;
 
 import com.jvn.core.math.Scalars;
 
-/** Bulk CPU pixel effects used only when JavaFX cannot express an effect in the Prism pipeline. */
+/**
+ * Changes the pixels of whole pictures on the processor, for effects that JavaFX can't leave to the graphics
+ * card.
+ *
+ * <p>Pictures are arrays with one number for each pixel, row by row. It holds opacity, red, green and blue with
+ * eight bits each, and the colors aren't multiplied by the opacity. The methods change the array they get and
+ * need no thread of their own, but they take long for large pictures.
+ */
 final class PixelEffects {
   private PixelEffects() {
   }
 
+  /**
+   * Multiplies the opacity of a picture by that of a mask. A mask of another size is stretched to the picture
+   * by taking the nearest pixels. Nothing happens if an array is {@code null} or a size isn't positive.
+   *
+   * @param content pixels to change
+   * @param contentWidth width of the picture
+   * @param contentHeight height of the picture
+   * @param mask pixels of the mask, of which only the opacity counts
+   * @param maskWidth width of the mask
+   * @param maskHeight height of the mask
+   */
   static void applyAlphaMask(
       int[] content,
       int contentWidth,
@@ -35,6 +53,11 @@ final class PixelEffects {
     }
   }
 
+  /**
+   * Applies a color matrix to every pixel. It has four rows for red, green, blue and opacity. Each row holds
+   * the shares of the four old values and a number to add, where 1 is full strength. Results are limited to the
+   * valid range.
+   */
   static void applyColorMatrix(int[] pixels, double[] matrix) {
     if (pixels == null || matrix == null || matrix.length < 20) return;
     for (int i = 0; i < pixels.length; i++) {

@@ -15,10 +15,16 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Bridges JES scenes to VNS scenes: allows JES to start VN segments and resumes on exit.
+ * Lets JES scenes start VNS stories and plays the audio of their timelines.
+ *
+ * <p>Call {@link #attach} for each scene that is opened. A script in it can then start a story with
+ * {@code startVns}. The scene is paused meanwhile, continues when the story is left, and receives the call
+ * {@code vnsEnded}. {@link JvnApp} uses a bridge for games that begin with a scene, and
+ * {@link RuntimeVnInterop} for scenes that are opened from a story.
  */
 public class JesVnBridge {
   private static final Logger log = LoggerFactory.getLogger(JesVnBridge.class);
+  /** Script to start if neither the call nor the project names one. */
   private static final String DEFAULT_ENTRY_SCRIPT = "story/prologue.vns";
   private final Engine engine;
   private final VnScenarioLoader scenarioLoader = new VnScenarioLoader();
@@ -54,6 +60,19 @@ public class JesVnBridge {
     jes.registerCall("vns", props -> startVns(jes, props));
   }
 
+  /**
+   * Starts a story from a call of a scene. These properties are used:
+   * <ul>
+   * <li>{@code script} or {@code name}: the story, see {@link #defaultScriptName()} if both are missing
+   * <li>{@code label}: where to begin
+   * <li>{@code replace}: closes the scene instead of keeping it below the story
+   * <li>{@code popOnExit}: whether the story closes by itself at its end, which is the default unless it
+   * replaces the scene
+   * </ul>
+   *
+   * <p>The scene is paused and continues once the story is left. If the story can't be loaded, the error is
+   * logged and the scene goes on.
+   */
   private void startVns(JesScene2D jes, Map<String,Object> props) {
     if (jes == null) return;
     String script = str(props, "script", str(props, "name", defaultScriptName()));
@@ -93,6 +112,14 @@ public class JesVnBridge {
     }
   }
 
+  /**
+   * Loads a story and prepares it for this game: with commands, the settings of the player and the shared
+   * audio.
+   *
+   * @param current story whose settings are copied, or {@code null} for the settings given to this bridge
+   * @return the scene, or {@code null} if no script was named
+   * @throws Exception if the story can't be loaded
+   */
   private VnScene loadVnScene(String script, VnScene current) throws Exception {
     if (script == null || script.isBlank()) return null;
     VnScenario sc = scenarioLoader.load(script);
@@ -112,18 +139,27 @@ public class JesVnBridge {
     return engine.scenes().findTopmost(VnScene.class);
   }
 
+  /**
+   * Returns the audio given to this bridge, or else that of the topmost story. It is {@code null} if there is
+   * neither.
+   */
   private AudioFacade currentAudio() {
     if (audio != null) return audio;
     VnScene current = currentVn();
     return current == null ? null : current.getAudioFacade();
   }
 
+  /** Returns a property if it is a text, otherwise the default. */
   private static String str(Map<String,Object> props, String key, String def) {
     if (props == null) return def;
     Object v = props.get(key);
     return v instanceof String s ? s : def;
   }
 
+  /**
+   * Returns a property as a boolean. The texts {@code true} and {@code 1} count as true and all other texts as
+   * false. The default is used if the property is missing or of another type.
+   */
   private static boolean bool(Map<String,Object> props, String key, boolean def) {
     if (props == null) return def;
     Object v = props.get(key);
@@ -134,6 +170,10 @@ public class JesVnBridge {
     return def;
   }
 
+  /**
+   * Returns the script to start when a call names none: the one of the topmost story, else the start script
+   * found for the project, else {@value #DEFAULT_ENTRY_SCRIPT}.
+   */
   private String defaultScriptName() {
     VnScene vn = currentVn();
     if (vn != null && vn.getState() != null) {

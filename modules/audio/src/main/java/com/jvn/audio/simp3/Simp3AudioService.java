@@ -33,16 +33,27 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 /**
- * Direct Simp3-backed audio facade.
+ * Plays music, sounds and voices with the SiMP3 player that is included in this module.
  *
- * This implementation no longer uses reflection bridge indirection.
+ * <p>Music uses one engine, and a second one during a crossfade to another track. Each sound and voice gets an
+ * engine of its own, up to {@value #MAX_SFX_ENGINES} sounds and {@value #MAX_VOICE_ENGINES} voices; the oldest
+ * one is stopped to make room. The engines need real files, so audio inside a jar is first copied to a
+ * temporary file, which is reused and deleted when the service closes.
+ *
+ * <p>Opening a file can take a while and blocks the caller. The game therefore wraps this service in an
+ * {@link AsyncAudioService}; the editor's story preview uses it directly. Problems with a track are reported to
+ * listeners and the log instead of being thrown.
  */
 public class Simp3AudioService implements AudioFacade {
   private static final Logger log = LoggerFactory.getLogger(Simp3AudioService.class);
+  /** Most sounds that play at once. */
   private static final int MAX_SFX_ENGINES = 32;
+  /** Most voices that play at once. */
   private static final int MAX_VOICE_ENGINES = 8;
 
+  /** Engine of the current music. {@code null} after closing. */
   private AudioEngine bgmEngine;
+  /** Engine of the track that a crossfade is moving to, or {@code null}. */
   private AudioEngine crossEngine;
   private final AudioStateTracker state = new AudioStateTracker("simp3-hybrid", AudioCapabilities.full(true));
   private volatile ScheduledFuture<?> crossfadeTask = null;
@@ -51,6 +62,7 @@ public class Simp3AudioService implements AudioFacade {
   private final Map<String, File> extractedAudioCache = new HashMap<>();
   private volatile float[] latestBgmSpectrum;
   private volatile long latestBgmSpectrumUpdatedAtNanos;
+  /** Keeps a copy of the latest frequencies of the music, for displays that move with it. */
   private final AudioSpectrumListener bgmSpectrumListener = (timestamp, duration, magnitudes, phases) -> {
     if (magnitudes == null || magnitudes.length == 0) return;
     float[] copy = new float[magnitudes.length];
@@ -59,7 +71,9 @@ public class Simp3AudioService implements AudioFacade {
     latestBgmSpectrumUpdatedAtNanos = System.nanoTime();
   };
   private File projectRoot;
+  /** Whether {@link #close()} was called. Nothing can be played afterwards. */
   private volatile boolean closed;
+  /** How far the running fade is, from 0 to 1. */
   private double crossfadeProgress;
   /** How loud the current track was when it started fading, from 0 to 1. Below 1 after an interrupted fade. */
   private double fadeStartLevel = 1.0;
@@ -77,6 +91,7 @@ public class Simp3AudioService implements AudioFacade {
 
   private final Supplier<AudioEngine> engines;
 
+  /** Creates a service that plays through {@link HybridAudioEngine}. It is ready at once. */
   public Simp3AudioService() {
     this(HybridAudioEngine::new);
   }
@@ -373,6 +388,7 @@ public class Simp3AudioService implements AudioFacade {
     crossfadeTask = taskRef[0];
   }
 
+  /** Makes the new track the current one after a crossfade and stops the old one. */
   private void finishCrossfadeLocked() {
     cancelFadeTaskLocked();
     safeStop(bgmEngine);
@@ -406,6 +422,7 @@ public class Simp3AudioService implements AudioFacade {
     crossTrack = null;
   }
 
+  /** Returns the engine for music and creates it if there is none. */
   private AudioEngine ensureBgmEngine() {
     if (bgmEngine == null) {
       bgmEngine = newEngine();
@@ -415,10 +432,19 @@ public class Simp3AudioService implements AudioFacade {
     return bgmEngine;
   }
 
+  /** Creates an engine that isn't playing. Release it with {@link #safeStop}. */
   private AudioEngine newEngine() {
     return engines.get();
   }
 
+  /**
+   * Plays a sound or voice from the start. It is removed by itself at its end. If the file is missing or can't
+   * be played, listeners get an error and nothing else happens.
+   *
+   * @param clipVolume volume of this clip from 0 to 1, on top of the player's settings
+   * @param engines clips of the same kind that are playing; the new one is added
+   * @param limit how many of them may play at once
+   */
   private void playClip(String trackId, double clipVolume, List<AudioEngine> engines, AudioChannel channel, int limit) {
     String channelName = channel.name().toLowerCase(Locale.ROOT);
     try {
@@ -463,6 +489,7 @@ public class Simp3AudioService implements AudioFacade {
     }
   }
 
+  /** Stops a clip that ended or failed and forgets it. */
   private void removeClip(AudioEngine engine, List<AudioEngine> engines) {
     safeStop(engine);
     synchronized (this) {
@@ -471,6 +498,7 @@ public class Simp3AudioService implements AudioFacade {
     }
   }
 
+  /** Lets an engine report its frequencies to this service. If the engine can't do that, music still plays. */
   private void attachBgmSpectrumListener(AudioEngine engine) {
     if (engine == null) return;
     try {
@@ -481,6 +509,10 @@ public class Simp3AudioService implements AudioFacade {
     }
   }
 
+  /**
+   * Describes a track in the form that the engines expect. The fields for a music library, such as the artist,
+   * stay empty.
+   */
   private Song toSong(BgmTrack track) {
     return new Song(
         0L,
@@ -495,6 +527,11 @@ public class Simp3AudioService implements AudioFacade {
     );
   }
 
+  /**
+   * Creates what runs when a music track ends. A looping track is loaded and started again, and any other is
+   * reported as completed unless a crossfade is running. Nothing happens if the track was stopped or replaced
+   * meanwhile.
+   */
   private Runnable createLoopCallback(AudioEngine engine, BgmTrack track) {
     return () -> {
       synchronized (this) {
@@ -519,6 +556,10 @@ public class Simp3AudioService implements AudioFacade {
     };
   }
 
+  /**
+   * Stops moving the volumes and sets the progress back to 0. The engines keep the volume they have until
+   * {@link #applyBgmVolumes()} is called.
+   */
   private void cancelFadeTaskLocked() {
     if (crossfadeTask != null) {
       crossfadeTask.cancel(false);
@@ -527,6 +568,7 @@ public class Simp3AudioService implements AudioFacade {
     crossfadeProgress = 0.0;
   }
 
+  /** Stops all clips of a list and empties it. */
   private void stopEngines(List<AudioEngine> engines) {
     for (AudioEngine engine : new ArrayList<>(engines)) {
       safeStop(engine);
@@ -535,6 +577,10 @@ public class Simp3AudioService implements AudioFacade {
     engines.clear();
   }
 
+  /**
+   * Sets the volume of all clips of a list. Each clip's own volume is multiplied with it. A clip whose engine
+   * fails is stopped and removed.
+   */
   private void applyVolume(List<AudioEngine> engines, double volume) {
     for (AudioEngine engine : new ArrayList<>(engines)) {
       try {
@@ -547,6 +593,10 @@ public class Simp3AudioService implements AudioFacade {
     }
   }
 
+  /**
+   * Stops an engine and releases it. Errors are ignored, because it isn't needed anymore either way.
+   * {@code null} is ignored.
+   */
   private void safeStop(AudioEngine engine) {
     if (engine == null) return;
     try {
@@ -561,6 +611,12 @@ public class Simp3AudioService implements AudioFacade {
     }
   }
 
+  /**
+   * Finds the file of a track: first in the project, then on the classpath. A track inside a jar is copied to a
+   * temporary file, once for each track.
+   *
+   * @return the file, or {@code null} if it doesn't exist or can't be copied
+   */
   private File resolveToFile(String id) {
     if (id == null || id.isBlank()) return null;
     try {
@@ -608,6 +664,10 @@ public class Simp3AudioService implements AudioFacade {
     }
   }
 
+  /**
+   * Sets the volume of the music from the player's settings, the volume of the track and the progress of a
+   * fade. In a crossfade, the old track gets quieter while the new one gets louder.
+   */
   private void applyBgmVolumes() {
     double volume = state.mix().effective(AudioChannel.BGM);
     if (bgmEngine != null) {
@@ -617,16 +677,25 @@ public class Simp3AudioService implements AudioFacade {
     if (crossEngine != null) crossEngine.setVolume(volume * crossTrack.volume * crossfadeProgress);
   }
 
+  /** Applies the player's volume settings to everything that is playing. */
   private void applyAllVolumes() {
     applyBgmVolumes();
     applyVolume(sfxEngines, state.mix().effective(AudioChannel.SFX));
     applyVolume(voiceEngines, state.mix().effective(AudioChannel.VOICE));
   }
 
+  /** Throws an {@link IllegalStateException} if the service was closed. */
   private void ensureOpen() {
     if (closed) throw new IllegalStateException("Audio backend is closed");
   }
 
+  /**
+   * A music track that was started.
+   *
+   * @param id the name given by the script, used in messages and the playback state
+   * @param absolutePath file that is played
+   * @param volume volume of the track from 0 to 1, on top of the player's settings
+   */
   private record BgmTrack(String id, String absolutePath, boolean loop, double volume) {}
 
   @Override

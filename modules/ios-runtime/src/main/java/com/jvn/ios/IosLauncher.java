@@ -14,10 +14,14 @@ import com.jvn.core.engine.Engine;
 import com.jvn.render.RenderSurface;
 
 /**
- * iOS entry point for JVN games via UIApplication delegate.
+ * Sets up the engine, the assets and the drawing of a game on iOS.
  *
- * <p>This launcher initializes the engine with iOS-specific rendering (CoreGraphics)
- * and asset loading via NSBundle. Requires Multi-OS Engine (MOE) for Java-to-Objective-C interop.</p>
+ * <p>This is a scaffold and not a supported way to play a game: {@link IosRenderSurface} needs native methods
+ * that don't exist yet, so {@link #initialize} can't succeed. The delegate of an iOS app would create this
+ * object and pass the app's events on to {@link #pause()}, {@link #resume()} and {@link #terminate()}.
+ *
+ * <p>Assets come from the {@code assets.pack} of the game and, for whatever it doesn't contain, from the
+ * classpath.
  */
 @SuppressWarnings("NullAway")
 public class IosLauncher {
@@ -28,10 +32,12 @@ public class IosLauncher {
   private RenderSurface surface;
 
   /**
-   * Initialize the launcher with iOS configuration.
+   * Creates the surface and the engine, makes the assets available to the whole program and starts the game
+   * loop.
    *
-   * @param window iOS UIWindow (via MOE reflection/binding)
-   * @param config game configuration
+   * @param window the {@code UIWindow} of the app, which isn't typed because the module doesn't depend on iOS
+   * @param config configuration of the game
+   * @throws RuntimeException if one of the steps throws an exception
    */
   public void initialize(Object window, ApplicationConfig config) {
     try {
@@ -98,6 +104,10 @@ public class IosLauncher {
     }
   }
 
+  /**
+   * Creates the assets from the packed file with the classpath as fallback. If the packed file can't be opened,
+   * a warning is logged and only the classpath is used.
+   */
   private AssetManager createAssetManager() {
     try {
       // Try to load packed assets first (from app bundle)

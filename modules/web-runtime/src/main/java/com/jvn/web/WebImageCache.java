@@ -11,9 +11,12 @@ import org.teavm.jso.dom.html.HTMLDocument;
 import org.teavm.jso.dom.html.HTMLImageElement;
 
 /**
- * Image cache for web renderer, storing loaded canvas Image elements.
+ * Loads the images of a browser game and keeps them for {@link WebRenderer}.
  *
- * <p>Images are loaded asynchronously from asset paths and cached for reuse.</p>
+ * <p>A browser loads images in the background, so the first request returns {@code null} and the picture is
+ * missing until it has arrived. A callback can report that. The number of images isn't limited; they stay until
+ * {@link #clear()}. An image that failed isn't remembered, so the next request, usually in the next frame,
+ * tries it again.
  */
 public class WebImageCache {
   private static final Logger log = LoggerFactory.getLogger(WebImageCache.class);
@@ -34,17 +37,22 @@ public class WebImageCache {
   }
 
   /**
-   * Get or load an image from classpath asset path.
+   * Returns an image, or starts loading it.
    *
-   * @param classpath the asset classpath (e.g., "game/images/hero.png")
-   * @param onLoaded callback invoked when image is loaded
-   * @return the canvas Image element, or null if not yet loaded
+   * @param classpath path of the image in the assets, such as {@code game/images/hero.png}
+   * @param onLoaded runs once the image has arrived; it isn't called if the image is already there or can't be
+   *     loaded. May be {@code null}
+   * @return the image, or {@code null} if it isn't loaded yet
    */
   @SuppressWarnings("NullAway")
   public CanvasImageSource getOrLoad(String classpath, Runnable onLoaded) {
     return getOrLoadInternal(classpath, onLoaded);
   }
 
+  /**
+   * Does the work of both {@code getOrLoad} methods. An image that is already being loaded isn't requested
+   * twice.
+   */
   @SuppressWarnings("NullAway")
   private CanvasImageSource getOrLoadInternal(String classpath, Runnable onLoaded) {
     CanvasImageSource cached = cache.get(classpath);
@@ -66,6 +74,7 @@ public class WebImageCache {
     return null;
   }
 
+  /** Lets the browser load an image. The result arrives in {@link #onImageLoaded} or {@link #onImageError}. */
   private void loadImageAsync(String classpath) {
     String imageUrl = resolveAssetUrl(classpath);
     HTMLImageElement image = (HTMLImageElement) HTMLDocument.current().createElement("img");
@@ -74,7 +83,10 @@ public class WebImageCache {
     image.setSrc(imageUrl);
   }
 
-  /** Called by the browser load event when an image finishes loading. */
+  /**
+   * Stores an image that the browser has loaded and runs the callbacks that wait for it. An exception in one of
+   * them is logged and the others still run.
+   */
   public void onImageLoaded(String classpath, CanvasImageSource imageElement) {
     loading.remove(classpath);
     cache.put(classpath, imageElement);
@@ -93,7 +105,7 @@ public class WebImageCache {
     }
   }
 
-  /** Called by the browser error event if an image fails to load. */
+  /** Logs that an image couldn't be loaded and drops the callbacks that wait for it. */
   public void onImageError(String classpath, String error) {
     loading.remove(classpath);
     log.error("Failed to load image {}: {}", classpath, error);
@@ -109,6 +121,13 @@ public class WebImageCache {
     loading.clear();
   }
 
+  /**
+   * Returns the address of an asset on the web page. Paths are placed below {@code assets/}, while complete
+   * addresses beginning with {@code http:}, {@code https:}, {@code data:} or {@code blob:} are used as they
+   * are.
+   *
+   * @throws IllegalArgumentException if the path is missing or blank
+   */
   static String resolveAssetUrl(String classpath) {
     if (classpath == null || classpath.isBlank()) {
       throw new IllegalArgumentException("Web asset path must not be blank");

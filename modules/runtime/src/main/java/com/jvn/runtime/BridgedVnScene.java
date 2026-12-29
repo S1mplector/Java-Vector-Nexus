@@ -6,7 +6,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * VnScene that notifies callbacks when its script finishes and when it exits, so JES can resume.
+ * A story scene that reports when it is entered, when its script has finished and when it is left.
+ *
+ * <p>{@link JesVnBridge} uses it to show a story on top of a JES scene and to continue that scene afterwards.
+ * The callbacks are optional. An exception from the enter or exit callback is logged, so that the scene change
+ * still happens; one from the finish callback isn't caught here.
  */
 public class BridgedVnScene extends VnScene {
   private static final Logger log = LoggerFactory.getLogger(BridgedVnScene.class);

@@ -10,7 +10,14 @@ import com.jvn.plugin.api.script.ScriptCommandResult;
 import static com.jvn.plugin.api.animation.AnimationEasingDefinition.easing;
 import static com.jvn.plugin.api.animation.AnimationEasingDefinition.range;
 
-/** Small, intentionally framework-neutral reference plugin. */
+/**
+ * An example for authors of plugins that adds one extension of several kinds.
+ *
+ * <p>It adds the easing curve {@code hello.elastic-pop} with two settings, the script command
+ * {@code hello.greet}, which stores its greeting in a story variable, an editor tool that writes to the log,
+ * and a listener for the start and end of the game. It only uses the plugin API and no JavaFX. Its capabilities
+ * are listed in the {@code jvn-plugin.json} of this module.
+ */
 public final class HelloPlugin implements JvnPlugin {
   private PluginContext context;
 

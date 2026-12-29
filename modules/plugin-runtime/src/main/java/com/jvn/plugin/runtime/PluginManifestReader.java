@@ -12,8 +12,15 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Reads the JSON manifest of a plugin bundle. */
+/**
+ * Reads {@code jvn-plugin.json}, the file that describes a plugin inside its jar.
+ *
+ * <p>It turns the JSON into a {@link PluginDescriptor}, which checks that the required values are there.
+ * Unknown fields are ignored, so newer manifests with more fields can still be read. Whether the plugin fits
+ * this engine is checked by {@link PluginBundleVerifier}.
+ */
 public final class PluginManifestReader {
+  /** Path of the manifest inside the jar file. */
   public static final String MANIFEST_PATH = "jvn-plugin.json";
   private final ObjectMapper mapper = new ObjectMapper();
 
@@ -51,12 +58,21 @@ public final class PluginManifestReader {
     }
   }
 
+  /**
+   * Returns a required field, without spaces around it.
+   *
+   * @throws IOException if it is missing or blank
+   */
   private static String text(JsonNode node, String field) throws IOException {
     String value = optionalText(node, field, "");
     if (value.isBlank()) throw new IOException("Plugin manifest field '" + field + "' is required");
     return value;
   }
 
+  /**
+   * Returns a field as text without spaces around it, or the fallback if it is missing or {@code null}. Numbers
+   * and booleans are turned into text.
+   */
   private static String optionalText(JsonNode node, String field, String fallback) {
     JsonNode value = node.get(field);
     return value == null || value.isNull() ? fallback : value.asText().trim();

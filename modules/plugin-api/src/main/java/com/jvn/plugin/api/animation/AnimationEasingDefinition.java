@@ -5,7 +5,13 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.ToDoubleFunction;
 
-/** Fluent builder for authoring an {@link AnimationEasing}. */
+/**
+ * Creates an {@link AnimationEasing} step by step, without writing a class for it.
+ *
+ * <p>Start with {@link #easing(String)}, add a description and parameters, and finish with
+ * {@link Builder#evaluate}, which takes the formula. The result still has to be registered with
+ * {@link AnimationContributions#easing}.
+ */
 public final class AnimationEasingDefinition {
   private AnimationEasingDefinition() {}
 
@@ -38,7 +44,10 @@ public final class AnimationEasingDefinition {
     }
   }
 
-  /** Fluent builder completed by {@link #evaluate(ToDoubleFunction)}. */
+  /**
+   * Collects the properties of an easing curve. Every method returns the builder, and
+   * {@link #evaluate(ToDoubleFunction)} creates the curve.
+   */
   public static final class Builder {
     private final String label;
     private String description = "";
@@ -46,6 +55,11 @@ public final class AnimationEasingDefinition {
     private String documentationUrl = "";
     private final List<AnimationParameter> parameters = new ArrayList<>();
 
+    /**
+     * Starts a curve with a name.
+     *
+     * @throws IllegalArgumentException if the name is missing or blank
+     */
     private Builder(String label) {
       if (label == null || label.isBlank()) throw new IllegalArgumentException("Easing label is required");
       this.label = label.trim();
@@ -123,6 +137,7 @@ public final class AnimationEasingDefinition {
       };
     }
 
+    /** Trims a text and turns {@code null} into an empty one. */
     private static String clean(String value) { return value == null ? "" : value.trim(); }
   }
 }

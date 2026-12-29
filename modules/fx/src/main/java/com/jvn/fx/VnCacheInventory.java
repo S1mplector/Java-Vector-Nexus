@@ -8,17 +8,26 @@ import java.util.*;
 /**
  * Writes a report of the images that a running story keeps in memory, and of the project images that it
  * doesn't.
+ *
+ * <p>{@link FxLauncher} asks for it during a telemetry session. The report helps to find images that are held
+ * although nothing shows them, and images that are loaded only when they are needed. It reads folder listings
+ * but never the images themselves.
  */
 final class VnCacheInventory {
+  /** File extensions that count as images. */
   private static final Set<String> FORMATS = Set.of("png", "jpg", "jpeg", "gif", "bmp", "webp");
   private VnCacheInventory() {}
 
   /**
    * Writes the report into the folder of a telemetry session, replacing an earlier one.
    *
+   * <p>Only the caches named {@code Sprite / UI} and {@code Background} use paths of project files as keys. The
+   * other caches are listed too, but a project image that is only in one of them still counts as not loaded.
+   *
    * @param session folder to write to
    * @param project root folder of the project, or {@code null} to list only the caches
    * @param resident keys held by each cache, by cache name
+   * @throws IOException if the report can't be written or a project folder can't be read
    */
   static void write(Path session, Path project, Map<String, List<String>> resident) throws IOException {
     var report = new StringBuilder();

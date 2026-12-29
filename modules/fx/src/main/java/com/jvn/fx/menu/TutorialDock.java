@@ -13,7 +13,17 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
 import javafx.scene.image.WritableImage;
 
-/** Bridges Simjot's Java2D painter to the existing FX canvas and JVN menu actions. */
+/**
+ * Draws the main menu of the guided tutorial as a dock of icons, and finds the item under the pointer.
+ *
+ * <p>The dock itself is painted by {@link GlassDockBar}, which uses Java's older drawing library. This class
+ * gives it the items of the {@link MainMenuScene}, turns its picture into one for the JavaFX canvas and
+ * translates between the coordinates of both. The picture is twice as large as needed, so that icons stay sharp
+ * on dense displays, and is only converted again when something moved.
+ *
+ * <p>Labels and icons are read once. {@link DockMenuPresentation} asks {@link #matches} and makes a new dock
+ * when they are out of date. For use on the JavaFX thread.
+ */
 final class TutorialDock {
   private final MainMenuScene scene;
   private final String[] labels;
@@ -25,6 +35,13 @@ final class TutorialDock {
   private Point pointer;
   private int pointerSelection = -1;
 
+  /**
+   * Creates the dock and loads its icons.
+   *
+   * @param scene menu whose items are shown
+   * @param theme decides about icons, accent color and glass style
+   * @param loader loads an image by its path and may return {@code null}
+   */
   TutorialDock(MainMenuScene scene, MenuTheme theme, Function<String, Image> loader) {
     this.scene = scene;
     aero = theme.usesAeroGlass();
@@ -49,21 +66,42 @@ final class TutorialDock {
     surface = new BufferedImage(dock.width * 2, dock.height * 2, BufferedImage.TYPE_INT_ARGB_PRE);
   }
 
+  /**
+   * Loads an icon in the form that Java's older drawing library needs, or returns {@code null} if there is
+   * none.
+   */
   private static BufferedImage bitmap(Function<String, Image> loader, String path) {
     Image image = path == null ? null : loader.apply(path);
     return image == null ? null : SwingFXUtils.fromFXImage(image, null);
   }
 
+  /**
+   * Returns whether the dock still shows this menu: the same scene with the same labels and the same enabled
+   * items.
+   */
   boolean matches(MainMenuScene current) {
     if (current != scene || !Arrays.equals(labels, current.getDisplayItems())) return false;
     for (int i = 0; i < enabled.length; i++) if (enabled[i] != scene.isItemEnabled(i)) return false;
     return true;
   }
 
+  /**
+   * Returns how much larger than its natural size the dock is drawn. It fills at most 90 percent of the width
+   * and 29 percent of the height.
+   */
   private double scale(double w, double h) {
     return Math.max(.01, Math.min(w * .9 / dock.width, h * .29 / dock.height));
   }
 
+  /**
+   * Tells the dock where the pointer is.
+   *
+   * @param w width of the area that the menu is drawn in
+   * @param h height of that area
+   * @param x horizontal position of the pointer in it
+   * @param y vertical position of the pointer in it
+   * @return index of the enabled item there, or -1
+   */
   int hover(double w, double h, double x, double y) {
     double scale = scale(w, h);
     pointer = new Point((int) Math.floor((x - w / 2) / scale + dock.width / 2.0),
@@ -72,11 +110,20 @@ final class TutorialDock {
     return pointerSelection;
   }
 
+  /** Returns the index of the enabled item under the last known pointer position, or -1. */
   private int hit() {
     int index = dock.getItemAtPoint(pointer);
     return index >= 0 && enabled[index] ? index : -1;
   }
 
+  /**
+   * Moves the animation on and draws the dock. As long as the pointer is the last thing the player used, the
+   * item below it becomes the selected one. After the arrow keys changed the selection, the pointer is ignored
+   * until it moves again.
+   *
+   * @param motion whether icons move smoothly; if not, they are drawn in their final place
+   * @param listener told where each item was drawn, for the menu editor; may be {@code null}
+   */
   void draw(GraphicsContext gc, double w, double h, boolean motion, RenderedBoundsListener listener) {
     if (pointer != null && scene.getSelected() != pointerSelection) pointer = null;
     int keyboard = pointer == null ? scene.getSelected() : -1;
@@ -110,7 +157,10 @@ final class TutorialDock {
     }
   }
 
-  /** Keep the dock's animated bounds, selection and hit tests as the single layout source. */
+  /**
+   * Paints the glass tray and the glass faces behind the icons. All places come from the dock itself, so that
+   * picture and pointer always agree. Tray and faces fade with the movement of the icons.
+   */
   private void paintGlass(java.awt.Graphics2D g) {
     g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
     double half = 0;

@@ -16,6 +16,7 @@ import java.util.Optional;
 final class OwnedExtensionRegistry<T> {
   private final Map<String, ExtensionEntry<T>> entries = new LinkedHashMap<>();
 
+  /** Plugins that were removed. They can't register anything more, even if they kept their registry. */
   private final java.util.Set<String> revoked = new java.util.HashSet<>();
 
   /** Returns a registry that a plugin uses to add its own extensions. It also shows those of other plugins. */

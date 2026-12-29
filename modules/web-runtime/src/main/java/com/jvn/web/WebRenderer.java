@@ -18,11 +18,14 @@ import com.jvn.core.scene2d.RendererCapabilities;
 import com.jvn.render.RenderSurface;
 
 /**
- * HTML5 Canvas implementation of {@code Blitter2D} for web rendering.
+ * Draws 2D scenes on the canvas of a web page.
  *
- * <p>This renderer draws to an HTML5 canvas element via TeaVM's JavaScript Object (JSO) bindings.</p>
+ * <p>Coordinates are logical: the canvas is scaled once at the beginning to the pixels of the screen. Images
+ * that the browser is still loading are left out until they have arrived. Text drawn with {@code drawText}
+ * always uses Arial. {@link #CAPABILITIES} lists what is supported beyond the basics.
  */
 public class WebRenderer implements Blitter2D {
+  /** What this renderer can draw, including the blend modes. */
   public static final RendererCapabilities CAPABILITIES = RendererCapabilities.of(
       "Canvas 2D",
       RenderFeature.AFFINE_TRANSFORM,
@@ -44,11 +47,16 @@ public class WebRenderer implements Blitter2D {
   private final Deque<RenderState> stateStack = new ArrayDeque<>();
   private RenderState state = new RenderState();
 
+  /**
+   * Colors as CSS text and the line width, saved by {@code push} and restored by {@code pop}. The canvas saves
+   * the same values itself; this copy is needed to set them again after another color was used.
+   */
   private static class RenderState {
     String fillStyle = "#000000";
     String strokeStyle = "#000000";
     double lineWidth = 1.0;
 
+    /** Returns a copy for the stack. */
     RenderState copy() {
       RenderState copy = new RenderState();
       copy.fillStyle = fillStyle;
@@ -311,6 +319,13 @@ public class WebRenderer implements Blitter2D {
     context.restore();
   }
 
+  /**
+   * Makes a closed shape the current path of the canvas.
+   *
+   * @param xy points as x and y in turn
+   * @return {@code false} if there are fewer than three points or a coordinate is missing; the path is then
+   *     unchanged
+   */
   private boolean drawPolygonPath(double[] xy) {
     if (xy == null || xy.length < 6 || xy.length % 2 != 0) return false;
     context.beginPath();
@@ -322,6 +337,7 @@ public class WebRenderer implements Blitter2D {
     return true;
   }
 
+  /** Writes a color for CSS. The parts go from 0 to 1 and are limited to that range. */
   static String rgbToCss(double r, double g, double b, double a) {
     int red = colorChannel(r);
     int green = colorChannel(g);
@@ -331,10 +347,12 @@ public class WebRenderer implements Blitter2D {
     return "rgb(" + red + "," + green + "," + blue + ")";
   }
 
+  /** Turns a part of a color from 0 to 1 into 0 to 255. */
   private static int colorChannel(double value) {
     return (int) Math.round(Scalars.clampFinite(value, 0.0, 1.0) * 255.0);
   }
 
+  /** Returns the horizontal alignment in the words of the canvas. Unknown ones become {@code left}. */
   private static String normalizeHorizontalTextAlign(String align) {
     return switch (align.toLowerCase(Locale.ROOT)) {
       case "left", "center", "right", "start", "end" -> align.toLowerCase(Locale.ROOT);
@@ -342,6 +360,10 @@ public class WebRenderer implements Blitter2D {
     };
   }
 
+  /**
+   * Returns the vertical alignment in the words of the canvas, where {@code center} is called {@code middle}.
+   * Unknown ones become {@code alphabetic}, which places the text on its baseline.
+   */
   private static String normalizeVerticalTextAlign(String align) {
     return switch (align.toLowerCase(Locale.ROOT)) {
       case "top", "hanging", "middle", "alphabetic", "ideographic", "bottom" ->

@@ -31,6 +31,13 @@ public record AnimationParameter(
     }
   }
 
+  /**
+   * Checks a name used in scripts and brings it into one form: lower case, with underscores instead of hyphens.
+   * So {@code Over-Shoot} and {@code over_shoot} are the same parameter.
+   *
+   * @throws IllegalArgumentException if it has other characters than letters, digits, {@code _} and {@code -},
+   *     or starts with a digit or hyphen
+   */
   private static String requireToken(String value, String label) {
     if (value == null || !value.matches("[A-Za-z_][A-Za-z0-9_-]*")) {
       throw new IllegalArgumentException(label + " must be an identifier");

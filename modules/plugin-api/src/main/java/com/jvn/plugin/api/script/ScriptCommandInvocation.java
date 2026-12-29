@@ -20,7 +20,10 @@ public record ScriptCommandInvocation(
     Map<String, Object> variables,
     Path projectDirectory
 ) {
-  /** Normalizes optional values and creates immutable collections. */
+  /**
+   * Replaces missing values by empty ones and copies the arguments. The variables aren't copied, so they are
+   * the map that the host passed.
+   */
   public ScriptCommandInvocation {
     language = language == null ? "" : language;
     command = command == null ? "" : command;

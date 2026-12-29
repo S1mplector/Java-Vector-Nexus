@@ -1,12 +1,12 @@
 package com.jvn.render;
 
 /**
- * Callback interface for platform input events (keyboard, mouse, touch).
+ * Receives keyboard, mouse, touch and scroll events from the window system of a platform.
  *
- * <p>Platform launchers (FX, Android, iOS, Web) implement this to route
- * keyboard/mouse/touch events to the engine's input system.
- * The engine provides an instance to the platform at startup and calls
- * {@code onKeyEvent}, {@code onMouseEvent}, or {@code onTouchEvent} as appropriate.</p>
+ * <p>A platform calls the methods for the events that it knows, and each does nothing unless it is implemented.
+ * All positions are logical coordinates of the render surface, so scaling for screens with many pixels must
+ * already be removed. No backend uses this interface at present. The JavaFX and Swing windows pass input
+ * directly to the engine's {@code com.jvn.core.input.Input}.
  */
 public interface InputSource {
 

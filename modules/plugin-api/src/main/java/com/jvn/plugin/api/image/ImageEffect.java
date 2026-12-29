@@ -4,19 +4,39 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** A thread-safe image transformation. Prepare on a worker, never on the UI thread. */
+/**
+ * Turns a picture into a short animation, for example one whose lines seem to be drawn anew again and again.
+ *
+ * <p>The work is done once: {@link #prepare} creates all frames in advance and the host keeps them, so that
+ * nothing is calculated while drawing. It must run on a background thread, and several threads may use the same
+ * object at once, so an effect should keep no changing state. The other methods describe its settings to
+ * scripts and the editor.
+ */
 public interface ImageEffect {
-  /** Describes this value.
-   * @return human-readable effect name */
+  /**
+   * Returns the name of the effect that the editor shows.
+   *
+   * @return human-readable name, not blank
+   */
   String label();
-  /** Describes this value.
-   * @return optional explanation displayed in the editor */
+  /**
+   * Returns an explanation of the effect for the editor.
+   *
+   * @return explanation, or an empty text for none
+   */
   default String description() { return ""; }
-  /** Describes this value.
-   * @return ordered, uniquely named numeric controls */
+  /**
+   * Returns the settings of the effect in the order in which the editor shows them.
+   *
+   * @return settings, each with a different name
+   */
   List<ImageEffectParameter> parameters();
-  /** Describes this value.
-   * @return named sets of parameter overrides; omitted values use schema defaults */
+  /**
+   * Returns ready-made combinations of settings that the user can choose from.
+   *
+   * @return changed settings by the name of the preset; settings that a preset leaves out have their default
+   *     value
+   */
   default Map<String, Map<String, Double>> presets() { return Map.of(); }
   /**
    * Prepares drawings off the UI thread; preserve source dimensions and observe interruption.

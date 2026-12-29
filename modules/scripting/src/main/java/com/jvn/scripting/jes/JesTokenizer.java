@@ -76,6 +76,7 @@ public class JesTokenizer {
     return out;
   }
 
+  /** Reads a name or keyword: letters, digits, underscores, dots and minus signs. */
   private JesToken ident() {
     int start = i;
     int startCol = col;
@@ -87,6 +88,7 @@ public class JesTokenizer {
     return new JesToken(JesTokenType.IDENT, lex, line, startCol);
   }
 
+  /** Reads a number, with its minus sign if it has one. */
   private JesToken number() {
     int start = i; int startCol = col;
     if (src.charAt(i) == '-') step();
@@ -95,6 +97,13 @@ public class JesTokenizer {
     return new JesToken(JesTokenType.NUMBER, src.substring(start, i), line, startCol);
   }
 
+  /**
+   * Reads a text in double quotes. {@code \n}, {@code \t}, {@code \r}, {@code \"} and {@code \\} have their
+   * usual meaning, and any other character after a backslash is kept as it is. The text can continue on the
+   * next line.
+   *
+   * @throws JesParseException if the closing quote is missing
+   */
   private JesToken string() {
     int startLine = line;
     int startCol = col;
@@ -127,6 +136,7 @@ public class JesTokenizer {
     throw new JesParseException("Unterminated string literal", startLine, startCol);
   }
 
+  /** Moves past blanks and line breaks. */
   private void skipWs() {
     while (i < n) {
       char c = src.charAt(i);
@@ -137,6 +147,8 @@ public class JesTokenizer {
     }
   }
 
+  /** Creates a token that starts at this place. */
   private JesToken tok(JesTokenType t, String lex) { return new JesToken(t, lex, line, col); }
+  /** Moves one character on and keeps count of the line and column. */
   private void step() { i++; col++; }
 }

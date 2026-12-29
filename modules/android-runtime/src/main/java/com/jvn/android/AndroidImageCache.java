@@ -9,9 +9,11 @@ import com.jvn.core.assets.AssetManager;
 import com.jvn.core.assets.AssetType;
 
 /**
- * Image cache for Android renderer, managing {@code android.graphics.Bitmap} objects.
+ * Keeps decoded images for {@link AndroidRenderer}, so that each file is only read once.
  *
- * <p>Bitmaps are loaded from assets and cached for reuse to avoid repeated decoding.</p>
+ * <p>This is part of the Android scaffold. The methods that decode and release bitmaps are declared as native
+ * but have no implementation yet. The number of images isn't limited; they stay until {@link #clear()}. An
+ * image that can't be loaded isn't remembered, so it is tried again the next time.
  */
 public class AndroidImageCache {
   private static final Logger log = LoggerFactory.getLogger(AndroidImageCache.class);
@@ -69,6 +71,7 @@ public class AndroidImageCache {
     return null;
   }-*/;
 
+  /** Placeholder for releasing the memory of an {@code android.graphics.Bitmap}. */
   private static native void recycleBitmapNative(Object bitmap) /*-{
     // Would call bitmap.recycle()
   }-*/;

@@ -9,9 +9,11 @@ import com.jvn.core.assets.AssetManager;
 import com.jvn.core.assets.AssetType;
 
 /**
- * Image cache for iOS renderer, managing {@code UIImage} objects.
+ * Keeps decoded images for {@link IosRenderer}, so that each file is only read once.
  *
- * <p>Images are loaded from assets and cached for reuse to avoid repeated decoding.</p>
+ * <p>This is part of the iOS scaffold. The method that decodes images is declared as native but has no
+ * implementation yet. The number of images isn't limited; they stay until {@link #clear()}. An image that can't
+ * be loaded isn't remembered, so it is tried again the next time.
  */
 public class IosImageCache {
   private static final Logger log = LoggerFactory.getLogger(IosImageCache.class);

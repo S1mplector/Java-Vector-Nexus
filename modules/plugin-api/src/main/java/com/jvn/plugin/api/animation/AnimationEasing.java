@@ -2,7 +2,15 @@ package com.jvn.plugin.api.animation;
 
 import java.util.List;
 
-/** A named, metadata-rich easing curve contributed by a plugin. */
+/**
+ * An easing curve that a plugin adds: it decides how far a movement has come at each moment of its duration.
+ *
+ * <p>{@link #evaluate} is called while an animation plays, possibly for many movements in every frame. It
+ * should therefore be fast and always return the same result for the same input. The other methods describe the
+ * curve and its settings to the author of a game.
+ *
+ * <p>{@link AnimationEasingDefinition#easing(String)} creates one without a separate class.
+ */
 public interface AnimationEasing {
   /**
    * Returns the author-facing display name.

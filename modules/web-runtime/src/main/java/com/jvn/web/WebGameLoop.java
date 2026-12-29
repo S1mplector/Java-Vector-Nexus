@@ -10,11 +10,15 @@ import com.jvn.core.engine.Engine;
 import com.jvn.render.RenderSurface;
 
 /**
- * Game loop implementation for web execution using {@code requestAnimationFrame}.
+ * Updates and draws the game each time the browser is about to redraw the page.
  *
- * <p>Unlike desktop, which uses threads and Thread.sleep(), the web game loop
- * must comply with the browser's event model and use {@code requestAnimationFrame}
- * for smooth 60 FPS rendering.</p>
+ * <p>A web page has only one thread, so the loop never waits. It asks the browser for the next frame and
+ * returns. The browser decides how often frames come, usually as often as the display refreshes and less or not
+ * at all while the page is in the background. The whole time in between is passed to the engine with the next
+ * frame.
+ *
+ * <p>An exception in one frame is logged and the next frame still runs. The loop ends when it is stopped or its
+ * surface becomes invalid.
  */
 public class WebGameLoop {
   private static final Logger log = LoggerFactory.getLogger(WebGameLoop.class);
@@ -31,6 +35,7 @@ public class WebGameLoop {
     this(engine, surface, callback -> Window.requestAnimationFrame(callback));
   }
 
+  /** Creates a stopped loop with another source of frames, which lets tests run frames without a browser. */
   WebGameLoop(
       Engine engine,
       RenderSurface surface,
@@ -69,11 +74,17 @@ public class WebGameLoop {
     return running;
   }
 
+  /** Asks for one more frame unless the loop was stopped. */
   private void scheduleNextFrame() {
     if (!running) return;
     scheduler.request(this::onFrame);
   }
 
+  /**
+   * Updates the engine, draws the frame and asks for the next one. The first frame counts as 16 milliseconds.
+   *
+   * @param timestamp time of the frame in milliseconds, given by the browser
+   */
   private void onFrame(double timestamp) {
     if (!running) return;
     if (!surface.isValid()) {
@@ -98,8 +109,10 @@ public class WebGameLoop {
     scheduleNextFrame();
   }
 
+  /** Where the loop gets its frames from. */
   @FunctionalInterface
   interface AnimationFrameScheduler {
+    /** Asks for a single call when the next frame is due. */
     void request(AnimationFrameCallback callback);
   }
 }

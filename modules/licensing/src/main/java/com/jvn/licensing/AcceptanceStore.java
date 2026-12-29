@@ -17,7 +17,17 @@ import java.util.*;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-/** Local evidence only. A valid signature does not authenticate a person or a timestamp. */
+/**
+ * Records on this computer that someone accepted the license and terms, and checks those records.
+ *
+ * <p>Each acceptance is a receipt: a folder with the texts that were accepted, the details of the acceptance, a
+ * signature and the public key for it. The key pair is created with the first acceptance and stays in the
+ * {@code identity} folder of the store. A receipt is never changed afterwards; new terms need a new one.
+ *
+ * <p>The signature shows that a receipt wasn't changed later. It proves neither who accepted the terms nor
+ * when, since name and time are only what this computer said. The dialogs of the editor and the Hub and
+ * {@link LicenseCli} use this class.
+ */
 public final class AcceptanceStore {
   /**
    * Whether the terms were accepted. {@code OUTDATED} means that only earlier terms were, and {@code INVALID}
@@ -38,9 +48,11 @@ public final class AcceptanceStore {
    * @param keyFingerprint SHA-256 of the key that signed the receipt, or an empty text if it is invalid
    */
   public record Verification(boolean valid, String detail, String keyFingerprint) {}
+  /** Entries that a receipt must have, no more and no fewer. */
   private static final Set<String> FIELDS = Set.of("schema", "id", "acceptedAt", "name", "organization",
       "appVersion", "interface", "consent", "licenseVersion", "termsVersion", "licenseSha256",
       "termsSha256", "bundleSha256", "keySha256", "signature");
+  /** Files of a receipt that are exported. The private key isn't among them. */
   private static final List<String> EXPORT_FILES = List.of("receipt.properties", "LICENSE.md", "TERMS.md", "public-key.der");
   private final Path root;
   private final Clock clock;
@@ -112,7 +124,25 @@ public final class AcceptanceStore {
     }
   }
 
-  /** Caller must display this immutable snapshot and collect an explicit unchecked-to-checked action. */
+  /**
+   * Records an acceptance and returns the folder of its receipt.
+   *
+   * <p>The caller must first show exactly these texts and let the user agree by an action of their own, such as
+   * ticking a box that wasn't ticked. The receipt is written to a temporary folder, verified there and then
+   * moved into place, so that no incomplete one is left behind.
+   *
+   * @param documents the texts that were shown
+   * @param reviewedHash {@link LicenseTerms#bundleHash()} of the texts that the user saw; it must fit the
+   *     documents
+   * @param name name of the person, required
+   * @param organization name of their organization, or an empty text
+   * @param appVersion version of the program, required
+   * @param surface where the terms were accepted, such as the name of the dialog, required
+   * @param agreed whether the user agreed
+   * @throws IllegalArgumentException if the user didn't agree, the texts don't match or a field is empty, too
+   *     long or has control characters
+   * @throws IOException if the receipt can't be saved or another acceptance is being saved at the same time
+   */
   public Path accept(LicenseTerms documents, String reviewedHash, String name, String organization,
                      String appVersion, String surface, boolean agreed) throws IOException {
     if (!agreed) throw new IllegalArgumentException("Explicit agreement is required");
@@ -172,6 +202,10 @@ public final class AcceptanceStore {
     }
   }
 
+  /**
+   * Loads the key pair of this store, or creates and saves one the first time. Where the file system supports
+   * it, only the user can read the private key.
+   */
   private KeyPair identity() throws IOException, GeneralSecurityException {
     Path directory = root.resolve("identity");
     KeyFactory factory = KeyFactory.getInstance("Ed25519");
@@ -195,7 +229,14 @@ public final class AcceptanceStore {
     return pair;
   }
 
-  /** Verifies contents against the included self-issued key, not against a trusted identity. */
+  /**
+   * Checks that a receipt is complete and unchanged: its entries, the fingerprints of the texts and the
+   * signature.
+   *
+   * <p>The signature is checked with the key inside the receipt, so this doesn't show where the receipt comes
+   * from. To check that, compare the returned fingerprint with a known one. Every problem gives an invalid
+   * result instead of an exception.
+   */
   public static Verification verify(Path receipt) {
     try {
       Properties p = readProperties(receipt.resolve("receipt.properties"));
@@ -230,7 +271,13 @@ public final class AcceptanceStore {
     }
   }
 
-  /** Exports evidence, never the installation private key. Refuses to overwrite existing files. */
+  /**
+   * Verifies a receipt and saves it as a ZIP file that can be passed on. The private key isn't included.
+   *
+   * @param destination file to create; its folder must exist
+   * @throws FileAlreadyExistsException if the file exists already; it is never replaced
+   * @throws IOException if the receipt is invalid or the file can't be written
+   */
   public static void exportReceipt(Path receipt, Path destination) throws IOException {
     // Snapshot before verification so concurrent changes cannot alter the exported evidence.
     Path staging = Files.createTempDirectory("jvn-receipt-export-");
@@ -256,6 +303,10 @@ public final class AcceptanceStore {
     } finally { removeStaging(staging); }
   }
 
+  /**
+   * Turns the entries of a receipt into the bytes that are signed. They are sorted, each text is preceded by
+   * its length, and the signature itself is left out, so the same entries always give the same bytes.
+   */
   private static byte[] canonical(Properties p) throws IOException {
     var bytes = new ByteArrayOutputStream();
     try (var output = new DataOutputStream(bytes)) {
@@ -270,12 +321,25 @@ public final class AcceptanceStore {
     }
     return bytes.toByteArray();
   }
+  /**
+   * Checks a text for a receipt and removes the spaces around it.
+   *
+   * @param label name of the field in the error message
+   * @param optional whether it may be empty
+   * @throws IllegalArgumentException if it is empty although it is required, longer than 250 characters or has
+   *     control characters such as line breaks
+   */
   private static String field(String value, String label, boolean optional) {
     String result = value == null ? "" : value.strip();
     if ((!optional && result.isEmpty()) || result.length() > 250 || result.codePoints().anyMatch(Character::isISOControl))
       throw new IllegalArgumentException(label + " must be a single line of at most 250 characters" + (optional ? "" : " and cannot be empty"));
     return result;
   }
+  /**
+   * Reads a file of a receipt. Links aren't followed.
+   *
+   * @throws IOException if it isn't a normal file or is larger than 1 MiB
+   */
   private static byte[] readLimited(Path file) throws IOException {
     if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Missing regular file: " + file.getFileName());
     try (InputStream input = Files.newInputStream(file)) {
@@ -284,6 +348,10 @@ public final class AcceptanceStore {
       return bytes;
     }
   }
+  /**
+   * Reads the entries of a receipt. An entry that appears twice throws an {@link IllegalArgumentException},
+   * because it wouldn't be clear which one was signed.
+   */
   private static Properties readProperties(Path file) throws IOException {
     Properties p = new Properties() {
       @Override public synchronized Object put(Object key, Object value) {
@@ -294,12 +362,18 @@ public final class AcceptanceStore {
     try (var input = new java.io.ByteArrayInputStream(readLimited(file))) { p.load(input); }
     return p;
   }
+  /** Creates the result for an invalid receipt. */
   private static Verification invalid(String reason) { return new Verification(false, reason, ""); }
+  /**
+   * Creates a folder and, where the file system supports it, lets only the user open it. An existing folder
+   * gets the same permissions.
+   */
   private static void privateDirectory(Path directory) throws IOException {
     Files.createDirectories(directory);
     if (Files.getFileStore(directory).supportsFileAttributeView("posix"))
       Files.setPosixFilePermissions(directory, PosixFilePermissions.fromString("rwx------"));
   }
+  /** Makes sure that the files of a folder are really on the disk before the folder is moved into place. */
   private static void forceFiles(Path directory) throws IOException {
     try (var files = Files.list(directory)) {
       for (Path path : files.toList()) {
@@ -307,10 +381,12 @@ public final class AcceptanceStore {
       }
     }
   }
+  /** Moves a folder in one step where the file system can do that, and normally otherwise. */
   private static void moveDirectory(Path source, Path destination) throws IOException {
     try { Files.move(source, destination, StandardCopyOption.ATOMIC_MOVE); }
     catch (AtomicMoveNotSupportedException e) { Files.move(source, destination); }
   }
+  /** Deletes a temporary folder with everything in it. If it was moved already, nothing happens. */
   private static void removeStaging(Path directory) throws IOException {
     if (!Files.exists(directory)) return;
     try (var paths = Files.walk(directory)) {

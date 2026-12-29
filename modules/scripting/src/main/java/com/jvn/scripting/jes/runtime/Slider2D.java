@@ -4,7 +4,11 @@ import com.jvn.core.scene2d.Blitter2D;
 import com.jvn.core.scene2d.Entity2D;
 
 /**
- * Simple horizontal slider that emits a call when value changes.
+ * A horizontal slider of a JES scene that invokes a named call while its value changes.
+ *
+ * <p>The slider stores its range and value and draws itself. {@code JesScene2D} handles the mouse: a drag
+ * starts with a press inside the slider and goes on until the button is released, also outside of it. Each
+ * noticeable change invokes the call with the new {@code value}.
  */
 public class Slider2D extends Entity2D {
   private double width;
@@ -83,6 +87,10 @@ public class Slider2D extends Entity2D {
     this.value = min + t * (max - min);
   }
 
+  /**
+   * Makes the range valid and moves the value into it. If the maximum isn't above the minimum, it becomes a
+   * tiny bit larger than the minimum, so that nothing is divided by zero.
+   */
   private void clamp() {
     if (max <= min) max = min + 1e-6;
     if (value < min) value = min;

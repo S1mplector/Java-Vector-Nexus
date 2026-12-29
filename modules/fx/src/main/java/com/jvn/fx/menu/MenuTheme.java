@@ -25,18 +25,40 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Theme configuration for menus (Main, Settings, Load, Save).
- * Values are loaded from config/menu/menu.theme when available, with
- * legacy fallbacks for older projects.
+ * The look of the menus: colors, fonts, positions, texts, and the pictures and music of the title screen.
+ *
+ * <p>A theme starts with the engine's defaults, takes over what the project's {@link MenuProfile} says, and is
+ * then changed by the file {@code menu.theme}. {@link MenuRenderer} reads it for every frame. Some of the
+ * values only matter for the dock menu and the glass style of the guided tutorial, which is recognized by its
+ * settings.
+ *
+ * <p>What happens to a value that the theme file doesn't set depends on its kind:
+ * <ul>
+ * <li>Colors, fonts, positions, sizes and item prefixes stay as they are, also if the text can't be read.
+ * <li>Title, hints, labels, pictures and title music are removed. Texts then come from the menu or the
+ * translation.
+ * <li>The settings of the dock, the glass style and the title background go back to their defaults, which
+ * differ for the guided tutorial.
+ * </ul>
  */
 public class MenuTheme {
   private static final Logger log = LoggerFactory.getLogger(MenuTheme.class);
+  /** Title picture of the guided tutorial. */
   public static final String TUTORIAL_TITLE_ART = "assets/tutorial/ginger-autumn.jpg";
+  /** Icon of the guide book in the guided tutorial. */
   public static final String TUTORIAL_GUIDEBOOK = "assets/tutorial/icons/guidebook.svg";
+  /** Line below the title in the guided tutorial. */
   public static final String TUTORIAL_SUBTITLE = "Build your first visual novel";
+  /** Hint on how to use the dock in the guided tutorial. */
   public static final String TUTORIAL_HINT = "Hover over the icons or use the arrow keys";
+  /** Title music of the guided tutorial. */
   public static final String TUTORIAL_TITLE_MUSIC = "assets/tutorial/zephiramusic-lofi-focus-606303.mp3";
+  /** How strongly the music display shows on the tutorial's title screen, from 0 to 1. */
   private static final double TUTORIAL_VISUALIZER_OPACITY = .18;
+  /**
+   * Background of tutorials made with earlier versions. {@link #apply} replaces it with the current title
+   * picture.
+   */
   private static final String LEGACY_TUTORIAL_BACKGROUND = "assets/tutorial/white.png";
 
   // Colors
@@ -121,10 +143,16 @@ public class MenuTheme {
   }
 
   /**
-   * Loads a theme from these assets. What its file doesn't set comes from the menu profile. A file that can't
-   * be read is skipped with a warning.
+   * Loads a theme from these assets. The menu profile gives the first values, and the theme file then changes
+   * them as described for this class. That also means that title, hints and labels of the profile are lost when
+   * a theme file exists that doesn't set them.
    *
-   * @param profile provides the styles; may be {@code null}
+   * <p>The file is searched at {@code config/menu/theme/menu.theme}, {@code config/menu/menu.theme},
+   * {@code config/menu.theme} and {@code menu.theme}, and only the first one is used. A file that can't be read
+   * is skipped with a warning.
+   *
+   * @param cat assets to search
+   * @param profile provides the first values; may be {@code null}
    */
   public static MenuTheme fromAssets(AssetCatalog cat, MenuProfile profile) {
     MenuTheme t = fromMenuProfile(profile);
@@ -149,6 +177,10 @@ public class MenuTheme {
     return t;
   }
 
+  /**
+   * Creates a theme with the values of the profile's default screen: list position, item style, title, hints,
+   * and the labels of the usual four items. Whatever is missing keeps the engine's default.
+   */
   private static MenuTheme fromMenuProfile(MenuProfile profile) {
     MenuTheme out = new MenuTheme();
     if (profile == null) return out;
@@ -186,14 +218,17 @@ public class MenuTheme {
     return out;
   }
 
+  /** Returns the value, or the fallback if it is blank or {@code null}. */
   private static String valueOr(String value, String fallback) {
     if (value == null || value.isBlank()) return fallback;
     return value;
   }
 
   /**
-   * Changes the values that the properties set. Those that can't be read stay as they are. {@code null} is
-   * ignored.
+   * Applies the contents of a theme file. A value that the properties don't set isn't always kept: some are
+   * removed or go back to their defaults, as listed in the description of this class.
+   *
+   * @param p contents of the theme file; {@code null} changes nothing
    */
   public void apply(Properties p) {
     if (p == null) return;
@@ -277,6 +312,10 @@ public class MenuTheme {
     gameplayLogoScale = Math.max(0.05, TextValues.parseDouble(p.getProperty("gameplayLogoScale"), gameplayLogoScale));
   }
 
+  /**
+   * Reads {@code true}, {@code yes} or {@code 1}, or their opposites, in any case. Other text gives the
+   * default.
+   */
   private static boolean parseBool(String s, boolean def) {
     if (s == null || s.isBlank()) return def;
     String t = s.trim().toLowerCase(Locale.ROOT);
@@ -285,12 +324,15 @@ public class MenuTheme {
     return def;
   }
 
+  /** Returns the text unchanged, or {@code null} if it is blank. */
   private static String emptyToNull(String s) { return (s == null || s.trim().isEmpty()) ? null : s; }
 
+  /** Reads a whole number, or returns the default if there is none. */
   private static int parseInt(String s, int def) {
     try { return Integer.parseInt(s.trim()); } catch (Exception e) { return def; }
   }
 
+  /** Reads the name of a font weight such as {@code bold}, in any case. Unknown names give the default. */
   private static FontWeight parseWeight(String s, FontWeight def) {
     if (s == null) return def;
     try {
@@ -359,12 +401,24 @@ public class MenuTheme {
   public boolean usesPaperMenus() { return paperMenus; }
   /** Returns whether the menus after the title screen are the white variant of the paper look. */
   public boolean usesWhiteSubmenus() { return whiteSubmenus; }
+  /**
+   * Returns whether the title screen shows the drawn sky of the glass style instead of a picture. A picture
+   * that the project chose itself always wins.
+   *
+   * @param screenAsset background of the menu screen, or {@code null}
+   */
   boolean useAeroBackdrop(String screenAsset) {
     return aeroBackdrop && (backgroundImagePath == null || TUTORIAL_TITLE_ART.equals(backgroundImagePath))
         && (screenAsset == null || screenAsset.isBlank() || TUTORIAL_TITLE_ART.equals(screenAsset)
             || legacyTutorialBackground && LEGACY_TUTORIAL_BACKGROUND.equals(screenAsset));
   }
 
+  /**
+   * Returns the picture that must be drawn faded behind the title screen, or {@code null} if the background is
+   * drawn as usual. A screen with a picture of its own isn't faded.
+   *
+   * @param screenAsset background of the menu screen, or {@code null}
+   */
   String fadedTitleImage(String screenAsset) {
     if (legacyTutorialBackground && LEGACY_TUTORIAL_BACKGROUND.equals(screenAsset)) return backgroundImagePath;
     if (backgroundImageOpacity >= 1.0) return null;
@@ -400,6 +454,13 @@ public class MenuTheme {
     return icon == null ? null : icon.replace(".png", ".svg");
   }
 
+  /**
+   * Returns the icon of an item in the tutorial's dock. An icon that the project changed is used as it is. The
+   * tutorial's own icon is replaced by the drawn version in the glass style.
+   *
+   * @param id id of the menu item, not {@code null}
+   * @param configured icon that the project sets for the item, or {@code null}
+   */
   String dockIconPath(String id, String configured) {
     String original = tutorialDockIcon(id);
     if (configured != null && !configured.equals(original)) return configured;

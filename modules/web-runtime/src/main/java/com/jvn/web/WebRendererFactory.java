@@ -6,7 +6,10 @@ import com.jvn.render.RendererFactory;
 import com.jvn.render.RenderSurface;
 
 /**
- * Factory for creating web-based renderer instances (TeaVM/Canvas 2D).
+ * Creates {@link WebRenderer}s for {@link com.jvn.render.RendererRegistry}.
+ *
+ * <p>It only accepts a {@link WebCanvasRenderSurface}; any other surface throws an
+ * {@link IllegalArgumentException}.
  */
 public class WebRendererFactory implements RendererFactory {
 

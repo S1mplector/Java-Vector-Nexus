@@ -10,11 +10,11 @@ import java.util.Objects;
 import java.util.function.Supplier;
 
 /**
- * Shared contract checks for {@link Blitter2D} implementations.
+ * Tests that every {@link Blitter2D} must pass, so that a scene looks the same with each renderer.
  *
- * <p>The smoke contract is suitable for platform renderers that cannot expose
- * pixels in headless tests. The pixel contract is stricter and should be used by
- * backends that can render into an inspectable framebuffer.</p>
+ * <p>The smoke contract only makes sure that the drawing calls work, which is all that can be tested for a
+ * renderer whose pixels can't be read. The pixel contract also looks at the result. A renderer's own test calls
+ * one of them and passes a factory for its blitter. Failures are reported as JUnit assertion errors.
  */
 public final class Blitter2DContract {
   private Blitter2DContract() {}
@@ -84,6 +84,7 @@ public final class Blitter2DContract {
     verifiesGlobalAlpha(factory, pixels, resetPixels);
   }
 
+  /** Checks that a filled rectangle has its color and that the area around it has the color of {@code clear}. */
   private static void verifiesFillAndClear(
       Supplier<? extends Blitter2D> factory,
       PixelProbe pixels,
@@ -99,6 +100,7 @@ public final class Blitter2DContract {
     assertColorNear(0, 0, 0, pixels.rgbaAt(24, 24), "clear background pixel");
   }
 
+  /** Checks that a movement between {@code push} and {@code pop} affects only what is drawn there. */
   private static void verifiesPushPopRestoresTransform(
       Supplier<? extends Blitter2D> factory,
       PixelProbe pixels,
@@ -119,6 +121,10 @@ public final class Blitter2DContract {
     assertColorNear(0, 0, 255, pixels.rgbaAt(4, 4), "post-pop draw pixel");
   }
 
+  /**
+   * Checks that a clip set between {@code push} and {@code pop} doesn't affect what is drawn afterwards.
+   * Whether the clip itself cuts anything off isn't checked.
+   */
   private static void verifiesClipIsRestoredByPop(
       Supplier<? extends Blitter2D> factory,
       PixelProbe pixels,
@@ -139,6 +145,7 @@ public final class Blitter2DContract {
     assertColorNear(0, 0, 255, pixels.rgbaAt(18, 18), "clip restored after pop");
   }
 
+  /** Checks that red with half opacity on black gives about half as bright a red. */
   private static void verifiesGlobalAlpha(
       Supplier<? extends Blitter2D> factory,
       PixelProbe pixels,
@@ -172,6 +179,12 @@ public final class Blitter2DContract {
   /** Reads pixels of the drawing under test. */
   @FunctionalInterface
   public interface PixelProbe {
+    /**
+     * Reads one pixel.
+     *
+     * @param x column from the left, from 0
+     * @param y row from the top, from 0
+     */
     Rgba rgbaAt(int x, int y);
   }
 

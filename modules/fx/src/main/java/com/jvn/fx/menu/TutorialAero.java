@@ -7,16 +7,31 @@ import javafx.scene.paint.*;
 import javafx.scene.shape.ArcType;
 import javafx.scene.text.Font;
 
-/** Canvas artwork for the tutorial title. The background is rasterized once, not on every pulse. */
+/**
+ * Draws the bright sky with bubbles and the title in the glass style of the guided tutorial.
+ *
+ * <p>The sky is computed once, at a fixed size, and then only scaled, because its many soft gradients are too
+ * slow to draw in every frame. {@link MenuRenderer} keeps one instance. For use on the JavaFX thread.
+ */
 final class TutorialAero {
   private Image sky;
 
+  /**
+   * Creates a color stop of a gradient.
+   *
+   * @param t position from 0 to 1
+   */
   private static Stop stop(double t, String color) { return new Stop(t, Color.web(color)); }
 
+  /** Creates a gradient from top to bottom. */
   private static LinearGradient vertical(double y, double height, Stop... stops) {
     return new LinearGradient(0, y, 0, y + height, false, CycleMethod.NO_CYCLE, stops);
   }
 
+  /**
+   * Draws the sky so that it covers the whole area. Where the shape of the area differs, the sky is cut off
+   * instead of distorted. The first call paints it.
+   */
   void backdrop(GraphicsContext gc, double w, double h) {
     if (sky == null) {
       Canvas canvas = new Canvas(1920, 1080);
@@ -30,6 +45,7 @@ final class TutorialAero {
         sky.getWidth() * scale, sky.getHeight() * scale);
   }
 
+  /** Paints the sky into an image of 1920 by 1080 pixels. */
   private static void paintSky(GraphicsContext g) {
     g.setFill(vertical(0, 540, stop(0, "#2865a9"), stop(.30, "#73bdea"), stop(.62, "#e2fbff"),
         stop(.78, "#9dd9f3"), stop(1, "#2365a7")));
@@ -75,6 +91,7 @@ final class TutorialAero {
         {43,477,19},{880,493,31},{163,502,9}}) bubble(g, b[0], b[1], b[2]);
   }
 
+  /** Paints one bubble with its highlight. */
   private static void bubble(GraphicsContext g, double x, double y, double r) {
     g.save();
     g.translate(x, y); g.scale(r, r);
@@ -90,6 +107,7 @@ final class TutorialAero {
     g.restore();
   }
 
+  /** Draws the title at the left edge, with a dark outline and a gradient like shiny enamel. */
   static void title(GraphicsContext g, Font font, String text) {
     double size = font.getSize(), baseline = size * 1.15;
     g.setFont(font);

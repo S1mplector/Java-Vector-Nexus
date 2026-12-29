@@ -17,9 +17,19 @@ import javafx.scene.layout.StackPane;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Engine-owned settings access and credit. Not part of project-authored menu layouts. */
+/**
+ * The settings button and the engine's credit, which lie above every running game.
+ *
+ * <p>Both belong to the engine, so a project's menu layouts can't remove them. The button is at the upper
+ * right. It opens the settings and leads back from them, and it is hidden while a menu has a settings item of
+ * its own. The credit with the engine's logo is at the lower edge and only visible while the settings are open.
+ * The height it covers is offered as a property, so that the game can leave that space free.
+ *
+ * <p>The overlay lets the pointer through wherever it draws nothing. For use on the JavaFX thread.
+ */
 public final class RuntimeAttributionOverlay extends StackPane {
   private static final Logger log = LoggerFactory.getLogger(RuntimeAttributionOverlay.class);
+  /** Height in pixels that the credit takes at the lower edge while it is visible. */
   public static final double FOOTER_HEIGHT = 72;
   private static final String SHORTCUT_STYLE =
       "-fx-background-color: #303030; -fx-text-fill: white; -fx-padding: 8 14; -fx-font-size: 13px;";
@@ -43,6 +53,14 @@ public final class RuntimeAttributionOverlay extends StackPane {
     this(openSettings, closeSettings, loadLogo());
   }
 
+  /**
+   * Creates the overlay with a logo that may still be loading. This is separate so that tests can provide the
+   * logo.
+   *
+   * @param openSettings run by the button while the settings are closed
+   * @param closeSettings run by the button while the settings are open
+   * @param logoImage gives the logo when it is ready, or {@code null} if there is none
+   */
   RuntimeAttributionOverlay(
       Runnable openSettings, Runnable closeSettings, CompletableFuture<Image> logoImage) {
     setPickOnBounds(false);
@@ -115,6 +133,10 @@ public final class RuntimeAttributionOverlay extends StackPane {
     toFront();
   }
 
+  /**
+   * Shows the credit and reserves its space, but only while the settings are open and the logo is ready.
+   * Otherwise both are taken back.
+   */
   private void updateCredit() {
     boolean visible = settingsOpen && logo.getImage() != null;
     credit.setVisible(visible);

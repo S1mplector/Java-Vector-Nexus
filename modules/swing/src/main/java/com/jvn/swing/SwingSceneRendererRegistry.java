@@ -8,7 +8,10 @@ import java.util.List;
 import java.util.function.BiConsumer;
 
 /**
- * Lightweight registry to decouple rendering from instanceof chains in Swing launcher.
+ * Knows how to draw each type of scene in the Swing window.
+ *
+ * <p>{@link SwingLauncher} registers the renderers and asks for the current scene in every frame. A new type of
+ * scene can be supported by registering another one, without changing how the window draws.
  */
 public class SwingSceneRendererRegistry {
   /**
@@ -21,9 +24,11 @@ public class SwingSceneRendererRegistry {
    */
   public record RenderContext(Graphics2D g2, SwingBlitter2D blitter, double width, double height) {}
 
+  /** A renderer and the type of scene that it draws. */
   private static class Entry<T extends Scene> {
     final Class<T> type;
     final BiConsumer<T, RenderContext> renderer;
+    /** Creates an entry. */
     Entry(Class<T> type, BiConsumer<T, RenderContext> renderer) {
       this.type = type;
       this.renderer = renderer;

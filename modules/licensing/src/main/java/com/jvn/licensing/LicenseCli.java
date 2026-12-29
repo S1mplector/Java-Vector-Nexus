@@ -4,7 +4,18 @@ import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/** Explicit acceptance utilities. No command infers consent from launching JVN. */
+/**
+ * Lets a user read and accept the license on the command line, and checks receipts and exported games.
+ * <ul>
+ * <li>{@code show} prints the texts and {@code save-documents} writes them to a new folder
+ * <li>{@code status} tells whether the current terms were accepted, and {@code require} fails if they weren't
+ * <li>{@code accept --agree} records an acceptance; it needs the fingerprint that {@code show} prints
+ * <li>{@code verify} and {@code export} check and export a receipt
+ * <li>{@code verify-release} compares an exported game with the contract of this engine build
+ * </ul>
+ *
+ * <p>Nothing is accepted without the {@code accept} command. Starting JVN doesn't count.
+ */
 public final class LicenseCli {
   private LicenseCli() {}
   /** Runs a command on the user's own store and exits with its code if it fails. */
@@ -97,6 +108,7 @@ public final class LicenseCli {
     }
   }
 
+  /** Prints the commands and returns the exit code for wrong arguments. */
   private static int usage(PrintStream out) {
     out.println("Usage: require | status | show | save-documents <new-directory>\n"
         + "  accept --agree <reviewed-bundle-sha256> <name> [organization]\n"

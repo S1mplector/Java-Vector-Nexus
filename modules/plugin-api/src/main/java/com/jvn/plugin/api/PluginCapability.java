@@ -1,6 +1,12 @@
 package com.jvn.plugin.api;
 
-/** Declared extension families used for review, diagnostics, and future policy enforcement. */
+/**
+ * The kinds of extensions that a plugin can add.
+ *
+ * <p>A plugin lists the ones it uses in its manifest. The host refuses access to the registry of a capability
+ * that isn't listed, so the manifest shows what a plugin adds before any of its code runs. It isn't a security
+ * boundary: plugin code has the same rights as the application.
+ */
 public enum PluginCapability {
   /** Permission to register script commands. */
   SCRIPT_COMMAND("script.command"),
@@ -15,8 +21,10 @@ public enum PluginCapability {
   /** Permission to contribute prepared raster image effects. */
   IMAGE_EFFECT("image.effect");
 
+  /** Name of the capability in a manifest. */
   private final String id;
 
+  /** Creates a capability with its name in a manifest. */
   PluginCapability(String id) { this.id = id; }
   /** Returns the manifest identifier.
    * @return stable lowercase identifier

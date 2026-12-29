@@ -4,9 +4,13 @@ import java.nio.file.Path;
 import java.util.Map;
 
 /**
- * Editor action context.
- * @param projectDirectory active project, or {@code null}
- * @param services immutable optional host services; {@code window} is currently supplied when available
+ * What the editor passes to an {@link EditorTool} when the user opens it.
+ *
+ * <p>Services are objects of the editor that a tool can use. Look them up by type with {@link #service(Class)}
+ * and expect that one may be missing, because which ones exist depends on the version of the editor.
+ *
+ * @param projectDirectory open project, or {@code null}
+ * @param services services by name, such as {@code imageEffectEditor}; never {@code null}
  */
 public record EditorToolContext(Path projectDirectory, Map<String, Object> services) {
   /** Normalizes services to an immutable map. */

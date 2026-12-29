@@ -14,7 +14,9 @@ import javafx.scene.text.Text;
  * same font.
  */
 public final class FxTextMetrics {
+  /** Number of fonts that are remembered. */
   private static final int MAX_FONTS = 64;
+  /** Number of widths that are remembered for each font. */
   private static final int MAX_WIDTH_CACHE_ENTRIES_PER_FONT = 256;
   private final Text probe = new Text();
   private final Map<Font, Map<String, Double>> widthCache = leastRecentlyUsed(MAX_FONTS);
@@ -56,6 +58,10 @@ public final class FxTextMetrics {
     return widthCache.size();
   }
 
+  /**
+   * Measures a font with the letters "Hg", which reach far up and down, and remembers the result. If JavaFX
+   * gives no usable numbers, they are estimated from the font size. A {@code null} font gives 1 for both.
+   */
   private FontMetrics resolveFontMetrics(Font font) {
     if (font == null) {
       return new FontMetrics(1.0, 1.0);
@@ -79,6 +85,7 @@ public final class FxTextMetrics {
     return metrics;
   }
 
+  /** Creates the memory for the widths of one font. When it is full, the width that was added first is dropped. */
   private static Map<String, Double> createWidthCache() {
     return new LinkedHashMap<>() {
       @Override
@@ -88,6 +95,7 @@ public final class FxTextMetrics {
     };
   }
 
+  /** Creates a map by font that drops the font used least recently when it is full. */
   private static <V> Map<Font, V> leastRecentlyUsed(int maxEntries) {
     return new LinkedHashMap<>(16, 0.75f, true) {
       @Override
@@ -97,6 +105,12 @@ public final class FxTextMetrics {
     };
   }
 
+  /**
+   * Measurements of a font in pixels.
+   *
+   * @param ascent height above the baseline
+   * @param height height of a line
+   */
   private record FontMetrics(double ascent, double height) {
   }
 }

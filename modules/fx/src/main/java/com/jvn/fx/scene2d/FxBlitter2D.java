@@ -41,10 +41,21 @@ import javafx.scene.text.Font;
 import javafx.scene.text.TextAlignment;
 
 /**
- * Draws 2D scenes on a JavaFX canvas. It keeps images and videos loaded; use {@link #clearCache()} to release
- * them. For use on the JavaFX thread only.
+ * Draws 2D scenes on a JavaFX canvas.
+ *
+ * <p>Scenes only know the interface {@link Blitter2D}; this class turns its calls into those of JavaFX.
+ * Pictures are given by path. They are loaded when first drawn and kept in memory, as are pictures whose colors
+ * had to be recalculated, each kind within its own budget. Videos stay loaded and keep running until they are
+ * dropped. {@link #clearCache()} releases all of this.
+ *
+ * <p>Colors are changed by a matrix that applies to everything drawn after it. Dimming and blur are done by the
+ * graphics card; other changes need a new picture for each matrix, so changing them in every frame is slow. A
+ * picture that can't be found is reported once through {@link MissingAssetPlaceholder}.
+ *
+ * <p>For use on the JavaFX thread only.
  */
 public class FxBlitter2D implements Blitter2D {
+  /** What this renderer can do, for scenes that ask before using a feature. */
   public static final RendererCapabilities CAPABILITIES = RendererCapabilities.of(
       "JavaFX",
       RenderFeature.AFFINE_TRANSFORM,
@@ -65,6 +76,7 @@ public class FxBlitter2D implements Blitter2D {
           RenderBlendMode.SCREEN);
   private static final Logger log = LoggerFactory.getLogger(FxBlitter2D.class);
 
+  /** The matrix that changes nothing: four rows for red, green, blue and opacity, with five numbers each. */
   private static final double[] IDENTITY_COLOR_MATRIX = new double[] {
       1.0, 0.0, 0.0, 0.0, 0.0,
       0.0, 1.0, 0.0, 0.0, 0.0,
@@ -73,11 +85,16 @@ public class FxBlitter2D implements Blitter2D {
   };
   private static final double COLOR_MATRIX_EPSILON = 1e-9;
 
+  /**
+   * The color matrix and blur that are saved and restored together with the canvas state by {@link #push()} and
+   * {@link #pop()}.
+   */
   private static final class RenderState {
     final double[] colorMatrix = new double[IDENTITY_COLOR_MATRIX.length];
     boolean colorMatrixSet = false;
     double blurRadius = 0.0;
 
+    /** Takes over the values of another state. */
     void copyFrom(RenderState source) {
       colorMatrixSet = source.colorMatrixSet;
       if (colorMatrixSet) {
@@ -86,11 +103,13 @@ public class FxBlitter2D implements Blitter2D {
       blurRadius = source.blurRadius;
     }
 
+    /** Returns to no color change and no blur. */
     void reset() {
       colorMatrixSet = false;
       blurRadius = 0.0;
     }
 
+    /** Returns whether the matrix changes anything. */
     boolean hasColorMatrix() {
       if (!colorMatrixSet) return false;
       for (int i = 0; i < IDENTITY_COLOR_MATRIX.length; i++) {
@@ -99,6 +118,10 @@ public class FxBlitter2D implements Blitter2D {
       return false;
     }
 
+    /**
+     * Returns the brightness if the matrix does nothing but dim, so that the graphics card can do it, and
+     * otherwise NaN.
+     */
     double gpuBrightness() {
       return colorMatrixSet ? FxImageAdjustments.dimming(colorMatrix) : Double.NaN;
     }
@@ -110,17 +133,22 @@ public class FxBlitter2D implements Blitter2D {
   private double[] polygonY = new double[0];
   private double viewportW = 0;
   private double viewportH = 0;
+  /** Number of pictures in each cache unless {@link #setCacheCapacity} changes it. */
   private static final int CACHE_MAX_ENTRIES = 128;
+  /** Memory for pictures as they were loaded. */
   private static final long SOURCE_CACHE_MAX_BYTES = 96L * 1024L * 1024L;
+  /** Memory for pictures with changed colors and for variants. */
   private static final long PROCESSED_CACHE_MAX_BYTES = 64L * 1024L * 1024L;
   private final BoundedImageCache<Image> cache = new BoundedImageCache<>(
       CACHE_MAX_ENTRIES, SOURCE_CACHE_MAX_BYTES, FxImageMemory::estimatedBytes);
   private final BoundedImageCache<Image> processedCache = new BoundedImageCache<>(
       CACHE_MAX_ENTRIES, PROCESSED_CACHE_MAX_BYTES, FxImageMemory::estimatedBytes);
+  /** Paths that weren't found, so that they aren't searched again in every frame. */
   private final Set<String> missing = new HashSet<>();
   private final Deque<RenderState> stateStack = new ArrayDeque<>();
   private final Deque<RenderState> statePool = new ArrayDeque<>();
   private RenderState state = new RenderState();
+  /** The picture that this blitter draws into, or {@code null} if it draws on a normal canvas. */
   private FxRenderTarget2D ownerTarget;
   
   private final Map<String, MediaPlayer> videoPlayers = new LinkedHashMap<>();
@@ -143,10 +171,12 @@ public class FxBlitter2D implements Blitter2D {
     this.viewportH = h;
   }
 
+  /** Connects the blitter with the picture it draws into, which is then told about every change. */
   void attachRenderTarget(FxRenderTarget2D target) {
     this.ownerTarget = target;
   }
 
+  /** Tells the picture, if there is one, that its last snapshot is out of date. */
   private void markOwnerDirty() {
     if (ownerTarget != null) ownerTarget.markDirty();
   }
@@ -263,7 +293,19 @@ public class FxBlitter2D implements Blitter2D {
     }
   }
 
-  /** Draws a cached derivative while retaining the sprite's current blend and color effects. */
+  /**
+   * Draws a picture that was derived from another one, such as a scaled or cropped version. The blend mode and
+   * color changes that are set at the moment apply to it as well.
+   *
+   * @param path path of the original picture
+   * @param variant name of the derived version; it must be different for each result of {@code prepare}
+   * @param prepare makes the derived picture from the original; called only if it isn't kept in memory, and may
+   *     return {@code null}
+   * @param x left edge
+   * @param y top edge
+   * @param width width to draw
+   * @param height height to draw
+   */
   public void drawImageVariant(String path, String variant, java.util.function.Function<Image, Image> prepare,
                                double x, double y, double width, double height) {
     String key = path + "|variant:" + variant;
@@ -458,6 +500,10 @@ public class FxBlitter2D implements Blitter2D {
     gc.strokePolygon(polygonX, polygonY, count);
   }
 
+  /**
+   * Splits pairs of coordinates into the two arrays that JavaFX wants. The arrays are used again for the next
+   * polygon.
+   */
   private void preparePolygon(double[] xy, int count) {
     // GraphicsContext copies coordinates into its command buffer during the call.
     if (polygonX.length < count) {
@@ -576,7 +622,11 @@ public class FxBlitter2D implements Blitter2D {
     cache.setMaxEntries(boundedCapacity);
     processedCache.setMaxEntries(boundedCapacity);
   }
-  /** Drops an image or video, so that it is loaded again when it is next drawn. */
+  /**
+   * Drops an image or video, so that it is loaded again when it is next drawn. Versions with changed colors are
+   * dropped too, but not the ones made by {@link #drawImageVariant}, which stay until the cache is full or
+   * cleared.
+   */
   public void evict(String path) {
     if (path != null) {
       cache.remove(path);
@@ -605,12 +655,19 @@ public class FxBlitter2D implements Blitter2D {
     videoFrames.clear();
   }
 
+  /** Loads a picture, or returns {@code null} if there is no such file. */
   private Image loadImage(String path) {
     String url = resolveMediaUrl(path);
     if (url != null) return new Image(url);
     return null;
   }
 
+  /**
+   * Finds a file by its path: first in the program's resources, then as a complete path, then in the project
+   * folder.
+   *
+   * @return a URL for JavaFX, or {@code null} if it isn't in any of these places
+   */
   private String resolveMediaUrl(String path) {
     try {
       URL u = getClass().getClassLoader().getResource(path);
@@ -629,6 +686,7 @@ public class FxBlitter2D implements Blitter2D {
     return null;
   }
 
+  /** Folder in which files are searched last, or {@code null} for none. */
   private java.io.File projectRoot;
   /**
    * Sets the folder from which files are loaded, or {@code null} for the game's assets. Drops all loaded
@@ -640,20 +698,27 @@ public class FxBlitter2D implements Blitter2D {
     this.projectRoot = root;
   }
 
+  /** Gives the canvas the effect for the dimming and blur that are set. */
   private void applyEffectState() {
     gc.setEffect(FxImageAdjustments.effect(state.gpuBrightness(), state.blurRadius));
   }
 
+  /**
+   * Returns the picture with the current colors. It is the source itself if there is no color change or the
+   * graphics card makes it.
+   */
   private Image resolveProcessedImage(String path, Image source) {
     if (source == null || !state.hasColorMatrix() || hasGpuColorMatrix()) return source;
     String cacheKey = buildProcessedKey(path, state.colorMatrix);
     return processedCache.computeIfAbsent(cacheKey, key -> FxImageAdjustments.withColorMatrix(source, state.colorMatrix));
   }
 
+  /** Returns whether the graphics card can make the current color change. */
   private boolean hasGpuColorMatrix() {
     return !Double.isNaN(state.gpuBrightness());
   }
 
+  /** Returns whether two matrices are exactly equal. */
   private static boolean sameColorMatrix(double[] left, double[] right) {
     for (int i = 0; i < IDENTITY_COLOR_MATRIX.length; i++) {
       if (Double.compare(left[i], right[i]) != 0) return false;
@@ -661,6 +726,10 @@ public class FxBlitter2D implements Blitter2D {
     return true;
   }
 
+  /**
+   * Returns the name under which a recolored picture is kept: its path and the matrix, rounded to five
+   * decimals.
+   */
   private String buildProcessedKey(String path, double[] matrix) {
     StringBuilder sb = new StringBuilder(path).append("::");
     for (int i = 0; i < IDENTITY_COLOR_MATRIX.length; i++) {
@@ -670,6 +739,20 @@ public class FxBlitter2D implements Blitter2D {
     return sb.toString();
   }
 
+  /**
+   * Draws the current frame of a video. The first call starts the video, which then repeats without sound.
+   * Until its size is known, and if the file is missing, a placeholder is reported instead.
+   *
+   * @param dx left edge on the canvas
+   * @param dy top edge on the canvas
+   * @param dw width on the canvas
+   * @param dh height on the canvas
+   * @param sx left edge in the video, used only if {@code isRegion} is true, like the next three
+   * @param sy top edge in the video
+   * @param sw width in the video
+   * @param sh height in the video
+   * @param isRegion whether to draw only a part of the video
+   */
   private void drawVideo(String path, double dx, double dy, double dw, double dh, double sx, double sy, double sw, double sh, boolean isRegion) {
       MediaPlayer player = videoPlayers.get(path);
       if (player == null && !missing.contains(path)) {

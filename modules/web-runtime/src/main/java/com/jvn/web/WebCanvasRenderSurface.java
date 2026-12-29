@@ -9,9 +9,12 @@ import org.teavm.jso.dom.html.HTMLElement;
 import com.jvn.render.RenderSurface;
 
 /**
- * {@code RenderSurface} implementation for HTML5 canvas rendering in the browser.
+ * The canvas of a web page that a game draws on.
  *
- * <p>This surface wraps a DOM canvas element and provides access to its 2D rendering context.</p>
+ * <p>The game works with a logical size, while the canvas gets as many pixels as the screen really has, so that
+ * it stays sharp on dense displays. Size and pixel density are read once and don't follow later changes, such
+ * as zooming the page or moving the window to another screen. What is drawn appears immediately, so
+ * {@link #present()} does nothing.
  */
 public class WebCanvasRenderSurface implements RenderSurface {
 
@@ -103,6 +106,7 @@ public class WebCanvasRenderSurface implements RenderSurface {
     return context;
   }
 
+  /** Gives the canvas the pixels of the screen and lets the page show it in its logical size. */
   private void configureBackingStore() {
     canvas.setWidth((int) Math.round(logicalWidth * pixelScale));
     canvas.setHeight((int) Math.round(logicalHeight * pixelScale));
@@ -110,6 +114,7 @@ public class WebCanvasRenderSurface implements RenderSurface {
     canvas.getStyle().setProperty("height", formatCssPixels(logicalHeight));
   }
 
+  /** Writes a length for CSS, rounded to whole pixels. */
   private static String formatCssPixels(double value) {
     long rounded = Math.round(value);
     return rounded + "px";

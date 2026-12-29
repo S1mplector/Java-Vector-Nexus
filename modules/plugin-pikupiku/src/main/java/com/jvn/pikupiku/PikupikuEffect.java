@@ -7,13 +7,22 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Port of the MIT-licensed Pikupiku renderer. Only the contour mask is displaced;
- * source colors and alpha stay fixed. Prepared drawings are deterministic.
+ * Makes the lines of a drawing wiggle, as if every frame had been drawn by hand again.
+ *
+ * <p>The effect finds the outlines of the picture and creates a few versions with slightly moved, darkened
+ * lines, which are shown in turn. Colors and transparency stay in place, so the figure itself doesn't move.
+ * Other settings simplify the colors or add paper, grain and hatching. The same picture and settings always
+ * give the same result, since the movement comes from a calculated noise pattern with a seed.
+ *
+ * <p>It is a port of the renderer of Pikupiku, which is under the MIT license. The object keeps no state and
+ * can be used by several threads.
  */
 public final class PikupikuEffect implements ImageEffect {
+  /** Shortens the list of settings below. */
   private static ImageEffectParameter p(String id, String label, double value, double low, double high, boolean integer) {
     return new ImageEffectParameter(id, label, value, low, high, integer);
   }
+  /** All settings, in the order in which the editor shows them. */
   private static final List<ImageEffectParameter> PARAMETERS = List.of(
       p("strength", "Strength", 1.4, 0, 4, false), p("amplitude", "Displacement (px)", 0.8, 0, 20, false),
       p("fps", "Drawings per second", 6, 1, 60, true), p("frames", "Distinct drawings", 3, 2, 12, true),
@@ -131,23 +140,48 @@ public final class PikupikuEffect implements ImageEffect {
     if (total > count) for (int i = count - 2; i > 0; i--) frames.add(frames.get(i));
     return new ImageAnimation(frames, v.get("fps"));
   }
+  /**
+   * Throws an {@link InterruptedException} if the thread was asked to stop, so that an outdated preview doesn't
+   * have to be finished.
+   */
   private static void checkCancelled() throws InterruptedException { if (Thread.currentThread().isInterrupted()) throw new InterruptedException("Image preparation cancelled"); }
+  /** Returns a color part of a pixel from 0 to 255: 0 for red, 1 for green and 2 for blue. */
   private static int channel(int pixel, int c) { return (pixel >>> (16 - c * 8)) & 255; }
+  /** Returns the brightness of a pixel from 0 to 255, ignoring its opacity. */
   private static double luma(int p) { return channel(p, 0) * 0.299 + channel(p, 1) * 0.587 + channel(p, 2) * 0.114; }
+  /**
+   * Returns the brightness of a pixel on white paper, so that the edge of a transparent area is also found as a
+   * line.
+   */
   private static double paperLuma(int p) { double alpha = (p >>> 24) / 255.0; return luma(p) * alpha + 255 * (1 - alpha); }
+  /** Rounds a value and limits it to 0 through 255. */
   private static int byteValue(double value) { return (int) Math.max(0, Math.min(255, Math.round(value))); }
+  /**
+   * Moves a coordinate outside of the picture to its nearest edge.
+   *
+   * @param extent width or height of the picture
+   */
   private static int clamp(int value, int extent) { return Math.max(0, Math.min(extent - 1, value)); }
+  /** Returns a number between -1 and 1 that looks random but is always the same for the same position and seed. */
   private static double noise(int x, int y, int seed) {
     int n = x * 374761393 + y * 668265263 + seed * 1442695041;
     n = (n ^ (n >>> 13)) * 1274126177;
     return ((n ^ (n >>> 16)) & 65535) / 32767.5 - 1;
   }
+  /**
+   * Returns noise that changes gradually between whole coordinates, so that neighboring parts of a line move
+   * together.
+   */
   private static double smoothNoise(double x, double y, int seed) {
     int ix = (int) Math.floor(x), iy = (int) Math.floor(y);
     double fx = x - ix, fy = y - iy; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
     return (1 - fy) * ((1 - fx) * noise(ix, iy, seed) + fx * noise(ix + 1, iy, seed))
         + fy * ((1 - fx) * noise(ix, iy + 1, seed) + fx * noise(ix + 1, iy + 1, seed));
   }
+  /**
+   * Reads a value between pixels as a weighted mean of the four pixels around it. Pixels outside of the picture
+   * count as those at its edge.
+   */
   private static double sample(float[] pixels, int width, int height, double x, double y) {
     int ix = (int) Math.floor(x), iy = (int) Math.floor(y); double fx = x - ix, fy = y - iy;
     double result = 0;

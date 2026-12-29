@@ -13,8 +13,16 @@ import org.apache.batik.transcoder.TranscoderOutput;
 import org.apache.batik.transcoder.image.ImageTranscoder;
 import org.xml.sax.SAXException;
 
-/** Renders self-contained SVG artwork for the engine's image surfaces. */
+/**
+ * Turns an SVG file into a picture with the Batik library.
+ *
+ * <p>It is meant for small artwork from projects, which may come from someone else. The size of the file and
+ * the picture is therefore limited, scripts for loading aren't run, and nothing outside the file is read,
+ * neither other files nor addresses on the internet. Menus use it for icons and {@link EngineBranding} for
+ * logos.
+ */
 public final class SvgRasterizer {
+  /** Largest file that is accepted, in bytes. */
   private static final int MAX_SVG_BYTES = 256 * 1024;
 
   private SvgRasterizer() {}
@@ -64,6 +72,7 @@ public final class SvgRasterizer {
     }
   }
 
+  /** Receives the finished picture from Batik and keeps it, instead of writing it to a file. */
   private static final class BufferedImageTranscoder extends ImageTranscoder {
     private BufferedImage image;
 

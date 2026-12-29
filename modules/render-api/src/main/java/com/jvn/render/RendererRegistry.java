@@ -10,11 +10,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Registry for discovering and managing platform-specific renderer implementations.
+ * Finds the renderers that are on the classpath.
  *
- * <p>Uses Java ServiceLoader to auto-discover {@link RendererFactory} implementations
- * on the classpath. Registry discovery does not by itself imply that a backend
- * has an executable platform integration or packaging pipeline.</p>
+ * <p>Every backend announces a {@link RendererFactory} to Java's {@link ServiceLoader}. The registry looks them
+ * up once, when it is created, and finds them by {@link RendererFactory#getRendererName()}. A backend listed
+ * here can still be incomplete: the mobile ones, for example, can't run a game.
  */
 public class RendererRegistry {
   private static final Logger log = LoggerFactory.getLogger(RendererRegistry.class);
@@ -28,6 +28,10 @@ public class RendererRegistry {
     loadFactories();
   }
 
+  /**
+   * Asks the service loader for all factories. If two have the same name, the later one is kept. A warning is
+   * logged if there are none.
+   */
   private void loadFactories() {
     ServiceLoader<RendererFactory> loader = ServiceLoader.load(RendererFactory.class);
     for (RendererFactory factory : loader) {
@@ -51,9 +55,10 @@ public class RendererRegistry {
   }
 
   /**
-   * Get the first available renderer factory.
+   * Returns one of the factories. If there are several, which one it is isn't defined, so use
+   * {@link #get(String)} to choose.
    *
-   * @return the first factory found, or null if none available
+   * @return a factory, or {@code null} if there is none
    */
   public @Nullable RendererFactory getFirst() {
     return factories.values().stream().findFirst().orElse(null);

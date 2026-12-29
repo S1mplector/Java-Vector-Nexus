@@ -12,8 +12,12 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
 /**
- * Finds the fonts that a project uses, whether they are installed or files in the project. Loaded fonts are
- * kept.
+ * Finds the fonts that a project uses, whether they are installed or files in the project.
+ *
+ * <p>A project writes either the name of a font or the path of a font file; a text that ends in {@code .ttf},
+ * {@code .otf} or {@code .ttc} counts as a path. Loaded fonts are kept for the whole life of the program, or
+ * until {@link #clearCache()}. A font file that changes is noticed by its time and size and loaded again. The
+ * class can be used from several threads.
  */
 public final class ProjectFontResolver {
   private static final Map<FontKey, Font> FONT_CACHE = new ConcurrentHashMap<>();
@@ -46,6 +50,10 @@ public final class ProjectFontResolver {
     FONT_CACHE.clear();
   }
 
+  /**
+   * Loads the font from its file. Without a file, or if it can't be read, a font with that name is looked up in
+   * the system. JavaFX replaces unknown names with its default font.
+   */
   private static Font loadFont(File fontFile, String normalizedSpec, FontWeight weight, double size, String fallbackFamily) {
     if (fontFile != null && fontFile.isFile()) {
       try (InputStream input = Files.newInputStream(fontFile.toPath())) {
@@ -58,10 +66,15 @@ public final class ProjectFontResolver {
     return createSystemFont(normalizeFamily(normalizedSpec, fallbackFamily), weight, size);
   }
 
+  /** Returns a font that is installed in the system. */
   private static Font createSystemFont(String family, FontWeight weight, double size) {
     return weight == null ? Font.font(family, size) : Font.font(family, weight, size);
   }
 
+  /**
+   * Returns the key under which a font is kept. For files it contains the time of change and the size, so a
+   * changed file gets a new key.
+   */
   private static FontKey createKey(
       File fontFile,
       String fontSpec,
@@ -92,11 +105,16 @@ public final class ProjectFontResolver {
     );
   }
 
+  /** Returns the trimmed name, or the fallback if it is blank. */
   private static String normalizeFamily(String family, String fallback) {
     if (family == null || family.isBlank()) return fallback;
     return family.trim();
   }
 
+  /**
+   * Returns the font file, or {@code null} if the text is the name of a font. The file doesn't have to exist. A
+   * relative path starts at the project folder.
+   */
   private static File resolveFontFile(File projectRoot, String fontSpec) {
     String normalized = fontSpec.trim();
     if (!looksLikeFontPath(normalized)) return null;
@@ -105,15 +123,28 @@ public final class ProjectFontResolver {
     return resolved.getAbsoluteFile();
   }
 
+  /** Returns whether the text ends like the name of a font file. */
   private static boolean looksLikeFontPath(String fontSpec) {
     String lower = fontSpec.toLowerCase(Locale.ROOT);
     return lower.endsWith(".ttf") || lower.endsWith(".otf") || lower.endsWith(".ttc");
   }
 
+  /** Returns the complete path in a form that is the same for all spellings of it. */
   private static String normalizeFilePath(File file) {
     return file == null ? "" : file.toPath().toAbsolutePath().normalize().toString();
   }
 
+  /**
+   * What makes two fonts the same.
+   *
+   * @param sourceType {@code file} or {@code system}
+   * @param sourceValue path of the file or name of the font
+   * @param weight name of the weight, or empty for none
+   * @param size size in points
+   * @param lastModified time of the file's last change, or 0
+   * @param length size of the file, or 0
+   * @param fallbackFamily font that replaces an unreadable file, or empty
+   */
   private record FontKey(
       String sourceType,
       String sourceValue,

@@ -7,10 +7,12 @@ import com.jvn.core.config.ApplicationConfig;
 import com.jvn.core.engine.Engine;
 
 /**
- * Entry point for TeaVM JavaScript execution of JVN's browser bootstrap.
+ * Starts the engine in a web page with TeaVM, which compiles it to JavaScript.
  *
- * <p>This launcher initializes the engine with a canvas renderer and manages
- * the game loop on {@code requestAnimationFrame}.</p>
+ * <p>The browser version is a preview: the engine and its loop run and shapes, text and images can be drawn,
+ * but stories and menus aren't shown yet, and there is no input, sound or saving. Until the caller sets a
+ * drawing callback with {@link WebRuntimeSession#setFrameRenderer}, the page only shows the title of the game
+ * and a note.
  */
 public final class WebLauncher {
   private static final Logger log = LoggerFactory.getLogger(WebLauncher.class);
@@ -18,11 +20,12 @@ public final class WebLauncher {
   private WebLauncher() {}
 
   /**
-   * Initialize and launch the game for web execution.
+   * Starts the engine on a canvas of the page and begins to draw.
    *
-   * @param config game configuration
-   * @param canvasElementId the HTML canvas element ID to render into
-   * @return handles for the live browser runtime
+   * @param config configuration of the game
+   * @param canvasElementId id of the canvas element to draw on
+   * @return the running game, which the caller must close at the end
+   * @throws IllegalArgumentException if the configuration is {@code null} or there is no canvas with this id
    */
   public static WebRuntimeSession launch(ApplicationConfig config, String canvasElementId) {
     if (config == null) throw new IllegalArgumentException("Web application config must not be null");
@@ -73,6 +76,7 @@ public final class WebLauncher {
     return WebApplicationConfigParser.parse(configJson);
   }
 
+  /** Draws the title of the game and a note that game scenes aren't supported yet. */
   private static void renderBootstrapFrame(WebRenderer renderer, ApplicationConfig config) {
     renderer.clear(0.025, 0.03, 0.045, 1.0);
     renderer.setFill(0.91, 0.84, 0.65, 1.0);

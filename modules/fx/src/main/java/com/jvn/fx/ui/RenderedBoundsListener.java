@@ -1,6 +1,13 @@
 package com.jvn.fx.ui;
 
-/** Receives painted element bounds and their authoring coordinate space in game pixels. */
+/**
+ * Is told where a renderer has drawn something, so that an editor can show handles there.
+ *
+ * <p>Menus and dialogue compute their layout while drawing. The editor's previews therefore can't know where a
+ * button or box ended up, and get it from this listener instead. In a running game there usually is none. All
+ * numbers are pixels of the game's picture. The listener is called while drawing, for every element in every
+ * frame, so it should only store what it gets.
+ */
 @FunctionalInterface
 public interface RenderedBoundsListener {
   /**

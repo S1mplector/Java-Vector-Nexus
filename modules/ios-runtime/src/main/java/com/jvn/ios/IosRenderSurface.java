@@ -3,10 +3,11 @@ package com.jvn.ios;
 import com.jvn.render.RenderSurface;
 
 /**
- * {@code RenderSurface} implementation for iOS using UIView and CoreGraphics.
+ * The iOS view that a game draws on.
  *
- * <p>This surface wraps an iOS {@code UIView} and provides access to its graphics context
- * for rendering with CoreGraphics or Metal.</p>
+ * <p>This is part of the iOS scaffold. The view and its size would come from the native methods below, which
+ * have no implementation yet, so creating a surface fails with an {@link UnsatisfiedLinkError}. The size is
+ * meant to be read once and doesn't follow later changes such as turning the device.
  */
 public class IosRenderSurface implements RenderSurface {
 
@@ -18,9 +19,9 @@ public class IosRenderSurface implements RenderSurface {
   private boolean valid = true;
 
   /**
-   * Construct an iOS render surface.
+   * Finds the main view of a window and reads its size and pixel density.
    *
-   * @param window iOS UIWindow
+   * @param window the {@code UIWindow} of the app
    */
   public IosRenderSurface(Object window) {
     this.window = window;
@@ -73,16 +74,19 @@ public class IosRenderSurface implements RenderSurface {
     return null;
   }-*/;
 
+  /** Placeholder for reading the width of a view in points. */
   private static native double getViewWidth(Object view) /*-{
     // Would use MOE reflection to get view.bounds.size.width
     return 1280.0;
   }-*/;
 
+  /** Placeholder for reading the height of a view in points. */
   private static native double getViewHeight(Object view) /*-{
     // Would use MOE reflection to get view.bounds.size.height
     return 720.0;
   }-*/;
 
+  /** Placeholder for reading how many pixels the screen has for each point. */
   private static native double getScreenScale() /*-{
     // Would use MOE reflection to get [UIScreen mainScreen].scale
     // Typically 1.0 (iPhone), 2.0 (Retina), 3.0 (Plus), etc.

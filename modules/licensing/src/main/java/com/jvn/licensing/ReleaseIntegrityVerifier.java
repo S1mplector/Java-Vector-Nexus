@@ -6,9 +6,18 @@ import java.security.*;
 import java.util.*;
 import java.util.zip.*;
 
-/** Final verification of the actual shipped payload against this build's expected engine files. */
+/**
+ * Checks that an exported game contains the unchanged files of this engine build.
+ *
+ * <p>The build writes a contract with the fingerprints of its jars, license and notice. This class looks for
+ * the contract inside the exported game, compares it with the one of the build and then compares the files
+ * themselves. It looks inside the jars too, for the classes that show the engine's name and start the game. It
+ * checks the finished file or folder, so a mistake anywhere in the export is noticed.
+ */
 public final class ReleaseIntegrityVerifier {
+  /** Name of the contract in an exported game. */
   private static final String CONTRACT = "JVN-EXPORT-CONTRACT.properties";
+  /** Files that must each be in exactly one of the engine's jars. */
   private static final Set<String> REQUIRED_CODE = Set.of(
       "com/jvn/branding/EngineBranding.class", "com/jvn/branding/jvn_logo.svg",
       "com/jvn/branding/engine.properties", "com/jvn/fx/RuntimeAttributionOverlay.class",
@@ -71,7 +80,18 @@ public final class ReleaseIntegrityVerifier {
     }, root, expected);
   }
 
+  /**
+   * The files of an exported game, whether in a ZIP file or a folder. Names use forward slashes, and opening
+   * one that doesn't exist throws an {@link IOException}.
+   */
   private interface Payload { Set<String> names(); InputStream open(String name) throws IOException; }
+  /**
+   * Compares an exported game with the contract: first the contract itself, then license and notice, then every
+   * jar with the files that must be in it.
+   *
+   * @param root path of the folder with the contract, ending with a slash, or an empty text
+   * @throws IOException if anything is missing, found twice or different
+   */
   private static void verify(Payload payload, String root, Properties expected) throws IOException {
     if (!"jvn-package-v2".equals(expected.getProperty("policy"))) throw new IOException("Unsupported export policy");
     Properties actual;
@@ -126,11 +146,20 @@ public final class ReleaseIntegrityVerifier {
     if (bytes.length > 1_048_576) throw new IOException("Contract exceeds size limit");
     p.load(new ByteArrayInputStream(bytes)); return p;
   }
+  /**
+   * Throws an {@link IOException} if a name in a ZIP file could lead out of the folder that it is unpacked to,
+   * or isn't valid on every system.
+   */
   private static void validatePath(String name) throws IOException {
     if (name.contains("\\") || name.startsWith("/") || name.contains(":")
         || Arrays.stream(name.split("/", -1)).anyMatch(s -> s.equals("..") || s.equals(".")))
       throw new IOException("Unsafe archive path: " + name);
   }
+  /**
+   * Returns the SHA-256 of a stream in lowercase hexadecimal. The stream is read to its end and stays open.
+   *
+   * @throws IOException if it can't be read or is larger than 512 MiB
+   */
   private static String digest(InputStream input) throws IOException {
     try {
       MessageDigest digest = MessageDigest.getInstance("SHA-256");

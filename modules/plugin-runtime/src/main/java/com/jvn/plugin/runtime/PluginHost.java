@@ -30,8 +30,23 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Discovers, validates, starts, and stops plugins for one JVN process. */
+/**
+ * Finds the plugins of a program, starts them and stops them again.
+ *
+ * <p>Create one with {@link #builder}, call {@link #discoverAndStart()}, use the extensions from
+ * {@link #registries()} and close the host at the end. A closed host can't be started again; to load plugins
+ * anew, create another one.
+ *
+ * <p>Plugins come from jar files in the plugin folders and from {@link BundledPluginProvider}s on the
+ * classpath. Each jar has its own class loader. An exception in one plugin doesn't stop the program or
+ * unrelated plugins: it is logged and added to {@link #diagnostics()}. Methods that change something are
+ * synchronized, and plugins are initialized, started and stopped on the thread that calls them.
+ */
 public final class PluginHost implements AutoCloseable {
+  /**
+   * Version of the plugin API that this engine offers. Plugins state which versions they accept. The Engine Hub
+   * has its own copy of this number, which must be changed too.
+   */
   public static final String API_VERSION = "1.2.0";
   private static final Logger log = LoggerFactory.getLogger(PluginHost.class);
 
@@ -42,7 +57,9 @@ public final class PluginHost implements AutoCloseable {
   private final List<Path> pluginDirectories;
   private final DefaultPluginRegistries registries = new DefaultPluginRegistries();
   private final PluginBundleVerifier bundleVerifier = new PluginBundleVerifier();
+  /** Accepted plugins by id, in the order they were found. */
   private final Map<String, Candidate> candidates = new LinkedHashMap<>();
+  /** Plugins for which initialization was tried, by id and in that order. */
   private final Map<String, Active> active = new LinkedHashMap<>();
   private final List<PluginDiagnostic> diagnostics = new ArrayList<>();
   private boolean started;
@@ -186,6 +203,10 @@ public final class PluginHost implements AutoCloseable {
     started = false;
   }
 
+  /**
+   * Loads all jar files of a folder in alphabetical order, without its subfolders. A folder that doesn't exist
+   * is skipped.
+   */
   private void discoverDirectory(Path directory) {
     if (directory == null || !Files.isDirectory(directory)) return;
     try (var files = Files.list(directory)) {
@@ -196,6 +217,11 @@ public final class PluginHost implements AutoCloseable {
     }
   }
 
+  /**
+   * Checks a jar file, creates its plugin object and adds it to the candidates. The static code and the
+   * constructor of the plugin class run here. If anything fails, the file is closed again and the problem is
+   * recorded.
+   */
   private void discoverJar(Path jar) {
     URLClassLoader loader = null;
     try {
@@ -218,6 +244,10 @@ public final class PluginHost implements AutoCloseable {
     }
   }
 
+  /**
+   * Accepts a plugin that was found. If its id is already taken or it needs another version of the plugin API,
+   * the problem is recorded, its jar is closed and it is left out.
+   */
   private void addCandidate(Candidate candidate) {
     String id = candidate.descriptor.id();
     if (candidates.containsKey(id)) {
@@ -243,6 +273,10 @@ public final class PluginHost implements AutoCloseable {
     }
   }
 
+  /**
+   * Sorts the plugins so that each comes after those it depends on. Plugins whose dependencies are missing,
+   * unsuitable or go in a circle are left out.
+   */
   private List<Candidate> dependencyOrder() {
     List<Candidate> ordered = new ArrayList<>();
     Set<String> visiting = new LinkedHashSet<>();
@@ -251,6 +285,15 @@ public final class PluginHost implements AutoCloseable {
     return ordered;
   }
 
+  /**
+   * Adds a plugin to the order after everything that it depends on. All problems with its direct dependencies
+   * are recorded, not only the first.
+   *
+   * @param visiting plugins on the path to this one; meeting one of them again means a circle
+   * @param visited plugins that are finished, whether they were added or not
+   * @return {@code false} if this visit found that the plugin can't be used; for one that was finished before,
+   *     always {@code true}, and {@link #initialize} notices the failed dependency
+   */
   private boolean visit(Candidate candidate, Set<String> visiting, Set<String> visited, List<Candidate> ordered) {
     String id = candidate.descriptor.id();
     if (visited.contains(id)) return true;
@@ -277,6 +320,11 @@ public final class PluginHost implements AutoCloseable {
     return valid;
   }
 
+  /**
+   * Initializes a plugin: creates its data folder, reads its {@code config.properties} and lets it register its
+   * extensions. If a plugin it depends on isn't initialized, it is skipped and its jar is closed. Any exception
+   * marks it as failed.
+   */
   private void initialize(Candidate candidate) {
     PluginDescriptor descriptor = candidate.descriptor;
     try {
@@ -308,6 +356,13 @@ public final class PluginHost implements AutoCloseable {
     }
   }
 
+  /**
+   * Marks a plugin as failed, removes its extensions and asks it to stop, so that it can release what it
+   * already opened.
+   *
+   * @param code short name of the problem for {@link PluginDiagnostic}
+   * @param error what went wrong, or {@code null} if it wasn't an exception
+   */
   private void fail(Active loaded, String code, String message, Throwable error) {
     loaded.state = PluginState.FAILED;
     loaded.failure = error == null || error.getMessage() == null ? message : error.getMessage();
@@ -320,6 +375,12 @@ public final class PluginHost implements AutoCloseable {
     diagnostic(PluginDiagnostic.Severity.ERROR, loaded.candidate.descriptor.id(), code, message, error);
   }
 
+  /**
+   * Calls all runtime listeners in the order they were registered. An exception of one is recorded and the
+   * others are still called.
+   *
+   * @param code short name of the problem to record if a listener fails
+   */
   private void dispatch(ListenerCall call, String code) {
     for (var entry : registries.view().runtimeListeners().entries()) {
       try { call.invoke(entry.extension()); }
@@ -327,6 +388,11 @@ public final class PluginHost implements AutoCloseable {
     }
   }
 
+  /**
+   * Records something that happened and writes it to the log at the matching level.
+   *
+   * @param pluginId plugin that it is about, or an empty text if its id isn't known
+   */
   private void diagnostic(PluginDiagnostic.Severity severity, String pluginId, String code, String message, Throwable error) {
     diagnostics.add(new PluginDiagnostic(severity, pluginId, code, message, error));
     if (severity == PluginDiagnostic.Severity.ERROR) log.error("Plugin {} [{}]: {}", pluginId, code, message, error);
@@ -334,6 +400,11 @@ public final class PluginHost implements AutoCloseable {
     else log.info("Plugin {}: {}", pluginId, message);
   }
 
+  /**
+   * Reads the settings of a plugin. Without a file, there are none.
+   *
+   * @throws IOException if the file exists but can't be read
+   */
   private static Map<String, String> loadConfiguration(Path path) throws IOException {
     if (!Files.isRegularFile(path)) return Map.of();
     Properties properties = new Properties();
@@ -343,17 +414,32 @@ public final class PluginHost implements AutoCloseable {
     return Map.copyOf(result);
   }
 
+  /**
+   * Throws an {@link IllegalStateException} if the host was started or closed, because plugins can only be
+   * added before that.
+   */
   private void ensureNotStarted() {
     if (closed) throw new IllegalStateException("Plugin host is closed; create a new host to reload");
     if (started) throw new IllegalStateException("Plugin host is already started");
   }
 
+  /**
+   * Closes the jar file of a plugin and ignores errors. {@code null}, which stands for a bundled plugin, is
+   * ignored.
+   */
   private static void closeLoader(URLClassLoader loader) {
     if (loader == null) return;
     try { loader.close(); } catch (IOException ignored) {}
   }
 
+  /**
+   * A plugin that was found.
+   *
+   * @param source its jar file, or {@code null} for a bundled plugin
+   * @param loader class loader of the jar file, or {@code null} for a bundled plugin
+   */
   private record Candidate(PluginDescriptor descriptor, JvnPlugin plugin, Path source, URLClassLoader loader) {}
+  /** A plugin for which initialization was tried, with its current state and, if it failed, the reason. */
   private static final class Active {
     final Candidate candidate;
     final JvnPlugin plugin;
@@ -361,6 +447,7 @@ public final class PluginHost implements AutoCloseable {
     String failure = "";
     Active(Candidate candidate) { this.candidate = candidate; this.plugin = candidate.plugin; }
   }
+  /** One call to a listener, which may throw. */
   @FunctionalInterface private interface ListenerCall { void invoke(RuntimeListener listener) throws Exception; }
 
   /**
@@ -374,6 +461,11 @@ public final class PluginHost implements AutoCloseable {
     private Path userDataDirectory = Path.of(System.getProperty("user.home"), ".jvn", "plugin-data");
     private final List<Path> pluginDirectories = new ArrayList<>();
 
+    /**
+     * Starts with the default folders in the user's home folder.
+     *
+     * @throws IllegalArgumentException if the environment is missing
+     */
     private Builder(PluginEnvironment environment) {
       if (environment == null) throw new IllegalArgumentException("Plugin environment is required");
       this.environment = environment;

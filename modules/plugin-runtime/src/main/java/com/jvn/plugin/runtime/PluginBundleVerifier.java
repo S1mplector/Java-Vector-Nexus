@@ -10,7 +10,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.jar.JarFile;
 
-/** Performs plugin bundle preflight checks without constructing or starting plugin code. */
+/**
+ * Checks the jar file of a plugin without running any of its code.
+ *
+ * <p>{@link PluginHost} uses it before it loads a plugin. It can also be used on its own to tell the user
+ * whether a file is a plugin that fits this engine. It doesn't look at dependencies, because those depend on
+ * the other plugins that are installed.
+ */
 public final class PluginBundleVerifier {
   private final PluginManifestReader manifestReader = new PluginManifestReader();
 
@@ -77,14 +83,20 @@ public final class PluginBundleVerifier {
     /** Returns whether the bundle passed every check. A valid bundle always has a descriptor. */
     public boolean isValid() { return error == null || error.isBlank(); }
 
+    /** Creates the result for a bundle that passed all checks. */
     private static Verification valid(Path source, PluginDescriptor descriptor) {
       return new Verification(source, descriptor, "");
     }
 
+    /** Creates the result for a failed check without the data of the manifest. */
     private static Verification failed(Path source, String error) {
       return new Verification(source, null, error);
     }
 
+    /**
+     * Creates the result for a failed check of a bundle whose manifest could be read, so that the plugin can
+     * still be named.
+     */
     private static Verification failed(Path source, PluginDescriptor descriptor, String error) {
       return new Verification(source, descriptor, error);
     }

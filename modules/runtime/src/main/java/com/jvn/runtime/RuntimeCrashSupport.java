@@ -18,19 +18,23 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /**
- * Installs an uncaught-exception handler for the runtime process.
+ * Writes a report when a thread of the running game ends with an exception that nobody caught.
  *
- * <p>On crash: captures heap, stack trace, last VN state (if available),
- * writes {@code ~/.jvn/crashes/<timestamp>.json}, and logs the path.</p>
+ * <p>The report contains the used memory, the thread, the exception with its stack trace and, if there is one,
+ * the last story state from {@link #updateVnStateSnapshot}. It is saved as
+ * {@code ~/.jvn/crashes/runtime-<time>.json} with the time in UTC, and its path is logged. Recent lines of the
+ * log are not included.
  *
- * <p>Call {@link #install()} once during application startup.</p>
+ * <p>Call {@link #install()} once during application startup.
  */
 public final class RuntimeCrashSupport {
 
   private static final Logger log = LoggerFactory.getLogger(RuntimeCrashSupport.class);
+  /** Time in the name of a report, in UTC and exact to the second. */
   private static final DateTimeFormatter TS_FMT =
       DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").withZone(ZoneOffset.UTC);
 
+  /** What {@link #updateVnStateSnapshot} stored last, or {@code null} for nothing. */
   private static volatile String lastVnStateSnapshot = null;
 
   private RuntimeCrashSupport() {}
@@ -48,13 +52,19 @@ public final class RuntimeCrashSupport {
   }
 
   /**
-   * Store a sanitized snapshot of the current VN state for inclusion in crash reports.
-   * Call this each time the VN advances to a new node.
+   * Stores a description of the current story state, which the next crash report includes. It replaces the one
+   * before. The text goes into the report as it is, so leave out anything private.
+   *
+   * @param snapshot description of the state, or {@code null} to include none
    */
   public static void updateVnStateSnapshot(String snapshot) {
     lastVnStateSnapshot = snapshot;
   }
 
+  /**
+   * Creates the report and writes it to disk. Problems with the folder or file are logged instead of thrown.
+   * Two crashes within the same second share a file name, so the later one replaces the first.
+   */
   private static void handleCrash(Thread thread, Throwable throwable) {
     long heapMb = ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed() / (1024 * 1024);
 

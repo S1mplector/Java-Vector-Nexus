@@ -4,7 +4,12 @@ import com.jvn.core.scene2d.Blitter2D;
 import com.jvn.core.scene2d.Entity2D;
 
 /**
- * Simple rectangular button with hover/press states that fires a JES call.
+ * A rectangular button of a JES scene that invokes a named call.
+ *
+ * <p>The button only stores its state and draws itself. {@code JesScene2D} compares it with the pointer on
+ * every update, sets the hovered and pressed colors, and invokes the call at the moment the left mouse button
+ * goes down inside it, not when it is released. The call gets a copy of the button's properties with the
+ * position of the mouse as {@code x} and {@code y} and 1.0 as {@code value}. Invisible buttons are ignored.
  */
 public class Button2D extends Entity2D {
   private double width;
@@ -40,7 +45,7 @@ public class Button2D extends Entity2D {
   /** Returns the button's text, never {@code null}. */
   public String getText() { return text; }
 
-  /** Sets the name of the call to invoke when the button is clicked; blank or {@code null} for none. */
+  /** Sets the name of the call to invoke when the button is pressed; blank or {@code null} for none. */
   public void setCall(String call) { this.call = call; }
   /** Returns the name of the call to invoke when the button is pressed, or {@code null} for none. */
   public String getCall() { return call; }

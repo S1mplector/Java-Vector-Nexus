@@ -8,7 +8,10 @@ import com.jvn.render.RendererFactory;
 import com.jvn.render.RenderSurface;
 
 /**
- * Factory for creating iOS-based renderer instances (CoreGraphics).
+ * Creates {@link IosRenderer}s for {@link com.jvn.render.RendererRegistry}.
+ *
+ * <p>This is part of the iOS scaffold. It only accepts an {@link IosRenderSurface}; any other surface throws an
+ * {@link IllegalArgumentException}.
  */
 public class IosRendererFactory implements RendererFactory {
 

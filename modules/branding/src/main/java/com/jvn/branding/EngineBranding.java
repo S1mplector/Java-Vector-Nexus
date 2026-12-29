@@ -6,10 +6,22 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
 
-/** Engine identity, bundled fallback artwork, and the project Settings wordmark. */
+/**
+ * Name, version and logo of the engine, as shown in the settings of every game.
+ *
+ * <p>The version comes from a file that the build writes. If that file is missing or invalid, using this class
+ * fails, because then the program wasn't built correctly. A project can show its own logo in the settings by
+ * including {@code assets/branding/jvn.svg}; everything else always uses the engine's.
+ */
 public final class EngineBranding {
+  /**
+   * Version of the rules for exported games that this build follows. {@code engine.properties} must name the
+   * same one.
+   */
   public static final String POLICY = "jvn-package-v2";
+  /** Path of the logo that a project can supply, relative to the project. */
   private static final String SETTINGS_MARK = "assets/branding/jvn.svg";
+  /** Version of the engine, read once. */
   private static final String VERSION = loadVersion();
   private EngineBranding() {}
 
@@ -52,6 +64,12 @@ public final class EngineBranding {
       return input.readAllBytes();
     } catch (IOException e) { throw new IllegalStateException("Cannot read official JVN SVG", e); }
   }
+  /**
+   * Reads the version from {@code engine.properties} next to this class.
+   *
+   * @throws IllegalStateException if the file is missing or can't be read, has no version or names other rules
+   *     than {@link #POLICY}
+   */
   private static String loadVersion() {
     try (var input = EngineBranding.class.getResourceAsStream("engine.properties")) {
       if (input == null) throw new IllegalStateException("Engine branding metadata is missing");
@@ -67,6 +85,7 @@ public final class EngineBranding {
     private static final BufferedImage IMAGE = renderLogo();
   }
 
+  /** Draws the engine's logo, 760 pixels wide. */
   private static BufferedImage renderLogo() {
     try {
       return SvgRasterizer.render(new ByteArrayInputStream(svg()), 760);

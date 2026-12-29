@@ -14,17 +14,14 @@ import com.jvn.core.engine.Engine;
 import com.jvn.render.RenderSurface;
 
 /**
- * Android entry point and Activity launcher for JVN games.
+ * Sets up the engine, the assets and the drawing of a game on Android.
  *
- * <p>This class initializes the engine with Android-specific rendering and asset loading.
- * In a real Android project, this would extend {@code android.app.Activity}; for now,
- * it's a POJO that can be instantiated by an Activity wrapper.</p>
+ * <p>This is a scaffold and not a supported way to play a game: {@link AndroidRenderSurface} needs native
+ * methods that don't exist yet, so {@link #initialize} can't succeed. An activity would create this object and
+ * pass its own events on to {@link #pause()}, {@link #resume()} and {@link #destroy()}.
  *
- * <p>Asset loading strategy:</p>
- * <ol>
- *   <li>Primary: PackFileAssetManager (assets.pack bundled in APK)
- *   <li>Fallback: ClasspathAssetManager (default assets)
- * </ol>
+ * <p>Assets come from the {@code assets.pack} of the game and, for whatever it doesn't contain, from the
+ * classpath.
  */
 @SuppressWarnings("NullAway")
 public class AndroidLauncher {
@@ -35,10 +32,13 @@ public class AndroidLauncher {
   private RenderSurface surface;
 
   /**
-   * Initialize the launcher with an Android application context.
+   * Creates the surface and the engine, makes the assets available to the whole program and starts the game
+   * loop.
    *
-   * @param appContext Android application context (would be android.content.Context)
-   * @param config game configuration
+   * @param appContext Android's {@code android.content.Context}, which isn't typed because the module doesn't
+   *     depend on Android
+   * @param config configuration of the game
+   * @throws RuntimeException if one of the steps throws an exception
    */
   public void initialize(Object appContext, ApplicationConfig config) {
     try {
@@ -105,6 +105,10 @@ public class AndroidLauncher {
     }
   }
 
+  /**
+   * Creates the assets from the packed file with the classpath as fallback. If the packed file can't be opened,
+   * a warning is logged and only the classpath is used.
+   */
   private AssetManager createAssetManager() {
     try {
       // Try to load packed assets first

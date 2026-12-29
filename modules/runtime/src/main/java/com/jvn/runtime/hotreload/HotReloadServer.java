@@ -28,12 +28,20 @@ import java.util.function.Consumer;
  */
 public final class HotReloadServer implements AutoCloseable {
   private static final Logger log = LoggerFactory.getLogger(HotReloadServer.class);
+  /** System property with the port to listen on. */
   private static final String PROP_PORT = "jvn.hotReload.port";
+  /** Longest line that a client may send, in characters. */
   private static final int MAX_COMMAND_LENGTH = 8192;
   private final Consumer<String> reloadCallback;
   private final ServerSocket serverSocket;
+  /** Open connections. Also the lock for {@link #stopped}. */
   private final Set<Socket> clients = new HashSet<>();
+  /** Whether the server was ended. Guarded by {@link #clients}. */
   private boolean stopped;
+  /**
+   * Threads that read from the clients. Two connections are served at once and 16 more can wait; any others are
+   * closed immediately.
+   */
   private final ThreadPoolExecutor workers = new ThreadPoolExecutor(
       2, 2, 0, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(16), r -> {
         Thread thread = new Thread(r, "jvn-hotreload-client");
@@ -41,6 +49,10 @@ public final class HotReloadServer implements AutoCloseable {
         return thread;
       });
 
+  /**
+   * Opens the port on this computer only. If that fails, the socket is closed again and the exception is passed
+   * on.
+   */
   private HotReloadServer(int port, Consumer<String> callback) throws IOException {
     reloadCallback = Objects.requireNonNull(callback, "reloadCallback");
     serverSocket = new ServerSocket();
@@ -76,9 +88,15 @@ public final class HotReloadServer implements AutoCloseable {
     return server;
   }
 
+  /** Returns the port that the server listens on, which matters if the system chose it. */
   int port() { return serverSocket.getLocalPort(); }
+  /** Returns the address that the server listens on. */
   InetAddress address() { return serverSocket.getInetAddress(); }
 
+  /**
+   * Waits for connections until the server is stopped and hands each one to a worker thread. A client that
+   * sends nothing for two seconds is disconnected.
+   */
   private void acceptClients() {
     try {
       while (!serverSocket.isClosed()) {
@@ -105,6 +123,11 @@ public final class HotReloadServer implements AutoCloseable {
     }
   }
 
+  /**
+   * Reads commands from one client until it disconnects. Lines of the form {@code RELOAD <path>} call the
+   * callback with the path; all others are ignored. An exception from the callback is logged and the connection
+   * stays open.
+   */
   private void handleClient(Socket client) {
     try (client; BufferedReader reader = new BufferedReader(
         new InputStreamReader(client.getInputStream(), StandardCharsets.UTF_8))) {
@@ -127,6 +150,12 @@ public final class HotReloadServer implements AutoCloseable {
     }
   }
 
+  /**
+   * Reads one line without its line feed.
+   *
+   * @return the line, or {@code null} at the end of the connection
+   * @throws IOException if the line is longer than allowed, so that a client can't fill the memory
+   */
   private static String readCommand(BufferedReader reader) throws IOException {
     StringBuilder line = new StringBuilder();
     int value;
@@ -138,6 +167,7 @@ public final class HotReloadServer implements AutoCloseable {
     return line.isEmpty() ? null : line.toString();
   }
 
+  /** Closes a connection and ignores errors. */
   private static void closeSocket(Socket socket) {
     try { socket.close(); } catch (IOException ignored) { /* Best-effort shutdown. */ }
   }

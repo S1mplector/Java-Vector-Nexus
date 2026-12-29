@@ -7,15 +7,18 @@ import com.jvn.core.engine.Engine;
 import com.jvn.render.RenderSurface;
 
 /**
- * Game loop implementation for Android using a background rendering thread.
+ * Updates the engine on a thread of its own, about 60 times a second, until it is stopped or its surface
+ * becomes invalid.
  *
- * <p>Unlike the web (which uses requestAnimationFrame), Android uses a dedicated
- * rendering thread that continuously updates and renders the game. The loop respects
- * Activity lifecycle events (pause/resume).</p>
+ * <p>This is part of the Android scaffold, which can't run a game yet: the loop updates the engine but draws
+ * nothing. While it is paused, the thread keeps running without updating. The time spent paused counts as
+ * elapsed time in the first update afterwards. Pausing, resuming and stopping are meant for the matching events
+ * of an Android activity.
  */
 @SuppressWarnings("NullAway")
 public class AndroidGameLoop {
   private static final Logger log = LoggerFactory.getLogger(AndroidGameLoop.class);
+  /** Intended length of a frame in nanoseconds, for 60 frames a second. */
   private static final long TARGET_FRAME_TIME_NS = (long) (1_000_000_000.0 / 60.0); // 60 FPS target
 
   private final Engine engine;
@@ -63,7 +66,8 @@ public class AndroidGameLoop {
   }
 
   /**
-   * Stop the game loop (Activity.onDestroy).
+   * Ends the loop and waits up to five seconds for its thread, unless it is called on that thread. It is meant
+   * for the end of the activity.
    */
   public void stop() {
     running = false;
@@ -78,6 +82,7 @@ public class AndroidGameLoop {
     log.info("Android game loop stopped");
   }
 
+  /** Updates the engine until the loop ends. An exception in one update is logged and the next one still runs. */
   private void runGameLoop() {
     log.info("Game loop thread running");
     lastFrameTimeNs = System.nanoTime();

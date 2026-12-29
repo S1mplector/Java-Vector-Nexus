@@ -32,20 +32,30 @@ public final class PlatformTextToSpeechService implements TextToSpeechService {
 
   private static final Logger log = LoggerFactory.getLogger(PlatformTextToSpeechService.class);
 
+  /** Name of the operating system in lower case. */
   private static final String OS = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
+  /** Whether the needed program was found. It is checked once, when this class is loaded. */
   private static final boolean AVAILABLE = detectAvailability();
+  /** Name of the environment variable that passes the text to the script on Windows. */
   static final String WINDOWS_TEXT_VARIABLE = "JVN_TTS_TEXT";
+  /** PowerShell script that reads the variable aloud and ends when the speech does. */
   static final String WINDOWS_SCRIPT = "Add-Type -AssemblyName System.Speech; "
       + "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
       + "$s.Speak($env:" + WINDOWS_TEXT_VARIABLE + ")";
 
+  /** Runs the speech programs one after another, so that a request doesn't block the game. */
   private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
     Thread t = new Thread(r, "jvn-tts");
     t.setDaemon(true);
     return t;
   });
 
+  /** Program that is speaking at the moment, or {@code null}. */
   private volatile Process activeProcess;
+  /**
+   * Number of the latest request. A request that is still waiting compares it with its own number and gives up
+   * if a newer one or a stop came in between.
+   */
   private final AtomicLong requestGeneration = new AtomicLong();
 
   @Override
@@ -89,6 +99,10 @@ public final class PlatformTextToSpeechService implements TextToSpeechService {
     return AVAILABLE;
   }
 
+  /**
+   * Looks for the program that speaks on this system: PowerShell, {@code say} or {@code espeak-ng}. Other
+   * systems have none.
+   */
   private static boolean detectAvailability() {
     if (OS.contains("win")) return executableOnPath("powershell.exe") || executableOnPath("powershell");
     if (OS.contains("mac")) {
@@ -100,6 +114,10 @@ public final class PlatformTextToSpeechService implements TextToSpeechService {
     return false;
   }
 
+  /**
+   * Returns whether a folder of the {@code PATH} contains a program with exactly this name. Invalid folders in
+   * it are skipped.
+   */
   private static boolean executableOnPath(String executable) {
     String pathValue = System.getenv("PATH");
     if (pathValue == null || pathValue.isBlank()) return false;
@@ -122,6 +140,10 @@ public final class PlatformTextToSpeechService implements TextToSpeechService {
     return builder;
   }
 
+  /**
+   * Creates the command that reads a text aloud. The language is only used on Linux, where it is English if
+   * none is given. Windows and macOS choose the voice themselves.
+   */
   private ProcessBuilder buildCommand(String text, Locale locale) {
     if (OS.contains("win")) {
       return windowsCommand(text);

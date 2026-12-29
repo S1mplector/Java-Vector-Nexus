@@ -54,6 +54,7 @@ public class FxInputSource implements InputSource {
     delegate.onScrollEvent(x, y, deltaX, deltaY);
   }
 
+  /** Returns the number of a key as JavaFX gives it, or -1 for {@code null}. */
   private int fxKeyCodeToInt(KeyCode code) {
     // Map JavaFX KeyCode to a consistent integer representation
     // Using the code's ordinal as a stable identifier
@@ -61,6 +62,10 @@ public class FxInputSource implements InputSource {
     return code.getCode();
   }
 
+  /**
+   * Returns the number of a mouse button as {@link com.jvn.render.InputSource} defines it: 0 for left, 1 for
+   * middle, 2 for right and -1 for all others.
+   */
   private int fxMouseButtonToInt(MouseButton button) {
     if (button == null) return -1;
     return switch (button) {

@@ -7,10 +7,11 @@ import com.jvn.core.engine.Engine;
 import com.jvn.render.RenderSurface;
 
 /**
- * Game loop implementation for iOS using CADisplayLink.
+ * Updates the engine each time the iOS display is about to be redrawn.
  *
- * <p>iOS uses CADisplayLink for synchronized rendering with the display refresh rate.
- * This is more efficient and smoother than a custom thread-based loop.</p>
+ * <p>This is part of the iOS scaffold, which can't run a game yet: the native methods that connect it to
+ * {@code CADisplayLink} have no implementation, and nothing is drawn. The time spent paused would count as
+ * elapsed time in the first update afterwards.
  */
 public class IosGameLoop {
   private static final Logger log = LoggerFactory.getLogger(IosGameLoop.class);
@@ -74,6 +75,12 @@ public class IosGameLoop {
     log.info("iOS game loop stopped");
   }
 
+  /**
+   * Updates the engine with the time since the last frame, or 16 milliseconds for the first one. Nothing
+   * happens while the loop is paused or its surface is invalid. An exception is logged.
+   *
+   * @param timestamp time of the frame in nanoseconds
+   */
   private void onFrame(long timestamp) {
     if (!running || !surface.isValid()) {
       return;
@@ -109,16 +116,24 @@ public class IosGameLoop {
     return null;
   }-*/;
 
+  /** Placeholder for pausing or continuing the display link. */
   private static native void setDisplayLinkPausedNative(Object displayLink, boolean paused) /*-{
     // Would set displayLink.paused = paused
   }-*/;
 
+  /** Placeholder for ending the display link. */
   private static native void invalidateDisplayLinkNative(Object displayLink) /*-{
     // Would call [displayLink invalidate]
   }-*/;
 
+  /** Receives a call for every frame of the display. */
   @FunctionalInterface
   interface FrameCallback {
+    /**
+     * Called when a frame is due.
+     *
+     * @param timestamp time of the frame in nanoseconds
+     */
     void onFrame(long timestamp);
   }
 }

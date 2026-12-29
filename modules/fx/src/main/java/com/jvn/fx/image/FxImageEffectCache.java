@@ -7,15 +7,28 @@ import java.util.*;
 import java.util.concurrent.*;
 import org.slf4j.LoggerFactory;
 
-/** FX-thread-owned, bounded prepared-frame cache. Pixel transforms run on a daemon worker. */
+/**
+ * Computes image effects in the background and keeps the finished frames.
+ *
+ * <p>An effect such as an animated distortion is too slow to compute while drawing. The first request for an
+ * image therefore starts the work on a separate thread, and later requests get the frames once they are ready.
+ * All methods are called on the JavaFX thread; only the computing of pixels happens elsewhere.
+ *
+ * <p>An entry belongs to an image object and an effect object, not to a path: the same picture loaded twice is
+ * computed twice. What was used least recently is dropped when the frames together take more than 96 MiB or
+ * there are more than 24 entries. Close the cache to end its thread.
+ */
 public final class FxImageEffectCache implements AutoCloseable {
+  /** Memory that all finished frames together may take. */
   private static final long BUDGET = 96L * 1024 * 1024;
+  /** What a result depends on. The image and the effect are compared by identity, the parameters by value. */
   private record Key(Image source, ImageEffect effect, Map<String, Double> parameters) {
     @Override public boolean equals(Object other) {
       return other instanceof Key key && source == key.source && effect == key.effect && parameters.equals(key.parameters);
     }
     @Override public int hashCode() { return 31 * (31 * System.identityHashCode(source) + System.identityHashCode(effect)) + parameters.hashCode(); }
   }
+  /** One request: first the pending work, then either the finished frames or a message about the failure. */
   private static final class Entry {
     Future<ImageAnimation> pending;
     List<Image> frames;
@@ -108,6 +121,12 @@ public final class FxImageEffectCache implements AutoCloseable {
     int frame = (int) ((Math.max(0L, timeMs) / 1000.0 * entry.fps) % entry.frames.size());
     return entry.frames.get(frame);
   }
+  /**
+   * Drops the least recently used entries until the cache is within its limits, and cancels their work if it
+   * isn't finished.
+   *
+   * @param keep the entry that was just requested, which stays in any case
+   */
   private void trim(Key keep) {
     var it = entries.entrySet().iterator();
     while ((bytes > BUDGET || entries.size() > 24) && it.hasNext()) {
@@ -118,7 +137,10 @@ public final class FxImageEffectCache implements AutoCloseable {
       bytes -= value.bytes; it.remove();
     }
   }
-  /** Bound preparation work, retaining aspect ratio and source alpha. */
+  /**
+   * Copies an image's pixels, reduced to at most 1080 pixels on the longer side by taking the nearest ones. The
+   * cache does this before it hands the work to its thread, which then only has numbers to deal with.
+   */
   public static ImagePixels copyPixels(Image source) {
     int sw = (int) source.getWidth(), sh = (int) source.getHeight();
     double scale = Math.min(1, 1080.0 / Math.max(sw, sh));

@@ -1,6 +1,11 @@
 package com.jvn.plugin.api.image;
 
-/** Optional typed editor service. The host provides its native effect-preview window. */
+/**
+ * Opens the editor's own window for trying out an image effect and changing its settings.
+ *
+ * <p>A tool of a plugin gets it with {@link com.jvn.plugin.api.editor.EditorToolContext#service}, so a plugin
+ * doesn't need to build a window of its own. A host without such a window doesn't offer the service.
+ */
 @FunctionalInterface
 public interface ImageEffectEditor {
   /**

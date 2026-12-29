@@ -7,11 +7,27 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.regex.Pattern;
 
-/** Immutable snapshot of precisely the text presented for acceptance (UTF-8, LF). */
+/**
+ * The license and terms exactly as they are shown to the user.
+ *
+ * <p>Line breaks are always stored as a line feed, so the same texts have the same fingerprints on every
+ * system. Both texts must contain a line such as {@code Version 1.0} or
+ * {@code Mozilla Public License Version 2.0}, because receipts record it. {@link AcceptanceStore} uses the
+ * fingerprints to tell whether the current texts were accepted.
+ *
+ * @param license text of the license
+ * @param terms text of the terms of use
+ */
 public record LicenseTerms(String license, String terms) {
+  /** The statement that the user agrees to. Receipts contain it, and one with another statement is invalid. */
   public static final String CONSENT = "I have read and agree to the JVN License and Terms of Use, "
       + "and intend to record my electronic acceptance. If acting for an organization, I am authorized to do so.";
 
+  /**
+   * Unifies the line breaks and checks both texts.
+   *
+   * @throws IllegalArgumentException if a text is empty or has no version line
+   */
   public LicenseTerms {
     license = normalize(license);
     terms = normalize(terms);
@@ -36,6 +52,11 @@ public record LicenseTerms(String license, String terms) {
     return version;
   }
 
+  /**
+   * Reads one of the texts from the files next to this class.
+   *
+   * @throws IOException if it is missing or can't be read
+   */
   private static String resource(String name) throws IOException {
     try (var input = LicenseTerms.class.getResourceAsStream(name)) {
       if (input == null) throw new IOException("Missing bundled legal document: " + name);
@@ -43,11 +64,21 @@ public record LicenseTerms(String license, String terms) {
     }
   }
 
+  /**
+   * Turns all line breaks into line feeds.
+   *
+   * @throws IllegalArgumentException if the text is missing or blank
+   */
   private static String normalize(String value) {
     if (value == null || value.isBlank()) throw new IllegalArgumentException("Legal document is empty");
     return value.replace("\r\n", "\n").replace('\r', '\n');
   }
 
+  /**
+   * Returns the number from the first version line of a text.
+   *
+   * @throws IllegalArgumentException if there is none
+   */
   private static String version(String value) {
     var match = Pattern.compile("(?m)^(?:Mozilla Public License )?Version ([0-9]+(?:\\.[0-9]+)*)\\b").matcher(value);
     if (!match.find()) throw new IllegalArgumentException("Legal document has no Version header");

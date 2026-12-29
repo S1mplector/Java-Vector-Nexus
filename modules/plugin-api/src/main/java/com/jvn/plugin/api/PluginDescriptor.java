@@ -40,6 +40,7 @@ public record PluginDescriptor(
     capabilities = capabilities == null ? Set.of() : Set.copyOf(capabilities);
   }
 
+  /** Throws an {@link IllegalArgumentException} that names the field if its value is missing or blank. */
   private static void require(String field, String value) {
     if (value == null || value.isBlank()) throw new IllegalArgumentException(field + " is required");
   }

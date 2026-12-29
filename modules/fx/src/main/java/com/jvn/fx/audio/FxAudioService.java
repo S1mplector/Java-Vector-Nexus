@@ -28,30 +28,52 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Plays audio with JavaFX media. Music tracks can fade into one another, and several sounds and voices can
- * play at once.
+ * Plays audio with JavaFX media. Music tracks can fade into one another, and several sounds and voices can play
+ * at once.
+ *
+ * <p>One player holds the current track and, during a crossfade, a second one the incoming track. Sounds and
+ * voices each get a player of their own, up to {@link #MAX_SFX_PLAYERS} and {@link #MAX_VOICE_PLAYERS}; beyond
+ * that the oldest one is stopped. What a player gets to hear is the product of the track's own volume, the
+ * volume of its channel and the master volume, which are kept by {@link AudioStateTracker}.
+ *
+ * <p>The methods can be called from any thread. The work itself moves to the JavaFX thread, so a call from
+ * elsewhere returns before anything is heard, and problems are reported to listeners and the log instead of the
+ * caller. Methods with names ending in {@code Fx} are only called there.
  */
 public class FxAudioService implements AudioFacade {
+  /** Number of sounds that can play at once. */
   private static final int MAX_SFX_PLAYERS = 32;
+  /** Number of voices that can play at once. */
   private static final int MAX_VOICE_PLAYERS = 8;
   private static final Logger log = LoggerFactory.getLogger(FxAudioService.class);
 
+  /** The current track, or {@code null} while there is no music. */
   private MediaPlayer bgmPlayer;
+  /** The incoming track during a crossfade, otherwise {@code null}. */
   private MediaPlayer crossfadePlayer;
+  /** Drives a crossfade, or {@code null} if there is none. */
   private Timeline bgmCrossfadeTimeline;
+  /** Drives a fade to silence, or {@code null} if there is none. */
   private Timeline bgmFadeTimeline;
+  /** How far the crossfade is, from 0 to 1. */
   private double bgmCrossfadeProgress;
   /** The volume of the current track and of the one fading in, on top of the player's settings. */
   private double bgmTrackVolume = 1.0;
   private double crossfadeTrackVolume = 1.0;
   private final List<MediaPlayer> sfxPlayers = new ArrayList<>();
   private final List<MediaPlayer> voicePlayers = new ArrayList<>();
+  /** The volume each sound or voice was started with, on top of the player's settings. */
   private final Map<MediaPlayer, Double> clipVolumes = new IdentityHashMap<>();
   private final AudioStateTracker state = new AudioStateTracker("javafx", AudioCapabilities.full(true));
   private volatile boolean closed;
   private File projectRoot;
+  /**
+   * The latest loudness of each frequency band, or {@code null} without music. A new array is stored each time,
+   * so another thread can read it.
+   */
   private volatile float[] latestBgmSpectrum;
   private volatile long latestBgmSpectrumUpdatedAtNanos;
+  /** Keeps a copy of each spectrum that JavaFX reports, because JavaFX uses its own array again. */
   private final AudioSpectrumListener bgmSpectrumListener = (timestamp, duration, magnitudes, phases) -> {
     if (magnitudes == null || magnitudes.length == 0) return;
     float[] copy = new float[magnitudes.length];
@@ -257,6 +279,11 @@ public class FxAudioService implements AudioFacade {
     runOnFxThread(() -> fadeOutBgmFx(ms));
   }
 
+  /**
+   * Plays a track in place of the current one. If it can't be loaded, the current track goes on.
+   *
+   * @param volume volume of this track from 0 to 1, on top of the player's settings
+   */
   private void playBgmFx(String trackId, boolean loop, double volume) {
     cancelCrossfadeFx();
     cancelFadeOutFx();
@@ -275,6 +302,7 @@ public class FxAudioService implements AudioFacade {
     state.started(AudioChannel.BGM, trackId);
   }
 
+  /** Ends the music at once, including a running fade or crossfade. */
   private void stopBgmFx() {
     cancelCrossfadeFx();
     cancelFadeOutFx();
@@ -284,6 +312,13 @@ public class FxAudioService implements AudioFacade {
     state.stopped(AudioChannel.BGM, "");
   }
 
+  /**
+   * Plays a sound or voice once. If too many are playing, the oldest is stopped first.
+   *
+   * @param clipVolume volume of this sound from 0 to 1, on top of the player's settings
+   * @param players the list for this kind of sound, to which the new player is added
+   * @param channel whether this is a sound or a voice
+   */
   private void playClipFx(String trackId, double clipVolume, List<MediaPlayer> players, AudioChannel channel) {
     cleanupStoppedPlayers(players);
     int limit = channel == AudioChannel.VOICE ? MAX_VOICE_PLAYERS : MAX_SFX_PLAYERS;
@@ -304,6 +339,13 @@ public class FxAudioService implements AudioFacade {
     state.started(channel, trackId);
   }
 
+  /**
+   * Fades from the current track to another one. Without a current track, or with a duration of zero or less,
+   * the new track starts at once at full volume. If the new track can't be loaded, the current one goes on.
+   *
+   * @param ms duration in milliseconds
+   * @param volume volume of the new track from 0 to 1, on top of the player's settings
+   */
   private void crossfadeBgmFx(String trackId, long ms, boolean loop, double volume) {
     cancelCrossfadeFx();
 
@@ -345,6 +387,11 @@ public class FxAudioService implements AudioFacade {
     timelineRef[0].play();
   }
 
+  /**
+   * Sets both volumes for the time that has passed and finishes the crossfade when it is over. It measures real
+   * time, so a slow frame doesn't make the crossfade longer. A call that belongs to an earlier crossfade does
+   * nothing.
+   */
   private void updateCrossfadeFx(
       MediaPlayer previous,
       MediaPlayer next,
@@ -374,6 +421,13 @@ public class FxAudioService implements AudioFacade {
     }
   }
 
+  /**
+   * Creates a player that is ready to start.
+   *
+   * @param spectrum whether to measure frequencies, which is only done for music
+   * @return {@code null} if the file is missing or JavaFX can't open it; this is logged and reported to
+   *     listeners
+   */
   private MediaPlayer createPlayer(String trackId, boolean loop, double volume, boolean spectrum, AudioChannel channel) {
     String channelName = channel.name().toLowerCase(Locale.ROOT);
     String urlStr = resolveMediaUrl(trackId);
@@ -400,6 +454,12 @@ public class FxAudioService implements AudioFacade {
     }
   }
 
+  /**
+   * Lowers the music to silence and then stops it. It stops at once if the duration is zero or less.
+   *
+   * <p>A running crossfade is not ended. It keeps setting the volumes, so the incoming track is still heard
+   * until the fade is over and stops all music.
+   */
   private void fadeOutBgmFx(long ms) {
     cancelFadeOutFx();
     if (bgmPlayer == null || ms <= 0L) {
@@ -420,6 +480,10 @@ public class FxAudioService implements AudioFacade {
     timeline.play();
   }
 
+  /**
+   * Ends a fade to silence without stopping the music. The volume stays where it was; callers set it again or
+   * stop the track.
+   */
   private void cancelFadeOutFx() {
     if (bgmFadeTimeline != null) {
       bgmFadeTimeline.stop();
@@ -427,6 +491,10 @@ public class FxAudioService implements AudioFacade {
     }
   }
 
+  /**
+   * Ends a crossfade by dropping the incoming track. The volume of the current track stays where it was until
+   * it is set again.
+   */
   private void cancelCrossfadeFx() {
     if (bgmCrossfadeTimeline != null) {
       bgmCrossfadeTimeline.stop();
@@ -439,6 +507,7 @@ public class FxAudioService implements AudioFacade {
     bgmCrossfadeProgress = 0.0;
   }
 
+  /** Stops and releases all players of a list and empties it. */
   private void stopPlayersFx(List<MediaPlayer> players) {
     for (MediaPlayer player : new ArrayList<>(players)) {
       stopPlayer(player);
@@ -446,6 +515,7 @@ public class FxAudioService implements AudioFacade {
     players.clear();
   }
 
+  /** Pauses all players of a list. A failure of one doesn't keep the others from being paused. */
   private void pausePlayersFx(List<MediaPlayer> players) {
     for (MediaPlayer player : new ArrayList<>(players)) {
       try {
@@ -456,6 +526,7 @@ public class FxAudioService implements AudioFacade {
     }
   }
 
+  /** Continues all players of a list. A failure of one doesn't affect the others. */
   private void playPlayersFx(List<MediaPlayer> players) {
     for (MediaPlayer player : new ArrayList<>(players)) {
       try {
@@ -466,6 +537,7 @@ public class FxAudioService implements AudioFacade {
     }
   }
 
+  /** Removes players that have stopped without reaching the end, for example after an error. */
   private void cleanupStoppedPlayers(List<MediaPlayer> players) {
     Iterator<MediaPlayer> it = players.iterator();
     while (it.hasNext()) {
@@ -487,6 +559,7 @@ public class FxAudioService implements AudioFacade {
     }
   }
 
+  /** Applies the volume settings to the music, including both tracks of a crossfade. */
   private void applyBgmVolumesFx() {
     double target = state.mix().effective(AudioChannel.BGM);
     if (crossfadePlayer != null && bgmCrossfadeTimeline != null) {
@@ -497,18 +570,24 @@ public class FxAudioService implements AudioFacade {
     safeSetVolume(bgmPlayer, target * bgmTrackVolume);
   }
 
+  /** Applies the volume settings to everything that is playing. */
   private void applyAllVolumesFx() {
     applyBgmVolumesFx();
     applyVolumeFx(sfxPlayers, state.mix().effective(AudioChannel.SFX));
     applyVolumeFx(voicePlayers, state.mix().effective(AudioChannel.VOICE));
   }
 
+  /** Applies the volume of a channel to its players, each multiplied by the volume it was started with. */
   private void applyVolumeFx(List<MediaPlayer> players, double volume) {
     for (MediaPlayer player : new ArrayList<>(players)) {
       safeSetVolume(player, volume * clipVolumes.getOrDefault(player, 1.0));
     }
   }
 
+  /**
+   * Stops a player and releases it. {@code null} is ignored, and errors are only logged, because the player
+   * isn't used again anyway.
+   */
   private void stopPlayer(MediaPlayer player) {
     if (player == null) return;
     clipVolumes.remove(player);
@@ -524,6 +603,7 @@ public class FxAudioService implements AudioFacade {
     }
   }
 
+  /** Sets a player's volume. {@code null} is ignored, and an error is only logged. */
   private void safeSetVolume(MediaPlayer player, double volume) {
     if (player == null) return;
     try {
@@ -533,6 +613,11 @@ public class FxAudioService implements AudioFacade {
     }
   }
 
+  /**
+   * Finds an audio file in the project or, if it isn't there, in the program's own resources.
+   *
+   * @return a URL for JavaFX, or {@code null} if there is no such file
+   */
   private String resolveMediaUrl(String id) {
     try {
       File file = AudioAssetResolver.resolveFile(projectRoot, id);
@@ -548,11 +633,16 @@ public class FxAudioService implements AudioFacade {
     }
   }
 
+  /** Forgets the last spectrum, so that a display of it doesn't stand still after the music ended. */
   private void resetSpectrumData() {
     latestBgmSpectrum = null;
     latestBgmSpectrumUpdatedAtNanos = 0L;
   }
 
+  /**
+   * Runs the action now if this is the JavaFX thread and otherwise later on it. If JavaFX isn't running, the
+   * action runs on the calling thread.
+   */
   private void runOnFxThread(Runnable action) {
     if (action == null) return;
     try {
@@ -617,6 +707,10 @@ public class FxAudioService implements AudioFacade {
     return latestBgmSpectrumUpdatedAtNanos;
   }
 
+  /**
+   * Makes a player report 64 frequency bands about 30 times per second. Sounds below 60 decibels under full
+   * volume count as silence.
+   */
   private void configureSpectrumListener(MediaPlayer player) {
     if (player == null) return;
     try {

@@ -3,18 +3,15 @@ package com.jvn.fx;
 import javafx.application.Platform;
 
 /**
- * Development-time guard that asserts render operations run on the JavaFX Application Thread.
+ * Checks during development that drawing code runs on the JavaFX thread.
  *
- * <p>Enabled when the system property {@code jvn.threadGuard} is set to {@code true}.
- * No-ops in production builds to avoid any runtime overhead.</p>
- *
- * <pre>{@code
- * // Add to JVM args during development:
- * -Djvn.threadGuard=true
- * }</pre>
+ * <p>JavaFX only allows its canvas to be used from one thread, and breaking that rule causes rare, confusing
+ * errors much later. With {@code -Djvn.threadGuard=true} the methods here throw at once and name the caller.
+ * Without that property, which is read once when the class is loaded, they do nothing.
  */
 public final class RenderThreadGuard {
 
+  /** Whether checks are active. It can't be changed while the program runs. */
   private static final boolean ENABLED =
       Boolean.getBoolean("jvn.threadGuard");
 

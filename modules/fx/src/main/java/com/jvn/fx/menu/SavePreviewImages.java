@@ -18,6 +18,7 @@ import javafx.scene.image.WritableImage;
  * larger or when its file changes, for example because the player overwrote the save.
  */
 final class SavePreviewImages {
+  /** Memory that all kept pictures together may take. */
   static final long BUDGET_BYTES = 128L * 1024L * 1024L;
   /** The memory budget is the real limit. This one only stops very small pictures from piling up. */
   private static final int MAX_PICTURES = 1024;
@@ -32,6 +33,7 @@ final class SavePreviewImages {
 
   /** A picture and how many times smaller than its file it is. */
   private record Preview(Image image, int reduction, double fullWidth, double fullHeight, long lastModified, long length) {
+    /** Returns whether the picture still matches the file, judged by its time of change and its size. */
     boolean isFrom(File file) {
       return lastModified == file.lastModified() && length == file.length();
     }
@@ -119,6 +121,7 @@ final class SavePreviewImages {
     return image;
   }
 
+  /** Returns the average color of a block of pixels, used to make a picture smaller. */
   private static int average(int[] pixels, int rowLength, int left, int top, int right, int bottom) {
     int alpha = 0;
     int red = 0;

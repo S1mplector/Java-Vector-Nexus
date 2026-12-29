@@ -6,8 +6,15 @@ import com.jvn.plugin.api.image.ImageEffectEditor;
 import java.util.List;
 import java.util.Set;
 
-/** Native Java port of Pikupiku's procedural line boil; no FFmpeg process is needed. */
+/**
+ * Adds the line wiggle effect {@link PikupikuEffect} and an editor tool for trying it out.
+ *
+ * <p>It is part of the application instead of a separate jar, so it describes itself in {@link #descriptor()}
+ * instead of a manifest. The tool opens the editor's window for image effects and fails with an
+ * {@link IllegalStateException} in a program that has none.
+ */
 public final class PikupikuPlugin implements JvnPlugin, BundledPluginProvider {
+  /** Id by which scripts and the editor find the effect. */
   public static final String EFFECT_ID = "pikupiku.lineboil";
   @Override public PluginDescriptor descriptor() {
     return new PluginDescriptor("com.jvn.pikupiku", "Pikupiku Line Wiggler", "1.0.0", ">=1.2.0 <2.0.0",

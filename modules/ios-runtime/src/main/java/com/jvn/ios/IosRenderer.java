@@ -11,11 +11,14 @@ import com.jvn.core.scene2d.RendererCapabilities;
 import com.jvn.render.RenderSurface;
 
 /**
- * iOS implementation of {@code Blitter2D} using CoreGraphics.
+ * Draws 2D scenes with CoreGraphics on iOS.
  *
- * <p>This renderer draws to an iOS graphics context via Multi-OS Engine reflection bindings.</p>
+ * <p>This is part of the iOS scaffold. It keeps the drawing state and calls native methods for the drawing
+ * itself, but those have no implementation yet. Only basic shapes, text and images are planned here; for
+ * clipping, text alignment, blend modes and free transforms, it reports that they aren't supported.
  */
 public class IosRenderer implements Blitter2D {
+  /** What this renderer is meant to draw: only the basics that every renderer has. */
   public static final RendererCapabilities CAPABILITIES = RendererCapabilities.baseline("iOS CoreGraphics");
 
   private final RenderSurface surface;
@@ -24,6 +27,10 @@ public class IosRenderer implements Blitter2D {
   private final Deque<RenderState> stateStack = new ArrayDeque<>();
   private RenderState state = new RenderState();
 
+  /**
+   * Colors, line width, opacity and font that are saved by {@code push} and restored by {@code pop}. The parts
+   * of a color are from 0 to 1.
+   */
   private static class RenderState {
     double fillRed = 0.0;
     double fillGreen = 0.0;
@@ -39,6 +46,7 @@ public class IosRenderer implements Blitter2D {
     double fontSize = 12.0;
     boolean bold = false;
 
+    /** Returns a copy for the stack. */
     RenderState copy() {
       RenderState copy = new RenderState();
       copy.fillRed = fillRed;
@@ -229,6 +237,7 @@ public class IosRenderer implements Blitter2D {
     RenderDiagnostics.unsupported(this, RenderFeature.BLEND_MODES, "setBlendMode");
   }
 
+  /** Sets the fill color of the graphics without storing it in the state and without the global opacity. */
   private void setFillColor(double r, double g, double b, double a) {
     setFillColorNative(context, r, g, b, a);
   }
@@ -240,83 +249,106 @@ public class IosRenderer implements Blitter2D {
     return null;
   }-*/;
 
+  /** Placeholder for {@code CGContextSetRGBFillColor}. */
   private static native void setFillColorNative(Object context, double r, double g, double b, double a) /*-{
     // Would call CGContextSetRGBFillColor(context, r, g, b, a)
   }-*/;
 
+  /** Placeholder for {@code CGContextSetRGBStrokeColor}. */
   private static native void setStrokeColorNative(Object context, double r, double g, double b, double a) /*-{
     // Would call CGContextSetRGBStrokeColor(context, r, g, b, a)
   }-*/;
 
+  /** Placeholder for {@code CGContextSetLineWidth}. */
   private static native void setLineWidthNative(Object context, double width) /*-{
     // Would call CGContextSetLineWidth(context, width)
   }-*/;
 
+  /** Placeholder for {@code CGContextSaveGState}. */
   private static native void saveGraphicsStateNative(Object context) /*-{
     // Would call CGContextSaveGState(context)
   }-*/;
 
+  /** Placeholder for {@code CGContextRestoreGState}. */
   private static native void restoreGraphicsStateNative(Object context) /*-{
     // Would call CGContextRestoreGState(context)
   }-*/;
 
+  /** Placeholder for {@code CGContextTranslateCTM}. */
   private static native void translateNative(Object context, double x, double y) /*-{
     // Would call CGContextTranslateCTM(context, x, y)
   }-*/;
 
+  /** Placeholder for {@code CGContextRotateCTM}, with the angle in radians. */
   private static native void rotateNative(Object context, double radians) /*-{
     // Would call CGContextRotateCTM(context, radians)
   }-*/;
 
+  /** Placeholder for {@code CGContextScaleCTM}. */
   private static native void scaleNative(Object context, double sx, double sy) /*-{
     // Would call CGContextScaleCTM(context, sx, sy)
   }-*/;
 
+  /** Placeholder for {@code CGContextConcatCTM}. Nothing calls it yet. */
   private static native void transformNative(Object context, double a, double b, double c, double d, double tx, double ty) /*-{
     // Would call CGContextConcatCTM(context, CGAffineTransform{a, b, c, d, tx, ty})
   }-*/;
 
+  /** Placeholder for filling a rectangle, given by two opposite corners. */
   private static native void fillRectNative(Object context, double x1, double y1, double x2, double y2) /*-{
     // Would call CGContextFillRect(context, CGRect{x1, y1, x2-x1, y2-y1})
   }-*/;
 
+  /** Placeholder for drawing the outline of a rectangle, given by two opposite corners. */
   private static native void strokeRectNative(Object context, double x1, double y1, double x2, double y2) /*-{
     // Would call CGContextStrokeRect(context, CGRect{x1, y1, x2-x1, y2-y1})
   }-*/;
 
+  /** Placeholder for filling an ellipse, given by its center and half its width and height. */
   private static native void fillEllipseNative(Object context, double cx, double cy, double rx, double ry) /*-{
     // Would call CGContextFillEllipseInRect(context, CGRect{cx-rx, cy-ry, rx*2, ry*2})
   }-*/;
 
+  /** Placeholder for drawing the outline of an ellipse, given by its center and half its width and height. */
   private static native void strokeEllipseNative(Object context, double cx, double cy, double rx, double ry) /*-{
     // Would call CGContextStrokeEllipseInRect(context, CGRect{cx-rx, cy-ry, rx*2, ry*2})
   }-*/;
 
+  /** Placeholder for drawing a line. */
   private static native void drawLineNative(Object context, double x1, double y1, double x2, double y2) /*-{
     // Would call CGContextBeginPath, CGContextMoveToPoint, CGContextAddLineToPoint, CGContextStrokePath
   }-*/;
 
+  /** Placeholder for drawing a text in a color. */
   private static native void drawTextNative(Object context, String text, double x, double y, double size, double r, double g, double b, double a) /*-{
     // Would use NSString and UIFont with drawAtPoint:withAttributes:
   }-*/;
 
+  /** Placeholder for measuring the width of a text. */
   private static native double measureTextNative(Object context, String text, double size) /*-{
     // Would use NSString.boundingRectWithSize:options:attributes:context: to measure
     return 0.0;
   }-*/;
 
+  /** Placeholder for limiting the drawing to a rectangle, given by two opposite corners. Nothing calls it yet. */
   private static native void clipRectNative(Object context, double x1, double y1, double x2, double y2) /*-{
     // Would call CGContextClipToRect(context, CGRect{x1, y1, x2-x1, y2-y1})
   }-*/;
 
+  /** Placeholder for {@code CGContextSetBlendMode}. Nothing calls it yet. */
   private static native void setBlendModeNative(Object context, String mode) /*-{
     // Would call CGContextSetBlendMode with kCGBlendModeNormal, kCGBlendModeMultiply, etc.
   }-*/;
 
+  /** Placeholder for drawing a whole image, scaled to a size. */
   private static native void drawImageNative(Object context, Object image, double x, double y, double w, double h) /*-{
     // Would call [uiImage drawInRect:CGRect{x, y, w, h}]
   }-*/;
 
+  /**
+   * Placeholder for drawing a part of an image, scaled to a size. The {@code s} values describe the part of the
+   * image and the {@code d} values its place in the view.
+   */
   private static native void drawImageRegionNative(Object context, Object image, double sx, double sy, double sw, double sh,
                                                      double dx, double dy, double dw, double dh) /*-{
     // Would extract source region from image and draw to destination rect

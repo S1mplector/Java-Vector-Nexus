@@ -3,10 +3,12 @@ package com.jvn.plugin.api.asset;
 import java.nio.file.Path;
 
 /**
- * Imports or converts external content into a JVN project.
+ * Imports or converts files of other programs into a JVN project.
  *
- * <p>{@link #supports(Path)} should be cheap and side-effect free. Import operations must stay
- * within the requested destination and explicitly report every generated path.</p>
+ * <p>{@link #supports(Path)} should be quick and change nothing, because it may be asked for many files. An
+ * import must stay within the destination of the request and report every file that it creates. Plugins can
+ * register importers with the {@code asset.importer} capability, but neither the editor nor the runtime offers
+ * them to the user yet.
  */
 public interface AssetImporter {
   /** Supplies the display name.

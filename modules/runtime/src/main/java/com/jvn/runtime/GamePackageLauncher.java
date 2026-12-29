@@ -22,6 +22,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class GamePackageLauncher {
   private static final Logger log = LoggerFactory.getLogger(GamePackageLauncher.class);
+  /** How many folders are searched from a starting folder upwards, including that folder itself. */
   private static final int SEARCH_DEPTH = 6;
 
   private GamePackageLauncher() {
@@ -43,6 +44,15 @@ public final class GamePackageLauncher {
     JvnApp.main(runtimeArgs.toArray(String[]::new));
   }
 
+  /**
+   * Builds the options for {@link JvnApp}: the game folder, then what to start, then the options of the user.
+   *
+   * <p>What to start comes from the {@code type} and {@code entry} of the game's {@code jvn.project}: a JES
+   * scene, by default {@code scripts/main.jes}, or a story. It is left out if the user already chose a script
+   * or scene.
+   *
+   * @param userArgs options typed by the user; they are added unchanged at the end
+   */
   static List<String> buildRuntimeArgs(File gameRoot, String[] userArgs) {
     List<String> args = new ArrayList<>();
     args.add("--assets");
@@ -72,6 +82,13 @@ public final class GamePackageLauncher {
     return args;
   }
 
+  /**
+   * Finds the first game folder near the given folders. For each of them and its parent folders, it looks in
+   * the folder itself and in the usual places inside a package, such as {@code app/game} and
+   * {@code Contents/app/game}.
+   *
+   * @return a folder with a {@code jvn.project}, or {@code null} if there is none
+   */
   static File findPackagedGameRoot(List<File> roots) {
     LinkedHashSet<File> searchRoots = new LinkedHashSet<>();
     if (roots != null) {
@@ -97,6 +114,12 @@ public final class GamePackageLauncher {
     return null;
   }
 
+  /**
+   * Finds the game folder of this package. The system property {@code jvn.packaged.gameRoot} wins if it names a
+   * game folder. Otherwise the search starts at the folder of the program and then at the working directory.
+   *
+   * @return the game folder, or {@code null} if none was found
+   */
   static File resolvePackagedGameRoot() {
     String override = System.getProperty("jvn.packaged.gameRoot", "").trim();
     if (!override.isBlank()) {
@@ -112,6 +135,10 @@ public final class GamePackageLauncher {
     return findPackagedGameRoot(roots);
   }
 
+  /**
+   * Returns the folder that this class was loaded from, or that contains its jar file. It is {@code null} if
+   * that is unknown.
+   */
   private static File codeSourceRoot() {
     try {
       CodeSource codeSource = GamePackageLauncher.class.getProtectionDomain().getCodeSource();
@@ -125,6 +152,7 @@ public final class GamePackageLauncher {
     }
   }
 
+  /** Adds a folder and its parents to the folders to search, at most {@value #SEARCH_DEPTH} in total. */
   private static void addRootAndAncestors(LinkedHashSet<File> out, File root) {
     File current = root;
     int depth = 0;
@@ -134,11 +162,16 @@ public final class GamePackageLauncher {
     }
   }
 
+  /** Returns the folder if it contains a {@code jvn.project} file, otherwise {@code null}. */
   private static File requireManifest(File candidate) {
     if (candidate == null || !candidate.isDirectory()) return null;
     return new File(candidate, "jvn.project").isFile() ? candidate : null;
   }
 
+  /**
+   * Reads the {@code jvn.project} of a game. If that fails, a warning is logged and the defaults are used for
+   * whatever wasn't read.
+   */
   private static Properties loadManifest(File root) {
     Properties props = new Properties();
     File manifest = new File(root, "jvn.project");
@@ -151,6 +184,7 @@ public final class GamePackageLauncher {
     return props;
   }
 
+  /** Returns whether an option was given, as {@code --option} or as {@code --option=value}. */
   private static boolean containsOption(String[] args, String option) {
     if (args == null || option == null || option.isBlank()) return false;
     for (String arg : args) {
@@ -160,6 +194,12 @@ public final class GamePackageLauncher {
     return false;
   }
 
+  /**
+   * Turns a path from the manifest into one relative to the game folder: with forward slashes, and without
+   * {@code ./} or slashes at the start.
+   *
+   * @return the path, or {@code null} if nothing is left
+   */
   private static String cleanPath(String raw) {
     if (raw == null) return null;
     String value = raw.trim().replace('\\', '/');

@@ -6,7 +6,13 @@ import com.jvn.plugin.api.runtime.RuntimeListener;
 import com.jvn.plugin.api.script.ScriptCommand;
 import com.jvn.plugin.api.animation.AnimationEasing;
 
-/** Supported extension families. Access is checked against manifest capabilities. */
+/**
+ * Gives access to one registry for each kind of extension.
+ *
+ * <p>In a plugin, asking for a registry throws an {@link IllegalStateException} if its capability isn't in the
+ * manifest, and what is added belongs to that plugin. The application gets a version of this interface that
+ * shows the extensions of all plugins and can't add any.
+ */
 public interface PluginRegistries {
   /** Returns commands; requires {@code script.command}.
    * @return owned registry
