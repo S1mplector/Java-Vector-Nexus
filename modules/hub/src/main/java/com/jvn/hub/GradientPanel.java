@@ -8,7 +8,13 @@ import java.awt.LinearGradientPaint;
 
 import javax.swing.JPanel;
 
-/** Lightweight Swing panel for the hub's charcoal launcher-style surface. */
+/**
+ * A Swing panel with a vertical color gradient as its background.
+ *
+ * <p>{@link JvnHub} uses it for the window's root and for the footer. The panel reports itself as not opaque,
+ * because it paints the gradient itself before Swing draws the rest; Swing therefore also repaints what is
+ * behind it. The colors are fixed for the life of the panel.
+ */
 final class GradientPanel extends JPanel {
   private final Color top;
   private final Color bottom;

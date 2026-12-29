@@ -21,10 +21,18 @@ final class HubCpuMeter {
   private long lastClockNanos;
   private double load = -1.0;
 
+  /** Creates a meter for this process. The first interval starts now. */
   HubCpuMeter() {
     this(platformCpuTime(), System::nanoTime, Runtime.getRuntime().availableProcessors());
   }
 
+  /**
+   * Creates a meter with other sources of time, for tests.
+   *
+   * @param cpuTimeNanos CPU time of the process in nanoseconds, or a negative value if it isn't known
+   * @param clockNanos clock in nanoseconds
+   * @param processors number of processors; less than 1 counts as 1
+   */
   HubCpuMeter(LongSupplier cpuTimeNanos, LongSupplier clockNanos, int processors) {
     this.cpuTimeNanos = cpuTimeNanos;
     this.clockNanos = clockNanos;
@@ -47,6 +55,10 @@ final class HubCpuMeter {
     return load;
   }
 
+  /**
+   * Returns the source for the CPU time of this process. It always gives -1 if this Java version can't measure
+   * it.
+   */
   private static LongSupplier platformCpuTime() {
     var bean = ManagementFactory.getOperatingSystemMXBean();
     return bean instanceof com.sun.management.OperatingSystemMXBean system

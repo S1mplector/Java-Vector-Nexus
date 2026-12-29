@@ -19,27 +19,41 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 /**
- * Bootstrap entry point for the self-contained Engine Hub jar.
+ * Starts the Hub from its self-contained jar.
  *
- * <p>The normal hub expects a real engine checkout so it can invoke Gradle,
- * open docs, install shortcuts, and launch the editor/launcher. This class
- * unpacks the checkout bundled inside the jar into the user's local JVN cache,
- * then delegates to {@link JvnHub} with {@code --project-root} pointing there.</p>
+ * <p>The Hub needs an engine checkout so that it can run Gradle, open the documentation and start the editor.
+ * The jar therefore contains one as a zip file, which this class unpacks to
+ * {@code ~/.jvn/engine-hub/<version>/<checksum>/engine}. It then starts {@link JvnHub} with that folder as
+ * {@code --project-root}. A second zip file with a Gradle cache is optional; it lets Gradle work without
+ * downloading.
+ *
+ * <p>Another version of the jar gets another folder, so a new Hub never overwrites the workspace of an old one.
+ * The system property {@code jvn.packagedEngineRoot} or the environment variable
+ * {@code JVN_PACKAGED_ENGINE_ROOT} replaces {@code ~/.jvn/engine-hub}.
  */
 public final class PackagedHubLauncher {
+  /** The engine checkout in the jar. */
   private static final String BUNDLE_RESOURCE = "/com/jvn/hub/packaged-engine.zip";
+  /** The Gradle cache in the jar, which can be missing. */
   private static final String GRADLE_CACHE_RESOURCE = "/com/jvn/hub/packaged-gradle-cache.zip";
+  /** System property for the folder that holds the unpacked engines. */
   private static final String INSTALL_ROOT_PROPERTY = "jvn.packagedEngineRoot";
+  /** Environment variable for the same folder, which is used if the property isn't set. */
   private static final String INSTALL_ROOT_ENV = "JVN_PACKAGED_ENGINE_ROOT";
+  /** File that is written last, so its presence means that the engine was unpacked completely. */
   private static final String MARKER_FILE = ".jvn-packaged-engine.properties";
+  /** File that is written last to the unpacked Gradle cache. */
   private static final String GRADLE_CACHE_MARKER_FILE = ".jvn-packaged-gradle-cache.properties";
 
   private PackagedHubLauncher() {
   }
 
   /**
-   * Unpacks the engine if needed and starts the Hub. With {@code --project-root}, the Hub starts with that
-   * folder instead.
+   * Unpacks the engine if needed and starts the Hub. With {@code --project-root} or the system property
+   * {@code jvn.projectRoot}, nothing is unpacked and the Hub starts with that folder instead. With
+   * {@code --extract-only}, the engine is unpacked, its folder is printed and the Hub doesn't start.
+   *
+   * <p>Any error is printed and ends the process with exit code 1.
    */
   public static void main(String[] args) {
     try {
@@ -73,12 +87,21 @@ public final class PackagedHubLauncher {
     }
   }
 
+  /**
+   * Starts the Hub in this process, telling it that it doesn't run from source code.
+   *
+   * @param projectRoot engine folder that the Hub works with
+   */
   private static void launchHub(String[] args, Path projectRoot) {
     System.setProperty("jvn.projectRoot", projectRoot.toAbsolutePath().normalize().toString());
     System.setProperty("jvn.runningFromSource", "false");
     JvnHub.main(args);
   }
 
+  /**
+   * Returns the engine folder that the user chose, or {@code null} to use the one from the jar. The argument
+   * {@code --project-root} comes before the system property {@code jvn.projectRoot}. The folder isn't checked.
+   */
   private static Path explicitProjectRoot(String[] args) {
     for (int i = 0; args != null && i < args.length - 1; i++) {
       if ("--project-root".equals(args[i])) {
@@ -92,6 +115,7 @@ public final class PackagedHubLauncher {
     return null;
   }
 
+  /** Returns whether an argument is given. */
   private static boolean hasFlag(String[] args, String flag) {
     if (args == null || flag == null) return false;
     for (String arg : args) {
@@ -100,6 +124,11 @@ public final class PackagedHubLauncher {
     return false;
   }
 
+  /**
+   * Copies the engine from the jar to a temporary file.
+   *
+   * @throws IOException if the jar doesn't contain it, for example because it was built as a normal jar
+   */
   private static Bundle copyBundleToTempFile() throws IOException, NoSuchAlgorithmException {
     Bundle bundle = copyOptionalBundleToTempFile(BUNDLE_RESOURCE, "jvn-packaged-engine-");
     if (bundle == null) {
@@ -108,6 +137,13 @@ public final class PackagedHubLauncher {
     return bundle;
   }
 
+  /**
+   * Copies a zip file from the jar to a temporary file and calculates its checksum on the way. The file is
+   * deleted when the process ends.
+   *
+   * @param prefix start of the name of the temporary file
+   * @return the copy, or {@code null} if the jar doesn't contain the file
+   */
   private static Bundle copyOptionalBundleToTempFile(String resource, String prefix)
       throws IOException, NoSuchAlgorithmException {
     MessageDigest digest = MessageDigest.getInstance("SHA-256");
@@ -125,6 +161,12 @@ public final class PackagedHubLauncher {
     return new Bundle(temp, HexFormat.of().formatHex(digest.digest()));
   }
 
+  /**
+   * Makes sure that the engine is unpacked. If two Hubs start at the same time, the second waits until the
+   * first is done, because both lock the same file.
+   *
+   * @return the engine folder
+   */
   private static Path ensureExtractedWorkspace(Bundle bundle) throws IOException {
     String version = readVersionLabel();
     Path installDir = installBase()
@@ -139,6 +181,16 @@ public final class PackagedHubLauncher {
     }
   }
 
+  /**
+   * Unpacks the engine unless it is already there and complete. It is unpacked to a temporary folder first and
+   * only then moved to its place, so an interrupted start leaves no half-finished engine behind.
+   *
+   * <p>If there is an engine in that place that is incomplete or changed, it is renamed and kept, because it
+   * could contain the user's work. Call this only while holding the lock.
+   *
+   * @return the engine folder
+   * @throws IOException if the engine can't be unpacked or lacks files for starting the editor or the player
+   */
   private static Path extractLocked(Bundle bundle, String version, Path installDir) throws IOException {
     Path projectRoot = installDir.resolve("engine");
     Path marker = installDir.resolve(MARKER_FILE);
@@ -172,6 +224,13 @@ public final class PackagedHubLauncher {
     return projectRoot;
   }
 
+  /**
+   * Unpacks the Gradle cache into the engine folder unless the same one is already there. An older cache is
+   * deleted first.
+   *
+   * <p>Unlike {@link #ensureExtractedWorkspace}, this doesn't take the lock on the folder. If two Hubs start at
+   * the same time, both can delete and unpack the cache at once.
+   */
   private static void ensureExtractedGradleCache(Path projectRoot, Bundle cache) throws IOException {
     Path cacheHome = projectRoot.resolve(".jvn-gradle-user-home");
     Path marker = cacheHome.resolve(GRADLE_CACHE_MARKER_FILE);
@@ -185,6 +244,10 @@ public final class PackagedHubLauncher {
     writeGradleCacheMarker(marker, cache.sha256());
   }
 
+  /**
+   * Returns the folder that holds the unpacked engines: the one from the system property, from the environment
+   * variable or in the user's home folder.
+   */
   private static Path installBase() {
     String prop = System.getProperty(INSTALL_ROOT_PROPERTY);
     if (prop != null && !prop.isBlank()) {
@@ -197,6 +260,11 @@ public final class PackagedHubLauncher {
     return Paths.get(System.getProperty("user.home", "."), ".jvn", "engine-hub").toAbsolutePath().normalize();
   }
 
+  /**
+   * Unpacks a zip file, overwriting files that exist.
+   *
+   * @throws IOException if an entry would be written outside of {@code destination}, or on any other failure
+   */
   private static void unzip(Path zipFile, Path destination) throws IOException {
     try (ZipInputStream zip = new ZipInputStream(Files.newInputStream(zipFile), StandardCharsets.UTF_8)) {
       ZipEntry entry;
@@ -216,6 +284,10 @@ public final class PackagedHubLauncher {
     }
   }
 
+  /**
+   * Returns whether a complete engine from the same zip file is already there. It also compares the checksums
+   * of the files needed for starting the programs, which reads them completely.
+   */
   private static boolean looksReady(Path projectRoot, Path marker, String sha256) {
     if (!Files.isDirectory(projectRoot) || !Files.isRegularFile(marker)) return false;
     if (!Files.isRegularFile(projectRoot.resolve("settings.gradle.kts"))) return false;
@@ -229,6 +301,14 @@ public final class PackagedHubLauncher {
     return sha256.equals(props.getProperty("sha256")) && desktopReady(projectRoot);
   }
 
+  /**
+   * Returns whether the prepared files for starting the editor and the player are all there and unchanged. The
+   * list {@code .jvn-desktop/sha256.txt} has a checksum, two spaces and a file name in each line. It must name
+   * {@code editor.args} and {@code runtime.args}.
+   *
+   * @param root engine folder
+   * @return false also if the list is missing, damaged or names a file outside of its folder
+   */
   static boolean desktopReady(Path root) {
     Path desktop = root.resolve(".jvn-desktop");
     try {
@@ -253,6 +333,7 @@ public final class PackagedHubLauncher {
     }
   }
 
+  /** Returns whether the Gradle cache with this checksum was already unpacked completely. */
   private static boolean cacheReady(Path marker, String sha256) {
     if (!Files.isRegularFile(marker)) return false;
     Properties props = new Properties();
@@ -264,6 +345,10 @@ public final class PackagedHubLauncher {
     return sha256.equals(props.getProperty("sha256"));
   }
 
+  /**
+   * Marks the engine as unpacked completely. The checksum tells later starts which zip file it came from; the
+   * other values are only for people who look at the file.
+   */
   private static void writeMarker(Path marker, String version, String sha256) throws IOException {
     Properties props = new Properties();
     props.setProperty("version", version);
@@ -274,6 +359,7 @@ public final class PackagedHubLauncher {
     }
   }
 
+  /** Marks the Gradle cache as unpacked completely, like {@link #writeMarker}. */
   private static void writeGradleCacheMarker(Path marker, String sha256) throws IOException {
     Files.createDirectories(marker.getParent());
     Properties props = new Properties();
@@ -284,6 +370,10 @@ public final class PackagedHubLauncher {
     }
   }
 
+  /**
+   * Makes the scripts of the engine executable, because a zip file unpacked by Java doesn't keep that. Does
+   * nothing on Windows.
+   */
   private static void ensureGradleWrapperExecutable(Path projectRoot) {
     if (isWindows()) return;
     Path wrapper = projectRoot.resolve("gradlew");
@@ -299,6 +389,10 @@ public final class PackagedHubLauncher {
     }
   }
 
+  /**
+   * Makes the programs of the Java installations in the Gradle cache executable. Does nothing on Windows or if
+   * the cache has none.
+   */
   private static void ensureGradleCacheExecutables(Path cacheHome) throws IOException {
     if (isWindows() || !Files.isDirectory(cacheHome)) return;
     Path jdks = cacheHome.resolve("jdks");
@@ -310,12 +404,17 @@ public final class PackagedHubLauncher {
     }
   }
 
+  /**
+   * Returns whether a file of a Java installation has to be executable: everything in a {@code bin} folder, and
+   * the helper that Java uses to start processes.
+   */
   private static boolean isLikelyJdkExecutable(Path path) {
     String normalized = path.toString().replace('\\', '/');
     String name = path.getFileName() == null ? "" : path.getFileName().toString();
     return normalized.contains("/bin/") || "jspawnhelper".equals(name);
   }
 
+  /** Deletes a file or a folder with its content. A path that doesn't exist is ignored. */
   private static void deleteRecursively(Path path) throws IOException {
     if (!Files.exists(path)) return;
     try (var walk = Files.walk(path)) {
@@ -326,6 +425,10 @@ public final class PackagedHubLauncher {
     }
   }
 
+  /**
+   * Returns the version of this Hub from its version file, otherwise from the jar's manifest, and otherwise
+   * {@code dev}.
+   */
   private static String readVersionLabel() {
     try (InputStream in = PackagedHubLauncher.class.getResourceAsStream("/com/jvn/hub/version.properties")) {
       if (in != null) {
@@ -342,19 +445,28 @@ public final class PackagedHubLauncher {
     return implementationVersion == null || implementationVersion.isBlank() ? "dev" : implementationVersion.trim();
   }
 
+  /** Returns a version as a name for a folder, with {@code -} in place of unsuitable characters. */
   private static String sanitize(String value) {
     String raw = value == null || value.isBlank() ? "dev" : value.trim();
     return raw.replaceAll("[^A-Za-z0-9._-]+", "-");
   }
 
+  /** Returns the file name of the Gradle wrapper on this system. */
   private static String gradleWrapperName() {
     return isWindows() ? "gradlew.bat" : "gradlew";
   }
 
+  /** Returns whether this is Windows. */
   private static boolean isWindows() {
     return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
   }
 
+  /**
+   * A zip file copied from the jar.
+   *
+   * @param zipFile temporary copy
+   * @param sha256 checksum of its content in lower-case hexadecimal digits
+   */
   private record Bundle(Path zipFile, String sha256) {
   }
 }

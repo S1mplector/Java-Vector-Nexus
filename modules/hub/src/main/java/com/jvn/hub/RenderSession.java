@@ -7,19 +7,49 @@ import java.util.ArrayDeque;
 import java.util.Locale;
 import static com.jvn.hub.RenderPipelineSettings.*;
 
-/** EDT-owned snapshot. A requested preference is never evidence of a renderer. */
+/**
+ * What the last program that the Hub started reported about its drawing. {@link JvnHub} passes the program's
+ * output to {@link #accept}, and {@link RenderDashboard} shows the result.
+ *
+ * <p>It keeps the requested settings apart from what was measured. The renderer is only known once JavaFX has
+ * printed it; a request for the graphics card is no proof that it is used. For use on the Swing thread only.
+ */
 final class RenderSession {
+  /** CPU and memory use and frame rate over time. */
   final PerformanceChart load = new PerformanceChart(false);
+  /** Longest frame of each report over time. */
   final PerformanceChart times = PerformanceChart.frameTimes();
+  /**
+   * Results of the last five complete benchmarks as finished texts, the newest first. They stay when a new
+   * program starts.
+   */
   final ArrayDeque<String> runs = new ArrayDeque<>();
+  /** The renderer that was requested for this program. */
   Mode mode = Mode.AUTO;
+  /** The settings with which the program was started. */
   Options options = Options.defaults();
+  /** Whether any program was started since the Hub runs. */
   boolean started;
+  /** What the program reported about itself. Everything is empty until it arrives. */
   String label = "No session", backend = "", adapter = "", vendor = "", driver = "", capabilities = "";
+  /**
+   * {@code activity} is what the program does now, {@code metrics} the last frame rates, {@code gpu} the last
+   * reading from {@link GpuReading}, and {@code result} and {@code cost} are the two lines of a finished
+   * benchmark.
+   */
   String activity = "", metrics = "", gpu = "", result = "", cost = "";
   boolean running;
+  /** Number of slow frames since the program started. */
   int spikes;
 
+  /**
+   * Forgets what the last program reported and starts a new session. The results of benchmarks stay, and so
+   * does {@code gpu}, which shows the old reading until the next one arrives.
+   *
+   * @param task name of the program for the user
+   * @param requested the renderer that was requested
+   * @param tuning the settings with which it starts
+   */
   void begin(String task, Mode requested, Options tuning) {
     label = task + "   ·   " + LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"));
     started = true;
@@ -33,6 +63,11 @@ final class RenderSession {
     times.clear();
   }
 
+  /**
+   * Reads one line of the program's output. It knows JavaFX's own lines about the renderer and those of JVN
+   * programs, which start with {@code [jvn-} or {@code [render-check]}. Other lines, and damaged ones, are
+   * ignored.
+   */
   void accept(String raw) {
     String line = raw.strip();
     if (line.startsWith("Initialized prism pipeline:")) {
@@ -66,8 +101,15 @@ final class RenderSession {
     }
   }
 
+  /** Returns the text after the first colon of a line. */
   private static String value(String line) { return line.substring(line.indexOf(':') + 1).trim(); }
 
+  /**
+   * Ends the session. If the program was a benchmark that finished without an error, its result is added to
+   * {@link #runs}.
+   *
+   * @param exit exit code of the program
+   */
   void finish(int exit) {
     running = false;
     activity = exit == 0 ? "Finished" : "Stopped (exit " + exit + ")";
@@ -77,13 +119,25 @@ final class RenderSession {
     }
   }
 
+  /**
+   * Returns whether the graphics card was requested but JavaFX uses software. False as long as the renderer
+   * isn't known.
+   */
   boolean fallback() { return mode == Mode.HARDWARE && backend.equals("Software"); }
 
+  /**
+   * Returns a text for the user with the renderer and the graphics card, or with the reason why they aren't
+   * known.
+   */
   String renderer() {
     if (backend.isBlank()) return running ? "Detecting renderer…" : !started ? "Renderer not checked" : "Renderer not reported";
     return backend + (adapter.isBlank() ? "" : "   ·   " + adapter) + (fallback() ? "   ·   GPU fallback" : "");
   }
 
+  /**
+   * Returns a text for the user with the settings of this session, or an empty text before the first one.
+   * Values that nearly always stay the same are only named if they differ.
+   */
   String settings() {
     if (!started) return "";
     return mode.displayName() + "  /  " + (options.previewMaxFps() == 0 ? "Auto" : options.previewMaxFps()) +
@@ -92,6 +146,7 @@ final class RenderSession {
         + (options.diagnosticsEnabled() ? "  /  Diagnostics" : "");
   }
 
+  /** Returns everything that is known as a text of several lines, which the user can copy into a bug report. */
   String report() {
     return String.join("\n", label + "   ·   " + activity, renderer(), settings(),
         "Vendor: " + (vendor.isBlank() ? "—" : vendor) + "   Driver: " + (driver.isBlank() ? "—" : driver),

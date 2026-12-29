@@ -30,7 +30,15 @@ import javax.swing.ToolTipManager;
 
 import com.jvn.artwork.CommandIcon;
 
-/** The Hub's menus and menu items, and the help icon and tooltips that they share with fields. */
+/**
+ * The Hub's menus and menu items, and the help icon and tooltips that they share with fields.
+ *
+ * <p>Create menus and items here instead of with Swing's classes. They then have the colors of
+ * {@link HubTheme}, and an item with a tooltip gets a help icon that shows that it has one.
+ * {@link #configureToolTipManager} switches tooltips and help icons for the whole program at once.
+ *
+ * <p>What an item does is given by the caller. For use on the Swing thread.
+ */
 final class HubMenus {
   private HubMenus() {}
 

@@ -17,7 +17,21 @@ import javax.swing.JProgressBar;
 import javax.swing.JWindow;
 import javax.swing.SwingConstants;
 
-/** The window shown while the Hub starts and closes. */
+/**
+ * The borderless window shown in the middle of the screen while the Hub starts and closes.
+ *
+ * <p>There are two kinds, each with its own factory method:
+ * <ul>
+ * <li>{@link #startup()} shows the logo and version. It has no other controls. Close it with
+ * {@link #closeAfter}.
+ * <li>{@link #shutdown(String)} also shows what is being closed and a moving progress bar.
+ * {@link #completeShutdown} replaces them with a closing message and then closes the window.
+ * </ul>
+ *
+ * <p>{@link #completeShutdown} fails with a {@link NullPointerException} on the startup window, whose controls
+ * are {@code null}. The window stays on top of all others and never closes by itself. For use on the Swing
+ * thread.
+ */
 final class HubLifecycleSplash extends JWindow {
   private final JLabel status;
   private final JLabel thanks;
@@ -118,7 +132,10 @@ final class HubLifecycleSplash extends JWindow {
   }
 
   /**
-   * Shows that everything is closed, then closes the window and runs {@code afterClose}. Only for the shutdown window.
+   * Shows that everything is closed, waits for 850 milliseconds, closes the window and runs {@code afterClose}.
+   * Only for the window from {@link #shutdown}; the startup window has none of the controls that this changes.
+   *
+   * @param afterClose what to do after the window is gone, or {@code null}
    */
   void completeShutdown(Runnable afterClose) {
     status.setText("Everything is safely closed.");

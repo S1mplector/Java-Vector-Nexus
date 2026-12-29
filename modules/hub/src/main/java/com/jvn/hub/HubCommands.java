@@ -12,7 +12,16 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
-/** Running, finding and quoting command line programs for the Hub. */
+/**
+ * Runs, finds and quotes command line programs for the Hub.
+ *
+ * <p>{@link EngineCheckout} uses it for Git, and {@link JvnHub} for short system checks and for preparing the
+ * programs it starts. {@link #runLocalCommand} is meant for quick commands: it waits for the end, keeps only
+ * the beginning of the output and gives no progress. Longer tasks such as Gradle builds are started by
+ * {@link JvnHub} itself.
+ *
+ * <p>The class keeps no state.
+ */
 final class HubCommands {
   private HubCommands() {}
 
@@ -25,7 +34,17 @@ final class HubCommands {
     environment.put("PATH", javaHome.resolve("bin") + java.io.File.pathSeparator + environment.getOrDefault("PATH", ""));
   }
 
-  /** Runs a command and waits for it. The output is cut after about 4,000 characters. */
+  /**
+   * Runs a command and waits for it, so don't call this on the Swing thread for anything that may be slow.
+   * Error output is mixed into the normal output, and after about 4,000 characters further lines are read but
+   * not kept.
+   *
+   * @param directory working folder of the command
+   * @param command program and arguments, without quoting for a shell
+   * @param timeoutSeconds how long to wait before the program is killed
+   * @return the exit code and output; the code is -1 if the program didn't start, took too long or the thread
+   *     was interrupted, and the output then says why
+   */
   static CommandResult runLocalCommand(Path directory, List<String> command, long timeoutSeconds) {
     Process process;
     try {

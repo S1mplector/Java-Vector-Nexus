@@ -16,7 +16,13 @@ import java.awt.geom.Point2D;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 
-/** Temporary terminal-style size readout painted over the Hub during live resize. */
+/**
+ * Shows the size of the window and of its content on top of the Hub while the user resizes it.
+ *
+ * <p>{@link JvnHub} makes the overlay visible when a resize begins, calls {@link #updateDimensions} for every
+ * change and hides it when the resizing stops. The overlay covers the whole window with a tinted background,
+ * but does nothing by itself: it has no timer and doesn't listen to the window.
+ */
 final class ResizeOverlay extends JComponent {
   private final JFrame owner;
   private String windowSize = "";

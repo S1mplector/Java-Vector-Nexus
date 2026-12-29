@@ -6,8 +6,21 @@ import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
-/** Optional, device-wide readings. Called off the EDT only while monitoring. */
+/**
+ * Reads how busy the graphics card is. The values are for the whole computer and not only for JVN. They come
+ * from {@code ioreg} on macOS and {@code nvidia-smi} elsewhere, so there are none on computers with other
+ * graphics cards.
+ *
+ * <p>A reading starts a program and waits for it. {@link RenderDashboard} therefore takes it on a background
+ * thread, and only while its chart is visible.
+ */
 final class GpuReading {
+  /**
+   * Takes a reading, waiting for at most about two seconds.
+   *
+   * @return a text for the user such as {@code System GPU 12%   ·   512 MiB VRAM}, or an empty text if there is
+   *     no reading
+   */
   static String sample() {
     boolean mac = System.getProperty("os.name", "").startsWith("Mac");
     try {
@@ -23,6 +36,14 @@ final class GpuReading {
     } catch (IOException | RuntimeException unavailable) { return ""; }
   }
 
+  /**
+   * Makes the text for the user from the output of a program. If there are several graphics cards, only the
+   * first counts. The memory is left out if the output doesn't name it.
+   *
+   * @param mac whether the text comes from {@code ioreg}, which counts memory in bytes, and not from
+   *     {@code nvidia-smi}, which counts in MiB
+   * @return the text, or an empty one if the usage is missing
+   */
   static String parse(String text, boolean mac) {
     var utilization = Pattern.compile(mac ? "\"Device Utilization %\"=(\\d+)" : "(?m)^(\\d+),").matcher(text);
     var memory = Pattern.compile(mac ? "\"In use system memory\"=(\\d+)" : "(?m)^\\d+,\\s*(\\d+)").matcher(text);

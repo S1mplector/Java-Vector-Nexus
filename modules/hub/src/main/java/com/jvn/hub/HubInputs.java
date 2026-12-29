@@ -29,7 +29,16 @@ import javax.swing.plaf.basic.BasicSpinnerUI;
 
 import com.jvn.artwork.CommandIcon;
 
-/** The Hub's look for combo boxes, spinners and scroll bars. */
+/**
+ * The Hub's look for combo boxes, spinners and scroll bars.
+ *
+ * <p>The three {@code style} methods change an existing Swing control and are what other classes call. They
+ * install the UI delegates, renderer and arrow buttons that are defined here, whose colors come from
+ * {@link HubTheme}. The operating system's own look would otherwise show through in the arrows and popups.
+ *
+ * <p>Style a control after giving it its editor or renderer, because these methods replace or restyle them. For
+ * use on the Swing thread.
+ */
 final class HubInputs {
   private HubInputs() {}
 

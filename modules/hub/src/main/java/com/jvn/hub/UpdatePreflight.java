@@ -3,7 +3,17 @@ package com.jvn.hub;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Local changes and unfinished Git operations found in the engine checkout before or after an update. */
+/**
+ * Local changes and unfinished Git operations found in the engine checkout before or after an update.
+ *
+ * <p>{@link EngineCheckout} creates it, and {@link JvnHub} decides with it whether an update can start at once,
+ * can start after deleting build output, or needs the user. Changes to build output such as {@code build}
+ * folders are kept apart, because they can be deleted without losing work. {@link #summary()} gives the text
+ * for a dialog.
+ *
+ * <p>If the checkout couldn't be inspected, the lists are empty. Ask {@link #statusUnavailable()} before taking
+ * empty lists for a clean checkout.
+ */
 record UpdatePreflight(
     List<GitStatusEntry> allChanges,
     List<GitStatusEntry> buildOutputChanges,

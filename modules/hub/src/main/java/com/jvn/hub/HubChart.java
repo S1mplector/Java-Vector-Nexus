@@ -15,7 +15,14 @@ import java.awt.event.MouseEvent;
 import java.util.EnumMap;
 import javax.swing.*;
 
-/** Swing adapter for the same chart used in the editor and game inspector. */
+/**
+ * Shows the Hub's own CPU and memory use over time: a small graph in the main window and, after a click on it,
+ * a larger one in its own window. The history and the drawing come from {@link PerformanceChart}, which the
+ * editor uses too. This class adds the Swing parts.
+ *
+ * <p>Boxes with the current values can be connected to the graph, so that a click on one shows only its line.
+ * For use on the Swing thread only.
+ */
 final class HubChart extends JPanel {
   private final PerformanceChart chart = new PerformanceChart(true);
   private final Plot compact = new Plot();
@@ -24,6 +31,7 @@ final class HubChart extends JPanel {
   private final JLabel stats = new JLabel();
   private JDialog window;
 
+  /** Creates the small graph. A click, Enter or Space opens the large one. */
   HubChart() {
     super(new BorderLayout());
     add(compact);
@@ -36,6 +44,7 @@ final class HubChart extends JPanel {
     bind(compact, this::expand);
   }
 
+  /** Makes a component reachable by keyboard and runs an action when Enter or Space is pressed on it. */
   private static void bind(JComponent target, Runnable action) {
     target.setFocusable(true);
     target.getInputMap().put(KeyStroke.getKeyStroke("ENTER"), "activate");
@@ -45,6 +54,14 @@ final class HubChart extends JPanel {
     });
   }
 
+  /**
+   * Connects a box with a value to its line in the graph. Its label gets the line's color, and a click, Enter
+   * or Space shows only this line or all of them again.
+   *
+   * @param chip box with a {@link BorderLayout} whose west part is the label
+   * @param metric line that belongs to it
+   * @return the same box
+   */
   JPanel connect(JPanel chip, Metric metric) {
     JLabel label = (JLabel) ((BorderLayout) chip.getLayout()).getLayoutComponent(BorderLayout.WEST);
     labels.put(metric, label);
@@ -60,6 +77,10 @@ final class HubChart extends JPanel {
     return chip;
   }
 
+  /**
+   * Shows only one line or, if that is already so, all of them. The buttons of the large graph and the colors
+   * of the boxes follow; the box of a hidden line gets a gray label.
+   */
   private void isolate(Metric metric) {
     chart.isolate(metric);
     toggles.forEach((key, toggle) -> toggle.setSelected(chart.visible(key)));
@@ -67,11 +88,13 @@ final class HubChart extends JPanel {
     refresh();
   }
 
+  /** Adds a measurement and draws the graphs again. */
   void push(PerformanceChart.Sample sample) {
     chart.add(sample);
     refresh();
   }
 
+  /** Draws the small graph again and, if it is open, the large one with its statistics. */
   private void refresh() {
     compact.repaint();
     if (window != null && window.isShowing()) {
@@ -80,6 +103,7 @@ final class HubChart extends JPanel {
     }
   }
 
+  /** Creates the bar above the large graph, with a button for each line and for each time range. */
   JPanel buildControls() {
     var controls = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 8));
     controls.setBackground(HubTheme.PANEL_BG);
@@ -100,6 +124,10 @@ final class HubChart extends JPanel {
     return controls;
   }
 
+  /**
+   * Opens the large graph or brings it to the front. The window is created at the first call and kept after it
+   * is closed.
+   */
   private void expand() {
     if (window == null) {
       window = new JDialog(SwingUtilities.getWindowAncestor(this), "Hub performance");
@@ -126,6 +154,7 @@ final class HubChart extends JPanel {
     refresh();
   }
 
+  /** Closes the large graph if it is open. */
   void closeDetails() { if (window != null) window.dispose(); }
 
   @Override public void removeNotify() {
@@ -133,8 +162,13 @@ final class HubChart extends JPanel {
     super.removeNotify();
   }
 
+  /**
+   * Draws the history in its own size and marks the time under the mouse. The small and the large graph are
+   * both one of these.
+   */
   private final class Plot extends JComponent {
     private int mouse = -1;
+    /** Creates the graph and makes the mark follow the mouse, also while a button is held. */
     Plot() {
       setToolTipText("Click for details");
       var listener = new MouseAdapter() {

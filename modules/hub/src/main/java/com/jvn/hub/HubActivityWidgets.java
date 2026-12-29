@@ -25,7 +25,19 @@ import javax.swing.JPanel;
 
 import com.jvn.artwork.CommandIcon;
 
-/** The widgets that show progress of a running Hub task. */
+/**
+ * The widgets that show the progress of a running Hub task.
+ * <ul>
+ * <li>{@link ActivityProgressPanel} is the panel behind the others and fills with color from left to right.
+ * <li>{@link StepListPanel} lists the steps of a task with their {@link StepStatus} and scrolls to the current
+ * one.
+ * <li>{@link ActivitySpinner} turns while a task runs and shows an icon while none does.
+ * </ul>
+ *
+ * <p>They only draw what they are told. {@link JvnHub} runs the task, reads its output and sets steps, progress
+ * and color. Use the widgets on the Swing thread only. Colors come from {@link HubTheme} and sizes from
+ * {@link HubUiScale}.
+ */
 final class HubActivityWidgets {
   private HubActivityWidgets() {}
 

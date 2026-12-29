@@ -18,10 +18,15 @@ import com.jvn.artwork.CommandIcon;
 final class HubUiScale {
   private HubUiScale() {}
 
+  /** Width of the main window at scale 1, in pixels. */
   static final int BASE_HUB_WIDTH = 640;
+  /** Height of the main window at scale 1, in pixels. */
   static final int BASE_HUB_HEIGHT = 650;
+  /** Smallest scale that the user can choose. */
   static final double MIN_UI_SCALE = 0.75;
+  /** Largest scale that the user can choose. */
   static final double MAX_UI_SCALE = 1.85;
+  /** Key of the scale in the Hub's saved state. */
   static final String UI_SCALE_KEY = "ui.scale";
   static {
     // Display detection initializes AWT. Register the process identity first.

@@ -1,6 +1,12 @@
 package com.jvn.hub;
 
-/** Shortening and fallbacks for messages shown in the Hub. */
+/**
+ * Shortening and fallbacks for messages shown in the Hub.
+ *
+ * <p>Output of Git and Gradle can be much longer than a dialog or the status line. {@link #compactForDialog}
+ * keeps several lines and {@link #compactMessage} makes one short line. None of the methods returns
+ * {@code null} unless a {@code null} fallback was given.
+ */
 final class HubText {
   private HubText() {}
 

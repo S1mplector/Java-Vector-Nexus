@@ -8,11 +8,29 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.regex.Pattern;
 
-/** Advisory only. Never execute downloaded code or follow links from the feed. */
+/**
+ * Finds out whether a newer engine release was published. The Hub only tells the user about it. Nothing is
+ * downloaded or run, and links in the feed are not followed, so a manipulated feed can at most show a wrong
+ * version number.
+ */
 final class DesktopReleases {
+  /**
+   * Matches the address of an engine release in the feed. Other release tags are ignored. The length of the
+   * numbers is limited so that {@link #numeric} can't overflow.
+   */
   private static final Pattern ENGINE = Pattern.compile("/releases/tag/engine-v([0-9]{1,6}\\.[0-9]{1,6}\\.[0-9]{1,6})[\"'<]");
   private DesktopReleases() {}
 
+  /**
+   * Asks the repository's release feed for a version above the installed one. It waits for the network, up to
+   * about 12 seconds, so don't call it on the Swing thread.
+   *
+   * @param repo address of the repository without a slash at the end
+   * @param installed version of this installation
+   * @return the newest version, or {@code null} if there is none or the installed one isn't in the form
+   *     {@code 1.2.3}
+   * @throws IOException if the feed can't be loaded
+   */
   static String newerVersion(String repo, String installed) throws IOException, InterruptedException {
     HttpRequest request = HttpRequest.newBuilder(URI.create(repo + "/releases.atom"))
         .timeout(Duration.ofSeconds(8)).header("Accept", "application/atom+xml").build();
@@ -23,6 +41,10 @@ final class DesktopReleases {
     }
   }
 
+  /**
+   * Returns the highest engine version in a feed that is above the installed one, or {@code null}. The order of
+   * the releases in the feed doesn't matter.
+   */
   static String select(String feed, String installed) {
     if (!installed.matches("[0-9]{1,6}\\.[0-9]{1,6}\\.[0-9]{1,6}")) return null;
     long current = numeric(installed);
@@ -39,6 +61,10 @@ final class DesktopReleases {
     return result;
   }
 
+  /**
+   * Turns {@code major.minor.patch} into one number, so that versions can be compared by it. Each part has room
+   * for six digits.
+   */
   private static long numeric(String version) {
     String[] parts = version.split("\\.");
     return Long.parseLong(parts[0]) * 1_000_000_000_000L

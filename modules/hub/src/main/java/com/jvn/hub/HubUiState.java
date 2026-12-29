@@ -8,7 +8,14 @@ import java.nio.file.Paths;
 import java.util.Locale;
 import java.util.Properties;
 
-/** Reads the Hub's own interface preferences, such as its scale and hidden panels. */
+/**
+ * Reads the Hub's own interface preferences, such as its scale and hidden panels.
+ *
+ * <p>They are in {@code ~/.jvn/hub-ui.properties}, apart from the settings of the editor and the engine. This
+ * class only reads; {@link JvnHub} writes the file. A file that is missing or damaged counts as empty, so the
+ * Hub always starts, with defaults if necessary. Nothing is cached: each call of {@link #loadUiBoolean} reads
+ * the file again.
+ */
 final class HubUiState {
   private HubUiState() {}
 

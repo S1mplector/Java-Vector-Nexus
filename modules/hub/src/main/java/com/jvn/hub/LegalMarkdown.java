@@ -6,15 +6,31 @@ import javax.swing.JEditorPane;
 import javax.swing.JScrollPane;
 import javax.swing.text.html.HTMLEditorKit;
 
-/** Small, offline renderer for the Markdown used by bundled legal documents. */
+/**
+ * Shows the license texts and other legal documents of the Hub, which are written in Markdown. It understands
+ * only what these need: headings, simple lists, code, and bold and italic text. Links, tables, code blocks and
+ * nested lists are shown as plain text. Nothing is loaded from the internet.
+ */
 final class LegalMarkdown {
+  /** A heading with one to six {@code #} signs. */
   private static final Pattern HEADING = Pattern.compile("^(#{1,6})\\s+(.+)$");
+  /**
+   * A list item. Group 1 is the number of a numbered one, group 2 the sign of another one, and group 3 the
+   * text.
+   */
   private static final Pattern ITEM = Pattern.compile("^(?:(\\d+)[.)]|([-*+]))\\s+(.+)$");
+  /** Marked text in a line. Group 1 is code, groups 2 and 3 are bold, and groups 4 and 5 are italic. */
   private static final Pattern INLINE = Pattern.compile(
       "`([^`]+)`|\\*\\*([^*]+)\\*\\*|__([^_]+)__|\\*([^*]+)\\*|_([^_]+)_");
 
   private LegalMarkdown() {}
 
+  /**
+   * Creates a scrollable, read-only view of a document, scrolled to its start.
+   *
+   * @param source text in Markdown
+   * @param scale size of the interface, 1 for normal
+   */
   static JScrollPane view(String source, double scale) {
     JEditorPane pane = new JEditorPane() {
       @Override public boolean getScrollableTracksViewportWidth() { return true; }
@@ -39,6 +55,10 @@ final class LegalMarkdown {
     return new JScrollPane(pane);
   }
 
+  /**
+   * Turns Markdown into HTML. Lines of a paragraph are joined. An indented line after a list item belongs to
+   * that item. All text is escaped, so HTML in the document is shown and not interpreted.
+   */
   static String render(String source) {
     StringBuilder out = new StringBuilder("<html><body>");
     StringBuilder paragraph = new StringBuilder();
@@ -83,12 +103,20 @@ final class LegalMarkdown {
     return out.append("</body></html>").toString();
   }
 
+  /**
+   * Ends the current paragraph: writes it to {@code out} and empties {@code paragraph}. Nothing is written for
+   * an empty one.
+   */
   private static void flush(StringBuilder out, StringBuilder paragraph) {
     if (paragraph.isEmpty()) return;
     out.append("<p>").append(inline(paragraph.toString())).append("</p>");
     paragraph.setLength(0);
   }
 
+  /**
+   * Turns a text into HTML with its code, bold and italic parts marked. Marks inside other marks are shown as
+   * they are.
+   */
   private static String inline(String value) {
     Matcher matcher = INLINE.matcher(value);
     StringBuilder out = new StringBuilder();
@@ -105,6 +133,7 @@ final class LegalMarkdown {
     return out.append(escape(value.substring(last))).toString();
   }
 
+  /** Escapes the characters that have a meaning in HTML. */
   private static String escape(String value) {
     return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
         .replace("\"", "&quot;");

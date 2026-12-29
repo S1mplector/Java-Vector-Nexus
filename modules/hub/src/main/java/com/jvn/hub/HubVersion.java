@@ -8,7 +8,12 @@ import java.security.CodeSource;
 import java.util.Locale;
 import java.util.Properties;
 
-/** The version that this Hub was built from, and how versions are shown. */
+/**
+ * The version that this Hub was built from, and how versions are shown.
+ *
+ * <p>Gradle writes the version into a resource of the program. A Hub that runs from source code shows a note
+ * next to it, because its version number says little about the code that is really running.
+ */
 final class HubVersion {
   private HubVersion() {}
 

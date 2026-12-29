@@ -3,7 +3,16 @@ package com.jvn.hub;
 import java.util.ArrayList;
 import java.util.List;
 
-/** A changed file in the engine checkout, with its two-letter Git status code. */
+/**
+ * A changed file in the engine checkout, with its two-letter Git status code.
+ *
+ * <p>{@link EngineCheckout} reads a list of these before and after an engine update, and
+ * {@link UpdatePreflight} sorts them into build output and changes that could be the user's work.
+ *
+ * @param code the two letters of {@code git status --porcelain=v1}, such as {@code ??} for an untracked file;
+ *     the first stands for the staging area and the second for the working folder
+ * @param path path of the file relative to the checkout, as Git prints it
+ */
 record GitStatusEntry(String code, String path) {
   /** Returns true if Git doesn't track the file. */
   boolean untracked() {

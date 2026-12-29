@@ -4,7 +4,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Finds the line in a failed process's output that explains the failure to the user. */
+/**
+ * Finds the line in a failed process's output that explains the failure to the user.
+ *
+ * <p>A failed Gradle build prints dozens of lines, and the last ones are usually general advice. {@link JvnHub}
+ * keeps the end of the output with {@link #rememberProcessOutput} while a process runs. If it fails,
+ * {@link #summarizeProcessFailure} picks one text for the status line: an explanation of a known JavaFX or
+ * display problem, or else the last line that looks like an error.
+ *
+ * <p>This is guesswork by keywords in English text. The complete output is still in the Hub's log.
+ */
 final class ProcessFailureText {
   private ProcessFailureText() {}
 

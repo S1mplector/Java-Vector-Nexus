@@ -22,7 +22,11 @@ import javax.swing.plaf.ComponentUI;
 import javax.swing.plaf.basic.BasicScrollBarUI;
 import javax.swing.plaf.basic.BasicSliderUI;
 
-/** Windows 7 Aero scroll bars and trackbars for the Swing hub and its dialogs. */
+/**
+ * Draws scroll bars and sliders for the Hub and its dialogs, because those of the Swing look don't fit its
+ * colors. {@link #installDefaults()} makes Swing use them for all new components. The scroll bars are dark with
+ * raised thumbs and arrow buttons, the sliders light.
+ */
 public final class HubAeroControls {
   private static final Color TRACK = Color.decode("#e9e9e9");
   private static final Color EDGE = Color.decode("#979797");
@@ -31,6 +35,7 @@ public final class HubAeroControls {
 
   private HubAeroControls() {}
 
+  /** Makes Swing use these controls. It only affects components that are created afterwards. */
   static void installDefaults() {
     UIManager.put("ScrollBarUI", ScrollBarUi.class.getName());
     UIManager.put("SliderUI", SliderUi.class.getName());
@@ -39,10 +44,16 @@ public final class HubAeroControls {
 
   /** Draws scroll bars. Swing creates it by its class name. */
   public static final class ScrollBarUi extends BasicScrollBarUI {
+    /** Width of the bar in pixels. The arrow buttons are squares of this size, and the thumb is never shorter. */
     private final int size;
 
     /** Creates the look with the normal width of 17 pixels. */
     public ScrollBarUi() { this(17); }
+    /**
+     * Creates the look for a scroll bar with another width, for example one that follows the Hub's scale.
+     *
+     * @param size width in pixels
+     */
     ScrollBarUi(int size) { this.size = size; }
     /** Called by Swing to create the look of a scroll bar. */
     public static ComponentUI createUI(JComponent component) { return new ScrollBarUi(); }
@@ -98,6 +109,7 @@ public final class HubAeroControls {
       super.uninstallListeners(slider);
     }
 
+    /** Changes whether the mouse is over the thumb, and draws the thumb again if that is new. */
     private void updateRollover(boolean state) {
       if (rollover == state) return;
       rollover = state;
@@ -138,9 +150,16 @@ public final class HubAeroControls {
     }
   }
 
+  /** Button with an arrow at one end of a scroll bar. */
   private static final class Arrow extends JButton {
     private final int direction;
 
+    /**
+     * Creates a square button that can't get the keyboard focus.
+     *
+     * @param direction direction of the arrow, one of the constants in {@link SwingConstants}
+     * @param size width and height in pixels
+     */
     Arrow(int direction, int size) {
       this.direction = direction;
       setPreferredSize(new Dimension(size, size));
@@ -168,6 +187,13 @@ public final class HubAeroControls {
     }
   }
 
+  /**
+   * Draws a raised button or thumb. Below 5 pixels in one direction there is no room for its border, so nothing
+   * is drawn.
+   *
+   * @param vertical whether it belongs to a vertical bar; the shading then goes from left to right instead of
+   *     from top to bottom
+   */
   private static void paintButton(Graphics2D g, int w, int h, boolean vertical, boolean hovered, boolean pressed) {
     if (w < 5 || h < 5) return;
     g.setColor(Color.decode(pressed ? "#244c63" : hovered ? "#3f7189" : "#181818"));
@@ -180,6 +206,7 @@ public final class HubAeroControls {
     g.fillRect(3, 3, w - 6, h - 6);
   }
 
+  /** Returns the shading of a slider's thumb for its state. */
   private static GradientPaint shine(boolean vertical, int w, int h, boolean hovered, boolean pressed) {
     Color top = Color.decode(pressed ? "#b6d8eb" : hovered ? "#effaff" : "#fcfcfc");
     Color bottom = Color.decode(pressed ? "#75acd1" : hovered ? "#a9d7ef" : "#dddddd");

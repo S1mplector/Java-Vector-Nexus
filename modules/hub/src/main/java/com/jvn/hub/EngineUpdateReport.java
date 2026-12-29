@@ -114,14 +114,36 @@ final class EngineUpdateReport {
     return "Git returned a failure while updating the engine checkout.";
   }
 
-  /** The state before an update. {@code startedNanos} comes from {@link System#nanoTime()}. */
+  /**
+   * The state before an update.
+   *
+   * @param beforeRevision commit that was checked out
+   * @param branch branch that was checked out
+   * @param beforeVersion engine version in the files of that commit
+   * @param startedNanos start of the update, from {@link System#nanoTime()}
+   */
   record UpdateAttempt(
       String beforeRevision,
       String branch,
       String beforeVersion,
       long startedNanos) {}
 
-  /** The state before and after an update. {@code behindCount} is -1 if it is unknown. */
+  /**
+   * The state before and after an update.
+   *
+   * @param integrated whether the checkout now contains the update
+   * @param restartNeeded whether the checkout has another commit than when the Hub started, so that only a
+   *     restart would use the new code
+   * @param beforeRevision commit before the update
+   * @param afterRevision commit after the update, or {@code unknown}
+   * @param branch branch that was updated
+   * @param beforeVersion engine version before the update
+   * @param afterVersion engine version after the update
+   * @param behindCount number of commits that are still missing, or -1 if it is unknown
+   * @param postflight check of the checkout after the update
+   * @param elapsedMillis duration of the update in milliseconds
+   * @param gitOutput what Git printed
+   */
   record UpdateIntegrationResult(
       boolean integrated,
       boolean restartNeeded,
@@ -152,7 +174,14 @@ final class EngineUpdateReport {
     }
   }
 
-  /** The result of ending an unfinished update. {@code sourceOutput} is what the failed update printed. */
+  /**
+   * The result of ending an unfinished update.
+   *
+   * @param ok whether Git could end the update
+   * @param abortResult result of the Git command that ended the update
+   * @param preflight new check of the checkout, or an empty one if {@code ok} is false
+   * @param sourceOutput what the failed update printed
+   */
   record UpdateRecoveryResult(
       boolean ok,
       CommandResult abortResult,

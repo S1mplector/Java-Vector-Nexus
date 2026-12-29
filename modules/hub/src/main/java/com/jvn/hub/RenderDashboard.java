@@ -14,11 +14,32 @@ import static com.jvn.hub.HubTheme.*;
 import static com.jvn.hub.HubUiScale.*;
 import static com.jvn.hub.RenderPipelineSettings.*;
 
-/** Draft launch preferences and measurements from the last managed process. */
+/**
+ * The window content for render settings: it edits how the editor and games are drawn, starts programs that
+ * check or measure this, and shows what the last started program reported.
+ *
+ * <p>Changes stay a draft until the user applies them or starts a program, which applies them first. The
+ * measurements come from {@link RenderSession}. They belong to the program that ran last, with the settings it
+ * was started with, and not to the draft. While the panel is part of a window, it updates itself every half
+ * second.
+ *
+ * <p>For use on the Swing thread only.
+ */
 final class RenderDashboard extends JPanel {
+  /** What the panel needs from the Hub. */
   interface Actions {
+    /**
+     * Saves settings for the next start. A failure is shown to the user here.
+     *
+     * @return whether they were saved
+     */
     boolean save(Mode mode, Options options);
+    /**
+     * Starts something: {@code probe}, {@code benchmark}, {@code editor}, {@code profile}, {@code stack},
+     * {@code graph}, {@code copy} or {@code stop}.
+     */
     void run(String action);
+    /** Returns whether a program runs or starts, so that no other one may be started. */
     boolean busy();
   }
 
@@ -38,15 +59,30 @@ final class RenderDashboard extends JPanel {
   private final JToggleButton glx = toggle("Linux GLX recovery");
   private final JSpinner fps = new JSpinner(new SpinnerNumberModel(0, 0, 240, 1));
   private final JComboBox<String> cache = new JComboBox<>(new String[]{"Complex shapes", "All shapes", "Off"});
+  /** Buttons that are switched off while a program runs. */
   private final List<JButton> launchers = new ArrayList<>();
   private final Plot plot = new Plot();
   private final Timer timer = new Timer(500, e -> update());
+  /** The settings that were saved last. The draft is compared with them. */
   private Mode savedMode;
   private Options saved;
   private JButton apply, stop;
+  /**
+   * {@code loading} is set while controls are filled by the program, so that this doesn't count as a change by
+   * the user. {@code sampling} is set while a reading of the graphics card runs.
+   */
   private boolean loading, sampling;
   private int tick;
 
+  /**
+   * Creates the panel with its four pages and fills it with the saved settings. The presets only set the frame
+   * rate and four other values of the draft; changing one of those by hand selects "Custom".
+   *
+   * @param session measurements of the last program, which the Hub keeps up to date
+   * @param mode saved renderer
+   * @param options saved settings
+   * @param actions connection to the Hub
+   */
   RenderDashboard(RenderSession session, Mode mode, Options options, Actions actions) {
     super(new BorderLayout(0, ui(12)));
     this.session = session;
@@ -100,6 +136,7 @@ final class RenderDashboard extends JPanel {
     update();
   }
 
+  /** Creates the page with the choice of renderer and the ready-made settings. */
   private JPanel overview() {
     styleHubSpinner(fps, uiDimension(94,32));
     fps.setToolTipText("0 uses automatic pacing. Manual limits range from 15 to 240 FPS.");
@@ -110,6 +147,7 @@ final class RenderDashboard extends JPanel {
         grid(1, label("Preview FPS   ·   0 = auto", 12), fps, vsync), status);
   }
 
+  /** Creates the page with the charts, the values of the graphics card and the last benchmark results. */
   private JPanel performance() {
     var panel = pane();
     var head = pane();
@@ -134,6 +172,7 @@ final class RenderDashboard extends JPanel {
     return panel;
   }
 
+  /** Creates the page with the full report and the switches for diagnostic output. */
   private JPanel diagnostics() {
     var box = pane();
     box.add(scroll(diagnostics, 110));
@@ -145,6 +184,7 @@ final class RenderDashboard extends JPanel {
     return box;
   }
 
+  /** Creates the page with the settings that few users need. The one for GLX is only offered on Linux. */
   private JPanel advanced() {
     styleHubComboBox(cache, uiDimension(220,32));
     boolean linux = System.getProperty("os.name","").startsWith("Linux");
@@ -155,6 +195,10 @@ final class RenderDashboard extends JPanel {
         launch("Inspect render stack", Kind.ABOUT, "stack"));
   }
 
+  /**
+   * Fills all controls with settings. The matching preset is selected, or the last one if the settings differ
+   * from every preset.
+   */
   private void load(Mode mode, Options options) {
     loading = true;
     modes[mode.ordinal()].setSelected(true);
@@ -176,23 +220,35 @@ final class RenderDashboard extends JPanel {
     loading = false;
   }
 
+  /** Returns the settings that the controls show. */
   private Options draft() {
     return new Options(vsync.isSelected(), dirty.isSelected(), cull.isSelected(),
         ShapeCache.values()[cache.getSelectedIndex()], verbose.isSelected(), regions.isSelected(),
         overdraw.isSelected(), graph.isSelected(), glx.isSelected(), (Integer) fps.getValue());
   }
 
+  /** Returns the renderer that the controls show. */
   private Mode mode() {
     for (Mode mode : Mode.values()) if (modes[mode.ordinal()].isSelected()) return mode;
     return Mode.AUTO;
   }
 
+  /**
+   * Tells the panel which settings are saved now, for example because they were changed in the Hub's menu. The
+   * controls only follow if the user hasn't changed them, so a draft isn't lost.
+   */
   void sync(Mode mode, Options options) {
     if (saved == null || (savedMode == mode() && saved.equals(draft()))) load(mode, options);
     savedMode = mode;
     saved = options;
   }
 
+  /**
+   * Saves the draft. If the frame rate field contains something that isn't a number, it gets the focus and
+   * nothing is saved.
+   *
+   * @return whether the settings are saved
+   */
   private boolean save() {
     try { fps.commitEdit(); }
     catch (java.text.ParseException error) { fps.requestFocusInWindow(); return false; }
@@ -205,6 +261,11 @@ final class RenderDashboard extends JPanel {
     return true;
   }
 
+  /**
+   * Shows the current state of the session and whether there are unsaved changes. Text areas are only filled if
+   * their text is new, so that they keep their scroll position. While the charts are visible, about every 2.5
+   * seconds a reading of the graphics card is started in the background.
+   */
   private void update() {
     boolean busy = actions.busy();
     boolean changes = savedMode != mode() || !saved.equals(draft());
@@ -247,6 +308,12 @@ final class RenderDashboard extends JPanel {
   @Override public void addNotify() { super.addNotify(); timer.start(); }
   @Override public void removeNotify() { timer.stop(); super.removeNotify(); }
 
+  /**
+   * Creates a button that starts something. It saves the draft first and does nothing if that fails or a
+   * program is running. {@code stack} only shows information and therefore doesn't save.
+   *
+   * @param action one of the texts for {@link Actions#run}
+   */
   private JButton launch(String text, Kind icon, String action) {
     var b = button(text, icon, () -> {
       if (actions.busy()) return;
@@ -257,12 +324,14 @@ final class RenderDashboard extends JPanel {
     return b;
   }
 
+  /** Creates a transparent panel with small gaps. */
   private static JPanel pane() {
     var p = new JPanel(new BorderLayout(ui(8),ui(8)));
     p.setOpaque(false);
     return p;
   }
 
+  /** Creates a panel with parts in rows of equal height. The parts are spread evenly over the rows. */
   private static JPanel grid(int rows, Component... parts) {
     var p = pane();
     p.setLayout(new GridLayout(rows, 0, ui(8), ui(6)));
@@ -270,6 +339,11 @@ final class RenderDashboard extends JPanel {
     return p;
   }
 
+  /**
+   * Creates a label in the softer text color.
+   *
+   * @param size font size before the Hub's scale is applied
+   */
   private static JLabel label(String text, int size) {
     var l = new JLabel(text);
     l.setFont(l.getFont().deriveFont(Font.PLAIN,uiFont(size)));
@@ -277,6 +351,7 @@ final class RenderDashboard extends JPanel {
     return l;
   }
 
+  /** Creates a heading. */
   private static JLabel title(String text) {
     var l = label(text, 15);
     l.setFont(l.getFont().deriveFont(Font.BOLD));
@@ -284,6 +359,11 @@ final class RenderDashboard extends JPanel {
     return l;
   }
 
+  /**
+   * Makes a text area read-only and puts it into a scroll pane.
+   *
+   * @param height preferred height before the Hub's scale is applied
+   */
   private static JScrollPane scroll(JTextArea area, int height) {
     area.setEditable(false);
     area.setLineWrap(true);
@@ -298,6 +378,7 @@ final class RenderDashboard extends JPanel {
     return scroll;
   }
 
+  /** Creates a button that runs an action. */
   private static JButton button(String text, Kind kind, Runnable action) {
     var b = new FlatButton(text, uiIcon(kind,18), null);
     b.setBorder(uiPadding(7,10,7,10));
@@ -305,12 +386,14 @@ final class RenderDashboard extends JPanel {
     return b;
   }
 
+  /** Creates a button that stays pressed until it is clicked again. */
   private static JToggleButton toggle(String name) {
     var b = flatToggle(name, false, ACCENT_RENDER);
     b.setBorder(uiPadding(6,8,6,8));
     return b;
   }
 
+  /** Creates buttons of which only one is pressed at a time. */
   private static JToggleButton[] toggles(String... names) {
     var group = new ButtonGroup();
     var buttons = new JToggleButton[names.length];
@@ -318,9 +401,14 @@ final class RenderDashboard extends JPanel {
     return buttons;
   }
 
+  /**
+   * Draws the chart of the load or, if {@link #timing} is set, of the frame times. A line follows the mouse,
+   * and the tooltip shows the values there.
+   */
   private final class Plot extends JComponent {
     boolean timing;
     double x = -1;
+    /** Creates the chart. The empty tooltip switches tooltips on; their text is made in {@link #getToolTipText}. */
     Plot() {
       setPreferredSize(uiDimension(500,160));
       setToolTipText("");
@@ -332,6 +420,7 @@ final class RenderDashboard extends JPanel {
         @Override public void mouseExited(MouseEvent e) { x = -1; repaint(); }
       });
     }
+    /** Returns the history that is currently drawn. */
     PerformanceChart chart() { return timing ? session.times : session.load; }
     @Override public String getToolTipText(MouseEvent e) { return chart().tooltip(getWidth(), e.getX(), true); }
     @Override protected void paintComponent(Graphics g) { chart().paint((Graphics2D) g,getWidth(),getHeight(),x); }

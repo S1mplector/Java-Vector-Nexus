@@ -19,9 +19,21 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 
-/** A small box of the performance panel with a name at the left and its current value at the right. */
+/**
+ * A small box of the performance panel with a name at the left and its current value at the right.
+ *
+ * <p>{@link JvnHub} shows a row of them below the performance graph, for the processor, the Java heap, the
+ * threads and the running task. The box has no value of its own: the caller keeps the label it passes in and
+ * changes its text. Some boxes are connected to a line of the graph through {@link HubChart}; that isn't done
+ * here.
+ */
 final class HubMetricChip extends JPanel {
-  /** Creates a box. A value that is too long for it ends in "..." and never covers the name. */
+  /**
+   * Creates a box. A value that is too long for it ends in "..." and never covers the name.
+   *
+   * @param name short name of the value, which never changes
+   * @param value label that shows the value; it becomes part of the box and is aligned to the right
+   */
   HubMetricChip(String name, JLabel value) {
     super(new BorderLayout(ui(6), 0));
     setOpaque(false);

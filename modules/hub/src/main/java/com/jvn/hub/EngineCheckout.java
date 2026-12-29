@@ -15,9 +15,13 @@ import java.util.Optional;
  * <p>Nothing here shows a dialog. The methods wait for Git, so call them away from the event thread.
  */
 final class EngineCheckout {
+  /** Git remote from which the engine is updated. */
   static final String ENGINE_UPDATE_REMOTE = "origin";
+  /** Branch that the Hub follows. */
   static final String ENGINE_UPDATE_BRANCH = "stable";
+  /** Name of the local copy of the remote branch, for comparing it with the checkout. */
   static final String ENGINE_UPDATE_REMOTE_REF = ENGINE_UPDATE_REMOTE + "/" + ENGINE_UPDATE_BRANCH;
+  /** Tells Git to fetch only the update branch and to store it under {@link #ENGINE_UPDATE_REMOTE_REF}. */
   static final String ENGINE_UPDATE_FETCH_REFSPEC =
       "refs/heads/" + ENGINE_UPDATE_BRANCH + ":refs/remotes/" + ENGINE_UPDATE_REMOTE_REF;
 

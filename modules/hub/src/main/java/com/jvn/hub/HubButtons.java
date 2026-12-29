@@ -26,7 +26,23 @@ import javax.swing.plaf.basic.BasicToggleButtonUI;
 
 import com.jvn.artwork.CommandIcon;
 
-/** The Hub's flat buttons, header icons and toggles. */
+/**
+ * The Hub's flat buttons, header icons and toggles.
+ *
+ * <p>Swing's own buttons would bring the colors of the look and feel with them. These draw their own background
+ * and border from {@link HubTheme}, so that they look the same on every system.
+ * <ul>
+ * <li>{@link FlatButton} is the usual button with a text; {@link UpdateEngineButton} adds the number of new
+ * engine commits.
+ * <li>{@link #flatToggle} makes a toggle in the same style, for example for the lines and time ranges of a
+ * graph.
+ * <li>{@link HeaderIconButton}, {@link DeveloperModeToggleButton} and {@link SafeModeToggleButton} are the
+ * icons in the window's header.
+ * </ul>
+ *
+ * <p>The two mode buttons only show a mode; the caller switches it. Apart from the methods of
+ * {@link UpdateEngineButton} that say otherwise, everything here is for the Swing thread.
+ */
 final class HubButtons {
   private HubButtons() {}
 
