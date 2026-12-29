@@ -6,16 +6,24 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 
 /**
- * Manages a stack of rollback entries for VN state rewind.
- * Supports configurable max depth and provides forward/backward navigation.
+ * The lines a player can go back to, and those they can go forward to again.
+ *
+ * <p>{@code VnState} captures an entry as soon as a dialogue line is shown. The newest entry is therefore
+ * usually the current line itself, and going back removes it and restores the one below. The state left behind
+ * moves to a second stack, which is emptied as soon as the story takes a new path.
+ *
+ * <p>The stack only keeps entries. {@code VnScene} applies them to the story. It isn't safe for use by several
+ * threads.
  */
 public final class VnRollbackStack {
+    /** Number of steps kept unless another limit is given. */
     private static final int DEFAULT_MAX_ENTRIES = 100;
 
     private final Deque<VnRollbackEntry> history;
     private final Deque<VnRollbackEntry> future;
     private final int maxEntries;
 
+    /** Creates an empty stack that keeps 100 steps. */
     public VnRollbackStack() {
         this(DEFAULT_MAX_ENTRIES);
     }
@@ -32,8 +40,10 @@ public final class VnRollbackStack {
     }
 
     /**
-     * Push a new rollback entry onto the stack.
-     * Clears any forward history (redo stack) since we've taken a new path.
+     * Adds an entry as the newest one. This ends the possibility to go forward. If there are more entries than
+     * allowed, the oldest is dropped.
+     *
+     * @param entry the entry; {@code null} is ignored
      */
     public void push(VnRollbackEntry entry) {
         if (entry == null) return;
@@ -51,16 +61,20 @@ public final class VnRollbackStack {
     }
 
     /**
-     * Capture and push current state.
+     * Captures the state of the story and adds it as the newest entry.
+     *
+     * @param speaker name of the speaker with its variables filled in, or {@code null}
+     * @param text text of the line shown, or {@code null} if it isn't a dialogue line
      */
     public void capture(VnState state, String speaker, String text) {
         push(VnRollbackEntry.capture(state, speaker, text));
     }
 
     /**
-     * Roll back one step, returning the entry to restore. That entry stays on the stack as the line now shown.
+     * Goes back one step. The returned entry stays on the stack as the line now shown.
      *
-     * @param currentState the state being left, kept for rolling forward
+     * @param currentState the state being left, kept for going forward; must not be {@code null}
+     * @return the entry to restore, or {@code null} if there is no earlier line
      */
     public VnRollbackEntry rollback(VnRollbackEntry currentState) {
         if (!canRollback(currentState.getNodeIndex())) return null;
@@ -70,7 +84,10 @@ public final class VnRollbackStack {
     }
 
     /**
-     * Roll forward one step (redo), returning the entry to restore.
+     * Goes forward one step after going back. The entry returns to the history only if it belongs to a dialogue
+     * line, because only these can be gone back to.
+     *
+     * @return the entry to restore, or {@code null} if there is none
      */
     public VnRollbackEntry rollforward() {
         if (future.isEmpty()) return null;
@@ -81,7 +98,9 @@ public final class VnRollbackStack {
     }
 
     /**
-     * Check if there is an earlier line than the node being shown.
+     * Returns whether there is an earlier line than the one being shown.
+     *
+     * @param currentNodeIndex index of the node the story is at
      */
     public boolean canRollback(int currentNodeIndex) {
         return history.size() > (isShown(currentNodeIndex) ? 1 : 0);
@@ -92,52 +111,38 @@ public final class VnRollbackStack {
         return !history.isEmpty() && history.peek().getNodeIndex() == nodeIndex;
     }
 
-    /**
-     * Check if roll forward is possible.
-     */
+    /** Returns whether the player went back and hasn't continued on a new path since. */
     public boolean canRollforward() {
         return !future.isEmpty();
     }
 
-    /**
-     * Peek at the most recent rollback entry without removing it.
-     */
+    /** Returns the newest entry without removing it, or {@code null} if there is none. */
     public VnRollbackEntry peek() {
         return history.peek();
     }
 
-    /**
-     * Get the number of entries in the rollback history.
-     */
+    /** Returns the number of lines kept, including the current one. */
     public int size() {
         return history.size();
     }
 
-    /**
-     * Get the number of entries in the forward (redo) stack.
-     */
+    /** Returns how many steps the player can go forward. */
     public int futureSize() {
         return future.size();
     }
 
-    /**
-     * Clear all rollback history and forward stack.
-     */
+    /** Forgets all entries in both directions, for example after loading a save. */
     public void clear() {
         history.clear();
         future.clear();
     }
 
-    /**
-     * Clear only the forward stack.
-     */
+    /** Forgets the entries that the player could go forward to. */
     public void clearFuture() {
         future.clear();
     }
 
-    /**
-     * Get max entries limit.
-     */
+    /** Returns how many lines are kept at most, at least 1. */
     public int getMaxEntries() {
         return maxEntries;
     }

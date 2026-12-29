@@ -14,7 +14,15 @@ import java.util.Properties;
 import java.util.Set;
 
 /**
- * Loads reactive overlay screen definitions from project properties files.
+ * Loads the definitions of overlay screens from {@code .facet}, {@code .screen} and {@code .properties} files.
+ *
+ * <p>A screen is found by its id, first as {@code config/facets/id.facet}, then under {@code config/screens}
+ * and {@code screens}, and last without a folder. All formats use the same keys: those of the screen itself,
+ * {@code button.id.*} for its buttons and {@code node.id.*} for an interface tree. {@code buttons} and
+ * {@code nodes} list the ids in their order. Without such a list they are taken from the keys, and their order
+ * is then not defined.
+ *
+ * <p>Problems are reported as diagnostics and never thrown.
  */
 public final class VnReactiveScreenLoader {
   /**
@@ -29,6 +37,12 @@ public final class VnReactiveScreenLoader {
     }
   }
 
+  /**
+   * The contents of a definition file.
+   *
+   * @param path path it was read from, used in diagnostics
+   * @param properties its keys and values
+   */
   private record LoadedProperties(String path, Properties properties) {
   }
 
@@ -40,7 +54,13 @@ public final class VnReactiveScreenLoader {
     return load(new AssetCatalog(), id);
   }
 
-  /** Loads a screen from these assets. Errors are reported as diagnostics instead of being thrown. */
+  /**
+   * Loads a screen from these assets.
+   *
+   * @param id name of the screen; a blank one gives a diagnostic
+   * @return the screen, or {@code null} with it if there is no file for the id; a missing file adds no
+   *     diagnostic
+   */
   public static LoadResult load(AssetCatalog assets, String id) {
     List<String> diagnostics = new ArrayList<>();
     String screenId = TextValues.trimOr(id, null);
@@ -55,6 +75,13 @@ public final class VnReactiveScreenLoader {
     return new LoadResult(parse(screenId, loaded.properties(), diagnostics, loaded.path()), diagnostics);
   }
 
+  /**
+   * Converts the properties to a screen. Some keys have a second name, such as {@code body} for {@code text}. A
+   * screen that waits for a result is modal by default and isn't closed by advancing the story.
+   *
+   * @param fallbackId id for a file that doesn't contain one
+   * @param sourcePath path of the file, for diagnostics
+   */
   private static VnReactiveScreenSpec parse(String fallbackId, Properties p, List<String> diagnostics, String sourcePath) {
     String id = TextValues.trimOr(p.getProperty("id"), fallbackId);
     double x = parseDouble(p, "x", 0.18, diagnostics, sourcePath);
@@ -85,6 +112,11 @@ public final class VnReactiveScreenLoader {
     );
   }
 
+  /**
+   * Reads the interface tree. An unknown type adds a diagnostic and becomes text.
+   *
+   * @return the tree, or {@code null} if the file has no nodes
+   */
   private static VnFacetSpec parseFacet(Properties p, List<String> diagnostics, String sourcePath) {
     List<String> ids = parseCsv(p.getProperty("nodes"));
     if (ids.isEmpty()) {
@@ -119,6 +151,12 @@ public final class VnReactiveScreenLoader {
     return new VnFacetSpec(text(p, "root", "root"), nodes);
   }
 
+  /**
+   * Reads the buttons. Those without a position are placed in a centered row near the lower edge of the screen,
+   * each 0.18 to 0.28 wide depending on their number.
+   *
+   * @param screenId id of the screen that they belong to
+   */
   private static List<VnReactiveScreenSpec.Button> parseButtons(
       String screenId,
       Properties p,
@@ -157,6 +195,12 @@ public final class VnReactiveScreenLoader {
     return buttons;
   }
 
+  /**
+   * Reads the first file that exists. Each path is tried in the config, script and other assets. A file that
+   * can't be read adds a diagnostic, and the search goes on.
+   *
+   * @return the contents, or {@code null} if there is no usable file
+   */
   private static LoadedProperties loadFirstProperties(AssetCatalog assets, List<String> diagnostics, String... paths) {
     if (assets == null || paths == null) return null;
     for (String path : paths) {
@@ -177,6 +221,7 @@ public final class VnReactiveScreenLoader {
     return null;
   }
 
+  /** Returns the paths where a screen may be found, best one first. */
   private static String[] screenPaths(String id) {
     return new String[] {
         "config/facets/" + id + ".facet",
@@ -190,6 +235,7 @@ public final class VnReactiveScreenLoader {
     };
   }
 
+  /** Collects the ids from keys such as {@code button.start.label}. Their order isn't defined. */
   private static List<String> collectButtonIds(Properties p) {
     Set<String> ids = new LinkedHashSet<>();
     for (String key : p.stringPropertyNames()) {
@@ -202,6 +248,7 @@ public final class VnReactiveScreenLoader {
     return new ArrayList<>(ids);
   }
 
+  /** Splits a text at its commas. Blank parts are left out. */
   private static List<String> parseCsv(String raw) {
     if (raw == null || raw.isBlank()) return List.of();
     List<String> out = new ArrayList<>();
@@ -212,15 +259,18 @@ public final class VnReactiveScreenLoader {
     return out;
   }
 
+  /** Returns the trimmed value of a key, or the fallback if the key is missing. A blank value counts as set. */
   private static String text(Properties p, String key, String fallback) {
     String value = p.getProperty(key);
     return value == null ? fallback : value.trim();
   }
 
+  /** Returns the first text unless it is blank. */
   private static String first(String a, String b) {
     return a != null && !a.isBlank() ? a : b;
   }
 
+  /** Reads a number. A missing one gives the fallback, and one that can't be read a diagnostic as well. */
   private static double parseDouble(Properties p, String key, double fallback, List<String> diagnostics, String sourcePath) {
     String raw = p.getProperty(key);
     if (raw == null || raw.isBlank()) return fallback;
@@ -232,6 +282,7 @@ public final class VnReactiveScreenLoader {
     }
   }
 
+  /** Reads a number under its main key, or under the alias if the main key is missing. */
   private static double parseDoubleAlias(
       Properties p,
       String primary,
@@ -246,6 +297,11 @@ public final class VnReactiveScreenLoader {
     return parseDouble(p, alias, fallback, diagnostics, sourcePath);
   }
 
+  /**
+   * Reads a whole number. A missing one gives the fallback, and one that can't be read a diagnostic as well.
+   *
+   * @param key name of the setting, for the diagnostic
+   */
   private static long parseLong(String raw, long fallback, List<String> diagnostics, String sourcePath, String key) {
     if (raw == null || raw.isBlank()) return fallback;
     try {

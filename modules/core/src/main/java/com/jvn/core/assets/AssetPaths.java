@@ -68,12 +68,10 @@ public final class AssetPaths {
   }
 
   /**
-   * Build a full asset path by combining the type's directory with a
-   * relative asset name. Leading slashes on {@code name} are stripped.
+   * Puts the folder of an asset type in front of a name. One slash at the start of the name is removed.
    *
    * @param type the asset type
-   * @param name the relative asset name (e.g. "characters/hero.png")
-   * @return the fully-qualified asset path
+   * @param name path within the folder, such as {@code characters/hero.png}
    */
   public static String build(AssetType type, String name) {
     String dir = forType(type);
@@ -82,14 +80,11 @@ public final class AssetPaths {
   }
 
   /**
-   * Normalize an asset path for case-insensitive filesystem lookups.
+   * Returns a path in lower case, or unchanged, depending on how Java compares file names on this system. Where
+   * {@code a} and {@code A} are the same file name, as on Windows, the path stays unchanged; where they differ,
+   * as on Linux, it is put in lower case.
    *
-   * <p>On case-insensitive filesystems (macOS default, Windows), asset lookups
-   * should use lowercase paths to avoid case-mismatch issues. On case-sensitive
-   * filesystems (Linux), this is a no-op.</p>
-   *
-   * @param path the asset path to normalize
-   * @return the normalized path (lowercase on case-insensitive systems)
+   * @param path the path; may be {@code null}
    */
   public static String normalize(String path) {
     // On case-insensitive filesystems, use lowercase

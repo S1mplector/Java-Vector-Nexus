@@ -4,7 +4,9 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * Shared crash-report model written to {@code ~/.jvn/crashes/<timestamp>.json}.
+ * What is known about a crash of the editor or a game: the exception, the last log lines, and the state of the
+ * system and the story. This class only holds the data and turns it into JSON. The crash handlers of the editor
+ * and the runtime collect it and write the file.
  */
 public final class CrashReport {
 
@@ -19,6 +21,7 @@ public final class CrashReport {
   public final List<String> recentLogLines;
   public final String vnState;
 
+  /** Copies the values of a builder. */
   private CrashReport(Builder b) {
     this.timestamp = b.timestamp;
     this.jvmVersion = b.jvmVersion;
@@ -66,7 +69,11 @@ public final class CrashReport {
     public CrashReport build() { return new CrashReport(this); }
   }
 
-  /** Serialize to a minimal JSON string (no external deps). */
+  /**
+   * Returns the report as a JSON object. Texts that weren't set are written as {@code null}. Of the control
+   * characters, only line breaks and tabs are escaped, so other ones in a message or log line give JSON that
+   * strict parsers refuse.
+   */
   public String toJson() {
     StringBuilder sb = new StringBuilder("{\n");
     appendField(sb, "timestamp", timestamp);
@@ -90,10 +97,18 @@ public final class CrashReport {
     return sb.toString();
   }
 
+  /**
+   * Adds a line with a name and a text value, always followed by a comma. It therefore can't be used for the
+   * last field.
+   */
   private static void appendField(StringBuilder sb, String key, String value) {
     sb.append("  ").append(jsonString(key)).append(": ").append(jsonString(value)).append(",\n");
   }
 
+  /**
+   * Returns a text as a quoted JSON string, or {@code null} without quotes for {@code null}. Escapes quotes,
+   * backslashes, line breaks and tabs.
+   */
   private static String jsonString(String s) {
     if (s == null) return "null";
     return "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"")

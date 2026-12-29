@@ -6,8 +6,11 @@ import java.util.TreeMap;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Blur, brightness, color matrix, transform matrix and depth that timelines gave a whole character. Only values that
- * differ from the usual ones are kept. Instances don't change.
+ * What timelines did to the look of a whole character besides moving it: blur, brightness, color matrix,
+ * transform matrix and depth. {@link VnTimelinePose} holds it together with the movement.
+ *
+ * <p>Only values that differ from the usual ones are kept, so two objects are equal if the character looks the
+ * same. Instances don't change; {@link #with} returns new ones.
  */
 public final class VnTimelineEffects {
   /** No effects. */
@@ -21,6 +24,11 @@ public final class VnTimelineEffects {
   private final TreeMap<String, Double> values;
   private final Entity2D entity = new Entity2D();
 
+  /**
+   * Creates effects and puts them into the entity that renderers read.
+   *
+   * @param values changed values by property. The map is kept and must not change afterwards.
+   */
   private VnTimelineEffects(TreeMap<String, Double> values) {
     this.values = values;
     values.forEach((key, value) -> {
@@ -28,13 +36,22 @@ public final class VnTimelineEffects {
     });
   }
 
-  /** Returns whether a timeline property is one of these effects. The depth isn't such a property. */
+  /**
+   * Returns whether a timeline property is one of these effects, that is, a known property that starts with
+   * {@code effect.}, {@code matrix.} or {@code color.}. The depth isn't such a property.
+   */
   static boolean isEffect(String key) {
     return (key.startsWith("effect.") || key.startsWith("matrix.") || key.startsWith("color."))
         && Entity2D.getAnimatableProperty(key) != null;
   }
 
-  /** Returns these effects with some of them changed. Unknown keys and values that aren't finite are ignored. */
+  /**
+   * Returns these effects with some of them changed. A value that equals the usual one removes the effect.
+   * Unknown keys and values that aren't finite are ignored.
+   *
+   * @param changes new values by property, or by {@link #DEPTH}
+   * @return this object if nothing changes, and {@link #NONE} if no effect is left
+   */
   VnTimelineEffects with(Map<String, Double> changes) {
     TreeMap<String, Double> changed = new TreeMap<>(values);
     changes.forEach((name, value) -> {
@@ -57,7 +74,10 @@ public final class VnTimelineEffects {
     return values.isEmpty();
   }
 
-  /** Returns an entity with the blur, brightness and matrices, for reading only. */
+  /**
+   * Returns an entity that has the blur, brightness and matrices, for drawing code that works with entities. It
+   * is shared, so it must not be changed.
+   */
   public Entity2D entity() {
     return entity;
   }
@@ -74,7 +94,12 @@ public final class VnTimelineEffects {
     return text.toString();
   }
 
-  /** Reads {@link #toText()}. Damaged effects are left out. */
+  /**
+   * Reads {@link #toText()}. Parts that can't be read are left out, so that a damaged effect doesn't keep a
+   * save from loading.
+   *
+   * @param text the text; {@code null} or blank gives {@link #NONE}
+   */
   static VnTimelineEffects fromText(@Nullable String text) {
     if (text == null || text.isBlank()) return NONE;
     Map<String, Double> read = new TreeMap<>();

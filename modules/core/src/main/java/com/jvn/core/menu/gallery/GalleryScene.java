@@ -9,10 +9,11 @@ import com.jvn.core.scene.Scene;
 import com.jvn.core.vn.VnPersistentStore;
 
 /**
- * Runtime scene for browsing unlocked CG/gallery images.
+ * The screen with the images that a player has unlocked. It shows the images of one category at a time in
+ * pages, and a selected image in full.
  *
- * <p>The scene presents a thumbnail grid grouped by category.
- * Selecting a thumbnail opens fullscreen CG viewing mode.</p>
+ * <p>The scene holds the selection, and the platform's renderer draws it and passes on the input. Locked images
+ * are part of the pages, so that the player sees that there are more.
  */
 public class GalleryScene implements Scene {
   private final Engine engine;
@@ -35,7 +36,7 @@ public class GalleryScene implements Scene {
    * Creates the gallery with the images from the default file.
    *
    * @param engine used to leave the screen; may be {@code null}
-   * @param persistentStore what the player has unlocked; {@code null} means nothing
+   * @param persistentStore what the player has unlocked; {@code null} reads it from the game's usual file
    */
   public GalleryScene(Engine engine, VnPersistentStore persistentStore) {
     this(engine, persistentStore, GalleryRegistry.load());
@@ -45,7 +46,7 @@ public class GalleryScene implements Scene {
    * Creates the gallery screen.
    *
    * @param engine used to leave the screen; may be {@code null}
-   * @param persistentStore what the player has unlocked; {@code null} means nothing
+   * @param persistentStore what the player has unlocked; {@code null} reads it from the game's usual file
    * @param registry the images; {@code null} loads the default file
    */
   public GalleryScene(Engine engine, VnPersistentStore persistentStore, GalleryRegistry registry) {
@@ -59,7 +60,7 @@ public class GalleryScene implements Scene {
 
   /** Returns all images of the gallery. */
   public GalleryRegistry getRegistry() { return registry; }
-  /** Returns what the player has unlocked, or {@code null} if that isn't known. */
+  /** Returns what the player has unlocked, never {@code null}. */
   public VnPersistentStore getPersistentStore() { return persistentStore; }
   /** Returns the names of the categories. */
   public List<String> getCategories() { return categories; }
@@ -69,7 +70,7 @@ public class GalleryScene implements Scene {
   public String getCurrentCategory() { return categories.isEmpty() ? "" : categories.get(categoryIndex); }
   /** Returns the entries of the current category on all pages, locked ones included. */
   public List<GalleryEntry> getCurrentEntries() { return currentEntries; }
-  /** Returns the index of the selected entry. */
+  /** Returns the index of the selected entry on the current page. */
   public int getSelectedIndex() { return selectedIndex; }
   /** Returns the number of images in a row. */
   public int getColumns() { return columns; }
@@ -190,6 +191,7 @@ public class GalleryScene implements Scene {
     // No animation needed for now
   }
 
+  /** Goes back to the first page of the current category. */
   @Override
   public void onEnter() {
     rebuildCategories();
@@ -197,6 +199,10 @@ public class GalleryScene implements Scene {
 
   // --- Internal ---
 
+  /**
+   * Reads the categories from the registry and shows the first page of the current one. Its index is reduced if
+   * there are fewer categories now.
+   */
   private void rebuildCategories() {
     Map<String, List<GalleryEntry>> cats = registry.byCategory();
     categories = new ArrayList<>(cats.keySet());
@@ -210,6 +216,7 @@ public class GalleryScene implements Scene {
     selectedIndex = 0;
   }
 
+  /** Shows the first page of the category that was chosen. */
   private void onCategoryChanged() {
     Map<String, List<GalleryEntry>> cats = registry.byCategory();
     currentEntries = new ArrayList<>(cats.getOrDefault(categories.get(categoryIndex), List.of()));

@@ -10,12 +10,24 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Overlay screen that re-evaluates text and button state from {@link VnState}.
+ * An open screen whose texts, buttons and conditions follow the story's variables.
+ *
+ * <p>The getters evaluate the definition again on each call, so a renderer always shows the current values.
+ * Position, size, timer and kind are fixed when the screen is opened. Texts are translated first, and then
+ * variables in them are replaced. A condition that can't be evaluated counts as met.
  */
 public final class VnReactiveOverlayScreenSpec extends VnOverlayScreenSpec {
   private final VnReactiveScreenSpec definition;
   private final VnState state;
 
+  /**
+   * Opens a screen.
+   *
+   * @param definition the screen as loaded; {@code null} gives an empty screen
+   * @param state the story whose variables are used; {@code null} for none
+   * @param callScreenOverride whether the story waits for the result even if the definition doesn't say so; the
+   *     screen is then modal and advancing doesn't close it
+   */
   public VnReactiveOverlayScreenSpec(VnReactiveScreenSpec definition, VnState state, boolean callScreenOverride) {
     super(
         definition == null ? "screen" : definition.id(),
@@ -39,10 +51,12 @@ public final class VnReactiveOverlayScreenSpec extends VnOverlayScreenSpec {
     this.state = state;
   }
 
+  /** Returns the screen as loaded, or {@code null} if it was opened without one. */
   public VnReactiveScreenSpec getDefinition() {
     return definition;
   }
 
+  /** Returns the interface tree. It is empty for a screen without one, never {@code null}. */
   public VnFacetSpec getFacet() {
     return definition == null ? new VnFacetSpec("root", List.of()) : definition.facet();
   }
@@ -73,16 +87,22 @@ public final class VnReactiveOverlayScreenSpec extends VnOverlayScreenSpec {
     return definition == null || evalBool(definition.visibleIf(), true);
   }
 
+  /** Returns the title, translated and with current values. */
   @Override
   public String getTitle() {
     return resolveText(definition == null ? "" : definition.title());
   }
 
+  /** Returns the text, translated and with current values. */
   @Override
   public String getText() {
     return resolveText(definition == null ? "" : definition.text());
   }
 
+  /**
+   * Returns the buttons whose conditions are met now, with current texts. Empty while the screen itself is
+   * hidden. A button is disabled if the definition says so or its own condition isn't met.
+   */
   @Override
   public List<VnOverlayButtonSpec> getButtons() {
     if (definition == null || definition.buttons().isEmpty() || !isVisibleNow()) return List.of();
@@ -107,6 +127,7 @@ public final class VnReactiveOverlayScreenSpec extends VnOverlayScreenSpec {
     return List.copyOf(out);
   }
 
+  /** Translates a text and replaces its variables. {@code null} gives an empty text. */
   private String resolveText(String raw) {
     if (raw == null) return "";
     String translated = Localization.translateText(raw);
@@ -114,6 +135,10 @@ public final class VnReactiveOverlayScreenSpec extends VnOverlayScreenSpec {
     return VnVariableInterpolator.interpolate(translated, variables);
   }
 
+  /**
+   * Evaluates a condition with the story's variables. Returns the fallback if it is blank or can't be
+   * evaluated.
+   */
   private boolean evalBool(String expression, boolean fallback) {
     if (expression == null || expression.isBlank()) return fallback;
     try {

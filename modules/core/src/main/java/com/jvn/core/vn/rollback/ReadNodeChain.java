@@ -10,11 +10,13 @@ import java.util.Set;
  * each remember what had been read by sharing one chain instead of copying the whole set.</p>
  */
 public final class ReadNodeChain {
+    /** The chain without any nodes. It ends every other chain and must be compared with {@code ==}. */
     public static final ReadNodeChain EMPTY = new ReadNodeChain(null, null);
 
     private final ReadNodeChain older;
     private final Integer nodeIndex;
 
+    /** Creates a link. Only {@link #EMPTY} has no older link and no node. */
     private ReadNodeChain(ReadNodeChain older, Integer nodeIndex) {
         this.older = older;
         this.nodeIndex = nodeIndex;

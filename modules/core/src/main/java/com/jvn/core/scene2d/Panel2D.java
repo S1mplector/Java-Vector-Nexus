@@ -1,16 +1,9 @@
 package com.jvn.core.scene2d;
 
 /**
- * A rectangular panel entity with configurable fill, stroke, and optional
- * {@link NinePatch} rendering.
- *
- * <p>{@code Panel2D} is used for UI backgrounds, dialogue boxes, health bars,
- * and any rectangular visual element. When a {@link NinePatch} is assigned, it
- * is drawn instead of the flat fill/stroke, allowing the panel to scale
- * gracefully with bordered artwork.</p>
- *
- * @see NinePatch
- * @see Entity2D
+ * A filled rectangle with an optional outline, or a {@link NinePatch} in its place. It suits backgrounds of
+ * controls, dialogue boxes and bars. Its position is the top left corner, and the origin of the entity isn't
+ * used.
  */
 public class Panel2D extends Entity2D {
 
@@ -125,8 +118,11 @@ public class Panel2D extends Entity2D {
   // ──────────────────────────────────────────────────────────────────────────
 
   /**
-   * Draw the panel. If a {@link NinePatch} is set, it is used; otherwise a
-   * filled rectangle is drawn with an optional stroked border.
+   * Draws the image with fixed borders if there is one. Otherwise it draws the filled rectangle and, if its
+   * width is above 0, the outline.
+   *
+   * <p>The alpha of a color is applied twice, once as the opacity and once as part of the color, so that an
+   * alpha of 0.5 looks like 0.25.
    */
   @Override
   public void render(Blitter2D b) {

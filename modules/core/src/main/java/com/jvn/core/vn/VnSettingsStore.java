@@ -9,23 +9,33 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.jvn.core.io.PropertiesFiles;
 
-/** Loads and saves the player's settings as a properties file. */
+/**
+ * Loads and saves a player's {@link VnSettings} as a properties file. A problem with one value doesn't affect
+ * the others, and a problem with the file never keeps the game from starting.
+ */
 public class VnSettingsStore {
   private static final Logger log = LoggerFactory.getLogger(VnSettingsStore.class);
   private final Path settingsPath;
 
+  /** Creates a store for the settings file of the current game. */
   public VnSettingsStore() {
     this(VnStoragePaths.settings().toString());
   }
 
-  /** Uses a settings file, which doesn't have to exist yet. */
+  /**
+   * Creates a store for a settings file, which doesn't have to exist yet.
+   *
+   * @param path path of the file
+   */
   public VnSettingsStore(String path) {
     this.settingsPath = Paths.get(path);
   }
 
   /**
-   * Loads the settings. Values that are missing or can't be read keep their defaults. Never returns {@code
-   * null} or throws.
+   * Loads the settings. Values that are missing or can't be read keep their defaults, and values out of range
+   * are limited. If the file can't be read at all, a copy of it is kept, because the next save replaces it.
+   *
+   * @return the settings, never {@code null}
    */
   public VnSettings load() {
     VnSettings s = new VnSettings();
@@ -61,7 +71,7 @@ public class VnSettingsStore {
     return s;
   }
 
-  /** Saves the settings. A failure is only logged. {@code null} is ignored. */
+  /** Saves all settings, creating the folder if necessary. A failure is only logged. {@code null} is ignored. */
   public void save(VnSettings s) {
     if (s == null) return;
     try {
@@ -103,6 +113,7 @@ public class VnSettingsStore {
     }
   }
 
+  /** Creates the folder of the settings file if it is missing. */
   private void ensureDir() throws Exception {
     Path dir = settingsPath.getParent();
     if (dir != null) Files.createDirectories(dir);

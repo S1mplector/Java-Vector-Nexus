@@ -96,18 +96,13 @@ public class SceneManager {
   }
 
   /**
-   * Replace the current top scene with a new one.
+   * Replaces the top scene with another one. The old scene gets {@link Scene#onExit()} and the new one
+   * {@link Scene#onEnter()}. The scene below them gets no calls, unlike with {@link #pop()} followed by
+   * {@link #push(Scene)}.
    *
-   * <p>Equivalent to a {@link #pop()} followed by a {@link #push(Scene)},
-   * but the scene <em>below</em> the old top does <b>not</b> receive
-   * {@code onResume}/{@code onPause} calls — only the replaced scene gets
-   * {@code onExit} and the new scene gets {@code onEnter}.</p>
+   * <p>On an empty stack, the new scene is just added.
    *
-   * <p>{@code null} replacements are treated as a plain {@link #pop()} so
-   * callers that compute the replacement lazily don't accidentally empty
-   * the stack by forgetting a null-check.</p>
-   *
-   * @param scene the replacement scene; {@code null} falls through to pop
+   * @param scene the new scene; {@code null} only removes the top scene, like {@link #pop()}
    */
   public void replace(Scene scene) {
     if (scene == null) {
@@ -144,8 +139,10 @@ public class SceneManager {
     }
   }
 
+  /** One of the methods of {@link Scene} that tell it about a change of its state. */
   @FunctionalInterface
   private interface SceneLifecycleCall {
+    /** Calls the method on a scene. */
     void apply(Scene scene);
   }
 

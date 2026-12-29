@@ -3,7 +3,10 @@ package com.jvn.core.scene2d;
 import java.util.Arrays;
 import java.util.Objects;
 
-/** A positioned, consistently styled run within a laid-out line. */
+/**
+ * A piece of a line in one style, with its position and the places where a caret can stand. It belongs to a
+ * {@link TextLayoutLine} and can't be changed.
+ */
 public final class TextLayoutRun {
   private final String text;
   private final TextStyle2D style;
@@ -11,9 +14,16 @@ public final class TextLayoutRun {
   private final int endIndex;
   private final double x;
   private final double width;
+  /** Indexes in the whole text where a caret can stand, in ascending order. The first is the start of the run. */
   private final int[] caretIndices;
+  /** Distance of each caret place from the start of the run. */
   private final double[] caretOffsets;
 
+  /**
+   * Creates a run and copies both arrays, which must be equally long.
+   *
+   * @param x where the run starts in the layout
+   */
   TextLayoutRun(
       String text,
       TextStyle2D style,
@@ -51,6 +61,10 @@ public final class TextLayoutRun {
   /** Returns a copy of the distances from the start of the run to each of {@link #caretIndices()}. */
   public double[] caretOffsets() { return caretOffsets.clone(); }
 
+  /**
+   * Returns the horizontal position in the layout of the caret before a character. An index inside a combined
+   * character gives the start of it, and one outside the run gives its nearer edge.
+   */
   double caretX(int index) {
     int pos = Arrays.binarySearch(caretIndices, index);
     if (pos >= 0) return x + caretOffsets[pos];
@@ -60,6 +74,11 @@ public final class TextLayoutRun {
     return x + caretOffsets[insertion - 1];
   }
 
+  /**
+   * Returns the index of the caret place nearest to a point.
+   *
+   * @param localX distance from the start of the run
+   */
   int hitTest(double localX) {
     if (localX <= 0.0) return caretIndices[0];
     for (int i = 1; i < caretOffsets.length; i++) {

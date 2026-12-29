@@ -3,28 +3,16 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * A frame-based sprite animation entity backed by a {@link SpriteSheet}.
+ * An entity that plays consecutive tiles of a {@link SpriteSheet} as an animation. All frames take equally
+ * long.
  *
- * <p>{@code SpriteAnimation2D} plays a contiguous range of frames from a sprite
- * sheet at a fixed frame duration, supporting loop, one-shot, and
- * ping-pong (forward-then-backward) playback modes.</p>
+ * <p>It repeats by default, stops at its last frame with {@code setLoop(false)}, or runs back and forth with
+ * {@code setPingPong(true)}. {@link #onFrame} runs code at a certain frame, for example to play a sound.
  *
- * <h2>Frame Events</h2>
- * <p>Callbacks can be registered for specific frames via {@link #onFrame(int, Runnable)}.
- * These fire exactly once each time the animation reaches that frame — useful for
- * syncing sound effects, particle bursts, or gameplay triggers to animation timing.</p>
+ * <p>With more than two frames, going back and forth goes on forever, even if the animation isn't meant to
+ * loop. The position of the entity is the top left corner, and its origin isn't used.
  *
- * <h2>Playback Modes</h2>
- * <ul>
- *   <li><b>Loop</b> (default) — wraps from last frame back to first frame.</li>
- *   <li><b>One-shot</b> ({@code setLoop(false)}) — stops on the last frame and sets
- *       {@code playing = false}.</li>
- *   <li><b>Ping-pong</b> ({@code setPingPong(true)}) — reverses direction at the
- *       ends of the frame range, creating a back-and-forth oscillation.</li>
- * </ul>
- *
- * @see SpriteSheet
- * @see Sprite2D
+ * @see CharacterEntity2D
  */
 public class SpriteAnimation2D extends Entity2D {
 
@@ -112,10 +100,12 @@ public class SpriteAnimation2D extends Entity2D {
   public void setPingPong(boolean pingPong) { this.pingPong = pingPong; }
 
   /**
-   * Register a callback to fire when the animation reaches a specific frame.
+   * Sets what runs when the animation arrives at a frame. It replaces an earlier callback for that frame. It
+   * isn't called for the frame that the animation starts with, but it is called again for the last frame when
+   * an animation that doesn't loop stops there.
    *
-   * @param localFrameIndex 0-based frame index within this animation clip
-   * @param cb              the callback to invoke; must not be {@code null}
+   * @param localFrameIndex frame, counted from 0 within this animation; others are ignored
+   * @param cb the callback; {@code null} is ignored
    */
   public void onFrame(int localFrameIndex, Runnable cb) { if (localFrameIndex >= 0 && localFrameIndex < frameCount && cb != null) frameEvents.put(localFrameIndex, cb); }
 
@@ -127,8 +117,8 @@ public class SpriteAnimation2D extends Entity2D {
   // ──────────────────────────────────────────────────────────────────────────
 
   /**
-   * Advance the animation clock and step through frames as needed.
-   * Frame events are fired synchronously when their frame is reached.
+   * Moves on by as many frames as the time allows and runs the callbacks of those it passes. Does nothing while
+   * paused.
    */
   @Override
   public void update(long deltaMs) {
@@ -150,8 +140,8 @@ public class SpriteAnimation2D extends Entity2D {
   }
 
   /**
-   * Step to the next frame, handling loop / one-shot / ping-pong logic.
-   * Fires registered frame-event callbacks when a frame is reached.
+   * Goes to the next frame, or decides at the end whether to repeat, turn around or stop, and then runs the
+   * callback of the new frame.
    */
   private void advanceFrame() {
     if (!pingPong) {

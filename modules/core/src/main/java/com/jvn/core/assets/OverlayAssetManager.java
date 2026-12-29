@@ -9,25 +9,15 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Composite {@link AssetManager} that chains a <em>primary</em> manager
- * with a <em>fallback</em>, creating a layered asset resolution strategy.
- *
- * <p>For every operation the primary manager is consulted first. If the
- * asset is not found there, the fallback is tried. This pattern is useful
- * for overlaying a project's filesystem assets on top of the classpath
- * defaults:</p>
+ * Combines two asset managers. Each lookup asks the first one and then, if it doesn't have the file, the
+ * second. This puts the files of a project in front of those that come with the engine:
  * <pre>{@code
  * AssetManager overlay = new OverlayAssetManager(
- *     new FilesystemAssetManager(projectRoot),   // user assets first
- *     new ClasspathAssetManager()                // embedded defaults
- * );
+ * new FilesystemAssetManager(projectRoot),
+ * new ClasspathAssetManager());
  * }</pre>
  *
- * <p>Either delegate may be {@code null}; {@code null} delegates are
- * silently skipped.</p>
- *
- * @see ClasspathAssetManager
- * @see FilesystemAssetManager
+ * <p>Either manager may be {@code null}. To combine more than two, nest them.
  */
 public class OverlayAssetManager implements AssetManager {
 
@@ -68,6 +58,7 @@ public class OverlayAssetManager implements AssetManager {
     throw new IOException("Asset not found: " + name);
   }
 
+  /** Lists a folder from both managers, without repeating names. Those of the first one come first. */
   @Override
   public List<String> list(String directory) {
     Set<String> names = new LinkedHashSet<>();

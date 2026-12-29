@@ -7,7 +7,8 @@ import com.jvn.core.diagnostics.runtime_logs.warnings.warning_strategies.Warning
 import java.util.List;
 
 /**
- * Manager of the warning logging process
+ * Creates warnings and passes them on. A caller sets a factory, which creates the warning, and a strategy,
+ * which decides what happens with it, and then triggers it. All warnings are also remembered.
  */
 public interface WarningFacade {
 

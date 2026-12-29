@@ -33,11 +33,13 @@ import com.jvn.core.vn.VnPersistentStore;
  * </pre>
  */
 public final class GalleryRegistry {
+  /** Path of the file in the game's folder or on the class path. */
   private static final String DEFAULT_FILE = "config/gallery/gallery.properties";
 
   private final List<GalleryEntry> entries;
   private final Map<String, List<GalleryEntry>> byCategory;
 
+  /** Groups the entries by category. The categories have the order in which they first appear. */
   private GalleryRegistry(List<GalleryEntry> entries) {
     this.entries = Collections.unmodifiableList(new ArrayList<>(entries));
     Map<String, List<GalleryEntry>> map = new LinkedHashMap<>();
@@ -49,7 +51,7 @@ public final class GalleryRegistry {
 
   /** Returns all entries. */
   public List<GalleryEntry> entries() { return entries; }
-  /** Returns the entries by category. */
+  /** Returns the entries by category, in the order in which the categories first appear. */
   public Map<String, List<GalleryEntry>> byCategory() { return byCategory; }
   /** Returns whether there are no entries. */
   public boolean isEmpty() { return entries.isEmpty(); }
@@ -75,7 +77,7 @@ public final class GalleryRegistry {
     return count;
   }
 
-  /** Find a gallery entry whose image path matches a given background asset path. */
+  /** Returns the entry that uses an image, or {@code null}. Backslashes count as slashes, but case matters. */
   public GalleryEntry findByImagePath(String imagePath) {
     if (imagePath == null || imagePath.isBlank()) return null;
     String normalized = imagePath.trim().replace('\\', '/');

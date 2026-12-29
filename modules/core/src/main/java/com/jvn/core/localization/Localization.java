@@ -15,24 +15,20 @@ import java.util.Map;
 import java.util.Properties;
 
 /**
- * Global string-table localization backed by {@code .properties} files.
+ * Translates the texts of a game into the language of the player. The translations come from a
+ * {@code .properties} file for each language; {@link #init} loads one, and it applies to the whole program.
  *
- * <p>Strings are loaded from the classpath under
- * {@code config/locales/<locale>.properties} or
- * {@code game/strings/<locale>.properties}. If the requested locale file is
- * missing, the loader falls back to {@code en.properties}.</p>
+ * <p>Texts are looked up in two ways: by a key that the author chose, written {@code i18n:key} in game files,
+ * or by a key made from the original text (see {@link #sourceKey}), which needs no changes to the game files.
  *
- * <h2>Usage</h2>
- * <pre>{@code
- * Localization.init("ja", getClass().getClassLoader());
- * String label = Localization.t("menu.start"); // returns localised value or key
- * }</pre>
+ * <p>English is used only if there is no file for the language. A text that is missing in an existing file
+ * isn't looked up in the English one.
  *
- * @see LocalizedScriptLoader
+ * @see TranslationExtractor
  */
 public final class Localization {
 
-  /** Preferred classpath/project directories for string tables. */
+  /** Folders that are searched for the files, best one first. */
   private static final String[] BASES = new String[] {
       "config/locales/",
       "game/strings/",
@@ -42,10 +38,12 @@ public final class Localization {
   /** Currently loaded string properties. */
   private static Properties props = new Properties();
 
-  /** Active locale code (e.g. "en", "ja"). */
+  /** The requested language, even if its file wasn't found. */
   private static String currentLocale = "en";
 
+  /** Number of keys kept in {@link #SOURCE_KEYS}. */
   private static final int MAX_CACHED_KEYS = 512;
+  /** Texts longer than this many characters aren't kept in {@link #SOURCE_KEYS}. */
   private static final int MAX_CACHED_KEY_LENGTH = 4096;
 
   /** Keys of recently used source texts. Synchronize on the map to use it. */
@@ -60,18 +58,14 @@ public final class Localization {
   private Localization() {}
 
   /**
-   * Load the string table for the given locale with fallback to English.
+   * Loads the translations of a language and replaces the previous ones.
    *
-   * <p>Resolution order:</p>
-   * <ol>
-   *   <li>{@code config/locales/<locale>.properties}</li>
-   *   <li>{@code game/strings/<locale>.properties}</li>
-   *   <li>{@code strings/<locale>.properties}</li>
-   *   <li>the same directories for {@code en.properties}</li>
-   * </ol>
+   * <p>The folders {@code config/locales/}, {@code game/strings/} and {@code strings/} are searched for
+   * {@code <locale>.properties} and then for {@code en.properties}. The first file that can be read is used.
+   * Without any, texts stay as they are.
    *
-   * @param locale the target locale code (defaults to "en" if blank)
-   * @param loader the classloader used to find the properties resource
+   * @param locale language code; blank means {@code en}
+   * @param loader used for files that the default {@link AssetCatalog} doesn't have; may be {@code null}
    */
   public static void init(String locale, ClassLoader loader) {
     if (locale == null || locale.isBlank()) locale = "en";
@@ -90,14 +84,13 @@ public final class Localization {
     }
   }
 
-  /** @return the currently active locale code */
+  /** Returns the requested language code, even if there was no file for it. */
   public static String locale() { return currentLocale; }
 
   /**
-   * Translate a key to its localised string value.
+   * Returns the translation for a key.
    *
-   * @param key the string-table key
-   * @return the localised value, or the key itself if no mapping exists
+   * @return the text, the key itself if there is none, or an empty text for {@code null}
    */
   public static String t(String key) {
     if (key == null) return "";
@@ -105,14 +98,12 @@ public final class Localization {
   }
 
   /**
-   * Translate literal source text by its generated source-text key.
+   * Translates a text of the game itself, such as a line of dialogue. The game files don't have to mark it in
+   * any way.
    *
-   * <p>This supports Ren'Py-style catalog updates for existing VNS dialogue,
-   * choices, and literal menu labels without requiring authors to rewrite every
-   * line as an explicit {@code i18n:...} lookup.</p>
-   *
-   * @param sourceText literal source text from a script or UI file
-   * @return translated text, or {@code sourceText} when the catalog has no entry
+   * @param sourceText the text as it is in the game files
+   * @return the translation, the same text if there is none, or an empty text for {@code null}. An entry that
+   *     was left empty in the file gives an empty text.
    */
   public static String tSource(String sourceText) {
     if (sourceText == null) return "";
@@ -121,11 +112,10 @@ public final class Localization {
   }
 
   /**
-   * Resolve either an explicit {@code i18n:key} reference or a literal string.
+   * Translates a text from a game file, which is either {@code i18n:} followed by a key or the original text.
    *
-   * @param raw configured text value
-   * @return translated text, or the original literal when no source catalog
-   *         entry exists
+   * @return the translation, or an empty text for {@code null}. Without one, it is the key or the original
+   *     text.
    */
   public static String translateText(String raw) {
     if (raw == null) return "";
@@ -138,8 +128,9 @@ public final class Localization {
   }
 
   /**
-   * Stable generated key for literal source text. It depends on nothing but the text, so the keys of recent texts
-   * are kept: renderers look up the visible texts on every frame. Safe to call from any thread.
+   * Returns the key under which the translation of a text is stored. It depends only on the text, without
+   * spaces around it and with uniform line ends. The keys of recent texts are kept, because renderers look up
+   * the visible texts on every frame. Safe to call from any thread.
    */
   public static String sourceKey(String sourceText) {
     if (sourceText == null || sourceText.length() > MAX_CACHED_KEY_LENGTH) return createSourceKey(sourceText);
@@ -148,10 +139,17 @@ public final class Localization {
     }
   }
 
+  /** Calculates the key of a text: {@code source.} followed by 12 hexadecimal digits. */
   private static String createSourceKey(String sourceText) {
     return "source." + shortSha1(normalizeSourceText(sourceText));
   }
 
+  /**
+   * Opens a file through the asset catalog, as a script, config file or other file, or else from the class
+   * path.
+   *
+   * @return the open file, or {@code null} if it isn't found
+   */
   private static InputStream open(ClassLoader loader, AssetCatalog assets, String path) throws IOException {
     if (path == null || path.isBlank()) return null;
     if (assets != null) {
@@ -168,6 +166,7 @@ public final class Localization {
     return loader == null ? null : loader.getResourceAsStream(path);
   }
 
+  /** Returns the paths to try for a language, followed by those for English. */
   private static String[] candidateLocalePaths(String locale) {
     String resolved = (locale == null || locale.isBlank()) ? "en" : locale.trim();
     java.util.LinkedHashSet<String> paths = new java.util.LinkedHashSet<>();
@@ -182,11 +181,13 @@ public final class Localization {
     return paths.toArray(String[]::new);
   }
 
+  /** Makes texts equal that differ only in their line ends or the spaces around them. */
   private static String normalizeSourceText(String sourceText) {
     if (sourceText == null) return "";
     return sourceText.replace("\r\n", "\n").replace('\r', '\n').trim();
   }
 
+  /** Returns the first 6 bytes of the SHA-1 hash as hexadecimal digits. */
   private static String shortSha1(String value) {
     try {
       MessageDigest digest = MessageDigest.getInstance("SHA-1");

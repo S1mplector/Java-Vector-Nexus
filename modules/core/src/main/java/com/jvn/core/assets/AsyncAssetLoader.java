@@ -14,10 +14,11 @@ import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Async I/O helpers for loading asset bytes and text off the calling thread.
+ * Reads files in the background with threads that all of the program shares. The threads are named
+ * {@code jvn-asset-io-}, have a slightly lower priority and don't keep the program running.
  *
- * <p>All futures execute on a dedicated {@code jvn-asset-io-*} thread pool.
- * Call {@link #shutdown()} during application teardown to release threads.</p>
+ * <p>When the program ends, it waits up to 5 seconds for running tasks. The system property
+ * {@code jvn.assetIoThreads} sets the number of threads.
  */
 public final class AsyncAssetLoader {
 
@@ -30,6 +31,13 @@ public final class AsyncAssetLoader {
   private static final ExecutorService EXECUTOR =
       Executors.newFixedThreadPool(THREAD_COUNT, namedThreadFactory("jvn-asset-io"));
 
+  /**
+   * Decides how many threads to use.
+   *
+   * @param availableProcessors number of processors
+   * @param configuredValue number chosen by the user; may be {@code null}
+   * @return the configured number, at most 16, or else twice the number of processors within 4 through 16
+   */
   static int resolveThreadCount(int availableProcessors, String configuredValue) {
     int configured = parsePositiveInt(configuredValue);
     if (configured > 0) {
@@ -39,6 +47,7 @@ public final class AsyncAssetLoader {
     return Math.max(4, Math.min(16, processors * 2));
   }
 
+  /** Reads a positive number. Returns -1 for a missing or unusable one and logs a warning if it isn't a number. */
   private static int parsePositiveInt(String value) {
     if (value == null || value.isBlank()) return -1;
     try {
@@ -50,6 +59,7 @@ public final class AsyncAssetLoader {
     }
   }
 
+  /** Makes numbered background threads with a slightly lower priority. */
   private static ThreadFactory namedThreadFactory(String prefix) {
     AtomicInteger counter = new AtomicInteger(0);
     return r -> {
@@ -107,13 +117,14 @@ public final class AsyncAssetLoader {
     return loadBytes(url).thenApply(bytes -> new String(bytes, charset));
   }
 
-  /** Returns the shared executor for submitting off-thread work. */
+  /** Returns the shared threads, for other work that shouldn't block the caller. Don't shut them down. */
   public static ExecutorService getExecutor() {
     return EXECUTOR;
   }
 
   /**
-   * Shut down the shared I/O executor. Idempotent; safe to call multiple times.
+   * Lets running tasks finish and refuses new ones for the rest of the program's life. Calling it again does
+   * nothing.
    */
   public static void shutdown() {
     EXECUTOR.shutdown();

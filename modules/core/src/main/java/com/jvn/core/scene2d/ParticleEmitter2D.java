@@ -6,41 +6,31 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * A CPU-driven 2D particle emitter that spawns, simulates, and renders
- * lightweight particles with configurable physics, colour, and lifetime.
+ * Creates, moves and draws many small particles, for effects such as sparks, snow or falling leaves.
  *
- * <p>{@code ParticleEmitter2D} supports:</p>
- * <ul>
- *   <li><b>Continuous emission</b> at a configurable rate (particles/sec).</li>
- *   <li><b>Burst emission</b> via {@link #burst(int)} for one-shot effects.</li>
- *   <li><b>Randomised spawn</b> — each particle gets a random speed, angle,
- *       lifetime, size, and rotation from configurable min/max ranges.</li>
- *   <li><b>Per-particle interpolation</b> — size and colour lerp from start
- *       to end values over each particle's lifetime.</li>
- *   <li><b>Gravity</b> — a constant downward (positive Y) acceleration.</li>
- *   <li><b>Additive blending</b> (default) for glowing fire/spark effects.</li>
- *   <li><b>Optional texture</b> — particles can be drawn as filled circles
- *       or as textured quads.</li>
- * </ul>
+ * <p>While it is emitting, new particles appear at a steady rate; {@link #burst} adds some at once. Each gets a
+ * random speed, direction, lifetime and size from the ranges set here, then moves under gravity and wind, and
+ * changes its size and color evenly from start to end values. A particle is drawn as an image, a circle or a
+ * streak.
  *
- * @see Entity2D
- * @see Blitter2D#setBlendMode(String)
+ * <p>Positions of particles are relative to the entity, so existing ones move along with it. Colors are shared:
+ * changing them also affects particles that exist already.
  */
 public class ParticleEmitter2D extends Entity2D {
   /** Bound direct emitter updates even when it is driven outside Engine's clamped loop. */
   private static final double MAX_UPDATE_SECONDS = 0.25;
+  /** Shortest lifetime, which keeps the age of a particle from being divided by 0. */
   private static final double MIN_LIFE_SECONDS = 0.001;
   /** The shape of particles without a texture: a circle, or a streak along the direction of movement. */
   public enum RenderMode {
+    /** A filled circle. */
     CIRCLE,
+    /** A line along the direction of movement, such as rain. */
     STREAK
   }
 
 
-  /**
-   * Mutable state for a single active particle.
-   * Fields are updated in-place each frame for cache-friendly iteration.
-   */
+  /** One particle. The emitter reuses these objects after a particle has disappeared. */
   public static class Particle {
     /** Position relative to the emitter's entity position. */
     double x, y;
@@ -196,7 +186,10 @@ public class ParticleEmitter2D extends Entity2D {
   /** @return {@code true} when continuous emission is active */
   public boolean isEmitting() { return emitting; }
 
-  /** Set the min/max particle lifetime range (seconds). */
+  /**
+   * Sets how long particles live, in seconds. Reversed limits are swapped, and values that aren't positive
+   * become a very short time or the other limit.
+   */
   public void setLifeRange(double min, double max) {
     min = positiveFinite(min, MIN_LIFE_SECONDS);
     max = positiveFinite(max, min);
@@ -208,7 +201,14 @@ public class ParticleEmitter2D extends Entity2D {
   /** @return maximum lifetime (seconds) */
   public double getMaxLife() { return maxLife; }
 
-  /** Set the min/max initial size and the end-of-life size scale factor. */
+  /**
+   * Sets the size of new particles and how it changes. Reversed limits are swapped, and negative values become
+   * 0.
+   *
+   * @param min smallest diameter in pixels
+   * @param max largest diameter in pixels
+   * @param endScale factor for the size at the end of the lifetime
+   */
   public void setSizeRange(double min, double max, double endScale) { 
     min = nonNegativeFinite(min, 0.0);
     max = nonNegativeFinite(max, min);
@@ -223,7 +223,10 @@ public class ParticleEmitter2D extends Entity2D {
   /** @return end-of-life size as fraction of start size */
   public double getEndSizeScale() { return endSizeScale; }
 
-  /** Set the min/max initial speed range (world units/sec). */
+  /**
+   * Sets the speed of new particles in pixels per second. Reversed limits are swapped, and a negative speed
+   * moves against the direction.
+   */
   public void setSpeedRange(double min, double max) {
     min = finiteOrZero(min);
     max = finiteOrZero(max);
@@ -235,7 +238,10 @@ public class ParticleEmitter2D extends Entity2D {
   /** @return maximum initial speed */
   public double getMaxSpeed() { return maxSpeed; }
 
-  /** Set the emission angle range in degrees. */
+  /**
+   * Sets the directions of new particles in degrees. 0 is to the right and 90 is down. Reversed limits are
+   * swapped.
+   */
   public void setAngleRange(double min, double max) {
     min = finiteOrZero(min);
     max = finiteOrZero(max);
@@ -386,7 +392,10 @@ public class ParticleEmitter2D extends Entity2D {
     }
   }
 
-  /** Spawn a single particle with randomised properties from the configured ranges. */
+  /**
+   * Adds one particle with random properties, reusing an old object if there is one. It doesn't check the
+   * limit.
+   */
   private void emit() {
     // Particle p = new Particle();
     
@@ -430,9 +439,10 @@ public class ParticleEmitter2D extends Entity2D {
   }
   
   /**
-   * Advance the particle simulation: emit new particles (if active),
-   * apply physics and gravity, interpolate colour/size, and remove
-   * expired particles.
+   * Adds new particles, moves the existing ones and removes those whose time is over. At most a quarter of a
+   * second is simulated, however long the frame took.
+   *
+   * @param deltaMs time since the last frame in milliseconds; nothing happens for 0 or less
    */
   @Override
   public void update(long deltaMs) {
@@ -486,11 +496,7 @@ public class ParticleEmitter2D extends Entity2D {
     }
   }
   
-  /**
-   * Render all alive particles. Each particle is drawn as either a textured
-   * quad or a filled circle, with per-particle alpha, rotation, and colour.
-   * Additive blending is enabled/disabled around the batch.
-   */
+  /** Draws all particles. With additive drawing on, overlapping particles become brighter. */
   @Override
   public void render(Blitter2D b) {
     if (b == null || particles.isEmpty()) return;
@@ -514,6 +520,7 @@ public class ParticleEmitter2D extends Entity2D {
     }
   }
 
+  /** Draws one particle at the current position: its own image, else the common one, else a streak or circle. */
   private void renderParticle(Blitter2D b, Particle p) {
     String tex = p.texturePath != null ? p.texturePath : texture;
     if (tex != null) {
@@ -545,24 +552,29 @@ public class ParticleEmitter2D extends Entity2D {
     emissionAccum = 0;
   }
 
+  /** Removes the newest particles until the limit is kept. */
   private void trimToMaxParticles() {
     while (particles.size() > maxParticles) {
       pool.add(particles.remove(particles.size() - 1));
     }
   }
 
+  /** Returns the value, or 0 if it isn't finite. */
   private static double finiteOrZero(double value) {
     return Double.isFinite(value) ? value : 0.0;
   }
 
+  /** Returns the value, but at least 0. A value that isn't finite gives the fallback. */
   private static double nonNegativeFinite(double value, double fallback) {
     return Double.isFinite(value) ? Math.max(0.0, value) : fallback;
   }
 
+  /** Returns the value, or the fallback if it isn't both positive and finite. */
   private static double positiveFinite(double value, double fallback) {
     return Double.isFinite(value) && value > 0.0 ? value : fallback;
   }
 
+  /** Returns a random number between two limits, or the lower one if they are practically equal. */
   private double randomRange(double min, double max) {
     if (Math.abs(max - min) < 1e-9) return min;
     return min + rnd.nextDouble() * (max - min);

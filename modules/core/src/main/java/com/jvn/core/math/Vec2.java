@@ -92,10 +92,10 @@ public class Vec2 {
   public double length() { return Math.hypot(x, y); }
 
   /**
-   * Normalize this vector to unit length in place.
-   * If the vector is zero-length, it is left unchanged to avoid division by zero.
+   * Changes the length of this vector to 1 and keeps its direction. A vector of length 0 stays as it is, and
+   * one with an infinite or undefined length becomes zero.
    *
-   * @return this vector (mutated), now with length ≈ 1.0 (or unchanged if zero)
+   * @return this vector
    */
   public Vec2 normalize() {
     double len = length();
@@ -155,7 +155,10 @@ public class Vec2 {
   public Vec2 addScaled(Vec2 o, double s) { this.x += o.x * s; this.y += o.y * s; return this; }
 
   /**
-   * Rotate this vector 90° counter-clockwise in place: {@code (x, y) → (-y, x)}.
+   * Turns this vector by 90 degrees, {@code (x, y)} to {@code (-y, x)}. That is counter-clockwise if the
+   * vertical axis points up, and clockwise on the screen, where it points down.
+   *
+   * @return this vector
    */
   public Vec2 perp() { double nx = -y; this.y = x; this.x = nx; return this; }
 
@@ -225,8 +228,10 @@ public class Vec2 {
   }
 
   /**
-   * Clamp this vector's magnitude to at most {@code maxLength}, in place.
-   * If the vector is already shorter, it is left unchanged. Zero vectors are safe.
+   * Shortens this vector to a length, keeping its direction. A shorter vector stays as it is.
+   *
+   * @param maxLength the greatest length; negative and non-finite values count as 0
+   * @return this vector; it becomes zero if one of its components isn't finite
    */
   public Vec2 clampLength(double maxLength) {
     if (!isFinite()) return zero();

@@ -5,22 +5,31 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Utilities for encoding/decoding normalized polygon points and hit-testing.
+ * Reads and writes the outlines of clickable areas that aren't rectangles, and tests whether a point is inside.
+ * Layout files store them as {@code x1,y1;x2,y2;...}.
  *
- * <p>Encoding format: {@code x1,y1;x2,y2;...} where each coordinate is
- * normalized (usually 0..1, but values are not strictly clamped here).
+ * <p>Coordinates are fractions of the element's rectangle, usually from 0 through 1. This isn't checked, so an
+ * outline can reach beyond the rectangle.
  */
 public final class BoundsPointCodec {
   private BoundsPointCodec() {
   }
 
-  /** A corner of a polygon in normalized coordinates. */
+  /**
+   * A corner of a polygon.
+   *
+   * @param x horizontal position, usually as a fraction of the width
+   * @param y vertical position, usually as a fraction of the height
+   */
   public record Point(double x, double y) {
   }
 
   /**
-   * Converts points to text. Points that are {@code null} or not finite are left out. Returns an empty text
-   * if there are none.
+   * Converts points to text, with at most four decimals. Points that are {@code null} or not finite are left
+   * out.
+   *
+   * @param points the points; may be {@code null}
+   * @return the text, empty if there are no points
    */
   public static String encode(List<Point> points) {
     if (points == null || points.isEmpty()) return "";
@@ -54,8 +63,15 @@ public final class BoundsPointCodec {
   }
 
   /**
-   * Hit-tests a point against a polygon whose vertices are normalized relative
-   * to the provided rectangle.
+   * Returns whether a point is in a polygon whose corners are fractions of a rectangle.
+   *
+   * @param localPoints the corners; {@code null} ones are left out, and fewer than three contain nothing
+   * @param rectX left edge of the rectangle
+   * @param rectY top edge of the rectangle
+   * @param rectW width of the rectangle
+   * @param rectH height of the rectangle
+   * @param px horizontal position of the point, in the units of the rectangle
+   * @param py vertical position of the point
    */
   public static boolean containsInRect(List<Point> localPoints, double rectX, double rectY, double rectW, double rectH, double px, double py) {
     if (localPoints == null || localPoints.size() < 3) return false;
@@ -70,7 +86,12 @@ public final class BoundsPointCodec {
     return contains(absolute, px, py);
   }
 
-  /** Standard ray-casting point-in-polygon test. */
+  /**
+   * Returns whether a point is in a polygon, by counting how many sides lie to the right of it. A point exactly
+   * on a side may count as inside or outside.
+   *
+   * @param polygon the corners in order, in the units of the point; fewer than three contain nothing
+   */
   public static boolean contains(List<Point> polygon, double px, double py) {
     if (polygon == null || polygon.size() < 3) return false;
     boolean inside = false;
@@ -91,6 +112,7 @@ public final class BoundsPointCodec {
     return inside;
   }
 
+  /** Writes a number with a decimal point and at most four decimals, without zeros at the end. */
   private static String format(double value) {
     if (Math.rint(value) == value) return Long.toString(Math.round(value));
     return String.format(Locale.ROOT, "%.4f", value)
@@ -98,6 +120,7 @@ public final class BoundsPointCodec {
         .replaceAll("\\.$", "");
   }
 
+  /** Reads a number. Returns {@code null} if it is blank, malformed or not finite. */
   private static Double parseDouble(String raw) {
     if (raw == null || raw.isBlank()) return null;
     try {

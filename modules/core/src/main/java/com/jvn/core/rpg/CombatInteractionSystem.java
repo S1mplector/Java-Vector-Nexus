@@ -8,9 +8,15 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
-/** Finds what an attack at a point hits, and keeps the floating damage numbers. */
+/**
+ * Finds what an attack at a point hits, and keeps the floating damage numbers. Reducing health and drawing the
+ * numbers is left to the caller.
+ */
 public class CombatInteractionSystem {
-  /** An area in which a combatant can be hit, in world coordinates. */
+  /**
+   * An area in which a combatant can be hit, in world coordinates. The caller moves {@link #bounds} along with
+   * the combatant.
+   */
   public static class Hitbox {
     public String id;
     public int team;
@@ -31,7 +37,12 @@ public class CombatInteractionSystem {
   private final List<DamagePopup> popups = new ArrayList<>();
   private final TweenRunner tweens;
 
-  /** Creates the system for a physics world. */
+  /**
+   * Creates the system. Both arguments are only kept; nothing here uses them yet.
+   *
+   * @param world the physics world
+   * @param tweens the running tweens
+   */
   public CombatInteractionSystem(PhysicsWorld2D world, TweenRunner tweens) {
     this.world = world;
     this.tweens = tweens;
@@ -42,7 +53,14 @@ public class CombatInteractionSystem {
   /** Removes all hitboxes. */
   public void clearHitboxes() { hitboxes.clear(); }
 
-  /** Returns the hitboxes that contain a point, except those of the attacker's own team. */
+  /**
+   * Returns the hitboxes that contain a point, except those of the attacker's own team.
+   *
+   * @param x horizontal position in world coordinates
+   * @param y vertical position in world coordinates
+   * @param attackerTeam team that can't be hit
+   * @return a new list in the order in which the hitboxes were added
+   */
   public List<Hitbox> getTargetsAt(double x, double y, int attackerTeam) {
     List<Hitbox> out = new ArrayList<>();
     for (Hitbox hb : hitboxes) {
@@ -65,7 +83,7 @@ public class CombatInteractionSystem {
   public List<DamagePopup> getPopups() { return popups; }
 
   /**
-   * Moves and fades the popups and removes those that have ended.
+   * Moves the popups up by 20 units per second, fades them and removes those that have ended.
    *
    * @param deltaMs time passed in milliseconds; does nothing if it isn't positive
    */

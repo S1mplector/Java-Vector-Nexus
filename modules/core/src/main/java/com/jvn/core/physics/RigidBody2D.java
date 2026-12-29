@@ -4,24 +4,17 @@ import com.jvn.core.math.Circle;
 import com.jvn.core.math.Rect;
 
 /**
- * A 2-D rigid body that participates in {@link PhysicsWorld2D} simulation.
- *
- * <p>Each body wraps either an axis-aligned bounding box ({@link ShapeType#AABB})
- * or a circle ({@link ShapeType#CIRCLE}). Physical properties such as mass,
- * restitution (bounciness), friction, and linear damping control how the body
- * interacts with other bodies and the world bounds.</p>
- *
- * <h2>Factory Methods</h2>
+ * A body in a {@link PhysicsWorld2D}, with the shape of an upright rectangle or a circle. It doesn't rotate.
  * <pre>{@code
  * RigidBody2D player = RigidBody2D.box(100, 200, 32, 48);
  * RigidBody2D ball   = RigidBody2D.circle(400, 300, 16);
  * }</pre>
  *
- * <h2>Special Modes</h2>
- * <ul>
- *   <li><b>Static</b> — immovable; not affected by gravity or impulses.</li>
- *   <li><b>Sensor</b> — detects overlaps without generating collision response.</li>
- * </ul>
+ * <p>A <b>static</b> body doesn't move. A <b>sensor</b> reports overlaps, but nothing bounces off it.
+ *
+ * <p>The setters replace infinite and undefined numbers. The shape objects from {@link #getAabb()} and
+ * {@link #getCircle()} can be changed directly; bad values there are repaired before the next step of the
+ * simulation.
  *
  * @see PhysicsWorld2D
  * @see Collision2D
@@ -77,13 +70,13 @@ public class RigidBody2D {
   // ──────────────────────────────────────────────────────────────────────────
 
   /**
-   * Create an AABB-shaped body.
+   * Creates a body with the shape of a rectangle.
    *
    * @param x left edge
    * @param y top edge
-   * @param w width
-   * @param h height
-   * @return the new body
+   * @param w width; a negative one counts as positive
+   * @param h height; a negative one counts as positive
+   * @return a new body that isn't static and stands still
    */
   public static RigidBody2D box(double x, double y, double w, double h) {
     RigidBody2D b = new RigidBody2D();
@@ -96,12 +89,12 @@ public class RigidBody2D {
   }
 
   /**
-   * Create a circle-shaped body.
+   * Creates a body with the shape of a circle.
    *
-   * @param x centre X
-   * @param y centre Y
-   * @param r radius
-   * @return the new body
+   * @param x horizontal center
+   * @param y vertical center
+   * @param r radius; a negative one counts as positive
+   * @return a new body that isn't static and stands still
    */
   public static RigidBody2D circle(double x, double y, double r) {
     RigidBody2D b = new RigidBody2D();
@@ -119,10 +112,10 @@ public class RigidBody2D {
   /** @return the collision shape type */
   public ShapeType getShapeType() { return shapeType; }
 
-  /** @return the AABB shape data (mutable) */
+  /** Returns the live rectangle. It is used only if the body is a rectangle. */
   public Rect getAabb() { return aabb; }
 
-  /** @return the circle shape data (mutable) */
+  /** Returns the live circle. It is used only if the body is a circle. */
   public Circle getCircle() { return circle; }
 
   // ──────────────────────────────────────────────────────────────────────────
@@ -135,7 +128,10 @@ public class RigidBody2D {
   /** @return the Y position (top edge for AABB, centre for circle) */
   public double getY() { return shapeType == ShapeType.AABB ? aabb.y : circle.y; }
 
-  /** Set the body's position, updating the active shape. */
+  /**
+   * Moves the body: the top left corner of a rectangle, or the center of a circle. Does nothing if either value
+   * isn't finite.
+   */
   public void setPosition(double x, double y) {
     if (!Double.isFinite(x) || !Double.isFinite(y)) return;
     if (shapeType == ShapeType.AABB) {
@@ -153,7 +149,7 @@ public class RigidBody2D {
   /** @return the vertical velocity */
   public double getVy() { return vy; }
 
-  /** Set the body's velocity. */
+  /** Sets the velocity in pixels per second. A value that isn't finite counts as 0. */
   public void setVelocity(double vx, double vy) {
     this.vx = finiteOrZero(vx);
     this.vy = finiteOrZero(vy);
@@ -166,7 +162,7 @@ public class RigidBody2D {
   /** @return the body mass */
   public double getMass() { return mass; }
 
-  /** Set the mass. Values ≤ 0 are clamped to 1. */
+  /** Sets the mass. Values that aren't finite and above 0 give 1. */
   public void setMass(double mass) {
     this.mass = Double.isFinite(mass) && mass > 0 ? mass : 1.0;
   }
@@ -180,7 +176,7 @@ public class RigidBody2D {
   /** @return the restitution (bounciness) coefficient [0, 1] */
   public double getRestitution() { return restitution; }
 
-  /** Set the restitution, clamped to [0, 1]. */
+  /** Sets how much speed is kept in a collision, limited to 0 through 1. A value that isn't finite gives 0. */
   public void setRestitution(double restitution) {
     this.restitution = Double.isFinite(restitution)
         ? Math.max(0, Math.min(1, restitution))
@@ -234,10 +230,12 @@ public class RigidBody2D {
     }
   }
 
+  /** Returns the value, or 0 if it is infinite or not a number. */
   private static double finiteOrZero(double value) {
     return Double.isFinite(value) ? value : 0.0;
   }
 
+  /** Returns the value without its sign, or 0 if it is infinite or not a number. Used for sizes. */
   private static double finiteMagnitude(double value) {
     return Double.isFinite(value) ? Math.abs(value) : 0.0;
   }

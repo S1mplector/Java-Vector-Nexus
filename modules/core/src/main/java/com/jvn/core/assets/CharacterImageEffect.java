@@ -3,15 +3,23 @@ package com.jvn.core.assets;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Character effect settings are ordinary saved/rollback-aware VNS variables. */
+/**
+ * The image effect that a story applies to a character, with its parameters. The settings are ordinary
+ * variables of the story, so they are saved and rolled back with them.
+ *
+ * @param id id of the effect in {@link ImageEffects}; empty for none
+ * @param parameters values by name, unmodifiable
+ */
 public record CharacterImageEffect(String id, Map<String, Double> parameters) {
+  /** Stands for no effect. */
   public static final CharacterImageEffect NONE = new CharacterImageEffect("", Map.of());
   public CharacterImageEffect { parameters = Map.copyOf(parameters); }
   /**
-   * Reads a character's effect from the variables {@code character.<id>.imageEffect} and {@code
-   * character.<id>.imageEffect.<parameter>}. The value {@code default} counts as not set.
+   * Reads a character's effect from the variables {@code character.<id>.imageEffect} and
+   * {@code character.<id>.imageEffect.<parameter>}. A parameter with the value {@code default} counts as not
+   * set.
    *
-   * @return the effect, or {@link #NONE} when it is missing, {@code none} or {@code off}
+   * @return the effect, or {@link #NONE} if it is missing, {@code none} or {@code off}
    * @throws IllegalArgumentException if a parameter isn't a finite number
    */
   public static CharacterImageEffect from(Map<String, Object> variables, String characterId) {

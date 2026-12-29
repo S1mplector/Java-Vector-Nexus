@@ -31,6 +31,7 @@ public final class Vn {
 
   private static final Logger log = LoggerFactory.getLogger(Vn.class);
 
+  /** The story that the calling thread acts on. Set only while story code runs. */
   private static final ThreadLocal<VnScene> CURRENT_SCENE = new ThreadLocal<>();
 
   private Vn() {}
@@ -50,12 +51,18 @@ public final class Vn {
     CURRENT_SCENE.remove();
   }
 
+  /**
+   * Returns the bound story.
+   *
+   * @throws IllegalStateException if no story is bound to this thread
+   */
   private static VnScene scene() {
     VnScene s = CURRENT_SCENE.get();
     if (s == null) throw new IllegalStateException("Vn: no active scene (are you inside a [java] block?)");
     return s;
   }
 
+  /** Returns the state of the bound story. */
   private static VnState state() {
     return scene().getState();
   }
@@ -142,6 +149,7 @@ public final class Vn {
     return "true".equals(s) || "1".equals(s) || "yes".equals(s) || "on".equals(s);
   }
 
+  /** Returns whether a variable is set to something other than {@code null}. */
   public static boolean hasVar(String key) {
     return state().getVariable(key) != null;
   }
@@ -186,7 +194,11 @@ public final class Vn {
     show(characterId, "neutral", "center");
   }
 
-  /** Removes a character from the stage at once, without a transition. */
+  /**
+   * Removes a character from the stage at once, without a transition.
+   *
+   * @param characterId id of the character, not {@code null}
+   */
   public static void hide(String characterId) {
     var visible = state().getVisibleCharacters();
     var toRemove = new java.util.ArrayList<com.jvn.core.vn.CharacterPosition>();
@@ -212,6 +224,7 @@ public final class Vn {
     scene().playMusic(new VnMusic(trackId, loop, 1f), 0);
   }
 
+  /** Stops the music. Saves made from now on remember the silence. */
   public static void stopBgm() {
     scene().stopMusic();
   }
@@ -230,6 +243,7 @@ public final class Vn {
     }
   }
 
+  /** Stops the voice line. Does nothing if the game has no audio. */
   public static void stopVoice() {
     if (scene().getAudioFacade() != null) {
       scene().getAudioFacade().stopVoice();
@@ -248,7 +262,10 @@ public final class Vn {
     return state().getCurrentBackgroundId();
   }
 
-  /** Continues the story at a label. Does nothing if there is no such label. */
+  /**
+   * Sets the position of the story to a label. The step there runs once the scene processes it. Does nothing if
+   * there is no such label.
+   */
   public static void jump(String label) {
     state().jumpToLabel(label);
   }
@@ -265,23 +282,38 @@ public final class Vn {
 
   // --- Screen Effects ---
 
-  /** Shakes the screen, weaker towards the end. */
+  /**
+   * Shakes the screen, weaker towards the end.
+   *
+   * @param intensity largest movement in pixels
+   * @param durationMs duration in milliseconds
+   */
   public static void screenShake(float intensity, long durationMs) {
     state().triggerScreenShake(intensity, durationMs);
   }
 
-  /** Covers the screen with a color that fades away. The color channels range from 0 through 1. */
+  /**
+   * Covers the screen with a color that fades away. The color channels range from 0 through 1.
+   *
+   * @param strength opacity at the start, 0 through 1
+   * @param durationMs duration in milliseconds
+   */
   public static void flash(float r, float g, float b, float strength, long durationMs) {
     state().triggerFlash(r, g, b, strength, durationMs);
   }
 
-  /** Flashes the screen white. */
+  /**
+   * Flashes the screen white.
+   *
+   * @param durationMs duration in milliseconds
+   */
   public static void flash(long durationMs) {
     state().triggerFlash(1f, 1f, 1f, 1f, durationMs);
   }
 
   // --- Character Queries ---
 
+  /** Returns whether a character is on stage. */
   public static boolean isVisible(String characterId) {
     return state().getCharacterPosition(characterId) != null;
   }
@@ -296,24 +328,29 @@ public final class Vn {
     return state().getCharacterPosition(characterId);
   }
 
+  /** Removes all characters from the stage at once. */
   public static void clearCharacters() {
     state().clearAllCharacters();
   }
 
   // --- UI Visibility ---
 
+  /** Hides the dialogue box and the other parts of the user interface. */
   public static void hideUi() {
     state().setUiHidden(true);
   }
 
+  /** Shows the user interface again. */
   public static void showUi() {
     state().setUiHidden(false);
   }
 
+  /** Hides the user interface if it is shown, and shows it if it is hidden. */
   public static void toggleUi() {
     state().toggleUiHidden();
   }
 
+  /** Returns whether the user interface is hidden. */
   public static boolean isUiHidden() {
     return state().isUiHidden();
   }
@@ -340,10 +377,20 @@ public final class Vn {
 
   // --- Utility ---
 
+  /**
+   * Returns the scene of the running story, for what this class doesn't offer.
+   *
+   * @throws IllegalStateException if called outside of story code
+   */
   public static VnScene currentScene() {
     return scene();
   }
 
+  /**
+   * Returns the state of the running story, for what this class doesn't offer.
+   *
+   * @throws IllegalStateException if called outside of story code
+   */
   public static VnState currentState() {
     return state();
   }

@@ -14,13 +14,31 @@ import com.jvn.core.vn.VnScene;
 import com.jvn.core.vn.VnState;
 
 /**
- * Shared phone command handler used by runtime and preview.
+ * Runs the {@code phone} commands of story scripts, for the game and for the editor's preview.
+ * <ul>
+ * <li>{@code open} or {@code show}, optionally with {@code home}, {@code chat <id>}, {@code call <id>} or only
+ * the id of a chat; {@code close} or {@code hide}</li>
+ * <li>{@code chat <id>} and {@code call <id>} open a chat or call</li>
+ * <li>{@code contact}, {@code thread}, {@code app} and {@code call}, with an id and options, create or change
+ * such an entry</li>
+ * <li>{@code message <chat> [sender] <text>} adds a message</li>
+ * <li>{@code unread <chat> [true|false]} and {@code clear <chat>} change a chat</li>
+ * </ul>
+ *
+ * <p>Options are written {@code name=value} or {@code name:value}. Unknown ones are ignored with a message to
+ * the player.
+ *
+ * <p>The phone's data is kept in the story's variables, see {@link VnPhoneStateStore}. Each command that
+ * changes it reads it from there and writes it back.
  */
 public final class VnPhoneCommands {
   private VnPhoneCommands() {
   }
 
-  /** What the caller should do with the phone screen after a command. */
+  /**
+   * What the caller should do with the phone screen after a command. The names say which screen to open;
+   * {@link #NONE} leaves everything as it is.
+   */
   public enum Action {
     NONE,
     OPEN_HOME,
@@ -99,6 +117,10 @@ public final class VnPhoneCommands {
     };
   }
 
+  /**
+   * Runs {@code open}. Without an argument it opens the home screen. A single argument that isn't {@code home},
+   * {@code chat} or {@code call} is the id of a chat.
+   */
   private static Result handleOpen(List<String> tokens, VnState state) {
     if (tokens.size() <= 1) return Result.openHome();
     String second = tokens.get(1).trim().toLowerCase(Locale.ROOT);
@@ -120,6 +142,7 @@ public final class VnPhoneCommands {
     return Result.openChat(tokens.get(1));
   }
 
+  /** Runs {@code chat}, which opens a chat by its id. */
   private static Result handleOpenChat(List<String> tokens, VnState state) {
     if (tokens.size() < 2) {
       state.showHudMessage("phone chat: missing chat id", 1400);
@@ -128,6 +151,10 @@ public final class VnPhoneCommands {
     return Result.openChat(tokens.get(1));
   }
 
+  /**
+   * Runs {@code contact}, which creates a contact or changes its name, picture, color and whether it is the
+   * player. A contact without a name gets its id as the name.
+   */
   private static Result mutateContacts(List<String> tokens, VnState state, Supplier<VnPhoneData> seedSupplier) {
     if (tokens.size() < 2) {
       state.showHudMessage("phone contact: missing id", 1400);
@@ -151,6 +178,11 @@ public final class VnPhoneCommands {
     return Result.none();
   }
 
+  /**
+   * Runs {@code thread}, which creates a chat or changes its title, icon, participants, unread mark and message
+   * field. Participants are separated by commas, replace the earlier ones, and are created as contacts if
+   * needed. A chat without a title gets its default title.
+   */
   private static Result mutateThreads(List<String> tokens, VnState state, Supplier<VnPhoneData> seedSupplier) {
     if (tokens.size() < 2) {
       state.showHudMessage("phone thread: missing id", 1400);
@@ -184,6 +216,10 @@ public final class VnPhoneCommands {
     return Result.none();
   }
 
+  /**
+   * Runs {@code app}, which creates an app or changes how it looks and what it opens. The options {@code chat}
+   * and {@code call} set the kind of target and its id together.
+   */
   private static Result mutateApps(List<String> tokens, VnState state, Supplier<VnPhoneData> seedSupplier) {
     if (tokens.size() < 2) {
       state.showHudMessage("phone app: missing id", 1400);
@@ -211,6 +247,10 @@ public final class VnPhoneCommands {
     return Result.none();
   }
 
+  /**
+   * Runs {@code call}. With only an id, it opens the call. With more arguments, it creates or changes the call
+   * and opens it only for {@code open=true}. That option ends the command, so options after it are not read.
+   */
   private static Result handleCalls(List<String> tokens, VnState state, Supplier<VnPhoneData> seedSupplier) {
     if (tokens.size() < 2) {
       state.showHudMessage("phone call: missing id", 1400);
@@ -244,6 +284,14 @@ public final class VnPhoneCommands {
     return Result.none();
   }
 
+  /**
+   * Runs {@code message}, which adds a message to a chat. The third argument is the sender if there is a fourth
+   * one and the third isn't an option. The options {@code image}, {@code audio}, {@code menu} and
+   * {@code choices} also set the kind of message.
+   *
+   * <p>A message needs a text, a file, a caption or answers to choose from; otherwise, only an error is shown.
+   * The chat becomes unread unless {@code unread=false} is given.
+   */
   private static Result mutateMessages(List<String> tokens, VnState state, Supplier<VnPhoneData> seedSupplier) {
     if (tokens.size() < 3) {
       state.showHudMessage("phone message: expected chat sender text", 1500);
@@ -306,6 +354,10 @@ public final class VnPhoneCommands {
     return Result.none();
   }
 
+  /**
+   * Runs {@code unread}, which marks a chat as unread, or as read if the second argument is {@code false}. An
+   * unknown chat is ignored.
+   */
   private static Result mutateUnread(List<String> tokens, VnState state, Supplier<VnPhoneData> seedSupplier) {
     if (tokens.size() < 2) {
       state.showHudMessage("phone unread: missing chat id", 1400);
@@ -318,6 +370,7 @@ public final class VnPhoneCommands {
     return Result.none();
   }
 
+  /** Runs {@code clear}, which removes the messages of a chat and marks it as read. An unknown chat is ignored. */
   private static Result mutateClear(List<String> tokens, VnState state, Supplier<VnPhoneData> seedSupplier) {
     if (tokens.size() < 2) {
       state.showHudMessage("phone clear: missing chat id", 1400);
@@ -329,6 +382,15 @@ public final class VnPhoneCommands {
     return Result.none();
   }
 
+  /**
+   * Separates the text of a message from its options. Every argument that looks like an option is taken as one,
+   * also a quoted text with a {@code :} or {@code =} in the middle, such as {@code "See you at 10:30"}. It is
+   * then missing from the text.
+   *
+   * @param start index of the first argument to look at
+   * @param options receives the options
+   * @return the other arguments, joined by single spaces
+   */
   private static String collectMessageText(List<String> tokens, int start, List<KeyValue> options) {
     List<String> textParts = new ArrayList<>();
     for (int i = Math.max(0, start); i < tokens.size(); i++) {
@@ -342,6 +404,10 @@ public final class VnPhoneCommands {
     return String.join(" ", textParts).trim();
   }
 
+  /**
+   * Returns the options among the arguments from an index on. Arguments that aren't options are left out
+   * without a message.
+   */
   private static List<KeyValue> parseOptions(List<String> tokens, int start) {
     List<KeyValue> options = new ArrayList<>();
     for (int i = start; i < tokens.size(); i++) {
@@ -351,6 +417,13 @@ public final class VnPhoneCommands {
     return options;
   }
 
+  /**
+   * Reads an argument as an option. The name ends at the first {@code =} or {@code :}, unless that is the first
+   * character.
+   *
+   * @return the option with its name in lower case, or {@code null} if there is no such character or the name
+   *     or value is empty
+   */
   private static KeyValue parseOption(String token) {
     if (token == null || token.isBlank()) return null;
     int eq = token.indexOf('=');
@@ -363,6 +436,10 @@ public final class VnPhoneCommands {
     return new KeyValue(key, value);
   }
 
+  /**
+   * Returns the ids in a text separated by commas, in their standard form, each only once and in order. Blank
+   * parts are left out.
+   */
   private static List<String> splitCsv(String csv) {
     List<String> values = new ArrayList<>();
     if (csv == null || csv.isBlank()) return values;
@@ -375,6 +452,12 @@ public final class VnPhoneCommands {
     return values;
   }
 
+  /**
+   * An option of a command.
+   *
+   * @param key name in lower case
+   * @param value value without surrounding spaces, never empty
+   */
   private record KeyValue(String key, String value) {
   }
 }

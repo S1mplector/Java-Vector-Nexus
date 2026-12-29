@@ -10,36 +10,33 @@ import com.jvn.core.math.Scalars;
 import com.jvn.core.scene2d.AnimatablePropertyRegistry;
 
 /**
- * 2D camera with smooth follow, zoom, and optional world-space bounds clamping.
+ * 2D camera with smooth follow, zoom, depth of field settings, and optional limits in the world.
  *
- * <p>The camera stores the <b>top-left world coordinate</b> of the visible view
- * in {@link #getX()} / {@link #getY()}, not the view centre. Use
- * {@link #setCenter(double, double, double, double)} or
- * {@link #setTargetCenter(double, double, double, double)} when follow logic is
- * authored in centre coordinates.</p>
+ * <p>The camera stores the <b>top-left world coordinate</b> of the visible view in {@link #getX()} and
+ * {@link #getY()}, not the center of the view. Use {@link #setCenter(double, double, double, double)} or
+ * {@link #setTargetCenter(double, double, double, double)} to place it by the center.
  *
- * <p>The camera maintains a <b>current position</b> and a <b>target position</b>.
- * Each frame, {@link #update(long)} moves the current position toward the target
- * using an exponential-decay smoothing function, producing silky camera follow
- * without overshoot.</p>
+ * <p>The camera has a <b>current position</b> and a <b>target position</b>. Each {@link #update(long)} moves
+ * the current position toward the target without going past it.
+ * <h2>Smoothing</h2>
  *
- * <h2>Smoothing Model</h2>
- * <p>Smoothing uses the formula {@code alpha = 1 - e^(-dt / tau)} where {@code tau}
- * is {@link #setSmoothingMs(double)}. Setting {@code tau = 0} makes the camera
- * snap instantly to the target. Larger values produce slower, heavier follow.</p>
- *
+ * <p>In each update, the camera covers the share {@code 1 - e^(-dt / tau)} of the way that is left, where
+ * {@code tau} is set by {@link #setSmoothingMs(double)}. With 0, the camera jumps to the target. Larger values
+ * follow more slowly.
  * <h2>Bounds</h2>
- * <p>Optional axis-aligned bounds can be set via {@link #setBounds(double, double, double, double)}.
- * When a logical viewport size is known via {@link #setViewportSize(double, double)},
- * bounds clamping applies to the <em>entire visible view</em>, not only the camera's
- * top-left coordinate. This keeps the rendered frame inside the world edges.</p>
  *
- * <h2>Coordinate Transforms</h2>
- * <p>{@link #worldToScreenX(double)} / {@link #worldToScreenY(double)} and
- * {@link #screenToWorldX(double)} / {@link #screenToWorldY(double)} convert
- * between world-space coordinates and screen-space coordinates relative to the
- * view origin. Overloads with explicit origins are available when the camera is
- * rendered into an inset viewport.</p>
+ * <p>{@link #setBounds(double, double, double, double)} limits where the camera may look. If the size of the
+ * view is known from {@link #setViewportSize(double, double)}, the <em>entire visible view</em> stays inside,
+ * not only its top-left corner. A view that is larger than the bounds is centered on them.
+ * <h2>Converting coordinates</h2>
+ *
+ * <p>{@link #worldToScreenX(double)}, {@link #screenToWorldX(double)} and their vertical counterparts convert
+ * between the world and the screen, relative to the origin of the view. The variants with an origin are for a
+ * view that doesn't start at the corner of the screen.
+ *
+ * <p>They compute {@code world = screen / zoom + camera}. {@link com.jvn.core.scene2d.Scene2DBase} draws with
+ * {@code world = (screen + camera) / zoom}, which gives the same result only at a zoom of 1 or with the camera
+ * at 0.
  *
  * @see ViewportScaler2D
  */
@@ -457,6 +454,13 @@ public class Camera2D {
     targetY = clampAxisToBounds(targetY, boundTop, boundBottom, viewH);
   }
 
+  /**
+   * Limits a coordinate of the camera to one axis of the bounds.
+   *
+   * @param visibleSize how much of the world the view shows along this axis; if it isn't above 0, only the
+   *     coordinate itself is limited
+   * @return the coordinate, or the one that centers the view if the view is larger than the bounds
+   */
   private double clampAxisToBounds(double value, double min, double max, double visibleSize) {
     if (visibleSize <= 0.0) {
       return Scalars.clamp(value, min, max);
@@ -468,10 +472,12 @@ public class Camera2D {
     return Scalars.clamp(value, min, max - visibleSize);
   }
 
+  /** Returns the given width if it is above 0, otherwise the width from {@link #setViewportSize}. */
   private double resolveViewportWidth(double override) {
     return override > 0 ? override : viewportWidth;
   }
 
+  /** Returns the given height if it is above 0, otherwise the height from {@link #setViewportSize}. */
   private double resolveViewportHeight(double override) {
     return override > 0 ? override : viewportHeight;
   }
@@ -617,6 +623,7 @@ public class Camera2D {
     return result;
   }
 
+  /** Returns the value, or the fallback if it is infinite or not a number. */
   private static double sanitizeFinite(double value, double fallback) {
     return Double.isFinite(value) ? value : fallback;
   }

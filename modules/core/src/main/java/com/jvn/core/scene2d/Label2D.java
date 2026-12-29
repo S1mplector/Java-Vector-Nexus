@@ -128,8 +128,8 @@ public class Label2D extends Entity2D {
   // ──────────────────────────────────────────────────────────────────────────
 
   /**
-   * Draw the label text at the entity's position, offset according to the
-   * current {@link Align} setting.
+   * Draws the text on one line at the position of the entity, which is its baseline, shifted by the alignment.
+   * Does nothing if the text is {@code null}.
    */
   @Override
   public void render(Blitter2D b) {

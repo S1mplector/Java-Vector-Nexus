@@ -5,19 +5,34 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Evaluates boolean VN condition expressions used by choices and flow commands.
+ * Calculates the expressions in scripts, such as the condition of a choice or the value given to a variable.
+ * Example: {@code gold >= 10 && !(met_bob or name == "Eve")}.
  *
- * <p>Supported operators:
- * <ul>
- *   <li>Logical: {@code &&}, {@code ||}, {@code !}, {@code and}, {@code or}, {@code not}</li>
- *   <li>Comparison: {@code ==}, {@code !=}, {@code >}, {@code <}, {@code >=}, {@code <=}</li>
- *   <li>Grouping: parentheses</li>
- * </ul>
+ * <p>Operators, from the weakest to the strongest binding:
+ * <ol>
+ * <li>{@code ||}, {@code or}</li>
+ * <li>{@code &&}, {@code and}</li>
+ * <li>{@code ==}, {@code !=}</li>
+ * <li>{@code >}, {@code <}, {@code >=}, {@code <=}</li>
+ * <li>{@code +}, {@code -}; with a text on either side, {@code +} joins texts</li>
+ * <li>{@code *}, {@code /}, {@code %}</li>
+ * <li>{@code !}, {@code not}, and {@code -} in front of a value</li>
+ * </ol>
  *
- * <p>Literals: numbers, booleans ({@code true}/{@code false}), quoted strings.
- * Identifiers are resolved from the provided variables map.</p>
+ * <p>Values are numbers, {@code true} and {@code false}, texts in single or double quotes, and names of
+ * variables. Names may contain dots and hyphens, so a subtraction of variables needs spaces: {@code a - b}, not
+ * {@code a-b}. Words such as {@code and} may be written in any case; names of variables are case sensitive.
+ *
+ * <p>Values are converted where needed. In arithmetic, everything that isn't a number counts as 0. As a
+ * condition, {@code null}, 0, an empty text and {@code "false"} are false, and everything else is true. The
+ * right side of {@code and} and {@code or} isn't calculated if the left side already decides the result, so
+ * {@code n != 0 && 10 / n > 2} is safe.
  */
 public final class VnConditionEvaluator {
+  /**
+   * Marks a value that isn't known, because only the syntax is checked or the result doesn't depend on it.
+   * Calculations with it give an unknown value again and never fail.
+   */
   private enum UnknownValue {
     INSTANCE
   }
@@ -26,11 +41,15 @@ public final class VnConditionEvaluator {
   }
 
   /**
-   * Evaluates a condition. Unknown variables count as {@code null}, which is false.
+   * Calculates a condition.
    *
-   * @param variables values by name; {@code null} means none
-   * @throws IllegalArgumentException if the expression is blank or malformed, or can't be calculated with
-   *     these values
+   * @param expression the condition
+   * @param variables values by name; {@code null} means none. Variables that are missing count as {@code null},
+   *     which is false.
+   * @return whether the condition is met
+   * @throws IllegalArgumentException if the expression is blank or malformed, or can't be calculated with these
+   *     values. That is the case for a division by 0 and for {@code <}, {@code >}, {@code <=} or {@code >=}
+   *     with a missing variable.
    */
   public static boolean evaluate(String expression, Map<String, ?> variables) {
     if (expression == null || expression.isBlank()) {
@@ -41,12 +60,14 @@ public final class VnConditionEvaluator {
   }
 
   /**
-   * Evaluates an expression and returns its value as it is, such as a number or text.
+   * Calculates an expression and returns its value as it is, such as a number or a text.
    *
+   * @param expression the expression
    * @param variables values by name; {@code null} means none
-   * @return the value, or {@code null} for an unknown variable
-   * @throws IllegalArgumentException if the expression is blank or malformed, or can't be calculated with
-   *     these values
+   * @return the value; {@code null} if the expression is just a variable that is missing. Calculated numbers
+   *     are {@link Double}s; whole numbers written in the expression are {@link Long}s.
+   * @throws IllegalArgumentException if the expression is blank or malformed, or can't be calculated with these
+   *     values, as for {@link #evaluate}
    */
   public static Object evaluateValue(String expression, Map<String, ?> variables) {
     if (expression == null || expression.isBlank()) {
@@ -57,9 +78,11 @@ public final class VnConditionEvaluator {
   }
 
   /**
-   * Checks the syntax of an expression without knowing its variables.
+   * Checks the syntax of an expression without knowing its variables. The parser uses this to report errors
+   * before the game runs. Problems that depend on the variables' values aren't found.
    *
-   * @throws IllegalArgumentException if it is blank or malformed
+   * @param expression the expression
+   * @throws IllegalArgumentException if it is blank or malformed. The message names the column.
    */
   public static void validate(String expression) {
     if (expression == null || expression.isBlank()) {
@@ -69,6 +92,10 @@ public final class VnConditionEvaluator {
     parser.parseExpression();
   }
 
+  /**
+   * Converts a value for arithmetic. A text with a number counts as this number, and everything else that isn't
+   * a number counts as 0.
+   */
   private static double asNumber(Object value) {
     if (value == null) return 0.0;
     if (value == UnknownValue.INSTANCE) return 0.0;
@@ -83,6 +110,10 @@ public final class VnConditionEvaluator {
     }
   }
 
+  /**
+   * Converts a value to true or false. Numbers are true unless they are 0. A text is false if it is empty,
+   * {@code false} in any case or a number equal to 0, and true otherwise.
+   */
   private static boolean asBoolean(Object value) {
     if (value == null) return false;
     if (value == UnknownValue.INSTANCE) return false;
@@ -100,6 +131,11 @@ public final class VnConditionEvaluator {
     }
   }
 
+  /**
+   * Compares two values for {@code ==}. Two numbers are compared with {@link Double#compare}, so 1 equals 1.0,
+   * but 0.0 doesn't equal -0.0. Otherwise the values are compared as texts, so the number 1 also equals
+   * {@code "1"}. {@code null} only equals {@code null}.
+   */
   private static boolean equalsValue(Object left, Object right) {
     if (left == right) return true;
     if (left == UnknownValue.INSTANCE || right == UnknownValue.INSTANCE) return false;
@@ -113,6 +149,14 @@ public final class VnConditionEvaluator {
     return String.valueOf(left).equals(String.valueOf(right));
   }
 
+  /**
+   * Compares two values for {@code <} and similar operators. Two numbers are compared with
+   * {@link Double#compare}, for which -0.0 is less than 0.0, and everything else as text, character by
+   * character. Thus {@code "10"} is less than {@code 9} if one of them is a text.
+   *
+   * @return a negative number, 0 or a positive number, as in {@link Comparable}
+   * @throws IllegalArgumentException if one of the values is {@code null}
+   */
   private static int compareValue(Object left, Object right) {
     if (left instanceof Number ln && right instanceof Number rn) {
       return Double.compare(ln.doubleValue(), rn.doubleValue());
@@ -126,6 +170,7 @@ public final class VnConditionEvaluator {
     return String.valueOf(left).compareTo(String.valueOf(right));
   }
 
+  /** The kinds of tokens. {@code END} is always the last one. */
   private enum TokenType {
     LPAREN, RPAREN,
     OP_EQ, OP_NE, OP_GT, OP_LT, OP_GE, OP_LE,
@@ -135,11 +180,18 @@ public final class VnConditionEvaluator {
     END
   }
 
+  /** The smallest unit of an expression, such as an operator or a name. */
   private static final class Token {
     final TokenType type;
     final String text;
     final int offset;
 
+    /**
+     * Creates a token.
+     *
+     * @param text the token as written, without the quotes and escapes of a text
+     * @param offset index of its first character in the expression, for error messages
+     */
     Token(TokenType type, String text, int offset) {
       this.type = type;
       this.text = text;
@@ -147,14 +199,21 @@ public final class VnConditionEvaluator {
     }
   }
 
+  /** Splits an expression into tokens. */
   private static final class Lexer {
     private final String input;
     private int index = 0;
 
+    /** Prepares a condition for splitting. {@code null} counts as an empty text. */
     Lexer(String input) {
       this.input = input == null ? "" : input;
     }
 
+    /**
+     * Returns all tokens, the last one being {@code END}.
+     *
+     * @throws IllegalArgumentException if there is a character that can't start a token, or a text isn't closed
+     */
     List<Token> tokenize() {
       java.util.ArrayList<Token> tokens = new java.util.ArrayList<>();
       Token t;
@@ -165,6 +224,10 @@ public final class VnConditionEvaluator {
       return tokens;
     }
 
+    /**
+     * Returns whether a token ends a value. A minus sign after it is a subtraction, and otherwise it is part of
+     * a negative value.
+     */
     private boolean isValueToken(Token prev) {
       if (prev == null) return false;
       return prev.type == TokenType.NUMBER || prev.type == TokenType.IDENT
@@ -172,6 +235,11 @@ public final class VnConditionEvaluator {
           || prev.type == TokenType.RPAREN;
     }
 
+    /**
+     * Reads the next token. Operators with two characters are tried before those with one.
+     *
+     * @param prev the token before it, or {@code null} at the start
+     */
     private Token next(Token prev) {
       skipWs();
       if (index >= input.length()) return new Token(TokenType.END, "", index);
@@ -264,6 +332,12 @@ public final class VnConditionEvaluator {
       throw error("Unexpected character '" + c + "'", start);
     }
 
+    /**
+     * Reads a text in quotes. A backslash takes the next character literally, except that {@code \n},
+     * {@code \r} and {@code \t} stand for a line break, carriage return and tab.
+     *
+     * @param quote the quote that ends the text; the other kind may appear in it
+     */
     private Token readString(char quote, int start) {
       index++; // opening quote
       StringBuilder out = new StringBuilder();
@@ -295,6 +369,7 @@ public final class VnConditionEvaluator {
       throw error("Unterminated string literal", start);
     }
 
+    /** Reads a number, optionally with a minus sign and decimals. Exponents aren't supported. */
     private Token readNumber(int start) {
       int i = index;
       if (input.charAt(i) == '-') i++;
@@ -308,6 +383,7 @@ public final class VnConditionEvaluator {
       return new Token(TokenType.NUMBER, text, start);
     }
 
+    /** Reads a name, or a word that stands for an operator, {@code true} or {@code false}. */
     private Token readWord(int start) {
       int i = index;
       while (i < input.length() && isIdentPart(input.charAt(i))) i++;
@@ -329,25 +405,33 @@ public final class VnConditionEvaluator {
       return new Token(TokenType.IDENT, word, start);
     }
 
+    /** Moves on to the next character that isn't whitespace, or to the end. */
     private void skipWs() {
       while (index < input.length() && Character.isWhitespace(input.charAt(index))) {
         index++;
       }
     }
 
+    /** Returns whether a name can start with this character. */
     private boolean isIdentStart(char c) {
       return Character.isLetter(c) || c == '_' || c == '$';
     }
 
+    /** Returns whether a name can continue with this character. */
     private boolean isIdentPart(char c) {
       return Character.isLetterOrDigit(c) || c == '_' || c == '$' || c == '.' || c == '-';
     }
 
+    /** Creates an error that tells the column, counted from 1. */
     private IllegalArgumentException error(String message, int offset) {
       return new IllegalArgumentException(message + " at column " + (offset + 1));
     }
   }
 
+  /**
+   * Calculates the expression while it reads the tokens. There is one method for each level of operators; each
+   * calls the method of the next stronger level for its operands.
+   */
   private static final class Parser {
     private final String input;
     private final Map<String, ?> vars;
@@ -357,6 +441,12 @@ public final class VnConditionEvaluator {
     /** Above 0 while reading an operand that cannot change the result, so it must not be calculated. */
     private int skipped = 0;
 
+    /**
+     * Creates a parser and splits the input into tokens.
+     *
+     * @param vars values by name
+     * @param syntaxOnly whether only the syntax is checked. All variables are unknown then.
+     */
     Parser(String input, Map<String, ?> vars, boolean syntaxOnly) {
       this.input = input;
       this.vars = vars;
@@ -364,6 +454,11 @@ public final class VnConditionEvaluator {
       this.tokens = new Lexer(input).tokenize();
     }
 
+    /**
+     * Reads the whole expression and returns its value.
+     *
+     * @throws IllegalArgumentException if it is malformed, or something is left after its end
+     */
     Object parseExpression() {
       Object value = parseOr();
       Token end = peek();
@@ -373,6 +468,7 @@ public final class VnConditionEvaluator {
       return value;
     }
 
+    /** Calculates {@code or}. If the left side is true, the right side is read but not calculated. */
     private Object parseOr() {
       Object left = parseAnd();
       while (match(TokenType.OP_OR)) {
@@ -385,6 +481,10 @@ public final class VnConditionEvaluator {
       return left;
     }
 
+    /**
+     * Calculates {@code and}. If the left side is false, the right side is read but not calculated, except when
+     * only the syntax is checked.
+     */
     private Object parseAnd() {
       Object left = parseEquality();
       while (match(TokenType.OP_AND)) {
@@ -397,6 +497,7 @@ public final class VnConditionEvaluator {
       return left;
     }
 
+    /** Calculates {@code ==} and {@code !=}. An unknown value differs from everything. */
     private Object parseEquality() {
       Object left = parseComparison();
       while (true) {
@@ -422,6 +523,7 @@ public final class VnConditionEvaluator {
       }
     }
 
+    /** Calculates {@code <}, {@code >}, {@code <=} and {@code >=}. With an unknown value, the result is false. */
     private Object parseComparison() {
       Object left = parseAdditive();
       while (true) {
@@ -465,6 +567,7 @@ public final class VnConditionEvaluator {
       }
     }
 
+    /** Calculates {@code +} and {@code -}. If one side is a text, {@code +} joins both as text. */
     private Object parseAdditive() {
       Object left = parseMultiplicative();
       while (true) {
@@ -488,6 +591,10 @@ public final class VnConditionEvaluator {
       }
     }
 
+    /**
+     * Calculates {@code *}, {@code /} and {@code %}. The divisor isn't checked in parts of the expression that
+     * don't count for the result.
+     */
     private Object parseMultiplicative() {
       Object left = parseUnary();
       while (true) {
@@ -526,6 +633,7 @@ public final class VnConditionEvaluator {
       }
     }
 
+    /** Calculates {@code not} and a minus sign in front of a value that isn't a plain number. */
     private Object parseUnary() {
       if (match(TokenType.OP_NOT)) {
         return !asBoolean(parseUnary());
@@ -537,6 +645,10 @@ public final class VnConditionEvaluator {
       return parsePrimary();
     }
 
+    /**
+     * Reads a single value or an expression in parentheses. A variable that is missing gives {@code null}, or
+     * an unknown value if only the syntax is checked.
+     */
     private Object parsePrimary() {
       Token t = peek();
       switch (t.type) {
@@ -572,10 +684,12 @@ public final class VnConditionEvaluator {
       }
     }
 
+    /** Returns whether at least one of two values is unknown. */
     private static boolean isUnknown(Object left, Object right) {
       return left == UnknownValue.INSTANCE || right == UnknownValue.INSTANCE;
     }
 
+    /** Returns the next token without going past it. */
     private Token peek() {
       if (cursor < 0 || cursor >= tokens.size()) return new Token(TokenType.END, "", input.length());
       return tokens.get(cursor);
@@ -585,6 +699,11 @@ public final class VnConditionEvaluator {
       if (cursor < tokens.size()) cursor++;
     }
 
+    /**
+     * Goes past the next token if it has the given type.
+     *
+     * @return whether it had
+     */
     private boolean match(TokenType type) {
       Token t = peek();
       if (t.type != type) return false;
@@ -592,6 +711,7 @@ public final class VnConditionEvaluator {
       return true;
     }
 
+    /** Creates an error that tells the column of a token, counted from 1. */
     private IllegalArgumentException error(String message, Token token) {
       int col = (token == null ? input.length() : token.offset) + 1;
       return new IllegalArgumentException(message + " at column " + col);

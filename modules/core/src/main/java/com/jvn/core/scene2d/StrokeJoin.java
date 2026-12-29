@@ -5,6 +5,7 @@ public enum StrokeJoin {
   MITER("miter"), ROUND("round"), BEVEL("bevel");
 
   private final String apiName;
+  /** Creates a shape with the name that backends know. */
   StrokeJoin(String apiName) { this.apiName = apiName; }
   /** Returns the name passed to {@link Blitter2D#setStrokeJoin(String)}. */
   public String apiName() { return apiName; }

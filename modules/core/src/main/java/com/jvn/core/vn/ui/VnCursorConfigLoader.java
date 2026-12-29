@@ -33,6 +33,7 @@ import com.jvn.core.text.TextValues;
  * </ul>
  */
 public final class VnCursorConfigLoader {
+  /** Where the settings are looked for if {@code jvn.project} names no file, in this order. */
   private static final String[] DEFAULT_SETTINGS_PATHS = new String[] {
       "config/settings/vn.settings",
       "config/vn.settings",
@@ -57,7 +58,7 @@ public final class VnCursorConfigLoader {
   /**
    * The cursor with the problems found while loading it.
    *
-   * @param config the settings
+   * @param config the settings, or {@code null} if no cursor is configured
    * @param diagnostics messages for authors; empty if there were no problems
    */
   public record LoadResult(VnCursorConfig config, List<String> diagnostics) {
@@ -68,12 +69,20 @@ public final class VnCursorConfigLoader {
 
   private VnCursorConfigLoader() {}
 
-  /** Loads the running game's cursor and discards the diagnostics. */
+  /**
+   * Loads the running game's cursor and discards the diagnostics.
+   *
+   * @return the cursor, or {@code null} if none is configured
+   */
   public static VnCursorConfig loadFromAssets() {
     return loadFromAssetsWithDiagnostics().config();
   }
 
-  /** Loads the cursor of a project folder and discards the diagnostics. */
+  /**
+   * Loads the cursor of a project folder and discards the diagnostics.
+   *
+   * @return the cursor, or {@code null} if none is configured
+   */
   public static VnCursorConfig loadFromProjectRoot(File projectRoot) {
     return loadFromProjectRootWithDiagnostics(projectRoot).config();
   }
@@ -99,6 +108,12 @@ public final class VnCursorConfigLoader {
     return new LoadResult(cfg, diagnostics);
   }
 
+  /**
+   * Reads the first settings file that can be opened. Files that are missing or damaged add a diagnostic, and
+   * the next one is tried.
+   *
+   * @return the settings, or {@code null} if there are none
+   */
   private static Properties loadPropertiesFromAssetsInternal(AssetCatalog assets, List<String> diagnostics) {
     if (assets == null) return null;
     for (String path : candidatePathsFromAssets(assets, diagnostics)) {
@@ -116,6 +131,12 @@ public final class VnCursorConfigLoader {
     return null;
   }
 
+  /**
+   * Reads the first settings file that exists in the project folder. A file that can't be read adds a
+   * diagnostic, and the next one is tried. Missing files are skipped silently.
+   *
+   * @return the settings, or {@code null} if there are none
+   */
   private static Properties loadPropertiesFromProjectRootInternal(File projectRoot, List<String> diagnostics) {
     if (projectRoot == null) return null;
     for (String rel : candidatePathsFromProjectRoot(projectRoot, diagnostics)) {
@@ -134,6 +155,7 @@ public final class VnCursorConfigLoader {
     return null;
   }
 
+  /** Returns the paths to try: the one named in {@code jvn.project}, then the usual ones. */
   private static List<String> candidatePathsFromAssets(AssetCatalog assets, List<String> diagnostics) {
     Set<String> out = new LinkedHashSet<>();
     String configured = readManifestSettingsPath(assets, diagnostics);
@@ -142,6 +164,10 @@ public final class VnCursorConfigLoader {
     return new ArrayList<>(out);
   }
 
+  /**
+   * Returns the paths to try, relative to the project folder: the one named in {@code jvn.project}, then the
+   * usual ones.
+   */
   private static List<String> candidatePathsFromProjectRoot(File projectRoot, List<String> diagnostics) {
     Set<String> out = new LinkedHashSet<>();
     String configured = readManifestSettingsPath(projectRoot, diagnostics);
@@ -150,6 +176,10 @@ public final class VnCursorConfigLoader {
     return new ArrayList<>(out);
   }
 
+  /**
+   * Returns the value of {@code settingsFile} in the game's {@code jvn.project}. Returns {@code null} if there
+   * is none, and adds a diagnostic if the file can't be read.
+   */
   private static String readManifestSettingsPath(AssetCatalog assets, List<String> diagnostics) {
     if (assets == null) return null;
     try (InputStream in = assets.open(AssetType.SCRIPT, "jvn.project")) {
@@ -165,6 +195,10 @@ public final class VnCursorConfigLoader {
     }
   }
 
+  /**
+   * Returns the value of {@code settingsFile} in the {@code jvn.project} of a folder. Returns {@code null} if
+   * there is none, and adds a diagnostic if the file can't be read.
+   */
   private static String readManifestSettingsPath(File projectRoot, List<String> diagnostics) {
     File manifest = new File(projectRoot, "jvn.project");
     if (!manifest.exists() || !manifest.isFile()) return null;
@@ -180,6 +214,7 @@ public final class VnCursorConfigLoader {
     }
   }
 
+  /** Takes the cursor from the settings. Returns {@code null} if they are {@code null} or name no image. */
   private static VnCursorConfig parseConfig(Properties props, List<String> diagnostics) {
     if (props == null) return null;
 
@@ -196,6 +231,11 @@ public final class VnCursorConfigLoader {
     return new VnCursorConfig(assetPath, hotspotX, hotspotY);
   }
 
+  /**
+   * Reads a number under one of two keys. Text that isn't a number adds a diagnostic and gives the fallback.
+   *
+   * @param alias second key, used if the first is missing or blank; may be {@code null}
+   */
   private static double parseDouble(
       Properties props,
       List<String> diagnostics,
@@ -218,6 +258,7 @@ public final class VnCursorConfigLoader {
     }
   }
 
+  /** Returns the first value that isn't blank, trimmed, or {@code null}. */
   private static String firstNonBlank(String... values) {
     if (values == null) return null;
     for (String value : values) {
@@ -227,10 +268,12 @@ public final class VnCursorConfigLoader {
     return null;
   }
 
+  /** Returns a value, or 0 if it is infinite or not a number. */
   private static double finiteOrZero(double value) {
     return Double.isFinite(value) ? value : 0.0;
   }
 
+  /** Returns the message of an error, or its class name if it has none. */
   private static String simplify(Exception ex) {
     if (ex == null) return "unknown";
     String msg = ex.getMessage();

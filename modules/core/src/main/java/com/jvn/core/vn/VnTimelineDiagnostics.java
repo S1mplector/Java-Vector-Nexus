@@ -13,12 +13,12 @@ import com.jvn.core.animation.TimelineData;
 import com.jvn.core.animation.TimelineDataDiagnostics;
 
 /**
- * Context-aware diagnostics for timelines played inside a VN scene.
+ * Checks a timeline against the story at the moment when it would be played. {@link TimelineDataDiagnostics}
+ * finds problems in the timeline itself. This class adds what only a story knows: which characters are on
+ * stage, which layers their expressions show, and which names the renderer can find.
  *
- * <p>The general {@link TimelineDataDiagnostics} pass validates timeline data.
- * This pass adds the character composition information that only VNS knows:
- * which characters are currently rendered, which layer IDs are active, and
- * which stable layer/group targets the renderer can actually resolve.</p>
+ * <p>Findings that make the timeline useless, such as a character that isn't on stage, block it. Others only
+ * point out that something may not look as expected, for example because the moved layer isn't visible yet.
  */
 public final class VnTimelineDiagnostics {
   /**
@@ -29,14 +29,26 @@ public final class VnTimelineDiagnostics {
 
   /** The kinds of findings. */
   public enum Code {
+    /** A problem in the timeline itself, found by {@link TimelineDataDiagnostics}. */
     TIMELINE_DATA,
+    /** The timeline moves a character that isn't on stage. */
     CHARACTER_NOT_VISIBLE,
+    /**
+     * The timeline moves a layer that the current expression doesn't show. The movement applies once the layer
+     * appears.
+     */
     DEFERRED_LAYER_TARGET,
+    /** The timeline moves a layer group of which no layer is visible now. */
     DEFERRED_GROUP_TARGET,
+    /** The target's name contains an expression other than the current one. */
     STALE_EXPRESSION_ALIAS,
+    /** The target's name contains the current expression, so it only works while that is shown. */
     EXPRESSION_SPECIFIC_TARGET,
+    /** The target looks like a part of a character but matches no layer or group. */
     UNKNOWN_CHARACTER_TARGET,
+    /** The moved layer has variants in a group, and the renderer guesses which of them takes over the movement. */
     EXACT_LAYER_REPLACEMENT_SCOPE,
+    /** The movement of a layer lasts while another expression hides it, and applies again when it comes back. */
     PERSISTENT_LAYER_STATE
   }
 
@@ -58,6 +70,10 @@ public final class VnTimelineDiagnostics {
       String quickFix,
       boolean blocksPlayback
   ) {
+    /**
+     * Replaces missing values: an unknown code becomes {@link Code#TIMELINE_DATA}, an unknown severity
+     * {@link Severity#INFO}, and a blank target {@code (timeline)}.
+     */
     public Finding {
       code = code == null ? Code.TIMELINE_DATA : code;
       severity = severity == null ? Severity.INFO : severity;
@@ -73,23 +89,38 @@ public final class VnTimelineDiagnostics {
    * @param findings everything that was found, unmodifiable
    */
   public record Report(List<Finding> findings) {
+    /** Copies the list; {@code null} becomes empty. */
     public Report {
       findings = findings == null ? List.of() : List.copyOf(findings);
     }
 
+    /** Returns whether at least one finding means that the timeline must not be played. */
     public boolean blocksPlayback() {
       return findings.stream().anyMatch(Finding::blocksPlayback);
     }
 
+    /** Returns the findings that keep the timeline from being played, in the order in which they were found. */
     public List<Finding> blockingFindings() {
       return findings.stream().filter(Finding::blocksPlayback).toList();
     }
 
+    /** Returns how many findings are warnings. Errors aren't included. */
     public long warningCount() {
       return findings.stream().filter(finding -> finding.severity() == Severity.WARNING).count();
     }
   }
 
+  /**
+   * What the check needs to know about a declared character.
+   *
+   * @param characterId id of the character
+   * @param safeCharacter the id as it appears in timeline targets
+   * @param expression expression now shown; {@code neutral} if the character isn't on stage
+   * @param safeExpression the expression as it appears in timeline targets
+   * @param character the character's declaration
+   * @param activeLayers layers now shown, as they appear in timeline targets
+   * @param visible whether the character is on stage
+   */
   private record CharacterContext(
       String characterId,
       String safeCharacter,
@@ -105,8 +136,13 @@ public final class VnTimelineDiagnostics {
   }
 
   /**
-   * Checks a timeline against the characters that are on stage. Without a scenario or state, only the
-   * timeline itself is checked.
+   * Checks a timeline against the characters that are on stage. Each target is checked once, however many
+   * tracks move it. Targets that start with two underscores are internal and left out.
+   *
+   * @param data the timeline; may be {@code null}, which the general check reports
+   * @param scenario story with the declared characters; without it, only the timeline itself is checked
+   * @param state state of the story; without it, only the timeline itself is checked
+   * @return the findings, never {@code null}
    */
   public static Report diagnose(TimelineData data, VnScenario scenario, VnState state) {
     List<Finding> findings = new ArrayList<>();
@@ -151,6 +187,15 @@ public final class VnTimelineDiagnostics {
     return new Report(findings);
   }
 
+  /**
+   * Checks a single target. The first character whose id begins the target's name decides; longer ids come
+   * first, so that {@code hero_dark} isn't mistaken for a layer of {@code hero}. A target that belongs to no
+   * character isn't reported here, because it may be something else in the scene.
+   *
+   * @param target name used by the timeline
+   * @param contexts the declared characters, those with the longest ids first
+   * @param findings receives the result
+   */
   private static void diagnoseTarget(
       String target,
       List<CharacterContext> contexts,
@@ -194,6 +239,11 @@ public final class VnTimelineDiagnostics {
     }
   }
 
+  /**
+   * Checks a target that may be a layer of the character, and reports how reliable its name is.
+   *
+   * @return whether it names a declared layer
+   */
   private static boolean diagnoseDeclaredLayer(
       String target,
       CharacterContext context,
@@ -248,6 +298,11 @@ public final class VnTimelineDiagnostics {
     return false;
   }
 
+  /**
+   * Checks a target that may be a layer group of the character, and reports how reliable its name is.
+   *
+   * @return whether it names a declared group
+   */
   private static boolean diagnoseDeclaredGroup(
       String target,
       CharacterContext context,
@@ -300,6 +355,7 @@ public final class VnTimelineDiagnostics {
     return false;
   }
 
+  /** Reports that a layer has variants in a group of at least two layers. At most one group is named. */
   private static void addExactLayerScopeWarning(
       String layerId,
       String stableTarget,
@@ -321,6 +377,7 @@ public final class VnTimelineDiagnostics {
     }
   }
 
+  /** Reports that a layer's movement lasts, if there is an expression that doesn't show the layer. */
   private static void addPersistentLayerStateWarning(
       String layerId,
       String stableTarget,
@@ -342,6 +399,7 @@ public final class VnTimelineDiagnostics {
         false));
   }
 
+  /** Takes over the findings of the general check. Its errors block the timeline. */
   private static void addTimelineDataFindings(TimelineData data, List<Finding> findings) {
     for (TimelineDataDiagnostics.Message message : TimelineDataDiagnostics.diagnose(data)) {
       Severity severity = switch (message.severity()) {
@@ -359,6 +417,11 @@ public final class VnTimelineDiagnostics {
     }
   }
 
+  /**
+   * Returns the characters on stage by id, including those that lost their position to another character but
+   * are still shown where a timeline moved them. If a character is shown several times, one of its appearances
+   * is used.
+   */
   private static Map<String, VnState.CharacterSlot> activeSlotsByCharacter(VnState state) {
     Map<String, VnState.CharacterSlot> slots = new LinkedHashMap<>();
     for (VnState.CharacterSlot slot : state.getVisibleCharacters().values()) {
@@ -375,6 +438,7 @@ public final class VnTimelineDiagnostics {
     return slots;
   }
 
+  /** Creates an error that keeps the timeline from being played. */
   private static Finding blocking(Code code, String target, String description, String quickFix) {
     return new Finding(code, Severity.ERROR, target, description, quickFix, true);
   }

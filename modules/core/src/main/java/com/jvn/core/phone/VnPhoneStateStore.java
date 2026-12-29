@@ -8,19 +8,22 @@ import org.slf4j.LoggerFactory;
 import com.jvn.core.vn.VnState;
 
 /**
- * Persists phone state through the existing VN variable map so save/load and
- * rollback inherit the behavior automatically.
+ * Keeps the phone's data in a story's variables, as one text in the format of {@link VnPhonePropertiesCodec}.
+ * Saving, loading and going back in the story then restore the phone too, without any code of their own.
  */
 public final class VnPhoneStateStore {
   private static final Logger log = LoggerFactory.getLogger(VnPhoneStateStore.class);
+  /** Name of the story variable with the phone's data. */
   public static final String VAR_PHONE_PROPERTIES = "ui.phone.properties";
 
   private VnPhoneStateStore() {
   }
 
   /**
-   * Returns the phone data stored in a story's variables or, if there is none or it can't be read, the seed
-   * data.
+   * Returns the phone data stored in a story's variables or, if there is none, the seed data. Data that can't
+   * be read is replaced by the seed data too, without a message in the log.
+   *
+   * <p>Each call returns a new object, so changes need {@link #save}.
    *
    * @param state the story, or {@code null} to use the seed
    * @param seedSupplier provides the initial data; {@code null} means empty data
@@ -46,6 +49,7 @@ public final class VnPhoneStateStore {
     state.setVariable(VAR_PHONE_PROPERTIES, VnPhonePropertiesCodec.toPropertiesString(data));
   }
 
+  /** Returns the initial data, or empty data if the supplier returns {@code null} or fails. A failure is logged. */
   private static VnPhoneData safeSeed(Supplier<VnPhoneData> seedSupplier) {
     try {
       VnPhoneData data = seedSupplier.get();

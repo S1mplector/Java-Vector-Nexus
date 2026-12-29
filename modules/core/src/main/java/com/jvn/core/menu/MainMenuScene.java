@@ -28,9 +28,14 @@ import com.jvn.core.vn.save.VnSaveManager;
 /**
  * A menu made of configured items: the title screen or any of its submenus. The title screen starts without a
  * selection; submenus select their first enabled item.
+ *
+ * <p>The scene holds the selection and carries out actions. The renderer of the platform draws it and passes on
+ * the player's input. The title screen also plays its music: the track set with {@link #setTitleBgm} or else
+ * the one that the engine shares among all menus.
  */
 public class MainMenuScene implements Scene {
   private static final Logger LOG = LoggerFactory.getLogger(MainMenuScene.class);
+  /** Value of the selection while nothing is selected. */
   private static final int NO_SELECTION = -1;
 
   private final Engine engine;
@@ -42,6 +47,7 @@ public class MainMenuScene implements Scene {
   private final MenuProfile menuProfile;
   private final MenuScreenSpec menuScreen;
   private final MenuLayoutSpec menuLayout;
+  /** Whether the menu may be without a selection, which is so for the profile's default menu. */
   private final boolean allowNoSelection;
   private final MenuNavigation navigation;
   private int selected = NO_SELECTION;
@@ -49,6 +55,10 @@ public class MainMenuScene implements Scene {
   // Title screen configuration
   private String titleBgmPath = null;
   private double titleBgmVolume = 0.7;
+  /**
+   * Whether the title music was started and not replaced by other music since. While it is {@code false},
+   * {@link #update} starts it.
+   */
   private boolean bgmStarted = false;
 
   /** Creates the menu {@code main} with the game's own menus. */
@@ -93,7 +103,10 @@ public class MainMenuScene implements Scene {
   }
 
   /**
-   * Configure title screen BGM. Pass NaN to use the player's music volume.
+   * Sets the music of the title screen. Submenus opened from here take it over.
+   *
+   * @param path the track; blank means the music that the engine shares among all menus
+   * @param volume volume from 0 through 1, or {@code NaN} for the volume that the player chose
    */
   public void setTitleBgm(String path, double volume) {
     this.titleBgmPath = path;
@@ -260,27 +273,49 @@ public class MainMenuScene implements Scene {
     }
   }
 
+  /**
+   * Opens another configured menu, which keeps the title music. Does nothing if it is this menu, the name is
+   * blank or the game has no such menu.
+   */
   private void openConfiguredMenu(String target) {
     if (menuId.equalsIgnoreCase(TextValues.trimOr(target, ""))) return;
     MainMenuScene opened = navigation.openMenu(target);
     if (opened != null) keepTitleMusic(opened);
   }
 
+  /**
+   * Gives a submenu the music of this menu, so that it continues there. Does nothing if this menu has none of
+   * its own.
+   */
   private void keepTitleMusic(MainMenuScene submenu) {
     if (titleBgmPath != null) submenu.setTitleBgm(titleBgmPath, titleBgmVolume);
   }
 
-  /** Start gameplay directly at an authored arc entry, with normal settings, audio and interop. */
+  /**
+   * Starts a story at one of its entry points, with the player's settings, the audio and the commands of the
+   * game. If it can't be loaded, the opened scene shows the error.
+   *
+   * @param scriptName blank means the default script
+   * @param entryLabel label to start at; blank means the beginning
+   */
   public void startFromEntry(String scriptName, String entryLabel) {
     navigation.startStory(scriptName, entryLabel);
   }
 
+  /**
+   * Starts the title music if it isn't playing. This catches the cases in which {@link #onEnter} and
+   * {@link #onResume} couldn't start it.
+   */
   @Override
   public void update(long deltaMs) {
     // Start title BGM on first update if configured
     if (!bgmStarted && audio != null && effectiveTitleBgm() != null) startTitleBgm();
   }
 
+  /**
+   * Starts the title music. If this menu has none of its own, music that is left from a story is stopped,
+   * unless all menus share a track.
+   */
   @Override
   public void onEnter() {
     if (audio == null) return;
@@ -293,6 +328,10 @@ public class MainMenuScene implements Scene {
     if (!bgmStarted) startTitleBgm();
   }
 
+  /**
+   * Checks after a submenu or story was closed whether the title music still plays. If not, the next
+   * {@link #update} starts it again. Audio backends that can't tell what they play are left alone.
+   */
   @Override
   public void onResume() {
     String track = effectiveTitleBgm();
@@ -309,6 +348,7 @@ public class MainMenuScene implements Scene {
     bgmStarted = false;
   }
 
+  /** Starts the title music in a loop. A track that all menus share isn't restarted if it is already playing. */
   private void startTitleBgm() {
     String track = effectiveTitleBgm();
     float volume = titleBgmPath == null || Double.isNaN(titleBgmVolume)
@@ -319,34 +359,48 @@ public class MainMenuScene implements Scene {
     bgmStarted = true;
   }
 
+  /** Returns the track of this menu or, if it has none, the one that all menus share. May be {@code null}. */
   private String effectiveTitleBgm() {
     return titleBgmPath == null || titleBgmPath.isBlank() ? sharedMenuBgm() : titleBgmPath;
   }
 
+  /** Returns the track that the engine shares among all menus, or {@code null}. */
   private String sharedMenuBgm() {
     return engine == null ? null : engine.getSharedMenuBgmPath();
   }
 
+  /** Leaves the music playing, because the next scene decides what happens to it. */
   @Override
   public void onExit() {
     // Don't stop BGM when pushing new scene - let child scenes control it
   }
 
+  /** Returns the enabled item at or after an index, continuing at the start of the list. */
   private int firstSelectableIndex(int fallback) {
     return MenuItemLookup.firstSelectableIndex(getItemCount(), fallback, this::isItemEnabled);
   }
 
+  /**
+   * Returns the next enabled item in a direction. Without a selection, it is the first or last enabled one.
+   *
+   * @param dir 1 for down and -1 for up
+   */
   private int nextSelectable(int from, int dir) {
     int count = getItemCount();
     if (count > 0 && from < 0) return firstSelectableIndex(dir > 0 ? 0 : count - 1);
     return MenuItemLookup.nextSelectableIndex(count, from, dir, menuScreen.wrapSelection(), this::isItemEnabled);
   }
 
+  /** Compares two texts without regard to case. {@code null} equals nothing. */
   private static boolean equalsIgnoreCase(String a, String b) {
     if (a == null || b == null) return false;
     return a.equalsIgnoreCase(b);
   }
 
+  /**
+   * Returns the label of an item in the player's language. An item without a label gets one that suits its
+   * action.
+   */
   private String displayLabel(MenuItemSpec item) {
     if (item == null) return "";
     String explicit = resolveDisplayText(item.label());

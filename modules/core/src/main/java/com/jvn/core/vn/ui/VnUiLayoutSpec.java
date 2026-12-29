@@ -3,10 +3,58 @@ package com.jvn.core.vn.ui;
 import com.jvn.core.math.Scalars;
 
 /**
- * Screen-space layout spec for VN dialogue and choice UI.
+ * Where the parts of the story's interface are and how large they are: the text box with the speaker's name,
+ * the choices, the page of the NVL mode and speech bubbles. {@link VnUiStyleSpec} holds how they look.
  *
- * <p>Fraction values are normalized to the viewport (0..1). Pixel values are
- * absolute and scale-independent.
+ * <p>Each value is either a fraction of the viewport or an absolute number of pixels, as noted below. Offsets
+ * of the name box are relative to the upper-left corner of the text box. Alignments range from 0 for the top
+ * through 1 for the bottom; -1 means that the text is placed with its baseline offset instead.
+ *
+ * @param textBoxX left edge of the text box as a fraction
+ * @param textBoxY top edge of the text box as a fraction
+ * @param textBoxWidth width of the text box as a fraction, at least 0.05
+ * @param textBoxHeight height of the text box as a fraction, at least 0.05
+ * @param textBoxPadding inner margin of the text box in pixels
+ * @param nameBoxXOffset horizontal distance of the name box from the text box in pixels
+ * @param nameBoxYOffset vertical distance of the name box from the text box in pixels; negative values are
+ *     above its top edge
+ * @param nameBoxWidth width of the name box in pixels, or the least width if it follows the name
+ * @param nameBoxHeight height of the name box in pixels
+ * @param nameTextXOffset margin on the left and right of the name in pixels
+ * @param nameTextBaselineOffset distance of the name's baseline from the top of the name box in pixels, used
+ *     without a vertical alignment
+ * @param nameTextTopPadding margin above the name in pixels, used with a vertical alignment
+ * @param nameTextBottomPadding margin below the name in pixels, used with a vertical alignment
+ * @param nameTextYAlign vertical alignment of the name, or -1 to use the baseline offset
+ * @param dialogueTextHorizontalPadding margin on the left of the dialogue in pixels
+ * @param dialogueTextTopPadding margin above the dialogue in pixels
+ * @param dialogueTextRightPadding margin on the right of the dialogue in pixels
+ * @param dialogueTextBottomPadding margin below the dialogue in pixels
+ * @param choiceXCenter horizontal center of the choices as a fraction
+ * @param choiceYStart vertical position of the choices as a fraction, or -1 to center them
+ * @param choiceWidthFactor width of a choice as a fraction, 0.1 through 1
+ * @param choiceHeight height of a choice in pixels
+ * @param choiceGap distance between two choices in pixels
+ * @param choiceTextXPadding margin on the left and right of a choice's text in pixels
+ * @param choiceTextTopPadding margin above a choice's text in pixels, used with a vertical alignment
+ * @param choiceTextBottomPadding margin below a choice's text in pixels, used with a vertical alignment
+ * @param choiceTextYAlign vertical alignment of a choice's text, or -1 to use the baseline offset of the style
+ * @param nameBoxAutoWidth whether the name box grows with a long name
+ * @param nvlX left edge of the NVL page as a fraction
+ * @param nvlY top edge of the NVL page as a fraction
+ * @param nvlWidth width of the NVL page as a fraction, at least 0.1
+ * @param nvlHeight height of the NVL page as a fraction, at least 0.1
+ * @param nvlPadding inner margin of the NVL page in pixels
+ * @param nvlSpeakerWidth width of the column with the speakers' names in pixels, at least 40
+ * @param nvlEntryGap distance between two lines of dialogue on the NVL page in pixels
+ * @param nvlMaxEntries most lines of dialogue on the NVL page
+ * @param bubbleWidthFactor largest width of a speech bubble as a fraction, 0.1 through 0.8
+ * @param bubbleMinHeight least height of a speech bubble in pixels
+ * @param bubbleTextPadding inner margin of a speech bubble in pixels
+ * @param bubbleYOffset distance between a speech bubble and its speaker in pixels
+ * @param bubbleTailSize size of a speech bubble's tail in pixels, 4 through 64
+ * @param choiceYAnchor which part of the choices is at {@code choiceYStart}: 0 for their top edge, 0.5 for the
+ *     middle, 1 for the bottom edge
  */
 public record VnUiLayoutSpec(
     double textBoxX,
@@ -52,6 +100,10 @@ public record VnUiLayoutSpec(
     double bubbleTailSize,
     double choiceYAnchor
 ) {
+  /**
+   * Creates a layout for the text box and the choices. Names and choices are placed with their baseline
+   * offsets, and everything else has its default.
+   */
   public VnUiLayoutSpec(
       double textBoxX, double textBoxY, double textBoxWidth, double textBoxHeight,
       double textBoxPadding,
@@ -73,6 +125,10 @@ public record VnUiLayoutSpec(
         0.0, 0.0, -1.0);
   }
 
+  /**
+   * Creates a layout for the text box and the choices with vertical alignments. The NVL page and speech bubbles
+   * have their defaults.
+   */
   public VnUiLayoutSpec(
       double textBoxX, double textBoxY, double textBoxWidth, double textBoxHeight,
       double textBoxPadding,
@@ -99,6 +155,7 @@ public record VnUiLayoutSpec(
         0.0);
   }
 
+  /** Creates a layout without vertical alignments. The choices start at their top edge. */
   public VnUiLayoutSpec(
       double textBoxX, double textBoxY, double textBoxWidth, double textBoxHeight,
       double textBoxPadding,
@@ -130,6 +187,7 @@ public record VnUiLayoutSpec(
         0.0);
   }
 
+  /** Creates a layout without vertical alignments. */
   public VnUiLayoutSpec(
       double textBoxX, double textBoxY, double textBoxWidth, double textBoxHeight,
       double textBoxPadding,
@@ -161,6 +219,7 @@ public record VnUiLayoutSpec(
         choiceYAnchor);
   }
 
+  /** Creates a layout without vertical alignments. The NVL page and speech bubbles have their defaults. */
   public VnUiLayoutSpec(
       double textBoxX, double textBoxY, double textBoxWidth, double textBoxHeight,
       double textBoxPadding,
@@ -184,6 +243,7 @@ public record VnUiLayoutSpec(
         nameBoxAutoWidth);
   }
 
+  /** Creates a layout with vertical alignments. The NVL page and speech bubbles have their defaults. */
   public VnUiLayoutSpec(
       double textBoxX, double textBoxY, double textBoxWidth, double textBoxHeight,
       double textBoxPadding,
@@ -211,6 +271,7 @@ public record VnUiLayoutSpec(
         0.0);
   }
 
+  /** Creates a layout whose choices start at their top edge. */
   public VnUiLayoutSpec(
       double textBoxX, double textBoxY, double textBoxWidth, double textBoxHeight,
       double textBoxPadding,
@@ -351,11 +412,13 @@ public record VnUiLayoutSpec(
     );
   }
 
+  /** Returns the value, or the default if it is infinite or not a number. */
   private static double sane(double v, double def) {
     if (Double.isNaN(v) || Double.isInfinite(v)) return def;
     return v;
   }
 
+  /** Returns the value, but at least the minimum. */
   private static double max(double v, double min) {
     return v < min ? min : v;
   }

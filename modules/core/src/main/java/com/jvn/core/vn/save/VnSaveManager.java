@@ -32,7 +32,18 @@ import com.jvn.core.vn.VnStoragePaths;
 import com.jvn.core.vn.VnTimelinePose;
 
 /**
- * Manages saving and loading VN game state.
+ * Writes, reads, lists and removes the save files in one folder, and copies the state of a story into saves and
+ * back.
+ *
+ * <p>A save is a JSON file named after its slot, with an optional picture of the same name ending in
+ * {@code .png}. Saves of old engines are {@code .sav} files with serialized Java objects. They are listed too,
+ * and turned into JSON when they are loaded.
+ *
+ * <p>Files are replaced only once the new contents are complete. A file that can't be read or that was made by
+ * a newer engine is never overwritten by {@link #save(VnSaveData, String)}. Autosaves use three slots in turn,
+ * see {@link #autosave(VnState)}.
+ *
+ * <p>All methods work with the file system on the calling thread. The class has no locks.
  */
 public class VnSaveManager {
   private static final Logger log = LoggerFactory.getLogger(VnSaveManager.class);
@@ -40,6 +51,7 @@ public class VnSaveManager {
   private static final String LEGACY_EXTENSION = ".sav";
   private static final String AUTOSAVE_PREFIX = "_autosave_";
   private static final int AUTOSAVE_SLOT_COUNT = 3;
+  /** Key of the remaining milliseconds among the values of a particle effect. */
   private static final String PARTICLES_REMAINING = "remaining";
 
   private final Path saveDirectory;
@@ -57,10 +69,12 @@ public class VnSaveManager {
     }
   }
 
+  /** Uses the folder that {@link VnStoragePaths#saves} names for the running game. */
   public VnSaveManager() {
     this(VnStoragePaths.saves().toString());
   }
 
+  /** Returns the path of the folder with the saves. */
   public String getSaveDirectory() {
     return saveDirectory.toString();
   }
@@ -70,11 +84,15 @@ public class VnSaveManager {
     return VnStoragePaths.isGameSaveDirectory(saveDirectory);
   }
 
-  /** Returns the file name used for a save, without its extension. */
+  /**
+   * Returns the file name used for a save, without its extension. Letters, digits, dots, hyphens and
+   * underscores are kept and everything else becomes an underscore. Blank text gives {@code unnamed}.
+   */
   public String sanitizeSaveName(String name) {
     return sanitizeFileName(name);
   }
 
+  /** Returns how many slots autosaves use in turn. */
   public int getAutosaveSlotCount() {
     return AUTOSAVE_SLOT_COUNT;
   }
@@ -177,7 +195,13 @@ public class VnSaveManager {
   }
 
   /**
-   * Persist a pre-built save payload to disk.
+   * Writes prepared data to a slot. The data is changed: it gets the name of the slot, the current time and the
+   * current schema.
+   *
+   * @param saveName name of the slot, turned into a file name by {@link #sanitizeSaveName}
+   * @throws NewerSaveException if the data or the save in the slot comes from a newer engine
+   * @throws IOException if the slot holds a file that can't be read, the data holds a type that couldn't be
+   *     loaded again, or writing fails; the slot keeps its contents
    */
   public void save(VnSaveData saveData, String saveName) throws IOException {
     if (saveData == null) throw new IllegalArgumentException("saveData cannot be null");
@@ -203,11 +227,12 @@ public class VnSaveManager {
   }
 
   /**
-   * Save to rotating autosave slots. Reuses the oldest existing autosave slot.
-   * A corrupt slot is reused first, after its contents are set aside in a
-   * {@code .corrupt} file. Slots written by a newer engine are never replaced.
+   * Saves to one of the autosave slots: the first one, in their order, that is empty or damaged, or else the
+   * one saved longest ago. A damaged file is first renamed, so that its contents aren't lost. Slots that a
+   * newer engine wrote or that can't be read are left alone.
    *
-   * @return The slot name that was written.
+   * @return the name of the slot that was written
+   * @throws IOException if no slot can be replaced or writing fails
    */
   public String autosave(VnState state) throws IOException {
     int slot = chooseAutosaveSlot();
@@ -218,7 +243,9 @@ public class VnSaveManager {
   }
 
   /**
-   * Save to a specific autosave slot index.
+   * Saves to a certain autosave slot. A damaged file in it is first renamed, so that its contents aren't lost.
+   *
+   * @param slotIndex index from 0; values out of range give the nearest slot
    */
   public void autosave(VnState state, int slotIndex) throws IOException {
     String name = getAutosaveSlotName(slotIndex);
@@ -227,8 +254,16 @@ public class VnSaveManager {
   }
 
   /**
-   * Load a saved game state by name.
-   * Supports both new JSON format and legacy .sav format for backward compatibility.
+   * Reads a save and brings it up to the current schema.
+   *
+   * <p>Data from an older engine is written back in the current format. The original JSON file is kept with the
+   * ending {@code .pre-migration} unless there already is one, and an old {@code .sav} file is deleted once the
+   * JSON file exists. If writing back fails, this is only logged, because the data can be used anyway.
+   *
+   * @param saveName name of the slot
+   * @throws FileNotFoundException if the slot is empty
+   * @throws NewerSaveException if a newer engine made the save
+   * @throws IOException if the file is damaged, holds a type that isn't allowed or can't be read
    */
   public VnSaveData load(String saveName) throws IOException, ClassNotFoundException {
     String slot = sanitizeFileName(saveName);
@@ -279,7 +314,9 @@ public class VnSaveManager {
   }
 
   /**
-   * Load the newest autosave by timestamp.
+   * Loads the autosave with the latest time. Autosaves that can't be read are skipped.
+   *
+   * @throws FileNotFoundException if there is no autosave that can be read
    */
   public VnSaveData loadLatestAutoSave() throws IOException, ClassNotFoundException {
     List<String> autos = listAutoSaves();
@@ -304,7 +341,8 @@ public class VnSaveManager {
   }
 
   /**
-   * Lists all save slot names (without file extension).
+   * Returns the names of all slots in alphabetical order, autosaves and old {@code .sav} files included. Files
+   * aren't opened, so damaged saves are listed too.
    */
   public List<String> listSaves() {
     List<String> saves = new ArrayList<>();
@@ -337,9 +375,7 @@ public class VnSaveManager {
     return saves;
   }
 
-  /**
-   * Lists autosave slot names only.
-   */
+  /** Returns the names of the autosave slots that are in use. */
   public List<String> listAutoSaves() {
     List<String> autos = new ArrayList<>();
     for (String name : listSaves()) {
@@ -351,7 +387,9 @@ public class VnSaveManager {
   }
 
   /**
-   * Delete a save file.
+   * Deletes a save together with its picture. Failing to delete the picture is ignored.
+   *
+   * @return whether a save was deleted; {@code false} also if deleting failed
    */
   public boolean deleteSave(String saveName) {
     String slot = sanitizeFileName(saveName);
@@ -373,9 +411,10 @@ public class VnSaveManager {
   }
 
   /**
-   * Rename a save file. Another save that already uses the new name is left untouched.
+   * Renames a save together with its picture. A save that already uses the new name is left untouched, even if
+   * it is in the other file format. Failing to rename the picture is ignored.
    *
-   * @return false when the save is missing, the new name is taken, or the move fails
+   * @return {@code false} if the save is missing, the new name is taken or renaming fails
    */
   public boolean renameSave(String oldName, String newName) {
     String oldSlot = sanitizeFileName(oldName);
@@ -479,6 +518,12 @@ public class VnSaveManager {
     state.setHistoryOverlayShown(false);
   }
 
+  /**
+   * Returns the index of the autosave slot to replace: the first one that is empty or holds malformed JSON, or
+   * else the oldest.
+   *
+   * @throws IOException if all slots hold files that can't be read or come from a newer engine
+   */
   private int chooseAutosaveSlot() throws IOException {
     int candidate = -1;
     long oldest = Long.MAX_VALUE;
@@ -509,6 +554,12 @@ public class VnSaveManager {
     return candidate;
   }
 
+  /**
+   * Renames the file of a slot if it holds malformed JSON. It gets the ending {@code .corrupt}, or
+   * {@code .corrupt-2} and so on if earlier copies exist. Does nothing for other files or an empty slot.
+   *
+   * @throws IOException if the file can't be read or renamed
+   */
   private void setAsideIfCorrupt(String slot) throws IOException {
     Path path = saveDirectory.resolve(slot + SAVE_EXTENSION);
     if (!Files.isRegularFile(path)) return;
@@ -535,11 +586,21 @@ public class VnSaveManager {
   public static final class NewerSaveException extends IOException {
     private static final long serialVersionUID = 1L;
 
+    /**
+     * Creates the error.
+     *
+     * @param message explanation for the player
+     */
     NewerSaveException(String message) {
       super(message);
     }
   }
 
+  /**
+   * Rejects data that this engine might misunderstand.
+   *
+   * @throws NewerSaveException if the schema is newer than {@link VnSaveData#CURRENT_SCHEMA_VERSION}
+   */
   static void checkVersion(VnSaveData data) throws NewerSaveException {
     if (data.getSchemaVersion() > VnSaveData.CURRENT_SCHEMA_VERSION) {
       throw new NewerSaveException("This save needs a newer version of JVN (schema "
@@ -547,6 +608,12 @@ public class VnSaveManager {
     }
   }
 
+  /**
+   * Replaces a file with this data. The old file stays until the new one is complete.
+   *
+   * @throws IOException if writing fails, or if the data holds a type that couldn't be loaded again; it is then
+   *     not written
+   */
   private void writeAtomically(Path finalPath, VnSaveData saveData) throws IOException {
     String json = VnSaveSerializer.toJson(saveData);
     // Refuse a save that could not be loaded again because of an unregistered game type.
@@ -557,6 +624,12 @@ public class VnSaveManager {
   /** Puts a character from a save back on stage. */
   @FunctionalInterface
   private interface CharacterRestorer {
+    /**
+     * Shows a character.
+     *
+     * @param layerOrder drawing order, or {@code null} for the default
+     * @param displaySlot display slot, or {@code null} for the usual one
+     */
     void restore(CharacterPosition position, String characterId, String expression, Integer layerOrder, String displaySlot);
   }
 
@@ -575,7 +648,12 @@ public class VnSaveManager {
     };
   }
 
-  /** Reads saved characters and passes on each one whose id and position are usable. */
+  /**
+   * Reads saved characters and passes on each one whose id and position are usable. Others are left out without
+   * an error. A missing expression becomes {@code neutral}, and an unusable layer {@code null}.
+   *
+   * @param characters values as made by {@link #describeCharacter}; older saves have fewer of them
+   */
   private void restoreCharacters(java.util.Map<String, String[]> characters, CharacterRestorer restorer) {
     for (var entry : characters.entrySet()) {
       String[] data = entry.getValue();
@@ -600,6 +678,15 @@ public class VnSaveManager {
     }
   }
 
+  /**
+   * Finds the position of a saved character. It uses the saved base position if there is one and the key
+   * otherwise. In this order it tries a predefined position of that name, the saved coordinates, and the
+   * coordinates that are part of the names of unnamed positions.
+   *
+   * @param savedKey name of the position in the save
+   * @param data values of the character; may be {@code null} or shorter than usual
+   * @return the position, or {@code null} if nothing is usable
+   */
   private CharacterPosition restoreCharacterPosition(String savedKey, String[] data) {
     String baseName = data != null && data.length > 4 && data[4] != null && !data[4].isBlank()
         ? data[4]
@@ -634,6 +721,7 @@ public class VnSaveManager {
     return null;
   }
 
+  /** Reads a number, or returns {@code null} if the text is missing or isn't one. */
   private Double parseDoubleOrNull(String raw) {
     if (raw == null || raw.isBlank()) return null;
     try {
@@ -644,6 +732,10 @@ public class VnSaveManager {
     }
   }
 
+  /**
+   * Reads the coordinates from a position name such as {@code _at_0.3_0.9}, which positions without a name of
+   * their own have. Returns {@code null} for other names.
+   */
   private ParsedInlinePosition parseInlinePositionName(String name) {
     if (name == null || !name.startsWith("_at_")) return null;
     String body = name.substring("_at_".length());
@@ -655,6 +747,10 @@ public class VnSaveManager {
     return new ParsedInlinePosition(x, y);
   }
 
+  /**
+   * Implements {@link #sanitizeSaveName}. Letters of all scripts are kept, so that different names stay
+   * different.
+   */
   private String sanitizeFileName(String name) {
     if (name == null || name.isBlank()) return "unnamed";
     // Keep letters and digits from every script so distinct names stay distinct.
@@ -662,5 +758,11 @@ public class VnSaveManager {
         .replaceAll("[^\\p{L}\\p{M}\\p{N}._-]", "_");
   }
 
+  /**
+   * A position on the stage.
+   *
+   * @param x horizontal position as a fraction of the stage width
+   * @param y vertical position as a fraction of the stage height, or -1 for the usual baseline
+   */
   private record ParsedInlinePosition(double x, double y) {}
 }

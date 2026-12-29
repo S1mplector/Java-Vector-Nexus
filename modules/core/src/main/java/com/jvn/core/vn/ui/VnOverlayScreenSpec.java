@@ -7,8 +7,12 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * A screen shown over the story, with text, buttons and an optional timer. Positions and sizes are fractions
- * of the viewport.
+ * A screen shown over the story, with text, buttons and an optional timer. Positions and sizes are fractions of
+ * the viewport.
+ *
+ * <p>{@code VnState} keeps the open screens in a stack and moves their timers on. Everything but the timer
+ * stays as it was created. {@link VnReactiveOverlayScreenSpec} is a screen whose texts and buttons follow the
+ * story's variables.
  */
 public class VnOverlayScreenSpec {
   private final String id;
@@ -32,14 +36,19 @@ public class VnOverlayScreenSpec {
    * Creates a screen. Missing texts are replaced with defaults, and positions and sizes are limited to their
    * ranges.
    *
+   * @param x left edge
+   * @param y top edge
+   * @param width width, 0.05 through 1
+   * @param height height, 0.05 through 1
    * @param modal whether the story can't be used while it is open
    * @param dimBackground whether the story behind it is darkened
    * @param dismissOnAdvance whether advancing the story closes it
    * @param callScreen whether the story waits for its result
    * @param timerMs time until the timer action in milliseconds, or 0 for no timer
-   * @param timerAction what happens when the time is up
+   * @param timerAction what happens when the time is up; blank means {@code hide}
    * @param timerTarget what that action applies to
-   * @param returnKey variable that receives the result
+   * @param returnKey variable that receives the result; blank means {@code screen.return}
+   * @param buttons the buttons; {@code null} for none
    */
   public VnOverlayScreenSpec(
       String id,
@@ -92,6 +101,7 @@ public class VnOverlayScreenSpec {
   public String getTimerTarget() { return timerTarget; }
   public String getReturnKey() { return returnKey; }
   public List<VnOverlayButtonSpec> getButtons() { return buttons; }
+  /** Milliseconds until the timer action, or 0 if there is no timer or it has run out. */
   public long getTimerRemainingMs() { return timerRemainingMs; }
 
   /**
@@ -106,6 +116,7 @@ public class VnOverlayScreenSpec {
     return timerRemainingMs == 0L;
   }
 
+  /** Returns the value, or the fallback if it is infinite or not a number. */
   private static double sane(double value, double fallback) {
     return Double.isFinite(value) ? value : fallback;
   }

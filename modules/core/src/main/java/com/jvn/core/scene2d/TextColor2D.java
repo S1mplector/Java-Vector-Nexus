@@ -1,6 +1,14 @@
 package com.jvn.core.scene2d;
 
-/** Optional normalized RGBA override for a styled text run. */
+/**
+ * The color of a piece of text, or the instruction to use the color that is already set.
+ *
+ * @param red 0 through 1
+ * @param green 0 through 1
+ * @param blue 0 through 1
+ * @param alpha opacity, 0 through 1
+ * @param inherited whether to use the current color; the other values then have no meaning
+ */
 public record TextColor2D(double red, double green, double blue, double alpha, boolean inherited) {
   private static final TextColor2D INHERITED = new TextColor2D(0, 0, 0, 0, true);
 
@@ -23,6 +31,7 @@ public record TextColor2D(double red, double green, double blue, double alpha, b
     return new TextColor2D(red, green, blue, alpha, false);
   }
 
+  /** Returns whether a value lies from 0 through 1. */
   private static boolean channel(double value) {
     return Double.isFinite(value) && value >= 0.0 && value <= 1.0;
   }

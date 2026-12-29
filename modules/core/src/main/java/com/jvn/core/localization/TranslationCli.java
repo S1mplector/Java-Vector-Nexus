@@ -8,15 +8,26 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Command-line entry point for translation extraction/update workflows.
+ * The command line program that collects the texts of a project for translation. It connects
+ * {@link TranslationExtractor} and {@link TranslationCatalogWriter}.
  */
 public final class TranslationCli {
   private TranslationCli() {
   }
 
   /**
-   * Runs {@code extract} or {@code update}, which do the same. Options are {@code project}, {@code locale},
-   * {@code source-locale}, {@code output}, {@code empty-missing} and {@code dry-run}.
+   * Collects the texts and updates the file of a language. The commands {@code extract} and {@code update} do
+   * the same.
+   *
+   * <p>Options:
+   * <ul>
+   * <li>{@code --project}: the project folder; the current folder by default
+   * <li>{@code --locale}: the language; that of the project's manifest by default
+   * <li>{@code --source-locale}: the language of the original texts; {@code en} by default
+   * <li>{@code --output}: the file; {@code config/locales/<locale>.properties} in the project by default
+   * <li>{@code --empty-missing}: leave new entries empty instead of filling in the original
+   * <li>{@code --dry-run}: only print what would be done
+   * </ul>
    *
    * @throws IllegalArgumentException if the command isn't known
    */
@@ -59,6 +70,11 @@ public final class TranslationCli {
     System.out.println("Retained  : " + result.retained());
   }
 
+  /**
+   * Reads the command and the options, written {@code --name=value} or {@code --name value}. An option without
+   * a value gets {@code true}. Unknown options are kept, and other arguments are ignored. The command is stored
+   * under {@code _command}.
+   */
   private static Map<String, String> parseOptions(String[] args) {
     Map<String, String> out = new LinkedHashMap<>();
     if (args == null) return out;
@@ -90,6 +106,10 @@ public final class TranslationCli {
     return out;
   }
 
+  /**
+   * Returns the language set in the project's manifest, or {@code en} if there is none or the manifest can't be
+   * read.
+   */
   private static String readManifestLocale(Path project) {
     try {
       Path manifest = project.resolve("jvn.project");
@@ -104,15 +124,18 @@ public final class TranslationCli {
     }
   }
 
+  /** Reads values from a UTF-8 properties file. */
   private static final class PropertiesReader {
     private final java.util.Properties props = new java.util.Properties();
 
+    /** Loads the whole file. */
     PropertiesReader(Path path) throws java.io.IOException {
       try (java.io.Reader reader = java.nio.file.Files.newBufferedReader(path, java.nio.charset.StandardCharsets.UTF_8)) {
         props.load(reader);
       }
     }
 
+    /** Returns the value of a key, or {@code null}. */
     String get(String key) {
       return props.getProperty(key);
     }

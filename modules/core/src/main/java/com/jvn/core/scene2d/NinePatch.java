@@ -1,25 +1,15 @@
 package com.jvn.core.scene2d;
 
 /**
- * Scalable image renderer that preserves border detail by splitting the source
- * image into 9 rectangular patches and stretching only the centre and edge strips.
- *
+ * Draws an image at any size without distorting its border. It divides the image into nine parts:
  * <pre>
- *   Source image                       Destination (any size)
- *   ┌────┬──────────┬────┐            ┌────┬────────────────┬────┐
- *   │ TL │  top     │ TR │            │ TL │  top (stretch) │ TR │
- *   ├────┼──────────┼────┤            ├────┼────────────────┼────┤
- *   │ L  │  centre  │ R  │   ──▶     │ L  │  centre (tile) │ R  │
- *   ├────┼──────────┼────┤            ├────┼────────────────┼────┤
- *   │ BL │  bottom  │ BR │            │ BL │ bottom(stretch)│ BR │
- *   └────┴──────────┴────┘            └────┴────────────────┴────┘
- *     ◄l►             ◄r►               corners stay fixed
+ * top left    | top    | top right
+ * left        | center | right
+ * bottom left | bottom | bottom right
  * </pre>
  *
- * <p>The four corner patches are drawn at their original size. The four edge
- * patches are stretched along one axis. The centre patch is stretched in both
- * directions. This allows UI panels, dialogue boxes, and buttons to scale to
- * arbitrary sizes without distorting their borders.</p>
+ * <p>The corners keep their size, the edges are stretched in one direction, and the center in both. This suits
+ * panels, dialogue boxes and buttons.
  *
  * @see Panel2D
  */
@@ -69,16 +59,14 @@ public class NinePatch {
   }
 
   /**
-   * Draw this nine-patch at the given destination rectangle.
+   * Draws the image into a rectangle. If the rectangle is too small for the borders, each is made smaller, to
+   * at most half of the width or height, and the corners are then scaled down.
    *
-   * <p>Border insets are clamped so they never exceed half the destination
-   * dimension, preventing overlap when the target is very small.</p>
-   *
-   * @param b the blitter
-   * @param x destination X
-   * @param y destination Y
-   * @param w destination width
-   * @param h destination height
+   * @param b the renderer
+   * @param x left edge
+   * @param y top edge
+   * @param w width
+   * @param h height
    */
   public void draw(Blitter2D b, double x, double y, double w, double h) {
     // Clamp border insets so they don't exceed half the destination dimension

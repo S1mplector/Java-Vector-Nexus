@@ -5,10 +5,10 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Performs one-pass VN variable interpolation for text templates.
+ * Fills in variables such as <code>${gold}</code> in a text. {@link VnTextFormatter} also supports plurals and
+ * similar blocks; this class is for texts that only need variables.
  *
- * <p>Supported syntax: <code>${varName}</code></p>
- * <p>Missing variables resolve to an empty string.</p>
+ * <p>Names may contain letters, digits, dots, hyphens and underscores. Missing variables give an empty text.
  */
 public final class VnVariableInterpolator {
   private static final Pattern PLACEHOLDER = Pattern.compile("\\$\\{([A-Za-z0-9_.-]+)\\}");
@@ -17,9 +17,10 @@ public final class VnVariableInterpolator {
   }
 
   /**
-   * Replaces the placeholders in a text. Placeholders in inserted values stay as they are. {@code null} gives
-   * an empty text.
+   * Replaces the variables in a text. The text is gone through only once, so a value that contains
+   * <code>${...}</code> itself is shown as it is.
    *
+   * @param template text to fill in; {@code null} gives an empty text
    * @param variables values by name; {@code null} means none
    */
   public static String interpolate(String template, Map<String, ?> variables) {

@@ -83,6 +83,11 @@ public final class ProjectScripts {
     return script.getName();
   }
 
+  /**
+   * Resolves a path in a folder.
+   *
+   * @throws IOException if the path contains characters that aren't allowed
+   */
   private static Path resolve(Path folder, String path, String includePath) throws IOException {
     try {
       return folder.resolve(path).normalize();
@@ -91,6 +96,7 @@ public final class ProjectScripts {
     }
   }
 
+  /** Returns the absolute path without {@code .} and {@code ..} parts. */
   private static Path normalized(File file) {
     return file.toPath().toAbsolutePath().normalize();
   }

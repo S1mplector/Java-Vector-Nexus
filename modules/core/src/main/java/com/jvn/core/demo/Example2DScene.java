@@ -11,12 +11,29 @@ import com.jvn.core.input.ActionMap;
 import java.util.ArrayList;
 import java.util.List;
 
-/** A demonstration scene with physics bodies and a camera. */
+/**
+ * A demonstration of 2D scenes: six bouncing circles, moved by a {@link PhysicsWorld2D}, in front of two grids
+ * that scroll more slowly than the camera.
+ *
+ * <p>W, A, S and D move the camera, F makes it follow the first circle, F1 shows its position and the number of
+ * objects, and the mouse wheel zooms between 0.1 and 4.
+ */
 public class Example2DScene extends Scene2DBase {
+  /** A grid of thin lines that fills an area, used as the background. */
   private static class GridEntity extends Entity2D {
     final double spacing;
     final double r, g, b, a;
     final Rect area;
+    /**
+     * Creates a grid.
+     *
+     * @param spacing distance between lines in world units
+     * @param r red, 0 through 1
+     * @param g green, 0 through 1
+     * @param b blue, 0 through 1
+     * @param a opacity, 0 through 1
+     * @param area gives the width and height of the grid; its position is not used
+     */
     GridEntity(double spacing, double r, double g, double b, double a, Rect area) {
       this.spacing = spacing; this.r = r; this.g = g; this.b = b; this.a = a; this.area = area;
     }
@@ -31,10 +48,13 @@ public class Example2DScene extends Scene2DBase {
     }
   }
 
+  /** A filled circle whose position is copied from a physics body in each update. */
   private static class CircleEntity extends Entity2D {
     double radius;
     double r = 0.2, g = 0.7, b = 1.0, a = 1.0;
+    /** Creates a light blue circle. */
     CircleEntity(double radius) { this.radius = radius; }
+    /** Sets the color and opacity, each from 0 through 1. */
     void setColor(double r, double g, double b, double a) { this.r = r; this.g = g; this.b = b; this.a = a; }
     @Override public void render(Blitter2D bl) {
       bl.push();

@@ -6,22 +6,17 @@ import java.net.URL;
 import java.util.List;
 
 /**
- * Abstraction for locating and reading game assets from an underlying store
- * (classpath JAR, filesystem directory, or overlay of both).
- *
- * <p>Implementations resolve assets by combining an {@link AssetType} with a
- * relative name to form a full path under the conventional directory tree
- * defined by {@link AssetPaths}.</p>
- *
- * <h2>Implementations</h2>
+ * Finds and reads the files of a game, wherever they are stored. A file is addressed by its {@link AssetType},
+ * which decides the folder according to {@link AssetPaths}, and its path within that folder.
  * <ul>
- *   <li>{@link ClasspathAssetManager} — loads from the classpath (embedded JARs).</li>
- *   <li>{@link FilesystemAssetManager} — loads from an external directory root.</li>
- *   <li>{@link OverlayAssetManager} — chains a primary and fallback manager.</li>
+ * <li>{@link ClasspathAssetManager}: resources packed with the program
+ * <li>{@link FilesystemAssetManager}: a project folder
+ * <li>{@link PackFileAssetManager}: a ZIP file
+ * <li>{@link HttpAssetManager}: a web server
+ * <li>{@link OverlayAssetManager}: two of these, the first one having priority
  * </ul>
  *
  * @see AssetCatalog
- * @see AssetPaths
  */
 public interface AssetManager {
 
@@ -34,13 +29,7 @@ public interface AssetManager {
    */
   boolean exists(AssetType type, String name);
 
-  /**
-   * Return a URL pointing to the asset, or {@code null} if not found.
-   *
-   * @param type the asset type
-   * @param name relative asset name
-   * @return the asset URL, or {@code null}
-   */
+  /** Returns the address of a file, or {@code null} if it isn't found or this kind of store has no addresses. */
   URL url(AssetType type, String name);
 
   /**
@@ -54,10 +43,10 @@ public interface AssetManager {
   InputStream open(AssetType type, String name) throws IOException;
 
   /**
-   * List the immediate children of a directory within the asset store.
+   * Lists the files and folders directly inside a folder.
    *
-   * @param directory the directory path (e.g. {@code "game/images/"})
-   * @return a list of child file/directory names (never {@code null})
+   * @param directory path from the root of the store, such as {@code game/images/}
+   * @return names without their folder; empty if the folder doesn't exist or can't be listed
    */
   List<String> list(String directory);
 }

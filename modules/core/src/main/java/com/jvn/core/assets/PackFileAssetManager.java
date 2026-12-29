@@ -25,10 +25,20 @@ import org.slf4j.LoggerFactory;
 public class PackFileAssetManager implements AssetManager {
   private static final Logger log = LoggerFactory.getLogger(PackFileAssetManager.class);
   private final Path packFile;
+  /** Paths of all files in the pack. */
   private final Set<String> index = new HashSet<>();
+  /**
+   * Names of the files and folders inside each folder. Keys end with a slash, except for the empty one of the
+   * root.
+   */
   private final Map<String, Set<String>> directoryIndex = new HashMap<>();
 
-  /** @throws IOException if the pack is missing, unreadable, or not a valid ZIP */
+  /**
+   * Opens a pack and reads its table of contents.
+   *
+   * @param packFilePath path of the ZIP file, which must stay in place while this manager is used
+   * @throws IOException if the file is missing, unreadable or no valid ZIP file
+   */
   public PackFileAssetManager(String packFilePath) throws IOException {
     packFile = Path.of(packFilePath).toAbsolutePath().normalize();
     try (ZipFile zip = new ZipFile(packFile.toFile())) {
@@ -49,17 +59,20 @@ public class PackFileAssetManager implements AssetManager {
     log.info("Loaded pack file with {} entries: {}", index.size(), packFile);
   }
 
+  /** Returns whether the pack contains a file. Upper and lower case matter. */
   @Override
   public boolean exists(AssetType type, String name) {
     return index.contains(AssetPaths.build(type, name));
   }
 
+  /** Always returns {@code null}, because files in a pack have no address of their own. Use {@link #open}. */
   @Override
   public URL url(AssetType type, String name) {
     // The AssetManager API permits stream-only stores.
     return null;
   }
 
+  /** Opens a file. The pack is opened anew for each stream and closed with it. */
   @Override
   public InputStream open(AssetType type, String name) throws IOException {
     String path = AssetPaths.build(type, name);
@@ -84,6 +97,7 @@ public class PackFileAssetManager implements AssetManager {
     }
   }
 
+  /** Lists a folder in alphabetical order. Backslashes and missing or additional slashes don't matter. */
   @Override
   public List<String> list(String directory) {
     String dir = directory == null ? "" : directory.replace('\\', '/');

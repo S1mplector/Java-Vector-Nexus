@@ -11,15 +11,18 @@ import com.jvn.core.diagnostics.WarnOnce;
 import com.jvn.core.io.PropertiesFiles;
 
 /**
- * Shared path policy for the story arc/link DSL.
- * <p>
- * "Timeline" is reserved for Puppeteer/JES animation timelines. The story arc
- * graph is now called the Story Map, while older timeline project files remain
- * readable for existing projects.
+ * Knows where the story map of a project is, the file with the arcs of the story and the links between them.
+ * The manifest can set the path.
+ *
+ * <p>Story maps used to be called timelines, which now means only animations. Paths and keys with the old name
+ * are still read.
  */
 public final class StoryMapPaths {
+  /** Key of the path in the project's manifest. */
   public static final String MANIFEST_KEY = "storyMap";
+  /** Key of the path in the manifests of older projects. */
   public static final String LEGACY_MANIFEST_KEY = "timeline";
+  /** Where a new story map is created. */
   public static final String DEFAULT_PATH = "config/story/story.storymap";
   public static final String LEGACY_CONFIG_TIMELINE_PATH = "config/timeline/story.timeline";
   public static final String LEGACY_STORY_DIR_TIMELINE_PATH = "story/story.timeline";
@@ -71,12 +74,14 @@ public final class StoryMapPaths {
     return resolveExistingOrDefault(projectRoot, loadManifest(projectRoot));
   }
 
+  /** Adds a path with slashes to the list, except for a blank one. */
   private static void add(LinkedHashSet<String> paths, String path) {
     if (path != null && !path.isBlank()) {
       paths.add(path.trim().replace('\\', '/'));
     }
   }
 
+  /** Returns a value of the manifest with slashes, or {@code null} if it is blank or there is no manifest. */
   private static String property(Properties manifest, String key) {
     if (manifest == null || key == null) return null;
     String value = manifest.getProperty(key);
@@ -84,6 +89,10 @@ public final class StoryMapPaths {
     return value.trim().replace('\\', '/');
   }
 
+  /**
+   * Reads the project's manifest. Returns {@code null} if there is none. If it can't be read, this is also
+   * logged, once.
+   */
   private static Properties loadManifest(File projectRoot) {
     if (projectRoot == null) return null;
     File manifestFile = new File(projectRoot, "jvn.project");

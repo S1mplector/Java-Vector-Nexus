@@ -3,15 +3,16 @@ package com.jvn.core.menu;
 import com.jvn.core.audio.AudioFacade;
 import com.jvn.core.engine.Engine;
 
-/**
- * Shared audio handoff rules for transitions between menu and gameplay scenes.
- */
+/** Decides what happens to the music when a menu opens a story. */
 final class MenuAudioLifecycle {
   private MenuAudioLifecycle() {}
 
   /**
-   * Carry shared music into gameplay when configured. Otherwise hand off
-   * from silence so the gameplay scene can start its own music.
+   * Prepares the audio for a story. Music that the engine shares among menus and stories keeps playing, or
+   * starts if it isn't. Otherwise the music stops, so that the story can start its own.
+   *
+   * @param engine may be {@code null}
+   * @param audio may be {@code null}; nothing happens then
    */
   static void beginGameplay(Engine engine, AudioFacade audio) {
     if (audio == null) return;

@@ -4,9 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Tokenizes interop argument strings with support for:
- * - double-quoted segments with spaces
- * - backslash escapes (for quotes, spaces, and backslashes)
+ * Splits the arguments of a script command, such as {@code hero "Hello there" fast}, into single texts.
+ *
+ * <p>Whitespace separates arguments. Double quotes keep text with spaces together, and they may also stand in
+ * the middle of an argument, so {@code title="My game"} is one argument. A backslash takes the next character
+ * literally, inside and outside quotes, which allows quotes, spaces and backslashes in an argument.
  */
 public final class VnArgTokenizer {
   private VnArgTokenizer() {
@@ -14,9 +16,11 @@ public final class VnArgTokenizer {
 
   /**
    * Splits arguments at whitespace outside quotes. Quotes and escaping backslashes are removed, and a quote
-   * that isn't closed extends to the end. Empty quoted arguments are dropped.
+   * that isn't closed extends to the end. Empty quoted arguments are dropped, so {@code ""} can't be used to
+   * pass an empty text.
    *
-   * @return the arguments; empty for blank input
+   * @param input the arguments; may be {@code null}
+   * @return the arguments in a new list; empty for blank input
    */
   public static List<String> tokenize(String input) {
     List<String> out = new ArrayList<>();
@@ -64,7 +68,7 @@ public final class VnArgTokenizer {
     return out;
   }
 
-  /** Like {@link #tokenize}, as an array. */
+  /** Splits arguments like {@link #tokenize}, but returns an array. */
   public static String[] tokenizeToArray(String input) {
     List<String> tokens = tokenize(input);
     return tokens.toArray(new String[0]);

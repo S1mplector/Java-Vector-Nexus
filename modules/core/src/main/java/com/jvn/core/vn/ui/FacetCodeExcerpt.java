@@ -9,7 +9,15 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
-/** A literal excerpt from a project source file, with its original line numbers. */
+/**
+ * Lines of a project file that a facet shows as a code sample. Facets are the interface trees of
+ * {@link VnFacetSpec}.
+ *
+ * @param filename name of the file without its folders
+ * @param syntax rules for coloring the lines
+ * @param firstLine number of the first line in the file, counted from 1
+ * @param lines the lines, exactly as in the file
+ */
 public record FacetCodeExcerpt(String filename, SyntaxRules syntax, int firstLine, List<String> lines) {
   public FacetCodeExcerpt {
     lines = List.copyOf(lines);
@@ -17,12 +25,16 @@ public record FacetCodeExcerpt(String filename, SyntaxRules syntax, int firstLin
 
   /**
    * Reads a project file or a region of it. A region lies between the comment lines {@code region name} and
-   * {@code endregion}, which aren't included.
+   * {@code endregion}, which aren't included. These comments start with {@code //} in Java and JES files and
+   * with {@code #} in all others.
+   *
+   * <p>Scripts, Java and text files are read from the scripts and settings files from the configuration. A path
+   * that starts with the name of that folder also works.
    *
    * @param source path with forward slashes, in the script or config assets
    * @param region name of the region, or blank for the whole file
-   * @throws IOException if the path or file type isn't allowed, the file exceeds 256 KiB, the region is
-   *     missing or reading fails
+   * @throws IOException if the path or file type isn't allowed, the file exceeds 256 KiB, the region is missing
+   *     or reading fails
    */
   public static FacetCodeExcerpt load(AssetCatalog assets, String source, String region) throws IOException {
     if (source == null || !source.matches("(?:[\\w .-]+/)*[\\w .-]+") ||

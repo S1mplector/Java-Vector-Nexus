@@ -6,10 +6,23 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** Unicode-aware portable layout implementation used by {@link Blitter2D}. */
+/**
+ * Breaks text in one or several styles into lines and positions them, measured with the fonts of a
+ * {@link Blitter2D}. It is the implementation behind {@link Blitter2D#layoutText}.
+ *
+ * <p>The text is first cut into tokens that must stay together, then the tokens are put into lines, and finally
+ * each line is aligned. Indexes always refer to the whole text of the request.
+ */
 final class TextLayoutEngine {
   private TextLayoutEngine() {}
 
+  /**
+   * Lays out a text. If it has more lines than allowed, the rest is cut off and the last visible line ends with
+   * the ellipsis.
+   *
+   * <p>In a line that is read from right to left, the order of the tokens is reversed; the characters within a
+   * token are left to the renderer.
+   */
   static TextLayout2D layout(Blitter2D blitter, TextLayoutRequest request) {
     List<Token> tokens = tokenize(blitter, request);
     List<List<Token>> rawLines = wrap(tokens, request);
@@ -48,6 +61,10 @@ final class TextLayoutEngine {
     return new TextLayout2D(lines, layoutWidth, y, truncated, textLength);
   }
 
+  /**
+   * Cuts the text at the places where a line may be broken according to the rules of its language. A line break
+   * in the text becomes a token of its own.
+   */
   private static List<Token> tokenize(Blitter2D blitter, TextLayoutRequest request) {
     List<Token> result = new ArrayList<>();
     int globalIndex = 0;
@@ -77,6 +94,12 @@ final class TextLayoutEngine {
     return result;
   }
 
+  /**
+   * Measures a piece of text with the first font of its style.
+   *
+   * @param start index of its first character
+   * @param end index after its last character
+   */
   private static Token token(
       Blitter2D blitter, String text, TextStyle2D style, int start, int end
   ) {
@@ -86,6 +109,10 @@ final class TextLayoutEngine {
         metrics.descent(), metrics.leading(), false);
   }
 
+  /**
+   * Adds a token. If it is wider than a whole line and wrapping is on, it is added character by character
+   * instead, so that long words can be broken.
+   */
   private static void addWithCharacterFallback(
       List<Token> result,
       Token measured,
@@ -112,6 +139,12 @@ final class TextLayoutEngine {
     }
   }
 
+  /**
+   * Adds a piece of text, with the spaces at its end as a separate token. Those can then be dropped at the end
+   * of a line.
+   *
+   * @param startIndex index of its first character in the whole text
+   */
   private static void addTextToken(
       List<Token> result,
       String text,
@@ -143,6 +176,12 @@ final class TextLayoutEngine {
         request);
   }
 
+  /**
+   * Distributes the tokens over lines. A new line starts at a line break and before a token that no longer
+   * fits. Spaces at the start and at the end of a wrapped line are dropped.
+   *
+   * @return the lines, at least one
+   */
   private static List<List<Token>> wrap(List<Token> tokens, TextLayoutRequest request) {
     List<List<Token>> lines = new ArrayList<>();
     List<Token> line = new ArrayList<>();
@@ -171,12 +210,17 @@ final class TextLayoutEngine {
     return lines;
   }
 
+  /** Returns a copy of a line without the spaces at its end. */
   private static List<Token> trimTrailingWhitespace(List<Token> line) {
     int end = line.size();
     while (end > 0 && line.get(end - 1).text.isBlank()) end--;
     return new ArrayList<>(line.subList(0, end));
   }
 
+  /**
+   * Puts the ellipsis at the end of a line, in the style of its last token, and removes tokens from the end
+   * until it fits. Does nothing if the ellipsis or the line is empty.
+   */
   private static void ellipsize(
       Blitter2D blitter, List<Token> line, TextLayoutRequest request
   ) {
@@ -192,6 +236,7 @@ final class TextLayoutEngine {
     line.add(ellipsis);
   }
 
+  /** Returns the width of a line and the largest height values of its tokens. An empty line has a height of 1. */
   private static LineMetrics metrics(List<Token> tokens) {
     double width = 0, ascent = 0, descent = 0, leading = 0;
     for (Token token : tokens) {
@@ -204,6 +249,7 @@ final class TextLayoutEngine {
     return new LineMetrics(width, ascent, descent, ascent + descent + leading);
   }
 
+  /** Returns whether a line is read from right to left. If the direction isn't given, its text decides. */
   private static boolean isRtl(List<Token> tokens, TextDirection direction) {
     if (direction == TextDirection.RIGHT_TO_LEFT) return true;
     if (direction == TextDirection.LEFT_TO_RIGHT) return false;
@@ -213,6 +259,11 @@ final class TextLayoutEngine {
         .baseIsLeftToRight();
   }
 
+  /**
+   * Positions the tokens of a line one after the other and measures where a caret can stand in each.
+   *
+   * @param initialX where the line starts, according to its alignment
+   */
   private static List<TextLayoutRun> buildRuns(
       Blitter2D blitter, List<Token> tokens, double initialX
   ) {
@@ -243,10 +294,22 @@ final class TextLayoutEngine {
     return runs;
   }
 
+  /**
+   * A piece of text that isn't broken any further, with its size.
+   *
+   * @param start index of its first character in the whole text
+   * @param end index after its last character
+   * @param newline whether it stands for a line break
+   */
   private record Token(
       String text, TextStyle2D style, int start, int end, double width,
       double ascent, double descent, double leading, boolean newline
   ) {}
 
+  /**
+   * The size of a line.
+   *
+   * @param height ascent, descent and extra space together
+   */
   private record LineMetrics(double width, double ascent, double descent, double height) {}
 }

@@ -29,7 +29,7 @@ public class HistoryMenuScene implements Scene {
   private final MenuLayoutSpec menuLayout;
 
   /**
-   * Creates the screen with the game's own menus.
+   * Creates the screen with the game's own menus, which are read from the assets.
    *
    * @param engine used to close the screen; may be {@code null}
    * @param vnScene the running story; may be {@code null}
@@ -158,10 +158,15 @@ public class HistoryMenuScene implements Scene {
     return Math.max(1, (int) Math.floor(available / lineHeight));
   }
 
+  /** Does nothing. The entries and the scroll position are read from the story whenever the screen is drawn. */
   @Override
   public void update(long deltaMs) {
   }
 
+  /**
+   * Turns a coordinate from the menu's layout into pixels. Values up to 1 are fractions of the total, larger
+   * ones are pixels already.
+   */
   private static double resolveCoordinate(double value, double total) {
     return value <= 1.0 ? total * value : value;
   }

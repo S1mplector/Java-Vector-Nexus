@@ -32,6 +32,9 @@ public record MenuActionSpec(MenuActionType type, String target, String rawActio
   /**
    * Reads an action from a config file. The target can also follow the action name after a colon, as in
    * {@code open_menu:extras}, if {@code rawTarget} is blank.
+   *
+   * @param rawAction the action; {@code null} gives one that does nothing
+   * @param rawTarget what the action applies to; may be {@code null}
    */
   public static MenuActionSpec parse(String rawAction, String rawTarget) {
     String action = rawAction == null ? "" : rawAction.trim();
@@ -63,6 +66,7 @@ public record MenuActionSpec(MenuActionType type, String target, String rawActio
     return !("noop".equals(v) || "no_op".equals(v) || "none".equals(v));
   }
 
+  /** Returns the name under which an action is written in config files. {@code null} gives {@code noop}. */
   private static String canonicalActionName(MenuActionType type) {
     if (type == null) return "noop";
     return switch (type) {

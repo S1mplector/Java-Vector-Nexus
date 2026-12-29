@@ -7,10 +7,10 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * All menus of a game with the layouts and styles they use. The lookup methods never return {@code null}: an
- * unknown id gives a default.
+ * All menus of a game with the layouts and styles they use. {@link MenuProfileLoader} reads it from the game's
+ * files. The lookup methods never return {@code null}: an unknown id gives a default.
  *
- * @param defaultScreenId menu shown first
+ * @param defaultScreenId menu shown first; {@code main} if it is missing
  * @param screens menus by id
  * @param layouts layouts by id
  * @param styles styles by id
@@ -428,6 +428,7 @@ public record MenuProfile(
     );
   }
 
+  /** Makes a heading, which can't be selected. */
   private static MenuItemSpec sectionItem(String id, String label) {
     return new MenuItemSpec(
         id,
@@ -457,6 +458,7 @@ public record MenuProfile(
     );
   }
 
+  /** Makes an item of the settings that runs an action. */
   private static MenuItemSpec actionItem(String id, String label, MenuActionType actionType) {
     return new MenuItemSpec(
         id,
@@ -486,6 +488,10 @@ public record MenuProfile(
     );
   }
 
+  /**
+   * Makes an item of the settings with an adjustable value. The id tells the settings menu which value it is,
+   * and {@code {value}} in the label is replaced with it.
+   */
   private static MenuItemSpec settingsSliderItem(String id, String label) {
     return new MenuItemSpec(
         id,
@@ -515,6 +521,10 @@ public record MenuProfile(
     );
   }
 
+  /**
+   * Makes an item of the settings that is switched on and off. The id tells the settings menu which setting it
+   * is, and {@code {value}} in the label is replaced with its state.
+   */
   private static MenuItemSpec settingsToggleItem(String id, String label) {
     return new MenuItemSpec(
         id,
@@ -544,6 +554,11 @@ public record MenuProfile(
     );
   }
 
+  /**
+   * Makes a paragraph of text, which can't be selected.
+   *
+   * @param rowSpan height in rows of the list, at least 1
+   */
   private static MenuItemSpec bodyItem(String id, String label, int rowSpan) {
     return new MenuItemSpec(
         id,

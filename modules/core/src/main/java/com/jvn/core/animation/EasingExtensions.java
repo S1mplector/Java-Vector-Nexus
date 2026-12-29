@@ -11,18 +11,30 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
-/** Bridge between dependency-light plugin easing contracts and core animation evaluation. */
+/**
+ * Gives the engine's animation code access to the easing curves of plugins. {@link EasingSpec} uses it, so
+ * timelines can name such a curve by its id.
+ *
+ * <p>The plugin host installs its registry once. The registry is looked at again on each call, so curves of
+ * plugins that are switched on or off later are taken into account. Safe for use by several threads as far as
+ * the registry is.
+ */
 public final class EasingExtensions {
+  /** The curves of the running plugins, or {@code null} if no plugin host is installed. */
   private static volatile ExtensionRegistry<AnimationEasing> registry;
 
   private EasingExtensions() {}
 
-  /** Installs the live host view used by parsers, previews, and runtime playback. */
+  /**
+   * Installs the curves of the running plugins for the whole program.
+   *
+   * @param extensions registry of the plugin host; {@code null} is the same as {@link #clear}
+   */
   public static void install(ExtensionRegistry<AnimationEasing> extensions) {
     registry = extensions;
   }
 
-  /** Removes a previously installed host view. Primarily useful for isolated tests. */
+  /** Removes the installed curves. Tests use it so that they don't affect each other. */
   public static void clear() { registry = null; }
 
   /**
@@ -41,6 +53,13 @@ public final class EasingExtensions {
     return current == null ? List.of() : current.entries();
   }
 
+  /**
+   * Completes the parameters for a curve with its defaults and checks them.
+   *
+   * @param supplied given values by name; may be {@code null}
+   * @return a value for each parameter of the curve
+   * @throws IllegalArgumentException if a value is outside of its range or a name is unknown
+   */
   static Map<String, Double> resolveParameters(AnimationEasing easing, Map<String, Double> supplied) {
     LinkedHashMap<String, Double> resolved = new LinkedHashMap<>();
     for (AnimationParameter parameter : easing.parameters()) {
@@ -60,6 +79,12 @@ public final class EasingExtensions {
     return Map.copyOf(resolved);
   }
 
+  /**
+   * Calculates a plugin curve. If the plugin is missing, rejects the parameters, fails or returns no finite
+   * number, the progress itself is returned, so that the animation goes on linearly.
+   *
+   * @param progress position in the animation, 0 through 1
+   */
   static double apply(String id, Map<String, Double> supplied, double progress) {
     AnimationEasing easing = find(id).orElse(null);
     if (easing == null) return progress;
@@ -72,6 +97,7 @@ public final class EasingExtensions {
     }
   }
 
+  /** Returns the form in which ids are looked up: trimmed and in lower case. */
   static String normalizeId(String id) {
     return id.trim().toLowerCase(Locale.ROOT);
   }

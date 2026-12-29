@@ -134,6 +134,7 @@ public final class AudioStateTracker {
         sfxCount, voiceCount, lastError);
   }
 
+  /** Sends an event to all listeners. An exception from one is ignored, so that it can't disturb the playback. */
   private void emit(AudioEvent.Type type, AudioChannel channel, String trackId, String message) {
     AudioEvent event = new AudioEvent(type, channel, trackId, message, System.nanoTime());
     for (AudioListener listener : listeners) {
@@ -145,6 +146,7 @@ public final class AudioStateTracker {
     }
   }
 
+  /** Returns the text, or an empty one for {@code null}. */
   private static String normalize(String value) {
     return value == null ? "" : value;
   }

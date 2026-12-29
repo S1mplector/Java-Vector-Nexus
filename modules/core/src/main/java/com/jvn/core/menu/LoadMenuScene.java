@@ -56,6 +56,7 @@ import java.util.regex.Pattern;
  */
 public class LoadMenuScene implements Scene {
   private static final Logger LOG = LoggerFactory.getLogger(LoadMenuScene.class);
+  /** File in the save folder that holds the names of the favorites, separated by commas. */
   private static final String FAVORITES_FILE_NAME = ".load-favorites.properties";
   private static final String FAVORITES_PROPERTY = "favorites";
   private final Engine engine;
@@ -71,10 +72,14 @@ public class LoadMenuScene implements Scene {
   private final List<String> saves = new ArrayList<>();
   /** What the listed saves contain, read once per refresh because the menu shows it on every frame. */
   private final Map<String, VnSaveData> contents = new HashMap<>();
+  /** Why listed saves can't be loaded, by name. Such saves have no entry in {@link #contents}. */
   private final Map<String, SaveProblem> problems = new HashMap<>();
+  /** Preview images that were already looked up, by save name. {@code null} is stored for a save without one. */
   private final Map<String, String> previewImages = new HashMap<>();
   private final Set<String> favorites = new HashSet<>();
+  /** The start script in the form that is used for comparing; identifies the saves of this game. */
   private final String scopedScriptName;
+  /** The scenario id of the start script, or {@code null} if it couldn't be loaded. */
   private final String scopedScenarioId;
   private VnScene gameplayVnScene;
   private boolean favoritesOnly = false;
@@ -135,14 +140,21 @@ public class LoadMenuScene implements Scene {
     NEWER("needs a newer version", "This save was made with a newer version of the game engine."),
     UNAVAILABLE("cannot be opened", "Could not open this save. Another program may be using the file.");
 
+    /** Short text shown after the name of the save. */
     private final String label;
+    /** Explanation shown when the player tries to load it. */
     private final String message;
 
+    /** Creates a problem. Both texts are English and are translated when they are shown. */
     SaveProblem(String label, String message) {
       this.label = label;
       this.message = message;
     }
 
+    /**
+     * Finds the problem that an exception stands for. Exceptions of the file system count as
+     * {@code UNAVAILABLE}, and everything that isn't recognized as {@code DAMAGED}.
+     */
     static SaveProblem of(Exception e) {
       if (e instanceof VnSaveManager.NewerSaveException) return NEWER;
       if (e instanceof java.io.InvalidClassException || e instanceof ClassNotFoundException
@@ -151,6 +163,7 @@ public class LoadMenuScene implements Scene {
     }
   }
 
+  /** Returns the contents of the selected save, or {@code null} if none is selected or it can't be read. */
   private VnSaveData selectedSave() {
     String name = getSelectedName();
     return name == null ? null : contents.get(name);
@@ -548,6 +561,10 @@ public class LoadMenuScene implements Scene {
     };
   }
 
+  /**
+   * Returns the id of the menu item that describes the selected row. Without a selection it is that of the
+   * first row. Returns {@code null} if the menu has no items.
+   */
   private String selectedItemId() {
     MenuItemSpec item = getMenuItemSpec(selected);
     if (item == null) item = getMenuItemSpec(0);
@@ -624,6 +641,11 @@ public class LoadMenuScene implements Scene {
     return previewImages.get(name);
   }
 
+  /**
+   * Finds the image of the background that a save shows. For that, it loads the story that the save belongs to.
+   *
+   * @return the path of the image, or {@code null} if the save has no background or the story doesn't know it
+   */
   private String findPreviewImage(VnSaveData data) {
     String bgId = data.getCurrentBackgroundId();
     if (bgId == null) return null;
@@ -668,6 +690,10 @@ public class LoadMenuScene implements Scene {
     }
   }
 
+  /**
+   * Returns whether a save belongs to this game. It is enough if either the script or the scenario id is the
+   * same as that of the start script.
+   */
   private boolean matchesCurrentScope(VnSaveData data) {
     if (data == null) return false;
     String saveScriptName = normalizeScriptName(data.getScriptName());
@@ -677,6 +703,10 @@ public class LoadMenuScene implements Scene {
     return scriptMatch || scenarioMatch;
   }
 
+  /**
+   * Loads a script to find out its scenario id. Returns {@code null} for a blank name or if the script can't be
+   * loaded.
+   */
   private String resolveScenarioIdForScript(String scriptName) {
     String scopedScript = normalizeScriptName(scriptName);
     if (scopedScript == null) return null;
@@ -689,6 +719,10 @@ public class LoadMenuScene implements Scene {
     }
   }
 
+  /**
+   * Loads a story. If that fails, the reason is logged and a short story that tells the player about it is
+   * returned.
+   */
   private VnScenario loadScenario(String scriptName) {
     try {
       return scenarioLoader.load(scriptName);
@@ -698,6 +732,13 @@ public class LoadMenuScene implements Scene {
     }
   }
 
+  /**
+   * Searches the scripts of the game for the one that declares a scenario id with {@code @scenario}. Only the
+   * first 50 lines of each script are read, and only the first declaration in it counts. Scripts that can't be
+   * read are skipped.
+   *
+   * @return path of the script, or {@code null} if none declares the id
+   */
   private String resolveScriptForScenarioId(String scenarioId) {
     try {
       AssetCatalog assets = new AssetCatalog();
@@ -731,10 +772,15 @@ public class LoadMenuScene implements Scene {
   @Override
   public void update(long deltaMs) { }
 
+  /**
+   * Returns the form of a script name that is used for comparing, see
+   * {@link VnEntryScriptResolver#normalizeScriptKey}.
+   */
   private static String normalizeScriptName(String scriptName) {
     return VnEntryScriptResolver.normalizeScriptKey(scriptName);
   }
 
+  /** Returns the file with the favorites, or {@code null} if there is no save folder. */
   private Path favoritesFilePath() {
     try {
       String dir = saveManager != null ? saveManager.getSaveDirectory() : null;
@@ -745,6 +791,10 @@ public class LoadMenuScene implements Scene {
     }
   }
 
+  /**
+   * Reads the favorites. A missing file means that there are none. If reading fails, this is only logged for
+   * debugging.
+   */
   private void loadFavoritesFromDisk() {
     favorites.clear();
     Path path = favoritesFilePath();
@@ -764,6 +814,10 @@ public class LoadMenuScene implements Scene {
     }
   }
 
+  /**
+   * Writes the favorites, sorted by name. If writing fails, this is only logged for debugging, and the
+   * favorites last until the menu is closed.
+   */
   private void saveFavoritesToDisk() {
     Path path = favoritesFilePath();
     if (path == null) return;
@@ -782,6 +836,7 @@ public class LoadMenuScene implements Scene {
     }
   }
 
+  /** Returns the file name used for a save, or {@code null} for a blank name. */
   private String sanitizeSaveName(String name) {
     if (name == null) return null;
     String t = name.trim();

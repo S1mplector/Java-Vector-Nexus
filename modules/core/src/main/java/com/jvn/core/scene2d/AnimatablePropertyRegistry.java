@@ -25,6 +25,7 @@ public final class AnimatablePropertyRegistry<T> {
     private final ToDoubleFunction<T> getter;
     private final ObjDoubleConsumer<T> setter;
 
+    /** Creates a property. The registry has already checked the key. */
     private Definition(
         String key,
         double defaultValue,

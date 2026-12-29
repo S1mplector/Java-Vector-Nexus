@@ -16,7 +16,9 @@ import java.util.Set;
  * and layer-order expansion have already happened.</p>
  */
 public final class TimelineDataDiagnostics {
+    /** Times closer together than this count as equal, in milliseconds. */
     private static final double TIME_EPSILON_MS = 0.001;
+    /** Length of a frame at 60 frames per second. Shorter animations are pointed out. */
     private static final double SINGLE_FRAME_MS = 1000.0 / 60.0;
     private static final String CAMERA_TRACK = "__camera__";
 
@@ -196,6 +198,10 @@ public final class TimelineDataDiagnostics {
         }
     }
 
+    /**
+     * Returns whether all keyframes lie within the first frame but not all at 0, so that the player would see
+     * only a jump.
+     */
     private static boolean finishesWithinOneFrame(List<TimelineData.Keyframe> keyframes) {
         if (keyframes == null || keyframes.isEmpty()) return false;
         double latest = 0.0;
@@ -207,6 +213,15 @@ public final class TimelineDataDiagnostics {
         return latest > TIME_EPSILON_MS && latest < SINGLE_FRAME_MS;
     }
 
+    /**
+     * Checks the keyframes of one property: that times and values are finite, that they lie within the timeline
+     * and are in order, and that no two are at the same time.
+     *
+     * @param channel name of the property for the messages
+     * @param property the built-in property, or {@code null} for a custom one, whose values aren't checked for
+     *     their range
+     * @param durationMs length of the timeline, or {@code NaN} if it isn't usable
+     */
     private static void diagnoseKeyframes(
         String target,
         String channel,
@@ -285,6 +300,10 @@ public final class TimelineDataDiagnostics {
         }
     }
 
+    /**
+     * Warns about an alpha or pivot outside of 0 through 1 and a camera zoom that isn't positive. Other
+     * properties accept any value.
+     */
     private static void diagnosePropertyValue(
         String target,
         TimelineData.Property property,
@@ -330,6 +349,7 @@ public final class TimelineDataDiagnostics {
         }
     }
 
+    /** Checks that audio cues have a file and a channel and lie within the timeline. */
     private static void diagnoseAudioCues(TimelineData data, double durationMs, List<Message> messages) {
         for (TimelineData.AudioCue cue : data.getAudioCues()) {
             if (cue == null) {
@@ -346,6 +366,7 @@ public final class TimelineDataDiagnostics {
         }
     }
 
+    /** Checks that event cues have a type and lie within the timeline. */
     private static void diagnoseEventCues(TimelineData data, double durationMs, List<Message> messages) {
         for (TimelineData.EventCue cue : data.getEventCues()) {
             if (cue == null) {
@@ -359,6 +380,13 @@ public final class TimelineDataDiagnostics {
         }
     }
 
+    /**
+     * Checks the time of a cue.
+     *
+     * @param target name for the message, such as {@code (audio)}
+     * @param label start of the message
+     * @param durationMs length of the timeline, or {@code NaN} if it isn't usable
+     */
     private static void diagnoseCueTime(
         String target,
         String label,
@@ -383,6 +411,7 @@ public final class TimelineDataDiagnostics {
         }
     }
 
+    /** Writes a number with at most three decimals and a decimal point, without zeros at the end. */
     private static String format(double value) {
         if (!Double.isFinite(value)) return String.valueOf(value);
         String raw = String.format(Locale.ROOT, "%.3f", value);

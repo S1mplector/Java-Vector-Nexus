@@ -137,6 +137,7 @@ public record MenuItemSpec(
     );
   }
 
+  /** Trims a text but keeps an empty one, which means that nothing is shown. {@code null} gives the default. */
   private static String normalizeText(String v, String def) {
     if (v == null) return def;
     String t = v.trim();

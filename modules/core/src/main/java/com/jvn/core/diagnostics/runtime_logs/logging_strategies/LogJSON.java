@@ -9,8 +9,11 @@ import java.nio.file.Paths;
 import java.time.format.DateTimeFormatter;
 
 /**
- * Writes each warning to its own JSON file in the {@code logs} folder of the working directory. A failed
- * write is reported on standard error and otherwise ignored.
+ * Writes each warning to its own JSON file in the {@code logs} folder of the working directory, which is
+ * created if needed. A failed write is reported on standard error and otherwise ignored.
+ *
+ * <p>The file is named after the time of the warning in milliseconds, so of two warnings in the same
+ * millisecond only the later one is kept.
  */
 public class LogJSON implements LoggingStrategy {
 
@@ -39,6 +42,10 @@ public class LogJSON implements LoggingStrategy {
         }
     }
 
+    /**
+     * Returns a warning as a JSON object with its time, source and message. The time has no time zone and no
+     * fractions of a second.
+     */
     private String buildJson(Warning warning) {
         return "{\n" +
                 "  \"timestamp\": \"" + warning.getTimestamp().format(ISO_FORMATTER) + "\",\n" +
@@ -47,6 +54,10 @@ public class LogJSON implements LoggingStrategy {
                 "}";
     }
 
+    /**
+     * Escapes quotes, backslashes, line breaks and tabs for a JSON string. Other control characters are left as
+     * they are.
+     */
     private String escapeJson(String value) {
         return value
                 .replace("\\", "\\\\")

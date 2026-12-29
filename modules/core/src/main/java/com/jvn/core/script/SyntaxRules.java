@@ -5,11 +5,24 @@ import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** The syntax classes used by both the source editors and in-game Facet code blocks. */
+/**
+ * Splits source text into colored pieces, with one set of rules for each language. The code editors and the
+ * code excerpts shown in games both use it, so they color text alike.
+ *
+ * <p>Each language has one regular expression whose alternatives are tried in order. The first one that matches
+ * decides the color, so comments and texts in quotes come before everything that could appear inside them. The
+ * pieces only look at the text; they don't tell whether a command is correct.
+ *
+ * <p>Styles are names of CSS classes such as {@code vns-command}.
+ */
 public enum SyntaxRules {
+  /** Text without any coloring. */
   PLAIN(Pattern.compile("(?!)"), match -> ""),
+  /** Story scripts. */
   VNS(Vns.TOKEN_PATTERN, Vns::style),
+  /** Scene scripts. */
   JES(Jes.PATTERN, Jes::style),
+  /** Properties files, also those with other endings, such as layouts and menus. */
   PROPERTIES(PropertiesDsl.PROPERTIES_PATTERN, PropertiesDsl::style);
 
   /** Receives the pieces of a highlighted text. */
@@ -22,17 +35,30 @@ public enum SyntaxRules {
   // An unfinished quote stays on its source line while the author is typing.
   private static final String QUOTED_STRING = "\"(?:[^\"\\\\\\r\\n]++|\\\\[^\\r\\n])*+\"?";
 
+  /** Finds the next piece that has a color. */
   private final Pattern tokens;
+  /** Returns the CSS class for what {@link #tokens} found. */
   private final Function<Matcher, String> style;
 
+  /**
+   * Creates the rules of a language.
+   *
+   * @param tokens finds the next piece that has a color
+   * @param style returns the CSS class for a match
+   */
   SyntaxRules(Pattern tokens, Function<Matcher, String> style) {
     this.tokens = tokens;
     this.style = style;
   }
 
   /**
-   * Splits source text into styled pieces that cover all of it in order. Empty text gives one empty piece.
+   * Splits source text into pieces that cover all of it in order. Text without a color gives pieces with an
+   * empty style, and empty text gives one empty piece.
    *
+   * <p>A line of dialogue in a story script is split again: the speaker's name with its colon, and then the
+   * variables and formatting inside the spoken text.
+   *
+   * @param source the text, not {@code null}
    * @param consumer receives each piece
    */
   public void scan(String source, SpanConsumer consumer) {
@@ -56,6 +82,10 @@ public enum SyntaxRules {
   /** Returns the names of the VNS commands. */
   public static List<String> vnsCommands() { return Vns.COMMANDS; }
 
+  /**
+   * The rules for story scripts. The lists of directives and commands are also offered as completions by the
+   * script editor.
+   */
   private static final class Vns {
     private static final String COMMENT_PATTERN = "(?m)^[ \\t]*#[^\\r\\n]*";
     private static final String STRING_PATTERN = QUOTED_STRING;
@@ -110,6 +140,13 @@ public enum SyntaxRules {
       + "|(?<PUNCT>"     + PUNCT_PATTERN      + ")"
     );
 
+    /**
+     * Colors the variables and formatting tags in what a character says. Nothing else is colored there, so that
+     * ordinary words don't look like commands.
+     *
+     * @param start index after the speaker's name
+     * @param end index after the line
+     */
     static void scanDialogue(String source, int start, int end, SpanConsumer consumer) {
       Matcher markup = DIALOGUE_MARKUP.matcher(source).region(start, end);
       int last = start;
@@ -121,6 +158,10 @@ public enum SyntaxRules {
       if (last < end) consumer.accept(last, end, "");
     }
 
+    /**
+     * Returns the CSS class for a match, by the group that matched. Dialogue is not handled here, see
+     * {@link #scanDialogue}.
+     */
     static String style(Matcher matcher) {
       if (matcher.group("COMMENT") != null) return "comment";
       if (matcher.group("STRING") != null) return "string";
@@ -139,6 +180,10 @@ public enum SyntaxRules {
     }
   }
 
+  /**
+   * The rules for scene scripts. A word followed by a colon is always a property, even if it is a keyword
+   * elsewhere.
+   */
   private static final class Jes {
     // ── Structural keywords (purple bold) ──
     private static final String STRUCT_PATTERN = "\\b(?:scene|entity|component|tileset|map|layer|item|on|timeline)\\b";
@@ -186,6 +231,7 @@ public enum SyntaxRules {
       + "|(?<PUNCT>"   + COLON_COMMA_PATTERN + ")"
     );
 
+    /** Returns the CSS class for a match, by the group that matched. */
     static String style(Matcher matcher) {
       if (matcher.group("COMMENT") != null) return "comment";
       if (matcher.group("STRING") != null) return "string";
@@ -204,6 +250,10 @@ public enum SyntaxRules {
     }
   }
 
+  /**
+   * The rules for properties files. Besides names, numbers and colors, they know the actions and common values
+   * of menus.
+   */
   private static final class PropertiesDsl {
     // Boolean values
     private static final String BOOL_PAT = "\\b(?:true|false)\\b";
@@ -247,6 +297,7 @@ public enum SyntaxRules {
       + "|(?<PUNCT>"   + PUNCT_PAT    + ")"
     );
 
+    /** Returns the CSS class for a match, by the group that matched. */
     static String style(Matcher matcher) {
       if (matcher.group("COMMENT") != null) return "comment";
       if (matcher.group("STRING") != null) return "string";

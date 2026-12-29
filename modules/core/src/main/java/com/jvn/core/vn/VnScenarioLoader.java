@@ -13,7 +13,14 @@ import com.jvn.core.localization.LocalizedScriptLoader;
 import com.jvn.core.vn.script.VnScriptParser;
 
 /**
- * Centralized VN scenario loader with localization-aware script resolution.
+ * Loads the stories of a game from its script files. If a script is translated, the version for the current
+ * language is used, and otherwise the original one.
+ *
+ * <p>Scripts are named by their path in the scripts folder, such as {@code story/prologue.vns}. A script can
+ * include others, which are found in the same way. {@link com.jvn.core.project.ProjectScripts} finds scripts
+ * for the editor and project checks and must give the same files.
+ *
+ * <p>Loading reads files, so large stories shouldn't be loaded while a frame is drawn.
  */
 public class VnScenarioLoader {
   private static final String DEFAULT_SCRIPTS_BASE = "game/scripts/";
@@ -22,6 +29,7 @@ public class VnScenarioLoader {
   private final VnScriptParser parser;
   private final String scriptsBase;
 
+  /** Creates a loader for the running game's assets and the usual scripts folder. */
   public VnScenarioLoader() {
     this(new AssetCatalog(), new VnScriptParser(), DEFAULT_SCRIPTS_BASE);
   }
@@ -43,7 +51,10 @@ public class VnScenarioLoader {
   /**
    * Loads a script and what it includes, in the current language if there is a translation.
    *
-   * @throws IOException if a script is missing, can't be read or has errors
+   * @param scriptName path of the script in the scripts folder
+   * @return the story, ready to be played
+   * @throws IOException if a script is missing, can't be read or has errors. For a missing script, the message
+   *     lists the paths that were tried.
    */
   public VnScenario load(String scriptName) throws IOException {
     String normalized = scriptName == null ? "" : scriptName.trim();
@@ -72,9 +83,11 @@ public class VnScenarioLoader {
   }
 
   /**
-   * Probe the candidate paths; on success returns the first openable stream.
-   * On failure, returns the most informative exception encountered (if any) so
-   * callers can surface a real cause rather than a bare "not found".
+   * Opens the first of the possible files for a script that can be opened. If there is none, the first
+   * exception is kept, because it says more than that the script wasn't found.
+   *
+   * @param scriptName path of the script
+   * @return the open stream, or the reason why there is none
    */
   private OpenResult openWithDiagnostics(String scriptName) {
     Exception firstFailure = null;
@@ -95,6 +108,13 @@ public class VnScenarioLoader {
     return new OpenResult(null, firstFailure, firstFailingCandidate, tried);
   }
 
+  /**
+   * Creates the exception for a script that can't be opened, with the first cause and all paths that were
+   * tried.
+   *
+   * @param prefix start of the message, usually the name of the script; blank for a general text
+   * @param opened result of the attempt; may be {@code null}
+   */
   private static IOException scriptNotFound(String prefix, OpenResult opened) {
     StringBuilder msg = new StringBuilder();
     if (prefix != null && !prefix.isBlank()) {
@@ -119,6 +139,10 @@ public class VnScenarioLoader {
     return io;
   }
 
+  /**
+   * What came of the attempt to open a script. The stream is {@code null} if it failed. The failure and the
+   * path it belongs to are {@code null} if it worked, or if there was no exception.
+   */
   private static final class OpenResult {
     final InputStream stream;
     final Exception firstFailure;
@@ -133,8 +157,16 @@ public class VnScenarioLoader {
   }
 
   /**
-   * Returns the paths where a script may be found, those for the current language first. Empty for a blank
-   * name.
+   * Returns the paths where a script may be found, in the order in which they are tried. Those for the current
+   * language come first. Each path in the scripts folder is followed by the same path without that folder, and
+   * the given name itself comes last.
+   *
+   * <p>The old name {@code demo.vns} stands for the game's first script. For it, the paths of the script that
+   * {@link VnEntryScriptResolver} finds without a project folder are added, and then those of
+   * {@code story/prologue.vns}.
+   *
+   * @param scriptName name or path of the script; case doesn't matter for {@code demo.vns}
+   * @return the paths without duplicates; empty for a blank name
    */
   public List<String> localizedScriptCandidates(String scriptName) {
     LinkedHashSet<String> candidates = new LinkedHashSet<>();

@@ -8,17 +8,35 @@ import com.jvn.core.scene.Scene;
 import com.jvn.core.vn.VnScene;
 
 /**
- * Modal phone scene layered on top of an active VN scene.
+ * The phone that a story shows on top of itself, with a home screen, conversations and calls. While it is open,
+ * the story below isn't updated, because only the top scene is.
+ *
+ * <p>This class holds what is open and selected, and changes the {@link VnPhoneData}. Drawing and input are
+ * done elsewhere, by the phone renderer and the launcher in {@code fx}. They close the scene when
+ * {@link #consumeCloseRequested()} says so. {@link VnPhoneCommands} runs the script commands for the phone.
+ *
+ * <p>Everything that changes the data here passes it to a callback at once, so that the story can keep it.
  */
 public final class PhoneScene implements Scene {
+  /** The story that opened the phone; used only by callers. */
   private final VnScene vnScene;
+  /** What the phone shows. It is changed in place. */
   private final VnPhoneData data;
+  /** Keeps the data after each change; never {@code null}. */
   private final Consumer<VnPhoneData> persistCallback;
+  /** Whether the player can get to the home screen, see {@link #canReturnHome()}. */
   private final boolean homeAccessible;
 
+  /** Whether the player asked to close the phone and nobody has reacted yet. */
   private boolean closeRequested;
+  /**
+   * Id of the open conversation, or {@code null}. At most one of this and {@link #currentCallId} is set; if
+   * neither is, the home screen is open.
+   */
   private String currentChatId;
+  /** Id of the open call, or {@code null}. */
   private String currentCallId;
+  /** Index of the selected entry of the home screen, which lists apps or chats depending on its mode. */
   private int selectedHomeIndex;
 
   /**
@@ -32,12 +50,14 @@ public final class PhoneScene implements Scene {
   }
 
   /**
-   * Creates the phone.
+   * Creates the phone. If it starts with a conversation, that is marked as read and the data is passed to the
+   * callback here already.
    *
+   * @param vnScene the story that opens the phone
    * @param data what the phone shows; {@code null} means an empty phone
    * @param persistCallback called after each change with the data to keep; may be {@code null}
-   * @param initialChatId a conversation to show at once, in which case the player can't get to the home
-   *     screen; blank starts at the home screen
+   * @param initialChatId a conversation to show at once, in which case the player can't get to the home screen;
+   *     blank starts at the home screen
    */
   public PhoneScene(VnScene vnScene,
                     VnPhoneData data,
@@ -151,7 +171,10 @@ public final class PhoneScene implements Scene {
     selectedHomeIndex = next;
   }
 
-  /** Opens the selected app or chat. */
+  /**
+   * Opens the selected app or chat. Does nothing if the home screen is empty. An index beyond the last entry
+   * opens the last one.
+   */
   public void openSelectedHomeEntry() {
     if (data.getHomeMode() == VnPhoneData.HomeMode.APPS) {
       List<VnPhoneData.PhoneApp> apps = getOrderedApps();
@@ -171,7 +194,13 @@ public final class PhoneScene implements Scene {
     if (chat != null) openChat(chat.getId());
   }
 
-  /** Shows a chat and marks it as read. A chat that doesn't exist is created. A blank id does nothing. */
+  /**
+   * Shows a chat, marks it as read and saves that. A chat that doesn't exist is created, and one without a
+   * title gets its default title. A blank id does nothing.
+   *
+   * <p>The chat's position in the list of chats also becomes the selected index, even if the home screen shows
+   * apps.
+   */
   public void openChat(String chatId) {
     String normalized = VnPhoneData.normalizeId(chatId);
     if (normalized == null) return;
@@ -186,7 +215,10 @@ public final class PhoneScene implements Scene {
     persist();
   }
 
-  /** Shows a call. A call that doesn't exist is created. A blank id does nothing. */
+  /**
+   * Shows a call and saves the data. A call that doesn't exist is created, and so is the contact of its
+   * participant, whose name is the contact's id if it has none. A blank id does nothing.
+   */
   public void openCall(String callId) {
     String normalized = VnPhoneData.normalizeId(callId);
     if (normalized == null) return;
@@ -245,6 +277,10 @@ public final class PhoneScene implements Scene {
     persistCallback.accept(data);
   }
 
+  /**
+   * Does what an app is for: opens its chat or call. All other apps, also those with a label as their target,
+   * lead to the home screen.
+   */
   private void activateApp(VnPhoneData.PhoneApp app) {
     if (app == null) return;
     switch (app.getTargetType()) {
@@ -254,6 +290,7 @@ public final class PhoneScene implements Scene {
     }
   }
 
+  /** Selects a chat by its position in the list of chats. Keeps the selection if the chat isn't there. */
   private void syncSelectionWithChat(String chatId) {
     if (chatId == null) return;
     List<VnPhoneData.Chat> chats = getOrderedChats();

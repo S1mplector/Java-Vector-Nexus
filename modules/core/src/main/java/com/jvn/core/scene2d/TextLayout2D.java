@@ -2,7 +2,13 @@ package com.jvn.core.scene2d;
 
 import java.util.List;
 
-/** Immutable multiline layout that can be drawn repeatedly without reflowing. */
+/**
+ * Text that was broken into lines and positioned by {@link Blitter2D#layoutText}. It can be drawn any number of
+ * times with {@link Blitter2D#drawTextLayout}, and it finds the character at a point and the place of a
+ * character. It can't be changed.
+ *
+ * <p>All positions are in logical pixels from the top left corner of the layout.
+ */
 public final class TextLayout2D {
   private final List<TextLayoutLine> lines;
   private final double width;
@@ -10,6 +16,11 @@ public final class TextLayout2D {
   private final boolean truncated;
   private final int textLength;
 
+  /**
+   * Creates a layout from finished lines.
+   *
+   * @param textLength number of characters in the whole text, including those that were cut off
+   */
   TextLayout2D(List<TextLayoutLine> lines, double width, double height, boolean truncated, int textLength) {
     this.lines = List.copyOf(lines);
     this.width = width;

@@ -6,31 +6,33 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * VNS command to start or stop particle effects.
+ * A step of the story that starts or ends a particle effect such as snow or rain. Only one effect is active at
+ * a time.
  *
- * <p>A command names a {@link Preset} (e.g. {@link Preset#SNOW SNOW},
- * {@link Preset#RAIN RAIN}) and carries optional shaping parameters that the
- * runtime applies on top of the preset's tuned defaults:</p>
- *
+ * <p>A command names a {@link Preset} and can adjust it. The settings are applied on top of the preset's own
+ * values by {@link VnParticlePresetLibrary}:
  * <ul>
- *   <li><b>intensity</b> — 0..1 multiplier on emission rate / particle count.</li>
- *   <li><b>layer</b> — render layer (defaults to 100, "above the scene").</li>
- *   <li><b>opacity</b> — 0..1 multiplier on per-particle alpha.</li>
- *   <li><b>speed</b> — multiplier on the preset's velocity range.</li>
- *   <li><b>wind</b> — horizontal acceleration in world units / sec² (drift).</li>
- *   <li><b>duration</b> — auto-stop in milliseconds (0 = run forever).</li>
- *   <li><b>tint</b> — packed ARGB colour override; {@code null} keeps preset colour.</li>
- *   <li><b>texture</b> — optional project/classpath sprite drawn for each particle.</li>
- *   <li><b>size</b> — multiplier on the preset's particle-size range.</li>
- *   <li><b>prewarm</b> — milliseconds of simulation run before the first rendered frame.</li>
+ * <li><b>intensity</b>: how dense the effect is, from 0 to 1</li>
+ * <li><b>layer</b>: drawing order; the default 100 is in front of the scene</li>
+ * <li><b>opacity</b>: factor for the opacity of the particles, from 0 to 1</li>
+ * <li><b>speed</b>: factor for the speed of the particles</li>
+ * <li><b>wind</b>: horizontal acceleration in scene units per second squared</li>
+ * <li><b>duration</b>: time in milliseconds after which the effect ends; 0 for never</li>
+ * <li><b>tint</b>: color instead of the preset's, as packed ARGB</li>
+ * <li><b>texture</b>: picture to draw for each particle</li>
+ * <li><b>size</b>: factor for the size of the particles</li>
+ * <li><b>prewarm</b>: time in milliseconds that the effect has already run when it first appears</li>
  * </ul>
  *
- * <p>Construct with the static {@link #start(Preset)} factory for a quick
- * default, or {@link #builder(Preset)} for full control. {@link #stop()}
- * produces a sentinel command that clears the active effect.</p>
+ * <p>Use {@link #start(Preset)} for the preset as it is, {@link #builder(Preset)} to adjust it, and
+ * {@link #stop()} to end the current effect. Values out of range are limited when the command is built.
+ * Instances don't change.
  */
 public class VnParticleCommand {
-  /** Avoid pathological authored warmups from stalling the render thread. */
+  /**
+   * Longest time in milliseconds that an effect can run in advance. A longer one would hold up the thread that
+   * draws the scene.
+   */
   private static final long MAX_PREWARM_MS = 60_000L;
 
   /** The built-in effects. {@code NONE} ends the current one. */
@@ -43,7 +45,14 @@ public class VnParticleCommand {
     LEAVES,
     NONE;
 
-    /** Reads an effect name or alias. Case doesn't matter. Blank and unknown names mean {@code NONE}. */
+    /**
+     * Reads an effect name or another word for it, such as {@code petals} for {@link #SAKURA}. Case doesn't
+     * matter.
+     *
+     * @param token name from a script; may be {@code null}
+     * @return the effect, or {@link #NONE} for blank and unknown names and for {@code off}, {@code stop} and
+     *     {@code clear}
+     */
     public static Preset parse(String token) {
       if (token == null || token.isBlank()) return NONE;
       return switch (token.trim().toUpperCase(java.util.Locale.ENGLISH)) {
@@ -76,6 +85,11 @@ public class VnParticleCommand {
   /** Packed ARGB; {@code null} = use preset colour. */
   private final Integer tintArgb;
 
+  /**
+   * Takes over the builder's settings and limits them to their ranges.
+   *
+   * @param stop whether the command ends the current effect instead of starting one
+   */
   private VnParticleCommand(Builder b, boolean stop) {
     this.preset = b.preset;
     this.intensity = Scalars.clamp01(b.intensity);
@@ -91,17 +105,23 @@ public class VnParticleCommand {
     this.tintArgb = b.tintArgb;
   }
 
-  /** Create a default-configured start command for the given preset. */
+  /** Returns a command that starts an effect with the default settings, which include half intensity. */
   public static VnParticleCommand start(Preset preset) {
     return new Builder(preset).build();
   }
 
-  /** Create a start command with explicit intensity and layer. */
+  /**
+   * Returns a command that starts an effect with otherwise default settings.
+   *
+   * @param preset the effect
+   * @param intensity density from 0 to 1
+   * @param layer drawing order
+   */
   public static VnParticleCommand start(Preset preset, float intensity, int layer) {
     return new Builder(preset).intensity(intensity).layer(layer).build();
   }
 
-  /** Sentinel command that stops/clears the active particle effect. */
+  /** Returns the command that ends the current effect, whichever it is. */
   public static VnParticleCommand stop() {
     Builder b = new Builder(Preset.NONE);
     b.intensity = 0f;
@@ -109,12 +129,15 @@ public class VnParticleCommand {
     return new VnParticleCommand(b, true);
   }
 
-  /** Begin building a fully-customised start command. */
+  /** Starts a command for an effect that can be adjusted. A {@code null} preset counts as {@link Preset#NONE}. */
   public static Builder builder(Preset preset) {
     return new Builder(preset);
   }
 
-  /** The command as text for a save. Values that are not set are left out. */
+  /**
+   * Returns the command as texts by name, for a save. {@link #fromValues} reads them. A texture or tint that
+   * isn't set is left out, and so is whether it is a stop command, because only running effects are saved.
+   */
   public Map<String, String> toValues() {
     Map<String, String> values = new HashMap<>();
     values.put("preset", preset.name());
@@ -155,22 +178,37 @@ public class VnParticleCommand {
   }
 
   // ── Accessors ──────────────────────────────────────────────────────────
+  /** Returns the effect; {@link Preset#NONE} for a stop command. */
   public Preset getPreset() { return preset; }
+  /** Returns the density from 0 to 1. */
   public float getIntensity() { return intensity; }
+  /** Returns the drawing order. */
   public int getLayer() { return layer; }
+  /** Returns whether the command ends the current effect instead of starting one. */
   public boolean isStop() { return stop; }
+  /** Returns the factor for the opacity of the particles, from 0 to 1. */
   public double getOpacityScale() { return opacityScale; }
+  /** Returns the factor for the speed of the particles, at least 0. */
   public double getSpeedScale() { return speedScale; }
+  /** Returns the horizontal acceleration in scene units per second squared; positive to the right. */
   public double getWindX() { return windX; }
+  /** Returns after how many milliseconds the effect ends by itself, or 0 for never. */
   public long getDurationMs() { return durationMs; }
+  /** Returns the picture for each particle, with forward slashes, or {@code null} for the preset's own look. */
   public String getTexturePath() { return texturePath; }
+  /** Returns the factor for the size of the particles, at least 0. */
   public double getSizeScale() { return sizeScale; }
+  /** Returns how many milliseconds the effect has already run when it first appears, at most one minute. */
   public long getPrewarmMs() { return prewarmMs; }
+  /** Returns the color as packed ARGB, or {@code null} for the preset's colors. */
   public Integer getTintArgb() { return tintArgb; }
 
   // ── Builder ────────────────────────────────────────────────────────────
 
-  /** Fluent builder for {@link VnParticleCommand}. */
+  /**
+   * Collects the settings of a command that starts an effect. Values are limited to their ranges by
+   * {@link #build}. All settings are optional.
+   */
   public static final class Builder {
     private final Preset preset;
     private float intensity = 0.5f;
@@ -184,19 +222,43 @@ public class VnParticleCommand {
     private long prewarmMs = 0L;
     private Integer tintArgb = null;
 
+    /**
+     * Creates a builder with the default settings.
+     *
+     * @param preset the effect; {@code null} counts as {@link Preset#NONE}
+     */
     Builder(Preset preset) {
       this.preset = preset == null ? Preset.NONE : preset;
     }
 
+    /** Sets the density from 0 to 1. The default is 0.5. */
     public Builder intensity(float v)       { this.intensity = v; return this; }
+    /** Sets the drawing order. The default 100 is in front of the scene. */
     public Builder layer(int v)             { this.layer = v; return this; }
+    /** Sets the factor for the opacity of the particles, from 0 to 1. The default is 1. */
     public Builder opacity(double v)        { this.opacityScale = v; return this; }
+    /** Sets the factor for the speed of the particles. The default is 1. */
     public Builder speed(double v)          { this.speedScale = v; return this; }
+    /**
+     * Sets the horizontal acceleration in scene units per second squared; positive to the right. The default is
+     * 0.
+     */
     public Builder wind(double v)           { this.windX = v; return this; }
+    /** Sets after how many milliseconds the effect ends. The default 0 means never. */
     public Builder duration(long ms)        { this.durationMs = ms; return this; }
+    /** Sets the picture for each particle, or {@code null} for the preset's own look. */
     public Builder texture(String path)      { this.texturePath = path; return this; }
+    /** Sets the factor for the size of the particles. The default is 1. */
     public Builder size(double scale)        { this.sizeScale = scale; return this; }
+    /**
+     * Sets how many milliseconds the effect has already run when it first appears. The default is 0, and more
+     * than one minute counts as one minute.
+     */
     public Builder prewarm(long ms)          { this.prewarmMs = ms; return this; }
+    /**
+     * Sets the color as packed ARGB, or {@code null} for the preset's colors. If its alpha is 0, only the color
+     * is used.
+     */
     public Builder tint(Integer argb)       { this.tintArgb = argb; return this; }
 
     public VnParticleCommand build() {
@@ -204,6 +266,7 @@ public class VnParticleCommand {
     }
   }
 
+  /** Replaces backslashes by forward slashes. A blank path becomes {@code null}. */
   private static String normalizePath(String path) {
     if (path == null) return null;
     String normalized = path.trim().replace('\\', '/');

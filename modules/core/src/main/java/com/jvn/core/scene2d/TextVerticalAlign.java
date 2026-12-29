@@ -5,6 +5,7 @@ public enum TextVerticalAlign {
   BASELINE("baseline"), TOP("top"), MIDDLE("middle"), BOTTOM("bottom");
 
   private final String apiName;
+  /** Creates an alignment with the name that backends know. */
   TextVerticalAlign(String apiName) { this.apiName = apiName; }
   /** Returns the name passed to {@link Blitter2D#setTextAlign(String, String)}. */
   public String apiName() { return apiName; }

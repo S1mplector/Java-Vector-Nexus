@@ -10,28 +10,33 @@ import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Parses inline markup in dialogue text and converts to TextSpan list.
- * 
- * Markup format:
- * - {shake}text{/shake} - Shaking text
- * - {wave}text{/wave} - Wave effect
- * - {bounce}text{/bounce} - Bouncing text
- * - {color=#FF0000}text{/color} - Colored text
- * - {speed=0.5}text{/speed} - Slower text (0.5x)
- * - {speed=2.0}text{/speed} - Faster text (2x)
- * - {delay=500} - 500ms pause
- * - {w} / {w=1.0} - Pause text reveal until input, or for a timed number of seconds
- * - {nw} / {nw=1.0} - Auto-advance without waiting, optionally after a timed number of seconds
- * - {b}text{/b} - Bold
- * - {i}text{/i} - Italic
- * - {rainbow}text{/rainbow} - Rainbow colors
- * - {ruby=Furigana}Base{/ruby} - Ruby text (Furigana) above the base text
- * 
- * Effects can be nested: {shake}{color=#FF0000}scary{/color}{/shake}
+ * Reads the tags in dialogue text, such as {@code {shake}}, and splits the text into pieces of the same style.
+ *
+ * <p>Tags are written as {@code {name}}, {@code {name=value}} and {@code {/name}}; case doesn't matter:
+ * <ul>
+ * <li>{@code {shake}}, {@code {wave}}, {@code {bounce}}, {@code {rainbow}}: animated text
+ * <li>{@code {b}}, {@code {bold}}, {@code {i}}, {@code {italic}}: font style
+ * <li>{@code {color=#FF0000}}: text color
+ * <li>{@code {speed=0.5}}: speed at which the text appears; 0.5 is half as fast
+ * <li>{@code {delay=500}}: pause in milliseconds before the text that follows
+ * <li>{@code {ruby=Furigana}}: small text above the text that follows
+ * <li>{@code {w}}, {@code {w=1.0}}: waits for the player or for a number of seconds
+ * <li>{@code {nw}}, {@code {nw=1.0}}: goes on without waiting, at once or after a number of seconds
+ * </ul>
+ *
+ * <p>Color, speed, ruby text and one effect can be combined. The effects of the first two groups replace each
+ * other: a second one takes the place of the first, and any closing tag among them ends the effect. Everything
+ * that looks like a tag is removed from the text, even if its name is unknown.
+ *
+ * <p>Positions and lengths count {@code char} values of the text without tags. All methods are stateless.
  */
 public class TextParser {
 
   // Pattern to match tags like {shake}, {/shake}, {color=#FF0000}, {delay=500}
+  /**
+   * A tag: an optional slash, a name of letters, and an optional value after an equals sign. The groups hold
+   * these three parts.
+   */
   private static final Pattern TAG_PATTERN = Pattern.compile("\\{(/?)([a-zA-Z]+)(?:=([^}]+))?\\}");
 
   /** What a control tag does: pause the text, or go on without waiting for the player. */
@@ -49,7 +54,10 @@ public class TextParser {
   public record ControlTag(ControlTagType type, int position, @Nullable Long durationMs) {}
 
   /**
-   * Parse text with inline markup into a list of TextSpans
+   * Splits a text into pieces of the same style. Tags with a value that can't be read are ignored.
+   *
+   * @param text text with tags; {@code null} counts as empty
+   * @return the pieces in their order, at least one; its text is empty if nothing is visible
    */
   public static List<TextSpan> parse(String text) {
     if (text == null || text.isEmpty()) {
@@ -137,17 +145,13 @@ public class TextParser {
     return spans;
   }
 
-  /**
-   * Get plain text without markup tags
-   */
+  /** Returns the text without its tags, or an empty text for {@code null}. */
   public static String stripTags(String text) {
     if (text == null) return "";
     return TAG_PATTERN.matcher(text).replaceAll("");
   }
 
-  /**
-   * Calculate total character count excluding markup
-   */
+  /** Returns the length of the text without its tags, or 0 for {@code null}. */
   public static int plainLength(String text) {
     if (text == null) return 0;
     Matcher matcher = TAG_PATTERN.matcher(text);
@@ -162,9 +166,10 @@ public class TextParser {
   }
 
   /**
-   * Extract Ren'Py-style text control tags, positioned in visible-character space.
-   * Numeric tag values use Ren'Py semantics and are interpreted as seconds.
-   * Suffixes "ms" and "s" are also accepted for convenience.
+   * Returns the tags that pause the text or let it go on by itself, in their order.
+   *
+   * <p>Their values are seconds, and may also be written with {@code s} or {@code ms} at the end. A value that
+   * can't be read counts as missing, and a negative one as 0.
    */
   public static List<ControlTag> controlTags(String text) {
     if (text == null || text.isEmpty()) {
@@ -201,6 +206,12 @@ public class TextParser {
     return controls;
   }
 
+  /**
+   * Reads the duration of a control tag in milliseconds. Returns {@code null} if there is none or it can't be
+   * read.
+   *
+   * @param raw seconds, or a number ending in {@code s} or {@code ms}
+   */
   private static @Nullable Long parseControlDurationMs(String raw) {
     if (raw == null || raw.isBlank()) {
       return null;
@@ -244,7 +255,10 @@ public class TextParser {
     }
   }
 
-  /** How the {@code {speed}} and {@code {delay}} tags of a text change when each visible character appears. */
+  /**
+   * Returns how the {@code {speed}} and {@code {delay}} tags of a text change when each visible character
+   * appears. A delay applies to the first character after it.
+   */
   public static RevealTiming revealTiming(String text) {
     float[] speeds = new float[plainLength(text)];
     int[] delays = new int[speeds.length];
@@ -263,6 +277,7 @@ public class TextParser {
     private final float[] speeds;
     private final int[] delays;
 
+    /** Keeps both arrays without copying them. They have one value for each visible character. */
     private RevealTiming(float[] speeds, int[] delays) {
       this.speeds = speeds;
       this.delays = delays;

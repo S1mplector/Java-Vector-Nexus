@@ -55,6 +55,7 @@ public final class TextStyle2D {
     return new TextStyle2D(fontFamilies, size, bold, value);
   }
 
+  /** Returns a copy with only the font that a renderer will use, which is the first available one. */
   TextStyle2D resolved(Blitter2D blitter) {
     return new TextStyle2D(
         List.of(blitter.resolveFontFamily(fontFamilies)), size, bold, color);

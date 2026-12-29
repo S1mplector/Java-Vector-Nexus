@@ -6,7 +6,8 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * CLI wrapper for the project dependency validator.
+ * The command line program that checks a project for missing and unused files. The check itself is in
+ * {@link ProjectDependencyValidator}.
  */
 public final class ProjectDependencyCli {
   private ProjectDependencyCli() {
@@ -18,6 +19,11 @@ public final class ProjectDependencyCli {
     if (exit != 0) System.exit(exit);
   }
 
+  /**
+   * Runs the check and prints its result.
+   *
+   * @return 0 if the project is fine, 1 if there are problems, and 2 if the arguments are wrong
+   */
   static int run(String[] args) {
     Options options = Options.parse(args == null ? new String[0] : args);
     if (options.help) {
@@ -38,6 +44,11 @@ public final class ProjectDependencyCli {
     return failed ? 1 : 0;
   }
 
+  /**
+   * Prints the findings, the most serious ones first.
+   *
+   * @param showInfo whether to include notes such as unused files
+   */
   private static void printReport(ProjectDependencyValidator.Report report, boolean showInfo) {
     System.out.println("JVN dependency validation");
     System.out.println("  project : " + report.projectRoot());
@@ -60,6 +71,7 @@ public final class ProjectDependencyCli {
     }
   }
 
+  /** Prints the options. */
   private static void printHelp() {
     System.out.println("""
         Usage: ProjectDependencyCli [options]
@@ -72,6 +84,7 @@ public final class ProjectDependencyCli {
         """);
   }
 
+  /** The options given on the command line. */
   private static final class Options {
     private Path project = Path.of(".");
     private boolean failOnWarning;
@@ -79,6 +92,7 @@ public final class ProjectDependencyCli {
     private boolean help;
     private final List<String> errors = new ArrayList<>();
 
+    /** Reads the options. Mistakes are collected in {@code errors} instead of ending the program. */
     private static Options parse(String[] args) {
       Options options = new Options();
       for (int i = 0; i < args.length; i++) {

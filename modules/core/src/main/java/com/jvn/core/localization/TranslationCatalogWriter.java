@@ -11,7 +11,9 @@ import java.util.Properties;
 import java.util.Set;
 
 /**
- * Writes UTF-8 Java properties catalogs while preserving existing translations.
+ * Writes the {@code .properties} file with the translations of a project from the texts that
+ * {@link TranslationExtractor} found. Translations that the file already contains are kept. Above each entry,
+ * comments show the original text and where it is used.
  */
 public final class TranslationCatalogWriter {
   private TranslationCatalogWriter() {
@@ -95,17 +97,20 @@ public final class TranslationCatalogWriter {
     return new WriteResult(output, safeEntries.size(), added, preserved, retained);
   }
 
+  /** Returns whether two language codes are the same. A blank one means {@code en}. */
   private static boolean sameLocale(String locale, String sourceLocale) {
     String a = locale == null || locale.isBlank() ? "en" : locale.trim();
     String b = sourceLocale == null || sourceLocale.isBlank() ? "en" : sourceLocale.trim();
     return a.equalsIgnoreCase(b);
   }
 
+  /** Puts a text on one line, so that it fits into a comment. */
   private static String sanitizeComment(String text) {
     if (text == null) return "";
     return text.replace('\r', ' ').replace('\n', ' ').trim();
   }
 
+  /** Escapes the characters of a key that have a meaning in {@code .properties} files. */
   private static String escapeKey(String key) {
     StringBuilder out = new StringBuilder();
     for (int i = 0; i < key.length(); i++) {
@@ -116,6 +121,10 @@ public final class TranslationCatalogWriter {
     return out.toString();
   }
 
+  /**
+   * Escapes a value for a {@code .properties} file. Characters that aren't ASCII stay as they are, because the
+   * file is written as UTF-8.
+   */
   private static String escapeValue(String value) {
     if (value == null) return "";
     StringBuilder out = new StringBuilder();

@@ -9,27 +9,28 @@ import java.util.function.Predicate;
 import java.util.function.ToLongFunction;
 
 /**
- * Generic LRU cache backed by {@link LinkedHashMap} in access-order mode.
+ * Keeps recently used values up to a limit and forgets those that weren't used for the longest time. Besides
+ * the number of entries, their total weight can be limited, which for images is the memory they use.
  *
- * <p>Evicts least-recently-used entries when either the entry-count or optional
- * weight budget is exceeded. The weighted form is important for raster caches:
- * limiting a cache to 256 images is not safe when each image can occupy several
- * megabytes. Public operations use coarse synchronization, which is adequate
- * for the low-contention renderer caches and preserves access order.
+ * <p>All methods can be called from several threads. They wait for each other, and that includes the loading in
+ * {@link #computeIfAbsent}.
  *
- * @param <V> value type (intentionally not locked to JavaFX Image so :core stays JavaFX-free)
+ * @param <V> type of the values, such as an image of the platform
  */
 public class BoundedImageCache<V> {
 
   private int maxEntries;
   private final long maxWeight;
   private final ToLongFunction<? super V> weightFunction;
+  /** A value with the weight that it had when it was added. */
   private record Entry<V>(V value, long weight) {}
 
+  /** The entries, the one that wasn't used for the longest time first. */
   private final LinkedHashMap<String, Entry<V>> map;
   private final AtomicLong hits = new AtomicLong();
   private final AtomicLong misses = new AtomicLong();
   private long currentWeight;
+  /** The key that was last looked up without success, for diagnostics. */
   private String lastMiss = "";
 
   /** Creates a cache that is limited only by the number of its entries. */
@@ -67,9 +68,11 @@ public class BoundedImageCache<V> {
   }
 
   /**
-   * Returns the cached value if present, otherwise calls {@code loader}, stores
-   * the result, and returns it. The loader is called at most once per missing key
-   * per call.
+   * Returns a cached value, or loads and stores it. The cache is locked while loading, so that other threads
+   * wait.
+   *
+   * @param loader creates the value for a key; {@code null} means that there is none, which isn't remembered
+   * @return the value, or {@code null} if the loader found none
    */
   public synchronized V computeIfAbsent(String key, Function<String, V> loader) {
     Entry<V> entry = map.get(key);
@@ -87,7 +90,10 @@ public class BoundedImageCache<V> {
     return computed;
   }
 
-  /** Explicitly stores a value, subject to LRU eviction like any other entry. */
+  /**
+   * Stores a value, replacing the one with the same key. {@code null} is ignored. A value that is heavier than
+   * the whole limit isn't kept, but still removes the old one.
+   */
   public synchronized void put(String key, V value) {
     if (value != null) putInternal(key, value);
   }
@@ -99,7 +105,7 @@ public class BoundedImageCache<V> {
     return removed == null ? null : removed.value();
   }
 
-  /** Removes every entry whose key matches the predicate. */
+  /** Removes all entries whose key fulfills a condition. {@code null} removes none. */
   public synchronized void removeKeysIf(Predicate<String> predicate) {
     if (predicate == null) return;
     Iterator<Map.Entry<String, Entry<V>>> iterator = map.entrySet().iterator();
@@ -156,13 +162,21 @@ public class BoundedImageCache<V> {
     return new java.util.ArrayList<>(map.keySet());
   }
 
-  /** Snapshot without changing LRU order or adding diagnostic cache hits. */
+  /**
+   * Returns the state of the cache for diagnostics, without affecting which entries are forgotten first.
+   *
+   * @param name name of the cache in the diagnostics
+   */
   public synchronized com.jvn.core.diagnostics.RunTelemetry.Cache inspect(String name) {
     String resident = map.isEmpty() ? "" : map.lastEntry().getKey();
     return new com.jvn.core.diagnostics.RunTelemetry.Cache(name, map.size(), currentWeight,
         hits.get(), misses.get(), resident == null ? "" : resident, lastMiss == null ? "" : lastMiss);
   }
 
+  /**
+   * Stores a value and first removes others until it fits. The order of these steps avoids an overflow with a
+   * very large limit.
+   */
   private void putInternal(String key, V value) {
     long weight = weightOf(value);
     Entry<V> previous = map.remove(key);
@@ -180,6 +194,7 @@ public class BoundedImageCache<V> {
     evictToBudget();
   }
 
+  /** Removes the entries that weren't used for the longest time until both limits are kept. */
   private void evictToBudget() {
     Iterator<Map.Entry<String, Entry<V>>> iterator = map.entrySet().iterator();
     while ((map.size() > maxEntries || currentWeight > maxWeight) && iterator.hasNext()) {
@@ -189,6 +204,7 @@ public class BoundedImageCache<V> {
     }
   }
 
+  /** Returns the weight of a value, which is at least 1. If it can't be determined, it is 1. */
   private long weightOf(V value) {
     if (value == null) return 0L;
     try {

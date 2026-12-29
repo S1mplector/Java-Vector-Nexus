@@ -1,6 +1,13 @@
 package com.jvn.core.scene2d;
 
-/** Width and vertical font metrics in logical pixels. */
+/**
+ * The size of a line of text in logical pixels.
+ *
+ * @param width width of the text
+ * @param ascent height above the baseline
+ * @param descent depth below the baseline
+ * @param leading extra space between lines
+ */
 public record TextFontMetrics2D(double width, double ascent, double descent, double leading) {
   /**
    * Checks the measurements.

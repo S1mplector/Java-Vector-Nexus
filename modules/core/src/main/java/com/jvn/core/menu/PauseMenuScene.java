@@ -28,8 +28,10 @@ import com.jvn.core.vn.VnSettings;
 import com.jvn.core.vn.save.VnSaveManager;
 
 /**
- * In-game pause menu that overlays the active VN scene.
- * Provides Resume, Save, Load, Settings, and Main Menu actions.
+ * The menu that opens over a running story. The story below stays as it is and continues once the menu closes.
+ *
+ * <p>The items come from the menu {@code pause}. Menus that are opened from here change the settings of this
+ * story, not those of the title screen.
  */
 public class PauseMenuScene implements Scene {
   private static final Logger LOG = LoggerFactory.getLogger(PauseMenuScene.class);
@@ -178,6 +180,8 @@ public class PauseMenuScene implements Scene {
   /**
    * Runs the selected item's action, giving the game's own menu action handler the first chance for custom
    * ones. Does nothing if the item is disabled.
+   *
+   * <p>Going to the main menu closes this menu and the story below it without asking and without saving.
    */
   public void activateSelected() {
     MenuItemSpec item = getItem(selected);
@@ -254,6 +258,12 @@ public class PauseMenuScene implements Scene {
     }
   }
 
+  /**
+   * Runs an action that isn't built in. The names {@code history}, {@code skip} and {@code auto} and their
+   * longer forms are handled here, and everything else goes to the game's own handler.
+   *
+   * @return whether the action was handled
+   */
   private boolean handleCustomMenuAction(MenuActionSpec action, String itemId) {
     if (action == null || !action.isCustomAction() || engine == null) return false;
     String key = TextValues.trimOr(action.actionKey(), "").toLowerCase(java.util.Locale.ROOT).replace('-', '_');
@@ -280,6 +290,10 @@ public class PauseMenuScene implements Scene {
     return navigation.runCustomAction(action, itemId);
   }
 
+  /**
+   * Opens another menu of the profile as a settings page, because these pages can show the story behind them.
+   * Does nothing if there is no such menu.
+   */
   private void openConfiguredMenu(String targetMenu) {
     String target = TextValues.trimOr(targetMenu, null);
     if (target == null || !menuProfile.screens().containsKey(target) || engine == null) return;
@@ -307,14 +321,24 @@ public class PauseMenuScene implements Scene {
   @Override
   public void onExit() { }
 
+  /** Returns the enabled item at or after an index, continuing at the start of the list. */
   private int firstSelectableIndex(int fallback) {
     return MenuItemLookup.firstSelectableIndex(getItemCount(), fallback, this::isItemEnabled);
   }
 
+  /**
+   * Returns the next enabled item in a direction, or the same index if there is none.
+   *
+   * @param dir 1 for down and -1 for up
+   */
   private int nextSelectable(int from, int dir) {
     return MenuItemLookup.nextSelectableIndex(getItemCount(), from, dir, menuScreen.wrapSelection(), this::isItemEnabled);
   }
 
+  /**
+   * Returns the label of an item in the player's language. An item without a label gets one that suits its
+   * action, or one made from its id.
+   */
   private String displayLabel(MenuItemSpec item) {
     if (item == null) return "";
     String explicit = resolveDisplayText(item.label());

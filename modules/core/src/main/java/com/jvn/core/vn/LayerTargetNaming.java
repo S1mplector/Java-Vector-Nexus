@@ -4,21 +4,25 @@ import java.util.LinkedHashSet;
 import java.util.List;
 
 /**
- * Pure, static naming-convention helpers for resolving Puppeteer/VNS layer
- * and group ids to the runtime entity names {@code VnCharacterSceneAccessor}
- * proxies are registered under (e.g. {@code hero_arm_l},
- * {@code hero_happy_arm_l}). Shared between the fx-module runtime resolver
- * ({@code VnRenderer}) and editor-module diagnostics
- * ({@code PuppeteerVerification}), which have no other common dependency.
+ * The names by which timelines address single layers and layer groups of a character, such as
+ * {@code hero_arm_l} or {@code hero_happy_arm_l}.
+ *
+ * <p>A timeline names what it moves by a text. For layers, this text is made of the character, optionally the
+ * expression, and the layer. The game's renderer looks up the entities of {@link VnCharacterSceneAccessor} by
+ * these names, and the editor uses the same names to write timelines and to check them. Both must agree, or a
+ * timeline moves nothing, so the names are only built here.
  */
 public final class LayerTargetNaming {
     private LayerTargetNaming() {
     }
 
     /**
-     * Converts a name to one that can be used as a timeline target. Everything but letters, digits and
-     * hyphens becomes a single underscore, and none is left at the start or end. {@code null} gives an empty
-     * text.
+     * Converts a name to one that can be used in a timeline target. Letters, digits and hyphens stay as they
+     * are, including their case. Everything else becomes an underscore; several in a row become one, and none
+     * is left at the start or end.
+     *
+     * @param raw name to convert; {@code null} counts as empty
+     * @return the converted name; empty if nothing usable is left
      */
     public static String selectorSafeName(String raw) {
         String value = raw == null ? "" : raw.trim();
@@ -40,11 +44,13 @@ public final class LayerTargetNaming {
     }
 
     /**
-     * Returns the names by which a timeline can address a layer of an expression, the more specific one
-     * first.
+     * Returns the names by which a timeline can address a layer of an expression: first the one with the
+     * expression, then the one that applies to the layer in every expression.
      *
+     * @param characterId character that has the layer
      * @param expression expression, or blank for {@code neutral}
-     * @return the names; empty if a part is missing
+     * @param layerId id of the layer
+     * @return the names, unmodifiable; empty if the character, expression or layer has no usable name
      */
     public static List<String> layerTargetNames(String characterId, String expression, String layerId) {
         String safeCharacter = selectorSafeName(characterId);
@@ -58,10 +64,14 @@ public final class LayerTargetNaming {
     }
 
     /**
-     * Returns the names by which a timeline can address a layer group, the general one first.
+     * Returns the names by which a timeline can address a layer group: first the one that applies to every
+     * expression, then the one with the expression. This is the opposite of the order in
+     * {@link #layerTargetNames}.
      *
+     * @param characterId character that has the group
      * @param expression expression, or blank for {@code neutral}
-     * @return the names; empty if a part is missing
+     * @param groupId id of the group
+     * @return the names, unmodifiable; empty if the character, expression or group has no usable name
      */
     public static List<String> groupTargetNames(String characterId, String expression, String groupId) {
         String safeCharacter = selectorSafeName(characterId);
@@ -75,11 +85,16 @@ public final class LayerTargetNaming {
     }
 
     /**
-     * Returns the names by which a timeline can address a layer in any of the character's expressions.
+     * Returns the names by which a timeline can address a layer in any of the character's expressions: the one
+     * without an expression, the one with the current expression, and then those with the other declared
+     * expressions in no particular order. A timeline written for one expression can thus still find the layer
+     * when another one is shown.
      *
-     * @param character the character with its expressions; may be {@code null}
+     * @param character the character with its expressions; {@code null} leaves out the other expressions
+     * @param characterId id of the character
      * @param expression expression now shown, or blank for {@code neutral}
-     * @return the names; empty if the character id or layer id is missing
+     * @param layerId id of the layer
+     * @return the names, unmodifiable; empty if the character id or layer id has no usable name
      */
     public static List<String> declaredLayerTargetNames(
         VnCharacter character,

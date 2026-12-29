@@ -8,7 +8,15 @@ import java.util.Map;
 import com.jvn.core.vn.stage.VnStagePreset;
 
 /**
- * Represents a complete visual novel scenario with script nodes and branches
+ * A story ready to be played: its steps, the labels between them, and the characters, backgrounds, stage
+ * lightings and groups that the script declares. Parsers and {@link VnScenarioBuilder} make it, and
+ * {@link VnScene} plays it.
+ *
+ * <p>A step is identified by its index in the list of steps. Saves store this index, so an edited script can
+ * make old saves point to another step.
+ *
+ * <p>The scenario itself holds nothing about the running story; that is kept in {@link VnState}. Treat it as
+ * unmodifiable: some of its getters return the internal collections, as noted there.
  */
 public class VnScenario {
   /** The ID of every script that has no {@code @scenario} line. */
@@ -32,15 +40,32 @@ public class VnScenario {
     this.groups = new HashMap<>(builder.groups);
   }
 
+  /**
+   * Returns the id from the script's {@code @scenario} line, or {@link #UNTITLED_ID}. Saves use it to recognize
+   * the story.
+   */
   public String getId() { return id; }
+  /** Returns the steps in the order of the script. This is the internal list, not a copy. */
   public List<VnNode> getNodes() { return nodes; }
   /** Returns the node at an index, or {@code null} if it is out of range. */
   public VnNode getNode(int index) {
     return index >= 0 && index < nodes.size() ? nodes.get(index) : null;
   }
-  /** Returns the index of the node after a label, or {@code null} if there is no such label. */
+  /**
+   * Returns where a label is.
+   *
+   * @param label name of the label
+   * @return index of the step after the label, which can be one more than the last step, or {@code null} if
+   *     there is no such label
+   */
   public Integer getLabelIndex(String label) { return labels.get(label); }
-  /** Returns the label nearest above a node, or {@code null} if there is none. */
+  /**
+   * Returns the label under which a step is, that is, the nearest one above it. If several labels are at the
+   * same place, one of them is returned.
+   *
+   * @param nodeIndex index of the step
+   * @return the label, or {@code null} if the step comes before all labels
+   */
   public String findLabelAtOrBefore(int nodeIndex) {
     String best = null;
     int bestIndex = Integer.MIN_VALUE;
@@ -54,20 +79,29 @@ public class VnScenario {
   }
   /** Returns the character with this id, or {@code null} if there is none. */
   public VnCharacter getCharacter(String id) { return characters.get(id); }
+  /** Returns the characters by id as an unmodifiable copy. */
   public Map<String, VnCharacter> getCharacters() { return Map.copyOf(characters); }
   /** Returns the background with this id, or {@code null} if there is none. */
   public VnBackground getBackground(String id) { return backgrounds.get(id); }
+  /** Returns the backgrounds by id as an unmodifiable copy. */
   public Map<String, VnBackground> getBackgrounds() { return Map.copyOf(backgrounds); }
   /** Returns the stage lighting with this id, or {@code null} if there is none. */
   public VnStagePreset getStagePreset(String id) { return stagePresets.get(id); }
+  /** Returns the stage lightings by id. This is the internal map, not a copy. */
   public Map<String, VnStagePreset> getStagePresets() { return stagePresets; }
   /** Returns the group with this id, or {@code null} if there is none. */
   public VnGroup getGroup(String id) { return groups.get(id); }
+  /** Returns the groups by id. This is the internal map, not a copy. */
   public Map<String, VnGroup> getGroups() { return groups; }
 
+  /**
+   * Starts an empty scenario.
+   *
+   * @param id id by which saves recognize the story
+   */
   public static Builder builder(String id) { return new Builder(id); }
 
-  /** Collects the parts of a scenario. */
+  /** Collects the parts of a scenario. A declaration with the id of an earlier one replaces it. */
   public static class Builder {
     private final String id;
     private final List<VnNode> nodes = new ArrayList<>();
@@ -80,7 +114,10 @@ public class VnScenario {
 
     private Builder(String id) { this.id = id; }
 
-    /** Adds a node at the end. If it has no source line, it gets the one set with {@link #sourceLine}. */
+    /**
+     * Adds a step at the end. If it has no source line, it is replaced by a copy with the line set with
+     * {@link #sourceLine}.
+     */
     public Builder addNode(VnNode node) {
       if (node != null && node.getSourceLine() <= 0 && sourceLine > 0) {
         node = node.withSourceLine(sourceLine);
@@ -89,28 +126,37 @@ public class VnScenario {
       return this;
     }
 
-    /** Sets the script line for the nodes that follow. 0 or less means it is unknown. */
+    /**
+     * Sets the script line for the steps that follow and don't have one, so that errors can name it. 0 or less
+     * means it is unknown.
+     */
     public Builder sourceLine(int line) {
       sourceLine = Math.max(0, line);
       return this;
     }
 
-    /** Sets a label at the next node. If there already is one with this name, it moves here. */
+    /**
+     * Sets a label at the next step that is added. If there already is one with this name, it moves here; the
+     * parser is responsible for reporting duplicates.
+     */
     public Builder addLabel(String label) {
       labels.put(label, nodes.size());
       return this;
     }
 
+    /** Declares a character. */
     public Builder addCharacter(VnCharacter character) {
       characters.put(character.getId(), character);
       return this;
     }
 
+    /** Declares a background. */
     public Builder addBackground(VnBackground background) {
       backgrounds.put(background.getId(), background);
       return this;
     }
 
+    /** Declares a stage lighting. Ignored if it is {@code null} or has no id. */
     public Builder addStagePreset(VnStagePreset stagePreset) {
       if (stagePreset != null && !stagePreset.getId().isBlank()) {
         stagePresets.put(stagePreset.getId(), stagePreset);
@@ -118,6 +164,7 @@ public class VnScenario {
       return this;
     }
 
+    /** Declares a group. Ignored if it is {@code null} or has a blank id. */
     public Builder addGroup(VnGroup group) {
       if (group != null && !group.id().isBlank()) {
         groups.put(group.id(), group);
@@ -125,6 +172,7 @@ public class VnScenario {
       return this;
     }
 
+    /** Returns the scenario with copies of everything added so far. */
     public VnScenario build() { return new VnScenario(this); }
   }
 }

@@ -3,16 +3,23 @@ package com.jvn.core.vn;
 import com.jvn.core.math.Scalars;
 
 /**
- * Resolves a look-at vector to the nearest keypad-style eye pose.
- *
- * <p>The keypad layout is:</p>
+ * Finds the eye picture for a direction of gaze. A character can have up to nine pictures of its eyes, numbered
+ * like the keys of a keypad:
  * <pre>
  * 7 8 9
  * 4 5 6
  * 1 2 3
  * </pre>
+ *
+ * <p>5 looks straight ahead, 8 up and 2 down. As on the screen, vertical values grow downwards. In addition to
+ * the picture, the result says how far to move the eyes, so that characters with few or no eye pictures can
+ * still look at something.
+ *
+ * <p>The game and Puppeteer both use this class, so that they show the same gaze. {@link VnEyeFocusProfile}
+ * tells which layer belongs to which number.
  */
 public final class EyeFocusResolver {
+  /** Length of a component of the direction, from 0 to 1, from which the gaze counts as going to that side. */
   private static final double AXIS_THRESHOLD = 0.35;
 
   private EyeFocusResolver() {}
@@ -21,8 +28,9 @@ public final class EyeFocusResolver {
    * The pose to show.
    *
    * @param keypadIndex pose from 1 through 9, as on a keypad
-   * @param normalizedX horizontal direction from -1 (left) through 1
-   * @param normalizedY vertical direction from -1 through 1
+   * @param normalizedX horizontal part of the direction from -1 (left) through 1 (right). Together with the
+   *     vertical part it has length 1, or both are 0 when the eyes look straight ahead.
+   * @param normalizedY vertical part of the direction from -1 (up) through 1 (down)
    * @param nudgeX distance in pixels to move the eyes horizontally
    * @param nudgeY distance in pixels to move the eyes vertically
    */
@@ -40,12 +48,26 @@ public final class EyeFocusResolver {
   }
 
   /**
-   * Resolve a source-to-target vector.
+   * Finds the pose for eyes at one point that look at another.
    *
-   * <p>For authored canvas points, callers should pass values in the same local
-   * coordinate space. For sprite-relative gaze, pass normalized coordinates such
-   * as {@code dx / spriteWidth} and {@code dy / spriteHeight}; this makes the
-   * {@code deadZone} fraction meaningful across character sizes.</p>
+   * <p>All coordinates must use the same units, and the dead zone is a distance in these units. Pass fractions
+   * of the character's size, such as {@code dx / spriteWidth}, to make the dead zone mean the same for
+   * characters of every size.
+   *
+   * <p>Coordinates that aren't finite count as no distance on that axis. For the other numbers, defaults are
+   * used.
+   *
+   * @param sourceX horizontal position of the eyes
+   * @param sourceY vertical position of the eyes
+   * @param targetX horizontal position of what they look at
+   * @param targetY vertical position of what they look at
+   * @param deadZone distance up to which the eyes look straight ahead, limited to 0 through 1; 0.12 if not
+   *     finite
+   * @param maxNudgePx distance in pixels to move the eyes at strength 1; negative means 0, and 3 is used if not
+   *     finite
+   * @param strength factor for that distance, limited to 0 through 2; 1 if not finite
+   * @return the pose, never {@code null}. The movement always has the full distance; it doesn't grow with the
+   *     distance of the target.
    */
   public static Result resolve(
       double sourceX,
@@ -91,12 +113,14 @@ public final class EyeFocusResolver {
     return new Result(index, nx, ny, nx * nudgeScale, ny * nudgeScale);
   }
 
+  /** Returns to which side a component of the direction points: -1, 0 or 1. */
   private static int axis(double value) {
     if (value <= -AXIS_THRESHOLD) return -1;
     if (value >= AXIS_THRESHOLD) return 1;
     return 0;
   }
 
+  /** Returns the value, or the fallback if it is NaN or infinite. */
   private static double finite(double value, double fallback) {
     return Double.isFinite(value) ? value : fallback;
   }

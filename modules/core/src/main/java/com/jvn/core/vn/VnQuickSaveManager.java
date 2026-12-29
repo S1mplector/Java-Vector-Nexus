@@ -9,23 +9,32 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Manages quick save/load functionality
+ * Saves and loads the quick save and the autosaves of a story. It turns the exceptions of {@link VnSaveManager}
+ * into simple results for buttons and shortcuts; details are only logged.
+ *
+ * <p>There is one quick save, which each new one replaces. Autosaves use several slots in turn, which
+ * {@link VnSaveManager#autosave} manages.
  */
 public class VnQuickSaveManager {
   private static final Logger log = LoggerFactory.getLogger(VnQuickSaveManager.class);
   private final VnSaveManager saveManager;
+  /** Name of the save that serves as quick save. */
   private static final String QUICK_SAVE_NAME = "_quicksave";
   
+  /** Creates a manager that uses the given saves. */
   public VnQuickSaveManager(VnSaveManager saveManager) {
     this.saveManager = saveManager;
   }
   
+  /** Creates a manager for the saves of the current game. */
   public VnQuickSaveManager() {
     this(new VnSaveManager());
   }
   
   /**
-   * Quick save current state
+   * Saves the story to the quick save slot, replacing the previous quick save.
+   *
+   * @return whether that worked; a failure is logged
    */
   public boolean quickSave(VnState state) {
     try {
@@ -38,7 +47,9 @@ public class VnQuickSaveManager {
   }
   
   /**
-   * Quick load saved state
+   * Reads the quick save without applying it.
+   *
+   * @return the save, or {@code null} if there is none or it can't be read
    */
   public VnSaveData quickLoad() {
     try {
@@ -49,15 +60,15 @@ public class VnQuickSaveManager {
     }
   }
   
-  /**
-   * Check if quick save exists
-   */
+  /** Returns whether there is a quick save. It isn't checked whether it can be loaded. */
   public boolean hasQuickSave() {
     return saveManager.listSaves().contains(QUICK_SAVE_NAME);
   }
 
   /**
-   * Save into rotating autosave slots.
+   * Saves the story to the next autosave slot.
+   *
+   * @return whether that worked; a failure is logged
    */
   public boolean autoSave(VnState state) {
     try {
@@ -70,7 +81,9 @@ public class VnQuickSaveManager {
   }
 
   /**
-   * Load the latest autosave snapshot.
+   * Reads the newest autosave without applying it.
+   *
+   * @return the save, or {@code null} if there is none or it can't be read
    */
   public VnSaveData loadLatestAutoSave() {
     try {
@@ -87,7 +100,15 @@ public class VnQuickSaveManager {
   }
   
   /**
-   * Apply quick load to current state
+   * Reads the quick save and applies it to the running story. The state stays as it is if that isn't possible.
+   *
+   * <p>This only changes the state. Call {@link VnScene#onStateLoaded} afterwards, so that nothing from before
+   * keeps running.
+   *
+   * @param state state of the running story
+   * @param scenario the running story; the save must belong to it
+   * @return whether the save was applied; {@code false} if there is none, it can't be read or it belongs to
+   *     another story
    */
   public boolean applyQuickLoad(VnState state, VnScenario scenario) {
     VnSaveData saveData = quickLoad();
@@ -104,7 +125,12 @@ public class VnQuickSaveManager {
   }
 
   /**
-   * Apply the newest autosave to current state.
+   * Reads the newest autosave and applies it to the running story, with the same rules as
+   * {@link #applyQuickLoad}.
+   *
+   * @param state state of the running story
+   * @param scenario the running story; the save must belong to it
+   * @return whether the save was applied
    */
   public boolean applyLatestAutoSave(VnState state, VnScenario scenario) {
     VnSaveData saveData = loadLatestAutoSave();
@@ -120,7 +146,10 @@ public class VnQuickSaveManager {
     return true;
   }
 
-  /** Scripts without an {@code @scenario} line all have the same ID, so those are told apart by script name. */
+  /**
+   * Returns whether a save belongs to a story. Scripts without an {@code @scenario} line all have the same id,
+   * so those are told apart by the name of the script.
+   */
   private static boolean isForScenario(VnSaveData saveData, VnState state, VnScenario scenario) {
     if (scenario == null || saveData.getScenarioId() == null) return false;
     if (!saveData.getScenarioId().equals(scenario.getId())) return false;
@@ -132,13 +161,12 @@ public class VnQuickSaveManager {
     return java.util.Objects.equals(savedScript, currentScript);
   }
 
-  /**
-   * Directory path where saves are stored.
-   */
+  /** Returns the folder of the saves. */
   public String getSaveDirectory() {
     return saveManager.getSaveDirectory();
   }
 
+  /** Returns the name under which {@link VnSaveManager} keeps the quick save. */
   public String getQuickSaveSlotName() {
     return QUICK_SAVE_NAME;
   }

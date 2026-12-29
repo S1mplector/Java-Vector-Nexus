@@ -84,6 +84,7 @@ public record MenuLayoutSpec(
     if (hintsX != null) hintsX = Scalars.clamp(sane(hintsX, 0.5), 0.0, 1.0);
   }
 
+  /** Returns {@code left}, {@code center} or {@code right} in lower case, or the default for anything else. */
   private static String normalizeAlign(String v, String def) {
     String normalized = TextValues.trimOr(v, def).toLowerCase(Locale.ROOT);
     return switch (normalized) {
@@ -92,6 +93,7 @@ public record MenuLayoutSpec(
     };
   }
 
+  /** Returns the value, or the default if it is infinite or not a number. */
   private static double sane(double v, double def) {
     if (Double.isNaN(v) || Double.isInfinite(v)) return def;
     return v;

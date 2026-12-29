@@ -13,11 +13,21 @@ import java.util.Locale;
 import java.util.Properties;
 
 /**
- * Resolves the runtime VN entry script with a stable precedence:
- * explicit script -> project manifest -> system property -> discovered scripts.
+ * Finds the script with which a game starts. These places are asked in this order, and the first that names a
+ * script wins:
+ * <ol>
+ * <li>the script that the caller asks for</li>
+ * <li>{@code entryVns} in the project's {@code jvn.project}</li>
+ * <li>the system property {@code jvn.entryVns}, which the runtime sets for code that doesn't know the project
+ * folder</li>
+ * <li>the scripts in the project folder, preferring names such as {@code prologue} and {@code start}</li>
+ * </ol>
+ *
+ * <p>Scripts are always named by their path relative to the scripts folder, see {@link #normalizeScriptKey}.
  */
 public final class VnEntryScriptResolver {
   private static final String ENTRY_SCRIPT_PROPERTY = "jvn.entryVns";
+  /** Paths that are taken as the start of the story if nothing else names it, the best one first. */
   private static final List<String> PREFERRED_SCRIPT_KEYS = List.of(
       "story/prologue.vns",
       "prologue.vns",
@@ -31,10 +41,12 @@ public final class VnEntryScriptResolver {
   }
 
   /**
-   * Finds the script a game starts with.
+   * Finds the script a game starts with. The order is described at the
+   * {@linkplain VnEntryScriptResolver class}. A script that is named explicitly, in the manifest or in the
+   * system property isn't checked for existence.
    *
    * @param explicitScript script to use in any case, or blank
-   * @param projectRoot project folder, or {@code null}
+   * @param projectRoot project folder, or {@code null} to leave out the places that need it
    * @return path relative to the scripts folder, or {@code null} if there is no script
    */
   public static String resolveEntryScript(String explicitScript, File projectRoot) {
@@ -51,8 +63,11 @@ public final class VnEntryScriptResolver {
   }
 
   /**
-   * Returns the entry script set in {@code jvn.project}, or {@code null} if there is none or the file can't
-   * be read.
+   * Returns the entry script set in the project's {@code jvn.project}.
+   *
+   * @param projectRoot project folder; may be {@code null}
+   * @return path relative to the scripts folder, or {@code null} if the file is missing, can't be read or names
+   *     no script
    */
   public static String resolveFromManifest(File projectRoot) {
     if (projectRoot == null) return null;
@@ -72,7 +87,7 @@ public final class VnEntryScriptResolver {
     return normalizeScriptKey(System.getProperty(ENTRY_SCRIPT_PROPERTY));
   }
 
-  /** Sets the entry script for this process. A blank name removes it. */
+  /** Sets the entry script for this process, for later calls without a project folder. A blank name removes it. */
   public static void publishToSystemProperty(String scriptName) {
     String normalized = normalizeScriptKey(scriptName);
     if (normalized == null) {
@@ -83,8 +98,12 @@ public final class VnEntryScriptResolver {
   }
 
   /**
-   * Returns a script path relative to the scripts folder, with forward slashes, or {@code null} if it is
-   * blank.
+   * Returns a script path relative to the scripts folder. Backslashes become forward slashes, and a leading
+   * {@code ./}, {@code /}, {@code game/scripts/} or {@code scripts/} is removed. Different ways to write the
+   * same path thus become equal.
+   *
+   * @param raw path from a file or the user; may be {@code null}
+   * @return the path, or {@code null} if nothing is left
    */
   public static String normalizeScriptKey(String raw) {
     if (raw == null) return null;
@@ -97,6 +116,13 @@ public final class VnEntryScriptResolver {
     return script.isBlank() ? null : script;
   }
 
+  /**
+   * Searches a project for scripts, in {@code scripts} or, if there is no such folder, in {@code game/scripts},
+   * and picks the most likely start of the story.
+   *
+   * @return path relative to the scripts folder, or {@code null} if there is no script or the folder can't be
+   *     read
+   */
   static String discoverFromProject(File projectRoot) {
     if (projectRoot == null) return null;
     Path root = projectRoot.toPath().toAbsolutePath().normalize();
@@ -121,6 +147,13 @@ public final class VnEntryScriptResolver {
     return pickBestScript(scriptKeys);
   }
 
+  /**
+   * Picks the most likely start of the story. Scripts with an equal rating are taken in alphabetical order, so
+   * the result doesn't depend on the order of the files.
+   *
+   * @param scriptKeys paths of the scripts; may be {@code null}
+   * @return the best one, or {@code null} if there is none
+   */
   static String pickBestScript(List<String> scriptKeys) {
     if (scriptKeys == null || scriptKeys.isEmpty()) return null;
     LinkedHashSet<String> normalized = new LinkedHashSet<>();
@@ -137,6 +170,11 @@ public final class VnEntryScriptResolver {
     return ordered.get(0);
   }
 
+  /**
+   * Rates how likely a script is the start of the story; lower is better. Paths in
+   * {@link #PREFERRED_SCRIPT_KEYS} come first, then file names that contain {@code prologue}, {@code start} or
+   * {@code main}, and then all others.
+   */
   private static int priorityScore(String scriptKey) {
     if (scriptKey == null) return Integer.MAX_VALUE;
     String key = scriptKey.toLowerCase(Locale.ROOT);

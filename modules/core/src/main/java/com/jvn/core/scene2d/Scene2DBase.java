@@ -8,34 +8,19 @@ import com.jvn.core.graphics.Camera2D;
 import com.jvn.core.input.Input;
 
 /**
- * Ready-to-use base implementation of {@link Scene2D} with a flat entity list,
- * optional camera, and automatic depth-sorted rendering.
+ * A scene with a list of entities and an optional camera. It updates and draws the entities; subclasses fill
+ * the list, usually in {@link #onEnter()}, and add their own rules in {@link #update}.
  *
- * <p>{@code Scene2DBase} provides the standard "add entities → update → render"
- * workflow out of the box. Subclasses typically override {@link #onEnter()} to
- * set up entities and {@link #update(long)} (calling {@code super}) to add
- * game-specific logic.</p>
+ * <p>Drawing goes from the lowest to the highest depth value. The view is moved by the camera and then zoomed.
+ * Each entity is drawn inside its own saved state, so its effects don't reach the next one.
  *
- * <h2>Render Pipeline</h2>
- * <ol>
- *   <li>Sort children by {@link Entity2D#getZ()} (ascending = back to front).</li>
- *   <li>Apply camera translation and zoom.</li>
- *   <li>For each visible child:
- *     <ul>
- *       <li>Apply parallax offset (if camera is set).</li>
- *       <li>Apply entity position, rotation, and scale.</li>
- *       <li>Call {@link Entity2D#render(Blitter2D)}.</li>
- *     </ul>
- *   </li>
- * </ol>
- *
- * @see Scene2D
- * @see Entity2D
- * @see Camera2D
+ * <p>Entities may be added and removed at any time through {@link #add}, {@link #remove} and {@link #clear},
+ * even by an entity that is being updated or drawn. The change then happens once the whole list has been
+ * processed. The scene isn't safe for use by several threads.
  */
 public class Scene2DBase implements Scene2D {
 
-  /** Flat list of all entities in this scene (unordered; sorted by Z at render time). */
+  /** The entities. {@link #render} sorts them by depth, so their order can change. */
   protected final List<Entity2D> children = new ArrayList<>();
 
   /** Optional 2D camera for scrolling and zoom; may be {@code null}. */
@@ -48,12 +33,15 @@ public class Scene2DBase implements Scene2D {
    * New variables from the new method defined in Entity2D.java
    * */
    
+  /** Orders entities by depth, the lowest first. */
   private static final Comparator<Entity2D> Z_COMPARATOR = (a,b) ->
       Double.compare(a.getZ(), b.getZ());
+  /** Color matrix that is reused for each entity, to avoid creating one per entity and frame. */
   private final double[] scratchColorMatrix = new double[20];
 
   /** Entity mutations requested from update/render callbacks, applied after traversal. */
   private final List<Runnable> pendingChildMutations = new ArrayList<>();
+  /** How many updates and drawings are running inside each other. The list of entities may only be changed at 0. */
   private int traversalDepth;
 
   // ──────────────────────────────────────────────────────────────────────────
@@ -96,10 +84,13 @@ public class Scene2DBase implements Scene2D {
     mutateChildren(() -> children.remove(e));
   }
 
-  /** Remove all entities from this scene. */
+  /** Removes all entities, after the current update or drawing if there is one. */
   public void clear() { mutateChildren(children::clear); }
 
-  /** @return the live (mutable) list of child entities */
+  /**
+   * Returns the list of entities itself. Changes to it take effect at once, so use {@link #add} and
+   * {@link #remove} while the scene may be updating or drawing.
+   */
   public java.util.List<Entity2D> getChildren() { return children; }
 
   // ──────────────────────────────────────────────────────────────────────────
@@ -110,10 +101,10 @@ public class Scene2DBase implements Scene2D {
   @Override public void onExit() {}
 
   /**
-   * Update the camera (if set) and all child entities.
+   * Updates the camera and then all entities, visible or not. Subclasses should call this from their own
+   * version. A negative time counts as 0.
    *
-   * <p>Subclasses should call {@code super.update(deltaMs)} to preserve
-   * automatic camera and entity updates.</p>
+   * @param deltaMs time since the last frame in milliseconds
    */
   @Override
   public void update(long deltaMs) {
@@ -134,12 +125,11 @@ public class Scene2DBase implements Scene2D {
   // ──────────────────────────────────────────────────────────────────────────
 
   /**
-   * Render all visible children sorted by Z depth, applying camera transforms
-   * and per-entity parallax offsets.
+   * Draws the visible entities, the lowest depth value first. The list is sorted only if it isn't in order
+   * already. The camera is told the size of the view.
    *
-   * <p>The sort is performed every frame (O(n log n)) to ensure correct draw
-   * order even when entities change Z dynamically. For each entity, the blitter
-   * state is isolated with push/pop so transforms do not leak between siblings.</p>
+   * @param width width of the view in logical pixels
+   * @param height height of the view in logical pixels
    */
   @Override
   public void render(Blitter2D b, double width, double height) {
@@ -184,6 +174,14 @@ public class Scene2DBase implements Scene2D {
     }
   }
 
+  /**
+   * Applies the transform, colors and blur of one entity and draws it. The caller saves and restores the
+   * drawing state.
+   *
+   * <p>The parallax shift is applied after the camera's zoom, so a factor of 0 keeps an entity in place on the
+   * screen only without zoom. The depth of field of the camera adds to the entity's own blur, depending on its
+   * distance from the focus.
+   */
   private void renderEntity(Blitter2D b, Entity2D e) {
     // Apply parallax: offset the entity position relative to camera movement.
     // A parallaxX of 0.0 makes the entity fixed to the screen (HUD-like).
@@ -221,10 +219,15 @@ public class Scene2DBase implements Scene2D {
     e.render(b);
   }
 
+  /** Notes that the entities are being processed, so that changes to the list have to wait. */
   private void beginTraversal() {
     traversalDepth++;
   }
 
+  /**
+   * Ends the processing and, if it was the outermost one, makes the changes that were requested meanwhile, in
+   * their order.
+   */
   private void endTraversal() {
     traversalDepth--;
     if (traversalDepth != 0 || pendingChildMutations.isEmpty()) return;
@@ -234,6 +237,7 @@ public class Scene2DBase implements Scene2D {
     pendingChildMutations.clear();
   }
 
+  /** Changes the list of entities now or, during an update or drawing, afterwards. */
   private void mutateChildren(Runnable mutation) {
     if (traversalDepth > 0) {
       pendingChildMutations.add(mutation);

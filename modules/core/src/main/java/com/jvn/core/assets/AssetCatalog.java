@@ -1,31 +1,22 @@
 package com.jvn.core.assets;
 
 /**
- * High-level façade for asset discovery and loading, delegating to a
- * pluggable {@link AssetManager} backend.
+ * Looks up and opens the files of a game. It passes everything on to an {@link AssetManager} and adds a list
+ * method for each kind of file.
  *
- * <p>{@code AssetCatalog} adds convenience methods for listing assets by
- * type ({@link #listImages()}, {@link #listAudio()}, etc.) and provides a
- * static default manager that can be swapped at startup via
- * {@link #setDefaultManager(AssetManager)}.</p>
- *
- * <h2>Usage</h2>
+ * <p>A catalog created without a manager uses the default one at that time, which reads from the class path
+ * until {@link #setDefaultManager} replaces it.
  * <pre>{@code
- * AssetCatalog catalog = new AssetCatalog();        // uses default classpath manager
- * boolean hasHero = catalog.exists(AssetType.IMAGE, "characters/hero.png");
- * InputStream in   = catalog.open(AssetType.AUDIO, "bgm/title.ogg");
+ * AssetCatalog catalog = new AssetCatalog();
+ * InputStream in = catalog.open(AssetType.AUDIO, "bgm/title.ogg");
  * }</pre>
- *
- * @see AssetManager
- * @see ClasspathAssetManager
- * @see FilesystemAssetManager
  */
 public class AssetCatalog {
 
   /** The underlying asset manager this catalogue delegates to. */
   private final AssetManager manager;
 
-  /** Global default manager used by the no-arg constructor. */
+  /** The manager for catalogs created without one. */
   private static AssetManager defaultManager = new ClasspathAssetManager();
 
   /** Construct a catalogue backed by the global default manager. */
@@ -96,10 +87,9 @@ public class AssetCatalog {
   // ──────────────────────────────────────────────────────────────────────────
 
   /**
-   * Replace the global default {@link AssetManager} used by the no-arg
-   * constructor. Typically called once at application startup.
+   * Sets the manager for catalogs created without one from now on. Existing catalogs keep theirs.
    *
-   * @param m the new default manager; {@code null} is ignored
+   * @param m the manager; {@code null} is ignored
    */
   public static void setDefaultManager(AssetManager m) {
     if (m != null) defaultManager = m;

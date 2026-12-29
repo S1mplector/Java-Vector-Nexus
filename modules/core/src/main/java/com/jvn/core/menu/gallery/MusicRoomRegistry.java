@@ -26,11 +26,13 @@ import com.jvn.core.vn.VnPersistentStore;
  * </pre>
  */
 public final class MusicRoomRegistry {
+  /** Path of the file in the game's folder or on the class path. */
   private static final String DEFAULT_FILE = "config/gallery/music-room.properties";
 
   private final List<MusicRoomEntry> entries;
   private final Map<String, List<MusicRoomEntry>> byCategory;
 
+  /** Groups the tracks by category. The categories have the order in which they first appear. */
   private MusicRoomRegistry(List<MusicRoomEntry> entries) {
     this.entries = Collections.unmodifiableList(new ArrayList<>(entries));
     Map<String, List<MusicRoomEntry>> map = new LinkedHashMap<>();
@@ -42,7 +44,7 @@ public final class MusicRoomRegistry {
 
   /** Returns all tracks. */
   public List<MusicRoomEntry> entries() { return entries; }
-  /** Returns the tracks by category. */
+  /** Returns the tracks by category, in the order in which the categories first appear. */
   public Map<String, List<MusicRoomEntry>> byCategory() { return byCategory; }
   /** Returns whether there are no tracks. */
   public boolean isEmpty() { return entries.isEmpty(); }

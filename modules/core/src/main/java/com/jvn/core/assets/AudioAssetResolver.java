@@ -10,11 +10,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 
 /**
- * Shared audio-path resolution helpers used by runtime backends.
- *
- * <p>The engine accepts a mix of project-relative paths, standard asset IDs,
- * and direct filesystem paths. This helper normalizes those inputs so both
- * audio backends resolve the same candidates in the same order.</p>
+ * Finds the file for an audio id. Scripts may name a sound by its path in the project, its path in the audio
+ * folder or its full path. All audio backends use this class, so that they find the same file.
  */
 public final class AudioAssetResolver {
   private static final Logger log = LoggerFactory.getLogger(AudioAssetResolver.class);
@@ -85,6 +82,10 @@ public final class AudioAssetResolver {
     return null;
   }
 
+  /**
+   * Returns the paths to try for an id, in their order: the path itself, then the path without a known audio
+   * folder in front of it, and then that in each of the usual audio folders.
+   */
   static List<String> candidatePaths(String id) {
     String normalized = normalize(id);
     String relative = stripKnownPrefix(normalized, "game/audio/", "audio/", "assets/audio/", "assets/demo/audio/");
@@ -101,21 +102,25 @@ public final class AudioAssetResolver {
     return new ArrayList<>(candidates);
   }
 
+  /** Returns the file at a path, or {@code null} if there is none or it is a folder. */
   private static File asExistingFile(String path) {
     if (path == null || path.isBlank()) return null;
     File file = new File(path);
     return file.exists() && file.isFile() ? file : null;
   }
 
+  /** Returns the file, or {@code null} if it doesn't exist or is a folder. */
   private static File asExistingFile(File file) {
     return file != null && file.exists() && file.isFile() ? file : null;
   }
 
+  /** Adds a path to the list, except for a blank one. */
   private static void addCandidate(LinkedHashSet<String> candidates, String value) {
     if (value == null || value.isBlank()) return;
     candidates.add(normalize(value));
   }
 
+  /** Replaces backslashes and removes slashes at the start. {@code null} gives an empty text. */
   private static String normalize(String value) {
     if (value == null) return "";
     String normalized = value.replace('\\', '/');
@@ -125,6 +130,11 @@ public final class AudioAssetResolver {
     return normalized;
   }
 
+  /**
+   * Removes the first of these folders that the path starts with.
+   *
+   * @param prefixes folders to try in this order, with a slash at the end
+   */
   private static String stripKnownPrefix(String value, String... prefixes) {
     if (value == null || value.isBlank()) return "";
     for (String prefix : prefixes) {

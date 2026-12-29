@@ -66,6 +66,12 @@ public class FilesystemAssetManager implements AssetManager {
     return Files.newInputStream(p);
   }
 
+  /**
+   * Lists what is directly inside a folder, whose path is relative to the root. The other places that lookups
+   * try aren't considered.
+   *
+   * @return the names; empty if the folder doesn't exist or can't be read
+   */
   @Override
   public List<String> list(String directory) {
     Path dir = root.resolve(directory);
@@ -80,8 +86,10 @@ public class FilesystemAssetManager implements AssetManager {
   }
 
   /**
-   * Resolve an asset path through the standard layout, direct path, and
-   * type-specific fallback directories.
+   * Finds the place of a file: the standard folder of its type, then the path from the root, then other usual
+   * folders of that type.
+   *
+   * @return the existing file, or the one in the standard folder if there is none
    */
   private Path resolve(AssetType type, String name) {
     String normalized = normalize(name);

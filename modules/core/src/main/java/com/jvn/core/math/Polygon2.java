@@ -3,7 +3,10 @@ package com.jvn.core.math;
 import java.util.Arrays;
 
 /**
- * Mutable polygon stored as flattened x/y coordinates.
+ * A polygon that can be changed, stored as a list of corners. The last corner is connected to the first.
+ *
+ * <p>If the outline crosses itself, areas that it surrounds an even number of times count as outside. Points on
+ * the outline count as inside.
  */
 public class Polygon2 implements Shape2D {
   private double[] xy;
@@ -128,6 +131,11 @@ public class Polygon2 implements Shape2D {
     return target;
   }
 
+  /**
+   * Checks that a corner exists.
+   *
+   * @throws IndexOutOfBoundsException if the index is negative or not below the number of corners
+   */
   private void checkIndex(int index) {
     if (index < 0 || index >= pointCount) {
       throw new IndexOutOfBoundsException("point index " + index + " outside 0.." + (pointCount - 1));

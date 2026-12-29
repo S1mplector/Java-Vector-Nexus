@@ -11,6 +11,7 @@ public final class RendererCapabilities {
   private final Set<RenderFeature> supportedFeatures;
   private final Set<RenderBlendMode> supportedBlendModes;
 
+  /** Copies both sets. Without any blend modes, normal blending is assumed. */
   private RendererCapabilities(
       String rendererName,
       Set<RenderFeature> supportedFeatures,
@@ -35,7 +36,12 @@ public final class RendererCapabilities {
         EnumSet.of(RenderBlendMode.NORMAL));
   }
 
-  /** Returns the capabilities of a renderer with these features and normal blending only. */
+  /**
+   * Returns the capabilities of a renderer with these features and normal blending only.
+   *
+   * @param rendererName name for messages
+   * @param features the optional features; {@code null} means none
+   */
   public static RendererCapabilities of(String rendererName, RenderFeature... features) {
     EnumSet<RenderFeature> supported = EnumSet.noneOf(RenderFeature.class);
     if (features != null) Collections.addAll(supported, features);

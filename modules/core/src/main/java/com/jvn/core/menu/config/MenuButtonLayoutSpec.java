@@ -7,22 +7,17 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Per-button layout specification for a menu screen.
+ * Where the buttons of a menu are, for menus whose buttons were placed one by one instead of in a list.
+ * {@link MenuButtonLayoutLoader} reads and writes it.
  *
- * <p>Each button gets explicit bounds (normalized 0..1 or pixel values &gt; 1)
- * within the menu viewport. A button layout file carries context about which
- * menu it targets, an optional resolution hint, and a menu-type tag.
- *
- * <h2>DSL property format</h2>
+ * <p>The file is a properties file:
  * <pre>
  * # Button layout header
  * menuId=main
  * resolution=1920x1080
  * menuType=main
- *
  * # Button definitions
- * button.ids=new_game,load,settings,quit
- *
+ * button.ids=new_game,load
  * button.new_game.label=New Game
  * button.new_game.boundsX=0.25
  * button.new_game.boundsY=0.30
@@ -32,13 +27,14 @@ import java.util.Map;
  * button.new_game.asset=assets/ui/btn_main.png
  * button.new_game.hoverAsset=assets/ui/btn_main_hover.png
  * button.new_game.disabledAsset=assets/ui/btn_main_disabled.png
- *
- * button.load.label=Load Game
- * button.load.boundsX=0.25
- * button.load.boundsY=0.40
- * button.load.boundsW=0.50
- * button.load.boundsH=0.08
  * </pre>
+ *
+ * @param menuId menu that the layout is for; {@code default} if it is missing
+ * @param resolution screen size that it was made for, such as {@code 1920x1080}; {@code default} if it is
+ *     missing
+ * @param menuType kind of the menu, or {@code null}
+ * @param buttons the buttons in their order
+ * @param extras other properties from the file, unmodifiable
  */
 public record MenuButtonLayoutSpec(
     String menuId,
@@ -57,11 +53,20 @@ public record MenuButtonLayoutSpec(
   }
 
   /**
-   * A single button's bounds and metadata within the menu viewport.
+   * The position and pictures of one button. Bounds up to 1 are fractions of the viewport, and larger ones are
+   * pixels.
    *
-   * <p>Bounds values &le; 1.0 are treated as fractions of the viewport dimension;
-   * values &gt; 1.0 are treated as absolute pixels. {@code null} means "use
-   * the layout-computed default".
+   * @param id identifier, unique within the layout
+   * @param label text shown, or {@code null}
+   * @param tag free text for telling kinds of buttons apart, or {@code null}
+   * @param boundsX left edge, or {@code null}
+   * @param boundsY top edge, or {@code null}
+   * @param boundsW width, or {@code null}
+   * @param boundsH height, or {@code null}
+   * @param assetPath image, or {@code null}
+   * @param hoverAssetPath image while the mouse is over it, or {@code null}
+   * @param disabledAssetPath image while it can't be pressed, or {@code null}
+   * @param extras other properties of the button, unmodifiable
    */
   public record ButtonBounds(
       String id,
@@ -91,14 +96,18 @@ public record MenuButtonLayoutSpec(
           : Collections.unmodifiableMap(new LinkedHashMap<>(extras));
     }
 
-    /** True if explicit bounds are fully defined. */
+    /** Returns whether all four bounds are set. If not, the menu's layout places the button. */
     public boolean hasBounds() {
       return boundsX != null && boundsY != null && boundsW != null && boundsH != null;
     }
 
   }
 
-  /** Creates an empty spec for the given menu context. */
+  /**
+   * Creates a layout without buttons.
+   *
+   * @param menuType kind of the menu, or {@code null}
+   */
   public static MenuButtonLayoutSpec empty(String menuId, String resolution, String menuType) {
     return new MenuButtonLayoutSpec(menuId, resolution, menuType, List.of(), Map.of());
   }

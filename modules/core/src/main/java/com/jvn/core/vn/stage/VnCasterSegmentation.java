@@ -7,12 +7,34 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/** Traces 4-connected silhouettes from a sprite's alpha channel or a painted grayscale mask. */
+/**
+ * Finds the outlines of the objects in a picture, for use as shapes that cast shadows.
+ *
+ * <p>The picture is either a cut-out with transparency or a mask painted in gray. Pixels only belong together
+ * if they share an edge; those that only touch at a corner get separate outlines. Holes aren't reported.
+ */
 public final class VnCasterSegmentation {
+  /**
+   * Turns to try at a corner, as steps to add to the direction: first right, then straight on, left and back.
+   * Turning right first keeps pixels apart that only touch at a corner.
+   */
   private static final int[] TURN_ORDER = {1, 0, 3, 2};
 
   private VnCasterSegmentation() {}
 
+  /**
+   * Traces the objects in a picture. If any pixel isn't fully opaque, the opacity decides what belongs to an
+   * object, otherwise the brightness.
+   *
+   * @param width width in pixels, at least 1
+   * @param height height in pixels, at least 1
+   * @param pixels one ARGB value for each pixel, row by row
+   * @param threshold lowest opacity or brightness of an object, limited to 1 through 255
+   * @param tolerancePx how far the simplified outline may be from the exact one, in pixels
+   * @return the outlines, largest area first, with points as fractions of the picture; specks of fewer than 4
+   *     pixels are left out
+   * @throws IllegalArgumentException if the size doesn't match the number of pixels
+   */
   public static List<List<Point>> trace(int width, int height, int[] pixels, int threshold, double tolerancePx) {
     if (width < 1 || height < 1 || (long) width * height != pixels.length) {
       throw new IllegalArgumentException("Mask dimensions do not match its pixels");
@@ -70,6 +92,13 @@ public final class VnCasterSegmentation {
     return contours.stream().map(Contour::points).toList();
   }
 
+  /**
+   * Chooses the direction in which an outline continues at a corner of the pixel grid.
+   *
+   * @param edges bits of the directions that are still open at this corner
+   * @param current direction in which the corner was reached
+   * @return 0 for right, 1 for down, 2 for left, 3 for up, or -1 if nothing is open
+   */
   private static int nextDirection(byte edges, int current) {
     for (int turn : TURN_ORDER) {
       int candidate = (current + turn) & 3;
@@ -78,6 +107,12 @@ public final class VnCasterSegmentation {
     return -1;
   }
 
+  /**
+   * Leaves out points that hardly change the outline, with the method of Douglas and Peucker. The outline is
+   * split at its first point and halfway around. Returns the original if fewer than 3 points would remain.
+   *
+   * @param tolerance largest distance of a removed point from the simplified outline, in pixels
+   */
   private static List<Point> simplify(List<Point> ring, double tolerance) {
     int n = ring.size();
     List<Point> points = new ArrayList<>(ring);
@@ -110,6 +145,7 @@ public final class VnCasterSegmentation {
     return result.size() >= 3 ? result : ring;
   }
 
+  /** Returns the squared distance of a point from the line between two others, or from the nearer end of it. */
   private static double distanceSquared(Point p, Point a, Point b) {
     double dx = b.x() - a.x();
     double dy = b.y() - a.y();
@@ -120,5 +156,11 @@ public final class VnCasterSegmentation {
     return x * x + y * y;
   }
 
+  /**
+   * An outline with its size.
+   *
+   * @param area twice the enclosed area in pixels
+   * @param points corners as fractions of the picture
+   */
   private record Contour(double area, List<Point> points) {}
 }

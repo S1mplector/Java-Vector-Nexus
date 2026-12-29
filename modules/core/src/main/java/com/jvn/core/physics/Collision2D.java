@@ -7,20 +7,11 @@ import com.jvn.core.math.Rect;
 import com.jvn.core.math.Segment2;
 
 /**
- * Static utility class providing lightweight 2-D collision tests.
+ * Collision tests and raycasts for the shapes of {@link RigidBody2D}, which are rectangles and circles. The
+ * work is done by {@link Geometry2D}, which also has tests for other shapes.
  *
- * <p>All methods are pure functions with no side-effects — they test for
- * overlap or intersection and return the result without modifying the
- * input shapes.</p>
- *
- * <h2>Supported Tests</h2>
- * <ul>
- *   <li>{@link #intersects(Rect, Rect)} — AABB vs AABB overlap.</li>
- *   <li>{@link #intersects(Circle, Circle)} — circle vs circle overlap.</li>
- *   <li>{@link #intersects(Circle, Rect)} — circle vs AABB overlap.</li>
- *   <li>{@link #raycastSegmentAABB} — segment vs AABB raycast.</li>
- *   <li>{@link #raycastRayAABB} — ray vs AABB raycast.</li>
- * </ul>
+ * <p>The methods don't change their arguments. Shapes that merely touch count as overlapping.
+ * {@link PhysicsWorld2D} moves bodies and reacts to collisions.
  *
  * @see PhysicsWorld2D
  * @see RigidBody2D
@@ -31,61 +22,40 @@ public final class Collision2D {
   private Collision2D() {}
 
   /**
-   * Test whether two axis-aligned bounding boxes overlap.
+   * Returns whether two rectangles overlap or touch.
    *
-   * @param a the first rectangle
-   * @param b the second rectangle
-   * @return {@code true} if the rectangles intersect
+   * @param a the first rectangle, not {@code null}
+   * @param b the second rectangle, not {@code null}
    */
   public static boolean intersects(Rect a, Rect b) {
     return a.intersects(b);
   }
 
-  /**
-   * Test whether two circles overlap.
-   *
-   * @param a the first circle
-   * @param b the second circle
-   * @return {@code true} if the circles intersect
-   */
+  /** Returns whether two circles overlap or touch; {@code false} if either is {@code null}. */
   public static boolean intersects(Circle a, Circle b) {
     return Geometry2D.intersects(a, b);
   }
 
-  /**
-   * Test whether a circle overlaps an axis-aligned rectangle.
-   *
-   * @param circle the circle
-   * @param rect the rectangle
-   * @return {@code true} if the shapes intersect
-   */
+  /** Returns whether a circle and a rectangle overlap or touch; {@code false} if either is {@code null}. */
   public static boolean intersects(Circle circle, Rect rect) {
     return Geometry2D.intersects(circle, rect);
   }
 
-  /**
-   * Test whether an axis-aligned rectangle overlaps a circle.
-   *
-   * @param rect the rectangle
-   * @param circle the circle
-   * @return {@code true} if the shapes intersect
-   */
+  /** Returns whether a rectangle and a circle overlap or touch; {@code false} if either is {@code null}. */
   public static boolean intersects(Rect rect, Circle circle) {
     return intersects(circle, rect);
   }
 
   /**
-   * Raycast a line segment against an axis-aligned bounding box using
-   * the slab method.
+   * Finds where a line segment enters a rectangle. If it starts inside, that is its start point.
    *
-   * @param sx start-X of the segment
-   * @param sy start-Y of the segment
-   * @param ex end-X of the segment
-   * @param ey end-Y of the segment
-   * @param r  the AABB to test against
-   * @return a 3-element array {@code [intersectX, intersectY, t]} where
-   *         {@code t ∈ [0, 1]} is the parametric hit distance, or
-   *         {@code null} if no intersection
+   * @param sx horizontal start of the segment
+   * @param sy vertical start of the segment
+   * @param ex horizontal end of the segment
+   * @param ey vertical end of the segment
+   * @param r the rectangle
+   * @return x, y and the fraction of the segment from 0 through 1, or {@code null} if it misses or the
+   *     rectangle is {@code null}
    */
   public static double[] raycastSegmentAABB(double sx, double sy, double ex, double ey, Rect r) {
     return Geometry2D.raycastSegmentAABB(sx, sy, ex, ey, r);
@@ -104,16 +74,15 @@ public final class Collision2D {
   }
 
   /**
-   * Raycast an infinite ray against an axis-aligned bounding box using
-   * the slab method.
+   * Finds where a ray without an end enters a rectangle. If it starts inside, that is its origin.
    *
-   * @param ox origin X
-   * @param oy origin Y
-   * @param dx direction X
-   * @param dy direction Y
-   * @param r the AABB to test against
-   * @return a 3-element array {@code [intersectX, intersectY, t]} where
-   *         {@code t >= 0} scales the direction vector, or {@code null}
+   * @param ox horizontal origin
+   * @param oy vertical origin
+   * @param dx horizontal direction; it doesn't need to have the length 1
+   * @param dy vertical direction
+   * @param r the rectangle
+   * @return x, y and the multiple of the direction, at least 0, or {@code null} if it misses or the rectangle
+   *     is {@code null}
    */
   public static double[] raycastRayAABB(double ox, double oy, double dx, double dy, Rect r) {
     return Geometry2D.raycastRayAABB(ox, oy, dx, dy, r);

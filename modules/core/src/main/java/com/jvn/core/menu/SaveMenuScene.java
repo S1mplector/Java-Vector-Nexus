@@ -30,8 +30,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Save menu for creating/overwriting/deleting/renaming save slots.
- * Requires an active VnScene to save state.
+ * The menu for saving a story. Row 0 makes a new save, and the rows below it are the existing saves, newest
+ * first.
+ *
+ * <p>The scene doesn't ask the player anything itself. Whoever draws it asks for a name or for confirmation and
+ * then calls {@link #saveNew}, {@link #saveOverwriteSelected}, {@link #deleteSelected} or
+ * {@link #renameSelected}. Saves that can't be read aren't listed.
  */
 public class SaveMenuScene implements Scene {
   private static final Logger LOG = LoggerFactory.getLogger(SaveMenuScene.class);
@@ -281,6 +285,7 @@ public class SaveMenuScene implements Scene {
     };
   }
 
+  /** Returns the id of the menu item that describes the selected row, or {@code null}. */
   private String selectedItemId() {
     MenuItemSpec item = getMenuItemSpec(selected);
     return item == null ? null : item.id();
@@ -454,10 +459,15 @@ public class SaveMenuScene implements Scene {
   @Override public void update(long deltaMs) { }
   @Override public void onExit() { }
 
+  /** Returns the audio of the story, or {@code null} if there is none. */
   private com.jvn.core.audio.AudioFacade currentAudio() {
     return currentVnScene != null ? currentVnScene.getAudioFacade() : null;
   }
 
+  /**
+   * Returns the label of the first item with one of these ids that has one, in the player's language, or
+   * {@code null}. Case doesn't matter.
+   */
   private String labelForItemId(String... ids) {
     if (ids == null || ids.length == 0) return null;
     for (String id : ids) {
@@ -472,6 +482,13 @@ public class SaveMenuScene implements Scene {
     return null;
   }
 
+  /**
+   * Returns whether a save belongs to a story. It is enough if either the script or the scenario id is the
+   * same.
+   *
+   * @param scriptName script of the story in the form of {@link #normalizeScriptName}; may be {@code null}
+   * @param scenarioId scenario id of the story; may be {@code null}
+   */
   private boolean matchesCurrentScope(com.jvn.core.vn.save.VnSaveData data, String scriptName, String scenarioId) {
     if (data == null) return false;
     String saveScriptName = normalizeScriptName(data.getScriptName());
@@ -481,6 +498,7 @@ public class SaveMenuScene implements Scene {
     return scriptMatch || scenarioMatch;
   }
 
+  /** Returns the script of the running story for comparing or, if it isn't known, the default script. */
   private String resolveActiveScriptName() {
     if (currentVnScene != null && currentVnScene.getState() != null) {
       String script = normalizeScriptName(currentVnScene.getState().getSourceScriptName());
@@ -489,6 +507,7 @@ public class SaveMenuScene implements Scene {
     return normalizeScriptName(defaultScriptName);
   }
 
+  /** Returns the scenario id of the running story, or {@code null} if there is none. */
   private String resolveActiveScenarioId() {
     if (currentVnScene == null || currentVnScene.getState() == null || currentVnScene.getState().getScenario() == null) {
       return null;
@@ -496,6 +515,10 @@ public class SaveMenuScene implements Scene {
     return TextValues.trimOr(currentVnScene.getState().getScenario().getId(), null);
   }
 
+  /**
+   * Returns the form of a script name that is used for comparing, see
+   * {@link VnEntryScriptResolver#normalizeScriptKey}.
+   */
   private static String normalizeScriptName(String scriptName) {
     return VnEntryScriptResolver.normalizeScriptKey(scriptName);
   }

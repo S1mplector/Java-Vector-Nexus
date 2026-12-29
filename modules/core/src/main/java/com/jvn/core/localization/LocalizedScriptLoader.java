@@ -6,25 +6,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Locale-aware script loader for VN dialogue.
+ * Opens the version of a script for a language, or the original one. For {@code example.vns} and Japanese, it
+ * tries {@code example.ja.vns}, then {@code ja/example.vns} and then {@code example.vns}. For {@code en}, only
+ * the original is used.
  *
- * <p>Supports loading localised versions of VNS scripts with automatic
- * fallback to the default (unlocalized) file. For a given script name
- * and locale, the resolution order is:</p>
- *
- * <ol>
- *   <li>{@code scripts/example.<locale>.vns} — locale-suffixed file</li>
- *   <li>{@code scripts/<locale>/example.vns} — locale subdirectory</li>
- *   <li>{@code scripts/example.vns} — fallback (always tried last)</li>
- * </ol>
- *
- * <h2>Usage</h2>
- * <pre>{@code
- * LocalizedScriptLoader scripts = new LocalizedScriptLoader(loader);
- * try (InputStream in = scripts.load("chapter1.vns", "ja")) {
- *     // read localized (or fallback) script
- * }
- * }</pre>
+ * <p>The methods that open a script read the class path. {@link com.jvn.core.vn.VnScenarioLoader} uses only the
+ * list of paths to try and finds the files itself.
  *
  * @see Localization
  */
@@ -85,14 +72,7 @@ public final class LocalizedScriptLoader {
         return load(scriptName, Localization.locale());
     }
 
-    /**
-     * Check whether a locale-specific version of the script exists
-     * (ignoring the universal fallback).
-     *
-     * @param scriptName script file name
-     * @param locale     target locale code
-     * @return {@code true} if a localized variant was found
-     */
+    /** Returns whether a script has its own version for a language. This is always {@code false} for {@code en}. */
     public boolean hasLocalizedVersion(String scriptName, String locale) {
         List<String> paths = getCandidatePaths(scriptName, locale);
         // Skip the last one (fallback) when checking for localized versions
@@ -105,12 +85,10 @@ public final class LocalizedScriptLoader {
     }
 
     /**
-     * Build the ordered list of candidate classpath resources for a
-     * script and locale.
+     * Returns the paths to try for a script, best one first. The last one is always the original script.
      *
-     * @param scriptName script file name
-     * @param locale     target locale code
-     * @return ordered list of classpath paths to try
+     * @param scriptName path of the script; if it has no ending, versions for a language get {@code .vns}
+     * @param locale language code; may be {@code null}
      */
     public List<String> getCandidatePaths(String scriptName, String locale) {
         List<String> paths = new ArrayList<>();
@@ -134,11 +112,9 @@ public final class LocalizedScriptLoader {
     }
 
     /**
-     * Probe a set of common locale codes and return those for which at
-     * least one candidate resource exists.
-     *
-     * @param scriptName script file name
-     * @return list of available locale codes
+     * Returns which of ten common languages a script can be loaded for. The original script counts for every
+     * language, so if it exists, all ten are returned. Use {@link #hasLocalizedVersion} to find out whether
+     * there really is a translation.
      */
     public List<String> getAvailableLocales(String scriptName) {
         List<String> available = new ArrayList<>();

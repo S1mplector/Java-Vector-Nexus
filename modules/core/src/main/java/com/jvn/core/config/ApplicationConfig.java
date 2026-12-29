@@ -22,6 +22,7 @@ public class ApplicationConfig {
 
   /** Window / application title. */
   private final String title;
+  /** Whether the settings show the engine credit. */
   private final boolean settingsCredit;
 
   /** Viewport width in pixels. */
@@ -39,6 +40,7 @@ public class ApplicationConfig {
   /** Initial time-scale multiplier (1.0 = real-time). */
   private final double timeScale;
 
+  /** Copies the values of a builder. They aren't checked here. */
   private ApplicationConfig(Builder b) {
     this.title = b.title;
     this.settingsCredit = b.settingsCredit;
@@ -107,11 +109,11 @@ public class ApplicationConfig {
     public Builder height(int height) { this.height = height; return this; }
 
     /**
-     * Enable a fixed update step (ms) and maximum substeps per frame;
-     * set {@code stepMs} to 0 to disable.
+     * Turns on a fixed update step, for logic such as physics that needs equal steps. A frame may then run
+     * several steps, or none.
      *
-     * @param stepMs   fixed step duration in ms
-     * @param maxSteps maximum sub-steps per frame
+     * @param stepMs length of a step in milliseconds; 0 or less turns fixed updates off
+     * @param maxSteps most steps in one frame, at least 1
      * @return this builder
      */
     public Builder fixedUpdate(long stepMs, int maxSteps) {

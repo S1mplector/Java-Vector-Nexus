@@ -8,15 +8,15 @@ import java.io.InputStream;
 import java.util.Properties;
 
 /**
- * Loads an accessibility theme properties file from the classpath and exposes
- * individual overrides for dialogue, choice, and name-box colours and fonts.
+ * The colors, fonts and sizes with which an accessibility theme overrides the look of dialogue, choices, the
+ * NVL panel and speech bubbles. The story renderer in {@code fx} loads a theme and asks it for each value, with
+ * its normal value as the fallback.
  *
- * <p>Callers (VnRenderer, MenuRenderer) read the properties via the getter
- * methods and apply them when constructing or rendering UI elements. The loader
- * is intentionally passive — it does not mutate any shared state.</p>
+ * <p>Themes are properties files in the engine's resources, {@code /com/jvn/core/ui/themes/<name>.properties}.
+ * The built-in ones are {@code highcontrast} and {@code opendyslexic}. The theme {@code none} overrides
+ * nothing.
  *
- * <p>Built-in theme names: {@code "highcontrast"}, {@code "opendyslexic"}.
- * {@code "none"} or any unrecognised value returns an empty/default instance.</p>
+ * <p>An instance never changes after it was loaded.
  */
 public final class AccessibilityThemeLoader {
 
@@ -27,6 +27,12 @@ public final class AccessibilityThemeLoader {
   private final Properties props;
   private final String themeName;
 
+  /**
+   * Creates a theme from values that have been read.
+   *
+   * @param themeName name to report, {@code "none"} for a theme without values
+   * @param props the values by key
+   */
   private AccessibilityThemeLoader(String themeName, Properties props) {
     this.themeName = themeName;
     this.props = props;
@@ -149,11 +155,16 @@ public final class AccessibilityThemeLoader {
 
   // ── Helpers ─────────────────────────────────────────────────────────────────
 
+  /** Returns a text of the theme without surrounding spaces, or the fallback if it is missing or blank. */
   private String get(String key, String fallback) {
     String v = props.getProperty(key);
     return (v != null && !v.isBlank()) ? v.trim() : fallback;
   }
 
+  /**
+   * Returns a number of the theme. A missing, blank or malformed number gives the fallback, which may be
+   * {@code null}.
+   */
   private Double getDouble(String key, Double fallback) {
     String v = props.getProperty(key);
     if (v == null || v.isBlank()) return fallback;

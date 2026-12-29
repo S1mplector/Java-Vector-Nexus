@@ -3,24 +3,43 @@ package com.jvn.core.menu.config;
 import java.util.Locale;
 import java.util.Set;
 
-/** The built-in menu actions. */
+/**
+ * The built-in menu actions. {@link MenuActionSpec} adds the target that some of them need. What an action does
+ * is up to the menu it is used in: the title screen, for example, ignores those that need a running story.
+ */
 public enum MenuActionType {
+  /** Starts the game's default script. */
   NEW_GAME,
+  /** Opens the load menu. In the load menu itself, it loads the selected save. */
   LOAD_MENU,
+  /** Opens the save menu. In the save menu itself, it saves. */
   SAVE_MENU,
+  /** Opens the settings, or another settings page named by the target. */
   SETTINGS_MENU,
+  /** Opens the history of the dialogue. */
   HISTORY_MENU,
+  /** Switches skipping of the running story on or off. */
   TOGGLE_SKIP,
+  /** Switches automatic advancing of the running story on or off. */
   TOGGLE_AUTO,
+  /** Goes to the main menu. */
   MAIN_MENU,
+  /** Opens the menu named by the target. */
   OPEN_MENU,
+  /** Starts the script named by the target. */
   RUN_SCRIPT,
+  /** Closes the menu. */
   BACK,
+  /** Quits the game, after asking if the game has a menu for that. */
   QUIT,
+  /** Opens the gallery with unlocked images. */
   GALLERY,
+  /** Opens the music room with unlocked tracks. */
   MUSIC_ROOM,
+  /** Does nothing. Also stands for actions that aren't built in. */
   NOOP;
 
+  /** All names that {@link #parse} knows. The two lists must be changed together. */
   private static final Set<String> ACCEPTED_TOKENS = Set.of(
       "new", "new_game", "start", "start_game",
       "load", "load_menu", "continue",

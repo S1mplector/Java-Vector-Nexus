@@ -1,7 +1,8 @@
 package com.jvn.core.vn.text;
 
 /**
- * Text effect types for dialogue rendering.
+ * How a piece of dialogue is drawn. {@link TextParser} chooses the effect from tags such as {@code {shake}}. A
+ * piece of text has only one effect, so bold text can't also shake.
  */
 public enum TextEffect {
   NONE,       // No effect

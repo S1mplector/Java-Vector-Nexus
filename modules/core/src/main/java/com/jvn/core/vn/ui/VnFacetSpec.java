@@ -4,10 +4,14 @@ import com.jvn.core.text.TextValues;
 import java.util.List;
 
 /**
- * A composable, reactive JVN UI tree loaded from a {@code .facet} file.
+ * A tree of interface elements that an overlay screen shows, read from a {@code .facet} file by
+ * {@link VnReactiveScreenLoader}.
  *
- * <p>Facets deliberately build on the existing overlay lifecycle: they add
- * nested presentation nodes without introducing a second screen stack.</p>
+ * <p>The elements are kept as a flat list, in which each one names its parent. The tree isn't checked for
+ * unknown parents or circles. The screen that contains it decides when it opens and closes.
+ *
+ * @param rootId id that elements without a parent refer to, {@code root} by default
+ * @param nodes the elements in their order in the file
  */
 public record VnFacetSpec(String rootId, List<Node> nodes) {
   public VnFacetSpec {
@@ -45,11 +49,16 @@ public record VnFacetSpec(String rootId, List<Node> nodes) {
       String source,
       String region
   ) {
+    /** Creates an element that shows no code. */
     public Node(String id, Type type, String parent, String text, String value, String visibleIf,
                 double x, double y, double width, double height) {
       this(id, type, parent, text, value, visibleIf, x, y, width, height, "", "");
     }
 
+    /**
+     * Trims the texts and fills in defaults. Positions and sizes may lie outside of the parent; only numbers
+     * that aren't finite are replaced.
+     */
     public Node {
       id = TextValues.trimOr(id, "node");
       type = type == null ? Type.TEXT : type;
@@ -81,6 +90,7 @@ public record VnFacetSpec(String rootId, List<Node> nodes) {
     }
   }
 
+  /** Returns the value, or the fallback if it is infinite or not a number. */
   private static double sane(double value, double fallback) {
     return Double.isFinite(value) ? value : fallback;
   }

@@ -7,6 +7,11 @@ import com.jvn.core.text.TextValues;
 final class MenuSceneText {
   private MenuSceneText() {}
 
+  /**
+   * Translates a text from a menu's file.
+   *
+   * @return the text in the player's language, an empty text if it is blank, or {@code null} for {@code null}
+   */
   static String resolveDisplayText(String raw) {
     if (raw == null) return null;
     String value = raw.trim();
@@ -19,6 +24,10 @@ final class MenuSceneText {
     return TextValues.capitalizeWords(TextValues.trimOr(raw, "item").replace('_', ' ').replace('-', ' '));
   }
 
+  /**
+   * Returns a line with the size of the party and its health, or {@code null} if the data isn't a
+   * {@code RpgState}.
+   */
   static String summarizeRpgState(Object rpg) {
     if (rpg instanceof com.jvn.core.rpg.RpgState state) {
       int party = state.getActors().size();

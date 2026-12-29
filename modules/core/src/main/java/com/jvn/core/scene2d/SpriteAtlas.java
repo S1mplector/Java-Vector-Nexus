@@ -4,23 +4,13 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * A named-region texture atlas backed by a single image.
- *
- * <p>Unlike {@link SpriteSheet} (which uses a uniform grid), a {@code SpriteAtlas}
- * stores <b>arbitrarily-sized named regions</b> within a single image file.
- * Regions are registered by name and can be drawn individually. This is ideal
- * for packed atlases where sprites have varying dimensions.</p>
- *
- * <h2>Usage</h2>
+ * An image that contains many sprites of different sizes, which are addressed by name. For sprites of equal
+ * size in a grid, see {@link SpriteSheet}.
  * <pre>{@code
  * SpriteAtlas atlas = new SpriteAtlas("ui/atlas.png");
  * atlas.addRegion("button_normal", 0, 0, 200, 60);
- * atlas.addRegion("button_hover",  0, 60, 200, 60);
  * atlas.draw(blitter, "button_normal", 100, 200, 200, 60);
  * }</pre>
- *
- * @see SpriteSheet
- * @see Sprite2D
  */
 public class SpriteAtlas {
 
@@ -38,12 +28,7 @@ public class SpriteAtlas {
     /** Height of the region in source pixels. */
     public final int h;
 
-    /**
-     * @param x source X
-     * @param y source Y
-     * @param w width
-     * @param h height
-     */
+    /** Creates a region. The values are in pixels of the image and aren't checked. */
     public Region(int x, int y, int w, int h) { this.x = x; this.y = y; this.w = w; this.h = h; }
   }
 
@@ -63,15 +48,7 @@ public class SpriteAtlas {
   /** @return the atlas image asset path */
   public String getImagePath() { return imagePath; }
 
-  /**
-   * Register a named region within the atlas.
-   *
-   * @param name region name (used as the lookup key)
-   * @param x    source X within the atlas image
-   * @param y    source Y
-   * @param w    region width in source pixels
-   * @param h    region height in source pixels
-   */
+  /** Adds a sprite, replacing one with the same name. All values are in pixels of the image. */
   public void addRegion(String name, int x, int y, int w, int h) {
     regions.put(name, new Region(x, y, w, h));
   }

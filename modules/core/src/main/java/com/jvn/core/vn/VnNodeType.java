@@ -1,8 +1,11 @@
 package com.jvn.core.vn;
 
 /**
- * Types of nodes in a visual novel script.
- * Each type represents a distinct operation in the VN execution model.
+ * The kinds of steps in a story. {@link VnNode} describes which of its values each kind uses, and
+ * {@link VnScene} carries the steps out.
+ *
+ * <p>Most steps take no time, so the story goes on to the next one at once. It only stops for steps that wait
+ * for the player, take some time or end the story.
  */
 public enum VnNodeType {
   // Interactive nodes (require player input or wait)
@@ -40,14 +43,17 @@ public enum VnNodeType {
   END;           // End of scenario
 
   /**
-   * Returns true if this node type requires player input to advance.
+   * Returns whether the story stops at this step until the player does something, that is, at a line or a
+   * choice.
    */
   public boolean isInteractive() {
     return this == DIALOGUE || this == CHOICE;
   }
 
   /**
-   * Returns true if this node type executes instantly and chains to the next node.
+   * Returns whether the step takes no time, so that the story goes on at once. {@link #EXTERNAL} isn't
+   * included, because its result decides about that. {@link #GROUP} isn't included either, although it takes no
+   * time.
    */
   public boolean isInstant() {
     return this == BACKGROUND || this == SHOW || this == HIDE || this == MOVE ||
@@ -55,9 +61,7 @@ public enum VnNodeType {
            this == PARTICLE;
   }
 
-  /**
-   * Returns true if this node type blocks progression for a duration.
-   */
+  /** Returns whether the step holds the story up for some time, that is, a pause or a transition. */
   public boolean isBlocking() {
     return this == WAIT || this == TRANSITION;
   }

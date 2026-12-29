@@ -5,55 +5,38 @@ import java.util.List;
 import com.jvn.core.scene2d.ParticleEmitter2D;
 
 /**
- * Maps a {@link VnParticleCommand} (preset + optional shaping parameters) onto
- * a fully-configured {@link ParticleEmitter2D}.
+ * Turns a {@link VnParticleCommand}, such as {@code [pfx snow intensity=0.7 wind=20]}, into the settings of a
+ * {@link ParticleEmitter2D}, which simulates the particles.
  *
- * <p>This is the engine-side bridge between the high-level VNS command surface
- * (e.g. {@code [pfx snow intensity=0.7 wind=20]}) and the low-level CPU
- * particle simulation. Each preset has a tuned set of defaults — emission
- * rate, lifetime, size, speed, angle, gravity, colour, blending — and the
- * library applies the command's optional shaping parameters on top:</p>
- *
+ * <p>Each {@link VnParticleCommand.Preset} has a method here with tuned values for amount, lifetime, size,
+ * speed, direction, gravity and color. The settings of the command are then applied on top:
  * <ul>
- *   <li><b>intensity</b> scales the emission rate and the maximum number of
- *       concurrent particles, so a lighter snowfall and a blizzard share the
- *       same preset.</li>
- *   <li><b>opacity</b> multiplies start/end alpha so users can dial weather
- *       back without re-tinting.</li>
- *   <li><b>speed</b> multiplies the velocity range so heavy rain falls
- *       faster than light rain from the same preset.</li>
- *   <li><b>wind</b> sets a horizontal acceleration on the emitter, giving
- *       drift to snow and slant to rain.</li>
- *   <li><b>tint</b> overrides the preset's start/end RGB while preserving the
- *       preset's alpha curve.</li>
+ * <li><b>intensity</b> scales how many particles appear per second and how many there can be at once</li>
+ * <li><b>speed</b> scales the range of their initial speeds</li>
+ * <li><b>wind</b> is a horizontal acceleration, which lets snow drift and rain slant</li>
+ * <li><b>opacity</b> scales the opacity at the beginning and end of a particle's life</li>
+ * <li><b>tint</b> replaces the colors of the preset, while particles still fade as they usually do</li>
+ * <li><b>size</b> scales the range of sizes</li>
+ * <li><b>texture</b> is drawn for each particle in place of the preset's shape or pictures</li>
  * </ul>
  *
- * <p>The library ships with tuned configurations for weather and ambience:
- * {@link VnParticleCommand.Preset#SNOW SNOW},
- * {@link VnParticleCommand.Preset#RAIN RAIN},
- * {@link VnParticleCommand.Preset#SAKURA SAKURA},
- * {@link VnParticleCommand.Preset#FIREFLIES FIREFLIES},
- * {@link VnParticleCommand.Preset#DUST DUST}, and
- * {@link VnParticleCommand.Preset#LEAVES LEAVES}.</p>
+ * <p>Duration and prewarming are not settings of the emitter; whoever runs it takes care of them. Weather
+ * presets start their particles above the scene, spread over its width, so they need the size of the scene.
  */
 public final class VnParticlePresetLibrary {
 
-  /** A reasonable default ceiling on concurrent particles for ambient effects. */
+  /** Most particles that an effect can have at once, whatever its intensity. */
   private static final int DEFAULT_MAX_PARTICLES = 600;
 
   /**
-   * Reference scene width used by the presets when sizing emission ranges and
-   * spawn extents. Runtimes that draw to a different surface size should still
-   * see consistent behaviour; this is purely a conversion factor for tuning.
+   * Scene width in pixels that {@link #apply(ParticleEmitter2D, VnParticleCommand)} assumes, with a height in
+   * the ratio 16:9.
    */
   public static final double REFERENCE_SCENE_WIDTH = 1280.0;
 
   /**
-   * Classpath resource paths for the nine bundled sakura petal sprites. The
-   * sakura preset pulls from this pool so every petal in flight is one of
-   * nine hand-drawn variants — far more natural than the legacy pink blobs.
-   * Resources live in the {@code fx} module so they ship with the JavaFX
-   * renderer's classpath.
+   * Pictures of the nine sakura petals. Each particle of the sakura preset shows one of them at random. They
+   * are resources of the {@code fx} module, so only games drawn with it can show them.
    */
   public static final List<String> SAKURA_PETAL_TEXTURES = List.of(
       "com/jvn/fx/particles/sakura/petal1.png",
@@ -69,12 +52,11 @@ public final class VnParticlePresetLibrary {
   private VnParticlePresetLibrary() {}
 
   /**
-   * Apply the preset and the command's shaping parameters to the given emitter.
-   * Existing emitter state is overwritten in full, so callers can reuse a
-   * single {@link ParticleEmitter2D} instance across commands.
+   * Sets up an emitter for a scene of the reference size. See
+   * {@link #apply(ParticleEmitter2D, VnParticleCommand, double, double)}.
    *
-   * @param emitter target emitter (mutated in place)
-   * @param cmd     command describing preset + optional overrides
+   * @param emitter emitter to change
+   * @param cmd effect with its settings
    * @throws IllegalArgumentException if either argument is {@code null}
    */
   public static void apply(ParticleEmitter2D emitter, VnParticleCommand cmd) {
@@ -82,14 +64,18 @@ public final class VnParticlePresetLibrary {
   }
 
   /**
-   * Apply a preset using the current render surface dimensions. Weather
-   * presets use these dimensions to spread particle spawn positions across the
-   * visible scene instead of emitting from a single point.
+   * Sets up an emitter for a command. An emitter can be used for one command after another, because each preset
+   * sets everything that another one may have changed.
    *
-   * @param emitter     target emitter (mutated in place)
-   * @param cmd         command describing preset + optional overrides
-   * @param sceneWidth  current logical scene width
-   * @param sceneHeight current logical scene height
+   * <p>A stop command, or one without a preset, only ends the emission. Particles that are already there live
+   * on to the end of their time.
+   *
+   * @param emitter emitter to change
+   * @param cmd effect with its settings
+   * @param sceneWidth width of the scene in pixels; the reference width is used if it is 1 or less or not
+   *     finite
+   * @param sceneHeight height of the scene in pixels, with a corresponding fallback
+   * @throws IllegalArgumentException if the emitter or command is {@code null}
    */
   public static void apply(ParticleEmitter2D emitter, VnParticleCommand cmd, double sceneWidth, double sceneHeight) {
     if (emitter == null) throw new IllegalArgumentException("emitter must not be null");
@@ -370,10 +356,8 @@ public final class VnParticlePresetLibrary {
   // ──────────────────────────────────────────────────────────────────────────
 
   /**
-   * Minimal default for presets the library hasn't fully tuned yet — keeps
-   * the emitter alive with mild settings instead of producing nothing, so
-   * callers can verify the command pipeline works end-to-end while waiting
-   * for a real preset implementation.
+   * Mild settings for a preset without a method of its own, so that a new preset is visible at once. All
+   * current presets have one.
    */
   private static void configureNeutral(ParticleEmitter2D emitter, VnParticleCommand cmd, double width, double height) {
     double i = scaleIntensity(cmd.getIntensity());
@@ -401,9 +385,8 @@ public final class VnParticlePresetLibrary {
   // ──────────────────────────────────────────────────────────────────────────
 
   /**
-   * Maps the linear 0..1 intensity from VNS into a slightly non-linear curve
-   * so the lower half of the slider feels meaningful (a 0.1 still produces
-   * visible snow, not a single flake every few seconds).
+   * Maps an intensity from 0 through 1 to a factor from 0.1 through 1, so that an effect with the lowest
+   * intensity is still visible.
    */
   private static double scaleIntensity(float intensity) {
     double t = Math.max(0.0, Math.min(1.0, intensity));
@@ -411,19 +394,22 @@ public final class VnParticlePresetLibrary {
     return 0.10 + 0.90 * t;
   }
 
+  /** Limits a number of particles to 1 through {@link #DEFAULT_MAX_PARTICLES}. */
   private static int clampMax(int n) {
     return Math.max(1, Math.min(DEFAULT_MAX_PARTICLES, n));
   }
 
+  /** Returns a width or height, or the fallback if it is 1 or less or not finite. */
   private static double sanitizeDimension(double value, double fallback) {
     return Double.isFinite(value) && value > 1.0 ? value : fallback;
   }
 
   /**
-   * Apply colour with optional tint override and opacity scaling. The tint
-   * overrides the preset's RGB but the alpha curve from the preset is
-   * preserved (so a tinted snowfall still fades out instead of leaving solid
-   * particles at end-of-life).
+   * Sets the colors at the beginning and end of a particle's life, all from 0 through 1.
+   *
+   * <p>A tint of the command replaces both colors. The particles keep the opacities of the preset, so tinted
+   * snow still fades out. If the tint has an opacity of its own, it is multiplied; an opacity of 0 is ignored,
+   * because a color without an alpha part shouldn't make the effect invisible.
    */
   private static void setColors(
       ParticleEmitter2D emitter,

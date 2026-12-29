@@ -30,7 +30,10 @@ import com.jvn.core.vn.ui.VnUiLayoutLoader;
 import com.jvn.core.vn.ui.VnUiStyleSpec;
 
 /**
- * Aggregates engine-facing project diagnostics for runtime and editor consumers.
+ * Checks whether the parts of a project fit together before it runs: that the entry script exists, that the
+ * config files can be read and that the images they name are there. The runtime and the editor show the result.
+ *
+ * <p>It doesn't look into scripts. {@link ProjectDependencyValidator} finds the files that those need.
  */
 public final class ProjectHealthChecker {
   /** How serious a problem is. */
@@ -108,6 +111,7 @@ public final class ProjectHealthChecker {
     return new Report(diagnostics);
   }
 
+  /** Checks that the entry script set in the manifest exists or, without one, that a script can be found. */
   private static void inspectEntryScript(
       File projectRoot,
       AssetCatalog assets,
@@ -145,6 +149,10 @@ public final class ProjectHealthChecker {
     }
   }
 
+  /**
+   * Checks the menus: problems reported while loading, and the images of styles, menus and items. Extra values
+   * count as images if their key contains {@code asset}.
+   */
   private static void inspectMenu(AssetCatalog assets, List<Diagnostic> diagnostics) {
     MenuProfileLoader.LoadResult load = MenuProfileLoader.loadWithDiagnostics(assets);
     for (String diagnostic : load.diagnostics()) {
@@ -184,6 +192,7 @@ public final class ProjectHealthChecker {
     }
   }
 
+  /** Checks that the story map set in the manifest exists, and points out the old name of its key. */
   private static void inspectStoryMap(File projectRoot, Properties manifest, List<Diagnostic> diagnostics) {
     String configured = StoryMapPaths.configuredPath(manifest);
     if (configured != null && !new File(projectRoot, configured).isFile()) {
@@ -206,6 +215,10 @@ public final class ProjectHealthChecker {
     }
   }
 
+  /**
+   * Checks the dialogue boxes, their buttons and the mouse cursor: problems reported while loading, and their
+   * images.
+   */
   private static void inspectDialogue(File projectRoot, AssetCatalog assets, List<Diagnostic> diagnostics) {
     VnUiLayoutLoader.LoadResult load = VnUiLayoutLoader.loadFromProjectRootWithDiagnostics(projectRoot);
     for (String diagnostic : load.diagnostics()) {
@@ -242,6 +255,7 @@ public final class ProjectHealthChecker {
     }
   }
 
+  /** Reports the problems found while loading the phone data. */
   private static void inspectPhone(File projectRoot, List<Diagnostic> diagnostics) {
     VnPhonePropertiesCodec.LoadResult load = VnPhonePropertiesCodec.loadFromProjectRootWithDiagnostics(projectRoot);
     for (String diagnostic : load.diagnostics()) {
@@ -254,6 +268,7 @@ public final class ProjectHealthChecker {
     }
   }
 
+  /** Checks that there are translations for English and for the language set in the manifest. */
   private static void inspectLocalization(AssetCatalog assets, Properties manifest, List<Diagnostic> diagnostics) {
     String locale = manifest == null ? null : TextValues.trimOr(manifest.getProperty("runtime.locale"), null);
     if (locale == null) locale = "en";
@@ -280,12 +295,19 @@ public final class ProjectHealthChecker {
     }
   }
 
+  /** Returns whether the project has a file with phone data. */
   private static boolean hasPhoneConfig(File projectRoot) {
     if (projectRoot == null) return false;
     return new File(projectRoot, VnPhonePropertiesCodec.DIRECT_CONFIG_PATH).isFile()
         || new File(projectRoot, "game/config/phone/phone.properties").isFile();
   }
 
+  /**
+   * Adds a warning if a file is set but doesn't exist.
+   *
+   * @param location where the file is named, for the message
+   * @param path the file; blank means that none is set
+   */
   private static void warnMissingAsset(
       AssetCatalog assets,
       List<Diagnostic> diagnostics,
@@ -303,6 +325,7 @@ public final class ProjectHealthChecker {
     ));
   }
 
+  /** Returns whether a file exists as an asset of any type. */
   private static boolean assetExistsAnyType(AssetCatalog assets, String path) {
     if (assets == null || path == null || path.isBlank()) return false;
     for (AssetType type : AssetType.values()) {
@@ -311,6 +334,7 @@ public final class ProjectHealthChecker {
     return false;
   }
 
+  /** Returns whether a file exists. A path that can't be looked up counts as missing. */
   private static boolean assetExists(AssetCatalog assets, AssetType type, String path) {
     try {
       return assets != null && type != null && path != null && assets.exists(type, path);
@@ -320,6 +344,7 @@ public final class ProjectHealthChecker {
     }
   }
 
+  /** Returns whether at least one of these files exists. */
   private static boolean assetExistsAny(AssetCatalog assets, String... paths) {
     if (paths == null) return false;
     for (String path : paths) {
@@ -328,6 +353,10 @@ public final class ProjectHealthChecker {
     return false;
   }
 
+  /**
+   * Reads the project's manifest. Returns {@code null} if there is none, or if it can't be read, which adds an
+   * error.
+   */
   private static Properties loadManifest(File projectRoot, List<Diagnostic> diagnostics) {
     if (projectRoot == null) return null;
     File manifest = new File(projectRoot, "jvn.project");

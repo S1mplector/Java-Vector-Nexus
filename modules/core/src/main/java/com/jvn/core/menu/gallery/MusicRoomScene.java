@@ -10,10 +10,11 @@ import com.jvn.core.scene.Scene;
 import com.jvn.core.vn.VnPersistentStore;
 
 /**
- * Runtime scene for the music room / sound replay screen.
+ * The screen in which a player can listen to the music they have unlocked. It shows the tracks of one category
+ * at a time and plays the selected one once, as background music.
  *
- * <p>Displays a list of unlocked tracks grouped by category.
- * Selecting a track plays it through the audio facade.</p>
+ * <p>Tracks replace whatever music is playing, and leaving the screen stops them. The menu below then starts
+ * its own music again.
  */
 public class MusicRoomScene implements Scene {
   private final Engine engine;
@@ -34,7 +35,7 @@ public class MusicRoomScene implements Scene {
    *
    * @param engine used to leave the screen; may be {@code null}
    * @param audio plays the tracks; may be {@code null}
-   * @param persistentStore what the player has unlocked; {@code null} means nothing
+   * @param persistentStore what the player has unlocked; {@code null} reads it from the game's usual file
    */
   public MusicRoomScene(Engine engine, AudioFacade audio, VnPersistentStore persistentStore) {
     this(engine, audio, persistentStore, MusicRoomRegistry.load());
@@ -45,7 +46,7 @@ public class MusicRoomScene implements Scene {
    *
    * @param engine used to leave the screen; may be {@code null}
    * @param audio plays the tracks; may be {@code null}
-   * @param persistentStore what the player has unlocked; {@code null} means nothing
+   * @param persistentStore what the player has unlocked; {@code null} reads it from the game's usual file
    * @param registry the tracks; {@code null} loads the default file
    */
   public MusicRoomScene(Engine engine, AudioFacade audio, VnPersistentStore persistentStore, MusicRoomRegistry registry) {
@@ -60,7 +61,7 @@ public class MusicRoomScene implements Scene {
 
   /** Returns all tracks of the music room. */
   public MusicRoomRegistry getRegistry() { return registry; }
-  /** Returns what the player has unlocked, or {@code null} if that isn't known. */
+  /** Returns what the player has unlocked, never {@code null}. */
   public VnPersistentStore getPersistentStore() { return persistentStore; }
   /** Returns the names of the categories. */
   public List<String> getCategories() { return categories; }
@@ -74,7 +75,10 @@ public class MusicRoomScene implements Scene {
   public int getSelectedIndex() { return selectedIndex; }
   /** Returns the track that was started here, or {@code null} if there is none. */
   public MusicRoomEntry getNowPlaying() { return nowPlaying; }
-  /** Returns whether a track that was started here is playing. */
+  /**
+   * Returns whether a track was started here and not stopped since. It stays {@code true} when the track
+   * reaches its end.
+   */
   public boolean isPlaying() { return playing; }
 
   /** Returns whether the player has unlocked a track. */
@@ -144,6 +148,7 @@ public class MusicRoomScene implements Scene {
 
   // --- Internal ---
 
+  /** Plays a track once from its beginning. Does nothing without audio. */
   private void playTrack(MusicRoomEntry entry) {
     if (audio == null || entry == null) return;
     audio.playBgm(entry.audioPath(), false);
@@ -151,6 +156,10 @@ public class MusicRoomScene implements Scene {
     playing = true;
   }
 
+  /**
+   * Reads the categories from the registry and selects the first track of the current one. Its index is reduced
+   * if there are fewer categories now.
+   */
   private void rebuildCategories() {
     Map<String, List<MusicRoomEntry>> cats = registry.byCategory();
     categories = new ArrayList<>(cats.keySet());
@@ -163,6 +172,7 @@ public class MusicRoomScene implements Scene {
     selectedIndex = 0;
   }
 
+  /** Shows the category that was chosen and selects its first track. */
   private void onCategoryChanged() {
     Map<String, List<MusicRoomEntry>> cats = registry.byCategory();
     currentEntries = new ArrayList<>(cats.getOrDefault(categories.get(categoryIndex), List.of()));

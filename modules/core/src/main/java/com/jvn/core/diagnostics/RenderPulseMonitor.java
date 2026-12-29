@@ -2,7 +2,18 @@ package com.jvn.core.diagnostics;
 
 import java.util.Locale;
 
-/** Aggregate frame intervals on the pulse thread. Only the Hub requests this stream. */
+/**
+ * Measures how regularly frames are drawn and reports it to the Engine Hub, which reads the process output. It
+ * works only if the environment variable {@code JVN_HUB_RENDER_STATS} was {@code 1} when the monitor was
+ * created.
+ *
+ * <p>Each line starts with {@code [jvn-frames]} and has these values: frames per second, average and longest
+ * frame time in milliseconds, number of late frames, processor load from 0 to 1, used and maximum heap in
+ * mebibytes, and the intended frames per second. A frame is late if it took more than 1.5 times the intended
+ * time.
+ *
+ * <p>Not thread-safe. Call it from the thread that draws.
+ */
 public final class RenderPulseMonitor {
   private final ProcessCpuMeter cpu = "1".equals(System.getenv("JVN_HUB_RENDER_STATS")) ? new ProcessCpuMeter() : null;
   private long start, previous, worst;

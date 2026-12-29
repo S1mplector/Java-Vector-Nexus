@@ -7,10 +7,19 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Represents saved VN game state that can be serialized
+ * The contents of a save file.
+ *
+ * <p>This class only holds values. {@link VnSaveManager} fills it from the state of a story and applies it
+ * again, {@link VnSaveSerializer} writes and reads it as JSON, and {@link VnSaveMigration} brings data from
+ * older engines up to the current schema. It is {@link Serializable} because old {@code .sav} files hold it
+ * directly.
+ *
+ * <p>Getters return the collections themselves, not copies. Setters keep the given collection and replace
+ * {@code null} with an empty one.
  */
 public class VnSaveData implements Serializable {
   private static final long serialVersionUID = 1L;
+  /** The version of the format that this engine writes. {@link VnSaveManager} refuses data with a higher number. */
   public static final int CURRENT_SCHEMA_VERSION = 11;
   
   private int schemaVersion = CURRENT_SCHEMA_VERSION;
@@ -19,12 +28,27 @@ public class VnSaveData implements Serializable {
   private String currentBackgroundId;
   private Map<String, Object> variables;
   private Set<Integer> readNodes;
+  /**
+   * Characters on stage. The key is the name of the position, and the values are the character id, expression,
+   * layer, display slot, base position, its horizontal and vertical fractions and whether it is a custom
+   * position.
+   */
   private Map<String, String[]> visibleCharacters; // render position -> [characterId, expression, layer, slot, basePosition, x, y, custom]
+  /**
+   * Characters that a timeline had moved away. The key is a character id or an id starting with {@code slot:};
+   * the values are those of {@link #visibleCharacters}.
+   */
   private Map<String, String[]> detachedCharacters; // character or "slot:" id -> the same values
+  /** What timelines left behind, as written by {@code VnTimelinePose.toStrings}, by character id. */
   private Map<String, String[]> timelinePoses; // characterId -> VnTimelinePose as text
+  /**
+   * The particle effect as written by {@code VnParticleCommand.toValues}, with its remaining milliseconds under
+   * {@code remaining}.
+   */
   private Map<String, String> particles; // VnParticleCommand as text, with "remaining" in milliseconds; empty for none
   private java.util.List<Integer> callStack;
   private Set<String> globalPositionCharacters;
+  /** Remembered positions of characters, as the name of the position by character id. */
   private Map<String, String> characterDefinedPositions; // characterId -> CharacterPosition enum name
   private boolean skipMode;
   private boolean autoPlayMode;
@@ -35,10 +59,12 @@ public class VnSaveData implements Serializable {
   private long saveTimestamp;
   private String saveName;
   private String scriptName;
+  /** The music, {@code null} if unknown or empty for silence. */
   private String musicTrack; // null when unknown, empty for silence
   private boolean musicLoop;
   private double musicVolume = 1.0;
   
+  /** Creates empty data of the current schema with default settings and the current time. */
   public VnSaveData() {
     this.schemaVersion = CURRENT_SCHEMA_VERSION;
     this.variables = new HashMap<>();
@@ -54,6 +80,10 @@ public class VnSaveData implements Serializable {
     this.saveTimestamp = System.currentTimeMillis();
   }
 
+  /**
+   * The version of the format. Lower than {@link #CURRENT_SCHEMA_VERSION} only until the data has been
+   * migrated.
+   */
   public int getSchemaVersion() { return schemaVersion; }
   public void setSchemaVersion(int schemaVersion) { this.schemaVersion = schemaVersion; }
   
@@ -61,25 +91,36 @@ public class VnSaveData implements Serializable {
   public void setScenarioId(String scenarioId) { this.scenarioId = scenarioId; }
   
   public int getCurrentNodeIndex() { return currentNodeIndex; }
+  /** Sets the index of the node at which the story continues. */
   public void setCurrentNodeIndex(int index) { this.currentNodeIndex = index; }
   
   public String getCurrentBackgroundId() { return currentBackgroundId; }
   public void setCurrentBackgroundId(String id) { this.currentBackgroundId = id; }
   
+  /** The story variables by name. The map isn't a copy. */
   public Map<String, Object> getVariables() { return variables; }
   public void setVariables(Map<String, Object> variables) { this.variables = variables != null ? variables : new HashMap<>(); }
   
+  /** The indexes of the nodes that had been read. */
   public Set<Integer> getReadNodes() { return readNodes; }
   public void setReadNodes(Set<Integer> readNodes) { this.readNodes = readNodes != null ? readNodes : new HashSet<>(); }
 
+  /**
+   * The characters on stage by the name of their position. The values are the character id, expression, layer,
+   * display slot, base position, its horizontal and vertical fractions and whether it is a custom position.
+   */
   public Map<String, String[]> getVisibleCharacters() { return visibleCharacters; }
   public void setVisibleCharacters(Map<String, String[]> visibleCharacters) { this.visibleCharacters = visibleCharacters != null ? visibleCharacters : new HashMap<>(); }
 
-  /** Characters that a timeline had moved away before another one took their position. */
+  /**
+   * Characters that a timeline had moved away before another one took their position, by character id or an id
+   * starting with {@code slot:}. The values are those of {@link #getVisibleCharacters}.
+   */
   public Map<String, String[]> getDetachedCharacters() { return detachedCharacters; }
   /** Sets the characters that were moved away. {@code null} means none. */
   public void setDetachedCharacters(Map<String, String[]> detachedCharacters) { this.detachedCharacters = detachedCharacters != null ? detachedCharacters : new HashMap<>(); }
 
+  /** What timelines left behind, by character id, as written by {@code VnTimelinePose.toStrings}. */
   public Map<String, String[]> getTimelinePoses() { return timelinePoses; }
   public void setTimelinePoses(Map<String, String[]> timelinePoses) { this.timelinePoses = timelinePoses != null ? timelinePoses : new HashMap<>(); }
 
@@ -88,14 +129,17 @@ public class VnSaveData implements Serializable {
   /** Sets the particle effect. {@code null} means none. */
   public void setParticles(Map<String, String> particles) { this.particles = particles != null ? particles : new HashMap<>(); }
 
+  /** The node indexes to which the open calls return. */
   public java.util.List<Integer> getCallStack() { return callStack; }
   public void setCallStack(java.util.List<Integer> callStack) { this.callStack = callStack != null ? callStack : new java.util.ArrayList<>(); }
 
+  /** The ids of the characters that keep their position when they are shown again. */
   public Set<String> getGlobalPositionCharacters() { return globalPositionCharacters; }
   public void setGlobalPositionCharacters(Set<String> globalPositionCharacters) {
     this.globalPositionCharacters = globalPositionCharacters != null ? globalPositionCharacters : new HashSet<>();
   }
 
+  /** The names of the remembered positions by character id. */
   public Map<String, String> getCharacterDefinedPositions() { return characterDefinedPositions; }
   public void setCharacterDefinedPositions(Map<String, String> characterDefinedPositions) {
     this.characterDefinedPositions = characterDefinedPositions != null ? characterDefinedPositions : new HashMap<>();
@@ -107,6 +151,7 @@ public class VnSaveData implements Serializable {
   public boolean isAutoPlayMode() { return autoPlayMode; }
   public void setAutoPlayMode(boolean autoPlayMode) { this.autoPlayMode = autoPlayMode; }
 
+  /** Milliseconds counted towards the next automatic advance. */
   public long getAutoPlayTimer() { return autoPlayTimer; }
   public void setAutoPlayTimer(long autoPlayTimer) { this.autoPlayTimer = autoPlayTimer; }
 
@@ -114,19 +159,24 @@ public class VnSaveData implements Serializable {
   public void setUiHidden(boolean uiHidden) { this.uiHidden = uiHidden; }
 
   public SettingsData getSettings() { return settings; }
+  /** Sets the player's settings. {@code null} gives default settings. */
   public void setSettings(SettingsData settings) { this.settings = settings != null ? settings : new SettingsData(); }
   
+  /** When the game was saved, in milliseconds since 1970. */
   public long getSaveTimestamp() { return saveTimestamp; }
   public void setSaveTimestamp(long timestamp) { this.saveTimestamp = timestamp; }
   
+  /** The name of the slot as used in file names. */
   public String getSaveName() { return saveName; }
   public void setSaveName(String name) { this.saveName = name; }
 
+  /** The script that the story was started from. The load menu needs it to open the same story. */
   public String getScriptName() { return scriptName; }
   public void setScriptName(String scriptName) { this.scriptName = scriptName; }
 
   /** The music playing when the game was saved: empty for silence, or null when the save does not say. */
   public String getMusicTrack() { return musicTrack; }
+  /** Sets the music: empty for silence, or {@code null} if it isn't known. */
   public void setMusicTrack(String musicTrack) { this.musicTrack = musicTrack; }
 
   public boolean isMusicLoop() { return musicLoop; }
@@ -136,10 +186,17 @@ public class VnSaveData implements Serializable {
   public double getMusicVolume() { return musicVolume; }
   public void setMusicVolume(double musicVolume) { this.musicVolume = musicVolume; }
 
+  /**
+   * Data of a game with its own rules, such as a role playing game, or {@code null}. Its type must be
+   * registered with {@link VnSaveTypes#allow}.
+   */
   public Object getRpgState() { return rpgState; }
   public void setRpgState(Object rpgState) { this.rpgState = rpgState; }
 
-  /** The player's settings at the time of saving. */
+  /**
+   * The player's settings at the time of saving. The initial values are the defaults for data that lacks a
+   * setting.
+   */
   public static class SettingsData implements Serializable {
     private static final long serialVersionUID = 1L;
     private int textSpeed = 30;

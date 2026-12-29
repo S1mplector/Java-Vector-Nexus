@@ -8,30 +8,16 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Lightweight runtime representation of a named animation timeline.
+ * An animation as the engine plays it: which properties of which entities change over time, and which sounds
+ * and events happen on the way.
  *
- * <p>Each timeline contains one or more entity {@link Track}s, where each
- * track maps animatable {@link Property} channels to ordered lists of
- * {@link Keyframe}s. Additionally, timelines may contain {@link AudioCue}s
- * and {@link EventCue}s that fire at specific times during playback.</p>
+ * <p>A timeline has one {@link Track} for each entity. A track holds {@link Keyframe}s for each
+ * {@link Property}, and the values between them are calculated on demand. {@link AudioCue}s and
+ * {@link EventCue}s belong to the timeline as a whole. All times are milliseconds from its start.
  *
- * <p>This is the data bridge between the Puppeteer editor and the VNS
- * runtime (via {@code @external jes_timeline <name>}). At runtime,
- * {@link TimelineRunner} drives these data objects against a live scene.</p>
- *
- * <h2>Structure</h2>
- * <pre>
- * TimelineData
- *  ├── name, durationMs, looping
- *  ├── Track[] (one per entity or camera)
- *  │    └── Property → Keyframe[]
- *  ├── AudioCue[] (sorted by time)
- *  └── EventCue[] (sorted by time)
- * </pre>
- *
- * @see TimelineRunner
- * @see TimelineDataParser
- * @see TimelineRegistry
+ * <p>Timelines are made in the Puppeteer editor, exported as code, read by {@link TimelineDataParser} and kept
+ * in the {@link TimelineRegistry} under their name. {@link TimelineRunner} plays them. A timeline holds no
+ * playback state, so several runners can share it, but it must not be changed meanwhile.
  */
 public class TimelineData {
 
@@ -41,6 +27,11 @@ public class TimelineData {
      * camera properties map to {@link SceneAccessor} hooks.
      */
     public enum Property {
+        /**
+         * Properties of the entity, except for those starting with {@code CAMERA_}, which belong to the scene's
+         * camera. Rotation is in degrees, scales, zoom and alpha are factors with 1 as normal, and an entity is
+         * visible from a value of 0.5.
+         */
         X, Y, Z, PIVOT_X, PIVOT_Y, ROTATION, SCALE_X, SCALE_Y, MIRROR_X, ALPHA, VISIBILITY,
         CAMERA_X, CAMERA_Y, CAMERA_ZOOM
     }
@@ -314,7 +305,11 @@ public class TimelineData {
         }
 
         /**
-         * Interpolate the value of a property at a given time using keyframes and easing.
+         * Returns the value of a property at a time. Between two keyframes it follows the curve of the later
+         * one, and before the first and after the last it stays at their values.
+         *
+         * @param timeMs time in milliseconds from the start
+         * @return the value; without keyframes 1 for scales, alpha, visibility and zoom, and 0 for others
          */
         public double getValueAt(Property prop, double timeMs) {
             List<Keyframe> list = keyframes.get(prop);
@@ -331,6 +326,7 @@ public class TimelineData {
             return interpolateValue(list, timeMs, defaultValue);
         }
 
+        /** Returns the value of a property that isn't animated. */
         private static double getDefaultValue(Property prop) {
             return switch (prop) {
                 case SCALE_X, SCALE_Y, ALPHA, VISIBILITY, CAMERA_ZOOM -> 1.0;
@@ -338,6 +334,10 @@ public class TimelineData {
             };
         }
 
+        /**
+         * Calculates the value at a time from keyframes that are in time order. Without keyframes or with a
+         * time that isn't a number, it returns the default.
+         */
         private static double interpolateValue(List<Keyframe> list, double timeMs, double defaultValue) {
             if (list == null || list.isEmpty()) return defaultValue;
             if (Double.isNaN(timeMs)) return defaultValue;
@@ -355,6 +355,10 @@ public class TimelineData {
             return Easing.lerp(a.getValue(), b.getValue(), eased);
         }
 
+        /**
+         * Returns the index of the first keyframe at or after a time, or the number of keyframes if there is
+         * none.
+         */
         private static int lowerBound(List<Keyframe> list, double timeMs) {
             int low = 0;
             int high = list.size();
@@ -377,7 +381,7 @@ public class TimelineData {
     /** Human-readable timeline name (used as lookup key in {@link TimelineRegistry}). */
     private final String name;
 
-    /** Total duration of the timeline in milliseconds. */
+    /** Length in milliseconds. It isn't adapted to the keyframes. */
     private final double durationMs;
 
     /** Ordered list of entity/camera tracks. */
@@ -393,10 +397,10 @@ public class TimelineData {
     private boolean looping = false;
 
     /**
-     * Construct a new timeline.
+     * Creates an empty timeline that doesn't loop.
      *
-     * @param name       the timeline name
-     * @param durationMs total duration in milliseconds
+     * @param name the name under which it is registered and played
+     * @param durationMs length in milliseconds
      */
     public TimelineData(String name, double durationMs) {
         this.name = name;
@@ -415,7 +419,10 @@ public class TimelineData {
     /** Set whether the timeline loops. */
     public void setLooping(boolean looping) { this.looping = looping; }
 
-    /** Add an entity/camera track to the timeline. */
+    /**
+     * Adds a track; {@code null} is ignored. Several tracks for the same entity are possible, and
+     * {@link #getTrack} finds the first one.
+     */
     public void addTrack(Track track) {
         if (track != null) tracks.add(track);
     }
@@ -423,7 +430,7 @@ public class TimelineData {
     /** @return an unmodifiable view of all tracks */
     public List<Track> getTracks() { return Collections.unmodifiableList(tracks); }
 
-    /** Add an audio cue (ignored if the track path is blank). */
+    /** Adds an audio cue. One without a file is ignored. */
     public void addAudioCue(AudioCue cue) {
         if (cue != null && !cue.getTrackPath().isBlank()) audioCues.add(cue);
     }
@@ -433,7 +440,7 @@ public class TimelineData {
         return Collections.unmodifiableList(audioCues);
     }
 
-    /** Add an event cue (ignored if the type is blank). */
+    /** Adds an event cue. One without a type is ignored. */
     public void addEventCue(EventCue cue) {
         if (cue != null && !cue.getType().isBlank()) eventCues.add(cue);
     }
@@ -443,12 +450,7 @@ public class TimelineData {
         return Collections.unmodifiableList(eventCues);
     }
 
-    /**
-     * Find a track by entity name.
-     *
-     * @param entityName the entity name to look up
-     * @return the matching track, or {@code null}
-     */
+    /** Returns the track of an entity, or {@code null}. Case matters, but spaces around the name don't. */
     public Track getTrack(String entityName) {
         String target = entityName == null ? "" : entityName.trim();
         for (Track t : tracks) {

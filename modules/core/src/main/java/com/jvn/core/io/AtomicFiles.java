@@ -11,9 +11,12 @@ import java.util.Locale;
 
 /** Replaces a file only after its complete contents have been written beside it. */
 public final class AtomicFiles {
+  /** Whether the program runs on Windows, where a file that is open in another program can't be replaced. */
   private static final boolean WINDOWS =
       System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows");
+  /** How often a replacement is tried in total. The waits between the attempts add up to 155 ms. */
   private static final int BUSY_ATTEMPTS = 6;
+  /** Held while a file is replaced, because Windows refuses replacements at the same time. */
   private static final Object REPLACE_LOCK = new Object();
 
   private AtomicFiles() {}
@@ -37,6 +40,13 @@ public final class AtomicFiles {
     }
   }
 
+  /**
+   * Replaces the target and tries again if another program seems to have it open. It waits 5 ms after the first
+   * attempt and twice as long after each further one. The lock isn't held while waiting.
+   *
+   * @throws IOException the failure of the last attempt, or of any attempt if it has another cause or the
+   *     thread is interrupted while waiting
+   */
   private static void replaceWhenFree(Path temporary, Path target) throws IOException {
     long waitMs = 5;
     for (int attempt = 1; ; attempt++) {
@@ -59,12 +69,20 @@ public final class AtomicFiles {
     }
   }
 
+  /**
+   * Returns whether a failure can mean that another program has the target open. This is only possible on
+   * Windows. The exception doesn't say so clearly, so a missing permission is taken for it too.
+   */
   private static boolean mayBeBusy(FileSystemException e, Path target) {
     // A sharing violation has no exception type of its own.
     return WINDOWS && !Files.isDirectory(target)
         && (e instanceof AccessDeniedException || e.getClass() == FileSystemException.class);
   }
 
+  /**
+   * Moves the finished file over the target in one step or, if the file system can't do that, with an ordinary
+   * replacement.
+   */
   private static void replace(Path temporary, Path target) throws IOException {
     try {
       Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);

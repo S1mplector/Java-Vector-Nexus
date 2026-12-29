@@ -17,15 +17,18 @@ import java.util.concurrent.ConcurrentHashMap;
  * objects with {@code VnState.setRpgState} must register them with {@link #allow} at startup.</p>
  */
 public final class VnSaveTypes {
+  /** Packages whose types are accepted. Packages below them don't count. */
   private static final Set<String> PACKAGES = Set.of(
       "com.jvn.core.rpg", "java.math", "java.time", "java.util",
       "java.util.concurrent", "java.util.concurrent.atomic", "java.util.concurrent.locks");
+  /** Single types that are accepted besides those of {@link #PACKAGES}. */
   private static final Set<String> TYPES = Set.of(
       VnSaveData.class.getName(), VnSaveData.SettingsData.class.getName(),
       "java.lang.Object", "java.lang.String", "java.lang.String$CaseInsensitiveComparator",
       "java.lang.Boolean", "java.lang.Character", "java.lang.Number", "java.lang.Byte",
       "java.lang.Short", "java.lang.Integer", "java.lang.Long", "java.lang.Float",
       "java.lang.Double", "java.lang.Enum", "java.lang.Record");
+  /** Names of the types that games registered. Safe to use from several threads. */
   private static final Set<String> REGISTERED = ConcurrentHashMap.newKeySet();
 
   private VnSaveTypes() {}
@@ -35,16 +38,32 @@ public final class VnSaveTypes {
     for (Class<?> type : types) REGISTERED.add(type.getName());
   }
 
+  /**
+   * Reads the first object of a save.
+   *
+   * @throws BlockedTypeException if the save contains a type that isn't allowed
+   */
   static Object read(byte[] bytes) throws IOException, ClassNotFoundException {
     return read(new ByteArrayInputStream(bytes));
   }
 
+  /**
+   * Reads the first object of a save and closes the stream.
+   *
+   * @param source start of the serialized data
+   * @throws BlockedTypeException if the save contains a type that isn't allowed
+   */
   static Object read(InputStream source) throws IOException, ClassNotFoundException {
     try (ObjectInputStream input = new RestrictedInput(source)) {
       return input.readObject();
     }
   }
 
+  /**
+   * Returns whether a type may be loaded. Arrays are allowed if their elements are.
+   *
+   * @param streamName class name as in serialized data, where arrays start with {@code [}
+   */
   private static boolean isAllowed(String streamName) {
     String name = streamName;
     if (name.startsWith("[")) {
@@ -65,6 +84,7 @@ public final class VnSaveTypes {
   static final class BlockedTypeException extends InvalidClassException {
     private static final long serialVersionUID = 1L;
 
+    /** Creates the exception with a hint for the game's author. */
     BlockedTypeException(String type) {
       super(type, "This type is not allowed in save files. If it belongs to the game, "
           + "register it with VnSaveTypes.allow at startup");
@@ -72,7 +92,12 @@ public final class VnSaveTypes {
   }
 
   // Checks names instead of using ObjectInputFilter, which is not available on Android.
+  /**
+   * Reads objects and refuses types that aren't allowed when their name appears in the data, before the class
+   * is loaded.
+   */
   private static final class RestrictedInput extends ObjectInputStream {
+    /** Starts reading serialized data. */
     RestrictedInput(InputStream source) throws IOException {
       super(source);
     }

@@ -4,10 +4,76 @@ import com.jvn.core.math.Scalars;
 import com.jvn.core.text.TextValues;
 
 /**
- * Typed style settings for VN dialogue and choice UI.
+ * How the parts of the story's interface look: images, colors, fonts and borders. {@link VnUiLayoutSpec} holds
+ * where they are.
  *
- * <p>Geometry remains in {@link VnUiLayoutSpec}; this record handles visual
- * skin properties (assets, colors, and border/text offsets).
+ * <p>Apart from the few plain numbers, every value may be {@code null}, which leaves it to the engine's default
+ * or, for a state such as hover, to a related value. Colors are hexadecimal texts such as {@code #0C1220E0}
+ * with the opacity last; they aren't checked here. Horizontal alignments range from 0 for left through 1 for
+ * right. Outlines are written as {@code x,y;x,y} in fractions of the part they belong to.
+ *
+ * @param textBoxAssetPath image of the text box
+ * @param textBoxNarrationAssetPath image of the text box for lines without a speaker; without it,
+ *     {@code textBoxAssetPath} is used
+ * @param textBoxColor color of the text box
+ * @param textBoxOpacity opacity of the text box, 0 through 1
+ * @param textBoxBoundsPoints outline to which the image of the text box is cut
+ * @param nameBoxAssetPath image of the box with the speaker's name
+ * @param nameBoxColor color of the name box
+ * @param nameTextColor color of the name
+ * @param nameTextFontFamily font of the name
+ * @param nameTextFontSize font size of the name
+ * @param nameTextFontWeight font weight of the name, such as {@code BOLD}
+ * @param nameTextXAlign horizontal alignment of the name
+ * @param nameBoxBoundsPoints outline to which the name box is cut
+ * @param nameBoxOpacity opacity of the name box, 0 through 1
+ * @param dialogueTextColor color of the dialogue
+ * @param dialogueTextFontFamily font of the dialogue
+ * @param dialogueTextFontSize font size of the dialogue
+ * @param dialogueTextFontWeight font weight of the dialogue
+ * @param dialogueTextXAlign horizontal alignment of the dialogue
+ * @param dialogueTextBoundsPoints outline to which the area of the dialogue text is cut
+ * @param choiceButtonAssetPath image of a choice
+ * @param choiceButtonHoverAssetPath image of a choice under the mouse
+ * @param choiceButtonSelectedAssetPath image of the selected choice
+ * @param choiceButtonDisabledAssetPath image of a choice that isn't available
+ * @param choiceButtonBoundsPoints outline to which a choice is cut and within which it can be clicked
+ * @param choiceBackgroundColor color of a choice
+ * @param choiceHoverColor color of a choice under the mouse
+ * @param choiceSelectedColor color of the selected choice; without it, the one for hover is used
+ * @param choiceDisabledColor color of a choice that isn't available
+ * @param choiceTextColor text color of a choice
+ * @param choiceHoverTextColor text color of a choice under the mouse
+ * @param choiceSelectedTextColor text color of the selected choice; without it, the one for hover is used
+ * @param choiceDisabledTextColor text color of a choice that isn't available
+ * @param choiceBorderColor border color of a choice
+ * @param choiceHoverBorderColor border color of a choice under the mouse
+ * @param choiceSelectedBorderColor border color of the selected choice
+ * @param choiceDisabledBorderColor border color of a choice that isn't available
+ * @param choiceCornerRadius corner radius of a choice in pixels, 0 through 96
+ * @param choiceBorderWidth border width of a choice in pixels, 0 through 12
+ * @param choiceTextBaselineOffset distance of a choice's baseline below its middle in pixels, used without a
+ *     vertical alignment in the layout
+ * @param choiceTextXAlign horizontal alignment of a choice's text
+ * @param choiceFontFamily font of the choices
+ * @param choiceFontSize font size of the choices
+ * @param choiceFontWeight font weight of the choices
+ * @param characterHeightFactor height of a character as a fraction of the scene's height, 0.1 through 3
+ * @param characterBaselineY where the feet of a character are as a fraction of the scene's height, -0.5 through
+ *     2
+ * @param nvlPanelAssetPath image of the NVL page
+ * @param nvlPanelColor color of the NVL page
+ * @param nvlPanelOpacity opacity of the NVL page, 0 through 1
+ * @param nvlSpeakerTextColor color of the speakers' names on the NVL page
+ * @param nvlTextColor color of the dialogue on the NVL page
+ * @param bubbleAssetPath image of a speech bubble
+ * @param bubbleColor color of a speech bubble
+ * @param bubbleOpacity opacity of a speech bubble, 0 through 1
+ * @param bubbleBorderColor border color of a speech bubble
+ * @param bubbleSpeakerTextColor color of the speaker's name in a speech bubble
+ * @param bubbleTextColor color of the dialogue in a speech bubble
+ * @param bubbleCornerRadius corner radius of a speech bubble in pixels, 0 through 96
+ * @param bubbleBorderWidth border width of a speech bubble in pixels, 0 through 12
  */
 public record VnUiStyleSpec(
     // --- Textbox ---
@@ -80,6 +146,10 @@ public record VnUiStyleSpec(
     double bubbleCornerRadius,
     double bubbleBorderWidth
 ) {
+  /**
+   * Creates a style without a separate image for narration. The NVL page and speech bubbles have the engine's
+   * colors.
+   */
   public VnUiStyleSpec(
       String textBoxAssetPath,
       String textBoxColor,
@@ -144,6 +214,7 @@ public record VnUiStyleSpec(
     );
   }
 
+  /** Creates a style whose NVL page and speech bubbles have the engine's colors. */
   public VnUiStyleSpec(
       String textBoxAssetPath,
       String textBoxNarrationAssetPath,
@@ -211,6 +282,7 @@ public record VnUiStyleSpec(
     );
   }
 
+  /** Creates a style without a separate image for narration. */
   public VnUiStyleSpec(
       String textBoxAssetPath,
       String textBoxColor,
@@ -385,6 +457,7 @@ public record VnUiStyleSpec(
     );
   }
 
+  /** Returns the value, or the fallback if it is infinite or not a number. */
   private static double sane(double value, double fallback) {
     if (Double.isNaN(value) || Double.isInfinite(value)) return fallback;
     return value;

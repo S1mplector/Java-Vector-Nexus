@@ -7,22 +7,34 @@ import com.jvn.core.animation.Easing;
 import com.jvn.core.vn.stage.VnStagePreset;
 
 /**
- * Fluent builder for creating VN scenarios programmatically
+ * Builds a story step by step. {@link com.jvn.core.vn.script.VnScriptParser} uses it, and so can code that
+ * makes stories without a script.
+ *
+ * <p>There are two groups of methods. Those that begin with {@code add} declare characters, backgrounds and
+ * other things that the story uses. The others each add one step at the end of the story. All of them return
+ * the builder, so calls can be chained. References aren't checked: a jump to a label that doesn't exist or a
+ * character that isn't declared is only noticed when the story runs.
  */
 public class VnScenarioBuilder {
   private final VnScenario.Builder scenarioBuilder;
   private String lastLabel = null;
 
+  /**
+   * Starts an empty story.
+   *
+   * @param scenarioId id by which saves recognize the story
+   */
   public VnScenarioBuilder(String scenarioId) {
     this.scenarioBuilder = VnScenario.builder(scenarioId);
   }
 
-  /** Sets the source line stamped onto subsequently emitted nodes. */
+  /** Sets the script line for the steps that follow, so that errors can name it. 0 or less means it is unknown. */
   public VnScenarioBuilder sourceLine(int line) {
     scenarioBuilder.sourceLine(line);
     return this;
   }
 
+  /** Declares a character without pictures and with the usual size. */
   public VnScenarioBuilder addCharacter(String id, String displayName) {
     VnCharacter character = VnCharacter.builder(id)
       .displayName(displayName)
@@ -47,10 +59,12 @@ public class VnScenarioBuilder {
   }
 
   /**
-   * Declares a character with its images.
+   * Declares a character with its pictures.
    *
-   * @param expressionPaths images; the first is {@code neutral}, and the others are named {@code
-   *     expression1}, {@code expression2} and so on
+   * @param id id by which the story shows the character
+   * @param displayName name shown to the player
+   * @param expressionPaths paths of the pictures; the first is {@code neutral}, and the others are named
+   *     {@code expression1}, {@code expression2} and so on
    */
   public VnScenarioBuilder addCharacterWithExpressions(String id, String displayName, 
                                                        String... expressionPaths) {
@@ -76,7 +90,12 @@ public class VnScenarioBuilder {
     return this;
   }
 
-  /** Declares a background. */
+  /**
+   * Declares a background, replacing one with the same id.
+   *
+   * @param id name by which the story shows it
+   * @param imagePath path of the picture
+   */
   public VnScenarioBuilder addBackground(String id, String imagePath) {
     scenarioBuilder.addBackground(new VnBackground(id, imagePath));
     return this;
@@ -105,7 +124,11 @@ public class VnScenarioBuilder {
     return this;
   }
 
-  /** Changes the background. */
+  /**
+   * Adds a step that changes the background at once.
+   *
+   * @param backgroundId id of a declared background
+   */
   public VnScenarioBuilder background(String backgroundId) {
     scenarioBuilder.addNode(
       VnNode.builder(VnNodeType.BACKGROUND)
@@ -116,18 +139,20 @@ public class VnScenarioBuilder {
   }
 
   /**
-   * Adds a line.
+   * Adds a line without a character or voice recording.
    *
    * @param speaker name shown; empty for narration
+   * @param text the line
    */
   public VnScenarioBuilder dialogue(String speaker, String text) {
     return dialogue(speaker, text, null);
   }
 
   /**
-   * Adds a line.
+   * Adds a line, optionally with a voice recording.
    *
    * @param speaker name shown; empty for narration
+   * @param text the line
    * @param voiceTrackId voice recording to play, or {@code null}
    */
   public VnScenarioBuilder dialogue(String speaker, String text, String voiceTrackId) {
@@ -143,7 +168,10 @@ public class VnScenarioBuilder {
     return this;
   }
 
-  /** Adds a line that also shows a character. */
+  /**
+   * Adds a line that also shows a character. See
+   * {@link #dialogue(String, String, String, String, CharacterPosition, String)}.
+   */
   public VnScenarioBuilder dialogue(String speaker, String text, String characterId, 
                                     String expression, CharacterPosition position) {
     return dialogue(speaker, text, characterId, expression, position, null);
@@ -152,6 +180,11 @@ public class VnScenarioBuilder {
   /**
    * Adds a line that also shows a character.
    *
+   * @param speaker name shown; empty for narration
+   * @param text the line
+   * @param characterId character that appears, or {@code null} for none
+   * @param expression its expression
+   * @param position where it appears
    * @param voiceTrackId voice recording to play, or {@code null}
    */
   public VnScenarioBuilder dialogue(String speaker, String text, String characterId,
@@ -172,6 +205,7 @@ public class VnScenarioBuilder {
     return this;
   }
 
+  /** Adds a line that was built separately, for example with a color for the name. */
   public VnScenarioBuilder dialogue(DialogueLine line) {
     scenarioBuilder.addNode(
       VnNode.builder(VnNodeType.DIALOGUE)
@@ -181,7 +215,11 @@ public class VnScenarioBuilder {
     return this;
   }
 
-  /** Offers choices after which the story goes on with the next step, whichever is taken. */
+  /**
+   * Offers choices after which the story goes on with the next step, whichever is taken.
+   *
+   * @param choices texts of the choices
+   */
   public VnScenarioBuilder choice(String... choices) {
     List<Choice> choiceList = new ArrayList<>();
     for (String choiceText : choices) {
@@ -227,11 +265,16 @@ public class VnScenarioBuilder {
     return this;
   }
 
+  /** Offers choices that were built separately, for example with conditions. {@code null} means none. */
   public VnScenarioBuilder choice(Choice... choices) {
     return choiceNodes(choices == null ? new ArrayList<>() : java.util.Arrays.asList(choices));
   }
 
-  /** Continues at a label. */
+  /**
+   * Adds a jump. The story continues at the label and doesn't come back.
+   *
+   * @param labelName a label of this story, which may also be set later
+   */
   public VnScenarioBuilder jump(String labelName) {
     scenarioBuilder.addNode(
       VnNode.builder(VnNodeType.JUMP)
@@ -241,7 +284,7 @@ public class VnScenarioBuilder {
     return this;
   }
 
-  /** Ends the story. */
+  /** Adds the end of the story. Steps after it are only reached by a jump. */
   public VnScenarioBuilder end() {
     scenarioBuilder.addNode(
       VnNode.builder(VnNodeType.END).build()
@@ -249,26 +292,37 @@ public class VnScenarioBuilder {
     return this;
   }
 
+  /** Returns the story with everything added so far. The builder can still be used afterwards. */
   public VnScenario build() {
     return scenarioBuilder.build();
   }
 
   // --- Enhancements below: actions and timing ---
 
+  /**
+   * Shows a character in the default drawing order. See
+   * {@link #show(String, String, CharacterPosition, Integer, String)}.
+   */
   public VnScenarioBuilder show(String characterId, String expression, CharacterPosition position) {
     return show(characterId, expression, position, null);
   }
 
+  /**
+   * Shows a character outside of display slots. See
+   * {@link #show(String, String, CharacterPosition, Integer, String)}.
+   */
   public VnScenarioBuilder show(String characterId, String expression, CharacterPosition position, Integer layerOrder) {
     return show(characterId, expression, position, layerOrder, null);
   }
 
   /**
-   * Shows a character at once.
+   * Shows a character. It appears with a short animation while the story goes on at once.
    *
-   * @param position where to show it, or {@code null} for its last position
+   * @param characterId character to show
+   * @param expression its expression; {@code null} means {@code neutral}
+   * @param position where to show it. If it is {@code null}, the step does nothing.
    * @param layerOrder drawing order, higher in front; {@code null} for the default
-   * @param displaySlot named slot of a display preset, or {@code null}
+   * @param displaySlot name of a separate slot in which to show it, or {@code null}
    */
   public VnScenarioBuilder show(String characterId,
                                  String expression,
@@ -287,14 +341,17 @@ public class VnScenarioBuilder {
     return this;
   }
 
+  /** Hides a character that isn't in a display slot. */
   public VnScenarioBuilder hide(String characterId) {
     return hide(characterId, null);
   }
 
   /**
-   * Hides a character.
+   * Hides a character, or whatever is in a display slot. It disappears with a short animation while the story
+   * goes on at once.
    *
-   * @param displaySlot named slot to clear, or {@code null}
+   * @param characterId character to hide; may be {@code null} if a slot is given
+   * @param displaySlot name of the slot to clear, or {@code null}
    */
   public VnScenarioBuilder hide(String characterId, String displaySlot) {
     scenarioBuilder.addNode(
@@ -306,6 +363,7 @@ public class VnScenarioBuilder {
     return this;
   }
 
+  /** Moves a character. See {@link #move(String, CharacterPosition, String, Easing.Type, long, String, long)}. */
   public VnScenarioBuilder move(String characterId, CharacterPosition position, String expression,
                                  Easing.Type easingType, long durationMs) {
     return move(characterId, position, expression, easingType, durationMs, null);
@@ -324,8 +382,10 @@ public class VnScenarioBuilder {
   }
 
   /**
-   * Moves a character.
+   * Moves a character to another position while the story goes on at once.
    *
+   * @param characterId character to move; {@code null} to move whatever is in the display slot
+   * @param position where it goes. If it is {@code null}, the step does nothing.
    * @param expression expression to change to, or {@code null} to keep the current one
    * @param easingType course of the movement, or {@code null} for the default
    * @param durationMs duration in milliseconds; 0 or less for the default
@@ -352,7 +412,12 @@ public class VnScenarioBuilder {
     return this;
   }
 
-  /** Puts a character or group into a group from this point on. */
+  /**
+   * Puts a character or group into a group from this point on, so that it follows the group's movements.
+   *
+   * @param targetId the character or group
+   * @param parentId its new group; blank, {@code none} or {@code root} takes it out of its group
+   */
   public VnScenarioBuilder group(String targetId, String parentId) {
     scenarioBuilder.addNode(
       VnNode.builder(VnNodeType.GROUP)
@@ -363,7 +428,11 @@ public class VnScenarioBuilder {
     return this;
   }
 
-  /** Pauses the story for some milliseconds. */
+  /**
+   * Pauses the story.
+   *
+   * @param ms length of the pause in milliseconds; 0 or less doesn't pause
+   */
   public VnScenarioBuilder waitMs(long ms) {
     scenarioBuilder.addNode(
       VnNode.builder(VnNodeType.WAIT)
@@ -373,7 +442,12 @@ public class VnScenarioBuilder {
     return this;
   }
 
-  /** Plays music in place of the current track. */
+  /**
+   * Plays music in place of the current track.
+   *
+   * @param trackId the track
+   * @param loop whether it starts again at its end
+   */
   public VnScenarioBuilder playBgm(String trackId, boolean loop) {
     scenarioBuilder.addNode(
       VnNode.builder(VnNodeType.AUDIO)
@@ -386,6 +460,7 @@ public class VnScenarioBuilder {
     return this;
   }
 
+  /** Stops the music at once. */
   public VnScenarioBuilder stopBgm() {
     scenarioBuilder.addNode(
       VnNode.builder(VnNodeType.AUDIO)
@@ -395,7 +470,7 @@ public class VnScenarioBuilder {
     return this;
   }
 
-  /** Stops the music. */
+  /** Stops the music at once. Use {@link #fadeOutBgm(long)} to fade it out. */
   public VnScenarioBuilder fadeOutBgm() {
     scenarioBuilder.addNode(
       VnNode.builder(VnNodeType.AUDIO)
@@ -421,6 +496,7 @@ public class VnScenarioBuilder {
     return this;
   }
 
+  /** Plays a sound effect once, in addition to others that are still playing. */
   public VnScenarioBuilder playSfx(String trackId) {
     scenarioBuilder.addNode(
       VnNode.builder(VnNodeType.AUDIO)
@@ -433,6 +509,7 @@ public class VnScenarioBuilder {
     return this;
   }
 
+  /** Plays a voice recording once, apart from any line. */
   public VnScenarioBuilder playVoice(String trackId) {
     scenarioBuilder.addNode(
       VnNode.builder(VnNodeType.AUDIO)
@@ -445,15 +522,21 @@ public class VnScenarioBuilder {
     return this;
   }
 
+  /**
+   * Adds a visual transition without a mask. See
+   * {@link #transition(VnTransition.TransitionType, long, String, String)}.
+   */
   public VnScenarioBuilder transition(VnTransition.TransitionType type, long durationMs, String targetBackgroundId) {
     return transition(type, durationMs, targetBackgroundId, null);
   }
 
   /**
-   * Adds a visual transition.
+   * Adds a visual transition. The story waits until it is over.
    *
+   * @param type the effect
+   * @param durationMs duration in milliseconds
    * @param targetBackgroundId background to change to, or {@code null} to keep the current one
-   * @param maskAssetPath image that controls the course of a {@code MASK} transition, or {@code null}
+   * @param maskAssetPath picture that controls the course of a {@code MASK} transition, or {@code null}
    */
   public VnScenarioBuilder transition(VnTransition.TransitionType type, long durationMs, String targetBackgroundId, String maskAssetPath) {
     scenarioBuilder.addNode(
@@ -470,7 +553,12 @@ public class VnScenarioBuilder {
 
   // --- Subroutine support ---
 
-  /** Continues at a label until {@link #returnFromCall()}, and then after this step. */
+  /**
+   * Continues at a label, as a jump does, and remembers this place. {@link #returnFromCall()} comes back to the
+   * step after this one. Calls can be nested.
+   *
+   * @param labelName a label of this story
+   */
   public VnScenarioBuilder call(String labelName) {
     scenarioBuilder.addNode(
       VnNode.builder(VnNodeType.CALL)
@@ -480,7 +568,10 @@ public class VnScenarioBuilder {
     return this;
   }
 
-  /** Goes back to the step after the last {@link #call}. */
+  /**
+   * Goes back to the step after the last {@link #call}. If the story wasn't called, it goes on with the next
+   * step.
+   */
   public VnScenarioBuilder returnFromCall() {
     scenarioBuilder.addNode(
       VnNode.builder(VnNodeType.RETURN)
@@ -490,7 +581,7 @@ public class VnScenarioBuilder {
   }
 
   // --- Particle effects ---
-  /** Starts or ends a particle effect. */
+  /** Starts a particle effect, or ends the current one with {@link VnParticleCommand#stop()}. */
   public VnScenarioBuilder particles(VnParticleCommand cmd) {
     scenarioBuilder.addNode(
       VnNode.builder(VnNodeType.PARTICLE)

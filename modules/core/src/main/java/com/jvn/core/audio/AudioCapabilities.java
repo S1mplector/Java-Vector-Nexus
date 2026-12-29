@@ -1,6 +1,18 @@
 package com.jvn.core.audio;
 
-/** Feature declaration for an {@link AudioFacade} implementation. */
+/**
+ * Tells which optional features of {@link AudioFacade} a backend has. Calling the others does no harm, but has
+ * no or a simpler effect.
+ *
+ * @param dedicatedVoiceChannel whether voices are separate from sound effects
+ * @param overlappingSfx whether several sound effects can play at once
+ * @param pauseResume whether music can be paused
+ * @param seek whether music can jump to a position
+ * @param crossfade whether music can fade over to another track
+ * @param fadeOut whether music can fade out
+ * @param spectrum whether it provides spectrum data
+ * @param lifecycleEvents whether it sends {@link AudioEvent}s
+ */
 public record AudioCapabilities(
     boolean dedicatedVoiceChannel,
     boolean overlappingSfx,

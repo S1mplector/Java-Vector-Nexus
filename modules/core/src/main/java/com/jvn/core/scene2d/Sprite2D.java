@@ -1,24 +1,11 @@
 package com.jvn.core.scene2d;
 
 /**
- * A textured 2D entity that draws an image (or image region) on screen.
+ * An entity that shows an image. It can show the whole image, a part of it (see {@link #region}), or several
+ * images on top of each other, whose paths are separated by {@code |}, as in {@code base.png | eyes_happy.png}.
  *
- * <p>{@code Sprite2D} is the most commonly used {@link Entity2D} subclass.
- * It supports three image-drawing modes:</p>
- * <ol>
- *   <li><b>Full image</b> — draws the entire image asset at the sprite's size.</li>
- *   <li><b>Region / atlas slice</b> — draws a rectangular sub-region of the image,
- *       useful for sprite-sheet animations and texture atlases (see {@link #region}).</li>
- *   <li><b>Layer compositing</b> — if the {@link #imagePath} contains pipe ({@code |})
- *       separators, each segment is treated as a separate image path and all layers
- *       are drawn on top of each other at the same transform. This is used for
- *       character expression compositing (e.g. {@code "base.png | eyes_happy.png"}).</li>
- * </ol>
- *
- * <h2>Origin &amp; Pivot</h2>
- * <p>The inherited {@link Entity2D#originX} / {@link Entity2D#originY} values are
- * interpreted as <b>normalised fractions</b> of the sprite's width and height.
- * For example, {@code (0.5, 1.0)} places the pivot at the bottom-centre.</p>
+ * <p>The origin of the entity is a fraction of the sprite's size: 0.5 and 1 put the middle of the bottom edge
+ * at the entity's position. The image is always stretched to the size of the sprite.
  *
  * @see SpriteAnimation2D
  * @see SpriteSheet

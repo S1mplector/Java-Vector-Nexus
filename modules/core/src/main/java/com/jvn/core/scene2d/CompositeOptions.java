@@ -4,6 +4,7 @@ import java.util.Objects;
 
 /** Immutable state applied while an offscreen target is composited. */
 public final class CompositeOptions {
+  /** The options that draw a layer unchanged. */
   private static final CompositeOptions NORMAL =
       new CompositeOptions(1.0, RenderBlendMode.NORMAL, 0.0, null);
 

@@ -25,8 +25,11 @@ final class GalleryFiles {
   }
 
   /**
-   * Reads a file or, if there is none, the class path resource with the same name. Empty if neither exists or it can't be
-   * read.
+   * Reads a file or, if there is none, the class path resource with the same name.
+   *
+   * @param path path relative to the folder that the game runs in, or absolute
+   * @param reader builds the result from the open file
+   * @return the result; empty if neither exists or reading fails, which isn't reported
    */
   static <T> Optional<T> load(String path, Reader<T> reader) {
     Path file = Path.of(path);

@@ -22,6 +22,13 @@ public final class ProcessCpuMeter {
     this(platformCpuTime(), System::nanoTime, Runtime.getRuntime().availableProcessors());
   }
 
+  /**
+   * Creates a meter with its own sources of time, for tests. The first interval starts here.
+   *
+   * @param cpuTimeNanos total processor time of the process in nanoseconds, negative if unknown
+   * @param clockNanos a clock in nanoseconds
+   * @param processors number of processors, at least 1
+   */
   ProcessCpuMeter(LongSupplier cpuTimeNanos, LongSupplier clockNanos, int processors) {
     this.cpuTimeNanos = cpuTimeNanos;
     this.clockNanos = clockNanos;
@@ -42,6 +49,10 @@ public final class ProcessCpuMeter {
     return valid ? Math.min(1.0, (double) cpuDelta / clockDelta / processors) : -1.0;
   }
 
+  /**
+   * Returns a source for the processor time of this process in nanoseconds. It always gives -1 if the Java
+   * runtime can't tell.
+   */
   private static LongSupplier platformCpuTime() {
     var bean = ManagementFactory.getPlatformMXBean(com.sun.management.OperatingSystemMXBean.class);
     return bean == null ? () -> -1L : bean::getProcessCpuTime;

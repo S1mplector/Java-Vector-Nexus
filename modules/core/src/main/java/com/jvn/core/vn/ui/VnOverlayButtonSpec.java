@@ -51,7 +51,10 @@ public record VnOverlayButtonSpec(
     return "viewport".equalsIgnoreCase(coordinateSpace);
   }
 
-  /** Returns {@code viewport} for its names and {@code screen} for anything else. */
+  /**
+   * Returns {@code viewport} for {@code viewport} and {@code screen_global}, and {@code screen} for anything
+   * else. Case doesn't matter.
+   */
   public static String normalizeCoordinateSpace(String raw) {
     String normalized = TextValues.trimOr(raw, "screen");
     if ("viewport".equalsIgnoreCase(normalized) || "screen_global".equalsIgnoreCase(normalized)) {
@@ -60,6 +63,7 @@ public record VnOverlayButtonSpec(
     return "screen";
   }
 
+  /** Returns the value, or the fallback if it is infinite or not a number. */
   private static double sane(double value, double fallback) {
     return Double.isFinite(value) ? value : fallback;
   }

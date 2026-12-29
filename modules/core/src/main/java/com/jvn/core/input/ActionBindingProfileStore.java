@@ -40,10 +40,10 @@ public class ActionBindingProfileStore {
   }
 
   /**
-   * Load a profile from disk. Returns an empty profile if the file
-   * does not exist or cannot be read.
+   * Reads the profile from the file. A file that doesn't exist or can't be read gives an empty profile, without
+   * an error or a message in the log, so a caller can't tell these cases apart.
    *
-   * @return the loaded profile (never {@code null})
+   * @return the profile, never {@code null}
    */
   public ActionBindingProfile load() {
     try {
@@ -56,10 +56,12 @@ public class ActionBindingProfileStore {
   }
 
   /**
-   * Save a profile to disk. Parent directories are created automatically.
+   * Writes a profile to the file, replacing what was there. Missing folders are created. The file is written in
+   * place, so an interrupted save can leave it incomplete.
    *
-   * @param profile the profile to persist; {@code null} is a no-op
-   * @throws IOException if the file cannot be written
+   * @param profile the profile; {@code null} does nothing
+   * @throws IOException if the file can't be written
+   * @throws NullPointerException if the store's path has no parent folder, such as a bare file name
    */
   public void save(ActionBindingProfile profile) throws IOException {
     if (profile == null) return;

@@ -21,16 +21,26 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * Extracts translatable VNS and UI text from a project tree.
+ * Collects the texts of a project that a player sees: dialogue, choices and names in story scripts, and labels
+ * and titles in the config files of the user interface. {@link TranslationCatalogWriter} writes them to a file
+ * for translators.
+ *
+ * <p>The scripts are read line by line without the real parser, so texts in unusual places may be missed.
  */
 public final class TranslationExtractor {
+  /** A line that declares a character, with the displayed name. */
   private static final Pattern CHARACTER = Pattern.compile(
       "^@character\\s+\\S+\\s+\"([^\"]*)\"(?:\\s+.+)?$",
       Pattern.CASE_INSENSITIVE);
+  /** A line of dialogue written as {@code Name: text}. */
   private static final Pattern DIALOGUE_COLON = Pattern.compile("^([^:#@\\[][^:]{0,96}):\\s*(.+)$");
+  /** A line of dialogue written as {@code name "text"}. */
   private static final Pattern DIALOGUE_QUOTED = Pattern.compile("^(\\S+)\\s+\"((?:[^\"\\\\]|\\\\.)*)\"\\s*$");
+  /** A choice with a condition at its end. */
   private static final Pattern CHOICE_CONDITION = Pattern.compile("^(.*)\\[if\\s+.+]\\s*$", Pattern.CASE_INSENSITIVE);
+  /** A line that consists of a command in brackets. */
   private static final Pattern COMMAND = Pattern.compile("^\\[(\\S+)(?:\\s+(.+))?]$");
+  /** Blocks whose contents aren't story text. */
   private static final Set<String> SCRIPT_BLOCK_STARTS = Set.of("java", "timeline");
   private static final Set<String> SCRIPT_BLOCK_ENDS = Set.of("/java", "/timeline");
 
@@ -38,12 +48,12 @@ public final class TranslationExtractor {
   }
 
   /**
-   * Finds the translatable text in all story scripts and user interface config files of a project. Equal
-   * texts are combined.
+   * Collects the texts of all story scripts and user interface config files of a project. Equal texts are
+   * combined into one entry.
    *
    * @param projectRoot the project folder; {@code null} means the working directory
-   * @return the texts, ordered by where they first appear
-   * @throws IOException if the project can't be read
+   * @return the texts, in alphabetical order of the place where each was found first
+   * @throws IOException if a file can't be read
    */
   public static List<TranslationEntry> extract(Path projectRoot) throws IOException {
     Path root = projectRoot == null ? Path.of(".").toAbsolutePath().normalize() : projectRoot.toAbsolutePath().normalize();
@@ -62,6 +72,7 @@ public final class TranslationExtractor {
         .toList();
   }
 
+  /** Returns the files to read, up to 12 folders deep and sorted by path. Links to other folders are followed. */
   private static List<Path> discoverFiles(Path root) throws IOException {
     if (!Files.exists(root)) return List.of();
     try (Stream<Path> stream = Files.walk(root, 12, FileVisitOption.FOLLOW_LINKS)) {
@@ -77,6 +88,10 @@ public final class TranslationExtractor {
     }
   }
 
+  /**
+   * Returns whether a file belongs to version control, build output or an IDE, or its place can't be
+   * determined.
+   */
   private static boolean isIgnored(Path root, Path path) {
     Path rel;
     try {
@@ -93,6 +108,11 @@ public final class TranslationExtractor {
     return false;
   }
 
+  /**
+   * Returns whether a file is a config file of the user interface. All {@code .properties} files count.
+   *
+   * @param name file name in lower case
+   */
   private static boolean isUiConfigFile(String name) {
     return name.endsWith(".menu")
         || name.endsWith(".layout")
@@ -104,6 +124,7 @@ public final class TranslationExtractor {
         || "menu.registry".equals(name);
   }
 
+  /** Collects the texts of a script. Comments and the contents of Java and timeline blocks are skipped. */
   private static void extractVns(Path root, Path file, Map<String, MutableEntry> entries) throws IOException {
     List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
     String rel = slash(root.relativize(file));
@@ -160,6 +181,15 @@ public final class TranslationExtractor {
     }
   }
 
+  /**
+   * Collects the texts in a command: choices, the text of a HUD message, and the titles and texts of a screen.
+   * Other commands have none.
+   *
+   * @param rel path of the script within the project
+   * @param line line number, counted from 1
+   * @param commandName name of the command in lower case
+   * @param payload what follows the name; may be {@code null}
+   */
   private static void extractVnsCommand(
       Path root,
       Path file,
@@ -183,6 +213,10 @@ public final class TranslationExtractor {
     }
   }
 
+  /**
+   * Collects the options of a screen command that hold a text. The options are split at spaces, so only the
+   * first word of a longer text is found.
+   */
   private static void extractScreenCommandOptions(Map<String, MutableEntry> entries, String payload, String occurrencePrefix) {
     for (String token : payload.split("\\s+")) {
       int eq = token.indexOf('=');
@@ -195,6 +229,7 @@ public final class TranslationExtractor {
     }
   }
 
+  /** Collects the texts of a config file. Its keys decide what counts as a text. */
   private static void extractProperties(Path root, Path file, Map<String, MutableEntry> entries) throws IOException {
     Properties props = new Properties();
     try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
@@ -211,6 +246,10 @@ public final class TranslationExtractor {
     }
   }
 
+  /**
+   * Finds the line on which each key of a config file is, counted from 1. Of a repeated key, the first line
+   * counts.
+   */
   private static Map<String, Integer> propertyLineNumbers(Path file) throws IOException {
     Map<String, Integer> out = new LinkedHashMap<>();
     List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
@@ -225,6 +264,10 @@ public final class TranslationExtractor {
     return out;
   }
 
+  /**
+   * Returns the index of the character that ends the key of a line, or -1 if there is none. Characters after a
+   * backslash don't count.
+   */
   private static int separatorIndex(String line) {
     boolean escaped = false;
     for (int i = 0; i < line.length(); i++) {
@@ -243,6 +286,7 @@ public final class TranslationExtractor {
     return -1;
   }
 
+  /** Returns the visible part of a choice, without its condition, target and comment. */
   private static String parseChoiceText(String raw) {
     if (raw == null) return "";
     String text = raw.trim();
@@ -253,6 +297,7 @@ public final class TranslationExtractor {
     return stripInlineComment(text);
   }
 
+  /** Removes a comment that starts with a space and {@code #}. */
   private static String stripInlineComment(String value) {
     if (value == null) return "";
     String text = value.trim();
@@ -261,6 +306,7 @@ public final class TranslationExtractor {
     return text;
   }
 
+  /** Adds a text, or another place to a text that is already known. Values that aren't text are ignored. */
   private static void add(Map<String, MutableEntry> entries, String kind, String sourceText, String occurrence) {
     if (!looksTranslatable(sourceText)) return;
     String text = sourceText.trim();
@@ -269,6 +315,10 @@ public final class TranslationExtractor {
     entry.occurrences.add(occurrence);
   }
 
+  /**
+   * Returns whether a config key names a text, judged by how it ends. Keys of colors, fonts, files and the like
+   * never do.
+   */
   private static boolean isTextProperty(String key) {
     if (key == null || key.isBlank()) return false;
     String lower = key.toLowerCase(Locale.ROOT);
@@ -294,6 +344,7 @@ public final class TranslationExtractor {
         || lower.endsWith("placeholder");
   }
 
+  /** Returns what a config text is used for, judged by its key. */
   private static String propertyKind(String key) {
     String lower = key.toLowerCase(Locale.ROOT);
     if (lower.contains("label")) return "label";
@@ -302,6 +353,10 @@ public final class TranslationExtractor {
     return "ui";
   }
 
+  /**
+   * Returns whether a value looks like text for players. Numbers, colors, switches, file names and references
+   * to a translation key don't.
+   */
   private static boolean looksTranslatable(String value) {
     if (value == null) return false;
     String text = value.trim();
@@ -315,6 +370,7 @@ public final class TranslationExtractor {
     return text.codePoints().anyMatch(cp -> Character.isLetter(cp) || Character.UnicodeScript.of(cp) == Character.UnicodeScript.HAN);
   }
 
+  /** Removes matching quotes around a value and resolves the escapes inside. */
   private static String unquote(String value) {
     if (value == null) return "";
     String text = value.trim();
@@ -324,26 +380,31 @@ public final class TranslationExtractor {
     return text;
   }
 
+  /** Resolves the escapes that a config key can contain. */
   private static String unescapeKey(String key) {
     return key.replace("\\:", ":").replace("\\=", "=").replace("\\ ", " ").replace("\\\\", "\\");
   }
 
+  /** Returns a path with slashes. {@code null} gives an empty text. */
   private static String slash(Path path) {
     return path == null ? "" : path.toString().replace('\\', '/');
   }
 
+  /** An entry whose places are still being collected. */
   private static final class MutableEntry {
     final String key;
     final String sourceText;
     final String kind;
     final Set<String> occurrences = new LinkedHashSet<>();
 
+    /** Creates an entry without any places. */
     MutableEntry(String key, String sourceText, String kind) {
       this.key = key;
       this.sourceText = sourceText;
       this.kind = kind;
     }
 
+    /** Returns the finished entry. */
     TranslationEntry freeze() {
       return new TranslationEntry(key, sourceText, kind, new ArrayList<>(occurrences));
     }

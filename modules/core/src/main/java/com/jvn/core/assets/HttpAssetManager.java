@@ -15,19 +15,26 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * {@link AssetManager} that fetches assets over HTTP(S) with in-memory LRU caching.
+ * Reads the files of a game from a web server and keeps them in memory. Those that weren't used for the longest
+ * time are forgotten first.
  *
- * <p>Used by web exports (TeaVM, CheerpJ) where filesystem access is unavailable.
- * The base URL is configured at construction; all asset lookups are relative to it.</p>
- *
- * <p>Assets are cached in memory with an LRU eviction policy. The cache capacity
- * can be configured; the default is 64 MB.</p>
+ * <p>A web server can't list its folders, so {@link #list} is always empty. Every lookup blocks until the file
+ * is loaded, with a limit of 10 seconds for connecting and 30 for each wait for data. Not safe for use by
+ * several threads.
  */
 public class HttpAssetManager implements AssetManager {
   private static final Logger log = LoggerFactory.getLogger(HttpAssetManager.class);
 
   private final String baseUrl;
+  /**
+   * Size in bytes above which the cache forgets files. One file at most is forgotten for each one that is
+   * added, so the cache can be larger for a while.
+   */
   private final long maxCacheBytes;
+  /**
+   * The loaded files by path, the one that wasn't used for the longest time first. It keeps track of its total
+   * size.
+   */
   private final Map<String, byte[]> cache = new LinkedHashMap<String, byte[]>(16, 0.75f, true) {
     private long totalBytes = 0;
 
@@ -52,10 +59,10 @@ public class HttpAssetManager implements AssetManager {
   };
 
   /**
-   * Construct an HTTP asset manager.
+   * Creates a manager.
    *
-   * @param baseUrl   the base URL (e.g., "https://example.com/assets/")
-   * @param maxCacheBytes maximum cache size in bytes (default 64 MB)
+   * @param baseUrl address in front of all paths, with or without a slash at the end
+   * @param maxCacheBytes size of the cache in bytes
    */
   public HttpAssetManager(String baseUrl, long maxCacheBytes) {
     this.baseUrl = ensureTrailingSlash(baseUrl);
@@ -63,12 +70,15 @@ public class HttpAssetManager implements AssetManager {
   }
 
   /**
-   * Construct an HTTP asset manager with a default cache size of 64 MB.
+   * Creates a manager with a cache of 64 MB.
+   *
+   * @param baseUrl address in front of all paths, with or without a slash at the end
    */
   public HttpAssetManager(String baseUrl) {
     this(baseUrl, 64 * 1024 * 1024);
   }
 
+  /** Returns whether a file can be loaded. For this, it is downloaded and cached unless it already is. */
   @Override
   public boolean exists(AssetType type, String name) {
     try {
@@ -78,6 +88,10 @@ public class HttpAssetManager implements AssetManager {
     }
   }
 
+  /**
+   * Returns the address of a file, without checking that it exists. {@code null} only if the address isn't
+   * valid.
+   */
   @Override
   public URL url(AssetType type, String name) {
     try {
@@ -99,6 +113,7 @@ public class HttpAssetManager implements AssetManager {
     return new ByteArrayInputStream(data);
   }
 
+  /** Always returns an empty list and logs a warning. */
   @Override
   public List<String> list(String directory) {
     // HTTP asset manager cannot list directories (no directory index available)
@@ -106,6 +121,11 @@ public class HttpAssetManager implements AssetManager {
     return Collections.emptyList();
   }
 
+  /**
+   * Returns the contents of a file from the cache or the server.
+   *
+   * @throws IOException if it can't be loaded, which is also logged
+   */
   private byte[] fetch(AssetType type, String name) throws IOException {
     String path = AssetPaths.build(type, name);
     String cacheKey = path;
@@ -135,6 +155,7 @@ public class HttpAssetManager implements AssetManager {
     }
   }
 
+  /** Makes an address end with a slash. A missing address becomes empty. */
   private String ensureTrailingSlash(String url) {
     if (url == null || url.isEmpty()) return "";
     return url.endsWith("/") ? url : url + "/";

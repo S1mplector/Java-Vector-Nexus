@@ -40,7 +40,9 @@ public class Tween {
   private final DoubleConsumer onUpdate;
   private final Runnable onComplete;
 
+  /** Time left of the wait before the first loop, in milliseconds. */
   private long delayRemainingMs;
+  /** Time since the current loop started, in milliseconds. */
   private long loopElapsedMs;
   private long loopsCompleted;
   /** Current yoyo direction, tracked separately so loop-count saturation cannot corrupt parity. */
@@ -48,6 +50,7 @@ public class Tween {
   private boolean finished;
   private double currentValue;
 
+  /** Number of loops for a tween that never ends. */
   public static final int LOOP_INFINITE = -1;
 
   // --- Legacy constructors (preserved for backward compatibility) -------------
@@ -71,6 +74,15 @@ public class Tween {
     this(start, end, durationMs, 0L, toOperator(easingType), 1, false, null, null);
   }
 
+  /**
+   * Creates a tween from all settings and corrects those out of range: the length is at least 1 ms, the delay
+   * at least 0, and the number of loops at least 1 unless it is {@link #LOOP_INFINITE}.
+   *
+   * @param easing eased progress for a progress from 0 through 1; {@code null} means a steady change
+   * @param yoyo whether every second loop runs backwards
+   * @param onUpdate receives each new value; may be {@code null}
+   * @param onComplete runs once at the end; may be {@code null}
+   */
   private Tween(
       double start,
       double end,
@@ -99,8 +111,15 @@ public class Tween {
   }
 
   /**
-   * Advance this tween by {@code deltaMs} and return the current interpolated value.
-   * After the tween finishes all loops, always returns the terminal value.
+   * Moves the tween on and returns its new value. The delay is used up first, and the rest of the time counts
+   * for the loops. Any number of loops can pass in one call.
+   *
+   * <p>The callback for the value runs in each call that gets past the delay. In the last one, the callback for
+   * the end runs after it. Both run in the calling thread, and an exception from them is passed on.
+   *
+   * @param deltaMs time passed in milliseconds; 0 and less change nothing
+   * @return the current value; after the end always the final one, which is the start value for a yoyo tween
+   *     with an even number of loops
    */
   public double update(long deltaMs) {
     if (finished) return currentValue;
@@ -153,25 +172,37 @@ public class Tween {
     return currentValue;
   }
 
+  /** Adds two numbers that aren't negative, giving {@link Long#MAX_VALUE} instead of overflowing. */
   private static long saturatingAdd(long a, long b) {
     if (b > Long.MAX_VALUE - a) return Long.MAX_VALUE;
     return a + b;
   }
 
+  /** Returns the number of finished loops as an {@code int}, limited to its largest value. */
   private int completedLoopCount() {
     return loopsCompleted >= Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) loopsCompleted;
   }
 
+  /** Returns whether the last loop runs from the start value to the end value. */
   private boolean terminalLoopIsForward() {
     if (!yoyo) return true;
     if (loops != LOOP_INFINITE) return (loops & 1) == 1;
     return !reversePhase;
   }
 
+  /**
+   * Returns the value after the last loop. It is exactly the start or end value, whatever the easing gives
+   * there.
+   */
   private double terminalValue() {
     return terminalLoopIsForward() ? end : start;
   }
 
+  /**
+   * Returns the value within the current loop. In a loop that runs backwards, the easing is reversed as well.
+   *
+   * @param tNormalized progress of the loop, 0 through 1
+   */
   private double valueAt(double tNormalized) {
     double phase = tNormalized;
     if (yoyo && reversePhase) {
@@ -218,6 +249,7 @@ public class Tween {
   /** Convenience: build a tween from {@code start} to {@code end}. */
   public static Builder range(double start, double end) { return new Builder(start).to(end); }
 
+  /** Returns a built-in curve as a function. {@code null} means a steady change. */
   private static DoubleUnaryOperator toOperator(Easing.Type type) {
     Easing.Type resolved = type != null ? type : Easing.Type.LINEAR;
     return t -> Easing.apply(resolved, t);
@@ -235,6 +267,11 @@ public class Tween {
     private DoubleConsumer onUpdate;
     private Runnable onComplete;
 
+    /**
+     * Starts with the same start and end value.
+     *
+     * @param start the start value
+     */
     private Builder(double start) {
       this.start = start;
       this.end = start;
@@ -255,7 +292,10 @@ public class Tween {
     /** Sets one of the built-in easing curves. */
     public Builder easing(Easing.Type type) { this.easing = toOperator(type); return this; }
 
-    /** Play {@code count} loops. {@link Tween#LOOP_INFINITE} for unbounded. */
+    /**
+     * Sets how many loops are played, 1 by default. {@link Tween#LOOP_INFINITE} never ends, and other values
+     * below 1 count as 1.
+     */
     public Builder loops(int count) { this.loops = count; return this; }
     /** Makes the tween repeat without an end. */
     public Builder loopForever() { this.loops = LOOP_INFINITE; return this; }
@@ -265,7 +305,10 @@ public class Tween {
     /** Sets whether every second loop runs backwards. */
     public Builder yoyo(boolean enabled) { this.yoyo = enabled; return this; }
 
-    /** Invoked after each {@link Tween#update(long)} with the current value. */
+    /**
+     * Sets what receives the value in each {@link Tween#update(long)} that gets past the delay. It isn't called
+     * while the tween waits, or after its end.
+     */
     public Builder onUpdate(DoubleConsumer fn) { this.onUpdate = fn; return this; }
 
     /** Invoked once when the tween finishes all loops (never for {@link Tween#LOOP_INFINITE}). */

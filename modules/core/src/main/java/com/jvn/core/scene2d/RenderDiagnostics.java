@@ -5,9 +5,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Warn-once diagnostics for optional renderer operations that would otherwise disappear silently. */
+/**
+ * Logs drawing problems that would otherwise go unnoticed. Because drawing happens on every frame, each problem
+ * is logged only once, until {@link #reset()}. Safe to use from several threads.
+ */
 public final class RenderDiagnostics {
   private static final Logger log = LoggerFactory.getLogger(RenderDiagnostics.class);
+  /** Problems that were already logged. */
   private static final Set<String> REPORTED = ConcurrentHashMap.newKeySet();
 
   private RenderDiagnostics() {}

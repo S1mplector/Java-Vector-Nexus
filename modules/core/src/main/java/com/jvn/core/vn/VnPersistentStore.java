@@ -17,17 +17,32 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Cross-save persistent meta-state store for unlocks, gallery flags, and other
- * global VN progression data.
+ * Values of a game that belong to no single save, such as unlocked pictures or reached endings. They are kept
+ * in a JSON file, and each change is written to it at once.
  *
- * <p>A file that cannot be read is never overwritten. Damaged files are renamed to
- * {@code <file>.corrupt} before the first write, and their intact values are kept.</p>
+ * <p><b>Damaged files.</b> The file is never overwritten if that could lose something. If it is damaged, the
+ * values before the damage are used, and it is renamed to {@code <file>.corrupt} before the first write. If it
+ * can't be read at all, for example because another program locks it, nothing is saved until it can. The file
+ * is then read again, and only what changed in the meantime is applied to it.
+ *
+ * <p>Several stores can use the same file one after another, but they don't notice each other's changes;
+ * {@link #load} reads the file again. Not safe for use by several threads.
  */
 public class VnPersistentStore {
   private static final Logger log = LoggerFactory.getLogger(VnPersistentStore.class);
 
+  /**
+   * What could be read from the file. {@code DAMAGED} means that some values may be missing, and
+   * {@code INACCESSIBLE} that nothing could be read although the file exists.
+   */
   private enum Contents { COMPLETE, DAMAGED, INACCESSIBLE }
 
+  /**
+   * The result of reading the file.
+   *
+   * @param contents whether everything could be read
+   * @param values the values that could be read
+   */
   private record Loaded(Contents contents, Map<String, Object> values) {}
 
   private final Path file;
@@ -35,8 +50,13 @@ public class VnPersistentStore {
 
   /** Values as last loaded, used to find this session's changes when the file needs recovery. */
   private Map<String, Object> loadedValues = Map.of();
+  /**
+   * Whether the file held something that couldn't be read, so that {@link #recover} must run before it is
+   * replaced.
+   */
   private boolean needsRecovery;
 
+  /** Creates a store for the current game's file and loads it. */
   public VnPersistentStore() {
     this(VnStoragePaths.persistentData());
   }
@@ -51,6 +71,7 @@ public class VnPersistentStore {
     load();
   }
 
+  /** Returns the file with the values, or {@code null} if they are kept in memory only. */
   public Path getFile() {
     return file;
   }
@@ -60,12 +81,18 @@ public class VnPersistentStore {
     return Collections.unmodifiableMap(new LinkedHashMap<>(values));
   }
 
-  /** Returns a value, or {@code null} if it isn't set. */
+  /**
+   * Returns a value.
+   *
+   * @param key name of the value; surrounding spaces are ignored
+   * @return a boolean, number or text; {@code null} if it isn't set or the key is blank
+   */
   public Object get(String key) {
     if (key == null || key.isBlank()) return null;
     return values.get(key.trim());
   }
 
+  /** Returns whether a value is set, even if it is {@code null}. */
   public boolean contains(String key) {
     if (key == null || key.isBlank()) return false;
     return values.containsKey(key.trim());
@@ -135,6 +162,7 @@ public class VnPersistentStore {
     }
   }
 
+  /** Reads the file without changing this store. A missing file counts as complete and empty. */
   private Loaded read() {
     if (!Files.exists(file)) return new Loaded(Contents.COMPLETE, Map.of());
     byte[] bytes;
@@ -178,6 +206,11 @@ public class VnPersistentStore {
     return true;
   }
 
+  /**
+   * Renames the damaged file to {@code <file>.corrupt}, with a number if there already is one.
+   *
+   * @return whether that worked; if not, the file must not be replaced
+   */
   private boolean setAside() {
     Path copy = file.resolveSibling(file.getFileName() + ".corrupt");
     for (int i = 2; Files.exists(copy); i++) {
@@ -193,7 +226,11 @@ public class VnPersistentStore {
     }
   }
 
-  /** Saves all values. Does nothing if there is no file. A failure is only logged. */
+  /**
+   * Writes all values to the file, with its folder if necessary. Does nothing if there is no file. If an
+   * earlier problem with the file still lasts, or writing fails, this is only logged and the values stay in
+   * memory.
+   */
   public void save() {
     if (file == null) return;
     if (needsRecovery && !recover()) {
@@ -209,6 +246,10 @@ public class VnPersistentStore {
     }
   }
 
+  /**
+   * Converts a value to one that the file can hold: {@code null}, a boolean, a number or a text. A text that
+   * reads as a boolean or number becomes one.
+   */
   private static Object sanitizeValue(Object value) {
     if (value == null) return null;
     if (value instanceof Boolean || value instanceof Number) return value;
@@ -224,6 +265,7 @@ public class VnPersistentStore {
     }
   }
 
+  /** Returns the values as a JSON object with one value per line. Blank keys are left out. */
   private static String toJson(Map<String, Object> values) {
     StringBuilder sb = new StringBuilder();
     sb.append("{\n");
@@ -239,6 +281,7 @@ public class VnPersistentStore {
     return sb.toString();
   }
 
+  /** Appends one value. Everything but {@code null}, booleans and numbers is written as text. */
   private static void appendJsonValue(StringBuilder sb, Object value) {
     if (value == null) {
       sb.append("null");
@@ -249,6 +292,7 @@ public class VnPersistentStore {
     }
   }
 
+  /** Escapes backslashes, quotes, line breaks and tabs for a JSON text. */
   private static String escape(String text) {
     return text == null ? "" : text
         .replace("\\", "\\\\")
@@ -258,6 +302,10 @@ public class VnPersistentStore {
         .replace("\t", "\\t");
   }
 
+  /**
+   * Reads the JSON object of the file. It is lenient about details, such as single quotes, but stops at the
+   * first place it doesn't understand and keeps what it has read. Nested objects and lists aren't supported.
+   */
   private static final class Parser {
     private final String input;
     private int index = 0;
@@ -265,10 +313,15 @@ public class VnPersistentStore {
     /** Whether the whole object was read. If not, only the values before the damage are returned. */
     private boolean complete;
 
+    /** Creates a parser. A byte order mark at the start is ignored. */
     private Parser(String input) {
       this.input = input.startsWith("\uFEFF") ? input.substring(1) : input;
     }
 
+    /**
+     * Reads all values. Afterwards, {@link #complete} tells whether the object was read to its end. A value
+     * counts only if something valid follows it, since otherwise its end may be missing.
+     */
     private Map<String, Object> parseObject() {
       Map<String, Object> out = new LinkedHashMap<>();
       skipWhitespace();
@@ -294,6 +347,7 @@ public class VnPersistentStore {
       return out;
     }
 
+    /** Reads a value, which can also be a text without quotes. */
     private Object parseValue() {
       skipWhitespace();
       if (index >= input.length()) return null;
@@ -314,6 +368,7 @@ public class VnPersistentStore {
       return parseNumberOrString();
     }
 
+    /** Reads a number, or a text without quotes, up to the next comma, brace or space. */
     private Object parseNumberOrString() {
       int start = index;
       while (index < input.length()) {
@@ -332,6 +387,10 @@ public class VnPersistentStore {
       }
     }
 
+    /**
+     * Reads a text in quotes with its escapes. If the closing quote is missing, the text goes to the end of the
+     * file.
+     */
     private String parseString() {
       skipWhitespace();
       if (index >= input.length()) return "";
@@ -365,10 +424,16 @@ public class VnPersistentStore {
       return sb.toString();
     }
 
+    /** Returns whether a word stands at the current place, in any case. */
     private boolean startsWith(String token) {
       return input.regionMatches(true, index, token, 0, token.length());
     }
 
+    /**
+     * Skips spaces and goes past a character if it comes next.
+     *
+     * @return whether it did
+     */
     private boolean consume(char expected) {
       skipWhitespace();
       if (index >= input.length() || input.charAt(index) != expected) return false;
@@ -376,6 +441,7 @@ public class VnPersistentStore {
       return true;
     }
 
+    /** Moves on to the next character that isn't whitespace, or to the end. */
     private void skipWhitespace() {
       while (index < input.length() && Character.isWhitespace(input.charAt(index))) {
         index++;

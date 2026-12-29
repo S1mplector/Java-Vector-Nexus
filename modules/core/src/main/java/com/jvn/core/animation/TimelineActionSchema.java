@@ -15,6 +15,10 @@ import java.util.Set;
  * registered for runtime playback without dialect drift.</p>
  */
 public final class TimelineActionSchema {
+    /**
+     * The actions by their name in lower case, except that names with capitals are normalized when they are
+     * registered.
+     */
     private static final Map<String, ActionSpec> ACTIONS;
 
     /**
@@ -25,6 +29,7 @@ public final class TimelineActionSchema {
      * @param keyAliases accepted alternative names, mapped to canonical ones
      */
     public record ActionSpec(String name, Set<String> keys, Map<String, String> keyAliases) {
+        /** Trims the name and copies both collections. {@code null} becomes empty. */
         public ActionSpec {
             name = name == null ? "" : name.trim();
             keys = Collections.unmodifiableSet(new LinkedHashSet<>(keys != null ? keys : Set.of()));
@@ -93,7 +98,10 @@ public final class TimelineActionSchema {
         return ACTIONS.containsKey(normalize(action));
     }
 
-    /** Returns the canonical names of all actions. The set can't be changed. */
+    /**
+     * Returns the names of all actions in lower case, such as {@code cameramove}. The set can't be changed.
+     * {@link ActionSpec#name} has the usual spelling.
+     */
     public static Set<String> knownActions() {
         return Collections.unmodifiableSet(ACTIONS.keySet());
     }
@@ -131,10 +139,12 @@ public final class TimelineActionSchema {
         return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
     }
 
+    /** Adds an action under its name in lower case. Its keys and aliases are put in lower case too. */
     private static void register(Map<String, ActionSpec> actions, String name, Set<String> keys, Map<String, String> aliases) {
         actions.put(normalize(name), new ActionSpec(name, lowerSet(keys), lowerMap(aliases)));
     }
 
+    /** Returns the keys as a set that keeps their order. */
     private static Set<String> keys(String... values) {
         LinkedHashSet<String> out = new LinkedHashSet<>();
         if (values != null) {
@@ -143,6 +153,7 @@ public final class TimelineActionSchema {
         return out;
     }
 
+    /** Returns a map from pairs of an alias and the key that it stands for. */
     private static Map<String, String> aliases(String... pairs) {
         LinkedHashMap<String, String> out = new LinkedHashMap<>();
         if (pairs == null) return out;
@@ -152,6 +163,7 @@ public final class TimelineActionSchema {
         return out;
     }
 
+    /** Returns the texts trimmed and in lower case, without blank ones. */
     private static Set<String> lowerSet(Set<String> values) {
         LinkedHashSet<String> out = new LinkedHashSet<>();
         if (values != null) {
@@ -163,6 +175,7 @@ public final class TimelineActionSchema {
         return out;
     }
 
+    /** Returns the map with keys and values trimmed and in lower case, without blank ones. */
     private static Map<String, String> lowerMap(Map<String, String> values) {
         LinkedHashMap<String, String> out = new LinkedHashMap<>();
         if (values != null) {

@@ -1,29 +1,10 @@
 package com.jvn.core.scene2d;
 
 /**
- * A grid-based 2D tile map entity backed by a {@link SpriteSheet}.
+ * A grid of tiles from a {@link SpriteSheet}. A cell holds the number of a tile, or -1 if it is empty. Column 0
+ * of row 0 is at the position of the entity, and rows go down.
  *
- * <p>{@code TileMap2D} stores a 2D grid of tile indices. Each cell either
- * contains a tile index (≥ 0) referencing a tile in the sprite sheet, or
- * {@code -1} to indicate an empty cell. During rendering, only non-empty
- * cells are drawn.</p>
- *
- * <h2>Grid Layout</h2>
- * <pre>
- *   (0,0)─────────────────────▶ X (cols)
- *     │  tile(0,0)  tile(1,0)  ...
- *     │  tile(0,1)  tile(1,1)  ...
- *     ▼
- *   Y (rows)
- * </pre>
- *
- * <h2>Physics Integration</h2>
- * <p>{@link #buildStaticColliders(com.jvn.core.physics.PhysicsWorld2D)} creates
- * axis-aligned rectangle colliders for every non-empty tile, enabling basic
- * tile-based collision detection.</p>
- *
- * @see SpriteSheet
- * @see Entity2D
+ * <p>{@link #buildStaticColliders} makes the tiles solid in a physics world.
  */
 public class TileMap2D extends Entity2D {
 
@@ -46,13 +27,13 @@ public class TileMap2D extends Entity2D {
   private final double tileH;
 
   /**
-   * Construct a tile map with all cells initially empty ({@code -1}).
+   * Creates a map without any tiles.
    *
-   * @param sheet     sprite sheet providing tile artwork
-   * @param cols      number of columns (clamped to ≥ 1)
-   * @param rows      number of rows (clamped to ≥ 1)
-   * @param drawTileW display width of each tile
-   * @param drawTileH display height of each tile
+   * @param sheet the tiles
+   * @param cols number of columns, which must be at least 1
+   * @param rows number of rows, which must be at least 1
+   * @param drawTileW width of a tile in logical pixels
+   * @param drawTileH height of a tile in logical pixels
    */
   public TileMap2D(SpriteSheet sheet, int cols, int rows, double drawTileW, double drawTileH) {
     this.sheet = sheet;
@@ -133,10 +114,10 @@ public class TileMap2D extends Entity2D {
   // ──────────────────────────────────────────────────────────────────────────
 
   /**
-   * Create static rectangle colliders in the physics world for every non-empty
-   * tile. This is a simple approach suitable for basic tile-based collision.
+   * Adds a solid rectangle to a physics world for each cell that isn't empty. The position, rotation and scale
+   * of this entity aren't taken into account, and later changes to the tiles don't change the rectangles.
    *
-   * @param world the physics world to populate; {@code null} is a no-op
+   * @param world the physics world; {@code null} does nothing
    */
   public void buildStaticColliders(com.jvn.core.physics.PhysicsWorld2D world) {
     if (world == null) return;

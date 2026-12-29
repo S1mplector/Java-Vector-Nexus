@@ -5,7 +5,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
-/** Immutable input for portable multiline text layout. */
+/**
+ * Describes a text to lay out: its parts with their styles, the limits, and how lines are wrapped and aligned.
+ * Create it with {@link #builder()} and pass it to {@link Blitter2D#layoutText}. It can't be changed.
+ */
 public final class TextLayoutRequest {
   private final List<TextSpan2D> spans;
   private final double maxWidth;
@@ -17,6 +20,11 @@ public final class TextLayoutRequest {
   private final Locale locale;
   private final String ellipsis;
 
+  /**
+   * Checks and copies the settings of a builder.
+   *
+   * @throws IllegalArgumentException if there is no text or a limit isn't positive
+   */
   private TextLayoutRequest(Builder builder) {
     if (builder.spans.isEmpty()) throw new IllegalArgumentException("At least one text span is required");
     if ((!Double.isFinite(builder.maxWidth) && builder.maxWidth != Double.POSITIVE_INFINITY)
@@ -107,7 +115,7 @@ public final class TextLayoutRequest {
     /**
      * Creates the request.
      *
-     * @throws IllegalArgumentException if a limit isn't positive
+     * @throws IllegalArgumentException if there is no text, or a limit or the line height isn't positive
      */
     public TextLayoutRequest build() { return new TextLayoutRequest(this); }
   }

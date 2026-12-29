@@ -4,25 +4,13 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * An animated character entity backed by a {@link SpriteSheet} with named
- * animation clips and an optional dialogue-trigger ID.
+ * A character in a scene that plays named animations from a {@link SpriteSheet}, such as {@code walk_down} or
+ * {@code idle}.
  *
- * <p>{@code CharacterEntity2D} extends {@link Entity2D} with:</p>
- * <ul>
- *   <li><b>Named animations</b> — a map of clip names (e.g. "walk_down", "idle")
- *       to arrays of tile indices. The current clip loops automatically.</li>
- *   <li><b>Dialogue ID</b> — an optional identifier that links this character
- *       to a VN dialogue script or interaction trigger.</li>
- *   <li><b>Bottom-centre origin</b> — the pivot defaults to (0.5, 1.0) so
- *       the position represents the character's feet.</li>
- * </ul>
+ * <p>An animation is a list of tiles and always repeats. The position of the entity is that of the character's
+ * feet, because the origin is the middle of the bottom edge. The speed and dialogue id are only stored here;
+ * the code that moves the character and starts dialogues reads them.
  *
- * <h2>Animation Spec Format</h2>
- * <p>The static helper {@link #parseAnimations(String)} accepts a compact
- * string like {@code "down:0-3,right:4-7,idle:8"} and returns a ready-to-use
- * animation map.</p>
- *
- * @see SpriteSheet
  * @see SpriteAnimation2D
  */
 public class CharacterEntity2D extends Entity2D {
@@ -108,10 +96,11 @@ public class CharacterEntity2D extends Entity2D {
   // ──────────────────────────────────────────────────────────────────────────
 
   /**
-   * Replace the animation set. If no animation is currently selected,
-   * the first clip in the map is activated automatically.
+   * Replaces the animations. If none was selected so far, one of the new ones is, and which one isn't defined
+   * unless the map has an order of its own with a single entry. A selected animation stays selected by name,
+   * even if it no longer exists, in which case nothing is drawn.
    *
-   * @param anims map of clip name → frame index arrays; may be {@code null}
+   * @param anims tiles by the name of the animation; {@code null} removes all
    */
   public void setAnimations(Map<String, int[]> anims) {
     animations.clear();
@@ -124,10 +113,10 @@ public class CharacterEntity2D extends Entity2D {
   }
 
   /**
-   * Switch to a named animation clip. If the name is not found, the call
-   * is silently ignored and the current animation continues.
+   * Starts an animation from its first frame, also if it is already playing. Does nothing if it doesn't exist
+   * or has no frames.
    *
-   * @param name the clip name (e.g. "walk_down")
+   * @param name name of the animation; may be {@code null}
    */
   public void setCurrentAnimation(String name) {
     if (name == null) return;
@@ -165,7 +154,7 @@ public class CharacterEntity2D extends Entity2D {
     }
   }
 
-  /** Draw the current animation frame, offset by the bottom-centre origin. */
+  /** Draws the current frame. Nothing is drawn without a valid animation. */
   @Override
   public void render(Blitter2D b) {
     int frame = currentFrame();
@@ -198,13 +187,11 @@ public class CharacterEntity2D extends Entity2D {
   // ──────────────────────────────────────────────────────────────────────────
 
   /**
-   * Parse a compact animation spec string into a name → frame-index map.
+   * Reads animations from a text such as {@code down:0-3,right:4-7,idle:8}. A range may be given backwards but
+   * is always played forwards. Parts that can't be read are left out without a message.
    *
-   * <p>Format: {@code "clipName:startIdx-endIdx, clipName2:singleIdx, ..."}
-   * <br>Example: {@code "down:0-3,right:4-7,idle:8"}</p>
-   *
-   * @param spec comma-separated clip definitions; may be {@code null}
-   * @return mutable map of clip name → frame index arrays (never {@code null})
+   * @param spec the text; may be {@code null}
+   * @return the tiles by name, in a map that can be changed
    */
   public static Map<String, int[]> parseAnimations(String spec) {
     Map<String, int[]> out = new HashMap<>();

@@ -17,18 +17,11 @@ import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
 /**
- * {@link AssetManager} implementation that resolves assets from the Java
- * classpath (embedded JARs or exploded class directories).
+ * Reads the files of a game from the class path, which is where a packaged game has them. It works with folders
+ * of compiled classes as well as with JAR files.
  *
- * <p>This is the default backend used by {@link AssetCatalog} and is
- * suitable for packaged game distributions where all assets are bundled
- * inside the application JAR.</p>
+ * <p>{@link #list} finds folders only on disk. In a JAR file, it returns just the files.
  *
- * <p>The {@link #list(String)} method handles both {@code file://} and
- * {@code jar://} URL protocols so it works in both IDE and packaged
- * environments.</p>
- *
- * @see FilesystemAssetManager
  * @see OverlayAssetManager
  */
 public class ClasspathAssetManager implements AssetManager {
@@ -69,6 +62,12 @@ public class ClasspathAssetManager implements AssetManager {
     return in;
   }
 
+  /**
+   * Lists what is directly inside a folder, combined from all places on the class path that have it. The order
+   * isn't defined.
+   *
+   * @return the names; empty if the folder doesn't exist or reading fails
+   */
   @Override
   public List<String> list(String directory) {
     // Ensure trailing slash for consistent directory resolution
@@ -91,7 +90,7 @@ public class ClasspathAssetManager implements AssetManager {
     }
   }
 
-  /** List immediate children of a directory resolved via {@code file://} URL. */
+  /** Lists a folder on disk. Returns an empty list if it can't be read. */
   private List<String> listFromFileProtocol(URL url, String dir) {
     try {
       Path path = Paths.get(url.toURI());
@@ -106,7 +105,12 @@ public class ClasspathAssetManager implements AssetManager {
     }
   }
 
-  /** List immediate children of a directory resolved via {@code jar://} URL. */
+  /**
+   * Lists the files directly inside a folder of a JAR file. Folders inside it are left out. Returns an empty
+   * list if it can't be read.
+   *
+   * @param dir path of the folder, in case the address doesn't contain it
+   */
   private List<String> listFromJarProtocol(URL url, String dir) {
     try {
       JarURLConnection conn = (JarURLConnection) url.openConnection();

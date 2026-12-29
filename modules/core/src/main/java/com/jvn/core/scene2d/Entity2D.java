@@ -6,43 +6,30 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Base class for all 2D scene-graph entities (sprites, labels, panels, etc.).
+ * Something in a 2D scene: a sprite, a text, a panel or a group of particles. It holds what all of them have in
+ * common, which is where, in what order and with which effects they are drawn. Subclasses draw themselves in
+ * {@link #render}.
  *
- * <p>{@code Entity2D} holds the core spatial properties shared by every visible
- * object in the engine's 2D world: position, rotation, scale, depth ordering,
- * parallax factors, and a transform origin. Subclasses add domain-specific
- * data (e.g. texture references, text content, particle parameters).</p>
+ * <p>{@link Scene2DBase} applies the position first, then rotation, scale and the supplemental transform, and
+ * then calls {@link #render}. The origin isn't part of this: subclasses that support it, such as
+ * {@link Sprite2D}, read it as a fraction of their size and draw themselves shifted by it, so that they turn
+ * around that point.
  *
- * <h2>Transform Order</h2>
- * <p>When rendered, transforms are typically applied in this order:
- * <ol>
- *   <li>Translate to {@code (x, y)}</li>
- *   <li>Translate by {@code (-originX, -originY)} to move the pivot</li>
- *   <li>Rotate by {@link #rotationDeg} degrees</li>
- *   <li>Scale by {@code (scaleX, scaleY)}</li>
- * </ol>
+ * <p>Entities with a higher depth value are drawn later and cover others. The parallax factors say how much an
+ * entity follows the camera.
  *
- * <h2>Parallax</h2>
- * <p>{@link #parallaxX} and {@link #parallaxY} multiply the camera offset
- * applied to this entity, enabling depth-layered scrolling effects:
- * 1.0 = normal scroll speed, 0.0 = fixed to screen (HUD), &gt;1.0 = foreground.</p>
- *
- * <h2>Depth Sorting</h2>
- * <p>{@link #z} determines draw order within a scene. Higher values are drawn
- * later (on top). The renderer sorts entities by {@code z} before drawing.</p>
- *
- * @see Sprite2D
- * @see Label2D
- * @see Scene2D
- * @see Blitter2D
+ * <p>Timelines can change the numbers registered with {@link #registerAnimatableProperty} by name. The matrix,
+ * blur, brightness and colors are registered here.
  */
 public class Entity2D {
+  /** The color matrix that changes nothing, row by row. */
   private static final double[] IDENTITY_COLOR_MATRIX = new double[] {
       1.0, 0.0, 0.0, 0.0, 0.0,
       0.0, 1.0, 0.0, 0.0, 0.0,
       0.0, 0.0, 1.0, 0.0, 0.0,
       0.0, 0.0, 0.0, 1.0, 0.0
   };
+  /** The properties that timelines can change by name, shared by all entities. */
   private static final AnimatablePropertyRegistry<Entity2D> PROPERTY_REGISTRY =
       new AnimatablePropertyRegistry<>();
 
@@ -87,7 +74,7 @@ public class Entity2D {
   /** Depth value for draw-order sorting. Higher = drawn later (on top). */
   protected double z;
 
-  /** Whether this entity should be drawn and receive updates. */
+  /** Whether the entity is drawn. It is updated either way. */
   protected boolean visible = true;
 
   /** Parallax multiplier for horizontal camera scrolling (1.0 = normal). */
@@ -96,10 +83,10 @@ public class Entity2D {
   /** Parallax multiplier for vertical camera scrolling (1.0 = normal). */
   protected double parallaxY = 1.0;
 
-  /** X component of the transform origin / pivot point (local space). */
+  /** Horizontal origin. {@link Sprite2D} and {@link CharacterEntity2D} read it as a fraction of their width. */
   protected double originX = 0.0;
 
-  /** Y component of the transform origin / pivot point (local space). */
+  /** Vertical origin. {@link Sprite2D} and {@link CharacterEntity2D} read it as a fraction of their height. */
   protected double originY = 0.0;
 
   /** Supplemental affine matrix applied after the standard TRS transform. */
@@ -119,9 +106,14 @@ public class Entity2D {
   /** RGB exposure multiplier. 1.0 is neutral, 0.0 is black. */
   protected double brightness = 1.0;
 
-  /** Arbitrary numeric custom properties that do not have registered handlers. */
+  /**
+   * Names of the custom properties, or {@code null} before the first one. Only the first
+   * {@link #customPropertyCount} entries are used.
+   */
   protected String[] customPropertyKeys = null;
+  /** Values of the custom properties, in the order of {@link #customPropertyKeys}. */
   protected double[] customPropertyValues = null;
+  /** Number of custom properties. */
   protected int customPropertyCount = 0;
 
   // ──────────────────────────────────────────────────────────────────────────
@@ -146,7 +138,7 @@ public class Entity2D {
   /** @return depth value for draw-order sorting */
   public double getZ() { return z; }
 
-  /** @return {@code true} if this entity is visible and should be rendered */
+  /** Returns whether the entity is drawn. */
   public boolean isVisible() { return visible; }
 
   /** @return horizontal parallax multiplier */
@@ -273,11 +265,12 @@ public class Entity2D {
   public void setParallax(double px, double py) { this.parallaxX = px; this.parallaxY = py; }
 
   /**
-   * Set the transform origin (pivot point) in local space.
-   * Rotation and scale are applied around this point.
+   * Sets the point around which the entity turns and scales. What the values mean depends on the kind of
+   * entity; for {@link Sprite2D} and {@link CharacterEntity2D} they are fractions of its size, so 0.5 and 1
+   * stand for the middle of the bottom edge.
    *
-   * @param ox origin X
-   * @param oy origin Y
+   * @param ox horizontal origin
+   * @param oy vertical origin
    */
   public void setOrigin(double ox, double oy) { this.originX = ox; this.originY = oy; }
 
@@ -467,6 +460,7 @@ public class Entity2D {
    */
   public void render(Blitter2D b) {}
 
+  /** Returns the value, or the fallback if it is infinite or not a number. */
   private static double sanitizeFinite(double value, double fallback) {
     return Double.isFinite(value) ? value : fallback;
   }

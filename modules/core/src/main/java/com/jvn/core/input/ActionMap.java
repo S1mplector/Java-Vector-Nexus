@@ -66,7 +66,14 @@ public class ActionMap {
     return bind(action, InputCode.gamepadButton(pad, button));
   }
 
-  /** Bind a gamepad analog axis to an action. */
+  /**
+   * Binds an analog axis of a gamepad to an action. {@link Input} keeps only the value of an axis and never
+   * reports it as pressed or down, so this binding is saved and listed, but it doesn't trigger the action.
+   *
+   * @param pad gamepad index, starting at 0
+   * @param axis name of the axis, such as {@code "LEFT_X"}
+   * @return this map
+   */
   public ActionMap bindGamepadAxis(String action, int pad, String axis) {
     return bind(action, InputCode.gamepadAxis(pad, axis));
   }

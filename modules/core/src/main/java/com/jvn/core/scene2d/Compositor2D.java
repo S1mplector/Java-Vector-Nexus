@@ -5,7 +5,13 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
 
-/** Portable helper for creating, rendering, and combining offscreen 2D layers. */
+/**
+ * Draws to offscreen layers and combines them. It works with every renderer that has
+ * {@link RenderFeature#OFFSCREEN_RENDER_TARGETS}.
+ *
+ * <p>The compositor owns the layers it creates. {@link #close()} disposes of all of them at once, so use it in
+ * a try-with-resources statement or keep it as long as its layers.
+ */
 public final class Compositor2D implements AutoCloseable {
   private final Blitter2D destination;
   private final List<RenderTarget2D> ownedTargets = new ArrayList<>();
@@ -95,7 +101,13 @@ public final class Compositor2D implements AutoCloseable {
     }
   }
 
-  /** Draw the first target, then fade the second target over it. */
+  /**
+   * Draws a layer and, over it, a second one that becomes visible with the progress. The first layer stays
+   * fully visible until the end, so it shows through transparent parts of the second one until it disappears at
+   * 1.
+   *
+   * @param progress 0 shows only the first layer and 1 only the second; other values are limited to this range
+   */
   public void crossFade(
       RenderTarget2D from,
       RenderTarget2D to,
@@ -111,8 +123,13 @@ public final class Compositor2D implements AutoCloseable {
   }
 
   /**
-   * Multiply {@code content}'s alpha by {@code mask}'s alpha in place. Both
-   * targets must belong to the same backend and remain valid.
+   * Makes a layer transparent where a mask is transparent, by multiplying the opacity of both. The layer is
+   * changed, and the mask isn't.
+   *
+   * @param content the layer to change
+   * @param mask a layer of the same renderer
+   * @throws IllegalStateException if a layer was disposed of
+   * @throws UnsupportedOperationException if the renderer has no {@link RenderFeature#ALPHA_MASKS}
    */
   public void applyAlphaMask(RenderTarget2D content, RenderTarget2D mask) {
     ensureValid(content);
@@ -122,6 +139,11 @@ public final class Compositor2D implements AutoCloseable {
     targetBlitter.applyAlphaMask(mask);
   }
 
+  /**
+   * Checks that the destination has everything that the options need.
+   *
+   * @throws UnsupportedOperationException if something isn't supported
+   */
   private void validateOptions(CompositeOptions options) {
     RendererCapabilities capabilities = destination.getCapabilities();
     capabilities.requireBlendMode(options.blendMode());
@@ -129,10 +151,16 @@ public final class Compositor2D implements AutoCloseable {
     if (options.colorMatrix() != null) capabilities.require(RenderFeature.COLOR_MATRIX);
   }
 
+  /**
+   * Checks that a layer wasn't disposed of.
+   *
+   * @throws IllegalStateException if it was
+   */
   private static void ensureValid(RenderTarget2D target) {
     if (!target.isValid()) throw new IllegalStateException("Render target has been disposed");
   }
 
+  /** Disposes of all layers that this compositor created, the newest first. */
   @Override
   public void close() {
     for (int i = ownedTargets.size() - 1; i >= 0; i--) {

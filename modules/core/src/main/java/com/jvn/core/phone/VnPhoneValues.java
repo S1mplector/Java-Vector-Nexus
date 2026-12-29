@@ -7,6 +7,7 @@ import java.util.List;
 final class VnPhoneValues {
   private VnPhoneValues() {}
 
+  /** Splits a text at {@code |}. The parts are trimmed and empty ones are left out. Never returns {@code null}. */
   static List<String> splitPipe(String raw) {
     List<String> values = new ArrayList<>();
     if (raw == null || raw.isBlank()) return values;
@@ -19,6 +20,7 @@ final class VnPhoneValues {
     return values;
   }
 
+  /** Reads a whole number. Returns the fallback for blank or malformed text. */
   static int parseInt(String token, int fallback) {
     if (token == null || token.isBlank()) return fallback;
     try {

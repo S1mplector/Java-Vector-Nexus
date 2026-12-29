@@ -38,10 +38,12 @@ import java.util.Set;
  */
 public final class MenuButtonLayoutLoader {
 
+  /** Keys that describe the whole layout. */
   private static final Set<String> HEADER_KEYS = Set.of(
       "menuId", "resolution", "menuType", "button.ids"
   );
 
+  /** Known keys of a button. Others are kept as extras. */
   private static final Set<String> BUTTON_KEYS = Set.of(
       "label", "tag", "boundsX", "boundsY", "boundsW", "boundsH",
       "asset", "hoverAsset", "disabledAsset"
@@ -65,14 +67,22 @@ public final class MenuButtonLayoutLoader {
   }
 
   /**
-   * Parse a button layout spec from properties.
+   * Reads a layout and discards the diagnostics.
+   *
+   * @param props the properties; {@code null} gives an empty layout
    */
   public static MenuButtonLayoutSpec parse(Properties props) {
     return parseWithDiagnostics(props).spec();
   }
 
   /**
-   * Parse with diagnostic messages for invalid values.
+   * Reads a layout. Problems never stop the reading: a button with incomplete or unusable bounds loses only its
+   * bounds, and unknown keys are kept as extras.
+   *
+   * <p>If {@code button.ids} is missing, the ids are taken from the keys, and the order of the buttons is then
+   * not defined. A repeated id is ignored.
+   *
+   * @param props the properties; {@code null} gives an empty layout and a diagnostic
    */
   public static ParseResult parseWithDiagnostics(Properties props) {
     List<String> diagnostics = new ArrayList<>();
@@ -198,7 +208,9 @@ public final class MenuButtonLayoutLoader {
   }
 
   /**
-   * Serialize a button layout spec to a {@link Properties} object.
+   * Converts a layout to properties, the reverse of {@link #parse}. Values that aren't set are left out.
+   *
+   * @param spec the layout; {@code null} gives empty properties
    */
   public static Properties toProperties(MenuButtonLayoutSpec spec) {
     Properties p = new Properties();
@@ -241,8 +253,13 @@ public final class MenuButtonLayoutLoader {
 
   // ── Utilities ────────────────────────────────────────────────
 
+  /** The four bounds of a button, either all set or all {@code null}. */
   private record BoundsFields(Double x, Double y, Double w, Double h) {}
 
+  /**
+   * Checks the bounds of a button. Negative positions become 0. If a part is missing or a size isn't positive,
+   * all four are dropped, and the menu's layout places the button. Each change adds a diagnostic.
+   */
   private static BoundsFields sanitizeBounds(
       Double x,
       Double y,
@@ -283,6 +300,10 @@ public final class MenuButtonLayoutLoader {
     return new BoundsFields(outX, outY, outW, outH);
   }
 
+  /**
+   * Adds a diagnostic for button keys that have no id or field, and for unknown fields that look like a
+   * misspelled known one. Other unknown fields are accepted silently, because they may be extras.
+   */
   private static void warnUnknownKeys(Properties props, List<String> diagnostics) {
     if (props == null || diagnostics == null) return;
     for (String key : props.stringPropertyNames()) {
@@ -303,6 +324,7 @@ public final class MenuButtonLayoutLoader {
     }
   }
 
+  /** Collects the button ids from the keys. Their order isn't defined. */
   private static List<String> discoverButtonIds(Properties props) {
     Set<String> ids = new LinkedHashSet<>();
     for (String key : props.stringPropertyNames()) {
@@ -318,6 +340,7 @@ public final class MenuButtonLayoutLoader {
     return new ArrayList<>(ids);
   }
 
+  /** Splits a text at its commas. Blank parts are left out. */
   private static List<String> parseCsv(String value) {
     List<String> list = new ArrayList<>();
     if (value == null || value.isBlank()) return list;
@@ -328,6 +351,10 @@ public final class MenuButtonLayoutLoader {
     return list;
   }
 
+  /**
+   * Reads a number, or returns {@code null} if it is missing. An unusable one also gives {@code null} and adds
+   * a diagnostic.
+   */
   private static Double parseOptionalDouble(String raw, List<String> diagnostics, String key) {
     if (raw == null || raw.isBlank()) return null;
     try {
@@ -342,6 +369,7 @@ public final class MenuButtonLayoutLoader {
     }
   }
 
+  /** Writes a number with at most four decimals and a decimal point, without zeros at the end. */
   private static String format(double value) {
     if (Math.rint(value) == value && Math.abs(value) < 1e12) {
       return Long.toString(Math.round(value));

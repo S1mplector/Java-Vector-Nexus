@@ -82,6 +82,7 @@ public class RpgStats implements Serializable {
     return c;
   }
 
+  /** Returns a value limited to the maximum. A maximum of 0 or less means that there is no limit. */
   private double clampToMax(double v, double max) {
     if (max > 0 && v > max) return max;
     return v;

@@ -41,6 +41,7 @@ public record MenuScreenSpec(
     this(id, titleText, subtitleText, hintsText, layoutId, defaultStyleId, wrapSelection, items, null);
   }
 
+  /** Trims the texts. Missing ids become {@code main} for the menu and {@code default} for layout and style. */
   public MenuScreenSpec {
     id = TextValues.trimOr(id, "main");
     titleText = normalizeText(titleText, null);
@@ -52,6 +53,7 @@ public record MenuScreenSpec(
     backgroundAsset = TextValues.trimOr(backgroundAsset, null);
   }
 
+  /** Trims a text but keeps an empty one, which means that nothing is shown. {@code null} gives the default. */
   private static String normalizeText(String v, String def) {
     if (v == null) return def;
     String t = v.trim();

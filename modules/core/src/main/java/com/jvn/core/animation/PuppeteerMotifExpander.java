@@ -7,13 +7,28 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Expands named, parameterized Puppeteer {@code motif} fragments. */
+/**
+ * Replaces reusable pieces of timeline code, called motifs, with their contents before the code is parsed.
+ *
+ * <p>A motif is defined as {@code motif name(speed, height=20) {...}} and used on a line of its own as
+ * {@code use name(speed=300)}. In its body, {@code ${speed}} stands for a parameter. Parameters without a value
+ * or default become empty. Arguments without a name are only available by their number, as {@code ${0}},
+ * {@code ${1}} and so on.
+ */
 public final class PuppeteerMotifExpander {
+  /** The start of a definition up to its opening brace: name and parameters. */
   private static final Pattern DEFINITION = Pattern.compile(
       "(?m)^\\s*motif\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*\\(([^)]*)\\)\\s*\\{");
+  /** A line that uses a motif: indentation, name and arguments. */
   private static final Pattern USE = Pattern.compile(
       "(?m)^(\\s*)use\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*\\(([^)]*)\\)\\s*$");
 
+  /**
+   * A defined motif.
+   *
+   * @param body code between its braces
+   * @param defaults its parameters with their default values, which may be empty
+   */
   private record Motif(String body, LinkedHashMap<String, String> defaults) { }
 
   private PuppeteerMotifExpander() { }
@@ -66,6 +81,10 @@ public final class PuppeteerMotifExpander {
     return expanded;
   }
 
+  /**
+   * Reads the arguments of a use. Those without a name get their number among the unnamed ones, starting at 0,
+   * as their name.
+   */
   private static LinkedHashMap<String, String> parseArguments(String raw) {
     LinkedHashMap<String, String> values = new LinkedHashMap<>();
     if (raw == null || raw.isBlank()) return values;
@@ -79,6 +98,7 @@ public final class PuppeteerMotifExpander {
     return values;
   }
 
+  /** Reads the parameters of a definition with their defaults. A parameter without one gets an empty text. */
   private static LinkedHashMap<String, String> parseParameters(String raw) {
     LinkedHashMap<String, String> values = new LinkedHashMap<>();
     if (raw == null || raw.isBlank()) return values;
@@ -91,6 +111,7 @@ public final class PuppeteerMotifExpander {
     return values;
   }
 
+  /** Splits a text at its commas, except for those in double quotes. The parts are trimmed. */
   private static List<String> splitComma(String raw) {
     List<String> out = new ArrayList<>();
     StringBuilder part = new StringBuilder();
@@ -107,6 +128,12 @@ public final class PuppeteerMotifExpander {
     return out;
   }
 
+  /**
+   * Returns the index of the brace that closes a block, or -1 if there is none. Braces in double quotes don't
+   * count.
+   *
+   * @param open index of the opening brace
+   */
   private static int matchingBrace(CharSequence source, int open) {
     int depth = 0;
     boolean quoted = false;
@@ -120,6 +147,7 @@ public final class PuppeteerMotifExpander {
     return -1;
   }
 
+  /** Puts the indentation of the use in front of each line. */
   private static String indentBody(String body, String indent) {
     String[] lines = body.split("\\R", -1);
     StringBuilder out = new StringBuilder();
@@ -130,6 +158,7 @@ public final class PuppeteerMotifExpander {
     return out.toString();
   }
 
+  /** Trims a value and removes double quotes around it. {@code null} gives an empty text. */
   private static String unquote(String value) {
     if (value == null) return "";
     String trimmed = value.trim();

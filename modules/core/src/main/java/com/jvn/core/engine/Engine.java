@@ -117,6 +117,7 @@ public class Engine implements AutoCloseable {
 
   /** Optional handler that intercepts custom menu actions at runtime. */
   private MenuActionHandler menuActionHandler;
+  /** Path of the music that menus share, or {@code null} if none was set. */
   private String sharedMenuBgmPath;
 
   // ──────────────────────────────────────────────────────────────────────────
@@ -241,6 +242,7 @@ public class Engine implements AutoCloseable {
     ownedResources.clear();
   }
 
+  /** Closes one resource. A failure is only logged, so that the remaining resources are closed too. */
   private void closeResource(AutoCloseable resource) {
     try {
       resource.close();
@@ -398,6 +400,10 @@ public class Engine implements AutoCloseable {
     }
   }
 
+  /**
+   * Adds and removes the listeners for which this was asked while listeners were being called. Changes that
+   * these cause in turn wait for the next time.
+   */
   private void drainPendingListenerMutations() {
     if (pendingListenerMutations.isEmpty()) return;
     // Swap instead of copying to avoid per-drain allocation.
@@ -415,6 +421,11 @@ public class Engine implements AutoCloseable {
     batch.clear();
   }
 
+  /**
+   * Logs a failure of a listener. It doesn't stop the engine or the other listeners.
+   *
+   * @param phase name of the call that failed
+   */
   private static void reportListenerFailure(String phase, Throwable t) {
     log.error("Engine: {} threw {}: {}", phase, t.getClass().getSimpleName(), t.getMessage(), t);
   }
@@ -610,6 +621,11 @@ public class Engine implements AutoCloseable {
     return whole;
   }
 
+  /**
+   * Forgets everything carried over from earlier frames: the smoothed frame time, the fraction left by the time
+   * scale, and the time collected for fixed updates. The time before a pause or restart then doesn't affect the
+   * next frame.
+   */
   private void resetFrameTiming() {
     smoothedDeltaMs = -1.0;
     timeScaleRemainderMs = 0.0;
@@ -617,6 +633,10 @@ public class Engine implements AutoCloseable {
     interpolationAlpha = 0.0;
   }
 
+  /**
+   * Adds two numbers, giving {@link Long#MAX_VALUE} instead of overflowing. A negative or zero {@code b} is
+   * ignored.
+   */
   private static long saturatingAdd(long a, long b) {
     if (b <= 0) return a;
     return a > Long.MAX_VALUE - b ? Long.MAX_VALUE : a + b;

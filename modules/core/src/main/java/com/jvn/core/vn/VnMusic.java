@@ -3,16 +3,17 @@ package com.jvn.core.vn;
 import com.jvn.core.audio.AudioMix;
 
 /**
- * The music a story is playing. It is saved with the game so that loading can bring it back.
+ * The music that a story is playing. It is part of the story's state, so that a save can bring the music back.
  *
- * @param trackId the track, or an empty string for silence
+ * @param trackId the track, or an empty string for silence. {@code null} becomes empty.
  * @param loop whether the track repeats
- * @param volume the track's own volume from 0 to 1, multiplied by the player's music volume
+ * @param volume the track's own volume, limited to 0 through 1. It is multiplied by the player's music volume.
  */
 public record VnMusic(String trackId, boolean loop, float volume) {
-  /** The story has stopped its music. */
+  /** No music, as after the story has stopped it. */
   public static final VnMusic SILENCE = new VnMusic("", false, 1f);
 
+  /** Trims the track and limits the volume. */
   public VnMusic {
     trackId = trackId == null ? "" : trackId.trim();
     volume = AudioMix.clamp(volume);

@@ -4,9 +4,14 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Shared normalization and validation helpers for textbox action buttons.
+ * Knows the actions that buttons on the text box can have. Loaders and the editor use it to check them. What an
+ * action does is decided elsewhere.
+ *
+ * <p>An action may carry its target after a colon, as in {@code open_menu:extras}. Hyphens and spaces count as
+ * underscores, and case doesn't matter.
  */
 public final class VnUiActionButtonActions {
+  /** All names that are accepted, several of which mean the same action. */
   private static final Set<String> SUPPORTED_ACTIONS = Set.of(
       "advance",
       "rollback",

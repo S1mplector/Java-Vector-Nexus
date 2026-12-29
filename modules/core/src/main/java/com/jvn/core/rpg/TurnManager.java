@@ -6,7 +6,10 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Simplified ATB/turn manager: advances meters each update and yields ready combatants.
+ * Decides whose turn it is in combat. Each {@link Combatant} has a meter that fills with its speed. When it is
+ * full, the combatant is ready and the meter starts again, so fast ones act more often.
+ *
+ * <p>There are no fixed rounds, and {@link Combatant#hasActedThisRound()} is neither read nor changed here.
  */
 public class TurnManager implements Serializable {
   private final List<Combatant> combatants = new ArrayList<>();

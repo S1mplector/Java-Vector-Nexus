@@ -10,30 +10,20 @@ import com.jvn.core.math.Shape2D;
 import java.util.List;
 
 /**
- * Platform-agnostic 2D rendering abstraction for the engine's scene graph.
+ * Draws 2D content on whatever surface the platform has. Scenes and entities use only this interface, so they
+ * don't depend on JavaFX or Swing.
  *
- * <p>{@code Blitter2D} defines the drawing contract that every platform backend
- * (JavaFX Canvas, Swing Graphics2D, headless test stub, etc.) must implement.
- * It provides:</p>
- * <ul>
- *   <li><b>State management</b> — fill/stroke colour, alpha, font, transform stack</li>
- *   <li><b>Primitives</b> — rectangles, circles, lines, text</li>
- *   <li><b>Images</b> — full-image and sub-region blitting</li>
- *   <li><b>Optional extensions</b> — vector paths, gradients, clipping, blend modes
- *       (default no-op so basic backends can ignore them)</li>
- * </ul>
+ * <p>Every backend draws rectangles, circles, lines, images and single lines of text, and has a stack of
+ * drawing states. Everything else is optional: {@link #getCapabilities()} tells what a backend supports.
+ * Calling an optional method that takes text or numbers on a backend without it does nothing, except for one
+ * warning in the log. The variants that take an enum, and those for offscreen surfaces, throw an
+ * {@link UnsupportedOperationException} instead.
  *
- * <h2>Transform Stack</h2>
- * <p>{@link #push()} / {@link #pop()} save and restore the current affine
- * transform (translation, rotation, scale). The stack is used by
- * {@link Scene2DBase} to isolate per-entity transforms during rendering.</p>
+ * <p>Color channels and opacities go from 0 to 1, positions are in logical pixels, and the vertical axis points
+ * down.
  *
- * <h2>Colour Model</h2>
- * <p>All colour arguments use <b>normalised doubles</b> in the range [0.0, 1.0]
- * for each of the R, G, B, and A channels.</p>
- *
- * @see Scene2D
- * @see Entity2D
+ * <p>{@link #push()} and {@link #pop()} save and restore the state. {@link Scene2DBase} puts them around each
+ * entity, so an entity can change the state freely.
  */
 public interface Blitter2D {
 
@@ -84,10 +74,10 @@ public interface Blitter2D {
   void setStrokeWidth(double w);
 
   /**
-   * Set the global alpha multiplier. This is combined with per-call alpha values
-   * and affects all subsequent draw operations until changed.
+   * Sets the opacity of everything that is drawn from now on. It replaces the previous global opacity, and the
+   * alpha of a fill or stroke color is multiplied by it.
    *
-   * @param a alpha [0.0, 1.0]
+   * @param a opacity, 0 through 1
    */
   void setGlobalAlpha(double a);
 
@@ -151,13 +141,13 @@ public interface Blitter2D {
   /** Draw a line from {@code (x1, y1)} to {@code (x2, y2)} using the current stroke. */
   void drawLine(double x1, double y1, double x2, double y2);
 
-  /** Draw a typed segment using the current stroke. */
+  /** Draws a line segment with the current stroke. Does nothing for {@code null}. */
   default void drawSegment(Segment2 segment) {
     if (segment == null) return;
     drawLine(segment.x1, segment.y1, segment.x2, segment.y2);
   }
 
-  /** Fill a known core primitive with the current fill colour where supported. */
+  /** Fills a shape by calling the method for its type. Shapes of other types, and {@code null}, are ignored. */
   default void fillShape(Shape2D shape) {
     if (shape == null) return;
     if (shape instanceof Rect r) {
@@ -173,7 +163,10 @@ public interface Blitter2D {
     }
   }
 
-  /** Stroke a known core primitive with the current stroke colour. */
+  /**
+   * Draws the outline of a shape by calling the method for its type. Shapes of other types, and {@code null},
+   * are ignored.
+   */
   default void strokeShape(Shape2D shape) {
     if (shape == null) return;
     if (shape instanceof Rect r) {
@@ -189,7 +182,11 @@ public interface Blitter2D {
     }
   }
 
-  /** Best-effort filled capsule. Backends with round stroke caps render this exactly. */
+  /**
+   * Fills a capsule. This default draws a thick line with round ends, so it uses the color of the stroke
+   * instead of the fill, and the ends are flat if the backend can't round them. The JavaFX, Swing and web
+   * backends have their own version.
+   */
   default void fillCapsule(Capsule2 capsule) {
     if (capsule == null) return;
     push();
@@ -199,7 +196,10 @@ public interface Blitter2D {
     pop();
   }
 
-  /** Stroke a capsule outline with endpoint circles and side rails. */
+  /**
+   * Draws the outline of a capsule as two lines and two full circles, so the inner halves of the circles are
+   * visible too.
+   */
   default void strokeCapsule(Capsule2 capsule) {
     if (capsule == null) return;
     double dx = capsule.x2 - capsule.x1;
@@ -273,7 +273,15 @@ public interface Blitter2D {
    */
   double measureTextWidth(String text, double size, boolean bold);
 
-  /** Measure a string without changing the caller's persistent font state. */
+  /**
+   * Measures a line of text without changing the current font. The default assumes that 80% of the font size
+   * lie above the baseline and 20% below; backends that know the font return its real measurements.
+   *
+   * @param text the text
+   * @param family font family
+   * @param size font size in logical pixels
+   * @param bold whether the text is bold
+   */
   default TextFontMetrics2D measureTextMetrics(
       String text,
       String family,
@@ -290,7 +298,11 @@ public interface Blitter2D {
     }
   }
 
-  /** Select the first available font in a fallback chain. */
+  /**
+   * Returns the first available font of a list, or {@code SansSerif} if there is none.
+   *
+   * @param candidates font families in order of preference; may be {@code null}
+   */
   default String resolveFontFamily(List<String> candidates) {
     if (candidates != null) {
       for (String candidate : candidates) {
@@ -300,7 +312,10 @@ public interface Blitter2D {
     return "SansSerif";
   }
 
-  /** Backends with an installed-font catalog should override this check. */
+  /**
+   * Returns whether a font is installed. The default accepts every name that isn't blank, so backends that know
+   * the installed fonts override it.
+   */
   default boolean isFontAvailable(String family) {
     return family != null && !family.isBlank();
   }
@@ -310,7 +325,13 @@ public interface Blitter2D {
     return TextLayoutEngine.layout(this, request);
   }
 
-  /** Draw a precomputed layout with {@code (x,y)} as its top-left origin. */
+  /**
+   * Draws text that was laid out before. Runs without a color of their own use the current fill.
+   *
+   * @param layout result of {@link #layoutText}; {@code null} draws nothing
+   * @param x left edge of the layout
+   * @param y top edge of the layout
+   */
   default void drawTextLayout(TextLayout2D layout, double x, double y) {
     if (layout == null) return;
     push();

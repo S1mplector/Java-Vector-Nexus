@@ -4,9 +4,8 @@ import com.jvn.core.diagnostics.runtime_logs.logging_strategies.LoggingStrategy;
 import com.jvn.core.diagnostics.runtime_logs.warnings.Warning;
 
 /**
- * Follows the Strategy design pattern.
- * Different strategies for different processes
- * that the program might want to perform when a warning is created
+ * Decides what happens with a new warning. {@link WarningLoggingStrategy} writes it to all places that were
+ * added.
  */
 public interface WarningStrategy {
     /** Handles a warning. */

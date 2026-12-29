@@ -5,7 +5,15 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Runtime-capable stage lighting preset exported from Scene Lighting Studio.
+ * The lighting of a stage: color changes for the background and the character, lights, shapes that cast
+ * shadows, and zones that reflect light in their own way.
+ *
+ * <p>Presets are made in the Scene Lighting Studio, read by {@link VnStagePresetLoader} and drawn by the
+ * {@code VnStage} classes of the {@code fx} module. This class only holds the values and answers which parts
+ * have an effect. All positions are fractions of the stage, so a preset fits every resolution.
+ *
+ * <p>A preset can't be changed after it was created. Results of the lighting can therefore be cached with
+ * {@link #getCacheToken} as their key.
  */
 public final class VnStagePreset {
   private final String id;
@@ -16,13 +24,16 @@ public final class VnStagePreset {
   private final List<Light> lights;
   private final List<Occluder> occluders;
   private final List<ResponseZone> responseZones;
+  /** Every value of the preset as one text, made once in the constructor. */
   private final String cacheToken;
   private final SubjectMaterial subjectMaterial;
   private final SubjectGrade subjectGrade;
+  /** Whether at least one light is soloed that isn't muted or without strength. */
   private final boolean soloLights;
   private final boolean characterLighting;
   private final boolean backgroundLighting;
 
+  /** Creates a preset with the default material and without color changes to the character. */
   public VnStagePreset(
       String id,
       String sourcePath,
@@ -78,12 +89,18 @@ public final class VnStagePreset {
 
   public String getId() { return id; }
   public String getSourcePath() { return sourcePath; }
+  /** The background this preset was made for; empty for any. */
   public String getBackgroundTag() { return backgroundTag; }
+  /** The character sprite this preset was made for; empty for any. */
   public String getSubjectTag() { return subjectTag; }
   public BackgroundGrade getBackgroundGrade() { return backgroundGrade; }
   public List<Light> getLights() { return lights; }
   public List<Occluder> getOccluders() { return occluders; }
   public List<ResponseZone> getResponseZones() { return responseZones; }
+  /**
+   * Returns a text that is equal for presets with equal settings. It serves as part of the keys for cached
+   * pictures.
+   */
   public String getCacheToken() { return cacheToken; }
   public SubjectMaterial getSubjectMaterial() { return subjectMaterial; }
   public SubjectGrade getSubjectGrade() { return subjectGrade; }
@@ -93,10 +110,22 @@ public final class VnStagePreset {
     return subjectTag.isEmpty() || subjectTag.equals(sprite) || subjectMaterial.layers().contains(sprite);
   }
 
+  /**
+   * Returns whether a light is soloed, which switches off all others. Muted lights and those without strength
+   * don't count.
+   */
   public boolean hasSoloLights() { return soloLights; }
 
+  /**
+   * Returns whether characters look different with this preset, because of a color change, a zone or a light
+   * that reaches them. A light behind or in front of the character reaches it if it has a rim light.
+   */
   public boolean hasCharacterLighting() { return characterLighting; }
 
+  /**
+   * Returns whether the background looks different with this preset. Besides its own colors and lights, this
+   * includes lights that fall on the floor and occluders with a brightness of their own.
+   */
   public boolean hasBackgroundLighting() { return backgroundLighting; }
 
   /** Returns whether a light has any effect. If a light is soloed, only soloed ones do. */
@@ -104,6 +133,10 @@ public final class VnStagePreset {
     return !light.muted() && light.intensity() > 0 && (!soloLights || light.solo());
   }
 
+  /**
+   * Joins all values for {@link #getCacheToken}. A new setting must be added here, or pictures with its old
+   * value stay in the caches. Values that are records are included with their {@code toString}.
+   */
   private String buildCacheToken() {
     StringBuilder sb = new StringBuilder();
     sb.append(id).append("|").append(sourcePath).append("|").append(backgroundTag).append("|").append(subjectTag);
@@ -203,6 +236,7 @@ public final class VnStagePreset {
       String overlayBlend,
       double exposure
   ) {
+    /** Creates settings with the normal tint, a soft light overlay and unchanged brightness. */
     public BackgroundGrade(String tintColor, double tintStrength, double saturation, double contrast,
         String overlayColor, double overlayOpacity) {
       this(tintColor, tintStrength, saturation, contrast, overlayColor, overlayOpacity, "Normal", "Soft Light", 0);
@@ -317,6 +351,10 @@ public final class VnStagePreset {
       areaAspect = Math.clamp(Double.isFinite(areaAspect) ? areaAspect : 0, 0, 1);
     }
 
+    /**
+     * Creates a light with the options that older presets don't have at their defaults: physical blending,
+     * classic falloff, soft shadows, an automatic beam angle and no light on the floor.
+     */
     public Light(String name, LightType type, LightLayer layer, double sceneX, double sceneY,
         double sourceX, double sourceY, String color, double intensity, double radius,
         double softness, double silhouette, boolean muted, boolean locked, boolean solo,
@@ -326,7 +364,10 @@ public final class VnStagePreset {
     }
   }
 
-  /** How a light is combined with the picture below it. */
+  /**
+   * How a light is combined with the picture below it. {@code PHYSICAL} and {@code NORMAL} are the same in
+   * {@link #composite}.
+   */
   public enum LightBlend {
     PHYSICAL("Physical"), NORMAL("Normal"), ADD("Add"), SCREEN("Screen"),
     MULTIPLY("Multiply"), OVERLAY("Overlay"), SOFT_LIGHT("Soft Light");
@@ -375,6 +416,7 @@ public final class VnStagePreset {
       return b + (blended - b) * Math.clamp(weight, 0.0, 1.0);
     }
 
+    /** The curve that soft light uses for bright colors. It raises dark channels more strongly than light ones. */
     private static double softLightCurve(double base) {
       return base <= 0.25 ? ((16 * base - 12) * base + 4) * base : Math.sqrt(base);
     }
@@ -425,7 +467,16 @@ public final class VnStagePreset {
     }
   }
 
-  /** Light footprint, perspective horizon and the darkness of projected floor shadows. */
+  /**
+   * How a light falls on the floor. Positions are fractions of the stage, with the origin in the upper-left.
+   *
+   * @param groundX horizontal center of the lit spot
+   * @param groundY vertical center of the lit spot, at least 0.02 below the horizon
+   * @param horizon height at which the floor ends in the distance, 0 through 0.95
+   * @param strength darkness of the shadows on the floor, 0 through 1
+   * @param floorLight strength of the light on the floor, 0 through 1
+   * @param floorExposure brightness change in stops, -4 through 4
+   */
   public record GroundProjection(double groundX, double groundY, double horizon, double strength,
       double floorLight, double floorExposure) {
     /** Limits the values to their ranges. The lit spot always lies below the horizon. */
@@ -438,6 +489,7 @@ public final class VnStagePreset {
       floorExposure = Math.clamp(Double.isFinite(floorExposure) ? floorExposure : 0, -4, 4);
     }
 
+    /** Creates a projection that only casts shadows and doesn't light the floor. */
     public GroundProjection(double groundX, double groundY, double horizon, double strength) {
       this(groundX, groundY, horizon, strength, 0, 0);
     }
@@ -451,6 +503,7 @@ public final class VnStagePreset {
     private final int samples;
 
     ShadowQuality(String label, int samples) { this.label = label; this.samples = samples; }
+    /** Returns how many rays are used for each point. More make the edge of a shadow smoother. */
     public int samples() { return samples; }
     /** Returns the name used in preset files. */
     public String persisted() { return name().toLowerCase(Locale.ROOT); }
@@ -478,7 +531,14 @@ public final class VnStagePreset {
     }
   }
 
-  /** A box in fractional stage coordinates, with the origin in the upper-left. */
+  /**
+   * A box in fractional stage coordinates, with the origin in the upper-left.
+   *
+   * @param x left edge
+   * @param y top edge
+   * @param width width; 0 for a box without an area
+   * @param height height; 0 for a box without an area
+   */
   public record Bounds(double x, double y, double width, double height) {
     /** Limits the box to the stage. */
     public Bounds {
@@ -544,17 +604,27 @@ public final class VnStagePreset {
           ? List.copyOf(floorContacts) : List.of();
     }
 
+    /** Creates a shape whose floor position is derived from its outline and whose shadow isn't adjusted. */
     public Occluder(String name, double opacity, double softness, boolean enabled, List<Point> polygon,
         OccluderShape shape, Bounds bounds) {
       this(name, opacity, softness, enabled, polygon, shape, bounds, -1, 1, 0, false, null, List.of(), 0, null);
     }
 
+    /** Creates a polygon whose floor position is derived from its outline and whose shadow isn't adjusted. */
     public Occluder(String name, double opacity, double softness, boolean enabled, List<Point> polygon) {
       this(name, opacity, softness, enabled, polygon, OccluderShape.POLYGON, null, -1, 1, 0, false, null, List.of(), 0, null);
     }
   }
 
-  /** An artistic adjustment to the projected floor cast around its center. */
+  /**
+   * An adjustment by hand of the shadow on the floor, around the center of the shadow.
+   *
+   * @param offsetX horizontal shift as a fraction of the stage, -1 through 1
+   * @param offsetY vertical shift as a fraction of the stage, -1 through 1
+   * @param scaleX factor for the width, 0.1 through 4
+   * @param scaleY factor for the height, 0.1 through 4
+   * @param angle rotation in degrees, -180 through 180
+   */
   public record ShadowFraming(double offsetX, double offsetY, double scaleX, double scaleY, double angle) {
     /** Limits the values to their ranges. By default, nothing is moved, scaled or rotated. */
     public ShadowFraming {
@@ -566,7 +636,12 @@ public final class VnStagePreset {
     }
   }
 
-  /** Optional local exposure and midtone contrast for a segmented object on a flattened plate. */
+  /**
+   * A change of brightness for an object that is part of the background picture.
+   *
+   * @param exposure brightness change in stops, -4 through 4
+   * @param contrast change of the contrast, -0.8 through 2
+   */
   public record SurfaceTone(double exposure, double contrast) {
     /** Limits the exposure to -4 through 4 and the contrast to -0.8 through 2. */
     public SurfaceTone {
@@ -576,7 +651,8 @@ public final class VnStagePreset {
   }
 
   /**
-   * An area that reflects light in its own way. Positions are fractions of the stage size.
+   * An area of the character that reflects light in its own way. Positions are fractions of the character's
+   * picture.
    *
    * @param name name shown to the author
    * @param boundsX left edge
@@ -585,7 +661,7 @@ public final class VnStagePreset {
    * @param boundsH height
    * @param rotationDeg rotation in degrees
    * @param surfaceClass kind of surface
-   * @param depthBias shift towards or away from the light, -1 through 1
+   * @param depthBias how far the zone is in front, -1 through 1; higher values make it a little brighter
    * @param responseScale factor for the light, 0.1 through 2.5
    * @param polygon outline, if it isn't a box
    * @param grade the zone's own color; {@code null} for none
@@ -603,6 +679,7 @@ public final class VnStagePreset {
       List<Point> polygon,
       ZoneGrade grade
   ) {
+    /** Replaces a missing color with one that changes nothing. The other values are kept as they are. */
     public ResponseZone {
       grade = grade == null ? ZoneGrade.none() : grade;
     }
@@ -654,6 +731,7 @@ public final class VnStagePreset {
       this.persisted = persisted;
     }
 
+    /** Returns the name used in preset files. */
     public String persisted() { return persisted; }
 
     /** Reads a type by name or label. Case doesn't matter. Unknown names mean {@code RADIAL}. */
@@ -683,6 +761,7 @@ public final class VnStagePreset {
       this.persisted = persisted;
     }
 
+    /** Returns the name used in preset files. */
     public String persisted() { return persisted; }
 
     /** Reads a layer by name or label. Case doesn't matter. Unknown names mean {@code CHARACTER}. */
@@ -715,6 +794,7 @@ public final class VnStagePreset {
       this.persisted = persisted;
     }
 
+    /** Returns the name used in preset files. */
     public String persisted() { return persisted; }
 
     /** Reads a kind by name or label. Case doesn't matter. Unknown names mean {@code DEFAULT}. */

@@ -14,30 +14,23 @@ import com.jvn.core.scene2d.Sprite2D;
 import com.jvn.core.graphics.Camera2D;
 
 /**
- * Plays back a {@link TimelineData} against a live scene via
- * {@link SceneAccessor}.
+ * Plays a {@link TimelineData} in a scene, which it reaches through a {@link SceneAccessor}.
  *
- * <p>Create one runner per playback session and call
- * {@link #update(long)} once per frame. The runner interpolates
- * every track's properties at the current elapsed time, applies
- * them to entities in the scene, and triggers audio/event cues
- * as the playhead passes their scheduled times.</p>
+ * <p>Create a runner for each playback and call {@link #update(long)} once per frame. It moves the playhead,
+ * sends out the audio and event cues that were passed, and sets the animated properties to their values.
+ * {@link #applyFrame} shows any moment without cues, for example while an author drags the playhead.
  *
- * <h2>Lifecycle</h2>
- * <ol>
- *   <li>Construct with a timeline and scene accessor.</li>
- *   <li>Call {@link #update(long)} each frame with the frame delta.</li>
- *   <li>Query {@link #isFinished()} to detect completion (non-looping).</li>
- * </ol>
- *
- * @see TimelineData
- * @see SceneAccessor
+ * <p>The runner sets properties only while it runs. When a timeline ends, everything stays at its last values.
+ * A runner can't be started again.
  */
 public class TimelineRunner {
 
     /** Epsilon for floating-point time comparisons. */
     private static final double EPS = 1e-6;
-    /** Prevent a resumed looping timeline from replaying unbounded stale cues in one frame. */
+    /**
+     * Most rounds of a looping timeline whose cues are sent in one update. Without the limit, a game that was
+     * paused for long would send all missed ones at once.
+     */
     private static final long MAX_CUE_CYCLES_PER_UPDATE = 256;
 
     /** The timeline data being played. */
@@ -52,7 +45,10 @@ public class TimelineRunner {
     /** Event cues sorted by time for efficient triggering during playback. */
     private final List<TimelineData.EventCue> sortedEventCues;
 
-    /** Initial entity scale captured before mirror channels start modifying it. */
+    /**
+     * Scale of each entity before it was mirrored, by name. Mirroring multiplies the scale, so it always has to
+     * start from the original one.
+     */
     private final Map<String, double[]> baseScaleByEntity = new HashMap<>();
 
     /** Current playhead position in milliseconds. */
@@ -63,6 +59,7 @@ public class TimelineRunner {
 
     /** {@code true} once the playhead reaches the end (non-looping only). */
     private boolean finished = false;
+    /** What runs once at the end; {@code null} after that. */
     private Runnable onFinished;
     private DoubleConsumer onFrame;
 
@@ -106,11 +103,14 @@ public class TimelineRunner {
     }
 
     /**
-     * Advance the animation by {@code deltaMs} milliseconds, trigger any
-     * audio/event cues in the elapsed interval, and apply interpolated
-     * property values to all tracked entities.
+     * Moves the playhead on, sends the cues that lie between its old and new position, and applies the new
+     * values. When a timeline that doesn't loop reaches its end, the listener for the end runs before the last
+     * values are applied. Does nothing after that.
      *
-     * @param deltaMs frame delta in milliseconds
+     * <p>A cue at the very start is sent with the first update that moves the playhead. If a looping timeline
+     * runs on by many rounds at once, only the cues of the last 256 are sent.
+     *
+     * @param deltaMs time since the last frame in milliseconds; 0 or less applies the current values again
      */
     public void update(long deltaMs) {
         if (finished) return;
@@ -150,10 +150,14 @@ public class TimelineRunner {
     }
 
     /**
-     * Apply the timeline state at a specific time to all entities.
-     * This can be called independently for scrubbing / seeking.
+     * Sets all animated properties to their values at a time, without moving the playhead or sending cues.
+     * Entities that the scene doesn't know are skipped, but their custom properties are still passed to the
+     * scene.
      *
-     * @param timeMs the absolute playback time in milliseconds
+     * <p>Properties without keyframes keep the value that the entity has. The frame listener is called
+     * afterwards.
+     *
+     * @param timeMs time in milliseconds from the start; a value that isn't finite counts as 0
      */
     public void applyFrame(double timeMs) {
         if (!Double.isFinite(timeMs)) timeMs = 0.0;
@@ -228,7 +232,10 @@ public class TimelineRunner {
         if (onFrame != null) onFrame.accept(timeMs);
     }
 
-    /** Moves the entity to where the track has it at the given time. */
+    /**
+     * Moves an entity to where a track has it at a time. A coordinate without keyframes stays as it is. A
+     * {@link TimelineDrivenEntity} is told which coordinates are animated and decides itself what to do.
+     */
     public static void applyPosition(TimelineData.Track track, Entity2D entity, double timeMs) {
         boolean hasX = track.hasKeyframes(TimelineData.Property.X);
         boolean hasY = track.hasKeyframes(TimelineData.Property.Y);
@@ -242,6 +249,7 @@ public class TimelineRunner {
         }
     }
 
+    /** Returns the scale that an entity had when it was first mirrored, and remembers it. */
     private double[] baseScaleFor(String entityName, Entity2D entity) {
         String key = entityName != null && !entityName.isBlank()
             ? entityName
@@ -252,13 +260,25 @@ public class TimelineRunner {
         });
     }
 
+    /**
+     * Returns the factor for the horizontal scale of a mirrored entity: 1 for not mirrored, 0 halfway and -1
+     * for mirrored. It follows a cosine, which looks like a card being turned.
+     *
+     * @param mirrorX progress of the mirroring, limited to 0 through 1
+     */
     private static double mirrorFactor(double mirrorX) {
         if (!Double.isFinite(mirrorX)) return 1.0;
         double clamped = Math.max(0.0, Math.min(1.0, mirrorX));
         return Math.cos(clamped * Math.PI);
     }
 
-    /** Trigger audio cues whose time falls within the given absolute interval. */
+    /**
+     * Sends the audio cues between two moments. In a looping timeline, the interval may cover several rounds.
+     *
+     * @param startAbs start in milliseconds, already covered by the previous frame unless it is 0
+     * @param endAbs end in milliseconds, which may lie after the end of a looping timeline
+     * @param duration length of a round in milliseconds
+     */
     private void triggerAudioInterval(double startAbs, double endAbs, double duration, boolean looping) {
         if (sortedAudioCues.isEmpty() || endAbs + EPS < startAbs) return;
 
@@ -280,7 +300,7 @@ public class TimelineRunner {
         }
     }
 
-    /** Trigger event cues whose time falls within the given absolute interval. */
+    /** Sends the event cues between two moments, by the same rules as {@link #triggerAudioInterval}. */
     private void triggerEventInterval(double startAbs, double endAbs, double duration, boolean looping) {
         if (sortedEventCues.isEmpty() || endAbs + EPS < startAbs) return;
 
@@ -302,7 +322,11 @@ public class TimelineRunner {
         }
     }
 
-    /** Fire event cues within a single-cycle time window. */
+    /**
+     * Sends the event cues within one round.
+     *
+     * @param includeStart whether cues exactly at the start are sent too
+     */
     private void triggerEventWindow(double localStart, double localEnd, boolean includeStart) {
         for (TimelineData.EventCue cue : sortedEventCues) {
             if (cue == null || cue.getType().isBlank()) continue;
@@ -315,7 +339,11 @@ public class TimelineRunner {
         }
     }
 
-    /** Fire audio cues within a single-cycle time window. */
+    /**
+     * Sends the audio cues within one round.
+     *
+     * @param includeStart whether cues exactly at the start are sent too
+     */
     private void triggerAudioWindow(double localStart, double localEnd, boolean includeStart) {
         for (TimelineData.AudioCue cue : sortedAudioCues) {
             if (cue == null || cue.getTrackPath().isBlank()) continue;
@@ -334,7 +362,10 @@ public class TimelineRunner {
         }
     }
 
-    /** Apply an alpha value to the entity, dispatching by concrete type. */
+    /**
+     * Sets the opacity of a sprite, label or panel. Labels and panels keep their color. Other entities have no
+     * opacity and stay as they are.
+     */
     private void applyAlpha(Entity2D entity, double alpha) {
         if (entity instanceof Sprite2D s) {
             s.setAlpha(alpha);
@@ -345,18 +376,22 @@ public class TimelineRunner {
         }
     }
 
+    /** Returns the horizontal pivot of an entity as a fraction of its width. */
     private static double getPivotX(Entity2D entity) {
         return entity.getOriginX();
     }
 
+    /** Returns the vertical pivot of an entity as a fraction of its height. */
     private static double getPivotY(Entity2D entity) {
         return entity.getOriginY();
     }
 
+    /** Sets the point around which an entity turns, as fractions of its size limited to 0 through 1. */
     private static void setPivot(Entity2D entity, double pivotX, double pivotY) {
         entity.setOrigin(clampPivot(pivotX), clampPivot(pivotY));
     }
 
+    /** Limits a fraction to 0 through 1. A value that isn't finite becomes 0.5. */
     private static double clampPivot(double value) {
         if (!Double.isFinite(value)) return 0.5;
         if (value < 0.0) return 0.0;
@@ -364,6 +399,10 @@ public class TimelineRunner {
         return value;
     }
 
+    /**
+     * Returns the value of a custom property that has no keyframes: the default of the camera or entity
+     * property, or the current value of a known entity.
+     */
     private double resolveCustomPropertyDefault(String target, Entity2D entity, String propertyKey) {
         if (propertyKey == null || propertyKey.isBlank()) return 0.0;
         if ("__camera__".equals(target)) {
@@ -377,6 +416,10 @@ public class TimelineRunner {
         return entity.readCustomProperty(propertyKey);
     }
 
+    /**
+     * Ends the playback and runs the listener for the end, which is forgotten first and therefore runs only
+     * once.
+     */
     private void markFinished() {
         if (finished) return;
         finished = true;
@@ -387,6 +430,10 @@ public class TimelineRunner {
         }
     }
 
+    /**
+     * Returns the first round whose cues are sent, so that there are at most
+     * {@link #MAX_CUE_CYCLES_PER_UPDATE}.
+     */
     private static long boundedCueStartCycle(long startCycle, long endCycle) {
         if (endCycle < startCycle) return startCycle;
         long earliestRetained = endCycle > Long.MIN_VALUE + MAX_CUE_CYCLES_PER_UPDATE

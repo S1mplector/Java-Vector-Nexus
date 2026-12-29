@@ -1,7 +1,8 @@
 package com.jvn.core.math;
 
 /**
- * Shared geometry and hit-test helpers for engine primitives.
+ * Tests for points, overlaps, distances and rays with the shapes of this package. All methods only read their
+ * arguments. Shapes that merely touch count as overlapping.
  */
 public final class Geometry2D {
   private Geometry2D() {}
@@ -11,7 +12,7 @@ public final class Geometry2D {
     return shape != null && shape.contains(x, y);
   }
 
-  /** Returns whether two rectangles overlap; {@code false} if either is {@code null}. */
+  /** Returns whether two rectangles overlap or touch; {@code false} if either is {@code null}. */
   public static boolean intersects(Rect a, Rect b) {
     return a != null && b != null && a.intersects(b);
   }
@@ -75,6 +76,7 @@ public final class Geometry2D {
         || cornerWithin(capsule, right, bottom, radius);
   }
 
+  /** Returns whether a corner of a rectangle is at most the radius away from the middle line of a capsule. */
   private static boolean cornerWithin(Capsule2 capsule, double x, double y, double radius) {
     return distancePointSegmentSq(x, y, capsule.x1, capsule.y1, capsule.x2, capsule.y2) <= radius * radius;
   }
@@ -218,6 +220,11 @@ public final class Geometry2D {
     return null;
   }
 
+  /**
+   * Returns whether any part of a segment is in a box, including its edges. It cuts the segment down to the
+   * part between the left and right sides and then to the part between the top and bottom, and checks whether
+   * something is left.
+   */
   private static boolean segmentIntersectsAabb(
       double sx, double sy, double ex, double ey,
       double left, double top, double right, double bottom) {

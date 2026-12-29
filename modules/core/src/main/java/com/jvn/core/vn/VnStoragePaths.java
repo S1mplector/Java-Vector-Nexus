@@ -8,23 +8,32 @@ import java.util.Locale;
 import java.util.Properties;
 
 /**
- * Resolves runtime-owned files for the active game.
+ * Tells where the files that belong to a player are kept: saves, settings and values shared by all saves.
  *
- * <p>Games launched through the runtime are stored below
- * {@code ~/.jvn/games/<game-id>}. Tools without an active game keep the legacy
- * {@code ~/.jvn} root. Set {@value #STORAGE_ROOT_PROPERTY} to use an explicit
- * root instead.</p>
+ * <p>A game started by the runtime has its own folder {@code ~/.jvn/games/<game-id>}, so games don't mix up
+ * their saves. Without a game, for example in tools, the files are directly in {@code ~/.jvn}. The system
+ * property {@value #STORAGE_ROOT_PROPERTY} replaces both with another folder.
+ *
+ * <p>The paths depend on system properties and are determined on each call. {@link #configureGame} must
+ * therefore run before anything is loaded.
  */
 public final class VnStoragePaths {
+  /** System property with the id of the running game. */
   public static final String GAME_ID_PROPERTY = "jvn.game.id";
+  /** System property with a folder to use in place of the usual ones. */
   public static final String STORAGE_ROOT_PROPERTY = "jvn.storage.root";
 
+  /** Longest id, so that paths don't become too long for the file system. */
   private static final int MAX_GAME_ID_LENGTH = 96;
 
   private VnStoragePaths() {
   }
 
-  /** Sets which game's files are used from now on, in this process. A blank id means none. */
+  /**
+   * Sets which game's files are used from now on, in this whole process.
+   *
+   * @param gameId id of the game, which is made usable as a folder name; blank means none
+   */
   public static void configureGame(String gameId) {
     String normalized = normalizeId(gameId);
     if (normalized.isEmpty()) {
@@ -57,13 +66,22 @@ public final class VnStoragePaths {
     return "game";
   }
 
-  /** Returns an id that can be used as a folder name, or {@code game} if nothing usable is left. */
+  /**
+   * Converts a text to an id that can be used as a folder name: lower case letters without accents, digits and
+   * single hyphens, at most 96 characters.
+   *
+   * @param gameId the text; may be {@code null}
+   * @return the id, or {@code game} if nothing usable is left
+   */
   public static String sanitizeGameId(String gameId) {
     String normalized = normalizeId(gameId);
     return normalized.isEmpty() ? "game" : normalized;
   }
 
-  /** Returns the folder for the current game's files. It isn't created. */
+  /**
+   * Returns the folder for the current game's files. It isn't created. If the folder in
+   * {@link #STORAGE_ROOT_PROPERTY} isn't a valid path, the usual one is used.
+   */
   public static Path root() {
     String configuredRoot = System.getProperty(STORAGE_ROOT_PROPERTY, "").trim();
     if (!configuredRoot.isEmpty()) {
@@ -79,7 +97,13 @@ public final class VnStoragePaths {
     return gameId.isEmpty() ? base : base.resolve("games").resolve(gameId);
   }
 
-  /** Games can load any chapter saved in their own per-game directory. */
+  /**
+   * Returns whether a folder is the current game's own save folder in the user's home. All saves in it belong
+   * to this game, so any of them can be loaded, whichever script they come from. Always {@code false} without a
+   * game id.
+   *
+   * @param directory folder to check
+   */
   public static boolean isGameSaveDirectory(Path directory) {
     String gameId = normalizeId(System.getProperty(GAME_ID_PROPERTY));
     if (gameId.isEmpty()) return false;
@@ -87,7 +111,7 @@ public final class VnStoragePaths {
     return expected.toAbsolutePath().normalize().equals(directory.toAbsolutePath().normalize());
   }
 
-  /** Returns the folder for saves. */
+  /** Returns the folder for the current game's saves. It isn't created. */
   public static Path saves() {
     return root().resolve("saves");
   }
@@ -102,6 +126,10 @@ public final class VnStoragePaths {
     return root().resolve("settings.properties");
   }
 
+  /**
+   * Converts a text to an id as described at {@link #sanitizeGameId}; empty if nothing usable is left. Letters
+   * that have no form in a to z are dropped.
+   */
   private static String normalizeId(String raw) {
     if (raw == null || raw.isBlank()) return "";
     String ascii = Normalizer.normalize(raw.trim(), Normalizer.Form.NFKD)
@@ -117,6 +145,7 @@ public final class VnStoragePaths {
     return normalized;
   }
 
+  /** Trims a text; {@code null} becomes empty. */
   private static String value(String raw) {
     return raw == null ? "" : raw.trim();
   }

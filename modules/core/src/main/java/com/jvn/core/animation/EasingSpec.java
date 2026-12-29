@@ -10,18 +10,33 @@ import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Immutable descriptor for either a built-in or contributed easing curve. */
+/**
+ * An easing curve with its parameters, either a built-in one or one from a plugin. It describes the curve;
+ * {@link Easing} calculates it. It can't be changed.
+ *
+ * <p>The text form that {@link #toDslString} writes and {@link #tryParse} reads is used in timeline code.
+ */
 public final class EasingSpec {
+  /** A name followed by arguments in parentheses. */
   private static final Pattern FUNCTION_PATTERN =
       Pattern.compile("^([a-zA-Z_][\\w.-]*)\\s*\\((.*)\\)$");
+  /** The id of a plugin curve. The dot in it tells it from built-in names. */
   private static final Pattern EXTENSION_ID =
       Pattern.compile("^[a-zA-Z_][a-zA-Z0-9_-]*(?:\\.[a-zA-Z_][a-zA-Z0-9_-]*)+$");
 
   private final Easing.Type type;
   private final double[] parameters;
+  /** Id of the plugin curve, or {@code null} for a built-in one. */
   private final String extensionId;
   private final Map<String, Double> namedParameters;
 
+  /**
+   * Creates a curve and copies its parameters.
+   *
+   * @param parameters parameters of a built-in curve, or {@code null}
+   * @param extensionId id of a plugin curve, or {@code null} for a built-in one
+   * @param namedParameters parameters of a plugin curve, or {@code null}
+   */
   private EasingSpec(Easing.Type type, double[] parameters, String extensionId,
                      Map<String, Double> namedParameters) {
     this.type = type != null ? type : Easing.Type.LINEAR;
@@ -151,6 +166,10 @@ public final class EasingSpec {
   }
   @Override public int hashCode() { return Objects.hash(type, Arrays.hashCode(parameters), extensionId, namedParameters); }
 
+  /**
+   * Converts a name such as {@code easeInQuad} or {@code ease-in-quad} to that of an {@link Easing.Type}.
+   * {@code ease_in}, {@code ease_out} and {@code ease_in_out} mean the quadratic curves.
+   */
   private static String normalizeTypeToken(String token) {
     String normalized = camelToSnake(token == null ? "" : token.trim()).toUpperCase(Locale.ROOT).replace('-', '_');
     if ("EASE_IN".equals(normalized)) return "EASE_IN_QUAD";
@@ -159,6 +178,7 @@ public final class EasingSpec {
     return normalized;
   }
 
+  /** Puts an underscore in front of each upper case letter that follows a lower case letter or digit. */
   private static String camelToSnake(String token) {
     StringBuilder out = new StringBuilder(token.length() + 8);
     for (int i = 0; i < token.length(); i++) {
@@ -172,6 +192,10 @@ public final class EasingSpec {
     return out.toString();
   }
 
+  /**
+   * Reads numbers separated by commas. Blank text gives an empty array, and {@code null} is returned if a part
+   * isn't a number.
+   */
   private static double[] parseArguments(String raw) {
     if (raw == null || raw.trim().isEmpty()) return new double[0];
     String[] parts = raw.split(",");
@@ -183,6 +207,12 @@ public final class EasingSpec {
     return values;
   }
 
+  /**
+   * Reads parameters written as {@code name: value} or {@code name=value}, separated by commas. Names are put
+   * in lower case with underscores.
+   *
+   * @throws IllegalArgumentException if a part has another form, a name is repeated or a value isn't a number
+   */
   private static Map<String, Double> parseNamedArguments(String raw) {
     if (raw == null || raw.isBlank()) return Map.of();
     LinkedHashMap<String, Double> values = new LinkedHashMap<>();
@@ -196,6 +226,7 @@ public final class EasingSpec {
     return values;
   }
 
+  /** Returns the parameters with their names in lower case and with underscores. */
   private static Map<String, Double> normalizeNames(Map<String, Double> parameters) {
     if (parameters == null || parameters.isEmpty()) return Map.of();
     LinkedHashMap<String, Double> normalized = new LinkedHashMap<>();
@@ -203,6 +234,7 @@ public final class EasingSpec {
     return normalized;
   }
 
+  /** Removes matching single or double quotes around a text. */
   private static String stripQuotes(String value) {
     if (value.length() >= 2 && ((value.startsWith("\"") && value.endsWith("\""))
         || (value.startsWith("'") && value.endsWith("'")))) return value.substring(1, value.length() - 1);

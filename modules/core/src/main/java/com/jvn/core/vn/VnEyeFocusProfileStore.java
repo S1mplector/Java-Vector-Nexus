@@ -19,18 +19,28 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Loads and saves Puppeteer/runtime eye-focus rig profiles.
+ * Loads and saves the {@link VnEyeFocusProfile}s of a project. Puppeteer writes them to the project folder, and
+ * the game reads them from its assets.
+ *
+ * <p>They are kept in one properties file. {@code profile.count} tells how many there are, and each has keys
+ * such as {@code profile.0.character}, {@code profile.0.expression}, {@code profile.0.sourceX} and
+ * {@code profile.0.layer.7}. If the count is missing, the highest number in the keys is used.
  */
 public final class VnEyeFocusProfileStore {
   private static final Logger log = LoggerFactory.getLogger(VnEyeFocusProfileStore.class);
+  /** Path of the file within the project folder. */
   public static final String CONFIG_PATH = "config/puppeteer/eye-focus.properties";
+  /** Path of the file within the game's config assets. */
   public static final String ASSET_CONFIG_PATH = "puppeteer/eye-focus.properties";
 
   private VnEyeFocusProfileStore() {}
 
   /**
-   * Loads the profiles of a project folder. Returns an empty list if there are none or the file can't be
-   * read.
+   * Loads the profiles of a project folder. If the file exists but can't be read, a copy of it is kept, because
+   * Puppeteer will save over it.
+   *
+   * @param projectRoot project folder; {@code null} gives no profiles
+   * @return the profiles, unmodifiable; empty if there are none or the file can't be read
    */
   public static List<VnEyeFocusProfile> load(File projectRoot) {
     if (projectRoot == null) return List.of();
@@ -46,7 +56,10 @@ public final class VnEyeFocusProfileStore {
     }
   }
 
-  /** Saves the profiles to a project folder, replacing all earlier ones. A failure is only logged. */
+  /**
+   * Saves the profiles to a project folder, replacing all earlier ones. A failure is only logged. Nothing
+   * happens if either argument is {@code null}.
+   */
   public static void save(File projectRoot, Iterable<VnEyeFocusProfile> profiles) {
     if (projectRoot == null || profiles == null) return;
     Path file = projectRoot.toPath().resolve(CONFIG_PATH);
@@ -59,8 +72,11 @@ public final class VnEyeFocusProfileStore {
   }
 
   /**
-   * Loads the running game's profiles by {@linkplain VnEyeFocusProfile#key() key}. Returns an empty map if
-   * there are none.
+   * Loads the profiles of the running game. The file is looked for at both paths, among the config assets and
+   * then among the other ones, and the first that can be read is used.
+   *
+   * @param assets the game's assets; {@code null} gives no profiles
+   * @return the profiles by {@linkplain VnEyeFocusProfile#key() key}, unmodifiable; empty if there are none
    */
   public static Map<String, VnEyeFocusProfile> loadFromAssets(AssetCatalog assets) {
     if (assets == null) return Map.of();
@@ -79,7 +95,10 @@ public final class VnEyeFocusProfileStore {
     return Map.of();
   }
 
-  /** Converts profiles to properties that {@link #parse} reads. Profiles without a character are left out. */
+  /**
+   * Converts profiles to properties that {@link #parse} reads. Profiles without a character are left out, and
+   * numbers are written with a decimal point on every computer.
+   */
   public static Properties write(Iterable<VnEyeFocusProfile> profiles) {
     Properties props = new Properties();
     int index = 0;
@@ -108,7 +127,13 @@ public final class VnEyeFocusProfileStore {
     return props;
   }
 
-  /** Reads profiles from properties. Entries that can't be used are left out. */
+  /**
+   * Reads profiles from properties. Entries without a character are left out, and numbers that can't be read
+   * get their defaults.
+   *
+   * @param props the properties; {@code null} gives no profiles
+   * @return the profiles in the order of their numbers, unmodifiable
+   */
   public static List<VnEyeFocusProfile> parse(Properties props) {
     if (props == null) return List.of();
     int count = parseInt(props.getProperty("profile.count"), -1);
@@ -126,8 +151,11 @@ public final class VnEyeFocusProfileStore {
   }
 
   /**
-   * Returns the profiles by {@linkplain VnEyeFocusProfile#key() key}, unmodifiable. If two have the same key,
-   * the last one counts.
+   * Returns the profiles by {@linkplain VnEyeFocusProfile#key() key}. If two have the same key, the last one
+   * counts. Profiles without a character are left out.
+   *
+   * @param profiles the profiles; {@code null} counts as none
+   * @return an unmodifiable map
    */
   public static Map<String, VnEyeFocusProfile> byKey(Iterable<VnEyeFocusProfile> profiles) {
     Map<String, VnEyeFocusProfile> map = new LinkedHashMap<>();
@@ -140,6 +168,12 @@ public final class VnEyeFocusProfileStore {
     return Map.copyOf(map);
   }
 
+  /**
+   * Reads one profile.
+   *
+   * @param prefix start of its keys, such as {@code profile.0.}
+   * @return the profile, or {@code null} if it has no character
+   */
   private static VnEyeFocusProfile parseProfile(Properties props, String prefix) {
     String character = clean(props.getProperty(prefix + "character"));
     if (character.isBlank()) return null;
@@ -169,6 +203,11 @@ public final class VnEyeFocusProfileStore {
         layers);
   }
 
+  /**
+   * Reads a properties file from the game's assets.
+   *
+   * @return the properties, or {@code null} if the file is missing or, with a warning in the log, can't be read
+   */
   private static Properties loadAssetProperties(AssetCatalog assets, AssetType type, String path) {
     if (!assets.exists(type, path)) return null;
     Properties props = new Properties();
@@ -181,6 +220,10 @@ public final class VnEyeFocusProfileStore {
     }
   }
 
+  /**
+   * Returns one more than the highest number in the keys, or 0 if there are no profiles. This is for files
+   * without {@code profile.count}.
+   */
   private static int inferCount(Properties props) {
     int max = -1;
     for (String key : props.stringPropertyNames()) {
@@ -193,10 +236,12 @@ public final class VnEyeFocusProfileStore {
     return max + 1;
   }
 
+  /** Trims a text; {@code null} becomes empty. */
   private static String clean(String raw) {
     return raw == null ? "" : raw.trim();
   }
 
+  /** Reads a whole number, or returns the fallback if the text is none. */
   private static int parseInt(String raw, int fallback) {
     try {
       return Integer.parseInt(clean(raw));

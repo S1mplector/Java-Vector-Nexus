@@ -5,7 +5,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Aggregate RPG state for saves.
+ * All RPG data of a game in one object that can be saved: the stats, inventory and equipment of each character,
+ * by the character's id, and one quest log.
  */
 public class RpgState implements Serializable {
   private final Map<String, RpgStats> actors = new HashMap<>();

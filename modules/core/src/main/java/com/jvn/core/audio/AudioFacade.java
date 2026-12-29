@@ -3,26 +3,20 @@ package com.jvn.core.audio;
 import java.io.File;
 
 /**
- * Platform-agnostic audio API used by the engine and VN runtime.
+ * Plays the music, sound effects and voices of a game. The engine uses only this interface, and each platform
+ * provides a backend.
  *
- * <p>{@code AudioFacade} defines three main channels — <b>BGM</b>
- * (background music), <b>SFX</b> (sound effects), and <b>Voice</b> —
- * plus optional real-time spectrum analysis.</p>
+ * <p>There is one track of music at a time, any number of sound effects that end by themselves, and voices,
+ * which count as sound effects if a backend has no channel for them. Tracks are named by their path or id, see
+ * {@link com.jvn.core.assets.AudioAssetResolver}.
  *
- * <p>Only three methods are abstract ({@link #playBgm}, {@link #stopBgm},
- * {@link #playSfx}). All others provide sensible default (no-op)
- * implementations so backends only need to override what they support.</p>
- *
- * <h2>Channel Hierarchy</h2>
- * <pre>
- * BGM   — loopable background music track (one at a time)
- * SFX   — fire-and-forget sound effects
- * Voice — treated as SFX by default; override for dedicated voice channel
- * </pre>
+ * <p>Only {@link #playBgm(String, boolean)}, {@link #stopBgm} and {@link #playSfx(String)} must be implemented.
+ * The defaults of the other methods do nothing or something simpler, and {@link #capabilities} tells what a
+ * backend really supports.
  */
 public interface AudioFacade extends AutoCloseable {
 
-  /** Configure the project root used to resolve relative audio asset identifiers. */
+  /** Sets the project folder in which sounds are searched. Backends that don't read files ignore it. */
   default void setProjectRoot(File root) {}
 
   // ──────────────────────────────────────────────────────────────────────────
@@ -37,7 +31,14 @@ public interface AudioFacade extends AutoCloseable {
    */
   void playBgm(String trackId, boolean loop);
 
-  /** Keep the requested track playing without restarting an active loop. */
+  /**
+   * Makes sure that a track is playing. If it is already playing or loading with the same loop setting, nothing
+   * changes, and if it is paused, it continues. Otherwise it starts from the beginning.
+   *
+   * <p>A backend that doesn't report its state in {@link #snapshot} starts the track each time.
+   *
+   * @param trackId the track; not {@code null}
+   */
   default void ensureBgmPlaying(String trackId, boolean loop) {
     AudioSnapshot current = snapshot();
     if (trackId.equals(current.bgmTrackId()) && loop == current.bgmLooping()) {
@@ -103,7 +104,7 @@ public interface AudioFacade extends AutoCloseable {
     playBgm(trackId, loop, volume);
   }
 
-  /** Crossfade to music with its own volume. */
+  /** Fades from the current music to a new track with its own volume. The default ignores that volume. */
   default void crossfadeBgm(String trackId, long ms, boolean loop, float volume) { crossfadeBgm(trackId, ms, loop); }
 
   /** Play a sound effect at its own volume. */
@@ -125,16 +126,21 @@ public interface AudioFacade extends AutoCloseable {
   /** Set the voice volume [0, 1]. */
   default void setVoiceVolume(float volume) {}
 
-  /** Set a master gain applied after all channel gains. */
+  /** Sets the volume that is multiplied with that of every channel, 0 through 1. */
   default void setMasterVolume(float volume) {}
 
   /** Mute or restore output without discarding configured volume levels. */
   default void setMuted(boolean muted) {}
 
+  /** Returns the volume of all channels together. Always 1 if the backend doesn't report it. */
   default float getMasterVolume() { return 1f; }
+  /** Returns the volume of music. Always 1 if the backend doesn't report it. */
   default float getBgmVolume() { return 1f; }
+  /** Returns the volume of sound effects. Always 1 if the backend doesn't report it. */
   default float getSfxVolume() { return 1f; }
+  /** Returns the volume of voices. Always 1 if the backend doesn't report it. */
   default float getVoiceVolume() { return 1f; }
+  /** Returns whether sound is switched off. Always {@code false} if the backend doesn't report it. */
   default boolean isMuted() { return false; }
 
   // ──────────────────────────────────────────────────────────────────────────
@@ -147,25 +153,30 @@ public interface AudioFacade extends AutoCloseable {
   /** Resume a previously paused BGM track. */
   default void resumeBgm() {}
 
-  /** Pause all audio channels. */
+  /** Pauses everything. The default pauses only the music. */
   default void pauseAllAudio() { pauseBgm(); }
 
-  /** Resume all audio channels. */
+  /** Continues everything. The default continues only the music. */
   default void resumeAllAudio() { resumeBgm(); }
 
   /** Seek the BGM track to the given position in seconds. */
   default void seekBgmSeconds(double seconds) {}
 
   /**
-   * Cross-fade from the current BGM to a new track over {@code ms} milliseconds.
+   * Fades from the current music to a new track. The default does nothing at all, so check
+   * {@link AudioCapabilities#crossfade()} first.
    *
-   * @param trackId the new track to fade in
-   * @param ms      cross-fade duration in milliseconds
-   * @param loop    whether the new track should loop
+   * @param trackId the new track
+   * @param ms duration in milliseconds
+   * @param loop whether the new track repeats
    */
   default void crossfadeBgm(String trackId, long ms, boolean loop) {}
 
-  /** Fade the current BGM to silence and stop it. */
+  /**
+   * Fades out the music and then stops it. The default stops it at once.
+   *
+   * @param ms duration in milliseconds
+   */
   default void fadeOutBgm(long ms) { stopBgm(); }
 
   // ──────────────────────────────────────────────────────────────────────────
@@ -178,14 +189,15 @@ public interface AudioFacade extends AutoCloseable {
   /** Explicit feature declaration; callers should consult this before optional operations. */
   default AudioCapabilities capabilities() { return AudioCapabilities.basic(); }
 
-  /** Point-in-time transport and mixer state. */
+  /** Returns what is playing now and at which volumes. The default always reports that nothing is playing. */
   default AudioSnapshot snapshot() { return AudioSnapshot.unavailable(); }
 
   /** Registers a listener for playback events. Backends without event support ignore this. */
   default void addListener(AudioListener listener) {}
+  /** Removes a listener. The default does nothing. */
   default void removeListener(AudioListener listener) {}
 
-  /** Release players, workers, listeners, and temporary resources. */
+  /** Ends all sounds and releases everything that the backend uses. The default only stops the sounds. */
   @Override
   default void close() { stopAllAudio(); }
 

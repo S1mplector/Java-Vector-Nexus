@@ -43,6 +43,10 @@ public final class InputCode {
   /** Gamepad index (0-based); 0 for keyboard/mouse. */
   private final int gamepad;
 
+  /**
+   * Creates a code from its parts without changing them. The factory methods bring names into their standard
+   * form first.
+   */
   private InputCode(Device device, String name, int index, int gamepad) {
     this.device = device;
     this.name = name;
@@ -74,7 +78,9 @@ public final class InputCode {
     return new InputCode(Device.MOUSE_BUTTON, null, button, 0);
   }
 
+  /** The wheel turned up. */
   private static final InputCode WHEEL_UP = new InputCode(Device.MOUSE_WHEEL, "UP", -1, 0);
+  /** The wheel turned down. */
   private static final InputCode WHEEL_DOWN = new InputCode(Device.MOUSE_WHEEL, "DOWN", -1, 0);
 
   /** Return the binding for a vertical scroll delta, or null for no vertical motion. */
@@ -146,10 +152,11 @@ public final class InputCode {
   }
 
   /**
-   * Decode a pipe-delimited string back into an {@code InputCode}.
+   * Reads a code written by {@link #encode()}. The names of keyboard keys are brought into their standard form,
+   * so {@code ESC} is read as {@code ESCAPE}. Other names are used as they are.
    *
-   * @param raw the encoded string from {@link #encode()}
-   * @return the decoded input code, or {@code null} if the format is invalid
+   * @param raw the encoded text; may be {@code null}
+   * @return the code, or {@code null} if the text has fewer than four parts or an unknown device
    */
   public static InputCode decode(String raw) {
     if (raw == null || raw.isBlank()) return null;

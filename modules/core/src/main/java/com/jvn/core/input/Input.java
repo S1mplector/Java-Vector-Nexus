@@ -137,11 +137,12 @@ public class Input {
   public void gamepadButtonUp(int pad, String button) { handleButton(InputCode.gamepadButton(pad, button), false); }
 
   /**
-   * Set the current value of a gamepad analog axis.
+   * Sets the current value of an analog axis of a gamepad. The value is kept as it is until the next call; it
+   * isn't limited, and an axis never counts as pressed or down.
    *
-   * @param pad   gamepad index (0-based)
-   * @param axis  axis name (e.g. "LEFT_X")
-   * @param value axis value, typically [-1.0, 1.0]
+   * @param pad gamepad index, starting at 0
+   * @param axis name of the axis, such as {@code "LEFT_X"}
+   * @param value the value, usually from -1 through 1
    */
   public void setGamepadAxis(int pad, String axis, double value) {
     InputCode code = InputCode.gamepadAxis(pad, axis);
@@ -184,7 +185,12 @@ public class Input {
   /** @return current mouse Y in logical coordinates */
   public double getMouseY() { return mouseY; }
 
-  /** Accumulate vertical scroll and record its direction as a momentary input. */
+  /**
+   * Adds to the vertical scroll distance of this frame and marks the wheel direction as pressed. A wheel
+   * direction is only ever pressed, never held down. Does nothing if the distance is 0 or not finite.
+   *
+   * @param dy the distance; positive is up
+   */
   public void addScrollDeltaY(double dy) {
     InputCode direction = InputCode.mouseWheel(dy);
     if (direction == null) return;

@@ -71,6 +71,10 @@ public class FrameStats {
     recomputeDerived();
   }
 
+  /**
+   * Finds the shortest and longest frame in the window again. This is needed only when the frame that leaves
+   * the window was one of them.
+   */
   private void recomputeMinMax() {
     long lo = Long.MAX_VALUE;
     long hi = Long.MIN_VALUE;
@@ -83,6 +87,7 @@ public class FrameStats {
     maxSampleMs = hi;
   }
 
+  /** Updates the values that the getters return. The frame rate is 0 if all frames in the window took 0 ms. */
   private void recomputeDerived() {
     if (count == 0) return;
     avgMs = sumMs / count;

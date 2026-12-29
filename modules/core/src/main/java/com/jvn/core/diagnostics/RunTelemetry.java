@@ -5,7 +5,27 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 
-/** Versioned, single-line samples from an editor-launched FX runtime. */
+/**
+ * One sample of how a game started by the editor is running. The game prints about one per second as a line of
+ * text, and the editor's run console picks these lines out of the output with {@link #isSample} and shows them.
+ *
+ * <p>There are two versions of the line. The newer one adds the heap limit and the number of garbage
+ * collections, and is written only if one of them is known.
+ *
+ * @param scene class name of the scene on top, or {@code "None"}
+ * @param fps frames per second since the last sample
+ * @param renderMs average time to draw a frame, in milliseconds
+ * @param heapBytes used heap memory
+ * @param width width of the drawing area in pixels
+ * @param height height of the drawing area in pixels
+ * @param layerDraws images drawn for characters in a story, or -1 for other scenes
+ * @param otherDraws other images drawn in a story, or -1 for other scenes
+ * @param relights how often lit characters were computed again in a story, or -1 for other scenes
+ * @param cpuPercent share of all processors that the game uses, 0 through 100, or -1 if unknown
+ * @param caches the state of the image caches
+ * @param heapLimitBytes most heap memory the game may use, or -1 if unknown
+ * @param collectionCount garbage collections since the game was started, or -1 if unknown
+ */
 public record RunTelemetry(String scene, double fps, double renderMs, long heapBytes, int width,
                            int height, int layerDraws, int otherDraws, int relights, double cpuPercent, List<Cache> caches,
                            long heapLimitBytes, long collectionCount) {
@@ -15,18 +35,33 @@ public record RunTelemetry(String scene, double fps, double renderMs, long heapB
     this(scene, fps, renderMs, heapBytes, width, height, layerDraws, otherDraws, relights, cpuPercent, caches, -1, -1);
   }
 
+  /** Start of a line that also has the heap limit and the number of garbage collections. */
   private static final String V2 = "[JVN-INSPECT/2]\t";
+  /** Start of a line of the first version, which ends after the processor load and the caches. */
   public static final String PREFIX = "[JVN-INSPECT/1]\t";
+  /**
+   * Environment variable with the path of a folder through which the editor and the game it started exchange
+   * files. Samples are sent only if it is set.
+   */
   public static final String SESSION_ENV = "JVN_RUN_INSPECTOR";
+  /**
+   * Name of an empty file in that folder with which the editor asks the game to load its files again. The game
+   * deletes it when it sees it.
+   */
   public static final String RELOAD = "reload";
 
+  /** Name of an empty file in that folder with which the editor asks for a list of what is in the image caches. */
   public static final String INVENTORY_REQUEST = "inspect-cache";
+  /** Name of the file in that folder to which the game writes the list. */
   public static final String INVENTORY_REPORT = "cache-inventory.txt";
+  /** Line that the game prints when the list has been written. */
   public static final String INVENTORY_READY = "[JVN-INSPECT] Cache inventory ready";
 
   /**
    * The state of one cache.
    *
+   * @param name name to show
+   * @param entries number of entries in the cache
    * @param bytes memory used
    * @param hits lookups that were found
    * @param misses lookups that were not found
@@ -77,10 +112,19 @@ public record RunTelemetry(String scene, double fps, double renderMs, long heapB
         extended ? Long.parseLong(f[10]) : -1, extended ? Long.parseLong(f[11]) : -1);
   }
 
+  /**
+   * Encodes a text as Base64, so that tabs and line breaks in it can't break the line. Only the first 512
+   * characters are kept.
+   */
   private static String text(String s) {
     return Base64.getEncoder().encodeToString(s.substring(0, Math.min(s.length(), 512)).getBytes(StandardCharsets.UTF_8));
   }
 
+  /**
+   * Decodes a text written by {@link #text}.
+   *
+   * @throws IllegalArgumentException if it isn't valid Base64
+   */
   private static String read(String s) {
     return new String(Base64.getDecoder().decode(s), StandardCharsets.UTF_8);
   }

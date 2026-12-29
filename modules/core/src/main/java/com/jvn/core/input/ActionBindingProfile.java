@@ -50,9 +50,12 @@ public class ActionBindingProfile {
   }
 
   /**
-   * Serialise all bindings into the text format described in the class Javadoc.
+   * Writes all bindings in the text format of this class. The order of actions and codes isn't fixed. An action
+   * without codes is written too.
    *
-   * @return a multi-line string suitable for writing to a file
+   * <p>Names aren't escaped, so an action whose name contains {@code =} or a line break can't be read back.
+   *
+   * @return the text, with one line for each action
    * @see #deserialize(String)
    */
   public String serialize() {
@@ -68,12 +71,11 @@ public class ActionBindingProfile {
   }
 
   /**
-   * Deserialise a profile from its text representation.
-   * Invalid lines and unrecognised codes are silently skipped.
+   * Reads the text written by {@link #serialize()}. Lines without a name before {@code =} are skipped, and so
+   * are unknown codes. An action with nothing after the {@code =} is kept without codes.
    *
-   * @param data the serialised string (may be {@code null} or blank)
-   * @return a new profile with the parsed bindings
-   * @see #serialize()
+   * @param data the text; {@code null} or blank gives an empty profile
+   * @return a new profile
    */
   public static ActionBindingProfile deserialize(String data) {
     ActionBindingProfile profile = new ActionBindingProfile();
@@ -97,6 +99,9 @@ public class ActionBindingProfile {
     return profile;
   }
 
-  /** @return a list of all action names that have at least one binding */
+  /**
+   * Returns the names of all actions in the profile, including those without any codes, in no particular order.
+   * The list is a copy.
+   */
   public List<String> actions() { return new ArrayList<>(bindings.keySet()); }
 }
