@@ -33,6 +33,7 @@ final class JvnLogoIcon implements Icon {
   private final int width;
   private final int height;
 
+  /** Creates the logo in this size. */
   JvnLogoIcon(int width, int height) {
     this.width = width;
     this.height = height;
@@ -86,6 +87,7 @@ final class JvnLogoIcon implements Icon {
     g2.dispose();
   }
 
+  /** Draws the orange brush stroke. */
   private static void paintBrushSwipe(Graphics2D g2, int width, int height) {
     Path2D main = new Path2D.Double();
     main.moveTo(width * 0.08, height * 0.76);

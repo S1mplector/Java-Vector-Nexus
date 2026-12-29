@@ -16,6 +16,7 @@ import java.util.concurrent.TimeUnit;
 final class HubCommands {
   private HubCommands() {}
 
+  /** Makes a child process use the installed Hub's own Java. Does nothing when the Hub runs from source. */
   static void configurePackagedJava(ProcessBuilder child) {
     if (System.getProperty("jpackage.app-path") == null) return;
     Path javaHome = Path.of(System.getProperty("java.home"));
@@ -66,6 +67,7 @@ final class HubCommands {
     }
   }
 
+  /** Returns true if the program is found in the {@code PATH}, without running it. */
   static boolean commandExists(String command) {
     if (command == null || command.isBlank()) return false;
     String path = System.getenv("PATH");
@@ -92,6 +94,7 @@ final class HubCommands {
     return false;
   }
 
+  /** Joins a command for display. The result isn't safe to run in a shell. */
   static String quoteCommandForLog(List<String> command) {
     if (command == null || command.isEmpty()) return "";
     List<String> quoted = new ArrayList<>();
@@ -105,6 +108,9 @@ final class HubCommands {
     return String.join(" ", quoted);
   }
 
+  /**
+   * Splits arguments at blanks. Quotes keep blanks, and a backslash keeps the next character except in single quotes.
+   */
   static List<String> splitExtraGradleArgs(String raw) {
     if (raw == null || raw.isBlank()) return List.of();
     List<String> out = new ArrayList<>();

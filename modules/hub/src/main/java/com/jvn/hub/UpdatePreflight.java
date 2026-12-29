@@ -11,18 +11,22 @@ record UpdatePreflight(
     List<String> interruptedGitOperations,
     String statusError) {
 
+  /** Creates the result for a checkout that couldn't be inspected. */
   static UpdatePreflight unavailable(String error) {
     return new UpdatePreflight(List.of(), List.of(), List.of(), List.of(), error == null ? "" : error);
   }
 
+  /** Creates the result for a clean checkout. */
   static UpdatePreflight empty() {
     return new UpdatePreflight(List.of(), List.of(), List.of(), List.of(), "");
   }
 
+  /** Sorts changes into build output and others. */
   static UpdatePreflight from(List<GitStatusEntry> entries) {
     return from(entries, List.of());
   }
 
+  /** Sorts changes into build output and others, and adds the unfinished Git operations. */
   static UpdatePreflight from(List<GitStatusEntry> entries, List<String> interruptedGitOperations) {
     List<GitStatusEntry> build = new ArrayList<>();
     List<GitStatusEntry> other = new ArrayList<>();
@@ -41,26 +45,32 @@ record UpdatePreflight(
         "");
   }
 
+  /** Returns true if the checkout couldn't be inspected. */
   boolean statusUnavailable() {
     return statusError != null && !statusError.isBlank();
   }
 
+  /** Returns true if the checkout was inspected and nothing stands in the way of an update. */
   boolean isEmpty() {
     return !statusUnavailable() && !hasChanges() && !hasInterruptedGitOperation();
   }
 
+  /** Returns true if there are local changes of any kind. */
   boolean hasChanges() {
     return !allChanges.isEmpty();
   }
 
+  /** Returns true if a Git operation is unfinished. */
   boolean hasInterruptedGitOperation() {
     return interruptedGitOperations != null && !interruptedGitOperations.isEmpty();
   }
 
+  /** Returns true if there are changes and all of them are build output, which can be discarded. */
   boolean onlyBuildOutput() {
     return hasChanges() && !buildOutputChanges.isEmpty() && otherChanges.isEmpty();
   }
 
+  /** Lists unfinished operations and changes for a dialog. */
   String summary() {
     StringBuilder out = new StringBuilder();
     if (hasInterruptedGitOperation()) {
@@ -85,6 +95,7 @@ record UpdatePreflight(
     return out.length() == 0 ? "No changed files." : out.toString();
   }
 
+  /** Returns true if any part of the path is a folder for build output, such as {@code build} or {@code .gradle}. */
   static boolean isBuildOutputPath(String rawPath) {
     if (rawPath == null || rawPath.isBlank()) return false;
     String path = rawPath.replace('\\', '/');
@@ -107,6 +118,7 @@ record UpdatePreflight(
         || path.startsWith(".jvn-gradle-user-home/");
   }
 
+  /** Lists at most 12 changes, one on each line, and the number of others. */
   static String summarizeEntries(List<GitStatusEntry> entries) {
     if (entries == null || entries.isEmpty()) return "No changed files.";
     StringBuilder out = new StringBuilder();

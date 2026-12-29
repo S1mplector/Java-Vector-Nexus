@@ -32,6 +32,7 @@ final class HubTheme {
   static final Color ACCENT_MAINTENANCE = Color.decode("#ff9933");
   static final Color LOG_TEXT       = Color.decode("#cfcfcf");
 
+  /** Mixes the color with white. {@code amount} is from 0 to 1. */
   static Color lighten(Color color, float amount) {
     float t = Math.max(0f, Math.min(1f, amount));
     int r = Math.round(color.getRed() + (255 - color.getRed()) * t);
@@ -40,12 +41,14 @@ final class HubTheme {
     return new Color(r, g, b, color.getAlpha());
   }
 
+  /** Returns the glossy gradient of buttons and headers, from top to bottom, for a control of this height. */
   static LinearGradientPaint chromePaint(int height, Color upper, Color lower) {
     return new LinearGradientPaint(0f, 0f, 0f, Math.max(1f, height),
         new float[] {0f, 0.47f, 0.51f, 1f},
         new Color[] {lighten(upper, 0.07f), upper, lower, lighten(lower, 0.035f)});
   }
 
+  /** Returns the color with another opacity, from 0 to 1. */
   static Color alpha(Color color, float alpha) {
     return new Color(
         color.getRed(),

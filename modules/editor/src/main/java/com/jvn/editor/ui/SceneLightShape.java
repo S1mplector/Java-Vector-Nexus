@@ -18,15 +18,18 @@ enum SceneLightShape {
   private final String label;
   private final String persisted;
 
+  /** Creates a shape with the name shown and the name saved. */
   SceneLightShape(String label, String persisted) {
     this.label = label;
     this.persisted = persisted;
   }
 
+  /** Returns the name used in saved files. */
   String persistedValue() {
     return persisted;
   }
 
+  /** Reads a saved or shown name. Unknown names mean {@link #RADIAL}. */
   static SceneLightShape fromPersisted(String raw) {
     if (raw == null || raw.isBlank()) return RADIAL;
     for (SceneLightShape shape : values()) {
@@ -38,6 +41,7 @@ enum SceneLightShape {
     return RADIAL;
   }
 
+  /** Returns the names shown to the user, in order. */
   static List<String> labels() {
     return Stream.of(values()).map(SceneLightShape::toString).toList();
   }

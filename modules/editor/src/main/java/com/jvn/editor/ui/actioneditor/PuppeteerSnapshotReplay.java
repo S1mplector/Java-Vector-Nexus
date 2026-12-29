@@ -240,7 +240,7 @@ public final class PuppeteerSnapshotReplay {
         && Math.abs(originY - entity.getOriginY()) <= 1e-9) {
       return;
     }
-    double[] size = PuppeteerWindow.entityVisualSize(entity);
+    double[] size = PuppeteerEntityValues.entityVisualSize(entity);
     entity.setPosition(
         entity.getX() + ((originX - entity.getOriginX()) * size[0]),
         entity.getY() + ((originY - entity.getOriginY()) * size[1]));
@@ -266,7 +266,7 @@ public final class PuppeteerSnapshotReplay {
         ? track.getValueAt(PropertyType.PIVOT_Y, timeMs)
         : entity.getOriginY();
     if (hasPivotX || hasPivotY) {
-      double[] size = PuppeteerWindow.entityVisualSize(entity);
+      double[] size = PuppeteerEntityValues.entityVisualSize(entity);
       if (!hasX) x += (ox - entity.getOriginX()) * size[0];
       if (!hasY) y += (oy - entity.getOriginY()) * size[1];
     }
@@ -427,6 +427,7 @@ public final class PuppeteerSnapshotReplay {
     }
   }
 
+  /** A layer group with its members in the scene. */
   private record SnapshotLayerGroupTarget(
       PuppeteerLauncherPanel.CharacterLayerGroupEntry group,
       List<Entity2D> members

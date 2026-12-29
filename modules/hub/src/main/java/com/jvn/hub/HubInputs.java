@@ -33,6 +33,7 @@ import com.jvn.artwork.CommandIcon;
 final class HubInputs {
   private HubInputs() {}
 
+  /** Applies the Hub's look. Null is ignored. */
   static void styleScrollBar(JScrollBar bar) {
     if (bar == null) return;
     bar.setUI(new HubAeroControls.ScrollBarUi(ui(17)));
@@ -43,6 +44,7 @@ final class HubInputs {
     bar.setUnitIncrement(ui(16));
   }
 
+  /** Applies the Hub's look and replaces the renderer of the list. */
   static <T> void styleHubComboBox(JComboBox<T> combo, Dimension preferredSize) {
     combo.setRenderer(new HubComboBoxRenderer());
     combo.setUI(new HubComboBoxUI());
@@ -54,6 +56,7 @@ final class HubInputs {
     combo.setPreferredSize(preferredSize);
   }
 
+  /** Applies the Hub's look to the spinner and its text field. */
   static void styleHubSpinner(JSpinner spinner, Dimension preferredSize) {
     spinner.setUI(new HubSpinnerUI());
     spinner.setOpaque(true);
@@ -104,6 +107,7 @@ final class HubInputs {
     }
   }
 
+  /** Draws the entries of a combo box. */
   static final class HubComboBoxRenderer extends DefaultListCellRenderer {
     @Override
     public Component getListCellRendererComponent(
@@ -121,7 +125,9 @@ final class HubInputs {
     }
   }
 
+  /** The button that opens a combo box. */
   static final class HubComboArrowButton extends JButton {
+    /** Creates the button. */
     HubComboArrowButton() {
       setName("ComboBox.arrowButton");
       setFocusable(false);
@@ -167,9 +173,11 @@ final class HubInputs {
     }
   }
 
+  /** One of the two buttons of a spinner. */
   static final class HubSpinnerArrowButton extends JButton {
     private final boolean pointsUp;
 
+    /** Creates the upper or the lower button. */
     HubSpinnerArrowButton(boolean pointsUp) {
       this.pointsUp = pointsUp;
       setName(pointsUp ? "Spinner.nextButton" : "Spinner.previousButton");

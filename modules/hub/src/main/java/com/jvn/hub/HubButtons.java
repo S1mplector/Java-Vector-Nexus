@@ -30,6 +30,7 @@ import com.jvn.artwork.CommandIcon;
 final class HubButtons {
   private HubButtons() {}
 
+  /** Sets font, spacing and transparency, so that {@link #paintFlatButton} can draw the background. */
   static void styleFlatButton(AbstractButton button) {
     button.setHorizontalAlignment(SwingConstants.CENTER);
     button.setHorizontalTextPosition(SwingConstants.RIGHT);
@@ -42,6 +43,7 @@ final class HubButtons {
     button.setRolloverEnabled(true);
   }
 
+  /** Draws a button's background and border for its current state. {@code accent} colors the border. */
   static void paintFlatButton(Graphics g, AbstractButton button, Color accent) {
     Graphics2D g2 = (Graphics2D) g.create();
     g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
@@ -75,10 +77,12 @@ final class HubButtons {
     g2.dispose();
   }
 
+  /** Creates a toggle that is blue while selected. */
   static JToggleButton flatToggle(String text, boolean selected) {
     return flatToggle(text, selected, ACCENT_DEV);
   }
 
+  /** Creates a toggle that has the {@code active} color while selected. */
   static JToggleButton flatToggle(String text, boolean selected, Color active) {
     var toggle = new JToggleButton(text, selected);
     // Keep the platform's selected-state fill from covering the Hub gradient.
@@ -94,9 +98,11 @@ final class HubButtons {
     return toggle;
   }
 
+  /** A flat button with an icon and an accent color. */
   static class FlatButton extends JButton {
     private final Color accent;
 
+    /** Creates a button. The icon can be null, and a null accent means the neutral color. */
     FlatButton(String text, Icon icon, Color accentOrNull) {
       super(text);
       this.accent = accentOrNull != null ? accentOrNull : BORDER_NEUTRAL;
@@ -124,11 +130,13 @@ final class HubButtons {
     private int incomingCount = -1;
     private boolean checking = false;
 
+    /** Creates the button without a count. */
     UpdateEngineButton(String text, Icon icon) {
       super(text, icon, ACCENT_NEUTRAL);
       setBorder(uiPadding(10, 18, 10, 52));
     }
 
+    /** Shows in the tooltip that commits are being counted. Can be called from any thread. */
     void setChecking(boolean checking) {
       SwingUtilities.invokeLater(() -> {
         this.checking = checking;
@@ -141,6 +149,7 @@ final class HubButtons {
       });
     }
 
+    /** Shows the number of incoming commits, or none for -1, if it is unknown. Can be called from any thread. */
     void setIncomingCount(int count) {
       SwingUtilities.invokeLater(() -> {
         this.checking = false;
@@ -150,6 +159,7 @@ final class HubButtons {
       });
     }
 
+    /** Updates the tooltip for the current count. */
     private void refreshTooltip() {
       if (incomingCount > 0) {
         setToolTipText(incomingCount + " incoming commit" + (incomingCount == 1 ? "" : "s")
@@ -193,6 +203,7 @@ final class HubButtons {
 
   /** Toggleable Developer Mode header control; blue when active, muted when inactive. */
   static final class DeveloperModeToggleButton extends JToggleButton {
+    /** Creates the button, switched off. */
     DeveloperModeToggleButton() {
       setDeveloperModeEnabled(false);
       setContentAreaFilled(false);
@@ -208,6 +219,7 @@ final class HubButtons {
       return hubToolTip(this);
     }
 
+    /** Updates the button's look only. The caller changes the mode itself. */
     void setDeveloperModeEnabled(boolean enabled) {
       setSelected(enabled);
       setIcon(uiIcon(
@@ -238,6 +250,7 @@ final class HubButtons {
 
   /** Toggleable Safe Mode header control; amber when active, muted when inactive. */
   static final class SafeModeToggleButton extends JToggleButton {
+    /** Creates the button, switched off. */
     SafeModeToggleButton() {
       setSafeModeEnabled(false);
       setContentAreaFilled(false);
@@ -253,6 +266,7 @@ final class HubButtons {
       return hubToolTip(this);
     }
 
+    /** Updates the button's look only. The caller changes the mode itself. */
     void setSafeModeEnabled(boolean enabled) {
       setSelected(enabled);
       setIcon(uiIcon(
@@ -283,6 +297,7 @@ final class HubButtons {
 
   /** Borderless header utility button with the shared Hub hover treatment. */
   static class HeaderIconButton extends JButton {
+    /** Creates a button that shows only an icon. */
     HeaderIconButton(Icon icon, String tooltip) {
       setIcon(icon);
       setToolTipText(tooltip);
@@ -311,6 +326,7 @@ final class HubButtons {
     }
   }
 
+  /** Draws a soft round glow behind the icon. */
   static void paintHeaderHoverBackdrop(Graphics2D g, JComponent component, boolean pressed) {
     float radius = ui(17);
     float centerX = component.getWidth() / 2.0f;

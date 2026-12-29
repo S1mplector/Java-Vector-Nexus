@@ -143,7 +143,9 @@ final class LayeredSnippets {
     return next <= 1 ? normalizedBase : (normalizedBase + "_" + next);
   }
 
+  /** The option chosen for a group. */
   record LayerSelection(String group, LayerOption option) {}
 
+  /** Generated declarations. {@code layerRefs} are the references that the preset line uses. */
   record CharpresetSnippet(String declarations, String presetLine, List<String> layerRefs) {}
 }

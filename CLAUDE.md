@@ -87,6 +87,11 @@ delegates to the classes below.
 | Scene that opens for a story position | `PuppeteerSnapshotSceneBuilder`; entity names in `PuppeteerSnapshotEntities` |
 | Effect of timelines before that position | `PuppeteerSnapshotReplay`, `PuppeteerTimelineBaselines` |
 | Which timeline opens, and importing it | `PuppeteerTimelineImports`; `EditorApp.launchPuppeteerFromLauncher` connects them |
+| Undo of drags in the preview | `TransformSnapshots`; the callbacks are set in the `PuppeteerWindow` constructor |
+| Pivot changes that keep things in place | `GroupPivotEdits` |
+| Reading, setting and restoring values of scene entities | `PuppeteerEntityValues` |
+| Image paths and sizes in the preview | `PuppeteerAssetFiles` |
+| Sidebar cards and fields / saved dock lists | `PuppeteerSidebarControls` / `DockLayoutFormat` |
 | Window wiring and everything else | `PuppeteerWindow` |
 
 **Scene Lighting Studio** (`modules/editor/src/main/java/com/jvn/editor/ui`):
@@ -153,7 +158,7 @@ project checks use `ProjectScripts`, which must find the same files. **VNS comma
 Don't read these whole. Search for the method or field, then read around it, and search for its other
 uses before changing shared state.
 
-- `PuppeteerWindow` (about 11,000 lines)
+- `PuppeteerWindow` (about 10,000 lines)
 - `EditorApp`, `ImageTintToolView`, `JvnHub` (about 6,000 to 7,000 each)
 - `LayeredImageVisualizerView`, `AnimationPreview` (about 4,000 each)
 - the root `build.gradle.kts` (over 3,000)

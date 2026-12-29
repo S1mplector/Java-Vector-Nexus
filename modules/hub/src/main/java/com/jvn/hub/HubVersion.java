@@ -15,6 +15,7 @@ final class HubVersion {
   /** Resolved at class-init time from a Gradle-generated resource. */
   static final String VERSION = readVersion();
 
+  /** Reads the version from the build's resource, or returns {@code dev}. */
   static String readVersion() {
     try (InputStream in = HubVersion.class.getResourceAsStream("/com/jvn/hub/version.properties")) {
       if (in != null) {
@@ -30,6 +31,7 @@ final class HubVersion {
     return "dev";
   }
 
+  /** Returns the version as HTML with a note if the Hub runs from source, otherwise as plain text. */
   static String formatVersionLabel(String rawVersion) {
     String version = displayVersionLabel(rawVersion);
     if (!isRunningFromSource()) return version;
@@ -37,6 +39,7 @@ final class HubVersion {
         + "<br><span style='color:#ff9933;font-size:9px;font-weight:normal'>Running from source</span></html>";
   }
 
+  /** Returns a version such as {@code v1.2.0 Beta}. A blank or development version is replaced by the Hub's own. */
   static String displayVersionLabel(String rawVersion) {
     String raw = rawVersion == null ? "" : rawVersion.trim();
     if (raw.isBlank() || raw.equalsIgnoreCase("dev") || raw.equalsIgnoreCase("vdev")) {
@@ -63,6 +66,10 @@ final class HubVersion {
     return "v" + version + (maturity == null ? "" : " " + maturity);
   }
 
+  /**
+   * Returns true if the classes come from a build folder and not from a jar. {@code -Djvn.runningFromSource} overrides
+   * this.
+   */
   static boolean isRunningFromSource() {
     String override = System.getProperty("jvn.runningFromSource");
     if (override != null && !override.isBlank()) {

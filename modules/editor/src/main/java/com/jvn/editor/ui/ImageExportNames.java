@@ -6,6 +6,10 @@ import java.util.Locale;
 final class ImageExportNames {
   private ImageExportNames() {}
 
+  /**
+   * Returns the ID of a stage preset, taken from an export's name or a charpreset tag without {@code preset_} and
+   * {@code _tint}.
+   */
   static String buildStagePresetId(String baseName) {
     String normalized = ImageToolSupport.trimPath(baseName);
     String stem = normalized.startsWith(LightingAssetTags.PRESET_TAG_PREFIX)
@@ -20,6 +24,10 @@ final class ImageExportNames {
     return stem.isBlank() ? "stage_preset" : stem;
   }
 
+  /**
+   * Suggests a file name for the lit image of a tag: its folder and file name, or its preset name, ending in {@code
+   * _tint}.
+   */
   static String buildDefaultTintExportStem(String tag) {
     String normalized = tag == null ? "" : tag.trim().replace('\\', '/');
     if (normalized.isBlank()) return "image_tint";
@@ -40,12 +48,17 @@ final class ImageExportNames {
     return stem.endsWith("_tint") ? stem : stem + "_tint";
   }
 
+  /** Returns a safe file name with the extension. A blank name becomes {@code export}. */
   static String buildExportFileName(String baseName, String extension) {
     String ext = sanitizeExportStem(extension, "dat");
     String stem = sanitizeExportStem(stripExtension(baseName), "export");
     return stem + "." + ext;
   }
 
+  /**
+   * Returns the text in lower case with underscores for everything but letters and digits, and without a file
+   * extension. Returns the fallback, or an empty text if that is null, when nothing is left.
+   */
   static String sanitizeExportStem(String raw, String fallback) {
     String value = raw == null ? "" : raw.trim().replace('\\', '/');
     if (value.isBlank()) return fallback == null ? "" : fallback;
@@ -60,6 +73,7 @@ final class ImageExportNames {
     return sanitized;
   }
 
+  /** Returns the file name of a path without its extension. A leading dot doesn't count as one. */
   static String stripExtension(String raw) {
     if (raw == null) return "";
     String value = raw.trim();

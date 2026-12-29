@@ -31,31 +31,41 @@ final class HubUiScale {
   static final HubDisplayProfile DISPLAY_PROFILE = HubDisplayProfile.detect();
   static double activeUiScale = initialUiScale();
 
+  /** Scales a size in pixels. The result is at least 1, except that 0 stays 0. */
   static int ui(int value) {
     if (value == 0) return 0;
     return Math.max(1, (int) Math.round(value * activeUiScale));
   }
 
+  /** Scales a font size. */
   static float uiFont(float value) {
     return (float) (value * activeUiScale);
   }
 
+  /** Scales a line width. The result is at least 1. */
   static float uiStroke(float value) {
     return (float) Math.max(1.0, value * activeUiScale);
   }
 
+  /** Returns a scaled size. */
   static Dimension uiDimension(int width, int height) {
     return new Dimension(ui(width), ui(height));
   }
 
+  /** Returns an empty border with scaled widths. */
   static EmptyBorder uiPadding(int top, int left, int bottom, int right) {
     return new EmptyBorder(ui(top), ui(left), ui(bottom), ui(right));
   }
 
+  /** Returns an icon of a scaled size. */
   static CommandIcon uiIcon(CommandIcon.Kind kind, int size) {
     return CommandIcon.of(kind, ui(size));
   }
 
+  /**
+   * What was found out about the display. {@code override} means that the scale was set from outside and nothing was
+   * measured.
+   */
   record HubDisplayProfile(
       double uiScale,
       int screenWidth,
@@ -64,6 +74,7 @@ final class HubUiScale {
       double deviceScale,
       boolean override) {
 
+    /** Measures the main display, unless {@code jvn.hub.uiScale} or {@code JVN_HUB_UI_SCALE} sets the scale. */
     static HubDisplayProfile detect() {
       double overrideScale = parseScaleOverride(System.getProperty("jvn.hub.uiScale"));
       if (!Double.isFinite(overrideScale)) overrideScale = parseScaleOverride(System.getenv("JVN_HUB_UI_SCALE"));
@@ -97,6 +108,7 @@ final class HubUiScale {
       return new HubDisplayProfile(scale, screenWidth, screenHeight, dpi, deviceScale, false);
     }
 
+    /** Reads a scale. Returns NaN if it is missing or not a positive number. */
     private static double parseScaleOverride(String raw) {
       if (raw == null || raw.isBlank()) return Double.NaN;
       try {
@@ -107,11 +119,13 @@ final class HubUiScale {
       }
     }
 
+    /** Limits a scale to the supported range. */
     static double clampScale(double value) {
       return Math.max(MIN_UI_SCALE, Math.min(MAX_UI_SCALE, value));
     }
   }
 
+  /** Returns the scale that suits a display. A size of 0 means that it is unknown. */
   static double automaticScaleForDisplay(int screenWidth, int screenHeight, int dpi) {
       int longSide = Math.max(screenWidth, screenHeight);
       int shortSide = screenWidth > 0 && screenHeight > 0 ? Math.min(screenWidth, screenHeight) : 0;
@@ -145,10 +159,12 @@ final class HubUiScale {
       return HubDisplayProfile.clampScale(scale);
   }
 
+  /** Returns the scale in use. */
   static double currentUiScale() {
     return activeUiScale;
   }
 
+  /** Returns the Hub window's size at a scale. */
   static Dimension hubSizeForScale(double scale) {
     double bounded = HubDisplayProfile.clampScale(scale);
     return new Dimension(
@@ -156,10 +172,12 @@ final class HubUiScale {
         (int) Math.round(BASE_HUB_HEIGHT * bounded));
   }
 
+  /** Returns the scale in use as text. */
   static String displayScaleSummary() {
     return String.format(Locale.ROOT, "Hub UI scale %.2fx", activeUiScale);
   }
 
+  /** Returns what the automatic scale is based on, for diagnostics. */
   static String displayScaleDetails() {
     if (DISPLAY_PROFILE.override()) {
       return "Manual override from jvn.hub.uiScale or JVN_HUB_UI_SCALE.";
@@ -173,6 +191,7 @@ final class HubUiScale {
         + "; deviceScale=" + String.format(Locale.ROOT, "%.2f", DISPLAY_PROFILE.deviceScale());
   }
 
+  /** Returns the scale to start with: one set from outside, then the user's choice, then the automatic one. */
   static double initialUiScale() {
     if (DISPLAY_PROFILE.override()) return DISPLAY_PROFILE.uiScale();
     Properties properties = HubUiState.loadUiState();
@@ -185,11 +204,16 @@ final class HubUiScale {
     }
   }
 
+  /** Returns true if the user leaves the scale to the Hub. */
   static boolean automaticUiScaleSelected() {
     if (DISPLAY_PROFILE.override()) return false;
     return HubUiState.loadUiState().getProperty(UI_SCALE_KEY, "auto").trim().equalsIgnoreCase("auto");
   }
 
+  /**
+   * Reads a scale that the user typed, such as {@code 1.25}, {@code 1,25} or {@code 125%}. Returns NaN if it is invalid
+   * or outside the supported range.
+   */
   static double parseCustomUiScale(String rawValue) {
     if (rawValue == null || rawValue.isBlank()) return Double.NaN;
     String value = rawValue.trim().replace(" ", "");

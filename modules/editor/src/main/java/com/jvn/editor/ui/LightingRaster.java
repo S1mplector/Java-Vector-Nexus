@@ -18,12 +18,17 @@ final class LightingRaster {
   static final int MAX_IDLE_PREVIEW_RASTER = 4096;
   static final int MAX_INTERACTION_PREVIEW_RASTER = 1152;
 
+  /** Returns the size for exporting: that of the source image. */
   static TintRasterSpec buildFullResolutionTintRasterSpec(Image source) {
     int sourceWidth = source == null ? 1 : Math.max(1, (int) Math.round(source.getWidth()));
     int sourceHeight = source == null ? 1 : Math.max(1, (int) Math.round(source.getHeight()));
     return new TintRasterSpec(sourceWidth, sourceHeight, false, false);
   }
 
+  /**
+   * Returns the width or height of a preview. While the user drags something, it follows the size on screen to stay
+   * fast.
+   */
   static int computePreviewRasterDimension(int sourceDimension, double drawDimension, boolean interactive) {
     int safeSource = Math.max(1, sourceDimension);
     int hardCap = interactive ? MAX_INTERACTION_PREVIEW_RASTER : MAX_IDLE_PREVIEW_RASTER;
@@ -37,6 +42,7 @@ final class LightingRaster {
     return Math.max(1, Math.min(Math.min(safeSource, hardCap), target));
   }
 
+  /** Returns the strength of a light with an outline at a point. Everything is in pixels. */
   static double scenePolygonLightWeightPx(double px, double py, List<double[]> polygon, double radiusPx, double softness) {
     return new VnStageLightField(VnStagePreset.LightType.POLYGON, px, py, px, py,
         radiusPx, softness, LightFalloff.CLASSIC, polygon).weight(px, py);
@@ -60,6 +66,7 @@ final class LightingRaster {
         zones.stream().map(TintZone::toPreset).toList(), material, grade.toPreset());
   }
 
+  /** Where the character is drawn on the canvas, in pixels. Lights are placed relative to the canvas. */
   record CharacterRenderContext(
       double canvasWidth,
       double canvasHeight,
@@ -69,6 +76,7 @@ final class LightingRaster {
       double drawHeight
   ) {}
 
+  /** The size of the image to compute, and whether it is a preview or one made while dragging. */
   record TintRasterSpec(
       int outputWidth,
       int outputHeight,

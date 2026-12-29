@@ -1,6 +1,7 @@
 package com.jvn.editor.ui.actioneditor;
 
 import static com.jvn.editor.ui.actioneditor.PuppeteerControls.*;
+import static com.jvn.editor.ui.actioneditor.PuppeteerSidebarControls.*;
 
 import java.io.File;
 import java.io.ByteArrayInputStream;
@@ -38,7 +39,6 @@ import com.jvn.editor.ui.JvnStatusBar;
 import com.jvn.editor.ui.ProjectViewportSpec;
 import com.jvn.editor.ui.PuppeteerLauncherPanel;
 import com.jvn.editor.ui.RefreshIcon;
-import com.jvn.editor.ui.SidebarToolHelp;
 import com.jvn.fx.LinuxWindowState;
 import com.jvn.scripting.jes.runtime.JesScene2D;
 
@@ -55,7 +55,6 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBase;
-import javafx.scene.control.CheckBox;
 import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContextMenu;
@@ -77,7 +76,6 @@ import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
-import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.input.Dragboard;
 import javafx.scene.input.KeyCode;
@@ -95,7 +93,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
-import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import javafx.util.StringConverter;
@@ -178,6 +175,7 @@ public class PuppeteerWindow extends Stage {
         "dof.focus", "dof.strength", "dof.maxBlur"
     );
     public final AnimationProject project;
+    private final GroupPivotEdits groupPivots;
     public JesScene2D scene;
 
     private final PuppeteerExpressionOverride expressionOverride = new PuppeteerExpressionOverride();
@@ -455,7 +453,6 @@ public class PuppeteerWindow extends Stage {
     private double toolbarDragStartDivider = DEFAULT_TOOLBAR_DIVIDER_POSITION;
     private double uiScale = 1.0;
 
-    private static final double MOVE_INTERACTION_EPSILON = 0.01;
     private static final double TOOLBAR_COLLAPSED_DIVIDER_POSITION = 0.035;
     private static final double TOOLBAR_MIN_VISIBLE_DIVIDER_POSITION = 0.075;
     private static final double TOOLBAR_MAX_DIVIDER_POSITION = 0.55;
@@ -481,24 +478,8 @@ public class PuppeteerWindow extends Stage {
     private static final String PROP_TOOLBAR_BASE_ICON_HEIGHT = "puppeteerToolbarBaseIconHeight";
     private static final String DOCK_DRAG_SLOT_PREFIX = "jvn-puppeteer-dock-slot:";
     private static final String DOCK_DRAG_TOOLBAR_PREFIX = "jvn-puppeteer-toolbar:";
-    private static final String EMPTY_DOCK_VALUE = "-";
-    private static final String DOCK_SLOT_ITEM_DELIMITER = "|";
     private static final String WORKSPACE_PRESET_NAME_SUFFIX = ".name";
     private static final String WORKSPACE_PRESET_PAYLOAD_SUFFIX = ".payload";
-    private static final PropertyType[] TRANSFORM_INTERACTION_PROPERTIES = {
-        PropertyType.X,
-        PropertyType.Y,
-        PropertyType.PIVOT_X,
-        PropertyType.PIVOT_Y,
-        PropertyType.ROTATION,
-        PropertyType.MATRIX_MXX,
-        PropertyType.MATRIX_MXY,
-        PropertyType.MATRIX_MYX,
-        PropertyType.MATRIX_MYY,
-        PropertyType.MATRIX_TX,
-        PropertyType.MATRIX_TY,
-        PropertyType.MIRROR_X
-    };
     private static final PropertyType[] CAMERA_INTERACTION_PROPERTIES = {
         PropertyType.CAMERA_X,
         PropertyType.CAMERA_Y,
@@ -516,8 +497,6 @@ public class PuppeteerWindow extends Stage {
         Map<PropertyType, PuppeteerCommand.PropertySnapshot> beforeStates
     ) {}
 
-    private record GroupPivotAdjustment(double x, double y, boolean translate) {}
-
     private record ExpressionLayerCandidate(String name, com.jvn.core.scene2d.Sprite2D sprite) {}
 
     public PuppeteerWindow() {
@@ -526,6 +505,7 @@ public class PuppeteerWindow extends Stage {
 
     public PuppeteerWindow(AnimationProject project) {
         this.project = project != null ? project : new AnimationProject();
+        this.groupPivots = new GroupPivotEdits(this.project);
 
         setTitle("Puppeteer - " + this.project.getName());
         loadWindowIcon().ifPresent(icon -> getIcons().add(icon));
@@ -569,7 +549,7 @@ public class PuppeteerWindow extends Stage {
             EntityTrack track = resolveRuntimeCameraTrack(true);
             activeCameraInteraction = new CameraInteractionState(
                 time,
-                captureTrackSnapshots(track, time, CAMERA_INTERACTION_PROPERTIES, null)
+                TransformSnapshots.captureTrackSnapshots(track, time, CAMERA_INTERACTION_PROPERTIES, null)
             );
         });
         animationPreview.setOnCameraMoved(state -> {
@@ -591,19 +571,19 @@ public class PuppeteerWindow extends Stage {
             EntityTrack track = resolveRuntimeCameraTrack(true);
             if (track == null) return;
             Map<PropertyType, PuppeteerCommand.PropertySnapshot> afterStates =
-                captureTrackSnapshots(track, interaction.timeMs(), CAMERA_INTERACTION_PROPERTIES, null);
+                TransformSnapshots.captureTrackSnapshots(track, interaction.timeMs(), CAMERA_INTERACTION_PROPERTIES, null);
             Map<PropertyType, PuppeteerCommand.PropertySnapshot> beforeStates = interaction.beforeStates();
             Map<PropertyType, PuppeteerCommand.PropertySnapshot> changedBefore = new EnumMap<>(PropertyType.class);
             Map<PropertyType, PuppeteerCommand.PropertySnapshot> changedAfter = new EnumMap<>(PropertyType.class);
             for (PropertyType property : CAMERA_INTERACTION_PROPERTIES) {
                 PuppeteerCommand.PropertySnapshot before = beforeStates.get(property);
                 PuppeteerCommand.PropertySnapshot after = afterStates.get(property);
-                if (!transformChanged(property, before, after)) continue;
+                if (!TransformSnapshots.transformChanged(property, before, after)) continue;
                 changedBefore.put(property, before != null ? before : new PuppeteerCommand.PropertySnapshot(false, 0.0));
                 changedAfter.put(property, after != null ? after : new PuppeteerCommand.PropertySnapshot(false, 0.0));
             }
             if (changedBefore.isEmpty()) {
-                restoreTrackSnapshots(track, interaction.timeMs(), beforeStates);
+                TransformSnapshots.restoreTrackSnapshots(track, interaction.timeMs(), beforeStates);
                 timelinePanel.refresh();
                 refreshExportPreviewAndMarkDirty();
                 return;
@@ -882,14 +862,14 @@ public class PuppeteerWindow extends Stage {
                 time = activeTransformInteraction.timeMs();
                 liveDragSource = true;
             }
-            double previousX = valueAtTimeOrFallback(track, PropertyType.X, time, pos[0]);
-            double previousY = valueAtTimeOrFallback(track, PropertyType.Y, time, pos[1]);
+            double previousX = PuppeteerEntityValues.valueAtTimeOrFallback(track, PropertyType.X, time, pos[0]);
+            double previousY = PuppeteerEntityValues.valueAtTimeOrFallback(track, PropertyType.Y, time, pos[1]);
             track.upsertKeyframe(PropertyType.X, new Keyframe(time, pos[0]));
             track.upsertKeyframe(PropertyType.Y, new Keyframe(time, pos[1]));
             if (liveDragSource) {
                 double dx = pos[0] - previousX;
                 double dy = pos[1] - previousY;
-                if (Math.abs(dx) > MOVE_INTERACTION_EPSILON || Math.abs(dy) > MOVE_INTERACTION_EPSILON) {
+                if (Math.abs(dx) > TransformSnapshots.MOVE_INTERACTION_EPSILON || Math.abs(dy) > TransformSnapshots.MOVE_INTERACTION_EPSILON) {
                     applyAnchorFollowerDelta(name, time, dx, dy, new LinkedHashSet<>());
                 }
             }
@@ -924,7 +904,8 @@ public class PuppeteerWindow extends Stage {
             double time = interaction.timeMs();
             Map<String, Map<PropertyType, PuppeteerCommand.PropertySnapshot>> beforeStates = interaction.beforeStates();
             Map<String, Map<PropertyType, PuppeteerCommand.PropertySnapshot>> afterStates = captureTransformSnapshots(name, time);
-            List<PuppeteerCommand> commands = buildTransformInteractionCommands(time, beforeStates, afterStates);
+            List<PuppeteerCommand> commands = TransformSnapshots.buildTransformInteractionCommands(
+                target -> resolveAnimatedTrack(target, true), time, beforeStates, afterStates);
 
             if (commands.isEmpty()) {
                 restoreTransformSnapshots(time, beforeStates);
@@ -949,7 +930,7 @@ public class PuppeteerWindow extends Stage {
                 time = activeTransformInteraction.timeMs();
             }
             if (project.getGroup(name) != null) {
-                upsertGroupPivotPreservingPose(name, track, time, pivot[0], pivot[1]);
+                groupPivots.upsertGroupPivotPreservingPose(name, track, time, pivot[0], pivot[1]);
             } else {
                 track.upsertKeyframe(PropertyType.PIVOT_X, new Keyframe(time, pivot[0]));
                 track.upsertKeyframe(PropertyType.PIVOT_Y, new Keyframe(time, pivot[1]));
@@ -1527,7 +1508,7 @@ public class PuppeteerWindow extends Stage {
             if (!track.getKeyframes(PropertyType.PIVOT_X).isEmpty()
                     || !track.getKeyframes(PropertyType.PIVOT_Y).isEmpty()) return;
             if (project.getGroup(entityName) != null) {
-                upsertGroupPivotPreservingPose(entityName, track, 0.0, anchor.getX(), anchor.getY());
+                groupPivots.upsertGroupPivotPreservingPose(entityName, track, 0.0, anchor.getX(), anchor.getY());
                 timelinePanel.refresh();
                 updatePreview();
                 refreshExportPreviewAndMarkDirty();
@@ -1539,7 +1520,7 @@ public class PuppeteerWindow extends Stage {
             double oldPY = ent != null ? ent.getOriginY() : 0.5;
             double baseX = baselinePropertyValue(entityName, ent, PropertyType.X);
             double baseY = baselinePropertyValue(entityName, ent, PropertyType.Y);
-            double[] comp = pivotCompensation(ent, newPX, newPY, oldPX, oldPY);
+            double[] comp = GroupPivotEdits.pivotCompensation(ent, newPX, newPY, oldPX, oldPY);
             track.upsertKeyframe(PropertyType.PIVOT_X, new Keyframe(0.0, newPX));
             track.upsertKeyframe(PropertyType.PIVOT_Y, new Keyframe(0.0, newPY));
             track.upsertKeyframe(PropertyType.X, new Keyframe(0.0, baseX + comp[0]));
@@ -1558,7 +1539,7 @@ public class PuppeteerWindow extends Stage {
             if (project.getGroup(entityName) != null) {
                 commandStack.execute(PuppeteerCommand.composite(
                     "Set group rotation pivot to anchor",
-                    groupPivotPreservingCommands(entityName, track, time, newPX, newPY)
+                    groupPivots.groupPivotPreservingCommands(entityName, track, time, newPX, newPY)
                 ));
                 timelinePanel.refresh();
                 updatePreview();
@@ -1570,7 +1551,7 @@ public class PuppeteerWindow extends Stage {
             double oldPY = ent != null ? ent.getOriginY() : 0.5;
             double curX  = ent != null ? ent.getX() : baselinePropertyValue(entityName, ent, PropertyType.X);
             double curY  = ent != null ? ent.getY() : baselinePropertyValue(entityName, ent, PropertyType.Y);
-            double[] comp = pivotCompensation(ent, newPX, newPY, oldPX, oldPY);
+            double[] comp = GroupPivotEdits.pivotCompensation(ent, newPX, newPY, oldPX, oldPY);
             commandStack.execute(PuppeteerCommand.composite(
                 "Set rotation pivot to anchor",
                 List.of(
@@ -2805,11 +2786,11 @@ public class PuppeteerWindow extends Stage {
         HBox selectionActionsPrimary = buildSidebarButtonRow(btnSidebarAddKeyframe, btnSidebarAddExpressionKeyframe);
         HBox selectionActionsSecondary = buildSidebarButtonRow(btnSidebarFocusSelection, btnPrevKey, btnNextKey, btnSidebarClearSelection);
 
-        sidebarAdvancedUnavailableCard = buildSidebarCard(
+        sidebarAdvancedUnavailableCard = buildSidebarCard(this,
             "Advanced",
             "The Matrix / Effects, Color Matrix, Camera DOF, and Custom Channels inspectors are available when an entity track or the runtime camera track is selected.\n\nSelect an entity or the camera in the timeline, then return to this tab to access the advanced controls.",
             createSidebarHintLabel("Advanced transform and custom-channel authoring is available for entity and runtime camera tracks."));
-        sidebarMatrixCard = buildSidebarCard("Matrix / Effects",
+        sidebarMatrixCard = buildSidebarCard(this, "Matrix / Effects",
             "Raw 2D transform coefficients for advanced per-keyframe control.\n\n" +
             "• MXX / MXY — first column of the 2×2 linear transform (scale X and horizontal shear)\n" +
             "• MYX / MYY — second column (vertical shear and scale Y)\n" +
@@ -2819,7 +2800,7 @@ public class PuppeteerWindow extends Stage {
             "Identity: MXX=1, MXY=0, MYX=0, MYY=1, TX=0, TY=0, Blur=0, Brightness=1.\n" +
             "\"Fill Identity\" resets all fields. \"Key At Playhead\" writes all values as a single keyframe.",
             buildSidebarMatrixInspector());
-        sidebarColorMatrixCard = buildSidebarCard("Color Matrix",
+        sidebarColorMatrixCard = buildSidebarCard(this, "Color Matrix",
             "A 4×5 RGBA color transform matrix applied per-pixel to the entity.\n\n" +
             "Each row targets an output channel (R, G, B, A). Each row of 5 values computes:\n" +
             "  out = m_0·R + m_1·G + m_2·B + m_3·A + m_4\n\n" +
@@ -2827,14 +2808,14 @@ public class PuppeteerWindow extends Stage {
             "Identity: diagonal = 1, all other values = 0.\n" +
             "\"Fill Identity\" resets to no color transformation. \"Key At Playhead\" writes all 20 values.",
             buildSidebarColorMatrixInspector());
-        sidebarCameraDofCard = buildSidebarCard("Camera DOF",
+        sidebarCameraDofCard = buildSidebarCard(this, "Camera DOF",
             "Depth of Field applies a focus-blur effect to the scene camera.\n\n" +
             "• Focus — Z depth of the focal plane; entities at this depth appear sharp\n" +
             "• Strength — defocus rate for entities moving away from the focal plane\n" +
             "• Max Blur — upper limit on the blur radius applied to out-of-focus entities\n\n" +
             "Set Strength to 0 to disable DOF. \"Fill Neutral\" resets all values to no-blur defaults.",
             buildSidebarCameraDofInspector());
-        sidebarCustomChannelsCard = buildSidebarCard("Custom Channels",
+        sidebarCustomChannelsCard = buildSidebarCard(this, "Custom Channels",
             "Key arbitrary numeric properties beyond the standard property types.\n\n" +
             "• Enter a dot-separated key (e.g. my.effect.intensity) to create a freeform channel.\n" +
             "• Known engine keys (color.m00, dof.focus, etc.) appear in the dropdown for quick access.\n" +
@@ -2843,7 +2824,7 @@ public class PuppeteerWindow extends Stage {
             buildSidebarCustomChannelInspector());
 
         ScrollPane content = buildSidebarTabContent(
-            buildSidebarCard(
+            buildSidebarCard(this,
                 "Selection",
                 "Shows the current editing context in the timeline.\n\n" +
                 "• Target — the entity or group whose track is active\n" +
@@ -2857,7 +2838,7 @@ public class PuppeteerWindow extends Stage {
                 buildSidebarInfoBlock("Playhead", lblSidebarSelectionPlayhead),
                 buildSidebarInfoBlock("Selected Keyframes", lblSidebarSelectionCount)
             ),
-            buildSidebarCard(
+            buildSidebarCard(this,
                 "Actions",
                 "Keyframe actions for the current selection.\n\n" +
                 "• Add Keyframe — inserts a keyframe at the playhead for the selected entity and property\n" +
@@ -2914,7 +2895,7 @@ public class PuppeteerWindow extends Stage {
         workspaceActions.setAlignment(Pos.CENTER_LEFT);
 
         ScrollPane content = buildSidebarTabContent(
-            buildSidebarCard(
+            buildSidebarCard(this,
                 "Project",
                 "Overview of the current animation project.\n\n" +
                 "• Tracks — total entity tracks in the timeline\n" +
@@ -2928,7 +2909,7 @@ public class PuppeteerWindow extends Stage {
                 buildSidebarInfoBlock("Orbit Anchors", lblSidebarSceneAnchors),
                 buildSidebarInfoBlock("Lighting Stage", lblSidebarSceneStage)
             ),
-            buildSidebarCard(
+            buildSidebarCard(this,
                 "Preview",
                 "Live preview viewport state and layout controls.\n\n" +
                 "• Viewport — current canvas resolution and pan/zoom offset\n" +
@@ -3040,109 +3021,6 @@ public class PuppeteerWindow extends Stage {
             buildSidebarButtonRow(btnKey, btnRemove));
         body.setFillWidth(true);
         return body;
-    }
-
-    private ScrollPane buildSidebarTabContent(Node... content) {
-        VBox body = new VBox(10);
-        body.setPadding(new Insets(8));
-        body.setFillWidth(true);
-        body.setMinWidth(0);
-        if (content != null) {
-            body.getChildren().addAll(content);
-        }
-
-        ScrollPane scrollPane = new ScrollPane(body);
-        scrollPane.setFitToWidth(true);
-        scrollPane.setFitToHeight(false);
-        scrollPane.setPannable(false);
-        scrollPane.setMinWidth(0);
-        scrollPane.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
-        return scrollPane;
-    }
-
-    private TextField buildSidebarNumberField(String prompt) {
-        TextField field = new TextField();
-        field.setPromptText(prompt);
-        field.setStyle(STYLE_TEXT_FIELD);
-        field.setPrefWidth(90);
-        return field;
-    }
-
-    private TextField buildSidebarCompactNumberField(String prompt) {
-        TextField field = buildSidebarNumberField(prompt);
-        field.setPrefWidth(48);
-        field.setMaxWidth(54);
-        return field;
-    }
-
-    private Label createSidebarHintLabel(String text) {
-        Label label = new Label(text);
-        label.setStyle(STYLE_SIDEBAR_META_LABEL + " -fx-font-weight: normal;");
-        label.setWrapText(true);
-        return label;
-    }
-
-    private VBox buildSidebarCard(String title, String helpText, Node... content) {
-        Label titleLabel = new Label(title);
-        titleLabel.setStyle(STYLE_SIDEBAR_CARD_TITLE);
-        HBox titleRow = new HBox(4, titleLabel, SidebarToolHelp.button(this, title, helpText));
-        titleRow.setAlignment(Pos.CENTER_LEFT);
-
-        VBox card = new VBox(8);
-        card.setStyle(STYLE_SIDEBAR_CARD);
-        card.setMinWidth(0);
-        card.getChildren().add(titleRow);
-        if (content != null) {
-            card.getChildren().addAll(content);
-        }
-        return card;
-    }
-
-    private VBox buildSidebarInfoBlock(String title, Label valueLabel) {
-        Label titleLabel = new Label(title);
-        titleLabel.setStyle(STYLE_SIDEBAR_META_LABEL);
-        VBox block = new VBox(2, titleLabel, valueLabel);
-        block.setMinWidth(0);
-        return block;
-    }
-
-    private Label buildSidebarValueLabel() {
-        Label label = new Label("-");
-        label.setStyle(STYLE_SIDEBAR_VALUE_LABEL);
-        label.setWrapText(true);
-        label.setMaxWidth(Double.MAX_VALUE);
-        return label;
-    }
-
-    private Button buildSidebarActionButton(String text, Runnable action, String tooltip) {
-        Button button = new Button(text);
-        button.setMaxWidth(Double.MAX_VALUE);
-        button.setAlignment(Pos.CENTER_LEFT);
-        button.setStyle(STYLE_BTN_DARK);
-        if (tooltip != null && !tooltip.isBlank()) {
-            button.setTooltip(new Tooltip(tooltip));
-        }
-        button.setOnAction(event -> {
-            if (action != null) {
-                action.run();
-            }
-            event.consume();
-        });
-        return button;
-    }
-
-    private HBox buildSidebarButtonRow(Button... buttons) {
-        HBox row = new HBox(6);
-        row.setAlignment(Pos.CENTER_LEFT);
-        row.setMinWidth(0);
-        if (buttons != null) {
-            for (Button button : buttons) {
-                if (button == null) continue;
-                HBox.setHgrow(button, Priority.ALWAYS);
-                row.getChildren().add(button);
-            }
-        }
-        return row;
     }
 
     private void refreshExpressionPreviewPanel(String name, boolean isGroup) {
@@ -3288,7 +3166,7 @@ public class PuppeteerWindow extends Stage {
 
         for (int i = 0; i < ENTITY_MATRIX_PROPERTY_CHOICES.size() && i < sidebarMatrixFields.length; i++) {
             PropertyType property = ENTITY_MATRIX_PROPERTY_CHOICES.get(i);
-            double fallback = fallbackPropertyValue(entity, property);
+            double fallback = PuppeteerEntityValues.fallbackPropertyValue(entity, property);
             double value = track != null && track.hasKeyframes(property)
                 ? track.getValueAt(property, timeMs)
                 : fallback;
@@ -3301,7 +3179,7 @@ public class PuppeteerWindow extends Stage {
                 String propertyKey = "color.m" + row + col;
                 double fallback = entity != null
                     ? entity.readCustomProperty(propertyKey)
-                    : defaultCustomPropertyValue(false, propertyKey);
+                    : PuppeteerEntityValues.defaultCustomPropertyValue(false, propertyKey);
                 double value = track != null && track.hasCustomKeyframes(propertyKey)
                     ? track.getCustomValueAt(propertyKey, timeMs, fallback)
                     : fallback;
@@ -3405,8 +3283,8 @@ public class PuppeteerWindow extends Stage {
         PropertyType mapped = PropertyType.fromTimelineCustomKey(propertyKey);
         if (mapped != null && track != null) {
             double fallback = runtimeCamera
-                ? defaultCustomPropertyValue(true, propertyKey)
-                : defaultCustomPropertyValue(false, propertyKey);
+                ? PuppeteerEntityValues.defaultCustomPropertyValue(true, propertyKey)
+                : PuppeteerEntityValues.defaultCustomPropertyValue(false, propertyKey);
             value = track.hasKeyframes(mapped) ? track.getValueAt(mapped, timeMs) : fallback;
         } else if (runtimeCamera) {
             var camera = animationPreview.getCamera();
@@ -3443,7 +3321,7 @@ public class PuppeteerWindow extends Stage {
         List<PuppeteerCommand> commands = new ArrayList<>();
         for (int i = 0; i < ENTITY_MATRIX_PROPERTY_CHOICES.size() && i < sidebarMatrixFields.length; i++) {
             PropertyType property = ENTITY_MATRIX_PROPERTY_CHOICES.get(i);
-            double fallback = fallbackPropertyValue(entity, property);
+            double fallback = PuppeteerEntityValues.fallbackPropertyValue(entity, property);
             double value = parseSidebarFieldValue(sidebarMatrixFields[i], fallback);
             commands.add(PuppeteerCommand.upsertKeyframe(track, property, timeMs, value));
         }
@@ -3477,7 +3355,7 @@ public class PuppeteerWindow extends Stage {
                 String propertyKey = "color.m" + row + col;
                 double fallback = entity != null
                     ? entity.readCustomProperty(propertyKey)
-                    : defaultCustomPropertyValue(false, propertyKey);
+                    : PuppeteerEntityValues.defaultCustomPropertyValue(false, propertyKey);
                 double value = parseSidebarFieldValue(sidebarColorMatrixFields[index], fallback);
                 commands.add(PuppeteerCommand.upsertCustomKeyframe(track, propertyKey, timeMs, value));
             }
@@ -3578,61 +3456,6 @@ public class PuppeteerWindow extends Stage {
         }
         com.jvn.core.scene2d.Entity2D entity = scene != null && targetName != null ? scene.find(targetName) : null;
         return baselineCustomPropertyValue(targetName, propertyKey, entity);
-    }
-
-    private double defaultCustomPropertyValue(boolean camera, String propertyKey) {
-        if (propertyKey == null || propertyKey.isBlank()) return 0.0;
-        if (camera) {
-            var definition = com.jvn.core.graphics.Camera2D.getAnimatableProperty(propertyKey);
-            return definition != null ? definition.getDefaultValue() : 0.0;
-        }
-        var definition = com.jvn.core.scene2d.Entity2D.getAnimatableProperty(propertyKey);
-        return definition != null ? definition.getDefaultValue() : 0.0;
-    }
-
-    private double parseSidebarFieldValue(TextField field, double fallback) {
-        if (field == null) return fallback;
-        String text = field.getText();
-        if (text == null || text.isBlank()) return fallback;
-        try {
-            double value = NumberFields.parse(text.trim());
-            return Double.isFinite(value) ? value : fallback;
-        } catch (NumberFormatException ex) {
-            return fallback;
-        }
-    }
-
-    private void setSidebarFieldValue(TextField field, double value) {
-        if (field == null || field.isFocused()) return;
-        field.setText(formatSidebarNumber(value));
-    }
-
-    private void forceSidebarFieldValue(TextField field, double value) {
-        if (field == null) return;
-        field.setText(formatSidebarNumber(value));
-    }
-
-    private void clearSidebarFieldValue(TextField field) {
-        if (field == null || field.isFocused()) return;
-        field.clear();
-    }
-
-    private String formatSidebarNumber(double value) {
-        if (!Double.isFinite(value)) return "0";
-        String text = String.format(Locale.ROOT, "%.3f", value);
-        while (text.contains(".") && text.endsWith("0")) {
-            text = text.substring(0, text.length() - 1);
-        }
-        if (text.endsWith(".")) {
-            text = text.substring(0, text.length() - 1);
-        }
-        return "-0".equals(text) ? "0" : text;
-    }
-
-    private void setSidebarCardVisible(VBox card, boolean visible) {
-        if (card == null) return;
-        card.setVisible(visible);
-        card.setManaged(visible);
     }
 
     private int countItems(Iterable<?> items) {
@@ -4221,7 +4044,7 @@ public class PuppeteerWindow extends Stage {
     private List<String> savedWorkspacePresetIds() {
         if (workspacePrefs == null) return List.of();
         List<String> ids = new ArrayList<>();
-        for (String id : parseDockIdList(workspacePrefs.getString(PuppeteerWorkspacePrefs.KEY_WORKSPACE_PRESET_ORDER).orElse(""))) {
+        for (String id : DockLayoutFormat.parseDockIdList(workspacePrefs.getString(PuppeteerWorkspacePrefs.KEY_WORKSPACE_PRESET_ORDER).orElse(""))) {
             if (workspacePrefs.getString(workspacePresetKey(id, WORKSPACE_PRESET_PAYLOAD_SUFFIX)).isPresent()
                 && !ids.contains(id)) {
                 ids.add(id);
@@ -4254,7 +4077,7 @@ public class PuppeteerWindow extends Stage {
         if (!order.contains(presetId)) {
             order.add(presetId);
         }
-        workspacePrefs.setString(PuppeteerWorkspacePrefs.KEY_WORKSPACE_PRESET_ORDER, formatDockIdList(order));
+        workspacePrefs.setString(PuppeteerWorkspacePrefs.KEY_WORKSPACE_PRESET_ORDER, DockLayoutFormat.formatDockIdList(order));
         workspacePrefs.save();
     }
 
@@ -4270,7 +4093,7 @@ public class PuppeteerWindow extends Stage {
         workspacePrefs.remove(workspacePresetKey(presetId, WORKSPACE_PRESET_PAYLOAD_SUFFIX));
         List<String> order = new ArrayList<>(savedWorkspacePresetIds());
         order.remove(presetId);
-        workspacePrefs.setString(PuppeteerWorkspacePrefs.KEY_WORKSPACE_PRESET_ORDER, formatDockIdList(order));
+        workspacePrefs.setString(PuppeteerWorkspacePrefs.KEY_WORKSPACE_PRESET_ORDER, DockLayoutFormat.formatDockIdList(order));
         workspacePrefs.save();
     }
 
@@ -4895,52 +4718,6 @@ public class PuppeteerWindow extends Stage {
     private boolean isFloatingToolbarPayload(String payload) {
         DockItem item = dockItemFromPayload(payload);
         return item != null && item.homeToolbar();
-    }
-
-    private static List<String> parseDockIdList(String raw) {
-        if (raw == null || raw.isBlank()) return List.of();
-        List<String> ids = new ArrayList<>();
-        for (String part : raw.split(",")) {
-            String id = part.trim();
-            if (!id.isEmpty() && !ids.contains(id)) {
-                ids.add(id);
-            }
-        }
-        return ids;
-    }
-
-    private static String formatDockIdList(Iterable<String> ids) {
-        if (ids == null) return "";
-        List<String> cleaned = new ArrayList<>();
-        for (String id : ids) {
-            if (id != null && !id.isBlank() && !cleaned.contains(id.trim())) {
-                cleaned.add(id.trim());
-            }
-        }
-        return String.join(",", cleaned);
-    }
-
-    private static List<String> parseDockSlotItemList(String raw) {
-        if (raw == null || raw.isBlank() || EMPTY_DOCK_VALUE.equals(raw.trim())) return List.of();
-        List<String> ids = new ArrayList<>();
-        for (String part : raw.split("\\|")) {
-            String id = part.trim();
-            if (!id.isEmpty() && !EMPTY_DOCK_VALUE.equals(id) && !ids.contains(id)) {
-                ids.add(id);
-            }
-        }
-        return ids;
-    }
-
-    private static String formatDockSlotItemList(List<DockItem> items) {
-        if (items == null || items.isEmpty()) return EMPTY_DOCK_VALUE;
-        List<String> ids = new ArrayList<>();
-        for (DockItem item : items) {
-            if (item != null && !ids.contains(item.id())) {
-                ids.add(item.id());
-            }
-        }
-        return ids.isEmpty() ? EMPTY_DOCK_VALUE : String.join(DOCK_SLOT_ITEM_DELIMITER, ids);
     }
 
     private void restoreDynamicDockSlots(String raw) {
@@ -6892,7 +6669,7 @@ public class PuppeteerWindow extends Stage {
             String subject = snapshot.characters.isEmpty() ? "" : snapshot.characters.getFirst().characterId;
             project.setStageContext(new AnimationProject.StageContext(
                 snapshot.activeStagePresetId,
-                relativizePreviewAssetPath(snapshot.resolveStagePresetPath(projectRoot)),
+                assetFiles().relativizePreviewAssetPath(snapshot.resolveStagePresetPath(projectRoot)),
                 preset == null ? snapshot.backgroundId : firstNonBlank(preset.getBackgroundTag(), snapshot.backgroundId),
                 preset == null ? subject : firstNonBlank(preset.getSubjectTag(), subject),
                 preset == null ? 0 : preset.getLights().size(),
@@ -6904,6 +6681,11 @@ public class PuppeteerWindow extends Stage {
     }
 
     public java.io.File projectRoot;
+
+    /** Returns the image lookup for the current project folder. */
+    private PuppeteerAssetFiles assetFiles() {
+        return new PuppeteerAssetFiles(projectRoot);
+    }
     private java.io.File scriptTargetFile;
     private PuppeteerLauncherPanel.SceneSnapshot launchSceneSnapshot;
     private final Map<String, Map<PropertyType, Double>> runtimeExportBaselines = new LinkedHashMap<>();
@@ -7044,7 +6826,7 @@ public class PuppeteerWindow extends Stage {
         try {
             restoreDynamicDockSlots(workspacePrefs.getString(PuppeteerWorkspacePrefs.KEY_DOCK_DYNAMIC_SLOTS).orElse(""));
             hiddenDockItemIds.clear();
-            hiddenDockItemIds.addAll(parseDockIdList(
+            hiddenDockItemIds.addAll(DockLayoutFormat.parseDockIdList(
                 workspacePrefs.getString(PuppeteerWorkspacePrefs.KEY_DOCK_HIDDEN_ITEMS).orElse("")));
 
             Set<String> placed = new LinkedHashSet<>();
@@ -7055,9 +6837,9 @@ public class PuppeteerWindow extends Stage {
             for (DockSlot slot : new ArrayList<>(dockSlots.values())) {
                 String itemRecord = workspacePrefs
                     .getString(PuppeteerWorkspacePrefs.KEY_DOCK_SLOT_PREFIX + slot.slotId())
-                    .orElse(EMPTY_DOCK_VALUE);
+                    .orElse(DockLayoutFormat.EMPTY_DOCK_VALUE);
                 List<DockItem> slotItems = new ArrayList<>();
-                for (String itemId : parseDockSlotItemList(itemRecord)) {
+                for (String itemId : DockLayoutFormat.parseDockSlotItemList(itemRecord)) {
                     if (hiddenDockItemIds.contains(itemId) || placed.contains(itemId)) continue;
                     DockItem item = dockItems.get(itemId);
                     if (item != null) {
@@ -7072,7 +6854,7 @@ public class PuppeteerWindow extends Stage {
                 slot.setItems(slotItems);
             }
 
-            List<String> toolbarOrder = parseDockIdList(
+            List<String> toolbarOrder = DockLayoutFormat.parseDockIdList(
                 workspacePrefs.getString(PuppeteerWorkspacePrefs.KEY_DOCK_TOOLBAR_ORDER).orElse(""));
             for (String itemId : toolbarOrder) {
                 if (placed.contains(itemId) || hiddenDockItemIds.contains(itemId)) continue;
@@ -7122,7 +6904,7 @@ public class PuppeteerWindow extends Stage {
         prefs.setString(PuppeteerWorkspacePrefs.KEY_DOCK_DYNAMIC_SLOTS, formatDynamicDockSlots());
         for (DockSlot slot : dockSlots.values()) {
             prefs.setString(PuppeteerWorkspacePrefs.KEY_DOCK_SLOT_PREFIX + slot.slotId(),
-                formatDockSlotItemList(slot.items()));
+                DockLayoutFormat.formatDockSlotItemList(slot.items().stream().map(DockItem::id).toList()));
         }
         List<String> toolbarIds = new ArrayList<>();
         for (CollapsibleToolbarCluster cluster : toolbarPane.getClustersSnapshot()) {
@@ -7137,14 +6919,14 @@ public class PuppeteerWindow extends Stage {
                 hiddenIds.add(itemId);
             }
         }
-        prefs.setString(PuppeteerWorkspacePrefs.KEY_DOCK_TOOLBAR_ORDER, formatDockIdList(toolbarIds));
-        prefs.setString(PuppeteerWorkspacePrefs.KEY_DOCK_HIDDEN_ITEMS, formatDockIdList(hiddenIds));
+        prefs.setString(PuppeteerWorkspacePrefs.KEY_DOCK_TOOLBAR_ORDER, DockLayoutFormat.formatDockIdList(toolbarIds));
+        prefs.setString(PuppeteerWorkspacePrefs.KEY_DOCK_HIDDEN_ITEMS, DockLayoutFormat.formatDockIdList(hiddenIds));
     }
 
     private void applyFloatingDockerPrefs() {
         if (workspacePrefs == null) return;
         edgeBarDockItemIds.clear();
-        edgeBarDockItemIds.addAll(parseDockIdList(
+        edgeBarDockItemIds.addAll(DockLayoutFormat.parseDockIdList(
             workspacePrefs.getString(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_ITEMS).orElse("")));
         edgeBarEnabled = workspacePrefs.getBoolean(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_ENABLED)
             .orElse(!edgeBarDockItemIds.isEmpty()
@@ -7211,7 +6993,7 @@ public class PuppeteerWindow extends Stage {
         prefs.setDouble(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_OFFSET, edgeBarOffsetRatio);
         prefs.setDouble(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_WIDTH, edgeBarPreferredWidth);
         prefs.setDouble(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_HEIGHT, edgeBarPreferredHeight);
-        prefs.setString(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_ITEMS, formatDockIdList(edgeBarDockItemIds));
+        prefs.setString(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_ITEMS, DockLayoutFormat.formatDockIdList(edgeBarDockItemIds));
     }
 
     private File resolveRegisteredJesFile(String timelineName) {
@@ -7375,7 +7157,7 @@ public class PuppeteerWindow extends Stage {
 
         PuppeteerAssetPlacementRole resolvedRole = role != null ? role : PuppeteerAssetPlacementRole.PROP;
         String entityName = resolveUniqueEntityName(suggestedName, resolvedRole);
-        double[] naturalSize = resolveAssetNaturalSize(relativePath);
+        double[] naturalSize = assetFiles().resolveAssetNaturalSize(relativePath);
         PuppeteerAssetPlacement.Placement placement = PuppeteerAssetPlacement.plan(
             resolvedRole,
             animationPreview.getViewportDimensions(),
@@ -7415,7 +7197,7 @@ public class PuppeteerWindow extends Stage {
         String groupBase = buildPresetGroupBaseName(presetEntry);
         String groupName = resolveUniqueGroupName(groupBase);
 
-        double[] compositeSize = resolvePresetNaturalSize(presetEntry);
+        double[] compositeSize = assetFiles().resolvePresetNaturalSize(presetEntry);
         PuppeteerAssetPlacement.Placement placement = PuppeteerAssetPlacement.plan(
             resolvedRole,
             animationPreview.getViewportDimensions(),
@@ -7442,7 +7224,7 @@ public class PuppeteerWindow extends Stage {
             }
             String layerBase = buildPresetLayerEntityBaseName(groupBase, layer);
             String entityName = resolveUniqueEntityName(layerBase, resolvedRole);
-            double[] layerSize = resolveAssetNaturalSize(layer.relativePath());
+            double[] layerSize = assetFiles().resolveAssetNaturalSize(layer.relativePath());
             double layerWidth = layerSize[0] > 1.0 ? layerSize[0] * scale : placement.width();
             double layerHeight = layerSize[1] > 1.0 ? layerSize[1] * scale : placement.height();
 
@@ -7581,63 +7363,6 @@ public class PuppeteerWindow extends Stage {
             ? layer.layerId()
             : (layer != null && layer.displayName() != null && !layer.displayName().isBlank() ? layer.displayName() : "layer");
         return (groupBase == null || groupBase.isBlank() ? "character" : groupBase) + "_" + suffix;
-    }
-
-    private double[] resolvePresetNaturalSize(AssetPickerPanel.AssetEntry presetEntry) {
-        double width = -1.0;
-        double height = -1.0;
-        if (presetEntry == null || presetEntry.presetLayers.isEmpty()) {
-            return new double[]{width, height};
-        }
-        for (AssetPickerPanel.AssetEntry.PresetLayer layer : presetEntry.presetLayers) {
-            if (layer == null || layer.relativePath() == null || layer.relativePath().isBlank()) {
-                continue;
-            }
-            double[] size = resolveAssetNaturalSize(layer.relativePath());
-            if (size[0] > width) {
-                width = size[0];
-            }
-            if (size[1] > height) {
-                height = size[1];
-            }
-        }
-        return new double[]{width, height};
-    }
-
-    private double[] resolveAssetNaturalSize(String relativePath) {
-        javafx.scene.image.Image image = loadAssetImage(relativePath);
-        if (image != null && image.getWidth() > 1.0 && image.getHeight() > 1.0) {
-            return new double[] { image.getWidth(), image.getHeight() };
-        }
-        return new double[] { -1.0, -1.0 };
-    }
-
-    private javafx.scene.image.Image loadAssetImage(String relativePath) {
-        if (relativePath == null || relativePath.isBlank()) return null;
-        try {
-            java.net.URL resource = getClass().getClassLoader().getResource(relativePath);
-            if (resource != null) {
-                javafx.scene.image.Image image = new javafx.scene.image.Image(resource.toExternalForm(), false);
-                if (image.getWidth() > 1.0 && image.getHeight() > 1.0) {
-                    return image;
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        try {
-            java.io.File file = new java.io.File(relativePath);
-            if (!file.isAbsolute() && projectRoot != null) {
-                file = new java.io.File(projectRoot, relativePath);
-            }
-            if (file.isFile()) {
-                javafx.scene.image.Image image = new javafx.scene.image.Image(file.toURI().toString(), false);
-                if (image.getWidth() > 1.0 && image.getHeight() > 1.0) {
-                    return image;
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        return null;
     }
 
     public AnimationProject getProject() { return project; }
@@ -8005,7 +7730,7 @@ public class PuppeteerWindow extends Stage {
             double visualX = effectiveTransform.x();
             double visualY = effectiveTransform.y();
             if (track.hasKeyframes(PropertyType.PIVOT_X) || track.hasKeyframes(PropertyType.PIVOT_Y)) {
-                double[] size = entityVisualSize(entity);
+                double[] size = PuppeteerEntityValues.entityVisualSize(entity);
                 if (!track.hasKeyframes(PropertyType.X)) {
                     double basePivotX = baselineValues.getOrDefault(PropertyType.PIVOT_X, entity.getOriginX());
                     visualX += (effectiveTransform.pivotX() - basePivotX) * size[0];
@@ -8017,10 +7742,10 @@ public class PuppeteerWindow extends Stage {
             }
             entity.setPosition(visualX, visualY);
 
-            setEntityPivot(entity, effectiveTransform.pivotX(), effectiveTransform.pivotY());
+            PuppeteerEntityValues.setEntityPivot(entity, effectiveTransform.pivotX(), effectiveTransform.pivotY());
             entity.setRotationDeg(effectiveTransform.rotationDeg());
             entity.setScale(effectiveTransform.scaleX(), effectiveTransform.scaleY());
-            setEntityAlpha(entity, effectiveTransform.alpha());
+            PuppeteerEntityValues.setEntityAlpha(entity, effectiveTransform.alpha());
             entity.setVisible(effectiveTransform.visibility() >= 0.5);
 
             double matrixMxx = project.hasEffectiveAnimation(entityName, PropertyType.MATRIX_MXX)
@@ -8192,12 +7917,12 @@ public class PuppeteerWindow extends Stage {
             var entity = scene.find(entityName);
             if (entity == null) continue;
             sceneBaselineVisibility.put(entityName, entity.isVisible());
-            sceneBaselineCustomProperties.put(entityName, captureEntityCustomPropertyBaseline(entity));
+            sceneBaselineCustomProperties.put(entityName, PuppeteerEntityValues.captureEntityCustomPropertyBaseline(entity));
             if (entity instanceof com.jvn.core.scene2d.Sprite2D sprite) {
                 sceneBaselineImagePaths.put(entityName, sprite.getImagePath());
             }
         }
-        sceneBaselineCameraCustomProperties.putAll(captureCameraCustomPropertyBaseline(animationPreview.getCamera()));
+        sceneBaselineCameraCustomProperties.putAll(PuppeteerEntityValues.captureCameraCustomPropertyBaseline(animationPreview.getCamera()));
     }
 
     private void restorePreviewBaselineState() {
@@ -8210,7 +7935,7 @@ public class PuppeteerWindow extends Stage {
             if (visible != null) {
                 entity.setVisible(visible);
             }
-            restoreEntityCustomPropertyBaseline(entity, sceneBaselineCustomProperties.get(entityName));
+            PuppeteerEntityValues.restoreEntityCustomPropertyBaseline(entity, sceneBaselineCustomProperties.get(entityName));
             if (entity instanceof com.jvn.core.scene2d.Sprite2D sprite) {
                 String baselinePath = sceneBaselineImagePaths.get(entityName);
                 if (baselinePath != null) {
@@ -8218,7 +7943,7 @@ public class PuppeteerWindow extends Stage {
                 }
             }
         }
-        restoreCameraCustomPropertyBaseline(animationPreview.getCamera(), sceneBaselineCameraCustomProperties);
+        PuppeteerEntityValues.restoreCameraCustomPropertyBaseline(animationPreview.getCamera(), sceneBaselineCameraCustomProperties);
     }
 
     /** The layers that a "hide" cue has hidden so far in the frame being previewed, by character. */
@@ -8267,7 +7992,7 @@ public class PuppeteerWindow extends Stage {
         if (Set.of("expression", "show", "replace").contains(type)
             && entity instanceof com.jvn.core.scene2d.Sprite2D sprite && !payloadValue(payload, "path").isBlank()) {
             // In a JES scene, a sprite named by the cue gets the cue's path, and similarly named sprites are left alone.
-            sprite.setImagePath(resolvePreviewAssetPathSpec(payloadValue(payload, "path").trim()));
+            sprite.setImagePath(assetFiles().resolvePreviewAssetPathSpec(payloadValue(payload, "path").trim()));
             sprite.setVisible(true);
             return;
         }
@@ -8392,7 +8117,7 @@ public class PuppeteerWindow extends Stage {
                 if (candidate == null) continue;
                 candidates.add(candidate);
             }
-            candidate.sprite().setImagePath(resolvePreviewAssetPath(layer.path()));
+            candidate.sprite().setImagePath(assetFiles().resolvePreviewAssetPath(layer.path()));
             candidate.sprite().setVisible(true);
             used.add(candidate.name());
             applied++;
@@ -8510,7 +8235,7 @@ public class PuppeteerWindow extends Stage {
             entityName = baseName + "_" + suffix++;
         }
         com.jvn.core.scene2d.Sprite2D sprite = new com.jvn.core.scene2d.Sprite2D(
-            resolvePreviewAssetPath(layer.path()),
+            assetFiles().resolvePreviewAssetPath(layer.path()),
             source.getWidth(),
             source.getHeight());
         sprite.setOrigin(source.getOriginX(), source.getOriginY());
@@ -8524,58 +8249,25 @@ public class PuppeteerWindow extends Stage {
         scene.registerEntity(entityName, sprite);
         sceneBaselineVisibility.put(entityName, false);
         sceneBaselineImagePaths.put(entityName, sprite.getImagePath());
-        sceneBaselineCustomProperties.put(entityName, captureEntityCustomPropertyBaseline(sprite));
+        sceneBaselineCustomProperties.put(entityName, PuppeteerEntityValues.captureEntityCustomPropertyBaseline(sprite));
         return new ExpressionLayerCandidate(entityName, sprite);
     }
 
     private String resolveCueAssetPath(String target, String expressionOrId, String directPath, boolean backgroundCue) {
         if (directPath != null && !directPath.isBlank()) {
-            return resolvePreviewAssetPathSpec(directPath.trim());
+            return assetFiles().resolvePreviewAssetPathSpec(directPath.trim());
         }
         String token = expressionOrId == null ? "" : expressionOrId.trim();
         if (token.isBlank()) return null;
         if (backgroundCue) {
             String mapped = launchBackgroundPaths.get(token);
-            return mapped == null || mapped.isBlank() ? null : resolvePreviewAssetPathSpec(mapped);
+            return mapped == null || mapped.isBlank() ? null : assetFiles().resolvePreviewAssetPathSpec(mapped);
         }
         target = expressions.characterId(target);
         if (target == null || target.isBlank()) return null;
         String mapped = expressions.imagePath(target, token);
         if (mapped.isBlank()) mapped = expressions.imagePath(target, "neutral");
-        return mapped.isBlank() ? null : resolvePreviewAssetPathSpec(mapped);
-    }
-
-    private String resolvePreviewAssetPathSpec(String pathSpec) {
-        if (pathSpec == null || pathSpec.isBlank()) return null;
-        if (pathSpec.indexOf('|') < 0) {
-            return resolvePreviewAssetPath(pathSpec.trim());
-        }
-        StringBuilder out = new StringBuilder();
-        for (String token : pathSpec.split("\\|")) {
-            String part = token == null ? "" : token.trim();
-            if (part.isEmpty()) continue;
-            if (!out.isEmpty()) out.append(" | ");
-            out.append(resolvePreviewAssetPath(part));
-        }
-        return out.isEmpty() ? null : out.toString();
-    }
-
-    private String resolvePreviewAssetPath(String rawPath) {
-        if (rawPath == null || rawPath.isBlank()) return rawPath;
-        File file = new File(rawPath);
-        if (!file.isAbsolute() && projectRoot != null) {
-            file = new File(projectRoot, rawPath);
-        }
-        return file.exists() ? file.getAbsolutePath() : rawPath;
-    }
-
-    private void setEntityAlpha(com.jvn.core.scene2d.Entity2D entity, double alpha) {
-        if (entity instanceof com.jvn.core.scene2d.Sprite2D s) s.setAlpha(alpha);
-        else if (entity instanceof com.jvn.core.scene2d.SpriteAnimation2D a) a.setAlpha(alpha);
-        else if (entity instanceof com.jvn.core.scene2d.Label2D l) 
-            l.setColor(l.getColorR(), l.getColorG(), l.getColorB(), alpha);
-        else if (entity instanceof com.jvn.core.scene2d.Panel2D p)
-            p.setFill(p.getFillR(), p.getFillG(), p.getFillB(), alpha);
+        return mapped.isBlank() ? null : assetFiles().resolvePreviewAssetPathSpec(mapped);
     }
 
     private double baselinePropertyValue(com.jvn.core.scene2d.Entity2D entity, PropertyType property) {
@@ -8587,140 +8279,7 @@ public class PuppeteerWindow extends Stage {
         if (initialValue != null && Double.isFinite(initialValue)) {
             return initialValue;
         }
-        return fallbackPropertyValue(entity, property);
-    }
-
-    public static double[] entityVisualSize(com.jvn.core.scene2d.Entity2D entity) {
-        if (entity instanceof com.jvn.core.scene2d.Sprite2D sprite) {
-            return new double[] { Math.max(1.0, sprite.getWidth()), Math.max(1.0, sprite.getHeight()) };
-        }
-        if (entity instanceof com.jvn.core.scene2d.Panel2D panel) {
-            return new double[] { Math.max(1.0, panel.getWidth()), Math.max(1.0, panel.getHeight()) };
-        }
-        return new double[] { 1.0, 1.0 };
-    }
-
-    private static double getEntityPivotX(com.jvn.core.scene2d.Entity2D entity) {
-        return entity.getOriginX();
-    }
-
-    private static double getEntityPivotY(com.jvn.core.scene2d.Entity2D entity) {
-        return entity.getOriginY();
-    }
-
-    private static void setEntityPivot(com.jvn.core.scene2d.Entity2D entity, double pivotX, double pivotY) {
-        entity.setOrigin(AnimationProject.clamp01(pivotX), AnimationProject.clamp01(pivotY));
-    }
-
-    private void upsertGroupPivotPreservingPose(
-        String groupName,
-        EntityTrack track,
-        double timeMs,
-        double pivotX,
-        double pivotY
-    ) {
-        GroupPivotAdjustment adjustment = computeGroupPivotAdjustment(groupName, track, timeMs, pivotX, pivotY);
-        track.upsertKeyframe(PropertyType.PIVOT_X, new Keyframe(timeMs, pivotX));
-        track.upsertKeyframe(PropertyType.PIVOT_Y, new Keyframe(timeMs, pivotY));
-        if (adjustment != null && adjustment.translate()) {
-            track.upsertKeyframe(PropertyType.X, new Keyframe(timeMs, adjustment.x()));
-            track.upsertKeyframe(PropertyType.Y, new Keyframe(timeMs, adjustment.y()));
-        }
-    }
-
-    private List<PuppeteerCommand> groupPivotPreservingCommands(
-        String groupName,
-        EntityTrack track,
-        double timeMs,
-        double pivotX,
-        double pivotY
-    ) {
-        List<PuppeteerCommand> commands = new ArrayList<>();
-        GroupPivotAdjustment adjustment = computeGroupPivotAdjustment(groupName, track, timeMs, pivotX, pivotY);
-        commands.add(PuppeteerCommand.upsertKeyframe(track, PropertyType.PIVOT_X, timeMs, pivotX));
-        commands.add(PuppeteerCommand.upsertKeyframe(track, PropertyType.PIVOT_Y, timeMs, pivotY));
-        if (adjustment != null && adjustment.translate()) {
-            commands.add(PuppeteerCommand.upsertKeyframe(track, PropertyType.X, timeMs, adjustment.x()));
-            commands.add(PuppeteerCommand.upsertKeyframe(track, PropertyType.Y, timeMs, adjustment.y()));
-        }
-        return commands;
-    }
-
-    private GroupPivotAdjustment computeGroupPivotAdjustment(
-        String groupName,
-        EntityTrack track,
-        double timeMs,
-        double newPivotX,
-        double newPivotY
-    ) {
-        if (groupName == null || groupName.isBlank() || track == null || project.getGroup(groupName) == null) {
-            return null;
-        }
-        double oldPivotX = trackValueAt(track, PropertyType.PIVOT_X, timeMs);
-        double oldPivotY = trackValueAt(track, PropertyType.PIVOT_Y, timeMs);
-        double[] oldPivot = project.computeGroupLocalPivot(groupName, oldPivotX, oldPivotY);
-        double[] newPivot = project.computeGroupLocalPivot(groupName, newPivotX, newPivotY);
-        if (oldPivot == null || oldPivot.length < 2 || newPivot == null || newPivot.length < 2) {
-            return null;
-        }
-        double dx = newPivot[0] - oldPivot[0];
-        double dy = newPivot[1] - oldPivot[1];
-        if (!Double.isFinite(dx) || !Double.isFinite(dy)) return null;
-
-        double scaleX = trackValueAt(track, PropertyType.SCALE_X, timeMs);
-        if (track.hasKeyframes(PropertyType.MIRROR_X)) {
-            scaleX *= mirrorFactor(track.getValueAt(PropertyType.MIRROR_X, timeMs));
-        }
-        double scaleY = trackValueAt(track, PropertyType.SCALE_Y, timeMs);
-        double radians = Math.toRadians(trackValueAt(track, PropertyType.ROTATION, timeMs));
-        double cos = Math.cos(radians);
-        double sin = Math.sin(radians);
-        double transformedDx = dx * scaleX * cos - dy * scaleY * sin;
-        double transformedDy = dx * scaleX * sin + dy * scaleY * cos;
-        double compensationX = transformedDx - dx;
-        double compensationY = transformedDy - dy;
-        if (!Double.isFinite(compensationX) || !Double.isFinite(compensationY)) return null;
-
-        boolean translate = Math.abs(compensationX) > 1e-6 || Math.abs(compensationY) > 1e-6;
-        double currentX = trackValueAt(track, PropertyType.X, timeMs);
-        double currentY = trackValueAt(track, PropertyType.Y, timeMs);
-        return new GroupPivotAdjustment(currentX + compensationX, currentY + compensationY, translate);
-    }
-
-    private static double trackValueAt(EntityTrack track, PropertyType property, double timeMs) {
-        if (track == null || property == null) return 0.0;
-        return track.hasKeyframes(property)
-            ? track.getValueAt(property, timeMs)
-            : property.getDefaultValue();
-    }
-
-    private static double mirrorFactor(double mirrorX) {
-        if (!Double.isFinite(mirrorX)) return 1.0;
-        return Math.cos(AnimationProject.clamp01(mirrorX) * Math.PI);
-    }
-
-    /**
-     * Computes the world-space position delta needed to keep an entity visually
-     * stationary when its pivot changes from (oldPX, oldPY) to (newPX, newPY).
-     * Returns [deltaX, deltaY] to add to the entity's current position.
-     */
-    private static double[] pivotCompensation(com.jvn.core.scene2d.Entity2D entity,
-                                               double newPX, double newPY,
-                                               double oldPX, double oldPY) {
-        if (entity == null) return new double[]{0.0, 0.0};
-        double w = 1.0, h = 1.0;
-        if (entity instanceof com.jvn.core.scene2d.Sprite2D sp) {
-            w = Math.max(1.0, sp.getWidth());
-            h = Math.max(1.0, sp.getHeight());
-        }
-        double scaleX  = entity.getScaleX();
-        double scaleY  = entity.getScaleY();
-        double rotRad  = Math.toRadians(entity.getRotationDeg());
-        double cos     = Math.cos(rotRad);
-        double sin     = Math.sin(rotRad);
-        double dx      = (newPX - oldPX) * w * scaleX;
-        double dy      = (newPY - oldPY) * h * scaleY;
-        return new double[]{dx * cos - dy * sin, dx * sin + dy * cos};
+        return PuppeteerEntityValues.fallbackPropertyValue(entity, property);
     }
 
     void refreshTransportButtonStates() {
@@ -10339,11 +9898,11 @@ public class PuppeteerWindow extends Stage {
             String rawImagePath = "";
             double width = 1.0;
             double height = 1.0;
-            double alpha = snapshotOrCurrent(entityName, PropertyType.ALPHA, fallbackPropertyValue(entity, PropertyType.ALPHA));
+            double alpha = snapshotOrCurrent(entityName, PropertyType.ALPHA, PuppeteerEntityValues.fallbackPropertyValue(entity, PropertyType.ALPHA));
             if (entity instanceof com.jvn.core.scene2d.Sprite2D sprite) {
                 type = "sprite";
                 rawImagePath = sprite.getImagePath();
-                imagePath = relativizePreviewAssetPathSpec(rawImagePath);
+                imagePath = assetFiles().relativizePreviewAssetPathSpec(rawImagePath);
                 width = sprite.getWidth();
                 height = sprite.getHeight();
                 alpha = snapshotOrCurrent(entityName, PropertyType.ALPHA, sprite.getAlpha());
@@ -10363,12 +9922,12 @@ public class PuppeteerWindow extends Stage {
             double originX = snapshotOrCurrent(entityName, PropertyType.PIVOT_X, entity.getOriginX());
             double originY = snapshotOrCurrent(entityName, PropertyType.PIVOT_Y, entity.getOriginY());
             // An earlier timeline can have changed the pivot. Its position is then elsewhere in the same picture.
-            double[] visualSize = entityVisualSize(entity);
+            double[] visualSize = PuppeteerEntityValues.entityVisualSize(entity);
             double runtimeBaseX = runtimeExportBaselineOrSnapshot(entityName, PropertyType.X, x)
                 + (originX - runtimeExportBaselineOrSnapshot(entityName, PropertyType.PIVOT_X, originX)) * visualSize[0];
             double runtimeBaseY = runtimeExportBaselineOrSnapshot(entityName, PropertyType.Y, y)
                 + (originY - runtimeExportBaselineOrSnapshot(entityName, PropertyType.PIVOT_Y, originY)) * visualSize[1];
-            double[] visualBounds = computeSnapshotVisualBounds(
+            double[] visualBounds = assetFiles().computeSnapshotVisualBounds(
                 pixelAnalyzer,
                 rawImagePath,
                 x,
@@ -10402,60 +9961,6 @@ public class PuppeteerWindow extends Stage {
         return snapshots;
     }
 
-    private double[] computeSnapshotVisualBounds(
-        SpritePixelAnalyzer pixelAnalyzer,
-        String imagePathSpec,
-        double x,
-        double y,
-        double width,
-        double height,
-        double originX,
-        double originY
-    ) {
-        double fallbackMinX = x - originX * width;
-        double fallbackMinY = y - originY * height;
-        double fallbackMaxX = fallbackMinX + width;
-        double fallbackMaxY = fallbackMinY + height;
-        if (pixelAnalyzer == null || imagePathSpec == null || imagePathSpec.isBlank()) {
-            return new double[]{fallbackMinX, fallbackMinY, fallbackMaxX, fallbackMaxY};
-        }
-
-        double minX = Double.POSITIVE_INFINITY;
-        double minY = Double.POSITIVE_INFINITY;
-        double maxX = Double.NEGATIVE_INFINITY;
-        double maxY = Double.NEGATIVE_INFINITY;
-        for (String layerPath : imagePathSpec.split("\\|")) {
-            String path = layerPath == null ? "" : layerPath.trim();
-            if (path.isEmpty()) continue;
-            List<SpritePixelAnalyzer.DetectedRegion> regions = pixelAnalyzer.detectRegions(path);
-            if (regions.isEmpty()) continue;
-            javafx.scene.image.Image image = loadAssetImage(path);
-            double imageW = image != null && !image.isError() && image.getWidth() > 1.0
-                ? image.getWidth()
-                : width;
-            double imageH = image != null && !image.isError() && image.getHeight() > 1.0
-                ? image.getHeight()
-                : height;
-            double imgToSpriteX = width / Math.max(1.0, imageW);
-            double imgToSpriteY = height / Math.max(1.0, imageH);
-            for (SpritePixelAnalyzer.DetectedRegion region : regions) {
-                double regionMinX = fallbackMinX + region.minX * imgToSpriteX;
-                double regionMinY = fallbackMinY + region.minY * imgToSpriteY;
-                double regionMaxX = fallbackMinX + (region.minX + region.width) * imgToSpriteX;
-                double regionMaxY = fallbackMinY + (region.minY + region.height) * imgToSpriteY;
-                minX = Math.min(minX, regionMinX);
-                minY = Math.min(minY, regionMinY);
-                maxX = Math.max(maxX, regionMaxX);
-                maxY = Math.max(maxY, regionMaxY);
-            }
-        }
-        if (!Double.isFinite(minX) || !Double.isFinite(minY)
-            || !Double.isFinite(maxX) || !Double.isFinite(maxY)) {
-            return new double[]{fallbackMinX, fallbackMinY, fallbackMaxX, fallbackMaxY};
-        }
-        return new double[]{minX, minY, maxX, maxY};
-    }
-
     private double snapshotOrCurrent(String entityName, PropertyType property, double fallback) {
         Double value = project.getInitialSnapshotValue(entityName, property);
         return value != null && Double.isFinite(value) ? value : fallback;
@@ -10470,34 +9975,6 @@ public class PuppeteerWindow extends Stage {
             }
         }
         return fallback;
-    }
-
-    private String relativizePreviewAssetPathSpec(String pathSpec) {
-        if (pathSpec == null || pathSpec.isBlank()) return "";
-        if (pathSpec.indexOf('|') < 0) return relativizePreviewAssetPath(pathSpec.trim());
-        StringBuilder out = new StringBuilder();
-        for (String token : pathSpec.split("\\|")) {
-            String part = token == null ? "" : token.trim();
-            if (part.isEmpty()) continue;
-            if (!out.isEmpty()) out.append(" | ");
-            out.append(relativizePreviewAssetPath(part));
-        }
-        return out.toString();
-    }
-
-    private String relativizePreviewAssetPath(String rawPath) {
-        if (rawPath == null || rawPath.isBlank() || projectRoot == null) {
-            return rawPath == null ? "" : rawPath.trim();
-        }
-        try {
-            Path root = projectRoot.toPath().toAbsolutePath().normalize();
-            Path path = Path.of(rawPath.trim()).toAbsolutePath().normalize();
-            if (path.startsWith(root)) {
-                return root.relativize(path).toString().replace('\\', '/');
-            }
-        } catch (Exception ignored) {
-        }
-        return rawPath.trim();
     }
 
     Set<String> knownSceneEntities() {
@@ -10630,7 +10107,7 @@ public class PuppeteerWindow extends Stage {
             EntityGroup primaryGroup = project.getGroup(primaryEntityName);
             if (primaryGroup != null) {
                 snapshots.put(primaryEntityName,
-                    captureTrackSnapshots(primaryGroup.getGroupTrack(), timeMs, TRANSFORM_INTERACTION_PROPERTIES, null));
+                    TransformSnapshots.captureTrackSnapshots(primaryGroup.getGroupTrack(), timeMs, TransformSnapshots.TRANSFORM_INTERACTION_PROPERTIES, null));
                 return snapshots;
             }
         }
@@ -10643,68 +10120,9 @@ public class PuppeteerWindow extends Stage {
             EntityTrack track = resolveAnimatedTrack(entityName, false);
             if (track == null) continue;
             var entity = scene != null ? scene.find(track.getEntityName()) : null;
-            snapshots.put(entityName, captureTrackSnapshots(track, timeMs, TRANSFORM_INTERACTION_PROPERTIES, entity));
+            snapshots.put(entityName, TransformSnapshots.captureTrackSnapshots(track, timeMs, TransformSnapshots.TRANSFORM_INTERACTION_PROPERTIES, entity));
         }
         return snapshots;
-    }
-
-    private Map<PropertyType, PuppeteerCommand.PropertySnapshot> captureTrackSnapshots(
-        EntityTrack track,
-        double timeMs,
-        PropertyType[] properties,
-        com.jvn.core.scene2d.Entity2D entity
-    ) {
-        Map<PropertyType, PuppeteerCommand.PropertySnapshot> snapshots = new java.util.EnumMap<>(PropertyType.class);
-        if (track == null || properties == null) {
-            return snapshots;
-        }
-        for (PropertyType property : properties) {
-            Keyframe keyframe = track.findKeyframeAt(property, timeMs);
-            boolean present = keyframe != null;
-            double value = present
-                ? keyframe.getValue()
-                : valueAtTimeOrFallback(track, property, timeMs, fallbackPropertyValue(entity, property));
-            snapshots.put(property, new PuppeteerCommand.PropertySnapshot(present, value));
-        }
-        return snapshots;
-    }
-
-    private List<PuppeteerCommand> buildTransformInteractionCommands(
-        double timeMs,
-        Map<String, Map<PropertyType, PuppeteerCommand.PropertySnapshot>> beforeStates,
-        Map<String, Map<PropertyType, PuppeteerCommand.PropertySnapshot>> afterStates
-    ) {
-        List<PuppeteerCommand> commands = new ArrayList<>();
-        Set<String> names = new LinkedHashSet<>();
-        names.addAll(beforeStates.keySet());
-        names.addAll(afterStates.keySet());
-        for (String entityName : names) {
-            EntityTrack track = resolveAnimatedTrack(entityName, true);
-            if (track == null) continue;
-            Map<PropertyType, PuppeteerCommand.PropertySnapshot> before = beforeStates.getOrDefault(entityName, Map.of());
-            Map<PropertyType, PuppeteerCommand.PropertySnapshot> after = afterStates.getOrDefault(entityName, Map.of());
-            Map<PropertyType, PuppeteerCommand.PropertySnapshot> changedBefore = new java.util.EnumMap<>(PropertyType.class);
-            Map<PropertyType, PuppeteerCommand.PropertySnapshot> changedAfter = new java.util.EnumMap<>(PropertyType.class);
-
-            for (PropertyType property : TRANSFORM_INTERACTION_PROPERTIES) {
-                PuppeteerCommand.PropertySnapshot beforeSnapshot = before.get(property);
-                PuppeteerCommand.PropertySnapshot afterSnapshot = after.get(property);
-                if (!transformChanged(property, beforeSnapshot, afterSnapshot)) continue;
-                changedBefore.put(property, beforeSnapshot != null ? beforeSnapshot : new PuppeteerCommand.PropertySnapshot(false, 0.0));
-                changedAfter.put(property, afterSnapshot != null ? afterSnapshot : new PuppeteerCommand.PropertySnapshot(false, 0.0));
-            }
-
-            if (!changedBefore.isEmpty()) {
-                commands.add(PuppeteerCommand.applyPropertiesAtTime(
-                    track,
-                    timeMs,
-                    changedBefore,
-                    changedAfter,
-                    "Edit " + entityName
-                ));
-            }
-        }
-        return commands;
     }
 
     private void restoreTransformSnapshots(
@@ -10714,49 +10132,9 @@ public class PuppeteerWindow extends Stage {
         for (Map.Entry<String, Map<PropertyType, PuppeteerCommand.PropertySnapshot>> entry : snapshots.entrySet()) {
             EntityTrack track = resolveAnimatedTrack(entry.getKey(), true);
             if (track == null) continue;
-            restoreTrackSnapshots(track, timeMs, entry.getValue());
+            TransformSnapshots.restoreTrackSnapshots(track, timeMs, entry.getValue());
         }
         updatePreview();
-    }
-
-    private void restoreTrackSnapshots(
-        EntityTrack track,
-        double timeMs,
-        Map<PropertyType, PuppeteerCommand.PropertySnapshot> snapshots
-    ) {
-        if (track == null || snapshots == null) return;
-        for (Map.Entry<PropertyType, PuppeteerCommand.PropertySnapshot> propertyEntry : snapshots.entrySet()) {
-            restorePropertySnapshot(track, propertyEntry.getKey(), timeMs, propertyEntry.getValue());
-        }
-    }
-
-    private void restorePropertySnapshot(
-        EntityTrack track,
-        PropertyType property,
-        double timeMs,
-        PuppeteerCommand.PropertySnapshot snapshot
-    ) {
-        if (track == null || property == null || snapshot == null) return;
-        if (snapshot.present()) {
-            track.upsertKeyframe(property, new Keyframe(timeMs, snapshot.value()));
-        } else {
-            Keyframe keyframe = track.findKeyframeAt(property, timeMs);
-            if (keyframe != null) {
-                track.removeKeyframe(property, keyframe);
-            }
-        }
-        track.sortKeyframes(property);
-    }
-
-    private static boolean transformChanged(
-        PropertyType property,
-        PuppeteerCommand.PropertySnapshot before,
-        PuppeteerCommand.PropertySnapshot after
-    ) {
-        if (before == null && after == null) return false;
-        if (before == null || after == null) return true;
-        double epsilon = property == PropertyType.ROTATION ? 0.1 : MOVE_INTERACTION_EPSILON;
-        return Math.abs(before.value() - after.value()) > epsilon;
     }
 
     private void applyAnchorFollowerDelta(String sourceEntityName, double timeMs, double dx, double dy, Set<String> visitedSources) {
@@ -10782,8 +10160,8 @@ public class PuppeteerWindow extends Stage {
                     fallbackY = targetEntity.getY();
                 }
             }
-            double prevX = valueAtTimeOrFallback(targetTrack, PropertyType.X, timeMs, fallbackX);
-            double prevY = valueAtTimeOrFallback(targetTrack, PropertyType.Y, timeMs, fallbackY);
+            double prevX = PuppeteerEntityValues.valueAtTimeOrFallback(targetTrack, PropertyType.X, timeMs, fallbackX);
+            double prevY = PuppeteerEntityValues.valueAtTimeOrFallback(targetTrack, PropertyType.Y, timeMs, fallbackY);
             double nextX = prevX + dx;
             double nextY = prevY + dy;
 
@@ -10798,99 +10176,6 @@ public class PuppeteerWindow extends Stage {
             }
 
             applyAnchorFollowerDelta(target, timeMs, dx, dy, visitedSources);
-        }
-    }
-
-    private static double valueAtTimeOrFallback(EntityTrack track, PropertyType property, double timeMs, double fallback) {
-        if (track == null || property == null) return fallback;
-        Keyframe key = track.findKeyframeAt(property, timeMs);
-        if (key != null && Double.isFinite(key.getValue())) return key.getValue();
-        double value = track.getValueAt(property, timeMs);
-        return Double.isFinite(value) ? value : fallback;
-    }
-
-    private static double fallbackPropertyValue(com.jvn.core.scene2d.Entity2D entity, PropertyType property) {
-        if (property == null) return 0.0;
-        if (entity == null) return property.getDefaultValue();
-        if (property == PropertyType.X) return entity.getX();
-        if (property == PropertyType.Y) return entity.getY();
-        if (property == PropertyType.Z) return entity.getZ();
-        if (property == PropertyType.PIVOT_X) return getEntityPivotX(entity);
-        if (property == PropertyType.PIVOT_Y) return getEntityPivotY(entity);
-        if (property == PropertyType.ROTATION) return entity.getRotationDeg();
-        if (property == PropertyType.SCALE_X) return entity.getScaleX();
-        if (property == PropertyType.SCALE_Y) return entity.getScaleY();
-        if (property == PropertyType.ALPHA) return getEntityAlpha(entity);
-        if (property == PropertyType.VISIBILITY) return entity.isVisible() ? 1.0 : 0.0;
-        if (property == PropertyType.MATRIX_MXX) return entity.getMatrixMxx();
-        if (property == PropertyType.MATRIX_MXY) return entity.getMatrixMxy();
-        if (property == PropertyType.MATRIX_MYX) return entity.getMatrixMyx();
-        if (property == PropertyType.MATRIX_MYY) return entity.getMatrixMyy();
-        if (property == PropertyType.MATRIX_TX) return entity.getMatrixTx();
-        if (property == PropertyType.MATRIX_TY) return entity.getMatrixTy();
-        if (property == PropertyType.BLUR) return entity.getBlurRadius();
-        if (property == PropertyType.BRIGHTNESS) return entity.getBrightness();
-        return property.getDefaultValue();
-    }
-
-    private static double getEntityAlpha(com.jvn.core.scene2d.Entity2D entity) {
-        if (entity instanceof com.jvn.core.scene2d.Sprite2D s) return s.getAlpha();
-        if (entity instanceof com.jvn.core.scene2d.Label2D l) return l.getAlpha();
-        return 1.0;
-    }
-
-    private Map<String, Double> captureEntityCustomPropertyBaseline(com.jvn.core.scene2d.Entity2D entity) {
-        Map<String, Double> values = new LinkedHashMap<>();
-        if (entity == null) return values;
-        for (var definition : com.jvn.core.scene2d.Entity2D.animatableProperties()) {
-            if (definition == null) continue;
-            values.put(definition.getKey(), definition.getValue(entity));
-        }
-        values.putAll(entity.getCustomPropertiesView());
-        return values;
-    }
-
-    private Map<String, Double> captureCameraCustomPropertyBaseline(com.jvn.core.graphics.Camera2D camera) {
-        Map<String, Double> values = new LinkedHashMap<>();
-        if (camera == null) return values;
-        for (var definition : com.jvn.core.graphics.Camera2D.animatableProperties()) {
-            if (definition == null) continue;
-            values.put(definition.getKey(), definition.getValue(camera));
-        }
-        values.putAll(camera.getCustomPropertiesView());
-        return values;
-    }
-
-    private void restoreEntityCustomPropertyBaseline(
-        com.jvn.core.scene2d.Entity2D entity,
-        Map<String, Double> baseline
-    ) {
-        if (entity == null) return;
-        entity.resetSupplementalTransform();
-        entity.resetColorMatrix();
-        entity.setBlurRadius(0.0);
-        entity.setBrightness(1.0);
-        entity.clearCustomProperties();
-        if (baseline == null) return;
-        for (Map.Entry<String, Double> entry : baseline.entrySet()) {
-            if (entry.getKey() == null || entry.getValue() == null) continue;
-            entity.applyCustomProperty(entry.getKey(), entry.getValue());
-        }
-    }
-
-    private void restoreCameraCustomPropertyBaseline(
-        com.jvn.core.graphics.Camera2D camera,
-        Map<String, Double> baseline
-    ) {
-        if (camera == null) return;
-        camera.setFocusDepth(0.0);
-        camera.setDepthOfFieldStrength(0.0);
-        camera.setDepthOfFieldMaxBlur(0.0);
-        camera.clearCustomProperties();
-        if (baseline == null) return;
-        for (Map.Entry<String, Double> entry : baseline.entrySet()) {
-            if (entry.getKey() == null || entry.getValue() == null) continue;
-            camera.applyCustomProperty(entry.getKey(), entry.getValue());
         }
     }
 

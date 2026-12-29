@@ -12,14 +12,17 @@ import java.util.Properties;
 final class HubUiState {
   private HubUiState() {}
 
+  /** Returns the preferences file in the user's home folder. */
   static Path uiStateFile() {
     return Paths.get(System.getProperty("user.home", "."), ".jvn", "hub-ui.properties");
   }
 
+  /** Reads one setting from the file. */
   static boolean loadUiBoolean(String key, boolean fallback) {
     return booleanPreference(loadUiState(), key, fallback);
   }
 
+  /** Reads a yes or no in several spellings. Returns the fallback for anything else. */
   static boolean booleanPreference(Properties properties, String key, boolean fallback) {
     if (properties == null || key == null || key.isBlank()) return fallback;
     String value = properties.getProperty(key);
@@ -31,6 +34,7 @@ final class HubUiState {
     };
   }
 
+  /** Reads all settings. The result is empty if the file is missing or can't be read. */
   static Properties loadUiState() {
     Properties properties = new Properties();
     Path file = uiStateFile();
