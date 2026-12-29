@@ -6,6 +6,9 @@ import static com.jvn.core.phone.VnPhoneValues.parseInt;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.function.Supplier;
 
 import com.jvn.core.text.TextValues;
@@ -17,6 +20,12 @@ import com.jvn.core.vn.VnState;
  * Shared phone command handler used by runtime and preview.
  */
 public final class VnPhoneCommands {
+  /** Names of the options that {@link #mutateMessages} knows. */
+  private static final Set<String> MESSAGE_OPTIONS = Set.of("time", "timestamp", "at", "unread", "type", "asset", "image",
+      "audio", "path", "caption", "duration", "options", "choices", "menu");
+  /** Something that can be an option of a message: a name, the separator and the value. */
+  private static final Pattern MESSAGE_OPTION = Pattern.compile("[A-Za-z][A-Za-z0-9_-]*([=:])(.+)", Pattern.DOTALL);
+
   private VnPhoneCommands() {
   }
 
@@ -252,7 +261,7 @@ public final class VnPhoneCommands {
     String chatId = tokens.get(1);
     String senderId = null;
     int textStart = 2;
-    if (tokens.size() >= 4 && parseOption(tokens.get(2)) == null) {
+    if (tokens.size() >= 4 && parseMessageOption(tokens.get(2)) == null) {
       senderId = tokens.get(2);
       textStart = 3;
     }
@@ -286,6 +295,12 @@ public final class VnPhoneCommands {
         }
         default -> state.showHudMessage("phone message: ignored option '" + option.key() + "'", 900);
       }
+    }
+
+    if (senderId != null && text.isBlank() && asset == null && caption == null && menuOptions.isEmpty()) {
+      // Only one text and options: "chat text time=...", without a sender.
+      text = senderId;
+      senderId = null;
     }
 
     boolean hasPayload = !(text == null || text.isBlank())
@@ -329,10 +344,11 @@ public final class VnPhoneCommands {
     return Result.none();
   }
 
+  /** Joins the text of a message and adds its options to the list. */
   private static String collectMessageText(List<String> tokens, int start, List<KeyValue> options) {
     List<String> textParts = new ArrayList<>();
     for (int i = Math.max(0, start); i < tokens.size(); i++) {
-      KeyValue option = parseOption(tokens.get(i));
+      KeyValue option = parseMessageOption(tokens.get(i));
       if (option != null) {
         options.add(option);
       } else {
@@ -340,6 +356,29 @@ public final class VnPhoneCommands {
       }
     }
     return String.join(" ", textParts).trim();
+  }
+
+  /**
+   * Reads an option of a message. Its text may contain colons and equals signs too, as in "See you at 10:30",
+   * so only these count as options:
+   * <ul>
+   * <li>a known name with its value, such as {@code time=08:14}; after a colon, the value must follow directly
+   * <li>any other name with an equals sign and no spaces, such as {@code tiem=08:14}, so that a typing mistake
+   * is reported instead of shown to the player
+   * </ul>
+   *
+   * @return the option, or {@code null} if the argument belongs to the text
+   */
+  private static KeyValue parseMessageOption(String token) {
+    KeyValue option = parseOption(token);
+    if (option == null) return null;
+    Matcher matcher = MESSAGE_OPTION.matcher(token);
+    if (!matcher.matches()) return null;
+    boolean colon = ":".equals(matcher.group(1));
+    String value = matcher.group(2);
+    boolean valueFollowsDirectly = !Character.isWhitespace(value.charAt(0));
+    if (MESSAGE_OPTIONS.contains(option.key())) return !colon || valueFollowsDirectly ? option : null;
+    return !colon && value.chars().noneMatch(Character::isWhitespace) ? option : null;
   }
 
   private static List<KeyValue> parseOptions(List<String> tokens, int start) {

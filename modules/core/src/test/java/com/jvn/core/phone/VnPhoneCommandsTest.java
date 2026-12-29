@@ -111,6 +111,44 @@ class VnPhoneCommandsTest {
     assertEquals("phone message: missing text or payload", scene.getState().getHudMessage());
   }
 
+  /** Colons and equals signs in a message belong to its text, quoted or not. */
+  @Test
+  void keepsColonsAndEqualsSignsInMessages() {
+    assertEquals("See you at 10:30", sentText("message chat ll \"See you at 10:30\" time=08:14"));
+    assertEquals("See you at 10:30", sentText("message chat ll See you at 10:30 time=08:14"));
+    assertEquals("Remember: bring tea", sentText("message chat ll \"Remember: bring tea\""));
+    assertEquals("Time: half past ten", sentText("message chat ll \"Time: half past ten\""));
+    assertEquals("x=5 is the answer", sentText("message chat ll \"x=5 is the answer\""));
+    assertEquals("See https://example.com", sentText("message chat ll See https://example.com"));
+  }
+
+  /** The sender may be left out, also when options follow the text. */
+  @Test
+  void acceptsMessagesWithoutASender() {
+    assertEquals("See you at 10:30", sentText("message chat \"See you at 10:30\" time=08:14"));
+    assertEquals("See you at 10:30", sentText("message chat \"See you at 10:30\""));
+  }
+
+  /** A mistyped option is reported and not shown as part of the message. */
+  @Test
+  void reportsMistypedMessageOptions() {
+    VnScene scene = scene();
+    VnPhoneCommands.handle("message chat ll Hello tiem=08:14", scene, VnPhoneData::new);
+    assertEquals("Hello", lastText(scene));
+    assertEquals("phone message: ignored option 'tiem'", scene.getState().getHudMessage());
+  }
+
+  private static String sentText(String command) {
+    VnScene scene = scene();
+    VnPhoneCommands.handle(command, scene, VnPhoneData::new);
+    return lastText(scene);
+  }
+
+  private static String lastText(VnScene scene) {
+    return VnPhoneStateStore.load(scene.getState(), VnPhoneData::new).getOrCreateChat("chat").getMessages().getLast()
+        .getText();
+  }
+
   private static VnScene scene() {
     return new VnScene(VnScenario.builder("phone_commands").build());
   }
