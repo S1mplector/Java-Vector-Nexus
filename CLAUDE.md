@@ -228,6 +228,9 @@ replacing one.
 - **After changing how a timeline is exported, previewed or played,** run `PuppeteerTimelinePlaybackFxTest` (values, every easing)
   and `PuppeteerStoryPictureFxTest` (pixels of a story). They compare the game with Puppeteer. Tests named `...Still...` hold the
   known differences: stories ignore blur, brightness, color, matrix and layer depth, for example. They fail once one is fixed.
+- **After changing how a character is lit,** in `LightingRaster` (studio) or `VnStageLightingSupport` (game), run
+  `StageLightingComparisonFxTest`. It compares the two. Tests named `...Still...` hold the known differences: the game ignores
+  the colors of zones, and the studio ignores their surface and response.
 - **In the timeline code read by `TimelineDataParser`, only `wait` moves the time on.** Actions without a `wait`
   between them start together. In a JES scene, `JesScene2D` runs them one after another.
 - **To start or stop music in a story,** use `VnScene.playMusic` and `stopMusic`, not the `AudioFacade`. They
