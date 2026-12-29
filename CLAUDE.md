@@ -138,6 +138,7 @@ Image Attributes guesses groups from file names with its own rules and aliases, 
 | Colors / scale, fonts and icon sizes | `HubTheme` / `HubUiScale` |
 | Buttons / menus and tooltips / combo boxes, spinners, scroll bars | `HubButtons` / `HubMenus` / `HubInputs` |
 | Progress panel and step list | `HubActivityWidgets` |
+| Boxes with values below the performance graph | `HubMetricChip` |
 | Dialogs, actions and everything else | `JvnHub` |
 
 **Game menus** (`modules/core/src/main/java/com/jvn/core/menu`): what all menus share, such as quitting, starting a
