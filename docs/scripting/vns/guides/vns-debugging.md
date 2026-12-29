@@ -113,6 +113,8 @@ narrator: World.
 - Label in a different script file (use `[goto Script:label]` for cross-script jumps)
 - Label was renamed but references weren't updated
 
+A jump whose label is only known while the game runs, such as `[goto <label>]`, can't always be checked in advance. If its label is missing, the game shows the error screen with `Label '<name>' not found` and continues with the next step. After a choice, the choices stay open.
+
 ### Error: `Unknown command '<cmd>'`
 
 **Cause:** Unrecognized `[command]` in brackets.

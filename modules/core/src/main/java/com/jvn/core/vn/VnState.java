@@ -1607,14 +1607,14 @@ public class VnState {
   /**
    * Goes to a label without running the step there. Does nothing if there is no such label. Use {@link
    * VnScene#jumpToLabel} to continue the story there.
+   *
+   * @return whether the label exists
    */
-  public void jumpToLabel(String label) {
-    if (scenario != null) {
-      Integer index = scenario.getLabelIndex(label);
-      if (index != null) {
-        currentNodeIndex = index;
-      }
-    }
+  public boolean jumpToLabel(String label) {
+    Integer index = scenario == null ? null : scenario.getLabelIndex(label);
+    if (index == null) return false;
+    currentNodeIndex = index;
+    return true;
   }
 
   /** Returns whether the story is at its end, or there is no scenario. */

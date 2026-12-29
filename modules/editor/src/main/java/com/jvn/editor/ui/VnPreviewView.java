@@ -895,8 +895,7 @@ public class VnPreviewView extends StackPane {
       String target = tokens.remove(0);
       int colon = target.indexOf(':');
       if (colon < 0) {
-        activeScene.getState().jumpToLabel(target);
-        return VnInteropResult.stay();
+        return activeScene.moveToLabel(target) ? VnInteropResult.stay() : VnInteropResult.advance();
       }
       String scriptToken = target.substring(0, colon).trim();
       String label = target.substring(colon + 1).trim();
