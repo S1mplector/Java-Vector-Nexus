@@ -46,7 +46,7 @@ The directory is created automatically if it does not exist.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `schemaVersion` | int | Schema version (current: 10) |
+| `schemaVersion` | int | Schema version (current: 11) |
 | `scenarioId` | String | Script identifier (`@scenario` ID) |
 | `currentNodeIndex` | int | Position in the node list |
 | `currentBackgroundId` | String | Active background |
@@ -57,7 +57,7 @@ The directory is created automatically if it does not exist.
 | `readNodes` | Set<Integer> | Which nodes have been visited |
 | `visibleCharacters` | Map<String, String[]> | Render position → [charId, expression, layerOrder, displaySlot, basePosition, x, y, custom] |
 | `detachedCharacters` | Map<String, String[]> | Characters that a timeline had moved away before another one took their position, with the same values as `visibleCharacters` |
-| `timelinePoses` | Map<String, String[]> | Character id → what timelines did to the whole character: [x, y, scaleX, scaleY, rotation, pivotX, pivotY, alpha, visible], empty when not set |
+| `timelinePoses` | Map<String, String[]> | Character id → what timelines did to the whole character: [x, y, scaleX, scaleY, rotation, pivotX, pivotY, alpha, visible, effects], empty when not set. Effects are text such as `depth=5.0;effect.blur=3.0`; saves from before schema 11 have none |
 | `particles` | Map<String, String> | Active particle effect with its options and remaining time, empty for none |
 | `callStack` | List<Integer> | Subroutine return addresses |
 | `globalPositionCharacters` | Set<String> | Characters with global positioning enabled |

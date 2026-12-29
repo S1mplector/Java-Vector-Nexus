@@ -11,7 +11,10 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeSet;
 import java.util.function.ToDoubleFunction;
+
+import org.jspecify.annotations.Nullable;
 
 import com.jvn.core.assets.CharacterImageEffect;
 import com.jvn.core.diagnostics.DrawCallStats;
@@ -23,6 +26,7 @@ import com.jvn.core.vn.VnCharacter;
 import com.jvn.core.vn.VnCharacterSceneAccessor;
 import com.jvn.core.vn.VnScenario;
 import com.jvn.core.vn.VnState;
+import com.jvn.core.vn.VnTimelineEffects;
 import com.jvn.fx.image.FxImageEffectCache;
 import com.jvn.fx.scene2d.MissingAssetPlaceholder;
 
@@ -36,10 +40,17 @@ final class VnCharacterRenderer {
   record Frame(VnState state, VnScenario scenario, double width, double height,
                double characterHeightFactor, double characterBaselineY, long animationTime) {}
 
-  /** A character on screen, before its expression is resolved. */
-  record Entry(CharacterPosition position, VnState.CharacterSlot slot, VnState.CharacterVisual visual, int order) {
-    int layerOrder() {
-      return slot.getLayerOrder();
+  /**
+   * A character on screen, before its expression is resolved.
+   *
+   * @param depth where the character is drawn among the others, higher in front
+   * @param layerDepth null for the whole character. If a timeline moved some of its layers to another depth, the
+   *     character has an entry for each depth, and this is the distance of the entry's layers from the character.
+   */
+  record Entry(CharacterPosition position, VnState.CharacterSlot slot, VnState.CharacterVisual visual, int order,
+               double depth, @Nullable Double layerDepth) {
+    private Entry atLayerDepth(double offset) {
+      return new Entry(position, slot, visual, order, depth + offset, offset);
     }
   }
 
@@ -82,12 +93,18 @@ final class VnCharacterRenderer {
   private Frame frame;
   /** The image effect of the character being drawn. */
   private CharacterImageEffect characterEffect = CharacterImageEffect.NONE;
+  private final VnTimelineLook look;
+  /** What timelines did to the character being drawn and to its groups. It applies to every layer. */
+  private final List<Entity2D> characterLook = new ArrayList<>();
+  /** The layers being drawn, see {@link Entry#layerDepth}. */
+  private @Nullable Double drawnLayerDepth;
 
   VnCharacterRenderer(GraphicsContext gc, DrawCallStats drawCallStats, VnImages images, VnStageLighting lighting) {
     this.gc = gc;
     this.drawCallStats = drawCallStats;
     this.lighting = lighting;
     this.sprites = new VnSpriteImages(images);
+    this.look = new VnTimelineLook(gc);
   }
 
   void setTimelineAccessor(VnCharacterSceneAccessor accessor) {
@@ -107,12 +124,14 @@ final class VnCharacterRenderer {
 
   void endFrame() {
     sprites.endFrame();
+    look.endFrame();
     frame = null;
   }
 
   void clear() {
     imageEffects.clear();
     sprites.clear();
+    look.clear();
     layerTargets.clear();
   }
 
@@ -120,8 +139,9 @@ final class VnCharacterRenderer {
     imageEffects.close();
   }
 
-  /** The characters on screen, from back to front. The list is reused by the next call. */
-  List<Entry> ordered(VnState state) {
+  /** The characters of the frame, from back to front. The list is reused by the next call. */
+  List<Entry> ordered() {
+    VnState state = frame.state();
     reusableCharacterEntries.clear();
     state.getVisibleCharacters().forEach((position, slot) ->
         addEntry(position, slot, state.getCharacterVisual(position), 0));
@@ -129,14 +149,60 @@ final class VnCharacterRenderer {
     for (VnState.DetachedCharacterSlot detached : state.getDetachedCharacters().values()) {
       addEntry(detached.getBasePosition(), detached.getSlot(), detached.getVisual(), detachedOrder++);
     }
-    reusableCharacterEntries.sort(Comparator.comparingInt(Entry::layerOrder).thenComparingInt(Entry::order));
+    reusableCharacterEntries.sort(Comparator.comparingDouble(Entry::depth).thenComparingInt(Entry::order));
     return reusableCharacterEntries;
   }
 
   private void addEntry(CharacterPosition position, VnState.CharacterSlot slot, VnState.CharacterVisual visual, int order) {
     if (slot == null) return;
     int ordinal = position == null ? 0 : position.getOrdinal();
-    reusableCharacterEntries.add(new Entry(position, slot, visual, ordinal + order));
+    double depth = slot.getLayerOrder() + frame.state().getTimelineEffects(slot.getCharacterId()).depthOffset();
+    Entry entry = new Entry(position, slot, visual, ordinal + order, depth, null);
+    if (timelineAccessor == null || !timelineAccessor.hasLayerDepths()) {
+      reusableCharacterEntries.add(entry);
+      return;
+    }
+    TreeSet<Double> layerDepths = layerDepths(slot);
+    if (layerDepths.size() == 1) {
+      reusableCharacterEntries.add(entry);
+    } else {
+      for (double layerDepth : layerDepths) reusableCharacterEntries.add(entry.atLayerDepth(layerDepth));
+    }
+  }
+
+  /** The distances of the character's layers from the character. 0 is always one of them. */
+  private TreeSet<Double> layerDepths(VnState.CharacterSlot slot) {
+    TreeSet<Double> depths = new TreeSet<>();
+    depths.add(0.0);
+    VnCharacter character = frame.scenario().getCharacter(slot.getCharacterId());
+    if (character == null) return depths;
+    addLayerDepths(depths, character, slot.getCharacterId(), slot.getExpression());
+    VnState.ExpressionTransition transition = frame.state().getExpressionTransition(slot);
+    if (transition != null && transition.appliesTo(slot.getExpression())) {
+      addLayerDepths(depths, character, slot.getCharacterId(), transition.getFromExpression());
+    }
+    return depths;
+  }
+
+  /** Adds the distances of the layers that one expression of the character has. */
+  private void addLayerDepths(TreeSet<Double> depths, VnCharacter character, String characterId, String expression) {
+    List<String> layerPaths = sprites.layerPathsFor(character.getExpressionPath(expression));
+    if (layerPaths.size() <= 1) return;
+    List<SpriteLayer> layers = layerTargets.spriteLayers(character, expression, characterId, layerPaths);
+    Map<String, Entity2D> inferredProxies = layerTargets.inferredReplacementProxies(
+        character, characterId, expression, layers);
+    for (SpriteLayer layer : layers) depths.add(layerDepth(layer, inferredProxies));
+  }
+
+  /** How far a layer is in front of its character. Entries and drawing both use this, so that no layer is lost. */
+  private double layerDepth(SpriteLayer layer, Map<String, Entity2D> inferredProxies) {
+    // Adding 0 turns -0 into 0, which a set of numbers would keep apart.
+    return VnTimelineProxies.depthOffset(layerTargets.resolveLayerTransforms(layer, inferredProxies)) + 0.0;
+  }
+
+  /** Whether the layers of this depth belong to the entry being drawn. */
+  private boolean drawsLayerDepth(double layerDepth) {
+    return drawnLayerDepth == null || drawnLayerDepth == layerDepth;
   }
 
   void render(Entry entry) {
@@ -144,6 +210,11 @@ final class VnCharacterRenderer {
     VnCharacter character = frame.scenario().getCharacter(slot.getCharacterId());
     if (character == null) return;
     characterEffect = effectFor(slot.getCharacterId());
+    drawnLayerDepth = entry.layerDepth();
+    characterLook.clear();
+    VnTimelineEffects effects = frame.state().getTimelineEffects(slot.getCharacterId());
+    if (!effects.isEmpty()) characterLook.add(effects.entity());
+    addGroupLook(slot.getCharacterId());
     Actor actor = Actor.of(character, slot.getCharacterId(), entry.position(), entry.visual())
         .fadedBy(frame.state().getTimelineOpacity(slot.getCharacterId()));
 
@@ -165,6 +236,16 @@ final class VnCharacterRenderer {
       }
     }
     renderExpression(actor, slot.getExpression(), actor.alpha());
+  }
+
+  /** Adds what timelines did to the timeline groups that contain this character or group, innermost first. */
+  private void addGroupLook(String targetId) {
+    if (timelineAccessor == null) return;
+    for (String id = frame.state().getDynamicGroups().get(targetId); id != null;
+        id = frame.state().getDynamicGroups().get(id)) {
+      Entity2D proxy = timelineAccessor.getProxy(id);
+      if (proxy != null && VnTimelineLook.changesPicture(proxy)) characterLook.add(proxy);
+    }
   }
 
   private CharacterImageEffect effectFor(String characterId) {
@@ -198,13 +279,14 @@ final class VnCharacterRenderer {
       if (sprite == null) {
         fillPlaceholder(moved);
       } else if (!renderLayers(actor.character(), actor.id(), expression, moved)) {
-        drawCharacterImage(sprite, imagePath, moved);
+        drawComposite(sprite, imagePath, moved);
       }
       gc.restore();
       return;
     }
 
     if (sprite == null) {
+      if (!drawsLayerDepth(0.0)) return;
       VnSpriteBox displaced = displaced(actor, box);
       fillPlaceholder(displaced);
       gc.setStroke(Color.WHITE);
@@ -218,11 +300,11 @@ final class VnCharacterRenderer {
     if (keepsPlaceWithSeparateLayers(actor.character())) {
       applyTimelineTransform(actor, displaced);
       if (!renderLayers(actor.character(), actor.id(), expression, displaced)) {
-        drawCharacterImage(sprite, imagePath, displaced);
+        drawComposite(sprite, imagePath, displaced);
       }
     } else if (!renderLayers(actor.character(), actor.id(), expression, box)) {
       applyTimelineTransform(actor, displaced);
-      drawCharacterImage(sprite, imagePath, displaced);
+      drawComposite(sprite, imagePath, displaced);
     }
     gc.restore();
   }
@@ -246,6 +328,7 @@ final class VnCharacterRenderer {
   }
 
   private void fillPlaceholder(VnSpriteBox box) {
+    if (!drawsLayerDepth(0.0)) return;
     gc.setFill(PLACEHOLDER_COLOR);
     gc.fillRoundRect(box.x(), box.y(), box.width(), box.height(), 20, 20);
   }
@@ -291,29 +374,36 @@ final class VnCharacterRenderer {
 
   /** Applies the scale and rotation that timelines gave the whole character, also before a slide that still runs. */
   private void applyTimelineTransform(Actor actor, VnSpriteBox box) {
-    applyTransform(frame.state().getTimelineTransform(actor.id()), box);
-    applyTransform(actor.visual().getSlideTransform(), box);
+    VnTimelineEffects effects = frame.state().getTimelineEffects(actor.id());
+    applyTransform(frame.state().getTimelineTransform(actor.id()), effects.entity(), box);
+    applyTransform(actor.visual().getSlideTransform(), VnTimelineEffects.NONE.entity(), box);
   }
 
-  private void applyTransform(VnState.TimelineTransform transform, VnSpriteBox box) {
+  private void applyTransform(
+      VnState.@Nullable TimelineTransform transform, Entity2D matrix, VnSpriteBox box) {
     double scaleX = transform != null && transform.hasScaleX() ? transform.getScaleX() : 1.0;
     double scaleY = transform != null && transform.hasScaleY() ? transform.getScaleY() : 1.0;
     double rotation = transform != null && transform.hasRotation() ? transform.getRotationDeg() : 0.0;
-    if (Math.abs(rotation) <= 1e-6 && Math.abs(scaleX - 1.0) <= 1e-6 && Math.abs(scaleY - 1.0) <= 1e-6) {
+    if (Math.abs(rotation) <= 1e-6 && Math.abs(scaleX - 1.0) <= 1e-6 && Math.abs(scaleY - 1.0) <= 1e-6
+        && !matrix.hasSupplementalTransform()) {
       return;
     }
-    double originX = transform.hasPivotX() ? transform.getPivotX() : 0.5;
-    double originY = transform.hasPivotY() ? transform.getPivotY() : 1.0;
-    transformAround(box, originX, originY, rotation, scaleX, scaleY);
+    double originX = transform != null && transform.hasPivotX() ? transform.getPivotX() : 0.5;
+    double originY = transform != null && transform.hasPivotY() ? transform.getPivotY() : 1.0;
+    transformAround(box, originX, originY, rotation, scaleX, scaleY, matrix);
   }
 
-  /** Rotates and scales what is drawn next around a point given as a fraction of the box. */
-  private void transformAround(
-      VnSpriteBox box, double originX, double originY, double rotationDeg, double scaleX, double scaleY) {
+  /**
+   * Rotates and scales what is drawn next around a point given as a fraction of the box, after changing it with the
+   * matrix of an entity.
+   */
+  private void transformAround(VnSpriteBox box, double originX, double originY, double rotationDeg,
+                               double scaleX, double scaleY, Entity2D matrix) {
     double pivotX = box.x() + originX * box.width();
     double pivotY = box.y() + originY * box.height();
     gc.translate(pivotX, pivotY);
     rotateAndScale(rotationDeg, scaleX, scaleY);
+    VnTimelineProxies.applyMatrix(gc, matrix);
     gc.translate(-pivotX, -pivotY);
   }
 
@@ -366,6 +456,7 @@ final class VnCharacterRenderer {
         drawSeparateLayer(source, layer, box, alpha);
         continue;
       }
+      if (!drawsLayerDepth(0.0)) continue;
       Image image = sprites.loadLayer(entry.path());
       if (image == null) {
         reportMissing(entry.path(), actor.id() + ":" + from + "->" + to + ":" + layerId, box);
@@ -420,6 +511,7 @@ final class VnCharacterRenderer {
   }
 
   private void drawSeparateLayer(SeparateLayers separate, SpriteLayer layer, VnSpriteBox box, double alpha) {
+    if (drawnLayerDepth != null && !drawsLayerDepth(layerDepth(layer, separate.inferredProxies()))) return;
     VnEyeFocus.Draw focus = separate.focus();
     VnSpriteBox layerBox = box;
     if (focus.isMappedLayer(layer.layerId())) {
@@ -452,6 +544,9 @@ final class VnCharacterRenderer {
     }
     if (alpha < 0.999) gc.setGlobalAlpha(gc.getGlobalAlpha() * Math.max(0.0, Math.min(1.0, alpha)));
     for (LayerTransformTarget target : transforms) applyLayerTransform(target, box);
+    look.reset();
+    for (int i = transforms.size() - 1; i >= 0; i--) look.add(transforms.get(i).proxy());
+    characterLook.forEach(look::add);
     drawCharacterImage(image, path, box);
     gc.restore();
   }
@@ -462,7 +557,7 @@ final class VnCharacterRenderer {
         VnTimelineProxies.timelineTransformOffsetX(proxy, box.x()),
         VnTimelineProxies.timelineTransformOffsetY(proxy, box.y()));
     transformAround(box, VnTimelineProxies.transformOriginX(target), VnTimelineProxies.transformOriginY(target),
-        proxy.getRotationDeg(), proxy.getScaleX(), proxy.getScaleY());
+        proxy.getRotationDeg(), proxy.getScaleX(), proxy.getScaleY(), proxy);
   }
 
   /** Applies the timeline groups that contain this character or group, outermost first. */
@@ -476,6 +571,7 @@ final class VnCharacterRenderer {
     if (proxy == null) return;
     gc.translate(proxy.getX(), proxy.getY());
     rotateAndScale(proxy.getRotationDeg(), proxy.getScaleX(), proxy.getScaleY());
+    VnTimelineProxies.applyMatrix(gc, proxy);
   }
 
   /** The point others look at when they look at this character, or null when the character is not on screen. */
@@ -498,11 +594,19 @@ final class VnCharacterRenderer {
     return new double[] {box.x() + box.width() * 0.5, box.y() + box.height() * 0.26};
   }
 
+  /** Draws the finished sprite, which has the depth of the character. */
+  private void drawComposite(Image sprite, String path, VnSpriteBox box) {
+    if (!drawsLayerDepth(0.0)) return;
+    look.reset();
+    characterLook.forEach(look::add);
+    drawCharacterImage(sprite, path, box);
+  }
+
   private void drawCharacterImage(Image image, String path, VnSpriteBox box) {
     Image rendered = imageEffects.frame(
         image, characterEffect.id(), characterEffect.parameters(), frame.animationTime());
     drawCallStats.incrementCharacterLayer();
-    gc.drawImage(lighting.character(rendered, path, box), box.x(), box.y(), box.width(), box.height());
+    look.draw(lighting.character(rendered, path, box), box);
   }
 
   private void reportMissing(String path, String context, VnSpriteBox box) {

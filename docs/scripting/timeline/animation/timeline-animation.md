@@ -481,6 +481,18 @@ fade "hero" {
 
 This creates a `TimelineData` from the inline block via `TimelineDataParser`, registers it, and plays it immediately.
 
+### Effects and Depth in VNS Stories
+
+Stories draw `effect.blur`, `effect.brightness`, the color matrix, the transform matrix and `depth` as Puppeteer's
+preview does. They work on a whole character and on single layers and layer groups.
+
+- `z` is compared with the layer order of the characters. One layer can move in front of or behind the other layers,
+  and also in front of or behind another character.
+- Effects of a whole character stay after the timeline until the character is shown again with `[show]`. Saves and
+  rollback keep them. Effects of a single layer aren't saved, like its other movement.
+- Blur and brightness below 1 are drawn by the graphics card. Brightness above 1 and color matrices compute every pixel
+  of the picture again whenever a value changes, so animating them on very large pictures can cost frames.
+
 ---
 
 ## Easing Types

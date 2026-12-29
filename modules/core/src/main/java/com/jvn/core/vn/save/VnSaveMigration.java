@@ -115,6 +115,13 @@ public final class VnSaveMigration {
       changed = true;
     }
 
+    // v10 -> v11: timeline poses also hold blur, colors, matrix and depth. Poses of older saves are read without them.
+    if (version < 11) {
+      data.setSchemaVersion(11);
+      version = 11;
+      changed = true;
+    }
+
     // Normalize common nullable fields across all schema versions.
     if (data.getVariables() == null) {
       data.setVariables(new HashMap<>());

@@ -20,6 +20,7 @@ import com.jvn.core.scene2d.Sprite2D;
 public class VnCharacterSceneAccessor implements SceneAccessor {
     private final Map<String, TimelineProxyEntity> proxies = new ConcurrentHashMap<>();
     private final List<EventRecord> eventLog = new ArrayList<>();
+    private volatile boolean layerDepths;
     private String lastExpressionTarget = "";
     private String lastExpressionValue = "";
 
@@ -29,7 +30,7 @@ public class VnCharacterSceneAccessor implements SceneAccessor {
     @Override
     public Entity2D findEntity(String name) {
         if (name == null || name.isBlank()) return null;
-        return proxies.computeIfAbsent(name, k -> new TimelineProxyEntity());
+        return proxies.computeIfAbsent(name, k -> new TimelineProxyEntity(this));
     }
 
     @Override
@@ -54,6 +55,11 @@ public class VnCharacterSceneAccessor implements SceneAccessor {
         return !proxies.isEmpty();
     }
 
+    /** Returns whether a timeline has moved any layer or group to another depth since the last {@link #clear}. */
+    public boolean hasLayerDepths() {
+        return layerDepths;
+    }
+
     /** Returns an unmodifiable view of all event cues dispatched so far. */
     public List<EventRecord> getEventLog() {
         return Collections.unmodifiableList(eventLog);
@@ -65,6 +71,7 @@ public class VnCharacterSceneAccessor implements SceneAccessor {
     /** Clears all proxy entities and event log (call when reloading a scenario). */
     public void clear() {
         proxies.clear();
+        layerDepths = false;
         eventLog.clear();
         lastExpressionTarget = "";
         lastExpressionValue = "";
@@ -75,13 +82,18 @@ public class VnCharacterSceneAccessor implements SceneAccessor {
      * authored so renderers can keep unkeyed VN slot placement intact.
      */
     public static final class TimelineProxyEntity extends Sprite2D implements TimelineDrivenEntity {
+        private final VnCharacterSceneAccessor owner;
+        /** Layer order of the character when a timeline last set the depth, or NaN if none did. */
+        private double usualDepth = Double.NaN;
+        private boolean timelineZ;
         private boolean timelineX;
         private boolean timelineY;
         private boolean timelineOriginX;
         private boolean timelineOriginY;
 
-        private TimelineProxyEntity() {
+        private TimelineProxyEntity(VnCharacterSceneAccessor owner) {
             super("", 0, 0);
+            this.owner = owner;
             // VN character timelines are applied as offsets from the slot top-left.
             // Without an authored pivot, mirror/scale should still use the normal
             // character footing rather than the sprite's top-left corner.
@@ -113,6 +125,30 @@ public class VnCharacterSceneAccessor implements SceneAccessor {
             super.setOrigin(ox, oy);
             timelineOriginX = true;
             timelineOriginY = true;
+        }
+
+        @Override
+        public void setZ(double z) {
+            super.setZ(Double.isFinite(z) ? z : 0.0);
+            timelineZ = true;
+            if (getDepthOffset() != 0.0) owner.layerDepths = true;
+        }
+
+        /**
+         * Sets the layer order that the character has while a timeline moves this layer in depth. The timeline's
+         * depth only makes sense next to it.
+         */
+        void setUsualDepth(double usualDepth) {
+            this.usualDepth = usualDepth;
+            if (getDepthOffset() != 0.0) owner.layerDepths = true;
+        }
+
+        /**
+         * Returns how far in front of its character a layer is drawn. Negative values are behind it. The distance
+         * stays when the character gets another layer order.
+         */
+        public double getDepthOffset() {
+            return !timelineZ || Double.isNaN(usualDepth) ? 0.0 : getZ() - usualDepth;
         }
 
         @Override

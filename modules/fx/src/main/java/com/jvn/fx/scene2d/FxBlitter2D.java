@@ -28,9 +28,6 @@ import javafx.geometry.VPos;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.effect.BlendMode;
-import javafx.scene.effect.ColorAdjust;
-import javafx.scene.effect.Effect;
-import javafx.scene.effect.GaussianBlur;
 import javafx.scene.image.Image;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.image.PixelReader;
@@ -103,7 +100,7 @@ public class FxBlitter2D implements Blitter2D {
     }
 
     double gpuBrightness() {
-      return colorMatrixSet ? gpuBrightnessFor(colorMatrix) : Double.NaN;
+      return colorMatrixSet ? FxImageAdjustments.dimming(colorMatrix) : Double.NaN;
     }
   }
 
@@ -529,7 +526,7 @@ public class FxBlitter2D implements Blitter2D {
     }
     Image image = fxTarget.snapshot();
     if (state.hasColorMatrix() && !hasGpuColorMatrix()) {
-      image = applyColorMatrix(image, state.colorMatrix);
+      image = FxImageAdjustments.withColorMatrix(image, state.colorMatrix);
     }
     markOwnerDirty();
     gc.drawImage(image, x, y, width, height);
@@ -644,50 +641,17 @@ public class FxBlitter2D implements Blitter2D {
   }
 
   private void applyEffectState() {
-    Effect effect = null;
-    double gpuBrightness = state.gpuBrightness();
-    if (!Double.isNaN(gpuBrightness)) {
-      // For values from 0 through 1 JavaFX's ColorAdjust shader scales HSB value,
-      // which is exactly the uniform RGB multiplication represented by this matrix.
-      // Prism executes the effect on the selected graphics pipeline, avoiding a CPU
-      // pixel pass and a new texture upload for every animated Puppeteer frame.
-      ColorAdjust brightness = new ColorAdjust();
-      brightness.setBrightness(gpuBrightness - 1.0);
-      effect = brightness;
-    }
-    if (state.blurRadius > 1e-9) {
-      GaussianBlur blur = new GaussianBlur(Math.min(63.0, state.blurRadius));
-      blur.setInput(effect);
-      effect = blur;
-    }
-    gc.setEffect(effect);
+    gc.setEffect(FxImageAdjustments.effect(state.gpuBrightness(), state.blurRadius));
   }
 
   private Image resolveProcessedImage(String path, Image source) {
     if (source == null || !state.hasColorMatrix() || hasGpuColorMatrix()) return source;
     String cacheKey = buildProcessedKey(path, state.colorMatrix);
-    return processedCache.computeIfAbsent(cacheKey, key -> applyColorMatrix(source, state.colorMatrix));
+    return processedCache.computeIfAbsent(cacheKey, key -> FxImageAdjustments.withColorMatrix(source, state.colorMatrix));
   }
 
   private boolean hasGpuColorMatrix() {
     return !Double.isNaN(state.gpuBrightness());
-  }
-
-  static double gpuBrightnessFor(double[] matrix) {
-    if (matrix == null || matrix.length < IDENTITY_COLOR_MATRIX.length) return Double.NaN;
-    double brightness = matrix[0];
-    if (!Double.isFinite(brightness) || brightness < 0.0 || brightness >= 1.0) {
-      return Double.NaN;
-    }
-    for (int i = 0; i < IDENTITY_COLOR_MATRIX.length; i++) {
-      double expected = switch (i) {
-        case 0, 6, 12 -> brightness;
-        case 18 -> 1.0;
-        default -> 0.0;
-      };
-      if (Math.abs(matrix[i] - expected) > COLOR_MATRIX_EPSILON) return Double.NaN;
-    }
-    return brightness;
   }
 
   private static boolean sameColorMatrix(double[] left, double[] right) {
@@ -704,20 +668,6 @@ public class FxBlitter2D implements Blitter2D {
       sb.append(Math.round(matrix[i] * 100000.0) / 100000.0);
     }
     return sb.toString();
-  }
-
-  private WritableImage applyColorMatrix(Image source, double[] matrix) {
-    int width = Math.max(1, (int) Math.round(source.getWidth()));
-    int height = Math.max(1, (int) Math.round(source.getHeight()));
-    WritableImage output = new WritableImage(width, height);
-    PixelReader reader = source.getPixelReader();
-    PixelWriter writer = output.getPixelWriter();
-    if (reader == null || writer == null) return output;
-    int[] pixels = new int[width * height];
-    reader.getPixels(0, 0, width, height, PixelFormat.getIntArgbInstance(), pixels, 0, width);
-    PixelEffects.applyColorMatrix(pixels, matrix);
-    writer.setPixels(0, 0, width, height, PixelFormat.getIntArgbInstance(), pixels, 0, width);
-    return output;
   }
 
   private void drawVideo(String path, double dx, double dy, double dw, double dh, double sx, double sy, double sw, double sh, boolean isRegion) {

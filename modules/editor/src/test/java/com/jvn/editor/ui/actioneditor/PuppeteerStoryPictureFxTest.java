@@ -220,32 +220,67 @@ class PuppeteerStoryPictureFxTest {
         assertSameGroup(PropertyType.ALPHA, 1, 0.2);
     }
 
-    /**
-     * Known difference: the exported code has these effects, but a story's renderer doesn't draw them. Once it does,
-     * move them to {@link #oneProperty}.
-     */
     @Test
-    void storiesStillIgnoreEffects() throws Exception {
+    void effects() throws Exception {
         for (String target : TARGETS) {
-            assertDifferent(target, PropertyType.BLUR, 0, 30);
-            assertDifferent(target, PropertyType.BRIGHTNESS, 1, 2);
-            assertDifferent(target, PropertyType.MATRIX_MXY, 0, 0.5);
-            assertDifferent(target, PropertyType.MATRIX_TX, 0, 200);
-            assertDifferentAtTheEnd(target + " color", project -> {
+            assertSame(target, PropertyType.BLUR, 0, 30);
+            assertSame(target, PropertyType.BRIGHTNESS, 1, 2);
+            assertSame(target, PropertyType.BRIGHTNESS, 1, 0.3);
+            assertSame(target, PropertyType.MATRIX_MXX, 1, 0.5);
+            assertSame(target, PropertyType.MATRIX_MXY, 0, 0.5);
+            assertSame(target, PropertyType.MATRIX_MYX, 0, 0.5);
+            assertSame(target, PropertyType.MATRIX_TX, 0, 200);
+            assertSamePictures(target + " color", project -> lessRed(project.getOrCreateTrack(target)));
+        }
+    }
+
+    @Test
+    void effectsTogetherWithMovement() throws Exception {
+        for (String target : TARGETS) {
+            assertSamePictures(target + " all effects", project -> {
                 EntityTrack track = project.getOrCreateTrack(target);
-                track.addCustomKeyframe("color.m00", new Keyframe(0, 1));
-                track.addCustomKeyframe("color.m00", new Keyframe(END_MS, 0));
+                moveRight(project, target);
+                change(track, PropertyType.ROTATION, 0, 40);
+                change(track, PropertyType.SCALE_X, 1, 1.5);
+                change(track, PropertyType.ALPHA, 1, 0.6);
+                change(track, PropertyType.MATRIX_MXY, 0, 0.5);
+                change(track, PropertyType.BLUR, 0, 10);
+                change(track, PropertyType.BRIGHTNESS, 1, 1.5);
+                lessRed(track);
             });
         }
     }
 
-    /** Known difference: a story draws the layers of a character in their declared order, whatever their depth is. */
     @Test
-    void storiesStillIgnoreTheDepthOfLayers() throws Exception {
-        assertDifferentAtTheEnd("hero_body depth", project -> {
-            double start = project.getInitialSnapshotValue("hero_body", PropertyType.Z);
-            change(project.getOrCreateTrack("hero_body"), PropertyType.Z, start, start + 50);
-        });
+    void depthOfLayers() throws Exception {
+        assertSamePictures("hero_body in front of the eyes", project -> changeDepth(project, "hero_body", 50));
+        assertSamePictures("hero_eyes behind the body", project -> changeDepth(project, "hero_eyes", -50));
+        assertSameGroup(PropertyType.Z, 0, 50);
+    }
+
+    /** A layer can also pass the other character, and a character can pass single layers. */
+    @Test
+    void depthAcrossCharacters() throws Exception {
+        for (double depth : new double[] {-50, 50}) {
+            assertSamePictures("hero_body over mia, depth " + depth, project -> {
+                moveBy(project, "hero_body", 1000);
+                changeDepth(project, "hero_body", depth);
+            });
+            assertSamePictures("mia over hero, depth " + depth, project -> {
+                moveBy(project, "mia", -900);
+                changeDepth(project, "mia", depth);
+            });
+        }
+    }
+
+    private static void lessRed(EntityTrack track) {
+        track.addCustomKeyframe("color.m00", new Keyframe(0, 1));
+        track.addCustomKeyframe("color.m00", new Keyframe(END_MS, 0));
+    }
+
+    private static void changeDepth(AnimationProject project, String target, double by) {
+        double start = project.getInitialSnapshotValue(target, PropertyType.Z);
+        change(project.getOrCreateTrack(target), PropertyType.Z, start, start + by);
     }
 
     /** In the preview a position is that of the pivot. In a story it is an offset of the picture. */
@@ -277,14 +312,13 @@ class PuppeteerStoryPictureFxTest {
         });
     }
 
-    private void assertDifferent(String target, PropertyType property, double from, double to) throws Exception {
-        assertDifferentAtTheEnd(target + " " + property,
-            project -> change(project.getOrCreateTrack(target), property, from, to));
+    private static void moveRight(AnimationProject project, String target) {
+        moveBy(project, target, 200);
     }
 
-    private static void moveRight(AnimationProject project, String target) {
+    private static void moveBy(AnimationProject project, String target, double distance) {
         double start = project.getInitialSnapshotValue(target, PropertyType.X);
-        change(project.getOrCreateTrack(target), PropertyType.X, start, start + 200);
+        change(project.getOrCreateTrack(target), PropertyType.X, start, start + distance);
     }
 
     private static void change(EntityTrack track, PropertyType property, double from, double to) {
@@ -297,14 +331,6 @@ class PuppeteerStoryPictureFxTest {
             double difference = differenceOnceLoaded(edit, timeMs);
             assertTrue(difference <= SAME, "%s: %.1f%% differs at %d ms".formatted(description, difference * 100, timeMs));
         }
-    }
-
-    /** The start has to match, so that a picture that isn't loaded can't pass for the expected difference. */
-    private void assertDifferentAtTheEnd(String description, Consumer<AnimationProject> edit) throws Exception {
-        double atStart = differenceOnceLoaded(edit, 0);
-        assertTrue(atStart <= SAME, "%s: %.1f%% differs at the start".formatted(description, atStart * 100));
-        assertFalse(difference(edit, END_MS) <= SAME, description
-            + " now looks the same in the game and in the preview. Move it to the tests that expect this.");
     }
 
     /** Images load in the background, so the first pictures can lack some of them. */

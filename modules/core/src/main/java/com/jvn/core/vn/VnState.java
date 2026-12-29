@@ -53,7 +53,7 @@ public class VnState {
   private final Map<String, EyeFocusRequest> eyeFocusRequests;
   private final Map<String, TimelineDisplacement> timelineDisplacements;
   private final Map<String, TimelineTransform> timelineTransforms;
-  private final Map<String, TimelineOpacity> timelineOpacities = new HashMap<>();
+  private final Map<String, TimelineAppearance> timelineAppearances = new HashMap<>();
   private final Set<String> globalPositionCharacters;
   private final Map<String, CharacterPosition> characterDefinedPositions;
   private final Map<String, Object> variables; // For future flag/variable system
@@ -316,7 +316,7 @@ public class VnState {
                             String expression,
                             Integer layerOrder,
                             String displaySlot) {
-    timelineOpacities.remove(normalizeCharacterId(characterId));
+    timelineAppearances.remove(normalizeCharacterId(characterId));
     String normalizedSlot = normalizeDisplaySlotId(displaySlot);
     CharacterPosition baseTarget = fallbackPositionFor(characterId, position);
     CharacterPosition target = displayPositionFor(baseTarget, normalizedSlot);
@@ -388,7 +388,7 @@ public class VnState {
     expressionTransitions.remove(key);
     timelineDisplacements.remove(key);
     timelineTransforms.remove(key);
-    timelineOpacities.remove(key);
+    timelineAppearances.remove(key);
   }
 
   /** Removes all characters at once, with everything timelines did to them. */
@@ -401,7 +401,7 @@ public class VnState {
     eyeFocusRequests.clear();
     timelineDisplacements.clear();
     timelineTransforms.clear();
-    timelineOpacities.clear();
+    timelineAppearances.clear();
   }
 
   /** Shows or moves a character with the default animation. */
@@ -464,7 +464,7 @@ public class VnState {
                                     long customDurationMs,
                                     String displaySlot,
                                     long expressionDurationMs) {
-    timelineOpacities.remove(normalizeCharacterId(characterId));
+    timelineAppearances.remove(normalizeCharacterId(characterId));
     String normalizedSlot = normalizeDisplaySlotId(displaySlot);
     CharacterPosition baseTarget = fallbackPositionFor(characterId, position);
     CharacterPosition target = displayPositionFor(baseTarget, normalizedSlot);
@@ -650,7 +650,7 @@ public class VnState {
             detachedCharacters.remove(key);
             timelineDisplacements.remove(key);
             timelineTransforms.remove(key);
-            timelineOpacities.remove(key);
+            timelineAppearances.remove(key);
           }
           it.remove();
         }
@@ -669,7 +669,7 @@ public class VnState {
           expressionTransitions.remove(entry.getKey());
           timelineDisplacements.remove(entry.getKey());
           timelineTransforms.remove(entry.getKey());
-          timelineOpacities.remove(entry.getKey());
+          timelineAppearances.remove(entry.getKey());
           it.remove();
         }
       }
@@ -801,6 +801,17 @@ public class VnState {
     return findDisplaySlotPosition(displaySlot);
   }
 
+  /** Returns the drawing order of a character, or 0 if it isn't on stage. */
+  public int getCharacterLayerOrder(String characterId) {
+    CharacterPosition position = findCharacterPosition(characterId);
+    CharacterSlot slot = position == null ? null : visibleCharacters.get(position);
+    if (slot == null) {
+      DetachedCharacterSlot detached = getDetachedCharacter(characterId);
+      slot = detached == null ? null : detached.getSlot();
+    }
+    return slot == null ? 0 : slot.getLayerOrder();
+  }
+
   /** Returns how far finished timelines moved a character, or {@code null} if they didn't. */
   public TimelineDisplacement getTimelineDisplacement(String characterId) {
     if (characterId == null || characterId.isBlank()) return null;
@@ -835,7 +846,7 @@ public class VnState {
   /** What timelines did to each character, as it will be once the running timelines have finished. */
   public Map<String, VnTimelinePose> getFinalTimelinePoses() {
     Map<String, TimelineTransform> currentTransforms = new HashMap<>(timelineTransforms);
-    Map<String, TimelineOpacity> currentOpacities = new HashMap<>(timelineOpacities);
+    Map<String, TimelineAppearance> currentAppearances = new HashMap<>(timelineAppearances);
     Map<String, VnTimelinePose> poses = new HashMap<>();
     try {
       for (TimelineRunner runner : activeTimelines) {
@@ -843,13 +854,13 @@ public class VnState {
       }
       Set<String> characterIds = new HashSet<>(timelineDisplacements.keySet());
       characterIds.addAll(timelineTransforms.keySet());
-      characterIds.addAll(timelineOpacities.keySet());
+      characterIds.addAll(timelineAppearances.keySet());
       for (String id : characterIds) poses.put(id, timelinePose(id));
     } finally {
       timelineTransforms.clear();
       timelineTransforms.putAll(currentTransforms);
-      timelineOpacities.clear();
-      timelineOpacities.putAll(currentOpacities);
+      timelineAppearances.clear();
+      timelineAppearances.putAll(currentAppearances);
     }
     return poses;
   }
@@ -857,7 +868,7 @@ public class VnState {
   private VnTimelinePose timelinePose(String id) {
     TimelineDisplacement moved = timelineDisplacements.get(id);
     TimelineTransform transform = timelineTransforms.get(id);
-    TimelineOpacity opacity = timelineOpacities.getOrDefault(id, TimelineOpacity.OPAQUE);
+    TimelineAppearance appearance = timelineAppearances.getOrDefault(id, TimelineAppearance.USUAL);
     return new VnTimelinePose(
         moved != null && moved.hasX() ? moved.getX() : null,
         moved != null && moved.hasY() ? moved.getY() : null,
@@ -866,8 +877,9 @@ public class VnState {
         transform != null && transform.hasRotation() ? transform.getRotationDeg() : null,
         transform != null && transform.hasPivotX() ? transform.getPivotX() : null,
         transform != null && transform.hasPivotY() ? transform.getPivotY() : null,
-        opacity.alpha(),
-        opacity.visible());
+        appearance.alpha(),
+        appearance.visible(),
+        appearance.effects());
   }
 
   /** Puts characters back as timelines had left them. Show the characters first, because showing resets this. */
@@ -880,6 +892,7 @@ public class VnState {
           orZero(pose.pivotX()), orZero(pose.pivotY()), pose.pivotX() != null, pose.pivotY() != null);
       if (pose.alpha() < 1.0) recordTimelineAlpha(id, pose.alpha());
       if (!pose.visible()) recordTimelineVisibility(id, false);
+      if (!pose.effects().isEmpty()) recordTimelineEffects(id, pose.effects());
     });
   }
 
@@ -1033,25 +1046,39 @@ public class VnState {
 
   /** How opaque timelines have made the whole character, from 0 (hidden) to 1. Showing the character resets it. */
   public double getTimelineOpacity(String characterId) {
-    TimelineOpacity opacity = timelineOpacities.get(normalizeCharacterId(characterId));
-    if (opacity == null) return 1.0;
-    return opacity.visible() ? opacity.alpha() : 0.0;
+    TimelineAppearance appearance = timelineAppearances.get(normalizeCharacterId(characterId));
+    if (appearance == null) return 1.0;
+    return appearance.visible() ? appearance.alpha() : 0.0;
+  }
+
+  /** The blur, colors, matrix and depth that timelines gave the whole character. Showing the character resets them. */
+  public VnTimelineEffects getTimelineEffects(String characterId) {
+    TimelineAppearance appearance = timelineAppearances.get(normalizeCharacterId(characterId));
+    return appearance == null ? VnTimelineEffects.NONE : appearance.effects();
+  }
+
+  /** Replaces the effects that timelines gave the whole character. */
+  public void recordTimelineEffects(String characterId, VnTimelineEffects effects) {
+    String id = normalizeCharacterId(characterId);
+    if (id.isEmpty()) return;
+    TimelineAppearance existing = timelineAppearances.getOrDefault(id, TimelineAppearance.USUAL);
+    timelineAppearances.put(id, new TimelineAppearance(existing.alpha(), existing.visible(), effects));
   }
 
   /** Records the transparency a timeline gave the whole character. */
   public void recordTimelineAlpha(String characterId, double alpha) {
     String id = normalizeCharacterId(characterId);
     if (id.isEmpty() || !Double.isFinite(alpha)) return;
-    TimelineOpacity existing = timelineOpacities.getOrDefault(id, TimelineOpacity.OPAQUE);
-    timelineOpacities.put(id, new TimelineOpacity(Scalars.clamp01(alpha), existing.visible()));
+    TimelineAppearance existing = timelineAppearances.getOrDefault(id, TimelineAppearance.USUAL);
+    timelineAppearances.put(id, new TimelineAppearance(Scalars.clamp01(alpha), existing.visible(), existing.effects()));
   }
 
   /** Records whether a timeline hid the whole character. */
   public void recordTimelineVisibility(String characterId, boolean visible) {
     String id = normalizeCharacterId(characterId);
     if (id.isEmpty()) return;
-    TimelineOpacity existing = timelineOpacities.getOrDefault(id, TimelineOpacity.OPAQUE);
-    timelineOpacities.put(id, new TimelineOpacity(existing.alpha(), visible));
+    TimelineAppearance existing = timelineAppearances.getOrDefault(id, TimelineAppearance.USUAL);
+    timelineAppearances.put(id, new TimelineAppearance(existing.alpha(), visible, existing.effects()));
   }
 
   /** Returns the expression a character shows, or {@code null} if it isn't on stage. */
@@ -1202,7 +1229,7 @@ public class VnState {
       detachedCharacters.remove(key);
       timelineDisplacements.remove(key);
       timelineTransforms.remove(key);
-      timelineOpacities.remove(key);
+      timelineAppearances.remove(key);
     }
   }
 
@@ -1390,7 +1417,7 @@ public class VnState {
     detachedCharacters.remove(key);
     timelineDisplacements.remove(key);
     timelineTransforms.remove(key);
-    timelineOpacities.remove(key);
+    timelineAppearances.remove(key);
     eyeFocusRequests.remove(slot.getCharacterId());
   }
 
@@ -2059,8 +2086,8 @@ public class VnState {
     public boolean hasPivotY() { return hasPivotY; }
   }
 
-  private record TimelineOpacity(double alpha, boolean visible) {
-    static final TimelineOpacity OPAQUE = new TimelineOpacity(1.0, true);
+  private record TimelineAppearance(double alpha, boolean visible, VnTimelineEffects effects) {
+    static final TimelineAppearance USUAL = new TimelineAppearance(1.0, true, VnTimelineEffects.NONE);
   }
 
   /** The animation of a character as it enters, moves or leaves. Offsets are in pixels. */

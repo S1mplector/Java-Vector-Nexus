@@ -1260,7 +1260,10 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
     }
   }
 
-  /** Records how the timeline scales, rotates, hides and fades whole characters at the given time. */
+  /**
+   * Records how the timeline scales, rotates, hides, fades and recolors whole characters at the given time, and the
+   * depth of characters and layers.
+   */
   private void recordTimelineFrame(TimelineData data, VnScene scene, double timeMs) {
     if (data == null || scene == null || scene.getState() == null) return;
     VnState state = scene.getState();
@@ -1279,6 +1282,7 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
         state.recordTimelineVisibility(
             characterId, track.getValueAt(TimelineData.Property.VISIBILITY, timeMs) >= 0.5);
       }
+      recordTimelineEffects(track, characterId, characterTrack, state, timeMs);
 
       boolean hasScaleX = track.hasKeyframes(TimelineData.Property.SCALE_X);
       boolean hasScaleY = track.hasKeyframes(TimelineData.Property.SCALE_Y);
@@ -1333,6 +1337,33 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
           transform.pivotY,
           transform.shouldRecordPivotX(),
           transform.shouldRecordPivotY());
+    }
+  }
+
+  /**
+   * Records blur, colors, matrix and depth. Layers keep their effects in their own entity, except for the depth, which
+   * a timeline gives as an absolute value and which only makes sense next to the layer order of the character.
+   */
+  private void recordTimelineEffects(
+      TimelineData.Track track, String characterId, boolean characterTrack, VnState state, double timeMs) {
+    boolean hasDepth = track.hasKeyframes(TimelineData.Property.Z);
+    int layerOrder = hasDepth ? state.getCharacterLayerOrder(characterId) : 0;
+    if (!characterTrack) {
+      if (hasDepth && sceneAccessor != null && sceneAccessor.findEntity(track.getEntityName())
+          instanceof VnCharacterSceneAccessor.TimelineProxyEntity layer) {
+        layer.setUsualDepth(layerOrder);
+      }
+      return;
+    }
+    Map<String, Double> changes = new LinkedHashMap<>();
+    if (hasDepth) {
+      changes.put(VnTimelineEffects.DEPTH, track.getValueAt(TimelineData.Property.Z, timeMs) - layerOrder);
+    }
+    for (String key : track.getAllCustomKeyframes().keySet()) {
+      if (VnTimelineEffects.isEffect(key)) changes.put(key, track.getCustomValueAt(key, timeMs, 0.0));
+    }
+    if (!changes.isEmpty()) {
+      state.recordTimelineEffects(characterId, state.getTimelineEffects(characterId).with(changes));
     }
   }
 

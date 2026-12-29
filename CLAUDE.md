@@ -57,6 +57,7 @@ delegates to the classes below.
 | --- | --- |
 | Characters, expression changes | `VnCharacterRenderer`, `VnLayerCrossfade`, `VnSpriteImages` |
 | Timeline movement of characters and layers | `VnCharacterLayers`, `VnTimelineProxies` |
+| Blur, brightness and colors from timelines | `VnTimelineLook`; `EntityColors` and `FxImageAdjustments` are shared with JES scenes |
 | Eye focus | `VnEyeFocus` |
 | Dialogue boxes, NVL, speech bubbles | `VnDialogueRenderer` |
 | Text wrapping, inline styles, text effects | `VnStyledText` |
@@ -235,7 +236,10 @@ replacing one.
   `target`. The game's side is `RuntimeVnInterop.onEventCue`; the preview must match it.
 - **After changing how a timeline is exported, previewed or played,** run `PuppeteerTimelinePlaybackFxTest` (values, every easing)
   and `PuppeteerStoryPictureFxTest` (pixels of a story). They compare the game with Puppeteer. Tests named `...Still...` hold the
-  known differences: stories ignore blur, brightness, color, matrix and layer depth, for example. They fail once one is fixed.
+  known differences and fail once one is fixed.
+- **What a timeline does to a whole character is drawn from `VnState`** (`VnTimelineEffects`, `TimelineTransform`), because the
+  game gives characters other timeline entities than the editor does. Single layers and groups are drawn from the entities in
+  `VnCharacterSceneAccessor`.
 - **The studio and the game light characters with the same code,** `VnStageLightingSupport.shadeCharacter`. A new setting of a light
   or zone must also be saved by `LightingSetupFormat` and read by `VnStagePresetLoader`. Add it to `StageLightingComparisonFxTest`,
   which compares the studio with the saved and loaded settings.

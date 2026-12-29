@@ -4,6 +4,8 @@ import com.jvn.core.animation.TimelineDrivenEntity;
 import com.jvn.core.scene2d.Entity2D;
 import com.jvn.core.vn.VnCharacter;
 import com.jvn.core.vn.VnCharacterSceneAccessor;
+import java.util.List;
+import javafx.scene.canvas.GraphicsContext;
 
 /** Reads where a timeline has moved a character or layer. Timeline entities hold offsets; other entities hold positions. */
 final class VnTimelineProxies {
@@ -64,6 +66,29 @@ final class VnTimelineProxies {
       return driven.hasTimelineX() || driven.hasTimelineY();
     }
     return proxy != null && (Math.abs(proxy.getX()) > 1e-6 || Math.abs(proxy.getY()) > 1e-6);
+  }
+
+  /** Applies the matrix that a timeline gave the entity, which counts from the entity's pivot. */
+  static void applyMatrix(GraphicsContext gc, Entity2D entity) {
+    if (!entity.hasSupplementalTransform()) return;
+    gc.transform(entity.getMatrixMxx(), entity.getMatrixMyx(), entity.getMatrixMxy(), entity.getMatrixMyy(),
+        entity.getMatrixTx(), entity.getMatrixTy());
+  }
+
+  /**
+   * How far a timeline moved a layer in front of its character. Its own depth counts before that of its groups, and
+   * an inner group before an outer one.
+   *
+   * @param transforms the layer's entities, with the outermost group first
+   */
+  static double depthOffset(List<VnCharacterLayers.LayerTransformTarget> transforms) {
+    for (int i = transforms.size() - 1; i >= 0; i--) {
+      if (transforms.get(i).proxy() instanceof VnCharacterSceneAccessor.TimelineProxyEntity proxy
+          && proxy.getDepthOffset() != 0.0) {
+        return proxy.getDepthOffset();
+      }
+    }
+    return 0.0;
   }
 
   private static boolean hasAuthoredProxyOriginX(Entity2D proxy) {

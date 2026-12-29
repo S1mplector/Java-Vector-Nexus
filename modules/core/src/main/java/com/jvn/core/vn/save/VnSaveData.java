@@ -11,7 +11,7 @@ import java.util.Set;
  */
 public class VnSaveData implements Serializable {
   private static final long serialVersionUID = 1L;
-  public static final int CURRENT_SCHEMA_VERSION = 10;
+  public static final int CURRENT_SCHEMA_VERSION = 11;
   
   private int schemaVersion = CURRENT_SCHEMA_VERSION;
   private String scenarioId;

@@ -328,12 +328,11 @@ public class VnRenderer {
       transitions.renderOverlay(state, width, height);
     }
 
-    List<VnCharacterRenderer.Entry> orderedCharacters = characters.ordered(state);
     VnAudioVisualizer.Settings visualizerSettings = VnAudioVisualizer.Settings.from(currentState);
     characters.beginFrame(new VnCharacterRenderer.Frame(
         state, scenario, width, height, characterHeightFactor, characterBaselineY, animationTime));
     try {
-      renderLayeredScene(orderedCharacters, state, width, height, visualizerSettings);
+      renderLayeredScene(characters.ordered(), state, width, height, visualizerSettings);
     } finally {
       characters.endFrame();
     }
@@ -560,7 +559,7 @@ public class VnRenderer {
     List<LayeredSceneDraw> draws = reusableLayeredDraws;
     for (int i = 0; i < orderedCharacters.size(); i++) {
       VnCharacterRenderer.Entry entry = orderedCharacters.get(i);
-      draws.add(new LayeredSceneDraw(entry.layerOrder(), i, () -> characters.render(entry)));
+      draws.add(new LayeredSceneDraw(entry.depth(), i, () -> characters.render(entry)));
     }
 
     draws.add(new LayeredSceneDraw(visualizerSettings.zIndex(), 10_000, () ->
@@ -572,7 +571,7 @@ public class VnRenderer {
     }
 
     draws.sort(java.util.Comparator
-        .comparingInt((LayeredSceneDraw item) -> item.z)
+        .comparingDouble((LayeredSceneDraw item) -> item.z)
         .thenComparingInt(item -> item.order));
 
     for (LayeredSceneDraw draw : draws) {
@@ -581,11 +580,11 @@ public class VnRenderer {
   }
 
   private static final class LayeredSceneDraw {
-    final int z;
+    final double z;
     final int order;
     final Runnable action;
 
-    LayeredSceneDraw(int z, int order, Runnable action) {
+    LayeredSceneDraw(double z, int order, Runnable action) {
       this.z = z;
       this.order = order;
       this.action = action;
