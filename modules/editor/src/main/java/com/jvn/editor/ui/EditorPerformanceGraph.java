@@ -11,11 +11,11 @@ import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.ToggleButton;
-import javafx.scene.control.Tooltip;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.WritableImage;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -109,6 +109,7 @@ public final class EditorPerformanceGraph extends Region {
   }
 
   private void expand() {
+    compact.leave();
     if (window != null) {
       window.setIconified(false);
       window.toFront();
@@ -176,7 +177,7 @@ public final class EditorPerformanceGraph extends Region {
 
   private final class Plot extends Region {
     private final ImageView view = new ImageView();
-    private final Tooltip tooltip = new Tooltip();
+    private final MouseReadout readout = new MouseReadout();
     private BufferedImage buffer;
     private WritableImage pixels;
     private double mouse = -1;
@@ -185,17 +186,27 @@ public final class EditorPerformanceGraph extends Region {
     Plot() {
       view.setManaged(false);
       getChildren().add(view);
-      tooltip.setShowDelay(javafx.util.Duration.millis(120));
-      tooltip.setShowDuration(javafx.util.Duration.INDEFINITE);
-      Tooltip.install(this, tooltip);
-      setOnMouseMoved(e -> {
-        mouse = e.getX();
-        requestLayout();
-      });
-      setOnMouseExited(e -> {
-        mouse = -1;
-        requestLayout();
-      });
+      setOnMouseMoved(this::follow);
+      setOnMouseDragged(this::follow);
+      setOnMouseExited(e -> leave());
+    }
+
+    /** Selects the sample under the mouse. A drag also reports positions outside of the graph. */
+    private void follow(MouseEvent e) {
+      if (!contains(e.getX(), e.getY())) {
+        leave();
+        return;
+      }
+      mouse = e.getX();
+      draw();
+      readout.follow(this, e);
+    }
+
+    /** Ends the selection of a sample. */
+    private void leave() {
+      mouse = -1;
+      readout.hide();
+      requestLayout();
     }
 
     @Override protected void layoutChildren() { draw(); }
@@ -220,7 +231,7 @@ public final class EditorPerformanceGraph extends Region {
       view.setImage(pixels);
       view.setFitWidth(w);
       view.setFitHeight(h);
-      tooltip.setText(chart.tooltip(w, mouse, expanded));
+      readout.setText(chart.tooltip(w, mouse, expanded));
     }
   }
 }

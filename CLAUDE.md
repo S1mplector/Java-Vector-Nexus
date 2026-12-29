@@ -211,6 +211,8 @@ Check these before writing a private helper:
   invisible after something faint was drawn.
 - `com.jvn.fx.image.RecentMisses`: not searching for a missing image again on every frame
 - `com.jvn.editor.ui.EditorFiles`: saving text and properties files so that an interrupted save keeps the old contents
+- `com.jvn.editor.ui.MouseReadout`: text that follows the mouse over a graph. An installed `Tooltip` stays where it first
+  appeared. Handle `MOUSE_DRAGGED` too, because `MOUSE_MOVED` isn't sent while a button is held.
 - `com.jvn.editor.ui.ByteSizes`: file sizes and memory as text, exact or rounded
 - `com.jvn.editor.GradleProperties`: values from a workspace's `gradle.properties`. The Hub has its own reader, because it
   can't depend on the editor or `core`.

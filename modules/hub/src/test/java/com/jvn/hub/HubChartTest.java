@@ -56,6 +56,35 @@ class HubChartTest {
     assertTrue(new java.awt.Color(image.getRGB(292, 67)).getGreen() < 100);
   }
 
+  @Test void lineFollowsTheMouseWhileDragging() throws Exception {
+    SwingUtilities.invokeAndWait(() -> {
+      var graph = new HubChart();
+      graph.setSize(360, 60);
+      graph.doLayout();
+      for (int i = 0; i <= 60; i++) graph.push(new Sample(i * 1000L, .1, 200, 400, 0, 1, 0));
+      var plot = (JComponent) graph.getComponent(0);
+      var none = picture(graph);
+      drag(plot, 200, 20);
+      var inside = picture(graph);
+      assertTrue(!java.util.Arrays.equals(none, inside));
+      drag(plot, 200, 200);
+      assertTrue(java.util.Arrays.equals(none, picture(graph)), "No line while the mouse is outside");
+      drag(plot, 200, 20);
+      assertTrue(java.util.Arrays.equals(inside, picture(graph)), "Coming back with the button still held");
+    });
+  }
+
+  private static void drag(JComponent plot, int x, int y) {
+    plot.dispatchEvent(new MouseEvent(plot, MouseEvent.MOUSE_DRAGGED, 1, MouseEvent.BUTTON1_DOWN_MASK, x, y, 0, false));
+  }
+
+  private static int[] picture(HubChart graph) {
+    var image = new BufferedImage(360, 60, BufferedImage.TYPE_INT_ARGB);
+    var g = image.createGraphics();
+    try { graph.paint(g); } finally { g.dispose(); }
+    return image.getRGB(0, 0, 360, 60, null, 0, 360);
+  }
+
   @Test void rendersActivityAndIsolatesHubMetrics() throws Exception {
     SwingUtilities.invokeAndWait(() -> {
       var graph = new HubChart();

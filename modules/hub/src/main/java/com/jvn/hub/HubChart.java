@@ -138,7 +138,8 @@ final class HubChart extends JPanel {
     Plot() {
       setToolTipText("Click for details");
       var listener = new MouseAdapter() {
-        @Override public void mouseMoved(MouseEvent e) { mouse = e.getX(); repaint(); }
+        @Override public void mouseMoved(MouseEvent e) { mouse = contains(e.getPoint()) ? e.getX() : -1; repaint(); }
+        @Override public void mouseDragged(MouseEvent e) { mouseMoved(e); }
         @Override public void mouseExited(MouseEvent e) { mouse = -1; repaint(); }
       };
       addMouseMotionListener(listener);
