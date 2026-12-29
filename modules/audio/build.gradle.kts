@@ -28,6 +28,11 @@ sourceSets {
       exclude("logback.xml")
     }
   }
+  test {
+    java {
+      srcDir("simp3/src/test/java")
+    }
+  }
 }
 
 val javafxVersion = (rootProject.findProperty("jvnJavaFxVersion") as String?)?.trim()?.ifBlank { null } ?: "23.0.1"

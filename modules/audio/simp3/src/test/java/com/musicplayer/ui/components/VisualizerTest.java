@@ -6,13 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.jvn.fx.testkit.FxToolkit;
 import com.jvn.fx.testkit.FxToolkitExtension;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import javafx.application.Application;
-import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -104,8 +104,8 @@ public class VisualizerTest {
     
     @Test
     @DisplayName("CircularSpectrumRenderer should handle null spectrum data")
-    public void testCircularSpectrumRendererNullData() {
-        Platform.runLater(() -> {
+    public void testCircularSpectrumRendererNullData() throws Exception {
+        FxToolkit.runFx(() -> {
             VisualizerConfig config = new VisualizerConfig();
             CircularSpectrumRenderer renderer = new CircularSpectrumRenderer(config);
             
@@ -116,13 +116,14 @@ public class VisualizerTest {
             assertDoesNotThrow(() -> {
                 renderer.render(gc, null, 100, 100);
             });
+            return null;
         });
     }
     
     @Test
     @DisplayName("AudioVisualizerPane should initialize correctly")
-    public void testAudioVisualizerPaneInitialization() {
-        Platform.runLater(() -> {
+    public void testAudioVisualizerPaneInitialization() throws Exception {
+        FxToolkit.runFx(() -> {
             AudioVisualizerPane visualizer = new AudioVisualizerPane();
             
             assertNotNull(visualizer.getConfig());
@@ -130,13 +131,14 @@ public class VisualizerTest {
             assertEquals(0.0, visualizer.getOpacity());
             assertFalse(visualizer.isVisible());
             assertTrue(visualizer.getStyleClass().contains("visualizer-pane"));
+            return null;
         });
     }
     
     @Test
     @DisplayName("AudioVisualizerPane should handle spectrum updates")
-    public void testAudioVisualizerPaneSpectrumUpdate() {
-        Platform.runLater(() -> {
+    public void testAudioVisualizerPaneSpectrumUpdate() throws Exception {
+        FxToolkit.runFx(() -> {
             AudioVisualizerPane visualizer = new AudioVisualizerPane();
             
             // Test with valid data
@@ -158,19 +160,21 @@ public class VisualizerTest {
             assertDoesNotThrow(() -> {
                 visualizer.updateSpectrum(0, 0, new float[0], null);
             });
+            return null;
         });
     }
     
     @Test
     @DisplayName("AudioVisualizerPane should support correct audio formats")
-    public void testAudioVisualizerPaneFormatSupport() {
-        Platform.runLater(() -> {
+    public void testAudioVisualizerPaneFormatSupport() throws Exception {
+        FxToolkit.runFx(() -> {
             AudioVisualizerPane visualizer = new AudioVisualizerPane();
             
             assertTrue(visualizer.supportsFormat("mp3"));
             assertTrue(visualizer.supportsFormat("m4a"));
             assertFalse(visualizer.supportsFormat("wav"));
             assertFalse(visualizer.supportsFormat("flac"));
+            return null;
         });
     }
     
