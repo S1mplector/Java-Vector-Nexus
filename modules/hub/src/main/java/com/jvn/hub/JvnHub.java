@@ -4953,7 +4953,8 @@ public final class JvnHub {
     Path root = projectRoot.toAbsolutePath().normalize();
     String os = osName == null ? "" : osName.toLowerCase(Locale.ROOT);
     if (os.contains("win")) {
-      return List.of("cmd.exe", "/c", "start", "", root.resolve("jvn.bat").toString());
+      // jvn.bat starts the Hub on its own. "start" would leave a terminal window open.
+      return List.of("cmd.exe", "/c", root.resolve("jvn.bat").toString());
     }
     return List.of("bash", root.resolve("jvn").toString(), "--rebuild-launcher");
   }

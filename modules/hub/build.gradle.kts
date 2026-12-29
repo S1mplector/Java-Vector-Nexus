@@ -33,6 +33,11 @@ application {
   mainClass.set("com.jvn.hub.JvnHub")
 }
 
+// WindowsHubStartTest runs these files, so a change to them must run the tests again.
+tasks.named<Test>("test") {
+  inputs.files(rootProject.file("jvn.bat"), rootProject.file("scripts/start-hub.ps1"))
+}
+
 // The hub and its first-party licensing utility use only JDK APIs (Swing UI).
 // It shells out to ./gradlew and git as child processes.
 
