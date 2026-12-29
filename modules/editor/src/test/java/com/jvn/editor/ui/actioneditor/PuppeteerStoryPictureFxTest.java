@@ -1,5 +1,6 @@
 package com.jvn.editor.ui.actioneditor;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -111,6 +112,34 @@ class PuppeteerStoryPictureFxTest {
         for (String target : TARGETS) assertSamePictures(target + " moves", project -> moveRight(project, target));
     }
 
+    /** Code without Puppeteer's comments has to be turned back into positions of the pivot. */
+    @Test
+    void codeOfAMovingPivotOpensWithTheSamePositions() throws Exception {
+        FxToolkit.runFx(() -> {
+            int line = STORY.lines().toList().indexOf("Narrator: Here.") + 1;
+            JesScene2D scene = new PuppeteerSnapshotSceneBuilder(root.toFile(), new ImageDimensions())
+                .buildSceneFromSnapshot(PuppeteerLauncherPanel.resolveSnapshot(STORY, line));
+            var baselines = PuppeteerTimelineBaselines.captureRuntimeExportBaselines(scene);
+            var window = new PuppeteerWindow();
+            try {
+                window.setRuntimeExportBaselines(baselines);
+                window.setScene(scene);
+                window.project.setTotalDurationMs(END_MS);
+                moveRight(window.project, "mia");
+                change(window.project.getTrack("mia"), PropertyType.PIVOT_X, 0.5, 0);
+                AnimationProject opened = CodeImporter.importCode("move", CodeExporter.export(window.project));
+                PuppeteerTimelineBaselines.rebaseImportedPuppeteerProject(scene, opened, true, baselines);
+                for (int time = 0; time <= END_MS; time += 100) {
+                    assertEquals(window.project.getTrack("mia").getValueAt(PropertyType.X, time),
+                        opened.getTrack("mia").getValueAt(PropertyType.X, time), 1.0, "at " + time + " ms");
+                }
+            } finally {
+                PuppeteerWindows.closeWithoutSaving(window);
+            }
+            return null;
+        });
+    }
+
     @Test
     void rotationAroundAMovingPivot() throws Exception {
         for (String target : TARGETS) {
@@ -158,14 +187,16 @@ class PuppeteerStoryPictureFxTest {
         });
     }
 
-    /**
-     * Known difference: in the preview a position is that of the pivot, so moving the pivot moves the picture. In a
-     * story the position is an offset of the picture. Once this is fixed, move it to {@link #movement}.
-     */
+    /** In the preview a position is that of the pivot. In a story it is an offset of the picture. */
     @Test
-    void pivotTogetherWithPositionStillDiffers() throws Exception {
+    void pivotTogetherWithPosition() throws Exception {
         for (String target : TARGETS) {
-            assertDifferentAtTheEnd(target + " pivot and X", project -> {
+            assertSamePictures(target + " fixed pivot and X", project -> {
+                moveRight(project, target);
+                project.getOrCreateTrack(target).upsertKeyframe(PropertyType.PIVOT_X, new Keyframe(0, 0.2));
+                change(project.getOrCreateTrack(target), PropertyType.ROTATION, 0, 40);
+            });
+            assertSamePictures(target + " pivot and X", project -> {
                 moveRight(project, target);
                 change(project.getOrCreateTrack(target), PropertyType.PIVOT_X, 0.5, 0);
             });
@@ -296,6 +327,7 @@ class PuppeteerStoryPictureFxTest {
         story.getState().updateCharacterAnimations(60_000);
         interop.handle(new VnExternalCommand("jes_timeline_inline", code), story);
         assertFalse(story.hasActiveError(), () -> "The story refused the timeline:\n" + code);
+        story.getState().updateTimelineRunners(0);
         for (int elapsed = 0; elapsed < timeMs; elapsed += FRAME_MS) story.getState().updateTimelineRunners(FRAME_MS);
 
         gameRenderer.setTimelineAccessor(characters);

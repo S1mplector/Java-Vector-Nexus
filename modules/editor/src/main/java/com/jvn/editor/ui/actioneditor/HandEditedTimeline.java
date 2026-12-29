@@ -67,11 +67,13 @@ final class HandEditedTimeline {
         }
     }
 
-    /** The code that this version and older ones, which joined the axes of a move, write for the project. */
+    /** The code that this version and older ones write for the project. The first is that of this version. */
     private static List<TimelineData> exports(AnimationProject project, boolean nested) {
-        return List.of(
-            TimelineDataParser.parse(project.getName(), CodeExporter.export(project, nested, false)),
-            TimelineDataParser.parse(project.getName(), CodeExporter.export(project, nested, true)));
+        List<TimelineData> exports = new ArrayList<>();
+        for (CodeExporter.Format format : CodeExporter.Format.values()) {
+            exports.add(TimelineDataParser.parse(project.getName(), CodeExporter.export(project, nested, format)));
+        }
+        return exports;
     }
 
     private static Map<String, Set<Channel>> differences(
@@ -141,7 +143,7 @@ final class HandEditedTimeline {
     private static void replaceChannels(AnimationProject project, TimelineData code, String entity, Set<Channel> channels) {
         EntityTrack track = trackFor(project, entity);
         Map<Channel, List<TimelineData.Keyframe>> written = channelsOf(code.getTrack(entity));
-        for (Channel channel : channels) {
+        for (Channel channel : withPositionsOfPivots(channels, written)) {
             double offset = moveOffset(project, entity, channel.property());
             List<Keyframe> keyframes = new ArrayList<>();
             for (TimelineData.Keyframe keyframe : written.getOrDefault(channel, List.of())) {
@@ -152,10 +154,34 @@ final class HandEditedTimeline {
                 ? CodeImporter.mapPropertyBack(channel.property())
                 : PropertyType.fromTimelineCustomKey(channel.customKey());
             if (property != null) track.setKeyframes(property, keyframes);
+            if (project.getSceneEntitySnapshot(entity) != null && PivotOffsets.applies(track, property)) {
+                EntityTrack moved = track.copy();
+                track.setKeyframes(property, PivotOffsets.fit(moved, property, keyframes, time ->
+                    moved.getValueAt(property, time) + PivotOffsets.at(project, entity, property, time)));
+            }
             if (channel.customKey() != null) {
                 track.setCustomKeyframes(channel.customKey(), property == null ? keyframes : List.of());
             }
         }
+    }
+
+    /**
+     * Adds the written positions to edited pivots, because a position in the project depends on the pivot. The
+     * positions come last, so that the pivots are already replaced.
+     */
+    private static Set<Channel> withPositionsOfPivots(
+            Set<Channel> channels, Map<Channel, List<TimelineData.Keyframe>> written) {
+        Channel x = new Channel(TimelineData.Property.X, null);
+        Channel y = new Channel(TimelineData.Property.Y, null);
+        Set<Channel> positions = new LinkedHashSet<>();
+        if (channels.contains(x) || (written.containsKey(x)
+            && channels.contains(new Channel(TimelineData.Property.PIVOT_X, null)))) positions.add(x);
+        if (channels.contains(y) || (written.containsKey(y)
+            && channels.contains(new Channel(TimelineData.Property.PIVOT_Y, null)))) positions.add(y);
+        Set<Channel> ordered = new LinkedHashSet<>(channels);
+        ordered.removeAll(positions);
+        ordered.addAll(positions);
+        return ordered;
     }
 
     private static EntityTrack trackFor(AnimationProject project, String entity) {

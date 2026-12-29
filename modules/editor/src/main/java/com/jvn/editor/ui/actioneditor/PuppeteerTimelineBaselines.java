@@ -31,6 +31,7 @@ public final class PuppeteerTimelineBaselines {
     if (baseline.isEmpty()) return;
     if (importedTimelineUsesVnOffsets) {
       translateVnOffsetPositionKeysToSceneCoordinates(
+          scene,
           imported,
           timelineEntityBaselines(imported, vnOffsetBaselines, baseline));
     }
@@ -119,8 +120,9 @@ public final class PuppeteerTimelineBaselines {
     return props;
   }
 
-  /** Adds each entity's starting position to its position keyframes. */
+  /** Adds each entity's starting position to its position keyframes, and what its pivot adds to them. */
   private static void translateVnOffsetPositionKeysToSceneCoordinates(
+      JesScene2D scene,
       AnimationProject imported,
       Map<String, Map<PropertyType, Double>> baseline
   ) {
@@ -131,7 +133,20 @@ public final class PuppeteerTimelineBaselines {
       if (props == null) continue;
       translateKeyframes(track.getKeyframes(PropertyType.X), props.get(PropertyType.X));
       translateKeyframes(track.getKeyframes(PropertyType.Y), props.get(PropertyType.Y));
+      Entity2D entity = scene.find(track.getEntityName());
+      if (entity == null) continue;
+      double[] size = PuppeteerWindow.entityVisualSize(entity);
+      addPivotOffsets(track, PropertyType.X, props.get(PropertyType.PIVOT_X), size[0]);
+      addPivotOffsets(track, PropertyType.Y, props.get(PropertyType.PIVOT_Y), size[1]);
     }
+  }
+
+  /** Makes keyed positions those of the pivot, as Puppeteer has them. {@code usualPivot} may be null for unknown. */
+  private static void addPivotOffsets(EntityTrack track, PropertyType position, Double usualPivot, double size) {
+    if (usualPivot == null || !PivotOffsets.applies(track, position)) return;
+    EntityTrack story = track.copy();
+    track.setKeyframes(position, PivotOffsets.fit(story, position, story.getKeyframes(position), time ->
+        story.getValueAt(position, time) + PivotOffsets.at(story, position, time, usualPivot, size)));
   }
 
   /** Adds {@code delta} to every keyframe. A null or tiny delta changes nothing. */

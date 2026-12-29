@@ -135,19 +135,18 @@ class PuppeteerTimelinePlaybackFxTest {
         }
     }
 
-    /**
-     * Known difference: the export takes one easing for each stretch between keyframes, so it is only roughly right
-     * while a group and its member both move with different easings. Once this is fixed, expect no difference here.
-     */
+    /** The export then divides the movement into linear stretches, which may be off by an amount that can't be seen. */
     @Test
-    void groupAndMemberMovingWithDifferentEasingsStillDiffer() throws Exception {
+    void groupAndMemberMovingWithDifferentEasings() throws Exception {
         for (PropertyType property : List.of(PropertyType.X, PropertyType.Y, PropertyType.ALPHA)) {
             Map<String, Difference> differences = play(project -> {
                 moveGroup(project, property);
                 double[] range = PROPERTIES.get(property);
                 key(project.getTrack("hero"), property, 0, range[1], 500, range[0]);
             });
-            assertEquals(Set.of("hero " + property), differences.keySet());
+            double allowed = property == PropertyType.ALPHA ? 0.005 : 1.0;
+            differences.forEach((name, difference) ->
+                assertTrue(difference.size() <= allowed, name + ": " + difference));
         }
     }
 

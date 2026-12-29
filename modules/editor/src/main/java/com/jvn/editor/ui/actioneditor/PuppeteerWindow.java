@@ -10360,8 +10360,12 @@ public class PuppeteerWindow extends Stage {
             double y = snapshotOrCurrent(entityName, PropertyType.Y, entity.getY());
             double originX = snapshotOrCurrent(entityName, PropertyType.PIVOT_X, entity.getOriginX());
             double originY = snapshotOrCurrent(entityName, PropertyType.PIVOT_Y, entity.getOriginY());
-            double runtimeBaseX = runtimeExportBaselineOrSnapshot(entityName, PropertyType.X, x);
-            double runtimeBaseY = runtimeExportBaselineOrSnapshot(entityName, PropertyType.Y, y);
+            // An earlier timeline can have changed the pivot. Its position is then elsewhere in the same picture.
+            double[] visualSize = entityVisualSize(entity);
+            double runtimeBaseX = runtimeExportBaselineOrSnapshot(entityName, PropertyType.X, x)
+                + (originX - runtimeExportBaselineOrSnapshot(entityName, PropertyType.PIVOT_X, originX)) * visualSize[0];
+            double runtimeBaseY = runtimeExportBaselineOrSnapshot(entityName, PropertyType.Y, y)
+                + (originY - runtimeExportBaselineOrSnapshot(entityName, PropertyType.PIVOT_Y, originY)) * visualSize[1];
             double[] visualBounds = computeSnapshotVisualBounds(
                 pixelAnalyzer,
                 rawImagePath,
