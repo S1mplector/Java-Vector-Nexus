@@ -8,10 +8,26 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 
-/** Edits only the effective property while retaining comments, unrelated formatting and extensions. */
+/**
+ * Changes single properties in the text of a layout file and leaves everything else as the user wrote it:
+ * comments, order, spaces and unknown properties. Writing the file with {@link Properties} would lose all of
+ * that.
+ */
 final class LayoutPropertyDocument {
+  /**
+   * A property, comment or empty line. A property may cover several lines.
+   *
+   * @param from position of its first character
+   * @param to position after its last character, including the line break
+   * @param key name of the property, or {@code null} if it is none
+   */
   private record Entry(int from, int to, String key) {}
 
+  /**
+   * Reads the properties of a text by the usual rules of Java.
+   *
+   * @throws IllegalArgumentException if the text contains an invalid Unicode escape
+   */
   static Properties read(String source) {
     Properties result = new Properties();
     try {
@@ -22,6 +38,13 @@ final class LayoutPropertyDocument {
     return result;
   }
 
+  /**
+   * Returns the text with some properties changed. If a property occurs several times, the last one is changed,
+   * because that is the one that counts. New properties are added at the end.
+   *
+   * @param source contents of the file
+   * @param changes new values by name; {@code null} removes all lines with the property
+   */
   static String edit(String source, Map<String, String> changes) {
     String newline = source.contains("\r\n") ? "\r\n" : "\n";
     List<Entry> entries = new ArrayList<>();
@@ -70,6 +93,11 @@ final class LayoutPropertyDocument {
     return out.toString();
   }
 
+  /**
+   * Puts backslashes before characters that would otherwise be read differently.
+   *
+   * @param key whether the text is a name, in which more characters are special than in a value
+   */
   private static String escape(String value, boolean key) {
     StringBuilder out = new StringBuilder();
     for (int i = 0; i < value.length(); i++) {

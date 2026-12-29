@@ -3,7 +3,13 @@ package com.jvn.editor.ui;
 import com.jvn.core.diagnostics.RunTelemetry;
 import java.util.Locale;
 
-/** Performance values of a running game as three lines of text. */
+/**
+ * Performance values of a running game as three lines of text.
+ *
+ * @param frame scene and frames per second
+ * @param heap memory that the game uses
+ * @param images size and number of entries of all image caches together
+ */
 record StoryRuntimeSummary(String frame, String heap, String images) {
   /** Describes one telemetry sample. */
   static StoryRuntimeSummary of(RunTelemetry sample) {

@@ -19,8 +19,20 @@ import java.util.Optional;
 import java.util.Properties;
 import java.util.Set;
 
-/** Persists editor-reviewed labels and the baseline used to identify newly added assets. */
+/**
+ * Loads and saves the labels that the user has reviewed, and which assets were there at the last scan. The file
+ * is {@link AssetAutoLabelService#REGISTRY_PATH} in the project. Paths are encoded as Base64 in its keys,
+ * because they can contain any character.
+ */
 final class AssetLabelRegistry {
+  /**
+   * Loads the saved labels. Entries with an invalid path are skipped.
+   *
+   * @param root folder of the project
+   * @return the saved state, which is empty if there is no file
+   * @throws IOException if the file can't be read or is damaged. The caller must not save then, or the old
+   *     labels would be lost.
+   */
   Snapshot load(Path root) throws IOException {
     Path file = root.resolve(AssetAutoLabelService.REGISTRY_PATH);
     if (!Files.isRegularFile(file)) return Snapshot.empty();
@@ -59,6 +71,13 @@ final class AssetLabelRegistry {
     return new Snapshot(initialized, Map.copyOf(entries), Set.copyOf(seen), Set.copyOf(pending));
   }
 
+  /**
+   * Replaces the saved labels. An interrupted save keeps the old file.
+   *
+   * @param root folder of the project
+   * @param registry the complete new state
+   * @throws IOException if the file can't be written
+   */
   void save(Path root, Snapshot registry) throws IOException {
     Path target = root.resolve(AssetAutoLabelService.REGISTRY_PATH);
     Files.createDirectories(target.getParent());
@@ -92,11 +111,13 @@ final class AssetLabelRegistry {
     }
   }
 
+  /** Encodes a path for use in a key. */
   private static String encodeKey(String path) {
     return Base64.getUrlEncoder().withoutPadding()
         .encodeToString(path.getBytes(StandardCharsets.UTF_8));
   }
 
+  /** Decodes a path from a key, or returns nothing if it is invalid. */
   private static Optional<String> decodeKey(String encoded) {
     try {
       return Optional.of(new String(Base64.getUrlDecoder().decode(encoded), StandardCharsets.UTF_8));
@@ -105,6 +126,18 @@ final class AssetLabelRegistry {
     }
   }
 
+  /**
+   * A saved decision about an asset. Values are cleaned like those of an
+   * {@link AssetAutoLabelService.AssetSuggestion}.
+   *
+   * @param kind what the asset is used for
+   * @param owner ID of the character or thing it belongs to, or an empty text
+   * @param label name of the asset
+   * @param status what was decided
+   * @param confidence how certain the label was, 0 through 1
+   * @param reason explanation shown to the user
+   * @param updated time of the decision in ISO format, or an empty text
+   */
   record Entry(
       AssetKind kind, String owner, String label, LabelStatus status, double confidence,
       String reason, String updated) {
@@ -118,20 +151,37 @@ final class AssetLabelRegistry {
     }
   }
 
+  /**
+   * Contents of the file.
+   *
+   * @param initialized whether the project was scanned before. Until then, no asset counts as new.
+   * @param entries decisions by the path of the asset
+   * @param seenPaths assets that existed at the last scan
+   * @param pendingNewPaths assets that are new and haven't been reviewed
+   */
   record Snapshot(boolean initialized, Map<String, Entry> entries, Set<String> seenPaths,
                   Set<String> pendingNewPaths) {
+    /** Creates a state without new assets. */
     Snapshot(boolean initialized, Map<String, Entry> entries, Set<String> seenPaths) {
       this(initialized, entries, seenPaths, Set.of());
     }
 
+    /** Returns the state of a project that has never been scanned. */
     static Snapshot empty() {
       return new Snapshot(false, Map.of(), Set.of(), Set.of());
     }
 
+    /**
+     * Returns a copy after a scan.
+     *
+     * @param paths assets that exist now
+     * @param pending those that are new
+     */
     Snapshot withScanBaseline(Set<String> paths, Set<String> pending) {
       return new Snapshot(true, entries, Set.copyOf(paths), Set.copyOf(pending));
     }
 
+    /** Returns a copy with other decisions. Assets that have been decided no longer count as new. */
     Snapshot withEntries(Map<String, Entry> updated) {
       Set<String> pending = new LinkedHashSet<>(pendingNewPaths);
       pending.removeIf(path -> updated.containsKey(path) && updated.get(path).status() != LabelStatus.SUGGESTED);

@@ -30,13 +30,32 @@ import javafx.scene.layout.VBox;
 
 /**
  * Code editor for Java files. {@link FileEditorTab} also uses it for themes, menus, layouts and other text
- * files.
+ * files, after {@link #useDslHighlighting}.
+ *
+ * <p>The editor doesn't check the text itself. Problems found elsewhere are passed to {@link #setDiagnostics}
+ * and shown as markers beside the line numbers, in a list below the text and as a count. All methods must be
+ * called on the JavaFX thread.
  */
 public class JavaCodeEditor extends BorderPane {
 
+  /**
+   * A problem in the text.
+   *
+   * @param line line, from 1
+   * @param key what it is about, such as the property's name
+   * @param message description for the user
+   * @param quickFix what can be done about it, or {@code null}. It is shown to the user and passed on when they
+   *     double-click the marker.
+   * @param severity how serious it is
+   */
   public record Diagnostic(int line, String key, String message, String quickFix, Severity severity) {
+    /**
+     * How serious a problem is, from the least to the most serious. The order decides which one is shown for a
+     * line.
+     */
     public enum Severity { INFO, WARNING, ERROR }
 
+    /** Creates a warning. */
     public Diagnostic(int line, String key, String message, String quickFix) {
       this(line, key, message, quickFix, Severity.WARNING);
     }
@@ -46,7 +65,9 @@ public class JavaCodeEditor extends BorderPane {
   private Consumer<String> onTextChanged;
   private boolean suppressEvent = false;
   private EditorSearchPanel searchPanel;
+  /** Whether the text is highlighted as a properties file and not as Java. */
   private boolean dslMode = false;
+  /** The most serious problem of each line, by line number from 1. */
   private final Map<Integer, Diagnostic> diagnosticsByLine = new HashMap<>();
   private final List<Diagnostic> diagnosticsList = new ArrayList<>();
   private ListView<String> diagnosticsPanel;
@@ -92,6 +113,7 @@ public class JavaCodeEditor extends BorderPane {
     + "|(?<PUNCT>"      + COLON_COMMA_PATTERN   + ")"
   );
 
+  /** Creates an empty editor that highlights Java. */
   public JavaCodeEditor() {
     getStyleClass().add("text-editor-root");
     if (!codeArea.getStyleClass().contains("code-area")) {
@@ -121,6 +143,13 @@ public class JavaCodeEditor extends BorderPane {
     applyFontSize();
   }
 
+  /**
+   * Creates what is shown beside a line: its number and, if the line has a problem, a marker with a tooltip. A
+   * double click on the marker asks for the quick fix.
+   *
+   * @param paragraphIndex line from 0
+   * @param lineNumberFactory creates the line numbers
+   */
   private Node buildGutterGraphic(int paragraphIndex, IntFunction<Node> lineNumberFactory) {
     int lineNo = paragraphIndex + 1;
     Node lineNum = lineNumberFactory.apply(paragraphIndex);
@@ -166,6 +195,7 @@ public class JavaCodeEditor extends BorderPane {
     return CodeEditorGutter.wrap(numberWithMarker);
   }
 
+  /** Creates the list of problems, which stays hidden until there are any. A click on an entry goes to its line. */
   private void setupDiagnosticsPanel() {
     diagnosticsPanel = new ListView<>();
     diagnosticsPanel.setMaxHeight(120);
@@ -182,6 +212,7 @@ public class JavaCodeEditor extends BorderPane {
     });
   }
 
+  /** Adds the list of problems and the status row below the text, and keeps the status up to date. */
   private void setupStatusBar() {
     bottomStack.getChildren().setAll(diagnosticsPanel, CodeEditorStatusBar.create(statusPrimaryLabel, statusSecondaryLabel));
     setBottom(bottomStack);
@@ -191,6 +222,10 @@ public class JavaCodeEditor extends BorderPane {
     updateStatusBar();
   }
 
+  /**
+   * Shows the number of errors and warnings, line and column of the caret from 1, the number of lines and the
+   * length of the selection. Hints aren't counted.
+   */
   private void updateStatusBar() {
     int line = codeArea.getCurrentParagraph() + 1;
     int col = codeArea.getCaretColumn() + 1;
@@ -207,6 +242,7 @@ public class JavaCodeEditor extends BorderPane {
     statusSecondaryLabel.setText("Ln " + line + ", Col " + col + "  |  " + lines + " lines" + selection);
   }
 
+  /** Adds the find bar. Replacing is possible there, but has no shortcut in this editor. */
   private void setupSearchBar() {
     searchPanel = new EditorSearchPanel(this, codeArea, false);
   }
@@ -222,9 +258,18 @@ public class JavaCodeEditor extends BorderPane {
   }
 
   public String getText() { return codeArea.getText(); }
+  /** Replaces the whole text and tells the listener. The change can be undone. {@code null} means an empty text. */
   public void setText(String s) { codeArea.replaceText(s == null ? "" : s); }
 
-  /** Applies a visual authoring operation as one independent text edit. */
+  /**
+   * Applies a change made in a visual editor, such as moving an element of a layout, as one step that can be
+   * undone on its own.
+   *
+   * <p>Only the part that differs is replaced, so the caret and the scroll position mostly stay where they are.
+   * Nothing happens if the text is the same.
+   *
+   * @param next the whole new text; must not be {@code null}
+   */
   void replaceDocumentEdit(String next) {
     String before = codeArea.getText();
     int start = 0;
@@ -240,6 +285,10 @@ public class JavaCodeEditor extends BorderPane {
     codeArea.replaceText(start, beforeEnd, next.substring(start, afterEnd));
     codeArea.getUndoManager().preventMerge();
   }
+  /**
+   * Replaces the whole text without telling the listener, for a text that was loaded and not typed.
+   * {@code null} means an empty text.
+   */
   public void setTextNoEvent(String s) {
     try {
       suppressEvent = true;
@@ -251,21 +300,29 @@ public class JavaCodeEditor extends BorderPane {
   public void undo() { codeArea.undo(); }
   public void redo() { codeArea.redo(); }
 
+  /** Sets the size of the text in pixels, limited to 8 through 30. */
   public void setFontSizePx(double fontSizePx) {
     this.fontSizePx = Math.max(8.0, Math.min(30.0, fontSizePx));
     applyFontSize();
   }
 
+  /** Applies the font size. It is a style of the code area, because this wins over the stylesheet. */
   private void applyFontSize() {
     codeArea.setStyle("-fx-font-size: " + (int) fontSizePx + "px;");
   }
+  /** Sets who is told the whole text after each change, or {@code null} for nobody. */
   public void setOnTextChanged(Consumer<String> c) { this.onTextChanged = c; }
+  /**
+   * Sets who applies the quick fix when the user double-clicks a marker, or {@code null} for nobody. It is also
+   * called for problems without a quick fix.
+   */
   public void setOnQuickFixRequested(Consumer<Diagnostic> c) { this.onQuickFixRequested = c; }
 
   /**
-   * Set diagnostics to display as gutter markers and in the diagnostics panel.
-   * Each diagnostic is keyed by line number; only one per line is shown in the gutter.
-   * Pass null or empty list to clear.
+   * Replaces the shown problems. The list below the text lists all of them, while the gutter has room for one
+   * per line and shows the most serious. The list is hidden if there are none.
+   *
+   * @param diagnostics the problems; {@code null} or empty to remove all
    */
   public void setDiagnostics(List<Diagnostic> diagnostics) {
     diagnosticsByLine.clear();
@@ -311,7 +368,9 @@ public class JavaCodeEditor extends BorderPane {
   }
 
   /**
-   * Navigate the editor caret to the given 1-indexed line number.
+   * Moves the caret to the start of a line, scrolls there and takes the focus.
+   *
+   * @param lineNo line from 1. Nothing happens if there is no such line.
    */
   public void goToLine(int lineNo) {
     int idx = lineNo - 1;
@@ -321,10 +380,12 @@ public class JavaCodeEditor extends BorderPane {
     codeArea.requestFocus();
   }
 
+  /** Returns the shown problems as an unmodifiable live view. */
   public List<Diagnostic> getDiagnostics() {
     return Collections.unmodifiableList(diagnosticsList);
   }
 
+  /** Reads the line number from an entry of the problem list, or returns -1. */
   private static int extractLineFromDiagnosticText(String text) {
     if (text == null) return -1;
     java.util.regex.Matcher m = java.util.regex.Pattern.compile("L(\\d+)").matcher(text);
@@ -337,14 +398,15 @@ public class JavaCodeEditor extends BorderPane {
   }
 
   /**
-   * Switch this editor to DSL properties-based syntax highlighting
-   * instead of Java keyword highlighting. Call once after construction.
+   * Highlights the text as a properties file from now on, not as Java. There is no way back, so call it once
+   * after creating the editor.
    */
   public void useDslHighlighting() {
     dslMode = true;
     applyHighlighting(codeArea.getText());
   }
 
+  /** Highlights the whole text. */
   private void applyHighlighting(String text) {
     String safe = text == null ? "" : text;
     if (dslMode) {
@@ -354,6 +416,7 @@ public class JavaCodeEditor extends BorderPane {
     }
   }
 
+  /** Returns the styles for a Java text. */
   private static StyleSpans<Collection<String>> computeHighlighting(String text) {
     Matcher matcher = PATTERN.matcher(text);
     int lastKwEnd = 0;

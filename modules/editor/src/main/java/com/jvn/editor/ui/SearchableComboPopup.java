@@ -26,7 +26,13 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Popup;
 
-/** A list with a search field that opens in place of a combo box's own list. */
+/**
+ * A list with a search field that opens in place of a combo box's own list, for boxes with many items. Create
+ * one with {@link #installSearchableComboPopup}.
+ *
+ * <p>The combo box stays the owner of the items and the selection. The list copies the items when it opens;
+ * {@link #refreshFromItems} takes over later changes. Everything runs on the JavaFX thread.
+ */
 final class SearchableComboPopup<T> {
   private final ComboBox<T> owner;
   private final SearchableComboAdapter<T> adapter;
@@ -34,11 +40,15 @@ final class SearchableComboPopup<T> {
   private final VBox root = new VBox(6);
   private final TextField searchField = new TextField();
   private final ListView<T> listView = new ListView<>();
+  /** Asked before the list opens, because clicks and keys can still arrive after the tool was closed. */
   private final BooleanSupplier disposed;
   private List<T> sourceItems = List.of();
   private BooleanSupplier beforeOpen = () -> true;
 
-  /** Builds the popup without showing it. */
+  /**
+   * Builds the popup without showing it, and sets the keys of the search field and the list: Enter chooses,
+   * Escape closes, and Down moves from the search field to the list.
+   */
   private SearchableComboPopup(ComboBox<T> owner, SearchableComboAdapter<T> adapter, BooleanSupplier disposed) {
     this.owner = owner;
     this.disposed = disposed;
@@ -97,7 +107,12 @@ final class SearchableComboPopup<T> {
     });
   }
 
-  /** Changes the hint in the search field and the text shown when nothing matches. */
+  /**
+   * Changes the texts for a certain kind of item.
+   *
+   * @param searchPrompt hint in the empty search field
+   * @param nothingFound text shown in place of the list when nothing matches
+   */
   void setTexts(String searchPrompt, String nothingFound) {
     searchField.setPromptText(searchPrompt);
     listView.setPlaceholder(new Label(nothingFound));
@@ -108,7 +123,10 @@ final class SearchableComboPopup<T> {
     beforeOpen = action;
   }
 
-  /** Opens the list unless the box is disabled or its tool has been closed. */
+  /**
+   * Opens the list, unless the box is disabled, its tool has been closed or the action from
+   * {@link #setBeforeOpen} doesn't allow it.
+   */
   void open() {
     if (disposed.getAsBoolean() || owner.isDisabled() || !beforeOpen.getAsBoolean()) return;
     show();
@@ -128,7 +146,10 @@ final class SearchableComboPopup<T> {
     return popup.isShowing();
   }
 
-  /** Opens the list below the combo box with an empty search and the current value selected. */
+  /**
+   * Opens the list below the combo box with an empty search and the current value selected. The list is at
+   * least as wide as the box. Nothing opens while the box isn't part of a window.
+   */
   private void show() {
     if (owner.isShowing()) {
       owner.hide();
@@ -212,7 +233,17 @@ final class SearchableComboPopup<T> {
     owner.requestFocus();
   }
 
-  /** Replaces the box's own list with a searchable one. Nothing opens once {@code disposed} is true. */
+  /**
+   * Replaces a box's own list with a searchable one. The box gets cells with the texts of the adapter, and
+   * mouse clicks and the keys Down, Up, Space, Enter and F4 open the new list.
+   *
+   * <p>This sets {@code onShowing} and {@code onHidden} of the box, so callers must not use them.
+   *
+   * @param box box to change; it stops being editable
+   * @param adapter texts and matching of the items
+   * @param disposed returns {@code true} once the tool was closed. From then on, nothing opens.
+   * @return the list, or {@code null} if {@code box} or {@code adapter} is {@code null}
+   */
   static <T> SearchableComboPopup<T> installSearchableComboPopup(
       ComboBox<T> box, SearchableComboAdapter<T> adapter, BooleanSupplier disposed) {
     if (box == null || adapter == null) return null;
@@ -288,7 +319,11 @@ final class SearchableComboPopup<T> {
     };
   }
 
-  /** Returns true if the text contains the search, ignoring case and separators. A blank search matches everything. */
+  /**
+   * Returns whether a text contains the search. If it doesn't as typed, both are compared again with
+   * underscores in place of all separators, so {@code eyes open} finds {@code eyes/open} and {@code Eyes_Open}.
+   * Case doesn't matter, and a blank search matches everything.
+   */
   static boolean matchesSearchableText(String text, String query) {
     String value = text == null ? "" : text.trim();
     String normalizedQuery = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);

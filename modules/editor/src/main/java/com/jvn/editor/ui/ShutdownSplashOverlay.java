@@ -15,7 +15,10 @@ import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import javafx.util.Duration;
 
-/** Brief lifecycle screen shown while a major JVN window finishes its shutdown work. */
+/**
+ * Small window that is shown while the editor or launcher closes. Create it on the JavaFX thread and use it
+ * once.
+ */
 public final class ShutdownSplashOverlay {
   private final Stage stage = new Stage(StageStyle.TRANSPARENT);
   private final Label status = new Label("Verifying workspace state...");
@@ -26,6 +29,11 @@ public final class ShutdownSplashOverlay {
     this(null);
   }
 
+  /**
+   * Creates the window without showing it.
+   *
+   * @param primaryStage window whose icons are used; may be {@code null}
+   */
   public ShutdownSplashOverlay(Stage primaryStage) {
     if (primaryStage != null) stage.getIcons().setAll(primaryStage.getIcons());
     Label title = new Label("Closing JVN");
@@ -51,6 +59,14 @@ public final class ShutdownSplashOverlay {
     stage.setResizable(false);
   }
 
+  /**
+   * Shows the window, runs the last checks and closes it about a second later. Can be called from any thread.
+   *
+   * @param closingLabel text during the checks; a blank one becomes a general text
+   * @param verification last checks, which run on the JavaFX thread; may be {@code null}. If they throw a
+   *     {@link RuntimeException}, only the text changes.
+   * @param finished runs after the window is closed; may be {@code null}
+   */
   public void show(String closingLabel, Runnable verification, Runnable finished) {
     Runnable showTask = () -> {
       stage.setTitle("JVN - Closing");

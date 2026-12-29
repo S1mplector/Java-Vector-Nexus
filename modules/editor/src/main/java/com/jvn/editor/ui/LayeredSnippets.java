@@ -7,14 +7,26 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Writes the VNS lines that declare and show a chosen combination of layers. */
+/**
+ * Writes the VNS lines that declare and show a chosen combination of layers, for the user to paste into a
+ * script. The texts are only built here; nothing is written to a file.
+ */
 final class LayeredSnippets {
 
   private LayeredSnippets() {}
 
   /**
-   * Writes a {@code @charlayer} line for each selected layer and the {@code @charpreset} that combines them. Declares
-   * {@code fallbackPath} as the only layer if nothing usable is selected.
+   * Writes a {@code @charlayer} line for each selected layer and the {@code @charpreset} line that combines
+   * them.
+   *
+   * <p>A layer keeps the ID that a script already declares for it. Otherwise the ID is made of its group and
+   * label, and the preset refers to it as {@code $group=label}. If two layers would get the same ID, the later
+   * ones get a number.
+   *
+   * @param characterId character the layers belong to, already in the form used in scripts
+   * @param expression name of the preset, already in the form used in scripts
+   * @param fallbackPath image to declare as the only layer, {@code base}, if nothing usable is selected
+   * @param selected chosen layers from bottom to top. Those without an image are left out.
    */
   static CharpresetSnippet buildCharpresetSnippet(
       String characterId, String expression, String fallbackPath, List<LayerSelection> selected) {
@@ -79,7 +91,13 @@ final class LayeredSnippets {
     return new CharpresetSnippet(declarations.toString(), presetLine, List.copyOf(layerRefs));
   }
 
-  /** Writes a {@code [show]} line that names the layers directly, or the preset if there are none. */
+  /**
+   * Writes a {@code [show]} line that names the layers directly, so that no preset has to be declared. Without
+   * any layers, the line refers to the preset.
+   *
+   * @param charpreset declarations whose layers are shown
+   * @param expression name of the preset to fall back to
+   */
   static String buildInlineCompositeShowSnippet(String characterId, CharpresetSnippet charpreset, String expression) {
     String inlineExpression = formatInlineLayerExpressionToken(charpreset.layerRefs());
     if (inlineExpression.isBlank()) {
@@ -125,7 +143,12 @@ final class LayeredSnippets {
     return sanitizeId(raw);
   }
 
-  /** Writes a {@code [show]} line in the center, with placeholders for blank values. */
+  /**
+   * Writes a {@code [show]} line that places the character in the center.
+   *
+   * @param characterId character to show; a blank one becomes the placeholder {@code character_id}
+   * @param expressionToken preset or layers to show; a blank one becomes {@code @neutral}
+   */
   static String formatShowSnippet(String characterId, String expressionToken) {
     String normalizedCharacterId = sanitizeId(characterId);
     if (normalizedCharacterId.isBlank()) normalizedCharacterId = "character_id";
@@ -134,7 +157,13 @@ final class LayeredSnippets {
     return "[show " + normalizedCharacterId + " center " + normalizedExpression + "]";
   }
 
-  /** Returns the ID, with a number added from its second use on, and counts the use. */
+  /**
+   * Returns an ID that is unique within one snippet. The first use of a name keeps it, the second one gets
+   * {@code _2} and so on.
+   *
+   * @param counts how often each name was used, which is updated
+   * @param base wanted ID
+   */
   private static String nextLayerId(Map<String, Integer> counts, String base) {
     String normalizedBase = sanitizeId(base);
     if (normalizedBase.isBlank()) normalizedBase = "layer";
@@ -143,9 +172,21 @@ final class LayeredSnippets {
     return next <= 1 ? normalizedBase : (normalizedBase + "_" + next);
   }
 
-  /** The option chosen for a group. */
+  /**
+   * The option chosen for a group.
+   *
+   * @param group name of the group
+   * @param option chosen image; {@code null} and options without a path are left out of the snippet
+   */
   record LayerSelection(String group, LayerOption option) {}
 
-  /** Generated declarations. {@code layerRefs} are the references that the preset line uses. */
+  /**
+   * Generated declarations.
+   *
+   * @param declarations the {@code @charlayer} lines, each with a line break at the end
+   * @param presetLine the {@code @charpreset} line without a line break
+   * @param layerRefs references to the layers as in the preset line, without {@code $}. If the fallback image
+   *     is used, the only one is {@code base}.
+   */
   record CharpresetSnippet(String declarations, String presetLine, List<String> layerRefs) {}
 }

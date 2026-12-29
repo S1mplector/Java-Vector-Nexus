@@ -7,8 +7,17 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
 
+/**
+ * Reads {@code jvn.project} and checks whether a game can be packaged with it. It also finds scripts in the
+ * folders in which they may be.
+ */
 public class ProjectManifestService {
 
+  /**
+   * Reads the file of a project.
+   *
+   * @return its values, or {@code null} if it is missing or can't be read
+   */
   public static Properties loadManifest(File root) {
     if (root == null) return null;
     File manifest = new File(root, "jvn.project");
@@ -22,6 +31,11 @@ public class ProjectManifestService {
     }
   }
 
+  /**
+   * Returns the setting for the first script as text for the user.
+   *
+   * @param manifest values of the project; must not be {@code null}
+   */
   public static String manifestEntryText(Properties manifest) {
     String type = manifest.getProperty("type", "vn").trim().toLowerCase(Locale.ROOT);
     if ("jes".equals(type)) {
@@ -30,6 +44,14 @@ public class ProjectManifestService {
     return "entryVns=" + manifest.getProperty("entryVns", "(auto)");
   }
 
+  /**
+   * Checks the kind of project, its first script and its folders.
+   *
+   * @param root folder of the project
+   * @param manifest values of the project
+   * @param errors receives problems that prevent packaging
+   * @param warnings receives other problems
+   */
   public static void validateManifest(File root, Properties manifest, List<String> errors, List<String> warnings) {
     String type = manifest.getProperty("type", "vn").trim().toLowerCase(Locale.ROOT);
     if (type.isBlank()) type = "vn";
@@ -67,6 +89,14 @@ public class ProjectManifestService {
     }
   }
 
+  /**
+   * Returns the file of a script. The path may start at the project, at {@code scripts} or at
+   * {@code game/scripts}.
+   *
+   * @param root folder of the project
+   * @param raw path from the project's settings; may be {@code null}
+   * @return the file, or {@code null} if there is none
+   */
   public static File resolveScriptFile(File root, String raw) {
     if (root == null) return null;
     String normalized = normalizeProjectPath(raw);
@@ -89,12 +119,21 @@ public class ProjectManifestService {
     return null;
   }
 
+  /** Adds a file unless it is already in the list. */
   private static void addCandidate(List<File> candidates, File candidate) {
     if (candidate != null && !candidates.contains(candidate)) {
       candidates.add(candidate);
     }
   }
 
+  /**
+   * Returns the script with which a game probably starts, judging by names such as {@code prologue},
+   * {@code main} and {@code start}. Without such a name, it is the first one by path.
+   *
+   * @param root folder of the project
+   * @param extension ending of the file, with or without a dot
+   * @return the file, or {@code null} if there is none
+   */
   public static File discoverScript(File root, String extension) {
     if (root == null) return null;
     File scripts = new File(root, "scripts");
@@ -110,6 +149,7 @@ public class ProjectManifestService {
     return matches.isEmpty() ? null : matches.get(0);
   }
 
+  /** Adds all files with an ending in a folder and its subfolders. */
   private static void collectScripts(File dir, String extension, List<File> out) {
     File[] files = dir.listFiles();
     if (files == null) return;
@@ -122,6 +162,7 @@ public class ProjectManifestService {
     }
   }
 
+  /** Returns how well a name fits the first script; lower is better. */
   private static int scoreScript(String name) {
     String lower = name == null ? "" : name.toLowerCase(Locale.ROOT);
     if (lower.equals("prologue.vns") || lower.equals("prologue.jes")) return 0;
@@ -133,6 +174,10 @@ public class ProjectManifestService {
     return 100;
   }
 
+  /**
+   * Returns the path of a file from a folder, with slashes. If there is none, for example on another drive, the
+   * file's own path is returned.
+   */
   public static String relativeTo(File root, File file) {
     if (root == null || file == null) return "";
     try {
@@ -145,6 +190,10 @@ public class ProjectManifestService {
     }
   }
 
+  /**
+   * Returns a path with slashes and without {@code ./} or a slash at its beginning, or {@code null} if nothing
+   * is left.
+   */
   public static String normalizeProjectPath(String raw) {
     if (raw == null) return null;
     String value = raw.trim().replace('\\', '/');
@@ -154,6 +203,7 @@ public class ProjectManifestService {
     return value.isBlank() ? null : value;
   }
 
+  /** Returns a path without the scripts folder at its beginning, or {@code null} if nothing is left. */
   public static String normalizeScriptKey(String raw) {
     String value = normalizeProjectPath(raw);
     if (value == null) return null;
@@ -162,6 +212,7 @@ public class ProjectManifestService {
     return value.isBlank() ? null : value;
   }
 
+  /** Returns whether two paths lead to the same file, also through links. {@code null} never does. */
   public static boolean sameCanonical(File a, File b) {
     if (a == null || b == null) return false;
     try {

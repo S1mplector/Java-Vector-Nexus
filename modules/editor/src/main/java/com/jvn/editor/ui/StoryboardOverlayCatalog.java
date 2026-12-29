@@ -12,12 +12,22 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Stream;
 
-/** Finds the storyboard images of a project. */
+/**
+ * Finds the storyboard images of a project, for showing them over the preview. Storyboards can be anywhere, so
+ * without a chosen folder their place is guessed from the names of folders.
+ *
+ * <p>The search reads the project's folders and belongs on a background thread. Folders that can't be read are
+ * treated as empty.
+ */
 final class StoryboardOverlayCatalog {
+  /** How many folders deep images are searched below a storyboard folder. */
   private static final int MAX_SCAN_DEPTH = 10;
+  /** How many folders deep the project is searched for storyboard folders. */
   private static final int DISCOVERY_DEPTH = 4;
+  /** Folder names, in lower case, that mean storyboards. */
   private static final List<String> STORYBOARD_TOKENS =
       List.of("storyboard", "storyboards", "animatic", "boards", "board", "shots", "shot");
+  /** Places to look at first, relative to the project. */
   private static final List<String> COMMON_ROOTS =
       List.of(
           "storyboard",
@@ -41,9 +51,12 @@ final class StoryboardOverlayCatalog {
 
   /**
    * Looks for images in a chosen folder or, if that is blank, in folders that look like storyboards. If those
-   * have no images, every image of the project is listed.
+   * have no images, every image of the project is listed, with the likeliest ones first.
    *
-   * @param folderOverride chosen folder, absolute or relative to the project
+   * @param projectRoot project folder; may be {@code null}
+   * @param folderOverride chosen folder, absolute or relative to the project, possibly in quotes
+   * @return the images with texts for the user. A chosen folder that doesn't exist gives no images instead of a
+   *     guess.
    */
   static ScanResult scan(Path projectRoot, String folderOverride) {
     if (projectRoot == null || !Files.isDirectory(projectRoot)) {
@@ -113,6 +126,7 @@ final class StoryboardOverlayCatalog {
     return normalized.toString().replace('\\', '/');
   }
 
+  /** Returns the chosen folder as an absolute path, or {@code null} if the text isn't a valid path. */
   private static Path resolveOverride(Path projectRoot, String folderOverride) {
     if (folderOverride == null || folderOverride.isBlank()) return null;
     try {
@@ -127,6 +141,10 @@ final class StoryboardOverlayCatalog {
     }
   }
 
+  /**
+   * Returns the folders that look like storyboards: first the usual places that exist, then all others whose
+   * name or parent folder fits, with the best match and the shallowest first. Folders may contain each other.
+   */
   private static List<Path> discoverStoryboardRoots(Path projectRoot) {
     Set<Path> candidates = new LinkedHashSet<>();
     for (String commonRoot : COMMON_ROOTS) {
@@ -152,6 +170,7 @@ final class StoryboardOverlayCatalog {
     return new ArrayList<>(candidates);
   }
 
+  /** Returns all images below the folders without duplicates, sorted by path within each folder. */
   private static List<Path> collectImages(List<Path> roots) {
     LinkedHashSet<Path> images = new LinkedHashSet<>();
     for (Path root : roots) {
@@ -171,6 +190,10 @@ final class StoryboardOverlayCatalog {
     return new ArrayList<>(images);
   }
 
+  /**
+   * Returns whether the folder or one of its parents has a name from {@link #STORYBOARD_TOKENS}. Because the
+   * full path counts, this is true for every folder if the project itself is in such a folder.
+   */
   private static boolean looksLikeStoryboardDirectory(Path path) {
     if (path == null) return false;
     String normalized = normalizePath(path);
@@ -182,6 +205,7 @@ final class StoryboardOverlayCatalog {
     return false;
   }
 
+  /** Returns whether the file is an image, by its extension. */
   private static boolean isImageFile(Path path) {
     if (path == null) return false;
     String name = path.getFileName() == null ? "" : path.getFileName().toString().toLowerCase(Locale.ROOT);
@@ -193,6 +217,10 @@ final class StoryboardOverlayCatalog {
         || name.endsWith(".gif");
   }
 
+  /**
+   * Rates how much a path looks like a storyboard. Several words can add up, so {@code storyboards} counts more
+   * than {@code board}. Higher is better; 0 means that nothing speaks for it.
+   */
   private static int rankPath(Path path) {
     String normalized = normalizePath(path);
     int score = 0;
@@ -209,16 +237,24 @@ final class StoryboardOverlayCatalog {
     return score;
   }
 
+  /** Returns a path in the form used for comparing: absolute, in lower case and with forward slashes. */
   private static String normalizePath(Path path) {
     return path == null
         ? ""
         : path.toAbsolutePath().normalize().toString().replace('\\', '/').toLowerCase(Locale.ROOT);
   }
 
+  /** Returns how many parts an absolute path has, to list folders near the top first. */
   private static int depth(Path path) {
     return path == null ? Integer.MAX_VALUE : path.toAbsolutePath().normalize().getNameCount();
   }
 
+  /**
+   * Removes one pair of quotes around a path, as Windows adds them when a path is copied. Without quotes, the
+   * text is returned as it is, including spaces at its ends, because file names may contain them.
+   *
+   * @param raw typed or pasted path; may be {@code null}
+   */
   static String cleanPathValue(String raw) {
     if (raw == null || raw.isBlank()) return "";
     int start = firstNonWhitespace(raw);
@@ -234,6 +270,7 @@ final class StoryboardOverlayCatalog {
     return raw;
   }
 
+  /** Returns the position of the first character that isn't a space, or -1. */
   private static int firstNonWhitespace(String value) {
     for (int i = 0; i < value.length(); i++) {
       if (!Character.isWhitespace(value.charAt(i))) return i;
@@ -241,6 +278,7 @@ final class StoryboardOverlayCatalog {
     return -1;
   }
 
+  /** Returns the position of the last character that isn't a space, or -1. */
   private static int lastNonWhitespace(String value) {
     for (int i = value.length() - 1; i >= 0; i--) {
       if (!Character.isWhitespace(value.charAt(i))) return i;
@@ -248,7 +286,13 @@ final class StoryboardOverlayCatalog {
     return -1;
   }
 
-  /** The images that were found, with texts about where they come from and how the search went. */
+  /**
+   * Result of a search.
+   *
+   * @param sourceLabel where the images come from, for the user
+   * @param statusMessage how the search went, for the user
+   * @param frames absolute paths of the images
+   */
   record ScanResult(String sourceLabel, String statusMessage, List<Path> frames) {
   }
 }

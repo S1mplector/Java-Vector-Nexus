@@ -7,11 +7,13 @@ import java.util.Locale;
 import java.util.logging.Logger;
 
 /**
- * Finds the version of the running editor. It comes from the {@code jvn.version} system property, the jar's
- * manifest or the bundled version, in that order.
+ * Finds the version of the running editor and whether it runs from source. The version comes from the
+ * {@code jvn.version} system property, the jar's manifest or the bundled version, in that order. Nothing is
+ * cached; each call looks again.
  */
 public final class AppBuildInfo {
   private static final Logger log = Logger.getLogger(AppBuildInfo.class.getName());
+  /** Returns the version that is bundled with the license texts, or {@code dev} if it can't be read. */
   private static String bundledVersion() {
     try {
       return com.jvn.licensing.LicenseTerms.applicationVersion();
@@ -33,8 +35,12 @@ public final class AppBuildInfo {
   }
 
   /**
-   * Turns a raw version such as {@code 1.2.0-beta.3} into a label such as "v1.2.0 Beta". A blank or {@code dev}
-   * version gives the bundled one.
+   * Turns a raw version such as {@code 1.2.0-beta.3} into a label such as {@code v1.2.0 Beta}. Everything after
+   * the first {@code -} or {@code +} is dropped, except for the stage of development, which is recognized by
+   * words such as {@code snapshot}, {@code beta} and {@code rc}.
+   *
+   * @param rawVersion version with or without a leading {@code v}. {@code null}, a blank text or {@code dev}
+   *     gives the bundled version.
    */
   static String displayVersionLabel(String rawVersion) {
     String raw = rawVersion == null ? "" : rawVersion.trim();
@@ -63,6 +69,7 @@ public final class AppBuildInfo {
     return "v" + version + (maturity == null ? "" : " " + maturity);
   }
 
+  /** Returns the version as set by the starting script or the build, or {@code dev} if neither has set one. */
   private static String resolveRawVersion(Class<?> anchor) {
     String version = System.getProperty("jvn.version");
     if (version != null && !version.isBlank()) return version.trim();
@@ -73,6 +80,11 @@ public final class AppBuildInfo {
     return "dev";
   }
 
+  /**
+   * Returns whether the class was loaded from compiled classes and not from a package. The system property
+   * {@code jvn.runningFromSource} overrides what is found. If the place can't be determined, the answer is
+   * {@code false}.
+   */
   private static boolean isRunningFromSource(Class<?> anchor) {
     String override = System.getProperty("jvn.runningFromSource");
     if (override != null && !override.isBlank()) {
@@ -93,7 +105,12 @@ public final class AppBuildInfo {
     }
   }
 
-  /** The version label of a build, and whether it runs from compiled classes instead of a package. */
+  /**
+   * A build of the editor.
+   *
+   * @param versionLabel version as shown to the user, such as {@code v1.2.0 Beta}
+   * @param runningFromSource whether it runs from compiled classes instead of a package
+   */
   public record BuildInfo(String versionLabel, boolean runningFromSource) {
     /** Returns a note that the editor runs from source, or an empty string. */
     public String sourceLabel() {

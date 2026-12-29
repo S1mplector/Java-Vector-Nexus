@@ -6,8 +6,15 @@ import java.util.Locale;
 
 import javafx.scene.layout.Region;
 
-/** Chooses the icons of files and folders in the project tree. */
+/**
+ * Chooses the icons of files and folders by their names. An icon comes from the first of these that has one:
+ * the theme of a Linux desktop, the editor's own files, and simple drawn icons.
+ */
 final class ProjectFileIcons {
+  /**
+   * Kinds of files and folders with an icon of their own. The names of folders must end with {@code _FOLDER},
+   * except for {@code ROOT} and {@code FOLDER}.
+   */
   enum Kind {
     ROOT,
     FOLDER,
@@ -129,12 +136,26 @@ final class ProjectFileIcons {
 
   private ProjectFileIcons() {}
 
+  /**
+   * Returns the kind of a file or folder.
+   *
+   * @param file the file, or {@code null} for a general document
+   * @param rootDir folder of the project, which has its own icon, or {@code null}
+   */
   static Kind kindFor(File file, File rootDir) {
     if (file == null) return Kind.DOCUMENT;
     boolean root = rootDir != null && file.getAbsoluteFile().equals(rootDir.getAbsoluteFile());
     return kindFor(file.getName(), file.isDirectory(), root);
   }
 
+  /**
+   * Returns the kind for a name. Whole names are checked before endings, and the first match counts, in any
+   * case. A name that starts with a bracket is a note in the project tree and not a file.
+   *
+   * @param name name without a path
+   * @param directory whether it is a folder
+   * @param root whether it is the project's folder
+   */
   static Kind kindFor(String name, boolean directory, boolean root) {
     if (root) return Kind.ROOT;
     if (name == null || name.isBlank()) return Kind.DOCUMENT;
@@ -206,10 +227,18 @@ final class ProjectFileIcons {
     return Kind.DOCUMENT;
   }
 
+  /** Creates an icon with the size from the settings. */
   static Region iconFor(Kind kind) {
     return iconFor(kind, FreedesktopProjectIconPack.configuredSize());
   }
 
+  /**
+   * Creates an icon.
+   *
+   * @param kind the kind; {@code null} means a document
+   * @param size width and height in pixels. With 0 or less, the size from the settings is used. Simple drawn
+   *     icons of files have a fixed size.
+   */
   static Region iconFor(Kind kind, double size) {
     Kind safeKind = kind != null ? kind : Kind.DOCUMENT;
     double effectiveSize = size > 0 ? size : FreedesktopProjectIconPack.configuredSize();
@@ -221,6 +250,7 @@ final class ProjectFileIcons {
         .orElseGet(() -> fallbackIcon(safeKind, effectiveSize));
   }
 
+  /** Returns the editor's own icon. Folders and many files are a drawn folder or sheet with a small sign. */
   private static java.util.Optional<Region> bundledIcon(Kind kind, double size) {
     if (isFolderKind(kind)) {
       Region emblem = kind == Kind.FOLDER ? null
@@ -237,6 +267,7 @@ final class ProjectFileIcons {
     };
   }
 
+  /** Returns the names of the desktop's icon. If the settings don't want different icons, it is the general one. */
   private static List<String> configuredSystemIconNames(Kind kind) {
     if (isFolderKind(kind) && !FreedesktopProjectIconPack.folderVariantsEnabled()) {
       return List.of("folder");
@@ -247,10 +278,15 @@ final class ProjectFileIcons {
     return systemIconNames(kind);
   }
 
+  /** Returns whether a kind is a folder. */
   private static boolean isFolderKind(Kind kind) {
     return kind == Kind.ROOT || kind == Kind.FOLDER || kind.name().endsWith("_FOLDER");
   }
 
+  /**
+   * Returns the names of the desktop's icon for a kind in the order of preference. The last one exists in most
+   * themes.
+   */
   static List<String> systemIconNames(Kind kind) {
     Kind safeKind = kind != null ? kind : Kind.DOCUMENT;
     return switch (safeKind) {
@@ -295,6 +331,7 @@ final class ProjectFileIcons {
     };
   }
 
+  /** Returns the kind of a folder by its name in lower case. */
   private static Kind folderKind(String lower) {
     return switch (lower) {
       case "src", "source", "sources" -> Kind.SOURCE_FOLDER;
@@ -359,6 +396,7 @@ final class ProjectFileIcons {
     };
   }
 
+  /** Returns the name of the editor's own icon file for a kind. */
   private static String iconName(Kind kind) {
     return switch (kind) {
       case ROOT -> "folder-project";
@@ -475,6 +513,7 @@ final class ProjectFileIcons {
     };
   }
 
+  /** Returns the simple drawn icon for a kind, which always exists. */
   private static Region fallbackIcon(Kind kind, double size) {
     return switch (kind) {
       case ROOT -> CssIcon.folder("#d5b36a", size);
@@ -502,6 +541,7 @@ final class ProjectFileIcons {
     };
   }
 
+  /** Returns whether a text ends with any of the given ones. */
   private static boolean endsWithAny(String value, String... suffixes) {
     for (String suffix : suffixes) {
       if (value.endsWith(suffix)) return true;

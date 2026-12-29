@@ -15,8 +15,9 @@ import javafx.scene.paint.Stop;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Line;
 
-/** Compact Windows 7 glass-and-chrome add-tab control. */
+/** Green ball with a plus sign for the button that adds a tab. */
 public final class NewTabIcon extends StackPane {
+  /** Width and height in which the shapes are described. They are scaled from there. */
   private static final double ARTBOARD_SIZE = 24.0;
   private final double iconSize;
 
@@ -59,14 +60,21 @@ public final class NewTabIcon extends StackPane {
     getChildren().setAll(artwork);
   }
 
+  /**
+   * Creates the icon.
+   *
+   * @param size width and height in pixels, limited to 16 through 34
+   */
   public static NewTabIcon of(double size) {
     return new NewTabIcon(size);
   }
 
+  /** Creates the icon with 20 pixels. */
   public static NewTabIcon compact() {
     return of(20);
   }
 
+  /** Returns the width and height in pixels after limiting. */
   public double iconSize() {
     return iconSize;
   }

@@ -5,16 +5,23 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
 import org.fxmisc.richtext.CodeArea;
 
-/** Opens and closes the find bar at the top of a code editor, also with Ctrl+F and Escape. */
+/**
+ * Opens and closes the find bar at the top of a code editor, with shortcuts of its own: Ctrl+F opens it, Ctrl+H
+ * opens it with the replace row, and Escape closes it. On a Mac, the Command key works as well.
+ *
+ * <p>The bar takes the {@code top} place of the editor's pane, so the editor must not use it for anything else.
+ * The panel reacts to keys before the text does and consumes those that it handles.
+ */
 final class EditorSearchPanel {
   private final BorderPane editor;
   private final CodeArea codeArea;
   private final EditorSearchBar bar = new EditorSearchBar();
 
   /**
-   * Adds the shortcuts to the editor. The bar stays closed.
+   * Creates the bar and adds the shortcuts to the editor. The bar stays closed.
    *
    * @param editor the pane whose top shows the bar
+   * @param codeArea the text to search
    * @param replaceShortcut whether Ctrl+H opens the bar with its replace row
    */
   EditorSearchPanel(BorderPane editor, CodeArea codeArea, boolean replaceShortcut) {
@@ -60,6 +67,7 @@ final class EditorSearchPanel {
     codeArea.requestFocus();
   }
 
+  /** Returns whether the bar is open. */
   private boolean isShown() {
     return editor.getTop() == bar;
   }

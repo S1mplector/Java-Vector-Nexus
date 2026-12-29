@@ -7,17 +7,19 @@ import javafx.scene.control.Menu;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 
-/** Shell artwork for the editor's top-level menu headings. */
+/** Icons for the menus in the editor's menu bar. */
 public enum EditorMenuIcon {
   APPLICATION, FILE, EDIT, VIEW, NAVIGATE, PROJECT, TEXT, VNS, ASSETS, DIAGNOSTICS,
   RUN, BUILD, TOOLS, VERSION_CONTROL, WINDOW, DEVELOPER, HELP;
 
   private static final int SIZE = 20;
 
+  /** Creates a menu with this icon. */
   public Menu menu(String title) {
     return new Menu(title, graphic());
   }
 
+  /** Creates the icon. Each call gives a new one, because a JavaFX element can only be in one place. */
   public Node graphic() {
     Node icon = switch (this) {
       case APPLICATION -> editorMark();
@@ -43,6 +45,7 @@ public enum EditorMenuIcon {
     return icon;
   }
 
+  /** Creates the editor's own icon from its picture. */
   private static ImageView editorMark() {
     var url = EditorMenuIcon.class.getResource("/com/jvn/editor/images/jvn_editor_icon.png");
     var view = new ImageView(new Image(url.toExternalForm(), SIZE * 3, SIZE * 3, true, true));

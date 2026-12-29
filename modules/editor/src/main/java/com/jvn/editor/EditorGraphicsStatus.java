@@ -5,12 +5,23 @@ import java.util.Locale;
 import javafx.application.ConditionalFeature;
 import javafx.application.Platform;
 
-/** User-facing status for the JavaFX graphics pipeline selected at startup. */
+/** Tells the user whether JavaFX draws with the graphics card, and what to do if it doesn't. */
 final class EditorGraphicsStatus {
+  /**
+   * What the status bar shows.
+   *
+   * @param hardwareAccelerated whether the graphics card is used
+   * @param chipText short text for the status bar
+   * @param tooltip explanation, with advice if the graphics card isn't used
+   */
   record Snapshot(boolean hardwareAccelerated, String chipText, String tooltip) {}
 
   private EditorGraphicsStatus() {}
 
+  /**
+   * Returns the status of the running program. JavaFX must have been started, because only then is it known
+   * which way of drawing it has chosen.
+   */
   static Snapshot detect() {
     return classify(
         Platform.isSupported(ConditionalFeature.SCENE3D),
@@ -18,6 +29,14 @@ final class EditorGraphicsStatus {
         System.getProperty("os.name", ""));
   }
 
+  /**
+   * Decides what to show. Drawing in software is reported differently if the user has chosen it than if the
+   * graphics card failed.
+   *
+   * @param hardwareFeaturesAvailable whether JavaFX offers 3D, which it only does with the graphics card
+   * @param requestedMode setting of the user; {@code null} means automatic
+   * @param operatingSystem name of the system, for advice that fits; may be {@code null}
+   */
   static Snapshot classify(
       boolean hardwareFeaturesAvailable,
       GraphicsPipeline.Mode requestedMode,

@@ -40,10 +40,22 @@ public final class EditorPathExplorer {
   private EditorPathExplorer() {
   }
 
+  /**
+   * Shows a file or folder in a window of its own, without a window it belongs to. See
+   * {@link #show(Window, File)}.
+   */
   public static boolean show(File target) {
     return show(null, target);
   }
 
+  /**
+   * Opens a window with the folder of a file and selects the file. A folder is opened itself. Can be called
+   * from any thread.
+   *
+   * @param owner window to which the new one belongs, or {@code null}
+   * @param target file or folder. If it doesn't exist, the folder that should contain it is shown.
+   * @return whether there is a folder to show. The window may open only after this method has returned.
+   */
   public static boolean show(Window owner, File target) {
     File directory = initialDirectory(target);
     if (directory == null) return false;
@@ -57,6 +69,7 @@ public final class EditorPathExplorer {
     return true;
   }
 
+  /** Returns the folder to open for a file or folder, or {@code null} if there is none. */
   static File initialDirectory(File target) {
     if (target == null) return null;
     File absolute = target.getAbsoluteFile();
@@ -65,12 +78,14 @@ public final class EditorPathExplorer {
     return parent != null && parent.isDirectory() ? parent : null;
   }
 
+  /** Returns the file to select, or {@code null} for a folder or a missing file. */
   static File initialSelection(File target) {
     if (target == null) return null;
     File absolute = target.getAbsoluteFile();
     return absolute.isFile() ? absolute : null;
   }
 
+  /** A window that shows the contents of one folder at a time. Its methods run on the JavaFX thread. */
   private static final class ExplorerWindow {
     private final Stage stage = new Stage();
     private final TextField pathField = new TextField();
@@ -78,9 +93,18 @@ public final class EditorPathExplorer {
     private final ListView<File> entries = new ListView<>();
     private final Label status = new Label();
     private File directory;
+    /** File to select the next time the folder is read, or {@code null}. */
     private File pendingSelection;
+    /** Whether the code is just changing the selected drive, so that this isn't taken for a choice of the user. */
     private boolean updatingRoot;
 
+    /**
+     * Creates the window and reads the folder.
+     *
+     * @param owner window to which this one belongs, or {@code null}
+     * @param directory first folder
+     * @param selection file to select, or {@code null}
+     */
     ExplorerWindow(Window owner, File directory, File selection) {
       this.directory = directory;
       this.pendingSelection = selection;
@@ -92,6 +116,7 @@ public final class EditorPathExplorer {
       refresh();
     }
 
+    /** Shows the window in front of the others. */
     void show() {
       stage.show();
       stage.toFront();
@@ -183,6 +208,7 @@ public final class EditorPathExplorer {
       return scene;
     }
 
+    /** Goes to a path that the user has typed. For a file, its folder is opened and the file selected. */
     private void navigatePath(String rawPath) {
       if (rawPath == null || rawPath.isBlank()) return;
       File target = new File(rawPath.trim()).getAbsoluteFile();
@@ -195,11 +221,18 @@ public final class EditorPathExplorer {
       }
     }
 
+    /** Opens the selected folder. Files are ignored. */
     private void openSelectedDirectory() {
       File selected = entries.getSelectionModel().getSelectedItem();
       if (selected != null && selected.isDirectory()) navigate(selected, null);
     }
 
+    /**
+     * Opens a folder. Nothing happens if it doesn't exist.
+     *
+     * @param nextDirectory the folder; may be {@code null}
+     * @param selection file to select, or {@code null}
+     */
     private void navigate(File nextDirectory, File selection) {
       if (nextDirectory == null || !nextDirectory.isDirectory()) return;
       directory = nextDirectory.getAbsoluteFile();
@@ -207,6 +240,7 @@ public final class EditorPathExplorer {
       refresh();
     }
 
+    /** Reads the folder again and shows folders before files. */
     private void refresh() {
       if (directory == null || !directory.isDirectory()) return;
       pathField.setText(directory.getAbsolutePath());
@@ -230,6 +264,7 @@ public final class EditorPathExplorer {
       }
     }
 
+    /** Selects the drive or root folder of a file without opening it. */
     private void selectMatchingRoot(File file) {
       for (File root : roots.getItems()) {
         if (!file.toPath().startsWith(root.toPath())) continue;
@@ -243,6 +278,7 @@ public final class EditorPathExplorer {
       }
     }
 
+    /** Copies the path of the selected file, or of the open folder if nothing is selected. */
     private void copySelectedPath() {
       File selected = entries.getSelectionModel().getSelectedItem();
       String path = selected == null ? currentDirectoryText() : selected.getAbsolutePath();

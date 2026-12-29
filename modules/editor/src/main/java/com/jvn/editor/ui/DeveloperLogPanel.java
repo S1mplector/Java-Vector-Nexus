@@ -34,9 +34,12 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
 /**
- * Lightweight developer-mode log browser for the top chrome.
+ * Shows the latest log files of the editor, launcher and project, for developer mode. The panel starts
+ * collapsed, and logs are only searched when it is opened or refreshed. It shows the end of a file and doesn't
+ * follow later changes.
  */
 public final class DeveloperLogPanel extends VBox {
+  /** Number of bytes at the end of a file that are shown. */
   private static final long MAX_TAIL_BYTES = 160 * 1024L;
   private static final int MAX_LOG_FILES = 80;
   private static final DateTimeFormatter DISPLAY_TIME =
@@ -54,6 +57,13 @@ public final class DeveloperLogPanel extends VBox {
 
   private Task<LogSnapshot> refreshTask;
 
+  /**
+   * Creates a collapsed panel.
+   *
+   * @param title title; a blank one becomes {@code Logs}
+   * @param contextRootsSupplier gives the folders of the workspace and project to search. It is called on a
+   *     background thread and may be {@code null}.
+   */
   public DeveloperLogPanel(String title, Supplier<List<Path>> contextRootsSupplier) {
     this.contextRootsSupplier = contextRootsSupplier;
     getStyleClass().add("developer-log-panel");
@@ -102,6 +112,10 @@ public final class DeveloperLogPanel extends VBox {
     getChildren().add(titledPane);
   }
 
+  /**
+   * Searches the logs again in the background and shows the selected one. Can be called from any thread.
+   * Nothing happens while a search is running.
+   */
   public void refresh() {
     if (!Platform.isFxApplicationThread()) {
       Platform.runLater(this::refresh);
@@ -128,6 +142,10 @@ public final class DeveloperLogPanel extends VBox {
     thread.start();
   }
 
+  /**
+   * Shows the files that were found and keeps the selection if the file still exists. Otherwise the latest one
+   * is selected.
+   */
   private void applySnapshot(LogSnapshot snapshot) {
     List<LogFile> files = snapshot == null ? List.of() : snapshot.files();
     LogFile previous = fileSelector.getValue();
@@ -143,6 +161,7 @@ public final class DeveloperLogPanel extends VBox {
     loadSelectedLog(next);
   }
 
+  /** Returns the logs that were changed last, latest first. Folders and files that can't be read are left out. */
   private List<LogFile> discoverLogFiles() {
     List<LogFile> files = new ArrayList<>();
     for (Path dir : candidateLogDirectories()) {
@@ -172,6 +191,7 @@ public final class DeveloperLogPanel extends VBox {
         .toList();
   }
 
+  /** Returns the folders that may contain logs. */
   private List<Path> candidateLogDirectories() {
     Set<Path> dirs = new LinkedHashSet<>();
     addLogDir(dirs, DeveloperDiagnosticsExporter.defaultUserLogDirectory());
@@ -185,6 +205,7 @@ public final class DeveloperLogPanel extends VBox {
     return new ArrayList<>(dirs);
   }
 
+  /** Adds the usual log folders of a workspace or project. */
   private static void addContextRoot(Set<Path> dirs, Path root) {
     if (root == null) return;
     Path normalized = root.toAbsolutePath().normalize();
@@ -198,11 +219,13 @@ public final class DeveloperLogPanel extends VBox {
     addLogDir(dirs, normalized.resolve(".jvn-gradle-user-home").resolve("daemon"));
   }
 
+  /** Adds a folder unless it is already in the set. */
   private static void addLogDir(Set<Path> dirs, Path dir) {
     if (dir == null) return;
     dirs.add(dir.toAbsolutePath().normalize());
   }
 
+  /** Returns whether a file looks like a log, by the end of its name or the word {@code crash}. */
   private static boolean isLogLike(Path path) {
     if (path == null || path.getFileName() == null) return false;
     String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
@@ -213,6 +236,7 @@ public final class DeveloperLogPanel extends VBox {
         || name.contains("crash");
   }
 
+  /** Shows a file, which is read on the calling thread. {@code null} disables the buttons that need a file. */
   private void loadSelectedLog(LogFile file) {
     if (file == null) {
       revealButton.setDisable(true);
@@ -231,6 +255,7 @@ public final class DeveloperLogPanel extends VBox {
     }
   }
 
+  /** Reads the end of a file, with a note if the beginning is missing. */
   private static String readTail(Path path) throws Exception {
     long size = Files.size(path);
     long offset = Math.max(0L, size - MAX_TAIL_BYTES);
@@ -262,6 +287,7 @@ public final class DeveloperLogPanel extends VBox {
     }
   }
 
+  /** Lets the user save all logs, see {@link DeveloperDiagnosticsExporter}. */
   private void saveDiagnosticsBundle() {
     DeveloperDiagnosticsExporter.chooseAndExport(
         getScene() == null ? null : getScene().getWindow(),
@@ -269,6 +295,7 @@ public final class DeveloperLogPanel extends VBox {
         contextRootsSupplier);
   }
 
+  /** Creates a list entry with name and time of a log. */
   private static ListCell<LogFile> createLogFileCell() {
     return new ListCell<>() {
       @Override
@@ -279,6 +306,7 @@ public final class DeveloperLogPanel extends VBox {
     };
   }
 
+  /** Returns the entry for the same file in a new list, or {@code null}. */
   private static LogFile findSameFile(List<LogFile> files, LogFile previous) {
     if (previous == null) return null;
     for (LogFile file : files) {
@@ -287,14 +315,27 @@ public final class DeveloperLogPanel extends VBox {
     return null;
   }
 
+  /** Returns the message of an exception, or the name of its class if it has none. */
   private static String safeMessage(Throwable ex) {
     if (ex == null) return "Unknown error";
     String message = ex.getMessage();
     return message == null || message.isBlank() ? ex.getClass().getSimpleName() : message.trim();
   }
 
+  /**
+   * The logs that a search has found.
+   *
+   * @param files the files, latest first
+   */
   private record LogSnapshot(List<LogFile> files) {}
 
+  /**
+   * A log file.
+   *
+   * @param path the file
+   * @param modified time of its last change
+   * @param size size in bytes
+   */
   private record LogFile(Path path, Instant modified, long size) {
     private String displayText() {
       return path.getFileName() + " - " + DISPLAY_TIME.format(modified);

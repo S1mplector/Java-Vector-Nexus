@@ -12,15 +12,23 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.Pane;
 
 /**
- * Finding and changing the image chosen in each layer group.
+ * Finding and changing the image chosen in each layer group, as Image Attributes and the Layered Image
+ * Visualizer do it. The class keeps nothing; selecting an image fires the action of its box like a choice of
+ * the user.
  *
- * <p>The groups are given as a map from group name to the box that chooses its image. The first item of each box is
- * {@link LayerOption#none()}.
+ * <p>The groups are given as a map from group name to the box that chooses its image. The first item of each
+ * box is {@link LayerOption#none()}. Names are compared as cleaned up by {@link LayeredAssetNames#sanitizeId},
+ * so case and separators don't matter.
  */
 final class LayerChoices {
   private LayerChoices() {}
 
-  /** Selects the next image, or the previous one if {@code direction} is negative. Skips "none" and wraps around. */
+  /**
+   * Selects the next image of a group and starts over after the last one. The empty option is skipped, so the
+   * layer never disappears. Nothing happens for {@code null} or a box without images.
+   *
+   * @param direction negative for the previous image, otherwise the next one
+   */
   static void cycle(ComboBox<LayerOption> box, int direction) {
     if (box == null || box.getItems().size() <= 1) return;
     int current = Math.max(0, box.getSelectionModel().getSelectedIndex());
@@ -50,7 +58,14 @@ final class LayerChoices {
     return selected;
   }
 
-  /** Returns the group with this name or alias, otherwise the first whose name partly matches, or null. */
+  /**
+   * Finds a group by the name that the user typed. An exact match wins; otherwise it is the first group whose
+   * name contains the typed one or is contained in it.
+   *
+   * @param name typed name or alias
+   * @param groupAliases other names for groups, by alias
+   * @return name of the group as in {@code boxes}, or {@code null}
+   */
   private static String findGroup(
       Map<String, ComboBox<LayerOption>> boxes, String name, Map<String, String> groupAliases) {
     String key = sanitizeId(name);
@@ -127,7 +142,13 @@ final class LayerChoices {
     target.getChildren().setAll(shown);
   }
 
-  /** Returns {@code group_image} for each group that has an image, in the given order of groups. */
+  /**
+   * Returns the chosen images as attributes, such as {@code eyes_open}. Groups without an image are left out.
+   * The result can be read back with {@link LayeredAssetNames#parseAttributeAssignments}, except for groups
+   * with an underscore in their name.
+   *
+   * @param groups the groups in the order of the result
+   */
   static List<String> attributes(Map<String, ComboBox<LayerOption>> boxes, List<String> groups) {
     List<String> attributes = new ArrayList<>();
     for (String group : groups) {

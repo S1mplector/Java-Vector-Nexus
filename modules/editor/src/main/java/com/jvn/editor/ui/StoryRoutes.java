@@ -5,8 +5,18 @@ import com.jvn.editor.ui.StoryTimelineView.Link;
 import java.util.*;
 import org.jspecify.annotations.Nullable;
 
-/** Directed reachability in the authored map. Script conditions are intentionally outside this model. */
+/**
+ * Finds paths and dead ends in the story map. It only follows the links that are drawn in the map. Whether a
+ * script really allows a way, for example because of a condition, isn't checked.
+ *
+ * <p>An instance describes the map at the time it was created.
+ */
 final class StoryRoutes {
+  /**
+   * What {@link #analyze} looks for: the shortest path to an arc, arcs with several outgoing or incoming links,
+   * arcs without outgoing ones, arcs that can't be reached from the start, and arcs that can be reached but
+   * from which no end can be.
+   */
   enum Mode {
     PATH("Shortest path"), BRANCH("Branches"), MERGE("Merges"), END("Map ends"),
     UNREACHABLE("Unreachable"), TRAPPED("No path to an end");
@@ -16,11 +26,19 @@ final class StoryRoutes {
     @Override public String toString() { return title; }
   }
 
+  /** Arcs by name, in the order of the map. */
   final Map<String, Arc> nodes = new LinkedHashMap<>();
+  /** Outgoing links by the name of the arc. */
   final Map<String, List<Link>> next = new LinkedHashMap<>();
+  /** Incoming links by the name of the arc. */
   final Map<String, List<Link>> previous = new LinkedHashMap<>();
+  /** Arcs from which an arc without outgoing links can be reached. */
   private final Set<String> canEnd = new HashSet<>();
 
+  /**
+   * Reads the map. Arcs without a name are left out, and so are links to arcs that don't exist. If two arcs
+   * have the same name, the first one counts.
+   */
   StoryRoutes(List<Arc> arcs, List<Link> links) {
     for (Arc arc : arcs) {
       if (arc.name == null || arc.name.isBlank()) continue;
@@ -43,6 +61,10 @@ final class StoryRoutes {
     }
   }
 
+  /**
+   * Returns the name of the first arc with the tag {@code entry}, or else of the first arc. {@code null} means
+   * that there are none.
+   */
   @Nullable String entry() {
     for (Arc arc : nodes.values()) {
       if (arc.tags != null && Arrays.stream(arc.tags.split(",")).anyMatch(tag -> tag.strip().equalsIgnoreCase("entry")))
@@ -51,8 +73,22 @@ final class StoryRoutes {
     return nodes.isEmpty() ? null : nodes.keySet().iterator().next();
   }
 
+  /**
+   * The result of an analysis.
+   *
+   * @param names names of the arcs, for a path from its start to its destination
+   * @param steps links of the path, one less than the arcs. It is empty for other results.
+   */
   record Result(List<String> names, List<Link> steps) {}
 
+  /**
+   * Analyzes the map.
+   *
+   * @param mode what to look for
+   * @param start arc where the story starts. Without a valid one, the result is empty for every mode.
+   * @param target destination of the path; other modes ignore it
+   * @return the arcs, which are none if there is no path
+   */
   Result analyze(Mode mode, @Nullable String start, @Nullable String target) {
     if (start == null || !nodes.containsKey(start)) return new Result(List.of(), List.of());
     // Retain the actual predecessor link so parallel choices keep their labels.

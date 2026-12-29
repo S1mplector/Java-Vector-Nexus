@@ -18,9 +18,13 @@ import javafx.stage.Window;
 import javax.imageio.ImageIO;
 
 /**
- * The folder an image tool exports to, and writing files there.
+ * The folder an image tool exports to, with its dialogs, and writing files there.
  *
- * <p>The folder is remembered in the tool's saved state. Until one is chosen, it is the project folder.
+ * <p>The folder is remembered in the tool's saved state, so each project keeps its own. Until one is chosen, it
+ * is the project folder. Every successful export makes the folder of the written file the new export folder.
+ *
+ * <p>Everything runs on the JavaFX thread, including the writing of files. The user is told about failures
+ * through the status message, not by exceptions.
  */
 final class ImageExportFolder {
   private static final String STATE_KEY = "global.exportDir";
@@ -57,7 +61,11 @@ final class ImageExportFolder {
     return root != null && root.isDirectory() ? root : null;
   }
 
-  /** Remembers the folder, or goes back to the project folder for null. */
+  /**
+   * Remembers the folder in the tool's state and has the state saved.
+   *
+   * @param directory new folder, or {@code null} to go back to the project folder
+   */
   void set(File directory) {
     remember(directory);
     onChanged.run();
@@ -68,14 +76,22 @@ final class ImageExportFolder {
     remember(chosen());
   }
 
-  /** Returns the file with this name in the folder, or null if there is no folder or name. */
+  /**
+   * Returns the file with this name in the export folder. Neither has to exist.
+   *
+   * @return the file, or {@code null} if there is no folder or the name is blank
+   */
   File file(String fileName) {
     File directory = get();
     if (directory == null || fileName == null || fileName.isBlank()) return null;
     return new File(directory, fileName);
   }
 
-  /** Lets the user choose the folder. */
+  /**
+   * Lets the user choose the folder. Nothing changes if the user cancels.
+   *
+   * @param title title of the dialog
+   */
   void choose(String title) {
     DirectoryChooser chooser = new DirectoryChooser();
     chooser.setTitle(title);
@@ -87,19 +103,35 @@ final class ImageExportFolder {
     status.accept("Export folder: " + describe(selected));
   }
 
-  /** Shows the folder in the file explorer, creating it if needed. */
+  /** Shows the folder in the file explorer of the system, creating it if needed. */
   void reveal() {
     ImageToolSupport.revealExportDirectory(get(), projectRoot.get(), status);
   }
 
-  /** Asks where to save a file, and returns null if the user cancels. */
+  /**
+   * Asks where to save a file. The dialog also asks before an existing file is replaced. Nothing is written
+   * yet.
+   *
+   * @param title title of the dialog
+   * @param description name of the file type
+   * @param pattern file name pattern of the type, such as {@code *.png}
+   * @param suggestedName file name to start with
+   * @return the chosen file, or {@code null} if the user cancels
+   */
   File chooseSaveFile(String title, String description, String pattern, String suggestedName) {
     FileChooser chooser = fileChooser(title, description, pattern);
     chooser.setInitialFileName(suggestedName);
     return chooser.showSaveDialog(window());
   }
 
-  /** Asks for a file to open, and returns null if the user cancels. */
+  /**
+   * Asks for a file to open.
+   *
+   * @param title title of the dialog
+   * @param description name of the file type
+   * @param patterns file name patterns of the type, such as {@code *.png}
+   * @return the chosen file, or {@code null} if the user cancels
+   */
   File chooseOpenFile(String title, String description, String... patterns) {
     return fileChooser(title, description, patterns).showOpenDialog(window());
   }

@@ -25,10 +25,20 @@ import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
-/** Standalone preview workload. No project, saves or editor preferences are changed. */
+/**
+ * A program that measures how fast the preview is drawn on this computer. Engine Hub starts it and shows its
+ * output. It draws a small story of its own, so no project, save or setting is changed.
+ *
+ * <p>After 3 seconds of warming up, four scenes of 3 seconds each follow: layered expressions, crossfades
+ * between 4K backgrounds with a moving camera, stage lighting with particles, and dialogue. The result is
+ * printed in two lines that start with {@code [jvn-result]} and {@code [jvn-cost]}. Closing the window earlier
+ * ends the program without a result.
+ */
 public final class RenderBenchmark extends AnimationTimer {
+  /** Names of the measured scenes, in their order. */
   private static final List<String> PHASES = List.of("Layered expressions", "4K crossfades and camera",
       "Stage lighting, shadows and particles", "Dialogue and animated UI");
+  /** Frames per second that the preview should reach on this computer. */
   private final int target = PreviewFramePacer.targetFpsForCurrentPipeline();
   private final PreviewFramePacer pacer = new PreviewFramePacer(target);
   private final RenderPulseMonitor monitor = new RenderPulseMonitor();
@@ -36,10 +46,20 @@ public final class RenderBenchmark extends AnimationTimer {
   private final Canvas canvas = new Canvas(960, 540);
   private final VnRenderer renderer = new VnRenderer(canvas.getGraphicsContext2D());
   private final VnState state = new VnState();
+  /** Time of each measured frame in milliseconds, without those of the warm-up. */
   private final List<Double> frames = new ArrayList<>();
+  /** Times of the first and the last frame in nanoseconds, and the most memory in use in bytes. */
   private long started, previous, peakHeap;
+  /** Index of the current scene, or -1 while warming up, and number of the current expression. */
   private int phase = -1, expression = -1;
 
+  /**
+   * Copies and paints the pictures into a temporary folder, starts JavaFX and opens the window. An error while
+   * the window is opened ends the program with exit code 1.
+   *
+   * @param args not used
+   * @throws IOException if the pictures can't be written
+   */
   public static void main(String[] args) throws IOException {
     GraphicsPipeline.configure();
     System.setProperty("prism.verbose", "true");
@@ -62,12 +82,21 @@ public final class RenderBenchmark extends AnimationTimer {
     });
   }
 
+  /** Returns the file for a picture in the temporary folder, which is deleted when the program ends. */
   private static Path asset(Path root, String name) {
     Path file = root.resolve(name + ".png");
     file.toFile().deleteOnExit();
     return file;
   }
 
+  /**
+   * Paints a city at night in 3840 by 2160 pixels and saves it as PNG. The picture is always the same, so
+   * results can be compared.
+   *
+   * @param name file name without extension
+   * @param top color of the sky at the top as {@code 0xRRGGBB}
+   * @param bottom color of the sky at the horizon as {@code 0xRRGGBB}
+   */
   private static void background(Path root, String name, int top, int bottom) throws IOException {
     var image = new BufferedImage(3840, 2160, BufferedImage.TYPE_INT_RGB);
     var g = image.createGraphics();
@@ -89,6 +118,12 @@ public final class RenderBenchmark extends AnimationTimer {
     ImageIO.write(image, "png", asset(root, name).toFile());
   }
 
+  /**
+   * Builds the story with its character, backgrounds and light, and opens the window. Closing it stops the
+   * measurement and ends JavaFX.
+   *
+   * @param root folder with the pictures
+   */
   private RenderBenchmark(Path root) {
     renderer.setProjectRoot(root.toFile());
     var light = new VnStagePreset.Light("Key", VnStagePreset.LightType.RADIAL,
@@ -113,11 +148,19 @@ public final class RenderBenchmark extends AnimationTimer {
     stage.show();
   }
 
+  /** Draws a frame. An error ends the program with exit code 1, so that the Hub notices it. */
   @Override public void handle(long now) {
     try { draw(now); }
     catch (Throwable error) { error.printStackTrace(); stop(); System.exit(1); }
   }
 
+  /**
+   * Measures the time since the last frame, changes scene and expression when it is time, and draws the story.
+   * Frames that come faster than the wanted rate are left out. After 15 seconds, the result is printed and the
+   * window closed.
+   *
+   * @param now time of the frame in nanoseconds
+   */
   private void draw(long now) {
     var frame = pacer.next(now);
     if (!frame.render()) return;
@@ -170,6 +213,16 @@ public final class RenderBenchmark extends AnimationTimer {
     gc.restore();
   }
 
+  /**
+   * Summarizes the measured frames as text.
+   *
+   * @param milliseconds time of each frame; must not be empty
+   * @param target wanted frames per second. A frame counts as a spike if it takes more than one and a half
+   *     times as long as it should.
+   * @param peakBytes most memory that was in use
+   * @return two lines. The value {@code 1% low} is the frame rate of the slowest hundredth of the frames, and
+   *     missed intervals are frames that could have been shown in the time that slow ones took.
+   */
   static String measure(List<Double> milliseconds, int target, long peakBytes) {
     var sorted = milliseconds.stream().mapToDouble(Double::doubleValue).sorted().toArray();
     var stats = java.util.Arrays.stream(sorted).summaryStatistics();

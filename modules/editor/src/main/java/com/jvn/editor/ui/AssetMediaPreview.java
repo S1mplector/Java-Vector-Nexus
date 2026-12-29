@@ -16,11 +16,19 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
 import javafx.scene.text.Font;
 
-/** A preview of the selected file, shared by the browser and the review inspector. */
+/**
+ * Shows a selected asset: a picture, a text in the font, or length and format of a sound. It hides itself for
+ * all other files. The asset browser and the label review share it.
+ */
 final class AssetMediaPreview extends StackPane {
   private final ImageView image = new ImageView();
   private final Label sample = new Label();
 
+  /**
+   * Creates an empty, hidden preview.
+   *
+   * @param imageId ID of the picture in the scene, by which it can be found
+   */
   AssetMediaPreview(String imageId) {
     getStyleClass().add("asset-media-preview");
     image.setId(imageId);
@@ -36,8 +44,15 @@ final class AssetMediaPreview extends StackPane {
     show(null);
   }
 
+  /** Sets the greatest height of a picture in pixels. The initial value is 132. */
   void setImageHeight(double height) { image.setFitHeight(height); }
 
+  /**
+   * Shows a file. Pictures are loaded in the background, fonts and the format of sounds at once. If the file
+   * can't be read, the preview is hidden.
+   *
+   * @param file the file, or {@code null} to hide the preview
+   */
   void show(Path file) {
     image.setImage(null);
     image.setVisible(false);
@@ -79,6 +94,7 @@ final class AssetMediaPreview extends StackPane {
     }
   }
 
+  /** Shows a text in a font. */
   private void showText(String text, Font font) {
     sample.setText(text);
     sample.setFont(font);

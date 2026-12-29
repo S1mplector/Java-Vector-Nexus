@@ -15,8 +15,9 @@ import javafx.scene.shape.Circle;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.SVGPath;
 
-/** Purpose-built caution badge used for warning and attention states across the editor. */
+/** Warning triangle with an exclamation mark. Clicks go through it to what is behind. */
 public final class AlertIcon extends StackPane {
+  /** Width and height in which the shapes are described. They are scaled from there. */
   private static final double ARTBOARD_SIZE = 24.0;
   private final double iconSize;
 
@@ -90,14 +91,22 @@ public final class AlertIcon extends StackPane {
     getChildren().setAll(artwork);
   }
 
+  /**
+   * Creates the icon.
+   *
+   * @param color web color of the triangle; an invalid one becomes yellow
+   * @param size width and height in pixels, limited to 12 through 32
+   */
   public static AlertIcon of(String color, double size) {
     return new AlertIcon(color, size);
   }
 
+  /** Returns the width and height in pixels after limiting. */
   public double iconSize() {
     return iconSize;
   }
 
+  /** Returns a web color, or yellow if it is invalid or {@code null}. */
   private static Color parseColor(String color) {
     try {
       return Color.web(color);

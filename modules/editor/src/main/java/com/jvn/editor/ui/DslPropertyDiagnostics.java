@@ -16,13 +16,17 @@ import com.jvn.core.text.TextValues;
 import javafx.scene.paint.Color;
 
 /**
- * Line-aware diagnostics for layout/menu DSL files.
- * Produces warnings with line numbers and quick-fix hints.
+ * Finds mistakes in the files that describe menus and dialogue boxes, which are lists of properties. Each
+ * message is a text that starts with the line, such as {@code L12 titleX: ...}, and ends with a suggestion. The
+ * checks work on the text in the editor, so the file doesn't need to be saved.
+ *
+ * <p>{@code null} counts as an empty text. The same message is never returned twice.
  */
 public final class DslPropertyDiagnostics {
   private DslPropertyDiagnostics() {
   }
 
+  /** Finds the name of a property in quotes within a message of the game's own loader. */
   private static final Pattern QUOTED_KEY = Pattern.compile("'([^']+)'");
   private static final Set<String> MENU_STYLE_REQUIRED_COLORS = Set.of(
       "itemColor",
@@ -50,6 +54,13 @@ public final class DslPropertyDiagnostics {
   );
   private static final Set<String> MENU_SCREEN_ACTIONS = buildKnownActions();
 
+  /**
+   * Checks a {@code .layout} file of a menu: names, numbers, their ranges and alignments.
+   *
+   * @param text contents of the file
+   * @param knownKeys properties that the game knows. Others are reported.
+   * @return the messages
+   */
   public static List<String> menuLayoutIssues(String text, Set<String> knownKeys) {
     ParsedText parsed = parseProperties(text);
     LinkedHashSet<String> issues = new LinkedHashSet<>(parsed.issues());
@@ -101,6 +112,14 @@ public final class DslPropertyDiagnostics {
     return new ArrayList<>(issues);
   }
 
+  /**
+   * Checks a {@code .style} file of a menu: names, required colors, colors, numbers, and paths with
+   * backslashes.
+   *
+   * @param text contents of the file
+   * @param knownKeys properties that the game knows. Others are reported.
+   * @return the messages
+   */
   public static List<String> menuStyleIssues(String text, Set<String> knownKeys) {
     ParsedText parsed = parseProperties(text);
     LinkedHashSet<String> issues = new LinkedHashSet<>(parsed.issues());
@@ -151,6 +170,14 @@ public final class DslPropertyDiagnostics {
     return new ArrayList<>(issues);
   }
 
+  /**
+   * Checks a {@code .menu} file: names, positions, actions and an empty list of items.
+   *
+   * @param text contents of the file
+   * @param topLevelKeys properties of the menu that the game knows
+   * @param itemKeys properties of a menu item that the game knows, the last part of {@code item.<id>.<field>}
+   * @return the messages
+   */
   public static List<String> menuScreenIssues(String text, Set<String> topLevelKeys, Set<String> itemKeys) {
     ParsedText parsed = parseProperties(text);
     LinkedHashSet<String> issues = new LinkedHashSet<>(parsed.issues());
@@ -221,11 +248,19 @@ public final class DslPropertyDiagnostics {
     return new ArrayList<>(issues);
   }
 
+  /** Checks the layout file of the dialogue box. See {@link #runtimeBackedIssues}. */
   public static List<String> dialogueIssues(String text, List<String> parserDiagnostics) {
     return runtimeBackedIssues(text, parserDiagnostics);
   }
 
-  /** Adds runtime-loader diagnostics to line-aware properties syntax diagnostics. */
+  /**
+   * Checks the general form of a file and adds the messages that the game's own loader has given. These get the
+   * line of the property that they mention, if it can be found, and a suggestion.
+   *
+   * @param text contents of the file
+   * @param parserDiagnostics messages of the loader; may be {@code null}
+   * @return the messages
+   */
   public static List<String> runtimeBackedIssues(String text, List<String> parserDiagnostics) {
     ParsedText parsed = parseProperties(text);
     LinkedHashSet<String> issues = new LinkedHashSet<>(parsed.issues());
@@ -250,12 +285,20 @@ public final class DslPropertyDiagnostics {
     return new ArrayList<>(issues);
   }
 
+  /** Returns the property of a menu item that a message mentions, or {@code null}. */
   private static String extractPropertyReference(String message) {
     if (message == null) return null;
     Matcher matcher = Pattern.compile("(item\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+)").matcher(message);
     return matcher.find() ? matcher.group(1) : null;
   }
 
+  /**
+   * Splits a file into its properties. Lines without a separator, empty names and names that occur twice are
+   * reported.
+   *
+   * <p>This is simpler than what Java accepts for such files: a property must be on one line and have {@code =}
+   * or {@code :}.
+   */
   private static ParsedText parseProperties(String text) {
     List<PropertyLine> lines = new ArrayList<>();
     Map<String, Integer> lastLineByKey = new LinkedHashMap<>();
@@ -293,6 +336,10 @@ public final class DslPropertyDiagnostics {
     return new ParsedText(lines, lastLineByKey, issues);
   }
 
+  /**
+   * Removes a comment behind a value. It starts with a {@code #} or {@code !} after a space, so that a color
+   * such as {@code #FFFFFF} is kept.
+   */
   private static String stripInlineComment(String value) {
     if (value == null || value.isEmpty()) return value;
     // Find ' #' or ' !' preceded by whitespace — signals an inline comment.
@@ -309,6 +356,7 @@ public final class DslPropertyDiagnostics {
     return value.substring(0, idx).trim();
   }
 
+  /** Returns the position of the first {@code =} or {@code :}, or -1. */
   private static int findSeparator(String raw) {
     if (raw == null) return -1;
     int eq = raw.indexOf('=');
@@ -318,6 +366,7 @@ public final class DslPropertyDiagnostics {
     return Math.min(eq, colon);
   }
 
+  /** Reports a value that isn't one of the words for yes and no. */
   private static void addBooleanCheck(LinkedHashSet<String> issues, int line, String key, String value, String fix) {
     String normalized = TextValues.trimmedLowerCase(value);
     if (normalized.equals("true") || normalized.equals("false")
@@ -328,6 +377,7 @@ public final class DslPropertyDiagnostics {
     issues.add(issue(line, key, "Invalid boolean '" + value + "'.", fix));
   }
 
+  /** Reports a value that isn't a number or not greater than a limit. */
   private static void addExclusiveMinCheck(LinkedHashSet<String> issues, int line, String key, String value, double minExclusive, String fix) {
     Double parsed = tryParseDouble(value);
     if (parsed == null) {
@@ -339,6 +389,7 @@ public final class DslPropertyDiagnostics {
     }
   }
 
+  /** Reports a value that isn't a number or less than a limit. */
   private static void addMinCheck(LinkedHashSet<String> issues, int line, String key, String value, double minInclusive, String fix) {
     Double parsed = tryParseDouble(value);
     if (parsed == null) {
@@ -350,6 +401,7 @@ public final class DslPropertyDiagnostics {
     }
   }
 
+  /** Reports a value that isn't a number or out of a range. Both ends belong to the range. */
   private static void addRangeCheck(LinkedHashSet<String> issues, int line, String key, String value, double min, double max, String fix) {
     Double parsed = tryParseDouble(value);
     if (parsed == null) {
@@ -363,18 +415,30 @@ public final class DslPropertyDiagnostics {
     }
   }
 
+  /** Returns a message about an unknown property. It suggests a similar one, or else the given text. */
   private static String unknownKeyIssue(int line, String key, Set<String> knownKeys, String fallbackFix) {
     String suggestion = closest(key, knownKeys);
     String fix = suggestion == null ? fallbackFix : "Did you mean '" + suggestion + "'?";
     return issue(line, key, "Unknown key '" + key + "'.", fix);
   }
 
+  /**
+   * Returns a message about an unknown property of a menu item. It suggests a similar one, or else the given
+   * text.
+   */
   private static String unknownFieldIssue(int line, String key, String field, Set<String> knownFields, String fallbackFix) {
     String suggestion = closest(field, knownFields);
     String fix = suggestion == null ? fallbackFix : "Did you mean field '" + suggestion + "'?";
     return issue(line, key, "Unknown item field '" + field + "' in key '" + key + "'.", fix);
   }
 
+  /**
+   * Returns a suggestion for a message of the game's loader, which is recognized by its words. If those change,
+   * only a general suggestion is given.
+   *
+   * @param message the message
+   * @param key property that it is about, or {@code null}
+   */
   private static String quickFixForDialogue(String message, String key) {
     String lower = TextValues.trimmedLowerCase(message);
     if (lower.contains("unknown dialogue layout key")) {
@@ -410,6 +474,7 @@ public final class DslPropertyDiagnostics {
     return "Review this key/value in the layout docs and adjust the declaration.";
   }
 
+  /** Returns the first text in single quotes of a message, or {@code null}. */
   private static String extractQuotedKey(String diagnostic) {
     if (diagnostic == null || diagnostic.isBlank()) return null;
     Matcher matcher = QUOTED_KEY.matcher(diagnostic);
@@ -417,6 +482,7 @@ public final class DslPropertyDiagnostics {
     return matcher.group(1);
   }
 
+  /** Returns the names of all menu actions, including other accepted spellings. */
   private static Set<String> buildKnownActions() {
     LinkedHashSet<String> out = new LinkedHashSet<>();
     for (MenuActionType type : MenuActionType.values()) {
@@ -427,6 +493,7 @@ public final class DslPropertyDiagnostics {
     return out;
   }
 
+  /** Splits a list with commas and leaves out empty parts. */
   private static List<String> parseCsv(String value) {
     List<String> out = new ArrayList<>();
     if (value == null || value.isBlank()) return out;
@@ -437,6 +504,7 @@ public final class DslPropertyDiagnostics {
     return out;
   }
 
+  /** Returns whether JavaFX can read a color. This includes names such as {@code red}. */
   private static boolean isValidColor(String value) {
     try {
       Color.web(value.trim());
@@ -447,6 +515,7 @@ public final class DslPropertyDiagnostics {
     }
   }
 
+  /** Returns a number, or {@code null} if the text is blank, not a number or infinite. */
   private static Double tryParseDouble(String value) {
     if (value == null || value.isBlank()) return null;
     try {
@@ -459,10 +528,12 @@ public final class DslPropertyDiagnostics {
     }
   }
 
+  /** Puts a message together from its parts. */
   private static String issue(int line, String key, String message, String quickFix) {
     return "L" + line + " " + key + ": " + message + " Quick fix: " + quickFix;
   }
 
+  /** Returns the most similar name, or {@code null} if all of them differ in more than four letters. */
   private static String closest(String raw, Set<String> candidates) {
     if (raw == null || raw.isBlank() || candidates == null || candidates.isEmpty()) return null;
     String target = TextValues.trimmedLowerCase(raw);
@@ -481,6 +552,7 @@ public final class DslPropertyDiagnostics {
     return bestDistance <= 4 ? best : null;
   }
 
+  /** Returns how many letters must be inserted, removed or replaced to turn one text into the other. */
   public static int levenshtein(String a, String b) {
     int[][] dp = new int[a.length() + 1][b.length() + 1];
     for (int i = 0; i <= a.length(); i++) dp[i][0] = i;
@@ -497,9 +569,23 @@ public final class DslPropertyDiagnostics {
     return dp[a.length()][b.length()];
   }
 
+  /**
+   * A property of the file.
+   *
+   * @param line line, counted from 1
+   * @param key name
+   * @param value value without spaces around it and without a comment
+   */
   private record PropertyLine(int line, String key, String value) {
   }
 
+  /**
+   * A file split into its parts.
+   *
+   * @param properties properties in their order
+   * @param lastLineByKey line in which each property occurs last, which is the one that counts
+   * @param issues mistakes in the general form
+   */
   private record ParsedText(List<PropertyLine> properties, Map<String, Integer> lastLineByKey, List<String> issues) {
   }
 }

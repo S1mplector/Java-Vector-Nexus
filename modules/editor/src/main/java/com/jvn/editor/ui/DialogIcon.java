@@ -4,8 +4,9 @@ import com.jvn.artwork.CommandIcon;
 
 import javafx.scene.layout.StackPane;
 
-/** Small Aero-style glyphs for the editor's shared notices and report actions. */
+/** Icons for the messages and buttons of {@link EditorDialogs}. */
 final class DialogIcon extends StackPane {
+  /** What the icon stands for. The name also becomes part of a style class. */
   enum Kind { ERROR, WARNING, INFO, REPORT, COPY, CLOSE }
 
   private DialogIcon(Kind kind, double size) {
@@ -26,6 +27,11 @@ final class DialogIcon extends StackPane {
     setMouseTransparent(true);
   }
 
+  /**
+   * Creates an icon.
+   *
+   * @param size width and height in pixels
+   */
   static DialogIcon of(Kind kind, double size) {
     return new DialogIcon(kind, size);
   }

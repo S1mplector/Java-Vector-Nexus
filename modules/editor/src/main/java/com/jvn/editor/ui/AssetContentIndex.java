@@ -10,11 +10,23 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Finds byte-identical declared art, even when a copy has been renamed or moved. */
+/**
+ * Finds declared pictures with exactly the same content as another file, even if the copy was renamed or moved.
+ * Files are first compared by size, so only few have to be read.
+ */
 final class AssetContentIndex {
   private final Path root;
+  /** Declarations by the size of their file in bytes. */
   private final Map<Long, List<AssetDeclarationCatalog.Declaration>> bySize = new HashMap<>();
 
+  /**
+   * Collects the sizes of all declared files.
+   *
+   * @param root absolute folder of the project
+   * @param directories declarations, grouped in any way
+   * @param conflicts paths whose label points to several files. They are left out, since nothing can be learned
+   *     from them. Files below 32 bytes are left out too.
+   */
   AssetContentIndex(Path root, Collection<List<AssetDeclarationCatalog.Declaration>> directories,
       Set<String> conflicts) {
     this.root = root;
@@ -31,6 +43,10 @@ final class AssetContentIndex {
     }
   }
 
+  /**
+   * Returns the declarations whose file is identical to the given one. This reads the files of equal size.
+   * Files that can't be read are skipped.
+   */
   List<AssetDeclarationCatalog.Declaration> copiesOf(Path file) {
     var candidates = bySize.get(file.toFile().length());
     if (candidates == null) return List.of();

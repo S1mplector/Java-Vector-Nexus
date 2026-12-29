@@ -29,6 +29,14 @@ public final class MaintenanceOverlay extends StackPane {
   private final Canvas stripeCanvas = new Canvas();
   private double stripeOffset = 0;
 
+  /**
+   * Creates the overlay and disables the mouse for the content. The stripes only move while the overlay is part
+   * of a scene.
+   *
+   * @param content tool to cover
+   * @param estimatedAvailability when the tool will be back; a blank text hides this line
+   * @param detailMessage explanation; a blank text becomes a general one
+   */
   private MaintenanceOverlay(Node content, String estimatedAvailability, String detailMessage) {
     // Underlying tool is visible but non-interactive.
     content.setMouseTransparent(true);
@@ -94,6 +102,7 @@ public final class MaintenanceOverlay extends StackPane {
     });
   }
 
+  /** Draws the tint and the stripes at their current place. */
   private void drawStripes() {
     double w = stripeCanvas.getWidth();
     double h = stripeCanvas.getHeight();

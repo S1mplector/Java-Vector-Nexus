@@ -22,18 +22,34 @@ import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
-/** Previously bundled JVN Project Explorer SVG pack retained as the cross-platform default. */
+/**
+ * The editor's own icons for files and folders. They are SVG files in the editor's resources, of which only the
+ * paths and their colors are read. That is enough for these files, but not for SVG files in general.
+ */
 final class MaterialProjectIconPack {
   private static final String RESOURCE_ROOT = "/com/jvn/editor/icons/material/";
+  /** Icons that were read, by name. A missing one is remembered too. */
   private static final Map<String, Optional<IconTemplate>> CACHE = new ConcurrentHashMap<>();
 
   private MaterialProjectIconPack() {}
 
+  /**
+   * Returns an icon.
+   *
+   * @param name name of the file without its ending
+   * @param size width and height in pixels
+   * @return the icon, or nothing if it is missing or can't be read
+   */
   static Optional<Region> icon(String name, double size) {
     Optional<IconTemplate> template = CACHE.computeIfAbsent(normalizeName(name), MaterialProjectIconPack::loadTemplate);
     return template.map(value -> value.create(size));
   }
 
+  /**
+   * Returns only the sign on a folder icon, in one color, so that it can be put on another folder.
+   *
+   * @return the sign, or nothing if the icon is missing or has a single part
+   */
   static Optional<Region> folderEmblem(String name, double size) {
     Optional<IconTemplate> template = CACHE.computeIfAbsent(normalizeName(name), MaterialProjectIconPack::loadTemplate);
     return template.filter(value -> value.parts().size() > 1).map(value -> {
@@ -43,6 +59,7 @@ final class MaterialProjectIconPack {
     });
   }
 
+  /** Reads an icon. An invalid file counts as missing. */
   private static Optional<IconTemplate> loadTemplate(String name) {
     if (name.isBlank()) return Optional.empty();
     try (InputStream input = MaterialProjectIconPack.class.getResourceAsStream(RESOURCE_ROOT + name + ".svg")) {
@@ -67,6 +84,7 @@ final class MaterialProjectIconPack {
     }
   }
 
+  /** Changes a setting of the XML reader, if it knows it. */
   private static void setXmlFeature(DocumentBuilderFactory factory, String feature, boolean value) {
     try {
       factory.setFeature(feature, value);
@@ -75,6 +93,7 @@ final class MaterialProjectIconPack {
     }
   }
 
+  /** Adds the paths of an element and its children. An element without a color has that of its parent. */
   private static void collectParts(Element element, String inheritedFill, List<SvgPart> parts) {
     String fill = inheritedFill;
     if (element.hasAttribute("fill")) fill = element.getAttribute("fill");
@@ -97,6 +116,7 @@ final class MaterialProjectIconPack {
     }
   }
 
+  /** Returns a color, or nothing if it is missing or invalid. */
   private static Optional<Paint> parsePaint(String fill) {
     if (fill == null || fill.isBlank() || "none".equalsIgnoreCase(fill)) return Optional.empty();
     try {
@@ -106,6 +126,7 @@ final class MaterialProjectIconPack {
     }
   }
 
+  /** Returns the color from the style of an element, or an empty text. */
   private static String styleFill(String style) {
     if (style == null || style.isBlank()) return "";
     for (String declaration : style.split(";")) {
@@ -117,16 +138,29 @@ final class MaterialProjectIconPack {
     return "";
   }
 
+  /** Returns a name that is safe in a path, with letters, digits, hyphens and underscores only. */
   private static String normalizeName(String name) {
     if (name == null) return "";
     return name.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]", "");
   }
 
+  /**
+   * An icon from which any number of elements can be created.
+   *
+   * @param viewBox area of the drawing
+   * @param parts paths from back to front
+   */
   private record IconTemplate(ViewBox viewBox, List<SvgPart> parts) {
     private IconTemplate {
       parts = parts == null ? List.of() : List.copyOf(parts);
     }
 
+    /**
+     * Creates the icon. The drawing is centered and fills nearly all of the area, whatever its margins in the
+     * file are.
+     *
+     * @param requestedSize width and height in pixels; 0 or less means 18
+     */
     Region create(double requestedSize) {
       double size = requestedSize > 0 ? requestedSize : 18.0;
       Group group = new Group();
@@ -170,6 +204,13 @@ final class MaterialProjectIconPack {
     }
   }
 
+  /**
+   * A path of an icon.
+   *
+   * @param pathData the path in the form of SVG
+   * @param paint its color
+   * @param id its ID in the file, or an empty text
+   */
   private record SvgPart(String pathData, Paint paint, String id) {
     private SvgPart {
       pathData = pathData == null ? "" : pathData;
@@ -177,7 +218,9 @@ final class MaterialProjectIconPack {
     }
   }
 
+  /** Area of a drawing in the units of its paths. */
   private record ViewBox(double minX, double minY, double width, double height) {
+    /** Reads the area from the file. A missing or invalid one becomes 16 by 16. */
     static ViewBox parse(String raw) {
       if (raw == null || raw.isBlank()) return new ViewBox(0, 0, 16, 16);
       String[] parts = raw.trim().split("[\\s,]+");

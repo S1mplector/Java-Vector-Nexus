@@ -13,16 +13,15 @@ import java.util.Properties;
 import java.util.regex.Pattern;
 
 /**
- * Persists which VNS timeline blocks are folded, per script, to
- * {@code <projectRoot>/config/editor/timeline-folds.properties}.
- *
- * <p>All operations are best-effort — IO failures are swallowed and the editor continues
- * with no restored fold state. Loading from a non-existent file returns an empty store.
+ * Remembers which timelines are folded in each script of a project, in the file
+ * {@code config/editor/timeline-folds.properties}. Problems with the file aren't reported, because only the
+ * folding would be lost.
  */
 public final class VnsFoldStateStore {
     private static final String BLOCK_DELIM = ";;";
     private static final String FIELD_DELIM = "||";
 
+    /** Folder of the project, or {@code null} if nothing can be saved. */
     private final File projectRoot;
     private final Map<String, List<FoldedBlockKey>> byScript = new LinkedHashMap<>();
 
@@ -30,6 +29,12 @@ public final class VnsFoldStateStore {
         this.projectRoot = projectRoot;
     }
 
+    /**
+     * Reads the file of a project.
+     *
+     * @param projectRoot folder of the project; may be {@code null}
+     * @return the store, which is empty if there is no readable file
+     */
     public static VnsFoldStateStore load(File projectRoot) {
         VnsFoldStateStore store = new VnsFoldStateStore(projectRoot);
         File file = resolveFile(projectRoot);
@@ -47,11 +52,22 @@ public final class VnsFoldStateStore {
         return store;
     }
 
+    /**
+     * Returns the folded timelines of a script, or an empty list.
+     *
+     * @param scriptRelativePath path of the script in the project
+     */
     public List<FoldedBlockKey> getFoldedBlocks(String scriptRelativePath) {
         if (scriptRelativePath == null) return List.of();
         return List.copyOf(byScript.getOrDefault(scriptRelativePath, List.of()));
     }
 
+    /**
+     * Sets the folded timelines of a script. Nothing is written before {@link #save()}.
+     *
+     * @param scriptRelativePath path of the script in the project. A blank one changes nothing.
+     * @param keys the folded ones; none or {@code null} removes the script
+     */
     public void setFoldedBlocks(String scriptRelativePath, List<FoldedBlockKey> keys) {
         if (scriptRelativePath == null || scriptRelativePath.isBlank()) return;
         if (keys == null || keys.isEmpty()) {
@@ -61,6 +77,11 @@ public final class VnsFoldStateStore {
         }
     }
 
+    /**
+     * Writes the file and creates its folder if necessary.
+     *
+     * @return {@code false} if there is no project or writing fails
+     */
     public boolean save() {
         if (projectRoot == null) return false;
         try {
@@ -78,6 +99,7 @@ public final class VnsFoldStateStore {
         }
     }
 
+    /** Reads the timelines of a script. Invalid entries are left out. */
     private static List<FoldedBlockKey> parseBlocks(String raw) {
         List<FoldedBlockKey> keys = new ArrayList<>();
         if (raw == null || raw.isBlank()) return keys;
@@ -96,6 +118,7 @@ public final class VnsFoldStateStore {
         return keys;
     }
 
+    /** Returns the timelines of a script in the form that {@link #parseBlocks} reads. */
     private static String formatBlocks(List<FoldedBlockKey> keys) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < keys.size(); i++) {
@@ -106,6 +129,7 @@ public final class VnsFoldStateStore {
         return sb.toString();
     }
 
+    /** Returns the file of a project, or {@code null} without a project. */
     private static File resolveFile(File projectRoot) {
         if (projectRoot == null) return null;
         return projectRoot.toPath()
@@ -113,9 +137,10 @@ public final class VnsFoldStateStore {
     }
 
     /**
-     * Identifies a timeline block by its document-order ordinal among timeline blocks
-     * plus a short hash of its header line, so folds survive edits that shift line
-     * numbers but drop cleanly if the block itself is gone or reordered.
+     * Identifies a timeline without its line numbers, so that it is still found after other lines have changed.
+     *
+     * @param ordinal its place among the timelines of the script
+     * @param headerHash short hash of its first line
      */
     public record FoldedBlockKey(int ordinal, String headerHash) {}
 }

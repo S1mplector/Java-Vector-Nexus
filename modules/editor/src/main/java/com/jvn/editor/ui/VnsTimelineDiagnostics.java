@@ -13,15 +13,28 @@ import com.jvn.core.vn.VnScenario;
 import com.jvn.core.vn.VnScene;
 import com.jvn.core.vn.VnTimelineDiagnostics;
 
-/** Static VNS adapter for the shared VN timeline diagnostics engine. */
+/**
+ * Checks the timelines in a story script and turns the findings of {@link VnTimelineDiagnostics} into messages
+ * of the editor. {@link VnsScriptAnalyzer} calls it.
+ */
 final class VnsTimelineDiagnostics {
   private VnsTimelineDiagnostics() {
   }
 
+  /** Checks a script with the default limit for large timelines. */
   static List<VnsScriptAnalyzer.Diagnostic> analyze(String source, VnScenario scenario) {
     return analyze(source, scenario, EditorPreferences.DEFAULT_LARGE_TIMELINE_BLOCK_ACTION_THRESHOLD);
   }
 
+  /**
+   * Checks a script. Each timeline is checked with the characters that are visible before it. Timelines that
+   * can't be read are skipped, because the parser already reports them.
+   *
+   * @param source the script
+   * @param scenario the parsed script. Without it, there are no messages.
+   * @param largeBlockActionThreshold number of actions above which a timeline gets a hint; 0 or less turns this
+   *     off
+   */
   static List<VnsScriptAnalyzer.Diagnostic> analyze(
       String source, VnScenario scenario, int largeBlockActionThreshold) {
     if (source == null || source.isBlank() || scenario == null) return List.of();
@@ -57,6 +70,7 @@ final class VnsTimelineDiagnostics {
     return List.copyOf(diagnostics);
   }
 
+  /** Returns the number of all keyframes and cues of a timeline. */
   private static int countActions(TimelineData data) {
     int count = 0;
     for (TimelineData.Track track : data.getTracks()) {
@@ -72,6 +86,7 @@ final class VnsTimelineDiagnostics {
     return count;
   }
 
+  /** Returns a hint for a timeline with many actions, or {@code null}. */
   private static VnsScriptAnalyzer.Diagnostic largeBlockHint(
       String source,
       int[] lineStarts,
@@ -105,6 +120,7 @@ final class VnsTimelineDiagnostics {
         -1);
   }
 
+  /** Creates a story scene in which the given characters are visible. */
   private static VnScene sceneWithCharacters(
       VnScenario scenario,
       List<PuppeteerLauncherPanel.CharacterEntry> characters
@@ -128,6 +144,10 @@ final class VnsTimelineDiagnostics {
     return scene;
   }
 
+  /**
+   * Turns a finding into a message. It marks the name of its target if that is found within the timeline, and
+   * otherwise the timeline's first line.
+   */
   private static VnsScriptAnalyzer.Diagnostic toEditorDiagnostic(
       String source,
       int[] lineStarts,
@@ -159,6 +179,7 @@ final class VnsTimelineDiagnostics {
     return VnsScriptAnalyzer.Diagnostic.warning(kind, message, start, end, line, null, null, -1);
   }
 
+  /** Returns the start and end of a line. The end is at least one character after the start. */
   private static int[] lineBounds(String source, int[] lineStarts, int line) {
     int start = offsetForLine(source, lineStarts, line);
     int end = source.indexOf('\n', start);
@@ -174,11 +195,13 @@ final class VnsTimelineDiagnostics {
     ).toArray();
   }
 
+  /** Returns the position at which a line starts, or the end of the text for lines after the last one. */
   private static int offsetForLine(String source, int[] lineStarts, int line) {
     if (line <= 0) return 0;
     return line < lineStarts.length ? lineStarts[line] : source.length();
   }
 
+  /** Returns the line of a position, both counted from 0. */
   private static int lineForOffset(int[] lineStarts, int offset) {
     int index = Arrays.binarySearch(lineStarts, offset);
     return index >= 0 ? index : -index - 2;

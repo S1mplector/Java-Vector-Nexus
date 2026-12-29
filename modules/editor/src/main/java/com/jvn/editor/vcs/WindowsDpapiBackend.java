@@ -32,6 +32,7 @@ final class WindowsDpapiBackend implements CredentialBackend {
   static final String CREDENTIAL_TARGET = "jvn-editor-github-token";
 
   private static final int CRED_TYPE_GENERIC = 1;
+  /** The entry stays after the user signs out of Windows and isn't copied to other computers. */
   private static final int CRED_PERSIST_LOCAL_MACHINE = 2;
 
   /** Mirrors the Win32 {@code CREDENTIALW} structure (wide-char variant). */
@@ -63,6 +64,7 @@ final class WindowsDpapiBackend implements CredentialBackend {
     }
   }
 
+  /** The functions of Windows for stored passwords that are used here. */
   interface CredAdvapi32 extends StdCallLibrary {
     CredAdvapi32 INSTANCE = Native.load("advapi32", CredAdvapi32.class, W32APIOptions.UNICODE_OPTIONS);
 
@@ -77,6 +79,7 @@ final class WindowsDpapiBackend implements CredentialBackend {
 
   private final String target;
 
+  /** Uses the entry with the user's sign-in. */
   WindowsDpapiBackend() {
     this(CREDENTIAL_TARGET);
   }
@@ -86,6 +89,7 @@ final class WindowsDpapiBackend implements CredentialBackend {
     this.target = target;
   }
 
+  /** Returns whether there is an entry. A problem other than a missing entry causes a {@link Win32Exception}. */
   @Override
   public boolean exists() {
     return readCredentialBlob() != null;

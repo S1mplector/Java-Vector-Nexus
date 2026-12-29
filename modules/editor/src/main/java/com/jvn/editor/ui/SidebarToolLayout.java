@@ -17,6 +17,12 @@ import javafx.scene.layout.VBox;
 final class SidebarToolLayout {
   private SidebarToolLayout() {}
 
+  /**
+   * Creates the area at the top of a tool.
+   *
+   * @param heading row with title and help
+   * @param controls further rows, such as a search field
+   */
   static VBox header(HBox heading, Node... controls) {
     var header = new VBox(6, heading);
     header.getStyleClass().add("sidebar-tool-header");
@@ -24,12 +30,19 @@ final class SidebarToolLayout {
     return header;
   }
 
+  /** Creates the usual button for reading the contents again. */
   static Button refreshButton(String description, Runnable refresh) {
     var button = iconButton(AeroIcon.of(AeroIcon.Kind.REFRESH, 24), description, refresh);
     button.getStyleClass().addAll("aero-help-button", "aero-icon-button");
     return button;
   }
 
+  /**
+   * Creates a small square button that shows only an icon.
+   *
+   * @param description text for the tooltip and screen readers; may be blank
+   * @param action what a click does, or {@code null} if it is set later
+   */
   static Button iconButton(Region icon, String description, Runnable action) {
     var button = new Button("", icon);
     button.setContentDisplay(javafx.scene.control.ContentDisplay.GRAPHIC_ONLY);
@@ -59,6 +72,7 @@ final class SidebarToolLayout {
     return button;
   }
 
+  /** Creates the row with a title and the help button. */
   static HBox heading(Label title, Button help) {
     if (!title.getStyleClass().contains("sidebar-tool-title")) title.getStyleClass().add("sidebar-tool-title");
     title.setWrapText(true);
@@ -73,7 +87,14 @@ final class SidebarToolLayout {
     return row;
   }
 
-  /** Keep Find local to the active tool and leave embedded editors alone. */
+  /**
+   * Prepares a search field, and lets Ctrl+F or Cmd+F in the tool select it. The shortcut is left to others
+   * while the field is hidden or disabled.
+   *
+   * @param tool the tool in which the shortcut works
+   * @param field the search field
+   * @param prompt text in the empty field
+   */
   static void filter(Node tool, TextField field, String prompt) {
     filter(field, prompt);
     tool.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> {
@@ -86,6 +107,12 @@ final class SidebarToolLayout {
     });
   }
 
+  /**
+   * Lets the user reach the results from the search field: Enter opens the selected or first one, and the down
+   * arrow moves to the list.
+   *
+   * @param open opens the entry that is selected in the list
+   */
   static void navigate(TextField field, javafx.scene.control.ListView<?> list, Runnable open) {
     field.setOnAction(e -> {
       if (list.getItems().isEmpty()) return;
@@ -101,7 +128,10 @@ final class SidebarToolLayout {
     });
   }
 
-  /** Reflow labelled actions without shrinking a command below its measured text width. */
+  /**
+   * Puts buttons in a row that continues on the next line if there isn't enough room. No button gets narrower
+   * than its text.
+   */
   static Pane actions(javafx.scene.control.ButtonBase... buttons) {
     var pane = new javafx.scene.layout.FlowPane(5, 5, buttons);
     pane.setAlignment(Pos.CENTER_LEFT);
@@ -115,6 +145,7 @@ final class SidebarToolLayout {
     return pane;
   }
 
+  /** Prepares a search field. Esc clears it. */
   static void filter(TextField field, String prompt) {
     field.setPromptText(prompt);
     field.setAccessibleText(prompt);
@@ -127,7 +158,7 @@ final class SidebarToolLayout {
     });
   }
 
-  /** Keep enough room to read a search term. Stack the companion control in a narrow dock. */
+  /** A search field with another control beside it. In a narrow panel, the control moves below the field. */
   static final class FilterRow extends Pane {
     private static final double GAP = 6;
     private static final double MIN_FIELD_WIDTH = 136;
@@ -155,6 +186,10 @@ final class SidebarToolLayout {
 
     @Override protected double computeMinHeight(double width) { return computePrefHeight(width); }
 
+    /**
+     * Returns whether the control is below the field at this width. A negative width means that it isn't known
+     * yet.
+     */
     private boolean stacked(double width) {
       return width >= 0 && width < MIN_FIELD_WIDTH + GAP + companion.prefWidth(-1);
     }

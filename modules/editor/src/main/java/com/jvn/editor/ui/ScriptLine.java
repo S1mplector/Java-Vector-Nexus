@@ -12,7 +12,11 @@ import java.util.List;
  * @param text the line without its line break
  */
 record ScriptLine(int index, int start, int end, String text) {
-  /** Splits a text at each {@code \n}. There is always at least one line, also for {@code null}. */
+  /**
+   * Splits a text into its lines at each {@code \n}. A {@code \r} before it stays in the line. There is always
+   * at least one line, also for {@code null}, and a line break at the end is followed by an empty line, as in
+   * the editor.
+   */
   static List<ScriptLine> split(String text) {
     String source = text == null ? "" : text;
     List<ScriptLine> out = new ArrayList<>();

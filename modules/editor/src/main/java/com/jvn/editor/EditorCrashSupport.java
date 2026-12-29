@@ -19,11 +19,21 @@ import com.jvn.editor.ui.EditorDialogs;
 
 import javafx.application.Platform;
 
-/** Handles exceptions that nothing else in the editor caught: writes a crash log and shows an error dialog. */
+/**
+ * Handles exceptions that nothing else in the editor caught: writes a crash log and shows an error dialog. The
+ * editor keeps running afterwards, so that the user can still save work in other windows.
+ *
+ * <p>Only one dialog is shown at a time. If more exceptions follow while it is open, they are only written to
+ * log files. Running out of memory is handled with special care, because even writing the report needs some.
+ */
 final class EditorCrashSupport {
   private static final Logger log = LoggerFactory.getLogger(EditorCrashSupport.class);
   private static final AtomicBoolean INSTALLED = new AtomicBoolean(false);
   private static final AtomicBoolean SHOWING_ALERT = new AtomicBoolean(false);
+  /**
+   * Memory that is given up when none is left, so that the crash log can still be written. It isn't reserved
+   * again afterwards.
+   */
   private static volatile byte[] emergencyMemoryReserve = new byte[2 * 1024 * 1024];
   private static final DateTimeFormatter FILE_TIME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
   private static final DateTimeFormatter DISPLAY_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
@@ -37,8 +47,11 @@ final class EditorCrashSupport {
   }
 
   /**
-   * Writes a crash report as readable text and as JSON to the user's log folder.
+   * Writes a crash report as readable text and as JSON to the user's log folder. The names of both files
+   * contain the current time to the second.
    *
+   * @param throwable the error; {@code null} is reported as an unknown one
+   * @param thread thread in which it happened, or {@code null} if it isn't known
    * @return the text file, or {@code null} if the report couldn't be written
    */
   static Path writeCrashLog(Throwable throwable, Thread thread) {
@@ -74,7 +87,12 @@ final class EditorCrashSupport {
     }
   }
 
-  /** Returns the readable text of a crash report. {@code null} arguments are replaced by stand-ins. */
+  /**
+   * Returns the readable text of a crash report: time, thread, exception and stack trace.
+   *
+   * @param throwable the error; {@code null} is reported as an unknown one
+   * @param thread thread in which it happened; {@code null} means the current one
+   */
   static String buildCrashReport(Throwable throwable, Thread thread) {
     Throwable failure = throwable != null ? throwable : new RuntimeException("Unknown editor failure");
     Thread sourceThread = thread != null ? thread : Thread.currentThread();
@@ -97,6 +115,11 @@ final class EditorCrashSupport {
         stack.toString().stripTrailing());
   }
 
+  /**
+   * Handles an exception that ended a task or event. It is logged and written to a crash log on the thread
+   * where it happened, and then shown to the user on the JavaFX thread. If JavaFX isn't running, the log is all
+   * there is. A known harmless exception of JavaFX is only logged.
+   */
   private static void handleUncaught(Thread thread, Throwable throwable) {
     if (isRecoverableJavaFxToolbarTraversalBug(throwable)) {
       log.warn(
@@ -123,7 +146,8 @@ final class EditorCrashSupport {
   }
 
   /**
-   * Returns whether an exception comes from a known JavaFX toolbar bug (JDK-8364088) that is safe to ignore.
+   * Returns whether an exception comes from a known JavaFX toolbar bug (JDK-8364088) that is safe to ignore. It
+   * happens when the focus moves within a toolbar and is recognized by the methods in its stack trace.
    */
   static boolean isRecoverableJavaFxToolbarTraversalBug(Throwable throwable) {
     if (!(throwable instanceof NullPointerException)) return false;
@@ -142,7 +166,10 @@ final class EditorCrashSupport {
     return toolbarSelect && focusCleanup;
   }
 
-  /** Returns whether an exception or one of its causes is an {@link OutOfMemoryError}. */
+  /**
+   * Returns whether an exception or one of its causes is an {@link OutOfMemoryError}. At most 32 causes are
+   * followed, because causes can form a circle.
+   */
   static boolean containsOutOfMemory(Throwable throwable) {
     Throwable current = throwable;
     for (int depth = 0; current != null && depth < 32; depth++) {
@@ -152,6 +179,12 @@ final class EditorCrashSupport {
     return false;
   }
 
+  /**
+   * Shows the error dialog unless one is already open. Must be called on the JavaFX thread.
+   *
+   * @param logFile the crash log, or {@code null} if it couldn't be written
+   * @param outOfMemory whether to explain how to give the editor more memory
+   */
   private static void showCrashAlert(
       Thread thread,
       Throwable throwable,
@@ -185,6 +218,10 @@ final class EditorCrashSupport {
     }
   }
 
+  /**
+   * Returns the folder for crash logs: {@code Library/Logs/JVN} in the home folder on a Mac, otherwise
+   * {@code .jvn/logs} there. Without a known home folder, it is in the current one.
+   */
   private static Path defaultLogDirectory() {
     String home = System.getProperty("user.home", "").trim();
     if (home.isEmpty()) {
@@ -197,6 +234,7 @@ final class EditorCrashSupport {
     return Path.of(home, ".jvn", "logs");
   }
 
+  /** Returns the message of an exception, or the name of its class if it has none. */
   private static String safeMessage(Throwable throwable) {
     if (throwable == null) return "Unknown error";
     String message = throwable.getMessage();

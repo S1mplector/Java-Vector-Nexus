@@ -15,20 +15,47 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 
-/** Literal media references used by the project, independent of VNS declaration namespaces. */
+/**
+ * Collects where a project uses assets without declaring them: sounds in script commands, and fonts, icons and
+ * backgrounds in configuration files. The use shows what an asset is for. Only paths that are written out are
+ * found, not those with variables.
+ */
 final class AssetUsageIndex {
   private final Path root;
   private final FilesystemAssetManager assets;
+  /** Uses by relative path and type, each with an explanation of where it was first found. */
   private final Map<String, Map<AssetKind, String>> uses = new HashMap<>();
+  /**
+   * Paths that have already been looked up, since searching the disk is slow. An empty text means that there is
+   * no such file.
+   */
   private final Map<String, String> resolved = new HashMap<>();
 
+  /**
+   * Creates an empty index. Fill it with {@link #readConfigurations} and {@link #readCommand}.
+   *
+   * @param root absolute folder of the project
+   */
   AssetUsageIndex(Path root) {
     this.root = root;
     assets = new FilesystemAssetManager(root);
   }
 
+  /**
+   * Returns what an asset is used for, with an explanation for each type.
+   *
+   * @param path path relative to the project
+   * @return an empty map if no use is known
+   */
   Map<AssetKind, String> uses(String path) { return uses.getOrDefault(path, Map.of()); }
 
+  /**
+   * Remembers the sound of a script line, if it is a command that plays a sound effect, voice or music.
+   *
+   * @param raw line of the script
+   * @param file the script
+   * @param lineNumber line counted from 1, for the explanation
+   */
   void readCommand(String raw, Path file, int lineNumber) {
     String line = raw.strip();
     if (!line.startsWith("[")) return;
@@ -54,12 +81,21 @@ final class AssetUsageIndex {
     }
   }
 
+  /**
+   * Returns whether a file has the name or extension of a configuration file, such as {@code .menu} or
+   * {@code .style}.
+   */
   static boolean isConfiguration(Path path) {
     String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
     return name.equals("jvn.project") || name.endsWith(".properties") || name.endsWith(".theme")
         || name.endsWith(".style") || name.endsWith(".menu") || name.endsWith(".layout");
   }
 
+  /**
+   * Reads the project's manifest and all configuration files in the configuration folders.
+   *
+   * @throws IOException if one of them can't be read
+   */
   void readConfigurations() throws IOException {
     readConfiguration(root.resolve("jvn.project"));
     for (String folder : List.of("config", "game/config")) {
@@ -73,6 +109,10 @@ final class AssetUsageIndex {
     }
   }
 
+  /**
+   * Remembers the fonts, icons and background pictures of a configuration file. A missing or damaged file is
+   * ignored.
+   */
   private void readConfiguration(Path file) throws IOException {
     if (!Files.isRegularFile(file)) return;
     Properties props = new Properties();
@@ -93,11 +133,20 @@ final class AssetUsageIndex {
     }
   }
 
+  /** Remembers a use of an asset, if the file exists. */
   private void add(String raw, AssetKind kind, AssetType type, String reason) {
     String relative = resolve(raw, type);
     if (!relative.isEmpty()) uses.computeIfAbsent(relative, ignored -> new EnumMap<>(AssetKind.class)).putIfAbsent(kind, reason);
   }
 
+  /**
+   * Finds the file that the game would load for a path.
+   *
+   * @param raw path as written in the script or file
+   * @param type type of the asset, which decides the folders to search
+   * @return its path relative to the project, or an empty text if it doesn't exist, is outside the project, or
+   *     the path is absolute or contains a variable
+   */
   String resolve(String raw, AssetType type) {
     return resolved.computeIfAbsent(type + "/" + raw, ignored -> {
       try {

@@ -6,10 +6,20 @@ import java.util.concurrent.TimeUnit;
 import javafx.application.ConditionalFeature;
 import javafx.application.Platform;
 
-/** Short, separate-process check of the real JavaFX renderer used by managed launches. */
+/**
+ * A small program that shows how JavaFX draws on this computer. Engine Hub starts it in a process of its own,
+ * because the choice is made once when JavaFX starts, and shows its output.
+ */
 public final class GraphicsProbe {
   private GraphicsProbe() {}
 
+  /**
+   * Starts JavaFX, prints the system, the chosen settings and whether the graphics card is used, and ends. The
+   * messages of JavaFX itself about drawing are switched on as well.
+   *
+   * @param args not used
+   * @throws IllegalStateException if JavaFX hasn't started after 15 seconds
+   */
   public static void main(String[] args) throws Exception {
     GraphicsPipeline.configure();
     System.setProperty("prism.verbose", "true");

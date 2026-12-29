@@ -16,11 +16,18 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-/** Reads the VNS declaration graph, which is the authoritative source of existing labels. */
+/**
+ * Reads which assets the scripts of a project declare. These labels are certain, so guesses are based on them.
+ * All scripts in the scripts folders are read, whether or not another script includes them.
+ */
 @SuppressWarnings("NullAway")
 final class AssetDeclarationCatalog {
   private static final Pattern BACKGROUND = Pattern.compile(
       "^\\s*@background\\s+(\\S+)\\s+(.+?)\\s*$", Pattern.CASE_INSENSITIVE);
+  /**
+   * A line with {@code @charimg}: character, label and path. Also used by
+   * {@link LayeredCharacterProjectCatalog}.
+   */
   static final Pattern CHAR_IMAGE = Pattern.compile(
       "^\\s*@charimg\\s+(\\S+)\\s+(\\S+)\\s+(.+?)\\s*$", Pattern.CASE_INSENSITIVE);
   private static final Pattern CHAR_LAYER = Pattern.compile(
@@ -28,6 +35,16 @@ final class AssetDeclarationCatalog {
   private static final Pattern CHARACTER = Pattern.compile(
       "^\\s*@character\\s+(\\S+)(?:\\s+.*)?$", Pattern.CASE_INSENSITIVE);
 
+  /**
+   * Reads all scripts and configuration files of a project.
+   *
+   * <p>If a file is declared several times, the first declaration counts and the others are counted as aliases.
+   * If a label is used for several files, all of them are reported as conflicting. A folder gets an owner only
+   * if all declared files in it and below belong to the same one.
+   *
+   * @param root absolute folder of the project
+   * @throws IOException if a script can't be read, for example because it isn't UTF-8
+   */
   Index scan(Path root) throws IOException {
     Map<String, Declaration> byPath = new LinkedHashMap<>();
     Map<String, List<Declaration>> byDirectory = new HashMap<>();
@@ -104,6 +121,12 @@ final class AssetDeclarationCatalog {
         Map.copyOf(byScopedLabel), usage, new AssetContentIndex(root, immutableDirectories.values(), conflictingPaths));
   }
 
+  /**
+   * Returns whether a script text declares a character.
+   *
+   * @param source text of the script; may be {@code null}
+   * @param owner ID of the character
+   */
   boolean containsCharacter(String source, String owner) {
     if (source == null || source.isBlank()) return false;
     for (String line : source.split("\\R")) {
@@ -114,6 +137,10 @@ final class AssetDeclarationCatalog {
     return false;
   }
 
+  /**
+   * Reads a declaration from a line, or returns {@code null} if it holds none. Layers whose path suggests a
+   * prop, panel or another such type get that type.
+   */
   private Declaration declaration(Path sourceFile, int lineNumber, String line, AssetUsageIndex usage) {
     Matcher background = BACKGROUND.matcher(line);
     if (background.matches()) {
@@ -142,6 +169,10 @@ final class AssetDeclarationCatalog {
     return null;
   }
 
+  /**
+   * Returns the path of a declaration relative to the project. Quotes and comments are removed. If the game
+   * would find the file elsewhere, such as in a folder for images, that path is returned.
+   */
   private String declarationPath(String raw, AssetUsageIndex usage) {
     if (raw == null) return "";
     String value = stripInlineComment(raw.strip());
@@ -153,6 +184,7 @@ final class AssetDeclarationCatalog {
     return resolved.isEmpty() ? AssetPathHeuristics.normalizeRelative(value) : resolved;
   }
 
+  /** Removes a comment at the end of a line. It starts with a {@code #} after a space that isn't within quotes. */
   static String stripInlineComment(String value) {
     boolean quoted = false;
     boolean escaped = false;
@@ -171,10 +203,34 @@ final class AssetDeclarationCatalog {
     return value;
   }
 
+  /**
+   * A declaration in a script.
+   *
+   * @param relativePath path of the asset relative to the project
+   * @param kind what it is used for
+   * @param owner ID of the character, or an empty text for backgrounds
+   * @param label name of the asset
+   * @param sourceFile script with the declaration
+   * @param line line in the script, counted from 1
+   * @param sourceLineText the whole line without spaces around it
+   */
   record Declaration(
       String relativePath, AssetKind kind, String owner, String label, Path sourceFile,
       int line, String sourceLineText) {}
 
+  /**
+   * Everything that the scripts say about assets.
+   *
+   * @param byPath first declaration of each file, by its relative path
+   * @param byDirectory all declarations by the folder of their file
+   * @param ownerByDirectory owner of each folder in which everything belongs to the same one
+   * @param characterIds characters that are declared or have pictures
+   * @param conflictingPaths files that share a label with another file
+   * @param aliasCounts number of labels for files that have several
+   * @param byScopedLabel first declaration of each label, by {@link AssetPathHeuristics#scopeKey}
+   * @param usage where commands and configuration files use assets
+   * @param content the declared files by their content
+   */
   record Index(
       Map<String, Declaration> byPath, Map<String, List<Declaration>> byDirectory,
       Map<String, String> ownerByDirectory, Set<String> characterIds,

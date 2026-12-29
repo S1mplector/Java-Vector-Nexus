@@ -19,6 +19,7 @@ final class PreflightSummaryFormatter {
         "Connection: " + connectionText(result));
   }
 
+  /** Returns how many commits the branch is ahead of and behind the remote one. */
   private static String syncText(GitVcsService.PreflightResult result) {
     if (result.ahead() == 0 && result.behind() == 0) return "up to date";
     if (result.ahead() > 0 && result.behind() > 0) {
@@ -28,11 +29,13 @@ final class PreflightSummaryFormatter {
     return result.behind() + " behind";
   }
 
+  /** Returns the number of changed files. */
   private static String changesText(GitVcsService.PreflightResult result) {
     if (result.changedFileCount() == 0) return "none";
     return result.changedFileCount() + (result.changedFileCount() == 1 ? " file" : " files");
   }
 
+  /** Returns the state of the connection. A missing sign-in is reported before an unreachable remote. */
   private static String connectionText(GitVcsService.PreflightResult result) {
     if (!result.hasRemote()) return "no remote configured";
     if (!result.credentialsOk()) return "sign-in required";

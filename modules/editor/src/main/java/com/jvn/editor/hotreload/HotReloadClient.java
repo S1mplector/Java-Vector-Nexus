@@ -11,23 +11,28 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Sends a {@code RELOAD <path>} command to a running JVN runtime's HotReloadServer.
+ * Tells a running game that a script was saved, so that it loads the script again. The command
+ * {@code RELOAD <path>} is sent to the hot reload server of the runtime on this computer.
  *
- * <p>Reads the target port from the system property {@code jvn.hotReload.port}.
- * If the property is absent or the connection fails, the send is silently skipped.</p>
+ * <p>The port comes from the system property {@code jvn.hotReload.port}. Hot reload is an extra, so nothing is
+ * reported to the user if the property is missing or no game answers; a failed connection only shows up in the
+ * debug log.
  */
 public final class HotReloadClient {
 
   private static final Logger log = LoggerFactory.getLogger(HotReloadClient.class);
+  /** System property with the port of the running game. */
   private static final String PROP_PORT = "jvn.hotReload.port";
 
   private HotReloadClient() {}
 
   /**
-   * Fire-and-forget: connects to localhost on the configured port, sends
-   * {@code RELOAD <scriptPath>}, then closes the connection.
+   * Sends the command and closes the connection without waiting for an answer. The caller waits until the
+   * connection is made, at most a second, and usually much less.
    *
-   * @param scriptPath the asset-relative path of the saved script (e.g. {@code story/ch01.vns})
+   * <p>Nothing is sent for a blank path or one with a line break, which would end the command early.
+   *
+   * @param scriptPath path of the saved script within the scripts folder, such as {@code story/ch01.vns}
    */
   public static void sendReload(String scriptPath) {
     if (scriptPath == null || scriptPath.isBlank() || scriptPath.contains("\n") || scriptPath.contains("\r")) return;

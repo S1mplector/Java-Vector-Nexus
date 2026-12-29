@@ -10,13 +10,19 @@ import javafx.scene.control.MenuButton;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.Region;
 
-/** Keeps native menu navigation and full category names as window space changes. */
+/**
+ * A menu bar for narrow windows. If the menus don't fit in one row, they get the style state {@code stacked},
+ * for which the style sheet can use another arrangement. If there still isn't enough room, the bar can be
+ * scrolled. No menu is hidden or shortened.
+ */
 public final class EditorMenuStrip extends ScrollPane {
   private static final PseudoClass STACKED = PseudoClass.getPseudoClass("stacked");
   private final MenuBar bar;
   private boolean stacked;
+  /** Width that the menus need without the state {@code stacked}. */
   private double inlineWidth;
 
+  /** Wraps a menu bar. Add all menus before, because only those are scrolled into view when they open. */
   public EditorMenuStrip(MenuBar bar) {
     super(bar);
     this.bar = bar;
@@ -55,6 +61,11 @@ public final class EditorMenuStrip extends ScrollPane {
     super.layoutChildren();
   }
 
+  /**
+   * Scrolls until the button of a menu is visible.
+   *
+   * @param graphic icon of the menu, from which its button is found; without one, nothing happens
+   */
   private void reveal(Node graphic) {
     double viewport = getViewportBounds().getWidth();
     double overflow = bar.getWidth() - viewport;

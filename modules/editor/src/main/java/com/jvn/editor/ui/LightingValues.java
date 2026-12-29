@@ -11,10 +11,15 @@ import com.jvn.core.vn.stage.VnStagePreset;
 
 import javafx.scene.paint.Color;
 
-/** Text forms of single values in the Scene Lighting Studio's files and fields: colors, numbers, blend modes, bounds. */
+/**
+ * Text forms of single values in the Scene Lighting Studio's files and fields: colors, numbers, blend modes,
+ * bounds. Numbers are always written with a decimal point, whatever the language of the computer, because the
+ * game reads the same files. Whole lists are written by {@link LightingSetupFormat}.
+ */
 final class LightingValues {
   private LightingValues() {}
 
+  /** The blend modes offered for tint zones, with the spelling used in files. The first one is the default. */
   static final String[] BLEND_MODES = {
       "Normal",
       "Multiply",
@@ -41,7 +46,12 @@ final class LightingValues {
     return String.format(Locale.ROOT, "#%02X%02X%02X", r, g, b);
   }
 
-  /** Reads a color in any web format. Blank or invalid text gives the fallback, or white if that is null. */
+  /**
+   * Reads a color in any format that {@link Color#web(String)} accepts.
+   *
+   * @param raw text to read; may be {@code null}
+   * @param fallback color for blank or invalid text; {@code null} means white
+   */
   static Color parseColor(String raw, Color fallback) {
     String value = ImageToolSupport.trimPath(raw);
     if (value.isBlank()) return fallback == null ? Color.WHITE : fallback;
@@ -53,7 +63,13 @@ final class LightingValues {
     }
   }
 
-  /** Returns the blend mode with its usual spelling, otherwise the fallback's, or Normal. */
+  /**
+   * Returns a blend mode with the spelling from {@link #BLEND_MODES}. Case and surrounding spaces don't matter.
+   *
+   * @param raw blend mode to look up; may be {@code null}
+   * @param fallback blend mode to use if {@code raw} is unknown. If it is unknown too, the result is
+   *     {@code Normal}.
+   */
   static String canonicalBlendMode(String raw, String fallback) {
     String mode = ImageToolSupport.trimPath(raw);
     if (!mode.isBlank()) {
@@ -70,19 +86,26 @@ final class LightingValues {
     return BLEND_MODES[0];
   }
 
-  /** Writes a number with four decimals and a decimal point. */
+  /** Writes a number with four decimals and a decimal point. Used for the project's state file. */
   static String formatDouble(double value) {
     return String.format(Locale.ROOT, "%.4f", value);
   }
 
-  /** Writes a number with three decimals and a decimal point. */
+  /**
+   * Writes a number with three decimals and a decimal point. Used for exported files, where most values range
+   * from 0 through 1.
+   */
   static String formatNormalized(double value) {
     return String.format(Locale.ROOT, "%.3f", value);
   }
 
   /**
-   * Writes shadow framing as offset, scale and angle. {@code units} is 1 for files and 100 for percentages in fields;
-   * the angle isn't scaled. Null gives an empty text.
+   * Writes the adjustment of a shadow as horizontal and vertical offset, horizontal and vertical scale, and
+   * angle, separated by commas.
+   *
+   * @param framing the adjustment, or {@code null} for an empty text
+   * @param units factor for offsets and scales: 1 for files and 100 for percentages in fields. The angle in
+   *     degrees isn't changed by it.
    */
   static String framingString(VnStagePreset.ShadowFraming framing, double units) {
     if (framing == null) return "";
@@ -103,7 +126,10 @@ final class LightingValues {
   }
 
   /**
-   * Reads four percentages separated by commas as fractions. Throws {@link IllegalArgumentException} for anything else.
+   * Reads four percentages separated by commas, such as {@code 10, 20, 50, 40} for a box, and returns them as
+   * fractions.
+   *
+   * @throws IllegalArgumentException if there aren't exactly four finite numbers
    */
   static double[] parsePercentVector(String input) {
     double[] values = Stream.of(input.split(",")).map(String::strip).mapToDouble(Double::parseDouble).toArray();
@@ -114,19 +140,34 @@ final class LightingValues {
     return values;
   }
 
-  /** Writes the ground position, horizon and strength separated by commas, each multiplied by {@code units}. */
+  /**
+   * Writes where a light falls on the floor: horizontal and vertical position, horizon and strength, separated
+   * by commas. The light on the floor and its exposure are saved separately.
+   *
+   * @param units factor for all four values: 1 for files and 100 for percentages in fields
+   */
   static String groundProjectionString(VnStagePreset.GroundProjection ground, double units) {
     return formatNormalized(ground.groundX() * units) + "," + formatNormalized(ground.groundY() * units) + ","
         + formatNormalized(ground.horizon() * units) + "," + formatNormalized(ground.strength() * units);
   }
 
-  /** Reads a value as a percentage. Values from -1 to 1 are taken to be fractions. */
+  /**
+   * Reads a setting as a percentage. Older files hold percentages and newer ones fractions, so values from -1
+   * through 1 are taken to be fractions and multiplied by 100. A percentage in that range can't be told apart
+   * and is read as a fraction too.
+   *
+   * @param raw text to read; may be {@code null}
+   * @param fallback value for missing or invalid text. It is treated like a value from the file.
+   */
   static double setupPercentage(String raw, double fallback) {
     double value = TextValues.parseFiniteDouble(raw, fallback);
     return Math.abs(value) <= 1 ? value * 100 : value;
   }
 
-  /** Escapes backslashes and line breaks so that a text fits on one line of a properties file. */
+  /**
+   * Escapes backslashes and line breaks, so that a text fits on one line of a properties file and is read back
+   * unchanged. {@code null} gives an empty text.
+   */
   static String escapeSetupValue(String value) {
     return Objects.toString(value, "").replace("\\", "\\\\").replace("\r", "\\r").replace("\n", "\\n");
   }

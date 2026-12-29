@@ -6,7 +6,10 @@ import javafx.scene.CacheHint;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
 
-/** Standard scalable Windows 7-style refresh icon shared by every editor surface. */
+/**
+ * The icon for reading contents again, used everywhere in the editor. It grows and glows while the mouse is
+ * over the button in which it is placed.
+ */
 public final class RefreshIcon extends Pane {
   private static final Color GLOW = Color.web("#63c9f2");
   private final double iconSize;
@@ -25,14 +28,21 @@ public final class RefreshIcon extends Pane {
     IconButtonGlow.install(this, iconSize, GLOW);
   }
 
+  /**
+   * Creates the icon.
+   *
+   * @param size width and height in pixels, limited to 14 through 32
+   */
   public static RefreshIcon of(double size) {
     return new RefreshIcon(size);
   }
 
+  /** Creates the icon with 18 pixels. */
   public static RefreshIcon compact() {
     return of(18);
   }
 
+  /** Returns the width and height in pixels after limiting. */
   public double iconSize() {
     return iconSize;
   }

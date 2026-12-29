@@ -12,12 +12,23 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 
-/** Compact Aero glyph registry for dense editor controls and status surfaces. */
+/**
+ * Icons for buttons and status lines that are drawn from a path by CSS. Each icon has a method with a web
+ * color. Most have a second one without a parameter, which uses a default color, mostly a muted gray. Icons are
+ * 12 to 17 pixels wide and high unless a size is given, and clicks go through them to the button.
+ *
+ * <p>White and a few general grays are replaced for some icons, so that for example deleting is red and playing
+ * is green in every toolbar.
+ */
 public final class CssIcon {
   private CssIcon() {}
 
   // ── SVG path data ──
 
+    /**
+     * Paths of the icons in the form of SVG. They are scaled to the size of the icon, so only their proportions
+     * matter.
+     */
     private static final String PATH_SPARKLES = "M19 8.3q-.125 0-.262-.075Q18.6 8.15 18.55 8l-.8-1.75-1.75-.8q-.15-.05-.225-.188Q15.7 5.125 15.7 5t.075-.263Q15.85 4.6 16 4.55l1.75-.8.8-1.75q.05-.15.188-.225.137-.075.262-.075t.263.075q.137.075.187.225l.8 1.75 1.75.8q.15.05.225.187.075.138.075.263t-.075.262Q22.15 5.4 22 5.45l-1.75.8-.8 1.75q-.05.15-.187.225-.138.075-.263.075Zm0 14q-.125 0-.262-.075-.138-.075-.188-.225l-.8-1.75-1.75-.8q-.15-.05-.225-.188-.075-.137-.075-.262t.075-.262q.075-.138.225-.188l1.75-.8.8-1.75q.05-.15.188-.225.137-.075.262-.075t.263.075q.137.075.187.225l.8 1.75 1.75.8q.15.05.225.188.075.137.075.262t-.075.262q-.075.138-.225.188l-1.75.8-.8 1.75q-.05.15-.187.225-.138.075-.263.075ZM9 18.575q-.275 0-.525-.15T8.1 18l-1.6-3.5L3 12.9q-.275-.125-.425-.375-.15-.25-.15-.525t.15-.525q.15-.25.425-.375l3.5-1.6L8.1 6q.125-.275.375-.425.25-.15.525-.15t.525.15q.25.15.375.425l1.6 3.5 3.5 1.6q.275.125.425.375.15.25.15.525t-.15.525q-.15.25-.425.375l-3.5 1.6L9.9 18q-.125.275-.375.425-.25.15-.525.15Zm0-3.425L10 13l2.15-1L10 11 9 8.85 8 11l-2.15 1L8 13ZM9 12Z";
   private static final String PATH_THEATER = "M21 2h-8c-1.1 0-2 .9-2 2v3.5h1.5c1.1 0 2 .9 2 2v4.95c1.04.48 2.24.68 3.5.47 2.93-.49 5-3.17 5-6.14V4c0-1.1-.9-2-2-2zm-7 4.5c0-.55.45-1 1-1s1 .45 1 1-.45 1-1 1-1-.45-1-1zm4.85 4.38h-3.72c-.38 0-.63-.41-.44-.75.39-.66 1.27-1.13 2.3-1.13s1.91.47 2.3 1.14c.19.33-.06.74-.44.74zM19 7.5c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z M11 9H3c-1.1 0-2 .9-2 2v4.79c0 3.05 2.19 5.77 5.21 6.16C9.87 22.42 13 19.57 13 16v-5c0-1.1-.9-2-2-2zm-7 4.5c0-.55.45-1 1-1s1 .45 1 1-.45 1-1 1-1-.45-1-1zm5.3 3.25c-.38.67-1.27 1.14-2.3 1.14s-1.91-.47-2.3-1.14c-.19-.34.06-.75.44-.75h3.72c.38 0 .63.41.44.75zM9 14.5c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z";
   private static final String PATH_ROBOT = "M20 9V7c0-1.1-.9-2-2-2h-3c0-1.66-1.34-3-3-3S9 3.34 9 5H6c-1.1 0-2 .9-2 2v2c-1.66 0-3 1.34-3 3s1.34 3 3 3v4c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-4c1.66 0 3-1.34 3-3s-1.34-3-3-3zM7.5 11.5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5S9.83 13 9 13s-1.5-.67-1.5-1.5zM15 17H9c-.55 0-1-.45-1-1s.45-1 1-1h6c.55 0 1 .45 1 1s-.45 1-1 1zm0-4c-.83 0-1.5-.67-1.5-1.5S14.17 10 15 10s1.5.67 1.5 1.5S15.83 13 15 13z";
@@ -156,12 +167,14 @@ public final class CssIcon {
   public static Region clearX(String color)   { return icon(PATH_CLEAR_X, color, 13); }
   public static Region undo(String color)     { return icon(PATH_UNDO, color, 14); }
   public static Region redo(String color)     { return icon(PATH_REDO, color, 14); }
+  /** Returns the usual icon for reading contents again. It always has the same colors; the given one is ignored. */
   public static Region refresh(String color)  { return RefreshIcon.compact(); }
   public static Region speech(String color)   { return icon(PATH_SPEECH, color, 14); }
   public static Region list(String color)     { return icon(PATH_LIST, color, 14); }
   public static Region search(String color)   { return icon(PATH_SEARCH, color, 14); }
   public static Region grid(String color)     { return icon(PATH_GRID, color, 14); }
   public static Region palette(String color)  { return icon(PATH_PALETTE, color, 14); }
+  /** Returns the warning triangle of {@link AlertIcon}. */
   public static Region warning(String color)  {
     return AlertIcon.of(compactAccent(PATH_WARNING, color), 16);
   }
@@ -200,6 +213,7 @@ public final class CssIcon {
   public static Region timelineZoomIn(String color) { return icon(PATH_TIMELINE_ZOOM_IN, color, 17); }
   public static Region timelineZoomOut(String color) { return icon(PATH_TIMELINE_ZOOM_OUT, color, 17); }
   public static Region timelineFit(String color) { return icon(PATH_TIMELINE_FIT, color, 17); }
+  /** Returns a curve with its keyframes. The color applies to the curve only. */
   public static Region timelineGraph(String color) {
     Region curve = shapeLayer(PATH_TIMELINE_GRAPH, color, 17);
     Region keys = shapeLayer(PATH_TIMELINE_GRAPH_KEYS, "#f0b673", 17);
@@ -277,7 +291,11 @@ public final class CssIcon {
   public static Region settings() { return settings("#b0b8c8"); }
 
   /**
-   * Creates a section header label with a leading CSS icon.
+   * Creates a heading with an icon before its text.
+   *
+   * @param icon the icon
+   * @param text the text
+   * @param style CSS for the text
    */
   public static HBox iconLabel(Region icon, String text, String style) {
     Label label = new Label(text);
@@ -289,6 +307,13 @@ public final class CssIcon {
 
   // ── Core builder ──
 
+  /**
+   * Sets what all icons have in common: they are drawn once and kept as an image, fit exactly on the pixels and
+   * don't react to the mouse.
+   *
+   * @param region the icon, which is changed
+   * @return the same icon
+   */
   public static <T extends Region> T prepare(T region) {
     if (!region.getStyleClass().contains("jvn-fx-icon")) {
       region.getStyleClass().add("jvn-fx-icon");
@@ -304,6 +329,13 @@ public final class CssIcon {
     return region;
   }
 
+  /**
+   * Creates an icon from any path.
+   *
+   * @param svgPath the path in the form of SVG, without single quotes
+   * @param color web color; white and some grays are replaced for known paths
+   * @param size width and height in pixels
+   */
   public static Region icon(String svgPath, String color, double size) {
     String enamel = compactAccent(svgPath, color);
     Region glyph = new Region();
@@ -350,6 +382,7 @@ public final class CssIcon {
     return icon;
   }
 
+  /** Creates a path without the shine of {@link #icon}, for icons that consist of several paths. */
   private static Region shapeLayer(String svgPath, String color, double size) {
     Region glyph = new Region();
     glyph.getStyleClass().add("jvn-fx-icon-shape");
@@ -370,6 +403,10 @@ public final class CssIcon {
     return glyph;
   }
 
+  /**
+   * Returns the color for an icon. Only white and general grays are replaced, and only for paths with a color
+   * of their own.
+   */
   private static String compactAccent(String svgPath, String requested) {
     if (!isNeutral(requested)) return requested;
     if (PATH_REDO.equals(svgPath)) return "#42bfe8";
@@ -385,6 +422,7 @@ public final class CssIcon {
     return requested;
   }
 
+  /** Returns whether a color is white or one of the grays that the editor's toolbars use for any icon. */
   private static boolean isNeutral(String color) {
     if (color == null) return false;
     String value = color.trim().toLowerCase(java.util.Locale.ROOT);

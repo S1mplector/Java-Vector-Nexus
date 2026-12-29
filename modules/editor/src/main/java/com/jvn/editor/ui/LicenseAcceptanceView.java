@@ -9,10 +9,19 @@ import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.stage.*;
 
-/** Shared Editor and Launcher page; no launch/export gating. */
+/**
+ * Shows the license and terms of use, and lets the user save, export or skip a signed receipt. Editor and
+ * launcher share it. Nothing depends on whether the user accepts.
+ */
 public final class LicenseAcceptanceView {
   private LicenseAcceptanceView() {}
 
+  /**
+   * Opens the window. A problem with the documents or the stored receipts is shown in a dialog.
+   *
+   * @param owner window to which it belongs, or {@code null}
+   * @param appVersion version of the program, which is saved in the receipt
+   */
   public static void show(Window owner, String appVersion) {
     try {
       LicenseTerms terms = LicenseTerms.bundled();
@@ -114,6 +123,7 @@ public final class LicenseAcceptanceView {
       return stage;
   }
 
+  /** Creates a tab with a text that can't be edited. */
   private static Tab tab(String title, String content) {
     TextArea text = new TextArea(content); text.setEditable(false); text.setWrapText(true);
     text.positionCaret(0);
@@ -121,6 +131,7 @@ public final class LicenseAcceptanceView {
     tab.setGraphic(AeroIcon.of(title.startsWith("Receipt") ? AeroIcon.Kind.MANIFEST : AeroIcon.Kind.DOCUMENTATION, 18));
     tab.setClosable(false); return tab;
   }
+  /** Tells the user that something has failed. */
   private static void error(Window owner, Exception e) {
     EditorDialogs.info(owner, "License operation failed", "Could not complete the license operation. " + e.getMessage());
   }

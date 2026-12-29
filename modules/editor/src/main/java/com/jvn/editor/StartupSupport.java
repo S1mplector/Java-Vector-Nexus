@@ -11,12 +11,21 @@ import java.util.Locale;
 import java.util.Properties;
 import javafx.application.Platform;
 
-/** Helpers shared by the editor and launcher startup. */
+/**
+ * Helpers shared by the startup of the editor and of the launcher: finding the workspace, reading the Gradle
+ * version, and messages for the splash screen.
+ */
 public final class StartupSupport {
   private static final DateTimeFormatter STARTUP_TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss");
 
   private StartupSupport() {}
 
+  /**
+   * Reads the Gradle version of a workspace from the download address in its wrapper settings.
+   *
+   * @param wrapperProps the file {@code gradle-wrapper.properties}
+   * @return the version, such as {@code 8.10}, or {@code unknown} if the file can't be read or names no version
+   */
   public static String readGradleWrapperVersion(Path wrapperProps) {
     Properties props = new Properties();
     try (InputStream in = Files.newInputStream(wrapperProps)) {
@@ -34,6 +43,11 @@ public final class StartupSupport {
     }
   }
 
+  /**
+   * Turns the path of a start script from a project's manifest into the form that the player expects: relative
+   * to the scripts folder and with forward slashes. A blank or missing path gives {@code null}, which means the
+   * player's default.
+   */
   static String normalizeRuntimeScriptPath(String entryVns) {
     if (entryVns == null || entryVns.isBlank()) return null;
     String script = entryVns.trim().replace('\\', '/');
@@ -76,6 +90,10 @@ public final class StartupSupport {
     splash.showFailure(shown.summary(), shown.detail(), retry, Platform::exit);
   }
 
+  /**
+   * Puts a value in single quotes if it is empty or contains a space, so that Gradle doesn't split it. Quotes
+   * within the value aren't escaped. {@code null} counts as empty.
+   */
   static String quoteCliArg(String raw) {
     String value = raw == null ? "" : raw;
     if (value.isEmpty() || value.contains(" ")) {
@@ -84,6 +102,13 @@ public final class StartupSupport {
     return value;
   }
 
+  /**
+   * Returns a line for the log on the splash screen, with the current time.
+   *
+   * @param level kind of message; {@code null} means {@code INFO}
+   * @param category part of the startup it belongs to; {@code null} means {@code Startup}
+   * @param detail the message; may be {@code null}
+   */
   static String startupLogLine(String level, String category, String detail) {
     String time = LocalTime.now().format(STARTUP_TIME_FORMAT);
     String lv = level == null ? "INFO" : level.trim().toUpperCase(Locale.ROOT);

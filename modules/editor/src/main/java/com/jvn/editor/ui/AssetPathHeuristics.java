@@ -11,7 +11,11 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** File-type, path-taxonomy, and identifier rules shared by asset labeling components. */
+/**
+ * Rules for guessing from a file's path what it is and what to call it. All classes for asset labels use them.
+ * Except for {@link #isSupportedAsset} and {@link #requireProjectRoot}, the methods only look at text and not
+ * at the disk.
+ */
 final class AssetPathHeuristics {
   private static final Set<String> IMAGE_EXTENSIONS = Set.of(
       "png", "jpg", "jpeg", "gif", "bmp", "webp", "svg", "tif", "tiff");
@@ -25,12 +29,18 @@ final class AssetPathHeuristics {
 
   private AssetPathHeuristics() {}
 
+  /** Returns whether a file exists and has an extension that is known as an asset. */
   static boolean isSupportedAsset(Path path) {
     return path != null && Files.isRegularFile(path) && !"File".equals(mediaType(path.getFileName().toString()));
   }
 
+  /** Folders of a project in which assets are searched. */
   static final List<String> ASSET_ROOTS = List.of("assets", "game/images", "game/audio", "game/fonts", "game/video", "game/ui");
 
+  /**
+   * Returns the broad type of a file by its extension: {@code Image}, {@code Audio}, {@code Video},
+   * {@code Font}, {@code Data}, or {@code File} for anything else.
+   */
   static String mediaType(String filename) {
     String ext = extension(filename);
     if (IMAGE_EXTENSIONS.contains(ext) || Set.of("ico", "icns").contains(ext)) return "Image";
@@ -41,14 +51,17 @@ final class AssetPathHeuristics {
     return "File";
   }
 
+  /** Returns a name as an ID and also separates words written like {@code happyFace}. */
   static String nameTokens(String value) {
     return sanitizeId(value.replaceAll("([a-z0-9])([A-Z])", "$1_$2"));
   }
 
+  /** Words that mark a picture as a part of a character instead of a whole one. */
   private static final Set<String> LAYER_PARTS = Set.of("layer", "layers", "eyes", "eye", "mouth",
       "brow", "brows", "eyebrows", "snoot", "snoots", "hair", "body", "bodies", "outfit", "outfits", "additions",
       "arm", "arms", "leg", "legs", "hand", "hands", "tail", "head", "torso", "accessories");
 
+  /** Returns whether a folder or the file name contains a word for a part of a character, such as {@code eyes}. */
   static boolean isLayer(String path) {
     for (String part : pathParts(path)) {
       for (String token : nameTokens(stem(part)).split("_")) if (LAYER_PARTS.contains(token)) return true;
@@ -56,10 +69,18 @@ final class AssetPathHeuristics {
     return false;
   }
 
+  /** Returns whether the type is a picture or layer of a character. */
   static boolean characterArt(AssetKind kind) {
     return kind == AssetKind.CHARACTER_LAYER || kind == AssetKind.CHARACTER_SPRITE;
   }
 
+  /**
+   * Guesses the type of an asset. The extension comes first, then the names of folders, then the file name. A
+   * picture that nothing is known about is {@link AssetAutoLabelService.AssetKind#UNKNOWN}.
+   *
+   * @param path path of the asset, preferably relative to the project so that folders outside it don't count;
+   *     may be {@code null}
+   */
   static AssetKind kindFromPath(Path path) {
     if (path == null) return AssetKind.UNKNOWN;
     String normalized = path.toString().replace('\\', '/').toLowerCase(Locale.ROOT);
@@ -117,6 +138,10 @@ final class AssetPathHeuristics {
     return AssetKind.UNKNOWN;
   }
 
+  /**
+   * Returns the ID of the character to whose folder a file belongs, or an empty text. It is the first folder
+   * below one such as {@code characters} whose name isn't general, like {@code poses} or {@code eyes}.
+   */
   static String characterFolder(String path) {
     List<String> parts = pathParts(path);
     for (int i = 0; i < parts.size() - 1; i++) {
@@ -131,9 +156,17 @@ final class AssetPathHeuristics {
     return "";
   }
 
+  /** Folders that contain one folder for each character. */
   private static final Set<String> CHARACTER_ROOTS = Set.of("characters", "character", "portraits",
       "sprites", "voices", "voice");
 
+  /**
+   * Guesses to which character or thing an asset belongs.
+   *
+   * @param relativePath path relative to the project
+   * @param kind type of the asset
+   * @return an ID, or an empty text for types without an owner
+   */
   static String inferOwner(String relativePath, AssetKind kind) {
     List<String> parts = pathParts(relativePath);
     String folderOwner = characterFolder(relativePath);
@@ -157,6 +190,11 @@ final class AssetPathHeuristics {
     return "";
   }
 
+  /**
+   * Makes the ID of a thing from a file name. A part after {@code " - "}, general words such as {@code props}
+   * at the beginning, and a number at the end of longer names are dropped, so that the pictures of one thing
+   * get the same ID.
+   */
   static String inferEntityId(String relativePath, AssetKind kind) {
     String originalStem = stem(Path.of(relativePath).getFileName().toString());
     int separator = originalStem.lastIndexOf("_-_");
@@ -170,6 +208,17 @@ final class AssetPathHeuristics {
     return label.isBlank() ? kind.name().toLowerCase(Locale.ROOT) + "_asset" : label;
   }
 
+  /**
+   * Makes a label from a file name. The name of the owner and general words at the beginning are left out,
+   * because the owner is part of the declaration. Layers in a folder such as {@code eyes} get a label that
+   * starts with the part, preceded by the direction of the head if a folder names one, for example
+   * {@code side_eyes_closed}.
+   *
+   * @param relativePath path relative to the project
+   * @param kind type of the asset
+   * @param owner ID of its owner, or an empty text
+   * @return a valid ID, never empty
+   */
   static String inferLabel(String relativePath, AssetKind kind, String owner) {
     Path path = Path.of(relativePath);
     String originalStem = stem(path.getFileName().toString());
@@ -230,6 +279,14 @@ final class AssetPathHeuristics {
         ? kind.name().toLowerCase(Locale.ROOT) + "_asset" : normalized);
   }
 
+  /**
+   * Returns a label that its owner doesn't use yet, adding {@code _2}, {@code _3} and so on if necessary. The
+   * set isn't changed.
+   *
+   * @param owner ID of the owner, or an empty text
+   * @param candidate wanted label
+   * @param used labels in use, as returned by {@link #scopeKey}
+   */
   static String uniqueLabel(String owner, String candidate, Set<String> used) {
     String base = sanitizeId(candidate);
     if (base.isBlank()) base = "asset";
@@ -239,6 +296,12 @@ final class AssetPathHeuristics {
     return value;
   }
 
+  /**
+   * Returns the folder within {@code assets} into which an imported file of this type goes.
+   *
+   * @param kind type of the asset
+   * @param owner character it belongs to; may be blank or {@code null}
+   */
   static String recommendedDirectory(AssetKind kind, String owner) {
     return switch (kind) {
       case BACKGROUND -> "backgrounds";
@@ -260,6 +323,11 @@ final class AssetPathHeuristics {
     };
   }
 
+  /**
+   * Returns the absolute folder of a project.
+   *
+   * @throws IOException if it is {@code null} or doesn't exist
+   */
   static Path requireProjectRoot(Path root) throws IOException {
     Path normalized = root == null ? null : root.toAbsolutePath().normalize();
     if (normalized == null || !Files.isDirectory(normalized)) {
@@ -268,10 +336,20 @@ final class AssetPathHeuristics {
     return normalized;
   }
 
+  /**
+   * Returns the path of a file relative to the project, with forward slashes.
+   *
+   * @param root absolute folder of the project
+   * @param file a file in it
+   */
   static String relative(Path root, Path file) {
     return normalizeRelative(root.relativize(file.toAbsolutePath().normalize()).toString());
   }
 
+  /**
+   * Returns a path with forward slashes and without {@code ./} or a slash at the beginning. {@code null} gives
+   * an empty text.
+   */
   static String normalizeRelative(String value) {
     if (value == null) return "";
     String normalized = value.strip().replace('\\', '/');
@@ -280,12 +358,14 @@ final class AssetPathHeuristics {
     return normalized;
   }
 
+  /** Returns the folder of a relative path, or an empty text if it has none. */
   static String parentPath(String path) {
     String normalized = normalizeRelative(path);
     int slash = normalized.lastIndexOf('/');
     return slash < 0 ? "" : normalized.substring(0, slash);
   }
 
+  /** Returns the folders and the file name of a relative path. */
   static List<String> pathParts(String path) {
     String[] raw = normalizeRelative(path).split("/");
     List<String> parts = new ArrayList<>();
@@ -293,6 +373,11 @@ final class AssetPathHeuristics {
     return parts;
   }
 
+  /**
+   * Turns a text into a valid ID: lowercase letters, digits and single underscores. If it would start with a
+   * digit, {@code asset_} is put before it. Letters other than a through z are replaced, so a name without any
+   * of them gives an empty text.
+   */
   static String sanitizeId(String value) {
     String normalized = value == null ? "" : value.strip().toLowerCase(Locale.ROOT);
     normalized = normalized.replaceAll("[^a-z0-9]+", "_").replaceAll("^_+|_+$", "");
@@ -300,10 +385,18 @@ final class AssetPathHeuristics {
     return Character.isDigit(normalized.charAt(0)) ? "asset_" + normalized : normalized;
   }
 
+  /**
+   * Returns the key under which a label is unique: the owner, a slash and the label. Different owners can use
+   * the same label.
+   */
   static String scopeKey(String owner, String label) {
     return sanitizeId(owner) + "/" + sanitizeId(label);
   }
 
+  /**
+   * Removes a prefix from a name. Each word may differ by up to two missing or additional letters at its
+   * beginning. If the prefix doesn't match, the name is returned as it is.
+   */
   private static String stripApproximatePrefix(String value, String prefix) {
     if (value == null || value.isBlank() || prefix == null || prefix.isBlank()) return value;
     if (value.equals(prefix)) return "";
@@ -323,6 +416,10 @@ final class AssetPathHeuristics {
         valueParts, prefixParts.length, valueParts.length));
   }
 
+  /**
+   * Returns the position of the first folder or file with one of the names, or -1. The names to look for must
+   * be lowercase.
+   */
   private static int indexOf(List<String> parts, String... candidates) {
     Set<String> wanted = Set.of(candidates);
     for (int i = 0; i < parts.size(); i++) {
@@ -331,21 +428,29 @@ final class AssetPathHeuristics {
     return -1;
   }
 
+  /**
+   * Returns whether a path contains a folder or file with exactly this name.
+   *
+   * @param path lowercase path with forward slashes
+   */
   private static boolean containsSegment(String path, String segment) {
     return ("/" + path + "/").contains("/" + segment.toLowerCase(Locale.ROOT) + "/");
   }
 
+  /** Returns a file name without its extension. {@code null} gives an empty text. */
   static String stem(String fileName) {
     int dot = fileName == null ? -1 : fileName.lastIndexOf('.');
     return dot > 0 ? fileName.substring(0, dot) : fileName == null ? "" : fileName;
   }
 
+  /** Returns the extension of a file name in lowercase without the dot, or an empty text. */
   private static String extension(String fileName) {
     int dot = fileName == null ? -1 : fileName.lastIndexOf('.');
     return dot >= 0 && dot + 1 < fileName.length()
         ? fileName.substring(dot + 1).toLowerCase(Locale.ROOT) : "";
   }
 
+  /** Returns the part of a name after the last {@code _-_} or {@code " - "}, or an empty text. */
   private static String suffixAfterSeparator(String stem) {
     if (stem == null) return "";
     int separator = stem.lastIndexOf("_-_");

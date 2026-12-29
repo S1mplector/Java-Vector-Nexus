@@ -2,13 +2,19 @@ package com.jvn.editor.ui;
 
 import java.util.Locale;
 
-/** File names and preset ids for exports from the Scene Lighting Studio and the layered image tool. */
+/**
+ * File names and preset IDs for exports from the Scene Lighting Studio and the layered image tool. Names only
+ * consist of lower case letters, digits and underscores, so they work on every system and as identifiers in
+ * scripts.
+ */
 final class ImageExportNames {
   private ImageExportNames() {}
 
   /**
-   * Returns the ID of a stage preset, taken from an export's name or a charpreset tag without {@code preset_} and
-   * {@code _tint}.
+   * Returns the ID of a stage preset. {@code preset_} at the start and {@code _tint} at the end are removed,
+   * because exports of the studio get them automatically. If nothing is left, the ID is {@code stage_preset}.
+   *
+   * @param baseName file name of an export, or the tag of a charpreset
    */
   static String buildStagePresetId(String baseName) {
     String normalized = ImageToolSupport.trimPath(baseName);
@@ -25,8 +31,10 @@ final class ImageExportNames {
   }
 
   /**
-   * Suggests a file name for the lit image of a tag: its folder and file name, or its preset name, ending in {@code
-   * _tint}.
+   * Suggests a file name without extension for the lit image of a tag. It always ends in {@code _tint}.
+   *
+   * <p>For a charpreset, it is the character and expression. For an image, it is the file name with the name of
+   * its folder in front, unless the file name already contains it. A blank tag gives {@code image_tint}.
    */
   static String buildDefaultTintExportStem(String tag) {
     String normalized = tag == null ? "" : tag.trim().replace('\\', '/');
@@ -48,7 +56,12 @@ final class ImageExportNames {
     return stem.endsWith("_tint") ? stem : stem + "_tint";
   }
 
-  /** Returns a safe file name with the extension. A blank name becomes {@code export}. */
+  /**
+   * Returns a safe file name with the extension. Folders and an old extension of {@code baseName} are dropped.
+   *
+   * @param baseName wanted name; a blank one becomes {@code export}
+   * @param extension extension without a dot; a blank one becomes {@code dat}
+   */
   static String buildExportFileName(String baseName, String extension) {
     String ext = sanitizeExportStem(extension, "dat");
     String stem = sanitizeExportStem(stripExtension(baseName), "export");
@@ -56,8 +69,11 @@ final class ImageExportNames {
   }
 
   /**
-   * Returns the text in lower case with underscores for everything but letters and digits, and without a file
-   * extension. Returns the fallback, or an empty text if that is null, when nothing is left.
+   * Returns the text in lower case with one underscore for each run of characters that aren't English letters
+   * or digits, and none at the ends. A file extension is removed first.
+   *
+   * @param raw text to clean up; may be {@code null}
+   * @param fallback result if nothing is left; {@code null} means an empty text
    */
   static String sanitizeExportStem(String raw, String fallback) {
     String value = raw == null ? "" : raw.trim().replace('\\', '/');

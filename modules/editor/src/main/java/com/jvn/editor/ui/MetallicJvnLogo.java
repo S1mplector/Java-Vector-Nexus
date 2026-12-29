@@ -16,8 +16,14 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.Text;
 
-/** Clean, background-free metallic JVN wordmark shared by editor chrome, launcher, and splashes. */
+/** The word JVN in the look of metal over orange strokes, without a background. */
 public final class MetallicJvnLogo extends StackPane {
+  /**
+   * Creates the logo. Its size is fixed.
+   *
+   * @param width width in pixels, at least 22
+   * @param height height in pixels, at least 14. It also decides the size of the letters.
+   */
   public MetallicJvnLogo(double width, double height) {
     double safeWidth = Math.max(22.0, width);
     double safeHeight = Math.max(14.0, height);
@@ -79,6 +85,12 @@ public final class MetallicJvnLogo extends StackPane {
     setStyle("-fx-background-color: transparent;");
   }
 
+  /**
+   * Creates a curved stroke that gets paler at both ends.
+   *
+   * @param width width of the stroke in pixels
+   * @param opacity how strong the color is in the middle, 0 through 1
+   */
   private static Path brushStroke(
       double startX,
       double startY,

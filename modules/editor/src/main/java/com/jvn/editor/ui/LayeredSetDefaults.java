@@ -6,12 +6,19 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Which image set and which layers are selected before the user chooses any. */
+/**
+ * Which image set and which layers are selected before the user chooses any. Everything here is guessed from
+ * names. A wrong guess does no harm, because the user can change each choice.
+ */
 final class LayeredSetDefaults {
 
   private LayeredSetDefaults() {}
 
-  /** Rates how well a label suits as the first choice. Lower is better, and 10 means that nothing speaks for it. */
+  /**
+   * Rates how well a label suits as the first choice of a group. Lower is better: 0 is {@code neutral}, then
+   * come {@code default} and {@code base}, then labels that contain one of these words. 10 means that nothing
+   * speaks for the label.
+   */
   static int defaultOptionScore(String label) {
     String key = sanitizeId(label);
     if ("neutral".equals(key)) return 0;
@@ -59,7 +66,10 @@ final class LayeredSetDefaults {
         || g.equals("backdrop");
   }
 
-  /** Returns true if backgrounds should be left out because other groups are selected too. */
+  /**
+   * Returns whether backgrounds should be left out of a composed character. This is the case if both
+   * backgrounds and other groups are selected; backgrounds on their own are shown.
+   */
   static boolean shouldSuppressBackgroundGroups(List<String> selectedGroupNames) {
     if (selectedGroupNames == null || selectedGroupNames.isEmpty()) return false;
     boolean hasBackground = false;
@@ -74,15 +84,25 @@ final class LayeredSetDefaults {
     return hasBackground && hasForeground;
   }
 
-  /** Chooses a set without knowing how many groups each one has. */
+  /**
+   * Chooses a set without knowing how many groups each one has. See
+   * {@link #chooseSetSelection(String, String, List, Map)}.
+   */
   static String chooseSetSelection(String previous, String preferred, List<String> visibleSetIds) {
     return chooseSetSelection(previous, preferred, visibleSetIds, Map.of());
   }
 
   /**
-   * Chooses the set to show: the previous one if it is still visible, then the preferred one, then a character, then
-   * the set with the most groups. A preferred set that isn't a character gives way to a character. Returns null without
-   * any sets.
+   * Chooses the set to show after the list has changed. The first of these that is visible wins:
+   * <ol><li>the previously shown set</li><li>the preferred set, if it is a character</li><li>the first
+   * character</li><li>the preferred set, if it has more than one group</li><li>the set with the most groups, if
+   * that is more than one</li><li>the preferred set</li><li>the first set</li></ol>
+   *
+   * @param previous set that was shown; may be {@code null}
+   * @param preferred set that the tool would like to show; may be {@code null}
+   * @param visibleSetIds sets to choose from
+   * @param groupCounts number of groups by set. Sets that aren't in it count as having none.
+   * @return ID of the set, or {@code null} without any sets
    */
   static String chooseSetSelection(String previous, String preferred, List<String> visibleSetIds, Map<String, Integer> groupCounts) {
     if (visibleSetIds == null || visibleSetIds.isEmpty()) return null;

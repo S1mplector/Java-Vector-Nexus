@@ -9,13 +9,15 @@ import javafx.scene.input.Dragboard;
 import javafx.scene.input.TransferMode;
 import javafx.stage.FileChooser;
 
-/**
- * Shared helpers for asset picker UX across visual editors.
- */
+/** Helpers for fields in which the user chooses an asset, shared by the visual editors. */
 final class AssetPickerSupport {
   private AssetPickerSupport() {
   }
 
+  /**
+   * Sets the file types that a file dialog offers, starting with all common assets. A {@code null} dialog is
+   * ignored.
+   */
   static void addAssetFilters(FileChooser chooser) {
     if (chooser == null) return;
     chooser.getExtensionFilters().setAll(
@@ -33,6 +35,13 @@ final class AssetPickerSupport {
         new FileChooser.ExtensionFilter("All Files", "*.*"));
   }
 
+  /**
+   * Lets the user drop a file on a text field. Only the first of several files is used.
+   *
+   * @param field the field; {@code null} is ignored
+   * @param toRelativePath turns the file into the text for the field, for example by importing it. If it
+   *     returns {@code null} or a blank text, the field stays unchanged.
+   */
   static void installAssetDrop(TextField field, Function<File, String> toRelativePath) {
     if (field == null || toRelativePath == null) return;
     field.setPromptText("Drop an asset here or use browse/import");
@@ -70,6 +79,11 @@ final class AssetPickerSupport {
     });
   }
 
+  /**
+   * Shows a file in the file manager of the system.
+   *
+   * @return whether that worked
+   */
   static boolean revealFile(File file) {
     return EditorPathExplorer.show(file);
   }

@@ -26,6 +26,7 @@ import org.jspecify.annotations.Nullable;
  * exactly one attribute, matching how e.g. Mozilla's Firefox NSS binds the same functions.
  */
 final class LinuxSecretServiceBackend implements CredentialBackend {
+  /** Name under which the system's tools list the entry. */
   static final String SCHEMA_NAME = "com.jvn.editor.GitHubToken";
   private static final String ACCOUNT_ATTR_KEY = "account";
   static final String ACCOUNT_ATTR_VALUE = "github-token";
@@ -84,6 +85,10 @@ final class LinuxSecretServiceBackend implements CredentialBackend {
     public @Nullable Pointer reserved7;
   }
 
+  /**
+   * The functions of {@code libsecret} that are used here. The library is loaded when {@code INSTANCE} is used
+   * for the first time.
+   */
   interface LibSecret extends Library {
     LibSecret INSTANCE = Native.load("secret-1", LibSecret.class);
 
@@ -99,8 +104,10 @@ final class LinuxSecretServiceBackend implements CredentialBackend {
     void secret_password_free(String password);
   }
 
+  /** Value that distinguishes the entry from others with the same name. */
   private final String account;
 
+  /** Uses the entry with the user's sign-in. */
   LinuxSecretServiceBackend() {
     this(ACCOUNT_ATTR_VALUE);
   }
@@ -110,6 +117,7 @@ final class LinuxSecretServiceBackend implements CredentialBackend {
     this.account = account;
   }
 
+  /** Returns the description of the entry, which has one attribute. */
   private SecretSchema schema() {
     SecretSchema schema = new SecretSchema();
     schema.name = SCHEMA_NAME;

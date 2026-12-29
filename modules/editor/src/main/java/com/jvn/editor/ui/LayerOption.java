@@ -3,7 +3,11 @@ package com.jvn.editor.ui;
 import java.io.File;
 import java.util.Locale;
 
-/** One image that can be chosen for a layer, or the choice of none. */
+/**
+ * One image that can be chosen for a layer, or the choice of none. Options never change after they are created.
+ * They are compared by identity, so a new catalog scan creates options that differ from the old ones even for
+ * the same images.
+ */
 final class LayerOption {
   private static final String NONE_LABEL = "(none)";
 
@@ -11,10 +15,21 @@ final class LayerOption {
   final String group;
   final String relativePath;
   final File file;
+  /** Position within the group; lower numbers come first. {@link #none()} has the lowest one. */
   final int sortKey;
+  /** ID that a script declares for the image, or an empty text if the image was found by its file name. */
   final String layerId;
 
-  /** Creates an option. {@code layerId} is the ID declared in a script, or blank for an image found by its file name. */
+  /**
+   * Creates an option.
+   *
+   * @param label name of the variant, such as {@code open}
+   * @param group layer group it belongs to, such as {@code eyes}
+   * @param relativePath path within the project, with forward slashes
+   * @param file the image, or {@code null} only for the empty option
+   * @param sortKey position within the group; lower numbers come first
+   * @param layerId ID declared in a script; {@code null} or blank for an image found by its file name
+   */
   LayerOption(String label, String group, String relativePath, File file, int sortKey, String layerId) {
     this.label = label;
     this.group = group;
@@ -24,7 +39,10 @@ final class LayerOption {
     this.layerId = layerId == null ? "" : layerId;
   }
 
-  /** Returns the option that leaves a layer empty. */
+  /**
+   * Creates the option that leaves a layer empty. Each call returns a new object, so use {@link #isNone} to
+   * recognize it.
+   */
   static LayerOption none() {
     return new LayerOption(NONE_LABEL, "none", "", null, Integer.MIN_VALUE, "");
   }
@@ -62,7 +80,10 @@ final class LayerOption {
     return option.relativePath == null || option.relativePath.isBlank() ? option.label : option.relativePath;
   }
 
-  /** Returns true if the option's label, group or path matches the search text. */
+  /**
+   * Returns whether the option's label, group or path matches the search text. See
+   * {@link SearchableComboPopup#matchesSearchableText} for how texts are compared. {@code null} never matches.
+   */
   static boolean matchesLayerOptionSearch(LayerOption option, String query) {
     if (option == null) return false;
     return matchesLayerOptionSearch(option.label, option.group, option.relativePath, query);

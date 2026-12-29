@@ -3,14 +3,27 @@ package com.jvn.editor.ui;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
 
-/** Works out where a storyboard image is drawn over the preview. */
+/**
+ * Works out where a storyboard image is drawn over the preview, and draws it there. The preview of stories and
+ * that of scenes use it, so a storyboard has the same place in both.
+ */
 final class StoryboardOverlayPlacement {
   private StoryboardOverlayPlacement() {
   }
 
   /**
-   * Returns the area of the image in the same coordinates as the viewport. Its size is 0 if there is nothing to
-   * draw.
+   * Returns the area of the image in the same coordinates as the viewport.
+   *
+   * <p>The place is worked out in pixels of the game first: the image, or its crop, is fitted to the game's
+   * size, scaled by the user's factor, centered and moved by the offset. The result is then scaled to the
+   * viewport. This way, it doesn't depend on how large the preview is shown.
+   *
+   * @param state the storyboard; {@code null} or one without an image gives an area without size
+   * @param viewportX left edge of the game's picture in the preview
+   * @param viewportY top edge of the game's picture in the preview
+   * @param viewportWidth width of the game's picture in the preview
+   * @param viewportHeight height of the game's picture in the preview
+   * @return the area, which may be larger than the viewport. Its size is 0 if there is nothing to draw.
    */
   static Rect compute(StoryboardOverlayState state, double viewportX, double viewportY, double viewportWidth, double viewportHeight) {
     if (state == null || !state.hasImage() || viewportWidth <= 0.0 || viewportHeight <= 0.0) {
@@ -87,12 +100,14 @@ final class StoryboardOverlayPlacement {
     gc.drawImage(image, placement.x(), placement.y(), placement.width(), placement.height());
   }
 
+  /** Returns the width of the crop that is inside the image, in pixels of the image. */
   private static double effectiveCropWidth(StoryboardOverlayState state) {
     double imageWidth = state.image().getWidth();
     double sourceX = Math.max(0.0, Math.min(imageWidth, state.cropX()));
     return Math.max(0.0, Math.min(imageWidth - sourceX, state.cropWidth()));
   }
 
+  /** Returns the height of the crop that is inside the image, in pixels of the image. */
   private static double effectiveCropHeight(StoryboardOverlayState state) {
     double imageHeight = state.image().getHeight();
     double sourceY = Math.max(0.0, Math.min(imageHeight, state.cropY()));

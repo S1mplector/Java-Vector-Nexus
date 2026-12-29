@@ -20,7 +20,7 @@ import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 
-/** Release notes, shared by the Editor and the standalone launcher. */
+/** Shows what is new in a version. Editor and launcher share it. */
 public final class WhatsNewDialog {
   private WhatsNewDialog() {}
 
@@ -112,6 +112,7 @@ public final class WhatsNewDialog {
     stage.showAndWait();
   }
 
+  /** Creates a label that continues on further lines. */
   private static Label label(String text, String style) {
     Label label = new Label(text);
     label.getStyleClass().add(style);

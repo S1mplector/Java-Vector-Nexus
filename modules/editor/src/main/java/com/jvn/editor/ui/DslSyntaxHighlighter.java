@@ -46,6 +46,13 @@ public final class DslSyntaxHighlighter {
     return spans(SyntaxRules.PROPERTIES, text);
   }
 
+  /**
+   * Returns the styles for a text with the rules of any of the editor's languages. {@link JesCodeEditor} uses
+   * it for JES.
+   *
+   * @param syntax rules that divide the text into parts with a style
+   * @param text text to highlight; must not be {@code null}
+   */
   static StyleSpans<Collection<String>> spans(SyntaxRules syntax, String text) {
     StyleSpansBuilder<Collection<String>> builder = new StyleSpansBuilder<>();
     syntax.scan(text, (start, end, style) ->

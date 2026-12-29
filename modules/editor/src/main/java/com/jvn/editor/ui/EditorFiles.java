@@ -25,6 +25,7 @@ public final class EditorFiles {
     PropertiesFiles.store(resolveLink(file), properties, comment);
   }
 
+  /** Returns the file that a symbolic link points to, or the same file if it is none. */
   private static Path resolveLink(Path file) throws IOException {
     return Files.isSymbolicLink(file) ? file.toRealPath() : file;
   }

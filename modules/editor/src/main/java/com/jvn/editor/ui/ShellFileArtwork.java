@@ -17,10 +17,19 @@ import javafx.scene.paint.Stop;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.SVGPath;
 
-/** Small paper and manila-folder silhouettes shared by shell actions and bundled explorer icons. */
+/**
+ * Draws a folder or a sheet of paper with a small sign on it. Without a sign, they are the usual icons of
+ * {@link CommandArtwork}.
+ */
 final class ShellFileArtwork {
   private ShellFileArtwork() {}
 
+  /**
+   * Creates a folder.
+   *
+   * @param size width and height in pixels
+   * @param emblem the sign, which is then part of this icon, or {@code null}
+   */
   static Region folder(double size, @Nullable Region emblem) {
     if (emblem == null) return CommandArtwork.of(CommandIcon.Kind.FOLDER, size);
     Pane art = canvas();
@@ -36,6 +45,12 @@ final class ShellFileArtwork {
     return finish(art, size);
   }
 
+  /**
+   * Creates a sheet of paper.
+   *
+   * @param size width and height in pixels
+   * @param emblem the sign, which is then part of this icon, or {@code null}
+   */
   static Region document(double size, @Nullable Region emblem) {
     if (emblem == null) return CommandArtwork.of(CommandIcon.Kind.DOCUMENT, size);
     Pane art=canvas();
@@ -46,12 +61,14 @@ final class ShellFileArtwork {
     return finish(art, size);
   }
 
+  /** Creates the area for a drawing, 24 by 24 units. */
   private static Pane canvas() {
     Pane art = new Pane();
     art.setMinSize(24,24);art.setPrefSize(24,24);art.setMaxSize(24,24);
     return art;
   }
 
+  /** Scales a drawing to its size in pixels and adds a shadow. */
   private static Region finish(Pane art, double size) {
     Group scaled = new Group(art);
     scaled.getTransforms().add(new javafx.scene.transform.Scale(size/24,size/24));
@@ -62,6 +79,13 @@ final class ShellFileArtwork {
     return result;
   }
 
+  /**
+   * Adds a sign.
+   *
+   * @param x its center from the left, in units of the drawing
+   * @param y its center from the top, in units of the drawing
+   * @param size its width in units of the drawing
+   */
   private static void addEmblem(Pane pane,Region emblem,double x,double y,double size) {
     double base=Math.max(1,emblem.prefWidth(-1));
     emblem.resize(base,Math.max(1,emblem.prefHeight(-1)));
@@ -70,6 +94,7 @@ final class ShellFileArtwork {
     pane.getChildren().add(group);
   }
 
+  /** Creates a path with a fill and a line around it. */
   private static SVGPath path(String data,Paint fill,String stroke,double width) {
     SVGPath path=new SVGPath();path.setContent(data);path.setFill(fill);path.setStroke(Color.web(stroke));path.setStrokeWidth(width);
     path.setStrokeLineJoin(javafx.scene.shape.StrokeLineJoin.ROUND);return path;

@@ -28,15 +28,25 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 
-/** Loads project-tree artwork from the active freedesktop icon theme on Linux. */
+/**
+ * Finds icons for files and folders in the icon theme of a Linux desktop. {@link ProjectFileIcons} asks it
+ * first and uses the editor's own icons if there is no fitting one. Only PNG files are used, because JavaFX
+ * can't read SVG files as images.
+ *
+ * <p>Settings and theme are read when the class is used for the first time, so a change has an effect after a
+ * restart. Files and images that were found are kept until the editor is closed.
+ */
 final class FreedesktopProjectIconPack {
+  /** A part of a path that gives the size of the icons in it, such as {@code 48x48} or {@code 24@2x}. */
   private static final Pattern SIZE_COMPONENT = Pattern.compile("^(\\d+)(?:x\\d+)?(?:@\\d+)?$");
+  /** Files of each theme folder by their name without ending. */
   private static final Map<Path, Map<String, List<Path>>> THEME_INDEXES = new ConcurrentHashMap<>();
   private static final Map<IconRequest, Optional<Path>> PATH_CACHE = new ConcurrentHashMap<>();
   private static final Map<ImageRequest, Image> IMAGE_CACHE = new ConcurrentHashMap<>();
   private static final ProjectIconPreferences.Options OPTIONS = ProjectIconPreferences.load();
   private static final List<Path> ICON_ROOTS = iconRoots();
   private static final String ACTIVE_THEME = configuredTheme();
+  /** Folders of the theme and those from which it takes missing icons, in the order in which they are searched. */
   private static final List<Path> ACTIVE_THEME_CHAIN = themeChain(
       ICON_ROOTS,
       ACTIVE_THEME,
@@ -44,6 +54,14 @@ final class FreedesktopProjectIconPack {
 
   private FreedesktopProjectIconPack() {}
 
+  /**
+   * Returns an icon of the theme.
+   *
+   * @param semanticNames names of the icon in the order of preference
+   * @param requestedSize width and height in pixels, at least 12. With 0 or less, the size from the settings is
+   *     used.
+   * @return the icon, or nothing on other systems, if the settings forbid it, or if there is none
+   */
   static Optional<Region> icon(List<String> semanticNames, double requestedSize) {
     if (!useSystemIcons() || semanticNames == null || semanticNames.isEmpty()) return Optional.empty();
     int size = Math.max(12, (int) Math.round(requestedSize > 0 ? requestedSize : OPTIONS.size()));
@@ -80,6 +98,7 @@ final class FreedesktopProjectIconPack {
     return Optional.of(holder);
   }
 
+  /** Finds an icon, also in the themes from which the given one takes missing icons. */
   static Optional<Path> resolveIconPath(
       List<Path> iconRoots,
       String requestedTheme,
@@ -89,6 +108,17 @@ final class FreedesktopProjectIconPack {
     return resolveIconPath(iconRoots, requestedTheme, semanticNames, requestedSize, true);
   }
 
+  /**
+   * Finds an icon file.
+   *
+   * @param iconRoots folders that contain themes
+   * @param requestedTheme name of the theme; a blank one means {@code Adwaita}
+   * @param semanticNames names of the icon in the order of preference
+   * @param requestedSize wanted size in pixels. The file with the nearest size is taken.
+   * @param inheritTheme whether to search other themes too: those that the theme names, {@code Adwaita} and
+   *     {@code hicolor}
+   * @return the file, or nothing if there is none
+   */
   static Optional<Path> resolveIconPath(
       List<Path> iconRoots,
       String requestedTheme,
@@ -110,6 +140,10 @@ final class FreedesktopProjectIconPack {
         requestedSize);
   }
 
+  /**
+   * Finds an icon file. The order of the themes is more important than that of the names. With equal sizes, a
+   * file from the fitting folder of the theme is preferred.
+   */
   private static Optional<Path> resolveIconPathInThemes(
       List<Path> themeDirectories,
       List<String> names,
@@ -132,6 +166,7 @@ final class FreedesktopProjectIconPack {
     return Optional.empty();
   }
 
+  /** Returns the name of the icon theme from a settings file of GTK, or an empty text. */
   static String parseThemeSetting(String content) {
     if (content == null || content.isBlank()) return "";
     for (String line : content.split("\\R")) {
@@ -145,30 +180,37 @@ final class FreedesktopProjectIconPack {
     return "";
   }
 
+  /** Returns the name of the theme that is used. */
   static String activeThemeName() {
     return ACTIVE_THEME;
   }
 
+  /** Returns whether icons of the desktop are used. That is only the case on Linux. */
   static boolean useSystemIcons() {
     return isLinux() && OPTIONS.source() != ProjectIconPreferences.Source.BUNDLED;
   }
 
+  /** Returns whether the editor's own icons are used where the theme has none. */
   static boolean useBundledFallback() {
     return OPTIONS.source() == ProjectIconPreferences.Source.BUNDLED || OPTIONS.bundledFallback();
   }
 
+  /** Returns whether folders may have different icons. */
   static boolean folderVariantsEnabled() {
     return OPTIONS.folderVariants();
   }
 
+  /** Returns whether files may have different icons. */
   static boolean fileTypeVariantsEnabled() {
     return OPTIONS.fileTypeVariants();
   }
 
+  /** Returns the width and height of icons from the settings, in pixels. */
   static int configuredSize() {
     return OPTIONS.size();
   }
 
+  /** Returns the folders of a theme and of those from which it takes missing icons. */
   private static List<Path> themeChain(
       List<Path> roots,
       String requestedTheme,
@@ -184,6 +226,10 @@ final class FreedesktopProjectIconPack {
     return List.copyOf(directories);
   }
 
+  /**
+   * Adds the folders of a theme and then those of the themes it names. Each theme is only visited once, so they
+   * may name each other.
+   */
   private static void collectTheme(
       List<Path> roots,
       String theme,
@@ -205,6 +251,7 @@ final class FreedesktopProjectIconPack {
     }
   }
 
+  /** Returns the themes that a theme names in its description for missing icons. */
   private static List<String> inheritedThemes(Path indexFile) {
     if (!Files.isRegularFile(indexFile)) return List.of();
     try {
@@ -222,6 +269,7 @@ final class FreedesktopProjectIconPack {
     return List.of();
   }
 
+  /** Lists the PNG files of a theme by their name without ending. Files that can't be read are left out. */
   private static Map<String, List<Path>> indexTheme(Path themeDirectory) {
     Map<String, List<Path>> icons = new ConcurrentHashMap<>();
     if (!Files.isDirectory(themeDirectory)) return icons;
@@ -239,6 +287,7 @@ final class FreedesktopProjectIconPack {
     return icons;
   }
 
+  /** Returns the size in the path of an icon, or the fallback if there is none. */
   private static int iconSize(Path path, int fallback) {
     for (Path part : path) {
       Matcher matcher = SIZE_COMPONENT.matcher(part.toString().toLowerCase(Locale.ROOT));
@@ -253,6 +302,7 @@ final class FreedesktopProjectIconPack {
     return fallback;
   }
 
+  /** Returns 0 if an icon is in the theme's folder for its kind, and otherwise 1. */
   private static int contextPenalty(Path path, String name) {
     String normalized = path.toString().replace('\\', '/').toLowerCase(Locale.ROOT);
     if (name.startsWith("folder") || name.startsWith("user-")) {
@@ -261,12 +311,14 @@ final class FreedesktopProjectIconPack {
     return normalized.contains("/mimetypes/") || normalized.contains("/mimes/") ? 0 : 1;
   }
 
+  /** Returns the name of a file in lower case without its ending. */
   private static String baseName(Path path) {
     String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
     int dot = name.lastIndexOf('.');
     return dot > 0 ? name.substring(0, dot) : name;
   }
 
+  /** Returns the existing folders in which themes are installed, those of the user first. */
   private static List<Path> iconRoots() {
     LinkedHashSet<Path> roots = new LinkedHashSet<>();
     Path home = Paths.get(System.getProperty("user.home", "."));
@@ -288,6 +340,10 @@ final class FreedesktopProjectIconPack {
     return roots.stream().filter(Files::isDirectory).toList();
   }
 
+  /**
+   * Returns the theme that the desktop uses, from the settings of GTK or GNOME, or {@code Adwaita} if it isn't
+   * known.
+   */
   private static String detectActiveTheme() {
     String override = TextValues.firstNonBlankTrimmed(System.getProperty("jvn.icon.theme"), System.getenv("JVN_ICON_THEME"));
     if (!override.isBlank()) return override;
@@ -309,6 +365,10 @@ final class FreedesktopProjectIconPack {
     return "Adwaita";
   }
 
+  /**
+   * Returns the theme to use: the one from the system property {@code jvn.icon.theme} or the environment
+   * variable {@code JVN_ICON_THEME}, then the one from the editor's settings, then that of the desktop.
+   */
   private static String configuredTheme() {
     String override = TextValues.firstNonBlankTrimmed(System.getProperty("jvn.icon.theme"), System.getenv("JVN_ICON_THEME"));
     if (!override.isBlank()) return unquote(override);
@@ -318,6 +378,7 @@ final class FreedesktopProjectIconPack {
     return detectActiveTheme();
   }
 
+  /** Asks GNOME for the icon theme and waits up to 0.6 seconds. Returns an empty text if there is no answer. */
   private static String readGsettingsTheme() {
     if (!isLinux()) return "";
     Process process = null;
@@ -344,11 +405,13 @@ final class FreedesktopProjectIconPack {
     }
   }
 
+  /** Returns the name of a theme without quotes, or {@code Adwaita} for a blank one. */
   private static String normalizeTheme(String theme) {
     String normalized = unquote(theme);
     return normalized.isBlank() ? "Adwaita" : normalized;
   }
 
+  /** Removes spaces and one pair of quotes around a text. {@code null} becomes an empty text. */
   private static String unquote(String value) {
     if (value == null) return "";
     String normalized = value.trim();
@@ -366,7 +429,19 @@ final class FreedesktopProjectIconPack {
     return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("linux");
   }
 
+  /**
+   * Key of a search.
+   *
+   * @param names names of the icon in the order of preference
+   * @param size wanted size in pixels
+   */
   private record IconRequest(List<String> names, int size) {}
 
+  /**
+   * Key of a loaded image.
+   *
+   * @param path the file
+   * @param size width and height in pixels
+   */
   private record ImageRequest(Path path, int size) {}
 }

@@ -32,10 +32,13 @@ import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
 /**
- * Lightweight in-editor hub tab that replaces the full launcher-style welcome view.
+ * The welcome tab of the editor: buttons for creating, opening and running a project, and a summary of the open
+ * one. The owner sets the folders and what the buttons do.
  */
 public class EditorWorkspaceHubView extends BorderPane {
+  /** Largest number of files that is counted for the summary. */
   private static final int COUNT_LIMIT = 999;
+  /** Width in pixels that is kept for the title before the version beside it is hidden. */
   private static final double HEADER_META_MIN_TITLE_WIDTH = 300.0;
   private static final double HEADER_META_EXTRA_SPACE = 28.0;
   private static final Duration HEADER_META_ANIMATION_DURATION = Duration.millis(145);
@@ -75,15 +78,23 @@ public class EditorWorkspaceHubView extends BorderPane {
   private Runnable onRunProject;
   private Runnable onShowSettings;
 
+  /** Creates the view without a project. */
   public EditorWorkspaceHubView() {
     buildUi();
   }
 
+  /** Sets the folder of the engine and updates the summary. {@code null} or a missing folder means none. */
   public void setWorkspaceRoot(File workspaceRoot) {
     this.workspaceRoot = normalizeDir(workspaceRoot);
     refreshSummary();
   }
 
+  /**
+   * Sets the open project and updates the summary, which counts the files of the project on the calling thread.
+   * The Run button is only shown while a project is open.
+   *
+   * @param projectRoot folder of the project; {@code null} or a missing folder means none
+   */
   public void setCurrentProject(File projectRoot) {
     this.projectRoot = normalizeDir(projectRoot);
     btnRunProject.setDisable(this.projectRoot == null);
@@ -104,15 +115,18 @@ public class EditorWorkspaceHubView extends BorderPane {
     this.onRunProject = onRunProject;
   }
 
+  /** Sets what the settings button does. Without an action, it is disabled. */
   public void setOnShowSettings(Runnable onShowSettings) {
     this.onShowSettings = onShowSettings;
     btnSettings.setDisable(onShowSettings == null);
   }
 
+  /** Takes the results of the checks at startup. This view doesn't show them, so nothing happens. */
   public void setFirstRunIssues(Collection<SetupIssue> issues) {
     // Startup checks still feed the splash sequence, but are intentionally omitted here.
   }
 
+  /** Makes a label keep its full width instead of shortening its text. */
   private static void configureHeaderChip(Label label) {
     if (label == null) return;
     label.setTextOverrun(OverrunStyle.CLIP);
@@ -120,6 +134,7 @@ public class EditorWorkspaceHubView extends BorderPane {
     label.setMaxWidth(Region.USE_PREF_SIZE);
   }
 
+  /** Hides the version beside the title when there isn't enough room for it. */
   private void installHeaderMetaAutoHide(HBox headingRow, Region titleBlock) {
     Runnable update = () -> updateHeaderMetaVisibility(headingRow, titleBlock);
     headingRow.widthProperty().addListener((obs, oldValue, newValue) -> update.run());
@@ -128,6 +143,7 @@ public class EditorWorkspaceHubView extends BorderPane {
     Platform.runLater(update);
   }
 
+  /** Works out whether there is room for the version and shows or hides it. */
   private void updateHeaderMetaVisibility(HBox headingRow, Region titleBlock) {
     if (headingRow == null || titleBlock == null || headerMetaChips == null) return;
     double rowWidth = headingRow.getWidth();
@@ -140,6 +156,7 @@ public class EditorWorkspaceHubView extends BorderPane {
     setHeaderMetaVisible(rowWidth >= requiredWidth);
   }
 
+  /** Fades the version in or out. While it is hidden, it takes up no space. */
   private void setHeaderMetaVisible(boolean visible) {
     if (headerMetaChips == null || headerMetaVisible == visible) return;
     headerMetaVisible = visible;
@@ -262,6 +279,7 @@ public class EditorWorkspaceHubView extends BorderPane {
     refreshSummary();
   }
 
+  /** Creates a card of the summary with a title, a value and a line of details. */
   private VBox summaryCard(String title, Label value, Label detail) {
     Label titleLabel = new Label(title);
     titleLabel.getStyleClass().add("editor-workspace-summary-title");
@@ -281,6 +299,7 @@ public class EditorWorkspaceHubView extends BorderPane {
     return card;
   }
 
+  /** Reads the project again and updates the summary. */
   private void refreshSummary() {
     runtimeChipLabel.setText(runtimeChipText());
 
@@ -330,6 +349,12 @@ public class EditorWorkspaceHubView extends BorderPane {
     statusLabel.setText("Ready: project tools are available for " + displayName(projectRoot) + ".");
   }
 
+  /**
+   * Describes the start script of a project and whether it exists.
+   *
+   * @param root folder of the project
+   * @param manifest contents of its {@code jvn.project}
+   */
   private ManifestSummary summarizeManifest(File root, Properties manifest) {
     String type = manifest.getProperty("type", "vn").trim().toLowerCase(Locale.ROOT);
     String typeLabel = type.isBlank() ? "JVN" : type.toUpperCase(Locale.ROOT);
@@ -355,6 +380,12 @@ public class EditorWorkspaceHubView extends BorderPane {
     return new ManifestSummary(typeLabel + " entry missing", entryKey + "=" + entry, "CHECK ENTRY", "warn");
   }
 
+  /**
+   * Finds a file by its path in the manifest. Besides the path itself, the scripts folder and the path without
+   * {@code game/} are tried.
+   *
+   * @return the file, which may not exist, or {@code null} for a blank path
+   */
   private File resolveProjectFile(File root, String rawPath) {
     if (root == null || rawPath == null || rawPath.isBlank()) return null;
     String normalized = rawPath.trim().replace('\\', '/');
@@ -371,6 +402,12 @@ public class EditorWorkspaceHubView extends BorderPane {
     return direct;
   }
 
+  /**
+   * Sets the state of the project.
+   *
+   * @param text short text; a blank one becomes {@code STATUS}
+   * @param tone {@code ok}, {@code warn} or {@code error}, or anything else for a neutral color
+   */
   private void setHealthChip(String text, String tone) {
     healthChipLabel.setText(text == null || text.isBlank() ? "STATUS" : text);
     healthChipLabel.getStyleClass().removeAll(
@@ -386,6 +423,7 @@ public class EditorWorkspaceHubView extends BorderPane {
     });
   }
 
+  /** Shows or hides a card. A hidden one takes up no space. */
   private static void setSummaryCardVisible(Region card, boolean visible) {
     if (card == null) return;
     card.setVisible(visible);
@@ -444,16 +482,19 @@ public class EditorWorkspaceHubView extends BorderPane {
     });
   }
 
+  /** Runs an action, unless it is {@code null}. */
   private void runAction(Runnable action, String actionLabel) {
     if (action == null) return;
     action.run();
   }
 
+  /** Returns the absolute folder, or {@code null} if it doesn't exist. */
   private File normalizeDir(File dir) {
     if (dir == null || !dir.exists() || !dir.isDirectory()) return null;
     return dir.getAbsoluteFile();
   }
 
+  /** Reads the manifest of a project, or returns {@code null} if it is missing or can't be read. */
   private Properties loadManifest(File dir) {
     if (dir == null) return null;
     File manifest = new File(dir, "jvn.project");
@@ -467,6 +508,14 @@ public class EditorWorkspaceHubView extends BorderPane {
     }
   }
 
+  /**
+   * Counts files in a folder and all folders below, without hidden ones. Counting stops at
+   * {@link #COUNT_LIMIT}.
+   *
+   * @param dir the folder
+   * @param current number to start from
+   * @param extensions endings of the files to count; without any, all files count
+   */
   private int countFiles(File dir, int current, String... extensions) {
     if (dir == null || !dir.isDirectory() || current >= COUNT_LIMIT) return current;
     File[] files = dir.listFiles();
@@ -484,6 +533,7 @@ public class EditorWorkspaceHubView extends BorderPane {
     return total;
   }
 
+  /** Returns whether a file has one of the endings, in any case. Without any endings, every file does. */
   private boolean matchesExtension(File file, String... extensions) {
     if (file == null || !file.isFile()) return false;
     if (extensions == null || extensions.length == 0) return true;
@@ -494,11 +544,13 @@ public class EditorWorkspaceHubView extends BorderPane {
     return false;
   }
 
+  /** Returns a number with a word, such as {@code 12 scripts}, or {@code 999+ scripts} at the limit. */
   private String compactCount(int count, String noun) {
     String value = count >= COUNT_LIMIT ? COUNT_LIMIT + "+" : Integer.toString(Math.max(0, count));
     return value + " " + noun + (count == 1 ? "" : "s");
   }
 
+  /** Returns the versions of the editor and of Java. */
   private String runtimeChipText() {
     String version = System.getProperty("jvn.version", "").trim();
     String javaVersion = System.getProperty("java.version", "").trim();
@@ -507,6 +559,7 @@ public class EditorWorkspaceHubView extends BorderPane {
     return "JVN " + build + " | " + javaMajor;
   }
 
+  /** Returns the path of a folder, with {@code ~} in place of the user's home folder. */
   private String displayPath(File dir) {
     if (dir == null) return "--";
     String path = dir.getAbsolutePath();
@@ -517,16 +570,34 @@ public class EditorWorkspaceHubView extends BorderPane {
     return path;
   }
 
+  /** Returns the name of a folder, or its path if it has no name. */
   private String displayName(File dir) {
     if (dir == null) return "no project selected";
     String name = dir.getName();
     return name == null || name.isBlank() ? dir.getAbsolutePath() : name;
   }
 
+  /**
+   * Description of a project's start script.
+   *
+   * @param title short description
+   * @param detail the entry in the manifest
+   * @param healthText short state of the project
+   * @param healthTone color of the state, see {@link #setHealthChip}
+   */
   private record ManifestSummary(String title, String detail, String healthText, String healthTone) {
   }
 
+  /**
+   * A problem found when the editor starts.
+   *
+   * @param severity how serious it is
+   * @param title short description
+   * @param detail explanation
+   * @param fix what the user can do
+   */
   public record SetupIssue(String severity, String title, String detail, String fix) {
+    /** Returns a new list with the problems. {@code null} gives an empty one. */
     public static List<SetupIssue> copyOf(Collection<SetupIssue> issues) {
       if (issues == null || issues.isEmpty()) return List.of();
       return new ArrayList<>(issues);

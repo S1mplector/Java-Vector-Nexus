@@ -22,8 +22,9 @@ import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 
 /**
- * Transparent startup splash used while the editor and launcher perform preflight checks.
- * Displays real startup milestones; detailed diagnostics appear if launch is blocked.
+ * Window without a frame that is shown while the editor or launcher starts. It shows what is being done, or why
+ * the program can't start, with buttons to try again or quit. Create it on the JavaFX thread. The other methods
+ * can be called from any thread.
  */
 public final class StartupSplashOverlay {
   private static final String SURFACE_TOP = "#232323";
@@ -43,6 +44,7 @@ public final class StartupSplashOverlay {
   private final Label loadingStatus = new Label("Starting JVN...");
   private final Label subtitleLabel = new Label("Loading editor environment");
   private final StartupLoadingBar loadingBar = new StartupLoadingBar();
+  /** Runs the steps of {@link #initialize}, or is {@code null} before that. */
   private javafx.animation.AnimationTimer initialization;
   private final ProgressBar progressBar = new ProgressBar(0);
   private final Button retryButton = createActionButton("Retry", true);
@@ -55,6 +57,11 @@ public final class StartupSplashOverlay {
     this(null);
   }
 
+  /**
+   * Creates the window without showing it.
+   *
+   * @param primaryStage window whose icons are used; may be {@code null}
+   */
   public StartupSplashOverlay(Stage primaryStage) {
     if (primaryStage != null) stage.getIcons().setAll(primaryStage.getIcons());
     AppBuildInfo.BuildInfo buildInfo = AppBuildInfo.resolve(StartupSplashOverlay.class);
@@ -79,6 +86,7 @@ public final class StartupSplashOverlay {
     });
   }
 
+  /** Shows the window in the middle of the screen. */
   public void show() {
     runOnFx(() -> {
       if (!stage.isShowing()) {
@@ -90,6 +98,7 @@ public final class StartupSplashOverlay {
     });
   }
 
+  /** Closes the window and ends steps of {@link #initialize} that haven't started yet. */
   public void close() {
     runOnFx(() -> {
       loadingBar.stop();
@@ -98,6 +107,11 @@ public final class StartupSplashOverlay {
     });
   }
 
+  /**
+   * Returns from a failure to the view with the progress, starting at 0.
+   *
+   * @param clearLogs whether to forget the lines of {@link #appendLog}
+   */
   public void prepareForChecks(boolean clearLogs) {
     runOnFx(() -> {
       if (initialization != null) initialization.stop();
@@ -124,6 +138,7 @@ public final class StartupSplashOverlay {
     });
   }
 
+  /** Changes the progress, 0 through 1. A negative value means that it isn't known. */
   public void setProgress(double progress) {
     runOnFx(() -> {
       loadingBar.setProgress(progress);
@@ -131,6 +146,7 @@ public final class StartupSplashOverlay {
     });
   }
 
+  /** Changes the text about the present step. A blank one becomes a general text. */
   public void setStatus(String status) {
     runOnFx(() -> {
       String text = status == null || status.isBlank() ? "Starting JVN..." : status.trim();
@@ -140,6 +156,7 @@ public final class StartupSplashOverlay {
     });
   }
 
+  /** Changes the line above the progress. A blank text changes nothing. */
   public void setSubtitle(String subtitle) {
     runOnFx(() -> {
       if (subtitle != null && !subtitle.isBlank()) {
@@ -149,6 +166,14 @@ public final class StartupSplashOverlay {
     });
   }
 
+  /**
+   * Shows that the program can't start. Engine Hub is told too.
+   *
+   * @param summary what is wrong
+   * @param detail further text. If it is blank, the last line of {@link #appendLog} is shown.
+   * @param onRetry tries again; {@code null} disables the button
+   * @param onQuit ends the program; may be {@code null}
+   */
   public void showFailure(String summary, String detail, Runnable onRetry, Runnable onQuit) {
     reportToHub("Startup blocked: " + summary);
     runOnFx(() -> {
@@ -182,6 +207,7 @@ public final class StartupSplashOverlay {
     });
   }
 
+  /** Shows that the checks are finished and the main window is being prepared. */
   public void showLaunchingEditor() {
     runOnFx(() -> {
       setStatus("Preparing editor window...");
@@ -193,6 +219,7 @@ public final class StartupSplashOverlay {
     });
   }
 
+  /** Remembers a line about the startup. Only the last one can be shown, by {@link #showFailure}. */
   public void appendLog(String line) {
     if (line == null || line.isBlank()) return;
     runOnFx(() -> {
@@ -203,6 +230,7 @@ public final class StartupSplashOverlay {
     });
   }
 
+  /** Creates the view with logo, version and progress. */
   private void configureSplashPane(AppBuildInfo.BuildInfo buildInfo) {
     Node logoView = new MetallicJvnLogo(230, 118);
     versionLabel.setText(buildInfo.versionLabel());
@@ -237,6 +265,7 @@ public final class StartupSplashOverlay {
     splashPane.getChildren().setAll(logoView, versionLabel, sourceLabel, subtitleLabel, loadingBar, loadingStatus);
   }
 
+  /** Creates the view for a failure. */
   private void configureFailurePane() {
     failureKickerLabel.setTextFill(Color.web("#a7afbd"));
     failureKickerLabel.setFont(Font.font("System", FontWeight.BOLD, 12));
@@ -275,16 +304,32 @@ public final class StartupSplashOverlay {
         actionBar);
   }
 
-  /** Report a real startup boundary across the Hub child-process pipe. */
+  /**
+   * Prints a line that Engine Hub reads from the program's output to show the progress. Nothing is printed
+   * unless the Hub has started the program.
+   */
   public static void reportToHub(String message) {
     if ("1".equals(System.getenv("JVN_HUB_PROGRESS"))) {
       System.out.println("[jvn-progress] " + message);
     }
   }
 
+  /**
+   * A step of the startup.
+   *
+   * @param message text that is shown during the step
+   * @param action the work, which runs on the JavaFX thread
+   */
   public record InitializationStep(String message, Runnable action) {}
 
-  /** Runs FX-owned initialization in order, allowing each status to paint before its work starts. */
+  /**
+   * Runs the last steps of the startup on the JavaFX thread. Between showing the text of a step and starting
+   * its work, the window can draw a frame. The progress goes from 75 to 100 percent.
+   *
+   * @param steps steps in their order
+   * @param onReady runs after the last step
+   * @param onFailure receives the exception of a step, or of {@code onReady}. The remaining steps don't run.
+   */
   public void initialize(java.util.List<InitializationStep> steps, Runnable onReady,
                          java.util.function.Consumer<Throwable> onFailure) {
     java.util.List<InitializationStep> sequence = java.util.List.copyOf(steps);
@@ -325,6 +370,7 @@ public final class StartupSplashOverlay {
   StackPane rootForTest() { return root; }
   double progressForTest() { return loadingBar.getProgress(); }
 
+  /** Returns the given text, or the last log line if it is blank. */
   private String failureDetail(String detail) {
     if (detail != null && !detail.isBlank()) {
       return detail.trim();
@@ -335,6 +381,7 @@ public final class StartupSplashOverlay {
     return recentLogLines.peekLast();
   }
 
+  /** Colors the progress bar of the failure view. Its parts exist only after the view was drawn once. */
   private void styleProgressBar() {
     Node track = progressBar.lookup(".track");
     if (track instanceof Region region) {
@@ -349,6 +396,11 @@ public final class StartupSplashOverlay {
     }
   }
 
+  /**
+   * Creates a button of the failure view.
+   *
+   * @param accent whether it is the highlighted one
+   */
   private static Button createActionButton(String label, boolean accent) {
     Button button = new Button(label);
     button.setFocusTraversable(false);
@@ -365,6 +417,7 @@ public final class StartupSplashOverlay {
     return button;
   }
 
+  /** Runs a task on the JavaFX thread, immediately if this is it. */
   private static void runOnFx(Runnable task) {
     if (task == null) return;
     if (Platform.isFxApplicationThread()) {

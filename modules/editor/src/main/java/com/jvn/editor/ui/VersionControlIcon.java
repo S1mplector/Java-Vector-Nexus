@@ -21,8 +21,12 @@ import javafx.scene.shape.Line;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.SVGPath;
 
-/** Dimensional Windows 7-style artwork for every icon role in Version Control. */
+/**
+ * Icons for the buttons and messages of the version control tool. An icon grows and glows while the mouse is
+ * over the button in which it is placed.
+ */
 public final class VersionControlIcon extends Pane {
+  /** What the button does or the message means. */
   public enum Kind {
     CHECK_ONLINE,
     PULL,
@@ -45,6 +49,7 @@ public final class VersionControlIcon extends Pane {
     CLOSE
   }
 
+  /** Width and height in which the shapes are described. They are scaled from there. */
   private static final double ARTBOARD_SIZE = 24.0;
   private final Kind kind;
   private final double iconSize;
@@ -78,10 +83,17 @@ public final class VersionControlIcon extends Pane {
     IconButtonGlow.install(this, iconSize, glow);
   }
 
+  /** Creates an icon with 20 pixels. */
   public static VersionControlIcon of(Kind kind) {
     return of(kind, 20);
   }
 
+  /**
+   * Creates an icon.
+   *
+   * @param kind the icon; {@code null} means {@code CHECK_ONLINE}
+   * @param size width and height in pixels, limited to 14 through 28
+   */
   public static VersionControlIcon of(Kind kind, double size) {
     return new VersionControlIcon(kind, size);
   }
@@ -90,10 +102,12 @@ public final class VersionControlIcon extends Pane {
     return kind;
   }
 
+  /** Returns the width and height in pixels after limiting. */
   public double iconSize() {
     return iconSize;
   }
 
+  /** Returns the drawing for a kind. */
   private static Group artworkFor(Kind kind) {
     return switch (kind) {
       case CHECK_ONLINE -> checkOnlineArtwork();
@@ -118,6 +132,7 @@ public final class VersionControlIcon extends Pane {
     };
   }
 
+  /** Draws a cloud with an arrow. */
   private static Group checkOnlineArtwork() {
     SVGPath cloudShadow = filled(
         "M6.2 18.5 C3.4 18.5 2.3 16.8 2.3 14.9 C2.3 12.8 3.9 11.1 6 10.9 "
@@ -139,6 +154,12 @@ public final class VersionControlIcon extends Pane {
     return art(cloudShadow, cloud, arrow);
   }
 
+  /**
+   * Draws an arrow and a tray.
+   *
+   * @param push whether the arrow points up instead of down
+   * @param force whether it is red with a warning sign, because work may be lost
+   */
   private static Group transferArtwork(boolean push, boolean force) {
     String light = force ? "#ffd8df" : push ? "#dfffe6" : "#fff3c9";
     String mid = force ? "#e25872" : push ? "#59cf72" : "#e3ad43";
@@ -159,6 +180,7 @@ public final class VersionControlIcon extends Pane {
     return art(tray, arrowPath, badge, mark);
   }
 
+  /** Draws a floppy disk. */
   private static Group snapshotArtwork() {
     Rectangle body = roundedRect(3.2, 2.5, 17.6, 19, 2.2,
         gloss("#bfe5ff", "#4c91c7", "#214f79"), Color.web("#193d5e"), 1.0);
@@ -172,6 +194,11 @@ public final class VersionControlIcon extends Pane {
     return art(body, label, slot, inset, led);
   }
 
+  /**
+   * Draws a folder.
+   *
+   * @param restore whether an arrow points out of it
+   */
   private static Group shelfArtwork(boolean restore) {
     SVGPath folder = filled(
         "M2.6 7 Q2.6 5.5 4.1 5.5 H9 L11 7.5 H20 Q21.4 7.5 21.4 9 V19 "
@@ -188,6 +215,11 @@ public final class VersionControlIcon extends Pane {
     return art(folder, lip, arrowShadow, arrow);
   }
 
+  /**
+   * Draws a ball with a plus or minus sign.
+   *
+   * @param add whether it is a plus sign
+   */
   private static Group changeOrbArtwork(boolean add) {
     Circle orb = add
         ? glassOrb(12, 12, 9.0, "#eaffd5", "#7ddd52", "#319d23", "#155b12")
@@ -208,6 +240,7 @@ public final class VersionControlIcon extends Pane {
     return art(orb, shadow, mark, orbShine());
   }
 
+  /** Draws a bin. */
   private static Group discardArtwork() {
     Rectangle body = roundedRect(6.2, 7.3, 11.6, 13.8, 1.5,
         gloss("#ffcad3", "#d85b72", "#78283a"), Color.web("#571a2a"), 0.9);
@@ -221,6 +254,7 @@ public final class VersionControlIcon extends Pane {
     return art(body, lid, handle, left, center, right);
   }
 
+  /** Draws a page under a magnifying glass. */
   private static Group diffArtwork() {
     Rectangle page = roundedRect(3.6, 2.7, 12.8, 17.2, 1.6,
         gloss("#ffffff", "#d9e5ec", "#8298a7"), Color.web("#405766"), 0.85);
@@ -237,6 +271,11 @@ public final class VersionControlIcon extends Pane {
     return art(page, first, second, third, lens, handle);
   }
 
+  /**
+   * Draws a branch.
+   *
+   * @param withPlus whether it has a plus sign
+   */
   private static Group branchArtwork(boolean withPlus) {
     SVGPath branch = stroked(
         "M6.2 4.2 V14.4 Q6.2 18.2 10 18.2 H15.4 M6.2 9.2 H11.4 Q15.2 9.2 15.2 5.4",
@@ -252,6 +291,7 @@ public final class VersionControlIcon extends Pane {
     return art(branch, root, upper, lower, badge, plus);
   }
 
+  /** Draws a data store with a plus sign. */
   private static Group initializeArtwork() {
     Ellipse top = new Ellipse(11.2, 5.1, 7.8, 3.1);
     top.setFill(gloss("#f8fcff", "#a9c4d5", "#526f82"));
@@ -269,6 +309,7 @@ public final class VersionControlIcon extends Pane {
     return art(body, top, band, badge, plus);
   }
 
+  /** Draws a wrench on a blue ball. */
   private static Group setupArtwork() {
     Circle plate = glassOrb(12, 12, 9.2, "#edfaff", "#82ccea", "#337da7", "#173f61");
     SVGPath wrenchShadow = stroked(
@@ -280,6 +321,7 @@ public final class VersionControlIcon extends Pane {
     return art(plate, wrenchShadow, wrench, orbShine());
   }
 
+  /** Draws a warning triangle. */
   private static Group warningArtwork() {
     SVGPath plate = filled("M12 2.1 L22 20.7 H2 Z", gloss("#fff8bc", "#efbd44", "#a65b13"));
     plate.setStroke(Color.web("#fff6cf"));
@@ -291,6 +333,7 @@ public final class VersionControlIcon extends Pane {
     return art(plate, stem, dot);
   }
 
+  /** Draws an arrow that points up. */
   private static Group guideUpArtwork() {
     SVGPath shadow = filled("M4 14 L12 6 L20 14 H15 V20 H9 V14 Z", Color.rgb(0, 35, 58, 0.76));
     shadow.setTranslateY(0.65);
@@ -301,6 +344,7 @@ public final class VersionControlIcon extends Pane {
     return art(shadow, arrow);
   }
 
+  /** Draws a cross on a red ball. */
   private static Group closeArtwork() {
     Circle orb = glassOrb(12, 12, 9, "#ffe7eb", "#eb8192", "#bd3e55", "#681d2e");
     SVGPath shadow = stroked("M8 8 L16 16 M16 8 L8 16", Color.rgb(69, 12, 24, 0.8), 3.4);
@@ -309,6 +353,7 @@ public final class VersionControlIcon extends Pane {
     return art(orb, shadow, cross, orbShine());
   }
 
+  /** Puts shapes on the drawing area, whose size then doesn't depend on them. */
   private static Group art(javafx.scene.Node... nodes) {
     Rectangle artboard = new Rectangle(ARTBOARD_SIZE, ARTBOARD_SIZE, Color.TRANSPARENT);
     Group group = new Group(artboard);
@@ -316,6 +361,7 @@ public final class VersionControlIcon extends Pane {
     return group;
   }
 
+  /** Creates a ball of glass. The colors go from its lightest point to its edge. */
   private static Circle glassOrb(
       double centerX,
       double centerY,
@@ -337,10 +383,12 @@ public final class VersionControlIcon extends Pane {
     return orb;
   }
 
+  /** Creates the reflection for a large ball. */
   private static SVGPath orbShine() {
     return stroked("M5.5 9 C7.3 4.5 14.1 2.7 18.4 6.4", Color.rgb(255, 255, 255, 0.62), 0.8);
   }
 
+  /** Returns a gradient from top to bottom between three web colors. */
   private static Paint gloss(String light, String mid, String dark) {
     return new LinearGradient(
         0, 0, 0, 1, true, CycleMethod.NO_CYCLE,
@@ -349,12 +397,14 @@ public final class VersionControlIcon extends Pane {
         new Stop(1, Color.web(dark)));
   }
 
+  /** Creates a filled path. */
   private static SVGPath filled(String content, Paint fill) {
     SVGPath path = roundedPath(content);
     path.setFill(fill);
     return path;
   }
 
+  /** Creates a path that is only drawn as a line. */
   private static SVGPath stroked(String content, Paint stroke, double width) {
     SVGPath path = roundedPath(content);
     path.setFill(Color.TRANSPARENT);
@@ -363,6 +413,7 @@ public final class VersionControlIcon extends Pane {
     return path;
   }
 
+  /** Creates a ball that stands for a commit in a branch. */
   private static Circle node(double x, double y, String light, String dark) {
     Circle node = new Circle(x, y, 2.25, new RadialGradient(
         0, 0, x - 0.7, y - 0.8, 2.8, false, CycleMethod.NO_CYCLE,
@@ -373,6 +424,7 @@ public final class VersionControlIcon extends Pane {
     return node;
   }
 
+  /** Returns the color of the glow. Commands that may lose work have a red one. */
   private static Color glowFor(Kind kind) {
     return switch (kind) {
       case CHECK_ONLINE, DIFF, SETUP, GUIDE_UP -> Color.web("#63c9f2");

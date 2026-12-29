@@ -2,8 +2,18 @@ package com.jvn.editor.ui;
 
 import java.util.List;
 
-/** One inventory for generated tutorial files, story-map nodes and route validation. */
+/**
+ * Lists the lessons of the guided tutorial in their order. {@link GuidedTutorial} and {@link NewProjectWizard}
+ * create the files and the story map from it.
+ */
 final class TutorialCatalog {
+  /**
+   * A lesson.
+   *
+   * @param arc name of its arc in the story map
+   * @param path its script in the project
+   * @param hubLabel label in the overview script from which the lesson is opened
+   */
   record Lesson(String arc, String path, String hubLabel) {}
   private TutorialCatalog() {}
   static final List<Lesson> LESSONS = List.of(

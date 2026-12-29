@@ -23,8 +23,12 @@ import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.SVGPath;
 import javafx.scene.shape.Shape;
 
-/** Purpose-built vector artwork for the Puppeteer code docker command row. */
+/**
+ * Icons for the buttons above the code in Puppeteer. All have the same size, and clicks go through them to the
+ * button.
+ */
 public final class CodeDockerIcon extends Pane {
+  /** What the button does. */
   public enum Kind {
     COPY_CODE,
     REGENERATE,
@@ -59,6 +63,7 @@ public final class CodeDockerIcon extends Pane {
     getChildren().setAll(artwork);
   }
 
+  /** Creates an icon. {@code null} gives the one for copying. */
   public static CodeDockerIcon of(Kind kind) {
     return new CodeDockerIcon(kind);
   }
@@ -67,6 +72,7 @@ public final class CodeDockerIcon extends Pane {
     return kind;
   }
 
+  /** Draws two sheets, the front one with code. */
   private static Group copyCode() {
     Color accent = Color.web("#65bee6");
     Rectangle rear = roundedRect(2.4, 2.2, 12.8, 14.8, 2.0,
@@ -82,6 +88,7 @@ public final class CodeDockerIcon extends Pane {
     return new Group(rear, front, title, brackets, slash);
   }
 
+  /** Draws two arrows in a circle around code. */
   private static Group regenerate() {
     Color primary = Color.web("#e8a449");
     Circle chrome = new Circle(11, 11, 9.1, metal());
@@ -100,6 +107,7 @@ public final class CodeDockerIcon extends Pane {
     return new Group(chrome, glass, orbit, code, core);
   }
 
+  /** Draws a screen with code and a play button. */
   private static Group stagePreview() {
     Color primary = Color.web("#55cdb5");
     Rectangle chassis = roundedRect(1.8, 2.6, 18.4, 14.7, 2.3,
@@ -119,6 +127,7 @@ public final class CodeDockerIcon extends Pane {
     return new Group(stem, foot, chassis, screen, code, orb, play);
   }
 
+  /** Draws an arrow into a tray, with a check mark. */
   private static Group commit() {
     Color primary = Color.web("#55c77b");
     Rectangle tray = roundedRect(2.3, 14.0, 17.4, 5.5, 1.3,
@@ -134,6 +143,7 @@ public final class CodeDockerIcon extends Pane {
     return new Group(tray, inset, arrow, check);
   }
 
+  /** Draws a document with an arrow back. */
   private static Group rollback() {
     Color primary = Color.web("#df6d73");
     Rectangle rear = roundedRect(6.0, 2.2, 12.8, 16.6, 1.9,
@@ -150,6 +160,7 @@ public final class CodeDockerIcon extends Pane {
     return new Group(rear, document, top, middle, orb, returnArrow);
   }
 
+  /** Draws a screen with a pulse line. */
   private static Group diagnostics() {
     Color primary = Color.web("#e5a84f");
     Rectangle chassis = roundedRect(1.8, 3.1, 18.4, 14.8, 2.2,
@@ -166,6 +177,7 @@ public final class CodeDockerIcon extends Pane {
     return new Group(stem, foot, chassis, panel, pulse, indicator);
   }
 
+  /** Creates a filled path. */
   private static SVGPath filled(String content, Paint color) {
     SVGPath path = new SVGPath();
     path.setContent(content);
@@ -173,6 +185,7 @@ public final class CodeDockerIcon extends Pane {
     return path;
   }
 
+  /** Returns the gradient for metal. */
   private static Paint metal() {
     return new LinearGradient(0, 0, 0, 1, true, CycleMethod.NO_CYCLE,
         new Stop(0, Color.WHITE), new Stop(0.18, Color.web("#edf3f6")),
@@ -180,6 +193,7 @@ public final class CodeDockerIcon extends Pane {
         new Stop(1, Color.web("#56646d")));
   }
 
+  /** Returns a glossy gradient in a color. */
   private static Paint enamel(Color accent) {
     return new LinearGradient(0, 0, 0, 1, true, CycleMethod.NO_CYCLE,
         new Stop(0, accent.brighter().brighter()), new Stop(0.2, accent.brighter()),
@@ -187,12 +201,14 @@ public final class CodeDockerIcon extends Pane {
         new Stop(1, accent.darker().darker()));
   }
 
+  /** Returns the gradient for glass between two colors. */
   private static Paint glass(Color top, Color bottom) {
     return new LinearGradient(0, 0, 0, 1, true, CycleMethod.NO_CYCLE,
         new Stop(0, top), new Stop(0.22, top.deriveColor(0, 0.8, 0.94, 0.95)),
         new Stop(0.5, bottom.brighter()), new Stop(1, bottom));
   }
 
+  /** Returns the gradient for a shiny ball. */
   private static Paint radial(Color accent) {
     return new RadialGradient(-35, 0.25, 0.36, 0.30, 0.65, true, CycleMethod.NO_CYCLE,
         new Stop(0, Color.WHITE), new Stop(0.2, accent.brighter()),

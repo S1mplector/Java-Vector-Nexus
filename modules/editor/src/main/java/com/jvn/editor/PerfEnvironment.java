@@ -7,7 +7,17 @@ import java.nio.file.Path;
 
 import javax.tools.ToolProvider;
 
-/** The Java, Gradle and project facts shown beside the editor's performance figures. */
+/**
+ * The Java, Gradle and project facts shown beside the editor's performance figures. They are read once and
+ * don't change by themselves.
+ *
+ * @param javaText description of the running Java for the tooltip
+ * @param gradleText description of the Gradle setup and the project for the tooltip
+ * @param javaChip short text with the running Java version and the one the project is built with
+ * @param jdkChip {@code JDK}, or {@code JRE} if there is no compiler
+ * @param gradleChip short text with the Gradle version
+ * @param projectShapeChip short text with the number of modules
+ */
 record PerfEnvironment(
     String javaText,
     String gradleText,
@@ -15,6 +25,7 @@ record PerfEnvironment(
     String jdkChip,
     String gradleChip,
     String projectShapeChip) {
+  /** Largest number that is counted. More would only take time. */
   private static final int COUNT_LIMIT = 999;
 
   /** Reads the current facts. Gradle settings come from the project if its folder exists, otherwise from the workspace. */

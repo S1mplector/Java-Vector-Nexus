@@ -29,10 +29,8 @@ import java.util.function.Consumer;
 import com.jvn.core.assets.AsyncAssetLoader;
 
 /**
- * Side panel listing {@code timeline { ... } } blocks found in the active VNS
- * script, in document order, with line range and approximate duration.
- * Block boundaries are supplied by {@link VnsCodeEditor#computeTimelineOutlineEntries()}
- * (reusing its existing brace-scanner) rather than re-scanning the script text.
+ * Lists the timelines of the open story script with their lines and approximate length. They can be searched,
+ * opened in the editor and copied. {@link VnsCodeEditor#computeTimelineOutlineEntries()} finds them.
  */
 public class VnsTimelineOutlineView extends BorderPane {
   private final Label titleLabel = new Label("Timeline Outline");
@@ -41,16 +39,21 @@ public class VnsTimelineOutlineView extends BorderPane {
   private final Label placeholderLabel = new Label("Open a .vns script to see its timeline blocks.");
   private final ListView<OutlineRow> listView = new ListView<>();
 
+  /** All timelines of the script; the list shows those that match the search. */
   private final List<OutlineRow> rows = new ArrayList<>();
   private final PauseTransition refreshDebounce = new PauseTransition(Duration.millis(300));
+  /** Number of the latest request. Results of older ones are dropped. */
   private final AtomicLong generation = new AtomicLong();
   private boolean hasActiveFile;
   private Consumer<Integer> onOpenLine;
   private final javafx.scene.control.TextField filter = new javafx.scene.control.TextField();
   private File activeFile;
+  /** The script when the timelines were read. Their positions refer to it. */
   private String lastText = "";
+  /** Receives what is copied. Tests replace it. */
   private Consumer<ClipboardContent> copyTarget = content -> Clipboard.getSystemClipboard().setContent(content);
 
+  /** Creates the panel without a script. */
   public VnsTimelineOutlineView() {
     getStyleClass().addAll("vns-timeline-outline-root", "sidebar-tool-root");
     titleLabel.getStyleClass().addAll("vns-timeline-outline-title", "sidebar-tool-title");
@@ -100,10 +103,12 @@ while after you stop typing, so duration parsing never blocks editing."""));
     setPadding(new Insets(0));
   }
 
+  /** Sets what opens a line of the script. It receives the line counted from 1. */
   public void setOnOpenLine(Consumer<Integer> onOpenLine) {
     this.onOpenLine = onOpenLine;
   }
 
+  /** Empties the panel and drops a refresh that is still running. */
   public void clear() {
     refreshDebounce.stop();
     activeFile = null;
@@ -120,11 +125,11 @@ while after you stop typing, so duration parsing never blocks editing."""));
   }
 
   /**
-   * Schedules a debounced refresh of the outline from the given editor's
-   * current text. Safe to call on every keystroke — the actual block
-   * parsing (which calls into {@code TimelineDataParser}) runs off the FX
-   * thread after a short idle period, and a generation counter discards any
-   * result that is no longer the latest request.
+   * Reads the timelines again after a short pause in typing. Lengths are computed on a background thread. Call
+   * it on the JavaFX thread; it may be called for every key.
+   *
+   * @param scriptFile the script. Another one than before empties the list and the search at once.
+   * @param editor its editor. If either is {@code null}, the panel is emptied.
    */
   public void scheduleRefresh(File scriptFile, VnsCodeEditor editor) {
     if (scriptFile == null || editor == null) {
@@ -144,6 +149,10 @@ while after you stop typing, so duration parsing never blocks editing."""));
     refreshDebounce.playFromStart();
   }
 
+  /**
+   * Reads the timelines, computes their lengths in the background and shows them unless there is a newer
+   * request.
+   */
   private void runRefresh(long gen, VnsCodeEditor editor) {
     List<VnsCodeEditor.TimelineOutlineEntry> entries = editor.computeTimelineOutlineEntries();
     String text = editor.getText();
@@ -164,6 +173,7 @@ while after you stop typing, so duration parsing never blocks editing."""));
     });
   }
 
+  /** Returns a part of a text, with both ends limited to the text. */
   private static String safeSubstring(String text, int start, int end) {
     if (text == null) return "";
     int len = text.length();
@@ -172,12 +182,17 @@ while after you stop typing, so duration parsing never blocks editing."""));
     return text.substring(s, en);
   }
 
+  /** Replaces all timelines. */
   private void applyRows(List<OutlineRow> computed) {
     rows.clear();
     rows.addAll(computed);
     applyFilter();
   }
 
+  /**
+   * Shows the timelines that match the search and keeps the selection if possible. The search looks at the
+   * lines, the length and the whole code.
+   */
   private void applyFilter() {
     String query = filter.getText().strip().toLowerCase(java.util.Locale.ROOT);
     var selected = listView.getSelectionModel().getSelectedItem();
@@ -202,6 +217,7 @@ while after you stop typing, so duration parsing never blocks editing."""));
     updatePlaceholder();
   }
 
+  /** Sets the text for an empty list. */
   private void updatePlaceholder() {
     if (!hasActiveFile) {
       placeholderLabel.setText("Open a .vns script to see its timeline blocks.");
@@ -210,6 +226,7 @@ while after you stop typing, so duration parsing never blocks editing."""));
     placeholderLabel.setText("No timeline blocks found in this script.");
   }
 
+  /** Opens the selected timeline in the editor. */
   private void openSelectedRow() {
     OutlineRow row = listView.getSelectionModel().getSelectedItem();
     if (row == null || onOpenLine == null) return;
@@ -238,6 +255,7 @@ while after you stop typing, so duration parsing never blocks editing."""));
         listView.getSelectionModel().selectedItemProperty().isNull());
   }
 
+  /** Returns the entry of the list to which a clicked element belongs, or {@code null}. */
   private static OutlineCell findCellFromTarget(javafx.event.EventTarget target) {
     javafx.scene.Node node = target instanceof javafx.scene.Node n ? n : null;
     while (node != null) {
@@ -272,6 +290,7 @@ while after you stop typing, so duration parsing never blocks editing."""));
     listView.getSelectionModel().select(index);
   }
 
+  /** Copies the code of the selected timeline. */
   private void copySelectedBlock() {
     int selectedIndex = listView.getSelectionModel().getSelectedIndex();
     OutlineRow row = listView.getSelectionModel().getSelectedItem();
@@ -284,6 +303,7 @@ while after you stop typing, so duration parsing never blocks editing."""));
     showCopyFeedback(selectedIndex, entry.oneBasedStartLine(), entry.oneBasedEndLine());
   }
 
+  /** Shows for a moment below an entry that it was copied. */
   private void showCopyFeedback(int rowIndex, int startLine, int endLine) {
     Window window = getScene() == null ? null : getScene().getWindow();
     if (window == null) return;
@@ -300,6 +320,7 @@ while after you stop typing, so duration parsing never blocks editing."""));
     hide.play();
   }
 
+  /** Returns the visible entry at an index, or {@code null}. */
   private OutlineCell findCellAtIndex(int index) {
     for (javafx.scene.Node node : listView.lookupAll(".vns-timeline-outline-list-cell")) {
       if (node instanceof OutlineCell cell && cell.getIndex() == index) return cell;
@@ -307,14 +328,23 @@ while after you stop typing, so duration parsing never blocks editing."""));
     return null;
   }
 
+  /** Returns the first line of code within a timeline, without an opening brace at its end. */
   private static String preview(String block) {
     return block.substring(block.indexOf('{') + 1).lines().map(String::strip)
         .filter(line -> !line.isBlank() && !line.equals("}")).findFirst().orElse("")
         .replaceFirst("\\s*\\{$", "");
   }
 
+  /**
+   * An entry of the list.
+   *
+   * @param entry place of the timeline in the script
+   * @param duration length as text, or {@code null} if it isn't known
+   * @param preview first line of its code
+   */
   private record OutlineRow(VnsCodeEditor.TimelineOutlineEntry entry, String duration, String preview) {}
 
+  /** Shows an entry with lines, length and first action. */
   private static final class OutlineCell extends ListCell<OutlineRow> {
     private final Label locationLabel = new Label();
     private final Label durationLabel = new Label();

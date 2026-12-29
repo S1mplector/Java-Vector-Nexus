@@ -19,8 +19,19 @@ import javafx.scene.shape.SVGPath;
 import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.shape.StrokeLineJoin;
 
-/** Specialized vector icon family for Layered Image Visualizer commands. */
+/**
+ * Vector icons for the commands of the Layered Image Visualizer. The stack of layers that most of them show
+ * tells them apart from the icons of the other tools.
+ *
+ * <p>An icon is a node of 22 by 22 pixels, and the coordinates in this class use that grid. A node can only be
+ * shown in one place, so each button needs an icon of its own. Icons don't react to the mouse; the button
+ * around them does.
+ */
 public final class LayeredVisualizerIcon extends Pane {
+  /**
+   * The commands that have an icon. {@code REFRESH_ERROR} replaces {@code REFRESH_SET} after a scan has failed,
+   * and the names with {@code AS} ask for a file.
+   */
   public enum Kind {
     REFRESH_SET,
     REFRESH_ERROR,
@@ -63,6 +74,11 @@ public final class LayeredVisualizerIcon extends Pane {
 
   private final Kind kind;
 
+  /**
+   * Builds the artwork.
+   *
+   * @param requestedKind command to show; {@code null} means {@link Kind#REFRESH_SET}
+   */
   private LayeredVisualizerIcon(Kind requestedKind) {
     kind = requestedKind == null ? Kind.REFRESH_SET : requestedKind;
     setMinSize(SIZE, SIZE);
@@ -106,14 +122,21 @@ public final class LayeredVisualizerIcon extends Pane {
     getChildren().setAll(artwork);
   }
 
+  /**
+   * Creates a new icon for a command.
+   *
+   * @param kind command to show; {@code null} means {@link Kind#REFRESH_SET}
+   */
   public static LayeredVisualizerIcon of(Kind kind) {
     return new LayeredVisualizerIcon(kind);
   }
 
+  /** Returns the command that the icon shows. */
   public Kind kind() {
     return kind;
   }
 
+  /** Draws the layers with two arrows around them, in red with a cross after an error. */
   private static Group refreshSet(boolean error) {
     Color accent = error ? RED : Color.web("#75d0e8");
     Group stack = layerStack(accent, 0.80);
@@ -126,6 +149,7 @@ public final class LayeredVisualizerIcon extends Pane {
     return new Group(stack, arrow, cross);
   }
 
+  /** Draws the layers with a green plus sign. */
   private static Group newSet() {
     Group stack = layerStack(GREEN, 1.0);
     Circle badge = badge(17.2, 5.0, 4.0, Color.web("#21362a"), GREEN);
@@ -133,6 +157,7 @@ public final class LayeredVisualizerIcon extends Pane {
     return new Group(stack, badge, plus);
   }
 
+  /** Draws a preset card with a mark for loading, deleting or saving it. */
   private static Group presetAction(Action action) {
     Color accent = switch (action) {
       case DELETE -> RED;
@@ -149,6 +174,7 @@ public final class LayeredVisualizerIcon extends Pane {
     return new Group(card, mark);
   }
 
+  /** Draws a folder, with layers on it for choosing it or an arrow for showing it in the file explorer. */
   private static Group folderAction(boolean reveal) {
     SVGPath rearLayer = filled("M3.2 7.4 L8.6 5.2 L14 7.4 L8.6 9.7 Z", Color.web("#59656a"));
     rearLayer.setStroke(SILVER.deriveColor(0, 1, 1, 0.7));
@@ -167,6 +193,7 @@ public final class LayeredVisualizerIcon extends Pane {
     return new Group(rearLayer, folder, portal, arrow);
   }
 
+  /** Draws a character card with a mark for copying, saving or saving it under another name. */
   private static Group charpresetAction(Action action) {
     Color accent = PURPLE;
     Group card = characterCard(accent);
@@ -179,6 +206,7 @@ public final class LayeredVisualizerIcon extends Pane {
     return new Group(card, mark);
   }
 
+  /** Draws a picture and a card with settings that go into one file tray. */
   private static Group exportBundle() {
     Group picture = pictureCard(1.6, 5.4, ORANGE);
     Group setup = setupCard(8.2, 2.5, GREEN);
@@ -187,6 +215,7 @@ public final class LayeredVisualizerIcon extends Pane {
     return new Group(picture, setup, bracket, arrow);
   }
 
+  /** Draws a picture with an arrow into a tray, or one that points outwards for choosing the file. */
   private static Group pngAction(boolean saveAs) {
     Group picture = pictureCard(2.2, 3.2, BLUE);
     Group mark = saveAs
@@ -195,6 +224,7 @@ public final class LayeredVisualizerIcon extends Pane {
     return new Group(picture, mark);
   }
 
+  /** Draws a card with sliders and a mark for loading, saving or saving it under another name. */
   private static Group setupAction(Action action) {
     Color accent = action == Action.LOAD ? ORANGE : GREEN;
     Group card = setupCard(2.5, 2.6, accent);
@@ -207,6 +237,7 @@ public final class LayeredVisualizerIcon extends Pane {
     return new Group(card, mark);
   }
 
+  /** Draws the layers with two crossing arrows. */
   private static Group randomize() {
     Group stack = layerStack(ORANGE, 0.72);
     SVGPath shuffle = stroked(
@@ -217,6 +248,7 @@ public final class LayeredVisualizerIcon extends Pane {
     return new Group(stack, shuffle);
   }
 
+  /** Draws the layers with a house, for going back to the start. */
   private static Group defaults() {
     Group stack = layerStack(GREEN, 0.92);
     SVGPath origin = filled("M11 3.1 L16.1 7.2 V15.9 H12.9 V11.4 H9.1 V15.9 H5.9 V7.2 Z", metallic(GREEN));
@@ -225,6 +257,7 @@ public final class LayeredVisualizerIcon extends Pane {
     return new Group(stack, origin);
   }
 
+  /** Draws the layers with a red cross. */
   private static Group clearLayers() {
     Group stack = layerStack(RED, 0.60);
     Circle badge = badge(15.8, 15.6, 5.0, Color.web("#371d25"), RED);
@@ -232,6 +265,7 @@ public final class LayeredVisualizerIcon extends Pane {
     return new Group(stack, badge, mark);
   }
 
+  /** Draws the layers with a curved arrow to the right for the next variant or to the left for the previous one. */
   private static Group cycleVariant(boolean next) {
     Group stack = layerStack(BLUE, 0.78);
     String path = next
@@ -241,6 +275,11 @@ public final class LayeredVisualizerIcon extends Pane {
     return new Group(stack, arrow);
   }
 
+  /**
+   * Draws the layers in a frame with a dot in the middle.
+   *
+   * @param unused has no effect
+   */
   private static Group viewFrame(boolean unused) {
     Group stack = layerStack(BLUE, 0.88);
     SVGPath frame = stroked(
@@ -252,6 +291,7 @@ public final class LayeredVisualizerIcon extends Pane {
     return new Group(stack, frame, center);
   }
 
+  /** Draws the layers with four corners that point outwards, or inwards for leaving full screen. */
   private static Group fullscreen(boolean exit) {
     Group stack = layerStack(ORANGE, 0.55);
     String path = exit
@@ -261,6 +301,7 @@ public final class LayeredVisualizerIcon extends Pane {
     return new Group(stack, corners);
   }
 
+  /** Draws a window with a sidebar and an arrow for the direction in which it moves. */
   private static Group sidebar(boolean hide) {
     Rectangle viewport = roundedRect(2.4, 3, 17.2, 16, 2.1, paperGlass(BLUE), Color.web("#52697b"), .85);
     Rectangle controls = roundedRect(
@@ -277,6 +318,12 @@ public final class LayeredVisualizerIcon extends Pane {
     return new Group(viewport, controls, layers, arrow);
   }
 
+  /**
+   * Draws three layers on top of each other, the base of most icons.
+   *
+   * @param accent color of the layers; those further back are paler
+   * @param opacity how bright the reflection on the front layer is, 0 through 1
+   */
   private static Group layerStack(Color accent, double opacity) {
     SVGPath rear = filled("M3.2 6.1 L11 2.6 L18.8 6.1 L11 9.6 Z", metallic(accent.deriveColor(0,.55,.9,1)));
     rear.setStroke(Color.web("#3c5669"));
@@ -291,6 +338,7 @@ public final class LayeredVisualizerIcon extends Pane {
     return new Group(rear, middle, front, shine);
   }
 
+  /** Draws a card with two layers and a line for the name. */
   private static Group presetCard(Color accent) {
     Rectangle card = roundedRect(3, 2.8, 14.8, 16.6, 2.2, paperGlass(accent), Color.web("#52697b"), .85);
     SVGPath layers = stroked(
@@ -301,6 +349,7 @@ public final class LayeredVisualizerIcon extends Pane {
     return new Group(card, layers, label);
   }
 
+  /** Draws a card with the outline of a person and two lines. */
   private static Group characterCard(Color accent) {
     Rectangle card = roundedRect(2.5, 2.4, 15.4, 17.2, 2.2, paperGlass(accent), Color.web("#52697b"), .85);
     Circle head = new Circle(10.2, 7.3, 2.55, Color.web("#566f91"));
@@ -310,6 +359,13 @@ public final class LayeredVisualizerIcon extends Pane {
     return new Group(card, head, bust, layerOne, layerTwo);
   }
 
+  /**
+   * Draws a card with a landscape.
+   *
+   * @param x left edge
+   * @param y top edge
+   * @param accent color of the card
+   */
   private static Group pictureCard(double x, double y, Color accent) {
     Rectangle card = roundedRect(x, y, 15.7, 13.7, 2.0, paperGlass(accent), Color.web("#52697b"), .85);
     Circle sun = new Circle(x + 11.9, y + 3.7, 1.25, Color.web("#ffd477"));
@@ -322,6 +378,13 @@ public final class LayeredVisualizerIcon extends Pane {
     return new Group(card, sun, landscape, layer);
   }
 
+  /**
+   * Draws a card with three sliders.
+   *
+   * @param x left edge
+   * @param y top edge
+   * @param accent color of the card and the slider handles
+   */
   private static Group setupCard(double x, double y, Color accent) {
     Rectangle card = roundedRect(x, y, 15.2, 16.7, 2.1, paperGlass(accent), Color.web("#52697b"), .85);
     Line one = line(x + 3, y + 5, x + 12.2, y + 5, Color.web("#55717d"), 1.0);
@@ -333,12 +396,24 @@ public final class LayeredVisualizerIcon extends Pane {
     return new Group(card, one, two, three, knobOne, knobTwo, knobThree);
   }
 
+  /**
+   * Draws two overlapping sheets, the mark for copying.
+   *
+   * @param x horizontal center
+   * @param y vertical center
+   */
   private static Group copyBadge(double x, double y, Color accent) {
     Rectangle rear = roundedRect(x - 3.5, y - 3.6, 5.8, 6.2, 1.0, DARK, accent.deriveColor(0, 1, 0.7, 1), 0.8);
     Rectangle front = roundedRect(x - 1.6, y - 2.2, 5.8, 6.2, 1.0, Color.web("#242a2e"), BRIGHT, 0.85);
     return new Group(rear, front);
   }
 
+  /**
+   * Draws a small disk with a lamp, the mark for saving a preset.
+   *
+   * @param x horizontal center
+   * @param y vertical center
+   */
   private static Group saveLamp(double x, double y, Color accent) {
     Rectangle disk = roundedRect(x - 3.6, y - 3.6, 7.2, 7.2, 1.3, Color.web("#1b2c20"), accent, 1.0);
     Rectangle label = roundedRect(x - 1.8, y - 2.7, 3.6, 2.0, 0.4, BRIGHT, BRIGHT, 0);
@@ -346,6 +421,12 @@ public final class LayeredVisualizerIcon extends Pane {
     return new Group(disk, label, lamp);
   }
 
+  /**
+   * Draws an arrow into a tray, the mark for saving.
+   *
+   * @param x horizontal center
+   * @param y vertical center
+   */
   private static Group downArrow(double x, double y, Color accent) {
     SVGPath arrow = filled(
         "M" + (x - 1.2) + " " + (y - 4.5) + " H" + (x + 1.2) + " V" + y
@@ -358,6 +439,12 @@ public final class LayeredVisualizerIcon extends Pane {
     return new Group(arrow, tray);
   }
 
+  /**
+   * Draws a round badge with an arrow to the upper right, the mark for saving under another name.
+   *
+   * @param x horizontal center
+   * @param y vertical center
+   */
   private static Group outwardArrow(double x, double y, Color accent) {
     Circle base = badge(x, y, 4.4, Color.web("#1d282d"), accent);
     SVGPath arrow = stroked(
@@ -368,6 +455,12 @@ public final class LayeredVisualizerIcon extends Pane {
     return new Group(base, arrow);
   }
 
+  /**
+   * Draws a round badge with an arrow to the lower left, the mark for loading.
+   *
+   * @param x horizontal center
+   * @param y vertical center
+   */
   private static Group inwardArrow(double x, double y, Color accent) {
     Circle base = badge(x, y, 4.4, Color.web("#302719"), accent);
     SVGPath arrow = stroked(
@@ -378,6 +471,12 @@ public final class LayeredVisualizerIcon extends Pane {
     return new Group(base, arrow);
   }
 
+  /**
+   * Draws a round badge with a cross, the mark for deleting.
+   *
+   * @param x horizontal center
+   * @param y vertical center
+   */
   private static Group cross(double x, double y, Color accent) {
     Circle base = badge(x, y, 4.1, Color.web("#351e24"), accent);
     SVGPath mark = stroked(
@@ -387,6 +486,7 @@ public final class LayeredVisualizerIcon extends Pane {
     return new Group(base, mark);
   }
 
+  /** Creates a filled circle with an outline. */
   private static Circle badge(double x, double y, double radius, Color fill, Color stroke) {
     Circle badge = new Circle(x, y, radius, fill);
     badge.setStroke(stroke);
@@ -394,6 +494,11 @@ public final class LayeredVisualizerIcon extends Pane {
     return badge;
   }
 
+  /**
+   * Creates a filled shape without an outline.
+   *
+   * @param content outline in the notation of SVG paths
+   */
   private static SVGPath filled(String content, javafx.scene.paint.Paint fill) {
     SVGPath path = new SVGPath();
     path.setContent(content);
@@ -403,12 +508,14 @@ public final class LayeredVisualizerIcon extends Pane {
     return path;
   }
 
+  /** Returns a bright gradient from top to bottom that looks like glass in front of paper. */
   private static LinearGradient paperGlass(Color accent) {
     return new LinearGradient(0,0,0,1,true,CycleMethod.NO_CYCLE,
         new Stop(0,Color.web("#fbfeff")), new Stop(.42,accent.interpolate(Color.WHITE,.75)),
         new Stop(.46,accent.interpolate(Color.WHITE,.55)), new Stop(1,accent.deriveColor(0,.45,.85,1)));
   }
 
+  /** Returns a gradient from top to bottom, from a lighter to a darker version of a color. */
   private static LinearGradient metallic(Color accent) {
     return new LinearGradient(0, 0, 0, 1, true, CycleMethod.NO_CYCLE,
         new Stop(0, accent.deriveColor(0, 0.65, 1.35, 1)),
@@ -416,6 +523,7 @@ public final class LayeredVisualizerIcon extends Pane {
         new Stop(1, accent.deriveColor(0, 1.05, 0.64, 1)));
   }
 
+  /** What a command does with a preset, setup or charpreset. */
   private enum Action {
     LOAD,
     SAVE,

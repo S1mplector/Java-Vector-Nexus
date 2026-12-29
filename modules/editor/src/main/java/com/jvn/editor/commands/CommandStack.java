@@ -4,15 +4,22 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 
 /**
- * Undo and redo history of the editor. Puppeteer has its own, {@link
- * com.jvn.editor.ui.actioneditor.PuppeteerCommand.Stack}.
+ * Undo and redo history of the editor. The scene view and the inspector put their changes on the same stack, so
+ * they are undone in the order in which they were made. Puppeteer has its own,
+ * {@link com.jvn.editor.ui.actioneditor.PuppeteerCommand.Stack}, and text editors undo typing themselves.
+ *
+ * <p>The number of commands isn't limited. The stack isn't safe for use by several threads.
  */
 public class CommandStack {
   private final Deque<Command> undo = new ArrayDeque<>();
   private final Deque<Command> redo = new ArrayDeque<>();
   private Runnable onChange = () -> {};
 
-  /** Runs a command and adds it to the history. Commands that could be redone are dropped. */
+  /**
+   * Runs a command and adds it to the history. Commands that could be redone are dropped, because they belong
+   * to a state that no longer exists. If the command throws an exception, the history stays as it was.
+   * {@code null} is ignored.
+   */
   public void pushAndExecute(Command c) {
     if (c == null) return;
     c.execute();
@@ -71,6 +78,7 @@ public class CommandStack {
     this.onChange = onChange == null ? () -> {} : onChange;
   }
 
+  /** Returns the trimmed name of a command, {@code Change} if it has none, or an empty text for {@code null}. */
   private String describe(Command command) {
     if (command == null) return "";
     String description = command.description();
@@ -79,6 +87,7 @@ public class CommandStack {
     return trimmed.isEmpty() ? "Change" : trimmed;
   }
 
+  /** Tells the listener that the history has changed. */
   private void notifyChanged() {
     onChange.run();
   }

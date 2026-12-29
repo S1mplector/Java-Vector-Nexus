@@ -16,8 +16,12 @@ import javafx.scene.paint.Stop;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.SVGPath;
 
-/** Compact Windows 7-style vector artwork for the New Panel action buttons. */
+/**
+ * Icons for the two buttons that open a panel. Such an icon grows and glows while the mouse is over the button
+ * in which it is placed.
+ */
 public final class PanelChooserActionIcon extends Pane {
+  /** Whether the button opens the panel in the present place or in its own window. */
   public enum Kind {
     ADD_HERE,
     POP_OUT
@@ -49,6 +53,7 @@ public final class PanelChooserActionIcon extends Pane {
     });
   }
 
+  /** Creates an icon. {@code null} gives {@link Kind#ADD_HERE}. */
   public static PanelChooserActionIcon of(Kind kind) {
     return new PanelChooserActionIcon(kind);
   }
@@ -82,6 +87,7 @@ public final class PanelChooserActionIcon extends Pane {
     }
   }
 
+  /** Draws a green ball with a plus sign. */
   private static Group addHereArtwork() {
     Group orb = glassOrb("#d8ffb7", "#7edb47", "#35a91d", "#176d12", "#e9ffd8");
 
@@ -100,6 +106,7 @@ public final class PanelChooserActionIcon extends Pane {
     return orb;
   }
 
+  /** Draws a blue ball with an arrow out of a corner. */
   private static Group popOutArtwork() {
     Group orb = glassOrb("#f7fdff", "#94d9f4", "#3c7fae", "#173b5a", "#e8f8ff");
     SVGPath arrowShadow = stroked(
@@ -113,6 +120,7 @@ public final class PanelChooserActionIcon extends Pane {
     return orb;
   }
 
+  /** Draws a ball of glass with a metal rim. The colors go from its lightest point to its edge. */
   private static Group glassOrb(
       String highlight,
       String light,
@@ -144,12 +152,14 @@ public final class PanelChooserActionIcon extends Pane {
     return new Group(rim, glass, shine);
   }
 
+  /** Creates a filled path. */
   private static SVGPath filled(String content, javafx.scene.paint.Paint fill) {
     SVGPath path = roundedPath(content);
     path.setFill(fill);
     return path;
   }
 
+  /** Creates a path that is only drawn as a line. */
   private static SVGPath stroked(String content, javafx.scene.paint.Paint stroke, double width) {
     SVGPath path = roundedPath(content);
     path.setFill(Color.TRANSPARENT);

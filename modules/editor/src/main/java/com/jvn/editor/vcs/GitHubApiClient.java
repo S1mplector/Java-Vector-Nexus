@@ -10,27 +10,39 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
 /**
- * Minimal client for the GitHub REST API calls needed to create a repository directly,
- * replacing a dependency on the separate {@code gh} CLI tool, plus the OAuth Device Flow
- * calls used for interactive sign-in.
+ * Asks GitHub to check a token, create a repository and sign the user in with a code. For signing in, call
+ * {@link #requestDeviceCode()}, let the user enter the code in the browser, and call {@link #pollDeviceToken}
+ * until it gives a result.
+ *
+ * <p>All requests block for up to about 20 seconds, so call them on a background thread. Answers are searched
+ * for single values instead of being parsed.
  */
 public final class GitHubApiClient {
   private static final String API_BASE = "https://api.github.com";
   private static final String API_VERSION = "2022-11-28";
+  /** Public ID of the editor at GitHub. It isn't a secret. */
   private static final String CLIENT_ID = "Ov23li5jSweK7oYnLFop";
   private static final String DEVICE_CODE_URL = "https://github.com/login/device/code";
   private static final String DEVICE_TOKEN_URL = "https://github.com/login/oauth/access_token";
 
   private final HttpClient httpClient;
 
+  /** Creates a client that gives up connecting after 15 seconds. */
   public GitHubApiClient() {
     this(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build());
   }
 
+  /** Creates a client with another connection, for example in tests. */
   public GitHubApiClient(HttpClient httpClient) {
     this.httpClient = httpClient;
   }
 
+  /**
+   * Asks GitHub whether a token is valid.
+   *
+   * @return {@code false} if GitHub refuses it
+   * @throws GitHubApiException if GitHub can't be reached or gives another answer
+   */
   public boolean verifyToken(String token) throws GitHubApiException {
     HttpRequest request = requestBuilder("/user", token).GET().build();
     HttpResponse<String> response = send(request);
@@ -39,6 +51,15 @@ public final class GitHubApiClient {
     throw new GitHubApiException(response.statusCode(), extractMessage(response.body()));
   }
 
+  /**
+   * Creates a repository in the account to which the token belongs.
+   *
+   * @param token token of the user
+   * @param name name of the repository
+   * @param isPrivate whether only the user can see it
+   * @return its addresses
+   * @throws GitHubApiException if token or name are blank, or if GitHub refuses the request or can't be reached
+   */
   public CreatedRepo createRepository(String token, String name, boolean isPrivate) throws GitHubApiException {
     if (token == null || token.isBlank()) throw new GitHubApiException(0, "No GitHub token configured.");
     if (name == null || name.isBlank()) throw new GitHubApiException(0, "Repository name cannot be empty.");
@@ -61,6 +82,12 @@ public final class GitHubApiClient {
     return new CreatedRepo(htmlUrl, cloneUrl);
   }
 
+  /**
+   * Starts signing in and asks for access to the user's repositories.
+   *
+   * @return the codes and the page on which the user enters one
+   * @throws GitHubApiException if GitHub can't be reached or the answer isn't complete
+   */
   public DeviceCodeResponse requestDeviceCode() throws GitHubApiException {
     String body = "client_id=" + urlEncode(CLIENT_ID) + "&scope=" + urlEncode("repo");
     HttpRequest request = deviceRequestBuilder(DEVICE_CODE_URL, body).build();
@@ -81,6 +108,13 @@ public final class GitHubApiClient {
     return new DeviceCodeResponse(deviceCode, userCode, verificationUri, expiresIn, interval);
   }
 
+  /**
+   * Asks whether the user has entered the code. Wait between two calls as long as GitHub has said.
+   *
+   * @param deviceCode code from {@link #requestDeviceCode()}, not the one for the user
+   * @return the state, with the token once the user has agreed
+   * @throws GitHubApiException if GitHub can't be reached or the answer has neither a token nor an error
+   */
   public DeviceTokenResult pollDeviceToken(String deviceCode) throws GitHubApiException {
     String body = "client_id=" + urlEncode(CLIENT_ID)
         + "&device_code=" + urlEncode(deviceCode)
@@ -109,6 +143,7 @@ public final class GitHubApiClient {
     };
   }
 
+  /** Prepares a request for signing in. */
   private HttpRequest.Builder deviceRequestBuilder(String url, String formBody) {
     return HttpRequest.newBuilder()
         .uri(URI.create(url))
@@ -122,6 +157,11 @@ public final class GitHubApiClient {
     return URLEncoder.encode(value, StandardCharsets.UTF_8);
   }
 
+  /**
+   * Prepares a request that uses a token.
+   *
+   * @param path path after the address of the interface
+   */
   private HttpRequest.Builder requestBuilder(String path, String token) {
     return HttpRequest.newBuilder()
         .uri(URI.create(API_BASE + path))
@@ -132,6 +172,7 @@ public final class GitHubApiClient {
         .header("Content-Type", "application/json; charset=utf-8");
   }
 
+  /** Sends a request and waits for the answer. If the thread is interrupted, it stays marked as such. */
   private HttpResponse<String> send(HttpRequest request) throws GitHubApiException {
     try {
       return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
@@ -143,12 +184,18 @@ public final class GitHubApiClient {
     }
   }
 
+  /** Returns the message in an answer, or a general text. */
   private static String extractMessage(String responseBody) {
     String message = extractField(responseBody, "message");
     return message == null || message.isBlank() ? "Unexpected response from GitHub." : message;
   }
 
-  /** Extracts a single top-level string field from a flat JSON object without a full parser. */
+  /**
+   * Returns a text from an answer. It takes the first place at which the name occurs, even within another
+   * object, and doesn't decode characters written as numbers.
+   *
+   * @return the text, or {@code null} if the name is missing or its value isn't a text
+   */
   static String extractField(String json, String field) {
     if (json == null) return null;
     String needle = "\"" + field + "\"";
@@ -184,7 +231,12 @@ public final class GitHubApiClient {
     return sb.toString();
   }
 
-  /** Extracts a single top-level bare-number field (e.g. {@code "interval": 5}) without a full parser. */
+  /**
+   * Returns a whole number from an answer. It takes the first place at which the name occurs, even within
+   * another object.
+   *
+   * @return the number, or {@code null} if the name is missing or its value isn't a number
+   */
   static Integer extractIntField(String json, String field) {
     if (json == null) return null;
     String needle = "\"" + field + "\"";
@@ -206,6 +258,10 @@ public final class GitHubApiClient {
     }
   }
 
+  /**
+   * Returns a text in the form required within quotes. Other control characters than line breaks and tabs
+   * aren't changed.
+   */
   private static String jsonEscape(String value) {
     StringBuilder sb = new StringBuilder();
     for (char c : value.toCharArray()) {
@@ -221,26 +277,58 @@ public final class GitHubApiClient {
     return sb.toString();
   }
 
+  /**
+   * Addresses of a new repository.
+   *
+   * @param htmlUrl page in the browser; may be {@code null}
+   * @param cloneUrl address for Git
+   */
   public record CreatedRepo(String htmlUrl, String cloneUrl) {}
 
+  /**
+   * Codes for signing in.
+   *
+   * @param deviceCode code with which the editor asks for the result
+   * @param userCode code that the user enters
+   * @param verificationUri page on which it is entered
+   * @param expiresIn how long the codes are valid, in seconds
+   * @param interval shortest time between two questions, in seconds
+   */
   public record DeviceCodeResponse(String deviceCode,
                                    String userCode,
                                    String verificationUri,
                                    int expiresIn,
                                    int interval) {}
 
+  /**
+   * State of signing in.
+   *
+   * @param status the state
+   * @param accessToken the token, only with {@code SUCCESS}
+   * @param retryIntervalSeconds new time between two questions, only with {@code SLOW_DOWN}
+   * @param errorMessage text for the user if signing in has failed
+   */
   public record DeviceTokenResult(Status status, String accessToken, int retryIntervalSeconds, String errorMessage) {
+    /** {@code PENDING} and {@code SLOW_DOWN} mean that the user hasn't answered yet. All others are final. */
     public enum Status { SUCCESS, PENDING, SLOW_DOWN, EXPIRED, DENIED, ERROR }
   }
 
+  /** A request to GitHub has failed. */
   public static class GitHubApiException extends Exception {
     private final int statusCode;
 
+    /**
+     * Creates the exception.
+     *
+     * @param statusCode number of the answer, or 0 if there was none
+     * @param message text for the user
+     */
     public GitHubApiException(int statusCode, String message) {
       super(message);
       this.statusCode = statusCode;
     }
 
+    /** Returns the number of GitHub's answer, or 0 if there was none. */
     public int statusCode() {
       return statusCode;
     }

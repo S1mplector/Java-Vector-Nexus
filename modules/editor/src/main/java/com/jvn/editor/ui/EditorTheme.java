@@ -27,6 +27,7 @@ public final class EditorTheme {
   private static final String THEME_ENV = "JVN_EDITOR_THEME";
 
   private static Theme currentTheme = resolveInitialTheme();
+  /** Path of the style sheet that was looked up last, so that it isn't searched for each window. */
   private static String cachedCssPath;
   private static String cachedCssUrl;
 
@@ -53,6 +54,7 @@ public final class EditorTheme {
 
   private EditorTheme() {}
 
+  /** Returns the theme from the system property or, without one, the environment variable. */
   private static Theme resolveInitialTheme() {
     String value = System.getProperty(THEME_PROPERTY);
     if (value == null || value.isBlank()) {
@@ -61,6 +63,7 @@ public final class EditorTheme {
     return parseTheme(value);
   }
 
+  /** Returns the theme with a name. Anything but {@code light} means dark. */
   private static Theme parseTheme(String value) {
     if (value == null || value.isBlank()) return Theme.DARK;
     String normalized = value.trim().toLowerCase(Locale.ROOT);
@@ -71,11 +74,13 @@ public final class EditorTheme {
     return theme == Theme.LIGHT ? LIGHT_CSS_PATH : DARK_CSS_PATH;
   }
 
+  /** Returns whether a style sheet is one of the two themes, so that it can be replaced. */
   private static boolean isThemeStylesheet(String stylesheet) {
     if (stylesheet == null || stylesheet.isBlank()) return false;
     return stylesheet.contains(DARK_CSS_PATH) || stylesheet.contains(LIGHT_CSS_PATH);
   }
 
+  /** Returns the address of a theme's style sheet, or an empty text if it is missing. */
   private static String cssUrl(Theme theme) {
     String path = cssPath(theme);
     if (cachedCssUrl != null && path.equals(cachedCssPath)) return cachedCssUrl;
@@ -110,6 +115,10 @@ public final class EditorTheme {
   }
 
   // Keep the filter on the icon wrapper so hover effects on the artwork stay monochrome.
+  /**
+   * Returns a picture without its colors, in shades of gray. Effects on the picture itself still work and
+   * become gray too. The result doesn't react to the mouse.
+   */
   static Node graphiteGraphic(Node artwork) {
     StackPane graphic = new StackPane(artwork);
     graphic.setEffect(new ColorAdjust(0, -1, 0, 0));

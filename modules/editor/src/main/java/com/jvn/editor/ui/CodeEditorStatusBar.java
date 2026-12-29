@@ -11,7 +11,13 @@ import javafx.scene.layout.Region;
 final class CodeEditorStatusBar {
   private CodeEditorStatusBar() {}
 
-  /** Puts the labels in a new row and gives them their styles. */
+  /**
+   * Puts the labels in a new row and gives them their styles. The editor keeps the labels and changes their
+   * texts itself.
+   *
+   * @param primary message at the left, such as the number of errors
+   * @param secondary caret position and size of the text at the right
+   */
   static HBox create(Label primary, Label secondary) {
     primary.getStyleClass().add("code-editor-status-primary");
     secondary.getStyleClass().add("code-editor-status-secondary");

@@ -12,7 +12,10 @@ import javafx.scene.layout.VBox;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
 
-/** Renders the small Markdown vocabulary used by editor help as native JavaFX text. */
+/**
+ * Turns a help text into JavaFX text. It knows a small part of Markdown: headings with {@code #}, lists, code
+ * between backticks, and words between one or two asterisks. Everything else is shown as it is.
+ */
 final class HelpText {
   private static final Pattern HEADING = Pattern.compile("^#{1,6}\\h+(.+)$");
   private static final Pattern ITEM = Pattern.compile("^([•*+\\-]|\\d+[.)])\\h+(.+)$");
@@ -20,10 +23,22 @@ final class HelpText {
       "`([^`]+)`|\\*\\*(?=\\S)([^*]+?)(?<=\\S)\\*\\*|(?<!\\*)\\*(?=\\S)([^*]+?)(?<=\\S)\\*(?!\\*)");
   private static final String FENCE = "```";
 
+  /**
+   * A finished help text.
+   *
+   * @param view the text with its formatting. The style sheet decides how it looks.
+   * @param text the same text without any formatting signs
+   */
   record Rendered(VBox view, String text) {}
 
   private HelpText() {}
 
+  /**
+   * Creates the view for a help text. Lines that follow each other become one paragraph, and an empty line
+   * separates paragraphs. An indented line continues the list item before it.
+   *
+   * @param source the help text; {@code null} gives an empty view
+   */
   static Rendered render(String source) {
     VBox view = new VBox(8);
     view.setMinWidth(0);
@@ -91,10 +106,12 @@ final class HelpText {
     return new Rendered(view, plainText.toString());
   }
 
+  /** Returns whether a line ends the paragraph before it, because it is empty or starts something else. */
   private static boolean startsBlock(String line) {
     return line.isEmpty() || line.startsWith(FENCE) || HEADING.matcher(line).matches() || ITEM.matcher(line).matches();
   }
 
+  /** Creates a paragraph with its code and emphasized words, and adds the text to {@code plainText}. */
   private static TextFlow inline(String text, String style, StringBuilder plainText) {
     TextFlow flow = new TextFlow();
     flow.getStyleClass().add(style);
@@ -115,12 +132,14 @@ final class HelpText {
     return flow;
   }
 
+  /** Adds a piece of text to a paragraph and to {@code plainText}. An empty one is left out. */
   private static void append(TextFlow flow, String text, String style, StringBuilder plainText) {
     if (text.isEmpty()) return;
     flow.getChildren().add(run(text, style));
     plainText.append(text);
   }
 
+  /** Creates a piece of text with a style class, or without one for {@code null}. */
   private static Text run(String value, String style) {
     Text text = new Text(value);
     text.getStyleClass().add("help-run");

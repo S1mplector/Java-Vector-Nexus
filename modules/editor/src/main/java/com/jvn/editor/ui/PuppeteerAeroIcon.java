@@ -22,8 +22,13 @@ import javafx.scene.shape.Line;
 import javafx.scene.shape.Polygon;
 import javafx.scene.shape.Rectangle;
 
-/** Compact Aero artwork shared by Puppeteer's floating command dockers. */
+/**
+ * Icons for the floating toolbars of Puppeteer. Some are icons that the rest of the editor uses too. The others
+ * consist of a glass shape for the kind of command and a white sign on it. An icon grows and glows while the
+ * mouse is over the button in which it is placed.
+ */
 public final class PuppeteerAeroIcon extends StackPane {
+  /** What the button does. */
   public enum Kind {
     COPY, PASTE, HISTORY, DUPLICATE, ADD_ALL, SAVE_CLIP, LOAD_CLIP, CHARACTER_SLOT,
     PREVIOUS, NEXT, FOCUS, ZOOM_FIT, DISTRIBUTE, REVERSE, STRETCH, COMPRESS,
@@ -36,6 +41,14 @@ public final class PuppeteerAeroIcon extends StackPane {
     SYNC, REGISTER, RECORD_GIF, COPY_CODE, VERIFY
   }
 
+  /**
+   * Colors of an icon.
+   *
+   * @param light lightest color of the glass
+   * @param mid its middle color
+   * @param dark its darkest color
+   * @param glow color around the icon while the mouse is over the button
+   */
   private record Palette(Color light, Color mid, Color dark, Color glow) {}
 
   private final Kind kind;
@@ -76,16 +89,24 @@ public final class PuppeteerAeroIcon extends StackPane {
     });
   }
 
+  /** Creates an icon with 23 pixels. */
   public static PuppeteerAeroIcon of(Kind kind) {
     return new PuppeteerAeroIcon(kind, 23);
   }
 
+  /**
+   * Creates an icon.
+   *
+   * @param kind what the button does; {@code null} means {@code COPY}
+   * @param size width and height in pixels, limited to 18 through 28
+   */
   public static PuppeteerAeroIcon of(Kind kind, double size) {
     return new PuppeteerAeroIcon(kind, size);
   }
 
   public Kind kind() { return kind; }
 
+  /** Returns the width and height in pixels after limiting. */
   public double iconSize() { return iconSize; }
 
   private void installButtonTreatment(ButtonBase button, Palette palette) {
@@ -113,6 +134,7 @@ public final class PuppeteerAeroIcon extends StackPane {
     }
   }
 
+  /** Returns the icon that the rest of the editor uses for a command, or {@code null} if there is none. */
   private static @org.jspecify.annotations.Nullable Region objectArtwork(Kind kind, double size) {
     return switch (kind) {
       case PLAY -> CommandArtwork.of(CommandIcon.Kind.PLAY, size);
@@ -133,6 +155,11 @@ public final class PuppeteerAeroIcon extends StackPane {
     };
   }
 
+  /**
+   * Returns the white sign for a command.
+   *
+   * @param size width and height in pixels
+   */
   private static Region glyphFor(Kind kind, double size) {
     String white = "#f4fbff";
     Region glyph = switch (kind) {
@@ -189,6 +216,7 @@ public final class PuppeteerAeroIcon extends StackPane {
     return glyph;
   }
 
+  /** Returns the glass shape for a command. */
   private static Region shellFor(Kind kind, Palette palette, double size) {
     return switch (kind) {
       case PREVIOUS, NEXT, REWIND, PLAY, PAUSE, STOP, UNDO, REDO, LOOP, CLEAR ->
@@ -205,6 +233,7 @@ public final class PuppeteerAeroIcon extends StackPane {
     };
   }
 
+  /** Draws a ball, for playing and undoing. */
   private static StackPane transportShell(Palette palette, double size) {
     Circle chrome = new Circle(size * 0.42, metal());
     chrome.setStroke(Color.web("#364650"));
@@ -220,6 +249,7 @@ public final class PuppeteerAeroIcon extends StackPane {
     return shell(size, chrome, glass, shine);
   }
 
+  /** Draws two sheets, for copying and saving. */
   private static StackPane documentShell(Palette palette, double size) {
     Rectangle rear = rounded(size * 0.56, size * 0.67, size * 0.08, metal(), Color.web("#455863"));
     rear.setTranslateX(-size * 0.11);
@@ -236,6 +266,7 @@ public final class PuppeteerAeroIcon extends StackPane {
     return shell(size, rear, page, fold);
   }
 
+  /** Draws a plate with four rivets, for moving and arranging. */
   private static StackPane transformShell(Palette palette, double size) {
     Rectangle chassis = rounded(size * 0.80, size * 0.80, size * 0.12,
         metal(), Color.web("#3c4d57"));
@@ -255,6 +286,7 @@ public final class PuppeteerAeroIcon extends StackPane {
     return shell(size, chassis, glass, corners);
   }
 
+  /** Draws a panel with a track and playhead, for the timeline. */
   private static StackPane timelineShell(Palette palette, double size) {
     Rectangle chassis = rounded(size * 0.86, size * 0.70, size * 0.11,
         metal(), Color.web("#394b56"));
@@ -268,6 +300,7 @@ public final class PuppeteerAeroIcon extends StackPane {
     return shell(size, chassis, panel, trackA, playhead);
   }
 
+  /** Draws a card with a title, for events and characters. */
   private static StackPane eventShell(Palette palette, double size) {
     Rectangle frame = rounded(size * 0.84, size * 0.74, size * 0.12,
         metal(), Color.web("#40515b"));
@@ -281,6 +314,7 @@ public final class PuppeteerAeroIcon extends StackPane {
     return shell(size, frame, card, title);
   }
 
+  /** Puts the parts of a shape on top of each other in a fixed size. */
   private static StackPane shell(double size, javafx.scene.Node... nodes) {
     StackPane pane = new StackPane(nodes);
     pane.setMinSize(size, size);
@@ -293,6 +327,11 @@ public final class PuppeteerAeroIcon extends StackPane {
     return pane;
   }
 
+  /**
+   * Creates a rectangle with round corners.
+   *
+   * @param arc radius of the corners
+   */
   private static Rectangle rounded(double width, double height, double arc,
       javafx.scene.paint.Paint fill, javafx.scene.paint.Paint stroke) {
     Rectangle rectangle = new Rectangle(width, height);
@@ -304,6 +343,7 @@ public final class PuppeteerAeroIcon extends StackPane {
     return rectangle;
   }
 
+  /** Returns the gradient for metal. */
   private static LinearGradient metal() {
     return new LinearGradient(0, 0, 0, 1, true, CycleMethod.NO_CYCLE,
         new Stop(0, Color.WHITE), new Stop(0.18, Color.web("#eaf1f4")),
@@ -311,18 +351,21 @@ public final class PuppeteerAeroIcon extends StackPane {
         new Stop(1, Color.web("#53616a")));
   }
 
+  /** Returns the gradient for glass between two colors. */
   private static LinearGradient glassPanel(Color top, Color bottom) {
     return new LinearGradient(0, 0, 0, 1, true, CycleMethod.NO_CYCLE,
         new Stop(0, top.brighter()), new Stop(0.22, top),
         new Stop(0.48, bottom.brighter()), new Stop(1, bottom.darker()));
   }
 
+  /** Returns the gradient for a glass ball. */
   private static RadialGradient glassOrb(Palette palette) {
     return new RadialGradient(-35, 0.28, 0.35, 0.30, 0.65, true, CycleMethod.NO_CYCLE,
         new Stop(0, Color.WHITE), new Stop(0.2, palette.light()),
         new Stop(0.52, palette.mid()), new Stop(1, palette.dark().darker()));
   }
 
+  /** Returns the colors for a command. Similar commands have the same ones. */
   private static Palette paletteFor(Kind kind) {
     return switch (kind) {
       case ADD_ALL, SAVE_CLIP, LOAD_CLIP, PLAY, REGISTER, ADD_AUDIO_CUE, ADD_EXPRESSION_CUE, VERIFY ->
@@ -338,6 +381,7 @@ public final class PuppeteerAeroIcon extends StackPane {
     };
   }
 
+  /** Creates a set of colors from web colors. */
   private static Palette palette(String light, String mid, String dark, String glow) {
     return new Palette(Color.web(light), Color.web(mid), Color.web(dark), Color.web(glow));
   }

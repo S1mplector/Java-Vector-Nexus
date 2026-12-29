@@ -29,8 +29,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Runs and draws a JES scene in the editor, and lets the user select and move its entities. {@link
- * VnPreviewView} does this for stories.
+ * Runs and draws a JES scene in the editor, and lets the user select and move its entities.
+ * {@link VnPreviewView} does this for stories.
+ *
+ * <p>The view has no timer. Its owner calls {@link #render} for each frame on the JavaFX thread, and
+ * {@link #dispose()} at the end. Moving an entity changes only the running scene, not its file.
  */
 public class ViewportView extends StackPane {
   private static final Logger log = LoggerFactory.getLogger(ViewportView.class);
@@ -41,11 +44,13 @@ public class ViewportView extends StackPane {
   private final Camera2D camera = new Camera2D();
 
   private JesScene2D scene;
+  /** Runs before each update of the scene, with the time since the last frame in milliseconds. */
   private LongConsumer beforeSceneUpdateHook;
   private boolean sceneHookFailureLogged;
   private Entity2D selected;
   private boolean showGrid = true;
   private StoryboardOverlayState storyboardOverlay = StoryboardOverlayState.none();
+  /** Width of the game's picture in pixels, in which a storyboard is placed. */
   private int overlayViewportWidth = ProjectViewportSpec.DEFAULT_WIDTH;
   private int overlayViewportHeight = ProjectViewportSpec.DEFAULT_HEIGHT;
   private VnErrorOverlay activeError;
@@ -53,10 +58,13 @@ public class ViewportView extends StackPane {
   private boolean panning = false;
   private double panLastX, panLastY;
   private boolean dragging = false;
+  /** Distance from the mouse to the entity's position when the drag started, in the scene. */
   private double dragOffsetX, dragOffsetY;
+  /** Position of the entity when the drag started, for undo. */
   private double dragStartX, dragStartY;
   private boolean storyboardOffsetDragging = false;
   private boolean storyboardOffsetDragMoved = false;
+  /** Whether the next click is only the end of a drag and must not select anything. */
   private boolean suppressNextStoryboardClick = false;
   private double storyboardDragStartX, storyboardDragStartY;
   private double storyboardDragStartOffsetX, storyboardDragStartOffsetY;
@@ -183,21 +191,37 @@ public class ViewportView extends StackPane {
     });
   }
 
+  /** Sets what receives the clicked entity, or {@code null} for a click on none. */
   public void setOnSelected(Consumer<Entity2D> c) { this.onSelected = c; }
   public void setOnStatus(Consumer<String> c) { this.onStatus = c; }
+  /** Sets what receives the storyboard's settings while the user drags it. */
   public void setOnStoryboardStateAdjusted(Consumer<StoryboardOverlayState> c) { this.onStoryboardStateAdjusted = c; }
+  /** Sets what Shift+R does in the view. */
   public void setOnHotReloadRequested(Runnable c) { this.onHotReloadRequested = c; }
+  /** Sets where moved entities are recorded for undo. With {@code null}, moving can't be undone. */
   public void setCommandStack(CommandStack cs) { this.commands = cs; }
 
+  /**
+   * Shows a scene and gives it the camera and input of this view.
+   *
+   * @param s the scene, or {@code null} for none
+   */
   public void setScene(JesScene2D s) {
     this.scene = s;
     if (scene != null) { scene.setInput(input); scene.setCamera(camera); }
   }
 
+  /**
+   * Sets what runs before each update of the scene, such as a timeline that moves its entities. If it fails,
+   * the scene still runs, and only the first failure is logged.
+   *
+   * @param hook receives the time since the last frame in milliseconds; {@code null} removes it
+   */
   public void setBeforeSceneUpdateHook(LongConsumer hook) {
     this.beforeSceneUpdateHook = hook;
   }
 
+  /** Covers the scene with an error until {@link #clearActiveError()} is called. */
   public void setActiveError(VnErrorOverlay error) {
     this.activeError = error;
   }
@@ -209,6 +233,7 @@ public class ViewportView extends StackPane {
   public Input getInput() { return input; }
   public Camera2D getCamera() { return camera; }
 
+  /** Sets the project whose files the scene uses. It also decides the size of the game's picture. */
   public void setProjectRoot(java.io.File root) {
     blitter.clearCache();
     blitter.setProjectRoot(root);
@@ -216,10 +241,16 @@ public class ViewportView extends StackPane {
     overlayViewportWidth = dims.width();
     overlayViewportHeight = dims.height();
   }
+  /**
+   * Shows a storyboard over the scene.
+   *
+   * @param storyboardOverlay the storyboard with its settings; {@code null} for none
+   */
   public void setStoryboardOverlay(StoryboardOverlayState storyboardOverlay) {
     this.storyboardOverlay = storyboardOverlay == null ? StoryboardOverlayState.none() : storyboardOverlay;
   }
 
+  /** Releases the scene and its images. */
   public void dispose() {
     scene = null;
     beforeSceneUpdateHook = null;
@@ -227,8 +258,10 @@ public class ViewportView extends StackPane {
     blitter.clearCache();
     blitter.setProjectRoot(null);
   }
+  /** Releases images that were loaded. They are read again when they are needed. */
   public void trimMemoryCaches() { blitter.clearCache(); }
   public void setShowGrid(boolean b) { this.showGrid = b; }
+  /** Changes the size of the canvas, limited to 1 through 8192 pixels. */
   public void setSize(double w, double h) {
     double sw = sanitizeCanvasDimension(w);
     double sh = sanitizeCanvasDimension(h);
@@ -236,6 +269,12 @@ public class ViewportView extends StackPane {
     if (Math.abs(canvas.getHeight() - sh) >= 0.5) canvas.setHeight(sh);
   }
 
+  /**
+   * Moves the scene on and draws it with grid, storyboard, selection and error. Without a scene, only a hint is
+   * shown.
+   *
+   * @param deltaMs time since the last frame in milliseconds
+   */
   public void render(long deltaMs) {
     double w = canvas.getWidth();
     double h = canvas.getHeight();
@@ -278,6 +317,7 @@ public class ViewportView extends StackPane {
     gc.restore();
   }
 
+  /** Covers the picture with the description of an error. */
   private void drawErrorOverlay(VnErrorOverlay error, double width, double height) {
     if (error == null) return;
     gc.save();
@@ -325,6 +365,11 @@ public class ViewportView extends StackPane {
     gc.restore();
   }
 
+  /**
+   * Draws a box with a title and text.
+   *
+   * @return the bottom edge of the box
+   */
   private double drawOverlayBox(String title, String body, double x, double y, double w, double h) {
     gc.setFont(javafx.scene.text.Font.font("System", javafx.scene.text.FontWeight.BOLD, 16));
     gc.setFill(javafx.scene.paint.Color.rgb(236, 240, 248));
@@ -340,6 +385,7 @@ public class ViewportView extends StackPane {
     return y + h;
   }
 
+  /** Draws a text on several lines. What doesn't fit in the height is left out. */
   private void drawWrappedOverlayText(String text, double x, double y, double maxW, double maxH) {
     if (text == null || text.isBlank()) return;
     String[] words = text.replace('\n', ' ').split("\\s+");
@@ -364,12 +410,14 @@ public class ViewportView extends StackPane {
     }
   }
 
+  /** Returns the width of a text in the current font of the canvas. */
   private double measureOverlayText(String text) {
     javafx.scene.text.Text node = new javafx.scene.text.Text(text == null ? "" : text);
     node.setFont(gc.getFont());
     return node.getLayoutBounds().getWidth();
   }
 
+  /** Draws the storyboard with its transparency, if there is one. */
   private void drawStoryboardOverlay(PreviewSurface surface) {
     if (!storyboardModeActive() || surface == null) return;
     gc.save();
@@ -384,6 +432,7 @@ public class ViewportView extends StackPane {
     gc.restore();
   }
 
+  /** Draws lines every 50 units of the scene. They are left out if they would be closer than 8 pixels. */
   private void drawGrid(double w, double h) {
     double z = Math.max(0.0001, camera.getZoom());
     double step = 50.0 * z;
@@ -395,6 +444,7 @@ public class ViewportView extends StackPane {
     for (double y = oy; y <= h; y += step) gc.strokeLine(0, y, w, y);
   }
 
+  /** Zooms and moves the camera so that all visible entities can be seen. */
   public void fitToContent() {
     Rect b = computeSceneBounds(); if (b == null) return;
     double w = canvas.getWidth(), h = canvas.getHeight(), pad = 40;
@@ -477,6 +527,7 @@ public class ViewportView extends StackPane {
     }
   }
 
+  /** Moves the camera with WASD or the arrow keys, faster with Shift, and zooms with Q and E. */
   private void handleKeyboardCamera(long deltaMs) {
     double dt = Math.max(0, deltaMs) / 1000.0;
     double speed = 600.0 * dt;
@@ -491,10 +542,15 @@ public class ViewportView extends StackPane {
     if (input.wasKeyPressed("E")) camera.setZoom(camera.getZoom() * 1.1);
   }
 
+  /** Returns whether a storyboard is shown. */
   private boolean storyboardModeActive() {
     return storyboardOverlay != null && storyboardOverlay.enabled() && storyboardOverlay.hasImage();
   }
 
+  /**
+   * Returns the part of the canvas on which the scene is drawn. It is the whole one, unless a storyboard is
+   * shown. Then it has the proportions of the game's picture.
+   */
   private PreviewSurface previewSurface(double canvasWidth, double canvasHeight) {
     if (!storyboardModeActive()) {
       return new PreviewSurface(0.0, 0.0, canvasWidth, canvasHeight);
@@ -508,6 +564,7 @@ public class ViewportView extends StackPane {
         transform.contentHeight());
   }
 
+  /** Returns whether a point of the canvas is on the part with the scene. */
   private boolean isInsidePreviewSurface(double canvasX, double canvasY) {
     PreviewSurface surface = previewSurface(canvas.getWidth(), canvas.getHeight());
     return canvasX >= surface.x
@@ -516,6 +573,7 @@ public class ViewportView extends StackPane {
         && canvasY <= surface.y + surface.height;
   }
 
+  /** Returns whether a point of the canvas is on the storyboard. */
   private boolean isInsideStoryboardImage(double canvasX, double canvasY) {
     if (!storyboardModeActive()) return false;
     PreviewSurface surface = previewSurface(canvas.getWidth(), canvas.getHeight());
@@ -532,6 +590,7 @@ public class ViewportView extends StackPane {
         && canvasY <= placement.y() + placement.height();
   }
 
+  /** Moves the storyboard with the mouse. The distance is converted to pixels of the game. */
   private void dragStoryboardOverlayTo(double canvasX, double canvasY) {
     if (!storyboardModeActive()) return;
     PreviewSurface surface = previewSurface(canvas.getWidth(), canvas.getHeight());
@@ -550,16 +609,19 @@ public class ViewportView extends StackPane {
     if (onStoryboardStateAdjusted != null) onStoryboardStateAdjusted.accept(storyboardOverlay);
   }
 
+  /** Converts a point of the canvas to one of the part with the scene. */
   private double screenToPreviewX(double canvasX) {
     PreviewSurface surface = previewSurface(canvas.getWidth(), canvas.getHeight());
     return canvasX - surface.x;
   }
 
+  /** Converts a point of the canvas to one of the part with the scene. */
   private double screenToPreviewY(double canvasY) {
     PreviewSurface surface = previewSurface(canvas.getWidth(), canvas.getHeight());
     return canvasY - surface.y;
   }
 
+  /** Returns the number that the scene uses for a mouse button, or 0 for other buttons. */
   private static int mapButton(MouseButton b) {
     if (b == MouseButton.PRIMARY) return 1;
     if (b == MouseButton.MIDDLE) return 2;
@@ -567,12 +629,15 @@ public class ViewportView extends StackPane {
     return 0;
   }
 
+  /** Limits a width or height to 1 through 8192. An infinite one becomes 1. */
   static double sanitizeCanvasDimension(double value) {
     if (!Double.isFinite(value)) return 1.0;
     return Math.max(1.0, Math.min(8192.0, value));
   }
 
+  /** A rectangle in the scene. */
   private static class Rect { double x,y,w,h; Rect(double x,double y,double w,double h){this.x=x;this.y=y;this.w=w;this.h=h;} }
+  /** The part of the canvas on which the scene is drawn, in pixels. */
   private record PreviewSurface(double x, double y, double width, double height) {}
 
   private Rect computeSceneBounds() {

@@ -24,20 +24,34 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.stage.Stage;
 
-/** JavaFX host for the shared monitor. The detail window never starts another sampler. */
+/**
+ * A graph of processor load, memory and frame rate, for the editor and the run console. A click opens a larger
+ * one in a window of its own, where a range of time can be chosen. Both show the same measurements, which the
+ * owner passes to {@link #pushSample(double, double, double, double, double, long)} regularly.
+ *
+ * <p>{@link PerformanceChart} does the drawing with AWT. Use this class only on the JavaFX thread.
+ */
 public final class EditorPerformanceGraph extends Region {
   private final PerformanceChart chart = new PerformanceChart(false);
   private final Plot compact = new Plot();
   private final EnumMap<Metric, Label> chips = new EnumMap<>(Metric.class);
+  /** Name of the measured program for titles, {@code Editor} or {@code Game}. */
   private final String process;
+  /** The window with the large graph and its controls, or {@code null} while it is closed. */
   private Stage window;
   private Plot detail;
   private Label stats;
   private final EnumMap<Metric, ToggleButton> toggles = new EnumMap<>(Metric.class);
   private final EnumMap<Range, ToggleButton> ranges = new EnumMap<>(Range.class);
 
+  /** Creates a graph for the editor itself. */
   public EditorPerformanceGraph() { this("Editor"); }
 
+  /**
+   * Creates a graph for a program.
+   *
+   * @param process name for titles
+   */
   EditorPerformanceGraph(String process) {
     this.process = process;
     getStyleClass().add("editor-perf-graph");
@@ -50,6 +64,13 @@ public final class EditorPerformanceGraph extends Region {
     activate(this, "Open " + process + " performance history and choose a time range", this::expand);
   }
 
+  /**
+   * Makes a node work like a button for mouse and keyboard.
+   *
+   * @param node the node
+   * @param help explanation for screen readers
+   * @param action what a click, Enter or Space does
+   */
   private static void activate(Region node, String help, Runnable action) {
     node.setCursor(javafx.scene.Cursor.HAND);
     node.setFocusTraversable(true);
@@ -65,6 +86,10 @@ public final class EditorPerformanceGraph extends Region {
     });
   }
 
+  /**
+   * Connects labels with current values that are shown elsewhere. Each gets the color of its curve, and a click
+   * on it shows only that curve or all of them again.
+   */
   public void connect(Label cpu, Label heap, Label fps) {
     chips.put(Metric.CPU, cpu);
     chips.put(Metric.HEAP, heap);
@@ -75,26 +100,40 @@ public final class EditorPerformanceGraph extends Region {
     });
   }
 
+  /** Shows only one curve, or all of them if it is already the only one. */
   private void isolate(Metric metric) {
     chart.isolate(metric);
     chips.forEach((key, chip) -> chip.setOpacity(chart.visible(key) ? 1 : 0.5));
     refresh();
   }
 
+  /**
+   * Adds a measurement with the current time and draws the graph.
+   *
+   * @param cpu processor load, 0 through 1
+   * @param heapMiB memory in use in mebibytes
+   * @param maxMiB memory limit in mebibytes
+   * @param fps frames per second
+   * @param target frame rate that should be reached
+   * @param gc garbage collections since the last measurement; a negative number means unknown
+   */
   public void pushSample(double cpu, double heapMiB, double maxMiB, double fps, double target, long gc) {
     pushSample(new Sample(PerformanceChart.now(), cpu, heapMiB, maxMiB, fps, target, gc));
   }
 
+  /** Adds a measurement and draws the graph. */
   void pushSample(Sample sample) {
     chart.add(sample);
     refresh();
   }
 
+  /** Removes all measurements, for example before another run. */
   void clear() {
     chart.clear();
     refresh();
   }
 
+  /** Draws the small graph and, if it is open, the large one with its text and buttons. */
   private void refresh() {
     compact.draw();
     if (detail == null) return;
@@ -104,10 +143,12 @@ public final class EditorPerformanceGraph extends Region {
     ranges.forEach((range, button) -> button.setSelected(chart.range() == range));
   }
 
+  /** Closes the window with the large graph, if it is open. */
   void closeDetails() {
     if (window != null) window.close();
   }
 
+  /** Opens the window with the large graph, or brings it to the front. */
   private void expand() {
     compact.leave();
     if (window != null) {
@@ -175,14 +216,19 @@ public final class EditorPerformanceGraph extends Region {
         Math.max(0, getHeight() - insets.getTop() - insets.getBottom()));
   }
 
+  /** Draws the chart into a picture and shows the values under the mouse. */
   private final class Plot extends Region {
     private final ImageView view = new ImageView();
     private final MouseReadout readout = new MouseReadout();
+    /** The picture, which is reused until the size changes. */
     private BufferedImage buffer;
     private WritableImage pixels;
+    /** Horizontal position of the mouse within the plot, or -1. */
     private double mouse = -1;
+    /** Whether this is the plot in the large window. */
     private boolean expanded;
 
+    /** Creates a plot that follows the mouse. */
     Plot() {
       view.setManaged(false);
       getChildren().add(view);
@@ -211,6 +257,10 @@ public final class EditorPerformanceGraph extends Region {
 
     @Override protected void layoutChildren() { draw(); }
 
+    /**
+     * Draws the chart. On screens with a scale above 100 percent, it is painted at twice the size so that it
+     * stays sharp. Very small plots stay empty.
+     */
     void draw() {
       int w = (int) getWidth(), h = (int) getHeight();
       if (w < 54 || h < 22) return;

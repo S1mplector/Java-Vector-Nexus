@@ -22,9 +22,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Pure data/model layer for the text editor sidebar.
- * Keeps filesystem indexing, metadata extraction, filtering, and safe
- * file creation out of the JavaFX view code.
+ * Finds the text files of a project, reads their labels and includes, and creates, renames, copies and deletes
+ * files. {@link ScriptEditorLauncherView} shows the result. Nothing here depends on JavaFX controls, so it can
+ * run in the background. Folders for builds, versions and tools are left out.
  */
 public final class ScriptEditorWorkspaceModel {
   private static final Pattern LABEL_PATTERN = Pattern.compile("^\\s*@label\\s+([^\\s#]+)");
@@ -34,10 +34,17 @@ public final class ScriptEditorWorkspaceModel {
 
   private ScriptEditorWorkspaceModel() {}
 
+  /** Returns an index without files or folders. */
   public static WorkspaceSnapshot emptySnapshot() {
     return new WorkspaceSnapshot(null, null, List.of(), 0, 0);
   }
 
+  /**
+   * Reads all text files of a project. Files and folders that can't be read don't stop it.
+   *
+   * @param launchRoot folder of the project
+   * @return the index, which is empty if the folder doesn't exist
+   */
   public static WorkspaceSnapshot index(File launchRoot) {
     if (launchRoot == null || !launchRoot.isDirectory()) return emptySnapshot();
     Path contentRoot = resolveTextWorkspaceRoot(launchRoot);
@@ -55,17 +62,24 @@ public final class ScriptEditorWorkspaceModel {
     return new WorkspaceSnapshot(launchRoot, contentRoot, List.copyOf(files), folders.size(), totalLabels);
   }
 
+  /** Returns the absolute path of a folder, or {@code null} if it doesn't exist. */
   public static Path resolveTextWorkspaceRoot(File root) {
     if (root == null || !root.isDirectory()) return null;
     return root.toPath().toAbsolutePath().normalize();
   }
 
+  /**
+   * Returns the {@code scripts} folder of a project, or the project's folder if it has none.
+   *
+   * @return the folder, or {@code null} if neither exists
+   */
   public static Path resolveScriptsRoot(File root) {
     if (root == null) return null;
     Path scripts = root.toPath().resolve("scripts").normalize();
     return Files.isDirectory(scripts) ? scripts : resolveTextWorkspaceRoot(root);
   }
 
+  /** Returns the files whose path, kind or labels contain a text, in any case. A blank text matches all files. */
   public static List<ScriptFileEntry> filter(List<ScriptFileEntry> files, String query) {
     if (files == null || files.isEmpty()) return List.of();
     String needle = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
@@ -83,6 +97,16 @@ public final class ScriptEditorWorkspaceModel {
     return filtered;
   }
 
+  /**
+   * Creates a text file with a few lines that fit its kind. An existing file is kept as it is and returned, so
+   * that it can be opened.
+   *
+   * @param launchRoot folder of the project
+   * @param requestedRelativePath path in the project, completed by {@link #normalizeRelativeTextPath}
+   * @return the file
+   * @throws IOException if the path leads out of the project, also through a symbolic link, if the editor can't
+   *     edit such a file, or if it can't be written
+   */
   public static File createTextFile(File launchRoot, String requestedRelativePath) throws IOException {
     Objects.requireNonNull(launchRoot, "launchRoot");
     Path contentRoot = resolveTextWorkspaceRoot(launchRoot);
@@ -118,12 +142,29 @@ public final class ScriptEditorWorkspaceModel {
     return target.toFile();
   }
 
+  /** Creates a story script in the {@code scripts} folder. See {@link #createTextFile}. */
   public static File createScript(File launchRoot, String requestedRelativePath) throws IOException {
     return createTextFile(launchRoot, normalizeRelativeScriptPath(requestedRelativePath));
   }
 
+  /**
+   * A line that contains the text of a search.
+   *
+   * @param file the file
+   * @param relativePath its path in the project
+   * @param lineNumber number of the line, counted from 1
+   * @param lineText the line without spaces around it
+   */
   public record SearchHit(File file, String relativePath, int lineNumber, String lineText) {}
 
+  /**
+   * Searches the contents of all files, in any case. Files that can't be read are skipped. If the thread is
+   * interrupted, the search ends with the lines found so far.
+   *
+   * @param snapshot files to search
+   * @param query text to find; a blank one finds nothing
+   * @param maxResults highest number of lines
+   */
   public static List<SearchHit> searchContent(WorkspaceSnapshot snapshot, String query, int maxResults) {
     if (snapshot == null || snapshot.scripts() == null || query == null || query.isBlank()) return List.of();
     String lowerQuery = query.toLowerCase(Locale.ROOT);
@@ -147,6 +188,15 @@ public final class ScriptEditorWorkspaceModel {
     return hits;
   }
 
+  /**
+   * Renames a file within its folder. References to it in other files aren't changed.
+   *
+   * @param textFile the file
+   * @param newName new name. Without an ending, the file keeps its own.
+   * @return the renamed file
+   * @throws IOException if the name is blank, contains a path, exists or has an unsupported ending, or if
+   *     renaming fails
+   */
   public static File renameTextFile(File textFile, String newName) throws IOException {
     Objects.requireNonNull(textFile, "textFile");
     if (newName == null || newName.isBlank()) throw new IOException("New name must not be blank.");
@@ -173,6 +223,11 @@ public final class ScriptEditorWorkspaceModel {
     return renameTextFile(scriptFile, ensureExtension(newName, ".vns"));
   }
 
+  /**
+   * Deletes a file permanently.
+   *
+   * @throws IOException if it doesn't exist or can't be deleted
+   */
   public static void deleteTextFile(File textFile) throws IOException {
     Objects.requireNonNull(textFile, "textFile");
     if (!textFile.exists()) throw new IOException("File does not exist: " + textFile.getAbsolutePath());
@@ -183,6 +238,12 @@ public final class ScriptEditorWorkspaceModel {
     deleteTextFile(scriptFile);
   }
 
+  /**
+   * Copies a file within its folder. The copy's name ends with {@code _copy}, followed by a number if
+   * necessary.
+   *
+   * @return the copy
+   */
   public static File duplicateTextFile(File textFile) throws IOException {
     Objects.requireNonNull(textFile, "textFile");
     String name = textFile.getName();
@@ -204,6 +265,10 @@ public final class ScriptEditorWorkspaceModel {
     return duplicateTextFile(scriptFile);
   }
 
+  /**
+   * Completes the path that the user has entered for a new file. A blank one gets a default name, a folder gets
+   * a file name, and a name without a dot gets {@code .vns}.
+   */
   public static String normalizeRelativeTextPath(String requestedRelativePath) {
     String input = requestedRelativePath == null ? "" : requestedRelativePath.trim().replace('\\', '/');
     while (input.startsWith("/")) input = input.substring(1);
@@ -215,6 +280,7 @@ public final class ScriptEditorWorkspaceModel {
     return input;
   }
 
+  /** Completes the path for a new story script, so that it is in {@code scripts} and ends with {@code .vns}. */
   public static String normalizeRelativeScriptPath(String requestedRelativePath) {
     String input = requestedRelativePath == null ? "" : requestedRelativePath.trim().replace('\\', '/');
     while (input.startsWith("/")) input = input.substring(1);
@@ -225,6 +291,7 @@ public final class ScriptEditorWorkspaceModel {
     return "scripts/" + input;
   }
 
+  /** Returns the text files of a folder, sorted by path. */
   private static List<ScriptFileEntry> collectTextFiles(File launchRoot, Path contentRoot) {
     List<ScriptFileEntry> files = new ArrayList<>();
     try {
@@ -236,6 +303,12 @@ public final class ScriptEditorWorkspaceModel {
     return files;
   }
 
+  /**
+   * Adds the text files of a folder and its subfolders.
+   *
+   * @param visited real paths of the folders so far, so that a symbolic link can't lead in circles. Links to
+   *     places outside the project aren't followed.
+   */
   private static void collectTextFiles(File launchRoot, Path contentRoot, Path dir, List<ScriptFileEntry> out, Set<Path> visited) throws IOException {
     if (!Files.isDirectory(dir)) return;
     Path realDir = dir.toRealPath();
@@ -259,6 +332,7 @@ public final class ScriptEditorWorkspaceModel {
     }
   }
 
+  /** Returns whether a folder is left out because of its name. The project's own folder never is. */
   private static boolean isIgnoredDirectory(Path dir, Path contentRoot) {
     if (dir == null) return false;
     if (dir.equals(contentRoot)) return false;
@@ -266,6 +340,10 @@ public final class ScriptEditorWorkspaceModel {
     return name != null && IGNORED_DIR_NAMES.contains(name.toString().toLowerCase(Locale.ROOT));
   }
 
+  /**
+   * Reads the number of lines, labels and includes of a file. One that can't be read as UTF-8 counts as empty.
+   * Labels and includes are only read from story scripts.
+   */
   private static ScriptFileEntry analyzeTextFile(File launchRoot, Path contentRoot, Path file) {
     List<String> lines;
     try {
@@ -322,6 +400,7 @@ public final class ScriptEditorWorkspaceModel {
         lastModifiedMillis);
   }
 
+  /** Returns the size in bytes, or 0 if it can't be read. */
   private static long safeSize(Path file) {
     try {
       return Files.size(file);
@@ -330,6 +409,7 @@ public final class ScriptEditorWorkspaceModel {
     }
   }
 
+  /** Returns the time of the last change in milliseconds since 1970, or 0 if it can't be read. */
   private static long safeLastModified(Path file) {
     try {
       return Files.getLastModifiedTime(file).toMillis();
@@ -338,6 +418,10 @@ public final class ScriptEditorWorkspaceModel {
     }
   }
 
+  /**
+   * Returns the first lines for a new file, depending on its ending, with a title made from its name. Unknown
+   * kinds start empty.
+   */
   private static String defaultTemplate(Path target) {
     String fileName = target.getFileName().toString();
     String lowerName = fileName.toLowerCase(Locale.ROOT);
@@ -389,6 +473,23 @@ public final class ScriptEditorWorkspaceModel {
     return sanitized + extension;
   }
 
+  /**
+   * What is known about a text file.
+   *
+   * @param file the file
+   * @param displayName its name
+   * @param relativePath path within the indexed folder, with slashes
+   * @param projectRelativePath path within the project, with slashes
+   * @param lineCount number of lines
+   * @param labelCount number of labels
+   * @param includeCount number of {@code @include} lines
+   * @param labelNames labels in their order
+   * @param labelLineNumbers line of each label, counted from 1. The last one counts if a label occurs twice.
+   * @param includeTargets included files as written in the script
+   * @param kind kind of file
+   * @param sizeBytes size in bytes
+   * @param lastModifiedMillis time of the last change in milliseconds since 1970
+   */
   public record ScriptFileEntry(
       File file,
       String displayName,
@@ -405,6 +506,15 @@ public final class ScriptEditorWorkspaceModel {
       long lastModifiedMillis) {
   }
 
+  /**
+   * The text files of a project when they were read.
+   *
+   * @param launchRoot folder of the project, or {@code null}
+   * @param contentRoot folder that was searched, or {@code null} if there is none
+   * @param scripts the files, sorted by path
+   * @param folderCount number of folders that contain any of them
+   * @param totalLabelCount number of labels in all files
+   */
   public record WorkspaceSnapshot(
       File launchRoot,
       Path contentRoot,
@@ -424,6 +534,10 @@ public final class ScriptEditorWorkspaceModel {
       return contentRoot;
     }
 
+    /**
+     * Returns the story scripts that include a file. Only the file name is compared if an include has another
+     * path, so a file of the same name in another folder counts too.
+     */
     public List<ScriptFileEntry> includedBy(String relativePath) {
       if (relativePath == null || relativePath.isBlank() || scripts == null) return List.of();
       String needle = relativePath.replace('\\', '/');
@@ -443,6 +557,7 @@ public final class ScriptEditorWorkspaceModel {
       return result;
     }
 
+    /** Returns the first file with the given path or file name, or {@code null}. */
     public ScriptFileEntry findByRelativePath(String relativePath) {
       if (relativePath == null || scripts == null) return null;
       String needle = relativePath.replace('\\', '/').trim();

@@ -27,15 +27,21 @@ final class MacKeychainBackend implements CredentialBackend {
   private final String service;
   private final String account;
 
+  /** Uses the entry with the user's sign-in. */
   MacKeychainBackend() {
     this(SERVICE, ACCOUNT);
   }
 
+  /** Uses the entry with the given names, so that tests leave the user's sign-in alone. */
   MacKeychainBackend(String service, String account) {
     this.service = service;
     this.account = account;
   }
 
+  /**
+   * Creates a dictionary of Core Foundation, which keeps its own references to the keys and values. The caller
+   * must release it.
+   */
   private Pointer createDictionary(Pointer[] keys, Pointer[] values) {
     var library = com.sun.jna.NativeLibrary.getInstance("CoreFoundation");
     return CoreFoundation.INSTANCE.CFDictionaryCreate(Pointer.NULL, keys, values, keys.length,
@@ -49,6 +55,10 @@ final class MacKeychainBackend implements CredentialBackend {
 
   private static final int CF_STRING_ENCODING_UTF8 = 0x08000100;
 
+  /**
+   * The functions of Core Foundation that are used here. Objects from functions with {@code Create} in their
+   * name must be released with {@code CFRelease}.
+   */
   interface CoreFoundation extends Library {
     CoreFoundation INSTANCE = Native.load("CoreFoundation", CoreFoundation.class);
 
@@ -70,6 +80,7 @@ final class MacKeychainBackend implements CredentialBackend {
     Pointer CFDataGetBytePtr(Pointer data);
   }
 
+  /** The functions of the Keychain that are used here. Each returns a status, where 0 means success. */
   interface Security extends Library {
     Security INSTANCE = Native.load("Security", Security.class);
 
@@ -82,14 +93,17 @@ final class MacKeychainBackend implements CredentialBackend {
     int SecItemDelete(Pointer query);
   }
 
+  /** Creates a text of Core Foundation. The caller must release it. */
   private Pointer cfString(String value) {
     return CoreFoundation.INSTANCE.CFStringCreateWithCString(Pointer.NULL, value, CF_STRING_ENCODING_UTF8);
   }
 
+  /** Returns the value of a constant of the Security library, which must not be released. */
   private Pointer cfKeyConstant(String symbolName) {
     return com.sun.jna.NativeLibrary.getInstance("Security").getGlobalVariableAddress(symbolName).getPointer(0);
   }
 
+  /** Creates the dictionary that identifies the entry. The caller must release it. */
   private Pointer buildBaseQuery(String service, String account) {
     Pointer kSecClass = cfKeyConstant("kSecClass");
     Pointer kSecClassGenericPassword = cfKeyConstant("kSecClassGenericPassword");
@@ -203,6 +217,11 @@ final class MacKeychainBackend implements CredentialBackend {
     }
   }
 
+  /**
+   * Changes the token of the entry, or creates the entry if there is none.
+   *
+   * @throws IllegalArgumentException if the token is blank
+   */
   @Override
   public void save(String token) throws IOException {
     if (token == null || token.isBlank()) throw new IllegalArgumentException("Token cannot be empty.");

@@ -15,11 +15,22 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
 
-/** Installs the JVN Tutorial course into a newly created project. */
+/**
+ * Writes the files of the guided tutorial into a new project: lessons, pictures, sounds, scenes and menus. They
+ * are copied from the editor's resources and replace files of the same name. {@link NewProjectWizard} creates
+ * the project first.
+ */
 final class GuidedTutorial {
   private static final String ROOT = "/com/jvn/editor/templates/new-project/";
   private GuidedTutorial() {}
 
+  /**
+   * Copies the lessons and everything that they use, makes the project's icon from a character picture and
+   * registers the assets.
+   *
+   * @param root folder of the project
+   * @throws IOException if a resource is missing or a file can't be written
+   */
   static void installContent(Path root) throws IOException {
     copy(root, "guided-tutorial/characters.vns", "scripts/definitions/characters.vns");
     copy(root, "assets/tutorial/dusk.stagepreset", "scripts/definitions/dusk.stagepreset");
@@ -73,6 +84,10 @@ final class GuidedTutorial {
 
   // Room, Ginger poses and card layers have script declarations. Record the remaining
   // bundled files as metadata without generating any additional VNS commands.
+  /**
+   * Saves labels for the assets that no script declares, so that the asset list doesn't ask the user to review
+   * them. Existing labels are kept.
+   */
   private static void registerAssets(Path root) throws IOException {
     var registry = new AssetLabelRegistry();
     var saved = registry.load(root);
@@ -103,14 +118,25 @@ final class GuidedTutorial {
     registry.save(root, saved.withEntries(entries));
   }
 
+  /** Copies a file that has the same path in the tutorial's resources as in the project. */
   private static void copyCourse(Path root, String target) throws IOException {
     copy(root, "guided-tutorial/" + target, target);
   }
 
+  /** Copies the overview of the lessons as the project's {@code README.md}. */
   static void copyGuide(Path root) throws IOException {
     copy(root, "guided-tutorial/scripts/tutorial/README.md", "README.md");
   }
 
+  /**
+   * Gives the dialogue box, texts and menus of the project the look of the tutorial. The folders and basic
+   * files must already exist.
+   *
+   * @param root folder of the project
+   * @param height height of the game in pixels. Sizes are made for 720 and scaled from there.
+   * @param menus whether the project has menu files, which are then replaced or changed as well
+   * @throws IOException if a file can't be read or written
+   */
   static void installPresentation(Path root, int height, boolean menus) throws IOException {
     Path dialogue = root.resolve("config/ui/dialogue.layout");
     Files.writeString(dialogue, LayoutDslTemplates.minimalMonochromeDialogueLayoutTemplate()
@@ -177,10 +203,17 @@ final class GuidedTutorial {
     }
   }
 
+  /** Copies a file from the templates for new projects. */
   private static void copy(Path root, String resource, String target) throws IOException {
     copyResource(root, ROOT + resource, target);
   }
 
+  /**
+   * Copies a resource to a path in the project and creates its folder if necessary. An existing file is
+   * replaced.
+   *
+   * @throws IOException if the resource is missing or the file can't be written
+   */
   private static void copyResource(Path root, String resource, String target) throws IOException {
     Path destination = root.resolve(target);
     Files.createDirectories(destination.getParent());

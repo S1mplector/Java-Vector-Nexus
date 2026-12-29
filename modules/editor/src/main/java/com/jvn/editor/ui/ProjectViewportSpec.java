@@ -4,16 +4,23 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.util.Properties;
 
-/**
- * Resolves the runtime VN viewport size from jvn.project for 1:1 editor previews.
- */
+/** Reads the size of the game's picture from {@code jvn.project}, so that previews in the editor match the game. */
 public final class ProjectViewportSpec {
+  /** Width in pixels if the project has none. */
   public static final int DEFAULT_WIDTH = 1920;
+  /** Height in pixels if the project has none. */
   public static final int DEFAULT_HEIGHT = 1080;
 
   private ProjectViewportSpec() {
   }
 
+  /**
+   * Returns the size of a project's picture. The first valid width and height of the keys for the render size
+   * count if both exist. Otherwise {@code width} and {@code height} are used, each with its default.
+   *
+   * @param projectRoot folder of the project; may be {@code null}
+   * @return the size, which is the default one if the file is missing or can't be read
+   */
   public static Dimensions resolve(File projectRoot) {
     int width = DEFAULT_WIDTH;
     int height = DEFAULT_HEIGHT;
@@ -55,11 +62,13 @@ public final class ProjectViewportSpec {
     return new Dimensions(width, height);
   }
 
+  /** Returns the first positive number, or the fallback. */
   private static int firstPositiveInt(int fallback, String... values) {
     Integer parsed = firstPositiveIntNullable(values);
     return parsed != null ? parsed : fallback;
   }
 
+  /** Returns the first positive number, or {@code null}. Blank and invalid values are skipped. */
   private static Integer firstPositiveIntNullable(String... values) {
     if (values == null) return null;
     for (String raw : values) {
@@ -75,7 +84,9 @@ public final class ProjectViewportSpec {
     return null;
   }
 
+  /** Size of the picture in pixels. */
   public static record Dimensions(int width, int height) {
+    /** Returns the width divided by the height, or that of the default size if the height isn't positive. */
     public double aspect() {
       if (height <= 0) return DEFAULT_WIDTH / (double) DEFAULT_HEIGHT;
       return width / (double) height;

@@ -7,7 +7,13 @@ import java.util.function.Consumer;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.TextArea;
 
-/** Choosing one of the shortforms, which are named lists of attributes that the user writes in a text area. */
+/**
+ * Choosing one of the shortforms. These are named lists of attributes that the user writes in a text area, one
+ * {@code name = attributes} per line, to select several images at once.
+ *
+ * <p>The text area is the only place where shortforms are kept, so the tool that owns it also saves it. All
+ * methods must be called on the JavaFX thread.
+ */
 final class ShortformPicker {
   private final TextArea definitions;
   private final ComboBox<String> box;
@@ -43,7 +49,10 @@ final class ShortformPicker {
     }
   }
 
-  /** Applies the attributes of the chosen shortform. */
+  /**
+   * Applies the attributes of the chosen shortform and tells the user about it. Without a choice, the user is
+   * only asked to select one.
+   */
   void applySelected() {
     String attributes = selectedAttributes();
     if (attributes == null) return;
@@ -51,7 +60,10 @@ final class ShortformPicker {
     status.accept("Applied shortform: " + box.getValue());
   }
 
-  /** Copies the attributes of the chosen shortform to the clipboard. */
+  /**
+   * Copies the attributes of the chosen shortform to the clipboard and tells the user about it. Without a
+   * choice, the user is only asked to select one.
+   */
   void copySelected() {
     String attributes = selectedAttributes();
     if (attributes == null) return;

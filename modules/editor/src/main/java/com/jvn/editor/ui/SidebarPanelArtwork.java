@@ -28,12 +28,22 @@ import javafx.scene.shape.StrokeLineJoin;
 import javafx.scene.transform.Rotate;
 import javafx.scene.transform.Scale;
 
-/** Professional Windows 7 shell-style objects for the editor's top-level sidebar tools. */
+/**
+ * Draws the icons of the tools in the sidebar, which {@link AeroIcon} and {@link EditorMenuIcon} show. All
+ * shapes are described in an area of 24 by 24 units.
+ */
 final class SidebarPanelArtwork {
   private static final double DESIGN_SIZE = 24.0;
 
   private SidebarPanelArtwork() {}
 
+  /**
+   * Creates the icon of a tool.
+   *
+   * @param kind the tool
+   * @param size width and height in pixels
+   * @throws IllegalArgumentException if the kind isn't a tool of the sidebar
+   */
   static Pane of(AeroIcon.Kind kind, double size) {
     CommandIcon.Kind shared = switch (kind) {
       case DIAGNOSTICS -> CommandIcon.Kind.DIAGNOSTICS;
@@ -66,6 +76,7 @@ final class SidebarPanelArtwork {
     return finish(art, size);
   }
 
+  /** Draws a folder with a sheet and a green plus sign. */
   private static Group project() {
     Rectangle tab = rect(3.0, 3.1, 9.2, 5.2, enamel("#ffe58a", "#b96b18"), "#6f4519", 0.75, 2.2);
     SVGPath folder = svg("M2.2 6.2 H10.8 L12.8 8.0 H21.8 V20.1 H2.2 Z",
@@ -83,6 +94,7 @@ final class SidebarPanelArtwork {
     return group(tab, folder, face, page, fold, status, plusH, plusV, glint(5.0, 10.1, 1.5));
   }
 
+  /** Draws a map with a route. */
   private static Group storyMap() {
     Polygon map = new Polygon(2.0, 5.0, 8.2, 3.2, 14.8, 5.0, 22.0, 3.1,
         22.0, 19.0, 15.1, 21.0, 8.1, 19.0, 2.0, 21.0);
@@ -104,6 +116,7 @@ final class SidebarPanelArtwork {
     return group(map, fold1, fold2, route, start, mid, finish, glint(4.2, 6.7, 1.5));
   }
 
+  /** Draws a list of properties under a magnifying glass. */
   private static Group inspector() {
     Rectangle page = rect(3.0, 2.0, 13.8, 19.2, glass("#ffffff", "#9ec6da"),
         "#486778", 0.75, 1.7);
@@ -125,6 +138,7 @@ final class SidebarPanelArtwork {
     return group(page, header, row1, row2, row3, lensRim, lens, handleShadow, handle, glint(14.1, 13.6, 1.15));
   }
 
+  /** Draws three connected tags. */
   private static Group labelFlow() {
     Line path1 = line(7.0, 6.5, 12.2, 11.8, Color.web("#47798e"), 1.25);
     Line path2 = line(12.2, 11.8, 17.3, 7.0, Color.web("#47798e"), 1.25);
@@ -139,6 +153,7 @@ final class SidebarPanelArtwork {
     return group(path1, path2, path3, tag1, tag2, tag3, node, h1, h2, h3, glint(10.9, 10.6, 0.8));
   }
 
+  /** Draws a list with a line of dots at its left. */
   private static Group timelineOutline() {
     Rectangle panel = rect(2.5, 3.0, 19.0, 18.0, glass("#f8fcff", "#718b9b"),
         "#3c515f", 0.75, 2.0);
@@ -156,6 +171,7 @@ final class SidebarPanelArtwork {
     return group(panel, rail, spine, d1, d2, d3, d4, r1, r2, r3, r4, glint(4.6, 4.4, 1.0));
   }
 
+  /** Draws a folder with photos. */
   private static Group assets() {
     Rectangle tab = rect(2.8, 4.0, 9.2, 4.4, enamel("#ffe587", "#b86a19"),
         "#754517", 0.65, 1.8);
@@ -171,6 +187,7 @@ final class SidebarPanelArtwork {
     return group(tab, folder, backPhoto, photo, mountain, sun, glint(7.6, 8.3, 1.0));
   }
 
+  /** Draws a window that is divided into areas. */
   private static Group layout() {
     Rectangle window = rect(2.0, 2.5, 20.0, 19.0, glass("#f1fbff", "#4c83a5"),
         "#304c5e", 0.8, 2.0);
@@ -189,6 +206,7 @@ final class SidebarPanelArtwork {
     return group(window, title, left, stage, footer, gridV, gridH, control1, control2, glint(4.5, 4.7, 0.9));
   }
 
+  /** Draws a clapperboard with a play sign. */
   private static Group storyboard() {
     Rectangle body = rect(2.5, 7.5, 19.0, 13.3, glass("#f9fbfc", "#6e7e88"),
         "#303d45", 0.8, 1.7);
@@ -211,6 +229,7 @@ final class SidebarPanelArtwork {
     return group(body, screen, clapper, stripes, play, glint(5.0, 9.3, 1.0));
   }
 
+  /** Draws three sheets on top of each other. */
   private static Group layers() {
     Polygon bottom = sheet(3.0, 12.0, "#7d93a4", "#344957");
     Polygon middle = sheet(3.0, 8.0, "#8fd6ef", "#2e7191");
@@ -223,6 +242,7 @@ final class SidebarPanelArtwork {
     return group(bottom, middle, top, thumbnail, mountain, pin, glint(5.3, 5.5, 1.1));
   }
 
+  /** Draws a picture beside sliders. */
   private static Group imageAttributes() {
     Rectangle frame = rect(2.0, 3.0, 14.5, 15.8, metal(), "#354752", 0.75, 1.7);
     Rectangle image = rect(3.7, 4.7, 11.1, 12.3, glass("#e8fbff", "#63a9cd"),
@@ -241,6 +261,7 @@ final class SidebarPanelArtwork {
     return group(frame, image, mountain, sun, controls, s1, s2, s3, k1, k2, k3, glint(4.6, 4.2, 1.0));
   }
 
+  /** Draws a desk lamp. */
   private static Group lighting() {
     Ellipse pool = new Ellipse(11.5, 20.5, 9.3, 1.6);
     pool.setFill(new RadialGradient(0, 0, 0.5, 0.5, 0.7, true, CycleMethod.NO_CYCLE,
@@ -266,6 +287,7 @@ final class SidebarPanelArtwork {
     return group(pool, arm1Shadow, arm1, arm2Shadow, arm2, base, shade, bulb, ray1, ray2, glint(13.0, 5.6, 0.9));
   }
 
+  /** Draws a branch beside a globe. */
   private static Group versionControl() {
     Line trunk = line(7.0, 5.0, 7.0, 18.7, Color.web("#d9f4e1"), 1.8);
     Polyline branch = new Polyline(7.0, 9.0, 12.0, 9.0, 15.5, 12.2, 15.5, 16.7);
@@ -294,6 +316,7 @@ final class SidebarPanelArtwork {
     return group(trunk, branch, n1, n2, n3, globeRim, globe, lat, lon, glint(16.8, 4.6, 0.8));
   }
 
+  /** Draws a puppet on strings. */
   private static Group puppeteer() {
     Rectangle control = rect(4.0, 3.0, 16.0, 2.7, enamel("#f0b16d", "#8b481f"),
         "#663518", 0.65, 1.1);
@@ -314,6 +337,7 @@ final class SidebarPanelArtwork {
         joint1, joint2, glint(7.0, 3.8, 0.8));
   }
 
+  /** Draws a page of code with a pen. */
   private static Group scriptEditor() {
     Rectangle page = rect(3.0, 2.0, 15.4, 19.5, glass("#ffffff", "#9bc7dc"),
         "#476778", 0.75, 1.7);
@@ -338,6 +362,7 @@ final class SidebarPanelArtwork {
     return group(page, fold, left, right, penBody, nib, glint(5.1, 4.0, 1.1));
   }
 
+  /** Scales a drawing to its size, at least 10 pixels, and adds a shadow. */
   private static Pane finish(Group art, double requestedSize) {
     double size = Math.max(10.0, requestedSize);
     double scale = size / DESIGN_SIZE;
@@ -360,6 +385,7 @@ final class SidebarPanelArtwork {
     return new Group(nodes);
   }
 
+  /** Creates a tag that points to the right. */
   private static Polygon tag(double x, double y, String top, String bottom) {
     Polygon tag = new Polygon(x, y, x + 6.0, y, x + 9.0, y + 3.5, x + 6.0, y + 7.0, x, y + 7.0);
     tag.setFill(enamel(top, bottom));
@@ -369,6 +395,12 @@ final class SidebarPanelArtwork {
     return tag;
   }
 
+  /**
+   * Creates a flat sheet that is seen from the side.
+   *
+   * @param x its left corner
+   * @param y its middle
+   */
   private static Polygon sheet(double x, double y, String top, String bottom) {
     Polygon sheet = new Polygon(x, y, 12.0, y - 4.0, 21.0, y, 12.0, y + 4.0);
     sheet.setFill(enamel(top, bottom));
@@ -378,6 +410,7 @@ final class SidebarPanelArtwork {
     return sheet;
   }
 
+  /** Creates a shiny ball. The colors go from its lightest point to its edge. */
   private static Circle jewel(double x, double y, double radius, String highlight, String middle, String edge) {
     Circle circle = new Circle(x, y, radius,
         new RadialGradient(-35, 0.28, x - radius * 0.35, y - radius * 0.38, radius * 1.25,
@@ -389,12 +422,18 @@ final class SidebarPanelArtwork {
     return circle;
   }
 
+  /** Creates a point of light. */
   private static Circle glint(double x, double y, double radius) {
     Circle glint = new Circle(x, y, radius, Color.rgb(255, 255, 255, 0.58));
     glint.setEffect(new DropShadow(radius * 1.2, Color.rgb(255, 255, 255, 0.42)));
     return glint;
   }
 
+  /**
+   * Creates a rectangle with round corners.
+   *
+   * @param radius radius of the corners
+   */
   private static Rectangle rect(double x, double y, double width, double height,
       Paint fill, Paint stroke, double strokeWidth, double radius) {
     Rectangle rectangle = new Rectangle(x, y, width, height);
@@ -406,11 +445,13 @@ final class SidebarPanelArtwork {
     return rectangle;
   }
 
+  /** Creates a rectangle with round corners and a web color for its line. */
   private static Rectangle rect(double x, double y, double width, double height,
       Paint fill, String stroke, double strokeWidth, double radius) {
     return rect(x, y, width, height, fill, Color.web(stroke), strokeWidth, radius);
   }
 
+  /** Creates a path with a fill and a line around it. */
   private static SVGPath svg(String content, Paint fill, Paint stroke, double width) {
     SVGPath path = new SVGPath();
     path.setContent(content);
@@ -421,12 +462,14 @@ final class SidebarPanelArtwork {
     return path;
   }
 
+  /** Returns a glossy gradient between two web colors. */
   private static Paint enamel(String top, String bottom) {
     return new LinearGradient(0, 0, 0, 1, true, CycleMethod.NO_CYCLE,
         new Stop(0, Color.web(top).brighter()), new Stop(0.18, Color.web(top)),
         new Stop(0.53, Color.web(bottom).brighter()), new Stop(1, Color.web(bottom).darker()));
   }
 
+  /** Returns the gradient for metal. */
   private static Paint metal() {
     return new LinearGradient(0, 0, 0, 1, true, CycleMethod.NO_CYCLE,
         new Stop(0, Color.WHITE), new Stop(0.17, Color.web("#eaf1f5")),
@@ -434,6 +477,7 @@ final class SidebarPanelArtwork {
         new Stop(1, Color.web("#56656f")));
   }
 
+  /** Returns the gradient for glass between two web colors. */
   private static Paint glass(String top, String bottom) {
     return new LinearGradient(0, 0, 0, 1, true, CycleMethod.NO_CYCLE,
         new Stop(0, Color.web(top)), new Stop(0.18, Color.web(top).deriveColor(0, 0.75, 1.0, 0.92)),

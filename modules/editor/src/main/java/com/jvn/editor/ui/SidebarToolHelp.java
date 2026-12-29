@@ -55,6 +55,7 @@ public final class SidebarToolHelp {
     return btn;
   }
 
+  /** Creates the button without its action. */
   private static Button createHelpButton(String title) {
     Button btn = SidebarToolLayout.iconButton(AeroIcon.of(AeroIcon.Kind.HELP, 24), "Help: " + title, null);
     btn.getStyleClass().addAll("help-button", "aero-help-button", "aero-icon-button");
@@ -63,12 +64,21 @@ public final class SidebarToolHelp {
     return btn;
   }
 
+  /** Creates and shows a help window. Each click opens another one. */
   private static void openHelp(Window ownerWindow,
                                 List<String> stylesheets,
                                 String title, String body) {
     createHelpWindow(ownerWindow, stylesheets, title, body).show();
   }
 
+  /**
+   * Creates the help window without showing it. It is as high as its text, up to a limit.
+   *
+   * @param ownerWindow window to which it belongs, or {@code null}
+   * @param stylesheets style sheets of the owner. With none, the editor's current theme is used.
+   * @param title title of the window
+   * @param body text for {@link HelpText}
+   */
   static Stage createHelpWindow(Window ownerWindow, List<String> stylesheets, String title, String body) {
     Stage stage = new Stage();
     stage.initModality(Modality.NONE);

@@ -7,11 +7,22 @@ import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.RadialGradient;
 import javafx.scene.paint.Stop;
 
-/** Draws the handles, beams and footprints that show a light's direction in the lighting viewport. */
+/**
+ * Draws the handles, beams and footprints that show a light's position and direction in the lighting viewport.
+ * They are aids for the author, not the light itself.
+ *
+ * <p>All coordinates and sizes are canvas pixels. A selected light is drawn stronger than the others. The
+ * methods change the fill, stroke and line width of the canvas and don't restore them, so callers must set what
+ * they need afterwards.
+ */
 final class LightGuidePainter {
   private LightGuidePainter() {}
 
-  /** Draws a diamond with the line width set on the canvas. */
+  /**
+   * Draws a diamond with an outline. The line width is the one that is set on the canvas.
+   *
+   * @param radius distance from the center to each corner
+   */
   static void drawDiamondHandle(GraphicsContext g, double centerX, double centerY, double radius, Color fill, Color stroke) {
     double[] xs = {centerX, centerX + radius, centerX, centerX - radius};
     double[] ys = {centerY - radius, centerY, centerY + radius, centerY};
@@ -21,7 +32,13 @@ final class LightGuidePainter {
     g.strokePolygon(xs, ys, 4);
   }
 
-  /** Draws the handle at a light's source, with a glow in the light's color. */
+  /**
+   * Draws the handle at a light's source: a diamond with a ring and a soft glow in the light's color. The
+   * opacity of {@code color} is ignored.
+   *
+   * @param radius distance from the center to the corners of the diamond. The glow reaches three times as far,
+   *     or 3.8 times for a selected light.
+   */
   static void drawEmitterHandle(GraphicsContext g,
                                         double centerX,
                                         double centerY,
@@ -54,7 +71,12 @@ final class LightGuidePainter {
     g.strokeOval(centerX - radius * 1.15, centerY - radius * 1.15, radius * 2.3, radius * 2.3);
   }
 
-  /** Fills an outline with a beam that fades out from source to target. */
+  /**
+   * Fills an outline with the light's color, which fades out from source to target, and draws its edge.
+   *
+   * @param xs horizontal positions of the corners
+   * @param ys vertical positions of the corners, as many as in {@code xs}
+   */
   static void fillBeamPolygon(GraphicsContext g,
                                       double sourceX,
                                       double sourceY,
@@ -81,7 +103,13 @@ final class LightGuidePainter {
     g.strokePolygon(xs, ys, xs.length);
   }
 
-  /** Draws a beam that widens from source to target. Draws nothing if both are at the same point. */
+  /**
+   * Draws a beam between source and target with a different width at each end. Draws nothing if both are at the
+   * same point, because the beam then has no direction.
+   *
+   * @param startHalfWidth distance from the middle of the beam to its edge at the source
+   * @param endHalfWidth distance from the middle of the beam to its edge at the target
+   */
   static void drawBeam(GraphicsContext g,
                                double sourceX,
                                double sourceY,
@@ -114,7 +142,13 @@ final class LightGuidePainter {
     fillBeamPolygon(g, sourceX, sourceY, targetX, targetY, xs, ys, color, selected);
   }
 
-  /** Draws an ellipse around the center, turned by {@code angleDeg}, for the area that a light reaches. */
+  /**
+   * Draws an ellipse around the center for the area that a light reaches.
+   *
+   * @param angleDeg clockwise rotation in degrees, usually the direction of the light
+   * @param width size along the direction of the light
+   * @param height size across it
+   */
   static void drawFootprintEllipse(GraphicsContext g,
                                            double centerX,
                                            double centerY,
@@ -134,7 +168,13 @@ final class LightGuidePainter {
     g.restore();
   }
 
-  /** Draws a rounded rectangle around the center, turned by {@code angleDeg}, for the area that a light reaches. */
+  /**
+   * Draws a rounded rectangle around the center for the area that a light reaches, such as that of a window.
+   *
+   * @param angleDeg clockwise rotation in degrees, usually the direction of the light
+   * @param width size along the direction of the light
+   * @param height size across it
+   */
   static void drawFootprintRect(GraphicsContext g,
                                         double centerX,
                                         double centerY,
@@ -155,8 +195,18 @@ final class LightGuidePainter {
   }
 
   /**
-   * Draws the beam and footprint that suit the light's shape, and a line from source to target. Coordinates and radius
-   * are in canvas pixels. A null light is drawn as a radial one.
+   * Draws the beam and footprint that suit the light's shape, and a line from source to target, which is dashed
+   * unless the light is selected.
+   *
+   * <p>A polygon light gets a beam to the middle of its outline and thin lines to some of its corners.
+   * Directional and ambient lights only get the line. Nothing is drawn if source and target are at the same
+   * point.
+   *
+   * @param light the light, for its shape and outline. {@code null} is drawn as a radial light.
+   * @param canvasWidth width of the scene, to convert the outline from fractions
+   * @param canvasHeight height of the scene
+   * @param radius radius of the light in pixels
+   * @param color color of the light; its opacity is ignored
    */
   static void drawLightVectorGuide(GraphicsContext g,
                                            SceneLight light,

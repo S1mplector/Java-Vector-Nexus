@@ -96,6 +96,10 @@ final class GamePackageIconService {
     }
   }
 
+  /**
+   * Writes a Mac icon file with images from 16 through 1024 pixels. It is written to a temporary file first, so
+   * a failure keeps the old one.
+   */
   private static void writeIcns(BufferedImage source, File destination) throws IOException {
     int[] sizes = {16, 32, 128, 256, 512, 1024};
     String[] types = {"icp4", "icp5", "ic07", "ic08", "ic09", "ic10"};
@@ -122,6 +126,7 @@ final class GamePackageIconService {
     }
   }
 
+  /** Returns a copy of the image with the given width and height. */
   private static BufferedImage resize(BufferedImage source, int size) {
     BufferedImage target = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
     Graphics2D graphics = target.createGraphics();
@@ -135,6 +140,7 @@ final class GamePackageIconService {
     return target;
   }
 
+  /** Returns whether any pixel is at least partly transparent. */
   private static boolean hasTransparentPixel(BufferedImage image) {
     for (int y = 0; y < image.getHeight(); y++) {
       for (int x = 0; x < image.getWidth(); x++) {
@@ -144,6 +150,7 @@ final class GamePackageIconService {
     return false;
   }
 
+  /** Returns {@code macos}, {@code windows} or, for anything else, {@code linux}. */
   private static String normalizeHost(String hostOs) {
     String value = hostOs == null ? "" : hostOs.toLowerCase(Locale.ROOT);
     if (value.contains("mac")) return "macos";

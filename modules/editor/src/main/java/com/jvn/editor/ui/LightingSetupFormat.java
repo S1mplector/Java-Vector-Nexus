@@ -17,16 +17,25 @@ import com.jvn.core.vn.stage.VnStagePresetLoader;
 import javafx.scene.paint.Color;
 
 /**
- * Saves and loads lights, zones and occluders in the two formats of the Scene Lighting Studio.
+ * Saves and loads lights, zones and shadow casters in the two formats of the Scene Lighting Studio. Both are
+ * properties with one group of numbered keys per entry, such as {@code light.0.color}.
  *
- * <p>The project's state file keeps slider values under a prefix (the {@code ...Prefix} methods). Exported
- * {@code .tintsetup} and {@code .stagepreset} files hold values from 0 to 1 that the game also reads (the
- * {@code append} and {@code read} methods).
+ * <p>The project's state file keeps lights and zones with slider values from 0 through 100 (the
+ * {@code ...Prefix} methods). Exported {@code .tintsetup} and {@code .stagepreset} files hold values from 0
+ * through 1 that the game also reads (the {@code append} and {@code read} methods). Shadow casters are the
+ * exception: they are stored from 0 through 1 in both, because the game's loader reads them in either case.
+ *
+ * <p>A new setting must be added to the writing and reading methods of both formats, and to
+ * {@link VnStagePresetLoader} so that the game knows it. Missing values get the defaults that older versions
+ * used, so old files still load.
  */
 final class LightingSetupFormat {
   private LightingSetupFormat() {}
 
-  /** Removes every entry whose key starts with the prefix. */
+  /**
+   * Removes every entry whose key starts with the prefix. This also removes entries with higher numbers than
+   * the list has now, which would otherwise stay in the file.
+   */
   static void clearPrefix(Properties target, String prefix) {
     List<String> keys = new ArrayList<>(target.stringPropertyNames());
     for (String key : keys) {
@@ -34,7 +43,14 @@ final class LightingSetupFormat {
     }
   }
 
-  /** Replaces the shadow casters stored under the prefix. */
+  /**
+   * Replaces the shadow casters stored under the prefix. Their number is stored as {@code count}. Optional
+   * settings that a caster doesn't have are left out.
+   *
+   * @param target properties to change; they aren't saved here
+   * @param prefix start of all keys, including the final dot
+   * @param occluders shadow casters to store. Their names must not be {@code null}.
+   */
   static void writeSceneOccludersToPrefix(Properties target, String prefix, List<SceneOccluder> occluders) {
     clearPrefix(target, prefix);
     target.setProperty(prefix + "count", Integer.toString(occluders.size()));
@@ -64,7 +80,13 @@ final class LightingSetupFormat {
     }
   }
 
-  /** Replaces the lights stored under the prefix. */
+  /**
+   * Replaces the lights stored under the prefix. Their number is stored as {@code count}. The outline is only
+   * stored for polygon lights with at least three corners.
+   *
+   * @param target properties to change; they aren't saved here
+   * @param prefix start of all keys, including the final dot
+   */
   static void writeSceneLightsToPrefix(Properties target, String prefix, List<SceneLight> lights) {
     clearPrefix(target, prefix);
     target.setProperty(prefix + "count", Integer.toString(lights.size()));
@@ -110,8 +132,13 @@ final class LightingSetupFormat {
   }
 
   /**
-   * Reads one light from the state file. {@code prefix} includes its number, and {@code index} only serves to name it.
-   * Missing or invalid values get defaults.
+   * Reads one light from the state file. Missing or invalid values get defaults, and values outside of their
+   * range are limited to it. A light with a stored outline of at least three corners becomes a polygon light,
+   * whatever its stored shape is.
+   *
+   * @param props the state file
+   * @param prefix start of the light's keys, including its number and the final dot
+   * @param index number of the light from 0, only used for the name of a light without one
    */
   static SceneLight loadLightFromPrefix(Properties props, String prefix, int index) {
     double sceneX = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "sceneX"), 0.5), 0.0, 1.0);
@@ -158,7 +185,13 @@ final class LightingSetupFormat {
     return light;
   }
 
-  /** Replaces the tint zones stored under the prefix. */
+  /**
+   * Replaces the tint zones stored under the prefix. Their number is stored as {@code count}. The outline is
+   * only stored if it has at least three corners.
+   *
+   * @param target properties to change; they aren't saved here
+   * @param prefix start of all keys, including the final dot
+   */
   static void writeZonesToPrefix(Properties target, String prefix, List<TintZone> zones) {
     clearPrefix(target, prefix);
     target.setProperty(prefix + "count", Integer.toString(zones.size()));
@@ -192,7 +225,14 @@ final class LightingSetupFormat {
     }
   }
 
-  /** Shared helper: parse a single TintZone from a Properties source with the given prefix. */
+  /**
+   * Reads one tint zone from the state file. Missing or invalid values get defaults, but unlike those of a
+   * light, values aren't limited to their ranges. Corners with invalid numbers are left out.
+   *
+   * @param props the state file
+   * @param prefix start of the zone's keys, including its number and the final dot
+   * @param index number of the zone from 0, only used for the name of a zone without one
+   */
   static TintZone loadZoneFromPrefix(Properties props, String prefix, int index) {
     double bx = TextValues.parseFiniteDouble(props.getProperty(prefix + "boundsX"), 0.25);
     double by = TextValues.parseFiniteDouble(props.getProperty(prefix + "boundsY"), 0.25);
@@ -230,8 +270,11 @@ final class LightingSetupFormat {
   }
 
   /**
-   * Reads how many entries a list has. Throws {@link IllegalArgumentException} if the number is invalid or larger than
-   * the file allows.
+   * Reads how many entries a list has. A missing number means none.
+   *
+   * @throws IllegalArgumentException if the number is invalid, negative or larger than the number of
+   *     properties. Such a file is damaged, and the check keeps the caller from creating a huge number of empty
+   *     entries.
    */
   static int entryCount(Properties props, String key) {
     int count = Integer.parseInt(props.getProperty(key, "0").strip());
@@ -239,7 +282,15 @@ final class LightingSetupFormat {
     return count;
   }
 
-  /** Parse zone from normalized export format (strength/sat/contrast/feather as 0.0–1.0). */
+  /**
+   * Reads one tint zone from an exported file and converts its values to the ranges of the sliders. Missing or
+   * invalid values get defaults, except for the bounds. If these don't have four parts, the default bounds are
+   * used.
+   *
+   * @param prefix start of the zone's keys, including its number and the final dot
+   * @param index number of the zone from 0, only used for the name of a zone without one
+   * @throws NumberFormatException if one of the four bounds isn't a number
+   */
   static TintZone loadZoneFromNormalized(Properties props, String prefix, int index) {
     String boundsRaw = props.getProperty(prefix + "bounds", "");
     double bx = 0.25, by = 0.25, bw = 0.5, bh = 0.5;
@@ -287,7 +338,15 @@ final class LightingSetupFormat {
     return z;
   }
 
-  /** Reads one light from an exported file. Older files that hold slider values are converted too. */
+  /**
+   * Reads one light from an exported file and converts its values to the ranges of the sliders. Older files
+   * hold slider values instead of fractions: an intensity, softness or silhouette above 1 is taken as it is,
+   * and a radius above 1 as a percentage. Missing or invalid values get defaults, and all are limited to their
+   * ranges.
+   *
+   * @param prefix start of the light's keys, including its number and the final dot
+   * @param index number of the light from 0, only used for the name of a light without one
+   */
   static SceneLight loadLightFromNormalized(Properties props, String prefix, int index) {
     String positionRaw = props.getProperty(prefix + "position", "");
     double sceneX = 0.5;
@@ -355,7 +414,12 @@ final class LightingSetupFormat {
     return light;
   }
 
-  /** Adds the lights in the format of exported files. Adds nothing if there are none. */
+  /**
+   * Adds the lights in the format of exported files, after a line with their number. Adds nothing if there are
+   * none.
+   *
+   * @param out text of the file
+   */
   static void appendLights(StringBuilder out, List<SceneLight> lights) {
     if (lights.isEmpty()) return;
     out.append("lights=").append(lights.size()).append('\n');
@@ -401,7 +465,12 @@ final class LightingSetupFormat {
     }
   }
 
-  /** Adds the tint zones in the format of exported files. Adds nothing if there are none. */
+  /**
+   * Adds the tint zones in the format of exported files, after a line with their number. Adds nothing if there
+   * are none.
+   *
+   * @param out text of the file
+   */
   static void appendZones(StringBuilder out, List<TintZone> zones) {
     if (zones.isEmpty()) return;
     out.append("zones=").append(zones.size()).append('\n');
@@ -436,7 +505,12 @@ final class LightingSetupFormat {
     }
   }
 
-  /** Adds the shadow casters in the format of exported files. Adds nothing if there are none. */
+  /**
+   * Adds the shadow casters in the format of exported files, after a line with their number. Adds nothing if
+   * there are none. Optional settings that a caster doesn't have are left out.
+   *
+   * @param out text of the file
+   */
   static void appendOccluders(StringBuilder out, List<SceneOccluder> occluders) {
     if (occluders.isEmpty()) return;
     out.append("occluders=").append(occluders.size()).append('\n');
@@ -473,7 +547,11 @@ final class LightingSetupFormat {
     }
   }
 
-  /** @throws IllegalArgumentException if the number of lights in the file is invalid */
+  /**
+   * Reads all lights of an exported file, in their order. A file without lights gives an empty list.
+   *
+   * @throws IllegalArgumentException if the number of lights in the file is invalid
+   */
   static List<SceneLight> readLights(Properties props) {
     List<SceneLight> lights = new ArrayList<>();
     for (int i = 0, count = entryCount(props, "lights"); i < count; i++) {
@@ -482,7 +560,11 @@ final class LightingSetupFormat {
     return lights;
   }
 
-  /** @throws IllegalArgumentException if the number of zones or the bounds of one are invalid */
+  /**
+   * Reads all tint zones of an exported file, in their order. A file without zones gives an empty list.
+   *
+   * @throws IllegalArgumentException if the number of zones or the bounds of one are invalid
+   */
   static List<TintZone> readZones(Properties props) {
     List<TintZone> zones = new ArrayList<>();
     for (int i = 0, count = entryCount(props, "zones"); i < count; i++) {
@@ -491,7 +573,13 @@ final class LightingSetupFormat {
     return zones;
   }
 
-  /** @throws IllegalArgumentException if the number of occluders in the file is invalid */
+  /**
+   * Reads the shadow casters of an exported file with the game's loader, which leaves out those with fewer than
+   * three corners. The number of entries is checked first, because the loader itself doesn't report a wrong
+   * one.
+   *
+   * @throws IllegalArgumentException if the number of shadow casters in the file is invalid
+   */
   static List<VnStagePreset.Occluder> readOccluders(Properties props) {
     entryCount(props, "occluders");
     return VnStagePresetLoader.loadOccluders(props);

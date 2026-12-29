@@ -25,32 +25,36 @@ import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
- * Stores a GitHub personal access token encrypted at rest with a locally-generated AES key.
- * The key and ciphertext files are locked down to owner-only access where the platform supports it.
+ * Stores the GitHub token in a file that is encrypted with AES. The key is created on this computer and is in a
+ * second file. Both can only be read by their owner where the system supports it. Anyone who can read both
+ * files can read the token, so this is weaker than the system's own store.
  *
- * <p>This is the legacy/fallback backend, used directly when {@link GitHubTokenStore.StorageBackend#AES_FILE} is
- * forced, and used by {@link GitHubTokenStore} as both a fallback and a migration source when the
- * OS-native backend is unavailable.
+ * <p>{@link GitHubTokenStore} uses it if the system's store isn't available, and to take over tokens that older
+ * versions have saved here.
  */
 final class AesFileBackend implements CredentialBackend {
   private static final String AES = "AES";
   private static final String CIPHER_TRANSFORM = "AES/GCM/NoPadding";
   private static final int GCM_TAG_BITS = 128;
+  /** Length of the random start value in bytes. It is stored before the encrypted text. */
   private static final int GCM_IV_BYTES = 12;
   private static final int AES_KEY_BITS = 256;
 
   private final Path tokenFile;
   private final Path keyFile;
 
+  /** Uses the given files. They don't have to exist. */
   AesFileBackend(Path tokenFile, Path keyFile) {
     this.tokenFile = tokenFile;
     this.keyFile = keyFile;
   }
 
+  /** Returns the usual file for the token. */
   static Path defaultTokenFilePath() {
     return Path.of(System.getProperty("user.home", "."), ".jvn-editor", "github-token.enc");
   }
 
+  /** Returns the usual file for the key. */
   static Path defaultKeyFilePath() {
     return Path.of(System.getProperty("user.home", "."), ".jvn-editor", ".github-key");
   }
@@ -60,6 +64,11 @@ final class AesFileBackend implements CredentialBackend {
     return Files.isRegularFile(tokenFile) && Files.isRegularFile(keyFile);
   }
 
+  /**
+   * Encrypts and saves the token, without spaces around it. The key is created if necessary.
+   *
+   * @throws IllegalArgumentException if the token is blank
+   */
   @Override
   public void save(String token) throws IOException {
     if (token == null || token.isBlank()) throw new IllegalArgumentException("Token cannot be empty.");
@@ -83,6 +92,7 @@ final class AesFileBackend implements CredentialBackend {
     }
   }
 
+  /** Returns the token, or nothing if a file is missing, damaged or was encrypted with another key. */
   @Override
   public Optional<String> load() {
     if (!exists()) return Optional.empty();
@@ -107,12 +117,14 @@ final class AesFileBackend implements CredentialBackend {
     }
   }
 
+  /** Deletes the token and its key. */
   @Override
   public void clear() throws IOException {
     Files.deleteIfExists(tokenFile);
     Files.deleteIfExists(keyFile);
   }
 
+  /** Returns the saved key, or creates and saves a new one if it is missing or has the wrong length. */
   private SecretKey loadOrCreateKey() throws IOException, GeneralSecurityException {
     if (Files.isRegularFile(keyFile)) {
       byte[] existing = Files.readAllBytes(keyFile);
@@ -130,6 +142,7 @@ final class AesFileBackend implements CredentialBackend {
     return key;
   }
 
+  /** Lets only the owner access a file. If the system refuses, the file stays as it is. */
   private void lockDownToOwner(Path path) {
     try {
       if (FileSystems.getDefault().supportedFileAttributeViews().contains("posix")) {

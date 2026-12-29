@@ -25,17 +25,23 @@ import javafx.scene.layout.BorderPane;
 /**
  * Code editor for story maps ({@code .storymap} and {@code .timeline} files), which list the arcs of a story
  * and their links. It isn't for Puppeteer timelines, which are JES code.
+ *
+ * <p>After each change, the text is checked for links to arcs that don't exist and for labels that are missing
+ * in the scripts of the arcs. Such places are underlined, and the context menu offers to repair the one at the
+ * caret. The check reads the scripts from disk each time, on the JavaFX thread.
  */
 public class TimelineCodeEditor extends BorderPane {
   private final CodeArea code = new CodeArea();
   private Consumer<String> onTextChanged;
   private boolean suppressEvent;
+  /** Folder to which the paths of scripts are relative, or {@code null}. */
   private File projectRoot;
   private List<Issue> issues = Collections.emptyList();
   private double fontSizePx = 13.0;
   private final Label statusPrimaryLabel = new Label("No diagnostics");
   private final Label statusSecondaryLabel = new Label("Ln 1, Col 1");
 
+  /** Words that are highlighted as part of the format. */
   private static final String[] KW = new String[] { "arc", "script", "entry", "at", "link", "cluster", "priority", "color", "tags" };
   private static final String KEYWORD_PATTERN = "\\b(" + String.join("|", KW) + ")\\b";
   private static final String BOOL_PATTERN = "\\b(?:true|false)\\b";
@@ -55,9 +61,12 @@ public class TimelineCodeEditor extends BorderPane {
     + "|(?<PUNCT>" + PUNCT_PATTERN + ")"
   );
 
+  /** A line that declares an arc: name in quotes or without, script, and entry label. */
   private static final Pattern ARC_LINE = Pattern.compile(StoryTimelineView.ARC_DSL_LINE.pattern(), Pattern.CASE_INSENSITIVE | Pattern.MULTILINE);
+  /** A line that links two arcs, with both ends. */
   private static final Pattern LINK_LINE = Pattern.compile(StoryTimelineView.LINK_DSL_LINE.pattern(), Pattern.CASE_INSENSITIVE | Pattern.MULTILINE);
 
+  /** Creates an empty editor. */
   public TimelineCodeEditor() {
     getStyleClass().add("text-editor-root");
     if (!code.getStyleClass().contains("code-area")) {
@@ -99,6 +108,7 @@ public class TimelineCodeEditor extends BorderPane {
     });
   }
 
+  /** Adds the row below the text and keeps the caret position in it up to date. */
   private void setupStatusBar() {
     setBottom(CodeEditorStatusBar.create(statusPrimaryLabel, statusSecondaryLabel));
 
@@ -107,6 +117,10 @@ public class TimelineCodeEditor extends BorderPane {
     updateStatusBar();
   }
 
+  /**
+   * Shows the number of references that don't lead anywhere, line and column of the caret from 1, the number of
+   * lines and the length of the selection.
+   */
   private void updateStatusBar() {
     int line = code.getCurrentParagraph() + 1;
     int col = code.getCaretColumn() + 1;
@@ -118,11 +132,25 @@ public class TimelineCodeEditor extends BorderPane {
     statusSecondaryLabel.setText("Ln " + line + ", Col " + col + "  |  " + lines + " lines" + selection);
   }
 
+  /** Sets who is told the whole text after each change, or {@code null} for nobody. */
   public void setOnTextChanged(Consumer<String> c) { this.onTextChanged = c; }
   public String getText() { return code.getText(); }
+  /** Replaces the whole text and tells the listener. The change can be undone. {@code null} means an empty text. */
   public void setText(String s) { code.replaceText(s == null ? "" : s); }
+  /**
+   * Replaces the whole text without telling the listener, for a text that was loaded and not typed.
+   * {@code null} means an empty text.
+   */
   public void setTextNoEvent(String s) { try { suppressEvent = true; setText(s); } finally { suppressEvent = false; } }
+  /**
+   * Sets the folder to which the paths of scripts are relative. Call it before setting the text, because the
+   * text isn't checked again. {@code null} for none.
+   */
   public void setProjectRoot(File root) { this.projectRoot = root; }
+  /**
+   * Moves the caret to the start of a line, scrolls there and takes the focus. A number outside of the text
+   * means its first or last line.
+   */
   public void goToLine(int oneBasedLine) {
     int paragraphs = code.getParagraphs().size();
     if (paragraphs <= 0) return;
@@ -133,19 +161,23 @@ public class TimelineCodeEditor extends BorderPane {
   }
   public void undo() { code.undo(); }
   public void redo() { code.redo(); }
+  /** Sets the size of the text in pixels, limited to 8 through 30. */
   public void setFontSizePx(double fontSizePx) {
     this.fontSizePx = Math.max(8.0, Math.min(30.0, fontSizePx));
     applyFontSize();
   }
 
+  /** Applies the font size. It is a style of the code area, because this wins over the stylesheet. */
   private void applyFontSize() {
     code.setStyle("-fx-font-size: " + (int) fontSizePx + "px;");
   }
 
+  /** Highlights the whole text and underlines the places found by the last check. */
   private void applyHighlighting(String text) {
     code.setStyleSpans(0, computeHighlighting(text == null ? "" : text));
   }
 
+  /** Returns the styles of the text, with the style {@code error} added to the places found by the last check. */
   private StyleSpans<Collection<String>> computeHighlighting(String text) {
     List<StyledRange> spans = new ArrayList<>();
     Matcher matcher = PATTERN.matcher(text);
@@ -168,23 +200,36 @@ public class TimelineCodeEditor extends BorderPane {
     return StyledRange.toStyleSpans(spans);
   }
 
+  /** A reference that doesn't lead anywhere. */
   private static class Issue {
+    /** {@code missing_arc} or {@code missing_label}. */
     final String kind;
+    /** Offset of the first wrong character in the text. */
     final int start;
+    /** Offset after the last wrong character. */
     final int end;
+    /** Name of the arc that is missing, or that the label should belong to. */
     final String arc;
+    /** The missing label, or {@code null} for a missing arc. */
     final String label;
+    /** Script in which the label should be, or {@code null} for a missing arc. */
     final String arcScript;
     Issue(String kind, int start, int end, String arc, String label, String arcScript) {
       this.kind = kind; this.start = start; this.end = end; this.arc = arc; this.label = label; this.arcScript = arcScript;
     }
   }
 
+  /** Returns the first problem at an offset, including the offset right after it, or {@code null}. */
   private Issue issueAt(int caret) {
     if (issues == null) return null;
     for (Issue is : issues) if (caret >= is.start && caret <= is.end) return is; return null;
   }
 
+  /**
+   * Finds links to arcs that aren't declared, and labels that aren't in the script of their arc. This concerns
+   * the entry label of each arc and the target of each link. A label is only checked if the script exists. If
+   * the check itself fails, nothing is reported.
+   */
   private List<Issue> computeIssues(String text) {
     try {
       Map<String, ArcInfo> arcs = new HashMap<>();
@@ -234,6 +279,7 @@ public class TimelineCodeEditor extends BorderPane {
     } catch (Exception e) { return List.of(); }
   }
 
+  /** Declares an arc in a new line at the end of the text, with a fixed place on the map and no script. */
   private void createArc(String name) {
     String t = getText();
     String nl = t.endsWith("\n") ? "" : "\n";
@@ -241,6 +287,10 @@ public class TimelineCodeEditor extends BorderPane {
     setText(t + nl + ins);
   }
 
+  /**
+   * Lets the user choose one of the declared arcs and puts its name in place of the text between two offsets.
+   * Nothing happens if there are no arcs or the user cancels.
+   */
   private void changeArcAt(int start, int end) {
     Map<String, ArcInfo> arcs = new HashMap<>();
     Matcher ma = ARC_LINE.matcher(getText());
@@ -262,6 +312,10 @@ public class TimelineCodeEditor extends BorderPane {
         .ifPresent(value -> code.replaceText(start, end, value));
   }
 
+  /**
+   * Lets the user choose one of the labels in the script of the arc and puts it in place of the missing one.
+   * Nothing happens if the script has no labels or the user cancels.
+   */
   private void changeLabelAt(Issue is) {
     if (is == null || is.arc == null) return;
     File f = resolveFile(is.arcScript);
@@ -278,11 +332,16 @@ public class TimelineCodeEditor extends BorderPane {
         .ifPresent(value -> code.replaceText(is.start, is.end, value));
   }
 
+  /**
+   * A declared arc. {@code entryStart} and {@code entryEnd} are the offsets of its entry label in the text, or
+   * -1.
+   */
   private static class ArcInfo {
     final String name, script, entry; final int entryStart, entryEnd;
     ArcInfo(String n, String s, String e, int es, int ee) { name=n; script=s; entry=e; entryStart=es; entryEnd=ee; }
   }
 
+  /** One end of a link: an arc and possibly a label in it, with their offsets within the text of that end. */
   private static class Token {
     final String arc;
     final String label;
@@ -301,11 +360,18 @@ public class TimelineCodeEditor extends BorderPane {
     }
   }
 
+  /** Splits one end of a link into arc and label with the rules of {@link StoryTimelineView}. */
   private static Token parseToken(String t) {
     StoryTimelineView.LinkEndpoint ep = StoryTimelineView.parseLinkEndpoint(t);
     return new Token(ep.arc, ep.label, ep.arcStart, ep.arcEnd, ep.labelStart, ep.labelEnd);
   }
 
+  /**
+   * Returns the file for the path of a script: absolute, relative to the project, or relative to the working
+   * directory without a project.
+   *
+   * @return the file, which may not exist, or {@code null} for {@code null}
+   */
   private File resolveFile(String p) {
     if (p == null) return null;
     File f = new File(p);
@@ -330,8 +396,13 @@ public class TimelineCodeEditor extends BorderPane {
     } catch (Exception e) { return false; }
   }
 
+  /** Returns the text, or an empty one for {@code null}. */
   private static String nn(String s) { return s == null ? "" : s; }
 
+  /**
+   * Replaces the escapes for quotes, backslashes, line breaks and tabs in a name or path from the text.
+   * {@code null} gives an empty text.
+   */
   private static String unescape(String token) {
     if (token == null) return "";
     return token

@@ -11,8 +11,20 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.*;
 
-/** Read-only navigation alongside the editable graph. */
+/**
+ * Two lists beside the story map: {@link #focus} with the connections of the selected arc or the arcs that
+ * match the search, and {@link #routes} with paths and other results of {@link StoryRoutes}. A click on an
+ * entry, or Enter, moves the map to that arc. {@link StoryTimelineView} places both panels and calls
+ * {@link #refresh} when the map changes.
+ */
 final class StoryExplorer {
+  /**
+   * An entry of a list.
+   *
+   * @param marker sign or number at the left
+   * @param name name of the arc
+   * @param detail text below the name
+   */
   private record Row(String marker, String name, String detail) {}
   private final Label current = label("sidebar-tool-section-title");
   private final Label context = label("sidebar-tool-subtitle");
@@ -21,16 +33,28 @@ final class StoryExplorer {
   private final ComboBox<StoryRoutes.Mode> mode = new ComboBox<>();
   private final ListView<Row> neighbors = new ListView<>();
   private final ListView<Row> results = new ListView<>();
+  /** Panel with the connections of the selected arc, or the matching arcs. */
   final VBox focus = new VBox(4, current, context, neighbors);
+  /** Panel with the routes. */
   final VBox routes = new VBox(5);
   private final StoryGraphPane graph;
   private StoryRoutes model = new StoryRoutes(List.of(), List.of());
+  /** Name of the selected arc, or {@code null}. */
   private String selected;
   private String query = "";
+  /** Cluster whose arcs are shown, or {@code null} for all. */
   private String cluster;
+  /** Whether the arcs are being replaced, so that changes in the start field don't cause a new analysis. */
   private boolean refreshing;
+  /** Whether the map marks the result. */
   private boolean analyzing;
 
+  /**
+   * Creates the panels without arcs.
+   *
+   * @param graph the map, which knows the topics and marks the results
+   * @param navigate receives the arc that the user has chosen
+   */
   StoryExplorer(StoryGraphPane graph, Consumer<Arc> navigate) {
     this.graph = graph;
     focus.setPadding(new Insets(8, 10, 4, 10));
@@ -93,6 +117,7 @@ final class StoryExplorer {
     context.setMinHeight(Region.USE_PREF_SIZE);
   }
 
+  /** Creates a label that may get narrower than its text. */
   private static Label label(String style) {
     var label = new Label();
     label.getStyleClass().add(style);
@@ -100,10 +125,20 @@ final class StoryExplorer {
     return label;
   }
 
+  /**
+   * Returns the arc where the story starts, see {@link StoryRoutes#entry()}, or {@code null} if there are no
+   * arcs.
+   */
   Arc entry() { return model.nodes.get(model.entry()); }
 
+  /** Goes back to the shortest path from the story's start, for a new project. */
   void reset() { start.setValue(null); mode.setValue(StoryRoutes.Mode.PATH); }
 
+  /**
+   * Shows the arcs and links of the map. The start of the route stays if that arc still exists.
+   *
+   * @param selection selected arc, or {@code null}
+   */
   void refresh(List<Arc> arcs, List<Link> links, Arc selection) {
     refreshing = true;
     model = new StoryRoutes(arcs, links);
@@ -114,18 +149,31 @@ final class StoryExplorer {
     select(selection);
   }
 
+  /**
+   * Shows the connections of an arc and makes it the destination of the route.
+   *
+   * @param arc the arc, or {@code null} for none
+   */
   void select(Arc arc) {
     selected = arc == null ? null : arc.name;
     updateNeighbors();
     updateRoutes();
   }
 
+  /**
+   * Lists the arcs that match a search instead of the connections of the selected one. A blank text without a
+   * cluster ends this.
+   *
+   * @param text search text; may be {@code null}
+   * @param cluster name of a cluster, or {@code null} for all
+   */
   void filter(String text, String cluster) {
     this.query = text == null ? "" : text.strip().toLowerCase(Locale.ROOT);
     this.cluster = cluster;
     updateNeighbors();
   }
 
+  /** Fills the list in {@link #focus}. If the selected arc is in it, it is marked there. */
   private void updateNeighbors() {
     Arc arc = model.nodes.get(selected);
     var rows = new ArrayList<Row>();
@@ -158,10 +206,12 @@ final class StoryExplorer {
     }
   }
 
+  /** Returns the script of an arc and the label at which it starts. */
   private static String script(Arc arc) {
     return Objects.toString(arc.script, "") + (arc.entryLabel == null || arc.entryLabel.isBlank() ? "" : "  ·  @" + arc.entryLabel);
   }
 
+  /** Returns the labels that a link connects. */
   private String transition(Link link) {
     String target = link.toLabel;
     if (target == null || target.isBlank()) target = model.nodes.get(link.toArc).entryLabel;
@@ -169,6 +219,10 @@ final class StoryExplorer {
         + " → " + (target == null || target.isBlank() ? "entry" : "@" + target);
   }
 
+  /**
+   * Analyzes the map from the chosen start and fills the list in {@link #routes}. The start field is disabled
+   * for results that don't depend on it.
+   */
   private void updateRoutes() {
     if (refreshing) return;
     var kind = mode.getValue();
@@ -196,6 +250,7 @@ final class StoryExplorer {
     graph.showRoute(analyzing && (!path || !result.steps().isEmpty()) ? result : null);
   }
 
+  /** Sets whether the map marks the result. */
   void showAnalysis(boolean active) {
     analyzing = active;
     if (active) updateRoutes();

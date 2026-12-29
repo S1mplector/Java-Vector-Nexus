@@ -60,11 +60,19 @@ import static com.jvn.editor.ui.LayoutStudioWindowManager.Kind;
  * {@link #close()} to release it.
  */
 final class LayoutRuntimePreview implements AutoCloseable {
-  /** Where an element was drawn, and the area that its layout values are relative to. */
+  /**
+   * Where an element was drawn.
+   *
+   * @param bounds area of the element in pixels of the game
+   * @param space area that its layout values are relative to
+   */
   record Element(Rectangle2D bounds, Rectangle2D space) {}
   static final String SAMPLE = "Sample menu";
+  /** The picture, in the size of the game. */
   final Canvas frame = new Canvas();
+  /** Elements of the last picture by name. */
   final Map<String, Element> elements = new LinkedHashMap<>();
+  /** Name of the file without its extension, which is the ID of the menu, layout or style. */
   final String id;
   private final Kind kind;
   private final File file;
@@ -83,11 +91,22 @@ final class LayoutRuntimePreview implements AutoCloseable {
   private File root;
   private @Nullable Path saveDir;
   private @Nullable VnSaveManager saves;
+  /** Menus of the project as used for the last picture. */
   MenuProfile profile = MenuProfile.defaults();
+  /** Menu in the last picture. */
   MenuScreenSpec screen = MenuProfile.defaultMainScreen();
+  /** IDs of the menus that use the layout or style and can be shown. */
   List<String> screens = List.of();
+  /** ID of the menu in the last picture. */
   String screenId = "main";
 
+  /**
+   * Creates a preview for a file.
+   *
+   * @param file the layout file, which decides the ID; its contents are passed to {@link #render}
+   * @param root folder of the project, or {@code null}
+   * @param kind kind of the file
+   */
   LayoutRuntimePreview(File file, @Nullable File root, Kind kind) {
     this.kind = kind;
     this.file = file;
@@ -143,6 +162,7 @@ final class LayoutRuntimePreview implements AutoCloseable {
     state.setCurrentBackgroundId(path == null ? null : "preview");
   }
 
+  /** Returns a size from the project's manifest, or the fallback if it is missing, invalid or not positive. */
   private static int dimension(Properties manifest, String key, int fallback) {
     try {
       int value = Integer.parseInt(manifest.getProperty(key, ""));
@@ -150,6 +170,7 @@ final class LayoutRuntimePreview implements AutoCloseable {
     } catch (NumberFormatException ex) { return fallback; }
   }
 
+  /** Remembers where the renderer has drawn an element. The renderers call this while they draw. */
   private void record(String name, double x, double y, double w, double h,
                       double ox, double oy, double sw, double sh) {
     elements.put(name, new Element(new Rectangle2D(x, y, w, h), new Rectangle2D(ox, oy, sw, sh)));
@@ -245,6 +266,10 @@ final class LayoutRuntimePreview implements AutoCloseable {
     }
   }
 
+  /**
+   * Returns how a menu is drawn: as the main menu, as settings if a menu item opens it as such, or else by its
+   * ID.
+   */
   private String presentation() {
     if (screenId.equals(profile.defaultScreenId())) return "main";
     boolean isSettingsTarget = profile.screens().values().stream().flatMap(menu -> menu.items().stream())
@@ -252,6 +277,10 @@ final class LayoutRuntimePreview implements AutoCloseable {
     return isSettingsTarget ? "settings" : screenId;
   }
 
+  /**
+   * Remembers the area of all menu items that the layout places by itself, under the name {@code @list}, so
+   * that they can be moved together.
+   */
   private void recordAutomaticRows() {
     Rectangle2D group = null;
     Rectangle2D listSpace = null;
@@ -275,6 +304,7 @@ final class LayoutRuntimePreview implements AutoCloseable {
         group.getMinY() - start, listSpace.getWidth(), listSpace.getHeight())));
   }
 
+  /** Returns whether a menu uses the layout or style of this preview. */
   private boolean usesDocument(MenuScreenSpec candidate) {
     return kind == Kind.MENU_LAYOUT ? id.equals(candidate.layoutId()) :
         id.equals(candidate.defaultStyleId()) || candidate.items().stream().anyMatch(i -> id.equals(i.styleId()));
@@ -290,7 +320,13 @@ final class LayoutRuntimePreview implements AutoCloseable {
     return "config/menu/" + folder + "/" + file.getName();
   }
 
-  /** Mount working buffers at their runtime paths without changing the project or global assets. */
+  /**
+   * Returns the assets of the project in which open files are replaced by their unsaved text. Neither the
+   * project nor the assets of the editor are changed.
+   *
+   * @param source text of the previewed file
+   * @param openDocuments texts of other open files by their path in the project
+   */
   private AssetCatalog catalog(String source, Map<String, String> openDocuments) {
     Map<String, byte[]> buffers = new LinkedHashMap<>();
     openDocuments.forEach((name, text) -> buffers.put(name, text.getBytes(StandardCharsets.UTF_8)));
@@ -317,6 +353,7 @@ final class LayoutRuntimePreview implements AutoCloseable {
     });
   }
 
+  /** Releases the renderers and deletes the temporary folder for saved games. */
   @Override public void close() {
     if (dialogue != null) dialogue.dispose();
     if (menu != null) menu.dispose();

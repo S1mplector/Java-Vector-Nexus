@@ -24,7 +24,17 @@ import java.util.concurrent.*;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 
-/** Native, toolkit-owned preview shared by image-effect plugins. */
+/**
+ * A window that previews an image effect of a plugin, with a slider for each of its parameters.
+ *
+ * <p>The window is built from what the plugin describes, so plugins need no JavaFX code of their own. It starts
+ * with a bundled test character and can load another image. The settings can be copied as VNS commands, and the
+ * drawings of the effect can be exported as PNG files.
+ *
+ * <p>The class belongs to the JavaFX thread. The preview is computed in the background by an
+ * {@link FxImageEffectCache}, which shows the original image until it is ready. Exports run on a thread of
+ * their own. Closing the window stops the animation, releases the cache and interrupts a running export.
+ */
 public final class ImageEffectStudio {
   private final Stage stage = new Stage();
   private final FxImageEffectCache cache = new FxImageEffectCache();
@@ -37,17 +47,36 @@ public final class ImageEffectStudio {
   private final Map<String, Slider> sliders = new LinkedHashMap<>();
   private Map<String, Double> parameters;
   private Image source;
+  /** Set while a preset moves the sliders, so that the preview is updated once and not for each slider. */
   private boolean applyingPreset;
+  /**
+   * Waits until a slider has rested for a moment, because each change of the settings computes all drawings
+   * anew.
+   */
   private final PauseTransition debounce = new PauseTransition(Duration.millis(180));
   private final ExecutorService exporter = Executors.newSingleThreadExecutor(task -> {
     Thread thread = new Thread(task, "jvn-image-export"); thread.setDaemon(true); return thread;
   });
 
+  /**
+   * Opens a window for an effect.
+   *
+   * @param owner window it belongs to, or {@code null}
+   * @param project project folder. The test character is taken from it if it is there, and the file dialog
+   *     starts in it. {@code null} for none.
+   * @param effectId ID under which a plugin has registered the effect
+   * @throws IllegalStateException if no plugins are loaded
+   * @throws IllegalArgumentException if no plugin offers the effect
+   */
   public static void open(Window owner, Path project, String effectId) {
     if (ImageEffects.registry() == null) throw new IllegalStateException("No plugin host is active");
     ImageEffect effect = ImageEffects.registry().find(effectId).orElseThrow(() -> new IllegalArgumentException("Unknown effect: " + effectId));
     new ImageEffectStudio(owner, project, effectId, effect).stage.show();
   }
+  /**
+   * Builds the window without showing it, loads the test character and starts the animation timer, which draws
+   * the preview on every frame. The timer runs until the window is hidden.
+   */
   private ImageEffectStudio(Window owner, Path project, String effectId, ImageEffect effect) {
     this.project = project; this.effectId = effectId; this.effect = effect;
     parameters = effect.resolve(Map.of());
@@ -105,6 +134,10 @@ public final class ImageEffectStudio {
     timer.start();
     stage.setOnHidden(event -> { timer.stop(); debounce.stop(); cache.close(); exporter.shutdownNow(); });
   }
+  /**
+   * Takes over the values of the sliders, rounded to whole numbers or three decimals, and discards the drawings
+   * computed so far.
+   */
   private void updateParameters() {
     Map<String, Double> values = new LinkedHashMap<>();
     for (ImageEffectParameter p : effect.parameters()) {
@@ -112,6 +145,10 @@ public final class ImageEffectStudio {
     }
     parameters = effect.resolve(values); cache.clear();
   }
+  /**
+   * Lets the user choose an image, which is loaded at a size of at most 768 by 768 pixels. The old image stays
+   * if the user cancels or the file can't be read.
+   */
   private void chooseImage() {
     FileChooser chooser = new FileChooser(); chooser.setTitle("Choose a character or line drawing");
     chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Images", "*.png", "*.jpg", "*.jpeg", "*.gif"));
@@ -121,6 +158,11 @@ public final class ImageEffectStudio {
     if (image.isError()) { error("Could not read image", image.getException()); return; }
     source = image; cache.clear();
   }
+  /**
+   * Loads the test character Lavender by drawing its base, eyes and mouth on top of each other. Each layer
+   * comes from the project's demo assets, or from the editor if the project doesn't have it. The old image
+   * stays if that fails.
+   */
   private void loadLavender() {
     try {
       Canvas composition = new Canvas(720, 1080);
@@ -140,6 +182,12 @@ public final class ImageEffectStudio {
       source = composition.snapshot(snapshot, null); cache.clear();
     } catch (Exception failure) { error("Could not load Lavender", failure); }
   }
+  /**
+   * Writes the VNS commands that give a character the effect with the current settings, one {@code [set]} line
+   * for the effect and one for each parameter.
+   *
+   * @throws IllegalArgumentException if the text in the character field isn't an identifier
+   */
   private String script() {
     String id = character.getText().trim();
     if (!id.matches("[A-Za-z_][A-Za-z0-9_]*")) throw new IllegalArgumentException("Use a VNS character identifier, such as lavender");
@@ -149,11 +197,22 @@ public final class ImageEffectStudio {
         .append(' ').append(format(parameters.get(parameter.name()))).append("]\n");
     return text.toString();
   }
+  /** Copies the VNS commands for the effect to the clipboard. An invalid character name is shown as an error. */
   private void copySettings() {
     try {
       updateParameters(); ClipboardContent content = new ClipboardContent(); content.putString(script()); Clipboard.getSystemClipboard().setContent(content);
     } catch (Exception failure) { error("Could not copy settings", failure); }
   }
+  /**
+   * Exports all drawings of the effect to a new folder within one that the user chooses. It gets one PNG file
+   * per drawing, the VNS commands in {@code effect.vns}, and the number of drawings and their speed in
+   * {@code animation.properties}.
+   *
+   * <p>The pixels and settings are copied first, so the user can continue in the window while the export runs.
+   * Files that were already written stay if it fails.
+   *
+   * @param button the export button, which is disabled until the export is finished
+   */
   private void exportDrawings(Button button) {
     if (source == null) return;
     updateParameters();
@@ -181,8 +240,13 @@ public final class ImageEffectStudio {
       }
     });
   }
+  /** Shows an error dialog with this title in front of the window. */
   private void error(String title, Exception failure) {
     EditorDialogs.error(stage, title, "JVN could not complete this image operation.", failure);
   }
+  /**
+   * Writes a number with at most three decimals, without zeros at the end and always with a decimal point, as
+   * VNS expects it.
+   */
   private static String format(double value) { return java.math.BigDecimal.valueOf(Math.round(value * 1000) / 1000.0).stripTrailingZeros().toPlainString(); }
 }

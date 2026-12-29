@@ -13,21 +13,54 @@ import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Reads the unfinished block up to the caret, including during parser errors. */
+/**
+ * Suggests completions for JES. It reads the text up to the caret itself instead of using the parser, because a
+ * text is hardly ever valid while it is being typed.
+ *
+ * <p>What fits depends on the innermost open block: components in an entity, properties in a component, actions
+ * in a timeline and so on. The words come from {@link JesParser}, so a new component or action is suggested
+ * without a change here.
+ *
+ * <p>Each editor needs an object of its own, because it remembers the image files of the project.
+ */
 final class JesCompletion {
+  /**
+   * Splits JES into comments, quoted texts, words and single characters. The group {@code closed} is missing
+   * for a quoted text without its closing quote.
+   */
   private static final Pattern TOKENS = Pattern.compile(
       "//[^\\r\\n]*|\"(?:[^\"\\\\]++|\\\\[\\s\\S])*+(?<closed>\")?|[\\w.-]+|[^\\s]");
   private static final Set<String> COMPONENTS = JesParser.componentTypes();
   private static final Set<String> ACTIONS = JesParser.timelineActions();
+  /** Properties whose value is the path of an image. */
   private static final Set<String> IMAGE_KEYS = Set.of("image", "texture", "spriteSheet");
+  /** Actions whose quoted name is that of an entity. */
   private static final Set<String> ENTITY_ACTIONS = Set.of("move", "depth", "pivot", "rotate", "scale", "fade",
       "visible", "show", "hide", "replace", "expression", "damage", "heal", "walkToTile", "emitParticles",
       "property", "brightness", "exposure", "cameraFollow", "setParallax");
 
   private File assetRoot;
+  /**
+   * Offset at which the quoted path begins for which {@link #imagePaths} was read, or -1. The project's folders
+   * are read once for each path that is typed and not for each letter.
+   */
   private int assetQuote = -1;
   private List<String> imagePaths = List.of();
 
+  /**
+   * Returns the completions for the text before the caret.
+   *
+   * <p>Entity and label names are only suggested within quotes, where a name is expected, and image paths in
+   * the quoted value of an image property. Nothing is suggested in comments.
+   *
+   * @param ctx text, caret and current word
+   * @param entities names of the entities in the text
+   * @param labels names of the timeline labels in the text
+   * @param timelineFragment whether the text is only the content of a timeline, so that actions fit at its top
+   *     level
+   * @return the matching suggestions in alphabetical order. A path matches with its beginning or that of its
+   *     file name.
+   */
   List<CodeAutoCompleter.Suggestion> suggest(CodeAutoCompleter.Context ctx, List<String> entities,
                                                     List<String> labels, boolean timelineFragment) {
     String prefix = ctx.prefix;

@@ -9,10 +9,16 @@ import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.Stop;
 
-/** Glossy, segmented Aero-style progress with a moving light, not simulated progress. */
+/**
+ * Progress bar of the window that is shown at startup. A light moves over it, so that the user sees that the
+ * program is still running. It doesn't move the progress itself. Call {@link #stop()} when the bar is no longer
+ * visible, or its timer keeps running.
+ */
 final class StartupLoadingBar extends Region {
   private final Canvas canvas = new Canvas();
+  /** Progress from 0 through 1, or -1 if it isn't known. */
   private double progress;
+  /** Position in the movement of the light, 0 through 1. It repeats every two seconds. */
   private double phase;
   private final AnimationTimer animation = new AnimationTimer() {
     @Override public void handle(long now) {
@@ -29,6 +35,10 @@ final class StartupLoadingBar extends Region {
     setAccessibleRole(javafx.scene.AccessibleRole.PROGRESS_INDICATOR);
   }
 
+  /**
+   * Changes the progress. More than 1 counts as 1. A negative or infinite value means that the progress isn't
+   * known, and a short bar moves from left to right again and again.
+   */
   void setProgress(double value) {
     progress = !Double.isFinite(value) || value < 0 ? -1 : Math.min(1, value);
     setAccessibleText(progress < 0 ? "Loading" : "Loading " + Math.round(progress * 100) + " percent");
@@ -45,6 +55,7 @@ final class StartupLoadingBar extends Region {
     draw();
   }
 
+  /** Draws the bar in its present state. */
   private void draw() {
     double w = canvas.getWidth(), h = canvas.getHeight();
     if (w <= 4 || h <= 4) return;

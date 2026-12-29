@@ -20,8 +20,12 @@ import javafx.scene.shape.SVGPath;
 import javafx.scene.shape.StrokeLineCap;
 import javafx.scene.shape.StrokeLineJoin;
 
-/** Compact Aero-style vector artwork for the diagnostics command buttons. */
+/**
+ * Icons for the buttons above the list of messages. All have the same size, and clicks go through them to the
+ * button.
+ */
 public final class DiagnosticsToolbarIcon extends Pane {
+  /** What the button does. */
   public enum Kind {
     RESCAN,
     OPEN,
@@ -61,6 +65,7 @@ public final class DiagnosticsToolbarIcon extends Pane {
     getChildren().setAll(artwork);
   }
 
+  /** Creates an icon. {@code null} gives the one for checking again. */
   public static DiagnosticsToolbarIcon of(Kind kind) {
     return new DiagnosticsToolbarIcon(kind);
   }
@@ -69,6 +74,7 @@ public final class DiagnosticsToolbarIcon extends Pane {
     return kind;
   }
 
+  /** Draws a funnel with a cross. */
   private static Group clearFilter() {
     SVGPath funnel = filled(
         "M2.4 3.2 H17.1 L12.3 8.7 V14.2 L8.3 16.8 V8.7 Z",
@@ -84,6 +90,7 @@ public final class DiagnosticsToolbarIcon extends Pane {
     return new Group(funnel, shine, badge, x);
   }
 
+  /** Draws a list with equal dots. */
   private static Group sortLine() {
     Rectangle plate = roundedRect(
         2.2, 2.1, 15.6, 15.8, 2.1, gradient("#f3fbff", "#9bc5dc"), Color.web("#527b93"), 1.0);
@@ -96,6 +103,7 @@ public final class DiagnosticsToolbarIcon extends Pane {
     return new Group(plate, one, two, three, dotOne, dotTwo, dotThree);
   }
 
+  /** Draws a list with dots in the colors of errors, warnings and hints. */
   private static Group sortSeverity() {
     Rectangle plate = roundedRect(
         2.2, 2.1, 15.6, 15.8, 2.1, gradient("#f3fbff", "#9bc5dc"), Color.web("#527b93"), 1.0);
@@ -108,6 +116,7 @@ public final class DiagnosticsToolbarIcon extends Pane {
     return new Group(plate, error, warning, info, one, two, three);
   }
 
+  /** Creates a filled path. */
   private static SVGPath filled(String path, javafx.scene.paint.Paint fill) {
     SVGPath shape = new SVGPath();
     shape.setContent(path);
@@ -115,6 +124,7 @@ public final class DiagnosticsToolbarIcon extends Pane {
     return shape;
   }
 
+  /** Creates a path that is only drawn as a line. */
   private static SVGPath stroked(String path, Color color, double width) {
     SVGPath shape = new SVGPath();
     shape.setContent(path);
@@ -126,6 +136,7 @@ public final class DiagnosticsToolbarIcon extends Pane {
     return shape;
   }
 
+  /** Returns a gradient from top to bottom between two web colors. */
   private static LinearGradient gradient(String top, String bottom) {
     return new LinearGradient(
         0, 0, 0, 1, true, CycleMethod.NO_CYCLE,

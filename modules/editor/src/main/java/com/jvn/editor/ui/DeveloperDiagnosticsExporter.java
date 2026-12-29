@@ -33,11 +33,22 @@ import javafx.stage.Window;
  * Exports developer-mode logs and runtime diagnostics into a user-selected folder.
  */
 public final class DeveloperDiagnosticsExporter {
+  /** Time in the names of the folder and archive. */
   private static final DateTimeFormatter BUNDLE_TIME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
+  /** Larger files, such as big memory dumps, are left out. */
   private static final long MAX_SINGLE_FILE_BYTES = 128L * 1024L * 1024L;
 
   private DeveloperDiagnosticsExporter() {}
 
+  /**
+   * Lets the user choose a folder, writes the logs there in the background and shows the result. Can be called
+   * from any thread.
+   *
+   * @param owner window to which the dialogs belong, or {@code null}
+   * @param appName name of the program, for the report
+   * @param contextRootsSupplier gives the folders of the workspace and project to search. It is called on the
+   *     background thread and may be {@code null}.
+   */
   public static void chooseAndExport(Window owner,
                                      String appName,
                                      Supplier<List<Path>> contextRootsSupplier) {
@@ -79,6 +90,16 @@ public final class DeveloperDiagnosticsExporter {
     thread.start();
   }
 
+  /**
+   * Writes the logs and a description of the running program to a new folder and packs that folder as a ZIP
+   * file beside it. The folder stays. Files that can't be read are listed as skipped and don't stop the export.
+   *
+   * @param destinationRoot folder chosen by the user, created if necessary
+   * @param appName name of the program; a blank one becomes {@code JVN}
+   * @param contextRoots folders of the workspace and project to search; may be {@code null}
+   * @return the places and numbers of files
+   * @throws IOException if the folder or archive can't be written
+   */
   static ExportResult export(Path destinationRoot, String appName, List<Path> contextRoots) throws IOException {
     Path destination = destinationRoot.toAbsolutePath().normalize();
     Files.createDirectories(destination);
@@ -153,6 +174,7 @@ public final class DeveloperDiagnosticsExporter {
     return new ExportResult(bundleDir, zip, copied, skipped, files.size());
   }
 
+  /** Returns the folders from a supplier, or none if there is no supplier or it fails. */
   private static List<Path> safeRoots(Supplier<List<Path>> supplier) {
     if (supplier == null) return List.of();
     try {
@@ -163,6 +185,10 @@ public final class DeveloperDiagnosticsExporter {
     }
   }
 
+  /**
+   * Returns the folders that may contain logs: those of the user, of Engine Hub and of Gradle, and those in the
+   * current folder and the given ones.
+   */
   private static List<SourceDir> candidateSources(List<Path> contextRoots) {
     Map<Path, SourceDir> sources = new LinkedHashMap<>();
     addSource(sources, "user-jvn-logs", defaultUserLogDirectory(), 5);
@@ -179,6 +205,13 @@ public final class DeveloperDiagnosticsExporter {
     return new ArrayList<>(sources.values());
   }
 
+  /**
+   * Adds the usual log folders within a workspace or project.
+   *
+   * @param sources folders found so far, to which these are added
+   * @param root the workspace or project; may be {@code null}
+   * @param labelPrefix start of the names under which the files are stored
+   */
   private static void addContextSources(Map<Path, SourceDir> sources, Path root, String labelPrefix) {
     if (root == null) return;
     Path normalized = root.toAbsolutePath().normalize();
@@ -189,6 +222,12 @@ public final class DeveloperDiagnosticsExporter {
     addSource(sources, labelPrefix + "-gradle-daemon", normalized.resolve(".jvn-gradle-user-home").resolve("daemon"), 5);
   }
 
+  /**
+   * Adds a folder if it exists and isn't in the list.
+   *
+   * @param label name of the folder in the export
+   * @param depth how many levels of folders are searched
+   */
   private static void addSource(Map<Path, SourceDir> sources, String label, Path dir, int depth) {
     if (dir == null) return;
     Path normalized = dir.toAbsolutePath().normalize();
@@ -196,6 +235,7 @@ public final class DeveloperDiagnosticsExporter {
     sources.put(normalized, new SourceDir(safePathName(label), normalized, Math.max(1, depth)));
   }
 
+  /** Finds the logs in the folders, sorted by path. Folders that can't be read are ignored. */
   private static List<CandidateFile> discoverFiles(List<SourceDir> sources) {
     List<CandidateFile> files = new ArrayList<>();
     for (SourceDir source : sources) {
@@ -214,6 +254,7 @@ public final class DeveloperDiagnosticsExporter {
     return files;
   }
 
+  /** Returns whether a file may help to find a problem, by the end of its name or words such as {@code crash}. */
   private static boolean isDiagnosticFile(Path path) {
     if (path == null || path.getFileName() == null) return false;
     String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
@@ -229,6 +270,7 @@ public final class DeveloperDiagnosticsExporter {
         || name.contains("diagnostic");
   }
 
+  /** Returns the path of a file within a folder in a form that is valid as a path everywhere. */
   private static Path safeRelative(Path root, Path path) {
     try {
       Path relative = root.toAbsolutePath().normalize().relativize(path.toAbsolutePath().normalize());
@@ -238,6 +280,7 @@ public final class DeveloperDiagnosticsExporter {
     }
   }
 
+  /** Packs the files of a folder as a ZIP file with paths relative to it. */
   private static void zipDirectory(Path dir, Path zip) throws IOException {
     try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(zip))) {
       try (var stream = Files.walk(dir)) {
@@ -252,6 +295,7 @@ public final class DeveloperDiagnosticsExporter {
     }
   }
 
+  /** Returns the versions, memory use and settings of the running program as text. */
   private static String runtimeInfo(String appName, List<Path> contextRoots) {
     Runtime runtime = Runtime.getRuntime();
     MemoryMXBean memoryBean = ManagementFactory.getMemoryMXBean();
@@ -284,6 +328,7 @@ public final class DeveloperDiagnosticsExporter {
     return String.join(System.lineSeparator(), lines) + System.lineSeparator();
   }
 
+  /** Returns the folder in which the editor writes logs and crash reports. It doesn't have to exist. */
   static Path defaultUserLogDirectory() {
     String home = System.getProperty("user.home", "").trim();
     if (home.isEmpty()) return Path.of(".jvn", "logs");
@@ -292,6 +337,7 @@ public final class DeveloperDiagnosticsExporter {
     return Path.of(home, ".jvn", "logs");
   }
 
+  /** Returns the folder in which Engine Hub writes its logs on this system. */
   private static Path engineHubLauncherLogDirectory() {
     String home = System.getProperty("user.home", "").trim();
     String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
@@ -306,6 +352,10 @@ public final class DeveloperDiagnosticsExporter {
     return Path.of(home, ".local", "state", "jvn-engine-hub");
   }
 
+  /**
+   * Returns the folder with the logs of Gradle, taking the environment variable {@code GRADLE_USER_HOME} into
+   * account.
+   */
   private static Path userGradleDaemonDirectory() {
     String gradleUserHome = System.getenv("GRADLE_USER_HOME");
     if (gradleUserHome != null && !gradleUserHome.isBlank()) {
@@ -314,15 +364,18 @@ public final class DeveloperDiagnosticsExporter {
     return Path.of(System.getProperty("user.home", "."), ".gradle", "daemon");
   }
 
+  /** Returns the desktop, or the home folder if there is none. */
   private static Path desktopDirectory() {
     Path desktop = Path.of(System.getProperty("user.home", "."), "Desktop");
     return Files.isDirectory(desktop) ? desktop : Path.of(System.getProperty("user.home", "."));
   }
 
+  /** Returns the name of the program, or {@code JVN} for a blank one. */
   private static String safeAppName(String appName) {
     return appName == null || appName.isBlank() ? "JVN" : appName.trim();
   }
 
+  /** Replaces all characters in a path other than letters, digits, dots, hyphens, underscores and slashes. */
   private static String safePathName(String name) {
     String value = name == null || name.isBlank() ? "log" : name.trim();
     return value.replace('\\', '/')
@@ -334,7 +387,17 @@ public final class DeveloperDiagnosticsExporter {
     return path.toString().replace('\\', '/');
   }
 
+  /**
+   * The result of an export.
+   *
+   * @param bundleDir the new folder
+   * @param zipFile the archive of that folder
+   * @param copiedFiles number of logs in it
+   * @param skippedFiles number of logs that were too large or couldn't be read
+   * @param discoveredFiles number of logs that were found. A file that was found by two ways counts twice.
+   */
   public record ExportResult(Path bundleDir, Path zipFile, int copiedFiles, int skippedFiles, int discoveredFiles) {
+    /** Returns the result as text for the user. */
     String summary() {
       return "Folder: " + bundleDir.toAbsolutePath() + System.lineSeparator()
           + "Zip: " + zipFile.toAbsolutePath() + System.lineSeparator()
@@ -346,6 +409,20 @@ public final class DeveloperDiagnosticsExporter {
     }
   }
 
+  /**
+   * A folder to search.
+   *
+   * @param label name of the folder in the export
+   * @param dir the folder
+   * @param depth how many levels are searched
+   */
   private record SourceDir(String label, Path dir, int depth) {}
+  /**
+   * A log that was found.
+   *
+   * @param path the file
+   * @param sourceLabel name of the searched folder in the export
+   * @param relativePath path within that folder
+   */
   private record CandidateFile(Path path, String sourceLabel, Path relativePath) {}
 }

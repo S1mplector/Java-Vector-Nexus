@@ -29,8 +29,15 @@ import java.util.regex.Pattern;
 import com.jvn.core.vn.LayeredCharacterResolver;
 
 /**
- * Collects the layered characters that a project's VNS scripts declare with {@code @charlayer}, {@code
- * @chargroup} and {@code @charpreset}.
+ * Collects the layered characters that a project's VNS scripts declare with {@code @charlayer},
+ * {@code @chargroup} and {@code @charpreset}, and the complete sprites declared with {@code @charimg}.
+ *
+ * <p>The editor needs more than the game does: besides the layers of each preset, it wants to know which layers
+ * are alternatives and which can be shown together. Scripts don't say this, so {@link #inferGroupLabel} guesses
+ * it from the IDs, and presets that use two layers of the same group at once correct the guess.
+ *
+ * <p>Images aren't opened and don't need to exist. Loading reads all scripts, so it takes a moment for large
+ * projects.
  */
 public final class LayeredCharacterProjectCatalog {
   private static final Pattern CHARLAYER_PATTERN =
@@ -42,7 +49,13 @@ public final class LayeredCharacterProjectCatalog {
 
   private LayeredCharacterProjectCatalog() {}
 
-  /** Reads the declarations of every script in a project. Without a scripts folder, the catalog is empty. */
+  /**
+   * Reads the declarations of every {@code .vns} file below the scripts folder. The files are read in the order
+   * of their paths, and if something is declared twice, the last one counts.
+   *
+   * @param projectRoot project folder; may be {@code null}
+   * @return the catalog. It is empty without a scripts folder, and also if any of the files can't be read.
+   */
   static Catalog load(File projectRoot) {
     if (projectRoot == null || !projectRoot.isDirectory()) return Catalog.empty();
     Path scriptsRoot = ScriptEditorWorkspaceModel.resolveScriptsRoot(projectRoot);
@@ -66,8 +79,14 @@ public final class LayeredCharacterProjectCatalog {
   }
 
   /**
-   * Returns every resolved layered character expression declared by project VNS sources.
-   * The outer key is the character id and the inner key is the expression/preset id.
+   * Returns the layers of every preset in a project, by character ID and then by preset name. Presets without a
+   * usable layer are left out.
+   *
+   * <p>The {@code layerId} of the results is the group in which {@link #load} has put the layer, not the ID
+   * from the script. Each group occurs at most once in a preset.
+   *
+   * @param projectRoot project folder; may be {@code null}
+   * @return unmodifiable maps in the order of the declarations
    */
   public static Map<String, Map<String, List<ExpressionLayer>>> loadExpressionPresets(File projectRoot) {
     Catalog catalog = load(projectRoot);
@@ -204,6 +223,16 @@ public final class LayeredCharacterProjectCatalog {
     return new Catalog(immutableSets, spritesByCharacter);
   }
 
+  /**
+   * Guesses from a layer's ID which part of the character it shows and which variant of it. The first word is
+   * the group and the rest the label, so {@code eyes_open} is the variant {@code open} of {@code eyes}. Two
+   * kinds of IDs differ: {@code arm_left_up} is the variant {@code up} of {@code arm_left}, and
+   * {@code body_arms_up} the variant {@code up} of {@code body_arms}. An ID of one word is both group and
+   * label.
+   *
+   * @param layerId ID from the script. If it is blank, folder and file name are used instead.
+   * @param relativePath path of the image; may be {@code null}
+   */
   static GroupLabel inferGroupLabel(String layerId, String relativePath) {
     String normalizedLayerId = sanitizeId(layerId);
     if (!normalizedLayerId.isBlank()) {
@@ -247,6 +276,15 @@ public final class LayeredCharacterProjectCatalog {
     return new GroupLabel(group, label);
   }
 
+  /**
+   * Reads the declarations of one script. Lines that continue a layer directive are joined first, and lines
+   * that don't fit any directive are skipped.
+   *
+   * @param spritesByCharacter receives the paths of complete sprites, by character and expression
+   * @param layersByCharacter receives the paths of layers, by character and layer ID
+   * @param rawGroupsByCharacter receives the text of each {@code @chargroup} after its name
+   * @param rawPresetsByCharacter receives the text of each {@code @charpreset} after its name
+   */
   private static void parseSource(String source,
                                   Map<String, Map<String, String>> spritesByCharacter,
                                   Map<String, LinkedHashMap<String, String>> layersByCharacter,
@@ -300,6 +338,15 @@ public final class LayeredCharacterProjectCatalog {
     }
   }
 
+  /**
+   * Finds the layers of a preset. Its parts are separated by {@code |}: {@code $name} stands for a layer or
+   * group, {@code @name} for all layers of another preset, and anything else is the path of an image. A preset
+   * that contains itself, directly or through others, gets no layers at that place.
+   *
+   * @param memo layers of presets that were already resolved, which is extended
+   * @param stack presets that are being resolved, to notice such circles
+   * @return the layers from bottom to top; empty for an unknown preset
+   */
   private static List<ResolvedLayer> resolvePreset(Map<String, LinkedHashMap<String, String>> layersByCharacter,
                                                    Map<String, LinkedHashMap<String, String>> rawGroupsByCharacter,
                                                    Map<String, LinkedHashMap<String, String>> rawPresetsByCharacter,
@@ -362,6 +409,14 @@ public final class LayeredCharacterProjectCatalog {
     return immutable;
   }
 
+  /**
+   * Finds the layers that {@code $name} stands for. Layers are tried first, then groups, which may contain
+   * further groups. A group that contains itself gets no layers at that place.
+   *
+   * @param defaultCharacterId character to use if the reference doesn't name one
+   * @param rawRef reference without {@code $}
+   * @param groupStack groups that are being resolved, to notice such circles
+   */
   private static List<ResolvedLayer> resolveLayerOrGroupReference(
       Map<String, LinkedHashMap<String, String>> layersByCharacter,
       Map<String, LinkedHashMap<String, String>> rawGroupsByCharacter,
@@ -411,6 +466,17 @@ public final class LayeredCharacterProjectCatalog {
     return List.copyOf(out);
   }
 
+  /**
+   * Finds layers that need a group of their own, because a preset shows them together with another layer of
+   * their guessed group. As alternatives, only one of them could be selected.
+   *
+   * <p>Not every such layer is split off. It must be shown together with at least two others, look like a base
+   * that the others are laid over, or be one of only two layers in the group.
+   *
+   * @param characterId character whose layers are checked
+   * @param resolvedPresets layers of all its presets
+   * @return IDs of the layers to split off
+   */
   private static Set<String> findSplitLayerIds(String characterId,
                                                Map<String, List<ResolvedLayer>> resolvedPresets) {
     Set<String> out = new LinkedHashSet<>();
@@ -469,6 +535,10 @@ public final class LayeredCharacterProjectCatalog {
     return out;
   }
 
+  /**
+   * Returns the set ID for a character: the folder that contains most of its layers, or {@code characters/} and
+   * its ID if none has a folder.
+   */
   private static String chooseSetId(String characterId, Map<String, String> layers) {
     LinkedHashMap<String, Integer> counts = new LinkedHashMap<>();
     for (String path : layers.values()) {
@@ -491,6 +561,10 @@ public final class LayeredCharacterProjectCatalog {
     return "characters/" + sanitizeId(characterId);
   }
 
+  /**
+   * Returns the set of a character and creates it if needed. If another character already uses the ID, because
+   * both have their images in the same folder, the character's name and if necessary a number are added.
+   */
   private static MutableDeclaredSet uniqueSet(Map<String, MutableDeclaredSet> setsById, String setId, String characterId) {
     MutableDeclaredSet existing = setsById.get(setId);
     if (existing == null) {
@@ -514,6 +588,7 @@ public final class LayeredCharacterProjectCatalog {
     return created;
   }
 
+  /** Returns a path with forward slashes and without {@code ./} at its start. {@code null} gives an empty text. */
   private static String normalizeRelativePath(String rawPath) {
     if (rawPath == null) return "";
     String normalized = rawPath.trim().replace('\\', '/');
@@ -523,6 +598,10 @@ public final class LayeredCharacterProjectCatalog {
     return normalized;
   }
 
+  /**
+   * Removes one pair of matching quotes around a text, and spaces outside of them. {@code null} gives an empty
+   * text.
+   */
   private static String stripQuotes(String value) {
     if (value == null) return "";
     String trimmed = value.trim();
@@ -580,17 +659,38 @@ public final class LayeredCharacterProjectCatalog {
     return first;
   }
 
+  /**
+   * What a project's scripts declare.
+   *
+   * @param setsById the layered characters by set ID
+   * @param spritesByCharacter paths of complete sprites, by character and expression. A sprite made of several
+   *     images isn't included.
+   */
   record Catalog(Map<String, DeclaredSet> setsById, Map<String, Map<String, String>> spritesByCharacter) {
+    /** Returns the catalog of a project without declarations. */
     static Catalog empty() {
       return new Catalog(Map.of(), Map.of());
     }
   }
 
+  /**
+   * The layers of one character.
+   *
+   * @param setId ID of the set, usually the folder of its images
+   * @param characterId ID used in scripts
+   * @param groupOrder the groups in the order of their first layer
+   * @param groups the layers of each group
+   * @param presets the presets by name
+   */
   record DeclaredSet(String setId,
                      String characterId,
                      List<String> groupOrder,
                      Map<String, List<DeclaredOption>> groups,
                      Map<String, DeclaredPreset> presets) {
+    /**
+     * Returns the preset to start with: one named {@code neutral}, {@code default}, {@code idle} or
+     * {@code normal}, in this order, otherwise the first one. Returns an empty text without presets.
+     */
     String defaultPresetName() {
       if (presets == null || presets.isEmpty()) return "";
       for (String key : List.of("neutral", "default", "idle", "normal")) {
@@ -602,17 +702,52 @@ public final class LayeredCharacterProjectCatalog {
     }
   }
 
+  /**
+   * A layer declared with {@code @charlayer}.
+   *
+   * @param layerId ID from the script
+   * @param groupId guessed group, whose layers are alternatives
+   * @param label guessed name of the variant
+   * @param relativePath path of the image as declared
+   * @param order position among all layers of the character
+   */
   record DeclaredOption(String layerId, String groupId, String label, String relativePath, int order) {}
 
+  /**
+   * A preset declared with {@code @charpreset}.
+   *
+   * @param name name of the preset
+   * @param selectionsByGroup path of the chosen image by group. Images without a declared layer and layers of
+   *     other characters are missing.
+   */
   record DeclaredPreset(String name, Map<String, String> selectionsByGroup) {}
 
+  /**
+   * Group and variant that a layer's name stands for.
+   *
+   * @param groupId name of the group; empty if nothing could be guessed
+   * @param label name of the variant
+   */
   record GroupLabel(String groupId, String label) {}
 
-  /** One image of an expression and the layer that shows it. */
+  /**
+   * One image of an expression.
+   *
+   * @param layerId group of the layer that shows it, see {@link #loadExpressionPresets}
+   * @param path path of the image as declared
+   */
   public record ExpressionLayer(String layerId, String path) {}
 
+  /**
+   * A layer that a preset uses.
+   *
+   * @param characterId character that declares it
+   * @param layerId its ID, or an empty text if the preset names an image directly
+   * @param relativePath path of the image
+   */
   private record ResolvedLayer(String characterId, String layerId, String relativePath) {}
 
+  /** The layers of one character while the catalog is built. */
   private static final class MutableDeclaredSet {
     final String setId;
     final String characterId;
@@ -625,6 +760,7 @@ public final class LayeredCharacterProjectCatalog {
       this.characterId = characterId;
     }
 
+    /** Adds a layer to its group and creates the group if needed. */
     private void addOption(DeclaredOption option) {
       if (option == null) return;
       groups.computeIfAbsent(option.groupId(), key -> {
@@ -633,11 +769,13 @@ public final class LayeredCharacterProjectCatalog {
       }).add(option);
     }
 
+    /** Adds a preset, replacing one with the same name. Presets without a name are ignored. */
     private void addPreset(DeclaredPreset preset) {
       if (preset == null || preset.name() == null || preset.name().isBlank()) return;
       presets.put(preset.name(), preset);
     }
 
+    /** Returns the finished set. Its lists are copies, so later changes here don't affect it. */
     private DeclaredSet freeze() {
       LinkedHashMap<String, List<DeclaredOption>> frozenGroups = new LinkedHashMap<>();
       for (Map.Entry<String, List<DeclaredOption>> entry : groups.entrySet()) {

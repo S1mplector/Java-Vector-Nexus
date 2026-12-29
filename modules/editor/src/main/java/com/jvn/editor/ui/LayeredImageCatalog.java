@@ -29,7 +29,18 @@ import java.util.stream.Stream;
 
 import com.jvn.core.assets.AssetType;
 
-/** Finds a project's layered image sets: those declared in scripts, and those guessed from folders and file names. */
+/**
+ * Finds a project's layered image sets: those declared in scripts, and those guessed from folders and file
+ * names.
+ *
+ * <p>Declarations are read by {@link LayeredCharacterProjectCatalog}. All other images are sorted into sets by
+ * {@link LayeredAssetNames#deriveSetIdFromRelative}, and into groups by the folder they are in or by the words
+ * of their file name. The guesses follow common habits of artists, such as {@code eyes/open.png} or
+ * {@code mia_mouth_smile.png}. A wrong one can be corrected by declaring the layers in a script.
+ *
+ * <p>Scanning reads the folders of the whole project, so {@link #scanCatalog} belongs on a background thread.
+ * The class keeps nothing between calls.
+ */
 final class LayeredImageCatalog {
 
   private LayeredImageCatalog() {}
@@ -37,8 +48,17 @@ final class LayeredImageCatalog {
   private static final Pattern LEADING_NUMBER = Pattern.compile("^(\\d+)");
 
   /**
-   * Reads the project's scripts and image files, up to ten folders deep. Sets declared in scripts win over guessed
-   * ones. {@code cancelled} is asked before each file, and {@code progress} receives files done and files in total.
+   * Reads the project's scripts and image files, up to ten folders deep.
+   *
+   * <p>Images that belong to a declared set are added to it, unless they are in the set's own folder or already
+   * declared. A declared set replaces a guessed one with the same ID.
+   *
+   * @param rootDir project folder
+   * @param charactersOnlyMode whether to look only at images in a {@code characters} folder. Declared sets are
+   *     always included.
+   * @param cancelled asked before each file; the result is empty once it returns {@code true}
+   * @param progress receives the number of files done and in total, after every 200 files and at the end
+   * @throws IOException if the project folder can't be read
    */
   static LayeredCatalogScanResult scanCatalog(File rootDir, boolean charactersOnlyMode,
                                                BooleanSupplier cancelled, BiConsumer<Integer, Integer> progress)
@@ -94,8 +114,13 @@ final class LayeredImageCatalog {
   }
 
   /**
-   * Adds a set for each character's complete sprites, and records their paths. Full sprites are alternatives, not extra
-   * layers on top of a character's rig.
+   * Adds a set for each character's complete sprites, and records their paths so that they aren't found again
+   * as layers. Full sprites are alternatives, not extra layers on top of a character's rig, so they are one
+   * group with a preset for each. Missing files are left out.
+   *
+   * @param catalog declarations of the scripts
+   * @param sets receives the new sets by ID
+   * @param spritePaths receives the project paths of the sprites
    */
   private static void addSpriteSets(File rootDir, LayeredCharacterProjectCatalog.Catalog catalog,
                                     Map<String, LayeredSet> sets, Set<String> spritePaths) {
@@ -118,7 +143,10 @@ final class LayeredImageCatalog {
     });
   }
 
-  /** Returns true for the image types that can be used as layers, by file extension. */
+  /**
+   * Returns whether a file can be used as a layer, by its extension. Unlike in the other image tools, GIF
+   * images are left out.
+   */
   private static boolean isImageFile(Path path) {
     String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
     return name.endsWith(".png")
@@ -127,7 +155,12 @@ final class LayeredImageCatalog {
         || name.endsWith(".webp");
   }
 
-  /** Returns true for build output and the folders of tools. */
+  /**
+   * Returns whether a path belongs to build output or to the folders of tools. Folders named {@code build} or
+   * {@code out} are ignored anywhere in the project. Case doesn't matter.
+   *
+   * @param relative path within the project, with forward slashes
+   */
   static boolean isIgnoredPath(String relative) {
     String path = relative.toLowerCase(Locale.ROOT);
     return path.startsWith(".git/")
@@ -156,7 +189,17 @@ final class LayeredImageCatalog {
         || normalized.contains("/characters/");
   }
 
-  /** Guesses an image's group, label and order from its path. Returns null for images that should not be offered. */
+  /**
+   * Guesses an image's group, label and order from its path.
+   *
+   * <p>The group comes from the folders below the set's own folder, then from the file name, then from the
+   * folder that contains the image. A number at the start of the file name decides the order within the group;
+   * images without one come last.
+   *
+   * @param relative path within the project
+   * @param file the image
+   * @return the option, or {@code null} for images that should not be offered
+   */
   private static LayerOption parseOption(String relative, File file) {
     if (relative == null || file == null) return null;
     String normalizedRelative = relative.replace('\\', '/');
@@ -192,7 +235,16 @@ final class LayeredImageCatalog {
     return new LayerOption(label, group, normalizedRelative, file, sortKey, "");
   }
 
-  /** Returns the group that the folders below the set's own folder stand for, or an empty text. */
+  /**
+   * Returns the group that the folders below the set's own folder stand for.
+   *
+   * <p>Usually this is the first of these folders. There are three exceptions: all folders below one that
+   * starts with {@code arm} belong to the same group, so that two variants of an arm can't be shown at once;
+   * below {@code body}, tails and arms are groups of their own; and below {@code head}, the group is the next
+   * folder, after a possible folder {@code normal} or {@code tilted} for the pose.
+   *
+   * @return name of the group, or an empty text if the image is directly in the set's folder
+   */
   static String inferGroupFromSetSubfolder(String relativePath) {
     if (relativePath == null || relativePath.isBlank()) return "";
     String normalized = relativePath.replace('\\', '/');
@@ -243,7 +295,12 @@ final class LayeredImageCatalog {
     return normalizeLayerGroupId(first);
   }
 
-  /** Builds the sets that scripts declare, with their presets, by set ID. */
+  /**
+   * Builds the sets that scripts declare, with their presets. Files aren't checked, so an option may refer to a
+   * missing image.
+   *
+   * @return the sets by ID, in the order of the declarations
+   */
   private static Map<String, LayeredSet> buildDeclaredLayeredSets(File rootDir, LayeredCharacterProjectCatalog.Catalog catalog) {
     Map<String, LayeredSet> out = new LinkedHashMap<>();
     if (rootDir == null || catalog == null || catalog.setsById().isEmpty()) return out;
@@ -276,7 +333,12 @@ final class LayeredImageCatalog {
     return out;
   }
 
-  /** Moves an image that was found by its file name to the matching group of a declared set. */
+  /**
+   * Moves an image that was found by its file name to the matching group of a declared set. Without this, it
+   * would open a second group for the same part of the character.
+   *
+   * @return the same option if the set isn't declared or already uses this group, otherwise a changed copy
+   */
   private static LayerOption normalizeScannedOptionForSet(LayeredSet set, LayerOption option) {
     if (set == null || option == null || !set.scriptBacked) return option;
     String group = resolveGroupForSet(set.groups.keySet(), option.group);
@@ -284,7 +346,16 @@ final class LayeredImageCatalog {
     return new LayerOption(option.label, group, option.relativePath, option.file, option.sortKey, option.layerId);
   }
 
-  /** Returns the existing group that a guessed group name means, or the guessed name if none or several match. */
+  /**
+   * Returns the existing group that a guessed group name means. These are tried in order: the same group in
+   * another spelling; an existing group whose name the guessed one continues, such as {@code eyes} for
+   * {@code eyes_left}; the guessed name without a number at the end; and the only existing group that continues
+   * the guessed name, except for one that ends in {@code _base}.
+   *
+   * @param existingGroups groups of the declared set
+   * @param scannedGroup guessed group
+   * @return the existing group as it is written there, or the guessed name if none or several match
+   */
   static String resolveGroupForSet(Set<String> existingGroups, String scannedGroup) {
     if (existingGroups == null || existingGroups.isEmpty()) return scannedGroup;
     String scanned = normalizeLayerGroupId(scannedGroup);
@@ -327,7 +398,14 @@ final class LayeredImageCatalog {
     return parentPath(normalized).equals(normalizedSet);
   }
 
-  /** Returns the file for a path that is absolute or relative to the project, or null for a blank path. */
+  /**
+   * Returns the file for a path from a script. A path that isn't valid on this system is still resolved within
+   * the project, which throws an exception.
+   *
+   * @param projectRoot project folder
+   * @param relativePath path that is absolute or relative to the project
+   * @return the file, which may not exist, or {@code null} for a blank path
+   */
   private static File resolveProjectAssetFile(File projectRoot, String relativePath) {
     if (relativePath == null || relativePath.isBlank()) return null;
     try {
@@ -351,7 +429,10 @@ final class LayeredImageCatalog {
     return count;
   }
 
-  /** Returns true for the empty placeholder images that art exports contain. */
+  /**
+   * Returns whether an image is one of the empty placeholders that art exports contain, by the word
+   * {@code null} in its name or folder.
+   */
   static boolean isIgnoredLayerPreviewPath(String relativePath) {
     if (relativePath == null || relativePath.isBlank()) return false;
     String normalized = relativePath.replace('\\', '/').toLowerCase(Locale.ROOT);
@@ -362,7 +443,14 @@ final class LayeredImageCatalog {
         || normalized.contains("/null_");
   }
 
-  /** Returns the part of the file name after the group's name, or its last part if the group isn't in it. */
+  /**
+   * Returns the label of a variant: the part of the file name after the last word that means the group, such as
+   * {@code open} for {@code mia_eyes_open}. If that word is the last one, it is the label itself. If no word
+   * means the group, the last word is used.
+   *
+   * @param baseName file name without its extension
+   * @param group group of the image
+   */
   static String inferLabelFromFilenameForGroup(String baseName, String group) {
     String[] tokens = splitTokens(baseName);
     if (tokens.length == 0) return "";
@@ -387,7 +475,11 @@ final class LayeredImageCatalog {
     return sanitizeLabel(tokens[tokens.length - 1]);
   }
 
-  /** Like {@link #inferLabelFromFilenameForGroup}, but adds the pose or style that some folders stand for. */
+  /**
+   * Like {@link #inferLabelFromFilenameForGroup}, but puts the pose or style in front that some folders stand
+   * for, such as {@code tilted} for an image below {@code head/tilted}. Otherwise, images with the same name in
+   * two such folders would get the same label. The folders are fixed names from one art pack's structure.
+   */
   static String inferLabelFromPathAndFilename(String relativePath, String baseName, String group) {
     String label = inferLabelFromFilenameForGroup(baseName, group);
     String path = relativePath == null ? "" : relativePath.replace('\\', '/').toLowerCase(Locale.ROOT);
@@ -414,7 +506,10 @@ final class LayeredImageCatalog {
     return sanitizeLabel(prefix + "_" + label);
   }
 
-  /** Returns one common name for a group's different spellings, such as {@code face} for {@code heads}. */
+  /**
+   * Returns one common name for a group's different spellings, such as {@code face} for {@code heads} and
+   * {@code add} for {@code accessories}. Names without a known spelling are only cleaned up.
+   */
   static String normalizeLayerGroupId(String group) {
     String key = sanitizeId(group);
     if (key.isBlank()) return "";
@@ -426,7 +521,12 @@ final class LayeredImageCatalog {
     };
   }
 
-  /** Splits a file name into group and label. The group is empty if the name has only one unknown part. */
+  /**
+   * Splits a file name into group and label. The last word that is known as a group decides. Without one, the
+   * first word is taken as the group and the rest as the label.
+   *
+   * @return the parts. The group is empty if the name has only one unknown word, which is then the label.
+   */
   private static InferredGroupLabel inferGroupAndLabelFromFilename(String baseName) {
     String[] tokens = splitTokens(baseName);
     if (tokens.length == 0) {
@@ -455,7 +555,14 @@ final class LayeredImageCatalog {
     return new InferredGroupLabel("", sanitizeLabel(tokens[0]));
   }
 
-  /** The image sets found, by ID. {@code charactersOnly} is true if only {@code characters} folders were searched. */
+  /**
+   * Result of a scan.
+   *
+   * @param sets the image sets found, by ID
+   * @param imageCount number of images in all sets
+   * @param cancelled whether the scan was stopped; the sets are then empty
+   * @param charactersOnly whether only {@code characters} folders were searched
+   */
   record LayeredCatalogScanResult(
       Map<String, LayeredSet> sets,
       int imageCount,

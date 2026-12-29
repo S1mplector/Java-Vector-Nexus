@@ -8,7 +8,11 @@ import javafx.geometry.Insets;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 
-/** Observes the latest game workspace without retaining its window or polling the game. */
+/**
+ * Shows speed and memory use of the game that was last started from the story map. It listens to the values
+ * that {@link RunConsoleView} receives and doesn't ask the game itself. The console is only weakly referenced,
+ * so its window can be released.
+ */
 final class StoryRuntimePane extends VBox {
   private final Label launch = new Label();
   private final Label frame = new Label();
@@ -18,9 +22,11 @@ final class StoryRuntimePane extends VBox {
   private final Button inspector = new Button("Inspector");
   private final VBox caches = new VBox(6);
   private WeakReference<RunConsoleView> source = new WeakReference<>(null);
+  /** Kept in a field, because {@link #observer} only refers to it weakly. */
   private final ChangeListener<RunTelemetry> listener = (obs, old, sample) -> render(sample);
   private final WeakChangeListener<RunTelemetry> observer = new WeakChangeListener<>(listener);
 
+  /** Creates the panel without a game. */
   StoryRuntimePane() {
     var content = new VBox(5, launch, frame, heap, images, caches);
     content.setPadding(new Insets(6, 10, 6, 10));
@@ -43,6 +49,12 @@ final class StoryRuntimePane extends VBox {
     detach();
   }
 
+  /**
+   * Shows the values of another game from now on.
+   *
+   * @param console console of the game
+   * @param entry what was started, for the text
+   */
   void observe(RunConsoleView console, String entry) {
     detach();
     source = new WeakReference<>(console);
@@ -51,6 +63,7 @@ final class StoryRuntimePane extends VBox {
     render(console.gameSample().get());
   }
 
+  /** Stops showing values. The panel then says how to start a game. */
   void detach() {
     var old = source.get();
     if (old != null) old.gameSample().removeListener(observer);
@@ -59,11 +72,17 @@ final class StoryRuntimePane extends VBox {
     render(null);
   }
 
+  /**
+   * Opens the inspector of the console.
+   *
+   * @param capture whether to list the images that are in memory too
+   */
   private void inspect(boolean capture) {
     var console = source.get();
     if (console != null) console.showInspector(capture);
   }
 
+  /** Shows a set of values, or empties the panel for {@code null}. */
   private void render(RunTelemetry sample) {
     inventory.setDisable(sample == null);
     inspector.setDisable(sample == null);

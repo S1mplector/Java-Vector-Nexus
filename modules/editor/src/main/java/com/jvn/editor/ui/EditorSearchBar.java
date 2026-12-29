@@ -18,8 +18,14 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
 /**
- * Reusable search bar for code editors.
- * Provides find next/previous and replace functionality with match highlighting.
+ * Bar for finding and replacing text in a code editor. {@link EditorSearchPanel} opens and closes it.
+ *
+ * <p>The search ignores case and runs again with each letter that is typed. The current match is shown by
+ * selecting it in the editor, so searching moves the caret; the others are only counted. Enter goes to the next
+ * match and Shift+Enter to the previous one.
+ *
+ * <p>The positions of the matches are those of the last search. If the text is edited while the bar is open,
+ * they are only updated by the next search or replacement.
  */
 public class EditorSearchBar extends VBox {
   private final TextField searchField = new TextField();
@@ -34,7 +40,9 @@ public class EditorSearchBar extends VBox {
   private final HBox replaceRow = new HBox(8);
 
   private CodeArea codeArea;
+  /** Start and end offset of each match of the last search, in the order of the text. Matches may overlap. */
   private List<int[]> matches = new ArrayList<>();
+  /** Index of the selected match in {@link #matches}, or -1 if there is none. */
   private int currentMatchIndex = -1;
   private Runnable onClose;
   private boolean replaceVisible = false;
@@ -130,38 +138,52 @@ public class EditorSearchBar extends VBox {
     getChildren().addAll(findRow, replaceRow);
   }
 
+  /** Sets the editor to search. The search isn't repeated until its text changes. */
   public void setCodeArea(CodeArea codeArea) {
     this.codeArea = codeArea;
   }
 
+  /**
+   * Sets what runs when the user presses Escape in the bar or its close button. The bar doesn't close itself.
+   * {@code null} for nothing.
+   */
   public void setOnClose(Runnable onClose) {
     this.onClose = onClose;
   }
 
+  /** Moves the focus to the search field and selects its text, so that typing replaces it. */
   public void focus() {
     searchField.requestFocus();
     searchField.selectAll();
   }
 
+  /** Moves the focus to the replacement field and selects its text. The replace row must be visible. */
   public void focusReplace() {
     replaceField.requestFocus();
     replaceField.selectAll();
   }
 
+  /** Shows or hides the row with the replacement field and its buttons. */
   public void showReplace(boolean show) {
     replaceVisible = show;
     replaceRow.setVisible(show);
     replaceRow.setManaged(show);
   }
 
+  /** Returns whether the row with the replacement field is shown. */
   public boolean isReplaceVisible() {
     return replaceVisible;
   }
 
+  /** Sets the text to search for and starts the search if it differs from the old one. */
   public void setSearchText(String text) {
     searchField.setText(text);
   }
 
+  /**
+   * Finds all matches and selects the first one at or after the caret, or the first of the text if there is
+   * none.
+   */
   private void performSearch() {
     matches.clear();
     currentMatchIndex = -1;
@@ -200,6 +222,7 @@ public class EditorSearchBar extends VBox {
     updateStatus();
   }
 
+  /** Selects the next match, and the first one after the last. */
   private void findNext() {
     if (matches.isEmpty()) return;
     currentMatchIndex = (currentMatchIndex + 1) % matches.size();
@@ -207,6 +230,7 @@ public class EditorSearchBar extends VBox {
     updateStatus();
   }
 
+  /** Selects the previous match, and the last one before the first. */
   private void findPrevious() {
     if (matches.isEmpty()) return;
     currentMatchIndex = (currentMatchIndex - 1 + matches.size()) % matches.size();
@@ -214,6 +238,7 @@ public class EditorSearchBar extends VBox {
     updateStatus();
   }
 
+  /** Selects the current match in the editor and scrolls to it. The focus stays in the bar. */
   private void highlightCurrentMatch() {
     if (codeArea == null || matches.isEmpty() || currentMatchIndex < 0) return;
     int[] match = matches.get(currentMatchIndex);
@@ -221,6 +246,10 @@ public class EditorSearchBar extends VBox {
     codeArea.requestFollowCaret();
   }
 
+  /**
+   * Replaces the current match and searches again, which selects the next one. An empty replacement deletes the
+   * match.
+   */
   private void replaceCurrent() {
     if (codeArea == null || matches.isEmpty() || currentMatchIndex < 0) return;
     int[] match = matches.get(currentMatchIndex);
@@ -230,6 +259,12 @@ public class EditorSearchBar extends VBox {
     performSearch();
   }
 
+  /**
+   * Replaces all matches of the last search from the last to the first, and searches again. This order keeps
+   * the offsets of earlier matches valid as long as matches don't overlap. Overlapping ones, such as {@code aa}
+   * in {@code aaa}, are replaced one after another although their text has already changed, so more or other
+   * text than intended is replaced.
+   */
   private void replaceAll() {
     if (codeArea == null || matches.isEmpty()) return;
     String replacement = replaceField.getText();
@@ -242,6 +277,10 @@ public class EditorSearchBar extends VBox {
     performSearch();
   }
 
+  /**
+   * Shows the number of the current match and of all matches, or that there are none. Nothing is shown without
+   * a search text.
+   */
   private void updateStatus() {
     if (matches.isEmpty()) {
       String query = searchField.getText();
@@ -255,6 +294,10 @@ public class EditorSearchBar extends VBox {
     }
   }
 
+  /**
+   * Adds each place where the text contains the search to {@link #matches}. The search continues one character
+   * after the start of a match, so {@code aa} is found twice in {@code aaa}.
+   */
   private void addCaseInsensitiveMatches(String text, String query) {
     String haystack = text.toLowerCase(Locale.ROOT);
     String needle = query.toLowerCase(Locale.ROOT);

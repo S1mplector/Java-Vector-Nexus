@@ -8,13 +8,16 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 /**
- * Reusable dimmed loading overlay with a compact progress bar and message.
+ * Darkens a view and shows a message with a progress bar while something is loading. Put it on top of the
+ * content in a {@code StackPane}. While it is visible, it takes all clicks, so the content can't be used. Call
+ * its methods on the JavaFX thread.
  */
 public final class LoadingProgressOverlay extends StackPane {
   private final Label messageLabel = new Label("Loading...");
   private final ProgressBar progressBar = new ProgressBar(ProgressIndicator.INDETERMINATE_PROGRESS);
   private final VBox card = new VBox(8, messageLabel, progressBar);
 
+  /** Creates a hidden overlay. */
   public LoadingProgressOverlay() {
     setManaged(false);
     setVisible(false);
@@ -43,6 +46,11 @@ public final class LoadingProgressOverlay extends StackPane {
     getChildren().setAll(card);
   }
 
+  /**
+   * Shows the overlay without a certain progress.
+   *
+   * @param message text; a blank one becomes a general message
+   */
   public void showIndeterminate(String message) {
     messageLabel.setText((message == null || message.isBlank()) ? "Loading..." : message);
     progressBar.progressProperty().unbind();
@@ -52,6 +60,12 @@ public final class LoadingProgressOverlay extends StackPane {
     toFront();
   }
 
+  /**
+   * Shows the overlay with a progress.
+   *
+   * @param message text; a blank one becomes a general message
+   * @param initialProgress progress, 0 through 1
+   */
   public void showDeterminate(String message, double initialProgress) {
     messageLabel.setText((message == null || message.isBlank()) ? "Loading..." : message);
     progressBar.progressProperty().unbind();
@@ -61,6 +75,11 @@ public final class LoadingProgressOverlay extends StackPane {
     toFront();
   }
 
+  /**
+   * Changes the progress. Nothing happens while the overlay is hidden.
+   *
+   * @param progress progress, 0 through 1. A negative value means that it isn't known.
+   */
   public void setProgress(double progress) {
     if (!isVisible()) return;
     progressBar.progressProperty().unbind();
@@ -73,6 +92,7 @@ public final class LoadingProgressOverlay extends StackPane {
     setManaged(false);
   }
 
+  /** Returns the progress limited to 1, or the value for an unknown one if it is negative or not a number. */
   private static double clampProgress(double progress) {
     if (Double.isNaN(progress)) return ProgressIndicator.INDETERMINATE_PROGRESS;
     if (progress < 0.0) return ProgressIndicator.INDETERMINATE_PROGRESS;

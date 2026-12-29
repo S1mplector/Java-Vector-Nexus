@@ -15,6 +15,11 @@ import javafx.scene.shape.StrokeLineJoin;
 final class IconShapes {
   private IconShapes() {}
 
+  /**
+   * Creates a rectangle with round corners.
+   *
+   * @param radius radius of the corners, not the diameter that JavaFX expects
+   */
   static Rectangle roundedRect(
       double x,
       double y,
@@ -33,6 +38,7 @@ final class IconShapes {
     return rectangle;
   }
 
+  /** Creates a line with round ends. */
   static Line line(double startX, double startY, double endX, double endY, Paint color, double width) {
     Line line = new Line(startX, startY, endX, endY);
     line.setStroke(color);
@@ -41,6 +47,11 @@ final class IconShapes {
     return line;
   }
 
+  /**
+   * Creates a path that is only drawn as a line, with round ends and corners.
+   *
+   * @param content the path in the form of SVG
+   */
   static SVGPath stroked(String content, Paint color, double width) {
     SVGPath path = new SVGPath();
     path.setContent(content);
@@ -52,6 +63,11 @@ final class IconShapes {
     return path;
   }
 
+  /**
+   * Creates a path with round ends and corners. The caller sets its colors.
+   *
+   * @param content the path in the form of SVG
+   */
   static SVGPath roundedPath(String content) {
     SVGPath path = new SVGPath();
     path.setContent(content);
@@ -60,6 +76,7 @@ final class IconShapes {
     return path;
   }
 
+  /** Creates a gradient from top to bottom between two web colors. */
   static LinearGradient verticalGradient(String top, String bottom) {
     return new LinearGradient(
         0,

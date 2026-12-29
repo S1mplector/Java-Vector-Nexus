@@ -156,6 +156,10 @@ public final class DeveloperToolsMenu {
     return List.copyOf(combined);
   }
 
+  /**
+   * Returns the JVM arguments that Engine Hub has written for new programs, one for each line of the file. If
+   * the file is missing or can't be read, there are none.
+   */
   private static List<String> managedJvmArgs() {
     Path file = Path.of(System.getProperty("user.home", "."), ".jvn", "jvm-launch.args");
     if (!Files.isRegularFile(file)) return List.of();
@@ -179,6 +183,7 @@ public final class DeveloperToolsMenu {
     return Boolean.parseBoolean(settings().get(KEY_AUTO_WRITE_EDITOR_DIAGNOSTICS, "false"));
   }
 
+  /** Returns the memory limit that the user has set, or nothing if it is missing or out of range. */
   private static Optional<Integer> configuredEditorHeapMb() {
     String raw = settings().get(KEY_EDITOR_MAX_HEAP_MB, "").trim();
     if (raw.isBlank()) return Optional.empty();
@@ -191,6 +196,7 @@ public final class DeveloperToolsMenu {
     }
   }
 
+  /** Lets the user enter the memory limit for new editors. */
   private static void configureEditorHeap(Window owner) {
     String current = configuredEditorHeapMb().map(String::valueOf).orElse("");
     Optional<String> value = EditorDialogs.promptText(
@@ -244,6 +250,7 @@ public final class DeveloperToolsMenu {
     Clipboard.getSystemClipboard().setContent(content);
   }
 
+  /** Returns the versions, memory use and options of the running program as text. */
   private static String runtimeInfo(String appName) {
     Runtime runtime = Runtime.getRuntime();
     MemoryMXBean memoryBean = ManagementFactory.getMemoryMXBean();
@@ -268,6 +275,7 @@ public final class DeveloperToolsMenu {
     return String.join("\n", lines);
   }
 
+  /** Shows the options file in its folder and creates it first if necessary. */
   private static void openSettingsFile(Window owner) {
     try {
       Path file = settingsFile();
@@ -287,6 +295,7 @@ public final class DeveloperToolsMenu {
     }
   }
 
+  /** Returns the options. They are read again each time, because editor and launcher share them. */
   private static DeveloperToolsSettings settings() {
     return new DeveloperToolsSettings(settingsFile());
   }
@@ -295,6 +304,7 @@ public final class DeveloperToolsMenu {
     return Path.of(System.getProperty("user.home", "."), ".jvn-editor", "devtools.properties");
   }
 
+  /** Returns the window from a supplier, or {@code null} if there is no supplier. */
   private static Window owner(Supplier<Window> ownerSupplier) {
     return ownerSupplier == null ? null : ownerSupplier.get();
   }

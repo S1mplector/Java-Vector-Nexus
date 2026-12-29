@@ -13,7 +13,14 @@ public final class GradleProperties {
 
   private GradleProperties() {}
 
-  /** Returns a trimmed value, or null if the root is null, or the file or key is missing or can't be read. */
+  /**
+   * Returns a value from the {@code gradle.properties} file of a folder. The file is read again on each call.
+   *
+   * @param root folder of the workspace; may be {@code null}
+   * @param key name of the property
+   * @return the trimmed value, or {@code null} if the folder is {@code null} or the file or key is missing. A
+   *     file that can't be read is logged and gives {@code null} too.
+   */
   public static String read(Path root, String key) {
     if (root == null) return null;
     Path file = root.resolve("gradle.properties");
@@ -27,7 +34,10 @@ public final class GradleProperties {
     }
   }
 
-  /** Returns the major Java version the workspace is built with, or -1 if it is missing or not a number. */
+  /**
+   * Returns the major Java version with which the workspace is built, from its property {@code javaVersion}, or
+   * -1 if it is missing or not a number.
+   */
   public static int javaVersion(Path root) {
     String version = read(root, "javaVersion");
     if (version == null) return -1;

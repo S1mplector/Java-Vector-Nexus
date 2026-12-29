@@ -6,8 +6,18 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.UnaryOperator;
 
-/** Names, groups and attributes derived from layered character image paths. */
+/**
+ * Names, groups and attributes derived from layered character image paths. The image tools share these rules,
+ * so a typed name finds the same group in all of them.
+ *
+ * <p>In file names such as {@code mia_eyes_angry.png}, a word that is known as a group separates the character
+ * from the variant. Other words are only guessed at by the callers.
+ */
 final class LayeredAssetNames {
+  /**
+   * Words in file names that stand for a layer group, with the name of the group. Words that aren't listed
+   * don't name a group.
+   */
   static final Map<String, String> GROUP_TOKEN_ALIASES = Map.ofEntries(
       Map.entry("eye", "eyes"),
       Map.entry("eyes", "eyes"),
@@ -36,6 +46,11 @@ final class LayeredAssetNames {
 
   private LayeredAssetNames() {}
 
+  /**
+   * Returns a name in the form used for comparing and for script IDs: in lower case, with an underscore for
+   * each run of characters other than English letters, digits and underscores, and without underscores at the
+   * ends. {@code null} gives an empty text.
+   */
   static String sanitizeId(String raw) {
     if (raw == null) return "";
     String s = raw.trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]+", "_");
@@ -43,6 +58,10 @@ final class LayeredAssetNames {
     return s;
   }
 
+  /**
+   * Cleans up the label of a variant like {@link #sanitizeId}, but keeps capital letters, because the label is
+   * shown to the user.
+   */
   static String sanitizeLabel(String raw) {
     if (raw == null) return "";
     String s = raw.trim().replaceAll("[\\s]+", "_");
@@ -51,23 +70,36 @@ final class LayeredAssetNames {
     return s;
   }
 
+  /** Returns the folder part of a path with forward slashes, or an empty text for a path without a folder. */
   static String parentPath(String path) {
     if (path == null || path.isBlank()) return "";
     int slash = path.lastIndexOf('/');
     return slash <= 0 ? "" : path.substring(0, slash);
   }
 
+  /**
+   * Returns the last part of a path with forward slashes, usually the file name. It is empty if the path ends
+   * with a slash.
+   */
   static String takeLastPathToken(String path) {
     if (path == null || path.isBlank()) return "";
     int slash = path.lastIndexOf('/');
     return slash < 0 ? path : path.substring(slash + 1);
   }
 
+  /**
+   * Splits a name into words at spaces, dots, underscores and hyphens. A name that starts with one of them has
+   * an empty first word.
+   */
   static String[] splitTokens(String raw) {
     if (raw == null || raw.isBlank()) return new String[0];
     return raw.split("[\\s._-]+");
   }
 
+  /**
+   * Returns the layer group that a word stands for, such as {@code mouth} for {@code Lips}, or an empty text if
+   * the word isn't known.
+   */
   static String normalizeGroupToken(String rawToken) {
     String token = sanitizeId(rawToken);
     if (token.isBlank()) return "";
@@ -93,6 +125,15 @@ final class LayeredAssetNames {
     return sanitizeLabel(String.join("_", Arrays.copyOfRange(tokens, labelStart, tokens.length)));
   }
 
+  /**
+   * Returns the set that an image belongs to, from its folder.
+   *
+   * <p>If there is a folder {@code characters}, the set is the character's folder directly below it, even if
+   * the image is in a deeper one. Otherwise, the set is made of the first two folders. An image in the project
+   * folder itself belongs to {@code (root)}.
+   *
+   * @param relative path of the image within the project
+   */
   static String deriveSetIdFromRelative(String relative) {
     String path = relative == null ? "" : relative.replace('\\', '/');
     String parent = parentPath(path);
@@ -115,6 +156,11 @@ final class LayeredAssetNames {
     return parent;
   }
 
+  /**
+   * Returns the position of a folder name in a path that was split at its slashes. Case doesn't matter.
+   *
+   * @return index of the first match, or -1
+   */
   static int findPathSegmentIndex(String[] parts, String segment) {
     if (parts == null || segment == null || segment.isBlank()) return -1;
     for (int i = 0; i < parts.length; i++) {
@@ -123,6 +169,13 @@ final class LayeredAssetNames {
     return -1;
   }
 
+  /**
+   * Reads attributes that the user typed, such as {@code eyes=open mouth:smile brow_angry}, separated by spaces
+   * or commas. Texts without {@code =}, {@code :} or {@code _} are skipped.
+   *
+   * @return cleaned up variant by group, in the typed order. If a group is given twice, the last variant
+   *     counts.
+   */
   static Map<String, String> parseAttributeAssignments(String raw) {
     Map<String, String> out = new LinkedHashMap<>();
     if (raw == null || raw.isBlank()) return out;
@@ -150,6 +203,13 @@ final class LayeredAssetNames {
     return out;
   }
 
+  /**
+   * Reads the shortforms that the user has written, one {@code name = attributes} per line. Blank lines,
+   * comments that start with {@code #} and incomplete lines are skipped.
+   *
+   * @return attributes as written, by cleaned up name, in the order of the lines. If a name is given twice, the
+   *     last line counts.
+   */
   static Map<String, String> parseAttributeShortforms(String raw) {
     Map<String, String> out = new LinkedHashMap<>();
     if (raw == null || raw.isBlank()) return out;

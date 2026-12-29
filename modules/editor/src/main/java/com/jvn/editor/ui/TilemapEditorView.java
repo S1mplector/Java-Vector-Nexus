@@ -34,8 +34,11 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 
 /**
- * Paints the tile layers of the maps in a JES scene. Each layer with a {@code data} property is a CSV file in the
- * project; the scene itself is only read.
+ * Paints the tile layers of the maps in the first scene of a JES file. Each layer with a {@code data} property
+ * is a CSV file in the project. The JES file itself is only read.
+ *
+ * <p>The left mouse button paints the selected tile and the right one erases. Changes are kept while the user
+ * looks at another layer, but only "Save Layer" writes the shown one to its file.
  */
 public class TilemapEditorView extends BorderPane {
   private File projectRoot;
@@ -56,18 +59,23 @@ public class TilemapEditorView extends BorderPane {
   private List<JesAst.MapLayerDecl> layers = new ArrayList<>();
   private JesAst.MapLayerDecl currentLayer;
 
+  /** Number of tiles in a row of the shown layer. */
   private int cols;
   private int rows;
+  /** Tiles of the shown layer by row and column, where -1 is an empty one, or {@code null} without a layer. */
   private int[][] tiles;
   /** Painted grids that were not saved yet, by CSV file, so that they survive a look at another layer. */
   private final Map<File, int[][]> unsaved = new HashMap<>();
   private int selectedIndex = 0;
+  /** Width and height of a tile in the grid before zooming, in pixels. */
   private double cellSize = 24.0;
 
   private double gridScale = 1.0;
 
   private JesAst.TilesetDecl currentTileset;
+  /** Picture with all tiles of the map, or {@code null} if it is missing. */
   private Image tilesetImage;
+  /** Number of tiles in a row of the picture, which decides the numbers of the tiles. */
   private int tilesetCols;
   private int tilesetTileW;
   private int tilesetTileH;
@@ -180,6 +188,10 @@ public class TilemapEditorView extends BorderPane {
     if (statusLabel != null) statusLabel.setText("No JES context");
   }
 
+  /**
+   * Reads the JES file again and shows the first layer of its first map. Without a file, scene or map, or if
+   * the file has a mistake, nothing is shown.
+   */
   private void reloadFromJes() {
     if (jesFile == null || !jesFile.exists()) {
       clearContext();
@@ -228,6 +240,11 @@ public class TilemapEditorView extends BorderPane {
     }
   }
 
+  /**
+   * Shows the first layer of a map and its tile picture.
+   *
+   * @param index place in the list of maps. An invalid one shows no map.
+   */
   private void selectMap(int index) {
     if (maps == null || index < 0 || index >= maps.size()) {
       currentMap = null;
@@ -244,6 +261,7 @@ public class TilemapEditorView extends BorderPane {
     updateTilesetForCurrentMap();
   }
 
+  /** Lists the layers of the map that have a CSV file, and shows the first. */
   private void rebuildLayersForCurrentMap() {
     layers = new ArrayList<>();
     List<String> names = new ArrayList<>();
@@ -269,12 +287,17 @@ public class TilemapEditorView extends BorderPane {
     }
   }
 
+  /** Shows a layer. An invalid place changes nothing. */
   private void selectLayer(int index) {
     if (index < 0 || index >= layers.size()) return;
     currentLayer = layers.get(index);
     loadLayerData();
   }
 
+  /**
+   * Reads the tiles of the layer, or takes the ones that haven't been saved. If the file doesn't exist yet, the
+   * grid is empty and as large as the map.
+   */
   private void loadLayerData() {
     if (currentLayer == null) {
       tiles = null;
@@ -314,6 +337,7 @@ public class TilemapEditorView extends BorderPane {
     }
   }
 
+  /** Returns a number from the properties of a map, or the default. */
   private double getMapProp(JesAst.MapDecl m, String key, double def) {
     if (m == null || m.props == null) return def;
     Object v = m.props.get(key);
@@ -321,6 +345,7 @@ public class TilemapEditorView extends BorderPane {
     return def;
   }
 
+  /** Returns a number from the properties of a tile set, or the default. */
   private double getTilesetProp(JesAst.TilesetDecl t, String key, double def) {
     if (t == null || t.props == null) return def;
     Object v = t.props.get(key);
@@ -328,6 +353,7 @@ public class TilemapEditorView extends BorderPane {
     return def;
   }
 
+  /** Reads the tile picture of the map. Without one, layers can still be painted by the numbers of the tiles. */
   private void updateTilesetForCurrentMap() {
     currentTileset = null;
     tilesetImage = null;
@@ -381,6 +407,7 @@ public class TilemapEditorView extends BorderPane {
     redrawTileset();
   }
 
+  /** Shows a grid of tiles. It must have at least one row and column. */
   private void showTiles(int[][] grid) {
     tiles = grid;
     rows = grid.length;
@@ -433,6 +460,7 @@ public class TilemapEditorView extends BorderPane {
     return csv.toString();
   }
 
+  /** Writes the layer to its CSV file. If that fails, the changes are still kept in the view. */
   private void saveLayer() {
     if (currentLayer == null || tiles == null) return;
     if (projectRoot == null) return;
@@ -448,6 +476,12 @@ public class TilemapEditorView extends BorderPane {
     }
   }
 
+  /**
+   * Selects the tile at a point of the tile picture.
+   *
+   * @param px distance from the left in pixels, as shown
+   * @param py distance from the top in pixels, as shown
+   */
   private void handleTilesetClick(double px, double py) {
     if (tilesetImage == null || tilesetTileW <= 0 || tilesetTileH <= 0 || tilesetCols <= 0) return;
     double stepX = tilesetTileW * tilesetScale;
@@ -469,6 +503,7 @@ public class TilemapEditorView extends BorderPane {
     redrawTileset();
   }
 
+  /** Paints or erases the tile under the mouse and remembers that the layer isn't saved. */
   private void handlePaint(MouseEvent e) {
     if (tiles == null) return;
     double step = cellSize * gridScale;
@@ -494,6 +529,7 @@ public class TilemapEditorView extends BorderPane {
     redraw();
   }
 
+  /** Draws the grid. Each number has its own color; the pictures of the tiles aren't used. */
   private void redraw() {
     GraphicsContext g = canvas.getGraphicsContext2D();
     if (tiles == null) {
@@ -529,6 +565,7 @@ public class TilemapEditorView extends BorderPane {
     }
   }
 
+  /** Zooms the grid, from 0.25 through 4. */
   private void zoomGrid(double factor) {
     gridScale *= factor;
     if (gridScale < 0.25) gridScale = 0.25;
@@ -536,6 +573,7 @@ public class TilemapEditorView extends BorderPane {
     redraw();
   }
 
+  /** Draws the tile picture with lines between the tiles, and a frame around the selected one. */
   private void redrawTileset() {
     GraphicsContext g = tilesetCanvas.getGraphicsContext2D();
     if (tilesetImage == null || tilesetTileW <= 0 || tilesetTileH <= 0) {
@@ -574,6 +612,7 @@ public class TilemapEditorView extends BorderPane {
     }
   }
 
+  /** Zooms the tile picture, from 0.5 through 8. */
   private void zoomTileset(double factor) {
     tilesetScale *= factor;
     if (tilesetScale < 0.5) tilesetScale = 0.5;
@@ -581,6 +620,7 @@ public class TilemapEditorView extends BorderPane {
     redrawTileset();
   }
 
+  /** Limits a width or height to what a canvas can have, 1 through 8192 pixels. */
   private static double sanitizeCanvasDimension(double value) {
     if (!Double.isFinite(value)) return 1.0;
     if (value < 1.0) return 1.0;

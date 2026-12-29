@@ -21,6 +21,7 @@ public enum EditorSidebarPanel {
   PUPPETEER_LAUNCHER("puppeteer_launcher", "Puppeteer Launcher", EditorPanelPlacement.HIDDEN, true, "icon-panel-puppeteer", "puppetteer_orange_transparent.png", "1.0", Maturity.STABLE),
   SCRIPT_EDITOR("script_editor", "Script Editor", EditorPanelPlacement.HIDDEN, false, "icon-panel-text", "code_editor_orange_transparent.png", "1.0", Maturity.STABLE);
 
+  /** Name in the preferences file. It must not change. */
   private final String key;
   private final String displayName;
   private final EditorPanelPlacement defaultPlacement;
@@ -30,6 +31,18 @@ public enum EditorSidebarPanel {
   private final String version;
   private final Maturity maturity;
 
+  /**
+   * Describes a panel.
+   *
+   * @param key name in the preferences file
+   * @param displayName name shown to the user
+   * @param defaultPlacement place until the user changes it
+   * @param defaultVisibleInChooser whether the list of panels offers it until the user changes that
+   * @param iconStyleClass style class of its icon
+   * @param iconAssetName file name of its picture, or {@code null} if it has none
+   * @param version version of the panel itself, independent of the editor's
+   * @param maturity how finished it is; {@code null} means stable
+   */
   EditorSidebarPanel(
       String key,
       String displayName,
@@ -49,6 +62,7 @@ public enum EditorSidebarPanel {
     this.maturity = maturity == null ? Maturity.STABLE : maturity;
   }
 
+  /** Returns the name used in the preferences file. */
   public String key() {
     return key;
   }
@@ -57,6 +71,7 @@ public enum EditorSidebarPanel {
     return displayName;
   }
 
+  /** Returns a short text that tells the user what the panel is for. */
   public String taskDescription() {
     return switch (this) {
       case PROJECT -> "Browse files, build and run the project";
@@ -89,6 +104,7 @@ public enum EditorSidebarPanel {
     return iconStyleClass;
   }
 
+  /** Returns the file name of the panel's picture, or {@code null} if it has none. */
   public String iconAssetName() {
     return iconAssetName;
   }
@@ -101,26 +117,35 @@ public enum EditorSidebarPanel {
     return maturity;
   }
 
+  /**
+   * Returns the version for the list of panels, with a sign for how finished it is, such as {@code v1.0} or
+   * {@code β0.8}.
+   */
   public String versionBadge() {
     return maturity.prefix + version;
   }
 
+  /** Returns the style class of the version. */
   public String versionStyleClass() {
     return maturity.styleClass;
   }
 
+  /** Returns the name, version and state of the panel for a tooltip. */
   public String versionTooltip() {
     return displayName + " " + versionBadge() + " (" + maturity.displayName + ")";
   }
 
+  /** Returns whether Editor Settings offers options for the panel. */
   public boolean editableInSettings() {
     return this != SCRIPT_EDITOR;
   }
 
+  /** Returns whether the panel can be docked in a sidebar. */
   public boolean supportsDocking() {
     return this != SCRIPT_EDITOR && this != LAYERED_IMAGES;
   }
 
+  /** Returns a new map with the places that panels have until the user changes them. */
   public static Map<EditorSidebarPanel, EditorPanelPlacement> defaultPlacements() {
     Map<EditorSidebarPanel, EditorPanelPlacement> placements =
         new EnumMap<>(EditorSidebarPanel.class);
@@ -130,6 +155,7 @@ public enum EditorSidebarPanel {
     return placements;
   }
 
+  /** Returns a new map that tells which panels are offered until the user changes it. */
   public static Map<EditorSidebarPanel, Boolean> defaultChooserVisibility() {
     Map<EditorSidebarPanel, Boolean> visibility =
         new EnumMap<>(EditorSidebarPanel.class);
@@ -139,6 +165,7 @@ public enum EditorSidebarPanel {
     return visibility;
   }
 
+  /** Returns the panel with a name from the preferences file, in any case, or {@code null}. */
   public static EditorSidebarPanel fromKey(String key) {
     if (key == null || key.isBlank()) return null;
     for (EditorSidebarPanel panel : values()) {
@@ -157,6 +184,13 @@ public enum EditorSidebarPanel {
     private final String displayName;
     private final String styleClass;
 
+    /**
+     * Describes a state.
+     *
+     * @param prefix sign before the version
+     * @param displayName name shown to the user
+     * @param styleClass style class of the version
+     */
     Maturity(String prefix, String displayName, String styleClass) {
       this.prefix = prefix;
       this.displayName = displayName;

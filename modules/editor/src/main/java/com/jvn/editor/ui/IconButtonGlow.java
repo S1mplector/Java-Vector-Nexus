@@ -19,6 +19,7 @@ final class IconButtonGlow {
     });
   }
 
+  /** Sets size and glow for the present state of the button. */
   private static void update(Region icon, ButtonBase button, double iconSize, Color glow) {
     double scale = 1.0;
     DropShadow shadow = null;

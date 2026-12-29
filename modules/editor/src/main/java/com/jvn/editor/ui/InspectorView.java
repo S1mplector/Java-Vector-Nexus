@@ -33,7 +33,14 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 
-/** Property editor for the entity selected in the JES scene viewport. */
+/**
+ * Shows and changes the properties of the entity that is selected in a JES scene. Which fields there are
+ * depends on the kind of entity.
+ *
+ * <p>A field applies its value on Enter or when it loses the focus, and Esc restores the value of the entity.
+ * With a {@link CommandStack}, changes can be undone. The scene's file isn't changed. The fields don't follow
+ * changes that are made elsewhere; call {@link #setSelection} to read the values again.
+ */
 public class InspectorView extends VBox {
   private static final double PROPERTY_LABEL_WIDTH = 108;
 
@@ -49,6 +56,11 @@ public class InspectorView extends VBox {
   private Entity2D selected;
   private CommandStack commands;
 
+  /**
+   * Creates the panel with no entity selected.
+   *
+   * @param setStatus receives each message for the status bar; may be {@code null}
+   */
   public InspectorView(Consumer<String> setStatus) {
     this.setStatus = setStatus == null ? ignored -> {} : setStatus;
     getStyleClass().add("sidebar-tool-root");
@@ -94,15 +106,22 @@ public class InspectorView extends VBox {
     this.scene = scene;
   }
 
+  /**
+   * Shows the properties of an entity, with values as they are now.
+   *
+   * @param entity the entity, or {@code null} for none
+   */
   public void setSelection(Entity2D entity) {
     selected = entity;
     rebuild();
   }
 
+  /** Sets where changes are recorded for undo. With {@code null}, they are applied without it. */
   public void setCommandStack(CommandStack stack) {
     commands = stack;
   }
 
+  /** Creates all fields for the selected entity again. */
   private void rebuild() {
     content.getChildren().clear();
     search.setDisable(selected == null);
@@ -161,6 +180,10 @@ public class InspectorView extends VBox {
     filterProperties();
   }
 
+  /**
+   * Shows only the properties whose section and name together contain the text in the search field, in any
+   * case. Sections without a property are hidden.
+   */
   private void filterProperties() {
     if (selected == null) return;
     String query = search.getText().strip().toLowerCase(java.util.Locale.ROOT);
@@ -189,6 +212,7 @@ public class InspectorView extends VBox {
     noResults.setManaged(!any);
   }
 
+  /** Adds the fields for a physics body, or shows a message if the entity has none. */
   private void addPhysicsFields(PhysicsBodyEntity2D physicsEntity) {
     RigidBody2D body = physicsEntity.getBody();
     if (body == null) {
@@ -205,6 +229,7 @@ public class InspectorView extends VBox {
         makeNumberFieldCmd("Velocity Y", body::getVy, value -> body.setVelocity(body.getVx(), value)));
   }
 
+  /** Adds the fields for a text. */
   private void addLabelFields(Label2D label) {
     addSection("Text");
     content.getChildren().addAll(
@@ -248,6 +273,7 @@ public class InspectorView extends VBox {
             value -> label.setColor(label.getColorR(), label.getColorG(), label.getColorB(), value)));
   }
 
+  /** Adds the fields for a picture. */
   private void addSpriteFields(Sprite2D sprite) {
     addSection("Sprite");
     content.getChildren().addAll(
@@ -257,6 +283,7 @@ public class InspectorView extends VBox {
         makeNumberFieldCmd("Alpha", sprite::getAlpha, sprite::setAlpha));
   }
 
+  /** Adds the fields for a particle emitter. */
   private void addParticleFields(ParticleEmitter2D emitter) {
     addSection("Emission");
     content.getChildren().addAll(
@@ -289,6 +316,11 @@ public class InspectorView extends VBox {
         makeBooleanField("Additive", emitter.isAdditive(), emitter::isAdditive, emitter::setAdditive));
   }
 
+  /**
+   * Creates the color field for the beginning or end of a particle's life.
+   *
+   * @param start whether it is the color at the beginning
+   */
   private HBox makeParticleColorField(String name, ParticleEmitter2D emitter, boolean start) {
     double oldR = start ? emitter.getStartR() : emitter.getEndR();
     double oldG = start ? emitter.getStartG() : emitter.getEndG();
@@ -315,6 +347,13 @@ public class InspectorView extends VBox {
     return propertyRow(name, picker);
   }
 
+  /**
+   * Creates a field for a number.
+   *
+   * @param label name, also used in messages and for undo
+   * @param getter reads the value of the entity
+   * @param setter changes the value of the entity
+   */
   private HBox makeNumberFieldCmd(String label, DoubleSupplier getter, DoubleConsumer setter) {
     TextField field = new TextField(formatNumber(getter.getAsDouble()));
     field.setAccessibleText(label);
@@ -334,6 +373,10 @@ public class InspectorView extends VBox {
     return propertyRow(label, field);
   }
 
+  /**
+   * Applies the number in a field. If it isn't a finite number, the field gets the entity's value back. Without
+   * a change, nothing is recorded.
+   */
   private void commitNumber(String label, TextField field, DoubleSupplier getter, DoubleConsumer setter) {
     OptionalDouble parsed = parseFiniteDouble(field.getText());
     if (parsed.isEmpty()) {
@@ -357,6 +400,7 @@ public class InspectorView extends VBox {
     setFeedback("Updated " + label.toLowerCase(Locale.ROOT) + " = " + field.getText());
   }
 
+  /** Creates a field for a text. {@code null} is shown as an empty text. */
   private HBox makeTextFieldCmd(String label, Supplier<String> getter, Consumer<String> setter) {
     TextField field = new TextField(nullToEmpty(getter.get()));
     field.setAccessibleText(label);
@@ -382,6 +426,7 @@ public class InspectorView extends VBox {
     return propertyRow(label, field);
   }
 
+  /** Creates a check box that applies its value immediately. */
   private CheckBox makeBooleanField(
       String label, boolean initialValue, Supplier<Boolean> getter, Consumer<Boolean> setter) {
     CheckBox checkBox = new CheckBox(label);
@@ -396,6 +441,7 @@ public class InspectorView extends VBox {
     return checkBox;
   }
 
+  /** Puts a control in a row with its name. The search uses the row's accessible text. */
   private HBox propertyRow(String labelText, javafx.scene.Node control) {
     Label label = new Label(labelText);
     label.setMinWidth(PROPERTY_LABEL_WIDTH);
@@ -412,6 +458,7 @@ public class InspectorView extends VBox {
     return row;
   }
 
+  /** Adds a heading. */
   private void addSection(String title) {
     Label heading = new Label(title);
     heading.getStyleClass().add("sidebar-tool-section-title");
@@ -419,17 +466,20 @@ public class InspectorView extends VBox {
     content.getChildren().add(heading);
   }
 
+  /** Applies a change through the undo stack, or directly if there is none. */
   private void execute(String description, Runnable apply, Runnable undo) {
     if (commands != null) commands.pushAndExecute(new FunctionalCommand(description, apply, undo));
     else apply.run();
   }
 
+  /** Shows a message in the panel and the status bar. */
   private void setFeedback(String message) {
     String safe = message == null ? "" : message;
     feedbackLabel.setText(safe);
     setStatus.accept(safe);
   }
 
+  /** Returns the finite number in a text, or nothing if there is none. */
   static OptionalDouble parseFiniteDouble(String value) {
     if (value == null || value.isBlank()) return OptionalDouble.empty();
     try {
@@ -444,6 +494,7 @@ public class InspectorView extends VBox {
     return Double.toString(value);
   }
 
+  /** Returns whether the values are exactly those of the color. */
   private static boolean sameColor(double r, double g, double b, double a, Color color) {
     return color != null
         && Double.compare(r, color.getRed()) == 0
@@ -452,6 +503,7 @@ public class InspectorView extends VBox {
         && Double.compare(a, color.getOpacity()) == 0;
   }
 
+  /** Returns the name of an entity's class without {@code 2D} and with spaces between words. */
   private static String friendlyTypeName(Entity2D entity) {
     String simple = entity.getClass().getSimpleName();
     if (simple.endsWith("2D")) simple = simple.substring(0, simple.length() - 2);

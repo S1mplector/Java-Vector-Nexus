@@ -6,11 +6,25 @@ import java.util.List;
 import com.jvn.core.math.Scalars;
 import com.jvn.core.vn.stage.VnStagePreset;
 
-/** Geometry of outlines drawn in the Scene Lighting Studio: smoothing freehand strokes, validity and centers. */
+/**
+ * Geometry of outlines drawn in the Scene Lighting Studio: smoothing freehand strokes, checking outlines, areas
+ * and centers.
+ *
+ * <p>An outline is a list of points, each an array with x and y. Except for {@link #presetPoints} and the
+ * checks, the methods work in any unit; the studio smooths strokes in pixels, because distances then mean the
+ * same in both directions, and converts them to fractions of the scene afterwards. The points passed in are
+ * never changed. A few methods return the list they were given if there is nothing to do.
+ *
+ * <p>A closed outline may be given with or without its first point repeated at the end; methods whose result is
+ * an outline leave the repeated point out, except {@link #toClosedRing}.
+ */
 final class ScenePolygons {
   private ScenePolygons() {}
 
-  /** Returns true if an outline, in fractions of the scene, is large enough to be meant. */
+  /**
+   * Returns whether an outline, in fractions of the scene, is large enough to be meant and not an accidental
+   * click: at least 0.01 wide and high, with an area of at least 0.0002.
+   */
   static boolean isValidScenePolygon(List<double[]> polygon) {
     if (polygon == null || polygon.size() < 3) return false;
     double minX = Double.MAX_VALUE;
@@ -28,8 +42,21 @@ final class ScenePolygons {
   }
 
   /**
-   * Turns a freehand stroke into a smooth outline with at most {@code maxVertices} points. Distances are in pixels.
-   * Returns an empty list if the stroke is too short.
+   * Turns a freehand stroke into a smooth outline with few points.
+   *
+   * <p>The stroke is closed, its points are spread evenly, the corners are rounded with a curve, and then the
+   * points that hardly matter are left out. If too many remain, more and more detail is given up, and as a last
+   * resort evenly chosen points are kept.
+   *
+   * @param rawStroke points in the order in which they were drawn
+   * @param closeDistancePx if the end is this close to the start, it is moved there. Otherwise a straight line
+   *     closes the outline.
+   * @param resampleStepPx distance of the points before the corners are rounded, at least 0.75. A larger value
+   *     removes more of the hand's shaking.
+   * @param splineStepPx distance of the points on the rounded curve, at least 0.6
+   * @param simplifyEpsilonPx how far the result may differ from the curve, at least 0.2
+   * @param maxVertices largest number of points; less than 3 counts as 3
+   * @return the outline, or an empty list if the stroke is too short
    */
   static List<double[]> smoothFreehandStroke(List<double[]> rawStroke,
                                              double closeDistancePx,
@@ -62,7 +89,10 @@ final class ScenePolygons {
     return simplified;
   }
 
-  /** Copies the points, leaving out those closer than {@code minDistance} to the one kept before. */
+  /**
+   * Copies the points, leaving out those closer than {@code minDistance} to the one kept before. {@code null}
+   * points are left out too.
+   */
   static List<double[]> dedupeSequentialPoints(List<double[]> points, double minDistance) {
     if (points == null || points.isEmpty()) return List.of();
     double minDistSq = minDistance * minDistance;
@@ -84,7 +114,13 @@ final class ScenePolygons {
     return out;
   }
 
-  /** Repeats the first point at the end. A last point within {@code closeDistance} is replaced by it. */
+  /**
+   * Copies the points and repeats the first one at the end.
+   *
+   * @param closeDistance if the last point is this close to the first one, it is replaced instead of adding
+   *     another
+   * @return the closed outline, or an empty list for fewer than three different points
+   */
   static List<double[]> toClosedRing(List<double[]> points, double closeDistance) {
     List<double[]> ring = dedupeSequentialPoints(points, 0.0001);
     if (ring.size() < 3) return List.of();
@@ -119,7 +155,14 @@ final class ScenePolygons {
     return out;
   }
 
-  /** Places points at equal distances along the outline, about {@code step} apart. */
+  /**
+   * Places points at equal distances along the outline, starting at its first point. The corners themselves are
+   * usually not among them.
+   *
+   * @param step wanted distance, which is adjusted so that a whole number of steps fits. With 0 or less, the
+   *     points stay where they are.
+   * @return at least three points, or an empty list if there is no usable outline
+   */
   static List<double[]> resampleClosedRing(List<double[]> closedPoints, double step) {
     List<double[]> ring = normalizeRing(closedPoints);
     int n = ring.size();
@@ -156,7 +199,13 @@ final class ScenePolygons {
     return out;
   }
 
-  /** Rounds the corners with a curve through all points, with new points about {@code targetStep} apart. */
+  /**
+   * Rounds the corners with a curve that passes through all points.
+   *
+   * @param targetStep wanted distance of the points on the curve. There are at most 16 for each side of the
+   *     outline, so long sides get wider steps.
+   * @return the curve, or an empty list if there is no usable outline
+   */
   static List<double[]> catmullRomClosed(List<double[]> closedPoints, double targetStep) {
     List<double[]> ring = normalizeRing(closedPoints);
     int n = ring.size();
@@ -178,7 +227,16 @@ final class ScenePolygons {
     return dedupeSequentialPoints(out, 0.35);
   }
 
-  /** Returns the point at {@code t}, from 0 to 1, on the curve between p1 and p2. */
+  /**
+   * Returns a point on a centripetal Catmull-Rom curve. This variant doesn't form loops where points are close
+   * together.
+   *
+   * @param p0 point before the section, which only affects its direction
+   * @param p1 start of the section
+   * @param p2 end of the section
+   * @param p3 point after the section, which only affects its direction
+   * @param t position between {@code p1} and {@code p2}, 0 through 1
+   */
   static double[] catmullRomPoint(double[] p0, double[] p1, double[] p2, double[] p3, double t) {
     final double alpha = 0.5;
     double t0 = 0.0;
@@ -208,7 +266,11 @@ final class ScenePolygons {
   }
 
   /**
-   * Leaves out points that change the outline by less than {@code epsilon}. Keeps the outline if too few would be left.
+   * Leaves out points that change a closed outline by less than {@code epsilon}. The result starts at the point
+   * farthest from the center, so the order of the points is kept but not where they begin.
+   *
+   * @return the simplified outline, or all points if fewer than three would be left or {@code epsilon} isn't
+   *     positive
    */
   static List<double[]> simplifyClosedRingRdp(List<double[]> closedPoints, double epsilon) {
     List<double[]> ring = normalizeRing(closedPoints);
@@ -261,7 +323,10 @@ final class ScenePolygons {
     return out;
   }
 
-  /** Simplifies an open line with the Ramer-Douglas-Peucker method. Its ends are kept. */
+  /**
+   * Simplifies an open line with the Ramer-Douglas-Peucker method: only points farther than {@code epsilon}
+   * from the simplified line are kept. Both ends are always kept.
+   */
   static List<double[]> simplifyPolylineRdp(List<double[]> points, double epsilon) {
     int n = points.size();
     if (n <= 2) return points;
@@ -279,7 +344,16 @@ final class ScenePolygons {
     return out;
   }
 
-  /** Marks the points between start and end that must be kept. */
+  /**
+   * Marks the points strictly between two kept ones that must be kept as well. The point farthest from the
+   * straight line is kept if it is too far away, and both halves are then checked in the same way.
+   *
+   * @param points the whole line
+   * @param start index of the first kept point
+   * @param end index of the second kept point
+   * @param epsilonSq square of the allowed distance
+   * @param keep receives {@code true} for each point to keep
+   */
   static void rdpMark(List<double[]> points, int start, int end, double epsilonSq, boolean[] keep) {
     if (end <= start + 1) return;
     double[] a = points.get(start);
@@ -318,7 +392,10 @@ final class ScenePolygons {
     return px * px + py * py;
   }
 
-  /** Keeps {@code maxVertices} evenly chosen points. */
+  /**
+   * Returns {@code maxVertices} evenly chosen points, or the same list if it isn't longer than that. Details
+   * between the chosen points are lost.
+   */
   static List<double[]> downsampleRing(List<double[]> points, int maxVertices) {
     if (points.size() <= maxVertices) return points;
     List<double[]> out = new ArrayList<>(maxVertices);
@@ -351,7 +428,10 @@ final class ScenePolygons {
     return dx * dx + dy * dy;
   }
 
-  /** Returns the average of the points, converted from fractions to canvas pixels. */
+  /**
+   * Returns the average of the corners, converted from fractions to canvas pixels. This isn't the center of the
+   * area if corners are close together on one side. Without corners, the result is the upper left corner.
+   */
   static double[] polygonCentroid(List<double[]> polygon, double canvasWidth, double canvasHeight) {
     if (polygon == null || polygon.isEmpty()) return new double[]{0.0, 0.0};
     double cx = 0.0;

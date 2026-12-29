@@ -105,6 +105,7 @@ public final class EditorPreferencesStore {
     EditorFiles.storeProperties(preferencesFile, props, "JVN Editor Preferences");
   }
 
+  /** Returns the file in the user's home folder. */
   static Path defaultPreferencesPath() {
     return Path.of(
         System.getProperty("user.home", "."),
@@ -112,6 +113,7 @@ public final class EditorPreferencesStore {
         "editor-preferences.properties");
   }
 
+  /** Returns the properties for all settings. {@code null} gives none. */
   static Properties toProperties(EditorPreferences preferences) {
     Properties props = new Properties();
     if (preferences == null) return props;
@@ -202,6 +204,10 @@ public final class EditorPreferencesStore {
     return props;
   }
 
+  /**
+   * Returns settings from properties. Each one that is missing or invalid gets its default or the nearest
+   * allowed value. {@code null} gives the defaults.
+   */
   static EditorPreferences fromProperties(Properties props) {
     EditorPreferences preferences = EditorPreferences.defaults();
     if (props == null) return preferences;
@@ -282,6 +288,7 @@ public final class EditorPreferencesStore {
     return preferences;
   }
 
+  /** Returns a whole number, or the fallback if it is missing or invalid. */
   private static int parseInt(String raw, int fallback) {
     if (raw == null || raw.isBlank()) return fallback;
     try {
@@ -292,6 +299,7 @@ public final class EditorPreferencesStore {
     }
   }
 
+  /** Returns a place by its name in any case, or the fallback if it is missing or unknown. */
   private static EditorPanelPlacement parsePlacement(
       String raw, EditorPanelPlacement fallback) {
     if (raw == null || raw.isBlank()) return fallback;
@@ -303,6 +311,7 @@ public final class EditorPreferencesStore {
     }
   }
 
+  /** Returns a value that is written as {@code true} or {@code false} in any case, otherwise the fallback. */
   private static boolean parseBoolean(String raw, boolean fallback) {
     if (raw == null || raw.isBlank()) return fallback;
     String normalized = raw.trim().toLowerCase(Locale.ROOT);

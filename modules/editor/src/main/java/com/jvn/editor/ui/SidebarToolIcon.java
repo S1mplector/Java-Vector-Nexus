@@ -13,13 +13,15 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 
 /**
- * Windows 7-style command artwork shared by the utility controls inside sidebar tools.
+ * Icons for the buttons within the tools of the sidebar. An icon grows and glows while the mouse is over the
+ * button in which it is placed.
  *
- * <p>The underlying silhouettes stay compact enough for dense toolbars, while this wrapper
- * standardises their dimensional enamel treatment, sizing, and the same transparent hover glow
- * used by the Help, New Panel, Refresh, and Version Control controls.</p>
+ * <p>The methods named after a symbol, such as {@link #plus()}, have the same names as in {@link CssIcon}.
+ * Icons that are images from {@link CommandArtwork} keep their colors; a given color then only changes the
+ * glow.
  */
 public final class SidebarToolIcon extends StackPane {
+  /** What the button does. */
   public enum Kind {
     ADD, REMOVE, PREVIOUS, NEXT, UP, DOWN, SORT, OPEN, CLOSE, UNDO, REDO, REFRESH,
     SPEECH, LIST, SEARCH, GRID, PALETTE, WARNING, DOWNLOAD, SAVE, EXPAND, APPLY,
@@ -74,14 +76,23 @@ public final class SidebarToolIcon extends StackPane {
     });
   }
 
+  /** Creates an icon with 20 pixels in the usual color for its kind. */
   public static SidebarToolIcon of(Kind kind) {
     return new SidebarToolIcon(kind, "", DEFAULT_SIZE);
   }
 
+  /** Creates an icon with 20 pixels. */
   public static SidebarToolIcon of(Kind kind, String color) {
     return new SidebarToolIcon(kind, color, DEFAULT_SIZE);
   }
 
+  /**
+   * Creates an icon.
+   *
+   * @param kind what the button does; {@code null} means {@code HELP}
+   * @param color web color. A blank one means the usual color for the kind.
+   * @param size width and height in pixels, limited to 14 through 32
+   */
   public static SidebarToolIcon of(Kind kind, String color, double size) {
     return new SidebarToolIcon(kind, color, size);
   }
@@ -90,6 +101,7 @@ public final class SidebarToolIcon extends StackPane {
     return kind;
   }
 
+  /** Returns the width and height in pixels after limiting. */
   public double iconSize() {
     return iconSize;
   }
@@ -120,6 +132,7 @@ public final class SidebarToolIcon extends StackPane {
     }
   }
 
+  /** Returns the drawing for a kind. */
   private static Region artwork(Kind kind, String color, double size) {
     return switch (kind) {
       case ADD -> PanelChooserActionIcon.of(PanelChooserActionIcon.Kind.ADD_HERE);
@@ -169,6 +182,7 @@ public final class SidebarToolIcon extends StackPane {
     };
   }
 
+  /** Returns the usual web color for a kind. */
   private static String defaultColor(Kind kind) {
     return switch (kind) {
       case ADD, APPLY, HOME -> "#62d56e";
@@ -183,6 +197,7 @@ public final class SidebarToolIcon extends StackPane {
     };
   }
 
+  /** Returns a web color, or the fallback if it is invalid. */
   private static Color parseColor(String value, Color fallback) {
     try {
       return Color.web(value);
@@ -191,6 +206,11 @@ public final class SidebarToolIcon extends StackPane {
     }
   }
 
+  /**
+   * Creates a heading with an icon before its text.
+   *
+   * @param style CSS for the text; may be {@code null}
+   */
   public static HBox iconLabel(Region icon, String text, String style) {
     Label label = new Label(text);
     label.setStyle(style == null ? "" : style);

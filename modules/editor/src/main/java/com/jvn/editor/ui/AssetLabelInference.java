@@ -15,15 +15,30 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 
-/** Infers reviewable labels from VNS-declared siblings and the project's asset taxonomy. */
+/**
+ * Guesses type, owner and label of assets that nobody has declared or reviewed. It learns from how similar
+ * files are declared and used in the project, and otherwise from folder and file names. Each guess comes with a
+ * reason that the user can check.
+ */
 @SuppressWarnings("NullAway")
 final class AssetLabelInference {
+  /** Returns all assets in the asset folders of a project, sorted by path. Folders are searched 16 levels deep. */
   List<Path> collectAssets(Path root) throws IOException {
     Set<Path> files = new LinkedHashSet<>();
     for (String folder : AssetPathHeuristics.ASSET_ROOTS) collectAssetsUnder(root.resolve(folder), files);
     return files.stream().sorted(Comparator.comparing(Path::toString)).toList();
   }
 
+  /**
+   * Describes an asset that a script declares.
+   *
+   * @param file absolute path of the asset
+   * @param relativePath its path relative to the project
+   * @param declaration the first declaration of the file
+   * @param isNew whether it was added since the last review
+   * @param conflict whether its label is also used for another file
+   * @param aliasCount number of labels it has
+   */
   AssetSuggestion fromDeclaration(
       Path file, String relativePath, AssetDeclarationCatalog.Declaration declaration,
       boolean isNew, boolean conflict, int aliasCount) {
@@ -40,6 +55,7 @@ final class AssetLabelInference {
         declaration.sourceFile(), declaration.line(), isNew);
   }
 
+  /** Describes an asset for which the user has saved a decision. */
   AssetSuggestion fromRegistry(
       Path file, String relativePath, AssetLabelRegistry.Entry entry, boolean isNew) {
     return new AssetSuggestion(
@@ -48,6 +64,14 @@ final class AssetLabelInference {
         null, -1, isNew);
   }
 
+  /**
+   * Describes a declared asset whose file doesn't exist.
+   *
+   * @param root absolute folder of the project
+   * @param declaration the declaration
+   * @param conflict whether its label is also used for another file
+   * @param aliasCount number of labels it has
+   */
   AssetSuggestion fromMissingDeclaration(
       Path root, AssetDeclarationCatalog.Declaration declaration, boolean conflict,
       int aliasCount) {
@@ -177,20 +201,35 @@ final class AssetLabelInference {
         confidence, String.join(" · ", reasons), null, -1, isNew);
   }
 
+  /**
+   * Returns the longest character ID with which a name starts, or an empty text.
+   *
+   * @param stem name in the form of an ID
+   * @param ids known characters
+   */
   private static String knownCharacter(String stem, Set<String> ids) {
     return ids.stream().filter(id -> stem.equals(id) || stem.startsWith(id + "_"))
         .max(Comparator.comparingInt(String::length)).orElse("");
   }
 
+  /**
+   * Returns the part of a name before a pose or mood, such as {@code anna} for {@code anna_happy}, or an empty
+   * text if it doesn't end with one.
+   */
   private static String poseOwner(String stem) {
     int split = stem.lastIndexOf('_');
     if (split < 1) return "";
     return POSES.contains(stem.substring(split + 1)) ? stem.substring(0, split) : "";
   }
 
+  /** Poses and moods that are recognized at the end of a file name. */
   private static final Set<String> POSES = Set.of("happy", "sad", "neutral", "normal", "angry", "shy",
       "confused", "embarrassed", "annoyed", "thoughtful", "surprised", "smiling", "idle", "laughing");
 
+  /**
+   * Returns the declarations whose file names start most like the given one. At least two parts of the name
+   * must agree, otherwise the list is empty.
+   */
   private List<AssetDeclarationCatalog.Declaration> nearestSiblings(
       String path, List<AssetDeclarationCatalog.Declaration> siblings) {
     String[] target = filenameTokens(path);
@@ -231,6 +270,7 @@ final class AssetLabelInference {
     return winner.getValue().size() >= 2 ? winner.getKey() : "";
   }
 
+  /** Splits the name of a file into its words. Numbers count as words of their own. */
   private String[] filenameTokens(String path) {
     String name = Path.of(path).getFileName().toString();
     int dot = name.lastIndexOf('.');
@@ -238,12 +278,14 @@ final class AssetLabelInference {
         .replaceAll("(?<=[a-z])(?=[0-9])|(?<=[0-9])(?=[a-z])", "_").split("_");
   }
 
+  /** Returns how many words at the beginning are the same. */
   private int commonPrefix(String[] first, String[] second) {
     int count = 0;
     while (count < first.length && count < second.length && first[count].equals(second[count])) count++;
     return count;
   }
 
+  /** Adds all assets in a folder, up to 16 levels deep. A missing folder is ignored. */
   private void collectAssetsUnder(Path directory, Set<Path> output) throws IOException {
     if (!Files.isDirectory(directory)) return;
     try (Stream<Path> stream = Files.walk(directory, 16)) {
@@ -254,6 +296,7 @@ final class AssetLabelInference {
     }
   }
 
+  /** Returns the owner of the nearest folder above that has one, or an empty text. */
   private String ownerForDirectory(String directory, Map<String, String> knownOwners) {
     String candidate = directory;
     while (!candidate.isBlank()) {
