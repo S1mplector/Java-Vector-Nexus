@@ -196,7 +196,7 @@ Neither is a reason to change behavior.
 
 Check these before writing a private helper:
 
-- `com.jvn.core.text.TextValues`: blank fallbacks, trimming, parsing booleans and numbers
+- `com.jvn.core.text.TextValues`: blank fallbacks, trimming, parsing booleans and numbers, escapes in quoted text
 - `com.jvn.core.text.TextCharacters`: cutting a text without splitting an emoji or another character of several `char`s
 - `com.jvn.core.math.Scalars`: clamping, interpolation, remapping. `clamp` swaps reversed bounds;
   `clampPreferMin` returns the minimum instead.
@@ -204,7 +204,8 @@ Check these before writing a private helper:
 - `com.jvn.core.io.PropertiesFiles`: `keepUnreadableCopy` before a file that couldn't be read is replaced. If it returns
   false, don't save over the file.
 - `com.jvn.core.vn.LayerTargetNaming`: layer and group names shared by the renderer and editor
-- `com.jvn.fx.vn.VnColors`: parsing colors and font weights
+- `com.jvn.fx.vn.VnColors`: parsing colors and font weights. Menu colors use `com.jvn.fx.menu.MenuColors`, which reads 8 digits as
+  `#AARRGGBB` instead of `#RRGGBBAA`.
 - `com.jvn.fx.ui.CanvasClips`: clipping on a canvas. Plain `gc.clip()` can make what is drawn inside it almost
   invisible after something faint was drawn.
 - `com.jvn.fx.image.RecentMisses`: not searching for a missing image again on every frame
@@ -213,7 +214,10 @@ Check these before writing a private helper:
 - `com.jvn.editor.GradleProperties`: values from a workspace's `gradle.properties`. The Hub has its own reader, because it
   can't depend on the editor or `core`.
 - `com.jvn.editor.ui.actioneditor.NumberFields`: parsing numbers typed into Puppeteer fields
-- In the editor: `ImageToolSupport`, `LayeredAssetNames`, `IconShapes`, `PuppeteerControls`
+- In code editors: `EditorSearchPanel` (find bar and its shortcuts), `CodeEditorStatusBar`, `StyledRange` (highlighting),
+  `ScriptLine` (lines and their offsets)
+- For the editor and the launcher: `StartupSupport`, `RuntimeLaunchArguments` (options for starting a game)
+- Elsewhere in the editor: `ImageToolSupport`, `LayeredAssetNames`, `IconShapes`, `IconButtonGlow`, `PuppeteerControls`
 
 Some similar-looking private helpers remain. Compare null, blank, NaN and diagnostic behavior before
 replacing one.

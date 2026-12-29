@@ -33,7 +33,6 @@ import org.fxmisc.flowless.VirtualizedScrollPane;
 import org.fxmisc.richtext.CodeArea;
 import org.fxmisc.richtext.event.MouseOverTextEvent;
 import org.fxmisc.richtext.model.StyleSpans;
-import org.fxmisc.richtext.model.StyleSpansBuilder;
 
 import javafx.animation.FadeTransition;
 import javafx.animation.Interpolator;
@@ -79,8 +78,7 @@ public class VnsCodeEditor extends BorderPane {
   private IntConsumer onEditTimelineRequested;
   private Consumer<String> onLaunchFromHere;
   private IntConsumer onLaunchFromCursor;
-  private EditorSearchBar searchBar;
-  private boolean searchBarVisible = false;
+  private EditorSearchPanel searchPanel;
   private final Label statusBarLabel = new Label("Ln 1, Col 1");
   private Consumer<Integer> onCaretLineChanged;
   private Consumer<Integer> onStoryboardLineRequested;
@@ -303,26 +301,7 @@ public class VnsCodeEditor extends BorderPane {
   }
 
   private void setupSearchBar() {
-    searchBar = new EditorSearchBar();
-    searchBar.setCodeArea(codeArea);
-    searchBar.setOnClose(this::hideSearchBar);
-    searchBar.setVisible(false);
-    searchBar.setManaged(false);
-
-    addEventFilter(KeyEvent.KEY_PRESSED, e -> {
-      if ((e.isMetaDown() || e.isControlDown()) && e.getCode() == KeyCode.F) {
-        showSearchBar();
-        e.consume();
-      } else if ((e.isMetaDown() || e.isControlDown()) && e.getCode() == KeyCode.H) {
-        showSearchBar();
-        searchBar.showReplace(true);
-        searchBar.focusReplace();
-        e.consume();
-      } else if (e.getCode() == KeyCode.ESCAPE && searchBarVisible) {
-        hideSearchBar();
-        e.consume();
-      }
-    });
+    searchPanel = new EditorSearchPanel(this, codeArea, true);
   }
 
   private void setupStatusBar() {
@@ -607,29 +586,14 @@ public class VnsCodeEditor extends BorderPane {
     codeArea.moveTo(para + 1, Math.min(col, currentLine.length()));
   }
 
+  /** Opens the find bar, with the selected text if it is on one line. */
   public void showSearchBar() {
-    if (!searchBarVisible) {
-      setTop(searchBar);
-      searchBar.setVisible(true);
-      searchBar.setManaged(true);
-      searchBarVisible = true;
-    }
-    String selected = codeArea.getSelectedText();
-    if (selected != null && !selected.isEmpty() && !selected.contains("\n")) {
-      searchBar.setSearchText(selected);
-    }
-    searchBar.focus();
+    searchPanel.show();
   }
 
+  /** Closes the find bar and returns the focus to the code. */
   public void hideSearchBar() {
-    if (searchBarVisible) {
-      setTop(null);
-      searchBar.setVisible(false);
-      searchBar.setManaged(false);
-      searchBar.showReplace(false);
-      searchBarVisible = false;
-      codeArea.requestFocus();
-    }
+    searchPanel.hide();
   }
 
   public org.fxmisc.richtext.CodeArea getCodeArea() {
@@ -1009,15 +973,15 @@ public class VnsCodeEditor extends BorderPane {
     analysisDebounce.playFromStart();
   }
 
-  private static List<Span> syntaxSpans(String text) {
-    List<Span> spans = new ArrayList<>();
+  private static List<StyledRange> syntaxSpans(String text) {
+    List<StyledRange> spans = new ArrayList<>();
     SyntaxRules.VNS.scan(text, (start, end, style) ->
-        spans.add(new Span(start, end, style.isEmpty() ? List.of() : List.of(style))));
+        spans.add(new StyledRange(start, end, style.isEmpty() ? List.of() : List.of(style))));
     return spans;
   }
 
   private StyleSpans<Collection<String>> computeHighlightingWithIssues(String text, List<Issue> currentIssues) {
-    List<Span> spans = syntaxSpans(text);
+    List<StyledRange> spans = syntaxSpans(text);
 
     if (currentIssues != null) {
       for (Issue issue : currentIssues) {
@@ -1026,15 +990,11 @@ public class VnsCodeEditor extends BorderPane {
           case INFO -> "hint";
           case ERROR -> "error";
         };
-        spans = overlay(spans, issue.start, issue.end, cls);
+        spans = StyledRange.overlay(spans, issue.start, issue.end, cls);
       }
     }
 
-    StyleSpansBuilder<Collection<String>> out = new StyleSpansBuilder<>();
-    for (Span s : compress(spans)) {
-      out.add(s.styles, Math.max(0, s.end - s.start));
-    }
-    return out.create();
+    return StyledRange.toStyleSpans(spans);
   }
 
   private void refreshIssuePresentation() {
@@ -1195,7 +1155,7 @@ public class VnsCodeEditor extends BorderPane {
   private void createMissingLabel(String label, Issue issue) {
     if (label == null || label.isBlank()) return;
     String text = codeArea.getText();
-    List<LineInfo> lines = splitLines(text);
+    List<ScriptLine> lines = ScriptLine.split(text);
     int targetLine = issue != null ? issue.line : Math.max(0, codeArea.getCurrentParagraph());
     targetLine = Math.max(0, Math.min(targetLine, lines.size() - 1));
 
@@ -1453,33 +1413,13 @@ public class VnsCodeEditor extends BorderPane {
     return res;
   }
 
-  private static List<LineInfo> splitLines(String text) {
-    List<LineInfo> out = new ArrayList<>();
-    if (text == null) {
-      out.add(new LineInfo(0, 0, 0, ""));
-      return out;
-    }
-    int lineIndex = 0;
-    int start = 0;
-    for (int i = 0; i <= text.length(); i++) {
-      if (i == text.length() || text.charAt(i) == '\n') {
-        String line = text.substring(start, i);
-        out.add(new LineInfo(lineIndex, start, i, line));
-        lineIndex++;
-        start = i + 1;
-      }
-    }
-    if (out.isEmpty()) out.add(new LineInfo(0, 0, 0, ""));
-    return out;
-  }
-
-  private int lineInsertOffset(List<LineInfo> lines, int zeroBasedLine) {
+  private int lineInsertOffset(List<ScriptLine> lines, int zeroBasedLine) {
     if (lines == null || lines.isEmpty()) return 0;
     int idx = Math.max(0, Math.min(zeroBasedLine, lines.size()));
     if (idx >= lines.size()) {
-      return lines.get(lines.size() - 1).end;
+      return lines.get(lines.size() - 1).end();
     }
-    return lines.get(idx).start;
+    return lines.get(idx).start();
   }
 
   private void replaceIssueRange(Issue issue, String replacement) {
@@ -1493,7 +1433,7 @@ public class VnsCodeEditor extends BorderPane {
   private void deleteIssueBlock(Issue issue) {
     if (issue == null) return;
     String text = codeArea.getText();
-    List<LineInfo> lines = splitLines(text);
+    List<ScriptLine> lines = ScriptLine.split(text);
     if (lines.isEmpty()) return;
 
     int startLine = Math.max(0, Math.min(issue.line, lines.size() - 1));
@@ -1501,90 +1441,20 @@ public class VnsCodeEditor extends BorderPane {
     endOffset = Math.max(0, Math.min(endOffset, text.length()));
 
     int endLine = startLine;
-    for (LineInfo line : lines) {
-      if (endOffset >= line.start && endOffset <= line.end) {
-        endLine = line.index;
+    for (ScriptLine line : lines) {
+      if (endOffset >= line.start() && endOffset <= line.end()) {
+        endLine = line.index();
         break;
       }
-      if (line.start <= endOffset) endLine = line.index;
+      if (line.start() <= endOffset) endLine = line.index();
     }
     endLine = Math.max(startLine, Math.min(endLine + 1, lines.size()));
 
-    int startOffset = lines.get(startLine).start;
+    int startOffset = lines.get(startLine).start();
     int deleteTo = endLine >= lines.size()
         ? text.length()
-        : lines.get(endLine).start;
+        : lines.get(endLine).start();
     codeArea.replaceText(startOffset, deleteTo, "");
-  }
-
-  private static List<Span> overlay(List<Span> base, int start, int end, String cls) {
-    if (end <= start) return base;
-    List<Span> out = new ArrayList<>();
-    for (Span span : base) {
-      if (span.end <= start || span.start >= end) {
-        out.add(span);
-        continue;
-      }
-      if (span.start < start) {
-        out.add(new Span(span.start, start, span.styles));
-      }
-      int os = Math.max(span.start, start);
-      int oe = Math.min(span.end, end);
-      List<String> merged = new ArrayList<>(span.styles);
-      if (!merged.contains(cls)) merged.add(cls);
-      out.add(new Span(os, oe, merged));
-      if (span.end > end) {
-        out.add(new Span(end, span.end, span.styles));
-      }
-    }
-    return out;
-  }
-
-  private static List<Span> compress(List<Span> spans) {
-    if (spans.isEmpty()) return spans;
-    List<Span> out = new ArrayList<>();
-    Span current = spans.get(0);
-    for (int i = 1; i < spans.size(); i++) {
-      Span next = spans.get(i);
-      if (current.end == next.start && current.styles.equals(next.styles)) {
-        current = new Span(current.start, next.end, current.styles);
-      } else {
-        out.add(current);
-        current = next;
-      }
-    }
-    out.add(current);
-    return out;
-  }
-
-  private static final class Span {
-    final int start;
-    final int end;
-    final List<String> styles;
-
-    Span(int start, int end, List<String> styles) {
-      this.start = start;
-      this.end = end;
-      this.styles = styles;
-    }
-  }
-
-  private static final class LineInfo {
-    final int index;
-    final int start;
-    final int end;
-    final String text;
-
-    LineInfo(int index, int start, int end, String text) {
-      this.index = index;
-      this.start = start;
-      this.end = end;
-      this.text = text;
-    }
-
-    String trimmed() {
-      return text == null ? "" : text.trim();
-    }
   }
 
   private static final class LabelDef {
@@ -1746,7 +1616,7 @@ public class VnsCodeEditor extends BorderPane {
     String text = codeArea.getText();
     if (text == null) return;
     List<Issue> currentIssues = issues;
-    List<Span> spans = syntaxSpans(text);
+    List<StyledRange> spans = syntaxSpans(text);
     if (currentIssues != null) {
       for (Issue issue : currentIssues) {
         String cls = switch (issue.severity) {
@@ -1754,20 +1624,16 @@ public class VnsCodeEditor extends BorderPane {
           case INFO -> "hint";
           case ERROR -> "error";
         };
-        spans = overlay(spans, issue.start, issue.end, cls);
+        spans = StyledRange.overlay(spans, issue.start, issue.end, cls);
       }
     }
     // Overlay selection highlight on all occurrences
     int idx = 0;
     while ((idx = text.indexOf(word, idx)) >= 0) {
-      spans = overlay(spans, idx, idx + word.length(), "sel-highlight");
+      spans = StyledRange.overlay(spans, idx, idx + word.length(), "sel-highlight");
       idx += word.length();
     }
-    StyleSpansBuilder<Collection<String>> out = new StyleSpansBuilder<>();
-    for (Span s : compress(spans)) {
-      out.add(s.styles, Math.max(0, s.end - s.start));
-    }
-    try { codeArea.setStyleSpans(0, out.create()); } catch (Exception ignored) {
+    try { codeArea.setStyleSpans(0, StyledRange.toStyleSpans(spans)); } catch (Exception ignored) {
             // reason: non-critical operation; exception swallowed to prevent crash propagation
             }
   }
@@ -3152,7 +3018,7 @@ public class VnsCodeEditor extends BorderPane {
   private void executeCommand(String name) {
     switch (name) {
       case "Find" -> showSearchBar();
-      case "Find and Replace" -> { showSearchBar(); searchBar.showReplace(true); }
+      case "Find and Replace" -> searchPanel.showReplace();
       case "Go to Symbol" -> showGoToSymbol();
       case "Go to Line" -> showGoToLineDialog();
       case "Toggle Timeline Fold" -> toggleTimelineBlockAtCaret();

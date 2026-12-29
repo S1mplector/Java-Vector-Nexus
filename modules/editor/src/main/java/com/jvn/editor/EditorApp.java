@@ -1,7 +1,7 @@
 package com.jvn.editor;
 
+import static com.jvn.editor.StartupSupport.resolveWorkspaceRoot;
 import static com.jvn.editor.StartupSupport.normalizeRuntimeScriptPath;
-import static com.jvn.editor.StartupSupport.quoteCliArg;
 import static com.jvn.editor.StartupSupport.startupLogLine;
 import static com.jvn.fx.LinuxWindowState.applyLinuxDefaultWindowState;
 
@@ -685,35 +685,10 @@ public class EditorApp extends Application {
       return;
     }
 
-    java.util.List<String> runtimeArgs = new java.util.ArrayList<>();
-    java.util.Collections.addAll(runtimeArgs, "--assets", root.getAbsolutePath());
-    if (runtimeScript != null && !runtimeScript.isBlank()) {
-      java.util.Collections.addAll(runtimeArgs, "--script", runtimeScript);
-    }
-
-    if (entryLabel != null) runtimeArgs.add("--play-from=" + entryLabel);
+    boolean perfHud = editorPreferences == null || editorPreferences.isEditorRuntimePerfHud();
+    String[] arguments = RuntimeLaunchArguments.forTask(workspaceRoot, ":runtime:run",
+        RuntimeLaunchArguments.of(root, mf, runtimeScript, entryLabel, perfHud));
     String title = mf.getProperty("name", "").trim();
-    if (!title.isBlank()) java.util.Collections.addAll(runtimeArgs, "--title", title);
-
-    String width = mf.getProperty("width", "").trim();
-    if (!width.isBlank()) java.util.Collections.addAll(runtimeArgs, "--width", width);
-    String height = mf.getProperty("height", "").trim();
-    if (!height.isBlank()) java.util.Collections.addAll(runtimeArgs, "--height", height);
-
-    String runtimeUi = mf.getProperty("runtime.ui", "").trim();
-    if (!runtimeUi.isBlank()) java.util.Collections.addAll(runtimeArgs, "--ui", runtimeUi);
-    String runtimeAudio = mf.getProperty("runtime.audio", "").trim();
-    if (!runtimeAudio.isBlank()) java.util.Collections.addAll(runtimeArgs, "--audio", runtimeAudio);
-    String runtimeLocale = mf.getProperty("runtime.locale", "").trim();
-    if (!runtimeLocale.isBlank()) java.util.Collections.addAll(runtimeArgs, "--locale", runtimeLocale);
-    if (editorPreferences == null || editorPreferences.isEditorRuntimePerfHud()) {
-      runtimeArgs.add("--perf-hud");
-    }
-
-    String[] arguments = GradleRuntimeLauncher.usesDesktop(workspaceRoot, ":runtime:run")
-        ? runtimeArgs.toArray(String[]::new)
-        : new String[] { "--args=" + runtimeArgs.stream().map(value -> quoteCliArg(value))
-            .collect(java.util.stream.Collectors.joining(" ")) };
     var console = runGradle(workspaceRoot, ":runtime:run", arguments, "JVN Runtime",
         title.isBlank() ? root.getName() : title, null);
     if (console == null) return;
@@ -758,12 +733,6 @@ public class EditorApp extends Application {
       if (!Character.isWhitespace(value.charAt(i))) return i;
     }
     return -1;
-  }
-
-  private File resolveWorkspaceRoot() {
-    File fromCwd = findGradleRoot(new File(System.getProperty("user.dir", ".")));
-    if (fromCwd != null) return fromCwd;
-    return findGradleRoot(new File("."));
   }
 
   private File resolveStartupProjectOverride() {
@@ -815,21 +784,6 @@ public class EditorApp extends Application {
     } else if (status != null && startupProject != null) {
       status.setText("Project: " + startupProject.getName());
     }
-  }
-
-  private File findGradleRoot(File start) {
-    File cur = start;
-    while (cur != null) {
-      File gradlew = new File(cur, "gradlew");
-      File gradlewBat = new File(cur, "gradlew.bat");
-      File settings = new File(cur, "settings.gradle.kts");
-      File settingsGroovy = new File(cur, "settings.gradle");
-      if ((gradlew.exists() || gradlewBat.exists()) && (settings.exists() || settingsGroovy.exists())) {
-        return cur;
-      }
-      cur = cur.getParentFile();
-    }
-    return null;
   }
 
   private void doNewProject(Stage stage) {
@@ -918,7 +872,7 @@ public class EditorApp extends Application {
         clearLogs ? "Retrying preflight checks" : "Launching preflight checks"));
 
     Task<Void> startupTask = new StartupHealthCheckTask(
-        splash, this::resolveWorkspaceRoot, () -> projectRoot, issues -> startupSetupIssues = issues);
+        splash, StartupSupport::resolveWorkspaceRoot, () -> projectRoot, issues -> startupSetupIssues = issues);
     startupTask.messageProperty().addListener((o, ov, nv) -> {
       if (nv == null || nv.isBlank()) return;
       splash.setStatus(nv);
@@ -928,7 +882,8 @@ public class EditorApp extends Application {
       splash.setProgress(progress < 0 ? -1 : progress * .75);
     });
     startupTask.setOnSucceeded(e -> finalizeStartupSuccess(primaryStage, splash));
-    startupTask.setOnFailed(e -> finalizeStartupFailure(primaryStage, splash, startupTask.getException()));
+    startupTask.setOnFailed(e -> StartupSupport.showStartupFailure(splash, startupTask.getException(),
+        "Startup checks failed", () -> launchStartupSequence(primaryStage, splash, true)));
     Thread startupThread = new Thread(startupTask, "jvn-editor-startup-checks");
     startupThread.setDaemon(true);
     startupThread.start();
@@ -957,26 +912,6 @@ public class EditorApp extends Application {
     }, error -> splash.showFailure(
         "Could not initialize the editor", StartupHealthCheckTask.safeMessage(error)
             + "\nQuit and relaunch JVN to retry window initialization.", null, Platform::exit));
-  }
-
-  private void finalizeStartupFailure(Stage primaryStage,
-                                      StartupSplashOverlay splash,
-                                      Throwable startupFailure) {
-    StartupFailure failure = startupFailure instanceof StartupFailure sf
-        ? sf
-        : new StartupFailure(
-            "Startup checks failed",
-            startupFailure == null ? "Unknown startup error" : StartupHealthCheckTask.safeMessage(startupFailure),
-            startupFailure);
-    splash.appendLog(startupLogLine("ERROR", "Preflight", failure.summary()));
-    if (failure.detail() != null && !failure.detail().isBlank()) {
-      splash.appendLog(startupLogLine("ERROR", "Preflight", failure.detail()));
-    }
-    splash.showFailure(
-        failure.summary(),
-        failure.detail(),
-        () -> launchStartupSequence(primaryStage, splash, true),
-        Platform::exit);
   }
 
   private static void installApplicationIcon(Stage stage) {

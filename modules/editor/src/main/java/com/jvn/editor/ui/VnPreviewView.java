@@ -807,22 +807,8 @@ public class VnPreviewView extends StackPane {
         layout.viewportY,
         layout.viewportWidth,
         layout.viewportHeight);
-    drawStoryboardImage(placement);
+    StoryboardOverlayPlacement.draw(gc, storyboardOverlay, placement);
     gc.restore();
-  }
-
-  private void drawStoryboardImage(StoryboardOverlayPlacement.Rect placement) {
-    if (placement == null || placement.width() <= 0.0 || placement.height() <= 0.0) return;
-    Image image = storyboardOverlay.image();
-    if (storyboardOverlay.cropEnabled()) {
-      double sx = Math.max(0.0, Math.min(image.getWidth(), storyboardOverlay.cropX()));
-      double sy = Math.max(0.0, Math.min(image.getHeight(), storyboardOverlay.cropY()));
-      double sw = Math.max(1.0, Math.min(image.getWidth() - sx, storyboardOverlay.cropWidth()));
-      double sh = Math.max(1.0, Math.min(image.getHeight() - sy, storyboardOverlay.cropHeight()));
-      gc.drawImage(image, sx, sy, sw, sh, placement.x(), placement.y(), placement.width(), placement.height());
-      return;
-    }
-    gc.drawImage(image, placement.x(), placement.y(), placement.width(), placement.height());
   }
 
   private void syncPhoneOverlay() {

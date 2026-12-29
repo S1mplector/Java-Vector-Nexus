@@ -127,7 +127,7 @@ public final class VnsScriptAnalyzer {
       ));
     }
 
-    List<LineInfo> lines = splitLines(source);
+    List<ScriptLine> lines = ScriptLine.split(source);
     Map<String, LabelNode> labelsByName = new LinkedHashMap<>();
     List<LabelRef> refs = new ArrayList<>();
     Map<String, String> backgrounds = new LinkedHashMap<>();
@@ -136,32 +136,32 @@ public final class VnsScriptAnalyzer {
       parsedScenario.getBackgrounds().forEach((id, bg) -> backgrounds.put(id, bg.getImagePath()));
     }
 
-    for (LineInfo line : lines) {
+    for (ScriptLine line : lines) {
       String trimmed = line.trimmed();
       if (trimmed.isEmpty() || trimmed.startsWith("#")) continue;
 
-      Matcher labelMatcher = LABEL_PATTERN.matcher(line.text);
+      Matcher labelMatcher = LABEL_PATTERN.matcher(line.text());
       if (labelMatcher.matches()) {
         String name = labelMatcher.group(1);
-        int tokenStart = line.start + safeIndexOf(line.text, name, 0);
+        int tokenStart = line.start() + safeIndexOf(line.text(), name, 0);
         int tokenEnd = tokenStart + name.length();
-        labelsByName.putIfAbsent(name, new LabelNode(name, line.index, tokenStart, tokenEnd));
+        labelsByName.putIfAbsent(name, new LabelNode(name, line.index(), tokenStart, tokenEnd));
       }
 
-      Matcher bgMatcher = BG_DECL_PATTERN.matcher(line.text);
+      Matcher bgMatcher = BG_DECL_PATTERN.matcher(line.text());
       if (bgMatcher.matches()) {
         String bgId = bgMatcher.group(1).trim();
         String path = bgMatcher.group(2).trim();
         backgrounds.put(bgId, path);
 
         if (!assetExists(projectRoot, path)) {
-          int pathStart = line.start + safeIndexOf(line.text, path, 0);
+          int pathStart = line.start() + safeIndexOf(line.text(), path, 0);
           diagnostics.add(Diagnostic.error(
               "missing_asset",
               "Missing background asset: " + path,
               pathStart,
               pathStart + path.length(),
-              line.index,
+              line.index(),
               null,
               path,
               -1
@@ -169,7 +169,7 @@ public final class VnsScriptAnalyzer {
         }
       }
 
-      Matcher charImageMatcher = CHARIMG_PATTERN.matcher(line.text);
+      Matcher charImageMatcher = CHARIMG_PATTERN.matcher(line.text());
       if (charImageMatcher.matches()) {
         addAssetDiagnostic(
             projectRoot,
@@ -180,7 +180,7 @@ public final class VnsScriptAnalyzer {
             "missing_character_asset");
       }
 
-      Matcher charLayerMatcher = CHARLAYER_PATTERN.matcher(line.text);
+      Matcher charLayerMatcher = CHARLAYER_PATTERN.matcher(line.text());
       if (charLayerMatcher.matches()) {
         addAssetDiagnostic(
             projectRoot,
@@ -208,21 +208,21 @@ public final class VnsScriptAnalyzer {
       if (("jump".equals(cmd) || "goto".equals(cmd)) && !arg.isBlank()) {
         String target = firstToken(arg);
         if (isLocalGotoTarget(target)) {
-          int st = line.start + safeIndexOf(line.text, target, 0);
-          refs.add(new LabelRef(target, st, st + target.length(), line.index));
+          int st = line.start() + safeIndexOf(line.text(), target, 0);
+          refs.add(new LabelRef(target, st, st + target.length(), line.index()));
         } else if ("goto".equals(cmd) && projectRoot != null) {
           addScriptAssetDiagnostic(projectRoot, diagnostics, line, cmd, arg);
         }
       } else if (("gosub".equals(cmd) || isSingleLabelCall(cmd, arg)) && !arg.isBlank()) {
         String target = firstToken(arg);
-        int st = line.start + safeIndexOf(line.text, target, 0);
-        refs.add(new LabelRef(target, st, st + target.length(), line.index));
+        int st = line.start() + safeIndexOf(line.text(), target, 0);
+        refs.add(new LabelRef(target, st, st + target.length(), line.index()));
       } else if ("if".equals(cmd) && !arg.isBlank()) {
         Matcher m = IF_GOTO_PATTERN.matcher(arg);
         if (m.matches()) {
           String target = m.group(2).trim();
-          int st = line.start + safeIndexOf(line.text, target, 0);
-          refs.add(new LabelRef(target, st, st + target.length(), line.index));
+          int st = line.start() + safeIndexOf(line.text(), target, 0);
+          refs.add(new LabelRef(target, st, st + target.length(), line.index()));
         }
       } else if ("choice".equals(cmd) && !arg.isBlank()) {
         String[] segs = arg.split("\\|");
@@ -232,13 +232,13 @@ public final class VnsScriptAnalyzer {
       } else if (("bg".equals(cmd) || "background".equals(cmd)) && !arg.isBlank()) {
         String bgId = firstToken(arg);
         if (!backgrounds.containsKey(bgId)) {
-          int st = line.start + safeIndexOf(line.text, bgId, 0);
+          int st = line.start() + safeIndexOf(line.text(), bgId, 0);
           diagnostics.add(Diagnostic.error(
               "missing_asset",
               "Unknown background id: " + bgId,
               st,
               st + bgId.length(),
-              line.index,
+              line.index(),
               null,
               null,
               -1
@@ -327,8 +327,8 @@ public final class VnsScriptAnalyzer {
 
   private static int findIncludeLine(String source, String includedSourceName) {
     String target = includedSourceName == null ? "" : includedSourceName.replace('\\', '/');
-    List<LineInfo> lines = splitLines(source);
-    for (LineInfo line : lines) {
+    List<ScriptLine> lines = ScriptLine.split(source);
+    for (ScriptLine line : lines) {
       String trimmed = line.trimmed();
       if (!trimmed.toLowerCase(Locale.ROOT).startsWith("@include ")) continue;
       String value = trimmed.substring("@include".length()).trim();
@@ -340,7 +340,7 @@ public final class VnsScriptAnalyzer {
       String normalized = value.replace('\\', '/');
       while (normalized.startsWith("/")) normalized = normalized.substring(1);
       if (target.equals(normalized) || target.endsWith("/" + normalized)) {
-        return line.index;
+        return line.index();
       }
     }
     return 0;
@@ -447,7 +447,7 @@ public final class VnsScriptAnalyzer {
   }
 
   private static List<FlowEdge> computeFlowEdges(String source,
-                                                 List<LineInfo> lines,
+                                                 List<ScriptLine> lines,
                                                  Map<String, LabelNode> labelsByName,
                                                  List<LabelNode> orderedLabels) {
     if (labelsByName.isEmpty() || orderedLabels.isEmpty()) return List.of();
@@ -463,7 +463,7 @@ public final class VnsScriptAnalyzer {
       boolean terminal = false;
       for (int lineIndex = startLine; lineIndex < endLine; lineIndex++) {
         if (lineIndex < 0 || lineIndex >= lines.size()) continue;
-        LineInfo line = lines.get(lineIndex);
+        ScriptLine line = lines.get(lineIndex);
         String trimmed = line.trimmed();
         if (trimmed.isEmpty() || trimmed.startsWith("#")) continue;
 
@@ -483,7 +483,7 @@ public final class VnsScriptAnalyzer {
         if ("jump".equals(cmd) || "goto".equals(cmd)) {
           String target = firstToken(arg);
           if (isLocalGotoTarget(target)) {
-            addEdge(label.name(), target, line.index, FlowEdgeKind.JUMP, labelsByName, dedupe, edges);
+            addEdge(label.name(), target, line.index(), FlowEdgeKind.JUMP, labelsByName, dedupe, edges);
           }
           terminal = true;
           break;
@@ -491,7 +491,7 @@ public final class VnsScriptAnalyzer {
 
         if ("gosub".equals(cmd) || isSingleLabelCall(cmd, arg)) {
           String target = firstToken(arg);
-          addEdge(label.name(), target, line.index, FlowEdgeKind.CALL, labelsByName, dedupe, edges);
+          addEdge(label.name(), target, line.index(), FlowEdgeKind.CALL, labelsByName, dedupe, edges);
           continue;
         }
 
@@ -504,7 +504,7 @@ public final class VnsScriptAnalyzer {
           Matcher m = IF_GOTO_PATTERN.matcher(arg);
           if (m.matches()) {
             String target = m.group(2).trim();
-            addEdge(label.name(), target, line.index, FlowEdgeKind.IF_GOTO, labelsByName, dedupe, edges);
+            addEdge(label.name(), target, line.index(), FlowEdgeKind.IF_GOTO, labelsByName, dedupe, edges);
           }
           continue;
         }
@@ -527,14 +527,14 @@ public final class VnsScriptAnalyzer {
   }
 
   private static void addChoiceEdge(String fromLabel,
-                                    LineInfo line,
+                                    ScriptLine line,
                                     String segment,
                                     Map<String, LabelNode> labelsByName,
                                     Set<String> dedupe,
                                     List<FlowEdge> edges) {
     LabelRef ref = extractChoiceReference(line, segment);
     if (ref == null) return;
-    addEdge(fromLabel, ref.label, line.index, FlowEdgeKind.CHOICE, labelsByName, dedupe, edges);
+    addEdge(fromLabel, ref.label, line.index(), FlowEdgeKind.CHOICE, labelsByName, dedupe, edges);
   }
 
   private static void addEdge(String fromLabel,
@@ -551,12 +551,12 @@ public final class VnsScriptAnalyzer {
     edges.add(new FlowEdge(fromLabel, toLabel, sourceLine, kind, definedTarget));
   }
 
-  private static void addChoiceReference(LineInfo line, String segment, List<LabelRef> refs) {
+  private static void addChoiceReference(ScriptLine line, String segment, List<LabelRef> refs) {
     LabelRef ref = extractChoiceReference(line, segment);
     if (ref != null) refs.add(ref);
   }
 
-  private static LabelRef extractChoiceReference(LineInfo line, String segment) {
+  private static LabelRef extractChoiceReference(ScriptLine line, String segment) {
     if (segment == null || segment.isBlank()) return null;
     String work = segment.trim();
 
@@ -572,19 +572,19 @@ public final class VnsScriptAnalyzer {
     if (right.isEmpty()) return null;
 
     String target = firstToken(right);
-    int targetInLine = safeIndexOf(line.text, target, 0);
-    int start = line.start + targetInLine;
-    return new LabelRef(target, start, start + target.length(), line.index);
+    int targetInLine = safeIndexOf(line.text(), target, 0);
+    int start = line.start() + targetInLine;
+    return new LabelRef(target, start, start + target.length(), line.index());
   }
 
-  private static void addUnreachableStatementDiagnostics(List<LineInfo> lines,
+  private static void addUnreachableStatementDiagnostics(List<ScriptLine> lines,
                                                          List<Diagnostic> diagnostics) {
     boolean flowTerminated = false;
     boolean reportedInBlock = false;
-    for (LineInfo line : lines) {
+    for (ScriptLine line : lines) {
       String trimmed = line.trimmed();
       if (trimmed.isEmpty() || trimmed.startsWith("#")) continue;
-      if (LABEL_PATTERN.matcher(line.text).matches()) {
+      if (LABEL_PATTERN.matcher(line.text()).matches()) {
         flowTerminated = false;
         reportedInBlock = false;
         continue;
@@ -592,13 +592,13 @@ public final class VnsScriptAnalyzer {
 
       if (flowTerminated) {
         if (!reportedInBlock) {
-          int start = line.start + firstNonWhitespaceIndex(line.text);
+          int start = line.start() + firstNonWhitespaceIndex(line.text());
           diagnostics.add(Diagnostic.warning(
               "unreachable_statement",
               "This statement cannot run because an earlier command already exits this label.",
               start,
-              Math.max(start + 1, line.end),
-              line.index,
+              Math.max(start + 1, line.end()),
+              line.index(),
               null,
               null,
               -1
@@ -667,14 +667,14 @@ public final class VnsScriptAnalyzer {
 
   private static void addAssetDiagnostic(File projectRoot,
                                          List<Diagnostic> diagnostics,
-                                         LineInfo line,
+                                         ScriptLine line,
                                          String rawPath,
                                          String assetKind,
                                          String missingKind) {
     String path = rawPath == null ? "" : rawPath.trim();
     if (projectRoot == null || path.isBlank() || isDynamicAssetPath(path)) return;
 
-    int pathStart = line.start + safeIndexOf(line.text, path, firstNonWhitespaceIndex(line.text));
+    int pathStart = line.start() + safeIndexOf(line.text(), path, firstNonWhitespaceIndex(line.text()));
     File direct = new File(path);
     if (direct.isAbsolute()) {
       diagnostics.add(Diagnostic.warning(
@@ -682,7 +682,7 @@ public final class VnsScriptAnalyzer {
           "Absolute " + assetKind + " path is not portable: " + path,
           pathStart,
           pathStart + path.length(),
-          line.index,
+          line.index(),
           null,
           path,
           -1
@@ -695,7 +695,7 @@ public final class VnsScriptAnalyzer {
         "Missing " + assetKind + " asset: " + path,
         pathStart,
         pathStart + path.length(),
-        line.index,
+        line.index(),
         null,
         path,
         -1
@@ -733,7 +733,7 @@ public final class VnsScriptAnalyzer {
 
   private static void addScriptAssetDiagnostic(File projectRoot,
                                                List<Diagnostic> diagnostics,
-                                               LineInfo line,
+                                               ScriptLine line,
                                                String cmd,
                                                String arg) {
     ScriptRef ref = scriptReference(cmd, arg);
@@ -741,7 +741,7 @@ public final class VnsScriptAnalyzer {
     String target = ref.label() == null || ref.label().isBlank()
         ? ref.path()
         : ref.path() + ":" + ref.label();
-    int pathStart = line.start + safeIndexOf(line.text, target, safeIndexOf(line.text, ref.path(), 0));
+    int pathStart = line.start() + safeIndexOf(line.text(), target, safeIndexOf(line.text(), ref.path(), 0));
     File scriptFile = resolveAssetPath(projectRoot, ref.path());
     if (scriptFile == null || !scriptFile.isFile()) {
       diagnostics.add(Diagnostic.error(
@@ -749,7 +749,7 @@ public final class VnsScriptAnalyzer {
           "Missing " + ref.kind() + " script: " + ref.path(),
           pathStart,
           pathStart + target.length(),
-          line.index,
+          line.index(),
           null,
           ref.path(),
           -1
@@ -765,7 +765,7 @@ public final class VnsScriptAnalyzer {
           "VNS script '" + ref.path() + "' has no label named '" + ref.label() + "'.",
           pathStart,
           pathStart + target.length(),
-          line.index,
+          line.index(),
           ref.label(),
           ref.path(),
           -1
@@ -902,26 +902,6 @@ public final class VnsScriptAnalyzer {
     }
   }
 
-  private static List<LineInfo> splitLines(String text) {
-    List<LineInfo> out = new ArrayList<>();
-    if (text == null) {
-      out.add(new LineInfo(0, 0, 0, ""));
-      return out;
-    }
-    int lineIndex = 0;
-    int start = 0;
-    for (int i = 0; i <= text.length(); i++) {
-      if (i == text.length() || text.charAt(i) == '\n') {
-        String line = text.substring(start, i);
-        out.add(new LineInfo(lineIndex, start, i, line));
-        lineIndex++;
-        start = i + 1;
-      }
-    }
-    if (out.isEmpty()) out.add(new LineInfo(0, 0, 0, ""));
-    return out;
-  }
-
   private static int[] lineBounds(String text, int zeroBasedLine) {
     if (zeroBasedLine < 0) return new int[] {0, 0};
     int currentLine = 0;
@@ -963,24 +943,6 @@ public final class VnsScriptAnalyzer {
     return idx >= 0 ? idx : fallback;
   }
 
-  private static final class LineInfo {
-    final int index;
-    final int start;
-    final int end;
-    final String text;
-
-    LineInfo(int index, int start, int end, String text) {
-      this.index = index;
-      this.start = start;
-      this.end = end;
-      this.text = text;
-    }
-
-    String trimmed() {
-      return text == null ? "" : text.trim();
-    }
-  }
-
   private static final class LabelRef {
     final String label;
     final int start;
@@ -997,7 +959,7 @@ public final class VnsScriptAnalyzer {
 
   private static final Pattern DIALOGUE_LINE_PATTERN = Pattern.compile("^\\s*(\\w+)\\s*:\\s*(.+)$");
 
-  private static ScriptStats computeStats(List<LineInfo> lines,
+  private static ScriptStats computeStats(List<ScriptLine> lines,
                                            List<LabelNode> labels,
                                            List<FlowEdge> edges) {
     int wordCount = 0;
@@ -1005,7 +967,7 @@ public final class VnsScriptAnalyzer {
     Map<String, Integer> characterLineMap = new LinkedHashMap<>();
     int choiceBranchCount = 0;
 
-    for (LineInfo line : lines) {
+    for (ScriptLine line : lines) {
       String trimmed = line.trimmed();
       if (trimmed.isEmpty() || trimmed.startsWith("#")) continue;
 
@@ -1016,8 +978,8 @@ public final class VnsScriptAnalyzer {
       }
 
       // Skip labels and directives
-      if (LABEL_PATTERN.matcher(line.text).matches()) continue;
-      if (BG_DECL_PATTERN.matcher(line.text).matches()) continue;
+      if (LABEL_PATTERN.matcher(line.text()).matches()) continue;
+      if (BG_DECL_PATTERN.matcher(line.text()).matches()) continue;
       if (trimmed.startsWith("@")) continue;
 
       // Skip commands (lines like [command args])

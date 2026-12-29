@@ -659,21 +659,6 @@ item.back.action=back
 
   private static String titleize(String raw) {
     String source = TextValues.trimOr(raw, "Menu").replace('_', ' ').replace('-', ' ');
-    if (source.isBlank()) return "Menu";
-    StringBuilder out = new StringBuilder();
-    boolean upper = true;
-    for (int i = 0; i < source.length(); i++) {
-      char c = source.charAt(i);
-      if (Character.isWhitespace(c)) {
-        upper = true;
-        out.append(c);
-      } else if (upper) {
-        out.append(Character.toUpperCase(c));
-        upper = false;
-      } else {
-        out.append(c);
-      }
-    }
-    return out.toString();
+    return source.isBlank() ? "Menu" : TextValues.capitalizeWords(source);
   }
 }

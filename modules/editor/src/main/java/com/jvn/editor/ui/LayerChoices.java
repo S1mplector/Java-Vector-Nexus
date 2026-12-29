@@ -6,7 +6,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import javafx.scene.Node;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.layout.Pane;
 
 /**
  * Finding and changing the image chosen in each layer group.
@@ -101,6 +104,27 @@ final class LayerChoices {
       if (sanitizeId(option.label).contains(filter)) return true;
     }
     return false;
+  }
+
+  /**
+   * Shows the rows of the groups that match a search text, in the given order, or a message if none does.
+   *
+   * @param filter the search text as the user typed it
+   */
+  static void showMatchingRows(Pane target, List<String> groups, Map<String, ComboBox<LayerOption>> boxes,
+      Map<String, ? extends Node> rows, String filter) {
+    String wanted = sanitizeId(filter);
+    List<Node> shown = new ArrayList<>();
+    for (String group : groups) {
+      Node row = rows.get(group);
+      if (row != null && matchesFilter(boxes, group, wanted)) shown.add(row);
+    }
+    if (shown.isEmpty()) {
+      Label empty = new Label("No attributes match the current filter.");
+      empty.getStyleClass().add("sidebar-tool-summary");
+      shown.add(empty);
+    }
+    target.getChildren().setAll(shown);
   }
 
   /** Returns {@code group_image} for each group that has an image, in the given order of groups. */

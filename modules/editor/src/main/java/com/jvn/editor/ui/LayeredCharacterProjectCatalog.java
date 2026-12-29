@@ -4,7 +4,6 @@ import static com.jvn.editor.ui.LayeredAssetNames.sanitizeId;
 import static com.jvn.editor.ui.LayeredAssetNames.sanitizeLabel;
 import static com.jvn.editor.ui.LayeredAssetNames.parentPath;
 import static com.jvn.editor.ui.LayeredAssetNames.takeLastPathToken;
-import static com.jvn.editor.ui.LayeredAssetNames.splitTokens;
 import static com.jvn.editor.ui.LayeredAssetNames.normalizeGroupToken;
 import static com.jvn.editor.ui.LayeredAssetNames.deriveSetIdFromRelative;
 
@@ -243,7 +242,7 @@ public final class LayeredCharacterProjectCatalog {
       String base = takeLastPathToken(relativePath);
       int dot = base.lastIndexOf('.');
       if (dot > 0) base = base.substring(0, dot);
-      label = inferLabelFromFilenameForGroup(base, group);
+      label = LayeredAssetNames.labelAfterGroup(base, group, LayeredAssetNames::normalizeGroupToken);
     }
     return new GroupLabel(group, label);
   }
@@ -579,26 +578,6 @@ public final class LayeredCharacterProjectCatalog {
     }
 
     return first;
-  }
-
-  private static String inferLabelFromFilenameForGroup(String baseName, String group) {
-    String[] tokens = splitTokens(baseName);
-    if (tokens.length == 0) return "";
-    String normalizedGroup = sanitizeId(group);
-    int match = -1;
-    for (int i = 0; i < tokens.length; i++) {
-      String tokenGroup = normalizeGroupToken(tokens[i]);
-      if (!tokenGroup.isBlank() && tokenGroup.equals(normalizedGroup)) {
-        match = i;
-      }
-    }
-    if (match >= 0 && match + 1 < tokens.length) {
-      return sanitizeLabel(String.join("_", java.util.Arrays.copyOfRange(tokens, match + 1, tokens.length)));
-    }
-    if (match >= 0) {
-      return sanitizeLabel(tokens[match]);
-    }
-    return sanitizeLabel(tokens[tokens.length - 1]);
   }
 
   record Catalog(Map<String, DeclaredSet> setsById, Map<String, Map<String, String>> spritesByCharacter) {

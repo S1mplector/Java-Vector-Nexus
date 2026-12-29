@@ -16,17 +16,11 @@ import org.fxmisc.flowless.VirtualizedScrollPane;
 import org.fxmisc.richtext.CodeArea;
 import org.fxmisc.richtext.LineNumberFactory;
 import org.fxmisc.richtext.model.StyleSpans;
-import org.fxmisc.richtext.model.StyleSpansBuilder;
 
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 
 /**
  * Code editor for story maps ({@code .storymap} and {@code .timeline} files), which list the arcs of a story
@@ -106,16 +100,7 @@ public class TimelineCodeEditor extends BorderPane {
   }
 
   private void setupStatusBar() {
-    HBox statusBar = new HBox(10);
-    statusBar.getStyleClass().add("code-editor-status-bar");
-    statusBar.setPadding(new Insets(4, 10, 4, 10));
-    statusBar.setAlignment(Pos.CENTER_LEFT);
-    statusPrimaryLabel.getStyleClass().add("code-editor-status-primary");
-    statusSecondaryLabel.getStyleClass().add("code-editor-status-secondary");
-    Region spacer = new Region();
-    HBox.setHgrow(spacer, Priority.ALWAYS);
-    statusBar.getChildren().addAll(statusPrimaryLabel, spacer, statusSecondaryLabel);
-    setBottom(statusBar);
+    setBottom(CodeEditorStatusBar.create(statusPrimaryLabel, statusSecondaryLabel));
 
     code.caretPositionProperty().addListener((obs, oldVal, newVal) -> updateStatusBar());
     code.currentParagraphProperty().addListener((obs, oldVal, newVal) -> updateStatusBar());
@@ -162,7 +147,7 @@ public class TimelineCodeEditor extends BorderPane {
   }
 
   private StyleSpans<Collection<String>> computeHighlighting(String text) {
-    List<Span> spans = new ArrayList<>();
+    List<StyledRange> spans = new ArrayList<>();
     Matcher matcher = PATTERN.matcher(text);
     int last = 0;
     while (matcher.find()) {
@@ -173,50 +158,14 @@ public class TimelineCodeEditor extends BorderPane {
         matcher.group("NUMBER") != null ? "number" :
         matcher.group("ARROW") != null ? "tl-arrow" :
         matcher.group("PUNCT") != null ? "punct" : null;
-      spans.add(new Span(last, matcher.start(), Collections.emptyList()));
-      spans.add(new Span(matcher.start(), matcher.end(), Collections.singletonList(sc)));
+      spans.add(new StyledRange(last, matcher.start(), Collections.emptyList()));
+      spans.add(new StyledRange(matcher.start(), matcher.end(), Collections.singletonList(sc)));
       last = matcher.end();
     }
-    spans.add(new Span(last, text.length(), Collections.emptyList()));
+    spans.add(new StyledRange(last, text.length(), Collections.emptyList()));
     List<Issue> iss = issues == null ? List.of() : issues;
-    for (Issue is : iss) spans = overlay(spans, is.start, is.end, "error");
-    StyleSpansBuilder<Collection<String>> b = new StyleSpansBuilder<>();
-    for (Span s : compress(spans)) b.add(s.styles, Math.max(0, s.end - s.start));
-    return b.create();
-  }
-
-  private static List<Span> overlay(List<Span> base, int s, int e, String cls) {
-    if (e <= s) return base;
-    List<Span> out = new ArrayList<>();
-    for (Span sp : base) {
-      if (sp.end <= s || sp.start >= e) { out.add(sp); continue; }
-      if (sp.start < s) out.add(new Span(sp.start, s, sp.styles));
-      int os = Math.max(sp.start, s);
-      int oe = Math.min(sp.end, e);
-      List<String> merged = new ArrayList<>(sp.styles);
-      if (!merged.contains(cls)) merged.add(cls);
-      out.add(new Span(os, oe, merged));
-      if (sp.end > e) out.add(new Span(e, sp.end, sp.styles));
-    }
-    return out;
-  }
-
-  private static List<Span> compress(List<Span> in) {
-    if (in.isEmpty()) return in;
-    List<Span> out = new ArrayList<>();
-    Span cur = in.get(0);
-    for (int i=1;i<in.size();i++) {
-      Span nx = in.get(i);
-      if (cur.end == nx.start && cur.styles.equals(nx.styles)) cur = new Span(cur.start, nx.end, cur.styles);
-      else { out.add(cur); cur = nx; }
-    }
-    out.add(cur);
-    return out;
-  }
-
-  private static class Span {
-    final int start, end; final List<String> styles;
-    Span(int s, int e, List<String> st) { this.start=s; this.end=e; this.styles=st; }
+    for (Issue is : iss) spans = StyledRange.overlay(spans, is.start, is.end, "error");
+    return StyledRange.toStyleSpans(spans);
   }
 
   private static class Issue {

@@ -23,13 +23,8 @@ import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.Tooltip;
-import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
@@ -50,8 +45,7 @@ public class JavaCodeEditor extends BorderPane {
   private final CodeArea codeArea = new CodeArea();
   private Consumer<String> onTextChanged;
   private boolean suppressEvent = false;
-  private EditorSearchBar searchBar;
-  private boolean searchBarVisible = false;
+  private EditorSearchPanel searchPanel;
   private boolean dslMode = false;
   private final Map<Integer, Diagnostic> diagnosticsByLine = new HashMap<>();
   private final List<Diagnostic> diagnosticsList = new ArrayList<>();
@@ -189,19 +183,7 @@ public class JavaCodeEditor extends BorderPane {
   }
 
   private void setupStatusBar() {
-    HBox statusBar = new HBox(10);
-    statusBar.getStyleClass().add("code-editor-status-bar");
-    statusBar.setPadding(new Insets(4, 10, 4, 10));
-    statusBar.setAlignment(Pos.CENTER_LEFT);
-
-    statusPrimaryLabel.getStyleClass().add("code-editor-status-primary");
-    statusSecondaryLabel.getStyleClass().add("code-editor-status-secondary");
-
-    Region spacer = new Region();
-    HBox.setHgrow(spacer, Priority.ALWAYS);
-    statusBar.getChildren().addAll(statusPrimaryLabel, spacer, statusSecondaryLabel);
-
-    bottomStack.getChildren().setAll(diagnosticsPanel, statusBar);
+    bottomStack.getChildren().setAll(diagnosticsPanel, CodeEditorStatusBar.create(statusPrimaryLabel, statusSecondaryLabel));
     setBottom(bottomStack);
 
     codeArea.caretPositionProperty().addListener((obs, oldVal, newVal) -> updateStatusBar());
@@ -226,45 +208,17 @@ public class JavaCodeEditor extends BorderPane {
   }
 
   private void setupSearchBar() {
-    searchBar = new EditorSearchBar();
-    searchBar.setCodeArea(codeArea);
-    searchBar.setOnClose(this::hideSearchBar);
-    searchBar.setVisible(false);
-    searchBar.setManaged(false);
-
-    addEventFilter(KeyEvent.KEY_PRESSED, e -> {
-      if ((e.isMetaDown() || e.isControlDown()) && e.getCode() == KeyCode.F) {
-        showSearchBar();
-        e.consume();
-      } else if (e.getCode() == KeyCode.ESCAPE && searchBarVisible) {
-        hideSearchBar();
-        e.consume();
-      }
-    });
+    searchPanel = new EditorSearchPanel(this, codeArea, false);
   }
 
+  /** Opens the find bar, with the selected text if it is on one line. */
   public void showSearchBar() {
-    if (!searchBarVisible) {
-      setTop(searchBar);
-      searchBar.setVisible(true);
-      searchBar.setManaged(true);
-      searchBarVisible = true;
-    }
-    String selected = codeArea.getSelectedText();
-    if (selected != null && !selected.isEmpty() && !selected.contains("\n")) {
-      searchBar.setSearchText(selected);
-    }
-    searchBar.focus();
+    searchPanel.show();
   }
 
+  /** Closes the find bar and returns the focus to the code. */
   public void hideSearchBar() {
-    if (searchBarVisible) {
-      setTop(null);
-      searchBar.setVisible(false);
-      searchBar.setManaged(false);
-      searchBarVisible = false;
-      codeArea.requestFocus();
-    }
+    searchPanel.hide();
   }
 
   public String getText() { return codeArea.getText(); }
