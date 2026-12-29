@@ -90,13 +90,18 @@ final class LinuxSecretServiceBackend implements CredentialBackend {
     boolean secret_password_store_sync(SecretSchema schema, String collection, String label, String password,
         Pointer cancellable, PointerByReference error, String attr1Key, String attr1Value, Pointer terminator);
 
-    String secret_password_lookup_sync(SecretSchema schema, Pointer cancellable, PointerByReference error,
+    /** Returns the address of the password, which must be released with {@link #secret_password_free}. */
+    @Nullable Pointer secret_password_lookup_sync(SecretSchema schema, Pointer cancellable, PointerByReference error,
         String attr1Key, String attr1Value, Pointer terminator);
 
     boolean secret_password_clear_sync(SecretSchema schema, Pointer cancellable, PointerByReference error,
         String attr1Key, String attr1Value, Pointer terminator);
 
-    void secret_password_free(String password);
+    /**
+     * Overwrites and releases a password. It needs the address from the lookup. For a {@code String}, JNA would
+     * pass a temporary copy that libsecret must not release.
+     */
+    void secret_password_free(Pointer password);
   }
 
   private final String account;
@@ -159,7 +164,7 @@ final class LinuxSecretServiceBackend implements CredentialBackend {
   @Override
   public Optional<String> load() throws IOException {
     PointerByReference error = new PointerByReference();
-    String password;
+    Pointer password;
     try {
       password = LibSecret.INSTANCE.secret_password_lookup_sync(schema(), Pointer.NULL, error, ACCOUNT_ATTR_KEY,
           account, Pointer.NULL);
@@ -172,10 +177,15 @@ final class LinuxSecretServiceBackend implements CredentialBackend {
     if (password == null) {
       return Optional.empty();
     }
+    return Optional.of(takePassword(LibSecret.INSTANCE, password));
+  }
+
+  /** Reads a password that the library returned and lets the library release its memory. */
+  static String takePassword(LibSecret library, Pointer password) {
     try {
-      return Optional.of(password);
+      return password.getString(0);
     } finally {
-      LibSecret.INSTANCE.secret_password_free(password);
+      library.secret_password_free(password);
     }
   }
 
