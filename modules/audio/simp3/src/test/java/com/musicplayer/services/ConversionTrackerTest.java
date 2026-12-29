@@ -1,7 +1,6 @@
 package com.musicplayer.services;
 
 import com.musicplayer.data.models.Song;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -19,15 +18,6 @@ public class ConversionTrackerTest {
     @TempDir
     Path tempDir;
 
-    private Path originalUserDir;
-
-    @BeforeEach
-    void setUp() {
-        // Redirect working directory so ConversionTracker writes conversion-history.json under tempDir
-        originalUserDir = Path.of(System.getProperty("user.dir"));
-        System.setProperty("user.dir", tempDir.toString());
-    }
-
     private static Song song(String artist, String album, String title, Path file) throws IOException {
         Files.createDirectories(file.getParent());
         Files.writeString(file, "dummy");
@@ -41,7 +31,7 @@ public class ConversionTrackerTest {
 
     @Test
     void record_and_query_by_song_and_file_with_stale_cleanup() throws IOException {
-        ConversionTracker tracker = new ConversionTracker();
+        ConversionTracker tracker = new ConversionTracker(tempDir.resolve("conversion-history.json"));
 
         Path albumDir = tempDir.resolve("Artist - Album");
         Path originalFile = albumDir.resolve("track1.wav");
@@ -67,7 +57,7 @@ public class ConversionTrackerTest {
 
     @Test
     void filter_helpers_exclude_converted_items() throws IOException {
-        ConversionTracker tracker = new ConversionTracker();
+        ConversionTracker tracker = new ConversionTracker(tempDir.resolve("conversion-history.json"));
 
         Path aDir = tempDir.resolve("A - First");
         Path bDir = tempDir.resolve("B - Second");
