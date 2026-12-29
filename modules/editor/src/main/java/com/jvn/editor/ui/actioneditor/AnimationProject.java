@@ -1646,9 +1646,8 @@ public class AnimationProject {
     }
 
     /**
-     * Convert this editor-side AnimationProject to a lightweight runtime
-     * {@link TimelineData} suitable for registration in
-     * {@link com.jvn.core.animation.TimelineRegistry}.
+     * Converts this project to the {@link TimelineData} that the preview plays on the edited scene. Its positions are
+     * those of the scene. Stories need offsets instead, so for a story parse the code of {@link CodeExporter}.
      */
     public TimelineData toTimelineData(String timelineName) {
         TimelineData data = new TimelineData(

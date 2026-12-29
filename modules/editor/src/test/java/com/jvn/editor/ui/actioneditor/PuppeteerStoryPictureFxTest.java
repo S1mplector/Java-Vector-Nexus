@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.jvn.core.animation.TimelineDataParser;
+import com.jvn.core.animation.TimelineRegistry;
 import com.jvn.core.vn.DefaultVnInterop;
 import com.jvn.core.vn.VnCharacterSceneAccessor;
 import com.jvn.core.vn.VnExternalCommand;
@@ -19,11 +21,15 @@ import com.jvn.fx.vn.VnRenderer;
 import com.jvn.scripting.jes.runtime.JesScene2D;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Consumer;
 import javafx.embed.swing.SwingFXUtils;
+import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.canvas.Canvas;
+import javafx.scene.control.Button;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -138,6 +144,61 @@ class PuppeteerStoryPictureFxTest {
             }
             return null;
         });
+    }
+
+    /** The editor's story preview plays the registered timeline, and the game plays the saved file. */
+    @Test
+    void registeredTimelineMovesAStoryLikeItsFile() throws Exception {
+        String name = "story_picture_registered";
+        try {
+            FxToolkit.runFx(() -> {
+                int line = STORY.lines().toList().indexOf("Narrator: Here.") + 1;
+                JesScene2D scene = new PuppeteerSnapshotSceneBuilder(root.toFile(), new ImageDimensions())
+                    .buildSceneFromSnapshot(PuppeteerLauncherPanel.resolveSnapshot(STORY, line));
+                var window = new PuppeteerWindow();
+                try {
+                    window.setProjectRoot(root.toFile());
+                    window.setRuntimeExportBaselines(PuppeteerTimelineBaselines.captureRuntimeExportBaselines(scene));
+                    window.setScene(scene);
+                    window.project.setTotalDurationMs(END_MS);
+                    moveRight(window.project, "mia");
+                    window.tfTimelineName.setText(name);
+                    window.requestRegisterTimeline();
+                    register(window.overlayDialog);
+                } finally {
+                    PuppeteerWindows.closeWithoutSaving(window);
+                }
+                return null;
+            });
+            double registered = movedInStory(name);
+            String saved = Files.readString(root.resolve("scripts/timelines/" + name + ".jes"));
+            TimelineRegistry.register(TimelineDataParser.parse(name, saved));
+            assertEquals(200, movedInStory(name), 0.01, "saved file");
+            assertEquals(200, registered, 0.01, "registered timeline");
+        } finally {
+            TimelineRegistry.remove(name);
+        }
+    }
+
+    /** Returns how far {@code mia} is from the usual place after a registered timeline. */
+    private static double movedInStory(String timeline) throws Exception {
+        var characters = new VnCharacterSceneAccessor();
+        var interop = new DefaultVnInterop();
+        interop.setSceneAccessor(characters);
+        var story = storyWithCharacters(new VnScriptParser().parseFromString(STORY), interop);
+        interop.handle(new VnExternalCommand("jes_timeline", timeline), story);
+        assertFalse(story.hasActiveError());
+        for (int elapsed = 0; elapsed <= END_MS; elapsed += FRAME_MS) story.getState().updateTimelineRunners(FRAME_MS);
+        return characters.findEntity("mia").getX();
+    }
+
+    /** Presses the button that confirms the registration. */
+    private static void register(Node dialog) {
+        if (dialog instanceof Button button && button.getText() != null && button.getText().startsWith("Register")) {
+            button.fire();
+        } else if (dialog instanceof Parent parent) {
+            List.copyOf(parent.getChildrenUnmodifiable()).forEach(PuppeteerStoryPictureFxTest::register);
+        }
     }
 
     @Test
@@ -307,6 +368,18 @@ class PuppeteerStoryPictureFxTest {
         }
     }
 
+    /** Starts the story and continues to its dialogue, where both characters are on stage. */
+    private static VnScene storyWithCharacters(VnScenario scenario, DefaultVnInterop interop) {
+        var story = new VnScene(scenario);
+        story.setInterop(interop);
+        story.onEnter();
+        for (int i = 0; i < 20 && story.getState().getCurrentNode().getType() != VnNodeType.DIALOGUE; i++) {
+            story.update(100);
+        }
+        story.getState().updateCharacterAnimations(60_000);
+        return story;
+    }
+
     /** Plays the code in the story and draws it without its dialogue. */
     private BufferedImage inGame(String code, int timeMs) {
         VnScenario scenario;
@@ -318,13 +391,7 @@ class PuppeteerStoryPictureFxTest {
         var characters = new VnCharacterSceneAccessor();
         var interop = new DefaultVnInterop();
         interop.setSceneAccessor(characters);
-        var story = new VnScene(scenario);
-        story.setInterop(interop);
-        story.onEnter();
-        for (int i = 0; i < 20 && story.getState().getCurrentNode().getType() != VnNodeType.DIALOGUE; i++) {
-            story.update(100);
-        }
-        story.getState().updateCharacterAnimations(60_000);
+        var story = storyWithCharacters(scenario, interop);
         interop.handle(new VnExternalCommand("jes_timeline_inline", code), story);
         assertFalse(story.hasActiveError(), () -> "The story refused the timeline:\n" + code);
         story.getState().updateTimelineRunners(0);
