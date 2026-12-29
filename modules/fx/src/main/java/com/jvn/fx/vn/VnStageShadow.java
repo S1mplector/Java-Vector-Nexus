@@ -6,11 +6,21 @@ import java.util.List;
 import com.jvn.core.vn.stage.VnStagePreset.Occluder;
 import com.jvn.core.vn.stage.VnStagePreset.OccluderShape;
 
-/** Pixel-space occluder with a four-tap penumbra and a bounds check before ray tests. */
+/**
+ * Pixel-space occluder with a multi-tap penumbra and a bounds check before ray tests.
+ *
+ * <p>To find out whether a pixel is in shadow, a line from the light to the pixel is tested against the outline
+ * of the object. For a soft edge, several parallel lines are tested, and the share of those that hit gives the
+ * darkness. This class handles light within the plane of the picture; shadows on the floor are in
+ * {@link VnGroundShadows}.
+ *
+ * <p>Objects of this class can't be changed and can be used on any thread.
+ */
 public final class VnStageShadow {
   private final OccluderShape shape;
 
   private final double opacity;
+  /** Half the width of the soft edge, in pixels. */
   private final double blur;
   private final double[] xs;
   private final double[] ys;
@@ -19,6 +29,7 @@ public final class VnStageShadow {
   private final double top;
   private final double bottom;
 
+  /** Converts an occluder to pixels. */
   private VnStageShadow(Occluder shape, double width, double height) {
     this.shape = shape.shape();
     opacity = shape.opacity();
@@ -46,8 +57,10 @@ public final class VnStageShadow {
   /**
    * Converts the active occluders to pixels. Those without effect are left out.
    *
+   * @param shapes objects of the stage
    * @param width width of the raster in pixels
    * @param height height of the raster in pixels
+   * @return the objects that block light; may be empty
    */
   public static List<VnStageShadow> prepare(List<Occluder> shapes, double width, double height) {
     if (shapes.isEmpty()) return List.of();
@@ -61,18 +74,25 @@ public final class VnStageShadow {
   }
 
   /**
-   * Returns how much light gets from one point to another, 0 through 1. Overlapping shadows don't add up; the
-   * darkest counts.
+   * Returns how much light gets from one point to another, with four samples for soft edges. Overlapping
+   * shadows don't add up; the darkest counts.
    *
+   * @param shadows objects in the way
    * @param sx horizontal position of the source
    * @param sy vertical position of the source
    * @param x horizontal position of the lit pixel
    * @param y vertical position of the lit pixel
+   * @return share of the light from 0 for full shadow through 1
    */
   public static double transmission(List<VnStageShadow> shadows, double sx, double sy, double x, double y) {
     return transmission(shadows, sx, sy, x, y, 4);
   }
 
+  /**
+   * Returns how much light gets from one point to another, like the method with four samples.
+   *
+   * @param samples number of lines tested for soft edges; 1 gives hard edges
+   */
   static double transmission(List<VnStageShadow> shadows, double sx, double sy, double x, double y, int samples) {
     double blocked = 0;
     for (VnStageShadow shadow : shadows) {
@@ -85,6 +105,10 @@ public final class VnStageShadow {
     return 1 - blocked;
   }
 
+  /**
+   * Returns the share of the lines from the source to a pixel that this object blocks, 0 through 1, without its
+   * opacity.
+   */
   private double coverage(double sx, double sy, double x, double y, int samples) {
     double dx = x - sx;
     double dy = y - sy;
@@ -101,6 +125,14 @@ public final class VnStageShadow {
     return hit / (double) samples;
   }
 
+  /**
+   * Returns whether a line touches the object. A line that starts inside it does too.
+   *
+   * @param sx horizontal start of the line
+   * @param sy vertical start of the line
+   * @param dx horizontal distance to its end
+   * @param dy vertical distance to its end
+   */
   private boolean crosses(double sx, double sy, double dx, double dy) {
     if (shape == OccluderShape.BOX) return crossesBox(sx, sy, dx, dy);
     if (shape == OccluderShape.ELLIPSE) return crossesEllipse(sx, sy, dx, dy);
@@ -122,6 +154,7 @@ public final class VnStageShadow {
     return sourceInside;
   }
 
+  /** Returns whether a line touches the box around the outline. */
   private boolean crossesBox(double sx, double sy, double dx, double dy) {
     if (dx == 0 && (sx < left || sx > right) || dy == 0 && (sy < top || sy > bottom)) return false;
     double tx1 = dx == 0 ? 0 : (left - sx) / dx;
@@ -133,6 +166,7 @@ public final class VnStageShadow {
     return near <= far;
   }
 
+  /** Returns whether a line touches the ellipse that fills the bounds. Its closest point to the center decides. */
   private boolean crossesEllipse(double sx, double sy, double dx, double dy) {
     double rx = (right - left) / 2;
     double ry = (bottom - top) / 2;

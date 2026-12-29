@@ -7,7 +7,14 @@ import java.util.Map;
 
 import com.jvn.core.vn.LayeredCharacterResolver;
 
-/** Plans how each layer of a character is drawn while its expression changes. */
+/**
+ * Plans how each layer of a character is drawn while its expression changes.
+ *
+ * <p>Fading two pictures in opposite directions makes the character transparent halfway, so that the background
+ * shows through. The opacities here avoid that: the new picture appears over the old one, and the old one stays
+ * for as long as it is needed to keep the character as opaque as before. The class only calculates;
+ * {@link VnCharacterRenderer} does the drawing.
+ */
 final class VnLayerCrossfade {
   /** Part of the fade after which the new picture is complete. What is left of the old one disappears in the rest. */
   private static final double NEW_PICTURE_COMPLETE = 0.75;
@@ -15,22 +22,25 @@ final class VnLayerCrossfade {
   private VnLayerCrossfade() {}
 
   /**
-   * Opacity of a new picture that is drawn over the old one.
+   * Returns the opacity of a new picture that is drawn over the old one. It is complete after three quarters of
+   * the fade.
    *
    * @param baseAlpha opacity of the whole character
    * @param progress progress of the fade from 0 to 1
+   * @return opacity from 0 through {@code baseAlpha}
    */
   static double fadeIn(double baseAlpha, double progress) {
     return baseAlpha * newPictureShare(progress);
   }
 
   /**
-   * Opacity of the old picture below a new one with the opacity {@link #fadeIn}. Where both cover the same pixel,
-   * they are together as opaque as the character is without a fade. Two pictures that simply fade in opposite
-   * directions would let what is behind the character show through.
+   * Returns the opacity of the old picture below a new one with the opacity {@link #fadeIn}. Where both cover
+   * the same pixel, they are together as opaque as the character is without a fade. Two pictures that simply
+   * fade in opposite directions would let what is behind the character show through.
    *
    * @param baseAlpha opacity of the whole character
    * @param progress progress of the fade from 0 to 1
+   * @return opacity from 0 through {@code baseAlpha}
    */
   static double fadeOut(double baseAlpha, double progress) {
     double share = newPictureShare(progress);
@@ -42,17 +52,35 @@ final class VnLayerCrossfade {
     return baseAlpha * (1.0 - share) / (1.0 - baseAlpha * share);
   }
 
+  /** Returns how far the new picture has appeared, from 0 to 1. It reaches 1 before the fade ends. */
   private static double newPictureShare(double progress) {
     return Math.min(1.0, Math.max(0.0, progress / NEW_PICTURE_COMPLETE));
   }
 
+  /**
+   * One picture to draw during a fade.
+   *
+   * @param layerId id of the layer
+   * @param path path of its picture
+   * @param alpha opacity to draw it with, which already includes that of the character
+   */
   record LayerDrawPlanEntry(String layerId, String path, double alpha) {}
 
   /**
-   * Builds a per-layer draw plan for an expression transition: unchanged layers draw once at
-   * full alpha (no flicker), changed pairs crossfade, added layers fade in, removed layers fade out.
-   * Layers keep the order of the new expression. A replaced layer is drawn just below its replacement,
-   * and a removed layer just below the layer that covered it before.
+   * Builds a per-layer draw plan for an expression transition: unchanged layers draw once at full alpha (no
+   * flicker), changed pairs crossfade, added layers fade in, removed layers fade out.
+   *
+   * <p>Layers keep the order of the new expression. A replaced layer is drawn just below its replacement, and a
+   * removed layer just below the layer that covered it before.
+   *
+   * @param diff which layers stay, change, appear and disappear
+   * @param fromLayerOrder layer ids of the old expression, from the lowest to the highest
+   * @param toLayerOrder layer ids of the new expression, from the lowest to the highest
+   * @param fromLayerPathsById pictures of the old layers
+   * @param toLayerPathsById pictures of the new layers
+   * @param baseAlpha opacity of the whole character
+   * @param progress progress of the fade from 0 to 1
+   * @return the pictures in the order in which they are drawn. Layers without a picture are left out.
    */
   static List<LayerDrawPlanEntry> buildLayerCrossfadePlan(
       LayeredCharacterResolver.ExpressionLayerDiff diff,
@@ -94,6 +122,7 @@ final class VnLayerCrossfade {
     return plan;
   }
 
+  /** Adds layers with the same opacity to the plan, skipping those without a picture. */
   private static void addLayers(
       List<LayerDrawPlanEntry> plan, List<String> layerIds, Map<String, String> pathsById, double alpha) {
     for (String layerId : layerIds) {

@@ -23,8 +23,14 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
 /**
- * Fonts, colours and images for dialogue and choices, worked out from the project's UI style, the menu theme and
+ * Fonts, colors and images for dialogue and choices, worked out from the project's UI style, the menu theme and
  * the player's accessibility settings. Create a new one when any of those change.
+ *
+ * <p>The sources are applied in this order, and later ones win: built-in defaults, the project's style, the
+ * accessibility theme, and the player's font size. A state without a value of its own takes that of a related
+ * one. For example, a selected choice looks like one under the mouse unless the style says otherwise.
+ *
+ * <p>The fields are read directly by the renderers and must not be changed after construction.
  */
 final class VnUiAppearance {
   static final String DEFAULT_FONT_FAMILY = "SansSerif";
@@ -39,12 +45,18 @@ final class VnUiAppearance {
   static final Color CHOICE_DISABLED_COLOR = Color.web("#121826A0");
   static final Color TEXT_COLOR_DISABLED = Color.web("#6878A0");
   static final Color CHOICE_DISABLED_BORDER_COLOR = Color.web("#28345060");
+  /** Height of a character as a fraction of the scene's height. */
   static final double DEFAULT_CHARACTER_HEIGHT_FACTOR = 0.85;
+  /** Where characters stand, as a fraction of the scene's height. 1 is the bottom edge. */
   static final double DEFAULT_CHARACTER_BASELINE_Y = 1.0;
 
   private final File projectRoot;
   /** The menu theme's font, used when a story asks for the built-in dialogue style. */
   final String interfaceFontFamily;
+  /**
+   * Whether boxes without a picture are drawn as glass. An accessibility theme turns this off, because its
+   * colors would not be visible.
+   */
   final boolean glass;
   Font nameFont;
   Font dialogueFont;
@@ -70,6 +82,7 @@ final class VnUiAppearance {
   Color bubbleBorderFillColor;
   Color bubbleSpeakerTextFillColor;
   Color bubbleTextFillColor;
+  /** Opacity of the color that is laid over the picture of the text box, 0 through 1. */
   double textBoxAssetOverlayOpacity;
   double nameBoxRenderOpacity;
   double nvlPanelOpacity;
@@ -88,12 +101,15 @@ final class VnUiAppearance {
   Color choiceDisabledBorderColor;
   double choiceCornerRadius;
   double choiceBorderWidth;
+  /** Distance in pixels from the middle of a choice to the baseline of its text. */
   double choiceTextBaselineOffset;
   double bubbleCornerRadius;
   double bubbleBorderWidth;
+  /** Alignment of the speaker's name, from 0 for left to 1 for right. */
   double nameTextXAlign;
   double dialogueTextXAlign;
   double choiceTextXAlign;
+  /** Outline of the text box, or an empty list for a rectangle. See {@link VnBoundsPolygons}. */
   List<BoundsPointCodec.Point> textBoxBoundsPolygon;
   List<BoundsPointCodec.Point> nameBoxBoundsPolygon;
   List<BoundsPointCodec.Point> dialogueTextBoundsPolygon;
@@ -101,6 +117,17 @@ final class VnUiAppearance {
   double characterHeightFactor;
   double characterBaselineY;
 
+  /**
+   * Works out the appearance. Values outside of their range are limited, and invalid colors or missing fonts
+   * are replaced by defaults, so a mistake in a style never prevents a frame.
+   *
+   * @param resolved the project's style
+   * @param menuTheme theme of the menus, whose font and glass look the dialogue shares
+   * @param accessibilityTheme theme chosen by the player, or {@code null} for none
+   * @param fontScale the player's factor for the size of all fonts
+   * @param projectRoot folder in which fonts are searched for, or {@code null} for the running game
+   * @param loadImage loads a picture by its path; must accept {@code null} and may return it
+   */
   VnUiAppearance(VnUiStyleSpec resolved, MenuTheme menuTheme, AccessibilityThemeLoader accessibilityTheme,
                  double fontScale, File projectRoot, Function<String, Image> loadImage) {
     this.projectRoot = projectRoot;
@@ -224,6 +251,7 @@ final class VnUiAppearance {
     applyFontScale(fontScale);
   }
 
+  /** Changes the size of all fonts by a factor and keeps their family and weight. */
   private void applyFontScale(double scale) {
     if (Math.abs(scale - 1.0) < 0.0001) return;
     nameFont = Font.font(nameFont.getFamily(), fontWeightOf(nameFont, FontWeight.BOLD),
@@ -234,6 +262,10 @@ final class VnUiAppearance {
         choiceFont.getSize() * scale);
   }
 
+  /**
+   * Replaces colors, opacities, borders and fonts with those of the theme. What the theme doesn't set stays as
+   * it is.
+   */
   private void applyAccessibilityThemeOverrides(AccessibilityThemeLoader theme) {
     // Colours
     dialogueTextFillColor  = parseColor(theme.dialogueTextColor(null),  dialogueTextFillColor);

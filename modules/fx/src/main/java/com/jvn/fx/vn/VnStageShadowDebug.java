@@ -5,7 +5,11 @@ import com.jvn.core.vn.stage.VnStagePreset.Light;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Inspect the same coverage and ray tests that shade gameplay pixels. */
+/**
+ * Shows where the shadows of one light fall and why. The editor and the headless renderer use it to explain a
+ * stage to its author. It runs the same coverage and ray tests that shade gameplay pixels, so what it shows is
+ * what the game does.
+ */
 public final class VnStageShadowDebug {
   private final VnStagePreset stage;
   private final VnStageLightField field;
@@ -17,6 +21,8 @@ public final class VnStageShadowDebug {
   /**
    * Prepares the check of one light.
    *
+   * @param preset stage with the objects that cast shadows
+   * @param light light to check; if it casts no shadows, the mask is empty and no ray is blocked
    * @param width width of the raster in pixels
    * @param height height of the raster in pixels
    */
@@ -30,8 +36,10 @@ public final class VnStageShadowDebug {
   }
 
   /**
-   * Returns an image that marks shadowed pixels in red, more opaque where they are darker. The ARGB pixels
-   * are in rows from the top.
+   * Returns an image that marks shadowed pixels in pink, more opaque where they are darker. Everything else is
+   * transparent.
+   *
+   * @return the ARGB pixels in rows from the top
    */
   public int[] mask() {
     int[] pixels = new int[width * height];
@@ -55,6 +63,9 @@ public final class VnStageShadowDebug {
   /**
    * Returns light rays to a coarse grid of lit points or, for a light on the floor, to the corners of the
    * shadows.
+   *
+   * @return the rays in raster pixels. For a light on the floor, the last one goes from the lamp to the point
+   *     below it.
    */
   public List<Ray> sampledRays() {
     List<Ray> rays = new ArrayList<>();
@@ -88,6 +99,7 @@ public final class VnStageShadowDebug {
     return rays;
   }
 
+  /** Returns how much of the light a pixel loses to shadows. Pixels that the light doesn't reach lose nothing. */
   private double blocked(double x, double y) {
     if (field.weight(x, y) <= 0.001) return 0;
     return 1 - field.transmission(blockers, x, y, light.shadowQuality());

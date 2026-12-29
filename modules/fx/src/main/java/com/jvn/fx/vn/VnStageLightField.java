@@ -7,7 +7,17 @@ import com.jvn.core.vn.stage.VnStagePreset.LightFalloff;
 import com.jvn.core.vn.stage.VnStagePreset.LightType;
 import com.jvn.core.vn.stage.VnStagePreset.ShadowQuality;
 
-/** A light's pixel-space geometry. Shared by the editor preview and gameplay. */
+/**
+ * A light's pixel-space geometry: which pixels it reaches and how strongly. Shared by the editor preview and
+ * gameplay, so that both look the same.
+ *
+ * <p>Each type of light has its own shape: a circle, a cone, a strip, an area or window, a polygon, or the
+ * whole stage. All need a target, which is the lit place, and a source, which gives the direction. Color,
+ * intensity and shadows are not part of the field.
+ *
+ * <p>Objects of this class can't be changed and can be used on any thread. The falloff is calculated once into
+ * a table, because {@link #weight} is called for each pixel.
+ */
 public final class VnStageLightField {
   private static final int CURVE_STEPS = 256;
 
@@ -31,14 +41,17 @@ public final class VnStageLightField {
   private final double top;
   private final double bottom;
   private final List<double[]> polygon;
+  /** Strength of the light by closeness to its center, from 0 at the edge to 1. */
   private final double[] curve = new double[CURVE_STEPS + 1];
 
   /**
-   * Converts a light to pixels.
+   * Converts a light of a stage to pixels.
    *
-   * @param width width of the stage
-   * @param height height of the stage
-   * @param scale factor from stage to raster size
+   * @param light light with positions as fractions of the stage
+   * @param width width of the stage in pixels
+   * @param height height of the stage in pixels
+   * @param scale factor from stage to raster size, below 1 to calculate at a lower resolution
+   * @return field whose coordinates are raster pixels
    */
   public static VnStageLightField forLight(Light light, double width, double height, double scale) {
     double w = width * scale;
@@ -51,15 +64,30 @@ public final class VnStageLightField {
         light.areaAspect());
   }
 
+  /**
+   * Returns the left edge of the area that the light can reach, in raster pixels. It is infinite for light
+   * without bounds.
+   */
   double left() { return left; }
+  /** Returns the right edge of the area that the light can reach. */
   double right() { return right; }
+  /** Returns the top edge of the area that the light can reach. */
   double top() { return top; }
+  /** Returns the bottom edge of the area that the light can reach. */
   double bottom() { return bottom; }
 
   /**
    * Creates a field from positions and a radius in pixels. The radius is at least 1; the reach of shadows and
    * the angle of the beam follow from it.
    *
+   * @param type shape of the light
+   * @param targetX horizontal position of the lit place
+   * @param targetY vertical position of the lit place
+   * @param sourceX horizontal position of the source
+   * @param sourceY vertical position of the source
+   * @param radius size of the light
+   * @param softness softness of the edge, 0 through 1; only some falloffs use it
+   * @param falloff how the light gets weaker towards the edge
    * @param polygon corners of the lit area as pairs of x and y, or {@code null} for none
    */
   public VnStageLightField(LightType type, double targetX, double targetY, double sourceX,
@@ -133,12 +161,26 @@ public final class VnStageLightField {
     }
   }
 
-  /** Returns whether a rectangle in raster pixels may be lit. It only compares bounds. */
+  /**
+   * Returns whether a rectangle in raster pixels may be lit. It only compares bounds, so {@code true} doesn't
+   * guarantee that any pixel is lit.
+   *
+   * @param x left edge
+   * @param y top edge
+   * @param w width
+   * @param h height
+   */
   public boolean intersects(double x, double y, double w, double h) {
     return x <= right && x + w >= left && y <= bottom && y + h >= top;
   }
 
-  /** Returns the strength of the light at a raster pixel, 0 through 1, without shadows and intensity. */
+  /**
+   * Returns the strength of the light at a raster pixel, without shadows and intensity.
+   *
+   * @param x horizontal position
+   * @param y vertical position
+   * @return strength from 0 for unlit through 1
+   */
   public double weight(double x, double y) {
     if (x < left || x > right || y < top || y > bottom) return 0;
     return switch (type) {
@@ -151,20 +193,41 @@ public final class VnStageLightField {
     };
   }
 
-  /** Returns how much of the light reaches a raster pixel past the shadows, 0 through 1. */
+  /**
+   * Returns how much of the light reaches a raster pixel past the shadows. Ambient light has no direction and
+   * is never blocked.
+   *
+   * @param shadows objects in the way, prepared for the same raster size
+   * @param x horizontal position
+   * @param y vertical position
+   * @param quality how finely soft edges are calculated
+   * @return share of the light from 0 for full shadow through 1
+   */
   public double transmission(List<VnStageShadow> shadows, double x, double y, ShadowQuality quality) {
     if (shadows.isEmpty() || type == LightType.AMBIENT) return 1;
     return VnStageShadow.transmission(shadows, raySourceX(x), raySourceY(y), x, y, quality.samples());
   }
 
+  /**
+   * Returns the horizontal position from which light reaches a pixel. Directional light comes from the same
+   * direction everywhere, so its source moves with the pixel.
+   */
   double raySourceX(double x) {
     return type == LightType.DIRECTIONAL ? x - (axisLength > 0 ? axisX : 0) * shadowReach : sourceX;
   }
 
+  /**
+   * Returns the vertical position from which light reaches a pixel. Without a direction, directional light
+   * comes from above.
+   */
   double raySourceY(double y) {
     return type == LightType.DIRECTIONAL ? y - (axisLength > 0 ? axisY : 1) * shadowReach : sourceY;
   }
 
+  /**
+   * Returns the strength of an area light, which is an ellipse, or of a window, which is a rectangle. Both are
+   * turned towards the source.
+   */
   private double areaWeight(double x, double y, boolean window) {
     double dx = x - targetX;
     double dy = y - targetY;
@@ -176,6 +239,10 @@ public final class VnStageLightField {
     return sample(1 - (window ? Math.max(Math.abs(a), Math.abs(b)) : Math.sqrt(a * a + b * b)));
   }
 
+  /**
+   * Returns the strength of a cone, which gets weaker with distance from the source and towards the edge of the
+   * beam.
+   */
   private double coneWeight(double x, double y) {
     double dx = x - sourceX;
     double dy = y - sourceY;
@@ -188,6 +255,7 @@ public final class VnStageLightField {
     return sample(1 - angle / coneAngle) * (1 - distance / coneRange);
   }
 
+  /** Returns the strength of a strip between source and target, which gets weaker towards its sides and ends. */
   private double stripWeight(double x, double y) {
     if (axisLength <= 1e-6) return 0;
     double dx = x - sourceX;
@@ -199,6 +267,10 @@ public final class VnStageLightField {
         * Math.min(1, Math.sin(along / axisLength * Math.PI) + 0.18);
   }
 
+  /**
+   * Returns the strength of a polygon. It is brightest inside, a little weaker towards its edge, and fades
+   * outside within the radius.
+   */
   private double polygonWeight(double x, double y) {
     if (polygon.size() < 3) return 0;
     boolean inside = false;
@@ -220,6 +292,11 @@ public final class VnStageLightField {
     return 0.72 * sample(1 - d / radius);
   }
 
+  /**
+   * Reads the falloff from the table.
+   *
+   * @param proximity 0 at the edge of the light and 1 at its center; other values are limited
+   */
   private double sample(double proximity) {
     if (proximity <= 0) return 0;
     if (proximity >= 1) return 1;
@@ -228,5 +305,6 @@ public final class VnStageLightField {
     return curve[lower] + (curve[lower + 1] - curve[lower]) * (index - lower);
   }
 
+  /** Returns the square of a distance, which avoids a slow square root where only comparisons are needed. */
   private static double squaredDistance(double x, double y) { return x * x + y * y; }
 }

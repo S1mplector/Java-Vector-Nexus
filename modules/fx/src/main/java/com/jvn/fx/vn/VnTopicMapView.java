@@ -43,8 +43,18 @@ import javafx.scene.transform.Scale;
 import javafx.stage.Stage;
 import org.slf4j.LoggerFactory;
 
-/** Shows a project-authored choice map over the VN canvas. Routes still run through VNS. */
+/**
+ * Shows a project-authored choice map over the VN canvas. Routes still run through VNS.
+ *
+ * <p>The player and the editor's preview place this above the canvas and call {@link #sync} regularly. It
+ * appears by itself while the story is at a choice that the map contains, and hides otherwise. The map can be
+ * moved and zoomed, has a search field and shows which lessons are done.
+ *
+ * <p>The lessons are at the outer edges and the title is in the middle. The first half of the branches is on
+ * the left and the other one on the right. See {@link VnTopicMap} for the contents.
+ */
 public final class VnTopicMapView extends StackPane {
+  /** Width of the map before zooming, in pixels. Maps with more levels are wider. */
   private double mapWidth;
   private static final double GROUP_WIDTH = 192;
   private static final double GROUP_HEIGHT = 64;
@@ -70,6 +80,7 @@ public final class VnTopicMapView extends StackPane {
   private final Map<String, Image> images = new HashMap<>();
   private final Map<VnTopicMap.Lesson, Button> topicButtons = new HashMap<>();
   private final Map<String, Button> groupButtons = new HashMap<>();
+  /** Called after the player has chosen something. */
   private final Runnable onSelect;
   private final Button manual = new Button("Engine reference ↗");
   private final MenuButton branchPicker = new MenuButton("Focus a branch");
@@ -86,7 +97,7 @@ public final class VnTopicMapView extends StackPane {
   /**
    * Creates a hidden view.
    *
-   * @param onSelect run after the player has chosen something
+   * @param onSelect run after the player has chosen something and the story has moved on
    */
   public VnTopicMapView(Runnable onSelect) {
     this.onSelect = onSelect;
@@ -189,12 +200,25 @@ public final class VnTopicMapView extends StackPane {
     setZoom(1);
   }
 
-  /** Returns whether a map is shown. */
+  /** Returns whether a map is shown. The player should then leave mouse and keyboard to it. */
   public boolean isActive() {
     return activeScene != null;
   }
 
-  /** Called by the player and editor preview as their active scene changes. */
+  /**
+   * Shows, updates or hides the map according to the story. The player and the editor's preview call this as
+   * their active scene changes; calling it without a change is cheap.
+   *
+   * <p>The story variable {@code ui.topicMap} holds the path of the map. It is shown while the story is at a
+   * choice that leads to an entry of the map, unless an error or an overlay screen is open. When it appears,
+   * the group is centered that the player comes from or, on the first visit, the one that the map names as its
+   * start.
+   *
+   * <p>A map that can't be read is logged and not shown, so that the normal choices can be used.
+   *
+   * @param scene active story, or {@code null} for none
+   * @param root project folder, or {@code null} for the running game
+   */
   public void sync(VnScene scene, File root) {
     Object pathValue = scene == null ? null : scene.getState().getVariable(VnTopicMap.VARIABLE);
     if (!(pathValue instanceof String path) || path.isBlank()
@@ -285,6 +309,7 @@ public final class VnTopicMapView extends StackPane {
     });
   }
 
+  /** Hides the map. The graph is kept for the next time. */
   private void deactivate() {
     if (activeScene == null) return;
     activeScene = null;
@@ -292,12 +317,22 @@ public final class VnTopicMapView extends StackPane {
     setVisible(false);
   }
 
+  /**
+   * Goes to an entry in the story, hides the map and reports the choice. Nothing happens if the entry can't be
+   * reached.
+   *
+   * @param route labels from the branch to the lesson
+   */
   private void select(String... route) {
     if (activeScene == null || !VnTopicMap.open(activeScene, route)) return;
     deactivate();
     onSelect.run();
   }
 
+  /**
+   * Creates all cards and lines of the map. The width follows from the number of levels, and the height from
+   * the side with more lessons.
+   */
   private void buildGraph() {
     graph.getChildren().clear();
     topicButtons.clear();
@@ -330,6 +365,10 @@ public final class VnTopicMapView extends StackPane {
     updateSearch();
   }
 
+  /**
+   * Marks the lessons that match the search field and lists them in the menu next to it. All words have to be
+   * in the title of a lesson or in those of the entries above it.
+   */
   private void updateSearch() {
     searchResults.hide();
     var matches = searchResults.getItems();
@@ -366,24 +405,36 @@ public final class VnTopicMapView extends StackPane {
         matches.size() == 1 ? "1 match" : matches.size() + " matches");
   }
 
+  /** Returns the height that the branches of one side need, in pixels before zooming. */
   private double sideHeight(java.util.List<VnTopicMap.Branch> branches) {
     return branches.stream().mapToDouble(branch -> branchHeight(branch) + 24).sum();
   }
 
+  /** Returns the height of a branch with its groups. */
   private double branchHeight(VnTopicMap.Branch branch) {
     double rows = branch.groups().stream().mapToDouble(this::groupHeight).sum();
     return Math.max(TOPIC_HEIGHT, rows + Math.max(0, branch.groups().size() - 1) * GROUP_GAP);
   }
 
+  /** Returns the height of a group with its sections. */
   private double groupHeight(VnTopicMap.Group group) {
     return group.sections().stream().mapToDouble(this::sectionHeight).sum()
         + Math.max(0, group.sections().size() - 1) * GROUP_GAP;
   }
 
+  /** Returns the height of a section, which has at least one row. */
   private double sectionHeight(VnTopicMap.Section section) {
     return Math.max(1, section.lessons().size()) * ROW_STEP;
   }
 
+  /**
+   * Creates the branches of one side with everything below them. A card is centered vertically on its children
+   * and connected with them by lines. Levels that a branch doesn't have are skipped.
+   *
+   * @param branches branches of this side
+   * @param left whether this is the left side
+   * @param height height of the map
+   */
   private void buildSide(java.util.List<VnTopicMap.Branch> branches, boolean left, double height) {
     double top = (height - sideHeight(branches)) / 2;
     double branchX = left ? mapWidth / 2 - 404 : mapWidth / 2 + 184;
@@ -465,6 +516,7 @@ public final class VnTopicMapView extends StackPane {
     }
   }
 
+  /** Returns the color of a branch, or {@code null} if it has none or it can't be read. */
   private Color branchAccent(VnTopicMap.Branch branch) {
     if (branch.color().isBlank()) return null;
     try {
@@ -475,6 +527,12 @@ public final class VnTopicMapView extends StackPane {
     }
   }
 
+  /**
+   * Colors a card in a mixture of the theme's background and the branch's color.
+   *
+   * @param accent color of the branch, or {@code null} to keep the normal look
+   * @param tint share of the color, 0 through 1
+   */
   private void tintCard(Button card, Color accent, double tint) {
     if (accent == null) return;
     card.getStyleClass().add("topic-map-tinted");
@@ -482,6 +540,7 @@ public final class VnTopicMapView extends StackPane {
     card.setStyle("-topic-edge: " + cssColor(accent) + "; -topic-paper: " + cssColor(paper) + ";");
   }
 
+  /** Draws a curved line between two cards, behind everything else. */
   private void connect(double x, double y, double endX, double endY, Color color, double width) {
     double mid = (x + endX) / 2;
     CubicCurve edge = new CubicCurve(x, y, mid, y, mid, endY, endX, endY);
@@ -492,6 +551,7 @@ public final class VnTopicMapView extends StackPane {
     graph.getChildren().add(0, edge);
   }
 
+  /** Adds a card to the map at a fixed place. */
   private void place(javafx.scene.layout.Region node, double x, double y, double width, double height) {
     node.setLayoutX(x);
     node.setLayoutY(y);
@@ -499,6 +559,13 @@ public final class VnTopicMapView extends StackPane {
     graph.getChildren().add(node);
   }
 
+  /**
+   * Loads a picture for a card. Each file is only read once.
+   *
+   * @param path path of the picture; blank for none
+   * @param size largest width and height in pixels
+   * @return a new view of the picture, or {@code null} if there is none or it can't be read
+   */
   private Node graphic(String path, int size) {
     if (path == null || path.isBlank()) return null;
     Image image = images.computeIfAbsent(path, key -> {
@@ -517,6 +584,10 @@ public final class VnTopicMapView extends StackPane {
     return view;
   }
 
+  /**
+   * Zooms out until the whole map is visible, as far as the limits of {@link #setZoom} allow, and centers it.
+   * It is never enlarged.
+   */
   private void fit() {
     double fitScale = Math.min(scroll.getViewportBounds().getWidth() / mapWidth,
         scroll.getViewportBounds().getHeight() / graph.getPrefHeight());
@@ -526,6 +597,10 @@ public final class VnTopicMapView extends StackPane {
     scroll.setVvalue(0.5);
   }
 
+  /**
+   * Sets the zoom factor and shows it. It is limited, but always allows the whole height of the map to be
+   * visible.
+   */
   private void setZoom(double scale) {
     double fitHeight = scroll.getViewportBounds().getHeight() / Math.max(1, graph.getPrefHeight());
     double minimum = fitHeight > 0 ? Math.min(MIN_ZOOM, fitHeight) : MIN_ZOOM;
@@ -536,11 +611,18 @@ public final class VnTopicMapView extends StackPane {
     zoomLabel.setText(Math.round(value * 100) + "%");
   }
 
+  /** Changes the zoom and keeps the middle of the visible area in place. */
   private void zoomCentered(double scale) {
     var area = scroll.getViewportBounds();
     zoomAround(scale, area.getWidth() / 2, area.getHeight() / 2);
   }
 
+  /**
+   * Changes the zoom and keeps the point under the mouse in place.
+   *
+   * @param sceneX horizontal position in the JavaFX scene
+   * @param sceneY vertical position in the JavaFX scene
+   */
   private void zoomAtPointer(double scale, double sceneX, double sceneY) {
     Node viewport = scroll.lookup(".viewport");
     if (viewport == null) return;
@@ -548,6 +630,12 @@ public final class VnTopicMapView extends StackPane {
     zoomAround(scale, pivot.getX(), pivot.getY());
   }
 
+  /**
+   * Changes the zoom and keeps a point in place.
+   *
+   * @param x horizontal position in the visible area
+   * @param y vertical position in the visible area
+   */
   private void zoomAround(double scale, double x, double y) {
     var area = scroll.getViewportBounds();
     double previous = zoom.getX();
@@ -557,6 +645,12 @@ public final class VnTopicMapView extends StackPane {
     scrollTo(worldX * zoom.getX() - x, worldY * zoom.getX() - y);
   }
 
+  /**
+   * Shows one side of the map at a readable size.
+   *
+   * @param left whether to show the left side
+   * @param y vertical position to center, in pixels before zooming
+   */
   private void centerOnSide(boolean left, double y) {
     var area = scroll.getViewportBounds();
     double span = mapWidth > 2040 ? 1120 : mapWidth > 1520 ? 860 : 610;
@@ -565,6 +659,12 @@ public final class VnTopicMapView extends StackPane {
         y * zoom.getX() - area.getHeight() / 2);
   }
 
+  /**
+   * Moves the map so that a lesson is in the middle, and enlarges it if it is too small to read.
+   *
+   * @param x left edge of the card, in pixels before zooming
+   * @param y top edge of the card, in pixels before zooming
+   */
   private void showCard(double x, double y) {
     var area = scroll.getViewportBounds();
     double scale = Math.max(0.90, zoom.getX());
@@ -573,10 +673,12 @@ public final class VnTopicMapView extends StackPane {
         (y + TOPIC_HEIGHT / 2) * scale - area.getHeight() / 2);
   }
 
+  /** Returns by how many pixels the zoomed map is larger than the visible area, at least 0. */
   private double overflow(double dimension, double viewport) {
     return Math.max(0, dimension * zoom.getX() - viewport);
   }
 
+  /** Scrolls to a position in pixels of the zoomed map. A direction in which everything is visible is centered. */
   private void scrollTo(double x, double y) {
     var area = scroll.getViewportBounds();
     double width = overflow(mapWidth, area.getWidth());
@@ -585,6 +687,7 @@ public final class VnTopicMapView extends StackPane {
     scroll.setVvalue(height > 0 ? Math.clamp(y / height, 0, 1) : 0.5);
   }
 
+  /** Gives the map the fonts and colors of the project's menus. */
   private void applyMenuStyle(MenuTheme theme) {
     String family = ProjectFontResolver.resolve(project, theme.getItemFont().getFamily(),
         null, 14, "SansSerif").getFamily();
@@ -609,10 +712,12 @@ public final class VnTopicMapView extends StackPane {
     board.setStyle(colors + surfaces + "-fx-font-family: \"" + family.replace("\"", "") + "\";");
   }
 
+  /** Returns a color as CSS text. */
   private static String cssColor(Color color) {
     return color.toString().replace("0x", "#");
   }
 
+  /** Turns the full screen mode of the window on or off. */
   private void toggleFullScreen() {
     if (getScene() != null && getScene().getWindow() instanceof Stage stage) {
       stage.setFullScreen(!stage.isFullScreen());

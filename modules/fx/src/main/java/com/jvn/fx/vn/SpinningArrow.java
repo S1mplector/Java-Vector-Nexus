@@ -6,12 +6,26 @@ import java.util.List;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 
-/** A tiny extruded arrow, projected onto the existing canvas without a 3D scene or textures. */
+/**
+ * A tiny extruded arrow, projected onto the existing canvas without a 3D scene or textures. It can replace the
+ * usual sign that the player may continue; a story chooses it with the variable {@code ui.continueIndicator}.
+ */
 final class SpinningArrow {
+  /** Corners of the arrow in pixels around its center. */
   private static final double[][] OUTLINE = {{-12,-5},{2,-5},{2,-12},{15,0},{2,12},{2,5},{-12,5}};
+  /** A side of the arrow after projection, with its average depth. Higher depths are closer to the viewer. */
   private record Face(double[] x, double[] y, double depth, Color color) {}
   private SpinningArrow() {}
 
+  /**
+   * Draws the arrow. It makes one turn around its vertical axis in three seconds.
+   *
+   * @param gc context to draw on; its state is restored afterwards
+   * @param x horizontal center in pixels
+   * @param y vertical center in pixels
+   * @param millis animation time in milliseconds
+   * @param still whether to show it at a fixed angle, for players who want less motion
+   */
   static void draw(GraphicsContext gc, double x, double y, long millis, boolean still) {
     double angle = still ? .4 : millis * Math.PI / 1500;
     double cos = Math.cos(angle), sin = Math.sin(angle);
@@ -35,6 +49,12 @@ final class SpinningArrow {
     gc.restore();
   }
 
+  /**
+   * Collects the corners of one side and works out its depth.
+   *
+   * @param points projected corners with their depth
+   * @param indices corners that belong to the side, in order
+   */
   private static Face face(double[][] points, int[] indices, Color color) {
     double[] x = new double[indices.length], y = new double[indices.length]; double depth = 0;
     for (int i = 0; i < indices.length; i++) { double[] point = points[indices[i]]; x[i] = point[0]; y[i] = point[1]; depth += point[2]; }

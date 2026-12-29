@@ -25,21 +25,42 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
-/** Draws story overlay screens and their facets, and finds the overlay button under the mouse. */
+/**
+ * Draws story overlay screens and their facets, and finds the overlay button under the mouse.
+ *
+ * <p>An overlay screen is a panel with a title, a text and buttons above the scene. Several can be open at
+ * once; the last one is on top. A facet adds texts, pictures, bars and source code to a screen, whose contents
+ * follow the variables of the story. A facet can also decorate dialogue without being a screen of its own.
+ */
 final class VnOverlayRenderer {
-  /** Font families from the current UI style. */
+  /**
+   * Font families from the current UI style.
+   *
+   * @param name font of titles
+   * @param dialogue font of texts
+   * @param choice font of buttons
+   */
   record FontFamilies(String name, String dialogue, String choice) {}
 
   private final GraphicsContext gc;
   private final FxTextMetrics textMetrics;
   private final Function<String, Image> loadImage;
   private final UnaryOperator<String> resolveText;
+  /** Prepared source code, kept for as long as its element exists. */
   private final Map<VnFacetSpec.Node, FacetCodeBlock> facetCode = new WeakHashMap<>();
   private AssetCatalog assets = new AssetCatalog();
   private VnState dialogueFacetState;
   private String dialogueFacetId;
   private VnReactiveOverlayScreenSpec dialogueFacet;
 
+  /**
+   * Creates a renderer.
+   *
+   * @param gc context to draw on
+   * @param textMetrics measures the texts
+   * @param loadImage loads a picture by its path; may return {@code null}
+   * @param resolveText translates a text and fills in its variables
+   */
   VnOverlayRenderer(GraphicsContext gc, FxTextMetrics textMetrics,
                     Function<String, Image> loadImage, UnaryOperator<String> resolveText) {
     this.gc = gc;
@@ -48,6 +69,10 @@ final class VnOverlayRenderer {
     this.resolveText = resolveText;
   }
 
+  /**
+   * Sets the project from which facets and source code are loaded, and drops what was loaded from the previous
+   * one.
+   */
   void setAssets(AssetCatalog assets) {
     this.assets = assets;
     facetCode.clear();
@@ -55,6 +80,15 @@ final class VnOverlayRenderer {
     dialogueFacet = null;
   }
 
+  /**
+   * Finds the button at a point. Screens are searched from the top down, and a modal screen blocks those below
+   * it.
+   *
+   * @param state current state; may be {@code null}
+   * @param width width of the scene in pixels
+   * @param height height of the scene in pixels
+   * @return the button, or {@code null} if there is none
+   */
   VnOverlayButtonSpec hoveredButton(VnState state, double width, double height, double mouseX, double mouseY) {
     if (state == null || !state.hasOverlayScreens()) return null;
     List<VnOverlayScreenSpec> screens = state.getOverlayScreens();
@@ -75,6 +109,16 @@ final class VnOverlayRenderer {
     return null;
   }
 
+  /**
+   * Draws all visible overlay screens from the bottom up. The scene behind them is darkened once if any of them
+   * asks for it.
+   *
+   * @param state current state; may be {@code null}
+   * @param width width of the scene in pixels
+   * @param height height of the scene in pixels
+   * @param hoveredButton button to highlight, or {@code null}
+   * @param fonts fonts of the current style
+   */
   void renderScreens(VnState state, double width, double height, VnOverlayButtonSpec hoveredButton, FontFamilies fonts) {
     if (state == null || !state.hasOverlayScreens()) return;
     boolean dimDrawn = false;
@@ -100,6 +144,14 @@ final class VnOverlayRenderer {
   }
 
   // Dialogue facets are passive decorations. Their ID and bindings follow saved/rolled-back story variables.
+  /**
+   * Draws the decoration that the variable {@code ui.dialogueFacet} names while a line is shown. The definition
+   * is only loaded when the name or the state changes. Names with other characters than letters, digits,
+   * {@code _} and {@code -} are ignored.
+   *
+   * @param showingDialogue whether a line is shown; without one, there is no decoration
+   * @param fonts fonts of the current style
+   */
   void renderDialogueFacet(VnState state, double width, double height, boolean showingDialogue, FontFamilies fonts) {
     Object setting = showingDialogue ? state.getVariable("ui.dialogueFacet") : null;
     String id = setting instanceof String name && !name.isBlank() ? name : null;
@@ -118,6 +170,12 @@ final class VnOverlayRenderer {
     }
   }
 
+  /**
+   * Draws the elements of a facet in the order of its definition. The position and size of an element are
+   * fractions of its parent. If the parent is hidden or defined later, they refer to the whole screen.
+   *
+   * @param root place of the screen
+   */
   private void renderFacet(VnReactiveOverlayScreenSpec screen, ScreenGeometry root, FontFamilies fonts) {
     VnFacetSpec facet = screen.getFacet();
     if (facet == null) return;
@@ -168,6 +226,10 @@ final class VnOverlayRenderer {
     }
   }
 
+  /**
+   * Draws the panel of a screen with title, text and, for a screen that closes by itself, a bar for the
+   * remaining time. The bar is full at five seconds or more.
+   */
   private void renderOverlayPanel(VnOverlayScreenSpec screen, ScreenGeometry geometry, FontFamilies fonts) {
     if (screen == null || geometry == null) return;
     gc.setFill(Color.rgb(18, 21, 28, 0.95));
@@ -209,6 +271,7 @@ final class VnOverlayRenderer {
     }
   }
 
+  /** Draws a button with its label. */
   private void renderOverlayButton(VnOverlayButtonSpec button, VnButtonGeometry geometry, boolean hovered, FontFamilies fonts) {
     if (button == null || geometry == null) return;
     Color fill = hovered ? Color.rgb(74, 122, 214, 0.92) : Color.rgb(43, 49, 60, 0.92);
@@ -226,12 +289,20 @@ final class VnOverlayRenderer {
     }
   }
 
+  /**
+   * Returns whether two buttons are the same one. Reactive screens create new button objects, so these are
+   * compared by screen and id.
+   */
   private static boolean sameOverlayButton(VnOverlayButtonSpec a, VnOverlayButtonSpec b) {
     if (a == null || b == null) return false;
     return Objects.equals(a.screenId(), b.screenId())
         && Objects.equals(a.id(), b.id());
   }
 
+  /**
+   * Breaks a text at spaces so that lines fit. A word that is longer than a line stays whole. Existing line
+   * breaks count as spaces.
+   */
   private List<String> wrapText(String text, double maxWidth, Font font) {
     List<String> lines = new ArrayList<>();
     if (text == null || text.isBlank()) return lines;
@@ -253,10 +324,15 @@ final class VnOverlayRenderer {
     return lines;
   }
 
+  /** Returns the width of a text in the canvas's current font. */
   private double measureText(String text) {
     return textMetrics.width(text, gc.getFont());
   }
 
+  /**
+   * Works out the place of a screen from its fractions of the scene, at least 40 pixels wide and high if there
+   * is room.
+   */
   private static ScreenGeometry computeOverlayScreenGeometry(VnOverlayScreenSpec screen, double viewportWidth, double viewportHeight) {
     double x = Scalars.clampFinite(viewportWidth * screen.getX(), 0, viewportWidth);
     double y = Scalars.clampFinite(viewportHeight * screen.getY(), 0, viewportHeight);
@@ -265,6 +341,10 @@ final class VnOverlayRenderer {
     return new ScreenGeometry(x, y, width, height);
   }
 
+  /**
+   * Works out the place of a button. Its position and size are fractions either of its screen or of the whole
+   * scene.
+   */
   private static VnButtonGeometry computeOverlayButtonGeometry(
       VnOverlayButtonSpec button,
       ScreenGeometry screen,
@@ -282,5 +362,6 @@ final class VnOverlayRenderer {
     return new VnButtonGeometry(x, y, width, height);
   }
 
+  /** Place of a screen or element in scene pixels. */
   private record ScreenGeometry(double x, double y, double width, double height) {}
 }

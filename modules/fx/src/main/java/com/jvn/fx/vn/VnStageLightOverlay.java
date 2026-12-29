@@ -13,8 +13,15 @@ import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
 
-/** Prepared light textures for canvas passes that sit above gameplay artwork. */
+/**
+ * Prepared light textures for canvas passes that sit above gameplay artwork, such as light in the foreground.
+ *
+ * <p>Calculating a light with its shadows takes too long for every frame. The result is therefore kept as a
+ * picture per light, which only has to be drawn. Create a new object when the stage, a light or the size
+ * changes.
+ */
 public final class VnStageLightOverlay {
+  /** Longest side of a texture in pixels. Light has no fine details, so enlarging it isn't visible. */
   private static final double MAX_TEXTURE_SIDE = 640;
   private final List<Patch> patches;
 
@@ -22,9 +29,13 @@ public final class VnStageLightOverlay {
 
   /**
    * Computes the textures of all active lights on one layer. Large stages are computed at a lower resolution.
+   * Shadows are included, except those that fall on the floor.
    *
+   * @param stage stage with the lights
+   * @param layer layer whose lights are used
    * @param width width of the stage in pixels
    * @param height height of the stage in pixels
+   * @return the prepared lights; empty if there are none or the stage has no size
    */
   public static VnStageLightOverlay prepare(VnStagePreset stage, LightLayer layer, double width, double height) {
     List<Patch> patches = new ArrayList<>();
@@ -65,7 +76,12 @@ public final class VnStageLightOverlay {
     return new VnStageLightOverlay(patches);
   }
 
-  /** Draws the lights at their places on the stage. The canvas state is restored afterwards. */
+  /**
+   * Draws the lights at their places on the stage, each with its blend mode. The canvas state is restored
+   * afterwards.
+   *
+   * @param graphics canvas whose coordinates are stage pixels
+   */
   public void draw(GraphicsContext graphics) {
     if (patches.isEmpty()) return;
     graphics.save();
@@ -76,5 +92,6 @@ public final class VnStageLightOverlay {
     graphics.restore();
   }
 
+  /** Picture of one light, and where it is drawn in stage pixels. */
   private record Patch(Image image, BlendMode blend, double x, double y, double width, double height) {}
 }

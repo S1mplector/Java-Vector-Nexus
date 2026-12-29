@@ -15,8 +15,13 @@ import javafx.scene.text.Font;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextAlignment;
 
-/** A read-only source view. File reads, highlighting and text measurement occur on changes only. */
+/**
+ * A read-only source view that shows a part of a project file with line numbers and highlighting. The guided
+ * tutorial uses it to show the script behind a scene. File reads, highlighting and text measurement occur on
+ * changes only.
+ */
 final class FacetCodeBlock {
+  /** First font for code that is installed. The order covers macOS, Windows and Linux. */
   private static final String FONT_FAMILY = List.of("Menlo", "Consolas", "DejaVu Sans Mono").stream()
       .filter(Font.getFamilies()::contains).findFirst().orElse("Monospaced");
   private static final Color PAPER = Color.web("#232323");
@@ -29,16 +34,40 @@ final class FacetCodeBlock {
   private static final Color NUMBER = Color.web("#f5ab91");
   private static final Color NAME = Color.web("#ffcc77");
 
+  /** Text of one color on one line, positioned relative to the block. */
   private record Run(String text, Color color, double x, double baseline) {}
+  /**
+   * Everything that is worked out once per size.
+   *
+   * @param font font of the code
+   * @param header height of the title bar
+   * @param height height of the whole block
+   * @param inset space at the edges
+   * @param runs the texts to draw
+   */
   private record Layout(Font font, double header, double height, double inset, List<Run> runs) {}
 
   private String source;
   private String region;
   private FacetCodeExcerpt excerpt;
+  /** What is shown instead of the code if it can't be loaded. */
   private String error;
   private double lastWidth, lastHeight;
   private Layout layout;
 
+  /**
+   * Draws the block. Its height follows the number of lines, and it is centered vertically in the area. If the
+   * file can't be read, a note is shown and the reason is logged once.
+   *
+   * @param gc context to draw on; its state is restored afterwards
+   * @param assets project that the file is loaded from
+   * @param path path of the file; nothing is drawn if it is blank
+   * @param selector name of a region in the file, or blank for all of it
+   * @param x left edge of the area in pixels
+   * @param y top edge of the area in pixels
+   * @param w width of the area in pixels
+   * @param h greatest height of the block in pixels
+   */
   void draw(GraphicsContext gc, AssetCatalog assets, String path, String selector,
             double x, double y, double w, double h) {
     if (path.isBlank()) return;
@@ -84,6 +113,10 @@ final class FacetCodeBlock {
     gc.restore();
   }
 
+  /**
+   * Works out the size of the font and the position of all texts. Long lines continue on the next row, which
+   * has no line number. If there are too many rows, the last one shows dots.
+   */
   private Layout arrange(double w, double h) {
     double size = Math.max(8, Math.min(24, Math.min(w / 37, h / 12)));
     Font font = Font.font(FONT_FAMILY, size);
@@ -145,6 +178,7 @@ final class FacetCodeBlock {
   }
 
   // Classes and colors follow the graphite palette in editor-code.css and editor.css.
+  /** Returns the color for a kind of code. Its names are the style classes of the code editors. */
   private static Color ink(String style) {
     return switch (style) {
       case "keyword", "vns-directive", "vns-command", "prop-key", "dsl-action",

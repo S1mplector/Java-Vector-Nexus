@@ -6,7 +6,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.ToDoubleFunction;
 
-/** Computes a viewport-bounded, content-sized layout for VN HUD toasts. */
+/**
+ * Computes the size and lines of the short messages that appear at the top of the scene. The box is as wide as
+ * its text, but leaves space at the edges of the scene. It only calculates, and gets the measuring of text
+ * passed in, so it can be tested without JavaFX.
+ */
 final class HudToastLayout {
   static final double HORIZONTAL_PADDING = 12.0;
   static final double VERTICAL_PADDING = 10.0;
@@ -14,12 +18,23 @@ final class HudToastLayout {
   private HudToastLayout() {
   }
 
+  /** Size of the box in pixels, and the lines of the text from top to bottom. */
   record Layout(double width, double height, List<String> lines) {
+    /** Copies the lines. {@code null} means none. */
     Layout {
       lines = lines == null ? List.of() : List.copyOf(lines);
     }
   }
 
+  /**
+   * Works out the box for a message.
+   *
+   * @param message text to show; may be {@code null} and contain line breaks
+   * @param viewportWidth width of the scene in pixels
+   * @param lineHeight distance between two lines in pixels
+   * @param measure returns the width of a text in pixels
+   * @return the box, with at least one line
+   */
   static Layout compute(
       String message,
       double viewportWidth,
@@ -45,6 +60,11 @@ final class HudToastLayout {
     return new Layout(boxWidth, boxHeight, lines);
   }
 
+  /**
+   * Breaks a text into lines at spaces and keeps its own line breaks.
+   *
+   * @return the lines; empty if the text is blank
+   */
   private static List<String> wrap(
       String text,
       double maxWidth,
@@ -76,6 +96,10 @@ final class HudToastLayout {
     return lines;
   }
 
+  /**
+   * Puts a word on a new line. If it is too long for one, the parts that fill a line are added to
+   * {@code lines}, and the rest is left in {@code current}, where more words can follow.
+   */
   private static void appendBrokenWord(
       List<String> lines,
       StringBuilder current,
@@ -92,6 +116,11 @@ final class HudToastLayout {
     current.append(remaining);
   }
 
+  /**
+   * Finds how much of a text fits on a line.
+   *
+   * @return number of {@code char}s, at least enough for one whole character
+   */
   private static int fittingEnd(
       String text,
       double maxWidth,

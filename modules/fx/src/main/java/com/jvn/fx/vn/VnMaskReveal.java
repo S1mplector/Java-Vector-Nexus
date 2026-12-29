@@ -9,8 +9,12 @@ import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
 
 /**
- * Fades an image in, pixel by pixel, in the order given by a grayscale mask. Every frame of the transition changes
- * all pixels, so they are written directly in the format that JavaFX draws, without a conversion on its thread.
+ * Fades an image in, pixel by pixel, in the order given by a grayscale mask. Every frame of the transition
+ * changes all pixels, so they are written directly in the format that JavaFX draws, without a conversion on its
+ * thread.
+ *
+ * <p>An instance holds the pixels of one image and one mask, which is a lot of memory.
+ * {@link VnTransitionRenderer} keeps it only while the transition is running.
  */
 final class VnMaskReveal {
   /** Share of the transition each pixel spends fading; softens the moving edge. */
@@ -26,6 +30,12 @@ final class VnMaskReveal {
   private final PixelBuffer<IntBuffer> buffer;
   private final WritableImage frame;
 
+  /**
+   * Reads the image and stretches the mask over it.
+   *
+   * @param source image to reveal; must be completely loaded
+   * @param mask grayscale image of any size; must be completely loaded
+   */
   VnMaskReveal(Image source, Image mask) {
     this.source = source;
     this.mask = mask;
@@ -39,11 +49,17 @@ final class VnMaskReveal {
     this.frame = new WritableImage(buffer);
   }
 
+  /** Returns whether this object was made for exactly these two images. */
   boolean isFor(Image otherSource, Image otherMask) {
     return source == otherSource && mask == otherMask;
   }
 
-  /** Returns the image at a point of the transition, from 0 to 1. The next call changes the same image. */
+  /**
+   * Returns the image at a point of the transition.
+   *
+   * @param progress progress of the transition from 0, where nothing is visible, to 1
+   * @return the image. The next call changes the same object, so draw it before calling again.
+   */
   Image frame(double progress) {
     int[] opacity = new int[256];
     for (int i = 0; i < 256; i++) opacity[i] = (int) Math.round(255 * opacity(i / 255.0, progress));
@@ -58,7 +74,13 @@ final class VnMaskReveal {
     return frame;
   }
 
-  /** Scales the colors by the opacity, rounded in the same way as JavaFX does it. */
+  /**
+   * Scales the colors by the opacity, rounded in the same way as JavaFX does it.
+   *
+   * @param color color as ARGB; its own alpha is ignored
+   * @param alpha opacity from 0 through 255
+   * @return the color in the premultiplied format
+   */
   static int premultiplied(int color, int alpha) {
     if (alpha == 255) return color | 0xff000000;
     if (alpha == 0) return 0;
@@ -68,12 +90,20 @@ final class VnMaskReveal {
     return alpha << 24 | red << 16 | green << 8 | blue;
   }
 
-  /** How visible a pixel is: white (1) starts at once, black (0) finishes with the transition. */
+  /**
+   * Returns how visible a pixel is. White starts at once and black finishes with the transition. Each pixel
+   * fades over a short time instead of appearing suddenly.
+   *
+   * @param brightness brightness of the mask from 0 (black) to 1 (white)
+   * @param progress progress of the transition from 0 to 1
+   * @return opacity from 0 to 1
+   */
   static double opacity(double brightness, double progress) {
     double start = (1.0 - brightness) * (1.0 - EDGE);
     return Math.max(0.0, Math.min(1.0, (progress - start) / EDGE));
   }
 
+  /** Reads all pixels of an image as ARGB, in rows from the top. */
   private static int[] read(Image image) {
     int w = (int) image.getWidth();
     int h = (int) image.getHeight();
@@ -82,7 +112,12 @@ final class VnMaskReveal {
     return argb;
   }
 
-  /** Stretches the mask over the image; transparent mask pixels count as black. */
+  /**
+   * Stretches the mask over the image and converts it to brightness. Transparent mask pixels count as black.
+   * Values between the mask's pixels are interpolated, so a small mask gives smooth results.
+   *
+   * @return a brightness from 0 to 255 (as unsigned byte) for each pixel of the image
+   */
   private static byte[] scaledBrightness(Image mask, int width, int height) {
     int w = (int) mask.getWidth();
     int h = (int) mask.getHeight();

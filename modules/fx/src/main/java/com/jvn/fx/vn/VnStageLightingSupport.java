@@ -13,36 +13,65 @@ import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
 
-/** Applies stage lighting to the pixels of backgrounds and characters. */
+/**
+ * Applies stage lighting to the pixels of backgrounds and characters. The game and the editor's Scene Lighting
+ * Studio both use this class, so a stage looks the same in both.
+ *
+ * <p>A background goes through color settings, lights, the brightness of single objects and floor shadows. A
+ * character goes through its color settings, those of its zones, and lights, including light along its outline.
+ *
+ * <p>The work is done on plain arrays of pixels and is meant for background threads. Methods that shade stop
+ * early and return {@code null} if their thread is interrupted. Only {@link Raster#image()} and
+ * {@link PixelData#capture} use JavaFX images.
+ */
 public final class VnStageLightingSupport {
   private VnStageLightingSupport() {}
 
-  /** Shades the same plate pass used by gameplay at the dimensions of an editor preview. */
+  /**
+   * Lights a background like the game does, for a preview in the editor. To light the same picture repeatedly,
+   * use {@link BackgroundPreviewSource}, which reads its pixels only once.
+   *
+   * @param source picture whose pixels can be read
+   * @param stage stage with lights and color settings
+   * @param width width of the result in pixels
+   * @param height height of the result in pixels
+   * @return the lit picture, or {@code null} if the thread was interrupted or there is nothing to draw
+   */
   public static Image renderBackgroundPreview(Image source, VnStagePreset stage, double width, double height) {
     return new BackgroundPreviewSource(source).render(stage, width, height);
   }
 
-  /** Lazily snapshots one immutable editor plate on its render worker, across lighting edits. */
+  /**
+   * Holds the pixels of a background in the editor, so that changing a light doesn't read the picture again.
+   * The pixels are read by the thread that first needs them. Can be used by several threads.
+   */
   public static final class BackgroundPreviewSource {
     private final Image source;
     private PixelData pixels;
 
-    /** Creates a source for a background image. Its pixels are read when they are first needed. */
+    /**
+     * Creates a source for a background image. Its pixels are read when they are first needed.
+     *
+     * @param source picture whose pixels can be read
+     */
     public BackgroundPreviewSource(Image source) { this.source = source; }
 
-    /** Returns whether this source was made for exactly this image object. */
+    /** Returns whether this source was made for exactly this image object. If not, a new source is needed. */
     public boolean matches(Image candidate) { return source == candidate; }
 
+    /** Returns the pixels and reads them on the first call. */
     private synchronized PixelData pixels() {
       if (pixels == null) pixels = PixelData.capture(source);
       return pixels;
     }
 
     /**
-     * Returns the lit background, or {@code null} if the thread was interrupted.
+     * Lights the background.
      *
+     * @param stage stage with lights and color settings
      * @param width width of the stage in pixels
      * @param height height of the stage in pixels
+     * @return the lit picture in this size, or {@code null} if the thread was interrupted
      */
     public Image render(VnStagePreset stage, double width, double height) {
       if (Thread.currentThread().isInterrupted()) return null;
@@ -51,6 +80,19 @@ public final class VnStageLightingSupport {
     }
   }
 
+  /**
+   * Lights a background and scales it so that it covers the stage. Parts that stick out are cut off evenly on
+   * both sides.
+   *
+   * <p>For each pixel, these steps follow each other: exposure, saturation, contrast, tint, overlay color,
+   * lights, the brightness of the object at this place, and floor shadows.
+   *
+   * @param source pixels of the picture; may be {@code null}
+   * @param stage stage with the settings, or {@code null} to only scale the picture
+   * @param width width of the stage in pixels
+   * @param height height of the stage in pixels
+   * @return the result, or {@code null} if there is nothing to draw or the thread was interrupted
+   */
   static Raster shadeBackground(PixelData source, VnStagePreset stage, double width, double height) {
     if (source == null || width <= 0 || height <= 0) return null;
     int outWidth = Math.max(1, (int) Math.round(width));
@@ -185,6 +227,7 @@ public final class VnStageLightingSupport {
     return new Raster(outWidth, outHeight, output);
   }
 
+  /** Lights a character like {@link #shadeCharacter} and returns an image, or the unlit one if nothing changes. */
   static Image buildLitCharacter(
       Image source,
       String spriteTag,
@@ -208,10 +251,13 @@ public final class VnStageLightingSupport {
    *
    * @param source an image whose pixels can be read
    * @param normalMap direction of the surface at each point, or {@code null} for a flat one
+   * @param stage stage with the lights. The picture is treated as the character that its settings are for.
    * @param x left edge of the character on the stage in pixels
    * @param y top edge of the character on the stage in pixels
    * @param width width of the character on the stage
    * @param height height of the character on the stage
+   * @param stageWidth width of the stage in pixels
+   * @param stageHeight height of the stage in pixels
    * @param outputWidth width of the returned picture in pixels
    * @param outputHeight height of the returned picture in pixels
    * @return the lit picture, or {@code source} itself if the stage doesn't change it
@@ -224,7 +270,22 @@ public final class VnStageLightingSupport {
     return raster == null ? source : raster.image();
   }
 
-  /** Lights a character at the size at which it is drawn. Returns {@code null} if the stage doesn't change it. */
+  /**
+   * Lights a character at the size at which it is drawn.
+   *
+   * @param source pixels of the character; may be {@code null}
+   * @param spriteTag path of the picture, which decides whether the stage's character settings apply
+   * @param drawX left edge of the character on the stage in pixels
+   * @param drawY top edge of the character on the stage in pixels
+   * @param drawWidth width of the character on the stage
+   * @param drawHeight height of the character on the stage
+   * @param canvasWidth width of the stage in pixels
+   * @param canvasHeight height of the stage in pixels
+   * @param stage stage with the settings
+   * @param normalMap pixels of the normal map, or {@code null} for a flat surface
+   * @param rig prepared lights of the same stage and size
+   * @return the result, or {@code null} if the stage doesn't change the character or the thread was interrupted
+   */
   static Raster shadeCharacter(PixelData source, String spriteTag, double drawX, double drawY, double drawWidth,
       double drawHeight, double canvasWidth, double canvasHeight, VnStagePreset stage, PixelData normalMap,
       CharacterRig rig) {
@@ -232,6 +293,13 @@ public final class VnStageLightingSupport {
         normalMap, rig, (int) Math.round(drawWidth), (int) Math.round(drawHeight));
   }
 
+  /**
+   * Lights a character at any output size. Positions on the stage are independent of it, so a small preview
+   * gets the same light as the full size.
+   *
+   * <p>Color settings, zones and the normal map only apply if the picture belongs to the stage's character. The
+   * lights apply to every character.
+   */
   private static Raster shadeCharacter(
       PixelData source,
       String spriteTag,
@@ -398,18 +466,39 @@ public final class VnStageLightingSupport {
     return new Raster(outWidth, outHeight, output);
   }
 
+  /**
+   * Changes exposure and contrast of an object in the background. Contrast is centered on a dark gray instead
+   * of the middle.
+   */
   private static double surfaceChannel(double channel, double exposure, double contrast) {
     double exposed = linearToSrgb(srgbToLinear(channel) * exposure);
     return 0.29 + (exposed - 0.29) * contrast;
   }
 
+  /**
+   * Applies saturation, contrast and tint of a character's color settings to one channel.
+   *
+   * @param base channel of the picture
+   * @param tint channel of the tint color
+   * @param luma brightness of the pixel
+   * @param grade the settings
+   */
   private static double gradeChannel(double base, double tint, double luma, VnStagePreset.SubjectGrade grade) {
     double saturated = luma + (base - luma) * (1 + grade.saturation());
     double contrasted = 0.5 + (saturated - 0.5) * (1 + grade.contrast());
     return contrasted * (1 - grade.strength()) + tint * grade.strength();
   }
 
+  /**
+   * A finished picture as ARGB pixels in rows from the top. Unlike a JavaFX image, it can be created on any
+   * thread without cost for JavaFX.
+   *
+   * @param width width in pixels
+   * @param height height in pixels
+   * @param pixels the pixels; not copied
+   */
   record Raster(int width, int height, int[] pixels) {
+    /** Creates a JavaFX image with these pixels. */
     Image image() {
       WritableImage result = new WritableImage(width, height);
       result.getPixelWriter().setPixels(0, 0, width, height, PixelFormat.getIntArgbInstance(), pixels, 0, width);
@@ -417,7 +506,20 @@ public final class VnStageLightingSupport {
     }
   }
 
+  /**
+   * Pixels of a picture that lighting reads, as ARGB in rows from the top.
+   *
+   * @param width width in pixels
+   * @param height height in pixels
+   * @param pixels the pixels; not copied, and must not be changed
+   */
   record PixelData(int width, int height, int[] pixels) {
+    /**
+     * Copies the pixels of an image.
+     *
+     * @return the pixels, or {@code null} if there is no image or it can't be read, for example because it is
+     *     still loading
+     */
     static PixelData capture(Image source) {
       if (source == null) return null;
       var reader = source.getPixelReader();
@@ -429,17 +531,32 @@ public final class VnStageLightingSupport {
       return new PixelData(w, h, pixels);
     }
 
+    /** Returns the pixel at a position, which must be inside the picture. */
     int at(int x, int y) { return pixels[y * width + x]; }
 
+    /**
+     * Returns the pixel closest to a point.
+     *
+     * @param u horizontal position as a fraction of the picture, 0 through 1
+     * @param v vertical position as a fraction of the picture, 0 through 1
+     */
     int sample(double u, double v) {
       return at((int) Math.round(u * (width - 1)), (int) Math.round(v * (height - 1)));
     }
   }
 
+  /**
+   * Applies physical light to one channel and then tints it a little with the light's color, so that the color
+   * stays visible on bright surfaces.
+   */
   private static double lightChannel(double base, double color, double influence, double albedo, double tintWeight) {
     return applyBlend(applySceneLightChannel(base, color, influence, albedo, false), color, tintWeight, 4);
   }
 
+  /**
+   * The lights of a stage, prepared once for all of its characters. Shadows are calculated in advance for the
+   * first lights that have any; see {@link VnStageLightSamples}. Can be used by several threads.
+   */
   static final class CharacterRig {
     private static final int MAX_SAMPLED_LIGHTS = 12;
     private final VnStagePreset stage;
@@ -447,12 +564,20 @@ public final class VnStageLightingSupport {
     private final double height;
     private List<CharacterLight> prepared;
 
+    /**
+     * Creates a rig. The lights are prepared when they are first needed.
+     *
+     * @param stage stage with the lights
+     * @param width width of the stage in pixels
+     * @param height height of the stage in pixels
+     */
     CharacterRig(VnStagePreset stage, double width, double height) {
       this.stage = stage;
       this.width = width;
       this.height = height;
     }
 
+    /** Returns the lights that affect characters. The first call calculates their shadows and takes longer. */
     synchronized List<CharacterLight> lights() {
       if (prepared != null) return prepared;
       List<CharacterLight> lights = new ArrayList<>();
@@ -468,7 +593,12 @@ public final class VnStageLightingSupport {
     }
   }
 
+  /**
+   * A light with its shadows. {@code samples} are the values calculated in advance, or {@code null} to
+   * calculate each point when it is needed.
+   */
   private record CharacterLight(LightRuntime light, List<VnStageShadow> shadows, VnStageLightSamples samples) {
+    /** Returns the strength of the light at a point on the stage in pixels, including shadows. */
     double weight(double x, double y) {
       if (samples != null) return samples.weight(x, y);
       double direct = light.field.weight(x, y);
@@ -477,6 +607,13 @@ public final class VnStageLightingSupport {
     }
   }
 
+  /**
+   * Converts the active lights to pixels.
+   *
+   * @param stage stage with the lights, or {@code null} for none
+   * @param background whether to use the lights of the background. Otherwise, those of characters are used, and
+   *     all others that light the outline of a character.
+   */
   private static List<LightRuntime> prepareLights(VnStagePreset stage, double canvasWidth,
       double canvasHeight, boolean background) {
     List<LightRuntime> lights = new ArrayList<>();
@@ -499,6 +636,7 @@ public final class VnStageLightingSupport {
     return lights;
   }
 
+  /** Converts the zones of a character, which say what its surface is made of. */
   private static List<ResponseRuntime> prepareResponseZones(VnStagePreset stage) {
     List<ResponseRuntime> zones = new ArrayList<>();
     if (stage == null) return zones;
@@ -509,7 +647,7 @@ public final class VnStageLightingSupport {
     return zones;
   }
 
-  /** The zones that have a color of their own, in the order in which they are laid over the character. */
+  /** Returns the zones that have a color of their own, in the order in which they are laid over the character. */
   private static List<ZoneTint> prepareZoneTints(VnStagePreset stage) {
     List<ZoneTint> tints = new ArrayList<>();
     for (VnStagePreset.ResponseZone zone : stage.getResponseZones()) {
@@ -522,6 +660,13 @@ public final class VnStageLightingSupport {
     return tints;
   }
 
+  /**
+   * Works out how a point of the character reacts to light. Zones that overlap are mixed in their order.
+   *
+   * @param nx horizontal position as a fraction of the character's width
+   * @param ny vertical position as a fraction of the character's height
+   * @param aspect width of the picture divided by its height
+   */
   private static ResponseInfluence resolveResponse(double nx, double ny, List<ResponseRuntime> zones, double aspect) {
     ResponseInfluence influence = ResponseInfluence.defaults();
     for (ResponseRuntime zone : zones) {
@@ -533,6 +678,13 @@ public final class VnStageLightingSupport {
     return influence;
   }
 
+  /**
+   * Returns how a kind of surface reacts to light. Metal, for example, reflects more than fabric, especially at
+   * its edges.
+   *
+   * @param depthBias how far the zone is in front, which makes it a little brighter
+   * @param responseScale the author's factor for the zone, limited to 0.1 through 2.5
+   */
   private static ResponseInfluence influenceFor(VnStagePreset.SurfaceClass surfaceClass, double depthBias, double responseScale) {
     double scale = Scalars.clampPreferMin(responseScale, 0.1, 2.5);
     return switch (surfaceClass) {
@@ -546,8 +698,7 @@ public final class VnStageLightingSupport {
   }
 
   /**
-   * Returns how strongly a light affects a pixel depending on its side: 1 on the side towards the source,
-   * falling to 0.78.
+   * Returns how strongly a light affects a pixel depending on its side, so that a character looks round.
    *
    * @param sceneX horizontal position of the pixel
    * @param sceneY vertical position of the pixel
@@ -555,6 +706,7 @@ public final class VnStageLightingSupport {
    * @param targetY vertical position of the lit area
    * @param sourceX horizontal position of the light source
    * @param sourceY vertical position of the light source
+   * @return 1 on the side towards the source, falling to 0.78 on the other sides
    */
   public static double sceneLightDirectionalBias(double sceneX,
                                           double sceneY,
@@ -578,6 +730,17 @@ public final class VnStageLightingSupport {
     return 0.78 + 0.22 * Math.max(0.0, facing);
   }
 
+  /**
+   * Adds physical light to one channel. The result approaches white gradually, so that several lights don't
+   * produce flat white areas.
+   *
+   * @param base channel of the picture in sRGB, 0 through 1
+   * @param light channel of the light's color in sRGB, 0 through 1
+   * @param influence strength of the light at this pixel
+   * @param albedo brightness of the surface; dark ones reflect less
+   * @param rim whether this is light along the outline, which is stronger
+   * @return the lit channel in sRGB, 0 through 1
+   */
   static double applySceneLightChannel(double base, double light, double influence, double albedo, boolean rim) {
     double safeBase = Scalars.clampPreferMin(base, 0.0, 1.0);
     double safeLight = Scalars.clampPreferMin(light, 0.0, 1.0);
@@ -591,16 +754,25 @@ public final class VnStageLightingSupport {
     return Scalars.clampPreferMin(safeBase * (1.0 - blendWeight) + lit * blendWeight, 0.0, 1.0);
   }
 
+  /** Blends one channel with a color. See {@link VnStageGradeBlend#fastComposite}. */
   static double applyBlend(double base, double tone, double weight, int mode) {
     return VnStageGradeBlend.fastComposite(base, tone, weight, mode);
   }
 
+  /** Returns the alpha of a pixel from 0 through 255. Positions outside of the picture count as its edge. */
   private static int alphaAt(PixelData source, int x, int y, int width, int height) {
     int safeX = Math.max(0, Math.min(width - 1, x));
     int safeY = Math.max(0, Math.min(height - 1, y));
     return (source.at(safeX, safeY) >>> 24) & 0xFF;
   }
 
+  /**
+   * Returns how much a point belongs to a box: 1 inside, falling to 0 at the distance {@code feather} from it.
+   * All positions are fractions of the picture.
+   *
+   * @param rotRad rotation of the box around its center in radians
+   * @param imgAspect width of the picture divided by its height, or the fractions would distort the rotation
+   */
   private static double zoneWeight(double nx, double ny, double zx, double zy, double zw, double zh, double feather, double rotRad, double imgAspect) {
     if (zw <= 0 || zh <= 0) return 0.0;
     if (rotRad != 0.0) {
@@ -628,6 +800,10 @@ public final class VnStageLightingSupport {
     return 1.0;
   }
 
+  /**
+   * Returns how much a point belongs to an outline: 1 inside, falling to 0 at the distance {@code feather} from
+   * it.
+   */
   private static double polyZoneWeight(double px, double py, List<double[]> poly, double feather) {
     int n = poly == null ? 0 : poly.size();
     if (n < 3) return 0.0;
@@ -652,6 +828,7 @@ public final class VnStageLightingSupport {
     return 1.0 - minDist / feather;
   }
 
+  /** Returns the distance of a point from the line between two others. */
   private static double pointToSegmentDist(double px, double py, double ax, double ay, double bx, double by) {
     double dx = bx - ax;
     double dy = by - ay;
@@ -663,16 +840,41 @@ public final class VnStageLightingSupport {
     return Math.hypot(px - cx, py - cy);
   }
 
+  /**
+   * Returns the brightness of a color as the eye perceives it, calculated in linear light.
+   *
+   * @return brightness from 0 through 1, not in sRGB
+   */
   static double linearLuminance(double r, double g, double b) {
     return Scalars.clampPreferMin(0.2126 * srgbToLinear(r) + 0.7152 * srgbToLinear(g) + 0.0722 * srgbToLinear(b), 0.0, 1.0);
   }
 
 
 
+  /** Converts an sRGB channel to linear light. */
   private static double srgbToLinear(double value) { return VnStageGradeBlend.srgbToLinear(value); }
 
+  /** Converts a channel in linear light to sRGB. */
   private static double linearToSrgb(double value) { return VnStageGradeBlend.linearToSrgb(value); }
 
+  /**
+   * A light with its positions in stage pixels and its values limited to their ranges.
+   *
+   * @param layer what the light is for
+   * @param targetX horizontal position of the lit place
+   * @param targetY vertical position of the lit place
+   * @param sourceX horizontal position of the source
+   * @param sourceY vertical position of the source
+   * @param color color of the light
+   * @param intensity strength, 0 through 1
+   * @param silhouette strength of the light along a character's outline, 0 through 1
+   * @param blend how the light is combined with the picture
+   * @param castsShadows whether objects block it within the picture. This is {@code false} for shadows on the
+   *     floor.
+   * @param shadowQuality how finely soft shadows are calculated
+   * @param field shape of the light
+   * @param floor its light on the floor, or {@code null} for none
+   */
   private record LightRuntime(
       VnStagePreset.LightLayer layer,
       double targetX,
@@ -689,6 +891,7 @@ public final class VnStageLightingSupport {
       VnGroundShadows.FloorLight floor
   ) {}
 
+  /** A zone of the character with the kind of its surface. */
   private record ResponseRuntime(
       ZoneArea area, VnStagePreset.SurfaceClass surfaceClass, double depthBias, double responseScale) {}
 
@@ -710,6 +913,15 @@ public final class VnStageLightingSupport {
     }
   }
 
+  /**
+   * How a point of a character reacts to light. All values are factors, and the default is an ordinary surface.
+   *
+   * @param responseScale strength of all direct light
+   * @param rimFactor strength of light along the outline
+   * @param tintFactor how much the light colors the surface
+   * @param directFactor strength for this kind of surface
+   * @param depthFactor strength from the depth of the zone
+   */
   private record ResponseInfluence(
       double responseScale,
       double rimFactor,
@@ -719,8 +931,14 @@ public final class VnStageLightingSupport {
   ) {
     private static final ResponseInfluence DEFAULT = new ResponseInfluence(1.0, 1.0, 0.12, 1.0, 1.0);
 
+    /** Returns the reaction of an ordinary surface. */
     static ResponseInfluence defaults() { return DEFAULT; }
 
+    /**
+     * Returns a mixture of two reactions.
+     *
+     * @param weight share of the other one, limited to 0 through 1
+     */
     ResponseInfluence mix(ResponseInfluence other, double weight) {
       double w = Scalars.clampPreferMin(weight, 0.0, 1.0);
       return new ResponseInfluence(
@@ -733,6 +951,7 @@ public final class VnStageLightingSupport {
     }
   }
 
+  /** Returns the value between two others at {@code t} from 0 through 1. */
   private static double lerp(double a, double b, double t) {
     return a * (1.0 - t) + b * t;
   }

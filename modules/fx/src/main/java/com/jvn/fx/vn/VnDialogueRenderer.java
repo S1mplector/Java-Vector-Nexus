@@ -46,7 +46,23 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
-/** Draws dialogue as a text box, an NVL page or a speech bubble, and fades it in and out. */
+/**
+ * Draws dialogue as a text box, an NVL page or a speech bubble, and fades it in and out. The state says which
+ * of the three forms is used:
+ * <ul>
+ * <li>The text box shows one line at a fixed place, with the speaker in a box of their own and buttons for the
+ * player.</li>
+ * <li>An NVL page covers much of the screen and shows the last lines below each other, like the page of a
+ * novel.</li>
+ * <li>A speech bubble shows one line next to the character who speaks and follows this character.</li>
+ * </ul>
+ *
+ * <p>Call {@link #beginFrame} on every frame, also if no line is shown, because it advances the fade. Then draw
+ * the current line, or the {@link #fadingLine()} after the dialogue was hidden.
+ *
+ * <p>A story can return to the built-in look with variables such as {@code ui.dialogueUi},
+ * {@code ui.textBoxAsset} and {@code ui.textBoxButtons}, for example for a single scene.
+ */
 final class VnDialogueRenderer {
   private static final String VAR_DIALOGUE_FADE_MS = "ui.dialogueFadeMs";
   private static final String VAR_DIALOGUE_UI = "ui.dialogueUi";
@@ -71,7 +87,9 @@ final class VnDialogueRenderer {
   private long animationTime;
   private double characterHeightFactor;
   private double characterBaselineY;
+  /** State that the fade belongs to. Another state, such as that of a loaded save, starts a new fade. */
   private VnState fadeState;
+  /** The line that is drawn, kept until it has faded out. */
   private DialogueLine fadeLine;
   private boolean fadeVisible;
   private double fadeAlpha;
@@ -79,6 +97,15 @@ final class VnDialogueRenderer {
   private double fadeTarget;
   private long fadeStartedAtNanos;
 
+  /**
+   * Creates a renderer. {@link #setStyle} must be called before it is used.
+   *
+   * @param gc context to draw on
+   * @param textMetrics measures the texts
+   * @param styledText wraps and draws the texts
+   * @param loadImage loads the picture of a button by its path; may return {@code null}
+   * @param resolveText translates a text and fills in its variables
+   */
   VnDialogueRenderer(GraphicsContext gc, FxTextMetrics textMetrics, VnStyledText styledText,
                      Function<String, Image> loadImage, UnaryOperator<String> resolveText) {
     this.gc = gc;
@@ -88,23 +115,45 @@ final class VnDialogueRenderer {
     this.resolveText = resolveText;
   }
 
+  /** Sets where the parts of the dialogue are and what they look like. */
   void setStyle(VnUiLayoutSpec layout, VnUiAppearance ui) {
     this.layout = layout;
     this.ui = ui;
   }
 
+  /** Sets who is told where boxes and buttons are drawn, or {@code null} for nobody. */
   void setRenderedBoundsListener(RenderedBoundsListener listener) {
     boundsListener = listener;
   }
 
+  /** Returns the buttons at the text box from bottom to top. The list can't be changed. */
   List<VnUiActionButtonSpec> getButtons() {
     return buttons;
   }
 
+  /**
+   * Replaces the buttons at the text box. The list is copied.
+   *
+   * @param buttons the buttons from bottom to top, or {@code null} for none
+   */
   void setButtons(List<VnUiActionButtonSpec> buttons) {
     this.buttons = buttons == null ? List.of() : List.copyOf(buttons);
   }
 
+  /**
+   * Starts a frame and advances the fade of the dialogue.
+   *
+   * <p>A fade starts whenever dialogue appears or disappears. If that happens during another fade, it continues
+   * from the opacity reached so far. It takes half a second unless the story sets {@code ui.dialogueFadeMs} to
+   * another time, from 0 through 10000 milliseconds. The next line of a conversation doesn't start a fade.
+   *
+   * @param state current state of the story
+   * @param displayedDialogue line to show, or {@code null} for none
+   * @param frozen whether to hold the fade where it is, for a still picture
+   * @param animationTime time in milliseconds for moving text
+   * @param characterHeightFactor size of characters, used to place speech bubbles
+   * @param characterBaselineY where characters stand, used to place speech bubbles
+   */
   void beginFrame(VnState state, DialogueLine displayedDialogue, boolean frozen, long animationTime,
                   double characterHeightFactor, double characterBaselineY) {
     this.state = state;
@@ -155,11 +204,26 @@ final class VnDialogueRenderer {
     }
   }
 
-  /** The last line, while it fades out after the dialogue box is hidden; otherwise null. */
+  /**
+   * Returns the last line while it fades out after the dialogue was hidden. While dialogue is shown, this is
+   * the current line.
+   *
+   * @return the line, or {@code null} if nothing is visible
+   */
   DialogueLine fadingLine() {
     return fadeAlpha > 0.001 ? fadeLine : null;
   }
 
+  /**
+   * Draws a line in the form that the state asks for, as opaque as the fade allows.
+   *
+   * @param dialogue line to draw; nothing happens for {@code null}
+   * @param state current state, which knows how much of the text is revealed
+   * @param scenario script that defines the characters, used to place speech bubbles
+   * @param width width of the scene in pixels
+   * @param height height of the scene in pixels
+   * @param hoveredButtonIndex index of the button under the mouse, or -1
+   */
   void render(
       DialogueLine dialogue,
       VnState state,
@@ -175,16 +239,27 @@ final class VnDialogueRenderer {
     gc.restore();
   }
 
+  /**
+   * Draws the NVL page with complete lines only. It stays visible behind choices, so that the player can read
+   * what they answer.
+   */
   void renderNvlHistory(VnState state, double width, double height) {
     renderNvlEntries(collectNvlEntries(state, null), width, height);
   }
 
+  /** Returns the text box button at a point, or {@code null}. See {@link #hoveredButtonIndex}. */
   VnUiActionButtonSpec hoveredButton(VnState state, double width, double height, double mouseX, double mouseY) {
     int idx = hoveredButtonIndex(state, width, height, mouseX, mouseY);
     if (idx < 0 || idx >= buttons.size()) return null;
     return buttons.get(idx);
   }
 
+  /**
+   * Finds the text box button at a point. There are only buttons in the normal text box, while the story is at
+   * a line and the interface isn't hidden.
+   *
+   * @return index of the topmost enabled button, or -1 if there is none
+   */
   int hoveredButtonIndex(VnState state, double width, double height, double mouseX, double mouseY) {
     if (state == null || state.isUiHidden()) return -1;
     if (state.getDialoguePresentationMode() != DialoguePresentationMode.STANDARD) return -1;
@@ -203,6 +278,13 @@ final class VnDialogueRenderer {
     return -1;
   }
 
+  /**
+   * Works out the place of the text box from the layout. It is limited so that it doesn't leave the scene. The
+   * music visualizer uses this too, because its bars stand on the box.
+   *
+   * @param width width of the scene in pixels
+   * @param height height of the scene in pixels
+   */
   TextBoxGeometry computeTextBoxGeometry(double width, double height) {
     double textBoxX = Scalars.clampFinite(width * layout.textBoxX(), 0, width);
     double textBoxY = Scalars.clampFinite(height * layout.textBoxY(), 0, height);
@@ -213,6 +295,7 @@ final class VnDialogueRenderer {
     return new TextBoxGeometry(textBoxX, textBoxY, textBoxWidth, textBoxHeight);
   }
 
+  /** Chooses between text box, NVL page and speech bubble. */
   private void renderDialogue(
       DialogueLine dialogue,
       VnState state,
@@ -229,6 +312,11 @@ final class VnDialogueRenderer {
     }
   }
 
+  /**
+   * Draws the text box with its background, name box, text, sign to continue and buttons. Text that is too long
+   * is cut off at the edge of its area. The name box is left out if nobody speaks, and such lines can have a
+   * background of their own.
+   */
   private void renderStandardDialogue(DialogueLine dialogue, VnState state, double width, double height, int hoveredButtonIndex) {
     if (dialogue == null) return;
     boolean defaultDialogueStyle = shouldUseDefaultDialogueUi(state) || shouldUseDefaultDialogueStyle(state);
@@ -387,10 +475,16 @@ final class VnDialogueRenderer {
     renderTextBoxButtons(textBox, width, height, hoveredButtonIndex, state);
   }
 
+  /** Draws the NVL page with the current line as its last entry. */
   private void renderNvlDialogue(DialogueLine dialogue, VnState state, double width, double height) {
     renderNvlEntries(collectNvlEntries(state, dialogue), width, height);
   }
 
+  /**
+   * Draws entries below each other, with speakers on the left and texts on the right.
+   *
+   * @param entries entries from the oldest to the newest; nothing happens for {@code null} or an empty list
+   */
   private void renderNvlEntries(List<DialogueRenderEntry> entries, double width, double height) {
     if (entries == null || entries.isEmpty()) return;
     double panelX = Scalars.clampFinite(layout.nvlX() * width, 0.0, width);
@@ -436,7 +530,12 @@ final class VnDialogueRenderer {
     gc.restore();
   }
 
-  /** Leaves out the oldest entries that would push the newest one out of the panel. */
+  /**
+   * Leaves out the oldest entries that would push the newest one out of the panel.
+   *
+   * @param height space for entries in pixels
+   * @return the last entries that fit, at least one
+   */
   private List<DialogueRenderEntry> lastFittingEntries(
       List<DialogueRenderEntry> entries, double height, double textWidth, double entryGap) {
     int first = entries.size() - 1;
@@ -453,10 +552,18 @@ final class VnDialogueRenderer {
     return entries.subList(first, entries.size());
   }
 
+  /** Returns the height of an entry, which is at least that of the speaker's name. */
   private double nvlEntryHeight(double bodyHeight) {
     return Math.max(ui.nameFont.getSize() * 1.2, bodyHeight);
   }
 
+  /**
+   * Collects the entries of the NVL page from the history. The current line is already the last entry of the
+   * history, but complete. It is replaced here by one that is only shown as far as it is revealed.
+   *
+   * @param currentDialogue line that is being shown, or {@code null} to show only complete lines
+   * @return the entries from the oldest to the newest
+   */
   private List<DialogueRenderEntry> collectNvlEntries(VnState state, DialogueLine currentDialogue) {
     List<DialogueRenderEntry> entries = new ArrayList<>();
     if (state == null) return entries;
@@ -483,6 +590,10 @@ final class VnDialogueRenderer {
     return entries;
   }
 
+  /**
+   * Draws a speech bubble with speaker, text and sign to continue. The bubble grows with the text while it
+   * appears.
+   */
   private void renderBubbleDialogue(
       DialogueLine dialogue,
       VnState state,
@@ -518,6 +629,17 @@ final class VnDialogueRenderer {
     }
   }
 
+  /**
+   * Works out the size and place of a speech bubble.
+   *
+   * <p>It points at a spot near the head of the speaking character. The script can choose a side of the screen
+   * instead and move the bubble. Without a known speaker, it is near the middle. The bubble is above that spot,
+   * or below it if there isn't enough room, and always stays within the scene.
+   *
+   * @param speaker name to show; may be blank
+   * @param spans text of the line
+   * @param revealedChars how much of the text is shown
+   */
   private BubbleGeometry resolveBubbleGeometry(
       DialogueLine dialogue,
       VnState state,
@@ -611,6 +733,7 @@ final class VnDialogueRenderer {
     return new BubbleGeometry(bubbleX, bubbleY, maxWidth, bubbleH, anchorX, anchorY, tailSize, tailOnTop);
   }
 
+  /** Draws the background of a speech bubble and its tail, which points at the speaker. */
   private void drawBubblePanel(BubbleGeometry bubble) {
     if (bubble == null) return;
     boolean glass = ui.glass && ui.bubbleImage == null;
@@ -649,6 +772,15 @@ final class VnDialogueRenderer {
     gc.strokePolygon(xs, ys, 3);
   }
 
+  /**
+   * Draws a panel with a picture, or with a color if there is no picture.
+   *
+   * @param asset picture, or {@code null}
+   * @param opacity opacity of picture or color; the border is not affected
+   * @param radius size of the rounded corners in pixels
+   * @param borderColor color of the border, or {@code null} for none
+   * @param borderWidth width of the border in pixels
+   */
   private void drawPanel(
       Image asset,
       Color fillColor,
@@ -677,6 +809,11 @@ final class VnDialogueRenderer {
     }
   }
 
+  /**
+   * Draws the text box buttons with their pictures, or with built-in colors and a label if they have none.
+   *
+   * @param hoveredButtonIndex index of the button under the mouse, or -1
+   */
   private void renderTextBoxButtons(TextBoxGeometry textBox, double viewportWidth, double viewportHeight, int hoveredButtonIndex, VnState state) {
     if (!shouldRenderTextBoxButtons(state)) return;
     if (buttons == null || buttons.isEmpty()) return;
@@ -743,6 +880,7 @@ final class VnDialogueRenderer {
     }
   }
 
+  /** Returns whether a point is on a button, within its outline if it has one. */
   private boolean buttonContainsPoint(VnUiActionButtonSpec button, VnButtonGeometry geometry, double mouseX, double mouseY) {
     if (button == null || geometry == null) return false;
     String raw = button.boundsPoints();
@@ -763,6 +901,10 @@ final class VnDialogueRenderer {
     return geometry.contains(mouseX, mouseY);
   }
 
+  /**
+   * Works out the place of a button. Its position and size are fractions either of the text box or of the whole
+   * scene, as the button chooses.
+   */
   private VnButtonGeometry computeButtonGeometry(
       VnUiActionButtonSpec button,
       TextBoxGeometry textBox,
@@ -780,6 +922,19 @@ final class VnDialogueRenderer {
     return new VnButtonGeometry(x, y, width, height);
   }
 
+  /**
+   * Draws the sign that the player can continue. If the project has a picture for it, this follows the last
+   * word, or goes to the next line if there is no room. Otherwise, or if the story has chosen the spinning
+   * arrow, the built-in sign is drawn at a fixed place.
+   *
+   * @param lines visible lines of the text
+   * @param startX left edge of the area for the text
+   * @param startY baseline of the first line
+   * @param maxWidth width of the area for the text
+   * @param xAlign alignment of the text
+   * @param fallbackX horizontal position of the built-in sign
+   * @param fallbackY vertical position of the built-in sign
+   */
   private void drawContinueIndicatorAfterText(
       List<VnStyledText.StyledLine> lines,
       double startX,
@@ -809,6 +964,10 @@ final class VnDialogueRenderer {
     gc.drawImage(ui.continueIndicatorImage, x, y, imageWidth, imageHeight);
   }
 
+  /**
+   * Draws the built-in sign that the player can continue: a triangle that moves up and down, or the spinning
+   * arrow.
+   */
   private void drawContinueIndicator(double x, double y) {
     if (usesSpinningArrow()) {
       SpinningArrow.draw(gc, x, y, animationTime, Boolean.TRUE.equals(readBooleanVariable(state, "ui.reduceMotion")));
@@ -826,19 +985,29 @@ final class VnDialogueRenderer {
     );
   }
 
+  /** Returns whether the story has chosen the spinning arrow with {@code ui.continueIndicator}. */
   private boolean usesSpinningArrow() {
     return "spinning_arrow".equalsIgnoreCase(readStringVariable(state, "ui.continueIndicator"));
   }
 
+  /** Returns whether the story has turned off everything that the project's style changes about dialogue. */
   private boolean shouldUseDefaultDialogueUi(VnState state) {
     return disablesCustomDialogueUi(readStringVariable(state, VAR_DIALOGUE_UI));
   }
 
+  /**
+   * Returns whether the story uses the built-in colors and fonts. The picture of the text box is a separate
+   * setting.
+   */
   private boolean shouldUseDefaultDialogueStyle(VnState state) {
     return shouldUseDefaultDialogueUi(state)
         || disablesCustomDialogueUi(readStringVariable(state, VAR_DIALOGUE_STYLE));
   }
 
+  /**
+   * Returns whether the picture of the text box is used. {@code ui.textBoxAssetEnabled} takes precedence over
+   * {@code ui.textBoxAsset}.
+   */
   private boolean shouldUseTextBoxAsset(VnState state) {
     if (shouldUseDefaultDialogueUi(state)) return false;
     Boolean enabled = readBooleanVariable(state, VAR_TEXT_BOX_ASSET_ENABLED);
@@ -853,6 +1022,10 @@ final class VnDialogueRenderer {
     };
   }
 
+  /**
+   * Returns whether the text box buttons are shown. {@code ui.textBoxButtonsEnabled} takes precedence over
+   * {@code ui.textBoxButtons}.
+   */
   private boolean shouldRenderTextBoxButtons(VnState state) {
     if (shouldUseDefaultDialogueUi(state)) return false;
     Boolean enabled = readBooleanVariable(state, VAR_TEXT_BOX_BUTTONS_ENABLED);
@@ -862,6 +1035,10 @@ final class VnDialogueRenderer {
     return !disablesCustomDialogueUi(mode);
   }
 
+  /**
+   * Returns whether the value of a variable asks for the built-in look, such as {@code default}, {@code none}
+   * or {@code off}. Unknown words don't.
+   */
   private boolean disablesCustomDialogueUi(String raw) {
     if (raw == null || raw.isBlank()) return false;
     String normalized = raw.trim().toLowerCase(Locale.ROOT);
@@ -871,11 +1048,17 @@ final class VnDialogueRenderer {
     };
   }
 
+  /** Returns the color of the speaker's name from the script, or the fallback if the line has none. */
   private Color resolveSpeakerColor(DialogueLine dialogue, Color fallback) {
     if (dialogue == null) return fallback;
     return parseColor(dialogue.getSpeakerColor(), fallback);
   }
 
+  /**
+   * Shortens a text with dots so that it fits. An emoji or accented letter is never cut in half.
+   *
+   * @param maxWidth available width in pixels
+   */
   private String truncateText(String text, double maxWidth, Font font) {
     if (text == null) return "";
     if (textMetrics.width(text, font) <= maxWidth) return text;
@@ -891,10 +1074,12 @@ final class VnDialogueRenderer {
     return ellipsis;
   }
 
+  /** Returns the first picture, or the second one if the first is missing. */
   private static Image firstNonNull(Image primary, Image fallback) {
     return primary != null ? primary : fallback;
   }
 
+  /** Returns a color with another opacity. Invalid opacities count as 0, and a missing color as black. */
   private static Color withOpacity(Color base, double opacity) {
     if (base == null) base = Color.BLACK;
     double clamped = opacity;
@@ -904,6 +1089,14 @@ final class VnDialogueRenderer {
     return Color.color(base.getRed(), base.getGreen(), base.getBlue(), clamped);
   }
 
+  /**
+   * One line on an NVL page.
+   *
+   * @param speaker name of the speaker; may be {@code null}
+   * @param speakerColor color of the name as text; may be {@code null}
+   * @param text text with style tags
+   * @param revealedChars how many {@code char}s without tags are shown
+   */
   private record DialogueRenderEntry(
       String speaker,
       String speakerColor,
@@ -911,6 +1104,18 @@ final class VnDialogueRenderer {
       int revealedChars
   ) {}
 
+  /**
+   * Place of a speech bubble in scene pixels.
+   *
+   * @param x left edge
+   * @param y top edge
+   * @param width width
+   * @param height height
+   * @param anchorX horizontal position of the spot that the tail points at
+   * @param anchorY vertical position of that spot
+   * @param tailSize size of the tail
+   * @param tailOnTop whether the bubble is below the spot, so that its tail is at the top
+   */
   private record BubbleGeometry(
       double x,
       double y,
@@ -922,5 +1127,6 @@ final class VnDialogueRenderer {
       boolean tailOnTop
   ) {}
 
+  /** Place of the text box in scene pixels. */
   record TextBoxGeometry(double x, double y, double width, double height) {}
 }

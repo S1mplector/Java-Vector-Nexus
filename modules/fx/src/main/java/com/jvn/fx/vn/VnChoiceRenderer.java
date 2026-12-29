@@ -21,7 +21,14 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.image.Image;
 import javafx.scene.paint.Color;
 
-/** Draws the choice menu and finds the choice under the mouse. */
+/**
+ * Draws the choice menu and finds the choice under the mouse. Both use the same geometry, so a choice reacts
+ * exactly where it is drawn.
+ *
+ * <p>A choice looks different when it is disabled, selected with the keyboard or under the mouse. It is drawn,
+ * depending on the project's style, with a picture, as glass or as a colored box, and may have an outline that
+ * isn't rectangular.
+ */
 final class VnChoiceRenderer {
   private final GraphicsContext gc;
   private final FxTextMetrics textMetrics;
@@ -31,6 +38,14 @@ final class VnChoiceRenderer {
   private VnUiAppearance ui;
   private RenderedBoundsListener boundsListener;
 
+  /**
+   * Creates a renderer. {@link #setStyle} must be called before it is used.
+   *
+   * @param gc context to draw on
+   * @param textMetrics measures the texts
+   * @param styledText used to align the texts
+   * @param resolveText translates a text and fills in its variables
+   */
   VnChoiceRenderer(GraphicsContext gc, FxTextMetrics textMetrics, VnStyledText styledText,
                    UnaryOperator<String> resolveText) {
     this.gc = gc;
@@ -39,16 +54,30 @@ final class VnChoiceRenderer {
     this.resolveText = resolveText;
   }
 
+  /** Sets where the choices are and what they look like. */
   void setStyle(VnUiLayoutSpec layout, VnUiAppearance ui) {
     this.layout = layout;
     this.ui = ui;
   }
 
+  /**
+   * Sets who is told where the choices are drawn, or {@code null} for nobody. Only the first choice is
+   * reported, because the others follow from it.
+   */
   void setRenderedBoundsListener(RenderedBoundsListener listener) {
     boundsListener = listener;
   }
 
-  /** Draws the choices. A choice selected with the keyboard takes the highlight from the one under the mouse. */
+  /**
+   * Draws the choices from top to bottom. A choice selected with the keyboard takes the highlight from the one
+   * under the mouse, so that only one is highlighted at a time.
+   *
+   * @param choices choices to draw; nothing happens for {@code null} or an empty list
+   * @param state current state, which knows the selected choice and which ones are available
+   * @param width width of the scene in pixels
+   * @param height height of the scene in pixels
+   * @param hoverIndex index of the choice under the mouse, or -1
+   */
   void render(List<Choice> choices, VnState state, double width, double height, int hoverIndex) {
     if (choices == null || choices.isEmpty()) return;
     ChoiceGeometry geo = computeChoiceGeometry(choices.size(), width, height);
@@ -135,6 +164,14 @@ final class VnChoiceRenderer {
     }
   }
 
+  /**
+   * Finds the choice at a point, within its outline if it has one. Disabled choices are found as well.
+   *
+   * @param choices choices that are shown; may be {@code null}
+   * @param width width of the scene in pixels
+   * @param height height of the scene in pixels
+   * @return index of the choice, or -1 if there is none
+   */
   int hoveredIndex(List<Choice> choices, double width, double height, double mouseX, double mouseY) {
     if (choices == null || choices.isEmpty()) return -1;
     ChoiceGeometry geo = computeChoiceGeometry(choices.size(), width, height);
@@ -159,6 +196,12 @@ final class VnChoiceRenderer {
     return -1;
   }
 
+  /**
+   * Works out the position of the choices from the layout and keeps them within the scene. Without a vertical
+   * position in the layout, they are centered.
+   *
+   * @param count how many choices there are
+   */
   private ChoiceGeometry computeChoiceGeometry(int count, double width, double height) {
     double choiceHeight = Math.max(12, layout.choiceHeight());
     double choiceGap = Math.max(0, layout.choiceGap());
@@ -173,9 +216,11 @@ final class VnChoiceRenderer {
     return new ChoiceGeometry(choiceX, startY, choiceWidth, choiceHeight, choiceGap);
   }
 
+  /** Returns the first picture, or the second one if the first is missing. */
   private static Image firstNonNull(Image primary, Image fallback) {
     return primary != null ? primary : fallback;
   }
 
+  /** Position and size of the first choice, and the distance between two choices. */
   private record ChoiceGeometry(double choiceX, double startY, double choiceWidth, double choiceHeight, double choiceGap) {}
 }

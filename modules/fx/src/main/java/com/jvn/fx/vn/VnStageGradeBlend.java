@@ -1,6 +1,12 @@
 package com.jvn.fx.vn;
 
-/** Linear-light blend functions for the grading controls. */
+/**
+ * Blend functions for the grading controls, such as multiply, screen or soft light.
+ *
+ * <p>Colors go in and come out as sRGB, but all modes except normal blending are calculated in linear light,
+ * where adding and multiplying behaves like real light. Conversion between the two is slow, so rendering uses
+ * tables with interpolated values, while {@link #composite(double, double, double, int)} is exact.
+ */
 public final class VnStageGradeBlend {
   private static final int TABLE_SIZE = 4096;
   private static final double[] TO_LINEAR = new double[TABLE_SIZE + 1];
@@ -17,7 +23,7 @@ public final class VnStageGradeBlend {
   private VnStageGradeBlend() {}
 
   /**
-   * Blends one color channel and returns the result in sRGB.
+   * Blends one color channel exactly and returns the result in sRGB. Values outside of their range are limited.
    *
    * @param base channel of the picture, 0 through 1 in sRGB
    * @param zone channel of the color laid over it, 0 through 1 in sRGB
@@ -28,10 +34,19 @@ public final class VnStageGradeBlend {
     return composite(base, zone, weight, mode, false);
   }
 
+  /**
+   * Blends like {@link #composite(double, double, double, int)}, but converts colors with tables. This is meant
+   * for whole pictures.
+   */
   static double fastComposite(double base, double zone, double weight, int mode) {
     return composite(base, zone, weight, mode, true);
   }
 
+  /**
+   * Blends one channel.
+   *
+   * @param sampled whether to use the tables instead of exact conversion
+   */
   private static double composite(double base, double zone, double weight, int mode, boolean sampled) {
     double b = Math.clamp(base, 0.0, 1.0);
     double s = Math.clamp(zone, 0.0, 1.0);
@@ -95,22 +110,28 @@ public final class VnStageGradeBlend {
     return b * (1.0 - w) + blendedSrgb * w;
   }
 
+  /** Part of the formula for soft light that brightens dark and light values differently. */
   private static double softLightCurve(double b) {
     return b <= 0.25 ? ((16 * b - 12) * b + 4) * b : Math.sqrt(b);
   }
 
+  /** Converts an sRGB channel to linear light, from the table. */
   static double srgbToLinear(double value) { return sample(TO_LINEAR, value); }
 
+  /** Converts a channel in linear light to sRGB, from the table. */
   static double linearToSrgb(double value) { return sample(TO_SRGB, value); }
 
+  /** Converts an sRGB channel to linear light, exactly. */
   private static double exactSrgbToLinear(double value) {
     return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
   }
 
+  /** Converts a channel in linear light to sRGB, exactly. */
   private static double exactLinearToSrgb(double value) {
     return value <= 0.0031308 ? 12.92 * value : 1.055 * Math.pow(value, 1.0 / 2.4) - 0.055;
   }
 
+  /** Reads a table and interpolates between its entries. Values outside of 0 through 1 are limited. */
   private static double sample(double[] table, double value) {
     if (value <= 0) return 0;
     if (value >= 1) return 1;
@@ -120,8 +141,12 @@ public final class VnStageGradeBlend {
   }
 
   /**
-   * Returns the number of a blend mode, for {@link #composite}. Case doesn't matter. {@code null} and unknown
-   * names mean normal blending, which is 0.
+   * Returns the number of a blend mode, for {@link #composite}. Look it up once before going through the
+   * pixels.
+   *
+   * @param mode name such as {@code soft light}, in any case. {@code null} and unknown names mean normal
+   *     blending.
+   * @return number from 0 (normal) through 13
    */
   public static int index(String mode) {
     if (mode == null) return 0;

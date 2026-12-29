@@ -14,16 +14,25 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import javax.imageio.ImageIO;
 
-/** Renders the gameplay background-lighting pass without starting JavaFX or opening a window. */
+/**
+ * Renders the gameplay background-lighting pass without starting JavaFX or opening a window. This makes it
+ * possible to check a stage preset from the command line, with the Gradle task {@code :fx:renderStageLighting}.
+ *
+ * <p>With {@code --segment} as first argument, it does something else: it turns the white areas of a mask into
+ * the outlines of objects that cast shadows, which can be copied into a preset.
+ */
 public final class HeadlessStageLighting {
   private HeadlessStageLighting() {}
 
   /**
-   * Lights an image with a preset and saves the result as PNG.
+   * Lights an image with a preset and saves the result as PNG, or converts a mask. The paths of written
+   * pictures are printed.
    *
-   * @param args input image, preset file and output file, optionally followed by files for the silhouettes
-   *     and a shadow test image
+   * @param args input image, preset file and output file, optionally followed by files for the silhouettes and
+   *     a shadow test image. Or {@code --segment}, mask, output preset, and optionally the brightness from
+   *     which a pixel counts (128) and the tolerance of the outline in pixels (0.8).
    * @throws IllegalArgumentException if the number of arguments is wrong
+   * @throws IOException if a file can't be read or written
    */
   public static void main(String[] args) throws IOException {
     if (args.length >= 1 && "--segment".equals(args[0])) {
@@ -53,6 +62,7 @@ public final class HeadlessStageLighting {
     if (args.length == 5) writePng(drawShadows(source, stage), Path.of(args[4]));
   }
 
+  /** Traces the areas of a mask and writes them as occluders in the format of a stage preset. */
   private static void segment(String[] args) throws IOException {
     if (args.length < 3 || args.length > 5) {
       throw new IllegalArgumentException("Usage: --segment <mask-png> <output-stagepreset> [threshold] [tolerance-px]");
@@ -81,6 +91,7 @@ public final class HeadlessStageLighting {
     Files.writeString(Path.of(args[2]), preset.toString());
   }
 
+  /** Draws the shadows of the first active light that casts any over the picture, with sample rays and a legend. */
   private static BufferedImage drawShadows(BufferedImage source, VnStagePreset stage) {
     int width = source.getWidth();
     int height = source.getHeight();
@@ -117,6 +128,10 @@ public final class HeadlessStageLighting {
     }
   }
 
+  /**
+   * Draws the outlines and names of all objects over the picture. Active ones are blue and disabled ones
+   * yellow.
+   */
   private static BufferedImage drawBounds(BufferedImage source, VnStagePreset stage) {
     int width = source.getWidth();
     int height = source.getHeight();
@@ -159,6 +174,7 @@ public final class HeadlessStageLighting {
     return annotated;
   }
 
+  /** Saves a picture, creates its folder if necessary and prints its path. */
   private static void writePng(BufferedImage image, Path destination) throws IOException {
     Path parent = destination.toAbsolutePath().getParent();
     Files.createDirectories(parent);

@@ -19,11 +19,23 @@ import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.Stop;
 
-/** Animates and draws the music spectrum bars. */
+/**
+ * Animates and draws the music spectrum as a row of bars.
+ *
+ * <p>The bars don't jump to a new spectrum but follow it like springs: they overshoot a little, leave marks at
+ * their peaks that fall slowly, and glow on a beat. If the music stops or its data gets too old, they sink to
+ * zero instead of freezing.
+ *
+ * <p>The animation advances by one step for each drawn frame, not by time. The story and the title screen share
+ * the same bars. A story controls the look with the {@code ui.audioVisualizer...} variables, see
+ * {@link VnAudioVisualizerConfig}.
+ */
 final class VnAudioVisualizer {
   private final GraphicsContext gc;
   private final DrawCallStats drawCallStats;
+  /** Height of each bar as it is drawn, 0 through 1. */
   private final double[] levels = new double[VnAudioVisualizerConfig.MAX_BARS];
+  /** Height of each bar according to the newest spectrum, which {@link #levels} moves towards. */
   private final double[] targets = new double[VnAudioVisualizerConfig.MAX_BARS];
   private final double[] levelVelocities = new double[VnAudioVisualizerConfig.MAX_BARS];
   private final double[] peakLevels = new double[VnAudioVisualizerConfig.MAX_BARS];
@@ -31,19 +43,36 @@ final class VnAudioVisualizer {
   private final double[] widthMultipliers = new double[VnAudioVisualizerConfig.MAX_BARS];
   private final double[] widthVelocities = new double[VnAudioVisualizerConfig.MAX_BARS];
   private final double[] glowLevels = new double[VnAudioVisualizerConfig.MAX_BARS];
+  /** Strength of the bass in the last frames, used to recognize a beat. */
   private final double[] bassHistory = new double[12];
   private int bassHistoryIndex = 0;
   private long lastBeatAtNanos = 0L;
   private double beatFlashIntensity = 0.0;
+  /** Current hue in degrees while the colors change by themselves. */
   private double hue = 182.0;
 
+  /**
+   * Creates a visualizer whose bars are at zero.
+   *
+   * @param gc context to draw on
+   * @param drawCallStats counts the drawing of the bars
+   */
   VnAudioVisualizer(GraphicsContext gc, DrawCallStats drawCallStats) {
     this.gc = gc;
     this.drawCallStats = drawCallStats;
     Arrays.fill(widthMultipliers, 1.0);
   }
 
-  /** Draws the bars so that they stand on the top edge of the text box. */
+  /**
+   * Draws the bars so that they stand on the top edge of the text box. If they are turned off or there is no
+   * sound, nothing is drawn, but they continue to sink.
+   *
+   * @param audio audio whose music is shown, or {@code null} for silence
+   * @param width width of the scene in pixels
+   * @param height height of the scene in pixels
+   * @param textBoxY top edge of the text box in pixels
+   * @param settings look of the bars in this frame
+   */
   void render(AudioFacade audio, double width, double height, double textBoxY, Settings settings) {
     if (!settings.enabled()) {
       decay(0.86, true);
@@ -75,7 +104,15 @@ final class VnAudioVisualizer {
     gc.restore();
   }
 
-  /** Draw the spectrum bars as a quiet layer over the title artwork. */
+  /**
+   * Draws the spectrum bars as a quiet layer over the title artwork. They stand on the bottom edge and have
+   * fixed colors.
+   *
+   * @param audio audio whose music is shown, or {@code null} for silence
+   * @param width width of the scene in pixels
+   * @param height height of the scene in pixels
+   * @param opacity opacity from 0 through 1; at 0 nothing is drawn or animated
+   */
   void renderTitle(AudioFacade audio, double width, double height, double opacity) {
     if (opacity <= 0.0 || width <= 8.0 || height <= 8.0) return;
     Settings settings = new Settings(
@@ -94,6 +131,13 @@ final class VnAudioVisualizer {
     gc.restore();
   }
 
+  /**
+   * Advances the bars by one frame, towards the current spectrum or towards zero.
+   *
+   * @param activeBars how many bars are shown
+   * @param titleSpectrum whether to put the bass in the middle, as on the title screen
+   * @return height of the highest bar, 0 through 1
+   */
   private double sample(AudioFacade audio, int activeBars, boolean titleSpectrum) {
     if (audio == null) {
       decay(0.86, true);
@@ -127,6 +171,7 @@ final class VnAudioVisualizer {
     return maxLevel;
   }
 
+  /** Moves all bars, their peaks, widths and glow by one step towards the targets. */
   private void updateBars(int activeBars) {
     boolean beat = detectBeat(activeBars);
     beatFlashIntensity = beat ? 1.0 : beatFlashIntensity * 0.90;
@@ -165,6 +210,10 @@ final class VnAudioVisualizer {
     clearInactiveBars(activeBars);
   }
 
+  /**
+   * Returns whether the bass is now clearly stronger than in the last frames. Two beats are at least 180
+   * milliseconds apart.
+   */
   private boolean detectBeat(int activeBars) {
     int bassBars = Math.min(6, activeBars);
     if (bassBars <= 0) return false;
@@ -193,6 +242,10 @@ final class VnAudioVisualizer {
     return false;
   }
 
+  /**
+   * Returns the colors for this frame. If the story doesn't set one, the hue changes slowly and faster with
+   * loud music.
+   */
   private Palette resolvePalette(Settings settings, double maxLevel) {
     boolean cycleColors = VnAudioVisualizerConfig.isAutoToken(settings.colorToken());
     if (cycleColors) {
@@ -209,6 +262,10 @@ final class VnAudioVisualizer {
     return new Palette(base, accent, base.darker().darker());
   }
 
+  /**
+   * Draws the faint background of the bars, the line that they stand on, and a flash on a beat in the dynamic
+   * style.
+   */
   private void drawBackdrop(
       Settings settings,
       Palette palette,
@@ -235,6 +292,10 @@ final class VnAudioVisualizer {
     gc.strokeLine(x, regionBottom + 0.5, x + regionWidth, regionBottom + 0.5);
   }
 
+  /**
+   * Draws the bars. The dynamic style adds changing widths, glow, marks at the peaks and a line along the tops;
+   * the minimal style draws only the bars.
+   */
   private void drawBars(
       Settings settings,
       Palette palette,
@@ -313,6 +374,12 @@ final class VnAudioVisualizer {
     }
   }
 
+  /**
+   * Lets all bars sink by one step when there is no spectrum.
+   *
+   * @param factor share of its height that a bar keeps
+   * @param hard whether peaks and glow disappear faster, because the visualizer is off or there is no audio
+   */
   private void decay(double factor, boolean hard) {
     for (int i = 0; i < levels.length; i++) {
       levels[i] *= factor;
@@ -329,6 +396,7 @@ final class VnAudioVisualizer {
     beatFlashIntensity *= hard ? 0.82 : 0.90;
   }
 
+  /** Resets the bars that aren't shown, so that they start at zero when the number of bars increases. */
   private void clearInactiveBars(int activeBars) {
     for (int i = activeBars; i < levels.length; i++) {
       levels[i] = 0.0;
@@ -342,6 +410,12 @@ final class VnAudioVisualizer {
     }
   }
 
+  /**
+   * Spreads a spectrum evenly over the bars, with the bass on the left. High frequencies are lowered a little.
+   *
+   * @param magnitudes strength of each frequency band in decibels
+   * @param out receives a height from 0 through 1 for each bar
+   */
   private void mapSpectrumToTargets(float[] magnitudes, double[] out, int activeBars) {
     Arrays.fill(out, 0.0);
     if (magnitudes == null || magnitudes.length == 0 || out.length == 0 || activeBars <= 0) return;
@@ -366,6 +440,10 @@ final class VnAudioVisualizer {
     }
   }
 
+  /**
+   * Spreads the lower quarter of a spectrum over the bars, with the bass in the middle and higher frequencies
+   * towards both sides.
+   */
   private void mapTitleSpectrumToTargets(float[] magnitudes, int bars) {
     // Center the bass under the dock and give the lower bands more room.
     double highestBin = (magnitudes.length - 1) * .25;
@@ -381,10 +459,24 @@ final class VnAudioVisualizer {
     }
   }
 
+  /** Converts decibels to a height from 0 through 1. -60 dB and less is 0, and 0 dB is 1. */
   private double normalizeSpectrumLevel(double db) {
     return Math.pow(Scalars.clampFinite((db + 60.0) / 60.0, 0.0, 1.0), 0.72);
   }
 
+  /**
+   * Look of the visualizer in one frame.
+   *
+   * @param enabled whether it is shown
+   * @param bars number of bars
+   * @param style {@link VnAudioVisualizerConfig#STYLE_DYNAMIC} or {@link VnAudioVisualizerConfig#STYLE_MINIMAL}
+   * @param colorToken color as text, or {@code auto} or nothing for changing colors
+   * @param accentToken color of the highlights as text, or {@code auto} or nothing to derive it
+   * @param alpha opacity, 0 through 1
+   * @param glow whether bars glow in the dynamic style
+   * @param heightFactor greatest height as a fraction of the space above the text box
+   * @param zIndex depth among the characters
+   */
   record Settings(
       boolean enabled,
       int bars,
@@ -395,6 +487,10 @@ final class VnAudioVisualizer {
       boolean glow,
       double heightFactor,
       int zIndex) {
+    /**
+     * Reads the settings from the story's variables. Missing values are replaced by defaults and others limited
+     * to their range.
+     */
     static Settings from(VnState state) {
       String style = VnAudioVisualizerConfig.normalizeStyle(readStringVariable(state, VnAudioVisualizerConfig.VAR_STYLE));
       String colorToken = readStringVariable(state, VnAudioVisualizerConfig.VAR_COLOR);
@@ -415,10 +511,12 @@ final class VnAudioVisualizer {
           zValue == null ? VnAudioVisualizerConfig.DEFAULT_Z : (int) Math.round(zValue));
     }
 
+    /** Returns whether the story has turned the visualizer on. It is off by default. */
     private static boolean isEnabled(VnState state) {
       return state != null && VnAudioVisualizerConfig.isTruthy(state.getVariables().get(VnAudioVisualizerConfig.VAR_ENABLED));
     }
 
+    /** Returns how many bars the story asks for, within the allowed range. */
     private static int barCount(VnState state) {
       Double override = readDoubleVariable(state, VnAudioVisualizerConfig.VAR_BARS);
       if (override == null) return VnAudioVisualizerConfig.DEFAULT_BARS;
@@ -426,5 +524,12 @@ final class VnAudioVisualizer {
     }
   }
 
+  /**
+   * Colors of one frame.
+   *
+   * @param base main color of the bars
+   * @param accent color of highlights
+   * @param shadow color at the foot of the bars
+   */
   private record Palette(Color base, Color accent, Color shadow) {}
 }

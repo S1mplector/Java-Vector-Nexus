@@ -51,11 +51,37 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
 /**
- * Renders visual novel elements using JavaFX Canvas
+ * Draws a visual novel onto a JavaFX canvas. This is the entry point of the package: the game player and the
+ * editor's preview each own one and call {@link #render(VnState, VnScenario, double, double, double, double)}
+ * for every frame.
+ *
+ * <p>The class itself only coordinates. It prepares the values that all parts of a frame share, such as the
+ * active stage preset and the character framing, and then hands each part to the class that is responsible for
+ * it: {@link VnCharacterRenderer}, {@link VnDialogueRenderer}, {@link VnChoiceRenderer},
+ * {@link VnTransitionRenderer}, {@link VnOverlayRenderer}, {@link VnStageLighting}, {@link VnParticleLayer},
+ * {@link VnAudioVisualizer} and {@link VnErrorScreen}.
+ *
+ * <p>A frame is drawn from back to front:
+ * <ol>
+ * <li>the background, or the transition between two backgrounds</li>
+ * <li>characters, music visualizer and particles, sorted by their depth</li>
+ * <li>the foreground lights of the stage</li>
+ * <li>dialogue or choices with their decorations</li>
+ * <li>overlay screens, the skip and auto-play indicators and the short message at the top</li>
+ * <li>the screen flash</li>
+ * </ol>
+ *
+ * <p>The renderer reads the {@link VnState} but does not advance the story. It keeps caches of images, layouts
+ * and measurements between frames, so reuse one renderer instead of creating it per frame, and call
+ * {@link #dispose()} at the end. It is not thread-safe; drawing is only allowed on the JavaFX application
+ * thread.
  */
 public class VnRenderer {
   /**
-   * Sets who is told where dialogue and choices are drawn, or {@code null} for nobody. The editor uses this.
+   * Sets who is told where dialogue boxes, choices and buttons are drawn. The editor uses this to put handles
+   * on the painted elements. The listener is called during every frame, once for each element that is drawn.
+   *
+   * @param listener receiver of the bounds, or {@code null} for nobody
    */
   public void setRenderedBoundsListener(RenderedBoundsListener listener) {
     dialogue.setRenderedBoundsListener(listener);
@@ -71,11 +97,13 @@ public class VnRenderer {
   private final VnStyledText styledText;
 
   private VnState currentState;
+  /** Milliseconds that text and character effects have been running, advanced only by {@link #updateAnimation}. */
   private long animationTime = 0;
   private AudioFacade audioFacade;
   private VnUiLayoutSpec uiLayout;
   private VnUiStyleSpec uiStyle = VnUiStyleSpec.defaults();
   private AccessibilityThemeLoader accessibilityTheme = AccessibilityThemeLoader.load("none");
+  /** Normalized name of the theme in use, compared on each frame with the one in the player's settings. */
   private String appliedAccessibilityThemeName = "none";
   private VnCharacterSceneAccessor timelineAccessor;
   private double characterHeightFactor = VnUiAppearance.DEFAULT_CHARACTER_HEIGHT_FACTOR;
@@ -83,21 +111,33 @@ public class VnRenderer {
 
   private final TextToSpeechService tts = ServiceLoader.load(TextToSpeechService.class)
       .findFirst().orElseGet(NoopTextToSpeechService::new);
+  /** Identifies the line that was last read aloud, so that a line is spoken once and not on every frame. */
   private String lastTtsNodeId = null;
   private boolean textToSpeechEnabled;
   private double appliedUiFontScale = 1.0;
 
-  /** Sets where the changes that timelines make to characters are read from, or {@code null} for none. */
+  /**
+   * Connects the renderer with the entities that running timelines move. Backgrounds, characters, their layers
+   * and their groups are looked up in it by name while they are drawn.
+   *
+   * @param accessor source of the timeline entities, or {@code null} if no timeline changes the picture
+   */
   public void setTimelineAccessor(VnCharacterSceneAccessor accessor) {
     this.timelineAccessor = accessor;
     characters.setTimelineAccessor(accessor);
   }
-  /** Sets the audio whose spectrum the music visualizer shows. */
+  /**
+   * Sets the audio whose spectrum the music visualizer shows during the story. Without one, the bars sink to
+   * zero.
+   *
+   * @param facade audio of the game, or {@code null} for none
+   */
   public void setAudioFacade(AudioFacade facade) { this.audioFacade = facade; }
 
   private static final String VAR_CHARACTER_HEIGHT_FACTOR = "ui.characterHeightFactor";
   private static final String VAR_CHARACTER_BASELINE_Y = "ui.characterBaselineY";
 
+  /** Whether the frame being drawn is a still picture, see {@link #renderFrozen}. */
   private boolean freezeTransientEffects;
   private final VnImages images = new VnImages();
   private final VnStageLighting lighting;
@@ -112,12 +152,15 @@ public class VnRenderer {
   private VnUiAppearance appearance;
   
   // Reused each frame to reduce GC pressure.
+  /** Everything that is sorted by depth in the current frame. Reused to avoid garbage on each frame. */
   private final List<LayeredSceneDraw> reusableLayeredDraws = new ArrayList<>();
   private final com.jvn.core.diagnostics.DrawCallStats drawCallStats = new com.jvn.core.diagnostics.DrawCallStats();
 
   /**
-   * Creates a renderer and loads the running game's layout. Call {@link #dispose()} when it is no longer
-   * needed.
+   * Creates a renderer and loads theme, layout and style of the running game. Call {@link #setProjectRoot}
+   * afterwards to show a project from a folder, and {@link #dispose()} when the renderer is no longer needed.
+   *
+   * @param gc context of the canvas that all frames are drawn on
    */
   public VnRenderer(GraphicsContext gc) {
     this.gc = gc;
@@ -137,8 +180,13 @@ public class VnRenderer {
   // Optional base directory used to resolve asset paths from filesystem (editor preview)
   private File projectRoot;
   /**
-   * Sets the folder from which images, fonts and the layout are loaded, or {@code null} for the game's
-   * assets. If it changes, everything is loaded again.
+   * Sets the folder from which images, fonts, theme and layout are loaded. The editor uses this to preview a
+   * project that isn't the running game.
+   *
+   * <p>If the folder changes, all caches are dropped and the layout is loaded again, which also replaces a
+   * layout, style or buttons that were set by hand. Setting the same folder again does nothing.
+   *
+   * @param root project folder, or {@code null} for the assets of the running game
    */
   public void setProjectRoot(File root) {
     if (java.util.Objects.equals(this.projectRoot, root)) return;
@@ -155,51 +203,95 @@ public class VnRenderer {
     reloadUiLayout();
   }
 
-  /** Returns the positions of dialogue and choices. */
+  /**
+   * Returns where dialogue, name box, choices, NVL panel and speech bubbles are placed.
+   *
+   * @return the layout in use, never {@code null}
+   */
   public VnUiLayoutSpec getUiLayout() {
     return uiLayout;
   }
 
-  /** Removes all particles, for example after a jump in the story. */
+  /**
+   * Removes all particles at once and forgets the running effect. Call this after a jump in the story, such as
+   * loading a save, so that particles of the old scene don't drift through the new one. An effect that is still
+   * active in the state starts again with the next frame.
+   */
   public void resetParticleState() {
     particles.reset();
   }
 
-  /** Sets the positions of dialogue and choices. {@code null} means the defaults. */
+  /**
+   * Replaces the positions of dialogue and choices. The editor uses this to show unsaved changes. The next
+   * {@link #reloadUiLayout()} brings the project's own layout back.
+   *
+   * @param layout new layout, or {@code null} for the defaults
+   */
   public void setUiLayout(VnUiLayoutSpec layout) {
     this.uiLayout = layout == null ? VnUiLayoutSpec.defaults() : layout;
     applyUiStyle(uiStyle);
   }
 
-  /** Returns the look of dialogue and choices, before the accessibility theme is applied. */
+  /**
+   * Returns the look of dialogue and choices as the project defines it. The accessibility theme and the
+   * player's font size are applied later and are not part of it.
+   *
+   * @return the style in use, never {@code null}
+   */
   public VnUiStyleSpec getUiStyle() {
     return uiStyle;
   }
 
-  /** Sets the look of dialogue and choices. {@code null} means the defaults. */
+  /**
+   * Replaces the look of dialogue and choices. Fonts, colors and images are worked out again right away. The
+   * next {@link #reloadUiLayout()} brings the project's own style back.
+   *
+   * @param style new style, or {@code null} for the defaults
+   */
   public void setUiStyle(VnUiStyleSpec style) {
     this.uiStyle = style == null ? VnUiStyleSpec.defaults() : style;
     applyUiStyle(this.uiStyle);
   }
 
-  /** Sets the accessibility theme by name. Its values take precedence over the style. */
+  /**
+   * Loads an accessibility theme and lays its colors, fonts and opacities over the style.
+   *
+   * <p>This is only a preset: rendering a story takes the theme from the player's settings in the
+   * {@link VnState} and replaces the one set here if they differ.
+   *
+   * @param themeName name of the theme in any case; {@code null} or blank means {@code none}
+   */
   public void setAccessibilityTheme(String themeName) {
     this.appliedAccessibilityThemeName = normalizeAccessibilityThemeName(themeName);
     this.accessibilityTheme = AccessibilityThemeLoader.load(appliedAccessibilityThemeName);
     applyUiStyle(this.uiStyle);
   }
 
-  /** Returns the buttons at the text box. The list can't be changed. */
+  /**
+   * Returns the buttons that are drawn at the text box, such as those for saving or skipping.
+   *
+   * @return the buttons from bottom to top; the list can't be changed
+   */
   public List<VnUiActionButtonSpec> getTextBoxButtons() {
     return dialogue.getButtons();
   }
 
-  /** Sets the buttons at the text box. {@code null} means none. */
+  /**
+   * Replaces the buttons at the text box. The next {@link #reloadUiLayout()} brings the project's own buttons
+   * back.
+   *
+   * @param buttons the buttons from bottom to top, or {@code null} for none
+   */
   public void setTextBoxButtons(List<VnUiActionButtonSpec> buttons) {
     dialogue.setButtons(buttons);
   }
 
-  /** Loads theme, layout, style and text box buttons again, replacing those that were set. */
+  /**
+   * Loads menu theme, layout, style and text box buttons from the project again, or from the running game if no
+   * project folder is set. Anything set through {@link #setUiLayout}, {@link #setUiStyle} or
+   * {@link #setTextBoxButtons} is replaced. Images that are already in the cache are not read again; use
+   * {@link #clearCache()} for that.
+   */
   public void reloadUiLayout() {
     interfaceTheme = MenuTheme.fromAssets(projectAssets, null);
     VnUiLayoutLoader.LoadResult result = projectRoot != null
@@ -211,21 +303,40 @@ public class VnRenderer {
     applyUiStyle(this.uiStyle);
   }
 
-  /** Returns how much the last frame drew. The object is reused by the next frame. */
+  /**
+   * Returns how much the last frame drew, for the performance display.
+   *
+   * @return the live counters; they are reset at the start of the next frame, so copy the values to keep them
+   */
   public com.jvn.core.diagnostics.DrawCallStats getDrawCallStats() {
     return drawCallStats;
   }
 
   /**
-   * Draws the story without mouse effects. Must be called on the JavaFX thread.
+   * Draws one frame without a mouse, so that no button or choice is highlighted. Otherwise the same as
+   * {@link #render(VnState, VnScenario, double, double, double, double)}.
    *
-   * @param width width in pixels
-   * @param height height in pixels
+   * @param state current state of the story
+   * @param scenario script that defines the characters, backgrounds and stages of the state
+   * @param width width of the canvas in pixels
+   * @param height height of the canvas in pixels
+   * @throws IllegalStateException if called on another thread than that of JavaFX while
+   *     {@link RenderThreadGuard} is active
    */
   public void render(VnState state, VnScenario scenario, double width, double height) {
     renderFrame(state, scenario, width, height, Double.NaN, Double.NaN);
   }
 
+  /**
+   * Draws a complete frame in the order described for this class.
+   *
+   * <p>Everything except the screen flash moves together while the screen shakes. While a transition draws both
+   * backgrounds itself, the normal background is left out. A stage preset with its own background takes
+   * precedence over both.
+   *
+   * @param mouseX horizontal position of the mouse, or NaN if nothing should be highlighted
+   * @param mouseY vertical position of the mouse, or NaN
+   */
   private void renderFrame(VnState state, VnScenario scenario, double width, double height, double mouseX, double mouseY) {
     RenderThreadGuard.requireFxThread("VnRenderer.render");
     drawCallStats.reset();
@@ -438,7 +549,13 @@ public class VnRenderer {
     transitions.renderFlash(state, width, height);
   }
 
-  /** Slides and wipes between two backgrounds are complete without the black panel used for one background. */
+  /**
+   * Returns whether a slide or wipe goes from one background to a different one. Such a transition is complete
+   * by itself. If only one background is involved, a black panel is drawn over the scene instead, see
+   * {@link VnTransitionRenderer#renderOverlay}.
+   *
+   * @param transition the running transition, or {@code null}
+   */
   private static boolean movesBetweenBackgrounds(VnTransition transition, VnState state, VnScenario scenario) {
     if (transition == null) return false;
     return switch (transition.getType()) {
@@ -451,14 +568,27 @@ public class VnRenderer {
     };
   }
 
-  /** What text-to-speech reads for a line. */
+  /**
+   * Builds what text-to-speech reads for a line: the speaker's name, if there is one, followed by the text.
+   * Both are translated, have their variables filled in and lose their style tags.
+   *
+   * @param line line to read
+   * @return the text to speak, without markup
+   */
   String spokenText(DialogueLine line) {
     String text = TextParser.stripTags(resolveRuntimeText(line.getText()));
     String speaker = TextParser.stripTags(resolveRuntimeText(line.getSpeakerName()));
     return speaker.isBlank() ? text : speaker + ". " + text;
   }
 
-  /** Chooses the dialogue line rendered over the current non-dialogue action. */
+  /**
+   * Chooses the line that is shown in the text box. While the story is at a dialogue node this is the node's
+   * own line. During any other action, such as a movement or a wait, it is the last line, which stays readable
+   * until the next one.
+   *
+   * @param state current state, or {@code null}
+   * @return the line to draw, or {@code null} if no line has been shown or it has been cleared
+   */
   static DialogueLine displayedDialogue(VnState state) {
     if (state == null) return null;
     VnNode currentNode = state.getCurrentNode();
@@ -468,18 +598,34 @@ public class VnRenderer {
   }
 
   /**
-   * Draws the story and highlights the button or choice under the mouse. Must be called on the JavaFX thread.
+   * Draws one frame of the story and highlights the button or choice under the mouse.
    *
-   * @param width width in pixels
-   * @param height height in pixels
-   * @param mouseX horizontal position of the mouse in the same coordinates, or NaN for no mouse
-   * @param mouseY vertical position of the mouse, or NaN
+   * <p>The player's accessibility theme, font size and text-to-speech setting are taken from the state on each
+   * call. A new line is read aloud here if the player has turned that on.
+   *
+   * @param state current state of the story
+   * @param scenario script that defines the characters, backgrounds and stages of the state
+   * @param width width of the canvas in pixels
+   * @param height height of the canvas in pixels
+   * @param mouseX horizontal position of the mouse in canvas pixels, or NaN for no mouse
+   * @param mouseY vertical position of the mouse in canvas pixels, or NaN for no mouse
+   * @throws IllegalStateException if called on another thread than that of JavaFX while
+   *     {@link RenderThreadGuard} is active
    */
   public void render(VnState state, VnScenario scenario, double width, double height, double mouseX, double mouseY) {
     renderFrame(state, scenario, width, height, mouseX, mouseY);
   }
 
-  /** Draws the story without moving time-based effects on, as a background for menus. */
+  /**
+   * Draws the story as a still picture, for example behind a menu. Particles and the fade of the dialogue box
+   * hold their current state, and stage lighting is finished before this returns instead of appearing a few
+   * frames later.
+   *
+   * @param state current state of the story
+   * @param scenario script that defines the characters, backgrounds and stages of the state
+   * @param width width of the canvas in pixels
+   * @param height height of the canvas in pixels
+   */
   public void renderFrozen(VnState state, VnScenario scenario, double width, double height) {
     boolean previous = freezeTransientEffects;
     freezeTransientEffects = true;
@@ -490,6 +636,16 @@ public class VnRenderer {
     }
   }
 
+  /**
+   * Draws a background with its stage lighting and with the movement that a timeline gives it. If the picture
+   * can't be found, a gray area with a note is drawn, so that the mistake is visible. Nothing is drawn if there
+   * is no path or a timeline has hidden the background.
+   *
+   * @param background background of the story, or {@code null} if only the stage provides one
+   * @param stage active stage, or {@code null} for none
+   * @param timelineEntityId name by which timelines address this background. It is not used for a stage's own
+   *     background, which timelines can't move.
+   */
   private void renderBackground(VnBackground background, VnStagePreset stage, double width, double height, String timelineEntityId) {
     String backgroundPath = resolveBackgroundPath(background, stage);
     if (backgroundPath == null || backgroundPath.isBlank()) return;
@@ -515,6 +671,11 @@ public class VnRenderer {
     }
   }
 
+  /**
+   * Returns the picture to use as background: the stage's own one if it has any, otherwise that of the story.
+   *
+   * @return path of the picture, or {@code null} if neither exists
+   */
   private String resolveBackgroundPath(VnBackground background, VnStagePreset stage) {
     if (stage != null && stage.getBackgroundTag() != null && !stage.getBackgroundTag().isBlank()) {
       return stage.getBackgroundTag();
@@ -522,6 +683,12 @@ public class VnRenderer {
     return background == null ? null : background.getImagePath();
   }
 
+  /**
+   * Stretches a background over the canvas and applies the movement, rotation and scale of its timeline entity.
+   * Rotation and scale are around the top left corner of the canvas.
+   *
+   * @param proxy timeline entity of the background, or {@code null} for none
+   */
   private void drawBackgroundImage(Image img, com.jvn.core.scene2d.Entity2D proxy, double width, double height) {
     if (proxy != null && !proxy.isVisible()) return;
     double x = proxy != null ? proxy.getX() : 0.0;
@@ -548,6 +715,14 @@ public class VnRenderer {
     gc.restore();
   }
 
+  /**
+   * Draws everything that is sorted by depth: characters, music visualizer and particles. Lower depths are
+   * drawn first. At the same depth, characters are behind the visualizer and particles are in front of both.
+   *
+   * @param orderedCharacters the frame's characters from back to front
+   * @param visualizerSettings settings of the visualizer, whose depth decides whether it is behind the
+   *     characters
+   */
   private void renderLayeredScene(
       List<VnCharacterRenderer.Entry> orderedCharacters,
       VnState state,
@@ -579,6 +754,10 @@ public class VnRenderer {
     }
   }
 
+  /**
+   * One part of the scene that takes part in sorting by depth. {@code order} decides between parts of the same
+   * depth.
+   */
   private static final class LayeredSceneDraw {
     final double z;
     final int order;
@@ -591,11 +770,23 @@ public class VnRenderer {
     }
   }
 
-  /** Splits the image of an expression into the paths of its layers, the lowest first. */
+  /**
+   * Splits the picture of an expression into its layers. An expression can combine several files, whose paths
+   * are separated by {@code |}.
+   *
+   * @param imagePathSpec one path or several separated by {@code |}; may be {@code null}
+   * @return the trimmed paths from the lowest to the highest layer; empty if there is no path. The list can't
+   *     be changed.
+   */
   public static List<String> parseLayerPaths(String imagePathSpec) {
     return VnSpriteImages.parseLayerPaths(imagePathSpec);
   }
 
+  /**
+   * Finds the stage preset that the story has activated.
+   *
+   * @return the preset, or {@code null} if none is active or the scenario doesn't define it
+   */
   private VnStagePreset resolveActiveStagePreset(VnState state, VnScenario scenario) {
     if (state == null || scenario == null) return null;
     String stageId = state.getActiveStagePresetId();
@@ -603,11 +794,25 @@ public class VnRenderer {
     return scenario.getStagePreset(stageId);
   }
 
-  /** Draw the spectrum bars as a quiet layer over the title artwork. */
+  /**
+   * Draws the music spectrum as a quiet layer over the artwork of the title screen. It has a look of its own,
+   * which the story's variables don't change, and shows the bass in the middle.
+   *
+   * @param audio audio whose music is shown, or {@code null} to let the bars sink
+   * @param width width of the canvas in pixels
+   * @param height height of the canvas in pixels
+   * @param opacity opacity from 0 through 1; at 0 nothing is drawn or animated
+   */
   public void renderTitleAudioVisualizer(AudioFacade audio, double width, double height, double opacity) {
     audioVisualizer.renderTitle(audio, width, height, opacity);
   }
 
+  /**
+   * Works out fonts, colors and images from a style, the menu theme and the accessibility settings, and passes
+   * them to dialogue and choices. Must be called after any of these change.
+   *
+   * @param style style to apply, or {@code null} for the defaults
+   */
   private void applyUiStyle(VnUiStyleSpec style) {
     appearance = new VnUiAppearance(style == null ? VnUiStyleSpec.defaults() : style,
         interfaceTheme, accessibilityTheme, appliedUiFontScale, projectRoot, images::load);
@@ -617,6 +822,11 @@ public class VnRenderer {
     choiceMenu.setStyle(uiLayout, appearance);
   }
 
+  /**
+   * Takes accessibility theme, font size and text-to-speech from the player's settings. The appearance is only
+   * worked out again if theme or font size have changed. Turning text-to-speech off also stops the line that is
+   * being read.
+   */
   private void syncAccessibilitySettings(VnState state) {
     VnSettings settings = state == null ? null : state.getSettings();
     String requestedTheme = normalizeAccessibilityThemeName(
@@ -639,12 +849,21 @@ public class VnRenderer {
     textToSpeechEnabled = requestedTts;
   }
 
+  /**
+   * Brings a theme name into the form that is compared and loaded: trimmed, in lower case and {@code none} if
+   * blank.
+   */
   private static String normalizeAccessibilityThemeName(String themeName) {
     return themeName == null || themeName.isBlank()
         ? "none"
         : themeName.trim().toLowerCase(Locale.ROOT);
   }
 
+  /**
+   * Sets how large characters are and where their feet are in this frame. A story can override the style with
+   * the variables {@code ui.characterHeightFactor} (0.1 through 3) and {@code ui.characterBaselineY} (-0.5
+   * through 2). Values outside of these ranges are limited.
+   */
   private void applyRuntimeCharacterFramingOverrides(VnState state) {
     if (state == null) {
       characterHeightFactor = appearance.characterHeightFactor;
@@ -665,6 +884,7 @@ public class VnRenderer {
     );
   }
 
+  /** Draws the word that marks the end of the script. */
   private void renderEnd(double width, double height) {
     gc.setFill(VnUiAppearance.TEXT_COLOR);
     gc.setFont(Font.font(appearance.nameFont.getFamily(), FontWeight.BOLD, 32));
@@ -672,18 +892,28 @@ public class VnRenderer {
     gc.fillText(text, width / 2 - 30, height / 2);
   }
 
+  /** Returns the width of a text in pixels, from the shared cache of measurements. */
   private double computeTextWidth(String text, Font font) {
     return textMetrics.width(text, font);
   }
 
+  /** Returns how far a font reaches above the baseline, in pixels. */
   private double computeTextAscent(Font font) {
     return textMetrics.ascent(font);
   }
 
+  /** Returns the height of a line of a font, in pixels. */
   private double computeTextHeight(Font font) {
     return textMetrics.height(font);
   }
 
+  /**
+   * Prepares a text for display: translates it into the player's language and then replaces variables with
+   * their values in the current state.
+   *
+   * @param text text from the script, or {@code null}
+   * @return the text to show, still with its style tags; empty for {@code null}
+   */
   private String resolveRuntimeText(String text) {
     if (text == null) return "";
     String translated = Localization.translateText(text);
@@ -692,33 +922,68 @@ public class VnRenderer {
   }
 
   /**
-   * Moves the time for text and particle animations on.
+   * Advances the clock of moving text and animated character effects. Call this once per frame. Particles,
+   * fades and the screen shake follow the system's time and are not affected.
    *
-   * @param deltaMs time passed in milliseconds
+   * @param deltaMs time since the last call in milliseconds
    */
   public void updateAnimation(long deltaMs) {
     animationTime += deltaMs;
   }
 
-  /** Returns the index of the choice at a point, or -1 if there is none. */
+  /**
+   * Finds the choice at a point. The size must be the one that the story is drawn with, because the positions
+   * are worked out from it.
+   *
+   * @param choices choices of the current node; may be {@code null}
+   * @param width width of the canvas in pixels
+   * @param height height of the canvas in pixels
+   * @param mouseX horizontal position in canvas pixels
+   * @param mouseY vertical position in canvas pixels
+   * @return index of the choice, or -1 if there is none. Choices that aren't available are found as well.
+   */
   public int getHoveredChoiceIndex(List<Choice> choices, double width, double height, double mouseX, double mouseY) {
     return choiceMenu.hoveredIndex(choices, width, height, mouseX, mouseY);
   }
 
-  /** Returns the text box button at a point, or {@code null} if there is none. */
+  /**
+   * Finds the text box button at a point. Buttons only react while a line is shown in the normal text box, not
+   * in NVL mode or in a speech bubble.
+   *
+   * @param state current state of the story
+   * @param width width of the canvas in pixels
+   * @param height height of the canvas in pixels
+   * @param mouseX horizontal position in canvas pixels
+   * @param mouseY vertical position in canvas pixels
+   * @return the topmost enabled button, or {@code null} if there is none
+   */
   public VnUiActionButtonSpec getHoveredTextBoxButton(VnState state, double width, double height, double mouseX, double mouseY) {
     return dialogue.hoveredButton(state, width, height, mouseX, mouseY);
   }
 
+  /** Returns the font families of the current appearance in the form that overlay screens need. */
   private VnOverlayRenderer.FontFamilies overlayFonts() {
     return new VnOverlayRenderer.FontFamilies(appearance.nameFont.getFamily(), appearance.dialogueFont.getFamily(), appearance.choiceFont.getFamily());
   }
 
-  /** Returns the overlay screen button at a point, or {@code null} if there is none. */
+  /**
+   * Finds the button of an overlay screen at a point. A modal screen hides the buttons of all screens below it.
+   *
+   * @param state current state of the story
+   * @param width width of the canvas in pixels
+   * @param height height of the canvas in pixels
+   * @param mouseX horizontal position in canvas pixels
+   * @param mouseY vertical position in canvas pixels
+   * @return the topmost enabled button, or {@code null} if there is none
+   */
   public VnOverlayButtonSpec getHoveredOverlayButton(VnState state, double width, double height, double mouseX, double mouseY) {
     return overlays.hoveredButton(state, width, height, mouseX, mouseY);
   }
 
+  /**
+   * Writes in the top right corner whether the story is skipping or playing by itself, and whether the player
+   * has hidden the interface. The indicators are also drawn while the interface is hidden.
+   */
   private void renderModeIndicators(VnState state, double width, double height) {
     gc.setFont(Font.font(appearance.nameFont.getFamily(), FontWeight.BOLD, 14));
     gc.setFill(Color.rgb(255, 255, 255, 0.9));
@@ -743,14 +1008,23 @@ public class VnRenderer {
     }
   }
 
-  /** Returns the fill levels of the image caches, for diagnostics. */
+  /**
+   * Returns how full the image caches are, for the performance and diagnostics displays.
+   *
+   * @return one entry per cache with its name, in the order in which the displays list them
+   */
   public List<com.jvn.core.diagnostics.RunTelemetry.Cache> inspectImageCaches() {
     return List.of(images.imageCache.inspect("Sprite and UI images"), images.backgroundImageCache.inspect("Background images"),
         characters.sprites.compositeSpriteCache.inspect("Sprite composites"), lighting.stageBackgroundCache.inspect("Lit backgrounds"),
         lighting.stageCharacterCache.inspect("Lit characters"), lighting.stageSourcePixels.inspect("Lighting source pixels"));
   }
 
-  /** Copy keys on the render thread before the inspector walks the project on a worker. */
+  /**
+   * Lists the images that are in memory, by cache. Call this on the render thread; the result is a copy that a
+   * background thread can then compare with the project's files.
+   *
+   * @return the keys of each cache, by the name of the cache
+   */
   public Map<String, List<String>> residentImageKeys() {
     var keys = new LinkedHashMap<String, List<String>>();
     keys.put("Sprite / UI", images.imageCache.residentKeys());
@@ -762,13 +1036,17 @@ public class VnRenderer {
     return keys;
   }
 
+  /** Drops the pictures of backgrounds, characters and stage lighting, but not measurements of text. */
   private void clearImages() {
     images.clear();
     characters.clear();
     lighting.clear();
   }
 
-  /** Drops all loaded images and measurements, so that changed files are read again. */
+  /**
+   * Drops all loaded images, prepared pictures and text measurements, so that changed files are read again. The
+   * next frames take longer, because everything they need is loaded anew. Layout and style stay as they are.
+   */
   public void clearCache() {
     clearImages();
     particles.clearCache();
@@ -779,7 +1057,10 @@ public class VnRenderer {
 
   private boolean disposed = false;
 
-  /** Releases all images and background work. The renderer can't be used afterwards. */
+  /**
+   * Stops background work and releases all images. The renderer must not be used afterwards. Further calls do
+   * nothing.
+   */
   public void dispose() {
     characters.close();
     lighting.close();
@@ -794,15 +1075,15 @@ public class VnRenderer {
   }
 
   /**
-   * Renders a full-screen error overlay, similar to Ren'Py's traceback screen.
-   * Covers everything and shows error details with action buttons.
+   * Draws a full-screen page about an error in the story, similar to the traceback screen of Ren'Py. It covers
+   * everything that was drawn before and shows the cause, the line in the script and what the player can do.
    *
-   * @param error   the error data to display
-   * @param width   canvas width
-   * @param height  canvas height
-   * @param mouseX  mouse x for button hover
-   * @param mouseY  mouse y for button hover
-   * @return index of hovered button (0=Continue, 1=Reload, 2=Copy Details) or -1
+   * @param error error to show; for {@code null} nothing is drawn
+   * @param width width of the canvas in pixels
+   * @param height height of the canvas in pixels
+   * @param mouseX horizontal position of the mouse, to highlight a button
+   * @param mouseY vertical position of the mouse, to highlight a button
+   * @return button under the mouse: 0 for Continue, 1 for Reload, 2 for Copy Details, or -1 for none
    */
   public int renderErrorOverlay(com.jvn.core.vn.VnErrorOverlay error,
                                  double width, double height,

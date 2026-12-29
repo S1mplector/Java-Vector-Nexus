@@ -8,17 +8,36 @@ import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Perspective projection of painted silhouettes from a point light onto the floor. */
+/**
+ * Perspective projection of painted silhouettes from a point light onto the floor.
+ *
+ * <p>A background is a flat picture, so the depth of its floor has to be derived. The author sets the height of
+ * the horizon and the point on the floor below the light. A point on the floor that is closer to the horizon is
+ * then further away. With this, the outline of an object can be raised from the floor, and lines from the light
+ * through its corners show where the shadow falls.
+ *
+ * <p>Points are fractions of the stage size, unless a method says otherwise. The methods only calculate and
+ * don't need JavaFX, so they can run on any thread.
+ */
 public final class VnGroundShadows {
   private VnGroundShadows() {}
 
   /**
-   * Projects a silhouette onto the floor.
+   * Projects a silhouette onto the floor, including the author's manual adjustment of the shadow.
    *
-   * @return the outline of the shadow as fractions of the stage size; empty if there is none
+   * @param light light with a {@linkplain VnStagePreset.Light#groundProjection() floor}
+   * @param sprite object that casts the shadow
+   * @return the outline of the shadow as fractions of the stage size; empty if there is none, for example
+   *     because the object touches the floor above the horizon
    */
   public static List<Point> project(Light light, Occluder sprite) { return project(light, sprite, 0); }
 
+  /**
+   * Projects a silhouette that stands a little in front of or behind its place, and applies the manual
+   * adjustment around the center of the shadow.
+   *
+   * @param depthOffset distance to move the feet down on the stage; negative for up
+   */
   private static List<Point> project(Light light, Occluder sprite, double depthOffset) {
     List<Point> points = projectRaw(light, sprite, depthOffset);
     var framing = sprite.shadowFraming();
@@ -38,6 +57,10 @@ public final class VnGroundShadows {
     }).toList();
   }
 
+  /**
+   * Projects a silhouette without the manual adjustment. The height of a point is limited to just below the
+   * light, because a higher one would have an endless shadow.
+   */
   private static List<Point> projectRaw(Light light, Occluder sprite, double depthOffset) {
     var plane = light.groundProjection();
     if (plane == null || sprite.polygon().size() < 3 || sprite.heightScale() <= 0) return List.of();
@@ -63,6 +86,10 @@ public final class VnGroundShadows {
     return sprite.floorContacts().isEmpty() ? result : convexHull(result);
   }
 
+  /**
+   * Returns the smallest convex outline around points. Objects with several contacts to the floor get such a
+   * shadow, because their projected corners can be in any order.
+   */
   private static List<Point> convexHull(List<Point> points) {
     List<Point> ordered = points.stream().sorted(java.util.Comparator.comparingDouble(Point::x).thenComparingDouble(Point::y)).toList();
     if (ordered.size() < 3) return ordered;
@@ -74,6 +101,11 @@ public final class VnGroundShadows {
     return lower;
   }
 
+  /**
+   * Returns one half of a convex outline.
+   *
+   * @param order points sorted along the horizontal axis, in either direction
+   */
   private static List<Point> halfHull(List<Point> order) {
     List<Point> result = new ArrayList<>();
     for (Point point : order) {
@@ -89,6 +121,13 @@ public final class VnGroundShadows {
     return result;
   }
 
+  /**
+   * Projects an object with a round base as if it were a sphere, because its outline would otherwise be treated
+   * like a flat board.
+   *
+   * @param contact height at which it touches the floor
+   * @return the shadow as an outline with 40 corners; empty if the light isn't above the object
+   */
   private static List<Point> projectRound(Light light, Occluder caster, double contact) {
     var plane = light.groundProjection();
     double aspect = 16.0 / 9.0;
@@ -128,6 +167,7 @@ public final class VnGroundShadows {
     return projection;
   }
 
+  /** A point or direction in the space of the stage: to the right, up from the floor and away from the viewer. */
   private record Vec(double x, double y, double z) {
     Vec add(Vec other) { return new Vec(x + other.x, y + other.y, z + other.z); }
     Vec subtract(Vec other) { return new Vec(x - other.x, y - other.y, z - other.z); }
@@ -137,13 +177,25 @@ public final class VnGroundShadows {
   }
 
   /**
-   * Returns how dark the floor shadows of all lights are at each pixel. See {@link #mask(VnStagePreset, int,
-   * int, Light)}.
+   * Returns how dark the floor shadows of all lights are at each pixel. Overlapping shadows don't add up; the
+   * darkest counts. The objects themselves are left out, because they stand in front of their shadows.
+   *
+   * @param preset stage with lights and objects
+   * @param width width of the result in pixels
+   * @param height height of the result in pixels
+   * @return a darkness from 0 to 255 (as unsigned byte) for each pixel, in rows from the top. {@code null} if
+   *     there are no such shadows or the thread was interrupted.
    */
   public static byte[] mask(VnStagePreset preset, int width, int height) {
     return mask(preset, width, height, null);
   }
 
+  /**
+   * Returns the darkness of the floor shadows, like {@link #mask(VnStagePreset, int, int)}, for one light or
+   * all.
+   *
+   * @param selected light to use, or {@code null} for all active ones
+   */
   static byte[] mask(VnStagePreset stage, int width, int height, Light selected) {
     List<Light> lights = stage.getLights().stream().filter(light -> (selected == null || light == selected) && stage.isActive(light)
         && light.castsShadows() && light.groundProjection() != null).toList();
@@ -198,6 +250,14 @@ public final class VnGroundShadows {
     return coverage;
   }
 
+  /**
+   * Finds out which object is visible at each pixel, so that it can have its own brightness and isn't lit like
+   * the floor.
+   *
+   * @param includeUngraded whether to include objects without a brightness change of their own
+   * @return for each pixel, the position of the object in the stage's list plus 1, or 0 for none. {@code null}
+   *     if there is no object to include.
+   */
   static int[] materialMap(VnStagePreset stage, int width, int height, boolean includeUngraded) {
     if (stage.getOccluders().isEmpty()) return null;
     if (!includeUngraded && stage.getOccluders().stream().noneMatch(caster -> caster.surfaceTone() != null)) return null;
@@ -211,7 +271,22 @@ public final class VnGroundShadows {
     return map;
   }
 
+  /**
+   * The light that a lamp throws on the floor.
+   *
+   * @param x horizontal position of the lamp on the floor
+   * @param depth distance of the lamp from the viewer
+   * @param height height of the lamp above the floor
+   * @param horizon height of the horizon as a fraction of the stage height
+   * @param amount strength directly below the lamp
+   * @param exposure brightness factor for the whole floor
+   */
   record FloorLight(double x, double depth, double height, double horizon, double amount, double exposure) {
+    /**
+     * Converts a light with a floor projection to positions on the floor.
+     *
+     * @param aspect width of the stage divided by its height
+     */
     static FloorLight from(Light light, double aspect) {
       var plane = light.groundProjection();
       double depth = 1 / (plane.groundY() - plane.horizon());
@@ -220,6 +295,14 @@ public final class VnGroundShadows {
           plane.horizon(), plane.floorLight(), Math.pow(2, plane.floorExposure()));
     }
 
+    /**
+     * Returns how strongly the lamp lights a point on the floor. The light gets weaker with distance and with a
+     * flatter angle, as in reality.
+     *
+     * @param u horizontal position on the stage as a fraction of its width
+     * @param depth distance of the point from the viewer
+     * @param aspect width of the stage divided by its height
+     */
     double illumination(double u, double depth, double aspect) {
       double dx = (u - 0.5) * depth * aspect - x;
       double dz = depth - this.depth;
@@ -228,16 +311,27 @@ public final class VnGroundShadows {
     }
   }
 
-  /** Bounds of the spans actually written, with exclusive right and bottom edges. */
+  /**
+   * Bounds of the spans actually written, with exclusive right and bottom edges. They keep softening a shadow
+   * from having to go through the whole picture.
+   */
   private static final class ShadowBounds {
     int left, right, top, bottom;
 
+    /** Creates empty bounds. */
     ShadowBounds(int width, int height) {
       left = width;
       top = height;
     }
   }
 
+  /**
+   * Returns what fills a shadow with one opacity.
+   *
+   * @param opacity darkness from 1 through 255
+   * @param bounds receives the area that was filled. If it is {@code null}, darker pixels in the image are
+   *     kept.
+   */
   private static Span shadowPainter(byte[] image, int width, int opacity, ShadowBounds bounds) {
     if (bounds != null) {
       return (offset, left, right) -> {
@@ -257,9 +351,14 @@ public final class VnGroundShadows {
     };
   }
 
+  /**
+   * Receives one horizontal run of pixels. {@code offset} is the index of the row's first pixel, and
+   * {@code right} isn't included.
+   */
   @FunctionalInterface
   private interface Span { void fill(int offset, int left, int right); }
 
+  /** Finds the pixels inside an outline, row by row. A pixel counts if its center is inside. */
   private static void spans(List<Point> polygon, int width, int height, Span span) {
     if (polygon.size() < 3) return;
     double minY = 1;
@@ -287,6 +386,18 @@ public final class VnGroundShadows {
     }
   }
 
+  /**
+   * Softens a shadow, lets it fade with distance and adds it to the result, where the darkest value counts.
+   *
+   * @param output receives the result
+   * @param layer the shadow with hard edges
+   * @param bounds area of the shadow
+   * @param radius width of the soft edge in pixels, or 0 for none
+   * @param anchorX horizontal position of the object in pixels, from which the distance counts
+   * @param anchorY vertical position of the object in pixels
+   * @param reach greatest distance of the shadow in pixels
+   * @param fade how much the shadow has faded at that distance, 0 through 1
+   */
   private static void blendSoft(byte[] output, byte[] layer, int width, int height, ShadowBounds bounds, int radius,
       double anchorX, double anchorY, double reach, double fade) {
     int left = Math.max(0, bounds.left - radius);

@@ -12,7 +12,14 @@ import javafx.scene.paint.Stop;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
-/** Draws the full-screen error page with its Continue, Reload and Copy buttons. */
+/**
+ * Draws the full-screen error page with its Continue, Reload and Copy buttons.
+ *
+ * <p>The page adapts to small windows. The title, the message and the buttons are always there. The source
+ * line, the likely cause and the stack trace are only shown if there is room, in this order. Copying the
+ * details includes all of them. Its fonts and colors are fixed, because the project's own style may be what is
+ * broken.
+ */
 final class VnErrorScreen {
   private static final String FONT_FAMILY = "SansSerif";
   private static final Color BG_COLOR = Color.rgb(28, 30, 34, 0.97);
@@ -30,12 +37,27 @@ final class VnErrorScreen {
   private final GraphicsContext gc;
   private final FxTextMetrics textMetrics;
 
+  /**
+   * Creates an error page.
+   *
+   * @param gc context to draw on
+   * @param textMetrics measures the texts
+   */
   VnErrorScreen(GraphicsContext gc, FxTextMetrics textMetrics) {
     this.gc = gc;
     this.textMetrics = textMetrics;
   }
 
-  /** Returns the hovered button (0=Continue, 1=Reload, 2=Copy Details), or -1. */
+  /**
+   * Draws the page and finds the button under the mouse.
+   *
+   * @param error error to show; for {@code null} nothing is drawn
+   * @param width width of the canvas in pixels
+   * @param height height of the canvas in pixels
+   * @param mouseX horizontal position of the mouse
+   * @param mouseY vertical position of the mouse
+   * @return the hovered button (0=Continue, 1=Reload, 2=Copy Details), or -1
+   */
   int render(VnErrorOverlay error, double width, double height, double mouseX, double mouseY) {
     if (error == null) return -1;
 
@@ -235,6 +257,13 @@ final class VnErrorScreen {
     return hoveredButton;
   }
 
+  /**
+   * Draws a text within an area and breaks its lines at spaces or, for long paths and names, within a word. If
+   * the text doesn't fit, the last line shows dots.
+   *
+   * @param y baseline of the first line
+   * @param maxHeight height of the area, measured from that baseline
+   */
   private void drawWrappedText(String text, double x, double y,
                                double maxWidth, double maxHeight, Font font) {
     if (text == null || text.isEmpty()) return;
@@ -267,6 +296,11 @@ final class VnErrorScreen {
     }
   }
 
+  /**
+   * Finds how much of a text fits on a line.
+   *
+   * @return number of {@code char}s, at least enough for one whole character; 0 for an empty text
+   */
   private int fittingTextEnd(String text, double maxWidth, Font font) {
     if (text == null || text.isEmpty()) return 0;
     if (textMetrics.width(text, font) <= maxWidth) return text.length();
@@ -283,6 +317,10 @@ final class VnErrorScreen {
     return TextCharacters.wholeEnd(text, low);
   }
 
+  /**
+   * Returns the position of the last space before {@code end}, or -1 if there is none after the first
+   * character.
+   */
   private static int lastWhitespaceBefore(String text, int end) {
     int safeEnd = Math.min(text == null ? 0 : text.length(), Math.max(0, end));
     for (int i = safeEnd - 1; i > 0; i--) {

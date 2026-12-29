@@ -3,7 +3,12 @@ package com.jvn.fx.vn;
 import java.util.List;
 import com.jvn.core.vn.stage.VnStagePreset.ShadowQuality;
 
-/** Scene-space light and shadow samples reused as sprites move through the stage. */
+/**
+ * Scene-space light and shadow samples reused as sprites move through the stage.
+ *
+ * <p>Shadows are the slowest part of lighting a character. They don't depend on the character, so they are
+ * calculated once for a coarse grid over the stage, and the values between its points are interpolated.
+ */
 final class VnStageLightSamples {
   private static final double SAMPLES_ALONG_LONG_EDGE = 640;
   private final double step;
@@ -13,6 +18,15 @@ final class VnStageLightSamples {
   private final int height;
   private final float[] values;
 
+  /**
+   * Calculates the samples. This takes a while and should run in the background.
+   *
+   * @param field geometry of the light, in stage pixels
+   * @param shadows objects that block the light
+   * @param quality how finely soft shadows are calculated
+   * @param canvasWidth width of the stage in pixels
+   * @param canvasHeight height of the stage in pixels
+   */
   VnStageLightSamples(VnStageLightField field, List<VnStageShadow> shadows, ShadowQuality quality,
       double canvasWidth, double canvasHeight) {
     step = Math.max(1, Math.max(canvasWidth, canvasHeight) / SAMPLES_ALONG_LONG_EDGE);
@@ -35,6 +49,13 @@ final class VnStageLightSamples {
     }
   }
 
+  /**
+   * Returns the strength of the light at a point, including shadows.
+   *
+   * @param x horizontal position in stage pixels
+   * @param y vertical position in stage pixels
+   * @return strength from 0 through 1; 0 outside of the sampled area
+   */
   double weight(double x, double y) {
     double col = x / step - left;
     double row = y / step - top;

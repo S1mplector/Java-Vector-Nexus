@@ -16,8 +16,29 @@ import com.jvn.core.vn.VnEyeFocusProfile;
 import com.jvn.core.vn.VnEyeFocusProfileStore;
 import com.jvn.core.vn.VnState;
 
-/** Chooses the eye layer that makes a character look at a point or at another character. */
+/**
+ * Chooses the eye layer that makes a character look at a point or at another character.
+ *
+ * <p>A character can have up to nine eye layers, arranged like the keys of a keypad: 5 looks straight ahead, 6
+ * to the right, 8 up, and so on. A {@link VnEyeFocusProfile} says which layer belongs to which direction and
+ * where the eyes are. Profiles come from the project; if there is none for a character, it is guessed from the
+ * names of the layers. In addition to choosing a layer, the eyes are moved by a few pixels in the direction of
+ * the target.
+ */
 final class VnEyeFocus {
+  /**
+   * Which eyes to draw, and where.
+   *
+   * @param active whether the character is looking at something; if {@code false}, the other values are empty
+   * @param selectedLayerId eye layer to show
+   * @param selectedPath path of its picture
+   * @param replacementSlotLayerId layer of the current expression in whose place the eyes are drawn, so that
+   *     they are at the right depth
+   * @param nudgeX distance in pixels to move the eyes to the right
+   * @param nudgeY distance in pixels to move the eyes down
+   * @param mappedLayerIds all eye layers of the character. The others must not be drawn, or the character has
+   *     several pairs of eyes.
+   */
   record Draw(
       boolean active,
       String selectedLayerId,
@@ -27,10 +48,12 @@ final class VnEyeFocus {
       double nudgeY,
       Set<String> mappedLayerIds
   ) {
+    /** Returns the result for a character that isn't looking at anything. */
     static Draw inactive() {
       return new Draw(false, "", "", "", 0.0, 0.0, Set.of());
     }
 
+    /** Returns whether a layer is one of the character's eye layers. */
     boolean isMappedLayer(String layerId) {
       return layerId != null && mappedLayerIds.contains(layerId);
     }
@@ -39,11 +62,30 @@ final class VnEyeFocus {
   private File projectRoot;
   private Map<String, VnEyeFocusProfile> eyeFocusProfiles;
 
+  /**
+   * Sets the project whose profiles are used. They are loaded again when they are next needed.
+   *
+   * @param root project folder, or {@code null} for the assets of the running game
+   */
   void setProjectRoot(File root) {
     projectRoot = root;
     eyeFocusProfiles = null;
   }
 
+  /**
+   * Works out which eyes a character shows.
+   *
+   * @param state current state, which holds the request to look at something
+   * @param character definition of the character
+   * @param expression expression that is shown
+   * @param characterId id by which the state knows the character
+   * @param layers layers of the expression
+   * @param box place of the character in the scene
+   * @param characterFocusPoint returns the point to look at for the id of another character, or {@code null} if
+   *     that character isn't on screen
+   * @return the eyes to draw. Inactive if nothing was requested, there is no profile, the target isn't on
+   *     screen, or the expression has no eye layer that could be replaced.
+   */
   Draw resolve(
       VnState state,
       VnCharacter character,
@@ -122,6 +164,13 @@ final class VnEyeFocus {
         Set.copyOf(mapped));
   }
 
+  /**
+   * Finds the profile for an expression. The first one of these is used: that of the current expression, that
+   * of the expression named in the request, that for {@code neutral}, or one guessed from the names of the
+   * character's layers.
+   *
+   * @return the profile, or {@code null} if the character has no recognizable eye layers
+   */
   private VnEyeFocusProfile resolveEyeFocusProfile(VnCharacter character, String expression, String requestedExpression) {
     if (character == null) return null;
     Map<String, VnEyeFocusProfile> profiles = eyeFocusProfiles();
@@ -137,6 +186,7 @@ final class VnEyeFocus {
     return VnEyeFocusProfile.autoDetect(character, currentExpression).orElse(null);
   }
 
+  /** Returns the profiles of the project or the running game. They are loaded on the first call. */
   private Map<String, VnEyeFocusProfile> eyeFocusProfiles() {
     if (eyeFocusProfiles != null) return eyeFocusProfiles;
     if (projectRoot != null) {
@@ -147,6 +197,13 @@ final class VnEyeFocus {
     return eyeFocusProfiles;
   }
 
+  /**
+   * Finds the layer of the current expression that the chosen eyes replace: preferably the same layer, then the
+   * eyes looking straight ahead, then any other eye layer.
+   *
+   * @return id of the layer, or an empty text if the expression has no eye layer, for example because the eyes
+   *     are closed
+   */
   private String replacementSlotLayerId(
       VnEyeFocusProfile profile,
       List<SpriteLayer> layers,
