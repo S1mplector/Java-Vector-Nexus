@@ -1,5 +1,7 @@
 package com.jvn.fx.menu;
 
+import static com.jvn.fx.menu.MenuColors.parseColor;
+
 import com.jvn.core.assets.AssetCatalog;
 import com.jvn.core.assets.AssetType;
 import com.jvn.core.menu.config.MenuActionType;
@@ -296,47 +298,6 @@ public class MenuTheme {
     } catch (Exception e) {
       return def;
     }
-  }
-
-  private static Color parseColor(String s, Color def) {
-    if (s == null || s.isBlank()) return def;
-    String t = s.trim();
-    try {
-      if (t.startsWith("#")) {
-        String hex = t.substring(1);
-        if (hex.length() == 6) {
-          int r = Integer.parseInt(hex.substring(0,2), 16);
-          int g = Integer.parseInt(hex.substring(2,4), 16);
-          int b = Integer.parseInt(hex.substring(4,6), 16);
-          return Color.rgb(r, g, b);
-        } else if (hex.length() == 8) {
-          int a = Integer.parseInt(hex.substring(0,2), 16);
-          int r = Integer.parseInt(hex.substring(2,4), 16);
-          int g = Integer.parseInt(hex.substring(4,6), 16);
-          int b = Integer.parseInt(hex.substring(6,8), 16);
-          return Color.rgb(r, g, b, a / 255.0);
-        }
-      } else if (t.toLowerCase(Locale.ROOT).startsWith("rgb")) {
-        // rgb(r,g,b) or rgba(r,g,b,a) in 0..1 floats
-        int lp = t.indexOf('(');
-        int rp = t.indexOf(')');
-        if (lp >= 0 && rp > lp) {
-          String[] parts = t.substring(lp+1, rp).split(",");
-          double r = Double.parseDouble(parts[0].trim());
-          double g = Double.parseDouble(parts[1].trim());
-          double b = Double.parseDouble(parts[2].trim());
-          double a = parts.length >= 4 ? Double.parseDouble(parts[3].trim()) : 1.0;
-          if (r > 1 || g > 1 || b > 1 || a > 1) {
-            // interpret as 0..255 if >1
-            return Color.rgb((int)r, (int)g, (int)b, a > 1 ? (a/255.0) : a);
-          }
-          return Color.color(r, g, b, a);
-        }
-      }
-    } catch (Exception ignored) {
-      // reason: malformed color string in theme properties; return default color
-    }
-    return def;
   }
 
   /** Returns the color behind the menus. */

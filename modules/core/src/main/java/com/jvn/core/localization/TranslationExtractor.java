@@ -1,5 +1,6 @@
 package com.jvn.core.localization;
 
+import com.jvn.core.text.TextValues;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
@@ -138,7 +139,7 @@ public final class TranslationExtractor {
 
       Matcher quoted = DIALOGUE_QUOTED.matcher(trimmed);
       if (quoted.matches()) {
-        add(entries, "dialogue", unescapeQuoted(quoted.group(2)), rel + ":" + (i + 1) + " dialogue speaker=" + quoted.group(1));
+        add(entries, "dialogue", TextValues.unescapeQuoted(quoted.group(2)), rel + ":" + (i + 1) + " dialogue speaker=" + quoted.group(1));
         continue;
       }
 
@@ -314,37 +315,11 @@ public final class TranslationExtractor {
     return text.codePoints().anyMatch(cp -> Character.isLetter(cp) || Character.UnicodeScript.of(cp) == Character.UnicodeScript.HAN);
   }
 
-  private static String unescapeQuoted(String text) {
-    if (text == null || text.indexOf('\\') < 0) return text == null ? "" : text;
-    StringBuilder out = new StringBuilder();
-    boolean escaped = false;
-    for (int i = 0; i < text.length(); i++) {
-      char c = text.charAt(i);
-      if (escaped) {
-        switch (c) {
-          case 'n' -> out.append('\n');
-          case 'r' -> out.append('\r');
-          case 't' -> out.append('\t');
-          case '"' -> out.append('"');
-          case '\\' -> out.append('\\');
-          default -> out.append(c);
-        }
-        escaped = false;
-      } else if (c == '\\') {
-        escaped = true;
-      } else {
-        out.append(c);
-      }
-    }
-    if (escaped) out.append('\\');
-    return out.toString();
-  }
-
   private static String unquote(String value) {
     if (value == null) return "";
     String text = value.trim();
     if (text.length() >= 2 && ((text.startsWith("\"") && text.endsWith("\"")) || (text.startsWith("'") && text.endsWith("'")))) {
-      return unescapeQuoted(text.substring(1, text.length() - 1));
+      return TextValues.unescapeQuoted(text.substring(1, text.length() - 1));
     }
     return text;
   }

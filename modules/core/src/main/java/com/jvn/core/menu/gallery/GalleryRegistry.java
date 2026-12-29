@@ -1,12 +1,7 @@
 package com.jvn.core.menu.gallery;
 
-import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -62,10 +57,7 @@ public final class GalleryRegistry {
   /** Returns whether the player has unlocked an image. Without an entry or store it counts as locked. */
   public boolean isUnlocked(GalleryEntry entry, VnPersistentStore store) {
     if (entry == null || store == null) return false;
-    Object val = store.get(entry.unlockFlag());
-    if (val instanceof Boolean b) return b;
-    if (val instanceof String s) return "true".equalsIgnoreCase(s.trim());
-    return val != null;
+    return GalleryFiles.isUnlocked(entry.unlockFlag(), store);
   }
 
   /** Records that the player has unlocked an image. Does nothing if an argument is {@code null}. */
@@ -109,39 +101,12 @@ public final class GalleryRegistry {
    * gives an empty gallery.
    */
   public static GalleryRegistry load(String path) {
-    Path file = Path.of(path);
-    if (Files.exists(file)) {
-      try (InputStream is = Files.newInputStream(file)) {
-        return parse(is);
-      } catch (IOException e) {
-        return new GalleryRegistry(List.of());
-      }
-    }
-    // Try classpath
-    try (InputStream is = GalleryRegistry.class.getClassLoader().getResourceAsStream(path)) {
-      if (is != null) return parse(is);
-    } catch (IOException ignored) {
-            // reason: I/O failure on best-effort save/load; in-memory state remains valid
-        }
-    return new GalleryRegistry(List.of());
+    return GalleryFiles.load(path, GalleryRegistry::parse).orElseGet(() -> new GalleryRegistry(List.of()));
   }
 
   /** Reads a gallery from UTF-8 text and closes the stream. Lines without {@code =} are ignored. */
   public static GalleryRegistry parse(InputStream is) throws IOException {
-    Map<String, String> props = new LinkedHashMap<>();
-    try (BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
-      String line;
-      while ((line = reader.readLine()) != null) {
-        line = line.trim();
-        if (line.isEmpty() || line.startsWith("#")) continue;
-        int eq = line.indexOf('=');
-        if (eq <= 0) continue;
-        String key = line.substring(0, eq).trim();
-        String val = line.substring(eq + 1).trim();
-        if (!key.isEmpty()) props.put(key, val);
-      }
-    }
-    return parseProperties(props);
+    return parseProperties(GalleryFiles.readProperties(is));
   }
 
   /**
@@ -149,27 +114,17 @@ public final class GalleryRegistry {
    * {@code order} and then by id.
    */
   public static GalleryRegistry parseProperties(Map<String, String> props) {
-    String idsRaw = props.getOrDefault("entry.ids", "");
-    String[] ids = idsRaw.isEmpty() ? new String[0] : idsRaw.split("[,;\\s]+");
-
     List<GalleryEntry> entries = new ArrayList<>();
-    for (String id : ids) {
-      id = id.trim();
-      if (id.isEmpty()) continue;
+    for (String id : GalleryFiles.ids(props, "entry.ids")) {
       String prefix = "entry." + id + ".";
       String image = props.getOrDefault(prefix + "image", "");
       if (image.isBlank()) continue;
       String category = props.getOrDefault(prefix + "category", "Default");
-      int order = parseIntSafe(props.getOrDefault(prefix + "order", "0"), 0);
+      int order = GalleryFiles.order(props, prefix + "order");
       String unlockFlag = props.getOrDefault(prefix + "unlockFlag", null);
       entries.add(new GalleryEntry(id, image, category, order, unlockFlag));
     }
     entries.sort(Comparator.comparingInt(GalleryEntry::order).thenComparing(GalleryEntry::id));
     return new GalleryRegistry(entries);
-  }
-
-  private static int parseIntSafe(String s, int fallback) {
-    if (s == null || s.isBlank()) return fallback;
-    try { return Integer.parseInt(s.trim()); } catch (NumberFormatException e) { return fallback; }
   }
 }

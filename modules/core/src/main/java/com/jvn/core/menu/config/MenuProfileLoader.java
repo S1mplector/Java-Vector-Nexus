@@ -1,6 +1,6 @@
 package com.jvn.core.menu.config;
 
-import static com.jvn.core.config.ConfigDiagnostics.levenshteinDistance;
+import static com.jvn.core.config.ConfigDiagnostics.closestKeyHint;
 import static com.jvn.core.config.ConfigDiagnostics.simplify;
 
 import java.io.InputStream;
@@ -936,24 +936,6 @@ public final class MenuProfileLoader {
       if (suggestion.isBlank()) continue;
       diagnostics.add("Unknown item key '" + field + "' in " + sourcePath + " (" + key + ")" + suggestion);
     }
-  }
-
-  private static String closestKeyHint(String key, Set<String> candidates) {
-    if (key == null || key.isBlank() || candidates == null || candidates.isEmpty()) return "";
-    String source = key.trim().toLowerCase(Locale.ROOT);
-    String best = null;
-    int bestDistance = Integer.MAX_VALUE;
-    for (String candidate : candidates) {
-      if (candidate == null || candidate.isBlank()) continue;
-      String normalized = candidate.toLowerCase(Locale.ROOT);
-      int distance = levenshteinDistance(source, normalized);
-      if (distance < bestDistance) {
-        bestDistance = distance;
-        best = candidate;
-      }
-    }
-    if (best == null || bestDistance > 2) return "";
-    return " (did you mean '" + best + "'?)";
   }
 
   private static boolean isKnownAlign(String value) {

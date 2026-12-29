@@ -849,23 +849,7 @@ public class SettingsScene implements Scene {
   }
 
   private int nextSelectable(int from, int dir) {
-    int count = itemCount();
-    if (count <= 0) return 0;
-    int start = Math.max(0, Math.min(from, count - 1));
-    if (!menuScreen.wrapSelection()) {
-      int idx = start;
-      while (true) {
-        idx += dir;
-        if (idx < 0 || idx >= count) return from;
-        if (isItemEnabled(idx)) return idx;
-      }
-    }
-    int idx = start;
-    for (int i = 0; i < count; i++) {
-      idx = (idx + dir + count) % count;
-      if (isItemEnabled(idx)) return idx;
-    }
-    return from;
+    return MenuItemLookup.nextSelectableIndex(itemCount(), from, dir, menuScreen.wrapSelection(), this::isItemEnabled);
   }
 
   private void rememberPrimarySelection(int idx) {
