@@ -181,9 +181,17 @@ and a check or command that saves time.
 
 ## Rules for new code
 
-- **Javadoc:** every new class needs Javadoc on the class and on its methods. This includes classes made by splitting an
-  existing one. Say what the method is for and what isn't obvious, such as units, null handling and side effects,
-  instead of repeating its name.
+- **Javadoc:** every new class needs thorough Javadoc on the class and on its methods. This includes classes made by splitting
+  an existing one. The class description of `JvnHub` and its `guardedRun` show the style, and `com.jvn.fx.vn` is documented
+  this way throughout.
+  - On a class, say what it is responsible for, how it works with its neighbors, how to use it, and its limits, such as threads,
+    caches and lifetime.
+  - On a method, say what happens in each case, including fallbacks, `null`, units, ranges and side effects, and why where that
+    isn't obvious. Add `@param`, `@return` and `@throws` where they say more than the name does.
+  - One-liners that repeat the name, such as "Returns the volume of music", are not enough unless there is nothing more to say.
+    When you change a class that only has those, improve them. Check every statement against the code.
+  - Don't write it for code that still has to be split or cleaned up, such as the files under "Very large files" and methods
+    that do several things. Document the pieces once they are split.
 - **SOLID:** all new code must follow the SOLID principles. Give a class one responsibility, pass in what it depends
   on, keep interfaces small, and extend behavior without editing unrelated code.
 - **Design patterns:** use one when it fits the problem and makes the code simpler to change. Don't add one for its
