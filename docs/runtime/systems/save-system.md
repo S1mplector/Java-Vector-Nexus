@@ -52,7 +52,7 @@ You can override it with `new VnSaveManager("/custom/path")`.
 ## Current Schema
 
 Current schema version:
-- `CURRENT_SCHEMA_VERSION = 10`
+- `CURRENT_SCHEMA_VERSION = 11`
 
 `VnSaveData` persists:
 - identity: `schemaVersion`, `scenarioId`, `saveName`, `saveTimestamp`

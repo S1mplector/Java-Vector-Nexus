@@ -51,6 +51,6 @@ public class PuppeteerRenderEffectBench {
 
   @Benchmark
   public double gpuBrightnessSubmission() {
-    return FxBlitter2D.gpuBrightnessFor(brightnessMatrix);
+    return FxImageAdjustments.dimming(brightnessMatrix);
   }
 }

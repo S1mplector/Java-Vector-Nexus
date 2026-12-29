@@ -425,6 +425,8 @@ These cards appear only when they are relevant to the current selection.
 - Use `Fill Identity` or `Fill Neutral` to quickly reset matrix/color/DOF fields before keying
 - Use `Remove Key` in `Custom Channels` to delete the custom-channel key at the current playhead
 
+Stories draw matrix, blur, brightness and color effects as the preview does. See [Effects and Depth in VNS Stories](../../scripting/timeline/animation/timeline-animation.md#effects-and-depth-in-vns-stories).
+
 Built-in timeline-backed properties such as matrix channels and DOF channels round-trip through their dedicated runtime keys, while freeform values go through the generic custom-property path.
 
 ### Center Top: Preview Pane

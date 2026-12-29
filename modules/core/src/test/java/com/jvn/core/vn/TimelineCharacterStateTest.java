@@ -2,6 +2,7 @@ package com.jvn.core.vn;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.jvn.core.vn.rollback.VnRollbackEntry;
 import com.jvn.core.vn.save.VnSaveManager;
@@ -140,6 +141,78 @@ class TimelineCharacterStateTest {
         VnTimelinePose.fromStrings(new String[] {"oops", "5", "", null, "NaN"}));
     assertEquals(new VnTimelinePose(null, null, null, null, null, null, null, 1.0, true),
         VnTimelinePose.fromStrings(null));
+  }
+
+  @Test
+  void effectsFollowTheTimelineUntilTheCharacterIsShownAgain() {
+    play("property \"john\" { key: \"effect.blur\" value: 10 dur: 100 }\nbrightness \"john\" { value: 2 dur: 100 }");
+    state.updateTimelineRunners(50);
+    assertEquals(5.0, state.getTimelineEffects("john").entity().getBlurRadius(), 1e-6);
+    state.updateTimelineRunners(100);
+    assertEquals(10.0, state.getTimelineEffects("john").entity().getBlurRadius(), 1e-6);
+    assertEquals(2.0, state.getTimelineEffects("john").entity().getBrightness(), 1e-6);
+
+    state.setCharacterExpression("john", "neutral", 0);
+    assertFalse(state.getTimelineEffects("john").isEmpty());
+    state.showCharacterAnimated(CharacterPosition.CENTER, "john", "neutral");
+    assertTrue(state.getTimelineEffects("john").isEmpty());
+  }
+
+  @Test
+  void effectThatIsBackToItsUsualValueIsForgotten() {
+    play("property \"john\" { key: \"effect.blur\" value: 10 dur: 0 }");
+    state.updateTimelineRunners(1);
+    play("property \"john\" { key: \"effect.blur\" value: 0 dur: 100 }");
+    state.updateTimelineRunners(100);
+    assertTrue(state.getTimelineEffects("john").isEmpty());
+  }
+
+  @Test
+  void effectOfOneLayerDoesNotReachTheCharacter() {
+    play("property \"john_body\" { key: \"effect.blur\" value: 10 dur: 0 }");
+    state.updateTimelineRunners(1);
+    assertTrue(state.getTimelineEffects("john").isEmpty());
+    assertEquals(10.0, accessor.getProxy("john_body").getBlurRadius(), 1e-6);
+  }
+
+  @Test
+  void depthIsKeptAsDistanceFromTheLayerOrder() {
+    state.showCharacter(CharacterPosition.CENTER, "john", "neutral", 3, null);
+    play("depth \"john\" { z: 5 dur: 0 }\ndepth \"john_body\" { z: 1 dur: 0 }");
+    state.updateTimelineRunners(1);
+    var body = (VnCharacterSceneAccessor.TimelineProxyEntity) accessor.getProxy("john_body");
+    assertEquals(2.0, state.getTimelineEffects("john").depthOffset(), 1e-6);
+    assertEquals(-2.0, body.getDepthOffset(), 1e-6);
+    assertTrue(accessor.hasLayerDepths());
+
+    state.showCharacter(CharacterPosition.LEFT, "john", "neutral", 8, null);
+    assertEquals(-2.0, body.getDepthOffset(), 1e-6);
+  }
+
+  @Test
+  void savesAndRollbackKeepEffects(@TempDir Path folder) throws Exception {
+    play("property \"john\" { key: \"color.m01\" value: 0.5 dur: 100 }\ndepth \"john\" { z: 40 dur: 100 }");
+    state.updateTimelineRunners(10);
+    VnSaveManager saves = new VnSaveManager(folder.toString());
+    saves.save(state, "slot");
+    VnRollbackEntry entry = VnRollbackEntry.capture(state, null, null);
+    assertEquals(0.05, state.getTimelineEffects("john").entity().getColorMatrixValue(1), 1e-6);
+
+    VnState loaded = new VnScene(scene.getScenario()).getState();
+    saves.applyToState(saves.load("slot"), loaded);
+    entry.applyTo(state);
+    for (VnState restored : new VnState[] {loaded, state}) {
+      VnTimelineEffects effects = restored.getTimelineEffects("john");
+      assertEquals(0.5, effects.entity().getColorMatrixValue(1), 1e-6);
+      assertEquals(40.0 - restored.getCharacterLayerOrder("john"), effects.depthOffset(), 1e-6);
+    }
+  }
+
+  @Test
+  void posesOfOlderSavesAndDamagedEffectsAreRead() {
+    assertTrue(VnTimelinePose.fromStrings(new String[] {"", "", "", "", "", "", "", "1.0", "true"}).effects().isEmpty());
+    VnTimelineEffects read = VnTimelineEffects.fromText("effect.blur=4;effect.brightness=oops;color.m99=1;=;depth=2");
+    assertEquals("depth=2.0;effect.blur=4.0", read.toText());
   }
 
   private void play(String action) {
