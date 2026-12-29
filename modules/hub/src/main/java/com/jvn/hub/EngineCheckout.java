@@ -198,6 +198,11 @@ final class EngineCheckout {
     }
   }
 
+  /** Returns the full id of the commit that is checked out, or {@code "unknown"}. */
+  String headRevision() {
+    return readGitValue(List.of("git", "rev-parse", "HEAD"), "unknown");
+  }
+
   String readGitValue(List<String> command, String fallback) {
     if (!HubCommands.commandExists("git") || !Files.isDirectory(projectRoot.resolve(".git"))) return fallback;
     CommandResult result = runGit(command, 5);

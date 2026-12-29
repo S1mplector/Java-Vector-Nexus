@@ -20,7 +20,7 @@ rem Run the hub via Gradle so classpath + toolchain are handled for us, in a
 rem hidden window. Don't use "start gradlew.bat": it runs batch files with
 rem cmd /K, which leaves the window open after the hub closes.
 rem SCRIPT_DIR is a short path to avoid Unicode path issues with Gradle.
-set "JVN_HUB_START=%SCRIPT_DIR%scripts\start-hub.ps1"
+set "JVN_HUB_START=%SCRIPT_DIR%scripts\start-app.ps1"
 echo Starting the JVN Engine Hub. The first start after an update takes longer.
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -WindowStyle Hidden -FilePath powershell.exe -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -File ' + [char]34 + $env:JVN_HUB_START + [char]34)"
 if errorlevel 1 (

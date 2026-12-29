@@ -272,7 +272,7 @@ replacing one.
 - **A `ComboBox` reports a selection made in code only once it has a skin.** In an FX test, put it in a scene and call
   `applyCss()` before relying on its `onAction`.
 - **On Windows, `start some.bat` leaves a terminal window open,** because it runs batch files with `cmd /K`. Start them with
-  `cmd /c`, or hidden as `scripts/start-hub.ps1` does. In PowerShell 5.1 with `$ErrorActionPreference = "Stop"`, redirecting
+  `cmd /c`, or hidden as `scripts/start-app.ps1` does. In PowerShell 5.1 with `$ErrorActionPreference = "Stop"`, redirecting
   a program's `2>&1` turns its first warning into an exception.
 - **Failing tests for a class that no longer exists** come from stale compiled files. Run
   `./gradlew :editor:cleanCompileTestJava`.

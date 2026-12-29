@@ -347,9 +347,11 @@ Installed shortcuts launch without opening a terminal. If startup fails, check t
 |----|----------|
 | macOS | `~/Library/Logs/JVN Engine Hub/launcher.log` |
 | Linux | `~/.local/state/jvn-engine-hub/launcher.log` |
-| Windows | `%LOCALAPPDATA%\JVN Engine Hub\Logs\launcher.log` |
+| Windows | `%LOCALAPPDATA%\JVN Engine Hub\Logs\hub-start-*.log` and `editor-start-*.log` |
 
-On Windows, `jvn.bat` and the restart after **Update Engine** also run the Hub without leaving a terminal window open. A failed start shows a message. Each start writes its own `hub-start-*.log` to the same folder, and the latest ten are kept.
+**Update Engine** restarts the Hub only if the checkout changed since the Hub was started. Otherwise it reports that the engine is up to date.
+
+On Windows, `jvn.bat` and the restart after **Update Engine** also run the Hub without leaving a terminal window open. A failed start shows a message. Each start writes its own log, and the latest ten of each app are kept. Shortcuts installed by an older version write `launcher.log` and `editor.log` instead, and stop when the build prints a warning; click **Build Shortcuts** once to replace them.
 
 Failure dialogs point at these logs. On Linux, the wrapper uses `notify-send`, `zenity`, `kdialog`, or `xmessage` when available.
 

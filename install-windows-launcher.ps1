@@ -16,7 +16,9 @@
 
 [CmdletBinding()]
 param(
-  [switch]$NoDesktop
+  [switch]$NoDesktop,
+  # Puts the shortcuts only in this folder, for tests.
+  [string]$ShortcutDir
 )
 
 $ErrorActionPreference = "Stop"
@@ -46,8 +48,10 @@ function New-Shortcut([string]$ShortcutPath, [string]$TargetPath, [string]$Argum
 $ProjectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $JvnBat = Join-Path $ProjectRoot "jvn.bat"
 $GradleBat = Join-Path $ProjectRoot "gradlew.bat"
+$StartScript = Join-Path $ProjectRoot "scripts\start-app.ps1"
 
 if (-not (Test-Path -LiteralPath $JvnBat)) { Fail "jvn.bat was not found at $JvnBat" }
+if (-not (Test-Path -LiteralPath $StartScript)) { Fail "start-app.ps1 was not found at $StartScript" }
 if (-not (Test-Path -LiteralPath $GradleBat)) { Fail "gradlew.bat was not found at $GradleBat" }
 
 $InstallDir = Join-Path $env:LOCALAPPDATA "JVN Engine Hub"
@@ -58,7 +62,6 @@ $IconSource = Join-Path $ProjectRoot "modules\hub\src\main\resources\com\jvn\hub
 $IconFile = Join-Path $InstallDir "jvn-engine-hub.ico"
 $EditorIconSource = Join-Path $ProjectRoot "modules\editor\src\main\resources\com\jvn\editor\images\jvn_editor_icon.ico"
 $EditorIconFile = Join-Path $InstallDir "jvn-editor.ico"
-$LogFile = Join-Path $LogDir "launcher.log"
 
 New-Item -ItemType Directory -Force -Path $InstallDir, $LogDir | Out-Null
 
@@ -67,62 +70,19 @@ if (-not (Test-Path -LiteralPath $EditorIconSource)) { Fail "JVN Editor icon was
 Copy-Item -LiteralPath $IconSource -Destination $IconFile -Force
 Copy-Item -LiteralPath $EditorIconSource -Destination $EditorIconFile -Force
 
-$projectRootLiteral = PsQuote $ProjectRoot
-$logFileLiteral = PsQuote $LogFile
+$startScriptLiteral = PsQuote $StartScript
 
+# The work is done by the script in the checkout, so that fixes to it reach shortcuts that are already installed.
 $launcherPs1Content = @"
 param([switch]`$Editor)
-`$ErrorActionPreference = "Stop"
-`$ProjectRoot = $projectRootLiteral
-`$LogFile = $logFileLiteral
-`$GradleBat = Join-Path `$ProjectRoot "gradlew.bat"
-`$AppName = if (`$Editor) { "JVN Editor" } else { "JVN Engine Hub" }
-`$Task = if (`$Editor) { ":editor:run" } else { ":hub:run" }
-if (`$Editor) { `$LogFile = Join-Path (Split-Path -Parent `$LogFile) "editor.log" }
-
-function Write-LaunchLog([string]`$Message) {
-  Add-Content -LiteralPath `$LogFile -Value `$Message
-}
-
-function Show-Failure([string]`$Message) {
-  try {
-    Add-Type -AssemblyName System.Windows.Forms
-    [System.Windows.Forms.MessageBox]::Show("`$Message`r`n`r`nLog: `$LogFile", "`$AppName failed", [System.Windows.Forms.MessageBoxButtons]::OK, [System.Windows.Forms.MessageBoxIcon]::Error) | Out-Null
-  } catch {
-  }
-}
-
-New-Item -ItemType Directory -Force -Path (Split-Path -Parent `$LogFile) | Out-Null
-Write-LaunchLog "---- `$((Get-Date).ToString('yyyy-MM-ddTHH:mm:sszzz')) ----"
-Write-LaunchLog "[JVN] Project: `$ProjectRoot"
-Write-LaunchLog "[JVN] Starting `$AppName..."
-
-if (-not (Test-Path -LiteralPath `$GradleBat)) {
-  Write-LaunchLog "[JVN] Missing gradlew.bat in `$ProjectRoot"
-  Show-Failure "Missing gradlew.bat in the project directory."
+`$script = $startScriptLiteral
+if (-not (Test-Path -LiteralPath `$script)) {
+  Add-Type -AssemblyName System.Windows.Forms
+  [System.Windows.Forms.MessageBox]::Show("The engine was moved or is incomplete. Missing file:`r`n`$script", "JVN could not be started", "OK", "Error") | Out-Null
   exit 1
 }
-
-try {
-  `$pushedLocation = `$false
-  Push-Location -LiteralPath `$ProjectRoot
-  `$pushedLocation = `$true
-  & `$GradleBat -q --console=plain -p `$ProjectRoot `$Task >> `$LogFile 2>&1
-  `$status = `$LASTEXITCODE
-  if (`$null -eq `$status) { `$status = 0 }
-} catch {
-  Write-LaunchLog "[JVN] Startup exception: `$(`$_.Exception.Message)"
-  Show-Failure "Startup failed before `$AppName could run."
-  exit 1
-} finally {
-  if (`$pushedLocation) { Pop-Location }
-}
-
-if (`$status -ne 0) {
-  Write-LaunchLog "[JVN] Launcher failed with exit code `$status."
-  Show-Failure "Startup failed with exit code `$status."
-}
-exit `$status
+& `$script -Editor:`$Editor
+exit `$LASTEXITCODE
 "@
 
 $launcherVbsContent = @"
@@ -135,11 +95,11 @@ shell.Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden
 Set-Content -LiteralPath $LauncherPs1 -Value $launcherPs1Content -Encoding UTF8
 Set-Content -LiteralPath $LauncherVbs -Value $launcherVbsContent -Encoding Unicode
 
-$StartMenuDir = Join-Path ([Environment]::GetFolderPath("StartMenu")) "Programs"
+$StartMenuDir = if ($ShortcutDir) { $ShortcutDir } else { Join-Path ([Environment]::GetFolderPath("StartMenu")) "Programs" }
 New-Item -ItemType Directory -Force -Path $StartMenuDir | Out-Null
 $Wscript = Join-Path $env:WINDIR "System32\wscript.exe"
 $destinations = @($StartMenuDir)
-if (-not $NoDesktop) {
+if (-not $NoDesktop -and -not $ShortcutDir) {
   $DesktopDir = [Environment]::GetFolderPath("Desktop")
   if ($DesktopDir) { $destinations += $DesktopDir }
 }
