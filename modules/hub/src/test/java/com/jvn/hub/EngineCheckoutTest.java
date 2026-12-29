@@ -35,6 +35,14 @@ class EngineCheckoutTest {
   }
 
   @Test
+  void headRevisionChangesWithEachCommit() throws Exception {
+    String before = checkout.headRevision();
+    assertEquals(before, checkout.headRevision());
+    commit("engine.txt", "two\n");
+    assertTrue(EngineUpdateReport.restartNeeded(before, checkout.headRevision()));
+  }
+
+  @Test
   void cleaningBuildOutputKeepsOtherLocalFiles() throws Exception {
     write("module/build/classes/A.class", "generated");
     assertTrue(checkout.inspectUpdatePreflight().onlyBuildOutput());

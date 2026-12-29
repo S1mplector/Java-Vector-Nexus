@@ -28,6 +28,13 @@ class JvnHubUpdateLifecycleTest {
   }
 
   @Test
+  void hubRestartsOnlyWhenItIsOlderThanTheCheckout() {
+    assertFalse(EngineUpdateReport.restartNeeded("abc1234", "abc1234"));
+    assertTrue(EngineUpdateReport.restartNeeded("abc1234", "def5678"));
+    assertTrue(EngineUpdateReport.restartNeeded("unknown", "unknown"), "Restart when Git can't tell");
+  }
+
+  @Test
   void integrationRequiresRevisionUpstreamAndCheckoutChecksToPass() {
     assertTrue(EngineUpdateReport.updateProperlyIntegrated(0, 0, 0, false, false, "abc1234"));
 

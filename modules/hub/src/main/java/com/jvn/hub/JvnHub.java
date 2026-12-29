@@ -52,6 +52,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -145,6 +146,8 @@ public final class JvnHub {
   private final List<AbstractButton> actionButtons = new ArrayList<>();
   private final AtomicReference<Process> runningProcess = new AtomicReference<>();
   private final AtomicReference<UpdateProgressDialog> updateProgressDialog = new AtomicReference<>();
+  /** Commit that was checked out when this Hub started. Read in the background. */
+  private final CompletableFuture<String> startRevision;
   private final AtomicReference<EngineUpdateReport.UpdateAttempt> activeUpdateAttempt = new AtomicReference<>();
   private final AtomicReference<HubPerformancePanel> performancePanel = new AtomicReference<>();
   private final RenderGraphCapture renderGraphCapture = new RenderGraphCapture();
@@ -200,6 +203,7 @@ public final class JvnHub {
   private JvnHub(Path projectRoot) {
     this.projectRoot = projectRoot;
     this.checkout = new EngineCheckout(projectRoot);
+    this.startRevision = CompletableFuture.supplyAsync(checkout::headRevision);
     this.renderPipelinePreferencesFile = RenderPipelineSettings.defaultPreferencesFile();
     this.renderPipelineTuningFile = RenderPipelineSettings.defaultTuningFile();
     this.projectIconSettingsFile = ProjectIconThemeSettings.defaultFile();
@@ -4770,6 +4774,7 @@ public final class JvnHub {
             postflight.statusUnavailable(), postflight.hasInterruptedGitOperation(), afterRevision);
         return new EngineUpdateReport.UpdateIntegrationResult(
             integrated,
+            EngineUpdateReport.restartNeeded(startRevision.join(), checkout.headRevision()),
             attempt.beforeRevision(),
             afterRevision,
             branch,
@@ -4806,6 +4811,21 @@ public final class JvnHub {
               details,
               false,
               UpdateDialogTone.DANGER);
+          checkIncomingUpdates(false);
+          return;
+        }
+
+        if (!result.restartNeeded()) {
+          setButtonsEnabled(true);
+          finishSteps(true, "Nothing new to install.");
+          setStatus("Engine is up to date", ACCENT_GREEN);
+          setActivity("Engine is up to date", "There was nothing new, so the Hub stays open.", false, ACCENT_GREEN);
+          updateProgress(
+              "Engine is up to date",
+              "There was nothing new to install, so the Hub doesn't need to restart.",
+              details,
+              false,
+              UpdateDialogTone.SUCCESS);
           checkIncomingUpdates(false);
           return;
         }

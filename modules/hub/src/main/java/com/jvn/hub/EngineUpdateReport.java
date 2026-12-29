@@ -25,6 +25,17 @@ final class EngineUpdateReport {
         && !"unknown".equalsIgnoreCase(afterRevision.trim());
   }
 
+  /**
+   * Returns whether the open Hub may be older than the checkout and must restart. This isn't the same as whether the
+   * update downloaded something, because the checkout can also be updated outside of the Hub while it is open.
+   *
+   * @param startRevision commit that was checked out when the Hub started, or {@code "unknown"}
+   * @param currentRevision commit that is checked out now, or {@code "unknown"}
+   */
+  static boolean restartNeeded(String startRevision, String currentRevision) {
+    return "unknown".equals(startRevision) || !startRevision.equals(currentRevision);
+  }
+
   static String formatUpdateIntegrationDetails(UpdateIntegrationResult result) {
     UpdatePreflight postflight = result.postflight();
     String revisionStatus = result.beforeRevision().equals(result.afterRevision())
@@ -107,6 +118,7 @@ final class EngineUpdateReport {
 
   record UpdateIntegrationResult(
       boolean integrated,
+      boolean restartNeeded,
       String beforeRevision,
       String afterRevision,
       String branch,
@@ -119,6 +131,7 @@ final class EngineUpdateReport {
 
     static UpdateIntegrationResult failed(UpdateAttempt attempt, String gitOutput, String failure) {
       return new UpdateIntegrationResult(
+          false,
           false,
           attempt.beforeRevision(),
           "unknown",
