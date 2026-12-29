@@ -29,7 +29,6 @@ import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Image;
 import java.awt.Rectangle;
-import java.awt.RenderingHints;
 import java.awt.Toolkit;
 import java.awt.datatransfer.StringSelection;
 import java.awt.event.WindowAdapter;
@@ -5779,10 +5778,10 @@ public final class JvnHub {
 
       JPanel metrics = new JPanel(new GridLayout(1, 4, ui(8), 0));
       metrics.setOpaque(false);
-      metrics.add(graph.connect(metric("CPU", cpuValue), Metric.CPU));
-      metrics.add(graph.connect(metric("JVM heap", heapValue), Metric.HEAP));
-      metrics.add(metric("Threads", threadsValue));
-      metrics.add(graph.connect(metric("Hub task", activityValue), Metric.TASK));
+      metrics.add(graph.connect(new HubMetricChip("CPU", cpuValue), Metric.CPU));
+      metrics.add(graph.connect(new HubMetricChip("JVM heap", heapValue), Metric.HEAP));
+      metrics.add(new HubMetricChip("Threads", threadsValue));
+      metrics.add(graph.connect(new HubMetricChip("Hub task", activityValue), Metric.TASK));
       metrics.setMinimumSize(new Dimension(0, ui(24)));
       metrics.setPreferredSize(new Dimension(0, ui(24)));
       metricsSafeArea.setOpaque(false);
@@ -5841,7 +5840,7 @@ public final class JvnHub {
       if (chipsVisible) {
         heapValue.setText(formatBytes(heapUsed) + " / " + formatBytes(heapMax));
         threadsValue.setText(Integer.toString(ManagementFactory.getThreadMXBean().getThreadCount()));
-        activityValue.setText(active ? statusLabel.getText() : "Idle");
+        activityValue.setText(active ? HubMetricChip.taskName(statusLabel.getText()) : "Idle");
         activityValue.setForeground(active ? ACCENT_GREEN : TEXT_SOFT);
       }
 
@@ -5866,32 +5865,6 @@ public final class JvnHub {
       previousCollections = collections;
       graph.push(new PerformanceChart.Sample(PerformanceChart.now(), cpuLoad, heapUsed / 1048576.0,
           heapMax / 1048576.0, active ? 1 : 0, 1, delta));
-    }
-
-    private static JPanel metric(String name, JLabel value) {
-      JPanel chip = new JPanel(new BorderLayout(ui(6), 0)) {
-        @Override protected void paintComponent(Graphics graphics) {
-          Graphics2D g = (Graphics2D) graphics.create();
-          try {
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setPaint(chromePaint(getHeight(), PANEL_BG_TOP, BG_TOP));
-            g.fillRoundRect(0, 0, getWidth(), getHeight(), ui(5), ui(5));
-            g.setColor(isFocusOwner() ? FOCUS_RING : BORDER_NEUTRAL);
-            g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, ui(5), ui(5));
-          } finally {
-            g.dispose();
-          }
-        }
-      };
-      chip.setOpaque(false);
-      chip.setBorder(uiPadding(2, 7, 2, 7));
-      JLabel label = new JLabel(name);
-      label.setForeground(TEXT_MUTED);
-      label.setFont(label.getFont().deriveFont(Font.BOLD, uiFont(8f)));
-      chip.add(label, BorderLayout.WEST);
-      value.setHorizontalAlignment(SwingConstants.RIGHT);
-      chip.add(value, BorderLayout.EAST);
-      return chip;
     }
 
     private static JLabel metricValue() {
