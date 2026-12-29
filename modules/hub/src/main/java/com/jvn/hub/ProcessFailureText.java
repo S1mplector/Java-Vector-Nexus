@@ -10,6 +10,7 @@ final class ProcessFailureText {
 
   static final int PROCESS_OUTPUT_TAIL_LINES = 40;
 
+  /** Keeps a line of output, dropping the oldest once {@link #PROCESS_OUTPUT_TAIL_LINES} are held. */
   static void rememberProcessOutput(List<String> recentOutput, String line) {
     if (recentOutput == null || line == null || line.isBlank()) return;
     while (recentOutput.size() >= PROCESS_OUTPUT_TAIL_LINES) {
@@ -18,6 +19,10 @@ final class ProcessFailureText {
     recentOutput.add(line.trim());
   }
 
+  /**
+   * Returns a known explanation, otherwise the last line that looks like an error, otherwise the fallback. Returns an
+   * empty text if none of them helps.
+   */
   static String summarizeProcessFailure(String outputPrefix, List<String> recentOutput, String fallback) {
     String combined = ((outputPrefix == null ? "" : outputPrefix) + "\n"
         + (recentOutput == null ? "" : String.join("\n", recentOutput))).strip();
@@ -40,6 +45,7 @@ final class ProcessFailureText {
     return "";
   }
 
+  /** Explains known JavaFX and display problems. Returns an empty text for others. */
   static String friendlyProcessFailure(String output) {
     if (output == null || output.isBlank()) return "";
     String lower = output.toLowerCase(Locale.ROOT);
@@ -68,6 +74,7 @@ final class ProcessFailureText {
     return "";
   }
 
+  /** Returns true if the line looks like an error and isn't one of Gradle's usual messages. */
   static boolean isActionableFailureLine(String line) {
     if (line == null || line.isBlank() || isProcessNoiseLine(line)) return false;
     String lower = line.toLowerCase(Locale.ROOT);
@@ -83,6 +90,7 @@ final class ProcessFailureText {
         || lower.contains("graphics device initialization");
   }
 
+  /** Returns true for blank lines and for Gradle messages that explain nothing. */
   static boolean isProcessNoiseLine(String line) {
     if (line == null) return true;
     String lower = line.trim().toLowerCase(Locale.ROOT);

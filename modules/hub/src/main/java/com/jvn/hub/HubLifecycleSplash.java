@@ -23,6 +23,7 @@ final class HubLifecycleSplash extends JWindow {
   private final JLabel thanks;
   private final JProgressBar progress;
 
+  /** Creates the window. The three controls are null for the startup window, which has none. */
   private HubLifecycleSplash(JPanel content, int width, int height,
                              JLabel status, JLabel thanks, JProgressBar progress) {
     this.status = status;
@@ -35,6 +36,7 @@ final class HubLifecycleSplash extends JWindow {
     setSize(ui(width), ui(height));
   }
 
+  /** Creates the window shown while the Hub starts, without showing it. */
   static HubLifecycleSplash startup() {
     JPanel pane = new JPanel();
     pane.setOpaque(false);
@@ -59,6 +61,7 @@ final class HubLifecycleSplash extends JWindow {
     return new HubLifecycleSplash(pane, 520, 300, null, null, null);
   }
 
+  /** Creates the window shown while the Hub closes, without showing it. {@code detail} says what is being closed. */
   static HubLifecycleSplash shutdown(String detail) {
     JPanel pane = new JPanel(new GridBagLayout());
     pane.setOpaque(false);
@@ -100,18 +103,23 @@ final class HubLifecycleSplash extends JWindow {
     return new HubLifecycleSplash(pane, 390, 245, status, thanks, progress);
   }
 
+  /** Centers a label in its column and returns it. */
   private static JLabel centered(JLabel label) {
     label.setAlignmentX(Component.CENTER_ALIGNMENT);
     label.setHorizontalAlignment(SwingConstants.CENTER);
     return label;
   }
 
+  /** Shows the window in the middle of the screen. */
   void showCentered() {
     setLocationRelativeTo(null);
     setVisible(true);
     toFront();
   }
 
+  /**
+   * Shows that everything is closed, then closes the window and runs {@code afterClose}. Only for the shutdown window.
+   */
   void completeShutdown(Runnable afterClose) {
     status.setText("Everything is safely closed.");
     progress.setIndeterminate(false);
@@ -122,6 +130,7 @@ final class HubLifecycleSplash extends JWindow {
     closeAfter(850, afterClose);
   }
 
+  /** Closes the window after a delay and then runs {@code afterClose}, which can be null. */
   void closeAfter(int visibleMillis, Runnable afterClose) {
     javax.swing.Timer closeDelay = new javax.swing.Timer(visibleMillis, event -> {
       ((javax.swing.Timer) event.getSource()).stop();

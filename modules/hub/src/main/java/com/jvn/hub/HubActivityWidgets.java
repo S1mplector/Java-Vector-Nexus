@@ -29,6 +29,7 @@ import com.jvn.artwork.CommandIcon;
 final class HubActivityWidgets {
   private HubActivityWidgets() {}
 
+  /** How far a step of a running task is. */
   enum StepStatus {
     PENDING,
     RUNNING,
@@ -42,11 +43,13 @@ final class HubActivityWidgets {
     private Color tone = ACCENT_NEUTRAL;
     private boolean active = false;
 
+    /** Creates a panel without progress. */
     ActivityProgressPanel(LayoutManager layout) {
       super(layout);
       setOpaque(true);
     }
 
+    /** Sets the filled part, from 0 to 1. Values that aren't finite count as 0. */
     void setProgress(double value) {
       double next = Double.isFinite(value) ? Math.max(0.0, Math.min(1.0, value)) : 0.0;
       if (Math.abs(progress - next) < 0.001) return;
@@ -54,10 +57,12 @@ final class HubActivityWidgets {
       repaint();
     }
 
+    /** Returns the filled part, from 0 to 1. */
     double progress() {
       return progress;
     }
 
+    /** Sets the color of the fill, which is stronger while a task is active. Null means the neutral color. */
     void setTone(Color color, boolean active) {
       tone = color == null ? ACCENT_NEUTRAL : color;
       this.active = active;
@@ -103,6 +108,7 @@ final class HubActivityWidgets {
       g2.dispose();
     }
 
+    /** Returns the color with another opacity, from 0 to 1. */
     private static Color withAlpha(Color color, float alpha) {
       if (color == null) color = ACCENT_NEUTRAL;
       return new Color(
@@ -124,6 +130,7 @@ final class HubActivityWidgets {
     private double scrollOffset = 0.0;
     private double targetScrollOffset = 0.0;
 
+    /** Creates an empty list. */
     StepListPanel() {
       setOpaque(true);
       setBackground(PANEL_BG);
@@ -132,6 +139,10 @@ final class HubActivityWidgets {
       scrollTimer = new javax.swing.Timer(16, e -> animateScroll());
     }
 
+    /**
+     * Replaces the steps, all of them pending, and scrolls to the top. Blank ones are left out, which shifts later
+     * indexes.
+     */
     void setSteps(List<String> newSteps) {
       steps.clear();
       statuses.clear();
@@ -148,20 +159,24 @@ final class HubActivityWidgets {
       repaint();
     }
 
+    /** Returns the number of steps. */
     int stepCount() {
       return steps.size();
     }
 
+    /** Returns a step's status, or pending if there is no such step. */
     StepStatus statusAt(int index) {
       if (index < 0 || index >= statuses.size()) return StepStatus.PENDING;
       return statuses.get(index);
     }
 
+    /** Returns a step's text, or an empty text if there is no such step. */
     String stepAt(int index) {
       if (index < 0 || index >= steps.size()) return "";
       return steps.get(index);
     }
 
+    /** Changes a step's status and scrolls to the current step. Unknown indexes are ignored. */
     void setStatus(int index, StepStatus status) {
       if (index < 0 || index >= statuses.size()) return;
       statuses.set(index, status == null ? StepStatus.PENDING : status);
@@ -169,6 +184,9 @@ final class HubActivityWidgets {
       repaint();
     }
 
+    /**
+     * Returns the finished part, from 0 to 1. Failed steps count as finished, and a running one as a little over half.
+     */
     double progressFraction() {
       if (statuses.isEmpty()) return 0.0;
       double units = 0.0;
@@ -232,6 +250,7 @@ final class HubActivityWidgets {
       g2.dispose();
     }
 
+    /** Draws one step around the height {@code y}. {@code softened} makes the text and line fainter. */
     private void drawStepRow(Graphics2D g2, int index, int y, FontMetrics fm, float alpha, boolean softened) {
       StepStatus status = statuses.get(index);
       CommandIcon icon = uiIcon(switch (status) {
@@ -265,6 +284,7 @@ final class HubActivityWidgets {
       g2.drawString(text, textX, y + (fm.getAscent() - fm.getDescent()) / 2 - ui(1));
     }
 
+    /** Darkens the upper edge, where finished steps scroll away. */
     private void paintTopVeil(Graphics2D g2) {
       int band = Math.min(getHeight(), TOP_BLUR_BAND);
       if (band <= 0) return;
@@ -278,6 +298,7 @@ final class HubActivityWidgets {
       g2.fillRect(0, 0, getWidth(), band);
     }
 
+    /** Starts scrolling to the current step. */
     private void retargetScroll() {
       int focus = focusedStepIndex();
       int visibleRows = Math.max(1, getHeight() / ROW_HEIGHT);
@@ -287,6 +308,7 @@ final class HubActivityWidgets {
       if (!scrollTimer.isRunning()) scrollTimer.start();
     }
 
+    /** Returns the running or failed step, otherwise the next pending one, otherwise the last. */
     private int focusedStepIndex() {
       for (int i = 0; i < statuses.size(); i++) {
         if (statuses.get(i) == StepStatus.RUNNING || statuses.get(i) == StepStatus.FAILED) return i;
@@ -297,6 +319,7 @@ final class HubActivityWidgets {
       return Math.max(0, statuses.size() - 1);
     }
 
+    /** Moves one animation frame towards the target, and stops the timer there. */
     private void animateScroll() {
       double delta = targetScrollOffset - scrollOffset;
       if (Math.abs(delta) < 0.35) {
@@ -308,6 +331,7 @@ final class HubActivityWidgets {
       repaint();
     }
 
+    /** Returns a slightly blurred copy of the image. */
     private static BufferedImage soften(BufferedImage source) {
       if (source == null) return null;
       float ninth = 1f / 9f;
@@ -328,6 +352,7 @@ final class HubActivityWidgets {
     private int frame = 0;
     private boolean active = false;
 
+    /** Creates a spinner that stands still. */
     ActivitySpinner() {
       setOpaque(false);
       Dimension size = uiDimension(24, 24);
@@ -336,12 +361,14 @@ final class HubActivityWidgets {
       setMaximumSize(size);
     }
 
+    /** Switches between the spinner and the idle icon. */
     void setActive(boolean active) {
       this.active = active;
       if (!active) frame = 0;
       repaint();
     }
 
+    /** Shows the next frame while active. The caller provides the timing. */
     void tick() {
       if (!active) return;
       frame = (frame + 1) % 12;

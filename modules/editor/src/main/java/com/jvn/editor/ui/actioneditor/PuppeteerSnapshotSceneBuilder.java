@@ -495,9 +495,11 @@ public final class PuppeteerSnapshotSceneBuilder {
     return new double[] { width, height };
   }
 
+  /** Character height and baseline as fractions of the viewport's height. */
   private record PuppeteerCharacterFraming(double heightFactor, double baselineY) {
   }
 
+  /** A sprite's width and height, its baseline, and whether it fills the viewport like a full canvas. */
   private record SnapshotSpriteLayout(double[] size, double baselineY, boolean canvasAligned) {
   }
 

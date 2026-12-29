@@ -140,9 +140,11 @@ record PerfEnvironment(
     return normalized.substring(0, 39) + "...";
   }
 
+  /** The Gradle settings and project size, with the text for the tooltip. */
   private record GradleSummary(String wrapper, ProjectShape shape, String text) {
   }
 
+  /** How many modules, Java files and Gradle files a project has. */
   private record ProjectShape(int modules, int javaFiles, int gradleFiles) {
     /** Counts build and Java files up to five folders deep, stopping at {@link #COUNT_LIMIT} of each. */
     static ProjectShape capture(File root) {

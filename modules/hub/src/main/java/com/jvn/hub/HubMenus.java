@@ -34,14 +34,17 @@ import com.jvn.artwork.CommandIcon;
 final class HubMenus {
   private HubMenus() {}
 
+  /** Turns tooltips on or off in the whole Hub. This also hides the help icons. */
   static void configureToolTipManager(boolean enabled) {
     ToolTipManager.sharedInstance().setEnabled(enabled);
   }
 
+  /** Creates a menu without a keyboard letter. */
   static JMenu hubMenu(String text, Color accent) {
     return hubMenu(text, accent, 0);
   }
 
+  /** Creates a menu. {@code mnemonic} is a key code, or 0 for none. A null accent means the text color. */
   static JMenu hubMenu(String text, Color accent, int mnemonic) {
     Color tone = accent == null ? TEXT_PRIMARY : accent;
     JMenu menu = new HelpMenu(text);
@@ -59,6 +62,7 @@ final class HubMenus {
     return menu;
   }
 
+  /** Creates a menu item that runs {@code action}. A tooltip adds a help icon. Tooltip, icon and accent can be null. */
   static JMenuItem hubMenuItem(
       String text,
       String tooltip,
@@ -73,6 +77,7 @@ final class HubMenus {
     return item;
   }
 
+  /** Creates a menu item with a check mark. Tooltip and accent can be null. */
   static JCheckBoxMenuItem hubCheckMenuItem(
       String text,
       String tooltip,
@@ -84,6 +89,7 @@ final class HubMenus {
     return item;
   }
 
+  /** Applies the Hub's look. A null accent means the soft text color. */
   static void styleMenuItem(JMenuItem item, Color accent) {
     item.setOpaque(true);
     item.setBackground(PANEL_BG);
@@ -94,6 +100,7 @@ final class HubMenus {
     item.putClientProperty("jvn.menu.accent", accent == null ? TEXT_SOFT : accent);
   }
 
+  /** Creates a card with a title and a detail, for the top of a menu. */
   static JComponent menuStatusCard(String titleText, String detailText, Color accent) {
     Color tone = accent == null ? ACCENT_NEUTRAL : accent;
     JPanel card = new JPanel(new BorderLayout(0, ui(2)));
@@ -115,11 +122,13 @@ final class HubMenus {
     return card;
   }
 
+  /** Sets the keyboard shortcut and returns the item. */
   static JMenuItem withAccelerator(JMenuItem item, int keyCode, int modifiers) {
     if (item != null) item.setAccelerator(KeyStroke.getKeyStroke(keyCode, modifiers));
     return item;
   }
 
+  /** Returns the modifier for menu shortcuts: Command on a Mac, otherwise Control. */
   static int menuShortcutMask() {
     try {
       return Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
@@ -128,11 +137,13 @@ final class HubMenus {
     }
   }
 
+  /** Returns the size with room for the help icon, if the item has one. */
   static Dimension contextHelpPreferredSize(JMenuItem item, Dimension base) {
     if (!hasContextHelp(item)) return base;
     return new Dimension(base.width + ui(24), base.height);
   }
 
+  /** Draws the help icon, if the item has one, to the left of its shortcut or submenu arrow. */
   static void paintContextHelpIndicator(JMenuItem item, Graphics graphics) {
     if (!hasContextHelp(item)) return;
     Icon icon = uiIcon(CommandIcon.Kind.HELP, 16);
@@ -159,6 +170,7 @@ final class HubMenus {
     icon.paintIcon(item, graphics, x, y);
   }
 
+  /** Returns true if tooltips are on and the item has one. */
   static boolean hasContextHelp(JMenuItem item) {
     return ToolTipManager.sharedInstance().isEnabled()
         && item != null
@@ -166,11 +178,14 @@ final class HubMenus {
         && !item.getToolTipText().isBlank();
   }
 
+  /** Creates a tooltip with the Hub's look for the component. */
   static JToolTip hubToolTip(JComponent owner) {
     return new HubToolTip(owner);
   }
 
+  /** A menu that shows a help icon if it has a tooltip. */
   static final class HelpMenu extends JMenu {
+    /** Creates a menu. */
     HelpMenu(String text) {
       super(text);
     }
@@ -189,7 +204,9 @@ final class HubMenus {
     }
   }
 
+  /** A menu item that shows a help icon if it has a tooltip. */
   static final class HelpMenuItem extends JMenuItem {
+    /** Creates a menu item. */
     HelpMenuItem(String text) {
       super(text);
     }
@@ -208,7 +225,9 @@ final class HubMenus {
     }
   }
 
+  /** A menu item with a check mark that shows a help icon if it has a tooltip. */
   static final class HelpCheckBoxMenuItem extends JCheckBoxMenuItem {
+    /** Creates a menu item. */
     HelpCheckBoxMenuItem(String text, boolean selected) {
       super(text, selected);
     }
@@ -227,7 +246,9 @@ final class HubMenus {
     }
   }
 
+  /** One of several choices in a menu, with a help icon if it has a tooltip. */
   static final class HelpRadioButtonMenuItem extends JRadioButtonMenuItem {
+    /** Creates a menu item. */
     HelpRadioButtonMenuItem(String text, boolean selected) {
       super(text, selected);
     }
@@ -246,7 +267,9 @@ final class HubMenus {
     }
   }
 
+  /** A check box with the Hub's tooltip. */
   static final class HelpCheckBox extends JCheckBox {
+    /** Creates a check box. */
     HelpCheckBox(String text, boolean selected) {
       super(text, selected);
     }
@@ -256,7 +279,9 @@ final class HubMenus {
     }
   }
 
+  /** A text field with the Hub's tooltip. */
   static final class HelpTextField extends JTextField {
+    /** Creates a text field. */
     HelpTextField(String text) {
       super(text);
     }
@@ -266,9 +291,11 @@ final class HubMenus {
     }
   }
 
+  /** A tooltip with a help icon. */
   static final class HubToolTip extends JToolTip {
     private final Icon helpIcon = uiIcon(CommandIcon.Kind.HELP, 18);
 
+    /** Creates a tooltip for the component. */
     HubToolTip(JComponent owner) {
       setComponent(owner);
       setOpaque(true);

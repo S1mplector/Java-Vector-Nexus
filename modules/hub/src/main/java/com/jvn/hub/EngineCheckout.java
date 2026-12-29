@@ -23,10 +23,15 @@ final class EngineCheckout {
 
   private final Path projectRoot;
 
+  /** Creates an object for the checkout in {@code projectRoot}. */
   EngineCheckout(Path projectRoot) {
     this.projectRoot = projectRoot;
   }
 
+  /**
+   * Returns the current branch's last name part, or a short commit ID, read from the files of the nearest Git folder up
+   * to eight levels above. Doesn't run Git.
+   */
   static String resolveBranch(Path projectRoot) {
     Path dir = projectRoot == null ? null : projectRoot.toAbsolutePath().normalize();
     for (int i = 0; i < 8 && dir != null; i++, dir = dir.getParent()) {
@@ -50,6 +55,7 @@ final class EngineCheckout {
     return "No branch";
   }
 
+  /** Returns the Git folder that {@code .git} is or, in a worktree, points to. */
   static Optional<Path> resolveGitDir(Path gitPath) {
     try {
       if (gitPath == null) return Optional.empty();
@@ -71,6 +77,7 @@ final class EngineCheckout {
     return Optional.empty();
   }
 
+  /** Lists local changes and unfinished Git operations. A failure is part of the result. */
   UpdatePreflight inspectUpdatePreflight() {
     CommandResult status = runGit(
         List.of("git", "-c", "core.quotePath=false", "status", "--porcelain=v1", "--untracked-files=all"),
@@ -83,6 +90,10 @@ final class EngineCheckout {
     return UpdatePreflight.from(GitStatusEntry.parse(status.output()), inspectInterruptedGitOperations());
   }
 
+  /**
+   * Discards changes to build output only: restores tracked files and deletes untracked ones. Stops at the first
+   * failure.
+   */
   CommandResult cleanBuildOutputChanges(UpdatePreflight preflight) {
     List<String> tracked = preflight.buildOutputChanges().stream()
         .filter(GitStatusEntry::trackedChange)
@@ -111,6 +122,7 @@ final class EngineCheckout {
     return new CommandResult(0, "cleaned build output");
   }
 
+  /** Discards every local change and deletes all untracked files that aren't ignored. This can't be undone. */
   CommandResult cleanAllLocalChanges() {
     CommandResult abort = abortInterruptedGitOperations();
     if (abort.exitCode() != 0) return abort;
@@ -121,6 +133,7 @@ final class EngineCheckout {
     return new CommandResult(0, abort.output() + reset.output() + clean.output());
   }
 
+  /** Aborts an unfinished rebase, merge, cherry-pick or revert. Stops at the first failure. */
   CommandResult abortInterruptedGitOperations() {
     StringBuilder output = new StringBuilder();
     if (gitPathExists("rebase-merge") || gitPathExists("rebase-apply")) {
@@ -154,10 +167,12 @@ final class EngineCheckout {
     return new CommandResult(0, output.toString());
   }
 
+  /** Runs a command in the checkout and waits for at most {@code timeoutSeconds}. The command includes {@code git}. */
   CommandResult runGit(List<String> command, long timeoutSeconds) {
     return HubCommands.runLocalCommand(projectRoot, command, timeoutSeconds);
   }
 
+  /** Returns a description of each unfinished Git operation. */
   List<String> inspectInterruptedGitOperations() {
     List<String> operations = new ArrayList<>();
     if (gitPathExists("rebase-merge") || gitPathExists("rebase-apply")) {
@@ -175,6 +190,7 @@ final class EngineCheckout {
     return List.copyOf(operations);
   }
 
+  /** Returns true if a file such as {@code MERGE_HEAD} is in the Git folder. This also works in a worktree. */
   boolean gitPathExists(String gitPath) {
     if (gitPath == null || gitPath.isBlank()) return false;
     CommandResult result = runGit(List.of("git", "rev-parse", "--git-path", gitPath), 5);
@@ -186,6 +202,7 @@ final class EngineCheckout {
     return Files.exists(path);
   }
 
+  /** Returns how many fetched commits are missing here, or -1 if that is unknown. Doesn't contact the remote. */
   int readIncomingCommitCount() {
     if (!HubCommands.commandExists("git") || !Files.isDirectory(projectRoot.resolve(".git"))) return -1;
     CommandResult result = runGit(List.of("git", "rev-list", "--count", "HEAD.." + ENGINE_UPDATE_REMOTE_REF), 8);
@@ -203,6 +220,7 @@ final class EngineCheckout {
     return readGitValue(List.of("git", "rev-parse", "HEAD"), "unknown");
   }
 
+  /** Returns the output of a Git command, or the fallback if it fails or prints nothing. */
   String readGitValue(List<String> command, String fallback) {
     if (!HubCommands.commandExists("git") || !Files.isDirectory(projectRoot.resolve(".git"))) return fallback;
     CommandResult result = runGit(command, 5);

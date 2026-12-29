@@ -26,6 +26,7 @@ final class TintZone {
   double responseScale; // 10..250%
   List<double[]> polygon; // fractional image coords (x,y pairs); null or <3 = rectangle
 
+  /** Creates a visible zone with these bounds and a default tint. */
   TintZone(String name, double bx, double by, double bw, double bh) {
     this.name = name;
     this.boundsX = bx;
@@ -46,6 +47,7 @@ final class TintZone {
     this.polygon = null;
   }
 
+  /** Returns true if the zone uses an outline instead of its rectangle. */
   boolean isPolygon() {
     return polygon != null && polygon.size() >= 3;
   }
