@@ -23,6 +23,8 @@ scene "Demo" {
 
 Timelines execute one action at a time. An action that has a `dur` (duration) property blocks until it completes, then the next action starts.
 
+The length of a frame doesn't change how long a timeline takes. If an action ends in the middle of a frame, the next one starts with the time that is left. Instant actions, such as `playAudio`, `label` or a `move` without `dur`, take no time, so several of them can run in the same frame.
+
 ### Puppeteer-Compatible Timeline Dialect
 
 JES scene timelines accept the same core action vocabulary used by Puppeteer exports. Generated Puppeteer snippets can be pasted into a `.jes` scene `timeline { ... }` block without hand-converting common keys.
@@ -601,7 +603,7 @@ loop 3 {
 }
 ```
 
-**Endless loop:** leave out the count. If every action in it is instant, the block runs once per frame.
+**Endless loop:** leave out the count. If every action in it is instant, the block runs once per frame. The same applies to a `jump` back to an earlier label.
 
 **Event-based loop (until a call is triggered):**
 
