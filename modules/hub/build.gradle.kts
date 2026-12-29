@@ -35,7 +35,7 @@ application {
 
 // WindowsHubStartTest runs these files, so a change to them must run the tests again.
 tasks.named<Test>("test") {
-  inputs.files(rootProject.file("jvn.bat"), rootProject.file("scripts/start-hub.ps1"))
+  inputs.files(listOf("jvn.bat", "scripts/start-app.ps1", "install-windows-launcher.ps1").map { rootProject.file(it) })
 }
 
 // The hub and its first-party licensing utility use only JDK APIs (Swing UI).
