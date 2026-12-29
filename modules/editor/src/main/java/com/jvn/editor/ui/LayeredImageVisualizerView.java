@@ -27,7 +27,6 @@ import java.util.Objects;
 import java.util.Properties;
 import java.util.Random;
 
-
 import com.jvn.core.math.Scalars;
 import com.jvn.core.text.TextValues;
 import com.jvn.core.vn.ui.VnUiLayoutLoader;
@@ -494,7 +493,6 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
         resetViewButton,
         fullscreenButton,
         randomizeActiveOnly);
-
 
     Button chooseExportFolderButton = iconButton(
         LayeredVisualizerIcon.of(LayeredVisualizerIcon.Kind.CHOOSE_FOLDER),
@@ -1280,18 +1278,7 @@ public class LayeredImageVisualizerView extends BorderPane implements ImageToolP
   }
 
   private void refreshGroupRows() {
-    groupBox.getChildren().clear();
-    String filter = sanitizeId(attributeFilterField.getText());
-    for (String groupName : groupOrder) {
-      if (!LayerChoices.matchesFilter(selectors, groupName, filter)) continue;
-      Region row = groupRows.get(groupName);
-      if (row != null) groupBox.getChildren().add(row);
-    }
-    if (groupBox.getChildren().isEmpty()) {
-      Label empty = new Label("No attributes match the current filter.");
-      empty.getStyleClass().add("sidebar-tool-summary");
-      groupBox.getChildren().add(empty);
-    }
+    LayerChoices.showMatchingRows(groupBox, groupOrder, selectors, groupRows, attributeFilterField.getText());
     updateGroupStats();
     refreshLayerOrderList();
   }

@@ -14,24 +14,9 @@ final class MenuSceneText {
     return Localization.translateText(raw);
   }
 
+  /** Turns an id such as {@code load_game} into a label such as "Load Game". Blank ids give "Item". */
   static String titleize(String raw) {
-    String s = TextValues.trimOr(raw, "item").replace('_', ' ').replace('-', ' ');
-    if (s.isEmpty()) return "item";
-    StringBuilder out = new StringBuilder();
-    boolean upper = true;
-    for (int i = 0; i < s.length(); i++) {
-      char c = s.charAt(i);
-      if (Character.isWhitespace(c)) {
-        upper = true;
-        out.append(c);
-      } else if (upper) {
-        out.append(Character.toUpperCase(c));
-        upper = false;
-      } else {
-        out.append(c);
-      }
-    }
-    return out.toString();
+    return TextValues.capitalizeWords(TextValues.trimOr(raw, "item").replace('_', ' ').replace('-', ' '));
   }
 
   static String summarizeRpgState(Object rpg) {

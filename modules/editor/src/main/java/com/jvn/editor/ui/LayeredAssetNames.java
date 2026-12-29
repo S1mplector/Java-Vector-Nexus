@@ -1,8 +1,10 @@
 package com.jvn.editor.ui;
 
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.UnaryOperator;
 
 /** Names, groups and attributes derived from layered character image paths. */
 final class LayeredAssetNames {
@@ -72,6 +74,25 @@ final class LayeredAssetNames {
     return GROUP_TOKEN_ALIASES.getOrDefault(token, "");
   }
 
+  /**
+   * Returns the part of a file name after the last word that names the group, such as {@code angry} for
+   * {@code mia_eyes_angry} and the group {@code eyes}. Returns that word if it is the last one, and the last word of the
+   * name if none names the group.
+   *
+   * @param groupOfToken returns the group that a word stands for, or blank
+   */
+  static String labelAfterGroup(String baseName, String group, UnaryOperator<String> groupOfToken) {
+    String[] tokens = splitTokens(baseName);
+    if (tokens.length == 0) return "";
+    String wanted = sanitizeId(group);
+    int labelStart = tokens.length - 1;
+    for (int i = 0; i < tokens.length; i++) {
+      String tokenGroup = groupOfToken.apply(tokens[i]);
+      if (!tokenGroup.isBlank() && tokenGroup.equals(wanted)) labelStart = Math.min(i + 1, tokens.length - 1);
+    }
+    return sanitizeLabel(String.join("_", Arrays.copyOfRange(tokens, labelStart, tokens.length)));
+  }
+
   static String deriveSetIdFromRelative(String relative) {
     String path = relative == null ? "" : relative.replace('\\', '/');
     String parent = parentPath(path);
@@ -80,7 +101,7 @@ final class LayeredAssetNames {
     String[] parts = parent.split("/");
     int characterIndex = findPathSegmentIndex(parts, "characters");
     if (characterIndex >= 0 && characterIndex + 1 < parts.length) {
-      return String.join("/", java.util.Arrays.copyOfRange(parts, 0, characterIndex + 2));
+      return String.join("/", Arrays.copyOfRange(parts, 0, characterIndex + 2));
     }
     if (parts.length >= 3 && "assets".equals(parts[0]) && "characters".equals(parts[1])) {
       return "assets/characters/" + parts[2];

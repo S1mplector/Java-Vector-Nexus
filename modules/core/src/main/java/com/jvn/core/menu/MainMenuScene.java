@@ -338,23 +338,8 @@ public class MainMenuScene implements Scene {
 
   private int nextSelectable(int from, int dir) {
     int count = getItemCount();
-    if (count <= 0) return 0;
-    if (from < 0) return firstSelectableIndex(dir > 0 ? 0 : count - 1);
-    int start = Math.max(0, Math.min(from, count - 1));
-    if (!menuScreen.wrapSelection()) {
-      int idx = start;
-      while (true) {
-        idx += dir;
-        if (idx < 0 || idx >= count) return from;
-        if (isItemEnabled(idx)) return idx;
-      }
-    }
-    int idx = start;
-    for (int i = 0; i < count; i++) {
-      idx = (idx + dir + count) % count;
-      if (isItemEnabled(idx)) return idx;
-    }
-    return from;
+    if (count > 0 && from < 0) return firstSelectableIndex(dir > 0 ? 0 : count - 1);
+    return MenuItemLookup.nextSelectableIndex(count, from, dir, menuScreen.wrapSelection(), this::isItemEnabled);
   }
 
   private static boolean equalsIgnoreCase(String a, String b) {

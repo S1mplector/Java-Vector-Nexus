@@ -1,5 +1,6 @@
 package com.jvn.core.vn.script;
 
+import com.jvn.core.text.TextValues;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -1133,7 +1134,7 @@ public class VnScriptParser {
         state.contentEmitted = true;
         flushChoices(state.builder, state.pendingChoices);
         String speakerId = quotedDialogueMatcher.group(1).trim();
-        String text = unescapeQuoted(quotedDialogueMatcher.group(2));
+        String text = TextValues.unescapeQuoted(quotedDialogueMatcher.group(2));
         emitDialogue(state, speakerId, text);
         continue;
       }
@@ -3754,32 +3755,6 @@ public class VnScriptParser {
       }
     }
     return t;
-  }
-
-  private String unescapeQuoted(String value) {
-    if (value == null || value.isEmpty()) return "";
-    StringBuilder out = new StringBuilder(value.length());
-    boolean esc = false;
-    for (int i = 0; i < value.length(); i++) {
-      char c = value.charAt(i);
-      if (esc) {
-        switch (c) {
-          case 'n' -> out.append('\n');
-          case 't' -> out.append('\t');
-          case 'r' -> out.append('\r');
-          case '"' -> out.append('"');
-          case '\\' -> out.append('\\');
-          default -> out.append(c);
-        }
-        esc = false;
-      } else if (c == '\\') {
-        esc = true;
-      } else {
-        out.append(c);
-      }
-    }
-    if (esc) out.append('\\');
-    return out.toString();
   }
 
   private Easing.Type parseEasingToken(String token) {

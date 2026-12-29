@@ -1,8 +1,9 @@
 package com.jvn.editor;
 
+import static com.jvn.editor.StartupSupport.findGradleRoot;
+import static com.jvn.editor.StartupSupport.resolveWorkspaceRoot;
 import static com.jvn.editor.StartupSupport.readGradleWrapperVersion;
 import static com.jvn.editor.StartupSupport.normalizeRuntimeScriptPath;
-import static com.jvn.editor.StartupSupport.quoteCliArg;
 import static com.jvn.editor.StartupSupport.startupLogLine;
 
 import java.io.File;
@@ -122,7 +123,8 @@ public class JvnLauncherApp extends Application {
       splash.setProgress(progress < 0 ? -1 : progress * .75);
     });
     startupTask.setOnSucceeded(e -> finalizeStartupSuccess(stage, splash, startupTask.getValue()));
-    startupTask.setOnFailed(e -> finalizeStartupFailure(stage, splash, startupTask.getException()));
+    startupTask.setOnFailed(e -> StartupSupport.showStartupFailure(splash, startupTask.getException(),
+        "Launcher startup checks failed", () -> launchStartupSequence(stage, splash, true)));
     Thread startupThread = new Thread(startupTask, "jvn-launcher-startup-checks");
     startupThread.setDaemon(true);
     startupThread.start();
@@ -149,28 +151,8 @@ public class JvnLauncherApp extends Application {
       StartupSplashOverlay.reportToHub("Launcher window ready");
       Platform.runLater(() -> maybeShowWhatsNew(AppBuildInfo.resolve(JvnLauncherApp.class)));
     }, error -> splash.showFailure(
-        "Could not initialize the launcher", safeMessage(error)
+        "Could not initialize the launcher", StartupHealthCheckTask.safeMessage(error)
             + "\nQuit and relaunch JVN to retry window initialization.", null, Platform::exit));
-  }
-
-  private void finalizeStartupFailure(Stage stage,
-                                      StartupSplashOverlay splash,
-                                      Throwable startupFailure) {
-    StartupFailure failure = startupFailure instanceof StartupFailure sf
-        ? sf
-        : new StartupFailure(
-            "Launcher startup checks failed",
-            startupFailure == null ? "Unknown startup error" : safeMessage(startupFailure),
-            startupFailure);
-    splash.appendLog(startupLogLine("ERROR", "Preflight", failure.summary()));
-    if (failure.detail() != null && !failure.detail().isBlank()) {
-      splash.appendLog(startupLogLine("ERROR", "Preflight", failure.detail()));
-    }
-    splash.showFailure(
-        failure.summary(),
-        failure.detail(),
-        () -> launchStartupSequence(stage, splash, true),
-        Platform::exit);
   }
 
   private Task<File> createStartupTask(StartupSplashOverlay splash) {
@@ -322,37 +304,6 @@ public class JvnLauncherApp extends Application {
   private static void logSplash(StartupSplashOverlay splash, String level, String category, String detail) {
     if (splash == null) return;
     splash.appendLog(startupLogLine(level, category, detail));
-  }
-
-  private static String safeMessage(Throwable ex) {
-    if (ex == null) return "Unknown error";
-    String msg = ex.getMessage();
-    return (msg == null || msg.isBlank()) ? ex.getClass().getSimpleName() : msg.trim();
-  }
-
-  private static final class StartupFailure extends RuntimeException {
-    private final String summary;
-    private final String detail;
-
-    private StartupFailure(String summary, String detail) {
-      super((summary == null ? "Startup failure" : summary) + ": " + (detail == null ? "" : detail));
-      this.summary = summary == null ? "Startup failure" : summary;
-      this.detail = detail == null ? "" : detail;
-    }
-
-    private StartupFailure(String summary, String detail, Throwable cause) {
-      super((summary == null ? "Startup failure" : summary) + ": " + (detail == null ? "" : detail), cause);
-      this.summary = summary == null ? "Startup failure" : summary;
-      this.detail = detail == null ? "" : detail;
-    }
-
-    private String summary() {
-      return summary;
-    }
-
-    private String detail() {
-      return detail;
-    }
   }
 
   private MenuBar buildMenuBar(AppBuildInfo.BuildInfo buildInfo) {
@@ -924,31 +875,10 @@ public class JvnLauncherApp extends Application {
 
     String entryVns = manifest.getProperty("entryVns", "").trim();
     String runtimeScript = normalizeRuntimeScriptPath(entryVns);
-    java.util.List<String> runtimeArgs = new java.util.ArrayList<>();
-    java.util.Collections.addAll(runtimeArgs, "--assets", root.getAbsolutePath());
-    if (runtimeScript != null && !runtimeScript.isBlank()) {
-      java.util.Collections.addAll(runtimeArgs, "--script", runtimeScript);
-    }
+    boolean perfHud = editorPreferences == null || editorPreferences.isLauncherRuntimePerfHud();
+    String[] arguments = RuntimeLaunchArguments.forTask(workspace, ":runtime:run",
+        RuntimeLaunchArguments.of(root, manifest, runtimeScript, null, perfHud));
     String title = manifest.getProperty("name", "").trim();
-    if (!title.isBlank()) java.util.Collections.addAll(runtimeArgs, "--title", title);
-    String width = manifest.getProperty("width", "").trim();
-    if (!width.isBlank()) java.util.Collections.addAll(runtimeArgs, "--width", width);
-    String height = manifest.getProperty("height", "").trim();
-    if (!height.isBlank()) java.util.Collections.addAll(runtimeArgs, "--height", height);
-    String runtimeUi = manifest.getProperty("runtime.ui", "").trim();
-    if (!runtimeUi.isBlank()) java.util.Collections.addAll(runtimeArgs, "--ui", runtimeUi);
-    String runtimeAudio = manifest.getProperty("runtime.audio", "").trim();
-    if (!runtimeAudio.isBlank()) java.util.Collections.addAll(runtimeArgs, "--audio", runtimeAudio);
-    String runtimeLocale = manifest.getProperty("runtime.locale", "").trim();
-    if (!runtimeLocale.isBlank()) java.util.Collections.addAll(runtimeArgs, "--locale", runtimeLocale);
-    if (editorPreferences == null || editorPreferences.isLauncherRuntimePerfHud()) {
-      runtimeArgs.add("--perf-hud");
-    }
-
-    String[] arguments = GradleRuntimeLauncher.usesDesktop(workspace, ":runtime:run")
-        ? runtimeArgs.toArray(String[]::new)
-        : new String[] { "--args=" + runtimeArgs.stream().map(value -> quoteCliArg(value))
-            .collect(java.util.stream.Collectors.joining(" ")) };
     runGradle(workspace, ":runtime:run", arguments, "JVN Runtime", title.isBlank() ? root.getName() : title);
   }
 
@@ -1096,27 +1026,6 @@ public class JvnLauncherApp extends Application {
       }
     }
     return forwarded;
-  }
-
-  private File resolveWorkspaceRoot() {
-    File fromCwd = findGradleRoot(new File(System.getProperty("user.dir", ".")));
-    if (fromCwd != null) return fromCwd;
-    return findGradleRoot(new File("."));
-  }
-
-  private File findGradleRoot(File start) {
-    File cur = start;
-    while (cur != null) {
-      File gradlew = new File(cur, "gradlew");
-      File gradlewBat = new File(cur, "gradlew.bat");
-      File settingsKts = new File(cur, "settings.gradle.kts");
-      File settingsGroovy = new File(cur, "settings.gradle");
-      if ((gradlew.exists() || gradlewBat.exists()) && (settingsKts.exists() || settingsGroovy.exists())) {
-        return cur;
-      }
-      cur = cur.getParentFile();
-    }
-    return null;
   }
 
   private File resolveStartupProject() {

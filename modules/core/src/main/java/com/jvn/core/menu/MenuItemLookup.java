@@ -55,4 +55,22 @@ final class MenuItemLookup {
     }
     return start;
   }
+
+  /**
+   * Returns the next enabled index in a direction, or {@code from} if there is none.
+   *
+   * @param dir 1 for down and -1 for up
+   * @param wrap whether the search continues at the other end of the list
+   */
+  static int nextSelectableIndex(int count, int from, int dir, boolean wrap, IntPredicate enabled) {
+    if (count <= 0) return 0;
+    int idx = Math.max(0, Math.min(from, count - 1));
+    for (int i = 0; i < count; i++) {
+      idx += dir;
+      if (wrap) idx = (idx + count) % count;
+      if (idx < 0 || idx >= count) return from;
+      if (enabled.test(idx)) return idx;
+    }
+    return from;
+  }
 }

@@ -639,18 +639,7 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
   }
 
   private void refreshGroupRows() {
-    groupBox.getChildren().clear();
-    String filter = sanitizeId(attributeFilterField.getText());
-    for (String group : groupOrder) {
-      if (!LayerChoices.matchesFilter(selectors, group, filter)) continue;
-      HBox row = groupRows.get(group);
-      if (row != null) groupBox.getChildren().add(row);
-    }
-    if (groupBox.getChildren().isEmpty()) {
-      Label empty = new Label("No attributes match the current filter.");
-      empty.getStyleClass().add("sidebar-tool-summary");
-      groupBox.getChildren().add(empty);
-    }
+    LayerChoices.showMatchingRows(groupBox, groupOrder, selectors, groupRows, attributeFilterField.getText());
   }
 
   private void setAllSwapGroups(boolean active) {
@@ -1362,26 +1351,9 @@ dialogue line or @imgattr command. Clicking Copy puts it on the clipboard."""));
     return sanitizeId(takeLastPathToken(remainder));
   }
 
+  /** Guesses an image's label from its file name, with this tool's names for groups. */
   static String inferLabelFromFilenameForGroup(String baseName, String group) {
-    String[] tokens = splitTokens(baseName);
-    if (tokens.length == 0) return "";
-    String normalizedGroup = sanitizeId(group);
-
-    int match = -1;
-    for (int i = 0; i < tokens.length; i++) {
-      String mapped = normalizeGroupToken(tokens[i]);
-      if (!mapped.isBlank() && mapped.equals(normalizedGroup)) {
-        match = i;
-      }
-    }
-
-    if (match >= 0 && match + 1 < tokens.length) {
-      return sanitizeLabel(String.join("_", java.util.Arrays.copyOfRange(tokens, match + 1, tokens.length)));
-    }
-    if (match >= 0) {
-      return sanitizeLabel(tokens[match]);
-    }
-    return sanitizeLabel(tokens[tokens.length - 1]);
+    return LayeredAssetNames.labelAfterGroup(baseName, group, ImageAttributesToolView::normalizeGroupToken);
   }
 
   private static InferredGroupLabel inferGroupAndLabelFromFilename(String baseName) {

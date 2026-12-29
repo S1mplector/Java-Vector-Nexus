@@ -6,7 +6,6 @@ import static com.jvn.editor.ui.IconShapes.roundedPath;
 
 import javafx.scene.CacheHint;
 import javafx.scene.Group;
-import javafx.scene.control.ButtonBase;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.effect.InnerShadow;
 import javafx.scene.layout.Pane;
@@ -76,9 +75,7 @@ public final class VersionControlIcon extends Pane {
     setCacheHint(CacheHint.SPEED);
     getStyleClass().addAll("jvn-fx-icon", "jvn-vcs-aero-icon");
     getChildren().setAll(artwork);
-    parentProperty().addListener((obs, oldParent, newParent) -> {
-      if (newParent instanceof ButtonBase button) installButtonTreatment(button);
-    });
+    IconButtonGlow.install(this, iconSize, glow);
   }
 
   public static VersionControlIcon of(Kind kind) {
@@ -95,28 +92,6 @@ public final class VersionControlIcon extends Pane {
 
   public double iconSize() {
     return iconSize;
-  }
-
-  private void installButtonTreatment(ButtonBase button) {
-    button.hoverProperty().addListener((obs, wasHovered, hovered) -> updateButtonEffect(button));
-    button.pressedProperty().addListener((obs, wasPressed, pressed) -> updateButtonEffect(button));
-    updateButtonEffect(button);
-  }
-
-  private void updateButtonEffect(ButtonBase button) {
-    if (button.isPressed()) {
-      setScaleX(0.94);
-      setScaleY(0.94);
-      setEffect(new DropShadow(Math.max(2.4, iconSize * 0.14), glow.deriveColor(0, 0.8, 0.8, 0.72)));
-    } else if (button.isHover()) {
-      setScaleX(1.05);
-      setScaleY(1.05);
-      setEffect(new DropShadow(Math.max(5.0, iconSize * 0.3), glow));
-    } else {
-      setScaleX(1.0);
-      setScaleY(1.0);
-      setEffect(null);
-    }
   }
 
   private static Group artworkFor(Kind kind) {

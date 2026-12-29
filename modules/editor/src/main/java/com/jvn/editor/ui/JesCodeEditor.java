@@ -14,13 +14,9 @@ import org.fxmisc.richtext.CodeArea;
 import org.fxmisc.richtext.model.StyleSpans;
 
 import javafx.application.Platform;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /** Code editor for JES scripts with highlighting, completion and error checking. */
@@ -84,16 +80,7 @@ public class JesCodeEditor extends BorderPane {
   }
 
   private void setupStatusBar() {
-    HBox statusBar = new HBox(10);
-    statusBar.getStyleClass().add("code-editor-status-bar");
-    statusBar.setPadding(new Insets(4, 10, 4, 10));
-    statusBar.setAlignment(Pos.CENTER_LEFT);
-    lintLabel.getStyleClass().add("code-editor-status-primary");
-    statusLabel.getStyleClass().add("code-editor-status-secondary");
-    Region spacer = new Region();
-    HBox.setHgrow(spacer, Priority.ALWAYS);
-    statusBar.getChildren().addAll(lintLabel, spacer, statusLabel);
-    setBottom(statusBar);
+    setBottom(CodeEditorStatusBar.create(lintLabel, statusLabel));
 
     codeArea.caretPositionProperty().addListener((obs, oldVal, newVal) -> updateStatusBar());
     codeArea.currentParagraphProperty().addListener((obs, oldVal, newVal) -> updateStatusBar());

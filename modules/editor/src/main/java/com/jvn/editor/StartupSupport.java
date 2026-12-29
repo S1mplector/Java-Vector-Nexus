@@ -1,5 +1,7 @@
 package com.jvn.editor;
 
+import com.jvn.editor.ui.StartupSplashOverlay;
+import java.io.File;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -7,6 +9,7 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.Properties;
+import javafx.application.Platform;
 
 /** Helpers shared by the editor and launcher startup. */
 public final class StartupSupport {
@@ -38,6 +41,39 @@ public final class StartupSupport {
     if (script.startsWith("game/scripts/")) script = script.substring("game/scripts/".length());
     if (script.startsWith("scripts/")) script = script.substring("scripts/".length());
     return script.isBlank() ? null : script;
+  }
+
+  /** Returns the JVN workspace that contains the current folder, or {@code null}. */
+  static File resolveWorkspaceRoot() {
+    File fromCwd = findGradleRoot(new File(System.getProperty("user.dir", ".")));
+    return fromCwd != null ? fromCwd : findGradleRoot(new File("."));
+  }
+
+  /** Returns the folder itself or its nearest parent with a Gradle wrapper and settings file, or {@code null}. */
+  static File findGradleRoot(File start) {
+    for (File folder = start; folder != null; folder = folder.getParentFile()) {
+      boolean wrapper = new File(folder, "gradlew").exists() || new File(folder, "gradlew.bat").exists();
+      boolean settings =
+          new File(folder, "settings.gradle.kts").exists() || new File(folder, "settings.gradle").exists();
+      if (wrapper && settings) return folder;
+    }
+    return null;
+  }
+
+  /**
+   * Shows on the splash screen why the startup checks failed, with buttons to retry and to quit.
+   *
+   * @param failure the error, or {@code null} if it is unknown
+   * @param fallbackSummary headline for an error that isn't a {@link StartupFailure}
+   */
+  static void showStartupFailure(
+      StartupSplashOverlay splash, Throwable failure, String fallbackSummary, Runnable retry) {
+    StartupFailure shown = failure instanceof StartupFailure known
+        ? known
+        : new StartupFailure(fallbackSummary, StartupHealthCheckTask.safeMessage(failure), failure);
+    splash.appendLog(startupLogLine("ERROR", "Preflight", shown.summary()));
+    if (!shown.detail().isBlank()) splash.appendLog(startupLogLine("ERROR", "Preflight", shown.detail()));
+    splash.showFailure(shown.summary(), shown.detail(), retry, Platform::exit);
   }
 
   static String quoteCliArg(String raw) {

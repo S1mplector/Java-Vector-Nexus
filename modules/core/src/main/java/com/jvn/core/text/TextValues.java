@@ -68,4 +68,45 @@ public final class TextValues {
     double value = parseDouble(raw, fallback);
     return Double.isFinite(value) ? value : fallback;
   }
+
+  /** Puts the first letter of each word in upper case and keeps everything else, including the spaces. */
+  public static String capitalizeWords(String text) {
+    StringBuilder out = new StringBuilder(text.length());
+    boolean startsWord = true;
+    for (int i = 0; i < text.length(); i++) {
+      char c = text.charAt(i);
+      out.append(startsWord ? Character.toUpperCase(c) : c);
+      startsWord = Character.isWhitespace(c);
+    }
+    return out.toString();
+  }
+
+  /**
+   * Resolves the escapes {@code \n}, {@code \r}, {@code \t}, {@code \"} and {@code \\} of a quoted text. Before any other
+   * character the backslash is dropped, and one at the very end is kept. {@code null} gives an empty text.
+   */
+  public static String unescapeQuoted(String text) {
+    if (text == null) return "";
+    if (text.indexOf('\\') < 0) return text;
+    StringBuilder out = new StringBuilder(text.length());
+    boolean escaped = false;
+    for (int i = 0; i < text.length(); i++) {
+      char c = text.charAt(i);
+      if (escaped) {
+        out.append(switch (c) {
+          case 'n' -> '\n';
+          case 'r' -> '\r';
+          case 't' -> '\t';
+          default -> c;
+        });
+        escaped = false;
+      } else if (c == '\\') {
+        escaped = true;
+      } else {
+        out.append(c);
+      }
+    }
+    if (escaped) out.append('\\');
+    return out.toString();
+  }
 }

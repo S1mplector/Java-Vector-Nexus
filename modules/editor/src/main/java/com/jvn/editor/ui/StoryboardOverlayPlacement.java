@@ -1,5 +1,8 @@
 package com.jvn.editor.ui;
 
+import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.image.Image;
+
 /** Works out where a storyboard image is drawn over the preview. */
 final class StoryboardOverlayPlacement {
   private StoryboardOverlayPlacement() {
@@ -67,6 +70,21 @@ final class StoryboardOverlayPlacement {
         viewportY + y * viewportScaleY,
         width * viewportScaleX,
         height * viewportScaleY);
+  }
+
+  /** Draws the image, or only its crop, in an area from {@link #compute}. Does nothing if the area has no size. */
+  static void draw(GraphicsContext gc, StoryboardOverlayState state, Rect placement) {
+    if (placement == null || placement.width() <= 0.0 || placement.height() <= 0.0) return;
+    Image image = state.image();
+    if (state.cropEnabled()) {
+      double sx = Math.max(0.0, Math.min(image.getWidth(), state.cropX()));
+      double sy = Math.max(0.0, Math.min(image.getHeight(), state.cropY()));
+      double sw = Math.max(1.0, Math.min(image.getWidth() - sx, state.cropWidth()));
+      double sh = Math.max(1.0, Math.min(image.getHeight() - sy, state.cropHeight()));
+      gc.drawImage(image, sx, sy, sw, sh, placement.x(), placement.y(), placement.width(), placement.height());
+      return;
+    }
+    gc.drawImage(image, placement.x(), placement.y(), placement.width(), placement.height());
   }
 
   private static double effectiveCropWidth(StoryboardOverlayState state) {

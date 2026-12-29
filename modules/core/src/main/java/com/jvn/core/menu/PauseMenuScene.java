@@ -1,5 +1,7 @@
 package com.jvn.core.menu;
 
+import static com.jvn.core.menu.MenuSceneText.titleize;
+
 import static com.jvn.core.menu.MenuSceneText.resolveDisplayText;
 
 import java.util.List;
@@ -310,23 +312,7 @@ public class PauseMenuScene implements Scene {
   }
 
   private int nextSelectable(int from, int dir) {
-    int count = getItemCount();
-    if (count <= 0) return 0;
-    int start = Math.max(0, Math.min(from, count - 1));
-    if (!menuScreen.wrapSelection()) {
-      int idx = start;
-      while (true) {
-        idx += dir;
-        if (idx < 0 || idx >= count) return from;
-        if (isItemEnabled(idx)) return idx;
-      }
-    }
-    int idx = start;
-    for (int i = 0; i < count; i++) {
-      idx = (idx + dir + count) % count;
-      if (isItemEnabled(idx)) return idx;
-    }
-    return from;
+    return MenuItemLookup.nextSelectableIndex(getItemCount(), from, dir, menuScreen.wrapSelection(), this::isItemEnabled);
   }
 
   private String displayLabel(MenuItemSpec item) {
@@ -342,19 +328,5 @@ public class PauseMenuScene implements Scene {
       case QUIT -> Localization.t("menu.quit");
       default -> titleize(item.id());
     };
-  }
-
-  private String titleize(String raw) {
-    String s = TextValues.trimOr(raw, "item").replace('_', ' ').replace('-', ' ');
-    if (s.isEmpty()) return "item";
-    StringBuilder out = new StringBuilder();
-    boolean upper = true;
-    for (int i = 0; i < s.length(); i++) {
-      char c = s.charAt(i);
-      if (Character.isWhitespace(c)) { upper = true; out.append(c); }
-      else if (upper) { out.append(Character.toUpperCase(c)); upper = false; }
-      else out.append(c);
-    }
-    return out.toString();
   }
 }
