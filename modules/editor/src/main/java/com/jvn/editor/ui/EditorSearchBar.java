@@ -1,8 +1,10 @@
 package com.jvn.editor.ui;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.fxmisc.richtext.CodeArea;
 
@@ -25,7 +27,7 @@ import javafx.scene.layout.VBox;
  * match and Shift+Enter to the previous one.
  *
  * <p>The positions of the matches are those of the last search. If the text is edited while the bar is open,
- * they are only updated by the next search or replacement.
+ * they are only updated by the next search or replacement. Replacing checks the current text first.
  */
 public class EditorSearchBar extends VBox {
   private final TextField searchField = new TextField();
@@ -40,7 +42,7 @@ public class EditorSearchBar extends VBox {
   private final HBox replaceRow = new HBox(8);
 
   private CodeArea codeArea;
-  /** Start and end offset of each match of the last search, in the order of the text. Matches may overlap. */
+  /** Start and end offset of each match of the last search, in the order of the text. They never overlap. */
   private List<int[]> matches = new ArrayList<>();
   /** Index of the selected match in {@link #matches}, or -1 if there is none. */
   private int currentMatchIndex = -1;
@@ -205,7 +207,7 @@ public class EditorSearchBar extends VBox {
       return;
     }
 
-    addCaseInsensitiveMatches(text, query);
+    matches = findMatches(text, query);
 
     if (!matches.isEmpty()) {
       int caretPos = codeArea.getCaretPosition();
@@ -247,26 +249,26 @@ public class EditorSearchBar extends VBox {
   }
 
   /**
-   * Replaces the current match and searches again, which selects the next one. An empty replacement deletes the
-   * match.
+   * Replaces the selected match and searches again. If the text was edited since the last search and the match
+   * is no longer there, nothing is replaced and only the search is repeated.
    */
   private void replaceCurrent() {
     if (codeArea == null || matches.isEmpty() || currentMatchIndex < 0) return;
     int[] match = matches.get(currentMatchIndex);
+    if (findMatches(codeArea.getText(), searchField.getText()).stream().noneMatch(m -> Arrays.equals(m, match))) {
+      performSearch();
+      return;
+    }
     String replacement = replaceField.getText();
     if (replacement == null) replacement = "";
     codeArea.replaceText(match[0], match[1], replacement);
     performSearch();
   }
 
-  /**
-   * Replaces all matches of the last search from the last to the first, and searches again. This order keeps
-   * the offsets of earlier matches valid as long as matches don't overlap. Overlapping ones, such as {@code aa}
-   * in {@code aaa}, are replaced one after another although their text has already changed, so more or other
-   * text than intended is replaced.
-   */
+  /** Replaces every match in the text as it is now, even if it was edited since the last search. */
   private void replaceAll() {
-    if (codeArea == null || matches.isEmpty()) return;
+    if (codeArea == null) return;
+    matches = findMatches(codeArea.getText(), searchField.getText());
     String replacement = replaceField.getText();
     if (replacement == null) replacement = "";
     // Replace from end to start to preserve offsets
@@ -295,22 +297,19 @@ public class EditorSearchBar extends VBox {
   }
 
   /**
-   * Adds each place where the text contains the search to {@link #matches}. The search continues one character
-   * after the start of a match, so {@code aa} is found twice in {@code aaa}.
+   * Finds a text without regard to upper and lower case. Matches don't overlap, so each can be replaced: "aa" is
+   * found once in "aaa".
+   *
+   * @param query text to find; {@code null} or empty finds nothing
+   * @return start and end of each match, in order
    */
-  private void addCaseInsensitiveMatches(String text, String query) {
-    String haystack = text.toLowerCase(Locale.ROOT);
-    String needle = query.toLowerCase(Locale.ROOT);
-    int queryLen = query.length();
-    int start = 0;
-    while (start <= haystack.length() - needle.length()) {
-      int found = haystack.indexOf(needle, start);
-      if (found < 0) break;
-      int end = found + queryLen;
-      if (end <= text.length()) {
-        matches.add(new int[]{found, end});
-      }
-      start = found + 1;
-    }
+  static List<int[]> findMatches(String text, String query) {
+    List<int[]> found = new ArrayList<>();
+    if (text == null || query == null || query.isEmpty()) return found;
+    // Searching in a lower case copy would give wrong positions, because some letters get longer.
+    Matcher matcher = Pattern.compile(query, Pattern.LITERAL | Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE)
+        .matcher(text);
+    while (matcher.find()) found.add(new int[] {matcher.start(), matcher.end()});
+    return found;
   }
 }

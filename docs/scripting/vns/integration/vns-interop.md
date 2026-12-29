@@ -527,6 +527,7 @@ Notes:
 
 - `message` accepts either `<chatId> "text"` or `<chatId> <senderId> "text"` plus options.
 - If the first token after `<chatId>` is an option like `type=image`, no sender is used.
+- The text may contain colons and equals signs, as in `"See you at 10:30"`. Only the option names above count as options. An unknown name written like an option, such as `tiem=08:14`, is ignored with a notice.
 - `type=` accepts `text`, `image`, `audio`, `menu`, `date`, and `label`.
 - `asset=` is the generic media path. `image=` and `audio=` are shorthands that also force the matching message type.
 - `menu=` / `choices=` / `options=` split entries on `|`.

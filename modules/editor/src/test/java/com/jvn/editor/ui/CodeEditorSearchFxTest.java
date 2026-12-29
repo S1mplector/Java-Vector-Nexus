@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.function.Supplier;
 import javafx.event.Event;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -65,6 +66,43 @@ class CodeEditorSearchFxTest {
       assertFalse(bar.getChildren().get(1).isVisible());
       return null;
     });
+  }
+
+  /** Matches never overlap, and their positions stay right after letters that get longer in lower case. */
+  @Test
+  void findsMatchesThatCanBeReplaced() {
+    assertEquals(List.of("0-2"), ranges("aaa", "aa"));
+    assertEquals(List.of("0-2", "2-4"), ranges("aAAa", "aa"));
+    assertEquals(List.of("2-5"), ranges("\u0130 Abc", "abc"));
+    assertEquals(List.of("1-3"), ranges("x.*x", ".*"));
+    assertEquals(List.of(), ranges("text", ""));
+  }
+
+  /** Replace All uses the text as it is now, also after edits that moved or removed a match. */
+  @Test
+  void replaceAllHandlesOverlapsAndEdits() throws Exception {
+    FxToolkit.runFx(() -> {
+      CodeArea area = new CodeArea("aaa b aa");
+      EditorSearchBar bar = new EditorSearchBar();
+      bar.setCodeArea(area);
+      new Scene(new BorderPane(area, bar, null, null, null), 500, 300);
+      bar.setSearchText("aa");
+      List<Button> buttons = bar.lookupAll(".editor-search-button").stream().map(Button.class::cast).toList();
+      Button one = buttons.stream().filter(b -> "Replace".equals(b.getText())).findFirst().orElseThrow();
+      Button all = buttons.stream().filter(b -> "All".equals(b.getText())).findFirst().orElseThrow();
+      ((TextField) one.getParent().lookup(".editor-search-field")).setText("X");
+
+      area.insertText(0, "--");
+      one.fire();
+      assertEquals("--aaa b aa", area.getText());
+      all.fire();
+      assertEquals("--Xa b X", area.getText());
+      return null;
+    });
+  }
+
+  private static List<String> ranges(String text, String query) {
+    return EditorSearchBar.findMatches(text, query).stream().map(m -> m[0] + "-" + m[1]).toList();
   }
 
   /** The caret position is shown at the right end of the status bar. */

@@ -402,8 +402,7 @@ public class VnScene implements Scene {
       Choice choice = current.getChoices().get(choiceIndex);
       if (!state.isChoiceAvailable(choice)) return;
       if (choice.getTargetLabel() != null) {
-        state.jumpToLabel(choice.getTargetLabel());
-        processCurrentNode();
+        if (moveToLabel(choice.getTargetLabel())) processCurrentNode();
       } else {
         state.advance();
         processCurrentNode();
@@ -782,20 +781,36 @@ public class VnScene implements Scene {
     setActiveError(VnErrorOverlay.interopError(provider, detail, ex));
   }
 
+  /**
+   * Goes to a label without running the step there. If there is no such label, the story stays where it is and
+   * the error screen names the label. A command must then continue with the next step, because running the same
+   * step again would repeat the failed jump.
+   *
+   * @return whether the label exists
+   */
+  public boolean moveToLabel(String label) {
+    if (state.jumpToLabel(label)) return true;
+    VnNode node = state.getCurrentNode();
+    int line = node == null ? -1 : node.getSourceLine();
+    String message = "Label '" + label + "' not found";
+    log.warn("{} (jump in line {})", message, line);
+    setActiveError(VnErrorOverlay.runtimeError(null, line, message, null));
+    return false;
+  }
+
+  /** Jumps to the label of a step. Without a label, or if it doesn't exist, the next step follows. */
   private void processJumpNode(VnNode node) {
-    if (node.getJumpLabel() != null) {
-      state.jumpToLabel(node.getJumpLabel());
-    } else {
+    if (node.getJumpLabel() == null || !moveToLabel(node.getJumpLabel())) {
       state.advance();
     }
   }
 
+  /** Like {@link #processJumpNode}, but remembers the next step for the return, unless the jump fails. */
   private void processCallNode(VnNode node) {
     String targetLabel = node.getJumpLabel();
-    if (targetLabel != null) {
-      // Push return address (next node after this CALL)
-      state.pushCallStack(state.getCurrentNodeIndex() + 1);
-      state.jumpToLabel(targetLabel);
+    int returnIndex = state.getCurrentNodeIndex() + 1;
+    if (targetLabel != null && moveToLabel(targetLabel)) {
+      state.pushCallStack(returnIndex);
     } else {
       state.advance();
     }
@@ -1150,13 +1165,12 @@ public class VnScene implements Scene {
   }
 
   /**
-   * Continues at a label and runs the step there. If there is no such label, the current step runs again.
-   * Does nothing if the label is blank.
+   * Continues at a label and runs the step there. If there is no such label, the story stays where it is and
+   * the error screen is shown. Does nothing if the label is blank.
    */
   public void jumpToLabel(String label) {
     if (label == null || label.isBlank()) return;
-    state.jumpToLabel(label);
-    processCurrentNode();
+    if (moveToLabel(label)) processCurrentNode();
   }
 
   // ─── Error Overlay ─────────────────────────────────────────────────

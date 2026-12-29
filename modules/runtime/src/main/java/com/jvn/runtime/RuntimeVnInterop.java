@@ -800,8 +800,7 @@ public class RuntimeVnInterop implements VnInterop, VnTimelineAccessorProvider {
       String target = toks.remove(0);
       int colon = target.indexOf(':');
       if (colon < 0) {
-        scene.getState().jumpToLabel(target);
-        return VnInteropResult.stay();
+        return scene.moveToLabel(target) ? VnInteropResult.stay() : VnInteropResult.advance();
       }
       String arc = target.substring(0, colon);
       String label = target.substring(colon + 1);

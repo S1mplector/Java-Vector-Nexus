@@ -456,11 +456,7 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
           + "' is not valid: " + e.getMessage());
       return false;
     }
-    if (ok) {
-      scene.getState().jumpToLabel(label);
-      return true;
-    }
-    return false;
+    return ok && scene.moveToLabel(label);
   }
 
   private void handleSettings(String payload, VnScene scene) {
