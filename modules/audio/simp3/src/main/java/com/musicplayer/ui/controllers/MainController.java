@@ -35,7 +35,6 @@ import com.musicplayer.services.SettingsService;
 import com.musicplayer.services.UpdateService;
 import com.musicplayer.ui.components.ActivityFeedItem;
 import com.musicplayer.ui.components.AlbumGridView;
-import com.musicplayer.ui.components.AudioVisualizer;
 import com.musicplayer.ui.components.NowPlayingBar;
 import com.musicplayer.ui.components.PinboardItem;
 import com.musicplayer.ui.components.PinboardPanel;
@@ -48,13 +47,11 @@ import com.musicplayer.ui.dialogs.PlaylistSelectionPopup;
 import com.musicplayer.ui.dialogs.YouTubeDownloadDialog;
 import com.musicplayer.ui.dialogs.UpdateDialog;
 import com.musicplayer.ui.handlers.PlaylistActionHandler;
-import com.musicplayer.ui.util.AlbumArtLoader;
 import com.musicplayer.ui.util.SearchManager;
 import com.musicplayer.ui.util.SongContextMenuProvider;
 import com.musicplayer.ui.windows.MiniPlayerWindow;
 import com.musicplayer.ui.windows.MiniPlayerWindow.ShowSongInLibraryEvent;
 
-import javafx.animation.FadeTransition;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -95,7 +92,6 @@ import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
 import javafx.stage.StageStyle;
 import javafx.stage.Stage;
-import javafx.util.Duration;
 import com.musicplayer.ui.dialogs.AudioConversionDialog;
 
 import org.slf4j.Logger;
@@ -1801,74 +1797,6 @@ public class MainController implements Initializable, IControllerCommunication {
                 }
             }
             
-    /**
-     * Updates the album art display for the current song.
-     * Uses AlbumArtLoader utility to load album art from metadata.
-     */
-    private void updateAlbumArt(Song song) {
-        if (song == null) {
-            // Clear album art and labels when no song
-            if (albumArtImageView != null) {
-                albumArtImageView.setImage(null);
-            }
-            if (albumArtImageView2 != null) {
-                albumArtImageView2.setImage(null);
-            }
-            if (songTitleLabel != null) {
-                songTitleLabel.setText("");
-            }
-            if (songArtistLabel != null) {
-                songArtistLabel.setText("");
-            }
-            return;
-        }
-        
-        // Update song info labels
-        if (songTitleLabel != null) {
-            songTitleLabel.setText(song.getTitle());
-        }
-        if (songArtistLabel != null) {
-            songArtistLabel.setText(song.getArtist());
-        }
-        
-        // Load album art asynchronously
-        if (albumArtContainer != null && albumArtImageView != null && albumArtImageView2 != null) {
-            AlbumArtLoader.loadAlbumArt(song)
-                .thenAcceptAsync(image -> transitionToImage(image), Platform::runLater);
-        }
-    }
-    
-    /**
-     * Transitions to a new album art image with a fade effect.
-     * Uses two ImageViews to create smooth crossfade transitions.
-     */
-    private void transitionToImage(Image newImage) {
-        if (albumArtImageView == null || albumArtImageView2 == null || albumArtContainer == null) {
-            return;
-        }
-        
-        // Determine which ImageView is currently visible
-        ImageView currentView = albumArtImageView.getOpacity() > 0 ? albumArtImageView : albumArtImageView2;
-        ImageView nextView = currentView == albumArtImageView ? albumArtImageView2 : albumArtImageView;
-        
-        // Set the new image on the hidden view
-        nextView.setImage(newImage);
-        
-        // Create fade out transition for current view
-        FadeTransition fadeOut = new FadeTransition(Duration.millis(300), currentView);
-        fadeOut.setFromValue(1.0);
-        fadeOut.setToValue(0.0);
-        
-        // Create fade in transition for next view
-        FadeTransition fadeIn = new FadeTransition(Duration.millis(300), nextView);
-        fadeIn.setFromValue(0.0);
-        fadeIn.setToValue(1.0);
-        
-        // Play both transitions
-        fadeOut.play();
-        fadeIn.play();
-    }
-    
     @FXML
     private void handleCheckForUpdates() {
         // Disable the button/menu item while checking
