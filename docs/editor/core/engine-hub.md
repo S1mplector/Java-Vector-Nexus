@@ -349,6 +349,8 @@ Installed shortcuts launch without opening a terminal. If startup fails, check t
 | Linux | `~/.local/state/jvn-engine-hub/launcher.log` |
 | Windows | `%LOCALAPPDATA%\JVN Engine Hub\Logs\launcher.log` |
 
+On Windows, `jvn.bat` and the restart after **Update Engine** also run the Hub without leaving a terminal window open. A failed start shows a message. Each start writes its own `hub-start-*.log` to the same folder, and the latest ten are kept.
+
 Failure dialogs point at these logs. On Linux, the wrapper uses `notify-send`, `zenity`, `kdialog`, or `xmessage` when available.
 
 If **Run Editor** or **Documentation** fails on Linux while starting the JavaFX toolkit, check that the desktop session exposes a display and that the GTK/X11 native libraries JavaFX loads are installed. On Linux Mint/Ubuntu this usually means installing `libgtk-3-0`, `libxtst6`, `libxxf86vm1`, and the system OpenGL/Mesa packages for the machine's GPU.

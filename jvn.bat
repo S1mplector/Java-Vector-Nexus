@@ -16,13 +16,21 @@ if not exist "%GRADLEW%" (
   exit /b 1
 )
 
-rem Change to short-path directory to avoid Unicode path issues with Gradle
-pushd "%SCRIPT_DIR%"
+rem Run the hub via Gradle so classpath + toolchain are handled for us, in a
+rem hidden window. Don't use "start gradlew.bat": it runs batch files with
+rem cmd /K, which leaves the window open after the hub closes.
+rem SCRIPT_DIR is a short path to avoid Unicode path issues with Gradle.
+set "JVN_HUB_START=%SCRIPT_DIR%scripts\start-hub.ps1"
+echo Starting the JVN Engine Hub. The first start after an update takes longer.
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -WindowStyle Hidden -FilePath powershell.exe -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -File ' + [char]34 + $env:JVN_HUB_START + [char]34)"
+if errorlevel 1 (
+  echo [jvn.bat] error: the hub could not be started. 1>&2
+  exit /b 1
+)
 
-rem Run the hub via Gradle so classpath + toolchain are handled for us.
-rem --console=plain keeps the terminal tidy; -q suppresses Gradle chatter.
-rem Use 'start' to detach the GUI so the command prompt closes immediately.
-start "" "%GRADLEW%" -q --console=plain :hub:run
-
-popd
+rem Hubs from before this change restart with "start jvn.bat", which also uses
+rem cmd /K. Close that window, but never one in which the user typed a command.
+setlocal EnableDelayedExpansion
+set "HOST=!CMDCMDLINE!"
+if not "!HOST:/K =!"=="!HOST!" if not "!HOST:jvn.bat=!"=="!HOST!" exit 0
 exit /b 0

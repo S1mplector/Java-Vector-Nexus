@@ -23,7 +23,7 @@ class JvnHubUpdateLifecycleTest {
     Path root = Path.of("workspace").toAbsolutePath().normalize();
 
     assertEquals(
-        List.of("cmd.exe", "/c", "start", "", root.resolve("jvn.bat").toString()),
+        List.of("cmd.exe", "/c", root.resolve("jvn.bat").toString()),
         JvnHub.hubRelaunchCommand(root, "Windows 11"));
   }
 
