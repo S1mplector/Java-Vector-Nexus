@@ -5,10 +5,12 @@ import java.util.List;
 
 /** A changed file in the engine checkout, with its two-letter Git status code. */
 record GitStatusEntry(String code, String path) {
+  /** Returns true if Git doesn't track the file. */
   boolean untracked() {
     return "??".equals(code);
   }
 
+  /** Returns true for a change to a tracked file, not for untracked and ignored ones. */
   boolean trackedChange() {
     return !untracked() && !"!!".equals(code);
   }

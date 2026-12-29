@@ -427,6 +427,7 @@ public final class PuppeteerSnapshotReplay {
     }
   }
 
+  /** A layer group with its members in the scene. */
   private record SnapshotLayerGroupTarget(
       PuppeteerLauncherPanel.CharacterLayerGroupEntry group,
       List<Entity2D> members

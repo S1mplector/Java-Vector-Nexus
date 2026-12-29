@@ -4,6 +4,7 @@ package com.jvn.hub;
 final class HubText {
   private HubText() {}
 
+  /** Reads a whole number, with negative ones raised to 0. Returns the fallback for other text. */
   static int parseNonNegativeInt(String value, int fallback) {
     try {
       return Math.max(0, Integer.parseInt(value == null ? "" : value.strip()));
@@ -12,6 +13,7 @@ final class HubText {
     }
   }
 
+  /** Cuts Git output to 1,800 characters. */
   static String compactForDialog(String text) {
     if (text == null || text.isBlank()) return "(no Git output captured)";
     String trimmed = text.strip();
@@ -20,12 +22,14 @@ final class HubText {
     return trimmed.substring(0, limit) + "\n... output truncated ...";
   }
 
+  /** Returns an error's message, or its class name if it has none. */
   static String exceptionMessage(Throwable ex) {
     if (ex == null) return "Unknown failure";
     String message = ex.getMessage();
     return message == null || message.isBlank() ? ex.getClass().getSimpleName() : message;
   }
 
+  /** Puts a message on one line of at most 96 characters, without the {@code [hub]} prefix. */
   static String compactMessage(String text) {
     if (text == null) return "";
     String compact = text.replaceAll("\\s+", " ").trim();
@@ -36,6 +40,7 @@ final class HubText {
     return compact;
   }
 
+  /** Returns the trimmed value, or the fallback if it is blank. */
   static String firstNonBlank(String value, String fallback) {
     return value == null || value.isBlank() ? fallback : value.trim();
   }

@@ -11,6 +11,7 @@ import javafx.scene.paint.Stop;
 final class LightGuidePainter {
   private LightGuidePainter() {}
 
+  /** Draws a diamond with the line width set on the canvas. */
   static void drawDiamondHandle(GraphicsContext g, double centerX, double centerY, double radius, Color fill, Color stroke) {
     double[] xs = {centerX, centerX + radius, centerX, centerX - radius};
     double[] ys = {centerY - radius, centerY, centerY + radius, centerY};
@@ -20,6 +21,7 @@ final class LightGuidePainter {
     g.strokePolygon(xs, ys, 4);
   }
 
+  /** Draws the handle at a light's source, with a glow in the light's color. */
   static void drawEmitterHandle(GraphicsContext g,
                                         double centerX,
                                         double centerY,
@@ -52,6 +54,7 @@ final class LightGuidePainter {
     g.strokeOval(centerX - radius * 1.15, centerY - radius * 1.15, radius * 2.3, radius * 2.3);
   }
 
+  /** Fills an outline with a beam that fades out from source to target. */
   static void fillBeamPolygon(GraphicsContext g,
                                       double sourceX,
                                       double sourceY,
@@ -78,6 +81,7 @@ final class LightGuidePainter {
     g.strokePolygon(xs, ys, xs.length);
   }
 
+  /** Draws a beam that widens from source to target. Draws nothing if both are at the same point. */
   static void drawBeam(GraphicsContext g,
                                double sourceX,
                                double sourceY,
@@ -110,6 +114,7 @@ final class LightGuidePainter {
     fillBeamPolygon(g, sourceX, sourceY, targetX, targetY, xs, ys, color, selected);
   }
 
+  /** Draws an ellipse around the center, turned by {@code angleDeg}, for the area that a light reaches. */
   static void drawFootprintEllipse(GraphicsContext g,
                                            double centerX,
                                            double centerY,
@@ -129,6 +134,7 @@ final class LightGuidePainter {
     g.restore();
   }
 
+  /** Draws a rounded rectangle around the center, turned by {@code angleDeg}, for the area that a light reaches. */
   static void drawFootprintRect(GraphicsContext g,
                                         double centerX,
                                         double centerY,
@@ -148,6 +154,10 @@ final class LightGuidePainter {
     g.restore();
   }
 
+  /**
+   * Draws the beam and footprint that suit the light's shape, and a line from source to target. Coordinates and radius
+   * are in canvas pixels. A null light is drawn as a radial one.
+   */
   static void drawLightVectorGuide(GraphicsContext g,
                                            SceneLight light,
                                            double canvasWidth,

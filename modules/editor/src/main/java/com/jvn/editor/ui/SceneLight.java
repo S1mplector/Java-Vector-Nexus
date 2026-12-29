@@ -45,6 +45,7 @@ final class SceneLight {
   String group;
   List<double[]> polygon;
 
+  /** Creates a warm radial light on the character, with its source above and to the left of the position. */
   SceneLight(String name, double sceneX, double sceneY) {
     this.name = name;
     this.sceneX = sceneX;
@@ -65,6 +66,7 @@ final class SceneLight {
     this.polygon = null;
   }
 
+  /** Returns true if the light has a usable outline. */
   boolean isPolygon() {
     return shape == SceneLightShape.POLYGON && polygon != null && polygon.size() >= 3;
   }
@@ -92,14 +94,20 @@ final class SceneLight {
         groundProjection);
   }
 
+  /** Returns the source position for a new light aimed at {@code targetX}. */
   static double defaultLightSourceX(double targetX) {
     return Scalars.clampPreferMin(targetX - 0.12, 0.0, 1.0);
   }
 
+  /** Returns the source position for a new light aimed at {@code targetY}. */
   static double defaultLightSourceY(double targetY) {
     return Scalars.clampPreferMin(targetY - 0.18, 0.0, 1.0);
   }
 
+  /**
+   * Gives the light an outline and moves and sizes the light to fit it. Outlines with fewer than three points are
+   * ignored.
+   */
   static void applyPolygonToLight(SceneLight light, List<double[]> polygon) {
     if (light == null || polygon == null || polygon.size() < 3) return;
     double previousTargetX = light.sceneX;
@@ -130,11 +138,13 @@ final class SceneLight {
     light.radius = Scalars.clampPreferMin(Math.max(light.radius, polygonSpan * 0.18), 0.05, 0.80);
   }
 
+  /** Returns the light's name, or a general one if it has none. */
   static String fallbackLightName(SceneLight light) {
     if (light == null || light.name == null || light.name.isBlank()) return "Light";
     return light.name;
   }
 
+  /** Returns shape, intensity, state and group for the list of lights. */
   static String describeLightMeta(SceneLight light) {
     return light.shape + " · " + Math.round(light.intensity) + "%"
         + (light.solo ? " · Solo" : "") + (light.locked ? " · Locked" : "")

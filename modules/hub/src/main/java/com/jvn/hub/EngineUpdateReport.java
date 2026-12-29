@@ -7,6 +7,7 @@ import java.util.concurrent.TimeUnit;
 final class EngineUpdateReport {
   private EngineUpdateReport() {}
 
+  /** Returns true if the checks after an update show that nothing is missing or unfinished. */
   static boolean updateProperlyIntegrated(
       int revisionExit,
       int behindExit,
@@ -36,6 +37,7 @@ final class EngineUpdateReport {
     return "unknown".equals(startRevision) || !startRevision.equals(currentRevision);
   }
 
+  /** Returns the full report of an update, with Git's output at the end. */
   static String formatUpdateIntegrationDetails(UpdateIntegrationResult result) {
     UpdatePreflight postflight = result.postflight();
     String revisionStatus = result.beforeRevision().equals(result.afterRevision())
@@ -62,6 +64,7 @@ final class EngineUpdateReport {
         + "\n\nGit output:\n" + HubText.compactForDialog(result.gitOutput());
   }
 
+  /** Returns one sentence about the state after Safe Mode ended an unfinished update. */
   static String recoverySummary(UpdateRecoveryResult result) {
     UpdatePreflight preflight = result != null ? result.preflight() : UpdatePreflight.empty();
     if (preflight.isEmpty()) {
@@ -79,6 +82,7 @@ final class EngineUpdateReport {
     return "Git is no longer mid-update and the checkout is clean. Retry Update Engine when ready.";
   }
 
+  /** Explains a failed update by what Git printed or left unfinished. {@code preflight} can be null. */
   static String friendlyUpdateFailureSummary(String output, UpdatePreflight preflight) {
     if (preflight != null && preflight.hasInterruptedGitOperation()) {
       return "Git stopped during an update and left an unfinished operation in the checkout.";
@@ -110,12 +114,14 @@ final class EngineUpdateReport {
     return "Git returned a failure while updating the engine checkout.";
   }
 
+  /** The state before an update. {@code startedNanos} comes from {@link System#nanoTime()}. */
   record UpdateAttempt(
       String beforeRevision,
       String branch,
       String beforeVersion,
       long startedNanos) {}
 
+  /** The state before and after an update. {@code behindCount} is -1 if it is unknown. */
   record UpdateIntegrationResult(
       boolean integrated,
       boolean restartNeeded,
@@ -129,6 +135,7 @@ final class EngineUpdateReport {
       long elapsedMillis,
       String gitOutput) {
 
+    /** Creates the result of an update that couldn't be checked, with {@code failure} as the reason. */
     static UpdateIntegrationResult failed(UpdateAttempt attempt, String gitOutput, String failure) {
       return new UpdateIntegrationResult(
           false,
@@ -145,6 +152,7 @@ final class EngineUpdateReport {
     }
   }
 
+  /** The result of ending an unfinished update. {@code sourceOutput} is what the failed update printed. */
   record UpdateRecoveryResult(
       boolean ok,
       CommandResult abortResult,

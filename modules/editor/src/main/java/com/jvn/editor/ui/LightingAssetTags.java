@@ -27,6 +27,7 @@ final class LightingAssetTags {
   static final Pattern CHARLAYER_PATTERN = Pattern.compile("^\\s*@charlayer\\s+(\\S+)\\s+(\\S+)\\s+(.+)$", Pattern.CASE_INSENSITIVE);
   static final Pattern CHARPRESET_PATTERN = Pattern.compile("^\\s*@charpreset\\s+(\\S+)\\s+(\\S+)\\s+(.+)$", Pattern.CASE_INSENSITIVE);
 
+  /** Returns true for the project's build output and Git folder. */
   static boolean isIgnoredPath(String relative) {
     String n = ImageToolSupport.trimPath(relative);
     return n.startsWith(".git/")
@@ -35,11 +36,13 @@ final class LightingAssetTags {
         || n.startsWith("out/");
   }
 
+  /** Returns true if the file is a VNS script, by its extension. */
   static boolean isVnsFile(Path path) {
     String n = path == null || path.getFileName() == null ? "" : path.getFileName().toString().toLowerCase(Locale.ROOT);
     return n.endsWith(".vns");
   }
 
+  /** Guesses from its path whether an image is a background. */
   static boolean isLikelyBackgroundTag(String tag) {
     String n = ImageToolSupport.trimPath(tag);
     return n.contains("/background")
@@ -53,6 +56,7 @@ final class LightingAssetTags {
         || n.contains("mainmenu");
   }
 
+  /** Returns true if every word of the search matches the tag. A blank search matches every tag that isn't blank. */
   static boolean matchesTagSearch(String tag, String queryRaw) {
     String normalizedTag = ImageToolSupport.trimPath(tag).toLowerCase(Locale.ROOT);
     if (normalizedTag.isBlank()) return false;
@@ -73,6 +77,10 @@ final class LightingAssetTags {
     return true;
   }
 
+  /**
+   * Returns true if one search word matches. {@code preset:}, {@code char:}, {@code image:} and {@code bg:} limit the
+   * kind of tag. The tag and the word must be in lower case.
+   */
   static boolean matchesSearchTerm(String normalizedTag, String term, boolean presetTag, boolean backgroundTag) {
     int sep = term.indexOf(':');
     if (sep <= 0) {
@@ -101,6 +109,7 @@ final class LightingAssetTags {
     }
   }
 
+  /** Returns the first tag that isn't a background, otherwise the first tag, or an empty text. */
   static String pickDefaultCharacterTag(List<String> tags) {
     if (tags == null || tags.isEmpty()) return "";
     for (String tag : tags) {
@@ -109,6 +118,7 @@ final class LightingAssetTags {
     return ImageToolSupport.trimPath(tags.get(0));
   }
 
+  /** Returns the first tag that looks like a background, or an empty text. */
   static String pickDefaultBackgroundTag(List<String> tags) {
     if (tags == null || tags.isEmpty()) return "";
     for (String tag : tags) {
@@ -117,6 +127,7 @@ final class LightingAssetTags {
     return "";
   }
 
+  /** Returns the text shown for a tag. {@code compact} keeps only the last four parts of a long path. */
   static String describeAssetTag(String rawTag, boolean compact) {
     String tag = ImageToolSupport.trimPath(rawTag);
     if (tag.isBlank()) return "";
@@ -137,6 +148,10 @@ final class LightingAssetTags {
         || describeAssetTag(tag, false).toLowerCase(Locale.ROOT).contains(text);
   }
 
+  /**
+   * Returns the sorted tags that belong to one of the {@code ASSET_SCOPE_} choices. An unknown choice means character
+   * images and charpresets.
+   */
   static List<String> filterCharacterTagsForScope(List<String> imageTags, List<String> presetTags, String scopeRaw) {
     String scope = ImageToolSupport.trimPath(scopeRaw);
     List<String> tags = new ArrayList<>();
@@ -173,6 +188,10 @@ final class LightingAssetTags {
     return tags;
   }
 
+  /**
+   * Reads the charpresets of all scripts, up to ten folders deep, by tag. Presets without a usable layer are left out.
+   * Returns what it has if the task is cancelled, and nothing if the folder can't be read.
+   */
   static Map<String, PresetTagEntry> scanScriptCharpresets(Path root, Task<?> scanTask) {
     Map<String, PresetTagEntry> out = new LinkedHashMap<>();
     if (root == null) return out;
@@ -205,6 +224,7 @@ final class LightingAssetTags {
     return out;
   }
 
+  /** Adds the layers and presets that one script declares. A script that can't be read is skipped. */
   static void parsePresetDeclarations(Path scriptFile,
                                        Map<String, Map<String, String>> layersByCharacter,
                                        List<PresetDecl> declarations) {
@@ -242,6 +262,7 @@ final class LightingAssetTags {
     }
   }
 
+  /** Returns {@code preset:character/expression}, or an empty text if either is blank. */
   static String buildPresetTag(String characterId, String expressionId) {
     String character = ImageToolSupport.trimPath(characterId);
     String expression = ImageToolSupport.trimPath(expressionId);
@@ -249,6 +270,7 @@ final class LightingAssetTags {
     return PRESET_TAG_PREFIX + character + "/" + expression;
   }
 
+  /** Returns the image paths of a preset's layers, from bottom to top. References to unknown layers are left out. */
   static List<String> resolvePresetLayerTags(Map<String, Map<String, String>> layersByCharacter,
                                              String defaultCharacterId,
                                              String spec) {
@@ -276,6 +298,7 @@ final class LightingAssetTags {
     return resolved;
   }
 
+  /** Splits {@code character:layer} or {@code character.layer}. Without a character, the default one is used. */
   static LayerRef parseLayerRef(String rawRef, String defaultCharacterId) {
     String ref = ImageToolSupport.trimPath(rawRef);
     if (ref.isBlank()) return new LayerRef(ImageToolSupport.trimPath(defaultCharacterId), "");
@@ -293,6 +316,7 @@ final class LightingAssetTags {
     return new LayerRef(characterId, layerId);
   }
 
+  /** Removes one pair of matching quotes around the text. */
   static String unquote(String raw) {
     String value = ImageToolSupport.trimPath(raw);
     if (value.length() < 2) return value;
@@ -304,9 +328,12 @@ final class LightingAssetTags {
     return value;
   }
 
+  /** A {@code @charpreset} line. {@code spec} lists its layers, separated by {@code |}. */
   record PresetDecl(String characterId, String expressionId, String spec) {}
 
+  /** A charpreset with the image paths of its layers, from bottom to top. */
   record PresetTagEntry(String tag, List<String> layerTags) {}
 
+  /** A layer that a preset refers to. {@code layerId} is blank if the reference was. */
   record LayerRef(String characterId, String layerId) {}
 }

@@ -333,6 +333,7 @@ final class StartupHealthCheckTask extends Task<Void> {
     return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
   }
 
+  /** The result of a short command. {@code exitCode} is -1 if it couldn't run or took too long. */
   private record QuickCommandResult(int exitCode, String output) {
     /** Returns true if the command ended with exit code 0. */
     boolean success() {

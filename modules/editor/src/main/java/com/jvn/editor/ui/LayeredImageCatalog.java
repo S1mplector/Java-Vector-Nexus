@@ -455,6 +455,7 @@ final class LayeredImageCatalog {
     return new InferredGroupLabel("", sanitizeLabel(tokens[0]));
   }
 
+  /** The image sets found, by ID. {@code charactersOnly} is true if only {@code characters} folders were searched. */
   record LayeredCatalogScanResult(
       Map<String, LayeredSet> sets,
       int imageCount,
@@ -467,5 +468,6 @@ final class LayeredImageCatalog {
     }
   }
 
+  /** A layer's group and label, guessed from its file name. */
   private record InferredGroupLabel(String group, String label) {}
 }

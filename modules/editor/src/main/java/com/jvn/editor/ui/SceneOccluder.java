@@ -27,6 +27,7 @@ final class SceneOccluder {
   double shadowFade;
   VnStagePreset.ShadowFraming shadowFraming;
 
+  /** Creates an enabled shadow caster without an outline. */
   SceneOccluder(String name) {
     this.name = name;
     this.opacity = 85.0;
@@ -35,6 +36,7 @@ final class SceneOccluder {
     this.polygon = new ArrayList<>();
   }
 
+  /** Returns true if the outline has at least three points. */
   boolean isPolygon() {
     return polygon != null && polygon.size() >= 3;
   }
@@ -55,6 +57,7 @@ final class SceneOccluder {
         surfaceTone, floorContacts, shadowFade, shadowFraming);
   }
 
+  /** Creates an editable copy of a shadow caster loaded from a preset. */
   static SceneOccluder fromPreset(VnStagePreset.Occluder stored) {
     SceneOccluder occluder = new SceneOccluder(stored.name());
     occluder.enabled = stored.enabled();

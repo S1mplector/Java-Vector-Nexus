@@ -13,6 +13,7 @@ final class GradientPanel extends JPanel {
   private final Color top;
   private final Color bottom;
 
+  /** Creates a panel that fades from {@code top} to {@code bottom}. */
   GradientPanel(LayoutManager layout, Color top, Color bottom) {
     super(layout);
     this.top = top;

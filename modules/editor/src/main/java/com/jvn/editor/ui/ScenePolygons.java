@@ -10,6 +10,7 @@ import com.jvn.core.vn.stage.VnStagePreset;
 final class ScenePolygons {
   private ScenePolygons() {}
 
+  /** Returns true if an outline, in fractions of the scene, is large enough to be meant. */
   static boolean isValidScenePolygon(List<double[]> polygon) {
     if (polygon == null || polygon.size() < 3) return false;
     double minX = Double.MAX_VALUE;
@@ -26,6 +27,10 @@ final class ScenePolygons {
     return (maxX - minX) >= 0.01 && (maxY - minY) >= 0.01 && area >= 0.0002;
   }
 
+  /**
+   * Turns a freehand stroke into a smooth outline with at most {@code maxVertices} points. Distances are in pixels.
+   * Returns an empty list if the stroke is too short.
+   */
   static List<double[]> smoothFreehandStroke(List<double[]> rawStroke,
                                              double closeDistancePx,
                                              double resampleStepPx,
@@ -57,6 +62,7 @@ final class ScenePolygons {
     return simplified;
   }
 
+  /** Copies the points, leaving out those closer than {@code minDistance} to the one kept before. */
   static List<double[]> dedupeSequentialPoints(List<double[]> points, double minDistance) {
     if (points == null || points.isEmpty()) return List.of();
     double minDistSq = minDistance * minDistance;
@@ -78,6 +84,7 @@ final class ScenePolygons {
     return out;
   }
 
+  /** Repeats the first point at the end. A last point within {@code closeDistance} is replaced by it. */
   static List<double[]> toClosedRing(List<double[]> points, double closeDistance) {
     List<double[]> ring = dedupeSequentialPoints(points, 0.0001);
     if (ring.size() < 3) return List.of();
@@ -94,6 +101,7 @@ final class ScenePolygons {
     return ring;
   }
 
+  /** Copies the points without a repeated last one. Returns an empty list if fewer than three are left. */
   static List<double[]> normalizeRing(List<double[]> closedPoints) {
     if (closedPoints == null || closedPoints.isEmpty()) return List.of();
     List<double[]> out = new ArrayList<>();
@@ -111,6 +119,7 @@ final class ScenePolygons {
     return out;
   }
 
+  /** Places points at equal distances along the outline, about {@code step} apart. */
   static List<double[]> resampleClosedRing(List<double[]> closedPoints, double step) {
     List<double[]> ring = normalizeRing(closedPoints);
     int n = ring.size();
@@ -147,6 +156,7 @@ final class ScenePolygons {
     return out;
   }
 
+  /** Rounds the corners with a curve through all points, with new points about {@code targetStep} apart. */
   static List<double[]> catmullRomClosed(List<double[]> closedPoints, double targetStep) {
     List<double[]> ring = normalizeRing(closedPoints);
     int n = ring.size();
@@ -168,6 +178,7 @@ final class ScenePolygons {
     return dedupeSequentialPoints(out, 0.35);
   }
 
+  /** Returns the point at {@code t}, from 0 to 1, on the curve between p1 and p2. */
   static double[] catmullRomPoint(double[] p0, double[] p1, double[] p2, double[] p3, double t) {
     final double alpha = 0.5;
     double t0 = 0.0;
@@ -187,6 +198,7 @@ final class ScenePolygons {
     return lerp(b1, b2, (tt - t1) / (t2 - t1));
   }
 
+  /** Returns the point between a and b. {@code t} is limited to 0 to 1. */
   static double[] lerp(double[] a, double[] b, double t) {
     double clamped = Scalars.clampPreferMin(t, 0.0, 1.0);
     return new double[]{
@@ -195,6 +207,9 @@ final class ScenePolygons {
     };
   }
 
+  /**
+   * Leaves out points that change the outline by less than {@code epsilon}. Keeps the outline if too few would be left.
+   */
   static List<double[]> simplifyClosedRingRdp(List<double[]> closedPoints, double epsilon) {
     List<double[]> ring = normalizeRing(closedPoints);
     if (ring.size() < 4 || epsilon <= 0.0) return ring;
@@ -210,6 +225,7 @@ final class ScenePolygons {
     return simplifiedOpen;
   }
 
+  /** Returns the index of the point farthest from the center, which simplifying must keep. */
   static int farthestFromCentroidIndex(List<double[]> points) {
     double cx = 0.0;
     double cy = 0.0;
@@ -234,6 +250,7 @@ final class ScenePolygons {
     return bestIndex;
   }
 
+  /** Copies the outline so that it starts at another point. */
   static List<double[]> rotateRing(List<double[]> points, int startIndex) {
     int n = points.size();
     List<double[]> out = new ArrayList<>(n);
@@ -244,6 +261,7 @@ final class ScenePolygons {
     return out;
   }
 
+  /** Simplifies an open line with the Ramer-Douglas-Peucker method. Its ends are kept. */
   static List<double[]> simplifyPolylineRdp(List<double[]> points, double epsilon) {
     int n = points.size();
     if (n <= 2) return points;
@@ -261,6 +279,7 @@ final class ScenePolygons {
     return out;
   }
 
+  /** Marks the points between start and end that must be kept. */
   static void rdpMark(List<double[]> points, int start, int end, double epsilonSq, boolean[] keep) {
     if (end <= start + 1) return;
     double[] a = points.get(start);
@@ -281,6 +300,7 @@ final class ScenePolygons {
     }
   }
 
+  /** Returns the squared distance from a point to the segment between a and b. */
   static double pointToSegmentDistSq(double[] p, double[] a, double[] b) {
     double dx = b[0] - a[0];
     double dy = b[1] - a[1];
@@ -298,6 +318,7 @@ final class ScenePolygons {
     return px * px + py * py;
   }
 
+  /** Keeps {@code maxVertices} evenly chosen points. */
   static List<double[]> downsampleRing(List<double[]> points, int maxVertices) {
     if (points.size() <= maxVertices) return points;
     List<double[]> out = new ArrayList<>(maxVertices);
@@ -310,6 +331,7 @@ final class ScenePolygons {
     return out;
   }
 
+  /** Returns the enclosed area, or 0 for fewer than three points. */
   static double polygonAreaAbs(List<double[]> polygon) {
     if (polygon == null || polygon.size() < 3) return 0.0;
     double area = 0.0;
@@ -322,12 +344,14 @@ final class ScenePolygons {
     return Math.abs(area) * 0.5;
   }
 
+  /** Returns the squared distance between two points. */
   static double distanceSq(double[] a, double[] b) {
     double dx = a[0] - b[0];
     double dy = a[1] - b[1];
     return dx * dx + dy * dy;
   }
 
+  /** Returns the average of the points, converted from fractions to canvas pixels. */
   static double[] polygonCentroid(List<double[]> polygon, double canvasWidth, double canvasHeight) {
     if (polygon == null || polygon.isEmpty()) return new double[]{0.0, 0.0};
     double cx = 0.0;
@@ -339,6 +363,7 @@ final class ScenePolygons {
     return new double[]{cx / polygon.size(), cy / polygon.size()};
   }
 
+  /** Converts points to the game's type. Null gives an empty list. */
   static List<VnStagePreset.Point> presetPoints(List<double[]> points) {
     return points == null ? List.of() : points.stream().map(point -> new VnStagePreset.Point(point[0], point[1])).toList();
   }

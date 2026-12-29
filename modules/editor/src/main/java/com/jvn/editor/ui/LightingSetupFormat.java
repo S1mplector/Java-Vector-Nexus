@@ -26,6 +26,7 @@ import javafx.scene.paint.Color;
 final class LightingSetupFormat {
   private LightingSetupFormat() {}
 
+  /** Removes every entry whose key starts with the prefix. */
   static void clearPrefix(Properties target, String prefix) {
     List<String> keys = new ArrayList<>(target.stringPropertyNames());
     for (String key : keys) {
@@ -33,6 +34,7 @@ final class LightingSetupFormat {
     }
   }
 
+  /** Replaces the shadow casters stored under the prefix. */
   static void writeSceneOccludersToPrefix(Properties target, String prefix, List<SceneOccluder> occluders) {
     clearPrefix(target, prefix);
     target.setProperty(prefix + "count", Integer.toString(occluders.size()));
@@ -62,6 +64,7 @@ final class LightingSetupFormat {
     }
   }
 
+  /** Replaces the lights stored under the prefix. */
   static void writeSceneLightsToPrefix(Properties target, String prefix, List<SceneLight> lights) {
     clearPrefix(target, prefix);
     target.setProperty(prefix + "count", Integer.toString(lights.size()));
@@ -106,6 +109,10 @@ final class LightingSetupFormat {
     }
   }
 
+  /**
+   * Reads one light from the state file. {@code prefix} includes its number, and {@code index} only serves to name it.
+   * Missing or invalid values get defaults.
+   */
   static SceneLight loadLightFromPrefix(Properties props, String prefix, int index) {
     double sceneX = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "sceneX"), 0.5), 0.0, 1.0);
     double sceneY = Scalars.clampPreferMin(TextValues.parseFiniteDouble(props.getProperty(prefix + "sceneY"), 0.35), 0.0, 1.0);
@@ -151,6 +158,7 @@ final class LightingSetupFormat {
     return light;
   }
 
+  /** Replaces the tint zones stored under the prefix. */
   static void writeZonesToPrefix(Properties target, String prefix, List<TintZone> zones) {
     clearPrefix(target, prefix);
     target.setProperty(prefix + "count", Integer.toString(zones.size()));
@@ -221,6 +229,10 @@ final class LightingSetupFormat {
     return z;
   }
 
+  /**
+   * Reads how many entries a list has. Throws {@link IllegalArgumentException} if the number is invalid or larger than
+   * the file allows.
+   */
   static int entryCount(Properties props, String key) {
     int count = Integer.parseInt(props.getProperty(key, "0").strip());
     if (count < 0 || count > props.size()) throw new IllegalArgumentException("Invalid " + key + " count");
@@ -275,6 +287,7 @@ final class LightingSetupFormat {
     return z;
   }
 
+  /** Reads one light from an exported file. Older files that hold slider values are converted too. */
   static SceneLight loadLightFromNormalized(Properties props, String prefix, int index) {
     String positionRaw = props.getProperty(prefix + "position", "");
     double sceneX = 0.5;
@@ -342,6 +355,7 @@ final class LightingSetupFormat {
     return light;
   }
 
+  /** Adds the lights in the format of exported files. Adds nothing if there are none. */
   static void appendLights(StringBuilder out, List<SceneLight> lights) {
     if (lights.isEmpty()) return;
     out.append("lights=").append(lights.size()).append('\n');
@@ -387,6 +401,7 @@ final class LightingSetupFormat {
     }
   }
 
+  /** Adds the tint zones in the format of exported files. Adds nothing if there are none. */
   static void appendZones(StringBuilder out, List<TintZone> zones) {
     if (zones.isEmpty()) return;
     out.append("zones=").append(zones.size()).append('\n');
@@ -421,6 +436,7 @@ final class LightingSetupFormat {
     }
   }
 
+  /** Adds the shadow casters in the format of exported files. Adds nothing if there are none. */
   static void appendOccluders(StringBuilder out, List<SceneOccluder> occluders) {
     if (occluders.isEmpty()) return;
     out.append("occluders=").append(occluders.size()).append('\n');

@@ -22,12 +22,14 @@ final class ResizeOverlay extends JComponent {
   private String windowSize = "";
   private String contentSize = "";
 
+  /** Creates a hidden overlay for the window. */
   ResizeOverlay(JFrame owner) {
     this.owner = owner;
     setOpaque(false);
     setVisible(false);
   }
 
+  /** Reads the current size of the window and its content. */
   void updateDimensions() {
     windowSize = formatWindowPixels(owner.getWidth(), owner.getHeight());
     Component content = owner.getContentPane();
@@ -72,6 +74,7 @@ final class ResizeOverlay extends JComponent {
     }
   }
 
+  /** Draws a soft orange glow. {@code alpha} is its opacity in the center, from 0 to 255. */
   private static void paintCloud(Graphics2D g, float centerX, float centerY, float radius, int alpha) {
     float safeRadius = Math.max(1f, radius);
     g.setPaint(new RadialGradientPaint(
@@ -90,6 +93,7 @@ final class ResizeOverlay extends JComponent {
         safeRadius * 2f));
   }
 
+  /** Returns a size as text. */
   static String formatWindowPixels(int width, int height) {
     return Math.max(0, width) + " × " + Math.max(0, height) + " px";
   }
