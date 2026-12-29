@@ -75,21 +75,33 @@ enum PuppeteerErrorType {
     private final String hint;
     private final List<String> keywords;
 
+    /**
+     * Creates a type.
+     *
+     * @param label name shown in the dialog
+     * @param hint first suggestion for this kind of error
+     * @param keywords lowercase parts of a message that identify the type. They can match inside longer words.
+     */
     PuppeteerErrorType(String label, String hint, String... keywords) {
         this.label = label;
         this.hint = hint;
         this.keywords = List.of(keywords);
     }
 
+    /** Returns the name shown in the error dialog. */
     String label() {
         return label;
     }
 
+    /** Returns the first suggestion for this kind of error. */
     String hint() {
         return hint;
     }
 
-    /** Finds the first type, in the order above, that has a keyword in the message. */
+    /**
+     * Finds the first type, in the order above, that has a keyword in the message. Case is ignored.
+     * {@link #UNKNOWN} is returned if nothing fits.
+     */
     static PuppeteerErrorType of(String message) {
         String text = message.toLowerCase(Locale.ROOT);
         for (PuppeteerErrorType type : values()) {

@@ -7,6 +7,10 @@ import java.util.List;
 /**
  * A named group of entities and other groups that can be animated together through its own track. It refers to
  * its members by name.
+ *
+ * <p>Membership is stored twice: the group lists its members, and each member knows the name of its parent.
+ * This class only changes its own side. Use the methods of {@link AnimationProject}, such as
+ * {@link AnimationProject#addEntityToGroup}, to keep both in step.
  */
 public class EntityGroup {
     private final String name;

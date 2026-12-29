@@ -11,11 +11,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Persists named anchors (from {@link AnchorEditor}) to
- * {@code <projectRoot>/config/puppeteer/anchors.properties}.
+ * Saves the named {@link Anchor}s of a project's entities to
+ * {@code <projectRoot>/config/puppeteer/anchors.properties} and loads them again.
  *
- * <p>All operations are best-effort — IO failures are swallowed. The file is
- * flat-properties encoded so it can be inspected and version-controlled easily.
+ * <p>Failures are logged but not reported to the caller, because anchors shouldn't keep a timeline from being
+ * opened or saved. There is one file for all timelines of a project.
  *
  * <p>Format per anchor:
  * <pre>
@@ -37,8 +37,11 @@ public final class PuppeteerAnchorStore {
     // ── Save ─────────────────────────────────────────────────────────────────
 
     /**
-     * Saves all named anchors from {@code project} to disk.  No-op if
-     * {@code projectRoot} is null or the project has no anchors.
+     * Saves all named anchors of a project and replaces the file. If the project has none, the file is deleted.
+     * Failures are logged.
+     *
+     * @param projectRoot folder of the project; {@code null} does nothing
+     * @param project project with the anchors; {@code null} does nothing
      */
     public static void save(File projectRoot, AnimationProject project) {
         if (projectRoot == null || project == null) return;
@@ -77,9 +80,13 @@ public final class PuppeteerAnchorStore {
     // ── Load ─────────────────────────────────────────────────────────────────
 
     /**
-     * Loads named anchors from disk and applies them to {@code project} via
-     * {@link AnimationProject#setAnchor}.  Clears all existing named anchors
-     * first so the on-disk state is the source of truth.
+     * Loads the anchors and replaces those that the project has. If the file is missing or lists no anchors,
+     * the project stays as it is. A file that can't be read is copied before it can be overwritten, see
+     * {@link PropertiesFiles#keepUnreadableCopy}. Anchors without an entity or name are left out, and missing
+     * positions are 0.5.
+     *
+     * @param projectRoot folder of the project; {@code null} does nothing
+     * @param project project to change; {@code null} does nothing
      */
     public static void load(File projectRoot, AnimationProject project) {
         if (projectRoot == null || project == null) return;
@@ -114,6 +121,7 @@ public final class PuppeteerAnchorStore {
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
+    /** Deletes the file if it exists. A failure is ignored. */
     private static void deleteFile(File projectRoot) {
         try {
             File f = resolveFile(projectRoot);
@@ -123,21 +131,31 @@ public final class PuppeteerAnchorStore {
             }
     }
 
+    /** Returns where the file is, whether it exists or not. */
     private static File resolveFile(File projectRoot) {
         if (projectRoot == null) return null;
         return projectRoot.toPath()
             .resolve("config").resolve("puppeteer").resolve(FILENAME).toFile();
     }
 
+    /** Escapes backslashes, line breaks and equals signs of a name. {@code null} gives an empty text. */
     private static String escape(String s) {
         return s == null ? "" : s.replace("\\", "\\\\").replace("\n", "\\n").replace("=", "\\=");
     }
 
+    /**
+     * Reads a text written by {@link #escape}. {@code null} gives an empty text.
+     *
+     * <p>The three replacements run one after another over the whole text, so a name with a backslash directly
+     * before an {@code n} or an equals sign isn't restored. For example, a backslash followed by {@code n}
+     * comes back as a backslash followed by a line break.
+     */
     private static String unescape(String s) {
         if (s == null) return "";
         return s.replace("\\=", "=").replace("\\n", "\n").replace("\\\\", "\\");
     }
 
+    /** Reads a whole number, or returns the default if it is missing or malformed. */
     private static int parseInt(String s, int def) {
         if (s == null || s.isBlank()) return def;
         try { return Integer.parseInt(s.trim()); } catch (NumberFormatException e) { return def; }

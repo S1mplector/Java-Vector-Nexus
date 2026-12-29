@@ -17,6 +17,19 @@ import javafx.scene.layout.VBox;
 /**
  * Shows the code exported from the current animation and lets the user edit it, preview the edit and then apply
  * or discard it.
+ *
+ * <p>The pane only shows code and reports clicks; {@link PuppeteerWindow} exports the code, imports edits and
+ * answers the callbacks. An edit goes through these steps:
+ * <ul>
+ * <li>Typing marks the code as edited by hand. From then on {@link #setCode} is ignored, so that changes in the
+ * timeline don't overwrite the user's text.</li>
+ * <li>The preview button asks the window to import the code. If that works, the window calls
+ * {@link #setPreviewStaged}, which enables the buttons to commit or discard.</li>
+ * <li>The window then calls {@link #markPreviewCommitted} or {@link #markPreviewDiscarded}.</li>
+ * </ul>
+ *
+ * <p>The regenerate button drops an edit and asks for fresh code. The line below the heading always says which
+ * state the code is in.
  */
 public class CodePreviewPane extends VBox {
     private final JesCodeEditor jesEditor;
@@ -28,13 +41,16 @@ public class CodePreviewPane extends VBox {
     private final Button btnDiscardPreview;
     private final ToggleButton btnToggleWarnings;
     private final Label lblDiagnostics;
+    /** Whether there are diagnostics to show. The button that hides them is only visible then. */
     private boolean hasMessages = false;
     private Runnable onCopy;
     private Runnable onRegenerate;
     private Runnable onPreviewToModel;
     private Runnable onCommitPreview;
     private Runnable onDiscardPreview;
+    /** Whether the user has changed the code since it was generated. */
     private boolean manuallyEdited = false;
+    /** Whether a change of the text comes from {@link #setCode} and not from the user. */
     private boolean suppressManualEditTracking = false;
     private boolean previewStaged = false;
 
@@ -121,6 +137,7 @@ public class CodePreviewPane extends VBox {
         getChildren().addAll(header, lblStatus, jesEditor, buttonRow, lblDiagnostics);
     }
 
+    /** Creates a button that shows only an icon. The tooltip is also its text for screen readers. */
     private static Button makeIconButton(javafx.scene.layout.Region icon, String tooltip) {
         Button button = new Button();
         button.getStyleClass().add("puppeteer-toolbar-icon-button");
@@ -155,13 +172,18 @@ public class CodePreviewPane extends VBox {
         return button;
     }
 
+    /** Shows the diagnostics if there are any and the user hasn't hidden them. */
     private void syncDiagnosticsVisibility() {
         boolean show = hasMessages && btnToggleWarnings.isSelected();
         lblDiagnostics.setVisible(show);
         lblDiagnostics.setManaged(show);
     }
 
-    /** Shows newly exported code. Code that the user has edited by hand is kept instead. */
+    /**
+     * Shows newly exported code. Code that the user has edited by hand is kept instead.
+     *
+     * @param code timeline code; {@code null} shows an empty editor
+     */
     public void setCode(String code) {
         if (manuallyEdited) return;
         try {
@@ -172,34 +194,51 @@ public class CodePreviewPane extends VBox {
         }
     }
 
+    /** Returns the code as it is in the editor, including changes that haven't been applied. */
     public String getCode() {
         return jesEditor.getText();
     }
 
+    /** Sets what the copy button does. {@code null} makes it do nothing. */
     public void setOnCopy(Runnable callback) {
         this.onCopy = callback;
     }
 
+    /**
+     * Sets what happens when the user asks for freshly exported code. The code no longer counts as edited when
+     * this is called, so the callback can pass the new code to {@link #setCode}.
+     */
     public void setOnRegenerate(Runnable callback) {
         this.onRegenerate = callback;
     }
 
+    /**
+     * Sets what the preview button does. The callback is expected to import {@link #getCode()} and to call
+     * {@link #setPreviewStaged} if that works.
+     */
     public void setOnApplyToModel(Runnable callback) {
         this.onPreviewToModel = callback;
     }
 
+    /** Sets what happens when the user keeps the previewed changes. */
     public void setOnCommitPreview(Runnable callback) {
         this.onCommitPreview = callback;
     }
 
+    /** Sets what happens when the user goes back to the animation from before the preview. */
     public void setOnDiscardPreview(Runnable callback) {
         this.onDiscardPreview = callback;
     }
 
+    /** Tells the code editor which project it belongs to, so that it can find the project's files. */
     public void setProjectRoot(java.io.File root) {
         jesEditor.setProjectRoot(root);
     }
 
+    /**
+     * Marks the code as edited by hand, which protects it from {@link #setCode}, and says so in the status
+     * line. Nothing changes if it is marked already.
+     */
     public void markManuallyEdited() {
         if (!manuallyEdited) {
             manuallyEdited = true;
@@ -208,10 +247,15 @@ public class CodePreviewPane extends VBox {
         }
     }
 
+    /** Returns whether the user has changed the code since it was generated. */
     public boolean isManuallyEdited() {
         return manuallyEdited;
     }
 
+    /**
+     * Sets whether edited code is being previewed. This enables the buttons to commit and discard the preview
+     * and updates the status line.
+     */
     public void setPreviewStaged(boolean staged) {
         previewStaged = staged;
         btnCommitPreview.setDisable(!staged);
@@ -228,10 +272,15 @@ public class CodePreviewPane extends VBox {
         }
     }
 
+    /** Returns whether edited code is being previewed. */
     public boolean isPreviewStaged() {
         return previewStaged;
     }
 
+    /**
+     * Shows that the previewed code is now part of the animation. The code no longer counts as edited, so it
+     * follows the timeline again.
+     */
     public void markPreviewCommitted() {
         manuallyEdited = false;
         previewStaged = false;
@@ -241,6 +290,10 @@ public class CodePreviewPane extends VBox {
         lblStatus.setStyle("-fx-text-fill: #58d68d; -fx-font-size: 9px;");
     }
 
+    /**
+     * Shows that the preview was given up. The code still counts as edited if it was before, so the user's text
+     * stays.
+     */
     public void markPreviewDiscarded() {
         previewStaged = false;
         btnCommitPreview.setDisable(true);
@@ -249,6 +302,12 @@ public class CodePreviewPane extends VBox {
         lblStatus.setStyle("-fx-text-fill: #a0a0a0; -fx-font-size: 9px;");
     }
 
+    /**
+     * Shows warnings and errors about the code below it, one per line with the entity, the line number and a
+     * suggested fix if they are known. The text is red if there is an error and otherwise orange.
+     *
+     * @param messages messages to show; {@code null} or an empty list hides the area together with its button
+     */
     public void setDiagnostics(java.util.List<TimelineDiagnostic.Message> messages) {
         if (messages == null || messages.isEmpty()) {
             hasMessages = false;

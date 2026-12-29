@@ -12,6 +12,14 @@ import com.jvn.core.scene2d.SpriteAnimation2D;
 
 /**
  * Reads and sets values of scene entities and the camera by the properties of a timeline.
+ *
+ * <p>An entity's class decides which properties it really has. Only some have an opacity or a size, so the
+ * methods here hide these differences from {@link PuppeteerWindow} and from the classes that replay timelines.
+ * They also take and restore the starting values of blur, brightness, matrices and custom properties, so that a
+ * preview can return to them after showing an animation.
+ *
+ * <p>All methods are static and nothing is stored here. They work on the scene of the preview, so call them on
+ * its thread.
  */
 final class PuppeteerEntityValues {
     private PuppeteerEntityValues() {}
@@ -27,7 +35,13 @@ final class PuppeteerEntityValues {
         return definition != null ? definition.getDefaultValue() : 0.0;
     }
 
-    /** Sets the opacity of a sprite, animation, label or panel. Other entities have none. */
+    /**
+     * Sets the opacity of a sprite, animation, label or panel. Other entities have none, and nothing happens
+     * for them. For a panel this is the opacity of its fill.
+     *
+     * <p>{@link #getEntityAlpha} knows fewer kinds of entity: it returns 1 for panels and animations, whatever
+     * was set here.
+     */
     static void setEntityAlpha(Entity2D entity, double alpha) {
         if (entity instanceof Sprite2D s) s.setAlpha(alpha);
         else if (entity instanceof SpriteAnimation2D a) a.setAlpha(alpha);
@@ -100,7 +114,10 @@ final class PuppeteerEntityValues {
         return property.getDefaultValue();
     }
 
-    /** Returns the opacity of a sprite or label, and 1 for other entities. */
+    /**
+     * Returns the opacity of a sprite or label, and 1 for all other entities. That includes panels and
+     * animations, although {@link #setEntityAlpha} can change theirs.
+     */
     static double getEntityAlpha(Entity2D entity) {
         if (entity instanceof Sprite2D s) return s.getAlpha();
         if (entity instanceof Label2D l) return l.getAlpha();

@@ -127,6 +127,7 @@ public class Keyframe implements Comparable<Keyframe> {
         return new Keyframe(timeMs, value, easingSpec, interpolation);
     }
 
+    /** Returns the number, or the fallback if it isn't finite. */
     private static double sanitizeFinite(double value, double fallback) {
         return Double.isFinite(value) ? value : fallback;
     }

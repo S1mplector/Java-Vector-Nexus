@@ -6,14 +6,25 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Snapshot/revert helper for transiently previewing an expression's sprite
- * state without persisting to project data. See design doc
- * docs/superpowers/specs/2026-08-19-puppeteer-expression-preview-design.md.
+ * Remembers and restores the images of sprites, so that an expression can be previewed without changing the
+ * project. It keeps no state itself: the caller holds the list from {@link #snapshot} and passes it to
+ * {@link #revert}.
  */
 public final class PuppeteerExpressionOverride {
 
+    /**
+     * What a sprite looked like before the preview.
+     *
+     * @param sprite the sprite itself, not a copy
+     * @param imagePath its image
+     * @param visible whether it was shown
+     */
     public record SpriteSnapshot(Sprite2D sprite, String imagePath, boolean visible) {}
 
+    /**
+     * Records the image and visibility of each sprite. {@code null} sprites are skipped, and a {@code null}
+     * list gives an empty result.
+     */
     public List<SpriteSnapshot> snapshot(List<Sprite2D> sprites) {
         List<SpriteSnapshot> snapshots = new ArrayList<>();
         if (sprites == null) return snapshots;
@@ -24,6 +35,10 @@ public final class PuppeteerExpressionOverride {
         return snapshots;
     }
 
+    /**
+     * Gives each sprite its recorded image and visibility back. Other changes to the sprites, such as their
+     * position, stay.
+     */
     public void revert(List<SpriteSnapshot> snapshots) {
         if (snapshots == null) return;
         for (SpriteSnapshot snap : snapshots) {

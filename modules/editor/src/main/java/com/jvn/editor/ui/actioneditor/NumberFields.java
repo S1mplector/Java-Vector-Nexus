@@ -7,8 +7,10 @@ final class NumberFields {
     private NumberFields() {}
 
     /**
-     * Also accepts a decimal comma where the system uses one. Elsewhere a comma is an error,
+     * Reads a number. Also accepts a decimal comma where the system uses one. Elsewhere a comma is an error,
      * because "1,000" would otherwise silently become 1.
+     *
+     * @throws NumberFormatException if the text isn't a number
      */
     static double parse(String text) {
         String trimmed = text.trim();
@@ -18,7 +20,7 @@ final class NumberFields {
         return Double.parseDouble(trimmed);
     }
 
-    /** Returns the number, or the fallback when the text is not one. Neither can be below zero. */
+    /** Returns the number, or the fallback when the text is blank or not a number. Neither can be below zero. */
     static double parseNonNegativeOr(String raw, double fallback) {
         if (raw == null || raw.isBlank()) return Math.max(0.0, fallback);
         try {

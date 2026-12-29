@@ -40,7 +40,10 @@ final class PivotOffsets {
         return (pivot - usualPivot) * Math.max(1.0, size);
     }
 
-    /** Like {@link #at(EntityTrack, PropertyType, double, double, double)}, with the entity as the project's scene has it. */
+    /**
+     * Like {@link #at(EntityTrack, PropertyType, double, double, double)}, with the entity as the project's
+     * scene has it. It is 0 for an entity that isn't in the scene.
+     */
     static double at(AnimationProject project, String entity, PropertyType position, double timeMs) {
         AnimationProject.SceneEntitySnapshot snapshot = project.getSceneEntitySnapshot(entity);
         if (snapshot == null) return 0.0;
@@ -50,8 +53,14 @@ final class PivotOffsets {
     }
 
     /**
-     * Returns the position keyframes for a curve that also depends on the pivot. While the pivot stays the same, the
-     * position keeps its times and easings.
+     * Returns the position keyframes for a curve that also depends on the pivot. While the pivot stays the
+     * same, the position keeps its times and easings. Otherwise keyframes are added at those of the pivot and
+     * wherever the error would be more than {@link #POSITION_TOLERANCE}.
+     *
+     * @param track track with keyframes for the pivot
+     * @param position {@link PropertyType#X} or {@link PropertyType#Y}
+     * @param keyframes current keyframes of the position, whose easings are tried first
+     * @param curve the position wanted at a time in milliseconds
      */
     static List<Keyframe> fit(EntityTrack track, PropertyType position, List<Keyframe> keyframes, DoubleUnaryOperator curve) {
         List<Keyframe> pivots = track.getKeyframes(pivotOf(position));

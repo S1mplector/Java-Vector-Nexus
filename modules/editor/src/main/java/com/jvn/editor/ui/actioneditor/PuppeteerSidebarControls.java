@@ -26,6 +26,14 @@ import javafx.scene.layout.VBox;
 
 /**
  * Builds the cards, fields and buttons of Puppeteer's sidebar, and reads and fills its number fields.
+ *
+ * <p>{@link PuppeteerWindow} puts the sidebar together from these parts. They share the styles in
+ * {@link PuppeteerControls}, so a card built here looks like all others. The methods keep no state; the window
+ * holds on to the controls and decides what they do.
+ *
+ * <p>The sidebar shows values of the selected entity and is refreshed while the user may be typing.
+ * {@link #setSidebarFieldValue} and {@link #clearSidebarFieldValue} therefore leave a field with the focus
+ * alone, and only {@link #forceSidebarFieldValue} overwrites it. For use on the JavaFX thread.
  */
 final class PuppeteerSidebarControls {
     private PuppeteerSidebarControls() {}

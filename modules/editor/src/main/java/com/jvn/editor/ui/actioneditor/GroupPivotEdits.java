@@ -7,7 +7,11 @@ import com.jvn.core.scene2d.Entity2D;
 import com.jvn.core.scene2d.Sprite2D;
 
 /**
- * Changes of a pivot that keep what is on stage in place, by moving it to make up for the new pivot.
+ * Changes of a pivot that keep what is on stage in place, by moving it to make up for the new pivot. Without
+ * that, a rotated or scaled group would jump as soon as its pivot changes, because it turns and scales around
+ * another point.
+ *
+ * <p>Pivots of groups are fractions of the area that the group's members cover, from 0 to 1.
  */
 final class GroupPivotEdits {
     private final AnimationProject project;
@@ -17,10 +21,25 @@ final class GroupPivotEdits {
         this.project = project;
     }
 
-    /** The group's new position. {@code translate} is false if it doesn't need to move. */
+    /**
+     * The group's new position.
+     *
+     * @param x new x position of the group
+     * @param y new y position of the group
+     * @param translate whether it differs from the current one, so that keyframes are needed
+     */
     record GroupPivotAdjustment(double x, double y, boolean translate) {}
 
-    /** Sets a group's pivot at a time and moves the group to make up for it. Can't be undone by the command history. */
+    /**
+     * Sets a group's pivot at a time and moves the group to make up for it. Can't be undone by the command
+     * history. If the new position can't be computed, only the pivot is set.
+     *
+     * @param groupName name of the group
+     * @param track the group's own track
+     * @param timeMs time of the keyframes in milliseconds
+     * @param pivotX new horizontal pivot from 0 to 1
+     * @param pivotY new vertical pivot from 0 to 1
+     */
     void upsertGroupPivotPreservingPose(
         String groupName,
         EntityTrack track,
@@ -37,7 +56,12 @@ final class GroupPivotEdits {
         }
     }
 
-    /** Returns the commands that set a group's pivot at a time and move the group to make up for it. */
+    /**
+     * Returns the commands that set a group's pivot at a time and move the group to make up for it. They aren't
+     * run yet. The parameters are those of {@link #upsertGroupPivotPreservingPose}.
+     *
+     * @return two commands for the pivot, and two more if the group has to move
+     */
     List<PuppeteerCommand> groupPivotPreservingCommands(
         String groupName,
         EntityTrack track,
@@ -57,8 +81,15 @@ final class GroupPivotEdits {
     }
 
     /**
-     * Computes where the group has to be for its members to stay in place. Returns null if there is no such group or
-     * the result isn't finite.
+     * Computes where the group has to be for its members to stay in place. The current scale, mirroring and
+     * rotation at that time are taken into account.
+     *
+     * @param groupName name of the group
+     * @param track the group's own track
+     * @param timeMs time in milliseconds
+     * @param newPivotX new horizontal pivot from 0 to 1
+     * @param newPivotY new vertical pivot from 0 to 1
+     * @return the new position, or null if there is no such group or the result isn't finite
      */
     GroupPivotAdjustment computeGroupPivotAdjustment(
         String groupName,
@@ -101,7 +132,10 @@ final class GroupPivotEdits {
         return new GroupPivotAdjustment(currentX + compensationX, currentY + compensationY, translate);
     }
 
-    /** Returns the track's value at a time, or the property's default if it has no keyframes. */
+    /**
+     * Returns the track's value at a time, or the property's default if it has no keyframes. A missing track or
+     * property gives 0.
+     */
     static double trackValueAt(EntityTrack track, PropertyType property, double timeMs) {
         if (track == null || property == null) return 0.0;
         return track.hasKeyframes(property)
@@ -109,16 +143,26 @@ final class GroupPivotEdits {
             : property.getDefaultValue();
     }
 
-    /** Returns the horizontal scale of a mirror value: 1 for 0, -1 for 1, and a turn in between. */
+    /**
+     * Returns the horizontal scale of a mirror value: 1 for 0, -1 for 1, and a turn in between. It is 0 in the
+     * middle, where the picture is seen from the side. Values outside of 0 to 1 are limited, and those that
+     * aren't finite count as 0.
+     */
     static double mirrorFactor(double mirrorX) {
         if (!Double.isFinite(mirrorX)) return 1.0;
         return Math.cos(AnimationProject.clamp01(mirrorX) * Math.PI);
     }
 
     /**
-     * Computes the world-space position delta needed to keep an entity visually
-     * stationary when its pivot changes from (oldPX, oldPY) to (newPX, newPY).
-     * Returns [deltaX, deltaY] to add to the entity's current position.
+     * Computes how far an entity has to move to stay visually in place when its pivot changes. Pivots are
+     * fractions of the entity's size; an entity that isn't a sprite counts as 1 by 1.
+     *
+     * @param entity entity with its current scale and rotation; {@code null} gives no movement
+     * @param newPX new horizontal pivot
+     * @param newPY new vertical pivot
+     * @param oldPX current horizontal pivot
+     * @param oldPY current vertical pivot
+     * @return x and y to add to the entity's position
      */
     static double[] pivotCompensation(Entity2D entity,
                                                double newPX, double newPY,

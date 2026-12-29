@@ -17,9 +17,14 @@ import java.util.Locale;
 import java.util.function.Consumer;
 
 /**
- * Compact expression browser for the selected character: search/filter list,
- * current-expression indicator, and Apply/Clear controls for a transient
- * preview. See docs/superpowers/specs/2026-08-19-puppeteer-expression-preview-design.md.
+ * Lists the expressions of the selected character so that one can be tried on the stage. The user can search
+ * the list, preview an expression by selecting it, and then either turn it into a keyframe or clear the
+ * preview.
+ *
+ * <p>The panel only shows names and reports what the user does; {@link PuppeteerWindow} draws the expression
+ * and creates the keyframe. A preview is temporary and never changes the animation by itself.
+ * {@link #setCharacterContext} has to be called whenever another character is selected. See
+ * docs/superpowers/specs/2026-08-19-puppeteer-expression-preview-design.md for the design.
  */
 public final class ExpressionPreviewPanel extends VBox {
 
@@ -30,7 +35,12 @@ public final class ExpressionPreviewPanel extends VBox {
     private final Button clearButton = new Button("Clear");
 
     private List<String> allExpressionNames = List.of();
+    /**
+     * The expression that the character has at the current time without a preview; {@code null} or blank for
+     * "neutral".
+     */
     private String currentExpressionName;
+    /** The expression being tried, or {@code null} if there is no preview. */
     private String previewingExpressionName;
     private String activeCharacterId;
 
@@ -38,6 +48,7 @@ public final class ExpressionPreviewPanel extends VBox {
     private Runnable onApply;
     private Runnable onClear;
 
+    /** Creates an empty panel for no character. */
     public ExpressionPreviewPanel() {
         super(6);
         setPadding(new Insets(8));
@@ -66,6 +77,7 @@ public final class ExpressionPreviewPanel extends VBox {
         getChildren().addAll(headerLabel, filterField, listView, buttons);
     }
 
+    /** Ends the preview: clears the selection in the list and calls the callback, even if nothing was previewed. */
     private void fireClear() {
         previewingExpressionName = null;
         listView.getSelectionModel().clearSelection();
@@ -73,6 +85,13 @@ public final class ExpressionPreviewPanel extends VBox {
         if (onClear != null) onClear.run();
     }
 
+    /**
+     * Shows the expressions of a character. The search and a preview are reset without calling the callbacks.
+     *
+     * @param characterId id of the character; blank or {@code null} for none
+     * @param expressionNames names of its expressions; {@code null} for none
+     * @param currentExpressionName expression that it has now; blank or {@code null} is shown as "neutral"
+     */
     public void setCharacterContext(String characterId, List<String> expressionNames, String currentExpressionName) {
         this.activeCharacterId = characterId;
         this.allExpressionNames = expressionNames == null ? List.of() : List.copyOf(expressionNames);
@@ -84,17 +103,25 @@ public final class ExpressionPreviewPanel extends VBox {
         updateHeaderAndButtons();
     }
 
+    /**
+     * Updates the heading and the buttons for a preview that was started or ended elsewhere. The selection in
+     * the list stays as it is, and no callback is called.
+     *
+     * @param expressionName expression being tried, or {@code null} for none
+     */
     public void setPreviewingState(String expressionName) {
         this.previewingExpressionName = expressionName;
         updateHeaderAndButtons();
     }
 
+    /** Fills the list with the expressions that match the search. */
     private void refreshList() {
         List<String> filtered = filterExpressionNames(allExpressionNames, filterField.getText());
         ObservableList<String> items = FXCollections.observableArrayList(filtered);
         listView.setItems(items);
     }
 
+    /** Updates the heading and enables the buttons only while an expression is being tried. */
     private void updateHeaderAndButtons() {
         boolean previewing = previewingExpressionName != null && !previewingExpressionName.isBlank();
         if (activeCharacterId == null || activeCharacterId.isBlank()) {
@@ -110,10 +137,19 @@ public final class ExpressionPreviewPanel extends VBox {
         clearButton.setDisable(!previewing);
     }
 
+    /** Sets who receives the name of the expression that the user selects to try it. */
     public void setOnExpressionChosen(Consumer<String> handler) { this.onExpressionChosen = handler; }
+    /** Sets what happens when the user wants to keep the previewed expression. */
     public void setOnApply(Runnable handler) { this.onApply = handler; }
+    /** Sets what happens when the user ends the preview. */
     public void setOnClear(Runnable handler) { this.onClear = handler; }
 
+    /**
+     * Returns the names that contain a text, without regard to case. A blank text gives all names. The result
+     * is an unmodifiable copy.
+     *
+     * @param names names to search; {@code null} counts as an empty list
+     */
     static List<String> filterExpressionNames(List<String> names, String query) {
         if (names == null) return List.of();
         String needle = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);

@@ -17,7 +17,17 @@ import com.jvn.editor.ui.PuppeteerLauncherPanel;
 import com.jvn.editor.ui.PuppeteerStagePlate;
 import com.jvn.scripting.jes.runtime.JesScene2D;
 
-/** Builds the scene that Puppeteer opens for a story position: backgrounds, characters and their layers. */
+/**
+ * Builds the scene that Puppeteer opens for a story position: backgrounds, characters and their layers.
+ *
+ * <p>The scene should look like the game at that line of the script. Sizes and places therefore come from the
+ * project's UI style, or from the runtime's defaults if it doesn't set them. Each layer of a character becomes
+ * a sprite of its own, so that a timeline can move it. When a timeline is opened too, entities that it moves
+ * but the story doesn't show are added as well, hidden or with a framed placeholder where that is needed.
+ *
+ * <p>The result is a {@link com.jvn.scripting.jes.runtime.JesScene2D} for the preview. Timelines that ran
+ * earlier in the story aren't considered here; that is done by {@link PuppeteerSnapshotReplay}.
+ */
 public final class PuppeteerSnapshotSceneBuilder {
 
   // VNS z-order applies to scene entities, while backgrounds are always painted first.

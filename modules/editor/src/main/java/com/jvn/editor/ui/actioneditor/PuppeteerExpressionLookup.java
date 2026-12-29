@@ -25,6 +25,10 @@ final class PuppeteerExpressionLookup {
     private final Map<String, List<PuppeteerLauncherPanel.CharacterLayerEntry>> snapshotLayers = new LinkedHashMap<>();
     private final Map<String, List<ExpressionLayerSpec>> projectLayers = new LinkedHashMap<>();
 
+    /**
+     * Sets the story position that Puppeteer was opened at and forgets the images of the one before.
+     * {@code null} means that it wasn't opened from a story position.
+     */
     void setSnapshot(PuppeteerLauncherPanel.@Nullable SceneSnapshot snapshot) {
         this.snapshot = snapshot;
         snapshotImages.clear();
@@ -39,7 +43,10 @@ final class PuppeteerExpressionLookup {
         return snapshot != null && (snapshot.backgroundId != null || !snapshot.characters.isEmpty());
     }
 
-    /** Replaces the project's expressions with those declared in its scripts. */
+    /**
+     * Replaces the project's expressions with those declared in its scripts. Expressions without a layer image
+     * are left out, and {@code null} removes all of them.
+     */
     void loadProject(@Nullable File projectRoot) {
         projectLayers.clear();
         Map<String, Map<String, List<LayeredCharacterProjectCatalog.ExpressionLayer>>> catalog =
@@ -66,7 +73,14 @@ final class PuppeteerExpressionLookup {
         }
     }
 
-    /** Returns the character that an entity or group belongs to, or the name itself when none matches. */
+    /**
+     * Returns the character that an entity or group belongs to. Names start with the character's ID in the form
+     * used for entities, so {@code hero_happy_face} belongs to {@code hero}. The story position is searched
+     * first, then the project.
+     *
+     * @param rawSelection name of the entity, group or character
+     * @return the character's ID, the name itself if no character matches, or an empty string for a blank name
+     */
     String characterId(@Nullable String rawSelection) {
         String selection = rawSelection == null ? "" : rawSelection.trim();
         if (selection.isBlank()) return "";
@@ -210,7 +224,16 @@ final class PuppeteerExpressionLookup {
         return mapped == null ? "" : mapped.trim();
     }
 
-    /** Returns the layers in a cue, or else those of the expression. The list is empty for a single image. */
+    /**
+     * Returns the layers of an expression. They come from the first of these that has any: the {@code layers}
+     * of the cue, the story position, the project, and the images in the cue's or expression's {@code path},
+     * separated by {@code |}.
+     *
+     * @param rawTarget the character, or an entity that belongs to it
+     * @param expression the expression
+     * @param payload values of the cue; may be empty
+     * @return the layers, or an empty list for a single image
+     */
     List<ExpressionLayerSpec> layers(String rawTarget,
                                      String expression,
                                      Map<String, String> payload) {
@@ -247,7 +270,16 @@ final class PuppeteerExpressionLookup {
         return List.copyOf(specs);
     }
 
-    /** Adds the path and layers of an expression to a cue that shows one, unless the cue already has them. */
+    /**
+     * Adds the path and layers of an expression to a cue that shows one, unless the cue already has them. Cues
+     * of other types than {@code expression}, {@code show} and {@code replace} stay unchanged.
+     *
+     * @param type type of the cue
+     * @param payload values of the cue, which this changes
+     * @param rawTarget the character, or an entity that belongs to it
+     * @param expression the expression that is shown
+     * @param directPath image to use instead of the expression's own, or blank
+     */
     void addDetails(String type,
                     Map<String, String> payload,
                     String rawTarget,
@@ -273,7 +305,10 @@ final class PuppeteerExpressionLookup {
         }
     }
 
-    /** Reads layers written by {@link #encodeLayers}. */
+    /**
+     * Reads layers written by {@link #encodeLayers}. A part without an equals sign is a path, and its layer is
+     * named by its position. Blank text gives an empty list.
+     */
     static List<ExpressionLayerSpec> parseLayers(@Nullable String raw) {
         if (raw == null || raw.isBlank()) return List.of();
         List<ExpressionLayerSpec> specs = new ArrayList<>();
@@ -290,6 +325,10 @@ final class PuppeteerExpressionLookup {
         return List.copyOf(specs);
     }
 
+    /**
+     * Writes layers as {@code id=path | id=path}, the form of a cue's {@code layers}. Layers without a path are
+     * left out, and those without an ID are numbered.
+     */
     static String encodeLayers(List<ExpressionLayerSpec> layers) {
         if (layers == null || layers.isEmpty()) return "";
         StringBuilder encoded = new StringBuilder();
@@ -306,7 +345,10 @@ final class PuppeteerExpressionLookup {
         return encoded.toString();
     }
 
-    /** Returns the images of the layers as one composite path. */
+    /**
+     * Returns the images of the layers as one composite path, separated by {@code |}. Layers without a path are
+     * left out.
+     */
     static String pathSpec(List<ExpressionLayerSpec> layers) {
         if (layers == null || layers.isEmpty()) return "";
         StringBuilder pathSpec = new StringBuilder();

@@ -55,6 +55,10 @@ final class PuppeteerAssetPlacement {
         };
     }
 
+    /**
+     * Covers the stage with a background. The image keeps its proportions, so it can stick out on two sides. If
+     * its size is unknown, it is stretched to the size of the stage.
+     */
     private static Placement planBackground(
         double viewportWidth,
         double viewportHeight,
@@ -73,6 +77,11 @@ final class PuppeteerAssetPlacement {
         return new Placement(width, height, 0.5, 0.5, centerX, centerY, PuppeteerAssetPlacementRole.BACKGROUND.defaultZ());
     }
 
+    /**
+     * Stands a character at the middle of the stage's bottom edge. It is as tall as 85% of the stage, or
+     * smaller if it would otherwise be wider than 55% of it. If the image size is unknown, the width is 24% of
+     * the stage but at least 160 units.
+     */
     private static Placement planCharacter(
         double viewportWidth,
         double viewportHeight,
@@ -94,6 +103,10 @@ final class PuppeteerAssetPlacement {
         return new Placement(width, height, 0.5, 1.0, centerX, viewportHeight, PuppeteerAssetPlacementRole.CHARACTER.defaultZ());
     }
 
+    /**
+     * Centers a prop. It is made to fit into 28% of the stage's width and 32% of its height, but small images
+     * are never enlarged. If the image size is unknown, it fills that whole area.
+     */
     private static Placement planProp(
         double viewportWidth,
         double viewportHeight,

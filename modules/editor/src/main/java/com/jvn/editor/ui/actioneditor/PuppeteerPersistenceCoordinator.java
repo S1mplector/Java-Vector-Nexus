@@ -34,6 +34,11 @@ public final class PuppeteerPersistenceCoordinator {
 
     private final File projectRoot;
 
+    /**
+     * Creates a coordinator for a project. With {@code null}, nothing is loaded, {@link #saveAnchors} does
+     * nothing and {@link #saveTimelineFile} fails. {@link #saveWorkspacePrefs} and {@link #flushOnClose} still
+     * save the prefs and drafts that they are given, because those know their own files.
+     */
     public PuppeteerPersistenceCoordinator(File projectRoot) {
         this.projectRoot = projectRoot;
     }
@@ -65,9 +70,11 @@ public final class PuppeteerPersistenceCoordinator {
     }
 
     /**
-     * Copies {@code file} to {@code .backups/<filename>.bak} if it exists.
+     * Copies {@code file} to {@code .backups/<filename>.bak} next to it if it exists. The copy replaces the one
+     * before it, so only the last version is kept.
      *
      * @return the backup path, or {@code null} if there was nothing to back up
+     * @throws IOException if the copy can't be written
      */
     public static Path backupExistingTimelineFile(Path file) throws IOException {
         if (file == null || !Files.isRegularFile(file)) return null;
@@ -92,7 +99,7 @@ public final class PuppeteerPersistenceCoordinator {
         return PuppeteerWorkspacePrefs.load(projectRoot);
     }
 
-    /** Saves {@code prefs} to disk, swallowing I/O failures. */
+    /** Saves {@code prefs} to disk. A failure is logged, not thrown. */
     public void saveWorkspacePrefs(PuppeteerWorkspacePrefs prefs) {
         if (prefs == null) return;
         try {
@@ -106,7 +113,10 @@ public final class PuppeteerPersistenceCoordinator {
     // Anchor store
     // -----------------------------------------------------------------------
 
-    /** Loads orbit anchors from disk into {@code project}. */
+    /**
+     * Loads the project's pivots, eye focus profiles and rig (groups, track states and links) into
+     * {@code project}. The rig replaces the groups and links that it has, so load it after the tracks exist.
+     */
     public void loadAnchors(AnimationProject project) {
         if (projectRoot == null || project == null) return;
         PuppeteerAnchorStore.load(projectRoot, project);
@@ -114,7 +124,10 @@ public final class PuppeteerPersistenceCoordinator {
         PuppeteerRigStore.load(projectRoot, project);
     }
 
-    /** Saves orbit anchors from {@code project} to disk, swallowing I/O failures. */
+    /**
+     * Saves the pivots, eye focus profiles and rig of {@code project}. A failure is logged, not thrown, and
+     * what comes after it isn't saved.
+     */
     public void saveAnchors(AnimationProject project) {
         if (projectRoot == null || project == null) return;
         try {
@@ -131,8 +144,9 @@ public final class PuppeteerPersistenceCoordinator {
     // -----------------------------------------------------------------------
 
     /**
-     * Creates a new {@link PuppeteerDraftStore} rooted at {@link #projectRoot}.
-     * Returns {@code null} if {@code projectRoot} is {@code null}.
+     * Creates a new {@link PuppeteerDraftStore} rooted at {@link #projectRoot}. The caller must shut it down.
+     *
+     * @return the store, or {@code null} if {@code projectRoot} is {@code null}
      */
     public PuppeteerDraftStore createDraftStore() {
         if (projectRoot == null) return null;
@@ -144,8 +158,12 @@ public final class PuppeteerPersistenceCoordinator {
     // -----------------------------------------------------------------------
 
     /**
-     * Spawns a daemon thread that persists prefs, flushes drafts, and saves
-     * anchors. Safe to call from the FX thread — all I/O is off-thread.
+     * Saves everything on a daemon thread when a window closes: the prefs, a draft that is still waiting, the
+     * pivots, eye focus profiles and rig. Each is saved even if another fails, and failures are logged.
+     *
+     * <p>It returns at once, so it can be called on the JavaFX thread. The caller must not change
+     * {@code project} afterwards. Any argument can be {@code null}. {@code drafts} is shut down and can't be
+     * used again.
      */
     public void flushOnClose(PuppeteerWorkspacePrefs prefs,
                              PuppeteerDraftStore drafts,

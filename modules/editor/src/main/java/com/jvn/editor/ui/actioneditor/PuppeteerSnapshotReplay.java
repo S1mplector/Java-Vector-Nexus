@@ -13,7 +13,19 @@ import com.jvn.core.scene2d.Sprite2D;
 import com.jvn.editor.ui.PuppeteerLauncherPanel;
 import com.jvn.scripting.jes.runtime.JesScene2D;
 
-/** Applies the timelines that ran before a story position to its scene, so that Puppeteer starts where the story is. */
+/**
+ * Applies the timelines that ran before a story position to its scene, so that Puppeteer starts where the story
+ * is.
+ *
+ * <p>The scene from {@link PuppeteerSnapshotSceneBuilder} shows the characters where the script placed them. If
+ * a timeline has moved them since, the position in the story looks different. This class loads each of those
+ * timelines in order and sets the entities to the values of its last frame. Nothing is animated, and the values
+ * in between don't matter.
+ *
+ * <p>Layers need extra care. A timeline can move a whole character through its own name, through a group or
+ * through all of its layers, so the result is spread to the layers that are visible at the position. Camera
+ * tracks are left out.
+ */
 public final class PuppeteerSnapshotReplay {
 
   private final PuppeteerSnapshotSceneBuilder scenes;

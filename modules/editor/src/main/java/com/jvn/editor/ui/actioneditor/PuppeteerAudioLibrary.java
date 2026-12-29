@@ -10,6 +10,7 @@ import java.util.Set;
 
 /** Finds the audio files of a project and chooses file names for imported ones. */
 final class PuppeteerAudioLibrary {
+    /** Folder in the project that imported audio files are copied to. */
     static final String IMPORT_RELATIVE_DIR = "assets/audio/puppeteer";
 
     private static final Set<String> AUDIO_EXTENSIONS = Set.of(
@@ -71,6 +72,11 @@ final class PuppeteerAudioLibrary {
         return AUDIO_EXTENSIONS.contains(extensionOf(fileName));
     }
 
+    /**
+     * Adds the audio files of a folder and its subfolders to a list, going at most ten folders deep. Folders
+     * that can't be read are skipped, as are those named {@code build}, {@code bin} and {@code node_modules}
+     * and those starting with a dot.
+     */
     private static void collectAudio(File dir, List<File> out, int depth) {
         if (dir == null || out == null || depth > 10) return;
         File[] files = dir.listFiles();
@@ -88,25 +94,34 @@ final class PuppeteerAudioLibrary {
         }
     }
 
+    /** Returns the extension in lowercase and without the dot, or an empty string if there is none. */
     private static String extensionOf(String fileName) {
         if (fileName == null) return "";
         int dot = fileName.lastIndexOf('.');
         return dot >= 0 ? fileName.substring(dot + 1).toLowerCase(Locale.ROOT) : "";
     }
 
+    /** Removes the extension. A name that only starts with a dot is kept. */
     private static String stripExtension(String name) {
         if (name == null) return "";
         int dot = name.lastIndexOf('.');
         return dot > 0 ? name.substring(0, dot) : name;
     }
 
+    /** Trims a file name and replaces its slashes with underscores, so that it can't point into another folder. */
     private static String sanitizeFileName(String fileName) {
         if (fileName == null) return "";
         String normalized = fileName.trim().replace('\\', '_').replace('/', '_');
         return normalized.isBlank() ? "" : normalized;
     }
 
-    /** An audio file with its path in the project and its name without the extension. */
+    /**
+     * An audio file of the project.
+     *
+     * @param relativePath path from the project folder, with forward slashes
+     * @param baseName file name without the extension
+     * @param file the file itself
+     */
     record AudioEntry(String relativePath, String baseName, File file) {
     }
 }

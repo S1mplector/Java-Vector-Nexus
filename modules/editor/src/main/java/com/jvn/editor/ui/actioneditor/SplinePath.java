@@ -9,14 +9,17 @@ public class SplinePath {
     /** A position in scene units. */
     public static class Point {
         public final double x, y;
+        /** Creates a point. */
         public Point(double x, double y) { this.x = x; this.y = y; }
     }
 
     /**
-     * Returns points along a Catmull-Rom curve that passes through every control point. With fewer than two
-     * control points, the result is a copy of them.
+     * Returns points along a Catmull-Rom curve that passes through every control point. The first and last
+     * point are used twice, because the curve needs a neighbor on both sides. With fewer than two control
+     * points, the result is a copy of them, and it is empty for {@code null}.
      *
-     * @param segmentsPerSpan number of curve pieces between two control points
+     * @param segmentsPerSpan number of curve pieces between two control points; with 0 or less, the result is
+     *     only the last point
      */
     public static List<Point> catmullRom(List<Point> controlPoints, int segmentsPerSpan) {
         if (controlPoints == null || controlPoints.size() < 2) {

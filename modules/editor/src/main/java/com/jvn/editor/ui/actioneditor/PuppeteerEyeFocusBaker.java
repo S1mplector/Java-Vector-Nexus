@@ -7,15 +7,41 @@ import com.jvn.core.vn.LayerTargetNaming;
 import com.jvn.core.vn.VnEyeFocusProfile;
 
 /**
- * Bakes an eye-focus resolution into ordinary Puppeteer keyframes.
+ * Turns a character's gaze into ordinary keyframes. {@link EyeFocusResolver} chooses one of nine directions,
+ * numbered like a keypad with 5 in the middle, and the profile names the eye layer for each. The keyframes show
+ * that layer, hide the others and move it slightly towards the target.
+ *
+ * <p>The keyframes don't follow the characters. After source or target move, bake again.
  */
 public final class PuppeteerEyeFocusBaker {
+    /** Distance between samples if the caller gives no usable one. */
     private static final double DEFAULT_SAMPLE_MS = 100.0;
 
     private PuppeteerEyeFocusBaker() {}
 
+    /**
+     * What was baked at one time.
+     *
+     * @param keypadIndex direction of the gaze, from 1 to 9
+     * @param selectedLayerId layer that is shown
+     * @param selectedTargetName track of that layer
+     * @param nudgeX horizontal shift of the layer in pixels
+     * @param nudgeY vertical shift of the layer in pixels
+     */
     public record BakeResult(int keypadIndex, String selectedLayerId, String selectedTargetName, double nudgeX, double nudgeY) {}
 
+    /**
+     * Adds keyframes for the gaze at one time, creating the tracks of the eye layers if necessary, and stores
+     * the profile in the project. A keyframe that is already at that time only gets the new value and keeps its
+     * easing and interpolation, see {@link EntityTrack#upsertKeyframe}. A visibility keyframe that isn't of the
+     * hold type therefore stays that way.
+     *
+     * @param timeMs time of the keyframes; negative values count as 0
+     * @param sourceX position of the eyes
+     * @param targetX position that the eyes look at
+     * @return what was baked, or {@code null} if there is no project, profile or character, or the profile has
+     *     no layer for the direction and none for the middle
+     */
     public static BakeResult applyAt(
             AnimationProject project,
             VnEyeFocusProfile profile,
@@ -38,6 +64,12 @@ public final class PuppeteerEyeFocusBaker {
         return bakeResolved(project, profile, Math.max(0.0, timeMs), resolved);
     }
 
+    /**
+     * Adds keyframes for the gaze at regular times from {@code startMs} to {@code endMs}, and always at the
+     * end. The two times can be given in either order. Source and target stay the same for the whole range.
+     *
+     * @param sampleMs distance between keyframes; 100 ms if it isn't a positive number
+     */
     public static void applyRange(
             AnimationProject project,
             VnEyeFocusProfile profile,
@@ -61,6 +93,10 @@ public final class PuppeteerEyeFocusBaker {
         }
     }
 
+    /**
+     * Returns the track name of an expression's layer in the form {@code character_expression_layer}. A blank
+     * expression counts as {@code neutral}. The result is empty if one of the parts has no usable characters.
+     */
     public static String targetName(String characterId, String expression, String layerId) {
         String safeCharacter = LayerTargetNaming.selectorSafeName(characterId);
         String safeExpression = LayerTargetNaming.selectorSafeName(expression == null || expression.isBlank() ? "neutral" : expression);
@@ -69,6 +105,10 @@ public final class PuppeteerEyeFocusBaker {
         return safeCharacter + "_" + safeExpression + "_" + safeLayer;
     }
 
+    /**
+     * Adds the keyframes for a direction. Layers of all nine directions get a visibility keyframe, so that a
+     * layer shown earlier disappears.
+     */
     private static BakeResult bakeResolved(AnimationProject project, VnEyeFocusProfile profile, double timeMs, EyeFocusResolver.Result resolved) {
         if (resolved == null) return null;
         String selectedLayer = profile.layerIdFor(resolved.keypadIndex());
@@ -95,10 +135,12 @@ public final class PuppeteerEyeFocusBaker {
         return new BakeResult(resolved.keypadIndex(), selectedLayer, selectedTarget, resolved.nudgeX(), resolved.nudgeY());
     }
 
+    /** Creates a keyframe whose value stays until the next one. */
     private static Keyframe hold(double timeMs, double value) {
         return new Keyframe(timeMs, value, EasingSpec.of(Easing.Type.LINEAR), Easing.Interpolation.HOLD);
     }
 
+    /** Creates a keyframe with a linear movement. */
     private static Keyframe tween(double timeMs, double value) {
         return new Keyframe(timeMs, value, EasingSpec.of(Easing.Type.LINEAR), Easing.Interpolation.TWEEN);
     }

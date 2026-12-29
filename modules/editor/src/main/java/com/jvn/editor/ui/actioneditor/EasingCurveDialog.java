@@ -35,14 +35,28 @@ import javafx.stage.StageStyle;
 import javafx.stage.Window;
 
 /**
- * Floating non-modal window exposing the EasingCurveEditor with a full preset
- * catalogue sidebar. Opened from the timeline context menu or by double-clicking
- * an existing keyframe. Calls the onApply callback when the user commits.
+ * A window for choosing and shaping an easing: a list of presets on the left, and an {@link EasingCurveEditor}
+ * with its tools on the right. {@link TimelinePanel} opens it for the selected keyframe.
+ *
+ * <p>The window isn't modal, so the timeline can still be used while it is open. Nothing is changed until the
+ * user applies the easing with the button or Ctrl+Enter, which calls the callback and closes the window. Escape
+ * closes it without a result.
+ *
+ * <p>The easing can also be edited as text in the form used by timeline code, see {@link EasingSpec#tryParse}.
+ * The curve, the text field, the highlighted preset and the summary always describe the same easing;
+ * {@link #applyEditorSpec} updates them together.
  */
 public class EasingCurveDialog extends Stage {
 
     // Preset groups shown in the left sidebar
+    /**
+     * A preset in the list.
+     *
+     * @param type easing that it stands for
+     * @param label short name within its group, such as "Quad"
+     */
     private record PresetEntry(Easing.Type type, String label) {}
+    /** A heading in the list with its presets. */
     private record PresetGroup(String header, List<PresetEntry> entries) {}
 
     private static final List<PresetGroup> GROUPS = List.of(
@@ -127,18 +141,22 @@ public class EasingCurveDialog extends Stage {
     private final List<Button> interpButtons = new ArrayList<>();
     private final List<Button> durationButtons = new ArrayList<>();
     private final BiConsumer<EasingSpec, Easing.Interpolation> onApply;
+    /** The easing with which the window was opened, for the reset button. */
     private EasingSpec baselineSpec = EasingSpec.of(Easing.Type.LINEAR);
     private Easing.Type highlightedType = Easing.Type.LINEAR;
+    /** Whether the text field is being filled by code, so that this isn't taken for input. */
     private boolean updatingSpecField = false;
     private double previewDurationMs = 1000.0;
     private Button previewButton = new Button("Preview", CssIcon.play("#d6dbe5"));
 
     /**
-     * @param owner          owner window (for positioning); may be null
-     * @param initialSpec    easing spec to display initially
-     * @param initialInterp  interpolation mode to display initially
-     * @param contextTitle   short string shown in the header (e.g. "X / 0ms")
-     * @param onApply        called with the chosen spec+interp when Apply is clicked
+     * Creates the window without showing it.
+     *
+     * @param owner owner window; may be null
+     * @param initialSpec easing to start with; {@code null} for linear
+     * @param initialInterp interpolation to start with; {@code null} for {@code TWEEN}
+     * @param contextTitle short text for the header that says what is edited, such as "X / 0ms"; may be blank
+     * @param onApply receives the easing and the interpolation when the user applies them; may be {@code null}
      */
     public EasingCurveDialog(Window owner,
                               EasingSpec initialSpec,
@@ -204,6 +222,7 @@ public class EasingCurveDialog extends Stage {
     // UI construction
     // -------------------------------------------------------------------------
 
+    /** Builds the header with the title and, if there is one, what is edited. */
     private HBox buildHeader(String contextTitle) {
         Label title = new Label("Easing Curve");
         title.setStyle("-fx-text-fill: " + TEXT + "; -fx-font-size: 13px; -fx-font-weight: bold;");
@@ -222,6 +241,7 @@ public class EasingCurveDialog extends Stage {
         return row;
     }
 
+    /** Builds the middle part: the presets next to the editor. */
     private HBox buildBody() {
         HBox body = new HBox();
         body.setStyle("-fx-background-color: " + BG_DARK + ";");
@@ -231,6 +251,7 @@ public class EasingCurveDialog extends Stage {
         return body;
     }
 
+    /** Builds the list of presets with its search field. */
     private VBox buildPresetPanel() {
         VBox panel = new VBox();
         panel.setPrefWidth(210);
@@ -267,6 +288,7 @@ public class EasingCurveDialog extends Stage {
         return panel;
     }
 
+    /** Builds one entry of the preset list. A click applies the preset to the editor. */
     private Pane buildPresetCell(PresetEntry entry) {
         Label name = new Label(entry.label());
         name.setStyle("-fx-text-fill: " + TEXT + "; -fx-font-size: 11px;");
@@ -289,6 +311,7 @@ public class EasingCurveDialog extends Stage {
         return cell;
     }
 
+    /** Builds the right side with the text field, summary, curve and tools. */
     private VBox buildEditorPanel() {
         VBox panel = new VBox(8);
         panel.setPadding(new Insets(10, 12, 8, 12));
@@ -307,6 +330,7 @@ public class EasingCurveDialog extends Stage {
         return panel;
     }
 
+    /** Builds the row in which the easing can be typed, copied and pasted as text. */
     private HBox buildSpecRow() {
         Label lbl = new Label("Spec:");
         lbl.setStyle("-fx-text-fill: " + DIM + "; -fx-font-size: 10px;");
@@ -337,6 +361,7 @@ public class EasingCurveDialog extends Stage {
         return row;
     }
 
+    /** Builds the row that sums up the easing. {@link #refreshSummary} fills it. */
     private HBox buildSummaryRow() {
         HBox row = new HBox(8,
             summaryChip("Type", typeSummaryLabel),
@@ -348,6 +373,7 @@ public class EasingCurveDialog extends Stage {
         return row;
     }
 
+    /** Builds a small box with a caption above a value. */
     private VBox summaryChip(String title, Label value) {
         Label label = new Label(title.toUpperCase(Locale.ROOT));
         label.setStyle("-fx-text-fill: #707070; -fx-font-size: 9px; -fx-font-weight: bold;");
@@ -361,6 +387,7 @@ public class EasingCurveDialog extends Stage {
         return chip;
     }
 
+    /** Builds the buttons that convert the curve to another editable form or replace it by a common shape. */
     private FlowPane buildQuickShapeRow() {
         Label lbl = new Label("Shape:");
         lbl.setStyle("-fx-text-fill: " + DIM + "; -fx-font-size: 10px;");
@@ -387,6 +414,7 @@ public class EasingCurveDialog extends Stage {
         return row;
     }
 
+    /** Builds the buttons that change the points of the curve or the curve as a whole. */
     private FlowPane buildToolRow() {
         Button editable = toolButton("Make Editable", "Convert the visible curve to editable points", () -> {
             applyEditorSpec(KeyframeEditor.toMultiPointCurveSpec(curveEditor.getEditedSpec()), Easing.Type.CURVE, "Converted to editable curve.");
@@ -425,6 +453,7 @@ public class EasingCurveDialog extends Stage {
         return row;
     }
 
+    /** Builds the row with the interpolation modes and the lengths of the preview. */
     private HBox buildInterpRow() {
         HBox row = new HBox(6);
         row.setAlignment(Pos.CENTER_LEFT);
@@ -465,6 +494,7 @@ public class EasingCurveDialog extends Stage {
         return row;
     }
 
+    /** Builds the footer with the status text and the buttons to preview and apply. */
     private HBox buildFooter() {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -497,6 +527,7 @@ public class EasingCurveDialog extends Stage {
     // Logic
     // -------------------------------------------------------------------------
 
+    /** Fills the list with the presets that match the search. Groups without a match are left out. */
     private void refreshPresetList() {
         String query = presetFilter.getText() == null
             ? ""
@@ -533,12 +564,22 @@ public class EasingCurveDialog extends Stage {
         highlightPreset(highlightedType);
     }
 
+    /**
+     * Returns whether a preset matches a search by its group, label, type or full name.
+     *
+     * @param query lowercase text to look for
+     */
     private boolean matchesPresetQuery(PresetGroup group, PresetEntry entry, String query) {
         String haystack = (group.header() + " " + entry.label() + " "
             + entry.type().name() + " " + Easing.displayName(entry.type())).toLowerCase(Locale.ROOT);
         return haystack.contains(query);
     }
 
+    /**
+     * Applies a preset. The two kinds that the user shapes keep the current curve if it is already of that
+     * kind; otherwise a Bézier curve starts with a default shape and a multi-point curve follows the current
+     * one.
+     */
     private void applyPreset(Easing.Type type) {
         EasingSpec spec;
         if (type == Easing.Type.CUSTOM) {
@@ -558,6 +599,12 @@ public class EasingCurveDialog extends Stage {
         applyEditorSpec(spec, type, "Preset: " + Easing.displayName(type));
     }
 
+    /**
+     * Highlights the entry of a type in the list and removes the highlight from the others. The type is
+     * remembered even if the search hides its entry.
+     *
+     * @param type type to highlight; {@code null} for linear
+     */
     private void highlightPreset(Easing.Type type) {
         highlightedType = type != null ? type : Easing.Type.LINEAR;
         for (Map.Entry<Easing.Type, Pane> entry : presetCells.entrySet()) {
@@ -568,6 +615,7 @@ public class EasingCurveDialog extends Stage {
         }
     }
 
+    /** Highlights the button of the chosen interpolation. */
     private void refreshInterpButtons() {
         Easing.Interpolation[] values = Easing.Interpolation.values();
         for (int i = 0; i < values.length && i < interpButtons.size(); i++) {
@@ -578,6 +626,7 @@ public class EasingCurveDialog extends Stage {
         }
     }
 
+    /** Adds a button that sets the length of the preview. */
     private void addDurationButton(HBox row, String label, double durationMs) {
         Button button = new Button(label);
         button.setTooltip(new Tooltip("Set preview playback duration"));
@@ -586,6 +635,10 @@ public class EasingCurveDialog extends Stage {
         row.getChildren().add(button);
     }
 
+    /**
+     * Highlights the button of the current preview length. The lengths are recognized by the texts of the
+     * buttons.
+     */
     private void refreshDurationButtons() {
         for (Button button : durationButtons) {
             double duration = switch (button.getText()) {
@@ -600,6 +653,7 @@ public class EasingCurveDialog extends Stage {
         }
     }
 
+    /** Sets how long the preview takes, at least 250 ms. This doesn't affect the keyframe. */
     private void setPreviewDuration(double durationMs) {
         previewDurationMs = Math.max(250.0, durationMs);
         curveEditor.setAnimDurationMs(previewDurationMs);
@@ -608,6 +662,7 @@ public class EasingCurveDialog extends Stage {
         setStatus("Preview duration: " + formatDuration(previewDurationMs) + ".", false);
     }
 
+    /** Builds a button for a tool. After its action, the curve gets the focus so that its keys work. */
     private Button toolButton(String text, String tooltip, Runnable action) {
         Button button = new Button(text);
         button.setStyle(btnStyle("#202020", "#c8c8c8", "#303030"));
@@ -619,6 +674,11 @@ public class EasingCurveDialog extends Stage {
         return button;
     }
 
+    /**
+     * Applies the easing typed into the text field and sets the interpolation back to {@code TWEEN}. A blank
+     * field gets the current easing again. If the text can't be read, the field turns red and the curve stays
+     * as it is.
+     */
     private void applySpecField() {
         if (updatingSpecField) return;
         String raw = specField.getText();
@@ -640,12 +700,20 @@ public class EasingCurveDialog extends Stage {
         refreshInterpButtons();
     }
 
+    /** Turns the curve into one with several points unless it is one already, so that points can be added. */
     private void ensureMultiPointCurve() {
         if (curveEditor.getEditedSpec().getType() != Easing.Type.CURVE) {
             applyEditorSpec(KeyframeEditor.toMultiPointCurveSpec(curveEditor.getEditedSpec()), Easing.Type.CURVE, "Converted to editable curve.");
         }
     }
 
+    /**
+     * Shows an easing in the curve, the text field, the preset list and the summary.
+     *
+     * @param spec easing to show; {@code null} for linear
+     * @param highlightType preset to highlight; {@code null} for the type of the easing
+     * @param status message for the footer
+     */
     private void applyEditorSpec(EasingSpec spec, Easing.Type highlightType, String status) {
         EasingSpec resolved = spec != null ? spec : EasingSpec.of(Easing.Type.LINEAR);
         curveEditor.setEasingSpec(resolved);
@@ -656,6 +724,7 @@ public class EasingCurveDialog extends Stage {
         setStatus(status, false);
     }
 
+    /** Copies the easing to the clipboard as text. */
     private void copySpecToClipboard() {
         ClipboardContent content = new ClipboardContent();
         content.putString(Easing.formatSpec(curveEditor.getEditedSpec()));
@@ -663,6 +732,7 @@ public class EasingCurveDialog extends Stage {
         setStatus("Spec copied.", false);
     }
 
+    /** Applies the text of the clipboard as if it had been typed, or reports that there is none. */
     private void pasteSpecFromClipboard() {
         Clipboard clipboard = Clipboard.getSystemClipboard();
         if (!clipboard.hasString()) {
@@ -673,6 +743,7 @@ public class EasingCurveDialog extends Stage {
         applySpecField();
     }
 
+    /** Updates the summary of the type, points, range and preview. */
     private void refreshSummary() {
         EasingSpec spec = curveEditor.getEditedSpec();
         EasingSpec resolved = spec != null ? spec : EasingSpec.of(Easing.Type.LINEAR);
@@ -683,6 +754,10 @@ public class EasingCurveDialog extends Stage {
         durationSummaryLabel.setText(formatDuration(previewDurationMs) + " / " + interpolationLabel(selectedInterp));
     }
 
+    /**
+     * Describes how the easing is defined, such as "4 points" or "2 handles"; "preset" for one without
+     * parameters.
+     */
     private String pointSummaryText(EasingSpec spec) {
         Easing.Type type = spec.getType();
         if (type == Easing.Type.CURVE) {
@@ -698,6 +773,10 @@ public class EasingCurveDialog extends Stage {
         return "preset";
     }
 
+    /**
+     * Returns the smallest and largest value of the curve, measured at 49 points. More than 1 or less than 0
+     * means that the animated value overshoots. Hold always shows 0.
+     */
     private String rangeSummaryText(EasingSpec spec) {
         if (selectedInterp == Easing.Interpolation.HOLD) {
             return "0.00..0.00";
@@ -716,6 +795,7 @@ public class EasingCurveDialog extends Stage {
         return String.format(Locale.ROOT, "%.2f..%.2f", min, max);
     }
 
+    /** Returns the name of an interpolation for the user; {@code null} counts as {@code TWEEN}. */
     private String interpolationLabel(Easing.Interpolation interp) {
         return switch (interp != null ? interp : Easing.Interpolation.TWEEN) {
             case TWEEN -> "Tween";
@@ -724,6 +804,7 @@ public class EasingCurveDialog extends Stage {
         };
     }
 
+    /** Writes an easing into the text field and removes an error mark. */
     private void syncSpecField(EasingSpec spec) {
         updatingSpecField = true;
         specField.setText(Easing.formatSpec(spec != null ? spec : EasingSpec.of(Easing.Type.LINEAR)));
@@ -731,17 +812,20 @@ public class EasingCurveDialog extends Stage {
         updatingSpecField = false;
     }
 
+    /** Marks the text field as wrong or right. */
     private void setSpecFieldError(boolean error) {
         specField.setStyle(error
             ? fieldStyle() + " -fx-border-color: #d85f70; -fx-border-width: 1.5;"
             : fieldStyle());
     }
 
+    /** Shows a message in the footer, in red for an error. */
     private void setStatus(String text, boolean error) {
         statusLabel.setText(text == null ? "" : text);
         statusLabel.setStyle("-fx-text-fill: " + (error ? "#e06a78" : DIM) + "; -fx-font-size: 10px;");
     }
 
+    /** Lets the preview button say whether it starts or stops the preview. */
     private void updatePreviewButton() {
         if (previewButton == null) return;
         boolean playing = curveEditor.isAnimating();
@@ -754,6 +838,7 @@ public class EasingCurveDialog extends Stage {
             : btnStyle("#252525", "#c8c8c8", "#3d3d3d"));
     }
 
+    /** Hands the easing and interpolation to the callback and closes the window. */
     private void commitAndClose() {
         if (onApply != null) {
             onApply.accept(curveEditor.getEditedSpec(), selectedInterp);
@@ -765,6 +850,7 @@ public class EasingCurveDialog extends Stage {
     // Utilities
     // -------------------------------------------------------------------------
 
+    /** Returns the CSS of a button with these colors. */
     private static String btnStyle(String bg, String fg, String border) {
         return "-fx-background-color: " + bg + "; -fx-text-fill: " + fg + "; " +
                "-fx-border-color: " + border + "; -fx-border-width: 1; " +
@@ -772,12 +858,14 @@ public class EasingCurveDialog extends Stage {
                "-fx-font-size: 11px; -fx-padding: 5 12 5 12; -fx-cursor: hand;";
     }
 
+    /** Returns the CSS of a text field. */
     private static String fieldStyle() {
         return "-fx-background-color: #101010; -fx-text-fill: " + TEXT + "; " +
                "-fx-border-color: #343434; -fx-border-radius: 5; -fx-background-radius: 5; " +
                "-fx-font-size: 11px; -fx-padding: 5 8;";
     }
 
+    /** Formats a duration in milliseconds, using seconds from one second on. */
     private static String formatDuration(double durationMs) {
         if (durationMs >= 1000.0) {
             return String.format(Locale.ROOT, "%.1fs", durationMs / 1000.0).replace(".0s", "s");

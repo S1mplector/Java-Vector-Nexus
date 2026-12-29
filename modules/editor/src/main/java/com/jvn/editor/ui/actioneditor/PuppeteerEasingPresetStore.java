@@ -29,6 +29,7 @@ import com.jvn.core.io.PropertiesFiles;
 final class PuppeteerEasingPresetStore {
   static final String CONFIG_PATH = "config/puppeteer/easing-presets.properties";
 
+  /** Keys of the file: {@code preset.}, a number, and the field. */
   private static final Pattern PRESET_KEY =
       Pattern.compile("^preset\\.(\\d+)\\.(id|name|spec)$");
   private static final DecimalFormat INDEX_FORMAT =
@@ -87,6 +88,13 @@ final class PuppeteerEasingPresetStore {
     }
   }
 
+  /**
+   * Reads the presets in the order of their numbers. An entry without a name or with an easing that can't be
+   * parsed is left out, and a missing ID is made from the name.
+   *
+   * @return the presets; empty if the file doesn't exist
+   * @throws IOException if the file can't be read or isn't a properties file
+   */
   private static List<Preset> read(Path file) throws IOException {
     if (file == null || !Files.isRegularFile(file)) return List.of();
     Properties properties = new Properties();
@@ -196,6 +204,10 @@ final class PuppeteerEasingPresetStore {
     return candidate;
   }
 
+  /**
+   * Returns whether an ID can't be used, because it is blank or belongs to another preset than the reserved
+   * one.
+   */
   private static boolean idExists(String candidate, Collection<Preset> presets, String reservedId) {
     if (candidate == null || candidate.isBlank()) return true;
     for (Preset preset : presets) {
@@ -205,6 +217,10 @@ final class PuppeteerEasingPresetStore {
     return false;
   }
 
+  /**
+   * Reduces a text to lowercase letters, digits and single underscores. The result can be empty, for example
+   * for a name in Japanese.
+   */
   private static String sanitizeId(String raw) {
     if (raw == null) return "";
     String normalized = raw.trim().toLowerCase(Locale.ROOT)
@@ -214,6 +230,10 @@ final class PuppeteerEasingPresetStore {
     return normalized;
   }
 
+  /**
+   * Escapes a value so that {@link Properties#load} returns it unchanged. The file is written by hand because
+   * {@code Properties.store} would sort it differently and add the date.
+   */
   private static String escapeProperty(String value) {
     StringBuilder out = new StringBuilder();
     for (int i = 0; i < value.length(); i++) {

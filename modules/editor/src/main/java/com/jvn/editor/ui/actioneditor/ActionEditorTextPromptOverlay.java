@@ -14,7 +14,13 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
-/** Asks for a name on top of a Puppeteer window. Escape and a click outside the card cancel it. */
+/**
+ * Asks for a name on top of a Puppeteer window. Enter and the confirm button accept it; Escape, the cancel
+ * button and a click outside the card cancel it.
+ *
+ * <p>Like {@link ActionEditorDialogOverlay}, one overlay is reused for all prompts of a window, and
+ * {@link #showPrompt} returns at once. The answer is only given to its callback. Blank text can't be confirmed.
+ */
 final class ActionEditorTextPromptOverlay extends StackPane {
     private final Label titleLabel = new Label("Prompt");
     private final Label messageLabel = new Label();
@@ -26,6 +32,7 @@ final class ActionEditorTextPromptOverlay extends StackPane {
 
     private Consumer<String> onConfirm = value -> {};
 
+    /** Creates a hidden prompt. Add it as the last child of the pane it should cover. */
     ActionEditorTextPromptOverlay() {
         setManaged(false);
         setVisible(false);
@@ -101,10 +108,13 @@ final class ActionEditorTextPromptOverlay extends StackPane {
     /**
      * Shows the prompt and replaces the one that is showing. The text can only be confirmed if it isn't blank.
      *
+     * @param title heading; blank or {@code null} for "Prompt"
+     * @param message text above the field; blank or {@code null} for none
      * @param promptText hint shown while the field is empty
-     * @param initialValue text to start with, which is selected
-     * @param onConfirm receives the trimmed text after the prompt has closed; it isn't called when the prompt
-     * is canceled
+     * @param initialValue text to start with, which is selected; {@code null} for none
+     * @param confirmLabel text of the confirm button; blank or {@code null} for "Confirm"
+     * @param onConfirm receives the trimmed text after the prompt has closed, so it may open another prompt or
+     *     dialog; it isn't called when the prompt is canceled
      */
     void showPrompt(
         String title,
@@ -132,7 +142,7 @@ final class ActionEditorTextPromptOverlay extends StackPane {
         });
     }
 
-    /** Closes the prompt without confirming it. */
+    /** Closes the prompt without confirming it and forgets the callback. */
     void hideOverlay() {
         inputField.clear();
         onConfirm = value -> {};
@@ -145,6 +155,10 @@ final class ActionEditorTextPromptOverlay extends StackPane {
         return isVisible();
     }
 
+    /**
+     * Closes the prompt and hands over the trimmed text. If the text is blank, the prompt stays open and shows
+     * the hint again. The callback is read before closing, because closing resets it.
+     */
     private void confirm() {
         String value = normalize(inputField.getText());
         if (value.isBlank()) {
@@ -156,16 +170,19 @@ final class ActionEditorTextPromptOverlay extends StackPane {
         callback.accept(value);
     }
 
+    /** Enables the confirm button and changes the hint, depending on whether the text could be confirmed now. */
     private void refreshState() {
         boolean valid = !normalize(inputField.getText()).isBlank();
         confirmButton.setDisable(!valid);
         hintLabel.setText(valid ? "Press Enter to confirm." : "Enter a non-empty name.");
     }
 
+    /** Returns the trimmed text, never {@code null}. */
     private static String normalize(String value) {
         return value == null ? "" : value.trim();
     }
 
+    /** Returns whether a text is {@code null} or has only whitespace. */
     private static boolean isBlank(String value) {
         return value == null || value.isBlank();
     }

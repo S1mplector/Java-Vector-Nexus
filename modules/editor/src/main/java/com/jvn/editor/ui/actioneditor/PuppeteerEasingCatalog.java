@@ -16,14 +16,23 @@ final class PuppeteerEasingCatalog {
 
     /** Where an easing comes from. */
     enum Source {
+        /** One of the engine's easings. */
         BUILTIN,
+        /** Saved by the user in the project. */
         PRESET,
+        /** Added by a plugin. */
         PLUGIN
     }
 
     /**
-     * One easing in the list. The id starts with {@code builtin:}, {@code plugin:} or {@code preset:}, and
-     * {@code searchText} is lowercase.
+     * One easing in the list.
+     *
+     * @param id identifies the entry. It starts with {@code builtin:}, {@code plugin:} or {@code preset:}.
+     * @param label name shown to the user
+     * @param group kind of easing, such as its family or a plugin's category
+     * @param source where it comes from
+     * @param spec the easing with its parameters
+     * @param searchText lowercase text that a search looks in
      */
     record Entry(
         String id,
@@ -134,10 +143,15 @@ final class PuppeteerEasingCatalog {
         return entries.get(0);
     }
 
+    /** Returns the group of the built-in easing that a preset is based on. */
     private static String describeGroup(EasingSpec spec) {
         return EasingPickerModel.findByType(spec != null ? spec.getType() : Easing.Type.LINEAR).group();
     }
 
+    /**
+     * Joins everything that a search for an entry can find: its name, group, type, code and the words for its
+     * source.
+     */
     private static String buildSearchText(String label, String group, EasingSpec spec, boolean preset) {
         EasingSpec resolved = spec != null ? spec : EasingSpec.of(Easing.Type.LINEAR);
         String token = Easing.token(resolved.getType()).replace('_', ' ');

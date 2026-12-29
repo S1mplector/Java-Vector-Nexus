@@ -17,29 +17,42 @@ import com.jvn.core.animation.EasingSpec;
 import com.jvn.core.text.TextValues;
 
 /**
- * Reusable animation clip — a named snippet of keyframe data that can be
- * saved from a track selection and later applied (instanced) onto another
- * entity/group at a given playhead time, optionally with duration scaling.
- * <p>
- * Clips are persisted as simple property files under
- * {@code config/puppeteer/clips/} in the project directory.
+ * A reusable piece of animation: the keyframes of a part of a track, with times counted from the start of the
+ * clip. It can be added to another entity or group at any time and stretched while doing so.
+ *
+ * <p>A clip holds built-in properties only; custom properties of a track are left out. It knows nothing about
+ * the entity it came from, so its values are used as they are, for example as positions on the stage.
+ *
+ * <p>Clips are saved as text files with a {@code key=value} pair on each line, see {@link #serialize}.
+ * {@link AnimationClipLibrary} manages the files of a project.
  */
 public class AnimationClip {
     private String name;
+    /** Length of the captured part of the timeline. It can be longer than the time of the last keyframe. */
     private double durationMs;
     private final Map<PropertyType, List<ClipKeyframe>> channels = new LinkedHashMap<>();
 
-    /** A single keyframe inside a clip, with time relative to clip start (0 = clip start). */
+    /** A keyframe of a clip, with its time counted from the start of the clip. It can't be changed. */
     public static class ClipKeyframe {
         private final double offsetMs;
         private final double value;
         private final EasingSpec easingSpec;
         private final Easing.Interpolation interpolation;
 
+        /** Creates a keyframe with an easing and its default parameters. */
         public ClipKeyframe(double offsetMs, double value, Easing.Type easing) {
             this(offsetMs, value, easing, Easing.Interpolation.TWEEN, null);
         }
 
+        /**
+         * Creates a keyframe from the separate parts of its easing.
+         *
+         * @param offsetMs time since the start of the clip in milliseconds
+         * @param value value of the property
+         * @param easing type of the easing on the way to this keyframe
+         * @param interpolation how the value changes on the way; {@code null} for {@code TWEEN}
+         * @param easingParams parameters of the easing; {@code null} for its defaults
+         */
         public ClipKeyframe(
             double offsetMs,
             double value,
@@ -50,6 +63,10 @@ public class AnimationClip {
             this(offsetMs, value, EasingSpec.of(easing, easingParams), interpolation);
         }
 
+        /**
+         * Creates a keyframe. A {@code null} easing is linear, and a {@code null} interpolation is
+         * {@code TWEEN}.
+         */
         public ClipKeyframe(
             double offsetMs,
             double value,
@@ -62,35 +79,57 @@ public class AnimationClip {
             this.interpolation = interpolation != null ? interpolation : Easing.Interpolation.TWEEN;
         }
 
+        /** Returns the time since the start of the clip in milliseconds. */
         public double getOffsetMs() { return offsetMs; }
+        /** Returns the property's value. */
         public double getValue() { return value; }
+        /**
+         * Returns the type of the easing without its parameters. It is {@code LINEAR} for an easing from a
+         * plugin.
+         */
         public Easing.Type getEasing() { return easingSpec.getType(); }
+        /** Returns the easing with its parameters, never {@code null}. */
         public EasingSpec getEasingSpec() { return easingSpec; }
+        /** Returns how the value changes on the way to this keyframe. */
         public Easing.Interpolation getInterpolation() { return interpolation; }
+        /** Returns whether the easing is a cubic Bézier curve with its four numbers. */
         public boolean hasBezierParams() {
             return getEasing() == Easing.Type.CUSTOM
                 && easingSpec.hasParameters()
                 && easingSpec.getParameters().length == 4;
         }
+        /**
+         * Returns the control points of a cubic Bézier easing as x1, y1, x2 and y2, or {@code null} for any
+         * other easing.
+         */
         public double[] getBezierParams() {
             if (!hasBezierParams()) return null;
             return easingSpec.getParameters();
         }
     }
 
+    /** Creates an empty clip of length 0. A {@code null} name becomes "Untitled Clip". */
     public AnimationClip(String name) {
         this.name = name != null ? name : "Untitled Clip";
         this.durationMs = 0;
     }
 
+    /** Returns the name shown to the user, never {@code null}. */
     public String getName() { return name; }
+    /** Sets the name; {@code null} becomes "Untitled Clip". The clip's file isn't renamed. */
     public void setName(String name) { this.name = name != null ? name : "Untitled Clip"; }
+    /** Returns the length of the clip in milliseconds. */
     public double getDurationMs() { return durationMs; }
 
+    /**
+     * Returns an unmodifiable view of the keyframes by property. Properties without keyframes are missing. The
+     * lists themselves aren't protected and must not be changed.
+     */
     public Map<PropertyType, List<ClipKeyframe>> getChannels() {
         return Collections.unmodifiableMap(channels);
     }
 
+    /** Returns the number of keyframes of all properties together. */
     public int getKeyframeCount() {
         int total = 0;
         for (List<ClipKeyframe> keyframes : channels.values()) {
@@ -100,11 +139,12 @@ public class AnimationClip {
     }
 
     /**
-     * Capture a range from an EntityTrack as clip data.
+     * Replaces the contents of the clip by the keyframes of a part of a track. Keyframes up to half a
+     * millisecond outside of the range are included, so that rounded times aren't missed.
      *
-     * @param track the source track
-     * @param startMs range start in timeline time
-     * @param endMs range end in timeline time
+     * @param track the source track, which isn't changed
+     * @param startMs start of the range in milliseconds; it becomes time 0 of the clip
+     * @param endMs end of the range in milliseconds
      */
     public void captureFromTrack(EntityTrack track, double startMs, double endMs) {
         channels.clear();
@@ -129,12 +169,13 @@ public class AnimationClip {
     }
 
     /**
-     * Apply this clip onto a target track at the given insertion time,
-     * optionally scaling duration.
+     * Adds the clip's keyframes to a track. Where the track already has a keyframe at the same time, that one
+     * gets the clip's value but keeps its own easing, see {@link EntityTrack#upsertKeyframe}. This bypasses the
+     * command history.
      *
-     * @param target the track to apply keyframes onto
-     * @param insertTimeMs playhead position where clip starts
-     * @param durationScale 1.0 = original speed, 2.0 = double duration, etc.
+     * @param target the track to add keyframes to
+     * @param insertTimeMs time in milliseconds at which the clip starts
+     * @param durationScale 1 for the original speed, 2 for twice the duration; at least 0.01
      */
     public void applyToTrack(EntityTrack target, double insertTimeMs, double durationScale) {
         double scale = Math.max(0.01, durationScale);
@@ -149,9 +190,12 @@ public class AnimationClip {
     }
 
     /**
-     * Create a non-destructive reversed copy of this clip. Keyframe offsets are
-     * mirrored around the clip duration so the motion can be reused as an exit,
-     * return, or rewind gesture without changing the saved source clip.
+     * Returns a copy that runs backwards and has "_reversed" added to its name, for example to use an entrance
+     * as an exit. This clip isn't changed.
+     *
+     * <p>Only the times are mirrored around the length of the clip. Each keyframe keeps its own easing, which
+     * then applies to the stretch before it in the new order, so an uneven easing isn't played exactly in
+     * reverse.
      */
     public AnimationClip reversed() {
         AnimationClip reversed = new AnimationClip(name + "_reversed");
@@ -175,7 +219,10 @@ public class AnimationClip {
     // ---- Serialization ----
 
     /**
-     * Serialize this clip to a simple properties-style string.
+     * Writes the clip as text. Each line is a {@code key=value} pair: {@code clip.name},
+     * {@code clip.durationMs}, and for each property {@code clip.channel.<property>.count} and the numbered
+     * keyframes with {@code offset}, {@code value}, {@code easing}, {@code interp} and, if the easing has any,
+     * {@code params}. Numbers have a decimal point and up to four decimals.
      */
     public String serialize() {
         StringBuilder sb = new StringBuilder();
@@ -207,7 +254,12 @@ public class AnimationClip {
     }
 
     /**
-     * Deserialize a clip from properties-style text.
+     * Reads a clip from the text written by {@link #serialize}. It never fails: missing or malformed numbers
+     * become 0, unknown easings linear, and unknown keys are ignored. Files with the older {@code bezier} key
+     * and with decimal commas are understood as well.
+     *
+     * @param text text of a clip file
+     * @return the clip; an empty one named "Empty" for blank text
      */
     public static AnimationClip deserialize(String text) {
         if (text == null || text.isBlank()) return new AnimationClip("Empty");
@@ -243,7 +295,9 @@ public class AnimationClip {
     }
 
     /**
-     * Save this clip to a file.
+     * Saves the clip as a text file and creates the folders above it. An interrupted save keeps the old file.
+     *
+     * @throws IOException if the folder or file can't be written
      */
     public void saveTo(Path path) throws IOException {
         Files.createDirectories(path.getParent());
@@ -251,27 +305,46 @@ public class AnimationClip {
     }
 
     /**
-     * Load a clip from a file.
+     * Loads a clip from a file, see {@link #deserialize}.
+     *
+     * @throws IOException if the file can't be read or isn't UTF-8
      */
     public static AnimationClip loadFrom(Path path) throws IOException {
         return deserialize(Files.readString(path));
     }
 
+    /**
+     * Formats a number independently of the computer's locale, without decimals if it is almost whole and
+     * otherwise with up to four and no trailing zeros.
+     */
     private static String formatNum(double v) {
         if (Math.abs(v - Math.round(v)) < 0.0001) return Long.toString(Math.round(v));
         return String.format(Locale.ROOT, "%.4f", v).replaceAll("0+$", "").replaceAll("\\.$", "");
     }
 
-    /** Reads a number. Older versions wrote a decimal comma on some computers. */
+    /**
+     * Reads a number, or 0 if it is missing or malformed. Older versions wrote a decimal comma on some
+     * computers.
+     */
     private static double parseNumber(String text) {
         return TextValues.parseDouble(text == null ? null : text.replace(',', '.'), 0);
     }
 
+    /** Reads a whole number, or returns the default if it is missing or malformed. */
     private static int parseInt(String s, int def) {
         if (s == null || s.isBlank()) return def;
         try { return Integer.parseInt(s); } catch (Exception e) { return def; }
     }
 
+    /**
+     * Reads the easing of a keyframe from the forms that clip files have had. Parameters inside the easing
+     * text, as in {@code spring(...)}, win over those of the separate keys.
+     *
+     * @param easingValue the {@code easing} key; may be missing
+     * @param paramsValue the {@code params} key with numbers separated by commas; may be missing
+     * @param bezierValue the {@code bezier} key of older files; may be missing
+     * @return the easing; linear if nothing can be read
+     */
     private static EasingSpec parseEasingSpec(String easingValue, String paramsValue, String bezierValue) {
         if ((easingValue == null || easingValue.isBlank()) && bezierValue != null && !bezierValue.isBlank()) {
             return EasingSpec.of(Easing.Type.CUSTOM, parseParams(bezierValue));
@@ -292,6 +365,7 @@ public class AnimationClip {
         return EasingSpec.of(Easing.Type.LINEAR);
     }
 
+    /** Reads an interpolation in any case, or returns {@code TWEEN} if it is missing or unknown. */
     private static Easing.Interpolation parseInterpolation(String s) {
         if (s == null || s.isBlank()) return Easing.Interpolation.TWEEN;
         try {
@@ -301,6 +375,7 @@ public class AnimationClip {
         }
     }
 
+    /** Reads numbers separated by commas, or returns {@code null} if there are none or any of them is malformed. */
     private static double[] parseParams(String s) {
         if (s == null || s.isBlank()) return null;
         String[] parts = s.split(",");

@@ -6,7 +6,18 @@ import java.util.function.BiConsumer;
 
 import com.jvn.editor.ui.PuppeteerLauncherPanel;
 
-/** Loads the timeline that Puppeteer opens for a story position, and decides how to read it. */
+/**
+ * Loads the timeline that Puppeteer opens for a story position, and decides how to read it.
+ *
+ * <p>A timeline can be written in the script itself or stored as a file in the project's
+ * {@code scripts/timelines} folder; both end up as an {@link AnimationProject}. The static methods answer the
+ * questions that follow: whether positions are offsets of the story or coordinates of the scene, whether the
+ * playhead starts at the end, and whether the timeline is being edited or only replayed.
+ *
+ * <p>A timeline that is missing or can't be read gives {@code null} and never an exception. A timeline that
+ * exists but fails to load is also reported to the callback given to the constructor, if the caller asks for
+ * that; a missing one is not.
+ */
 public final class PuppeteerTimelineImports {
 
   private final File projectRoot;

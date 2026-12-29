@@ -31,12 +31,25 @@ final class PuppeteerClipDialogs {
     private final ActionEditorDialogOverlay overlay;
     private final PuppeteerErrorDialog errors;
 
+    /** Creates the dialogs. They open in {@code overlay}, and failures are explained by {@code errors}. */
     PuppeteerClipDialogs(ActionEditorDialogOverlay overlay, PuppeteerErrorDialog errors) {
         this.overlay = overlay;
         this.errors = errors;
     }
 
-    /** Asks for a name and saves the keyframes between two times. {@code onSaved} receives the file name. */
+    /**
+     * Asks for a name and saves the keyframes of a track between two times as a clip. Does nothing if there are
+     * no keyframes in that range. Without a project, it shows an error instead of the dialog.
+     *
+     * <p>The name can contain slashes to put the clip into a folder. The dialog stays open if the name isn't
+     * usable or saving fails.
+     *
+     * @param projectRoot the project that owns the clip
+     * @param track the track to copy from; it isn't changed
+     * @param start start of the range in milliseconds
+     * @param end end of the range in milliseconds
+     * @param onSaved receives the clip's file name after it was saved
+     */
     void showSave(@Nullable File projectRoot, EntityTrack track, double start, double end, Consumer<String> onSaved) {
         AnimationClip clip = new AnimationClip(track.getEntityName() + "_clip");
         clip.captureFromTrack(track, start, end);
@@ -210,6 +223,7 @@ final class PuppeteerClipDialogs {
         );
     }
 
+    /** Shows a clip's name above its folder, length and number of keyframes. */
     private static final class ClipCell extends ListCell<AnimationClipLibrary.Entry> {
         @Override
         protected void updateItem(AnimationClipLibrary.Entry item, boolean empty) {
@@ -231,6 +245,7 @@ final class PuppeteerClipDialogs {
         }
     }
 
+    /** Returns the clip's length, number of animated properties and number of keyframes as one line. */
     private static String clipMetaLine(AnimationClip clip) {
         return String.format(
             Locale.ROOT,
@@ -241,6 +256,7 @@ final class PuppeteerClipDialogs {
         );
     }
 
+    /** Returns the names of the properties that a clip animates, separated by commas. */
     private static String clipPropertySummary(AnimationClip clip) {
         if (clip.getChannels().isEmpty()) return "No animated channels";
         return clip.getChannels().keySet().stream()
@@ -248,6 +264,15 @@ final class PuppeteerClipDialogs {
             .collect(Collectors.joining(", "));
     }
 
+    /**
+     * Copies a clip's keyframes to a track.
+     *
+     * @param insertTimeMs time on the timeline where the clip starts
+     * @param durationScale factor for the clip's length: 2 plays it half as fast. Values below 0.05 count as
+     *     0.05.
+     * @param replaceRange whether keyframes that the track already has during the clip are removed first. Only
+     *     properties that the clip animates are affected.
+     */
     static void applyClipToTrack(
         AnimationClip clip,
         EntityTrack track,

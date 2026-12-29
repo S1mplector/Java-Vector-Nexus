@@ -20,9 +20,21 @@ import java.util.Map;
 /**
  * Lays out {@link CollapsibleToolbarCluster}s in rows that fit its width, and animates them to their new places
  * when the width changes or a cluster is expanded or pinned.
+ *
+ * <p>In {@link LayoutMode#DYNAMIC} the clusters are sorted before they are placed: pinned ones first, then
+ * collapsed ones before expanded ones, then wide ones before narrow ones, and otherwise in the order they were
+ * added. Each cluster goes into the first row that still has room, so a narrow cluster can fill a gap in an
+ * earlier row. In {@link LayoutMode#COMPACT} they keep their own order, stand closer together and jump to their
+ * places.
+ *
+ * <p>The pane needs its width to know its height, so its content bias is horizontal. An animation only moves
+ * the picture of a cluster with its translation; its layout position is the final one from the start.
  */
 public class AnimatedToolbarPane extends Region {
-    /** How clusters are laid out. Only {@code DYNAMIC} animates changes. */
+    /**
+     * How clusters are laid out. Only {@code DYNAMIC} sorts them and animates changes; {@code COMPACT} keeps
+     * their order and uses smaller gaps and headers.
+     */
     public enum LayoutMode {
         DYNAMIC,
         COMPACT
@@ -34,15 +46,28 @@ public class AnimatedToolbarPane extends Region {
     private final double hgap;
     private final double vgap;
     private final List<CollapsibleToolbarCluster> clusters = new ArrayList<>();
+    /**
+     * Position of each cluster in the order in which they were added or swapped, used when nothing else
+     * decides.
+     */
     private final Map<CollapsibleToolbarCluster, Integer> baseOrder = new IdentityHashMap<>();
+    /** Where each cluster was placed last. A cluster without an entry appears at its place without moving there. */
     private final Map<Node, LayoutCell> lastTargets = new IdentityHashMap<>();
     private final Map<Node, Timeline> activeAnimations = new IdentityHashMap<>();
     private final Map<String, MarkerRegion> markers = new LinkedHashMap<>();
     private List<CollapsibleToolbarCluster> lastOrderedClusters = List.of();
 
+    /** Whether the next layout moves the clusters to their places instead of placing them at once. */
     private boolean animateNextLayout;
     private LayoutMode layoutMode = LayoutMode.DYNAMIC;
 
+    /**
+     * Creates an empty pane. Whenever its width changes by more than half a pixel, the clusters move to their
+     * new places.
+     *
+     * @param hgap gap between the clusters of a row in pixels; negative values count as 0
+     * @param vgap gap between two rows in pixels; negative values count as 0
+     */
     public AnimatedToolbarPane(double hgap, double vgap) {
         this.hgap = Math.max(0.0, hgap);
         this.vgap = Math.max(0.0, vgap);
@@ -54,7 +79,10 @@ public class AnimatedToolbarPane extends Region {
         });
     }
 
-    /** Adds a cluster after the others. A cluster that is already in the pane is ignored. */
+    /**
+     * Adds a cluster after the others and gives it the pane's layout mode. From then on, expanding or pinning
+     * it lays out the pane again. A cluster that is already in the pane is ignored, and so is {@code null}.
+     */
     public void addCluster(CollapsibleToolbarCluster cluster) {
         if (cluster == null || clusters.contains(cluster)) {
             return;
@@ -69,7 +97,7 @@ public class AnimatedToolbarPane extends Region {
 
     /**
      * Puts a cluster in the place of another. If the old one isn't in the pane, the new one is added at the
-     * end.
+     * end. Nothing happens if either is {@code null} or both are the same.
      */
     public void replaceCluster(CollapsibleToolbarCluster oldCluster, CollapsibleToolbarCluster newCluster) {
         if (oldCluster == null || newCluster == null || oldCluster == newCluster) {
@@ -99,7 +127,10 @@ public class AnimatedToolbarPane extends Region {
         triggerAnimatedLayout();
     }
 
-    /** Removes a cluster from the pane. */
+    /**
+     * Removes a cluster from the pane, stops its movement and closes the gap. The pane keeps listening to the
+     * cluster, which only causes a needless layout.
+     */
     public void removeCluster(CollapsibleToolbarCluster cluster) {
         if (cluster == null) {
             return;
@@ -115,12 +146,18 @@ public class AnimatedToolbarPane extends Region {
         triggerAnimatedLayout();
     }
 
-    /** Returns an unmodifiable copy of the clusters. */
+    /**
+     * Returns an unmodifiable copy of the clusters in the order they were added or swapped, which can differ
+     * from the order on screen.
+     */
     public List<CollapsibleToolbarCluster> getClustersSnapshot() {
         return List.copyOf(clusters);
     }
 
-    /** Exchanges the places of two clusters. Nothing happens if either isn't in the pane. */
+    /**
+     * Exchanges the places of two clusters. Nothing happens if either isn't in the pane. In
+     * {@link LayoutMode#DYNAMIC} the change is only visible between clusters that are otherwise sorted alike.
+     */
     public void swapClusters(CollapsibleToolbarCluster first, CollapsibleToolbarCluster second) {
         if (first == null || second == null || first == second) {
             return;
@@ -144,7 +181,12 @@ public class AnimatedToolbarPane extends Region {
         return layoutMode;
     }
 
-    /** Sets the layout mode of the pane and of every cluster in it; {@code null} means {@code DYNAMIC}. */
+    /**
+     * Sets the layout mode of the pane and of every cluster in it. Changing to {@code DYNAMIC} animates the
+     * clusters to their places.
+     *
+     * @param mode the mode; {@code null} means {@code DYNAMIC}
+     */
     public void setLayoutMode(LayoutMode mode) {
         LayoutMode resolved = mode != null ? mode : LayoutMode.DYNAMIC;
         if (layoutMode == resolved) {
@@ -158,6 +200,13 @@ public class AnimatedToolbarPane extends Region {
         requestLayout();
     }
 
+    /**
+     * Adds an invisible region that always covers the given clusters. It doesn't react to the mouse and takes
+     * no space, so other code can find the area of a group of clusters by its id.
+     *
+     * @param id id of the region; nothing happens if it is blank or already registered
+     * @param members clusters to cover; nothing happens without any
+     */
     public void registerMarker(String id, Node... members) {
         if (id == null || id.isBlank() || members == null || members.length == 0 || markers.containsKey(id)) {
             return;
@@ -167,17 +216,22 @@ public class AnimatedToolbarPane extends Region {
         getChildren().add(marker);
     }
 
-    /** Requests a new layout and animates the clusters to their places. */
+    /**
+     * Requests a new layout and animates the clusters to their places. The animation is left out in
+     * {@link LayoutMode#COMPACT}.
+     */
     public void triggerAnimatedLayout() {
         animateNextLayout = true;
         requestLayout();
     }
 
+    /** Returns {@code HORIZONTAL}, because the height depends on how many rows the width allows. */
     @Override
     public Orientation getContentBias() {
         return Orientation.HORIZONTAL;
     }
 
+    /** Returns the width at which all clusters fit in one row. */
     @Override
     protected double computePrefWidth(double height) {
         Insets insets = getInsets();
@@ -189,6 +243,10 @@ public class AnimatedToolbarPane extends Region {
         return computePrefHeight(width);
     }
 
+    /**
+     * Returns the height of the rows at a width. A width of 0 or less stands for the preferred width, which
+     * gives one row.
+     */
     @Override
     protected double computePrefHeight(double width) {
         Insets insets = getInsets();
@@ -199,6 +257,10 @@ public class AnimatedToolbarPane extends Region {
         return insets.getTop() + plan.height() + insets.getBottom();
     }
 
+    /**
+     * Places the clusters and then the marker regions. Clusters move to their places if that was requested or
+     * if their order on screen has changed since the last layout.
+     */
     @Override
     protected void layoutChildren() {
         Insets insets = getInsets();
@@ -224,6 +286,15 @@ public class AnimatedToolbarPane extends Region {
         }
     }
 
+    /**
+     * Puts a node at its place. To animate it, the node is moved there at once and shifted back to where it is
+     * visible now, and the shift then shrinks to 0. An animation that is still running is replaced and
+     * continues from the current position. Differences below half a pixel aren't animated.
+     *
+     * @param node node to place
+     * @param cell its new position and size
+     * @param animateTransitions whether it moves there; a node that is placed for the first time never does
+     */
     private void placeCluster(Node node, LayoutCell cell, boolean animateTransitions) {
         LayoutCell lastCell = lastTargets.get(node);
         double visualX = node.getLayoutX() + node.getTranslateX();
@@ -266,6 +337,14 @@ public class AnimatedToolbarPane extends Region {
         lastTargets.put(node, cell);
     }
 
+    /**
+     * Distributes the clusters over rows and works out the position of each, without changing any node.
+     *
+     * @param availableWidth width for the rows in pixels
+     * @param left x position of the rows
+     * @param top y position of the first row
+     * @return positions of all clusters and the size of the content without insets
+     */
     private LayoutPlan buildLayoutPlan(double availableWidth, double left, double top) {
         double resolvedHgap = effectiveHgap();
         double resolvedVgap = effectiveVgap();
@@ -302,6 +381,7 @@ public class AnimatedToolbarPane extends Region {
         return new LayoutPlan(visualOrder, cells, contentWidth, contentHeight);
     }
 
+    /** Returns the clusters in the order in which they are placed, see the description of the class. */
     private List<CollapsibleToolbarCluster> orderedClusters() {
         if (layoutMode == LayoutMode.COMPACT) {
             return List.copyOf(clusters);
@@ -319,6 +399,10 @@ public class AnimatedToolbarPane extends Region {
         return ordered;
     }
 
+    /**
+     * Returns the preferred width of a cluster, or its minimum width if that isn't a usable number. The result
+     * is never negative.
+     */
     private double preferredClusterWidth(CollapsibleToolbarCluster cluster) {
         if (cluster == null) return 0.0;
         double width = cluster.prefWidth(-1);
@@ -328,6 +412,10 @@ public class AnimatedToolbarPane extends Region {
         return Math.max(0.0, width);
     }
 
+    /**
+     * Returns the preferred height of a cluster, or its minimum height if that isn't a usable number. The
+     * result is never negative.
+     */
     private double preferredClusterHeight(CollapsibleToolbarCluster cluster) {
         if (cluster == null) return 0.0;
         double height = cluster.prefHeight(-1);
@@ -337,6 +425,7 @@ public class AnimatedToolbarPane extends Region {
         return Math.max(0.0, height);
     }
 
+    /** Returns the width of all clusters next to each other, with the gaps between them and without insets. */
     private double naturalContentWidth() {
         if (clusters.isEmpty()) {
             return 0.0;
@@ -370,6 +459,7 @@ public class AnimatedToolbarPane extends Region {
         return List.copyOf(packed);
     }
 
+    /** Adds a cluster to the first row with enough room, or to a new one if there is none. */
     private void placeIntoBestRow(List<RowPlan> rows,
                                   CollapsibleToolbarCluster cluster,
                                   double width,
@@ -390,10 +480,18 @@ public class AnimatedToolbarPane extends Region {
         target.add(cluster, width, height, hgap);
     }
 
+    /**
+     * Returns the gap between clusters in the current mode. {@code COMPACT} takes off 5 pixels but keeps at
+     * least 2.
+     */
     private double effectiveHgap() {
         return layoutMode == LayoutMode.COMPACT ? Math.max(2.0, hgap - 5.0) : hgap;
     }
 
+    /**
+     * Returns the gap between rows in the current mode. {@code COMPACT} takes off 8 pixels but never goes below
+     * 0.
+     */
     private double effectiveVgap() {
         return layoutMode == LayoutMode.COMPACT ? Math.max(0.0, vgap - 8.0) : vgap;
     }
@@ -417,6 +515,7 @@ public class AnimatedToolbarPane extends Region {
         target.add(index, width, hgap);
     }
 
+    /** Returns whether two lists hold the same cluster objects in the same order. */
     private static boolean sameOrder(List<CollapsibleToolbarCluster> left, List<CollapsibleToolbarCluster> right) {
         if (left == right) return true;
         if (left == null || right == null || left.size() != right.size()) return false;
@@ -428,6 +527,10 @@ public class AnimatedToolbarPane extends Region {
         return true;
     }
 
+    /**
+     * Returns whether two places differ by less than half a pixel in position and size. A missing place differs
+     * from every other.
+     */
     private static boolean approximatelySame(LayoutCell left, LayoutCell right) {
         if (left == null || right == null) return false;
         return Math.abs(left.x() - right.x()) < 0.5
@@ -436,25 +539,41 @@ public class AnimatedToolbarPane extends Region {
             && Math.abs(left.height() - right.height()) < 0.5;
     }
 
+    /** Position and size of a cluster within the pane, in pixels. */
     private record LayoutCell(double x, double y, double width, double height) {}
 
+    /** A cluster in a row with the size it will get. */
     private record RowEntry(CollapsibleToolbarCluster cluster, double width, double height) {}
 
+    /**
+     * Where all clusters go.
+     *
+     * @param orderedClusters the clusters from left to right and top to bottom
+     * @param cells position and size of each cluster
+     * @param width width of the widest row
+     * @param height height of all rows with the gaps between them
+     */
     private record LayoutPlan(List<CollapsibleToolbarCluster> orderedClusters,
                               Map<Node, LayoutCell> cells,
                               double width,
                               double height) {}
 
+    /** A row that is being filled with clusters. It is as tall as its tallest cluster. */
     private static final class RowPlan {
         private final List<RowEntry> entries = new ArrayList<>();
         private double usedWidth;
         private double height;
 
+        /**
+         * Returns whether another cluster fits into the row. An empty row takes any cluster, even one that is
+         * wider than the pane. Half a pixel too much is allowed for rounding.
+         */
         private boolean canFit(double width, double availableWidth, double hgap) {
             if (entries.isEmpty()) return true;
             return usedWidth + hgap + width <= availableWidth + 0.5;
         }
 
+        /** Adds a cluster at the end of the row and updates the row's width and height. */
         private void add(CollapsibleToolbarCluster cluster, double width, double height, double hgap) {
             if (!entries.isEmpty()) {
                 usedWidth += hgap;
@@ -464,10 +583,12 @@ public class AnimatedToolbarPane extends Region {
             this.height = Math.max(this.height, height);
         }
 
+        /** Returns the row's clusters from left to right. */
         private List<RowEntry> entries() {
             return entries;
         }
 
+        /** Returns the height of the tallest cluster. */
         private double height() {
             return height;
         }
@@ -495,6 +616,10 @@ public class AnimatedToolbarPane extends Region {
         }
     }
 
+    /**
+     * The invisible region of {@link #registerMarker}. It isn't managed, so it doesn't affect the size of the
+     * pane.
+     */
     private static final class MarkerRegion extends Region {
         private final List<Node> members;
 
@@ -506,6 +631,11 @@ public class AnimatedToolbarPane extends Region {
             setOpacity(0.0);
         }
 
+        /**
+         * Moves the region around those of its members that have been placed. Without any, its size becomes 0.
+         *
+         * @param cells places of the clusters after the current layout
+         */
         private void update(Map<Node, LayoutCell> cells) {
             if (members.isEmpty() || cells == null) {
                 resizeRelocate(0.0, 0.0, 0.0, 0.0);

@@ -5,12 +5,26 @@ import com.jvn.core.animation.Easing;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** A ready-made animation, such as a fade or a shake, that adds keyframes to a track. */
+/**
+ * A ready-made animation, such as a fade or a shake, that adds keyframes to a track. The presets are the
+ * constants of this class; {@link #ALL} lists them in the order of the menu. Clips made by the user are
+ * {@link AnimationClip}s instead.
+ *
+ * <p>Presets hold absolute values. Position presets start or end at 0, so they don't start from where the
+ * entity is.
+ */
 public class AnimationPreset {
     private final String name;
     private final String category;
     private final Map<PropertyType, Keyframe[]> keyframes;
 
+    /**
+     * Creates a preset.
+     *
+     * @param name name shown to the user
+     * @param category group in which it is listed
+     * @param keyframes keyframes by property, with times counted from the start of the preset
+     */
     private AnimationPreset(String name, String category, Map<PropertyType, Keyframe[]> keyframes) {
         this.name = name;
         this.category = category;
@@ -23,11 +37,13 @@ public class AnimationPreset {
     public String getCategory() { return category; }
 
     /**
-     * Adds copies of the preset's keyframes to a track, starting at a time.
+     * Adds copies of the preset's keyframes to a track.
      *
+     * <p>The values are used as they are and not added to the track's current ones, so a slide ends at position
+     * 0. A keyframe that is already at the same time gets the new value but keeps its easing.
      *
-     * The values are used as they are and not added to the track's current ones, so a slide ends at position 0.
-     * A keyframe that is already at the same time gets the new value but keeps its easing.
+     * @param track track to change; this bypasses the command history
+     * @param startTimeMs time in milliseconds at which the preset starts
      */
     public void applyTo(EntityTrack track, double startTimeMs) {
         for (var entry : keyframes.entrySet()) {
@@ -43,6 +59,7 @@ public class AnimationPreset {
         }
     }
 
+    /** Builds the keyframe map of a preset from properties and {@code Keyframe[]}s given in turn. */
     private static Map<PropertyType, Keyframe[]> kf(Object... args) {
         Map<PropertyType, Keyframe[]> map = new LinkedHashMap<>();
         for (int i = 0; i < args.length; i += 2) {
@@ -51,7 +68,9 @@ public class AnimationPreset {
         return map;
     }
 
+    /** Returns a linear keyframe at a time in milliseconds. */
     private static Keyframe k(double t, double v) { return new Keyframe(t, v); }
+    /** Returns a keyframe at a time in milliseconds with an easing on the way to it. */
     private static Keyframe k(double t, double v, Easing.Type e) { return new Keyframe(t, v, e); }
 
     public static final AnimationPreset FADE_IN = new AnimationPreset("Fade In", "Entrance", kf(
@@ -115,6 +134,7 @@ public class AnimationPreset {
         PropertyType.SCALE_Y, new Keyframe[]{k(0, 1), k(1500, 1.05, Easing.Type.EASE_IN_OUT_SINE), k(3000, 1, Easing.Type.EASE_IN_OUT_SINE)}
     ));
 
+    /** All presets in the order in which the editor offers them. */
     public static final AnimationPreset[] ALL = {
         FADE_IN, FADE_OUT,
         SLIDE_FROM_LEFT, SLIDE_FROM_RIGHT, SLIDE_FROM_BOTTOM,

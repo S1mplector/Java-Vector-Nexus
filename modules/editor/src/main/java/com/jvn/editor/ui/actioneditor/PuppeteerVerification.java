@@ -13,27 +13,48 @@ import com.jvn.core.vn.LayerTargetNaming;
 import com.jvn.core.vn.VnCharacter;
 
 /**
- * Checks a timeline before its code is exported or it is registered for the game. Findings of severity
- * {@code ERROR} block the action; the user may accept warnings.
+ * Checks a timeline before its code is exported or it is registered for the game. It adds checks that need the
+ * project, such as whether files exist, to those of {@link TimelineDiagnostic}. Findings of severity
+ * {@code ERROR} block the action; the user may accept warnings. {@link PuppeteerExportReviewDialogs} shows
+ * them.
+ *
+ * <p>The class only reads the project and has no state. The names of timelines are checked separately with
+ * {@link #validateTimelineName}, because a name is only needed for saving and registering.
  */
 final class PuppeteerVerification {
+    /** Longest allowed timeline name in characters. */
     private static final int MAX_TIMELINE_NAME_LENGTH = 96;
+    /** Suggestion shown with every finding about unsuitable characters in a name. */
     private static final String TIMELINE_NAME_RULES =
         "Use letters, numbers, underscores, dashes, or dots. Do not use spaces, slashes, '..', or reserved device names.";
+    /**
+     * Names that Windows reserves for devices, in lower case. A file can't have such a name, with or without an
+     * extension.
+     */
     private static final Set<String> RESERVED_FILE_NAMES = Set.of(
         "con", "prn", "aux", "nul",
         "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8", "com9",
         "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9"
     );
 
+    /** What the user is about to do with the timeline. */
     enum Mode {
+        /** Generate the code, to copy or insert it. Only the general checks run. */
         EXPORT_CODE,
+        /**
+         * Make the timeline available to the game under its name. The checks for baked groups, camera tracks
+         * and the resulting timeline data run too.
+         */
         REGISTER_RUNTIME
     }
 
     private PuppeteerVerification() {
     }
 
+    /**
+     * Does the same as {@link #diagnose(AnimationProject, Set, File, Mode, VnCharacter, String)} without
+     * checking the layers of a character.
+     */
     static List<TimelineDiagnostic.Message> diagnose(
         AnimationProject project,
         Set<String> knownEntities,
@@ -43,6 +64,18 @@ final class PuppeteerVerification {
         return diagnose(project, knownEntities, projectRoot, mode, null, null);
     }
 
+    /**
+     * Runs all checks and returns what they found, in the order of the checks and not sorted by severity.
+     *
+     * @param project timeline to check; {@code null} gives an empty list
+     * @param knownEntities names of the entities in the scene, or {@code null} if they aren't known
+     * @param projectRoot folder to which relative asset paths belong, or {@code null}
+     * @param mode decides whether the checks for registering are included
+     * @param character character whose layers the tracks may belong to, or {@code null} to skip the check of
+     *     layers
+     * @param characterId id of the character in the story; blank or {@code null} also skips the check of layers
+     * @return an unmodifiable list, empty if nothing was found
+     */
     static List<TimelineDiagnostic.Message> diagnose(
         AnimationProject project,
         Set<String> knownEntities,
@@ -73,6 +106,17 @@ final class PuppeteerVerification {
         return Collections.unmodifiableList(messages);
     }
 
+    /**
+     * Checks whether a name can be used for a timeline. The name becomes a file name and is written in story
+     * scripts, so it must start with a letter or digit, contain only letters, digits, {@code _}, {@code -} and
+     * {@code .}, have at most 96 characters and no {@code ..}, and not be a device name of Windows such as
+     * {@code con} or {@code con.old}.
+     *
+     * <p>All problems are listed, not just the first. Only a blank name gives a single finding.
+     *
+     * @param rawName the name; spaces around it are ignored
+     * @return an unmodifiable list of errors, empty if the name is fine
+     */
     static List<TimelineDiagnostic.Message> validateTimelineName(String rawName) {
         List<TimelineDiagnostic.Message> messages = new ArrayList<>();
         String name = rawName == null ? "" : rawName.trim();
@@ -131,11 +175,16 @@ final class PuppeteerVerification {
         return Collections.unmodifiableList(messages);
     }
 
+    /** Returns whether {@link #validateTimelineName} finds nothing wrong with a name. */
     static boolean isValidTimelineName(String rawName) {
         return validateTimelineName(rawName).stream()
             .noneMatch(message -> message.severity() == TimelineDiagnostic.Severity.ERROR);
     }
 
+    /**
+     * Warns if the timeline has no tracks, groups, audio cues or event cues at all. A track without keyframes
+     * counts as content here.
+     */
     private static void diagnoseContent(AnimationProject project, List<TimelineDiagnostic.Message> messages) {
         boolean hasTracks = project.getTracks().iterator().hasNext();
         boolean hasGroups = project.getGroups().iterator().hasNext();
@@ -151,6 +200,10 @@ final class PuppeteerVerification {
         }
     }
 
+    /**
+     * Reports audio cues whose file is missing, as errors, and cues with an absolute path, as warnings, because
+     * that path won't exist on a player's computer. A cue without a file is left to the other checks.
+     */
     private static void diagnoseAudioFiles(
         AnimationProject project,
         File projectRoot,
@@ -182,6 +235,10 @@ final class PuppeteerVerification {
         }
     }
 
+    /**
+     * Reports missing images and absolute paths of the entities stored with the project. The image path of an
+     * entity can name several layers, separated by {@code |}; each is checked.
+     */
     private static void diagnoseSceneEntityAssets(
         AnimationProject project,
         File projectRoot,
@@ -220,6 +277,11 @@ final class PuppeteerVerification {
     /** Part of the description of every warning about a rotation that loses its pivot. */
     static final String ORBIT_PIVOT_RISK_MARKER = "orbit pivot may not export/reload correctly";
 
+    /**
+     * Warns about each entity whose rotation would be exported without its pivot. The text names the cause,
+     * because the solution differs: there is no pivot at all, the pivot is taken from another entity that has
+     * none, or the picture that the pivot refers to isn't known.
+     */
     private static void diagnoseOrbitPivotRisk(
         AnimationProject project,
         List<TimelineDiagnostic.Message> messages
@@ -277,6 +339,14 @@ final class PuppeteerVerification {
     /** Part of the description of every warning about a character layer that the game would not find. */
     static final String UNRESOLVED_LAYER_PROXY_MARKER = "does not resolve to a runtime proxy";
 
+    /**
+     * Warns about tracks that are named like a layer or layer group of the character but match no entity of the
+     * scene under any of the names that {@link LayerTargetNaming} gives the layer. Such keyframes would move
+     * nothing in the game. Tracks without keyframes are ignored. The names of groups are tried for
+     * {@code neutral} and every declared expression.
+     *
+     * <p>Nothing is checked if the character or the names in the scene aren't known.
+     */
     private static void diagnoseUnresolvedLayerProxies(
         AnimationProject project,
         VnCharacter character,
@@ -325,6 +395,7 @@ final class PuppeteerVerification {
         }
     }
 
+    /** Returns the number of keyframes in a track, those of custom properties included. */
     private static int trackKeyframeCount(EntityTrack track) {
         int count = 0;
         for (PropertyType property : PropertyType.values()) {
@@ -409,6 +480,10 @@ final class PuppeteerVerification {
         }
     }
 
+    /**
+     * Checks the data that would be registered, with groups already applied to their members, and adds what
+     * {@link #diagnose} hasn't reported yet.
+     */
     private static void diagnoseRuntimeData(
         AnimationProject project,
         List<TimelineDiagnostic.Message> messages
@@ -424,6 +499,12 @@ final class PuppeteerVerification {
         }
     }
 
+    /**
+     * Returns the file that a path means. An absolute path is used as it is and a relative one belongs to the
+     * project. Without a project folder, it is relative to the folder in which the editor runs.
+     *
+     * @return the file, which need not exist, or {@code null} for a blank path
+     */
     private static Path resolveProjectPath(File projectRoot, String rawPath) {
         String path = rawPath == null ? "" : rawPath.trim();
         if (path.isBlank()) return null;
@@ -438,11 +519,16 @@ final class PuppeteerVerification {
         return direct.normalize();
     }
 
+    /** Returns whether a path is absolute by the rules of this computer. {@code C:/x} is not absolute on Linux. */
     private static boolean isAbsolutePath(String rawPath) {
         if (rawPath == null || rawPath.isBlank()) return false;
         return Path.of(rawPath.trim()).isAbsolute();
     }
 
+    /**
+     * Returns whether a track has a keyframe in any property, custom ones included. {@code null} counts as not
+     * animated.
+     */
     private static boolean isAnimated(EntityTrack track) {
         if (track == null) return false;
         for (PropertyType property : PropertyType.values()) {
@@ -454,6 +540,7 @@ final class PuppeteerVerification {
         return false;
     }
 
+    /** Translates the severity used by the checks of timeline data. {@code null} counts as {@code INFO}. */
     private static TimelineDiagnostic.Severity mapSeverity(TimelineDataDiagnostics.Severity severity) {
         if (severity == null) return TimelineDiagnostic.Severity.INFO;
         return switch (severity) {
@@ -463,6 +550,10 @@ final class PuppeteerVerification {
         };
     }
 
+    /**
+     * Adds a finding unless the list has one with the same severity, target and description. Two suggestions
+     * for the same problem aren't kept.
+     */
     private static void addIfAbsent(
         List<TimelineDiagnostic.Message> messages,
         TimelineDiagnostic.Message candidate

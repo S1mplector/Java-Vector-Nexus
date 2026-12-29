@@ -69,6 +69,7 @@ final class PuppeteerEasingPresetLibraryPanel extends VBox {
     private final Button btnImport = new Button("Import...");
     private final Button btnExport = new Button("Export...");
 
+    /** The presets as they were last read from or written to the project file. */
     private final List<PuppeteerEasingPresetStore.Preset> presets = new ArrayList<>();
 
     private File projectRoot;
@@ -176,29 +177,44 @@ final class PuppeteerEasingPresetLibraryPanel extends VBox {
         refreshView();
     }
 
+    /**
+     * Shows the presets of another project. {@code null} empties the panel and turns off everything that needs
+     * a project.
+     */
     void setProjectRoot(File root) {
         projectRoot = root;
         reloadLibrary();
     }
 
+    /**
+     * Sets where the panel gets the easing that is being edited, which it previews and saves. {@code null}
+     * stands for a linear easing.
+     */
     void setCurrentSpecSupplier(Supplier<EasingSpec> supplier) {
         currentSpecSupplier = supplier != null ? supplier : () -> EasingSpec.of(Easing.Type.LINEAR);
         refreshPreview();
     }
 
+    /**
+     * Sets where the panel gets the entry chosen in the easing list. If it is a preset, the panel selects it
+     * too.
+     */
     void setSelectedEntrySupplier(Supplier<PuppeteerEasingCatalog.Entry> supplier) {
         selectedEntrySupplier = supplier != null ? supplier : () -> null;
         refreshView();
     }
 
+    /** Sets what happens when the user applies a preset. The callback receives the preset's easing. */
     void setOnPresetApplied(Consumer<EasingSpec> callback) {
         onPresetApplied = callback != null ? callback : spec -> {};
     }
 
+    /** Sets what happens after the project's presets were changed on disk. */
     void setOnLibraryChanged(Runnable callback) {
         onLibraryChanged = callback != null ? callback : () -> {};
     }
 
+    /** Shows the panel and brings it up to date, or hides it so that it takes no space. It is hidden at first. */
     void toggleVisible() {
         boolean next = !isVisible();
         setVisible(next);
@@ -208,14 +224,23 @@ final class PuppeteerEasingPresetLibraryPanel extends VBox {
         }
     }
 
+    /** Returns whether the panel is shown. */
     boolean isPanelVisible() {
         return isVisible();
     }
 
+    /** Returns whether a project is open, so that presets can be saved. */
     boolean hasProjectAccess() {
         return hasProject();
     }
 
+    /**
+     * Saves the easing that is being edited as a new preset.
+     *
+     * @param preferredName name of the preset; {@code null} uses the text in the name field
+     * @return false if there is no project or the name is blank or taken. A failure to write the file only
+     *     shows in the status line.
+     */
     boolean saveCurrentSpecAsPreset(String preferredName) {
         if (preferredName != null) {
             presetNameField.setText(preferredName);
@@ -223,6 +248,7 @@ final class PuppeteerEasingPresetLibraryPanel extends VBox {
         return saveCurrentAsPreset();
     }
 
+    /** Reads the presets from the project file again and shows how many there are. */
     void reloadLibrary() {
         presets.clear();
         if (projectRoot != null) {
@@ -241,6 +267,7 @@ final class PuppeteerEasingPresetLibraryPanel extends VBox {
         refreshActionState();
     }
 
+    /** Updates the selection, file path, curves and buttons without reading the file. */
     void refreshView() {
         syncSelectionFromEditor();
         updateFilePathLabel();
@@ -248,6 +275,7 @@ final class PuppeteerEasingPresetLibraryPanel extends VBox {
         refreshActionState();
     }
 
+    /** Passes the selected preset to the callback, or moves the focus to the list if none is selected. */
     private void applySelectedPreset() {
         PuppeteerEasingPresetStore.Preset selected = presetList.getSelectionModel().getSelectedItem();
         if (selected == null) {
@@ -258,6 +286,13 @@ final class PuppeteerEasingPresetLibraryPanel extends VBox {
         setStatus("Applied preset '" + selected.name() + "'.", false);
     }
 
+    /**
+     * Saves the easing that is being edited under the name in the name field. Problems are shown in the status
+     * line.
+     *
+     * @return false if there is no project or the name is blank or taken. The result is true even if the file
+     *     couldn't be written.
+     */
     private boolean saveCurrentAsPreset() {
         if (!hasProject()) {
             setStatus("Open a project before saving presets.", true);
@@ -285,6 +320,10 @@ final class PuppeteerEasingPresetLibraryPanel extends VBox {
         return true;
     }
 
+    /**
+     * Adds a copy of the selected preset. The copy gets the name in the name field, or the old name with "Copy"
+     * if the field is blank or still has the old name.
+     */
     private void duplicateSelectedPreset() {
         PuppeteerEasingPresetStore.Preset selected = presetList.getSelectionModel().getSelectedItem();
         if (selected == null) {
@@ -304,6 +343,10 @@ final class PuppeteerEasingPresetLibraryPanel extends VBox {
         persistPresets(updated, "Duplicated preset as '" + preferred + "'.");
     }
 
+    /**
+     * Gives the selected preset the name in the name field. Names that are blank or belong to another preset
+     * are refused.
+     */
     private void renameSelectedPreset() {
         PuppeteerEasingPresetStore.Preset selected = presetList.getSelectionModel().getSelectedItem();
         if (selected == null) {
@@ -331,6 +374,7 @@ final class PuppeteerEasingPresetLibraryPanel extends VBox {
         persistPresets(updated, "Renamed preset to '" + name + "'.");
     }
 
+    /** Deletes the selected preset without asking. */
     private void deleteSelectedPreset() {
         PuppeteerEasingPresetStore.Preset selected = presetList.getSelectionModel().getSelectedItem();
         if (selected == null) {
@@ -342,6 +386,10 @@ final class PuppeteerEasingPresetLibraryPanel extends VBox {
         persistPresets(updated, "Deleted preset '" + selected.name() + "'.");
     }
 
+    /**
+     * Adds the presets of a file that the user chooses. Existing presets stay, and imported ones with a taken
+     * name get a number.
+     */
     private void importPresetFile() {
         if (!hasProject()) {
             setStatus("Open a project before importing presets.", true);
@@ -372,6 +420,7 @@ final class PuppeteerEasingPresetLibraryPanel extends VBox {
         persistPresets(updated, "Imported " + imported.size() + " preset" + (imported.size() == 1 ? "" : "s") + ".");
     }
 
+    /** Writes all presets to a file that the user chooses. */
     private void exportPresetFile() {
         if (presets.isEmpty()) {
             setStatus("There are no presets to export.", true);
@@ -393,6 +442,7 @@ final class PuppeteerEasingPresetLibraryPanel extends VBox {
         }
     }
 
+    /** Shows the project's preset file in the system's file manager. */
     private void revealProjectFile() {
         Path file = PuppeteerEasingPresetStore.resolveProjectFile(projectRoot);
         if (file == null) {
@@ -404,6 +454,15 @@ final class PuppeteerEasingPresetLibraryPanel extends VBox {
         }
     }
 
+    /**
+     * Writes the presets to the project file, loads them again and tells the listener. Then it selects the
+     * preset whose name is in the name field, if there is one.
+     *
+     * <p>If writing fails, the panel keeps the old presets and shows the reason.
+     *
+     * @param updated all presets of the project, including unchanged ones
+     * @param successMessage text for the status line
+     */
     private void persistPresets(List<PuppeteerEasingPresetStore.Preset> updated, String successMessage) {
         if (!hasProject()) {
             setStatus("Open a project before editing presets.", true);
@@ -423,6 +482,7 @@ final class PuppeteerEasingPresetLibraryPanel extends VBox {
         }
     }
 
+    /** Selects and scrolls to the preset with a name. Case is ignored. An unknown name changes nothing. */
     private void selectPresetByName(String name) {
         if (name == null || name.isBlank()) return;
         for (PuppeteerEasingPresetStore.Preset preset : presetList.getItems()) {
@@ -434,6 +494,10 @@ final class PuppeteerEasingPresetLibraryPanel extends VBox {
         }
     }
 
+    /**
+     * Selects the preset that is chosen in the easing list. The selection stays as it is if something else is
+     * chosen there.
+     */
     private void syncSelectionFromEditor() {
         PuppeteerEasingCatalog.Entry selectedEntry = selectedEntrySupplier != null ? selectedEntrySupplier.get() : null;
         if (selectedEntry != null && selectedEntry.isPreset()) {
@@ -448,6 +512,7 @@ final class PuppeteerEasingPresetLibraryPanel extends VBox {
         }
     }
 
+    /** Enables the buttons that can be used with the current project, selection and name. */
     private void refreshActionState() {
         boolean hasProject = hasProject();
         boolean hasSelection = presetList.getSelectionModel().getSelectedItem() != null;
@@ -463,6 +528,7 @@ final class PuppeteerEasingPresetLibraryPanel extends VBox {
         presetNameField.setDisable(!hasProject);
     }
 
+    /** Draws the curve that is being edited in blue and the selected preset's in yellow, and shows both as text. */
     private void refreshPreview() {
         EasingSpec currentSpec = resolveCurrentSpec();
         PuppeteerEasingPresetStore.Preset selected = presetList.getSelectionModel().getSelectedItem();
@@ -490,6 +556,7 @@ final class PuppeteerEasingPresetLibraryPanel extends VBox {
         }
     }
 
+    /** Draws an easing as 72 short lines. Curves that overshoot are drawn beyond the axes. */
     private void drawCurve(GraphicsContext gc, EasingSpec spec, Color color, double lineWidth, double w, double h) {
         gc.setStroke(color);
         gc.setLineWidth(lineWidth);
@@ -506,6 +573,7 @@ final class PuppeteerEasingPresetLibraryPanel extends VBox {
         }
     }
 
+    /** Shows where the project's presets are stored. */
     private void updateFilePathLabel() {
         Path file = PuppeteerEasingPresetStore.resolveProjectFile(projectRoot);
         filePathLabel.setText(file == null
@@ -513,6 +581,7 @@ final class PuppeteerEasingPresetLibraryPanel extends VBox {
             : "Project file: " + file.toString().replace('\\', '/'));
     }
 
+    /** Returns the easing being edited, or a linear one if the supplier has none or fails. */
     private EasingSpec resolveCurrentSpec() {
         try {
             EasingSpec spec = currentSpecSupplier != null ? currentSpecSupplier.get() : null;
@@ -522,10 +591,12 @@ final class PuppeteerEasingPresetLibraryPanel extends VBox {
         }
     }
 
+    /** Returns whether a project is open. */
     private boolean hasProject() {
         return projectRoot != null;
     }
 
+    /** Returns the position of a preset in {@link #presets}, or -1. */
     private int indexOfPreset(String presetId) {
         for (int i = 0; i < presets.size(); i++) {
             if (presets.get(i).id().equals(presetId)) return i;
@@ -533,10 +604,12 @@ final class PuppeteerEasingPresetLibraryPanel extends VBox {
         return -1;
     }
 
+    /** Returns the name field's text without extra spaces. */
     private String normalizedFieldName() {
         return PuppeteerEasingPresetStore.normalizeName(presetNameField.getText());
     }
 
+    /** Shows a message at the bottom of the panel, in red if it is an error. */
     private void setStatus(String message, boolean error) {
         statusLabel.setText(message == null ? "" : message.trim());
         statusLabel.setStyle(error
@@ -544,6 +617,11 @@ final class PuppeteerEasingPresetLibraryPanel extends VBox {
             : "-fx-text-fill: #888888; -fx-font-size: 10px;");
     }
 
+    /**
+     * Returns a name that no preset has, by adding a number if necessary. A blank name becomes "Preset".
+     *
+     * @param reservedId ID of a preset whose name may be used again, or {@code null}
+     */
     private static String uniqueName(String preferred, List<PuppeteerEasingPresetStore.Preset> existing, String reservedId) {
         String base = PuppeteerEasingPresetStore.normalizeName(preferred);
         if (base.isBlank()) base = "Preset";
@@ -555,6 +633,7 @@ final class PuppeteerEasingPresetLibraryPanel extends VBox {
         return candidate;
     }
 
+    /** Returns whether another preset than the reserved one has this name. Case is ignored. */
     private static boolean nameExists(String candidate, List<PuppeteerEasingPresetStore.Preset> existing, String reservedId) {
         for (PuppeteerEasingPresetStore.Preset preset : existing) {
             if (preset == null) continue;
@@ -564,6 +643,7 @@ final class PuppeteerEasingPresetLibraryPanel extends VBox {
         return false;
     }
 
+    /** Returns the message of the innermost cause on one line, or its class name if it has none. */
     private static String rootMessage(Throwable throwable) {
         Throwable current = throwable;
         while (current.getCause() != null && current.getCause() != current) {
@@ -575,11 +655,13 @@ final class PuppeteerEasingPresetLibraryPanel extends VBox {
             : message.trim().replace("\n", " ");
     }
 
+    /** Gives a button its style and keeps it out of the Tab order. */
     private static void styleButton(Button button, String style) {
         button.setStyle(style);
         button.setFocusTraversable(false);
     }
 
+    /** Shows a file in the system's file manager and returns whether that worked. */
     private static boolean revealFile(File file) {
         return EditorPathExplorer.show(file);
     }

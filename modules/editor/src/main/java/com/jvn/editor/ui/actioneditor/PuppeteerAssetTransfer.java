@@ -52,11 +52,13 @@ final class PuppeteerAssetTransfer {
         return dragboard == null ? null : decode(dragboard.getString());
     }
 
+    /** Encodes a text as URL-safe Base64 without padding, so that it can't contain the separator {@code |}. */
     private static String encodePart(String value) {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(
             (value == null ? "" : value).getBytes(StandardCharsets.UTF_8));
     }
 
+    /** Reverses {@link #encodePart}. Text that isn't Base64 gives an empty string. */
     private static String decodePart(String value) {
         if (value == null || value.isBlank()) return "";
         try {

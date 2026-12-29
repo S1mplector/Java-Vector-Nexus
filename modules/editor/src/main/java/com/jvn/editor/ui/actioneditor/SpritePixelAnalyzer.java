@@ -8,14 +8,19 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Analyzes sprite images to detect non-transparent pixel regions (body parts /
- * discrete layers). Uses connected-component labeling (BFS, 4-connectivity) to
- * identify contiguous opaque areas, and returns their bounding boxes so the
- * editor can draw selection borders around them.
+ * Finds the separate visible parts of a sprite, such as an arm that is drawn apart from the body, so that the
+ * editor can draw a frame around each and offer their centers as pivots. Pixels belong together if they touch
+ * on an edge; touching only at a corner is not enough.
+ *
+ * <p>Every call reads the image again and looks at each of its pixels, which is slow for large sprites.
+ * {@link AnimationPreview} and {@link AnchorEditor} therefore keep the results by path.
  */
 public class SpritePixelAnalyzer {
 
-    /** Bounding box of a single contiguous opaque region in image-pixel space. */
+    /**
+     * Bounding box of one connected visible area, in pixels of the image. The box includes {@link #maxX} and
+     * {@link #maxY}. {@link #pixelCount} counts only the visible pixels of the area, not the whole box.
+     */
     public static class DetectedRegion {
         public final int minX;
         public final int minY;
@@ -25,6 +30,7 @@ public class SpritePixelAnalyzer {
         public final int height;
         public final int pixelCount;
 
+        /** Creates a region from its first and last column and row. Width and height are calculated from them. */
         public DetectedRegion(int minX, int minY, int maxX, int maxY, int pixelCount) {
             this.minX = minX;
             this.minY = minY;
@@ -35,7 +41,9 @@ public class SpritePixelAnalyzer {
             this.pixelCount = pixelCount;
         }
 
+        /** Returns the horizontal center of the box in pixels, which can end in .5. */
         public double centerX() { return (minX + maxX) / 2.0; }
+        /** Returns the vertical center of the box in pixels, which can end in .5. */
         public double centerY() { return (minY + maxY) / 2.0; }
     }
 
@@ -44,15 +52,21 @@ public class SpritePixelAnalyzer {
 
     private final File projectRoot;
 
+    /**
+     * Creates an analyzer for the images of a project. {@code projectRoot} can be {@code null}; then only
+     * absolute paths and images on the classpath are found.
+     */
     public SpritePixelAnalyzer(File projectRoot) {
         this.projectRoot = projectRoot;
     }
 
     /**
-     * Detects non-transparent regions in the sprite at {@code imagePath}.
+     * Returns the connected visible areas of a sprite, ordered by their topmost pixel. A pixel is visible if
+     * its alpha is above 32 of 255. Areas of fewer than 10 pixels are left out as specks.
      *
-     * @param imagePath relative (to project root) or absolute path
-     * @return bounding boxes of each contiguous opaque region, in image-pixel space
+     * @param imagePath absolute path, path in the project or name of a resource on the classpath
+     * @return the areas in pixels of the image; empty if the image isn't found, can't be read or has no visible
+     *     area
      */
     public List<DetectedRegion> detectRegions(String imagePath) {
         if (imagePath == null || imagePath.isBlank()) return List.of();
@@ -129,6 +143,10 @@ public class SpritePixelAnalyzer {
 
     // ── BFS flood fill ───────────────────────────────────────────────────────
 
+    /**
+     * Gives a label to all visible pixels that are connected to a start pixel, and marks them as visited. It
+     * uses a queue instead of recursion, which would overflow the stack for large areas.
+     */
     private static void bfsFill(boolean[][] opaque, int[][] labels, boolean[][] visited,
                                  int startX, int startY, int width, int height, int label) {
         ArrayDeque<int[]> queue = new ArrayDeque<>();
@@ -151,6 +169,12 @@ public class SpritePixelAnalyzer {
 
     // ── Image loading ────────────────────────────────────────────────────────
 
+    /**
+     * Loads an image, looking for an absolute path, then in the project and then on the classpath. The size in
+     * the file is kept.
+     *
+     * @return the image, which has no pixels if its file is damaged, or {@code null} if it isn't found
+     */
     private Image loadImage(String path) {
         try {
             // Absolute path

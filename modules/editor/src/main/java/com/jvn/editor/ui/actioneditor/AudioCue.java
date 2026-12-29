@@ -2,7 +2,12 @@ package com.jvn.editor.ui.actioneditor;
 
 import java.util.Locale;
 
-/** A sound that starts at a time of a Puppeteer animation. Cues are ordered by time. */
+/**
+ * A sound that starts at a time of a Puppeteer animation. Cues are ordered by time only, so two different cues
+ * at the same time compare as equal although {@code equals} tells them apart.
+ *
+ * <p>The channel is stored as given; which channels exist is decided by the code that plays the timeline.
+ */
 public class AudioCue implements Comparable<AudioCue> {
     private double timeMs;
     private String audioFile;
@@ -14,8 +19,8 @@ public class AudioCue implements Comparable<AudioCue> {
     /**
      * Creates a cue at full volume without a fade.
      *
-     * @param timeMs start in milliseconds; negative times become 0
-     * @param audioFile path of the audio file
+     * @param timeMs start in milliseconds; negative times and values that aren't finite become 0
+     * @param audioFile path of the audio file; {@code null} becomes an empty text
      * @param channel {@code music}, {@code sound} or {@code voice}; blank for {@code sound}
      */
     public AudioCue(double timeMs, String audioFile, String channel) {
@@ -31,7 +36,7 @@ public class AudioCue implements Comparable<AudioCue> {
 
     /** Returns the path of the audio file, never {@code null}. */
     public String getAudioFile() { return audioFile; }
-    /** Sets the path of the audio file. */
+    /** Sets the path of the audio file. It is trimmed, and {@code null} becomes an empty text. */
     public void setAudioFile(String audioFile) { this.audioFile = normalizeText(audioFile); }
 
     /** Returns the channel that plays the sound. */
@@ -78,15 +83,18 @@ public class AudioCue implements Comparable<AudioCue> {
         return String.format(Locale.ROOT, "AudioCue[t=%.0fms, %s, %s]", timeMs, channel, audioFile);
     }
 
+    /** Returns the trimmed text, never {@code null}. */
     private static String normalizeText(String value) {
         return value == null ? "" : value.trim();
     }
 
+    /** Returns the trimmed channel, or {@code sound} if it is blank. Its case is kept. */
     private static String normalizeChannel(String channel) {
         String normalized = normalizeText(channel);
         return normalized.isBlank() ? "sound" : normalized;
     }
 
+    /** Limits a number to 0 to 1, or returns the fallback if it isn't finite. */
     private static double clamp01Finite(double value, double fallback) {
         if (!Double.isFinite(value)) return fallback;
         if (value < 0.0) return 0.0;

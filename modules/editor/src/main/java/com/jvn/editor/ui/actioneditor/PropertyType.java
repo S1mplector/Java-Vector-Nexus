@@ -1,6 +1,13 @@
 package com.jvn.editor.ui.actioneditor;
 
-/** The built-in properties that Puppeteer can animate, of either an entity or the camera. */
+/**
+ * The built-in properties that Puppeteer can animate, of either an entity or the camera.
+ *
+ * <p>The matrix, blur, brightness and depth of field properties have no fixed place in timeline code. They are
+ * written as custom properties with a key such as {@code effect.blur}, and {@link #fromTimelineCustomKey}
+ * recognizes them again. Other custom properties have no constant here and are stored in {@link EntityTrack} by
+ * their key.
+ */
 public enum PropertyType {
     X("x", "Position X"),
     Y("y", "Position Y"),
@@ -32,10 +39,18 @@ public enum PropertyType {
     private final String displayName;
     private final String timelineCustomKey;
 
+    /** Creates a property that timelines know by itself. */
     PropertyType(String code, String displayName) {
         this(code, displayName, null);
     }
 
+    /**
+     * Creates a property.
+     *
+     * @param code name in code
+     * @param displayName name shown to the user
+     * @param timelineCustomKey key of the custom property that stands for it in timelines, or {@code null}
+     */
     PropertyType(String code, String displayName, String timelineCustomKey) {
         this.code = code;
         this.displayName = displayName;
@@ -68,7 +83,10 @@ public enum PropertyType {
             || this == CAMERA_DOF_FOCUS || this == CAMERA_DOF_STRENGTH || this == CAMERA_DOF_MAX_BLUR;
     }
 
-    /** Returns the value that the property has without keyframes. */
+    /**
+     * Returns the value that the property has without keyframes: 1 for scale, opacity, visibility, zoom and
+     * brightness, 0.5 for the pivot and 0 for most others.
+     */
     public double getDefaultValue() {
         return switch (this) {
             case SCALE_X, SCALE_Y, ALPHA, VISIBILITY, CAMERA_ZOOM, MATRIX_MXX, MATRIX_MYY, BRIGHTNESS -> 1.0;

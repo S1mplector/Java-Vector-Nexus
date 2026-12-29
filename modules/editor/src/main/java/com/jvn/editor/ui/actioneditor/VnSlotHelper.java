@@ -3,17 +3,10 @@ package com.jvn.editor.ui.actioneditor;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * Character-aware authoring helper for Puppeteer.
- * Provides quick-placement coordinates based on VN character slot semantics
- * (far_left / left / center / right / far_right) using the current viewport
- * resolution.
- * <p>
- * Also provides a convenience method for inserting expression-change event cues.
- */
+/** Calculates where characters stand on the stage and adds the matching keyframes and cues to a timeline. */
 public class VnSlotHelper {
 
-    /** Standard VN character slot positions as fractional X across the viewport. */
+    /** The usual places for characters, each as a fraction of the viewport's width from the left. */
     public enum Slot {
         FAR_LEFT(0.1),
         LEFT(0.25),
@@ -23,8 +16,10 @@ public class VnSlotHelper {
 
         private final double fraction;
 
+        /** Creates a slot at a fraction of the width. */
         Slot(double fraction) { this.fraction = fraction; }
 
+        /** Returns the horizontal position as a fraction of the viewport's width. */
         public double getFraction() { return fraction; }
     }
 
@@ -40,11 +35,9 @@ public class VnSlotHelper {
     }
 
     /**
-     * Compute a standard Y baseline for character placement given viewport height.
-     * Uses a bottom-third default (character feet near bottom).
+     * Returns the vertical position for a placed character: 65 percent of the viewport's height from the top.
      *
      * @param viewportHeight the viewport height in pixels
-     * @return Y coordinate (top-left origin)
      */
     public static double baselineY(double viewportHeight) {
         return viewportHeight * 0.65;
@@ -110,6 +103,10 @@ public class VnSlotHelper {
         project.addEditorEventCue(new EditorEventCue(timeMs, "expression", payload));
     }
 
+    /**
+     * Returns layer images as {@code id=path | id=path}. Layers without a path are left out, and a layer
+     * without an id is called {@code layer1}, {@code layer2} and so on after its place in the result.
+     */
     private static String encodeLayers(Map<String, String> layersById) {
         if (layersById == null || layersById.isEmpty()) return "";
         StringBuilder out = new StringBuilder();

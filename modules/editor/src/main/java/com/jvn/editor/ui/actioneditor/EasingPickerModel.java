@@ -10,10 +10,17 @@ import com.jvn.core.animation.EasingSpec;
 
 /**
  * Lists the built-in easings with their labels and groups. {@link PuppeteerEasingCatalog} adds plugin easings
- * and saved presets.
+ * and saved presets. The list is built once and never changes.
  */
 final class EasingPickerModel {
-  /** One built-in easing. {@code searchText} is lowercase. */
+  /**
+   * One built-in easing.
+   *
+   * @param type the easing
+   * @param label name shown to the user
+   * @param group heading under which it is listed: "Standard", "Spring", "Named" or "Custom"
+   * @param searchText label, name in timeline code and group in lowercase, for searching
+   */
   record Option(Easing.Type type, String label, String group, String searchText) {
     /** Returns the easing with its default parameters. */
     EasingSpec defaultSpec() {
@@ -36,7 +43,7 @@ final class EasingPickerModel {
 
   private EasingPickerModel() {}
 
-  /** Returns every built-in easing. */
+  /** Returns every built-in easing in the order of {@link Easing.Type}. The list can't be changed. */
   static List<Option> allOptions() {
     return OPTIONS;
   }
@@ -50,7 +57,7 @@ final class EasingPickerModel {
     return OPTIONS.get(0);
   }
 
-  /** Returns the options that match a search. */
+  /** Returns the options that match a search. A blank search gives all of them. */
   static List<Option> filter(String query) {
     if (query == null || query.isBlank()) return OPTIONS;
     String needle = query.trim().toLowerCase(Locale.ROOT);
@@ -61,6 +68,7 @@ final class EasingPickerModel {
     return matches;
   }
 
+  /** Builds an option for every easing type, so new types appear without a change here. */
   private static List<Option> buildOptions() {
     List<Option> options = new ArrayList<>();
     for (Easing.Type type : Easing.Type.values()) {
@@ -75,6 +83,7 @@ final class EasingPickerModel {
     return Collections.unmodifiableList(options);
   }
 
+  /** Returns the heading under which an easing is listed. */
   private static String categorize(Easing.Type type) {
     if (type == Easing.Type.CUSTOM || type == Easing.Type.CURVE) return "Custom";
     if (Easing.isNamedCurve(type)) return "Named";

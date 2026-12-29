@@ -38,13 +38,19 @@ final class PuppeteerEasingComboBox extends ComboBox<PuppeteerEasingCatalog.Entr
         "-fx-background-color: rgba(255,255,255,0.08); -fx-border-color: transparent; -fx-padding: 2 4; " +
         "-fx-background-radius: 4; -fx-border-radius: 4;";
 
+    /** The project's presets in the order of the file. */
     private final List<PuppeteerEasingPresetStore.Preset> presets = new ArrayList<>();
+    /** Everything in the list, in the order it is shown. */
     private List<PuppeteerEasingCatalog.Entry> entries = List.of();
 
     private File projectRoot;
     private Supplier<EasingSpec> currentSpecSupplier = () -> EasingSpec.of(Easing.Type.LINEAR);
     private boolean updatingValue = false;
 
+    /**
+     * Creates the list with the built-in easings and those of plugins, with the linear one selected. The
+     * project's presets appear after {@link #setProjectRoot}.
+     */
     PuppeteerEasingComboBox() {
         setEditable(false);
         setVisibleRowCount(14);
@@ -57,15 +63,24 @@ final class PuppeteerEasingComboBox extends ComboBox<PuppeteerEasingCatalog.Entr
         setCurrentSpec(EasingSpec.of(Easing.Type.LINEAR));
     }
 
+    /** Shows the presets of another project. With {@code null}, only built-in and plugin easings remain. */
     void setProjectRoot(File root) {
         projectRoot = root;
         reloadProjectPresets();
     }
 
+    /**
+     * Sets where {@link #updatePreset} gets the easing from if it isn't given one. {@code null} stands for a
+     * linear easing.
+     */
     void setCurrentSpecSupplier(Supplier<EasingSpec> supplier) {
         currentSpecSupplier = supplier != null ? supplier : () -> EasingSpec.of(Easing.Type.LINEAR);
     }
 
+    /**
+     * Selects the entry that represents an easing best, as {@link PuppeteerEasingCatalog#matchForSpec} does.
+     * The entry can differ from the easing, for example if only the type matches.
+     */
     void setCurrentSpec(EasingSpec spec) {
         PuppeteerEasingCatalog.Entry match = PuppeteerEasingCatalog.matchForSpec(entries, spec);
         if (match != null) {
@@ -73,19 +88,26 @@ final class PuppeteerEasingComboBox extends ComboBox<PuppeteerEasingCatalog.Entr
         }
     }
 
+    /** Returns the easing of the selected entry, or a linear one if nothing is selected. */
     EasingSpec getSelectedSpec() {
         PuppeteerEasingCatalog.Entry value = getValue();
         return value != null ? value.spec() : EasingSpec.of(Easing.Type.LINEAR);
     }
 
+    /** Returns the selected entry, or {@code null}. */
     PuppeteerEasingCatalog.Entry getSelectedEntry() {
         return getValue();
     }
 
+    /** Returns a copy of the presets that are loaded. */
     List<PuppeteerEasingPresetStore.Preset> getProjectPresets() {
         return List.copyOf(presets);
     }
 
+    /**
+     * Reads the presets from disk again and rebuilds the list. The selection moves to the entry that fits the
+     * easing selected before.
+     */
     void reloadProjectPresets() {
         EasingSpec currentSpec = getSelectedSpec();
         presets.clear();
@@ -101,6 +123,15 @@ final class PuppeteerEasingComboBox extends ComboBox<PuppeteerEasingCatalog.Entr
         // Preset management moved into PuppeteerEasingPresetLibraryPanel.
     }
 
+    /**
+     * Replaces a preset's name and easing, saves the file and selects the preset.
+     *
+     * @param presetEntryId ID of the preset, with or without {@code preset:}
+     * @param presetName the new name. It must not be blank or belong to another preset; case is ignored.
+     * @param spec the new easing, or {@code null} for the one being edited
+     * @return false if there is no project, the preset is unknown, the name can't be used or the file can't be
+     *     written
+     */
     boolean updatePreset(String presetEntryId, String presetName, EasingSpec spec) {
         if (projectRoot == null) return false;
         String presetId = stripPresetPrefix(presetEntryId);
@@ -130,6 +161,14 @@ final class PuppeteerEasingComboBox extends ComboBox<PuppeteerEasingCatalog.Entr
         }
     }
 
+    /**
+     * Renames a preset, saves the file and selects the preset.
+     *
+     * @param presetEntryId ID of the preset, with or without {@code preset:}
+     * @param preferredName the new name; {@code null} keeps the old one
+     * @return false if there is no project, the preset is unknown, the name is blank or taken, or the file
+     *     can't be written
+     */
     boolean renamePreset(String presetEntryId, String preferredName) {
         if (projectRoot == null) return false;
         String presetId = stripPresetPrefix(presetEntryId);
@@ -160,6 +199,13 @@ final class PuppeteerEasingComboBox extends ComboBox<PuppeteerEasingCatalog.Entr
         }
     }
 
+    /**
+     * Deletes a preset and saves the file. The easing that was selected stays selected, if necessary through a
+     * built-in entry of the same type. Keyframes that use the deleted preset's easing don't change.
+     *
+     * @param presetEntryId ID of the preset, with or without {@code preset:}
+     * @return false if there is no project, the preset is unknown or the file can't be written
+     */
     boolean deletePreset(String presetEntryId) {
         if (projectRoot == null) return false;
         String presetId = stripPresetPrefix(presetEntryId);
@@ -180,6 +226,7 @@ final class PuppeteerEasingComboBox extends ComboBox<PuppeteerEasingCatalog.Entr
         }
     }
 
+    /** Returns the easing being edited, or the selected one if the supplier has none or fails. */
     private EasingSpec resolveCurrentSpec() {
         try {
             EasingSpec spec = currentSpecSupplier != null ? currentSpecSupplier.get() : null;
@@ -189,6 +236,7 @@ final class PuppeteerEasingComboBox extends ComboBox<PuppeteerEasingCatalog.Entr
         }
     }
 
+    /** Returns the preset's position in {@link #presets}, or -1. */
     private int indexOfPreset(String entryId) {
         String presetId = stripPresetPrefix(entryId);
         for (int i = 0; i < presets.size(); i++) {
@@ -197,12 +245,18 @@ final class PuppeteerEasingComboBox extends ComboBox<PuppeteerEasingCatalog.Entr
         return -1;
     }
 
+    /** Turns the ID of a list entry into the ID in the preset file. Other IDs are returned unchanged. */
     private String stripPresetPrefix(String entryId) {
         return entryId != null && entryId.startsWith("preset:")
             ? entryId.substring("preset:".length())
             : entryId;
     }
 
+    /**
+     * Selects an entry in both the selection model and the value.
+     *
+     * @param fireAction whether to fire an extra action event if the value changed
+     */
     private void applySelection(PuppeteerEasingCatalog.Entry entry, boolean fireAction) {
         if (entry == null) return;
         PuppeteerEasingCatalog.Entry previous = getValue();
@@ -218,6 +272,7 @@ final class PuppeteerEasingComboBox extends ComboBox<PuppeteerEasingCatalog.Entr
         }
     }
 
+    /** Selects the entry with an ID, or the one that fits an easing if the ID isn't in the list. */
     private void selectEntryById(String entryId, EasingSpec fallbackSpec) {
         if (entryId != null) {
             for (PuppeteerEasingCatalog.Entry entry : entries) {
@@ -306,6 +361,10 @@ final class PuppeteerEasingComboBox extends ComboBox<PuppeteerEasingCatalog.Entr
         };
     }
 
+    /**
+     * Creates a small button for a row of the list. It consumes mouse presses, so that clicking it doesn't also
+     * select the row.
+     */
     private static Button createCellActionButton(Region icon, String tooltipText) {
         Button button = new Button();
         button.setGraphic(icon);

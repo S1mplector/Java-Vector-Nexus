@@ -18,8 +18,25 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
 /**
- * Shows how animated values change over time as curves. {@link TimelinePanel} creates it and keeps its
- * scrolling and zoom in step with the timeline.
+ * Shows how animated values change over time as curves, with a dot for each keyframe. {@link TimelinePanel}
+ * creates it and shows it in place of the rows; {@link #sync} gives it the timeline's scrolling, zoom and
+ * selection.
+ *
+ * <p>It shows the properties of one entity or group. The selected property is drawn on top, and the vertical
+ * range follows its values. All properties share that range, so the curves of others can be outside of it.
+ *
+ * <p>Mouse and keys:
+ * <ul>
+ * <li>Dragging a dot changes the time and value of a keyframe, with Shift only one of them. The drag can be
+ * undone as one step.</li>
+ * <li>A double-click on a dot opens the easing editor.</li>
+ * <li>Clicking or dragging in the header moves the playhead.</li>
+ * <li>The wheel moves the view, with Ctrl it zooms the time and with Alt the values. Dragging with the middle
+ * button moves the view as well.</li>
+ * </ul>
+ *
+ * <p>Scrolling and zooming here stays within the graph until the next {@code sync}, which replaces it with that
+ * of the timeline.
  */
 public class GraphEditorPanel extends Pane {
 
@@ -53,11 +70,14 @@ public class GraphEditorPanel extends Pane {
     private Keyframe selectedKeyframe;
 
     // === Track cache ===
+    /** The track that is shown, found once after each {@link #sync}. */
     private EntityTrack cachedTrack;
     private boolean cacheDirty = true;
 
     // === Y-axis viewport ===
+    /** Lowest value that is visible, at the bottom edge. */
     private double valueViewMin = -1;
+    /** Highest value that is visible, just below the header. */
     private double valueViewMax =  1;
 
     // === Hover ===
@@ -92,6 +112,13 @@ public class GraphEditorPanel extends Pane {
 
     private final Canvas canvas = new Canvas();
 
+    /**
+     * Creates the panel.
+     *
+     * @param project project whose values are shown
+     * @param commandStack receives finished drags for undo; may be {@code null}
+     * @param selectionModel selection shared with the timeline; a click on a dot replaces it
+     */
     public GraphEditorPanel(AnimationProject project,
                              PuppeteerCommand.Stack commandStack,
                              KeyframeSelectionModel selectionModel) {
@@ -118,11 +145,29 @@ public class GraphEditorPanel extends Pane {
     // Public API — setters / sync
     // -------------------------------------------------------------------------
 
+    /** Sets what is called after a drag has changed a keyframe. */
     public void setOnEdited(Runnable r)                     { onEdited = r; }
+    /** Sets who receives a keyframe that was clicked. */
     public void setOnKeyframeSelected(Consumer<Keyframe> c) { onKeyframeSelected = c; }
+    /**
+     * Sets who receives the new time in milliseconds when the playhead was moved here. The project already has
+     * the new time.
+     */
     public void setOnPlayheadChanged(Consumer<Double> c)    { onPlayheadChanged = c; }
+    /** Sets what a double-click on a keyframe does. */
     public void setOnOpenEasingEditor(Runnable r)           { onOpenEasingEditor = r; }
 
+    /**
+     * Takes over the state of the timeline and draws the graph again. If the entity changes, the vertical range
+     * is fitted to its values; otherwise the user's range is kept.
+     *
+     * @param scrollX horizontal scroll position in pixels
+     * @param pixelsPerMs zoom of the time axis in pixels per millisecond
+     * @param selectedEntity name of the entity or group; {@code null} for none
+     * @param selectedGroup whether the name is that of a group
+     * @param selectedProperty property to emphasize; may be {@code null}
+     * @param selectedKeyframe keyframe to highlight; may be {@code null}
+     */
     public void sync(double scrollX, double pixelsPerMs,
                      String selectedEntity, boolean selectedGroup,
                      PropertyType selectedProperty, Keyframe selectedKeyframe) {
@@ -139,6 +184,11 @@ public class GraphEditorPanel extends Pane {
         render();
     }
 
+    /**
+     * Fits the vertical range to the values of the selected property, or of the first animated one if it has no
+     * keyframes. Values that hardly change get a range typical for the property, so that they aren't blown up
+     * to the full height. Call {@link #render} to see the result.
+     */
     public void autoFitY() {
         EntityTrack track = resolveTrack();
         PropertyType prop = selectedProperty;
@@ -175,7 +225,7 @@ public class GraphEditorPanel extends Pane {
         }
     }
 
-    /** Returns a "typical full range" for a property, used for padding and minimum span. */
+    /** Returns a typical range of values for a property, used for padding and for the smallest visible range. */
     private static double defaultRangeFor(PropertyType prop) {
         if (prop == null) return 2.0;
         return switch (prop) {
@@ -203,14 +253,19 @@ public class GraphEditorPanel extends Pane {
     // Coordinate mapping
     // -------------------------------------------------------------------------
 
+    /** Returns the x position of a time in milliseconds. */
     private double timeToX(double ms)  { return LABEL_WIDTH + ms * pixelsPerMs - scrollX; }
+    /** Returns the time in milliseconds at an x position. It can be negative left of the start. */
     private double xToTime(double x)   { return (x - LABEL_WIDTH + scrollX) / pixelsPerMs; }
+    /** Returns the height of the graph below the header, at least 1. */
     private double graphH()            { return Math.max(1, canvas.getHeight() - HEADER_HEIGHT); }
 
+    /** Returns the y position of a value. Larger values are higher up. */
     private double valueToY(double v) {
         return HEADER_HEIGHT + (valueViewMax - v) / (valueViewMax - valueViewMin) * graphH();
     }
 
+    /** Returns the value at a y position. */
     private double yToValue(double y) {
         return valueViewMax - (y - HEADER_HEIGHT) / graphH() * (valueViewMax - valueViewMin);
     }
@@ -219,6 +274,10 @@ public class GraphEditorPanel extends Pane {
     // Track / property resolution
     // -------------------------------------------------------------------------
 
+    /**
+     * Returns the track to show, or {@code null} if there is none. It is only looked up again after
+     * {@link #sync}.
+     */
     private EntityTrack resolveTrack() {
         if (!cacheDirty) return cachedTrack;
         cachedTrack = resolveTrackImpl();
@@ -226,6 +285,10 @@ public class GraphEditorPanel extends Pane {
         return cachedTrack;
     }
 
+    /**
+     * Finds the track of the selected entity or group. For the camera, any track with camera keyframes is taken
+     * if there is none with the camera's own name.
+     */
     private EntityTrack resolveTrackImpl() {
         if (selectedEntity == null || selectedEntity.isBlank()) return null;
         if (TimelinePanel.RUNTIME_CAMERA_TARGET.equals(selectedEntity)) {
@@ -245,6 +308,10 @@ public class GraphEditorPanel extends Pane {
         return project.getTrack(selectedEntity);
     }
 
+    /**
+     * Returns the properties of a track that have keyframes, in the order of {@link PropertyType}. Custom
+     * properties aren't shown.
+     */
     private List<PropertyType> animatedProperties(EntityTrack track) {
         if (track == null) return List.of();
         List<PropertyType> result = new ArrayList<>();
@@ -258,8 +325,13 @@ public class GraphEditorPanel extends Pane {
     // Hit detection
     // -------------------------------------------------------------------------
 
+    /** A keyframe under the mouse with its track and property. */
     private record DotHit(EntityTrack track, PropertyType prop, Keyframe kf) {}
 
+    /**
+     * Returns the keyframe whose dot is at a point, with a few pixels of tolerance, or {@code null}. Where dots
+     * overlap, the first property wins.
+     */
     private DotHit findDotAt(double mx, double my) {
         EntityTrack track = resolveTrack();
         if (track == null) return null;
@@ -279,6 +351,10 @@ public class GraphEditorPanel extends Pane {
     // Mouse handlers
     // -------------------------------------------------------------------------
 
+    /**
+     * Starts what the mouse does until it is released: moving the view with the middle button, the playhead in
+     * the header, or a keyframe on a dot. A clicked keyframe becomes the only selected one.
+     */
     private void onPress(MouseEvent e) {
         double x = e.getX(), y = e.getY();
 
@@ -321,6 +397,11 @@ public class GraphEditorPanel extends Pane {
         }
     }
 
+    /**
+     * Continues what {@link #onPress} started. A dragged keyframe is changed at once, so the graph shows the
+     * result, but it isn't in the command history yet. With Shift, only the direction in which the mouse has
+     * moved further counts.
+     */
     private void onDrag(MouseEvent e) {
         double x = e.getX(), y = e.getY();
 
@@ -356,6 +437,10 @@ public class GraphEditorPanel extends Pane {
         }
     }
 
+    /**
+     * Ends the drag. If a keyframe has changed, the change is added to the command history as one step and the
+     * listener is told.
+     */
     private void onRelease(MouseEvent e) {
         if (middlePanning) {
             middlePanning = false;
@@ -385,6 +470,7 @@ public class GraphEditorPanel extends Pane {
         }
     }
 
+    /** Opens the easing editor on a double-click on a dot. */
     private void onClick(MouseEvent e) {
         if (e.getButton() == MouseButton.PRIMARY && e.getClickCount() == 2) {
             DotHit hit = findDotAt(e.getX(), e.getY());
@@ -396,6 +482,7 @@ public class GraphEditorPanel extends Pane {
         }
     }
 
+    /** Highlights the keyframe under the mouse and updates the values shown beside it. */
     private void onMoved(MouseEvent e) {
         hoverX = e.getX();
         hoverY = e.getY();
@@ -405,6 +492,10 @@ public class GraphEditorPanel extends Pane {
         render();
     }
 
+    /**
+     * Zooms the time with Ctrl and the values with Alt, both around the mouse, or moves the view. The event is
+     * consumed, so the panel around it doesn't scroll as well.
+     */
     private void onScroll(ScrollEvent e) {
         if (e.isControlDown()) {
             // Zoom time axis, centered on mouse X
@@ -433,6 +524,7 @@ public class GraphEditorPanel extends Pane {
         render();
     }
 
+    /** Moves the playhead to an x position, but not before the start, and tells the listener. */
     private void seekTo(double canvasX) {
         double t = Math.max(0, xToTime(canvasX));
         project.setPlayheadMs(t);
@@ -444,6 +536,10 @@ public class GraphEditorPanel extends Pane {
     // Rendering
     // -------------------------------------------------------------------------
 
+    /**
+     * Draws everything again. It is called after each change of the state or the size; there is no animation of
+     * its own.
+     */
     public void render() {
         GraphicsContext gc = canvas.getGraphicsContext2D();
         double w = canvas.getWidth();
@@ -466,6 +562,7 @@ public class GraphEditorPanel extends Pane {
         gc.strokeLine(LABEL_WIDTH, 0, LABEL_WIDTH, h);
     }
 
+    /** Draws horizontal lines at round values with their labels. The line at 0 is stronger. */
     private void drawValueGrid(GraphicsContext gc, double w, double h) {
         double range = valueViewMax - valueViewMin;
         if (range <= 0) return;
@@ -488,6 +585,7 @@ public class GraphEditorPanel extends Pane {
         }
     }
 
+    /** Draws the header with the times and a vertical line for each of them, up to the end of the timeline. */
     private void drawTimeGridAndHeader(GraphicsContext gc, double w, double h) {
         // Header background
         gc.setFill(Color.web("#1a1a1a"));
@@ -524,6 +622,10 @@ public class GraphEditorPanel extends Pane {
         gc.strokeLine(0, HEADER_HEIGHT, w, HEADER_HEIGHT);
     }
 
+    /**
+     * Draws a curve for each animated property, the selected one last and stronger. The curves are sampled from
+     * the track, so they show the easing as it is played. A property with a single keyframe is a dashed line.
+     */
     private void drawCurves(GraphicsContext gc, double w) {
         EntityTrack track = resolveTrack();
         if (track == null) return;
@@ -579,6 +681,10 @@ public class GraphEditorPanel extends Pane {
         }
     }
 
+    /**
+     * Draws a dot for each keyframe, those of the selected property last. The selected keyframe and the one
+     * under the mouse are larger.
+     */
     private void drawKeyframeDots(GraphicsContext gc, double w) {
         EntityTrack track = resolveTrack();
         if (track == null) return;
@@ -616,6 +722,7 @@ public class GraphEditorPanel extends Pane {
         }
     }
 
+    /** Draws the playhead, unless it is outside of the visible part. */
     private void drawPlayhead(GraphicsContext gc, double h) {
         double x = timeToX(project.getPlayheadMs());
         if (x < LABEL_WIDTH || x > canvas.getWidth()) return;
@@ -626,6 +733,10 @@ public class GraphEditorPanel extends Pane {
         gc.fillPolygon(new double[]{x - 5, x + 5, x}, new double[]{0, 0, 8}, 3);
     }
 
+    /**
+     * Draws the column on the left with the entity's name and its animated properties. It covers curves that
+     * reach below it.
+     */
     private void drawLabelColumn(GraphicsContext gc, double h) {
         gc.setFill(BG_LABEL);
         gc.fillRect(0, 0, LABEL_WIDTH, h);
@@ -670,6 +781,10 @@ public class GraphEditorPanel extends Pane {
         }
     }
 
+    /**
+     * Draws the time and value at the mouse, or those of the keyframe under it. Its width is estimated from the
+     * number of characters.
+     */
     private void drawHoverReadout(GraphicsContext gc, double w) {
         if (Double.isNaN(hoverX) || hoverX < LABEL_WIDTH) return;
 
@@ -695,6 +810,10 @@ public class GraphEditorPanel extends Pane {
     // Utilities
     // -------------------------------------------------------------------------
 
+    /**
+     * Returns the distance of the time labels in milliseconds: the first round step that is at least 100 pixels
+     * wide, and 5 seconds at most.
+     */
     private double computeGridStep() {
         double base = 100.0 / pixelsPerMs;
         for (double s : new double[]{50, 100, 200, 500, 1000, 2000, 5000}) {
@@ -703,6 +822,7 @@ public class GraphEditorPanel extends Pane {
         return 5000;
     }
 
+    /** Rounds a distance up to 1, 2 or 5 times a power of ten. */
     private static double niceStep(double rough) {
         if (rough <= 0) return 1;
         double mag = Math.pow(10, Math.floor(Math.log10(rough)));
@@ -712,11 +832,13 @@ public class GraphEditorPanel extends Pane {
         return 10 * mag;
     }
 
+    /** Formats a time in milliseconds, using seconds from one second on. */
     private String formatTime(double ms) {
         if (ms >= 1000) return String.format(Locale.ROOT, "%.1fs", ms / 1000);
         return String.format(Locale.ROOT, "%.0fms", ms);
     }
 
+    /** Formats a value with fewer decimals the larger it is. */
     private String formatValue(double v) {
         double abs = Math.abs(v);
         if (abs >= 1000) return String.format(Locale.ROOT, "%.0f", v);

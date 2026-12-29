@@ -19,6 +19,7 @@ import org.jspecify.annotations.Nullable;
 final class PuppeteerErrorDialog {
     private final ActionEditorDialogOverlay overlay;
 
+    /** Creates a dialog that opens in {@code overlay}. */
     PuppeteerErrorDialog(ActionEditorDialogOverlay overlay) {
         this.overlay = overlay;
     }
@@ -39,6 +40,15 @@ final class PuppeteerErrorDialog {
             title, header, detail, null);
     }
 
+    /**
+     * Shows an error. Call it on the JavaFX thread.
+     *
+     * @param type kind of error, which gives the first suggestion
+     * @param title title of the dialog
+     * @param header what failed; a general sentence is used if it is blank
+     * @param detail why it failed. If it is blank, the message of {@code cause} is shown.
+     * @param cause the exception, whose stack trace is added to the text for copying, or {@code null}
+     */
     void show(PuppeteerErrorType type, String title, @Nullable String header, @Nullable String detail,
               @Nullable Throwable cause) {
         String summary = header == null || header.isBlank() ? "Puppeteer could not complete this action." : header.trim();
@@ -72,12 +82,18 @@ final class PuppeteerErrorDialog {
         );
     }
 
+    /** Creates the heading above a part of the dialog. */
     private static Label sectionLabel(String text) {
         Label label = new Label(text);
         label.setStyle("-fx-text-fill: #f0f0f0; -fx-font-size: 11px; -fx-font-weight: bold;");
         return label;
     }
 
+    /**
+     * Creates a text that wraps.
+     *
+     * @param color CSS color of the text
+     */
     private static Label bodyLabel(String text, String color) {
         Label label = new Label(text);
         label.setWrapText(true);
@@ -85,6 +101,10 @@ final class PuppeteerErrorDialog {
         return label;
     }
 
+    /**
+     * Returns suggestions for an error, without repeats. The type's own comes first, then those for words in
+     * the message, and last a reminder to copy the details.
+     */
     static List<String> hints(PuppeteerErrorType type, String message) {
         String text = message.toLowerCase(Locale.ROOT);
         Set<String> hints = new LinkedHashSet<>();
@@ -120,10 +140,15 @@ final class PuppeteerErrorDialog {
         return new ArrayList<>(hints);
     }
 
+    /** Returns whether the text contains any of the words. Case matters. */
     private static boolean containsAny(String text, String... words) {
         return Stream.of(words).anyMatch(text::contains);
     }
 
+    /**
+     * Returns the error as plain text for the clipboard, with the suggestions and the stack trace of
+     * {@code cause}, if there is one.
+     */
     static String report(
         PuppeteerErrorType type,
         String title,

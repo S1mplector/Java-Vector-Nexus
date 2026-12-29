@@ -41,13 +41,17 @@ import org.slf4j.LoggerFactory;
  */
 public final class PuppeteerDraftStore {
     private static final Logger log = LoggerFactory.getLogger(PuppeteerDraftStore.class);
+    /** Waiting time after the last edit before a draft is written. */
     private static final long DEFAULT_DEBOUNCE_MS = 30_000L;
+    /** Longest time that {@link #discardAndShutdown} waits for a save that is being written. */
     private static final long DISCARD_WAIT_SECONDS = 5L;
+    /** Start of the first line of a draft. The timeline's name and the time of saving follow. */
     private static final String DRAFT_HEADER_PREFIX = "# puppeteer-draft:";
 
     private final File projectRoot;
     private final long debounceMillis;
     private final ScheduledExecutorService scheduler;
+    /** The latest edits that are not on disk yet, or {@code null}. */
     private final AtomicReference<PendingSave> pending = new AtomicReference<>(null);
     /** The text this store last wrote to each draft file. */
     private final Map<Path, String> written = new ConcurrentHashMap<>();
@@ -56,10 +60,22 @@ public final class PuppeteerDraftStore {
     private ScheduledFuture<?> scheduledTask;
     private Consumer<String> onSaveCallback;
 
+    /**
+     * Creates a store that writes drafts 30 seconds after the last edit.
+     *
+     * @param projectRoot the project's folder. Without one, the store does nothing.
+     */
     public PuppeteerDraftStore(File projectRoot) {
         this(projectRoot, DEFAULT_DEBOUNCE_MS);
     }
 
+    /**
+     * Creates a store and its background thread, which runs until {@link #shutdown} or
+     * {@link #discardAndShutdown}.
+     *
+     * @param projectRoot the project's folder. Without one, the store does nothing.
+     * @param debounceMillis time without edits before a draft is written, at least 250 ms
+     */
     public PuppeteerDraftStore(File projectRoot, long debounceMillis) {
         this.projectRoot = projectRoot;
         this.debounceMillis = Math.max(250L, debounceMillis);
@@ -70,7 +86,11 @@ public final class PuppeteerDraftStore {
         });
     }
 
-    /** Coalesce-save the given timeline name + JES code after the debounce window. */
+    /**
+     * Saves the code as a draft once there have been no further calls for the waiting time. Each call replaces
+     * the code of the one before it, also if the timeline has another name. Without a project or name, nothing
+     * happens.
+     */
     public synchronized void scheduleSave(String timelineName, String jesCode) {
         if (projectRoot == null) return;
         if (timelineName == null || timelineName.isBlank()) return;
@@ -87,7 +107,10 @@ public final class PuppeteerDraftStore {
         writePendingSafely();
     }
 
-    /** Set a callback to be invoked after a successful draft save. */
+    /**
+     * Sets what happens after a draft was saved. The callback receives the timeline's name and runs on the
+     * thread that saved it, which is the store's own thread unless the save came from {@link #flushNow}.
+     */
     public synchronized void setOnSaveCallback(Consumer<String> callback) {
         this.onSaveCallback = callback;
     }
@@ -151,6 +174,10 @@ public final class PuppeteerDraftStore {
         written.forEach(this::deleteIfUnchanged);
     }
 
+    /**
+     * Deletes a draft if it still has the text that this store wrote, and forgets it. If the file can't be read
+     * or deleted, it is remembered, so that a later call tries again.
+     */
     private void deleteIfUnchanged(Path file, String text) {
         try {
             // Another window may have saved a draft of the same timeline since.
@@ -188,6 +215,12 @@ public final class PuppeteerDraftStore {
         }
     }
 
+    /**
+     * Writes the waiting draft, if there is one, and tells the callback. Blank code is not written. A failure
+     * is logged and the draft is dropped, because trying again could go on forever.
+     *
+     * <p>If the timeline was registered while the file was being written, the draft is deleted again.
+     */
     private void writePendingSafely() {
         PendingSave snapshot = pending.getAndSet(null);
         if (snapshot == null) return;
@@ -216,12 +249,17 @@ public final class PuppeteerDraftStore {
         }
     }
 
+    /** Returns the draft file of a timeline. */
     private Path draftPath(String timelineName) {
         return projectRoot.toPath()
             .resolve("config").resolve("puppeteer").resolve(".draft")
             .resolve(sanitize(timelineName.trim()) + ".jes");
     }
 
+    /**
+     * Replaces everything except letters, digits, underscores, hyphens and dots with an underscore. Different
+     * names can therefore share a draft file.
+     */
     private static String sanitize(String name) {
         if (name == null || name.isBlank()) return "untitled";
         StringBuilder out = new StringBuilder(name.length());
@@ -236,7 +274,20 @@ public final class PuppeteerDraftStore {
         return out.length() == 0 ? "untitled" : out.toString();
     }
 
+    /**
+     * A draft that can be offered to the user.
+     *
+     * @param timelineName name the draft was looked up by
+     * @param file the draft file
+     * @param code the whole text of the file, including the header line
+     * @param lastModifiedMs time of the last save in milliseconds since 1970
+     */
     public record DraftRecord(String timelineName, File file, String code, long lastModifiedMs) {}
 
+    /**
+     * Edits that wait to be written.
+     *
+     * @param registration value of {@link #registrations} when the edits were made
+     */
     private record PendingSave(String timelineName, String code, long registration) {}
 }

@@ -10,10 +10,23 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Retains independent VN group proxy state across prior timelines, then composes parent to child. */
+/**
+ * Works out where layers end up when earlier timelines moved several nested groups of a character.
+ * {@link PuppeteerSnapshotReplay} applies one track after another to the same sprite, so an outer and an inner
+ * group would overwrite each other. This class remembers the last value of every track instead and combines
+ * them from the outermost group to the layer.
+ *
+ * <p>Use one instance per replay: call {@link #record} for each timeline in the order of the story, then
+ * {@link #apply} once.
+ */
 public final class PuppeteerGroupReplay {
+    /** Last recorded value of each property, by the name of the track. */
     private final Map<String, Map<PropertyType, Double>> states = new LinkedHashMap<>();
 
+    /**
+     * Remembers the values at the end of a timeline. They replace those of earlier timelines, and properties
+     * that the timeline doesn't animate keep theirs.
+     */
     public void record(AnimationProject timeline) {
         for (EntityTrack track : timeline.getTracks()) {
             var state = states.computeIfAbsent(track.getEntityName(), key -> new EnumMap<>(PropertyType.class));
@@ -23,6 +36,16 @@ public final class PuppeteerGroupReplay {
         }
     }
 
+    /**
+     * Moves the layers of the visible characters to where their groups put them. Only layers with at least two
+     * animated groups are changed, because the others are already right.
+     *
+     * <p>Opacities are multiplied, and a layer is visible only if all of its groups are. The sprite's own
+     * rotation and scale are reset; they become part of its supplemental transform.
+     *
+     * @param baselines values of each layer before the timelines ran, by entity name. Layers without them are
+     *     skipped.
+     */
     public void apply(JesScene2D scene, PuppeteerLauncherPanel.SceneSnapshot snapshot,
                       Map<String, Map<PropertyType, Double>> baselines) {
         for (var character : snapshot.characters) {
@@ -71,6 +94,10 @@ public final class PuppeteerGroupReplay {
         }
     }
 
+    /**
+     * Returns the recorded values of the first name that has any, or an empty map. The names are different ways
+     * to write the same group or layer.
+     */
     private Map<PropertyType, Double> stateFor(List<String> names) {
         for (String name : names) {
             var state = states.get(name);
@@ -79,6 +106,15 @@ public final class PuppeteerGroupReplay {
         return Map.of();
     }
 
+    /**
+     * Adds one group's or layer's movement to a transform: its offset, then rotation, mirroring and scale
+     * around its pivot.
+     *
+     * @param x left edge of the layer's picture without any movement
+     * @param y top edge of the layer's picture without any movement
+     * @param ox horizontal pivot as a fraction of the width, if the state has none
+     * @param oy vertical pivot as a fraction of the height, if the state has none
+     */
     private static void append(AffineTransform transform, Map<PropertyType, Double> state,
                                double x, double y, double width, double height, double ox, double oy) {
         transform.translate(state.getOrDefault(PropertyType.X, 0.0), state.getOrDefault(PropertyType.Y, 0.0));

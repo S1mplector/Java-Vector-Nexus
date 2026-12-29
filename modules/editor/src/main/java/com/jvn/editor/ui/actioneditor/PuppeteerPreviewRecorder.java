@@ -29,22 +29,34 @@ import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
 
 /**
- * Frame-accurate recorder that captures the Puppeteer preview {@link Canvas} at a fixed
- * FPS over a time window and writes:
+ * Records a time range of the Puppeteer preview {@link Canvas} at a fixed frame rate, as numbered PNG files, an
+ * animated GIF or both. The files go to {@link Spec#outputDir()}: the images to
+ * {@code <baseName>/frame_NNNN.png}, counted from 0, and the GIF to {@code <baseName>.gif}. Files of an earlier
+ * recording with the same names are overwritten.
  *
- * <ul>
- *   <li>A PNG sequence into {@code <projectRoot>/exports/puppeteer/<name>/frame_NNNN.png}</li>
- *   <li>An animated GIF at {@code <projectRoot>/exports/puppeteer/<name>.gif}</li>
- * </ul>
+ * <p>{@link #record} moves the preview to one frame per pulse, so the user can watch. Drawing, reading the
+ * canvas, encoding and writing a frame all happen on the JavaFX thread. The window therefore reacts between
+ * frames, but slowly while large frames are recorded. How long a recording takes doesn't affect its result,
+ * because the time of each frame is calculated and not measured.
  *
- * <p>The recorder drives the playhead frame-by-frame on the JavaFX thread using an
- * {@link AnimationTimer}, so the user sees the recording happen in real time. It does not
- * block the UI. Encoding to GIF is done incrementally as frames are captured.
- *
- * <p>Use via {@link #record(Spec, Hooks)}.
+ * <p>For use on the JavaFX thread only. One recorder makes one recording at a time.
  */
 public final class PuppeteerPreviewRecorder {
 
+    /**
+     * What to record and where to write it.
+     *
+     * @param outputDir folder for the results, which is created if necessary
+     * @param baseName name of the GIF and of the folder with the PNG files
+     * @param startMs first time of the timeline to record
+     * @param endMs last time to record, which is included; at least {@code startMs}
+     * @param fps frames per second, limited to 1 to 60
+     * @param writePngSequence whether to write one PNG file per frame
+     * @param writeGif whether to write an animated GIF
+     * @param outputWidth width in pixels; it only counts if {@code outputHeight} is above 0 too, and otherwise
+     *     the size of the canvas is used
+     * @param outputHeight height in pixels; it only counts if {@code outputWidth} is above 0 too
+     */
     public record Spec(
         File outputDir,
         String baseName,
@@ -56,6 +68,7 @@ public final class PuppeteerPreviewRecorder {
         int outputWidth,
         int outputHeight
     ) {
+        /** Limits values that are out of range instead of rejecting them. */
         public Spec {
             if (fps < 1) fps = 1;
             if (fps > 60) fps = 60;
@@ -63,9 +76,14 @@ public final class PuppeteerPreviewRecorder {
             if (outputWidth < 0) outputWidth = 0;
             if (outputHeight < 0) outputHeight = 0;
         }
+        /** Returns the number of frames, at least 1. The first and the last time each get one. */
         public int frameCount() {
             return Math.max(1, (int) Math.round((endMs - startMs) / 1000.0 * fps) + 1);
         }
+        /**
+         * Returns how long a GIF shows each frame, in hundredths of a second. The format only allows whole
+         * numbers, so a GIF of 60 frames per second plays more slowly than the timeline.
+         */
         public long frameDelayCentiseconds() {
             return Math.max(1L, Math.round(100.0 / fps));
         }
@@ -85,25 +103,39 @@ public final class PuppeteerPreviewRecorder {
         default void onFinished(Result result) {}
     }
 
+    /**
+     * How a recording ended.
+     *
+     * @param success whether all frames were captured and written. Errors while the GIF is finished and closed
+     *     are ignored, so it can be true although the GIF is incomplete.
+     * @param outputs the folder with the PNG files and the GIF, as far as they were asked for; empty after a
+     *     failure
+     * @param error what went wrong, or {@code null}
+     */
     public record Result(boolean success, List<File> outputs, String error) {
+        /** Returns the result of a recording that reached its last frame. */
         public static Result ok(List<File> outputs) {
             return new Result(true, List.copyOf(outputs), null);
         }
+        /** Returns the result of a recording that failed or was cancelled. */
         public static Result fail(String error) {
             return new Result(false, List.of(), error);
         }
     }
 
     private final Canvas canvas;
+    /** Whether a recording is running. Setting it to false makes the driver stop at its next frame. */
     private boolean active;
 
+    /** Creates a recorder for a canvas. If it is {@code null}, every recording fails. */
     public PuppeteerPreviewRecorder(Canvas canvas) {
         this.canvas = canvas;
     }
 
+    /** Returns whether a recording is running. */
     public boolean isActive() { return active; }
 
-    /** Cancel the current recording (best effort — finishes the current frame). */
+    /** Stops the recording before its next frame. It then ends as failed, and files written so far stay on disk. */
     public void cancel() { this.active = false; }
 
     /**
@@ -167,6 +199,10 @@ public final class PuppeteerPreviewRecorder {
         new RecordingDriver(spec, pngDir, gifWriter, gifStream, gifFile, hooks).start();
     }
 
+    /**
+     * Captures one frame on each pulse of the JavaFX thread until all are written, something fails or the
+     * recording is cancelled.
+     */
     private final class RecordingDriver extends AnimationTimer {
         private final Spec spec;
         private final Path pngDir;
@@ -226,6 +262,10 @@ public final class PuppeteerPreviewRecorder {
             }
         }
 
+        /**
+         * Ends the recording, closes the GIF and reports the result on the JavaFX thread, after the current
+         * pulse.
+         */
         private void close(boolean success, String error) {
             stop();
             active = false;
@@ -244,6 +284,10 @@ public final class PuppeteerPreviewRecorder {
             Platform.runLater(() -> hooks.onFinished(result));
         }
 
+        /**
+         * Returns the canvas as an image on a dark background, scaled to the requested size if there is one.
+         * The scaling doesn't keep the proportions.
+         */
         private BufferedImage snapshotCanvas() {
             int w = (int) Math.max(1, Math.round(canvas.getWidth()));
             int h = (int) Math.max(1, Math.round(canvas.getHeight()));
@@ -286,6 +330,13 @@ public final class PuppeteerPreviewRecorder {
         private final ImageWriteParam params;
         private final IIOMetadata metadata;
 
+        /**
+         * Prepares a GIF that is written to {@code out}.
+         *
+         * @param imageType type of the images that will be added, from {@link BufferedImage}
+         * @param delayMs how long each frame is shown; it is rounded down to hundredths of a second
+         * @param loop whether the GIF plays forever
+         */
         GifSequenceWriter(ImageOutputStream out, int imageType, int delayMs, boolean loop)
             throws IOException {
             this.writer = ImageIO.getImageWritersBySuffix("gif").next();
@@ -316,6 +367,7 @@ public final class PuppeteerPreviewRecorder {
             writer.prepareWriteSequence(null);
         }
 
+        /** Adds a frame. */
         void writeToSequence(BufferedImage img) throws IOException {
             writer.writeToSequence(new IIOImage(img, null, metadata), params);
         }
@@ -326,6 +378,7 @@ public final class PuppeteerPreviewRecorder {
             writer.dispose();
         }
 
+        /** Returns the child of a metadata node with a name, adding it if it is missing. */
         private static IIOMetadataNode node(IIOMetadataNode root, String name) {
             for (int i = 0; i < root.getLength(); i++) {
                 if (root.item(i).getNodeName().equalsIgnoreCase(name)) {

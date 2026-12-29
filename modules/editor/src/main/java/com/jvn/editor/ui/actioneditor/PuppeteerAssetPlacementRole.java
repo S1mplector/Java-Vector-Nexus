@@ -2,8 +2,11 @@ package com.jvn.editor.ui.actioneditor;
 
 /** What an image dropped onto Puppeteer's stage is used for. */
 enum PuppeteerAssetPlacementRole {
+    /** Fills the stage behind everything else. */
     BACKGROUND("Background", -1000.0),
+    /** Stands at the bottom edge of the stage. */
     CHARACTER("Character", 0.0),
+    /** Any other image, in front of the characters. */
     PROP("Prop", 100.0);
 
     private final String displayName;

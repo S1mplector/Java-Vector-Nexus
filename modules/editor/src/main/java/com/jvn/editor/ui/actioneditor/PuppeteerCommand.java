@@ -12,12 +12,21 @@ import java.util.Map;
  */
 public class PuppeteerCommand {
 
-    /** Whether a property has a keyframe at some time and, if so, its value. */
+    /**
+     * Whether a property has a keyframe at some time and, if so, its value.
+     *
+     * @param present whether there is a keyframe
+     * @param value the keyframe's value; ignored if there is none
+     */
     public record PropertySnapshot(boolean present, double value) {}
 
     /** One direction of a command. */
     @FunctionalInterface
     public interface Action {
+        /**
+         * Makes or reverts the change. This can run many times, because a command can be undone and redone
+         * repeatedly.
+         */
         void execute();
     }
 
@@ -220,9 +229,14 @@ public class PuppeteerCommand {
     }
 
     /**
-     * Undoable coalesced position update for a drag interaction.
-     * Captures whether X/Y keyframes originally existed at {@code timeMs} and restores
-     * the exact prior state on undo.
+     * Moves an entity by setting its X and Y keyframes at one time. A whole drag becomes one command, and undo
+     * restores what was there before it.
+     *
+     * @param hadX whether there was an X keyframe at this time before the drag. If not, undo removes the new
+     *     one.
+     * @param oldX the old X value; ignored if {@code hadX} is false
+     * @param hadY whether there was a Y keyframe at this time before the drag
+     * @param oldY the old Y value; ignored if {@code hadY} is false
      */
     public static PuppeteerCommand applyPositionAtTime(
         EntityTrack track,
@@ -288,6 +302,7 @@ public class PuppeteerCommand {
         );
     }
 
+    /** Sets a keyframe back to its old value, or removes it if there was none before. */
     private static void restorePropertyAtTime(
         EntityTrack track,
         PropertyType property,
@@ -305,6 +320,7 @@ public class PuppeteerCommand {
         }
     }
 
+    /** Returns the keyframe of a custom property within 0.001 ms of a time, or {@code null} if there is none. */
     private static Keyframe findCustomKeyframeAt(EntityTrack track, String propertyKey, double timeMs) {
         if (track == null || propertyKey == null || propertyKey.isBlank()) return null;
         for (Keyframe keyframe : track.getCustomKeyframes(propertyKey)) {
@@ -315,6 +331,10 @@ public class PuppeteerCommand {
         return null;
     }
 
+    /**
+     * Sets or removes the keyframe of each property in the map, so that the track matches the snapshots at this
+     * time.
+     */
     private static void applyPropertySnapshots(
         EntityTrack track,
         double timeMs,

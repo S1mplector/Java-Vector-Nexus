@@ -28,8 +28,19 @@ import javafx.util.Duration;
 import java.util.Locale;
 
 /**
- * A titled group of toolbar controls that can be collapsed to its header, or pinned. It is placed by an {@link
- * AnimatedToolbarPane}.
+ * A titled group of toolbar controls that can be collapsed to its header, or pinned. It is placed by an
+ * {@link AnimatedToolbarPane}, which listens to {@link #expandedProperty} and {@link #pinnedProperty} to make
+ * room.
+ *
+ * <p>A new cluster is collapsed. A click on the header expands or collapses it with a short animation. A pinned
+ * cluster is always expanded and can't be collapsed until it is unpinned.
+ *
+ * <p>In {@link AnimatedToolbarPane.LayoutMode#COMPACT} the header shrinks to a small caption that can't be
+ * clicked, and the content is always visible. The cluster remembers whether it is expanded and returns to that
+ * state in {@code DYNAMIC}.
+ *
+ * <p>A cluster can also be moved into a floating toolbar, which has a title of its own, see
+ * {@link #setDockedChromeVisible}.
  */
 public class CollapsibleToolbarCluster extends VBox {
     private static final Duration TOGGLE_DURATION = Duration.millis(180);
@@ -66,6 +77,7 @@ public class CollapsibleToolbarCluster extends VBox {
         "-fx-border-color: #2f2f2f; -fx-border-radius: 8; -fx-background-radius: 8; " +
         "-fx-padding: 2 6 2 6;";
 
+    /** Name of the cluster in saved layouts and in node ids: lowercase letters, digits and single hyphens. */
     private final String clusterKey;
     private final Button headerButton;
     private final ToggleButton pinButton;
@@ -80,6 +92,7 @@ public class CollapsibleToolbarCluster extends VBox {
     private final ReadOnlyBooleanWrapper expanded = new ReadOnlyBooleanWrapper(false);
     private final BooleanProperty pinned = new SimpleBooleanProperty(false);
 
+    /** The animation that is expanding or collapsing the content, or {@code null}. */
     private Timeline activeAnimation;
     private AnimatedToolbarPane.LayoutMode layoutMode = AnimatedToolbarPane.LayoutMode.DYNAMIC;
 
@@ -155,34 +168,59 @@ public class CollapsibleToolbarCluster extends VBox {
         refreshHeaderState();
     }
 
+    /**
+     * Returns the key that identifies the cluster, made from the one given to the constructor. Everything
+     * except letters a to z and digits becomes a hyphen; an empty key becomes "cluster".
+     */
     public String getClusterKey() {
         return clusterKey;
     }
 
+    /** Returns the title in the header; "Cluster" if none was given. */
     public String getTitle() {
         return titleLabel.getText();
     }
 
+    /**
+     * Returns whether the cluster is expanded. While it is opening or closing, this is already the new state.
+     * It doesn't change in {@code COMPACT} mode, where the content is always visible.
+     */
     public boolean isExpanded() {
         return expanded.get();
     }
 
+    /**
+     * Returns whether the cluster is expanded, as a property to listen to. Use {@link #setExpanded} to change
+     * it.
+     */
     public ReadOnlyBooleanProperty expandedProperty() {
         return expanded.getReadOnlyProperty();
     }
 
+    /** Returns whether the cluster is pinned open. */
     public boolean isPinned() {
         return pinned.get();
     }
 
+    /**
+     * Returns whether the cluster is pinned, as a property to listen to. Call {@link #setPinned} instead of
+     * setting it, because the property alone changes neither the button nor the content.
+     */
     public BooleanProperty pinnedProperty() {
         return pinned;
     }
 
+    /** Returns the layout mode, normally that of the surrounding {@link AnimatedToolbarPane}. */
     public AnimatedToolbarPane.LayoutMode getLayoutMode() {
         return layoutMode;
     }
 
+    /**
+     * Changes between the usual look and the compact one. A running animation is ended, and the content takes
+     * its final size at once.
+     *
+     * @param mode the mode; {@code null} means {@code DYNAMIC}
+     */
     public void setLayoutMode(AnimatedToolbarPane.LayoutMode mode) {
         AnimatedToolbarPane.LayoutMode resolved = mode != null
             ? mode
@@ -200,6 +238,7 @@ public class CollapsibleToolbarCluster extends VBox {
         indicatorLabel.setRotate(layoutMode == AnimatedToolbarPane.LayoutMode.COMPACT || expanded.get() ? 90.0 : 0.0);
     }
 
+    /** Pins the cluster or releases it. Pinning also expands it. Releasing it leaves it expanded. */
     public void setPinned(boolean pinned) {
         if (isPinned() == pinned) {
             return;
@@ -216,6 +255,10 @@ public class CollapsibleToolbarCluster extends VBox {
         requestLayout();
     }
 
+    /**
+     * Expands or collapses the cluster with an animation. A pinned cluster can't be collapsed; the call is then
+     * ignored.
+     */
     public void setExpanded(boolean expanded) {
         if (!expanded && isPinned()) {
             return;
@@ -226,6 +269,12 @@ public class CollapsibleToolbarCluster extends VBox {
         applyExpandedState(expanded, true);
     }
 
+    /**
+     * Shows or hides the header. A toolbar that floats has its own title, so the header is hidden there and the
+     * content is always expanded.
+     *
+     * @param visible whether the header is shown; the cluster stays expanded when it comes back
+     */
     public void setDockedChromeVisible(boolean visible) {
         headerRow.setManaged(visible);
         headerRow.setVisible(visible);
@@ -245,6 +294,12 @@ public class CollapsibleToolbarCluster extends VBox {
         finishExpandedState(expanded.get());
     }
 
+    /**
+     * Stores the new state, updates the header and shows or hides the content.
+     *
+     * @param expanded the new state
+     * @param animate whether the content opens or closes gradually; ignored in {@code COMPACT} mode
+     */
     private void applyExpandedState(boolean expanded, boolean animate) {
         this.expanded.set(expanded);
         refreshHeaderState();
@@ -261,6 +316,10 @@ public class CollapsibleToolbarCluster extends VBox {
         animateExpandedState(expanded);
     }
 
+    /**
+     * Applies the colors, sizes and texts for the current mode and state to the header, the pin and the
+     * content. It doesn't change whether the content is visible.
+     */
     private void refreshHeaderState() {
         boolean compact = layoutMode == AnimatedToolbarPane.LayoutMode.COMPACT;
         stateLabel.setText(isPinned() ? "pinned" : (isExpanded() ? "hide" : "show"));
@@ -301,6 +360,10 @@ public class CollapsibleToolbarCluster extends VBox {
         }
     }
 
+    /**
+     * Changes the height and opacity of the content and turns the arrow within {@link #TOGGLE_DURATION}. It
+     * starts from what is visible now, so it can reverse an animation that is still running.
+     */
     private void animateExpandedState(boolean expanding) {
         if (activeAnimation != null) {
             activeAnimation.stop();
@@ -343,6 +406,10 @@ public class CollapsibleToolbarCluster extends VBox {
         activeAnimation.play();
     }
 
+    /**
+     * Gives the content its final size. Collapsed content is also taken out of the layout. In {@code COMPACT}
+     * mode the content is always shown.
+     */
     private void finishExpandedState(boolean expanded) {
         contentWrapper.setMinHeight(0.0);
         boolean showContent = layoutMode == AnimatedToolbarPane.LayoutMode.COMPACT || expanded;
@@ -362,6 +429,10 @@ public class CollapsibleToolbarCluster extends VBox {
         requestLayout();
     }
 
+    /**
+     * Returns the height at which an animation starts: 0 while the content is hidden, otherwise its current
+     * height.
+     */
     private double currentHeight() {
         if (!contentWrapper.isVisible()) {
             return 0.0;
@@ -376,6 +447,10 @@ public class CollapsibleToolbarCluster extends VBox {
         return current;
     }
 
+    /**
+     * Returns the height that the content needs when it is expanded. To measure it, the content is shown and
+     * laid out for a moment, and then all its settings are restored.
+     */
     private double measureExpandedHeight() {
         double previousPref = contentWrapper.getPrefHeight();
         double previousMax = contentWrapper.getMaxHeight();
@@ -401,6 +476,7 @@ public class CollapsibleToolbarCluster extends VBox {
         return measured;
     }
 
+    /** Returns the trimmed title, or "Cluster" if it is blank. */
     private static String normalizeTitle(String title) {
         if (title == null || title.isBlank()) {
             return "Cluster";
@@ -408,6 +484,7 @@ public class CollapsibleToolbarCluster extends VBox {
         return title.trim();
     }
 
+    /** Turns a key into a name that is safe in node ids, see {@link #getClusterKey}. */
     private static String sanitize(String value) {
         if (value == null || value.isBlank()) {
             return "cluster";

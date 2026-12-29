@@ -9,7 +9,17 @@ import com.jvn.core.scene2d.Entity2D;
 import com.jvn.editor.ui.PuppeteerLauncherPanel;
 import com.jvn.scripting.jes.runtime.JesScene2D;
 
-/** Which scene entities belong to the characters of a story position. */
+/**
+ * Which scene entities belong to the characters of a story position.
+ *
+ * <p>In a story a character is one thing with an ID, but in Puppeteer's scene it can be one sprite or many, one
+ * for each layer. A timeline can name the character, a layer or a group of layers. This class translates
+ * between the two: it lists the entity names of a character and finds the character that a track's name belongs
+ * to. {@link PuppeteerSnapshotSceneBuilder} and {@link PuppeteerSnapshotReplay} both rely on it, so that they
+ * agree on the names.
+ *
+ * <p>It only works with names and looks up entities; it never changes a scene.
+ */
 final class PuppeteerSnapshotEntities {
 
   private PuppeteerSnapshotEntities() {}

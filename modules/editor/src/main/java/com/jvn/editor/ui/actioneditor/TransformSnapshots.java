@@ -16,8 +16,13 @@ import com.jvn.core.scene2d.Entity2D;
 final class TransformSnapshots {
     private TransformSnapshots() {}
 
+    /** Changes up to this size don't count as a movement. In scene units, or without a unit for matrix values. */
     static final double MOVE_INTERACTION_EPSILON = 0.01;
 
+    /**
+     * The properties that a drag in the preview can change, and which are therefore recorded before and after
+     * it. Scale is not among them.
+     */
     static final PropertyType[] TRANSFORM_INTERACTION_PROPERTIES = {
         PropertyType.X,
         PropertyType.Y,

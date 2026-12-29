@@ -11,7 +11,17 @@ import com.jvn.core.scene2d.Panel2D;
 import com.jvn.core.scene2d.Sprite2D;
 import com.jvn.scripting.jes.runtime.JesScene2D;
 
-/** Reads the starting values of scene entities and fits imported timelines to them. */
+/**
+ * Reads the starting values of scene entities and fits imported timelines to them.
+ *
+ * <p>A timeline written for a story stores positions as offsets from where the script placed a character, and
+ * an entity's value before its first keyframe isn't stored at all. Puppeteer works with coordinates of the
+ * scene. {@link #rebaseImportedPuppeteerProject} turns the one into the other when a timeline is opened.
+ * {@link #captureRuntimeExportBaselines} reads the values that are needed for the way back, when the timeline
+ * is exported.
+ *
+ * <p>The starting values are kept as a map from entity name to property to value. The methods keep no state.
+ */
 public final class PuppeteerTimelineBaselines {
 
   private PuppeteerTimelineBaselines() {}

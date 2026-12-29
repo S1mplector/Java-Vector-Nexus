@@ -1,14 +1,12 @@
 package com.jvn.editor.ui.actioneditor;
 
 /**
- * Evaluates constraints and applies them to entity transforms.
- * Constraints are applied after keyframe animation to modify the final transform.
+ * Applies {@link Constraint}s to an entity for the preview. It has no state. {@link AnimationProject} applies
+ * the same rules for exported code, so a change here has to be made there as well.
  */
 public class ConstraintEvaluator {
     
-    /**
-     * Result of applying constraints to an entity's transform.
-     */
+    /** Position, rotation and scale of an entity after its constraint. */
     public static class ConstrainedTransform {
         public final double x;
         public final double y;
@@ -16,6 +14,10 @@ public class ConstraintEvaluator {
         public final double scaleX;
         public final double scaleY;
         
+        /**
+         * Creates a transform from its values. The position is in scene units and the rotation in degrees,
+         * clockwise.
+         */
         public ConstrainedTransform(double x, double y, double rotationDeg, double scaleX, double scaleY) {
             this.x = x;
             this.y = y;
@@ -26,18 +28,22 @@ public class ConstraintEvaluator {
     }
     
     /**
-     * Evaluate and apply constraints to get the final constrained transform.
-     * 
-     * @param entityName the entity being constrained
-     * @param baseX base X position from keyframes
-     * @param baseY base Y position from keyframes
-     * @param baseRotationDeg base rotation from keyframes
-     * @param baseScaleX base scale X from keyframes
-     * @param baseScaleY base scale Y from keyframes
-     * @param constraint the constraint to apply
-     * @param project the animation project (to get parent entity transforms)
-     * @param timeMs current time in ms
-     * @return the constrained transform
+     * Returns the transform of an entity after its constraint.
+     *
+     * <p>Without a constraint, or if the target is missing, is the entity itself or has no track, the values
+     * are returned unchanged. The target's own constraint is ignored, so that two entities that follow each
+     * other can't cause an endless loop. The movement of the groups around the target is included.
+     *
+     * @param entityName name of the entity
+     * @param baseX x position from keyframes and groups
+     * @param baseY y position from keyframes and groups
+     * @param baseRotationDeg rotation in degrees from keyframes and groups
+     * @param baseScaleX horizontal scale from keyframes and groups
+     * @param baseScaleY vertical scale from keyframes and groups
+     * @param constraint the constraint to apply; may be {@code null}
+     * @param project the project, used to find the target; may be {@code null}
+     * @param timeMs time in milliseconds
+     * @return a new transform
      */
     public static ConstrainedTransform evaluate(
             String entityName,
@@ -93,8 +99,8 @@ public class ConstraintEvaluator {
     }
     
     /**
-     * Apply parent-child constraint.
-     * Child follows parent's transform with optional offset.
+     * Puts an entity at the offset from its parent and, if the constraint says so, adds the parent's rotation
+     * and multiplies by its scale. The offset turns with the parent. The entity's own position isn't used.
      */
     @SuppressWarnings("unused") // childX, childY kept for future use (local offset)
     private static ConstrainedTransform applyParentChild(
@@ -131,8 +137,8 @@ public class ConstraintEvaluator {
     }
     
     /**
-     * Apply look-at constraint.
-     * Entity rotates to face the target entity.
+     * Turns an entity so that its right side points at the target. If both are at the same place, it keeps its
+     * rotation, because there is no direction.
      */
     private static ConstrainedTransform applyLookAt(
             double entityX, double entityY, double entityRot, double entityScaleX, double entityScaleY,

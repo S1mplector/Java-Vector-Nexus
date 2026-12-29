@@ -10,17 +10,30 @@ import java.util.Map;
 /**
  * The keyframes of one entity, listed separately for each {@link PropertyType} and each custom property.
  * Keyframes of the same property that are within 0.001 ms of each other count as being at the same time.
+ *
+ * <p>The lists are kept in order of time. {@link Keyframe}s can be changed directly, for example while one is
+ * dragged; call {@link #sortKeyframes} afterwards if a time has changed.
+ *
+ * <p>For smooth playback, {@link #getValueAt} remembers between which keyframes it found the last value and
+ * starts there next time. A track must therefore only be used from one thread, even for reading.
  */
 public class EntityTrack {
     private static final double KEYFRAME_TIME_EPSILON_MS = 0.001;
+    /** How many keyframes playback may skip forward before the position is searched for again. */
     private static final int MAX_CACHED_INDEX_ADVANCE = 8;
+    /** Largest step in time for which the remembered position is used. Larger ones are jumps, not playback. */
     private static final double MAX_CACHED_TIME_ADVANCE_MS = 100.0;
     private static final PropertyType[] PROPERTY_TYPES = PropertyType.values();
 
     private final String entityName;
     private String parentGroupName;
     private final List<Keyframe>[] keyframes;
+    /**
+     * For each property, the index of the keyframe that followed the last requested time; -1 before the first
+     * request.
+     */
     private final int[] interpolationNextIndices;
+    /** For each property, the last requested time; {@code NaN} before the first request. */
     private final double[] interpolationSampleTimes;
     private final EnumSet<PropertyType> animatedProperties;
     private final Map<String, List<Keyframe>> customKeyframes;
@@ -52,7 +65,9 @@ public class EntityTrack {
     /** Returns whether a group contains the entity. */
     public boolean hasParent() { return parentGroupName != null && !parentGroupName.isBlank(); }
 
+    /** Returns whether the track is unfolded in the timeline, so that each property has its own row. */
     public boolean isExpanded() { return expanded; }
+    /** Sets whether the track is unfolded in the timeline. */
     public void setExpanded(boolean expanded) { this.expanded = expanded; }
 
     /** Returns whether the preview shows the entity. */
@@ -265,6 +280,9 @@ public class EntityTrack {
     /**
      * Returns the value of a property at a time. Before the first and after the last keyframe, that keyframe's
      * value holds. A property without keyframes has its default value.
+     *
+     * @param property the property; {@code null} gives 0
+     * @param timeMs time in milliseconds; {@code NaN} gives the default value
      */
     public double getValueAt(PropertyType property, double timeMs) {
         if (property == null) return 0.0;
@@ -272,7 +290,10 @@ public class EntityTrack {
             property.ordinal(), keyframes[property.ordinal()], timeMs, property.getDefaultValue());
     }
 
-    /** Returns the value of a custom property at a time, or the default if it has no keyframes. */
+    /**
+     * Returns the value of a custom property at a time, or the default if it has no keyframes. As with built-in
+     * properties, the first and last value hold outside of the keyframes.
+     */
     public double getCustomValueAt(String propertyKey, double timeMs, double defaultValue) {
         if (propertyKey == null || propertyKey.isBlank()) return defaultValue;
         return interpolate(customKeyframes.get(propertyKey.trim()), timeMs, defaultValue);
@@ -317,15 +338,21 @@ public class EntityTrack {
         return copy;
     }
 
+    /**
+     * Creates the table with a place for the keyframes of each property. Java can't create arrays of a generic
+     * type directly.
+     */
     @SuppressWarnings("unchecked")
     private static List<Keyframe>[] newKeyframeTable() {
         return (List<Keyframe>[]) new List<?>[PROPERTY_TYPES.length];
     }
 
+    /** Returns the keyframes of a property, or {@code null} if it has none. */
     private List<Keyframe> keyframesFor(PropertyType property) {
         return property != null ? keyframes[property.ordinal()] : null;
     }
 
+    /** Returns the value of a list of keyframes at a time by searching for the position. */
     private static double interpolate(List<Keyframe> list, double timeMs, double defaultValue) {
         if (list == null || list.isEmpty()) return defaultValue;
         if (Double.isNaN(timeMs)) return defaultValue;
@@ -336,6 +363,11 @@ public class EntityTrack {
         return interpolateSegment(list, nextIndex, timeMs);
     }
 
+    /**
+     * Returns the value of a property at a time like {@link #interpolate}, but tries the position of the last
+     * call first. It moves on by a few keyframes at most; after a jump, a step back or a change of the
+     * keyframes that makes the position wrong, it searches again.
+     */
     private double interpolateKeyframed(int propertyIndex, List<Keyframe> list, double timeMs, double defaultValue) {
         if (list == null || list.isEmpty()) return defaultValue;
         if (Double.isNaN(timeMs)) return defaultValue;
@@ -380,12 +412,21 @@ public class EntityTrack {
         return interpolateSegment(list, nextIndex, timeMs);
     }
 
+    /**
+     * Returns the value between a keyframe and the one before it.
+     *
+     * @param nextIndex index of the later keyframe, at least 1
+     */
     private static double interpolateSegment(List<Keyframe> list, int nextIndex, double timeMs) {
         Keyframe k0 = list.get(nextIndex - 1);
         Keyframe k1 = list.get(nextIndex);
         return interpolateSegment(k0, k1, timeMs);
     }
 
+    /**
+     * Returns the value between two keyframes. The easing and the interpolation are those of the second one. If
+     * they are practically at the same time, its value is returned.
+     */
     private static double interpolateSegment(Keyframe k0, Keyframe k1, double timeMs) {
         double span = k1.getTimeMs() - k0.getTimeMs();
         if (span < 0.001) return k1.getValue();
@@ -395,6 +436,10 @@ public class EntityTrack {
         return k0.getValue() + (k1.getValue() - k0.getValue()) * easedT;
     }
 
+    /**
+     * Returns the index of the first keyframe that isn't before a time, or the size of the list if there is
+     * none.
+     */
     private static int lowerBound(List<Keyframe> list, double timeMs) {
         int low = 0;
         int high = list.size();

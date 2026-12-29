@@ -16,7 +16,13 @@ import javafx.scene.layout.VBox;
 import java.util.function.DoubleSupplier;
 
 /**
- * UI panel for managing entity constraints (parent-child, look-at).
+ * A form for the {@link Constraint} of one entity, called "layer link" in the user interface. The user chooses
+ * the entity, the kind of link and the target; links that follow a target also have an offset and options for
+ * what is inherited.
+ *
+ * <p>Changes only take effect when the user applies them. Applying or removing a link changes the
+ * {@link AnimationProject} directly, without the command history, and then calls the callback of
+ * {@link #setOnConstraintChanged}. Until a project is set, the form does nothing.
  */
 public class ConstraintEditor extends VBox {
     
@@ -39,6 +45,7 @@ public class ConstraintEditor extends VBox {
     private static final String ACCENT_BUTTON_STYLE = "-fx-background-color: #007acc; -fx-text-fill: white; -fx-border-color: #005a9e; -fx-border-radius: 4; -fx-background-radius: 4;";
     private static final String DANGER_BUTTON_STYLE = "-fx-background-color: #c42b1c; -fx-text-fill: white; -fx-border-color: #a02015; -fx-border-radius: 4; -fx-background-radius: 4;";
     
+    /** Creates the form without a project. */
     public ConstraintEditor() {
         setSpacing(10);
         setPadding(new Insets(10));
@@ -166,19 +173,33 @@ public class ConstraintEditor extends VBox {
         parentChildControls.setId("parentChildControls");
     }
     
+    /** Sets the project to edit and lists its entities. {@code null} leaves the lists as they are. */
     public void setProject(AnimationProject project) {
         this.project = project;
         refreshEntityList();
     }
     
+    /** Sets what is called after a link was applied or removed, and when the user captures an offset. */
     public void setOnConstraintChanged(Runnable onConstraintChanged) {
         this.onConstraintChanged = onConstraintChanged;
     }
 
+    /**
+     * Sets where the current time comes from, which is needed to capture an offset. Without it, or if it fails
+     * or isn't a finite number, the project's playhead is used.
+     *
+     * @param currentTimeSupplier current time in milliseconds; may be {@code null}
+     */
     public void setCurrentTimeSupplier(DoubleSupplier currentTimeSupplier) {
         this.currentTimeSupplier = currentTimeSupplier;
     }
 
+    /**
+     * Shows the link of an entity, for example because it was selected elsewhere. A name that isn't in the list
+     * yet is added.
+     *
+     * @param entityName name of the entity; blank or {@code null} clears the form
+     */
     public void selectEntity(String entityName) {
         refreshEntityList();
         if (entityName == null || entityName.isBlank()) {
@@ -193,6 +214,10 @@ public class ConstraintEditor extends VBox {
         onEntitySelected();
     }
     
+    /**
+     * Reads the entities again from the project's tracks and keeps what was selected, even if it no longer
+     * exists. Groups aren't offered.
+     */
     public void refreshEntityList() {
         if (project == null) return;
         
@@ -212,6 +237,7 @@ public class ConstraintEditor extends VBox {
         cmbTargetEntity.setValue(selectedTarget);
     }
     
+    /** Fills the form with the link of the selected entity, or clears it if the entity has none. */
     private void onEntitySelected() {
         String entityName = cmbEntity.getValue();
         if (entityName == null || entityName.isBlank() || project == null) {
@@ -227,6 +253,7 @@ public class ConstraintEditor extends VBox {
         }
     }
     
+    /** Shows the offset and inheritance controls only for links that follow a target. */
     private void onConstraintTypeChanged() {
         Constraint.Type type = cmbConstraintType.getValue();
         VBox parentChildControls = (VBox) lookup("#parentChildControls");
@@ -238,6 +265,10 @@ public class ConstraintEditor extends VBox {
         }
     }
     
+    /**
+     * Shows the values of a link. For a link that only looks at its target, the offset fields keep what they
+     * had, since they are hidden.
+     */
     private void loadConstraint(Constraint constraint) {
         cmbConstraintType.setValue(constraint.getType());
         cmbTargetEntity.setValue(constraint.getTargetEntityName());
@@ -252,6 +283,7 @@ public class ConstraintEditor extends VBox {
         onConstraintTypeChanged();
     }
     
+    /** Resets everything except the selected entity. The option to keep the current offset isn't touched. */
     private void clearForm() {
         cmbConstraintType.setValue(null);
         cmbTargetEntity.setValue(null);
@@ -262,6 +294,11 @@ public class ConstraintEditor extends VBox {
         onConstraintTypeChanged();
     }
     
+    /**
+     * Stores the link in the project, replacing the entity's previous one. Nothing happens if the entity, type
+     * or target is missing or if both entities are the same. If the current offset should be kept, it is
+     * measured first, so that the entity doesn't jump.
+     */
     private void applyConstraint() {
         String entityName = cmbEntity.getValue();
         Constraint.Type type = cmbConstraintType.getValue();
@@ -297,6 +334,14 @@ public class ConstraintEditor extends VBox {
         }
     }
 
+    /**
+     * Measures the offset at which the entity stands now and puts it into the fields. The difference of the
+     * positions is turned back by the target's rotation, because the offset turns with the target. Nothing
+     * happens if an entity isn't selected or has no position.
+     *
+     * @param notify whether to call the callback for changes; the project itself doesn't change until the link
+     *     is applied
+     */
     private void captureCurrentOffset(boolean notify) {
         if (project == null || spOffsetX == null || spOffsetY == null) return;
         String entityName = cmbEntity.getValue();
@@ -334,6 +379,10 @@ public class ConstraintEditor extends VBox {
         }
     }
     
+    /**
+     * Removes the link of the selected entity from the project and clears the form. The callback is called even
+     * if there was no link.
+     */
     private void removeConstraint() {
         String entityName = cmbEntity.getValue();
         if (entityName == null || entityName.isBlank()) return;
@@ -347,6 +396,7 @@ public class ConstraintEditor extends VBox {
         }
     }
     
+    /** Shows an entity's name in the light color of the form. */
     private static class EntityListCell extends ListCell<String> {
         @Override
         protected void updateItem(String item, boolean empty) {

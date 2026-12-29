@@ -31,6 +31,7 @@ final class PuppeteerExportReviewDialogs {
 
     private final ActionEditorDialogOverlay overlay;
 
+    /** Creates the dialogs, which open in {@code overlay}. */
     PuppeteerExportReviewDialogs(ActionEditorDialogOverlay overlay) {
         this.overlay = overlay;
     }
@@ -59,8 +60,11 @@ final class PuppeteerExportReviewDialogs {
     /**
      * What the user is asked to confirm before code is generated.
      *
+     * @param title title of the dialog
+     * @param header text below the title
      * @param actionLabel the text of the button that continues
      * @param details the steps that will be done, one sentence each
+     * @param summary the size of the export
      * @param orbitWarnings rotations that will not be exported around their pivot
      * @param layerWarnings character layers that the game would not find
      */
@@ -74,7 +78,13 @@ final class PuppeteerExportReviewDialogs {
         List<TimelineDiagnostic.Message> layerWarnings
     ) {}
 
-    /** A box that makes warnings stop the action when the user ticks it. */
+    /**
+     * A box that makes warnings stop the action when the user ticks it.
+     *
+     * @param box the box in the dialog
+     * @param kind name of the warnings, such as {@code orbit-pivot}
+     * @param findings the warnings, which are shown if they stop the action
+     */
     private record StrictCheck(CheckBox box, String kind, List<TimelineDiagnostic.Message> findings) {}
 
     /** Shows diagnostics that the user can only close. */
@@ -105,8 +115,11 @@ final class PuppeteerExportReviewDialogs {
     }
 
     /**
-     * Asks whether to register a timeline.
+     * Asks whether to register a timeline. It shows the steps and warnings, and lets the user turn single kinds
+     * of warnings into reasons to stop. If a ticked kind has warnings, they are shown and nothing is
+     * registered.
      *
+     * @param registration what will be registered and what was found in it
      * @param onRegister receives whether the story should wait for the timeline to finish
      */
     void confirmRegistration(Registration registration, Consumer<Boolean> onRegister) {
@@ -160,7 +173,12 @@ final class PuppeteerExportReviewDialogs {
         );
     }
 
-    /** Asks whether to generate code. */
+    /**
+     * Asks whether to generate code. As in {@link #confirmRegistration}, the user can make kinds of warnings
+     * stop the action.
+     *
+     * @param onContinue runs if the user continues and no ticked kind has warnings
+     */
     void confirmCodeGeneration(CodeGeneration generation, Runnable onContinue) {
         VBox body = new VBox(10);
         body.setFillWidth(true);
@@ -201,6 +219,7 @@ final class PuppeteerExportReviewDialogs {
         );
     }
 
+    /** Returns the steps of a registration, one sentence each, in the order they are done. */
     private static List<String> registrationDetails(Registration registration) {
         String name = registration.name();
         List<String> details = new ArrayList<>();
@@ -223,6 +242,7 @@ final class PuppeteerExportReviewDialogs {
         return details;
     }
 
+    /** Returns the findings whose description contains a marker, which {@link PuppeteerVerification} puts there. */
     private static List<TimelineDiagnostic.Message> findingsWith(
         List<TimelineDiagnostic.Message> findings,
         String marker
@@ -230,6 +250,11 @@ final class PuppeteerExportReviewDialogs {
         return findings.stream().filter(message -> message.description().contains(marker)).toList();
     }
 
+    /**
+     * Adds a box for one kind of warning. Nothing is added if there are no such warnings.
+     *
+     * @param scope word for the action that the warnings would stop
+     */
     private static void addStrictCheck(
         VBox body,
         List<StrictCheck> checks,
@@ -244,6 +269,10 @@ final class PuppeteerExportReviewDialogs {
         checks.add(new StrictCheck(box, kind, findings));
     }
 
+    /**
+     * Returns the first ticked box, or {@code null}. Every box has warnings, so a ticked one always stops the
+     * action.
+     */
     private static @Nullable StrictCheck firstTicked(List<StrictCheck> checks) {
         for (StrictCheck check : checks) {
             if (check.box().isSelected()) return check;
@@ -251,6 +280,7 @@ final class PuppeteerExportReviewDialogs {
         return null;
     }
 
+    /** Creates a choice for how the story plays the timeline. */
     private static RadioButton playbackOption(ToggleGroup group, String text) {
         RadioButton option = new RadioButton(text);
         option.setToggleGroup(group);
@@ -258,12 +288,17 @@ final class PuppeteerExportReviewDialogs {
         return option;
     }
 
+    /** Creates the heading above a list of warnings. */
     private static Label warningHeading(String text) {
         Label heading = new Label(text);
         heading.setStyle(STYLE_WARNING_HEADING);
         return heading;
     }
 
+    /**
+     * Creates a box with the number of lines, tracks and actions, the entities that move and, for a large
+     * export, a warning.
+     */
     private static VBox summaryContent(TimelineExportSummary summary) {
         VBox content = new VBox(4);
         content.setFillWidth(true);
@@ -306,6 +341,7 @@ final class PuppeteerExportReviewDialogs {
         return content;
     }
 
+    /** Creates a list of the steps, each with a dash. */
     private static VBox detailsContent(List<String> details) {
         VBox content = new VBox(8);
         content.setFillWidth(true);
@@ -328,6 +364,7 @@ final class PuppeteerExportReviewDialogs {
         return content;
     }
 
+    /** Creates a list of findings. If there are none, it says so. {@code null} entries are skipped. */
     private static VBox findingsContent(List<TimelineDiagnostic.Message> findings) {
         VBox content = new VBox(8);
         content.setFillWidth(true);
@@ -350,6 +387,10 @@ final class PuppeteerExportReviewDialogs {
         return content;
     }
 
+    /**
+     * Creates a row with the finding's severity, entity, description and, if there is one, its fix. A missing
+     * severity counts as information.
+     */
     private static Node findingRow(TimelineDiagnostic.Message finding) {
         TimelineDiagnostic.Severity severity = finding.severity() == null
             ? TimelineDiagnostic.Severity.INFO
@@ -394,6 +435,7 @@ final class PuppeteerExportReviewDialogs {
         return row;
     }
 
+    /** Returns the text of a severity's badge. */
     private static String severityLabel(TimelineDiagnostic.Severity severity) {
         return switch (severity) {
             case ERROR -> "ERROR";
@@ -402,6 +444,7 @@ final class PuppeteerExportReviewDialogs {
         };
     }
 
+    /** Returns the colors and shape of a severity's badge as CSS. */
     private static String severityBadgeStyle(TimelineDiagnostic.Severity severity) {
         String colors = switch (severity) {
             case ERROR -> "-fx-background-color: #5d2430; -fx-text-fill: #ffd9df; -fx-border-color: #8a3a49;";

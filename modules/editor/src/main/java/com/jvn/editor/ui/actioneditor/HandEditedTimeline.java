@@ -21,11 +21,16 @@ import com.jvn.core.animation.TimelineDataParser;
  *
  * <p>The comments still describe the timeline as it was exported. Exporting the restored project again shows
  * what the code looked like then, so every channel that now differs was edited and takes the code's keyframes.
+ *
+ * <p>Code written by an older version differs from a fresh export although nobody edited it. The project is
+ * therefore exported in every {@link CodeExporter.Format}, and a channel counts as edited only if it matches
+ * none of them. {@link CodeImporter} calls this as its last step.
  */
 final class HandEditedTimeline {
     private static final Logger log = LoggerFactory.getLogger(HandEditedTimeline.class);
     private static final Pattern TIMELINE_BLOCK = Pattern.compile("\\btimeline\\b[^{\\n]*\\{");
     private static final Pattern GROUP_BLOCK = Pattern.compile("(?m)^\\s*\\[group\\s");
+    /** Name under which code addresses the camera. */
     private static final String CAMERA = TimelinePanel.RUNTIME_CAMERA_TARGET;
     private static final double TIME_TOLERANCE_MS = 0.01;
 
@@ -34,7 +39,20 @@ final class HandEditedTimeline {
 
     private HandEditedTimeline() {}
 
-    /** Updates a project whose scene snapshots are already set. Unedited code leaves it unchanged. */
+    /**
+     * Updates a project whose scene snapshots are already set. Unedited code leaves it unchanged.
+     *
+     * <p>First the edited channels are replaced. Entities whose exported movement still differs afterwards
+     * depend on a group, constraint or orbit anchor that adds to it; they are taken out of these, take all
+     * their channels from the code, and this is logged. That can affect others, so it is repeated until
+     * everything matches or was already taken out.
+     *
+     * @param project project restored from the comments
+     * @param code the parsed code
+     * @param source the code as text; without a {@code timeline} block nothing is compared
+     * @param fullPrecision whether the comments have exact numbers; those of older versions were rounded, so
+     *     small differences in rigs are tolerated
+     */
     static void apply(AnimationProject project, TimelineData code, String source, boolean fullPrecision) {
         if (!TIMELINE_BLOCK.matcher(source).find()) return;
         boolean nested = GROUP_BLOCK.matcher(source).find();
@@ -67,7 +85,12 @@ final class HandEditedTimeline {
         }
     }
 
-    /** The code that this version and older ones write for the project. The first is that of this version. */
+    /**
+     * Returns the timelines that this version and older ones write for the project. The first is that of this
+     * version.
+     *
+     * @param nested whether groups are written as {@code [group]} blocks, as in the code being compared
+     */
     private static List<TimelineData> exports(AnimationProject project, boolean nested) {
         List<TimelineData> exports = new ArrayList<>();
         for (CodeExporter.Format format : CodeExporter.Format.values()) {
@@ -76,6 +99,10 @@ final class HandEditedTimeline {
         return exports;
     }
 
+    /**
+     * Returns the channels that differ from every export, by entity. Channels that exist on only one side
+     * differ as well, which finds added and deleted animations.
+     */
     private static Map<String, Set<Channel>> differences(
             AnimationProject project, TimelineData code, List<TimelineData> exported, boolean fullPrecision) {
         Set<String> entities = new LinkedHashSet<>();
@@ -100,6 +127,7 @@ final class HandEditedTimeline {
         return result;
     }
 
+    /** Returns the keyframes of a track in timeline code by channel. A missing track has none. */
     private static Map<Channel, List<TimelineData.Keyframe>> channelsOf(TimelineData.Track track) {
         Map<Channel, List<TimelineData.Keyframe>> channels = new LinkedHashMap<>();
         if (track == null) return channels;
@@ -112,6 +140,7 @@ final class HandEditedTimeline {
         return channels;
     }
 
+    /** Returns the channels that are animated in a track of the project. */
     private static Set<Channel> channelsOf(EntityTrack track) {
         Set<Channel> channels = new LinkedHashSet<>();
         for (TimelineData.Property property : TimelineData.Property.values()) {
@@ -124,6 +153,11 @@ final class HandEditedTimeline {
         return channels;
     }
 
+    /**
+     * Returns whether two lists of keyframes are the same apart from rounding.
+     *
+     * @param roundedRig whether the values were computed from rounded numbers, which allows larger differences
+     */
     private static boolean same(List<TimelineData.Keyframe> a, List<TimelineData.Keyframe> b, boolean roundedRig) {
         if (a.size() != b.size()) return false;
         for (int i = 0; i < a.size(); i++) {
@@ -140,6 +174,11 @@ final class HandEditedTimeline {
         return true;
     }
 
+    /**
+     * Replaces channels of an entity by the keyframes in the code. Channels that the code no longer has lose
+     * their keyframes. Positions are converted from the code's form to that of the project, see
+     * {@link #moveOffset} and {@link PivotOffsets}.
+     */
     private static void replaceChannels(AnimationProject project, TimelineData code, String entity, Set<Channel> channels) {
         EntityTrack track = trackFor(project, entity);
         Map<Channel, List<TimelineData.Keyframe>> written = channelsOf(code.getTrack(entity));
@@ -184,6 +223,11 @@ final class HandEditedTimeline {
         return ordered;
     }
 
+    /**
+     * Returns the track that the code's name for an entity means. The camera is any track with camera
+     * keyframes, and a name without a track can be a group. Otherwise the entity's track is returned, and
+     * created if needed.
+     */
     private static EntityTrack trackFor(AnimationProject project, String entity) {
         if (CAMERA.equals(entity)) {
             for (EntityTrack track : project.getTracks()) {
@@ -197,7 +241,11 @@ final class HandEditedTimeline {
         return group != null ? group.getGroupTrack() : project.getOrCreateTrack(entity);
     }
 
-    /** Code moves an entity relative to its place in the scene; the project stores positions on the stage. */
+    /**
+     * Returns what has to be added to a position in the code. Code moves an entity relative to its place in the
+     * scene; the project stores positions on the stage. It is 0 for other properties and for entities that
+     * aren't in the scene.
+     */
     private static double moveOffset(AnimationProject project, String entity, TimelineData.Property property) {
         AnimationProject.SceneEntitySnapshot snapshot = project.getSceneEntitySnapshot(entity);
         if (snapshot == null) return 0.0;

@@ -21,10 +21,13 @@ final class KeyframeFitter {
     private KeyframeFitter() {}
 
     /**
-     * Returns the candidates, with more keyframes where the curve would be off by more than the tolerance.
+     * Returns the candidates, with more keyframes where the curve would be off by more than the tolerance. The
+     * first candidate is always kept as it is.
      *
      * @param candidates keyframes in order of time, whose easings are tried first
      * @param curve the value wanted at a time in milliseconds
+     * @param tolerance largest error allowed, in the unit of the value
+     * @return a new list; empty if there are no candidates
      */
     static List<Keyframe> fit(List<Keyframe> candidates, DoubleUnaryOperator curve, double tolerance) {
         if (candidates.isEmpty()) return List.of();
@@ -37,8 +40,9 @@ final class KeyframeFitter {
     }
 
     /**
-     * Returns a curve's keyframes at the times of both lists, as candidates for {@link #fit}. Where both lists have
-     * a keyframe, the easing is that of the first one.
+     * Returns a curve's keyframes at the times of both lists, as candidates for {@link #fit}. Where both lists
+     * have a keyframe, the easing is that of the first one. The values come from the curve, and times are
+     * compared to a thousandth of a millisecond.
      */
     static List<Keyframe> candidates(List<Keyframe> first, List<Keyframe> second, DoubleUnaryOperator curve) {
         TreeMap<Long, Keyframe> byTime = new TreeMap<>();
@@ -51,7 +55,11 @@ final class KeyframeFitter {
         return new ArrayList<>(byTime.values());
     }
 
-    /** Adds the end of a stretch that begins at the last keyframe, after dividing the stretch if it has to be. */
+    /**
+     * Adds the end of a stretch that begins at the last keyframe, after dividing the stretch if it has to be.
+     * The end's own easing is tried first, then a straight line; if neither fits, the stretch is halved.
+     * Stretches below {@link #MIN_SPAN_MS} are always accepted, which ends the division even at a jump.
+     */
     private static void addStretch(List<Keyframe> fitted, Keyframe end, DoubleUnaryOperator curve, double tolerance) {
         Keyframe start = fitted.get(fitted.size() - 1);
         if (follows(start, end, curve, tolerance)) {
@@ -69,6 +77,10 @@ final class KeyframeFitter {
         addStretch(fitted, linear, curve, tolerance);
     }
 
+    /**
+     * Returns whether the values between two keyframes stay within the tolerance of the curve, checked at
+     * {@link #PROBES} equal steps.
+     */
     private static boolean follows(Keyframe start, Keyframe end, DoubleUnaryOperator curve, double tolerance) {
         EasingSpec easing = end.getEasingSpec();
         for (int i = 1; i < PROBES; i++) {
