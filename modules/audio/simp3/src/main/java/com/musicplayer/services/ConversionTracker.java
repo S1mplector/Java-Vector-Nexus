@@ -32,10 +32,16 @@ public class ConversionTracker {
     private final Path historyFilePath;
     private Map<String, ConversionRecord> conversionHistory;
     
+    /** Uses the history file in the current folder. */
     public ConversionTracker() {
+        this(Paths.get(CONVERSION_HISTORY_FILE));
+    }
+
+    /** Reads the history from a file, which is written after each change. It doesn't have to exist yet. */
+    ConversionTracker(Path historyFile) {
         this.objectMapper = new ObjectMapper();
         this.objectMapper.registerModule(new JavaTimeModule());
-        this.historyFilePath = Paths.get(CONVERSION_HISTORY_FILE);
+        this.historyFilePath = historyFile;
         this.conversionHistory = new HashMap<>();
         loadConversionHistory();
     }

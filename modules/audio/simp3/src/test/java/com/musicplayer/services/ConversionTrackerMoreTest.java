@@ -1,7 +1,6 @@
 package com.musicplayer.services;
 
 import com.musicplayer.data.models.Song;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -17,11 +16,6 @@ public class ConversionTrackerMoreTest {
     @TempDir
     Path tempDir;
 
-    @BeforeEach
-    void redirectWorkingDir() {
-        System.setProperty("user.dir", tempDir.toString());
-    }
-
     private static Song song(String artist, String album, String title, Path file) throws IOException {
         Files.createDirectories(file.getParent());
         Files.writeString(file, "dummy");
@@ -35,7 +29,7 @@ public class ConversionTrackerMoreTest {
 
     @Test
     void removeConversionRecord_and_clearHistory_behaviour() throws IOException {
-        ConversionTracker tracker = new ConversionTracker();
+        ConversionTracker tracker = new ConversionTracker(tempDir.resolve("conversion-history.json"));
 
         Path dir = tempDir.resolve("Artist - Album");
         Path in = dir.resolve("t.wav");
@@ -63,7 +57,7 @@ public class ConversionTrackerMoreTest {
 
     @Test
     void recordConversion_with_files_and_getAll_returns_copy() throws IOException {
-        ConversionTracker tracker = new ConversionTracker();
+        ConversionTracker tracker = new ConversionTracker(tempDir.resolve("conversion-history.json"));
 
         Path dir = tempDir.resolve("Band - Record");
         Path wav = dir.resolve("x.wav");
