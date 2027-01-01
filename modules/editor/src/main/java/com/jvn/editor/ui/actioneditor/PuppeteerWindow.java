@@ -45,15 +45,12 @@ import com.jvn.fx.LinuxWindowState;
 import com.jvn.scripting.jes.runtime.JesScene2D;
 
 import javafx.animation.AnimationTimer;
-import javafx.animation.FadeTransition;
-import javafx.animation.TranslateTransition;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.geometry.Side;
 import javafx.scene.Node;
-import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckMenuItem;
@@ -75,14 +72,11 @@ import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
-import javafx.scene.input.ClipboardContent;
-import javafx.scene.input.Dragboard;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
-import javafx.scene.input.TransferMode;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -91,7 +85,6 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.shape.Rectangle;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import javafx.util.StringConverter;
@@ -126,12 +119,6 @@ public class PuppeteerWindow extends Stage {
             }
         };
     private static final double LEFT_LIBRARY_WORKING_WIDTH = 360.0;
-    private static final double EDGE_BAR_HANDLE_THICKNESS = 8.0;
-    private static final double EDGE_BAR_HANDLE_LENGTH = 78.0;
-    private static final double EDGE_BAR_PANEL_MIN_WIDTH = 220.0;
-    private static final double EDGE_BAR_PANEL_MIN_HEIGHT = 180.0;
-    private static final double EDGE_BAR_PANEL_WIDTH = 286.0;
-    private static final double EDGE_BAR_PANEL_HEIGHT = 420.0;
     private static final List<PropertyType> GROUP_PROPERTY_CHOICES = List.of(
         PropertyType.X,
         PropertyType.Y,
@@ -440,7 +427,6 @@ public class PuppeteerWindow extends Stage {
     public final TextField tfTimelineName;
     private Runnable onSyncSnapshotRequested;
     public final Map<String, CollapsibleToolbarCluster> toolbarClusters = new LinkedHashMap<>();
-    private AnimatedToolbarPane toolbarPane;
     private HBox toolbarCommandBar;
     private Label lblToolbarCommandSummary;
     Label statusBar;
@@ -506,31 +492,9 @@ public class PuppeteerWindow extends Stage {
     private SplitPane rootWorkspaceSplit;
     private SplitPane previewFocusSplit;
     private StackPane workspaceModeHost;
-    private final Map<String, DockSlot> dockSlots = new LinkedHashMap<>();
-    private final Map<String, DockItem> dockItems = new LinkedHashMap<>();
-    private final Map<String, DockItem> toolbarDockItems = new LinkedHashMap<>();
-    private final Map<SplitPane, String> dockGroupIds = new LinkedHashMap<>();
-    private final Map<String, SplitPane> dockGroupsById = new LinkedHashMap<>();
-    private final Map<String, FloatingDocker> floatingToolbarDockers = new LinkedHashMap<>();
-    private final FloatingDockerSnapLinks floatingSnapLinks =
-        new FloatingDockerSnapLinks(floatingToolbarDockers::containsKey);
-    private final Set<String> edgeBarDockItemIds = new LinkedHashSet<>();
-    private final Set<String> hiddenDockItemIds = new LinkedHashSet<>();
-    private Pane floatingToolbarLayer;
-    private EdgeBar edgeBar;
-    private boolean edgeBarEnabled;
-    private FloatingEdge edgeBarEdge = FloatingEdge.RIGHT;
-    private double edgeBarOffsetRatio = 0.5;
-    private double edgeBarPreferredWidth = EDGE_BAR_PANEL_WIDTH;
-    private double edgeBarPreferredHeight = EDGE_BAR_PANEL_HEIGHT;
-    private boolean floatingLayerDropCaptureEnabled;
-    private int dynamicDockSlotCounter = 1;
-    private DockSlot previewFocusPreviewReturnSlot;
-    private DockSlot previewFocusTimelineReturnSlot;
-    private DockItem previewFocusPreviewItem;
-    private DockItem previewFocusTimelineItem;
-    private final Map<DockSlot, DockItem> previewFocusReturnActiveItems = new LinkedHashMap<>();
-    private boolean applyingDockLayoutPrefs;
+    private final DockingWorkspace docking = new DockingWorkspace(new DockingHost());
+    /** The preview and timeline while they fill the window, or {@code null} at other times. */
+    private BorrowedPanels previewFocusPanels;
     public boolean dirty = false;
     private boolean compactExport = false;
     private boolean exportNestedBlocks = true;
@@ -591,12 +555,8 @@ public class PuppeteerWindow extends Stage {
     private static final double MIN_UI_SCALE = 0.80;
     private static final double MAX_UI_SCALE = 1.60;
     private static final double BASE_UI_FONT_SIZE = 12.0;
-    private static final Insets TOOLBAR_PADDING_DYNAMIC = new Insets(8, 10, 8, 10);
-    private static final Insets TOOLBAR_PADDING_COMPACT = new Insets(1, 4, 1, 4);
     private static final Insets TOOLBAR_COMMAND_BAR_PADDING_DYNAMIC = new Insets(6, 10, 0, 10);
     private static final Insets TOOLBAR_COMMAND_BAR_PADDING_COMPACT = new Insets(1, 4, 0, 4);
-    private static final String DOCK_DRAG_SLOT_PREFIX = "jvn-puppeteer-dock-slot:";
-    private static final String DOCK_DRAG_TOOLBAR_PREFIX = "jvn-puppeteer-toolbar:";
     private static final String WORKSPACE_PRESET_NAME_SUFFIX = ".name";
     private static final String WORKSPACE_PRESET_PAYLOAD_SUFFIX = ".payload";
     private static final PropertyType[] CAMERA_INTERACTION_PROPERTIES = {
@@ -1434,30 +1394,6 @@ public class PuppeteerWindow extends Stage {
 
         CollapsibleToolbarCluster helpCluster = registerToolbarCluster("help", "Help", btnHelp);
 
-        toolbarPane = new AnimatedToolbarPane(8, 5);
-        toolbarPane.setId("puppeteer-toolbar");
-        toolbarPane.setPadding(TOOLBAR_PADDING_DYNAMIC);
-        toolbarPane.setMinHeight(Region.USE_PREF_SIZE);
-        toolbarPane.setMaxWidth(Double.MAX_VALUE);
-        
-        // Add the missing toolbar cluster lines 
-        
-        toolbarPane.addCluster(transportCluster);
-        toolbarPane.addCluster(historyCluster);
-        toolbarPane.addCluster(durationCluster);
-        toolbarPane.addCluster(presetsCluster);
-        toolbarPane.addCluster(propertyCluster);
-        toolbarPane.addCluster(keyframesCluster);
-        toolbarPane.addCluster(snapCluster);
-        toolbarPane.addCluster(previewCluster);
-        toolbarPane.addCluster(orbitCluster);
-        toolbarPane.addCluster(audioCluster);
-        toolbarPane.addCluster(registerCluster);
-        toolbarPane.addCluster(exportCluster);
-		toolbarPane.addCluster(diagnosticsCluster);
-		toolbarPane.addCluster(helpCluster);
-		
-		// Build the command bar right afterwards
         toolbarCommandBar = buildToolbarCommandBar();
         setToolbarClustersExpanded(true);
         setToolbarLayoutMode(AnimatedToolbarPane.LayoutMode.COMPACT);
@@ -1550,10 +1486,7 @@ public class PuppeteerWindow extends Stage {
         expressionsButton.setVisible(false);
         expressionsButton.managedProperty().bind(expressionsButton.visibleProperty());
         expressionsButton.setOnAction(e -> {
-            var item = dockItems.get("entities");
-            showDockItem(item);
-            var slot = findDockSlotContaining(inspector);
-            if (slot != null) slot.activateItem(item);
+            docking.bringToFront("entities");
             inspector.showSelection();
             selectionTab.setVvalue(0);
         });
@@ -1563,7 +1496,6 @@ public class PuppeteerWindow extends Stage {
             inspector.showAnchors();
             anchorEditor.startPendingPlacement(coords[0], coords[1]);
         });
-        DockSlot entitiesSlot = createDockSlot(createDockItem("entities", "Scene Inspector", inspector, false));
         keyframeEditor.setMinWidth(0);
         keyframeEditor.setMinHeight(0);
         keyframeEditor.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
@@ -1685,72 +1617,15 @@ public class PuppeteerWindow extends Stage {
         previewHeader.setAlignment(Pos.CENTER_LEFT);
         previewPane.setTop(previewHeader);
         previewPane.setStyle("-fx-background-color: #121212;");
-        DockSlot previewSlot = createDockSlot(createDockItem("preview", "Preview", previewPane, false));
-        DockSlot expressionPreviewSlot = createDockSlot(
-            createDockItem("expression-preview", "Expression Preview", expressionDock, false));
-        DockSlot keyframeSlot = createDockSlot(createDockItem("keyframes-panel", "Keyframes", keyframeEditor, false));
-        DockSlot timelineSlot = createDockSlot(createDockItem("timeline-panel", "Timeline", timelinePanel, false));
-        DockSlot codeSlot = createDockSlot(createDockItem("code", "Code", codePreview, false));
-
-        floatingToolbarLayer = new FloatingDockerLayer();
-        floatingToolbarLayer.getStyleClass().add("puppeteer-floating-docker-layer");
-        floatingToolbarLayer.setMinSize(0, 0);
-        floatingToolbarLayer.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-        floatingToolbarLayer.setOnDragOver(event -> {
-            String payload = dockPayload(event.getDragboard());
-            if (payload != null && isFloatingToolbarPayload(payload)) {
-                event.acceptTransferModes(TransferMode.MOVE);
-                event.consume();
-            }
-        });
-        floatingToolbarLayer.setOnDragDropped(event -> {
-            String payload = dockPayload(event.getDragboard());
-            boolean success = false;
-            if (payload != null && isFloatingToolbarPayload(payload)) {
-                DockItem item = dockItemFromPayload(payload);
-                if (item != null) {
-                    DockSlot sourceSlot = findDockSlotContaining(item.contentNode());
-                    if (sourceSlot != null) {
-                        sourceSlot.removeItem(item);
-                    } else {
-                        CollapsibleToolbarCluster sourceCluster = item.toolbarCluster();
-                        if (sourceCluster != null && toolbarDockItems.get(sourceCluster.getClusterKey()) == item) {
-                            toolbarPane.removeCluster(sourceCluster);
-                            toolbarDockItems.remove(sourceCluster.getClusterKey());
-                            item.clearToolbarCluster();
-                        } else {
-                            FloatingDocker oldFloating = floatingToolbarDockers.remove(item.id());
-                            if (oldFloating != null) {
-                                floatingToolbarLayer.getChildren().removeAll(oldFloating, oldFloating.restoreTab());
-                            }
-                        }
-                    }
-                    createFloatingToolbarDocker(item, event.getSceneX() - 40, event.getSceneY() - 15);
-                    refreshAfterDockSwap();
-                    success = true;
-                }
-            }
-            event.setDropCompleted(success);
-            setFloatingLayerDropCaptureEnabled(false);
-            event.consume();
-        });
-        edgeBar = new EdgeBar();
-        floatingToolbarLayer.getChildren().add(edgeBar);
-        refreshEdgeBar();
-
         topWorkspaceSplit = new SplitPane();
         topWorkspaceSplit.getStyleClass().add("puppeteer-split-pane");
         topWorkspaceSplit.setOrientation(Orientation.HORIZONTAL);
         topWorkspaceSplit.setMinWidth(0);
         topWorkspaceSplit.setMinHeight(0);
-        topWorkspaceSplit.getItems().addAll(entitiesSlot, previewSlot, expressionPreviewSlot);
-        SplitPane.setResizableWithParent(entitiesSlot, Boolean.TRUE);
-        SplitPane.setResizableWithParent(previewSlot, Boolean.TRUE);
-        SplitPane.setResizableWithParent(expressionPreviewSlot, Boolean.TRUE);
-        registerDockSlotHome(entitiesSlot, topWorkspaceSplit, 0, false);
-        registerDockSlotHome(previewSlot, topWorkspaceSplit, 1, false);
-        registerDockSlotHome(expressionPreviewSlot, topWorkspaceSplit, 2, false);
-        registerDockGroup("workspace-top", topWorkspaceSplit);
+        docking.addGroup(DockingWorkspace.GROUP_TOP, topWorkspaceSplit);
+        docking.addPanel("entities", "Scene Inspector", inspector, DockingWorkspace.GROUP_TOP);
+        docking.addPanel("preview", "Preview", previewPane, DockingWorkspace.GROUP_TOP);
+        docking.addPanel("expression-preview", "Expression Preview", expressionDock, DockingWorkspace.GROUP_TOP);
         topWorkspaceSplit.setDividerPositions(DEFAULT_TOP_WORKSPACE_DIVIDER_POSITION, topRightDividerPosition);
 
         bottomWorkspaceSplit = new SplitPane();
@@ -1758,12 +1633,9 @@ public class PuppeteerWindow extends Stage {
         bottomWorkspaceSplit.setOrientation(Orientation.HORIZONTAL);
         bottomWorkspaceSplit.setMinWidth(0);
         bottomWorkspaceSplit.setMinHeight(0);
-        bottomWorkspaceSplit.getItems().addAll(keyframeSlot, timelineSlot);
-        SplitPane.setResizableWithParent(keyframeSlot, Boolean.TRUE);
-        SplitPane.setResizableWithParent(timelineSlot, Boolean.TRUE);
-        registerDockSlotHome(keyframeSlot, bottomWorkspaceSplit, 0, false);
-        registerDockSlotHome(timelineSlot, bottomWorkspaceSplit, 1, false);
-        registerDockGroup("workspace-bottom", bottomWorkspaceSplit);
+        docking.addGroup(DockingWorkspace.GROUP_BOTTOM, bottomWorkspaceSplit);
+        docking.addPanel("keyframes-panel", "Keyframes", keyframeEditor, DockingWorkspace.GROUP_BOTTOM);
+        docking.addPanel("timeline-panel", "Timeline", timelinePanel, DockingWorkspace.GROUP_BOTTOM);
         bottomWorkspaceSplit.setDividerPositions(DEFAULT_BOTTOM_WORKSPACE_DIVIDER_POSITION);
 
         workspaceContentSplit = new SplitPane();
@@ -1784,11 +1656,10 @@ public class PuppeteerWindow extends Stage {
         mainWorkspaceSplit.setMinHeight(0);
         codePreview.setMinWidth(0);
         codePreview.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-        mainWorkspaceSplit.getItems().addAll(workspaceContentSplit, codeSlot);
+        mainWorkspaceSplit.getItems().add(workspaceContentSplit);
         SplitPane.setResizableWithParent(workspaceContentSplit, Boolean.TRUE);
-        SplitPane.setResizableWithParent(codeSlot, Boolean.TRUE);
-        registerDockSlotHome(codeSlot, mainWorkspaceSplit, 1, false);
-        registerDockGroup("workspace-main", mainWorkspaceSplit);
+        docking.addGroup(DockingWorkspace.GROUP_MAIN, mainWorkspaceSplit);
+        docking.addPanel("code", "Code", codePreview, DockingWorkspace.GROUP_MAIN);
         mainWorkspaceSplit.setDividerPositions(codePaneDividerPosition);
 
         previewFocusSplit = new SplitPane();
@@ -1825,27 +1696,21 @@ public class PuppeteerWindow extends Stage {
         root.setBottom(puppeteerStatusBar);
         root.setStyle("-fx-background-color: #121212;");
 
-        StackPane rootStack = new StackPane(root, floatingToolbarLayer, overlayDialog);
+        StackPane rootStack = new StackPane(root, docking.layer(), overlayDialog);
         Scene fxScene = new Scene(rootStack);
         EditorTheme.apply(fxScene);
         fxScene.getStylesheets().add(PuppeteerWindow.class
             .getResource("/com/jvn/editor/puppeteer-authoring.css").toExternalForm());
         setScene(fxScene);
-        fxScene.widthProperty().addListener((obs, oldValue, newValue) -> {
-            relayoutFloatingRestoreTabs();
-            relayoutEdgeBar();
-        });
-        fxScene.heightProperty().addListener((obs, oldValue, newValue) -> {
-            relayoutFloatingRestoreTabs();
-            relayoutEdgeBar();
-        });
+        fxScene.widthProperty().addListener((obs, oldValue, newValue) -> docking.relayout());
+        fxScene.heightProperty().addListener((obs, oldValue, newValue) -> docking.relayout());
         applyUiScale();
         LinuxWindowState.applyLinuxDefaultWindowState(this);
 
         setupKeyboardShortcuts(fxScene);
         setupPlaybackTimer();
         Platform.runLater(this::applyToolbarDivider);
-        hideDockItem(dockItems.get("expression-preview"));
+        docking.hide("expression-preview");
         setCodePaneVisible(false);
         applyToolbarChromeDensity(getToolbarLayoutMode());
         tfTimelineName.textProperty().addListener((obs, ov, nv) -> setDirty(dirty));
@@ -2643,8 +2508,8 @@ public class PuppeteerWindow extends Stage {
             }
         });
         Menu dockersMenu = new Menu("Dockers");
-        dockersMenu.setOnShowing(e -> populateDockersMenu(dockersMenu));
-        populateDockersMenu(dockersMenu);
+        dockersMenu.setOnShowing(e -> docking.fillMenu(dockersMenu));
+        docking.fillMenu(dockersMenu);
         Menu workspacePresetsMenu = buildWorkspacePresetsMenu();
 
         Menu layoutMenu = new Menu("Layout");
@@ -2667,7 +2532,7 @@ public class PuppeteerWindow extends Stage {
             miResetLayout
         );
         layoutMenu.setOnShowing(e -> {
-            populateDockersMenu(dockersMenu);
+            docking.fillMenu(dockersMenu);
             miShowToolbar.setSelected(isTopToolbarVisible());
             miShowCodePane.setSelected(isCodePaneVisible());
             miLayoutDynamic.setSelected(getToolbarLayoutMode() == AnimatedToolbarPane.LayoutMode.DYNAMIC);
@@ -3166,7 +3031,7 @@ public class PuppeteerWindow extends Stage {
     private boolean hasExpressions;
 
     private void syncExpressionHost() {
-        boolean docked = isDockItemVisible(dockItems.get("expression-preview"));
+        boolean docked = docking.isVisible("expression-preview");
         StackPane parent = docked ? expressionDock : inspectorExpressions;
         if (expressionPreviewPanel.getParent() != parent) {
             expressionDock.getChildren().clear();
@@ -3654,14 +3519,8 @@ public class PuppeteerWindow extends Stage {
         AnimatedToolbarPane.LayoutMode resolved = mode != null
             ? mode
             : AnimatedToolbarPane.LayoutMode.DYNAMIC;
-        if (toolbarPane != null) {
-            toolbarPane.setLayoutMode(resolved);
-            toolbarPane.setPadding(resolved == AnimatedToolbarPane.LayoutMode.COMPACT
-                ? TOOLBAR_PADDING_COMPACT
-                : TOOLBAR_PADDING_DYNAMIC);
-        }
         applyToolbarChromeDensity(resolved);
-        applyToolbarDensity(resolved);
+        docking.setToolbarMode(resolved);
         refreshToolbarCommandSummary();
         if (workspacePrefs != null) {
             workspacePrefs.setString(PuppeteerWorkspacePrefs.KEY_TOOLBAR_LAYOUT_MODE, resolved.name());
@@ -3670,476 +3529,40 @@ public class PuppeteerWindow extends Stage {
     }
 
     public AnimatedToolbarPane.LayoutMode getToolbarLayoutMode() {
-        return toolbarPane != null ? toolbarPane.getLayoutMode() : AnimatedToolbarPane.LayoutMode.DYNAMIC;
+        return docking.toolbarMode();
     }
 
-    private DockItem createDockItem(String id, String title, Node node, boolean homeToolbar) {
-        DockItem item = new DockItem(id, title, node, homeToolbar);
-        dockItems.put(item.id(), item);
-        return item;
-    }
-
-    private DockSlot createDockSlot(DockItem item) {
-        DockSlot slot = new DockSlot(item.id(), item);
-        dockSlots.put(slot.slotId(), slot);
-        return slot;
-    }
-
-    private void createFloatingToolbarDocker(DockItem item, double x, double y) {
-        if (item == null || floatingToolbarLayer == null) return;
-        if (floatingToolbarDockers.containsKey(item.id())) return;
-        if (item.contentNode() instanceof CollapsibleToolbarCluster cluster) {
-            cluster.setDockedChromeVisible(false);
+    /** What the window does when its panels and toolbars are moved, see {@link DockingWorkspace}. */
+    private final class DockingHost implements DockingWorkspace.Host {
+        @Override public void beforePanelMoves(DockItem panel) {
+            if (panel.content() == previewPane || panel.content() == timelinePanel) exitFullscreenPreview();
         }
-        FloatingDocker docker = new FloatingDocker(item, x, y);
-        floatingToolbarDockers.put(item.id(), docker);
-        floatingToolbarLayer.getChildren().addAll(docker, docker.restoreTab());
-        ToolbarDensity.apply(docker, getToolbarLayoutMode() == AnimatedToolbarPane.LayoutMode.COMPACT);
-        if (edgeBar != null) {
-            edgeBar.toFront();
+
+        @Override public void beforeReset() {
+            exitFullscreenPreview();
         }
-    }
 
-    private void relayoutFloatingRestoreTabs() {
-        for (FloatingDocker docker : floatingToolbarDockers.values()) {
-            docker.refreshRestoreTabPosition();
-        }
-    }
-
-    private void setFloatingLayerDropCaptureEnabled(boolean enabled) {
-        floatingLayerDropCaptureEnabled = enabled;
-    }
-
-    private void attachFloatingDockerToLayer(FloatingDocker floating) {
-        if (floating == null || floatingToolbarLayer == null) return;
-        detachNode(floating);
-        detachNode(floating.restoreTab());
-        floating.setEdgeBarMounted(false);
-        if (!floatingToolbarLayer.getChildren().contains(floating)) {
-            floatingToolbarLayer.getChildren().add(floating);
-        }
-        if (!floatingToolbarLayer.getChildren().contains(floating.restoreTab())) {
-            floatingToolbarLayer.getChildren().add(floating.restoreTab());
-        }
-        if (edgeBar != null) {
-            edgeBar.toFront();
-        }
-    }
-
-    private FloatingDocker ensureFloatingToolbarDocker(DockItem item, double x, double y) {
-        if (item == null || !item.homeToolbar()) return null;
-        FloatingDocker existing = floatingToolbarDockers.get(item.id());
-        if (existing != null) return existing;
-
-        CollapsibleToolbarCluster cluster = item.toolbarCluster();
-        if (cluster == null && item.contentNode() instanceof CollapsibleToolbarCluster contentCluster) {
-            cluster = contentCluster;
-            item.setToolbarCluster(contentCluster);
-        }
-        if (cluster != null) {
-            if (toolbarPane != null && toolbarPane.getClustersSnapshot().contains(cluster)) {
-                toolbarPane.removeCluster(cluster);
-            }
-            toolbarDockItems.remove(cluster.getClusterKey(), item);
-            cluster.setDockedChromeVisible(false);
-            cluster.setManaged(true);
-            cluster.setVisible(true);
-            installToolbarDockHandlers(cluster);
-        }
-        item.contentNode().setManaged(true);
-        item.contentNode().setVisible(true);
-        createFloatingToolbarDocker(item, x, y);
-        return floatingToolbarDockers.get(item.id());
-    }
-
-    private boolean floatToolbarDockItem(DockItem item) {
-        if (item == null || !item.homeToolbar()) return false;
-        FloatingDocker existing = floatingToolbarDockers.get(item.id());
-        if (existing != null) {
-            edgeBarDockItemIds.remove(item.id());
-            hiddenDockItemIds.remove(item.id());
-            attachFloatingDockerToLayer(existing);
-            setFloatingDockerVisibility(item.id(), true);
-            existing.toFront();
-            refreshAfterDockSwap();
-            return true;
-        }
-        int index = floatingToolbarDockers.size();
-        double x = 18.0 + (index % 4) * 220.0;
-        double y = 18.0 + (index / 4) * 76.0;
-        return floatToolbarDockItem(item, x, y, true);
-    }
-
-    private boolean floatToolbarDockItem(DockItem item, double x, double y, boolean visible) {
-        FloatingDocker floating = ensureFloatingToolbarDocker(item, x, y);
-        if (floating == null) return false;
-        attachFloatingDockerToLayer(floating);
-        floating.setLayoutX(x);
-        floating.setLayoutY(y);
-        edgeBarDockItemIds.remove(item.id());
-        setFloatingDockerVisibility(item.id(), visible);
-        refreshAfterDockSwap();
-        return true;
-    }
-
-    private boolean dockFloatingToolbarItem(DockItem item) {
-        if (item == null || !item.homeToolbar()) return false;
-        FloatingDocker floating = floatingToolbarDockers.remove(item.id());
-        if (floating != null) {
-            detachNode(floating);
-            detachNode(floating.restoreTab());
-        }
-        floatingSnapLinks.disconnect(item.id());
-        edgeBarDockItemIds.remove(item.id());
-        hiddenDockItemIds.remove(item.id());
-        CollapsibleToolbarCluster cluster = item.asToolbarCluster();
-        cluster.setDockedChromeVisible(true);
-        cluster.setManaged(true);
-        cluster.setVisible(true);
-        if (toolbarPane != null && !toolbarPane.getClustersSnapshot().contains(cluster)) {
-            toolbarPane.addCluster(cluster);
-        }
-        toolbarDockItems.put(cluster.getClusterKey(), item);
-        refreshAfterDockSwap();
-        return true;
-    }
-
-    private DockSlot createDynamicDockSlot(String slotId, DockItem item, SplitPane group, int index) {
-        String resolvedId = slotId == null || slotId.isBlank()
-            ? "custom-dock-" + dynamicDockSlotCounter++
-            : slotId.trim();
-        DockSlot slot = new DockSlot(resolvedId, item);
-        dockSlots.put(slot.slotId(), slot);
-        registerDockSlotHome(slot, group, index, true);
-        if (item != null) {
-            attachDockSlot(slot);
-        }
-        return slot;
-    }
-
-    private void registerDockGroup(String groupId, SplitPane group) {
-        if (group == null || groupId == null || groupId.isBlank()) return;
-        dockGroupIds.put(group, groupId);
-        dockGroupsById.put(groupId, group);
-        installNewDockDropTarget(group);
-    }
-
-    private void registerDockSlotHome(DockSlot slot, SplitPane group, int index, boolean dynamic) {
-        if (slot == null) return;
-        slot.homeGroup = group;
-        slot.homeIndex = Math.max(0, index);
-        slot.dynamic = dynamic;
-    }
-
-    private void attachDockSlot(DockSlot slot) {
-        if (slot == null || slot.homeGroup == null || slot.homeGroup.getItems().contains(slot)) return;
-        int index = Math.max(0, Math.min(slot.homeIndex, slot.homeGroup.getItems().size()));
-        slot.homeGroup.getItems().add(index, slot);
-        SplitPane.setResizableWithParent(slot, Boolean.TRUE);
-        refreshDockGroupVisibility(slot.homeGroup);
-    }
-
-    private void detachDockSlot(DockSlot slot) {
-        if (slot == null || slot.homeGroup == null) return;
-        slot.homeGroup.getItems().remove(slot);
-        refreshDockGroupVisibility(slot.homeGroup);
-        if (slot.dynamic && !slot.hasItems()) {
-            dockSlots.remove(slot.slotId());
-        }
-    }
-
-    private void refreshDockGroupVisibility(SplitPane group) {
-        if (group == null) return;
-        boolean visible = !group.getItems().isEmpty();
-        group.setManaged(visible);
-        group.setVisible(visible);
-    }
-
-    private void installNewDockDropTarget(SplitPane group) {
-        if (group == null) return;
-        group.setOnDragOver(event -> {
-            String payload = dockPayload(event.getDragboard());
-            if (payload == null) return;
-            DockItem item = dockItemFromPayload(payload);
-            if (item != null && item.homeToolbar()) return;
-            event.acceptTransferModes(TransferMode.MOVE);
-            event.consume();
-        });
-        group.setOnDragDropped(event -> {
-            String payload = dockPayload(event.getDragboard());
-            DockItem item = dockItemFromPayload(payload);
-            boolean success = item != null && moveDockItemToNewSlot(item, group);
-            event.setDropCompleted(success);
-            setFloatingLayerDropCaptureEnabled(false);
-            event.consume();
-        });
-    }
-
-    private void installToolbarDockHandlers(CollapsibleToolbarCluster cluster) {
-        if (cluster == null) return;
-        DockItem item = dockItems.get(cluster.getClusterKey());
-        if (item == null) {
-            item = createDockItem(cluster.getClusterKey(), cluster.getTitle(), cluster, true);
-        }
-        item.setToolbarCluster(cluster);
-        cluster.setOnDragDetected(event -> {
-            if (event.getButton() != MouseButton.PRIMARY) return;
-            Dragboard dragboard = cluster.startDragAndDrop(TransferMode.MOVE);
-            ClipboardContent content = new ClipboardContent();
-            content.putString(DOCK_DRAG_TOOLBAR_PREFIX + cluster.getClusterKey());
-            dragboard.setContent(content);
-            setFloatingLayerDropCaptureEnabled(true);
-            event.consume();
-        });
-        cluster.setOnDragDone(event -> setFloatingLayerDropCaptureEnabled(false));
-        cluster.setOnDragOver(event -> {
-            String payload = dockPayload(event.getDragboard());
-            if (payload != null && isDockDragPayload(payload, cluster.getClusterKey())) {
-                event.acceptTransferModes(TransferMode.MOVE);
-                event.consume();
-            }
-        });
-        cluster.setOnDragDropped(event -> {
-            String payload = dockPayload(event.getDragboard());
-            boolean success = false;
-            if (payload != null) {
-                if (payload.startsWith(DOCK_DRAG_SLOT_PREFIX)) {
-                    success = swapDockSlotIntoToolbar(payload.substring(DOCK_DRAG_SLOT_PREFIX.length()), cluster.getClusterKey());
-                } else if (payload.startsWith(DOCK_DRAG_TOOLBAR_PREFIX)) {
-                    success = swapToolbarClusters(payload.substring(DOCK_DRAG_TOOLBAR_PREFIX.length()), cluster.getClusterKey());
-                }
-            }
-            event.setDropCompleted(success);
-            setFloatingLayerDropCaptureEnabled(false);
-            event.consume();
-        });
-    }
-
-    private boolean swapDockSlots(String sourceSlotId, String targetSlotId) {
-        if (sourceSlotId == null || targetSlotId == null || sourceSlotId.equals(targetSlotId)) return false;
-        DockSlot source = dockSlots.get(sourceSlotId);
-        DockSlot target = dockSlots.get(targetSlotId);
-        if (source == null || target == null) return false;
-        DockItem sourceItem = source.item();
-        if (sourceItem == null) return false;
-        return moveDockItemToSlot(sourceItem, target.slotId());
-    }
-
-    private boolean swapToolbarIntoDockSlot(String toolbarKey, String targetSlotId) {
-        if (toolbarKey == null || targetSlotId == null) return false;
-        if (!toolbarDockItems.containsKey(toolbarKey)) {
-            DockItem dockItem = dockItems.get(toolbarKey);
-            return dockItem != null && moveDockItemToSlot(dockItem, targetSlotId);
-        }
-        DockSlot target = dockSlots.get(targetSlotId);
-        DockItem toolbarItem = toolbarDockItems.get(toolbarKey);
-        CollapsibleToolbarCluster toolbarCluster = toolbarItem == null ? null : toolbarItem.toolbarCluster();
-        if (target == null || toolbarItem == null || toolbarCluster == null) {
-            return false;
-        }
-        toolbarPane.removeCluster(toolbarCluster);
-        toolbarDockItems.remove(toolbarKey);
-        toolbarItem.clearToolbarCluster();
-        target.addItem(toolbarItem);
-        refreshAfterDockSwap();
-        return true;
-    }
-
-    private boolean swapDockSlotIntoToolbar(String sourceSlotId, String targetToolbarKey) {
-        if (sourceSlotId == null || targetToolbarKey == null) return false;
-        DockSlot source = dockSlots.get(sourceSlotId);
-        DockItem toolbarItem = toolbarDockItems.get(targetToolbarKey);
-        CollapsibleToolbarCluster toolbarCluster = toolbarItem == null ? null : toolbarItem.toolbarCluster();
-        if (source == null || toolbarItem == null || toolbarCluster == null) {
-            return false;
-        }
-        DockItem sourceItem = source.item();
-        if (sourceItem == null) return false;
-        CollapsibleToolbarCluster replacement = sourceItem.asToolbarCluster();
-        toolbarPane.replaceCluster(toolbarCluster, replacement);
-        toolbarDockItems.remove(targetToolbarKey);
-        toolbarDockItems.put(replacement.getClusterKey(), sourceItem);
-        toolbarItem.clearToolbarCluster();
-        source.removeItem(sourceItem);
-        source.addItem(toolbarItem);
-        refreshAfterDockSwap();
-        return true;
-    }
-
-    private boolean swapToolbarClusters(String sourceToolbarKey, String targetToolbarKey) {
-        if (sourceToolbarKey == null || targetToolbarKey == null || sourceToolbarKey.equals(targetToolbarKey)) return false;
-        DockItem source = toolbarDockItems.get(sourceToolbarKey);
-        DockItem target = toolbarDockItems.get(targetToolbarKey);
-        CollapsibleToolbarCluster sourceCluster = source == null ? null : source.toolbarCluster();
-        CollapsibleToolbarCluster targetCluster = target == null ? null : target.toolbarCluster();
-        if (source == null || target == null || sourceCluster == null || targetCluster == null) {
-            return false;
-        }
-        toolbarPane.swapClusters(sourceCluster, targetCluster);
-        refreshAfterDockSwap();
-        return true;
-    }
-
-    private void refreshAfterDockSwap() {
-        hiddenDockItemIds.removeIf(id -> {
-            DockItem item = dockItems.get(id);
-            return item != null && !item.homeToolbar() && isDockItemVisible(item);
-        });
-        syncCodePaneVisibilityState();
-        if (!applyingDockLayoutPrefs) {
+        @Override public void saveArrangement() {
             persistWorkspacePrefsNow();
         }
-        refreshSidebarTabs();
-        refreshToolbarCommandSummary();
-        updateStatusBar();
-        Platform.runLater(() -> {
-            if (topWorkspaceSplit != null && !topWorkspaceSplit.getDividers().isEmpty()) {
-                topWorkspaceSplit.setDividerPositions(readDividerPosition(topWorkspaceSplit, topWorkspaceDividerPosition));
-            }
-            if (bottomWorkspaceSplit != null && !bottomWorkspaceSplit.getDividers().isEmpty()) {
-                bottomWorkspaceSplit.setDividerPositions(readDividerPosition(bottomWorkspaceSplit, bottomWorkspaceDividerPosition));
-            }
-            if (workspaceContentSplit != null && !workspaceContentSplit.getDividers().isEmpty()) {
-                workspaceContentSplit.setDividerPositions(readDividerPosition(workspaceContentSplit, workspaceContentDividerPosition));
-            }
-            if (mainWorkspaceSplit != null && !mainWorkspaceSplit.getDividers().isEmpty()) {
-                mainWorkspaceSplit.setDividerPositions(readDividerPosition(mainWorkspaceSplit, codePaneDividerPosition));
-            }
-        });
-    }
 
-    private void populateDockersMenu(Menu dockersMenu) {
-        if (dockersMenu == null) return;
-        dockersMenu.getItems().clear();
-
-        MenuItem miRestoreAllDockers = new MenuItem("Restore All Dockers");
-        miRestoreAllDockers.setOnAction(ev -> {
-            for (DockItem item : dockItems.values()) {
-                showDockItem(item);
-            }
-        });
-        MenuItem miResetDockArrangement = new MenuItem("Reset Dock Arrangement");
-        miResetDockArrangement.setOnAction(ev -> resetDockArrangement());
-        dockersMenu.getItems().addAll(miRestoreAllDockers, miResetDockArrangement, new SeparatorMenuItem());
-
-        Menu mainDockersMenu = new Menu("Main Dockers");
-        Menu floatingDockersMenu = new Menu("Floating Dockers");
-        floatingDockersMenu.getItems().add(createEdgeBarMenu());
-        floatingDockersMenu.getItems().add(new SeparatorMenuItem());
-        boolean hasMainDockers = false;
-        boolean hasFloatingDockers = false;
-        for (DockItem item : dockItems.values()) {
-            if (item.homeToolbar()) {
-                hasFloatingDockers = true;
-                floatingDockersMenu.getItems().add(createDockerMenuItem(item));
-            } else {
-                hasMainDockers = true;
-                mainDockersMenu.getItems().add(createDockerMenuItem(item));
-            }
-        }
-        if (!hasMainDockers) {
-            MenuItem empty = new MenuItem("No Main Dockers");
-            empty.setDisable(true);
-            mainDockersMenu.getItems().add(empty);
-        }
-        if (!hasFloatingDockers) {
-            MenuItem empty = new MenuItem("No Floating Dockers");
-            empty.setDisable(true);
-            floatingDockersMenu.getItems().add(empty);
-        }
-        dockersMenu.getItems().addAll(mainDockersMenu, floatingDockersMenu);
-    }
-
-    private Menu createDockerMenuItem(DockItem item) {
-        Menu itemMenu = new Menu(item.title());
-        CheckMenuItem miVisible = new CheckMenuItem("Visible");
-        miVisible.setSelected(isDockItemVisible(item));
-        miVisible.setOnAction(ev -> {
-            if (miVisible.isSelected()) {
-                showDockItem(item);
-            } else {
-                hideDockItem(item);
-            }
-        });
-        itemMenu.getItems().add(miVisible);
-
-        MenuItem miRestore = new MenuItem(isDockItemVisible(item) ? "Bring Forward" : "Restore");
-        miRestore.setOnAction(ev -> showDockItem(item));
-        itemMenu.getItems().add(miRestore);
-
-        MenuItem miHide = new MenuItem("Kill / Hide");
-        miHide.setDisable(!isDockItemVisible(item));
-        miHide.setOnAction(ev -> hideDockItem(item));
-        itemMenu.getItems().add(miHide);
-
-        itemMenu.getItems().add(new SeparatorMenuItem());
-        if (item.homeToolbar()) {
-            MenuItem miFloat = new MenuItem(floatingToolbarDockers.containsKey(item.id()) ? "Show Floating" : "Float");
-            miFloat.setOnAction(ev -> floatToolbarDockItem(item));
-            MenuItem miEdgeBar = new MenuItem(edgeBarDockItemIds.contains(item.id()) ? "Show From Edge Bar" : "Send to Edge Bar");
-            miEdgeBar.setOnAction(ev -> {
-                if (edgeBarDockItemIds.contains(item.id())) {
-                    restoreEdgeBarDockItem(item);
-                } else {
-                    sendDockItemToEdgeBar(item);
-                }
+        @Override public void arrangementChanged() {
+            syncCodePaneVisibilityState();
+            refreshSidebarTabs();
+            refreshToolbarCommandSummary();
+            updateStatusBar();
+            Platform.runLater(() -> {
+                keepDivider(topWorkspaceSplit, topWorkspaceDividerPosition);
+                keepDivider(bottomWorkspaceSplit, bottomWorkspaceDividerPosition);
+                keepDivider(workspaceContentSplit, workspaceContentDividerPosition);
+                keepDivider(mainWorkspaceSplit, codePaneDividerPosition);
             });
-            MenuItem miReturnToToolbar = new MenuItem("Return to Toolbar Row");
-            miReturnToToolbar.setDisable(!floatingToolbarDockers.containsKey(item.id()));
-            miReturnToToolbar.setOnAction(ev -> dockFloatingToolbarItem(item));
-            itemMenu.getItems().addAll(miFloat, miEdgeBar, miReturnToToolbar, new SeparatorMenuItem());
-        }
-        itemMenu.getItems().add(createMoveDockItemMenu(item));
-        return itemMenu;
-    }
-
-    private Menu createEdgeBarMenu() {
-        Menu menu = new Menu("Edge Bar");
-        CheckMenuItem miEnabled = new CheckMenuItem("Enabled");
-        miEnabled.setSelected(edgeBarEnabled);
-        miEnabled.setOnAction(event -> setEdgeBarEnabled(miEnabled.isSelected()));
-
-        Menu sideMenu = new Menu("Side");
-        ToggleGroup sideGroup = new ToggleGroup();
-        for (FloatingEdge edge : FloatingEdge.values()) {
-            RadioMenuItem sideItem = new RadioMenuItem(edgeBarSideLabel(edge));
-            sideItem.setToggleGroup(sideGroup);
-            sideItem.setSelected(edge == edgeBarEdge);
-            sideItem.setOnAction(event -> setEdgeBarEdge(edge));
-            sideMenu.getItems().add(sideItem);
         }
 
-        Menu addMenu = new Menu("Add Docker");
-        boolean hasEligible = false;
-        for (DockItem item : dockItems.values()) {
-            if (item == null || !item.homeToolbar() || edgeBarDockItemIds.contains(item.id())) continue;
-            hasEligible = true;
-            MenuItem addItem = new MenuItem(item.title());
-            addItem.setOnAction(event -> sendDockItemToEdgeBar(item));
-            addMenu.getItems().add(addItem);
+        private void keepDivider(SplitPane split, double fallback) {
+            if (split == null || split.getDividers().isEmpty()) return;
+            split.setDividerPositions(readDividerPosition(split, fallback));
         }
-        if (!hasEligible) {
-            MenuItem empty = new MenuItem("No Available Floating Dockers");
-            empty.setDisable(true);
-            addMenu.getItems().add(empty);
-        }
-
-        MenuItem miShowPanel = new MenuItem("Show Panel");
-        miShowPanel.setDisable(!edgeBarEnabled);
-        miShowPanel.setOnAction(event -> {
-            if (edgeBar != null) {
-                edgeBar.setExpanded(true, true);
-            }
-        });
-        MenuItem miPopAll = new MenuItem("Pop Out All");
-        miPopAll.setDisable(edgeBarDockItemIds.isEmpty());
-        miPopAll.setOnAction(event -> restoreAllEdgeBarDockItems());
-        MenuItem miClear = new MenuItem("Kill / Hide All");
-        miClear.setDisable(edgeBarDockItemIds.isEmpty());
-        miClear.setOnAction(event -> clearEdgeBarDockItems());
-
-        menu.getItems().addAll(miEnabled, sideMenu, addMenu, new SeparatorMenuItem(), miShowPanel, miPopAll, miClear);
-        return menu;
     }
 
     private Menu buildWorkspacePresetsMenu() {
@@ -4349,56 +3772,48 @@ public class PuppeteerWindow extends Stage {
         if (preset == null || preset.isBlank()) return;
         switch (preset.trim().toLowerCase(Locale.ROOT)) {
             case "animation" -> {
-                placeFloatingDocker("toolbar-transport", 14, 14, true);
-                placeFloatingDocker("toolbar-duration", 260, 14, true);
-                placeFloatingDocker("toolbar-property", 14, 92, true);
-                placeFloatingDocker("toolbar-keyframes", 220, 92, true);
-                placeFloatingDocker("toolbar-snap", 560, 92, true);
-                placeFloatingDocker("toolbar-preview", 700, 92, true);
-                placeFloatingDocker("toolbar-orbit", 14, 170, true);
-                setFloatingDockerVisibility("toolbar-history", false);
-                setFloatingDockerVisibility("toolbar-presets", false);
-                setFloatingDockerVisibility("toolbar-audio", false);
-                setFloatingDockerVisibility("toolbar-register", false);
-                setFloatingDockerVisibility("toolbar-export", false);
-                setFloatingDockerVisibility("toolbar-diagnostics", false);
-                setFloatingDockerVisibility("toolbar-help", false);
+                docking.floatToolbar("toolbar-transport", 14, 14);
+                docking.floatToolbar("toolbar-duration", 260, 14);
+                docking.floatToolbar("toolbar-property", 14, 92);
+                docking.floatToolbar("toolbar-keyframes", 220, 92);
+                docking.floatToolbar("toolbar-snap", 560, 92);
+                docking.floatToolbar("toolbar-preview", 700, 92);
+                docking.floatToolbar("toolbar-orbit", 14, 170);
+                docking.hideFloatingExcept(Set.of("toolbar-transport", "toolbar-duration", "toolbar-property",
+                    "toolbar-keyframes", "toolbar-snap", "toolbar-preview", "toolbar-orbit"));
             }
             case "preview" -> {
-                placeFloatingDocker("toolbar-transport", 14, 14, true);
-                placeFloatingDocker("toolbar-preview", 260, 14, true);
-                placeFloatingDocker("toolbar-snap", 620, 14, true);
-                placeFloatingDocker("toolbar-orbit", 14, 92, true);
-                for (DockItem item : dockItems.values()) {
-                    if (item.homeToolbar()
-                        && !Set.of("toolbar-transport", "toolbar-preview", "toolbar-snap", "toolbar-orbit").contains(item.id())) {
-                        setFloatingDockerVisibility(item.id(), false);
-                    }
-                }
+                docking.floatToolbar("toolbar-transport", 14, 14);
+                docking.floatToolbar("toolbar-preview", 260, 14);
+                docking.floatToolbar("toolbar-snap", 620, 14);
+                docking.floatToolbar("toolbar-orbit", 14, 92);
+                docking.hideFloatingExcept(
+                    Set.of("toolbar-transport", "toolbar-preview", "toolbar-snap", "toolbar-orbit"));
             }
             case "export" -> {
-                hideFloatingToolbarsExcept("toolbar-register", "toolbar-export", "toolbar-diagnostics", "toolbar-help", "toolbar-transport");
-                placeFloatingDocker("toolbar-register", 14, 14, true);
-                placeFloatingDocker("toolbar-export", 310, 14, true);
-                placeFloatingDocker("toolbar-diagnostics", 470, 14, true);
-                placeFloatingDocker("toolbar-help", 610, 14, true);
-                placeFloatingDocker("toolbar-transport", 14, 92, true);
+                docking.hideFloatingExcept(Set.of("toolbar-register", "toolbar-export", "toolbar-diagnostics",
+                    "toolbar-help", "toolbar-transport"));
+                docking.floatToolbar("toolbar-register", 14, 14);
+                docking.floatToolbar("toolbar-export", 310, 14);
+                docking.floatToolbar("toolbar-diagnostics", 470, 14);
+                docking.floatToolbar("toolbar-help", 610, 14);
+                docking.floatToolbar("toolbar-transport", 14, 92);
             }
             default -> {
-                placeFloatingDocker("toolbar-transport", 14, 14, true);
-                placeFloatingDocker("toolbar-history", 260, 14, true);
-                placeFloatingDocker("toolbar-duration", 410, 14, true);
-                placeFloatingDocker("toolbar-register", 620, 14, true);
-                placeFloatingDocker("toolbar-export", 880, 14, true);
-                placeFloatingDocker("toolbar-presets", 14, 92, true);
-                placeFloatingDocker("toolbar-property", 180, 92, true);
-                placeFloatingDocker("toolbar-keyframes", 360, 92, true);
-                placeFloatingDocker("toolbar-snap", 660, 92, true);
-                placeFloatingDocker("toolbar-preview", 800, 92, true);
-                placeFloatingDocker("toolbar-orbit", 14, 170, true);
-                placeFloatingDocker("toolbar-audio", 170, 170, true);
-                placeFloatingDocker("toolbar-diagnostics", 430, 170, true);
-                placeFloatingDocker("toolbar-help", 560, 170, true);
+                docking.floatToolbar("toolbar-transport", 14, 14);
+                docking.floatToolbar("toolbar-history", 260, 14);
+                docking.floatToolbar("toolbar-duration", 410, 14);
+                docking.floatToolbar("toolbar-register", 620, 14);
+                docking.floatToolbar("toolbar-export", 880, 14);
+                docking.floatToolbar("toolbar-presets", 14, 92);
+                docking.floatToolbar("toolbar-property", 180, 92);
+                docking.floatToolbar("toolbar-keyframes", 360, 92);
+                docking.floatToolbar("toolbar-snap", 660, 92);
+                docking.floatToolbar("toolbar-preview", 800, 92);
+                docking.floatToolbar("toolbar-orbit", 14, 170);
+                docking.floatToolbar("toolbar-audio", 170, 170);
+                docking.floatToolbar("toolbar-diagnostics", 430, 170);
+                docking.floatToolbar("toolbar-help", 560, 170);
             }
         }
         persistWorkspacePrefsNow();
@@ -4406,1946 +3821,10 @@ public class PuppeteerWindow extends Stage {
         updateStatusBar();
     }
 
-    private void placeFloatingDocker(String itemId, double x, double y, boolean visible) {
-        DockItem item = dockItems.get(itemId);
-        if (item != null && item.homeToolbar()) {
-            floatToolbarDockItem(item, x, y, visible);
-            return;
-        }
-        FloatingDocker floating = floatingToolbarDockers.get(itemId);
-        if (floating == null) return;
-        floating.setLayoutX(x);
-        floating.setLayoutY(y);
-        setFloatingDockerVisibility(itemId, visible);
-    }
-
-    private void setFloatingDockerVisibility(String itemId, boolean visible) {
-        DockItem item = dockItems.get(itemId);
-        FloatingDocker floating = floatingToolbarDockers.get(itemId);
-        if (item == null || floating == null) return;
-        if (visible) {
-            hiddenDockItemIds.remove(itemId);
-            edgeBarDockItemIds.remove(itemId);
-            attachFloatingDockerToLayer(floating);
-            floating.showSmoothly();
-        } else {
-            edgeBarDockItemIds.remove(itemId);
-            hiddenDockItemIds.add(itemId);
-            floatingSnapLinks.disconnect(itemId);
-            floating.hideSmoothly();
-        }
-        refreshEdgeBar();
-    }
-
-    private void stashFloatingDocker(DockItem item) {
-        if (item == null) return;
-        FloatingDocker floating = floatingToolbarDockers.get(item.id());
-        if (floating == null) return;
-        edgeBarDockItemIds.remove(item.id());
-        hiddenDockItemIds.add(item.id());
-        floating.stashSmoothly();
-        refreshEdgeBar();
-        refreshAfterDockSwap();
-    }
-
-    private boolean sendDockItemToEdgeBar(DockItem item) {
-        if (item == null || !item.homeToolbar()) return false;
-        FloatingDocker floating = ensureFloatingToolbarDocker(item, 18.0, 18.0);
-        if (floating == null) return false;
-        if (!edgeBarEnabled) {
-            edgeBarEnabled = true;
-        }
-        hiddenDockItemIds.remove(item.id());
-        floatingSnapLinks.disconnect(item.id());
-        edgeBarDockItemIds.add(item.id());
-        floating.hideImmediately();
-        refreshEdgeBar();
-        if (edgeBar != null) {
-            edgeBar.setExpanded(true, true);
-        }
-        refreshAfterDockSwap();
-        return true;
-    }
-
-    private void restoreEdgeBarDockItem(DockItem item) {
-        if (item == null) return;
-        edgeBarDockItemIds.remove(item.id());
-        hiddenDockItemIds.remove(item.id());
-        FloatingDocker floating = ensureFloatingToolbarDocker(item, 18.0, 18.0);
-        if (floating != null) {
-            attachFloatingDockerToLayer(floating);
-            placeFloatingDockerNearEdgeBar(floating);
-            floating.showSmoothly();
-        } else {
-            showDockItem(item);
-        }
-        refreshEdgeBar();
-        refreshAfterDockSwap();
-    }
-
-    private void restoreAllEdgeBarDockItems() {
-        for (String itemId : new ArrayList<>(edgeBarDockItemIds)) {
-            DockItem item = dockItems.get(itemId);
-            if (item != null) {
-                restoreEdgeBarDockItem(item);
-            } else {
-                edgeBarDockItemIds.remove(itemId);
-            }
-        }
-        refreshEdgeBar();
-    }
-
-    private void clearEdgeBarDockItems() {
-        for (String itemId : new ArrayList<>(edgeBarDockItemIds)) {
-            DockItem item = dockItems.get(itemId);
-            if (item != null) {
-                hideEdgeBarDockItem(item);
-            } else {
-                edgeBarDockItemIds.remove(itemId);
-            }
-        }
-        refreshEdgeBar();
-        refreshAfterDockSwap();
-    }
-
-    private void hideEdgeBarDockItem(DockItem item) {
-        if (item == null) return;
-        edgeBarDockItemIds.remove(item.id());
-        hideDockItem(item);
-        refreshEdgeBar();
-    }
-
-    private void placeFloatingDockerNearEdgeBar(FloatingDocker floating) {
-        if (floating == null) return;
-        Scene scene = getScene();
-        double sceneWidth = scene == null ? 1280.0 : Math.max(320.0, scene.getWidth());
-        double sceneHeight = scene == null ? 720.0 : Math.max(240.0, scene.getHeight());
-        double width = Math.max(180.0, floating.getBoundsInParent().getWidth());
-        double height = Math.max(64.0, floating.getBoundsInParent().getHeight());
-        double x;
-        double y;
-        if (edgeBarEdge == FloatingEdge.LEFT) {
-            x = EDGE_BAR_HANDLE_THICKNESS + 16.0;
-            y = Math.max(54.0, sceneHeight * 0.5 - height * 0.5);
-        } else if (edgeBarEdge == FloatingEdge.TOP) {
-            x = Math.max(18.0, sceneWidth * 0.5 - width * 0.5);
-            y = EDGE_BAR_HANDLE_THICKNESS + 16.0;
-        } else if (edgeBarEdge == FloatingEdge.BOTTOM) {
-            x = Math.max(18.0, sceneWidth * 0.5 - width * 0.5);
-            y = sceneHeight - height - EDGE_BAR_HANDLE_THICKNESS - 22.0;
-        } else {
-            x = sceneWidth - width - EDGE_BAR_HANDLE_THICKNESS - 22.0;
-            y = Math.max(54.0, sceneHeight * 0.5 - height * 0.5);
-        }
-        floating.setLayoutX(clampDouble(x, 14.0, Math.max(14.0, sceneWidth - width - 18.0)));
-        floating.setLayoutY(clampDouble(y, 36.0, Math.max(36.0, sceneHeight - height - 34.0)));
-    }
-
-    private void setEdgeBarEnabled(boolean enabled) {
-        edgeBarEnabled = enabled;
-        refreshEdgeBar();
-        persistWorkspacePrefsNow();
-    }
-
-    private void setEdgeBarEdge(FloatingEdge edge) {
-        if (edge == null) return;
-        edgeBarEdge = edge;
-        refreshEdgeBar();
-        persistWorkspacePrefsNow();
-    }
-
-    private void refreshEdgeBar() {
-        edgeBarDockItemIds.removeIf(id -> {
-            DockItem item = dockItems.get(id);
-            return item == null || !item.homeToolbar();
-        });
-        if (edgeBar != null) {
-            edgeBar.refresh();
-            edgeBar.relayout();
-        }
-    }
-
-    private void relayoutEdgeBar() {
-        if (edgeBar != null) {
-            edgeBar.relayout();
-        }
-    }
-
-    private boolean isEdgeBarDrop(MouseEvent event) {
-        if (event == null || !edgeBarEnabled || edgeBar == null) return false;
-        Scene scene = getScene();
-        if (scene == null) return false;
-        double x = event.getSceneX();
-        double y = event.getSceneY();
-        if (edgeBar.containsScenePoint(x, y)) return true;
-        return switch (edgeBarEdge) {
-            case LEFT -> x <= 28.0;
-            case RIGHT -> x >= scene.getWidth() - 28.0;
-            case TOP -> y <= 28.0;
-            case BOTTOM -> y >= scene.getHeight() - 28.0;
-        };
-    }
-
-    private static String edgeBarSideLabel(FloatingEdge edge) {
-        if (edge == null) return "Right";
-        return switch (edge) {
-            case LEFT -> "Left";
-            case RIGHT -> "Right";
-            case TOP -> "Top";
-            case BOTTOM -> "Bottom";
-        };
-    }
-
-    private static FloatingEdge parseFloatingEdge(String raw, FloatingEdge fallback) {
-        if (raw == null || raw.isBlank()) return fallback;
-        try {
-            return FloatingEdge.valueOf(raw.trim().toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException ignored) {
-            return fallback;
-        }
-    }
-
-    private void unsnapFloatingDocker(String itemId) {
-        floatingSnapLinks.disconnect(itemId);
-        persistWorkspacePrefsNow();
-    }
-
-    private void unsnapFloatingDockerCluster(String itemId) {
-        floatingSnapLinks.disconnectGroup(itemId);
-        persistWorkspacePrefsNow();
-    }
-
-    private List<FloatingDocker> visibleFloatingSnapGroup(FloatingDocker docker) {
-        if (docker == null) return List.of();
-        List<FloatingDocker> group = new ArrayList<>();
-        for (String id : floatingSnapLinks.group(docker.item.id())) {
-            FloatingDocker member = floatingToolbarDockers.get(id);
-            if (isActiveFloatingDocker(member)) {
-                group.add(member);
-            }
-        }
-        if (group.isEmpty() && isActiveFloatingDocker(docker)) {
-            group.add(docker);
-        }
-        return group;
-    }
-
-    private boolean isActiveFloatingDocker(FloatingDocker docker) {
-        return docker != null
-            && docker.isVisible()
-            && docker.isManaged()
-            && !docker.isMouseTransparent()
-            && !edgeBarDockItemIds.contains(docker.item.id())
-            && !hiddenDockItemIds.contains(docker.item.id());
-    }
-
-    /** Links the dragged toolbars to those they now touch, so that they move together from now on. */
-    private void updateFloatingSnapLinksAfterDrag(List<FloatingDocker> group) {
-        List<FloatingDocker> others = activeFloatingDockersOutside(group);
-        for (FloatingDocker docker : group) {
-            if (!isActiveFloatingDocker(docker)) continue;
-            for (FloatingDocker other : others) {
-                if (FloatingDockerSnapping.touching(floatingBounds(docker), floatingBounds(other))) {
-                    floatingSnapLinks.connect(docker.item.id(), other.item.id());
-                }
-            }
-        }
-        persistWorkspacePrefsNow();
-    }
-
-    private List<FloatingDocker> activeFloatingDockersOutside(List<FloatingDocker> group) {
-        return floatingToolbarDockers.values().stream()
-            .filter(docker -> isActiveFloatingDocker(docker) && !group.contains(docker))
-            .toList();
-    }
-
-    private List<FloatingDockerSnapping.Bounds> floatingBounds(List<FloatingDocker> dockers) {
-        return dockers.stream().map(this::floatingBounds).toList();
-    }
-
-    private FloatingDockerSnapping.Bounds floatingBounds(FloatingDocker docker) {
-        double width = docker.getBoundsInParent().getWidth();
-        double height = docker.getBoundsInParent().getHeight();
-        if (width <= 0.0) width = Math.max(1.0, docker.prefWidth(-1));
-        if (height <= 0.0) height = Math.max(1.0, docker.prefHeight(-1));
-        double x = docker.getLayoutX();
-        double y = docker.getLayoutY();
-        return new FloatingDockerSnapping.Bounds(x, y, x + width, y + height);
-    }
-
-    private ContextMenu createFloatingDockerContextMenu(FloatingDocker docker) {
-        ContextMenu menu = new ContextMenu();
-        if (docker == null) return menu;
-        String itemId = docker.item.id();
-        boolean inEdgeBar = edgeBarDockItemIds.contains(itemId);
-        boolean snapped = floatingSnapLinks.isLinked(itemId);
-        MenuItem miUnsnapThis = new MenuItem("Unsnap This Docker");
-        miUnsnapThis.setDisable(inEdgeBar || !snapped);
-        miUnsnapThis.setOnAction(event -> unsnapFloatingDocker(itemId));
-        MenuItem miUnsnapCluster = new MenuItem("Unsnap Cluster");
-        miUnsnapCluster.setDisable(inEdgeBar || floatingSnapLinks.group(itemId).size() <= 1);
-        miUnsnapCluster.setOnAction(event -> unsnapFloatingDockerCluster(itemId));
-        MenuItem miHide = new MenuItem("Kill / Hide " + docker.item.title());
-        miHide.setOnAction(event -> hideDockItem(docker.item));
-        MenuItem miEdgeBar = new MenuItem(inEdgeBar ? "Pop Out From Edge Bar" : "Send to Edge Bar");
-        miEdgeBar.setOnAction(event -> {
-            if (inEdgeBar) {
-                restoreEdgeBarDockItem(docker.item);
-            } else {
-                sendDockItemToEdgeBar(docker.item);
-            }
-        });
-        MenuItem miToolbar = new MenuItem("Return to Toolbar Row");
-        miToolbar.setOnAction(event -> dockFloatingToolbarItem(docker.item));
-        menu.getItems().addAll(miUnsnapThis, miUnsnapCluster, new SeparatorMenuItem(), miEdgeBar, miHide, miToolbar);
-        return menu;
-    }
-
-    private void hideFloatingToolbarsExcept(String... visibleIds) {
-        Set<String> visible = visibleIds == null
-            ? Set.of()
-            : new LinkedHashSet<>(List.of(visibleIds));
-        for (DockItem item : dockItems.values()) {
-            if (item.homeToolbar() && !visible.contains(item.id())) {
-                setFloatingDockerVisibility(item.id(), false);
-            }
-        }
-    }
-
-    private Menu createMoveDockItemMenu(DockItem item) {
-        Menu moveMenu = new Menu("Move To");
-        if (item != null && item.homeToolbar()) {
-            MenuItem miShow = new MenuItem(floatingToolbarDockers.containsKey(item.id()) ? "Show Floating" : "Float");
-            miShow.setOnAction(ev -> floatToolbarDockItem(item));
-            MenuItem miHide = new MenuItem("Hide Floating");
-            miHide.setDisable(!floatingToolbarDockers.containsKey(item.id()));
-            miHide.setOnAction(ev -> hideDockItem(item));
-            MenuItem miEdgeBar = new MenuItem(edgeBarDockItemIds.contains(item.id()) ? "Show From Edge Bar" : "Send to Edge Bar");
-            miEdgeBar.setOnAction(ev -> {
-                if (edgeBarDockItemIds.contains(item.id())) {
-                    restoreEdgeBarDockItem(item);
-                } else {
-                    sendDockItemToEdgeBar(item);
-                }
-            });
-            MenuItem miDockToolbar = new MenuItem("Return to Toolbar Row");
-            miDockToolbar.setDisable(!floatingToolbarDockers.containsKey(item.id()));
-            miDockToolbar.setOnAction(ev -> dockFloatingToolbarItem(item));
-            moveMenu.getItems().addAll(miShow, miEdgeBar, miHide, miDockToolbar);
-            return moveMenu;
-        }
-        MenuItem miNewTop = new MenuItem("New Top Container");
-        miNewTop.setOnAction(ev -> moveDockItemToNewSlot(item, firstAvailableDockGroup("controls-primary", "workspace-top")));
-        MenuItem miNewSide = new MenuItem("New Side Container");
-        miNewSide.setOnAction(ev -> moveDockItemToNewSlot(item, firstAvailableDockGroup("workspace-main", "workspace-top")));
-        MenuItem miNewBottom = new MenuItem("New Bottom Container");
-        miNewBottom.setOnAction(ev -> moveDockItemToNewSlot(item, firstAvailableDockGroup("workspace-bottom", "workspace-top")));
-        moveMenu.getItems().addAll(miNewTop, miNewSide, miNewBottom);
-        if (!dockSlots.isEmpty()) {
-            moveMenu.getItems().add(new SeparatorMenuItem());
-        }
-        for (DockSlot slot : dockSlots.values()) {
-            MenuItem miSlot = new MenuItem(dockSlotMenuLabel(slot));
-            miSlot.setOnAction(ev -> moveDockItemToSlot(item, slot.slotId()));
-            moveMenu.getItems().add(miSlot);
-        }
-        return moveMenu;
-    }
-
-    private SplitPane firstAvailableDockGroup(String... groupIds) {
-        if (groupIds != null) {
-            for (String groupId : groupIds) {
-                SplitPane group = dockGroupsById.get(groupId);
-                if (group != null) return group;
-            }
-        }
-        return dockGroupsById.values().stream().findFirst().orElse(null);
-    }
-
-    private String dockSlotMenuLabel(DockSlot slot) {
-        if (slot == null) return "Dock Slot";
-        DockItem defaultItem = dockItems.get(slot.slotId());
-        String base = defaultItem == null ? slot.slotId() : defaultItem.title();
-        DockItem current = slot.item();
-        if (current == null) return base + " Area (Empty)";
-        int count = slot.items().size();
-        return count <= 1
-            ? base + " Area (" + current.title() + ")"
-            : base + " Area (" + current.title() + " +" + (count - 1) + ")";
-    }
-
-    private boolean moveDockItemToNewSlot(DockItem item, SplitPane group) {
-        if (item == null || group == null) return false;
-        if (previewFocusMode && (item.contentNode() == previewPane || item.contentNode() == timelinePanel)) {
-            exitFullscreenPreview();
-        }
-        hiddenDockItemIds.remove(item.id());
-        item.contentNode().setManaged(true);
-        item.contentNode().setVisible(true);
-
-        DockSlot sourceSlot = findDockSlotContaining(item.contentNode());
-        if (sourceSlot != null) {
-            sourceSlot.removeItem(item);
-        } else {
-            CollapsibleToolbarCluster sourceCluster = item.toolbarCluster();
-            if (sourceCluster != null && toolbarDockItems.get(sourceCluster.getClusterKey()) == item) {
-                toolbarPane.removeCluster(sourceCluster);
-                toolbarDockItems.remove(sourceCluster.getClusterKey());
-                item.clearToolbarCluster();
-            }
-        }
-        String slotId = "custom-dock-" + dynamicDockSlotCounter++;
-        createDynamicDockSlot(slotId, item, group, group.getItems().size());
-        refreshAfterDockSwap();
-        return true;
-    }
-
-    private boolean moveDockItemToSlot(DockItem item, String targetSlotId) {
-        if (item == null || targetSlotId == null) return false;
-        DockSlot targetSlot = dockSlots.get(targetSlotId);
-        if (targetSlot == null) return false;
-        if (previewFocusMode && (item.contentNode() == previewPane || item.contentNode() == timelinePanel)) {
-            exitFullscreenPreview();
-        }
-        if (targetSlot.containsItem(item)) {
-            hiddenDockItemIds.remove(item.id());
-            item.contentNode().setManaged(true);
-            item.contentNode().setVisible(true);
-            targetSlot.activateItem(item);
-            refreshAfterDockSwap();
-            return true;
-        }
-
-        hiddenDockItemIds.remove(item.id());
-        item.contentNode().setManaged(true);
-        item.contentNode().setVisible(true);
-
-        DockSlot sourceSlot = findDockSlotContaining(item.contentNode());
-        if (sourceSlot != null) {
-            sourceSlot.removeItem(item);
-        } else {
-            CollapsibleToolbarCluster sourceCluster = item.toolbarCluster();
-            if (sourceCluster != null && toolbarDockItems.get(sourceCluster.getClusterKey()) == item) {
-                toolbarPane.removeCluster(sourceCluster);
-                toolbarDockItems.remove(sourceCluster.getClusterKey());
-                item.clearToolbarCluster();
-            }
-        }
-        targetSlot.addItem(item);
-        refreshAfterDockSwap();
-        return true;
-    }
-
-    private DockSlot findDockSlotContaining(Node node) {
-        if (node == null) return null;
-        for (DockSlot slot : dockSlots.values()) {
-            if (slot.containsNode(node)) {
-                return slot;
-            }
-        }
-        return null;
-    }
-
-    private DockItem dockItemFromPayload(String payload) {
-        if (payload == null) return null;
-        if (payload.startsWith(DOCK_DRAG_SLOT_PREFIX)) {
-            DockSlot slot = dockSlots.get(payload.substring(DOCK_DRAG_SLOT_PREFIX.length()));
-            return slot == null ? null : slot.item();
-        }
-        if (payload.startsWith(DOCK_DRAG_TOOLBAR_PREFIX)) {
-            String key = payload.substring(DOCK_DRAG_TOOLBAR_PREFIX.length());
-            DockItem item = toolbarDockItems.get(key);
-            return item != null ? item : dockItems.get(key);
-        }
-        return null;
-    }
-
-    private static String dockPayload(Dragboard dragboard) {
-        if (dragboard == null || !dragboard.hasString()) return null;
-        String value = dragboard.getString();
-        if (value == null) return null;
-        return value.startsWith(DOCK_DRAG_SLOT_PREFIX) || value.startsWith(DOCK_DRAG_TOOLBAR_PREFIX)
-            ? value
-            : null;
-    }
-
-    private static boolean isDockDragPayload(String payload, String currentToolbarKey) {
-        if (payload == null) return false;
-        if (payload.startsWith(DOCK_DRAG_SLOT_PREFIX)) return true;
-        if (!payload.startsWith(DOCK_DRAG_TOOLBAR_PREFIX)) return false;
-        String source = payload.substring(DOCK_DRAG_TOOLBAR_PREFIX.length());
-        return currentToolbarKey == null || !currentToolbarKey.equals(source);
-    }
-
-    private boolean isFloatingToolbarPayload(String payload) {
-        DockItem item = dockItemFromPayload(payload);
-        return item != null && item.homeToolbar();
-    }
-
-    private void restoreDynamicDockSlots(String raw) {
-        if (raw == null || raw.isBlank()) return;
-        for (String record : raw.split(",")) {
-            String[] parts = record.trim().split("@", 2);
-            if (parts.length != 2) continue;
-            String slotId = parts[0].trim();
-            String groupId = parts[1].trim();
-            if (slotId.isEmpty() || groupId.isEmpty() || dockSlots.containsKey(slotId)) continue;
-            SplitPane group = dockGroupsById.get(groupId);
-            if (group == null) continue;
-            createDynamicDockSlot(slotId, null, group, group.getItems().size());
-            updateDynamicDockSlotCounter(slotId);
-        }
-    }
-
-    private void updateDynamicDockSlotCounter(String slotId) {
-        if (slotId == null) return;
-        int dash = slotId.lastIndexOf('-');
-        if (dash < 0 || dash >= slotId.length() - 1) return;
-        try {
-            dynamicDockSlotCounter = Math.max(dynamicDockSlotCounter, Integer.parseInt(slotId.substring(dash + 1)) + 1);
-        } catch (NumberFormatException ignored) {
-            // reason: dynamic slot identifiers can be hand-edited; the next generated id remains valid
-        }
-    }
-
-    private String formatDynamicDockSlots() {
-        List<String> records = new ArrayList<>();
-        for (DockSlot slot : dockSlots.values()) {
-            if (!slot.dynamic || !slot.hasItems() || slot.homeGroup == null) continue;
-            String groupId = dockGroupIds.get(slot.homeGroup);
-            if (groupId == null || groupId.isBlank()) continue;
-            records.add(slot.slotId() + "@" + groupId);
-        }
-        return String.join(",", records);
-    }
-
-    private DockSlot findFirstEmptyDockSlot() {
-        for (DockSlot slot : dockSlots.values()) {
-            if (!slot.hasItems()) return slot;
-        }
-        return null;
-    }
-
-    private boolean isDockItemVisible(DockItem item) {
-        if (item == null) return false;
-        if (edgeBarDockItemIds.contains(item.id())) return false;
-        FloatingDocker floating = floatingToolbarDockers.get(item.id());
-        if (floating != null) {
-            return floating.isVisible() && floating.isManaged() && !hiddenDockItemIds.contains(item.id());
-        }
-        for (DockSlot slot : dockSlots.values()) {
-            if (slot.containsItem(item)) return true;
-        }
-        CollapsibleToolbarCluster cluster = item.toolbarCluster();
-        return cluster != null && toolbarPane != null && toolbarPane.getClustersSnapshot().contains(cluster);
-    }
-
-    private void hideDockItem(DockItem item) {
-        if (item == null) return;
-        edgeBarDockItemIds.remove(item.id());
-        if (hiddenDockItemIds.contains(item.id())) {
-            refreshEdgeBar();
-            return;
-        }
-        FloatingDocker floating = floatingToolbarDockers.get(item.id());
-        if (floating != null) {
-            hiddenDockItemIds.add(item.id());
-            floatingSnapLinks.disconnect(item.id());
-            floating.hideSmoothly();
-            refreshEdgeBar();
-            refreshAfterDockSwap();
-            return;
-        }
-        if (previewFocusMode && (item.contentNode() == previewPane || item.contentNode() == timelinePanel)) {
-            exitFullscreenPreview();
-        }
-        DockSlot slot = findDockSlotContaining(item.contentNode());
-        if (slot != null) {
-            slot.removeItem(item);
-        }
-        CollapsibleToolbarCluster cluster = item.toolbarCluster();
-        if (cluster != null) {
-            toolbarPane.removeCluster(cluster);
-            toolbarDockItems.remove(cluster.getClusterKey());
-            item.clearToolbarCluster();
-        }
-        item.contentNode().setManaged(false);
-        item.contentNode().setVisible(false);
-        hiddenDockItemIds.add(item.id());
-        refreshEdgeBar();
-        refreshAfterDockSwap();
-    }
-
-    private void showDockItem(DockItem item) {
-        if (item == null) return;
-        edgeBarDockItemIds.remove(item.id());
-        if (isDockItemVisible(item)) return;
-        hiddenDockItemIds.remove(item.id());
-        FloatingDocker floating = floatingToolbarDockers.get(item.id());
-        if (floating != null) {
-            attachFloatingDockerToLayer(floating);
-            floating.showSmoothly();
-            refreshAfterDockSwap();
-            return;
-        }
-        item.contentNode().setManaged(true);
-        item.contentNode().setVisible(true);
-        DockSlot targetSlot = dockSlots.get(item.defaultSlotId());
-        if (targetSlot != null) {
-            targetSlot.addItem(item);
-        } else if (item.homeToolbar()) {
-            CollapsibleToolbarCluster cluster = item.asToolbarCluster();
-            toolbarPane.addCluster(cluster);
-            toolbarDockItems.put(cluster.getClusterKey(), item);
-        } else {
-            targetSlot = findFirstEmptyDockSlot();
-            if (targetSlot != null) {
-                targetSlot.addItem(item);
-            } else {
-                moveDockItemToNewSlot(item, firstAvailableDockGroup("workspace-top", "workspace-main"));
-            }
-        }
-        refreshAfterDockSwap();
-    }
-
     private void syncCodePaneVisibilityState() {
-        DockItem codeItem = dockItems.get("code");
-        if (codeItem != null) {
-            codePaneVisible = isDockItemVisible(codeItem);
-            codeDrawer.setSelected(codePaneVisible);
-            syncExpressionHost();
-        }
-    }
-
-    private void resetDockArrangement() {
-        if (previewFocusMode) {
-            exitFullscreenPreview();
-        }
-        applyingDockLayoutPrefs = true;
-        try {
-            hiddenDockItemIds.clear();
-            edgeBarDockItemIds.clear();
-            for (CollapsibleToolbarCluster cluster : toolbarPane.getClustersSnapshot()) {
-                toolbarPane.removeCluster(cluster);
-            }
-            toolbarDockItems.clear();
-            for (DockSlot slot : new ArrayList<>(dockSlots.values())) {
-                DockItem item = dockItems.get(slot.slotId());
-                if (item != null && !slot.dynamic) {
-                    slot.setItem(item);
-                } else {
-                    slot.clearItem();
-                }
-            }
-            for (DockItem item : dockItems.values()) {
-                if (isDockItemVisible(item)) continue;
-                showDockItem(item);
-            }
-        } finally {
-            applyingDockLayoutPrefs = false;
-        }
-        refreshAfterDockSwap();
-    }
-
-    private enum FloatingEdge {
-        LEFT,
-        RIGHT,
-        TOP,
-        BOTTOM
-    }
-
-    private final class FloatingDockerLayer extends Pane {
-        FloatingDockerLayer() {
-            setPickOnBounds(false);
-        }
-
-        @Override
-        public boolean contains(double localX, double localY) {
-            if (floatingLayerDropCaptureEnabled) {
-                return localX >= 0.0 && localY >= 0.0 && localX <= getWidth() && localY <= getHeight();
-            }
-            for (int i = getChildren().size() - 1; i >= 0; i--) {
-                Node child = getChildren().get(i);
-                if (!child.isVisible() || child.isMouseTransparent()) continue;
-                if (!child.getBoundsInParent().contains(localX, localY)) continue;
-                var childPoint = child.parentToLocal(localX, localY);
-                if (child.contains(childPoint.getX(), childPoint.getY())) {
-                    return true;
-                }
-            }
-            return false;
-        }
-    }
-
-    private final class EdgeBar extends Pane {
-        private final VBox panel = new VBox(8);
-        private final VBox itemList = new VBox(8);
-        private final Button addButton = makeEdgeBarIconButton(CssIcon.plus("#ffffff"), "Add docker to edge bar");
-        private final ToggleButton resizeButton = makeEdgeBarToggleButton(CssIcon.openInFull("#f0c36a"), "Resize edge bar");
-        private final Button handle = new Button();
-        private final Rectangle panelClip = new Rectangle();
-        private final Region resizeGrip = new Region();
-        private double panelWidth = EDGE_BAR_PANEL_WIDTH;
-        private double panelHeight = EDGE_BAR_PANEL_HEIGHT;
-        private boolean expanded;
-        private boolean resizeMode;
-        private boolean handleHover;
-        private double handlePressSceneX;
-        private double handlePressSceneY;
-        private double resizePressSceneX;
-        private double resizePressSceneY;
-        private double resizeStartWidth;
-        private double resizeStartHeight;
-        private boolean handleDragMoved;
-        private boolean suppressNextHandleAction;
-
-        EdgeBar() {
-            setPickOnBounds(false);
-            setManaged(false);
-            setVisible(false);
-            setMouseTransparent(true);
-
-            addButton.setOnAction(event -> {
-                ContextMenu menu = createEdgeBarAddMenu();
-                menu.show(addButton, Side.BOTTOM, 0, 4);
-                event.consume();
-            });
-            resizeButton.setOnAction(event -> {
-                setResizeMode(resizeButton.isSelected());
-                if (resizeMode) {
-                    setExpanded(true, true);
-                }
-                event.consume();
-            });
-
-            HBox controls = new HBox(6, resizeButton, addButton);
-            controls.setAlignment(Pos.CENTER_RIGHT);
-            controls.setPadding(new Insets(0, 0, 2, 0));
-
-            ScrollPane scroll = new ScrollPane(itemList);
-            scroll.setFitToWidth(true);
-            scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-            scroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-            scroll.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
-            VBox.setVgrow(scroll, Priority.ALWAYS);
-
-            panel.getChildren().addAll(controls, scroll);
-            panel.setPadding(new Insets(10));
-            panel.setStyle(
-                "-fx-background-color: rgba(54,54,52,0.98);"
-                    + "-fx-background-radius: 14;"
-                    + "-fx-border-color: rgba(255,255,255,0.12);"
-                    + "-fx-border-radius: 14;"
-                    + "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.30), 18, 0.22, 0, 5);"
-            );
-            panelClip.setArcWidth(26);
-            panelClip.setArcHeight(26);
-            panel.setClip(panelClip);
-            updatePanelStyle();
-
-            resizeGrip.setManaged(false);
-            resizeGrip.setVisible(false);
-            resizeGrip.setMouseTransparent(true);
-            Tooltip.install(resizeGrip, new Tooltip("Drag to resize edge bar"));
-            resizeGrip.setOnMousePressed(event -> {
-                resizePressSceneX = event.getSceneX();
-                resizePressSceneY = event.getSceneY();
-                resizeStartWidth = panelWidth;
-                resizeStartHeight = panelHeight;
-                event.consume();
-            });
-            resizeGrip.setOnMouseDragged(event -> {
-                resizeFromScene(event.getSceneX(), event.getSceneY());
-                event.consume();
-            });
-            resizeGrip.setOnMouseReleased(event -> {
-                persistWorkspacePrefsNow();
-                event.consume();
-            });
-
-            handle.setText("");
-            handle.setMnemonicParsing(false);
-            handle.setFocusTraversable(false);
-            handle.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
-            installToolbarTooltip(handle, "Edge Bar");
-            handle.setOnAction(event -> {
-                if (suppressNextHandleAction) {
-                    suppressNextHandleAction = false;
-                    event.consume();
-                    return;
-                }
-                setExpanded(!expanded, true);
-                event.consume();
-            });
-            handle.setOnMousePressed(event -> {
-                handlePressSceneX = event.getSceneX();
-                handlePressSceneY = event.getSceneY();
-                handleDragMoved = false;
-                suppressNextHandleAction = false;
-                event.consume();
-            });
-            handle.setOnMouseDragged(event -> {
-                double dx = event.getSceneX() - handlePressSceneX;
-                double dy = event.getSceneY() - handlePressSceneY;
-                if (!handleDragMoved && Math.hypot(dx, dy) < 4.0) {
-                    return;
-                }
-                handleDragMoved = true;
-                suppressNextHandleAction = true;
-                setExpanded(false, false);
-                updateEdgeBarPlacementFromScene(event.getSceneX(), event.getSceneY());
-                event.consume();
-            });
-            handle.setOnMouseReleased(event -> {
-                if (handleDragMoved) {
-                    updateEdgeBarPlacementFromScene(event.getSceneX(), event.getSceneY());
-                    persistWorkspacePrefsNow();
-                    handleDragMoved = false;
-                    updateHandleStyle();
-                    event.consume();
-                }
-            });
-            handle.setOnMouseEntered(event -> {
-                handleHover = true;
-                updateHandleStyle();
-            });
-            handle.setOnMouseExited(event -> {
-                handleHover = false;
-                updateHandleStyle();
-            });
-
-            getChildren().addAll(panel, resizeGrip, handle);
-            setOnMouseEntered(event -> setExpanded(true, true));
-            setOnMouseExited(event -> {
-                if (!resizeMode && !containsScenePoint(event.getSceneX(), event.getSceneY())) {
-                    setExpanded(false, true);
-                }
-            });
-        }
-
-        void refresh() {
-            setManaged(edgeBarEnabled);
-            setVisible(edgeBarEnabled);
-            setMouseTransparent(!edgeBarEnabled);
-            itemList.getChildren().clear();
-            for (String itemId : edgeBarDockItemIds) {
-                DockItem item = dockItems.get(itemId);
-                if (item == null || !item.homeToolbar()) continue;
-                FloatingDocker floating = ensureFloatingToolbarDocker(item, 18.0, 18.0);
-                if (floating == null) continue;
-                detachNode(floating);
-                detachNode(floating.restoreTab());
-                floating.setEdgeBarMounted(true);
-                itemList.getChildren().add(floating);
-                VBox.setVgrow(floating, Priority.NEVER);
-            }
-            updateHandleStyle();
-            if (edgeBarEnabled) {
-                toFront();
-            } else {
-                expanded = false;
-            }
-        }
-
-        void relayout() {
-            if (!edgeBarEnabled) {
-                setManaged(false);
-                setVisible(false);
-                setMouseTransparent(true);
-                return;
-            }
-            Scene scene = getScene();
-            double sceneWidth = scene == null ? 1280.0 : Math.max(320.0, scene.getWidth());
-            double sceneHeight = scene == null ? 720.0 : Math.max(240.0, scene.getHeight());
-            boolean vertical = edgeBarEdge == FloatingEdge.LEFT || edgeBarEdge == FloatingEdge.RIGHT;
-            panelWidth = vertical
-                ? clampDouble(edgeBarPreferredWidth, EDGE_BAR_PANEL_MIN_WIDTH, Math.max(EDGE_BAR_PANEL_MIN_WIDTH, sceneWidth - EDGE_BAR_HANDLE_THICKNESS - 32.0))
-                : clampDouble(edgeBarPreferredWidth, 260.0, Math.max(260.0, sceneWidth - 48.0));
-            panelHeight = vertical
-                ? clampDouble(edgeBarPreferredHeight, 220.0, Math.max(220.0, sceneHeight - 84.0))
-                : clampDouble(edgeBarPreferredHeight, EDGE_BAR_PANEL_MIN_HEIGHT, Math.max(EDGE_BAR_PANEL_MIN_HEIGHT, sceneHeight - EDGE_BAR_HANDLE_THICKNESS - 64.0));
-
-            double maxPanelX = Math.max(0.0, sceneWidth - panelWidth);
-            double maxPanelY = Math.max(0.0, sceneHeight - panelHeight);
-            double panelX = maxPanelX * edgeBarOffsetRatio;
-            double panelY = maxPanelY * edgeBarOffsetRatio;
-            if (edgeBarEdge == FloatingEdge.LEFT) {
-                resizeRelocate(0.0, panelY, panelWidth + EDGE_BAR_HANDLE_THICKNESS, panelHeight);
-                panel.resizeRelocate(-panelWidth, 0.0, panelWidth, panelHeight);
-                handle.resizeRelocate(0.0, handleOffsetY(), EDGE_BAR_HANDLE_THICKNESS, EDGE_BAR_HANDLE_LENGTH);
-            } else if (edgeBarEdge == FloatingEdge.RIGHT) {
-                resizeRelocate(sceneWidth - EDGE_BAR_HANDLE_THICKNESS, panelY, panelWidth + EDGE_BAR_HANDLE_THICKNESS, panelHeight);
-                panel.resizeRelocate(EDGE_BAR_HANDLE_THICKNESS, 0.0, panelWidth, panelHeight);
-                handle.resizeRelocate(0.0, handleOffsetY(), EDGE_BAR_HANDLE_THICKNESS, EDGE_BAR_HANDLE_LENGTH);
-            } else if (edgeBarEdge == FloatingEdge.TOP) {
-                resizeRelocate(panelX, 0.0, panelWidth, panelHeight + EDGE_BAR_HANDLE_THICKNESS);
-                panel.resizeRelocate(0.0, -panelHeight, panelWidth, panelHeight);
-                handle.resizeRelocate(handleOffsetX(), 0.0, EDGE_BAR_HANDLE_LENGTH, EDGE_BAR_HANDLE_THICKNESS);
-            } else {
-                resizeRelocate(panelX, sceneHeight - EDGE_BAR_HANDLE_THICKNESS, panelWidth, panelHeight + EDGE_BAR_HANDLE_THICKNESS);
-                panel.resizeRelocate(0.0, EDGE_BAR_HANDLE_THICKNESS, panelWidth, panelHeight);
-                handle.resizeRelocate(handleOffsetX(), 0.0, EDGE_BAR_HANDLE_LENGTH, EDGE_BAR_HANDLE_THICKNESS);
-            }
-            panel.setPrefSize(panelWidth, panelHeight);
-            panelClip.setWidth(panelWidth);
-            panelClip.setHeight(panelHeight);
-            updateHandleStyle();
-            updateResizeGrip();
-            updateResizeButtonStyle();
-            applyPanelOffset(false);
-            toFront();
-        }
-
-        void setExpanded(boolean expanded, boolean animate) {
-            if (!edgeBarEnabled) return;
-            this.expanded = expanded;
-            panel.setMouseTransparent(!expanded);
-            toFront();
-            updateHandleStyle();
-            updateResizeGrip();
-            applyPanelOffset(animate);
-        }
-
-        boolean containsScenePoint(double sceneX, double sceneY) {
-            var local = sceneToLocal(sceneX, sceneY);
-            return contains(local.getX(), local.getY());
-        }
-
-        @Override
-        public boolean contains(double localX, double localY) {
-            if (!edgeBarEnabled || !isVisible() || isMouseTransparent()) return false;
-            if (containsChild(handle, localX, localY)) return true;
-            if (containsChild(resizeGrip, localX, localY)) return true;
-            return expanded && containsChild(panel, localX, localY);
-        }
-
-        private ContextMenu createEdgeBarAddMenu() {
-            ContextMenu menu = new ContextMenu();
-            boolean added = false;
-            for (DockItem item : dockItems.values()) {
-                if (item == null || !item.homeToolbar() || edgeBarDockItemIds.contains(item.id())) continue;
-                MenuItem addItem = new MenuItem(item.title());
-                addItem.setOnAction(event -> sendDockItemToEdgeBar(item));
-                menu.getItems().add(addItem);
-                added = true;
-            }
-            if (!added) {
-                MenuItem empty = new MenuItem("No Available Floating Dockers");
-                empty.setDisable(true);
-                menu.getItems().add(empty);
-            }
-            return menu;
-        }
-
-        private void updateEdgeBarPlacementFromScene(double sceneX, double sceneY) {
-            Scene scene = getScene();
-            if (scene == null) return;
-            edgeBarEdge = nearestEdge(sceneX, sceneY, scene);
-            edgeBarOffsetRatio = edgeOffsetRatio(edgeBarEdge, sceneX, sceneY, scene);
-            relayout();
-        }
-
-        private FloatingEdge nearestEdge(double sceneX, double sceneY, Scene scene) {
-            double left = sceneX;
-            double right = scene.getWidth() - sceneX;
-            double top = sceneY;
-            double bottom = scene.getHeight() - sceneY;
-            double nearest = Math.min(Math.min(left, right), Math.min(top, bottom));
-            if (nearest == left) return FloatingEdge.LEFT;
-            if (nearest == right) return FloatingEdge.RIGHT;
-            if (nearest == top) return FloatingEdge.TOP;
-            return FloatingEdge.BOTTOM;
-        }
-
-        private double edgeOffsetRatio(FloatingEdge edge, double sceneX, double sceneY, Scene scene) {
-            if (edge == FloatingEdge.LEFT || edge == FloatingEdge.RIGHT) {
-                double maxPanelY = Math.max(1.0, scene.getHeight() - panelHeight);
-                return clampDouble((sceneY - panelHeight * 0.5) / maxPanelY, 0.0, 1.0);
-            }
-            double maxPanelX = Math.max(1.0, scene.getWidth() - panelWidth);
-            return clampDouble((sceneX - panelWidth * 0.5) / maxPanelX, 0.0, 1.0);
-        }
-
-        private void setResizeMode(boolean enabled) {
-            resizeMode = enabled;
-            resizeButton.setSelected(enabled);
-            updatePanelStyle();
-            updateResizeButtonStyle();
-            updateResizeGrip();
-        }
-
-        private void resizeFromScene(double sceneX, double sceneY) {
-            Scene scene = getScene();
-            if (scene == null) return;
-            boolean vertical = edgeBarEdge == FloatingEdge.LEFT || edgeBarEdge == FloatingEdge.RIGHT;
-            double dx = sceneX - resizePressSceneX;
-            double dy = sceneY - resizePressSceneY;
-            double nextWidth = edgeBarEdge == FloatingEdge.RIGHT ? resizeStartWidth - dx : resizeStartWidth + dx;
-            double nextHeight = edgeBarEdge == FloatingEdge.BOTTOM ? resizeStartHeight - dy : resizeStartHeight + dy;
-            edgeBarPreferredWidth = clampDouble(nextWidth, vertical ? EDGE_BAR_PANEL_MIN_WIDTH : 260.0, maxEdgeBarWidth(scene, vertical));
-            edgeBarPreferredHeight = clampDouble(nextHeight, vertical ? 220.0 : EDGE_BAR_PANEL_MIN_HEIGHT, maxEdgeBarHeight(scene, vertical));
-            expanded = true;
-            panel.setMouseTransparent(false);
-            relayout();
-        }
-
-        private double maxEdgeBarWidth(Scene scene, boolean vertical) {
-            double sceneWidth = scene == null ? 1280.0 : Math.max(320.0, scene.getWidth());
-            return vertical
-                ? Math.max(EDGE_BAR_PANEL_MIN_WIDTH, sceneWidth - EDGE_BAR_HANDLE_THICKNESS - 32.0)
-                : Math.max(260.0, sceneWidth - 48.0);
-        }
-
-        private double maxEdgeBarHeight(Scene scene, boolean vertical) {
-            double sceneHeight = scene == null ? 720.0 : Math.max(240.0, scene.getHeight());
-            return vertical
-                ? Math.max(220.0, sceneHeight - 84.0)
-                : Math.max(EDGE_BAR_PANEL_MIN_HEIGHT, sceneHeight - EDGE_BAR_HANDLE_THICKNESS - 64.0);
-        }
-
-        private void updatePanelStyle() {
-            panel.setStyle(
-                "-fx-background-color: rgba(54,54,52,0.98);"
-                    + "-fx-background-radius: 14;"
-                    + "-fx-border-color: " + (resizeMode ? "rgba(240,157,61,0.72)" : "rgba(255,255,255,0.12)") + ";"
-                    + "-fx-border-radius: 14;"
-                    + "-fx-effect: " + (resizeMode
-                        ? "dropshadow(gaussian, rgba(240,157,61,0.24), 20, 0.22, 0, 4)"
-                        : "dropshadow(gaussian, rgba(0,0,0,0.30), 18, 0.22, 0, 5)") + ";"
-            );
-        }
-
-        private void updateResizeGrip() {
-            boolean visible = edgeBarEnabled && expanded && resizeMode;
-            resizeGrip.setVisible(visible);
-            resizeGrip.setMouseTransparent(!visible);
-            resizeGrip.setManaged(false);
-            if (!visible) return;
-            double size = 20.0;
-            resizeGrip.resize(size, size);
-            resizeGrip.setStyle(
-                "-fx-background-color: rgba(240,157,61,0.38);"
-                    + "-fx-background-radius: 7;"
-                    + "-fx-border-color: rgba(240,157,61,0.9);"
-                    + "-fx-border-radius: 7;"
-                    + "-fx-effect: dropshadow(gaussian, rgba(240,157,61,0.55), 12, 0.42, 0, 0);"
-            );
-            double panelX = panel.getLayoutX() + panelTranslateXForState(true);
-            double panelY = panel.getLayoutY() + panelTranslateYForState(true);
-            double x;
-            double y;
-            if (edgeBarEdge == FloatingEdge.RIGHT) {
-                x = panelX + 8.0;
-                y = panelY + panelHeight - size - 8.0;
-            } else if (edgeBarEdge == FloatingEdge.BOTTOM) {
-                x = panelX + panelWidth - size - 8.0;
-                y = panelY + 8.0;
-            } else {
-                x = panelX + panelWidth - size - 8.0;
-                y = panelY + panelHeight - size - 8.0;
-            }
-            resizeGrip.relocate(x, y);
-            resizeGrip.toFront();
-            handle.toFront();
-        }
-
-        private void updateResizeButtonStyle() {
-            resizeButton.setStyle(edgeBarButtonStyle(resizeMode));
-        }
-
-        private double handleOffsetX() {
-            return clampDouble(panelWidth * 0.5 - EDGE_BAR_HANDLE_LENGTH * 0.5, 10.0, Math.max(10.0, panelWidth - EDGE_BAR_HANDLE_LENGTH - 10.0));
-        }
-
-        private double handleOffsetY() {
-            return clampDouble(panelHeight * 0.5 - EDGE_BAR_HANDLE_LENGTH * 0.5, 10.0, Math.max(10.0, panelHeight - EDGE_BAR_HANDLE_LENGTH - 10.0));
-        }
-
-        private void applyPanelOffset(boolean animate) {
-            double targetX = panelTranslateXForState(expanded);
-            double targetY = panelTranslateYForState(expanded);
-            if (animate) {
-                TranslateTransition slide = new TranslateTransition(Duration.millis(expanded ? 170 : 135), panel);
-                slide.setToX(targetX);
-                slide.setToY(targetY);
-                slide.setOnFinished(event -> updateResizeGrip());
-                slide.play();
-            } else {
-                panel.setTranslateX(targetX);
-                panel.setTranslateY(targetY);
-                updateResizeGrip();
-            }
-        }
-
-        private double panelTranslateXForState(boolean open) {
-            if (!open) return 0.0;
-            if (edgeBarEdge == FloatingEdge.LEFT) return panelWidth;
-            if (edgeBarEdge == FloatingEdge.RIGHT) return -panelWidth;
-            return 0.0;
-        }
-
-        private double panelTranslateYForState(boolean open) {
-            if (!open) return 0.0;
-            if (edgeBarEdge == FloatingEdge.TOP) return panelHeight;
-            if (edgeBarEdge == FloatingEdge.BOTTOM) return -panelHeight;
-            return 0.0;
-        }
-
-        private void updateHandleStyle() {
-            boolean vertical = edgeBarEdge == FloatingEdge.LEFT || edgeBarEdge == FloatingEdge.RIGHT;
-            String radius = vertical ? "7" : "7";
-            handle.setMinSize(
-                vertical ? EDGE_BAR_HANDLE_THICKNESS : EDGE_BAR_HANDLE_LENGTH,
-                vertical ? EDGE_BAR_HANDLE_LENGTH : EDGE_BAR_HANDLE_THICKNESS
-            );
-            handle.setPrefSize(
-                vertical ? EDGE_BAR_HANDLE_THICKNESS : EDGE_BAR_HANDLE_LENGTH,
-                vertical ? EDGE_BAR_HANDLE_LENGTH : EDGE_BAR_HANDLE_THICKNESS
-            );
-            handle.setMaxSize(
-                vertical ? EDGE_BAR_HANDLE_THICKNESS : EDGE_BAR_HANDLE_LENGTH,
-                vertical ? EDGE_BAR_HANDLE_LENGTH : EDGE_BAR_HANDLE_THICKNESS
-            );
-            boolean active = expanded || handleHover || handleDragMoved;
-            handle.setStyle(
-                "-fx-background-color: " + (active ? "rgba(190,190,184,0.52)" : "rgba(168,168,162,0.34)") + ";"
-                    + "-fx-background-radius: " + radius + ";"
-                    + "-fx-border-color: " + (active ? "rgba(240,157,61,0.86)" : "rgba(255,255,255,0.28)") + ";"
-                    + "-fx-border-radius: " + radius + ";"
-                    + "-fx-padding: 0;"
-                    + "-fx-effect: " + (active
-                        ? "dropshadow(gaussian, rgba(240,157,61,0.72), 14, 0.48, 0, 0)"
-                        : "dropshadow(gaussian, rgba(0,0,0,0.24), 5, 0.20, 0, 1)") + ";"
-            );
-            Tooltip tooltip = handle.getTooltip();
-            if (tooltip != null) {
-                tooltip.setText("Edge Bar - drag to reposition");
-            }
-        }
-
-        private boolean containsChild(Node child, double localX, double localY) {
-            if (child == null || !child.isVisible() || child.isMouseTransparent()) return false;
-            if (!child.getBoundsInParent().contains(localX, localY)) return false;
-            var childPoint = child.parentToLocal(localX, localY);
-            return child.contains(childPoint.getX(), childPoint.getY());
-        }
-
-        private Button makeEdgeBarIconButton(Region icon, String tooltip) {
-            Button button = new Button();
-            button.setGraphic(icon);
-            button.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
-            button.setGraphicTextGap(0);
-            button.setMnemonicParsing(false);
-            button.setFocusTraversable(false);
-            button.setMinSize(28, 26);
-            button.setPrefSize(28, 26);
-            button.setMaxSize(28, 26);
-            button.setStyle(edgeBarButtonStyle(false));
-            installToolbarTooltip(button, tooltip);
-            return button;
-        }
-
-        private ToggleButton makeEdgeBarToggleButton(Region icon, String tooltip) {
-            ToggleButton button = new ToggleButton();
-            button.setGraphic(icon);
-            button.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
-            button.setGraphicTextGap(0);
-            button.setMnemonicParsing(false);
-            button.setFocusTraversable(false);
-            button.setMinSize(28, 26);
-            button.setPrefSize(28, 26);
-            button.setMaxSize(28, 26);
-            button.setStyle(edgeBarButtonStyle(false));
-            installToolbarTooltip(button, tooltip);
-            return button;
-        }
-
-        private String edgeBarButtonStyle(boolean active) {
-            return "-fx-background-color: " + (active ? "rgba(83,67,43,0.96)" : "rgba(45,45,45,0.92)") + ";"
-                + "-fx-background-radius: 7;"
-                + "-fx-border-color: " + (active ? "rgba(240,157,61,0.82)" : "rgba(255,255,255,0.18)") + ";"
-                + "-fx-border-radius: 7;"
-                + "-fx-padding: 0;"
-                + "-fx-effect: " + (active
-                    ? "dropshadow(gaussian, rgba(240,157,61,0.42), 10, 0.36, 0, 0)"
-                    : "none") + ";";
-        }
-    }
-
-    private final class FloatingDocker extends BorderPane {
-        private final DockItem item;
-        private final Label titleLabel = new Label();
-        private final Button restoreTab;
-        private boolean edgeBarMounted;
-        private FloatingEdge stashEdge = FloatingEdge.RIGHT;
-        private double dragSceneX;
-        private double dragSceneY;
-        private double dragLayoutX;
-        private double dragLayoutY;
-        private List<FloatingDocker> dragGroup = List.of();
-        private final Map<FloatingDocker, double[]> dragGroupOrigins = new LinkedHashMap<>();
-
-        FloatingDocker(DockItem item, double x, double y) {
-            this.item = item;
-            getStyleClass().add("puppeteer-floating-docker");
-            setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-            setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-            setLayoutX(x);
-            setLayoutY(y);
-            titleLabel.setText(item.title());
-            titleLabel.setGraphic(dockIcon(item.id()));
-            titleLabel.getStyleClass().add("puppeteer-floating-docker-title");
-
-            restoreTab = new Button(item.title());
-            restoreTab.getStyleClass().add("puppeteer-floating-docker-restore-tab");
-            restoreTab.setFocusTraversable(false);
-            restoreTab.setMinHeight(24);
-            restoreTab.setPrefHeight(24);
-            restoreTab.setMaxHeight(24);
-            restoreTab.setOnAction(event -> {
-                showDockItem(item);
-                event.consume();
-            });
-            Tooltip.install(restoreTab, new Tooltip("Restore " + item.title()));
-
-            Label grip = new Label("::");
-            grip.getStyleClass().add("puppeteer-dock-slot-grip");
-            Region spacer = new Region();
-            HBox.setHgrow(spacer, Priority.ALWAYS);
-            Button close = makeToolbarIconButton(CssIcon.clearX("#b9a489"), "Hide this floating docker");
-            close.getStyleClass().add("puppeteer-dock-slot-close");
-            close.setMinSize(22, 22);
-            close.setPrefSize(22, 22);
-            close.setMaxSize(22, 22);
-            close.setOnAction(event -> {
-                hideDockItem(item);
-                event.consume();
-            });
-            HBox header = new HBox(7, grip, titleLabel, spacer, close);
-            header.getStyleClass().add("puppeteer-floating-docker-header");
-            header.setAlignment(Pos.CENTER_LEFT);
-            header.setMinHeight(26);
-            header.setPrefHeight(26);
-            Tooltip.install(header, new Tooltip("Drag freely. Drag off screen to hide."));
-            header.setOnMousePressed(this::beginDrag);
-            header.setOnMouseDragged(this::drag);
-            header.setOnMouseReleased(this::finishDrag);
-            header.setOnContextMenuRequested(event -> {
-                ContextMenu menu = createFloatingDockerContextMenu(this);
-                menu.show(header, event.getScreenX(), event.getScreenY());
-                event.consume();
-            });
-            setOnContextMenuRequested(event -> {
-                ContextMenu menu = createFloatingDockerContextMenu(this);
-                menu.show(this, event.getScreenX(), event.getScreenY());
-                event.consume();
-            });
-            setTop(header);
-
-            detachNode(item.contentNode());
-            if (item.contentNode() instanceof CollapsibleToolbarCluster cluster) {
-                cluster.setDockedChromeVisible(false);
-            }
-            setCenter(item.contentNode());
-            showImmediately();
-        }
-
-        Button restoreTab() {
-            return restoreTab;
-        }
-
-        void setEdgeBarMounted(boolean mounted) {
-            edgeBarMounted = mounted;
-            getStyleClass().remove("puppeteer-edge-bar-mounted-docker");
-            if (mounted) {
-                getStyleClass().add("puppeteer-edge-bar-mounted-docker");
-                hideRestoreTabImmediately();
-                setOpacity(1.0);
-                setManaged(true);
-                setVisible(true);
-                setMouseTransparent(false);
-                setLayoutX(0.0);
-                setLayoutY(0.0);
-                setTranslateX(0.0);
-                setTranslateY(0.0);
-                setMinWidth(0.0);
-                setMaxWidth(Double.MAX_VALUE);
-                setPrefWidth(Region.USE_COMPUTED_SIZE);
-                return;
-            }
-            setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-            setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-            setTranslateX(0.0);
-            setTranslateY(0.0);
-        }
-
-        void beginDrag(MouseEvent event) {
-            if (event == null || event.getButton() != MouseButton.PRIMARY) return;
-            if (edgeBarMounted) {
-                event.consume();
-                return;
-            }
-            dragSceneX = event.getSceneX();
-            dragSceneY = event.getSceneY();
-            dragLayoutX = getLayoutX();
-            dragLayoutY = getLayoutY();
-            dragGroup = visibleFloatingSnapGroup(this);
-            dragGroupOrigins.clear();
-            for (FloatingDocker docker : dragGroup) {
-                dragGroupOrigins.put(docker, new double[] { docker.getLayoutX(), docker.getLayoutY() });
-                docker.toFront();
-            }
-            toFront();
-            event.consume();
-        }
-
-        void drag(MouseEvent event) {
-            if (event == null || !event.isPrimaryButtonDown()) return;
-            if (edgeBarMounted) {
-                event.consume();
-                return;
-            }
-            if (dragGroupOrigins.isEmpty()) {
-                dragGroup = List.of(this);
-                dragGroupOrigins.put(this, new double[] { dragLayoutX, dragLayoutY });
-            }
-            double dx = event.getSceneX() - dragSceneX;
-            double dy = event.getSceneY() - dragSceneY;
-            for (Map.Entry<FloatingDocker, double[]> entry : dragGroupOrigins.entrySet()) {
-                FloatingDocker docker = entry.getKey();
-                double[] origin = entry.getValue();
-                docker.setLayoutX(origin[0] + dx);
-                docker.setLayoutY(origin[1] + dy);
-            }
-            FloatingDockerSnapping.Adjustment snap = FloatingDockerSnapping.adjustment(
-                floatingBounds(dragGroup), floatingBounds(activeFloatingDockersOutside(dragGroup)));
-            if (snap.active()) {
-                for (FloatingDocker docker : dragGroupOrigins.keySet()) {
-                    docker.setLayoutX(docker.getLayoutX() + snap.dx());
-                    docker.setLayoutY(docker.getLayoutY() + snap.dy());
-                }
-            }
-            event.consume();
-        }
-
-        void finishDrag(MouseEvent event) {
-            if (edgeBarMounted) {
-                if (event != null) event.consume();
-                return;
-            }
-            if (isEdgeBarDrop(event)) {
-                List<FloatingDocker> group = dragGroup == null || dragGroup.isEmpty() ? List.of(this) : List.copyOf(dragGroup);
-                for (FloatingDocker docker : group) {
-                    sendDockItemToEdgeBar(docker.item);
-                }
-            } else if (isMostlyOffScreen(event)) {
-                List<FloatingDocker> group = dragGroup == null || dragGroup.isEmpty() ? List.of(this) : List.copyOf(dragGroup);
-                for (FloatingDocker docker : group) {
-                    stashFloatingDocker(docker.item);
-                }
-            } else {
-                updateFloatingSnapLinksAfterDrag(dragGroup == null || dragGroup.isEmpty() ? List.of(this) : dragGroup);
-            }
-            dragGroup = List.of();
-            dragGroupOrigins.clear();
-            if (event != null) event.consume();
-        }
-
-        boolean isMostlyOffScreen(MouseEvent event) {
-            Scene scene = getScene();
-            if (scene == null) return false;
-            if (event != null) {
-                double mx = event.getSceneX();
-                double my = event.getSceneY();
-                if (mx < 16.0 || my < 16.0 || mx > scene.getWidth() - 16.0 || my > scene.getHeight() - 16.0) {
-                    return true;
-                }
-            }
-            double width = getBoundsInParent().getWidth();
-            double height = getBoundsInParent().getHeight();
-            double x = getLayoutX();
-            double y = getLayoutY();
-            return x < -width + 32.0
-                || y < -height + 32.0
-                || x > scene.getWidth() - 32.0
-                || y > scene.getHeight() - 32.0;
-        }
-
-        void hideSmoothly() {
-            setMouseTransparent(true);
-            hideRestoreTabSmoothly();
-            FadeTransition fade = new FadeTransition(Duration.millis(150), this);
-            fade.setFromValue(getOpacity());
-            fade.setToValue(0.0);
-            fade.setOnFinished(event -> hideDockerOnly());
-            fade.play();
-        }
-
-        void stashSmoothly() {
-            setMouseTransparent(true);
-            showRestoreTabSmoothly();
-            FadeTransition fade = new FadeTransition(Duration.millis(150), this);
-            fade.setFromValue(getOpacity());
-            fade.setToValue(0.0);
-            fade.setOnFinished(event -> hideDockerOnly());
-            fade.play();
-        }
-
-        void showSmoothly() {
-            hideRestoreTabSmoothly();
-            clampIntoView();
-            setManaged(true);
-            setVisible(true);
-            setMouseTransparent(false);
-            toFront();
-            FadeTransition fade = new FadeTransition(Duration.millis(160), this);
-            fade.setFromValue(0.0);
-            fade.setToValue(1.0);
-            fade.play();
-        }
-
-        void hideImmediately() {
-            hideRestoreTabImmediately();
-            hideDockerOnly();
-        }
-
-        void stashImmediately() {
-            showRestoreTabImmediately();
-            hideDockerOnly();
-        }
-
-        private void hideDockerOnly() {
-            setOpacity(0.0);
-            setManaged(false);
-            setVisible(false);
-            setMouseTransparent(true);
-        }
-
-        void showImmediately() {
-            hideRestoreTabImmediately();
-            clampIntoView();
-            setOpacity(1.0);
-            setManaged(true);
-            setVisible(true);
-            setMouseTransparent(false);
-        }
-
-        void clampIntoView() {
-            Scene scene = getScene();
-            if (scene == null) {
-                if (getLayoutX() < 0.0) setLayoutX(14.0);
-                if (getLayoutY() < 0.0) setLayoutY(14.0);
-                return;
-            }
-            double maxX = Math.max(14.0, scene.getWidth() - Math.max(120.0, getBoundsInParent().getWidth()) - 18.0);
-            double maxY = Math.max(14.0, scene.getHeight() - Math.max(60.0, getBoundsInParent().getHeight()) - 34.0);
-            setLayoutX(Math.max(14.0, Math.min(maxX, getLayoutX())));
-            setLayoutY(Math.max(14.0, Math.min(maxY, getLayoutY())));
-        }
-
-        String formatPositionPref() {
-            return String.format(Locale.ROOT, "%.1f,%.1f", getLayoutX(), getLayoutY());
-        }
-
-        void applyPositionPref(String raw) {
-            if (raw == null || raw.isBlank()) return;
-            String[] parts = raw.split(",", 2);
-            if (parts.length != 2) return;
-            try {
-                double x = Double.parseDouble(parts[0].trim());
-                double y = Double.parseDouble(parts[1].trim());
-                if (Double.isFinite(x) && Double.isFinite(y)) {
-                    setLayoutX(x);
-                    setLayoutY(y);
-                }
-            } catch (NumberFormatException ignored) {
-                // reason: hand-edited position preference; keep current placement
-            }
-        }
-
-        private void showRestoreTabSmoothly() {
-            positionRestoreTab();
-            restoreTab.setManaged(true);
-            restoreTab.setVisible(true);
-            restoreTab.setMouseTransparent(false);
-            restoreTab.toFront();
-            FadeTransition fade = new FadeTransition(Duration.millis(150), restoreTab);
-            fade.setFromValue(0.0);
-            fade.setToValue(1.0);
-            fade.play();
-        }
-
-        private void showRestoreTabImmediately() {
-            positionRestoreTab();
-            restoreTab.setOpacity(1.0);
-            restoreTab.setManaged(true);
-            restoreTab.setVisible(true);
-            restoreTab.setMouseTransparent(false);
-            restoreTab.toFront();
-        }
-
-        private void hideRestoreTabSmoothly() {
-            restoreTab.setMouseTransparent(true);
-            FadeTransition fade = new FadeTransition(Duration.millis(120), restoreTab);
-            fade.setFromValue(restoreTab.getOpacity());
-            fade.setToValue(0.0);
-            fade.setOnFinished(event -> hideRestoreTabImmediately());
-            fade.play();
-        }
-
-        private void hideRestoreTabImmediately() {
-            restoreTab.setOpacity(0.0);
-            restoreTab.setManaged(false);
-            restoreTab.setVisible(false);
-            restoreTab.setMouseTransparent(true);
-        }
-
-        private void refreshRestoreTabPosition() {
-            if (restoreTab.isVisible()) {
-                positionRestoreTab();
-            }
-        }
-
-        private void positionRestoreTab() {
-            stashEdge = determineStashEdge();
-            updateRestoreTabText();
-            Scene scene = getScene();
-            double sceneWidth = scene == null ? 960.0 : Math.max(120.0, scene.getWidth());
-            double sceneHeight = scene == null ? 640.0 : Math.max(120.0, scene.getHeight());
-            double tabWidth = Math.max(96.0, Math.min(156.0, restoreTab.prefWidth(-1) + 10.0));
-            double tabHeight = 24.0;
-            restoreTab.setPrefSize(tabWidth, tabHeight);
-            restoreTab.setMinSize(Math.min(86.0, tabWidth), tabHeight);
-            restoreTab.setMaxSize(tabWidth, tabHeight);
-
-            double x = clampDouble(getLayoutX(), 6.0, sceneWidth - tabWidth - 6.0);
-            double y = clampDouble(getLayoutY(), 36.0, sceneHeight - tabHeight - 12.0);
-            if (stashEdge == FloatingEdge.LEFT) {
-                x = 3.0;
-            } else if (stashEdge == FloatingEdge.RIGHT) {
-                x = sceneWidth - tabWidth - 3.0;
-            } else if (stashEdge == FloatingEdge.TOP) {
-                y = 3.0;
-            } else {
-                y = sceneHeight - tabHeight - 3.0;
-            }
-            restoreTab.setLayoutX(x);
-            restoreTab.setLayoutY(y);
-        }
-
-        private FloatingEdge determineStashEdge() {
-            Scene scene = getScene();
-            if (scene == null) return stashEdge;
-            double width = Math.max(1.0, getBoundsInParent().getWidth());
-            double height = Math.max(1.0, getBoundsInParent().getHeight());
-            double x = getLayoutX();
-            double y = getLayoutY();
-            double sceneWidth = Math.max(1.0, scene.getWidth());
-            double sceneHeight = Math.max(1.0, scene.getHeight());
-            if (x + width < 32.0) return FloatingEdge.LEFT;
-            if (x > sceneWidth - 32.0) return FloatingEdge.RIGHT;
-            if (y + height < 32.0) return FloatingEdge.TOP;
-            if (y > sceneHeight - 32.0) return FloatingEdge.BOTTOM;
-            double left = Math.max(0.0, x);
-            double right = Math.max(0.0, sceneWidth - (x + width));
-            double top = Math.max(0.0, y);
-            double bottom = Math.max(0.0, sceneHeight - (y + height));
-            double nearest = Math.min(Math.min(left, right), Math.min(top, bottom));
-            if (nearest == left) return FloatingEdge.LEFT;
-            if (nearest == right) return FloatingEdge.RIGHT;
-            if (nearest == top) return FloatingEdge.TOP;
-            return FloatingEdge.BOTTOM;
-        }
-
-        private void updateRestoreTabText() {
-            String title = item.title();
-            if (stashEdge == FloatingEdge.LEFT) {
-                restoreTab.setText(title + " >");
-            } else if (stashEdge == FloatingEdge.RIGHT) {
-                restoreTab.setText("< " + title);
-            } else if (stashEdge == FloatingEdge.TOP) {
-                restoreTab.setText("v " + title);
-            } else {
-                restoreTab.setText("^ " + title);
-            }
-        }
-    }
-
-    private final class DockItem {
-        private final String id;
-        private final String title;
-        private final Node contentNode;
-        private final boolean homeToolbar;
-        private final String defaultSlotId;
-        private CollapsibleToolbarCluster toolbarCluster;
-
-        DockItem(String id, String title, Node contentNode, boolean homeToolbar) {
-            this.id = id == null || id.isBlank() ? "dock-item" : id.trim();
-            this.title = title == null || title.isBlank() ? this.id : title.trim();
-            this.contentNode = contentNode;
-            this.homeToolbar = homeToolbar;
-            this.defaultSlotId = this.id;
-            if (contentNode instanceof CollapsibleToolbarCluster cluster) {
-                this.toolbarCluster = cluster;
-            }
-        }
-
-        String id() { return id; }
-        String title() { return title; }
-        Node contentNode() { return contentNode; }
-        boolean homeToolbar() { return homeToolbar; }
-        String defaultSlotId() { return defaultSlotId; }
-        CollapsibleToolbarCluster toolbarCluster() { return toolbarCluster; }
-        void setToolbarCluster(CollapsibleToolbarCluster cluster) { toolbarCluster = cluster; }
-        void clearToolbarCluster() {
-            if (!(contentNode instanceof CollapsibleToolbarCluster)) {
-                toolbarCluster = null;
-            }
-        }
-
-        CollapsibleToolbarCluster asToolbarCluster() {
-            if (toolbarCluster != null) {
-                detachNode(toolbarCluster);
-                installToolbarDockHandlers(toolbarCluster);
-                return toolbarCluster;
-            }
-            detachNode(contentNode);
-            CollapsibleToolbarCluster cluster = new CollapsibleToolbarCluster("dockitem-" + id, title, contentNode);
-            cluster.setExpanded(false);
-            toolbarCluster = cluster;
-            installToolbarDockHandlers(cluster);
-            return cluster;
-        }
-    }
-
-    private static Region dockIcon(String id) {
-        String icon = switch (id) {
-            case "entities" -> "entities";
-            case "preview" -> "scene";
-            case "expression-preview" -> "character";
-            case "keyframes-panel" -> "pose";
-            case "timeline-panel" -> "timeline";
-            case "code" -> "code";
-            default -> null;
-        };
-        return icon == null ? null : PuppeteerAeroIcon.artwork(icon, 15);
-    }
-
-    private final class DockSlot extends BorderPane {
-        private final String slotId;
-        private final Label titleLabel = new Label();
-        private final StackPane body = new StackPane();
-        private final HBox tabBar = new HBox(3);
-        private final Button closeButton;
-        private final List<DockItem> items = new ArrayList<>();
-        private DockItem item;
-        private SplitPane homeGroup;
-        private int homeIndex;
-        private boolean dynamic;
-
-        DockSlot(String slotId, DockItem item) {
-            this.slotId = slotId;
-            getStyleClass().add("puppeteer-dock-slot");
-            setMinSize(0, 0);
-            setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
-            body.getStyleClass().add("puppeteer-dock-slot-body");
-            body.setMinSize(0, 0);
-            tabBar.getStyleClass().add("puppeteer-dock-slot-tab-bar");
-            tabBar.setAlignment(Pos.CENTER_LEFT);
-            tabBar.setManaged(false);
-            tabBar.setVisible(false);
-
-            Label grip = new Label("::");
-            grip.getStyleClass().add("puppeteer-dock-slot-grip");
-            titleLabel.getStyleClass().add("puppeteer-dock-slot-title");
-            Region spacer = new Region();
-            HBox.setHgrow(spacer, Priority.ALWAYS);
-            closeButton = makeToolbarIconButton(CssIcon.clearX("#b9a489"), "Hide this dock");
-            closeButton.getStyleClass().add("puppeteer-dock-slot-close");
-            closeButton.setMinSize(22, 22);
-            closeButton.setPrefSize(22, 22);
-            closeButton.setMaxSize(22, 22);
-            closeButton.setOnAction(event -> {
-                if (item != null) hideDockItem(item);
-                event.consume();
-            });
-            HBox header = new HBox(7, grip, titleLabel, spacer, closeButton);
-            header.getStyleClass().add("puppeteer-dock-slot-header");
-            header.setAlignment(Pos.CENTER_LEFT);
-            header.setMinHeight(26);
-            header.setPrefHeight(26);
-            Tooltip.install(header, new Tooltip("Drag the active docker. Drop onto another container to group."));
-            installDockSlotDragHandlers(header, true);
-            header.setOnContextMenuRequested(event -> {
-                ContextMenu menu = createDockSlotContextMenu();
-                menu.show(header, event.getScreenX(), event.getScreenY());
-                event.consume();
-            });
-
-            setTop(new VBox(header, tabBar));
-            setCenter(body);
-            installDockSlotDragHandlers(this, false);
-            setItem(item);
-        }
-
-        String slotId() {
-            return slotId;
-        }
-
-        DockItem item() {
-            return item;
-        }
-
-        List<DockItem> items() {
-            return List.copyOf(items);
-        }
-
-        boolean hasItems() {
-            return !items.isEmpty();
-        }
-
-        boolean containsItem(DockItem candidate) {
-            return candidate != null && items.contains(candidate);
-        }
-
-        boolean containsNode(Node node) {
-            return itemForNode(node) != null;
-        }
-
-        DockItem itemForNode(Node node) {
-            if (node == null) return null;
-            for (DockItem candidate : items) {
-                if (candidate.contentNode() == node) return candidate;
-            }
-            return null;
-        }
-
-        void setItem(DockItem nextItem) {
-            setItems(nextItem == null ? List.of() : List.of(nextItem));
-        }
-
-        void setItems(List<DockItem> nextItems) {
-            body.getChildren().clear();
-            for (DockItem previous : items) {
-                Node previousNode = previous.contentNode();
-                detachNode(previousNode);
-                previousNode.setManaged(false);
-                previousNode.setVisible(false);
-            }
-            items.clear();
-            item = null;
-            if (nextItems != null) {
-                for (DockItem nextItem : nextItems) {
-                    if (nextItem != null && nextItem.contentNode() != null && !items.contains(nextItem)) {
-                        items.add(nextItem);
-                    }
-                }
-            }
-            if (items.isEmpty()) {
-                updateEmptyChrome();
-                detachDockSlot(this);
-                return;
-            }
-            attachDockSlot(this);
-            activateItem(items.get(0));
-        }
-
-        void addItem(DockItem nextItem) {
-            if (nextItem == null || nextItem.contentNode() == null) return;
-            DockSlot existingSlot = findDockSlotContaining(nextItem.contentNode());
-            if (existingSlot != null && existingSlot != this) {
-                existingSlot.removeItem(nextItem);
-            }
-            if (!items.contains(nextItem)) {
-                items.add(nextItem);
-            }
-            attachDockSlot(this);
-            activateItem(nextItem);
-        }
-
-        void removeItem(DockItem removedItem) {
-            if (removedItem == null || !items.contains(removedItem)) return;
-            int index = items.indexOf(removedItem);
-            items.remove(removedItem);
-            detachNode(removedItem.contentNode());
-            removedItem.contentNode().setManaged(false);
-            removedItem.contentNode().setVisible(false);
-            if (removedItem.contentNode() instanceof CollapsibleToolbarCluster cluster) {
-                cluster.setDockedChromeVisible(true);
-            }
-            if (items.isEmpty()) {
-                item = null;
-                body.getChildren().clear();
-                updateEmptyChrome();
-                detachDockSlot(this);
-                return;
-            }
-            activateItem(items.get(Math.max(0, Math.min(index, items.size() - 1))));
-        }
-
-        void releaseItemForPreviewFocus(DockItem releasedItem) {
-            if (releasedItem == null || !items.contains(releasedItem)) return;
-            Node node = releasedItem.contentNode();
-            detachNode(node);
-            node.setManaged(false);
-            node.setVisible(false);
-            if (node instanceof CollapsibleToolbarCluster cluster) {
-                cluster.setDockedChromeVisible(true);
-            }
-        }
-
-        void activateItem(DockItem nextItem) {
-            if (nextItem == null || !items.contains(nextItem)) return;
-            item = nextItem;
-            attachDockSlot(this);
-            titleLabel.setText(nextItem.title());
-            titleLabel.setGraphic(dockIcon(nextItem.id()));
-            closeButton.setVisible(true);
-            closeButton.setManaged(true);
-            body.getChildren().clear();
-            for (DockItem dockItem : items) {
-                Node node = dockItem.contentNode();
-                detachNode(node);
-                node.setManaged(dockItem == nextItem);
-                node.setVisible(dockItem == nextItem);
-                if (node instanceof CollapsibleToolbarCluster cluster) {
-                    cluster.setDockedChromeVisible(false);
-                }
-            }
-            body.getChildren().setAll(nextItem.contentNode());
-            refreshTabBar();
-        }
-
-        void clearItem() {
-            List<DockItem> previousItems = new ArrayList<>(items);
-            item = null;
-            items.clear();
-            body.getChildren().clear();
-            for (DockItem previous : previousItems) {
-                detachNode(previous.contentNode());
-                previous.contentNode().setManaged(false);
-                previous.contentNode().setVisible(false);
-                if (previous.contentNode() instanceof CollapsibleToolbarCluster cluster) {
-                    cluster.setDockedChromeVisible(true);
-                }
-            }
-            updateEmptyChrome();
-            detachDockSlot(this);
-        }
-
-        private void updateEmptyChrome() {
-            titleLabel.setText("Empty");
-            titleLabel.setGraphic(null);
-            closeButton.setVisible(false);
-            closeButton.setManaged(false);
-            tabBar.getChildren().clear();
-            tabBar.setManaged(false);
-            tabBar.setVisible(false);
-        }
-
-        private void refreshTabBar() {
-            tabBar.getChildren().clear();
-            boolean showTabs = items.size() > 1;
-            tabBar.setManaged(showTabs);
-            tabBar.setVisible(showTabs);
-            if (!showTabs) return;
-            for (DockItem dockItem : items) {
-                ToggleButton tab = new ToggleButton(dockItem.title());
-                tab.getStyleClass().add("puppeteer-dock-slot-tab");
-                tab.setSelected(dockItem == item);
-                tab.setFocusTraversable(false);
-                tab.setMinHeight(22);
-                tab.setPrefHeight(22);
-                tab.setMaxHeight(22);
-                tab.setOnAction(event -> {
-                    activateItem(dockItem);
-                    refreshAfterDockSwap();
-                    event.consume();
-                });
-                tab.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
-                    if (event.getButton() == MouseButton.PRIMARY) {
-                        activateItem(dockItem);
-                    }
-                });
-                installDockSlotDragHandlers(tab, true);
-                tabBar.getChildren().add(tab);
-            }
-        }
-
-        private ContextMenu createDockSlotContextMenu() {
-            ContextMenu menu = new ContextMenu();
-            DockItem current = item;
-            if (current != null) {
-                MenuItem miHide = new MenuItem("Kill / Hide " + current.title());
-                miHide.setOnAction(ev -> hideDockItem(current));
-                MenuItem miNew = new MenuItem((items.size() > 1 ? "Split " : "Move ") + current.title() + " to New Container");
-                miNew.setOnAction(ev -> moveDockItemToNewSlot(current, firstAvailableDockGroup("controls-primary", "workspace-top")));
-                menu.getItems().addAll(miHide, miNew, createMoveDockItemMenu(current), new SeparatorMenuItem());
-            }
-            MenuItem miRestoreAll = new MenuItem("Restore All Dockers");
-            miRestoreAll.setOnAction(ev -> {
-                for (DockItem dockItem : dockItems.values()) {
-                    showDockItem(dockItem);
-                }
-            });
-            MenuItem miReset = new MenuItem("Reset Dock Arrangement");
-            miReset.setOnAction(ev -> resetDockArrangement());
-            menu.getItems().addAll(miRestoreAll, miReset);
-            return menu;
-        }
-
-        private void installDockSlotDragHandlers(Node node, boolean canStartDockerDrag) {
-            if (canStartDockerDrag) {
-                node.setOnDragDetected(event -> {
-                    if (event.getButton() != MouseButton.PRIMARY || item == null) return;
-                    Dragboard dragboard = startDragAndDrop(TransferMode.MOVE);
-                    ClipboardContent content = new ClipboardContent();
-                    content.putString(DOCK_DRAG_SLOT_PREFIX + slotId);
-                    dragboard.setContent(content);
-                    setFloatingLayerDropCaptureEnabled(item.homeToolbar());
-                    event.consume();
-                });
-            } else {
-                node.setOnDragDetected(null);
-            }
-            node.setOnDragDone(event -> {
-                getStyleClass().remove("drop-target");
-                setFloatingLayerDropCaptureEnabled(false);
-            });
-            node.setOnDragOver(event -> {
-                String payload = dockPayload(event.getDragboard());
-                if (payload == null) return;
-                if (payload.equals(DOCK_DRAG_SLOT_PREFIX + slotId)) return;
-                if (isFloatingToolbarPayload(payload)) return;
-                event.acceptTransferModes(TransferMode.MOVE);
-                event.consume();
-            });
-            node.setOnDragEntered(event -> {
-                String payload = dockPayload(event.getDragboard());
-                if (payload != null && !payload.equals(DOCK_DRAG_SLOT_PREFIX + slotId)
-                    && !isFloatingToolbarPayload(payload)
-                    && !getStyleClass().contains("drop-target")) {
-                    getStyleClass().add("drop-target");
-                }
-            });
-            node.setOnDragExited(event -> getStyleClass().remove("drop-target"));
-            node.setOnDragDropped(event -> {
-                getStyleClass().remove("drop-target");
-                String payload = dockPayload(event.getDragboard());
-                boolean success = false;
-                if (payload != null) {
-                    if (payload.startsWith(DOCK_DRAG_SLOT_PREFIX)) {
-                        success = swapDockSlots(payload.substring(DOCK_DRAG_SLOT_PREFIX.length()), slotId);
-                    } else if (payload.startsWith(DOCK_DRAG_TOOLBAR_PREFIX)) {
-                        success = !isFloatingToolbarPayload(payload)
-                            && swapToolbarIntoDockSlot(payload.substring(DOCK_DRAG_TOOLBAR_PREFIX.length()), slotId);
-                    }
-                }
-                event.setDropCompleted(success);
-                setFloatingLayerDropCaptureEnabled(false);
-                event.consume();
-            });
-        }
+        codePaneVisible = docking.isVisible("code");
+        codeDrawer.setSelected(codePaneVisible);
+        syncExpressionHost();
     }
 
     public void setUiScale(double scale) {
@@ -6389,7 +3868,7 @@ public class PuppeteerWindow extends Stage {
         previewFocusDividerPosition = DEFAULT_PREVIEW_FOCUS_DIVIDER_POSITION;
 
         setTopToolbarVisible(true);
-        hideDockItem(dockItems.get("expression-preview"));
+        docking.hide("expression-preview");
         setCodePaneVisible(false);
         if (topWorkspaceSplit != null && !topWorkspaceSplit.getDividers().isEmpty()) {
             topWorkspaceSplit.setDividerPositions(DEFAULT_TOP_WORKSPACE_DIVIDER_POSITION, topRightDividerPosition);
@@ -6413,18 +3892,6 @@ public class PuppeteerWindow extends Stage {
         updateStatusBar();
     }
 
-    private void applyToolbarDensity(AnimatedToolbarPane.LayoutMode mode) {
-        boolean compact = mode == AnimatedToolbarPane.LayoutMode.COMPACT;
-        if (toolbarPane != null) {
-            ToolbarDensity.apply(toolbarPane, compact);
-            toolbarPane.requestLayout();
-        }
-        for (FloatingDocker docker : floatingToolbarDockers.values()) {
-            ToolbarDensity.apply(docker, compact);
-            docker.requestLayout();
-        }
-    }
-
     private void applyToolbarChromeDensity(AnimatedToolbarPane.LayoutMode mode) {
         boolean compact = mode == AnimatedToolbarPane.LayoutMode.COMPACT;
         if (toolbarCommandBar != null) {
@@ -6434,29 +3901,13 @@ public class PuppeteerWindow extends Stage {
     }
 
     public void setCodePaneVisible(boolean visible) {
-        codePaneVisible = visible;
-        DockItem codeItem = dockItems.get("code");
-        if (codeItem != null) {
-            if (visible) {
-                showDockItem(codeItem);
-            } else {
-                hideDockItem(codeItem);
-            }
-            syncCodePaneVisibilityState();
-            return;
-        }
-        if (codePreview != null) {
-            codePreview.setManaged(visible);
-            codePreview.setVisible(visible);
-        }
-        refreshSidebarTabs();
-        refreshToolbarCommandSummary();
-        updateStatusBar();
+        if (visible) docking.show("code");
+        else docking.hide("code");
+        syncCodePaneVisibilityState();
     }
 
     public boolean isCodePaneVisible() {
-        DockItem codeItem = dockItems.get("code");
-        return codeItem == null ? codePaneVisible : isDockItemVisible(codeItem);
+        return docking.isVisible("code");
     }
 
     public void setTopToolbarVisible(boolean visible) {
@@ -7037,8 +4488,7 @@ public class PuppeteerWindow extends Stage {
                 // reason: stale or hand-edited workspace preference; keep the current toolbar mode
             }
         });
-        applyDockLayoutPrefs();
-        applyFloatingDockerPrefs();
+        docking.restore(workspacePrefs);
         topRightDividerPosition = workspacePrefs.getDivider(PuppeteerWorkspacePrefs.DIVIDER_TOP_RIGHT).orElse(0.78);
         restoreWorkspaceDividerPositions();
         syncExpressionHost();
@@ -7054,195 +4504,6 @@ public class PuppeteerWindow extends Stage {
                 project.setPlayheadMs(ms);
             });
         }
-    }
-
-    private void applyDockLayoutPrefs() {
-        if (workspacePrefs == null || dockSlots.isEmpty() || dockItems.isEmpty()) return;
-        boolean hasDockPrefs = workspacePrefs.getString(PuppeteerWorkspacePrefs.KEY_DOCK_TOOLBAR_ORDER).isPresent()
-            || workspacePrefs.getString(PuppeteerWorkspacePrefs.KEY_DOCK_HIDDEN_ITEMS).isPresent()
-            || workspacePrefs.getString(PuppeteerWorkspacePrefs.KEY_DOCK_DYNAMIC_SLOTS).isPresent();
-        if (!hasDockPrefs) {
-            for (String slotId : dockSlots.keySet()) {
-                if (workspacePrefs.getString(PuppeteerWorkspacePrefs.KEY_DOCK_SLOT_PREFIX + slotId).isPresent()) {
-                    hasDockPrefs = true;
-                    break;
-                }
-            }
-        }
-        if (!hasDockPrefs) return;
-
-        applyingDockLayoutPrefs = true;
-        try {
-            restoreDynamicDockSlots(workspacePrefs.getString(PuppeteerWorkspacePrefs.KEY_DOCK_DYNAMIC_SLOTS).orElse(""));
-            hiddenDockItemIds.clear();
-            hiddenDockItemIds.addAll(DockLayoutFormat.parseDockIdList(
-                workspacePrefs.getString(PuppeteerWorkspacePrefs.KEY_DOCK_HIDDEN_ITEMS).orElse("")));
-
-            Set<String> placed = new LinkedHashSet<>();
-            for (CollapsibleToolbarCluster cluster : toolbarPane.getClustersSnapshot()) {
-                toolbarPane.removeCluster(cluster);
-            }
-            toolbarDockItems.clear();
-            for (DockSlot slot : new ArrayList<>(dockSlots.values())) {
-                String itemRecord = workspacePrefs
-                    .getString(PuppeteerWorkspacePrefs.KEY_DOCK_SLOT_PREFIX + slot.slotId())
-                    .orElse(DockLayoutFormat.EMPTY_DOCK_VALUE);
-                List<DockItem> slotItems = new ArrayList<>();
-                for (String itemId : DockLayoutFormat.parseDockSlotItemList(itemRecord)) {
-                    if (hiddenDockItemIds.contains(itemId) || placed.contains(itemId)) continue;
-                    DockItem item = dockItems.get(itemId);
-                    if (item != null) {
-                        slotItems.add(item);
-                        placed.add(item.id());
-                    }
-                }
-                if (slotItems.isEmpty()) {
-                    slot.clearItem();
-                    continue;
-                }
-                slot.setItems(slotItems);
-            }
-
-            List<String> toolbarOrder = DockLayoutFormat.parseDockIdList(
-                workspacePrefs.getString(PuppeteerWorkspacePrefs.KEY_DOCK_TOOLBAR_ORDER).orElse(""));
-            for (String itemId : toolbarOrder) {
-                if (placed.contains(itemId) || hiddenDockItemIds.contains(itemId)) continue;
-                DockItem item = dockItems.get(itemId);
-                if (item == null) continue;
-                showDockItem(item);
-                placed.add(item.id());
-            }
-
-            for (DockItem item : dockItems.values()) {
-                if (placed.contains(item.id()) || hiddenDockItemIds.contains(item.id())) continue;
-                if (item.homeToolbar()) {
-                    showDockItem(item);
-                    placed.add(item.id());
-                    continue;
-                }
-                DockSlot defaultSlot = dockSlots.get(item.defaultSlotId());
-                if (defaultSlot != null) {
-                    defaultSlot.addItem(item);
-                    placed.add(item.id());
-                } else {
-                    DockSlot emptySlot = findFirstEmptyDockSlot();
-                    if (emptySlot != null) {
-                        emptySlot.setItem(item);
-                        placed.add(item.id());
-                    } else {
-                        SplitPane group = item.homeToolbar()
-                            ? firstAvailableDockGroup("controls-primary", "workspace-top")
-                            : firstAvailableDockGroup("workspace-top", "workspace-main");
-                        if (moveDockItemToNewSlot(item, group)) {
-                            placed.add(item.id());
-                        } else {
-                            hiddenDockItemIds.add(item.id());
-                        }
-                    }
-                }
-            }
-            applyFloatingDockerPrefs();
-            refreshAfterDockSwap();
-        } finally {
-            applyingDockLayoutPrefs = false;
-        }
-    }
-
-    private void captureDockLayoutPrefsInto(PuppeteerWorkspacePrefs prefs) {
-        captureFloatingDockerPrefsInto(prefs);
-        prefs.setString(PuppeteerWorkspacePrefs.KEY_DOCK_DYNAMIC_SLOTS, formatDynamicDockSlots());
-        for (DockSlot slot : dockSlots.values()) {
-            prefs.setString(PuppeteerWorkspacePrefs.KEY_DOCK_SLOT_PREFIX + slot.slotId(),
-                DockLayoutFormat.formatDockSlotItemList(slot.items().stream().map(DockItem::id).toList()));
-        }
-        List<String> toolbarIds = new ArrayList<>();
-        for (CollapsibleToolbarCluster cluster : toolbarPane.getClustersSnapshot()) {
-            DockItem item = toolbarDockItems.get(cluster.getClusterKey());
-            if (item != null && !toolbarIds.contains(item.id())) {
-                toolbarIds.add(item.id());
-            }
-        }
-        List<String> hiddenIds = new ArrayList<>();
-        for (String itemId : hiddenDockItemIds) {
-            if (!edgeBarDockItemIds.contains(itemId)) {
-                hiddenIds.add(itemId);
-            }
-        }
-        prefs.setString(PuppeteerWorkspacePrefs.KEY_DOCK_TOOLBAR_ORDER, DockLayoutFormat.formatDockIdList(toolbarIds));
-        prefs.setString(PuppeteerWorkspacePrefs.KEY_DOCK_HIDDEN_ITEMS, DockLayoutFormat.formatDockIdList(hiddenIds));
-    }
-
-    private void applyFloatingDockerPrefs() {
-        if (workspacePrefs == null) return;
-        edgeBarDockItemIds.clear();
-        edgeBarDockItemIds.addAll(DockLayoutFormat.parseDockIdList(
-            workspacePrefs.getString(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_ITEMS).orElse("")));
-        edgeBarEnabled = workspacePrefs.getBoolean(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_ENABLED)
-            .orElse(!edgeBarDockItemIds.isEmpty()
-                && workspacePrefs.getString(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_ITEMS).isPresent());
-        edgeBarEdge = parseFloatingEdge(
-            workspacePrefs.getString(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_EDGE).orElse(""),
-            FloatingEdge.RIGHT
-        );
-        edgeBarOffsetRatio = clampDouble(
-            workspacePrefs.getDouble(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_OFFSET).orElse(0.5),
-            0.0,
-            1.0
-        );
-        edgeBarPreferredWidth = Math.max(
-            EDGE_BAR_PANEL_MIN_WIDTH,
-            workspacePrefs.getDouble(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_WIDTH).orElse(EDGE_BAR_PANEL_WIDTH)
-        );
-        edgeBarPreferredHeight = Math.max(
-            EDGE_BAR_PANEL_MIN_HEIGHT,
-            workspacePrefs.getDouble(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_HEIGHT).orElse(EDGE_BAR_PANEL_HEIGHT)
-        );
-        hiddenDockItemIds.removeAll(edgeBarDockItemIds);
-        for (String itemId : new ArrayList<>(edgeBarDockItemIds)) {
-            DockItem item = dockItems.get(itemId);
-            if (item != null && item.homeToolbar()) {
-                ensureFloatingToolbarDocker(item, 18.0, 18.0);
-            }
-        }
-        for (String key : workspacePrefs.snapshotEntries().keySet()) {
-            if (!key.startsWith(PuppeteerWorkspacePrefs.KEY_FLOATING_DOCKER_PREFIX)) continue;
-            String itemId = key.substring(PuppeteerWorkspacePrefs.KEY_FLOATING_DOCKER_PREFIX.length());
-            DockItem item = dockItems.get(itemId);
-            if (item != null && item.homeToolbar()) {
-                ensureFloatingToolbarDocker(item, 18.0, 18.0);
-            }
-        }
-        floatingSnapLinks.restore(
-            workspacePrefs.getString(PuppeteerWorkspacePrefs.KEY_FLOATING_DOCKER_SNAP_LINKS).orElse(null));
-        for (Map.Entry<String, FloatingDocker> entry : floatingToolbarDockers.entrySet()) {
-            FloatingDocker floating = entry.getValue();
-            workspacePrefs.getString(PuppeteerWorkspacePrefs.KEY_FLOATING_DOCKER_PREFIX + entry.getKey())
-                .ifPresent(raw -> floating.applyPositionPref(raw));
-            if (hiddenDockItemIds.contains(entry.getKey())) {
-                floating.hideImmediately();
-            } else if (edgeBarDockItemIds.contains(entry.getKey())) {
-                floating.hideImmediately();
-            } else {
-                floating.showImmediately();
-            }
-        }
-        refreshEdgeBar();
-    }
-
-    private void captureFloatingDockerPrefsInto(PuppeteerWorkspacePrefs prefs) {
-        if (prefs == null) return;
-        prefs.removeKeysStartingWith(PuppeteerWorkspacePrefs.KEY_FLOATING_DOCKER_PREFIX);
-        for (Map.Entry<String, FloatingDocker> entry : floatingToolbarDockers.entrySet()) {
-            prefs.setString(PuppeteerWorkspacePrefs.KEY_FLOATING_DOCKER_PREFIX + entry.getKey(),
-                entry.getValue().formatPositionPref());
-        }
-        prefs.setString(PuppeteerWorkspacePrefs.KEY_FLOATING_DOCKER_SNAP_LINKS, floatingSnapLinks.format());
-        prefs.setBoolean(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_ENABLED, edgeBarEnabled);
-        prefs.setString(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_EDGE, edgeBarEdge.name());
-        prefs.setDouble(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_OFFSET, edgeBarOffsetRatio);
-        prefs.setDouble(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_WIDTH, edgeBarPreferredWidth);
-        prefs.setDouble(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_HEIGHT, edgeBarPreferredHeight);
-        prefs.setString(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_ITEMS, DockLayoutFormat.formatDockIdList(edgeBarDockItemIds));
     }
 
     private File resolveRegisteredJesFile(String timelineName) {
@@ -8884,20 +6145,7 @@ public class PuppeteerWindow extends Stage {
     private void enterFullscreenPreview() {
         if (scene == null || isPreviewFullscreenActive()) return;
         rememberWorkspaceDividerPositions();
-        previewFocusReturnActiveItems.clear();
-
-        previewFocusPreviewReturnSlot = findDockSlotContaining(previewPane);
-        previewFocusTimelineReturnSlot = findDockSlotContaining(timelinePanel);
-        previewFocusPreviewItem = previewFocusPreviewReturnSlot == null
-            ? dockItems.get("preview")
-            : previewFocusPreviewReturnSlot.itemForNode(previewPane);
-        previewFocusTimelineItem = previewFocusTimelineReturnSlot == null
-            ? dockItems.get("timeline-panel")
-            : previewFocusTimelineReturnSlot.itemForNode(timelinePanel);
-        rememberPreviewFocusActiveItem(previewFocusPreviewReturnSlot);
-        rememberPreviewFocusActiveItem(previewFocusTimelineReturnSlot);
-        releasePreviewFocusNode(previewFocusPreviewReturnSlot, previewFocusPreviewItem, previewPane);
-        releasePreviewFocusNode(previewFocusTimelineReturnSlot, previewFocusTimelineItem, timelinePanel);
+        previewFocusPanels = docking.borrow("preview", "timeline-panel");
         previewPane.setManaged(true);
         previewPane.setVisible(true);
         timelinePanel.setManaged(true);
@@ -8924,18 +6172,11 @@ public class PuppeteerWindow extends Stage {
         previewFocusSplit.getItems().remove(previewPane);
         previewFocusSplit.getItems().remove(timelinePanel);
 
-        restorePreviewFocusDockItem(previewFocusPreviewReturnSlot, previewFocusPreviewItem);
-        restorePreviewFocusDockItem(previewFocusTimelineReturnSlot, previewFocusTimelineItem);
-        restorePreviewFocusActiveItems();
+        previewFocusPanels.giveBack();
+        previewFocusPanels = null;
 
         previewFocusMode = false;
         updatePreviewWorkspaceModeVisibility();
-        previewFocusPreviewReturnSlot = null;
-        previewFocusTimelineReturnSlot = null;
-        previewFocusPreviewItem = null;
-        previewFocusTimelineItem = null;
-        previewFocusReturnActiveItems.clear();
-
         updatePreviewOverlayVisibility();
         refreshSidebarTabs();
 
@@ -8971,51 +6212,6 @@ public class PuppeteerWindow extends Stage {
         }
     }
 
-    private void rememberPreviewFocusActiveItem(DockSlot slot) {
-        if (slot == null || slot.item() == null) return;
-        previewFocusReturnActiveItems.putIfAbsent(slot, slot.item());
-    }
-
-    private void releasePreviewFocusNode(DockSlot returnSlot, DockItem returnItem, Node fallbackNode) {
-        if (returnSlot != null && returnItem != null && returnSlot.containsItem(returnItem)) {
-            returnSlot.releaseItemForPreviewFocus(returnItem);
-        } else {
-            detachNode(fallbackNode);
-        }
-    }
-
-    private void restorePreviewFocusDockItem(DockSlot returnSlot, DockItem returnItem) {
-        if (returnItem == null || returnItem.contentNode() == null) return;
-        DockSlot targetSlot = returnSlot;
-        if (targetSlot == null || !dockSlots.containsValue(targetSlot)) {
-            targetSlot = dockSlots.get(returnItem.defaultSlotId());
-        }
-        returnItem.contentNode().setManaged(true);
-        returnItem.contentNode().setVisible(true);
-        if (targetSlot != null) {
-            if (targetSlot.containsItem(returnItem)) {
-                targetSlot.activateItem(returnItem);
-            } else {
-                targetSlot.addItem(returnItem);
-            }
-            return;
-        }
-        SplitPane group = firstAvailableDockGroup("workspace-top", "workspace-main");
-        if (group != null) {
-            createDynamicDockSlot(null, returnItem, group, group.getItems().size());
-        }
-    }
-
-    private void restorePreviewFocusActiveItems() {
-        for (Map.Entry<DockSlot, DockItem> entry : previewFocusReturnActiveItems.entrySet()) {
-            DockSlot slot = entry.getKey();
-            DockItem activeItem = entry.getValue();
-            if (slot != null && activeItem != null && slot.containsItem(activeItem)) {
-                slot.activateItem(activeItem);
-            }
-        }
-    }
-
     private void updatePreviewOverlayVisibility() {
         if (btnPreviewFullscreen == null || previewViewportHost == null) return;
         boolean fullscreen = isPreviewFullscreenActive();
@@ -9047,32 +6243,6 @@ public class PuppeteerWindow extends Stage {
     private static double readDividerPosition(SplitPane splitPane, double fallback) {
         if (splitPane == null || splitPane.getDividers().isEmpty()) return fallback;
         return splitPane.getDividerPositions()[0];
-    }
-
-    private static double clampDouble(double value, double min, double max) {
-        if (!Double.isFinite(value)) return min;
-        double safeMax = Math.max(min, max);
-        return Math.max(min, Math.min(safeMax, value));
-    }
-
-    private static void detachNode(Node node) {
-        if (node == null) return;
-        Parent parent = node.getParent();
-        if (parent instanceof SplitPane splitPane) {
-            splitPane.getItems().remove(node);
-            return;
-        }
-        if (parent instanceof BorderPane borderPane) {
-            if (borderPane.getTop() == node) borderPane.setTop(null);
-            else if (borderPane.getBottom() == node) borderPane.setBottom(null);
-            else if (borderPane.getLeft() == node) borderPane.setLeft(null);
-            else if (borderPane.getRight() == node) borderPane.setRight(null);
-            else if (borderPane.getCenter() == node) borderPane.setCenter(null);
-            return;
-        }
-        if (parent instanceof Pane pane) {
-            pane.getChildren().remove(node);
-        }
     }
 
     private void setupKeyboardShortcuts(Scene scene) {
@@ -10127,7 +7297,7 @@ public class PuppeteerWindow extends Stage {
         prefs.setBoolean(PuppeteerWorkspacePrefs.KEY_TOP_TOOLBAR_VISIBLE, topToolbarVisible);
         prefs.setString(PuppeteerWorkspacePrefs.KEY_TOOLBAR_LAYOUT_MODE, getToolbarLayoutMode().name());
         prefs.setDouble(PuppeteerWorkspacePrefs.KEY_UI_SCALE, uiScale);
-        captureDockLayoutPrefsInto(prefs);
+        docking.save(prefs);
         if (!previewFocusMode) {
             rememberWorkspaceDividerPositions();
         }
@@ -10183,7 +7353,7 @@ public class PuppeteerWindow extends Stage {
             toolbarClusters.put(key.trim().toLowerCase(Locale.ROOT), cluster);
         }
         toolbarClusters.put(cluster.getClusterKey(), cluster);
-        installToolbarDockHandlers(cluster);
+        docking.addToolbar(cluster);
         return cluster;
     }
 
