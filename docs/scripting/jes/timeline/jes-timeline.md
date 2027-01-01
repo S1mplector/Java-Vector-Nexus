@@ -588,6 +588,8 @@ parallel {
 
 All child actions start at the same time and run independently of the main timeline. The next action in the main timeline can run while the children are moving. Insert a `wait` before a later cue when it must follow moves with a known duration.
 
+Before a callback runs at a given time, all active branches advance to that time. For example, a callback after a 100 ms wait sees the final position of a parallel 100 ms move, even when both fit inside one long frame. Callbacks inside parallel loops follow the same rule.
+
 ### `loop`
 
 Repeats a block of actions.

@@ -57,6 +57,9 @@ public class JesScene2D extends Scene2DBase {
 
   private List<JesAst.TimelineAction> timeline = new ArrayList<>();
   private int tlIndex = 0;
+  private long timelineFrame;
+  private long timelineYieldedFrame = -1;
+  private long timelineProgress;
   private final Map<Integer, ActionRuntime> actionState = new HashMap<>();
   private BiConsumer<String, Map<String,Object>> actionHandler;
   private BiConsumer<String, Map<String,Object>> audioHandler;
@@ -123,12 +126,9 @@ public class JesScene2D extends Scene2DBase {
   private static class RunningAsyncAction {
     final JesAst.TimelineAction action;
     final ActionRuntime state;
-    /** What was left of the frame when the action was started, or {@link #RUNNING} after its first update. */
-    double firstDeltaMs;
-    RunningAsyncAction(JesAst.TimelineAction action, ActionRuntime state, double firstDeltaMs) {
+    RunningAsyncAction(JesAst.TimelineAction action, ActionRuntime state) {
       this.action = action;
       this.state = state;
-      this.firstDeltaMs = firstDeltaMs;
     }
   }
   private static class LoopRuntime extends ActionRuntime {
@@ -137,6 +137,7 @@ public class JesScene2D extends Scene2DBase {
     int childIndex;
     /** Whether an action in the current pass wasn't instant. */
     boolean passTookTime;
+    long yieldedFrame = -1;
     final Map<Integer, ActionRuntime> childStates = new HashMap<>();
   }
   private static class PhysicsInfo {
@@ -235,6 +236,7 @@ public class JesScene2D extends Scene2DBase {
       for (var action : tl) timeline.add(copyAction(action));
     }
     this.tlIndex = 0;
+    this.timelineYieldedFrame = -1;
     this.actionState.clear();
     this.asyncActions.clear();
     this.labelIndex.clear();
@@ -575,8 +577,7 @@ public class JesScene2D extends Scene2DBase {
     }
 
     updateAi(deltaMs);
-    updateTimeline(deltaMs);
-    updateAsyncActions(deltaMs);
+    updateTimelineActions(deltaMs);
     updateCameraFollow(deltaMs);
   }
 
@@ -586,17 +587,74 @@ public class JesScene2D extends Scene2DBase {
     // Optional physics debug could be drawn here if needed
   }
 
-  private void updateAsyncActions(long deltaMs) {
+  /**
+   * Advances every timeline branch to the same action boundary before running callbacks there. A frame may
+   * cross several boundaries; it must not run a callback at 50 ms against another branch's 100 ms pose.
+   */
+  private void updateTimelineActions(long deltaMs) {
+    timelineFrame++;
+    var activeTimeline = timeline;
+    double remainingMs = Math.max(0, deltaMs);
+    while (true) {
+      long before;
+      do {
+        before = timelineProgress;
+        updateTimeline(0);
+        if (timeline != activeTimeline || paused) return;
+        updateAsyncActions(0);
+        if (timeline != activeTimeline || paused) return;
+      } while (timelineProgress != before);
+      if (remainingMs <= 0) return;
+
+      double stepMs = remainingMs;
+      if (tlIndex < timeline.size() && timelineYieldedFrame != timelineFrame) {
+        stepMs = Math.min(stepMs, timeToBoundary(timeline.get(tlIndex), actionState.get(tlIndex)));
+      }
+      for (RunningAsyncAction running : asyncActions) {
+        stepMs = Math.min(stepMs, timeToBoundary(running.action, running.state));
+      }
+      if (stepMs <= 0) return;
+      // These passes only advance timed actions. Their following calls wait until every branch has caught up.
+      updateTimeline(stepMs);
+      if (timeline != activeTimeline || paused) return;
+      updateAsyncActions(stepMs);
+      if (timeline != activeTimeline || paused) return;
+      remainingMs -= stepMs;
+    }
+  }
+
+  /** Returns the time until a running leaf finishes; an event wait or a yielded loop has no timed boundary. */
+  private double timeToBoundary(JesAst.TimelineAction action, ActionRuntime state) {
+    if (action == null || state == null) return Double.POSITIVE_INFINITY;
+    if (state instanceof LoopRuntime loop) {
+      if (loop.yieldedFrame == timelineFrame || loop.childIndex >= action.children.size()) {
+        return Double.POSITIVE_INFINITY;
+      }
+      return timeToBoundary(action.children.get(loop.childIndex), loop.childStates.get(loop.childIndex));
+    }
+    double duration = switch (action.type) {
+      case "wait" -> toNum(action.props.get("ms"), 0);
+      case "move", "walkToTile", "depth", "pivot", "rotate", "scale", "fade", "brightness", "exposure",
+           "property", "cameraMove", "cameraZoom" -> toNum(action.props.get("dur"), 0);
+      case "cameraShake" -> toNum(action.props.get("dur"), 300);
+      default -> Double.POSITIVE_INFINITY;
+    };
+    return Double.isNaN(duration) ? Double.POSITIVE_INFINITY : Math.max(0, duration - state.elapsed);
+  }
+
+  /** Advances the parallel branches without letting a completed timed action run its next callback yet. */
+  private void updateAsyncActions(double deltaMs) {
     int i = 0;
     while (i < asyncActions.size()) {
       RunningAsyncAction ra = asyncActions.get(i);
-      double actionDeltaMs = ra.firstDeltaMs == RUNNING ? deltaMs : ra.firstDeltaMs;
-      ra.firstDeltaMs = RUNNING;
-      boolean done = processAction(ra.action, ra.state, actionDeltaMs) != RUNNING;
+      boolean done = processAction(ra.action, ra.state, deltaMs) != RUNNING;
       // A call may have replaced the timeline, and a nested parallel adds actions at the end.
       if (i >= asyncActions.size() || asyncActions.get(i) != ra) return;
-      if (done) asyncActions.remove(i);
-      else i++;
+      if (done) {
+        asyncActions.remove(i);
+        timelineProgress++;
+      } else i++;
+      if (paused) return;
     }
   }
 
@@ -862,7 +920,7 @@ public class JesScene2D extends Scene2DBase {
         return deltaMs;
       }
       case "parallel" -> {
-        startParallel(a, deltaMs);
+        startParallel(a);
         return deltaMs;
       }
       case "loop" -> {
@@ -886,16 +944,24 @@ public class JesScene2D extends Scene2DBase {
     return loop;
   }
 
-  private void startParallel(JesAst.TimelineAction a, double deltaMs) {
+  /** Starts each child at the current boundary, so instant edits also precede the next sequential action. */
+  private void startParallel(JesAst.TimelineAction a) {
     if (a.children == null) return;
+    var activeTimeline = timeline;
     for (JesAst.TimelineAction child : a.children) {
-      if (child != null) asyncActions.add(new RunningAsyncAction(child, newRuntime(child), deltaMs));
+      if (child == null) continue;
+      ActionRuntime state = newRuntime(child);
+      boolean running = processAction(child, state, 0) == RUNNING;
+      if (timeline != activeTimeline) return;
+      if (running) asyncActions.add(new RunningAsyncAction(child, state));
+      timelineProgress++;
     }
   }
 
   /** Runs the actions of a loop as far as the time allows. The result is that of {@link #processAction}. */
   private double processLoop(JesAst.TimelineAction a, LoopRuntime st, double deltaMs) {
     if (a.children == null || a.children.isEmpty()) return deltaMs;
+    if (st.yieldedFrame == timelineFrame) return RUNNING;
     var activeTimeline = timeline;
     boolean infinite = st.remaining <= 0;
     double leftMs = deltaMs;
@@ -908,7 +974,10 @@ public class JesScene2D extends Scene2DBase {
         boolean tookTime = st.passTookTime;
         st.passTookTime = false;
         // A loop without a count and with only instant actions runs once per update, or this update would never end.
-        if (infinite && !tookTime) return RUNNING;
+        if (infinite && !tookTime) {
+          st.yieldedFrame = timelineFrame;
+          return RUNNING;
+        }
         continue;
       }
       JesAst.TimelineAction child = a.children.get(st.childIndex);
@@ -923,6 +992,8 @@ public class JesScene2D extends Scene2DBase {
       if (childLeftMs < leftMs) st.passTookTime = true;
       leftMs = childLeftMs;
       st.childIndex++;
+      timelineProgress++;
+      if (deltaMs > 0) return RUNNING;
       if (paused) {
         st.passTookTime = true;
         return RUNNING;
@@ -931,10 +1002,12 @@ public class JesScene2D extends Scene2DBase {
   }
 
   /**
-   * Runs the timeline until an action needs more time than this update has. Each action gets the time that the one
-   * before it left over, so that a timeline doesn't take longer when frames are long.
+   * With zero elapsed time, drains instant steps until a timed action or event wait holds the cursor. With a
+   * positive interval, advances only the current timed action; the caller settles the next boundary after all
+   * parallel branches have advanced too.
    */
   private void updateTimeline(double deltaMs) {
+    if (timelineYieldedFrame == timelineFrame) return;
     var activeTimeline = timeline;
     double leftMs = deltaMs;
     int firstIndex = tlIndex;
@@ -942,25 +1015,31 @@ public class JesScene2D extends Scene2DBase {
     while (tlIndex < timeline.size()) {
       JesAst.TimelineAction a = timeline.get(tlIndex);
       switch (a.type) {
-        case "label" -> tlIndex++;
+        case "label" -> { tlIndex++; timelineProgress++; }
         case "jump" -> {
           Integer idx = labelIndex.get(a.target);
           boolean back = idx != null && idx <= tlIndex;
           tlIndex = idx != null ? idx : tlIndex + 1;
+          timelineProgress++;
           if (back) {
             // Repeating only instant actions happens once per update, or this update would never end.
             boolean instantSinceStart = firstIndex <= idx && leftMs == deltaMs;
-            if (leftMs == leftAtLastJump || instantSinceStart) return;
+            if (leftMs == leftAtLastJump || instantSinceStart) {
+              timelineYieldedFrame = timelineFrame;
+              return;
+            }
             leftAtLastJump = leftMs;
           }
         }
         case "spawnCircle" -> {
           spawnCircle(a.props);
           tlIndex++;
+          timelineProgress++;
         }
         case "spawnBox" -> {
           spawnBox(a.props);
           tlIndex++;
+          timelineProgress++;
         }
         default -> {
           boolean withoutGrid = "walkToTile".equals(a.type) && (gridW == 0 || gridH == 0);
@@ -971,7 +1050,8 @@ public class JesScene2D extends Scene2DBase {
           leftMs = actionLeftMs;
           actionState.remove(tlIndex);
           tlIndex++;
-          if (paused) return;
+          timelineProgress++;
+          if (paused || deltaMs > 0) return;
         }
       }
     }

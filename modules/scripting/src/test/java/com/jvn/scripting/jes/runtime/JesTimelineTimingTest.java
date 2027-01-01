@@ -114,6 +114,127 @@ class JesTimelineTimingTest {
     assertEquals(List.of("pause", "next"), calls);
   }
 
+  @ParameterizedTest
+  @ValueSource(longs = {1, 7, 10, 16, 33, 100, 250})
+  void aCallbackSeesParallelMovementAtItsOwnTime(long frameMs) throws Exception {
+    JesScene2D scene = scene("parallel { move \"s\" { x: 100 dur: 100 } } wait 100 call \"sample\"");
+    List<Double> positions = new ArrayList<>();
+    scene.setActionHandler((name, props) -> positions.add(scene.find("s").getX()));
+    for (long time = 0; positions.isEmpty() && time < 1000; time += frameMs) scene.update(frameMs);
+    assertEquals(List.of(100.0), positions);
+  }
+
+  @ParameterizedTest
+  @ValueSource(longs = {1, 7, 10, 16, 33, 100, 250})
+  void aSequentialMoveStartsAfterTheParallelMoveFinishes(long frameMs) throws Exception {
+    JesScene2D scene = scene("""
+        parallel { move "s" { x: 100 dur: 100 } }
+        wait 100
+        move "s" { x: 200 dur: 100 }
+        """);
+    for (long time = 0; time < 200; time += frameMs) scene.update(Math.min(frameMs, 200 - time));
+    assertEquals(200.0, scene.find("s").getX(), 1e-6);
+    scene.update(frameMs);
+    assertEquals(200.0, scene.find("s").getX(), 1e-6);
+  }
+
+  @Test
+  void aParallelCallbackDoesNotSeeTheEndOfALongerMainMove() throws Exception {
+    JesScene2D scene = scene("""
+        parallel { loop 1 { wait 50 call "sample" } }
+        move "s" { x: 100 dur: 100 }
+        """);
+    List<Double> positions = new ArrayList<>();
+    scene.setActionHandler((name, props) -> positions.add(scene.find("s").getX()));
+    scene.update(100);
+    assertEquals(List.of(50.0), positions);
+    assertEquals(100.0, scene.find("s").getX(), 1e-6);
+  }
+
+  @Test
+  void nestedParallelCallbacksSeeTheirSiblingsAtTheSameTime() throws Exception {
+    JesScene2D scene = scene("""
+        parallel {
+          loop 1 { wait 50 call "sample" }
+          loop 1 { parallel { move "s" { x: 100 dur: 100 } } }
+        }
+        """);
+    List<Double> positions = new ArrayList<>();
+    scene.setActionHandler((name, props) -> positions.add(scene.find("s").getX()));
+    scene.update(100);
+    assertEquals(List.of(50.0), positions);
+    assertEquals(100.0, scene.find("s").getX(), 1e-6);
+  }
+
+  @Test
+  void anInstantParallelMoveSeedsTheFollowingMovement() throws Exception {
+    JesScene2D scene = scene("""
+        parallel { move "s" { x: 100 } }
+        move "s" { x: 200 dur: 100 }
+        """);
+    scene.update(50);
+    assertEquals(150.0, scene.find("s").getX(), 1e-6);
+  }
+
+  @Test
+  void anInstantEndlessLoopRunsOnlyOnceAcrossAllBoundariesOfAFrame() throws Exception {
+    JesScene2D scene = scene("parallel { loop { call \"tick\" } loop 4 { wait 25 } }");
+    List<String> calls = record(scene);
+    scene.update(100);
+    assertEquals(List.of("tick"), calls);
+    scene.update(100);
+    assertEquals(List.of("tick", "tick"), calls);
+  }
+
+  @Test
+  void aParallelEventReleasesTheMainWaitAtTheSameBoundary() throws Exception {
+    JesScene2D scene = scene("""
+        parallel { loop 1 { wait 50 call "go" } }
+        waitForCall "go"
+        move "s" { x: 100 dur: 100 }
+        """);
+    scene.update(100);
+    assertEquals(50.0, scene.find("s").getX(), 1e-6);
+  }
+
+  @Test
+  void pausingFromAParallelCallbackKeepsEveryBranchAtThatTime() throws Exception {
+    JesScene2D scene = scene("""
+        parallel { loop 1 { wait 50 call "pause" } }
+        move "s" { x: 100 dur: 100 }
+        """);
+    scene.setActionHandler((name, props) -> scene.setPaused(true));
+    scene.update(100);
+    assertEquals(50.0, scene.find("s").getX(), 1e-6);
+    scene.setPaused(false);
+    scene.update(50);
+    assertEquals(100.0, scene.find("s").getX(), 1e-6);
+  }
+
+  @Test
+  void fractionalDurationsDoNotRoundCallbacksToTheEndOfTheFrame() throws Exception {
+    JesScene2D scene = scene("""
+        parallel { loop 1 { wait 0.5 call "sample" } }
+        move "s" { x: 100 dur: 1 }
+        """);
+    List<Double> positions = new ArrayList<>();
+    scene.setActionHandler((name, props) -> positions.add(scene.find("s").getX()));
+    scene.update(1);
+    assertEquals(List.of(50.0), positions);
+    assertEquals(100.0, scene.find("s").getX(), 1e-6);
+  }
+
+  @ParameterizedTest
+  @ValueSource(doubles = {Double.NaN, Double.POSITIVE_INFINITY})
+  void aNonFiniteWaitDoesNotTrapTheFrameScheduler(double duration) throws Exception {
+    JesScene2D scene = scene("wait 10 call \"end\"");
+    scene.exportTimeline().get(0).props.put("ms", duration);
+    List<String> calls = record(scene);
+    org.junit.jupiter.api.Assertions.assertTimeoutPreemptively(java.time.Duration.ofSeconds(2),
+        () -> scene.update(100));
+    assertTrue(calls.isEmpty());
+  }
+
   /** Plays the steps followed by a call, which must come in the first frame that reaches the given time. */
   private static void assertEndsAt(long expectedMs, long frameMs, String steps) throws Exception {
     JesScene2D scene = scene(steps + " call \"end\"");
