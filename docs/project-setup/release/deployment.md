@@ -77,7 +77,7 @@ For a native app image use `-PjvnPackageMode=native -PjvnGameTarget=current -Pjv
 2. Verify the transferred copy using the commands below. A matching checksum checks for changes since the build. Obtain the expected digest from a trusted source.
 3. On a clean target machine, extract the entire ZIP into a fresh directory or install the package. Start the supplied launcher without the editor or project checkout.
 4. Play through the opening scene and at least one choice. Check text, images, music, language selection and settings. Save, quit, relaunch and [load that save](../../runtime/systems/save-system.md).
-5. For an update, load a save from the previous release with the same game ID. For installers, also check uninstall behavior.
+5. For an update, load a save from the previous release with the same game ID. Check that it continues [at the right line](../../runtime/systems/save-system.md#saves-after-a-script-change). Saves made before JVN 0.13 can't follow script changes. For installers, also check uninstall behavior.
 6. Review licenses and credits. Upload the tested package and checksum together. Download the published copy and verify it once more.
 
 ### Package Contents

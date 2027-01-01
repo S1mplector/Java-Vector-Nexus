@@ -130,6 +130,7 @@ public class VnSaveManager {
     boolean transitioning = state.getCurrentNode() != null && state.getCurrentNode().getType() == VnNodeType.TRANSITION
         && state.getActiveTransition() != null;
     saveData.setCurrentNodeIndex(state.getCurrentNodeIndex() + (transitioning ? 1 : 0));
+    saveData.setScriptOutline(ScriptOutline.of(state.getScenario()).encode());
     saveData.setCurrentBackgroundId(state.getCurrentBackgroundId());
     VnMusic music = state.getMusic();
     if (music != null) {
@@ -568,21 +569,33 @@ public class VnSaveManager {
   }
 
   /**
-   * Apply loaded save data to a VN state.
+   * Puts a story into the state of a save.
+   *
+   * <p>If the script has changed since the game was saved, the story continues at the same step of the new script, and
+   * read text, open calls and screens are moved along with it. {@link ScriptRelocation} describes what happens if the step
+   * was edited or removed. Saves from before schema 13 don't hold what is needed for this; their indexes are used as they
+   * are.
+   *
+   * <p>The data is brought up to the current schema but is otherwise left alone, so it can be applied again. Afterwards,
+   * call {@code VnScene.onStateLoaded} on a scene that was already running.
+   *
+   * @param saveData the save; {@code null} does nothing
+   * @param state state of the story, whose scenario must already be set; {@code null} does nothing
    */
   public void applyToState(VnSaveData saveData, VnState state) {
     if (saveData == null || state == null) return;
 
     VnSaveMigration.migrateInPlace(saveData, saveData.getSaveName());
 
-    state.setCurrentNodeIndex(saveData.getCurrentNodeIndex());
+    ScriptRelocation relocation = relocationFor(saveData, state.getScenario());
+    state.setCurrentNodeIndex(relocation.place(saveData.getCurrentNodeIndex()));
     state.restoreRetainedDialogue();
     state.setCurrentBackgroundId(saveData.getCurrentBackgroundId());
     state.setMusic(saveData.getMusicTrack() == null ? null
         : new VnMusic(saveData.getMusicTrack(), saveData.isMusicLoop(), (float) saveData.getMusicVolume()));
     state.setVariables(saveData.getVariables());
-    state.setReadNodes(saveData.getReadNodes());
-    state.setCallStack(saveData.getCallStack());
+    state.setReadNodes(relocation.findAll(saveData.getReadNodes()));
+    state.setCallStack(saveData.getCallStack().stream().map(relocation::placeReturn).toList());
 
     java.util.Map<String, CharacterPosition> definedPositions = new java.util.HashMap<>();
     for (var entry : saveData.getCharacterDefinedPositions().entrySet()) {
@@ -606,7 +619,7 @@ public class VnSaveManager {
 
     state.restoreStageEffects(saveData.getDynamicGroups());
     for (var screen : saveData.getOverlayScreens()) {
-      DefaultVnInterop.restoreScreen(state, screen.id(), screen.node(), screen.remainingMs());
+      DefaultVnInterop.restoreScreen(state, screen.id(), relocation.place(screen.node()), screen.remainingMs());
     }
     state.setSkipMode(saveData.isSkipMode());
     state.setAutoPlayMode(saveData.isAutoPlayMode());
@@ -642,6 +655,19 @@ public class VnSaveManager {
     state.getHistory().clear();
     state.clearHistoryScroll();
     state.setHistoryOverlayShown(false);
+  }
+
+  /** Returns how step indexes of a save are translated for the given script, which may be {@code null}. */
+  private static ScriptRelocation relocationFor(VnSaveData saveData, VnScenario scenario) {
+    if (scenario == null) return ScriptRelocation.NONE;
+    ScriptRelocation relocation =
+        ScriptRelocation.between(ScriptOutline.decode(saveData.getScriptOutline()), ScriptOutline.of(scenario));
+    if (!relocation.isNone()) {
+      int saved = saveData.getCurrentNodeIndex();
+      log.info("Script changed since save {} was made; step {} is now step {}",
+          saveData.getSaveName(), saved, relocation.place(saved));
+    }
+    return relocation;
   }
 
   /**

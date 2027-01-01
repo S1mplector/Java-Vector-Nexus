@@ -6,6 +6,9 @@ package com.jvn.core.vn;
  *
  * <p>Most steps take no time, so the story goes on to the next one at once. It only stops for steps that wait
  * for the player, take some time or end the story.
+ *
+ * <p>Saves recognize steps by the position of their type in this list. Add new types at the end, and keep the total at
+ * 32 or fewer.
  */
 public enum VnNodeType {
   // Interactive nodes (require player input or wait)
