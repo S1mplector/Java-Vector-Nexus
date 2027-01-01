@@ -29,6 +29,8 @@ public final class PuppeteerScriptLink {
     private final String marker;
     /** The animation as it was last opened or applied, or {@code null} while there is none. */
     private String expected;
+    /** The same without the comment behind it. Its header or command says how it is played. */
+    private String playback;
     private boolean marked;
     private boolean reference;
     /** Knows the script as it was last opened or applied. */
@@ -61,8 +63,13 @@ public final class PuppeteerScriptLink {
         String previous = line > 0 ? source.substring(lineStart(source, line - 1), offset).strip() : "";
         marked = !insert && ID.matcher(previous).matches();
         marker = marked ? previous : PREFIX + UUID.randomUUID();
-        if (!insert) expected = read(source, offset);
+        if (!insert) opened(read(source, offset, reference));
         track(source, line);
+    }
+
+    private void opened(Found found) {
+        expected = found.text();
+        playback = found.code;
     }
 
     private void track(String source, int line) {
@@ -94,38 +101,69 @@ public final class PuppeteerScriptLink {
         return match.group(2);
     }
 
-    private static String[] modifiers(String text, boolean reference) {
-        String header = COMMENT.matcher(text.lines().findFirst().orElse("")).replaceFirst("").strip();
-        if (reference) {
-            var match = COMMAND.matcher(header);
-            if (!match.matches()) throw ambiguous();
-            return match.group(3).strip().split("\\s+");
-        }
-        return header.substring("timeline".length()).split("\\{", 2)[0].strip().split("\\s+");
+    private static String[] modifiers(String code, boolean reference) {
+        if (!reference) return TimelineBlockSyntax.modifiers(code.split("\n", 2)[0]).split("\\s+");
+        var match = COMMAND.matcher(code.strip());
+        if (!match.matches()) throw ambiguous();
+        return match.group(3).strip().split("\\s+");
     }
 
+    /**
+     * Returns whether the story waits until the animation ends. As in the game, a {@code timeline} block waits unless its
+     * header says otherwise, and a command doesn't. A word such as {@code sync} wins over {@code async}, in any order.
+     */
     boolean waitsForPlayback() {
         if (isNew()) return false;
-        boolean wait = !reference;
-        for (String token : modifiers(expected, reference)) {
-            if (WAIT.matcher(token).matches()) wait = true;
-            else if (token.equalsIgnoreCase("wait=false") || (!reference && ASYNC.matcher(token).matches())) wait = false;
+        boolean wait = false;
+        boolean async = false;
+        for (String token : modifiers(playback, reference)) {
+            if (WAIT.matcher(token).matches()) {
+                wait = true;
+            } else if (ASYNC.matcher(token).matches()) {
+                async = true;
+                if (token.equalsIgnoreCase("wait=false")) wait = false;
+            }
         }
-        return wait;
+        return wait || !reference && !async;
     }
 
-    private String preservePlayback(String code, String current, boolean reusable) {
-        if (isNew()) return code;
-        if (!reusable) {
-            if (reference) return code;
-            // Keep the authored header, including wait=false, chained timelines and inline notes.
-            String header = current.stripLeading().lines().findFirst().orElse("");
-            int opening = code.indexOf('{');
-            if (opening >= 0 && COMMENT.matcher(header).replaceFirst("").stripTrailing().endsWith("{")) {
-                return header + code.substring(opening + 1);
-            }
-            return code;
+    /** An animation in the script, and the comment behind it on its last line with the spaces before it, or an empty text. */
+    private record Found(String code, String note) {
+        String text() { return code + note; }
+    }
+
+    /**
+     * Returns the new code as it goes into the script. It keeps how the animation in the script is played, and its
+     * comments in the header and behind its end.
+     *
+     * @param code new code, without spaces around it
+     * @param newline line ending and indentation of each line after the first
+     */
+    private String write(String code, Found found, boolean reusable, String newline) {
+        String lines = code.replace("\r\n", "\n");
+        if (isNew()) return lines.replace("\n", newline);
+        if (reusable) {
+            // A comment needs a space before it here, or it would become a part of the name.
+            String space = found.note.isEmpty() || Character.isWhitespace(found.note.charAt(0)) ? "" : " ";
+            return command(lines, found.code) + space + found.note;
         }
+        int opening = lines.indexOf('{');
+        if (reference || opening < 0) return lines.replace("\n", newline) + found.note;
+        String body = lines.substring(opening + 1);
+        // The header can end with a comment.
+        if (!body.startsWith("\n")) body = "\n" + body;
+        return header(found.code) + body.replace("\n", newline) + found.note;
+    }
+
+    /** Returns everything through the line with the opening brace, including comments. */
+    private static String header(String block) {
+        String[] lines = block.split("\n", -1);
+        int opening = TimelineBlockSyntax.find(lines, 0).opening();
+        return String.join("\n", java.util.Arrays.copyOf(lines, opening + 1)).strip();
+    }
+
+    /** Adds the chained timelines of the animation in the script to a new command, and keeps the spelling of a command. */
+    private String command(String code, String current) {
         StringBuilder command = new StringBuilder(code);
         for (String token : modifiers(current, reference)) {
             if (!token.isEmpty() && !WAIT.matcher(token).matches() && !ASYNC.matcher(token).matches()) {
@@ -138,23 +176,26 @@ public final class PuppeteerScriptLink {
         return command.toString();
     }
 
-    private String read(String source, int offset) {
-        if (offset < 0 || offset >= source.length()) throw ambiguous();
-        String line = source.substring(offset, lineEnd(source, offset)).stripLeading();
+    private static Found read(String source, int offset, boolean reference) {
+        int end = lineEnd(source, offset);
+        String line = source.substring(offset, end);
         if (reference) {
             if (referenceName(line) == null) throw ambiguous();
-            return source.substring(offset, lineEnd(source, offset));
+            var comment = COMMENT.matcher(line);
+            return comment.find() ? new Found(line.substring(0, comment.start()), comment.group())
+                : new Found(line.stripTrailing(), "");
         }
-        if (!line.matches("timeline(?:\\s.*|\\{.*)?")) throw ambiguous();
+        if (!TimelineBlockSyntax.startsBlock(line)) throw ambiguous();
         String block;
         try {
             block = new TimelineSourceLink(source, lineNumber(source, offset)).originalBlock();
         } catch (IllegalArgumentException ex) {
             throw new IllegalStateException(ex.getMessage(), ex);
         }
-        int end = offset + block.length();
-        String suffix = source.substring(end, lineEnd(source, end));
-        return COMMENT.matcher(suffix).matches() ? block + suffix : block;
+        int close = offset + block.length();
+        String rest = source.substring(close, lineEnd(source, close));
+        int note = rest.length() - rest.stripLeading().length();
+        return new Found(block, !rest.isBlank() && TimelineBlockSyntax.startsComment(source, close + note) ? rest : "");
     }
 
     /**
@@ -212,7 +253,8 @@ public final class PuppeteerScriptLink {
      */
     public Change prepare(String source, String code, boolean reusable) {
         int offset = locate(source);
-        String current = isNew() ? "" : read(source, offset);
+        Found found = isNew() ? new Found("", "") : read(source, offset, reference);
+        String current = found.text();
         boolean edited = !isNew() && !withoutReturns(expected).equals(withoutReturns(current));
         // The animation was deleted and the next one has moved up.
         if (edited && tracker.isOther(source, lineNumber(source, offset), lineNumber(current, current.length()) + 1)) {
@@ -221,15 +263,8 @@ public final class PuppeteerScriptLink {
         int end = isNew() ? lineEnd(source, offset) : offset + current.length();
         String line = source.substring(offset, lineEnd(source, offset));
         String indent = line.substring(0, line.length() - line.stripLeading().length());
-        String nl = source.contains("\r\n") ? "\r\n" : "\n";
-        String block = indent + preservePlayback(code.strip(), current, reusable).replace("\r\n", "\n").replace("\n", nl + indent);
-        if (!isNew()) {
-            String lastLine = current.substring(current.lastIndexOf('\n') + 1);
-            var comment = COMMENT.matcher(lastLine);
-            if (comment.find() && (reference || lastLine.substring(0, comment.start()).stripTrailing().endsWith("}"))) {
-                block += comment.group();
-            }
-        }
+        String nl = newline(source, offset);
+        String block = indent + write(code.strip(), found, reusable, nl + indent);
         String replacement = marked ? block : indent + marker + nl + block;
         if (isNew() && ID.matcher(line.strip()).matches()) {
             // A marker belongs to the following command. Insert above the pair.
@@ -244,11 +279,19 @@ public final class PuppeteerScriptLink {
 
     /** Follows the new animation from now on. Call it once a change from {@link #prepare} is in the script. */
     public void applied(Change change) {
-        expected = change.block();
         marked = true;
         reference = change.reference();
         String source = change.source().substring(0, change.start()) + change.text() + change.source().substring(change.end());
-        track(source, lineNumber(source, change.start() + change.text().lastIndexOf(expected)));
+        int offset = change.start() + change.text().lastIndexOf(change.block());
+        opened(read(source, offset, reference));
+        track(source, lineNumber(source, offset));
+    }
+
+    /** Returns the line ending at a position, or the one above it on the last line. */
+    private static String newline(String source, int offset) {
+        int at = source.indexOf('\n', offset);
+        if (at < 0) at = source.lastIndexOf('\n');
+        return at > 0 && source.charAt(at - 1) == '\r' ? "\r\n" : "\n";
     }
 
     private static String withoutReturns(String text) { return text.replace("\r\n", "\n"); }

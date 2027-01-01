@@ -238,4 +238,44 @@ class PuppeteerScriptLinkTest {
         assertInsertedBelow("# My story\n\n@scenario story\nA: Hi", 0, 2, 2);
         assertInsertedBelow("# My story\n\n@scenario story\nA: Hi", 3, 3, 3);
     }
+
+    @Test void commentsInTheHeaderAndBehindTheEndStay() throws Exception {
+        for (String header : new String[] {"timeline wait=false {#loud", "timeline  # a {\n\n{ # b", "timeline async{ # it's"}) {
+            String source = header + "\n  event \"a\" { text: \"x } # y\" }\n}# end\nA: Hi";
+            var link = PuppeteerScriptLink.existing(source, 0, false);
+            String applied = apply(link, source, CODE, false);
+            assertTrue(applied.endsWith("\n" + header + "\n  wait 900\n}# end\nA: Hi"), applied);
+            assertEquals(applied, apply(link, applied, CODE, false));
+            assertEquals(3, new VnScriptParser().parseFromString(source + "\nA: Bye").getNodes().size());
+
+            String saved = apply(link, applied, "@external jes_timeline wave", true);
+            assertTrue(saved.endsWith("\n@external jes_timeline wave # end\nA: Hi"), saved);
+            assertEquals("wave", PuppeteerLauncherPanel.resolveSnapshot(saved, 1).preferredTimelineName());
+        }
+    }
+
+    @Test void waitingIsDecidedLikeInTheGame() {
+        for (String waits : new String[] {"", "then exit", "sync async", "async await", "wait=false block", "WAIT=true nowait"}) {
+            assertTrue(PuppeteerScriptLink.existing("timeline " + waits + " {\n}", 0, false).waitsForPlayback(), waits);
+        }
+        for (String runs : new String[] {"wait=false", "fire", "NO_WAIT then exit", "sync wait=false"}) {
+            assertFalse(PuppeteerScriptLink.existing("timeline " + runs + " {\n}", 0, false).waitsForPlayback(), runs);
+        }
+        assertFalse(PuppeteerScriptLink.existing("@external jes_timeline a async", 0, true).waitsForPlayback());
+        assertFalse(PuppeteerScriptLink.existing("[call jes_timeline a wait wait=false]", 0, true).waitsForPlayback());
+        assertTrue(PuppeteerScriptLink.existing("[call jes_timeline a wait=false sync]", 0, true).waitsForPlayback());
+    }
+
+    @Test void spacesBehindAnAnimationAreNotAnEdit() {
+        String source = BLOCK.strip() + "  \nA: Hi";
+        var link = PuppeteerScriptLink.existing(source, 0, false);
+        String saved = apply(link, source, "@external jes_timeline wave", true);
+        assertEquals(saved, apply(link, saved, "@external jes_timeline wave", true));
+    }
+
+    @Test void newLinesEndLikeTheLinesAroundThem() {
+        String source = "A: One\r\nA: Two\nA: Three";
+        assertTrue(apply(PuppeteerScriptLink.insertAfter(source, 0), source, CODE, false).contains("}\r\nA: Two\nA: Three"));
+        assertFalse(apply(PuppeteerScriptLink.insertAfter(source, 1), source, CODE, false).contains("}\r"));
+    }
 }
