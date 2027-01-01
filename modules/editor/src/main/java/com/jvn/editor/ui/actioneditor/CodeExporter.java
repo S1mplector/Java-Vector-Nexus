@@ -32,6 +32,7 @@ public class CodeExporter {
          * keyframe didn't change anything, and members of groups can do so at the wrong keyframe. Values that change in many tiny steps don't change at all.
          * Custom properties of the camera are written twice. A property that always has its neutral value isn't
          * written, although the entity can have another value when the timeline starts.
+         * An entity that turns around a point outside of its picture turns around the edge of the picture instead.
          */
         UNEVEN_ROUNDING(false, true, true),
         /** Rough where a group and its member both move, and wrong where the position and the pivot are both keyed. */
@@ -543,6 +544,7 @@ public class CodeExporter {
                 if (!project.hasOrbitAnchor(entity)) continue;
                 if (!project.hasEffectiveAnimation(entity, PropertyType.ROTATION)) continue;
                 if (project.isOrbitPivotAtRisk(entity)) continue;
+                if (format.current && !isInPicture(orbitPivot(project, entity))) continue;
                 orbitPivotEntities.add(entity);
             }
         }
@@ -1122,14 +1124,8 @@ public class CodeExporter {
             List<TimelineEvent> events,
             AnimationProject project,
             String entity) {
-        double[] anchor = project.getOrbitAnchorsView().get(entity);
-        AnimationProject.SceneEntitySnapshot snap = project.getSceneEntitySnapshotsView().get(entity);
-        if (anchor == null || snap == null || snap.width() <= 0 || snap.height() <= 0) return;
-
-        // Convert the Puppeteer-absolute anchor world position to a fraction of the
-        // sprite's draw dimensions, using the snapshot's own origin as the base.
-        double pivotOx = (anchor[0] - snap.x()) / snap.width() + snap.originX();
-        double pivotOy = (anchor[1] - snap.y()) / snap.height() + snap.originY();
+        double[] pivot = orbitPivot(project, entity);
+        if (pivot == null) return;
 
         // Place this at the start of the first rotation interval so it lands in the
         // same parallel block as the rotate command.
@@ -1149,9 +1145,27 @@ public class CodeExporter {
         ev.target = entity;
         ev.startTime = startTime;
         ev.duration = 0.0;
-        ev.props.put("ox", pivotOx);
-        ev.props.put("oy", pivotOy);
+        ev.props.put("ox", pivot[0]);
+        ev.props.put("oy", pivot[1]);
         events.add(ev);
+    }
+
+    /**
+     * Returns the point that an entity turns around as fractions of its width and height, or {@code null} if it has no
+     * orbit anchor or isn't in the scene. Values below 0 or above 1 are outside of its picture.
+     */
+    private static double[] orbitPivot(AnimationProject project, String entity) {
+        double[] anchor = project.getOrbitAnchorsView().get(entity);
+        AnimationProject.SceneEntitySnapshot snap = project.getSceneEntitySnapshotsView().get(entity);
+        if (anchor == null || snap == null || snap.width() <= 0 || snap.height() <= 0) return null;
+        return new double[] {
+            (anchor[0] - snap.x()) / snap.width() + snap.originX(),
+            (anchor[1] - snap.y()) / snap.height() + snap.originY()};
+    }
+
+    /** Returns whether the game can turn an entity around a point. It limits pivots to 0 through 1. */
+    private static boolean isInPicture(double[] pivot) {
+        return pivot != null && Math.max(Math.abs(pivot[0] - 0.5), Math.abs(pivot[1] - 0.5)) <= 0.5 + VALUE_TOLERANCE;
     }
 
     private static String actionTypeForCustomProperty(String propertyKey) {

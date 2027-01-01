@@ -346,6 +346,30 @@ class TimelineExportFidelityTest {
         assertEquals(code, CodeExporter.exportNamed(CodeImporter.importCode("order", code), "order"));
     }
 
+    /** The game limits pivots to the picture, so the movement along the arc has to be exported instead. */
+    @Test
+    void entityTurnsAroundAPointOutsideOfItsPicture() {
+        AnimationProject project = new AnimationProject();
+        project.setTotalDurationMs(1000);
+        project.setSceneEntitySnapshots(List.of(new AnimationProject.SceneEntitySnapshot(
+            "moon", "sprite", "moon.png", 500, 300, 50, 50, 0.5, 0.5, 0, true, 1)));
+        project.setOrbitAnchor("moon", 300, 300);
+        EntityTrack moon = project.getOrCreateTrack("moon");
+        for (int i = 0; i <= 10; i++) {
+            double angle = Math.PI * i / 10;
+            moon.addKeyframe(PropertyType.X, new Keyframe(i * 100, 300 + 200 * Math.cos(angle)));
+            moon.addKeyframe(PropertyType.Y, new Keyframe(i * 100, 300 + 200 * Math.sin(angle)));
+            moon.addKeyframe(PropertyType.ROTATION, new Keyframe(i * 100, Math.toDegrees(angle)));
+        }
+
+        TimelineData.Track game = game(CodeExporter.export(project)).getTrack("moon");
+
+        assertEquals(-200, game.getValueAt(TimelineData.Property.X, 500), 0.001);
+        assertEquals(200, game.getValueAt(TimelineData.Property.Y, 500), 0.001);
+        assertEquals(0.5, game.getValueAt(TimelineData.Property.PIVOT_X, 500), 0.001);
+        assertOlderCodeRestores(project, false, CodeExporter.Format.UNEVEN_ROUNDING);
+    }
+
     /** {@code arm} moves and {@code leg} fades out in the same group, with a sound and a change of expression. */
     private static AnimationProject twoMembersAndCues() {
         AnimationProject project = rig();

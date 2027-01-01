@@ -53,7 +53,7 @@ final class AnimationProjectText {
     static List<String> cues(AnimationProject project, boolean dialogue) {
         List<String> lines = new ArrayList<>();
         for (AudioCue cue : project.getAudioCues()) {
-            lines.add(String.format(Locale.ROOT, "audio at %.3f: %s on %s, volume %.5f, fade %.5f", cue.getTimeMs(),
+            lines.add(String.format(Locale.ROOT, "audio at %.3f: %s on %s, volume %.6f, fade %.6f", cue.getTimeMs(),
                 cue.getAudioFile(), cue.getChannel(), cue.getVolume(), cue.isFadeIn() ? cue.getFadeDurationMs() : 0));
         }
         for (EditorEventCue cue : project.getEditorEventCues()) {
