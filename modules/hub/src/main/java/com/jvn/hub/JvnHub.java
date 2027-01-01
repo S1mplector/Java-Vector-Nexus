@@ -790,7 +790,7 @@ public final class JvnHub {
         "Show version, revision, install, Java, OS, and display details.",
         CommandIcon.Kind.ABOUT,
         TEXT_SOFT,
-        this::showAboutReport));
+        this::showAboutDialog));
 
     bar.add(file);
     bar.add(engine);
@@ -1976,7 +1976,7 @@ public final class JvnHub {
     aboutButton = new HeaderIconButton(
         uiIcon(CommandIcon.Kind.ABOUT, 24),
         "About — version and install details");
-    aboutButton.addActionListener(e -> showAboutReport());
+    aboutButton.addActionListener(e -> showAboutDialog());
     actionButtons.add(aboutButton);
 
     documentationButton = new HeaderIconButton(
@@ -3709,63 +3709,14 @@ public final class JvnHub {
     return card;
   }
 
-  private void showAboutReport() {
+  private void showAboutDialog() {
     String version = HubVersion.displayVersionLabel(readDiskVersion());
     String sourceMode = HubVersion.isRunningFromSource() ? "Running from source" : "Packaged build";
-    String commit = checkout.readGitValue(List.of("git", "rev-parse", "--short", "HEAD"), "unknown");
-    String branch = checkout.readGitValue(List.of("git", "rev-parse", "--abbrev-ref", "HEAD"), "unknown");
-    int incoming = checkout.readIncomingCommitCount();
-    String updateStatus = incoming > 0
-        ? incoming + " incoming commit" + (incoming == 1 ? "" : "s") + " available"
-        : incoming == 0
-            ? "Up to date"
-            : "Unavailable";
-
-    List<HealthCheck> report = List.of(
-        new HealthCheck(CheckStatus.INFO, "Version", version, sourceMode),
-        new HealthCheck(CheckStatus.INFO, "Source / build mode", sourceMode,
-            HubVersion.isRunningFromSource()
-                ? "Launched from compiled classes in the engine checkout."
-                : "Launched from a packaged runtime artifact."),
-        new HealthCheck(CheckStatus.INFO, "Git revision",
-            commit + ("unknown".equals(branch) ? "" : " on " + branch),
-            "Current engine checkout revision."),
-        new HealthCheck(CheckStatus.INFO, "Install path",
-            projectRoot.toAbsolutePath().toString(),
-            "The hub uses this folder as its engine workspace."),
-        new HealthCheck(CheckStatus.INFO,
-            "Developer Mode",
-            developerModeEnabled ? "Enabled" : "Disabled",
-            developerModeEnabled
-                ? "Run Tests is visible and launch commands receive developer-mode flags."
-                : "Developer-focused actions are hidden from the main action grid."),
-        new HealthCheck(CheckStatus.INFO,
-            "Gradle options",
-            describeGradleOptions(),
-            developerModeEnabled
-                ? "These options are applied before the Gradle task name."
-                : "Enable Developer Mode to apply configurable Gradle options."),
-        new HealthCheck(safeModeEnabled ? CheckStatus.WARN : CheckStatus.INFO,
-            "Safe Mode",
-            safeModeEnabled ? "Enabled" : "Disabled",
-            safeModeEnabled
-                ? "Editor-side launches receive safe-mode flags while preserving the normal Gradle cache."
-                : "Editor-side launches use the standard startup path."),
-        new HealthCheck(incoming > 0 ? CheckStatus.WARN : incoming == 0 ? CheckStatus.PASS : CheckStatus.INFO,
-            "Update status", updateStatus, "Compared HEAD.." + EngineCheckout.ENGINE_UPDATE_REMOTE_REF + "."),
-        new HealthCheck(CheckStatus.INFO, "Java runtime",
-            HubText.firstNonBlank(System.getProperty("java.version"), "unknown"),
-            "java.home=" + HubText.firstNonBlank(System.getProperty("java.home"), "unknown")),
-        new HealthCheck(CheckStatus.INFO, "Operating system",
-            HubText.firstNonBlank(System.getProperty("os.name"), "unknown"),
-            HubText.firstNonBlank(System.getProperty("os.arch"), "unknown")),
-        new HealthCheck(CheckStatus.INFO, "Display scale",
-            displayScaleSummary(),
-            displayScaleDetails())
-    );
+    var build = new HubAboutPanel.Build(version, sourceMode, projectRoot.toAbsolutePath().toString(),
+        developerModeEnabled, safeModeEnabled, describeGradleOptions());
     setStatus("Engine info ready", ACCENT_NEUTRAL);
     setActivity("Engine info", version + " · " + sourceMode, false, ACCENT_NEUTRAL);
-    showReportDialog("About / Version Info", report, version + " · " + sourceMode);
+    HubAboutPanel.showDialog(frame, build, checkout);
   }
 
   private JPanel dialogHeader(String titleText, String subtitleText) {

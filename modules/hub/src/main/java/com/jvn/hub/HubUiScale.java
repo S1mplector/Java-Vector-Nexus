@@ -182,18 +182,13 @@ final class HubUiScale {
     return String.format(Locale.ROOT, "Hub UI scale %.2fx", activeUiScale);
   }
 
-  /** Returns what the automatic scale is based on, for diagnostics. */
+  /** Describes the current display and Hub scale, including explicit overrides. */
   static String displayScaleDetails() {
-    if (DISPLAY_PROFILE.override()) {
-      return "Manual override from jvn.hub.uiScale or JVN_HUB_UI_SCALE.";
-    }
-    String screen = DISPLAY_PROFILE.screenWidth() > 0 && DISPLAY_PROFILE.screenHeight() > 0
-        ? DISPLAY_PROFILE.screenWidth() + "x" + DISPLAY_PROFILE.screenHeight()
-        : "unknown";
-    String dpi = DISPLAY_PROFILE.dpi() > 0 ? Integer.toString(DISPLAY_PROFILE.dpi()) : "unknown";
-    return "screen=" + screen
-        + "; dpi=" + dpi
-        + "; deviceScale=" + String.format(Locale.ROOT, "%.2f", DISPLAY_PROFILE.deviceScale());
+    if (DISPLAY_PROFILE.override()) return displayScaleSummary() + " (manual override)";
+    if (DISPLAY_PROFILE.screenWidth() <= 0 || DISPLAY_PROFILE.screenHeight() <= 0) return displayScaleSummary();
+    return String.format(Locale.ROOT, "%d × %d  ·  %d dpi  ·  %.2f× display  ·  %s",
+        DISPLAY_PROFILE.screenWidth(), DISPLAY_PROFILE.screenHeight(), DISPLAY_PROFILE.dpi(),
+        DISPLAY_PROFILE.deviceScale(), displayScaleSummary());
   }
 
   /** Returns the scale to start with: one set from outside, then the user's choice, then the automatic one. */
