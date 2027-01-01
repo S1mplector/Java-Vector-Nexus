@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.jvn.core.animation.Easing;
 import com.jvn.core.animation.TimelineData;
 import com.jvn.core.animation.TimelineDataParser;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -32,6 +34,37 @@ class TimelineExportFidelityTest {
                 game.getTrack("hero").getValueAt(TimelineData.Property.ALPHA, time), 0.001, "at " + time);
         }
         assertOlderCodeRestores(project, false, CodeExporter.Format.UNEVEN_ROUNDING);
+    }
+
+    @Test
+    void memberThatIsRotatedInTheSceneStaysInItsGroup() {
+        AnimationProject project = rig();
+        project.setInitialSnapshot(Map.of("arm", Map.of(
+            PropertyType.X, 300.0, PropertyType.Y, 400.0,
+            PropertyType.ROTATION, 12.5, PropertyType.SCALE_X, 1.1, PropertyType.SCALE_Y, 0.9)));
+        EntityTrack group = project.getGroup("rig").getGroupTrack();
+        for (PropertyType property : List.of(PropertyType.ROTATION, PropertyType.SCALE_X, PropertyType.SCALE_Y)) {
+            group.addKeyframe(property, new Keyframe(0, 1));
+            group.addKeyframe(property, new Keyframe(1000, 2));
+        }
+
+        AnimationProject restored = CodeImporter.importCode("rig", CodeExporter.exportNamed(project, "rig"));
+
+        assertEquals("rig", restored.getEntityParentGroupName("arm"));
+        assertEquals(describe(project), describe(restored));
+        assertEquals(12.5 + 1.5, restored.computeValueAt("arm", PropertyType.ROTATION, 500), 0.0001);
+    }
+
+    /** {@code arm} is at (300, 400) in the scene and belongs to the group {@code rig}, which has no keyframes yet. */
+    private static AnimationProject rig() {
+        AnimationProject project = new AnimationProject();
+        project.setTotalDurationMs(1000);
+        project.setSceneEntitySnapshots(List.of(new AnimationProject.SceneEntitySnapshot(
+            "arm", "sprite", "arm.png", 300, 400, 100, 200, 0.5, 1, 0, true, 1)));
+        project.getOrCreateTrack("arm");
+        project.getOrCreateGroup("rig");
+        project.addEntityToGroup("arm", "rig");
+        return project;
     }
 
     private static TimelineData game(String code) {

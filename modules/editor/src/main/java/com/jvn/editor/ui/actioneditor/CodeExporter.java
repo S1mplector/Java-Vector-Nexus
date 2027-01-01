@@ -3,6 +3,7 @@ package com.jvn.editor.ui.actioneditor;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -57,6 +58,9 @@ public class CodeExporter {
     }
 
     private static final double TIME_QUANTIZATION_FACTOR = 1000.0; // 0.001ms
+    /** Attributes of an entity's comment for values that {@link AnimationProject.SceneEntitySnapshot} doesn't have. */
+    static final Map<String, PropertyType> RESTING_TRANSFORM = Collections.unmodifiableMap(new TreeMap<>(Map.of(
+        "rot", PropertyType.ROTATION, "sx", PropertyType.SCALE_X, "sy", PropertyType.SCALE_Y)));
 
     public static String exportNamed(AnimationProject project, String name) {
         return exportNamed(project, name, false);
@@ -119,10 +123,23 @@ public class CodeExporter {
                 .append(" vmaxy=").append(formatMetadataNumber(entity.visualMaxY()))
                 .append(" z=").append(formatMetadataNumber(entity.z()))
                 .append(" visible=").append(entity.visible() ? "1" : "0")
-                .append(" alpha=").append(formatMetadataNumber(entity.alpha()))
-                .append("\n");
+                .append(" alpha=").append(formatMetadataNumber(entity.alpha()));
+            appendRestingTransform(sb, project, entity.name());
+            sb.append("\n");
         }
         sb.append("\n");
+    }
+
+    /**
+     * Adds the rotation and scale that an entity has without keyframes, as far as they aren't neutral. The movement of
+     * a group is calculated from them, so without them the importer would take unedited code for edited.
+     */
+    private static void appendRestingTransform(StringBuilder sb, AnimationProject project, String entity) {
+        for (Map.Entry<String, PropertyType> attribute : RESTING_TRANSFORM.entrySet()) {
+            Double value = project.getInitialSnapshotValue(entity, attribute.getValue());
+            if (value == null || value == attribute.getValue().getDefaultValue()) continue;
+            sb.append(' ').append(attribute.getKey()).append('=').append(formatMetadataNumber(value));
+        }
     }
 
     private static void appendStageMetadata(StringBuilder sb, AnimationProject project) {
