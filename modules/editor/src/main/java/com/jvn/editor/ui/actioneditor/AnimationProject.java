@@ -9,8 +9,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.DoublePredicate;
 import java.util.function.DoubleUnaryOperator;
 
+import com.jvn.core.animation.Easing;
 import com.jvn.core.animation.TimelineData;
 import com.jvn.core.vn.VnEyeFocusProfile;
 
@@ -1321,8 +1323,11 @@ public class AnimationProject {
      */
     public List<Keyframe> getEffectiveKeyframes(String entityName, PropertyType property) {
         EntityTrack track = entityTracks.get(entityName);
+        if (property == PropertyType.VISIBILITY && usesEffectiveGroupTransform(track, property)) {
+            return fitVisibility(track, getRoughEffectiveKeyframes(entityName, property));
+        }
         if (property != PropertyType.SCALE_X || track == null || !track.hasKeyframes(PropertyType.MIRROR_X)) {
-            return getTwiceMirroredEffectiveKeyframes(entityName, property);
+            return getFormerEffectiveKeyframes(entityName, property);
         }
         DoubleUnaryOperator scale = time -> computeDetachedValueAt(entityName, property, time);
         List<Keyframe> keyframes = getRoughEffectiveKeyframes(entityName, property);
@@ -1331,10 +1336,73 @@ public class AnimationProject {
     }
 
     /**
-     * Like {@link #getEffectiveKeyframes}, but the horizontal scale includes the entity's own mirroring, which then
-     * plays twice. Older versions exported it that way, and it is kept to recognize their code.
+     * Corrects when a member of groups appears and disappears. Each stretch of {@code keyframes} has the interpolation
+     * of only one track, but the group and its member can change at different ends of it.
+     *
+     * <p>A tweened visibility counts as changing at its keyframe, as it does in the game.
+     *
+     * @param track track of the member
+     * @param keyframes keyframes at the times of the member and all its groups
      */
-    List<Keyframe> getTwiceMirroredEffectiveKeyframes(String entityName, PropertyType property) {
+    private List<Keyframe> fitVisibility(EntityTrack track, List<Keyframe> keyframes) {
+        List<EntityTrack> sources = new ArrayList<>();
+        if (track.hasKeyframes(PropertyType.VISIBILITY)) sources.add(track);
+        Set<String> visited = new HashSet<>();
+        EntityGroup group = groups.get(track.getParentGroupName());
+        while (group != null && visited.add(group.getName())) {
+            if (group.getGroupTrack().hasKeyframes(PropertyType.VISIBILITY)) sources.add(group.getGroupTrack());
+            group = groups.get(group.getParentGroupName());
+        }
+        boolean shownAtRest = track.hasKeyframes(PropertyType.VISIBILITY)
+            || resolveBasePropertyValue(track.getEntityName(), PropertyType.VISIBILITY, Collections.emptyMap()) >= 0.5;
+        DoublePredicate shown = time -> shownAtRest && sources.stream().allMatch(source -> isShown(source, time));
+
+        List<Keyframe> fitted = new ArrayList<>();
+        for (Keyframe keyframe : keyframes) {
+            double time = keyframe.getTimeMs();
+            boolean after = shown.test(time);
+            double value = keyframe.getValue() >= 0.5 == after ? keyframe.getValue() : after ? 1 : 0;
+            Easing.Interpolation interpolation = keyframe.getInterpolation();
+            if (!fitted.isEmpty()) {
+                Keyframe previous = fitted.get(fitted.size() - 1);
+                double middle = (previous.getTimeMs() + time) / 2;
+                boolean before = previous.getValue() >= 0.5;
+                boolean between = shown.test(middle);
+                if (between != before && between != after) {
+                    fitted.add(new Keyframe(middle, between ? 1 : 0, Easing.Type.LINEAR, Easing.Interpolation.STEP));
+                    before = between;
+                }
+                if (before != after) {
+                    if (between == after) interpolation = Easing.Interpolation.STEP;
+                    else if (interpolation == Easing.Interpolation.STEP) interpolation = Easing.Interpolation.HOLD;
+                }
+            }
+            fitted.add(new Keyframe(time, value, keyframe.getEasingSpec(), interpolation));
+        }
+        return fitted;
+    }
+
+    /** Returns whether a track shows its entity at a time, with changes only at keyframes or right after them. */
+    private static boolean isShown(EntityTrack track, double timeMs) {
+        List<Keyframe> keyframes = track.getKeyframes(PropertyType.VISIBILITY);
+        Keyframe previous = keyframes.get(0);
+        for (Keyframe keyframe : keyframes) {
+            if (keyframe.getTimeMs() > timeMs) {
+                boolean step = keyframe != previous && keyframe.getInterpolation() == Easing.Interpolation.STEP
+                    && timeMs > previous.getTimeMs();
+                return (step ? keyframe : previous).getValue() >= 0.5;
+            }
+            previous = keyframe;
+        }
+        return previous.getValue() >= 0.5;
+    }
+
+    /**
+     * Like {@link #getEffectiveKeyframes}, but with two mistakes of older versions, whose code it is kept to
+     * recognize: the horizontal scale includes the entity's own mirroring, which then plays twice, and a member of a
+     * group can appear or disappear one keyframe too early or too late.
+     */
+    List<Keyframe> getFormerEffectiveKeyframes(String entityName, PropertyType property) {
         List<Keyframe> keyframes = getRoughEffectiveKeyframes(entityName, property);
         EntityTrack track = entityTracks.get(entityName);
         boolean mixed = usesEffectiveGroupTransform(track, property) || usesConstraintTransform(track, property);

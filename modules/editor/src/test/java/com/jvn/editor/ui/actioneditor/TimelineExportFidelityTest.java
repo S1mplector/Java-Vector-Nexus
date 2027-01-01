@@ -211,6 +211,46 @@ class TimelineExportFidelityTest {
         assertEquals("timeline {\n  wait 1000\n}\n", CodeExporter.export(project));
     }
 
+    @Test
+    void entityAppearsAfterTheKeyframeBeforeItsStep() {
+        AnimationProject project = new AnimationProject();
+        project.setTotalDurationMs(1000);
+        EntityTrack hero = project.getOrCreateTrack("hero");
+        hero.addKeyframe(PropertyType.VISIBILITY, new Keyframe(200, 0));
+        hero.addKeyframe(PropertyType.VISIBILITY, new Keyframe(400, 0));
+        hero.addKeyframe(PropertyType.VISIBILITY,
+            new Keyframe(800, 1, Easing.Type.LINEAR, Easing.Interpolation.STEP));
+
+        TimelineData.Track game = game(CodeExporter.export(project)).getTrack("hero");
+
+        assertEquals(0, game.getValueAt(TimelineData.Property.VISIBILITY, 390), 0.0001);
+        assertEquals(1, game.getValueAt(TimelineData.Property.VISIBILITY, 410), 0.0001);
+        assertOlderCodeRestores(project, false, CodeExporter.Format.UNEVEN_ROUNDING);
+    }
+
+    @Test
+    void memberAppearsAndDisappearsWithItsGroupAndOnItsOwn() {
+        AnimationProject project = rig();
+        EntityTrack arm = project.getTrack("arm");
+        arm.addKeyframe(PropertyType.VISIBILITY, new Keyframe(0, 0));
+        arm.addKeyframe(PropertyType.VISIBILITY,
+            new Keyframe(800, 1, Easing.Type.LINEAR, Easing.Interpolation.STEP));
+        EntityTrack group = project.getGroup("rig").getGroupTrack();
+        group.addKeyframe(PropertyType.VISIBILITY, new Keyframe(0, 1));
+        group.addKeyframe(PropertyType.VISIBILITY,
+            new Keyframe(400, 0, Easing.Type.LINEAR, Easing.Interpolation.HOLD));
+        group.addKeyframe(PropertyType.VISIBILITY,
+            new Keyframe(600, 1, Easing.Type.LINEAR, Easing.Interpolation.HOLD));
+
+        TimelineData.Track game = game(CodeExporter.export(project)).getTrack("arm");
+
+        for (double time = 5; time <= 1000; time += 10) {
+            assertEquals(time < 400 || time > 600 ? 1 : 0,
+                game.getValueAt(TimelineData.Property.VISIBILITY, time), 0.0001, "at " + time);
+        }
+        assertOlderCodeRestores(project, false, CodeExporter.Format.UNEVEN_ROUNDING);
+    }
+
     /** {@code arm} is at (300, 400) in the scene and belongs to the group {@code rig}, which has no keyframes yet. */
     private static AnimationProject rig() {
         AnimationProject project = new AnimationProject();

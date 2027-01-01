@@ -27,7 +27,8 @@ public class CodeExporter {
         /**
          * Loses the easing on the way to keyframes at fractions of a microsecond, because the end of an action and
          * the start of the next one were rounded differently. A mirrored member of a group that changes its scale is
-         * mirrored twice. Values that change in many tiny steps don't change at all.
+         * mirrored twice. An entity that appears or disappears right after a keyframe does so too early if that
+         * keyframe didn't change anything, and members of groups can do so at the wrong keyframe. Values that change in many tiny steps don't change at all.
          * Custom properties of the camera are written twice. A property that always has its neutral value isn't
          * written, although the entity can have another value when the timeline starts.
          */
@@ -727,7 +728,7 @@ public class CodeExporter {
         if (!format.fitted) return project.getRoughEffectiveKeyframes(target, property);
         List<Keyframe> keyframes = format.current
             ? project.getEffectiveKeyframes(target, property)
-            : project.getTwiceMirroredEffectiveKeyframes(target, property);
+            : project.getFormerEffectiveKeyframes(target, property);
         if (project.getSceneEntitySnapshot(target) == null || !PivotOffsets.applies(track, property)) return keyframes;
         return PivotOffsets.fit(track, property, keyframes,
             time -> exportedValue(project, target, track, property, format, time));
@@ -956,9 +957,7 @@ public class CodeExporter {
         Format format
     ) {
         if (track == null) return;
-        List<Keyframe> keyframes = project != null
-            ? project.getEffectiveKeyframes(target, PropertyType.VISIBILITY)
-            : track.getKeyframes(PropertyType.VISIBILITY);
+        List<Keyframe> keyframes = exportedKeyframes(project, target, track, PropertyType.VISIBILITY, format);
         if (keyframes.isEmpty()) return;
 
         double previous = keyframes.get(0).getValue();
@@ -981,11 +980,24 @@ public class CodeExporter {
             events.add(initial);
         }
 
+        double writtenTime = 0.0;
         for (int i = 1; i < keyframes.size(); i++) {
             Keyframe keyframe = keyframes.get(i);
             if (keyframe == null) continue;
             double current = keyframe.getValue();
             if (Math.abs(current - previous) <= 0.001) continue;
+            double stretchStart = keyframes.get(i - 1).getTimeMs();
+            if (format.current && keyframe.getInterpolation() == Easing.Interpolation.STEP && stretchStart > writtenTime) {
+                // The game changes a step right after the keyframe before it, so that one has to be in the code.
+                TimelineEvent start = new TimelineEvent();
+                start.actionType = "visible";
+                start.target = target;
+                start.startTime = stretchStart;
+                start.interpolation = Easing.Interpolation.HOLD;
+                start.props.put("value", previous >= 0.5);
+                events.add(start);
+            }
+            writtenTime = keyframe.getTimeMs();
             TimelineEvent ev = new TimelineEvent();
             ev.actionType = "visible";
             ev.target = target;
