@@ -6,6 +6,15 @@ How to diagnose and fix problems in VNS scripts — parse errors, runtime issues
 
 ## Diagnostic Tools
 
+### Preview debugger
+
+1. Put the caret on an executable VNS line and press **F9**. The **VNS debugger** below the script lists the breakpoints in this tab.
+2. Choose **Restart preview** to run the current buffer from the beginning. A breakpoint pauses before the command runs. Click the line link to return to the command or the reported error in this script.
+3. **Step** executes a stopped command, pausing again before the next immediate command. At dialogue, Step advances the line. Let waits finish and make choices in the preview. **Continue** runs to the next breakpoint or normal interaction.
+4. **Back** restores the previous dialogue snapshot. Check variables, character expressions, layers, groups and active effects in the inspector.
+
+Breakpoints use line numbers. Check them after inserting or deleting lines. They apply to this script in its own preview window and stay out of saved projects and exports. Collapsing the panel resumes a stopped command and disables breakpoints until you expand it again. Playback already started by the audio backend can continue during a stop.
+
 ### Editor VNS Diagnostics Panel
 
 The editor's **VNS Diagnostics** sidebar panel (`View → Sidebar → VNS Diagnostics`) provides live error detection.

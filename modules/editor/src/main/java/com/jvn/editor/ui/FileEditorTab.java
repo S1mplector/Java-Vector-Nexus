@@ -1298,6 +1298,18 @@ public class FileEditorTab extends BorderPane {
             previewWorkspaceTitleIcon(),
             toolbarActions);
 
+    if (vnsDetachedOnly && vnsEditor != null && vnPreview != null) {
+      var debugger = new VnsDebuggerPane(vnPreview, this::resolveVnsScriptKey,
+          () -> vnsEditor.getCurrentLine() + 1, this::navigateToLine, () -> runFromLabel(null));
+      root.setBottom(debugger);
+      root.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> {
+        if (event.getCode() == javafx.scene.input.KeyCode.F9 && !event.isShortcutDown()
+            && !event.isAltDown() && !event.isShiftDown()) {
+          debugger.toggle(vnsEditor.getCurrentLine() + 1);
+          event.consume();
+        }
+      });
+    }
     root.setTop(toolbar);
     root.setCenter(previewWorkspaceContent);
 
