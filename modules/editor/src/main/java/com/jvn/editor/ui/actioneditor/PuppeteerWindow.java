@@ -336,6 +336,36 @@ public class PuppeteerWindow extends Stage {
     private Runnable onOpenTimelineFile;
     private Runnable onOpenSceneFile;
     private Runnable onRevealSource;
+    private Runnable onSaveSource;
+    private boolean sourceUnsaved;
+    private final Button applyAndReturn = new Button("Apply & Return");
+    private final Button saveScript = new Button("Save Script");
+
+    /** Sets how the linked script is saved, or {@code null} if there is none. */
+    void setOnSaveSource(Runnable action) {
+        onSaveSource = action;
+        updateAuthorActions();
+    }
+
+    /** Sets whether the linked script has changes that aren't saved yet, which offers to save it from here. */
+    void setSourceUnsaved(boolean unsaved) {
+        sourceUnsaved = unsaved;
+        updateAuthorActions();
+    }
+
+    /**
+     * Applies the animation and continues in the script, at the line of the animation. Without changes, this only goes back.
+     * If something has to be decided or corrected first, the window stays in front.
+     */
+    private void applyAndReturn() {
+        if (resolvePoseFirst()) return;
+        if (!dirty && !previewStaged) runWorkflow(onRevealSource);
+        else if (applyingReference) requestRegisterTimeline(() -> runWorkflow(onRevealSource), true);
+        else {
+            applyToScript();
+            if (!dirty) runWorkflow(onRevealSource);
+        }
+    }
 
     public void setOnRevealSource(Runnable action) { onRevealSource = action; locateSource.setDisable(action == null); updateAuthorActions(); }
 
@@ -2083,6 +2113,13 @@ public class PuppeteerWindow extends Stage {
         applyScript.setId("puppeteer-apply-script");
         applyScript.setGraphic(PuppeteerAeroIcon.artwork("apply", 16));
         applyScript.setOnAction(event -> applyToScript());
+        applyScript.setTooltip(new Tooltip("Write the animation into the script (Ctrl/Cmd+Enter)"));
+        applyAndReturn.setId("puppeteer-apply-return");
+        applyAndReturn.setTooltip(new Tooltip("Apply and continue in the script at this line (Ctrl/Cmd+Shift+Enter)"));
+        applyAndReturn.setOnAction(event -> applyAndReturn());
+        saveScript.setId("puppeteer-save-script");
+        saveScript.setTooltip(new Tooltip("Save the whole script file without leaving Puppeteer"));
+        saveScript.setOnAction(event -> runWorkflow(onSaveSource));
         refreshLinked.setOnAction(event -> runWorkflow(onRefreshLinked));
         locateSource.setOnAction(event -> runWorkflow(onRevealSource));
         var play = new Button("Play", PuppeteerAeroIcon.artwork("play", 16));
@@ -2127,7 +2164,7 @@ public class PuppeteerWindow extends Stage {
         revertPose.setOnAction(e -> discardPose());
         revertPose.setVisible(false);
         revertPose.managedProperty().bind(revertPose.visibleProperty());
-        for (Button button : List.of(refreshLinked, locateSource, useScene, setPose)) {
+        for (Button button : List.of(refreshLinked, locateSource, useScene, setPose, applyAndReturn, saveScript)) {
             button.managedProperty().bind(button.visibleProperty());
         }
         destinationLabel.setMinWidth(0);
@@ -2139,7 +2176,7 @@ public class PuppeteerWindow extends Stage {
         destination.setMinWidth(0);
         HBox.setHgrow(destination, Priority.ALWAYS);
         var bar = new HBox(5, play, recordPose, setPose, revertPose, scriptBarRule(), addAsset, useScene, context,
-            refreshLinked, locateSource, scriptBarRule(), destination, applyScript);
+            refreshLinked, locateSource, scriptBarRule(), destination, saveScript, applyScript, applyAndReturn);
         bar.getStyleClass().add("puppeteer-script-bar");
         for (Button button : List.of(context, refreshLinked, locateSource, addAsset, useScene)) {
             button.setAccessibleText(button.getText());
@@ -7970,6 +8007,8 @@ public class PuppeteerWindow extends Stage {
         useScene.setVisible(!actors && canLoadScene);
         refreshLinked.setVisible(actors && onRefreshLinked != null);
         locateSource.setVisible(onRevealSource != null);
+        saveScript.setVisible(onSaveSource != null && sourceUnsaved);
+        applyAndReturn.setVisible(onRevealSource != null && onUpdateSource != null);
         addAsset.setText(empty ? "Add asset…" : "Assets…");
         startActions.setVisible(empty && !pending);
         authorHint.setText(canClear ? "No keys or cues remain. Applying will ask before clearing the original."
@@ -7980,6 +8019,7 @@ public class PuppeteerWindow extends Stage {
         applyScript.setDisable(onUpdateSource == null || pending || (empty && !canClear)
             || (applied && !dirty && !applyingReference) || previewStaged || (codePreview != null && codePreview.isManuallyEdited()));
         applyScript.setText(canClear ? "Clear animation…" : "Apply to Script");
+        applyAndReturn.setDisable(applyScript.isDisabled() && (dirty || pending));
         if (pending && !setPose.getStyleClass().contains("pose-pending")) setPose.getStyleClass().add("pose-pending");
         else if (!pending) setPose.getStyleClass().remove("pose-pending");
     }
@@ -9279,6 +9319,11 @@ public class PuppeteerWindow extends Stage {
                 animationPreview.setOrbitToolEnabled(cbOrbitTool.isSelected());
             }
         );
+        scene.getAccelerators().put(new KeyCodeCombination(KeyCode.ENTER, KeyCombination.SHORTCUT_DOWN), applyScript::fire);
+        scene.getAccelerators().put(
+            new KeyCodeCombination(KeyCode.ENTER, KeyCombination.SHORTCUT_DOWN, KeyCombination.SHIFT_DOWN), () -> {
+                if (applyAndReturn.isVisible()) applyAndReturn.fire();
+            });
         scene.getAccelerators().put(
             new KeyCodeCombination(KeyCode.A, KeyCombination.SHIFT_DOWN),
             () -> {

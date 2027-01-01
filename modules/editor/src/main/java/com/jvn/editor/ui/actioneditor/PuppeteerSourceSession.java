@@ -11,7 +11,12 @@ import javafx.scene.control.TextArea;
 import javafx.scene.layout.VBox;
 import javafx.stage.WindowEvent;
 
-/** Keeps the document destination independent of the currently focused script or preview. */
+/**
+ * Connects a Puppeteer window with a place in a script: where it was opened, and where it writes the animation.
+ *
+ * <p>The place is kept by a {@link PuppeteerScriptLink}, which finds it again after the script was edited. The session also
+ * brings the author back to the script, saves it, and tells the window whether what was applied is saved.
+ */
 public final class PuppeteerSourceSession {
     private final PuppeteerWindow window;
     private final File file;
@@ -40,6 +45,7 @@ public final class PuppeteerSourceSession {
         observe(editor);
         window.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> observe(null));
         window.setOnRevealSource(this::reveal);
+        window.setOnSaveSource(this::save);
         window.setInsertDeclarations(this::insertDeclarations);
         window.setReplacingAnimation(!link.isNew());
         window.setOnUpdateSource(code -> prepare(code, false).run());
@@ -60,6 +66,42 @@ public final class PuppeteerSourceSession {
             String text = observed.getCurrentTextSnapshot();
             window.setSourceState(text.contains(appliedText) ? "Script saved" : "Script changed");
         }
+        window.setSourceUnsaved(observed.isDirty());
+    }
+
+    /** Runs an action once the window has closed. */
+    void onClosed(Runnable action) {
+        window.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> action.run());
+    }
+
+    /**
+     * Returns whether this session edits the animation at a place.
+     *
+     * @param script the script as it is open in the editor
+     * @param line line from 0 at which the animation begins, or after which a new one is to be added
+     * @param existing whether the animation is already in the script
+     */
+    boolean isAt(FileEditorTab script, int line, boolean existing) {
+        if (!file.equals(script.getFile()) || editing() != existing) return false;
+        try {
+            return line(script) == line;
+        } catch (IllegalStateException moved) {
+            // The place was removed or is no longer clear. Applying will say so.
+            return false;
+        }
+    }
+
+    /** Brings the window to the front, also if it was minimized. */
+    public void show() {
+        window.setIconified(false);
+        window.toFront();
+        window.requestFocus();
+    }
+
+    /** Saves the script with everything in it. If that fails or is cancelled, the editor says why. */
+    private void save() {
+        var tab = source();
+        if (!tab.trySaveTo(file)) throw new IllegalStateException("The script was not saved. See the message in the editor.");
     }
 
     public FileEditorTab source() {
@@ -99,6 +141,7 @@ public final class PuppeteerSourceSession {
         link.prepended(text, prefix);
         window.setDestination(file.getName() + " · " + (link.isNew() ? "after line " : "line ") + (line(tab) + 1));
         window.setSourceState("Declarations added · save script");
+        window.setSourceUnsaved(true);
     }
 
     private void reveal() {
@@ -136,6 +179,7 @@ public final class PuppeteerSourceSession {
             appliedText = change.block();
             window.setReplacingAnimation(true);
             window.setSourceState(tab.isDirty() ? "Applied · save script" : "Script saved");
+            window.setSourceUnsaved(tab.isDirty());
             window.setSourceLine(line(tab) + 1);
         };
     }

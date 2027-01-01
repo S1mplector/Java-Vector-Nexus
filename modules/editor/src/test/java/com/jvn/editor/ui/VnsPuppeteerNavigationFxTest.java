@@ -31,4 +31,30 @@ class VnsPuppeteerNavigationFxTest {
       return null;
     });
   }
+
+  @Test void everyLineOffersWhatPuppeteerCanDoThere() throws Exception {
+    FxToolkit.runFx(() -> {
+      VnsCodeEditor editor = new VnsCodeEditor();
+      editor.setText("""
+          @label start
+          Narrator: Hello.
+          timeline {
+            wait 100
+          }
+          [call jes_timeline wave]
+          @external jes_timeline wave wait
+          """);
+      int[] line = {-1};
+      editor.setOnEditTimelineRequested(value -> line[0] = value);
+      String[] actions = {"Animate from Here", "Animate from Here", "Edit Animation", "Edit Animation", "Edit Animation",
+          "Edit Animation", "Edit Animation"};
+      for (int i = 0; i < actions.length; i++) {
+        editor.goToLine(i + 1);
+        assertEquals(actions[i] + " in Puppeteer", editor.puppeteerActionLabel(), "line " + (i + 1));
+        editor.animateAtCaret();
+        assertEquals(i, line[0]);
+      }
+      return null;
+    });
+  }
 }

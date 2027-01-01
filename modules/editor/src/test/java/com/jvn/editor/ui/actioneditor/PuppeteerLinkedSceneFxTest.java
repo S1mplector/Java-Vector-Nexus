@@ -66,6 +66,66 @@ class PuppeteerLinkedSceneFxTest {
         });
     }
 
+    @Test void anAnimationIsAppliedSavedAndFoundAgainWithoutLookingForTheScript(@TempDir Path root) throws Exception {
+        Path path = Files.writeString(root.resolve("intro.vns"), "@label start\nNarrator: Hello\n[end]\n");
+        FxToolkit.runFx(() -> {
+            var window = new PuppeteerWindow();
+            var tab = new FileEditorTab(path.toFile());
+            var editor = new javafx.stage.Stage();
+            editor.setScene(new javafx.scene.Scene(tab, 600, 400));
+            try {
+                window.setProjectRoot(root.toFile());
+                window.setScene(scene("hero"));
+                var sessions = new PuppeteerSessions();
+                var session = new PuppeteerSourceSession(window, tab, () -> tab,
+                    PuppeteerLauncherPanel.resolveSnapshot(tab.getCurrentTextSnapshot(), 1), false);
+                sessions.add(session);
+                assertSame(session, sessions.find(tab, 1, false).orElseThrow());
+                assertTrue(sessions.find(tab, 0, false).isEmpty());
+                assertTrue(sessions.find(tab, 1, true).isEmpty());
+
+                var back = (Button) window.getScene().getRoot().lookup("#puppeteer-apply-return");
+                var save = (Button) window.getScene().getRoot().lookup("#puppeteer-save-script");
+                assertFalse(save.isVisible());
+                window.project.getTrack("hero").addKeyframe(PropertyType.X, new Keyframe(100, 42));
+                window.refreshExportPreviewAndMarkDirty();
+                tab.navigateToLine(1);
+                back.fire();
+                var lines = tab.getCurrentTextSnapshot().lines().toList();
+                int block = lines.indexOf("timeline {");
+                assertTrue(block > lines.indexOf("Narrator: Hello"));
+                assertEquals(block, tab.getVnsCaretLine());
+
+                // The same place is now an existing animation, also after lines were added above it.
+                tab.getVnsEditor().getCodeArea().insertText(0, "# note\n");
+                assertSame(session, sessions.find(tab, block + 1, true).orElseThrow());
+                assertTrue(sessions.find(tab, 2, false).isEmpty());
+
+                assertTrue(save.isVisible());
+                save.fire();
+                assertFalse(save.isVisible());
+                assertFalse(tab.isDirty());
+                assertEquals(tab.getCurrentTextSnapshot(), Files.readString(path));
+
+                // Without changes, going back must not touch the script.
+                tab.navigateToLine(1);
+                assertFalse(back.isDisabled());
+                back.fire();
+                assertEquals(block + 1, tab.getVnsCaretLine());
+                assertFalse(tab.isDirty());
+
+                window.show();
+                PuppeteerWindows.closeWithoutSaving(window);
+                assertTrue(sessions.find(tab, block + 1, true).isEmpty());
+            } finally {
+                tab.dispose();
+                editor.close();
+                PuppeteerWindows.closeWithoutSaving(window);
+            }
+            return null;
+        });
+    }
+
     @Test void linkedReusableRegistrationPreservesWaitAndUpdatesExactlyOnce(@TempDir Path root) throws Exception {
         Path file = Files.writeString(root.resolve("intro.vns"), "@label start\n@external jes_timeline wave wait\n[end]\n");
         FxToolkit.runFx(() -> {
