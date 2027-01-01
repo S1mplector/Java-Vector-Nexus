@@ -10,7 +10,7 @@
 [set tutorial_excerpt timeline]
 [set ui.dialogueFacet tutorial_workshop]
 workshop: {b}Read two tracks in Puppeteer{/b}
-workshop: Open the timeline block in Puppeteer. Both tracks target Ginger. One changes position; the other changes scale. Scrub from the first pose to the end before editing either track.
+workshop: Open the timeline block in Puppeteer. Both tracks target Juniper. One changes position; the other changes scale. Scrub from the first pose to the end before editing either track.
 > Start the exercise -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_demo

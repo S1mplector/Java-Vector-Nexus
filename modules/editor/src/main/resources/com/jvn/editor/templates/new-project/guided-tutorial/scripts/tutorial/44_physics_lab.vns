@@ -2,19 +2,20 @@
 @scenario tutorial_lesson_44
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [clear ui.dialogueFacet]
 @label lesson_prediction
-ginger: Two balls hit the same wall at the same speed. What would you measure to compare how much each one bounces?
-> Work it through with Ginger -> lesson_reasoning
+juniper: Two balls hit the same wall at the same speed. What would you measure to compare how much each one bounces?
+> Work it through with Juniper -> lesson_reasoning
 > Go to the demonstration -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_reasoning
-ginger: Compare their movement away from the wall just after impact. Matching the starting conditions makes the difference in rebound visible.
+juniper: Compare their movement away from the wall just after impact. Matching the starting conditions makes the difference in rebound visible.
 > Try the demonstration -> lesson_demo
 > Read the question again -> lesson_prediction
 > Leave this for later -> leave_lesson
@@ -22,7 +23,7 @@ ginger: Compare their movement away from the wall just after impact. Matching th
 [set tutorial_source scripts/tutorial/44_physics_lab.vns]
 [set tutorial_excerpt open_physics]
 [set ui.dialogueFacet tutorial_code]
-ginger: The two circles start with equal velocity and travel toward an identical wall. Compare how far they travel after the collision.
+juniper: The two circles start with equal velocity and travel toward an identical wall. Compare how far they travel after the collision.
 @label lab
 > Run the collision -> demo
 > Back to topics -> return_hub
@@ -35,7 +36,7 @@ ginger: The two circles start with equal velocity and travel toward an identical
 @label compare
 [set tutorial_source scripts/scenes/physics_lab.jes]
 [set tutorial_excerpt restitution]
-ginger: Set the smaller restitution to 1 and replay the collision. Compare how far each body rebounds.
+juniper: Set the smaller restitution to 1 and replay the collision. Compare how far each body rebounds.
 [jump lab]
 @label return_hub
 [clear ui.dialogueFacet]
@@ -49,32 +50,34 @@ ginger: Set the smaller restitution to 1 and replay the collision. Compare how f
 [end]
 
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [set ui.dialogueFacet tutorial_code]
-ginger: Which comparison isolates restitution?
+juniper: Which comparison isolates restitution?
 > Change both circles’ speed and mass. -> practice_hint
 > Keep both velocities fixed and change just restitution. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: If you start one ball faster, it may bounce farther for two reasons. Which starting values can you hold fixed?
+juniper: If you start one ball faster, it may bounce farther for two reasons. Which starting values can you hold fixed?
 [jump practice]
 @label practice_result
-ginger: The rebound coefficient changes the response to collision.
+juniper: The rebound coefficient changes the response to collision.
 [clear ui.dialogueFacet]
 > Review question -> check
 > Try the lab again -> start
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide normal]
-ginger: What does restitution control?
+[show juniper guide welcome]
+juniper: What does restitution control?
 > The rebound after a collision. -> correct
 > How many tiles are in the map. -> retry
 > Back to topics -> return_hub
 @label retry
-ginger: Watch the instant after contact. Which part of the path can a rebound coefficient change?
+[show juniper guide thoughtful]
+juniper: Watch the instant after contact. Which part of the path can a rebound coefficient change?
 [jump check]
 @label correct
-ginger: The rebound coefficient changes the response to collision.
+[show juniper guide happy]
+juniper: The rebound coefficient changes the response to collision.
 > Back to topics -> return_hub
 > Replay example -> start

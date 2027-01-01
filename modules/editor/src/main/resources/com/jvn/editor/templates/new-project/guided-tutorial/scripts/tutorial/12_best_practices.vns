@@ -2,53 +2,50 @@
 @scenario tutorial_lesson_12
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
-[char ginger global on]
+[char juniper global on]
 [set ui.dialogueFadeMs 160]
 [stage clear]
 [set tutorial_source scripts/tutorial/12_best_practices.vns]
 [set tutorial_excerpt opening_pose]
 [set ui.dialogueFacet tutorial_code]
 # region opening_pose
-[show ginger beside_code angry]
-[clear ui.dialogueFacet]
-[set tutorial_source scripts/tutorial/12_best_practices.vns]
-[set tutorial_excerpt next_pose]
-[set ui.dialogueFacet tutorial_code]
-narrator: Start at the label that reproduces the problem. Follow one branch at a time and compare the state where the paths diverge.
+[show juniper beside_code surprised_close]
+# endregion
+narrator: You expected a quiet smile at the start of this lesson. Juniper has her hand to her chest. Where would you look first?
 > Trace the route -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_demo
-# endregion
-ginger: To report an incorrect expression, record the script, the line, the route you followed and what you expected to see.
-narrator: {i}Example: in 12_best_practices.vns, the opening line shows angry. I expected the normal pose. I entered from Testing and editor tools.{/i}
-ginger: That gives another person a repeatable starting point. They can compare the observed pose with the show command above the line.
+juniper: Give me a way to reproduce the problem. Which lesson did you open, how did you get there, and what did you see?
+narrator: {i}I opened Debugging a scene from Testing and editor tools. Juniper looked surprised on the first line. I expected the welcome portrait.{/i}
+juniper: Now I know where to look. The opening command in {b}12_best_practices.vns{/b} calls for {b}surprised_close{/b}. That explains the hand on my chest.
 [set tutorial_excerpt next_pose]
 # region next_pose
-[show ginger beside_code embarrassed]
+[show juniper beside_code happy_close]
 # endregion
-ginger: Try changing the second show command to annoyed. Run from the beginning and note the first line where the change becomes visible.
-ginger: Now preview directly at that line. If the results differ, include the preceding commands or choices in your report.
-ginger: Give someone a route and a visible checkpoint. Try: “Open Testing. Advance twice. Ginger should look annoyed on the second line.”
-ginger: If a direct preview and a full run disagree, walk backwards from the first different frame. A preceding show command or branch can supply state that the preview did not reach.
+juniper: Now I'm waving. Change {b}happy_close{/b} here to {b}thoughtful_close{/b}. Replay from the start and watch for the first difference.
+juniper: Now preview directly at that line. If the results differ, include the preceding commands or choices in your report.
+juniper: A useful checkpoint after your edit would be “Choose Trace the route. When Juniper says she’s waving, she should actually be thinking.”
+juniper: If a direct preview and a full run disagree, walk backwards from the first different frame. A preceding show command or branch can supply state that the preview did not reach.
 [clear ui.dialogueFacet]
 > Narrow down a wrong expression -> practice
 > Review question -> check
 > Back to topics -> return_hub
 @label check
-ginger: Which report makes a scene bug reproducible?
+juniper: Which report makes a scene bug reproducible?
 > A screenshot of the project folder. -> retry
 > The script, source line and exact preceding choice. -> correct
 > Back to topics -> return_hub
 @label retry
-[show ginger guide confused]
-ginger: A screenshot of the folder identifies the project but doesn't say how to get to the affected line.
+[show juniper guide thoughtful]
+juniper: A screenshot of the folder identifies the project but doesn't say how to get to the affected line.
 [jump check]
 @label correct
-[show ginger guide normal]
-ginger: Include the script, source line and preceding choice. Add the expected and actual result so the fix can be checked.
+[show juniper guide happy]
+juniper: Include the script, source line and preceding choice. Add the expected and actual result so the fix can be checked.
 > Back to topics -> return_hub
 > Replay example -> start
 @label return_hub
@@ -64,24 +61,24 @@ ginger: Include the script, source line and preceding choice. Add the expected a
 [end]
 
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [set tutorial_source scripts/tutorial/12_best_practices.vns]
 [set tutorial_excerpt next_pose]
 [set ui.dialogueFacet tutorial_code]
-ginger: Use a two-run comparison. In the first run enter from the topic menu. In the second preview the same dialogue line directly. Record the displayed expression and which instructions you know ran.
-ginger: Find the last show command before that line in the full route. Compare its character ID, position and expression with the declarations. Check one field at a time.
-ginger: Change just the requested expression and repeat both runs. A fix that works at the cursor still needs to survive entry from the menu.
-ginger: Write the report so another person can reproduce it from a fresh project open. Include the file, the route, the first wrong line, the observed pose and the expected pose.
+juniper: Use a two-run comparison. In the first run enter from the topic menu. In the second preview the same dialogue line directly. Record the displayed expression and which instructions you know ran.
+juniper: Find the last show command before that line in the full route. Compare its character ID, position and expression with the declarations. Check one field at a time.
+juniper: Change just the requested expression and repeat both runs. A fix that works at the cursor still needs to survive entry from the menu.
+juniper: Write the report so another person can reproduce it from a fresh project open. Include the file, the route, the first wrong line, the observed pose and the expected pose.
 @label practice_question
-ginger: A bug occurs from the menu but the cursor preview looks right. What is the next comparison?
+juniper: A bug occurs from the menu but the cursor preview looks right. What is the next comparison?
 > Replace every pose image together. -> practice_hint
 > Trace the setup on both routes. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: Replacing every image removes the ability to identify which earlier instruction caused the difference. Preserve the working preview as a control.
+juniper: Replacing every image removes the ability to identify which earlier instruction caused the difference. Preserve the working preview as a control.
 [jump practice_question]
 @label practice_result
-ginger: That comparison narrows the difference to setup or control flow. Once both routes reach the same state, compare the drawing itself.
+juniper: That comparison narrows the difference to setup or control flow. Once both routes reach the same state, compare the drawing itself.
 [clear ui.dialogueFacet]
 > Review question -> check
 > Try the exercise again -> practice

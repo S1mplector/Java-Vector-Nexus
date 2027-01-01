@@ -2,11 +2,12 @@
 @scenario tutorial_lesson_43
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [clear ui.dialogueFacet]
 [set tutorial_source scripts/tutorial/43_tilemap_world.vns]
 [set tutorial_excerpt open_world]
@@ -18,7 +19,7 @@ narrator: The floor and wall grids cover the same room. Switch on collision debu
 [set tutorial_source scripts/tutorial/43_tilemap_world.vns]
 [set tutorial_excerpt open_world]
 [set ui.dialogueFacet tutorial_code]
-ginger: The workshop map uses two tiles: floor and brick. Move the green marker with the arrow keys and try crossing the brick wall.
+juniper: The workshop map uses two tiles: floor and brick. Move the green marker with the arrow keys and try crossing the brick wall.
 @label lab
 > Walk the map -> demo
 > Back to topics -> return_hub
@@ -31,7 +32,7 @@ ginger: The workshop map uses two tiles: floor and brick. Move the green marker 
 @label compare
 [set tutorial_source scripts/scenes/tile_world.jes]
 [set tutorial_excerpt map]
-ginger: In walls.csv, change a brick tile from 1 to -1. Reopen the map and walk through the gap you made.
+juniper: In walls.csv, change a brick tile from 1 to -1. Reopen the map and walk through the gap you made.
 [jump lab]
 @label return_hub
 [clear ui.dialogueFacet]
@@ -46,32 +47,34 @@ ginger: In walls.csv, change a brick tile from 1 to -1. Reopen the map and walk 
 [end]
 
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [set ui.dialogueFacet tutorial_code]
-ginger: Replace one brick with -1. What changes?
+juniper: Replace one brick with -1. What changes?
 > The entire map shrinks. -> practice_hint
 > That brick and its collider disappear. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: Count the rows and columns before changing one cell. Then try walking through the place where the brick stood.
+juniper: Count the rows and columns before changing one cell. Then try walking through the place where the brick stood.
 [jump practice]
 @label practice_result
-ginger: A collision-enabled layer interprets nonempty tiles as blocked cells.
+juniper: A collision-enabled layer interprets nonempty tiles as blocked cells.
 [clear ui.dialogueFacet]
 > Review question -> check
 > Try the lab again -> start
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide normal]
-ginger: Which CSV layer determines whether a tile blocks movement?
+[show juniper guide welcome]
+juniper: Which CSV layer determines whether a tile blocks movement?
 > The collision layer. -> correct
 > The floor layer with collision disabled. -> retry
 > Back to topics -> return_hub
 @label retry
-ginger: Find the wall you just walked into. Which layer marks that cell as blocked?
+[show juniper guide thoughtful]
+juniper: Find the wall you just walked into. Which layer marks that cell as blocked?
 [jump check]
 @label correct
-ginger: A collision-enabled layer interprets nonempty tiles as blocked cells.
+[show juniper guide happy]
+juniper: A collision-enabled layer interprets nonempty tiles as blocked cells.
 > Back to topics -> return_hub
 > Replay example -> start

@@ -2,11 +2,12 @@
 @scenario tutorial_lesson_36
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [clear ui.dialogueFacet]
 [set tutorial_source scripts/tutorial/36_audio_channels.vns]
 [set tutorial_excerpt cue]
@@ -18,7 +19,7 @@ narrator: Play the one-shot cue over the music. The pause and resume controls be
 [set tutorial_source scripts/tutorial/36_audio_channels.vns]
 [set tutorial_excerpt cue]
 [set ui.dialogueFacet tutorial_code]
-ginger: Listen to the guitar in the background. Play the cue once, then pause the music and try the same cue again.
+juniper: Listen to the guitar in the background. Play the cue once, then pause the music and try the same cue again.
 @label compare
 > Play a one-shot cue -> sound
 > Pause the music -> pause_music
@@ -30,17 +31,17 @@ ginger: Listen to the guitar in the background. Play the cue once, then pause th
 # region cue
 [sfx assets/tutorial/welcome.wav]
 # endregion
-ginger: The cue uses the sound effects channel. Replay with effects at zero and music left audible.
+juniper: The cue uses the sound effects channel. Replay with effects at zero and music left audible.
 [jump compare]
 @label pause_music
 # region music_transport
 [bgm_pause]
-ginger: The music is paused. You can still play the cue.
+juniper: The music is paused. You can still play the cue.
 [jump compare]
 @label resume_music
 [bgm_resume]
 # endregion
-ginger: The music resumes at its previous position.
+juniper: The music resumes at its previous position.
 [jump compare]
 @label return_hub
 [bgm_resume]
@@ -56,33 +57,34 @@ ginger: The music resumes at its previous position.
 [end]
 
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [set ui.dialogueFacet tutorial_code]
-ginger: Music is paused and the cue remains audible. What does this show?
+juniper: Music is paused and the cue remains audible. What does this show?
 > The pause command failed. -> practice_hint
 > The effects channel can play independently. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: Listen for the sustained track first, then the single chime. Which one actually stopped?
+juniper: Listen for the sustained track first, then the single chime. Which one actually stopped?
 [jump practice]
 @label practice_result
-ginger: BGM pause affects the music track. Restore it before leaving the lab.
+juniper: BGM pause affects the music track. Restore it before leaving the lab.
 [clear ui.dialogueFacet]
 > Review question -> check
 > Try the interactive lab again -> start
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide normal]
-ginger: Which channel does the one-shot sfx command use?
+[show juniper guide welcome]
+juniper: Which channel does the one-shot sfx command use?
 > Sound effects. -> correct
 > Background music. -> retry
 > Back to topics -> return_hub
 @label retry
-[show ginger guide confused]
-ginger: Find the command beside the chime. Which volume control would let you lower just that cue?
+[show juniper guide thoughtful]
+juniper: Find the command beside the chime. Which volume control would let you lower just that cue?
 [jump check]
 @label correct
-ginger: The cue and the BGM have separate controls.
+[show juniper guide happy]
+juniper: The cue and the BGM have separate controls.
 > Back to topics -> return_hub
 > Replay example -> start

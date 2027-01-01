@@ -86,7 +86,7 @@ motif curtain(target, duration=300) {
   fade "${target}" { alpha: 0 dur: ${duration} easing: ease_out }
 }
 timeline {
-  use curtain(target="ginger", duration=300)
+  use curtain(target="juniper", duration=300)
 }
 # endregion
 

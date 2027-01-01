@@ -2,11 +2,12 @@
 @scenario tutorial_lesson_73
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code normal]
+[show juniper beside_code welcome_close]
 [clear ui.dialogueFacet]
 [set tutorial_source scripts/tutorial/workbench.txt]
 [set tutorial_excerpt portable_bundle]
@@ -23,7 +24,7 @@ narrator: A portable ZIP starts with Java on the player's machine. A desktop bun
 > Check my understanding -> check
 > Back to topics -> return_hub
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 narrator: Your tutorial uses inline Java, and the player's machine has no Java installation. Which package should you test?
 > A bundle with a compatible JDK -> practice_result
 > A portable ZIP alone -> practice_hint
@@ -39,7 +40,7 @@ narrator: A bundle carrying a compatible JDK supplies both the runtime and the c
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide thoughtful]
+[show juniper guide welcome]
 narrator: What should you run after extracting the bundle?
 > The engine installer -> retry
 > The game's own launcher -> correct

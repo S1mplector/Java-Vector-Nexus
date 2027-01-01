@@ -2,11 +2,12 @@
 @scenario tutorial_lesson_50
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [clear ui.dialogueFacet]
 [set tutorial_source scripts/tutorial/50_jes_return.vns]
 [set tutorial_excerpt launch]
@@ -18,7 +19,7 @@ narrator: Choose a postcard inside JES. On return, inspect the value that identi
 [set tutorial_source scripts/tutorial/50_jes_return.vns]
 [set tutorial_excerpt launch]
 [set ui.dialogueFacet tutorial_code]
-ginger: Choose a postcard. When the JES scene closes, read its name and stamp count here in the story.
+juniper: Choose a postcard. When the JES scene closes, read its name and stamp count here in the story.
 @label lab
 > Open the postcard scene -> demo
 > Practice exercise -> practice
@@ -34,9 +35,9 @@ ginger: Choose a postcard. When the JES scene closes, read its name and stamp co
 [set tutorial_source scripts/scenes/return_lab.jes]
 [set tutorial_excerpt returns]
 [if card == "none"]
-ginger: You left without a card. Esc returned a stamp count of ${stamp_count}.
+juniper: You left without a card. Esc returned a stamp count of ${stamp_count}.
 [else]
-ginger: Your card is from the ${card}. The stamp count came back as ${stamp_count}.
+juniper: Your card is from the ${card}. The stamp count came back as ${stamp_count}.
 [endif]
 [jump lab]
 @label return_hub
@@ -54,32 +55,34 @@ ginger: Your card is from the ${card}. The stamp count came back as ${stamp_coun
 [end]
 
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [set ui.dialogueFacet tutorial_code]
-ginger: Give the waterfront postcard three stamps. Which file owns the value that VNS receives?
+juniper: Give the waterfront postcard three stamps. Which file owns the value that VNS receives?
 > The JES scene that returns stamp_count. -> practice_result
 > The VNS dialogue that displays stamp_count. -> practice_hint
 > Back to topics -> return_hub
 @label practice_hint
-ginger: VNS substitutes the value from the return action. Find the binding for key 2.
+juniper: VNS substitutes the value from the return action. Find the binding for key 2.
 [jump practice]
 @label practice_result
-ginger: Update key 2's return block, then pick Waterfront again to check the result.
+juniper: Update key 2's return block, then pick Waterfront again to check the result.
 [clear ui.dialogueFacet]
 > Review question -> check
 > Try the lab again -> start
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide normal]
-ginger: Where does VNS resume after the postcard scene returns?
+[show juniper guide welcome]
+juniper: Where does VNS resume after the postcard scene returns?
 > At the result label named in the push command. -> correct
 > At the first label of the tutorial hub. -> retry
 > Back to topics -> return_hub
 @label retry
-ginger: The push command names a return label in the calling scene.
+[show juniper guide thoughtful]
+juniper: The push command names a return label in the calling scene.
 [jump check]
 @label correct
-ginger: Yes. The return action closes JES, copies its payload into VNS variables, and resumes the lesson at result.
+[show juniper guide happy]
+juniper: Yes. The return action closes JES, copies its payload into VNS variables, and resumes the lesson at result.
 > Replay example -> start
 > Back to topics -> return_hub

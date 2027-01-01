@@ -2,11 +2,12 @@
 @scenario tutorial_lesson_42
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [clear ui.dialogueFacet]
 [set tutorial_source scripts/tutorial/42_release_smoke_check.vns]
 [set tutorial_excerpt probe]
@@ -18,7 +19,7 @@ narrator: Extract a game into its own folder. Start the launcher there and check
 [set tutorial_source scripts/tutorial/42_release_smoke_check.vns]
 [set tutorial_excerpt probe]
 [set ui.dialogueFacet tutorial_code]
-ginger: A release check should exercise your entry point and packaged assets. Here is a probe that depends on a picture and a short sound.
+juniper: A release check should exercise your entry point and packaged assets. Here is a probe that depends on a picture and a short sound.
 > Run the asset probe -> probe
 > Back to topics -> return_hub
 > Practice exercise -> practice
@@ -26,11 +27,11 @@ ginger: A release check should exercise your entry point and packaged assets. He
 @label probe
 # region probe
 [bg room]
-[show ginger guide thoughtful]
+[show juniper guide thoughtful]
 [sfx assets/tutorial/welcome.wav]
 # endregion
-ginger: You should see the room and my thoughtful sprite, and hear a cue. Now run the exported build and try the same exercise.
-ginger: Save during this probe, close the exported game, then load the save. Check that you return to the same line with its artwork.
+juniper: You should see the room and my thoughtful sprite, and hear a cue. Now run the exported build and try the same exercise.
+juniper: Save during this probe, close the exported game, then load the save. Check that you return to the same line with its artwork.
 > Run the probe again -> probe
 > Back to topics -> return_hub
 @label return_hub
@@ -46,33 +47,34 @@ ginger: Save during this probe, close the exported game, then load the save. Che
 [end]
 
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [set ui.dialogueFacet tutorial_code]
-ginger: The sprite loads but you hear no cue. Which check narrows it down?
+juniper: The sprite loads but you hear no cue. Which check narrows it down?
 > Rename the background. -> practice_hint
 > Check the effect volume and the packaged WAV path. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: The portrait has already appeared. Which settings and which file are involved in the missing sound?
+juniper: The portrait has already appeared. Which settings and which file are involved in the missing sound?
 [jump practice]
 @label practice_result
-ginger: Use the same effect settings in the editor and package, then verify the asset path.
+juniper: Use the same effect settings in the editor and package, then verify the asset path.
 [clear ui.dialogueFacet]
 > Review question -> check
 > Try the interactive lab again -> start
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide normal]
-ginger: Which check exercises the exported build?
+[show juniper guide welcome]
+juniper: Which check exercises the exported build?
 > Launch the package and run the asset probe. -> correct
 > Check the source file name alone. -> retry
 > Back to topics -> return_hub
 @label retry
-[show ginger guide confused]
-ginger: Imagine the WAV file exists in your editor and was left out of the export. Which check would catch that?
+[show juniper guide thoughtful]
+juniper: Imagine the WAV file exists in your editor and was left out of the export. Which check would catch that?
 [jump check]
 @label correct
-ginger: The package must resolve its runtime assets and navigation.
+[show juniper guide happy]
+juniper: The package must resolve its runtime assets and navigation.
 > Back to topics -> return_hub
 > Replay example -> start

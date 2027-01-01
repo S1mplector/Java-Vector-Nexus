@@ -2,71 +2,72 @@
 @scenario tutorial_lesson_08
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
-[char ginger global on]
+[char juniper global on]
 [set ui.dialogueFadeMs 160]
 [stage clear]
-[show ginger guide thoughtful]
+[show juniper guide thoughtful]
 [clear ui.dialogueFacet]
 @label lesson_prediction
-ginger: Pick a fixed edge in the room. If I walk to the right, how could you tell whether I moved or the whole view moved?
-> Work it through with Ginger -> lesson_reasoning
+juniper: Pick a fixed edge in the room. If I walk to the right, how could you tell whether I moved or the whole view moved?
+> Work it through with Juniper -> lesson_reasoning
 > Go to the demonstration -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_reasoning
-ginger: Compare my position with that edge. A still background gives you a reference for the sprite's start and end points.
+juniper: Compare my position with that edge. A still background gives you a reference for the sprite's start and end points.
 > Try the demonstration -> lesson_demo
 > Read the question again -> lesson_prediction
 > Leave this for later -> leave_lesson
 @label lesson_demo
-ginger: Watch my position relative to the background. This example moves the sprite from {b}guide{/b} to {b}rightmark{/b} and back.
+juniper: Watch my shoulders. I'll move from {b}guide{/b} to {b}rightmark{/b} and wave when I get there.
 [if !tutorial_still]
 # region move
-[move ginger rightmark ease_in_out_cubic 740]
+[move juniper rightmark ease_in_out_cubic 740]
 [wait 740]
-[move ginger rightmark normal exprdur=90]
+[move juniper rightmark happy exprdur=90]
 # endregion
 [endif]
 [if tutorial_still]
-ginger: Reduced motion is enabled. The example leaves the sprite at guide and skips the timed movement.
+juniper: Reduced motion is enabled. The example leaves the sprite at guide and skips the timed movement.
 [else]
-ginger: The sprite is at rightmark. The easing curve slows its movement near the end.
+juniper: Here I am! The move eased to a stop, then {b}happy{/b} gave me this wave. Watch what happens on the way back.
 [endif]
 [if !tutorial_still]
 # region return_move
-[move ginger guide ease_out_cubic 560]
+[move juniper guide ease_out_cubic 560]
 [wait 560]
-[move ginger guide thoughtful exprdur=90]
+[move juniper guide thoughtful exprdur=90]
 # endregion
 [endif]
 [set tutorial_source scripts/tutorial/08_character_movement.vns]
 [set tutorial_excerpt move]
 [set ui.dialogueFacet tutorial_code]
-[show ginger beside_code thoughtful]
-ginger: The first move takes 740 milliseconds. The return takes 560. Both use the same pair of positions, so you can compare their speeds directly.
-ginger: Change the first move and its following wait to 1000. Replay and check that the next expression appears after the sprite arrives.
-ginger: The move names a destination and a duration. The following wait controls when the script continues. Read the two numbers independently, even when the author gave them the same value.
-ginger: At 740 ms the outward move and its wait end together. The next expression can mark arrival. If those numbers diverge, the expression can change during travel or after a pause.
+[show juniper beside_code thoughtful]
+juniper: The first move takes 740 milliseconds. The return takes 560. Both use the same pair of positions, so you can compare their speeds directly.
+juniper: Change the first move and its following wait to 1000. Replay and check that the next expression appears after the sprite arrives.
+juniper: The move names a destination and a duration. The following wait controls when the script continues. Read the two numbers independently, even when the author gave them the same value.
+juniper: At 740 ms the outward move and its wait end together. The next expression can mark arrival. If those numbers diverge, the expression can change during travel or after a pause.
 [set tutorial_excerpt return_move]
-ginger: The return uses the same three steps. The destination is guide, and the expression changes to thoughtful when the 560 ms wait finishes.
+juniper: On the way back, the script waits 560 ms before switching to {b}thoughtful{/b}. Try a shorter wait. Can you catch me thinking while I'm still moving?
 [clear ui.dialogueFacet]
 > Match a move with its wait -> practice
 > Review question -> check
 > Back to topics -> return_hub
 @label check
-ginger: What lets you move the sprite while keeping the background fixed?
+juniper: What lets you move the sprite while keeping the background fixed?
 > A new stage preset. -> retry
 > A character position. -> correct
 > Back to topics -> return_hub
 @label retry
-[show ginger guide confused]
-ginger: A stage preset controls lighting. Look at the destination passed to move.
+[show juniper guide thoughtful]
+juniper: A stage preset controls lighting. Look at the destination passed to move.
 [jump check]
 @label correct
-[show ginger guide normal]
-ginger: A named character position defines the destination. The background has its own placement.
+[show juniper guide happy]
+juniper: A named character position defines the destination. The background has its own placement.
 > Back to topics -> return_hub
 > Replay example -> start
 @label return_hub
@@ -81,24 +82,24 @@ ginger: A named character position defines the destination. The background has i
 [end]
 
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful]
 [set tutorial_source scripts/tutorial/08_character_movement.vns]
 [set tutorial_excerpt move]
 [set ui.dialogueFacet tutorial_code]
-ginger: Give the move 1,000 ms and the wait 740 ms. Watch for the cue about 260 ms before the sprite arrives.
-ginger: Then set the wait to 1,250 ms. The nominal travel time is still one second. The extra quarter second now sits between arrival and the next instruction.
-ginger: Keep duration and wait fixed and compare two easing curves. Watch the sprite at the beginning, midpoint and end. The endpoints can match while the distribution of speed changes.
-ginger: For a reduced-motion check, follow the still route and count advances. The player should reach the same exercise without a wait intended only to cover motion.
+juniper: Give the move 1,000 ms and the wait 740 ms. Watch for the cue about 260 ms before the sprite arrives.
+juniper: Then set the wait to 1,250 ms. The nominal travel time is still one second. The extra quarter second now sits between arrival and the next instruction.
+juniper: Keep duration and wait fixed and compare two easing curves. Watch the sprite at the beginning, midpoint and end. The endpoints can match while the distribution of speed changes.
+juniper: For a reduced-motion check, follow the still route and count advances. The player should reach the same exercise without a wait intended only to cover motion.
 @label practice_question
-ginger: A move takes 900 ms and its wait takes 1,100 ms. How much extra time follows the requested move?
+juniper: A move takes 900 ms and its wait takes 1,100 ms. How much extra time follows the requested move?
 > 1,100 ms. -> practice_hint
 > 200 ms. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: The wait overlaps the travel. Start both at zero and mark 900 and 1,100 on the same time axis.
+juniper: The wait overlaps the travel. Start both at zero and mark 900 and 1,100 on the same time axis.
 [jump practice_question]
 @label practice_result
-ginger: Subtract the travel duration from the wait. Both clocks start at the move, so only their difference remains after arrival.
+juniper: Subtract the travel duration from the wait. Both clocks start at the move, so only their difference remains after arrival.
 [clear ui.dialogueFacet]
 > Review question -> check
 > Try the exercise again -> practice

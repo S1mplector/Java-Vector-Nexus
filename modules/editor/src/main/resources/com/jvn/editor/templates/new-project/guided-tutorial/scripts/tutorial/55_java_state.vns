@@ -2,11 +2,12 @@
 @scenario tutorial_lesson_55
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code normal]
+[show juniper beside_code welcome_close]
 [clear ui.dialogueFacet]
 [set tutorial_source scripts/tutorial/55_java_state.vns]
 [set tutorial_excerpt example]
@@ -24,13 +25,13 @@ narrator: A Java block can write a value that the next line of dialogue reads. H
 int bottles = 2;
 state.setVariable("ink_drops", bottles * 3);
 [/java]
-ginger: The bottles hold ${ink_drops} drops.
+juniper: The bottles hold ${ink_drops} drops.
 # endregion
 > Try it -> practice
 > Check my understanding -> check
 > Back to topics -> return_hub
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 narrator: Change bottles to 4. Predict the new count, save the script and open the lesson again.
 > 12 drops -> practice_result
 > 7 drops -> practice_hint
@@ -46,7 +47,7 @@ narrator: Four groups of three give 12. The changed count crosses from Java into
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide thoughtful]
+[show juniper guide welcome]
 narrator: Which component compiles an inline Java block?
 > The PNG decoder -> retry
 > The JDK compiler -> correct

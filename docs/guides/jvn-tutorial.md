@@ -1,6 +1,6 @@
 # Tutorial
 
-Create a project with **New Project → Tutorial**, press **Run**, and choose **Start tutorial**. Ginger introduces the map. After that you can start wherever you like. The current source template has 100 lessons. The [0.11.0 preview](../project-setup/release/whats-new-0.11.0.md) ships the earlier 76-lesson course.
+Create a project with **New Project → Tutorial**, press **Run**, and choose **Start tutorial**. Juniper introduces the map. After that you can start wherever you like. The current source template has 100 lessons. The [0.11.0 preview](../project-setup/release/whats-new-0.11.0.md) ships the earlier 76-lesson course.
 
 ## Choose something to make
 
@@ -19,7 +19,9 @@ There are 19 major branches and 38 groups. The three workshops add 12 named subt
 
 ## How a lesson works
 
-A walkthrough opens with a short explanation and the operation you are about to perform. A workshop opens with the relevant lines of an editable file. Read the example, choose **Start the exercise** to try one change, then open **Compare the result** to check what changed. Some story and debugging lessons ask for a prediction. In those lessons, choose **Work it through with Ginger** for a hint or **Go to the demonstration** to see what happens.
+A walkthrough opens with a short explanation and the operation you are about to perform. A workshop opens with the relevant lines of an editable file. Read the example, choose **Start the exercise** to try one change, then open **Compare the result** to check what changed. Some story and debugging lessons ask for a prediction. In those lessons, choose **Work it through with Juniper** for a hint or **Go to the demonstration** to see what happens.
+
+Juniper’s outlines move in three held drawings at six frames per second. Choose **Progress and motion → Use reduced motion** to hold the original painting still. Open **Sprite effects** to compare the two versions. The shared settings for her portraits and full-length poses are in `scripts/definitions/juniper_motion.vns`. Adjust `fps` for speed or `amplitude` for how far the ink moves.
 
 **Leave this for later** returns you to the same part of the map with the lesson still open. **Finish and return to the map**, or **Back to topics** in an older lesson, records completion once. **Progress and motion** lets you inspect the total and enable reduced motion. Workshop scenes run when you explicitly choose to launch them. You can also read the comparison without playing the animation.
 
@@ -61,7 +63,7 @@ Open **Java behind the dock → Read the dock painter → Call the dock from VNS
 
 ## Try a lesson with the source open
 
-1. Open **Writing and branching → Dialogue and timing → Dialogue**. Compare Ginger’s rendered line with the speaker ID and formatting tags shown in the numbered code panel.
+1. Open **Writing and branching → Dialogue and timing → Dialogue**. Compare Juniper’s rendered line with the speaker ID and formatting tags shown in the numbered code panel.
 2. In the editor, open `scripts/tutorial/01_dialogue_basics.vns`. Move the emphasis tags to another word inside the example’s marked region and save.
 3. Reopen the lesson. The excerpt shows the edited file with its original line numbers. Check that the emphasis in the dialogue moved to the same word.
 4. Try the practice exercise. An incorrect answer gives you a hint and lets you try again. To work on something else, return to topics.

@@ -8,19 +8,20 @@
 @chargroup lab_card inner pivot=0.5,0.5 $strip | $dot
 @charpreset lab_card neutral $base | $inner
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [clear ui.dialogueFacet]
 @label lesson_prediction
-ginger: Imagine two stickers on a sheet of paper. If you slide the entire sheet, what should happen to the gap between the stickers?
-> Work it through with Ginger -> lesson_reasoning
+juniper: Imagine two stickers on a sheet of paper. If you slide the entire sheet, what should happen to the gap between the stickers?
+> Work it through with Juniper -> lesson_reasoning
 > Go to the demonstration -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_reasoning
-ginger: It stays the same. Moving a group carries both children together. Watch the gap as well as their positions on screen.
+juniper: It stays the same. Moving a group carries both children together. Watch the gap as well as their positions on screen.
 > Try the demonstration -> lesson_demo
 > Read the question again -> lesson_prediction
 > Leave this for later -> leave_lesson
@@ -28,14 +29,14 @@ ginger: It stays the same. Moving a group carries both children together. Watch 
 [set tutorial_source scripts/tutorial/48_group_pivots.vns]
 [set tutorial_excerpt tilt]
 [set ui.dialogueFacet tutorial_code]
-ginger: The strip and dot share a group. Move it and watch both PNGs travel together. The backing card has its own layer.
+juniper: The strip and dot share a group. Move it and watch both PNGs travel together. The backing card has its own layer.
 @label lab
 > Rotate the inner group -> tilt
 > Back to topics -> return_hub
 > Practice exercise -> practice
 > Review question -> check
 @label tilt
-[hide ginger]
+[hide juniper]
 [show lab_card guide neutral]
 [if !tutorial_still]
 # region tilt
@@ -60,32 +61,34 @@ narrator: The inner group rotates together. The card backing stays fixed. Edit p
 [end]
 
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [set ui.dialogueFacet tutorial_code]
-ginger: Change only the group pivot. What should remain the same?
+juniper: Change only the group pivot. What should remain the same?
 > All textures shift to a new file. -> practice_hint
 > The angle and layer membership. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: Circle the pivot, angle and list of layers in the excerpt. Which field did you actually edit?
+juniper: Circle the pivot, angle and list of layers in the excerpt. Which field did you actually edit?
 [jump practice]
 @label practice_result
-ginger: The group lists two layers, so both receive the transform. The backing stays fixed.
+juniper: The group lists two layers, so both receive the transform. The backing stays fixed.
 [clear ui.dialogueFacet]
 > Review question -> check
 > Try the lab again -> start
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide normal]
-ginger: What rotates together when targeting lab_card_inner?
+[show juniper guide welcome]
+juniper: What rotates together when targeting lab_card_inner?
 > The strip and the dot. -> correct
 > The backing card alone. -> retry
 > Back to topics -> return_hub
 @label retry
-ginger: Trace the two layer names listed inside the group. Is the backing card on that list?
+[show juniper guide thoughtful]
+juniper: Trace the two layer names listed inside the group. Is the backing card on that list?
 [jump check]
 @label correct
-ginger: The group lists two layers, so both receive the transform. The backing stays fixed.
+[show juniper guide happy]
+juniper: The group lists two layers, so both receive the transform. The backing stays fixed.
 > Back to topics -> return_hub
 > Replay example -> start

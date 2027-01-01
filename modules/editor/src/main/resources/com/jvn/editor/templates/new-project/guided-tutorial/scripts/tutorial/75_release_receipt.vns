@@ -2,11 +2,12 @@
 @scenario tutorial_lesson_75
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code normal]
+[show juniper beside_code welcome_close]
 [clear ui.dialogueFacet]
 [set tutorial_source scripts/tutorial/workbench.txt]
 [set tutorial_excerpt release_receipt]
@@ -23,7 +24,7 @@ narrator: The game lives in games/MyStory. The runner looks for jvn.project ther
 > Check my understanding -> check
 > Back to topics -> return_hub
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 narrator: Which directory should game_project_path point to?
 > The folder containing jvn.project -> practice_result
 > The folder containing the exported ZIP -> practice_hint
@@ -39,7 +40,7 @@ narrator: Use a path relative to the game repository. If jvn.project is at the r
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide thoughtful]
+[show juniper guide welcome]
 narrator: How do you request a portable ZIP in this workflow?
 > Upload a developer receipt -> retry
 > Set build_portable to true -> correct

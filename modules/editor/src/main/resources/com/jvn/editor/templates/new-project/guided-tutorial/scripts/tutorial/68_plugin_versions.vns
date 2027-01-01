@@ -2,11 +2,12 @@
 @scenario tutorial_lesson_68
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code normal]
+[show juniper beside_code welcome_close]
 [clear ui.dialogueFacet]
 [set tutorial_source scripts/tutorial/workbench.txt]
 [set tutorial_excerpt plugin_versions]
@@ -23,7 +24,7 @@ narrator: A plugin can ask for a range of Plugin API versions. Read the two sign
 > Check my understanding -> check
 > Back to topics -> return_hub
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 narrator: A host reports Plugin API 1.4.0. Decide whether it falls in the range.
 > It fits both bounds -> practice_result
 > It requires exactly 1.0.0 -> practice_hint
@@ -39,7 +40,7 @@ narrator: 1.4.0 is at least 1.0.0 and still below 2.0.0. Comparing against each 
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide thoughtful]
+[show juniper guide welcome]
 narrator: Would Plugin API 2.0.0 pass the upper bound?
 > Yes, both bounds include equality -> retry
 > No, the upper bound is strict -> correct

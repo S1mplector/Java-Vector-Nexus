@@ -37,6 +37,7 @@ final class GuidedTutorial {
    */
   static void installContent(Path root) throws IOException {
     copy(root, "guided-tutorial/characters.vns", "scripts/definitions/characters.vns");
+    copyCourse(root, "scripts/definitions/juniper_motion.vns");
     copy(root, "assets/tutorial/dusk.stagepreset", "scripts/definitions/dusk.stagepreset");
     copy(root, "guided-tutorial/collider.jes", "scripts/scenes/collider.jes");
     copy(root, "guided-tutorial/panel.jes", "scripts/scenes/panel.jes");
@@ -51,8 +52,8 @@ final class GuidedTutorial {
       copy(root, "guided-tutorial/lab-assets/" + file, "assets/tutorial/labs/" + file);
     }
     for (String file : List.of("white.png", "lakeside.png", "welcome.wav", "CaveatBrush-Regular.ttf", "CaveatBrush-OFL.txt",
-        "ginger_angry.png", "ginger_annoyed.png", "ginger_confused.png", "ginger_embarrassed.png",
-        "ginger_normal.png", "ginger_sad.png", "ginger_shy.png", "ginger_thoughtful.png")) {
+        "juniper_welcome.png", "juniper_happy.png", "juniper_thoughtful.png", "juniper_surprised.png",
+        "juniper_welcome_close.png", "juniper_happy_close.png", "juniper_thoughtful_close.png", "juniper_surprised_close.png")) {
       String path = "assets/tutorial/" + file;
       copy(root, path, path);
     }
@@ -75,7 +76,7 @@ final class GuidedTutorial {
       String path = "assets/tutorial/icons/" + notice;
       copyResource(root, "/" + path, path);
     }
-    Path portrait = root.resolve("assets/tutorial/ginger_normal.png");
+    Path portrait = root.resolve("assets/tutorial/juniper_welcome_close.png");
     var image = javax.imageio.ImageIO.read(portrait.toFile());
     int size = Math.min(image.getWidth(), image.getHeight());
     javax.imageio.ImageIO.write(image.getSubimage((image.getWidth() - size) / 2, 0, size, size),
@@ -93,7 +94,7 @@ final class GuidedTutorial {
     registerAssets(root);
   }
 
-  // Room, Ginger poses and card layers have script declarations. Record the remaining
+  // Room, Juniper poses and card layers have script declarations. Record the remaining
   // bundled files as metadata without generating any additional VNS commands.
   /**
    * Saves labels for the assets that no script declares, so that the asset list doesn't ask the user to review

@@ -1,6 +1,7 @@
 @scenario tutorial_topics
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [bgm_crossfade assets/tutorial/in-the-margins.mp3 2400 true]
 [mode dialogue standard]
 [set ui.dialogueUi project]
@@ -10,19 +11,22 @@
 [if !tutorial_count]
 [set tutorial_count 0]
 [endif]
-[show ginger beside_code normal]
+[show juniper beside_code happy_close]
 # region welcome
-ginger: Hello, welcome to the JVN tutorial! I'm Ginger. I'll show you how to turn a few lines of script into a playable visual novel.
+juniper: Hi, I'm Juniper! Welcome to JVN.
 # endregion
 [set tutorial_source scripts/story/tutorial_hub.vns]
 [set tutorial_excerpt welcome]
 [set ui.dialogueFacet tutorial_code]
-ginger: The panel shows the line I just spoke. Open the file named above it, change my greeting, and save. Replay to hear from your version of me.
-ginger: For a first lesson, follow Writing and branching, then Dialogue and timing. Choose Dialogue to see how the speaker ID and emphasis appear on screen.
-ginger: For hands-on work, choose JES scene construction or Animation workshop. You can read the source, change one value, and compare the result at your own pace.
+[show juniper beside_code welcome_close]
+juniper: That's my whole greeting in the panel. Open the file above it, change my words, and save. Start again to see me say your line.
+[show juniper beside_code thoughtful_close]
+juniper: Where would you like to start? For your first conversation, choose {b}Writing and branching{/b}, then {b}Dialogue and timing{/b} and {b}Dialogue{/b}.
+[show juniper beside_code welcome_close]
+juniper: Or try {b}Expressions{/b} under {b}Characters and backgrounds{/b}. I'll say the same line twice. See if a different look changes what you think I mean.
 [clear ui.dialogueFacet]
 @label topics
-[hide ginger]
+[hide juniper]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Writing and branching -> topics_page_1
 > Characters and backgrounds -> topics_page_2
@@ -62,14 +66,14 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 [set ui.reduceMotion false]
 [jump topics]
 @label topics_page_1
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Dialogue and timing -> study_dialogue_and_timing
 > Decisions and control flow -> study_decisions_and_control_flow
 > All topics -> topics
 @label study_dialogue_and_timing
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Dialogue -> open_dialogue
@@ -77,7 +81,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Back to Writing and branching -> topics_page_1
 > All topics -> topics
 @label study_decisions_and_control_flow
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Variables and conditions -> open_variables
@@ -86,14 +90,14 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Back to Writing and branching -> topics_page_1
 > All topics -> topics
 @label topics_page_2
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Cast and scenery -> study_cast_and_scenery
 > Staging a shot -> study_staging_a_shot
 > All topics -> topics
 @label study_cast_and_scenery
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Expressions -> open_expressions
@@ -101,7 +105,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Back to Characters and backgrounds -> topics_page_2
 > All topics -> topics
 @label study_staging_a_shot
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Transitions -> open_transitions
@@ -110,14 +114,14 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Back to Characters and backgrounds -> topics_page_2
 > All topics -> topics
 @label topics_page_3
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Sound and timing -> study_sound_and_timing
 > Surface and atmosphere -> study_surface_and_atmosphere
 > All topics -> topics
 @label study_sound_and_timing
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Sound effects -> open_audio
@@ -125,7 +129,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Back to Animation, audio and lighting -> topics_page_3
 > All topics -> topics
 @label study_surface_and_atmosphere
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Sprite effects -> open_plugins_and_line_boil
@@ -134,14 +138,14 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Back to Animation, audio and lighting -> topics_page_3
 > All topics -> topics
 @label topics_page_4
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Words and layout -> study_words_and_layout
 > Interactive screens -> study_interactive_screens
 > All topics -> topics
 @label study_words_and_layout
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Localization -> open_localization
@@ -150,7 +154,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Back to Text and interfaces -> topics_page_4
 > All topics -> topics
 @label study_interactive_screens
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Reactive UI -> open_reactive_ui_and_facets
@@ -158,14 +162,14 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Back to Text and interfaces -> topics_page_4
 > All topics -> topics
 @label topics_page_5
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Story and state -> study_story_and_state
 > Playable systems -> study_playable_systems
 > All topics -> topics
 @label study_story_and_state
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Opening a JES scene -> open_vns_jes
@@ -173,7 +177,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Back to Game systems -> topics_page_5
 > All topics -> topics
 @label study_playable_systems
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Editing JES entities -> open_jes_entities_input_widgets
@@ -182,14 +186,14 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Back to Game systems -> topics_page_5
 > All topics -> topics
 @label topics_page_6
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Reproduce and test -> study_reproduce_and_test
 > Inspect the player experience -> study_inspect_the_player_experience
 > All topics -> topics
 @label study_reproduce_and_test
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Debugging a scene -> open_best_practices
@@ -197,7 +201,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Back to Testing and editor tools -> topics_page_6
 > All topics -> topics
 @label study_inspect_the_player_experience
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Previewing an edit -> open_editor_workflows
@@ -206,14 +210,14 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Back to Testing and editor tools -> topics_page_6
 > All topics -> topics
 @label topics_page_7
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > State and shared rules -> study_state_and_shared_rules
 > Style a scene -> study_style_a_scene
 > All topics -> topics
 @label study_state_and_shared_rules
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Conditional choices -> open_gated_choices
@@ -222,7 +226,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Back to Authoring workshop -> topics_page_7
 > All topics -> topics
 @label study_style_a_scene
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Named display slots -> open_display_slots
@@ -231,14 +235,14 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Back to Authoring workshop -> topics_page_7
 > All topics -> topics
 @label topics_page_8
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Controls and navigation -> study_controls_and_navigation
 > Check the player view -> study_check_the_player_view
 > All topics -> topics
 @label study_controls_and_navigation
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Modal panels and results -> open_facet_return_values
@@ -247,7 +251,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Back to UI, gameplay and release labs -> topics_page_8
 > All topics -> topics
 @label study_check_the_player_view
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > JES cameras and parallax -> open_jes_camera
@@ -256,14 +260,14 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Back to UI, gameplay and release labs -> topics_page_8
 > All topics -> topics
 @label topics_page_9
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Build a walkable world -> study_build_a_walkable_world
 > React to movement -> study_react_to_movement
 > All topics -> topics
 @label study_build_a_walkable_world
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Tilemaps and collision -> open_tilemap_world
@@ -272,7 +276,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Back to Interactive worlds -> topics_page_9
 > All topics -> topics
 @label study_react_to_movement
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > JES keyboard actions -> open_jes_input
@@ -280,14 +284,14 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Back to Interactive worlds -> topics_page_9
 > All topics -> topics
 @label topics_page_10
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Represent game state -> study_represent_game_state
 > Coordinate events -> study_coordinate_events
 > All topics -> topics
 @label study_represent_game_state
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > RPG items and stats -> open_inventory_lab
@@ -295,7 +299,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Back to Reusable systems -> topics_page_10
 > All topics -> topics
 @label study_coordinate_events
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Layer groups and pivot points -> open_group_pivots
@@ -409,14 +413,14 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 [goto T52_ParallelTimeline:start]
 
 @label topics_page_11
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Read the dock painter -> study_read_the_dock_painter
 > Bridge input and state -> study_bridge_input_and_state
 > All topics -> topics
 @label study_read_the_dock_painter
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Call the dock from VNS -> open_dock_lookup
@@ -424,7 +428,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Back to Java behind the dock -> topics_page_11
 > All topics -> topics
 @label study_bridge_input_and_state
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Return a value to the story -> open_java_state
@@ -432,14 +436,14 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Back to Java behind the dock -> topics_page_11
 > All topics -> topics
 @label topics_page_12
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Find the starting scene -> study_find_the_starting_scene
 > Share a complete project -> study_share_a_complete_project
 > All topics -> topics
 @label study_find_the_starting_scene
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Find the first scene -> open_entry_point
@@ -447,7 +451,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Back to Project files and collaboration -> topics_page_12
 > All topics -> topics
 @label study_share_a_complete_project
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Trace a missing asset -> open_dependency_scan
@@ -455,14 +459,14 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Back to Project files and collaboration -> topics_page_12
 > All topics -> topics
 @label topics_page_13
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Style the title -> study_style_the_title
 > Help the reader -> study_help_the_reader
 > All topics -> topics
 @label study_style_the_title
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Rename a button safely -> open_menu_actions
@@ -470,7 +474,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Back to Menus and player settings -> topics_page_13
 > All topics -> topics
 @label study_help_the_reader
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Teach from a live excerpt -> open_source_panel
@@ -478,14 +482,14 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Back to Menus and player settings -> topics_page_13
 > All topics -> topics
 @label topics_page_14
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Describe a plugin -> study_describe_a_plugin
 > Check the host contract -> study_check_the_host_contract
 > All topics -> topics
 @label study_describe_a_plugin
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Read a plugin manifest -> open_plugin_identity
@@ -493,7 +497,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Back to Writing engine plugins -> topics_page_14
 > All topics -> topics
 @label study_check_the_host_contract
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Declare a tool's capability -> open_plugin_capabilities
@@ -501,14 +505,14 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Back to Writing engine plugins -> topics_page_14
 > All topics -> topics
 @label topics_page_15
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Follow a frame -> study_follow_a_frame
 > Measure and deploy -> study_measure_and_deploy
 > All topics -> topics
 @label study_follow_a_frame
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Pause and resume a scene -> open_scene_stack
@@ -516,7 +520,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Back to Inside the engine -> topics_page_15
 > All topics -> topics
 @label study_measure_and_deploy
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Read the performance HUD -> open_performance_hud
@@ -524,14 +528,14 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Back to Inside the engine -> topics_page_15
 > All topics -> topics
 @label topics_page_16
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Pick a format -> study_pick_a_format
 > Verify a release -> study_verify_a_release
 > All topics -> topics
 @label study_pick_a_format
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Decide who supplies Java -> open_portable_bundle
@@ -539,7 +543,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > Back to Shipping a desktop game -> topics_page_16
 > All topics -> topics
 @label study_verify_a_release
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Prepare a CI build -> open_release_receipt
@@ -596,7 +600,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 [goto T76_CheckPayload:start]
 
 @label topics_page_17
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > A postcard from scratch -> study_a_postcard_from_scratch
@@ -604,7 +608,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > All topics -> topics
 
 @label study_a_postcard_from_scratch
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Paper and ink -> skill_paper_and_ink
@@ -613,7 +617,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > All topics -> topics
 
 @label skill_paper_and_ink
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Draw the paper -> open_paper
@@ -626,7 +630,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 [goto T78_Caption:start]
 
 @label skill_images_and_draw_order
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Size a sprite -> open_stamp
@@ -639,7 +643,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 [goto T80_Overlap:start]
 
 @label study_animated_entities
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Cells and playback -> skill_cells_and_playback
@@ -648,7 +652,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > All topics -> topics
 
 @label skill_cells_and_playback
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Cut a four-frame sheet -> open_cells
@@ -661,7 +665,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 [goto T82_Cycle:start]
 
 @label skill_emitters_and_particles
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Shape a particle trail -> open_life
@@ -674,7 +678,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 [goto T84_Burst:start]
 
 @label topics_page_18
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Build a timed gesture -> study_build_a_timed_gesture
@@ -682,7 +686,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > All topics -> topics
 
 @label study_build_a_timed_gesture
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Position and timing -> skill_position_and_timing
@@ -691,7 +695,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > All topics -> topics
 
 @label skill_position_and_timing
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Set an arrival mark -> open_destination
@@ -704,7 +708,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 [goto T86_Ease:start]
 
 @label skill_holds_and_settling
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Leave a beat between poses -> open_hold
@@ -717,7 +721,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 [goto T88_Settle:start]
 
 @label study_direct_a_shot
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Tracks and cues -> skill_tracks_and_cues
@@ -726,7 +730,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > All topics -> topics
 
 @label skill_tracks_and_cues
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Read two tracks in Puppeteer -> open_scrub
@@ -739,7 +743,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 [goto T90_EventCue:start]
 
 @label skill_reuse_and_camera
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Reuse a fade with a motif -> open_motif
@@ -752,7 +756,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 [goto T92_CameraPlane:start]
 
 @label topics_page_19
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Prepare art and interfaces -> study_prepare_art_and_interfaces
@@ -760,7 +764,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > All topics -> topics
 
 @label study_prepare_art_and_interfaces
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Layers and light -> skill_layers_and_light
@@ -769,7 +773,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > All topics -> topics
 
 @label skill_layers_and_light
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Adjust a layered prop pivot -> open_layer_anchor
@@ -782,7 +786,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 [goto T94_LightPass:start]
 
 @label skill_input_and_accessible_text
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Test a Facet button threshold -> open_gate_button
@@ -795,7 +799,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 [goto T96_LocalCopy:start]
 
 @label study_rehearse_a_release
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Runtime checks -> skill_runtime_checks
@@ -804,7 +808,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 > All topics -> topics
 
 @label skill_runtime_checks
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Listen for pause and resume -> open_audio_take
@@ -817,7 +821,7 @@ narrator: Completed lessons: {b}${tutorial_count} / 100{/b}.
 [goto T98_SaveProbe:start]
 
 @label skill_packaging_and_attribution
-[hide ginger]
+[hide juniper]
 [bg room]
 [set ui.topicMap config/ui/tutorial-topics.properties]
 > Compare two distribution layouts -> open_artifact_diff

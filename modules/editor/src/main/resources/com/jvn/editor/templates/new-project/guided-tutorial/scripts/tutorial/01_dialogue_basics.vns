@@ -2,13 +2,14 @@
 @scenario tutorial_lesson_01
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
-[char ginger global on]
+[char juniper global on]
 [set ui.dialogueFadeMs 160]
 [stage clear]
-[show ginger beside_code normal]
+[show juniper beside_code welcome_close]
 [clear ui.dialogueFacet]
 [set tutorial_source scripts/tutorial/01_dialogue_basics.vns]
 [set tutorial_excerpt emphasis]
@@ -20,50 +21,49 @@ narrator: Use a speaker ID and a colon to put a line on screen. Then move the em
 [set tutorial_source scripts/tutorial/01_dialogue_basics.vns]
 [set tutorial_excerpt emphasis]
 [set ui.dialogueFacet tutorial_code]
-ginger: Look at the two lines that start with {b}ginger:{/b}. The colon separates my speaker ID from the words in the dialogue box. Advance once to see the first line.
+juniper: See {b}juniper:{/b} at the start of both lines? That's how the script gives me the next two sentences. Watch which word I stress.
 # region emphasis
-ginger: Click {b}Apply{/b} to save the value.
-[show ginger beside_code embarrassed]
-ginger: Click Apply to save the {b}value{/b}.
+juniper: Click {b}Apply{/b} to save the value.
+juniper: Click Apply to save the {b}value{/b}.
 # endregion
-ginger: The text is identical. In the first line, the bold tags identify a control. In the second, they emphasize what gets saved. Move the tags and replay the example.
+juniper: First I pointed out the button. Then I stressed what you're saving. Try moving the bold tags to {b}save{/b} and read it again.
 [set tutorial_excerpt speaker]
 # region speaker
 narrator: {i}This line uses the narrator ID and italic text.{/i}
 # endregion
-ginger: The speaker and formatting are independent. Change narrator to ginger on the previous line. The name changes while the italic formatting stays in place.
-[show ginger beside_code thoughtful]
+juniper: Change {b}narrator{/b} to {b}juniper{/b} on that line. My name will appear above the box. Will the words still be in italics?
+[show juniper beside_code thoughtful_close]
 [if !tutorial_still]
 [set tutorial_excerpt motion]
 # region motion
-ginger: Here is a {color=#FFD7A3}{wave}moving highlight{/wave}{/color}.
+juniper: Here is a {color=#FFD7A3}{wave}moving highlight{/wave}{/color}.
 # endregion
 [else]
 [set tutorial_excerpt still]
 # region still
-ginger: Here is a {color=#FFD7A3}{b}static highlight{/b}{/color}.
+juniper: Here is a {color=#FFD7A3}{b}static highlight{/b}{/color}.
 # endregion
 [endif]
-ginger: The outer tags set the colour. The inner tags apply the effect. Remove the inner pair and replay. Which part of the highlight stays?
+juniper: The outer tags set the colour. The inner tags apply the effect. Remove the inner pair and replay. Which part of the highlight stays?
 [set tutorial_excerpt emphasis]
-ginger: Read the first line from left to right. The speaker ID ends at the colon. Everything after it belongs to the dialogue, including the tags that tell the renderer which words to format.
-ginger: Placement matters. In the second example the opening tag moves past “Apply”, so the control name loses its emphasis even though the player reads exactly the same sentence.
+juniper: Read the first line from left to right. The speaker ID ends at the colon. Everything after it belongs to the dialogue, including the tags that tell the renderer which words to format.
+juniper: Placement matters. In the second example the opening tag moves past “Apply”, so the control name loses its emphasis even though the player reads exactly the same sentence.
 [clear ui.dialogueFacet]
 > Read a formatted line -> practice
 > Review question -> check
 > Back to topics -> return_hub
 @label check
-ginger: Which line displays dialogue?
-> ginger: Hello! -> correct
+juniper: Which line would make me say hello?
+> juniper: Hello! -> correct
 > @label start_here -> retry
 > Back to topics -> return_hub
 @label retry
-[show ginger guide confused]
-ginger: A label marks a destination. Look for the line that pairs a speaker ID with text to display.
+[show juniper guide thoughtful]
+juniper: A label marks a destination. Look for the line that pairs a speaker ID with text to display.
 [jump check]
 @label correct
-[show ginger guide normal]
-ginger: The colon separates the speaker ID from the text. You can edit either side independently.
+[show juniper guide happy]
+juniper: Hello! You put my ID before the colon and my words after it. Now you can write my next line.
 > Back to topics -> return_hub
 > Replay example -> start
 @label return_hub
@@ -79,24 +79,24 @@ ginger: The colon separates the speaker ID from the text. You can edit either si
 [end]
 
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [set tutorial_source scripts/tutorial/01_dialogue_basics.vns]
 [set tutorial_excerpt emphasis]
 [set ui.dialogueFacet tutorial_code]
-ginger: Take the first Apply line and duplicate it immediately below the original. You now have a control and an edit that you can compare with one click. Keep both on the same speaker.
-ginger: Move the closing bold tag to the end. Predict which words will turn bold, then replay. A period inside the tags turns bold too.
-ginger: Now change just the speaker ID on the duplicate to narrator. Look at the name above the box and at the bold words separately. Only one of those observations should change.
-ginger: With nested effects, work from the inside out. Remove the wave pair but keep the colour pair around the same words. Run it once with movement enabled, then with reduced motion.
+juniper: Take the first Apply line and duplicate it immediately below the original. You now have a control and an edit that you can compare with one click. Keep both on the same speaker.
+juniper: Move the closing bold tag to the end. Predict which words will turn bold, then replay. A period inside the tags turns bold too.
+juniper: Now change just the speaker ID on the duplicate to narrator. Look at the name above the box and at the bold words separately. Only one of those observations should change.
+juniper: With nested effects, work from the inside out. Remove the wave pair but keep the colour pair around the same words. Run it once with movement enabled, then with reduced motion.
 @label practice_question
-ginger: A word has the right colour, but the next three words also wave. Which edit isolates the problem?
+juniper: A word has the right colour, but the next three words also wave. Which edit isolates the problem?
 > Move the closing wave tag to the intended boundary. -> practice_result
 > Change the speaker ID. -> practice_hint
 > Back to topics -> return_hub
 @label practice_hint
-ginger: A speaker ID selects the name. Trace the opening and closing wave tags around the four words and find where the affected span actually ends.
+juniper: A speaker ID selects the name. Trace the opening and closing wave tags around the four words and find where the affected span actually ends.
 [jump practice_question]
 @label practice_result
-ginger: The closing tag sets the last affected character. Put it straight after the intended word and compare the duplicate with the original once more.
+juniper: The closing tag sets the last affected character. Put it straight after the intended word and compare the duplicate with the original once more.
 [clear ui.dialogueFacet]
 > Review question -> check
 > Try the exercise again -> practice

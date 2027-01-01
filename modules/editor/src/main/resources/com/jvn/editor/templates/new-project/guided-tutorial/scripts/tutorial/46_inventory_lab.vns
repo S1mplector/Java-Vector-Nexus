@@ -2,19 +2,20 @@
 @scenario tutorial_lesson_46
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [clear ui.dialogueFacet]
 @label lesson_prediction
-ginger: A guest has 40 health points and two teas. After one tea restores 20 points, which two numbers would you expect to change?
-> Work it through with Ginger -> lesson_reasoning
+juniper: A guest has 40 health points and two teas. After one tea restores 20 points, which two numbers would you expect to change?
+> Work it through with Juniper -> lesson_reasoning
 > Go to the demonstration -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_reasoning
-ginger: Health rises to 60 and one tea remains. Check both numbers after the event so a free heal or a lost item is easy to spot.
+juniper: Health rises to 60 and one tea remains. Check both numbers after the event so a free heal or a lost item is easy to spot.
 > Try the demonstration -> lesson_demo
 > Read the question again -> lesson_prediction
 > Leave this for later -> leave_lesson
@@ -22,7 +23,7 @@ ginger: Health rises to 60 and one tea remains. Check both numbers after the eve
 [set tutorial_source scripts/tutorial/46_inventory_lab.vns]
 [set tutorial_excerpt open_inventory]
 [set ui.dialogueFacet tutorial_code]
-ginger: The guest starts at 40 HP and carries two teas. Each useItem event consumes one and restores 20 HP. The paired fades illustrate the two events.
+juniper: The guest starts at 40 HP and carries two teas. Each useItem event consumes one and restores 20 HP. The paired fades illustrate the two events.
 @label lab
 > Play the item sequence -> demo
 > Back to topics -> return_hub
@@ -35,7 +36,7 @@ ginger: The guest starts at 40 HP and carries two teas. Each useItem event consu
 @label compare
 [set tutorial_source scripts/scenes/inventory_lab.jes]
 [set tutorial_excerpt healing]
-ginger: Predict the HP and item count. Check both with getStats and getInventory. The timeline draws the icons. a live HUD would read those values.
+juniper: Predict the HP and item count. Check both with getStats and getInventory. The timeline draws the icons. a live HUD would read those values.
 [jump lab]
 @label return_hub
 [clear ui.dialogueFacet]
@@ -49,32 +50,34 @@ ginger: Predict the HP and item count. Check both with getStats and getInventory
 [end]
 
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [set ui.dialogueFacet tutorial_code]
-ginger: Set starting HP to 90 and rerun both events. What should happen?
+juniper: Set starting HP to 90 and rerun both events. What should happen?
 > HP increases to 130. -> practice_hint
 > HP stops at the configured maximum of 100. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: Start at 90 and read the maximum before adding any healing. How much room is there below the cap?
+juniper: Start at 90 and read the maximum before adding any healing. How much room is there below the cap?
 [jump practice]
 @label practice_result
-ginger: Each use consumes one item and restores its configured amount, capped at maxHp.
+juniper: Each use consumes one item and restores its configured amount, capped at maxHp.
 [clear ui.dialogueFacet]
 > Review question -> check
 > Try the lab again -> start
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide normal]
-ginger: What remains after two teas restore 20 each, starting at 40 HP?
+[show juniper guide welcome]
+juniper: What remains after two teas restore 20 each, starting at 40 HP?
 > 80 HP and zero teas. -> correct
 > 40 HP and two teas. -> retry
 > Back to topics -> return_hub
 @label retry
-ginger: Write down health and inventory after the first tea. Then apply exactly the same operation a second time.
+[show juniper guide thoughtful]
+juniper: Write down health and inventory after the first tea. Then apply exactly the same operation a second time.
 [jump check]
 @label correct
-ginger: Each use consumes one item and restores its configured amount, capped at maxHp.
+[show juniper guide happy]
+juniper: Each use consumes one item and restores its configured amount, capped at maxHp.
 > Back to topics -> return_hub
 > Replay example -> start

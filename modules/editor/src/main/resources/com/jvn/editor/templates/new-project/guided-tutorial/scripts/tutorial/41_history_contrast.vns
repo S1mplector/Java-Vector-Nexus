@@ -2,19 +2,20 @@
 @scenario tutorial_lesson_41
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [clear ui.dialogueFacet]
 @label lesson_prediction
-ginger: Imagine missing the colour of the notebook in the previous line. Where could you find the exact wording again?
-> Work it through with Ginger -> lesson_reasoning
+juniper: Imagine missing the colour of the notebook in the previous line. Where could you find the exact wording again?
+> Work it through with Juniper -> lesson_reasoning
 > Go to the demonstration -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_reasoning
-ginger: Open the dialogue history. Locate the sentence, read its colour word, then return to the current line.
+juniper: Open the dialogue history. Locate the sentence, read its colour word, then return to the current line.
 > Try the demonstration -> lesson_demo
 > Read the question again -> lesson_prediction
 > Leave this for later -> leave_lesson
@@ -23,8 +24,8 @@ ginger: Open the dialogue history. Locate the sentence, read its colour word, th
 [set tutorial_excerpt history]
 [set ui.dialogueFacet tutorial_code]
 # region history
-ginger: The copper bookmark is in the blue notebook.
-ginger: Press {b}B{/b} during dialogue to open history. Find the notebook colour in the previous line, close history and answer.
+juniper: The copper bookmark is in the blue notebook.
+juniper: Press {b}B{/b} during dialogue to open history. Find the notebook colour in the previous line, close history and answer.
 # endregion
 > Blue -> notebook_blue
 > Green -> hint
@@ -32,11 +33,11 @@ ginger: Press {b}B{/b} during dialogue to open history. Find the notebook colour
 > Practice exercise -> practice
 > Review question -> check
 @label notebook_blue
-ginger: Open history over a light scene, then a dark one. Can you still read the speaker, line and selected row?
+juniper: Open history over a light scene, then a dark one. Can you still read the speaker, line and selected row?
 > Replay the example -> start
 > Back to topics -> return_hub
 @label hint
-ginger: Look for the earlier line mentioning the bookmark.
+juniper: Look for the earlier line mentioning the bookmark.
 [jump start]
 @label return_hub
 [clear ui.dialogueFacet]
@@ -50,33 +51,34 @@ ginger: Look for the earlier line mentioning the bookmark.
 [end]
 
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [set ui.dialogueFacet tutorial_code]
-ginger: Test a bright and a dark scene. What should you check?
+juniper: Test a bright and a dark scene. What should you check?
 > Whether the character changes expression. -> practice_hint
 > Text and speaker contrast against the actual history panel. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: Open history over each background. Try reading the speaker name and the whole line before judging either colour.
+juniper: Open history over each background. Try reading the speaker name and the whole line before judging either colour.
 [jump practice]
 @label practice_result
-ginger: The history text and controls should remain legible over both scenes.
+juniper: The history text and controls should remain legible over both scenes.
 [clear ui.dialogueFacet]
 > Review question -> check
 > Try the interactive lab again -> start
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide normal]
-ginger: Where should the backlog text colour be edited?
+[show juniper guide welcome]
+juniper: Where should the backlog text colour be edited?
 > The history menu style. -> correct
 > The voice audio cue. -> retry
 > Back to topics -> return_hub
 @label retry
-[show ginger guide confused]
-ginger: The logged sentence is already correct. Which setting controls how the history panel draws it?
+[show juniper guide thoughtful]
+juniper: The logged sentence is already correct. Which setting controls how the history panel draws it?
 [jump check]
 @label correct
-ginger: The history style controls the displayed text ink. Dialogue provides the logged content.
+[show juniper guide happy]
+juniper: The history style controls the displayed text ink. Dialogue provides the logged content.
 > Back to topics -> return_hub
 > Replay example -> start

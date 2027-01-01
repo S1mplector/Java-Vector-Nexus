@@ -2,11 +2,12 @@
 @scenario tutorial_lesson_59
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code normal]
+[show juniper beside_code welcome]
 [clear ui.dialogueFacet]
 [set tutorial_source scripts/definitions/characters.vns]
 [set tutorial_excerpt poses]
@@ -23,10 +24,10 @@ narrator: If a character goes missing, follow its image declaration before chang
 > Check my understanding -> check
 > Back to topics -> return_hub
 @label practice
-[show ginger beside_code thoughtful]
-narrator: In a test copy, change ginger_angry.png to a name that does not exist. Run the dependency check. Which edit repairs this particular error?
+[show juniper beside_code thoughtful]
+narrator: In a test copy, change juniper_surprised.png to a name that does not exist. Run the dependency check. Which edit repairs this particular error?
 > Restore the filename in the declaration -> practice_result
-> Move Ginger to the center -> practice_hint
+> Move Juniper to the center -> practice_hint
 > Back to topics -> return_hub
 @label practice_hint
 narrator: Position changes where the sprite would be drawn after loading.
@@ -39,7 +40,7 @@ narrator: Restoring the filename lets the declaration resolve to an image again.
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide thoughtful]
+[show juniper guide welcome]
 narrator: What is the most useful test after fixing the path?
 > Increase the frame rate -> retry
 > Scan again and show the expression -> correct

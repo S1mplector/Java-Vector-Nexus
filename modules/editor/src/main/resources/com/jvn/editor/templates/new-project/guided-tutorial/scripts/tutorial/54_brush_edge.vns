@@ -2,11 +2,12 @@
 @scenario tutorial_lesson_54
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code normal]
+[show juniper beside_code welcome_close]
 [clear ui.dialogueFacet]
 [set tutorial_source scripts/tutorial/examples/GlassDockBar.java]
 [set tutorial_excerpt brush]
@@ -23,7 +24,7 @@ narrator: The original pencil dock used two pictures for each button. One holds 
 > Check my understanding -> check
 > Back to topics -> return_hub
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 narrator: The clip grows from left to right as the icon lifts. The drawing after the clip is restored is visible at every stage. Which layer is that?
 > The pencil drawing -> practice_result
 > The watercolor wash -> practice_hint
@@ -39,7 +40,7 @@ narrator: The pencil outline is the final layer. As the brush uncovers more pigm
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide thoughtful]
+[show juniper guide welcome]
 narrator: Which change would make the paint spill outside the icon?
 > Changing the button label -> retry
 > Replacing the shaped wash with a solid square -> correct

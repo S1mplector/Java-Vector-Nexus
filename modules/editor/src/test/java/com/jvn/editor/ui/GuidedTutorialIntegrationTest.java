@@ -11,12 +11,16 @@ import com.jvn.core.vn.ui.VnFacetSpec;
 import com.jvn.core.vn.ui.VnReactiveScreenLoader;
 import com.jvn.core.vn.text.TextEffect;
 import com.jvn.core.vn.text.TextParser;
+import com.jvn.fx.image.FxImageEffectCache;
 import com.jvn.fx.menu.MenuRenderer;
 import com.jvn.fx.menu.MenuTheme;
 import com.jvn.fx.testkit.FxToolkit;
 import com.jvn.fx.testkit.FxToolkitExtension;
 import com.jvn.fx.vn.VnRenderer;
 import com.jvn.fx.vn.VnTopicMapView;
+import com.jvn.pikupiku.PikupikuPlugin;
+import com.jvn.plugin.api.PluginEnvironment;
+import com.jvn.plugin.runtime.PluginHost;
 import com.jvn.scripting.jes.JesLoader;
 import java.awt.image.BufferedImage;
 import java.lang.reflect.Field;
@@ -27,6 +31,7 @@ import javafx.geometry.Rectangle2D;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.RadioButton;
+import javafx.scene.image.Image;
 import javafx.stage.Stage;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
@@ -96,10 +101,11 @@ class GuidedTutorialIntegrationTest {
     try (var reader = Files.newBufferedReader(project.resolve("config/ui/dialogue.layout"))) { layout.load(reader); }
     assertEquals("#FFFFFF", layout.getProperty("nameTextColor"));
     assertEquals("#000000B8", layout.getProperty("textBoxColor"));
-    for (String pose : List.of("normal", "angry", "shy", "sad", "confused", "embarrassed", "annoyed", "thoughtful")) {
-      var bitmap = ImageIO.read(project.resolve("assets/tutorial/ginger_" + pose + ".png").toFile());
-      assertEquals(500, bitmap.getWidth(), pose);
-      assertEquals(1280, bitmap.getHeight(), pose);
+    for (String pose : List.of("welcome", "happy", "thoughtful", "surprised",
+        "welcome_close", "happy_close", "thoughtful_close", "surprised_close")) {
+      var bitmap = ImageIO.read(project.resolve("assets/tutorial/juniper_" + pose + ".png").toFile());
+      assertEquals(pose.endsWith("_close") ? 1272 : 795, bitmap.getWidth(), pose);
+      assertEquals(1590, bitmap.getHeight(), pose);
       assertTrue(bitmap.getColorModel().hasAlpha(), pose);
     }
     for (String jes : List.of("panel", "collider", "widgets", "camera", "tile_world", "physics_lab", "ai_lab", "inventory_lab", "input_lab", "return_lab", "trigger_lab", "parallel_lab",
@@ -109,6 +115,7 @@ class GuidedTutorialIntegrationTest {
     AssetCatalog.setDefaultManager(new FilesystemAssetManager(project));
     try {
       verifySourcePanels();
+      verifyJuniperDrawings(open(new VnScenarioLoader(), "story/tutorial_hub.vns", Map.of()));
       verifyMapCharactersStartInsideTheirTile(project);
       for (String id : List.of("new_game", "continue", "settings", "quit")) {
         var icon = project.resolve(MenuTheme.tutorialAeroIcon(id));
@@ -155,6 +162,9 @@ class GuidedTutorialIntegrationTest {
           VnScene scene = open(loader, lesson.path().substring("scripts/".length()), progress);
           assertNotNull(scene.getScenario().getStagePreset("dusk"), lesson.path());
           assertEquals("room", scene.getState().getCurrentBackgroundId(), lesson.path());
+          if (scene.getState().getCharacterPosition("juniper") != null) {
+            assertJuniperMotion(scene, !still && !lesson.path().endsWith("18_plugins_and_line_boil.vns"));
+          }
           String question = scene.getState().getCurrentNode().getDialogue().getText();
           goToChoice(scene, "lesson_demo", lesson.path());
           if (!still && scene.getScenario().getLabelIndex("lesson_reasoning") != null) {
@@ -227,7 +237,17 @@ class GuidedTutorialIntegrationTest {
       assertEquals(true, savedBoard.getState().getVariables().get("tutorial_still"));
       assertEquals(7, savedBoard.getState().getVariables().get("tutorial_count"));
       for (boolean still : List.of(false, true)) {
-        var dialogue = open(loader, "tutorial/01_dialogue_basics.vns", Map.of("tutorial_still", still));
+        var effects = open(loader, "tutorial/18_plugins_and_line_boil.vns", Map.of("tutorial_still", still));
+        goToChoice(effects, "lesson_demo", "sprite effects");
+        pick(effects, "lesson_demo");
+        assertJuniperMotion(effects, false);
+        effects.advance();
+        assertJuniperMotion(effects, !still);
+        effects.advance();
+        assertJuniperMotion(effects, false);
+
+        var dialogue = open(loader, "tutorial/01_dialogue_basics.vns", effects.getState().getVariables());
+        assertJuniperMotion(dialogue, !still);
         goToChoice(dialogue, "lesson_demo", "demonstration");
         pick(dialogue, "lesson_demo");
         boolean foundHighlight = false;
@@ -250,9 +270,9 @@ class GuidedTutorialIntegrationTest {
         pick(movement, "lesson_demo");
         movement.update(800);
         var state = movement.getState();
-        var desk = state.getCharacterPosition("ginger");
+        var desk = state.getCharacterPosition("juniper");
         movement.advance();
-        var mark = state.getCharacterPosition("ginger");
+        var mark = state.getCharacterPosition("juniper");
         assertEquals(still, desk.equals(mark));
         var visual = state.getCharacterVisual(mark);
         double start = visual.getSlideDistance(mark, CharacterPosition::getXFraction);
@@ -278,19 +298,36 @@ class GuidedTutorialIntegrationTest {
           capture(movement, "walk-end");
         }
       }
+      var reunion = open(loader, "tutorial/03_expressions_and_characters.vns", Map.of());
+      goToChoice(reunion, "lesson_demo", "expressions");
+      pick(reunion, "lesson_demo");
+      var position = reunion.getState().getCharacterPosition("juniper");
+      for (String pose : List.of("surprised_close", "happy_close")) {
+        reunion.advance();
+        reunion.update(700);
+        assertJuniper(reunion, pose);
+        assertEquals("You came back.", reunion.getState().getCurrentNode().getDialogue().getText());
+        assertEquals(position, reunion.getState().getCharacterPosition("juniper"));
+        capture(reunion, "reunion-" + pose);
+      }
       var hub = open(loader, "story/tutorial_hub.vns", Map.of());
       assertEquals(VnNodeType.DIALOGUE, hub.getState().getCurrentNode().getType());
       var welcome = hub.getState().getCurrentNode().getDialogue();
-      assertEquals("Ginger", welcome.getSpeakerName());
-      assertTrue(welcome.getText().startsWith("Hello, welcome to the JVN tutorial! I'm Ginger."));
+      assertJuniper(hub, "happy_close");
+      assertJuniperMotion(hub, true);
+      assertTrue(welcome.getText().startsWith("Hi, I'm Juniper! Welcome to JVN."));
+      hub.update(700);
+      capture(hub, "juniper-greeting");
       hub.advance();
+      hub.update(700);
+      assertJuniper(hub, "welcome_close");
       assertEquals("tutorial_code", hub.getState().getVariable("ui.dialogueFacet"));
       assertEquals("welcome", hub.getState().getVariable("tutorial_excerpt"));
       capture(hub, "welcome-code");
       goToChoice(hub, "goodbye", "greeting");
       hub.update(700);
       assertNull(hub.getState().getVariable("ui.dialogueFacet"));
-      assertNull(hub.getState().getCharacterPosition("ginger"));
+      assertNull(hub.getState().getCharacterPosition("juniper"));
       assertEquals("config/ui/tutorial-topics.properties", hub.getState().getVariable("ui.topicMap"));
       assertEquals(21, hub.getState().getCurrentNode().getChoices().size());
       verifyMapView(hub);
@@ -632,6 +669,58 @@ class GuidedTutorialIntegrationTest {
     }
   }
 
+  /** Skip past a full queue without ever asking for the first four poses again. */
+  private void verifyJuniperDrawings(VnScene scene) throws Exception {
+    var effect = CharacterImageEffect.from(scene.getState().getVariables(), "juniper");
+    var previous = ImageEffects.registry();
+    try (var host = PluginHost.builder(PluginEnvironment.RUNTIME).userDataDirectory(parent.resolve("plugins")).build()) {
+      host.addBundled(new PikupikuPlugin());
+      host.start();
+      ImageEffects.install(host.registries().imageEffects());
+      assertTrue(ImageEffects.registry().find(effect.id()).isPresent());
+      List<Image> sprites = new ArrayList<>();
+      for (String pose : List.of("welcome", "thoughtful", "surprised", "happy", "happy_close")) {
+        String file = scene.getScenario().getCharacter("juniper").getExpressionPath(pose);
+        sprites.add(new Image(project.resolve(file).toUri().toString()));
+      }
+      var cache = new FxImageEffectCache();
+      try {
+        FxToolkit.runFx(() -> {
+          for (Image sprite : sprites) cache.frame(sprite, effect.id(), effect.parameters(), 0);
+        });
+        Image last = sprites.getLast();
+        long limit = System.nanoTime() + 5_000_000_000L;
+        Image first;
+        do {
+          first = FxToolkit.runFx(() -> cache.frame(last, effect.id(), effect.parameters(), 0));
+          if (first != last) break;
+          Thread.sleep(10);
+        } while (System.nanoTime() < limit);
+        assertNotSame(last, first, "A skipped pose must not block later expressions");
+        Image second = FxToolkit.runFx(() -> cache.frame(last, effect.id(), effect.parameters(), 167));
+        Image third = FxToolkit.runFx(() -> cache.frame(last, effect.id(), effect.parameters(), 334));
+        Image drawing = first;
+        FxToolkit.runFx(() -> {
+          int[] source = FxImageEffectCache.copyPixels(last).pixels();
+          int[] ink = FxImageEffectCache.copyPixels(drawing).pixels();
+          assertEquals(source.length, ink.length);
+          for (int i = 0; i < ink.length; i++) {
+            if ((ink[i] >>> 24) != (source[i] >>> 24)) fail("Line boil moved Juniper's silhouette at " + i);
+          }
+          assertFalse(Arrays.equals(ink, FxImageEffectCache.copyPixels(second).pixels()));
+          assertFalse(Arrays.equals(ink, FxImageEffectCache.copyPixels(third).pixels()));
+        });
+        assertNotSame(second, third);
+        assertSame(first, FxToolkit.runFx(() -> cache.frame(last, effect.id(), effect.parameters(), 500)));
+        assertSame(last, FxToolkit.runFx(() -> cache.frame(last, "", Map.of(), 500)));
+      } finally {
+        FxToolkit.runFx(cache::close);
+      }
+    } finally {
+      ImageEffects.install(previous);
+    }
+  }
+
   private void verifySourcePanels() throws Exception {
     var assets = new AssetCatalog();
     for (String panel : List.of("tutorial_code", "tutorial_workshop")) {
@@ -671,6 +760,25 @@ class GuidedTutorialIntegrationTest {
     scene.getState().getVariables().putAll(variables);
     scene.onEnter();
     return scene;
+  }
+
+  private static void assertJuniperMotion(VnScene scene, boolean enabled) {
+    var effect = CharacterImageEffect.from(scene.getState().getVariables(), "juniper");
+    assertEquals(enabled ? "pikupiku.lineboil" : "", effect.id(), scene.getScenario().getId());
+    if (enabled) {
+      assertEquals(3.0, effect.parameters().get("frames"));
+      assertEquals(6.0, effect.parameters().get("fps"));
+    }
+  }
+
+  private static void assertJuniper(VnScene scene, String expression) {
+    var state = scene.getState();
+    assertEquals("Juniper", state.getCurrentNode().getDialogue().getSpeakerName());
+    assertNotNull(state.getCharacterPosition("juniper"));
+    assertEquals(1, state.getVisibleCharacters().size());
+    assertEquals(expression, state.getVisibleCharacters().values().iterator().next().getExpression());
+    assertEquals("assets/tutorial/juniper_" + expression + ".png",
+        scene.getScenario().getCharacter("juniper").getExpressionPath(expression));
   }
 
   private static void goToChoice(VnScene scene, String target, String description) {

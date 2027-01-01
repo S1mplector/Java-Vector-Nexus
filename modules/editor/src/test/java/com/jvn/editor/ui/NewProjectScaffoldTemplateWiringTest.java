@@ -67,13 +67,13 @@ class NewProjectScaffoldTemplateWiringTest {
     for (String path : STORY_TEMPLATE_PATHS) {
       String rendered = render(path);
       assertDoesNotThrow(
-          () -> parseVns(rendered),
+          () -> parseVns(path, rendered),
           () -> "Runtime parser rejected rendered story template " + path);
     }
     for (String path : TUTORIAL_TEMPLATE_PATHS) {
       String rendered = render(path);
       assertDoesNotThrow(
-          () -> parseVns(rendered),
+          () -> parseVns(path, rendered),
           () -> "Runtime parser rejected rendered tutorial template " + path);
     }
   }
@@ -214,7 +214,7 @@ class NewProjectScaffoldTemplateWiringTest {
     return rendered.replace("\r\n", "\n").replace("\r", "\n");
   }
 
-  private static void parseVns(String rendered) throws Exception {
+  private static void parseVns(String relativePath, String rendered) throws Exception {
     String sharedCharacters = """
         @character lavender "Lavender"
         @character narrator "Narrator"
@@ -224,12 +224,18 @@ class NewProjectScaffoldTemplateWiringTest {
         @charimg lavender happy assets/lavender.png
         @charimg lavender emphasis assets/lavender.png
         """;
-    String definitions = rendered.contains("ginger ") ? loadTemplate("guided-tutorial/characters.vns") : sharedCharacters;
+    boolean tutorial = isCourse(relativePath);
+    String definitions = tutorial ? loadTemplate("guided-tutorial/characters.vns") : sharedCharacters;
     String stage = loadTemplate("assets/tutorial/dusk.stagepreset");
+    String motion = loadTemplate("guided-tutorial/scripts/definitions/juniper_motion.vns");
     new VnScriptParser().parse(
         new ByteArrayInputStream(rendered.getBytes(StandardCharsets.UTF_8)),
         "scaffold-test.vns",
-        path -> new ByteArrayInputStream((path.endsWith(".stagepreset") ? stage : definitions).getBytes(StandardCharsets.UTF_8)));
+        path -> {
+          String content = path.endsWith(".stagepreset") ? stage
+              : path.endsWith("juniper_motion.vns") ? motion : definitions;
+          return new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8));
+        });
   }
 
   private static void assertWhiteBackground(String relativePath) throws Exception {
@@ -253,8 +259,12 @@ class NewProjectScaffoldTemplateWiringTest {
     }
   }
 
+  private static boolean isCourse(String relativePath) {
+    return relativePath.startsWith("scripts/tutorial/") || relativePath.equals("scripts/story/tutorial_hub.vns");
+  }
+
   private static String loadTemplate(String relativePath) throws Exception {
-    boolean course = relativePath.startsWith("scripts/tutorial/") || relativePath.equals("scripts/story/tutorial_hub.vns");
+    boolean course = isCourse(relativePath);
     String resourcePath = "com/jvn/editor/templates/new-project/" + (course ? "guided-tutorial/" : "") + relativePath;
     try (InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(resourcePath)) {
       assertNotNull(in, "Missing scaffold template resource: " + resourcePath);

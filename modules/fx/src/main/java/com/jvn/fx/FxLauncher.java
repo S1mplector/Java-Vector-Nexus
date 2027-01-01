@@ -625,6 +625,8 @@ public class FxLauncher extends Application {
         topicMap.sync(currentScene instanceof VnScene vn ? vn : null, runtimeProjectRoot);
         pollProjectHotReload();
         if (!frame.render()) return;
+        // Keep held drawings and text effects still under the pause and history menus.
+        if (currentScene instanceof VnScene && vnRenderer != null) vnRenderer.updateAnimation(frame.deltaMs());
         hubMonitor.frame(now, primaryStage.isIconified() ? 10 : targetFps);
         // Use the AnimationTimer's nanosecond clock for the HUD. Engine frame
         // statistics intentionally store millisecond deltas and can therefore

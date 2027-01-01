@@ -2,11 +2,12 @@
 @scenario tutorial_lesson_65
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code normal]
+[show juniper beside_code welcome_close]
 [clear ui.dialogueFacet]
 [set tutorial_source scripts/tutorial/workbench.txt]
 [set tutorial_excerpt plugin_identity]
@@ -23,7 +24,7 @@ narrator: An extension ships as a JAR. JVN reads jvn-plugin.json from the root o
 > Check my understanding -> check
 > Back to topics -> return_hub
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 narrator: You want players to see the name Hello Tools. Which field can change without changing the plugin's identity?
 > name -> practice_result
 > id -> practice_hint
@@ -39,7 +40,7 @@ narrator: The name controls the words players see. Keeping the ID lets an existi
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide thoughtful]
+[show juniper guide welcome]
 narrator: What does entrypoint identify?
 > The text shown in the Tools menu -> retry
 > The Java class JVN creates -> correct

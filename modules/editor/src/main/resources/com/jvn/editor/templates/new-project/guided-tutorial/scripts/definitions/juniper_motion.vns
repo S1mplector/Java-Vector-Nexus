@@ -1,0 +1,15 @@
+# Three held ink drawings. Keep the watercolor wash and silhouette fixed.
+[if tutorial_still]
+[set character.juniper.imageEffect none]
+[else]
+[set character.juniper.imageEffect pikupiku.lineboil]
+# region ink
+[set character.juniper.imageEffect.frames 3]
+[set character.juniper.imageEffect.fps 6]
+[set character.juniper.imageEffect.strength 1.65]
+[set character.juniper.imageEffect.amplitude 1.35]
+[set character.juniper.imageEffect.noiseScale 18]
+[set character.juniper.imageEffect.ink 0.30]
+[set character.juniper.imageEffect.inkTone 46]
+# endregion
+[endif]

@@ -29,8 +29,8 @@ class PuppeteerAuthoringFxTest {
     @TempDir Path root;
 
     private void withActor(Consumer<PuppeteerWindow> check) throws Exception {
-        for (String name : List.of("shy", "smile")) {
-            try (var image = getClass().getResourceAsStream("/com/jvn/editor/templates/new-project/assets/tutorial/ginger_shy.png")) {
+        for (String name : List.of("thoughtful", "happy")) {
+            try (var image = getClass().getResourceAsStream("/com/jvn/editor/templates/new-project/assets/tutorial/juniper_" + name + ".png")) {
                 Files.copy(image, root.resolve(name + ".png"));
             }
         }
@@ -42,22 +42,22 @@ class PuppeteerAuthoringFxTest {
                     window.setProjectRoot(root.toFile());
                     window.setTimelineName("arrival");
                     var scene = new JesScene2D();
-                    var actor = new Sprite2D("shy.png", 100, 300);
+                    var actor = new Sprite2D("thoughtful.png", 100, 300);
                     actor.setPosition(310, 420);
                     scene.add(actor);
-                    scene.registerEntity("ginger", actor);
+                    scene.registerEntity("juniper", actor);
                     var backdrop = new Panel2D(1920, 1080);
                     scene.add(backdrop);
                     scene.registerEntity("bg_current", backdrop);
                     window.setLaunchSceneSnapshot(PuppeteerLauncherPanel.resolveSnapshot("""
-                        @character ginger "Ginger"
-                        @charimg ginger shy shy.png
-                        @charimg ginger smile smile.png
-                        [show ginger right shy]
+                        @character juniper "Juniper"
+                        @charimg juniper thoughtful thoughtful.png
+                        @charimg juniper happy happy.png
+                        [show juniper right thoughtful]
                         Narrator: Hello.
                         """, 4));
                     window.setScene(scene);
-                    window.timelinePanel.setSelectedEntity("ginger");
+                    window.timelinePanel.setSelectedEntity("juniper");
                     window.timelinePanel.setSelectedProperty(PropertyType.X);
                     window.getScene().getRoot().applyCss();
                     window.getScene().getRoot().layout();
@@ -137,7 +137,7 @@ class PuppeteerAuthoringFxTest {
         withActor(w -> {
             var root = w.getScene().getRoot();
             var tree = (EntitySelector) root.lookup("EntitySelector");
-            assertEquals("character", tree.entityType("ginger"));
+            assertEquals("character", tree.entityType("juniper"));
             assertEquals("background", tree.entityType("bg_current"));
             assertFalse(w.isCodePaneVisible());
             assertNotNull(root.lookup(".puppeteer-icon-refresh .image-view"));
@@ -155,27 +155,27 @@ class PuppeteerAuthoringFxTest {
             w.project.setPlayheadMs(550);
             var root = w.getScene().getRoot();
             var list = (ListView<?>) root.lookup("#puppeteer-expressions");
-            list.getSelectionModel().select(list.getItems().indexOf("smile"));
+            list.getSelectionModel().select(list.getItems().indexOf("happy"));
             assertTrue(w.isExpressionPreviewActive());
-            var sprite = (Sprite2D) w.scene.find("ginger");
-            assertTrue(sprite.getImagePath().endsWith("smile.png"));
+            var sprite = (Sprite2D) w.scene.find("juniper");
+            assertTrue(sprite.getImagePath().endsWith("happy.png"));
             ((Button) root.lookup("#puppeteer-key-expression")).fire();
             assertFalse(w.isExpressionPreviewActive());
             assertEquals(550, w.project.getEditorEventCues().getFirst().getTimeMs());
-            w.keyExpression("ginger", "shy");
+            w.keyExpression("juniper", "thoughtful");
             assertEquals(1, w.project.getEditorEventCues().size());
             w.executeUndo();
-            assertTrue(sprite.getImagePath().endsWith("smile.png"));
+            assertTrue(sprite.getImagePath().endsWith("happy.png"));
             w.executeUndo();
             assertTrue(w.project.getEditorEventCues().isEmpty());
-            assertEquals("shy.png", sprite.getImagePath());
+            assertEquals("thoughtful.png", sprite.getImagePath());
         });
     }
 
     @Test void fineNudgeRippleAndLoopRespectSelectionAndUndo() throws Exception {
         withActor(w -> {
             var panel = w.timelinePanel;
-            var track = w.project.getTrack("ginger");
+            var track = w.project.getTrack("juniper");
             for (double t : new double[]{100, 500, 1300}) track.addKeyframe(PropertyType.X, new Keyframe(t, t));
             panel.setSnapEnabled(true);
             panel.setSnapStepMs(50);
@@ -203,11 +203,11 @@ class PuppeteerAuthoringFxTest {
     @Test void bulkRetimeRestoresEachOriginalKeyAndItsSelection() throws Exception {
         withActor(w -> {
             var panel = w.timelinePanel;
-            var track = w.project.getTrack("ginger");
+            var track = w.project.getTrack("juniper");
             var keys = List.of(new Keyframe(100, 1), new Keyframe(500, 2), new Keyframe(1300, 3));
             for (var key : keys) {
                 track.addKeyframe(PropertyType.X, key);
-                panel.getSelectionModel().select(KeyframeSelectionModel.ref("ginger", PropertyType.X, key));
+                panel.getSelectionModel().select(KeyframeSelectionModel.ref("juniper", PropertyType.X, key));
             }
             assertTrue(panel.distributeSelectedKeyframes());
             assertTrue(panel.reverseSelectedKeyframes());

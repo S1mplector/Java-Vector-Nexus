@@ -2,19 +2,20 @@
 @scenario tutorial_lesson_38
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [clear ui.dialogueFacet]
 @label lesson_prediction
-ginger: Suppose the card called Dialogue is renamed First words. Which part of the map should stay the same so old routes still open the lesson?
-> Work it through with Ginger -> lesson_reasoning
+juniper: Suppose the card called Dialogue is renamed First words. Which part of the map should stay the same so old routes still open the lesson?
+> Work it through with Juniper -> lesson_reasoning
 > Go to the demonstration -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_reasoning
-ginger: Keep the choice target stable. A title is what the reader sees. A target is the name the script follows.
+juniper: Keep the choice target stable. A title is what the reader sees. A target is the name the script follows.
 > Try the demonstration -> lesson_demo
 > Read the question again -> lesson_prediction
 > Leave this for later -> leave_lesson
@@ -22,12 +23,12 @@ ginger: Keep the choice target stable. A title is what the reader sees. A target
 [set tutorial_source config/ui/tutorial-topics.properties]
 [set tutorial_excerpt sample_card]
 [set ui.dialogueFacet tutorial_code]
-ginger: Follow UI, gameplay and release labs to Controls and navigation. That group contains this lesson. Open config/ui/tutorial-topics.properties and change the title on its card.
+juniper: Follow UI, gameplay and release labs to Controls and navigation. That group contains this lesson. Open config/ui/tutorial-topics.properties and change the title on its card.
 # region link
 # open_topic_map.title=Choice maps and navigation
 # endregion
-ginger: Restart the tutorial, advance past my introduction and select the renamed card on the tree. It still opens this script. Compare the card ID with open_topic_map in tutorial_hub.vns.
-ginger: Drag empty space to pan. Press Ctrl+F or Command+F to find a card. Select a match, then press Enter to open it. Home fits the map.
+juniper: Restart the tutorial, advance past my introduction and select the renamed card on the tree. It still opens this script. Compare the card ID with open_topic_map in tutorial_hub.vns.
+juniper: Drag empty space to pan. Press Ctrl+F or Command+F to find a card. Select a match, then press Enter to open it. Home fits the map.
 > Back to topics -> return_hub
 > Practice exercise -> practice
 > Review question -> check
@@ -43,33 +44,34 @@ ginger: Drag empty space to pan. Press Ctrl+F or Command+F to find a card. Selec
 [end]
 
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [set ui.dialogueFacet tutorial_code]
-ginger: You renamed the lesson in the map config. What should the next playthrough do?
+juniper: You renamed the lesson in the map config. What should the next playthrough do?
 > Open a new script with the same name as the new title. -> practice_hint
 > Display the new title and open the same route. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: Look at the map entry on each side of the equals sign. Which side did your edit change?
+juniper: Look at the map entry on each side of the equals sign. Which side did your edit change?
 [jump practice]
 @label practice_result
-ginger: Title and destination are independent fields. Reopen the map and test the renamed card.
+juniper: Title and destination are independent fields. Reopen the map and test the renamed card.
 [clear ui.dialogueFacet]
 > Review question -> check
 > Try the interactive lab again -> start
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide normal]
-ginger: What must a lesson card's target match?
+[show juniper guide welcome]
+juniper: What must a lesson card's target match?
 > A VNS choice target. -> correct
 > The image file name. -> retry
 > Back to topics -> return_hub
 @label retry
-[show ginger guide confused]
-ginger: Find the arrow on the matching choice in tutorial_hub.vns. Compare the name after it with the card ID.
+[show juniper guide thoughtful]
+juniper: Find the arrow on the matching choice in tutorial_hub.vns. Compare the name after it with the card ID.
 [jump check]
 @label correct
-ginger: Follow the lesson ID in the group’s lessons list to the choice with the same target in the hub.
+[show juniper guide happy]
+juniper: Follow the lesson ID in the group’s lessons list to the choice with the same target in the hub.
 > Back to topics -> return_hub
 > Replay example -> start

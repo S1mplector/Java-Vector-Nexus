@@ -14,7 +14,7 @@ workshop: A Puppeteer motif gives a short group of actions a name and parameters
 > Start the exercise -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_demo
-exercise: In Puppeteer's timeline source, use the example with a Ginger track that starts visible. Run it at 300 ms, then change the invocation to 900 ms.
+exercise: In Puppeteer's timeline source, use the example with a Juniper track that starts visible. Run it at 300 ms, then change the invocation to 900 ms.
 @label work
 > Compare the result -> compare
 > Read the instructions again -> lesson_demo

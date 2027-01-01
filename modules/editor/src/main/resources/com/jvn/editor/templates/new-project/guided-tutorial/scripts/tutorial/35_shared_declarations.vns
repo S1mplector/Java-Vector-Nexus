@@ -2,11 +2,12 @@
 @scenario tutorial_lesson_35
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful]
 [clear ui.dialogueFacet]
 [set tutorial_source scripts/tutorial/35_shared_declarations.vns]
 [set tutorial_excerpt reuse]
@@ -18,12 +19,12 @@ narrator: Shared declarations describe assets once. Trace the include to the def
 [set tutorial_source scripts/tutorial/35_shared_declarations.vns]
 [set tutorial_excerpt reuse]
 [set ui.dialogueFacet tutorial_code]
-ginger: The map and the lessons import common project definitions. Here is a room background and a position from the shared file.
+juniper: The map and the lessons import common project definitions. Here is a room background and a position from the shared file.
 # region reuse
 [bg room]
-[show ginger rightmark thoughtful]
+[show juniper rightmark thoughtful]
 # endregion
-ginger: In characters.vns, change rightmark from 0.78 to 0.68. Replay this lesson and Character movement. Both read the same position.
+juniper: In characters.vns, change rightmark from 0.78 to 0.68. Replay this lesson and Character movement. Both read the same position.
 > Show the position again -> start
 > Back to topics -> return_hub
 > Practice exercise -> practice
@@ -41,33 +42,34 @@ ginger: In characters.vns, change rightmark from 0.78 to 0.68. Replay this lesso
 [end]
 
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful]
 [set ui.dialogueFacet tutorial_code]
-ginger: What should stay fixed when checking your X-position edit?
+juniper: What should stay fixed when checking your X-position edit?
 > Change the expressions too. -> practice_hint
 > Keep the pose and viewport fixed. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: If the pose, window and position all changed, which observation would tell you what moving X did?
+juniper: If the pose, window and position all changed, which observation would tell you what moving X did?
 [jump practice]
 @label practice_result
-ginger: Hold the pose and viewport constant, then compare the horizontal position.
+juniper: Hold the pose and viewport constant, then compare the horizontal position.
 [clear ui.dialogueFacet]
 > Review question -> check
 > Try the interactive lab again -> start
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide normal]
-ginger: Where should you edit rightmark for all the importing lessons?
+[show juniper guide welcome]
+juniper: Where should you edit rightmark for all the importing lessons?
 > The shared declarations file. -> correct
 > Each sprite image separately. -> retry
 > Back to topics -> return_hub
 @label retry
-[show ginger guide confused]
-ginger: Follow the include at the top of two lessons. Which file do they both read?
+[show juniper guide thoughtful]
+juniper: Follow the include at the top of two lessons. Which file do they both read?
 [jump check]
 @label correct
-ginger: The include supplies the named position to every importing script.
+[show juniper guide happy]
+juniper: The include supplies the named position to every importing script.
 > Back to topics -> return_hub
 > Replay example -> start

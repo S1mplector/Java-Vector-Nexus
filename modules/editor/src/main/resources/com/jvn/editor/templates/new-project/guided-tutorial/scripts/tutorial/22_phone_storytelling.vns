@@ -2,13 +2,14 @@
 @scenario tutorial_lesson_22
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
-[char ginger global on]
+[char juniper global on]
 [set ui.dialogueFadeMs 160]
 [stage clear]
-[show ginger beside_code normal]
+[show juniper beside_code welcome_close]
 [clear ui.dialogueFacet]
 [set tutorial_source scripts/tutorial/22_phone_storytelling.vns]
 [set tutorial_excerpt thread]
@@ -20,12 +21,12 @@ narrator: A phone conversation has participants and a sequence of messages. Loca
 [set tutorial_source scripts/tutorial/22_phone_storytelling.vns]
 [set tutorial_excerpt thread]
 [set ui.dialogueFacet tutorial_code]
-ginger: A chat thread has an ID, a display title and participants. Messages specify the thread and the sender separately.
+juniper: A chat thread has an ID, a display title and participants. Messages specify the thread and the sender separately.
 [set tutorial_excerpt messages]
-ginger: Open the sample chat. It contains two test messages in the same thread with different timestamps. Reopen it and check the message count.
-ginger: In this script, {b}example{/b} identifies the thread and ginger identifies the sender. Rename the display title and verify that both messages still open together.
-ginger: Track three values separately. The thread ID selects the conversation, the sender ID identifies the participant, and the timestamp belongs to the individual message.
-ginger: The flag around the send commands matters when you reopen the sample. Opening an existing thread and appending its seed messages are two different operations.
+juniper: I sent two messages from the lake, a minute apart. Open the chat and check the times. How many messages do you expect when you reopen it?
+juniper: In this script, {b}example{/b} identifies the thread and juniper identifies the sender. Rename the display title and verify that both messages still open together.
+juniper: Track three values separately. The thread ID selects the conversation, the sender ID identifies the participant, and the timestamp belongs to the individual message.
+juniper: The flag around the send commands matters when you reopen the sample. Opening an existing thread and appending its seed messages are two different operations.
 [clear ui.dialogueFacet]
 > Open sample chat -> messages
 > Trace one message into its thread -> practice
@@ -33,31 +34,32 @@ ginger: The flag around the send commands matters when you reopen the sample. Op
 > Back to topics -> return_hub
 @label messages
 # region thread
-[phone contact ginger name="Ginger"]
-[phone thread example title="Example chat" participants=player,ginger]
+[phone contact juniper name="Juniper"]
+[phone thread example title="Example chat" participants=player,juniper]
 # endregion
 [if !tutorial_message_sent]
 # region messages
-[phone message example ginger "First message in the example thread." time=17:10]
-[phone message example ginger "Second message, one minute later." time=17:11]
+[phone message example juniper "I'm down by the lake. Can you see the little boat?" time=17:10]
+[phone message example juniper "It just pulled in. I'll wave so you can find me!" time=17:11]
 # endregion
 [flag tutorial_message_sent]
 [endif]
+[show juniper beside_code happy_close]
 [phone open chat example]
-ginger: Use the back control to close the chat. The example uses a flag so replaying it doesn't append duplicate messages.
+juniper: Use the back control to close the chat. The example uses a flag so replaying it doesn't append duplicate messages.
 [phone close]
 @label check
-ginger: Which identifier selects the conversation that receives a message?
+juniper: Which identifier selects the conversation that receives a message?
 > Whatever title is currently displayed. -> retry
 > The stable chat ID. -> correct
 > Back to topics -> return_hub
 @label retry
-[show ginger guide confused]
-ginger: A display title can be edited or translated. Look at the first argument after phone message.
+[show juniper guide thoughtful]
+juniper: A display title can be edited or translated. Look at the first argument after phone message.
 [jump check]
 @label correct
-[show ginger guide normal]
-ginger: Use the thread ID for the conversation and the contact ID for the sender.
+[show juniper guide happy]
+juniper: Use the thread ID for the conversation and the contact ID for the sender.
 > Back to topics -> return_hub
 > Replay example -> start
 @label return_hub
@@ -73,24 +75,24 @@ ginger: Use the thread ID for the conversation and the contact ID for the sender
 [end]
 
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [set tutorial_source scripts/tutorial/22_phone_storytelling.vns]
 [set tutorial_excerpt messages]
 [set ui.dialogueFacet tutorial_code]
-ginger: Start a fresh run, open the chat, and count the messages. Close it, return to the same example in that run, and count again. The pair should appear only once.
-ginger: Follow the first visit in the source. The flag is initially unset, so the sends execute and the script sets the flag. On the next visit the conditional skips those sends.
-ginger: Rename the conversation but keep its thread ID. Check that both messages stay together. Now edit just the second timestamp.
-ginger: If a reopen adds duplicates, inspect the condition that guards the sends before changing the timestamps. A different clock value cannot prevent a send instruction from running twice.
+juniper: Start a fresh run, open the chat, and count the messages. Close it, return to the same example in that run, and count again. The pair should appear only once.
+juniper: Follow the first visit in the source. The flag is initially unset, so the sends execute and the script sets the flag. On the next visit the conditional skips those sends.
+juniper: Rename the conversation but keep its thread ID. Check that both messages stay together. Now edit just the second timestamp.
+juniper: If a reopen adds duplicates, inspect the condition that guards the sends before changing the timestamps. A different clock value cannot prevent a send instruction from running twice.
 @label practice_question
-ginger: The title changed and the same thread now gains two messages on every visit. What do you trace first?
+juniper: The title changed and the same thread now gains two messages on every visit. What do you trace first?
 > The displayed timestamps. -> practice_hint
 > The send guard and the flag it updates. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: A timestamp describes an entry that was already created. Trace the instructions that create the extra pair.
+juniper: A timestamp describes an entry that was already created. Trace the instructions that create the extra pair.
 [jump practice_question]
 @label practice_result
-ginger: Messages are added by executing send commands. Confirm when the flag is written and whether the next visit reads the same variable.
+juniper: Messages are added by executing send commands. Confirm when the flag is written and whether the next visit reads the same variable.
 [clear ui.dialogueFacet]
 > Review question -> check
 > Try the exercise again -> practice

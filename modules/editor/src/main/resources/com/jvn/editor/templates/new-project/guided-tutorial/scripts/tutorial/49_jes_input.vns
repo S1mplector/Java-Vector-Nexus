@@ -2,11 +2,12 @@
 @scenario tutorial_lesson_49
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [clear ui.dialogueFacet]
 [set tutorial_source scripts/scenes/input_lab.jes]
 [set tutorial_excerpt bindings]
@@ -18,7 +19,7 @@ narrator: Each keyboard binding names an action and supplies its arguments. Pres
 [set tutorial_source scripts/scenes/input_lab.jes]
 [set tutorial_excerpt bindings]
 [set ui.dialogueFacet tutorial_code]
-ginger: Press C to place a circle on the left. Press B to place a box on the right. Trace each key to its action and arguments.
+juniper: Press C to place a circle on the left. Press B to place a box on the right. Trace each key to its action and arguments.
 @label lab
 > Run the keyboard lab -> demo
 > Practice exercise -> practice
@@ -27,7 +28,7 @@ ginger: Press C to place a circle on the left. Press B to place a box on the rig
 @label demo
 [jes push scripts/scenes/input_lab.jes label compare]
 @label compare
-ginger: Try changing r from 28 to 42, then rerun the lab. The circle should grow at the same spawn point.
+juniper: Try changing r from 28 to 42, then rerun the lab. The circle should grow at the same spawn point.
 [jump lab]
 @label return_hub
 [clear ui.dialogueFacet]
@@ -42,32 +43,34 @@ ginger: Try changing r from 28 to 42, then rerun the lab. The circle should grow
 [end]
 
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [set ui.dialogueFacet tutorial_code]
-ginger: Keep C as the spawn key and move its circle farther right. Which parameter should you edit?
+juniper: Keep C as the spawn key and move its circle farther right. Which parameter should you edit?
 > Increase x. -> practice_result
 > Increase r. -> practice_hint
 > Back to topics -> return_hub
 @label practice_hint
-ginger: The action reads x and y as coordinates. It reads r as the radius.
+juniper: The action reads x and y as coordinates. It reads r as the radius.
 [jump practice]
 @label practice_result
-ginger: Increase x and keep r fixed. Rerun the lab to compare the two spawn positions.
+juniper: Increase x and keep r fixed. Rerun the lab to compare the two spawn positions.
 [clear ui.dialogueFacet]
 > Review question -> check
 > Try the lab again -> start
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide normal]
-ginger: Which part assigns the B key its behavior?
+[show juniper guide welcome]
+juniper: Which part assigns the B key its behavior?
 > The action name after do. -> correct
 > The height inside the argument block. -> retry
 > Back to topics -> return_hub
 @label retry
-ginger: The key picks which binding to run. The action name picks the behavior.
+[show juniper guide thoughtful]
+juniper: The key picks which binding to run. The action name picks the behavior.
 [jump check]
 @label correct
-ginger: Exactly. spawnBox creates the box and reads w and h as its dimensions.
+[show juniper guide happy]
+juniper: Exactly. spawnBox creates the box and reads w and h as its dimensions.
 > Replay example -> start
 > Back to topics -> return_hub
