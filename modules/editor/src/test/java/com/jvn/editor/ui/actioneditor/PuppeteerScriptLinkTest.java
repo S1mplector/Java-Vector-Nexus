@@ -127,4 +127,78 @@ class PuppeteerScriptLinkTest {
         assertEquals("hero", live.characters.getFirst().characterId);
         assertFalse(live.hasTimelineContext());
     }
+
+    private static final String BLOCK = "timeline {\n  wait 100\n}\n";
+    private static final String CODE = "timeline {\n  wait 900\n}";
+
+    private static int appliedLine(PuppeteerScriptLink link, String text) {
+        var change = link.prepare(text, CODE, false);
+        return (int) text.substring(0, change.start()).chars().filter(c -> c == '\n').count();
+    }
+
+    @Test void aNameThatStartsLikeAnotherIsNotACopy() {
+        String source = "@external jes_timeline wave\n@external jes_timeline wave_out";
+        var link = PuppeteerScriptLink.existing(source, 0, true);
+        assertEquals(0, link.line(source));
+        String edited = "Narrator: New\n" + source;
+        assertTrue(apply(link, edited, "@external jes_timeline bow", true).endsWith("timeline bow\n@external jes_timeline wave_out"));
+        // Deleted, so that only the longer name is left.
+        var deleted = PuppeteerScriptLink.existing(source, 0, true);
+        assertThrows(IllegalStateException.class, () -> deleted.prepare("@external jes_timeline wave_out", CODE, false));
+    }
+
+    @Test void equalAnimationsAreToldApartByTheirPlace() {
+        String source = "A: One\n" + BLOCK + "A: Two\n" + BLOCK + "A: Three";
+        var first = PuppeteerScriptLink.existing(source, 1, false);
+        var second = PuppeteerScriptLink.existing(source, 5, false);
+        assertEquals(1, appliedLine(first, source));
+        assertEquals(5, appliedLine(second, source));
+        String edited = "A: Zero\n" + source.replace("A: Two", "A: Two\nA: And a half") + "\nA: Four";
+        assertEquals(2, appliedLine(first, edited));
+        assertEquals(7, appliedLine(second, edited));
+        // One of them is gone. The other one must not be taken for it.
+        String one = "A: One\nA: Two\n" + BLOCK + "A: Three";
+        assertThrows(IllegalStateException.class, () -> first.prepare(one, CODE, false));
+        assertEquals(2, appliedLine(second, one));
+    }
+
+    @Test void aNewAnimationDoesNotGoToAnotherLineThatLooksTheSame() {
+        String source = "A: One\n\nA: Two\n\nA: Three";
+        var link = PuppeteerScriptLink.insertAfter(source, 1);
+        assertEquals(1, appliedLine(link, "A: One\n\nA: Two\nA: Three"));
+        assertEquals(2, appliedLine(link, "A: Zero\nA: One\n\nA: Two\n\nA: Three\nA: Four"));
+        assertEquals(1, appliedLine(link, "A: One\n\n\nA: Two\n\nA: Three"));
+        assertThrows(IllegalStateException.class, () -> link.prepare("A: One\nA: Two\n\nA: Three", CODE, false));
+        // The launch line is the start of another line now.
+        var dialogue = PuppeteerScriptLink.insertAfter("A: Hi\nA: Hi there", 0);
+        assertThrows(IllegalStateException.class, () -> dialogue.prepare("A: Hi there", CODE, false));
+    }
+
+    @Test void theNextAnimationIsNotTakenForADeletedOne() {
+        String next = "timeline {\n  wait 200\n}\nA: End";
+        String source = "A: One\n" + BLOCK + next;
+        var unmarked = PuppeteerScriptLink.existing(source, 1, false);
+        assertThrows(IllegalStateException.class, () -> unmarked.prepare("A: One\n" + next, CODE, false));
+
+        var marked = PuppeteerScriptLink.existing(source, 1, false);
+        String applied = apply(marked, source, BLOCK, false);
+        String deleted = applied.replace(BLOCK, "");
+        assertTrue(deleted.contains("@jvn-puppeteer-id"));
+        assertThrows(IllegalStateException.class, () -> marked.prepare(deleted, CODE, false));
+        // Giving it the content of the next one by hand is an edit to review.
+        assertTrue(marked.prepare(applied.replace("100", "200"), CODE, false).conflict());
+    }
+
+    @Test void otherLineEndingsAreNotAConflict() {
+        var link = PuppeteerScriptLink.existing(BLOCK, 0, false);
+        assertFalse(link.prepare(BLOCK.replace("\n", "\r\n"), CODE, false).conflict());
+    }
+
+    @Test void declarationsInsertedAboveAreNotAnEdit() {
+        String source = "A: One\n" + BLOCK + "A: Two\n" + BLOCK;
+        var link = PuppeteerScriptLink.existing(source, 5, false);
+        String prefix = "@background a a.png\n\n";
+        link.prepended(source, prefix);
+        assertEquals(7, appliedLine(link, prefix + source));
+    }
 }
