@@ -35,15 +35,17 @@ jobs:
         run: chmod +x gradlew jvnw scripts/*.sh
       - name: Run contributor verification
         run: ./scripts/verify-contribution.sh
-      - name: Exercise desktop editing and the Build view on a virtual display
+      - name: Exercise desktop editing, playtesting and the Build view on a virtual display
         run: |
           xvfb-run -a ./gradlew :editor:test \
             --tests com.jvn.editor.ui.GameBuildPublisherViewFxTest \
+            --tests com.jvn.editor.ui.VnsPlaytestFxTest \
+            --tests com.jvn.editor.ui.StoryPreviewTrailFxTest \
             --tests com.jvn.editor.ui.DesktopJourneyTest
           python3 - <<'PY'
           from pathlib import Path
           from xml.etree import ElementTree
-          for name in ("GameBuildPublisherViewFxTest", "DesktopJourneyTest"):
+          for name in ("GameBuildPublisherViewFxTest", "DesktopJourneyTest", "VnsPlaytestFxTest", "StoryPreviewTrailFxTest"):
               report, = Path(".").rglob(f"TEST-com.jvn.editor.ui.{name}.xml")
               suite = ElementTree.parse(report).getroot()
               cases = suite.findall("testcase")

@@ -134,6 +134,27 @@ public class VnPreviewView extends StackPane {
     }
   }
 
+  private final VnsPlaytest playtest = new VnsPlaytest();
+  private Consumer<VnScene> beforeStart;
+  private int scriptDepth;
+
+  public void setPreviewTrailListener(Consumer<List<String>> listener) {
+    playtest.setTrailListener(listener);
+  }
+
+  VnsPlaytest playtest() { return playtest; }
+
+  // The tab reparses the unsaved buffer. Only arm the requested operation if parsing succeeds.
+  void startPlaytest(Runnable restart, Consumer<VnScene> operation) {
+    beforeStart = operation;
+    try {
+      restart.run();
+    } finally {
+      if (beforeStart != null) playtest.stop("Cannot start. Check the current script.");
+      beforeStart = null;
+    }
+  }
+
   VnScene debugScene() { return scene; }
 
   private double mouseX, mouseY;
@@ -307,7 +328,8 @@ public class VnPreviewView extends StackPane {
     }
 
     VnSettings existingSettings = scene == null ? null : scene.getState().getSettings();
-    VnScene nextScene = buildScene(scenario, null, sourceScriptName, existingSettings, false);
+    playtest.reset();
+    VnScene nextScene = buildScene(scenario, null, sourceScriptName, existingSettings);
     editorLines.applied();
     int targetIndex = findLaunchNodeIndexForSourceLine(scenario, Math.max(1, oneBasedLine), editorSource.get());
     nextScene.preflightState(targetIndex);
@@ -348,7 +370,8 @@ public class VnPreviewView extends StackPane {
     renderer.resetParticleState();
     activeError = null;
     stopAudio();
-    VnScene nextScene = buildScene(scenario, null, sourceScriptName, existingSettings, false);
+    playtest.reset();
+    VnScene nextScene = buildScene(scenario, null, sourceScriptName, existingSettings);
     editorLines.applied();
     nextScene.getState().setCurrentNodeIndex(position.index());
     nextScene.preflightState(position.index());
@@ -471,7 +494,8 @@ public class VnPreviewView extends StackPane {
     editorLines.applied();
     int targetIndex = findNodeIndexForSourceLine(scenario, targetLine);
     VnSettings existingSettings = scene == null ? null : scene.getState().getSettings();
-    this.scene = buildScene(scenario, null, normalizeScriptKey(sourceName), existingSettings, false);
+    playtest.reset();
+    this.scene = buildScene(scenario, null, normalizeScriptKey(sourceName), existingSettings);
     if (targetIndex > 0) {
       this.scene.preflightState(targetIndex);
       this.scene.getState().setCurrentNodeIndex(targetIndex);
@@ -500,7 +524,10 @@ public class VnPreviewView extends StackPane {
       }
       return;
     }
+    if (resolveVisibleError() != null && playtest.busy()) playtest.stop("Stopped on a preview error.");
+    if (overlayScene == null && playbackActive && !isStoryboardModeActive()) playtest.tick(scene);
     scene.update(deltaMs);
+    if (playbackActive) playtest.publishTrail();
     if (!scene.isPausedAtBreakpoint()) renderer.updateAnimation(deltaMs);
     renderer.setAudioFacade(scene.getAudioFacade());
     syncRequestedOverlayScene();
@@ -679,6 +706,7 @@ public class VnPreviewView extends StackPane {
   }
 
   private void initializeScenario(VnScenario scenario, String startLabel) {
+    playtest.reset();
     renderer.resetParticleState();
     activeError = null;
     if (scenario == null) {
@@ -693,10 +721,15 @@ public class VnPreviewView extends StackPane {
     stopAudio();
     VnSettings existingSettings = scene == null ? null : scene.getState().getSettings();
     editorLines.applied();
-    VnScene nextScene = buildScene(scenario, startLabel, sourceScriptName, existingSettings);
-    this.scene = nextScene;
+    this.scene = buildScene(scenario, startLabel, sourceScriptName, existingSettings);
+    if (beforeStart != null) {
+      var launch = beforeStart;
+      beforeStart = null;
+      launch.accept(scene);
+    }
     this.overlayScene = null;
     phoneRenderer.setSceneModel(null);
+    scene.onEnter();
     renderer.setAudioFacade(activeAudioFacade());
     storyboardPreviewLine = resolveCurrentStoryboardLine();
     emitStoryboardPreviewLineChanged();
@@ -705,17 +738,9 @@ public class VnPreviewView extends StackPane {
   }
 
   private VnScene buildScene(VnScenario scenario, String startLabel, String scriptName, VnSettings settingsTemplate) {
-    return buildScene(scenario, startLabel, scriptName, settingsTemplate, true);
-  }
-
-  private VnScene buildScene(
-      VnScenario scenario,
-      String startLabel,
-      String scriptName,
-      VnSettings settingsTemplate,
-      boolean enterNow) {
     VnScene nextScene = new VnScene(scenario);
     attachDebugger(nextScene);
+    playtest.attach(nextScene);
     PreviewVnInterop interop = new PreviewVnInterop();
     com.jvn.core.vn.VnCharacterSceneAccessor accessor = new com.jvn.core.vn.VnCharacterSceneAccessor();
     interop.setSceneAccessor(accessor);
@@ -734,9 +759,6 @@ public class VnPreviewView extends StackPane {
     if (startLabel != null && !startLabel.isBlank()) {
       nextScene.getState().jumpToLabel(startLabel);
       nextScene.preflightState(nextScene.getState().getCurrentNodeIndex());
-    }
-    if (enterNow) {
-      nextScene.onEnter();
     }
     return nextScene;
   }
@@ -955,10 +977,14 @@ public class VnPreviewView extends StackPane {
 
   private VnInteropResult switchPreviewScript(String script, String label, VnScene activeScene) {
     try {
+      if (++scriptDepth > 32) throw new IOException("Too many immediate script switches. Check for a loop.");
       VnScenario loaded = loadScenarioFromScript(script);
+      if (label != null && !label.isBlank() && loaded.getLabelIndex(label) == null) {
+        throw new IOException("Missing entry label " + label + " in " + script);
+      }
       VnSettings settings = activeScene == null ? null : activeScene.getState().getSettings();
       this.sourceScriptName = normalizeScriptKey(script);
-      this.scene = buildScene(loaded, null, sourceScriptName, settings, false);
+      this.scene = buildScene(loaded, null, sourceScriptName, settings);
       if (activeScene != null) scene.getState().setVariables(activeScene.getState().getVariables());
       if (label != null && !label.isBlank()) scene.getState().jumpToLabel(label);
       scene.onEnter();
@@ -968,6 +994,8 @@ public class VnPreviewView extends StackPane {
       applyStoryboardUiState();
     } catch (Exception ex) {
       setActiveError(VnErrorOverlay.fromScriptLoadFailure(script, ex));
+    } finally {
+      scriptDepth--;
     }
     return VnInteropResult.block();
   }

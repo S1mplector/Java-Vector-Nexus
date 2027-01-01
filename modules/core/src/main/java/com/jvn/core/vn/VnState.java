@@ -107,6 +107,10 @@ public class VnState {
   private static final double TIMELINE_SLOT_DETACH_THRESHOLD_PX = 120.0;
 
   public VnState() {
+    this(new VnPersistentStore());
+  }
+
+  VnState(VnPersistentStore persistentStore) {
     this.currentNodeIndex = 0;
     this.visibleCharacters = new HashMap<>();
     this.detachedCharacters = new HashMap<>();
@@ -120,7 +124,7 @@ public class VnState {
     this.characterDefinedPositions = new HashMap<>();
     this.variables = new HashMap<>();
     this.dynamicGroups = new HashMap<>();
-    this.persistentStore = new VnPersistentStore();
+    this.persistentStore = persistentStore;
     this.mirroredPersistentVariables = new HashSet<>();
     this.waitingForInput = false;
     this.textRevealProgress = 0;

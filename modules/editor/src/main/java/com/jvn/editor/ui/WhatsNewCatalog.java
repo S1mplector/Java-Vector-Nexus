@@ -49,6 +49,17 @@ public final class WhatsNewCatalog {
   private static Map<String, Release> createReleases() {
     Map<String, Release> releases = new LinkedHashMap<>();
     add(releases, new Release(
+        "v0.13.0", "Follow a story branch, test its choices and replay it after edits.",
+        List.of(
+            new Section("VNS debugger", "Run to cursor follows the story from the beginning.", List.of(
+                "Choose a path at each menu. At a breakpoint, use Edit variable to try a new value.",
+                "Record route, make your choices and press Stop. Replay checks each choice against the edited script.")),
+            new Section("Test routes", "Explore available choices in the current preview script.", List.of(
+                "Check the report for broken jumps, possible loops and endings the test did not reach.")),
+            new Section("Story Map", "Follow the current preview on the canvas.", List.of(
+                "Amber marks the current arc. Green marks visited arcs and confirmed transitions."))),
+        true));
+    add(releases, new Release(
         "v0.12.0", "Verify the game you share and keep your place while editing.",
         List.of(
             new Section("Build & Publish", "Export one game with its matching checksum.", List.of(

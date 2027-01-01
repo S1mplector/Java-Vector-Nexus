@@ -380,6 +380,7 @@ source of truth for docs changes.
 
 - [What's New in JVN 0.7.0](project-setup/release/whats-new-0.7.0.md) — licensing, Settings credit, and release verification
 
+- [What’s New in JVN 0.13.0](project-setup/release/whats-new-0.13.0.md) — playtesting, replay and Story Map tracking
 - [What’s New in JVN 0.12.0](project-setup/release/whats-new-0.12.0.md) — recovery, live editing and game distribution
 - [What’s New in JVN 0.11.0](project-setup/release/whats-new-0.11.0.md) — offline editing, recovery drafts and safer save migration
 - [What’s New in JVN 0.10.1](project-setup/release/whats-new-0.10.1.md) — consistent sidebar tools and filters that fit the dock

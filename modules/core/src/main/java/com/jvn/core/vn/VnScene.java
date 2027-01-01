@@ -26,6 +26,9 @@ public class VnScene implements Scene {
   private static final int MAX_BATCHES = 100;
   private int pendingBatches;
   private java.util.function.IntPredicate breakpoint;
+  private java.util.function.IntPredicate nodeBreakpoint;
+  private java.util.function.Consumer<Choice> choiceObserver;
+  private Runnable historyObserver;
   private boolean pausedBeforeNode;
   private boolean stopAtNextNode;
   private static final Logger log = LoggerFactory.getLogger(VnScene.class);
@@ -65,11 +68,16 @@ public class VnScene implements Scene {
    * entered.
    */
   public VnScene(VnScenario scenario) {
+    this(scenario, new VnState(), new VnQuickSaveManager());
+  }
+
+  /** Allows an isolated playtest to use memory-only state and no save manager. */
+  VnScene(VnScenario scenario, VnState state, VnQuickSaveManager quickSaveManager) {
     this.scenario = scenario;
-    this.state = new VnState();
+    this.state = state;
     this.state.setScenario(scenario);
     this.textRevealTimer = 0;
-    this.quickSaveManager = new VnQuickSaveManager();
+    this.quickSaveManager = quickSaveManager;
   }
 
   public VnState getState() {
@@ -417,6 +425,7 @@ public class VnScene implements Scene {
     if (choiceIndex >= 0 && choiceIndex < current.getChoices().size()) {
       Choice choice = current.getChoices().get(choiceIndex);
       if (!state.isChoiceAvailable(choice)) return;
+      if (choiceObserver != null) choiceObserver.accept(choice);
       if (choice.getTargetLabel() != null) {
         if (moveToLabel(choice.getTargetLabel())) processCurrentNode();
       } else {
@@ -439,6 +448,21 @@ public class VnScene implements Scene {
   /** Install an optional editor breakpoint predicate on one-based source lines. */
   public void setBreakpointPredicate(java.util.function.IntPredicate predicate) {
     breakpoint = predicate;
+  }
+
+  /** Called before a fresh node, including generated commands without a source line. */
+  public void setNodeBreakpoint(java.util.function.IntPredicate predicate) {
+    nodeBreakpoint = predicate;
+  }
+
+  /** Observe accepted input only, before the command changes the story position. */
+  public void setChoiceObserver(java.util.function.Consumer<Choice> observer) {
+    choiceObserver = observer;
+  }
+
+  /** Signals that history was restored outside normal execution. */
+  public void setHistoryObserver(Runnable observer) {
+    historyObserver = observer;
   }
 
   /** True before the stopped command has changed game state. */
@@ -478,7 +502,8 @@ public class VnScene implements Scene {
       VnNode node = state.getCurrentNode();
       if (node == null) return;
       if (!(resume && instantCount == 0)
-          && (singleStep || (breakpoint != null && node.getSourceLine() > 0
+          && ((nodeBreakpoint != null && nodeBreakpoint.test(state.getCurrentNodeIndex()))
+              || singleStep || (breakpoint != null && node.getSourceLine() > 0
               && breakpoint.test(node.getSourceLine())))) {
         pausedBeforeNode = true;
         return;
@@ -1101,6 +1126,7 @@ public class VnScene implements Scene {
 
   /** Call after a save was applied to this scene's state: nothing from before the load may keep running. */
   public void onStateLoaded() {
+    if (historyObserver != null) historyObserver.run();
     resetExecution();
     clearNodeBlocking();
     state.keepOnlyTimelines(List.of());
@@ -1211,6 +1237,7 @@ public class VnScene implements Scene {
     // Auto-play is the player's current choice, not part of the story, and skipping would leave this line at once.
     boolean autoPlay = state.isAutoPlayMode();
     entry.applyTo(state);
+    if (historyObserver != null) historyObserver.run();
     state.setSkipMode(false);
     state.setAutoPlayMode(autoPlay);
     state.resetAutoPlayTimer();

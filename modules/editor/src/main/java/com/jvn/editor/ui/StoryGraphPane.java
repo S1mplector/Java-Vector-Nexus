@@ -47,6 +47,9 @@ import java.util.function.Consumer;
  * curved connectors with lightweight label chips.
  */
 public class StoryGraphPane extends Pane {
+  private static final Color VISITED = Color.web("#58dfb1");
+  private static final Color CURRENT = Color.web("#ffc364");
+  private StoryPreviewTrail preview = StoryPreviewTrail.EMPTY;
   final StoryTopics topics = new StoryTopics();
   private Map<String, LayoutPosition> projection = Map.of();
 
@@ -228,12 +231,14 @@ public class StoryGraphPane extends Pane {
                              boolean highlighted,
                              boolean related,
                              boolean deemphasized,
-                             boolean revealDetail) {
+                             boolean revealDetail,
+                             Color previewColor) {
       Color baseStroke = parseArcColor(arc.color) == null ? Color.web("#5c6b84") : parseArcColor(arc.color).interpolate(Color.WHITE, 0.36);
       Color activeStroke = selected ? Color.web("#8cd1ff") : (highlighted ? Color.web("#6fc2ff") : baseStroke);
       double strokeWidth = selected ? 2.6 : (highlighted ? 2.0 : 1.35);
-      rect.setStroke(activeStroke);
-      rect.setStrokeWidth(strokeWidth);
+      headerTint.setFill(previewColor == null ? baseStroke : previewColor);
+      rect.setStroke(previewColor == null ? activeStroke : previewColor);
+      rect.setStrokeWidth(previewColor == null ? strokeWidth : previewColor == CURRENT ? 4.0 : 2.8);
       if (selected) {
         rect.setEffect(new DropShadow(14, Color.color(0.30, 0.63, 1.0, 0.28)));
       } else if (highlighted) {
@@ -426,6 +431,12 @@ public class StoryGraphPane extends Pane {
       arc.y = pos.y;
     }
     refresh();
+  }
+
+  void showPreview(StoryPreviewTrail trail) {
+    if (preview.equals(trail)) return;
+    preview = trail;
+    applySelectionAndHighlightState();
   }
 
   public void highlight(String term) {
@@ -1009,6 +1020,7 @@ public class StoryGraphPane extends Pane {
 
     Polygon arrow = buildArrowHead(ex, ey, ex - c2x, ey - c2y, linkColor);
     Group group = new Group(curve, arrow);
+    group.getProperties().put("baseColor", linkColor);
 
     String compactHint = compactLinkHint(link);
     if (!compactHint.isBlank()) {
@@ -1250,16 +1262,21 @@ public class StoryGraphPane extends Pane {
       boolean hovered = hoveredArcName != null && hoveredArcName.equals(entry.getKey());
       boolean matched = matchesHighlight(arc);
       boolean focused = routeNodes.contains(entry.getKey()) || focusArcs.contains(entry.getKey());
-      boolean related = focused || selected || hovered || matched || (routeNodes.isEmpty() && relatedArcs.contains(entry.getKey()));
+      boolean current = entry.getKey().equals(preview.current());
+      boolean visited = preview.visited().contains(entry.getKey());
+      boolean related = visited || focused || selected || hovered || matched || (routeNodes.isEmpty() && relatedArcs.contains(entry.getKey()));
       boolean highlighted = matched || hovered || focused;
       boolean deemphasized = focusMode && !related;
       boolean revealDetail = !denseMode || selected || hovered || matched || focused;
-      entry.getValue().applySelectionState(selected, highlighted, related, deemphasized, revealDetail);
+      entry.getValue().applySelectionState(selected, highlighted, related, deemphasized, revealDetail || current,
+          current ? CURRENT : visited ? VISITED : null);
     }
     for (Group group : linkViews) {
       Object raw = group.getProperties().get("link");
       if (!(raw instanceof StoryTimelineView.Link link)) continue;
-      boolean selected = routeSteps.contains(link) || (selectedLinkKey != null && selectedLinkKey.equals(linkKey(link)));
+      boolean traversed = preview.steps().contains(link);
+      Color linkColor = traversed ? VISITED : (Color) group.getProperties().get("baseColor");
+      boolean selected = traversed || routeSteps.contains(link) || (selectedLinkKey != null && selectedLinkKey.equals(linkKey(link)));
       boolean hovered = hoveredLinkKey != null && hoveredLinkKey.equals(linkKey(link));
       boolean touchesSelectedArc = touchesArc(link, selectedArcName);
       boolean touchesHoveredArc = touchesArc(link, hoveredArcName);
@@ -1274,9 +1291,11 @@ public class StoryGraphPane extends Pane {
       boolean showChip = chip != null && (selected || hovered || (!denseMode && !topics.filtered() && (touchesSelectedArc || touchesHoveredArc)) || matchesHighlight(link));
       for (Node child : group.getChildren()) {
         if (child instanceof CubicCurve curve) {
-          curve.setStrokeWidth(selected ? 2.3 : (highlighted ? 1.75 : 0.95));
+          curve.setStroke(linkColor);
+          curve.setStrokeWidth(traversed ? 3.0 : selected ? 2.3 : (highlighted ? 1.75 : 0.95));
           curve.setOpacity(selected ? 0.98 : (highlighted ? 0.72 : (focusMode ? 0.08 : (denseMode ? 0.16 : 0.20))));
         } else if (child instanceof Polygon arrow) {
+          arrow.setFill(linkColor);
           arrow.setOpacity(selected ? 0.98 : (highlighted ? 0.74 : (focusMode ? 0.10 : (denseMode ? 0.18 : 0.22))));
         }
       }

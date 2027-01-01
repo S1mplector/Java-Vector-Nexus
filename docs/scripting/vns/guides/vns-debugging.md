@@ -13,6 +13,23 @@ How to diagnose and fix problems in VNS scripts — parse errors, runtime issues
 3. **Step** executes a stopped command, pausing again before the next immediate command. At dialogue, Step advances the line. Let waits finish and make choices in the preview. **Continue** runs to the next breakpoint or normal interaction.
 4. **Back** restores the previous dialogue snapshot. Check variables, character expressions, layers, groups and active effects in the inspector.
 
+### Test story routes
+
+Open a VNS script and expand **VNS debugger**. Try a scene where the player can take a key or leave it.
+
+1. Put the caret on the dialogue behind the locked door. Choose **Run to cursor**. The preview runs from the start and advances dialogue for you. Choose **Take the key** at the menu. The debugger pauses before the first executable command at or after the caret, with the branch's variables and call stack intact. If the route ends first, try the other choice. **Run from cursor** remains available for a quick visual preview.
+2. At a breakpoint before a condition, choose **Edit variable**. Change an existing number, flag or text value and continue. This changes only the running preview. Editing a value stops active recording or replay. Persistent data and reserved interface variables are excluded.
+3. Choose **Record route** to start again. Make choices in the preview, then press **Stop**. Choose **Replay** after editing the script. It restarts with the current editor text and automatically selects matching choices through the last recorded decision. A changed, ambiguous or unavailable option stops replay. Check the debugger message and make a new recording if needed.
+4. Open the [Story Map](../../../editor/sidebars/left/sidebar-story-timeline.md#follow-a-preview) to follow the preview. A recording belongs to its open tab and holds up to 1,024 choices. Closing the tab discards it. Recordings store decisions, excluding timing, random outcomes and manual variable edits.
+
+**Run to cursor** and **Replay** run real preview commands, including their side effects. They respect breakpoints and stop at 20,000 commands. Press **Stop** to take control. Collapsing the debugger also ends the operation.
+
+#### Check alternative paths
+
+Choose **Test routes** to explore the loaded script from a fresh state. Restart after edits to update the script first. The report numbers menu options from 1, including disabled options in the numbering. It shows each tested sequence, missing targets, blocked menus, possible loops and the source locations of explicit endings.
+
+The test uses isolated variables and in-memory persistent data per route. It stops at script switches, custom game code and unsupported commands. It explores at most 128 routes, 64 choices and 4,096 commands per route, with a total budget of 32,768 commands. An unvisited ending may need a different starting state or more testing. Play that path manually before deciding whether the ending is unreachable.
+
 ### Editing a running preview
 
 Breakpoints and bookmarks move when you insert or remove lines above them. Deleting a whole marked line removes its marker. Check markers after replacing or rearranging a block of commands. Breakpoints belong to the open tab and stay out of saved projects and exports.

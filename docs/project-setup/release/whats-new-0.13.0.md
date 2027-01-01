@@ -1,0 +1,19 @@
+# JVN 0.13.0 — Playtesting branching stories
+
+## Reach a scene with the right state
+
+Open **VNS debugger**, place the caret on a line and choose **Run to cursor**. Pick a path at each menu. At the breakpoint, use **Edit variable** to try another value before a condition runs.
+
+## Repeat a route after editing
+
+Choose **Record route**, play through the choices and press **Stop**. **Replay** matches the same decisions in the edited script and stops if a choice has changed or become unavailable.
+
+## Check other endings
+
+**Test routes** explores available choices in the loaded script with fresh state for each path. Review missed endings, possible loops and broken jumps. Custom commands, script changes and exploration limits can leave paths untested.
+
+[Playtesting guide](../../scripting/vns/guides/vns-debugging.md#test-story-routes)
+
+## Follow the preview
+
+Turn off **Focus** on the [Story Map](../../editor/sidebars/left/sidebar-story-timeline.md#follow-a-preview). Amber marks the current arc and green shows the path the preview followed.

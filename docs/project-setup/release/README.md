@@ -76,6 +76,7 @@ For a guided desktop build, follow the [Build workspace walkthrough](../../edito
 
 - [What's New in JVN 0.7.0](whats-new-0.7.0.md) — licensing, Settings credit, and release verification
 
+- [What’s New in JVN 0.13.0](whats-new-0.13.0.md) — playtesting, replay and Story Map tracking
 - [What’s New in JVN 0.12.0](whats-new-0.12.0.md) — safer saves, live editing and game distribution
 - [What’s New in JVN 0.11.0](whats-new-0.11.0.md) — offline editing, recovery drafts and safer save migration
 - [What’s New in JVN 0.10.1](whats-new-0.10.1.md) — consistent sidebar tools and filters that fit the dock

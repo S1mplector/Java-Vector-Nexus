@@ -59,6 +59,8 @@ public class VnScenario {
    *     there is no such label
    */
   public Integer getLabelIndex(String label) { return labels.get(label); }
+  /** A snapshot of entry points for debuggers and route analysis. */
+  public Map<String, Integer> getLabels() { return Map.copyOf(labels); }
   /**
    * Returns the label under which a step is, that is, the nearest one above it. If several labels are at the
    * same place, one of them is returned.
