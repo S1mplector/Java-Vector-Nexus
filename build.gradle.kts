@@ -25,6 +25,7 @@ import java.security.MessageDigest
 import java.security.KeyFactory
 import java.security.Signature
 import java.security.spec.PKCS8EncodedKeySpec
+import java.security.spec.X509EncodedKeySpec
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -658,6 +659,24 @@ fun artifactChecksumFile(artifact: File): File {
   return File(artifact.parentFile, "${artifact.name}.sha256")
 }
 
+// Verification must never replace the evidence that an existing build has changed.
+fun verifyArtifactChecksum(artifact: File): String {
+  val checksum = artifactChecksumFile(artifact)
+  fun invalid(reason: String): Nothing = throw GradleException(
+    "JVN checksum verification failed for ${artifact.name}: $reason. Rebuild with assembleJvnGameRelease."
+  )
+  if (!Files.isRegularFile(artifact.toPath(), LinkOption.NOFOLLOW_LINKS) || artifact.length() == 0L)
+    invalid("missing or empty package")
+  if (!Files.isRegularFile(checksum.toPath(), LinkOption.NOFOLLOW_LINKS) || checksum.length() !in 1L..4096L)
+    invalid("missing or invalid ${checksum.name}")
+  val line = checksum.readText().removeSuffix("\n").removeSuffix("\r")
+  if (line.length < 66 || line.substring(64) != "  ${artifact.name}" ||
+      !line.take(64).matches(Regex("[a-fA-F0-9]{64}"))) invalid("invalid digest or file name in ${checksum.name}")
+  val digest = sha256Hex(artifact)
+  if (!digest.equals(line.take(64), ignoreCase = true)) invalid("package differs from ${checksum.name}")
+  return digest
+}
+
 fun writeArtifactChecksum(artifact: File): File {
   if (!artifact.isFile || artifact.length() <= 0L) {
     throw GradleException("Packaged artifact is missing or empty: ${artifact.absolutePath}")
@@ -710,7 +729,6 @@ fun packagedEntrySuffix(): String {
 }
 
 fun verifyPortableArtifact(target: JvnGameTarget, artifact: File) {
-  artifactChecksumFile(artifact).delete()
   val launcherSuffix = if (target.windows) "/bin/${gameLauncherBaseName()}.bat" else "/bin/${gameLauncherBaseName()}"
   assertZipArtifactContains(
     artifact,
@@ -729,11 +747,9 @@ fun verifyPortableArtifact(target: JvnGameTarget, artifact: File) {
     )
   )
   verifyJvnReleaseIntegrity(artifact)
-  writeArtifactChecksum(artifact)
 }
 
 fun verifyBundledRuntimeArtifact(target: JvnGameTarget, artifact: File) {
-  artifactChecksumFile(artifact).delete()
   val launcherSuffix = if (target.windows) "/bin/${gameLauncherBaseName()}.bat" else "/bin/${gameLauncherBaseName()}"
   assertZipArtifactContains(
     artifact,
@@ -753,7 +769,6 @@ fun verifyBundledRuntimeArtifact(target: JvnGameTarget, artifact: File) {
     )
   )
   verifyJvnReleaseIntegrity(artifact)
-  writeArtifactChecksum(artifact)
 }
 
 fun commandOutput(vararg command: String): String {
@@ -914,7 +929,6 @@ fun verifyNativePayload(root: File) {
 }
 
 fun verifyNativeArtifact(artifact: File, packageType: String) {
-  artifactChecksumFile(artifact).delete()
   val inspectRoot = layout.buildDirectory.dir("tmp/jvn-native-smoke/${currentPackageHost().target.id}-$packageType").get().asFile
   deleteAndMkdir(inspectRoot)
   try {
@@ -970,7 +984,6 @@ fun verifyNativeArtifact(artifact: File, packageType: String) {
       }
       else -> throw GradleException("Native format '$packageType' cannot be inspected for package integrity. Use app-image, dmg, msi, deb, or rpm.")
     }
-    writeArtifactChecksum(artifact)
   } finally {
     deleteGeneratedTree(inspectRoot)
   }
@@ -1005,7 +1018,7 @@ fun bundledRuntimeMetadata(target: JvnGameTarget, runtime: JvnBundledRuntimeSele
     |gameVersion=${gameVersion()}
     |nativeVersion=${nativeGameVersion()}
     |releaseProfile=${profile.name}
-    |releaseConfig=${profile.file?.absolutePath ?: "(none)"}
+    |releaseConfig=${profile.file?.name ?: "(none)"}
     |runtimeRequirement=Bundled Java runtime image
     |runtimeVendor=${bundledRuntimeVendor()}
     |runtimeImageType=${runtime.imageType}
@@ -1031,7 +1044,7 @@ fun nativeBuildMetadata(packageType: String): String {
     |gameVersion=${gameVersion()}
     |nativeVersion=${nativeGameVersion()}
     |releaseProfile=${profile.name}
-    |releaseConfig=${profile.file?.absolutePath ?: "(none)"}
+    |releaseConfig=${profile.file?.name ?: "(none)"}
     |
   """.trimMargin()
 }
@@ -1122,6 +1135,28 @@ fun gamePackageIconFile(): File? {
 fun gamePackageExcludes(targetId: String? = null): List<String> {
   val defaults = listOf(
     ".git/**",
+    ".github/**",
+    ".gitignore",
+    ".gitattributes",
+    ".gitmodules",
+    ".jvn/**",
+    ".jvn-editor/**",
+    ".jvn-build/**",
+    "gradle.properties",
+    "local.properties",
+    "config/release/jvn-release.properties",
+    "config/release/release.properties",
+    "release/jvn-release.properties",
+    "jvn-release.properties",
+    "config/puppeteer/workspace.properties",
+    "config/puppeteer/.draft/**",
+    "**/.backups/**",
+    "**/.history/**",
+    "**/*~",
+    "**/*.bak",
+    "**/*.bak.*",
+    "**/*.backup",
+    "**/*.swp",
     ".gradle/**",
     ".jvn-gradle-user-home/**",
     ".jvnignore",
@@ -1174,13 +1209,40 @@ fun gamePackageExcludes(targetId: String? = null): List<String> {
     }
   }
   val projectPath = authoredProject?.canonicalFile?.toPath()
-  val outputPath = bundledRuntimeZipDir().canonicalFile.toPath()
-  val generated = if (projectPath != null && outputPath.startsWith(projectPath)) {
-    if (outputPath == projectPath)
+  val generated = listOf(bundledRuntimeZipDir(), layout.buildDirectory.get().asFile).mapNotNull { dir ->
+    val output = dir.canonicalFile.toPath()
+    if (projectPath == null || !output.startsWith(projectPath)) return@mapNotNull null
+    if (output == projectPath)
       throw GradleException("Choose a build output directory separate from the game project root.")
-    listOf(projectPath.relativize(outputPath).toFile().invariantSeparatorsPath + "/**")
-  } else emptyList()
-  return (defaults + authored + configured + generated).distinct()
+    projectPath.relativize(output).toFile().invariantSeparatorsPath + "/**"
+  }
+  // A signing credential can have any extension. Protect every profile, including inactive ones.
+  val privateSettings = listOf("update.privateKey", "win.certificateFile", "mac.keychain")
+  val credentials = buildList<String> {
+    if (authoredProject == null || projectPath == null) return@buildList
+    val localRoot = authoredProject.toPath().toAbsolutePath().normalize()
+    for (key in releaseProperties.stringPropertyNames()) {
+      if (privateSettings.none { key == it || key.endsWith(".$it") }) continue
+      val secret = resolveProjectRelativeFile(releaseProperties.getProperty(key).trim()) ?: continue
+      // Exclude a configured symlink and its target if either lives inside the project.
+      val localPath = secret.toPath().toAbsolutePath().normalize()
+      val actualPath = secret.canonicalFile.toPath()
+      if (localPath.startsWith(localRoot)) add(localRoot.relativize(localPath).toFile().invariantSeparatorsPath)
+      if (actualPath.startsWith(projectPath)) add(projectPath.relativize(actualPath).toFile().invariantSeparatorsPath)
+    }
+  }
+  return (defaults + authored + configured + generated + credentials).distinct()
+}
+
+// Restrict case-insensitive matching to credential names. Authored game paths remain case-sensitive.
+fun privateGameFiles(): org.gradle.api.specs.Spec<org.gradle.api.file.FileTreeElement> {
+  val names = setOf(".env", ".npmrc", ".netrc", "credentials.json", "secrets.properties",
+    "keystore.properties", "signing.properties", "id_rsa", "id_ed25519")
+  val extensions = setOf("p12", "pfx", "pkcs12", "jks", "keystore", "key", "pem", "p8", "keychain", "keychain-db")
+  return org.gradle.api.specs.Spec { entry ->
+    val name = entry.name.lowercase()
+    !entry.isDirectory && (name in names || name.startsWith(".env.") || name.substringAfterLast('.', "") in extensions)
+  }
 }
 
 fun copyGameProjectFiles(destination: File, targetId: String = currentGameTarget().id) {
@@ -1188,6 +1250,7 @@ fun copyGameProjectFiles(destination: File, targetId: String = currentGameTarget
     from(gameProjectDir())
     into(destination)
     exclude(gamePackageExcludes(targetId))
+    exclude(privateGameFiles())
   }
 }
 
@@ -1451,7 +1514,6 @@ fun verifyJvnReleaseIntegrity(artifact: File) {
   try {
     runJvnLicenseUtility("verify-release", artifact.absolutePath, expected.absolutePath)
   } catch (failure: Exception) {
-    artifactChecksumFile(artifact).delete()
     throw GradleException("Final JVN package integrity verification failed; this artifact must not be released.", failure)
   }
 }
@@ -1887,6 +1949,7 @@ fun writeJvnGameReleaseManifest(): Pair<File, File> {
 
 fun verifySelectedJvnGameArtifacts() {
   selectedJvnGamePlannedArtifacts().forEach { artifact ->
+    verifyArtifactChecksum(artifact.artifact)
     when (artifact.mode) {
       "portable" -> verifyPortableArtifact(jvnGameTargets.first { it.id == artifact.targetId }, artifact.artifact)
       "bundled" -> verifyBundledRuntimeArtifact(jvnGameTargets.first { it.id == artifact.targetId }, artifact.artifact)
@@ -1896,7 +1959,7 @@ fun verifySelectedJvnGameArtifacts() {
   }
 }
 
-fun decodePemPrivateKey(file: File): ByteArray {
+fun decodeUpdatePem(file: File): ByteArray {
   val text = file.readText()
   val encoded = text
     .replace(Regex("-----BEGIN [^-]+-----"), "")
@@ -1906,6 +1969,66 @@ fun decodePemPrivateKey(file: File): ByteArray {
     Base64.getDecoder().decode(encoded)
   } catch (ex: Exception) {
     throw GradleException("Update signing key is not valid PEM/base64: ${file.absolutePath}", ex)
+  }
+}
+
+// Build off to the side. A failed validation, copy or signature must leave the last upload intact.
+fun stageJvnGameBundle(destination: File, assemble: (File) -> List<File>): List<File> {
+  val target = destination.toPath()
+  Files.createDirectories(target.parent)
+  val work = Files.createTempDirectory(target.parent, ".jvn-bundle-")
+  val previous = work.resolve("previous")
+  var preservePrevious = false
+  try {
+    val staged = Files.createDirectory(work.resolve("new"))
+    val outputs = assemble(staged.toFile()).map { destination.resolve(it.name) }
+    if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
+      if (!Files.isDirectory(target, LinkOption.NOFOLLOW_LINKS)) {
+        throw GradleException("Refusing to replace a non-directory bundle: $destination")
+      }
+      Files.move(target, previous)
+      preservePrevious = true
+    }
+    try {
+      Files.move(staged, target)
+      preservePrevious = false
+    } catch (failure: Exception) {
+      if (preservePrevious) {
+        try {
+          Files.move(previous, target)
+          preservePrevious = false
+        } catch (restore: Exception) {
+          failure.addSuppressed(restore)
+          throw GradleException("Could not restore the previous bundle. It remains at $previous", failure)
+        }
+      }
+      throw failure
+    }
+    return outputs
+  } finally {
+    if (!preservePrevious) {
+      try {
+        deleteGeneratedTree(work.toFile())
+      } catch (cleanup: Exception) {
+        logger.warn("Could not remove bundle staging folder $work", cleanup)
+      }
+    }
+  }
+}
+
+fun stageJvnGameArtifacts(directory: File): List<Map<String, Any>> {
+  return selectedJvnGamePlannedArtifacts().map { plan ->
+    val source = plan.artifact
+    val copy = source.copyTo(directory.resolve(source.name))
+    artifactChecksumFile(source).copyTo(artifactChecksumFile(copy))
+    mapOf(
+      "target" to plan.targetId,
+      "mode" to plan.mode,
+      "packageType" to (plan.packageType ?: plan.mode),
+      "name" to copy.name,
+      "bytes" to copy.length(),
+      "sha256" to verifyArtifactChecksum(copy)
+    )
   }
 }
 
@@ -1921,57 +2044,49 @@ fun writeJvnGameUpdateBundle(): List<File> {
   val keyAlgorithm = profile.value("update.keyAlgorithm") ?: "Ed25519"
   val signatureAlgorithm = profile.value("update.signatureAlgorithm")
     ?: if (keyAlgorithm.equals("RSA", ignoreCase = true)) "SHA256withRSA" else "Ed25519"
-  val artifacts = selectedJvnGamePlannedArtifacts()
-  val missing = artifacts.filterNot { it.artifact.isFile }
-  if (missing.isNotEmpty()) {
-    throw GradleException("Cannot build update catalog; release artifacts are missing: ${missing.joinToString { it.artifact.name }}")
-  }
   val updateDir = layout.buildDirectory.dir(
     "distributions/updates/${sanitizeGameName(gameDisplayName())}/${sanitizeGameName(gameVersion())}${packageVariantSuffix()}"
   ).get().asFile
-  updateDir.mkdirs()
-  val catalog = mapOf(
-    "schema" to 1,
-    "game" to gameDisplayName(),
-    "version" to gameVersion(),
-    "variant" to selectedPackageVariant(),
-    "generatedAt" to Instant.now().toString(),
-    "signatureAlgorithm" to signatureAlgorithm,
-    "updateMode" to "full-artifact",
-    "artifacts" to artifacts.map { artifact ->
-      mapOf(
-        "target" to artifact.targetId,
-        "mode" to artifact.mode,
-        "name" to artifact.artifact.name,
-        "bytes" to artifact.artifact.length(),
-        "sha256" to sha256Hex(artifact.artifact),
-        "url" to "${profile.value("update.baseUrl")?.trimEnd('/') ?: ""}/${artifact.artifact.name}"
-      )
+  val baseUrl = profile.value("update.baseUrl")?.trimEnd('/') ?: ""
+  return stageJvnGameBundle(updateDir) { staged ->
+    val artifacts = stageJvnGameArtifacts(staged)
+    val catalog = mapOf(
+      "schema" to 1,
+      "game" to gameDisplayName(),
+      "version" to gameVersion(),
+      "variant" to selectedPackageVariant(),
+      "generatedAt" to Instant.now().toString(),
+      "signatureAlgorithm" to signatureAlgorithm,
+      "updateMode" to "full-artifact",
+      "artifacts" to artifacts.map { it + ("url" to "$baseUrl/${it["name"]}") }
+    )
+    val catalogFile = staged.resolve("updates.json")
+    val catalogBytes = JsonOutput.prettyPrint(JsonOutput.toJson(catalog)).toByteArray(Charsets.UTF_8)
+    catalogFile.writeBytes(catalogBytes)
+    val keys = KeyFactory.getInstance(keyAlgorithm)
+    val privateKey = keys.generatePrivate(PKCS8EncodedKeySpec(decodeUpdatePem(privateKeyFile)))
+    val signer = Signature.getInstance(signatureAlgorithm)
+    signer.initSign(privateKey)
+    signer.update(catalogBytes)
+    val signature = signer.sign()
+    val signatureFile = staged.resolve("updates.sig")
+    signatureFile.writeText(Base64.getEncoder().encodeToString(signature) + "\n")
+    val outputs = mutableListOf(catalogFile, signatureFile)
+    resolveProjectRelativeFile(profile.value("update.publicKey"))?.let { file ->
+      // Only export a matching public key, never the raw (possibly private) configured file.
+      val publicKey = keys.generatePublic(X509EncodedKeySpec(decodeUpdatePem(file)))
+      signer.initVerify(publicKey)
+      signer.update(catalogBytes)
+      if (!signer.verify(signature)) {
+        throw GradleException("update.publicKey does not match the update signing key.")
+      }
+      val pem = staged.resolve("updates-public-key.pem")
+      val body = Base64.getEncoder().encodeToString(publicKey.encoded).chunked(64).joinToString("\n")
+      pem.writeText("-----BEGIN PUBLIC KEY-----\n$body\n-----END PUBLIC KEY-----\n")
+      outputs += pem
     }
-  )
-  val catalogFile = updateDir.resolve("updates.json")
-  val catalogBytes = JsonOutput.prettyPrint(JsonOutput.toJson(catalog)).toByteArray(Charsets.UTF_8)
-  catalogFile.writeBytes(catalogBytes)
-  val privateKey = KeyFactory.getInstance(keyAlgorithm)
-    .generatePrivate(PKCS8EncodedKeySpec(decodePemPrivateKey(privateKeyFile)))
-  val signer = Signature.getInstance(signatureAlgorithm)
-  signer.initSign(privateKey)
-  signer.update(catalogBytes)
-  val signatureFile = updateDir.resolve("updates.sig")
-  signatureFile.writeText(Base64.getEncoder().encodeToString(signer.sign()) + "\n")
-  val publicKeyFile = resolveProjectRelativeFile(profile.value("update.publicKey"))?.takeIf { it.isFile }
-  val outputs = mutableListOf(catalogFile, signatureFile)
-  if (publicKeyFile != null) {
-    val copied = updateDir.resolve("updates-public-key.pem")
-    publicKeyFile.copyTo(copied, overwrite = true)
-    outputs += copied
+    outputs
   }
-  artifacts.forEach { artifact ->
-    artifact.artifact.copyTo(updateDir.resolve(artifact.artifact.name), overwrite = true)
-    artifactChecksumFile(artifact.artifact).takeIf { it.isFile }
-      ?.let { checksum -> checksum.copyTo(updateDir.resolve(checksum.name), overwrite = true) }
-  }
-  return outputs
 }
 
 fun writeJvnGameStoreBundle(): List<File> {
@@ -1980,50 +2095,48 @@ fun writeJvnGameStoreBundle(): List<File> {
   if (preset !in setOf("generic", "itch", "steam")) {
     throw GradleException("Unsupported store.preset '$preset'. Supported presets: generic, itch, steam.")
   }
-  val artifacts = selectedJvnGamePlannedArtifacts()
-  val missing = artifacts.filterNot { it.artifact.isFile }
-  if (missing.isNotEmpty()) {
-    throw GradleException("Cannot assemble store bundle; release artifacts are missing: ${missing.joinToString { it.artifact.name }}")
-  }
   val storeDir = layout.buildDirectory.dir(
     "distributions/stores/$preset/${sanitizeGameName(gameDisplayName())}-${sanitizeGameName(gameVersion())}${packageVariantSuffix()}"
   ).get().asFile
-  storeDir.deleteRecursively()
-  storeDir.mkdirs()
-  val copied = mutableListOf<File>()
-  artifacts.forEach { artifact ->
-    copied += artifact.artifact.copyTo(storeDir.resolve(artifact.artifact.name), overwrite = true)
-    artifactChecksumFile(artifact.artifact).takeIf { it.isFile }
-      ?.let { copied += it.copyTo(storeDir.resolve(it.name), overwrite = true) }
+  return stageJvnGameBundle(storeDir) { staged ->
+    val artifacts = stageJvnGameArtifacts(staged)
+    val generatedAt = Instant.now().toString()
+    // The local build report may describe a different build and contains machine paths.
+    val release = mapOf(
+      "schema" to 2,
+      "generatedAt" to generatedAt,
+      "engineVersion" to project.version.toString(),
+      "gameName" to gameDisplayName(),
+      "gameVersion" to gameVersion(),
+      "packageMode" to selectedJvnGamePackageMode(),
+      "requestedTarget" to selectedJvnGameTargetToken(),
+      "packageVariant" to selectedPackageVariant(),
+      "artifacts" to artifacts.map { it + mapOf("path" to it["name"], "checksumPath" to "${it["name"]}.sha256") }
+    )
+    staged.resolve("release-manifest.json").writeText(JsonOutput.prettyPrint(JsonOutput.toJson(release)))
+    val metadata = linkedMapOf<String, Any?>(
+      "schema" to 1,
+      "preset" to preset,
+      "game" to gameDisplayName(),
+      "version" to gameVersion(),
+      "variant" to selectedPackageVariant(),
+      "generatedAt" to generatedAt,
+      "artifacts" to artifacts
+    )
+    if (preset == "itch") {
+      metadata["project"] = profile.value("store.itch.project") ?: ""
+      metadata["channelPattern"] = profile.value("store.itch.channelPattern") ?: "{target}"
+    }
+    if (preset == "steam") {
+      val appId = profile.value("store.steam.appId")
+        ?: throw GradleException("store.preset=steam requires store.steam.appId in the release profile.")
+      metadata["appId"] = appId
+      metadata["depotId"] = profile.value("store.steam.depotId") ?: ""
+      staged.resolve("steam_appid.txt").writeText("$appId\n")
+    }
+    staged.resolve("store-manifest.json").writeText(JsonOutput.prettyPrint(JsonOutput.toJson(metadata)))
+    staged.listFiles().orEmpty().sortedBy { it.name }
   }
-  val releaseManifest = layout.buildDirectory.file("reports/jvn-game-release/release-manifest.json").get().asFile
-  if (releaseManifest.isFile) copied += releaseManifest.copyTo(storeDir.resolve("release-manifest.json"), overwrite = true)
-  val storeManifest = storeDir.resolve("store-manifest.json")
-  val metadata = linkedMapOf<String, Any?>(
-    "schema" to 1,
-    "preset" to preset,
-    "game" to gameDisplayName(),
-    "version" to gameVersion(),
-    "variant" to selectedPackageVariant(),
-    "generatedAt" to Instant.now().toString(),
-    "artifacts" to artifacts.map { mapOf("target" to it.targetId, "name" to it.artifact.name, "sha256" to sha256Hex(it.artifact)) }
-  )
-  if (preset == "itch") {
-    metadata["project"] = profile.value("store.itch.project") ?: ""
-    metadata["channelPattern"] = profile.value("store.itch.channelPattern") ?: "{target}"
-  }
-  if (preset == "steam") {
-    val appId = profile.value("store.steam.appId")
-      ?: throw GradleException("store.preset=steam requires store.steam.appId in the release profile.")
-    metadata["appId"] = appId
-    metadata["depotId"] = profile.value("store.steam.depotId") ?: ""
-    val appIdFile = storeDir.resolve("steam_appid.txt")
-    appIdFile.writeText("$appId\n")
-    copied += appIdFile
-  }
-  storeManifest.writeText(JsonOutput.prettyPrint(JsonOutput.toJson(metadata)))
-  copied += storeManifest
-  return copied
 }
 
 fun publishCommandVariables(mode: String, artifact: File, targetId: String = currentPackageHost().target.id): Map<String, String> {
@@ -2193,12 +2306,12 @@ fun runPublishCommands(mode: String, artifact: File, targetId: String = currentP
   if (!artifact.exists()) {
     throw GradleException("Publish commands were requested for ${artifact.absolutePath}, but that artifact does not exist.")
   }
+  verifyArtifactChecksum(artifact)
   when (mode) {
     "native" -> verifyNativeArtifact(artifact)
     "portable", "bundled" -> verifyJvnReleaseIntegrity(artifact)
     else -> throw GradleException("Unknown publish mode: $mode")
   }
-  writeArtifactChecksum(artifact)
   val values = publishCommandVariables(mode, artifact, targetId)
   commands.forEachIndexed { index, template ->
     val command = expandPublishCommand(template, values)
@@ -2443,7 +2556,7 @@ fun gameBuildMetadata(target: JvnGameTarget, distName: String): String {
     |runtime.ui=${manifest.getProperty("runtime.ui", "fx")}
     |runtime.audio=${manifest.getProperty("runtime.audio", "auto")}
     |runtime.locale=${manifest.getProperty("runtime.locale", "en")}
-    |warnings=${validation.warnings.joinToString(" | ").ifBlank { "none" }}
+    |warningCount=${validation.warnings.size}
     |
   """.trimMargin()
 }
@@ -2457,6 +2570,7 @@ fun externalRuntimeJars(): List<File> {
 }
 
 fun Zip.configureGameArchive() {
+  outputs.file(archiveFile.map { artifactChecksumFile(it.asFile) })
   destinationDirectory.set(bundledRuntimeZipDir())
   val compression = providers.gradleProperty("jvnZipCompression").orNull ?: "deflate"
   entryCompression = when (compression) {
@@ -2544,9 +2658,13 @@ val gameZipTasks = jvnGameTargets.map { target ->
     from({ gameProjectDir() }) {
       into(providers.provider { "${gameDistName(target)}/game" })
       exclude(gamePackageExcludes(target.id))
+      exclude(privateGameFiles())
     }
     doLast {
-      verifyPortableArtifact(target, archiveFile.get().asFile)
+      val artifact = archiveFile.get().asFile
+      artifactChecksumFile(artifact).delete()
+      verifyPortableArtifact(target, artifact)
+      writeArtifactChecksum(artifact)
     }
   }
 }
@@ -2620,7 +2738,7 @@ tasks.register("writeJvnGameReleaseManifest") {
 
 tasks.register("smokeTestJvnGameRelease") {
   group = "verification"
-  description = "Opens and verifies every selected packaged game artifact, refreshes checksums, and rejects unsafe archive paths."
+  description = "Opens and verifies every selected packaged game artifact, checks existing SHA-256 files, and rejects unsafe archive paths."
   doLast {
     val missing = selectedJvnGamePlannedArtifacts().filterNot { it.artifact.isFile }
     if (missing.isNotEmpty()) {
@@ -2890,7 +3008,10 @@ val bundledRuntimeZipTasks = jvnGameTargets.map { target ->
       into(providers.provider { gameBundledDistName(target) })
     }
     doLast {
-      verifyBundledRuntimeArtifact(target, archiveFile.get().asFile)
+      val artifact = archiveFile.get().asFile
+      artifactChecksumFile(artifact).delete()
+      verifyBundledRuntimeArtifact(target, artifact)
+      writeArtifactChecksum(artifact)
     }
   }
 
@@ -3095,6 +3216,7 @@ tasks.register("packageJvnGameNativeCurrent") {
     val metadataFile = bundledRuntimeZipDir().resolve("${gameNativeArtifactStem(packageType)}.metadata.txt")
     metadataFile.writeText(nativeBuildMetadata(packageType))
     verifyNativeArtifact(distributionFile)
+    writeArtifactChecksum(distributionFile)
   }
 }
 
@@ -3126,6 +3248,7 @@ tasks.register("releaseJvnGameNativeCurrent") {
       artifactChecksumFile(artifact).delete()
       maybeNotarizeMacArtifact(currentJpackageType(), artifact)
       verifyNativeArtifact(artifact)
+      writeArtifactChecksum(artifact)
     }
     runPublishCommands("native", artifact)
   }

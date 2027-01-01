@@ -120,6 +120,8 @@ If `-PjvnBuildOutputDir=<dir>` is set, packaged game artifacts and their `.sha25
 
 Each completed game artifact also receives a sibling `.sha256` file. The checksum sidecar is written after the package has been opened and checked for required launch content, so a missing checksum is a useful sign that the build did not finish its packaging verification step.
 
+Keep each package and checksum together. The smoke test, standalone manifest, store bundle, update bundle and configured publish hooks check the original SHA-256 and exact file name. A mismatch stops the operation and preserves the checksum. Rebuild from trusted sources with `assembleJvnGameRelease` if either file changed. A checksum can detect a damaged download. To authenticate updates, use signed update catalogs.
+
 ### Controlling Shipped Files
 
 Add a `.jvnignore` file at the game project root to exclude authoring-only content from every desktop package. Use one Gradle/Ant-style path pattern per line; blank lines and lines beginning with `#` are ignored.
