@@ -49,7 +49,7 @@ scene "CinematicIntro" {
       fade "title" { alpha: 1 dur: 1200 easing: ease_in_quad }
     }
 
-    wait 800
+    wait 1500
 
     parallel {
       cameraMove { x: 300 y: 400 dur: 1000 easing: ease_in_out_quad }
@@ -57,7 +57,7 @@ scene "CinematicIntro" {
       fade "title" { alpha: 0 dur: 600 easing: ease_out_quad }
     }
 
-    wait 500
+    wait 1000
 
     cameraShake { ampX: 8 ampY: 8 dur: 400 }
 
@@ -88,7 +88,7 @@ parallel {
 ### Nesting Rules
 
 - All actions inside `parallel` start at the same time
-- The `parallel` block completes when the **longest** action finishes
+- The main timeline continues immediately. To start the next cue after both actions above, add `wait 500` after the block. The wait starts when the actions start.
 - A `parallel` or `loop` inside `parallel` starts together with the other actions. Use separate `parallel` blocks with a `wait` between them for steps that follow each other
 - `parallel` is ideal for coordinating multi-entity choreography
 
@@ -223,6 +223,7 @@ timeline {
     cameraShake { ampX: 16 ampY: 16 dur: 500 }
     fade "flash_overlay" { alpha: 0.8 dur: 100 }
   }
+  wait 100
   fade "flash_overlay" { alpha: 0 dur: 400 easing: ease_out_quad }
 
   // Settle: zoom back
@@ -239,14 +240,14 @@ timeline {
     move "hero" { x: 300 dur: 600 easing: ease_out_cubic }
     move "villain" { x: 500 dur: 600 easing: ease_out_cubic }
   }
-  wait 400
+  wait 600
 
   // Both lean in
   parallel {
     rotate "hero" { deg: -10 dur: 200 }
     rotate "villain" { deg: 10 dur: 200 }
   }
-  wait 150
+  wait 200
 
   // Spring back
   parallel {

@@ -456,7 +456,7 @@ damage "enemy" { amount: 25 source: "hero" }
 damage "hero" { amount: 10 }
 ```
 
-Respects the entity's defense stat. If HP reaches 0 and `onDeathCall` is set, the death callback is invoked. If `removeOnDeath` is true, the entity is removed from the scene.
+The amount is applied directly, regardless of defense. The death callback runs once when HP drops to zero. Further hits are ignored until the entity is revived. If `removeOnDeath` is true, the entity is removed from the scene.
 
 ### `heal`
 

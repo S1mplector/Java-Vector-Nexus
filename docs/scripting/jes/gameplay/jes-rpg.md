@@ -70,7 +70,7 @@ scene.heal("hero", 50.0, "healer");
 
 ### Damage Flow
 
-1. Damage to a target that is already dead is ignored; otherwise the amount is applied directly to its HP
+1. Dead targets ignore damage. For living targets, timeline damage, attacks and AI attacks apply the amount directly to HP. Custom handlers can use effective DEF to calculate a reduced amount.
 2. HP is clamped to minimum 0
 3. If `HP <= 0` (dead):
    - If `onDeathCall` is set, invoke the handler with `{ entity, source }`
