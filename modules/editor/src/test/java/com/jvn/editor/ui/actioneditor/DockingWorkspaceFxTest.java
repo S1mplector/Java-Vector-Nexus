@@ -38,7 +38,7 @@ class DockingWorkspaceFxTest {
             assertEquals(List.of(), calls);
 
             docking.reset();
-            assertEquals("reset", calls.get(0));
+            assertEquals("all move", calls.get(0));
             assertEquals(1, calls.stream().filter("save"::equals).count());
             assertTrue(docking.isVisible("a"));
             calls.clear();
@@ -120,8 +120,8 @@ class DockingWorkspaceFxTest {
                 calls.add("moves " + panel.id());
             }
 
-            @Override public void beforeReset() {
-                calls.add("reset");
+            @Override public void beforeAllPanelsMove() {
+                calls.add("all move");
             }
 
             @Override public void arrangementChanged() {

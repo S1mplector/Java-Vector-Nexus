@@ -54,8 +54,11 @@ final class DockingWorkspace {
          */
         void beforePanelMoves(DockItem panel);
 
-        /** Called before all panels are put back to their own containers, like {@link #beforePanelMoves} for each. */
-        void beforeReset();
+        /**
+         * Called before all panels are put back into their own containers or those of a saved arrangement, like
+         * {@link #beforePanelMoves} for each.
+         */
+        void beforeAllPanelsMove();
 
         /** Called after something was moved, shown or hidden. This can happen several times for one action. */
         void arrangementChanged();
@@ -592,7 +595,10 @@ final class DockingWorkspace {
             || prefs.getString(PuppeteerWorkspacePrefs.KEY_DOCK_HIDDEN_ITEMS).isPresent()
             || prefs.getString(PuppeteerWorkspacePrefs.KEY_DOCK_DYNAMIC_SLOTS).isPresent()
             || slots.hasSaved(prefs);
-        if (saved) withoutSaving(() -> restoreItems(prefs));
+        if (saved) {
+            host.beforeAllPanelsMove();
+            withoutSaving(() -> restoreItems(prefs));
+        }
         restoreToolbars(prefs);
     }
 
@@ -653,7 +659,7 @@ final class DockingWorkspace {
      * where they are, and those in the edge bar float.
      */
     void reset() {
-        host.beforeReset();
+        host.beforeAllPanelsMove();
         withoutSaving(() -> {
             hiddenIds.clear();
             row.clear();

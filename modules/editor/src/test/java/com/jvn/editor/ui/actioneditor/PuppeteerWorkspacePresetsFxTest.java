@@ -5,10 +5,12 @@ import static com.jvn.editor.ui.actioneditor.DockingTestWindow.texts;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.jvn.fx.testkit.FxToolkit;
 import com.jvn.fx.testkit.FxToolkitExtension;
+import com.jvn.scripting.jes.runtime.JesScene2D;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -161,6 +163,18 @@ class PuppeteerWorkspacePresetsFxTest {
             assertFalse(DockingTestWindow.inEdgeBar(snap));
             assertTrue(snap.isVisible());
             assertEquals(18, snap.getLayoutX());
+        });
+    }
+
+    @Test void aSavedWorkspaceEndsTheFocusOnThePreview() throws Exception {
+        withWindow(w -> {
+            w.window.setScene(new JesScene2D());
+            w.saveWorkspace("Normal");
+            w.window.togglePreviewFocusMode();
+            click(w.item("Layout", "Workspace Presets", "Saved Workspaces", "Normal"));
+            assertFalse(w.window.isPreviewFullscreenActive());
+            assertSame(w.slot("Timeline").orElseThrow().lookup(".puppeteer-dock-slot-body"),
+                w.window.timelinePanel.getParent());
         });
     }
 

@@ -3532,7 +3532,7 @@ public class PuppeteerWindow extends Stage {
             if (panel.content() == previewPane || panel.content() == timelinePanel) exitFullscreenPreview();
         }
 
-        @Override public void beforeReset() {
+        @Override public void beforeAllPanelsMove() {
             exitFullscreenPreview();
         }
 
