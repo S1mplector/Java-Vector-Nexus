@@ -251,6 +251,92 @@ class TimelineExportFidelityTest {
         assertOlderCodeRestores(project, false, CodeExporter.Format.UNEVEN_ROUNDING);
     }
 
+    @Test
+    void membersOfNestedGroupsMoveAtTheSameTime() {
+        AnimationProject project = twoMembersAndCues();
+
+        String code = CodeExporter.export(project, true);
+
+        assertTrue(code.contains("[group rig]") && code.contains("[character leg]"), code);
+        TimelineData game = game(code);
+        assertEquals(1000, game.getDurationMs(), 0.001);
+        assertEquals(50, game.getTrack("arm").getValueAt(TimelineData.Property.X, 250), 0.001);
+        assertEquals(0.5, game.getTrack("leg").getValueAt(TimelineData.Property.ALPHA, 450), 0.001);
+        assertEquals(300, game.getEventCues().get(0).getTimeMs(), 0.001);
+        assertEquals(250, game.getAudioCues().get(0).getTimeMs(), 0.001);
+    }
+
+    /** Older versions wrote one member after the other, and each time the code was opened, the cues came later. */
+    @Test
+    void codeFromOlderVersionsWithNestedGroupsKeepsItsTimes() {
+        AnimationProject project = twoMembersAndCues();
+        String body = """
+            timeline {
+              [group rig]
+                [character arm]
+                  move "arm" {
+                    x: 100
+                    dur: 500
+                  }
+                  wait 300
+                  expression "arm" {
+                    value: "smile"
+                  }
+                  wait 700
+                [/character]
+                [character leg]
+                  wait 200
+                  fade "leg" {
+                    alpha: 0
+                    dur: 500
+                  }
+                  wait 800
+                [/character]
+              [/group]
+              wait 250
+              playAudio "hit.wav" {
+                volume: 1
+                loop: false
+                bgm: false
+              }
+              wait 750
+            }
+            """;
+        String code = CodeExporter.exportNamed(project, "older", true).replace(CodeExporter.export(project, true), body);
+        assertTrue(code.endsWith(body));
+
+        assertEquals(describe(project), describe(CodeImporter.importCode("older", code)));
+        // Edits by hand are still found, also without the comments.
+        AnimationProject edited = CodeImporter.importCode("older", code.replace("alpha: 0", "alpha: 0.5"));
+        assertEquals(0.5, edited.getTrack("leg").getValueAt(PropertyType.ALPHA, 700), 0.001);
+        assertEquals(1000, edited.getTotalDurationMs(), 0.001);
+        assertEquals(0.5, CodeImporter.importCode("older", body).getTrack("leg").getValueAt(PropertyType.ALPHA, 450), 0.001);
+    }
+
+    @Test
+    void nestedExportKeepsTheDurationOfATimelineWithoutChanges() {
+        AnimationProject project = rig();
+        project.getTrack("arm").addKeyframe(PropertyType.X, new Keyframe(0, 300));
+
+        assertEquals(1000, game(CodeExporter.export(project, true)).getDurationMs(), 0.001);
+    }
+
+    /** {@code arm} moves and {@code leg} fades out in the same group, with a sound and a change of expression. */
+    private static AnimationProject twoMembersAndCues() {
+        AnimationProject project = rig();
+        project.getOrCreateTrack("leg");
+        project.addEntityToGroup("leg", "rig");
+        EntityTrack arm = project.getTrack("arm");
+        arm.addKeyframe(PropertyType.X, new Keyframe(0, 300));
+        arm.addKeyframe(PropertyType.X, new Keyframe(500, 400));
+        EntityTrack leg = project.getTrack("leg");
+        leg.addKeyframe(PropertyType.ALPHA, new Keyframe(200, 1));
+        leg.addKeyframe(PropertyType.ALPHA, new Keyframe(700, 0));
+        project.addAudioCue(new AudioCue(250, "hit.wav", "sound"));
+        project.addEditorEventCue(new EditorEventCue(300, "expression", Map.of("target", "arm", "value", "smile")));
+        return project;
+    }
+
     /** {@code arm} is at (300, 400) in the scene and belongs to the group {@code rig}, which has no keyframes yet. */
     private static AnimationProject rig() {
         AnimationProject project = new AnimationProject();

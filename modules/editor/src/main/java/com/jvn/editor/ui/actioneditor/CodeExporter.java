@@ -11,6 +11,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Consumer;
 
 import com.jvn.core.animation.Easing;
 import com.jvn.core.animation.EasingSpec;
@@ -452,73 +453,76 @@ public class CodeExporter {
         if (allEvents.isEmpty() && project.hasIntentionalWait()) {
             sb.append("  wait ").append(formatNumber(project.getTotalDurationMs())).append("\n");
         } else if (exportNestedBlocks) {
-            // Group events by target
-            Map<String, List<TimelineEvent>> eventsByTarget = new LinkedHashMap<>();
-            for (TimelineEvent ev : allEvents) {
-                eventsByTarget.computeIfAbsent(ev.target, k -> new ArrayList<>()).add(ev);
-            }
-            
-            // Build root elements
-            Set<String> processedTargets = new java.util.HashSet<>();
-            for (String groupName : project.getRootGroupNames()) {
-                exportGroupRecursive(sb, project, groupName, "  ", eventsByTarget, processedTargets);
-            }
-            
-            // Export any unparented targets
-            List<TimelineEvent> unparentedEvents = new ArrayList<>();
-            for (Map.Entry<String, List<TimelineEvent>> entry : eventsByTarget.entrySet()) {
-                if (!processedTargets.contains(entry.getKey())) {
-                    unparentedEvents.addAll(entry.getValue());
-                }
-            }
-            if (!unparentedEvents.isEmpty()) {
-                appendScheduledEvents(sb, unparentedEvents, project.getTotalDurationMs(), true);
+            if (!allEvents.isEmpty() || project.hasTimelineContent()) {
+                appendScheduledEvents(sb, byTarget(allEvents), project.getTotalDurationMs(), simultaneous ->
+                    appendNestedEvents(sb, project, simultaneous));
             }
         } else {
-            appendScheduledEvents(sb, allEvents, project.getTotalDurationMs(), true);
+            appendScheduledEvents(sb, allEvents, project.getTotalDurationMs(), simultaneous ->
+                appendSimultaneousEvents(sb, simultaneous, "  "));
         }
 
         sb.append("}\n");
         return sb.toString();
     }
 
-    private static void exportGroupRecursive(StringBuilder sb, AnimationProject project, 
-                                              String groupName, String indent,
-                                              Map<String, List<TimelineEvent>> eventsByTarget,
-                                              Set<String> processedTargets) {
-        EntityGroup group = project.getGroup(groupName);
-        if (group == null) return;
-        
-        processedTargets.add(groupName);
-        
-        sb.append(indent).append("[group ").append(groupName).append("]\n");
-        
-        List<TimelineEvent> localEvents = eventsByTarget.getOrDefault(groupName, List.of());
-        if (!localEvents.isEmpty()) {
-            appendScheduledEventsWithIndent(sb, localEvents, project.getTotalDurationMs(), true, indent + "  ");
+    /** Returns the events with those of each target together, in the order in which the targets first occur. */
+    private static List<TimelineEvent> byTarget(List<TimelineEvent> events) {
+        Map<String, List<TimelineEvent>> eventsByTarget = new LinkedHashMap<>();
+        for (TimelineEvent event : events) {
+            eventsByTarget.computeIfAbsent(event.target, target -> new ArrayList<>()).add(event);
         }
+        return eventsByTarget.values().stream().flatMap(List::stream).toList();
+    }
 
+    /**
+     * Writes events that start at the same time, with those of group members in {@code [group]} and
+     * {@code [character]} blocks. Other events follow after the groups.
+     *
+     * <p>The blocks only show the structure and the game ignores them. They must therefore not contain a
+     * {@code wait}, which would delay everything after them as well.
+     */
+    private static void appendNestedEvents(StringBuilder sb, AnimationProject project, List<TimelineEvent> events) {
+        Map<String, List<TimelineEvent>> remaining = new LinkedHashMap<>();
+        for (TimelineEvent event : events) {
+            remaining.computeIfAbsent(event.target, target -> new ArrayList<>()).add(event);
+        }
+        for (String group : project.getRootGroupNames()) {
+            sb.append(groupBlock(project, group, "  ", remaining));
+        }
+        appendSimultaneousEvents(sb, remaining.values().stream().flatMap(List::stream).toList(), "  ");
+    }
+
+    /**
+     * Returns the block of a group with its own events and those of its members.
+     *
+     * @param remaining events by target; those that the block contains are removed
+     * @return the block, or an empty text if none of the events belongs in it
+     */
+    private static String groupBlock(
+            AnimationProject project, String groupName, String indent, Map<String, List<TimelineEvent>> remaining) {
+        EntityGroup group = project.getGroup(groupName);
+        if (group == null) return "";
+        StringBuilder content = new StringBuilder();
+        appendSimultaneousEvents(content, takeEvents(remaining, groupName), indent + "  ");
         for (String childGroup : group.getChildGroupNames()) {
-            exportGroupRecursive(sb, project, childGroup, indent + "  ", eventsByTarget, processedTargets);
+            content.append(groupBlock(project, childGroup, indent + "  ", remaining));
         }
-        
-        // Export character entities that belong to this group
         for (EntityTrack track : project.getTracks()) {
-            if (groupName.equals(track.getParentGroupName())) {
-                String targetId = track.getEntityName();
-                if (!processedTargets.contains(targetId)) {
-                    processedTargets.add(targetId);
-                    List<TimelineEvent> charEvents = eventsByTarget.getOrDefault(targetId, List.of());
-                    if (!charEvents.isEmpty()) {
-                        sb.append(indent).append("  [character ").append(targetId).append("]\n");
-                        appendScheduledEventsWithIndent(sb, charEvents, project.getTotalDurationMs(), true, indent + "    ");
-                        sb.append(indent).append("  [/character]\n");
-                    }
-                }
-            }
+            if (!groupName.equals(track.getParentGroupName())) continue;
+            List<TimelineEvent> events = takeEvents(remaining, track.getEntityName());
+            if (events.isEmpty()) continue;
+            content.append(indent).append("  [character ").append(track.getEntityName()).append("]\n");
+            appendSimultaneousEvents(content, events, indent + "    ");
+            content.append(indent).append("  [/character]\n");
         }
-        
-        sb.append(indent).append("[/group]\n");
+        if (content.isEmpty()) return "";
+        return indent + "[group " + groupName + "]\n" + content + indent + "[/group]\n";
+    }
+
+    private static List<TimelineEvent> takeEvents(Map<String, List<TimelineEvent>> remaining, String target) {
+        List<TimelineEvent> events = remaining.remove(target);
+        return events != null ? events : List.of();
     }
 
     private static List<TimelineEvent> collectEvents(AnimationProject project) {
@@ -1171,58 +1175,49 @@ public class CodeExporter {
         return null;
     }
 
+    /**
+     * Writes events in order of time, with the waits between them and until the end of the timeline.
+     *
+     * @param writer writes events that start at the same time
+     */
     private static void appendScheduledEvents(
         StringBuilder sb,
         List<TimelineEvent> events,
         double totalDurationMs,
-        boolean groupByStartTime
+        Consumer<List<TimelineEvent>> writer
     ) {
-        appendScheduledEventsWithIndent(sb, events, totalDurationMs, groupByStartTime, "  ");
-    }
-
-    private static void appendScheduledEventsWithIndent(
-        StringBuilder sb,
-        List<TimelineEvent> events,
-        double totalDurationMs,
-        boolean groupByStartTime,
-        String indent
-    ) {
-        if (sb == null) return;
-        List<TimelineEvent> safeEvents = events == null ? List.of() : new ArrayList<>(events);
-        safeEvents.sort(Comparator.comparingDouble(e -> e.startTime));
+        List<TimelineEvent> sorted = new ArrayList<>(events);
+        sorted.sort(Comparator.comparingDouble(e -> e.startTime));
 
         Map<Double, List<TimelineEvent>> byTime = new TreeMap<>();
-        for (TimelineEvent e : safeEvents) {
-            double rounded = quantizeTime(e.startTime);
-            byTime.computeIfAbsent(rounded, k -> new ArrayList<>()).add(e);
+        for (TimelineEvent e : sorted) {
+            byTime.computeIfAbsent(quantizeTime(e.startTime), k -> new ArrayList<>()).add(e);
         }
 
         double currentTime = 0.0;
         for (Map.Entry<Double, List<TimelineEvent>> entry : byTime.entrySet()) {
             double time = entry.getKey();
-            List<TimelineEvent> group = entry.getValue();
-
             if (time > currentTime + 0.0005) {
-                sb.append(indent).append("wait ").append(formatNumber(time - currentTime)).append("\n");
+                sb.append("  wait ").append(formatNumber(time - currentTime)).append("\n");
             }
-
-            if (!groupByStartTime || group.size() == 1) {
-                for (TimelineEvent ev : group) {
-                    sb.append(formatEvent(ev, indent));
-                }
-            } else {
-                sb.append(indent).append("parallel {\n");
-                for (TimelineEvent ev : group) {
-                    sb.append(formatEvent(ev, indent + "  "));
-                }
-                sb.append(indent).append("}\n");
-            }
+            writer.accept(entry.getValue());
             currentTime = time;
         }
 
         double duration = Double.isFinite(totalDurationMs) ? Math.max(0.0, totalDurationMs) : 0.0;
         if (duration > currentTime + 0.0005) {
-            sb.append(indent).append("wait ").append(formatNumber(duration - currentTime)).append("\n");
+            sb.append("  wait ").append(formatNumber(duration - currentTime)).append("\n");
+        }
+    }
+
+    /** Writes events that start at the same time, in a {@code parallel} block if there are several. */
+    private static void appendSimultaneousEvents(StringBuilder sb, List<TimelineEvent> events, String indent) {
+        if (events.size() == 1) {
+            sb.append(formatEvent(events.get(0), indent));
+        } else if (!events.isEmpty()) {
+            sb.append(indent).append("parallel {\n");
+            for (TimelineEvent event : events) sb.append(formatEvent(event, indent + "  "));
+            sb.append(indent).append("}\n");
         }
     }
 
@@ -1328,7 +1323,8 @@ public class CodeExporter {
             if (changed) filtered.add(ev);
         }
 
-        appendScheduledEvents(sb, filtered, project.getTotalDurationMs(), true);
+        appendScheduledEvents(sb, filtered, project.getTotalDurationMs(), simultaneous ->
+            appendSimultaneousEvents(sb, simultaneous, "  "));
 
         sb.append("}\n");
         return sb.toString();

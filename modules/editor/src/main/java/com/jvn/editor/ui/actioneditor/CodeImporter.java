@@ -11,7 +11,6 @@ import java.util.Map;
 import com.jvn.core.animation.Easing;
 import com.jvn.core.animation.EasingSpec;
 import com.jvn.core.animation.TimelineData;
-import com.jvn.core.animation.TimelineDataParser;
 import com.jvn.core.text.TextValues;
 import com.jvn.core.vn.VnEyeFocusProfile;
 
@@ -19,12 +18,12 @@ import com.jvn.core.vn.VnEyeFocusProfile;
  * Reads JES timeline code into an {@link AnimationProject}. It is the counterpart of {@link CodeExporter}: a
  * project that is exported and imported again has to come out the same.
  *
- * <p>The code is first parsed like the game does it, with {@link TimelineDataParser}. That gives the final
- * movement of each entity, but not how the project was built. {@code CodeExporter} therefore writes comments
- * that start with {@code // @jvn-puppeteer-}. If they describe groups, tracks or keyframes, the project is
- * restored from them and the code only contributes audio and event cues. Changes that the user made to the code
- * itself are then carried over by {@link HandEditedTimeline}. Code without these comments, such as code written
- * by hand, is converted track by track.
+ * <p>The code is first parsed like the game does it, except for a mistake of older versions that
+ * {@link SequentialGroupBlocks} corrects. That gives the final movement of each entity, but not how the project was
+ * built. {@code CodeExporter} therefore writes comments that start with {@code // @jvn-puppeteer-}. If they describe
+ * groups, tracks or keyframes, the project is restored from them and the code only contributes audio and event cues.
+ * Changes that the user made to the code itself are then carried over by {@link HandEditedTimeline}. Code without
+ * these comments, such as code written by hand, is converted track by track.
  *
  * <p>Comments hold {@code key=value} pairs separated by spaces, with URL-encoded texts. Unknown keys and
  * unusable values are ignored, so that a damaged comment loses one entry instead of the whole project.
@@ -58,7 +57,7 @@ public class CodeImporter {
             return empty;
         }
 
-        TimelineData data = TimelineDataParser.parse(
+        TimelineData data = SequentialGroupBlocks.parse(
             name != null ? name : "imported", code);
 
         AnimationProject project = fromTimelineData(data);

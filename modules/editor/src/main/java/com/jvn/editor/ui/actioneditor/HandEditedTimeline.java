@@ -29,7 +29,6 @@ import com.jvn.core.animation.TimelineDataParser;
 final class HandEditedTimeline {
     private static final Logger log = LoggerFactory.getLogger(HandEditedTimeline.class);
     private static final Pattern TIMELINE_BLOCK = Pattern.compile("\\btimeline\\b[^{\\n]*\\{");
-    private static final Pattern GROUP_BLOCK = Pattern.compile("(?m)^\\s*\\[group\\s");
     /** Name under which code addresses the camera. */
     private static final String CAMERA = TimelinePanel.RUNTIME_CAMERA_TARGET;
     private static final double TIME_TOLERANCE_MS = 0.01;
@@ -68,9 +67,8 @@ final class HandEditedTimeline {
      */
     static void apply(AnimationProject project, TimelineData code, String source, Precision precision) {
         if (!TIMELINE_BLOCK.matcher(source).find()) return;
-        boolean nested = GROUP_BLOCK.matcher(source).find();
 
-        List<TimelineData> exported = exports(project, nested);
+        List<TimelineData> exported = exports(project);
         if (Math.abs(code.getDurationMs() - exported.get(0).getDurationMs()) > TIME_TOLERANCE_MS) {
             project.setTotalDurationMs(Math.max(code.getDurationMs(), 100));
         }
@@ -82,7 +80,7 @@ final class HandEditedTimeline {
         // the result, the entity has to leave them to move as written.
         Set<String> detached = new HashSet<>();
         while (true) {
-            Map<String, Set<Channel>> remaining = differences(project, code, exports(project, nested), precision);
+            Map<String, Set<Channel>> remaining = differences(project, code, exports(project), precision);
             remaining.keySet().removeIf(entity -> CAMERA.equals(entity) || project.getTrack(entity) == null
                 || !detached.add(entity));
             if (remaining.isEmpty()) return;
@@ -100,14 +98,12 @@ final class HandEditedTimeline {
 
     /**
      * Returns the timelines that this version and older ones write for the project. The first is that of this
-     * version.
-     *
-     * @param nested whether groups are written as {@code [group]} blocks, as in the code being compared
+     * version. Groups aren't written as {@code [group]} blocks, because these don't change when something happens.
      */
-    private static List<TimelineData> exports(AnimationProject project, boolean nested) {
+    private static List<TimelineData> exports(AnimationProject project) {
         List<TimelineData> exports = new ArrayList<>();
         for (CodeExporter.Format format : CodeExporter.Format.values()) {
-            exports.add(TimelineDataParser.parse(project.getName(), CodeExporter.export(project, nested, format)));
+            exports.add(TimelineDataParser.parse(project.getName(), CodeExporter.export(project, false, format)));
         }
         return exports;
     }
