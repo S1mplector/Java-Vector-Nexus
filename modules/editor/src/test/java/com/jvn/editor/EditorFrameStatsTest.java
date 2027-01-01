@@ -41,6 +41,15 @@ class EditorFrameStatsTest {
   }
 
   @Test
+  void snapshotUsesOnlyActiveSamplesAndDoesNotOverflow() {
+    EditorFrameStats stats = new EditorFrameStats(120);
+    stats.record(Long.MAX_VALUE);
+    stats.record(Long.MAX_VALUE);
+    assertEquals(1e9 / Long.MAX_VALUE, stats.snapshot(60).averageFps(), 1e-20);
+    assertEquals(Long.MAX_VALUE / 1e6, stats.snapshot(60).p95Millis(), 0.01);
+  }
+
+  @Test
   void rejectsAnEmptyWindow() {
     assertThrows(IllegalArgumentException.class, () -> new EditorFrameStats(0));
   }

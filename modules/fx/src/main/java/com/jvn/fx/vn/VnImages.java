@@ -86,7 +86,12 @@ final class VnImages {
    */
   Image loadBackground(String path) {
     if (path == null) return null;
-    return backgroundImageCache.computeIfAbsent(path, this::loadInBackground);
+    return backgroundImageCache.computeIfAbsent(path, key -> {
+      // A sprite or UI layer can also become the background. Keep its own LRU entry without
+      // decoding the file again or showing a blank frame while an identical load runs.
+      Image existing = imageCache.get(key);
+      return isLoaded(existing) ? existing : loadInBackground(key);
+    });
   }
 
   /**
