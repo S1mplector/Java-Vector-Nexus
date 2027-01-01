@@ -23,7 +23,7 @@ public final class VnSaveTypes {
       "java.util.concurrent", "java.util.concurrent.atomic", "java.util.concurrent.locks");
   /** Single types that are accepted besides those of {@link #PACKAGES}. */
   private static final Set<String> TYPES = Set.of(
-      VnSaveData.class.getName(), VnSaveData.SettingsData.class.getName(),
+      VnSaveData.class.getName(), VnSaveData.SettingsData.class.getName(), VnSaveData.OverlayRef.class.getName(),
       "java.lang.Object", "java.lang.String", "java.lang.String$CaseInsensitiveComparator",
       "java.lang.Boolean", "java.lang.Character", "java.lang.Number", "java.lang.Byte",
       "java.lang.Short", "java.lang.Integer", "java.lang.Long", "java.lang.Float",

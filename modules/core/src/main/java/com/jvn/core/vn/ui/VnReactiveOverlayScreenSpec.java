@@ -19,6 +19,7 @@ import java.util.Map;
 public final class VnReactiveOverlayScreenSpec extends VnOverlayScreenSpec {
   private final VnReactiveScreenSpec definition;
   private final VnState state;
+  private final boolean callScreenOverride;
 
   /**
    * Opens a screen.
@@ -49,6 +50,14 @@ public final class VnReactiveOverlayScreenSpec extends VnOverlayScreenSpec {
     );
     this.definition = definition;
     this.state = state;
+    this.callScreenOverride = callScreenOverride;
+  }
+
+  @Override
+  public VnReactiveOverlayScreenSpec copyFor(VnState state) {
+    VnReactiveOverlayScreenSpec copy = new VnReactiveOverlayScreenSpec(definition, state, callScreenOverride);
+    copy.tick(copy.getTimerRemainingMs() - getTimerRemainingMs());
+    return copy;
   }
 
   /** Returns the screen as loaded, or {@code null} if it was opened without one. */

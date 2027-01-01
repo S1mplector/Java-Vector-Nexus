@@ -61,6 +61,7 @@ public class VnState {
   private final VnPersistentStore persistentStore;
   private final Set<String> mirroredPersistentVariables;
   private final List<VnOverlayScreenSpec> overlayScreens = new ArrayList<>();
+  private final Map<String, Integer> overlaySources = new HashMap<>();
   private boolean waitingForInput;
   private int textRevealProgress; // For text animation
   // A completed line remains visible while a following blocking scene action
@@ -2407,19 +2408,43 @@ public class VnState {
 
   /** Opens a screen on top, replacing one with the same id. */
   public void showOverlayScreen(VnOverlayScreenSpec screen) {
+    showOverlayScreen(screen, -1);
+  }
+
+  /** Opens a screen from a VNS command. The source lets saves refer to the game's own screen definition. */
+  public void showOverlayScreen(VnOverlayScreenSpec screen, int sourceNode) {
     if (screen == null) return;
     hideOverlayScreen(screen.getId());
     overlayScreens.add(screen);
+    if (sourceNode >= 0) overlaySources.put(screen.getId(), sourceNode);
+  }
+
+  /** The command that opened this screen, or -1 for a screen opened outside VNS. */
+  public int getOverlaySourceNode(String id) {
+    return overlaySources.getOrDefault(id, -1);
   }
 
   /** Closes a screen without a result. */
   public void hideOverlayScreen(String id) {
     if (id == null || id.isBlank()) return;
+    overlaySources.remove(id.trim());
     overlayScreens.removeIf(screen -> screen != null && id.trim().equals(screen.getId()));
   }
 
   public void clearOverlayScreens() {
     overlayScreens.clear();
+    overlaySources.clear();
+  }
+
+  /** Replaces the grouping and clears the old branch's screens and short effects before restoring screens. */
+  public void restoreStageEffects(Map<String, String> groups) {
+    dynamicGroups.clear();
+    dynamicGroups.putAll(groups);
+    clearOverlayScreens();
+    clearActiveTransition();
+    clearPreviousBackgroundIdDuringTransition();
+    triggerScreenShake(0f, 0);
+    triggerFlash(1f, 1f, 1f, 0f, 0);
   }
 
   /**

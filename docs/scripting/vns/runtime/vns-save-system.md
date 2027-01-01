@@ -46,7 +46,7 @@ The directory is created automatically if it does not exist.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `schemaVersion` | int | Schema version (current: 11) |
+| `schemaVersion` | int | Schema version (current: 12) |
 | `scenarioId` | String | Script identifier (`@scenario` ID) |
 | `currentNodeIndex` | int | Position in the node list |
 | `currentBackgroundId` | String | Active background |
@@ -59,6 +59,8 @@ The directory is created automatically if it does not exist.
 | `detachedCharacters` | Map<String, String[]> | Characters that a timeline had moved away before another one took their position, with the same values as `visibleCharacters` |
 | `timelinePoses` | Map<String, String[]> | Character id → what timelines did to the whole character: [x, y, scaleX, scaleY, rotation, pivotX, pivotY, alpha, visible, effects], empty when not set. Effects are text such as `depth=5.0;effect.blur=3.0`; saves from before schema 11 have none |
 | `particles` | Map<String, String> | Active particle effect with its options and remaining time, empty for none |
+| `dynamicGroups` | Map<String, String> | Parent group for each target assigned by `[group]` |
+| `overlayScreens` | List<OverlayRef> | Screens from bottom to top. Each entry holds the screen id, script node and timer in milliseconds |
 | `callStack` | List<Integer> | Subroutine return addresses |
 | `globalPositionCharacters` | Set<String> | Characters with global positioning enabled |
 | `characterDefinedPositions` | Map<String, String> | Character → last assigned position |
@@ -197,6 +199,15 @@ When a save is loaded, `applyToState()` restores:
 10. **RPG state** — optional game state payload
 11. **Audio** — volumes are re-applied to audio facade
 12. **Particles** — the effect that was active, such as rain, or none. Saves from before schema 10 load without one
+13. **Groups and screens** — saves from schema 12 onward restore the active group assignments and VNS screens. Earlier saves start with neither.
+
+A loaded screen gets its buttons and other settings from the game's `[screen show]` or
+`[screen call]` command. Screens with no matching command are skipped. Called screens
+continue waiting for a result with their remaining time. Java-only overlays without a
+script node can be restored by rollback, but are omitted from disk saves.
+
+Loading clears flashes, shakes and transitions. If a transition was running when you saved,
+the destination background is shown and the following command runs next.
 
 After restoration, `processCurrentNode()` is called to sync visuals with the loaded state.
 
@@ -235,6 +246,14 @@ Saves are automatically migrated when loaded:
 | 1 → 2 | Added `saveTimestamp`, `settings` |
 | 2 → 3 | Added `callStack`, `globalPositionCharacters`, `characterDefinedPositions` |
 | 3 → 4 | Format normalization |
+| 4 → 5 | Display slots and custom positions |
+| 5 → 6 | Display and accessibility settings |
+| 6 → 7 | Timeline poses |
+| 7 → 8 | Music playback |
+| 8 → 9 | Detached characters |
+| 9 → 10 | Particle effect and remaining time |
+| 10 → 11 | Additional timeline effects and depth |
+| 11 → 12 | Dynamic groups and VNS overlay screens |
 
 Migration is performed by `VnSaveMigration.migrateInPlace()`:
 
@@ -243,7 +262,7 @@ Migration is performed by `VnSaveMigration.migrateInPlace()`:
 - Sets missing timestamps to current time
 - Writes back the migrated data to disk
 
-Circular or forward migrations are safe — already-current saves pass through unchanged.
+The loader rejects saves from newer schemas. Already-current saves with valid fields pass through unchanged.
 
 ---
 

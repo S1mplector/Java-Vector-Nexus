@@ -36,6 +36,8 @@ public final class VnSaveSerializer {
     private static final String KEY_SAVE_NAME = "saveName";
     private static final String KEY_DETACHED_CHARACTERS = "detachedCharacters";
     private static final String KEY_TIMELINE_POSES = "timelinePoses";
+    private static final String KEY_DYNAMIC_GROUPS = "dynamicGroups";
+    private static final String KEY_OVERLAY_SCREENS = "overlayScreens";
     private static final String KEY_PARTICLES = "particles";
     private static final String KEY_CALL_STACK = "callStack";
     private static final String KEY_GLOBAL_POSITION_CHARACTERS = "globalPositionCharacters";
@@ -93,6 +95,20 @@ public final class VnSaveSerializer {
         sb.append("  \"").append(KEY_PARTICLES).append("\": ");
         appendStringObject(sb, data.getParticles());
         sb.append(",\n");
+
+        sb.append("  \"").append(KEY_DYNAMIC_GROUPS).append("\": ");
+        appendStringObject(sb, data.getDynamicGroups());
+        sb.append(",\n");
+        sb.append("  \"").append(KEY_OVERLAY_SCREENS).append("\": [");
+        for (int i = 0; i < data.getOverlayScreens().size(); i++) {
+            VnSaveData.OverlayRef screen = data.getOverlayScreens().get(i);
+            if (i > 0) sb.append(", ");
+            sb.append("{\"id\": ");
+            appendValue(sb, screen.id());
+            sb.append(", \"node\": ").append(screen.node());
+            sb.append(", \"remainingMs\": ").append(screen.remainingMs()).append("}");
+        }
+        sb.append("],\n");
 
         // CALL/RETURN stack and character global-position metadata
         sb.append("  \"").append(KEY_CALL_STACK).append("\": ");
@@ -191,6 +207,23 @@ public final class VnSaveSerializer {
             Map<String, String> particles = new HashMap<>();
             saved.forEach((key, value) -> particles.put(String.valueOf(key), toNullableString(value)));
             data.setParticles(particles);
+        }
+        if (map.get(KEY_DYNAMIC_GROUPS) instanceof Map<?, ?> groups) {
+            groups.forEach((key, value) -> {
+                if (key instanceof String target && !target.isBlank() && value instanceof String parent
+                        && !parent.isBlank() && !target.equals(parent)) {
+                    data.getDynamicGroups().put(target, parent);
+                }
+            });
+        }
+        if (map.get(KEY_OVERLAY_SCREENS) instanceof List<?> screens) {
+            for (Object value : screens) {
+                if (value instanceof Map<?, ?> screen && screen.get("id") instanceof String id && !id.isBlank()
+                        && screen.get("node") instanceof Integer node && node >= 0
+                        && screen.get("remainingMs") instanceof Number ms && !(ms instanceof Double) && ms.longValue() >= 0L) {
+                    data.getOverlayScreens().add(new VnSaveData.OverlayRef(id, node, ms.longValue()));
+                }
+            }
         }
         if (map.containsKey(KEY_CALL_STACK)) {
             @SuppressWarnings("unchecked")

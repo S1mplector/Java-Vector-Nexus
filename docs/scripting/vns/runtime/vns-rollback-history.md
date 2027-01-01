@@ -32,6 +32,8 @@ Every time a **dialogue node** is processed, the engine captures a snapshot of t
 | `detachedCharacters` | Characters that a timeline had moved away before another one took their position |
 | `timelinePoses` | What timelines did to whole characters: position, scale, rotation, transparency, visibility |
 | `particles` | Active particle effect and its remaining time |
+| `dynamicGroups` | Parent group assignments made by the script |
+| `screens` | Ordered screen snapshots with independent timers |
 | `readNodes` | Which nodes have been visited |
 | `callStack` | Subroutine return addresses |
 | `globalPositionCharacters` | Characters with global positioning |
@@ -109,6 +111,11 @@ When `applyTo(state)` is called, it restores:
 7. Skip mode, auto-play mode, and timers
 8. UI hidden state
 9. Resets: `waitingForInput=false`, `textRevealProgress=0`, history overlay closed, save slot overlay closed
+10. Dynamic groups, particles and the screen stack. Each restored screen has its own remaining time and reactive screens read the restored story variables.
+
+A restoration clears any shake, flash or background transition. Rolling forward to a screen
+call resumes the wait for its result. Rolling forward to a transition displays the target
+background immediately and runs the next command.
 
 ### New Path Behavior
 

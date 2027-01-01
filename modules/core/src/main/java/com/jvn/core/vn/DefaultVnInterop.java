@@ -124,7 +124,7 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
         handleAudio(payload, scene);
         return VnInteropResult.advance();
       case "screen":
-        return handleScreen(payload, scene);
+        return handleScreen(command, scene);
       case "char":
         handleCharacter(payload, scene);
         return VnInteropResult.advance();
@@ -1070,8 +1070,8 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
     };
   }
 
-  private VnInteropResult handleScreen(String payload, VnScene scene) {
-    String[] toks = split(payload);
+  private VnInteropResult handleScreen(VnExternalCommand command, VnScene scene) {
+    String[] toks = split(command.getPayload());
     if (toks.length == 0) return VnInteropResult.advance();
     String cmd = toks[0].toLowerCase(Locale.ROOT);
     switch (cmd) {
@@ -1105,13 +1105,16 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
           scene.getState().showHudMessage("screen: missing id", 1200);
           return VnInteropResult.advance();
         }
-        String id = toks[1];
-        Map<String, String> options = parseKeyValueTokens(toks, 2);
-        boolean callScreen = "call".equals(cmd) || parseBooleanOption(options, "call", false);
-        VnOverlayScreenSpec spec = buildOverlayScreen(id, options, callScreen, scene);
-        scene.getState().showOverlayScreen(spec);
-        if (callScreen) {
-          scene.beginInteropBlock(() -> !scene.getState().hasOverlayScreen(spec.getId()));
+        VnState state = scene.getState();
+        int source = screenSource(state, command);
+        ScreenRequest request = screenRequest(toks);
+        VnOverlayScreenSpec spec = buildOverlayScreen(request.id(), request.options(), request.call(), state);
+        // Loading a game at a screen call runs the node again. Keep its restored countdown and stack position.
+        if (!request.call() || source < 0 || state.getOverlaySourceNode(spec.getId()) != source) {
+          state.showOverlayScreen(spec, source);
+        }
+        if (request.call()) {
+          scene.beginInteropBlock(() -> !state.hasOverlayScreen(spec.getId()));
           return VnInteropResult.block();
         }
         return VnInteropResult.advance();
@@ -1700,7 +1703,7 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
     }
   }
 
-  private Map<String, String> parseKeyValueTokens(String[] toks, int start) {
+  private static Map<String, String> parseKeyValueTokens(String[] toks, int start) {
     Map<String, String> options = new LinkedHashMap<>();
     if (toks == null || start >= toks.length) return options;
     for (int i = start; i < toks.length; i++) {
@@ -1716,8 +1719,49 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
     return options;
   }
 
-  private VnOverlayScreenSpec buildOverlayScreen(String id, Map<String, String> options, boolean callScreen, VnScene scene) {
-    VnOverlayScreenSpec reactive = loadReactiveOverlayScreen(id, callScreen, scene);
+  private static int screenSource(VnState state, VnExternalCommand command) {
+    if (state.getCurrentNode() != null && state.getCurrentNode().getExternalCommand() == command) {
+      return state.getCurrentNodeIndex();
+    }
+    // Preflight can process a screen before the scene enters its starting node.
+    if (state.getScenario() != null) {
+      List<VnNode> nodes = state.getScenario().getNodes();
+      for (int i = 0; i < nodes.size(); i++) {
+        if (nodes.get(i).getExternalCommand() == command) return i;
+      }
+    }
+    return -1;
+  }
+
+  private record ScreenRequest(String id, Map<String, String> options, boolean call) {}
+
+  private static ScreenRequest screenRequest(String[] tokens) {
+    Map<String, String> options = parseKeyValueTokens(tokens, 2);
+    boolean call = "call".equalsIgnoreCase(tokens[0]) || parseBooleanOption(options, "call", false);
+    return new ScreenRequest(tokens[1], options, call);
+  }
+
+  /**
+   * Rebuilds a screen from the game's own command. A save supplies no button actions or asset paths.
+   * Ignore deleted or changed commands and never dispatch arbitrary interop during a load.
+   */
+  public static void restoreScreen(VnState state, String id, int source, long remainingMs) {
+    VnNode node = state.getScenario() == null ? null : state.getScenario().getNode(source);
+    VnExternalCommand command = node == null ? null : node.getExternalCommand();
+    if (command == null || !"screen".equalsIgnoreCase(command.getProvider())) return;
+    String[] tokens = split(command.getPayload());
+    if (tokens.length < 2 || !("show".equalsIgnoreCase(tokens[0]) || "call".equalsIgnoreCase(tokens[0]))) return;
+    ScreenRequest request = screenRequest(tokens);
+    if (request.call() && source != state.getCurrentNodeIndex()) return;
+    VnOverlayScreenSpec spec = buildOverlayScreen(request.id(), request.options(), request.call(), state);
+    if (!spec.getId().equals(id) || remainingMs < 0) return;
+    if (spec.getTimerRemainingMs() > 0 && remainingMs == 0) return;
+    spec.tick(spec.getTimerRemainingMs() - remainingMs);
+    state.showOverlayScreen(spec, source);
+  }
+
+  private static VnOverlayScreenSpec buildOverlayScreen(String id, Map<String, String> options, boolean callScreen, VnState state) {
+    VnOverlayScreenSpec reactive = loadReactiveOverlayScreen(id, callScreen, state);
     if (reactive != null && shouldUseReactiveScreenDefinition(options)) {
       return reactive;
     }
@@ -1757,14 +1801,14 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
     );
   }
 
-  private VnOverlayScreenSpec loadReactiveOverlayScreen(String id, boolean callScreen, VnScene scene) {
+  private static VnOverlayScreenSpec loadReactiveOverlayScreen(String id, boolean callScreen, VnState state) {
     VnReactiveScreenLoader.LoadResult result = VnReactiveScreenLoader.loadFromAssets(id);
     VnReactiveScreenSpec definition = result.screen();
     if (definition == null) return null;
-    return new VnReactiveOverlayScreenSpec(definition, scene == null ? null : scene.getState(), callScreen);
+    return new VnReactiveOverlayScreenSpec(definition, state, callScreen);
   }
 
-  private boolean shouldUseReactiveScreenDefinition(Map<String, String> options) {
+  private static boolean shouldUseReactiveScreenDefinition(Map<String, String> options) {
     if (options == null || options.isEmpty()) return true;
     if (parseBooleanOption(options, "file", false) || parseBooleanOption(options, "definition", false)) return true;
     for (String key : options.keySet()) {
@@ -1779,7 +1823,7 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
     return true;
   }
 
-  private List<VnOverlayButtonSpec> parseAutoButtons(String screenId, String spec, double screenWidth, double screenHeight) {
+  private static List<VnOverlayButtonSpec> parseAutoButtons(String screenId, String spec, double screenWidth, double screenHeight) {
     if (spec == null || spec.isBlank()) return List.of();
     List<VnOverlayButtonSpec> buttons = new ArrayList<>();
     String[] rows = spec.split(";");
@@ -1817,7 +1861,7 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
     return buttons;
   }
 
-  private List<VnOverlayButtonSpec> parseHotspots(String screenId, String spec) {
+  private static List<VnOverlayButtonSpec> parseHotspots(String screenId, String spec) {
     if (spec == null || spec.isBlank()) return List.of();
     List<VnOverlayButtonSpec> buttons = new ArrayList<>();
     String[] rows = spec.split(";");
@@ -1843,14 +1887,14 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
     return buttons;
   }
 
-  private boolean parseBooleanOption(Map<String, String> options, String key, boolean fallback) {
+  private static boolean parseBooleanOption(Map<String, String> options, String key, boolean fallback) {
     String value = option(options, key, null);
     if (value == null) return fallback;
     Boolean parsed = parseBooleanMaybe(value);
     return parsed != null ? parsed : fallback;
   }
 
-  private String option(Map<String, String> options, String key, String fallback) {
+  private static String option(Map<String, String> options, String key, String fallback) {
     if (options == null || key == null) return fallback;
     String value = options.get(key.toLowerCase(Locale.ROOT));
     return value == null ? fallback : value;
@@ -2228,7 +2272,7 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
     }
   }
 
-  private Boolean parseBooleanMaybe(String token) {
+  private static Boolean parseBooleanMaybe(String token) {
     if (token == null || token.isBlank()) return null;
     String t = token.trim().toLowerCase(Locale.ROOT);
     return switch (t) {

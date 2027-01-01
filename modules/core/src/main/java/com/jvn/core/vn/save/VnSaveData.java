@@ -1,8 +1,10 @@
 package com.jvn.core.vn.save;
 
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -20,7 +22,7 @@ import java.util.Set;
 public class VnSaveData implements Serializable {
   private static final long serialVersionUID = 1L;
   /** The version of the format that this engine writes. {@link VnSaveManager} refuses data with a higher number. */
-  public static final int CURRENT_SCHEMA_VERSION = 11;
+  public static final int CURRENT_SCHEMA_VERSION = 12;
   
   private int schemaVersion = CURRENT_SCHEMA_VERSION;
   private String scenarioId;
@@ -39,6 +41,8 @@ public class VnSaveData implements Serializable {
    * the values are those of {@link #visibleCharacters}.
    */
   private Map<String, String[]> detachedCharacters; // character or "slot:" id -> the same values
+  private Map<String, String> dynamicGroups = new HashMap<>();
+  private List<OverlayRef> overlayScreens = new ArrayList<>();
   /** What timelines left behind, as written by {@code VnTimelinePose.toStrings}, by character id. */
   private Map<String, String[]> timelinePoses; // characterId -> VnTimelinePose as text
   /**
@@ -123,6 +127,21 @@ public class VnSaveData implements Serializable {
   /** What timelines left behind, by character id, as written by {@code VnTimelinePose.toStrings}. */
   public Map<String, String[]> getTimelinePoses() { return timelinePoses; }
   public void setTimelinePoses(Map<String, String[]> timelinePoses) { this.timelinePoses = timelinePoses != null ? timelinePoses : new HashMap<>(); }
+
+  /** References a screen in the script. Its text, buttons and actions always come from the game. */
+  public record OverlayRef(String id, int node, long remainingMs) implements Serializable {}
+
+  /** Dynamic parent group by target id. */
+  public Map<String, String> getDynamicGroups() { return dynamicGroups; }
+  public void setDynamicGroups(Map<String, String> groups) {
+    dynamicGroups = groups == null ? new HashMap<>() : groups;
+  }
+
+  /** Screens opened by the script, bottom to top. */
+  public List<OverlayRef> getOverlayScreens() { return overlayScreens; }
+  public void setOverlayScreens(List<OverlayRef> screens) {
+    overlayScreens = screens == null ? new ArrayList<>() : screens;
+  }
 
   /** The particle effect as text. Empty if there was none. */
   public Map<String, String> getParticles() { return particles; }
