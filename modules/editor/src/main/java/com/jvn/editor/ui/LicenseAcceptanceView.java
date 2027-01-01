@@ -1,8 +1,8 @@
 package com.jvn.editor.ui;
 
 import com.jvn.licensing.AcceptanceStore;
+import com.jvn.licensing.AgreementPage;
 import com.jvn.licensing.LicenseTerms;
-import java.nio.file.Files;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
@@ -31,30 +31,27 @@ public final class LicenseAcceptanceView {
   }
 
   static Stage create(Window owner, String appVersion, AcceptanceStore store, LicenseTerms terms) {
+      var page = new AgreementPage(store, terms, appVersion, "editor-checkbox-v1");
       Stage stage = new Stage();
       if (owner != null) stage.initOwner(owner);
       if (owner instanceof Stage parent) stage.getIcons().setAll(parent.getIcons());
       stage.initModality(Modality.WINDOW_MODAL);
-      stage.setTitle("JVN License & Terms");
+      stage.setTitle(AgreementPage.TITLE);
       Label status = new Label();
-      Runnable refresh = () -> status.setText(store.status(terms).detail());
+      Runnable refresh = () -> status.setText(page.status().detail());
       refresh.run();
       Label heading = new Label("Review the JVN License and Terms of Use");
       heading.setGraphic(AeroIcon.of(AeroIcon.Kind.DOCUMENTATION, 34));
       heading.setGraphicTextGap(12);
       heading.getStyleClass().add("legal-heading");
-      Label optional = new Label("JVN uses MPL 2.0. Saving a receipt is optional for development and game exports.");
+      Label optional = new Label(AgreementPage.NOTICE);
       optional.setWrapText(true);
       optional.getStyleClass().add("legal-muted");
       status.getStyleClass().add("legal-status");
       TabPane documents = new TabPane();
       documents.getTabs().addAll(tab("License " + terms.licenseVersion(), terms.license()),
           tab("Terms " + terms.termsVersion(), terms.terms()),
-          tab("Receipt details", "Storage: " + store.root() + "\n\nBundle SHA-256:\n" + terms.bundleHash()
-              + "\n\nReceipts contain your supplied name, optional organization, local time, document copies and a local signature."
-              + "\nNothing is uploaded. Local signatures do not verify identity or provide a trusted timestamp."
-              + "\nYou can export receipts or delete local records at the storage location."
-              + "\nExports include your supplied name. The private signing key is never exported."));
+          tab("Receipt details", page.details()));
       TextField name = new TextField();
       name.setId("acceptanceName"); name.setPromptText("Required only for a receipt");
       TextField organization = new TextField(); organization.setPromptText("Organization (optional)");
@@ -63,27 +60,27 @@ public final class LicenseAcceptanceView {
       fields.addRow(1, new Label("Organization"), organization);
       GridPane.setHgrow(name, Priority.ALWAYS); GridPane.setHgrow(organization, Priority.ALWAYS);
       Label statement = new Label(LicenseTerms.CONSENT); statement.setWrapText(true);
-      CheckBox consent = new CheckBox("I agree to the License and Terms of Use");
+      CheckBox consent = new CheckBox(AgreementPage.AGREEMENT);
       consent.setId("acceptanceConsent");
-      Button accept = new Button("Accept and save receipt");
+      Button accept = new Button(AgreementPage.SAVE);
       accept.setId("acceptanceSave");
       accept.setGraphic(AeroIcon.of(AeroIcon.Kind.MANIFEST, 22));
       accept.getStyleClass().add("legal-primary");
-      accept.disableProperty().bind(consent.selectedProperty().not().or(
-          javafx.beans.binding.Bindings.createBooleanBinding(() -> name.getText().isBlank(), name.textProperty())));
+      accept.disableProperty().bind(javafx.beans.binding.Bindings.createBooleanBinding(
+          () -> !AgreementPage.canSave(name.getText(), consent.isSelected()),
+          name.textProperty(), consent.selectedProperty()));
       Button export = new Button("Export receipt…");
       export.setGraphic(AeroIcon.of(AeroIcon.Kind.REVEAL, 22));
-      export.setDisable(store.status(terms).receipt() == null);
+      export.setDisable(page.status().receipt() == null);
       accept.setOnAction(event -> {
         try {
-          store.accept(terms, terms.bundleHash(), name.getText(), organization.getText(), appVersion,
-              "editor-checkbox-v1", consent.isSelected());
+          page.save(name.getText(), organization.getText(), consent.isSelected());
           consent.setSelected(false); refresh.run(); export.setDisable(false);
           EditorDialogs.info(stage, "Acceptance saved", "Your receipt was saved locally. You can export a copy.");
         } catch (Exception e) { error(stage, e); }
       });
       export.setOnAction(event -> {
-        var current = store.status(terms);
+        var current = page.status();
         if (current.receipt() == null) { refresh.run(); export.setDisable(true); return; }
         FileChooser chooser = new FileChooser();
         chooser.setTitle("Export receipt — includes your supplied name");
@@ -102,9 +99,7 @@ public final class LicenseAcceptanceView {
         var destination = chooser.showDialog(stage);
         if (destination == null) return;
         try {
-          var folder = Files.createTempDirectory(destination.toPath(), "jvn-terms-");
-          Files.writeString(folder.resolve("LICENSE.md"), terms.license());
-          Files.writeString(folder.resolve("TERMS.md"), terms.terms());
+          var folder = page.saveDocuments(destination.toPath());
           EditorDialogs.info(stage, "Documents saved", folder.toString());
         } catch (Exception e) { error(stage, e); }
       });

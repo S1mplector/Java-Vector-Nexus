@@ -3,13 +3,13 @@ package com.jvn.hub;
 import com.jvn.artwork.CommandIcon;
 
 import com.jvn.licensing.AcceptanceStore;
+import com.jvn.licensing.AgreementPage;
 import com.jvn.licensing.LicenseTerms;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Frame;
 import java.awt.GridLayout;
-import java.nio.file.Files;
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -32,14 +32,15 @@ public final class LicenseAcceptanceDialog {
   }
 
   static JDialog create(Frame owner, String appVersion, AcceptanceStore store, LicenseTerms terms) {
+      var page = new AgreementPage(store, terms, appVersion, "hub-checkbox-v1");
       double scale = HubUiScale.currentUiScale();
-      JDialog dialog = new JDialog(owner, "JVN License & Terms", true);
+      JDialog dialog = new JDialog(owner, AgreementPage.TITLE, true);
       HubApplicationIcon.applyTo(dialog);
       dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
       JPanel content = new JPanel(new BorderLayout(12, 12));
       content.setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
       JLabel status = new JLabel();
-      Runnable refresh = () -> status.setText(store.status(terms).detail());
+      Runnable refresh = () -> status.setText(page.status().detail());
       refresh.run();
       JPanel heading = new JPanel(new BorderLayout(0, 10));
       JLabel title = new JLabel("License & Terms", CommandIcon.of(CommandIcon.Kind.DOCUMENTATION, 28), JLabel.LEADING);
@@ -49,7 +50,7 @@ public final class LicenseAcceptanceDialog {
       status.setName("legalStatus");
       titleRow.add(status, BorderLayout.EAST);
       heading.add(titleRow, BorderLayout.NORTH);
-      heading.add(new JLabel("JVN uses MPL 2.0. Saving a receipt is optional for development and game exports."), BorderLayout.SOUTH);
+      heading.add(new JLabel(AgreementPage.NOTICE), BorderLayout.SOUTH);
       content.add(heading, BorderLayout.NORTH);
       JTabbedPane documents = new JTabbedPane();
       documents.setName("legalDocuments");
@@ -57,11 +58,7 @@ public final class LicenseAcceptanceDialog {
           text(terms.license()));
       documents.addTab("Terms " + terms.termsVersion(), CommandIcon.of(CommandIcon.Kind.DOCUMENT, 20),
           LegalMarkdown.view(terms.terms(), scale));
-      documents.addTab("Receipt details", CommandIcon.of(CommandIcon.Kind.RECEIPT, 20), text("Storage: " + store.root() + "\n\nBundle SHA-256:\n" + terms.bundleHash()
-          + "\n\nReceipts contain your supplied name, optional organization, local time, document copies and a local signature."
-          + "\nNothing is uploaded. Local signatures do not verify identity or provide a trusted timestamp."
-          + "\nYou can export the receipt or delete local records at the storage location."
-          + "\nExports include your supplied name. The private signing key is never exported."));
+      documents.addTab("Receipt details", CommandIcon.of(CommandIcon.Kind.RECEIPT, 20), text(page.details()));
       content.add(documents, BorderLayout.CENTER);
       JPanel actions = new JPanel(new BorderLayout(8, 8));
       JPanel fields = new JPanel(new GridLayout(1, 2, 16, 0));
@@ -72,7 +69,7 @@ public final class LicenseAcceptanceDialog {
       fields.add(field("Organization · optional", organization));
       actions.add(fields, BorderLayout.NORTH);
       JPanel consentPanel = new JPanel(new BorderLayout(4, 4));
-      JCheckBox consent = new JCheckBox("I agree to the License and Terms of Use");
+      JCheckBox consent = new JCheckBox(AgreementPage.AGREEMENT);
       consent.setName("acceptanceConsent");
       JTextArea consentText = new JTextArea(LicenseTerms.CONSENT);
       consentText.setEditable(false); consentText.setLineWrap(true); consentText.setWrapStyleWord(true);
@@ -89,16 +86,14 @@ public final class LicenseAcceptanceDialog {
         chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
         if (chooser.showSaveDialog(dialog) != JFileChooser.APPROVE_OPTION) return;
         try {
-          var folder = Files.createTempDirectory(chooser.getSelectedFile().toPath(), "jvn-terms-");
-          Files.writeString(folder.resolve("LICENSE.md"), terms.license());
-          Files.writeString(folder.resolve("TERMS.md"), terms.terms());
+          var folder = page.saveDocuments(chooser.getSelectedFile().toPath());
           JOptionPane.showMessageDialog(dialog, "Documents saved to " + folder);
         } catch (Exception e) { error(dialog, e); }
       });
       JButton export = new JButton("Export receipt…", CommandIcon.of(CommandIcon.Kind.EXPORT, 16));
-      export.setEnabled(store.status(terms).receipt() != null);
+      export.setEnabled(page.status().receipt() != null);
       export.addActionListener(event -> {
-        var current = store.status(terms);
+        var current = page.status();
         if (current.receipt() == null) { refresh.run(); export.setEnabled(false); return; }
         JFileChooser chooser = new JFileChooser();
         chooser.setSelectedFile(new java.io.File("jvn-acceptance-receipt.zip"));
@@ -109,10 +104,10 @@ public final class LicenseAcceptanceDialog {
           JOptionPane.showMessageDialog(dialog, "Receipt exported. Keep your copy secure.");
         } catch (Exception e) { error(dialog, e); }
       });
-      JButton accept = new JButton("Accept and save receipt", CommandIcon.of(CommandIcon.Kind.CHECK, 16));
+      JButton accept = new JButton(AgreementPage.SAVE, CommandIcon.of(CommandIcon.Kind.CHECK, 16));
       accept.setName("acceptanceSave");
       accept.setEnabled(false);
-      Runnable enable = () -> accept.setEnabled(consent.isSelected() && !name.getText().isBlank());
+      Runnable enable = () -> accept.setEnabled(AgreementPage.canSave(name.getText(), consent.isSelected()));
       consent.addActionListener(event -> enable.run());
       name.getDocument().addDocumentListener(new DocumentListener() {
         public void insertUpdate(DocumentEvent e) { enable.run(); }
@@ -121,8 +116,7 @@ public final class LicenseAcceptanceDialog {
       });
       accept.addActionListener(event -> {
         try {
-          store.accept(terms, terms.bundleHash(), name.getText(), organization.getText(), appVersion,
-              "hub-checkbox-v1", consent.isSelected());
+          page.save(name.getText(), organization.getText(), consent.isSelected());
           consent.setSelected(false); enable.run(); refresh.run(); export.setEnabled(true);
           JOptionPane.showMessageDialog(dialog, "Acceptance saved locally. You can now export your receipt.");
         } catch (Exception e) { error(dialog, e); }
