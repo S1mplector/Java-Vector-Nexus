@@ -79,6 +79,7 @@ delegates to the classes below.
 | Timeline: drawing / which rows are shown / zoom and scrolling / text at the mouse | `TimelinePainter` / `TimelineRows` / `TimelineScale` / `TimelineHover` |
 | Changing when selected keyframes happen | `KeyframeRetiming`; menu in `KeyframeTimingMenu` |
 | Link between a window and its place in a script, applying, going back | `PuppeteerSourceSession`, `PuppeteerScriptLink`; open windows in `PuppeteerSessions` |
+| Finding that place after edits / where a new animation may go / start and end of a `timeline` block | `ScriptPositionTracker` / `ScriptInsertionPlace` / `TimelineBlockSyntax` |
 | Noticing that the script shows another scene | `SnapshotContents` |
 | Reusable clips | `AnimationClipLibrary`, `PuppeteerClipDialogs` |
 | Audio cue / event cue dialogs | `PuppeteerAudioCueDialog` / `PuppeteerEventCueDialog` |
@@ -276,6 +277,8 @@ replacing one.
 - **Changing what `CodeExporter` writes makes older code look hand-edited.** `HandEditedTimeline` compares code with a fresh
   export of its metadata, and a difference replaces keyframes. Keep the old output as another `CodeExporter.Format`, which it
   also compares with.
+- **After changing how an animation is linked to a script,** run `PuppeteerScriptLinkPropertyTest`, once with `CASES` at
+  200000 (about 100 seconds). If a place isn't certain, the link must refuse instead of guessing.
 - **Test docking through `DockingTestWindow`.** Its `changes()` lists what differs from the default layout. Toolbars in the
   toolbar row are never visible, because the row isn't part of the window.
 - **When changing how the timeline is drawn,** compare pictures of its canvas from before and after. Clicking a lane changes
