@@ -74,6 +74,7 @@ public class LoadMenuScene implements Scene {
   private final Map<String, VnSaveData> contents = new HashMap<>();
   /** Why listed saves can't be loaded, by name. Such saves have no entry in {@link #contents}. */
   private final Map<String, SaveProblem> problems = new HashMap<>();
+  private final Set<String> recoverable = new HashSet<>();
   /** Preview images that were already looked up, by save name. {@code null} is stored for a save without one. */
   private final Map<String, String> previewImages = new HashMap<>();
   private final Set<String> favorites = new HashSet<>();
@@ -174,7 +175,9 @@ public class LoadMenuScene implements Scene {
     List<String> names = new ArrayList<>(saves.size());
     for (String name : saves) {
       SaveProblem problem = problems.get(name);
-      names.add(problem == null ? name : name + " (" + Localization.translateText(problem.label) + ")");
+      if (problem == null) names.add(name);
+      else names.add(name + " (" + Localization.translateText(
+          recoverable.contains(name) ? "damaged, backup available" : problem.label) + ")");
     }
     return names;
   }
@@ -207,6 +210,8 @@ public class LoadMenuScene implements Scene {
     saves.clear();
     contents.clear();
     problems.clear();
+    recoverable.clear();
+    loadError = null;
     previewImages.clear();
     List<String> names = new ArrayList<>(saveManager.listSaves());
     favorites.retainAll(names);
@@ -229,7 +234,9 @@ public class LoadMenuScene implements Scene {
           // In a folder shared by several games, there is no way to tell whether an unreadable save is from this one.
           if (gameScoped && (!favoritesOnly || favorites.contains(n))) {
             filtered.add(n);
-            problems.put(n, SaveProblem.of(e));
+            SaveProblem problem = SaveProblem.of(e);
+            problems.put(n, problem);
+            if (problem == SaveProblem.DAMAGED && saveManager.canRecover(n)) recoverable.add(n);
             times.put(n, saveManager.lastModified(n));
           }
         }
@@ -337,7 +344,7 @@ public class LoadMenuScene implements Scene {
     int local = Math.max(0, Math.min(pageSize - 1, selected % pageSize));
     int next = clampedPage * pageSize + local;
     if (next >= saves.size()) next = clampedPage * pageSize;
-    selected = Math.max(0, Math.min(next, saves.size() - 1));
+    setSelected(next);
   }
 
   /** Goes to the page nearest to a scroll position from 0 to 1. Used for dragging the scroll bar. */
@@ -444,6 +451,9 @@ public class LoadMenuScene implements Scene {
   /** Returns the key hints in the player's language or, after a failed attempt to load, the error message. */
   public String getDisplayHints() {
     if (loadError != null) return loadError;
+    if (recoverable.contains(getSelectedName())) {
+      return Localization.translateText("Open this slot to restore its backup.");
+    }
     String t = resolveDisplayText(menuScreen.hintsText());
     if (t == null) {
       return Localization.t("common.select") + ": Enter    " + Localization.t("common.back") + ": Esc    "
@@ -511,13 +521,23 @@ public class LoadMenuScene implements Scene {
    * @return whether the action was handled
    */
   public boolean activateSelected() {
+    return activateSelected(null);
+  }
+
+  /** The caller may offer recovery. Without explicit confirmation the slot stays unchanged. */
+  public boolean activateSelected(java.util.function.Predicate<String> confirmRecovery) {
     MenuActionSpec action = getSelectedAction();
     if (navigation.runCustomAction(action, selectedItemId())) {
       return true;
     }
     return switch (action.type()) {
       case LOAD_MENU -> {
-        loadSelected();
+        String name = getSelectedName();
+        if (confirmRecovery != null && recoverable.contains(name)) {
+          if (confirmRecovery.test(name) && name.equals(getSelectedName())) recoverSelected(name);
+        } else {
+          loadSelected();
+        }
         yield true;
       }
       case NEW_GAME -> {
@@ -559,6 +579,18 @@ public class LoadMenuScene implements Scene {
       case NOOP -> true;
       default -> true;
     };
+  }
+
+  private void recoverSelected(String name) {
+    try {
+      saveManager.recoverSave(name);
+      refresh();
+      loadError = Localization.translateText("Backup restored. Select again to load.");
+    } catch (Exception e) {
+      LOG.warn("Could not restore the backup for {}", name, e);
+      refresh();
+      loadError = Localization.translateText("Could not restore this backup.");
+    }
   }
 
   /**
@@ -604,6 +636,7 @@ public class LoadMenuScene implements Scene {
       saveFavoritesToDisk();
     }
     refresh();
+    if (!ok) loadError = Localization.translateText("Could not delete this save.");
     return ok;
   }
 

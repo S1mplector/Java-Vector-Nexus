@@ -134,7 +134,7 @@ manager.autosave(state, 2); // _autosave_2
 ```
 
 Autosave rotates through three slots by default. It skips newer schemas and incompatible game data.
-When a slot contains malformed JSON, the engine moves it to `<slot>.json.corrupt` before reusing the slot.
+Rotation leaves damaged slots with a backup available for recovery. When reusing a slot with malformed JSON, the engine copies it to `<slot>.json.corrupt` before reusing the slot.
 Later recoveries use numbered names such as `<slot>.json.corrupt-2` so earlier backups survive.
 
 ### From VNS Script
@@ -292,7 +292,9 @@ All saves use atomic write-and-rename:
 2. Replace `<slot>.json` with the completed file, using an atomic move when the filesystem supports it.
 3. If atomic rename is not supported, fall back to `REPLACE_EXISTING` move
 
-This prevents corruption from crashes or power loss during write.
+Before replacing a readable slot, the engine keeps the previous generation as `<slot>.json.bak`.
+The primary and backup are replaced separately, so a crash between writes can leave two
+copies of the same generation. See [save recovery](../../../runtime/systems/save-system.md#previous-generation-and-recovery).
 
 ---
 
@@ -306,8 +308,8 @@ Save slots can have associated screenshot thumbnails:
 ```
 
 - Thumbnails are managed alongside saves
-- `deleteSave()` removes both `.json` and `.png`
-- `renameSave()` renames both files
+- `deleteSave()` removes the save, its `.json.bak` backup and its `.png` thumbnail
+- `renameSave()` moves the backup and thumbnail with the save
 - Menu UI uses `slotPreviewEnabled` to display thumbnails inline
 
 ---
@@ -375,6 +377,10 @@ The runtime binds these by default:
 |-----|--------|
 | **F5** / **F6** | Open the save menu |
 | **F9** | Open the load menu |
+
+In the desktop Load menu, select a slot marked `(damaged, backup available)` and
+confirm recovery. The original damaged file is archived. Select the slot again to play.
+Quick load never falls back to an older generation on its own.
 
 The load menu also lists saves that cannot be loaded, marked as `(damaged)`, `(incompatible game data)`, `(needs a newer version)` or
 `(cannot be opened)`. They can be deleted there. In a save folder shared by several games they are left out, because

@@ -134,7 +134,29 @@ If load-time migration changes the payload, manager writes migrated JSON back to
 4. on Windows, retry for a fraction of a second if another program holds the slot open
 5. cleanup temp residue
 
-This avoids partially-written save files on interruptions/crashes.
+### Previous generation and recovery
+
+Before a manual, quick or automatic save replaces a readable JSON slot, JVN validates
+the new save and writes the old JSON to `<slot>.json.bak`. There is one such backup per
+slot. The backup and the primary use separate temporary files and replacements. A failed
+backup write leaves the primary untouched. The two moves are separate operations, so
+an interruption between them can leave both copies at the same generation.
+
+An ordinary load never substitutes the backup. In the desktop **Load** menu, select a
+slot marked **damaged, backup available** and confirm **Restore backup**. JVN keeps
+the damaged bytes in a numbered `.corrupt` archive and removes the stale thumbnail.
+The menu stays open. Select the restored slot again to enter the story.
+This prompt appears in game-specific folders, where JVN can identify the owner of a damaged save.
+
+For a custom menu, call `manager.canRecover(slot)` before offering recovery. After the
+player confirms, call `manager.recoverSave(slot)` and refresh the list. Recovery rechecks
+both files and only replaces malformed JSON. A readable slot, an unsupported version,
+unregistered game data or an unusable backup cancels recovery. Quick-save and quick-load
+controls can display `VnQuickSaveManager.getLastFailure()` when an operation fails.
+
+Renaming a slot also moves its rolling backup. Deleting the slot removes the backup.
+Damage archives and original `.pre-migration` copies remain separate. A legacy-only
+`.sav` slot must be loaded and migrated before replacement.
 
 ## Allowed Object Types
 
@@ -154,10 +176,12 @@ error that names it, and leaves the existing save file unchanged.
 Autosave defaults:
 - prefix: `_autosave_`
 - slots: `3`
-- policy: overwrite the oldest slot, or a corrupt slot first
+- policy: first empty or malformed slot without a backup, then the oldest replaceable slot
 - malformed JSON is kept beside the slot as `<slot>.json.corrupt`, then `.corrupt-2`, `.corrupt-3` and so on
 - rotation skips slots with newer schemas, unavailable files or incompatible game data, including unregistered types
-- writing to one of these protected slots by index fails and leaves the file in place
+- automatic rotation leaves damaged slots with a backup available for recovery
+- an explicit autosave to a malformed slot archives the damage and preserves the existing backup
+- writing over newer or incompatible game data by index fails and leaves the file in place
 
 Main APIs:
 - `autosave(state)`
