@@ -22,11 +22,38 @@ import com.jvn.core.vn.VnEyeFocusProfile;
 public class CodeExporter {
     /** What the code for a project looks like. The older forms are only used to recognize code that nobody edited. */
     enum Format {
-        CURRENT,
+        CURRENT(true, true, true),
+        /**
+         * Loses the easing on the way to keyframes at fractions of a microsecond, because the end of an action and
+         * the start of the next one were rounded differently.
+         */
+        UNEVEN_ROUNDING(false, true, true),
         /** Rough where a group and its member both move, and wrong where the position and the pivot are both keyed. */
-        ONE_EASING_PER_STRETCH,
+        ONE_EASING_PER_STRETCH(false, false, true),
         /** Like {@link #ONE_EASING_PER_STRETCH}, with one action for both axes even if their easing or times differ. */
-        JOINED_AXES
+        JOINED_AXES(false, false, false);
+
+        /** Whether the code is that of this version. */
+        private final boolean current;
+        /** Whether movements of groups, constraints and pivots are divided where one easing can't describe them. */
+        private final boolean fitted;
+        /** Whether axes with different easings or times get their own actions. */
+        private final boolean separateAxes;
+
+        Format(boolean current, boolean fitted, boolean separateAxes) {
+            this.current = current;
+            this.fitted = fitted;
+            this.separateAxes = separateAxes;
+        }
+
+        /**
+         * Returns the length of an action in milliseconds. Starts are written in microseconds, so the length has to
+         * be that between two rounded times. Otherwise the action ends slightly after the next one starts, and the
+         * game puts a keyframe of its own between them.
+         */
+        private double duration(double startTime, double endTime) {
+            return current ? quantizeTime(endTime) - quantizeTime(startTime) : endTime - startTime;
+        }
     }
 
     private static final double TIME_QUANTIZATION_FACTOR = 1000.0; // 0.001ms
@@ -463,15 +490,15 @@ public class CodeExporter {
             collectPropertyEvents(events, project, entity, track, PropertyType.MIRROR_X, null, "mirror", true, format);
             collectPropertyEvents(events, project, entity, track, PropertyType.ALPHA, null, "fade", true, format);
             collectVisibilityEvents(events, project, entity, track);
-            collectTimelineCustomPropertyEvents(events, entity, track, PropertyType.MATRIX_MXX);
-            collectTimelineCustomPropertyEvents(events, entity, track, PropertyType.MATRIX_MXY);
-            collectTimelineCustomPropertyEvents(events, entity, track, PropertyType.MATRIX_MYX);
-            collectTimelineCustomPropertyEvents(events, entity, track, PropertyType.MATRIX_MYY);
-            collectTimelineCustomPropertyEvents(events, entity, track, PropertyType.MATRIX_TX);
-            collectTimelineCustomPropertyEvents(events, entity, track, PropertyType.MATRIX_TY);
-            collectTimelineCustomPropertyEvents(events, entity, track, PropertyType.BLUR);
-            collectTimelineCustomPropertyEvents(events, entity, track, PropertyType.BRIGHTNESS);
-            collectCustomPropertyEvents(events, entity, track);
+            collectTimelineCustomPropertyEvents(events, entity, track, PropertyType.MATRIX_MXX, format);
+            collectTimelineCustomPropertyEvents(events, entity, track, PropertyType.MATRIX_MXY, format);
+            collectTimelineCustomPropertyEvents(events, entity, track, PropertyType.MATRIX_MYX, format);
+            collectTimelineCustomPropertyEvents(events, entity, track, PropertyType.MATRIX_MYY, format);
+            collectTimelineCustomPropertyEvents(events, entity, track, PropertyType.MATRIX_TX, format);
+            collectTimelineCustomPropertyEvents(events, entity, track, PropertyType.MATRIX_TY, format);
+            collectTimelineCustomPropertyEvents(events, entity, track, PropertyType.BLUR, format);
+            collectTimelineCustomPropertyEvents(events, entity, track, PropertyType.BRIGHTNESS, format);
+            collectCustomPropertyEvents(events, entity, track, format);
 
             if (cameraTrack == null &&
                 (track.hasKeyframes(PropertyType.CAMERA_X)
@@ -488,10 +515,10 @@ public class CodeExporter {
         if (cameraTrack != null) {
             collectPropertyEvents(events, null, "__camera__", cameraTrack, PropertyType.CAMERA_X, PropertyType.CAMERA_Y, "cameraMove", false, format);
             collectPropertyEvents(events, null, "__camera__", cameraTrack, PropertyType.CAMERA_ZOOM, null, "cameraZoom", false, format);
-            collectTimelineCustomPropertyEvents(events, "__camera__", cameraTrack, PropertyType.CAMERA_DOF_FOCUS);
-            collectTimelineCustomPropertyEvents(events, "__camera__", cameraTrack, PropertyType.CAMERA_DOF_STRENGTH);
-            collectTimelineCustomPropertyEvents(events, "__camera__", cameraTrack, PropertyType.CAMERA_DOF_MAX_BLUR);
-            collectCustomPropertyEvents(events, "__camera__", cameraTrack);
+            collectTimelineCustomPropertyEvents(events, "__camera__", cameraTrack, PropertyType.CAMERA_DOF_FOCUS, format);
+            collectTimelineCustomPropertyEvents(events, "__camera__", cameraTrack, PropertyType.CAMERA_DOF_STRENGTH, format);
+            collectTimelineCustomPropertyEvents(events, "__camera__", cameraTrack, PropertyType.CAMERA_DOF_MAX_BLUR, format);
+            collectCustomPropertyEvents(events, "__camera__", cameraTrack, format);
         }
 
         for (AudioCue cue : project.getAudioCues()) {
@@ -613,7 +640,7 @@ public class CodeExporter {
         AnimationProject source = effective ? project : null;
         List<Keyframe> list1 = exportedKeyframes(source, target, track, p1, format);
         List<Keyframe> list2 = p2 != null ? exportedKeyframes(source, target, track, p2, format) : null;
-        if (format == Format.JOINED_AXES || canShareActions(list1, list2)) {
+        if (!format.separateAxes || canShareActions(list1, list2)) {
             collectPropertyEvents(events, project, target, track, p1, p2, actionType, source, format, list1, list2);
         } else {
             collectPropertyEvents(events, project, target, track, p1, p2, actionType, source, format, list1, List.of());
@@ -625,7 +652,7 @@ public class CodeExporter {
     private static List<Keyframe> exportedKeyframes(
         AnimationProject project, String target, EntityTrack track, PropertyType property, Format format) {
         if (project == null) return track.getKeyframes(property);
-        if (format != Format.CURRENT) return project.getRoughEffectiveKeyframes(target, property);
+        if (!format.fitted) return project.getRoughEffectiveKeyframes(target, property);
         List<Keyframe> keyframes = project.getEffectiveKeyframes(target, property);
         if (project.getSceneEntitySnapshot(target) == null || !PivotOffsets.applies(track, property)) return keyframes;
         return PivotOffsets.fit(track, property, keyframes,
@@ -637,7 +664,7 @@ public class CodeExporter {
         AnimationProject project, String target, EntityTrack track, PropertyType property, Format format, double timeMs) {
         if (project == null) return track.getValueAt(property, timeMs);
         double value = project.computeValueAt(target, property, timeMs, property.getDefaultValue());
-        return format == Format.CURRENT ? value - PivotOffsets.at(project, target, property, timeMs) : value;
+        return format.fitted ? value - PivotOffsets.at(project, target, property, timeMs) : value;
     }
 
     /** An action has one duration and one easing, so axes that change differently need their own actions. */
@@ -696,7 +723,7 @@ public class CodeExporter {
         for (int i = 0; i < times.size() - 1; i++) {
             double startTime = times.get(i);
             double endTime = times.get(i + 1);
-            double duration = endTime - startTime;
+            double duration = format.duration(startTime, endTime);
 
             double startVal1 = exportedValue(source, target, track, p1, format, startTime);
             double endVal1 = exportedValue(source, target, track, p1, format, endTime);
@@ -870,12 +897,13 @@ public class CodeExporter {
         List<TimelineEvent> events,
         String target,
         EntityTrack track,
-        PropertyType property
+        PropertyType property,
+        Format format
     ) {
         if (track == null || property == null || !property.isTimelineCustomProperty()) return;
         List<Keyframe> keyframes = track.getKeyframes(property);
         if (keyframes.isEmpty()) {
-            collectCustomPropertyEvents(events, target, track, property.getTimelineCustomKey(), property.getDefaultValue());
+            collectCustomPropertyEvents(events, target, track, property.getTimelineCustomKey(), property.getDefaultValue(), format);
             return;
         }
         collectCustomKeyframeEvents(
@@ -883,15 +911,17 @@ public class CodeExporter {
             target,
             property.getTimelineCustomKey(),
             keyframes,
-            property.getDefaultValue()
+            property.getDefaultValue(),
+            format
         );
     }
 
-    private static void collectCustomPropertyEvents(List<TimelineEvent> events, String target, EntityTrack track) {
+    private static void collectCustomPropertyEvents(
+        List<TimelineEvent> events, String target, EntityTrack track, Format format) {
         if (track == null) return;
         for (String propertyKey : track.getAnimatedCustomProperties()) {
             if (propertyKey == null || propertyKey.isBlank()) continue;
-            collectCustomPropertyEvents(events, target, track, propertyKey, defaultCustomPropertyValue(target, propertyKey));
+            collectCustomPropertyEvents(events, target, track, propertyKey, defaultCustomPropertyValue(target, propertyKey), format);
         }
     }
 
@@ -900,12 +930,13 @@ public class CodeExporter {
         String target,
         EntityTrack track,
         String propertyKey,
-        double defaultValue
+        double defaultValue,
+        Format format
     ) {
         if (track == null || propertyKey == null || propertyKey.isBlank()) return;
         List<Keyframe> keyframes = track.getCustomKeyframes(propertyKey);
         if (keyframes.isEmpty()) return;
-        collectCustomKeyframeEvents(events, target, propertyKey, keyframes, defaultValue);
+        collectCustomKeyframeEvents(events, target, propertyKey, keyframes, defaultValue, format);
     }
 
     private static void collectCustomKeyframeEvents(
@@ -913,7 +944,8 @@ public class CodeExporter {
         String target,
         String propertyKey,
         List<Keyframe> keyframes,
-        double defaultValue
+        double defaultValue,
+        Format format
     ) {
         if (events == null || propertyKey == null || propertyKey.isBlank() || keyframes == null || keyframes.isEmpty()) return;
         String normalizedKey = propertyKey.trim();
@@ -935,7 +967,7 @@ public class CodeExporter {
             Keyframe start = keyframes.get(i);
             Keyframe end = keyframes.get(i + 1);
             if (start == null || end == null) continue;
-            double duration = end.getTimeMs() - start.getTimeMs();
+            double duration = format.duration(start.getTimeMs(), end.getTimeMs());
             if (duration < 0.0) continue;
             if (Math.abs(end.getValue() - start.getValue()) <= 0.001) continue;
 
