@@ -149,6 +149,19 @@ public final class EditorDialogs {
     return show(owner, title, message, content, null, actions);
   }
 
+  /** A conflict never defaults to replacing the file, including when Enter or Escape is pressed. */
+  public static boolean confirmFileChange(Window owner, java.nio.file.Path path, boolean exists) {
+    if (owner == null || !owner.isShowing()) return false;
+    Label detail = new Label(path + "\n\n" + (exists
+        ? "Replacing it keeps the current disk version in Recovery Drafts. You can also keep editing and save a separate copy."
+        : "The original may have moved. Recreating it writes your text to the original path."));
+    detail.setWrapText(true);
+    return "write".equals(show(owner, "Save conflict",
+        exists ? "Another version of this file is on disk." : "This file is missing from disk.",
+        detail, ActionSpec.accent("cancel", "Keep Editing", null),
+        ActionSpec.danger("write", exists ? "Replace and Keep Backup" : "Recreate File", null)).orElse("cancel"));
+  }
+
   /** Shows a message. */
   public static void info(Window owner, String title, String message) {
     showNotice(owner, title, message, DialogIcon.Kind.INFO);

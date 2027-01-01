@@ -29,12 +29,23 @@ public final class AtomicFiles {
    * for a fraction of a second before the write fails.
    */
   public static void write(Path destination, byte[] contents) throws IOException {
+    write(destination, contents, null);
+  }
+
+  /**
+   * Stages a complete file and checks the expected contents immediately before each replacement attempt.
+   * A null expectation is unconditional. The lock coordinates JVN writers only. Other processes can
+   * still modify the destination between the final check and the move.
+   *
+   * @throws IOException if an expected file disappeared or changed, or the write failed
+   */
+  public static void write(Path destination, byte[] contents, byte[] expected) throws IOException {
     Path target = destination.toAbsolutePath().normalize();
     Files.createDirectories(target.getParent());
     Path temporary = Files.createTempFile(target.getParent(), "." + target.getFileName() + "-", ".tmp");
     try {
       Files.write(temporary, contents);
-      replaceWhenFree(temporary, target);
+      replaceWhenFree(temporary, target, expected);
     } finally {
       Files.deleteIfExists(temporary);
     }
@@ -47,12 +58,16 @@ public final class AtomicFiles {
    * @throws IOException the failure of the last attempt, or of any attempt if it has another cause or the
    *     thread is interrupted while waiting
    */
-  private static void replaceWhenFree(Path temporary, Path target) throws IOException {
+  private static void replaceWhenFree(Path temporary, Path target, byte[] expected) throws IOException {
     long waitMs = 5;
     for (int attempt = 1; ; attempt++) {
       try {
         // Windows also refuses simultaneous replacements, so this process does them one at a time.
         synchronized (REPLACE_LOCK) {
+          if (expected != null && (Files.isSymbolicLink(target)
+              || !java.util.Arrays.equals(expected, Files.readAllBytes(target)))) {
+            throw new IOException("The file changed while saving. Review the latest version and try again.");
+          }
           replace(temporary, target);
         }
         return;
