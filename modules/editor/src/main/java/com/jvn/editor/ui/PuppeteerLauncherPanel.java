@@ -74,6 +74,8 @@ public class PuppeteerLauncherPanel extends VBox {
   private static final Pattern EXT_CHAR_MOVE = Pattern.compile("^\\s*@external\\s+char(?:acter)?\\s+(\\S+)\\s+move\\s+(\\S+)", Pattern.CASE_INSENSITIVE);
   private static final Pattern EXT_CHAR_EXPR = Pattern.compile("^\\s*@external\\s+char(?:acter)?\\s+(\\S+)\\s+(?:expression|expr)\\s+(\\S+)", Pattern.CASE_INSENSITIVE);
   private static final Pattern GROUP_DECL_PATTERN = Pattern.compile("^\\s*@group\\s+(\\S+)(?:\\s+(\\S+))?$", Pattern.CASE_INSENSITIVE);
+  /** What {@code \R} takes for the end of a line, except for CR and LF. */
+  private static final Pattern OTHER_LINE_ENDS = Pattern.compile("[\\x0B\\f\\x85\\u2028\\u2029]");
   private static final Set<String> KNOWN_POSITIONS = Set.of("far_left", "left", "center", "right", "far_right");
 
   private final Label lblHeader;
@@ -1249,12 +1251,25 @@ button then opens it in the editor."""));
       String sourceName,
       IncludeSourceResolver includeResolver
   ) {
-    source = LayeredCharacterResolver.collapseLayerDirectiveContinuations(source);
+    source = joinDeclarationLines(source);
     String[] lines = source.split("\n", -1);
     int limit = Math.max(0, Math.min(upToLine, lines.length - 1));
     SceneScan scan = new SceneScan(source, limit, sourceName, includeResolver);
     scan.read(lines, 0, limit);
     return scan.snapshot(source, limit);
+  }
+
+  /**
+   * Joins declarations that continue on the next line, and keeps the line numbers of the code editor.
+   *
+   * <p>The game also ends a line at characters such as U+2028, which pasted text can contain. The code editor shows them
+   * within a line. They become spaces here, because one of them would otherwise move every line number below it, and
+   * Puppeteer would open or write to the wrong line.
+   */
+  private static String joinDeclarationLines(String source) {
+    if (source == null) return "";
+    return LayeredCharacterResolver.collapseLayerDirectiveContinuations(
+        OTHER_LINE_ENDS.matcher(source).replaceAll(" "));
   }
 
   /**
@@ -1274,7 +1289,7 @@ button then opens it in the editor."""));
     private int readUpTo;
 
     VisibleCharacterScan(String source) {
-      this.source = LayeredCharacterResolver.collapseLayerDirectiveContinuations(source);
+      this.source = joinDeclarationLines(source);
       this.lines = this.source.split("\n", -1);
       new SceneScan().declare(this.source, lines.length - 1, null, null, declarationLines);
     }
@@ -2543,7 +2558,7 @@ button then opens it in the editor."""));
       BitSet declarationLines
   ) {
     if (source == null || source.isBlank()) return;
-    source = LayeredCharacterResolver.collapseLayerDirectiveContinuations(source);
+    source = joinDeclarationLines(source);
     String normalizedSource = normalizeSourceName(sourceName);
     if (!includeStack.add(normalizedSource)) return;
     try {
@@ -3486,8 +3501,12 @@ button then opens it in the editor."""));
           .map(Map.Entry::getValue).toList();
     }
 
+	    /**
+	     * Returns whether the latest timeline is written in the script. This includes one without any lines, as left by
+	     * clearing an animation: opening that place must not open the timeline before it instead.
+	     */
 	    public boolean hasInlineTimeline() {
-	      return inlineTimelineBody != null && !inlineTimelineBody.isBlank() && inlineTimelineStartLine >= referencedTimelineLine;
+	      return inlineTimelineBody != null && inlineTimelineStartLine >= referencedTimelineLine;
 	    }
 
 	    public boolean hasInlineTimelineHistory() {
