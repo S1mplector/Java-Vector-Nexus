@@ -76,6 +76,10 @@ delegates to the classes below.
 | Overlapping movements in exported code / position together with pivot | `KeyframeFitter` / `PivotOffsets` |
 | Hand edits to exported code (they win over its metadata comments) | `HandEditedTimeline` |
 | Preview / timeline / keyframe panels | `AnimationPreview` / `TimelinePanel` / `KeyframeEditor` |
+| Timeline: drawing / which rows are shown / zoom and scrolling / text at the mouse | `TimelinePainter` / `TimelineRows` / `TimelineScale` / `TimelineHover` |
+| Changing when selected keyframes happen | `KeyframeRetiming`; menu in `KeyframeTimingMenu` |
+| Link between a window and its place in a script, applying, going back | `PuppeteerSourceSession`, `PuppeteerScriptLink`; open windows in `PuppeteerSessions` |
+| Noticing that the script shows another scene | `SnapshotContents` |
 | Reusable clips | `AnimationClipLibrary`, `PuppeteerClipDialogs` |
 | Audio cue / event cue dialogs | `PuppeteerAudioCueDialog` / `PuppeteerEventCueDialog` |
 | Finding characters, expressions and their images | `PuppeteerExpressionLookup` |
@@ -83,6 +87,9 @@ delegates to the classes below.
 | Recording to GIF or PNG | `PuppeteerRecordDialog` (dialog), `PuppeteerPreviewRecorder` (capture) |
 | Verification findings, confirmation before registering or generating code | `PuppeteerExportReviewDialogs` (dialogs), `PuppeteerVerification` (checks) |
 | Error messages | `PuppeteerErrorType`, `PuppeteerErrorDialog` |
+| Moving, hiding, saving and restoring panels and toolbars | `DockingWorkspace`; the window's side is `DockingHost` in `PuppeteerWindow` |
+| Containers with tabs / floating toolbars / edge bar / docking menus | `DockSlot`, `DockSlots` / `FloatingDocker`, `FloatingDockers` / `DockEdgeBar` / `DockMenus` |
+| Workspace presets / saved layouts / compact toolbar sizes | `WorkspacePresets` / `SavedWorkspaces` / `ToolbarDensity` |
 | Snapping of floating toolbars | `FloatingDockerSnapping` (geometry), `FloatingDockerSnapLinks` (which move together) |
 | Drafts / rigs on disk | `PuppeteerDraftStore` / `PuppeteerRigStore` |
 | Scene that opens for a story position | `PuppeteerSnapshotSceneBuilder`; entity names in `PuppeteerSnapshotEntities` |
@@ -159,7 +166,7 @@ project checks use `ProjectScripts`, which must find the same files. **VNS comma
 Don't read these whole. Search for the method or field, then read around it, and search for its other
 uses before changing shared state.
 
-- `PuppeteerWindow` (about 10,000 lines)
+- `PuppeteerWindow` (about 8,000 lines)
 - `EditorApp`, `ImageTintToolView`, `JvnHub` (about 6,000 to 7,000 each)
 - `LayeredImageVisualizerView`, `AnimationPreview` (about 4,000 each)
 - the root `build.gradle.kts` (over 3,000)
@@ -269,6 +276,10 @@ replacing one.
 - **Changing what `CodeExporter` writes makes older code look hand-edited.** `HandEditedTimeline` compares code with a fresh
   export of its metadata, and a difference replaces keyframes. Keep the old output as another `CodeExporter.Format`, which it
   also compares with.
+- **Test docking through `DockingTestWindow`.** Its `changes()` lists what differs from the default layout. Toolbars in the
+  toolbar row are never visible, because the row isn't part of the window.
+- **When changing how the timeline is drawn,** compare pictures of its canvas from before and after. Clicking a lane changes
+  which lanes are shown, so set the selection again before each simulated click.
 - **Before moving code out of `PuppeteerWindow`,** write tests that go through the window and pass them on the
   old code. `PuppeteerCueDialogsFxTest` shows how to drive its dialogs through `overlayDialog`.
 - **Tests that edit a project in a `PuppeteerWindow` must close it with `PuppeteerWindows.closeWithoutSaving`.** After an
