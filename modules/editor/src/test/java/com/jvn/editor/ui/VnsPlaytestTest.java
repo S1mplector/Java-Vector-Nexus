@@ -85,6 +85,28 @@ class VnsPlaytestTest {
     assertEquals("Replayed 1 choice.", play.status());
   }
 
+  @Test void replayTracksReorderedInlineMenuBodiesWithoutExposingGeneratedLabels() throws Exception {
+    var parser = new com.jvn.core.vn.script.VnScriptParser();
+    String start = "@scenario branch\n@label door\n[menu]\n";
+    String take = "> Take key\n  [set key 1]\n";
+    String leave = "> Leave key\n  [set key 0]\n";
+    String end = "[/menu]\n[end]\n";
+    var first = scene(parser.parseFromString(start + take + leave + end));
+    play.record();
+    first.onEnter();
+    first.selectChoice(0);
+    play.stop("Done");
+    play.reset();
+    var edited = scene(parser.parseFromString(start + leave + take + end));
+    play.replay();
+    edited.onEnter();
+    play.tick(edited);
+    play.publishTrail();
+    assertEquals("Replayed 1 choice.", play.status());
+    assertEquals(1, ((Number) edited.getState().getVariable("key")).intValue());
+    assertEquals(List.of("story.vns#door"), traces.getLast());
+  }
+
   @Test void replayDoesNotGuessIfTheStoryChanges() {
     recordLeft();
     for (var story : List.of(story(0, left(), right()), story(1, right()), story(1, left(), left()))) {
