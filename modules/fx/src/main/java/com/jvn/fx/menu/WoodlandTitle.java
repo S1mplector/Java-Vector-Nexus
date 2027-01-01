@@ -11,6 +11,7 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
+import javafx.scene.paint.RadialGradient;
 import javafx.scene.paint.Stop;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
@@ -53,6 +54,18 @@ final class WoodlandTitle {
     Color blue = theme.getAccentColor();
     g.save();
     try {
+      // Feather the paper behind the lettering so individual leaves cannot obscure thin strokes.
+      g.save();
+      g.translate(x, y + 15 * unit);
+      g.scale(span * .78, 136 * unit);
+      Color paper = Color.web("#fffaf0");
+      g.setFill(new RadialGradient(0, 0, 0, 0, 1, false, CycleMethod.NO_CYCLE,
+          new Stop(0, paper.deriveColor(0, 1, 1, .92)),
+          new Stop(.56, paper.deriveColor(0, 1, 1, .82)),
+          new Stop(1, Color.TRANSPARENT)));
+      g.fillRect(-1, -1, 2, 2);
+      g.restore();
+
       g.setTextAlign(TextAlignment.CENTER);
       g.setTextBaseline(VPos.CENTER);
       String title = scene.getDisplayTitle();
@@ -88,7 +101,7 @@ final class WoodlandTitle {
         boolean selected = enabled && i == scene.getSelected();
         double cy = r.y() + r.h() / 2;
         double height = r.h() * .91;
-        g.setFill(band(Color.WHITE, selected ? .88 : .43));
+        g.setFill(band(Color.WHITE, selected ? .96 : .79));
         g.fillRect(r.x(), cy - height / 2, r.w(), height);
         if (selected) {
           g.setFill(band(blue, .37));
