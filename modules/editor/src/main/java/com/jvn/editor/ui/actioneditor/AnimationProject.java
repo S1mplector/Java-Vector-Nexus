@@ -1334,15 +1334,17 @@ public class AnimationProject {
      */
     public List<Keyframe> getEffectiveKeyframes(String entityName, PropertyType property) {
         EntityTrack track = entityTracks.get(entityName);
-        if (property == PropertyType.VISIBILITY && usesEffectiveGroupTransform(track, property)) {
+        if (track == null || property == null) return Collections.emptyList();
+        boolean mixed = usesEffectiveGroupTransform(track, property) || usesConstraintTransform(track, property);
+        if (!mixed) return new ArrayList<>(track.getKeyframes(property));
+        if (property == PropertyType.VISIBILITY) {
             return fitVisibility(track, getRoughEffectiveKeyframes(entityName, property));
         }
-        if (property != PropertyType.SCALE_X || track == null || !track.hasKeyframes(PropertyType.MIRROR_X)) {
+        if (property != PropertyType.SCALE_X || !track.hasKeyframes(PropertyType.MIRROR_X)) {
             return getFormerEffectiveKeyframes(entityName, property);
         }
         DoubleUnaryOperator scale = time -> computeDetachedValueAt(entityName, property, time);
         List<Keyframe> keyframes = getRoughEffectiveKeyframes(entityName, property);
-        if (!usesEffectiveGroupTransform(track, property) && !usesConstraintTransform(track, property)) return keyframes;
         return KeyframeFitter.fit(KeyframeFitter.candidates(keyframes, List.of(), scale), scale, bakeTolerance(property));
     }
 
@@ -1409,9 +1411,13 @@ public class AnimationProject {
     }
 
     /**
-     * Like {@link #getEffectiveKeyframes}, but with two mistakes of older versions, whose code it is kept to
-     * recognize: the horizontal scale includes the entity's own mirroring, which then plays twice, and a member of a
-     * group can appear or disappear one keyframe too early or too late.
+     * Like {@link #getEffectiveKeyframes}, but with mistakes of older versions, whose code it is kept to recognize:
+     * <ul>
+     *   <li>The horizontal scale includes the entity's own mirroring, which then plays twice.
+     *   <li>A member of a group can appear or disappear one keyframe too early or too late.
+     *   <li>X has the easing of Y on the way to a keyframe of Y, and the other way round, even if the group of the
+     *       entity doesn't move.
+     * </ul>
      */
     List<Keyframe> getFormerEffectiveKeyframes(String entityName, PropertyType property) {
         List<Keyframe> keyframes = getRoughEffectiveKeyframes(entityName, property);

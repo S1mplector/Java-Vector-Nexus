@@ -370,6 +370,25 @@ class TimelineExportFidelityTest {
         assertOlderCodeRestores(project, false, CodeExporter.Format.UNEVEN_ROUNDING);
     }
 
+    @Test
+    void axesOfAGroupMemberKeepTheirOwnEasings() {
+        AnimationProject project = rig();
+        EntityTrack arm = project.getTrack("arm");
+        arm.addKeyframe(PropertyType.X, new Keyframe(0, 300));
+        arm.addKeyframe(PropertyType.X, new Keyframe(1000, 800));
+        arm.addKeyframe(PropertyType.Y, new Keyframe(0, 400));
+        arm.addKeyframe(PropertyType.Y, new Keyframe(600, 500, Easing.Type.EASE_IN_EXPO));
+
+        TimelineData.Track game = game(CodeExporter.export(project)).getTrack("arm");
+
+        for (double time = 0; time <= 1000; time += 50) {
+            assertEquals(time / 2, game.getValueAt(TimelineData.Property.X, time), 0.001, "x at " + time);
+            assertEquals(arm.getValueAt(PropertyType.Y, time) - 400, game.getValueAt(TimelineData.Property.Y, time), 0.001,
+                "y at " + time);
+        }
+        assertOlderCodeRestores(project, false, CodeExporter.Format.UNEVEN_ROUNDING);
+    }
+
     /** {@code arm} moves and {@code leg} fades out in the same group, with a sound and a change of expression. */
     private static AnimationProject twoMembersAndCues() {
         AnimationProject project = rig();
