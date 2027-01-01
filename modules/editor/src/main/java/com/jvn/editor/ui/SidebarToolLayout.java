@@ -32,7 +32,7 @@ final class SidebarToolLayout {
 
   /** Creates the usual button for reading the contents again. */
   static Button refreshButton(String description, Runnable refresh) {
-    var button = iconButton(AeroIcon.of(AeroIcon.Kind.REFRESH, 24), description, refresh);
+    var button = iconButton(RefreshIcon.quiet(), description, refresh);
     button.getStyleClass().addAll("aero-help-button", "aero-icon-button");
     return button;
   }
