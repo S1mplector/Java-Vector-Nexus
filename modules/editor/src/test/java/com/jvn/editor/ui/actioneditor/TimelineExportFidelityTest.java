@@ -321,6 +321,18 @@ class TimelineExportFidelityTest {
         assertEquals(1000, game(CodeExporter.export(project, true)).getDurationMs(), 0.001);
     }
 
+    @Test
+    void changeOfTheBackgroundIsKeptInEveryForm() {
+        AnimationProject project = new AnimationProject();
+        for (String type : List.of("scene", "Scene")) {
+            project.addEditorEventCue(new EditorEventCue(100, type, Map.of("id", "beach")));
+        }
+
+        for (String code : List.of(CodeExporter.export(project), CodeExporter.exportCompact(project))) {
+            assertEquals(2, game(code).getEventCues().size(), code);
+        }
+    }
+
     /** {@code arm} moves and {@code leg} fades out in the same group, with a sound and a change of expression. */
     private static AnimationProject twoMembersAndCues() {
         AnimationProject project = rig();

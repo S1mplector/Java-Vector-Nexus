@@ -1230,7 +1230,7 @@ public class CodeExporter {
         StringBuilder sb = new StringBuilder();
         if ("cameraMove".equals(ev.actionType) || "cameraZoom".equals(ev.actionType)) {
             sb.append(indent).append(ev.actionType).append(" {\n");
-        } else if ("scene".equals(ev.actionType) && (ev.target == null || ev.target.isBlank())) {
+        } else if (isSceneWithoutTarget(ev)) {
             sb.append(indent).append("scene {\n");
         } else if ("event".equals(ev.actionType)) {
             sb.append(indent).append("event \"").append(ev.target).append("\" {\n");
@@ -1403,13 +1403,18 @@ public class CodeExporter {
         return sb.toString();
     }
 
+    /** Returns whether an event changes the background, for which the parser doesn't accept an empty target. */
+    private static boolean isSceneWithoutTarget(TimelineEvent event) {
+        return "scene".equalsIgnoreCase(event.actionType) && (event.target == null || event.target.isBlank());
+    }
+
     private static String formatCompactEvent(TimelineEvent ev) {
         StringBuilder sb = new StringBuilder();
         if ("event".equals(ev.actionType)) {
             sb.append("event \"").append(ev.target).append("\"");
         } else if ("property".equals(ev.actionType) && "__camera__".equals(ev.target)) {
             sb.append("property");
-        } else if ("cameraMove".equals(ev.actionType) || "cameraZoom".equals(ev.actionType)) {
+        } else if ("cameraMove".equals(ev.actionType) || "cameraZoom".equals(ev.actionType) || isSceneWithoutTarget(ev)) {
             sb.append(ev.actionType);
         } else {
             sb.append(ev.actionType).append(" \"").append(ev.target).append("\"");
