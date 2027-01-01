@@ -43,6 +43,10 @@ public class AnimationProject {
     private final Map<String, Map<String, Anchor>> entityAnchors = new LinkedHashMap<>();
     private final Map<String, VnEyeFocusProfile> eyeFocusProfiles = new LinkedHashMap<>();
     private StageContext stageContext;
+    private com.jvn.editor.ui.ProjectViewportSpec.Dimensions authoredSize;
+
+    com.jvn.editor.ui.ProjectViewportSpec.Dimensions authoredSize() { return authoredSize; }
+    void setAuthoredSize(com.jvn.editor.ui.ProjectViewportSpec.Dimensions size) { authoredSize = size; }
 
     private double loopStartMs = -1;
     private double loopEndMs = -1;
@@ -1610,6 +1614,7 @@ public class AnimationProject {
     public AnimationProject copy() {
         AnimationProject copy = new AnimationProject();
         copy.name = name;
+        copy.authoredSize = authoredSize;
         copy.totalDurationMs = totalDurationMs;
         copy.playheadMs = playheadMs;
         copy.looping = looping;
@@ -1727,13 +1732,79 @@ public class AnimationProject {
         return data;
     }
 
+    /** Rebind a track on a private refresh copy. Never replace another animated target. */
+    void remapTrack(String from, String to) {
+        if (!entityTracks.containsKey(from) || entityTracks.containsKey(to) || groups.containsKey(to)) {
+            throw new IllegalArgumentException("Cannot remap " + from + " to " + to);
+        }
+        EntityTrack track = entityTracks.remove(from).copyAs(to);
+        entityTracks.put(to, track);
+        rootEntityNames.replaceAll(name -> name.equals(from) ? to : name);
+        EntityGroup parent = groups.get(track.getParentGroupName());
+        if (parent != null) {
+            parent.removeChildEntity(from);
+            parent.addChildEntity(to);
+        }
+        rekey(orbitAnchors, from, to);
+        rekey(orbitAnchorSources, from, to);
+        rekey(orbitAnchorSourceOffsets, from, to);
+        rekey(constraints, from, to);
+        rekey(entityAnchors, from, to);
+        orbitAnchorSources.replaceAll((key, target) -> from.equals(target) ? to : target);
+        constraints.replaceAll((key, c) -> from.equals(c.getTargetEntityName())
+            ? new Constraint(c.getType(), to, c.getOffsetX(), c.getOffsetY(), c.isInheritRotation(), c.isInheritScale()) : c);
+        for (var cue : editorEventCues) {
+            for (String key : List.of("entity", "target", "character", "characterId")) {
+                if (from.equals(cue.getPayloadValue(key))) cue.setPayloadValue(key, to);
+            }
+        }
+    }
+
+    private static <T> void rekey(Map<String, T> values, String from, String to) {
+        if (values.containsKey(from)) values.put(to, values.remove(from));
+    }
+
+    void scaleSceneCoordinates(double sx, double sy) {
+        for (var track : entityTracks.values()) scaleTrack(track, sx, sy);
+        for (var group : groups.values()) scaleTrack(group.getGroupTrack(), sx, sy);
+        orbitAnchors.values().forEach(xy -> { xy[0] *= sx; xy[1] *= sy; });
+        orbitAnchorSourceOffsets.values().forEach(xy -> { xy[0] *= sx; xy[1] *= sy; });
+        for (var anchors : entityAnchors.values()) {
+            anchors.replaceAll((key, a) -> a.isRelative() ? a : Anchor.world(a.getName(), a.getX() * sx, a.getY() * sy));
+        }
+        constraints.replaceAll((key, c) -> new Constraint(c.getType(), c.getTargetEntityName(),
+            c.getOffsetX() * sx, c.getOffsetY() * sy, c.isInheritRotation(), c.isInheritScale()));
+    }
+
+    private static void scaleTrack(EntityTrack track, double sx, double sy) {
+        for (var property : List.of(PropertyType.X, PropertyType.CAMERA_X, PropertyType.MATRIX_TX,
+                PropertyType.Y, PropertyType.CAMERA_Y, PropertyType.MATRIX_TY)) {
+            double ratio = switch (property) {
+                case X, CAMERA_X, MATRIX_TX -> sx;
+                default -> sy;
+            };
+            for (var key : track.getKeyframes(property)) key.setValue(key.getValue() * ratio);
+            if (track.hasKeyframes(property)) track.sortKeyframes(property);
+        }
+    }
+
     /**
      * Replaces all tracks, cues, and settings in this project with data from another.
      * The scene graph (entities) is not affected — only the animation model is swapped.
      */
     public void replaceFrom(AnimationProject other) {
+        replaceFrom(other, true);
+    }
+
+    // Undo commands refer to the actual tracks, keyframes and cues on their side of the refresh.
+    void restoreSceneState(AnimationProject other) {
+        replaceFrom(other, false);
+    }
+
+    private void replaceFrom(AnimationProject other, boolean copyTracks) {
         if (other == null) return;
         this.name = other.name;
+        this.authoredSize = other.authoredSize;
         setTotalDurationMs(other.totalDurationMs);
         setPlayheadMs(other.playheadMs);
         this.looping = other.looping;
@@ -1744,27 +1815,26 @@ public class AnimationProject {
         }
 
         this.entityTracks.clear();
-        this.rootEntityNames.clear();
         for (EntityTrack t : other.entityTracks.values()) {
-            this.entityTracks.put(t.getEntityName(), t.copy());
-            if (!t.hasParent()) this.rootEntityNames.add(t.getEntityName());
+            this.entityTracks.put(t.getEntityName(), copyTracks ? t.copy() : t);
         }
 
         this.groups.clear();
-        this.rootGroupNames.clear();
         for (EntityGroup g : other.groups.values()) {
-            EntityGroup copy = g.copy();
-            this.groups.put(copy.getName(), copy);
-            if (!g.hasParent()) this.rootGroupNames.add(g.getName());
+            this.groups.put(g.getName(), copyTracks ? g.copy() : g);
         }
 
+        rootEntityNames.clear();
+        rootEntityNames.addAll(other.rootEntityNames);
+        rootGroupNames.clear();
+        rootGroupNames.addAll(other.rootGroupNames);
         this.audioCues.clear();
         for (AudioCue cue : other.audioCues) {
-            this.audioCues.add(cue.copy());
+            this.audioCues.add(copyTracks ? cue.copy() : cue);
         }
         this.editorEventCues.clear();
         for (EditorEventCue evt : other.editorEventCues) {
-            this.editorEventCues.add(evt.copy());
+            this.editorEventCues.add(copyTracks ? evt.copy() : evt);
         }
         this.setOrbitAnchors(other.getOrbitAnchorsView());
         this.setOrbitAnchorSources(other.getOrbitAnchorSourcesView());

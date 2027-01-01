@@ -232,13 +232,72 @@ public class PuppeteerWindow extends Stage {
     private final KeyframeSelectionModel selectionModel;
     Consumer<String> onCopyCode;
     private Consumer<String> onUpdateSource;
+    private java.util.function.Function<java.nio.file.Path, String> openBuffer = path -> null;
+    private Consumer<String> insertDeclarations;
+
+    public void setOpenBufferLookup(java.util.function.Function<java.nio.file.Path, String> lookup) {
+        openBuffer = lookup;
+    }
+
+    void setInsertDeclarations(Consumer<String> action) { insertDeclarations = action; }
+
+    private java.util.function.Function<String, Runnable> onApplyReference;
+    private boolean waitForReference;
+    private boolean applyingReference;
+    private Runnable onRefreshLinked;
+    private Runnable onRunningScene;
+    private final Label destinationLabel = new Label();
+    private final Label sourceState = new Label();
+    private final Label draftState = new Label();
+    private final Button applyScript = new Button("Apply to Script");
+    private final Button refreshLinked = new Button("Refresh Scene");
+    private final Button locateSource = new Button("Locate Source");
+
+    void setOnApplyReference(java.util.function.Function<String, Runnable> action, boolean reusable, boolean wait) {
+        waitForReference = wait;
+        onApplyReference = action;
+        applyingReference = reusable;
+    }
+
+    public void setSourceState(String text) {
+        sourceState.setText(text);
+        updateStatusBar();
+    }
+    public void setDestination(String text) { destinationLabel.setText(text); }
+    public void setSourceLine(int line) {
+        setDestination(destinationLabel.getText().replaceFirst("(after )?line [0-9]+$", "line " + line));
+    }
+    public void setOnRefreshLinked(Runnable action) {
+        onRefreshLinked = action;
+        refreshLinked.setDisable(action == null);
+    }
+    public void setOnRunningScene(Runnable action) { onRunningScene = action; }
+
+    private void runWorkflow(Runnable action) {
+        if (action == null) return;
+        try { action.run(); }
+        catch (java.util.concurrent.CancellationException ignored) { /* Kept local changes. */ }
+        catch (RuntimeException ex) {
+            errors.show(PuppeteerErrorType.EXPORT, "Script workflow", ex.getMessage(), ex.getMessage(), ex);
+        }
+    }
+
+    private void applyToScript() {
+        if (previewStaged || codePreview.isManuallyEdited()) {
+            statusBar.setText("Commit or discard the code edits before applying.");
+            return;
+        }
+        if (applyingReference) requestRegisterTimeline(null, true);
+        else exportWorkflow(false, true);
+    }
+
     private Runnable onOpenTimelineFile;
     private Runnable onOpenSceneFile;
     private Runnable onRevealSource;
 
-    public void setOnRevealSource(Runnable action) { onRevealSource = action; }
+    public void setOnRevealSource(Runnable action) { onRevealSource = action; locateSource.setDisable(action == null); }
 
-    public void setOnUpdateSource(Consumer<String> action) { onUpdateSource = action; }
+    public void setOnUpdateSource(Consumer<String> action) { onUpdateSource = action; applyScript.setDisable(action == null); }
     public void setOnOpenTimelineFile(Runnable action) { onOpenTimelineFile = action; }
     public void setOnOpenSceneFile(Runnable action) { onOpenSceneFile = action; }
 
@@ -248,14 +307,14 @@ public class PuppeteerWindow extends Stage {
         open.setOnAction(e -> { if (onOpenTimelineFile != null) onOpenTimelineFile.run(); });
         MenuItem scene = new MenuItem("Open Scene in New Puppeteer Window…");
         scene.setOnAction(e -> { if (onOpenSceneFile != null) onOpenSceneFile.run(); });
-        MenuItem sync = new MenuItem("Load Scene from Script Cursor");
+        MenuItem sync = new MenuItem("Load Another Scene from Cursor");
         sync.setOnAction(e -> requestSyncSnapshot());
         MenuItem copy = new MenuItem("Copy Editable Timeline Block");
         copy.setOnAction(e -> exportWorkflow(false, false));
         MenuItem save = new MenuItem("Export Reusable Timeline File…");
         save.setOnAction(e -> exportWorkflow(true, false));
-        MenuItem update = new MenuItem("Update Original Script Block");
-        update.setOnAction(e -> exportWorkflow(false, true));
+        MenuItem update = new MenuItem("Apply to Script");
+        update.setOnAction(e -> applyToScript());
         MenuItem reveal = new MenuItem("Go to Original Script Block");
         reveal.setOnAction(e -> {
             try {
@@ -266,7 +325,17 @@ public class PuppeteerWindow extends Stage {
             }
         });
         menu.getItems().addAll(open, scene, sync, new SeparatorMenuItem(), copy, save, update, reveal);
+        MenuItem reusable = new MenuItem("Save as Reusable Animation and Apply…");
+        reusable.setOnAction(e -> requestRegisterTimeline(null, true));
+        MenuItem refresh = new MenuItem("Refresh Linked Scene");
+        refresh.setOnAction(e -> runWorkflow(onRefreshLinked));
+        MenuItem running = new MenuItem("Use Running Story Preview");
+        running.setOnAction(e -> runWorkflow(onRunningScene));
+        menu.getItems().addAll(reusable, refresh, running);
         menu.setOnShowing(e -> {
+            reusable.setDisable(onApplyReference == null || previewStaged || codePreview.isManuallyEdited());
+            refresh.setDisable(onRefreshLinked == null);
+            running.setDisable(onRunningScene == null);
             open.setDisable(onOpenTimelineFile == null);
             scene.setDisable(onOpenSceneFile == null);
             sync.setDisable(onSyncSnapshotRequested == null);
@@ -283,6 +352,7 @@ public class PuppeteerWindow extends Stage {
             if (previewStaged) throw new IllegalStateException("Commit or discard the staged code preview first.");
             String name = tfTimelineName.getText().trim();
             if (name.isBlank()) name = "timeline";
+            if (update) updateSceneMetadata();
             String code = file ? CodeExporter.exportNamed(project, name, exportNestedBlocks)
                 : CodeExporter.exportEditableInline(project, exportNestedBlocks);
             var context = resolveCharacterForDiagnostics();
@@ -297,7 +367,8 @@ public class PuppeteerWindow extends Stage {
             if (update) {
                 if (onUpdateSource == null) throw new IllegalStateException("Open this timeline from its script first.");
                 onUpdateSource.accept(code);
-                statusBar.setText("Original script block updated · save the script in the editor");
+                setDirty(false);
+                statusBar.setText(sourceState.getText());
             } else if (file) {
                 javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
                 chooser.setTitle("Export Reusable Timeline");
@@ -313,6 +384,8 @@ public class PuppeteerWindow extends Stage {
                 EditorDialogs.copyToClipboard(code);
                 statusBar.setText("Editable timeline block copied · paste into a VNS script to reopen later");
             }
+        } catch (java.util.concurrent.CancellationException ignored) {
+            statusBar.setText("Changes kept in Puppeteer");
         } catch (Exception ex) {
             errors.show(PuppeteerErrorType.EXPORT, "Timeline Workflow", ex.getMessage(), ex.getMessage(), ex);
         }
@@ -342,6 +415,7 @@ public class PuppeteerWindow extends Stage {
     private HBox statusViewportSegment;
     private HBox statusExportSegment;
     private Label viewportInfoLabel;
+    private final Button sizeChanged = new Button("Review size…");
     private Button btnSidebarPreviewLayout;
     private BorderPane previewPane;
     private StackPane previewViewportHost;
@@ -1620,7 +1694,7 @@ public class PuppeteerWindow extends Stage {
         viewportInfoLabel = new Label();
         viewportInfoLabel.setStyle("-fx-text-fill: #979797; -fx-font-size: 10px; -fx-padding: 3 8 5 8;");
         viewportInfoLabel.setTooltip(new Tooltip(
-            "Preview shows full scene bounds. The red rectangle marks the runtime viewport " +
+            "Entire Scene shows off-screen objects. Game Frame follows the runtime camera. The red rectangle marks the runtime viewport " +
             "size from jvn.project."
         ));
         updateViewportInfoLabel();
@@ -1680,7 +1754,27 @@ public class PuppeteerWindow extends Stage {
         previewPane.setMinHeight(0);
         timelinePanel.setMinWidth(0);
         timelinePanel.setMinHeight(0);
-        previewPane.setTop(viewportInfoLabel);
+        var framing = new javafx.scene.control.MenuButton("Frame");
+        framing.setStyle("-fx-background-color: #303438; -fx-text-fill: #dedede; -fx-padding: 3 6;");
+        var gameFrame = new MenuItem("Game Frame");
+        gameFrame.setOnAction(event -> animationPreview.showGameFrame(true));
+        var entireScene = new MenuItem("Entire Scene");
+        entireScene.setOnAction(event -> animationPreview.showGameFrame(false));
+        var selection = new MenuItem("Selected Object");
+        selection.setOnAction(event -> {
+            animationPreview.showGameFrame(false);
+            animationPreview.focusAnchorPlacementOnSelection();
+        });
+        framing.setOnShowing(event -> selection.setDisable(animationPreview.getSelectedEntity() == null
+            && animationPreview.getSelectedGroupName() == null));
+        framing.getItems().addAll(gameFrame, entireScene, selection);
+        sizeChanged.setOnAction(event -> runWorkflow(onRefreshLinked != null ? onRefreshLinked : onSyncSnapshotRequested));
+        sizeChanged.setVisible(false);
+        sizeChanged.managedProperty().bind(sizeChanged.visibleProperty());
+        focusedProperty().addListener((o, old, focused) -> { if (focused) updateViewportInfoLabel(); });
+        var previewHeader = new HBox(6, framing, viewportInfoLabel, sizeChanged);
+        previewHeader.setAlignment(Pos.CENTER_LEFT);
+        previewPane.setTop(previewHeader);
         previewPane.setStyle("-fx-background-color: #121212;");
         DockSlot previewSlot = createDockSlot(createDockItem("preview", "Preview", previewPane, false));
         DockSlot expressionPreviewSlot = createDockSlot(
@@ -1814,7 +1908,10 @@ public class PuppeteerWindow extends Stage {
         updateStatusBar();
 
         BorderPane root = new BorderPane();
-        root.setTop(toolbarCommandBar);
+        var scriptBar = buildScriptBar();
+        scriptBar.visibleProperty().bind(toolbarCommandBar.visibleProperty());
+        scriptBar.managedProperty().bind(scriptBar.visibleProperty());
+        root.setTop(new VBox(toolbarCommandBar, scriptBar));
         root.setCenter(rootWorkspaceSplit);
         root.setBottom(puppeteerStatusBar);
         root.setStyle("-fx-background-color: #121212;");
@@ -2047,6 +2144,40 @@ public class PuppeteerWindow extends Stage {
 
     private static MenuItem puppeteerStatusSeparatorItem() {
         return new SeparatorMenuItem();
+    }
+
+    private HBox buildScriptBar() {
+        applyScript.setDisable(true);
+        refreshLinked.setDisable(true);
+        locateSource.setDisable(true);
+        applyScript.setId("puppeteer-apply-script");
+        applyScript.setStyle("-fx-font-weight: bold; -fx-background-color: #226690; -fx-text-fill: white;");
+        applyScript.setOnAction(event -> applyToScript());
+        refreshLinked.setOnAction(event -> runWorkflow(onRefreshLinked));
+        locateSource.setOnAction(event -> runWorkflow(onRevealSource));
+        var play = new Button("Play");
+        play.setOnAction(event -> { if (project.isPlaying()) pause(); else play(); });
+        btnPlay.disableProperty().addListener((o, old, disabled) -> play.setText(project.isPlaying() ? "Pause" : "Play"));
+        var assets = new Button("Assets…");
+        assets.setOnAction(event -> showAssetImporterWindow());
+        var context = new Button("Scene details");
+        context.setOnAction(event -> overlayDialog.showDialog("Scene at launch or refresh", sceneSummary.getText(),
+            null, ActionEditorDialogOverlay.ActionSpec.neutral("Close", overlayDialog::hideOverlay)));
+        destinationLabel.setText("Standalone timeline");
+        var details = new Tooltip();
+        details.textProperty().bind(sceneSummary.textProperty());
+        destinationLabel.setTooltip(details);
+        destinationLabel.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(destinationLabel, Priority.ALWAYS);
+        destinationLabel.setStyle("-fx-text-fill: #d3e2ef;");
+        sourceState.setStyle("-fx-text-fill: #95d7fc;");
+        draftState.setStyle("-fx-text-fill: #9ab6a7;");
+        var bar = new HBox(8, applyScript, play, refreshLinked, locateSource, assets, context, destinationLabel, draftState, sourceState);
+        bar.setPadding(new javafx.geometry.Insets(4, 10, 5, 10));
+        bar.setAlignment(Pos.CENTER_LEFT);
+        bar.setStyle("-fx-background-color: #19212a;");
+        bar.setMinWidth(0);
+        return bar;
     }
 
     private HBox buildToolbarCommandBar() {
@@ -6499,14 +6630,140 @@ public class PuppeteerWindow extends Stage {
 
     private void requestSyncSnapshot() {
         if (onSyncSnapshotRequested != null) {
-            onSyncSnapshotRequested.run();
+            runWorkflow(onSyncSnapshotRequested);
         }
     }
 
     public void syncWithSnapshot(PuppeteerLauncherPanel.SceneSnapshot snapshot, JesScene2D newScene) {
         if (snapshot == null || newScene == null) return;
-        setLaunchSceneSnapshot(snapshot);
-        setScene(newScene);
+        refreshScene(snapshot, newScene, PuppeteerTimelineBaselines.captureRuntimeExportBaselines(newScene),
+            ProjectViewportSpec.resolve(projectRoot), Map.of(), false, PuppeteerSceneRefresh.describe(snapshot, false, "Script"));
+    }
+
+    private final Label sceneSummary = new Label();
+
+    public void describeScene(PuppeteerLauncherPanel.SceneSnapshot snapshot, boolean editing, String origin) {
+        sceneSummary.setText(PuppeteerSceneRefresh.describe(snapshot, editing, origin));
+    }
+
+    public void reviewSceneRefresh(PuppeteerLauncherPanel.SceneSnapshot snapshot, JesScene2D next,
+            Map<String, Map<PropertyType, Double>> baselines, boolean editing, String origin) {
+        if (previewStaged || codePreview.isManuallyEdited()) {
+            throw new IllegalStateException("Commit or discard the code edits before refreshing.");
+        }
+        if (project.isPlaying()) pause();
+        var dimensions = ProjectViewportSpec.resolve(projectRoot);
+        retainLocalAssets(next);
+        String description = PuppeteerSceneRefresh.describe(snapshot, editing, origin);
+        PuppeteerSceneRefresh.review(overlayDialog, project, scene, next, description,
+            authoredDimensions(), dimensions, (mapping, scale) -> runWorkflow(() ->
+                refreshScene(snapshot, next, baselines, dimensions, mapping, scale, description)));
+    }
+
+    private void retainLocalAssets(JesScene2D next) {
+        if (scene == null || launchSceneSnapshot == null) return;
+        var cast = PuppeteerSnapshotEntities.currentSnapshotEntityNames(launchSceneSnapshot);
+        var local = new AnimationProject();
+        for (var name : scene.names()) {
+            if (cast.contains(name) || name.equals("bg_current") || name.equals("bg_prev")
+                    || name.equals("bg_" + launchSceneSnapshot.backgroundId) || next.find(name) != null) continue;
+            var metadata = project.getSceneEntitySnapshot(name);
+            if (metadata != null && !metadata.imagePath().isBlank()) local.getOrCreateTrack(name);
+        }
+        if (local.getTrackCount() == 0) return;
+        local.setSceneEntitySnapshots(project.getSceneEntitySnapshotsView().values());
+        new PuppeteerSnapshotSceneBuilder(projectRoot, new ImageDimensions()).ensureSceneEntitiesForProject(next, local, null);
+    }
+
+    private record SceneEdit(AnimationProject model, PuppeteerLauncherPanel.SceneSnapshot snapshot,
+            JesScene2D scene, Map<String, Map<PropertyType, Double>> baselines, ProjectViewportSpec.Dimensions size,
+            String target, boolean group, List<KeyframeSelectionModel.KeyframeRef> selection, String description) {}
+
+    private SceneEdit sceneEdit() {
+        AnimationProject model = new AnimationProject();
+        model.restoreSceneState(project);
+        return new SceneEdit(model, launchSceneSnapshot, scene, new LinkedHashMap<>(runtimeExportBaselines),
+            animationPreview.getViewportDimensions(), timelinePanel.getSelectedEntity(), timelinePanel.isSelectedGroup(),
+            List.copyOf(selectionModel.getSelected()), sceneSummary.getText());
+    }
+
+    void refreshScene(PuppeteerLauncherPanel.SceneSnapshot snapshot, JesScene2D next,
+            Map<String, Map<PropertyType, Double>> baselines, ProjectViewportSpec.Dimensions size,
+            Map<String, String> mapping, boolean scale, String description) {
+        var before = sceneEdit();
+        var changed = project.copy();
+        mapping.forEach(changed::remapTrack);
+        if (scale) changed.scaleSceneCoordinates((double) size.width() / authoredDimensions().width(),
+            (double) size.height() / authoredDimensions().height());
+        changed.setAuthoredSize(size);
+        for (String name : next.names()) {
+            if (changed.getTrack(name) == null && next.find(name) != null) {
+                changed.getOrCreateTrack(name).setLayerOrder((int) Math.round(next.find(name).getZ()));
+            }
+        }
+        var selected = new ArrayList<KeyframeSelectionModel.KeyframeRef>();
+        for (var ref : before.selection) {
+            String name = mapping.getOrDefault(ref.entityName(), ref.entityName());
+            EntityTrack track = changed.getTrack(name);
+            if (track == null && changed.getGroup(name) != null) track = changed.getGroup(name).getGroupTrack();
+            if (track == null) continue;
+            var key = track.findKeyframeAt(ref.property(), ref.keyframe().getTimeMs());
+            if (key != null) selected.add(KeyframeSelectionModel.ref(name, ref.property(), key));
+        }
+        var target = before.target == null ? null : mapping.getOrDefault(before.target, before.target);
+        var edit = new SceneEdit(changed, snapshot, next, baselines, size, target, before.group, selected, description);
+        try {
+            installSceneEdit(edit, true);
+            var after = sceneEdit();
+            commandStack.pushExecuted(new PuppeteerCommand("Refresh scene",
+                () -> installSceneEdit(after, false), () -> installSceneEdit(before, false)));
+        } catch (RuntimeException error) {
+            installSceneEdit(before, false);
+            throw error;
+        }
+        refreshExportPreviewAndMarkDirty();
+        refreshUndoRedoControls();
+    }
+
+    private void installSceneEdit(SceneEdit edit, boolean fresh) {
+        clearExpressionPreview();
+        restorePreviewBaselineState();
+        project.restoreSceneState(edit.model);
+        scene = edit.scene;
+        launchSceneSnapshot = edit.snapshot;
+        expressions.setSnapshot(edit.snapshot);
+        launchBackgroundPaths.clear();
+        if (edit.snapshot != null) {
+            launchBackgroundPaths.putAll(edit.snapshot.backgroundPaths);
+            if (fresh) applyLaunchStageContext(edit.snapshot);
+        }
+        sceneSummary.setText(edit.description);
+        setRuntimeExportBaselines(edit.baselines);
+        animationPreview.setProjectRoot(projectRoot);
+        animationPreview.setViewportDimensions(edit.size);
+        compositionGuideOverlay.setVirtualResolution(edit.size.width(), edit.size.height());
+        updateViewportInfoLabel();
+        animationPreview.setOnOrbitAnchorRemoved(null);
+        try { animationPreview.setScene(scene); }
+        finally { animationPreview.setOnOrbitAnchorRemoved(project::removeOrbitAnchor); }
+        entitySelector.setScene(scene);
+        captureSceneStateBaseline();
+        if (fresh) {
+            captureProjectSnapshotBaseline();
+        }
+        animationPreview.setOrbitAnchors(project.getOrbitAnchorsView());
+        animationPreview.setOrbitAnchorSources(project.getOrbitAnchorSourcesView());
+        animationPreview.setOrbitAnchorSourceOffsets(project.getOrbitAnchorSourceOffsetsView());
+        entitySelector.refresh(project);
+        timelinePanel.refresh();
+        timelinePanel.setSelectedTarget(edit.target, edit.group);
+        if (edit.group) animationPreview.selectGroup(edit.target);
+        else animationPreview.selectEntity(edit.target);
+        selectionModel.replaceSelection(edit.selection);
+        timelinePanel.setPlayhead(project.getPlayheadMs());
+        updatePreview();
+        refreshSidebarTabs();
+        refreshExportPreview();
     }
 
     private void applyLaunchScenePresetGrouping() {
@@ -6698,6 +6955,7 @@ public class PuppeteerWindow extends Stage {
         this.projectRoot = root;
         expressions.loadProject(root);
         animationPreview.setProjectRoot(root);
+        if (project.authoredSize() == null) project.setAuthoredSize(animationPreview.getViewportDimensions());
         ProjectViewportSpec.Dimensions guideDimensions = animationPreview.getViewportDimensions();
         compositionGuideOverlay.setVirtualResolution(guideDimensions.width(), guideDimensions.height());
         if (assetImporterPanel != null) {
@@ -7017,6 +7275,7 @@ public class PuppeteerWindow extends Stage {
         if (!PuppeteerVerification.isValidTimelineName(name)) return;
         String code = codePreview != null ? codePreview.getCode() : null;
         if (code == null || code.isBlank()) return;
+        draftState.setText("");
         draftStore.scheduleSave(name, code);
     }
 
@@ -7115,7 +7374,7 @@ public class PuppeteerWindow extends Stage {
         assetImporterPanel = new AssetPickerPanel();
         assetImporterPanel.setImportEnabled(true);
         assetImporterPanel.setPlacementActionsVisible(true);
-        assetImporterPanel.setOnAddToScene(this::addImporterEntryToScene);
+        assetImporterPanel.configureImporter(this::placeAssets, this::cueAsset, openBuffer, insertDeclarations);
         assetImporterPanel.setProjectRoot(projectRoot);
         assetImporterPanel.setScriptTargetFile(scriptTargetFile);
         assetImporterPanel.setMinWidth(0);
@@ -7139,13 +7398,95 @@ public class PuppeteerWindow extends Stage {
         window.show();
     }
 
-    private void addImporterEntryToScene(AssetPickerPanel.AssetEntry entry, PuppeteerAssetPlacementRole role) {
-        if (entry == null) return;
-        if (entry.isPresetEntry()) {
-            addPresetToScene(entry, role);
+    String cueAsset(AssetPickerPanel.AssetEntry entry, String choice) {
+        if (previewStaged || codePreview.isManuallyEdited()) return "Commit or discard code changes first.";
+        if (choice == null || scene == null) return "Load a scene first.";
+        var payload = new LinkedHashMap<String, String>();
+        String type;
+        if (launchSceneSnapshot != null && choice.startsWith("Background · ")) {
+            String id = choice.substring("Background · ".length());
+            if (!launchBackgroundPaths.containsKey(id)) return "Declare this background in the linked script and refresh.";
+            type = "scene";
+            payload.put("id", id);
+        } else if (launchSceneSnapshot != null) {
+            int slash = choice.indexOf('/');
+            if (slash < 1 || !launchSceneSnapshot.characterImagePaths.containsKey(choice)) {
+                return "Choose an expression declared in this scene, or refresh its declarations.";
+            }
+            String target = choice.substring(0, slash);
+            if (launchSceneSnapshot.characters.stream().noneMatch(c -> c.characterId.equals(target))) {
+                return "Show " + target + " in the scene first.";
+            }
+            type = "expression";
+            payload.put("target", target);
+            payload.put("value", choice.substring(slash + 1));
         } else {
-            addAssetToScene(entry.relativePath, entry.baseName, role);
+            var target = animationPreview.getSelectedEntityName();
+            if (target == null || !(scene.find(target) instanceof com.jvn.core.scene2d.Sprite2D) || !entry.isPlaceable()) {
+                return "Select a sprite on the stage and a single image.";
+            }
+            type = "replace";
+            payload.put("target", target);
+            payload.put("path", entry.relativePath);
         }
+        var cue = new EditorEventCue(project.getPlayheadMs(), type, payload);
+        commandStack.execute(new PuppeteerCommand("Add " + type + " cue",
+            () -> project.addEditorEventCue(cue), () -> project.removeEditorEventCue(cue)));
+        timelinePanel.refresh();
+        updatePreview();
+        refreshExportPreviewAndMarkDirty();
+        return "Added " + type + " at " + Math.round(cue.getTimeMs()) + " ms · Undo in Puppeteer";
+    }
+
+    void placeAssets(List<AssetPickerPanel.AssetEntry> entries, PuppeteerAssetPlacementRole role, int slot) {
+        if (entries.isEmpty()) return;
+        if (previewStaged || codePreview.isManuallyEdited()) throw new IllegalStateException("Commit or discard code changes first.");
+        if (scene == null) setScene(new JesScene2D());
+        if (project.isPlaying()) pause();
+        var before = sceneEdit();
+        var stage = scene;
+        var added = new LinkedHashMap<String, com.jvn.core.scene2d.Entity2D>();
+        var initialNames = new LinkedHashSet<>(stage.names());
+        project.restoreSceneState(project.copy());
+        String selected = null;
+        try {
+            for (int i = 0; i < entries.size(); i++) {
+                var item = entries.get(i);
+                double fraction = switch (slot) {
+                    case 1 -> 0.25;
+                    case 3 -> 0.75;
+                    case 2 -> 0.5;
+                    default -> (i + 1.0) / (entries.size() + 1.0);
+                };
+                if (role == PuppeteerAssetPlacementRole.BACKGROUND) fraction = 0.5;
+                selected = item.isPresetEntry() ? addPresetToScene(item, role, fraction)
+                    : placeImage(item.relativePath, item.baseName, role, fraction);
+            }
+            for (var name : stage.names()) if (!initialNames.contains(name)) added.put(name, stage.find(name));
+            var original = new LinkedHashMap<String, Map<PropertyType, Double>>();
+            if (project.getInitialSnapshot() != null) original.putAll(project.getInitialSnapshot());
+            var baselines = PuppeteerTimelineBaselines.captureRuntimeExportBaselines(stage);
+            for (var name : added.keySet()) if (baselines.containsKey(name)) original.put(name, baselines.get(name));
+            project.setInitialSnapshot(original);
+            updateSceneMetadata();
+            var result = new SceneEdit(project.copy(), before.snapshot, stage, before.baselines, before.size, selected,
+                entries.getLast().isPresetEntry(), List.of(), before.description);
+            installSceneEdit(result, false);
+        } catch (RuntimeException failure) {
+            for (var name : List.copyOf(stage.names())) if (!initialNames.contains(name)) stage.removeEntity(name);
+            installSceneEdit(before, false);
+            throw failure;
+        }
+        var after = sceneEdit();
+        commandStack.pushExecuted(new PuppeteerCommand("Place " + entries.size() + " assets", () -> {
+            added.forEach((name, entity) -> { stage.add(entity); stage.registerEntity(name, entity); });
+            installSceneEdit(after, false);
+        }, () -> {
+            added.keySet().forEach(stage::removeEntity);
+            installSceneEdit(before, false);
+        }));
+        refreshExportPreviewAndMarkDirty();
+        refreshUndoRedoControls();
     }
 
     private void addAssetToScene(String relativePath, String suggestedName, PuppeteerAssetPlacementRole role) {
@@ -7155,6 +7496,17 @@ public class PuppeteerWindow extends Stage {
         }
         if (scene == null) return;
 
+        String entityName = placeImage(relativePath, suggestedName, role, 0.5);
+        captureProjectSnapshotBaseline();
+        entitySelector.refresh(project);
+        timelinePanel.refresh();
+        timelinePanel.setSelectedTarget(entityName, false);
+        animationPreview.selectEntity(entityName);
+        updatePreview();
+        refreshExportPreviewAndMarkDirty();
+    }
+
+    private String placeImage(String relativePath, String suggestedName, PuppeteerAssetPlacementRole role, double fraction) {
         PuppeteerAssetPlacementRole resolvedRole = role != null ? role : PuppeteerAssetPlacementRole.PROP;
         String entityName = resolveUniqueEntityName(suggestedName, resolvedRole);
         double[] naturalSize = assetFiles().resolveAssetNaturalSize(relativePath);
@@ -7167,7 +7519,7 @@ public class PuppeteerWindow extends Stage {
 
         com.jvn.core.scene2d.Sprite2D sprite = new com.jvn.core.scene2d.Sprite2D(relativePath, placement.width(), placement.height());
         sprite.setOrigin(placement.originX(), placement.originY());
-        sprite.setPosition(placement.x(), placement.y());
+        sprite.setPosition(animationPreview.getViewportDimensions().width() * fraction, placement.y());
         sprite.setZ(placement.z());
 
         scene.add(sprite);
@@ -7175,24 +7527,11 @@ public class PuppeteerWindow extends Stage {
 
         EntityTrack track = project.getOrCreateTrack(entityName);
         track.setLayerOrder((int) Math.round(placement.z()));
-        captureProjectSnapshotBaseline();
-        entitySelector.refresh(project);
-        timelinePanel.refresh();
-        timelinePanel.setSelectedTarget(entityName, false);
-        animationPreview.selectEntity(entityName);
-        updatePreview();
-        refreshExportPreviewAndMarkDirty();
+        return entityName;
     }
 
-    private void addPresetToScene(AssetPickerPanel.AssetEntry presetEntry, PuppeteerAssetPlacementRole role) {
-        if (presetEntry == null || !presetEntry.isPresetEntry() || presetEntry.presetLayers.isEmpty()) {
-            return;
-        }
-        if (scene == null) {
-            setScene(new JesScene2D());
-        }
-        if (scene == null) return;
-
+    private String addPresetToScene(AssetPickerPanel.AssetEntry presetEntry, PuppeteerAssetPlacementRole role, double fraction) {
+        if (presetEntry.presetLayers.isEmpty()) throw new IllegalStateException("No layers found in this preset.");
         PuppeteerAssetPlacementRole resolvedRole = role != null ? role : PuppeteerAssetPlacementRole.CHARACTER;
         String groupBase = buildPresetGroupBaseName(presetEntry);
         String groupName = resolveUniqueGroupName(groupBase);
@@ -7230,7 +7569,7 @@ public class PuppeteerWindow extends Stage {
 
             com.jvn.core.scene2d.Sprite2D sprite = new com.jvn.core.scene2d.Sprite2D(layer.relativePath(), layerWidth, layerHeight);
             sprite.setOrigin(placement.originX(), placement.originY());
-            sprite.setPosition(placement.x(), placement.y());
+            sprite.setPosition(animationPreview.getViewportDimensions().width() * fraction, placement.y());
             sprite.setZ(placement.z() + layerIndex);
 
             scene.add(sprite);
@@ -7242,20 +7581,8 @@ public class PuppeteerWindow extends Stage {
             layerIndex++;
         }
 
-        if (layerIndex == 0) {
-            project.removeGroup(groupName);
-            return;
-        }
-
-        captureProjectSnapshotBaseline();
-        entitySelector.refresh(project);
-        entitySelector.selectGroup(groupName);
-        timelinePanel.refresh();
-        timelinePanel.setSelectedTarget(groupName, true);
-        animationPreview.clearSelection();
-        updatePreview();
-        refreshExportPreviewAndMarkDirty();
-
+        if (layerIndex == 0) throw new IllegalStateException("No usable layers in this preset.");
+        return groupName;
     }
 
     private void deleteSceneSelection(String name, boolean group) {
@@ -7315,7 +7642,7 @@ public class PuppeteerWindow extends Stage {
         }
         String entityName = base;
         int suffix = 2;
-        while (scene != null && scene.find(entityName) != null) {
+        while ((scene != null && scene.find(entityName) != null) || project.getTrack(entityName) != null || project.getGroup(entityName) != null) {
             entityName = base + "_" + suffix++;
         }
         return entityName;
@@ -7380,6 +7707,7 @@ public class PuppeteerWindow extends Stage {
     public void play() {
         if (project.isPlaying()) return;
         clearExpressionPreview();
+        animationPreview.lockPlaybackBounds(true);
         project.setPlaying(true);
         lastNanos = System.nanoTime();
         playbackTimelineRefreshGate.reset();
@@ -7391,6 +7719,7 @@ public class PuppeteerWindow extends Stage {
 
     public void pause() {
         project.setPlaying(false);
+        animationPreview.lockPlaybackBounds(false);
         playbackTimer.stop();
         playbackTimelineRefreshGate.reset();
         playbackChromeRefreshGate.reset();
@@ -9022,6 +9351,7 @@ public class PuppeteerWindow extends Stage {
     public void refreshExportPreviewAndMarkDirty() {
         refreshExportPreview();
         setDirty(true);
+        if (onUpdateSource != null) setSourceState("New edits · apply to script");
         updateStatusBar();
         scheduleDraftSave();
     }
@@ -9123,7 +9453,8 @@ public class PuppeteerWindow extends Stage {
                 "jvn-status-diagnostics-warn");
         }
         if (statusSaveLabel != null) {
-            String saveState = previewStaged ? "Preview Staged" : dirty ? "Unsaved" : "Saved";
+            String saveState = previewStaged ? "Preview Staged" : dirty ? "Unsaved"
+                : sourceState.getText().isBlank() ? "Saved" : sourceState.getText();
             statusSaveLabel.setText(saveState);
             statusSaveLabel.setTooltip(new Tooltip("Timeline save and staged code-preview state."));
             setSegmentState(statusSaveSegment,
@@ -9250,13 +9581,19 @@ public class PuppeteerWindow extends Stage {
         int eyeProfiles
     ) {}
 
+    private ProjectViewportSpec.Dimensions authoredDimensions() {
+        return project.authoredSize() == null ? animationPreview.getViewportDimensions() : project.authoredSize();
+    }
+
     private void updateViewportInfoLabel() {
         if (viewportInfoLabel == null) return;
-        ProjectViewportSpec.Dimensions vp = ProjectViewportSpec.resolve(projectRoot);
-        viewportInfoLabel.setText(
-            "Viewport: " + vp.width() + "x" + vp.height()
-                + ""
-        );
+        var vp = animationPreview.getViewportDimensions();
+        var manifest = ProjectViewportSpec.resolve(projectRoot);
+        boolean mismatch = !authoredDimensions().equals(manifest) || !vp.equals(manifest);
+        sizeChanged.setVisible(mismatch);
+        viewportInfoLabel.setText(PuppeteerSceneRefresh.size(manifest) + " · Project resolution");
+        if (mismatch) sizeChanged.setTooltip(new Tooltip("Animation authored at "
+            + PuppeteerSceneRefresh.size(authoredDimensions()) + ". Refresh to keep or scale positions."));
     }
 
     public void showShortcutsOverlay() {
@@ -9378,6 +9715,20 @@ public class PuppeteerWindow extends Stage {
         if (!dirty && !previewStaged) {
             audioCueDialog.stopPreview();
             closeNow();
+            return;
+        }
+        if (onUpdateSource != null && !previewStaged && !codePreview.isManuallyEdited()) {
+            overlayDialog.showDialog("Unsaved animation", "Apply changes to " + destinationLabel.getText() + " before closing?",
+                null,
+                ActionEditorDialogOverlay.ActionSpec.neutral("Cancel", overlayDialog::hideOverlay).defaultFocus(true),
+                ActionEditorDialogOverlay.ActionSpec.danger("Discard", () -> closeNow(PuppeteerDraftStore::discardAndShutdown)),
+                ActionEditorDialogOverlay.ActionSpec.accent("Apply and Close", () -> {
+                    if (applyingReference) requestRegisterTimeline(this::closeNow, true);
+                    else {
+                        applyToScript();
+                        if (!dirty) closeNow();
+                    }
+                }));
             return;
         }
         String message = previewStaged
@@ -9633,6 +9984,10 @@ public class PuppeteerWindow extends Stage {
     }
 
     public void requestRegisterTimeline(Runnable onSuccess) {
+        requestRegisterTimeline(onSuccess, false);
+    }
+
+    private void requestRegisterTimeline(Runnable onSuccess, boolean apply) {
         String name = tfTimelineName.getText().trim();
         List<TimelineDiagnostic.Message> nameFindings = PuppeteerVerification.validateTimelineName(name);
         boolean hasNameErrors = nameFindings.stream()
@@ -9665,13 +10020,13 @@ public class PuppeteerWindow extends Stage {
             );
             return;
         }
-        showRegistrationActionPreview(name, findings, onSuccess);
+        showRegistrationActionPreview(name, findings, onSuccess, apply);
     }
 
     private void showRegistrationActionPreview(
         String name,
         List<TimelineDiagnostic.Message> findings,
-        Runnable onSuccess
+        Runnable onSuccess, boolean apply
     ) {
         String filePath = Optional.ofNullable(resolveRegisteredJesFile(name))
             .map(File::getAbsolutePath)
@@ -9687,7 +10042,18 @@ public class PuppeteerWindow extends Stage {
         exportReview.confirmRegistration(
             new PuppeteerExportReviewDialogs.Registration(
                 name, exportSummary(name), findings, filePath, backupPath, previewStaged, onSuccess != null),
-            blockingPlayback -> performRegisterTimeline(name, onSuccess, blockingPlayback));
+            apply ? destinationLabel.getText() : null,
+            apply && waitForReference,
+            blockingPlayback -> runWorkflow(() -> {
+                Runnable write = apply ? onApplyReference.apply("@external jes_timeline " + name
+                    + (blockingPlayback ? " wait" : "")) : null;
+                if (!performRegisterTimeline(name, apply ? null : onSuccess, blockingPlayback) || write == null) return;
+                setSourceState("File saved · script pending");
+                write.run();
+                applyingReference = true;
+                waitForReference = blockingPlayback;
+                if (onSuccess != null) onSuccess.run();
+            }));
     }
 
     private boolean performRegisterTimeline(String name, Runnable onSuccess, boolean blockingPlayback) {
@@ -9704,7 +10070,7 @@ public class PuppeteerWindow extends Stage {
                 return false;
             }
             project.setName(name);
-            project.setSceneEntitySnapshots(captureSceneEntitySnapshots());
+            updateSceneMetadata();
             String code = CodeExporter.exportNamed(project, name, exportNestedBlocks, blockingPlayback);
             // Stories need the exported positions, which are offsets. The project's own are positions on the stage.
             TimelineData data = TimelineDataParser.parse(name, code);
@@ -9724,6 +10090,7 @@ public class PuppeteerWindow extends Stage {
                 codePreview.markPreviewCommitted();
             }
             setDirty(false);
+            draftState.setText("");
             setTitle("Puppeteer - " + name + " (saved & registered)");
             if (draftStore != null) draftStore.deleteDraftsAfterRegistering(name);
             if (workspacePrefs != null) {
@@ -9854,6 +10221,7 @@ public class PuppeteerWindow extends Stage {
 
     private void showAutoSaveIndicator(String timelineName) {
         if (statusBar == null) return;
+        if (tfTimelineName.getText().trim().equals(timelineName)) draftState.setText("Draft saved");
         statusBar.setText("Auto-saved: " + timelineName);
         javafx.util.Duration duration = javafx.util.Duration.seconds(3);
         javafx.animation.KeyFrame keyFrame = new javafx.animation.KeyFrame(duration, e -> {
@@ -9881,7 +10249,14 @@ public class PuppeteerWindow extends Stage {
             snapshot.put(entityName, props);
         }
         project.setInitialSnapshot(snapshot);
-        project.setSceneEntitySnapshots(captureSceneEntitySnapshots());
+        updateSceneMetadata();
+    }
+
+    private void updateSceneMetadata() {
+        var retained = new LinkedHashMap<>(project.getSceneEntitySnapshotsView());
+        retained.keySet().removeIf(name -> project.getTrack(name) == null);
+        for (var current : captureSceneEntitySnapshots()) retained.put(current.name(), current);
+        project.setSceneEntitySnapshots(retained.values());
     }
 
     private List<AnimationProject.SceneEntitySnapshot> captureSceneEntitySnapshots() {

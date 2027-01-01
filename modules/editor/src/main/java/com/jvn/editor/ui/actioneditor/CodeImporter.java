@@ -290,6 +290,7 @@ public class CodeImporter {
     private static final class EditorProjectMetadata {
         /** Whether the code was exported with exact numbers. Older versions rounded them. */
         private boolean fullPrecision;
+        private int width, height;
         private Double durationMs;
         private Double playheadMs;
         private Boolean looping;
@@ -311,6 +312,8 @@ public class CodeImporter {
          */
         void applyProjectAttributes(Map<String, String> attrs) {
             fullPrecision = "full".equals(attrs.get("precision"));
+            width = parseInt(attrs.get("width"), 0);
+            height = parseInt(attrs.get("height"), 0);
             durationMs = parseOptionalDouble(attrs.get("duration"));
             playheadMs = parseOptionalDouble(attrs.get("playhead"));
             looping = parseOptionalBoolean(attrs.get("looping"));
@@ -354,6 +357,7 @@ public class CodeImporter {
                 ? fallbackName
                 : runtimeProject != null ? runtimeProject.getName() : project.getName();
             project.setName(resolvedName);
+            if (width > 0 && height > 0) project.setAuthoredSize(new com.jvn.editor.ui.ProjectViewportSpec.Dimensions(width, height));
             if (durationMs != null) {
                 project.setTotalDurationMs(durationMs);
             } else if (runtimeProject != null) {

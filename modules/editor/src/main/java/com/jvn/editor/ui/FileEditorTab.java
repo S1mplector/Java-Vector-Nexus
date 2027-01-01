@@ -104,6 +104,12 @@ public class FileEditorTab extends BorderPane {
   private com.jvn.editor.commands.CommandStack commands;
   private File projectRoot;
   private VnsFoldStateStore foldStateStore;
+  private final javafx.beans.property.ReadOnlyLongWrapper saveRevision = new javafx.beans.property.ReadOnlyLongWrapper();
+
+  public javafx.beans.property.ReadOnlyLongProperty saveRevisionProperty() {
+    return saveRevision.getReadOnlyProperty();
+  }
+
   private String savedSnapshot = "";
   /** Why the file could not be read, or null. Until it is read, saving must not replace it with the empty editor. */
   private String loadProblem;
@@ -639,6 +645,7 @@ public class FileEditorTab extends BorderPane {
       EditorFiles.write(target.toPath(), content);
       if (recovery != null) recovery.snapshot(null);
       savedSnapshot = content;
+      saveRevision.set(saveRevision.get() + 1);
       if (onStatus != null) onStatus.accept("Saved: " + target.getName());
       if (notifyRuntime && kind == Kind.VNS) {
         HotReloadClient.sendReload(resolveVnsScriptKey());

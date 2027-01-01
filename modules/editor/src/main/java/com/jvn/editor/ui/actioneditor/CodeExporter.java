@@ -122,6 +122,10 @@ public class CodeExporter {
             .append(" duration=").append(formatMetadataNumber(project.getTotalDurationMs()))
             .append(" playhead=").append(formatMetadataNumber(project.getPlayheadMs()))
             .append(" looping=").append(project.isLooping() ? "1" : "0");
+        if (project.authoredSize() != null) {
+            sb.append(" width=").append(project.authoredSize().width())
+                .append(" height=").append(project.authoredSize().height());
+        }
         if (project.hasLoopRegion()) {
             sb.append(" loopStart=").append(formatMetadataNumber(project.getLoopStartMs()))
                 .append(" loopEnd=").append(formatMetadataNumber(project.getLoopEndMs()));

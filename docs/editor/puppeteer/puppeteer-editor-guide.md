@@ -153,7 +153,17 @@ Puppeteer uses this to construct a `JesScene2D` with:
 - Character `Sprite2D` entities positioned at VN slot locations (left, center, right, etc.)
 - Correct expression images resolved from `charImgPaths` or composite `charLayerPaths`
 
-This means the Puppeteer animation viewport matches exactly what the player would see at that point in the script.
+The launcher reads open VNS buffers, including unsaved nested includes. It scans in script order. A choice, conditional or jump can produce a different scene in play. Select the linked script, run the desired route in the editor preview and choose **File → Workflow → Use Running Story Preview** to bring in the current cast, expressions, slots, background and lighting. This reads the state of the editor preview at that moment. It does not attach to a standalone game or sample an in-progress transition.
+
+**Scene details** shows the source, label, line, visible cast, background, stage and preceding animation count. Click a missing asset or layer in the launcher to go to its declaration. **Load Timeline** uses the scene immediately before the selected animation. **New From Scene** replays prior inline and registered animations in order, including the last animation at the cursor.
+
+### Apply and refresh
+
+- **Apply to Script** fills a blank launch line or inserts after the launch line. Launching inside an animation puts a new block after its closing brace. Editing an existing animation updates its block. Inline playback modifiers and chained animations are kept. Both `@external jes_timeline` and `[call jes_timeline …]` can link a named animation.
+- **Locate Source** reopens the original tab if necessary. A `# @jvn-puppeteer-id` comment identifies the animation even when other lines move. Keep the comment with its block. If the block changed, review the two versions before replacing it. If a marker is duplicated, reopen the intended animation after resolving the duplicate.
+- Apply is one undo step in the script editor. **Draft saved** means a recovery copy exists. **Applied** means the change is in the editor buffer. Save the VNS file in the editor to persist it.
+- **File → Workflow → Save as Reusable Animation and Apply** writes the named JES file and applies its playback command to the linked location. Choose whether the story waits. Script undo affects the playback command. The registered file is separate and an existing file is backed up.
+- **Refresh Scene** reloads the linked position. Review added and missing targets and choose any renames. **Load Another Scene from Cursor** uses the active VNS tab as a different preview without moving the Apply destination. Undo the refresh in Puppeteer to restore the previous scene.
 
 If the cursor is inside a scene with an active stage preset, Puppeteer also receives the lighting handoff. The Scene sidebar shows the active **Lighting Stage** with its source path and counts for lights, occluders, and response zones. Named exports preserve that context in Puppeteer metadata comments so reopening the timeline keeps the staging information visible.
 
@@ -165,11 +175,12 @@ If the cursor is inside a scene with an active stage preset, Puppeteer also rece
 
 ### Adding Entities Manually
 
-Use the **Assets** tab in the left sidebar:
-1. Browse project images (png, jpg, gif, bmp, webp)
-2. Import external images directly into `assets/puppeteer/imported` with **Import...**, or drag image files onto the panel
-3. Select an image
-4. Double-click it, press `Enter`, or click **+ Add to Scene** — creates a `Sprite2D` entity at center-screen
+Open **Assets…** beside **Locate Source**. Filter by character, usage or folder and type part of an expression or path. Choose **Pin** on one image, select another and press **Hold to compare** to see the pinned image. Use **Light** or **Dark** to check transparent edges.
+
+- **Import…** brings images into the project. **Preset…** assembles layers. With a linked script, **Import + Insert** places the declarations into the open document. Save the script and refresh the scene.
+- Select several rows with Shift or Ctrl/Cmd. Auto position spreads props or characters across the stage. A fixed position stacks them. One Puppeteer undo removes that batch. A background uses one image.
+- Double-click or press Enter to place an asset using its suggested role. Choose the explicit buttons to override that role.
+- **Cue at Playhead** schedules an expression for a visible character or changes a declared background. In a JES scene, select a sprite first to change its image at the playhead. Existing transform keys stay in place. Adding an image to the animation workspace alone does not declare a new VNS character.
 
 ---
 
@@ -529,7 +540,7 @@ Built-in timeline-backed properties such as matrix channels and DOF channels rou
 | Load Clip | Load clip button | Clip selector list |
 | Eye Focus / Look At | `Edit > Eye Focus / Look At...` | Character/expression, source point, target point, dead zone, max nudge, strength, keypad layer mapping |
 | Register Timeline confirmation | Register button or `File > Save & Register` | Export summary (line/comment/action counts, track and action counts, duration, affected entities, large-export warning), exact save path, metadata/write steps, diagnostics status, optional follow-up action |
-| Unsaved close confirmation | close window with dirty or preview state | `Save & Register`, `Discard`, `Cancel` |
+| Unsaved close confirmation | close window with dirty or preview state | `Apply and Close` for linked edits or `Save & Register` for standalone timelines and staged previews, plus `Discard` and `Cancel` |
 | Save / register error dialogs | save failures, parse failures | Error details and dismiss |
 
 ---
@@ -1028,6 +1039,8 @@ hero: Something is coming...
 
 ### Viewport
 
+The **Frame** menu offers **Game Frame** for the moving runtime camera, **Entire Scene** for the stage and off-screen objects, and **Selected Object** for detail work. Playback holds the overview steady. When the project resolution changes, use **Review size…** on a linked scene. Keep coordinates or scale positions, camera moves and world anchors to the new width and height. Timing and relative pivots stay the same. Timelines saved before size metadata was introduced assume the current project resolution.
+
 | Control | Description |
 |---------|-------------|
 | **Click entity** | Select entity |
@@ -1173,7 +1186,7 @@ Undoable operations include:
    - **Non-blocking** (default) — dialogue and script execution can continue while the timeline plays; the generated usage comment is `@external jes_timeline <name>`
    - **Blocking** — VNS waits for the timeline to finish before advancing; the generated usage comment is `@external jes_timeline <name> wait`
 
-   This only changes the usage hint comment written into the exported `.jes` file — Puppeteer never inserts or edits `.vns` script lines. Add `[call jes_timeline <name>]` (non-blocking) or `[call jes_timeline <name> wait]` (blocking) to your VNS script manually, matching the mode you chose.
+   **Register** writes the selected mode into the usage hint. **Save as Reusable Animation and Apply** also inserts or updates the playback command in your linked VNS tab. Save that tab to keep the script change.
 8. When registration succeeds, the animation is:
    - stored in `TimelineRegistry` as the game reads it from the exported code, so the editor's story preview plays the same movement
    - exported as JES code to `scripts/timelines/<name>.jes`
@@ -1205,7 +1218,7 @@ affects is taken out of it and moves exactly as the code says.
 
 ### Unsaved Changes
 
-Closing Puppeteer with unsaved changes prompts: **Save & Register**, **Discard**, or **Cancel**.
+For a linked animation, choose **Apply and Close** to update the script in the editor, then save that tab. Standalone timelines and staged previews offer **Save & Register**. **Cancel** returns to editing. **Discard** closes without saving the current changes.
 
 ---
 
@@ -1396,9 +1409,8 @@ Because the check compares against the current editor scene's known entities rat
 
 - **Single-scene scope** — Puppeteer operates on one scene at a time; cross-scene transitions must be authored separately
 - **Scene cues are in-scene swaps** — `scene` event cues can change the current background/cutaway state, but pushing/replacing whole engine scenes still belongs to surrounding VNS/JES logic
-- **Snapshot is static** — the VNS snapshot captures state at launch time and does not update if the script changes while Puppeteer is open
+- **Snapshot refresh** — use **Refresh Scene** after edits to the script or its assets
 - **Group baking is scalar timeline output** — group rotation and scale are baked into child position samples for runtime playback, so long curved moves can produce denser generated JES
-- **No drag-from-asset-picker** — assets are added via button click; drag-and-drop is not yet implemented
 
 ---
 

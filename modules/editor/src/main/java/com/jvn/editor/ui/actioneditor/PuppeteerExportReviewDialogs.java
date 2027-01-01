@@ -123,6 +123,10 @@ final class PuppeteerExportReviewDialogs {
      * @param onRegister receives whether the story should wait for the timeline to finish
      */
     void confirmRegistration(Registration registration, Consumer<Boolean> onRegister) {
+        confirmRegistration(registration, null, false, onRegister);
+    }
+
+    void confirmRegistration(Registration registration, String destination, boolean wait, Consumer<Boolean> onRegister) {
         String name = registration.name();
         List<TimelineDiagnostic.Message> findings = registration.findings();
         boolean hasWarnings = findings.stream()
@@ -131,7 +135,11 @@ final class PuppeteerExportReviewDialogs {
         VBox body = new VBox(10);
         body.setFillWidth(true);
         body.getChildren().add(summaryContent(registration.summary()));
-        body.getChildren().add(detailsContent(registrationDetails(registration)));
+        var details = registrationDetails(registration);
+        if (destination != null) {
+            details.set(details.size() - 1, "Apply the playback command to " + destination + ". Save the script in the editor.");
+        }
+        body.getChildren().add(detailsContent(details));
         if (hasWarnings) {
             body.getChildren().add(warningHeading("Warnings that will be accepted if you continue:"));
             body.getChildren().add(findingsContent(findings));
@@ -150,6 +158,7 @@ final class PuppeteerExportReviewDialogs {
         nonBlockingOption.setSelected(true);
         RadioButton blockingOption = playbackOption(playbackGroup,
             "Blocking - VNS waits for the timeline to finish before advancing");
+        if (wait) blockingOption.setSelected(true);
         body.getChildren().addAll(playbackHeader, nonBlockingOption, blockingOption);
 
         overlay.showDialog(
@@ -157,7 +166,7 @@ final class PuppeteerExportReviewDialogs {
             "Review exactly what Puppeteer will do before it saves and registers \"" + name + "\".",
             body,
             ActionEditorDialogOverlay.ActionSpec.neutral("Cancel", overlay::hideOverlay).defaultFocus(true),
-            ActionEditorDialogOverlay.ActionSpec.accent("Register", () -> {
+            ActionEditorDialogOverlay.ActionSpec.accent(destination == null ? "Register" : "Save and Apply", () -> {
                 StrictCheck blocking = firstTicked(strictChecks);
                 if (blocking != null) {
                     showFindings(

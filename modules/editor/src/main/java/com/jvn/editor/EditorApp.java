@@ -3424,7 +3424,7 @@ public class EditorApp extends Application {
           if (candidate.getContent() == editor) filesTabs.getSelectionModel().select(candidate);
         }
         var snapshot = PuppeteerLauncherPanel.resolveProjectSnapshot(
-            editor.getCurrentTextSnapshot(), line, editor.getFile(), projectRoot);
+            editor.getCurrentTextSnapshot(), line, editor.getFile(), projectRoot, this::puppeteerBuffer);
         launchPuppeteerFromLauncher(new PuppeteerLauncherPanel.LaunchRequest(snapshot, null));
       });
       editor.setOnVnsTextChanged(text -> {
@@ -3834,6 +3834,7 @@ public class EditorApp extends Application {
     if (puppeteerLauncherPanel != null) return puppeteerLauncherPanel;
     puppeteerLauncherPanel = new PuppeteerLauncherPanel();
     puppeteerLauncherPanel.setProjectRoot(projectRoot);
+    puppeteerLauncherPanel.setOpenBufferLookup(this::puppeteerBuffer);
     puppeteerLauncherPanel.setOnLaunch(this::launchPuppeteerFromLauncher);
     puppeteerLauncherPanel.setOnOpenTarget(this::openPuppeteerLauncherTarget);
     FileEditorTab ft = getActiveFileTab();
@@ -6284,6 +6285,16 @@ public class EditorApp extends Application {
     PuppeteerLauncherPanel.LaunchTimelineMode launchMode = request != null
         ? request.mode()
         : PuppeteerLauncherPanel.LaunchTimelineMode.AUTO;
+    if (launchMode == PuppeteerLauncherPanel.LaunchTimelineMode.AUTO && selectedTimelineName == null && snapshot != null) {
+      launchMode = snapshot.hasTimelineContext() ? PuppeteerLauncherPanel.LaunchTimelineMode.LOAD_TIMELINE
+          : PuppeteerLauncherPanel.LaunchTimelineMode.NEW_FROM_SNAPSHOT;
+    }
+    FileEditorTab ft = getActiveFileTab();
+    if (launchMode == PuppeteerLauncherPanel.LaunchTimelineMode.LOAD_TIMELINE && snapshot != null
+        && snapshot.hasTimelineContext() && ft != null && ft.getVnsEditor() != null) {
+      int start = snapshot.hasInlineTimeline() ? snapshot.inlineTimelineStartLine : snapshot.referencedTimelineLine;
+      snapshot = puppeteerSnapshot(ft, start);
+    }
     boolean newFromSnapshot = launchMode == PuppeteerLauncherPanel.LaunchTimelineMode.NEW_FROM_SNAPSHOT;
     String preferredTimelineName = selectedTimelineName;
     AnimationProject imported;
@@ -6297,56 +6308,44 @@ public class EditorApp extends Application {
       imported = puppeteerTimelineImports().importTimelineFromSnapshot(snapshot);
     }
     if (imported != null && PuppeteerTimelineImports.shouldApplySnapshotTimelineAtCursor(selectedTimelineName, snapshot)) {
-      imported.setPlayheadMs(imported.getTotalDurationMs());
+      imported.setPlayheadMs(0);
     }
     PuppeteerWindow puppeteer = imported != null
         ? new PuppeteerWindow(imported)
         : new PuppeteerWindow();
     puppeteer.setOnCopyCode(code -> status.setText("Copied timeline code to clipboard"));
-    puppeteer.setOnSyncSnapshotRequested(() -> {
-      FileEditorTab currentFt = getActiveFileTab();
-      if (currentFt == null) return;
-      int caretLine = currentFt.getVnsCaretLine();
-      PuppeteerLauncherPanel.SceneSnapshot newSnapshot = PuppeteerLauncherPanel.resolveProjectSnapshot(currentFt.getCurrentTextSnapshot(), caretLine, currentFt.getFile(), projectRoot);
-      JesScene2D newScene = puppeteerScenes().buildSceneFromSnapshot(newSnapshot);
-      puppeteer.syncWithSnapshot(newSnapshot, newScene);
-    });
     if (projectRoot != null) puppeteer.setProjectRoot(projectRoot);
     puppeteer.setLaunchSceneSnapshot(snapshot);
+    puppeteer.describeScene(snapshot, !newFromSnapshot && selectedTimelineName == null && imported != null, "Script");
     if (preferredTimelineName != null && !preferredTimelineName.isBlank()) {
       puppeteer.setTimelineName(preferredTimelineName);
     }
-    FileEditorTab ft = getActiveFileTab();
     if (ft != null) {
       puppeteer.setSourceScriptFile(ft.getFile());
     }
 
-    if (!newFromSnapshot && selectedTimelineName == null && imported != null
-        && snapshot != null && snapshot.hasInlineTimeline() && ft != null && ft.getVnsEditor() != null) {
+    if (snapshot != null && ft != null && ft.getVnsEditor() != null && ft.getFile() != null
+        && (newFromSnapshot || imported != null || !snapshot.hasTimelineContext())) {
+      File file = ft.getFile();
+      File root = projectRoot;
       try {
-        var link = new com.jvn.editor.ui.actioneditor.TimelineSourceLink(
-            ft.getCurrentTextSnapshot(), snapshot.inlineTimelineStartLine);
-        final FileEditorTab sourceTab = ft;
-        puppeteer.setOnRevealSource(() -> {
-          Tab sourceEditorTab = requireOpenPuppeteerSource(sourceTab);
-          var area = sourceTab.getVnsEditor().getCodeArea();
-          int offset = link.locate(area.getText());
-          int line = (int) area.getText().substring(0, offset).chars().filter(c -> c == '\n').count();
-          filesTabs.getSelectionModel().select(sourceEditorTab);
-          sourceTab.navigateToLine(line + 1);
-          var editorWindow = filesTabs.getScene().getWindow();
-          if (editorWindow instanceof Stage stage) { stage.toFront(); stage.requestFocus(); }
-          area.requestFocus();
+        var session = new com.jvn.editor.ui.actioneditor.PuppeteerSourceSession(puppeteer, ft,
+            () -> reopenPuppeteerSource(file, root), snapshot,
+            !newFromSnapshot && selectedTimelineName == null && imported != null);
+        puppeteer.setOnRefreshLinked(() -> {
+          var source = session.source();
+          int line = session.line(source);
+          var resolved = puppeteerSnapshot(source, line);
+          session.destination(resolved, line);
+          refreshPuppeteerScene(puppeteer, resolved, session.editing(), "Linked script");
         });
-        puppeteer.setOnUpdateSource(code -> {
-          requireOpenPuppeteerSource(sourceTab);
-          var area = sourceTab.getVnsEditor().getCodeArea();
-          var edit = link.prepare(area.getText(), code);
-          area.replaceText(edit.start(), edit.end(), edit.text());
-          link.applied(edit);
-          status.setText("Updated timeline in " + sourceTab.getFile().getName() + " — save the script to keep changes");
+        puppeteer.setOnRunningScene(() -> {
+          var source = session.source();
+          if (source.getVnPreview() == null) throw new IllegalStateException("Start the story in the editor preview first.");
+          var live = source.getVnPreview().puppeteerSnapshot(puppeteerSnapshot(source, session.line(source)));
+          refreshPuppeteerScene(puppeteer, live, false, "Running preview");
         });
-      } catch (IllegalArgumentException ex) {
+      } catch (IllegalArgumentException | IllegalStateException ex) {
         status.setText("Timeline opened without source update: " + ex.getMessage());
       }
     }
@@ -6422,11 +6421,34 @@ public class EditorApp extends Application {
 
   private final ImageDimensions puppeteerImageDimensions = new ImageDimensions();
 
-  private Tab requireOpenPuppeteerSource(FileEditorTab source) {
+  private String puppeteerBuffer(Path path) {
     for (Tab tab : filesTabs.getTabs()) {
-      if (tab.getContent() == source) return tab;
+      if (tab.getContent() instanceof FileEditorTab editor && editor.getFile() != null
+          && editor.getFile().toPath().toAbsolutePath().normalize().equals(path)
+          && editor.getLoadProblem() == null) return editor.getCurrentTextSnapshot();
     }
-    throw new IllegalStateException("The source script tab was closed. Reopen the script and launch its timeline again.");
+    return null;
+  }
+
+  private FileEditorTab reopenPuppeteerSource(File file, File root) {
+    if (!java.util.Objects.equals(root, projectRoot)) throw new IllegalStateException("Reopen the original project first.");
+    if (!file.isFile()) throw new IllegalStateException("Cannot find " + file.getName());
+    openFile(file);
+    return getActiveFileTab();
+  }
+
+  private PuppeteerLauncherPanel.SceneSnapshot puppeteerSnapshot(FileEditorTab tab, int line) {
+    return PuppeteerLauncherPanel.resolveProjectSnapshot(tab.getCurrentTextSnapshot(), line, tab.getFile(),
+        projectRoot, this::puppeteerBuffer);
+  }
+
+  private void refreshPuppeteerScene(PuppeteerWindow window, PuppeteerLauncherPanel.SceneSnapshot snapshot,
+                                     boolean editing, String origin) {
+    var scene = puppeteerScenes().buildSceneFromSnapshot(snapshot);
+    var baselines = PuppeteerTimelineBaselines.captureRuntimeExportBaselines(scene);
+    if (editing) puppeteerReplay().applySnapshotTimelineHistoryBeforeLoadedTimeline(scene, snapshot, baselines);
+    else puppeteerReplay().applySnapshotTimelineEndStateToScene(scene, snapshot, null, baselines);
+    window.reviewSceneRefresh(snapshot, scene, baselines, editing, origin);
   }
 
   /** Image sizes are kept between launches; the project folder can change, so the builder is made on demand. */
@@ -6443,6 +6465,15 @@ public class EditorApp extends Application {
   }
 
   private void configurePuppeteerWorkflow(PuppeteerWindow window) {
+    File root = projectRoot;
+    window.setOpenBufferLookup(this::puppeteerBuffer);
+    window.setOnSyncSnapshotRequested(() -> {
+      var tab = getActiveFileTab();
+      if (tab == null || tab.getVnsEditor() == null || !java.util.Objects.equals(root, projectRoot)) {
+        throw new IllegalStateException("Select a VNS script in the same project first.");
+      }
+      refreshPuppeteerScene(window, puppeteerSnapshot(tab, tab.getVnsCaretLine()), false, tab.getDisplayName());
+    });
     window.setOnOpenTimelineFile(() -> openPuppeteerFile(window, false));
     window.setOnOpenSceneFile(() -> openPuppeteerFile(window, true));
   }
@@ -6475,9 +6506,14 @@ public class EditorApp extends Application {
   private void openActionEditor() {
     FileEditorTab active = getActiveFileTab();
     if (active != null && active.getVnsEditor() != null) {
-      var snapshot = PuppeteerLauncherPanel.resolveProjectSnapshot(
-          active.getCurrentTextSnapshot(), active.getVnsCaretLine(), active.getFile(), projectRoot);
-      launchPuppeteerFromLauncher(new PuppeteerLauncherPanel.LaunchRequest(snapshot, null));
+      int caret = active.getVnsCaretLine();
+      var snapshot = puppeteerSnapshot(active, caret);
+      boolean inside = snapshot.inlineTimelineHistory.stream()
+          .anyMatch(block -> block.startLine() <= caret && caret <= block.endLine());
+      var mode = inside || snapshot.referencedTimelineLine == caret
+          ? PuppeteerLauncherPanel.LaunchTimelineMode.LOAD_TIMELINE
+          : PuppeteerLauncherPanel.LaunchTimelineMode.NEW_FROM_SNAPSHOT;
+      launchPuppeteerFromLauncher(new PuppeteerLauncherPanel.LaunchRequest(snapshot, null, mode));
       return;
     }
     AnimationProject imported = discoverAndImportTimeline();
@@ -6485,14 +6521,6 @@ public class EditorApp extends Application {
         ? new PuppeteerWindow(imported)
         : new PuppeteerWindow();
     puppeteer.setOnCopyCode(code -> status.setText("Copied timeline code to clipboard"));
-    puppeteer.setOnSyncSnapshotRequested(() -> {
-      FileEditorTab currentFt = getActiveFileTab();
-      if (currentFt == null) return;
-      int caretLine = currentFt.getVnsCaretLine();
-      PuppeteerLauncherPanel.SceneSnapshot newSnapshot = PuppeteerLauncherPanel.resolveProjectSnapshot(currentFt.getCurrentTextSnapshot(), caretLine, currentFt.getFile(), projectRoot);
-      JesScene2D newScene = puppeteerScenes().buildSceneFromSnapshot(newSnapshot);
-      puppeteer.syncWithSnapshot(newSnapshot, newScene);
-    });
     if (projectRoot != null) puppeteer.setProjectRoot(projectRoot);
     FileEditorTab ft = getActiveFileTab();
     if (ft != null) {

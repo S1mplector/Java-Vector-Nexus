@@ -1109,7 +1109,7 @@ modules/fx/src/main/java/com/jvn/fx/
 This section summarizes key implementation details for Puppeteer subsystems not fully covered above.
 
 ### Asset Picker and Import Pipeline
-The **Assets** tab scans the project for image files (png, jpg, gif, bmp, webp) and displays them with thumbnails. Clicking **+ Add to Scene** creates a `Sprite2D` entity at center-screen with the image's actual pixel dimensions. **Import...** copies external files into `assets/puppeteer/imported/`. `PuppeteerAudioLibrary` provides the same scan-and-filter functionality for audio formats in the Add Audio Cue dialog.
+Open **Assets…** to search by character, expression, folder or usage, compare images, place several sprites together or add an expression or background cue at the playhead. **Import…** copies external files into `assets/puppeteer/imported/`. **Preset…** builds layered declarations for the linked script. See [Adding Entities Manually](puppeteer-editor-guide.md#adding-entities-manually).
 
 ### Easing Subsystem
 The easing picker (`EasingPickerModel`) is searchable — type part of a family name or semantic label to filter. The visual `EasingCurveEditor` renders the selected curve live (grid, linear reference line, blue output curve, start/end markers). For `CUSTOM` cubic Bézier and multi-point `curve(...)` entries, control points are directly draggable. Project-level presets are persisted via `PuppeteerEasingPresetStore` into `config/puppeteer/easing-presets.properties`.
@@ -1150,10 +1150,10 @@ under every timeline name it used, but not an older draft that you kept.
 ## 14. Known Limitations
 
 - **Single-scene scope** — Puppeteer operates on one scene at a time; cross-scene transitions must be authored separately
-- **Snapshot is static** — the VNS snapshot at launch time captures the state up to the cursor line; it does not update if the VNS script changes while Puppeteer is open
-- **No drag-from-asset-picker** — assets are added via button click; drag-and-drop onto the preview is not yet implemented
+- **Scene refresh** — snapshots update when you choose **Refresh Scene**. Use **Use Running Story Preview** to capture the current route through a choice.
+- **Asset placement** — place one background at a time. Characters and props support batch placement.
 - **Group baking is scalar timeline output** — curved group rotation/scale is baked to child position samples for runtime playback; very long arcs may produce denser exported JES
-- **No timeline chaining** — there is no built-in way to sequence named timelines; chain them manually with `[wait]` between `[call]` commands
+- **Chained animations** — Apply preserves playback modifiers such as `then exit`. Edit the chain in the script.
 
 ---
 
@@ -1177,22 +1177,22 @@ Use **File → Workflow** in Puppeteer:
   Puppeteer metadata when present.
 - **Open Scene in New Puppeteer Window…** loads a JES scene without replacing the
   animation you are currently editing.
-- **Load Scene from Script Cursor** uses the active VNS script's scene snapshot.
+- **Load Another Scene from Cursor** uses the active VNS tab for preview. **Refresh Linked Scene** returns to the linked script location.
 - **Copy Editable Timeline Block** includes editor metadata inside the block.
   Paste the complete block into VNS, place the cursor inside it, and open
   Puppeteer from the editor to resume editing. You can also right-click inside
   the block and choose **Edit Timeline in Puppeteer**, or use that command in
   the script editor command palette. Folded blocks support the same action.
-- **Update Original Script Block** replaces the linked block in the editor buffer.
-  Save the script afterward; the editor's Undo can revert the replacement.
-  If that block was changed, removed, or duplicated while Puppeteer was open,
-  reopen it from the script to establish a fresh link.
-- **Go to Original Script Block** returns to the linked script, following the
-  block if lines were inserted above it. Keep that source tab open while editing;
-  if it is closed, reopen the timeline to reconnect before updating it.
+- **Apply to Script** inserts or updates the linked animation as one undoable
+  edit. Save the script afterward. If the block changed, compare the two
+  versions before replacing it. Missing or duplicate links need a fresh launch.
+- **Go to Original Script Block** follows the marked block even if earlier lines
+  moved. It reopens the original script tab if needed.
+- **Save as Reusable Animation and Apply…** registers a JES file and inserts
+  or updates its playback command. See [Apply and refresh](puppeteer-editor-guide.md#apply-and-refresh).
 - **Export Reusable Timeline File…** saves a metadata-rich JES file to a chosen
   location and backs up an existing destination under .backups. This exports
   the timeline, not its image/audio assets; asset paths remain project-relative.
 
 Commit or discard a staged code preview before using these export actions.
-Save & Register remains the way to register a named timeline for runtime use.
+**Save & Register** registers the named timeline and leaves the script unchanged.

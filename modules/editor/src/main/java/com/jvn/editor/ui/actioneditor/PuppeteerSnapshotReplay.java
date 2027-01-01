@@ -50,20 +50,9 @@ public final class PuppeteerSnapshotReplay {
     if (scene == null || snapshot == null || !snapshot.hasTimelineContext()) return;
     Map<String, Map<PropertyType, Double>> snapshotBaselines = snapshotTimelineBaselines(
         scene, snapshot, vnOffsetBaselines);
-    if (selectedTimelineName == null && snapshot.hasInlineTimelineHistory()) {
-      boolean applied = false;
-      var groupReplay = new PuppeteerGroupReplay();
-      for (PuppeteerLauncherPanel.InlineTimelineContext context : snapshot.inlineTimelineHistory) {
-        AnimationProject stateTimeline = imports.importInlineTimelineFromSnapshot(snapshot, context, false);
-        if (stateTimeline == null) continue;
-        groupReplay.record(stateTimeline);
-        applySnapshotStateTimelineToScene(scene, snapshot, stateTimeline, true, snapshotBaselines);
-        applied = true;
-      }
-      if (applied) {
-        groupReplay.apply(scene, snapshot, snapshotBaselines);
-        return;
-      }
+    if (selectedTimelineName == null && (snapshot.hasInlineTimelineHistory() || !snapshot.references().isEmpty())) {
+      replayHistory(scene, snapshot, snapshotBaselines, Integer.MAX_VALUE);
+      return;
     }
     AnimationProject stateTimeline = imports.importTimelineFromSnapshot(snapshot, false);
     if (stateTimeline == null) return;
@@ -117,24 +106,25 @@ public final class PuppeteerSnapshotReplay {
       PuppeteerLauncherPanel.SceneSnapshot snapshot,
       Map<String, Map<PropertyType, Double>> vnOffsetBaselines
   ) {
-    if (scene == null || snapshot == null || !snapshot.hasInlineTimelineHistory()) return;
-    Map<String, Map<PropertyType, Double>> snapshotBaselines = snapshotTimelineBaselines(
-        scene, snapshot, vnOffsetBaselines);
-    PuppeteerLauncherPanel.InlineTimelineContext loadedTimeline = snapshot.hasInlineTimeline()
-        ? snapshot.inlineTimelineHistory.get(snapshot.inlineTimelineHistory.size() - 1)
-        : null;
+    if (scene == null || snapshot == null) return;
+    var baselines = snapshotTimelineBaselines(scene, snapshot, vnOffsetBaselines);
+    replayHistory(scene, snapshot, baselines, snapshot.hasInlineTimeline()
+        ? snapshot.inlineTimelineStartLine : snapshot.referencedTimelineLine);
+  }
+
+  private void replayHistory(JesScene2D scene, PuppeteerLauncherPanel.SceneSnapshot snapshot,
+      Map<String, Map<PropertyType, Double>> snapshotBaselines, int beforeLine) {
+    var history = new java.util.TreeMap<Integer, java.util.function.Supplier<AnimationProject>>();
+    snapshot.references().forEach((line, name) -> history.put(line, () -> imports.importNamedTimeline(name, false)));
+    for (var block : snapshot.inlineTimelineHistory) {
+      history.put(block.startLine(), () -> imports.importInlineTimelineFromSnapshot(snapshot, block, false));
+    }
     var groupReplay = new PuppeteerGroupReplay();
-    for (PuppeteerLauncherPanel.InlineTimelineContext context : snapshot.inlineTimelineHistory) {
-      if (context == null) continue;
-      if (loadedTimeline != null
-          && context.startLine() == loadedTimeline.startLine()
-          && context.endLine() == loadedTimeline.endLine()) {
-        break;
-      }
-      AnimationProject stateTimeline = imports.importInlineTimelineFromSnapshot(snapshot, context, false);
-      if (stateTimeline == null) continue;
-      groupReplay.record(stateTimeline);
-      applySnapshotStateTimelineToScene(scene, snapshot, stateTimeline, true, snapshotBaselines);
+    for (var load : history.headMap(beforeLine).values()) {
+      var timeline = load.get();
+      if (timeline == null) continue;
+      groupReplay.record(timeline);
+      applySnapshotStateTimelineToScene(scene, snapshot, timeline, true, snapshotBaselines);
     }
     groupReplay.apply(scene, snapshot, snapshotBaselines);
   }

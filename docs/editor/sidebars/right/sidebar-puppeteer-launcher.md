@@ -68,7 +68,7 @@ The upper section reflects the current script position.
 | **Launch @ Label Start** | New animation from the current label start |
 | **Launch @ Scene Start** | New animation from the latest scene/background start point |
 
-The snapshot launch buttons now open directly instead of routing through an extra chooser dialog.
+When the cursor has timeline context, choose **Load Timeline** to edit it from its starting state or **New From Scene** to animate what follows. The linked destination stays visible in Puppeteer. See [Apply and refresh](../../puppeteer/puppeteer-editor-guide.md#apply-and-refresh).
 
 ---
 
@@ -103,7 +103,7 @@ Renaming can also move a timeline between clusters by changing its relative path
 
 ## Scene Snapshot Resolution
 
-Launch and cursor sync resolve nested includes from the active script and project roots. Imported rigs retain character presets, repeated layer occurrences, declared parent chains (including parents with no visible layers), and dynamic group membership. Overlapping groups use the runtime's deepest-chain rule. Layer stacks preserve character Z and the runtime's position ordering; character scale also applies to viewport-sized artwork.
+Launch and refresh use unsaved text from open tabs when resolving nested includes. The launcher links missing images and layers to their declarations and flags control flow that could change the scene at runtime. Imported rigs retain character presets, repeated layer occurrences, declared parent chains (including parents with no visible layers), and dynamic group membership. Overlapping groups use the runtime's deepest-chain rule. Layer stacks preserve character Z and the runtime's position ordering; character scale also applies to viewport-sized artwork.
 
 Prior inline timelines retain independent parent/child group transforms. Their transforms compose in hierarchy order, including when authored in separate earlier blocks.
 

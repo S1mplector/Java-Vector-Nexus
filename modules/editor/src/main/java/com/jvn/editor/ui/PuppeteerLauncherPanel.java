@@ -27,6 +27,8 @@ import com.jvn.editor.ui.actioneditor.AnimationProject;
 import com.jvn.editor.ui.actioneditor.CodeImporter;
 import com.jvn.editor.ui.actioneditor.EntityTrack;
 import com.jvn.editor.ui.actioneditor.PropertyType;
+import com.jvn.editor.ui.actioneditor.PuppeteerScriptLink;
+import com.jvn.editor.ui.actioneditor.TimelineSourceLink;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -66,7 +68,6 @@ public class PuppeteerLauncherPanel extends VBox {
   private static final Pattern DISPLAY_PRESET_PATTERN = Pattern.compile("^\\s*@displaypreset\\s+(\\S+)(?:\\s+(.+))?$", Pattern.CASE_INSENSITIVE);
   private static final Pattern DISPLAY_PRESET_ENTRY_PATTERN = Pattern.compile("^\\s*([^=\\s]+)\\s*=\\s*(.+)$");
   private static final Pattern POSITION_PATTERN = Pattern.compile("^\\s*@position\\s+(\\S+)\\s+(.+)$", Pattern.CASE_INSENSITIVE);
-  private static final Pattern JES_TIMELINE_PATTERN = Pattern.compile("^\\s*@external\\s+jes_timeline\\s+(\\S+)", Pattern.CASE_INSENSITIVE);
   private static final Pattern EXT_STAGE_PATTERN = Pattern.compile("^\\s*@external\\s+stage\\s+(.+)$", Pattern.CASE_INSENSITIVE);
   private static final Pattern EXT_CHAR_SHOW = Pattern.compile("^\\s*@external\\s+char(?:acter)?\\s+(\\S+)\\s+show\\s+(\\S+)(?:\\s+(\\S+))?", Pattern.CASE_INSENSITIVE);
   private static final Pattern EXT_CHAR_HIDE = Pattern.compile("^\\s*@external\\s+char(?:acter)?\\s+(\\S+)\\s+hide", Pattern.CASE_INSENSITIVE);
@@ -122,16 +123,16 @@ public class PuppeteerLauncherPanel extends VBox {
         Puppeteer is an animation authoring tool that lets you preview and build \
 character animations in real time.
 
-It reads the current cursor position in your VNS script and reconstructs the \
-scene state at that exact line — backgrounds, characters, layers, expressions, \
-and stage layout — so the preview starts from exactly where your story is.
+Puppeteer reads your script and open includes up to the cursor. For a specific \
+route through a choice, run it in the editor preview and select File → Workflow \
+→ Use Running Story Preview.
 
 Common workflow:
   1. Place your cursor somewhere in a .vns script.
   2. Press "Launch @ Cursor" to open Puppeteer with that scene.
   3. Build or adjust an animation on a character.
-  4. Save the animation as a .jes timeline file.
-  5. Reference it in your script with @external jes_timeline <id>.
+  4. Click Apply to Script, then save the VNS tab.
+  5. To share a clip across scenes, use File → Workflow → Save as Reusable Animation and Apply.
 
 The three launch modes differ in where the scene snapshot is taken from:
   • @ Cursor     — exact cursor line (most precise)
@@ -165,8 +166,8 @@ It reads your VNS script from the top up to the chosen line and collects:
 command that hasn't been hidden
   • Character expressions and positions
 
-The snapshot is passed to Puppeteer as the starting scene, so you always \
-animate from a contextually correct state.
+Load Timeline starts before the selected animation. New From Scene starts \
+after the preceding animations. Use Refresh Scene to pick up later script changes.
 
 If any required data is missing or ambiguous (e.g. a character referenced \
 before being declared), a warning will appear in Snapshot Diagnostics below."""));
@@ -246,7 +247,7 @@ To reference a timeline in a .vns script use:
   @external jes_timeline <timeline-id>
 
 You can also write the timeline ID directly in dialogue:
-  [jes_timeline my_anim_id]
+  [call jes_timeline my_anim_id]
 
 Each card in this list shows the timeline's ID, file name, and the \
 characters it involves. Clicking a card selects it; the Open Timeline \
@@ -288,7 +289,7 @@ button then opens it in the editor."""));
     btnLaunchLabelStart.setOnAction(e -> {
       if (onLaunch == null) return;
       int labelStartLine = resolveActiveLabelStartLine(currentSource, currentLine);
-      onLaunch.accept(new LaunchRequest(buildSnapshot(labelStartLine), null));
+      onLaunch.accept(new LaunchRequest(buildSnapshot(labelStartLine), null, LaunchTimelineMode.NEW_FROM_SNAPSHOT));
     });
 
     btnLaunchSceneStart = createActionButton(
@@ -298,7 +299,7 @@ button then opens it in the editor."""));
     btnLaunchSceneStart.setOnAction(e -> {
       if (onLaunch == null) return;
       int sceneStartLine = resolveSceneStartLine(currentSource, currentLine);
-      onLaunch.accept(new LaunchRequest(buildSnapshot(sceneStartLine), null));
+      onLaunch.accept(new LaunchRequest(buildSnapshot(sceneStartLine), null, LaunchTimelineMode.NEW_FROM_SNAPSHOT));
     });
 
     btnOpenTimeline = createActionButton(
@@ -321,7 +322,8 @@ button then opens it in the editor."""));
         "Create a new blank timeline in Puppeteer");
     btnNewBlankTimeline.setOnAction(e -> {
       if (onLaunch != null) {
-        onLaunch.accept(new LaunchRequest(null, null));
+        var snapshot = activeScriptFile == null ? null : buildSnapshot(currentLine);
+        onLaunch.accept(new LaunchRequest(snapshot, null, LaunchTimelineMode.NEW_FROM_SNAPSHOT));
       }
     });
 
@@ -401,7 +403,7 @@ button then opens it in the editor."""));
     context.setStyle("-fx-text-fill: -jvn-aero-text; -fx-font-size: 11px;");
     context.setWrapText(true);
 
-    Label load = new Label("Load Timeline imports the most recent inline or registered timeline at the cursor, using the current script scene as its stage.");
+    Label load = new Label("Load Timeline opens the most recent animation against the scene immediately before its script command.");
     load.setStyle("-fx-text-fill: -jvn-aero-text; -fx-font-size: 11px;");
     load.setWrapText(true);
 
@@ -436,6 +438,12 @@ button then opens it in the editor."""));
     this.projectRoot = projectRoot;
     invalidateRegisteredAnimationsCache();
     refresh();
+  }
+
+  private java.util.function.Function<Path, String> openBuffer = path -> null;
+
+  public void setOpenBufferLookup(java.util.function.Function<Path, String> lookup) {
+    openBuffer = lookup;
   }
 
   public void setActiveScriptFile(File activeScriptFile) {
@@ -528,11 +536,20 @@ button then opens it in the editor."""));
 
     diagnosticsList.getChildren().clear();
     List<String> diagnostics = buildDiagnostics(snap, projectRoot);
-    if (diagnostics.isEmpty()) {
+    List<SceneIssue> issues = sceneIssues(snap, projectRoot);
+    if (diagnostics.isEmpty() && issues.isEmpty()) {
       Label ok = new Label("All visible snapshot assets are mapped.");
       ok.setStyle("-fx-text-fill: #8bd17c; -fx-font-size: 11px;");
       diagnosticsList.getChildren().add(ok);
     } else {
+      for (var issue : issues) {
+        var jump = new javafx.scene.control.Hyperlink(issue.message() + " · "
+            + issue.target().file().getName() + " " + issue.target().oneBasedLine());
+        jump.setWrapText(true);
+        jump.setStyle("-fx-text-fill: #f0b673; -fx-font-size: 11px;");
+        jump.setOnAction(event -> { if (onOpenTarget != null) onOpenTarget.accept(issue.target()); });
+        diagnosticsList.getChildren().add(jump);
+      }
       for (String msg : diagnostics) {
         Label warn = new Label("• " + msg);
         warn.setStyle("-fx-text-fill: #f0b673; -fx-font-size: 11px;");
@@ -1307,6 +1324,12 @@ button then opens it in the editor."""));
     private int activeStageLine = -1;
     private String referencedTimelineName;
     private int referencedTimelineLine = -1;
+    private final Map<Integer, String> references = new LinkedHashMap<>();
+    private final Map<String, OpenTarget> declarations = new LinkedHashMap<>();
+    private final List<SceneIssue> issues = new ArrayList<>();
+    private boolean branch;
+    private static final Pattern BRANCH = Pattern.compile(
+        "(?i)^(?:[\\[@]?(?:if|elseif|else|jump|goto|choice|call)\\b|[-*]?\\s*->|[+*]\\s+.*->)");
 
     SceneScan() {}
 
@@ -1338,7 +1361,7 @@ button then opens it in the editor."""));
           customPositions,
           displayPresets,
           dynamicGroups,
-          new HashSet<>(),
+          new HashSet<>(), declarations, issues,
           declarationLines);
     }
 
@@ -1352,6 +1375,11 @@ button then opens it in the editor."""));
 
         Matcher m;
 
+        if (!branch && BRANCH.matcher(commandLine.strip()).find()) {
+          branch = true;
+          issues.add(new SceneIssue("Scene may depend on choices or variables. Use Running Story Preview to see the chosen route.",
+              new OpenTarget(sourceName == null ? null : new File(sourceName), i + 1)));
+        }
         // Label
         m = LABEL_PATTERN.matcher(line);
         if (m.find()) {
@@ -1527,10 +1555,11 @@ button then opens it in the editor."""));
           continue;
         }
 
-        m = JES_TIMELINE_PATTERN.matcher(line);
-        if (m.find()) {
-          referencedTimelineName = m.group(1);
+        String reference = PuppeteerScriptLink.referenceName(line);
+        if (reference != null) {
+          referencedTimelineName = reference;
           referencedTimelineLine = i;
+          references.put(i, referencedTimelineName);
           continue;
         }
 
@@ -1604,7 +1633,7 @@ button then opens it in the editor."""));
           : inlineTimelineHistory.get(inlineTimelineHistory.size() - 1);
       String inlineTimelineName = inlineTimeline != null ? deriveInlineTimelineName(currentLabel, inlineTimeline.startLine()) : null;
 
-      return new SceneSnapshot(
+      SceneSnapshot result = new SceneSnapshot(
           currentLabel,
           backgroundId,
           previousBackgroundId,
@@ -1625,6 +1654,10 @@ button then opens it in the editor."""));
           inlineTimelineName,
           inlineTimelineHistory,
           dynamicGroups);
+      result.references = Map.copyOf(references);
+      result.issues = List.copyOf(issues);
+      result.declarations = Map.copyOf(declarations);
+      return result;
     }
   }
 
@@ -1665,6 +1698,10 @@ button then opens it in the editor."""));
   }
 
   private OpenTarget resolvePrimaryIssueOpenTarget(SceneSnapshot snapshot) {
+    if (snapshot != null) {
+      var issues = sceneIssues(snapshot, projectRoot);
+      if (!issues.isEmpty()) return issues.getFirst().target();
+    }
     if (snapshot == null || activeScriptFile == null) return null;
     if (snapshot.backgroundId != null && !snapshot.hasBackgroundPathMapping() && snapshot.backgroundLine >= 0) {
       return new OpenTarget(activeScriptFile, snapshot.backgroundLine + 1);
@@ -1872,6 +1909,35 @@ button then opens it in the editor."""));
       if (!safeLayerId.isBlank() && selectorSafeName(layer.layerId).equals(safeLayerId)) return true;
     }
     return false;
+  }
+
+  public static List<SceneIssue> sceneIssues(SceneSnapshot snapshot, File root) {
+    var issues = new ArrayList<SceneIssue>();
+    for (var issue : snapshot.issues) {
+      if (issue.target().file() != null) issues.add(issue);
+    }
+    if (root == null) return issues;
+    checkAsset(issues, root, snapshot.resolveBackgroundPath(), snapshot.declarations.get("background/" + snapshot.backgroundId));
+    checkAsset(issues, root, snapshot.resolveStagePresetPath(root), snapshot.declarations.get("stage/" + snapshot.activeStagePresetId));
+    for (var ch : snapshot.characters) {
+      String key = ch.characterId + "/" + ch.expression;
+      var site = snapshot.declarations.getOrDefault("image/" + key, snapshot.declarations.get("preset/" + key));
+      var layers = snapshot.resolveCharacterLayers(ch.characterId, ch.expression);
+      if (layers.isEmpty()) checkAsset(issues, root, snapshot.resolveCharacterPath(ch.characterId, ch.expression), site);
+      for (var layer : layers) {
+        checkAsset(issues, root, layer.path,
+            snapshot.declarations.getOrDefault("layer/" + ch.characterId + "/" + layer.layerId, site));
+      }
+    }
+    return issues;
+  }
+
+  private static void checkAsset(List<SceneIssue> issues, File root, String path, OpenTarget site) {
+    if (site == null || path == null || path.isBlank()) return;
+    String value = stripQuotes(path);
+    File file = new File(value);
+    if (!file.isAbsolute()) file = new File(root, value);
+    if (!file.isFile()) issues.add(new SceneIssue("Missing " + value, site));
   }
 
   private static List<String> buildDiagnostics(SceneSnapshot snapshot, File projectRoot) {
@@ -2401,16 +2467,27 @@ button then opens it in the editor."""));
       }
       StringBuilder block = new StringBuilder();
       int endLine = j;
-      while (++endLine < lines.length && braceDepth > 0) {
+      while (braceDepth > 0 && ++endLine < lines.length) {
         String line = lines[endLine];
-        for (char c : line.toCharArray()) {
+        char quote = 0;
+        int closing = -1;
+        for (int k = 0; k < line.length(); k++) {
+          char c = line.charAt(k);
+          if (quote != 0) {
+            if (c == '\\') k++;
+            else if (c == quote) quote = 0;
+            continue;
+          }
+          if (c == '"' || c == '\'') { quote = c; continue; }
+          if (TimelineSourceLink.startsComment(line, k)) break;
+          if (c == '}' && braceDepth == 1) closing = k;
           if (c == '{') braceDepth++;
-          else if (c == '}') braceDepth--;
+          else if (c == '}' && --braceDepth == 0) break;
         }
         if (braceDepth > 0) {
           block.append(line).append('\n');
         } else {
-          int lastBrace = line.lastIndexOf('}');
+          int lastBrace = closing;
           if (lastBrace > 0) block.append(line, 0, lastBrace).append('\n');
         }
 	      }
@@ -2426,7 +2503,8 @@ button then opens it in the editor."""));
 	  }
 
   private static boolean startsInlineTimeline(String trimmed) {
-    return trimmed.startsWith("timeline") && (trimmed.endsWith("{") || trimmed.equals("timeline"));
+    return trimmed.equals("timeline") || (trimmed.startsWith("timeline") && trimmed.endsWith("{")
+        && (Character.isWhitespace(trimmed.charAt(8)) || trimmed.charAt(8) == '{'));
   }
 
   private static int countChar(String value, char ch) {
@@ -2461,7 +2539,7 @@ button then opens it in the editor."""));
       Map<String, SnapshotPosition> customPositions,
       Map<String, List<DisplayPresetEntry>> displayPresets,
       Map<String, String> dynamicGroups,
-      Set<String> includeStack,
+      Set<String> includeStack, Map<String, OpenTarget> declarations, List<SceneIssue> issues,
       BitSet declarationLines
   ) {
     if (source == null || source.isBlank()) return;
@@ -2479,6 +2557,7 @@ button then opens it in the editor."""));
         // Every branch that uses this line as a declaration ends with continue.
         if (declarationLines != null) declarationLines.set(i);
 
+        OpenTarget site = new OpenTarget(new File(normalizedSource), i + 1);
         Matcher includeMatcher = INCLUDE_PATTERN.matcher(trimmed);
         if (includeMatcher.matches() && includeResolver != null) {
           String includePath = stripQuotes(includeMatcher.group(1).trim());
@@ -2501,11 +2580,11 @@ button then opens it in the editor."""));
                     customPositions,
                     displayPresets,
                     dynamicGroups,
-                    includeStack,
+                    includeStack, declarations, issues,
                     null);
               }
-            } catch (IOException ignored) {
-            // reason: I/O failure on best-effort save/load; in-memory state remains valid
+            } catch (IOException problem) {
+              issues.add(new SceneIssue("Cannot read include " + includePath, site));
             }
           }
           continue;
@@ -2521,12 +2600,14 @@ button then opens it in the editor."""));
 
         Matcher backgroundMatcher = BG_DECL_PATTERN.matcher(trimmed);
         if (backgroundMatcher.matches()) {
+          declarations.put("background/" + backgroundMatcher.group(1), site);
           bgPaths.put(backgroundMatcher.group(1), backgroundMatcher.group(2).trim());
           continue;
         }
 
         Matcher stagePresetMatcher = STAGE_PRESET_PATTERN.matcher(trimmed);
         if (stagePresetMatcher.matches()) {
+          declarations.put("stage/" + stagePresetMatcher.group(1), site);
           stagePresetPaths.put(
               stagePresetMatcher.group(1),
               resolveDeclarationPath(normalizedSource, stripQuotes(stagePresetMatcher.group(2).trim())));
@@ -2535,6 +2616,7 @@ button then opens it in the editor."""));
 
         Matcher charImgMatcher = CHARIMG_PATTERN.matcher(trimmed);
         if (charImgMatcher.matches()) {
+          declarations.put("image/" + charImgMatcher.group(1) + "/" + charImgMatcher.group(2), site);
           String key = charImgMatcher.group(1) + "/" + charImgMatcher.group(2);
           String pathSpec = charImgMatcher.group(3).trim();
           charImgPaths.put(key, pathSpec);
@@ -2552,6 +2634,7 @@ button then opens it in the editor."""));
 
         Matcher charLayerMatcher = CHARLAYER_PATTERN.matcher(trimmed);
         if (charLayerMatcher.matches()) {
+          declarations.put("layer/" + charLayerMatcher.group(1) + "/" + charLayerMatcher.group(2), site);
           String charId = charLayerMatcher.group(1);
           String layerId = charLayerMatcher.group(2);
           String path = charLayerMatcher.group(3).trim();
@@ -2578,9 +2661,17 @@ button then opens it in the editor."""));
 
         Matcher charPresetMatcher = CHARPRESET_PATTERN.matcher(trimmed);
         if (charPresetMatcher.matches()) {
+          declarations.put("preset/" + charPresetMatcher.group(1) + "/" + charPresetMatcher.group(2), site);
           String charId = charPresetMatcher.group(1);
           String expr = charPresetMatcher.group(2);
           String spec = charPresetMatcher.group(3).trim();
+          for (String part : spec.split("\\|")) {
+            String ref = part.trim();
+            if (ref.startsWith("$") && resolveLayerOrGroupEntries(
+                charLayerPaths, charLayerGroups, charId, ref.substring(1)).isEmpty()) {
+              issues.add(new SceneIssue("Unresolved layer " + ref + " in " + charId + "/" + expr, site));
+            }
+          }
           String resolved = resolvePresetSpec(charLayerPaths, charImgPaths, charLayerGroups, charId, spec);
           List<CharacterLayerEntry> layers = resolvePresetLayerEntries(
               charLayerPaths, charImgPaths, charLayerGroups, charPresetLayers, charId, spec);
@@ -2896,16 +2987,22 @@ button then opens it in the editor."""));
   }
 
   public static SceneSnapshot resolveProjectSnapshot(String source, int line, File script, File root) {
+    return resolveProjectSnapshot(source, line, script, root, path -> null);
+  }
+
+  public static SceneSnapshot resolveProjectSnapshot(String source, int line, File script, File root,
+      java.util.function.Function<Path, String> buffers) {
     return resolveSnapshot(source, line, script == null ? null : script.getAbsolutePath(),
-        (name, path) -> resolveIncludeSource(name, path, script, root));
+        (name, path) -> resolveIncludeSource(name, path, script, root, buffers));
   }
 
   private ResolvedInclude resolveIncludeSource(String sourceName, String includePath) throws IOException {
-    return resolveIncludeSource(sourceName, includePath, activeScriptFile, projectRoot);
+    return resolveIncludeSource(sourceName, includePath, activeScriptFile, projectRoot, openBuffer);
   }
 
   private static ResolvedInclude resolveIncludeSource(
-      String sourceName, String includePath, File activeScriptFile, File projectRoot) throws IOException {
+      String sourceName, String includePath, File activeScriptFile, File projectRoot,
+      java.util.function.Function<Path, String> buffers) throws IOException {
     String normalized = includePath == null ? "" : includePath.trim().replace('\\', '/');
     if (normalized.isBlank()) {
       throw new IOException("Include path is empty");
@@ -2951,6 +3048,8 @@ button then opens it in the editor."""));
     for (Path candidate : candidates) {
       Path resolved = candidate.toAbsolutePath().normalize();
       if (!resolved.startsWith(rootPath)) continue;
+      String buffer = buffers.apply(resolved);
+      if (buffer != null) return new ResolvedInclude(resolved.toString(), buffer);
       if (Files.isRegularFile(resolved)) {
         return new ResolvedInclude(resolved.toString(), Files.readString(resolved, StandardCharsets.UTF_8));
       }
@@ -3244,6 +3343,29 @@ button then opens it in the editor."""));
         this.dynamicGroups = dynamicGroups == null ? Map.of() : Map.copyOf(dynamicGroups);
 	    }
 
+    private Map<Integer, String> references = Map.of();
+    public Map<Integer, String> references() { return references; }
+    private Map<String, OpenTarget> declarations = Map.of();
+    private List<SceneIssue> issues = List.of();
+    public List<SceneIssue> issues() { return issues; }
+
+    /** Retain declaration maps while replacing the linear scan with the chosen route's visible cast. */
+    public SceneSnapshot fromPreview(com.jvn.core.vn.VnState state) {
+      List<CharacterEntry> cast = new ArrayList<>();
+      state.getVisibleCharacters().forEach((position, slot) -> {
+        var base = position.getBasePosition();
+        double scale = characters.stream().filter(c -> c.characterId.equals(slot.getCharacterId()))
+            .mapToDouble(c -> c.scale).findFirst().orElse(1);
+        cast.add(new CharacterEntry(slot.getCharacterId(), base.getName(), slot.getExpression(), atLine, scale,
+            slot.getDisplaySlot(), base.getXFraction(), base.getYFraction(), base.isCustom(), slot.getLayerOrder()));
+      });
+      return new SceneSnapshot(state.getScenario() == null ? currentLabel
+          : state.getScenario().findLabelAtOrBefore(state.getCurrentNodeIndex()),
+          state.getCurrentBackgroundId(), state.getPreviousBackgroundId(), -1, cast, atLine,
+          backgroundPaths, stagePresetPaths, characterImagePaths, characterPresetLayers, characterLayerGroups,
+          state.getActiveStagePresetId(), -1, null, -1, null, -1, null, List.of(), state.getDynamicGroups());
+    }
+
     public String resolveBackgroundPath() {
       return backgroundId != null ? backgroundPaths.getOrDefault(backgroundId, backgroundId) : null;
     }
@@ -3365,7 +3487,7 @@ button then opens it in the editor."""));
     }
 
 	    public boolean hasInlineTimeline() {
-	      return inlineTimelineBody != null && !inlineTimelineBody.isBlank();
+	      return inlineTimelineBody != null && !inlineTimelineBody.isBlank() && inlineTimelineStartLine >= referencedTimelineLine;
 	    }
 
 	    public boolean hasInlineTimelineHistory() {
@@ -3421,6 +3543,8 @@ button then opens it in the editor."""));
       int eventCueCount,
       boolean importable,
       String warningMessage) {}
+
+  public record SceneIssue(String message, OpenTarget target) {}
 
   public record OpenTarget(File file, int oneBasedLine) {}
 

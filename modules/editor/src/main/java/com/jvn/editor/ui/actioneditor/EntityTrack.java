@@ -318,7 +318,11 @@ public class EntityTrack {
 
     /** Returns a copy with its own keyframes. */
     public EntityTrack copy() {
-        EntityTrack copy = new EntityTrack(entityName);
+        return copyAs(entityName);
+    }
+
+    EntityTrack copyAs(String name) {
+        EntityTrack copy = new EntityTrack(name);
         copy.parentGroupName = parentGroupName;
         copy.expanded = expanded;
         copy.visible = visible;

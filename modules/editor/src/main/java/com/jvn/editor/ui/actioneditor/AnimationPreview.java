@@ -390,6 +390,32 @@ public class AnimationPreview extends VBox {
     private double viewZoomFactor = 1.0;
     private double viewPanX = 0.0;
     private double viewPanY = 0.0;
+    private boolean gameFrame;
+    private double[] playbackBounds;
+
+    public void showGameFrame(boolean game) {
+        gameFrame = game;
+        if (viewportFocusAnimation != null) viewportFocusAnimation.stop();
+        if (!game && viewportStabilizationEnabled) beginViewportStabilization();
+        setViewPanAndZoom(0, 0, 1);
+    }
+
+    boolean showingGameFrame() { return gameFrame; }
+
+    void lockPlaybackBounds(boolean playing) {
+        playbackBounds = playing ? computeDisplayBoundsWorld() : null;
+    }
+
+    private double[] framingBounds() {
+        if (gameFrame) {
+            double z = Math.max(0.0001, camera.getZoom());
+            return new double[] {camera.getX(), camera.getY(), camera.getX() + viewportLogicalWidth / z,
+                camera.getY() + viewportLogicalHeight / z};
+        }
+        if (viewportStabilizationActive && stabilizedDisplayBoundsWorld.length >= 4) return stabilizedDisplayBoundsWorld;
+        return playbackBounds == null ? computeDisplayBoundsWorld() : playbackBounds;
+    }
+
     private boolean viewportStabilizationEnabled = false;
     private boolean viewportStabilizationActive = false;
     private double[] stabilizedDisplayBoundsWorld = new double[0];
@@ -464,6 +490,7 @@ public class AnimationPreview extends VBox {
         sourceImageSizeCache.clear();
         sourceImageCache.clear();
         missingSourceImagePaths.clear();
+        blitter.clearCache();
         blitter.setProjectRoot(root);
         viewportSpec = ProjectViewportSpec.resolve(root);
         if (viewportStabilizationEnabled) {
@@ -601,6 +628,12 @@ public class AnimationPreview extends VBox {
 
     public JesScene2D getJesScene() { return scene; }
     public Camera2D getCamera() { return camera; }
+    void setViewportDimensions(ProjectViewportSpec.Dimensions dimensions) {
+        viewportSpec = dimensions;
+        if (viewportStabilizationEnabled) beginViewportStabilization();
+        render();
+    }
+
     public ProjectViewportSpec.Dimensions getViewportDimensions() {
         return viewportSpec != null
             ? viewportSpec
@@ -616,6 +649,13 @@ public class AnimationPreview extends VBox {
         gc.fillRect(0, 0, w, h);
 
         gc.save();
+        if (gameFrame) {
+            double z = Math.max(0.0001, camera.getZoom());
+            gc.beginPath();
+            gc.rect(worldToScreenX(camera.getX()), worldToScreenY(camera.getY()),
+                viewportLogicalWidth * displayScale / z, viewportLogicalHeight * displayScale / z);
+            gc.clip();
+        }
         gc.translate(displayOffsetX, displayOffsetY);
         gc.scale(displayScale, displayScale);
         gc.translate(-displayMinX, -displayMinY);
@@ -904,9 +944,7 @@ public class AnimationPreview extends VBox {
         viewportLogicalWidth = Math.max(1.0, viewportSpec.width());
         viewportLogicalHeight = Math.max(1.0, viewportSpec.height());
 
-        double[] bounds = viewportStabilizationActive && stabilizedDisplayBoundsWorld.length >= 4
-            ? stabilizedDisplayBoundsWorld
-            : computeDisplayBoundsWorld();
+        double[] bounds = framingBounds();
         double boundsMinX = bounds[0];
         double boundsMinY = bounds[1];
         double boundsMaxX = bounds[2];
@@ -980,7 +1018,7 @@ public class AnimationPreview extends VBox {
         if (target == null || target.isEmpty()) return;
         double canvasW = Math.max(1.0, canvas.getWidth());
         double canvasH = Math.max(1.0, canvas.getHeight());
-        double[] baseBounds = computeDisplayBoundsWorld();
+        double[] baseBounds = framingBounds();
         double baseWidth = Math.max(1.0, baseBounds[2] - baseBounds[0]);
         double baseHeight = Math.max(1.0, baseBounds[3] - baseBounds[1]);
         double baseScale = Math.max(1e-6, ViewportScaler2D.fit(baseWidth, baseHeight, canvasW, canvasH).scale());
@@ -3999,6 +4037,7 @@ public class AnimationPreview extends VBox {
     }
 
     public void fitToContent() {
+        gameFrame = false;
         if (scene == null) return;
         updateViewportTransform(Math.max(1.0, canvas.getWidth()), Math.max(1.0, canvas.getHeight()));
 

@@ -172,6 +172,30 @@ public class AssetPickerPanel extends VBox {
     }
 
     private AssetPlacementHandler onAddToScene;
+    private final ComboBox<String> character = new ComboBox<>();
+    private final ComboBox<String> position = new ComboBox<>();
+    private final ComboBox<String> cueChoice = new ComboBox<>();
+    private final Button addCue = new Button("Cue at Playhead");
+    private BatchPlacementHandler onBatch;
+    private java.util.function.BiFunction<AssetEntry, String, String> onCue;
+    private java.util.function.Consumer<String> insertDeclarations;
+    private java.util.function.Function<Path, String> openBuffer = path -> null;
+
+    @FunctionalInterface
+    interface BatchPlacementHandler {
+        void place(List<AssetEntry> entries, PuppeteerAssetPlacementRole role, int position);
+    }
+
+    void configureImporter(BatchPlacementHandler placement,
+            java.util.function.BiFunction<AssetEntry, String, String> cue,
+            java.util.function.Function<Path, String> buffers, java.util.function.Consumer<String> declarations) {
+        this.onBatch = placement;
+        this.onCue = cue;
+        this.openBuffer = buffers;
+        this.insertDeclarations = declarations;
+        listView.getSelectionModel().setSelectionMode(javafx.scene.control.SelectionMode.MULTIPLE);
+        updateActionState();
+    }
 
     public AssetPickerPanel() {
         setSpacing(4);
@@ -189,7 +213,14 @@ public class AssetPickerPanel extends VBox {
         lblCount.setStyle("-fx-text-fill: #7f7f7f; -fx-font-size: 10px; -fx-padding: 6 8;");
         Region headerSpacer = new Region();
         HBox.setHgrow(headerSpacer, Priority.ALWAYS);
-        HBox headerRow = new HBox(header, headerSpacer, lblCount);
+        character.setId("asset-character");
+        character.setStyle(STYLE_FILTER_COMBO);
+        character.setPromptText("All characters");
+        character.setMaxWidth(200);
+        character.setOnAction(event -> applyFilter());
+        var reset = new Button("Clear filters");
+        reset.setStyle(STYLE_BTN);
+        HBox headerRow = new HBox(8, header, character, reset, headerSpacer, lblCount);
         headerRow.setAlignment(Pos.CENTER_LEFT);
 
         filterField = new TextField();
@@ -209,8 +240,14 @@ public class AssetPickerPanel extends VBox {
         referenceFilterBox.setStyle(STYLE_FILTER_COMBO);
         referenceFilterBox.valueProperty().addListener((obs, old, val) -> applyFilter());
 
+        reset.setOnAction(event -> {
+            filterField.clear();
+            scopeFilterBox.setValue(AssetScopeFilter.ALL);
+            referenceFilterBox.setValue(AssetReferenceFilter.ALL);
+            character.getSelectionModel().selectFirst();
+        });
         Button btnRefresh = new Button("Refresh");
-        btnRefresh.setGraphic(RefreshIcon.compact());
+        btnRefresh.setGraphic(RefreshIcon.quiet());
         btnRefresh.setStyle(STYLE_BTN);
         btnRefresh.setTooltip(new Tooltip("Rescan project for images"));
         btnRefresh.setOnAction(e -> scanProject());
@@ -234,7 +271,10 @@ public class AssetPickerPanel extends VBox {
         lblEmptyHint.setWrapText(true);
 
         listView = new ListView<>();
+        listView.setId("asset-results");
         listView.setMinWidth(0);
+        listView.getSelectionModel().getSelectedItems().addListener(
+            (javafx.collections.ListChangeListener<AssetEntry>) change -> updateActionState());
         listView.setStyle("-fx-background-color: #1a1a1a; -fx-control-inner-background: #1a1a1a;");
         listView.setCellFactory(lv -> new AssetCell());
         listView.getSelectionModel().selectedItemProperty().addListener((obs, oldValue, newValue) -> {
@@ -244,18 +284,14 @@ public class AssetPickerPanel extends VBox {
         listView.setOnMouseClicked(event -> {
             if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2) {
                 AssetEntry selected = listView.getSelectionModel().getSelectedItem();
-                addSelectedToScene(selected != null && selected.isPresetEntry()
-                    ? PuppeteerAssetPlacementRole.CHARACTER
-                    : PuppeteerAssetPlacementRole.PROP);
+                addSelectedToScene(selected == null ? null : selected.suggestedRole());
                 event.consume();
             }
         });
         listView.setOnKeyPressed(event -> {
             if (event.getCode() == KeyCode.ENTER) {
                 AssetEntry selected = listView.getSelectionModel().getSelectedItem();
-                addSelectedToScene(selected != null && selected.isPresetEntry()
-                    ? PuppeteerAssetPlacementRole.CHARACTER
-                    : PuppeteerAssetPlacementRole.PROP);
+                addSelectedToScene(selected == null ? null : selected.suggestedRole());
                 event.consume();
             }
         });
@@ -277,17 +313,21 @@ public class AssetPickerPanel extends VBox {
         btnMakeProp = new Button("Make Prop");
         btnMakeProp.setStyle(STYLE_BTN_ACCENT);
         btnMakeProp.setMaxWidth(Double.MAX_VALUE);
-        btnMakeProp.setTooltip(new Tooltip("Add the selected image as a centered prop. Double-click, Enter, or drag to the preview also uses this."));
+        btnMakeProp.setTooltip(new Tooltip("Add the selected image as a centered prop. Double-click or Enter uses the suggested role."));
         btnMakeProp.setOnAction(e -> addSelectedToScene(PuppeteerAssetPlacementRole.PROP));
 
-        placementActionRow = new HBox(6, btnMakeBackground, btnMakeCharacter, btnMakeProp);
+        position.getItems().setAll("Auto position", "Left", "Center", "Right");
+        position.getSelectionModel().selectFirst();
+        position.setStyle(STYLE_FILTER_COMBO);
+        position.setTooltip(new Tooltip("Auto spreads multiple characters or props across the stage. A fixed slot stacks them."));
+        placementActionRow = new HBox(6, position, btnMakeBackground, btnMakeCharacter, btnMakeProp);
         placementActionRow.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(btnMakeBackground, Priority.ALWAYS);
         HBox.setHgrow(btnMakeCharacter, Priority.ALWAYS);
         HBox.setHgrow(btnMakeProp, Priority.ALWAYS);
 
         lblStatus = new Label("");
-        lblStatus.setStyle("-fx-text-fill: #555; -fx-font-size: 10px;");
+        lblStatus.setStyle("-fx-text-fill: #adb6c2; -fx-font-size: 10px;");
 
         importOverlay = new ActionEditorDialogOverlay();
 
@@ -308,20 +348,65 @@ public class AssetPickerPanel extends VBox {
         previewUsageLabel.setWrapText(true);
         previewUsageLabel.setStyle(STYLE_DIALOG_HELP);
 
+        addCue.setStyle(STYLE_BTN);
+        addCue.setTooltip(new Tooltip("Switch an expression, background or selected JES sprite at the current time. Keeps transform keys."));
+        cueChoice.setStyle(STYLE_FILTER_COMBO);
+        cueChoice.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(cueChoice, Priority.ALWAYS);
+        var cueRow = new HBox(6, cueChoice, addCue);
+        cueRow.visibleProperty().bind(placementActionRow.visibleProperty());
+        cueRow.managedProperty().bind(cueRow.visibleProperty());
+        addCue.setOnAction(event -> {
+            var selected = listView.getSelectionModel().getSelectedItem();
+            if (selected == null || onCue == null) return;
+            lblStatus.setText(onCue.apply(selected, cueChoice.getValue()));
+        });
         Label usageHeader = new Label("Usage");
         usageHeader.setStyle("-fx-text-fill: #d9d9d9; -fx-font-size: 11px; -fx-font-weight: bold;");
+        var previewFrame = wrapPreviewFrame(previewImageView);
+        var compare = new Button("Hold to compare");
+        compare.setDisable(true);
+        compare.setStyle(STYLE_BTN);
+        var pin = new Button("Pin");
+        pin.setStyle(STYLE_BTN);
+        pin.setTooltip(new Tooltip("Pin this preview, then select another expression and hold Compare."));
+        pin.setOnAction(e -> {
+            var selected = listView.getSelectionModel().getSelectedItem();
+            if (selected == null || selected.previewImage() == null) return;
+            compare.setUserData(selected.previewImage());
+            compare.setDisable(false);
+            compare.setTooltip(new Tooltip("Compare with " + selected.baseName));
+            lblStatus.setText("Pinned " + selected.baseName + " · choose another asset and hold Compare");
+        });
+        compare.armedProperty().addListener((o, was, held) -> {
+            var selected = listView.getSelectionModel().getSelectedItem();
+            previewImageView.setImage(held ? (Image) compare.getUserData() : selected == null ? null : selected.previewImage());
+        });
+        var backdrop = new Button("Light");
+        backdrop.setStyle(STYLE_BTN);
+        backdrop.setTooltip(new Tooltip("Switch preview background to inspect transparent edges"));
+        backdrop.setOnAction(e -> {
+            boolean light = backdrop.getText().equals("Light");
+            previewFrame.setStyle(STYLE_IMPORT_PREVIEW_FRAME + (light ? "-fx-background-color: #e0e2e5;" : ""));
+            backdrop.setText(light ? "Dark" : "Light");
+        });
+        var previewTools = new HBox(5, pin, compare, backdrop);
         VBox previewBox = new VBox(
-            10,
-            wrapPreviewFrame(previewImageView),
+            8,
+            previewFrame,
+            previewTools,
             previewTitleLabel,
             previewPathLabel,
             previewMetaLabel,
             previewTagsLabel,
+            cueRow,
             usageHeader,
             previewUsageLabel
         );
         previewBox.setStyle(STYLE_PREVIEW_CARD);
         previewBox.setMinWidth(280);
+        previewImageView.fitWidthProperty().bind(previewBox.widthProperty().subtract(36));
+        previewImageView.fitHeightProperty().bind(javafx.beans.binding.Bindings.max(80, previewBox.heightProperty().multiply(0.49)));
 
         SplitPane browserSplit = new SplitPane(listView, previewBox);
         browserSplit.setMinWidth(0);
@@ -410,6 +495,12 @@ public class AssetPickerPanel extends VBox {
         }
 
         allAssets.sort((a, b) -> a.relativePath.compareToIgnoreCase(b.relativePath));
+        var characters = new java.util.TreeSet<String>(String.CASE_INSENSITIVE_ORDER);
+        for (var entry : allAssets) characters.addAll(entry.characters());
+        String current = character.getValue();
+        character.getItems().setAll("All characters");
+        character.getItems().addAll(characters);
+        character.setValue(current != null && characters.contains(current) ? current : "All characters");
         lblStatus.setText(allAssets.size() + " images found");
         lblCount.setText(allAssets.size() + " assets");
 
@@ -477,7 +568,8 @@ public class AssetPickerPanel extends VBox {
         AssetReferenceFilter reference = referenceFilterBox.getValue() != null ? referenceFilterBox.getValue() : AssetReferenceFilter.ALL;
         listView.getItems().clear();
         for (AssetEntry entry : allAssets) {
-            if (entry.matchesScope(scope) && entry.matchesReference(reference) && entry.matchesQuery(query)) {
+            if (entry.matchesScope(scope) && entry.matchesReference(reference) && entry.matchesQuery(query)
+                    && (character.getSelectionModel().getSelectedIndex() <= 0 || entry.characters().contains(character.getValue()))) {
                 listView.getItems().add(entry);
             }
         }
@@ -494,6 +586,7 @@ public class AssetPickerPanel extends VBox {
         listView.setVisible(!empty);
         listView.setManaged(!empty);
         if (empty) {
+            if (!allAssets.isEmpty()) lblEmptyHint.setText("No matches. Clear filters to see all assets.");
             updatePreviewPane(null);
         }
     }
@@ -503,28 +596,32 @@ public class AssetPickerPanel extends VBox {
         btnImport.setDisable(!importEnabled || !hasProject);
         btnImportPreset.setDisable(!importEnabled || !hasProject);
         AssetEntry selected = listView.getSelectionModel().getSelectedItem();
-        boolean allowPlacement = placementActionsVisible && onAddToScene != null && selected != null && selected.isSceneInstantiable();
-        btnMakeBackground.setDisable(!allowPlacement || !selected.supportsPlacementRole(PuppeteerAssetPlacementRole.BACKGROUND));
-        btnMakeCharacter.setDisable(!allowPlacement || !selected.supportsPlacementRole(PuppeteerAssetPlacementRole.CHARACTER));
-        btnMakeProp.setDisable(!allowPlacement || !selected.supportsPlacementRole(PuppeteerAssetPlacementRole.PROP));
+        var items = listView.getSelectionModel().getSelectedItems();
+        boolean allow = placementActionsVisible && (onBatch != null || onAddToScene != null) && !items.isEmpty();
+        btnMakeBackground.setDisable(!allow || items.size() != 1 || !items.getFirst().supportsPlacementRole(PuppeteerAssetPlacementRole.BACKGROUND));
+        btnMakeCharacter.setDisable(!allow || items.stream().anyMatch(item -> !item.supportsPlacementRole(PuppeteerAssetPlacementRole.CHARACTER)));
+        btnMakeProp.setDisable(!allow || items.stream().anyMatch(item -> !item.supportsPlacementRole(PuppeteerAssetPlacementRole.PROP)));
+        btnMakeCharacter.setText(items.size() > 1 ? "Add " + items.size() + " Characters" : "Make Character");
+        btnMakeProp.setText(items.size() > 1 ? "Add " + items.size() + " Props" : "Make Prop");
+        addCue.setDisable(onCue == null || selected == null || items.size() != 1);
+        lblCount.setText(listView.getItems().size() + " shown · " + items.size() + " selected");
     }
 
     private void addSelectedToScene(PuppeteerAssetPlacementRole role) {
-        AssetEntry selected = listView.getSelectionModel().getSelectedItem();
-        if (selected == null) {
-            lblStatus.setText("Select an image first");
+        var items = List.copyOf(listView.getSelectionModel().getSelectedItems());
+        if (!placementActionsVisible || items.isEmpty() || role == null) return;
+        if ((items.size() > 1 && role == PuppeteerAssetPlacementRole.BACKGROUND)
+                || items.stream().anyMatch(item -> !item.supportsPlacementRole(role))) {
+            lblStatus.setText("Select one flat image for a background, or choose characters or props.");
             return;
         }
-        PuppeteerAssetPlacementRole resolvedRole = role != null ? role : PuppeteerAssetPlacementRole.PROP;
-        if (!selected.isSceneInstantiable() || !selected.supportsPlacementRole(resolvedRole)) {
-            lblStatus.setText(selected.isPresetEntry()
-                ? "This preset can be placed as a layered character or prop, not as a background."
-                : "This selection cannot be added to the scene with that role.");
-            return;
-        }
-        if (onAddToScene != null) {
-            onAddToScene.accept(selected, resolvedRole);
-            lblStatus.setText("Added " + resolvedRole.displayName().toLowerCase(Locale.ROOT) + ": " + selected.baseName);
+        try {
+            if (onBatch != null) onBatch.place(items, role, position.getSelectionModel().getSelectedIndex());
+            else if (onAddToScene != null) onAddToScene.accept(items.getFirst(), role);
+            else return;
+            lblStatus.setText("Added " + items.size() + " as " + role.displayName().toLowerCase(Locale.ROOT) + " · Undo in Puppeteer");
+        } catch (IllegalStateException failure) {
+            lblStatus.setText(failure.getMessage());
         }
     }
 
@@ -771,8 +868,8 @@ public class AssetPickerPanel extends VBox {
         snippetArea.setPrefRowCount(6);
         snippetArea.setStyle(STYLE_SNIPPET_AREA);
 
-        Label targetModeLabel = new Label(scriptTargetFile != null
-            ? "Active VNS target: " + scriptTargetFile.getName()
+        Label targetModeLabel = new Label(scriptTargetFile != null && insertDeclarations != null
+            ? "Insert declarations at the top of " + scriptTargetFile.getName() + " in the editor."
             : "No active VNS target. Import will still copy the generated snippet.");
         targetModeLabel.setWrapText(true);
         targetModeLabel.setStyle(STYLE_DIALOG_HELP);
@@ -826,10 +923,10 @@ public class AssetPickerPanel extends VBox {
 
         List<ActionEditorDialogOverlay.ActionSpec> actions = new ArrayList<>();
         actions.add(ActionEditorDialogOverlay.ActionSpec.neutral("Cancel", importOverlay::hideOverlay));
-        if (scriptTargetFile != null) {
+        if (scriptTargetFile != null && insertDeclarations != null) {
             actions.add(
                 ActionEditorDialogOverlay.ActionSpec
-                    .stayOpen("Import + Append", ActionEditorDialogOverlay.ButtonStyle.ACCENT, () -> {
+                    .stayOpen("Import + Insert", ActionEditorDialogOverlay.ButtonStyle.ACCENT, () -> {
                         if (importCharpresetFiles(characterIdField, expressionField, editors, statusLabel, true)) {
                             importOverlay.hideOverlay();
                         }
@@ -933,9 +1030,10 @@ public class AssetPickerPanel extends VBox {
 
         if (appendToScript) {
             try {
-                appendCharpresetSnippet(scriptTargetFile.toPath(), snippet);
-            } catch (IOException ex) {
-                statusLabel.setText("Imported assets, but failed to append snippet: " + ex.getMessage());
+                if (insertDeclarations == null) throw new IllegalStateException("Open a linked VNS script first.");
+                insertDeclarations.accept(snippet);
+            } catch (IllegalStateException ex) {
+                statusLabel.setText("Imported files. Could not insert declarations. " + ex.getMessage());
                 return false;
             }
         }
@@ -958,7 +1056,7 @@ public class AssetPickerPanel extends VBox {
         } else if (reusedCount > 0) {
             status.append(" (").append(reusedCount).append(" reused)");
         }
-        status.append(appendToScript ? " and appended snippet to active VNS." : ". Snippet copied to clipboard.");
+        status.append(appendToScript ? " · declarations inserted, save the linked script." : ". Snippet copied to clipboard.");
         lblStatus.setText(status.toString());
         statusLabel.setText(status.toString());
         return true;
@@ -1096,6 +1194,7 @@ public class AssetPickerPanel extends VBox {
 
     private void updatePreviewPane(AssetEntry entry) {
         if (entry == null) {
+            cueChoice.getItems().clear();
             previewImageView.setImage(null);
             previewTitleLabel.setText("No asset selected");
             previewPathLabel.setText("");
@@ -1104,6 +1203,8 @@ public class AssetPickerPanel extends VBox {
             previewUsageLabel.setText("Search by character, expression, layer, preset, or path.");
             return;
         }
+        cueChoice.getItems().setAll(entry.cueOptions());
+        cueChoice.getSelectionModel().selectFirst();
         previewImageView.setImage(entry.previewImage());
         previewTitleLabel.setText(entry.baseName);
         previewPathLabel.setText(entry.relativePath);
@@ -1130,7 +1231,8 @@ public class AssetPickerPanel extends VBox {
             Map<String, Map<String, List<String>>> presetPaths = new LinkedHashMap<>();
             List<String> lines;
             try {
-                String source = Files.readString(scriptPath, StandardCharsets.UTF_8);
+                String source = openBuffer.apply(scriptPath);
+                if (source == null) source = Files.readString(scriptPath, StandardCharsets.UTF_8);
                 lines = List.of(LayeredCharacterResolver
                     .collapseLayerDirectiveContinuations(source)
                     .split("\\R", -1));
@@ -1408,7 +1510,7 @@ public class AssetPickerPanel extends VBox {
         if (relativePath != null) {
             for (AssetEntry entry : listView.getItems()) {
                 if (relativePath.equals(entry.relativePath)) {
-                    listView.getSelectionModel().select(entry);
+                    listView.getSelectionModel().clearAndSelect(listView.getItems().indexOf(entry));
                     return;
                 }
             }
@@ -1760,6 +1862,29 @@ public class AssetPickerPanel extends VBox {
 
         boolean isImported() {
             return relativePath.startsWith(IMPORT_RELATIVE_DIR + "/");
+        }
+
+        Set<String> characters() {
+            var ids = new LinkedHashSet<String>();
+            for (var refs : List.of(charImgRefs, charLayerRefs, presetRefs)) {
+                for (String ref : refs) if (ref.indexOf('/') > 0) ids.add(ref.substring(0, ref.indexOf('/')));
+            }
+            if (presetCharacterId != null) ids.add(presetCharacterId);
+            return ids;
+        }
+
+        List<String> cueOptions() {
+            var options = new ArrayList<>(charImgRefs);
+            if (isPresetEntry()) options.add(presetCharacterId + "/" + presetId);
+            for (String id : backgroundIds) options.add("Background · " + id);
+            if (options.isEmpty()) options.add("Selected sprite");
+            return options;
+        }
+
+        PuppeteerAssetPlacementRole suggestedRole() {
+            if (isBackgroundAsset()) return PuppeteerAssetPlacementRole.BACKGROUND;
+            if (isPresetEntry() || !charImgRefs.isEmpty()) return PuppeteerAssetPlacementRole.CHARACTER;
+            return PuppeteerAssetPlacementRole.PROP;
         }
 
         boolean isCharacterAsset() {

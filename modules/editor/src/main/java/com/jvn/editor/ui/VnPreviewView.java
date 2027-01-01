@@ -351,6 +351,11 @@ public class VnPreviewView extends StackPane {
     requestFocus();
   }
 
+  public PuppeteerLauncherPanel.SceneSnapshot puppeteerSnapshot(PuppeteerLauncherPanel.SceneSnapshot script) {
+    if (scene == null || scene.getState() == null) throw new IllegalStateException("Start the story in the editor preview first.");
+    return script.fromPreview(scene.getState());
+  }
+
   public void setSourceScriptName(String sourceScriptName) {
     this.sourceScriptName = normalizeScriptKey(sourceScriptName);
     if (scene != null) {

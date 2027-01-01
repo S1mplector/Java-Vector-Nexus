@@ -14,7 +14,7 @@ public final class TimelineSourceLink {
 
     /**
      * Links to the block that starts in a line. The block ends with the brace that closes its first one. Braces
-     * in double quotes and in comments, which start with {@code #} or {@code //}, are ignored.
+     * in quoted strings and in comments, which start with {@code #} or {@code //}, are ignored.
      *
      * @param source text of the script
      * @param startLine line in which the block starts, counted from 0
@@ -28,18 +28,19 @@ public final class TimelineSourceLink {
             start = newline + 1;
         }
         int depth = 0;
-        boolean opened = false, quoted = false, escaped = false, comment = false;
+        boolean opened = false, escaped = false, comment = false;
+        char quote = 0;
         for (int i = start; i < source.length(); i++) {
             char c = source.charAt(i);
             if (comment) { if (c == '\n') comment = false; continue; }
-            if (quoted) {
+            if (quote != 0) {
                 if (escaped) escaped = false;
                 else if (c == '\\') escaped = true;
-                else if (c == '"') quoted = false;
+                else if (c == quote) quote = 0;
                 continue;
             }
-            if (c == '"') { quoted = true; continue; }
-            if (c == '#' || (c == '/' && i + 1 < source.length() && source.charAt(i + 1) == '/')) {
+            if (c == '"' || c == '\'') { quote = c; continue; }
+            if (startsComment(source, i)) {
                 comment = true; continue;
             }
             if (c == '{') { depth++; opened = true; }
@@ -50,6 +51,17 @@ public final class TimelineSourceLink {
         }
         throw new IllegalArgumentException("Timeline block is incomplete.");
     }
+
+    private static final java.util.regex.Pattern HEX = java.util.regex.Pattern.compile(
+        "#(?:\\p{XDigit}{3,4}|\\p{XDigit}{6}|\\p{XDigit}{8})(?=[\\s},;]|$)");
+
+    /** A color in a timeline action must not hide a closing brace on the same line. */
+    public static boolean startsComment(String source, int index) {
+        return source.startsWith("//", index) || (source.charAt(index) == '#'
+            && !HEX.matcher(source).region(index, source.length()).lookingAt());
+    }
+
+    String originalBlock() { return expected; }
 
     /**
      * A replacement in the text of a script.
