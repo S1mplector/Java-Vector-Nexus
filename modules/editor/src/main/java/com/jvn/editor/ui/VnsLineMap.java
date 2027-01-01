@@ -35,12 +35,20 @@ final class VnsLineMap {
     modified = true;
     if (removed.indexOf('\n') < 0 && inserted.indexOf('\n') < 0) return;
     int common = 0;
+    int lineStart = 0;
     while (common < removed.length() && common < inserted.length()
         && removed.charAt(common) == inserted.charAt(common)) {
       if (removed.charAt(common++) == '\n') {
         line++;
+        lineStart = common;
         column = 0;
       } else column++;
+    }
+    // A shared speaker prefix on the first differing line can belong to an inserted line.
+    // Prefer a complete matching suffix before deciding that this was a mid-line split.
+    if (lineStart > 0 && common > lineStart) {
+      common = lineStart;
+      column = 0;
     }
     int oldEnd = removed.length();
     int newEnd = inserted.length();

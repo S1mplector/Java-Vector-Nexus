@@ -42,6 +42,14 @@ class VnsLineMapTest {
     assertEquals(4, map.editorLine(3));
   }
 
+  @Test void aNewLineByTheSameSpeakerDoesNotStealABreakpoint() {
+    map.change(1, 0, "# story\nA: First\nA: Second",
+        "# story\nA: First\nA: New\nA: Second", stops, bookmarks);
+    assertEquals(4, map.editorLine(3));
+    assertTrue(stops.contains(4));
+    assertTrue(bookmarks.contains(3));
+  }
+
   @Test void nestedReturnsAreRelativeToTheCallAfterEditing() {
     var old = new VnScenarioBuilder("story")
         .sourceLocation("main.vns", 1).call("outer").end()

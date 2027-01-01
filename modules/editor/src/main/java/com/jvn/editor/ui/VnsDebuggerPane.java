@@ -36,7 +36,7 @@ final class VnsDebuggerPane extends TitledPane {
     this.editor = editor;
     lines = editor.breakpoints();
     editor.setBreakpointAction(this::toggle);
-    preview.setEditorLines(editor.lineMap());
+    preview.setEditorLines(editor.lineMap(), script);
     setText("VNS debugger");
     setExpanded(false);
     setAnimated(false);

@@ -112,7 +112,12 @@ public class VnPreviewView extends StackPane {
   private Runnable debugPulse;
   private VnsLineMap editorLines = new VnsLineMap();
 
-  void setEditorLines(VnsLineMap editorLines) { this.editorLines = editorLines; }
+  private java.util.function.Supplier<String> editorSource = () -> this.sourceScriptName;
+
+  void setEditorLines(VnsLineMap editorLines, java.util.function.Supplier<String> editorSource) {
+    this.editorLines = editorLines;
+    this.editorSource = editorSource;
+  }
 
   void configureDebugger(java.util.function.Predicate<String> script,
                          java.util.function.IntPredicate line, Runnable pulse) {
@@ -304,7 +309,7 @@ public class VnPreviewView extends StackPane {
     VnSettings existingSettings = scene == null ? null : scene.getState().getSettings();
     VnScene nextScene = buildScene(scenario, null, sourceScriptName, existingSettings, false);
     editorLines.applied();
-    int targetIndex = findLaunchNodeIndexForSourceLine(scenario, Math.max(1, oneBasedLine), sourceScriptName);
+    int targetIndex = findLaunchNodeIndexForSourceLine(scenario, Math.max(1, oneBasedLine), editorSource.get());
     nextScene.preflightState(targetIndex);
     nextScene.getState().setCurrentNodeIndex(targetIndex);
     this.scene = nextScene;
@@ -327,7 +332,7 @@ public class VnPreviewView extends StackPane {
       initializeScenario(null, null);
       return;
     }
-    var position = VnsReloadPosition.locate(scene, scenario, sourceScriptName, editorLines);
+    var position = VnsReloadPosition.locate(scene, scenario, editorSource.get(), editorLines);
     java.util.Map<String, Object> variables = java.util.Map.of();
     boolean uiHidden = false;
     boolean skipMode = false;
