@@ -1,244 +1,98 @@
 # Deployment & Packaging
 
-Guide to building JVN projects for distribution — creating runnable JARs, bundling assets, platform-specific considerations, and distribution strategies.
+For a first test release, build a **Desktop bundle** for your own computer. It includes Java so a tester can extract the ZIP and run the game. JVN 0.12.0 checks the package against the checksum recorded when you built it.
 
-For the current automated packaging tasks, start with [JVN Build And Release Docs](README.md) and [Build System](build-system.md). This page covers broader deployment concepts, packaging tradeoffs, and lower-level distribution concerns.
-
----
+[Build in the editor](#overview) · [Build from the command line](#build-pipeline) · [Check the download](#distribution-checklist) · [Publish the Engine Hub](#publish-the-engine-hub-desktop-apps)
 
 ## Overview
 
-JVN projects run on the JVM. Distribution involves packaging your compiled engine modules, project assets, and a JDK runtime into a form that end users can launch. This guide covers the build pipeline, asset bundling, and platform targets.
-
----
+1. Save the game, run it once and confirm the opening scene works. Open **Build → Build & Publish...** in the [editor](../../editor/core/build-workspace.md).
+2. On **Package**, choose **Desktop bundle**, your platform and the correct architecture. Check the game name, version, entry script and selected release profile.
+3. On **Checks**, run **Scan Game Content** and **Package Preflight**. Fix missing files and spelling or capitalization errors, then repeat the checks.
+4. Choose **Ship Desktop**. The first build downloads and verifies a runtime for the target. Wait for a successful build. The other formats use **Ship Portable** and **Ship Native**.
+5. To check the existing build again, open **Release → Advanced release workflows → Verify Packaged Build**. Keep the same package settings.
+6. On **Artifacts**, select the new package for the correct target. Choose **Export verified package…** and select an empty folder outside the build output. Wait for **SHA-256 verified**. Keep both the package and its `.sha256` file.
+7. Complete the [distribution checklist](#distribution-checklist) on the target machine before sharing the download.
 
 ## Build Pipeline
 
-### Step 1: Compile the Engine
+For an automated build, start in the engine checkout with JDK 21. Set the game path to the folder containing `jvn.project`. Check its `vn` or `jes` type and entry script. Run each command only after the previous one succeeds.
+
+### Linux and macOS
 
 ```bash
-./jvnw build
+GAME="/absolute/path/to/game"
+./gradlew preflightJvnGameBuild "-PjvnGameProject=$GAME" -PjvnPackageMode=bundled -PjvnGameTarget=current
+./gradlew assembleJvnGameRelease "-PjvnGameProject=$GAME" -PjvnPackageMode=bundled -PjvnGameTarget=current
+./gradlew smokeTestJvnGameRelease "-PjvnGameProject=$GAME" -PjvnPackageMode=bundled -PjvnGameTarget=current
 ```
 
-This compiles all modules (`core`, `scripting`, `fx`, `runtime`, `audio`, etc.) and runs tests.
+### Windows PowerShell
 
-### Step 2: Create Release Artifacts
-
-The root build system can now produce three kinds of outputs:
-
-```bash
-# Cross-target portable zips (players need Java 21)
-./jvnw dist -PjvnGameProject=/path/to/game
-./jvnw dist-all -PjvnGameProject=/path/to/game
-
-# Self-contained desktop bundle for the current target (players do not need Java installed)
-./jvnw dist-runtime -PjvnGameProject=/path/to/game
-
-# Self-contained desktop bundles for every supported desktop target
-./jvnw dist-runtime-all -PjvnGameProject=/path/to/game
-
-# Current-host native package (players do not need Java installed)
-./jvnw native -PjvnGameProject=/path/to/game
+```powershell
+$game = 'C:\Games\My Game'
+.\gradlew.bat preflightJvnGameBuild "-PjvnGameProject=$game" -PjvnPackageMode=bundled -PjvnGameTarget=current
+.\gradlew.bat assembleJvnGameRelease "-PjvnGameProject=$game" -PjvnPackageMode=bundled -PjvnGameTarget=current
+.\gradlew.bat smokeTestJvnGameRelease "-PjvnGameProject=$game" -PjvnPackageMode=bundled -PjvnGameTarget=current
 ```
 
-For most teams, **Desktop Bundle** should be the default release artifact. It is the best balance between cross-target automation and player-facing simplicity.
+| Step | Expected result under the default build directory |
+| --- | --- |
+| Preflight | Review the targets and planned files in `build/reports/jvn-game-build/build-plan.md`. |
+| Assemble | Find the package and checksum in `build/distributions/games/`. Review `build/reports/jvn-game-release/release-manifest.md`. Both reports also have JSON versions. |
+| Smoke test | JVN reads the existing checksum and verifies the package contents. A successful check still needs a playtest on the target machine. |
 
-Outputs are written to `build/distributions/games/` by default. Set `jvnBuildDir=<dir>` in `gradle.properties` or pass `-PjvnBuildDir=<dir>` to relocate them. In the editor, open the game project and use **Build & Publish...** for the same workflow with a popup UI.
-
-The build tasks validate the selected game before assembling: `jvn.project` must be readable, the manifest type must be `vn` or `jes`, the configured entry script must exist, and the selected folder must be a game project rather than the JVN engine workspace.
-
-Desktop bundles are cross-target from one machine. Native packages are still host-only when you run them locally. For true cross-host native installers and app bundles, use the reusable CI matrix workflow at [native-builds.yml](../../../.github/workflows/native-builds.yml), which runs matching Linux, Windows, macOS Intel, and macOS Apple Silicon builders.
-
-The first desktop-bundle build for a target downloads a prebuilt runtime, verifies its SHA-256 checksum, and caches it locally for reuse.
-
-### Low-Level: Create a Runtime JAR
-
-The runtime module produces a runnable application:
-
-```bash
-./jvnw jar
-```
-
-The output JAR is in `runtime/build/libs/` by default, or `<jvnBuildDir>/runtime/libs/` when the workspace build root is overridden.
-
-### Targeted module builds for faster iteration:
-
-```bash
-./jvnw build
-
-# Optional direct Gradle tasks for focused module work
-./gradlew :core:compileJava :runtime:compileJava
-```
-
----
+Use the same project, mode, target, variant, profile and output directory for each command. `-PjvnBuildOutputDir=/path/to/output` overrides the package directory. Keep project-specific build reports private. For automated updates, store uploads and release profiles, see the [build system reference](build-system.md).
 
 ## Asset Bundling
 
-### Classpath Bundling
+JVN copies game files from the project folder. Keep private keys, passwords and unreleased content outside that folder. The default filters skip common editor state, Puppeteer drafts, backups, save directories, release configuration and generated files. Inspect the actual packaged files for anything specific to your project.
 
-For production distribution, assets should be accessible on the classpath. Place them in the runtime module's resources directory or include them as a separate JAR/directory on the classpath.
-
-**Option A: Fat JAR** — bundle everything into one JAR:
-
-1. Place assets in `src/main/resources/` following the `game/` prefix convention
-2. Build a shadow/fat JAR that includes all dependencies and assets
-
-**Option B: Separate asset directory** — keep assets alongside the JAR:
+Add a `.jvnignore` file beside `jvn.project` with one exclusion pattern per line. For example, if your game only uses the exported images, you can omit the source art.
 
 ```text
-distribution/
-├── jvn-runtime.jar
-├── lib/                    # Dependency JARs
-├── assets/                 # Project assets
-│   ├── backgrounds/
-│   ├── characters/
-│   └── audio/
-├── scripts/
-├── config/
-└── launch.sh / launch.bat
+source-art/**
+**/*.psd
 ```
 
-Launch with:
-
-```bash
-java -jar jvn-runtime.jar --assets . --script scripts/story/prologue.vns --ui fx --audio auto
-```
-
-### Launch Scripts
-
-**Linux/macOS (`launch.sh`):**
-
-```bash
-#!/bin/bash
-DIR="$(cd "$(dirname "$0")" && pwd)"
-java -jar "$DIR/jvn-runtime.jar" --assets "$DIR" --script scripts/story/prologue.vns --ui fx --audio auto
-```
-
-**Windows (`launch.bat`):**
-
-```batch
-@echo off
-set DIR=%~dp0
-java -jar "%DIR%jvn-runtime.jar" --assets "%DIR%" --script scripts/story/prologue.vns --ui fx --audio auto
-```
-
----
+For a demo, set `variant.demo.exclude.1=assets/bonus/**` in `config/release/jvn-release.properties` and pass `-PjvnPackageVariant=demo` throughout the build. Check that no playable route needs the omitted files.
 
 ## Platform Targets
 
-### JDK Requirement
+| Mode | What players receive | Where to build |
+| --- | --- | --- |
+| `bundled` | A desktop ZIP with Java and platform-specific JavaFX libraries | One host can build all supported desktop targets. |
+| `portable` | A smaller ZIP for machines with Java 21 installed | One host can build all supported desktop targets. |
+| `native` | A native app image or installer with its own runtime | Use the matching operating system and architecture. |
 
-JVN build machines require **JDK 21**. End users only need Java if you ship the portable zip format. Desktop bundles and native packages include their own runtime.
+For either ZIP mode, set `-PjvnGameTarget` to `current`, `all`, `windows-x64`, `linux-x64`, `macos-x64` or `macos-aarch64`. A desktop bundle built on Linux for Windows still needs a Windows playtest.
 
-### Using jpackage (Native Installer)
-
-JVN now uses `jpackage` for native app images and installers. Under the hood it packages the JVN runtime jars, adds the bundled game folder as app content, and uses a `jlink` runtime image so players do not need a system Java install.
-
-Local `jpackage` runs are still host-bound. The supported cross-host path is to fan out the same Gradle packaging tasks through the reusable CI matrix workflow so each native artifact is created on a matching runner.
-
-```bash
-# macOS .app / .dmg
-jpackage --type dmg \
-  --name "My Visual Novel" \
-  --input dist/ \
-  --main-jar jvn-runtime.jar \
-  --main-class com.jvn.runtime.JvnApp \
-  --java-options "--add-modules javafx.controls,javafx.media" \
-  --arguments "--assets . --script scripts/story/prologue.vns --ui fx --audio auto"
-
-# Windows .exe / .msi
-jpackage --type msi \
-  --name "My Visual Novel" \
-  --input dist/ \
-  --main-jar jvn-runtime.jar \
-  --main-class com.jvn.runtime.JvnApp
-
-# Linux .deb / .rpm
-jpackage --type deb \
-  --name "my-visual-novel" \
-  --input dist/ \
-  --main-jar jvn-runtime.jar \
-  --main-class com.jvn.runtime.JvnApp
-```
-
-### Using Prebuilt Runtime Bundles
-
-JVN now builds self-contained desktop bundles by downloading a prebuilt target runtime and packaging it alongside the game and target-specific JavaFX natives. This is what makes the Ren'Py-like cross-target desktop bundle flow possible from one machine.
-
-Use `./jvnw runtime-cache` to inspect the local runtime cache and `./jvnw runtime-cache-clear` to clear it.
-
-`jlink` is still used for the current-host runtime image that feeds `jpackage` native installers.
-
-Standalone `jlink` example:
-
-```bash
-jlink --module-path $JAVA_HOME/jmods \
-  --add-modules java.base,java.desktop,javafx.controls,javafx.media \
-  --output custom-jre \
-  --strip-debug \
-  --compress=2
-```
-
-Then distribute `custom-jre/` alongside your game JAR, or let JVN's native packaging tasks create the runtime image automatically for current-host `jpackage` builds.
-
----
+For a native app image use `-PjvnPackageMode=native -PjvnGameTarget=current -PjvnNativePackageType=app-image`. Add `-PjvnSmokeLaunch=true` to the native smoke test for a headless launcher check. For installers, see the [native build matrix](https://github.com/S1mplector/Java-Vector-Nexus/blob/stable/.github/workflows/native-builds.yml).
 
 ## Distribution Checklist
 
 ### Before Distribution
 
-- [ ] All scripts load without parser errors
-- [ ] All assets are included (no missing file warnings)
-- [ ] Menu navigation works (main → load/save/settings → back)
-- [ ] Audio plays correctly (BGM, SFX, voice)
-- [ ] Save/load works in the packaged version
-- [ ] Settings persist between launches
-- [ ] The game starts and reaches the main menu without errors
-- [ ] Test on a clean machine (no dev environment)
+1. Test the exact files you plan to upload. In an empty folder put the package and its original `.sha256` file together. Keep both filenames unchanged.
+2. Verify the transferred copy using the commands below. A matching checksum checks for changes since the build. Obtain the expected digest from a trusted source.
+3. On a clean target machine, extract the entire ZIP into a fresh directory or install the package. Start the supplied launcher without the editor or project checkout.
+4. Play through the opening scene and at least one choice. Check text, images, music, language selection and settings. Save, quit, relaunch and [load that save](../../runtime/systems/save-system.md).
+5. For an update, load a save from the previous release with the same game ID. For installers, also check uninstall behavior.
+6. Review licenses and credits. Upload the tested package and checksum together. Download the published copy and verify it once more.
 
 ### Package Contents
 
-- [ ] Runtime JAR with all engine dependencies
-- [ ] All project assets (backgrounds, characters, audio, UI)
-- [ ] All scripts (`.vns`, `.jes`)
-- [ ] All config files (`.layout`, `.style`, `.menu`, `.registry`, `.theme`)
-- [ ] Launch script or native installer
-- [ ] README with system requirements
-- [ ] Player-visible JVN credit, packaged license notices, and corresponding engine source availability; see [Game Licensing and JVN Attribution](licensing.md)
+Run the appropriate check in the folder containing one exported pair.
 
----
+| Platform | Command | Expected result |
+| --- | --- | --- |
+| Linux | `sha256sum -c *.sha256` | The package reports `OK`. |
+| macOS | `shasum -a 256 -c *.sha256` | The package reports `OK`. |
+| Windows PowerShell | `Get-FileHash -Algorithm SHA256 -LiteralPath '.\\MyGame.zip'` | Replace the example filename. Compare all 64 hexadecimal digits with the first field in the companion file, ignoring case. |
 
-## Distribution Strategies
+If a checksum is missing or differs, stop distribution. Check that the correct version and matching files were transferred. If the build output itself fails verification, rebuild from trusted sources with `assembleJvnGameRelease` and repeat the checks. Generating a new checksum for the suspect file would hide the discrepancy.
 
-### Strategy 1: ZIP Archive
-
-The simplest approach — a ZIP containing the JAR, assets, and a launch script.
-
-**Pros:** Simple, cross-platform, can be built for multiple desktop targets from one host
-**Cons:** Requires user to have Java 21 installed
-
-### Strategy 2: Desktop Bundle
-
-Self-contained target bundle with a packaged runtime and launch script.
-
-**Pros:** No Java requirement for users, cross-target from one machine, easy to upload to itch.io or Steam
-**Cons:** Less native installation behavior than a true installer, larger download than portable zip
-
-### Strategy 3: Native Installer (jpackage)
-
-Platform-specific installer that bundles a JRE.
-
-**Pros:** No Java requirement for users, native look and feel
-**Cons:** Local builds must run on the matching host OS, larger download
-
-### Strategy 4: Distribution Platform (itch.io, Steam)
-
-Upload platform-specific builds. Most platforms support:
-- macOS: `.app` bundle or `.dmg`
-- Windows: `.exe` installer or portable folder
-- Linux: `.AppImage`, `.deb`, or portable folder
-
----
+The standalone smoke test, release manifest, update bundle, store bundle and publish hook require matching checksums. Only run a configured publish command when you are ready to send the files to its destination.
 
 ## Save Data Location
 
@@ -247,7 +101,7 @@ Save files are stored at `~/.jvn/games/<game-id>/saves/` by default. This is out
 Settings are at `~/.jvn/games/<game-id>/settings.properties`, and cross-save
 persistent variables are at `~/.jvn/games/<game-id>/persistent.json`.
 
-`<game-id>` comes from the `id` field in `jvn.project`; older manifests derive
+`<game-id>` comes from the `id` field in `jvn.project`. Older manifests derive
 it from `author` and `name`. Treat a released ID as permanent so updates keep
 using the same data. These paths are user-specific and don't need to be
 included in the distribution. Advanced launchers may set
@@ -291,9 +145,9 @@ The Simp3 audio module must be on the classpath. Verify the audio JAR is include
 
 ## Publish the Engine Hub desktop apps
 
-Run `./jvnw ship 0.8.1` from the commit to release. On Windows use `jvnw.bat ship 0.8.1`. Substitute the intended version. Add `--dry-run` to print the commit and tag locally. The command uses Python 3 and your existing Git push credentials for `origin`.
+This section is for maintainers releasing JVN itself. To preview the intended tag locally, run `./jvnw ship 0.12.0 --dry-run` from the release commit. On Windows use `jvnw.bat ship 0.12.0 --dry-run`. Substitute the intended version. The command uses Python 3 and your existing Git push credentials for `origin`.
 
-The command pushes `engine-v0.8.1`. Each native runner builds a Hub containing JDK 21 and the tagged Editor workspace. Windows installs the finished EXE into a temporary directory, runs the installed launcher, and uninstalls it. macOS verifies and mounts the finished DMG, copies its app, unmounts the image, and runs the copy. The Linux build checks the portable launcher and uses clean Ubuntu 22.04 and 24.04 environments to install, launch, and remove the `.deb`. These checks extract the Editor workspace and verify its launch script.
+Removing `--dry-run` pushes the tag, for example `engine-v0.12.0`. Each native runner builds a Hub containing JDK 21 and the tagged Editor workspace. Windows installs the finished EXE into a temporary directory, runs the installed launcher, and uninstalls it. macOS verifies and mounts the finished DMG, copies its app, unmounts the image, and runs the copy. The Linux build checks the portable launcher and uses clean Ubuntu 22.04 and 24.04 environments to install, launch, and remove the `.deb`. These checks extract the Editor workspace and verify its launch script.
 
 After all three runners pass, the workflow validates every SHA-256 file and uploads the downloads to a draft GitHub Release. Publishing a 0.x tag marks that release as a **prerelease**. A push to a branch named `release/engine-vX.Y.Z` can also publish a release. Set `jvnVersion` to the same number and push the version change to that branch. Once the installers pass, the workflow tags the exact tested commit. It refuses to move an existing tag to a different commit. Ordinary feature branches and manual runs on those branches produce test artifacts.
 

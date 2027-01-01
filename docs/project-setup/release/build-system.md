@@ -33,7 +33,9 @@ Project Explorer -> Build
 
 Use the left sidebar to switch between **Package**, **Checks**, **Release** and **Artifacts**. Select one of the three format buttons on the Package page. The selected build stays visible beside the form, and the Ship button remains available on every page.
 
-The popup reads the current project's `jvn.project`, lets you set the release name/version, target, format, native package type, and release profile, then launches the matching Gradle task in the run console. Use **Ship Build** when you want the editor to build the selected package plan and write release manifests in one step. Use **Scan Game Content** when you want an in-view shipping report for missing media, bad script/config links, broken menu targets, bad stage/timeline references, unused media, and packaging blockers. The report groups errors, warnings, and cleanup notes, supports per-finding copy/open actions, and still provides a console scan button for CI-style output. The view also reveals output folders, copies CLI/publish notes, shows checksum availability for completed artifacts, and can run the selected release profile.
+The editor reads `jvn.project`. Check the release name and version, choose a target and format, then select a profile. Run **Scan Game Content** to find missing assets, broken links and invalid references. Open a finding directly or copy it for review.
+
+Choose **Ship Portable**, **Ship Desktop** or **Ship Native** to build the selection and write release manifests in one step. Run **Verify Packaged Build** before sharing. Under **Artifacts**, select a package and choose **Export verified package…** to copy that file with its checksum.
 
 If a game does not have release configuration yet, **Create Release Config** writes a safe cross-platform starter profile at `config/release/jvn-release.properties`, selects it, and reveals it for authoring. Existing configurations remain untouched.
 
@@ -76,6 +78,9 @@ Use `./jvnw quick` while iterating and `./jvnw ci` before sharing a larger chang
 | `./jvnw native -PjvnGameProject=<dir>` | Current-host native package using the host default type |
 | `./jvnw release-native -PjvnGameProject=<dir>` | Current-host native package plus release-profile hooks |
 | `./gradlew assembleJvnGameRelease -PjvnGameProject=<dir>` | Build the selected package plan and write release manifests |
+| `./gradlew smokeTestJvnGameRelease -PjvnGameProject=<dir>` | Check built packages and their existing checksums |
+| `./gradlew assembleJvnGameStoreBundle -PjvnGameProject=<dir>` | Prepare a clean upload folder for the configured store |
+| `./gradlew writeJvnGameUpdateBundle -PjvnGameProject=<dir>` | Generate a signed catalog when updates are enabled |
 | `./gradlew writeJvnGameReleaseManifest -PjvnGameProject=<dir>` | Write release manifests for already-built selected artifacts |
 | `./gradlew assembleJvnGamePortableCurrent -PjvnGameProject=<dir>` | Same as `./jvnw dist` |
 | `./gradlew assembleJvnGamePortable -PjvnGameProject=<dir>` | Same as `./jvnw dist-all` |
@@ -134,7 +139,7 @@ notes/**
 **/*.psd
 ```
 
-JVN always excludes version-control metadata, IDE state, build outputs, saves, logs, temporary files, and `.jvnignore` itself. Authored patterns are added to those safe defaults and apply consistently to portable zips, desktop bundles, and native packages.
+Portable ZIPs, bundled runtimes and native installers share the same filters. JVN excludes version-control metadata, IDE state, build outputs, saves, logs, backups, Puppeteer drafts, local release profiles and `.jvnignore` itself. It skips common credential files, including `.env`, `.pem`, `.key`, `.p12`, `.pfx` and keystores, plus configured signing key paths. Check for legitimate assets with these extensions before shipping. Keep private material outside your game project and review the finished package for any other files you need to exclude.
 
 `dist-preflight` writes both machine-readable and human-readable reports:
 
@@ -149,6 +154,10 @@ JVN always excludes version-control metadata, IDE state, build outputs, saves, l
 <jvnBuildDir>/reports/jvn-game-release/release-manifest.json
 <jvnBuildDir>/reports/jvn-game-release/release-manifest.md
 ```
+
+Keep these reports local because they include paths on your machine. To share a single build, use **Artifacts → Export verified package…** and choose an empty directory outside the build output. For store uploads, run `assembleJvnGameStoreBundle` with the same version, mode, target, profile and variant. The store copy of the manifest uses relative paths.
+
+Store and update tasks replace the generated folder for that selection, including files added by hand. Keep store artwork and other material elsewhere. If an interruption leaves the output missing, check its parent directory for `.jvn-bundle-*/previous` before rebuilding.
 
 ## Asset And Dependency Validation
 
@@ -357,12 +366,12 @@ Supported first-pass profile categories:
 
 1. Open the game in the editor and run it once from the editor.
 2. Open `Build & Publish...`.
-3. Set the release version.
+3. Set `version=1.0.0` (or your planned game version) in `jvn.project`. The editor starts at `0.1.0` for unversioned games and command-line builds can fall back to the engine version. Use `-PjvnGameVersion` to override it for a specific build.
 4. Build the current target for smoke testing.
 5. Build desktop bundles locally for the targets you want to ship.
 6. Smoke-test at least the current host locally, then use matching machines or CI for native installers when you need them.
 7. Run the release profile when signing, notarization, or publish commands are configured.
-8. Upload the generated artifacts from `<jvnBuildDir>/distributions/games/` (default: `build/distributions/games/`) or from the CI artifact set.
+8. Select the intended package in **Artifacts**, choose **Export verified package…**, and upload the exported pair or the matching CI files.
 
 CLI equivalent:
 
@@ -413,6 +422,6 @@ credit preference. Check that recipients can obtain the matching engine source.
 
 Run the packaged launcher with `--jvn-verify-package` to scan the game files it resolves and return an exit code. This opens no game window. Errors such as an invalid opening script or a missing asset fail the check. Warnings appear in the report.
 
-On a supported host with Python 3.11+, JDK 21 and its native packaging tools, run `python3 scripts/test-game-packages.py` from the engine checkout. It builds a fixture in a temporary directory, checks each release manifest and SHA-256 against the artifact, then invokes the extracted player launcher. Contributor CI runs this suite with the bundled license on all four desktop targets. Use `-PjvnSmokeLaunch=true` to start the extracted native launcher during an individual game build. Signing and publishing use the game's release profile.
+On a supported host with Python 3.11+, JDK 21 and its native packaging tools, run `python3 scripts/test-game-packages.py` from the engine checkout. It builds a fixture in a temporary directory, checks each release manifest and SHA-256 against the artifact, then invokes the extracted player launcher. The suite also checks project exclusions, a modified ZIP, stale upload files, signature verification and recovery from a failed bundle replacement. Contributor CI runs it on all four desktop targets. Use `-PjvnSmokeLaunch=true` to start the extracted native launcher during an individual game build. Signing and publishing use the game's release profile.
 
 On Windows, a release profile with `win.sign=true` signs the game launcher before it is archived or embedded in an installer. MSI and EXE installers also receive their own signature. The release checks both signatures before publishing. Timestamping is enabled by default. An offline test profile can use `win.timestamp=false` with a disposable certificate. The Windows CI runner exercises this path with a temporary test identity.

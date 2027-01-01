@@ -16,13 +16,17 @@ source of truth for docs changes.
 | Which system should I learn first? | [Choose Your Path in JVN](guides/choose-your-path.md) |
 | What does each file do? | [Common JVN File Types](guides/common-file-types.md) |
 | I am working in the editor | [JVN Editor Docs](editor/README.md) |
+| I lost unsaved edits or another program changed my script | [Save conflicts and recovery drafts](editor/core/editor.md#save-conflicts-and-recovery) |
+| A player’s save slot is damaged | [Restore a previous save](runtime/systems/save-system.md#previous-generation-and-recovery) |
+| I want to pause a script and inspect its variables | [VNS preview debugger](scripting/vns/guides/vns-debugging.md#preview-debugger) |
 | I am writing story scripts | [VNS Scripting](scripting/vns/overview/vns-scripting.md) |
 | I am writing gameplay/scene scripts | [JES Scripting](scripting/jes/overview/jes-scripting.md) |
 | I am animating a shot | [Puppeteer Editor Guide](editor/puppeteer/puppeteer-editor-guide.md) |
 | I am lighting/staging a scene | [Scene Lighting Studio](editor/sidebars/right/sidebar-image-tint-tool.md) |
 | I am building menus/UI | [UI By Example](guides/ui-by-example.md) |
 | I want reusable UI and animation patterns | [Reusable Authoring With Facets And Motifs](guides/facets-and-motifs.md) |
-| I am packaging a game | [Build And Release Docs](project-setup/release/README.md) |
+| I am packaging a game | [Build and release](project-setup/release/README.md) |
+| I want to send one build to a tester | [Export a verified package](editor/core/build-workspace.md#export-a-verified-package) |
 | I need the normative VNS/JES rules | [Scripting Language Contract](scripting/spec/README.md) |
 | I want to extend JVN | [Plugin authoring and reference](plugins/README.md) |
 | I want to add animation curves | [Animation Easing Extensions](plugins/animation-extensions.md) |
@@ -86,11 +90,11 @@ source of truth for docs changes.
 
 ### Package And Ship
 
-1. [Build And Release Docs](project-setup/release/README.md)
-2. [Build System](project-setup/release/build-system.md)
-3. [Deployment & Packaging](project-setup/release/deployment.md)
-4. [Asset Management & Path Resolution](runtime/systems/asset-management.md)
-5. [Save System](runtime/systems/save-system.md)
+1. [Choose a package format](project-setup/release/README.md#pick-the-output-first) for the player’s platform and Java installation.
+2. [Inspect project health](editor/core/build-workspace.md#inspect-project-health) and resolve [missing assets](runtime/systems/asset-management.md).
+3. [Package a test build](editor/core/build-workspace.md#package-a-test-build) in the editor or use the [build commands](project-setup/release/build-system.md).
+4. [Export a verified package](editor/core/build-workspace.md#export-a-verified-package) and test [saving and loading](runtime/systems/save-system.md) on the target machine.
+5. Review the [distribution checklist](project-setup/release/deployment.md#distribution-checklist) before publishing.
 
 ## Editor
 
@@ -376,6 +380,7 @@ source of truth for docs changes.
 
 - [What's New in JVN 0.7.0](project-setup/release/whats-new-0.7.0.md) — licensing, Settings credit, and release verification
 
+- [What’s New in JVN 0.12.0](project-setup/release/whats-new-0.12.0.md) — recovery, live editing and game distribution
 - [What’s New in JVN 0.11.0](project-setup/release/whats-new-0.11.0.md) — offline editing, recovery drafts and safer save migration
 - [What’s New in JVN 0.10.1](project-setup/release/whats-new-0.10.1.md) — consistent sidebar tools and filters that fit the dock
 - [What’s New in JVN 0.10.0](project-setup/release/whats-new-0.10.0.md) — self-paced tutorial and desktop game packaging

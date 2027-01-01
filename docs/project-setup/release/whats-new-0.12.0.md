@@ -2,7 +2,7 @@
 
 ## Ship a game
 
-Set your game's own version in `jvn.project`. Choose **Ship Build** to build the selected release, then check the package and its matching `.sha256` file. The Artifacts tab can copy one verified package and checksum together for sharing.
+Set your game's own version in `jvn.project`. Choose **Ship Portable**, **Ship Desktop** or **Ship Native** to build the selected release, then check the package and its matching `.sha256` file. Select one package under **Artifacts** and choose **Export verified package…** to copy both files into an empty folder.
 
 - Verification now compares each package to the checksum written during the build. If either file is missing or changed, rebuild from the project before sharing.
 - Desktop exports exclude local release configuration, signing material, recovery drafts and earlier builds. Use `.jvnignore` for additional private files and inspect the finished package.

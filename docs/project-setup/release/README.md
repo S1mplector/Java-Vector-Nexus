@@ -40,9 +40,9 @@ For a guided desktop build, follow the [Build workspace walkthrough](../../edito
 
 ### I want to build from the editor
 
-1. Open the game in the editor
-2. Use **Build -> Build & Publish...**, **Run -> Build & Publish...**, or the Project Explorer root **Build** button
-3. Read [Build System](build-system.md#editor-popup) for the popup behavior and validation rules
+1. Open the game and save your changes. If another program changed a script, [resolve the save conflict](../../editor/core/editor.md#save-conflicts-and-recovery) first.
+2. Choose **Build → Build & Publish...** or the project root’s **Build** button. Follow the [test build walkthrough](../../editor/core/build-workspace.md#package-a-test-build).
+3. On **Artifacts**, [export one verified package](../../editor/core/build-workspace.md#export-a-verified-package) with its matching checksum. Test that copy on the target platform.
 
 ### I want a self-contained cross-target build
 
@@ -52,9 +52,9 @@ For a guided desktop build, follow the [Build workspace walkthrough](../../edito
 
 ### I want to catch broken assets before shipping
 
-1. Use **Scan Dependencies** in **Build & Publish...** for the grouped editor report, or run `./gradlew validateJvnGameDependencies -PjvnGameProject=<dir> -PjvnShowInfo=true`
-2. Fix errors first; they are packaging blockers
-3. Review warnings for missing media, broken menu/script/stage/timeline references, and info findings for unused media cleanup
+1. In **Build & Publish...**, choose **Checks → Scan Game Content** for the [project health report](../../editor/core/build-workspace.md#inspect-project-health), or run `./gradlew validateJvnGameDependencies -PjvnGameProject=<dir> -PjvnShowInfo=true`.
+2. Fix errors first. They block packaging.
+3. Review warnings for missing media and broken references. Check whether game code loads an asset dynamically before removing it.
 
 ### I want native installers or app bundles
 
