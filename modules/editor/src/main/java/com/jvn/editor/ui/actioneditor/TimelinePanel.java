@@ -129,6 +129,9 @@ public class TimelinePanel extends VBox {
     private final MenuButton addProperty = new MenuButton("+ Property");
     private final ToggleButton showAll = new ToggleButton("Show all");
     private final MenuButton easing = new MenuButton("Easing");
+    private final MenuButton timing = new MenuButton("Timing");
+    private final KeyframeTimingMenu timingItems = new KeyframeTimingMenu(this,
+        KeyframeTimingMenu.dialog(() -> getScene() == null ? null : getScene().getWindow()));
     private final Button loopSelection = new Button("Loop selection");
     private final ToggleButton ripple = new ToggleButton("Ripple");
     private final Slider zoomSlider;
@@ -180,6 +183,8 @@ public class TimelinePanel extends VBox {
     private boolean hoverRowExpression;
     private Keyframe hoverKeyframe;
     private KeyframeEdits dragEdit;
+    /** One of several selected keyframes that was pressed and not dragged yet, or null. */
+    private KeyframeHit clickedSelection;
     private double dragScrollMs;
     private List<ClipboardEntry> copiedKeyframes = List.of();
 
@@ -205,6 +210,8 @@ public class TimelinePanel extends VBox {
     private AnimationTimer dragAutoScrollTimer;
     private double lastDragMouseX;
     private static final double AUTO_SCROLL_EDGE_PX = 40.0;
+    /** How far the mouse can move during a click before it counts as a drag. */
+    private static final double CLICK_TOLERANCE_PX = 3.0;
     private static final double AUTO_SCROLL_MAX_SPEED_PX = 18.0;
 
     public record ClipboardEntry(String sourceName,
@@ -295,17 +302,22 @@ public class TimelinePanel extends VBox {
         var curve = new MenuItem("Edit curve…");
         curve.setOnAction(e -> openEasingCurveEditor());
         easing.getItems().addAll(new SeparatorMenuItem(), curve);
+        timing.setId("puppeteer-timing");
+        timing.setTooltip(new Tooltip("Move, space, reverse or stagger the selected keys"));
+        timing.setOnShowing(e -> timing.getItems().setAll(timingItems.items()));
+        // A menu button without entries never opens and could not fill itself.
+        timing.getItems().setAll(timingItems.items());
         loopSelection.setId("puppeteer-loop-selection");
         loopSelection.setTooltip(new Tooltip("Loop between selected keys or from the previous key to this one"));
         loopSelection.setOnAction(e -> toggleSelectionLoop());
         ripple.setId("puppeteer-ripple");
         ripple.setTooltip(new Tooltip("Move later keys along with a drag or nudge"));
         ripple.setOnAction(e -> setRippleRetimeEnabled(ripple.isSelected()));
-        for (var control : List.of(addProperty, showAll, easing, loopSelection, ripple)) {
+        for (var control : List.of(addProperty, showAll, easing, timing, loopSelection, ripple)) {
             control.getStyleClass().add("puppeteer-command");
         }
         zoomSlider.setPrefWidth(90);
-        zoomHeader = new ToolBar(addProperty, showAll, easing, loopSelection, ripple,
+        zoomHeader = new ToolBar(addProperty, showAll, easing, timing, loopSelection, ripple,
             btnZoomOut, zoomSlider, btnZoomIn, btnZoomFit, lblZoomLevel, btnGraphToggle);
         zoomHeader.setPadding(new Insets(6, 8, 6, 8));
         zoomHeader.setStyle("-fx-background-color: #1a1a1a; -fx-border-color: #333; -fx-border-width: 0 0 1 0;");
@@ -617,29 +629,67 @@ public class TimelinePanel extends VBox {
         }
         if (!selectionModel.hasSelection() || !Double.isFinite(deltaMs)) return;
         var before = watchSelection(true);
-        selectionModel.moveSelected(project, deltaMs, snapEnabled && Math.abs(deltaMs) > 1 ? snapStepMs : 0);
+        retimeSelection().moveBy(deltaMs, snapEnabled && Math.abs(deltaMs) > 1 ? snapStepMs : 0, isRippleRetimeEnabled());
         finishEdit(before, "Nudge keyframes");
     }
 
+    /** Returns the operations that change the times of the selected keyframes, or of the one being edited. */
+    KeyframeRetiming retimeSelection() {
+        if (!selectionModel.hasSelection() && selectedKeyframe != null) {
+            return new KeyframeRetiming(project, List.of(KeyframeSelectionModel.ref(
+                currentStorageSelectionName(), selectedProperty, selectedKeyframe)));
+        }
+        return new KeyframeRetiming(project, selectionModel.getSelected());
+    }
+
+    /** Makes a change to the times of the selection as one step in the history. Returns whether anything changed. */
+    private boolean retime(String name, java.util.function.Predicate<KeyframeRetiming> change) {
+        var before = watchSelection(false);
+        return change.test(retimeSelection()) && finishEdit(before, name);
+    }
+
+    private double activeSnapMs() {
+        return snapEnabled ? snapStepMs : 0.0;
+    }
+
+    /** Spaces the selected poses evenly. Returns whether anything changed; this needs at least three poses. */
     public boolean distributeSelectedKeyframes() {
-        if (selectionModel.getSelectionCount() < 3) return false;
-        var before = watchSelection(false);
-        selectionModel.distributeSelected(project, snapEnabled ? snapStepMs : 0.0);
-        return finishEdit(before, "Distribute keyframes");
+        return retime("Distribute keyframes", keys -> keys.distribute(activeSnapMs()));
     }
 
+    /** Plays the selected movement backwards, including its easings. Returns whether anything changed. */
     public boolean reverseSelectedKeyframes() {
-        if (selectionModel.getSelectionCount() < 2) return false;
-        var before = watchSelection(false);
-        selectionModel.reverseSelected(project, snapEnabled ? snapStepMs : 0.0);
-        return finishEdit(before, "Reverse keyframes");
+        return retime("Reverse keyframes", KeyframeRetiming::reverse);
     }
 
+    /** Changes the distances between the selected keyframes, 2 for twice as long. Returns whether anything changed. */
     public boolean stretchSelectedKeyframes(double factor) {
-        if (selectionModel.getSelectionCount() < 2) return false;
-        var before = watchSelection(false);
-        selectionModel.stretchSelected(project, factor, snapEnabled ? snapStepMs : 0.0);
-        return finishEdit(before, "Stretch keyframes");
+        return retime("Stretch keyframes", keys -> keys.stretch(factor, activeSnapMs()));
+    }
+
+    /** Stretches the selected keyframes to an exact length in milliseconds. Returns whether anything changed. */
+    public boolean setSelectionLength(double lengthMs) {
+        return retime("Set length of keyframes", keys -> keys.setLength(lengthMs));
+    }
+
+    /**
+     * Lets the selected targets start one after another, see {@link KeyframeRetiming#stagger}. Returns whether anything
+     * changed.
+     *
+     * @param delayMs time between two starts in milliseconds; negative to begin with the last target
+     */
+    public boolean staggerSelection(double delayMs) {
+        return retime("Stagger keyframes", keys -> keys.stagger(delayMs));
+    }
+
+    /** Moves the selected keyframes so that the first one is at the playhead. Returns whether anything changed. */
+    public boolean moveSelectionToPlayhead() {
+        return moveSelectionToTime(project.getPlayheadMs());
+    }
+
+    /** Moves the selected keyframes together so that the first one is at a time, rounded to the grid if that is on. */
+    boolean moveSelectionToTime(double timeMs) {
+        return retime("Move keyframes to time", keys -> keys.moveTo(Math.max(0, snapTime(timeMs))));
     }
 
     public boolean isRippleRetimeEnabled() {
@@ -886,6 +936,7 @@ public class TimelinePanel extends VBox {
     private void render() {
         addProperty.setDisable(selectedEntity == null);
         easing.setDisable(!selectionModel.hasSelection());
+        timing.setDisable(!selectionModel.hasSelection());
         boolean looping = project.hasLoopRegion() && project.isLooping();
         loopSelection.setText(looping ? "Clear loop" : "Loop selection");
         loopSelection.setDisable(!looping && selectionSpan() == null);
@@ -1618,6 +1669,7 @@ public class TimelinePanel extends VBox {
         double y = e.getY();
 
         dismissContextMenu();
+        clickedSelection = null;
 
         if (e.getButton() == MouseButton.MIDDLE) {
             middlePanning = true;
@@ -1676,6 +1728,10 @@ public class TimelinePanel extends VBox {
                     .reduce((first, second) -> second)
                     .map(KeyframeSelectionModel.KeyframeRef::keyframe)
                     .orElse(null);
+            } else if (selectionModel.getSelectionCount() > 1 && selectionModel.isSelected(ref)) {
+                // Keep the whole selection for a drag. A plain click reduces it to this key on release.
+                selectedKeyframe = hit.keyframe();
+                clickedSelection = hit;
             } else {
                 selectPrimaryKeyframe(hit.row(), hit.keyframe());
             }
@@ -1730,6 +1786,7 @@ public class TimelinePanel extends VBox {
             render();
         } else if (draggingKeyframe && selectedKeyframe != null) {
             double dt = (e.getX() - dragAnchorX) / pixelsPerMs;
+            if (Math.abs(e.getX() - dragAnchorX) > CLICK_TOLERANCE_PX) clickedSelection = null;
             dragKeys(dt + dragScrollMs);
             lastDragMouseX = e.getX();
             ensureDragAutoScrollRunning();
@@ -1772,6 +1829,11 @@ public class TimelinePanel extends VBox {
             }
         }
         if (draggingKeyframe && dragEdit != null) finishEdit(dragEdit, "Drag keyframes");
+        if (clickedSelection != null) {
+            selectPrimaryKeyframe(clickedSelection.row(), clickedSelection.keyframe());
+            clickedSelection = null;
+            notifyKeyframeSelectionChanged();
+        }
         if (marqueeSelecting) {
             applyMarqueeSelection(e.isShiftDown());
             marqueeSelecting = false;
@@ -2130,7 +2192,7 @@ public class TimelinePanel extends VBox {
     private void dragKeys(double delta) {
         if (dragEdit == null) return;
         dragEdit.restore();
-        selectionModel.moveSelected(project, delta, snapEnabled ? snapStepMs : 0);
+        retimeSelection().moveBy(delta, activeSnapMs(), isRippleRetimeEnabled());
     }
 
     private Map<PropertyType, List<Keyframe>> selectedKeyframesByProperty(EntityTrack track) {
@@ -2863,8 +2925,8 @@ public class TimelinePanel extends VBox {
         }
         menu.getItems().addAll(easingPresets, interpMenu, new SeparatorMenuItem());
 
-        MenuItem miSnapToPlayhead = new MenuItem("Move to Playhead");
-        miSnapToPlayhead.setOnAction(ev -> moveSelectionToTime(project.getPlayheadMs()));
+        Menu timingMenu = new Menu("Timing");
+        timingMenu.getItems().addAll(timingItems.items());
         MenuItem miPlayheadToHere = new MenuItem("Playhead to This Keyframe");
         miPlayheadToHere.setOnAction(ev -> {
             project.setPlayheadMs(primary.getTimeMs());
@@ -2875,7 +2937,7 @@ public class TimelinePanel extends VBox {
         miSelectColumn.setOnAction(ev -> selectKeyframesAtTime(primary.getTimeMs(), 0.5));
         MenuItem miSelectTrack = new MenuItem("Select All on Track");
         miSelectTrack.setOnAction(ev -> selectAllKeyframesOnTrack(hit.row()));
-        menu.getItems().addAll(miSnapToPlayhead, miPlayheadToHere, miSelectColumn, miSelectTrack,
+        menu.getItems().addAll(timingMenu, miPlayheadToHere, miSelectColumn, miSelectTrack,
             new SeparatorMenuItem(), miDelete);
         return menu;
     }
@@ -3040,27 +3102,13 @@ public class TimelinePanel extends VBox {
         if (spec == null && interpolation == null) return;
         List<Keyframe> targets = collectSelectionTargets();
         if (targets.isEmpty()) return;
-        List<PuppeteerCommand> cmds = new ArrayList<>();
-        for (Keyframe kf : targets) {
-            EasingSpec oldSpec = kf.getEasingSpec();
-            Easing.Interpolation oldInterp = kf.getInterpolation();
-            EasingSpec newSpec = spec != null ? spec : oldSpec;
-            Easing.Interpolation newInterp = interpolation != null ? interpolation : oldInterp;
-            if (Objects.equals(oldSpec, newSpec) && oldInterp == newInterp) continue;
-            cmds.add(new PuppeteerCommand("Change easing",
-                () -> { kf.setEasingSpec(newSpec); kf.setInterpolation(newInterp); },
-                () -> { kf.setEasingSpec(oldSpec); kf.setInterpolation(oldInterp); }
-            ));
+        // Recording whole lanes also marks them as changed, which refreshes the motion paths in the preview.
+        var edit = watchSelection(false);
+        for (Keyframe keyframe : targets) {
+            if (spec != null) keyframe.setEasingSpec(spec);
+            if (interpolation != null) keyframe.setInterpolation(interpolation);
         }
-        if (cmds.isEmpty()) return;
-        if (commandStack != null) {
-            commandStack.execute(PuppeteerCommand.composite("Apply easing", cmds));
-        } else {
-            for (PuppeteerCommand cmd : cmds) cmd.execute();
-        }
-        notifyKeyframeSelectionChanged();
-        notifyEdited();
-        render();
+        finishEdit(edit, "Apply easing");
     }
 
     public void applyInterpolationToSelectionOrPrimary(Easing.Interpolation interpolation) {
@@ -3077,55 +3125,6 @@ public class TimelinePanel extends VBox {
             targets.add(selectedKeyframe);
         }
         return targets;
-    }
-
-    private void moveSelectionToTime(double timeMs) {
-        List<Keyframe> targets = collectSelectionTargets();
-        if (targets.isEmpty()) return;
-        List<PuppeteerCommand> cmds = new ArrayList<>();
-        double snapped = clampOrExpandTimeline(snapTime(timeMs));
-        for (Keyframe kf : targets) {
-            double oldTime = kf.getTimeMs();
-            if (Math.abs(oldTime - snapped) < 0.001) continue;
-            cmds.add(PuppeteerCommand.moveKeyframe(kf, oldTime, snapped));
-        }
-        if (cmds.isEmpty()) return;
-        if (commandStack != null) {
-            commandStack.execute(PuppeteerCommand.composite("Move keyframes to time", cmds));
-        } else {
-            for (PuppeteerCommand cmd : cmds) cmd.execute();
-        }
-        sortMovedSelectionTargets();
-        notifyEdited();
-        render();
-    }
-
-    private void sortMovedSelectionTargets() {
-        Set<String> sortedChannels = new HashSet<>();
-        if (selectionModel.hasSelection()) {
-            for (KeyframeSelectionModel.KeyframeRef ref : selectionModel.getSelectedOrdered()) {
-                if (ref == null || ref.property() == null) continue;
-                EntityTrack track = trackForStorageName(ref.entityName());
-                if (track == null) continue;
-                String channelKey = ref.entityName() + "\u0000" + ref.property().name();
-                if (sortedChannels.add(channelKey)) {
-                    track.sortKeyframes(ref.property());
-                }
-            }
-        }
-        if (sortedChannels.isEmpty()) {
-            EntityTrack track = selectedTrack(false);
-            if (track != null && selectedProperty != null) track.sortKeyframes(selectedProperty);
-        }
-    }
-
-    private EntityTrack trackForStorageName(String name) {
-        if (name == null || name.isBlank()) return null;
-        if (isRuntimeCameraTarget(name)) return resolveRuntimeCameraTrack(false);
-        EntityTrack track = project.getTrack(name);
-        if (track != null) return track;
-        EntityGroup group = project.getGroup(name);
-        return group != null ? group.getGroupTrack() : null;
     }
 
     public void selectKeyframesAtTime(double timeMs, double toleranceMs) {

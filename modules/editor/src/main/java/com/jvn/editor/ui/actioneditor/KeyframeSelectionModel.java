@@ -9,15 +9,12 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * The selected keyframes of the timeline, and operations that change the times of all of them together.
- * {@link TimelinePanel} and {@link GraphEditorPanel} share one instance.
+ * The selected keyframes of the timeline. {@link TimelinePanel} and {@link GraphEditorPanel} share one instance, and
+ * {@link KeyframeRetiming} changes the times of the selected keyframes.
  *
  * <p>A selected keyframe is remembered by the object itself and not by its index, so it stays selected while a
  * drag changes the order of its track. Keyframes that are deleted or replaced by copies, as when undoing, have
  * to be deselected by the caller.
- *
- * <p>The operations change {@link Keyframe}s directly and bypass the command history. Times are never negative.
- * {@code snap} is the grid in milliseconds to which new times are rounded; 0 or less leaves them as they are.
  */
 public class KeyframeSelectionModel {
 
@@ -219,123 +216,12 @@ public class KeyframeSelectionModel {
         }
     }
 
-    /** Returns whether {@link #moveSelected} also moves the keyframes after the selection. */
+    /** Returns whether moving the selection also moves the keyframes after it. */
     public boolean isRippleRetimeEnabled() { return rippleRetimeEnabled; }
     /**
-     * Sets whether {@link #moveSelected} also moves the keyframes after the selection, so that the distance to
-     * them stays the same.
+     * Sets whether moving the selection also moves the keyframes after it, so that the distance to them stays the same.
      */
     public void setRippleRetimeEnabled(boolean enabled) { this.rippleRetimeEnabled = enabled; }
-
-    /**
-     * Moves the selected keyframes in time. If one ends up after the end of the timeline, the timeline is
-     * extended to half a second after it. With ripple retime, later keys on unlocked entity and group tracks
-     * move by the same amount.
-     *
-     * @param project project that contains the keyframes; {@code null} does nothing
-     * @param deltaMs how far to move in milliseconds; negative for earlier
-     * @param snap grid for the new times in milliseconds
-     */
-    public void moveSelected(AnimationProject project, double deltaMs, double snap) {
-        if (project == null || selected.isEmpty() || Math.abs(deltaMs) < 1e-9) return;
-
-        List<KeyframeRef> refs = getSelectedOrdered();
-        double latestSelectedTime = refs.stream()
-            .mapToDouble(ref -> ref.keyframe().getTimeMs())
-            .max()
-            .orElse(Double.NEGATIVE_INFINITY);
-
-        double first = refs.get(0).keyframe().getTimeMs();
-        double shift = Math.max(0, snap(first + deltaMs, snap)) - first;
-        if (Math.abs(shift) < 1e-9) return;
-        double end = latestSelectedTime + shift;
-        if (rippleRetimeEnabled) {
-            List<EntityTrack> tracks = new ArrayList<>();
-            project.getTracks().forEach(tracks::add);
-            for (var group : project.getGroups()) tracks.add(group.getGroupTrack());
-            for (EntityTrack track : tracks) {
-                if (track.isLocked()) continue;
-                for (PropertyType prop : track.getAnimatedProperties()) {
-                    for (Keyframe key : track.getKeyframes(prop)) {
-                        if (key.getTimeMs() > latestSelectedTime) {
-                            key.setTimeMs(key.getTimeMs() + shift);
-                            end = Math.max(end, key.getTimeMs());
-                        }
-                    }
-                }
-            }
-        }
-        for (var ref : refs) ref.keyframe().setTimeMs(ref.keyframe().getTimeMs() + shift);
-        if (end > project.getTotalDurationMs()) project.setTotalDurationMs(end + 500);
-        sortAffectedTracks(project);
-    }
-
-    /**
-     * Changes the distances between the selected keyframes. The first one stays, and the timeline is extended
-     * like in {@link #moveSelected} if necessary. At least two keyframes have to be selected.
-     *
-     * @param factor 2 for twice the distances; at least 0.05, and 1 if it isn't finite
-     * @param snap grid for the new times in milliseconds
-     */
-    public void stretchSelected(AnimationProject project, double factor, double snap) {
-        if (project == null || selected.size() < 2) return;
-        double safeFactor = Double.isFinite(factor) ? factor : 1.0;
-        safeFactor = Math.max(0.05, safeFactor);
-
-        List<KeyframeRef> refs = getSelectedOrdered();
-        double start = refs.get(0).keyframe().getTimeMs();
-        double maxNewTime = 0.0;
-        for (KeyframeRef ref : refs) {
-            double offset = ref.keyframe().getTimeMs() - start;
-            double newTime = snap(start + offset * safeFactor, snap);
-            newTime = Math.max(0.0, newTime);
-            ref.keyframe().setTimeMs(newTime);
-            maxNewTime = Math.max(maxNewTime, newTime);
-        }
-        if (maxNewTime > project.getTotalDurationMs()) {
-            double padded = Math.ceil(maxNewTime / 500.0) * 500.0;
-            project.setTotalDurationMs(Math.max(padded, maxNewTime + 500));
-        }
-        sortAffectedTracks(project);
-    }
-
-    /**
-     * Reverses the order of the selected keyframes in time, so that the first becomes the last. Each keeps its
-     * value and easing. At least two keyframes have to be selected.
-     *
-     * @param snap grid for the new times in milliseconds
-     */
-    public void reverseSelected(AnimationProject project, double snap) {
-        if (project == null || selected.size() < 2) return;
-        double min = getMinSelectedTimeMs();
-        double max = getMaxSelectedTimeMs();
-        for (KeyframeRef ref : getSelectedOrdered()) {
-            double mirrored = min + (max - ref.keyframe().getTimeMs());
-            ref.keyframe().setTimeMs(Math.max(0.0, snap(mirrored, snap)));
-        }
-        sortAffectedTracks(project);
-    }
-
-    /**
-     * Spaces the selected keyframes evenly between the first and the last, regardless of their entity and
-     * property. At least three have to be selected, and they must not all be at the same time.
-     *
-     * @param snap grid for the new times in milliseconds
-     */
-    public void distributeSelected(AnimationProject project, double snap) {
-        if (project == null || selected.size() < 3) return;
-        List<KeyframeRef> refs = getSelectedOrdered();
-        double min = refs.get(0).keyframe().getTimeMs();
-        double max = refs.get(refs.size() - 1).keyframe().getTimeMs();
-        double span = max - min;
-        if (span < 1e-9) return;
-
-        for (int i = 0; i < refs.size(); i++) {
-            double t = min + (span * i) / (refs.size() - 1);
-            refs.get(i).keyframe().setTimeMs(Math.max(0.0, snap(t, snap)));
-        }
-        sortAffectedTracks(project);
-    }
 
     /** Returns an unmodifiable view of the categories that are shown. */
     public Set<ChannelCategory> getVisibleCategories() {
@@ -371,24 +257,5 @@ public class KeyframeSelectionModel {
         if (prop == null) return null;
         if (prop.isCameraProperty()) return ChannelCategory.CAMERA;
         return ChannelCategory.TRANSFORM;
-    }
-
-    /** Keep selected entity and group channels in chronological order. */
-    private void sortAffectedTracks(AnimationProject project) {
-        Set<String> entities = getSelectedEntityNames();
-        for (String entity : entities) {
-            var group = project.getGroup(entity);
-            EntityTrack track = group != null ? group.getGroupTrack() : project.getTrack(entity);
-            if (track == null) continue;
-            for (PropertyType property : PropertyType.values()) {
-                track.sortKeyframes(property);
-            }
-        }
-    }
-
-    /** Rounds a time to the nearest step of the grid. Without a positive step it stays as it is. */
-    private static double snap(double value, double snap) {
-        if (!(snap > 0)) return value;
-        return Math.round(value / snap) * snap;
     }
 }
