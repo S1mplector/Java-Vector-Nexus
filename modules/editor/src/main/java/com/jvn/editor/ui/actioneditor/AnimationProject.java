@@ -40,6 +40,17 @@ public class AnimationProject {
         return false;
     }
 
+    /** Returns whether an entity moves in this timeline, either on its own or with a group or constraint. */
+    boolean hasTimelineContent(String entityName) {
+        EntityTrack track = entityTracks.get(entityName);
+        if (track == null) return false;
+        if (hasKeys(track)) return true;
+        for (PropertyType property : PropertyType.values()) {
+            if (hasEffectiveAnimation(entityName, property)) return true;
+        }
+        return false;
+    }
+
     private static boolean hasKeys(EntityTrack track) {
         return track.getAnimatedProperties().iterator().hasNext()
             || track.getAnimatedCustomProperties().iterator().hasNext();

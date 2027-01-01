@@ -5,6 +5,8 @@ import java.util.Map;
 import java.util.Set;
 
 import com.jvn.core.animation.Easing;
+import com.jvn.core.animation.TimelineData;
+import com.jvn.core.animation.TimelineDataParser;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -32,6 +34,42 @@ class TimelineDiagnosticTest {
         assertTrue(msgs.stream().anyMatch(m -> m.description().contains("-0.3")));
         // Quick fixes should suggest clamped values
         assertTrue(msgs.stream().allMatch(m -> m.quickFix() != null));
+    }
+
+    /** The messages have to match what the parser of the game does with the exported code. */
+    @Test
+    void warnsAboutNamesThatTheGameCantRead() {
+        for (String name : List.of("the \"cat\"", "a{b", "it's #1 }")) {
+            AnimationProject project = new AnimationProject();
+            project.getOrCreateTrack(name).addKeyframe(PropertyType.ALPHA, new Keyframe(0, 0.5));
+            project.addAudioCue(new AudioCue(0, name, "sound"));
+            project.addEditorEventCue(new EditorEventCue(0, "hide", Map.of("target", name)));
+            TimelineData game = TimelineDataParser.parse("test", CodeExporter.export(project));
+
+            long found = TimelineDiagnostic.diagnose(project, null).stream()
+                .filter(message -> message.description().contains("can't be exported")).count();
+
+            boolean readable = game.getTrack(name) != null;
+            assertEquals(readable ? 0 : 3, found, name);
+            assertEquals(readable, !game.getAudioCues().isEmpty(), name);
+            assertEquals(readable, !game.getEventCues().isEmpty(), name);
+            assertEquals(readable, name.startsWith("it's"));
+        }
+    }
+
+    @Test
+    void warnsAboutPayloadKeysThatTheGameGetsInAnotherForm() {
+        Map<String, String> payload = new java.util.TreeMap<>(Map.of("lookAt", "x", "look-at", "x", "look_at", "x"));
+        AnimationProject project = new AnimationProject();
+        project.addEditorEventCue(new EditorEventCue(0, "custom", payload));
+        TimelineData game = TimelineDataParser.parse("test", CodeExporter.export(project));
+
+        List<String> warnings = TimelineDiagnostic.diagnose(project, null).stream()
+            .map(TimelineDiagnostic.Message::description).toList();
+
+        assertEquals(java.util.Set.of("lookat", "look_at"), game.getEventCues().get(0).getPayload().keySet());
+        assertEquals(List.of("Payload key 'look-at' of the event cue at 0ms can't be exported",
+            "Payload key 'lookAt' of the event cue at 0ms reaches the game as 'lookat'"), warnings);
     }
 
     @Test

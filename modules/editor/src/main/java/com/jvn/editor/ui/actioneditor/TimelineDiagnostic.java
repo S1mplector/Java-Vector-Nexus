@@ -144,6 +144,12 @@ public class TimelineDiagnostic {
                     "Create placeholder entity or check spelling"));
             }
 
+            if (!canBeQuoted(entity) && project.hasTimelineContent(entity)) {
+                msgs.add(new Message(Severity.WARNING, entity,
+                    "The movement of \"" + entity + "\" can't be exported, because its name has a quotation mark or '{'",
+                    "Rename the entity"));
+            }
+
             for (PropertyType prop : PropertyType.values()) {
                 List<Keyframe> kfs = track.getKeyframes(prop);
                 for (Keyframe kf : kfs) {
@@ -239,6 +245,11 @@ public class TimelineDiagnostic {
                 msgs.add(new Message(Severity.ERROR, "(audio)",
                     "Audio cue at " + formatNumber(cue.getTimeMs()) + "ms has empty audio path",
                     "Set an asset path like assets/audio/sfx/click.wav"));
+            } else if (!canBeQuoted(cue.getAudioFile())) {
+                msgs.add(new Message(Severity.WARNING, "(audio)",
+                    "Audio cue at " + formatNumber(cue.getTimeMs())
+                        + "ms can't be exported, because its path has a quotation mark or '{'",
+                    "Rename the audio file"));
             }
             if (rawChannel.isBlank()) {
                 msgs.add(new Message(Severity.ERROR, "(audio)",
@@ -545,8 +556,18 @@ public class TimelineDiagnostic {
                 "Set handler, call, name, or target to route the cue"
             ));
         }
+        if (!canBeQuoted(type) || !canBeQuoted(target)) {
+            out.add(new Message(
+                Severity.WARNING,
+                "(event)",
+                "Event cue at " + formatNumber(cue.getTimeMs())
+                    + "ms can't be exported, because its type or target has a quotation mark or '{'",
+                "Use a type and a target without these characters"
+            ));
+        }
         for (Map.Entry<String, String> entry : safePayload.entrySet()) {
             String key = entry.getKey() == null ? "" : entry.getKey().trim();
+            if (!"dialogue_marker".equals(type) && !key.isBlank()) diagnosePayloadKey(out, cue, key);
             if (key.isBlank()) {
                 out.add(new Message(
                     Severity.ERROR,
@@ -1153,6 +1174,35 @@ public class TimelineDiagnostic {
             if (value != null) out.add(value.toLowerCase(Locale.ROOT));
         }
         return out;
+    }
+
+    /**
+     * Returns whether timeline code can have a text in quotes as the target of an action. The parser knows no escapes
+     * there and looks for the start of the block at the first brace; it skips an action that it can't read.
+     */
+    private static boolean canBeQuoted(String target) {
+        return target == null || (target.indexOf('"') < 0 && target.indexOf('{') < 0);
+    }
+
+    /**
+     * Warns about the name of a detail of an event that the game gets in another form or not at all. The parser
+     * accepts letters, digits and underscores, and puts all names in lower case.
+     */
+    private static void diagnosePayloadKey(List<Message> out, EditorEventCue cue, String key) {
+        String problem;
+        if (!key.chars().allMatch(c -> Character.isLetterOrDigit(c) || c == '_')) {
+            problem = "can't be exported";
+        } else if (!key.equals(key.toLowerCase(Locale.ROOT))) {
+            problem = "reaches the game as '" + key.toLowerCase(Locale.ROOT) + "'";
+        } else {
+            return;
+        }
+        out.add(new Message(
+            Severity.WARNING,
+            "(event)",
+            "Payload key '" + key + "' of the event cue at " + formatNumber(cue.getTimeMs()) + "ms " + problem,
+            "Use lower case letters, digits and underscores"
+        ));
     }
 
     /** Counts how often a character occurs outside of quoted texts. */
