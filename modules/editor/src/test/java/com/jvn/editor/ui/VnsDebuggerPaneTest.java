@@ -11,9 +11,9 @@ class VnsDebuggerPaneTest {
     var scene = new VnScene(new VnScenarioBuilder("test").sourceLine(5).dialogue("A", "Hi").build());
     scene.onEnter();
     scene.getState().setVariable("score", 42);
-    assertTrue(VnsDebuggerPane.describe(scene.getState()).contains("score=42"));
-    assertEquals(5, VnsDebuggerPane.targetLine(scene, null));
-    assertEquals(17, VnsDebuggerPane.targetLine(scene, VnErrorOverlay.runtimeError("main.vns", 17, "Oops", null)));
-    assertEquals(-1, VnsDebuggerPane.targetLine(null, null));
+    assertTrue(VnsDebuggerState.describe(scene.getState()).contains("score=42"));
+    assertEquals(5, VnsDebuggerState.targetLine(scene, null));
+    assertEquals(17, VnsDebuggerState.targetLine(scene, VnErrorOverlay.runtimeError("main.vns", 17, "Oops", null)));
+    assertEquals(-1, VnsDebuggerState.targetLine(null, null));
   }
 }

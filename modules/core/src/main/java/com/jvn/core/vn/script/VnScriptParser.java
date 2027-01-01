@@ -205,6 +205,7 @@ public class VnScriptParser {
     String activeDisplayPresetId;
     String pendingVoiceTrackId;
     List<VnParseException> errors = new ArrayList<>();
+    String currentSourceName;
     int currentSourceLine;
 
     boolean insideJava = false;
@@ -487,7 +488,8 @@ public class VnScriptParser {
           new ParsedChoice(parsed.text, hasBody ? bodyLabel : after, parsed.condition).toChoice());
     }
     state.currentSourceLine = choices.get(0).line().lineNumber;
-    state.builder.sourceLine(state.currentSourceLine);
+    state.currentSourceName = choices.get(0).line().sourceName;
+    state.builder.sourceLocation(state.currentSourceName, state.currentSourceLine);
     flushChoices(state.builder, state.pendingChoices);
     // Passing the choices without a pick must not run into the lines of the first one.
     state.builder.jump(endLabel);
@@ -590,7 +592,8 @@ public class VnScriptParser {
       String sourceName = current.sourceName;
       int lineNumber = current.lineNumber;
       state.currentSourceLine = lineNumber;
-      if (state.builder != null) state.builder.sourceLine(lineNumber);
+      state.currentSourceName = sourceName;
+      if (state.builder != null) state.builder.sourceLocation(sourceName, lineNumber);
       String rawLine = line;
       String trimmed = rawLine.trim();
 
@@ -3500,7 +3503,7 @@ public class VnScriptParser {
   private void ensureBuilder(ParseState state) {
     if (state.builder == null) {
       state.builder = new VnScenarioBuilder(state.scenarioId)
-          .sourceLine(state.currentSourceLine);
+          .sourceLocation(state.currentSourceName, state.currentSourceLine);
     }
   }
 

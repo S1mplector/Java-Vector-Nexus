@@ -38,6 +38,7 @@ public class VnNode {
   private final VnParticleCommand particleCommand;
   private final String groupTargetId;
   private final String groupParentId;
+  private final String sourceName;
   private final int sourceLine;
 
   private VnNode(Builder builder) {
@@ -62,6 +63,7 @@ public class VnNode {
     this.particleCommand = builder.particleCommand;
     this.groupTargetId = builder.groupTargetId;
     this.groupParentId = builder.groupParentId;
+    this.sourceName = builder.sourceName;
     this.sourceLine = builder.sourceLine;
   }
 
@@ -134,12 +136,14 @@ public class VnNode {
   public String getGroupParentId() { return groupParentId; }
   /** Returns the line in the script that the step comes from, counted from 1, or 0 if it isn't known. */
   public int getSourceLine() { return sourceLine; }
+  /** Script that emitted this command, including the path of an include, or null for generated nodes. */
+  public String getSourceName() { return sourceName; }
 
   /**
    * Returns a copy of this node with another source line. New properties of a node must be added here too, or
    * they get lost.
    */
-  VnNode withSourceLine(int line) {
+  VnNode withSourceLine(String source, int line) {
     return builder(type)
         .dialogue(dialogue)
         .choices(choices)
@@ -161,6 +165,7 @@ public class VnNode {
         .particleCommand(particleCommand)
         .groupTargetId(groupTargetId)
         .groupParentId(groupParentId)
+        .sourceName(source)
         .sourceLine(line)
         .build();
   }
@@ -197,6 +202,7 @@ public class VnNode {
     private VnParticleCommand particleCommand;
     private String groupTargetId;
     private String groupParentId;
+    private String sourceName;
     private int sourceLine;
 
     private Builder(VnNodeType type) { this.type = type; }
@@ -233,6 +239,7 @@ public class VnNode {
     public Builder groupTargetId(String targetId) { this.groupTargetId = targetId; return this; }
     public Builder groupParentId(String parentId) { this.groupParentId = parentId; return this; }
     /** Sets the line in the script, counted from 1. 0 means unknown. */
+    private Builder sourceName(String source) { sourceName = source; return this; }
     public Builder sourceLine(int line) { this.sourceLine = line; return this; }
     public VnNode build() { return new VnNode(this); }
   }

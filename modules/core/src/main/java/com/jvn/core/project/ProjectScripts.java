@@ -31,7 +31,7 @@ public final class ProjectScripts {
   }
 
   /** Also used to map diagnostics back to the exact file read by the parser. */
-  static Path resolveInclude(File projectRoot, String includePath) throws IOException {
+  public static Path resolveInclude(File projectRoot, String includePath) throws IOException {
     if (projectRoot == null) throw new IOException("Project root not available for include: " + includePath);
     String path = includePath == null ? "" : includePath.trim().replace('\\', '/').replaceFirst("^/+", "");
     if (path.isEmpty()) throw new IOException("Include path is empty");

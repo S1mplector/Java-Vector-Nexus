@@ -28,6 +28,7 @@ import com.jvn.core.vn.ui.VnOverlayScreenSpec;
  * but the values of variables and the running timelines are shared with the story.
  */
 public final class VnRollbackEntry {
+    private final boolean pendingCommand;
     private final int nodeIndex;
     private final long waitRemainingMs;
     private final String backgroundId;
@@ -54,6 +55,7 @@ public final class VnRollbackEntry {
 
     /** Copies the collected values. A timestamp of 0 or less is replaced with the current time. */
     private VnRollbackEntry(Builder builder) {
+        this.pendingCommand = builder.pendingCommand;
         this.nodeIndex = builder.nodeIndex;
         this.waitRemainingMs = builder.waitRemainingMs;
         this.backgroundId = builder.backgroundId;
@@ -79,6 +81,7 @@ public final class VnRollbackEntry {
         this.timestamp = builder.timestamp > 0 ? builder.timestamp : System.currentTimeMillis();
     }
 
+    public boolean isPendingCommand() { return pendingCommand; }
     public int getNodeIndex() { return nodeIndex; }
     /** Milliseconds left of a timed wait that was going on, or 0 for none. */
     public long getWaitRemainingMs() { return waitRemainingMs; }
@@ -130,6 +133,12 @@ public final class VnRollbackEntry {
      * @param waitRemainingMs milliseconds left of a timed wait, or 0
      */
     public static VnRollbackEntry capture(VnState state, String speaker, String text, long waitRemainingMs) {
+        return capture(state, speaker, text, waitRemainingMs, false);
+    }
+
+    /** A suspended command has not yet applied its effects, even if its index points to dialogue. */
+    public static VnRollbackEntry capture(VnState state, String speaker, String text, long waitRemainingMs,
+                                          boolean pendingCommand) {
         Builder builder = new Builder()
             .nodeIndex(state.getCurrentNodeIndex())
             .backgroundId(state.getCurrentBackgroundId())
@@ -148,6 +157,7 @@ public final class VnRollbackEntry {
             .dialogueText(text)
             .timestamp(System.currentTimeMillis());
 
+        builder.pendingCommand = pendingCommand;
         builder.waitRemainingMs = waitRemainingMs;
         builder.dynamicGroups = state.getDynamicGroups();
         if (state.hasOverlayScreens()) {
@@ -231,6 +241,7 @@ public final class VnRollbackEntry {
      * {@link #build} makes the copies.
      */
     public static class Builder {
+        private boolean pendingCommand;
         private int nodeIndex;
         private long waitRemainingMs;
         private String backgroundId;

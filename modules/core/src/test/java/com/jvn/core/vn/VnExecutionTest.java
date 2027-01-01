@@ -25,6 +25,34 @@ class VnExecutionTest {
     assertFalse(scene.hasActiveError());
   }
 
+  @Test void suspendedCommandSurvivesRollbackAndForward() {
+    var builder = new VnScenarioBuilder("test").dialogue("A", "Before");
+    for (int i = 0; i < 1000; i++) builder.waitMs(0);
+    var scene = new VnScene(builder.background("room").dialogue("B", "After").build());
+    scene.onEnter();
+    scene.advance();
+    assertNull(scene.getState().getCurrentBackgroundId());
+    assertTrue(scene.rollback());
+    assertTrue(scene.rollforward());
+    assertEquals("room", scene.getState().getCurrentBackgroundId());
+    assertEquals(2, scene.getState().getRollbackStack().size());
+  }
+
+  @Test void stepOffDialogueAndReportTheFailingInclude() {
+    var scene = new VnScene(new VnScenarioBuilder("test").dialogue("A", "Before")
+        .sourceLocation("part.vns", 2).external("bad", "x")
+        .sourceLocation("main.vns", 3).dialogue("B", "After").build());
+    scene.setInterop((cmd, active) -> { throw new IllegalArgumentException("bad command"); });
+    scene.onEnter();
+    scene.stepDialogue();
+    assertTrue(scene.isPausedAtBreakpoint());
+    assertNull(scene.getActiveError());
+    scene.resumeBreakpoint(false);
+    assertEquals("part.vns", scene.getActiveError().getSourceName());
+    assertEquals(2, scene.getActiveError().getLineNumber());
+    assertEquals(3, scene.getState().getCurrentNode().getSourceLine());
+  }
+
   @Test void loopReportsLineAndStopsUntilDismissed() {
     var scene = new VnScene(new VnScenarioBuilder("loop").label("again").sourceLine(13)
         .jump("again").build());

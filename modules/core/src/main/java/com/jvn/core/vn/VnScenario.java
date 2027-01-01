@@ -110,6 +110,7 @@ public class VnScenario {
     private final Map<String, VnBackground> backgrounds = new HashMap<>();
     private final Map<String, VnStagePreset> stagePresets = new HashMap<>();
     private final Map<String, VnGroup> groups = new HashMap<>();
+    private String sourceName;
     private int sourceLine;
 
     private Builder(String id) { this.id = id; }
@@ -120,7 +121,7 @@ public class VnScenario {
      */
     public Builder addNode(VnNode node) {
       if (node != null && node.getSourceLine() <= 0 && sourceLine > 0) {
-        node = node.withSourceLine(sourceLine);
+        node = node.withSourceLine(sourceName, sourceLine);
       }
       nodes.add(node);
       return this;
@@ -131,6 +132,11 @@ public class VnScenario {
      * means it is unknown.
      */
     public Builder sourceLine(int line) {
+      return sourceLocation(null, line);
+    }
+
+    Builder sourceLocation(String source, int line) {
+      sourceName = source;
       sourceLine = Math.max(0, line);
       return this;
     }

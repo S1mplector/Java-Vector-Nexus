@@ -683,6 +683,26 @@ public class FileEditorTab extends BorderPane {
     }
   }
 
+  private java.util.function.BiConsumer<File, Integer> onDebugSource;
+
+  public void setOnDebugSource(java.util.function.BiConsumer<File, Integer> listener) {
+    onDebugSource = listener;
+  }
+
+  private void navigateDebugSource(String source, int line) {
+    if (source == null || source.equals(resolveVnsSourceName()) || source.equals(resolveVnsScriptKey())) {
+      navigateToLine(line);
+    } else if (onDebugSource != null) {
+      try {
+        var root = ProjectScripts.rootFor(projectRoot, file);
+        var path = ProjectScripts.resolveInclude(root, source).toRealPath();
+        if (path.startsWith(root.toPath().toRealPath())) onDebugSource.accept(path.toFile(), line);
+      } catch (IOException e) {
+        if (onStatus != null) onStatus.accept("Cannot open " + source + ": " + e.getMessage());
+      }
+    }
+  }
+
   public void setOnOpenDiagnostics(Runnable listener) {
     this.onOpenDiagnostics = listener;
   }
@@ -1300,7 +1320,7 @@ public class FileEditorTab extends BorderPane {
 
     if (vnsDetachedOnly && vnsEditor != null && vnPreview != null) {
       var debugger = new VnsDebuggerPane(vnPreview, this::resolveVnsScriptKey,
-          () -> vnsEditor.getCurrentLine() + 1, this::navigateToLine, () -> runFromLabel(null));
+          () -> vnsEditor.getCurrentLine() + 1, this::navigateDebugSource, () -> runFromLabel(null));
       root.setBottom(debugger);
       root.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> {
         if (event.getCode() == javafx.scene.input.KeyCode.F9 && !event.isShortcutDown()

@@ -122,7 +122,7 @@ public class VnPreviewView extends StackPane {
   private void attachDebugger(VnScene target) {
     if (debugLine != null) {
       target.setBreakpointPredicate(line -> debugLine.test(line)
-          && debugScript.test(target.getState().getSourceScriptName()));
+          && debugScript.test(VnsDebuggerState.source(target, null)));
     }
   }
 
@@ -1698,6 +1698,7 @@ public class VnPreviewView extends StackPane {
       }
       previewSaveManager.applyToState(saveData, scene.getState());
       scene.onStateLoaded();
+      scene.onEnter();
       if (audio != null) {
         var s = scene.getState().getSettings();
         audio.setBgmVolume(s.getBgmVolume());

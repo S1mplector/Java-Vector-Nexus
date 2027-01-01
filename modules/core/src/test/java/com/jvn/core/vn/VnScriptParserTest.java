@@ -631,6 +631,7 @@ public class VnScriptParserTest {
       VnNode line = scen.getNodes().get(0);
       assertEquals("Alice", line.getDialogue().getSpeakerName());
       assertEquals("From include.", line.getDialogue().getText());
+      assertEquals("common.vns", line.getSourceName());
     }
   }
 

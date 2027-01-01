@@ -3,10 +3,9 @@ package com.jvn.editor.ui;
 import com.jvn.core.vn.VnErrorOverlay;
 import com.jvn.core.vn.VnNodeType;
 import com.jvn.core.vn.VnScene;
-import com.jvn.core.vn.VnState;
 import java.util.Objects;
 import java.util.TreeSet;
-import java.util.function.IntConsumer;
+import java.util.function.BiConsumer;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 import javafx.scene.control.Button;
@@ -31,7 +30,7 @@ final class VnsDebuggerPane extends TitledPane {
   private long nextRefresh;
 
   VnsDebuggerPane(VnPreviewView preview, Supplier<String> script, IntSupplier caret,
-                  IntConsumer navigate, Runnable restart) {
+                  BiConsumer<String, Integer> navigate, Runnable restart) {
     this.preview = preview;
     this.script = script;
     setText("VNS debugger");
@@ -44,8 +43,8 @@ final class VnsDebuggerPane extends TitledPane {
     Button start = new Button("Restart preview");
     start.setOnAction(event -> { restart.run(); refresh(); });
     location.setOnAction(event -> {
-      int line = targetLine(preview.debugScene(), preview.resolveVisibleError());
-      if (line > 0) navigate.accept(line);
+      int line = VnsDebuggerState.targetLine(preview.debugScene(), preview.resolveVisibleError());
+      if (line > 0) navigate.accept(VnsDebuggerState.source(preview.debugScene(), preview.resolveVisibleError()), line);
     });
     back.setOnAction(event -> {
       var scene = preview.debugScene();
@@ -59,7 +58,7 @@ final class VnsDebuggerPane extends TitledPane {
       var scene = preview.debugScene();
       if (scene != null) {
         if (scene.isPausedAtBreakpoint()) scene.resumeBreakpoint(true);
-        else if (atDialogue(scene)) scene.advance();
+        else if (atDialogue(scene)) scene.stepDialogue();
       }
       refresh();
     });
@@ -104,56 +103,26 @@ final class VnsDebuggerPane extends TitledPane {
     return node != null && node.getType() == VnNodeType.DIALOGUE;
   }
 
-  static int targetLine(VnScene scene, VnErrorOverlay error) {
-    if (error != null && error.getLineNumber() > 0) return error.getLineNumber();
-    var node = scene == null ? null : scene.getState().getCurrentNode();
-    return node == null ? -1 : node.getSourceLine();
-  }
-
   private void refresh() {
     VnScene scene = preview.debugScene();
     VnErrorOverlay error = preview.resolveVisibleError();
     boolean paused = scene != null && scene.isPausedAtBreakpoint();
-    int line = targetLine(scene, error);
-    String source = error != null && error.getSourceName() != null ? error.getSourceName()
-        : scene == null ? null : scene.getState().getSourceScriptName();
+    int line = VnsDebuggerState.targetLine(scene, error);
+    String source = VnsDebuggerState.source(scene, error);
     location.setText((paused ? "Paused · " : "") + (source == null ? "" : source)
         + (line > 0 ? " · Line " + line : ""));
-    location.setDisable(line <= 0 || (source != null && !Objects.equals(source, script.get())));
+    location.setDisable(line <= 0);
     back.setDisable(scene == null || !scene.canRollback());
     step.setDisable(scene == null || (!paused && !atDialogue(scene)));
     resume.setDisable(!paused);
     stops.setText(lines.isEmpty() ? "F9 toggles a breakpoint at the caret. Restart to catch earlier lines."
         : "Breakpoints on lines " + lines + " · F9 to toggle");
     String text = (error == null ? "" : error.getMessage() + "\n")
-        + (scene == null ? "Start a preview to inspect the story." : describe(scene.getState()));
+        + (scene == null ? "Start a preview to inspect the story." : VnsDebuggerState.describe(scene.getState()));
     if (!text.equals(inspector.getText())) {
       double scroll = inspector.getScrollTop();
       inspector.setText(text);
       inspector.setScrollTop(scroll);
     }
-  }
-
-  static String describe(VnState state) {
-    var node = state.getCurrentNode();
-    var out = new StringBuilder("Node ").append(state.getCurrentNodeIndex())
-        .append(" · ").append(node == null ? "End" : node.getType())
-        .append(" · Background ").append(state.getCurrentBackgroundId())
-        .append("\nVariables ").append(state.getVariables());
-    state.getVisibleCharacters().forEach((position, slot) -> character(out, position, slot));
-    state.getDetachedCharacters().forEach((id, detached) -> character(out, id, detached.getSlot()));
-    if (!state.getDynamicGroups().isEmpty()) out.append("\nGroups ").append(state.getDynamicGroups());
-    for (var screen : state.getOverlayScreens()) out.append("\nOverlay ").append(screen.getId());
-    var particles = state.getActiveParticleCommand();
-    if (particles != null) out.append("\nParticles ").append(particles.getPreset());
-    if (state.getActiveTransition() != null) out.append("\nTransition in progress");
-    if (state.getFlashAlpha() > 0) out.append("\nFlash");
-    if (state.getScreenShakeMagnitude() > 0) out.append("\nScreen shake");
-    return out.toString();
-  }
-
-  private static void character(StringBuilder out, Object position, VnState.CharacterSlot slot) {
-    out.append("\n").append(position).append(" · ").append(slot.getCharacterId())
-        .append(" · ").append(slot.getExpression()).append(" · Layer ").append(slot.getLayerOrder());
   }
 }
