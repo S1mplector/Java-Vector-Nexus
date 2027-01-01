@@ -43,7 +43,7 @@ public final class PuppeteerScriptLink {
      * @throws IllegalStateException if the script has fewer lines
      */
     public static PuppeteerScriptLink insertAfter(String source, int line) {
-        return new PuppeteerScriptLink(source, ScriptInsertionPlace.after(source, line), true, false);
+        return new PuppeteerScriptLink(source, line, true, false);
     }
 
     /**
@@ -60,7 +60,7 @@ public final class PuppeteerScriptLink {
     private PuppeteerScriptLink(String source, int line, boolean insert, boolean reference) {
         this.reference = reference;
         int offset = lineStart(source, line);
-        String previous = line > 0 ? source.substring(lineStart(source, line - 1), offset).strip() : "";
+        String previous = line > 0 ? previousLine(source, line) : "";
         marked = !insert && ID.matcher(previous).matches();
         marker = marked ? previous : PREFIX + UUID.randomUUID();
         if (!insert) opened(read(source, offset, reference));
@@ -73,9 +73,14 @@ public final class PuppeteerScriptLink {
     }
 
     private void track(String source, int line) {
-        tracker = isNew() ? new ScriptPositionTracker(source, line, 1, ScriptPositionTracker.Kind.LINE)
-            : new ScriptPositionTracker(source, line, lineNumber(expected, expected.length()) + 1,
-                reference ? ScriptPositionTracker.Kind.REFERENCE : ScriptPositionTracker.Kind.INLINE);
+        if (isNew()) {
+            var place = ScriptInsertionPlace.after(source, line);
+            tracker = new ScriptPositionTracker(source, place.first(), place.count(),
+                place.timeline() ? ScriptPositionTracker.Kind.INLINE : ScriptPositionTracker.Kind.LINES);
+            return;
+        }
+        tracker = new ScriptPositionTracker(source, line, lineNumber(expected, expected.length()) + 1,
+            reference ? ScriptPositionTracker.Kind.REFERENCE : ScriptPositionTracker.Kind.INLINE);
     }
 
     /**
@@ -210,8 +215,10 @@ public final class PuppeteerScriptLink {
         if (!marked) {
             int line = tracker.find(source);
             if (line == ScriptPositionTracker.UNKNOWN) throw ambiguous();
+            // With another identifier, it is the animation of another link, and a second one would break that link.
+            if (!isNew() && line > 0 && ID.matcher(previousLine(source, line)).matches()) throw ambiguous();
             // An edit can have brought lines together that an animation must not split.
-            return lineStart(source, isNew() ? ScriptInsertionPlace.after(source, line) : line);
+            return lineStart(source, isNew() ? ScriptInsertionPlace.after(source, line).last() : line);
         }
         int start = source.indexOf(marker);
         if (start < 0 || source.indexOf(marker, start + 1) >= 0) throw ambiguous();
@@ -298,6 +305,10 @@ public final class PuppeteerScriptLink {
 
     private static int lineNumber(String source, int offset) {
         return (int) source.substring(0, offset).chars().filter(c -> c == '\n').count();
+    }
+
+    private static String previousLine(String source, int line) {
+        return source.substring(lineStart(source, line - 1), lineStart(source, line)).strip();
     }
 
     private static int lineStart(String source, int line) {

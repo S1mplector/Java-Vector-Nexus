@@ -278,4 +278,35 @@ class PuppeteerScriptLinkTest {
         assertTrue(apply(PuppeteerScriptLink.insertAfter(source, 0), source, CODE, false).contains("}\r\nA: Two\nA: Three"));
         assertFalse(apply(PuppeteerScriptLink.insertAfter(source, 1), source, CODE, false).contains("}\r"));
     }
+
+    @Test void aPlaceBelowAnAnimationBelongsToThatAnimation() {
+        String other = "timeline {\n  wait 200\n}\n";
+        String source = other + "A: One\n" + BLOCK;
+        var link = PuppeteerScriptLink.insertAfter(source, 4);
+        assertEquals(6, link.line(source));
+        assertEquals(7, link.line(source.replace("  wait 100", "  wait 100\n  wait 300")));
+        // Only the closing brace at the end looks the same.
+        assertThrows(IllegalStateException.class, () -> link.line("A: One\n" + other));
+    }
+
+    @Test void anAnimationIsNotMixedUpWithItsNewCopy() {
+        String source = "A: One\n" + BLOCK + "A: Two\nA: Three";
+        var link = PuppeteerScriptLink.existing(source, 1, false);
+        assertEquals(1, link.line("A: One\n" + BLOCK + "A: Two\n" + BLOCK + "A: Three"));
+        // Either of them could be the copy.
+        String unclear = "A: One\nA: New\n" + BLOCK + "A: Newer\n" + BLOCK + "A: Two\nA: Three";
+        assertThrows(IllegalStateException.class, () -> link.line(unclear));
+        String adjacent = "A: One\n" + BLOCK + BLOCK + "A: Two\nA: Three";
+        assertThrows(IllegalStateException.class, () -> link.line(adjacent));
+    }
+
+    @Test void anAnimationAppliedFromAnotherWindowKeepsItsIdentifier() {
+        String source = "A: One\n" + BLOCK + "A: Two";
+        var first = PuppeteerScriptLink.existing(source, 1, false);
+        var second = PuppeteerScriptLink.existing(source, 1, false);
+        String applied = apply(first, source, BLOCK, false);
+        assertThrows(IllegalStateException.class, () -> second.prepare(applied, CODE, false));
+        String changed = apply(first, applied, CODE, false);
+        assertThrows(IllegalStateException.class, () -> second.prepare(changed, CODE, false));
+    }
 }

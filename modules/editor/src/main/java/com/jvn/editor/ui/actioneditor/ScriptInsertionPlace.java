@@ -28,29 +28,36 @@ final class ScriptInsertionPlace {
     private ScriptInsertionPlace() {}
 
     /**
-     * Returns the line after which the animation goes: the given line, or a later one.
+     * Lines after which an animation goes: one line, or all the lines that belong together.
+     *
+     * @param timeline whether the lines are a {@code timeline} block
+     */
+    record Place(int first, int last, boolean timeline) {
+        int count() { return last - first + 1; }
+    }
+
+    /**
+     * Returns the lines after which the animation goes. They include the given line or are below it.
      *
      * @param source the script
      * @param line line from which Puppeteer was opened. One that the script doesn't have is returned as it is.
      */
-    static int after(String source, int line) {
+    static Place after(String source, int line) {
         String[] lines = source.split("\n", -1);
-        int place = line;
-        boolean passed = false;
+        Place place = null;
         int menus = 0;
         for (int i = 0; i < lines.length; i++) {
             String text = lines[i].strip();
             if (text.equals("[menu]")) menus++;
             if (text.equals("[/menu]")) menus--;
             int end = lastLine(lines, i, text, menus > 0);
-            if (!passed && end >= line) {
-                place = end;
-                passed = true;
+            if (place == null && end >= line) {
+                place = end == i ? new Place(line, line, false) : new Place(i, end, text.startsWith("timeline"));
             }
-            if (passed && SCENARIO.matcher(text).matches()) return Math.max(place, i);
+            if (place != null && SCENARIO.matcher(text).matches()) return new Place(i, i, false);
             i = end;
         }
-        return place;
+        return place == null ? new Place(line, line, false) : place;
     }
 
     /** Returns the last of the lines that belong together with a line, or the line itself. */

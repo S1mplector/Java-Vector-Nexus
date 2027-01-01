@@ -17,13 +17,15 @@ import java.util.Map;
  * returns {@link #UNKNOWN} otherwise. A script often has the same animation or an empty line several times. Such lines
  * are told apart by what is around them. It tries, in this order:
  * <ol>
- *   <li>The lines are outside of the part that changed.
+ *   <li>The lines are outside of the part that changed, and more than braces and empty lines show this.
  *   <li>Their text is in both scripts exactly once.
  *   <li>Their text together with a few lines around it is in both scripts exactly once.
  *   <li>Between the nearest lines above and below that are unique in both scripts, their text is there as often as
  *       before. They are then the same one of these, counted from above.
  *   <li>For an animation that was edited, the same rule with any animation instead of its text.
  * </ol>
+ * If the script has the tracked text more or less often than before, everything up to the nearest unique lines has to be
+ * unchanged as well.
  *
  * <p>Spaces at both ends of a line and the kind of line ending don't matter. Lines are counted from 0. Each search reads
  * both scripts completely, so it is meant for actions of the user and not for every key press.
@@ -36,8 +38,8 @@ final class ScriptPositionTracker {
 
     /** What the tracked lines are. */
     enum Kind {
-        /** One line that isn't an animation. If it is edited, it can't be found any more. */
-        LINE,
+        /** Lines that aren't an animation. If one of them is edited, they can't be found any more. */
+        LINES,
         /** A complete {@code timeline { ... }} block. */
         INLINE,
         /** One line that plays a named animation. */
@@ -55,6 +57,7 @@ final class ScriptPositionTracker {
      * @param original the script
      * @param first the first of the lines
      * @param count number of lines, at least 1
+     * @param kind what the lines are, which decides whether they can be found after they were edited themselves
      */
     ScriptPositionTracker(String original, int first, int count, Kind kind) {
         this.original = original;
@@ -78,11 +81,18 @@ final class ScriptPositionTracker {
         if (current.equals(original)) return first;
         List<String> before = lines(original);
         List<String> now = lines(current);
+        List<String> tracked = before.subList(first, first + count);
+        boolean telling = telling(tracked);
+        int line = find(before, now, tracked, telling);
+        List<Integer> same = occurrences(now, tracked);
+        if (!telling || !same.contains(line) || same.size() == occurrences(before, tracked).size()) return line;
+        // Only the lines around it can show that it is neither a new copy nor another one that was left.
+        return sameNeighbors(before, now, line) ? line : UNKNOWN;
+    }
+
+    private int find(List<String> before, List<String> now, List<String> tracked, boolean telling) {
         int outside = outsideOfChange(before, now);
         if (outside != UNKNOWN) return outside;
-
-        List<String> tracked = before.subList(first, first + count);
-        boolean telling = tracked.stream().anyMatch(ScriptPositionTracker::telling);
         if (telling && occurrences(before, tracked).size() == 1) {
             List<Integer> found = occurrences(now, tracked);
             if (found.size() == 1) {
@@ -94,6 +104,13 @@ final class ScriptPositionTracker {
         int line = withContext(before, now);
         if (line == UNKNOWN) line = betweenLandmarks(before, now, tracked, telling);
         return line == UNKNOWN ? edited(before, now) : line;
+    }
+
+    /** Returns whether both sides are the same as before, up to the nearest landmark or the end of the script. */
+    private boolean sameNeighbors(List<String> before, List<String> now, int line) {
+        Region region = region(before, now);
+        return region != null && line - region.nowAbove == first - region.above && region.nowBelow - line == region.below - first
+            && before.subList(region.above + 1, region.below).equals(now.subList(region.nowAbove + 1, region.nowBelow));
     }
 
     /**
@@ -126,9 +143,11 @@ final class ScriptPositionTracker {
         int bottom = 0;
         while (bottom < shorter
             && before.get(before.size() - 1 - bottom).equals(now.get(now.size() - 1 - bottom))) bottom++;
-        if (first + count <= Math.min(top, shorter - bottom)) return first;
+        if (first + count <= Math.min(top, shorter - bottom) && telling(before.subList(0, first + count))) return first;
         int fromEnd = before.size() - first;
-        return fromEnd <= Math.min(bottom, shorter - top) ? now.size() - fromEnd : UNKNOWN;
+        // Any script can end with the same brace.
+        return fromEnd <= Math.min(bottom, shorter - top) && telling(before.subList(first, before.size()))
+            ? now.size() - fromEnd : UNKNOWN;
     }
 
     /** Looks for the tracked lines with one to {@link #MAX_CONTEXT} lines on each side, as far as the script has them. */
@@ -136,8 +155,7 @@ final class ScriptPositionTracker {
         for (int around = 1; around <= MAX_CONTEXT; around++) {
             int from = Math.max(0, first - around);
             List<String> context = before.subList(from, Math.min(before.size(), first + count + around));
-            if (context.stream().noneMatch(ScriptPositionTracker::telling)
-                || occurrences(before, context).size() > 1) continue;
+            if (!telling(context) || occurrences(before, context).size() > 1) continue;
             List<Integer> found = occurrences(now, context);
             if (found.size() == 1) return found.getFirst() + first - from;
             if (found.isEmpty()) return UNKNOWN;
@@ -160,7 +178,7 @@ final class ScriptPositionTracker {
     }
 
     private int edited(List<String> before, List<String> now) {
-        if (kind == Kind.LINE) return UNKNOWN;
+        if (kind == Kind.LINES) return UNKNOWN;
         Region region = region(before, now);
         if (region == null) return UNKNOWN;
         Map<Integer, Integer> then = animations(before, region.above, region.below);
@@ -220,6 +238,8 @@ final class ScriptPositionTracker {
     private static boolean telling(String line) {
         return line.codePoints().anyMatch(Character::isLetterOrDigit);
     }
+
+    private static boolean telling(List<String> lines) { return lines.stream().anyMatch(ScriptPositionTracker::telling); }
 
     private static List<Integer> occurrences(List<String> script, List<String> part) {
         List<Integer> found = new ArrayList<>();
