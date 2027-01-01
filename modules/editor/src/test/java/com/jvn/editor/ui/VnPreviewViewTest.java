@@ -55,6 +55,14 @@ class VnPreviewViewTest {
   }
 
   @Test
+  void cursorInMainScriptSkipsMatchingLineInAnInclude() {
+    var story = new com.jvn.core.vn.VnScenarioBuilder("story")
+        .sourceLocation("intro.vns", 5).dialogue("A", "Earlier")
+        .sourceLocation("main.vns", 5).dialogue("B", "Here").build();
+    assertEquals(1, VnPreviewView.findLaunchNodeIndexForSourceLine(story, 5, "main.vns"));
+  }
+
+  @Test
   void cursorLaunchAtLineEighteenSelectsThe1716Dialogue() throws Exception {
     VnScenario scenario = new VnScriptParser().parseFromString(String.join("\n",
         "@scenario cursor_repro",

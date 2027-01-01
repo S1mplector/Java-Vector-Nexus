@@ -8,12 +8,23 @@ How to diagnose and fix problems in VNS scripts — parse errors, runtime issues
 
 ### Preview debugger
 
-1. Put the caret on an executable VNS line and press **F9**. The **VNS debugger** below the script lists the breakpoints in this tab.
+1. Click the line number of an executable command or put the caret there and press **F9**. A red dot marks the breakpoint. The **VNS debugger** below the script lists the breakpoints in this tab.
 2. Choose **Restart preview** to run the current buffer from the beginning. A breakpoint pauses before the command runs. Click the line link to return to the command or the reported error in this script.
 3. **Step** executes a stopped command, pausing again before the next immediate command. At dialogue, Step advances the line. Let waits finish and make choices in the preview. **Continue** runs to the next breakpoint or normal interaction.
 4. **Back** restores the previous dialogue snapshot. Check variables, character expressions, layers, groups and active effects in the inspector.
 
-Breakpoints use line numbers. Check them after inserting or deleting lines. They apply to this script in its own preview window and stay out of saved projects and exports. Collapsing the panel resumes a stopped command and disables breakpoints until you expand it again. Playback already started by the audio backend can continue during a stop.
+### Editing a running preview
+
+Breakpoints and bookmarks move when you insert or remove lines above them. Deleting a whole marked line removes its marker. Check markers after replacing or rearranging a block of commands. Breakpoints belong to the open tab and stay out of saved projects and exports.
+
+The debugger flags edits that haven't reached the preview. The running preview continues to use the earlier script, with its line links adjusted to the editor. Choose one of these actions to run your changes.
+
+- Press **Shift+R** in the preview window to save and reload. The editor tries to match the current command in the edited script, keeps live variable values and remaps call returns when all their call sites still match. If it cannot match the command, it resumes at the preceding label when available, otherwise at the beginning. Rollback history starts fresh.
+- Choose **Restart preview** in the debugger to run the current buffer from the start. Use this after changing initial values, reorganizing branches or editing included files.
+
+For example, pause on a line of dialogue, insert a comment above it, then press **Shift+R** in the preview. The breakpoint should still stop on the same line of dialogue.
+
+Collapsing the panel resumes a stopped command and disables breakpoints until you expand it again. Playback already started by the audio backend can continue during a stop.
 
 ### Editor VNS Diagnostics Panel
 
