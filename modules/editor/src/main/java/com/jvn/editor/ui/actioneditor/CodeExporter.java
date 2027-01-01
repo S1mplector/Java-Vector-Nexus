@@ -27,7 +27,7 @@ public class CodeExporter {
         /**
          * Loses the easing on the way to keyframes at fractions of a microsecond, because the end of an action and
          * the start of the next one were rounded differently. A mirrored member of a group that changes its scale is
-         * mirrored twice.
+         * mirrored twice. Values that change in many tiny steps don't change at all.
          */
         UNEVEN_ROUNDING(false, true, true),
         /** Rough where a group and its member both move, and wrong where the position and the pivot are both keyed. */
@@ -56,8 +56,22 @@ public class CodeExporter {
         private double duration(double startTime, double endTime) {
             return current ? quantizeTime(endTime) - quantizeTime(startTime) : endTime - startTime;
         }
+
+        /**
+         * Returns whether a stretch between two keyframes needs an action. Tiny changes are left out until they add
+         * up to one that matters.
+         *
+         * @param start value at the start of the stretch
+         * @param end value at its end
+         * @param written value of the last action, which is what the game has at the start
+         */
+        private boolean changes(double start, double end, double written) {
+            return Math.abs(end - start) > VALUE_TOLERANCE || (current && Math.abs(end - written) > VALUE_TOLERANCE);
+        }
     }
 
+    /** Smaller changes of a value aren't written. */
+    private static final double VALUE_TOLERANCE = 0.001;
     private static final double TIME_QUANTIZATION_FACTOR = 1000.0; // 0.001ms
     /** Attributes of an entity's comment for values that {@link AnimationProject.SceneEntitySnapshot} doesn't have. */
     static final Map<String, PropertyType> RESTING_TRANSFORM = Collections.unmodifiableMap(new TreeMap<>(Map.of(
@@ -776,6 +790,8 @@ public class CodeExporter {
         List<Double> times = collectUniqueTimes(list1, list2);
         emitInitialPropertyEvent(events, project, target, track, p1, p2, actionType, source, format, hasP1, hasP2);
 
+        double written1 = hasP1 ? exportedValue(source, target, track, p1, format, 0.0) : 0;
+        double written2 = hasP2 ? exportedValue(source, target, track, p2, format, 0.0) : 0;
         for (int i = 0; i < times.size() - 1; i++) {
             double startTime = times.get(i);
             double endTime = times.get(i + 1);
@@ -790,9 +806,11 @@ public class CodeExporter {
             if (easingSpec == null && list2 != null) easingSpec = findEasingSpecAt(list2, endTime);
             if (easingSpec == null) easingSpec = EasingSpec.of(Easing.Type.LINEAR);
 
-            boolean changed = (hasP1 && Math.abs(endVal1 - startVal1) > 0.001) ||
-                             (hasP2 && Math.abs(endVal2 - startVal2) > 0.001);
+            boolean changed = (hasP1 && format.changes(startVal1, endVal1, written1))
+                || (hasP2 && format.changes(startVal2, endVal2, written2));
             if (!changed) continue;
+            written1 = endVal1;
+            written2 = endVal2;
 
             Keyframe endKf = findKeyframeAt(list1, endTime);
             if (endKf == null && list2 != null) endKf = findKeyframeAt(list2, endTime);
@@ -1019,13 +1037,15 @@ public class CodeExporter {
             events.add(ev);
         }
 
+        double written = first.getValue();
         for (int i = 0; i + 1 < keyframes.size(); i++) {
             Keyframe start = keyframes.get(i);
             Keyframe end = keyframes.get(i + 1);
             if (start == null || end == null) continue;
             double duration = format.duration(start.getTimeMs(), end.getTimeMs());
             if (duration < 0.0) continue;
-            if (Math.abs(end.getValue() - start.getValue()) <= 0.001) continue;
+            if (!format.changes(start.getValue(), end.getValue(), written)) continue;
+            written = end.getValue();
 
             TimelineEvent ev = new TimelineEvent();
             ev.actionType = actionTypeForCustomProperty(normalizedKey);

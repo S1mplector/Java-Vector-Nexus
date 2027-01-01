@@ -99,6 +99,27 @@ class TimelineExportFidelityTest {
         assertOlderCodeRestores(project, false, CodeExporter.Format.UNEVEN_ROUNDING);
     }
 
+    @Test
+    void manyTinyChangesAddUp() {
+        AnimationProject project = new AnimationProject();
+        project.setTotalDurationMs(1000);
+        EntityTrack hero = project.getOrCreateTrack("hero");
+        for (int i = 0; i <= 100; i++) {
+            hero.addKeyframe(PropertyType.ALPHA, new Keyframe(i * 10, 1 - i * 0.0009));
+            hero.addCustomKeyframe("glow", new Keyframe(i * 10, 2 + i * 0.0009));
+        }
+
+        TimelineData.Track game = game(CodeExporter.export(project)).getTrack("hero");
+
+        for (double time = 0; time <= 1000; time += 25) {
+            assertEquals(hero.getValueAt(PropertyType.ALPHA, time),
+                game.getValueAt(TimelineData.Property.ALPHA, time), 0.0015, "alpha at " + time);
+            assertEquals(hero.getCustomValueAt("glow", time, 0), game.getCustomValueAt("glow", time, 0), 0.0015,
+                "glow at " + time);
+        }
+        assertOlderCodeRestores(project, false, CodeExporter.Format.UNEVEN_ROUNDING);
+    }
+
     /** {@code arm} is at (300, 400) in the scene and belongs to the group {@code rig}, which has no keyframes yet. */
     private static AnimationProject rig() {
         AnimationProject project = new AnimationProject();
