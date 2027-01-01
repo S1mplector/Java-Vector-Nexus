@@ -11,6 +11,24 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class JesRpgTest {
   @Test
+  void defenseIsAvailableToCustomHandlersWhileBuiltInDamageStaysExact() throws Exception {
+    JesScene2D scene = scene("""
+        item "shield" { type: "equipment" equipSlot: "weapon" defBonus: 5 }
+        entity "hero" { component Stats { atk: 6 } }
+        entity "slime" {
+          component Stats { maxHp: 30 hp: 30 def: 4 }
+          component Equipment { weapon: "shield" }
+        }
+        timeline { damage "slime" { amount: 3 } }
+        """);
+    assertEquals(9, scene.getStats("slime").getDef());
+    scene.update(1);
+    assertEquals(27, scene.getStats("slime").getHp());
+    scene.invokeCall("attack", Map.of("attacker", "hero", "target", "slime"));
+    assertEquals(21, scene.getStats("slime").getHp());
+  }
+
+  @Test
   void anAttackerWithoutStatsDoesNotDamageItsTarget() throws Exception {
     JesScene2D scene = scene("""
         entity "slime" { component Stats { maxHp: 30 hp: 30 } }

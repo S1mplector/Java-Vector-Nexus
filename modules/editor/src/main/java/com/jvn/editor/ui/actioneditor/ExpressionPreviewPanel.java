@@ -1,5 +1,8 @@
 package com.jvn.editor.ui.actioneditor;
 
+import javafx.application.Platform;
+import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.scene.image.Image;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
@@ -11,7 +14,11 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.concurrent.CompletableFuture;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
@@ -55,7 +62,33 @@ public final class ExpressionPreviewPanel extends VBox {
         thumbnailPaths = paths;
     }
 
-    private final java.util.Map<String, javafx.scene.image.Image> images = new java.util.LinkedHashMap<>();
+    private final java.util.Map<String, ReadOnlyObjectWrapper<Image>> images = new java.util.LinkedHashMap<>();
+    private final java.util.Set<CompletableFuture<Image>> pending = new java.util.HashSet<>();
+
+    private ReadOnlyObjectWrapper<Image> thumbnail(String path) {
+        var result = new ReadOnlyObjectWrapper<Image>();
+        var read = CompletableFuture.supplyAsync(() -> {
+            // Keep file access off the FX thread and release the file before publishing the image.
+            try (var stream = Files.newInputStream(Path.of(path))) {
+                return new Image(stream, 160, 256, true, true);
+            } catch (IOException | IllegalArgumentException | SecurityException missing) {
+                return null;
+            }
+        });
+        pending.add(read);
+        read.whenCompleteAsync((image, error) -> {
+            pending.remove(read);
+            if (images.get(path) == result && image != null && !image.isError()) result.set(image);
+        }, Platform::runLater);
+        return result;
+    }
+
+    /** Stop requesting thumbnails and return a signal for callers retiring the project directory. */
+    CompletableFuture<Void> releaseThumbnails() {
+        thumbnailPaths = null;
+        images.clear();
+        return CompletableFuture.allOf(pending.toArray(CompletableFuture<?>[]::new));
+    }
 
     public ExpressionPreviewPanel() {
         super(6);
@@ -76,18 +109,20 @@ public final class ExpressionPreviewPanel extends VBox {
                 stack.setPrefSize(48, 46);
                 for (String path : thumbnailPaths.apply(activeCharacterId, name)) {
                     if (path == null || path.isBlank()) continue;
-                    var image = images.computeIfAbsent(path, file -> new javafx.scene.image.Image(
-                        new java.io.File(file).toURI().toString(), 160, 256, true, true, true));
-                    var view = new javafx.scene.image.ImageView(image);
+                    var thumbnail = images.computeIfAbsent(path, ExpressionPreviewPanel.this::thumbnail);
+                    var view = new javafx.scene.image.ImageView();
+                    view.imageProperty().bind(thumbnail);
                     view.setFitWidth(48);
                     view.setFitHeight(46);
                     view.setPreserveRatio(true);
                     // In tall sprites the face occupies only a few pixels at list size.
                     view.viewportProperty().bind(javafx.beans.binding.Bindings.createObjectBinding(() -> {
+                        Image image = thumbnail.get();
+                        if (image == null) return null;
                         double width = image.getWidth(), height = image.getHeight();
                         if (width <= 0 || height <= width * 1.4) return null;
                         return new javafx.geometry.Rectangle2D(0, 0, width, width);
-                    }, image.widthProperty(), image.heightProperty()));
+                    }, thumbnail));
                     stack.getChildren().add(view);
                 }
                 if (!stack.getChildren().isEmpty()) setGraphic(stack);

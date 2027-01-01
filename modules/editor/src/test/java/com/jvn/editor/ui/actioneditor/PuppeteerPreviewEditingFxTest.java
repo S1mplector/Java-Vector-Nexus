@@ -36,6 +36,53 @@ class PuppeteerPreviewEditingFxTest {
         });
     }
 
+    @Test void steppingPausesPlaybackAndSamplesTheFrameGridWithoutAddingKeys() throws Exception {
+        withWindow(window -> {
+            var track = window.project.getTrack("a");
+            track.addKeyframe(PropertyType.Y, new Keyframe(0, 20));
+            track.addKeyframe(PropertyType.Y, new Keyframe(1000, 170));
+            window.timelinePanel.setSelectedEntity("a");
+            window.animationPreview.setOnionSkinning(true);
+            window.animationPreview.setShowInterpolationGhosts(true);
+            window.project.setPlayheadMs(18);
+            window.play();
+            window.stepFrame(true);
+            assertFalse(window.project.isPlaying());
+            assertEquals(1000.0 / 15, window.project.getPlayheadMs(), 0.001);
+            assertEquals(10.0, window.scene.find("a").getX(), 0.001);
+            assertEquals(30.0, window.scene.find("a").getY(), 0.001);
+            window.stepFrame(false);
+            assertEquals(0.0, window.project.getPlayheadMs(), 0.001);
+            assertEquals(2, track.getKeyframes(PropertyType.Y).size());
+            assertFalse(track.hasKeyframes(PropertyType.X));
+        });
+    }
+
+    @Test void snappingPastedAndDuplicatedBlocksPreservesSubframeTimingAndOverlappingValues() throws Exception {
+        withWindow(window -> {
+            var timeline = window.timelinePanel;
+            var track = window.project.getTrack("a");
+            timeline.setSelectedEntity("a");
+            timeline.setSelectedProperty(PropertyType.X);
+            timeline.setSnapEnabled(true);
+            timeline.setSnapStepMs(50);
+            timeline.setCopiedKeyframes(java.util.List.of(
+                new TimelinePanel.ClipboardEntry("a", false, PropertyType.X, new Keyframe(0, 20), 0),
+                new TimelinePanel.ClipboardEntry("a", false, PropertyType.X, new Keyframe(12, 30), 12),
+                new TimelinePanel.ClipboardEntry("a", false, PropertyType.X, new Keyframe(50, 40), 50)));
+            window.project.setPlayheadMs(102);
+            assertTrue(timeline.pasteCopiedKeyframesAtPlayhead());
+            assertEquals(3, timeline.getSelectedKeyframes().size());
+            assertEquals(30, track.findKeyframeAt(PropertyType.X, 112).getValue());
+            assertTrue(timeline.duplicateSelectedKeyframes(50));
+            assertEquals(20, track.findKeyframeAt(PropertyType.X, 150).getValue());
+            assertEquals(30, track.findKeyframeAt(PropertyType.X, 162).getValue());
+            assertEquals(40, track.findKeyframeAt(PropertyType.X, 200).getValue());
+            window.executeUndo();
+            assertEquals(40, track.findKeyframeAt(PropertyType.X, 150).getValue());
+        });
+    }
+
     @Test void firstKeyAndSetPoseKeepTheLocalTransformUnderAGroup() throws Exception {
         withWindow(window -> {
             var track = window.project.getTrack("a");

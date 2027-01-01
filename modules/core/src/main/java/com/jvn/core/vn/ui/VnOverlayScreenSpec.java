@@ -2,6 +2,7 @@ package com.jvn.core.vn.ui;
 
 import com.jvn.core.math.Scalars;
 import com.jvn.core.text.TextValues;
+import com.jvn.core.vn.VnState;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -84,6 +85,12 @@ public class VnOverlayScreenSpec {
     this.timerTarget = TextValues.trimOr(timerTarget, "");
     this.returnKey = TextValues.trimOr(returnKey, "screen.return");
     this.buttons = buttons == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(buttons));
+  }
+
+  /** A screen with its own countdown, bound to the destination story if reactive. */
+  public VnOverlayScreenSpec copyFor(VnState state) {
+    return new VnOverlayScreenSpec(id, title, text, x, y, width, height, modal, dimBackground, dismissOnAdvance,
+        callScreen, timerRemainingMs, timerAction, timerTarget, returnKey, buttons);
   }
 
   public String getId() { return id; }

@@ -22,7 +22,12 @@ import com.jvn.core.vn.text.TextParser;
  * - Explicit node types (SHOW, HIDE, WAIT, AUDIO, TRANSITION)
  */
 public class VnScene implements Scene {
-  private static final int MAX_INSTANT_CHAIN = 1000; // Safety limit for instant node chains
+  private static final int INSTANT_BUDGET = 1000;
+  private static final int MAX_BATCHES = 100;
+  private int pendingBatches;
+  private java.util.function.IntPredicate breakpoint;
+  private boolean pausedBeforeNode;
+  private boolean stopAtNextNode;
   private static final Logger log = LoggerFactory.getLogger(VnScene.class);
 
   private final VnState state;
@@ -173,7 +178,7 @@ public class VnScene implements Scene {
               try {
                 interop.handle(node.getExternalCommand(), this);
               } catch (Exception ex) {
-                reportInteropException("preflight", node.getExternalCommand(), ex);
+                reportInteropException("preflight", node, ex);
               }
             }
           }
@@ -194,6 +199,14 @@ public class VnScene implements Scene {
 
   @Override
   public void update(long deltaMs) {
+    if (pausedBeforeNode) return;
+    if (pendingBatches != 0) {
+      if (pendingBatches < MAX_BATCHES || !hasActiveError()) {
+        int batches = pendingBatches == MAX_BATCHES ? 0 : pendingBatches;
+        runCommands(batches, false, false);
+      }
+      return;
+    }
     // Update any active BGM fade regardless of node processing
     if (bgmFadeActive && audioFacade != null) {
       bgmFadeRemainingMs = Math.max(0, bgmFadeRemainingMs - deltaMs);
@@ -316,6 +329,7 @@ public class VnScene implements Scene {
    * Advance to the next node.
    */
   public void advance() {
+    if (pausedBeforeNode || pendingBatches != 0) return;
     VnNode current = state.getCurrentNode();
     if (current == null || current.getType() == VnNodeType.CHOICE || current.getType() == VnNodeType.END) return;
 
@@ -346,6 +360,7 @@ public class VnScene implements Scene {
    * and only a subsequent click advances.
    */
   public void advanceFromClick() {
+    if (pausedBeforeNode || pendingBatches != 0) return;
     VnNode current = state.getCurrentNode();
     if (current == null) return;
     if (releaseTextTagWait()) return;
@@ -395,6 +410,7 @@ public class VnScene implements Scene {
    * @param choiceIndex index in the node's list, which includes unavailable choices
    */
   public void selectChoice(int choiceIndex) {
+    if (pausedBeforeNode || pendingBatches != 0) return;
     VnNode current = state.getCurrentNode();
     if (current == null || current.getType() != VnNodeType.CHOICE) return;
 
@@ -415,13 +431,58 @@ public class VnScene implements Scene {
    * Replaces recursive processCurrentNode() for safer execution on long action chains.
    */
   private void processCurrentNode() {
-    int instantCount = 0;
+    boolean step = stopAtNextNode;
+    stopAtNextNode = false;
+    runCommands(0, false, step);
+  }
 
-    while (instantCount < MAX_INSTANT_CHAIN) {
+  /** Install an optional editor breakpoint predicate on one-based source lines. */
+  public void setBreakpointPredicate(java.util.function.IntPredicate predicate) {
+    breakpoint = predicate;
+  }
+
+  /** True before the stopped command has changed game state. */
+  public boolean isPausedAtBreakpoint() { return pausedBeforeNode; }
+
+  /** Execute this command once, then stop at the next instant command boundary if requested. */
+  public void resumeBreakpoint(boolean singleStep) {
+    if (pausedBeforeNode) runCommands(0, true, singleStep);
+  }
+
+  /** Step off an already displayed line without running all subsequent instant commands. */
+  public void stepDialogue() {
+    VnNode node = state.getCurrentNode();
+    if (node == null || node.getType() != VnNodeType.DIALOGUE || pausedBeforeNode || pendingBatches != 0) return;
+    stopAtNextNode = true;
+    try {
+      advance();
+    } finally {
+      stopAtNextNode = false;
+    }
+  }
+
+  private void resetExecution() {
+    stopAtNextNode = false;
+    pausedBeforeNode = false;
+    if (pendingBatches == MAX_BATCHES) clearActiveError();
+    pendingBatches = 0;
+  }
+
+  private void runCommands(int completedBatches, boolean resume, boolean singleStep) {
+    pausedBeforeNode = false;
+    pendingBatches = 0;
+    int instantCount = 0;
+    while (instantCount < INSTANT_BUDGET) {
       // Whatever blocked the previous node must not advance the one entered now.
       clearNodeBlocking();
       VnNode node = state.getCurrentNode();
       if (node == null) return;
+      if (!(resume && instantCount == 0)
+          && (singleStep || (breakpoint != null && node.getSourceLine() > 0
+              && breakpoint.test(node.getSourceLine())))) {
+        pausedBeforeNode = true;
+        return;
+      }
 
       state.setWaitingForInput(false);
       state.setTextRevealProgress(0);
@@ -542,8 +603,16 @@ public class VnScene implements Scene {
       }
     }
 
-    // Safety: if we hit MAX_INSTANT_CHAIN, log warning but don't crash
-    log.warn("Hit max instant chain limit ({}). Possible infinite loop in script.", MAX_INSTANT_CHAIN);
+    // Keep the next command pending, including when it is dialogue. Input cannot skip it.
+    VnNode next = state.getCurrentNode();
+    if (next == null) return;
+    pendingBatches = completedBatches + 1;
+    if (pendingBatches == MAX_BATCHES) {
+      String message = "Possible script loop after " + (MAX_BATCHES * INSTANT_BUDGET)
+          + " instant commands. Check jumps and loop conditions. Ignore to run another batch.";
+      log.warn("{} (line {})", message, next.getSourceLine());
+      setActiveError(VnErrorOverlay.runtimeError(sourceOf(next), next.getSourceLine(), message, null));
+    }
   }
 
   private boolean wasCurrentNodeReadBefore() {
@@ -758,7 +827,7 @@ public class VnScene implements Scene {
       try {
         res = interop.handle(cmd, this);
       } catch (Exception ex) {
-        reportInteropException("external", cmd, ex);
+        reportInteropException("external", node, ex);
       }
     }
     if (res == null || res.shouldAdvance()) {
@@ -767,7 +836,12 @@ public class VnScene implements Scene {
     return res == null || res.shouldContinueProcessing();
   }
 
-  private void reportInteropException(String context, VnExternalCommand cmd, Exception ex) {
+  private String sourceOf(VnNode node) {
+    return node == null || node.getSourceName() == null ? state.getSourceScriptName() : node.getSourceName();
+  }
+
+  private void reportInteropException(String context, VnNode node, Exception ex) {
+    VnExternalCommand cmd = node.getExternalCommand();
     String provider = "unknown";
     if (cmd != null && cmd.getProvider() != null && !cmd.getProvider().isBlank()) {
       provider = cmd.getProvider();
@@ -778,7 +852,7 @@ public class VnScene implements Scene {
     }
     log.warn("VN {} interop failed for provider '{}'", context, provider, ex);
     state.showHudMessage("VN " + context + " [" + provider + "] failed: " + detail, 2200);
-    setActiveError(VnErrorOverlay.interopError(provider, detail, ex));
+    setActiveError(VnErrorOverlay.interopError(provider, detail, ex, sourceOf(node), node.getSourceLine()));
   }
 
   /**
@@ -789,12 +863,15 @@ public class VnScene implements Scene {
    * @return whether the label exists
    */
   public boolean moveToLabel(String label) {
-    if (state.jumpToLabel(label)) return true;
+    if (state.jumpToLabel(label)) {
+      resetExecution();
+      return true;
+    }
     VnNode node = state.getCurrentNode();
     int line = node == null ? -1 : node.getSourceLine();
     String message = "Label '" + label + "' not found";
     log.warn("{} (jump in line {})", message, line);
-    setActiveError(VnErrorOverlay.runtimeError(null, line, message, null));
+    setActiveError(VnErrorOverlay.runtimeError(sourceOf(node), line, message, null));
     return false;
   }
 
@@ -1024,6 +1101,7 @@ public class VnScene implements Scene {
 
   /** Call after a save was applied to this scene's state: nothing from before the load may keep running. */
   public void onStateLoaded() {
+    resetExecution();
     clearNodeBlocking();
     state.keepOnlyTimelines(List.of());
     if (interop instanceof VnTimelineAccessorProvider provider && provider.getTimelineAccessor() != null) {
@@ -1093,7 +1171,7 @@ public class VnScene implements Scene {
    * @return true if rollback was successful
    */
   public boolean rollback() {
-    if (!state.canRollback()) return false;
+    if (!canRollback()) return false;
 
     VnRollbackEntry previous = state.getRollbackStack().rollback(captureCurrentState());
     if (previous == null) return false;
@@ -1114,6 +1192,7 @@ public class VnScene implements Scene {
 
   private VnRollbackEntry captureCurrentState() {
     VnNode current = state.getCurrentNode();
+    if (pausedBeforeNode || pendingBatches != 0) return VnRollbackEntry.capture(state, null, null, 0, true);
     String speaker = null;
     String text = null;
     if (current != null && current.getType() == VnNodeType.DIALOGUE) {
@@ -1127,6 +1206,7 @@ public class VnScene implements Scene {
   }
 
   private void restoreRollbackEntry(VnRollbackEntry entry) {
+    resetExecution();
     if (audioFacade != null) audioFacade.stopVoice();
     // Auto-play is the player's current choice, not part of the story, and skipping would leave this line at once.
     boolean autoPlay = state.isAutoPlayMode();
@@ -1138,11 +1218,28 @@ public class VnScene implements Scene {
     waitRemainingMs = entry.getWaitRemainingMs();
     waitingNode = waitRemainingMs > 0;
     if (waitingNode) state.restoreRetainedDialogue();
+    // A forward entry may have been captured while a screen call was waiting for a response.
+    for (var screen : state.getOverlayScreens()) {
+      if (screen.isCallScreen() && state.getOverlaySourceNode(screen.getId()) == state.getCurrentNodeIndex()) {
+        state.restoreRetainedDialogue();
+        beginInteropBlock(() -> !state.hasOverlayScreen(screen.getId()));
+        break;
+      }
+    }
     resetDialogueControlState();
     // Cancel any audio fades
     if (bgmFadeActive && audioFacade != null) {
       bgmFadeActive = false;
       audioFacade.setBgmVolume(state.getSettings().getBgmVolume());
+    }
+    if (entry.isPendingCommand()) {
+      processCurrentNode();
+      return;
+    }
+    // A transition's target is already on stage. Resume at the next command instead of waiting forever.
+    if (state.getCurrentNode() != null && state.getCurrentNode().getType() == VnNodeType.TRANSITION) {
+      state.advance();
+      processCurrentNode();
     }
   }
 
@@ -1150,7 +1247,7 @@ public class VnScene implements Scene {
    * Check if rollback is available.
    */
   public boolean canRollback() {
-    return state.canRollback();
+    return pausedBeforeNode || pendingBatches != 0 ? state.getRollbackStack().size() > 0 : state.canRollback();
   }
 
   /**

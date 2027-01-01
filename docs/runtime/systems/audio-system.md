@@ -17,6 +17,11 @@ JVN provides one audio contract for runtime code, scripting, previews, and platf
 
 The runtime configures the project root through the facade before playback. Backends must release players, worker threads, listeners, extracted classpath resources, and media handles from `close()`.
 
+The JavaFX backend releases one-shot players on completion, decode errors and halted playback.
+A callback from a replaced player cannot stop its replacement or overwrite its spectrum.
+Calling `close()` cancels queued playback requests immediately and schedules native cleanup on
+the JavaFX thread. Later playback requests are ignored. Use a new service for a new engine.
+
 ## Channels and mixing
 
 | Channel | Model | Default gain | Concurrency |
@@ -49,6 +54,8 @@ audio.fadeOutBgm(800);
 ```
 
 Backends clamp negative seek positions and treat zero-duration fades as immediate changes. Changing master or BGM gain during a crossfade preserves the current fade ratio.
+In JavaFX, pausing the music also pauses a fade to silence. Muting or changing the mix
+during a fade takes effect immediately and stays in effect through the remaining fade.
 
 ## Capabilities
 

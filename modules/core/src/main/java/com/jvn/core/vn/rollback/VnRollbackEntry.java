@@ -13,12 +13,13 @@ import com.jvn.core.vn.CharacterPosition;
 import com.jvn.core.vn.VnParticleCommand;
 import com.jvn.core.vn.VnState;
 import com.jvn.core.vn.VnTimelinePose;
+import com.jvn.core.vn.ui.VnOverlayScreenSpec;
 
 /**
  * The state of a story at one moment, kept so that the player can go back to it.
  *
  * <p>An entry holds the position in the script, the background, the variables, the characters, the poses left
- * by timelines, the particles, the nodes that have been read, the call stack and the playback modes. It doesn't
+ * by timelines, the particles, groups and screens, the nodes that have been read, the call stack and the playback modes. It doesn't
  * hold the music, the player's settings or the dialogue history, so these stay as they are when an entry is
  * restored.
  *
@@ -27,6 +28,7 @@ import com.jvn.core.vn.VnTimelinePose;
  * but the values of variables and the running timelines are shared with the story.
  */
 public final class VnRollbackEntry {
+    private final boolean pendingCommand;
     private final int nodeIndex;
     private final long waitRemainingMs;
     private final String backgroundId;
@@ -37,6 +39,8 @@ public final class VnRollbackEntry {
     private final List<TimelineRunner> runningTimelines;
     private final VnParticleCommand particles;
     private final long particlesRemainingMs;
+    private final Map<String, String> dynamicGroups;
+    private final List<ScreenSnapshot> screens;
     private final ReadNodeChain readNodes;
     private final List<Integer> callStack;
     private final Set<String> globalPositionCharacters;
@@ -51,6 +55,7 @@ public final class VnRollbackEntry {
 
     /** Copies the collected values. A timestamp of 0 or less is replaced with the current time. */
     private VnRollbackEntry(Builder builder) {
+        this.pendingCommand = builder.pendingCommand;
         this.nodeIndex = builder.nodeIndex;
         this.waitRemainingMs = builder.waitRemainingMs;
         this.backgroundId = builder.backgroundId;
@@ -61,6 +66,8 @@ public final class VnRollbackEntry {
         this.runningTimelines = List.copyOf(builder.runningTimelines);
         this.particles = builder.particles;
         this.particlesRemainingMs = builder.particlesRemainingMs;
+        this.dynamicGroups = Map.copyOf(builder.dynamicGroups);
+        this.screens = List.copyOf(builder.screens);
         this.readNodes = builder.readNodes;
         this.callStack = builder.callStack != null ? Collections.unmodifiableList(new ArrayList<>(builder.callStack)) : List.of();
         this.globalPositionCharacters = builder.globalPositionCharacters != null ? Collections.unmodifiableSet(new HashSet<>(builder.globalPositionCharacters)) : Set.of();
@@ -74,6 +81,7 @@ public final class VnRollbackEntry {
         this.timestamp = builder.timestamp > 0 ? builder.timestamp : System.currentTimeMillis();
     }
 
+    public boolean isPendingCommand() { return pendingCommand; }
     public int getNodeIndex() { return nodeIndex; }
     /** Milliseconds left of a timed wait that was going on, or 0 for none. */
     public long getWaitRemainingMs() { return waitRemainingMs; }
@@ -125,6 +133,12 @@ public final class VnRollbackEntry {
      * @param waitRemainingMs milliseconds left of a timed wait, or 0
      */
     public static VnRollbackEntry capture(VnState state, String speaker, String text, long waitRemainingMs) {
+        return capture(state, speaker, text, waitRemainingMs, false);
+    }
+
+    /** A suspended command has not yet applied its effects, even if its index points to dialogue. */
+    public static VnRollbackEntry capture(VnState state, String speaker, String text, long waitRemainingMs,
+                                          boolean pendingCommand) {
         Builder builder = new Builder()
             .nodeIndex(state.getCurrentNodeIndex())
             .backgroundId(state.getCurrentBackgroundId())
@@ -143,7 +157,15 @@ public final class VnRollbackEntry {
             .dialogueText(text)
             .timestamp(System.currentTimeMillis());
 
+        builder.pendingCommand = pendingCommand;
         builder.waitRemainingMs = waitRemainingMs;
+        builder.dynamicGroups = state.getDynamicGroups();
+        if (state.hasOverlayScreens()) {
+            // Detach the timer and avoid retaining the entire live state through a reactive screen.
+            builder.screens = state.getOverlayScreens().stream()
+                .map(screen -> new ScreenSnapshot(screen.copyFor(null), state.getOverlaySourceNode(screen.getId())))
+                .toList();
+        }
 
         // Capture visible characters
         Map<CharacterPosition, CharacterSnapshot> chars = new HashMap<>();
@@ -191,6 +213,10 @@ public final class VnRollbackEntry {
         state.applyTimelinePoses(timelinePoses);
         state.keepOnlyTimelines(runningTimelines);
         state.restoreParticleEffect(particles, particlesRemainingMs);
+        state.restoreStageEffects(dynamicGroups);
+        for (ScreenSnapshot screen : screens) {
+            state.showOverlayScreen(screen.spec().copyFor(state), screen.sourceNode());
+        }
         state.setGlobalPositionState(globalPositionCharacters, characterDefinedPositions);
 
         // Reset UI state for clean replay
@@ -205,6 +231,8 @@ public final class VnRollbackEntry {
         state.hideSaveSlotOverlay();
     }
 
+    private record ScreenSnapshot(VnOverlayScreenSpec spec, int sourceNode) {}
+
     /** Returns a builder without characters, variables or timelines, at node 0. */
     public static Builder builder() { return new Builder(); }
 
@@ -213,6 +241,7 @@ public final class VnRollbackEntry {
      * {@link #build} makes the copies.
      */
     public static class Builder {
+        private boolean pendingCommand;
         private int nodeIndex;
         private long waitRemainingMs;
         private String backgroundId;
@@ -223,6 +252,8 @@ public final class VnRollbackEntry {
         private List<TimelineRunner> runningTimelines = List.of();
         private VnParticleCommand particles;
         private long particlesRemainingMs;
+        private Map<String, String> dynamicGroups = Map.of();
+        private List<ScreenSnapshot> screens = List.of();
         private ReadNodeChain readNodes = ReadNodeChain.EMPTY;
         private List<Integer> callStack;
         private Set<String> globalPositionCharacters;

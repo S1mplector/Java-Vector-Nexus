@@ -22,6 +22,8 @@ import java.util.List;
 
 import com.jvn.core.text.TextValues;
 import com.jvn.core.vn.CharacterPosition;
+import com.jvn.core.vn.DefaultVnInterop;
+import com.jvn.core.vn.VnNodeType;
 import com.jvn.core.vn.VnMusic;
 import com.jvn.core.vn.VnNode;
 import com.jvn.core.vn.VnParticleCommand;
@@ -119,7 +121,10 @@ public class VnSaveManager {
     saveData.setSchemaVersion(VnSaveData.CURRENT_SCHEMA_VERSION);
     saveData.setScenarioId(state.getScenario().getId());
     saveData.setScriptName(state.getSourceScriptName());
-    saveData.setCurrentNodeIndex(state.getCurrentNodeIndex());
+    // The target background was applied when the transition began. Don't replay the transition on load.
+    boolean transitioning = state.getCurrentNode() != null && state.getCurrentNode().getType() == VnNodeType.TRANSITION
+        && state.getActiveTransition() != null;
+    saveData.setCurrentNodeIndex(state.getCurrentNodeIndex() + (transitioning ? 1 : 0));
     saveData.setCurrentBackgroundId(state.getCurrentBackgroundId());
     VnMusic music = state.getMusic();
     if (music != null) {
@@ -158,6 +163,14 @@ public class VnSaveManager {
       java.util.Map<String, String> values = particles.toValues();
       values.put(PARTICLES_REMAINING, Long.toString(state.getActiveParticleRemainingMs()));
       saveData.setParticles(values);
+    }
+
+    saveData.setDynamicGroups(new java.util.HashMap<>(state.getDynamicGroups()));
+    for (var screen : state.getOverlayScreens()) {
+      int source = state.getOverlaySourceNode(screen.getId());
+      if (source >= 0) {
+        saveData.getOverlayScreens().add(new VnSaveData.OverlayRef(screen.getId(), source, screen.getTimerRemainingMs()));
+      }
     }
 
     saveData.setSkipMode(state.isSkipMode());
@@ -482,6 +495,10 @@ public class VnSaveManager {
         (long) TextValues.parseFiniteDouble(particles.get(PARTICLES_REMAINING), 0));
     state.setGlobalPositionState(saveData.getGlobalPositionCharacters(), definedPositions);
 
+    state.restoreStageEffects(saveData.getDynamicGroups());
+    for (var screen : saveData.getOverlayScreens()) {
+      DefaultVnInterop.restoreScreen(state, screen.id(), screen.node(), screen.remainingMs());
+    }
     state.setSkipMode(saveData.isSkipMode());
     state.setAutoPlayMode(saveData.isAutoPlayMode());
     state.setAutoPlayTimer(saveData.getAutoPlayTimer());

@@ -323,17 +323,13 @@ Combat between entities with `Stats` and `Ai2D` happens automatically:
 2. AI moves toward target
 3. When within attackRange, AI attacks at attackIntervalMs intervals
 4. Each attack applies damage = attackAmount (or entity atk stat)
-5. Damage reduces target HP (defense is subtracted from damage)
+5. The target loses that much HP, down to zero for entities with positive maximum HP.
 6. When HP reaches 0, entity can be removed via call handler
 ```
 
 ### Damage Calculation
 
-The built-in damage formula:
-
-```
-effectiveDamage = max(1, attackAmount - targetDef)
-```
+Built-in attacks, AI attacks and timeline `damage` use the supplied damage directly. Equipment changes the effective `def` stat. To use armor in a custom combat system, calculate the reduced amount in your handler before calling `applyDamage`.
 
 ### Timeline Damage/Heal Actions
 

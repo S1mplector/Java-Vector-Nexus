@@ -3,6 +3,7 @@ package com.jvn.fx.vn;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 import com.jvn.fx.testkit.FxToolkit;
 import com.jvn.fx.testkit.FxToolkitExtension;
@@ -30,9 +31,12 @@ class VnImagesFxTest {
 
       addPicture();
       images.clear();
-      assertEquals(12, images.loadSpriteLayer("late.png").getWidth());
-      assertNotNull(images.load("late.png"));
-      assertNotNull(images.loadBackground("late.png"));
+      Image decoded = images.loadSpriteLayer("late.png");
+      assertEquals(12, decoded.getWidth());
+      assertSame(decoded, images.load("late.png"));
+      assertSame(decoded, images.loadBackground("late.png"));
+      images.imageCache.clear();
+      assertSame(decoded, images.loadBackground("late.png"));
       return null;
     });
   }

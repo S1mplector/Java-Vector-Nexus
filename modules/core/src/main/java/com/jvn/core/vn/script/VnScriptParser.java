@@ -205,6 +205,7 @@ public class VnScriptParser {
     String activeDisplayPresetId;
     String pendingVoiceTrackId;
     List<VnParseException> errors = new ArrayList<>();
+    String currentSourceName;
     int currentSourceLine;
 
     boolean insideJava = false;
@@ -389,11 +390,7 @@ public class VnScriptParser {
     flushChoices(state.builder, state.pendingChoices);
     flushPendingVoice(state);
     
-    try {
-      validateLabelReferences(state);
-    } catch (VnParseException e) {
-      state.errors.add(e);
-    }
+    validateLabelReferences(state);
 
     if (!state.errors.isEmpty()) {
       throw new MultipleParseErrorsException(state.errors);
@@ -491,7 +488,8 @@ public class VnScriptParser {
           new ParsedChoice(parsed.text, hasBody ? bodyLabel : after, parsed.condition).toChoice());
     }
     state.currentSourceLine = choices.get(0).line().lineNumber;
-    state.builder.sourceLine(state.currentSourceLine);
+    state.currentSourceName = choices.get(0).line().sourceName;
+    state.builder.sourceLocation(state.currentSourceName, state.currentSourceLine);
     flushChoices(state.builder, state.pendingChoices);
     // Passing the choices without a pick must not run into the lines of the first one.
     state.builder.jump(endLabel);
@@ -594,7 +592,8 @@ public class VnScriptParser {
       String sourceName = current.sourceName;
       int lineNumber = current.lineNumber;
       state.currentSourceLine = lineNumber;
-      if (state.builder != null) state.builder.sourceLine(lineNumber);
+      state.currentSourceName = sourceName;
+      if (state.builder != null) state.builder.sourceLocation(sourceName, lineNumber);
       String rawLine = line;
       String trimmed = rawLine.trim();
 
@@ -3379,16 +3378,16 @@ public class VnScriptParser {
     return "__inline_" + base.toLowerCase(Locale.ROOT) + "_" + hash;
   }
 
-  private void validateLabelReferences(ParseState state) throws IOException {
+  private void validateLabelReferences(ParseState state) {
     for (LabelReference ref : state.labelReferences) {
       if (ref.label == null || ref.label.isBlank()) continue;
       if (!state.declaredLabels.containsKey(ref.label)) {
-        throw parseError(
+        state.errors.add(parseError(
             ref.source,
             ref.line,
             "Undefined label '" + ref.label + "' referenced by " + ref.kind,
             ref.rawLine
-        );
+        ));
       }
     }
   }
@@ -3504,7 +3503,7 @@ public class VnScriptParser {
   private void ensureBuilder(ParseState state) {
     if (state.builder == null) {
       state.builder = new VnScenarioBuilder(state.scenarioId)
-          .sourceLine(state.currentSourceLine);
+          .sourceLocation(state.currentSourceName, state.currentSourceLine);
     }
   }
 
@@ -3699,7 +3698,8 @@ public class VnScriptParser {
     return sb.toString();
   }
 
-  private String parseAssetDeclarationPath(String raw) {
+  /** Decodes VNS asset declarations for both the parser and the project dependency scan. */
+  public static String parseAssetDeclarationPath(String raw) {
     String value = raw.trim();
     boolean quoted = false;
     boolean escaped = false;

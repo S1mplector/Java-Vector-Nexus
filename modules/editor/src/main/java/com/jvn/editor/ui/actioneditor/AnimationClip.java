@@ -193,27 +193,61 @@ public class AnimationClip {
      * Returns a copy that runs backwards and has "_reversed" added to its name, for example to use an entrance
      * as an exit. This clip isn't changed.
      *
-     * <p>Only the times are mirrored around the length of the clip. Each keyframe keeps its own easing, which
-     * then applies to the stretch before it in the new order, so an uneven easing isn't played exactly in
-     * reverse.
+     * <p>The destination key owns each segment's curve. Move it to the other end of the segment
+     * and reflect its easing about (0.5, 0.5). Springs and plugin easings have no general reverse
+     * representation and retain their original shape on the reversed segment.
      */
     public AnimationClip reversed() {
         AnimationClip reversed = new AnimationClip(name + "_reversed");
         reversed.durationMs = durationMs;
-        for (Map.Entry<PropertyType, List<ClipKeyframe>> entry : channels.entrySet()) {
-            List<ClipKeyframe> mirrored = new ArrayList<>();
-            for (ClipKeyframe keyframe : entry.getValue()) {
-                double offset = Math.max(0.0, durationMs - keyframe.getOffsetMs());
+        for (var entry : channels.entrySet()) {
+            List<ClipKeyframe> source = new ArrayList<>(entry.getValue());
+            source.sort(Comparator.comparingDouble(ClipKeyframe::getOffsetMs));
+            List<ClipKeyframe> mirrored = new ArrayList<>(source.size());
+            for (int i = source.size() - 1; i >= 0; i--) {
+                ClipKeyframe key = source.get(i);
+                // The first key has no incoming segment. Keep its metadata for a second reversal.
+                boolean first = mirrored.isEmpty();
+                ClipKeyframe incoming = source.get(first ? 0 : i + 1);
                 mirrored.add(new ClipKeyframe(
-                    offset,
-                    keyframe.getValue(),
-                    keyframe.getEasingSpec(),
-                    keyframe.getInterpolation()));
+                    Math.max(0.0, durationMs - key.getOffsetMs()),
+                    key.getValue(),
+                    first ? incoming.getEasingSpec() : reverseCurve(incoming.getEasingSpec()),
+                    first ? incoming.getInterpolation() : switch (incoming.getInterpolation()) {
+                        case HOLD -> Easing.Interpolation.STEP;
+                        case STEP -> Easing.Interpolation.HOLD;
+                        case TWEEN -> Easing.Interpolation.TWEEN;
+                    }));
             }
-            mirrored.sort(Comparator.comparingDouble(ClipKeyframe::getOffsetMs));
             reversed.channels.put(entry.getKey(), mirrored);
         }
         return reversed;
+    }
+
+    private static EasingSpec reverseCurve(EasingSpec spec) {
+        Easing.Type type = spec.getType();
+        if (type == Easing.Type.UI_SOFT_IN) return reverseCurve(Easing.namedCurveSpec(type));
+        if (type == Easing.Type.CUSTOM || type == Easing.Type.CURVE) {
+            double[] points = spec.getParameters();
+            if (points == null || points.length < 2 || points.length % 2 != 0) {
+                points = Easing.defaultParameters(type);
+            }
+            double[] reflected = new double[points.length];
+            for (int i = 0; i < points.length; i += 2) {
+                reflected[i] = 1.0 - points[points.length - i - 2];
+                reflected[i + 1] = 1.0 - points[points.length - i - 1];
+            }
+            return EasingSpec.of(type, reflected);
+        }
+        String name = type.name();
+        if (name.startsWith("EASE_IN_OUT_")) return spec;
+        if (name.startsWith("EASE_IN_")) {
+            return EasingSpec.of(Easing.Type.valueOf(name.replace("EASE_IN_", "EASE_OUT_")));
+        }
+        if (name.startsWith("EASE_OUT_")) {
+            return EasingSpec.of(Easing.Type.valueOf(name.replace("EASE_OUT_", "EASE_IN_")));
+        }
+        return spec;
     }
 
     // ---- Serialization ----
@@ -239,8 +273,9 @@ public class AnimationClip {
                 sb.append(prefix).append(".value=").append(formatNum(ckf.getValue())).append("\n");
                 sb.append(prefix).append(".easing=").append(ckf.getEasingSpec().toDslString()).append("\n");
                 sb.append(prefix).append(".interp=").append(ckf.getInterpolation().name().toLowerCase(Locale.ROOT)).append("\n");
-                if (ckf.getEasingSpec().hasParameters()) {
-                    double[] params = ckf.getEasingSpec().getParameters();
+                // Plugin parameters are named and already included in the DSL string.
+                double[] params = ckf.getEasingSpec().getParameters();
+                if (params != null && params.length > 0) {
                     sb.append(prefix).append(".params=");
                     for (int p = 0; p < params.length; p++) {
                         if (p > 0) sb.append(",");

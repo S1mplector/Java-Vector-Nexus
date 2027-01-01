@@ -369,11 +369,16 @@ public class VnErrorOverlay {
    * @param cause the exception, for its stack trace; may be {@code null}
    */
   public static VnErrorOverlay interopError(String provider, String message, Exception cause) {
+    return interopError(provider, message, cause, null, -1);
+  }
+
+  /** Retain the failing command location even if the story continues. */
+  public static VnErrorOverlay interopError(String provider, String message, Exception cause, String source, int line) {
     return new VnErrorOverlay(
         ErrorType.INTEROP_ERROR,
         "VNS Interop Error (" + provider + ")",
         message,
-        null, -1, formatStackTrace(cause));
+        source, line, formatStackTrace(cause));
   }
 
   /** Returns the stack trace of an exception as text, or {@code null} without one. */

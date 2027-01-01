@@ -10,6 +10,7 @@ import java.util.Arrays;
 final class EditorFrameStats {
   /** Frame times in nanoseconds, used as a ring: {@link #next} is the place of the next one. */
   private final long[] frameNanos;
+  private final long[] sorted;
   private int next;
   private int size;
 
@@ -22,6 +23,7 @@ final class EditorFrameStats {
   EditorFrameStats(int capacity) {
     if (capacity <= 0) throw new IllegalArgumentException("capacity must be positive");
     frameNanos = new long[capacity];
+    sorted = new long[capacity];
   }
 
   /**
@@ -44,8 +46,7 @@ final class EditorFrameStats {
    */
   Snapshot snapshot(double targetFps) {
     if (size == 0) return new Snapshot(0.0, 0.0, 0.0, 0, 0);
-    long[] sorted = new long[size];
-    long total = 0L;
+    double total = 0;
     long max = 0L;
     for (int i = 0; i < size; i++) {
       long value = frameNanos[i];
@@ -53,14 +54,14 @@ final class EditorFrameStats {
       total += value;
       max = Math.max(max, value);
     }
-    Arrays.sort(sorted);
+    Arrays.sort(sorted, 0, size);
     int p95Index = Math.max(0, (int) Math.ceil(size * 0.95) - 1);
     long p95 = sorted[p95Index];
     double resolvedTargetFps = Double.isFinite(targetFps) && targetFps > 0.0 ? targetFps : 60.0;
     long stallThreshold = Math.max(25_000_000L, Math.round(1_500_000_000.0 / resolvedTargetFps));
     int stalls = 0;
-    for (long value : sorted) {
-      if (value > stallThreshold) stalls++;
+    for (int i = 0; i < size; i++) {
+      if (sorted[i] > stallThreshold) stalls++;
     }
     double averageNanos = total / (double) size;
     return new Snapshot(

@@ -264,22 +264,47 @@ public class ProjectExplorerView extends VBox {
   }
 
   private void collectExpanded(TreeItem<File> item, java.util.Set<File> expanded) {
-    if (item == null) return;
+    if (item == null || item.getValue() == null) return;
     if (item.isExpanded()) expanded.add(item.getValue());
     for (var child : item.getChildren()) collectExpanded(child, expanded);
   }
 
-  private TreeItem<File> scan(File dir, java.util.Set<File> expanded) {
-    TreeItem<File> node = new TreeItem<>(dir);
-    if (!dir.equals(rootDir) && Files.isSymbolicLink(dir.toPath())) return node;
-    if (!dir.isDirectory()) return node;
-    File[] files = dir.listFiles();
-    if (files != null) {
-      java.util.Arrays.sort(files, (a,b) -> a.getName().compareToIgnoreCase(b.getName()));
-      for (File file : files) if (!file.getName().startsWith(".")) node.getChildren().add(scan(file, expanded));
+  private TreeItem<File> scan(File file, java.util.Set<File> expanded) {
+    if ((!file.equals(rootDir) && Files.isSymbolicLink(file.toPath())) || !file.isDirectory()) {
+      return new TreeItem<>(file);
     }
-    node.setExpanded(dir.equals(rootDir) || expanded.contains(dir));
-    return node;
+    return new DirectoryItem(file, expanded);
+  }
+
+  /** Opening a project lists only visible folders. Searching also visits unopened branches. */
+  private final class DirectoryItem extends TreeItem<File> {
+    private java.util.Set<File> expandedPaths;
+
+    DirectoryItem(File directory, java.util.Set<File> expanded) {
+      super(directory);
+      expandedPaths = expanded;
+      // Keep the disclosure arrow until the directory has been checked.
+      getChildren().add(new TreeItem<>());
+      expandedProperty().addListener((obs, old, open) -> {
+        if (open) loadChildren();
+      });
+      setExpanded(directory.equals(rootDir) || expanded.contains(directory));
+    }
+
+    void loadChildren() {
+      if (expandedPaths == null) return;
+      var expanded = expandedPaths;
+      expandedPaths = null;
+      var children = new ArrayList<TreeItem<File>>();
+      File[] files = getValue().listFiles();
+      if (files != null) {
+        java.util.Arrays.sort(files, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
+        for (File file : files) {
+          if (!file.getName().startsWith(".")) children.add(scan(file, expanded));
+        }
+      }
+      getChildren().setAll(children);
+    }
   }
 
   private void applyFilter() {
@@ -295,6 +320,7 @@ public class ProjectExplorerView extends VBox {
   }
 
   private TreeItem<File> filtered(TreeItem<File> source, String query) {
+    if (source instanceof DirectoryItem directory) directory.loadChildren();
     File file = source.getValue();
     var copy = new TreeItem<>(file);
     for (var child : source.getChildren()) {

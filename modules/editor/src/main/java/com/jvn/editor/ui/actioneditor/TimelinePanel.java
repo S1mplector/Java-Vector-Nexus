@@ -413,7 +413,7 @@ public class TimelinePanel extends VBox {
     public void setSnapEnabled(boolean enabled) { this.snapEnabled = enabled; render(); }
     public double getSnapStepMs() { return snapStepMs; }
     public void setSnapStepMs(double stepMs) {
-        this.snapStepMs = Math.max(1.0, stepMs);
+        if (Double.isFinite(stepMs)) this.snapStepMs = Math.max(1.0, stepMs);
         render();
     }
 
@@ -710,7 +710,8 @@ public class TimelinePanel extends VBox {
             if (target == null || !isPropertySupportedForTarget(property, target.selectionName(), target.group())) continue;
             edit.watch(target.track(), property);
             Keyframe copy = entry.keyframe().copy();
-            copy.setTimeMs(clampOrExpandTimeline(snapTime(playhead + entry.offsetMs())));
+            // Snap the block once. Rounding every key can merge closely spaced poses.
+            copy.setTimeMs(clampOrExpandTimeline(playhead + entry.offsetMs()));
             Keyframe inserted = target.track().upsertKeyframe(property, copy);
             if (inserted == null) continue;
             if (firstProperty == null) firstProperty = property;
@@ -738,6 +739,12 @@ public class TimelinePanel extends VBox {
         List<ClipboardEntry> entries = collectClipboardEntries();
         if (entries.isEmpty()) return false;
 
+        double first = entries.stream().mapToDouble(entry -> entry.keyframe().getTimeMs()).min().orElseThrow();
+        double shift = Math.max(0.0, snapTime(first + deltaMs)) - first;
+        if (Math.abs(shift) < 1e-9) return false;
+        // An inserted key can overwrite a later source key. Snapshot the whole block first.
+        entries = entries.stream().map(entry -> new ClipboardEntry(
+            entry.sourceName(), entry.group(), entry.property(), entry.keyframe().copy(), 0.0)).toList();
         var edit = new KeyframeEdits(project, this);
         selectionModel.clearSelection();
         selectedKeyframe = null;
@@ -749,8 +756,8 @@ public class TimelinePanel extends VBox {
             PasteTarget target = resolvePasteTarget(entry, null, false);
             if (target == null || !isPropertySupportedForTarget(property, target.selectionName(), target.group())) continue;
             edit.watch(target.track(), property);
-            Keyframe copy = entry.keyframe().copy();
-            copy.setTimeMs(clampOrExpandTimeline(snapTime(entry.keyframe().getTimeMs() + deltaMs)));
+            Keyframe copy = entry.keyframe();
+            copy.setTimeMs(clampOrExpandTimeline(copy.getTimeMs() + shift));
             Keyframe inserted = target.track().upsertKeyframe(property, copy);
             if (inserted == null) continue;
             if (firstProperty == null) firstProperty = property;
@@ -2557,11 +2564,16 @@ public class TimelinePanel extends VBox {
             }
         }
         if (target == null) return false;
-        project.setPlayheadMs(target);
-        ensureTimeVisible(target);
-        if (onPlayheadChanged != null) onPlayheadChanged.accept(target);
-        render();
+        navigateTo(target);
         return true;
+    }
+
+    void navigateTo(double target) {
+        project.setPlayheadMs(target);
+        double time = project.getPlayheadMs();
+        ensureTimeVisible(time);
+        if (onPlayheadChanged != null) onPlayheadChanged.accept(time);
+        render();
     }
 
     private List<Double> navigationTimes() {

@@ -107,6 +107,27 @@ public class VnPreviewView extends StackPane {
   private static final String VAR_DIALOGUE_PRESENTATION_MODE = "ui.dialogueMode";
   private static final String VAR_DIALOGUE_UI = "ui.dialogueUi";
   private VnScene scene;
+  private java.util.function.Predicate<String> debugScript;
+  private java.util.function.IntPredicate debugLine;
+  private Runnable debugPulse;
+
+  void configureDebugger(java.util.function.Predicate<String> script,
+                         java.util.function.IntPredicate line, Runnable pulse) {
+    debugScript = script;
+    debugLine = line;
+    debugPulse = pulse;
+    if (scene != null) attachDebugger(scene);
+  }
+
+  private void attachDebugger(VnScene target) {
+    if (debugLine != null) {
+      target.setBreakpointPredicate(line -> debugLine.test(line)
+          && debugScript.test(VnsDebuggerState.source(target, null)));
+    }
+  }
+
+  VnScene debugScene() { return scene; }
+
   private double mouseX, mouseY;
   private AudioFacade audio;
   private boolean playbackActive;
@@ -463,6 +484,7 @@ public class VnPreviewView extends StackPane {
   }
 
   public void render(long deltaMs) {
+    if (debugPulse != null) debugPulse.run();
     double canvasW = canvas.getWidth();
     double canvasH = canvas.getHeight();
     if (scene == null) {
@@ -480,7 +502,7 @@ public class VnPreviewView extends StackPane {
       return;
     }
     scene.update(deltaMs);
-    renderer.updateAnimation(deltaMs);
+    if (!scene.isPausedAtBreakpoint()) renderer.updateAnimation(deltaMs);
     renderer.setAudioFacade(scene.getAudioFacade());
     syncRequestedOverlayScene();
     if (overlayScene instanceof PhoneScene phone && phone.consumeCloseRequested()) {
@@ -688,6 +710,7 @@ public class VnPreviewView extends StackPane {
       VnSettings settingsTemplate,
       boolean enterNow) {
     VnScene nextScene = new VnScene(scenario);
+    attachDebugger(nextScene);
     PreviewVnInterop interop = new PreviewVnInterop();
     com.jvn.core.vn.VnCharacterSceneAccessor accessor = new com.jvn.core.vn.VnCharacterSceneAccessor();
     interop.setSceneAccessor(accessor);
@@ -1675,6 +1698,7 @@ public class VnPreviewView extends StackPane {
       }
       previewSaveManager.applyToState(saveData, scene.getState());
       scene.onStateLoaded();
+      scene.onEnter();
       if (audio != null) {
         var s = scene.getState().getSettings();
         audio.setBgmVolume(s.getBgmVolume());
@@ -1928,7 +1952,7 @@ public class VnPreviewView extends StackPane {
   }
 
   /** Resolve which error to display: prefer externally-set error, then scene runtime error. */
-  private VnErrorOverlay resolveVisibleError() {
+  VnErrorOverlay resolveVisibleError() {
     if (activeError != null) return activeError;
     if (scene != null && scene.hasActiveError()) return scene.getActiveError();
     return null;

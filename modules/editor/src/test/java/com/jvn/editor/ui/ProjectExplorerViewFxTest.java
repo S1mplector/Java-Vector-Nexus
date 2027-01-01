@@ -22,6 +22,30 @@ import org.junit.jupiter.api.io.TempDir;
 @ExtendWith(FxToolkitExtension.class)
 class ProjectExplorerViewFxTest {
   @Test
+  void loadsClosedFoldersOnExpansionAndSearch(@TempDir Path project) throws Exception {
+    Path scripts = Files.createDirectories(project.resolve("scripts"));
+    Path nested = Files.createDirectories(scripts.resolve("nested"));
+    runFx(() -> {
+      ProjectExplorerView view = new ProjectExplorerView();
+      view.setRootDirectory(project.toFile());
+      @SuppressWarnings("unchecked")
+      TreeView<java.io.File> tree = (TreeView<java.io.File>) view.lookup(".project-explorer-tree");
+      var folder = tree.getRoot().getChildren().getFirst();
+      Path late = Files.createFile(scripts.resolve("intro.vns"));
+      folder.setExpanded(true);
+      assertEquals(late.toFile(), folder.getChildren().getFirst().getValue());
+      Files.createFile(nested.resolve("ending.vns"));
+      TextField filter = (TextField) view.lookup(".project-explorer-filter");
+      filter.setText("ending");
+      assertEquals(4, tree.getExpandedItemCount());
+      filter.clear();
+      view.refresh();
+      assertTrue(tree.getRoot().getChildren().getFirst().isExpanded());
+      return null;
+    });
+  }
+
+  @Test
   void headerActionsAndKeyboardNavigationAreAvailable(@TempDir Path project) throws Exception {
     Path script = Files.writeString(project.resolve("intro.vns"), "@label start\n[end]\n");
 

@@ -355,7 +355,7 @@ hero: I have something important to tell you.
 A label that jumps to itself without any player interaction creates an infinite loop:
 
 ```vns
-# BAD — infinite loop, hits MAX_INSTANT_CHAIN
+# BAD — infinite loop, no interaction or exit condition
 @label loop
 [set x 1]
 [jump loop]
@@ -367,7 +367,7 @@ narrator: Processing...
 [jump loop]
 ```
 
-The engine limits instant chains to 1000 nodes. If you hit this, you'll see a warning in the console.
+After 1,000 instant commands the engine yields to the next update and resumes at the first unprocessed command. After 100 consecutive batches (100,000 commands), the error overlay reports the current source line and pauses execution. Ignore lets another 100 batches run. A long finite setup can also hit this safeguard.
 
 ### Pitfall 2: Forgetting `[endif]`
 

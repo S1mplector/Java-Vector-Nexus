@@ -94,6 +94,23 @@ class PuppeteerEasingCatalogTest {
         assertTrue(PuppeteerEasingCatalog.filter(entries, "hero entrance").contains(plugin));
     }
 
+    @Test
+    void reusableClipsKeepNamedPluginParametersWhenReversedAndReloaded() {
+        var extension = easing("Power")
+            .parameter("power", 2.0, com.jvn.plugin.api.animation.AnimationEasingDefinition.range(1, 4))
+            .evaluate(frame -> Math.pow(frame.progress(), frame.parameter("power")));
+        EasingExtensions.install(registry("studio.power", extension));
+        EasingSpec spec = EasingSpec.tryParse("studio.power(power: 3)");
+        assertNotNull(spec);
+        EntityTrack track = new EntityTrack("hero");
+        track.addKeyframe(PropertyType.X, new Keyframe(0, 0));
+        track.addKeyframe(PropertyType.X, new Keyframe(300, 1, spec, Easing.Interpolation.TWEEN));
+        var clip = new AnimationClip("jump");
+        clip.captureFromTrack(track, 0, 300);
+        var saved = AnimationClip.deserialize(clip.reversed().serialize());
+        assertEquals(spec, saved.getChannels().get(PropertyType.X).get(1).getEasingSpec());
+    }
+
     private static ExtensionRegistry<AnimationEasing> registry(String id, AnimationEasing easing) {
         ExtensionEntry<AnimationEasing> entry = new ExtensionEntry<>(id, "test", easing);
         return new ExtensionRegistry<>() {

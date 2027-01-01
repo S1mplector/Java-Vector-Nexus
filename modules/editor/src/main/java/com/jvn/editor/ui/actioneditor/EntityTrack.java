@@ -86,8 +86,8 @@ public class EntityTrack {
     public void setLayerOrder(int layerOrder) { this.layerOrder = layerOrder; }
 
     /**
-     * Returns a number that grows when keyframes are added, replaced or removed through this class. Changing a
-     * {@link Keyframe} directly doesn't affect it.
+     * Returns a number that grows when keyframes are added, replaced, sorted or removed through
+     * this class. After editing a key directly, call {@link #sortKeyframes} to invalidate cached paths.
      */
     public int getModCount() { return modCount; }
 
@@ -234,7 +234,10 @@ public class EntityTrack {
     /** Restores the order of a property's keyframes after their times were changed directly. */
     public void sortKeyframes(PropertyType property) {
         List<Keyframe> list = keyframesFor(property);
-        if (list != null) Collections.sort(list);
+        if (list != null) {
+            Collections.sort(list);
+            modCount++;
+        }
     }
 
     /** Restores the order of a custom property's keyframes after their times were changed directly. */

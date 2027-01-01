@@ -52,12 +52,12 @@ You can override it with `new VnSaveManager("/custom/path")`.
 ## Current Schema
 
 Current schema version:
-- `CURRENT_SCHEMA_VERSION = 11`
+- `CURRENT_SCHEMA_VERSION = 12`
 
 `VnSaveData` persists:
 - identity: `schemaVersion`, `scenarioId`, `saveName`, `saveTimestamp`
 - progression: `currentNodeIndex`, `readNodes`
-- scene state: `currentBackgroundId`, `visibleCharacters`, `detachedCharacters`, `timelinePoses`, `particles`
+- scene state: `currentBackgroundId`, `visibleCharacters`, `detachedCharacters`, `timelinePoses`, `particles`, `dynamicGroups`, `overlayScreens`
 - music: `musicTrack`, `musicLoop`, `musicVolume`
 - state variables: `variables`
 - call/return flow: `callStack`
@@ -81,11 +81,13 @@ Current schema version:
 
 ```json
 {
-  "schemaVersion": 4,
+  "schemaVersion": 12,
   "scenarioId": "prologue",
   "nodeIndex": 42,
   "backgroundId": "field_day",
   "callStack": [13, 27],
+  "dynamicGroups": {"hero": "party"},
+  "overlayScreens": [{"id": "status", "node": 19, "remainingMs": 1200}],
   "globalPositionCharacters": ["codel"],
   "characterDefinedPositions": {
     "codel": "RIGHT"
@@ -110,6 +112,8 @@ Current schema version:
 - `v1 -> v2`
 - `v2 -> v3`
 - `v3 -> v4`
+- `v4 -> v11` for character slots, settings, timeline poses, music, detached characters and particles
+- `v11 -> v12` for dynamic groups and VNS overlay screens
 - null collection/object normalization
 - save-name and timestamp recovery
 - schema bump to current
@@ -167,6 +171,8 @@ Main APIs:
 - node index/background/variables/read nodes
 - call stack
 - visible characters (+ their layer orders)
+- dynamic group assignments and the active particle effect
+- screens opened by VNS, in stack order, including the remaining time on each timer
 - global character position model
 - skip/auto/ui mode values (including autoplay timer)
 - full settings snapshot
@@ -182,7 +188,13 @@ Rollback (`VnRollbackEntry`) and save/load both restore state, but they are for 
 - rollback: short-lived in-session history stack (undo/redo style)
 - save/load: persistent disk snapshots across sessions
 
-Both now preserve key continuity fields like call stack and character-global-position metadata.
+Both preserve the call stack, character position metadata, groups, particles and VNS screens.
+A save records each screen's script node, id and remaining time. The game supplies the
+definition and button actions when the save is loaded. Missing or mismatched references are skipped.
+Screens added directly through Java without a script node survive in-memory rollback only.
+
+Both paths clear flashes, shakes and background transitions. A save made during a transition
+resumes at the destination background and the command following that transition.
 
 ## Operational Best Practices
 

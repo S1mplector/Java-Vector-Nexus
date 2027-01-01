@@ -34,6 +34,12 @@ public class VnScenarioBuilder {
     return this;
   }
 
+  /** Sets the script file and line for subsequently emitted commands. */
+  public VnScenarioBuilder sourceLocation(String source, int line) {
+    scenarioBuilder.sourceLocation(source, line);
+    return this;
+  }
+
   /** Declares a character without pictures and with the usual size. */
   public VnScenarioBuilder addCharacter(String id, String displayName) {
     VnCharacter character = VnCharacter.builder(id)

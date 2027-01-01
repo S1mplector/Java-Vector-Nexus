@@ -122,6 +122,22 @@ public final class VnSaveMigration {
       changed = true;
     }
 
+    // v11 -> v12: dynamic groups and the script's screen stack. Older saves start with neither.
+    if (version < 12) {
+      data.setDynamicGroups(new HashMap<>());
+      data.setOverlayScreens(new ArrayList<>());
+      data.setSchemaVersion(12);
+      changed = true;
+    }
+
+    if (data.getDynamicGroups() == null) {
+      data.setDynamicGroups(new HashMap<>());
+      changed = true;
+    }
+    if (data.getOverlayScreens() == null) {
+      data.setOverlayScreens(new ArrayList<>());
+      changed = true;
+    }
     // Normalize common nullable fields across all schema versions.
     if (data.getVariables() == null) {
       data.setVariables(new HashMap<>());

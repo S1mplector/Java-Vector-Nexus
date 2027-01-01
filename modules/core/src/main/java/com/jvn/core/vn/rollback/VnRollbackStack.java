@@ -77,8 +77,9 @@ public final class VnRollbackStack {
      * @return the entry to restore, or {@code null} if there is no earlier line
      */
     public VnRollbackEntry rollback(VnRollbackEntry currentState) {
-        if (!canRollback(currentState.getNodeIndex())) return null;
-        if (isShown(currentState.getNodeIndex())) history.pop();
+        int shown = currentState.isPendingCommand() ? -1 : currentState.getNodeIndex();
+        if (!canRollback(shown)) return null;
+        if (isShown(shown)) history.pop();
         future.push(currentState);
         return history.peek();
     }

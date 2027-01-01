@@ -102,7 +102,10 @@ public final class ProjectHealthChecker {
         new ClasspathAssetManager()));
     List<Diagnostic> diagnostics = new ArrayList<>();
     Properties manifest = loadManifest(projectRoot, diagnostics);
-    inspectEntryScript(projectRoot, assets, manifest, diagnostics);
+    // The packaging validator checks entryJes separately. A JES game needs no VNS entry.
+    if (manifest == null || !"jes".equalsIgnoreCase(manifest.getProperty("type", "").trim())) {
+      inspectEntryScript(projectRoot, assets, manifest, diagnostics);
+    }
     inspectStoryMap(projectRoot, manifest, diagnostics);
     inspectMenu(assets, diagnostics);
     inspectDialogue(projectRoot, assets, diagnostics);

@@ -58,6 +58,25 @@ class FrameRetainedCacheTest {
   }
 
   @Test
+  void repeatedAccessDoesNotHideUnusedLayersDuringLongPlayback() {
+    var cache = new FrameRetainedCache<String>();
+    AtomicInteger loads = new AtomicInteger();
+    for (int frame = 0; frame < 10000; frame++) {
+      cache.beginFrame();
+      for (int i = 0; i < 2; i++) {
+        cache.getOrLoad("body", key -> { loads.incrementAndGet(); return key; });
+      }
+      if (frame % 2 == 0) cache.getOrLoad("blink", key -> key);
+      cache.endFrame();
+      assertEquals(frame % 2 == 0 ? 2 : 1, cache.size());
+    }
+    assertEquals(1, loads.get());
+    cache.beginFrame();
+    cache.endFrame();
+    assertEquals(0, cache.size());
+  }
+
+  @Test
   void doesNotRetainFailedLoads() {
     FrameRetainedCache<String> cache = new FrameRetainedCache<>();
 

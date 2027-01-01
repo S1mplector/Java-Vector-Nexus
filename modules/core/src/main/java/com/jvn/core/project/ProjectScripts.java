@@ -27,6 +27,11 @@ public final class ProjectScripts {
    * @throws IOException if the file is missing, outside the project or can't be read
    */
   public static InputStream openInclude(File projectRoot, String includePath) throws IOException {
+    return Files.newInputStream(resolveInclude(projectRoot, includePath));
+  }
+
+  /** Also used to map diagnostics back to the exact file read by the parser. */
+  public static Path resolveInclude(File projectRoot, String includePath) throws IOException {
     if (projectRoot == null) throw new IOException("Project root not available for include: " + includePath);
     String path = includePath == null ? "" : includePath.trim().replace('\\', '/').replaceFirst("^/+", "");
     if (path.isEmpty()) throw new IOException("Include path is empty");
@@ -35,7 +40,7 @@ public final class ProjectScripts {
     // The order in which the game looks.
     for (String folder : List.of("game/scripts", SCRIPTS_FOLDER, "")) {
       Path file = resolve(root.resolve(folder), path, includePath);
-      if (file.startsWith(root) && Files.isRegularFile(file)) return Files.newInputStream(file);
+      if (file.startsWith(root) && Files.isRegularFile(file)) return file;
     }
     throw new IOException("Included script not found: " + includePath);
   }
