@@ -341,6 +341,25 @@ public class PuppeteerWindow extends Stage {
     private final Button applyAndReturn = new Button("Apply & Return");
     private final Button saveScript = new Button("Save Script");
 
+    private Runnable onSceneChanged = () -> {};
+
+    /** Sets what to do after another scene was loaded, or brought back by undo. */
+    void setOnSceneChanged(Runnable action) { onSceneChanged = action; }
+
+    /** Returns the scene of the story that the window shows, or {@code null} if it has none. */
+    PuppeteerLauncherPanel.SceneSnapshot shownSnapshot() { return launchSceneSnapshot; }
+
+    /** Sets whether the script now shows another scene than this window, which highlights the button for refreshing it. */
+    void setSceneOutdated(boolean outdated) {
+        refreshLinked.setText(outdated ? "Scene changed · Refresh" : "Refresh Scene");
+        refreshLinked.getTooltip().setText(outdated
+            ? "The script was changed and now shows another scene here. Your animation is kept when you refresh."
+            : refreshLinked.getText());
+        refreshLinked.setAccessibleText(refreshLinked.getText());
+        refreshLinked.getStyleClass().remove("pose-pending");
+        if (outdated) refreshLinked.getStyleClass().add("pose-pending");
+    }
+
     /** Sets how the linked script is saved, or {@code null} if there is none. */
     void setOnSaveSource(Runnable action) {
         onSaveSource = action;
@@ -6862,6 +6881,7 @@ public class PuppeteerWindow extends Stage {
         updatePreview();
         refreshSidebarTabs();
         refreshExportPreview();
+        onSceneChanged.run();
     }
 
     private void applyLaunchScenePresetGrouping() {

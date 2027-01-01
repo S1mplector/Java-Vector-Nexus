@@ -4,6 +4,9 @@ import com.jvn.editor.ui.EditorDialogs;
 import com.jvn.editor.ui.FileEditorTab;
 import com.jvn.editor.ui.PuppeteerLauncherPanel.SceneSnapshot;
 import java.io.File;
+import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.function.BiFunction;
 import java.util.function.Supplier;
 import javafx.beans.InvalidationListener;
 import javafx.scene.control.Label;
@@ -25,6 +28,9 @@ public final class PuppeteerSourceSession {
     private final InvalidationListener saved = observable -> updateSaveState();
     private FileEditorTab observed;
     private String appliedText;
+    private BiFunction<FileEditorTab, Integer, SceneSnapshot> sceneReader;
+    /** What the scenes contained that the window was or will be asked to show. The window can go back to an earlier one. */
+    private final Map<SceneSnapshot, SnapshotContents> scenes = new WeakHashMap<>();
 
     public PuppeteerSourceSession(PuppeteerWindow window, FileEditorTab editor, Supplier<FileEditorTab> reopen,
                                    SceneSnapshot snapshot, boolean editing) {
@@ -51,6 +57,29 @@ public final class PuppeteerSourceSession {
         window.setOnUpdateSource(code -> prepare(code, false).run());
         window.setOnApplyReference(command -> prepare(command, true), link.isReference(), link.waitsForPlayback());
         destination(snapshot, link.line(text));
+        window.setOnSceneChanged(this::checkScene);
+        window.focusedProperty().addListener((o, old, focused) -> { if (focused) checkScene(); });
+    }
+
+    /**
+     * Sets how the scene at a line of the script is found. With this, the window points out when the script shows something
+     * else than the window, each time the author comes back to it.
+     */
+    public void setSceneReader(BiFunction<FileEditorTab, Integer, SceneSnapshot> reader) { sceneReader = reader; }
+
+    /**
+     * Compares the scene in the script with the one in the window. If the script is closed, the last result stays. A scene
+     * from somewhere else, such as the running preview, is never out of date.
+     */
+    void checkScene() {
+        if (sceneReader == null || observed == null || observed.getScene() == null) return;
+        SnapshotContents shown = scenes.get(window.shownSnapshot());
+        try {
+            window.setSceneOutdated(shown != null && !shown.equals(contents(sceneReader.apply(observed, line(observed)), line(observed))));
+        } catch (IllegalStateException moved) {
+            // The place is no longer clear, so there is nothing to compare with. Applying and refreshing will say so.
+            window.setSceneOutdated(false);
+        }
     }
 
     private void observe(FileEditorTab tab) {
@@ -115,7 +144,14 @@ public final class PuppeteerSourceSession {
     public int line(FileEditorTab tab) { return link.line(tab.getCurrentTextSnapshot()); }
     public boolean editing() { return !link.isNew(); }
 
+    /** A new animation comes after the line, so that one on the line itself is already over. */
+    private SnapshotContents contents(SceneSnapshot snapshot, int line) {
+        return SnapshotContents.of(snapshot, link.isNew() ? line + 1 : line);
+    }
+
+    /** Shows where the animation goes, and remembers what the scene there contains. */
     public void destination(SceneSnapshot snapshot, int line) {
+        scenes.put(snapshot, contents(snapshot, line));
         window.setDestination(file.getName() + " · " + (snapshot.currentLabel == null ? "" : snapshot.currentLabel + " · ")
             + (link.isNew() ? "after line " : "line ") + (line + 1));
     }

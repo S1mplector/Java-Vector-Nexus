@@ -126,6 +126,66 @@ class PuppeteerLinkedSceneFxTest {
         });
     }
 
+    @Test void theWindowNoticesWhenTheScriptShowsAnotherScene(@TempDir Path root) throws Exception {
+        Path path = Files.writeString(root.resolve("intro.vns"), """
+            @character hero "Hero"
+            @charimg hero calm calm.png
+            @charimg hero happy happy.png
+            [show hero left calm]
+            Narrator: Hello
+            [end]
+            """);
+        FxToolkit.runFx(() -> {
+            var window = new PuppeteerWindow();
+            var tab = new FileEditorTab(path.toFile());
+            var editor = new javafx.stage.Stage();
+            editor.setScene(new javafx.scene.Scene(tab, 600, 400));
+            try {
+                window.setProjectRoot(root.toFile());
+                var launched = PuppeteerLauncherPanel.resolveSnapshot(tab.getCurrentTextSnapshot(), 4);
+                window.setLaunchSceneSnapshot(launched);
+                window.setScene(scene("hero"));
+                var session = new PuppeteerSourceSession(window, tab, () -> tab, launched, false);
+                session.setSceneReader((script, line) ->
+                    PuppeteerLauncherPanel.resolveSnapshot(script.getCurrentTextSnapshot(), line));
+                var refresh = window.getScene().getRoot().lookupAll(".button").stream().map(Button.class::cast)
+                    .filter(button -> "Refresh Scene".equals(button.getText())).findFirst().orElseThrow();
+                var area = tab.getVnsEditor().getCodeArea();
+
+                // Another line of dialogue and applying the animation don't change the picture.
+                area.insertText(0, "# note\n");
+                session.checkScene();
+                assertEquals("Refresh Scene", refresh.getText());
+                window.project.getTrack("hero").addKeyframe(PropertyType.X, new Keyframe(100, 42));
+                window.refreshExportPreviewAndMarkDirty();
+                ((Button) window.getScene().getRoot().lookup("#puppeteer-apply-script")).fire();
+                session.checkScene();
+                assertEquals("Refresh Scene", refresh.getText());
+
+                int expression = area.getText().indexOf("left calm");
+                area.replaceText(expression, expression + 9, "left happy");
+                session.checkScene();
+                assertEquals("Scene changed · Refresh", refresh.getText());
+
+                var next = PuppeteerLauncherPanel.resolveSnapshot(tab.getCurrentTextSnapshot(), session.line(tab));
+                session.destination(next, session.line(tab));
+                session.checkScene();
+                assertEquals("Scene changed · Refresh", refresh.getText(), "the refresh isn't confirmed yet");
+                window.refreshScene(next, scene("hero"), java.util.Map.of(), new Dimensions(1920, 1080),
+                    java.util.Map.of(), false, "Linked script");
+                assertEquals("Refresh Scene", refresh.getText());
+                assertTrue(window.project.getTrack("hero").hasKeyframes(PropertyType.X));
+                window.executeUndo();
+                assertEquals("Scene changed · Refresh", refresh.getText());
+            } finally {
+                tab.dispose();
+                editor.close();
+                PuppeteerWindows.closeWithoutSaving(window);
+            }
+            return null;
+        });
+    }
+
     @Test void linkedReusableRegistrationPreservesWaitAndUpdatesExactlyOnce(@TempDir Path root) throws Exception {
         Path file = Files.writeString(root.resolve("intro.vns"), "@label start\n@external jes_timeline wave wait\n[end]\n");
         FxToolkit.runFx(() -> {

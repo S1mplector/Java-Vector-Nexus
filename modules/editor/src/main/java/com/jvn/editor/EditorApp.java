@@ -6401,6 +6401,7 @@ public class EditorApp extends Application {
             () -> reopenPuppeteerSource(file, root), snapshot,
             !newFromSnapshot && selectedTimelineName == null && imported != null);
         puppeteerSessions.add(session);
+        session.setSceneReader(this::puppeteerSnapshot);
         puppeteer.setOnRefreshLinked(() -> {
           var source = session.source();
           int line = session.line(source);
