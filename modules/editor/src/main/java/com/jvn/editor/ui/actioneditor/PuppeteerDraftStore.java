@@ -6,7 +6,9 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.attribute.FileTime;
+import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.LinkOption;
+import java.util.UUID;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -24,8 +26,10 @@ import org.slf4j.LoggerFactory;
  * Debounced autosave for Puppeteer timeline drafts.
  *
  * <p>Drafts live in {@code <projectRoot>/config/puppeteer/.draft/<sanitized_name>.jes}.
+ * If that file is already occupied, each window keeps an independent recovery copy in
+ * {@code .draft/copies/<sanitized_name>/}. A later edit never overwrites an unclaimed draft.
  * Calls to {@link #scheduleSave(String, String)} coalesce: only the most recent payload
- * is written, after {@link #debounceMillis} of quiescence. {@link #flushNow()} writes
+ * is written after {@link #debounceMillis} of quiescence or 30 seconds of activity. {@link #flushNow()} writes
  * any pending payload synchronously, waiting for an earlier write before replacing it. Run shutdown
  * persistence off the JavaFX thread so a slow disk does not hold up the window.
  *
@@ -66,10 +70,16 @@ public final class PuppeteerDraftStore {
     /** Counts registrations, so that a save from before the latest one can be recognised. */
     private final AtomicLong registrations = new AtomicLong();
     private ScheduledFuture<?> scheduledTask;
-    private Consumer<String> onSaveCallback;
+    private volatile Consumer<String> onSaveCallback;
+    private volatile Consumer<String> onFailureCallback;
+    private final Object writeLock = new Object();
+    private final Map<String, Path> targets = new java.util.HashMap<>();
+    private boolean closing;
+    private long firstEditNanos;
+    private static final long MAX_WAIT_NANOS = TimeUnit.SECONDS.toNanos(30);
 
     /**
-     * Creates a store that writes drafts 30 seconds after the last edit.
+     * Creates a store that writes drafts at least every 30 seconds while editing.
      *
      * @param projectRoot the project's folder. Without one, the store does nothing.
      */
@@ -101,24 +111,37 @@ public final class PuppeteerDraftStore {
     }
 
     /**
-     * Saves the code as a draft once there have been no further calls for the waiting time. Each call replaces
+     * Saves after the debounce interval, or 30 seconds of continuous editing. Each call replaces
      * the code of the one before it, also if the timeline has another name. Without a project or name, nothing
      * happens.
      */
     public synchronized void scheduleSave(String timelineName, String jesCode) {
-        if (projectRoot == null) return;
-        if (timelineName == null || timelineName.isBlank()) return;
-        if (jesCode == null) jesCode = "";
-        pending.set(new PendingSave(timelineName.trim(), jesCode, registrations.get()));
+        if (closing || projectRoot == null || timelineName == null || timelineName.isBlank()) return;
+        if (jesCode == null || jesCode.isBlank()) return;
+        PendingSave edit = new PendingSave(timelineName.trim(), jesCode, registrations.get());
+        long now = System.nanoTime();
+        if (pending.getAndSet(edit) == null) firstEditNanos = now;
         if (scheduledTask != null) scheduledTask.cancel(false);
-        scheduledTask = scheduler.schedule(this::writePendingSafely,
-            debounceMillis, TimeUnit.MILLISECONDS);
+        long remaining = Math.max(0L, MAX_WAIT_NANOS - (now - firstEditNanos));
+        scheduledTask = scheduler.schedule(() -> writePendingSafely(edit, true),
+            Math.min(TimeUnit.MILLISECONDS.toNanos(debounceMillis), remaining), TimeUnit.NANOSECONDS);
     }
 
-    /** Force any pending save to disk immediately. Safe to call from any thread. */
-    public synchronized void flushNow() {
-        if (scheduledTask != null) scheduledTask.cancel(false);
-        writePendingSafely();
+    /** Waits for any writer, then saves the newest pending edit. Call off the UI thread. */
+    public void flushNow() {
+        synchronized (this) {
+            if (scheduledTask != null) scheduledTask.cancel(false);
+        }
+        writePendingSafely(null, false);
+    }
+
+    /** Reports a failed attempt on the writer thread. The edit stays available for a later flush. */
+    void setOnFailureCallback(Consumer<String> callback) {
+        onFailureCallback = callback;
+    }
+
+    boolean hasPendingSave() {
+        return pending.get() != null;
     }
 
     /**
@@ -129,37 +152,40 @@ public final class PuppeteerDraftStore {
         this.onSaveCallback = callback;
     }
 
-    /**
-     * Drops the drafts that a successful Save &amp; Register made outdated: the one of the registered timeline, and
-     * those this store saved or was about to save under earlier names of it. A draft of an earlier name that something
-     * else wrote stays. Doesn't wait for a save that is being written; that save removes its own draft.
-     */
+    /** A successful registration retires edits made by this window, including earlier names. */
     public void deleteDraftsAfterRegistering(String timelineName) {
-        registrations.incrementAndGet();
-        pending.set(null);
-        deleteDraft(timelineName);
+        synchronized (this) {
+            registrations.incrementAndGet();
+            pending.set(null);
+            if (scheduledTask != null) scheduledTask.cancel(false);
+        }
         deleteWrittenDrafts();
     }
 
-    /** Deletes the draft of the given timeline, whoever wrote it, and drops a save of it that is still waiting. */
+    /** Drop the pending edit and the most recent recovery copy with this name. */
     public void deleteDraft(String timelineName) {
         if (projectRoot == null || timelineName == null || timelineName.isBlank()) return;
-        // A save that is still waiting would bring the draft back.
-        pending.updateAndGet(save ->
-            save != null && save.timelineName.equals(timelineName.trim()) ? null : save);
-        try {
-            Path file = draftPath(timelineName);
-            Files.deleteIfExists(file);
-        } catch (IOException ignored) {
-            // reason: I/O failure on best-effort save/load; in-memory state remains valid
+        synchronized (writeLock) {
+            pending.updateAndGet(save ->
+                save != null && save.timelineName.equals(timelineName.trim()) ? null : save);
+            findRestorableDraft(timelineName, null).ifPresent(this::discardRecovery);
         }
     }
 
-    /** Writes a save that is still waiting and stops the background scheduler. The store can't be used afterwards. */
+    /** Discard only the copy the author reviewed. Other windows may have saved since the prompt. */
+    void discardRecovery(DraftRecord record) {
+        deleteIfUnchanged(record.file.toPath(), record.code);
+    }
+
+    /** Flushes the latest edit before stopping the store. Later UI notifications are harmless. */
     public void shutdown() {
+        synchronized (this) {
+            if (closing) return;
+            closing = true;
+            if (scheduledTask != null) scheduledTask.cancel(false);
+            scheduler.shutdown();
+        }
         flushNow();
-        // Lets a save that is being written finish; the waiting one was cancelled above.
-        scheduler.shutdown();
     }
 
     /**
@@ -169,6 +195,8 @@ public final class PuppeteerDraftStore {
      */
     public void discardAndShutdown() {
         synchronized (this) {
+            closing = true;
+            registrations.incrementAndGet();
             pending.set(null);
             if (scheduledTask != null) scheduledTask.cancel(false);
             scheduler.shutdown();
@@ -213,55 +241,112 @@ public final class PuppeteerDraftStore {
         if (projectRoot == null || timelineName == null || timelineName.isBlank()) {
             return Optional.empty();
         }
-        Path draft = draftPath(timelineName);
-        if (!Files.isRegularFile(draft)) return Optional.empty();
-        try {
-            long draftMs = Files.getLastModifiedTime(draft).toMillis();
-            long registeredMs = (registeredJes != null && registeredJes.isFile())
-                ? registeredJes.lastModified()
-                : 0L;
-            if (draftMs <= registeredMs) return Optional.empty();
-            String content = Files.readString(draft, StandardCharsets.UTF_8);
-            if (content == null || content.isBlank()) return Optional.empty();
-            return Optional.of(new DraftRecord(timelineName.trim(), draft.toFile(), content, draftMs));
+        String name = timelineName.trim();
+        long registeredMs = registeredJes != null && registeredJes.isFile() ? registeredJes.lastModified() : 0L;
+        Path primary = draftPath(name);
+        Optional<DraftRecord> newest = readDraft(name, primary, registeredMs);
+        Path copies = copiesPath(name);
+        if (!Files.isDirectory(copies)) return newest;
+        try (var files = Files.newDirectoryStream(copies, "*.jes")) {
+            for (Path file : files) {
+                var candidate = readDraft(name, file, registeredMs);
+                if (candidate.isPresent() && (newest.isEmpty()
+                        || candidate.get().lastModifiedMs >= newest.get().lastModifiedMs)) {
+                    newest = candidate;
+                }
+            }
         } catch (IOException ex) {
+            log.warn("Could not list recovery copies for {}: {}", name, ex.toString());
+        }
+        return newest;
+    }
+
+    private Optional<DraftRecord> readDraft(String name, Path file, long registeredMs) {
+        if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) return Optional.empty();
+        try {
+            long modified = Files.getLastModifiedTime(file).toMillis();
+            if (modified <= registeredMs) return Optional.empty();
+            String text = Files.readString(file, StandardCharsets.UTF_8);
+            if (text.isBlank()) return Optional.empty();
+            if (text.startsWith(DRAFT_HEADER_PREFIX)) {
+                int lineEnd = text.indexOf('\n');
+                if (lineEnd < 0 || text.substring(lineEnd).isBlank()) return Optional.empty();
+                String header = text.substring(0, lineEnd);
+                int timestamp = header.lastIndexOf(" @ ");
+                if (timestamp < DRAFT_HEADER_PREFIX.length() || !header.substring(DRAFT_HEADER_PREFIX.length(), timestamp).trim().equals(name)) {
+                    return Optional.empty();
+                }
+            } else if (!sanitize(name).equals(name)) {
+                // A headerless legacy file cannot establish ownership of a sanitized alias.
+                return Optional.empty();
+            }
+            return Optional.of(new DraftRecord(name, file.toFile(), text, modified));
+        } catch (IOException ex) {
+            log.warn("Could not read draft {}: {}", file, ex.toString());
             return Optional.empty();
         }
     }
 
-    /**
-     * Writes the waiting draft, if there is one, and tells the callback. Blank code is not written. A failure
-     * is logged and the draft is dropped, because trying again could go on forever.
-     *
-     * <p>Shares the store lock with scheduling and flushing: an older background write must finish before
-     * a newer shutdown flush can replace it. Registration stays independent of that lock; if it happens
-     * while the file is being written, the draft is deleted again.
-     */
-    private synchronized void writePendingSafely() {
-        PendingSave snapshot = pending.getAndSet(null);
-        if (snapshot == null) return;
-        if (snapshot.code == null || snapshot.code.isBlank()) return;
+    private Path copiesPath(String name) {
+        return draftPath(name).resolveSibling("copies").resolve(sanitize(name) + ".drafts");
+    }
+
+    /** Reserve a fresh path atomically. Other windows and kept copies always retain their files. */
+    private Path reserveDraft(String name) throws IOException {
+        Path primary = draftPath(name);
+        Files.createDirectories(primary.getParent());
+        Path existing = targets.get(name);
+        if (existing != null) {
+            String previous = written.get(existing);
+            if (previous != null && Files.isRegularFile(existing, LinkOption.NOFOLLOW_LINKS)
+                    && previous.equals(Files.readString(existing))) return existing;
+        }
+        Path target;
         try {
-            Path file = draftPath(snapshot.timelineName);
-            Files.createDirectories(file.getParent());
-            String header = DRAFT_HEADER_PREFIX + " " + snapshot.timelineName
-                + " @ " + System.currentTimeMillis() + "\n";
-            String text = header + snapshot.code;
-            writer.write(file, text);
-            written.put(file, text);
-            if (snapshot.registration != registrations.get()) {
-                // The timeline was registered during the write, and its drafts were already deleted.
-                deleteIfUnchanged(file, text);
-                return;
+            target = Files.createFile(primary);
+        } catch (FileAlreadyExistsException occupied) {
+            Path copies = Files.createDirectories(copiesPath(name));
+            target = Files.createFile(copies.resolve(UUID.randomUUID() + ".jes"));
+        }
+        targets.put(name, target);
+        return target;
+    }
+
+    /**
+     * Serialize disk writes separately from scheduling. An edit made during a slow save
+     * replaces the pending snapshot without blocking the UI or being cleared by the writer.
+     */
+    private void writePendingSafely(PendingSave expected, boolean retry) {
+        synchronized (writeLock) {
+            PendingSave snapshot = pending.get();
+            if (snapshot == null || (expected != null && snapshot != expected)) return;
+            Path file = null;
+            try {
+                file = reserveDraft(snapshot.timelineName);
+                String text = DRAFT_HEADER_PREFIX + " " + snapshot.timelineName
+                    + " @ " + System.currentTimeMillis() + "\n" + snapshot.code;
+                writer.write(file, text);
+                written.put(file, text);
+                pending.compareAndSet(snapshot, null);
+                if (snapshot.registration != registrations.get()) {
+                    deleteIfUnchanged(file, text);
+                    return;
+                }
+                Consumer<String> callback = onSaveCallback;
+                if (callback != null) callback.accept(snapshot.timelineName);
+            } catch (IOException ex) {
+                if (file != null) deleteIfUnchanged(file, "");
+                log.warn("Could not save the draft of timeline {}: {}", snapshot.timelineName, ex.toString());
+                synchronized (this) {
+                    if (pending.get() != snapshot) return;
+                    if (retry && !closing) {
+                        scheduledTask = scheduler.schedule(() -> writePendingSafely(snapshot, false),
+                            Math.min(5_000L, debounceMillis), TimeUnit.MILLISECONDS);
+                    }
+                }
+                Consumer<String> callback = onFailureCallback;
+                if (callback != null) callback.accept(snapshot.timelineName);
             }
-            Files.setLastModifiedTime(file, FileTime.fromMillis(System.currentTimeMillis()));
-            Consumer<String> callback = onSaveCallback;
-            if (callback != null) {
-                callback.accept(snapshot.timelineName);
-            }
-        } catch (IOException e) {
-            log.warn("Could not save the draft of timeline {}: {}", snapshot.timelineName, e.toString());
-            // Drafts are best-effort. Re-pushing pending would risk an infinite retry loop.
         }
     }
 
@@ -273,8 +358,7 @@ public final class PuppeteerDraftStore {
     }
 
     /**
-     * Replaces everything except letters, digits, underscores, hyphens and dots with an underscore. Different
-     * names can therefore share a draft file.
+     * Replaces unsafe filename characters. The draft header distinguishes names with the same spelling on disk.
      */
     private static String sanitize(String name) {
         if (name == null || name.isBlank()) return "untitled";
@@ -298,7 +382,12 @@ public final class PuppeteerDraftStore {
      * @param code the whole text of the file, including the header line
      * @param lastModifiedMs time of the last save in milliseconds since 1970
      */
-    public record DraftRecord(String timelineName, File file, String code, long lastModifiedMs) {}
+    public record DraftRecord(String timelineName, File file, String code, long lastModifiedMs) {
+        /** Keep generated metadata out of the editable code across repeated recoveries. */
+        String script() {
+            return code.startsWith(DRAFT_HEADER_PREFIX) ? code.substring(code.indexOf('\n') + 1) : code;
+        }
+    }
 
     /**
      * Edits that wait to be written.

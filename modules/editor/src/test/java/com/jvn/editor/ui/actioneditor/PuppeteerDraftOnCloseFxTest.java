@@ -28,6 +28,53 @@ class PuppeteerDraftOnCloseFxTest {
     @TempDir Path root;
 
     @Test
+    void closingTheStageDirectlyFlushesPendingEdits() throws Exception {
+        PuppeteerWindow window = open();
+        edit(window);
+        FxToolkit.runFx(() -> { window.close(); return null; });
+        finishClosing();
+        assertTrue(draft(NAME).orElseThrow().script().contains("hero"));
+    }
+
+    @Test
+    void manualCodeSurvivesAutosaveAndCannotBeReplacedByAnUnstagedRegistration() throws Exception {
+        PuppeteerWindow window = open();
+        String unfinished = "timeline { wait 200";
+        FxToolkit.runFx(() -> {
+            var editor = window.codePreview.getChildren().stream()
+                .filter(com.jvn.editor.ui.JesCodeEditor.class::isInstance)
+                .map(com.jvn.editor.ui.JesCodeEditor.class::cast)
+                .findFirst().orElseThrow();
+            editor.setText("timeline { wait 100 }");
+            editor.setText(unfinished);
+            assertTrue(window.dirty);
+            window.requestRegisterTimeline();
+            assertFalse(window.overlayDialog.isShowingOverlay());
+            assertTrue(window.isCodePaneVisible());
+            window.refreshExportPreview();
+            assertEquals(unfinished, window.codePreview.getCode());
+            return null;
+        });
+        autosave(window);
+        assertEquals(unfinished, draft(NAME).orElseThrow().script());
+        assertFalse(Files.exists(registered(NAME)));
+        closeWith(window, "Discard");
+        assertTrue(draft(NAME).isEmpty());
+    }
+
+    @Test
+    void keepingADraftThroughAnotherAutosaveAndDiscardPreservesTheOriginal() throws Exception {
+        writeOlderDraft();
+        PuppeteerWindow window = open();
+        press(window, "Keep Draft");
+        edit(window);
+        autosave(window);
+        assertTrue(draft(NAME).orElseThrow().code().contains("hero"));
+        closeWith(window, "Discard");
+        assertEquals("older draft", draft(NAME).orElseThrow().code());
+    }
+
+    @Test
     void discardDropsEditsThatWereNotAutosavedYet() throws Exception {
         PuppeteerWindow window = open();
         edit(window);
