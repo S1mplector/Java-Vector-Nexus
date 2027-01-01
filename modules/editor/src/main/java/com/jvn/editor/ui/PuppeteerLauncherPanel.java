@@ -75,7 +75,7 @@ public class PuppeteerLauncherPanel extends VBox {
   private static final Pattern EXT_CHAR_EXPR = Pattern.compile("^\\s*@external\\s+char(?:acter)?\\s+(\\S+)\\s+(?:expression|expr)\\s+(\\S+)", Pattern.CASE_INSENSITIVE);
   private static final Pattern GROUP_DECL_PATTERN = Pattern.compile("^\\s*@group\\s+(\\S+)(?:\\s+(\\S+))?$", Pattern.CASE_INSENSITIVE);
   /** What {@code \R} takes for the end of a line, except for CR and LF. */
-  private static final Pattern OTHER_LINE_ENDS = Pattern.compile("[\\x0B\\f\\x85\\u2028\\u2029]");
+  private static final char[] OTHER_LINE_ENDS = {0x0B, 0x0C, 0x85, 0x2028, 0x2029};
   private static final Set<String> KNOWN_POSITIONS = Set.of("far_left", "left", "center", "right", "far_right");
 
   private final Label lblHeader;
@@ -1268,8 +1268,11 @@ button then opens it in the editor."""));
    */
   private static String joinDeclarationLines(String source) {
     if (source == null) return "";
-    return LayeredCharacterResolver.collapseLayerDirectiveContinuations(
-        OTHER_LINE_ENDS.matcher(source).replaceAll(" "));
+    String lines = source;
+    for (char end : OTHER_LINE_ENDS) lines = lines.replace(end, ' ');
+    // This runs on each move of the caret, and most scripts have nothing to join.
+    if (lines.indexOf('\\') < 0) return lines.replace("\r\n", "\n").replace('\r', '\n');
+    return LayeredCharacterResolver.collapseLayerDirectiveContinuations(lines);
   }
 
   /**
@@ -1401,6 +1404,9 @@ button then opens it in the editor."""));
           currentLabel = m.group(1);
           continue;
         }
+
+        // Everything below is a command or a declaration. Most lines are dialogue.
+        if (trimmed.charAt(0) != '[' && trimmed.charAt(0) != '@') continue;
 
         // Background command [bg id] or [background id]
         m = BG_CMD_PATTERN.matcher(line);
@@ -2512,6 +2518,7 @@ button then opens it in the editor."""));
         String line = lines[i];
         String trimmed = stripInlineComment(line).trim();
         if (trimmed.isEmpty() || trimmed.startsWith("#")) continue;
+        if (trimmed.charAt(0) != '@' && activeDisplayPresetId == null) continue;
         // Every branch that uses this line as a declaration ends with continue.
         if (declarationLines != null) declarationLines.set(i);
 
