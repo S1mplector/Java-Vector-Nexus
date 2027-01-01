@@ -8,7 +8,9 @@ import com.jvn.core.audio.AudioListener;
 import com.jvn.core.audio.AudioMix;
 import com.jvn.core.audio.AudioSnapshot;
 import com.jvn.core.audio.AudioStateTracker;
+import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
+import javafx.animation.Transition;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.scene.media.AudioSpectrumListener;
@@ -52,7 +54,7 @@ public class FxAudioService implements AudioFacade {
   /** The incoming track during a crossfade, otherwise {@code null}. */
   private MediaPlayer crossfadePlayer;
   /** Drives a crossfade, or {@code null} if there is none. */
-  private Timeline bgmCrossfadeTimeline;
+  private Transition bgmCrossfade;
   /** Drives a fade to silence, or {@code null} if there is none. */
   private Timeline bgmFadeTimeline;
   /** How far the crossfade is, from 0 to 1. */
@@ -102,8 +104,8 @@ public class FxAudioService implements AudioFacade {
   }
 
   @Override
-  public void ensureBgmPlaying(String trackId, boolean loop, float volume) {
-    runOnFxThread(() -> AudioFacade.super.ensureBgmPlaying(trackId, loop, volume));
+  public void ensureBgmPlaying(String trackId, boolean loop, float volume, long fadeInMs) {
+    runOnFxThread(() -> AudioFacade.super.ensureBgmPlaying(trackId, loop, volume, fadeInMs));
   }
 
   @Override
@@ -200,6 +202,8 @@ public class FxAudioService implements AudioFacade {
   public void pauseBgm() {
     runOnFxThread(() -> {
       try {
+        if (bgmCrossfade != null) bgmCrossfade.pause();
+        if (crossfadePlayer != null) crossfadePlayer.pause();
         if (bgmPlayer != null) bgmPlayer.pause();
         state.paused();
       } catch (Exception e) {
@@ -212,9 +216,10 @@ public class FxAudioService implements AudioFacade {
   public void resumeBgm() {
     runOnFxThread(() -> {
       try {
-        if (bgmPlayer != null) {
+        if (bgmPlayer != null || crossfadePlayer != null) {
           applyBgmVolumesFx();
-          bgmPlayer.play();
+          if (bgmPlayer != null) bgmPlayer.play();
+          if (crossfadePlayer != null) crossfadePlayer.play();
           state.resumed();
         }
       } catch (Exception e) {
@@ -227,6 +232,8 @@ public class FxAudioService implements AudioFacade {
   public void pauseAllAudio() {
     runOnFxThread(() -> {
       try {
+        if (bgmCrossfade != null) bgmCrossfade.pause();
+        if (crossfadePlayer != null) crossfadePlayer.pause();
         if (bgmPlayer != null) bgmPlayer.pause();
       } catch (Exception e) {
         log.debug("pauseAllAudio bgm error", e);
@@ -240,9 +247,10 @@ public class FxAudioService implements AudioFacade {
   public void resumeAllAudio() {
     runOnFxThread(() -> {
       try {
-        if (bgmPlayer != null) {
+        if (bgmPlayer != null || crossfadePlayer != null) {
           applyBgmVolumesFx();
-          bgmPlayer.play();
+          if (bgmPlayer != null) bgmPlayer.play();
+          if (crossfadePlayer != null) crossfadePlayer.play();
         }
       } catch (Exception e) {
         log.debug("resumeAllAudio bgm error", e);
@@ -339,86 +347,46 @@ public class FxAudioService implements AudioFacade {
     state.started(channel, trackId);
   }
 
-  /**
-   * Fades from the current track to another one. Without a current track, or with a duration of zero or less,
-   * the new track starts at once at full volume. If the new track can't be loaded, the current one goes on.
-   *
-   * @param ms duration in milliseconds
-   * @param volume volume of the new track from 0 to 1, on top of the player's settings
-   */
+  /** Fades in from the current music or from silence once the new player is actually running. */
   private void crossfadeBgmFx(String trackId, long ms, boolean loop, double volume) {
-    cancelCrossfadeFx();
-
-    cancelFadeOutFx();
-    state.loading(trackId, loop);
-    MediaPlayer next = createPlayer(trackId, loop, 0.0, true, AudioChannel.BGM);
-    if (next == null) {
+    if (ms <= 0L) {
       playBgmFx(trackId, loop, volume);
       return;
     }
+    state.loading(trackId, loop);
+    MediaPlayer next = createPlayer(trackId, loop, 0.0, true, AudioChannel.BGM);
+    if (next == null) return;
 
-    MediaPlayer previous = bgmPlayer;
-    if (previous == null || ms <= 0L) {
-      stopPlayer(previous);
-      bgmPlayer = next;
-      bgmCrossfadeProgress = 1.0;
-      bgmTrackVolume = volume;
-      next.setVolume(state.mix().effective(AudioChannel.BGM) * volume);
-      next.play();
-      state.started(AudioChannel.BGM, trackId);
-      return;
-    }
-
-    final long startedAtNanos = System.nanoTime();
-    final long durationMs = Math.max(1L, ms);
-    final Timeline[] timelineRef = new Timeline[1];
-
-    next.play();
+    settleCrossfadeFx();
+    cancelFadeOutFx();
     crossfadePlayer = next;
     crossfadeTrackVolume = volume;
     bgmCrossfadeProgress = 0.0;
-
-    KeyFrame tick = new KeyFrame(Duration.millis(33), event ->
-        updateCrossfadeFx(previous, next, startedAtNanos, durationMs, timelineRef[0]));
-    timelineRef[0] = new Timeline(new KeyFrame(Duration.ZERO, event ->
-        updateCrossfadeFx(previous, next, startedAtNanos, durationMs, timelineRef[0])), tick);
-    timelineRef[0].setCycleCount(Timeline.INDEFINITE);
-    bgmCrossfadeTimeline = timelineRef[0];
-    timelineRef[0].play();
-  }
-
-  /**
-   * Sets both volumes for the time that has passed and finishes the crossfade when it is over. It measures real
-   * time, so a slow frame doesn't make the crossfade longer. A call that belongs to an earlier crossfade does
-   * nothing.
-   */
-  private void updateCrossfadeFx(
-      MediaPlayer previous,
-      MediaPlayer next,
-      long startedAtNanos,
-      long durationMs,
-      Timeline timeline
-  ) {
-    if (timeline == null || timeline != bgmCrossfadeTimeline || next != crossfadePlayer) {
-      return;
-    }
-
-    double progress = Math.min(1.0, Math.max(0.0, (System.nanoTime() - startedAtNanos) / 1_000_000.0 / durationMs));
-    bgmCrossfadeProgress = progress;
-
-    applyBgmVolumesFx();
-
-    if (progress >= 1.0) {
-      timeline.stop();
-      stopPlayer(previous);
+    bgmCrossfade = new Transition() {
+      {
+        setCycleDuration(Duration.millis(ms));
+        setInterpolator(Interpolator.LINEAR);
+      }
+      @Override protected void interpolate(double progress) {
+        if (crossfadePlayer != next) return;
+        bgmCrossfadeProgress = progress;
+        applyBgmVolumesFx();
+      }
+    };
+    bgmCrossfade.setOnFinished(event -> {
+      if (crossfadePlayer != next) return;
+      stopPlayer(bgmPlayer);
       bgmPlayer = next;
-      crossfadePlayer = null;
-      bgmCrossfadeTimeline = null;
-      bgmCrossfadeProgress = 1.0;
       bgmTrackVolume = crossfadeTrackVolume;
+      crossfadePlayer = null;
+      bgmCrossfade = null;
       applyBgmVolumesFx();
-      state.started(AudioChannel.BGM, "");
-    }
+      state.started(AudioChannel.BGM, trackId);
+    });
+    next.setOnPlaying(() -> {
+      if (next == crossfadePlayer) bgmCrossfade.play();
+    });
+    next.play();
   }
 
   /**
@@ -443,6 +411,10 @@ public class FxAudioService implements AudioFacade {
       player.setVolume(volume);
       player.setOnError(() -> {
         log.warn("{} playback error for trackId={}: {}", channelName, trackId, player.getError());
+        if (player == crossfadePlayer) {
+          cancelCrossfadeFx();
+          applyBgmVolumesFx();
+        }
         state.error(channel, trackId, String.valueOf(player.getError()));
       });
       if (spectrum) configureSpectrumListener(player);
@@ -456,11 +428,9 @@ public class FxAudioService implements AudioFacade {
 
   /**
    * Lowers the music to silence and then stops it. It stops at once if the duration is zero or less.
-   *
-   * <p>A running crossfade is not ended. It keeps setting the volumes, so the incoming track is still heard
-   * until the fade is over and stops all music.
    */
   private void fadeOutBgmFx(long ms) {
+    settleCrossfadeFx();
     cancelFadeOutFx();
     if (bgmPlayer == null || ms <= 0L) {
       stopBgmFx();
@@ -470,9 +440,9 @@ public class FxAudioService implements AudioFacade {
     final long start = System.nanoTime();
     final long duration = Math.max(1L, ms);
     final double initial = player.getVolume();
-    Timeline timeline = new Timeline(new KeyFrame(Duration.millis(33), event -> {
+    Timeline timeline = new Timeline(new KeyFrame(Duration.millis(16), event -> {
       double progress = Math.min(1.0, (System.nanoTime() - start) / 1_000_000.0 / duration);
-      safeSetVolume(player, initial * (1.0 - progress));
+      safeSetVolume(player, initial * AudioMix.fadeGain(1.0 - progress));
       if (progress >= 1.0 && bgmFadeTimeline != null) stopBgmFx();
     }));
     timeline.setCycleCount(Timeline.INDEFINITE);
@@ -491,14 +461,30 @@ public class FxAudioService implements AudioFacade {
     }
   }
 
+  /** A second fade continues from the gain already reached, even during the initial fade from silence. */
+  private void settleCrossfadeFx() {
+    if (crossfadePlayer == null) return;
+    double incoming = crossfadeTrackVolume * AudioMix.fadeGain(bgmCrossfadeProgress);
+    double outgoing = bgmTrackVolume * AudioMix.fadeGain(1.0 - bgmCrossfadeProgress);
+    if (bgmPlayer == null || incoming >= outgoing) {
+      stopPlayer(bgmPlayer);
+      bgmPlayer = crossfadePlayer;
+      bgmTrackVolume = incoming;
+      crossfadePlayer = null;
+    } else {
+      bgmTrackVolume = outgoing;
+    }
+    cancelCrossfadeFx();
+  }
+
   /**
    * Ends a crossfade by dropping the incoming track. The volume of the current track stays where it was until
    * it is set again.
    */
   private void cancelCrossfadeFx() {
-    if (bgmCrossfadeTimeline != null) {
-      bgmCrossfadeTimeline.stop();
-      bgmCrossfadeTimeline = null;
+    if (bgmCrossfade != null) {
+      bgmCrossfade.stop();
+      bgmCrossfade = null;
     }
     if (crossfadePlayer != null) {
       stopPlayer(crossfadePlayer);
@@ -562,9 +548,9 @@ public class FxAudioService implements AudioFacade {
   /** Applies the volume settings to the music, including both tracks of a crossfade. */
   private void applyBgmVolumesFx() {
     double target = state.mix().effective(AudioChannel.BGM);
-    if (crossfadePlayer != null && bgmCrossfadeTimeline != null) {
-      safeSetVolume(bgmPlayer, target * bgmTrackVolume * (1.0 - bgmCrossfadeProgress));
-      safeSetVolume(crossfadePlayer, target * crossfadeTrackVolume * bgmCrossfadeProgress);
+    if (crossfadePlayer != null && bgmCrossfade != null) {
+      safeSetVolume(bgmPlayer, target * bgmTrackVolume * AudioMix.fadeGain(1.0 - bgmCrossfadeProgress));
+      safeSetVolume(crossfadePlayer, target * crossfadeTrackVolume * AudioMix.fadeGain(bgmCrossfadeProgress));
       return;
     }
     safeSetVolume(bgmPlayer, target * bgmTrackVolume);

@@ -1,24 +1,33 @@
 titleText=Tutorial
-mainMenuPresentation=dock
+mainMenuPresentation=woodland
 # region artwork
-tutorialBackdrop=aero
+backgroundImage=assets/tutorial/autumn-hill.png
 backgroundImageOpacity=1.0
+backgroundBlurRadius=1.0
 backgroundColor=#FFFFFF
 # endregion
-# Loop the same track on the title screen and in the lessons at the player's Music volume.
-bgm=assets/tutorial/zephiramusic-lofi-focus-606303.mp3
+# Fade through the background color when the player starts the tutorial.
+storyEntryFadeMs=1100
+# Keep the piano playing until the opening script crossfades to the guitar.
+bgm=assets/tutorial/light-between-leaves.mp3
+bgmFadeInMs=1600
 continueBgmInGame=true
-# Draw the music spectrum over the artwork and behind the menu. Zero hides it.
-backgroundVisualizerOpacity=0.18
-titleFontFamily=assets/tutorial/CaveatBrush-Regular.ttf
-dockTitleFontFamily=Serif
-dockShowEngineVersion=true
-aeroGlass=true
-dockAccentColor=#168AD3
-titleFontSize=108
-titleColor=#143754
-itemColor=#333333
-itemSelectedColor=#141414
-hintColor=#686868
-accentColor=#545454
+backgroundVisualizerOpacity=0
+# Clear a path to silence just that interaction. All four follow Sound Effects volume.
+menuMoveSfx=assets/tutorial/ui-move.wav
+menuConfirmSfx=assets/tutorial/ui-confirm.wav
+menuBackSfx=assets/tutorial/ui-back.wav
+menuAdjustSfx=assets/tutorial/ui-adjust.wav
+titleFontFamily=assets/tutorial/GroveLight.ttf
+itemFontFamily=assets/tutorial/LeafNote.ttf
+titleFontSize=71
+itemFontSize=29
+titleColor=#213542
+itemColor=#1B5F8B
+itemSelectedColor=#003E69
+accentColor=#168AD3
+hintColor=#435E6E
 secondaryMenuPresentation=white
+aeroGlass=true
+dockTitleFontFamily=Serif
+dockAccentColor=#168AD3

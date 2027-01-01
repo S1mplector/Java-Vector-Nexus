@@ -119,6 +119,7 @@ public class Engine implements AutoCloseable {
   private MenuActionHandler menuActionHandler;
   /** Path of the music that menus share, or {@code null} if none was set. */
   private String sharedMenuBgmPath;
+  private int menuBgmFadeInMs;
 
   // ──────────────────────────────────────────────────────────────────────────
   //  Timing parameters
@@ -663,4 +664,12 @@ public class Engine implements AutoCloseable {
 
   /** Returns the music shared by the title menu and the game, or {@code null} for none. */
   public String getSharedMenuBgmPath() { return sharedMenuBgmPath; }
+
+  /** Applies the theme's music settings before the first menu update, including returns from gameplay. */
+  public void setMenuMusic(String sharedPath, int fadeInMs) {
+    sharedMenuBgmPath = sharedPath;
+    menuBgmFadeInMs = Math.max(0, fadeInMs);
+  }
+
+  public int getMenuBgmFadeInMs() { return menuBgmFadeInMs; }
 }

@@ -53,9 +53,12 @@ import com.jvn.fx.ui.ProjectFontResolver;
 
 import com.jvn.fx.ui.RenderedBoundsListener;
 import javafx.embed.swing.SwingFXUtils;
+import javafx.geometry.Rectangle2D;
+import javafx.scene.SnapshotParameters;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.effect.GaussianBlur;
 import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
@@ -191,7 +194,7 @@ public class MenuRenderer {
     var layout = scene.getMenuLayout();
     // The stock confirmation shares a left-aligned list layout with taller submenus.
     // Keep its first row below the heading, including in 960 x 540 playtests.
-    if (theme.isTutorialDock() && "confirm_exit".equals(scene.getMenuId()) && layout != null
+    if (theme.isTutorialMenu() && "confirm_exit".equals(scene.getMenuId()) && layout != null
         && layout.listYStart() == .18 && layout.lineHeight() == 58 && layout.listWidthFactor() == .55
         && Double.valueOf(.654).equals(layout.listXCenter())) {
       return new MenuLayoutSpec("confirm_exit", .40, 58, .48, "center", 26, .20, .50, .50, null);
@@ -202,6 +205,10 @@ public class MenuRenderer {
   private void drawMainMenuContents(MainMenuScene scene, double w, double h) {
     MenuLayoutSpec layout = mainLayout(scene);
     MenuStyleSpec screenStyle = scene != null ? scene.getDefaultMenuStyle() : null;
+    if (scene != null && isTitleMenu(scene) && theme.isWoodlandTitle()) {
+      WoodlandTitle.draw(gc, scene, theme, projectRoot, w, h, activeUiFontScale, boundsListener);
+      return;
+    }
     if (usesDock(scene)) {
       dock.render(gc, scene, theme, projectRoot, w, h, activeUiFontScale, boundsListener, this::loadMenuIcon);
       return;
@@ -632,7 +639,7 @@ public class MenuRenderer {
    * Returns whether a scene is drawn with {@link #renderTutorialMenu}, which only the tutorial's theme uses.
    */
   public boolean usesTutorialMenu(Scene scene) {
-    return theme.isTutorialDock() && theme.usesAeroGlass()
+    return theme.isTutorialMenu() && theme.usesAeroGlass()
         && (scene instanceof MainMenuScene main && isTitleMenu(main)
             || scene instanceof PauseMenuScene || isTutorialPanel(scene));
   }
@@ -777,6 +784,31 @@ public class MenuRenderer {
     }
   }
 
+  // Filter the source once. The same image can be used at every viewport size and during transitions.
+  private Image loadTitleArtwork(String path) {
+    double radius = theme.getBackgroundBlurRadius();
+    if (radius <= 0 || path == null) return loadImage(path);
+    String key = "title-blur:" + radius + ":" + path;
+    Image cached = imageCache.get(key);
+    if (cached != null) return cached;
+    Image image = loadImage(path);
+    if (image == null) return null;
+    // Keep the filtered copy inside the menu image budget, and overscan to avoid transparent edges.
+    double scale = Math.min(1, 2048 / Math.max(image.getWidth(), image.getHeight()));
+    double w = image.getWidth() * scale, h = image.getHeight() * scale;
+    double pad = Math.ceil(radius * scale);
+    var view = new ImageView(image);
+    view.setFitWidth(w + 2 * pad);
+    view.setFitHeight(h + 2 * pad);
+    view.setEffect(new GaussianBlur(radius * scale));
+    var snapshot = new SnapshotParameters();
+    snapshot.setFill(Color.TRANSPARENT);
+    snapshot.setViewport(new Rectangle2D(pad, pad, w, h));
+    Image filtered = view.snapshot(snapshot, null);
+    imageCache.put(key, filtered);
+    return filtered;
+  }
+
   private void drawTitleBackdrop(double w, double h, MenuStyleSpec style, String screenAsset) {
     if (theme.useAeroBackdrop(screenAsset)) {
       clear(w, h);
@@ -786,7 +818,7 @@ public class MenuRenderer {
       gc.restore();
       return;
     }
-    Image art = loadImage(theme.fadedTitleImage(screenAsset));
+    Image art = loadTitleArtwork(theme.titleBackdropImage(screenAsset));
     if (art == null) {
       drawScreenBackground(w, h, style, true, screenAsset);
       return;
@@ -794,7 +826,8 @@ public class MenuRenderer {
     clear(w, h);
     gc.save();
     gc.setGlobalAlpha(gc.getGlobalAlpha() * theme.getBackgroundImageOpacity());
-    drawImageCover(art, new Rect(0, 0, w, h));
+    // Keep the open sky behind the title when a narrow viewport crops the hillside.
+    drawImageCover(art, new Rect(0, 0, w, h), theme.isWoodlandTitle() ? .76 : .5);
     gc.restore();
   }
 
@@ -1312,7 +1345,7 @@ public class MenuRenderer {
 
   /** Returns whether the menu itself offers the settings, so that no extra button is needed. */
   public boolean hasTutorialDockSettings(MainMenuScene scene) {
-    if (!theme.isTutorialDock() || !usesDock(scene)) return false;
+    if (scene == null || !theme.isTutorialMenu() || !isTitleMenu(scene)) return false;
     for (int i = 0; i < scene.getItemCount(); i++) {
       if (scene.isItemEnabled(i) && scene.getItem(i).action().type() == MenuActionType.SETTINGS_MENU) return true;
     }
@@ -1329,6 +1362,9 @@ public class MenuRenderer {
 
   /** Returns the menu item at a point, or -1 if there is none. */
   public int getHoverIndexForMainMenu(MainMenuScene scene, double w, double h, double mouseX, double mouseY) {
+    if (scene != null && isTitleMenu(scene) && theme.isWoodlandTitle()) {
+      return WoodlandTitle.hover(scene, w, h, mouseX, mouseY);
+    }
     if (usesDock(scene)) return dock.hover(scene, theme, this::loadMenuIcon, w, h, mouseX, mouseY);
     if (scene == null) return -1;
     MenuItemSpec[] specs = new MenuItemSpec[scene.getItemCount()];
@@ -2261,6 +2297,10 @@ public class MenuRenderer {
   }
 
   private void drawImageCover(Image image, Rect target) {
+    drawImageCover(image, target, .5);
+  }
+
+  private void drawImageCover(Image image, Rect target, double anchorX) {
     if (image == null || target == null) return;
     double iw = image.getWidth();
     double ih = image.getHeight();
@@ -2274,7 +2314,7 @@ public class MenuRenderer {
     double sh = ih;
     if (imageRatio > targetRatio) {
       sw = ih * targetRatio;
-      sx = (iw - sw) / 2.0;
+      sx = (iw - sw) * anchorX;
     } else {
       sh = iw / targetRatio;
       sy = (ih - sh) / 2.0;

@@ -1,6 +1,8 @@
 package com.jvn.editor.ui;
 
+import com.jvn.branding.EngineBranding;
 import com.jvn.core.assets.*;
+import com.jvn.core.audio.AudioFacade;
 import com.jvn.core.menu.HistoryMenuScene;
 import com.jvn.core.menu.MainMenuScene;
 import com.jvn.core.vn.*;
@@ -71,7 +73,21 @@ class GuidedTutorialIntegrationTest {
     assertFalse(Files.exists(project.resolve("assets/tutorial/lofi-music-2.mp3")));
     assertFalse(Files.exists(project.resolve("assets/tutorial/window-room.jpg")));
     assertFalse(Files.exists(project.resolve(MenuTheme.TUTORIAL_TITLE_ART)));
-    assertTrue(Files.size(project.resolve(MenuTheme.TUTORIAL_TITLE_MUSIC)) > 0);
+    assertTrue(Files.size(project.resolve(MenuTheme.AUTUMN_MUSIC)) > 0);
+    assertTrue(Files.size(project.resolve(GuidedTutorial.LESSON_MUSIC)) > 0);
+    Properties themeFiles = new Properties();
+    try (var reader = Files.newBufferedReader(project.resolve("config/menu/theme/menu.theme"))) {
+      themeFiles.load(reader);
+    }
+    for (String cue : List.of("Move", "Confirm", "Back", "Adjust")) {
+      assertEquals("assets/tutorial/ui-" + cue.toLowerCase(Locale.ROOT) + ".wav",
+          themeFiles.getProperty("menu" + cue + "Sfx"));
+    }
+    assertNotNull(ImageIO.read(project.resolve(MenuTheme.AUTUMN_ART).toFile()));
+    assertNotNull(ImageIO.read(project.resolve("assets/tutorial/lakeside.png").toFile()));
+    for (String font : List.of("GroveLight.ttf", "LeafNote.ttf")) {
+      assertTrue(Files.size(project.resolve("assets/tutorial").resolve(font)) > 0);
+    }
     assertTrue(Files.size(project.resolve(MenuTheme.TUTORIAL_GUIDEBOOK)) > 0);
     var backdrop = ImageIO.read(project.resolve("assets/tutorial/white.png").toFile());
     for (int y = 0; y < backdrop.getHeight(); y++)
@@ -99,6 +115,7 @@ class GuidedTutorialIntegrationTest {
         assertTrue(Files.readString(icon).contains("<svg"), id);
       }
       VnScenarioLoader loader = new VnScenarioLoader();
+      verifyLessonMusic(loader);
       String map = Files.readString(project.resolve("config/story/story.storymap"));
       var timeline = StoryTimelineView.parseTimelineDsl(map);
       var topics = new StoryTopics();
@@ -320,8 +337,8 @@ class GuidedTutorialIntegrationTest {
         var legacyMenu = previousWizardMenu();
         var menu = new MainMenuScene(null, new VnSettings(), null, "story/tutorial_hub.vns", null);
         assertEquals("Tutorial", menu.getDisplayTitle());
-        assertEquals("Build your first visual novel", menu.getDisplaySubtitle());
-        assertEquals("Hover over the icons or use the arrow keys", menu.getDisplayHints());
+        assertEquals("JVN v" + EngineBranding.version(), menu.getDisplaySubtitle());
+        assertEquals("Use the arrow keys and Enter, or click a title action", menu.getDisplayHints());
         assertNull(MenuTheme.fromAssets().getSecondaryMenuPortrait());
         assertEquals("Start tutorial", menu.getDisplayItems()[0]);
         assertNull(menu.getMenuScreen().backgroundAsset());
@@ -330,23 +347,27 @@ class GuidedTutorialIntegrationTest {
         }
         menu.setSelected(0);
         var theme = MenuTheme.fromAssets();
-        assertEquals(MenuTheme.TUTORIAL_TITLE_MUSIC, theme.getBgmPath());
-        assertEquals(MenuTheme.TUTORIAL_TITLE_MUSIC, theme.getSharedBgmPath());
-        assertEquals(.18, theme.getBackgroundVisualizerOpacity());
-        assertTrue(theme.isDockPresentation());
+        assertEquals(MenuTheme.AUTUMN_MUSIC, theme.getBgmPath());
+        assertEquals(MenuTheme.AUTUMN_MUSIC, theme.getSharedBgmPath());
+        assertEquals(1100, theme.getStoryEntryFadeMs());
+        assertEquals(1600, theme.getBgmFadeInMs());
+        assertEquals(0, theme.getBackgroundVisualizerOpacity());
+        assertTrue(theme.isWoodlandTitle());
+        assertEquals(MenuTheme.AUTUMN_ART, theme.getBackgroundImagePath());
+        assertTrue(theme.getBackgroundBlurRadius() > 0);
+        assertFalse(theme.isDockPresentation());
         assertTrue(theme.usesWhiteSubmenus());
         assertTrue(theme.usesAeroGlass());
         assertTrue(theme.getDockAccentColor().getBlue() > theme.getDockAccentColor().getRed());
         assertEquals("Serif", theme.getDockTitleFontFamily());
-        assertTrue(theme.showsEngineVersionOnDock());
+        assertFalse(theme.showsEngineVersionOnDock());
         var legacyTheme = previousTutorialTheme();
         for (int[] size : new int[][] {{960, 540}, {1280, 720}}) {
           var titleCanvas = new Canvas(size[0], size[1]);
           var titleRenderer = new MenuRenderer(titleCanvas.getGraphicsContext2D(), theme);
           titleRenderer.setProjectRoot(project.toFile());
           assertTrue(titleRenderer.hasTutorialDockSettings(menu));
-          verifyTitleDock(titleRenderer, menu, size[0], size[1]);
-          assertAeroTitle(titleCanvas);
+          verifyWoodlandTitle(titleRenderer, menu, titleCanvas);
           save(titleCanvas, size[0] == 960 ? "title-wizard-size" : "title");
           legacyMenu.setSelected(0);
           titleRenderer.setTheme(legacyTheme);
@@ -428,6 +449,27 @@ class GuidedTutorialIntegrationTest {
     }
   }
 
+  private void verifyLessonMusic(VnScenarioLoader loader) throws Exception {
+    List<VnMusic> changes = new ArrayList<>();
+    var scene = new VnScene(loader.load("story/tutorial_hub.vns"));
+    scene.setInterop(new DefaultVnInterop());
+    scene.setAudioFacade(new AudioFacade() {
+      @Override public void playBgm(String path, boolean loop) { fail("Expected a crossfade"); }
+      @Override public void stopBgm() { fail("Keep the piano until the guitar enters"); }
+      @Override public void playSfx(String path) { }
+      @Override public void crossfadeBgm(String path, long ms, boolean loop, float volume) {
+        assertEquals(2400, ms);
+        changes.add(new VnMusic(path, loop, volume));
+      }
+    });
+    scene.onEnter();
+    assertEquals("lakeside", scene.getState().getCurrentBackgroundId());
+    var guitar = new VnMusic(GuidedTutorial.LESSON_MUSIC, true, 1f);
+    assertEquals(List.of(guitar), changes);
+    assertEquals(guitar, scene.getState().getMusic());
+    assertEquals(VnNodeType.DIALOGUE, scene.getState().getCurrentNode().getType());
+  }
+
   private MainMenuScene previousWizardMenu() throws Exception {
     Path path = project.resolve("config/menu/menus/main.menu");
     String fresh = Files.readString(path);
@@ -457,20 +499,59 @@ class GuidedTutorialIntegrationTest {
     try (var reader = Files.newBufferedReader(project.resolve("config/menu/theme/menu.theme"))) {
       properties.load(reader);
     }
+    properties.setProperty("mainMenuPresentation", "dock");
+    properties.setProperty("titleFontFamily", "assets/tutorial/CaveatBrush-Regular.ttf");
     properties.remove("tutorialBackdrop");
     properties.setProperty("backgroundImage", "assets/tutorial/white.png");
     properties.setProperty("secondaryMenuPresentation", "paper");
     properties.remove("backgroundImageOpacity");
+    properties.remove("backgroundBlurRadius");
     properties.remove("dockTitleFontFamily");
     properties.remove("dockShowEngineVersion");
     properties.remove("aeroGlass");
     var theme = MenuTheme.defaults();
     theme.apply(properties);
+    assertEquals(0, theme.getBackgroundBlurRadius());
     assertTrue(theme.usesWhiteSubmenus());
     assertTrue(theme.usesAeroGlass());
     assertEquals("Serif", theme.getDockTitleFontFamily());
     assertTrue(theme.showsEngineVersionOnDock());
     return theme;
+  }
+
+  private static void verifyWoodlandTitle(MenuRenderer renderer, MainMenuScene menu, Canvas canvas) {
+    double width = canvas.getWidth(), height = canvas.getHeight();
+    Map<String, Rectangle2D> bounds = new HashMap<>();
+    renderer.setRenderedBoundsListener((id, x, y, w, h, ox, oy, spaceW, spaceH) ->
+        bounds.put(id, new Rectangle2D(x, y, w, h)));
+    menu.setSelected(0);
+    assertTrue(renderer.usesTutorialMenu(menu));
+    renderer.renderTutorialMenu(menu, width, height, System.nanoTime(), game -> fail("Unexpected gameplay"), title -> {});
+    assertEquals(Set.of("@title", "new_game", "continue", "settings", "quit"), bounds.keySet());
+    double bottom = bounds.get("@title").getMaxY();
+    for (int i = 0; i < menu.getItemCount(); i++) {
+      var row = bounds.get(menu.getItem(i).id());
+      assertTrue(row.getMinX() > width / 2 && row.getMaxX() <= width);
+      assertTrue(row.getMinY() + .01 >= bottom && row.getMaxY() <= height);
+      assertEquals(i, renderer.getHoverIndexForMainMenu(menu, width, height,
+          row.getMinX() + row.getWidth() / 2, row.getMinY() + row.getHeight() / 2));
+      bottom = row.getMaxY();
+    }
+    assertEquals(-1, renderer.getHoverIndexForMainMenu(menu, width, height, width / 4, height / 2));
+    var image = canvas.snapshot(null, null).getPixelReader();
+    var leaves = image.getColor((int) (width * .3), (int) (height * .1));
+    assertTrue(leaves.getRed() > leaves.getBlue(), "Autumn foliage");
+    var first = bounds.get("new_game");
+    int x = (int) (first.getMinX() + first.getWidth() * .28);
+    int y = (int) (first.getMinY() + first.getHeight() * .8);
+    var highlight = image.getColor(x, y);
+    assertTrue(highlight.getBlue() > highlight.getRed(), "Blue selection");
+    menu.moveSelection(1);
+    assertEquals(1, menu.getSelected());
+    renderer.renderMainMenu(menu, width, height);
+    assertNotEquals(highlight, canvas.snapshot(null, null).getPixelReader().getColor(x, y));
+    menu.setSelected(0);
+    renderer.renderMainMenu(menu, width, height);
   }
 
   private static void assertAeroTitle(Canvas canvas) {

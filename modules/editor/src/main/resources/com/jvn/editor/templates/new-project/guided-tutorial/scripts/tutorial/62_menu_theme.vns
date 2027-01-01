@@ -18,21 +18,21 @@ narrator: Look at the words over the artwork at the smallest supported window si
 [set tutorial_source config/menu/theme/menu.theme]
 [set tutorial_excerpt artwork]
 [set ui.dialogueFacet tutorial_code]
-narrator: Lower backgroundImageOpacity to let white show through the blue glass backdrop. The theme controls the opacity of the backdrop separately from the title.
+narrator: Lower backgroundImageOpacity to let white show through the autumn landscape. The theme controls the opacity of the backdrop separately from the title.
 > Try it -> practice
 > Check my understanding -> check
 > Back to topics -> return_hub
 @label practice
 [show ginger beside_code thoughtful]
 narrator: Try 0.30 in a copy of menu.theme. Reopen the title. Where will you see more of the white background?
-> Behind the title and dock -> practice_result
+> Behind the title and menu -> practice_result
 > Only inside the button labels -> practice_hint
 > Back to topics -> return_hub
 @label practice_hint
 narrator: The setting belongs to the backdrop image.
 [jump practice]
 @label practice_result
-narrator: At 0.30 more of the white underneath shows through across the picture. Check a patch beside the dock, then read the lettering again.
+narrator: At 0.30 more of the white underneath shows through across the picture. Check a patch beside the maple, then read the lettering again.
 [clear ui.dialogueFacet]
 > Check my understanding -> check
 > Replay example -> start
@@ -45,7 +45,7 @@ narrator: Which value shows the image at full opacity?
 > 1.0 -> correct
 > Back to topics -> return_hub
 @label retry
-narrator: Lower backgroundImageOpacity to let white show through the blue glass backdrop.
+narrator: Lower backgroundImageOpacity to let white show through the autumn landscape.
 [jump check]
 @label correct
 narrator: 1.0.

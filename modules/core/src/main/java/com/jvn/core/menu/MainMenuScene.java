@@ -354,7 +354,9 @@ public class MainMenuScene implements Scene {
     float volume = titleBgmPath == null || Double.isNaN(titleBgmVolume)
         ? settingsModel.getBgmVolume() : (float) titleBgmVolume;
     audio.setBgmVolume(volume);
-    if (track.equals(sharedMenuBgm())) audio.ensureBgmPlaying(track, true);
+    int fadeInMs = engine == null ? 0 : engine.getMenuBgmFadeInMs();
+    if (fadeInMs > 0) audio.ensureBgmPlaying(track, true, 1f, fadeInMs);
+    else if (track.equals(sharedMenuBgm())) audio.ensureBgmPlaying(track, true);
     else audio.playBgm(track, true);
     bgmStarted = true;
   }

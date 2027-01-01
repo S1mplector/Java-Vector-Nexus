@@ -50,13 +50,13 @@ ginger: Change the visible text of branch A and leave its target alone. Run both
 ginger: On a choice line, the text before the arrow is what the player reads. The identifier after it is the destination. Changing the wording leaves the destination intact.
 ginger: Follow branch A with your finger. Remove its jump and the next line belongs to branch B. Restore the jump to rejoin the shared ending.
 # region dock_icons
-# The title screen uses SVG icons. For a menu-enabled project, save a
-# transparent SVG or PNG under assets/ and point item.<id>.icon to its project path
-# in config/menu/menus/main.menu. Drawing with a square canvas fits the dock.
+# To try the icon dock, set mainMenuPresentation=dock in config/menu/theme/menu.theme.
+# Save a square SVG or PNG under assets/ and point item.<id>.icon to it
+# in config/menu/menus/main.menu. Set the presentation back to woodland for the leaf.
 # Example: item.new_game.icon=assets/tutorial/icons/new_entry.svg
 # endregion
 [set tutorial_excerpt dock_icons]
-ginger: The title screen's buttons have their own artwork. To swap in your SVG or PNG, put it under assets and edit the button's icon line in main.menu. The action stays the same.
+ginger: The blue leaf marks your selection. Switch to the optional dock to give each button its own picture. You can change the icon in main.menu and keep the same action.
 [clear ui.dialogueFacet]
 > Trace a branching script -> practice
 > Review question -> check

@@ -56,7 +56,7 @@ public class Simp3AudioService implements AudioFacade {
   /** Engine of the track that a crossfade is moving to, or {@code null}. */
   private AudioEngine crossEngine;
   private final AudioStateTracker state = new AudioStateTracker("simp3-hybrid", AudioCapabilities.full(true));
-  private volatile ScheduledFuture<?> crossfadeTask = null;
+  private ScheduledFuture<?> crossfadeTask;
   private BgmTrack bgmTrack = null;
   private BgmTrack crossTrack = null;
   private final Map<String, File> extractedAudioCache = new HashMap<>();
@@ -368,24 +368,44 @@ public class Simp3AudioService implements AudioFacade {
 
   /** Moves {@link #crossfadeProgress} from 0 to 1, then runs {@code onFinished}. Everything runs under this lock. */
   private void startFadeLocked(long durationMs, String trackId, Runnable onFinished) {
-    final long start = System.nanoTime();
-    final ScheduledFuture<?>[] taskRef = new ScheduledFuture<?>[1];
-    Runnable tick = () -> {
-      synchronized (Simp3AudioService.this) {
-        if (crossfadeTask != taskRef[0]) return; // replaced while this tick was waiting
-        try {
-          crossfadeProgress = Math.min(1.0, (System.nanoTime() - start) / 1_000_000.0 / durationMs);
-          applyBgmVolumes();
-          if (crossfadeProgress >= 1.0) onFinished.run();
-        } catch (RuntimeException error) {
-          log.warn("Music fade failed for trackId={}", trackId, error);
-          state.error(AudioChannel.BGM, trackId, error.getMessage());
-          cancelFadeTaskLocked();
+    final long requested = System.nanoTime();
+    class FadeTick implements Runnable {
+      ScheduledFuture<?> task;
+      private long start = crossEngine == null ? requested : 0L;
+
+      @Override public void run() {
+        synchronized (Simp3AudioService.this) {
+          if (task != crossfadeTask) return; // replaced while this tick was waiting
+          try {
+            long now = System.nanoTime();
+            if (start == 0L) {
+              // play() may just queue decoding. Keep the old track steady until the new one starts.
+              if (!crossEngine.isPlaying()) {
+                if (now - requested >= TimeUnit.SECONDS.toNanos(10)) {
+                  cancelFadeTaskLocked();
+                  safeStop(crossEngine);
+                  crossEngine = null;
+                  crossTrack = null;
+                  state.error(AudioChannel.BGM, trackId, "Playback did not start");
+                }
+                return;
+              }
+              start = now;
+            }
+            crossfadeProgress = Math.min(1.0, (now - start) / 1_000_000.0 / durationMs);
+            applyBgmVolumes();
+            if (crossfadeProgress >= 1.0) onFinished.run();
+          } catch (RuntimeException error) {
+            log.warn("Music fade failed for trackId={}", trackId, error);
+            state.error(AudioChannel.BGM, trackId, error.getMessage());
+            settleFadeLocked();
+          }
         }
       }
-    };
-    taskRef[0] = scheduler.scheduleAtFixedRate(tick, 0, 33, TimeUnit.MILLISECONDS);
-    crossfadeTask = taskRef[0];
+    }
+    FadeTick tick = new FadeTick();
+    tick.task = scheduler.scheduleAtFixedRate(tick, 0, 10, TimeUnit.MILLISECONDS);
+    crossfadeTask = tick.task;
   }
 
   /** Makes the new track the current one after a crossfade and stops the old one. */
@@ -407,16 +427,17 @@ public class Simp3AudioService implements AudioFacade {
    */
   private void settleFadeLocked() {
     if (crossfadeTask == null) return;
-    double progress = crossfadeProgress;
+    double incoming = AudioMix.fadeGain(crossfadeProgress);
+    double outgoing = fadeStartLevel * AudioMix.fadeGain(1.0 - crossfadeProgress);
     cancelFadeTaskLocked();
-    if (crossEngine != null && progress >= 0.5) {
+    if (crossEngine != null && (bgmTrack == null || incoming * crossTrack.volume >= outgoing * bgmTrack.volume)) {
       safeStop(bgmEngine);
       bgmEngine = crossEngine;
       bgmTrack = crossTrack;
-      fadeStartLevel = progress;
+      fadeStartLevel = incoming;
     } else {
       safeStop(crossEngine);
-      fadeStartLevel *= 1.0 - progress;
+      fadeStartLevel = outgoing;
     }
     crossEngine = null;
     crossTrack = null;
@@ -672,9 +693,9 @@ public class Simp3AudioService implements AudioFacade {
     double volume = state.mix().effective(AudioChannel.BGM);
     if (bgmEngine != null) {
       double trackVolume = bgmTrack == null ? 1.0 : bgmTrack.volume;
-      bgmEngine.setVolume(volume * trackVolume * fadeStartLevel * (1.0 - crossfadeProgress));
+      bgmEngine.setVolume(volume * trackVolume * fadeStartLevel * AudioMix.fadeGain(1.0 - crossfadeProgress));
     }
-    if (crossEngine != null) crossEngine.setVolume(volume * crossTrack.volume * crossfadeProgress);
+    if (crossEngine != null) crossEngine.setVolume(volume * crossTrack.volume * AudioMix.fadeGain(crossfadeProgress));
   }
 
   /** Applies the player's volume settings to everything that is playing. */

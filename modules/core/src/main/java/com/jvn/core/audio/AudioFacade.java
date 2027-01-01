@@ -93,6 +93,11 @@ public interface AudioFacade extends AutoCloseable {
 
   /** Like {@link #ensureBgmPlaying(String, boolean)}, starting the track at its own volume if it is not playing. */
   default void ensureBgmPlaying(String trackId, boolean loop, float volume) {
+    ensureBgmPlaying(trackId, loop, volume, 0);
+  }
+
+  /** Fades in a newly started track without restarting a playing, loading or paused one. */
+  default void ensureBgmPlaying(String trackId, boolean loop, float volume, long fadeInMs) {
     AudioSnapshot current = snapshot();
     if (trackId.equals(current.bgmTrackId()) && loop == current.bgmLooping()) {
       switch (current.bgmStatus()) {
@@ -101,7 +106,8 @@ public interface AudioFacade extends AutoCloseable {
         default -> { }
       }
     }
-    playBgm(trackId, loop, volume);
+    if (fadeInMs > 0 && capabilities().crossfade()) crossfadeBgm(trackId, fadeInMs, loop, volume);
+    else playBgm(trackId, loop, volume);
   }
 
   /** Fades from the current music to a new track with its own volume. The default ignores that volume. */

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
+import com.jvn.core.audio.AudioCapabilities;
 import com.jvn.core.audio.AudioFacade;
 import com.jvn.core.audio.AudioPlaybackStatus;
 import com.jvn.core.audio.AudioSnapshot;
@@ -39,7 +40,34 @@ class MenuAudioLifecycleTest {
     assertEquals(0, audio.bgmStops);
   }
 
+  @Test
+  void titleFadesOnArrivalAndReturnButKeepsPlayingAcrossSubmenus() {
+    Engine engine = new Engine(ApplicationConfig.builder().build());
+    engine.setMenuMusic("piano.mp3", 1600);
+    RecordingAudio audio = new RecordingAudio();
+    var title = new MainMenuScene(engine, null, null, "tutorial.vns", audio);
+    title.onEnter();
+    title.update(16);
+    assertEquals(1600, audio.lastFadeMs);
+    title.onResume();
+    title.update(16);
+    assertEquals(1, audio.bgmStarts);
+    audio.playBgm("guitar.mp3", true);
+    audio.lastFadeMs = 0;
+    title.onResume();
+    title.update(16);
+    assertEquals(1600, audio.lastFadeMs);
+    assertEquals("piano.mp3", audio.track);
+    assertEquals(3, audio.bgmStarts);
+  }
+
   private static final class RecordingAudio implements AudioFacade {
+    private long lastFadeMs;
+    @Override public AudioCapabilities capabilities() { return AudioCapabilities.full(false); }
+    @Override public void crossfadeBgm(String id, long ms, boolean loop) {
+      lastFadeMs = ms;
+      playBgm(id, loop);
+    }
     private String track;
     private boolean looping;
     private int bgmStarts;

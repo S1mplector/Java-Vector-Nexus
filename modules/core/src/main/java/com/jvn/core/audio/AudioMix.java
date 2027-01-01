@@ -45,6 +45,16 @@ public final class AudioMix {
     return (double) master * channelGain;
   }
 
+  /**
+   * Equal-power crossfade with a gentle start and finish. The outgoing track uses the same curve
+   * in reverse, so the sum of the two squared gains stays at one.
+   */
+  public static double fadeGain(double progress) {
+    double t = Math.clamp(progress, 0.0, 1.0);
+    double eased = t * t * (3.0 - 2.0 * t);
+    return Math.sin(eased * Math.PI / 2.0);
+  }
+
   /** Limits a volume to 0 through 1. A value that isn't finite becomes 0. */
   public static float clamp(float value) {
     if (!Float.isFinite(value) || value <= 0f) return 0f;

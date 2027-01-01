@@ -43,15 +43,18 @@ import org.slf4j.LoggerFactory;
  */
 public class MenuTheme {
   private static final Logger log = LoggerFactory.getLogger(MenuTheme.class);
-  /** Title picture of the guided tutorial. */
+  /** Legacy artwork path used to recognize earlier tutorial projects. */
   public static final String TUTORIAL_TITLE_ART = "assets/tutorial/ginger-autumn.jpg";
+  /** Artwork and music copied into new guided tutorials. */
+  public static final String AUTUMN_ART = "assets/tutorial/autumn-hill.png";
+  public static final String AUTUMN_MUSIC = "assets/tutorial/light-between-leaves.mp3";
   /** Icon of the guide book in the guided tutorial. */
   public static final String TUTORIAL_GUIDEBOOK = "assets/tutorial/icons/guidebook.svg";
   /** Line below the title in the guided tutorial. */
   public static final String TUTORIAL_SUBTITLE = "Build your first visual novel";
   /** Hint on how to use the dock in the guided tutorial. */
   public static final String TUTORIAL_HINT = "Hover over the icons or use the arrow keys";
-  /** Title music of the guided tutorial. */
+  /** Default music of earlier dock-based tutorials. */
   public static final String TUTORIAL_TITLE_MUSIC = "assets/tutorial/zephiramusic-lofi-focus-606303.mp3";
   /** How strongly the music display shows on the tutorial's title screen, from 0 to 1. */
   private static final double TUTORIAL_VISUALIZER_OPACITY = .18;
@@ -101,6 +104,8 @@ public class MenuTheme {
 
   private boolean dockPresentation;
   private boolean tutorialDock;
+  private boolean woodlandTitle;
+  private MenuSounds sounds = new MenuSounds(new Properties(), System::nanoTime);
   private boolean aeroBackdrop;
   private boolean dockShowsEngineVersion;
   private Color dockAccentColor = Color.web("#E8AC81");
@@ -111,15 +116,18 @@ public class MenuTheme {
   private boolean legacyTutorialBackground;
   private String secondaryMenuPortrait;
   private boolean menuMotion = true;
+  private int storyEntryFadeMs;
   private String titleImageEffect;
 
   // Title screen assets
   private String backgroundImagePath = null; // path to background image
   private double backgroundImageOpacity = 1.0;
+  private double backgroundBlurRadius;
   private double backgroundVisualizerOpacity;
   private String logoImagePath = null; // path to logo/title image
   private String bgmPath = null; // path to background music
   private boolean continueBgmInGame;
+  private int bgmFadeInMs;
   private double logoX = 0.5; // logo X position (fraction of width, 0.5 = centered)
   private double logoY = 0.15; // logo Y position (fraction of height)
   private double logoScale = 1.0; // logo scale factor
@@ -271,6 +279,8 @@ public class MenuTheme {
     // Title screen assets
     backgroundImagePath = emptyToNull(p.getProperty("backgroundImage"));
     dockPresentation = "dock".equalsIgnoreCase(p.getProperty("mainMenuPresentation", "list"));
+    sounds = new MenuSounds(p, System::nanoTime);
+    woodlandTitle = "woodland".equalsIgnoreCase(p.getProperty("mainMenuPresentation"));
     String secondaryPresentation = p.getProperty("secondaryMenuPresentation");
     legacyTutorialBackground = dockPresentation && "paper".equalsIgnoreCase(secondaryPresentation)
         && LEGACY_TUTORIAL_BACKGROUND.equals(backgroundImagePath)
@@ -291,18 +301,22 @@ public class MenuTheme {
     double opacity = TextValues.parseDouble(p.getProperty("backgroundImageOpacity"), legacyTutorialBackground ? .60 : 1.0);
     if (aeroBackdrop && !builtIn && opacity == .60) opacity = 1;
     backgroundImageOpacity = Double.isFinite(opacity) ? Math.clamp(opacity, 0.0, 1.0) : 1.0;
+    double blur = TextValues.parseDouble(p.getProperty("backgroundBlurRadius"), 0);
+    backgroundBlurRadius = Double.isFinite(blur) ? Math.clamp(blur, 0, 63) : 0;
     double visualizerOpacity = TextValues.parseDouble(p.getProperty("backgroundVisualizerOpacity"),
         tutorialDock ? TUTORIAL_VISUALIZER_OPACITY : 0.0);
     backgroundVisualizerOpacity = Double.isFinite(visualizerOpacity) ? Math.clamp(visualizerOpacity, 0.0, 1.0) : 0.0;
     menuMotion = parseBool(p.getProperty("menuMotion"), true);
+    storyEntryFadeMs = Math.clamp(parseInt(p.getProperty("storyEntryFadeMs"), 0), 0, 5000);
     titleImageEffect = emptyToNull(p.getProperty("titleImageEffect"));
     logoImagePath = emptyToNull(p.getProperty("logoImage"));
     bgmPath = emptyToNull(p.getProperty("bgm", tutorialDock ? TUTORIAL_TITLE_MUSIC : ""));
+    bgmFadeInMs = Math.clamp(parseInt(p.getProperty("bgmFadeInMs"), 0), 0, 30_000);
     continueBgmInGame = parseBool(p.getProperty("continueBgmInGame"), tutorialDock);
     logoX = TextValues.parseDouble(p.getProperty("logoX"), logoX);
     logoY = TextValues.parseDouble(p.getProperty("logoY"), logoY);
     logoScale = TextValues.parseDouble(p.getProperty("logoScale"), logoScale);
-    bgmVolume = TextValues.parseDouble(p.getProperty("bgmVolume"), tutorialDock ? Double.NaN : bgmVolume);
+    bgmVolume = TextValues.parseDouble(p.getProperty("bgmVolume"), isTutorialMenu() ? Double.NaN : bgmVolume);
     logoShadow = parseBool(p.getProperty("logoShadow"), logoShadow);
 
     gameplayDimColor = parseColor(p.getProperty("gameplayDimColor"), gameplayDimColor);
@@ -361,6 +375,8 @@ public class MenuTheme {
   public int getTitleFontSize() { return titleFontSize; }
   /** Returns the font of titles, as a new object on each call. */
   public Font getTitleFont() { return Font.font(interfaceFontFamily(titleFontFamily), titleFontWeight, titleFontSize); }
+  String getItemFontFamily() { return itemFontFamily; }
+  int getItemFontSize() { return itemFontSize; }
   /** Returns the font of items, as a new object on each call. */
   public Font getItemFont() { return Font.font(interfaceFontFamily(itemFontFamily), itemFontWeight, itemFontSize); }
   /** Returns the font of hints, as a new object on each call. */
@@ -395,6 +411,8 @@ public class MenuTheme {
   public String getBackgroundImagePath() { return backgroundImagePath; }
   /** Returns the opacity of the title screen's background image, 0 through 1. */
   public double getBackgroundImageOpacity() { return backgroundImageOpacity; }
+  /** Gaussian blur radius in pixels of the title artwork, before the labels are drawn. */
+  public double getBackgroundBlurRadius() { return backgroundBlurRadius; }
   /** Returns the opacity of the music visualizer behind the title screen, 0 through 1. 0 hides it. */
   public double getBackgroundVisualizerOpacity() { return backgroundVisualizerOpacity; }
   /** Returns whether the menus after the title screen have the paper look. It is also true for white menus. */
@@ -414,14 +432,14 @@ public class MenuTheme {
   }
 
   /**
-   * Returns the picture that must be drawn faded behind the title screen, or {@code null} if the background is
-   * drawn as usual. A screen with a picture of its own isn't faded.
+   * Returns the theme picture for custom framing or opacity. A screen with a picture of its own
+   * keeps its own background.
    *
    * @param screenAsset background of the menu screen, or {@code null}
    */
-  String fadedTitleImage(String screenAsset) {
+  String titleBackdropImage(String screenAsset) {
     if (legacyTutorialBackground && LEGACY_TUTORIAL_BACKGROUND.equals(screenAsset)) return backgroundImagePath;
-    if (backgroundImageOpacity >= 1.0) return null;
+    if (!woodlandTitle && backgroundBlurRadius == 0 && backgroundImageOpacity >= 1.0) return null;
     return screenAsset == null || screenAsset.isBlank() || screenAsset.equals(backgroundImagePath)
         ? backgroundImagePath : null;
   }
@@ -433,6 +451,11 @@ public class MenuTheme {
   public boolean isDockPresentation() { return dockPresentation; }
   /** Returns whether the main menu is the dock of the guided tutorial. */
   public boolean isTutorialDock() { return tutorialDock; }
+  /** Both generations of the tutorial share the gameplay and submenu transitions. */
+  public boolean isTutorialMenu() { return tutorialDock || woodlandTitle; }
+  /** A right-aligned title and a vertical list with a leaf cursor. */
+  public boolean isWoodlandTitle() { return woodlandTitle; }
+
   /**
    * Returns the tutorial's icon for a menu item, or {@code null} if it has none.
    *
@@ -487,12 +510,18 @@ public class MenuTheme {
   public String interfaceFontFamily(String fallback) { return aeroGlass ? getDockTitleFontFamily() : fallback; }
   /** Returns whether menus are animated. */
   public boolean isMenuMotion() { return menuMotion; }
+  /** Total duration of the title-to-story fade, zero when the effect or menu motion is disabled. */
+  public int getStoryEntryFadeMs() { return menuMotion ? storyEntryFadeMs : 0; }
   /** Returns the id of the effect on the title image, or {@code null} for none. */
   public String getTitleImageEffect() { return titleImageEffect; }
   /** Returns the path of the title screen's logo, or {@code null} for none. */
   public String getLogoImagePath() { return logoImagePath; }
+  /** Returns the optional sounds for navigating this theme. */
+  public MenuSounds getSounds() { return sounds; }
   /** Returns the path of the title music, or {@code null} for none. */
   public String getBgmPath() { return bgmPath; }
+  /** Time to bring in the title track, independent of visual motion preferences. */
+  public int getBgmFadeInMs() { return bgmFadeInMs; }
   /** Returns the title music if it goes on into the game, or {@code null} if it doesn't. */
   public String getSharedBgmPath() { return continueBgmInGame ? bgmPath : null; }
   /** Returns the horizontal center of the logo as a fraction of the width. */

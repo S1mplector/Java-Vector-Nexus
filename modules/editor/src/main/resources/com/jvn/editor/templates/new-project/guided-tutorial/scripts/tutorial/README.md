@@ -1,6 +1,6 @@
 # Play the tutorial
 
-Open this folder as a project and press **Run**. On the title screen, point at the dock to expand the glass buttons. Choose **Start tutorial**, or use the arrow keys and Enter.
+Open this folder as a project and press **Run**. Click **Start tutorial**, or move the blue maple leaf with the arrow keys and press Enter.
 
 Choose a walkthrough for a direct explanation or a workshop to edit and run an example. Several story lessons let you make a prediction with Ginger. Use **Leave this for later** at the opening to return without marking the lesson complete.
 
@@ -31,6 +31,18 @@ To edit an example, open its numbered file in `scripts/tutorial/`, change one va
 
 The editable map is in `config/ui/tutorial-topics.properties`. Its choice targets are authored in `scripts/story/tutorial_hub.vns`. Each branch lists its groups. Groups can list lessons directly or use a `.sections` list for a deeper level. Each section lists its lesson targets. Cards display the lesson title and a checkmark after completion. The same VNS category choices work on players that use the standard choice renderer. Sprite and backdrop declarations are in `scripts/definitions/characters.vns`. Their image files are in `assets/tutorial/`.
 
+## Entering the tutorial
+
+**Start tutorial** fades through white as the first lesson opens. Adjust `storyEntryFadeMs` in `config/menu/theme/menu.theme` or set it to `0` for an instant start.
+
+The title piano fades in over 1.6 seconds. Change `bgmFadeInMs` in `menu.theme` to adjust it. The piano continues until the `bgm_crossfade` command at the start of `scripts/story/tutorial_hub.vns` blends in *In the Margins* over 2.4 seconds. The guitar theme loops across topics and lessons. To change it, edit the track path in that command. The next two values set the crossfade time in milliseconds and whether the track loops.
+
+## Menu sounds
+
+Use **Settings → Sound Effects** to change their volume. In `config/menu/theme/menu.theme`, `menuMoveSfx` follows the selector, `menuConfirmSfx` plays on a choice, `menuBackSfx` accompanies a return and `menuAdjustSfx` marks a settings change. Point a key at another file in `assets/` to replace a sound, or clear its value to silence that cue.
+
 ## Artwork credits
 
-The title dock uses four editable SVGs in assets/tutorial/icons/. The legacy pencil icons used in the painting example are by Lightning Draws (@LightningTheAn1). The watercolor overlays were generated for JVN. The project includes the artist attribution and upstream license in `assets/tutorial/icons/`. [Artist](https://x.com/LightningTheAn1)
+The title pairs a lakeside cottage with *Light Between Leaves*. Ginger greets you with a view across the same lake. Both scenes were painted with scripted brush strokes in [Sudo Aquarelle](https://sudoaquarelle.com/) on cold-press paper. The watercolors, music and both lettering fonts are in `assets/tutorial/`. The subtitle records the JVN version that created the tutorial. Edit it and the menu labels in `config/menu/menus/main.menu`. In `config/menu/theme/menu.theme`, `accentColor` sets the blue of the leaf and `backgroundBlurRadius` softens the painting. Set the radius to `0` to see the original brushwork.
+
+The optional dock (`mainMenuPresentation=dock`) uses four editable SVGs in `assets/tutorial/icons/`. The legacy pencil icons used in the painting example are by Lightning Draws (@LightningTheAn1). The watercolor overlays were generated for JVN. The project includes the artist attribution and upstream license in `assets/tutorial/icons/`. [Artist](https://x.com/LightningTheAn1)

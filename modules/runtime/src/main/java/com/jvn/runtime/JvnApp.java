@@ -358,7 +358,8 @@ public class JvnApp {
       loadJes(engine, jesScript, new JesVnBridge(engine, audio, settingsModel));
     } else {
       VnSaveManager saveManager = new VnSaveManager();
-      engine.setSharedMenuBgmPath(MenuTheme.fromAssets().getSharedBgmPath());
+      var menuTheme = MenuTheme.fromAssets();
+      engine.setMenuMusic(menuTheme.getSharedBgmPath(), menuTheme.getBgmFadeInMs());
       MainMenuScene menu = new MainMenuScene(engine, settingsModel, saveManager, resolvedEntryScript, audio);
       if (settingsModel != null) {
         engine.setFixedUpdateStepMs(settingsModel.getPhysicsFixedStepMs(), settingsModel.getPhysicsMaxSubSteps());

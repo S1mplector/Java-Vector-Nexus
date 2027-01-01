@@ -5,6 +5,7 @@
 @character observation "Compare"
 # region background
 @background room assets/tutorial/white.png
+@background lakeside assets/tutorial/lakeside.png
 # endregion
 @stagepreset dusk /definitions/dusk.stagepreset
 # region poses

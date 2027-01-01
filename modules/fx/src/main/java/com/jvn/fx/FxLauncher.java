@@ -39,6 +39,7 @@ import com.jvn.core.menu.MainMenuScene;
 import com.jvn.core.menu.PauseMenuScene;
 import com.jvn.core.menu.SaveMenuScene;
 import com.jvn.core.menu.SettingsScene;
+import com.jvn.core.menu.config.MenuActionType;
 import com.jvn.core.phone.PhoneScene;
 import com.jvn.core.phone.VnPhoneData;
 import com.jvn.core.phone.VnPhonePropertiesCodec;
@@ -55,6 +56,7 @@ import com.jvn.core.vn.VnTimelineAccessorProvider;
 import com.jvn.core.vn.ui.VnCursorConfigLoader;
 import com.jvn.core.vn.ui.VnUiActionButtonActions;
 import com.jvn.fx.menu.MenuRenderer;
+import com.jvn.fx.menu.MenuSounds;
 import com.jvn.fx.menu.MenuTheme;
 import com.jvn.fx.phone.PhoneRenderer;
 import com.jvn.fx.render.FxSceneRendererRegistry;
@@ -117,6 +119,7 @@ public class FxLauncher extends Application {
   private GraphicsContext gc;
   VnRenderer vnRenderer;
   private MenuRenderer menuRenderer;
+  private final StoryEntryFade storyEntry = new StoryEntryFade();
   private RuntimeAttributionOverlay runtimeAttribution;
   private java.util.concurrent.CompletableFuture<Image> creditLogo;
   private PhoneRenderer phoneRenderer;
@@ -239,7 +242,10 @@ public class FxLauncher extends Application {
       this.perfHud = createPerfHud();
       root.getChildren().add(this.perfHud);
     }
-    var topicMap = new VnTopicMapView(canvas::requestFocus);
+    var topicMap = new VnTopicMapView(() -> {
+      if (engine != null) menuSounds().confirm(engine.scenes().peek());
+      canvas.requestFocus();
+    });
     root.getChildren().add(topicMap);
     RuntimeAttributionOverlay attribution = new RuntimeAttributionOverlay(() -> {
       if (engine == null || engine.scenes().peek() instanceof SettingsScene) return;
@@ -254,16 +260,19 @@ public class FxLauncher extends Application {
       var audio = gameplay != null ? gameplay.getAudioFacade() : null;
       SettingsScene options = new SettingsScene(
           engine, new com.jvn.core.vn.save.VnSaveManager(), "main", settings, audio);
-      if (menuRenderer.getTheme().isTutorialDock()) options.withGameplayVnScene(gameplay);
+      if (menuRenderer.getTheme().isTutorialMenu()) options.withGameplayVnScene(gameplay);
       engine.scenes().push(options);
     }, () -> {
       if (engine != null && engine.scenes().peek() instanceof SettingsScene) engine.scenes().pop();
     }, creditLogo);
     runtimeAttribution = attribution;
-    root.getChildren().add(attribution);
+    root.getChildren().addAll(attribution, storyEntry);
     StackPane.setAlignment(canvas, javafx.geometry.Pos.TOP_CENTER);
     javafx.scene.Scene scene = new javafx.scene.Scene(root, width, height);
     this.fxScene = scene;
+    scene.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> {
+      if (storyEntry.isVisible()) event.consume();
+    });
     primaryStage.setScene(scene);
     primaryStage.focusedProperty().addListener((obs, oldValue, focused) -> {
       if (focused) applyConfiguredCursor(scene);
@@ -283,7 +292,7 @@ public class FxLauncher extends Application {
     this.gc = this.canvas.getGraphicsContext2D();
     this.vnRenderer = new VnRenderer(gc);
     MenuTheme menuTheme = MenuTheme.fromAssets();
-    if (engine != null) engine.setSharedMenuBgmPath(menuTheme.getSharedBgmPath());
+    if (engine != null) engine.setMenuMusic(menuTheme.getSharedBgmPath(), menuTheme.getBgmFadeInMs());
     this.menuRenderer = new MenuRenderer(gc, menuTheme);
     applyMenuAppearance(menuTheme);
     if (engine != null && engine.scenes().peek() instanceof MainMenuScene main
@@ -352,12 +361,14 @@ public class FxLauncher extends Application {
       if (cur instanceof VnScene vn && vn.getState().getCurrentNode() != null
           && vn.getState().getCurrentNode().getType() == com.jvn.core.vn.VnNodeType.CHOICE) {
         if (e.getCode() == KeyCode.UP || e.getCode() == KeyCode.DOWN) {
+          int previous = vn.getState().getFocusedChoiceIndex();
           vn.moveChoiceFocus(e.getCode() == KeyCode.UP ? -1 : 1);
+          menuSounds().moved(vn, previous);
           e.consume();
           return;
         }
         if (e.getCode() == KeyCode.ENTER && vn.getState().getFocusedChoiceIndex() >= 0) {
-          vn.selectChoice(vn.getState().getFocusedChoiceIndex());
+          selectChoice(vn, vn.getState().getFocusedChoiceIndex());
           e.consume();
           return;
         }
@@ -428,8 +439,11 @@ public class FxLauncher extends Application {
         InputCode code = InputCode.key(e.getCode().getName());
         engine.input().keyDown(code);
         if (actionMap != null) {
-          if (actionMap.matches(InputActions.ADVANCE, code)) { if (!handleMenuEnter()) handleAdvance(); }
-          if (actionMap.matches(InputActions.MENU_CONFIRM, code)) { if (!handleMenuEnter()) handleAdvance(); }
+          // Enter and Space are also bound to both actions in the default profile.
+          if (e.getCode() != KeyCode.ENTER && e.getCode() != KeyCode.SPACE
+              && (actionMap.matches(InputActions.ADVANCE, code) || actionMap.matches(InputActions.MENU_CONFIRM, code))) {
+            if (!handleMenuEnter()) handleAdvance();
+          }
           // Control and Escape were already handled above; running them again would undo the first press.
           if (e.getCode() != KeyCode.CONTROL && actionMap.matches(InputActions.SKIP_TOGGLE, code)) handleToggleSkip();
           if (actionMap.matches(InputActions.AUTO_TOGGLE, code)) handleToggleAutoPlay();
@@ -447,10 +461,10 @@ public class FxLauncher extends Application {
             }
           }
           if (e.getCode() != KeyCode.ESCAPE && actionMap.matches(InputActions.MENU_BACK, code)) handleMenuBack();
-          if (actionMap.matches(InputActions.MENU_UP, code)) handleMenuMove(-1);
-          if (actionMap.matches(InputActions.MENU_DOWN, code)) handleMenuMove(1);
-          if (actionMap.matches(InputActions.MENU_LEFT, code)) handleSettingsAdjust(-1);
-          if (actionMap.matches(InputActions.MENU_RIGHT, code)) handleSettingsAdjust(1);
+          if (e.getCode() != KeyCode.UP && actionMap.matches(InputActions.MENU_UP, code)) handleMenuMove(-1);
+          if (e.getCode() != KeyCode.DOWN && actionMap.matches(InputActions.MENU_DOWN, code)) handleMenuMove(1);
+          if (e.getCode() != KeyCode.LEFT && actionMap.matches(InputActions.MENU_LEFT, code)) handleSettingsAdjust(-1);
+          if (e.getCode() != KeyCode.RIGHT && actionMap.matches(InputActions.MENU_RIGHT, code)) handleSettingsAdjust(1);
           if (actionMap.matches(InputActions.MENU_DELETE, code)) handleMenuDelete();
           if (actionMap.matches(InputActions.MENU_RENAME, code)) handleMenuRename();
         }
@@ -467,8 +481,9 @@ public class FxLauncher extends Application {
     });
 
     canvas.setOnMouseExited(e -> {
+      if (storyEntry.isVisible()) return;
       if (engine != null && engine.scenes().peek() instanceof MainMenuScene main
-          && menuRenderer.getTheme().isTutorialDock() && menuRenderer.isTitleMenu(main)) {
+          && menuRenderer.getTheme().isTutorialMenu() && menuRenderer.isTitleMenu(main)) {
         main.setSelected(menuRenderer.getHoverIndexForMainMenu(main,
             renderWidthForScene(main), renderHeightForScene(main), -100, -100));
       }
@@ -481,6 +496,7 @@ public class FxLauncher extends Application {
       if (engine != null && engine.input() != null) engine.input().setMousePosition(mouseX, mouseY);
       // Hover selection for menus
       if (engine != null && menuRenderer.acceptsTutorialMenuPointer(currentScene)) {
+        int previous = MenuSounds.selection(currentScene);
         double rw = renderWidthForScene(currentScene);
         double rh = renderHeightForScene(currentScene);
         if (currentScene instanceof PauseMenuScene pause) {
@@ -489,6 +505,7 @@ public class FxLauncher extends Application {
         } else if (currentScene instanceof MainMenuScene main) {
           int idx = menuRenderer.getHoverIndexForMainMenu(main, rw, rh, mouseX, mouseY);
           main.setSelected(idx);
+          if (idx < 0) return;
         } else if (currentScene instanceof LoadMenuScene load) {
           int idx = menuRenderer.getHoverIndexForLoadMenu(load, rw, rh, mouseX, mouseY);
           if (idx >= 0) {
@@ -501,6 +518,7 @@ public class FxLauncher extends Application {
           int idx = menuRenderer.getHoverIndexForSaveMenu(save, rw, rh, mouseX, mouseY);
           if (idx >= 0) save.setSelected(idx);
         }
+        menuSounds().moved(currentScene, previous);
       }
     });
 
@@ -599,7 +617,7 @@ public class FxLauncher extends Application {
           currentScene = engine.scenes().peek();
         }
         boolean hasDockSettings = currentScene instanceof MainMenuScene main && menuRenderer.hasTutorialDockSettings(main);
-        boolean tutorialPreview = localTutorialProject && menuRenderer.getTheme().isTutorialDock();
+        boolean tutorialPreview = localTutorialProject && menuRenderer.getTheme().isTutorialMenu();
         boolean settingsOpen = currentScene instanceof SettingsScene;
         attribution.showSettingsCredit(settingsOpen && !tutorialPreview,
             hasDockSettings || tutorialPreview && (settingsOpen || menuRenderer.usesTutorialMenu(currentScene)));
@@ -1310,7 +1328,7 @@ public class FxLauncher extends Application {
     SettingsScene options = new SettingsScene(
         engine, new com.jvn.core.vn.save.VnSaveManager(), resolveDefaultScriptForMenus(vn),
         vn.getState().getSettings(), vn.getAudioFacade());
-    if (menuRenderer.getTheme().isTutorialDock()) options.withGameplayVnScene(vn);
+    if (menuRenderer.getTheme().isTutorialMenu()) options.withGameplayVnScene(vn);
     engine.scenes().push(options);
   }
 
@@ -1326,7 +1344,7 @@ public class FxLauncher extends Application {
           vn.getState().getSettings(),
           vn.getAudioFacade()
       );
-      if (menuRenderer.getTheme().isTutorialDock()) load.withGameplayVnScene(vn);
+      if (menuRenderer.getTheme().isTutorialMenu()) load.withGameplayVnScene(vn);
       engine.scenes().push(load);
     }
   }
@@ -1338,6 +1356,7 @@ public class FxLauncher extends Application {
         : 540.0);
     int step = shiftDown ? 5 : 1;
     if (code == KeyCode.ESCAPE || code == KeyCode.SPACE || code == KeyCode.ENTER || code == KeyCode.B) {
+      menuSounds().back(historyScene);
       historyScene.close();
     } else if (code == KeyCode.UP) {
       historyScene.scrollByLines(step);
@@ -1384,6 +1403,17 @@ public class FxLauncher extends Application {
     }
   }
 
+  private MenuSounds menuSounds() {
+    return menuRenderer.getTheme().getSounds();
+  }
+
+  private void selectChoice(VnScene vn, int index) {
+    var choices = vn.getState().getCurrentNode().getChoices();
+    if (index < 0 || index >= choices.size() || !vn.getState().isChoiceAvailable(choices.get(index))) return;
+    menuSounds().confirm(vn);
+    vn.selectChoice(index);
+  }
+
   private void handleMouseClick(double x, double y) {
     if (engine == null) return;
     com.jvn.core.scene.Scene currentScene = engine.scenes().peek();
@@ -1405,6 +1435,7 @@ public class FxLauncher extends Application {
       com.jvn.core.vn.ui.VnOverlayButtonSpec overlayButton =
           vnRenderer.getHoveredOverlayButton(vnScene.getState(), rw, rh, x, y);
       if (overlayButton != null && executeOverlayButtonAction(vnScene, overlayButton)) {
+        menuSounds().confirm(vnScene);
         return;
       }
       if (vnScene.getState().hasModalOverlayScreen()) {
@@ -1418,6 +1449,7 @@ public class FxLauncher extends Application {
       com.jvn.core.vn.ui.VnUiActionButtonSpec textBoxButton =
           vnRenderer.getHoveredTextBoxButton(vnScene.getState(), rw, rh, x, y);
       if (textBoxButton != null && executeTextBoxButtonAction(vnScene, textBoxButton)) {
+        menuSounds().confirm(vnScene);
         return;
       }
       
@@ -1429,7 +1461,7 @@ public class FxLauncher extends Application {
           rw, rh, x, y
         );
         if (choiceIndex >= 0) {
-          vnScene.selectChoice(choiceIndex);
+          selectChoice(vnScene, choiceIndex);
           return;
         }
       }
@@ -1440,42 +1472,46 @@ public class FxLauncher extends Application {
       int idx = menuRenderer.getHoverIndexForPauseMenu(pause, rw, rh, x, y);
       if (idx >= 0) {
         pause.setSelected(idx);
-        pause.activateSelected();
+        handleMenuEnter();
       }
     } else if (currentScene instanceof MainMenuScene main) {
       int idx = menuRenderer.getHoverIndexForMainMenu(main, rw, rh, x, y);
       if (idx >= 0) {
         main.setSelected(idx);
-        main.activateSelected();
+        handleMenuEnter();
       }
-    } else if (currentScene instanceof HistoryMenuScene history) {
-      history.close();
+    } else if (currentScene instanceof HistoryMenuScene) {
+      handleMenuEnter();
     } else if (currentScene instanceof LoadMenuScene load) {
       var controlHit = menuRenderer.getLoadControlHit(load, rw, rh, x, y);
       if (controlHit != null && controlHit.handled()) {
+        int previousPage = load.getCurrentPageIndex();
         switch (controlHit.type()) {
           case CYCLE_LEFT -> load.movePage(-1);
           case CYCLE_RIGHT -> load.movePage(1);
           case TOGGLE_FAVORITES_ONLY -> load.toggleFavoritesOnly();
           case TOGGLE_SLOT_FAVORITE -> load.toggleFavoriteAt(controlHit.saveIndex());
           case SET_PAGE -> load.setPageFromProgress01(controlHit.pageProgress01());
-          default -> {
-          }
+          default -> { }
+        }
+        if (load.getCurrentPageIndex() != previousPage
+            || controlHit.type() == MenuRenderer.LoadControlType.TOGGLE_FAVORITES_ONLY
+            || controlHit.type() == MenuRenderer.LoadControlType.TOGGLE_SLOT_FAVORITE) {
+          menuSounds().adjust(load);
         }
         return;
       }
       int idx = menuRenderer.getHoverIndexForLoadMenu(load, rw, rh, x, y);
       if (idx >= 0) {
         load.setSelected(idx);
-        load.activateSelected();
+        handleMenuEnter();
       }
     } else if (currentScene instanceof SettingsScene settings) {
       int idx = menuRenderer.getHoverIndexForSettings(settings, rw, rh, x, y);
       if (idx >= 0) {
         settings.setSelected(idx);
         if (!settings.hasSliderAt(idx)) {
-          settings.toggleCurrent();
-          if (settings.consumeCloseRequested()) engine.scenes().pop();
+          handleMenuEnter();
         } else {
           if (menuRenderer.isSettingsSliderResetHit(settings, idx, rw, rh, x, y)) {
             settings.resetValueByIndex(idx);
@@ -1483,6 +1519,7 @@ public class FxLauncher extends Application {
             double val = menuRenderer.computeSettingsSliderValue01(settings, idx, rw, rh, x);
             settings.setValueByIndex(idx, val);
           }
+          menuSounds().adjust(settings);
         }
       }
     } else if (currentScene instanceof SaveMenuScene save) {
@@ -1720,23 +1757,47 @@ public class FxLauncher extends Application {
     if (engine == null) return false;
     com.jvn.core.scene.Scene currentScene = engine.scenes().peek();
     if (currentScene instanceof PauseMenuScene pause) {
+      if (pause.isItemEnabled(pause.getSelected())) {
+        menuSounds().activate(pause, pause.getItem(pause.getSelected()).action().type());
+      }
       pause.activateSelected();
       return true;
     } else if (currentScene instanceof MainMenuScene main) {
-      main.activateSelected();
+      if (storyEntry.isVisible() || !main.isItemEnabled(main.getSelected())) return true;
+      MenuActionType action = main.getItem(main.getSelected()).action().type();
+      menuSounds().activate(main, action);
+      if (action == MenuActionType.NEW_GAME && menuRenderer.isTitleMenu(main)) {
+        MenuTheme theme = menuRenderer.getTheme();
+        storyEntry.start(theme.getStoryEntryFadeMs(), theme.getBackgroundColor(), () -> {
+          if (engine != null && engine.scenes().peek() == main) main.activateSelected();
+        });
+      } else {
+        main.activateSelected();
+      }
       return true;
     } else if (currentScene instanceof HistoryMenuScene history) {
+      menuSounds().back(history);
       history.close();
       return true;
     } else if (currentScene instanceof LoadMenuScene load) {
+      if (load.getSelected() >= 0 && load.getSelected() < load.getItemCount()) {
+        menuSounds().activate(load, load.getSelectedAction().type());
+      }
       load.activateSelected();
       return true;
     } else if (currentScene instanceof SettingsScene settings) {
+      int index = settings.getSelected();
       settings.toggleCurrent();
-      if (settings.consumeCloseRequested()) engine.scenes().pop();
+      if (settings.consumeCloseRequested()) {
+        menuSounds().back(settings);
+        engine.scenes().pop();
+      } else if (settings.isItemEnabled(index) && !settings.hasSliderAt(index)) {
+        menuSounds().adjust(settings);
+      }
       return true;
     } else if (currentScene instanceof SaveMenuScene save) {
       if (save.activateSelectedWithoutPrompt()) {
+        menuSounds().activate(save, save.getSelectedAction().type());
         return true;
       }
       VnScene vnScene = save.getCurrentVnScene();
@@ -1747,6 +1808,7 @@ public class FxLauncher extends Application {
         slotName = save.saveOverwriteSelected();
       }
       if (slotName != null) {
+        menuSounds().confirm(save);
         writeSaveThumbnail(vnScene, save.getSaveDirectory(), slotName);
       }
       return true;
@@ -1760,6 +1822,7 @@ public class FxLauncher extends Application {
     if (currentScene instanceof PauseMenuScene || currentScene instanceof LoadMenuScene
         || currentScene instanceof SettingsScene || currentScene instanceof SaveMenuScene
         || currentScene instanceof HistoryMenuScene) {
+      menuSounds().back(currentScene);
       engine.scenes().pop();
       return true;
     }
@@ -1767,6 +1830,7 @@ public class FxLauncher extends Application {
       String activeMenuId = main.getMenuId();
       String rootMenuId = main.getMenuProfile() != null ? main.getMenuProfile().defaultScreenId() : "main";
       if (activeMenuId != null && rootMenuId != null && !activeMenuId.equalsIgnoreCase(rootMenuId)) {
+        menuSounds().back(main);
         engine.scenes().pop();
         return true;
       }
@@ -1779,6 +1843,7 @@ public class FxLauncher extends Application {
     com.jvn.core.scene.Scene currentScene = engine.scenes().peek();
     if (currentScene instanceof VnScene vn) {
       String fallbackScript = resolveDefaultScriptForMenus(vn);
+      menuSounds().confirm(vn);
       String configuredPauseMenu = resolveConfiguredPauseMenuId();
       if (configuredPauseMenu != null) {
         com.jvn.core.input.ActionBindingProfile profile =
@@ -1807,6 +1872,7 @@ public class FxLauncher extends Application {
   private void handleMenuMove(int delta) {
     if (engine == null) return;
     com.jvn.core.scene.Scene currentScene = engine.scenes().peek();
+    int previous = MenuSounds.selection(currentScene);
     if (currentScene instanceof PauseMenuScene pause) {
       pause.moveSelection(delta);
     } else if (currentScene instanceof MainMenuScene main) {
@@ -1818,17 +1884,25 @@ public class FxLauncher extends Application {
     } else if (currentScene instanceof SaveMenuScene save) {
       save.moveSelection(delta);
     }
+    menuSounds().moved(currentScene, previous);
   }
 
   private void handleSettingsAdjust(int delta) {
     if (engine == null) return;
     com.jvn.core.scene.Scene currentScene = engine.scenes().peek();
     if (currentScene instanceof SettingsScene settings) {
+      int index = settings.getSelected();
+      double before = settings.sliderValue01At(index);
       settings.adjustCurrent(delta);
+      if (settings.isItemEnabled(index) && (settings.hasToggleAt(index) || before != settings.sliderValue01At(index))) {
+        menuSounds().adjust(settings);
+      }
     } else if (currentScene instanceof LoadMenuScene load) {
+      int previousPage = load.getCurrentPageIndex();
       load.movePage(delta);
-    } else if (currentScene instanceof MainMenuScene main && menuRenderer.getTheme().isDockPresentation()) {
-      main.moveSelection(delta);
+      if (previousPage != load.getCurrentPageIndex()) menuSounds().adjust(load);
+    } else if (currentScene instanceof MainMenuScene && menuRenderer.getTheme().isDockPresentation()) {
+      handleMenuMove(delta);
     }
   }
 
@@ -2008,7 +2082,7 @@ public class FxLauncher extends Application {
     }
     if (changes.menuChanged() || changes.localizationChanged()) {
       MenuTheme theme = MenuTheme.fromAssets();
-      engine.setSharedMenuBgmPath(theme.getSharedBgmPath());
+      engine.setMenuMusic(theme.getSharedBgmPath(), theme.getBgmFadeInMs());
       menuRenderer.setTheme(theme);
       applyMenuAppearance(theme);
       if (!changes.uiChanged() && !changes.assetsChanged()) vnRenderer.reloadUiLayout();
@@ -2247,6 +2321,7 @@ public class FxLauncher extends Application {
 
   @Override
   public void stop() {
+    storyEntry.reset();
     if (timer != null) timer.stop();
     if (hotReloadTracker != null) {
       hotReloadTracker.close();

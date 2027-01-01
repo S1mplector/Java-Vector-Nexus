@@ -1,9 +1,10 @@
 @scenario tutorial_topics
 @include /definitions/characters.vns
 @label start
+[bgm_crossfade assets/tutorial/in-the-margins.mp3 2400 true]
 [mode dialogue standard]
 [set ui.dialogueUi project]
-[bg room]
+[bg lakeside]
 [set ui.dialogueFadeMs 160]
 [stage clear]
 [if !tutorial_count]

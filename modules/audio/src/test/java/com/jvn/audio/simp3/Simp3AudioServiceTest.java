@@ -25,9 +25,11 @@ import org.junit.jupiter.api.io.TempDir;
 class Simp3AudioServiceTest {
   private static final long LONG_FADE = 60_000;
 
+  private boolean delayPlayback;
   private final List<SilentEngine> engines = new CopyOnWriteArrayList<>();
   private final Simp3AudioService audio = new Simp3AudioService(() -> {
     SilentEngine engine = new SilentEngine();
+    engine.ready = !delayPlayback;
     engines.add(engine);
     return engine;
   });
@@ -41,6 +43,54 @@ class Simp3AudioServiceTest {
   @AfterEach
   void close() {
     audio.close();
+  }
+
+  @Test
+  void crossfadeWaitsForPlaybackAndHonorsTheMixWhileLoading() throws Exception {
+    audio.setBgmVolume(0.5f);
+    audio.playBgm("one.mp3", true);
+    delayPlayback = true;
+    audio.crossfadeBgm("two.mp3", 100, true, 0.6f);
+    var incoming = engine("two.mp3");
+    Thread.sleep(160);
+    assertEquals(0.5, engine("one.mp3").volume, 1e-6);
+    assertEquals(0, incoming.volume);
+    audio.setBgmVolume(0.25f);
+    assertEquals(0, incoming.volume);
+    incoming.ready = true;
+    await(() -> playing().equals(List.of("two.mp3")));
+    assertEquals(0.15, incoming.volume, 1e-6);
+  }
+
+  @Test
+  void musicCanFadeInFromSilenceWithoutRestarting() throws Exception {
+    delayPlayback = true;
+    audio.setBgmVolume(1f);
+    audio.ensureBgmPlaying("one.mp3", true, 0.4f, 150);
+    var incoming = engine("one.mp3");
+    assertEquals(0, incoming.volume);
+    audio.ensureBgmPlaying("one.mp3", true, 0.4f, 150);
+    assertEquals(List.of("one.mp3"), playing());
+    incoming.ready = true;
+    await(() -> incoming.volume >= 0.4);
+    assertEquals(0.4, incoming.volume, 1e-6);
+  }
+
+  @Test
+  void startingTheStoryDuringTheTitleFadeKeepsTheReachedLevel() throws Exception {
+    audio.setBgmVolume(1f);
+    audio.crossfadeBgm("one.mp3", 1600, true);
+    var piano = engine("one.mp3");
+    await(() -> piano.volume > 0.015);
+    delayPlayback = true;
+    synchronized (audio) {
+      double reached = piano.volume;
+      audio.crossfadeBgm("two.mp3", 150, true);
+      assertEquals(reached, piano.volume, 1e-6);
+      assertEquals(0, engine("two.mp3").volume);
+    }
+    engine("two.mp3").ready = true;
+    await(() -> playing().equals(List.of("two.mp3")));
   }
 
   @Test
@@ -177,6 +227,7 @@ class Simp3AudioServiceTest {
   private static final class SilentEngine implements AudioEngine {
     volatile String track;
     volatile boolean started;
+    volatile boolean ready;
     volatile double volume;
     private Runnable onEnded;
 
@@ -194,7 +245,7 @@ class Simp3AudioServiceTest {
     @Override public double getVolume() { return volume; }
     @Override public double getCurrentTime() { return 0; }
     @Override public double getTotalTime() { return 0; }
-    @Override public boolean isPlaying() { return false; }
+    @Override public boolean isPlaying() { return started && ready; }
     @Override public void dispose() { started = false; }
     @Override public BooleanProperty playingProperty() { return new SimpleBooleanProperty(); }
     @Override public DoubleProperty currentTimeProperty() { return new SimpleDoubleProperty(); }

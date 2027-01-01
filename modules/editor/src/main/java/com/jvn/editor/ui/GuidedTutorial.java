@@ -1,5 +1,6 @@
 package com.jvn.editor.ui;
 
+import com.jvn.branding.EngineBranding;
 import com.jvn.editor.ui.AssetAutoLabelService.AssetKind;
 import com.jvn.editor.ui.AssetAutoLabelService.LabelStatus;
 import com.jvn.fx.menu.MenuTheme;
@@ -21,6 +22,9 @@ import java.util.Properties;
  * the project first.
  */
 final class GuidedTutorial {
+  static final String LESSON_MUSIC = "assets/tutorial/in-the-margins.mp3";
+  private static final List<String> MENU_CUES = List.of("move", "confirm", "back", "adjust");
+
   private static final String ROOT = "/com/jvn/editor/templates/new-project/";
   private GuidedTutorial() {}
 
@@ -46,14 +50,21 @@ final class GuidedTutorial {
         "lantern-strip.png", "card-base.png", "card-mark.png", "card-dot.png")) {
       copy(root, "guided-tutorial/lab-assets/" + file, "assets/tutorial/labs/" + file);
     }
-    for (String file : List.of("white.png", "welcome.wav", "CaveatBrush-Regular.ttf", "CaveatBrush-OFL.txt",
+    for (String file : List.of("white.png", "lakeside.png", "welcome.wav", "CaveatBrush-Regular.ttf", "CaveatBrush-OFL.txt",
         "ginger_angry.png", "ginger_annoyed.png", "ginger_confused.png", "ginger_embarrassed.png",
         "ginger_normal.png", "ginger_sad.png", "ginger_shy.png", "ginger_thoughtful.png")) {
       String path = "assets/tutorial/" + file;
       copy(root, path, path);
     }
+    for (String cue : MENU_CUES) {
+      String path = "assets/tutorial/ui-" + cue + ".wav";
+      copy(root, path, path);
+    }
     copyResource(root, "/" + MenuTheme.TUTORIAL_GUIDEBOOK, MenuTheme.TUTORIAL_GUIDEBOOK);
-    copyResource(root, "/" + MenuTheme.TUTORIAL_TITLE_MUSIC, MenuTheme.TUTORIAL_TITLE_MUSIC);
+    for (String path : List.of(MenuTheme.AUTUMN_ART, MenuTheme.AUTUMN_MUSIC, LESSON_MUSIC,
+        "assets/tutorial/GroveLight.ttf", "assets/tutorial/LeafNote.ttf")) {
+      copy(root, path, path);
+    }
     for (String id : List.of("new_game", "continue", "settings", "quit")) {
       String path = MenuTheme.tutorialAeroIcon(id);
       copyResource(root, "/" + path, path);
@@ -102,8 +113,15 @@ final class GuidedTutorial {
     var labels = new Labels();
     labels.add("assets/icon.png", AssetKind.PROJECT_ICON, "icon");
     labels.add(MenuTheme.TUTORIAL_GUIDEBOOK, AssetKind.UI, "guidebook");
-    labels.add(MenuTheme.TUTORIAL_TITLE_MUSIC, AssetKind.MUSIC, "title_music");
+    labels.add(MenuTheme.AUTUMN_MUSIC, AssetKind.MUSIC, "title_music");
+    labels.add(LESSON_MUSIC, AssetKind.MUSIC, "lesson_music");
+    labels.add(MenuTheme.AUTUMN_ART, AssetKind.UI, "autumn_hill");
+    labels.add("assets/tutorial/GroveLight.ttf", AssetKind.FONT, "grove_light");
+    labels.add("assets/tutorial/LeafNote.ttf", AssetKind.FONT, "leaf_note");
     labels.add("assets/tutorial/welcome.wav", AssetKind.SOUND_EFFECT, "welcome");
+    for (String cue : MENU_CUES) {
+      labels.add("assets/tutorial/ui-" + cue + ".wav", AssetKind.SOUND_EFFECT, "ui_" + cue);
+    }
     labels.add("assets/tutorial/CaveatBrush-Regular.ttf", AssetKind.FONT, "caveat_brush");
     for (String id : List.of("new_game", "continue", "settings", "quit")) {
       labels.add(MenuTheme.tutorialAeroIcon(id), AssetKind.UI, id + "_icon");
@@ -176,8 +194,7 @@ final class GuidedTutorial {
     Path screen = root.resolve("config/menu/menus/main.menu");
     Properties properties = new Properties();
     try (var reader = Files.newBufferedReader(screen)) { properties.load(reader); }
-    // The generic scaffold places list rows explicitly. The tutorial dock lays out
-    // its own cards, including their hover targets, at the current viewport size.
+    // The title lays out its rows and pointer targets at the current viewport size.
     properties.stringPropertyNames().stream()
         .filter(key -> key.startsWith("item.") && (
             key.endsWith(".boundsX") || key.endsWith(".boundsY")
@@ -187,14 +204,15 @@ final class GuidedTutorial {
     items.remove("extras");
     properties.setProperty("items", String.join(",", items));
     properties.setProperty("titleText", "Tutorial");
-    properties.setProperty("subtitleText", MenuTheme.TUTORIAL_SUBTITLE);
+    // Record the version the course was created for, even if a newer runtime opens it.
+    properties.setProperty("subtitleText", "JVN v" + EngineBranding.version());
     properties.setProperty("item.new_game.label", "Start tutorial");
     properties.setProperty("item.continue.label", "Load game");
     properties.remove("backgroundAsset");
-    properties.setProperty("hintsText", MenuTheme.TUTORIAL_HINT);
+    properties.setProperty("hintsText", "Use the arrow keys and Enter, or click a title action");
     try (var writer = Files.newBufferedWriter(screen, StandardCharsets.UTF_8)) {
       properties.store(writer, "Tutorial");
-      writer.write("\n# Custom icons: keep the SVG or PNG in assets/ and point item.<id>.icon to it.\n"
+      writer.write("\n# Optional icons for mainMenuPresentation=dock in config/menu/theme/menu.theme.\n"
           + "# A square canvas leaves room for the icon above the label. The menu action is set separately.\n");
       for (String id : items) {
         String icon = MenuTheme.tutorialAeroIcon(id);

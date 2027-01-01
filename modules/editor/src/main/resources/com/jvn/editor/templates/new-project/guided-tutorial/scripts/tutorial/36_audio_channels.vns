@@ -18,7 +18,7 @@ narrator: Play the one-shot cue over the music. The pause and resume controls be
 [set tutorial_source scripts/tutorial/36_audio_channels.vns]
 [set tutorial_excerpt cue]
 [set ui.dialogueFacet tutorial_code]
-ginger: Start at the title so its music is already playing. Listen for a single sound over that track.
+ginger: Listen to the guitar in the background. Play the cue once, then pause the music and try the same cue again.
 @label compare
 > Play a one-shot cue -> sound
 > Pause the music -> pause_music
