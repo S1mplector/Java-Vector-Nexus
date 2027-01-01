@@ -1,10 +1,13 @@
 package com.jvn.editor.ui.actioneditor;
 
+import static com.jvn.editor.ui.actioneditor.TimelineRows.HEADER_HEIGHT;
+import static com.jvn.editor.ui.actioneditor.TimelineRows.ROW_HEIGHT;
+import static com.jvn.editor.ui.actioneditor.TimelineScale.LABEL_WIDTH;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -18,14 +21,13 @@ import java.util.stream.Collectors;
 
 import com.jvn.core.animation.Easing;
 import com.jvn.core.animation.EasingSpec;
-import com.jvn.core.math.Scalars;
 import com.jvn.editor.ui.CssIcon;
 
 import javafx.animation.AnimationTimer;
 import javafx.geometry.Insets;
+import javafx.geometry.Rectangle2D;
 import javafx.geometry.Pos;
 import javafx.scene.canvas.Canvas;
-import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ContextMenu;
@@ -46,11 +48,9 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.GridPane;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
 import javafx.stage.Window;
 import javafx.util.Pair;
 
@@ -59,64 +59,9 @@ import javafx.util.Pair;
  * the playhead.
  */
 public class TimelinePanel extends VBox {
-    private static final double TRACK_HEIGHT = 24;
-    private static final double HEADER_HEIGHT = 30;
-    private static final double LABEL_WIDTH = 140;
-    private static final double ORBIT_RISK_ICON_SIZE = 12;
+    static final double ORBIT_RISK_ICON_SIZE = 12;
     private static final double CONSTRAINT_ICON_SLOT_WIDTH = 20;
     static final String RUNTIME_CAMERA_TARGET = "__camera__";
-    private static final String RUNTIME_CAMERA_LABEL = "Runtime Camera / Frame";
-    private static final PropertyType[] GROUP_PROPERTIES = {
-        PropertyType.X,
-        PropertyType.Y,
-        PropertyType.Z,
-        PropertyType.PIVOT_X,
-        PropertyType.PIVOT_Y,
-        PropertyType.ROTATION,
-        PropertyType.SCALE_X,
-        PropertyType.SCALE_Y,
-        PropertyType.MIRROR_X,
-        PropertyType.ALPHA,
-        PropertyType.VISIBILITY,
-        PropertyType.MATRIX_MXX,
-        PropertyType.MATRIX_MXY,
-        PropertyType.MATRIX_MYX,
-        PropertyType.MATRIX_MYY,
-        PropertyType.MATRIX_TX,
-        PropertyType.MATRIX_TY,
-        PropertyType.BLUR
-    };
-    private static final PropertyType[] CAMERA_PROPERTIES = {
-        PropertyType.CAMERA_X,
-        PropertyType.CAMERA_Y,
-        PropertyType.CAMERA_ZOOM,
-        PropertyType.CAMERA_DOF_FOCUS,
-        PropertyType.CAMERA_DOF_STRENGTH,
-        PropertyType.CAMERA_DOF_MAX_BLUR
-    };
-    private static final Color BG_COLOR = Color.web("#121212");
-    private static final Color GRID_COLOR = Color.web("#2a2a2a");
-    private static final Color PLAYHEAD_COLOR = Color.web("#f38ba8");
-    private static final Color KEYFRAME_SELECTED_COLOR = Color.web("#f0b673");
-    private static final Color TEXT_COLOR = Color.web("#e6e6e6");
-
-    // Track color coding per property type
-    static Color trackColorFor(PropertyType prop) {
-        return switch (prop) {
-            case X, Y -> Color.web("#4da3ff");
-            case Z -> Color.web("#8bc4ff");
-            case PIVOT_X, PIVOT_Y -> Color.web("#f7d07a");
-            case ROTATION -> Color.web("#c77dff");
-            case SCALE_X, SCALE_Y, MIRROR_X -> Color.web("#58d68d");
-            case ALPHA -> Color.web("#f38ba8");
-            case VISIBILITY -> Color.web("#f5e663");
-            case MATRIX_MXX, MATRIX_MXY, MATRIX_MYX, MATRIX_MYY, MATRIX_TX, MATRIX_TY -> Color.web("#7ec8e3");
-            case BLUR -> Color.web("#9aa7ff");
-            case BRIGHTNESS -> Color.web("#ffd166");
-            case CAMERA_X, CAMERA_Y, CAMERA_ZOOM,
-                CAMERA_DOF_FOCUS, CAMERA_DOF_STRENGTH, CAMERA_DOF_MAX_BLUR -> Color.web("#ff8c42");
-        };
-    }
 
     private final AnimationProject project;
     private final PuppeteerCommand.Stack commandStack;
@@ -140,11 +85,8 @@ public class TimelinePanel extends VBox {
     private final Button btnZoomFit;
     private final Label lblZoomLevel;
 
-    private double pixelsPerMs = 0.2;
-    private static final double MIN_PIXELS_PER_MS = 0.01;
-    private static final double MAX_PIXELS_PER_MS = 5.0;
-    private double scrollX = 0;
-    private double scrollY = 0;
+    private final TimelineScale scale = new TimelineScale();
+    private final TimelineRows rows;
     private boolean snapEnabled = true;
     private double snapStepMs = 50;
 
@@ -173,15 +115,7 @@ public class TimelinePanel extends VBox {
     private double marqueeStartY;
     private double marqueeEndX;
     private double marqueeEndY;
-    private double hoverX = Double.NaN;
-    private double hoverY = Double.NaN;
-    private double hoverTimeMs = Double.NaN;
-    private String hoverReadout = "";
-    private String hoverRowStorageName;
-    private PropertyType hoverRowProperty;
-    private boolean hoverRowGroup;
-    private boolean hoverRowExpression;
-    private Keyframe hoverKeyframe;
+    private TimelineHover hover = TimelineHover.NONE;
     private KeyframeEdits dragEdit;
     /** One of several selected keyframes that was pressed and not dragged yet, or null. */
     private KeyframeHit clickedSelection;
@@ -220,18 +154,9 @@ public class TimelinePanel extends VBox {
                                   Keyframe keyframe,
                                   double offsetMs) {}
     private record PasteTarget(EntityTrack track, String selectionName, boolean group) {}
-    private record TrackRow(EntityTrack track,
-                            String selectionName,
-                            String displayLabel,
-                            boolean group,
-                            boolean runtimeCamera,
-                            PropertyType property,
-                            boolean expression,
-                            double y,
-                            double height) {}
-    private record KeyframeHit(TrackRow row, Keyframe keyframe) {}
+    private record KeyframeHit(TimelineRow row, Keyframe keyframe) {}
     private record EventCueHit(EditorEventCue cue) {}
-    private record ExpressionCueHit(TrackRow row, EditorEventCue cue) {}
+    private record ExpressionCueHit(TimelineRow row, EditorEventCue cue) {}
 
     public TimelinePanel(AnimationProject project) {
         this(project, null);
@@ -239,6 +164,7 @@ public class TimelinePanel extends VBox {
 
     public TimelinePanel(AnimationProject project, PuppeteerCommand.Stack commandStack) {
         this.project = project;
+        this.rows = new TimelineRows(project);
         this.commandStack = commandStack;
 
         // Initialize zoom controls
@@ -260,17 +186,17 @@ public class TimelinePanel extends VBox {
         btnZoomFit.setStyle(timelineToolButtonStyle(false));
         btnZoomFit.setOnAction(e -> zoomToFit());
 
-        lblZoomLevel = new Label(formatZoomLevel());
+        lblZoomLevel = new Label(scale.label());
         lblZoomLevel.setStyle("-fx-text-fill: #a6a6a6; -fx-font-size: 11px; -fx-min-width: 60;");
 
-        zoomSlider = new Slider(MIN_PIXELS_PER_MS, MAX_PIXELS_PER_MS, pixelsPerMs);
+        zoomSlider = new Slider(TimelineScale.MIN_PIXELS_PER_MS, TimelineScale.MAX_PIXELS_PER_MS, scale.pixelsPerMs());
         zoomSlider.setPrefWidth(150);
         zoomSlider.setStyle("-fx-control-inner-background: #2a2a2a;");
         zoomSlider.valueProperty().addListener((obs, oldVal, newVal) -> {
-            pixelsPerMs = newVal.doubleValue();
+            scale.setPixelsPerMs(newVal.doubleValue());
             clampScrollOffsets();
             render();
-            lblZoomLevel.setText(formatZoomLevel());
+            lblZoomLevel.setText(scale.label());
         });
 
         btnGraphToggle = new Button("", CssIcon.timelineGraph());
@@ -500,7 +426,7 @@ public class TimelinePanel extends VBox {
         time = clampOrExpandTimeline(snapTime(Math.max(0, time)));
         List<PuppeteerCommand> cmds = new ArrayList<>();
         Iterable<EntityTrack> targets = property.isCameraProperty()
-            ? List.of(resolveRuntimeCameraTrack(true)) : project.getTracks();
+            ? List.of(rows.runtimeCameraTrack(true)) : project.getTracks();
         for (EntityTrack track : targets) {
             if (track.isLocked() || track.findKeyframeAt(property, time) != null
                 || (!property.isCameraProperty() && isRuntimeCameraTarget(track.getEntityName()))) continue;
@@ -827,37 +753,6 @@ public class TimelinePanel extends VBox {
         return finishEdit(edit, "Duplicate keyframes");
     }
 
-    private double computeRequiredHeight() {
-        int trackCount = 0;
-        if (shouldShowRuntimeCameraBlock()) {
-            trackCount++; // runtime camera header
-            for (PropertyType p : CAMERA_PROPERTIES) {
-                if (shouldShowPropertyTrack(resolveRuntimeCameraTrack(false), isRuntimeCameraSelected(), false, true, p)) {
-                    trackCount++;
-                }
-            }
-        }
-        EntityTrack groupTrack = selectedGroupTrack();
-        if (selectedGroup && groupTrack != null) {
-            trackCount++; // selected group header
-            for (PropertyType p : GROUP_PROPERTIES) {
-                if (shouldShowPropertyTrack(groupTrack, true, true, false, p)) {
-                    trackCount++;
-                }
-            }
-        }
-        for (EntityTrack track : project.getTracks()) {
-            if (track != null && isRuntimeCameraCarrier(track)) continue;
-            trackCount++; // entity header
-            boolean isSelected = !selectedGroup && track.getEntityName().equals(selectedEntity);
-            for (PropertyType p : PropertyType.values()) {
-                if (shouldShowPropertyTrack(track, isSelected, false, false, p)) trackCount++;
-            }
-            if (shouldShowExpressionTrack(track.getEntityName(), isSelected)) trackCount++;
-        }
-        return HEADER_HEIGHT + trackCount * TRACK_HEIGHT + 50;
-    }
-
     private void toggleGraphMode() {
         graphMode = !graphMode;
         scrollPane.setVisible(!graphMode);
@@ -941,257 +836,28 @@ public class TimelinePanel extends VBox {
         loopSelection.setText(looping ? "Clear loop" : "Loop selection");
         loopSelection.setDisable(!looping && selectionSpan() == null);
         if (graphMode) {
-            graphEditorPanel.sync(scrollX, pixelsPerMs,
+            graphEditorPanel.sync(scale.scrollX(), scale.pixelsPerMs(),
                 selectedEntity, selectedGroup, selectedProperty, selectedKeyframe);
             return;
         }
-        GraphicsContext gc = canvas.getGraphicsContext2D();
-        double w = canvas.getWidth();
-        double h = canvas.getHeight();
-
-        gc.setFill(BG_COLOR);
-        gc.fillRect(0, 0, w, h);
-
-        drawTimeRuler(gc, w);
-        drawLoopRegion(gc, w, h);
-        drawTracks(gc, w);
-        drawEventCues(gc, w, h);
-        drawAudioCues(gc, w, h);
-        drawPlayhead(gc, h);
-        drawHoverGuide(gc, w, h);
-        drawSelectionMarquee(gc);
+        new TimelinePainter(canvas.getGraphicsContext2D(), new TimelinePainter.Frame(
+            project, scale, visibleRows(), selection(), selectionModel, selectedKeyframe, selectedExpressionCue, hover,
+            marqueeSelecting ? marquee() : null, canvas.getWidth(), canvas.getHeight())).paint();
     }
 
-    private void drawTimeRuler(GraphicsContext gc, double width) {
-        gc.setFill(Color.web("#181818"));
-        gc.fillRect(0, 0, LABEL_WIDTH, HEADER_HEIGHT);
-        gc.setFill(Color.web("#1a1a1a"));
-        gc.fillRect(LABEL_WIDTH, 0, Math.max(0.0, width - LABEL_WIDTH), HEADER_HEIGHT);
-
-        double duration = project.getTotalDurationMs();
-        double step = computeGridStep();
-        double minorStep = Math.max(10.0, step / 5.0);
-        double viewStart = Math.max(0.0, scrollX / pixelsPerMs);
-        double viewEnd = Math.min(duration, Math.max(0.0, (scrollX + width - LABEL_WIDTH) / pixelsPerMs));
-
-        gc.setStroke(Color.web("#2f2f2f", 0.58));
-        gc.setLineWidth(0.5);
-        for (double t = Math.floor(viewStart / minorStep) * minorStep; t <= viewEnd; t += minorStep) {
-            if (t < 0) continue;
-            if (isMajorGridLine(t, step)) continue;
-            double x = LABEL_WIDTH + t * pixelsPerMs - scrollX;
-            if (x < LABEL_WIDTH || x > width) continue;
-            gc.strokeLine(x, HEADER_HEIGHT - 3, x, HEADER_HEIGHT);
-        }
-
-        gc.setStroke(GRID_COLOR);
-        gc.setLineWidth(1);
-        gc.setFill(TEXT_COLOR);
-        gc.setFont(javafx.scene.text.Font.font(10));
-
-        for (double t = Math.floor(viewStart / step) * step; t <= viewEnd; t += step) {
-            if (t < 0) continue;
-            double x = LABEL_WIDTH + t * pixelsPerMs - scrollX;
-            if (x < LABEL_WIDTH || x > width) continue;
-
-            gc.strokeLine(x, HEADER_HEIGHT - 7, x, HEADER_HEIGHT);
-
-            String label = formatTime(t);
-            gc.fillText(label, x - 15, HEADER_HEIGHT - 10);
-        }
-
-        gc.setFill(Color.web("#a6a6a6"));
-        gc.setFont(javafx.scene.text.Font.font(10));
-        gc.fillText("Timeline", 10, HEADER_HEIGHT - 10);
-        gc.setStroke(Color.web("#333333"));
-        gc.strokeLine(LABEL_WIDTH, 0, LABEL_WIDTH, HEADER_HEIGHT);
-        gc.strokeLine(LABEL_WIDTH, HEADER_HEIGHT, width, HEADER_HEIGHT);
+    /** Returns the selected target and property, and whether all of its properties are shown. */
+    private TimelineRows.Selection selection() {
+        return new TimelineRows.Selection(selectedEntity, selectedGroup, selectedProperty, showAll.isSelected());
     }
 
-    private void drawTracks(GraphicsContext gc, double width) {
-        double y = HEADER_HEIGHT - scrollY;
-        EntityTrack groupTrack = selectedGroupTrack();
-
-        if (shouldShowRuntimeCameraBlock()) {
-            y = drawTrackBlock(gc, width, y,
-                resolveRuntimeCameraTrack(false),
-                RUNTIME_CAMERA_TARGET,
-                RUNTIME_CAMERA_LABEL,
-                isRuntimeCameraSelected(),
-                false,
-                true,
-                CAMERA_PROPERTIES);
-        }
-
-        if (selectedGroup && groupTrack != null && selectedEntity != null) {
-            y = drawTrackBlock(gc, width, y, groupTrack, selectedEntity, "[Group] " + selectedEntity, true, true, false, GROUP_PROPERTIES);
-        }
-
-        for (EntityTrack track : project.getTracks()) {
-            if (track == null || isRuntimeCameraCarrier(track)) continue;
-            String entityName = track.getEntityName();
-            boolean isSelected = !selectedGroup && entityName.equals(selectedEntity);
-            y = drawTrackBlock(gc, width, y, track, entityName, entityName, isSelected, false, false, PropertyType.values());
-        }
+    private List<TimelineRow> visibleRows() {
+        return rows.build(selection(), scale.scrollY());
     }
 
-    private double drawTrackBlock(GraphicsContext gc,
-                                  double width,
-                                  double y,
-                                  EntityTrack track,
-                                  String selectionName,
-                                  String label,
-                                  boolean isSelected,
-                                  boolean groupTrack,
-                                  boolean runtimeCameraTrack,
-                                  PropertyType[] properties) {
-        gc.setFill(isSelected ? Color.web("#2a2a2a") : Color.web("#1a1a1a"));
-        if (isHoveredRow(selectionName, track, groupTrack, null)) {
-            gc.setFill(Color.web("#24313a"));
-        }
-        gc.fillRect(0, y, width, TRACK_HEIGHT);
-        gc.setFill(TEXT_COLOR);
-        gc.setFont(javafx.scene.text.Font.font(12));
-        gc.fillText(label, 8, y + 16);
-        
-        // Draw constraint indicator
-        if (!groupTrack && !runtimeCameraTrack && project != null) {
-            Constraint constraint = project.getConstraint(selectionName);
-            if (constraint != null) {
-                drawConstraintIndicator(gc, width, y, constraint);
-            }
-            if (project.isOrbitPivotAtRisk(selectionName)) {
-                drawOrbitRiskIndicator(gc, width, y);
-            }
-        }
-
-        drawTrackGridLines(gc, y, width);
-        y += TRACK_HEIGHT;
-
-        if (!groupTrack && !runtimeCameraTrack && shouldShowExpressionTrack(selectionName, isSelected)) {
-            boolean hovered = isHoveredExpressionRow(selectionName, track);
-            gc.setFill(hovered ? Color.web("#203028") : Color.web("#151515"));
-            gc.fillRect(0, y, width, TRACK_HEIGHT);
-            Color expressionColor = eventCueColor("expression");
-            gc.setFill(expressionColor.deriveColor(0, 1, 1, 0.62));
-            gc.fillRect(0, y, 3, TRACK_HEIGHT);
-            gc.setFill(expressionColor.deriveColor(0, 0.72, 1.08, 1));
-            gc.setFont(javafx.scene.text.Font.font(10));
-            gc.fillText("  └ Expression", 12, y + 15);
-            drawTrackGridLines(gc, y, width);
-            drawExpressionKeyframes(gc, selectionName, y, width);
-            y += TRACK_HEIGHT;
-        }
-
-        for (PropertyType prop : properties) {
-            boolean showTrack = shouldShowPropertyTrack(track, isSelected, groupTrack, runtimeCameraTrack, prop);
-            if (!showTrack) continue;
-
-            boolean propSelected = isSelected && prop == selectedProperty;
-            boolean propHovered = isHoveredRow(selectionName, track, groupTrack, prop);
-            gc.setFill(propSelected
-                ? Color.web("#3a3a3a")
-                : propHovered ? Color.web("#202832") : Color.web("#151515"));
-            gc.fillRect(0, y, width, TRACK_HEIGHT);
-
-            Color propColor = trackColorFor(prop);
-            // Color coded left accent bar
-            gc.setFill(propColor.deriveColor(0, 1, 1, 0.5));
-            gc.fillRect(0, y, 3, TRACK_HEIGHT);
-
-            gc.setFill(propColor.deriveColor(0, 0.6, 1, 1));
-            gc.setFont(javafx.scene.text.Font.font(10));
-            gc.fillText("  └ " + prop.getDisplayName(), 12, y + 15);
-
-            drawTrackGridLines(gc, y, width);
-            drawKeyframes(gc, selectionName, track, prop, y, width);
-            y += TRACK_HEIGHT;
-        }
-        return y;
-    }
-
-    private void drawExpressionKeyframes(GraphicsContext gc, String entityName, double y, double width) {
-        double cy = y + TRACK_HEIGHT / 2.0;
-        Color color = eventCueColor("expression");
-        for (EditorEventCue cue : expressionCuesForEntity(entityName)) {
-            double x = LABEL_WIDTH + cue.getTimeMs() * pixelsPerMs - scrollX;
-            if (x < LABEL_WIDTH - 10 || x > width + 10) continue;
-            boolean selected = cue == selectedExpressionCue;
-            double radius = selected ? 8.0 : 6.0;
-            if (selected) {
-                gc.setFill(Color.web("#f0b673", 0.20));
-                gc.fillOval(x - 11, cy - 11, 22, 22);
-            }
-            gc.setFill(selected ? KEYFRAME_SELECTED_COLOR : color);
-            gc.fillPolygon(
-                new double[] {x, x + radius, x, x - radius},
-                new double[] {cy - radius, cy, cy + radius, cy},
-                4);
-            gc.setStroke(selected ? Color.web("#ffe3ad") : Color.web("#07110a", 0.82));
-            gc.setLineWidth(selected ? 1.4 : 0.9);
-            gc.strokePolygon(
-                new double[] {x, x + radius, x, x - radius},
-                new double[] {cy - radius, cy, cy + radius, cy},
-                4);
-            String value = cue.getPayloadValue("value");
-            if (value.isBlank()) value = cue.getPayloadValue("expression");
-            if (!value.isBlank()) {
-                gc.setFill((selected ? KEYFRAME_SELECTED_COLOR : color).deriveColor(0, 0.7, 1.08, 0.9));
-                gc.setFont(javafx.scene.text.Font.font(9));
-                gc.fillText(value, x + 9, cy + 3);
-            }
-        }
-    }
-
-    private void drawTrackGridLines(GraphicsContext gc, double y, double width) {
-        double step = computeGridStep();
-        double duration = project != null ? project.getTotalDurationMs() : 3000;
-        double viewStart = Math.max(0.0, scrollX / pixelsPerMs);
-        double viewEnd = Math.min(duration, Math.max(0.0, (scrollX + width - LABEL_WIDTH) / pixelsPerMs));
-        
-        for (double x = 0; x < width; x += step) {
-            gc.setStroke(Color.web("#333333", 0.3));
-            gc.setLineWidth(1.0);
-            gc.strokeLine(x, y, x, y + TRACK_HEIGHT);
-        }
-
-        gc.setStroke(GRID_COLOR);
-        gc.setLineWidth(0.5);
-        for (double t = Math.floor(viewStart / step) * step; t <= viewEnd; t += step) {
-            if (t < 0) continue;
-            double x = LABEL_WIDTH + t * pixelsPerMs - scrollX;
-            if (x >= LABEL_WIDTH && x <= width) {
-                gc.strokeLine(x, y, x, y + TRACK_HEIGHT);
-            }
-        }
-        gc.setStroke(Color.web("#202020"));
-        gc.strokeLine(0, y + TRACK_HEIGHT - 0.5, width, y + TRACK_HEIGHT - 0.5);
-        gc.setStroke(Color.web("#333333"));
-        gc.strokeLine(LABEL_WIDTH, y, LABEL_WIDTH, y + TRACK_HEIGHT);
-    }
-    
-    private void drawConstraintIndicator(GraphicsContext gc, double width, double y, Constraint constraint) {
-        // Draw a small icon/indicator on the right side of the track header
-        double iconSize = 12;
-        double iconX = width - iconSize - 8;
-        double iconY = y + (TRACK_HEIGHT - iconSize) / 2;
-        
-        if (constraint.getType() == Constraint.Type.PARENT_CHILD) {
-            // Draw parent-child icon (chain link style)
-            gc.setStroke(Color.web("#ffaa00", 0.8));
-            gc.setLineWidth(2.0);
-            gc.strokeOval(iconX, iconY, iconSize, iconSize);
-            gc.setFill(Color.web("#ffaa00", 0.8));
-            gc.fillOval(iconX + 3, iconY + 3, 3, 3);
-            gc.fillOval(iconX + 6, iconY + 6, 3, 3);
-        } else if (constraint.getType() == Constraint.Type.LOOK_AT) {
-            // Draw look-at icon (eye style)
-            gc.setStroke(Color.web("#00aaff", 0.8));
-            gc.setLineWidth(2.0);
-            gc.strokeOval(iconX, iconY, iconSize, iconSize);
-            gc.setFill(Color.web("#00aaff", 0.8));
-            gc.fillOval(iconX + 4, iconY + 4, 4, 4);
-        }
+    /** Returns the rectangle between the two corners of the selection that is being dragged. */
+    private Rectangle2D marquee() {
+        return new Rectangle2D(Math.min(marqueeStartX, marqueeEndX), Math.min(marqueeStartY, marqueeEndY),
+            Math.abs(marqueeEndX - marqueeStartX), Math.abs(marqueeEndY - marqueeStartY));
     }
 
     /** Left-of-icon x-offset for the orbit-pivot-risk badge, kept clear of the constraint icon slot. */
@@ -1199,457 +865,30 @@ public class TimelinePanel extends VBox {
         return width - ORBIT_RISK_ICON_SIZE - 8 - CONSTRAINT_ICON_SLOT_WIDTH;
     }
 
-    private void drawOrbitRiskIndicator(GraphicsContext gc, double width, double y) {
-        double iconSize = ORBIT_RISK_ICON_SIZE;
-        double iconX = orbitRiskIndicatorX(width);
-        double iconY = y + (TRACK_HEIGHT - iconSize) / 2;
-
-        gc.setFill(Color.web("#ffb020", 0.92));
-        gc.fillPolygon(
-            new double[]{iconX + iconSize / 2.0, iconX + iconSize, iconX},
-            new double[]{iconY, iconY + iconSize, iconY + iconSize},
-            3);
-        gc.setStroke(Color.web("#3a2400", 0.85));
-        gc.setLineWidth(1.0);
-        gc.strokePolygon(
-            new double[]{iconX + iconSize / 2.0, iconX + iconSize, iconX},
-            new double[]{iconY, iconY + iconSize, iconY + iconSize},
-            3);
-        gc.setFill(Color.web("#3a2400", 0.9));
-        gc.fillRect(iconX + iconSize / 2.0 - 0.75, iconY + iconSize * 0.38, 1.5, iconSize * 0.32);
-        gc.fillOval(iconX + iconSize / 2.0 - 1.0, iconY + iconSize * 0.78, 2.0, 2.0);
-    }
-
-    private void drawKeyframes(GraphicsContext gc, String selectionName, EntityTrack track, PropertyType prop, double y, double width) {
-        if (track == null || prop == null) return;
-        List<Keyframe> keyframes = track.getKeyframes(prop);
-        double cy = y + TRACK_HEIGHT / 2;
-        drawKeyframeSegments(gc, keyframes, prop, cy, width);
-
-        for (Keyframe kf : keyframes) {
-            double x = LABEL_WIDTH + kf.getTimeMs() * pixelsPerMs - scrollX;
-            if (x < LABEL_WIDTH - 10 || x > width + 10) continue;
-
-            String effectiveSelectionName = selectionName != null ? selectionName : track.getEntityName();
-            String storageName = track.getEntityName();
-            boolean isSelected = kf == selectedKeyframe
-                || isSelected(storageName, prop, kf)
-                || (effectiveSelectionName != null
-                    && !effectiveSelectionName.equals(storageName)
-                    && isSelected(effectiveSelectionName, prop, kf));
-            boolean isHovered = hoverKeyframe == kf
-                && prop == hoverRowProperty
-                && Objects.equals(storageName, hoverRowStorageName);
-            gc.setFill(isSelected ? KEYFRAME_SELECTED_COLOR : trackColorFor(prop));
-
-            // Diamond shape
-            double size = isSelected || isHovered ? 7 : 6;
-            gc.fillPolygon(
-                new double[]{x, x + size, x, x - size},
-                new double[]{cy - size, cy, cy + size, cy},
-                4
-            );
-            gc.setStroke(isSelected ? Color.web("#fff6df", 0.95) : Color.web("#050505", 0.72));
-            gc.setLineWidth(isSelected ? 1.4 : 0.8);
-            gc.strokePolygon(
-                new double[]{x, x + size, x, x - size},
-                new double[]{cy - size, cy, cy + size, cy},
-                4
-            );
-            if (isHovered && !isSelected) {
-                gc.setStroke(Color.web("#8bd2ff", 0.8));
-                gc.setLineWidth(1.2);
-                gc.strokeOval(x - 8.5, cy - 8.5, 17, 17);
-            }
-        }
-    }
-
-    private void drawKeyframeSegments(GraphicsContext gc, List<Keyframe> keyframes, PropertyType prop, double cy, double width) {
-        if (keyframes == null || keyframes.size() < 2) return;
-        List<Keyframe> sorted = new ArrayList<>(keyframes);
-        sorted.sort(Comparator.comparingDouble(Keyframe::getTimeMs));
-        Color lineColor = trackColorFor(prop).deriveColor(0, 0.85, 0.95, 0.34);
-        gc.setLineWidth(1.6);
-        for (int i = 0; i < sorted.size() - 1; i++) {
-            Keyframe left = sorted.get(i);
-            Keyframe right = sorted.get(i + 1);
-            double x1 = LABEL_WIDTH + left.getTimeMs() * pixelsPerMs - scrollX;
-            double x2 = LABEL_WIDTH + right.getTimeMs() * pixelsPerMs - scrollX;
-            if (x2 < LABEL_WIDTH || x1 > width) continue;
-            gc.setStroke(lineColor);
-            if (left.getInterpolation() != null && !"TWEEN".equals(left.getInterpolation().name())) {
-                gc.setLineDashes(5, 4);
-            }
-            gc.strokeLine(Math.max(LABEL_WIDTH, x1), cy, Math.min(width, x2), cy);
-            gc.setLineDashes((double[]) null);
-        }
-    }
-
-    private void drawLoopRegion(GraphicsContext gc, double width, double height) {
-        if (!project.hasLoopRegion()) return;
-
-        double x1 = LABEL_WIDTH + project.getLoopStartMs() * pixelsPerMs - scrollX;
-        double x2 = LABEL_WIDTH + project.getLoopEndMs() * pixelsPerMs - scrollX;
-
-        x1 = Math.max(LABEL_WIDTH, x1);
-        x2 = Math.min(width, x2);
-        if (x2 <= x1) return;
-
-        gc.setFill(Color.web("#58d68d", 0.08));
-        gc.fillRect(x1, HEADER_HEIGHT, x2 - x1, height - HEADER_HEIGHT);
-
-        gc.setStroke(Color.web("#58d68d", 0.5));
-        gc.setLineWidth(1.5);
-        gc.setLineDashes(6, 4);
-        gc.strokeLine(x1, HEADER_HEIGHT, x1, height);
-        gc.strokeLine(x2, HEADER_HEIGHT, x2, height);
-        gc.setLineDashes((double[]) null);
-
-        gc.setFill(Color.web("#58d68d", 0.7));
-        gc.setFont(javafx.scene.text.Font.font(9));
-        gc.fillText("LOOP", x1 + 4, HEADER_HEIGHT + 10);
-    }
-
-    private void drawAudioCues(GraphicsContext gc, double width, double height) {
-        List<AudioCue> cues = project.getAudioCues();
-        if (cues.isEmpty()) return;
-
-        double cueY = height - 20;
-        gc.setFont(javafx.scene.text.Font.font(9));
-
-        for (AudioCue cue : cues) {
-            double x = LABEL_WIDTH + cue.getTimeMs() * pixelsPerMs - scrollX;
-            if (x < LABEL_WIDTH - 10 || x > width + 10) continue;
-
-            gc.setFill(Color.web("#f0b673", 0.8));
-            gc.fillOval(x - 4, cueY - 4, 8, 8);
-
-            gc.setStroke(Color.web("#f0b673", 0.4));
-            gc.setLineWidth(1);
-            gc.strokeLine(x, HEADER_HEIGHT, x, cueY - 4);
-
-            gc.setFill(Color.web("#f0b673", 0.7));
-            String label = cue.getChannel().substring(0, 1).toUpperCase(Locale.ROOT);
-            gc.fillText(label, x - 3, cueY + 12);
-
-            // Pseudo-waveform visualization: draw a small decorative waveform block after each cue
-            drawAudioWaveform(gc, x, cueY, cue);
-        }
-    }
-
-    private void drawEventCues(GraphicsContext gc, double width, double height) {
-        List<EditorEventCue> cues = project.getEditorEventCues();
-        if (cues.isEmpty()) return;
-
-        double cueY = height - 42;
-        gc.setFont(javafx.scene.text.Font.font(10));
-
-        for (EditorEventCue cue : cues) {
-            if (cue == null || cue.getType() == null || cue.getType().isBlank()) continue;
-            if (isExpressionCue(cue) && expressionCueHasEntityRow(cue)) continue;
-            double x = LABEL_WIDTH + cue.getTimeMs() * pixelsPerMs - scrollX;
-            if (x < LABEL_WIDTH - 10 || x > width + 10) continue;
-
-            Color markerColor = eventCueColor(cue.getType());
-            String label = cue.getTimelineLabel();
-            double labelWidth = eventCueLabelWidth(label);
-
-            gc.setFill(Color.web("#0d1117", 0.82));
-            gc.fillRoundRect(x + 7, cueY - 9, labelWidth, 18, 5, 5);
-            gc.setStroke(markerColor.deriveColor(0, 1.0, 0.9, 0.62));
-            gc.setLineWidth(1);
-            gc.strokeRoundRect(x + 7, cueY - 9, labelWidth, 18, 5, 5);
-
-            gc.setFill(markerColor);
-            gc.fillRect(x - 5, cueY - 5, 10, 10);
-
-            gc.setStroke(markerColor.deriveColor(0, 1.0, 0.9, 0.35));
-            gc.setLineWidth(1);
-            gc.strokeLine(x, HEADER_HEIGHT, x, cueY - 6);
-
-            gc.setFill(markerColor.deriveColor(0, 1.0, 1.15, 0.95));
-            gc.fillText(label, x + 13, cueY + 4);
-        }
-    }
-
-    private static Color eventCueColor(String type) {
-        if (type == null) return Color.web("#76d7ea", 0.9);
-        return switch (type.trim().toLowerCase(Locale.ROOT)) {
-            case "expression" -> Color.web("#7bd88f", 0.92);
-            case "show" -> Color.web("#76d7ea", 0.92);
-            case "hide" -> Color.web("#ff7b8a", 0.92);
-            case "replace" -> Color.web("#f0b673", 0.92);
-            case "scene" -> Color.web("#b892ff", 0.92);
-            case "dialogue_marker" -> Color.web("#f5c542", 0.94);
-            default -> Color.web("#8fa3b8", 0.88);
-        };
-    }
-
-    private boolean shouldShowExpressionTrack(String entityName, boolean selected) {
-        if (selected && showAll.isSelected()) return true;
-        if (entityName == null || entityName.isBlank()) return false;
-        return project.getEditorEventCues().stream()
-            .filter(TimelinePanel::isExpressionCue)
-            .map(cue -> cue.getPayloadValue("target"))
-            .anyMatch(target -> entityName.equals(target == null ? "" : target.trim()));
-    }
-
-    private List<EditorEventCue> expressionCuesForEntity(String entityName) {
-        if (entityName == null || entityName.isBlank()) return List.of();
-        return project.getEditorEventCues().stream()
-            .filter(TimelinePanel::isExpressionCue)
-            .filter(cue -> expressionTargetMatchesEntity(cue.getPayloadValue("target"), entityName))
-            .toList();
-    }
-
-    private boolean expressionCueHasEntityRow(EditorEventCue cue) {
-        if (!isExpressionCue(cue)) return false;
-        String target = cue.getPayloadValue("target");
-        for (EntityTrack track : project.getTracks()) {
-            if (track == null) continue;
-            String entityName = track.getEntityName();
-            boolean selected = !selectedGroup && Objects.equals(selectedEntity, entityName);
-            if (shouldShowExpressionTrack(entityName, selected)
-                && expressionTargetMatchesEntity(target, entityName)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static boolean isExpressionCue(EditorEventCue cue) {
-        return cue != null && "expression".equalsIgnoreCase(cue.getType());
-    }
-
-    static boolean expressionTargetMatchesEntity(String target, String entityName) {
-        if (target == null || target.isBlank() || entityName == null || entityName.isBlank()) return false;
-        String cleanTarget = target.trim();
-        String cleanEntity = entityName.trim();
-        return cleanEntity.equals(cleanTarget)
-            || cleanEntity.startsWith(cleanTarget + "_")
-            || cleanEntity.startsWith(cleanTarget + ".")
-            || cleanEntity.startsWith(cleanTarget + ":");
-    }
-
-    private static double eventCueLabelWidth(String label) {
-        String text = label == null ? "" : label;
-        return Math.max(34.0, Math.min(178.0, text.length() * 5.8 + 12.0));
-    }
-
-    private void drawAudioWaveform(GraphicsContext gc, double startX, double baseY, AudioCue cue) {
-        // Draw a decorative waveform representation (visual indicator, not actual audio decode)
-        double waveWidth = 60 * pixelsPerMs; // ~60ms visual width
-        gc.setStroke(Color.web("#f0b673", 0.25));
-        gc.setLineWidth(1);
-        int bars = (int) Math.max(4, Math.min(20, waveWidth / 3));
-        double barW = waveWidth / bars;
-        for (int i = 0; i < bars; i++) {
-            double bx = startX + 6 + i * barW;
-            double amp = 2 + 6 * Math.abs(Math.sin(i * 0.8 + cue.getTimeMs() * 0.01));
-            amp *= cue.getVolume();
-            gc.strokeLine(bx, baseY - amp, bx, baseY + amp);
-        }
-    }
-
-    private void drawPlayhead(GraphicsContext gc, double height) {
-        double x = LABEL_WIDTH + project.getPlayheadMs() * pixelsPerMs - scrollX;
-        double width = canvas.getWidth();
-        if (x < LABEL_WIDTH || x > width) return;
-
-        gc.setStroke(PLAYHEAD_COLOR);
-        gc.setLineWidth(2);
-        gc.strokeLine(x, 0, x, height);
-
-        // Playhead handle
-        gc.setFill(PLAYHEAD_COLOR);
-        double[] xPoints = {x - 8, x + 8, x};
-        double[] yPoints = {0, 0, 12};
-        gc.fillPolygon(xPoints, yPoints, 3);
-
-        String label = formatTime(project.getPlayheadMs());
-        double badgeWidth = Math.max(48.0, label.length() * 6.4 + 16.0);
-        double badgeX = Scalars.clampPreferMin(x - badgeWidth / 2.0, LABEL_WIDTH + 4.0, width - badgeWidth - 4.0);
-        gc.setFill(Color.web("#2d141d", 0.94));
-        gc.fillRoundRect(badgeX, 4, badgeWidth, 18, 6, 6);
-        gc.setStroke(Color.web("#f38ba8", 0.55));
-        gc.setLineWidth(1);
-        gc.strokeRoundRect(badgeX + 0.5, 4.5, badgeWidth - 1.0, 17.0, 6, 6);
-        gc.setFill(Color.web("#ffdce6"));
-        gc.setFont(javafx.scene.text.Font.font(10));
-        gc.fillText(label, badgeX + 8, 17);
-    }
-
-    private void drawHoverGuide(GraphicsContext gc, double width, double height) {
-        if (!Double.isFinite(hoverTimeMs) || hoverX < LABEL_WIDTH || hoverY < HEADER_HEIGHT) return;
-        double x = LABEL_WIDTH + hoverTimeMs * pixelsPerMs - scrollX;
-        if (x >= LABEL_WIDTH && x <= width) {
-            gc.setStroke(Color.web("#8bd2ff", 0.30));
-            gc.setLineWidth(1);
-            gc.setLineDashes(3, 4);
-            gc.strokeLine(x, HEADER_HEIGHT, x, height);
-            gc.setLineDashes((double[]) null);
-        }
-
-        String text = hoverReadout == null || hoverReadout.isBlank() ? formatTime(hoverTimeMs) : hoverReadout;
-        text = abbreviate(text, Math.max(18, (int) ((width - 28.0) / 6.2)));
-        double boxWidth = Math.min(width - 16.0, Math.max(92.0, text.length() * 6.2 + 18.0));
-        double boxHeight = 22.0;
-        double boxX = Scalars.clampPreferMin(hoverX + 12.0, LABEL_WIDTH + 6.0, width - boxWidth - 8.0);
-        double boxY = hoverY + 14.0;
-        if (boxY + boxHeight > height - 8.0) {
-            boxY = hoverY - boxHeight - 10.0;
-        }
-        boxY = Scalars.clampPreferMin(boxY, HEADER_HEIGHT + 4.0, Math.max(HEADER_HEIGHT + 4.0, height - boxHeight - 6.0));
-
-        gc.setFill(Color.web("#111820", 0.94));
-        gc.fillRoundRect(boxX, boxY, boxWidth, boxHeight, 6, 6);
-        gc.setStroke(Color.web("#8bd2ff", 0.45));
-        gc.setLineWidth(1);
-        gc.strokeRoundRect(boxX + 0.5, boxY + 0.5, boxWidth - 1.0, boxHeight - 1.0, 6, 6);
-        gc.setFill(Color.web("#dceeff"));
-        gc.setFont(javafx.scene.text.Font.font(10));
-        gc.fillText(text, boxX + 9, boxY + 15);
-    }
-
-    private void drawSelectionMarquee(GraphicsContext gc) {
-        if (!marqueeSelecting) return;
-        double x = Math.min(marqueeStartX, marqueeEndX);
-        double y = Math.min(marqueeStartY, marqueeEndY);
-        double w = Math.abs(marqueeEndX - marqueeStartX);
-        double h = Math.abs(marqueeEndY - marqueeStartY);
-        if (w < 1 || h < 1) return;
-        gc.setFill(Color.web("#4da3ff", 0.12));
-        gc.fillRect(x, y, w, h);
-        gc.setStroke(Color.web("#4da3ff", 0.75));
-        gc.setLineWidth(1.0);
-        gc.setLineDashes(5, 4);
-        gc.strokeRect(x + 0.5, y + 0.5, Math.max(0.0, w - 1.0), Math.max(0.0, h - 1.0));
-        gc.setLineDashes((double[]) null);
-    }
-
-    private double computeGridStep() {
-        double baseStep = 100 / pixelsPerMs;
-        double[] steps = {50, 100, 200, 500, 1000, 2000, 5000};
-        for (double s : steps) {
-            if (s >= baseStep) return s;
-        }
-        return 5000;
-    }
-
-    private String formatTime(double ms) {
-        if (ms >= 1000) {
-            return String.format(Locale.ROOT, "%.1fs", ms / 1000);
-        }
-        return String.format(Locale.ROOT, "%.0fms", ms);
-    }
-
-    private String formatKeyframeValue(double value) {
-        String text = String.format(Locale.ROOT, "%.2f", value);
-        if (text.endsWith(".00")) return text.substring(0, text.length() - 3);
-        if (text.endsWith("0")) return text.substring(0, text.length() - 1);
-        return text;
-    }
-
-    private String buildKeyframeHoverReadout(TrackRow row, Keyframe keyframe) {
-        if (row == null || keyframe == null || row.property() == null) return "";
-        String target = row.runtimeCamera() ? "Runtime Camera" : row.selectionName();
-        if (target == null || target.isBlank()) target = row.displayLabel();
-        String interpolation = keyframe.getInterpolation() != null
-            ? keyframe.getInterpolation().name().toLowerCase(Locale.ROOT)
-            : "tween";
-        String easing = keyframe.getEasingSpec() != null ? keyframe.getEasingSpec().toDslString() : "linear";
-        return target + " / " + row.property().getDisplayName()
-            + "  " + formatTime(keyframe.getTimeMs())
-            + "  value " + formatKeyframeValue(keyframe.getValue())
-            + "  " + interpolation + " " + easing;
-    }
-
-    private String buildRowHoverReadout(TrackRow row, double timeMs) {
-        if (row == null) return "Time " + formatTime(timeMs);
-        if (row.expression()) return row.selectionName() + " / Expression  " + formatTime(timeMs);
-        if (row.property() == null) return row.displayLabel() + "  " + formatTime(timeMs);
-        String target = row.runtimeCamera() ? "Runtime Camera" : row.selectionName();
-        if (target == null || target.isBlank()) target = row.displayLabel();
-        return target + " / " + row.property().getDisplayName() + "  " + formatTime(timeMs);
-    }
-
-    private String buildExpressionCueHoverReadout(TrackRow row, EditorEventCue cue) {
-        String expression = cue.getPayloadValue("value");
-        if (expression.isBlank()) expression = cue.getPayloadValue("expression");
-        String target = cue.getPayloadValue("target");
-        if (target.isBlank() && row != null) target = row.selectionName();
-        return target + " / Expression"
-            + (expression.isBlank() ? "" : "  " + expression)
-            + "  " + formatTime(cue.getTimeMs())
-            + "  drag to retime";
-    }
-
     private void updateHoverFromMouse(MouseEvent e) {
-        hoverX = e.getX();
-        hoverY = e.getY();
-        hoverKeyframe = null;
-        hoverRowStorageName = null;
-        hoverRowProperty = null;
-        hoverRowGroup = false;
-        hoverRowExpression = false;
-
-        if (hoverX < LABEL_WIDTH || hoverY < HEADER_HEIGHT || hoverX > canvas.getWidth() || hoverY > canvas.getHeight()) {
-            hoverTimeMs = Double.NaN;
-            hoverReadout = "";
+        double x = e.getX();
+        double y = e.getY();
+        if (x < LABEL_WIDTH || y < HEADER_HEIGHT || x > canvas.getWidth() || y > canvas.getHeight()) {
+            hover = TimelineHover.NONE;
             render();
             return;
         }
-
-        hoverTimeMs = clampToTimeline((hoverX - LABEL_WIDTH + scrollX) / pixelsPerMs);
-        ExpressionCueHit expressionHit = findExpressionCueAt(hoverX, hoverY);
+        double time = clampToTimeline(scale.timeAt(x));
+        ExpressionCueHit expressionHit = findExpressionCueAt(x, y);
+        KeyframeHit hit = expressionHit == null ? findKeyframeAt(x, y) : null;
         if (expressionHit != null) {
-            TrackRow row = expressionHit.row();
-            hoverRowStorageName = storageNameForRow(row);
-            hoverRowProperty = null;
-            hoverRowGroup = false;
-            hoverRowExpression = true;
-            hoverReadout = buildExpressionCueHoverReadout(row, expressionHit.cue());
-            canvas.setCursor(javafx.scene.Cursor.H_RESIZE);
-            render();
-            return;
+            hover = TimelineHover.overExpression(x, y, time, expressionHit.row(), expressionHit.cue());
+        } else if (hit != null) {
+            hover = TimelineHover.overKeyframe(x, y, time, hit.row(), hit.keyframe());
+        } else {
+            hover = TimelineHover.overRow(x, y, time, findRowAt(y));
         }
-        if (!middlePanning && !draggingExpressionCue) {
+        if (expressionHit != null) {
+            canvas.setCursor(javafx.scene.Cursor.H_RESIZE);
+        } else if (!middlePanning && !draggingExpressionCue) {
             canvas.setCursor(javafx.scene.Cursor.DEFAULT);
         }
-        KeyframeHit hit = findKeyframeAt(hoverX, hoverY);
-        if (hit != null) {
-            TrackRow row = hit.row();
-            hoverKeyframe = hit.keyframe();
-            hoverRowStorageName = storageNameForRow(row);
-            hoverRowProperty = row.property();
-            hoverRowGroup = row.group();
-            hoverRowExpression = row.expression();
-            hoverReadout = buildKeyframeHoverReadout(row, hit.keyframe());
-            render();
-            return;
-        }
-
-        TrackRow row = findRowAt(hoverY);
-        if (row != null) {
-            hoverRowStorageName = storageNameForRow(row);
-            hoverRowProperty = row.property();
-            hoverRowGroup = row.group();
-            hoverRowExpression = row.expression();
-        }
-        hoverReadout = buildRowHoverReadout(row, hoverTimeMs);
         render();
-    }
-
-    private void clearHoverState() {
-        hoverX = Double.NaN;
-        hoverY = Double.NaN;
-        hoverTimeMs = Double.NaN;
-        hoverReadout = "";
-        hoverRowStorageName = null;
-        hoverRowProperty = null;
-        hoverRowGroup = false;
-        hoverRowExpression = false;
-        hoverKeyframe = null;
     }
 
     private void handleMouseMoved(MouseEvent e) {
@@ -1657,7 +896,7 @@ public class TimelinePanel extends VBox {
     }
 
     private void handleMouseExited(MouseEvent e) {
-        clearHoverState();
+        hover = TimelineHover.NONE;
         if (!middlePanning && !draggingExpressionCue) {
             canvas.setCursor(javafx.scene.Cursor.DEFAULT);
         }
@@ -1675,8 +914,8 @@ public class TimelinePanel extends VBox {
             middlePanning = true;
             middlePanStartX = x;
             middlePanStartY = y;
-            middlePanStartScrollX = scrollX;
-            middlePanStartScrollY = scrollY;
+            middlePanStartScrollX = scale.scrollX();
+            middlePanStartScrollY = scale.scrollY();
             canvas.setCursor(javafx.scene.Cursor.MOVE);
             e.consume();
             return;
@@ -1721,7 +960,7 @@ public class TimelinePanel extends VBox {
             selectedProperty = hit.row().property();
 
             KeyframeSelectionModel.KeyframeRef ref =
-                KeyframeSelectionModel.ref(storageNameForRow(hit.row()), hit.row().property(), hit.keyframe());
+                KeyframeSelectionModel.ref(hit.row().storageName(), hit.row().property(), hit.keyframe());
             if (e.isShiftDown()) {
                 selectionModel.toggleSelect(ref);
                 selectedKeyframe = selectionModel.getSelectedOrdered().stream()
@@ -1747,7 +986,7 @@ public class TimelinePanel extends VBox {
 
         selectedExpressionCue = null;
         clearKeyframeSelection();
-        TrackRow pressedRow = findRowAt(y);
+        TimelineRow pressedRow = findRowAt(y);
         if (pressedRow != null && pressedRow.expression()) {
             selectExpressionRow(pressedRow);
             marqueeSelecting = false;
@@ -1768,8 +1007,8 @@ public class TimelinePanel extends VBox {
         if (middlePanning) {
             double dx = e.getX() - middlePanStartX;
             double dy = e.getY() - middlePanStartY;
-            scrollX = Math.max(0.0, middlePanStartScrollX - dx);
-            scrollY = Math.max(0.0, middlePanStartScrollY - dy);
+            scale.setScrollX(middlePanStartScrollX - dx);
+            scale.setScrollY(middlePanStartScrollY - dy);
             clampScrollOffsets();
             render();
             return;
@@ -1777,7 +1016,7 @@ public class TimelinePanel extends VBox {
         if (draggingPlayhead) {
             updatePlayheadFromX(e.getX());
         } else if (draggingExpressionCue && selectedExpressionCue != null) {
-            double dt = (e.getX() - dragAnchorX) / pixelsPerMs;
+            double dt = (e.getX() - dragAnchorX) / scale.pixelsPerMs();
             double next = clampOrExpandTimeline(snapTime(
                 expressionDragStartTimeMs + expressionDragScrollOffsetMs + dt));
             selectedExpressionCue.setTimeMs(next);
@@ -1785,7 +1024,7 @@ public class TimelinePanel extends VBox {
             ensureDragAutoScrollRunning();
             render();
         } else if (draggingKeyframe && selectedKeyframe != null) {
-            double dt = (e.getX() - dragAnchorX) / pixelsPerMs;
+            double dt = (e.getX() - dragAnchorX) / scale.pixelsPerMs();
             if (Math.abs(e.getX() - dragAnchorX) > CLICK_TOLERANCE_PX) clickedSelection = null;
             dragKeys(dt + dragScrollMs);
             lastDragMouseX = e.getX();
@@ -1867,9 +1106,9 @@ public class TimelinePanel extends VBox {
                 return;
             }
             if (y > HEADER_HEIGHT) {
-                TrackRow row = findRowAt(y);
+                TimelineRow row = findRowAt(y);
                 if (row != null && row.expression()) {
-                    double time = clampToTimeline(snapTime((x - LABEL_WIDTH + scrollX) / pixelsPerMs));
+                    double time = clampToTimeline(snapTime(scale.timeAt(x)));
                     selectExpressionRow(row);
                     requestExpressionKeyframe(row.selectionName(), time);
                     e.consume();
@@ -1887,7 +1126,7 @@ public class TimelinePanel extends VBox {
                     openEasingCurveEditor();
                 } else {
                     selectTrackAt(y);
-                    double time = Math.max(0, (x - LABEL_WIDTH + scrollX) / pixelsPerMs);
+                    double time = Math.max(0, scale.timeAt(x));
                     addKeyframeAtTime(time);
                 }
             }
@@ -1895,13 +1134,13 @@ public class TimelinePanel extends VBox {
     }
 
     private ExpressionCueHit findExpressionCueAt(double x, double y) {
-        TrackRow row = findRowAt(y);
+        TimelineRow row = findRowAt(y);
         if (row == null || !row.expression()) return null;
         double cy = row.y() + row.height() / 2.0;
-        List<EditorEventCue> cues = expressionCuesForEntity(row.selectionName());
+        List<EditorEventCue> cues = rows.expressionCues(row.selectionName());
         for (int i = cues.size() - 1; i >= 0; i--) {
             EditorEventCue cue = cues.get(i);
-            double cueX = LABEL_WIDTH + cue.getTimeMs() * pixelsPerMs - scrollX;
+            double cueX = scale.xOf(cue.getTimeMs());
             if (Math.abs(x - cueX) <= 10.0 && Math.abs(y - cy) <= 10.0) {
                 return new ExpressionCueHit(row, cue);
             }
@@ -1909,7 +1148,7 @@ public class TimelinePanel extends VBox {
         return null;
     }
 
-    private void selectExpressionRow(TrackRow row) {
+    private void selectExpressionRow(TimelineRow row) {
         if (row == null) return;
         selectedEntity = row.selectionName();
         selectedGroup = false;
@@ -1953,8 +1192,8 @@ public class TimelinePanel extends VBox {
         for (int i = cues.size() - 1; i >= 0; i--) {
             EditorEventCue cue = cues.get(i);
             if (cue == null || cue.getType() == null || cue.getType().isBlank()) continue;
-            double cueX = LABEL_WIDTH + cue.getTimeMs() * pixelsPerMs - scrollX;
-            double labelWidth = eventCueLabelWidth(cue.getTimelineLabel());
+            double cueX = scale.xOf(cue.getTimeMs());
+            double labelWidth = TimelinePainter.eventCueLabelWidth(cue.getTimelineLabel());
             if (x >= cueX - 7 && x <= cueX + 9 + labelWidth) {
                 return new EventCueHit(cue);
             }
@@ -1964,29 +1203,20 @@ public class TimelinePanel extends VBox {
 
     private void handleScroll(ScrollEvent e) {
         if (e.isControlDown()) {
-            // Zoom centered on mouse X position
-            double mouseX = e.getX();
-            double timeBefore = (mouseX - LABEL_WIDTH + scrollX) / pixelsPerMs;
-            double factor = e.getDeltaY() > 0 ? 1.2 : 0.8;
-            pixelsPerMs = Math.max(MIN_PIXELS_PER_MS, Math.min(MAX_PIXELS_PER_MS, pixelsPerMs * factor));
-            zoomSlider.setValue(pixelsPerMs);
-            lblZoomLevel.setText(formatZoomLevel());
-            // Adjust scroll to keep the time under the mouse stable
-            scrollX = Math.max(0, timeBefore * pixelsPerMs - (mouseX - LABEL_WIDTH));
-            clampScrollOffsets();
-            render();
+            scale.zoomAround(e.getDeltaY() > 0 ? 1.2 : 0.8, e.getX());
+            showZoom();
         } else {
-            scrollX = Math.max(0, scrollX - e.getDeltaX());
-            double maxScrollY = Math.max(0, computeRequiredHeight() - canvas.getHeight());
-            scrollY = Math.max(0, Math.min(maxScrollY, scrollY - e.getDeltaY()));
+            scale.setScrollX(scale.scrollX() - e.getDeltaX());
+            double maxScrollY = Math.max(0, rows.contentHeight(selection()) - canvas.getHeight());
+            scale.setScrollY(Math.min(maxScrollY, scale.scrollY() - e.getDeltaY()));
             render();
         }
         e.consume();
     }
 
-    public double getPixelsPerMs() { return pixelsPerMs; }
+    public double getPixelsPerMs() { return scale.pixelsPerMs(); }
     public void setPixelsPerMs(double ppm) {
-        pixelsPerMs = Math.max(MIN_PIXELS_PER_MS, Math.min(MAX_PIXELS_PER_MS, ppm));
+        scale.setPixelsPerMs(ppm);
         clampScrollOffsets();
         render();
     }
@@ -2003,43 +1233,38 @@ public class TimelinePanel extends VBox {
     }
 
     private void clampScrollOffsets() {
-        double contentWidth = LABEL_WIDTH + project.getTotalDurationMs() * pixelsPerMs + 120.0;
-        double maxScrollX = Math.max(0.0, contentWidth - Math.max(1.0, canvas.getWidth()));
-        double maxScrollY = Math.max(0.0, computeRequiredHeight() - Math.max(1.0, canvas.getHeight()));
-        scrollX = Math.max(0.0, Math.min(maxScrollX, scrollX));
-        scrollY = Math.max(0.0, Math.min(maxScrollY, scrollY));
+        scale.limitScroll(project.getTotalDurationMs(), rows.contentHeight(selection()), canvas.getWidth(), canvas.getHeight());
     }
 
     /** Zoom to fit the entire timeline duration in the visible area. */
     public void zoomToFit() {
-        double visible = Math.max(100, canvas.getWidth() - LABEL_WIDTH - 20);
-        double duration = Math.max(100, project.getTotalDurationMs());
-        pixelsPerMs = Math.max(MIN_PIXELS_PER_MS, Math.min(MAX_PIXELS_PER_MS, visible / duration));
-        scrollX = 0;
-        zoomSlider.setValue(pixelsPerMs);
-        updateZoomLabel();
+        showTimes(0, Math.max(100, project.getTotalDurationMs()), 0);
+    }
+
+    /**
+     * Zooms and scrolls to a part of the timeline.
+     *
+     * @param margin space before the start in pixels
+     */
+    private void showTimes(double startMs, double lengthMs, double margin) {
+        scale.setPixelsPerMs(Math.max(100, canvas.getWidth() - LABEL_WIDTH - 20) / lengthMs);
+        scale.setScrollX(startMs * scale.pixelsPerMs() - margin);
+        zoomSlider.setValue(scale.pixelsPerMs());
+        lblZoomLevel.setText(scale.label());
         render();
     }
 
     private void zoomStep(double factor) {
-        pixelsPerMs = Math.max(MIN_PIXELS_PER_MS, Math.min(MAX_PIXELS_PER_MS, pixelsPerMs * factor));
-        zoomSlider.setValue(pixelsPerMs);
+        scale.setPixelsPerMs(scale.pixelsPerMs() * factor);
+        showZoom();
+    }
+
+    /** Updates the slider and the label after the zoom was changed without them, and draws the timeline. */
+    private void showZoom() {
+        zoomSlider.setValue(scale.pixelsPerMs());
         clampScrollOffsets();
-        updateZoomLabel();
+        lblZoomLevel.setText(scale.label());
         render();
-    }
-
-    private void updateZoomLabel() {
-        lblZoomLevel.setText(formatZoomLevel());
-    }
-
-    private String formatZoomLevel() {
-        double msPerPx = 1.0 / Math.max(MIN_PIXELS_PER_MS, pixelsPerMs);
-        if (msPerPx >= 1000) {
-            return String.format(Locale.ROOT, "%.1fs/px", msPerPx / 1000.0);
-        } else {
-            return String.format(Locale.ROOT, "%.0fms/px", msPerPx);
-        }
     }
 
     public boolean zoomToSelection() {
@@ -2049,15 +1274,7 @@ public class TimelinePanel extends VBox {
             return false;
         }
         double[] window = computeFocusWindow(times.get(0), times.get(times.size() - 1), project.getTotalDurationMs());
-        double start = window[0];
-        double end = window[1];
-        double visible = Math.max(100, canvas.getWidth() - LABEL_WIDTH - 20);
-        double span = Math.max(100.0, end - start);
-        pixelsPerMs = Math.max(MIN_PIXELS_PER_MS, Math.min(MAX_PIXELS_PER_MS, visible / span));
-        scrollX = Math.max(0.0, start * pixelsPerMs - 12.0);
-        zoomSlider.setValue(pixelsPerMs);
-        updateZoomLabel();
-        render();
+        showTimes(window[0], Math.max(100.0, window[1] - window[0]), 12.0);
         return true;
     }
 
@@ -2070,20 +1287,20 @@ public class TimelinePanel extends VBox {
     }
 
     private void updatePlayheadFromX(double x) {
-        double time = clampToTimeline(snapTime((x - LABEL_WIDTH + scrollX) / pixelsPerMs));
+        double time = clampToTimeline(snapTime(scale.timeAt(x)));
         project.setPlayheadMs(time);
         if (onPlayheadChanged != null) onPlayheadChanged.accept(time);
         render();
     }
 
     private KeyframeHit findKeyframeAt(double mx, double my) {
-        for (TrackRow row : buildVisibleRows()) {
+        for (TimelineRow row : visibleRows()) {
             if (row.property() == null) continue;
             if (row.track() == null) continue;
             if (my < row.y() || my > row.y() + row.height()) continue;
             double cy = row.y() + row.height() / 2;
             for (Keyframe keyframe : row.track().getKeyframes(row.property())) {
-                double kx = LABEL_WIDTH + keyframe.getTimeMs() * pixelsPerMs - scrollX;
+                double kx = scale.xOf(keyframe.getTimeMs());
                 double dist = Math.sqrt(Math.pow(mx - kx, 2) + Math.pow(my - cy, 2));
                 if (dist < 10) {
                     return new KeyframeHit(row, keyframe);
@@ -2097,10 +1314,10 @@ public class TimelinePanel extends VBox {
     private String findOrbitRiskIconAt(double mx, double my) {
         if (project == null) return null;
         double iconX = orbitRiskIndicatorX(getWidth());
-        for (TrackRow row : buildVisibleRows()) {
+        for (TimelineRow row : visibleRows()) {
             if (row.group() || row.runtimeCamera() || row.property() != null || row.expression()) continue;
             if (!project.isOrbitPivotAtRisk(row.selectionName())) continue;
-            double iconY = row.y() + (TRACK_HEIGHT - ORBIT_RISK_ICON_SIZE) / 2;
+            double iconY = row.y() + (ROW_HEIGHT - ORBIT_RISK_ICON_SIZE) / 2;
             if (mx >= iconX - 2 && mx <= iconX + ORBIT_RISK_ICON_SIZE + 2
                 && my >= iconY - 2 && my <= iconY + ORBIT_RISK_ICON_SIZE + 2) {
                 return row.selectionName();
@@ -2168,8 +1385,8 @@ public class TimelinePanel extends VBox {
         return sb.toString();
     }
 
-    private TrackRow findRowAt(double my) {
-        for (TrackRow row : buildVisibleRows()) {
+    private TimelineRow findRowAt(double my) {
+        for (TimelineRow row : visibleRows()) {
             if (my >= row.y() && my < row.y() + row.height()) {
                 return row;
             }
@@ -2178,7 +1395,7 @@ public class TimelinePanel extends VBox {
     }
 
     private void selectTrackAt(double my) {
-        for (TrackRow row : buildVisibleRows()) {
+        for (TimelineRow row : visibleRows()) {
             if (my < row.y() || my >= row.y() + row.height()) continue;
             selectedEntity = row.selectionName();
             selectedGroup = row.group();
@@ -2290,7 +1507,7 @@ public class TimelinePanel extends VBox {
             return group != null ? new PasteTarget(group.getGroupTrack(), sourceName, true) : null;
         }
         if (isRuntimeCameraTarget(sourceName)) {
-            EntityTrack track = resolveRuntimeCameraTrack(true);
+            EntityTrack track = rows.runtimeCameraTrack(true);
             return track != null ? new PasteTarget(track, RUNTIME_CAMERA_TARGET, false) : null;
         }
         EntityTrack track = project.getTrack(sourceName);
@@ -2318,72 +1535,25 @@ public class TimelinePanel extends VBox {
     }
 
     private void revealSelectedLane() {
-        for (TrackRow row : buildVisibleRows()) {
+        for (TimelineRow row : visibleRows()) {
             if (!Objects.equals(row.selectionName(), selectedEntity) || row.property() != selectedProperty) continue;
-            if (row.y() < HEADER_HEIGHT) scrollY += row.y() - HEADER_HEIGHT;
-            else scrollY += Math.max(0, row.y() + row.height() - canvas.getHeight());
+            if (row.y() < HEADER_HEIGHT) scale.setScrollY(scale.scrollY() + row.y() - HEADER_HEIGHT);
+            else scale.setScrollY(scale.scrollY() + Math.max(0, row.y() + row.height() - canvas.getHeight()));
             refresh();
             break;
         }
     }
 
-    private List<TrackRow> buildVisibleRows() {
-        List<TrackRow> rows = new ArrayList<>();
-        double y = HEADER_HEIGHT - scrollY;
-        EntityTrack groupTrack = selectedGroupTrack();
-
-        if (shouldShowRuntimeCameraBlock()) {
-            EntityTrack runtimeCameraTrack = resolveRuntimeCameraTrack(false);
-            rows.add(new TrackRow(runtimeCameraTrack, RUNTIME_CAMERA_TARGET, RUNTIME_CAMERA_LABEL, false, true, null, false, y, TRACK_HEIGHT));
-            y += TRACK_HEIGHT;
-            for (PropertyType prop : CAMERA_PROPERTIES) {
-                boolean showTrack = shouldShowPropertyTrack(runtimeCameraTrack, isRuntimeCameraSelected(), false, true, prop);
-                if (!showTrack) continue;
-                rows.add(new TrackRow(runtimeCameraTrack, RUNTIME_CAMERA_TARGET, prop.getDisplayName(), false, true, prop, false, y, TRACK_HEIGHT));
-                y += TRACK_HEIGHT;
-            }
-        }
-
-        if (selectedGroup && groupTrack != null && selectedEntity != null) {
-            rows.add(new TrackRow(groupTrack, selectedEntity, "[Group] " + selectedEntity, true, false, null, false, y, TRACK_HEIGHT));
-            y += TRACK_HEIGHT;
-            for (PropertyType prop : GROUP_PROPERTIES) {
-                boolean showTrack = shouldShowPropertyTrack(groupTrack, true, true, false, prop);
-                if (!showTrack) continue;
-                rows.add(new TrackRow(groupTrack, selectedEntity, prop.getDisplayName(), true, false, prop, false, y, TRACK_HEIGHT));
-                y += TRACK_HEIGHT;
-            }
-        }
-
-        for (EntityTrack track : project.getTracks()) {
-            if (track == null || isRuntimeCameraCarrier(track)) continue;
-            rows.add(new TrackRow(track, track.getEntityName(), track.getEntityName(), false, false, null, false, y, TRACK_HEIGHT));
-            y += TRACK_HEIGHT;
-            boolean isSelected = !selectedGroup && track.getEntityName().equals(selectedEntity);
-            if (shouldShowExpressionTrack(track.getEntityName(), isSelected)) {
-                rows.add(new TrackRow(track, track.getEntityName(), "Expression", false, false, null, true, y, TRACK_HEIGHT));
-                y += TRACK_HEIGHT;
-            }
-            for (PropertyType prop : PropertyType.values()) {
-                boolean showTrack = shouldShowPropertyTrack(track, isSelected, false, false, prop);
-                if (!showTrack) continue;
-                rows.add(new TrackRow(track, track.getEntityName(), prop.getDisplayName(), false, false, prop, false, y, TRACK_HEIGHT));
-                y += TRACK_HEIGHT;
-            }
-        }
-        return rows;
-    }
-
-    private void selectPrimaryKeyframe(TrackRow row, Keyframe keyframe) {
+    private void selectPrimaryKeyframe(TimelineRow row, Keyframe keyframe) {
         selectionModel.clearSelection();
         KeyframeSelectionModel.KeyframeRef primary =
-            KeyframeSelectionModel.ref(storageNameForRow(row), row.property(), keyframe);
+            KeyframeSelectionModel.ref(row.storageName(), row.property(), keyframe);
         selectionModel.select(primary);
         PropertyType paired = pairedProperty(row.property());
         if (paired != null) {
             Keyframe linked = row.track() != null ? row.track().findKeyframeAt(paired, keyframe.getTimeMs()) : null;
             if (linked != null) {
-                selectionModel.select(KeyframeSelectionModel.ref(storageNameForRow(row), paired, linked));
+                selectionModel.select(KeyframeSelectionModel.ref(row.storageName(), paired, linked));
             }
         }
         selectedKeyframe = keyframe;
@@ -2397,16 +1567,16 @@ public class TimelinePanel extends VBox {
         if (x2 - x1 < 2 || y2 - y1 < 2) return;
 
         List<KeyframeSelectionModel.KeyframeRef> hits = new ArrayList<>();
-        for (TrackRow row : buildVisibleRows()) {
+        for (TimelineRow row : visibleRows()) {
             if (row.property() == null) continue;
             if (row.track() == null) continue;
             // Marquee includes any track row whose band overlaps the marquee Y-range,
             // not just rows whose center is fully inside.
             if (row.y() + row.height() < y1 || row.y() > y2) continue;
             for (Keyframe keyframe : row.track().getKeyframes(row.property())) {
-                double kx = LABEL_WIDTH + keyframe.getTimeMs() * pixelsPerMs - scrollX;
+                double kx = scale.xOf(keyframe.getTimeMs());
                 if (kx >= x1 && kx <= x2) {
-                    hits.add(KeyframeSelectionModel.ref(storageNameForRow(row), row.property(), keyframe));
+                    hits.add(KeyframeSelectionModel.ref(row.storageName(), row.property(), keyframe));
                 }
             }
         }
@@ -2431,7 +1601,7 @@ public class TimelinePanel extends VBox {
     private EntityTrack selectedTrack(boolean createForEntity) {
         if (selectedEntity == null || selectedEntity.isBlank()) return null;
         if (isRuntimeCameraTarget(selectedEntity)) {
-            return resolveRuntimeCameraTrack(createForEntity);
+            return rows.runtimeCameraTrack(createForEntity);
         }
         if (selectedGroup) {
             EntityGroup group = project.getGroup(selectedEntity);
@@ -2443,7 +1613,7 @@ public class TimelinePanel extends VBox {
     private EntityTrack resolveTrackForRef(KeyframeSelectionModel.KeyframeRef ref) {
         if (ref == null || ref.entityName() == null || ref.entityName().isBlank()) return null;
         if (isRuntimeCameraTarget(ref.entityName())) {
-            return resolveRuntimeCameraTrack(false);
+            return rows.runtimeCameraTrack(false);
         }
         // Check if it's a group
         EntityGroup group = project.getGroup(ref.entityName());
@@ -2472,7 +1642,7 @@ public class TimelinePanel extends VBox {
         return null;
     }
 
-    private PropertyType resolveSelectionProperty(TrackRow row) {
+    private PropertyType resolveSelectionProperty(TimelineRow row) {
         if (row == null) return defaultPropertyForSelection();
         if (row.property() != null) return row.property();
         if (row.runtimeCamera()) {
@@ -2497,14 +1667,6 @@ public class TimelinePanel extends VBox {
         return PropertyType.X;
     }
 
-    private boolean shouldShowPropertyTrack(EntityTrack track, boolean isSelected, boolean groupTrack, boolean runtimeCameraTrack, PropertyType property) {
-        if (property == null) return false;
-        if (runtimeCameraTrack != property.isCameraProperty()) return false;
-        if (groupTrack && !isGroupProperty(property)) return false;
-        return (track != null && track.hasKeyframes(property))
-            || (isSelected && (showAll.isSelected() || property == selectedProperty));
-    }
-
     private PropertyType defaultPropertyForSelection() {
         if (isRuntimeCameraSelected()) return PropertyType.CAMERA_X;
         return PropertyType.X;
@@ -2517,33 +1679,9 @@ public class TimelinePanel extends VBox {
     }
 
     private PropertyType[] editablePropertiesForSelection() {
-        if (isRuntimeCameraSelected()) return CAMERA_PROPERTIES.clone();
+        if (isRuntimeCameraSelected()) return TimelineRows.editableProperties(true, false);
         if (!selectedGroup) return PropertyType.values();
-        return GROUP_PROPERTIES.clone();
-    }
-
-    private boolean shouldShowRuntimeCameraBlock() {
-        return true;
-    }
-
-    private EntityTrack resolveRuntimeCameraTrack(boolean createIfMissing) {
-        EntityTrack dedicated = project.getTrack(RUNTIME_CAMERA_TARGET);
-        if (dedicated != null) return dedicated;
-        for (EntityTrack track : project.getTracks()) {
-            if (track == null) continue;
-            if (track.hasKeyframes(PropertyType.CAMERA_X)
-                || track.hasKeyframes(PropertyType.CAMERA_Y)
-                || track.hasKeyframes(PropertyType.CAMERA_ZOOM)) {
-                return track;
-            }
-        }
-        return createIfMissing ? project.getOrCreateTrack(RUNTIME_CAMERA_TARGET) : null;
-    }
-
-    private boolean isRuntimeCameraCarrier(EntityTrack track) {
-        if (track == null) return false;
-        EntityTrack runtimeTrack = resolveRuntimeCameraTrack(false);
-        return runtimeTrack != null && runtimeTrack == track;
+        return TimelineRows.editableProperties(false, true);
     }
 
     private String currentStorageSelectionName() {
@@ -2552,33 +1690,6 @@ public class TimelinePanel extends VBox {
             return track.getEntityName();
         }
         return selectedEntity;
-    }
-
-    private static String storageNameForRow(TrackRow row) {
-        if (row == null) return null;
-        if (row.track() != null && row.track().getEntityName() != null && !row.track().getEntityName().isBlank()) {
-            return row.track().getEntityName();
-        }
-        return row.selectionName();
-    }
-
-    private boolean isHoveredRow(String selectionName, EntityTrack track, boolean groupTrack, PropertyType property) {
-        if (!Double.isFinite(hoverTimeMs)) return false;
-        String storageName = track != null && track.getEntityName() != null && !track.getEntityName().isBlank()
-            ? track.getEntityName()
-            : selectionName;
-        return Objects.equals(hoverRowStorageName, storageName)
-            && hoverRowProperty == property
-            && !hoverRowExpression
-            && hoverRowGroup == groupTrack;
-    }
-
-    private boolean isHoveredExpressionRow(String selectionName, EntityTrack track) {
-        if (!Double.isFinite(hoverTimeMs) || !hoverRowExpression) return false;
-        String storageName = track != null && track.getEntityName() != null && !track.getEntityName().isBlank()
-            ? track.getEntityName()
-            : selectionName;
-        return Objects.equals(hoverRowStorageName, storageName);
     }
 
     static boolean isRuntimeCameraTarget(String name) {
@@ -2681,14 +1792,14 @@ public class TimelinePanel extends VBox {
 
     private void ensureTimeVisible(double timeMs) {
         double visibleWidth = Math.max(80.0, canvas.getWidth() - LABEL_WIDTH - 20.0);
-        double visibleSpanMs = Math.max(40.0, visibleWidth / Math.max(MIN_PIXELS_PER_MS, pixelsPerMs));
-        double leftTime = scrollX / pixelsPerMs;
+        double visibleSpanMs = Math.max(40.0, visibleWidth / scale.pixelsPerMs());
+        double leftTime = scale.scrollX() / scale.pixelsPerMs();
         double rightTime = leftTime + visibleSpanMs;
         double paddingMs = Math.max(40.0, visibleSpanMs * 0.12);
         if (timeMs < leftTime + paddingMs) {
-            scrollX = Math.max(0.0, (timeMs - paddingMs) * pixelsPerMs);
+            scale.setScrollX((timeMs - paddingMs) * scale.pixelsPerMs());
         } else if (timeMs > rightTime - paddingMs) {
-            scrollX = Math.max(0.0, (timeMs - visibleSpanMs + paddingMs) * pixelsPerMs);
+            scale.setScrollX((timeMs - visibleSpanMs + paddingMs) * scale.pixelsPerMs());
         }
     }
 
@@ -2730,18 +1841,6 @@ public class TimelinePanel extends VBox {
         return new double[]{start, end};
     }
 
-    private static boolean isMajorGridLine(double timeMs, double stepMs) {
-        if (stepMs <= 0.0) return false;
-        double nearest = Math.rint(timeMs / stepMs);
-        return Math.abs(timeMs - nearest * stepMs) < 0.0001;
-    }
-
-    private static String abbreviate(String value, int maxChars) {
-        if (value == null) return "";
-        if (maxChars <= 3) return value.length() <= maxChars ? value : value.substring(0, Math.max(0, maxChars));
-        return value.length() <= maxChars ? value : value.substring(0, maxChars - 3) + "...";
-    }
-
     private void notifyEdited() {
         if (onEdited != null) onEdited.run();
     }
@@ -2776,22 +1875,22 @@ public class TimelinePanel extends VBox {
                     speed = AUTO_SCROLL_MAX_SPEED_PX * t;
                 }
                 if (Math.abs(speed) < 0.5) return;
-                double prevScroll = scrollX;
-                scrollX = Math.max(0.0, scrollX + speed);
+                double prevScroll = scale.scrollX();
+                scale.setScrollX(scale.scrollX() + speed);
                 clampScrollOffsets();
-                double effectiveDelta = scrollX - prevScroll;
+                double effectiveDelta = scale.scrollX() - prevScroll;
                 if (Math.abs(effectiveDelta) < 0.001) return;
                 // Apply equivalent time delta to dragged keyframes so they keep up with view
-                double timeDelta = effectiveDelta / pixelsPerMs;
+                double timeDelta = effectiveDelta / scale.pixelsPerMs();
                 if (draggingExpressionCue && selectedExpressionCue != null) {
                     expressionDragScrollOffsetMs += timeDelta;
-                    double pointerDelta = (lastDragMouseX - dragAnchorX) / pixelsPerMs;
+                    double pointerDelta = (lastDragMouseX - dragAnchorX) / scale.pixelsPerMs();
                     double next = clampOrExpandTimeline(snapTime(
                         expressionDragStartTimeMs + expressionDragScrollOffsetMs + pointerDelta));
                     selectedExpressionCue.setTimeMs(next);
                 } else if (dragEdit != null) {
                     dragScrollMs += timeDelta;
-                    dragKeys((lastDragMouseX - dragAnchorX) / pixelsPerMs + dragScrollMs);
+                    dragKeys((lastDragMouseX - dragAnchorX) / scale.pixelsPerMs() + dragScrollMs);
                 }
                 render();
             }
@@ -2834,7 +1933,7 @@ public class TimelinePanel extends VBox {
             ensureKeyframeIsSelected(hit);
             menu = buildKeyframeContextMenu(hit);
         } else {
-            TrackRow row = findRowAt(y);
+            TimelineRow row = findRowAt(y);
             if (row != null && row.expression()) {
                 selectExpressionRow(row);
                 render();
@@ -2859,7 +1958,7 @@ public class TimelinePanel extends VBox {
 
     private void ensureKeyframeIsSelected(KeyframeHit hit) {
         KeyframeSelectionModel.KeyframeRef ref =
-            KeyframeSelectionModel.ref(storageNameForRow(hit.row()), hit.row().property(), hit.keyframe());
+            KeyframeSelectionModel.ref(hit.row().storageName(), hit.row().property(), hit.keyframe());
         if (!selectionModel.isSelected(ref)) {
             selectionModel.clearSelection();
             selectionModel.select(ref);
@@ -2881,7 +1980,7 @@ public class TimelinePanel extends VBox {
 
         MenuItem miHeader = new MenuItem(count > 1
             ? count + " keyframes selected"
-            : property.getDisplayName() + " @ " + formatTime(primary.getTimeMs()));
+            : property.getDisplayName() + " @ " + TimelineHover.formatTime(primary.getTimeMs()));
         miHeader.setDisable(true);
         menu.getItems().add(miHeader);
         menu.getItems().add(new SeparatorMenuItem());
@@ -2942,9 +2041,9 @@ public class TimelinePanel extends VBox {
         return menu;
     }
 
-    private ContextMenu buildExpressionRowContextMenu(TrackRow row, double mouseX, EditorEventCue cue) {
+    private ContextMenu buildExpressionRowContextMenu(TimelineRow row, double mouseX, EditorEventCue cue) {
         ContextMenu menu = new ContextMenu();
-        double rowTime = clampToTimeline(snapTime((mouseX - LABEL_WIDTH + scrollX) / pixelsPerMs));
+        double rowTime = clampToTimeline(snapTime(scale.timeAt(mouseX)));
         MenuItem header = new MenuItem(row.selectionName() + "  /  Expression");
         header.setDisable(true);
         menu.getItems().addAll(header, new SeparatorMenuItem());
@@ -2974,7 +2073,7 @@ public class TimelinePanel extends VBox {
         }
 
         MenuItem addHere = new MenuItem(String.format(
-            Locale.ROOT, "Add Expression Here (%s)", formatTime(rowTime)));
+            Locale.ROOT, "Add Expression Here (%s)", TimelineHover.formatTime(rowTime)));
         addHere.setOnAction(ev -> requestExpressionKeyframe(row.selectionName(), rowTime));
         MenuItem addPlayhead = new MenuItem("Add Expression at Playhead");
         addPlayhead.setOnAction(ev -> requestExpressionKeyframe(
@@ -2989,15 +2088,15 @@ public class TimelinePanel extends VBox {
         return mi;
     }
 
-    private ContextMenu buildRowContextMenu(TrackRow row, double mouseX) {
+    private ContextMenu buildRowContextMenu(TimelineRow row, double mouseX) {
         ContextMenu menu = new ContextMenu();
-        double rowTime = clampToTimeline((mouseX - LABEL_WIDTH + scrollX) / pixelsPerMs);
+        double rowTime = clampToTimeline(scale.timeAt(mouseX));
         MenuItem header = new MenuItem(row.displayLabel() + (row.property() != null ? "  /  " + row.property().getDisplayName() : ""));
         header.setDisable(true);
         menu.getItems().add(header);
         menu.getItems().add(new SeparatorMenuItem());
 
-        MenuItem miAddHere = new MenuItem(String.format(Locale.ROOT, "Add Keyframe Here (%s)", formatTime(rowTime)));
+        MenuItem miAddHere = new MenuItem(String.format(Locale.ROOT, "Add Keyframe Here (%s)", TimelineHover.formatTime(rowTime)));
         miAddHere.setOnAction(ev -> addKeyframeAtTime(rowTime));
         MenuItem miAddPlayhead = new MenuItem("Add Keyframe at Playhead");
         miAddPlayhead.setOnAction(ev -> addKeyframeAtPlayhead());
@@ -3030,7 +2129,7 @@ public class TimelinePanel extends VBox {
     private void promptAddDialogueCueAtPlayhead() {
         Dialog<Pair<String, String>> dialog = new Dialog<>();
         dialog.setTitle("Add Dialogue Cue");
-        dialog.setHeaderText("Add dialogue cue at " + formatTime(project.getPlayheadMs()));
+        dialog.setHeaderText("Add dialogue cue at " + TimelineHover.formatTime(project.getPlayheadMs()));
         Window owner = canvas.getScene() != null ? canvas.getScene().getWindow() : null;
         if (owner != null) dialog.initOwner(owner);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
@@ -3087,7 +2186,7 @@ public class TimelinePanel extends VBox {
         if (primary == null) return;
         String title = (selectedEntity != null ? selectedEntity : "?")
             + " / " + (selectedProperty != null ? selectedProperty.getDisplayName() : "?")
-            + "  " + formatTime(primary.getTimeMs());
+            + "  " + TimelineHover.formatTime(primary.getTimeMs());
         if (easingCurveDialog != null && easingCurveDialog.isShowing()) {
             easingCurveDialog.close();
         }
@@ -3129,11 +2228,11 @@ public class TimelinePanel extends VBox {
 
     public void selectKeyframesAtTime(double timeMs, double toleranceMs) {
         selectionModel.clearSelection();
-        for (TrackRow row : buildVisibleRows()) {
+        for (TimelineRow row : visibleRows()) {
             if (row.property() == null || row.track() == null) continue;
             for (Keyframe kf : row.track().getKeyframes(row.property())) {
                 if (Math.abs(kf.getTimeMs() - timeMs) <= toleranceMs) {
-                    selectionModel.select(KeyframeSelectionModel.ref(storageNameForRow(row), row.property(), kf));
+                    selectionModel.select(KeyframeSelectionModel.ref(row.storageName(), row.property(), kf));
                 }
             }
         }
@@ -3145,10 +2244,10 @@ public class TimelinePanel extends VBox {
         render();
     }
 
-    void selectAllKeyframesOnTrack(TrackRow row) {
+    void selectAllKeyframesOnTrack(TimelineRow row) {
         if (row == null || row.track() == null || row.property() == null) return;
         selectionModel.clearSelection();
-        String storage = storageNameForRow(row);
+        String storage = row.storageName();
         for (Keyframe kf : row.track().getKeyframes(row.property())) {
             selectionModel.select(KeyframeSelectionModel.ref(storage, row.property(), kf));
         }
@@ -3160,7 +2259,7 @@ public class TimelinePanel extends VBox {
         render();
     }
 
-    void clearAllKeyframesOnTrack(TrackRow row) {
+    void clearAllKeyframesOnTrack(TimelineRow row) {
         if (row == null || row.track() == null || row.property() == null) return;
         List<Keyframe> kfs = new ArrayList<>(row.track().getKeyframes(row.property()));
         if (kfs.isEmpty()) return;

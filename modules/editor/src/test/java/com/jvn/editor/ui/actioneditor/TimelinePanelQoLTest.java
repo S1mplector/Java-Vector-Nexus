@@ -37,15 +37,15 @@ class TimelinePanelQoLTest {
 
     @Test
     void expressionTargetMatchesLayeredCharacterEntities() {
-        assertTrue(TimelinePanel.expressionTargetMatchesEntity(
+        assertTrue(TimelineRows.expressionTargetMatchesEntity(
             "lavender", "lavender_idle_mouth_neutral"));
-        assertTrue(TimelinePanel.expressionTargetMatchesEntity(
+        assertTrue(TimelineRows.expressionTargetMatchesEntity(
             "lavender", "lavender.mouth"));
-        assertTrue(TimelinePanel.expressionTargetMatchesEntity(
+        assertTrue(TimelineRows.expressionTargetMatchesEntity(
             "lavender", "lavender:mouth"));
-        assertTrue(TimelinePanel.expressionTargetMatchesEntity(
+        assertTrue(TimelineRows.expressionTargetMatchesEntity(
             "lavender", "lavender"));
-        assertFalse(TimelinePanel.expressionTargetMatchesEntity(
+        assertFalse(TimelineRows.expressionTargetMatchesEntity(
             "lavender", "lavenderish_mouth"));
     }
 
