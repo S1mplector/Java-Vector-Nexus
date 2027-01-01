@@ -30,7 +30,8 @@ public class CodeExporter {
          * the start of the next one were rounded differently. A mirrored member of a group that changes its scale is
          * mirrored twice. An entity that appears or disappears right after a keyframe does so too early if that
          * keyframe didn't change anything, and members of groups can do so at the wrong keyframe. X and Y of a member of a
-         * group have the easing of the other axis where only that one has a keyframe. Values that change in many tiny steps don't change at all.
+         * group have the easing of the other axis where only that one has a keyframe. An entity that is attached to another
+         * one doesn't follow what that one is attached to, nor its mirroring. Values that change in many tiny steps don't change at all.
          * Custom properties of the camera are written twice. A property that always has its neutral value isn't
          * written, although the entity can have another value when the timeline starts.
          * An entity that turns around a point outside of its picture turns around the edge of the picture instead.

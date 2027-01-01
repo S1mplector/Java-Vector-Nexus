@@ -389,6 +389,49 @@ class TimelineExportFidelityTest {
         assertOlderCodeRestores(project, false, CodeExporter.Format.UNEVEN_ROUNDING);
     }
 
+    @Test
+    void attachedEntityFollowsAChainOfOthers() {
+        AnimationProject project = new AnimationProject();
+        project.setTotalDurationMs(1000);
+        EntityTrack body = project.getOrCreateTrack("body");
+        body.addKeyframe(PropertyType.X, new Keyframe(0, 100));
+        body.addKeyframe(PropertyType.X, new Keyframe(1000, 900, Easing.Type.EASE_IN_OUT_CUBIC));
+        body.addKeyframe(PropertyType.ROTATION, new Keyframe(200, 0));
+        body.addKeyframe(PropertyType.ROTATION, new Keyframe(800, 90));
+        project.getOrCreateTrack("arm");
+        project.getOrCreateTrack("hand");
+        project.setConstraint("arm", Constraint.parentChild("body", 50, 10, true, true));
+        project.setConstraint("hand", Constraint.parentChild("arm", 30, 0, true, true));
+
+        TimelineData.Track game = game(CodeExporter.export(project)).getTrack("hand");
+
+        for (double time = 0; time <= 1000; time += 25) {
+            var preview = project.computeEffectiveEntityTransform("hand", time);
+            assertEquals(preview.x(), game.getValueAt(TimelineData.Property.X, time), 1, "x at " + time);
+            assertEquals(preview.y(), game.getValueAt(TimelineData.Property.Y, time), 1, "y at " + time);
+            assertEquals(preview.rotationDeg(), game.getValueAt(TimelineData.Property.ROTATION, time), 0.2, "at " + time);
+        }
+        assertOlderCodeRestores(project, false, CodeExporter.Format.UNEVEN_ROUNDING);
+    }
+
+    @Test
+    void attachedEntityIsMirroredWithTheOther() {
+        AnimationProject project = new AnimationProject();
+        project.setTotalDurationMs(1000);
+        EntityTrack body = project.getOrCreateTrack("body");
+        body.addKeyframe(PropertyType.MIRROR_X, new Keyframe(0, 0));
+        body.addKeyframe(PropertyType.MIRROR_X, new Keyframe(1000, 1));
+        project.getOrCreateTrack("hand");
+        project.setConstraint("hand", Constraint.parentChild("body", 30, 0, true, true));
+
+        TimelineData.Track game = game(CodeExporter.export(project)).getTrack("hand");
+
+        assertEquals(1, game.getValueAt(TimelineData.Property.SCALE_X, 0), 0.005);
+        assertEquals(0, game.getValueAt(TimelineData.Property.SCALE_X, 500), 0.005);
+        assertEquals(-1, game.getValueAt(TimelineData.Property.SCALE_X, 1000), 0.005);
+        assertOlderCodeRestores(project, false, CodeExporter.Format.UNEVEN_ROUNDING);
+    }
+
     /** {@code arm} moves and {@code leg} fades out in the same group, with a sound and a change of expression. */
     private static AnimationProject twoMembersAndCues() {
         AnimationProject project = rig();

@@ -24,6 +24,10 @@ import com.jvn.core.vn.VnEyeFocusProfile;
 public class AnimationProject {
     private static final double MIN_DURATION_MS = 100.0;
     private static final double GROUP_POSITION_BAKE_INTERVAL_MS = 100.0;
+    /** Properties of a group or of a constraint's target that can move a dependent entity. */
+    private static final PropertyType[] SPATIAL_PROPERTIES = {
+        PropertyType.X, PropertyType.Y, PropertyType.PIVOT_X, PropertyType.PIVOT_Y, PropertyType.ROTATION,
+        PropertyType.SCALE_X, PropertyType.SCALE_Y, PropertyType.MIRROR_X};
 
     private String name = "Untitled Animation";
     private double totalDurationMs = 3000;
@@ -1340,12 +1344,45 @@ public class AnimationProject {
         if (property == PropertyType.VISIBILITY) {
             return fitVisibility(track, getRoughEffectiveKeyframes(entityName, property));
         }
-        if (property != PropertyType.SCALE_X || !track.hasKeyframes(PropertyType.MIRROR_X)) {
-            return getFormerEffectiveKeyframes(entityName, property);
+        DoubleUnaryOperator curve = time -> computeDetachedValueAt(entityName, property, time);
+        List<Keyframe> candidates = KeyframeFitter.candidates(
+            getRoughEffectiveKeyframes(entityName, property), constraintChainKeyframes(entityName, property), curve);
+        return KeyframeFitter.fit(candidates, curve, bakeTolerance(property));
+    }
+
+    /**
+     * Returns keyframes that change an entity through its constraint, but aren't found by
+     * {@link #getRoughEffectiveKeyframes}: those of entities that the constraint's target itself depends on, and the
+     * mirroring of a target that isn't in a group.
+     *
+     * @return the keyframes of several tracks, in no particular order and with values that mean nothing to the entity
+     */
+    private List<Keyframe> constraintChainKeyframes(String entityName, PropertyType property) {
+        List<Keyframe> keyframes = new ArrayList<>();
+        if (!usesConstraintTransform(entityTracks.get(entityName), property)) return keyframes;
+        String target = constraints.get(entityName).getTargetEntityName();
+        if (property == PropertyType.SCALE_X) {
+            keyframes.addAll(entityTracks.get(target).getKeyframes(PropertyType.MIRROR_X));
         }
-        DoubleUnaryOperator scale = time -> computeDetachedValueAt(entityName, property, time);
-        List<Keyframe> keyframes = getRoughEffectiveKeyframes(entityName, property);
-        return KeyframeFitter.fit(KeyframeFitter.candidates(keyframes, List.of(), scale), scale, bakeTolerance(property));
+        if (!constraints.containsKey(target)) return keyframes;
+        Set<String> visited = new HashSet<>();
+        while (target != null && entityTracks.containsKey(target) && visited.add(target)) {
+            EntityTrack track = entityTracks.get(target);
+            Set<String> visitedGroups = new HashSet<>();
+            EntityGroup group = groups.get(track.getParentGroupName());
+            addSpatialKeyframes(track, keyframes);
+            while (group != null && visitedGroups.add(group.getName())) {
+                addSpatialKeyframes(group.getGroupTrack(), keyframes);
+                group = groups.get(group.getParentGroupName());
+            }
+            Constraint constraint = constraints.get(target);
+            target = constraint != null ? constraint.getTargetEntityName() : null;
+        }
+        return keyframes;
+    }
+
+    private static void addSpatialKeyframes(EntityTrack track, List<Keyframe> out) {
+        for (PropertyType property : SPATIAL_PROPERTIES) out.addAll(track.getKeyframes(property));
     }
 
     /**
@@ -1417,6 +1454,7 @@ public class AnimationProject {
      *   <li>A member of a group can appear or disappear one keyframe too early or too late.
      *   <li>X has the easing of Y on the way to a keyframe of Y, and the other way round, even if the group of the
      *       entity doesn't move.
+     *   <li>An entity that is attached to another one doesn't follow what that one is attached to, nor its mirroring.
      * </ul>
      */
     List<Keyframe> getFormerEffectiveKeyframes(String entityName, PropertyType property) {
@@ -1710,15 +1748,7 @@ public class AnimationProject {
     }
 
     private boolean hasGroupSpatialAnimation(String groupName) {
-        return hasAnyGroupAnimation(groupName,
-            PropertyType.X,
-            PropertyType.Y,
-            PropertyType.PIVOT_X,
-            PropertyType.PIVOT_Y,
-            PropertyType.ROTATION,
-            PropertyType.SCALE_X,
-            PropertyType.SCALE_Y,
-            PropertyType.MIRROR_X);
+        return hasAnyGroupAnimation(groupName, SPATIAL_PROPERTIES);
     }
 
     private boolean hasAnyGroupAnimation(String groupName, PropertyType... properties) {
