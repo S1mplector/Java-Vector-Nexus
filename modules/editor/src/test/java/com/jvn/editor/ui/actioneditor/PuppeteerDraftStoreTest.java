@@ -3,14 +3,62 @@ package com.jvn.editor.ui.actioneditor;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.jvn.editor.ui.EditorFiles;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class PuppeteerDraftStoreTest {
+    /** A slow autosave must finish before shutdown writes the next edit to the same draft. */
+    @Test
+    void shutdownKeepsTheNewestDraftWhileAnAutosaveIsInFlight(@TempDir Path tempDir) throws Exception {
+        CountDownLatch oldWriteStarted = new CountDownLatch(1);
+        CountDownLatch releaseOldWrite = new CountDownLatch(1);
+        CountDownLatch bothWritesFinished = new CountDownLatch(2);
+        PuppeteerDraftStore store = new PuppeteerDraftStore(tempDir.toFile(), 250, (file, text) -> {
+            if (text.contains("wait 100")) {
+                oldWriteStarted.countDown();
+                try {
+                    if (!releaseOldWrite.await(5, TimeUnit.SECONDS)) throw new IOException("Timed out waiting for release");
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new IOException(e);
+                }
+            }
+            EditorFiles.write(file, text);
+        });
+        store.setOnSaveCallback(name -> bothWritesFinished.countDown());
+        try {
+            store.scheduleSave("intro", "timeline { wait 100 }");
+            assertTrue(oldWriteStarted.await(5, TimeUnit.SECONDS));
+            CountDownLatch newestSaveStarted = new CountDownLatch(1);
+            CountDownLatch newestSaveFinished = new CountDownLatch(1);
+            CompletableFuture<Void> closing = CompletableFuture.runAsync(() -> {
+                newestSaveStarted.countDown();
+                store.scheduleSave("intro", "timeline { wait 200 }");
+                store.shutdown();
+                newestSaveFinished.countDown();
+            });
+            assertTrue(newestSaveStarted.await(5, TimeUnit.SECONDS));
+            // Before the fix, shutdown can finish while the older writer is still held.
+            // With ordered writes it waits; release that writer after giving shutdown a chance.
+            newestSaveFinished.await(200, TimeUnit.MILLISECONDS);
+            releaseOldWrite.countDown();
+            closing.get(5, TimeUnit.SECONDS);
+            assertTrue(bothWritesFinished.await(5, TimeUnit.SECONDS));
+            assertTrue(store.findRestorableDraft("intro", null).orElseThrow().code().contains("wait 200"));
+        } finally {
+            releaseOldWrite.countDown();
+            store.shutdown();
+        }
+    }
+
     /** Otherwise a timeline that was saved and registered is offered as an unsaved draft next time. */
     @Test
     void deletingADraftAlsoDropsItsPendingSave(@TempDir Path tempDir) {

@@ -26,8 +26,8 @@ import org.slf4j.LoggerFactory;
  * <p>Drafts live in {@code <projectRoot>/config/puppeteer/.draft/<sanitized_name>.jes}.
  * Calls to {@link #scheduleSave(String, String)} coalesce: only the most recent payload
  * is written, after {@link #debounceMillis} of quiescence. {@link #flushNow()} writes
- * any pending payload synchronously and is safe to call from the JavaFX thread (it does
- * its own cancel + write).
+ * any pending payload synchronously, waiting for an earlier write before replacing it. Run shutdown
+ * persistence off the JavaFX thread so a slow disk does not hold up the window.
  *
  * <p>{@link #findRestorableDraft(String, java.io.File)} returns a draft only when it is
  * strictly newer than the registered timeline file (or the registered file is missing
@@ -50,6 +50,14 @@ public final class PuppeteerDraftStore {
 
     private final File projectRoot;
     private final long debounceMillis;
+    private final DraftWriter writer;
+
+    /** Writes a draft atomically; supplied separately so tests can hold an in-flight write. */
+    @FunctionalInterface
+    interface DraftWriter {
+        /** Replaces the file with the supplied draft text, or throws if it cannot be saved. */
+        void write(Path file, String text) throws IOException;
+    }
     private final ScheduledExecutorService scheduler;
     /** The latest edits that are not on disk yet, or {@code null}. */
     private final AtomicReference<PendingSave> pending = new AtomicReference<>(null);
@@ -77,6 +85,12 @@ public final class PuppeteerDraftStore {
      * @param debounceMillis time without edits before a draft is written, at least 250 ms
      */
     public PuppeteerDraftStore(File projectRoot, long debounceMillis) {
+        this(projectRoot, debounceMillis, EditorFiles::write);
+    }
+
+    /** Creates a store with a writer that completes before the save callback runs. */
+    PuppeteerDraftStore(File projectRoot, long debounceMillis, DraftWriter writer) {
+        this.writer = writer;
         this.projectRoot = projectRoot;
         this.debounceMillis = Math.max(250L, debounceMillis);
         this.scheduler = Executors.newSingleThreadScheduledExecutor(r -> {
@@ -219,9 +233,11 @@ public final class PuppeteerDraftStore {
      * Writes the waiting draft, if there is one, and tells the callback. Blank code is not written. A failure
      * is logged and the draft is dropped, because trying again could go on forever.
      *
-     * <p>If the timeline was registered while the file was being written, the draft is deleted again.
+     * <p>Shares the store lock with scheduling and flushing: an older background write must finish before
+     * a newer shutdown flush can replace it. Registration stays independent of that lock; if it happens
+     * while the file is being written, the draft is deleted again.
      */
-    private void writePendingSafely() {
+    private synchronized void writePendingSafely() {
         PendingSave snapshot = pending.getAndSet(null);
         if (snapshot == null) return;
         if (snapshot.code == null || snapshot.code.isBlank()) return;
@@ -231,7 +247,7 @@ public final class PuppeteerDraftStore {
             String header = DRAFT_HEADER_PREFIX + " " + snapshot.timelineName
                 + " @ " + System.currentTimeMillis() + "\n";
             String text = header + snapshot.code;
-            EditorFiles.write(file, text);
+            writer.write(file, text);
             written.put(file, text);
             if (snapshot.registration != registrations.get()) {
                 // The timeline was registered during the write, and its drafts were already deleted.
