@@ -2,21 +2,23 @@
 @scenario tutorial_lesson_18
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
-[char ginger global on]
+[char juniper global on]
 [set ui.dialogueFadeMs 160]
 [stage clear]
-[show ginger beside_code thoughtful]
+[set character.juniper.imageEffect none]
+[show juniper beside_code thoughtful_close]
 [clear ui.dialogueFacet]
 @label lesson_prediction
-ginger: A pencil outline appears to tremble. What would help you tell a rendering effect from a change of expression?
-> Work it through with Ginger -> lesson_reasoning
+juniper: I’ve turned off the little wiggle in my sleeve. How would you tell an effect from a change of expression?
+> Work it through with Juniper -> lesson_reasoning
 > Go to the demonstration -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_reasoning
-ginger: Hold the pose steady and switch the effect on and off. Watch a single edge, such as the sleeve, across both views.
+juniper: Hold the pose steady and switch the effect on and off. Watch a single edge, such as the sleeve, across both views.
 > Try the demonstration -> lesson_demo
 > Read the question again -> lesson_prediction
 > Leave this for later -> leave_lesson
@@ -24,39 +26,41 @@ ginger: Hold the pose steady and switch the effect on and off. Watch a single ed
 [set tutorial_source scripts/tutorial/18_plugins_and_line_boil.vns]
 [set tutorial_excerpt on_effect]
 [set ui.dialogueFacet tutorial_code]
-ginger: A sprite effect can change the rendered outline without requiring another pose. Compare the same image with the line-boil effect enabled and disabled.
+juniper: Look at the edge of my sleeve. It’s still. Keep your eye on that line as you advance.
 [if !tutorial_still]
 # region on_effect
-[set character.ginger.imageEffect pikupiku.lineboil]
+[set character.juniper.imageEffect pikupiku.lineboil]
 # endregion
-ginger: The active effect is {b}pikupiku.lineboil{/b}. Look at the sleeve outline for a moment before advancing.
+juniper: There it goes! {b}pikupiku.lineboil{/b} loops three drawings at six frames per second. My hand stays put while the ink shifts.
 [else]
-ginger: Reduced motion is enabled, so the example skips the animated effect. The same sprite stays visible.
+juniper: Reduced motion is enabled, so the example skips the animated effect. The same sprite stays visible.
 [endif]
 [set tutorial_excerpt off_effect]
 # region off_effect
-[set character.ginger.imageEffect none]
+[set character.juniper.imageEffect none]
 # endregion
-ginger: The script sets character.ginger.imageEffect to {b}none{/b} here. Compare the outline with the preceding line.
-ginger: If both look the same with motion enabled, check that the Pikupiku plugin is available. Keep the pose and lighting fixed while testing.
-ginger: An expression picks a drawing. An effect changes how that drawing looks. Watch my sleeve against the plain background.
-ginger: The effect setting belongs to the character and lasts until another command changes it. Clearing it explicitly gives the following section a known baseline.
+juniper: Setting {b}character.juniper.imageEffect{/b} to {b}none{/b} leaves the original painting on screen.
+juniper: If both look the same with motion enabled, check that the Pikupiku plugin is available. Keep the pose and lighting fixed while testing.
+[set tutorial_source scripts/definitions/juniper_motion.vns]
+[set tutorial_excerpt ink]
+juniper: These are my usual settings. Try changing {b}fps{/b} from 6 to 3 in juniper_motion.vns, then restart the lesson. Each drawing should last twice as long.
+juniper: Each lesson that shows me reads this file when it starts. It checks your motion preference before it turns the effect on.
 [clear ui.dialogueFacet]
 > Isolate a sprite effect -> practice
 > Review question -> check
 > Back to topics -> return_hub
 @label check
-ginger: What makes a useful baseline for judging this effect?
+juniper: What makes a useful baseline for judging this effect?
 > A different pose and new lighting. -> retry
 > The same pose with its effect off. -> correct
 > Back to topics -> return_hub
 @label retry
-[show ginger guide confused]
-ginger: Changing the pose or lighting also changes the outline. Isolate the image effect for this comparison.
+[show juniper guide thoughtful]
+juniper: Changing the pose or lighting also changes the outline. Isolate the image effect for this comparison.
 [jump check]
 @label correct
-[show ginger guide normal]
-ginger: Use the same sprite, pose and lighting with the effect disabled, then enable it and compare.
+[show juniper guide happy]
+juniper: Use the same sprite, pose and lighting with the effect disabled, then enable it and compare.
 > Back to topics -> return_hub
 > Replay example -> start
 @label return_hub
@@ -71,24 +75,24 @@ ginger: Use the same sprite, pose and lighting with the effect disabled, then en
 [end]
 
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [set tutorial_source scripts/tutorial/18_plugins_and_line_boil.vns]
 [set tutorial_excerpt off_effect]
 [set ui.dialogueFacet tutorial_code]
-ginger: Capture the same expression with the effect off and on. Keep the character position, lighting, scale and window size fixed so the outline is the only moving part.
-ginger: Look at several frames with movement enabled. A single frame can look ordinary even while a sequence shows an irregular outline. Then compare that sequence with the still route.
-ginger: If the outline never changes, check the effect identifier, the targeted character and whether the plugin is available in the actual runtime you launched.
-ginger: Leave the effect enabled across an extra line, then move the reset above that line. Watch which line loses the effect. That shows the lifetime of the setting.
+juniper: Capture the same expression with the effect off and on. Keep the character position, lighting, scale and window size fixed so the outline is the only moving part.
+juniper: Look at several frames with movement enabled. A single frame can look ordinary even while a sequence shows an irregular outline. Then compare that sequence with the still route.
+juniper: If the outline never changes, check the effect identifier, the targeted character and whether the plugin is available in the actual runtime you launched.
+juniper: Leave the effect enabled across an extra line, then move the reset above that line. Watch which line loses the effect. That shows the lifetime of the setting.
 @label practice_question
-ginger: The following lesson should start clean. Where should the example reset the effect?
+juniper: The following lesson should start clean. Where should the example reset the effect?
 > Only before the first time it is enabled. -> practice_hint
 > On every exit route that could leave it enabled. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: A reset at the beginning cannot undo a setting applied later. Follow the state along the route out of the example.
+juniper: A reset at the beginning cannot undo a setting applied later. Follow the state along the route out of the example.
 [jump practice_question]
 @label practice_result
-ginger: A reset at the exit restores a predictable state for the next section. Try leaving immediately after the effect line as well as finishing normally.
+juniper: A reset at the exit restores a predictable state for the next section. Try leaving immediately after the effect line as well as finishing normally.
 [clear ui.dialogueFacet]
 > Review question -> check
 > Try the exercise again -> practice

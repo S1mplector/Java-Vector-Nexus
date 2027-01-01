@@ -1,10 +1,10 @@
-listYStart=0.352
+listYStart=0.505
 lineHeight=56
 listWidthFactor=0.302
-listXCenter=0.798
+listXCenter=0.232
 textAlign=center
 titleAlign=center
-titleY=0.185
-titleX=0.798
+titleY=0.133
+titleX=0.232
 subtitleGap=9
 hintsBottomMargin=24

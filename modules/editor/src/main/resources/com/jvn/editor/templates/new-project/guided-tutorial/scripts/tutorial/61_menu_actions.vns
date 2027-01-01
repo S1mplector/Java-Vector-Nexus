@@ -2,11 +2,12 @@
 @scenario tutorial_lesson_61
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code normal]
+[show juniper beside_code welcome_close]
 [clear ui.dialogueFacet]
 [set tutorial_source scripts/tutorial/workbench.txt]
 [set tutorial_excerpt menu_actions]
@@ -23,7 +24,7 @@ narrator: Open config/menu/menus/main.menu. The words on the button are separate
 > Check my understanding -> check
 > Back to topics -> return_hub
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 narrator: Make the button say Begin lesson. Which part should you edit?
 > The value after label= -> practice_result
 > The new_game ID in both keys -> practice_hint
@@ -39,7 +40,7 @@ narrator: Changing the label gives the player new wording on the same button. Ac
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide thoughtful]
+[show juniper guide welcome]
 narrator: What should selecting the renamed button do?
 > Create a different save slot -> retry
 > Start the same tutorial -> correct

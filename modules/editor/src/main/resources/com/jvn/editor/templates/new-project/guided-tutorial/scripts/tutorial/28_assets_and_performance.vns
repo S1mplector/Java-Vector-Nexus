@@ -2,21 +2,22 @@
 @scenario tutorial_lesson_28
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
-[char ginger global on]
+[char juniper global on]
 [set ui.dialogueFadeMs 160]
 [stage clear]
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [clear ui.dialogueFacet]
 @label lesson_prediction
-ginger: You show the same picture twice. What would you look for to see whether the renderer reused earlier work?
-> Work it through with Ginger -> lesson_reasoning
+juniper: You show the same picture twice. What would you look for to see whether the renderer reused earlier work?
+> Work it through with Juniper -> lesson_reasoning
 > Go to the demonstration -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_reasoning
-ginger: Watch the cache counters before each display. A hit on the second display is evidence of reuse. Compare the change between the readings.
+juniper: Watch the cache counters before each display. A hit on the second display is evidence of reuse. Compare the change between the readings.
 > Try the demonstration -> lesson_demo
 > Read the question again -> lesson_prediction
 > Leave this for later -> leave_lesson
@@ -24,34 +25,34 @@ ginger: Watch the cache counters before each display. A hit on the second displa
 [set tutorial_source scripts/tutorial/28_assets_and_performance.vns]
 [set tutorial_excerpt cache_poses]
 [set ui.dialogueFacet tutorial_code]
-ginger: Use the {b}Render inspector{/b} in the Run workspace to compare cache entries, hits and misses. Make a note of the values while this pose is displayed.
-ginger: Advance to change the pose, then advance again to return to the original one. Compare the counters after each change.
+juniper: Use the {b}Render inspector{/b} in the Run workspace to compare cache entries, hits and misses. Make a note of the values while this pose is displayed.
+juniper: Advance to change the pose, then advance again to return to the original one. Compare the counters after each change.
 # region cache_poses
-[show ginger beside_code normal]
-ginger: The normal pose is visible.
-[show ginger beside_code thoughtful]
-ginger: The thoughtful pose is back.
+[show juniper beside_code welcome_close]
+juniper: Here's my {b}welcome_close{/b} portrait. Check the counters before you advance.
+[show juniper beside_code thoughtful_close]
+juniper: I'm back to {b}thoughtful_close{/b}. Did the renderer reuse that first picture?
 # endregion
-ginger: A hit means a lookup reused an entry. A miss means the requested entry was unavailable. Another lesson may already have loaded either pose.
-ginger: For a lighting example in the engine checkout, run scripts/examples/window-light/scene.vns. Observe repeated frames with the same rig before changing a light.
-ginger: An entry count describes what is resident. Hit and miss counts describe lookup events. Several requests can hit one resident entry, so those numbers measure different things.
-ginger: Take a counter reading before and after a defined sequence of poses. Use the difference between readings. A total accumulated since startup also includes earlier lessons.
+juniper: A hit means a lookup reused an entry. A miss means the requested entry was unavailable. Another lesson may already have loaded either pose.
+juniper: For a lighting example in the engine checkout, run scripts/examples/window-light/scene.vns. Observe repeated frames with the same rig before changing a light.
+juniper: An entry count describes what is resident. Hit and miss counts describe lookup events. Several requests can hit one resident entry, so those numbers measure different things.
+juniper: Take a counter reading before and after a defined sequence of poses. Use the difference between readings. A total accumulated since startup also includes earlier lessons.
 [clear ui.dialogueFacet]
 > Read the cache counters -> practice
 > Review question -> check
 > Back to topics -> return_hub
 @label check
-ginger: When is a cached lighting result safe to reuse?
+juniper: When is a cached lighting result safe to reuse?
 > The previous image has the same filename alone. -> retry
 > The source, rig and relevant dimensions still match. -> correct
 > Back to topics -> return_hub
 @label retry
-[show ginger guide confused]
-ginger: Moving a light changes the image even if the source filename stays the same. Include the inputs that affect the rendered result.
+[show juniper guide thoughtful]
+juniper: Moving a light changes the image even if the source filename stays the same. Include the inputs that affect the rendered result.
 [jump check]
 @label correct
-[show ginger guide normal]
-ginger: Reuse the result when the relevant source, lighting rig and dimensions still match.
+[show juniper guide happy]
+juniper: Reuse the result when the relevant source, lighting rig and dimensions still match.
 > Back to topics -> return_hub
 > Replay example -> start
 @label return_hub
@@ -65,21 +66,21 @@ ginger: Reuse the result when the relevant source, lighting rig and dimensions s
 [end]
 
 @label practice
-[show ginger guide thoughtful]
-ginger: Start from a fresh runtime and record counters after the first pose settles. Advance to the second pose, record again, then return to the first pose and take a third reading.
-ginger: A new pose may trigger a miss and create an entry. Revisiting it can hit if the relevant entry remains resident. Backgrounds, composites and stage passes can produce other lookups at the same time.
-ginger: Repeat the sequence in the same window at the same size. Then run a separate comparison that changes one lighting input. Keep the pose sequence identical between the two measurements.
-ginger: Replay the same shot for the same duration. Compare frame times as well as cache hits, and check that the image still looks right.
+[show juniper guide thoughtful]
+juniper: Start from a fresh runtime and record counters after the first pose settles. Advance to the second pose, record again, then return to the first pose and take a third reading.
+juniper: A new pose may trigger a miss and create an entry. Revisiting it can hit if the relevant entry remains resident. Backgrounds, composites and stage passes can produce other lookups at the same time.
+juniper: Repeat the sequence in the same window at the same size. Then run a separate comparison that changes one lighting input. Keep the pose sequence identical between the two measurements.
+juniper: Replay the same shot for the same duration. Compare frame times as well as cache hits, and check that the image still looks right.
 @label practice_question
-ginger: Hits rise from 120 to 138 during the measured section. How many hits belong to that interval?
+juniper: Hits rise from 120 to 138 during the measured section. How many hits belong to that interval?
 > 138 distinct assets. -> practice_hint
 > 18 lookups. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: 138 is the accumulated total. It includes earlier activity and does not tell you how many distinct assets were requested.
+juniper: 138 is the accumulated total. It includes earlier activity and does not tell you how many distinct assets were requested.
 [jump practice_question]
 @label practice_result
-ginger: Subtract the starting counter from the ending counter. The result counts lookup events, and several can refer to a single resident asset.
+juniper: Subtract the starting counter from the ending counter. The result counts lookup events, and several can refer to a single resident asset.
 > Review question -> check
 > Try the exercise again -> practice
 > Back to topics -> return_hub

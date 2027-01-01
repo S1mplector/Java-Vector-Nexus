@@ -2,19 +2,20 @@
 @scenario tutorial_lesson_40
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [clear ui.dialogueFacet]
 @label lesson_prediction
-ginger: Watch a nearby post and a distant hill from a moving train. Which seems to travel farther across the window?
-> Work it through with Ginger -> lesson_reasoning
+juniper: Watch a nearby post and a distant hill from a moving train. Which seems to travel farther across the window?
+> Work it through with Juniper -> lesson_reasoning
 > Go to the demonstration -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_reasoning
-ginger: The nearby post. In a layered scene, compare how far each landmark travels during one camera move.
+juniper: The nearby post. In a layered scene, compare how far each landmark travels during one camera move.
 > Try the demonstration -> lesson_demo
 > Read the question again -> lesson_prediction
 > Leave this for later -> leave_lesson
@@ -22,7 +23,7 @@ ginger: The nearby post. In a layered scene, compare how far each landmark trave
 [set tutorial_source scripts/tutorial/40_jes_camera.vns]
 [set tutorial_excerpt push_camera]
 [set ui.dialogueFacet tutorial_code]
-ginger: Watch the two landmarks as the camera travels. Compare how far each one moves across the screen.
+juniper: Watch the two landmarks as the camera travels. Compare how far each one moves across the screen.
 @label lab
 > Run the camera demo -> camera
 > Back to topics -> return_hub
@@ -30,7 +31,7 @@ ginger: Watch the two landmarks as the camera travels. Compare how far each one 
 > Review question -> check
 @label camera
 [if tutorial_still]
-ginger: Reduced motion is enabled. You can read the camera setup in the code panel without playing the moving scene.
+juniper: Reduced motion is enabled. You can read the camera setup in the code panel without playing the moving scene.
 [jump compare]
 [endif]
 # region push_camera
@@ -39,7 +40,7 @@ ginger: Reduced motion is enabled. You can read the camera setup in the code pan
 @label compare
 [set tutorial_source scripts/scenes/camera.jes]
 [set tutorial_excerpt parallax]
-ginger: Compare the two landmarks. Change the distant landmark's parallax factor to 1 in camera.jes and reopen the demo.
+juniper: Compare the two landmarks. Change the distant landmark's parallax factor to 1 in camera.jes and reopen the demo.
 [jump lab]
 @label return_hub
 [clear ui.dialogueFacet]
@@ -53,33 +54,34 @@ ginger: Compare the two landmarks. Change the distant landmark's parallax factor
 [end]
 
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [set ui.dialogueFacet tutorial_code]
-ginger: Set distant and near to the same factor. What should happen?
+juniper: Set distant and near to the same factor. What should happen?
 > The camera pan stops. -> practice_hint
 > Both landmarks shift by the same amount. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: Follow one landmark for one camera step. If both use its factor, how far would the other landmark travel?
+juniper: Follow one landmark for one camera step. If both use its factor, how far would the other landmark travel?
 [jump practice]
 @label practice_result
-ginger: Their relative horizontal displacement should now stay constant during the pan.
+juniper: Their relative horizontal displacement should now stay constant during the pan.
 [clear ui.dialogueFacet]
 > Review question -> check
 > Try the interactive lab again -> start
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide normal]
-ginger: Which landmark moves less during the camera pan?
+[show juniper guide welcome]
+juniper: Which landmark moves less during the camera pan?
 > The distant landmark with factor 0.3. -> correct
 > The landmark with factor 1. -> retry
 > Back to topics -> return_hub
 @label retry
-[show ginger guide confused]
-ginger: For a camera movement of ten units, compare three tenths of ten with all ten.
+[show juniper guide thoughtful]
+juniper: For a camera movement of ten units, compare three tenths of ten with all ten.
 [jump check]
 @label correct
-ginger: The parallax factor scales displacement from camera movement.
+[show juniper guide happy]
+juniper: The parallax factor scales displacement from camera movement.
 > Back to topics -> return_hub
 > Replay example -> start

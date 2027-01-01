@@ -2,11 +2,12 @@
 @scenario tutorial_lesson_39
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [clear ui.dialogueFacet]
 [set tutorial_source scripts/tutorial/39_jes_widgets.vns]
 [set tutorial_excerpt push_widgets]
@@ -18,7 +19,7 @@ narrator: Inspect the slider's range, then drag it from one end to the other. It
 [set tutorial_source scripts/tutorial/39_jes_widgets.vns]
 [set tutorial_excerpt push_widgets]
 [set ui.dialogueFacet tutorial_code]
-ginger: Drag the slider and hover over Return in this JES scene. Click the button or press Esc to return.
+juniper: Drag the slider and hover over Return in this JES scene. Click the button or press Esc to return.
 @label lab
 > Run the control panel -> widgets
 > Back to topics -> return_hub
@@ -31,7 +32,7 @@ ginger: Drag the slider and hover over Return in this JES scene. Click the butto
 @label compare
 [set tutorial_source scripts/scenes/widgets.jes]
 [set tutorial_excerpt slider]
-ginger: In widgets.jes, change the slider default to 50. Reopen the scene and compare the new value with the old value of 25.
+juniper: In widgets.jes, change the slider default to 50. Reopen the scene and compare the new value with the old value of 25.
 [jump lab]
 @label return_hub
 [clear ui.dialogueFacet]
@@ -46,33 +47,34 @@ ginger: In widgets.jes, change the slider default to 50. Reopen the scene and co
 [end]
 
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [set ui.dialogueFacet tutorial_code]
-ginger: Set value to 50 with the same min and max. What should you see?
+juniper: Set value to 50 with the same min and max. What should you see?
 > The slider range doubles. -> practice_hint
 > The knob starts at the midpoint. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: Sketch the numbers 0, 50 and 100 on a line. Which of those numbers changed in the configuration?
+juniper: Sketch the numbers 0, 50 and 100 on a line. Which of those numbers changed in the configuration?
 [jump practice]
 @label practice_result
-ginger: The initial value changes the starting knob position. The range is still 0 to 100.
+juniper: The initial value changes the starting knob position. The range is still 0 to 100.
 [clear ui.dialogueFacet]
 > Review question -> check
 > Try the interactive lab again -> start
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide normal]
-ginger: Which component sets the current slider value?
+[show juniper guide welcome]
+juniper: Which component sets the current slider value?
 > Slider2D. -> correct
 > Label2D. -> retry
 > Back to topics -> return_hub
 @label retry
-[show ginger guide confused]
-ginger: Look for the component that owns both bounds. Does the text label have a minimum or maximum?
+[show juniper guide thoughtful]
+juniper: Look for the component that owns both bounds. Does the text label have a minimum or maximum?
 [jump check]
 @label correct
-ginger: The slider defines min, max and value. Labels present text.
+[show juniper guide happy]
+juniper: The slider defines min, max and value. Labels present text.
 > Back to topics -> return_hub
 > Replay example -> start

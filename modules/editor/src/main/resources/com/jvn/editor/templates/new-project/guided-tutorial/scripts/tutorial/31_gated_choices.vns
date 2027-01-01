@@ -2,19 +2,20 @@
 @scenario tutorial_lesson_31
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [clear ui.dialogueFacet]
 @label lesson_prediction
-ginger: Stand at a locked archive door. You want the same menu to offer entry after you borrow a pass. What should the menu check?
-> Work it through with Ginger -> lesson_reasoning
+juniper: Stand at a locked archive door. You want the same menu to offer entry after you borrow a pass. What should the menu check?
+> Work it through with Juniper -> lesson_reasoning
 > Go to the demonstration -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_reasoning
-ginger: Check whether you have the pass each time the choice appears. Return to the door before and after borrowing it and compare the options.
+juniper: Check whether you have the pass each time the choice appears. Return to the door before and after borrowing it and compare the options.
 > Try the demonstration -> lesson_demo
 > Read the question again -> lesson_prediction
 > Leave this for later -> leave_lesson
@@ -23,7 +24,7 @@ ginger: Check whether you have the pass each time the choice appears. Return to 
 [set tutorial_excerpt options]
 [set ui.dialogueFacet tutorial_code]
 [set lab_pass false]
-ginger: The archive has a locked door. Check the options, borrow a pass and come back. The same VNS choice block responds to the new state.
+juniper: The archive has a locked door. Check the options, borrow a pass and come back. The same VNS choice block responds to the new state.
 @label lab
 # region options
 > Borrow a pass -> borrow
@@ -35,14 +36,14 @@ ginger: The archive has a locked door. Check the options, borrow a pass and come
 # endregion
 @label borrow
 [flag lab_pass]
-ginger: A pass changes one variable. See which choices appear.
+juniper: A pass changes one variable. See which choices appear.
 [jump lab]
 @label surrender
 [unflag lab_pass]
-ginger: The flag is false. The conditional choices should disappear again.
+juniper: The flag is false. The conditional choices should disappear again.
 [jump lab]
 @label enter
-ginger: Keep Borrow available while you edit Enter. Test with the key and without it. Both players need a way forward.
+juniper: Keep Borrow available while you edit Enter. Test with the key and without it. Both players need a way forward.
 [jump lab]
 @label return_hub
 [clear ui.dialogueFacet]
@@ -56,33 +57,34 @@ ginger: Keep Borrow available while you edit Enter. Test with the key and withou
 [end]
 
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [set ui.dialogueFacet tutorial_code]
-ginger: Borrow and return the pass without changing the script. Which entry must remain available?
+juniper: Borrow and return the pass without changing the script. Which entry must remain available?
 > Enter the archive before borrowing. -> practice_hint
 > Borrow a pass at the initial state. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: At the locked door, imagine every option required a pass. Which action could a new visitor take?
+juniper: At the locked door, imagine every option required a pass. Which action could a new visitor take?
 [jump practice]
 @label practice_result
-ginger: An unconditional Borrow route makes the locked state navigable.
+juniper: An unconditional Borrow route makes the locked state navigable.
 [clear ui.dialogueFacet]
 > Review question -> check
 > Try the interactive lab again -> start
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide normal]
-ginger: The pass is false. Should the archive choice be visible?
+[show juniper guide welcome]
+juniper: The pass is false. Should the archive choice be visible?
 > No, its condition is false. -> correct
 > Yes, the target label exists. -> retry
 > Back to topics -> return_hub
 @label retry
-[show ginger guide confused]
-ginger: Look for the condition beside the choice. What value does it have before you borrow a pass?
+[show juniper guide thoughtful]
+juniper: Look for the condition beside the choice. What value does it have before you borrow a pass?
 [jump check]
 @label correct
-ginger: Visibility comes from the condition, even when the label exists.
+[show juniper guide happy]
+juniper: Visibility comes from the condition, even when the label exists.
 > Back to topics -> return_hub
 > Replay example -> start

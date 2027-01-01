@@ -2,19 +2,20 @@
 @scenario tutorial_lesson_34
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [clear ui.dialogueFacet]
 @label lesson_prediction
-ginger: A player finishes a chapter, then starts a new game. Should the chapter badge still be unlocked?
-> Work it through with Ginger -> lesson_reasoning
+juniper: A player finishes a chapter, then starts a new game. Should the chapter badge still be unlocked?
+> Work it through with Juniper -> lesson_reasoning
 > Go to the demonstration -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_reasoning
-ginger: If the badge belongs to the player's profile, store it persistently. Keep a single run's temporary choices in that run's state.
+juniper: If the badge belongs to the player's profile, store it persistently. Keep a single run's temporary choices in that run's state.
 > Try the demonstration -> lesson_demo
 > Read the question again -> lesson_prediction
 > Leave this for later -> leave_lesson
@@ -22,7 +23,7 @@ ginger: If the badge belongs to the player's profile, store it persistently. Kee
 [set tutorial_source scripts/tutorial/34_profile_state.vns]
 [set tutorial_excerpt record]
 [set ui.dialogueFacet tutorial_code]
-ginger: A save remembers the variables for that run. Use a persistent key for a milestone that a new game should remember.
+juniper: A save remembers the variables for that run. Use a persistent key for a milestone that a new game should remember.
 @label lab
 > Record a tutorial stamp -> record
 > Read the stored stamp -> read_stamp
@@ -34,18 +35,18 @@ ginger: A save remembers the variables for that run. Use a persistent key for a 
 # region record
 [persistent flag tutorial_lab_stamp]
 # endregion
-ginger: The stamp is saved in this project's profile. Return to the title and start again, then reopen this lesson and read it.
+juniper: The stamp is saved in this project's profile. Return to the title and start again, then reopen this lesson and read it.
 [jump lab]
 @label read_stamp
 [if persistent.tutorial_lab_stamp]
-ginger: The stamp is present.
+juniper: The stamp is present.
 [else]
-ginger: There is no stamp in this profile yet.
+juniper: There is no stamp in this profile yet.
 [endif]
 [jump lab]
 @label erase
 [persistent clear tutorial_lab_stamp]
-ginger: The example key is gone. Try reading the stamp again.
+juniper: The example key is gone. Try reading the stamp again.
 [jump lab]
 @label return_hub
 [clear ui.dialogueFacet]
@@ -59,33 +60,34 @@ ginger: The example key is gone. Try reading the stamp again.
 [end]
 
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [set ui.dialogueFacet tutorial_code]
-ginger: How do you remove just the example stamp?
+juniper: How do you remove just the example stamp?
 > Reset the whole profile. -> practice_hint
 > Clear the key tutorial_lab_stamp. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: Imagine a player also unlocked three other badges. Which operation would leave those three alone?
+juniper: Imagine a player also unlocked three other badges. Which operation would leave those three alone?
 [jump practice]
 @label practice_result
-ginger: Clear the single persistent key and replay Read the stored stamp.
+juniper: Clear the single persistent key and replay Read the stored stamp.
 [clear ui.dialogueFacet]
 > Review question -> check
 > Try the interactive lab again -> start
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide normal]
-ginger: Which store can retain a stamp from a fresh run?
+[show juniper guide welcome]
+juniper: Which store can retain a stamp from a fresh run?
 > The persistent profile. -> correct
 > Only the scene's local variables. -> retry
 > Back to topics -> return_hub
 @label retry
-[show ginger guide confused]
-ginger: Start a fresh run without loading a slot. Where could a value that survives that step have been stored?
+[show juniper guide thoughtful]
+juniper: Start a fresh run without loading a slot. Where could a value that survives that step have been stored?
 [jump check]
 @label correct
-ginger: The persistent store is scoped to the game profile, independent of a save slot.
+[show juniper guide happy]
+juniper: The persistent store is scoped to the game profile, independent of a save slot.
 > Back to topics -> return_hub
 > Replay example -> start

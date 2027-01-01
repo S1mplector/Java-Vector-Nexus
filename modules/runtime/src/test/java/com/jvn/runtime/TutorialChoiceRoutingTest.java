@@ -61,7 +61,7 @@ class TutorialChoiceRoutingTest {
     String previousHome = System.getProperty("user.home");
     String previousGame = System.getProperty(VnStoragePaths.GAME_ID_PROPERTY);
     System.setProperty("user.home", home.toString());
-    VnStoragePaths.configureGame("ginger-course");
+    VnStoragePaths.configureGame("juniper-course");
     String previousRoot = System.getProperty("jvn.assets.root");
     System.setProperty("jvn.assets.root", project.toString());
     AssetCatalog.setDefaultManager(new FilesystemAssetManager(project));
@@ -247,7 +247,7 @@ class TutorialChoiceRoutingTest {
             assertEquals("tutorial_topics", hub.getScenario().getId());
             assertEquals(visited.size(), ((Number) hub.getState().getVariable("tutorial_count")).intValue());
             assertEquals(choice.getTargetLabel(), choices(hub).get(index).getTargetLabel());
-            assertNull(hub.getState().getCharacterPosition("ginger"));
+            assertNull(hub.getState().getCharacterPosition("juniper"));
             assertNull(hub.getState().getVariable("ui.dialogueFacet"));
             assertEquals("config/ui/tutorial-topics.properties", hub.getState().getVariable("ui.topicMap"));
           }

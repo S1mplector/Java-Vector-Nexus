@@ -2,21 +2,22 @@
 @scenario tutorial_lesson_02
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
-[char ginger global on]
+[char juniper global on]
 [set ui.dialogueFadeMs 160]
 [stage clear]
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [clear ui.dialogueFacet]
 @label lesson_prediction
-ginger: Imagine a doorbell right after a line of dialogue. Would a pause before the bell feel the same as a pause after it?
-> Work it through with Ginger -> lesson_reasoning
+juniper: Imagine a doorbell right after a line of dialogue. Would a pause before the bell feel the same as a pause after it?
+> Work it through with Juniper -> lesson_reasoning
 > Go to the demonstration -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_reasoning
-ginger: A pause before the bell makes you wait for something to happen. A pause after it leaves a moment to react. Listen for which side of the sound is quiet.
+juniper: A pause before the bell makes you wait for something to happen. A pause after it leaves a moment to react. Listen for which side of the sound is quiet.
 > Try the demonstration -> lesson_demo
 > Read the question again -> lesson_prediction
 > Leave this for later -> leave_lesson
@@ -24,39 +25,39 @@ ginger: A pause before the bell makes you wait for something to happen. A pause 
 [set tutorial_source scripts/tutorial/02_narration_and_pacing.vns]
 [set tutorial_excerpt short_wait]
 [set ui.dialogueFacet tutorial_code]
-ginger: This example plays one sound after two different waits. Advance past the next line and listen for the first chime.
+juniper: This example plays one sound after two different waits. Advance past the next line and listen for the first chime.
 # region short_wait
 narrator: {i}First interval: 320 milliseconds.{/i}
 [wait 320]
 [sfx assets/tutorial/welcome.wav]
 # endregion
 [set tutorial_excerpt long_wait]
-ginger: Now compare that with 800 milliseconds. Advance at your own pace. The wait begins after you leave the interval label.
+juniper: Now compare that with 800 milliseconds. Advance at your own pace. The wait begins after you leave the interval label.
 # region long_wait
 narrator: {i}Second interval: 800 milliseconds.{/i}
 [wait 800]
 [sfx assets/tutorial/welcome.wav]
 # endregion
-ginger: Both commands play the same WAV file. The extra 480 milliseconds come from the second {b}wait{/b} command.
-ginger: Change [wait 800] to [wait 100], save the script, and replay. The second chime should now start sooner than the first.
-ginger: Start the timer when you leave the label. The wait begins with that click, however long you spent reading.
-ginger: Write down the command order for each interval. Both end with the same sound, so the difference between 320 and 800 is 480 milliseconds of scripted delay.
+juniper: Both commands play the same WAV file. The extra 480 milliseconds come from the second {b}wait{/b} command.
+juniper: Change [wait 800] to [wait 100], save the script, and replay. The second chime should now start sooner than the first.
+juniper: Start the timer when you leave the label. The wait begins with that click, however long you spent reading.
+juniper: Write down the command order for each interval. Both end with the same sound, so the difference between 320 and 800 is 480 milliseconds of scripted delay.
 [clear ui.dialogueFacet]
 > Measure the two waits -> practice
 > Review question -> check
 > Back to topics -> return_hub
 @label check
-ginger: Which edit changes the silence before the chime?
+juniper: Which edit changes the silence before the chime?
 > Lower the text speed. -> retry
 > Increase the wait before the sound. -> correct
 > Back to topics -> return_hub
 @label retry
-[show ginger guide confused]
-ginger: Text speed controls how quickly letters appear. The pause between the label and sfx has its own duration.
+[show juniper guide thoughtful]
+juniper: Text speed controls how quickly letters appear. The pause between the label and sfx has its own duration.
 [jump check]
 @label correct
-[show ginger guide normal]
-ginger: A wait takes milliseconds. Use 1000 for one second.
+[show juniper guide happy]
+juniper: A wait takes milliseconds. Use 1000 for one second.
 > Back to topics -> return_hub
 > Replay example -> start
 @label return_hub
@@ -71,31 +72,31 @@ ginger: A wait takes milliseconds. Use 1000 for one second.
 [end]
 
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [set tutorial_source scripts/tutorial/02_narration_and_pacing.vns]
 [set tutorial_excerpt paired_waits]
 [set ui.dialogueFacet tutorial_code]
-ginger: Make a copy of the short interval. Put two waits of 160 milliseconds back to back before its sound. Their combined delay targets the same 320 milliseconds as the original.
-ginger: Insert a dialogue line between the two waits. Run it again and leave the new line on screen. The second wait cannot start until you advance past that line.
-ginger: For a timing check, use the same short sound on both paths. A file with silence at its beginning adds an audible delay after the sound command has already run.
-ginger: If a comparison feels inconsistent, take the player's reading time out of it. Measure from the final advance to the start of the sound on each path.
+juniper: Make a copy of the short interval. Put two waits of 160 milliseconds back to back before its sound. Their combined delay targets the same 320 milliseconds as the original.
+juniper: Insert a dialogue line between the two waits. Run it again and leave the new line on screen. The second wait cannot start until you advance past that line.
+juniper: For a timing check, use the same short sound on both paths. A file with silence at its beginning adds an audible delay after the sound command has already run.
+juniper: If a comparison feels inconsistent, take the player's reading time out of it. Measure from the final advance to the start of the sound on each path.
 @label practice_question
-ginger: A 160 ms wait runs, you read an inserted line for 2 seconds, then another 160 ms wait runs. Roughly when does the sound start?
+juniper: A 160 ms wait runs, you read an inserted line for 2 seconds, then another 160 ms wait runs. Roughly when does the sound start?
 > After 0.32 seconds. -> practice_hint
 > After 2.32 seconds. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: The waits add to 320 ms. Now add the time spent on the dialogue between them. That line interrupts automatic execution.
+juniper: The waits add to 320 ms. Now add the time spent on the dialogue between them. That line interrupts automatic execution.
 [jump practice_question]
 @label practice_result
-ginger: The two waits account for 320 ms. The dialogue contributes another 2,000 ms because you chose when to advance.
-ginger: Advance to run the pair of waits and play the chime.
+juniper: The two waits account for 320 ms. The dialogue contributes another 2,000 ms because you chose when to advance.
+juniper: Advance to run the pair of waits and play the chime.
 # region paired_waits
 [wait 160]
 [wait 160]
 [sfx assets/tutorial/welcome.wav]
 # endregion
-ginger: The chime followed two consecutive waits. Insert a dialogue line between them in the file and time the second version from its last advance.
+juniper: The chime followed two consecutive waits. Insert a dialogue line between them in the file and time the second version from its last advance.
 [clear ui.dialogueFacet]
 > Review question -> check
 > Try the exercise again -> practice

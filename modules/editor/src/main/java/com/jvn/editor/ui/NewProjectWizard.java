@@ -61,7 +61,7 @@ import javafx.stage.*;
 public class NewProjectWizard extends Stage {
   private enum ProjectTemplate {
     WRITING_PROJECT("Writing Project", "One editable opening scene with a title screen, save slots, and settings."),
-    TUTORIAL_WORKSPACE("Tutorial", "Learn with Ginger in " + TutorialCatalog.LESSONS.size() + " playable lessons, with examples you can edit."),
+    TUTORIAL_WORKSPACE("Tutorial", "Learn with Juniper in " + TutorialCatalog.LESSONS.size() + " playable lessons, with examples you can edit."),
     BLANK_SANDBOX("Blank Sandbox", "One editable opening scene and an empty menu registry for your own interface."),
     CUSTOM("Custom", "Custom selection. The switches in Content determine the files this project will contain.");
 
@@ -334,7 +334,7 @@ public class NewProjectWizard extends Stage {
     art.setMinHeight(66);
     art.setMaxHeight(66);
     if (template == ProjectTemplate.TUTORIAL_WORKSPACE) {
-      art.getChildren().add(portrait("assets/tutorial/ginger_normal.png"));
+      art.getChildren().add(portrait("assets/tutorial/juniper_welcome_close.png"));
     } else {
       AeroIcon.Kind icon = template == ProjectTemplate.WRITING_PROJECT ? AeroIcon.Kind.SCRIPT_EDITOR : AeroIcon.Kind.LAYOUT;
       art.getChildren().add(AeroIcon.of(icon, 46));
@@ -693,7 +693,7 @@ public class NewProjectWizard extends Stage {
     options.add(chkBlankMenus, 0, 3);
     options.add(chkSettingsCredit, 1, 3);
 
-    tip(chkTutorialPack, "Meet Ginger, then explore the topic tree to play any of the " + TutorialCatalog.LESSONS.size() + " lessons.");
+    tip(chkTutorialPack, "Meet Juniper, then explore the topic tree to play any of the " + TutorialCatalog.LESSONS.size() + " lessons.");
     tip(chkBundledDemoAssets, "Copy Lavender’s sprites, backgrounds and music into the project assets folder.");
     tip(chkTitleScreen, "Create menu screens, layouts, styles and their registry.");
     tip(chkSaveSystem, "Create the default load and save menus.");
@@ -1250,7 +1250,7 @@ public class NewProjectWizard extends Stage {
     sb.append("\u251c\u2500\u2500 assets/\n");
     if (includeTutorialPack) {
       sb.append("│   ├── icon.png\n");
-      sb.append("│   └── tutorial/ (white stage, Ginger, interface, sound)\n");
+      sb.append("│   └── tutorial/ (white stage, Juniper, interface, sound)\n");
     } else if (includeDemoAssets) {
       sb.append("\u2502   \u2514\u2500\u2500 demo/\n");
       sb.append("\u2502       \u251c\u2500\u2500 backgrounds/\n");

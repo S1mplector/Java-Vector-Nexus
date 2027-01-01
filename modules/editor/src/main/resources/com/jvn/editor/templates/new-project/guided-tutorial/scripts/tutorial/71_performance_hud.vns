@@ -2,11 +2,12 @@
 @scenario tutorial_lesson_71
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code normal]
+[show juniper beside_code welcome_close]
 [clear ui.dialogueFacet]
 [set tutorial_source scripts/tutorial/workbench.txt]
 [set tutorial_excerpt performance_hud]
@@ -23,7 +24,7 @@ narrator: Open the runtime performance HUD with F3. Watch one scene at rest, the
 > Check my understanding -> check
 > Back to topics -> return_hub
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 narrator: A lighting edit makes Relights rise. Which comparison will tell you most about that edit?
 > Replay the same shot with and without the edit -> practice_result
 > Compare two unrelated game scenes -> practice_hint
@@ -39,7 +40,7 @@ narrator: Keeping the shot fixed makes the change in the counter easier to inter
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide thoughtful]
+[show juniper guide welcome]
 narrator: Which observation measures the player's frame rate?
 > The size of the game's ZIP -> retry
 > The FPS reading during play -> correct

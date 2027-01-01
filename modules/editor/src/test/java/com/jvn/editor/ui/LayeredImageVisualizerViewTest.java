@@ -15,7 +15,7 @@ import org.junit.jupiter.api.io.TempDir;
 class LayeredImageVisualizerViewTest {
 
   @Test
-  void tutorialOpensOnGingerEvenWithTheOldCardPreference(@TempDir Path root) throws Exception {
+  void tutorialOpensOnJuniperEvenWithTheOldCardPreference(@TempDir Path root) throws Exception {
     GuidedTutorial.installContent(root);
     var result = LayeredImageCatalog.scanCatalog(root.toFile(), true, () -> false, (done, total) -> {});
     assertEquals(11, result.imageCount());
@@ -24,13 +24,14 @@ class LayeredImageVisualizerViewTest {
     assertEquals("lab_card", card.characterId);
     String selected = LayeredSetDefaults.chooseSetSelection(null, card.id,
         List.copyOf(result.sets().keySet()), Map.of(card.id, card.groups.size()));
-    var ginger = result.sets().get(selected);
-    assertEquals("ginger", ginger.characterId);
-    assertEquals(List.of("expression"), ginger.defaultGroupOrder);
-    assertEquals(Set.of("angry", "annoyed", "confused", "embarrassed", "normal", "sad", "shy", "thoughtful"),
-        ginger.projectPresets.keySet());
-    assertEquals(Map.of("expression", "assets/tutorial/ginger_normal.png"),
-        ginger.projectPresets.get(ginger.defaultProjectPresetName()));
+    var juniper = result.sets().get(selected);
+    assertEquals("juniper", juniper.characterId);
+    assertEquals(List.of("expression"), juniper.defaultGroupOrder);
+    assertEquals(Set.of("welcome", "happy", "thoughtful", "surprised",
+        "welcome_close", "happy_close", "thoughtful_close", "surprised_close"),
+        juniper.projectPresets.keySet());
+    assertEquals(Map.of("expression", "assets/tutorial/juniper_welcome.png"),
+        juniper.projectPresets.get(juniper.defaultProjectPresetName()));
   }
 
   @Test

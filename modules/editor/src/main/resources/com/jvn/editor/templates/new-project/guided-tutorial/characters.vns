@@ -1,4 +1,4 @@
-@character ginger "Ginger"
+@character juniper "Juniper"
 @character narrator "Narrator"
 @character workshop "Workshop"
 @character exercise "Try it"
@@ -9,15 +9,17 @@
 # endregion
 @stagepreset dusk /definitions/dusk.stagepreset
 # region poses
-@charimg ginger angry assets/tutorial/ginger_angry.png
-@charimg ginger annoyed assets/tutorial/ginger_annoyed.png
-@charimg ginger confused assets/tutorial/ginger_confused.png
+@charimg juniper welcome assets/tutorial/juniper_welcome.png
+@charimg juniper happy assets/tutorial/juniper_happy.png
+@charimg juniper thoughtful assets/tutorial/juniper_thoughtful.png
+@charimg juniper surprised assets/tutorial/juniper_surprised.png
 # endregion
-@charimg ginger embarrassed assets/tutorial/ginger_embarrassed.png
-@charimg ginger normal assets/tutorial/ginger_normal.png
-@charimg ginger sad assets/tutorial/ginger_sad.png
-@charimg ginger shy assets/tutorial/ginger_shy.png
-@charimg ginger thoughtful assets/tutorial/ginger_thoughtful.png
+# region portraits
+@charimg juniper welcome_close assets/tutorial/juniper_welcome_close.png
+@charimg juniper happy_close assets/tutorial/juniper_happy_close.png
+@charimg juniper thoughtful_close assets/tutorial/juniper_thoughtful_close.png
+@charimg juniper surprised_close assets/tutorial/juniper_surprised_close.png
+# endregion
 @position guide 0.50 1.03
 @position rightmark 0.78 1.03
-@position beside_code 0.19 1.03
+@position beside_code 0.16 1.00

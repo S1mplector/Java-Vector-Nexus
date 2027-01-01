@@ -2,11 +2,12 @@
 @scenario tutorial_lesson_70
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code normal]
+[show juniper beside_code welcome_close]
 [clear ui.dialogueFacet]
 [set tutorial_source scripts/tutorial/workbench.txt]
 [set tutorial_excerpt frame_clock]
@@ -23,7 +24,7 @@ narrator: Two machines can draw different numbers of frames in one second. Give 
 > Check my understanding -> check
 > Back to topics -> return_hub
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 narrator: At 60 units per second, how far should an object travel in 250 milliseconds?
 > 15 units -> practice_result
 > 60 units -> practice_hint
@@ -39,7 +40,7 @@ narrator: 250 milliseconds is a quarter of a second. A quarter of 60 is 15 units
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide thoughtful]
+[show juniper guide welcome]
 narrator: Which value records time since the preceding update?
 > The total number of sprites -> retry
 > deltaMs -> correct

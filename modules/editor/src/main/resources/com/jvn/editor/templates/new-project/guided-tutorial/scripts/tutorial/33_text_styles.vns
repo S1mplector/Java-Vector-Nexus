@@ -2,19 +2,20 @@
 @scenario tutorial_lesson_33
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [clear ui.dialogueFacet]
 @label lesson_prediction
-ginger: Read “I asked for the blue notebook” aloud twice. How does the meaning change if you stress “blue” and then “notebook”?
-> Work it through with Ginger -> lesson_reasoning
+juniper: Read “I asked for the blue notebook” aloud twice. How does the meaning change if you stress “blue” and then “notebook”?
+> Work it through with Juniper -> lesson_reasoning
 > Go to the demonstration -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_reasoning
-ginger: The first reading corrects the colour. The second corrects the object. Choose the word that carries the distinction before you style the line.
+juniper: The first reading corrects the colour. The second corrects the object. Choose the word that carries the distinction before you style the line.
 > Try the demonstration -> lesson_demo
 > Read the question again -> lesson_prediction
 > Leave this for later -> leave_lesson
@@ -22,11 +23,11 @@ ginger: The first reading corrects the colour. The second corrects the object. C
 [set tutorial_source scripts/tutorial/33_text_styles.vns]
 [set tutorial_excerpt markup]
 [set ui.dialogueFacet tutorial_code]
-ginger: See how the same sentence reads when you change where it places the emphasis.
+juniper: See how the same sentence reads when you change where it places the emphasis.
 # region markup
-ginger: I asked for the {b}blue{/b} notebook, {i}please{/i}.
+juniper: I asked for the {b}blue{/b} notebook, {i}please{/i}.
 # endregion
-ginger: Move bold to notebook. Leave please italic. Read the following line to check where the styling ends.
+juniper: Move bold to notebook. Leave please italic. Read the following line to check where the styling ends.
 > Replay the line -> start
 > Back to topics -> return_hub
 > Practice exercise -> practice
@@ -43,33 +44,34 @@ ginger: Move bold to notebook. Leave please italic. Read the following line to c
 [end]
 
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [set ui.dialogueFacet tutorial_code]
-ginger: Remove the closing bold tag in a disposable copy. What should you inspect?
+juniper: Remove the closing bold tag in a disposable copy. What should you inspect?
 > The image's file name. -> practice_hint
 > Where emphasis ends in the rendered line. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: Read past the word you meant to emphasise. Where do the letters return to their usual weight?
+juniper: Read past the word you meant to emphasise. Where do the letters return to their usual weight?
 [jump practice]
 @label practice_result
-ginger: Keep opening and closing tags paired so styles have an explicit scope.
+juniper: Keep opening and closing tags paired so styles have an explicit scope.
 [clear ui.dialogueFacet]
 > Review question -> check
 > Try the interactive lab again -> start
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide normal]
-ginger: What changes when you move the bold tags?
+[show juniper guide welcome]
+juniper: What changes when you move the bold tags?
 > The words that receive emphasis. -> correct
 > The speaker's name. -> retry
 > Back to topics -> return_hub
 @label retry
-[show ginger guide confused]
-ginger: Look at the speaker name above the box, then compare the marked words within the sentence.
+[show juniper guide thoughtful]
+juniper: Look at the speaker name above the box, then compare the marked words within the sentence.
 [jump check]
 @label correct
-ginger: The speaker ID stays the same. Tags affect the text spans they surround.
+[show juniper guide happy]
+juniper: The speaker ID stays the same. Tags affect the text spans they surround.
 > Back to topics -> return_hub
 > Replay example -> start

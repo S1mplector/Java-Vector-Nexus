@@ -2,11 +2,12 @@
 @scenario tutorial_lesson_58
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code normal]
+[show juniper beside_code welcome_close]
 [clear ui.dialogueFacet]
 [set tutorial_source scripts/tutorial/workbench.txt]
 [set tutorial_excerpt story_arcs]
@@ -23,7 +24,7 @@ narrator: A label names a place in one script. An arc names a script in the stor
 > Check my understanding -> check
 > Back to topics -> return_hub
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 narrator: Open config/story/story.storymap, find the arc for Dialogue and follow its script path. Where does the part after the colon send the player?
 > To a label inside that script -> practice_result
 > To another folder -> practice_hint
@@ -39,7 +40,7 @@ narrator: The arc gets you to the right file. The label after the colon gets you
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide thoughtful]
+[show juniper guide welcome]
 narrator: If you rename only the arc, what else needs editing?
 > Every speaker name -> retry
 > The goto commands naming that arc -> correct

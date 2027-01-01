@@ -2,11 +2,12 @@
 @scenario tutorial_lesson_72
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code normal]
+[show juniper beside_code welcome_close]
 [clear ui.dialogueFacet]
 [set tutorial_source scripts/tutorial/workbench.txt]
 [set tutorial_excerpt platform_scope]
@@ -23,7 +24,7 @@ narrator: Use the JavaFX desktop runtime for the full visual novel tutorial. The
 > Check my understanding -> check
 > Back to topics -> return_hub
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 narrator: Both commands pass. What have you checked?
 > The scaffold tests on the JVM -> practice_result
 > Installation on a phone -> practice_hint
@@ -39,7 +40,7 @@ narrator: Those commands have checked the JVM scaffolds. Keep a device build and
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide thoughtful]
+[show juniper guide welcome]
 narrator: Which runtime should you choose to play this dock and topic tree?
 > The iOS scaffold -> retry
 > JavaFX desktop -> correct

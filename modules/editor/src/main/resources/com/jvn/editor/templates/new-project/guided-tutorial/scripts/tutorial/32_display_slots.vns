@@ -2,11 +2,12 @@
 @scenario tutorial_lesson_32
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [clear ui.dialogueFacet]
 [set tutorial_source scripts/tutorial/32_display_slots.vns]
 [set tutorial_excerpt slots]
@@ -18,24 +19,25 @@ narrator: Give a stage position a name. Several lines can place a speaker at tha
 [set tutorial_source scripts/tutorial/32_display_slots.vns]
 [set tutorial_excerpt slots]
 [set ui.dialogueFacet tutorial_code]
-ginger: Put two portraits in one position. Give each a slot name so you can move one without moving the other.
+juniper: Put two portraits in one position. Give each a slot name so you can move one without moving the other.
 @label compare
 > Stack both portraits -> stack
 > Back to topics -> return_hub
 > Practice exercise -> practice
 > Review question -> check
 @label stack
-[hide ginger]
+[clear ui.dialogueFacet]
+[stage clear]
 # region slots
-[show ginger guide thoughtful slot=rear z=0]
-[show ginger guide confused slot=front z=10]
+[show juniper guide thoughtful slot=rear z=0]
+[show juniper guide surprised slot=front z=10]
 # endregion
-narrator: The confused portrait is in front. Try removing just the front slot.
+narrator: Juniper looks surprised. Hide the {b}front{/b} slot and watch her hands.
 > Hide only the front slot -> reveal
 > Back to topics -> return_hub
 @label reveal
 [hide slot=front]
-narrator: The thoughtful portrait is still there. Swap the two z values and replay. The position decides where the portraits go. The slot decides which instance a command addresses.
+narrator: The thoughtful pose was behind her all along. Swap the two z values and replay. Which pose disappears when you hide {b}front{/b}?
 [jump compare]
 @label return_hub
 [hide slot=rear]
@@ -52,33 +54,36 @@ narrator: The thoughtful portrait is still there. Swap the two z values and repl
 [end]
 
 @label practice
-[show ginger beside_code thoughtful]
+[hide slot=rear]
+[show juniper beside_code thoughtful_close]
 [set ui.dialogueFacet tutorial_code]
-ginger: Swap the z values, then hide front. What should still happen?
+juniper: Swap the z values, then hide front. What should still happen?
 > Hide whichever portrait now renders on top. -> practice_hint
 > Remove the front slot even if it renders behind rear. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: Follow the word front in the hide command. Does swapping two depth values change that word?
+juniper: Follow the word front in the hide command. Does swapping two depth values change that word?
 [jump practice]
 @label practice_result
-ginger: Layer order and slot addressing are separate; hiding front still removes front.
+juniper: The order changes which pose you see first. Hiding {b}front{/b} still removes the drawing in that slot.
 [clear ui.dialogueFacet]
 > Review question -> check
 > Try the interactive lab again -> start
 > Back to topics -> return_hub
 @label check
+[hide slot=rear]
 [clear ui.dialogueFacet]
-[show ginger guide normal]
-ginger: What identifies the front portrait when both use the same position?
+[show juniper guide welcome]
+juniper: What identifies the front portrait when both use the same position?
 > The front slot ID. -> correct
 > The centre position alone. -> retry
 > Back to topics -> return_hub
 @label retry
-[show ginger guide confused]
-ginger: Both portraits stand at centre. Which of their names appears only once?
+[show juniper guide thoughtful]
+juniper: Both portraits stand at centre. Which of their names appears only once?
 [jump check]
 @label correct
-ginger: Position is shared. The slot uniquely identifies the visible instance.
+[show juniper guide happy]
+juniper: Position is shared. The slot uniquely identifies the visible instance.
 > Back to topics -> return_hub
 > Replay example -> start

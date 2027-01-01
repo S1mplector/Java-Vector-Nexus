@@ -2,21 +2,22 @@
 @scenario tutorial_lesson_21
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
-[char ginger global on]
+[char juniper global on]
 [set ui.dialogueFadeMs 160]
 [stage clear]
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [clear ui.dialogueFacet]
 @label lesson_prediction
-ginger: A progress bar is half full and Continue is enabled. If the value drops to a quarter, what else besides the bar might need to change?
-> Work it through with Ginger -> lesson_reasoning
+juniper: A progress bar is half full and Continue is enabled. If the value drops to a quarter, what else besides the bar might need to change?
+> Work it through with Juniper -> lesson_reasoning
 > Go to the demonstration -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_reasoning
-ginger: Check the button's enabled condition. A panel can read the same number twice, once to draw a length and once to decide if an action is available.
+juniper: Check the button's enabled condition. A panel can read the same number twice, once to draw a length and once to decide if an action is available.
 > Try the demonstration -> lesson_demo
 > Read the question again -> lesson_prediction
 > Leave this for later -> leave_lesson
@@ -24,14 +25,14 @@ ginger: Check the button's enabled condition. A panel can read the same number t
 [set tutorial_source scripts/tutorial/21_reactive_ui_and_facets.vns]
 [set tutorial_excerpt quarter]
 [set ui.dialogueFacet tutorial_code]
-ginger: This panel binds a progress bar and a button to {b}example_progress{/b}. Try the two values below and compare the results.
+juniper: This panel binds a progress bar and a button to {b}example_progress{/b}. Try the two values below and compare the results.
 [set tutorial_source config/facets/tutorial_card.facet]
 [set tutorial_excerpt threshold]
-ginger: At 0.25, the bar is one quarter full and Continue is disabled. Use Close to return. At 0.75, the bar is three quarters full and Continue is enabled.
+juniper: At 0.25, the bar is one quarter full and Continue is disabled. Use Close to return. At 0.75, the bar is three quarters full and Continue is enabled.
 [set tutorial_excerpt bar]
-ginger: Open config/facets/tutorial_card.facet. The bar reads the fraction directly. The button checks whether it is at least 0.50. Try testing exactly 0.50.
-ginger: At 0.25 the bar fills one quarter. The button asks a different question: has the value reached 0.50 yet?
-ginger: Three inputs distinguish the boundary precisely. Try 0.25, 0.50 and 0.75. Look at the fill and try Continue each time. Close gives you a way out at every value.
+juniper: Open config/facets/tutorial_card.facet. The bar reads the fraction directly. The button checks whether it is at least 0.50. Try testing exactly 0.50.
+juniper: At 0.25 the bar fills one quarter. The button asks a different question: has the value reached 0.50 yet?
+juniper: Three inputs distinguish the boundary precisely. Try 0.25, 0.50 and 0.75. Look at the fill and try Continue each time. Close gives you a way out at every value.
 @label panel_lab
 [clear ui.dialogueFacet]
 > Test 25% progress -> quarter
@@ -53,17 +54,17 @@ ginger: Three inputs distinguish the boundary precisely. Try 0.25, 0.50 and 0.75
 [screen call tutorial_card]
 [jump panel_lab]
 @label check
-ginger: What should drive the progress bar?
+juniper: What should drive the progress bar?
 > The state value that changes. -> correct
 > A copied screenshot of the readout. -> retry
 > Back to topics -> return_hub
 @label retry
-[show ginger guide confused]
-ginger: An image shows one fixed value. The example needs to respond whenever example_progress changes.
+[show juniper guide thoughtful]
+juniper: An image shows one fixed value. The example needs to respond whenever example_progress changes.
 [jump check]
 @label correct
-[show ginger guide normal]
-ginger: Bind the bar to the current value. Read the same variable in the button condition so both controls agree.
+[show juniper guide happy]
+juniper: Bind the bar to the current value. Read the same variable in the button condition so both controls agree.
 > Back to topics -> return_hub
 > Replay example -> start
 @label return_hub
@@ -84,25 +85,25 @@ ginger: Bind the bar to the current value. Read the same variable in the button 
 [jump panel_lab]
 
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [set tutorial_source config/facets/tutorial_card.facet]
 [set tutorial_excerpt bar]
 [set ui.dialogueFacet tutorial_code]
-ginger: Read the line that binds the bar. The dollar sign and braces refer to the live variable. They appear literally in the source panel while the actual bar reads their current value.
+juniper: Read the line that binds the bar. The dollar sign and braces refer to the live variable. They appear literally in the source panel while the actual bar reads their current value.
 [set tutorial_excerpt threshold]
-ginger: Read the button rule separately. Greater-than-or-equal includes the exact threshold. Switch the rule to greater-than and run the half-full case again.
-ginger: At 0.50 the bar should look identical before and after the edit. Only the enabled state changes. That is how to tell a condition bug from a drawing bug.
-ginger: If neither control responds, inspect the variable name where VNS writes it and where each Facet reads it. If only one control fails, start with that node or button's binding.
+juniper: Read the button rule separately. Greater-than-or-equal includes the exact threshold. Switch the rule to greater-than and run the half-full case again.
+juniper: At 0.50 the bar should look identical before and after the edit. Only the enabled state changes. That is how to tell a condition bug from a drawing bug.
+juniper: If neither control responds, inspect the variable name where VNS writes it and where each Facet reads it. If only one control fails, start with that node or button's binding.
 @label practice_question
-ginger: With a threshold of >= 0.50, which result should you get at exactly half?
+juniper: With a threshold of >= 0.50, which result should you get at exactly half?
 > A half-full bar and an enabled Continue button. -> practice_result
 > A half-full bar and a disabled Continue button. -> practice_hint
 > Back to topics -> return_hub
 @label practice_hint
-ginger: 0.50 equals the threshold. The extra equals sign changes this one boundary case even though the bar geometry is identical.
+juniper: 0.50 equals the threshold. The extra equals sign changes this one boundary case even though the bar geometry is identical.
 [jump practice_question]
 @label practice_result
-ginger: Equality passes. Use Test 50% progress to check the boundary, then try the same input with a strict greater-than comparison.
+juniper: Equality passes. Use Test 50% progress to check the boundary, then try the same input with a strict greater-than comparison.
 [clear ui.dialogueFacet]
 > Test the progress panel -> panel_lab
 > Review question -> check

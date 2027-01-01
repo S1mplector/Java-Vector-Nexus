@@ -2,11 +2,12 @@
 @scenario tutorial_lesson_64
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code normal]
+[show juniper beside_code welcome_close]
 [clear ui.dialogueFacet]
 [set tutorial_source scripts/tutorial/64_preferences.vns]
 [set tutorial_excerpt example]
@@ -21,16 +22,16 @@ narrator: Read the same phrase with motion enabled and disabled. The important w
 narrator: A scene can offer the same information with less movement. Try both motion settings in the topic tree, then replay Dialogue and compare the highlighted phrase.
 # region example
 [if tutorial_still]
-ginger: The ink is {b}dry{/b}.
+juniper: The ink is {b}dry{/b}.
 [else]
-ginger: The ink is {wave}dry{/wave}.
+juniper: The ink is {wave}dry{/wave}.
 [endif]
 # endregion
 > Try it -> practice
 > Check my understanding -> check
 > Back to topics -> return_hub
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 narrator: Which edit keeps the clue visible to someone who turns motion off?
 > Keep the important word in both branches -> practice_result
 > Put the clue only in the moving branch -> practice_hint
@@ -46,7 +47,7 @@ narrator: The word remains available in both versions. Now read the still versio
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide thoughtful]
+[show juniper guide welcome]
 narrator: Which state does the example read?
 > The current mouse position -> retry
 > tutorial_still -> correct

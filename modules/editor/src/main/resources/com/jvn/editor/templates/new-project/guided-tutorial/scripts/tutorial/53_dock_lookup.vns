@@ -2,11 +2,12 @@
 @scenario tutorial_lesson_53
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code normal]
+[show juniper beside_code welcome_close]
 [clear ui.dialogueFacet]
 [set tutorial_source scripts/tutorial/53_dock_lookup.vns]
 [set tutorial_excerpt example]
@@ -26,7 +27,7 @@ narrator: Hover over Settings on the title screen. The little gear has a name in
 > Check my understanding -> check
 > Back to topics -> return_hub
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 narrator: The short message shows the SVG path that Java returned. Change the argument to quit and replay. Which filename should appear?
 > exit.svg -> practice_result
 > settings.svg -> practice_hint
@@ -42,7 +43,7 @@ narrator: The quit lookup returns exit.svg. Switching the argument back to setti
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide thoughtful]
+[show juniper guide welcome]
 narrator: Which character separates the Java class from the method in this call?
 > / -> retry
 > # -> correct

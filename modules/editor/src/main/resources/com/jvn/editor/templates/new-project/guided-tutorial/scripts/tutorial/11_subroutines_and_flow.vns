@@ -2,21 +2,22 @@
 @scenario tutorial_lesson_11
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
-[char ginger global on]
+[char juniper global on]
 [set ui.dialogueFadeMs 160]
 [stage clear]
-[show ginger beside_code normal]
+[show juniper beside_code welcome_close]
 [clear ui.dialogueFacet]
 @label lesson_prediction
-ginger: Two scenes ring the same bell and then say different things. After ringing the bell, how could the script know which conversation to resume?
-> Work it through with Ginger -> lesson_reasoning
+juniper: Two scenes ring the same bell and then say different things. After ringing the bell, how could the script know which conversation to resume?
+> Work it through with Juniper -> lesson_reasoning
 > Go to the demonstration -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_reasoning
-ginger: A call remembers where it came from. When the shared bell routine returns, the caller continues at its own next line.
+juniper: A call remembers where it came from. When the shared bell routine returns, the caller continues at its own next line.
 > Try the demonstration -> lesson_demo
 > Read the question again -> lesson_prediction
 > Leave this for later -> leave_lesson
@@ -24,31 +25,31 @@ ginger: A call remembers where it came from. When the shared bell routine return
 [set tutorial_source scripts/tutorial/11_subroutines_and_flow.vns]
 [set tutorial_excerpt subroutine]
 [set ui.dialogueFacet tutorial_code]
-ginger: Two different lines in this script call the same {b}chime{/b} subroutine. Listen for the sound, then check which line appears after each call.
+juniper: Two different lines in this script call the same {b}chime{/b} subroutine. Listen for the sound, then check which line appears after each call.
 [call chime]
-ginger: First call complete. The script resumed at the line immediately after the first call.
+juniper: First call complete. The script resumed at the line immediately after the first call.
 narrator: {i}Advance to run the second call.{/i}
 [call chime]
-ginger: Second call complete. The same return command brought us to a different line because this call started somewhere else.
-ginger: Find @label chime at the end of the file. Add [wait 300] just before sfx and replay. Both calls should now have the same delay.
-ginger: Each call remembers the line after it. The same return takes you there, even when two places call the same chime.
-ginger: When tracing a call, jot down its next line before following the target. At return, cross off that saved location and resume there.
+juniper: Second call complete. The same return command brought us to a different line because this call started somewhere else.
+juniper: Find @label chime at the end of the file. Add [wait 300] just before sfx and replay. Both calls should now have the same delay.
+juniper: Each call remembers the line after it. The same return takes you there, even when two places call the same chime.
+juniper: When tracing a call, jot down its next line before following the target. At return, cross off that saved location and resume there.
 [clear ui.dialogueFacet]
 > Follow the return address -> practice
 > Review question -> check
 > Back to topics -> return_hub
 @label check
-ginger: Which command resumes execution after a local call?
+juniper: Which command resumes execution after a local call?
 > return -> correct
 > end -> retry
 > Back to topics -> return_hub
 @label retry
-[show ginger guide confused]
-ginger: End finishes the scene. Look for the command at the end of the chime block.
+[show juniper guide thoughtful]
+juniper: End finishes the scene. Look for the command at the end of the chime block.
 [jump check]
 @label correct
-[show ginger guide normal]
-ginger: Return resumes at the instruction following the call. You only need one copy of the shared sound commands.
+[show juniper guide happy]
+juniper: Return resumes at the instruction following the call. You only need one copy of the shared sound commands.
 > Back to topics -> return_hub
 > Replay example -> start
 @label return_hub
@@ -68,29 +69,29 @@ ginger: Return resumes at the instruction following the call. You only need one 
 # endregion
 
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [set tutorial_source scripts/tutorial/11_subroutines_and_flow.vns]
 [set tutorial_excerpt subroutine]
 [set ui.dialogueFacet tutorial_code]
-ginger: Find both calls and label the lines after them A and B in your notes. Follow the first call into chime, then follow return back to A. Repeat from the second call.
-ginger: Put a short wait before the sound inside chime. Both calls should now delay their sound. Move the wait out of chime and place it just before the second call. Only that invocation should change.
-ginger: If the first call never resumes, inspect every path out of the subroutine. A jump to an unrelated destination can carry execution away before it reaches return.
+juniper: Find both calls and label the lines after them A and B in your notes. Follow the first call into chime, then follow return back to A. Repeat from the second call.
+juniper: Put a short wait before the sound inside chime. Both calls should now delay their sound. Move the wait out of chime and place it just before the second call. Only that invocation should change.
+juniper: If the first call never resumes, inspect every path out of the subroutine. A jump to an unrelated destination can carry execution away before it reaches return.
 [set tutorial_excerpt nested_calls]
-ginger: For a nested call, keep a second saved location above the first one. The inner routine returns to its caller before the outer routine resumes the main sequence.
+juniper: For a nested call, keep a second saved location above the first one. The inner routine returns to its caller before the outer routine resumes the main sequence.
 @label practice_question
-ginger: A calls B and B calls C. Which statement follows C's return?
+juniper: A calls B and B calls C. Which statement follows C's return?
 > The line after the call to C inside B. -> practice_result
 > The line after the call to B inside A. -> practice_hint
 > Back to topics -> return_hub
 @label practice_hint
-ginger: There are two pending returns. Start with the location saved by the most recent call.
+juniper: There are two pending returns. Start with the location saved by the most recent call.
 [jump practice_question]
 @label practice_result
-ginger: C finishes the most recent call first. B still has work to do before its own return takes execution back to A.
-ginger: Advance to run the nested calls. Follow the return order in the code panel.
+juniper: C finishes the most recent call first. B still has work to do before its own return takes execution back to A.
+juniper: Advance to run the nested calls. Follow the return order in the code panel.
 [set lab_calls 0]
 [call outer_probe]
-ginger: Back in the caller. The counter is ${lab_calls}. The inner routine added one and the outer routine added ten after it resumed.
+juniper: Back in the caller. The counter is ${lab_calls}. The inner routine added one and the outer routine added ten after it resumed.
 [clear ui.dialogueFacet]
 > Review question -> check
 > Try the exercise again -> practice

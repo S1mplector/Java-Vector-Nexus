@@ -2,19 +2,20 @@
 @scenario tutorial_lesson_47
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [clear ui.dialogueFacet]
 @label lesson_prediction
-ginger: Read “1 ticket” and “2 tickets” aloud. What needs to change in the sentence when the count changes?
-> Work it through with Ginger -> lesson_reasoning
+juniper: Read “1 ticket” and “2 tickets” aloud. What needs to change in the sentence when the count changes?
+> Work it through with Juniper -> lesson_reasoning
 > Go to the demonstration -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_reasoning
-ginger: The word for the item changes along with the number. Supply the count to the locale formatter so it can select the matching form.
+juniper: The word for the item changes along with the number. Supply the count to the locale formatter so it can select the matching form.
 > Try the demonstration -> lesson_demo
 > Read the question again -> lesson_prediction
 > Leave this for later -> leave_lesson
@@ -22,7 +23,7 @@ ginger: The word for the item changes along with the number. Supply the count to
 [set tutorial_source scripts/tutorial/47_plural_format.vns]
 [set tutorial_excerpt formatted]
 [set ui.dialogueFacet tutorial_code]
-ginger: The same dialogue will display a different plural form when the number changes.
+juniper: The same dialogue will display a different plural form when the number changes.
 @label lab
 > Set count to zero -> zero
 > Set count to one -> one
@@ -40,7 +41,7 @@ ginger: The same dialogue will display a different plural form when the number c
 [set lab_books 3]
 @label result
 # region formatted
-ginger: {lab_books, plural, =0{No notebooks} one{# notebook} other{# notebooks}} on the desk.
+juniper: {lab_books, plural, =0{No notebooks} one{# notebook} other{# notebooks}} on the desk.
 # endregion
 [jump lab]
 @label return_hub
@@ -55,32 +56,34 @@ ginger: {lab_books, plural, =0{No notebooks} one{# notebook} other{# notebooks}}
 [end]
 
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [set ui.dialogueFacet tutorial_code]
-ginger: Change the count to three. What do you expect?
+juniper: Change the count to three. What do you expect?
 > The literal # symbol. -> practice_hint
 > Three notebooks. -> practice_result
 > Back to topics -> return_hub
 @label practice_hint
-ginger: Find the form that handles a count larger than one. What happens to the number placeholder inside it?
+juniper: Find the form that handles a count larger than one. What happens to the number placeholder inside it?
 [jump practice]
 @label practice_result
-ginger: The explicit match takes precedence before the plural category fallback.
+juniper: The explicit match takes precedence before the plural category fallback.
 [clear ui.dialogueFacet]
 > Review question -> check
 > Try the lab again -> start
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide normal]
-ginger: Which plural form applies at count 0?
+[show juniper guide welcome]
+juniper: Which plural form applies at count 0?
 > The explicit =0 branch. -> correct
 > The one branch. -> retry
 > Back to topics -> return_hub
 @label retry
-ginger: Look for a match that names zero explicitly before trying a general plural category.
+[show juniper guide thoughtful]
+juniper: Look for a match that names zero explicitly before trying a general plural category.
 [jump check]
 @label correct
-ginger: The explicit match takes precedence before the plural category fallback.
+[show juniper guide happy]
+juniper: The explicit match takes precedence before the plural category fallback.
 > Back to topics -> return_hub
 > Replay example -> start

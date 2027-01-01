@@ -2,11 +2,12 @@
 @scenario tutorial_lesson_69
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code normal]
+[show juniper beside_code welcome_close]
 [clear ui.dialogueFacet]
 [set tutorial_source scripts/scenes/return_lab.jes]
 [set tutorial_excerpt returns]
@@ -23,7 +24,7 @@ narrator: Imagine a minigame above your story. Push puts it on top. When it retu
 > Check my understanding -> check
 > Back to topics -> return_hub
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 narrator: Run JES results in VNS and finish the lab. What should you see when the top scene returns?
 > The story that opened it -> practice_result
 > A fresh copy of the title screen -> practice_hint
@@ -39,7 +40,7 @@ narrator: The story that opened the scene becomes active again. Look for the ret
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide thoughtful]
+[show juniper guide welcome]
 narrator: When a covered scene becomes active again, which lifecycle hook fits?
 > onExit -> retry
 > onResume -> correct

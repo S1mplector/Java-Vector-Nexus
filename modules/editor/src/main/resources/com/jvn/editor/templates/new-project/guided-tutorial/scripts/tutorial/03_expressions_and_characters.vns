@@ -2,56 +2,56 @@
 @scenario tutorial_lesson_03
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
-[char ginger global on]
+[char juniper global on]
 [set ui.dialogueFadeMs 160]
 [stage clear]
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 [clear ui.dialogueFacet]
 [set tutorial_source scripts/tutorial/03_expressions_and_characters.vns]
 [set tutorial_excerpt expressions]
 [set ui.dialogueFacet tutorial_code]
-narrator: Keep Ginger in one position while you switch her expression. The character ID stays the same across both drawings.
+narrator: Juniper is waiting by the lake. Someone she knows has just stepped off the boat. Did she expect to see them?
 > Compare two expressions -> lesson_demo
 > Leave this for later -> leave_lesson
 @label lesson_demo
 [set tutorial_source scripts/tutorial/03_expressions_and_characters.vns]
 [set tutorial_excerpt expressions]
 [set ui.dialogueFacet tutorial_code]
-ginger: The next two lines have identical text. Look at the sprite each time you advance. The show commands change only its expression.
+juniper: I'll say the same three words twice. Watch my hands and my face. Which time do I sound surprised?
 # region expressions
-[show ginger beside_code embarrassed]
-ginger: Expression sample.
-[show ginger beside_code annoyed]
-ginger: Expression sample.
+[show juniper beside_code surprised_close]
+juniper: You came back.
+[show juniper beside_code happy_close]
+juniper: You came back.
 # endregion
-ginger: The first expression sample used {b}embarrassed{/b}. The second used {b}annoyed{/b}. Both images belong to the character ID ginger.
-[show ginger beside_code confused]
-ginger: Expression sample.
+juniper: First I put my hand to my chest. Then I waved. Did the second line feel more like a welcome?
+[show juniper beside_code thoughtful_close]
+juniper: Compare the two {b}show{/b} commands. The speaker is still {b}juniper{/b} and the position is still {b}beside_code{/b}. Only the last word changed.
 [set tutorial_source scripts/definitions/characters.vns]
-[set tutorial_excerpt poses]
-ginger: This time the script selected {b}confused{/b}. Open scripts/definitions/characters.vns to see which PNG that name loads.
-ginger: Try replacing confused with normal in the last show command. Leave the ID and position alone so you can compare the poses in place.
-ginger: A show command answers three questions in order. Which character owns the art? Where should the engine draw it? Which expression should it take from that character's declarations?
-ginger: Watch my eyes and mouth on each “Expression sample” line. My face changes while my name and position stay the same.
+[set tutorial_excerpt portraits]
+juniper: The last word picks a drawing. Find {b}surprised_close{/b} in the panel and follow it to the PNG. Which file gives me this thinking pose?
+[show juniper beside_code welcome_close]
+juniper: Try {b}welcome_close{/b} in place of {b}surprised_close{/b} on the first line. Replay it. How does the reunion feel now?
 [clear ui.dialogueFacet]
 > Trace a pose to its PNG -> practice
 > Review question -> check
 > Back to topics -> return_hub
 @label check
-ginger: How do you change the expression in place?
-> Show ginger in the same slot with another expression. -> correct
+juniper: How do you change the expression in place?
+> Show Juniper in the same slot with another expression. -> correct
 > Declare a new background named curious. -> retry
 > Back to topics -> return_hub
 @label retry
-[show ginger guide confused]
-ginger: A background declaration identifies a backdrop. Expression names are declared against a character.
+[show juniper guide thoughtful]
+juniper: A background declaration identifies a backdrop. Expression names are declared against a character.
 [jump check]
 @label correct
-[show ginger guide normal]
-ginger: Use the same character and position in the next show command, then supply the new expression.
+[show juniper guide happy]
+juniper: There’s my wave again! Keep the character and position, then change the expression in the next {b}show{/b} command.
 > Back to topics -> return_hub
 > Replay example -> start
 @label return_hub
@@ -67,29 +67,32 @@ ginger: Use the same character and position in the next show command, then suppl
 [end]
 
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful]
 [set tutorial_source scripts/definitions/characters.vns]
 [set tutorial_excerpt poses]
 [set ui.dialogueFacet tutorial_code]
-ginger: Open the character definitions and find the declaration for confused. Read its character ID, expression key and image path. Then find the command in this lesson that requests that same key.
-ginger: Temporarily point confused at the normal PNG. Leave the show command alone. The running line still asks for confused, but the picture should now match normal.
-ginger: Restore the original path. This time change the show command to normal. The visible result may look the same as the previous test, but the scope of the edit is different.
-ginger: Find every use of confused before changing its declaration in a larger project. An edit at one call site changes one use. An edit to the shared mapping can change every use.
+juniper: Here’s my thinking pose from head to toe. Compare {b}thoughtful{/b} with {b}thoughtful_close{/b} in characters.vns. They use different PNGs.
+juniper: Find {b}surprised{/b} in the panel. In a test copy, change its file to {b}juniper_welcome.png{/b}. Keep the expression name.
+juniper: Now every command that asks for {b}surprised{/b} gets my quiet smile. Restore the path before you try the next edit.
 @label practice_question
-ginger: One line needs the normal pose. Other uses of confused should keep their artwork. Where do you edit?
-> The expression argument on that line. -> practice_result
-> The shared confused image path. -> practice_hint
+juniper: I want that smile on just one line. How can I keep the surprised look everywhere else?
+> Change the expression on that line. -> practice_result
+> Change the shared image path. -> practice_hint
 > Back to topics -> return_hub
 @label practice_hint
-ginger: Changing the path changes the meaning of confused for every caller. Locate the one command whose output should differ.
+juniper: Every scene that includes these definitions reads the same path. Where can you choose a different picture for just one moment?
 [jump practice_question]
 @label practice_result
-ginger: The local command can request normal directly. Replay both the edited line and a second use of confused to check the scope.
-ginger: Advance twice and compare the actual expressions against the keys in the definitions.
-[show ginger beside_code confused]
-ginger: Confused.
-[show ginger beside_code normal]
-ginger: Normal. Both commands used the same position. If you remapped confused to the normal PNG, the two images should match.
+[set tutorial_source scripts/tutorial/03_expressions_and_characters.vns]
+[set tutorial_excerpt reunion]
+juniper: Change the expression in one {b}show{/b} command. Here are the two full-length drawings so you can check the result.
+# region reunion
+[show juniper beside_code surprised]
+juniper: You came back.
+[show juniper beside_code welcome]
+juniper: You came back.
+# endregion
+juniper: If both lines showed my quiet smile, check that {b}surprised{/b} points to {b}juniper_surprised.png{/b} again.
 [clear ui.dialogueFacet]
 > Review question -> check
 > Try the exercise again -> practice

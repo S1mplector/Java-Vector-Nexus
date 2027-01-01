@@ -2,11 +2,12 @@
 @scenario tutorial_lesson_62
 @include /definitions/characters.vns
 @label start
+@include /definitions/juniper_motion.vns
 [mode dialogue standard]
 [set ui.dialogueUi project]
 [bg room]
 [stage clear]
-[show ginger beside_code normal]
+[show juniper beside_code welcome_close]
 [clear ui.dialogueFacet]
 [set tutorial_source config/menu/theme/menu.theme]
 [set tutorial_excerpt artwork]
@@ -23,7 +24,7 @@ narrator: Lower backgroundImageOpacity to let white show through the autumn land
 > Check my understanding -> check
 > Back to topics -> return_hub
 @label practice
-[show ginger beside_code thoughtful]
+[show juniper beside_code thoughtful_close]
 narrator: Try 0.30 in a copy of menu.theme. Reopen the title. Where will you see more of the white background?
 > Behind the title and menu -> practice_result
 > Only inside the button labels -> practice_hint
@@ -39,7 +40,7 @@ narrator: At 0.30 more of the white underneath shows through across the picture.
 > Back to topics -> return_hub
 @label check
 [clear ui.dialogueFacet]
-[show ginger guide thoughtful]
+[show juniper guide welcome]
 narrator: Which value shows the image at full opacity?
 > 0.0 -> retry
 > 1.0 -> correct
