@@ -1,5 +1,6 @@
 package com.jvn.core.project;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -7,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class ProjectDependencyValidatorTest {
 
@@ -131,6 +133,117 @@ class ProjectDependencyValidatorTest {
     assertTrue(compilerFindings == 1);
     assertTrue(report.findings().stream().anyMatch(f ->
         "jdk.compiler".equals(f.target()) && f.location().equals("scripts/story/main.vns:2")));
+  }
+
+  @Test
+  void followsBranchesChoicesRecursionAndLocalGoto(@TempDir Path root) throws Exception {
+    write(root.resolve("jvn.project"), "type=vn\nentryVns=main.vns\n");
+    write(root.resolve("scripts/main.vns"), """
+        @scenario route
+        [if flag goto alternative]
+        [call setup]
+        [goto options]
+        @label abandoned
+        [end]
+        @label setup
+        [if repeat]
+        [call setup]
+        [endif]
+        [return]
+        @label alternative
+        [jump options]
+        @label options
+        > Left -> one
+        > Right -> two
+        @label skipped
+        [end]
+        @label one
+        [jump options]
+        @label two
+        [goto missing]
+        [end]
+        """);
+
+    var report = ProjectDependencyValidator.inspect(root);
+    assertFalse(report.hasBlockingIssues(), report.findings().toString());
+    var flow = report.findings().stream().filter(f -> "flow".equals(f.category())).toList();
+    assertEquals(3, flow.size(), flow.toString());
+    assertTrue(flow.stream().anyMatch(f -> f.location().equals("scripts/main.vns:5")
+        && f.target().equals("abandoned") && f.severity() == ProjectDependencyValidator.Severity.INFO));
+    assertTrue(flow.stream().anyMatch(f -> f.target().equals("skipped")));
+    assertTrue(flow.stream().anyMatch(f -> f.target().equals("missing")
+        && f.severity() == ProjectDependencyValidator.Severity.WARNING));
+  }
+
+  @Test
+  void reportsAllBrokenTargetsAtTheirActualSourceLines(@TempDir Path root) throws Exception {
+    write(root.resolve("jvn.project"), "type=vn\nentryVns=main.vns\n");
+    write(root.resolve("scripts/main.vns"), """
+        @scenario route
+        @include shared/scene.vns
+        [call other]
+        """);
+    write(root.resolve("scripts/shared/scene.vns"), "[jump absent]\n> Next -> wrong\n");
+    var report = ProjectDependencyValidator.inspect(root);
+    var errors = report.bySeverity(ProjectDependencyValidator.Severity.ERROR);
+    assertEquals(3, errors.size(), errors.toString());
+    assertTrue(errors.stream().anyMatch(f -> f.location().equals("scripts/shared/scene.vns:1")
+        && f.message().contains("absent")));
+    assertTrue(errors.stream().anyMatch(f -> f.location().equals("scripts/shared/scene.vns:2")
+        && f.message().contains("wrong")));
+    assertTrue(errors.stream().anyMatch(f -> f.location().equals("scripts/main.vns:3")
+        && f.message().contains("other")));
+  }
+
+  @Test
+  void fragmentCanJumpToLabelInParentButCannotBeAnIndependentEntry(@TempDir Path root) throws Exception {
+    write(root.resolve("jvn.project"), "type=vn\nentryVns=main.vns\n");
+    write(root.resolve("scripts/main.vns"), "@include fragment.vns\n@label done\n[end]\n");
+    write(root.resolve("scripts/fragment.vns"), "[jump done]\n");
+    var report = ProjectDependencyValidator.inspect(root);
+    assertFalse(report.hasBlockingIssues(), report.findings().toString());
+    write(root.resolve("jvn.project"), "type=vn\nentryVns=fragment.vns\n");
+    assertTrue(ProjectDependencyValidator.inspect(root).hasBlockingIssues());
+  }
+
+  @Test
+  void checksExportNamesCaseAndJesEntryWithoutRequiringVns(@TempDir Path root) throws Exception {
+    write(root.resolve("jvn.project"), "type=jes\nentryJes=scripts/main.jes\n");
+    write(root.resolve("scripts/main.jes"), "");
+    write(root.resolve("assets/images/Title.png"), "");
+    write(root.resolve("config/theme.properties"), "image=assets/images/title.png\n");
+    if (root.getFileSystem().getSeparator().equals("/")) {
+      write(root.resolve("assets/images/CON.png"), "");
+    }
+    boolean distinct = Files.notExists(root.resolve("assets/images/TITLE.png"));
+    if (distinct) write(root.resolve("assets/images/TITLE.png"), "");
+
+    var report = ProjectDependencyValidator.inspect(root);
+    assertFalse(report.hasBlockingIssues(), report.findings().toString());
+    assertTrue(report.findings().stream().anyMatch(f -> f.message().contains("different filename casing")));
+    if (distinct) {
+      assertTrue(report.findings().stream().anyMatch(f -> f.message().contains("differ only in case")));
+    }
+    if (root.getFileSystem().getSeparator().equals("/")) {
+      assertTrue(hasFinding(report, ProjectDependencyValidator.Severity.WARNING, "packaging", "assets/images/CON.png"));
+    }
+  }
+
+  @Test
+  void matchesQuotedPathsWithHashAndIgnoresTrailingComments(@TempDir Path root) throws Exception {
+    write(root.resolve("jvn.project"), "type=vn\nentryVns=main.vns\n");
+    write(root.resolve("scripts/main.vns"), """
+        @background room "assets/backgrounds/room #1.png" # day
+        @charimg ari happy "assets/characters/ari/happy eyes.png" # eyes
+        [end]
+        """);
+    write(root.resolve("assets/backgrounds/room #1.png"), "");
+    write(root.resolve("assets/characters/ari/happy eyes.png"), "");
+    var report = ProjectDependencyValidator.inspect(root);
+    assertEquals(report.knownAssets(), report.referencedAssets());
+    assertTrue(report.referencedAssets().contains("assets/backgrounds/room #1.png"));
+    assertFalse(report.findings().stream().anyMatch(f -> f.category().equals("asset")),
+        report.findings().toString());
   }
 
   private static boolean hasFinding(

@@ -629,6 +629,10 @@ public class EditorApp extends Application {
   }
 
   private void showGameBuildPublisherWindow(Stage owner) {
+    showGameBuildPublisherWindow(owner, false);
+  }
+
+  private void showGameBuildPublisherWindow(Stage owner, boolean inspect) {
     File root = ensureProjectRoot(owner);
     if (root == null) return;
     File workspace = resolveWorkspaceRoot();
@@ -645,7 +649,11 @@ public class EditorApp extends Application {
     }
 
     if (gameBuildPublisherWindow != null && gameBuildPublisherWindow.isShowing()) {
-      if (gameBuildPublisherView != null) gameBuildPublisherView.setProjectRoot(root);
+      if (gameBuildPublisherView != null) {
+        gameBuildPublisherView.setProjectRoot(root);
+        if (inspect) gameBuildPublisherView.inspectProjectHealth();
+      }
+      gameBuildPublisherWindow.setIconified(false);
       gameBuildPublisherWindow.toFront();
       gameBuildPublisherWindow.requestFocus();
       return;
@@ -660,6 +668,11 @@ public class EditorApp extends Application {
 
     Stage window = new Stage();
     if (owner != null) window.initOwner(owner);
+    gameBuildPublisherView.setOnOpenScriptLine((file, line) -> {
+      window.setIconified(true);
+      openEditorSourceLine(file, line);
+      if (owner != null) owner.requestFocus();
+    });
     window.setTitle("JVN Game Build & Publish");
     window.setScene(scene);
     window.setMinWidth(880);
@@ -671,6 +684,7 @@ public class EditorApp extends Application {
 
     gameBuildPublisherWindow = window;
     window.show();
+    if (inspect) gameBuildPublisherView.inspectProjectHealth();
   }
 
   private void runVnProjectInRuntime(File root, Properties mf) {
@@ -1287,7 +1301,9 @@ public class EditorApp extends Application {
 	    Menu menuProjectOpenTop = new Menu("Open");
 	    menuProjectOpenTop.getItems().addAll(miProjectWorkspaceHub, miProjectNew, miProjectOpen, miProjectExplorer);
 	    Menu menuProjectActions = new Menu("Actions");
-	    menuProjectActions.getItems().addAll(miProjectRun, miProjectBuildPublish);
+	    MenuItem miProjectHealth = new MenuItem("Inspect Project Health");
+	    miProjectHealth.setOnAction(e -> showGameBuildPublisherWindow(primaryStage, true));
+	    menuProjectActions.getItems().addAll(miProjectRun, miProjectHealth, miProjectBuildPublish);
 	    Menu menuProjectLocations = new Menu("Locations");
 	    menuProjectLocations.getItems().addAll(miProjectRevealRoot, miProjectCopyRoot, miProjectDocs, miProjectWorkspaceDocs);
 	    menuProjectTop.getItems().addAll(menuProjectOpenTop, menuProjectActions, menuProjectLocations);
@@ -4634,14 +4650,17 @@ public class EditorApp extends Application {
 
   private void openPuppeteerLauncherTarget(PuppeteerLauncherPanel.OpenTarget target) {
     if (target == null || target.file() == null) return;
-    File file = target.file();
+    openEditorSourceLine(target.file(), target.oneBasedLine());
+  }
+
+  private void openEditorSourceLine(File file, int line) {
     openFile(file);
-    if (target.oneBasedLine() <= 0) return;
+    if (line <= 0) return;
     Platform.runLater(() -> {
       if (filesTabs == null) return;
       for (Tab t : filesTabs.getTabs()) {
         if (t.getUserData() instanceof File ff && ff.equals(file) && t.getContent() instanceof FileEditorTab ft) {
-          ft.navigateToLine(target.oneBasedLine());
+          ft.navigateToLine(line);
           break;
         }
       }

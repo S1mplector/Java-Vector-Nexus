@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.jvn.core.project.ProjectDependencyValidator.Finding;
+import com.jvn.core.project.ProjectDependencyValidator.Severity;
 import com.jvn.fx.testkit.FxToolkit;
 import com.jvn.fx.testkit.FxToolkitExtension;
 import java.awt.image.BufferedImage;
@@ -79,6 +81,40 @@ class GameBuildPublisherViewFxTest {
       view.validationActionsRowForTest().resize(220, 120);
       view.validationActionsRowForTest().layout();
       assertTrue(view.validationActionsRowForTest().prefHeight(220) > 50);
+      return null;
+    });
+  }
+
+  @Test
+  void projectHealthPagesLargeReportsAndResetsOnSearch() throws Exception {
+    runFx(() -> {
+      var findings = new java.util.ArrayList<Finding>();
+      for (int i = 0; i < 50; i++) {
+        findings.add(new Finding(Severity.INFO, "asset", "images/" + i + ".png", "Unused", null));
+      }
+      var broken = new Finding(Severity.ERROR, "script", "scripts/main.vns:18", "Unknown", "Library");
+      findings.add(broken);
+      var page = new java.util.ArrayList<Finding>();
+      var results = new ProjectHealthResults(findings, rows -> {
+        page.clear();
+        page.addAll(rows);
+      });
+      assertEquals(20, page.size());
+      var next = results.getChildren().stream()
+          .filter(n -> n instanceof javafx.scene.control.Button b && b.getText().equals("Next"))
+          .map(n -> (javafx.scene.control.Button) n).findFirst().orElseThrow();
+      next.fire();
+      assertEquals("images/20.png", page.getFirst().location());
+      var search = (javafx.scene.control.TextField) results.getChildren().getFirst();
+      search.setText("librarY");
+      assertEquals(java.util.List.of(broken), page);
+      assertTrue(next.isDisabled());
+      search.setText("nothing here");
+      assertTrue(page.isEmpty());
+      search.clear();
+      assertEquals("images/0.png", page.getFirst().location());
+      assertEquals(18, GameBuildPublisherView.dependencyScriptLine(broken.location()));
+      assertEquals(-1, GameBuildPublisherView.dependencyScriptLine("menu:main#start"));
       return null;
     });
   }

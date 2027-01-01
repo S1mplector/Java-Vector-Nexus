@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import javafx.application.Platform;
@@ -87,9 +88,11 @@ public class GameBuildPublisherView extends BorderPane {
     return BuildArtifactService.formatArtifactInventory(serviceArtifacts);
   }
 
+  private final ListView<BuildPage> navigation = new ListView<>();
   private final File workspaceRoot;
   private File projectRoot;
   private final Consumer<BuildRequest> onBuildRequested;
+  private BiConsumer<File, Integer> openScriptLine;
 
   private final TextField projectField = new TextField();
   private final TextField nameField = new TextField();
@@ -197,8 +200,21 @@ public class GameBuildPublisherView extends BorderPane {
     });
   }
 
+  /** Opens a script in the editor at the one-based source line of a project finding. */
+  public void setOnOpenScriptLine(BiConsumer<File, Integer> handler) {
+    openScriptLine = handler;
+  }
+
+  /** Selects Checks and refreshes the report without running a build. */
+  public void inspectProjectHealth() {
+    navigation.getSelectionModel().select(1);
+    if (getCenter() instanceof ScrollPane scroll) scroll.setVvalue(0);
+    runDependencyScan();
+  }
+
   public void setProjectRoot(File projectRoot) {
-    if (!java.util.Objects.equals(this.projectRoot, projectRoot)) latestRequest++;
+    if (java.util.Objects.equals(this.projectRoot, projectRoot)) return;
+    latestRequest++;
     this.projectRoot = projectRoot;
     loadProject(projectRoot);
   }
@@ -361,7 +377,7 @@ public class GameBuildPublisherView extends BorderPane {
     dependencyScanButton = button("Scan Game Content", ButtonTone.PRIMARY, false);
     dependencyScanButton.setGraphic(graphiteGraphic(AeroIcon.of(AeroIcon.Kind.ASSETS, 18)));
     dependencyScanButton.setOnAction(e -> runDependencyScan());
-    dependencyScanButton.setTooltip(new Tooltip("Find missing assets, broken links, and unused media."));
+    dependencyScanButton.setTooltip(new Tooltip("Check script flow, assets and export compatibility."));
     dependencyConsoleButton = button("Run Console Scan", ButtonTone.SECONDARY, false);
     dependencyConsoleButton.setOnAction(e -> runDependencyScanInConsole());
     copyDependencyReportButton = button("Copy Report", ButtonTone.SECONDARY, false);
@@ -448,7 +464,7 @@ public class GameBuildPublisherView extends BorderPane {
 
     FlowPane dependencyBadgeRow = new FlowPane(16, 6, dependencyErrorsBadgeLabel, dependencyWarningsBadgeLabel, dependencyInfoBadgeLabel);
     dependencyBadgeRow.setAlignment(Pos.CENTER_LEFT);
-    Label dependencyActionsHelp = new Label("Scan content first to catch broken project references. Package preflight checks the selected release configuration.");
+    Label dependencyActionsHelp = new Label("Scan saved files for broken references, unreachable labels and export issues. Package preflight checks the release configuration.");
     dependencyActionsHelp.setWrapText(true);
     dependencyActionsHelp.getStyleClass().add("build-publisher-copy");
     validationActionsRow.getChildren().setAll(dependencyScanButton, preflightButton);
@@ -457,7 +473,7 @@ public class GameBuildPublisherView extends BorderPane {
         copyDependencyReportButton, clearDependencyReportButton);
     dependencyUtilityRow.setAlignment(Pos.CENTER_LEFT);
     TitledPane dependencyToolsPane = disclosure("More validation tools", dependencyUtilityRow);
-    VBox dependencyCard = card("Validation status", dependencySummaryLabel, dependencyBadgeRow,
+    VBox dependencyCard = card("Project health", dependencySummaryLabel, dependencyBadgeRow,
         dependencyActionsHelp, validationActionsRow, dependencyToolsPane, dependencyReportBox);
     renderDependencyPlaceholder("Scan game content to inspect missing media, scripts, menus, stage presets, timelines, packaging blockers, and unused media.");
 
@@ -520,7 +536,6 @@ public class GameBuildPublisherView extends BorderPane {
         page("Release", AeroIcon.Kind.MANIFEST, planCard, releaseCard, validationLabel),
         page("Artifacts", AeroIcon.Kind.ASSETS, card("Build output", outputLabel, artifactInventoryLabel, artifactList, copyPath),
             card("Commands and manifests", commandPreviewLabel, buildUtilityRow), buildDangerRow));
-    ListView<BuildPage> navigation = new ListView<>();
     navigation.getItems().setAll(pages);
     navigation.getStyleClass().add("build-navigation");
     navigation.setAccessibleText("Build sections");
@@ -1490,21 +1505,29 @@ public class GameBuildPublisherView extends BorderPane {
       return;
     }
 
+    VBox rows = new VBox(8);
+    var controls = new ProjectHealthResults(report.findings(), page -> renderDependencyPage(rows, page));
+    dependencyReportBox.getChildren().setAll(controls, rows);
+  }
+
+  private void renderDependencyPage(VBox rows, List<ProjectDependencyValidator.Finding> page) {
+    rows.getChildren().clear();
     Map<ProjectDependencyValidator.Severity, List<ProjectDependencyValidator.Finding>> grouped =
         new EnumMap<>(ProjectDependencyValidator.Severity.class);
     for (ProjectDependencyValidator.Severity severity : ProjectDependencyValidator.Severity.values()) {
       grouped.put(severity, new ArrayList<>());
     }
-    for (ProjectDependencyValidator.Finding finding : report.findings()) {
+    for (ProjectDependencyValidator.Finding finding : page) {
       grouped.get(finding.severity()).add(finding);
     }
 
-    addDependencyGroup(ProjectDependencyValidator.Severity.ERROR, grouped.get(ProjectDependencyValidator.Severity.ERROR));
-    addDependencyGroup(ProjectDependencyValidator.Severity.WARNING, grouped.get(ProjectDependencyValidator.Severity.WARNING));
-    addDependencyGroup(ProjectDependencyValidator.Severity.INFO, grouped.get(ProjectDependencyValidator.Severity.INFO));
+    addDependencyGroup(rows, ProjectDependencyValidator.Severity.ERROR, grouped.get(ProjectDependencyValidator.Severity.ERROR));
+    addDependencyGroup(rows, ProjectDependencyValidator.Severity.WARNING, grouped.get(ProjectDependencyValidator.Severity.WARNING));
+    addDependencyGroup(rows, ProjectDependencyValidator.Severity.INFO, grouped.get(ProjectDependencyValidator.Severity.INFO));
   }
 
   private void addDependencyGroup(
+      VBox rows,
       ProjectDependencyValidator.Severity severity,
       List<ProjectDependencyValidator.Finding> findings
   ) {
@@ -1517,7 +1540,7 @@ public class GameBuildPublisherView extends BorderPane {
     for (ProjectDependencyValidator.Finding finding : findings) {
       group.getChildren().add(buildDependencyFindingRow(finding));
     }
-    dependencyReportBox.getChildren().add(group);
+    rows.getChildren().add(group);
   }
 
   private Node buildDependencyFindingRow(ProjectDependencyValidator.Finding finding) {
@@ -1622,7 +1645,7 @@ public class GameBuildPublisherView extends BorderPane {
     dependencyReport = null;
     setDependencyBadges(0, 0, 0);
     dependencySummaryLabel.setText("Dependency report: not scanned yet.");
-    renderDependencyPlaceholder("Run Scan Dependencies to inspect missing media, scripts, menus, stage presets, timelines, packaging blockers, and unused media.");
+    renderDependencyPlaceholder("Choose Scan Game Content to check saved scripts, media, menus and packaging.");
     refreshUtilityButtons(validateForm());
     refreshWorkflowNotices(validateForm());
   }
@@ -1680,12 +1703,29 @@ public class GameBuildPublisherView extends BorderPane {
       setNoteTone(statusLabel, "warn");
       return;
     }
+    if (openScriptLine != null && target.isFile() && target.getName().toLowerCase(Locale.ROOT).endsWith(".vns")) {
+      int line = dependencyScriptLine(finding.location());
+      if (line > 0) {
+        openScriptLine.accept(target, line);
+        return;
+      }
+    }
     if (EditorPathExplorer.show(getScene() == null ? null : getScene().getWindow(), target)) {
       statusLabel.setText("Revealed: " + target.getAbsolutePath());
       setNoteTone(statusLabel, "status");
     } else {
       statusLabel.setText("Could not reveal dependency target.");
       setNoteTone(statusLabel, "error");
+    }
+  }
+
+  static int dependencyScriptLine(String location) {
+    int colon = location.lastIndexOf(':');
+    if (colon < 1 || !location.substring(0, colon).toLowerCase(Locale.ROOT).endsWith(".vns")) return -1;
+    try {
+      return Integer.parseInt(location.substring(colon + 1));
+    } catch (NumberFormatException ignored) {
+      return -1;
     }
   }
 

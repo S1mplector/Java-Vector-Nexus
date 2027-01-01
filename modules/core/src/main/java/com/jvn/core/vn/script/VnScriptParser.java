@@ -389,11 +389,7 @@ public class VnScriptParser {
     flushChoices(state.builder, state.pendingChoices);
     flushPendingVoice(state);
     
-    try {
-      validateLabelReferences(state);
-    } catch (VnParseException e) {
-      state.errors.add(e);
-    }
+    validateLabelReferences(state);
 
     if (!state.errors.isEmpty()) {
       throw new MultipleParseErrorsException(state.errors);
@@ -3379,16 +3375,16 @@ public class VnScriptParser {
     return "__inline_" + base.toLowerCase(Locale.ROOT) + "_" + hash;
   }
 
-  private void validateLabelReferences(ParseState state) throws IOException {
+  private void validateLabelReferences(ParseState state) {
     for (LabelReference ref : state.labelReferences) {
       if (ref.label == null || ref.label.isBlank()) continue;
       if (!state.declaredLabels.containsKey(ref.label)) {
-        throw parseError(
+        state.errors.add(parseError(
             ref.source,
             ref.line,
             "Undefined label '" + ref.label + "' referenced by " + ref.kind,
             ref.rawLine
-        );
+        ));
       }
     }
   }
@@ -3699,7 +3695,8 @@ public class VnScriptParser {
     return sb.toString();
   }
 
-  private String parseAssetDeclarationPath(String raw) {
+  /** Decodes VNS asset declarations for both the parser and the project dependency scan. */
+  public static String parseAssetDeclarationPath(String raw) {
     String value = raw.trim();
     boolean quoted = false;
     boolean escaped = false;

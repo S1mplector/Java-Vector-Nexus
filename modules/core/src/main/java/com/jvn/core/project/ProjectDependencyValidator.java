@@ -43,6 +43,7 @@ import com.jvn.core.menu.config.MenuScreenSpec;
 import com.jvn.core.text.TextValues;
 import com.jvn.core.vn.VnArgTokenizer;
 import com.jvn.core.vn.LayeredCharacterResolver;
+import com.jvn.core.vn.script.MultipleParseErrorsException;
 import com.jvn.core.vn.script.VnScriptParser;
 import com.jvn.core.vn.stage.VnStagePresetLoader;
 
@@ -183,6 +184,10 @@ public final class ProjectDependencyValidator {
       ".codex", "build", "out", "target", "dist", "save", "saves", "logs",
       "node_modules", "__macosx");
 
+  private static final Pattern WINDOWS_DEVICE =
+      Pattern.compile("(?i)^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\\..*)?$");
+  private static final Pattern WINDOWS_INVALID =
+      Pattern.compile("[<>:\"/\\\\|?*\\x00-\\x1f]|[. ]$");
   private static final Pattern INCLUDE_PATTERN =
       Pattern.compile("^@include\\s+(.+)$", Pattern.CASE_INSENSITIVE);
   private static final Pattern BACKGROUND_PATTERN =
@@ -252,16 +257,19 @@ public final class ProjectDependencyValidator {
           if (dir.equals(ctx.root)) return FileVisitResult.CONTINUE;
           String name = dir.getFileName() == null ? "" : dir.getFileName().toString().toLowerCase(Locale.ROOT);
           if (SKIPPED_DIRECTORIES.contains(name)) return FileVisitResult.SKIP_SUBTREE;
+          checkExportName(ctx, dir);
           return FileVisitResult.CONTINUE;
         }
 
         @Override
         public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
           if (!attrs.isRegularFile()) return FileVisitResult.CONTINUE;
+          checkExportName(ctx, file);
           String rel = ctx.rel(file);
           ctx.files.add(file);
           ctx.filesByRel.put(rel, file);
-          ctx.filesByLowerRel.put(rel.toLowerCase(Locale.ROOT), rel);
+          ctx.filesByLowerRel.merge(rel.toLowerCase(Locale.ROOT), rel,
+              (a, b) -> a.compareTo(b) < 0 ? a : b);
           if (isKnownMediaAsset(rel)) ctx.knownAssets.add(rel);
           String ext = extension(rel);
           if ("jes".equals(ext) && isTimelineFile(rel)) {
@@ -275,6 +283,23 @@ public final class ProjectDependencyValidator {
           "Could not index project files: " + ex.getMessage(), null);
     }
     ctx.files.sort(Comparator.comparing(ctx::rel));
+  }
+
+  // Check names on the build host even when its own filesystem permits both spellings.
+  private static void checkExportName(ValidationContext ctx, Path path) {
+    String name = path.getFileName().toString();
+    String rel = ctx.rel(path);
+    if (WINDOWS_DEVICE.matcher(name).matches() || WINDOWS_INVALID.matcher(name).find()) {
+      ctx.add(Severity.WARNING, "packaging", rel,
+          "This name cannot be extracted reliably on Windows. Rename it and update its references.", rel);
+    }
+    String previous = ctx.exportNames.putIfAbsent(rel.toLowerCase(Locale.ROOT), rel);
+    if (previous != null && !previous.equals(rel)) {
+      boolean first = rel.compareTo(previous) < 0;
+      ctx.add(Severity.WARNING, "packaging", first ? rel : previous,
+          "These paths differ only in case and can overwrite each other on a case-insensitive volume.",
+          first ? previous : rel);
+    }
   }
 
   private static void inspectPackaging(ValidationContext ctx) {
@@ -469,13 +494,26 @@ public final class ProjectDependencyValidator {
         inspectJesFile(ctx, file);
       }
     }
+    // A fragment can jump to labels declared by its parent. Only suppress standalone
+    // diagnostics when the containing script parsed successfully, in either file order.
+    ctx.standaloneFindings.forEach((script, findings) -> {
+      if (ctx.includedScripts.contains(script) && !ctx.launchableScripts.contains(script)) return;
+      for (Finding f : findings) ctx.add(f.severity(), f.category(), f.location(), f.message(), f.target());
+    });
   }
 
   private static void inspectVnsFile(ValidationContext ctx, Path file, VnScriptParser parser) {
     String rel = ctx.rel(file);
-    List<String> physicalLines = readLines(ctx, file);
+    String script;
+    try {
+      script = Files.readString(file, StandardCharsets.UTF_8);
+    } catch (IOException unreadable) {
+      ctx.add(Severity.ERROR, "script", rel, "Could not read VNS script: " + shortMessage(unreadable), rel);
+      return;
+    }
+    List<String> physicalLines = script.lines().toList();
     List<String> lines = List.of(LayeredCharacterResolver
-        .collapseLayerDirectiveContinuations(String.join("\n", physicalLines))
+        .collapseLayerDirectiveContinuations(script)
         .split("\\R", -1));
     for (int i = 0; i < lines.size(); i++) {
       String trimmed = lines.get(i).trim();
@@ -488,10 +526,35 @@ public final class ProjectDependencyValidator {
       inspectVnsLine(ctx, file, rel + ":" + (i + 1), lines.get(i));
     }
 
+    Map<String, String> includes = new HashMap<>();
+    List<Finding> standalone = new ArrayList<>();
+    ctx.standaloneFindings.put(rel, standalone);
     try {
-      String script = Files.readString(file, StandardCharsets.UTF_8);
-      parser.parse(new ByteArrayInputStream(script.getBytes(StandardCharsets.UTF_8)), rel,
-          includePath -> ProjectScripts.openInclude(ctx.root.toFile(), includePath));
+      var scenario = parser.parse(new ByteArrayInputStream(script.getBytes(StandardCharsets.UTF_8)), rel,
+          includePath -> {
+            Path included = ProjectScripts.resolveInclude(ctx.root.toFile(), includePath);
+            var stream = Files.newInputStream(included);
+            includes.put(includePath, ctx.rel(included));
+            return stream;
+          });
+      ctx.includedScripts.addAll(includes.values());
+      VnsFlowCheck.inspect(scenario, physicalLines, (line, label, missing) -> {
+        standalone.add(new Finding(missing ? Severity.WARNING : Severity.INFO, "flow", rel + ":" + line,
+            missing ? "Local goto refers to an undefined label"
+                : "No static path from this script's start. Check external entry points before removing this label.",
+            label));
+      });
+    } catch (MultipleParseErrorsException ex) {
+      for (var error : ex.getErrors()) {
+        String source = includes.getOrDefault(error.getSourceName(), rel);
+        String where = source + ":" + error.getLineNumber();
+        String message = error.getDetailMessage();
+        if (source.equals(rel) && message.startsWith("Undefined label")) {
+          standalone.add(new Finding(Severity.ERROR, "script", where, message, source));
+        } else {
+          ctx.add(Severity.ERROR, "script", where, message, source);
+        }
+      }
     } catch (IOException | RuntimeException ex) {
       ctx.add(Severity.ERROR, "script", rel,
           "VNS parse failed: " + shortMessage(ex), rel);
@@ -513,27 +576,27 @@ public final class ProjectDependencyValidator {
     Matcher include = INCLUDE_PATTERN.matcher(line);
     if (include.matches()) {
       validateReference(ctx, include.group(1), RefKind.SCRIPT, location, sourceFile,
-          true, Severity.WARNING, "script");
+          true, Severity.WARNING, "include");
       return;
     }
 
     Matcher background = BACKGROUND_PATTERN.matcher(line);
     if (background.matches()) {
-      validateReference(ctx, background.group(2), RefKind.IMAGE, location, sourceFile,
+      validateReference(ctx, VnScriptParser.parseAssetDeclarationPath(background.group(2)), RefKind.IMAGE, location, sourceFile,
           true, Severity.WARNING, "asset");
       return;
     }
 
     Matcher charImg = CHARIMG_PATTERN.matcher(line);
     if (charImg.matches()) {
-      validateReference(ctx, charImg.group(3), RefKind.IMAGE, location, sourceFile,
+      validateReference(ctx, VnScriptParser.parseAssetDeclarationPath(charImg.group(3)), RefKind.IMAGE, location, sourceFile,
           true, Severity.WARNING, "asset");
       return;
     }
 
     Matcher charLayer = CHARLAYER_PATTERN.matcher(line);
     if (charLayer.matches()) {
-      validateReference(ctx, charLayer.group(3), RefKind.IMAGE, location, sourceFile,
+      validateReference(ctx, VnScriptParser.parseAssetDeclarationPath(charLayer.group(3)), RefKind.IMAGE, location, sourceFile,
           true, Severity.WARNING, "asset");
       return;
     }
@@ -828,6 +891,9 @@ public final class ProjectDependencyValidator {
     Optional<ResolvedReference> resolved = resolveReference(ctx, path, effectiveKind, sourceFile);
     if (resolved.isPresent()) {
       String rel = resolved.get().resolved();
+      if (effectiveKind == RefKind.SCRIPT && !"include".equals(category)) {
+        ctx.launchableScripts.add(rel);
+      }
       if (isKnownMediaAsset(rel) || isMediaKind(effectiveKind)) {
         ctx.referencedAssets.add(rel);
       }
@@ -1251,7 +1317,8 @@ public final class ProjectDependencyValidator {
     int query = t.indexOf('?');
     if (query >= 0) t = t.substring(0, query);
     int fragment = t.indexOf('#');
-    if (fragment > 0) t = t.substring(0, fragment);
+    // A # before the extension can be part of a quoted filename ("hero #1.png").
+    if (fragment > 0 && fragment > t.lastIndexOf('.')) t = t.substring(0, fragment);
     t = t.replace('\\', '/').trim();
     while (t.startsWith("./")) t = t.substring(2);
     while (t.startsWith("/")) t = t.substring(1);
@@ -1264,8 +1331,12 @@ public final class ProjectDependencyValidator {
     private final List<Path> files = new ArrayList<>();
     private final Map<String, Path> filesByRel = new LinkedHashMap<>();
     private final Map<String, String> filesByLowerRel = new HashMap<>();
+    private final Map<String, String> exportNames = new HashMap<>();
     private final Set<String> knownAssets = new LinkedHashSet<>();
     private final Set<String> referencedAssets = new LinkedHashSet<>();
+    private final Map<String, List<Finding>> standaloneFindings = new LinkedHashMap<>();
+    private final Set<String> includedScripts = new HashSet<>();
+    private final Set<String> launchableScripts = new HashSet<>();
     private final Set<String> timelineIds = new LinkedHashSet<>();
     private final Set<String> stagePresetIds = new LinkedHashSet<>();
     private final List<NamedReference> timelineUses = new ArrayList<>();
@@ -1281,9 +1352,9 @@ public final class ProjectDependencyValidator {
     private String rel(Path file) {
       Path absolute = file.toAbsolutePath().normalize();
       try {
-        return normalizePath(root.relativize(absolute).toString());
+        return root.relativize(absolute).toString().replace(File.separatorChar, '/');
       } catch (IllegalArgumentException ex) {
-        return normalizePath(absolute.toString());
+        return absolute.toString().replace(File.separatorChar, '/');
       }
     }
 
