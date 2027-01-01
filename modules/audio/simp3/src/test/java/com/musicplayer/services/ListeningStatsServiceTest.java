@@ -5,7 +5,10 @@ import com.musicplayer.data.repositories.InMemorySongRepository;
 import com.musicplayer.data.repositories.SongRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -72,7 +75,7 @@ public class ListeningStatsServiceTest {
 
     @Test
     void recentlyPlayed_ordering() {
-        long now = System.currentTimeMillis();
+        long now = Instant.parse("2027-01-13T12:00:00Z").toEpochMilli();
         Song a = song(1, "A", "T1"); a.setLastPlayed(now - 10_000);
         Song b = song(2, "B", "T2"); b.setLastPlayed(now - 5_000);
         Song c = song(3, "C", "T3"); c.setLastPlayed(now - 20_000);
@@ -84,28 +87,48 @@ public class ListeningStatsServiceTest {
         assertEquals(a, recent.get(1));
     }
 
-    @Test
-    void counts_today_week_month() {
-        ZoneId zone = ZoneId.systemDefault();
-        LocalDate today = LocalDate.now();
+    @ParameterizedTest
+    @CsvSource({
+        "2027-01-13, 1, 2, 3", // ordinary Wednesday
+        "2027-01-01, 2, 3, 2", // month and today overlap; the week starts in December
+        "2027-01-04, 2, 2, 3", // Monday
+        "2027-02-01, 3, 3, 3", // all boundaries coincide
+        "2027-03-28, 1, 2, 3", // daylight-saving time starts in Amsterdam
+        "2027-10-31, 1, 2, 3"  // daylight-saving time ends in Amsterdam
+    })
+    void counts_today_week_month(String date, int todayCount, int weekCount, int monthCount) {
+        ZoneId zone = ZoneId.of("Europe/Amsterdam");
+        LocalDate today = LocalDate.parse(date);
+        Clock clock = Clock.fixed(today.atTime(12, 0).atZone(zone).toInstant(), zone);
+        svc = new ListeningStatsService(repo, clock);
         long startOfDay = today.atStartOfDay(zone).toInstant().toEpochMilli();
         long startOfWeek = today.minusDays(today.getDayOfWeek().getValue() - 1)
                 .atStartOfDay(zone).toInstant().toEpochMilli();
-        long startOfMonth = today.withDayOfMonth(1).atStartOfDay(zone)
-                .toInstant().toEpochMilli();
+        long startOfMonth = today.withDayOfMonth(1).atStartOfDay(zone).toInstant().toEpochMilli();
 
-        Song todaySong = song(1, "A", "Today"); todaySong.setLastPlayed(startOfDay + 1);
-        Song weekSong = song(2, "B", "Week"); weekSong.setLastPlayed(startOfWeek + 1);
-        Song monthSong = song(3, "C", "Month"); monthSong.setLastPlayed(startOfMonth + 1);
-        Song oldSong = song(4, "D", "Old"); oldSong.setLastPlayed(Instant.now().minusSeconds(60L * 60 * 24 * 40).toEpochMilli());
+        Song todaySong = song(1, "A", "Today"); todaySong.setLastPlayed(startOfDay);
+        Song weekSong = song(2, "B", "Week"); weekSong.setLastPlayed(startOfWeek);
+        Song monthSong = song(3, "C", "Month"); monthSong.setLastPlayed(startOfMonth);
+        Song oldSong = song(4, "D", "Old");
+        oldSong.setLastPlayed(Math.min(startOfWeek, startOfMonth) - 1);
         repo.save(todaySong); repo.save(weekSong); repo.save(monthSong); repo.save(oldSong);
 
-        assertEquals(1, svc.getSongsPlayedToday());
-        // week: includes today + weekSong (>= startOfWeek)
-        assertTrue(svc.getSongsPlayedThisWeek() >= 2);
-        // month: includes those in week plus monthSong
-        assertTrue(svc.getSongsPlayedThisMonth() >= 3);
-        // ensure old is excluded from month
-        assertTrue(svc.getSongsPlayedThisMonth() <= 3);
+        assertEquals(todayCount, svc.getSongsPlayedToday());
+        assertEquals(weekCount, svc.getSongsPlayedThisWeek());
+        assertEquals(monthCount, svc.getSongsPlayedThisMonth());
+    }
+
+    @Test
+    void countsUseTheClocksZoneAtMidnight() {
+        Song previousUtcDay = song(1, "A", "Yesterday in UTC");
+        previousUtcDay.setLastPlayed(Instant.parse("2026-12-31T16:00:00Z").toEpochMilli());
+        repo.save(previousUtcDay);
+        Instant now = Instant.parse("2027-01-01T00:30:00Z");
+        var utc = new ListeningStatsService(repo, Clock.fixed(now, ZoneId.of("UTC")));
+        var pacific = new ListeningStatsService(repo, Clock.fixed(now, ZoneId.of("America/Los_Angeles")));
+        assertEquals(0, utc.getSongsPlayedToday());
+        assertEquals(1, pacific.getSongsPlayedToday());
+        assertEquals(0, utc.getSongsPlayedThisMonth());
+        assertEquals(1, pacific.getSongsPlayedThisMonth());
     }
 }

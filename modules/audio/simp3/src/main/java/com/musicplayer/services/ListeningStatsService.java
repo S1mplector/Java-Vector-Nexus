@@ -1,7 +1,7 @@
 package com.musicplayer.services;
 
+import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -16,9 +16,17 @@ import com.musicplayer.data.repositories.SongRepository;
 public class ListeningStatsService {
     
     private final SongRepository songRepository;
-    
+    private final Clock clock;
+
+    /** Counts calendar periods in the user's current time zone. */
     public ListeningStatsService(SongRepository songRepository) {
+        this(songRepository, Clock.systemDefaultZone());
+    }
+
+    /** Uses the clock's date and zone for calendar boundaries, including daylight-saving changes. */
+    ListeningStatsService(SongRepository songRepository, Clock clock) {
         this.songRepository = songRepository;
+        this.clock = clock;
     }
     
     /**
@@ -40,8 +48,8 @@ public class ListeningStatsService {
      * @return Number of songs played today
      */
     public int getSongsPlayedToday() {
-        LocalDate today = LocalDate.now();
-        long startOfDay = today.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        LocalDate today = LocalDate.now(clock);
+        long startOfDay = today.atStartOfDay(clock.getZone()).toInstant().toEpochMilli();
         
         return (int) songRepository.findAll().stream()
             .filter(song -> song.getLastPlayed() >= startOfDay)
@@ -54,9 +62,9 @@ public class ListeningStatsService {
      * @return Number of songs played this week
      */
     public int getSongsPlayedThisWeek() {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
         LocalDate weekStart = today.minusDays(today.getDayOfWeek().getValue() - 1);
-        long startOfWeek = weekStart.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        long startOfWeek = weekStart.atStartOfDay(clock.getZone()).toInstant().toEpochMilli();
         
         return (int) songRepository.findAll().stream()
             .filter(song -> song.getLastPlayed() >= startOfWeek)
@@ -69,9 +77,9 @@ public class ListeningStatsService {
      * @return Number of songs played this month
      */
     public int getSongsPlayedThisMonth() {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
         LocalDate monthStart = today.withDayOfMonth(1);
-        long startOfMonth = monthStart.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        long startOfMonth = monthStart.atStartOfDay(clock.getZone()).toInstant().toEpochMilli();
         
         return (int) songRepository.findAll().stream()
             .filter(song -> song.getLastPlayed() >= startOfMonth)
