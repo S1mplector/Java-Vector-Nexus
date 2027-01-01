@@ -4,13 +4,10 @@ import static com.jvn.editor.ui.actioneditor.PuppeteerControls.*;
 import static com.jvn.editor.ui.actioneditor.PuppeteerSidebarControls.*;
 
 import java.io.File;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -19,7 +16,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Properties;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -68,7 +64,6 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.TextField;
-import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
@@ -493,6 +488,7 @@ public class PuppeteerWindow extends Stage {
     private SplitPane previewFocusSplit;
     private StackPane workspaceModeHost;
     private final DockingWorkspace docking = new DockingWorkspace(new DockingHost());
+    final WorkspacePresets workspacePresets = new WorkspacePresets(docking, new PresetsHost(), this);
     /** The preview and timeline while they fill the window, or {@code null} at other times. */
     private BorrowedPanels previewFocusPanels;
     public boolean dirty = false;
@@ -557,8 +553,6 @@ public class PuppeteerWindow extends Stage {
     private static final double BASE_UI_FONT_SIZE = 12.0;
     private static final Insets TOOLBAR_COMMAND_BAR_PADDING_DYNAMIC = new Insets(6, 10, 0, 10);
     private static final Insets TOOLBAR_COMMAND_BAR_PADDING_COMPACT = new Insets(1, 4, 0, 4);
-    private static final String WORKSPACE_PRESET_NAME_SUFFIX = ".name";
-    private static final String WORKSPACE_PRESET_PAYLOAD_SUFFIX = ".payload";
     private static final PropertyType[] CAMERA_INTERACTION_PROPERTIES = {
         PropertyType.CAMERA_X,
         PropertyType.CAMERA_Y,
@@ -2510,7 +2504,7 @@ public class PuppeteerWindow extends Stage {
         Menu dockersMenu = new Menu("Dockers");
         dockersMenu.setOnShowing(e -> docking.fillMenu(dockersMenu));
         docking.fillMenu(dockersMenu);
-        Menu workspacePresetsMenu = buildWorkspacePresetsMenu();
+        Menu workspacePresetsMenu = workspacePresets.createMenu();
 
         Menu layoutMenu = new Menu("Layout");
         layoutMenu.getItems().addAll(
@@ -3565,260 +3559,28 @@ public class PuppeteerWindow extends Stage {
         }
     }
 
-    private Menu buildWorkspacePresetsMenu() {
-        Menu menu = new Menu("Workspace Presets");
-        menu.setOnShowing(event -> populateWorkspacePresetsMenu(menu));
-        populateWorkspacePresetsMenu(menu);
-        return menu;
-    }
-
-    private void populateWorkspacePresetsMenu(Menu menu) {
-        if (menu == null) return;
-        menu.getItems().clear();
-        MenuItem balanced = new MenuItem("Balanced Floating Tools");
-        balanced.setOnAction(event -> applyWorkspacePreset("balanced"));
-        MenuItem animation = new MenuItem("Animation Controls");
-        animation.setOnAction(event -> applyWorkspacePreset("animation"));
-        MenuItem preview = new MenuItem("Clean Preview");
-        preview.setOnAction(event -> applyWorkspacePreset("preview"));
-        MenuItem export = new MenuItem("Register & Export");
-        export.setOnAction(event -> applyWorkspacePreset("export"));
-        MenuItem saveCurrent = new MenuItem("Save Current Workspace...");
-        saveCurrent.setDisable(workspacePrefs == null);
-        saveCurrent.setOnAction(event -> saveCurrentWorkspacePresetDialog());
-        Menu saved = new Menu("Saved Workspaces");
-        populateSavedWorkspaceMenu(saved, false);
-        Menu delete = new Menu("Delete Saved Workspace");
-        populateSavedWorkspaceMenu(delete, true);
-        menu.getItems().addAll(
-            balanced,
-            animation,
-            preview,
-            export,
-            new SeparatorMenuItem(),
-            saveCurrent,
-            saved,
-            delete
-        );
-    }
-
-    private void populateSavedWorkspaceMenu(Menu menu, boolean deleteMode) {
-        if (menu == null) return;
-        menu.getItems().clear();
-        List<String> presetIds = savedWorkspacePresetIds();
-        if (presetIds.isEmpty()) {
-            MenuItem empty = new MenuItem("No Saved Workspaces");
-            empty.setDisable(true);
-            menu.getItems().add(empty);
-            return;
+    /** Gives the saved workspaces access to the layout of the window, see {@link WorkspacePresets}. */
+    private final class PresetsHost implements WorkspacePresets.Host {
+        @Override public PuppeteerWorkspacePrefs prefs() {
+            return workspacePrefs;
         }
-        for (String presetId : presetIds) {
-            String name = workspacePrefs.getString(workspacePresetKey(presetId, WORKSPACE_PRESET_NAME_SUFFIX))
-                .orElse(presetId);
-            MenuItem item = new MenuItem(deleteMode ? "Delete " + name : name);
-            if (deleteMode) {
-                item.setOnAction(event -> deleteWorkspacePreset(presetId));
-            } else {
-                item.setOnAction(event -> applySavedWorkspacePreset(presetId));
-            }
-            menu.getItems().add(item);
+
+        @Override public void describeLayout(PuppeteerWorkspacePrefs target) {
+            captureWorkspacePrefsInto(target);
         }
-    }
 
-    private List<String> savedWorkspacePresetIds() {
-        if (workspacePrefs == null) return List.of();
-        List<String> ids = new ArrayList<>();
-        for (String id : DockLayoutFormat.parseDockIdList(workspacePrefs.getString(PuppeteerWorkspacePrefs.KEY_WORKSPACE_PRESET_ORDER).orElse(""))) {
-            if (workspacePrefs.getString(workspacePresetKey(id, WORKSPACE_PRESET_PAYLOAD_SUFFIX)).isPresent()
-                && !ids.contains(id)) {
-                ids.add(id);
-            }
+        @Override public void savedLayoutChanged() {
+            applyWorkspacePrefs();
+            refreshSidebarTabs();
+            refreshToolbarCommandSummary();
+            updateStatusBar();
         }
-        return ids;
-    }
 
-    private void saveCurrentWorkspacePresetDialog() {
-        if (workspacePrefs == null) return;
-        TextInputDialog dialog = new TextInputDialog("My Workspace");
-        dialog.initOwner(this);
-        dialog.setTitle("Save Workspace Preset");
-        dialog.setHeaderText("Save Current Workspace");
-        dialog.setContentText("Name:");
-        dialog.showAndWait()
-            .map(String::trim)
-            .filter(name -> !name.isBlank())
-            .ifPresent(this::saveCurrentWorkspacePreset);
-    }
-
-    private void saveCurrentWorkspacePreset(String name) {
-        if (workspacePrefs == null || name == null || name.isBlank()) return;
-        String payload = captureWorkspacePresetPayload();
-        if (payload.isBlank()) return;
-        String presetId = workspacePresetId(name);
-        workspacePrefs.setString(workspacePresetKey(presetId, WORKSPACE_PRESET_NAME_SUFFIX), name.trim());
-        workspacePrefs.setString(workspacePresetKey(presetId, WORKSPACE_PRESET_PAYLOAD_SUFFIX), payload);
-        List<String> order = new ArrayList<>(savedWorkspacePresetIds());
-        if (!order.contains(presetId)) {
-            order.add(presetId);
+        @Override public void toolbarsArranged() {
+            persistWorkspacePrefsNow();
+            refreshToolbarCommandSummary();
+            updateStatusBar();
         }
-        workspacePrefs.setString(PuppeteerWorkspacePrefs.KEY_WORKSPACE_PRESET_ORDER, DockLayoutFormat.formatDockIdList(order));
-        workspacePrefs.save();
-    }
-
-    private void applySavedWorkspacePreset(String presetId) {
-        if (workspacePrefs == null || presetId == null || presetId.isBlank()) return;
-        workspacePrefs.getString(workspacePresetKey(presetId, WORKSPACE_PRESET_PAYLOAD_SUFFIX))
-            .ifPresent(this::applyWorkspacePresetPayload);
-    }
-
-    private void deleteWorkspacePreset(String presetId) {
-        if (workspacePrefs == null || presetId == null || presetId.isBlank()) return;
-        workspacePrefs.remove(workspacePresetKey(presetId, WORKSPACE_PRESET_NAME_SUFFIX));
-        workspacePrefs.remove(workspacePresetKey(presetId, WORKSPACE_PRESET_PAYLOAD_SUFFIX));
-        List<String> order = new ArrayList<>(savedWorkspacePresetIds());
-        order.remove(presetId);
-        workspacePrefs.setString(PuppeteerWorkspacePrefs.KEY_WORKSPACE_PRESET_ORDER, DockLayoutFormat.formatDockIdList(order));
-        workspacePrefs.save();
-    }
-
-    private String captureWorkspacePresetPayload() {
-        PuppeteerWorkspacePrefs snapshot = PuppeteerWorkspacePrefs.transientPrefs();
-        captureWorkspacePrefsInto(snapshot);
-        snapshot.remove(PuppeteerWorkspacePrefs.KEY_VIEWPORT_PAN_X);
-        snapshot.remove(PuppeteerWorkspacePrefs.KEY_VIEWPORT_PAN_Y);
-        snapshot.remove(PuppeteerWorkspacePrefs.KEY_VIEWPORT_ZOOM);
-        snapshot.remove(PuppeteerWorkspacePrefs.KEY_TIMELINE_PLAYHEAD);
-        Properties props = new Properties();
-        props.putAll(snapshot.snapshotEntries());
-        try {
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            props.store(out, "Puppeteer workspace preset");
-            return Base64.getEncoder().encodeToString(out.toByteArray());
-        } catch (IOException ex) {
-            return "";
-        }
-    }
-
-    private void applyWorkspacePresetPayload(String payload) {
-        if (workspacePrefs == null || payload == null || payload.isBlank()) return;
-        Properties props = new Properties();
-        try {
-            byte[] bytes = Base64.getDecoder().decode(payload.trim());
-            props.load(new ByteArrayInputStream(bytes));
-        } catch (IOException | IllegalArgumentException ex) {
-            return;
-        }
-        clearWorkspaceLayoutPrefs(workspacePrefs);
-        for (String key : props.stringPropertyNames()) {
-            workspacePrefs.setString(key, props.getProperty(key, ""));
-        }
-        workspacePrefs.save();
-        applyWorkspacePrefs();
-        refreshSidebarTabs();
-        refreshToolbarCommandSummary();
-        updateStatusBar();
-    }
-
-    private void clearWorkspaceLayoutPrefs(PuppeteerWorkspacePrefs prefs) {
-        if (prefs == null) return;
-        prefs.remove(PuppeteerWorkspacePrefs.DIVIDER_TOP);
-        prefs.remove(PuppeteerWorkspacePrefs.DIVIDER_TOP_RIGHT);
-        prefs.remove(PuppeteerWorkspacePrefs.DIVIDER_BOTTOM);
-        prefs.remove(PuppeteerWorkspacePrefs.DIVIDER_CONTENT);
-        prefs.remove(PuppeteerWorkspacePrefs.DIVIDER_CODE_PANE);
-        prefs.remove(PuppeteerWorkspacePrefs.DIVIDER_TOOLBAR);
-        prefs.remove(PuppeteerWorkspacePrefs.DIVIDER_PREVIEW_FOCUS);
-        prefs.remove(PuppeteerWorkspacePrefs.KEY_TOP_TOOLBAR_VISIBLE);
-        prefs.remove(PuppeteerWorkspacePrefs.KEY_TOOLBAR_LAYOUT_MODE);
-        prefs.remove(PuppeteerWorkspacePrefs.KEY_UI_SCALE);
-        prefs.remove(PuppeteerWorkspacePrefs.KEY_DOCK_TOOLBAR_ORDER);
-        prefs.remove(PuppeteerWorkspacePrefs.KEY_DOCK_HIDDEN_ITEMS);
-        prefs.remove(PuppeteerWorkspacePrefs.KEY_DOCK_DYNAMIC_SLOTS);
-        prefs.remove(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_ENABLED);
-        prefs.remove(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_EDGE);
-        prefs.remove(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_OFFSET);
-        prefs.remove(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_WIDTH);
-        prefs.remove(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_HEIGHT);
-        prefs.remove(PuppeteerWorkspacePrefs.KEY_EDGE_BAR_ITEMS);
-        prefs.removeKeysStartingWith(PuppeteerWorkspacePrefs.KEY_DOCK_SLOT_PREFIX);
-        prefs.removeKeysStartingWith(PuppeteerWorkspacePrefs.KEY_FLOATING_DOCKER_PREFIX);
-    }
-
-    private String workspacePresetKey(String presetId, String suffix) {
-        return PuppeteerWorkspacePrefs.KEY_WORKSPACE_PRESET_PREFIX + presetId + suffix;
-    }
-
-    private static String workspacePresetId(String name) {
-        String source = name == null ? "" : name.trim().toLowerCase(Locale.ROOT);
-        StringBuilder out = new StringBuilder();
-        boolean dash = false;
-        for (int i = 0; i < source.length(); i++) {
-            char c = source.charAt(i);
-            if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) {
-                out.append(c);
-                dash = false;
-            } else if (!dash && out.length() > 0) {
-                out.append('-');
-                dash = true;
-            }
-        }
-        while (out.length() > 0 && out.charAt(out.length() - 1) == '-') {
-            out.deleteCharAt(out.length() - 1);
-        }
-        return out.length() == 0 ? "workspace" : out.toString();
-    }
-
-    private void applyWorkspacePreset(String preset) {
-        if (preset == null || preset.isBlank()) return;
-        switch (preset.trim().toLowerCase(Locale.ROOT)) {
-            case "animation" -> {
-                docking.floatToolbar("toolbar-transport", 14, 14);
-                docking.floatToolbar("toolbar-duration", 260, 14);
-                docking.floatToolbar("toolbar-property", 14, 92);
-                docking.floatToolbar("toolbar-keyframes", 220, 92);
-                docking.floatToolbar("toolbar-snap", 560, 92);
-                docking.floatToolbar("toolbar-preview", 700, 92);
-                docking.floatToolbar("toolbar-orbit", 14, 170);
-                docking.hideFloatingExcept(Set.of("toolbar-transport", "toolbar-duration", "toolbar-property",
-                    "toolbar-keyframes", "toolbar-snap", "toolbar-preview", "toolbar-orbit"));
-            }
-            case "preview" -> {
-                docking.floatToolbar("toolbar-transport", 14, 14);
-                docking.floatToolbar("toolbar-preview", 260, 14);
-                docking.floatToolbar("toolbar-snap", 620, 14);
-                docking.floatToolbar("toolbar-orbit", 14, 92);
-                docking.hideFloatingExcept(
-                    Set.of("toolbar-transport", "toolbar-preview", "toolbar-snap", "toolbar-orbit"));
-            }
-            case "export" -> {
-                docking.hideFloatingExcept(Set.of("toolbar-register", "toolbar-export", "toolbar-diagnostics",
-                    "toolbar-help", "toolbar-transport"));
-                docking.floatToolbar("toolbar-register", 14, 14);
-                docking.floatToolbar("toolbar-export", 310, 14);
-                docking.floatToolbar("toolbar-diagnostics", 470, 14);
-                docking.floatToolbar("toolbar-help", 610, 14);
-                docking.floatToolbar("toolbar-transport", 14, 92);
-            }
-            default -> {
-                docking.floatToolbar("toolbar-transport", 14, 14);
-                docking.floatToolbar("toolbar-history", 260, 14);
-                docking.floatToolbar("toolbar-duration", 410, 14);
-                docking.floatToolbar("toolbar-register", 620, 14);
-                docking.floatToolbar("toolbar-export", 880, 14);
-                docking.floatToolbar("toolbar-presets", 14, 92);
-                docking.floatToolbar("toolbar-property", 180, 92);
-                docking.floatToolbar("toolbar-keyframes", 360, 92);
-                docking.floatToolbar("toolbar-snap", 660, 92);
-                docking.floatToolbar("toolbar-preview", 800, 92);
-                docking.floatToolbar("toolbar-orbit", 14, 170);
-                docking.floatToolbar("toolbar-audio", 170, 170);
-                docking.floatToolbar("toolbar-diagnostics", 430, 170);
-                docking.floatToolbar("toolbar-help", 560, 170);
-            }
-        }
-        persistWorkspacePrefsNow();
-        refreshToolbarCommandSummary();
-        updateStatusBar();
     }
 
     private void syncCodePaneVisibilityState() {

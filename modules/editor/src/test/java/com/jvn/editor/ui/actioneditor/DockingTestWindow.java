@@ -81,13 +81,7 @@ final class DockingTestWindow implements AutoCloseable {
 
     /** Saves the current layout under a name, like Save Current Workspace after the name was entered. */
     void saveWorkspace(String name) {
-        try {
-            var save = PuppeteerWindow.class.getDeclaredMethod("saveCurrentWorkspacePreset", String.class);
-            save.setAccessible(true);
-            save.invoke(window, name);
-        } catch (ReflectiveOperationException e) {
-            throw new AssertionError(e);
-        }
+        window.workspacePresets.save(name);
     }
 
     /** Applies styles and sizes, which a shown window does before each frame. */
