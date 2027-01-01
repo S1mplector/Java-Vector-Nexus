@@ -26,7 +26,8 @@ public class CodeExporter {
         CURRENT(true, true, true),
         /**
          * Loses the easing on the way to keyframes at fractions of a microsecond, because the end of an action and
-         * the start of the next one were rounded differently.
+         * the start of the next one were rounded differently. A mirrored member of a group that changes its scale is
+         * mirrored twice.
          */
         UNEVEN_ROUNDING(false, true, true),
         /** Rough where a group and its member both move, and wrong where the position and the pivot are both keyed. */
@@ -704,7 +705,9 @@ public class CodeExporter {
         AnimationProject project, String target, EntityTrack track, PropertyType property, Format format) {
         if (project == null) return track.getKeyframes(property);
         if (!format.fitted) return project.getRoughEffectiveKeyframes(target, property);
-        List<Keyframe> keyframes = project.getEffectiveKeyframes(target, property);
+        List<Keyframe> keyframes = format.current
+            ? project.getEffectiveKeyframes(target, property)
+            : project.getTwiceMirroredEffectiveKeyframes(target, property);
         if (project.getSceneEntitySnapshot(target) == null || !PivotOffsets.applies(track, property)) return keyframes;
         return PivotOffsets.fit(track, property, keyframes,
             time -> exportedValue(project, target, track, property, format, time));
@@ -714,7 +717,9 @@ public class CodeExporter {
     private static double exportedValue(
         AnimationProject project, String target, EntityTrack track, PropertyType property, Format format, double timeMs) {
         if (project == null) return track.getValueAt(property, timeMs);
-        double value = project.computeValueAt(target, property, timeMs, property.getDefaultValue());
+        double value = format.current
+            ? project.computeDetachedValueAt(target, property, timeMs)
+            : project.computeValueAt(target, property, timeMs, property.getDefaultValue());
         return format.fitted ? value - PivotOffsets.at(project, target, property, timeMs) : value;
     }
 

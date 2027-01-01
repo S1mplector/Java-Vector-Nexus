@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.DoubleUnaryOperator;
 
 import com.jvn.core.animation.TimelineData;
 import com.jvn.core.vn.VnEyeFocusProfile;
@@ -1118,12 +1119,12 @@ public class AnimationProject {
         Set<String> constraintStack = constraints.containsKey(entityName)
             ? new HashSet<>()
             : Collections.emptySet();
-        return computeEffectiveEntityTransform(entityName, timeMs, fallbackLocalValues, true, constraintStack);
+        return computeEffectiveEntityTransform(entityName, timeMs, fallbackLocalValues, true, true, constraintStack);
     }
 
     EffectiveEntityTransform computeUnconstrainedEntityTransform(String entityName, double timeMs) {
         return computeEffectiveEntityTransform(
-            entityName, timeMs, Collections.emptyMap(), false, Collections.emptySet());
+            entityName, timeMs, Collections.emptyMap(), true, false, Collections.emptySet());
     }
 
     EffectiveEntityTransform computeUnconstrainedEntityTransform(
@@ -1132,13 +1133,20 @@ public class AnimationProject {
         Map<PropertyType, Double> fallbackLocalValues
     ) {
         return computeEffectiveEntityTransform(
-            entityName, timeMs, fallbackLocalValues, false, Collections.emptySet());
+            entityName, timeMs, fallbackLocalValues, true, false, Collections.emptySet());
     }
 
+    /**
+     * Returns where groups and constraints put an entity at a time.
+     *
+     * @param ownMirror whether the horizontal scale includes the entity's own {@link PropertyType#MIRROR_X}. That of
+     *     its groups and of a constraint's target is always included.
+     */
     private EffectiveEntityTransform computeEffectiveEntityTransform(
         String entityName,
         double timeMs,
         Map<PropertyType, Double> fallbackLocalValues,
+        boolean ownMirror,
         boolean applyConstraints,
         Set<String> constraintStack
     ) {
@@ -1156,7 +1164,7 @@ public class AnimationProject {
         double scaleX = localValueAt(track, PropertyType.SCALE_X, timeMs, fallbackLocalValues);
         double scaleY = localValueAt(track, PropertyType.SCALE_Y, timeMs, fallbackLocalValues);
         double mirrorX = localValueAt(track, PropertyType.MIRROR_X, timeMs, fallbackLocalValues);
-        scaleX *= mirrorFactor(mirrorX);
+        if (ownMirror) scaleX *= mirrorFactor(mirrorX);
         double alpha = localValueAt(track, PropertyType.ALPHA, timeMs, fallbackLocalValues);
         double visibility = localValueAt(track, PropertyType.VISIBILITY, timeMs, fallbackLocalValues);
 
@@ -1229,6 +1237,7 @@ public class AnimationProject {
                 timeMs,
                 Collections.emptyMap(),
                 true,
+                true,
                 constraintStack
             );
             return applyConstraint(transform, target, constraint);
@@ -1290,10 +1299,42 @@ public class AnimationProject {
     }
 
     /**
+     * Returns the value that a property needs so that the entity moves on its own the way it moves with its groups and
+     * constraint. It is the same as that of {@link #computeValueAt(String, PropertyType, double)}, except that the
+     * horizontal scale doesn't include the entity's own mirroring. {@link PropertyType#MIRROR_X} has keyframes of its
+     * own, which turn the entity again when a timeline is played.
+     */
+    double computeDetachedValueAt(String entityName, PropertyType property, double timeMs) {
+        EntityTrack track = entityTracks.get(entityName);
+        if (property != PropertyType.SCALE_X || track == null || !track.hasKeyframes(PropertyType.MIRROR_X)
+            || !(usesEffectiveGroupTransform(track, property) || usesConstraintTransform(track, property))) {
+            return computeValueAt(entityName, property, timeMs);
+        }
+        return computeEffectiveEntityTransform(
+            entityName, timeMs, Collections.emptyMap(), false, true, new HashSet<>()).scaleX();
+    }
+
+    /**
      * Returns the keyframes that move an entity on its own the way it moves with its groups and constraint. They
-     * follow the preview closely, also where several movements with different easings overlap.
+     * follow the preview closely, also where several movements with different easings overlap. Their values are those
+     * of {@link #computeDetachedValueAt}.
      */
     public List<Keyframe> getEffectiveKeyframes(String entityName, PropertyType property) {
+        EntityTrack track = entityTracks.get(entityName);
+        if (property != PropertyType.SCALE_X || track == null || !track.hasKeyframes(PropertyType.MIRROR_X)) {
+            return getTwiceMirroredEffectiveKeyframes(entityName, property);
+        }
+        DoubleUnaryOperator scale = time -> computeDetachedValueAt(entityName, property, time);
+        List<Keyframe> keyframes = getRoughEffectiveKeyframes(entityName, property);
+        if (!usesEffectiveGroupTransform(track, property) && !usesConstraintTransform(track, property)) return keyframes;
+        return KeyframeFitter.fit(KeyframeFitter.candidates(keyframes, List.of(), scale), scale, bakeTolerance(property));
+    }
+
+    /**
+     * Like {@link #getEffectiveKeyframes}, but the horizontal scale includes the entity's own mirroring, which then
+     * plays twice. Older versions exported it that way, and it is kept to recognize their code.
+     */
+    List<Keyframe> getTwiceMirroredEffectiveKeyframes(String entityName, PropertyType property) {
         List<Keyframe> keyframes = getRoughEffectiveKeyframes(entityName, property);
         EntityTrack track = entityTracks.get(entityName);
         boolean mixed = usesEffectiveGroupTransform(track, property) || usesConstraintTransform(track, property);

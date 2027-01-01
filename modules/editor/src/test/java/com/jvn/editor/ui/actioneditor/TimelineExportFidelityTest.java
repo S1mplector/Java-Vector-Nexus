@@ -79,6 +79,26 @@ class TimelineExportFidelityTest {
         assertEquals(2, restored.getTrack("arm").getKeyframes(PropertyType.X).size());
     }
 
+    @Test
+    void mirroredMemberOfAScaledGroupIsMirroredOnce() {
+        AnimationProject project = rig();
+        EntityTrack arm = project.getTrack("arm");
+        arm.addKeyframe(PropertyType.MIRROR_X, new Keyframe(0, 1));
+        arm.addKeyframe(PropertyType.MIRROR_X, new Keyframe(1000, 0));
+        EntityTrack group = project.getGroup("rig").getGroupTrack();
+        group.addKeyframe(PropertyType.SCALE_X, new Keyframe(0, 1));
+        group.addKeyframe(PropertyType.SCALE_X, new Keyframe(1000, 2));
+
+        TimelineData.Track game = game(CodeExporter.export(project)).getTrack("arm");
+
+        for (double time = 0; time <= 1000; time += 100) {
+            double mirrored = Math.cos(Math.PI * game.getValueAt(TimelineData.Property.MIRROR_X, time));
+            assertEquals(project.computeEffectiveEntityTransform("arm", time).scaleX(),
+                mirrored * game.getValueAt(TimelineData.Property.SCALE_X, time), 0.005, "at " + time);
+        }
+        assertOlderCodeRestores(project, false, CodeExporter.Format.UNEVEN_ROUNDING);
+    }
+
     /** {@code arm} is at (300, 400) in the scene and belongs to the group {@code rig}, which has no keyframes yet. */
     private static AnimationProject rig() {
         AnimationProject project = new AnimationProject();
