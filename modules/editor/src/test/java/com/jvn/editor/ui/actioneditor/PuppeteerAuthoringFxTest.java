@@ -34,37 +34,44 @@ class PuppeteerAuthoringFxTest {
                 Files.copy(image, root.resolve(name + ".png"));
             }
         }
-        FxToolkit.runFx(() -> {
-            var window = new PuppeteerWindow();
-            try {
-                window.setProjectRoot(root.toFile());
-                window.setTimelineName("arrival");
-                var scene = new JesScene2D();
-                var actor = new Sprite2D("shy.png", 100, 300);
-                actor.setPosition(310, 420);
-                scene.add(actor);
-                scene.registerEntity("ginger", actor);
-                var backdrop = new Panel2D(1920, 1080);
-                scene.add(backdrop);
-                scene.registerEntity("bg_current", backdrop);
-                window.setLaunchSceneSnapshot(PuppeteerLauncherPanel.resolveSnapshot("""
-                    @character ginger "Ginger"
-                    @charimg ginger shy shy.png
-                    @charimg ginger smile smile.png
-                    [show ginger right shy]
-                    Narrator: Hello.
-                    """, 4));
-                window.setScene(scene);
-                window.timelinePanel.setSelectedEntity("ginger");
-                window.timelinePanel.setSelectedProperty(PropertyType.X);
-                window.getScene().getRoot().applyCss();
-                window.getScene().getRoot().layout();
-                check.accept(window);
-            } finally {
-                PuppeteerWindows.closeWithoutSaving(window);
-            }
-            return null;
-        });
+        var reads = new java.util.concurrent.atomic.AtomicReference<java.util.concurrent.CompletableFuture<Void>>();
+        try {
+            FxToolkit.runFx(() -> {
+                var window = new PuppeteerWindow();
+                try {
+                    window.setProjectRoot(root.toFile());
+                    window.setTimelineName("arrival");
+                    var scene = new JesScene2D();
+                    var actor = new Sprite2D("shy.png", 100, 300);
+                    actor.setPosition(310, 420);
+                    scene.add(actor);
+                    scene.registerEntity("ginger", actor);
+                    var backdrop = new Panel2D(1920, 1080);
+                    scene.add(backdrop);
+                    scene.registerEntity("bg_current", backdrop);
+                    window.setLaunchSceneSnapshot(PuppeteerLauncherPanel.resolveSnapshot("""
+                        @character ginger "Ginger"
+                        @charimg ginger shy shy.png
+                        @charimg ginger smile smile.png
+                        [show ginger right shy]
+                        Narrator: Hello.
+                        """, 4));
+                    window.setScene(scene);
+                    window.timelinePanel.setSelectedEntity("ginger");
+                    window.timelinePanel.setSelectedProperty(PropertyType.X);
+                    window.getScene().getRoot().applyCss();
+                    window.getScene().getRoot().layout();
+                    check.accept(window);
+                } finally {
+                    reads.set(window.releaseThumbnails());
+                    PuppeteerWindows.closeWithoutSaving(window);
+                }
+                return null;
+            });
+        } finally {
+            // JUnit can only remove the temporary project once Windows has released both PNGs.
+            if (reads.get() != null) reads.get().get(10, java.util.concurrent.TimeUnit.SECONDS);
+        }
     }
 
     @Test void emptyApplyAndClearingAReplacementAreGuarded() throws Exception {

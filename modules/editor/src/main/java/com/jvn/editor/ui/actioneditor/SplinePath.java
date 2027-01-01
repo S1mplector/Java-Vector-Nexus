@@ -100,22 +100,37 @@ public class SplinePath {
      * @param totalDurationMs currently unused
      */
     public static List<Point> buildControlPoints(EntityTrack track, double totalDurationMs) {
-        List<Keyframe> xFrames = track.getKeyframes(PropertyType.X);
-        List<Keyframe> yFrames = track.getKeyframes(PropertyType.Y);
+        return sampleMotion(track, 0.0, 0.0, 1).keys();
+    }
 
-        if (xFrames.isEmpty() && yFrames.isEmpty()) return new ArrayList<>();
+    record Motion(List<Point> keys, List<Point> samples) {}
 
-        java.util.Set<Double> timesSet = new java.util.TreeSet<>();
-        for (Keyframe kf : xFrames) timesSet.add(kf.getTimeMs());
-        for (Keyframe kf : yFrames) timesSet.add(kf.getTimeMs());
-        List<Double> times = new ArrayList<>(timesSet);
-
-        List<Point> points = new ArrayList<>();
-        for (double t : times) {
-            double x = track.getValueAt(PropertyType.X, t);
-            double y = track.getValueAt(PropertyType.Y, t);
-            points.add(new Point(x, y));
+    /** Sample the same two easing functions as playback, without rounding off corners. */
+    static Motion sampleMotion(EntityTrack track, double baseX, double baseY, int segments) {
+        var times = new java.util.TreeSet<Double>();
+        for (Keyframe key : track.getKeyframes(PropertyType.X)) times.add(key.getTimeMs());
+        for (Keyframe key : track.getKeyframes(PropertyType.Y)) times.add(key.getTimeMs());
+        var keys = new ArrayList<Point>();
+        var samples = new ArrayList<Point>();
+        double previous = 0;
+        for (double time : times) {
+            if (!keys.isEmpty()) {
+                for (int i = 1; i < segments; i++) {
+                    double t = previous + (time - previous) * i / segments;
+                    samples.add(positionAt(track, t, baseX, baseY));
+                }
+            }
+            Point point = positionAt(track, time, baseX, baseY);
+            keys.add(point);
+            samples.add(point);
+            previous = time;
         }
-        return points;
+        return new Motion(keys, samples);
+    }
+
+    private static Point positionAt(EntityTrack track, double time, double baseX, double baseY) {
+        return new Point(
+            track.hasKeyframes(PropertyType.X) ? track.getValueAt(PropertyType.X, time) : baseX,
+            track.hasKeyframes(PropertyType.Y) ? track.getValueAt(PropertyType.Y, time) : baseY);
     }
 }

@@ -3,6 +3,7 @@ package com.jvn.editor.ui.actioneditor;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.jvn.core.animation.Easing;
+import com.jvn.core.animation.EasingSpec;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -90,6 +91,27 @@ class AnimationClipTest {
 
         assertEquals(0.0, target.getValueAt(PropertyType.X, 1000), 0.01);
         assertEquals(-200.0, target.getValueAt(PropertyType.X, 1500), 0.01);
+    }
+
+    @Test
+    void reversedMotionReflectsTheCurveOfEachIncomingSegment() {
+        EntityTrack track = new EntityTrack("hero");
+        track.addKeyframe(PropertyType.X, new Keyframe(0, -10, Easing.Type.LINEAR));
+        track.addKeyframe(PropertyType.X, new Keyframe(100, 90, Easing.Type.EASE_OUT_QUAD));
+        track.addKeyframe(PropertyType.X, new Keyframe(400, 120,
+            EasingSpec.cubicBezier(0.2, -0.1, 0.6, 1.2), Easing.Interpolation.TWEEN));
+        track.addKeyframe(PropertyType.X, new Keyframe(600, 240,
+            EasingSpec.curve(0.2, 0.4, 0.8, 0.95), Easing.Interpolation.TWEEN));
+        track.addKeyframe(PropertyType.X, new Keyframe(750, 150, Easing.Type.LINEAR, Easing.Interpolation.HOLD));
+        track.addKeyframe(PropertyType.X, new Keyframe(900, 100, Easing.Type.LINEAR, Easing.Interpolation.STEP));
+        AnimationClip clip = new AnimationClip("entrance");
+        clip.captureFromTrack(track, 0, 900);
+        EntityTrack reverse = new EntityTrack("reverse");
+        AnimationClip.deserialize(clip.reversed().serialize()).applyToTrack(reverse, 100, 2);
+        for (int t = 0; t <= 900; t += 5) {
+            assertEquals(track.getValueAt(PropertyType.X, t),
+                reverse.getValueAt(PropertyType.X, 100 + (900 - t) * 2), 0.001, "source time " + t);
+        }
     }
 
     @Test

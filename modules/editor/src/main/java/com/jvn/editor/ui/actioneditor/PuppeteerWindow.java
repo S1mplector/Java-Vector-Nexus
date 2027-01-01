@@ -208,6 +208,8 @@ public class PuppeteerWindow extends Stage {
     private ComboBox<PropertyType> cbProperty;
     private ToggleButton cbSnap;
     private TextField tfSnapMs;
+    private PreviewFrameGrid frameGrid = PreviewFrameGrid.DEFAULT;
+    private boolean snapByFrame;
     ToggleButton cbOrbitTool;
     private ToggleButton cbOrbitAlign;
     private ToggleButton cbRuntimePreview;
@@ -1245,12 +1247,11 @@ public class PuppeteerWindow extends Stage {
         tfSnapMs = new TextField("50");
         tfSnapMs.setPrefWidth(56);
         tfSnapMs.setStyle(STYLE_TEXT_FIELD);
-        tfSnapMs.setTooltip(new Tooltip("Snap step in milliseconds"));
+        tfSnapMs.setTooltip(new Tooltip("Snap step in milliseconds, or 1f for one preview frame"));
         tfSnapMs.setOnAction(e -> applySnapStepFromField());
         tfSnapMs.focusedProperty().addListener((obs, wasFocused, isFocused) -> {
             if (!isFocused) applySnapStepFromField();
         });
-        tfSnapMs.setTooltip(new Tooltip("Snap step in milliseconds"));
 
         HBox snapBox = new HBox(4, cbSnap, tfSnapMs);
         snapBox.setAlignment(Pos.CENTER_LEFT);
@@ -2382,6 +2383,28 @@ public class PuppeteerWindow extends Stage {
             timelinePanel.refresh();
         });
 
+        MenuItem previousFrame = new MenuItem("Previous Frame");
+        previousFrame.setAccelerator(new KeyCodeCombination(KeyCode.COMMA, KeyCombination.ALT_DOWN));
+        previousFrame.setOnAction(e -> stepFrame(false));
+        MenuItem nextFrame = new MenuItem("Next Frame");
+        nextFrame.setAccelerator(new KeyCodeCombination(KeyCode.PERIOD, KeyCombination.ALT_DOWN));
+        nextFrame.setOnAction(e -> stepFrame(true));
+
+        Menu previewRate = new Menu("Preview Frame Rate");
+        ToggleGroup rates = new ToggleGroup();
+        for (int fps : new int[]{12, 15, 24, 25, 30, 48, 50, 60, 120}) {
+            RadioMenuItem rate = new RadioMenuItem(fps + " fps");
+            rate.setToggleGroup(rates);
+            rate.setSelected(fps == frameGrid.fps());
+            rate.setOnAction(e -> {
+                frameGrid = new PreviewFrameGrid(fps);
+                animationPreview.setFrameGrid(frameGrid);
+                if (snapByFrame) setFrameSnapStep();
+                updateStatusBar();
+            });
+            previewRate.getItems().add(rate);
+        }
+
         MenuItem miTimelinePrevKey = new MenuItem("Previous Keyframe");
         miTimelinePrevKey.setAccelerator(new KeyCodeCombination(KeyCode.LEFT, KeyCombination.SHORTCUT_DOWN));
         miTimelinePrevKey.setOnAction(e -> {
@@ -2411,6 +2434,13 @@ public class PuppeteerWindow extends Stage {
         miTimelineSnap.setOnAction(e -> setTimelineSnapEnabled(miTimelineSnap.isSelected()));
         Menu snapStepMenu = new Menu("Snap Step");
         ToggleGroup snapStepGroup = new ToggleGroup();
+        RadioMenuItem frameStep = new RadioMenuItem("One Preview Frame");
+        frameStep.setToggleGroup(snapStepGroup);
+        frameStep.setOnAction(e -> {
+            setFrameSnapStep();
+            setTimelineSnapEnabled(true);
+        });
+        snapStepMenu.getItems().addAll(frameStep, new SeparatorMenuItem());
         for (double step : new double[] {1.0, 10.0, 33.0, 50.0, 100.0, 250.0, 500.0}) {
             RadioMenuItem item = new RadioMenuItem(String.format(Locale.ROOT, "%.0f ms", step));
             item.setUserData(step);
@@ -2423,6 +2453,7 @@ public class PuppeteerWindow extends Stage {
         timelineMenu.getItems().addAll(
             miJumpStart, miJumpEnd,
             new SeparatorMenuItem(),
+            previousFrame, nextFrame, previewRate,
             miTimelinePrevKey, miTimelineNextKey,
             new SeparatorMenuItem(),
             miTimelineFocusSel, miTimelineZoomFit,
@@ -2440,9 +2471,10 @@ public class PuppeteerWindow extends Stage {
             miTimelineFocusSel.setDisable(!hasSelection);
             miTimelineFitDuration.setDisable(project == null);
             miTimelineSnap.setSelected(timelinePanel != null && timelinePanel.isSnapEnabled());
+            frameStep.setSelected(snapByFrame);
             for (MenuItem item : snapStepMenu.getItems()) {
                 if (item instanceof RadioMenuItem radio && item.getUserData() instanceof Double preset) {
-                    radio.setSelected(timelinePanel != null && Math.abs(preset - timelinePanel.getSnapStepMs()) < 0.001);
+                    radio.setSelected(!snapByFrame && timelinePanel != null && Math.abs(preset - timelinePanel.getSnapStepMs()) < 0.001);
                 }
             }
         });
@@ -2506,6 +2538,15 @@ public class PuppeteerWindow extends Stage {
         miShowCodePane.setOnAction(e -> setCodePaneVisible(miShowCodePane.isSelected()));
         CheckMenuItem miOnionSkin = new CheckMenuItem("Onion Skin Preview");
         miOnionSkin.setOnAction(e -> animationPreview.setOnionSkinning(miOnionSkin.isSelected()));
+        Menu onionCount = new Menu("Onion Frames per Side");
+        ToggleGroup counts = new ToggleGroup();
+        for (int count : new int[]{1, 2, 3, 5, 8, 10}) {
+            RadioMenuItem item = new RadioMenuItem(Integer.toString(count));
+            item.setToggleGroup(counts);
+            item.setSelected(count == 3);
+            item.setOnAction(e -> animationPreview.setOnionFrames(count));
+            onionCount.getItems().add(item);
+        }
         CheckMenuItem miInterpolationGhosts = new CheckMenuItem("Interpolation Ghosts");
         miInterpolationGhosts.setOnAction(e -> animationPreview.setShowInterpolationGhosts(miInterpolationGhosts.isSelected()));
         CheckMenuItem miShowSafeGuides = new CheckMenuItem("Show Safe Guides");
@@ -2565,7 +2606,7 @@ public class PuppeteerWindow extends Stage {
             new SeparatorMenuItem(),
             CompositionGuideOverlay.createMenu(),
             new SeparatorMenuItem(),
-            miOnionSkin,
+            miOnionSkin, onionCount,
             miInterpolationGhosts,
             miShowSafeGuides,
             miShowTitleGuides,
@@ -7779,12 +7820,31 @@ public class PuppeteerWindow extends Stage {
         refreshToolbarCommandSummary();
     }
 
+    void stepFrame(boolean forward) {
+        if (project == null || resolvePoseFirst()) return;
+        if (project.isPlaying()) pause();
+        timelinePanel.navigateTo(frameGrid.step(project.getPlayheadMs(), forward, project.getTotalDurationMs()));
+    }
+
+    private void setFrameSnapStep() {
+        snapByFrame = true;
+        timelinePanel.setSnapStepMs(frameGrid.intervalMs());
+        tfSnapMs.setText("1f");
+        updateStatusBar();
+        refreshToolbarCommandSummary();
+    }
+
+    private String snapFieldText() {
+        if (snapByFrame) return "1f";
+        double step = timelinePanel.getSnapStepMs();
+        return step == Math.rint(step) ? String.format(Locale.ROOT, "%.0f", step) : Double.toString(step);
+    }
+
     private void setTimelineSnapStep(double stepMs) {
         if (timelinePanel == null) return;
+        snapByFrame = false;
         timelinePanel.setSnapStepMs(stepMs);
-        if (tfSnapMs != null) {
-            tfSnapMs.setText(String.format(Locale.ROOT, "%.0f", timelinePanel.getSnapStepMs()));
-        }
+        if (tfSnapMs != null) tfSnapMs.setText(snapFieldText());
         updateStatusBar();
         refreshToolbarCommandSummary();
     }
@@ -9665,7 +9725,7 @@ public class PuppeteerWindow extends Stage {
         if (statusModeLabel != null) {
             List<String> modes = new ArrayList<>();
             modes.add(timelinePanel != null && timelinePanel.isSnapEnabled()
-                ? "Snap " + String.format(Locale.ROOT, "%.0fms", timelinePanel.getSnapStepMs())
+                ? "Snap " + snapFieldText() + (snapByFrame ? " (" + frameGrid.fps() + " fps)" : "ms")
                 : "Snap Off");
             if (autoKeyEnabled) modes.add("Auto-Key");
             if (runtimeParityPreview) modes.add("Runtime");
@@ -9833,6 +9893,7 @@ public class PuppeteerWindow extends Stage {
             {"Space", "Play / Pause"},
             {"Home", "Rewind"},
             {"Page Up / Down", "Jump to previous / next keyframe"},
+            {"Alt + , / .", "Step one preview frame backward / forward"},
             {"K", "Add keyframe at playhead"},
             {"Del", "Delete selected keyframe"},
             {"Ctrl/Cmd + Alt + F", "Focus timeline on selection"},
@@ -9889,14 +9950,18 @@ public class PuppeteerWindow extends Stage {
     }
 
     private void applySnapStepFromField() {
-        try {
-            double step = NumberFields.parse(tfSnapMs.getText().trim());
-            timelinePanel.setSnapStepMs(step);
-            tfSnapMs.setText(String.format(Locale.ROOT, "%.0f", timelinePanel.getSnapStepMs()));
-        } catch (Exception ex) {
-            tfSnapMs.setText(String.format(Locale.ROOT, "%.0f", timelinePanel.getSnapStepMs()));
+        String raw = tfSnapMs.getText().trim();
+        if (raw.equalsIgnoreCase("1f")) {
+            setFrameSnapStep();
+            return;
         }
-        updateStatusBar();
+        try {
+            double step = NumberFields.parse(raw);
+            if (Double.isFinite(step)) setTimelineSnapStep(step);
+        } catch (NumberFormatException ignored) {
+            // Restore the active interval on invalid input.
+        }
+        tfSnapMs.setText(snapFieldText());
     }
 
     public void showAddAudioCueDialog() {
@@ -10852,9 +10917,14 @@ public class PuppeteerWindow extends Stage {
         return createIfMissing ? project.getOrCreateTrack(TimelinePanel.RUNTIME_CAMERA_TARGET) : null;
     }
 
+    java.util.concurrent.CompletableFuture<Void> releaseThumbnails() {
+        return expressionPreviewPanel.releaseThumbnails();
+    }
+
     @Override
     public void close() {
         if (playbackTimer != null) playbackTimer.stop();
+        releaseThumbnails();
         if (animationPreview != null) animationPreview.dispose();
         super.close();
     }

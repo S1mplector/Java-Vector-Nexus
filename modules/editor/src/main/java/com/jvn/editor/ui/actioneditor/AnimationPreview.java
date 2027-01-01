@@ -41,21 +41,6 @@ import javafx.scene.paint.Color;
 public class AnimationPreview extends VBox {
     private static final double PIVOT_MIN = 0.0;
     
-    /**
-     * Get the constrained transform for an entity at a given time.
-     * Applies parent-child and look-at constraints if present.
-     */
-    private ConstraintEvaluator.ConstrainedTransform getConstrainedTransform(
-            String entityName, double baseX, double baseY, double baseRotationDeg,
-            double baseScaleX, double baseScaleY, double timeMs) {
-        if (project == null) {
-            return new ConstraintEvaluator.ConstrainedTransform(baseX, baseY, baseRotationDeg, baseScaleX, baseScaleY);
-        }
-        
-        Constraint constraint = project.getConstraint(entityName);
-        return ConstraintEvaluator.evaluate(entityName, baseX, baseY, baseRotationDeg, baseScaleX, baseScaleY,
-            constraint, project, timeMs);
-    }
     private static final double PIVOT_MAX = 1.0;
     private static final double TRANSFORM_EPSILON = 1e-6;
     private static final double VIEW_ZOOM_MIN = 0.35;
@@ -297,6 +282,7 @@ public class AnimationPreview extends VBox {
     private AnimationProject project;
     private boolean onionSkinning = false;
     private int onionFrames = 3;
+    private PreviewFrameGrid frameGrid = PreviewFrameGrid.DEFAULT;
     private boolean showInterpolationGhosts = false;
     private boolean showSpriteRegions = false;
     private SpritePixelAnalyzer pixelAnalyzer;
@@ -502,6 +488,7 @@ public class AnimationPreview extends VBox {
 
     /** Stops preview activity and releases raster/project references held by this view. */
     public void dispose() {
+        motionPathCache.clear();
         stopSpriteRegionAnimation();
         if (viewportFocusAnimation != null) {
             viewportFocusAnimation.stop();
@@ -614,6 +601,7 @@ public class AnimationPreview extends VBox {
     }
 
     public void setProject(AnimationProject project) {
+        motionPathCache.clear();
         this.project = project;
         if (project != null) {
             setOrbitAnchors(project.getOrbitAnchorsView());
@@ -1224,13 +1212,15 @@ public class AnimationPreview extends VBox {
         return null;
     }
 
-    private static final class MotionPathCache {
-        int modCount = -1;
-        java.util.List<SplinePath.Point> controlPoints;
-        java.util.List<SplinePath.Point> curve;
-    }
+    private record MotionPathCache(int revision, double baseX, double baseY, SplinePath.Motion motion) {}
 
-    private final java.util.Map<EntityTrack, MotionPathCache> motionPathCache = new java.util.IdentityHashMap<>();
+    // Paths contain points only. Weak keys allow deleted or replaced tracks to be collected.
+    private final Map<EntityTrack, MotionPathCache> motionPathCache = new java.util.WeakHashMap<>();
+
+    private double baseline(Entity2D entity, EntityTrack track, PropertyType property) {
+        Double initial = project.getInitialSnapshotValue(track.getEntityName(), property);
+        return initial != null ? initial : PuppeteerEntityValues.fallbackPropertyValue(entity, property);
+    }
 
     private void drawMotionPaths() {
         if (project == null) return;
@@ -1240,19 +1230,24 @@ public class AnimationPreview extends VBox {
         applyCameraTransform();
 
         for (EntityTrack track : project.getTracks()) {
-            MotionPathCache cache = motionPathCache.computeIfAbsent(track, k -> new MotionPathCache());
-            if (cache.modCount != track.getModCount() || cache.controlPoints == null) {
-                cache.controlPoints = SplinePath.buildControlPoints(track, project.getTotalDurationMs());
-                cache.curve = cache.controlPoints.size() >= 2 
-                    ? SplinePath.catmullRom(cache.controlPoints, 16) 
-                    : java.util.Collections.emptyList();
-                cache.modCount = track.getModCount();
+            if (!track.isVisible()) continue;
+            boolean xKeys = track.hasKeyframes(PropertyType.X);
+            boolean yKeys = track.hasKeyframes(PropertyType.Y);
+            if (!xKeys && !yKeys) continue;
+            Entity2D entity = scene.find(track.getEntityName());
+            double baseX = xKeys ? 0 : baseline(entity, track, PropertyType.X);
+            double baseY = yKeys ? 0 : baseline(entity, track, PropertyType.Y);
+            MotionPathCache cache = motionPathCache.get(track);
+            if (cache == null || cache.revision() != track.getModCount()
+                    || cache.baseX() != baseX || cache.baseY() != baseY) {
+                cache = new MotionPathCache(track.getModCount(), baseX, baseY,
+                    SplinePath.sampleMotion(track, baseX, baseY, 16));
+                motionPathCache.put(track, cache);
             }
 
-            java.util.List<SplinePath.Point> controlPoints = cache.controlPoints;
+            List<SplinePath.Point> controlPoints = cache.motion().keys();
             if (controlPoints.size() < 2) continue;
-
-            java.util.List<SplinePath.Point> curve = cache.curve;
+            List<SplinePath.Point> curve = cache.motion().samples();
             boolean isSelectedPath = selectedEntityName != null
                 && selectedEntityName.equals(track.getEntityName());
             Color stroke = isSelectedPath
@@ -1283,107 +1278,26 @@ public class AnimationPreview extends VBox {
         gc.restore();
     }
 
+    private static final List<PropertyType> GHOST_CHANNELS = List.of(
+        PropertyType.X, PropertyType.Y, PropertyType.ROTATION,
+        PropertyType.SCALE_X, PropertyType.SCALE_Y, PropertyType.MIRROR_X,
+        PropertyType.PIVOT_X, PropertyType.PIVOT_Y);
+
     private void drawOnionSkins() {
         if (project == null) return;
-        double z = Math.max(1e-6, displayScale);
         double now = project.getPlayheadMs();
-        double dur = project.getTotalDurationMs();
-        double step = 66.666; // Fixed 15 FPS equivalent
-
+        double duration = project.getTotalDurationMs();
         gc.save();
         applyCameraTransform();
-
         for (EntityTrack track : project.getTracks()) {
-            java.util.List<Keyframe> xFrames = track.getKeyframes(PropertyType.X);
-            java.util.List<Keyframe> yFrames = track.getKeyframes(PropertyType.Y);
-            if (xFrames.isEmpty() && yFrames.isEmpty()) continue;
-
-            boolean hasPivotX = !track.getKeyframes(PropertyType.PIVOT_X).isEmpty();
-            boolean hasPivotY = !track.getKeyframes(PropertyType.PIVOT_Y).isEmpty();
-            boolean hasRotation = !track.getKeyframes(PropertyType.ROTATION).isEmpty();
-            boolean hasScaleX = !track.getKeyframes(PropertyType.SCALE_X).isEmpty();
-            boolean hasScaleY = !track.getKeyframes(PropertyType.SCALE_Y).isEmpty();
-            boolean hasMirrorX = !track.getKeyframes(PropertyType.MIRROR_X).isEmpty();
-
-            Entity2D entity = scene != null ? scene.find(track.getEntityName()) : null;
-            Image spriteImage = null;
-            double entityW = 20.0 / z;
-            double entityH = 20.0 / z;
-            if (entity instanceof com.jvn.core.scene2d.Sprite2D sprite) {
-                entityW = Math.max(1.0, sprite.getWidth());
-                entityH = Math.max(1.0, sprite.getHeight());
-                spriteImage = resolveSourceImage(sprite.getImagePath());
-            }
-
-            for (int i = -onionFrames; i <= onionFrames; i++) {
-                if (i == 0) continue;
-                double t = now + i * step;
-                if (t < 0 || t > dur) continue;
-
-                double baseX = track.getValueAt(PropertyType.X, t);
-                double baseY = track.getValueAt(PropertyType.Y, t);
-                double baseRot = hasRotation ? track.getValueAt(PropertyType.ROTATION, t) : 0.0;
-                double baseScaleX = hasScaleX ? track.getValueAt(PropertyType.SCALE_X, t) : 1.0;
-                if (hasMirrorX) baseScaleX *= mirrorFactor(track.getValueAt(PropertyType.MIRROR_X, t));
-                double baseScaleY = hasScaleY ? track.getValueAt(PropertyType.SCALE_Y, t) : 1.0;
-                
-                ConstraintEvaluator.ConstrainedTransform constrained = getConstrainedTransform(
-                    track.getEntityName(), baseX, baseY, baseRot, baseScaleX, baseScaleY, t);
-                double x = constrained.x;
-                double y = constrained.y;
-                double rot = Math.toRadians(constrained.rotationDeg);
-                double sX = constrained.scaleX;
-                double sY = constrained.scaleY;
-
-                double alpha = 0.3 * (1.0 - Math.abs(i) / (double)(onionFrames + 1));
-                Color color = i < 0 ? Color.web("#f38ba8", alpha) : Color.web("#58d68d", alpha);
-
-                gc.setStroke(color);
-                gc.setLineWidth(1.5 / z);
-
-                if (hasPivotX || hasPivotY || hasRotation || hasScaleX || hasScaleY || hasMirrorX) {
-                    double pivX = hasPivotX ? track.getValueAt(PropertyType.PIVOT_X, t) : 0.5;
-                    double pivY = hasPivotY ? track.getValueAt(PropertyType.PIVOT_Y, t) : 0.5;
-
-                    gc.save();
-                    gc.translate(x, y);
-                    gc.rotate(Math.toDegrees(rot));
-                    gc.scale(sX, sY);
-                    
-                    double offX = -pivX * entityW;
-                    double offY = -pivY * entityH;
-                    
-                    if (spriteImage != null) {
-                        gc.setGlobalAlpha(alpha + 0.1);
-                        gc.drawImage(spriteImage, offX, offY, entityW, entityH);
-                        gc.setStroke(color);
-                        gc.setLineWidth(2.0 / z);
-                        gc.strokeRect(offX, offY, entityW, entityH);
-                    } else {
-                        gc.strokeRect(offX, offY, entityW, entityH);
-                    }
-
-                    gc.setFill(color);
-                    double pivDot = 2.0 / z / Math.max(0.01, Math.max(Math.abs(sX), Math.abs(sY)));
-                    gc.fillOval(-pivDot, -pivDot, pivDot * 2, pivDot * 2);
-                    gc.restore();
-                } else {
-                    double offX = -0.5 * entityW;
-                    double offY = -0.5 * entityH;
-                    if (spriteImage != null) {
-                        gc.setGlobalAlpha(alpha + 0.1);
-                        gc.drawImage(spriteImage, x + offX, y + offY, entityW, entityH);
-                        gc.setStroke(color);
-                        gc.setLineWidth(2.0 / z);
-                        gc.strokeRect(x + offX, y + offY, entityW, entityH);
-                    } else {
-                        gc.strokeRect(x + offX, y + offY, entityW, entityH);
-                    }
-                }
-
-                gc.setFill(color);
-                gc.setFont(javafx.scene.text.Font.font(8.0 / z));
-                gc.fillText(String.format(Locale.ROOT, "%.0f", t), x + entityW / 2 + (2.0 / z), y);
+            if (!track.isVisible() || GHOST_CHANNELS.stream().noneMatch(track::hasKeyframes)) continue;
+            GhostSprite sprite = ghostSprite(track);
+            for (int offset = -onionFrames; offset <= onionFrames; offset++) {
+                if (offset == 0) continue;
+                double time = frameGrid.neighbor(now, offset);
+                if (time < 0 || time > duration) continue;
+                double opacity = 0.3 * (1.0 - Math.abs(offset) / (double)(onionFrames + 1));
+                drawGhost(track, sprite, time, Color.web(offset < 0 ? "#f38ba8" : "#58d68d", opacity));
             }
         }
         gc.restore();
@@ -1391,148 +1305,74 @@ public class AnimationPreview extends VBox {
 
     private void drawInterpolationGhosts() {
         if (project == null || selectedEntityName == null || selectedEntityName.isBlank()) return;
-
         EntityTrack track = project.getTrack(selectedEntityName);
-        if (track == null) return;
+        if (track == null || !track.isVisible()) return;
 
-        java.util.List<Keyframe> xKeyframes = track.getKeyframes(PropertyType.X);
-        if (xKeyframes.isEmpty()) return;
-
-        double now = project.getPlayheadMs();
-        double dur = project.getTotalDurationMs();
-
-        // Sort keyframes by time
-        xKeyframes.sort(java.util.Comparator.comparingDouble(Keyframe::getTimeMs));
-
-        // Find previous and next keyframes around current playhead
-        Keyframe prevKfX = null, nextKfX = null;
-        for (Keyframe kf : xKeyframes) {
-            if (kf.getTimeMs() <= now) {
-                if (prevKfX == null || kf.getTimeMs() > prevKfX.getTimeMs()) {
-                    prevKfX = kf;
-                }
-            } else {
-                if (nextKfX == null || kf.getTimeMs() < nextKfX.getTimeMs()) {
-                    nextKfX = kf;
-                }
-            }
+        // Use every transform channel, without sorting or modifying the live keyframe lists.
+        var times = new java.util.TreeSet<Double>();
+        for (PropertyType channel : GHOST_CHANNELS) {
+            for (Keyframe key : track.getKeyframes(channel)) times.add(key.getTimeMs());
         }
-
-        // If playhead is before all keyframes, use first two keyframes
-        if (prevKfX == null && nextKfX != null && xKeyframes.size() >= 2) {
-            prevKfX = xKeyframes.get(0);
-            nextKfX = xKeyframes.get(1);
-        }
-        // If playhead is after all keyframes, use last two keyframes
-        else if (nextKfX == null && prevKfX != null && xKeyframes.size() >= 2) {
-            prevKfX = xKeyframes.get(xKeyframes.size() - 2);
-            nextKfX = xKeyframes.get(xKeyframes.size() - 1);
-        }
-
-        if (prevKfX == null || nextKfX == null) return;
-        
-        double startTime = prevKfX.getTimeMs();
-        double endTime = nextKfX.getTimeMs();
-        double span = endTime - startTime;
-        if (span <= 0) return;
-        
-        double z = Math.max(1e-6, displayScale);
-        int ghostCount = Math.max(2, Math.min(20, interpolationGhostCount));
-        
+        if (times.size() < 2) return;
+        Double start = times.floor(project.getPlayheadMs());
+        if (start == null) start = times.first();
+        if (start.equals(times.last())) start = times.lower(start);
+        double span = times.higher(start) - start;
         gc.save();
         applyCameraTransform();
-        
-        Entity2D entity = scene != null ? scene.find(selectedEntityName) : null;
-        Image spriteImage = null;
-        double entityW = 20.0 / z;
-        double entityH = 20.0 / z;
-        if (entity instanceof com.jvn.core.scene2d.Sprite2D sprite) {
-            entityW = Math.max(1.0, sprite.getWidth());
-            entityH = Math.max(1.0, sprite.getHeight());
-            spriteImage = resolveSourceImage(sprite.getImagePath());
+        GhostSprite sprite = ghostSprite(track);
+        for (int i = 1; i <= interpolationGhostCount; i++) {
+            double fraction = i / (interpolationGhostCount + 1.0);
+            double time = start + span * fraction;
+            if (time > project.getTotalDurationMs()) continue;
+            drawGhost(track, sprite, time, Color.web("#89b4fa", 0.4 * (1.0 - Math.abs(2 * fraction - 1))));
         }
-        
-        boolean hasPivotX = !track.getKeyframes(PropertyType.PIVOT_X).isEmpty();
-        boolean hasPivotY = !track.getKeyframes(PropertyType.PIVOT_Y).isEmpty();
-        boolean hasRotation = !track.getKeyframes(PropertyType.ROTATION).isEmpty();
-        boolean hasScaleX = !track.getKeyframes(PropertyType.SCALE_X).isEmpty();
-        boolean hasScaleY = !track.getKeyframes(PropertyType.SCALE_Y).isEmpty();
-        boolean hasMirrorX = !track.getKeyframes(PropertyType.MIRROR_X).isEmpty();
-        
-        // Render ghost frames between keyframes
-        for (int i = 1; i <= ghostCount; i++) {
-            double t = startTime + (span * i / (ghostCount + 1));
-            if (t < 0 || t > dur) continue;
-            
-            double baseX = track.getValueAt(PropertyType.X, t);
-            double baseY = track.getValueAt(PropertyType.Y, t);
-            double baseRot = hasRotation ? track.getValueAt(PropertyType.ROTATION, t) : 0.0;
-            double baseScaleX = hasScaleX ? track.getValueAt(PropertyType.SCALE_X, t) : 1.0;
-            if (hasMirrorX) baseScaleX *= mirrorFactor(track.getValueAt(PropertyType.MIRROR_X, t));
-            double baseScaleY = hasScaleY ? track.getValueAt(PropertyType.SCALE_Y, t) : 1.0;
-            
-            ConstraintEvaluator.ConstrainedTransform constrained = getConstrainedTransform(
-                track.getEntityName(), baseX, baseY, baseRot, baseScaleX, baseScaleY, t);
-            double x = constrained.x;
-            double y = constrained.y;
-            double rot = Math.toRadians(constrained.rotationDeg);
-            double sX = constrained.scaleX;
-            double sY = constrained.scaleY;
-            
-            // Opacity fades toward the edges
-            double alpha = 0.4 * (1.0 - Math.abs(i - (ghostCount + 1) / 2.0) / ((ghostCount + 1) / 2.0));
-            Color ghostColor = Color.web("#89b4fa", alpha);
-            
-            gc.setStroke(ghostColor);
-            gc.setLineWidth(1.5 / z);
-            
-            if (hasPivotX || hasPivotY || hasRotation || hasScaleX || hasScaleY || hasMirrorX) {
-                double pivX = hasPivotX ? track.getValueAt(PropertyType.PIVOT_X, t) : 0.5;
-                double pivY = hasPivotY ? track.getValueAt(PropertyType.PIVOT_Y, t) : 0.5;
-                
-                gc.save();
-                gc.translate(x, y);
-                gc.rotate(Math.toDegrees(rot));
-                gc.scale(sX, sY);
-                
-                double offX = -pivX * entityW;
-                double offY = -pivY * entityH;
-                
-                if (spriteImage != null) {
-                    gc.setGlobalAlpha(alpha + 0.1);
-                    gc.drawImage(spriteImage, offX, offY, entityW, entityH);
-                    gc.setStroke(ghostColor);
-                    gc.setLineWidth(2.0 / z);
-                    gc.strokeRect(offX, offY, entityW, entityH);
-                } else {
-                    gc.strokeRect(offX, offY, entityW, entityH);
-                }
-                
-                gc.setFill(ghostColor);
-                double pivDot = 2.0 / z / Math.max(0.01, Math.max(Math.abs(sX), Math.abs(sY)));
-                gc.fillOval(-pivDot, -pivDot, pivDot * 2, pivDot * 2);
-                gc.restore();
-            } else {
-                double offX = -0.5 * entityW;
-                double offY = -0.5 * entityH;
-                if (spriteImage != null) {
-                    gc.setGlobalAlpha(alpha + 0.1);
-                    gc.drawImage(spriteImage, x + offX, y + offY, entityW, entityH);
-                    gc.setStroke(ghostColor);
-                    gc.setLineWidth(2.0 / z);
-                    gc.strokeRect(x + offX, y + offY, entityW, entityH);
-                } else {
-                    gc.strokeRect(x + offX, y + offY, entityW, entityH);
-                }
-            }
-            
-            // Draw time label on ghost frame
-            gc.setFill(ghostColor);
-            gc.setFont(javafx.scene.text.Font.font(8.0 / z));
-            gc.fillText(String.format(Locale.ROOT, "%.0f", t), x + entityW / 2 + (2.0 / z), y);
-        }
-        
         gc.restore();
+    }
+
+    private record GhostSprite(Image image, double width, double height, Map<PropertyType, Double> baseline) {}
+
+    private GhostSprite ghostSprite(EntityTrack track) {
+        Entity2D entity = scene.find(track.getEntityName());
+        var values = new java.util.EnumMap<PropertyType, Double>(PropertyType.class);
+        for (PropertyType channel : GHOST_CHANNELS) values.put(channel, baseline(entity, track, channel));
+        double[] size = PuppeteerEntityValues.entityVisualSize(entity);
+        Image image = entity instanceof com.jvn.core.scene2d.Sprite2D sprite
+            ? resolveSourceImage(sprite.getImagePath()) : null;
+        if (size[0] == 1.0 && size[1] == 1.0) size[0] = size[1] = 20.0 / Math.max(1e-6, displayScale);
+        return new GhostSprite(image, size[0], size[1], values);
+    }
+
+    private void drawGhost(EntityTrack track, GhostSprite sprite, double time, Color color) {
+        var pose = project.computeEffectiveEntityTransform(track.getEntityName(), time, sprite.baseline());
+        double x = pose.x();
+        double y = pose.y();
+        if (track.hasKeyframes(PropertyType.PIVOT_X) && !track.hasKeyframes(PropertyType.X)) {
+            x += (pose.pivotX() - sprite.baseline().get(PropertyType.PIVOT_X)) * sprite.width();
+        }
+        if (track.hasKeyframes(PropertyType.PIVOT_Y) && !track.hasKeyframes(PropertyType.Y)) {
+            y += (pose.pivotY() - sprite.baseline().get(PropertyType.PIVOT_Y)) * sprite.height();
+        }
+        double z = Math.max(1e-6, displayScale);
+        double left = -pose.pivotX() * sprite.width();
+        double top = -pose.pivotY() * sprite.height();
+        gc.save();
+        gc.translate(x, y);
+        gc.rotate(pose.rotationDeg());
+        gc.scale(pose.scaleX(), pose.scaleY());
+        if (sprite.image() != null) {
+            gc.setGlobalAlpha(color.getOpacity() + 0.1);
+            gc.drawImage(sprite.image(), left, top, sprite.width(), sprite.height());
+            gc.setGlobalAlpha(1.0);
+        }
+        gc.setStroke(color);
+        gc.setLineWidth(1.5 / z);
+        gc.strokeRect(left, top, sprite.width(), sprite.height());
+        gc.restore();
+        gc.setFill(color);
+        gc.fillOval(x - 2 / z, y - 2 / z, 4 / z, 4 / z);
+        gc.setFont(javafx.scene.text.Font.font(8.0 / z));
+        gc.fillText(String.format(Locale.ROOT, "%.0f", time), x + sprite.width() / 2 + 2.0 / z, y);
     }
 
     private void drawGrid(double minX, double minY, double w, double h) {
@@ -1708,7 +1548,14 @@ public class AnimationPreview extends VBox {
 
     public boolean isOnionSkinning() { return onionSkinning; }
     public void setOnionSkinning(boolean onionSkinning) { this.onionSkinning = onionSkinning; render(); }
-    public void setOnionFrames(int frames) { this.onionFrames = Math.max(1, Math.min(10, frames)); }
+    void setFrameGrid(PreviewFrameGrid grid) {
+        frameGrid = grid;
+        if (onionSkinning) render();
+    }
+    public void setOnionFrames(int frames) {
+        this.onionFrames = Math.max(1, Math.min(10, frames));
+        if (onionSkinning) render();
+    }
     public boolean isShowInterpolationGhosts() { return showInterpolationGhosts; }
     public void setShowInterpolationGhosts(boolean show) { this.showInterpolationGhosts = show; render(); }
 
@@ -4008,11 +3855,6 @@ public class AnimationPreview extends VBox {
     private static double normalizeScale(double value) {
         if (Math.abs(value) >= TRANSFORM_EPSILON) return value;
         return value < 0.0 ? -TRANSFORM_EPSILON : TRANSFORM_EPSILON;
-    }
-
-    private static double mirrorFactor(double mirrorX) {
-        if (!Double.isFinite(mirrorX)) return 1.0;
-        return Math.cos(Scalars.clampFinite(mirrorX, 0.0, 1.0) * Math.PI);
     }
 
     private static double lerp(double a, double b, double t) {

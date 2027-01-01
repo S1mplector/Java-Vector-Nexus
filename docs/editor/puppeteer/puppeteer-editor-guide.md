@@ -295,7 +295,7 @@ The top bar keeps pose controls and the script destination in view. Additional c
 | Control | Type | Default | Action |
 |--------|------|---------|--------|
 | Snap enabled | icon toggle | on | Toggle timeline snapping |
-| Snap step | text field | `50` | Snap interval (ms), clamped to `>=1` |
+| Snap step | text field | `50` | Interval in milliseconds (minimum 1), or `1f` for one preview frame |
 
 #### Auto-Key Group
 
@@ -475,7 +475,7 @@ Built-in timeline-backed properties such as matrix channels and DOF channels rou
 | Camera HUD | top-left overlay | Wheel mode, camera position/zoom, view zoom |
 | Grid | canvas overlay | World grid in overview space |
 | Selection highlight | canvas overlay | Outline, pivot handle, orbit anchor visuals |
-| Motion paths | canvas overlay | Spline visualization for animated movement |
+| Motion paths | canvas overlay | Samples the X and Y easing curves in local track coordinates |
 | Onion skins | canvas overlay | Ghost transforms around playhead |
 | Background overflow reference | canvas overlay | Shows full source background when source exceeds sprite dimensions |
 
@@ -658,6 +658,7 @@ Select a keyframe by clicking its diamond in the timeline. The **Keyframe Editor
 - **Alt+Left/Right** — nudge all selected keyframes by the snap step
 - **Alt+Shift+Left/Right** — nudge by 1 ms even when snapping is on
 - **Delete** — removes all selected keyframes
+- **Paste** and **Duplicate** snap the first key of the block. The other keys keep their spacing, even when two poses are closer together than the snap interval.
 
 ### Keyframe Interpolation
 
@@ -933,7 +934,8 @@ Clips are reusable animation segments that can be saved, browsed, and applied ac
    - **Layer On Top** — merge clip keyframes with existing ones (additive)
    - **Replace Range** — overwrite keyframes in the clip's time span
 6. Optionally enable **Duration Scaling** to stretch/compress the clip to fit a target duration
-7. Click **Apply**
+7. For an exit that retraces an entrance, select **Reverse motion**. The editor mirrors each segment’s Bézier or multipoint curve, swaps ease-in with ease-out and exchanges hold with step. Springs and plugin curves keep their original profile on the reversed segment.
+8. Click **Apply**. The saved clip stays unchanged.
 
 ### Clip Storage Format
 
@@ -1062,6 +1064,14 @@ hero: Something is coming...
 | **Loop** | Toggle loop playback (green region on timeline) |
 | **Fit** | Auto-size timeline to content duration |
 
+### Frame stepping
+
+Choose **Timeline → Preview Frame Rate**. The default is 15 fps. Use **Alt+,** for the previous frame and **Alt+.** for the next. Either command pauses playback. Between frames, stepping goes to the nearest boundary in the chosen direction. The playhead stops at the ends of the timeline.
+
+Choose **Timeline → Snap Step → One Preview Frame** to align edits with the same grid. The snap field shows `1f`. Changing the preview rate then updates the interval automatically. For example, at 24 fps, moving 24 frames advances exactly one second. Type a number in the field to return to millisecond intervals.
+
+These controls apply to the current editor window. Changing the preview rate leaves existing keys, playback speed and recording settings unchanged.
+
 ### Viewport
 
 The **Frame** menu offers **Game Frame** for the moving runtime camera, **Entire Scene** for the stage and off-screen objects, and **Selected Object** for detail work. Playback holds the overview steady. When the project resolution changes, use **Review size…** on a linked scene. Keep coordinates or scale positions, camera moves and world anchors to the new width and height. Timing and relative pivots stay the same. Timelines saved before size metadata was introduced assume the current project resolution.
@@ -1098,7 +1108,7 @@ Toggle with **Ctrl/Cmd+O**. When active, the preview canvas renders semi-transpa
 - Identify timing issues where animation bunches up or gaps appear
 - Compare start and end positions of a movement
 
-Ghost frames are rendered with decreasing opacity the further they are from the current playhead. The feature works best at slow playback speeds or while scrubbing.
+Choose **Preview → Onion Frames per Side** to show between one and ten neighboring frames on each side. Red outlines mark earlier frames and green outlines mark later frames. Spacing follows the preview frame rate. For a second view, turn on **Preview → Interpolation Ghosts**. The blue samples show intermediate poses between adjacent transform keys on the selected track, including vertical motion, rotation and scale changes.
 
 ### Orbit Tool
 
@@ -1352,6 +1362,7 @@ Because the check compares against the current editor scene's known entities rat
 |-----|--------|
 | `Space` | Toggle play/pause |
 | `Home` | Rewind to start |
+| `Alt+,` / `Alt+.` | Step backward / forward by one preview frame |
 
 ### Keyframe Editing
 
