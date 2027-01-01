@@ -1,9 +1,7 @@
 package com.jvn.fx.vn;
 
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
@@ -20,13 +18,26 @@ import org.jspecify.annotations.Nullable;
  * @param <V> type of the values, such as an image
  */
 final class FrameRetainedCache<V> {
-  private final Map<String, V> retained = new LinkedHashMap<>();
-  private final Set<String> usedThisFrame = new LinkedHashSet<>();
+  // Stamp the retained entry itself. Rebuilding a set of keys allocated one node per layer per frame.
+  private static final class Entry<V> {
+    final V value;
+    long frame;
+
+    Entry(V value, long frame) {
+      this.value = value;
+      this.frame = frame;
+    }
+  }
+
+  private final Map<String, Entry<V>> retained = new LinkedHashMap<>();
+  private long frame;
+  private int used;
   private boolean frameActive;
 
   /** Starts a frame. Values are only retained if they are requested between this call and {@link #endFrame()}. */
   void beginFrame() {
-    usedThisFrame.clear();
+    frame++;
+    used = 0;
     frameActive = true;
   }
 
@@ -43,27 +54,34 @@ final class FrameRetainedCache<V> {
     if (key == null || key.isBlank() || loader == null) return null;
     if (!frameActive) return loader.apply(key);
 
-    usedThisFrame.add(key);
-    V value = retained.get(key);
-    if (value != null) return value;
-
-    value = loader.apply(key);
-    if (value != null) retained.put(key, value);
+    Entry<V> entry = retained.get(key);
+    if (entry != null) {
+      if (entry.frame != frame) {
+        entry.frame = frame;
+        used++;
+      }
+      return entry.value;
+    }
+    V value = loader.apply(key);
+    if (value != null) {
+      retained.put(key, new Entry<>(value, frame));
+      used++;
+    }
     return value;
   }
 
   /** Ends the frame and drops all values that it didn't request. Without a started frame, nothing happens. */
   void endFrame() {
     if (!frameActive) return;
-    retained.keySet().retainAll(usedThisFrame);
-    usedThisFrame.clear();
+    if (used != retained.size()) {
+      retained.values().removeIf(entry -> entry.frame != frame);
+    }
     frameActive = false;
   }
 
   /** Drops all values, also in the middle of a frame. */
   void clear() {
     retained.clear();
-    usedThisFrame.clear();
     frameActive = false;
   }
 
