@@ -28,7 +28,8 @@ public class CodeExporter {
          * Loses the easing on the way to keyframes at fractions of a microsecond, because the end of an action and
          * the start of the next one were rounded differently. A mirrored member of a group that changes its scale is
          * mirrored twice. Values that change in many tiny steps don't change at all.
-         * Custom properties of the camera are written twice.
+         * Custom properties of the camera are written twice. A property that always has its neutral value isn't
+         * written, although the entity can have another value when the timeline starts.
          */
         UNEVEN_ROUNDING(false, true, true),
         /** Rough where a group and its member both move, and wrong where the position and the pivot are both keyed. */
@@ -556,7 +557,7 @@ public class CodeExporter {
             collectPropertyEvents(events, project, entity, track, PropertyType.SCALE_X, PropertyType.SCALE_Y, "scale", true, format);
             collectPropertyEvents(events, project, entity, track, PropertyType.MIRROR_X, null, "mirror", true, format);
             collectPropertyEvents(events, project, entity, track, PropertyType.ALPHA, null, "fade", true, format);
-            collectVisibilityEvents(events, project, entity, track);
+            collectVisibilityEvents(events, project, entity, track, format);
             collectTimelineCustomPropertyEvents(events, entity, track, PropertyType.MATRIX_MXX, format);
             collectTimelineCustomPropertyEvents(events, entity, track, PropertyType.MATRIX_MXY, format);
             collectTimelineCustomPropertyEvents(events, entity, track, PropertyType.MATRIX_MYX, format);
@@ -793,8 +794,7 @@ public class CodeExporter {
         if (!hasP1 && !hasP2) return;
 
         List<Double> times = collectUniqueTimes(list1, list2);
-        emitInitialPropertyEvent(events, project, target, track, p1, p2, actionType, source, format, hasP1, hasP2);
-
+        List<TimelineEvent> changes = new ArrayList<>();
         double written1 = hasP1 ? exportedValue(source, target, track, p1, format, 0.0) : 0;
         double written2 = hasP2 ? exportedValue(source, target, track, p2, format, 0.0) : 0;
         for (int i = 0; i < times.size() - 1; i++) {
@@ -832,8 +832,11 @@ public class CodeExporter {
 
             putPropertyEventProps(ev, project, target, actionType, hasP1, hasP2, endVal1, endVal2);
 
-            events.add(ev);
+            changes.add(ev);
         }
+        emitInitialPropertyEvent(
+            events, project, target, track, p1, p2, actionType, source, format, hasP1, hasP2, !changes.isEmpty());
+        events.addAll(changes);
     }
 
     private static void emitInitialPropertyEvent(
@@ -847,7 +850,8 @@ public class CodeExporter {
         AnimationProject source,
         Format format,
         boolean hasP1,
-        boolean hasP2
+        boolean hasP2,
+        boolean changesLater
     ) {
         if (events == null || track == null || actionType == null) return;
         double value1 = hasP1 ? exportedValue(source, target, track, p1, format, 0.0) : 0.0;
@@ -859,12 +863,32 @@ public class CodeExporter {
         ev.startTime = 0.0;
         ev.duration = 0.0;
         putPropertyEventProps(ev, project, target, actionType, hasP1, hasP2, value1, value2);
-        ev.props.entrySet().removeIf(entry ->
-            entry.getValue() instanceof Number n
-                && Math.abs(n.doubleValue() - defaultActionPropValue(actionType, entry.getKey())) <= 0.001);
+        ev.props.entrySet().removeIf(entry -> {
+            double value = ((Number) entry.getValue()).doubleValue();
+            PropertyType property = Set.of("y", "oy", "sy").contains(entry.getKey()) ? p2 : p1;
+            return Math.abs(value - defaultActionPropValue(actionType, entry.getKey())) <= VALUE_TOLERANCE
+                && !(format.current && needsNeutralStart(project, target, track, property, value, changesLater));
+        });
         if (!ev.props.isEmpty()) {
             events.add(ev);
         }
+    }
+
+    /**
+     * Returns whether a property that starts with its neutral value has to be set at the start of the timeline.
+     *
+     * <p>It has to if the entity is known to have another value by then. If its value isn't known, the author's
+     * keyframes still have to have an effect, such as ending the zoom of an earlier timeline. They are only left out
+     * if the property changes later, because the game then begins that change with the neutral value.
+     *
+     * @param value value at the start, in the form in which code has it
+     * @param changesLater whether another action for the property follows
+     */
+    private static boolean needsNeutralStart(AnimationProject project, String target, EntityTrack track,
+            PropertyType property, double value, boolean changesLater) {
+        Double resting = RestingValues.inCode(project, target, property);
+        if (resting != null) return Math.abs(resting - value) > VALUE_TOLERANCE;
+        return !changesLater && track.hasKeyframes(property);
     }
 
     private static void putPropertyEventProps(
@@ -928,7 +952,8 @@ public class CodeExporter {
         List<TimelineEvent> events,
         AnimationProject project,
         String target,
-        EntityTrack track
+        EntityTrack track,
+        Format format
     ) {
         if (track == null) return;
         List<Keyframe> keyframes = project != null
@@ -946,7 +971,8 @@ public class CodeExporter {
             }
         }
 
-        if (hasLaterChange || Math.abs(previous - PropertyType.VISIBILITY.getDefaultValue()) > 0.001) {
+        if (hasLaterChange || Math.abs(previous - PropertyType.VISIBILITY.getDefaultValue()) > 0.001
+            || (format.current && needsNeutralStart(project, target, track, PropertyType.VISIBILITY, previous, false))) {
             TimelineEvent initial = new TimelineEvent();
             initial.actionType = "visible";
             initial.target = target;
@@ -1030,7 +1056,10 @@ public class CodeExporter {
         String normalizedKey = propertyKey.trim();
         Keyframe first = keyframes.get(0);
         if (first == null) return;
-        if (Math.abs(first.getValue() - defaultValue) > 0.001) {
+        // Blur and the like can be left over from an earlier timeline, so that a neutral value has an effect as well.
+        boolean constant = keyframes.stream().allMatch(keyframe ->
+            keyframe != null && Math.abs(keyframe.getValue() - first.getValue()) <= VALUE_TOLERANCE);
+        if (Math.abs(first.getValue() - defaultValue) > VALUE_TOLERANCE || (format.current && constant)) {
             TimelineEvent ev = new TimelineEvent();
             ev.actionType = actionTypeForCustomProperty(normalizedKey);
             ev.target = target;

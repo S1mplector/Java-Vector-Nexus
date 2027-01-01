@@ -147,6 +147,70 @@ class TimelineExportFidelityTest {
         assertFalse(game.getTrack(TimelinePanel.RUNTIME_CAMERA_TARGET).hasCustomKeyframes("glow"));
     }
 
+    @Test
+    void neutralValuesAreWrittenForEntitiesThatHaveOtherOnes() {
+        AnimationProject project = new AnimationProject();
+        project.setTotalDurationMs(1000);
+        // An earlier timeline has moved the entity by 40, 10, turned it, and made it half transparent and invisible.
+        project.setSceneEntitySnapshots(List.of(new AnimationProject.SceneEntitySnapshot("hero", "sprite", "hero.png",
+            340, 410, 100, 200, 0.5, 1, 3, false, 0.5, 290, 210, 390, 410, 300, 400)));
+        project.setInitialSnapshot(Map.of("hero", Map.of(PropertyType.ROTATION, 30.0)));
+        EntityTrack hero = project.getOrCreateTrack("hero");
+        hero.addKeyframe(PropertyType.X, new Keyframe(0, 300));
+        hero.addKeyframe(PropertyType.Y, new Keyframe(0, 400));
+        hero.addKeyframe(PropertyType.Z, new Keyframe(200, 0));
+        hero.addKeyframe(PropertyType.ROTATION, new Keyframe(0, 0));
+        hero.addKeyframe(PropertyType.ALPHA, new Keyframe(0, 1));
+        hero.addKeyframe(PropertyType.VISIBILITY, new Keyframe(0, 1));
+
+        TimelineData.Track game = game(CodeExporter.export(project)).getTrack("hero");
+
+        for (var property : List.of(TimelineData.Property.X, TimelineData.Property.Y, TimelineData.Property.Z,
+            TimelineData.Property.ROTATION, TimelineData.Property.ALPHA, TimelineData.Property.VISIBILITY)) {
+            assertTrue(game.hasKeyframes(property), property.name());
+        }
+        assertEquals(0, game.getValueAt(TimelineData.Property.X, 0), 0.0001);
+        assertEquals(1, game.getValueAt(TimelineData.Property.ALPHA, 0), 0.0001);
+        assertOlderCodeRestores(project, false, CodeExporter.Format.UNEVEN_ROUNDING);
+    }
+
+    @Test
+    void timelineThatOnlyResetsValuesIsNotEmpty() {
+        String code = """
+            timeline {
+              cameraZoom {
+                zoom: 1
+              }
+              fade "hero" {
+                alpha: 1
+              }
+              property "hero" {
+                key: "effect.blur"
+                value: 0
+              }
+              wait 100
+            }
+            """;
+
+        TimelineData game = game(CodeExporter.export(CodeImporter.importCode("reset", code)));
+
+        assertTrue(game.getTrack("__camera__").hasKeyframes(TimelineData.Property.CAMERA_ZOOM));
+        assertTrue(game.getTrack("hero").hasKeyframes(TimelineData.Property.ALPHA));
+        assertTrue(game.getTrack("hero").hasCustomKeyframes("effect.blur"));
+    }
+
+    @Test
+    void neutralValuesThatTheEntityAlreadyHasAreStillLeftOut() {
+        AnimationProject project = rig();
+        EntityTrack arm = project.getTrack("arm");
+        arm.addKeyframe(PropertyType.X, new Keyframe(0, 300));
+        arm.addKeyframe(PropertyType.Y, new Keyframe(0, 400));
+        arm.addKeyframe(PropertyType.ALPHA, new Keyframe(0, 1));
+        arm.addKeyframe(PropertyType.VISIBILITY, new Keyframe(0, 1));
+
+        assertEquals("timeline {\n  wait 1000\n}\n", CodeExporter.export(project));
+    }
+
     /** {@code arm} is at (300, 400) in the scene and belongs to the group {@code rig}, which has no keyframes yet. */
     private static AnimationProject rig() {
         AnimationProject project = new AnimationProject();
