@@ -206,6 +206,36 @@ class GameBuildPublisherViewFxTest {
     });
   }
 
+  @Test void exportRequiresASelectedPackageWithAChecksum() throws Exception {
+    Path output = Files.createDirectories(tempDir.resolve("workspace/build/distributions/games"));
+    Files.writeString(output.resolve("unverified.zip"), "no checksum");
+    Files.writeString(output.resolve("ready.zip"), "abc");
+    Files.writeString(output.resolve("ready.zip.sha256"),
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  ready.zip\n");
+    runFx(() -> {
+      var view = createView();
+      var scene = style(new Scene(view, 760, 900));
+      ((javafx.scene.control.ListView<?>) view.lookup(".build-navigation")).getSelectionModel().select(3);
+      scene.getRoot().applyCss();
+      scene.getRoot().layout();
+      var list = (javafx.scene.control.ListView<?>) view.lookupAll(".list-view").stream()
+          .filter(node -> "Built game packages".equals(node.getAccessibleText())).findFirst().orElseThrow();
+      var export = (javafx.scene.control.Button) view.lookupAll(".button").stream()
+          .filter(node -> node instanceof javafx.scene.control.Button b && "Export verified package…".equals(b.getText()))
+          .findFirst().orElseThrow();
+      assertTrue(export.isDisabled());
+      assertEquals(2, list.getItems().size());
+      for (int index = 0; index < list.getItems().size(); index++) {
+        list.getSelectionModel().select(index);
+        var item = (com.jvn.editor.ui.build.BuildArtifactService.ArtifactSummary) list.getItems().get(index);
+        assertEquals(item.checksumAvailable(), !export.isDisabled());
+      }
+      list.getSelectionModel().clearSelection();
+      assertTrue(export.isDisabled());
+      return null;
+    });
+  }
+
   @Test void completedBuildRefreshesPackageInventory() throws Exception {
     var view = runFx(() -> createView());
     var request = new GameBuildPublisherView.BuildRequest("assembleJvnGameRelease", new String[0], "Ship Game Build");

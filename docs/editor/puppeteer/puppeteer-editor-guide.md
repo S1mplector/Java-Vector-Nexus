@@ -172,6 +172,16 @@ An empty timeline cannot be applied as a new animation. Choose **Add wait…** f
 - **Apply to Script** fills a blank launch line or inserts after the launch line. Launching inside an animation puts a new block after its closing brace. Editing an existing animation updates its block. Inline playback modifiers and chained animations are kept. Both `@external jes_timeline` and `[call jes_timeline …]` can link a named animation.
 - **Locate Source** reopens the original tab if necessary. A `# @jvn-puppeteer-id` comment identifies the animation even when other lines move. Keep the comment with its block. If the block changed, review the two versions before replacing it. If a marker is duplicated, reopen the intended animation after resolving the duplicate.
 - Apply is one undo step in the script editor. **Draft saved** means a recovery copy exists. **Applied** means the change is in the editor buffer. Save the VNS file in the editor to persist it.
+
+### Recovering unsaved work
+
+Choose a valid timeline name in a project to enable drafts. Puppeteer queues the current Timeline Code after timeline edits and when you type directly in that panel. The default delay is 30 seconds. Continuous editing also triggers a save after 30 seconds. The indicator changes from **Draft pending** to **Draft saved** after the write finishes. If you see **Draft save failed**, check free disk space and project folder permissions. The background writer retries once and keeps the latest edit pending for the next save.
+
+If you close with unstaged text, **Review Code** reopens the code pane. **Keep Draft and Close** saves the text even when the JES is incomplete. The window stays open if the write fails. Stage the latest text before you commit it to the visual model or use **Save & Register**.
+
+On reopening a timeline, Puppeteer offers the newest nonempty copy newer than the registered file. **Restore** opens the code for review. **Keep Draft** preserves that file separately from new edits. **Discard** in the recovery prompt removes only the copy shown there.
+
+The usual location is `config/puppeteer/.draft/<name>.jes`. If a copy already exists, another window writes its own file under `config/puppeteer/.draft/copies/<name>.drafts/`. To inspect earlier copies manually, open their JES files in a text editor. Registering or discarding edits in one window leaves copies from other windows intact.
 - **File → Workflow → Save as Reusable Animation and Apply** writes the named JES file and applies its playback command to the linked location. Choose whether the story waits. Script undo affects the playback command. The registered file is separate and an existing file is backed up.
 - **Refresh Scene** reloads the linked position. Review added and missing targets and choose any renames. **Load Another Scene from Cursor** uses the active VNS tab as a different preview without moving the Apply destination. Undo the refresh in Puppeteer to restore the previous scene.
 

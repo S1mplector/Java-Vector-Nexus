@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.LinkOption;
 import java.text.Normalizer;
 import com.jvn.core.io.AtomicFiles;
 
@@ -16,7 +17,6 @@ import org.slf4j.LoggerFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -45,10 +45,11 @@ import com.jvn.core.vn.VnTimelinePose;
  * a newer engine is never overwritten by {@link #save(VnSaveData, String)}. Autosaves use three slots in turn,
  * see {@link #autosave(VnState)}.
  *
- * <p>All methods work with the file system on the calling thread. The class has no locks.
+ * <p>Slot changes are serialized across managers in this JVM. There is no cross-process lock.
  */
 public class VnSaveManager {
   private static final Logger log = LoggerFactory.getLogger(VnSaveManager.class);
+  private static final Object SLOT_LOCK = new Object();
   private static final String SAVE_EXTENSION = ".json";
   private static final String LEGACY_EXTENSION = ".sav";
   private static final String AUTOSAVE_PREFIX = "_autosave_";
@@ -113,6 +114,10 @@ public class VnSaveManager {
    * Save the current VN state to a named slot.
    */
   public void save(VnState state, String saveName) throws IOException {
+    save(snapshot(state, saveName), saveName);
+  }
+
+  private VnSaveData snapshot(VnState state, String saveName) {
     if (state == null) throw new IllegalArgumentException("state cannot be null");
     if (state.getScenario() == null) throw new IllegalStateException("VnState has no scenario");
 
@@ -204,7 +209,7 @@ public class VnSaveManager {
     // Optional RPG state passthrough.
     saveData.setRpgState(state.getRpgState());
 
-    save(saveData, saveName);
+    return saveData;
   }
 
   /**
@@ -217,53 +222,127 @@ public class VnSaveManager {
    *     loaded again, or writing fails; the slot keeps its contents
    */
   public void save(VnSaveData saveData, String saveName) throws IOException {
-    if (saveData == null) throw new IllegalArgumentException("saveData cannot be null");
+    writeSlot(saveData, saveName, false);
+  }
+
+  private void writeSlot(VnSaveData data, String saveName, boolean autosave) throws IOException {
+    if (data == null) throw new IllegalArgumentException("saveData cannot be null");
+    checkVersion(data);
     String slot = sanitizeFileName(saveName);
-
-    checkVersion(saveData);
-    Path existing = saveDirectory.resolve(slot + SAVE_EXTENSION);
-    if (Files.isRegularFile(existing)) {
-      VnSaveData previous;
-      try {
-        previous = VnSaveSerializer.readFromFile(existing);
-      } catch (IOException unreadable) {
-        throw new IOException("Cannot safely overwrite " + slot + ". Choose another save slot.", unreadable);
+    data.setSaveName(slot);
+    data.setSaveTimestamp(System.currentTimeMillis());
+    VnSaveMigration.migrateInPlace(data, slot);
+    byte[] next = validatedBytes(data);
+    Path current = saveDirectory.resolve(slot + SAVE_EXTENSION);
+    synchronized (SLOT_LOCK) {
+      if (regularSlotFile(current)) {
+        // The bytes we validate are exactly the bytes that become the previous generation.
+        String previous = Files.readString(current, StandardCharsets.UTF_8);
+        try {
+          VnSaveSerializer.readSlot(previous);
+        } catch (VnSaveSerializer.MalformedJsonException damaged) {
+          if (!autosave) throw damaged;
+          archiveDamage(current);
+          AtomicFiles.write(current, next);
+          return;
+        }
+        Path backup = backupPath(slot);
+        if (regularSlotFile(backup)) {
+          // A newer engine or an unavailable game extension may own this copy.
+          try {
+            VnSaveSerializer.readFromFile(backup);
+          } catch (VnSaveSerializer.MalformedJsonException damagedBackup) {
+            archiveDamage(backup);
+          }
+        }
+        AtomicFiles.write(backup, previous.getBytes(StandardCharsets.UTF_8));
+      } else if (regularSlotFile(saveDirectory.resolve(slot + LEGACY_EXTENSION))) {
+        throw new IOException("Load the legacy save before replacing it, or choose another slot.");
+      } else if (regularSlotFile(backupPath(slot))) {
+        throw new IOException("This slot has a backup but no current save. Choose another slot.");
       }
-      checkVersion(previous);
+      AtomicFiles.write(current, next);
     }
-    saveData.setSaveName(slot);
-    saveData.setSaveTimestamp(System.currentTimeMillis());
-    VnSaveMigration.migrateInPlace(saveData, slot);
+  }
 
-    Path saveFile = saveDirectory.resolve(slot + SAVE_EXTENSION);
-    writeAtomically(saveFile, saveData);
+  /** Returns false only for an absent path. Never replace a directory or follow a link to another file. */
+  private static boolean regularSlotFile(Path path) throws IOException {
+    if (Files.notExists(path, LinkOption.NOFOLLOW_LINKS)) return false;
+    if (Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) return true;
+    throw new IOException("Cannot safely access " + path.getFileName());
+  }
+
+  private Path backupPath(String slot) {
+    return saveDirectory.resolve(slot + SAVE_EXTENSION + ".bak");
+  }
+
+  /** True only for malformed JSON with a readable previous generation. Causes no writes or migrations. */
+  public boolean canRecover(String saveName) {
+    synchronized (SLOT_LOCK) {
+      try {
+        recoveryBytes(sanitizeFileName(saveName));
+        return true;
+      } catch (IOException | RuntimeException unavailable) {
+        return false;
+      }
+    }
+  }
+
+  /** Recheck both files. Unknown versions and incompatible game objects are never treated as corruption. */
+  private byte[] recoveryBytes(String slot) throws IOException {
+    Path current = saveDirectory.resolve(slot + SAVE_EXTENSION);
+    if (!regularSlotFile(current)) throw new FileNotFoundException("Missing save " + slot);
+    try {
+      VnSaveSerializer.readFromFile(current);
+    } catch (VnSaveSerializer.MalformedJsonException damaged) {
+      Path backup = backupPath(slot);
+      if (!regularSlotFile(backup)) throw new FileNotFoundException("Missing backup for " + slot);
+      String json = Files.readString(backup, StandardCharsets.UTF_8);
+      VnSaveSerializer.readSlot(json);
+      return json.getBytes(StandardCharsets.UTF_8);
+    }
+    throw new IOException("The current save is readable. Recovery cancelled.");
   }
 
   /**
-   * Saves to one of the autosave slots: the first one, in their order, that is empty or damaged, or else the
-   * one saved longest ago. A damaged file is first renamed, so that its contents aren't lost. Slots that a
+   * On explicit request, restore the previous JSON generation over a malformed save.
+   * Retains the damaged bytes and the backup. The caller must load the slot separately.
+   */
+  public void recoverSave(String saveName) throws IOException {
+    String slot = sanitizeFileName(saveName);
+    synchronized (SLOT_LOCK) {
+      byte[] bytes = recoveryBytes(slot);
+      Path current = saveDirectory.resolve(slot + SAVE_EXTENSION);
+      archiveDamage(current);
+      AtomicFiles.write(current, bytes);
+      // The picture belongs to the damaged generation.
+      deleteThumbnail(slot);
+    }
+  }
+
+  /**
+   * Saves to the first empty or damaged slot without a backup, or else the oldest replaceable slot. A damaged file is first copied, so that its contents aren't lost. Slots that a
    * newer engine wrote or that can't be read are left alone.
    *
    * @return the name of the slot that was written
    * @throws IOException if no slot can be replaced or writing fails
    */
   public String autosave(VnState state) throws IOException {
-    int slot = chooseAutosaveSlot();
-    String name = getAutosaveSlotName(slot);
-    setAsideIfCorrupt(name);
-    save(state, name);
-    return name;
+    synchronized (SLOT_LOCK) {
+      int slot = chooseAutosaveSlot();
+      autosave(state, slot);
+      return getAutosaveSlotName(slot);
+    }
   }
 
   /**
-   * Saves to a certain autosave slot. A damaged file in it is first renamed, so that its contents aren't lost.
+   * Saves to a certain autosave slot. A damaged file in it is first copied, so that its contents aren't lost.
    *
    * @param slotIndex index from 0; values out of range give the nearest slot
    */
   public void autosave(VnState state, int slotIndex) throws IOException {
     String name = getAutosaveSlotName(slotIndex);
-    setAsideIfCorrupt(name);
-    save(state, name);
+    writeSlot(snapshot(state, name), name, true);
   }
 
   /**
@@ -279,26 +358,31 @@ public class VnSaveManager {
    * @throws IOException if the file is damaged, holds a type that isn't allowed or can't be read
    */
   public VnSaveData load(String saveName) throws IOException, ClassNotFoundException {
-    String slot = sanitizeFileName(saveName);
+    synchronized (SLOT_LOCK) {
+      return loadSlot(sanitizeFileName(saveName));
+    }
+  }
+
+  private VnSaveData loadSlot(String slot) throws IOException, ClassNotFoundException {
     Path jsonFile = saveDirectory.resolve(slot + SAVE_EXTENSION);
     Path legacyFile = saveDirectory.resolve(slot + LEGACY_EXTENSION);
 
     VnSaveData data;
 
-    boolean legacy = !Files.exists(jsonFile);
+    boolean legacy = !regularSlotFile(jsonFile);
     if (!legacy) {
       data = VnSaveSerializer.readFromFile(jsonFile);
-    } else if (Files.exists(legacyFile)) {
+    } else if (regularSlotFile(legacyFile)) {
       // Fall back to legacy Java serialization
       try (InputStream input = new BufferedInputStream(new FileInputStream(legacyFile.toFile()))) {
         Object obj = VnSaveTypes.read(input);
         if (!(obj instanceof VnSaveData parsed)) {
-          throw new IOException("Unsupported save payload in " + saveName);
+          throw new IOException("Unsupported save payload in " + slot);
         }
         data = parsed;
       }
     } else {
-      throw new FileNotFoundException("Save file not found: " + saveName);
+      throw new FileNotFoundException("Save file not found: " + slot);
     }
 
     checkVersion(data);
@@ -309,7 +393,7 @@ public class VnSaveManager {
           Path backup = jsonFile.resolveSibling(jsonFile.getFileName() + ".pre-migration");
           if (!Files.exists(backup)) Files.copy(jsonFile, backup);
         }
-        writeAtomically(jsonFile, data);
+        AtomicFiles.write(jsonFile, validatedBytes(data));
         if (legacy) Files.deleteIfExists(legacyFile);
       } catch (IOException e) {
         log.warn("Migrated save could not be written back: {}", e.getMessage());
@@ -400,31 +484,43 @@ public class VnSaveManager {
   }
 
   /**
-   * Deletes a save together with its picture. Failing to delete the picture is ignored.
+   * Deletes a save together with its rolling backup and picture. Migration and damage archives stay intact.
+   * Failing to delete the picture is ignored.
    *
    * @return whether a save was deleted; {@code false} also if deleting failed
    */
   public boolean deleteSave(String saveName) {
     String slot = sanitizeFileName(saveName);
-    Path jsonFile = saveDirectory.resolve(slot + SAVE_EXTENSION);
-    Path legacyFile = saveDirectory.resolve(slot + LEGACY_EXTENSION);
-    try {
-      boolean deletedJson = Files.deleteIfExists(jsonFile);
-      boolean deletedLegacy = Files.deleteIfExists(legacyFile);
+    synchronized (SLOT_LOCK) {
+      Path json = saveDirectory.resolve(slot + SAVE_EXTENSION);
+      Path legacy = saveDirectory.resolve(slot + LEGACY_EXTENSION);
       try {
-        Path thumb = saveDirectory.resolve(slot + ".png");
-        Files.deleteIfExists(thumb);
-      } catch (Exception ignored) {
-        // reason: thumbnail deletion is best-effort; save slot itself is already removed
+        boolean hasJson = regularSlotFile(json);
+        boolean hasLegacy = regularSlotFile(legacy);
+        if (!hasJson && !hasLegacy) return false;
+        if (hasJson && regularSlotFile(backupPath(slot))) Files.delete(backupPath(slot));
+        if (hasLegacy) Files.delete(legacy);
+        if (hasJson) Files.delete(json);
+        deleteThumbnail(slot);
+        return true;
+      } catch (IOException e) {
+        log.warn("Could not delete save {}", slot, e);
+        return false;
       }
-      return deletedJson || deletedLegacy;
+    }
+  }
+
+  private void deleteThumbnail(String slot) {
+    Path thumbnail = saveDirectory.resolve(slot + ".png");
+    try {
+      if (Files.isRegularFile(thumbnail, LinkOption.NOFOLLOW_LINKS)) Files.deleteIfExists(thumbnail);
     } catch (IOException e) {
-      return false;
+      log.warn("Could not remove the thumbnail for {}", slot, e);
     }
   }
 
   /**
-   * Renames a save together with its picture. A save that already uses the new name is left untouched, even if
+   * Renames a save together with its backup and picture. A save that already uses the new name is left untouched, even if
    * it is in the other file format. Failing to rename the picture is ignored.
    *
    * @return {@code false} if the save is missing, the new name is taken or renaming fails
@@ -432,22 +528,35 @@ public class VnSaveManager {
   public boolean renameSave(String oldName, String newName) {
     String oldSlot = sanitizeFileName(oldName);
     String newSlot = sanitizeFileName(newName);
+    synchronized (SLOT_LOCK) {
+      return renameSlot(oldSlot, newSlot);
+    }
+  }
+
+  private boolean renameSlot(String oldSlot, String newSlot) {
     boolean legacy = !Files.exists(saveDirectory.resolve(oldSlot + SAVE_EXTENSION));
     Path oldFile = saveDirectory.resolve(oldSlot + (legacy ? LEGACY_EXTENSION : SAVE_EXTENSION));
     Path newFile = saveDirectory.resolve(newSlot + (legacy ? LEGACY_EXTENSION : SAVE_EXTENSION));
     try {
-      if (!Files.exists(oldFile)) return false;
+      if (!regularSlotFile(oldFile)) return false;
       if (oldFile.equals(newFile)) return true;
       Path otherFormat = saveDirectory.resolve(newSlot + (legacy ? SAVE_EXTENSION : LEGACY_EXTENSION));
-      boolean taken = Files.exists(newFile) && !Files.isSameFile(oldFile, newFile);
-      if (taken || Files.exists(otherFormat)) return false;
-      Files.move(oldFile, newFile);
+      if (regularSlotFile(newFile) || regularSlotFile(otherFormat) || regularSlotFile(backupPath(newSlot))) return false;
+      Path backup = backupPath(oldSlot);
+      boolean moveBackup = !legacy && regularSlotFile(backup);
+      if (moveBackup) Files.move(backup, backupPath(newSlot));
+      try {
+        Files.move(oldFile, newFile);
+      } catch (IOException failure) {
+        if (moveBackup) Files.move(backupPath(newSlot), backup);
+        throw failure;
+      }
       // Try to rename sidecar thumbnail if present.
       try {
-        Path oldPng = saveDirectory.resolve(sanitizeFileName(oldName) + ".png");
-        Path newPng = saveDirectory.resolve(sanitizeFileName(newName) + ".png");
-        if (Files.exists(oldPng)) {
-          Files.move(oldPng, newPng, StandardCopyOption.REPLACE_EXISTING);
+        Path oldPng = saveDirectory.resolve(oldSlot + ".png");
+        Path newPng = saveDirectory.resolve(newSlot + ".png");
+        if (regularSlotFile(oldPng)) {
+          Files.move(oldPng, newPng);
         }
       } catch (Exception ignored) {
         // reason: sidecar thumbnail rename is best-effort; the save slot itself was renamed
@@ -536,8 +645,7 @@ public class VnSaveManager {
   }
 
   /**
-   * Returns the index of the autosave slot to replace: the first one that is empty or holds malformed JSON, or
-   * else the oldest.
+   * Returns the index of the first empty or damaged slot without a backup, or the oldest replaceable slot.
    *
    * @throws IOException if all slots hold files that can't be read or come from a newer engine
    */
@@ -547,18 +655,28 @@ public class VnSaveManager {
     IOException unavailable = null;
     for (int i = 0; i < AUTOSAVE_SLOT_COUNT; i++) {
       Path path = saveDirectory.resolve(getAutosaveSlotName(i) + SAVE_EXTENSION);
-      if (!Files.exists(path)) {
-        return i;
-      }
       try {
+        String slot = getAutosaveSlotName(i);
+        if (!regularSlotFile(path)) {
+          if (regularSlotFile(saveDirectory.resolve(slot + LEGACY_EXTENSION)) || regularSlotFile(backupPath(slot))) continue;
+          return i;
+        }
         VnSaveData data = VnSaveSerializer.readFromFile(path);
         checkVersion(data);
+        if (regularSlotFile(backupPath(slot))) {
+          try {
+            VnSaveSerializer.readFromFile(backupPath(slot));
+          } catch (VnSaveSerializer.MalformedJsonException damagedBackup) {
+            // The current save is intact. The damaged backup will be archived before rotation.
+          }
+        }
         if (candidate < 0 || data.getSaveTimestamp() < oldest) {
           oldest = data.getSaveTimestamp();
           candidate = i;
         }
       } catch (VnSaveSerializer.MalformedJsonException e) {
-        return i;
+        // Leave a damaged slot with a backup visible for explicit recovery.
+        if (Files.notExists(backupPath(getAutosaveSlotName(i)), LinkOption.NOFOLLOW_LINKS)) return i;
       } catch (IOException e) {
         unavailable = e;
       } catch (RuntimeException e) {
@@ -571,31 +689,18 @@ public class VnSaveManager {
     return candidate;
   }
 
-  /**
-   * Renames the file of a slot if it holds malformed JSON. It gets the ending {@code .corrupt}, or
-   * {@code .corrupt-2} and so on if earlier copies exist. Does nothing for other files or an empty slot.
-   *
-   * @throws IOException if the file can't be read or renamed
-   */
-  private void setAsideIfCorrupt(String slot) throws IOException {
-    Path path = saveDirectory.resolve(slot + SAVE_EXTENSION);
-    if (!Files.isRegularFile(path)) return;
-    try {
-      VnSaveSerializer.readFromFile(path);
-    } catch (VnSaveSerializer.MalformedJsonException e) {
-      for (int copy = 1; ; copy++) {
-        String suffix = copy == 1 ? ".corrupt" : ".corrupt-" + copy;
-        Path backup = path.resolveSibling(path.getFileName() + suffix);
-        try {
-          Files.move(path, backup);
-          log.warn("Autosave slot {} was corrupt; its contents were moved to {}", slot, backup.getFileName());
-          return;
-        } catch (FileAlreadyExistsException taken) {
-          // Keep the earlier recovery copy and try the next name.
-        }
+  /** Keep damaged contents under a unique name. A failed replacement leaves the original in place. */
+  private static void archiveDamage(Path path) throws IOException {
+    for (int copy = 1; ; copy++) {
+      String suffix = copy == 1 ? ".corrupt" : ".corrupt-" + copy;
+      Path archive = path.resolveSibling(path.getFileName() + suffix);
+      try {
+        Files.copy(path, archive);
+        log.warn("Saved damaged file {} as {}", path.getFileName(), archive.getFileName());
+        return;
+      } catch (FileAlreadyExistsException taken) {
+        // Keep earlier copies.
       }
-    } catch (RuntimeException e) {
-      throw new IOException("Cannot safely interpret " + path.getFileName(), e);
     }
   }
 
@@ -626,16 +731,16 @@ public class VnSaveManager {
   }
 
   /**
-   * Replaces a file with this data. The old file stays until the new one is complete.
+   * Finishes and validates the next generation before touching the previous ones.
    *
    * @throws IOException if writing fails, or if the data holds a type that couldn't be loaded again; it is then
    *     not written
    */
-  private void writeAtomically(Path finalPath, VnSaveData saveData) throws IOException {
+  private static byte[] validatedBytes(VnSaveData saveData) throws IOException {
     String json = VnSaveSerializer.toJson(saveData);
     // Refuse a save that could not be loaded again because of an unregistered game type.
-    if (saveData.getRpgState() != null) VnSaveSerializer.fromJson(json);
-    AtomicFiles.write(finalPath, json.getBytes(StandardCharsets.UTF_8));
+    VnSaveSerializer.readSlot(json);
+    return json.getBytes(StandardCharsets.UTF_8);
   }
 
   /** Puts a character from a save back on stage. */

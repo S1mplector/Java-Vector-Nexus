@@ -40,6 +40,31 @@ class AtomicFilesTest {
   }
 
   @Test
+  void onlyOneOfTwoWritersCanReplaceTheSameBaseline() throws Exception {
+    Path destination = Files.writeString(directory.resolve("chapter.vns"), "base");
+    byte[] expected = Files.readAllBytes(destination);
+    var start = new CountDownLatch(1);
+    var results = new ArrayList<Future<Boolean>>();
+    try (var pool = Executors.newFixedThreadPool(2)) {
+      for (String text : java.util.List.of("one", "two")) {
+        results.add(pool.submit(() -> {
+          start.await();
+          try {
+            AtomicFiles.write(destination, text.getBytes(StandardCharsets.UTF_8), expected);
+            return true;
+          } catch (IOException stale) {
+            return false;
+          }
+        }));
+      }
+      start.countDown();
+      assertNotEquals(results.get(0).get(10, TimeUnit.SECONDS), results.get(1).get(10, TimeUnit.SECONDS));
+    }
+    assertTrue(java.util.List.of("one", "two").contains(Files.readString(destination)));
+    try (var files = Files.list(directory)) { assertEquals(1, files.count()); }
+  }
+
+  @Test
   void replacementWaitsForAnotherProgramToReleaseTheFile() throws Exception {
     Path destination = Files.writeString(directory.resolve("save.json"), "old");
     var held = new java.io.RandomAccessFile(destination.toFile(), "r");

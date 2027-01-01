@@ -110,6 +110,14 @@ public class VnPreviewView extends StackPane {
   private java.util.function.Predicate<String> debugScript;
   private java.util.function.IntPredicate debugLine;
   private Runnable debugPulse;
+  private VnsLineMap editorLines = new VnsLineMap();
+
+  private java.util.function.Supplier<String> editorSource = () -> this.sourceScriptName;
+
+  void setEditorLines(VnsLineMap editorLines, java.util.function.Supplier<String> editorSource) {
+    this.editorLines = editorLines;
+    this.editorSource = editorSource;
+  }
 
   void configureDebugger(java.util.function.Predicate<String> script,
                          java.util.function.IntPredicate line, Runnable pulse) {
@@ -300,7 +308,8 @@ public class VnPreviewView extends StackPane {
 
     VnSettings existingSettings = scene == null ? null : scene.getState().getSettings();
     VnScene nextScene = buildScene(scenario, null, sourceScriptName, existingSettings, false);
-    int targetIndex = findLaunchNodeIndexForSourceLine(scenario, Math.max(1, oneBasedLine));
+    editorLines.applied();
+    int targetIndex = findLaunchNodeIndexForSourceLine(scenario, Math.max(1, oneBasedLine), editorSource.get());
     nextScene.preflightState(targetIndex);
     nextScene.getState().setCurrentNodeIndex(targetIndex);
     this.scene = nextScene;
@@ -323,18 +332,13 @@ public class VnPreviewView extends StackPane {
       initializeScenario(null, null);
       return;
     }
-    String anchorLabel = null;
-    int currentLine = -1;
+    var position = VnsReloadPosition.locate(scene, scenario, editorSource.get(), editorLines);
     java.util.Map<String, Object> variables = java.util.Map.of();
     boolean uiHidden = false;
     boolean skipMode = false;
     boolean autoPlayMode = false;
     VnSettings existingSettings = scene == null ? null : scene.getState().getSettings();
     if (scene != null && scene.getState() != null) {
-      currentLine = resolveCurrentStoryboardLine();
-      if (scene.getScenario() != null) {
-        anchorLabel = scene.getScenario().findLabelAtOrBefore(scene.getState().getCurrentNodeIndex());
-      }
       variables = new java.util.HashMap<>(scene.getState().getVariables());
       uiHidden = scene.getState().isUiHidden();
       skipMode = scene.getState().isSkipMode();
@@ -345,21 +349,15 @@ public class VnPreviewView extends StackPane {
     activeError = null;
     stopAudio();
     VnScene nextScene = buildScene(scenario, null, sourceScriptName, existingSettings, false);
+    editorLines.applied();
+    nextScene.getState().setCurrentNodeIndex(position.index());
+    nextScene.preflightState(position.index());
+    // Preflight replays initializers for visuals and new variables. Existing player values win.
     nextScene.getState().getVariables().putAll(variables);
+    nextScene.getState().setCallStack(position.returns());
     nextScene.getState().setUiHidden(uiHidden);
     nextScene.getState().setSkipMode(skipMode);
     nextScene.getState().setAutoPlayMode(autoPlayMode);
-
-    if (anchorLabel != null && scenario.getLabelIndex(anchorLabel) != null) {
-      nextScene.getState().jumpToLabel(anchorLabel);
-      nextScene.preflightState(nextScene.getState().getCurrentNodeIndex());
-    } else if (currentLine > 0) {
-      int targetIndex = findNodeIndexForSourceLine(scenario, currentLine);
-      if (targetIndex > 0) {
-        nextScene.preflightState(targetIndex);
-        nextScene.getState().setCurrentNodeIndex(targetIndex);
-      }
-    }
 
     this.scene = nextScene;
     this.overlayScene = null;
@@ -470,6 +468,7 @@ public class VnPreviewView extends StackPane {
     if (sourceText == null || sourceText.isBlank()) return;
     int targetLine = Math.max(1, oneBasedLine);
     VnScenario scenario = parseStoryboardScenario(sourceText, sourceName);
+    editorLines.applied();
     int targetIndex = findNodeIndexForSourceLine(scenario, targetLine);
     VnSettings existingSettings = scene == null ? null : scene.getState().getSettings();
     this.scene = buildScene(scenario, null, normalizeScriptKey(sourceName), existingSettings, false);
@@ -586,6 +585,10 @@ public class VnPreviewView extends StackPane {
   }
 
   static int findLaunchNodeIndexForSourceLine(VnScenario scenario, int sourceLine) {
+    return findLaunchNodeIndexForSourceLine(scenario, sourceLine, null);
+  }
+
+  static int findLaunchNodeIndexForSourceLine(VnScenario scenario, int sourceLine, String script) {
     if (scenario == null || scenario.getNodes().isEmpty()) return 0;
     List<VnNode> nodes = scenario.getNodes();
     int firstAfterIndex = -1;
@@ -595,6 +598,7 @@ public class VnPreviewView extends StackPane {
     for (int i = 0; i < nodes.size(); i++) {
       VnNode node = nodes.get(i);
       if (node == null || node.getSourceLine() <= 0) continue;
+      if (script != null && node.getSourceName() != null && !script.equals(node.getSourceName())) continue;
       int nodeLine = node.getSourceLine();
       if (nodeLine >= sourceLine && nodeLine < firstAfterLine) {
         firstAfterLine = nodeLine;
@@ -688,6 +692,7 @@ public class VnPreviewView extends StackPane {
     }
     stopAudio();
     VnSettings existingSettings = scene == null ? null : scene.getState().getSettings();
+    editorLines.applied();
     VnScene nextScene = buildScene(scenario, startLabel, sourceScriptName, existingSettings);
     this.scene = nextScene;
     this.overlayScene = null;

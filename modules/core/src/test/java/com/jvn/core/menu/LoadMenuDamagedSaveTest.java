@@ -60,6 +60,27 @@ class LoadMenuDamagedSaveTest {
   }
 
   @Test
+  void damagedSlotOffersRecoveryOnlyAfterConfirmationAndStaysInTheMenu() throws Exception {
+    VnSaveManager saves = new VnSaveManager();
+    writeSaves(saves);
+    Path file = Path.of(saves.getSaveDirectory(), "good.json");
+    String original = Files.readString(file);
+    saves.save(saves.load("good"), "good");
+    Files.writeString(file, "{broken");
+    LoadMenuScene menu = menu(saves);
+    menu.setSelected(menu.getSaves().indexOf("good"));
+    assertTrue(menu.getDisplayNames().get(menu.getSelected()).contains("backup available"));
+    assertTrue(menu.getDisplayHints().contains("restore"));
+    menu.activateSelected(name -> false);
+    assertEquals("{broken", Files.readString(file));
+    menu.activateSelected(name -> name.equals("good"));
+    assertEquals(original, Files.readString(file));
+    assertEquals("good", menu.getSelectedName());
+    assertEquals("demo", menu.getSelectedScenarioId());
+    assertTrue(menu.getDisplayHints().contains("Backup restored"));
+  }
+
+  @Test
   void unregisteredGameDataIsMarkedIncompatible() throws Exception {
     VnSaveManager saves = new VnSaveManager();
     VnSaveData data = new VnSaveData();

@@ -49,6 +49,7 @@ public class SaveMenuScene implements Scene {
   private final MenuLayoutSpec menuLayout;
   private final MenuNavigation navigation;
   private int selected = 0;
+  private String saveError;
   private List<String> saves = new ArrayList<>();
   /** When the listed saves were made, read once per refresh because the menu shows it on every frame. */
   private final Map<String, Long> timestamps = new HashMap<>();
@@ -110,6 +111,7 @@ public class SaveMenuScene implements Scene {
    * story are listed. This accesses the disk.
    */
   public void refresh() {
+    saveError = null;
     List<String> list = new ArrayList<>(saveManager.listSaves());
     List<String> filtered = new ArrayList<>();
     timestamps.clear();
@@ -187,6 +189,7 @@ public class SaveMenuScene implements Scene {
 
   /** Returns the key hints in the player's language. */
   public String getDisplayHints() {
+    if (saveError != null) return saveError;
     String t = resolveDisplayText(menuScreen.hintsText());
     if (t == null) {
       return Localization.t("common.select") + ": Enter    " + Localization.t("common.back") + ": Esc    "
@@ -293,6 +296,7 @@ public class SaveMenuScene implements Scene {
 
   /** Moves the selection. Whether it continues at the other end depends on the menu. */
   public void moveSelection(int delta) {
+    saveError = null;
     int count = getEntriesCount();
     if (menuScreen.wrapSelection()) {
       selected = (selected + delta + count) % count;
@@ -302,6 +306,7 @@ public class SaveMenuScene implements Scene {
   }
   /** Selects a row, limited to the list. Row 0 is the entry for a new save. */
   public void setSelected(int idx) {
+    if (idx != selected) saveError = null;
     int count = getEntriesCount();
     if (idx < 0) idx = 0;
     if (idx >= count) idx = count - 1;
@@ -357,6 +362,7 @@ public class SaveMenuScene implements Scene {
       if (engine != null) engine.scenes().pop();
       return slot;
     } catch (Exception e) {
+      saveError = Localization.translateText("Save failed. Try another slot.");
       LOG.warn("Save failed for '{}': {}", name, e.toString());
       return null;
     }
@@ -381,6 +387,7 @@ public class SaveMenuScene implements Scene {
       if (engine != null) engine.scenes().pop();
       return slot;
     } catch (Exception e) {
+      saveError = Localization.translateText("Could not replace this save. Use a new slot.");
       LOG.warn("Overwrite save failed for '{}': {}", name, e.toString());
       return null;
     }
@@ -396,6 +403,7 @@ public class SaveMenuScene implements Scene {
     if (name == null) return false;
     boolean ok = saveManager.deleteSave(name);
     refresh();
+    if (!ok) saveError = Localization.translateText("Could not delete this save.");
     return ok;
   }
 

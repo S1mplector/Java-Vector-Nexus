@@ -135,21 +135,9 @@ public final class VnSaveSlotService {
         return new SlotInfo(slot, displayName, hasData, hasThumbnail, timestamp);
     }
 
-    /**
-     * Delete save data and thumbnail for a slot.
-     * @return true if anything was deleted
-     */
+    /** Deletes the save together with its rolling backup and thumbnail, using the same rules as the menu. */
     public boolean deleteSlot(int slot) {
-        String name = getSlotName(slot);
-        boolean deleted = false;
-        try {
-            deleted |= Files.deleteIfExists(saveDirectory.resolve(name + JSON_EXT));
-            deleted |= Files.deleteIfExists(saveDirectory.resolve(name + LEGACY_EXT));
-            deleted |= Files.deleteIfExists(saveDirectory.resolve(name + THUMB_EXT));
-        } catch (Exception e) {
-            log.warn("Could not delete save slot {}: {}", name, e.toString());
-        }
-        return deleted;
+        return new VnSaveManager(saveDirectory.toString()).deleteSave(getSlotName(slot));
     }
 
     /**

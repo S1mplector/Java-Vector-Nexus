@@ -276,6 +276,16 @@ The wizard creates a layered VN project scaffold with:
 See full wizard documentation:
 - [New Project Wizard](../../project-setup/onboarding/new-project-wizard.md)
 
+## Save conflicts and recovery
+
+Before saving a text file, the main editor and the separate script editor compare the current file with the text they last read. If another editor, a Git checkout or a sync service changed it, **Keep Editing** leaves the file untouched. In the main editor, use **Save As** with a new name to keep both versions side by side.
+
+- **Replace and Keep Backup** puts the disk version in Recovery Drafts before replacing it. If the copy fails or the file changes again during confirmation, the save stops.
+- **Recreate File** writes a missing file back to its old path. If you moved the file deliberately, check the new location first.
+- **Reload and Keep Draft** in the main editor keeps a copy of your unsaved text before loading the disk version.
+
+To recover text, choose **File → Save → Open Recovery Draft…**. Select the filename, folder and time, then use **Save As** to restore it to your project. The main editor checks for unsaved text every 15 seconds while running. Recovery copies live in `~/.jvn-editor/drafts` outside the project. A failed or cancelled Save As leaves the original tab open.
+
 ## Keyboard Shortcuts
 
 - `Cmd/Ctrl+O` -> Open Project

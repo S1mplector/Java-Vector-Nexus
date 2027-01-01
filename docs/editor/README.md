@@ -1,12 +1,14 @@
 # JVN Editor Docs
 
-Use this hub when your work is primarily inside the editor: opening projects, authoring scripts, running previews, building releases, or using sidebar tools.
+Find instructions for opening projects, editing scripts, running previews and sharing a playable build.
 
 ## Start Here
 
 - [JVN Engine Hub](core/engine-hub.md) — desktop control panel, Build Shortcuts, installed launcher paths, and logs
 - [Editor Guide](core/editor.md) — main layout, project run behavior, build/publish flow, editing modes
-- [Build workspace](core/build-workspace.md) — package a game, inspect checks and find artifacts
+- [Save conflicts and recovery](core/editor.md#save-conflicts-and-recovery) — keep both versions of a script or reopen a draft
+- [VNS preview debugger](../scripting/vns/guides/vns-debugging.md#preview-debugger) — pause at a command, inspect variables and step through a branch
+- [Build workspace](core/build-workspace.md) — check a project, package a game and export a verified copy
 - [Asset label review](tools/asset-label-review.md) — identify roles and character owners
 - [Editor And Launcher Settings](core/settings.md) — preferences, startup behavior, run defaults, sidebar defaults
 - [VS Code Extension](core/vscode-extension.md) — external-editor syntax highlighting and snippets for JVN DSLs
@@ -19,10 +21,20 @@ Use this hub when your work is primarily inside the editor: opening projects, au
 
 ### I need to open, run, and package a project
 
-1. [JVN Engine Hub](core/engine-hub.md)
-2. [Editor Guide](core/editor.md)
-3. [New Project Wizard](../project-setup/onboarding/new-project-wizard.md)
-4. [Build & Release Hub](../project-setup/release/README.md)
+1. Open an existing game from [JVN Engine Hub](core/engine-hub.md) or use the [New Project Wizard](../project-setup/onboarding/new-project-wizard.md).
+2. [Run the project](core/editor.md#project-run-behavior) and [inspect project health](core/build-workspace.md#inspect-project-health).
+3. [Package a test build](core/build-workspace.md#package-a-test-build) for the target operating system.
+4. [Export one verified package](core/build-workspace.md#export-a-verified-package) and review the [distribution checklist](../project-setup/release/deployment.md#distribution-checklist).
+
+### Troubleshooting
+
+| What happened | What to do |
+| --- | --- |
+| The editor closed before I saved. | In the main editor, choose **File → Save → Open Recovery Draft…**. Check the folder and time, then use **Save As** to [restore a copy](core/editor.md#save-conflicts-and-recovery). |
+| Another program changed or moved my file. | Choose **Keep Editing**. In the main editor, use **Save As** with a new filename before comparing the two versions. |
+| My preview still runs the earlier script. | Choose **Restart preview** to run the current text from the start. See [editing a running preview](../scripting/vns/guides/vns-debugging.md#editing-a-running-preview) for hot reload. |
+| A player’s save is damaged. | In the desktop **Load** menu, select a slot marked **damaged, backup available**. Confirm **Restore backup**, then select the slot again. See [game save recovery](../runtime/systems/save-system.md#previous-generation-and-recovery). |
+| Export is disabled or reports a mismatch. | [Check the package and checksum](core/build-workspace.md#export-a-verified-package) before sharing the build. |
 
 ### I need script authoring and diagnostics
 

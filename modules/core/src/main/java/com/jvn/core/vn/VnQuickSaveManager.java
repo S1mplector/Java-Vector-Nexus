@@ -10,7 +10,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Saves and loads the quick save and the autosaves of a story. It turns the exceptions of {@link VnSaveManager}
- * into simple results for buttons and shortcuts; details are only logged.
+ * into simple results for buttons and shortcuts. See {@link #getLastFailure} for a player-facing explanation.
  *
  * <p>There is one quick save, which each new one replaces. Autosaves use several slots in turn, which
  * {@link VnSaveManager#autosave} manages.
@@ -18,6 +18,23 @@ import org.slf4j.LoggerFactory;
 public class VnQuickSaveManager {
   private static final Logger log = LoggerFactory.getLogger(VnQuickSaveManager.class);
   private final VnSaveManager saveManager;
+  private String lastFailure;
+
+  /** The most recent failed operation, cleared by the next save or load attempt. */
+  public String getLastFailure() { return lastFailure; }
+
+  private String quickFailure(Exception failure, String fallback) {
+    if (failure instanceof VnSaveManager.NewerSaveException) return "Quick save needs a newer version of JVN.";
+    if (failure instanceof java.io.InvalidClassException || failure.getCause() instanceof ClassNotFoundException) {
+      return "Quick save needs compatible game data.";
+    }
+    if (saveManager.canRecover(QUICK_SAVE_NAME)) {
+      return saveManager.isGameScoped() ? "Quick save damaged. Open Load to restore its backup."
+          : "Quick save damaged. A backup is available.";
+    }
+    return fallback;
+  }
+
   /** Name of the save that serves as quick save. */
   private static final String QUICK_SAVE_NAME = "_quicksave";
   
@@ -37,10 +54,12 @@ public class VnQuickSaveManager {
    * @return whether that worked; a failure is logged
    */
   public boolean quickSave(VnState state) {
+    lastFailure = null;
     try {
       saveManager.save(state, QUICK_SAVE_NAME);
       return true;
     } catch (IOException e) {
+      lastFailure = quickFailure(e, "Quick save failed. Try another slot.");
       log.error("Quick save failed: {}", e.getMessage());
       return false;
     }
@@ -52,9 +71,12 @@ public class VnQuickSaveManager {
    * @return the save, or {@code null} if there is none or it can't be read
    */
   public VnSaveData quickLoad() {
+    lastFailure = null;
     try {
       return saveManager.load(QUICK_SAVE_NAME);
     } catch (IOException | ClassNotFoundException e) {
+      lastFailure = quickFailure(e, e instanceof java.io.FileNotFoundException
+          ? "No quick save." : "Could not read the quick save.");
       log.error("Quick load failed: {}", e.getMessage());
       return null;
     }
@@ -71,10 +93,12 @@ public class VnQuickSaveManager {
    * @return whether that worked; a failure is logged
    */
   public boolean autoSave(VnState state) {
+    lastFailure = null;
     try {
       saveManager.autosave(state);
       return true;
     } catch (IOException e) {
+      lastFailure = "Autosave failed. Save manually in a new slot.";
       log.error("Autosave failed: {}", e.getMessage());
       return false;
     }
@@ -86,9 +110,11 @@ public class VnQuickSaveManager {
    * @return the save, or {@code null} if there is none or it can't be read
    */
   public VnSaveData loadLatestAutoSave() {
+    lastFailure = null;
     try {
       return saveManager.loadLatestAutoSave();
     } catch (IOException | ClassNotFoundException e) {
+      lastFailure = "No readable autosave found.";
       log.error("Autosave load failed: {}", e.getMessage());
       return null;
     }
@@ -116,6 +142,7 @@ public class VnQuickSaveManager {
     
     // Verify scenario matches
     if (!isForScenario(saveData, state, scenario)) {
+      lastFailure = "Quick save belongs to another story.";
       log.warn("Quick save is for different scenario");
       return false;
     }
@@ -138,6 +165,7 @@ public class VnQuickSaveManager {
 
     // Verify scenario matches.
     if (!isForScenario(saveData, state, scenario)) {
+      lastFailure = "Autosave belongs to another story.";
       log.warn("Autosave is for different scenario");
       return false;
     }

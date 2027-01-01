@@ -61,6 +61,22 @@ class ScriptEditorUnsavedChangesFxTest {
   }
 
   @Test
+  void anotherEditorCanChangeOrDeleteTheFileWithoutLosingItsChangesOnClose() throws Exception {
+    Path file = Files.writeString(root.resolve("a.vns"), "old");
+    FxToolkit.runFx(() -> {
+      Tab edited = tab(file, true);
+      Files.writeString(file, "external");
+      assertFalse(ScriptEditorLauncherView.confirmClose(List.of(edited), new Label(), name -> "save"));
+      assertEquals("external", Files.readString(file));
+      Tab clean = tab(file, false);
+      Files.delete(file);
+      assertFalse(ScriptEditorLauncherView.confirmClose(List.of(clean), new Label(), name -> "cancel"));
+      assertFalse(Files.exists(file));
+      return null;
+    });
+  }
+
+  @Test
   void failedSaveKeepsTheTabOpen() throws Exception {
     FxToolkit.runFx(() -> {
       Tab tab = tab(unwritableFolder().resolve("a.vns"), true);
@@ -109,6 +125,7 @@ class ScriptEditorUnsavedChangesFxTest {
   private static Tab tab(Path file, boolean dirty) {
     Tab tab = new Tab(file.getFileName().toString());
     tab.getProperties().put("file", file.toFile());
+    tab.getProperties().put("diskContent", "old");
     tab.getProperties().put("baseName", file.getFileName().toString());
     tab.getProperties().put("dirty", dirty);
     tab.getProperties().put("editor", new ScriptEditorLauncherView.TextEditorSession() {

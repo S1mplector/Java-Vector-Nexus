@@ -70,7 +70,7 @@ public class FileEditorTab extends BorderPane {
   private enum PreviewDockPosition { TOP, BOTTOM, LEFT, RIGHT, WINDOW }
   private enum PreviewLayoutMode { PREVIEW, CODE, SPLIT }
   private static final String[] TEXT_EDITABLE_EXTENSIONS = new String[] {
-      ".jes", ".txt", ".vns", ".java", ".timeline", ".theme", ".menu", ".layout", ".style", ".registry",
+      ".jes", ".txt", ".vns", ".java", ".storymap", ".timeline", ".theme", ".menu", ".layout", ".style", ".registry",
       ".settings", ".project", ".properties", ".md", ".json",
       ".yaml", ".yml", ".toml", ".ini", ".cfg", ".xml", ".csv", ".tsv"
   };
@@ -111,6 +111,20 @@ public class FileEditorTab extends BorderPane {
   }
 
   private String savedSnapshot = "";
+  // Text controls can normalize line endings, so keep the exact disk baseline separately.
+  private String diskSnapshot;
+  private boolean missingOnDisk;
+  private java.util.function.BiPredicate<Path, Boolean> onDiskConflict;
+
+  public void setOnDiskConflict(java.util.function.BiPredicate<Path, Boolean> confirm) {
+    onDiskConflict = confirm;
+  }
+
+  /** Called on checkpoint and close, never on each pulse that draws the dirty marker. */
+  public void checkMissingSource() {
+    if (diskSnapshot != null && file != null && Files.notExists(file.toPath())) missingOnDisk = true;
+  }
+
   /** Why the file could not be read, or null. Until it is read, saving must not replace it with the empty editor. */
   private String loadProblem;
   private EditorDrafts recovery;
@@ -123,7 +137,8 @@ public class FileEditorTab extends BorderPane {
     if (disposed || file == null || !supportsTextEditing(file)
         || file.toPath().toAbsolutePath().normalize().startsWith(EditorDrafts.directory())) return;
     String text = getCurrentText();
-    if (Objects.equals(savedSnapshot, text)) {
+    checkMissingSource();
+    if (!missingOnDisk && Objects.equals(savedSnapshot, text)) {
       if (recovery != null) recovery.snapshot(null);
       return;
     }
@@ -206,11 +221,10 @@ public class FileEditorTab extends BorderPane {
 
     setupLayout();
 
+    savedSnapshot = getCurrentText();
     if (file != null && file.exists()) {
       reloadFromDisk();
       navigateToLine(1);
-    } else {
-      savedSnapshot = getCurrentText();
     }
 
     // Key forwarding for JES viewport camera controls
@@ -569,15 +583,31 @@ public class FileEditorTab extends BorderPane {
   }
 
   public void reloadFromDisk() {
+    if (isDirty()) {
+      if (onStatus != null) onStatus.accept("Reload cancelled. This tab has unsaved changes.");
+      return;
+    }
+    reloadKeepingDraft();
+  }
+
+  /** After confirmation, keep the old buffer in a separate draft before replacing any editor text. */
+  public void reloadKeepingDraft() {
     if (file == null) return;
     try {
+      String code = Files.readString(file.toPath());
+      if (isDirty()) {
+        try {
+          new EditorDrafts(file.toPath()).preserve(getCurrentText());
+        } catch (IOException backupFailure) {
+          if (onStatus != null) onStatus.accept("Reload cancelled. Could not keep a draft: " + backupFailure.getMessage());
+          return;
+        }
+      }
       boolean suppressReloadStatus = false;
       if (kind == Kind.JES) {
-        String code = Files.readString(file.toPath());
         jesEditor.setText(code);
         if (!applyJesPreviewFromCode(code)) suppressReloadStatus = true;
       } else if (kind == Kind.VNS) {
-        String code = Files.readString(file.toPath());
         vnsEditor.setText(code);
         restoreTimelineFoldState();
         try {
@@ -591,36 +621,34 @@ public class FileEditorTab extends BorderPane {
           if (onStatus != null) onStatus.accept("VNS parse warning: " + ex.getMessage());
         }
       } else if (kind == Kind.TIMELINE) {
-        String text = Files.exists(file.toPath()) ? Files.readString(file.toPath()) : "";
-        if (timelineEditor != null) timelineEditor.setText(text);
-        if (timelineView != null) timelineView.fromText(text);
+        if (timelineEditor != null) timelineEditor.setText(code);
+        if (timelineView != null) timelineView.fromText(code);
       } else if (kind == Kind.THEME) {
-        String text = Files.exists(file.toPath()) ? Files.readString(file.toPath()) : "";
-        if (themeEditor != null) themeEditor.setText(text);
+        if (themeEditor != null) themeEditor.setText(code);
       } else if (kind == Kind.MENU_SCREEN) {
-        String text = Files.exists(file.toPath()) ? Files.readString(file.toPath()) : "";
-        if (menuScreenEditor != null) menuScreenEditor.setText(text);
+        if (menuScreenEditor != null) menuScreenEditor.setText(code);
       } else if (kind == Kind.MENU_LAYOUT) {
-        String text = Files.exists(file.toPath()) ? Files.readString(file.toPath()) : "";
-        if (menuLayoutEditor != null) menuLayoutEditor.setText(text);
+        if (menuLayoutEditor != null) menuLayoutEditor.setText(code);
       } else if (kind == Kind.MENU_STYLE) {
-        String text = Files.exists(file.toPath()) ? Files.readString(file.toPath()) : "";
-        if (menuStyleEditor != null) menuStyleEditor.setText(text);
+        if (menuStyleEditor != null) menuStyleEditor.setText(code);
       } else if (kind == Kind.DIALOGUE_LAYOUT) {
-        String text = Files.exists(file.toPath()) ? Files.readString(file.toPath()) : "";
-        if (dialogueLayoutEditor != null) dialogueLayoutEditor.setText(text);
+        if (dialogueLayoutEditor != null) dialogueLayoutEditor.setText(code);
       } else if (kind == Kind.JAVA) {
-        String code = Files.readString(file.toPath());
         javaEditor.setText(code);
       } else if (kind == Kind.OTHER && textEditor != null) {
-        String code = Files.readString(file.toPath());
         textEditor.setText(code);
       }
       savedSnapshot = getCurrentText();
+      diskSnapshot = code;
+      missingOnDisk = false;
+      discardDraft();
       loadProblem = null;
       if (!suppressReloadStatus && onStatus != null) onStatus.accept("Reloaded: " + file.getName());
     } catch (Exception ex) {
-      if (ex instanceof IOException || getCurrentText().isEmpty()) loadProblem = "Could not read " + file.getName() + ": " + ex.getMessage();
+      checkMissingSource();
+      if (!missingOnDisk && (ex instanceof IOException || getCurrentText().isEmpty())) {
+        loadProblem = "Could not read " + file.getName() + ": " + ex.getMessage();
+      }
       if (onStatus != null) onStatus.accept("Reload failed: " + ex.getMessage());
     }
   }
@@ -631,34 +659,51 @@ public class FileEditorTab extends BorderPane {
   }
 
   public void saveTo(File target) {
-    writeDocument(target, true);
+    trySaveTo(target);
+  }
+
+  /** A false result means the caller must keep the tab open, even for a clean buffer. */
+  public boolean trySaveTo(File target) {
+    return writeDocument(target, true);
+  }
+
+  public boolean isSourceFile(File target) throws IOException {
+    // Atomic replacement breaks hard links. Only paths that continue pointing at the same
+    // destination after a rename count as saving this tab's original file.
+    return file != null && target.getCanonicalFile().equals(file.getCanonicalFile());
   }
 
   private boolean writeDocument(File target, boolean notifyRuntime) {
     try {
       if (getEditorNode() == null) throw new IOException("No editable document is open");
-      if (loadProblem != null && (target.getCanonicalFile().equals(file.getCanonicalFile())
-          || (Files.exists(target.toPath()) && Files.isSameFile(target.toPath(), file.toPath())))) {
-        throw new IOException(loadProblem);
-      }
+      boolean source = isSourceFile(target);
+      if (loadProblem != null && (source || (Files.exists(file.toPath()) && Files.exists(target.toPath())
+          && Files.isSameFile(target.toPath(), file.toPath())))) throw new IOException(loadProblem);
       String content = getCurrentText();
-      EditorFiles.write(target.toPath(), content);
-      if (recovery != null) recovery.snapshot(null);
-      savedSnapshot = content;
-      saveRevision.set(saveRevision.get() + 1);
-      if (onStatus != null) onStatus.accept("Saved: " + target.getName());
-      if (notifyRuntime && kind == Kind.VNS) {
-        HotReloadClient.sendReload(resolveVnsScriptKey());
+      if (!EditorSaveGuard.write(target.toPath(), source ? diskSnapshot : null, content, onDiskConflict)) {
+        checkMissingSource();
+        if (onStatus != null) onStatus.accept("Save cancelled. Your text is still open in " + getDisplayName() + ".");
+        return false;
       }
+      if (source) {
+        diskSnapshot = content;
+        savedSnapshot = content;
+        missingOnDisk = false;
+        discardDraft();
+        saveRevision.set(saveRevision.get() + 1);
+        if (notifyRuntime && kind == Kind.VNS) HotReloadClient.sendReload(resolveVnsScriptKey());
+      }
+      if (onStatus != null) onStatus.accept("Saved: " + target.getName());
       return true;
     } catch (Exception ex) {
+      checkMissingSource();
       if (onStatus != null) onStatus.accept("Save failed for " + target + ": " + ex.getMessage());
       return false;
     }
   }
 
   public boolean isDirty() {
-    return !Objects.equals(savedSnapshot, getCurrentText());
+    return missingOnDisk || !Objects.equals(savedSnapshot, getCurrentText());
   }
 
   public String getDisplayName() {
@@ -1319,8 +1364,8 @@ public class FileEditorTab extends BorderPane {
             toolbarActions);
 
     if (vnsDetachedOnly && vnsEditor != null && vnPreview != null) {
-      var debugger = new VnsDebuggerPane(vnPreview, this::resolveVnsScriptKey,
-          () -> vnsEditor.getCurrentLine() + 1, this::navigateDebugSource, () -> runFromLabel(null));
+      var debugger = new VnsDebuggerPane(vnPreview, this::resolveVnsSourceName,
+          vnsEditor, this::navigateDebugSource, () -> runFromLabel(null));
       root.setBottom(debugger);
       root.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> {
         if (event.getCode() == javafx.scene.input.KeyCode.F9 && !event.isShortcutDown()

@@ -24,11 +24,15 @@ import com.jvn.core.project.ProjectDependencyValidator;
 import com.jvn.core.text.TextValues;
 import com.jvn.editor.ui.build.ProjectManifestService;
 import com.jvn.editor.ui.build.BuildArtifactService;
+import com.jvn.editor.ui.build.BuildArtifactExporter;
 import com.jvn.editor.ui.build.BuildCliFormatter;
 
 import javafx.concurrent.Task;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.beans.binding.Bindings;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.css.PseudoClass;
@@ -117,6 +121,7 @@ public class GameBuildPublisherView extends BorderPane {
   private final Label commandPreviewLabel = new Label();
   private final Label artifactInventoryLabel = new Label();
   private final ListView<BuildArtifactService.ArtifactSummary> artifactList = new ListView<>();
+  private final BooleanProperty exportingPackage = new SimpleBooleanProperty();
   private boolean archivingOutput;
   private long latestRequest;
   private final Label dependencySummaryLabel = new Label("Dependency report: not scanned yet.");
@@ -430,6 +435,7 @@ public class GameBuildPublisherView extends BorderPane {
 
     zipOutputButton = button("Zip Output Folder", ButtonTone.SECONDARY, false);
     zipOutputButton.setOnAction(e -> zipOutputFolder());
+    zipOutputButton.setTooltip(new Tooltip("Archive all output files, including earlier builds and reports."));
     zipOutputButton.setDisable(true);
 
     Label buildOnlyHelp = new Label("Create packages without writing the complete release manifest or running the shipping plan.");
@@ -518,6 +524,20 @@ public class GameBuildPublisherView extends BorderPane {
         setGraphic(row);
       }
     });
+    Button exportPackage = button("Export verified package…", ButtonTone.PRIMARY, false);
+    var selection = artifactList.getSelectionModel().selectedItemProperty();
+    exportPackage.disableProperty().bind(exportingPackage.or(Bindings.createBooleanBinding(
+        () -> selection.get() == null || !selection.get().checksumAvailable(), selection)));
+    exportPackage.textProperty().bind(Bindings.when(exportingPackage)
+        .then("Verifying package…").otherwise("Export verified package…"));
+    exportPackage.setOnAction(event -> exportSelectedPackage());
+    Label exportHelp = new Label();
+    exportHelp.setWrapText(true);
+    exportHelp.getStyleClass().add("build-publisher-copy");
+    exportHelp.textProperty().bind(Bindings.createStringBinding(() ->
+        selection.get() != null && !selection.get().checksumAvailable()
+            ? "Rebuild this package to generate its missing .sha256 file, then refresh the list."
+            : "Select a package to verify and save it with its .sha256 file in an empty folder.", selection));
     Button copyPath = button("Copy package path", ButtonTone.SECONDARY, false);
     copyPath.disableProperty().bind(artifactList.getSelectionModel().selectedItemProperty().isNull());
     copyPath.setOnAction(event -> {
@@ -534,7 +554,8 @@ public class GameBuildPublisherView extends BorderPane {
             packaging, projectFiles, configurationNoticeLabel),
         page("Checks", AeroIcon.Kind.DIAGNOSTICS, dependencyCard, testPlan(), validationNoticeLabel),
         page("Release", AeroIcon.Kind.MANIFEST, planCard, releaseCard, validationLabel),
-        page("Artifacts", AeroIcon.Kind.ASSETS, card("Build output", outputLabel, artifactInventoryLabel, artifactList, copyPath),
+        page("Artifacts", AeroIcon.Kind.ASSETS, card("Build output", outputLabel, artifactInventoryLabel,
+            artifactList, exportHelp, new FlowPane(8, 8, exportPackage, copyPath)),
             card("Commands and manifests", commandPreviewLabel, buildUtilityRow), buildDangerRow));
     navigation.getItems().setAll(pages);
     navigation.getStyleClass().add("build-navigation");
@@ -1487,7 +1508,7 @@ public class GameBuildPublisherView extends BorderPane {
     if (report == null) {
       setDependencyBadges(0, 0, 0);
       dependencySummaryLabel.setText("Dependency report: not scanned yet.");
-      renderDependencyPlaceholder("Run Scan Dependencies to inspect the current game project.");
+      renderDependencyPlaceholder("Run Scan Game Content to inspect the current game project.");
       return;
     }
 
@@ -1886,7 +1907,7 @@ public class GameBuildPublisherView extends BorderPane {
     File manifest = releaseManifestJsonFile();
     File folder = manifest.getParentFile();
     if (folder == null || !folder.isDirectory()) {
-      statusLabel.setText("No release manifest folder yet. Run Ship Build first.");
+      statusLabel.setText("No release manifest folder yet. Run " + shipBuildButton.getText() + " first.");
       setNoteTone(statusLabel, "warn");
       return;
     }
@@ -1902,7 +1923,7 @@ public class GameBuildPublisherView extends BorderPane {
   private void copyReleaseManifestPath() {
     File manifest = releaseManifestJsonFile();
     if (!manifest.isFile()) {
-      statusLabel.setText("No release manifest yet. Run Ship Build first.");
+      statusLabel.setText("No release manifest yet. Run " + shipBuildButton.getText() + " first.");
       setNoteTone(statusLabel, "warn");
       return;
     }
@@ -2303,6 +2324,41 @@ public class GameBuildPublisherView extends BorderPane {
     if (outputDirField == null) return;
     outputDirField.setText(buildDistributionsDir().getAbsolutePath());
     if (btnResetOutputDir != null) btnResetOutputDir.setDisable(customOutputDir == null);
+  }
+
+  private void exportSelectedPackage() {
+    var selected = artifactList.getSelectionModel().getSelectedItem();
+    if (selected == null || !selected.checksumAvailable() || exportingPackage.get()) return;
+    Path output = buildDistributionsDir().toPath();
+    var chooser = new javafx.stage.DirectoryChooser();
+    chooser.setTitle("Choose an empty folder for " + selected.name());
+    File folder = chooser.showDialog(getScene() == null ? null : getScene().getWindow());
+    if (folder == null) return;
+    Task<Path> export = new Task<>() {
+      @Override protected Path call() throws Exception {
+        return BuildArtifactExporter.export(output, selected, folder.toPath());
+      }
+    };
+    exportingPackage.set(true);
+    statusLabel.setText("Copying and verifying " + selected.name() + "…");
+    setNoteTone(statusLabel, "status");
+    export.setOnSucceeded(event -> {
+      exportingPackage.set(false);
+      statusLabel.setText("SHA-256 verified. Saved " + selected.name() + " and its checksum in " + export.getValue().getParent());
+      setNoteTone(statusLabel, "ok");
+    });
+    export.setOnFailed(event -> {
+      exportingPackage.set(false);
+      var error = export.getException();
+      String detail = error instanceof java.nio.file.FileSystemException
+          ? "Check the build files, free space and folder permissions. " + error.getMessage()
+          : error.getMessage();
+      statusLabel.setText("Export failed for " + selected.name() + ": " + detail);
+      setNoteTone(statusLabel, "error");
+    });
+    Thread worker = new Thread(export, "jvn-export-game-package");
+    worker.setDaemon(true);
+    worker.start();
   }
 
   private void zipOutputFolder() {

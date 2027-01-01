@@ -1068,7 +1068,7 @@ Explorer without relying on operating-system desktop integration."""));
    */
   static boolean confirmClose(List<Tab> tabs, Label status, UnaryOperator<String> prompt) {
     for (Tab tab : List.copyOf(tabs)) {
-      if (!isTabDirty(tab)) continue;
+      if (!needsSave(tab)) continue;
       String name = (String) tab.getProperties().getOrDefault("baseName", tab.getText());
       String choice = prompt.apply(name);
       if ("discard".equals(choice)) continue;
@@ -1409,7 +1409,7 @@ Explorer without relying on operating-system desktop integration."""));
     if (tabs == null) return;
     Tab selected = tabs.getSelectionModel().getSelectedItem();
     if (selected == null) return;
-    if (isTabDirty(selected)) {
+    if (needsSave(selected)) {
       if (status != null) status.setText("Save unsaved changes before closing this tab.");
       return;
     }
@@ -1420,7 +1420,7 @@ Explorer without relying on operating-system desktop integration."""));
   private void closeAllStandaloneTabs(TabPane tabs, Label status) {
     if (tabs == null) return;
     for (Tab tab : tabs.getTabs()) {
-      if (isTabDirty(tab)) {
+      if (needsSave(tab)) {
         if (status != null) status.setText("Save unsaved changes before closing all tabs.");
         return;
       }
@@ -1486,7 +1486,9 @@ Explorer without relying on operating-system desktop integration."""));
     try {
       String text = Files.readString(file.toPath());
       editor.setText(text);
-      selected.getProperties().put("savedContent", text);
+      selected.getProperties().put("diskContent", text);
+      selected.getProperties().put("savedContent", editor.getText());
+      selected.getProperties().put("dirty", Boolean.FALSE);
       markTabClean(selected);
       if (status != null) {
         String rel = launchRoot == null ? file.getName() : launchRoot.toPath().relativize(file.toPath()).toString().replace('\\', '/');
@@ -1554,7 +1556,8 @@ Explorer without relying on operating-system desktop integration."""));
     tab.getProperties().put("file", file);
     tab.getProperties().put("editor", editor);
     tab.getProperties().put("baseName", baseName);
-    tab.getProperties().put("savedContent", content);
+    tab.getProperties().put("diskContent", content);
+    tab.getProperties().put("savedContent", editor.getText());
     tab.getProperties().put("dirty", Boolean.FALSE);
     markTabClean(tab);
 
@@ -1594,7 +1597,7 @@ Explorer without relying on operating-system desktop integration."""));
     int saved = 0;
     List<String> failed = new ArrayList<>();
     for (Tab t : tabs.getTabs()) {
-      if (!isTabDirty(t)) continue;
+      if (!needsSave(t)) continue;
       if (saveTab(t, status)) {
         saved++;
       } else {
@@ -1617,7 +1620,15 @@ Explorer without relying on operating-system desktop integration."""));
     if (!(fileObj instanceof File file) || !(edObj instanceof TextEditorSession editor)) return false;
     String text = editor.getText();
     try {
-      EditorFiles.write(file.toPath(), text);
+      String original = (String) tab.getProperties().get("diskContent");
+      if (original == null) original = (String) tab.getProperties().get("savedContent");
+      if (!EditorSaveGuard.write(file.toPath(), original, text, (path, exists) ->
+          EditorDialogs.confirmFileChange(status == null || status.getScene() == null
+              ? null : status.getScene().getWindow(), path, exists))) {
+        if (status != null) status.setText("Save cancelled. Your changes are still open.");
+        return false;
+      }
+      tab.getProperties().put("diskContent", text);
       tab.getProperties().put("savedContent", text);
       tab.getProperties().put("dirty", Boolean.FALSE);
       markTabClean(tab);
@@ -1627,6 +1638,11 @@ Explorer without relying on operating-system desktop integration."""));
       status.setText("Save failed: " + file.getName() + " — " + ex.getMessage());
       return false;
     }
+  }
+
+  private static boolean needsSave(Tab tab) {
+    return isTabDirty(tab) || (tab.getProperties().containsKey("diskContent")
+        && tab.getProperties().get("file") instanceof File file && Files.notExists(file.toPath()));
   }
 
   private static boolean isTabDirty(Tab tab) {

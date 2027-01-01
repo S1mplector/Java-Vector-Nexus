@@ -2,6 +2,7 @@ package com.jvn.editor.ui;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.jvn.fx.testkit.FxToolkit;
@@ -79,6 +80,57 @@ class FileEditorTabUnreadableFileFxTest {
       return null;
     });
     assertArrayEquals(updated, Files.readAllBytes(script));
+  }
+
+  @Test
+  void conflictAndFailedSaveAsKeepTheUnsavedBuffer() throws Exception {
+    Path script = Files.writeString(folder.resolve("intro.vns"), "@label start\n");
+    Path blocker = Files.writeString(folder.resolve("blocker"), "file");
+    FxToolkit.runFx(() -> {
+      var tab = new FileEditorTab(script.toFile());
+      try {
+        tab.getVnsEditor().setText("@label mine\n");
+        Files.writeString(script, "@label theirs\n");
+        tab.setOnDiskConflict((path, exists) -> false);
+        assertFalse(tab.trySaveTo(script.toFile()));
+        assertFalse(tab.trySaveTo(blocker.resolve("copy.vns").toFile()));
+        assertTrue(tab.isDirty());
+        assertEquals(0L, tab.saveRevisionProperty().get());
+        tab.reloadFromDisk();
+        assertEquals("@label mine\n", tab.getCurrentTextSnapshot());
+        Path copy = folder.resolve("copy.vns");
+        assertTrue(tab.trySaveTo(copy.toFile()));
+        assertEquals("@label mine\n", Files.readString(copy));
+        assertTrue(tab.isDirty());
+        assertEquals("@label theirs\n", Files.readString(script));
+      } finally {
+        tab.dispose();
+      }
+      return null;
+    });
+  }
+
+  @Test
+  void deletedSourceKeepsTextAndRequiresConfirmationBeforeRecreation() throws Exception {
+    Path script = Files.writeString(folder.resolve("chapter.vns"), "@label begin\n");
+    FxToolkit.runFx(() -> {
+      var tab = new FileEditorTab(script.toFile());
+      try {
+        Files.delete(script);
+        tab.reloadFromDisk();
+        assertEquals("@label begin\n", tab.getCurrentTextSnapshot());
+        assertTrue(tab.isDirty());
+        assertFalse(tab.trySaveTo(script.toFile()));
+        assertFalse(Files.exists(script));
+        tab.setOnDiskConflict((path, exists) -> !exists);
+        assertTrue(tab.trySaveTo(script.toFile()));
+        assertEquals("@label begin\n", Files.readString(script));
+        assertFalse(tab.isDirty());
+      } finally {
+        tab.dispose();
+      }
+      return null;
+    });
   }
 
   @Test
