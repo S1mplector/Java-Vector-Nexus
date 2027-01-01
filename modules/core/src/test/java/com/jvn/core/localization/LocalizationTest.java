@@ -80,4 +80,87 @@ class LocalizationTest {
       Localization.init("en", Thread.currentThread().getContextClassLoader());
     }
   }
+
+  @Test
+  void textsMissingInAProjectFileComeFromTheOtherFiles() throws Exception {
+    Path root = Files.createTempDirectory("jvn-localization-layers-");
+    Files.createDirectories(root.resolve("config/locales"));
+    Files.createDirectories(root.resolve("game/strings"));
+    Files.writeString(root.resolve("config/locales/ja.properties"), "menu.start=始める\nmenu.main.hints=\n");
+    Files.writeString(root.resolve("config/locales/en.properties"), "menu.start=Start\nmenu.main.hints=Enter\nchapter=Chapter\n");
+    Files.writeString(root.resolve("game/strings/en.properties"), "chapter=Old chapter\nhud.skip=SKIP\n");
+
+    AssetCatalog.setDefaultManager(new FilesystemAssetManager(root));
+    try {
+      Localization.init("ja", null);
+      assertEquals("始める", Localization.t("menu.start"));
+      assertEquals("Chapter", Localization.t("chapter"));
+      assertEquals("SKIP", Localization.t("hud.skip"));
+      assertEquals("", Localization.t("menu.main.hints"), "an author can hide a text on purpose");
+      assertEquals("no.such.key", Localization.t("no.such.key"));
+    } finally {
+      AssetCatalog.setDefaultManager(new ClasspathAssetManager());
+      Localization.init("en", Thread.currentThread().getContextClassLoader());
+    }
+  }
+
+  @Test
+  void projectFilesDontHideTheTextsOfTheEngine() throws Exception {
+    Path root = Files.createTempDirectory("jvn-localization-engine-");
+    Files.createDirectories(root.resolve("game/strings"));
+    Files.writeString(root.resolve("game/strings/en.properties"), "menu.start=Begin\n");
+    Path engine = Files.createTempDirectory("jvn-localization-classpath-");
+    Files.createDirectories(engine.resolve("game/strings"));
+    Files.writeString(engine.resolve("game/strings/en.properties"), "menu.start=Start\ncommon.back=Back\n");
+
+    AssetCatalog.setDefaultManager(new FilesystemAssetManager(root));
+    try (var classpath = new java.net.URLClassLoader(new java.net.URL[] {engine.toUri().toURL()}, null)) {
+      Localization.init("en", classpath);
+      assertEquals("Begin", Localization.t("menu.start"));
+      assertEquals("Back", Localization.t("common.back"));
+    } finally {
+      AssetCatalog.setDefaultManager(new ClasspathAssetManager());
+      Localization.init("en", Thread.currentThread().getContextClassLoader());
+    }
+  }
+
+  @Test
+  void untranslatedStoryTextStaysInItsOriginalLanguage() throws Exception {
+    Path root = Files.createTempDirectory("jvn-localization-empty-");
+    Files.createDirectories(root.resolve("config/locales"));
+    String done = Localization.sourceKey("Guten Morgen.");
+    String empty = Localization.sourceKey("Bis morgen.");
+    String absent = Localization.sourceKey("Gute Nacht.");
+    Files.writeString(root.resolve("config/locales/ja.properties"), done + "=おはよう。\n" + empty + "=\n");
+    Files.writeString(root.resolve("config/locales/en.properties"),
+        done + "=Good morning.\n" + empty + "=See you.\n" + absent + "=Good night.\n");
+
+    AssetCatalog.setDefaultManager(new FilesystemAssetManager(root));
+    try {
+      Localization.init("ja", null);
+      assertEquals("おはよう。", Localization.translateText("Guten Morgen."));
+      assertEquals("Bis morgen.", Localization.translateText("Bis morgen."));
+      assertEquals("Gute Nacht.", Localization.translateText("Gute Nacht."));
+    } finally {
+      AssetCatalog.setDefaultManager(new ClasspathAssetManager());
+      Localization.init("en", Thread.currentThread().getContextClassLoader());
+    }
+  }
+
+  @Test
+  void aDamagedFileDoesNotStopTheGame() throws Exception {
+    Path root = Files.createTempDirectory("jvn-localization-damaged-");
+    Files.createDirectories(root.resolve("config/locales"));
+    Files.writeString(root.resolve("config/locales/ja.properties"), "menu.start=\\u12\n");
+    Files.writeString(root.resolve("config/locales/en.properties"), "menu.start=Start\n");
+
+    AssetCatalog.setDefaultManager(new FilesystemAssetManager(root));
+    try {
+      Localization.init("ja", null);
+      assertEquals("Start", Localization.t("menu.start"));
+    } finally {
+      AssetCatalog.setDefaultManager(new ClasspathAssetManager());
+      Localization.init("en", Thread.currentThread().getContextClassLoader());
+    }
+  }
 }

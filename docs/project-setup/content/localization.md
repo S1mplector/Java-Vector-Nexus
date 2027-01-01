@@ -178,6 +178,9 @@ The engine provides default English strings for standard UI elements:
 | `common.back` | `"Back"` |
 | `common.confirm` | `"Confirm"` |
 
+A project's locale file only needs the keys that it changes. Missing keys come from the project's English file and then
+from the engine.
+
 ### Overriding via Menu Files
 
 Menu screen `titleText` and `hintsText` in `.menu` files override the localization defaults:
@@ -352,7 +355,7 @@ If your project targets multiple languages, use a font that covers all required 
 All locale variants must use the same `@label` names and `@scenario` IDs. Only display text should differ.
 
 **Missing translation shows English:**
-This is correct fallback behavior. If `prologue.ja.vns` doesn't exist, the engine uses `prologue.vns`. Track which files need translation.
+This is correct fallback behavior. If `prologue.ja.vns` doesn't exist, the engine uses `prologue.vns`. Menu texts that are missing in `ja.properties` appear in English too. Track which files need translation.
 
 **Wrong locale code:**
 Use standard ISO 639-1 codes: `en`, `ja`, `zh`, `ko`, `de`, `fr`, `es`, `pt`, `ru`, etc.

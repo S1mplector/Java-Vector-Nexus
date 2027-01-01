@@ -13,6 +13,9 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Properties;
+import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Translates the texts of a game into the language of the player. The translations come from a
@@ -21,12 +24,14 @@ import java.util.Properties;
  * <p>Texts are looked up in two ways: by a key that the author chose, written {@code i18n:key} in game files,
  * or by a key made from the original text (see {@link #sourceKey}), which needs no changes to the game files.
  *
- * <p>English is used only if there is no file for the language. A text that is missing in an existing file
- * isn't looked up in the English one.
+ * <p>A key that is missing in the file of the language is looked up in the other files, down to the English texts that
+ * the engine brings along. A text looked up by its original stays as it is if the file of the language doesn't translate
+ * it, because the original isn't always English.
  *
  * @see TranslationExtractor
  */
 public final class Localization {
+  private static final Logger log = LoggerFactory.getLogger(Localization.class);
 
   /** Folders that are searched for the files, best one first. */
   private static final String[] BASES = new String[] {
@@ -34,6 +39,9 @@ public final class Localization {
       "game/strings/",
       "strings/"
   };
+
+  /** Keys made by {@link #sourceKey}, in contrast to those chosen by an author. */
+  private static final Pattern SOURCE_KEY = Pattern.compile("source\\.[0-9a-f]+");
 
   /** Currently loaded string properties. */
   private static Properties props = new Properties();
@@ -61,26 +69,65 @@ public final class Localization {
    * Loads the translations of a language and replaces the previous ones.
    *
    * <p>The folders {@code config/locales/}, {@code game/strings/} and {@code strings/} are searched for
-   * {@code <locale>.properties} and then for {@code en.properties}. The first file that can be read is used.
-   * Without any, texts stay as they are.
+   * {@code <locale>.properties} and then for {@code en.properties}, each in the default {@link AssetCatalog} first and
+   * then in the class path. The first file counts. Later ones only add keys that it doesn't have, so a project can
+   * replace a few of the engine's texts without repeating all of them. A file that can't be read is left out, after a
+   * warning in the log.
+   *
+   * <p>Translations of original texts are only taken from the first file. Entries without a translation are ignored
+   * there, as {@link TranslationCatalogWriter} can create them for translators to fill in. An empty text under a key that
+   * an author chose is kept, because it hides the text.
    *
    * @param locale language code; blank means {@code en}
-   * @param loader used for files that the default {@link AssetCatalog} doesn't have; may be {@code null}
+   * @param loader gives the class path with the engine's own texts; may be {@code null}
    */
   public static void init(String locale, ClassLoader loader) {
     if (locale == null || locale.isBlank()) locale = "en";
     currentLocale = locale;
-    props = new Properties();
     AssetCatalog assets = new AssetCatalog();
+    Properties texts = new Properties();
+    boolean first = true;
     for (String path : candidateLocalePaths(locale)) {
-      try (InputStream in = open(loader, assets, path)) {
-        if (in != null) {
-          props.load(new InputStreamReader(in, StandardCharsets.UTF_8));
-          return;
-        }
-      } catch (IOException ignored) {
-        // reason: trying next candidate (locale fallback); caller handles missing table gracefully
+      for (Opener source : new Opener[] {() -> open(assets, path), () -> open(loader, path)}) {
+        Properties file = read(path, source);
+        if (file == null) continue;
+        addMissing(texts, file, first);
+        first = false;
       }
+    }
+    props = texts;
+  }
+
+  /** Opens a file, or returns {@code null} if it doesn't exist. */
+  @FunctionalInterface
+  private interface Opener {
+    InputStream open() throws IOException;
+  }
+
+  /** Reads a whole file, or returns {@code null} if it doesn't exist or is damaged. */
+  private static Properties read(String path, Opener source) {
+    try (InputStream in = source.open()) {
+      if (in == null) return null;
+      Properties file = new Properties();
+      file.load(new InputStreamReader(in, StandardCharsets.UTF_8));
+      return file;
+    } catch (IOException | IllegalArgumentException e) {
+      // Properties reports an invalid Unicode escape with an IllegalArgumentException.
+      log.warn("Language file {} can't be read and is left out: {}", path, e.toString());
+      return null;
+    }
+  }
+
+  /**
+   * Adds the keys of a file that no earlier file had.
+   *
+   * @param withSourceTexts whether to add translations of original texts as well; those without text are left out
+   */
+  private static void addMissing(Properties texts, Properties file, boolean withSourceTexts) {
+    for (String key : file.stringPropertyNames()) {
+      String text = file.getProperty(key);
+      if (SOURCE_KEY.matcher(key).matches() && (!withSourceTexts || text.isBlank())) continue;
+      texts.putIfAbsent(key, text);
     }
   }
 
@@ -88,7 +135,7 @@ public final class Localization {
   public static String locale() { return currentLocale; }
 
   /**
-   * Returns the translation for a key.
+   * Returns the text for a key in the player's language, or else in English.
    *
    * @return the text, the key itself if there is none, or an empty text for {@code null}
    */
@@ -102,8 +149,8 @@ public final class Localization {
    * any way.
    *
    * @param sourceText the text as it is in the game files
-   * @return the translation, the same text if there is none, or an empty text for {@code null}. An entry that
-   *     was left empty in the file gives an empty text.
+   * @return the translation, the same text if there is none or its entry was left empty, or an empty text for
+   *     {@code null}
    */
   public static String tSource(String sourceText) {
     if (sourceText == null) return "";
@@ -145,24 +192,23 @@ public final class Localization {
   }
 
   /**
-   * Opens a file through the asset catalog, as a script, config file or other file, or else from the class
-   * path.
+   * Opens a file through the asset catalog, as a script, config file or other file.
    *
    * @return the open file, or {@code null} if it isn't found
    */
-  private static InputStream open(ClassLoader loader, AssetCatalog assets, String path) throws IOException {
-    if (path == null || path.isBlank()) return null;
-    if (assets != null) {
-      for (AssetType type : new AssetType[] {AssetType.SCRIPT, AssetType.CONFIG, AssetType.OTHER}) {
-        try {
-          if (assets.exists(type, path)) {
-            return assets.open(type, path);
-          }
-        } catch (Exception ignored) {
-          // reason: AssetCatalog.exists/open may throw on unknown asset types; classpath fallback follows
-        }
+  private static InputStream open(AssetCatalog assets, String path) {
+    for (AssetType type : new AssetType[] {AssetType.SCRIPT, AssetType.CONFIG, AssetType.OTHER}) {
+      try {
+        if (assets.exists(type, path)) return assets.open(type, path);
+      } catch (Exception ignored) {
+        // reason: AssetCatalog.exists/open may throw on unknown asset types; the other types and files follow
       }
     }
+    return null;
+  }
+
+  /** Opens a file from the class path, or returns {@code null} if it isn't found or there is no loader. */
+  private static InputStream open(ClassLoader loader, String path) {
     return loader == null ? null : loader.getResourceAsStream(path);
   }
 
