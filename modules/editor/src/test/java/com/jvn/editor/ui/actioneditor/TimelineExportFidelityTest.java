@@ -1,6 +1,7 @@
 package com.jvn.editor.ui.actioneditor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -118,6 +119,32 @@ class TimelineExportFidelityTest {
                 "glow at " + time);
         }
         assertOlderCodeRestores(project, false, CodeExporter.Format.UNEVEN_ROUNDING);
+    }
+
+    @Test
+    void customPropertiesOfTheCameraAreWrittenOnce() {
+        AnimationProject project = new AnimationProject();
+        project.setTotalDurationMs(1000);
+        EntityTrack camera = project.getOrCreateTrack(TimelinePanel.RUNTIME_CAMERA_TARGET);
+        camera.addCustomKeyframe("shake", new Keyframe(0, 1));
+        camera.addCustomKeyframe("shake", new Keyframe(500, 3));
+
+        assertEquals(3, CodeExporter.export(project).split("shake|value: 3", -1).length - 1);
+        assertOlderCodeRestores(project, false, CodeExporter.Format.UNEVEN_ROUNDING);
+    }
+
+    @Test
+    void customPropertiesOfAnEntityThatMovesTheCameraStayWithIt() {
+        AnimationProject project = new AnimationProject();
+        project.setTotalDurationMs(1000);
+        EntityTrack hero = project.getOrCreateTrack("hero");
+        hero.addKeyframe(PropertyType.CAMERA_X, new Keyframe(0, 10));
+        hero.addCustomKeyframe("glow", new Keyframe(0, 1));
+
+        TimelineData game = game(CodeExporter.export(project));
+
+        assertTrue(game.getTrack("hero").hasCustomKeyframes("glow"));
+        assertFalse(game.getTrack(TimelinePanel.RUNTIME_CAMERA_TARGET).hasCustomKeyframes("glow"));
     }
 
     /** {@code arm} is at (300, 400) in the scene and belongs to the group {@code rig}, which has no keyframes yet. */

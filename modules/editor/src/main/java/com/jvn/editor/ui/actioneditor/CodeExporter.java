@@ -28,6 +28,7 @@ public class CodeExporter {
          * Loses the easing on the way to keyframes at fractions of a microsecond, because the end of an action and
          * the start of the next one were rounded differently. A mirrored member of a group that changes its scale is
          * mirrored twice. Values that change in many tiny steps don't change at all.
+         * Custom properties of the camera are written twice.
          */
         UNEVEN_ROUNDING(false, true, true),
         /** Rough where a group and its member both move, and wrong where the position and the pivot are both keyed. */
@@ -564,7 +565,8 @@ public class CodeExporter {
             collectTimelineCustomPropertyEvents(events, entity, track, PropertyType.MATRIX_TY, format);
             collectTimelineCustomPropertyEvents(events, entity, track, PropertyType.BLUR, format);
             collectTimelineCustomPropertyEvents(events, entity, track, PropertyType.BRIGHTNESS, format);
-            collectCustomPropertyEvents(events, entity, track, format);
+            boolean runtimeCamera = TimelinePanel.RUNTIME_CAMERA_TARGET.equals(entity);
+            if (!runtimeCamera || !format.current) collectCustomPropertyEvents(events, entity, track, format);
 
             if (cameraTrack == null &&
                 (track.hasKeyframes(PropertyType.CAMERA_X)
@@ -573,7 +575,7 @@ public class CodeExporter {
                     || track.hasKeyframes(PropertyType.CAMERA_DOF_FOCUS)
                     || track.hasKeyframes(PropertyType.CAMERA_DOF_STRENGTH)
                     || track.hasKeyframes(PropertyType.CAMERA_DOF_MAX_BLUR)
-                    || (TimelinePanel.RUNTIME_CAMERA_TARGET.equals(entity) && hasAnyCustomKeys(track)))) {
+                    || (runtimeCamera && hasAnyCustomKeys(track)))) {
                 cameraTrack = track;
             }
         }
@@ -584,7 +586,10 @@ public class CodeExporter {
             collectTimelineCustomPropertyEvents(events, "__camera__", cameraTrack, PropertyType.CAMERA_DOF_FOCUS, format);
             collectTimelineCustomPropertyEvents(events, "__camera__", cameraTrack, PropertyType.CAMERA_DOF_STRENGTH, format);
             collectTimelineCustomPropertyEvents(events, "__camera__", cameraTrack, PropertyType.CAMERA_DOF_MAX_BLUR, format);
-            collectCustomPropertyEvents(events, "__camera__", cameraTrack, format);
+            // An entity can have keyframes for the camera too, but its custom properties are its own.
+            if (!format.current || TimelinePanel.RUNTIME_CAMERA_TARGET.equals(cameraTrack.getEntityName())) {
+                collectCustomPropertyEvents(events, "__camera__", cameraTrack, format);
+            }
         }
 
         for (AudioCue cue : project.getAudioCues()) {
