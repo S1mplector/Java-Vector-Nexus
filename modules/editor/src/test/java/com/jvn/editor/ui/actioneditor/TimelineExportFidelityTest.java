@@ -333,6 +333,19 @@ class TimelineExportFidelityTest {
         }
     }
 
+    @Test
+    void simultaneousActionsKeepTheirOrderAfterAnImport() {
+        AnimationProject project = new AnimationProject();
+        project.setTotalDurationMs(1000);
+        EntityTrack hero = project.getOrCreateTrack("hero");
+        hero.addKeyframe(PropertyType.ALPHA, new Keyframe(200.0003, 1));
+        hero.addKeyframe(PropertyType.ALPHA, new Keyframe(700, 0));
+        project.addAudioCue(new AudioCue(200.0004, "hit.wav", "sound"));
+        String code = CodeExporter.exportNamed(project, "order");
+
+        assertEquals(code, CodeExporter.exportNamed(CodeImporter.importCode("order", code), "order"));
+    }
+
     /** {@code arm} moves and {@code leg} fades out in the same group, with a sound and a change of expression. */
     private static AnimationProject twoMembersAndCues() {
         AnimationProject project = rig();

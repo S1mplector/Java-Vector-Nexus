@@ -1186,11 +1186,8 @@ public class CodeExporter {
         double totalDurationMs,
         Consumer<List<TimelineEvent>> writer
     ) {
-        List<TimelineEvent> sorted = new ArrayList<>(events);
-        sorted.sort(Comparator.comparingDouble(e -> e.startTime));
-
         Map<Double, List<TimelineEvent>> byTime = new TreeMap<>();
-        for (TimelineEvent e : sorted) {
+        for (TimelineEvent e : events) {
             byTime.computeIfAbsent(quantizeTime(e.startTime), k -> new ArrayList<>()).add(e);
         }
 
@@ -1383,7 +1380,8 @@ public class CodeExporter {
         sb.append("timeline {\n");
 
         List<TimelineEvent> events = collectEvents(project);
-        events.sort(Comparator.comparingDouble(e -> e.startTime));
+        // Imported times are rounded. Comparing exact ones would put simultaneous events in another order afterwards.
+        events.sort(Comparator.comparingDouble(e -> quantizeTime(e.startTime)));
 
         double currentTime = 0;
         for (TimelineEvent ev : events) {
