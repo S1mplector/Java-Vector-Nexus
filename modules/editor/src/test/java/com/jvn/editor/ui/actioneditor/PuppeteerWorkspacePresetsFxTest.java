@@ -151,6 +151,19 @@ class PuppeteerWorkspacePresetsFxTest {
         });
     }
 
+    @Test void aSavedWorkspaceTakesToolbarsOutOfTheEdgeBar() throws Exception {
+        withWindow(w -> {
+            w.dockers("Floating Dockers", "Snap", "Float");
+            w.saveWorkspace("Floating");
+            w.dockers("Floating Dockers", "Snap", "Send to Edge Bar");
+            click(w.item("Layout", "Workspace Presets", "Saved Workspaces", "Floating"));
+            var snap = w.floating("Snap").orElseThrow();
+            assertFalse(DockingTestWindow.inEdgeBar(snap));
+            assertTrue(snap.isVisible());
+            assertEquals(18, snap.getLayoutX());
+        });
+    }
+
     @Test void aDamagedWorkspaceChangesNothing() throws Exception {
         var prefs = PuppeteerWorkspacePrefs.load(root.toFile());
         prefs.setString("workspacePreset.order", "bad,gone,bad");

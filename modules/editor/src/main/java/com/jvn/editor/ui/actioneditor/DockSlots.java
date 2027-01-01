@@ -129,12 +129,10 @@ final class DockSlots {
         slot.add(item);
     }
 
-    /** Takes an item out of its slot and hides it. Returns whether it was in one. */
-    boolean remove(DockItem item) {
+    /** Takes an item out of its slot and hides it. Nothing happens if it isn't in one. */
+    void remove(DockItem item) {
         DockSlot slot = containing(item);
-        if (slot == null) return false;
-        slot.remove(item);
-        return true;
+        if (slot != null) slot.remove(item);
     }
 
     /** Writes the items of every slot and the list of dynamic slots. */

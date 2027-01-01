@@ -177,8 +177,12 @@ final class FloatingDockers {
         dockers.forEach((id, docker) -> {
             docker.restorePosition(
                 prefs.getString(PuppeteerWorkspacePrefs.KEY_FLOATING_DOCKER_PREFIX + id).orElse(null));
-            if (parked.test(id)) docker.hideNow();
-            else docker.showNow();
+            if (parked.test(id)) {
+                docker.hideNow();
+            } else {
+                attach(docker);
+                docker.showNow();
+            }
         });
     }
 }

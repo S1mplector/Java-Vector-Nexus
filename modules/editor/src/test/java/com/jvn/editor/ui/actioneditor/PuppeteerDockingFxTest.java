@@ -552,6 +552,51 @@ class PuppeteerDockingFxTest {
         withWindow(w -> assertTrue(isFilled(w.slot("Preview").orElseThrow())));
     }
 
+    @Test void aToolbarInTheEdgeBarCanBeRestoredLikeAnyOther() throws Exception {
+        withWindow(w -> {
+            for (String entry : List.of("Visible", "Restore", "Restore All Dockers", "Reset Dock Arrangement")) {
+                w.dockers("Floating Dockers", "Snap", "Send to Edge Bar");
+                if (entry.contains(" ")) w.dockers(entry);
+                else w.dockers("Floating Dockers", "Snap", entry);
+                assertFalse(inEdgeBar(w.floating("Snap").orElseThrow()), entry);
+                assertEquals("", w.saved("edgeBar.items"));
+                // It stays when the edge bar is filled again.
+                w.dockers("Floating Dockers", "Edge Bar", "Side", "Left");
+                assertTrue(w.floating("Snap").orElseThrow().isVisible(), entry);
+            }
+        });
+    }
+
+    @Test void aToolbarCanBeDraggedOutOfTheEdgeBarByItsContent() throws Exception {
+        withWindow(w -> {
+            w.dockers("Floating Dockers", "Snap", "Send to Edge Bar");
+            Node layer = w.window.getScene().getRoot().lookup(".puppeteer-floating-docker-layer");
+            assertTrue(drop(layer, TOOLBAR_DRAG + "toolbar-snap", 540, 415));
+            assertEquals("", w.saved("edgeBar.items"));
+            w.dockers("Floating Dockers", "Edge Bar", "Side", "Left");
+            assertFalse(inEdgeBar(w.floating("Snap").orElseThrow()));
+            assertEquals(1, w.window.getScene().getRoot().lookupAll(".puppeteer-floating-docker").size());
+        });
+    }
+
+    @Test void aToolbarLeavesAContainerFromAnOldLayoutWhole() throws Exception {
+        for (boolean dropped : List.of(true, false)) {
+            write("dock.dynamicSlots=custom-dock-7@workspace-top\ndock.slot.custom-dock-7=toolbar-snap\n");
+            withWindow(w -> {
+                if (dropped) {
+                    Node layer = w.window.getScene().getRoot().lookup(".puppeteer-floating-docker-layer");
+                    assertTrue(drop(layer, SLOT_DRAG + "custom-dock-7", 540, 415));
+                } else {
+                    w.dockers("Floating Dockers", "Snap", "Float");
+                }
+                assertTrue(w.slot("Snap").isEmpty(), "dropped " + dropped);
+                assertEquals("", w.saved("dock.dynamicSlots"));
+                Region snap = w.floating("Snap").orElseThrow();
+                assertTrue(((javafx.scene.layout.BorderPane) snap).getCenter().isVisible(), "dropped " + dropped);
+            });
+        }
+    }
+
     @Test void panelsMoveWithoutAProject() throws Exception {
         FxToolkit.runFx(() -> {
             var window = new PuppeteerWindow();

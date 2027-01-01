@@ -91,7 +91,7 @@ final class DockingWorkspace {
         layer().setOnDragDropped(event -> {
             DockItem item = draggedItem(DockDrag.from(event.getDragboard()));
             if (item != null && item.isToolbar()) {
-                floatDropped(item, event.getSceneX() - 40, event.getSceneY() - 15);
+                floatToolbar(item, event.getSceneX() - 40, event.getSceneY() - 15);
                 finishDrop(event, true);
             } else {
                 finishDrop(event, false);
@@ -230,10 +230,14 @@ final class DockingWorkspace {
 
     /**
      * Shows an item that isn't visible. A panel returns to its own container, a toolbar to where it floated or else to
-     * the toolbar row. Nothing happens if it is visible already, even behind another tab.
+     * the toolbar row, and one from the edge bar floats next to it. Nothing happens if the item is visible already, even
+     * behind another tab.
      */
     void show(DockItem item) {
-        edgeBarIds.remove(item.id());
+        if (isInEdgeBar(item)) {
+            takeFromEdgeBar(item);
+            return;
+        }
         if (isVisible(item)) return;
         hiddenIds.remove(item.id());
         FloatingDocker docker = floating.get(item.id());
@@ -353,7 +357,8 @@ final class DockingWorkspace {
         FloatingDocker existing = floating.get(item.id());
         if (existing == null) {
             int count = floating.all().size();
-            floatToolbar(item, 18.0 + (count % 4) * 220.0, 18.0 + (count / 4) * 76.0);
+            floatToolbar(item,
+                DEFAULT_FLOAT_POSITION + (count % 4) * 220.0, DEFAULT_FLOAT_POSITION + (count / 4) * 76.0);
             return;
         }
         showFloating(existing);
@@ -438,16 +443,16 @@ final class DockingWorkspace {
         saveArrangement();
     }
 
-    /** Returns the frame of a toolbar. If it has none, takes the toolbar out of the row and creates one. */
+    /**
+     * Returns the frame of a toolbar. If it has none, one is created and the toolbar leaves the row. Layouts of older
+     * versions can also have toolbars in the containers for panels.
+     */
     private FloatingDocker ensureFloating(DockItem item, double x, double y) {
         FloatingDocker existing = floating.get(item.id());
         if (existing != null) return existing;
+        slots.remove(item);
         if (item.cluster() != null) row.remove(item.cluster());
         DockNodes.setShown(item.content(), true);
-        return createFloating(item, x, y);
-    }
-
-    private FloatingDocker createFloating(DockItem item, double x, double y) {
         FloatingDocker docker = floating.create(item, x, y);
         ToolbarDensity.apply(docker, toolbarMode() == AnimatedToolbarPane.LayoutMode.COMPACT);
         edgeBar.toFront();
@@ -651,7 +656,6 @@ final class DockingWorkspace {
         host.beforeReset();
         withoutSaving(() -> {
             hiddenIds.clear();
-            edgeBarIds.clear();
             row.clear();
             for (DockSlot slot : slots.all()) {
                 DockItem own = items.get(slot.id());
@@ -701,16 +705,6 @@ final class DockingWorkspace {
         event.setDropCompleted(moved);
         layer().setCatchingDrops(false);
         event.consume();
-    }
-
-    /** Lets a toolbar float in a new frame where it was dropped. */
-    private void floatDropped(DockItem toolbar, double x, double y) {
-        if (!slots.remove(toolbar)) {
-            if (toolbar.cluster() != null) row.remove(toolbar.cluster());
-            floating.remove(toolbar.id());
-        }
-        createFloating(toolbar, x, y);
-        arrangementChanged();
     }
 
     /** Carries out what the user does with containers of panels. */
