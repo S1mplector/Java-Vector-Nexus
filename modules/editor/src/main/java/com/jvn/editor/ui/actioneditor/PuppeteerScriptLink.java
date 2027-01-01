@@ -35,12 +35,13 @@ public final class PuppeteerScriptLink {
     private ScriptPositionTracker tracker;
 
     /**
-     * Links a new animation to the line after which it will be written.
+     * Links a new animation to the line after which it will be written. An empty line is filled instead. If the script
+     * can't have an animation directly below the line, {@link ScriptInsertionPlace} chooses a later one.
      *
      * @throws IllegalStateException if the script has fewer lines
      */
     public static PuppeteerScriptLink insertAfter(String source, int line) {
-        return new PuppeteerScriptLink(source, line, true, false);
+        return new PuppeteerScriptLink(source, ScriptInsertionPlace.after(source, line), true, false);
     }
 
     /**
@@ -168,7 +169,8 @@ public final class PuppeteerScriptLink {
         if (!marked) {
             int line = tracker.find(source);
             if (line == ScriptPositionTracker.UNKNOWN) throw ambiguous();
-            return lineStart(source, line);
+            // An edit can have brought lines together that an animation must not split.
+            return lineStart(source, isNew() ? ScriptInsertionPlace.after(source, line) : line);
         }
         int start = source.indexOf(marker);
         if (start < 0 || source.indexOf(marker, start + 1) >= 0) throw ambiguous();

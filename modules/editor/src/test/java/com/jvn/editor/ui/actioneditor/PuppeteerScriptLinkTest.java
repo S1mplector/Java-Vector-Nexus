@@ -201,4 +201,41 @@ class PuppeteerScriptLinkTest {
         link.prepended(source, prefix);
         assertEquals(7, appliedLine(link, prefix + source));
     }
+
+    /** Inserts an animation at each line and checks that it only adds one step to the story, where expected. */
+    private static void assertInsertedBelow(String source, int first, int last, int expected) throws Exception {
+        int steps = new VnScriptParser().parseFromString(source).getNodes().size();
+        for (int line = first; line <= last; line++) {
+            var link = PuppeteerScriptLink.insertAfter(source, line);
+            assertEquals(expected, link.line(source), "opened at line " + line);
+            String applied = apply(link, source, CODE, false);
+            assertEquals(steps + 1, new VnScriptParser().parseFromString(applied).getNodes().size());
+            assertEquals(expected + 2, link.line(applied));
+        }
+    }
+
+    @Test void aNewAnimationDoesNotSplitLinesThatBelongTogether() throws Exception {
+        assertInsertedBelow("@scenario a\n@charlayer a body a.png\n@charpreset a smile \\\n  $body\nA: Hi", 2, 3, 3);
+        assertInsertedBelow("A: Hi\n[java]\nint a = 1;\n\n[/java]\nA: Bye", 1, 4, 4);
+        assertInsertedBelow("A: Hi\n[init java]\n\nint a = 1;\n[/init]", 1, 4, 4);
+        assertInsertedBelow("@displaypreset duo\none = a left\n\n# second\ntwo = b right\n[wait 1]", 0, 4, 4);
+        assertInsertedBelow("A: Hi\n" + BLOCK + "A: Bye", 1, 3, 3);
+        assertInsertedBelow("A: Hi\n> One\n\n> Two\nA: Bye", 1, 3, 3);
+    }
+
+    @Test void linesThatBelongTogetherAfterAnEditAreNotSplitEither() {
+        var link = PuppeteerScriptLink.insertAfter("> One\nA: Hi\n> Two", 0);
+        assertEquals(1, link.line("> One\n> Two"));
+    }
+
+    @Test void aNewAnimationStaysWithItsChoiceInAMenu() throws Exception {
+        assertInsertedBelow("[menu]\n> One\n  A: First\n> Two\n  A: Second\n[/menu]\n> Three\n> Four", 2, 2, 2);
+        String menu = "[menu]\n> One\n  A: First\n> Two\n  A: Second\n[/menu]";
+        assertEquals(1, PuppeteerScriptLink.insertAfter(menu, 1).line(menu));
+    }
+
+    @Test void aNewAnimationGoesBelowTheScenarioName() throws Exception {
+        assertInsertedBelow("# My story\n\n@scenario story\nA: Hi", 0, 2, 2);
+        assertInsertedBelow("# My story\n\n@scenario story\nA: Hi", 3, 3, 3);
+    }
 }
