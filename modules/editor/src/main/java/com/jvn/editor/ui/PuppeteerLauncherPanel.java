@@ -28,7 +28,7 @@ import com.jvn.editor.ui.actioneditor.CodeImporter;
 import com.jvn.editor.ui.actioneditor.EntityTrack;
 import com.jvn.editor.ui.actioneditor.PropertyType;
 import com.jvn.editor.ui.actioneditor.PuppeteerScriptLink;
-import com.jvn.editor.ui.actioneditor.TimelineSourceLink;
+import com.jvn.editor.ui.actioneditor.TimelineBlockSyntax;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -2453,81 +2453,24 @@ button then opens it in the editor."""));
     return src.substring(0, idx + 1) + path;
   }
 
-	  private static List<InlineTimelineContext> resolveInlineTimelineContexts(String source, int cursorLine) {
-	    if (source == null || source.isBlank()) return List.of();
-	    String[] lines = source.split("\n", -1);
-	    int limit = Math.max(0, Math.min(cursorLine, lines.length - 1));
-	    List<InlineTimelineContext> contexts = new ArrayList<>();
-	    for (int i = 0; i <= limit; i++) {
-	      String trimmed = stripInlineComment(lines[i]).trim();
-	      if (!startsInlineTimeline(trimmed)) continue;
-      int openingLine = i;
-      int braceDepth = countChar(trimmed, '{');
-      int j = i;
-      if (braceDepth == 0) {
-        boolean foundOpeningBrace = false;
-        while (++j < lines.length) {
-          String nextTrimmed = stripInlineComment(lines[j]).trim();
-          if (nextTrimmed.isEmpty() || nextTrimmed.startsWith("#")) continue;
-          if ("{".equals(nextTrimmed)) {
-            braceDepth = 1;
-            foundOpeningBrace = true;
-            break;
-          }
-          break;
-        }
-        if (!foundOpeningBrace) {
-          continue;
-        }
-      }
-      StringBuilder block = new StringBuilder();
-      int endLine = j;
-      while (braceDepth > 0 && ++endLine < lines.length) {
-        String line = lines[endLine];
-        char quote = 0;
-        int closing = -1;
-        for (int k = 0; k < line.length(); k++) {
-          char c = line.charAt(k);
-          if (quote != 0) {
-            if (c == '\\') k++;
-            else if (c == quote) quote = 0;
-            continue;
-          }
-          if (c == '"' || c == '\'') { quote = c; continue; }
-          if (TimelineSourceLink.startsComment(line, k)) break;
-          if (c == '}' && braceDepth == 1) closing = k;
-          if (c == '{') braceDepth++;
-          else if (c == '}' && --braceDepth == 0) break;
-        }
-        if (braceDepth > 0) {
-          block.append(line).append('\n');
-        } else {
-          int lastBrace = closing;
-          if (lastBrace > 0) block.append(line, 0, lastBrace).append('\n');
-        }
-	      }
-	      if (braceDepth == 0) {
-	        InlineTimelineContext context = new InlineTimelineContext(openingLine, endLine, block.toString());
-	        if (endLine <= limit || (limit >= openingLine && limit <= endLine)) {
-	          contexts.add(context);
-	        }
-	      }
-	      i = Math.max(i, endLine);
-	    }
-	    return contexts;
-	  }
-
-  private static boolean startsInlineTimeline(String trimmed) {
-    return trimmed.equals("timeline") || (trimmed.startsWith("timeline") && trimmed.endsWith("{")
-        && (Character.isWhitespace(trimmed.charAt(8)) || trimmed.charAt(8) == '{'));
-  }
-
-  private static int countChar(String value, char ch) {
-    int count = 0;
-    for (int i = 0; i < value.length(); i++) {
-      if (value.charAt(i) == ch) count++;
+  /** Returns the timelines written in a script that start at or above a line, including one that the line is in. */
+  private static List<InlineTimelineContext> resolveInlineTimelineContexts(String source, int cursorLine) {
+    if (source == null || source.isBlank()) return List.of();
+    String[] lines = source.split("\n", -1);
+    int limit = Math.max(0, Math.min(cursorLine, lines.length - 1));
+    List<InlineTimelineContext> contexts = new ArrayList<>();
+    for (int i = 0; i <= limit; i++) {
+      TimelineBlockSyntax.Block timeline = TimelineBlockSyntax.find(lines, i);
+      if (timeline == null) continue;
+      // Without a closing brace, the rest of the script belongs to the block.
+      if (!timeline.closed()) break;
+      StringBuilder body = new StringBuilder();
+      for (int j = timeline.opening() + 1; j < timeline.end(); j++) body.append(lines[j]).append('\n');
+      if (timeline.closing() > 0) body.append(lines[timeline.end()], 0, timeline.closing()).append('\n');
+      contexts.add(new InlineTimelineContext(i, timeline.end(), body.toString()));
+      i = timeline.end();
     }
-    return count;
+    return contexts;
   }
 
   private static String deriveInlineTimelineName(String currentLabel, int startLine) {
