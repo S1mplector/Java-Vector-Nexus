@@ -2,6 +2,7 @@ package com.jvn.editor.ui.actioneditor;
 
 import com.jvn.editor.ui.ProjectViewportSpec.Dimensions;
 import com.jvn.editor.ui.PuppeteerLauncherPanel.SceneSnapshot;
+import com.jvn.editor.ui.RefreshIcon;
 import com.jvn.scripting.jes.runtime.JesScene2D;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -70,7 +71,7 @@ final class PuppeteerSceneRefresh {
             apply.accept(Map.of(), false);
             return;
         }
-        var confirm = new javafx.scene.control.Button("Refresh Scene");
+        var confirm = new javafx.scene.control.Button("Refresh Scene", RefreshIcon.compact());
         var error = label("");
         body.getChildren().addAll(error, confirm);
         confirm.setOnAction(e -> {

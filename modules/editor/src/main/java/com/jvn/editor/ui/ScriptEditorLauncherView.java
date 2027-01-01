@@ -1150,9 +1150,12 @@ Explorer without relying on operating-system desktop integration."""));
     });
 
     Menu view = new Menu("View");
+    MenuItem refreshTree = menuItem("Refresh Project Tree", RefreshIcon.of(16),
+        () -> refreshStandaloneFileTree(fileTree, contentRoot, windowStatus));
+    refreshTree.setAccelerator(KeyCombination.keyCombination("Shortcut+R"));
     view.getItems().addAll(
         showProjectTree,
-        menuItem("Refresh Project Tree", () -> refreshStandaloneFileTree(fileTree, contentRoot, windowStatus), "Shortcut+R"),
+        refreshTree,
         new SeparatorMenuItem(),
         menuItem("Increase Editor Font", () -> adjustStandaloneFontSize(editorTabs, windowStatus, 1.0), null),
         menuItem("Decrease Editor Font", () -> adjustStandaloneFontSize(editorTabs, windowStatus, -1.0), null),
@@ -1161,12 +1164,13 @@ Explorer without relying on operating-system desktop integration."""));
 
     Menu tools = new Menu("Tools");
     tools.getItems().addAll(
-        menuItem("Reload Active File From Disk", () -> reloadActiveStandaloneFile(editorTabs, launchRoot, windowStatus), null),
+        menuItem("Reload Active File From Disk", RefreshIcon.of(16),
+            () -> reloadActiveStandaloneFile(editorTabs, launchRoot, windowStatus)),
         menuItem("Copy Workspace Path", () -> copyText(contentRoot.toString(), "Workspace path copied.", windowStatus), null),
-        menuItem("Refresh Workspace Snapshot", () -> {
+        menuItem("Refresh Workspace Snapshot", RefreshIcon.of(16), () -> {
           refreshWorkspace();
           refreshStandaloneFileTree(fileTree, contentRoot, windowStatus);
-        }, null)
+        })
     );
 
     Menu help = new Menu("Help");

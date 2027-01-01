@@ -370,7 +370,7 @@ public class PuppeteerWindow extends Stage {
         menu.getItems().addAll(open, scene, sync, new SeparatorMenuItem(), copy, save, update, reveal);
         MenuItem reusable = new MenuItem("Save as Reusable Animation and Apply…");
         reusable.setOnAction(e -> requestRegisterTimeline(null, true));
-        MenuItem refresh = new MenuItem("Refresh Linked Scene");
+        MenuItem refresh = new MenuItem("Refresh Linked Scene", RefreshIcon.of(16));
         refresh.setOnAction(e -> runWorkflow(onRefreshLinked));
         MenuItem running = new MenuItem("Use Running Story Preview");
         running.setOnAction(e -> runWorkflow(onRunningScene));
@@ -2016,7 +2016,7 @@ public class PuppeteerWindow extends Stage {
         ));
         JvnStatusBar.installMenu(statusExportSegment, () -> puppeteerStatusMenu(
             puppeteerStatusItem("Copy Exported Code", this::copyExportedCodeToClipboard),
-            puppeteerStatusItem("Refresh Code Preview", this::refreshExportPreview),
+            puppeteerStatusItem("Refresh Code Preview", RefreshIcon.of(16), this::refreshExportPreview),
             puppeteerStatusItem(isCodePaneVisible() ? "Hide Code Pane" : "Show Code Pane", () -> setCodePaneVisible(!isCodePaneVisible()))
         ));
         return bar;
@@ -2055,7 +2055,11 @@ public class PuppeteerWindow extends Stage {
     }
 
     private static MenuItem puppeteerStatusItem(String label, Runnable action) {
-        MenuItem item = new MenuItem(label);
+        return puppeteerStatusItem(label, null, action);
+    }
+
+    private static MenuItem puppeteerStatusItem(String label, @org.jspecify.annotations.Nullable Node graphic, Runnable action) {
+        MenuItem item = new MenuItem(label, graphic);
         item.setDisable(action == null);
         if (action != null) item.setOnAction(e -> action.run());
         return item;

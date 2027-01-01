@@ -133,8 +133,9 @@ class PuppeteerAuthoringFxTest {
             assertEquals("character", tree.entityType("ginger"));
             assertEquals("background", tree.entityType("bg_current"));
             assertFalse(w.isCodePaneVisible());
+            assertNotNull(root.lookup(".puppeteer-icon-refresh .image-view"));
             for (String name : List.of("play", "pause", "auto-key", "pose", "revert", "assets", "scene",
-                    "refresh", "locate", "apply", "code", "character", "sprite", "group", "prop",
+                    "locate", "apply", "code", "character", "sprite", "group", "prop",
                     "animation", "panel", "label", "particles", "tiles", "button", "slider", "debug",
                     "physics", "entities", "object")) {
                 assertNotNull(PuppeteerAeroIcon.artwork(name, 16).lookup("SVGPath"), name);

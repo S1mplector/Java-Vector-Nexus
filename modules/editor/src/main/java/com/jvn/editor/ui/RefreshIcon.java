@@ -16,7 +16,7 @@ public final class RefreshIcon extends Pane {
 
   private RefreshIcon(double requestedSize) {
     iconSize = Math.max(14, Math.min(32, requestedSize));
-    var artwork = CommandArtwork.of(CommandIcon.Kind.REFRESH, iconSize);
+    var artwork = explorer(iconSize);
     setMinSize(iconSize, iconSize);
     setPrefSize(iconSize, iconSize);
     setMaxSize(iconSize, iconSize);
@@ -37,9 +37,9 @@ public final class RefreshIcon extends Pane {
     return new RefreshIcon(size);
   }
 
-  /** The blue Explorer arrows stay still beside a search field. */
+  /** Uses the same artwork without hover effects beside a search field or in a compact toolbar. */
   public static Region explorer(double size) {
-    return CommandArtwork.of(CommandIcon.Kind.EXPLORER_REFRESH, size);
+    return CommandArtwork.of(CommandIcon.Kind.REFRESH, size);
   }
 
   /** Creates the icon with 18 pixels. */

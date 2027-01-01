@@ -2,12 +2,15 @@ package com.jvn.editor.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.jvn.artwork.CommandIcon;
 import com.jvn.fx.testkit.FxToolkit;
 import com.jvn.fx.testkit.FxToolkitExtension;
+import java.util.List;
 import javafx.scene.Scene;
+import javafx.scene.image.ImageView;
 import javafx.scene.image.WritableImage;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.Test;
@@ -32,18 +35,30 @@ class RefreshIconTest {
   }
 
   @Test
-  void explorerRefreshKeepsTwoSeparateBlueArrowsOnTransparentBackgrounds() {
-    for (int size : new int[] {16, 20, 32, 40}) {
-      var image = CommandIcon.image(CommandIcon.Kind.EXPLORER_REFRESH, size);
-      var upper = new java.awt.Color(image.getRGB(size * 2 / 3, size / 4), true);
-      var lower = new java.awt.Color(image.getRGB(size / 3, size * 3 / 4), true);
-      for (var arrow : new java.awt.Color[] {upper, lower}) {
-        assertTrue(arrow.getAlpha() > 200);
-        assertTrue(arrow.getBlue() > arrow.getGreen() + 45);
-      }
-      assertTrue(lower.getGreen() > upper.getGreen());
+  void glassArrowsKeepTheirColorsAndOpenCenterAtMenuAndToolbarSizes() {
+    for (int size : new int[] {14, 16, 17, 20, 32, 40, 64}) {
+      var image = CommandIcon.image(CommandIcon.Kind.REFRESH, size);
+      var upper = new java.awt.Color(image.getRGB(size * 3 / 4, size / 3), true);
+      var lower = new java.awt.Color(image.getRGB(size / 4, size * 2 / 3), true);
+      assertTrue(upper.getAlpha() > 200 && upper.getBlue() > upper.getRed() + 60, "Sky at " + size);
+      assertTrue(lower.getAlpha() > 200 && lower.getGreen() > lower.getBlue() + 60, "Leaf at " + size);
       assertEquals(0, image.getRGB(size / 2, size / 2) >>> 24);
     }
+  }
+
+  @Test
+  void sidebarAndPuppeteerReuseTheMenuImage() throws Exception {
+    FxToolkit.runFx(() -> {
+      var menu = (ImageView) RefreshIcon.of(20).lookup("ImageView");
+      var sidebar = SidebarToolLayout.refreshButton("Refresh", () -> {}).getGraphic();
+      var toolbar = PuppeteerAeroIcon.artwork("refresh", 20);
+      var sync = PuppeteerAeroIcon.of(PuppeteerAeroIcon.Kind.SYNC, 20);
+      for (var graphic : List.of(sidebar, toolbar, sync)) {
+        var view = assertInstanceOf(ImageView.class, graphic.lookup("ImageView"));
+        assertSame(menu.getImage(), view.getImage());
+      }
+      return null;
+    });
   }
 
   @Test

@@ -37,7 +37,7 @@ public final class CommandIcon implements Icon {
   public enum Kind {
     EDITOR, LAUNCHER, BUILD, SHORTCUT, UPDATE, TESTS, OPTIONS, MORE, CANCEL, QUIT,
     DEVELOPER, DEVELOPER_ACTIVE, SAFE, SAFE_ACTIVE, DIAGNOSTICS, ABOUT, DOCUMENTATION,
-    PLAY, EDIT, CHECK, REFRESH, EXPLORER_REFRESH, STOP, CLOSE, HELP, WARNING, ERROR, PENDING, RUNNING, IDLE,
+    PLAY, EDIT, CHECK, REFRESH, STOP, CLOSE, HELP, WARNING, ERROR, PENDING, RUNNING, IDLE,
     BOX, BOX_CHECKED, RADIO, RADIO_CHECKED, ARROW_UP, ARROW_DOWN, ARROW_LEFT, ARROW_RIGHT,
     DOCUMENT, FOLDER, IMAGE, JAVA, PLUGIN, PLUGIN_DISABLED, PLUGIN_ALERT, INSTALL, COPY, TRASH, SAVE, EXPORT, RECEIPT
   }
@@ -185,7 +185,6 @@ public final class CommandIcon implements Icon {
       case SHORTCUT -> shortcut(g);
       case UPDATE -> transfer(g, false);
       case REFRESH -> refresh(g);
-      case EXPLORER_REFRESH -> explorerRefresh(g);
       case TESTS -> clipboard(g);
       case OPTIONS -> settings(g);
       case MORE -> more(g);
@@ -296,76 +295,74 @@ public final class CommandIcon implements Icon {
         12, 17.2, 4, 9.5, 8.3, 9.5), install ? BLUE : GREEN);
   }
 
-  /** Draws two arrows that follow each other in a circle. */
+  /** Two glass arrows, with the light falling from above on both halves. */
   private static void refresh(Graphics2D g) {
-    // Two swept arrows with an open centre so the direction survives at menu size.
-    Path2D arrow = path(2.2, 12);
-    arrow.curveTo(2.3, 3.2, 12.5, -1.1, 19, 5.3);
-    arrow.lineTo(21.3, 3);
-    arrow.lineTo(21.3, 11);
-    arrow.lineTo(13.3, 11);
-    arrow.lineTo(16.1, 8.2);
-    arrow.curveTo(12.1, 4.2, 6.5, 6.6, 6.1, 12);
-    arrow.closePath();
-    surface(g, arrow, BLUE);
-    Graphics2D lower = (Graphics2D) g.create();
-    try {
-      lower.rotate(Math.PI, 12, 12);
-      surface(lower, arrow, TEAL);
-    } finally {
-      lower.dispose();
-    }
+    Path2D sky = path(1.97, 10.52);
+    sky.curveTo(3.17, 2.38, 12.0, -1.35, 18.85, 4.65);
+    sky.lineTo(21.52, 2.74);
+    sky.quadTo(22.12, 2.33, 22, 3.1);
+    sky.lineTo(20.92, 10.75);
+    sky.quadTo(20.85, 11.34, 20.25, 11.22);
+    sky.lineTo(12.78, 9.51);
+    sky.quadTo(12.08, 9.35, 12.68, 8.93);
+    sky.lineTo(15.18, 7.15);
+    sky.curveTo(10.85, 4.37, 5.35, 6.37, 2.54, 10.72);
+    sky.quadTo(1.8, 11.74, 1.97, 10.52);
+    sky.closePath();
+    Shape leaf = AffineTransform.getRotateInstance(Math.PI, 12, 12).createTransformedShape(sky);
+
+    glassArrow(g, sky, 1.9f, color(0x06447f),
+        new Color[]{color(0x61eeff), color(0x009ff4), color(0x0046b1), color(0x00cdff)});
+    glassArrow(g, leaf, 12.8f, color(0x216029),
+        new Color[]{color(0xd7ff5f), color(0x87db00), color(0x198200), color(0xc3ff20)});
+
+    // Curved reflections follow the bend of the two ribbons.
+    Path2D upper = path(3.26, 7.55);
+    upper.curveTo(5.69, 1.36, 13.36, .06, 18.8, 5.14);
+    upper.lineTo(21.6, 3.22);
+    upper.lineTo(21.15, 6.49);
+    upper.curveTo(14.14, 6.04, 9.4, 2.04, 3.26, 7.55);
+    Path2D lower = path(3.5, 13.24, 11.03, 14.95, 8.17, 16.95);
+    lower.curveTo(11.93, 19.71, 18.47, 19.1, 21.39, 13.67);
+    lower.curveTo(17.75, 22.13, 8.82, 16.18, 2.99, 17.75);
+    shine(g, upper, 2, 8);
+    shine(g, lower, 13, 19);
+
+    // Narrow highlights inside the bevel, independent of the background.
+    Path2D skyLight = path(5.0, 5.32);
+    skyLight.curveTo(7.63, 1.99, 12.29, 1.06, 16.29, 3.7);
+    skyLight.curveTo(11.83, 1.99, 8.03, 2.98, 5.0, 5.32);
+    filled(g, skyLight, WHITE);
+    Path2D leafLight = path(3.9, 13.68, 9.32, 14.94, 5.36, 14.6);
+    leafLight.quadTo(3.92, 14.44, 3.36, 16.03);
+    leafLight.lineTo(3.61, 13.88);
+    leafLight.quadTo(3.64, 13.62, 3.9, 13.68);
+    filled(g, leafLight, WHITE);
+    Path2D glint = path(9.21, 20.86);
+    glint.curveTo(12.58, 21.95, 16.63, 21.2, 19.41, 17.94);
+    glint.curveTo(17.17, 21.51, 12.61, 22.46, 9.21, 20.86);
+    filled(g, glint, GLINT);
   }
 
-  /** Two tapered blue arrows with a narrow bevel and a curved reflection. */
-  private static void explorerRefresh(Graphics2D g) {
-    Path2D arrow = path(3.86, 9.89);
-    arrow.curveTo(5.52, 5.35, 9.43, 2.75, 14.64, 3.66);
-    arrow.lineTo(15.56, .82);
-    arrow.quadTo(15.69, .45, 15.94, .77);
-    arrow.lineTo(20.26, 7.46);
-    arrow.quadTo(20.46, 7.72, 20.15, 7.86);
-    arrow.lineTo(13.08, 11.12);
-    arrow.quadTo(12.64, 11.32, 12.79, 10.89);
-    arrow.lineTo(13.65, 7.58);
-    arrow.curveTo(10.42, 6.39, 7.16, 7.34, 4.13, 10.03);
-    arrow.quadTo(3.73, 10.32, 3.86, 9.89);
-    arrow.closePath();
-
-    Shape lower = AffineTransform.getRotateInstance(Math.PI, 12, 12).createTransformedShape(arrow);
-    explorerArrow(g, arrow, new LinearGradientPaint(8, 3, 16, 11,
-        new float[]{0, .45f, 1}, new Color[]{color(0x1548c6), color(0x2967d5), color(0x4286e5)}));
-    explorerArrow(g, lower, new LinearGradientPaint(4, 16, 20, 16,
-        new float[]{0, .35f, .82f, 1},
-        new Color[]{color(0x275dcc), color(0x4287e5), color(0x66bbff), color(0x83ceff)}));
+  private static void glassArrow(Graphics2D g, Shape arrow, float top, Color edge, Color[] glass) {
+    g.translate(0, .37);
+    draw(g, arrow, new Color(0, 22, 42, 39), 1.11f);
+    g.translate(0, -.37);
+    draw(g, arrow, edge, .91f);
+    g.setPaint(new LinearGradientPaint(0, top, 0, top + 9.25f,
+        new float[]{0, .32f, .66f, 1}, glass));
+    g.fill(arrow);
+    g.setPaint(new LinearGradientPaint(0, top, 0, top + 9.25f,
+        new float[]{0, .32f, .68f, 1}, new Color[]{WHITE, new Color(235, 255, 255, 188),
+            new Color(224, 255, 253, 75), new Color(230, 255, 255, 202)}));
+    g.setStroke(stroke(.35f));
+    g.draw(arrow);
   }
 
-  private static void explorerArrow(Graphics2D g, Shape arrow, LinearGradientPaint blue) {
-    var layer = (Graphics2D) g.create();
-    try {
-      // A short neutral shadow lifts the edges on light backgrounds.
-      layer.translate(.14, .15);
-      for (int i = 1; i <= 9; i++) {
-        draw(layer, arrow, new Color(0, 0, 0, 10 - i), i * .115f);
-      }
-      layer.translate(-.14, -.15);
-      layer.setPaint(blue);
-      layer.fill(arrow);
-      layer.clip(arrow);
-      double y = arrow.getBounds2D().getMinY();
-      Path2D shine = path(3, y - 1, 22, y - 1, 22, y + 4.45);
-      shine.curveTo(15, y + 3.45, 7, y + 5.02, 3, y + 10);
-      shine.closePath();
-      filled(layer, shine, new Color(225, 237, 255, 31));
-      layer.setPaint(new LinearGradientPaint(0, (float) y, 0, (float) y + 10,
-          new float[]{0, .35f, .75f, 1}, new Color[]{new Color(224, 243, 255, 72), new Color(224, 243, 255, 120),
-              new Color(135, 194, 250, 36), new Color(97, 165, 244, 32)}));
-      layer.setStroke(stroke(.46f));
-      layer.draw(arrow);
-    } finally {
-      layer.dispose();
-    }
-    draw(g, arrow, color(0x285ac2), .18f);
+  private static void shine(Graphics2D g, Shape reflection, float top, float bottom) {
+    g.setPaint(new LinearGradientPaint(0, top, 0, bottom, new float[]{0, .58f, 1},
+        new Color[]{new Color(255, 255, 255, 186), new Color(255, 255, 255, 100), new Color(255, 255, 255, 0)}));
+    g.fill(reflection);
   }
 
   /** Draws a clipboard with two ticked lines. */

@@ -136,17 +136,13 @@ public final class LayeredVisualizerIcon extends Pane {
     return kind;
   }
 
-  /** Draws the layers with two arrows around them, in red with a cross after an error. */
+  /** Keep the refresh symbol visible when a failed scan adds a red error badge. */
   private static Group refreshSet(boolean error) {
-    Color accent = error ? RED : Color.web("#75d0e8");
-    Group stack = layerStack(accent, 0.80);
-    SVGPath arrow = stroked(
-        "M17.8 7.4 A7 7 0 0 0 6.1 5.3 L4 7.3 M6.1 5.3 L6.1 2.5 "
-            + "M4.2 14.2 A7 7 0 0 0 15.9 16.3 L18 14.3 M15.9 16.3 L15.9 19.1",
-        accent, 1.55);
-    if (!error) return new Group(stack, arrow);
-    SVGPath cross = stroked("M8.6 8.6 L13.4 13.4 M13.4 8.6 L8.6 13.4", BRIGHT, 1.5);
-    return new Group(stack, arrow, cross);
+    var arrows = RefreshIcon.explorer(SIZE);
+    if (!error) return new Group(arrows);
+    Circle badge = badge(17, 16.5, 4.5, Color.web("#b32025"), RED);
+    SVGPath cross = stroked("M15.3 14.8 L18.7 18.2 M15.3 18.2 L18.7 14.8", BRIGHT, 1.6);
+    return new Group(arrows, badge, cross);
   }
 
   /** Draws the layers with a green plus sign. */

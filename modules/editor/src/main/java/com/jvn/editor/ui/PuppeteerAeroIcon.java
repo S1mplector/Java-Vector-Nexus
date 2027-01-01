@@ -89,9 +89,10 @@ public final class PuppeteerAeroIcon extends StackPane {
     });
   }
 
-  /** Small, static SVGs for authoring controls and the virtualized entity list. */
+  /** Static vector artwork for authoring controls and the virtualized entity list. */
   public static Region artwork(String name, double size) {
-    Region icon = MaterialProjectIconPack.icon("puppeteer-" + name, size).orElseThrow();
+    Region icon = "refresh".equals(name) ? RefreshIcon.explorer(size)
+        : MaterialProjectIconPack.icon("puppeteer-" + name, size).orElseThrow();
     icon.setMouseTransparent(true);
     icon.getStyleClass().add("puppeteer-icon-" + name);
     return icon;
@@ -146,6 +147,7 @@ public final class PuppeteerAeroIcon extends StackPane {
   private static @org.jspecify.annotations.Nullable Region objectArtwork(Kind kind, double size) {
     return switch (kind) {
       case PLAY -> CommandArtwork.of(CommandIcon.Kind.PLAY, size);
+      case SYNC -> RefreshIcon.explorer(size);
       case STOP -> CommandArtwork.of(CommandIcon.Kind.STOP, size);
       case SAVE_CLIP -> CommandArtwork.of(CommandIcon.Kind.SAVE, size);
       case COMPACT_EXPORT -> CommandArtwork.of(CommandIcon.Kind.EXPORT, size);
