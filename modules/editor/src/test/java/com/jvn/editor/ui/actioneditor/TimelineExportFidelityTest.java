@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.jvn.core.animation.Easing;
+import com.jvn.core.animation.EasingSpec;
 import com.jvn.core.animation.TimelineData;
 import com.jvn.core.animation.TimelineDataParser;
 import java.util.List;
@@ -53,6 +54,29 @@ class TimelineExportFidelityTest {
         assertEquals("rig", restored.getEntityParentGroupName("arm"));
         assertEquals(describe(project), describe(restored));
         assertEquals(12.5 + 1.5, restored.computeValueAt("arm", PropertyType.ROTATION, 500), 0.0001);
+    }
+
+    @Test
+    void memberStaysInAGroupThatMovesAlongADrawnCurve() {
+        AnimationProject project = rig();
+        EntityTrack group = project.getGroup("rig").getGroupTrack();
+        group.addKeyframe(PropertyType.X, new Keyframe(0, 0));
+        group.addKeyframe(PropertyType.X, new Keyframe(1000, 900,
+            EasingSpec.cubicBezier(0.123456789, 1.100049, 0.9648499, 0.53034999), Easing.Interpolation.TWEEN));
+        project.getTrack("arm").addKeyframe(PropertyType.X, new Keyframe(0, 300));
+        project.getTrack("arm").addKeyframe(PropertyType.X, new Keyframe(700, 350));
+
+        String code = CodeExporter.exportNamed(project, "rig");
+        assertEquals(describe(project), describe(CodeImporter.importCode("rig", code)));
+
+        // Older versions wrote the easing in the comments with four decimals, like in the code.
+        String older = code.replace(" easings=full", "")
+            .replace("0.123456789", "0.1235").replace("1.100049", "1.1").replace("0.9648499", "0.9648")
+            .replace("0.53034999", "0.5303");
+        assertNotEquals(code, older);
+        AnimationProject restored = CodeImporter.importCode("rig", older);
+        assertEquals("rig", restored.getEntityParentGroupName("arm"));
+        assertEquals(2, restored.getTrack("arm").getKeyframes(PropertyType.X).size());
     }
 
     /** {@code arm} is at (300, 400) in the scene and belongs to the group {@code rig}, which has no keyframes yet. */

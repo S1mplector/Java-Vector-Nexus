@@ -74,7 +74,7 @@ public class CodeImporter {
         applySceneMetadata(project, parseSceneEntitySnapshots(code), parseRestingTransforms(code), !restoredEditorModel);
         project.setStageContext(parseStageContext(code));
         project.setEyeFocusProfiles(metadata.eyeFocusProfiles);
-        if (restoredEditorModel) HandEditedTimeline.apply(project, data, code, metadata.fullPrecision);
+        if (restoredEditorModel) HandEditedTimeline.apply(project, data, code, metadata.precision);
         if (!project.hasTimelineContent() && data.getDurationMs() > 0) project.setIntentionalWait(true);
         return project;
     }
@@ -293,8 +293,7 @@ public class CodeImporter {
      * and then applied once.
      */
     private static final class EditorProjectMetadata {
-        /** Whether the code was exported with exact numbers. Older versions rounded them. */
-        private boolean fullPrecision;
+        private HandEditedTimeline.Precision precision = new HandEditedTimeline.Precision(false, false);
         private int width, height;
         private Double durationMs;
         private Double playheadMs;
@@ -316,7 +315,8 @@ public class CodeImporter {
          * that the values of the code are used.
          */
         void applyProjectAttributes(Map<String, String> attrs) {
-            fullPrecision = "full".equals(attrs.get("precision"));
+            precision = new HandEditedTimeline.Precision(
+                "full".equals(attrs.get("precision")), "full".equals(attrs.get("easings")));
             width = parseInt(attrs.get("width"), 0);
             height = parseInt(attrs.get("height"), 0);
             durationMs = parseOptionalDouble(attrs.get("duration"));

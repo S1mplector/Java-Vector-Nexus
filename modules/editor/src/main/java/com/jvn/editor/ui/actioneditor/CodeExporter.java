@@ -166,6 +166,7 @@ public class CodeExporter {
             .append(" duration=").append(formatMetadataNumber(project.getTotalDurationMs()))
             .append(" playhead=").append(formatMetadataNumber(project.getPlayheadMs()))
             .append(" looping=").append(project.isLooping() ? "1" : "0");
+        if (hasEasingParameters(project)) sb.append(" easings=full");
         if (project.authoredSize() != null) {
             sb.append(" width=").append(project.authoredSize().width())
                 .append(" height=").append(project.authoredSize().height());
@@ -356,9 +357,42 @@ public class CodeExporter {
                 : " prop=" + encode(property != null ? property.getCode() : ""))
             .append(" time=").append(formatMetadataNumber(keyframe.getTimeMs()))
             .append(" value=").append(formatMetadataNumber(keyframe.getValue()))
-            .append(" easing=").append(encode(keyframe.getEasingSpec().toDslString()))
+            .append(" easing=").append(encode(exactEasing(keyframe.getEasingSpec())))
             .append(" interp=").append(encode(keyframe.getInterpolation().name().toLowerCase(Locale.ROOT)))
             .append("\n");
+    }
+
+    /** Returns whether any keyframe has an easing with parameters, such as a curve that was drawn by hand. */
+    static boolean hasEasingParameters(AnimationProject project) {
+        List<EntityTrack> tracks = new ArrayList<>();
+        project.getTracks().forEach(tracks::add);
+        project.getGroups().forEach(group -> tracks.add(group.getGroupTrack()));
+        for (EntityTrack track : tracks) {
+            for (PropertyType property : track.getAnimatedProperties()) {
+                if (track.getKeyframes(property).stream().anyMatch(Keyframe::hasEasingParams)) return true;
+            }
+            for (String key : track.getAnimatedCustomProperties()) {
+                if (track.getCustomKeyframes(key).stream().anyMatch(Keyframe::hasEasingParams)) return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Returns an easing like {@link EasingSpec#toDslString}, but with all digits of its parameters. Timeline code
+     * has only four decimals. That is enough to play it, but not to calculate the movement of a group again and
+     * compare it with the code.
+     */
+    private static String exactEasing(EasingSpec easing) {
+        if (!easing.hasParameters()) return easing.toDslString();
+        List<String> parameters = new ArrayList<>();
+        if (easing.isExtension()) {
+            easing.getNamedParameters().forEach((name, value) -> parameters.add(name + ": " + formatMetadataNumber(value)));
+            return easing.getExtensionId() + "(" + String.join(", ", parameters) + ")";
+        }
+        for (double value : easing.getParameters()) parameters.add(formatMetadataNumber(value));
+        String code = easing.toDslString();
+        return code.substring(0, code.indexOf('(') + 1) + String.join(", ", parameters) + ")";
     }
 
     private static String encode(String raw) {
