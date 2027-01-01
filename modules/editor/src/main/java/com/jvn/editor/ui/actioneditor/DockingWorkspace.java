@@ -233,8 +233,8 @@ final class DockingWorkspace {
 
     /**
      * Shows an item that isn't visible. A panel returns to its own container, a toolbar to where it floated or else to
-     * the toolbar row, and one from the edge bar floats next to it. Nothing happens if the item is visible already, even
-     * behind another tab.
+     * the toolbar row, and one from the edge bar floats next to it. Nothing happens if the item is visible already,
+     * even behind another tab.
      */
     void show(DockItem item) {
         if (isInEdgeBar(item)) {
@@ -595,13 +595,18 @@ final class DockingWorkspace {
             || prefs.getString(PuppeteerWorkspacePrefs.KEY_DOCK_HIDDEN_ITEMS).isPresent()
             || prefs.getString(PuppeteerWorkspacePrefs.KEY_DOCK_DYNAMIC_SLOTS).isPresent()
             || slots.hasSaved(prefs);
-        if (saved) {
-            host.beforeAllPanelsMove();
-            withoutSaving(() -> restoreItems(prefs));
-        }
-        restoreToolbars(prefs);
+        if (saved) host.beforeAllPanelsMove();
+        withoutSaving(() -> {
+            if (saved) restoreItems(prefs);
+            restoreToolbars(prefs);
+            if (saved) arrangementChanged();
+        });
     }
 
+    /**
+     * Restores the containers, the toolbar row and what is hidden. Toolbars that should float are in the row
+     * afterwards, unless they have floated before.
+     */
     private void restoreItems(PuppeteerWorkspacePrefs prefs) {
         slots.restoreDynamic(prefs);
         hiddenIds.clear();
@@ -630,8 +635,6 @@ final class DockingWorkspace {
         for (DockItem item : rest) {
             if (!hiddenIds.contains(item.id()) && placed.add(item)) show(item);
         }
-        restoreToolbars(prefs);
-        arrangementChanged();
     }
 
     /** Restores the edge bar and the floating toolbars, whose frames are created if they don't exist yet. */
