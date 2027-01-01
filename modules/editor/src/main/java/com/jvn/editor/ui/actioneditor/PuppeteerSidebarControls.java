@@ -51,6 +51,7 @@ final class PuppeteerSidebarControls {
         ScrollPane scrollPane = new ScrollPane(body);
         scrollPane.setFitToWidth(true);
         scrollPane.setFitToHeight(false);
+        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scrollPane.setPannable(false);
         scrollPane.setMinWidth(0);
         scrollPane.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
@@ -62,7 +63,9 @@ final class PuppeteerSidebarControls {
         TextField field = new TextField();
         field.setPromptText(prompt);
         field.setStyle(STYLE_TEXT_FIELD);
+        field.setMinWidth(0);
         field.setPrefWidth(90);
+        javafx.scene.layout.GridPane.setHgrow(field, Priority.ALWAYS);
         return field;
     }
 
@@ -70,7 +73,7 @@ final class PuppeteerSidebarControls {
     static TextField buildSidebarCompactNumberField(String prompt) {
         TextField field = buildSidebarNumberField(prompt);
         field.setPrefWidth(48);
-        field.setMaxWidth(54);
+        field.setMaxWidth(Double.MAX_VALUE);
         return field;
     }
 
@@ -86,10 +89,12 @@ final class PuppeteerSidebarControls {
     static VBox buildSidebarCard(Window owner, String title, String helpText, Node... content) {
         Label titleLabel = new Label(title);
         titleLabel.setStyle(STYLE_SIDEBAR_CARD_TITLE);
+        titleLabel.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(titleLabel, Priority.ALWAYS);
         HBox titleRow = new HBox(4, titleLabel, SidebarToolHelp.button(owner, title, helpText));
         titleRow.setAlignment(Pos.CENTER_LEFT);
 
-        VBox card = new VBox(8);
+        VBox card = new VBox(6);
         card.setStyle(STYLE_SIDEBAR_CARD);
         card.setMinWidth(0);
         card.getChildren().add(titleRow);
@@ -99,11 +104,16 @@ final class PuppeteerSidebarControls {
         return card;
     }
 
-    /** Puts a title above a value. */
-    static VBox buildSidebarInfoBlock(String title, Label valueLabel) {
+    /** Keep related values aligned without consuming two lines per field. */
+    static HBox buildSidebarInfoBlock(String title, Label valueLabel) {
         Label titleLabel = new Label(title);
         titleLabel.setStyle(STYLE_SIDEBAR_META_LABEL);
-        VBox block = new VBox(2, titleLabel, valueLabel);
+        titleLabel.setPrefWidth(82);
+        titleLabel.setWrapText(true);
+        valueLabel.setMinWidth(0);
+        HBox.setHgrow(valueLabel, Priority.ALWAYS);
+        HBox block = new HBox(6, titleLabel, valueLabel);
+        block.setAlignment(Pos.BASELINE_LEFT);
         block.setMinWidth(0);
         return block;
     }
@@ -121,7 +131,10 @@ final class PuppeteerSidebarControls {
     static Button buildSidebarActionButton(String text, Runnable action, String tooltip) {
         Button button = new Button(text);
         button.setMaxWidth(Double.MAX_VALUE);
-        button.setAlignment(Pos.CENTER_LEFT);
+        button.setAlignment(Pos.CENTER);
+        button.setWrapText(true);
+        button.setMinWidth(0);
+        button.setPrefWidth(100);
         button.setStyle(STYLE_BTN_DARK);
         if (tooltip != null && !tooltip.isBlank()) {
             button.setTooltip(new Tooltip(tooltip));

@@ -37,6 +37,7 @@ import com.jvn.editor.ui.EditorDialogs;
 import com.jvn.editor.ui.EditorTheme;
 import com.jvn.editor.ui.JvnStatusBar;
 import com.jvn.editor.ui.ProjectViewportSpec;
+import com.jvn.editor.ui.PuppeteerInspector;
 import com.jvn.editor.ui.PuppeteerLauncherPanel;
 import com.jvn.editor.ui.RefreshIcon;
 import com.jvn.fx.LinuxWindowState;
@@ -69,8 +70,6 @@ import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.SplitPane;
-import javafx.scene.control.Tab;
-import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.ToggleButton;
@@ -1556,19 +1555,9 @@ public class PuppeteerWindow extends Stage {
 
         entitySelector.setMinWidth(0);
 
-        Tab entitiesTab = new Tab("Entities", entitySelector);
-        entitiesTab.setClosable(false);
-        Tab selectionTab = buildSelectionTab();
-        selectionTab.setClosable(false);
-        Tab sceneTab = buildSceneTab();
-        sceneTab.setClosable(false);
         anchorEditor = new AnchorEditor();
         anchorEditor.setProject(this.project);
         anchorEditor.setAnimationPreview(animationPreview);
-        animationPreview.setOnAnchorPlacementAt(coords -> {
-            if (coords == null || coords.length < 2) return;
-            anchorEditor.startPendingPlacement(coords[0], coords[1]);
-        });
         anchorEditor.setOnAnchorChanged(() -> {
             animationPreview.render();
             timelinePanel.refresh();
@@ -1639,8 +1628,6 @@ public class PuppeteerWindow extends Stage {
             updatePreview();
             refreshExportPreviewAndMarkDirty();
         });
-        Tab anchorsTab = new Tab("Anchors", anchorEditor);
-        anchorsTab.setClosable(false);
         constraintEditor = new ConstraintEditor();
         constraintEditor.setProject(this.project);
         constraintEditor.setCurrentTimeSupplier(this.project::getPlayheadMs);
@@ -1649,33 +1636,14 @@ public class PuppeteerWindow extends Stage {
             updatePreview();
             refreshExportPreviewAndMarkDirty();
         });
-        TabPane leftTabs = new TabPane(entitiesTab, selectionTab, sceneTab, anchorsTab);
-        leftTabs.getStyleClass().add("sidebar-tab-pane");
-        leftTabs.setMinWidth(0);
-        leftTabs.setMaxWidth(Double.MAX_VALUE);
-        leftTabs.setTabMinWidth(56);
-        leftTabs.setStyle("-fx-background-color: #1a1a1a;");
-
-        StackPane leftTabsContent = new StackPane(leftTabs);
-        leftTabsContent.setAlignment(Pos.TOP_LEFT);
-        leftTabsContent.setMinWidth(0);
-        leftTabsContent.setPrefWidth(LEFT_LIBRARY_WORKING_WIDTH);
-        leftTabsContent.setMaxWidth(Double.MAX_VALUE);
-
-        ScrollPane leftTabsScrollPane = new ScrollPane(leftTabsContent);
-        leftTabsScrollPane.setMinWidth(0);
-        leftTabsScrollPane.setPrefViewportWidth(LEFT_LIBRARY_WORKING_WIDTH);
-        leftTabsScrollPane.setPrefWidth(LEFT_LIBRARY_WORKING_WIDTH);
-        leftTabsScrollPane.setMaxWidth(Double.MAX_VALUE);
-        leftTabsScrollPane.setMaxHeight(Double.MAX_VALUE);
-        leftTabsScrollPane.setFitToWidth(true);
-        leftTabsScrollPane.setFitToHeight(true);
-        leftTabsScrollPane.setPannable(false);
-        leftTabsScrollPane.setMinHeight(0);
-        leftTabsScrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        leftTabsScrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        leftTabsScrollPane.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
-        DockSlot entitiesSlot = createDockSlot(createDockItem("entities", "Entities", leftTabsScrollPane, false));
+        var inspector = new PuppeteerInspector(entitySelector, buildSelectionTab(), buildSceneTab(), anchorEditor);
+        inspector.setPrefWidth(LEFT_LIBRARY_WORKING_WIDTH);
+        animationPreview.setOnAnchorPlacementAt(coords -> {
+            if (coords == null || coords.length < 2) return;
+            inspector.showAnchors();
+            anchorEditor.startPendingPlacement(coords[0], coords[1]);
+        });
+        DockSlot entitiesSlot = createDockSlot(createDockItem("entities", "Scene Inspector", inspector, false));
         keyframeEditor.setMinWidth(0);
         keyframeEditor.setMinHeight(0);
         keyframeEditor.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
@@ -2872,7 +2840,7 @@ public class PuppeteerWindow extends Stage {
         }
     }
 
-    private Tab buildSelectionTab() {
+    private ScrollPane buildSelectionTab() {
         lblSidebarSelectionTarget = buildSidebarValueLabel();
         lblSidebarSelectionScope = buildSidebarValueLabel();
         lblSidebarSelectionProperty = buildSidebarValueLabel();
@@ -2915,7 +2883,8 @@ public class PuppeteerWindow extends Stage {
         }, "Clear the current selection in the timeline and viewport");
 
         HBox selectionActionsPrimary = buildSidebarButtonRow(btnSidebarAddKeyframe, btnSidebarAddExpressionKeyframe);
-        HBox selectionActionsSecondary = buildSidebarButtonRow(btnSidebarFocusSelection, btnPrevKey, btnNextKey, btnSidebarClearSelection);
+        HBox keyNavigation = buildSidebarButtonRow(btnPrevKey, btnNextKey);
+        HBox selectionActionsSecondary = buildSidebarButtonRow(btnSidebarFocusSelection, btnSidebarClearSelection);
 
         sidebarAdvancedUnavailableCard = buildSidebarCard(this,
             "Advanced",
@@ -2967,7 +2936,7 @@ public class PuppeteerWindow extends Stage {
                 buildSidebarInfoBlock("Scope", lblSidebarSelectionScope),
                 buildSidebarInfoBlock("Property", lblSidebarSelectionProperty),
                 buildSidebarInfoBlock("Playhead", lblSidebarSelectionPlayhead),
-                buildSidebarInfoBlock("Selected Keyframes", lblSidebarSelectionCount)
+                buildSidebarInfoBlock("Selected keys", lblSidebarSelectionCount)
             ),
             buildSidebarCard(this,
                 "Actions",
@@ -2978,6 +2947,7 @@ public class PuppeteerWindow extends Stage {
                 "• Prev / Next Key — moves the playhead to the nearest keyframe on either side\n" +
                 "• Clear — deselects all entities and keyframes",
                 selectionActionsPrimary,
+                keyNavigation,
                 selectionActionsSecondary
             ),
             sidebarAdvancedUnavailableCard,
@@ -2986,12 +2956,11 @@ public class PuppeteerWindow extends Stage {
             sidebarCameraDofCard,
             sidebarCustomChannelsCard
         );
-        Tab tab = new Tab("Selection", content);
         refreshSidebarTabs();
-        return tab;
+        return content;
     }
 
-    private Tab buildSceneTab() {
+    private ScrollPane buildSceneTab() {
         lblSidebarSceneTracks = buildSidebarValueLabel();
         lblSidebarSceneGroups = buildSidebarValueLabel();
         lblSidebarSceneDuration = buildSidebarValueLabel();
@@ -3011,7 +2980,7 @@ public class PuppeteerWindow extends Stage {
             refreshSidebarTabs();
         }, "Toggle visibility of the VNS code preview pane");
         Button btnRefreshCode = buildSidebarActionButton("Refresh Code", this::refreshExportPreview, "Regenerate the VNS code from the current timeline");
-        btnRefreshCode.setGraphic(RefreshIcon.compact());
+        btnRefreshCode.setGraphic(RefreshIcon.explorer(16));
 
         javafx.scene.control.CheckBox cbExportNested = new javafx.scene.control.CheckBox("Export Nested Groups");
         cbExportNested.setStyle("-fx-text-fill: #a0aabf; -fx-font-family: \"Inter\", sans-serif; -fx-font-size: 11px;");
@@ -3022,8 +2991,7 @@ public class PuppeteerWindow extends Stage {
         });
 
         HBox previewActions = buildSidebarButtonRow(btnFitPreview, btnSidebarPreviewLayout);
-        HBox workspaceActions = new HBox(4, btnSidebarCodePane, btnRefreshCode, cbExportNested);
-        workspaceActions.setAlignment(Pos.CENTER_LEFT);
+        HBox workspaceActions = buildSidebarButtonRow(btnSidebarCodePane, btnRefreshCode);
 
         ScrollPane content = buildSidebarTabContent(
             buildSidebarCard(this,
@@ -3054,12 +3022,12 @@ public class PuppeteerWindow extends Stage {
                 buildSidebarInfoBlock("Camera", lblSidebarSceneCamera),
                 buildSidebarInfoBlock("Code Pane", lblSidebarSceneCodePane),
                 previewActions,
-                workspaceActions
+                workspaceActions,
+                cbExportNested
             )
         );
-        Tab tab = new Tab("Scene", content);
         refreshSidebarTabs();
-        return tab;
+        return content;
     }
 
     private Node buildSidebarMatrixInspector() {
@@ -3070,6 +3038,7 @@ public class PuppeteerWindow extends Stage {
         for (int i = 0; i < captions.length; i++) {
             Label label = new Label(captions[i]);
             label.setStyle(STYLE_SIDEBAR_META_LABEL);
+            label.setMinWidth(Region.USE_PREF_SIZE);
             TextField field = buildSidebarNumberField(captions[i].toLowerCase(Locale.ROOT));
             sidebarMatrixFields[i] = field;
             int row = i / 2;
@@ -3093,6 +3062,7 @@ public class PuppeteerWindow extends Stage {
         for (int row = 0; row < 4; row++) {
             Label rowLabel = new Label(rowLabels[row]);
             rowLabel.setStyle(STYLE_SIDEBAR_META_LABEL);
+            rowLabel.setMinWidth(Region.USE_PREF_SIZE);
             grid.add(rowLabel, 0, row);
             for (int col = 0; col < 5; col++) {
                 TextField field = buildSidebarCompactNumberField("m" + row + col);
@@ -3114,6 +3084,7 @@ public class PuppeteerWindow extends Stage {
         for (int i = 0; i < captions.length; i++) {
             Label label = new Label(captions[i]);
             label.setStyle(STYLE_SIDEBAR_META_LABEL);
+            label.setMinWidth(Region.USE_PREF_SIZE);
             TextField field = buildSidebarNumberField(captions[i].toLowerCase(Locale.ROOT));
             sidebarCameraDofFields[i] = field;
             grid.add(label, 0, i);

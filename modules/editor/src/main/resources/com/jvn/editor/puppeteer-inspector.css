@@ -1,0 +1,52 @@
+.puppeteer-inspector {
+    -fx-background-color: #1a1a1a;
+}
+
+.puppeteer-inspector .inspector-tabs {
+    -fx-background-color: linear-gradient(to bottom, #343332, #242322);
+    -fx-border-color: #47433f transparent #111;
+    -fx-border-width: 1 0;
+}
+
+.puppeteer-inspector .inspector-tabs .toggle-button.inspector-tab {
+    -fx-background-color: linear-gradient(to bottom, #4e4d4b, #42413f 48%, #383735 51%, #3c3a39);
+    -fx-background-insets: 0;
+    -fx-background-radius: 4;
+    -fx-border-color: #626160 #474543 #292827;
+    -fx-border-width: 1;
+    -fx-border-radius: 4;
+    -fx-text-fill: #e6e3df;
+    -fx-font-size: 11px;
+    -fx-padding: 4px 3px;
+    -fx-alignment: center;
+    -fx-effect: none;
+    -fx-cursor: hand;
+    -fx-min-height: 29px;
+}
+
+.puppeteer-inspector .inspector-tabs .toggle-button.inspector-tab:hover {
+    -fx-background-color: linear-gradient(to bottom, #5c5954, #474441);
+    -fx-border-color: #837a6e;
+    -fx-text-fill: white;
+}
+
+.puppeteer-inspector .inspector-tabs .toggle-button.inspector-tab:selected {
+    -fx-background-color: linear-gradient(to bottom, #744d2d, #56391f 47%, #482f1e 51%, #553921);
+    -fx-border-color: #ffbe70 #a46c38 #eb9a47;
+    -fx-text-fill: #fff4de;
+}
+
+.puppeteer-inspector .inspector-tabs .toggle-button.inspector-tab:focused {
+    -fx-border-color: #ffdda1;
+}
+
+.puppeteer-inspector .inspector-tabs .toggle-button.inspector-tab:pressed {
+    -fx-background-color: #332c24;
+}
+
+.puppeteer-inspector .tree-view .tree-cell:filled:selected {
+    -fx-background-color: #513a26;
+    -fx-background-insets: 0;
+    -fx-border-color: transparent transparent transparent #ecaa62;
+    -fx-border-width: 0 0 0 2;
+}

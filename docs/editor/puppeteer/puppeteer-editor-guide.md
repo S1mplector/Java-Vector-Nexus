@@ -213,13 +213,11 @@ This section is intentionally exhaustive and mirrors the current implementation 
 | Region | UI Element | Notes |
 |-------|------------|-------|
 | Top | Toolbar | Transport, duration, presets, property track target, keyframe ops, snapping, preview modes, orbit tools, cues, registration, help |
-| Left (top tab pane) | `Entities` tab | Entity/group tree with Z badges and context menu actions |
-| Left (top tab pane) | `Assets` tab | Image browser + add-to-scene pipeline |
+| Upper left | Scene Inspector | Switch between Entities, Selection, Scene and Anchors |
+| Separate window | Assets | Browse, compare and place images or create cues |
 | Left (bottom) | Keyframe Editor | Fine-grained keyframe editing, easing controls, pivot presets, camera readout |
 | Center (top) | Preview canvas | World-overview rendering plus runtime frame, camera HUD, selection handles |
 | Center (bottom) | Timeline canvas | Time ruler, tracks, keyframes, playhead, loop region, audio cues, and a dedicated `Runtime Camera / Frame` lane above entity rows |
-| Right sidebar | `Selection` tab | Selection summary plus advanced inspectors for matrix/blur, color matrix, runtime camera DOF, and custom channels |
-| Right sidebar | `Scene` tab | Project stats, viewport/camera/code-pane state, orbit anchors, and active Lighting Stage handoff |
 | Right | Timeline Code panel | Live JES source, diagnostics, preview-stage controls |
 | Bottom | Status bar | Undo/redo state, auto-key status, playback speed |
 
@@ -333,7 +331,16 @@ This section is intentionally exhaustive and mirrors the current implementation 
 |--------|------|---------|--------|
 | Shortcuts help | icon button | enabled | Opens keyboard shortcuts overlay |
 
-### Left Sidebar: Entities Tab
+### Scene Inspector
+
+The four tools share the upper-left dock. When you narrow the dock, the tabs wrap so every name stays visible. Use the arrow keys on the tab row or Ctrl+Tab and Ctrl+Shift+Tab from inside the inspector. Each tool retains its contents while you switch.
+
+- **Entities** lists objects, groups and their layer order. Press Esc in the filter field to clear it.
+- **Selection** shows the active track, property, playhead and selected keys. Use the actions below to add or navigate keyframes.
+- **Scene** shows the project duration, track and group counts, lighting stage, viewport and camera. Switch preview layouts or refresh the generated code here.
+- **Anchors** lets you place a point on a sprite or group. Choose **Pick in Viewport** to place it on the main stage. The inspector opens Anchors for naming the point. Click the zoom percentage to return to 100%.
+
+### Entities tab
 
 ![Entity + Keyframe Side Panel](../../assets/images/puppeteer/puppeteer_ui_entities_panel.png)
 
@@ -358,16 +365,16 @@ This section is intentionally exhaustive and mirrors the current implementation 
 | Layer Order → Lower (-10) | Decrease layer order |
 | Delete | Remove selected group or entity track |
 
-### Left Sidebar: Assets Tab
+### Asset importer
 
 | Element | Type | Behavior |
 |--------|------|----------|
 | `Assets` title | label | Section header |
-| `Filter images...` | text field | Filters discovered asset paths |
+| Search field and filters | text field and menus | Find images by name, character, expression, path or usage |
 | `Refresh` | button | Rescans project for images |
 | Empty hint | label | Missing project root / no assets found message |
 | Asset list | list view | Thumbnail + base name + relative path |
-| `+ Add to Scene` | button | Adds selected image as new scene sprite |
+| Placement buttons | buttons | Place a background, characters or props using the [asset importer](#adding-entities-manually) |
 | Status line | label | Shows scan counts and add status |
 
 ### Left Bottom: Keyframe Editor Panel
@@ -392,7 +399,7 @@ This section is intentionally exhaustive and mirrors the current implementation 
 | `Reset` | button | Resets value to property default |
 | `Camera` readout | label | Shows preview camera `X`, `Y`, `Z` state; camera selection is treated as the special `Runtime Camera / Frame` target |
 
-### Right Sidebar: Selection Tab
+### Selection tab
 
 The `Selection` tab is the compact inspector for the current target, playhead, and advanced authored channels.
 
@@ -404,7 +411,7 @@ The `Selection` tab is the compact inspector for the current target, playhead, a
 | `Scope` | label | Whether you are on an entity track, group track, runtime camera track, or a multi-key selection |
 | `Property` | label | Currently selected property lane |
 | `Playhead` | label | Current time in milliseconds |
-| `Selected Keyframes` | label | Count of selected timeline keys |
+| `Selected keys` | label | Count of selected timeline keys |
 
 #### Selection Actions Card
 

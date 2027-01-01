@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.function.BiConsumer;
 
 import com.jvn.editor.ui.CssIcon;
+import com.jvn.editor.ui.SidebarToolHelp;
 
 import javafx.animation.AnimationTimer;
 import javafx.geometry.Insets;
@@ -26,6 +27,7 @@ import javafx.scene.image.Image;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
@@ -42,7 +44,7 @@ public class AnchorEditor extends VBox {
     // ── Style constants ──────────────────────────────────────────────────────
     private static final String S_HEADER   = "-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #e0e0e0;";
     private static final String S_SECTION  = "-fx-text-fill: #c0c0c0; -fx-font-size: 11px; -fx-font-weight: bold;";
-    private static final String S_DIM      = "-fx-text-fill: #666; -fx-font-size: 10px;";
+    private static final String S_DIM      = "-fx-text-fill: #aaa; -fx-font-size: 11px;";
     private static final String S_FIELD    = "-fx-background-color: #2d2d2d; -fx-text-fill: #e0e0e0; "
                                            + "-fx-border-color: #444; -fx-border-radius: 3; -fx-background-radius: 3;";
     private static final String S_BTN_CONFIRM = "-fx-background-color: #1a4a6e; -fx-text-fill: #7bc0ff; "
@@ -138,7 +140,7 @@ public class AnchorEditor extends VBox {
 
     // zoom
     private double canvasZoom = 1.0;
-    private Label  lblZoom;
+    private Button lblZoom;
     private AnimationTimer zoomAnimator;
     private boolean canvasExpanded;
     private Button btnExpandCanvas;
@@ -150,6 +152,7 @@ public class AnchorEditor extends VBox {
     // ── UI nodes ─────────────────────────────────────────────────────────────
     private Label      lblEntityName;
     private Canvas     miniCanvas;
+    private final javafx.scene.text.Text anchorMeasure = new javafx.scene.text.Text();
     private GraphicsContext gc;
     private ScrollPane canvasScroll;
     private HBox       pendingRow;
@@ -170,17 +173,25 @@ public class AnchorEditor extends VBox {
         // Header
         Label header = new Label("Anchors");
         header.setStyle(S_HEADER);
-        header.setPadding(new Insets(10, 10, 6, 10));
+        header.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(header, Priority.ALWAYS);
+        HBox title = new HBox(6, header, SidebarToolHelp.button(this, "Anchors",
+            "Choose an entity, then click its image here or use Pick in Viewport. "
+                + "Name the point and press Enter to save it. Use Set Pivot to rotate around that point."));
+        title.setAlignment(Pos.CENTER_LEFT);
+        title.setPadding(new Insets(6, 8, 4, 10));
 
         // Entity chip
         Circle chipDot = new Circle(4, Color.web("#a855f7"));
         lblEntityName = new Label("No entity selected");
-        lblEntityName.setStyle("-fx-text-fill: #555; -fx-font-size: 11px; -fx-font-style: italic;");
+        lblEntityName.setStyle("-fx-text-fill: #aaa; -fx-font-size: 11px; -fx-font-style: italic;");
+        lblEntityName.setMinWidth(0);
         HBox chipRow = new HBox(6, chipDot, lblEntityName);
         chipRow.setAlignment(Pos.CENTER_LEFT);
         chipRow.setPadding(new Insets(6, 10, 6, 10));
 
         // Canvas + scroll pane
+        anchorMeasure.setFont(javafx.scene.text.Font.font(10));
         miniCanvas = new Canvas(300, CANVAS_BASE_H);
         gc = miniCanvas.getGraphicsContext2D();
         miniCanvas.setOnMousePressed(e -> onCanvasClick(e.getX(), e.getY()));
@@ -191,8 +202,8 @@ public class AnchorEditor extends VBox {
         canvasScroll.setFitToWidth(false);
         canvasScroll.setFitToHeight(false);
         canvasScroll.setStyle(
-            "-fx-background: #141414; -fx-background-color: #141414; "
-            + "-fx-border-color: transparent;"
+            "-fx-background: #141414; -fx-background-color: #141414; -fx-padding: 0; "
+            + "-fx-border-color: transparent; -fx-border-width: 0;"
         );
         canvasScroll.setMaxHeight(CANVAS_BASE_H + 2);
         canvasScroll.setPrefHeight(canvasBaseHeight() + 2);
@@ -231,12 +242,14 @@ public class AnchorEditor extends VBox {
         });
 
         // Zoom bar
-        Button btnZoomOut = new Button("", CssIcon.minus("#d6dbe5"));
-        btnZoomOut.setStyle(S_BTN_ZOOM);
+        Button btnZoomOut = new Button("−");
+        btnZoomOut.setAccessibleText("Zoom out");
+        btnZoomOut.setStyle(S_BTN_ZOOM + "-fx-font-size: 15px; -fx-padding: 0;");
         btnZoomOut.setOnAction(e -> smoothZoomTo(canvasZoom / ZOOM_STEP));
 
-        Button btnZoomIn = new Button("", CssIcon.plus("#d6dbe5"));
-        btnZoomIn.setStyle(S_BTN_ZOOM);
+        Button btnZoomIn = new Button("+");
+        btnZoomIn.setAccessibleText("Zoom in");
+        btnZoomIn.setStyle(S_BTN_ZOOM + "-fx-font-size: 15px; -fx-padding: 0;");
         btnZoomIn.setOnAction(e -> smoothZoomTo(canvasZoom * ZOOM_STEP));
 
         Button btnViewport = new Button("Pick in Viewport");
@@ -248,13 +261,17 @@ public class AnchorEditor extends VBox {
         btnExpandCanvas.setOnAction(e -> setCanvasExpanded(!canvasExpanded));
         updateCanvasExpandButton();
 
-        lblZoom = new Label("100%");
-        lblZoom.setStyle("-fx-text-fill: #aaa; -fx-font-size: 10px; -fx-min-width: 36; -fx-alignment: center;");
+        lblZoom = new Button("100%");
+        lblZoom.setStyle("-fx-text-fill: #ddd; -fx-font-size: 10px; -fx-min-width: 36; -fx-alignment: center; "
+            + "-fx-padding: 3 1; -fx-background-color: transparent; -fx-border-color: transparent;");
+        lblZoom.setAccessibleText("Reset anchor zoom to 100%");
 
-        Label zoomLabel = new Label("Zoom:");
-        zoomLabel.setStyle("-fx-text-fill: #777; -fx-font-size: 10px;");
-
-        HBox zoomBar = new HBox(5, zoomLabel, btnZoomOut, lblZoom, btnZoomIn, btnViewport, btnExpandCanvas);
+        lblZoom.setTooltip(new Tooltip("Click to reset zoom to 100%"));
+        lblZoom.setOnAction(event -> smoothZoomTo(1.0));
+        lblZoom.setCursor(javafx.scene.Cursor.HAND);
+        HBox zoomTools = new HBox(3, btnZoomOut, lblZoom, btnZoomIn);
+        zoomTools.setAlignment(Pos.CENTER_LEFT);
+        FlowPane zoomBar = new FlowPane(5, 5, zoomTools, btnViewport, btnExpandCanvas);
         zoomBar.setAlignment(Pos.CENTER_LEFT);
         zoomBar.setPadding(new Insets(4, 8, 4, 8));
         zoomBar.setStyle(
@@ -265,7 +282,9 @@ public class AnchorEditor extends VBox {
 
         // Pending-anchor name row
         txtPendingName = new TextField();
-        txtPendingName.setPromptText("Anchor name (e.g. elbow) — Enter to confirm, Esc to cancel");
+        txtPendingName.setPromptText("Anchor name");
+        txtPendingName.setMinWidth(0);
+        txtPendingName.setTooltip(new Tooltip("Enter to place the anchor or Esc to cancel"));
         txtPendingName.setStyle(S_FIELD);
         HBox.setHgrow(txtPendingName, Priority.ALWAYS);
         txtPendingName.setOnKeyPressed(e -> {
@@ -308,7 +327,7 @@ public class AnchorEditor extends VBox {
         anchorListScroll.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
 
         getChildren().addAll(
-            header, new Separator(),
+            title, new Separator(),
             chipRow, new Separator(),
             canvasScroll, zoomBar, pendingRow,
             new Separator(),
@@ -547,7 +566,7 @@ public class AnchorEditor extends VBox {
     private void updateEntityChip() {
         if (currentEntityName == null || currentEntityName.isBlank()) {
             lblEntityName.setText("No entity selected");
-            lblEntityName.setStyle("-fx-text-fill: #555; -fx-font-size: 11px; -fx-font-style: italic;");
+            lblEntityName.setStyle("-fx-text-fill: #aaa; -fx-font-size: 11px; -fx-font-style: italic;");
         } else {
             String label = currentEntityIsGroup ? "[Group] " + currentEntityName : currentEntityName;
             lblEntityName.setText(label);
@@ -738,7 +757,7 @@ public class AnchorEditor extends VBox {
 
         if (currentEntityName == null) {
             // No entity selected — show centered hint
-            gc.setFill(Color.web("#3a3a3a"));
+            gc.setFill(Color.web("#969696"));
             gc.setFont(javafx.scene.text.Font.font("System", 11));
             String hint = "Select an entity from the Entities tab";
             gc.fillText(hint, PAD, ch / 2.0 + 4);
@@ -776,9 +795,7 @@ public class AnchorEditor extends VBox {
                     double ax = imgX + a.getX() * imgW;
                     double ay = imgY + a.getY() * imgH;
                     drawDot(ax, ay, sel ? Color.web("#f0b673") : Color.web("#a855f7"), sel);
-                    gc.setFill(sel ? Color.web("#f0e0a0") : Color.web("#c084fc", 0.9));
-                    gc.setFont(javafx.scene.text.Font.font(9));
-                    gc.fillText(e.getKey(), ax + DOT_R + 3, ay + 4);
+                    drawAnchorLabel(e.getKey(), ax, ay, sel);
                 }
             }
         }
@@ -797,13 +814,27 @@ public class AnchorEditor extends VBox {
             gc.fillRect(0, ch - overlayH, cw, overlayH);
             gc.setFill(Color.web("#a0a0a0"));
             gc.setFont(javafx.scene.text.Font.font(9.5));
-            String hint = currentEntityIsGroup
-                ? "Click on group contents to place anchor  ·  Click dot to select"
-                : "Click on sprite to place anchor  ·  Click dot to select";
-            gc.fillText(hint, PAD, ch - 5);
+            gc.fillText("Click to place  ·  Select a dot to edit", PAD, ch - 5);
         }
 
         drawCanvasBorder(cw, ch);
+    }
+
+    private void drawAnchorLabel(String name, double x, double y, boolean selected) {
+        anchorMeasure.setText(name);
+        double width = Math.min(Math.ceil(anchorMeasure.getLayoutBounds().getWidth()) + 10, miniCanvas.getWidth() / 2);
+        if (width <= 10) return;
+        double right = x + DOT_R + 4;
+        double left = x - DOT_R - 4 - width;
+        if (left < 0 || (x >= miniCanvas.getWidth() / 2 && right + width <= miniCanvas.getWidth())) {
+            left = Math.min(right, miniCanvas.getWidth() - width);
+        }
+        double top = Math.max(0, Math.min(y - 8, miniCanvas.getHeight() - 16));
+        gc.setFill(Color.web("#17131d", 0.88));
+        gc.fillRoundRect(left, top, width, 16, 5, 5);
+        gc.setFill(selected ? Color.web("#ffdf9b") : Color.web("#e4cdff"));
+        gc.setFont(anchorMeasure.getFont());
+        gc.fillText(name, left + 5, top + 11, width - 10);
     }
 
     private void drawDot(double cx, double cy, Color color, boolean selected) {
@@ -999,6 +1030,9 @@ public class AnchorEditor extends VBox {
         lblName.setStyle(sel
             ? "-fx-text-fill: #f0e0a0; -fx-font-size: 11px; -fx-font-weight: bold;"
             : "-fx-text-fill: #d0d0d0; -fx-font-size: 11px;");
+        lblName.setMaxWidth(Double.MAX_VALUE);
+        lblName.setMinWidth(0);
+        lblName.setTooltip(new Tooltip(name));
         HBox.setHgrow(lblName, Priority.ALWAYS);
 
         Label lblCoords = new Label(String.format(Locale.ROOT, "%.2f, %.2f", anchor.getX(), anchor.getY()));
@@ -1018,6 +1052,8 @@ public class AnchorEditor extends VBox {
 
         Button btnRemove = new Button("", CssIcon.clearX("#d6dbe5"));
         btnRemove.setStyle(S_BTN_REMOVE);
+        btnRemove.setAccessibleText("Remove " + name);
+        btnRemove.setTooltip(new Tooltip("Remove " + name));
         btnRemove.setOnAction(e -> {
             if (project == null || currentEntityName == null) return;
             project.removeAnchor(currentEntityName, name);
@@ -1036,6 +1072,11 @@ public class AnchorEditor extends VBox {
             : "-fx-background-color: transparent;");
 
         row.setOnMousePressed(e -> {
+            if (e.getTarget() instanceof javafx.scene.Node node) {
+                for (; node != null && node != row; node = node.getParent()) {
+                    if (node instanceof Button) return;
+                }
+            }
             selectedAnchorName = name.equals(selectedAnchorName) ? null : name;
             clearPending();
             refreshAnchorList();

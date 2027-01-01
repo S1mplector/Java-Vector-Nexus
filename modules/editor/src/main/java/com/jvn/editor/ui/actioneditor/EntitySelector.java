@@ -11,9 +11,6 @@ import com.jvn.editor.ui.CssIcon;
 import com.jvn.editor.ui.SidebarToolHelp;
 import com.jvn.scripting.jes.runtime.JesScene2D;
 
-import javafx.animation.Animation;
-import javafx.animation.KeyFrame;
-import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -24,9 +21,11 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
 import javafx.scene.control.TreeCell;
 import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeView;
+import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -94,14 +93,21 @@ public class EntitySelector extends VBox {
         filterField = new TextField();
         filterField.setPromptText("Filter entities...");
         filterField.setStyle("-fx-background-color: #121212; -fx-text-fill: #e6e6e6; -fx-border-color: #3a3a3a; " +
-            "-fx-border-radius: 3; -fx-background-radius: 3; -fx-padding: 3 6; -fx-font-size: 11px; -fx-prompt-text-fill: #555;");
-        filterField.setOnKeyReleased(e -> applyFilter());
+            "-fx-border-radius: 3; -fx-background-radius: 3; -fx-padding: 3 6; -fx-font-size: 11px; -fx-prompt-text-fill: #888;");
+        filterField.setAccessibleText("Filter entities");
+        filterField.textProperty().addListener((obs, old, value) -> applyFilter());
+        filterField.setOnKeyPressed(event -> {
+            if (event.getCode() == KeyCode.ESCAPE && !filterField.getText().isEmpty()) {
+                filterField.clear();
+                event.consume();
+            }
+        });
 
         rootItem = new TreeItem<>("Scene");
         rootItem.setExpanded(true);
 
-        lblEmptyHint = new Label("No entities in scene.\nLoad a scene or add entities\nvia the timeline.");
-        lblEmptyHint.setStyle("-fx-text-fill: #555; -fx-font-size: 11px; -fx-padding: 8 0 0 0;");
+        lblEmptyHint = new Label();
+        lblEmptyHint.setStyle("-fx-text-fill: #aaa; -fx-font-size: 11px; -fx-padding: 8 0 0 0;");
         lblEmptyHint.setWrapText(true);
 
         treeView = new TreeView<>(rootItem);
@@ -146,13 +152,14 @@ public class EntitySelector extends VBox {
             "-fx-border-color: #3a3a3a; -fx-border-radius: 3; -fx-padding: 2 8; -fx-font-size: 10px; -fx-cursor: hand;");
         btnActions.setOnAction(e -> showSelectionActionsOverlay());
 
-        HBox toolbar = new HBox(6, btnNewGroup, btnActions);
-        toolbar.setPadding(new Insets(4, 0, 0, 0));
+        var spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        headerRow.getChildren().addAll(1, List.of(spacer, btnNewGroup, btnActions));
 
         groupPromptOverlay = new ActionEditorTextPromptOverlay();
         actionOverlay = new ActionEditorDialogOverlay();
 
-        content.getChildren().addAll(headerRow, filterField, lblEmptyHint, treeView, toolbar);
+        content.getChildren().addAll(headerRow, filterField, lblEmptyHint, treeView);
         StackPane contentStack = new StackPane(content, actionOverlay, groupPromptOverlay);
         contentStack.setMinWidth(0);
         VBox.setVgrow(contentStack, Priority.ALWAYS);
@@ -207,6 +214,7 @@ public class EntitySelector extends VBox {
         this.project = project;
         rootItem.getChildren().clear();
         if (project == null) {
+            treeView.setRoot(rootItem);
             updateEmptyState();
             return;
         }
@@ -223,7 +231,6 @@ public class EntitySelector extends VBox {
 
         applyFilter();
         reselectByEncodedValues(previousSelections);
-        updateEmptyState();
     }
 
     public void selectEntity(String name) {
@@ -257,7 +264,10 @@ public class EntitySelector extends VBox {
     }
 
     private void updateEmptyState() {
-        boolean empty = rootItem.getChildren().isEmpty();
+        boolean empty = treeView.getRoot().getChildren().isEmpty();
+        if (empty) lblEmptyHint.setText(rootItem.getChildren().isEmpty()
+            ? "Open a scene or add an image from Assets to create your first track."
+            : "No matches. Press Esc to clear the filter.");
         lblEmptyHint.setVisible(empty);
         lblEmptyHint.setManaged(empty);
         treeView.setVisible(!empty);
@@ -308,6 +318,7 @@ public class EntitySelector extends VBox {
         String query = filterField.getText();
         if (query == null || query.isBlank()) {
             treeView.setRoot(rootItem);
+            updateEmptyState();
             reselectByEncodedValues(selections);
             return;
         }
@@ -322,6 +333,7 @@ public class EntitySelector extends VBox {
             }
         }
         treeView.setRoot(filtered);
+        updateEmptyState();
         reselectByEncodedValues(selections);
     }
 
@@ -673,37 +685,36 @@ public class EntitySelector extends VBox {
     }
 
     private class EntityTreeCell extends TreeCell<String> {
-        private static final double LASSO_ARC = 10.0;
         private final Canvas icon = new Canvas(16, 16);
         private final Canvas visibilityIcon = new Canvas(14, 14);
         private final Canvas lockIcon = new Canvas(14, 14);
         private final Canvas soloIcon = new Canvas(14, 14);
         private final Canvas resetIcon = new Canvas(14, 14);
         private final Label label = new Label();
-        private final Region spacer = new Region();
         private final Label layerBadge = new Label();
-        private final HBox row = new HBox(6, icon, label, spacer, resetIcon, lockIcon, soloIcon, visibilityIcon, layerBadge);
-        private final Canvas lassoCanvas = new Canvas();
-        private final StackPane cellRoot = new StackPane(row, lassoCanvas);
-        private final Timeline lassoTimeline;
-        private double lassoDashOffset = 0.0;
-
+        private final HBox row = new HBox(5, icon, label, resetIcon, lockIcon, soloIcon, visibilityIcon, layerBadge);
         EntityTreeCell() {
             row.setAlignment(Pos.CENTER_LEFT);
             row.setPadding(new Insets(3, 6, 3, 6));
             label.setStyle("-fx-font-size: 11px;");
+            label.setMinWidth(0);
+            var fullName = new Tooltip();
+            fullName.textProperty().bind(label.textProperty());
+            label.setTooltip(fullName);
+            HBox.setHgrow(label, Priority.ALWAYS);
             label.setMaxWidth(Double.MAX_VALUE);
-            spacer.setMinWidth(12);
-            spacer.setPrefWidth(12);
-            spacer.setMaxWidth(12);
             layerBadge.setStyle(
                 "-fx-font-size: 10px; -fx-text-fill: #8a8f98; " +
                 "-fx-background-color: #15181f; -fx-background-radius: 9; " +
                 "-fx-border-color: #2b3240; -fx-border-radius: 9; -fx-padding: 1 7;"
             );
-            layerBadge.setMinWidth(52);
+            layerBadge.setMinWidth(42);
             layerBadge.setAlignment(Pos.CENTER_RIGHT);
 
+            Tooltip.install(lockIcon, new Tooltip("Lock or unlock this track"));
+            Tooltip.install(soloIcon, new Tooltip("Show only this selection"));
+            Tooltip.install(visibilityIcon, new Tooltip("Show or hide this object"));
+            Tooltip.install(resetIcon, new Tooltip("Reset group transforms"));
             visibilityIcon.setCursor(Cursor.HAND);
             visibilityIcon.setOnMouseClicked(event -> {
                 if (isEmpty() || getItem() == null) return;
@@ -771,23 +782,6 @@ public class EntitySelector extends VBox {
                 }
                 event.consume();
             });
-
-            lassoCanvas.setMouseTransparent(true);
-            lassoCanvas.setManaged(false);
-            StackPane.setAlignment(row, Pos.CENTER_LEFT);
-            StackPane.setAlignment(lassoCanvas, Pos.CENTER_LEFT);
-
-            lassoTimeline = new Timeline(new KeyFrame(javafx.util.Duration.millis(40), e -> {
-                lassoDashOffset -= 2.2;
-                drawSelectionLasso();
-            }));
-            lassoTimeline.setCycleCount(Animation.INDEFINITE);
-
-            lassoCanvas.widthProperty().bind(row.widthProperty());
-            lassoCanvas.heightProperty().bind(row.heightProperty());
-            
-            lassoCanvas.widthProperty().addListener((obs, oldVal, newVal) -> drawSelectionLasso());
-            lassoCanvas.heightProperty().addListener((obs, oldVal, newVal) -> drawSelectionLasso());
         }
 
         @Override
@@ -796,7 +790,6 @@ public class EntitySelector extends VBox {
             if (empty || item == null) {
                 setText(null);
                 setGraphic(null);
-                stopLasso();
             } else {
                 String name = decodeTreeValue(item);
                 boolean isGroup = isEncodedGroupValue(item);
@@ -845,77 +838,13 @@ public class EntitySelector extends VBox {
                     resetIcon.getGraphicsContext2D().clearRect(0, 0, resetIcon.getWidth(), resetIcon.getHeight());
                 }
                 setText(null);
-                setGraphic(cellRoot);
-                syncLassoCanvas();
-                refreshLassoState();
+                setGraphic(row);
             }
-        }
-
-        @Override
-        public void updateSelected(boolean selected) {
-            super.updateSelected(selected);
-            refreshLassoState();
-        }
-
-        @Override
-        protected void layoutChildren() {
-            super.layoutChildren();
-            syncLassoCanvas();
         }
 
         private String formatLayerBadge(String name, boolean isGroup) {
             int value = computeLayerValue(name, isGroup);
             return value >= 0 ? "Z +" + value : "Z " + value;
-        }
-
-        private void refreshLassoState() {
-            if (isEmpty() || getItem() == null || !isSelected()) {
-                stopLasso();
-                return;
-            }
-            syncLassoCanvas();
-            drawSelectionLasso();
-            if (lassoTimeline.getStatus() != Animation.Status.RUNNING) {
-                lassoTimeline.play();
-            }
-        }
-
-        private void stopLasso() {
-            lassoTimeline.stop();
-            GraphicsContext gc = lassoCanvas.getGraphicsContext2D();
-            gc.clearRect(0, 0, lassoCanvas.getWidth(), lassoCanvas.getHeight());
-        }
-
-        private void syncLassoCanvas() {
-            drawSelectionLasso();
-        }
-
-        private void drawSelectionLasso() {
-            GraphicsContext gc = lassoCanvas.getGraphicsContext2D();
-            double width = lassoCanvas.getWidth();
-            double height = lassoCanvas.getHeight();
-            gc.clearRect(0, 0, width, height);
-            if (!isSelected() || width <= 20.0 || height <= 6.0) {
-                return;
-            }
-
-            double inset = 0.75;
-            double drawWidth = Math.max(4.0, width - inset * 2.0);
-            double drawHeight = Math.max(4.0, height - inset * 2.0);
-
-            gc.setLineWidth(1.2);
-            gc.setLineDashes(8.0, 5.0);
-            gc.setLineDashOffset(lassoDashOffset);
-            gc.setStroke(Color.web("#f0b673", 0.95));
-            gc.strokeRoundRect(inset, inset, drawWidth, drawHeight, LASSO_ARC, LASSO_ARC);
-
-            gc.setLineWidth(0.8);
-            gc.setLineDashes(8.0, 5.0);
-            gc.setLineDashOffset(lassoDashOffset - 6.5);
-            gc.setStroke(Color.web("#fff4d6", 0.55));
-            gc.strokeRoundRect(inset + 0.6, inset + 0.6, drawWidth - 1.2, drawHeight - 1.2, LASSO_ARC - 2.0, LASSO_ARC - 2.0);
-
-            gc.setLineDashes((double[]) null);
         }
 
         private int computeLayerValue(String name, boolean isGroup) {

@@ -42,7 +42,7 @@ final class PuppeteerControls {
         "-fx-text-fill: #efefef; -fx-font-size: 12px; -fx-font-weight: bold;";
     /** Style of small gray text, such as the title above a value. */
     static final String STYLE_SIDEBAR_META_LABEL =
-        "-fx-text-fill: #8c8c8c; -fx-font-size: 10px; -fx-font-weight: bold;";
+        "-fx-text-fill: #afaead; -fx-font-size: 11px; -fx-font-weight: normal;";
     /** Style of a value in the sidebar. */
     static final String STYLE_SIDEBAR_VALUE_LABEL =
         "-fx-text-fill: #f0f0f0; -fx-font-size: 12px;";
