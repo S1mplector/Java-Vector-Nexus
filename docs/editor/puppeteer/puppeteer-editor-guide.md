@@ -83,6 +83,12 @@ Puppeteer is JVN's visual keyframe animation editor. It lets you:
 
 ### From a VNS File (Recommended)
 
+The quickest way is **Ctrl/Cmd+Shift+A**, or a right-click on the line and **Animate from Here in Puppeteer**. Inside a
+`timeline` block or on a line that plays a named timeline, the same command edits that animation. If its window is already
+open, it comes to the front instead of opening again.
+
+To check the scene first, use the launcher:
+
 1. Open a `.vns` file in the editor
 2. Place the cursor on a line where characters are visible (after `[show]` commands)
 3. Open the **Puppeteer Launcher** panel in the right sidebar (click the **+** tab → "Puppeteer Launcher")
@@ -170,6 +176,8 @@ An empty timeline cannot be applied as a new animation. Choose **Add wait…** f
 ### Apply and refresh
 
 - **Apply to Script** fills a blank launch line or inserts after the launch line. Launching inside an animation puts a new block after its closing brace. Editing an existing animation updates its block. Inline playback modifiers and chained animations are kept. Both `@external jes_timeline` and `[call jes_timeline …]` can link a named animation.
+- **Ctrl/Cmd+Enter** applies. **Apply & Return** or **Ctrl/Cmd+Shift+Enter** applies and puts the cursor on the animation in the script. Without changes, it only goes back. **Save Script** appears while the script has unsaved changes and saves the whole file without leaving Puppeteer.
+- **Scene changed · Refresh** replaces **Refresh Scene** when the script now shows something else at this line, such as another expression, position, background or earlier animation. Puppeteer checks this when you come back to its window. Your animation is kept when you refresh.
 - **Locate Source** reopens the original tab if necessary. A `# @jvn-puppeteer-id` comment identifies the animation even when other lines move. Keep the comment with its block. If the block changed, review the two versions before replacing it. If a marker is duplicated, reopen the intended animation after resolving the duplicate.
 - Apply is one undo step in the script editor. **Draft saved** means a recovery copy exists. **Applied** means the change is in the editor buffer. Save the VNS file in the editor to persist it.
 
@@ -508,7 +516,7 @@ Built-in timeline-backed properties such as matrix channels and DOF channels rou
 
 ### Center Bottom: Timeline Panel
 
-Animated lanes and the active property stay visible. Choose **+ Property** to reveal a lane or **Show all** to inspect every supported property for the selected target. Select keys to change **Easing** or **Loop selection** to review a span. Turn on **Ripple** to shift following keys on the affected lanes when you drag or nudge a selection.
+Animated lanes and the active property stay visible. Choose **+ Property** to reveal a lane or **Show all** to inspect every supported property for the selected target. Select keys to change **Easing** or **Timing**, or **Loop selection** to review a span. Turn on **Ripple** to shift following keys on the affected lanes when you drag or nudge a selection.
 
 ![Timeline Panel](../../assets/images/puppeteer/puppeteer_ui_timeline.png)
 
@@ -668,6 +676,18 @@ Select a keyframe by clicking its diamond in the timeline. The **Keyframe Editor
 - **Alt+Left/Right** — nudge all selected keyframes by the snap step
 - **Alt+Shift+Left/Right** — nudge by 1 ms even when snapping is on
 - **Delete** — removes all selected keyframes
+- **Drag** any selected keyframe to move all of them
+- **Timing** in the timeline toolbar, or in the menu of a keyframe, changes when the selected keyframes happen. Keys at the same time form a pose and stay together:
+
+| Entry | Result |
+|---|---|
+| **Move to Playhead** | The first selected key moves to the playhead and the others keep their distance |
+| **Distribute Evenly** (`Alt+Shift+E`) | Equal time between the poses. The first and last one stay |
+| **Reverse Motion** (`Alt+Shift+R`) | The movement plays backwards, including its easing curves |
+| **Set Length…** | Stretches the selection to an exact number of milliseconds |
+| **Stagger Targets…** | Each selected entity or group starts a fixed time after the one before. A negative delay begins with the last one. Use it again to replace the delay |
+
+- Rounding to the snap grid never merges two poses. If it would, the exact times are kept.
 - **Paste** and **Duplicate** snap the first key of the block. The other keys keep their spacing, even when two poses are closer together than the snap interval.
 
 ### Keyframe Interpolation
@@ -1391,6 +1411,14 @@ Because the check compares against the current editor scene's known entities rat
 | `Ctrl/Cmd+Alt+V` | Paste keyframes at playhead |
 | `Ctrl/Cmd+Alt+D` | Duplicate selected keyframes by snap step |
 | `Ctrl/Cmd+Alt+F` | Focus/zoom timeline to selection or active track |
+
+### Script
+
+| Key | Action |
+|-----|--------|
+| `Ctrl/Cmd+Shift+A` (in the editor) | Edit the animation at the cursor, or add one after this line |
+| `Ctrl/Cmd+Enter` | Apply to the script |
+| `Ctrl/Cmd+Shift+Enter` | Apply and return to the script |
 
 ### Export and Clipboard
 

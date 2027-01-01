@@ -14,6 +14,14 @@ Choose **Record route**, play through the choices and press **Stop**. **Replay**
 
 [Playtesting guide](../../scripting/vns/guides/vns-debugging.md#test-story-routes)
 
+## Move between scripts and Puppeteer
+
+Right-click any script line to animate it, or press **Ctrl/Cmd+Shift+A**. **Apply & Return** writes the animation and takes you back to its line. Puppeteer points out when the scene in the script has changed. [Puppeteer and scripts](../../editor/puppeteer/puppeteer-editor-guide.md#apply-and-refresh)
+
+## Retime keyframes
+
+The **Timing** menu moves, spaces, reverses and staggers the selected keyframes, or stretches them to an exact length. Drag one selected key to move them all. [Keyframes](../../editor/puppeteer/puppeteer-editor-guide.md#multi-selection)
+
 ## Follow the preview
 
 Turn off **Focus** on the [Story Map](../../editor/sidebars/left/sidebar-story-timeline.md#follow-a-preview). Amber marks the current arc and green shows the path the preview followed.

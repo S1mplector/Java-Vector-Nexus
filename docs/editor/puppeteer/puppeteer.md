@@ -1181,7 +1181,7 @@ Use **File → Workflow** in Puppeteer:
 - **Copy Editable Timeline Block** includes editor metadata inside the block.
   Paste the complete block into VNS, place the cursor inside it, and open
   Puppeteer from the editor to resume editing. You can also right-click inside
-  the block and choose **Edit Timeline in Puppeteer**, or use that command in
+  the block and choose **Edit Animation in Puppeteer**, or use **Animate in Puppeteer** in
   the script editor command palette. Folded blocks support the same action.
 - **Apply to Script** inserts or updates the linked animation as one undoable
   edit. Save the script afterward. If the block changed, compare the two
