@@ -28,7 +28,7 @@ import com.jvn.editor.ui.actioneditor.CodeImporter;
 import com.jvn.editor.ui.actioneditor.EntityTrack;
 import com.jvn.editor.ui.actioneditor.PropertyType;
 import com.jvn.editor.ui.actioneditor.PuppeteerScriptLink;
-import com.jvn.editor.ui.actioneditor.TimelineSourceLink;
+import com.jvn.editor.ui.actioneditor.TimelineBlockSyntax;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -74,6 +74,8 @@ public class PuppeteerLauncherPanel extends VBox {
   private static final Pattern EXT_CHAR_MOVE = Pattern.compile("^\\s*@external\\s+char(?:acter)?\\s+(\\S+)\\s+move\\s+(\\S+)", Pattern.CASE_INSENSITIVE);
   private static final Pattern EXT_CHAR_EXPR = Pattern.compile("^\\s*@external\\s+char(?:acter)?\\s+(\\S+)\\s+(?:expression|expr)\\s+(\\S+)", Pattern.CASE_INSENSITIVE);
   private static final Pattern GROUP_DECL_PATTERN = Pattern.compile("^\\s*@group\\s+(\\S+)(?:\\s+(\\S+))?$", Pattern.CASE_INSENSITIVE);
+  /** What {@code \R} takes for the end of a line, except for CR and LF. */
+  private static final char[] OTHER_LINE_ENDS = {0x0B, 0x0C, 0x85, 0x2028, 0x2029};
   private static final Set<String> KNOWN_POSITIONS = Set.of("far_left", "left", "center", "right", "far_right");
 
   private final Label lblHeader;
@@ -1249,12 +1251,28 @@ button then opens it in the editor."""));
       String sourceName,
       IncludeSourceResolver includeResolver
   ) {
-    source = LayeredCharacterResolver.collapseLayerDirectiveContinuations(source);
+    source = joinDeclarationLines(source);
     String[] lines = source.split("\n", -1);
     int limit = Math.max(0, Math.min(upToLine, lines.length - 1));
     SceneScan scan = new SceneScan(source, limit, sourceName, includeResolver);
     scan.read(lines, 0, limit);
     return scan.snapshot(source, limit);
+  }
+
+  /**
+   * Joins declarations that continue on the next line, and keeps the line numbers of the code editor.
+   *
+   * <p>The game also ends a line at characters such as U+2028, which pasted text can contain. The code editor shows them
+   * within a line. They become spaces here, because one of them would otherwise move every line number below it, and
+   * Puppeteer would open or write to the wrong line.
+   */
+  private static String joinDeclarationLines(String source) {
+    if (source == null) return "";
+    String lines = source;
+    for (char end : OTHER_LINE_ENDS) lines = lines.replace(end, ' ');
+    // This runs on each move of the caret, and most scripts have nothing to join.
+    if (lines.indexOf('\\') < 0) return lines.replace("\r\n", "\n").replace('\r', '\n');
+    return LayeredCharacterResolver.collapseLayerDirectiveContinuations(lines);
   }
 
   /**
@@ -1274,7 +1292,7 @@ button then opens it in the editor."""));
     private int readUpTo;
 
     VisibleCharacterScan(String source) {
-      this.source = LayeredCharacterResolver.collapseLayerDirectiveContinuations(source);
+      this.source = joinDeclarationLines(source);
       this.lines = this.source.split("\n", -1);
       new SceneScan().declare(this.source, lines.length - 1, null, null, declarationLines);
     }
@@ -1386,6 +1404,9 @@ button then opens it in the editor."""));
           currentLabel = m.group(1);
           continue;
         }
+
+        // Everything below is a command or a declaration. Most lines are dialogue.
+        if (trimmed.charAt(0) != '[' && trimmed.charAt(0) != '@') continue;
 
         // Background command [bg id] or [background id]
         m = BG_CMD_PATTERN.matcher(line);
@@ -2438,81 +2459,24 @@ button then opens it in the editor."""));
     return src.substring(0, idx + 1) + path;
   }
 
-	  private static List<InlineTimelineContext> resolveInlineTimelineContexts(String source, int cursorLine) {
-	    if (source == null || source.isBlank()) return List.of();
-	    String[] lines = source.split("\n", -1);
-	    int limit = Math.max(0, Math.min(cursorLine, lines.length - 1));
-	    List<InlineTimelineContext> contexts = new ArrayList<>();
-	    for (int i = 0; i <= limit; i++) {
-	      String trimmed = stripInlineComment(lines[i]).trim();
-	      if (!startsInlineTimeline(trimmed)) continue;
-      int openingLine = i;
-      int braceDepth = countChar(trimmed, '{');
-      int j = i;
-      if (braceDepth == 0) {
-        boolean foundOpeningBrace = false;
-        while (++j < lines.length) {
-          String nextTrimmed = stripInlineComment(lines[j]).trim();
-          if (nextTrimmed.isEmpty() || nextTrimmed.startsWith("#")) continue;
-          if ("{".equals(nextTrimmed)) {
-            braceDepth = 1;
-            foundOpeningBrace = true;
-            break;
-          }
-          break;
-        }
-        if (!foundOpeningBrace) {
-          continue;
-        }
-      }
-      StringBuilder block = new StringBuilder();
-      int endLine = j;
-      while (braceDepth > 0 && ++endLine < lines.length) {
-        String line = lines[endLine];
-        char quote = 0;
-        int closing = -1;
-        for (int k = 0; k < line.length(); k++) {
-          char c = line.charAt(k);
-          if (quote != 0) {
-            if (c == '\\') k++;
-            else if (c == quote) quote = 0;
-            continue;
-          }
-          if (c == '"' || c == '\'') { quote = c; continue; }
-          if (TimelineSourceLink.startsComment(line, k)) break;
-          if (c == '}' && braceDepth == 1) closing = k;
-          if (c == '{') braceDepth++;
-          else if (c == '}' && --braceDepth == 0) break;
-        }
-        if (braceDepth > 0) {
-          block.append(line).append('\n');
-        } else {
-          int lastBrace = closing;
-          if (lastBrace > 0) block.append(line, 0, lastBrace).append('\n');
-        }
-	      }
-	      if (braceDepth == 0) {
-	        InlineTimelineContext context = new InlineTimelineContext(openingLine, endLine, block.toString());
-	        if (endLine <= limit || (limit >= openingLine && limit <= endLine)) {
-	          contexts.add(context);
-	        }
-	      }
-	      i = Math.max(i, endLine);
-	    }
-	    return contexts;
-	  }
-
-  private static boolean startsInlineTimeline(String trimmed) {
-    return trimmed.equals("timeline") || (trimmed.startsWith("timeline") && trimmed.endsWith("{")
-        && (Character.isWhitespace(trimmed.charAt(8)) || trimmed.charAt(8) == '{'));
-  }
-
-  private static int countChar(String value, char ch) {
-    int count = 0;
-    for (int i = 0; i < value.length(); i++) {
-      if (value.charAt(i) == ch) count++;
+  /** Returns the timelines written in a script that start at or above a line, including one that the line is in. */
+  private static List<InlineTimelineContext> resolveInlineTimelineContexts(String source, int cursorLine) {
+    if (source == null || source.isBlank()) return List.of();
+    String[] lines = source.split("\n", -1);
+    int limit = Math.max(0, Math.min(cursorLine, lines.length - 1));
+    List<InlineTimelineContext> contexts = new ArrayList<>();
+    for (int i = 0; i <= limit; i++) {
+      TimelineBlockSyntax.Block timeline = TimelineBlockSyntax.find(lines, i);
+      if (timeline == null) continue;
+      // Without a closing brace, the rest of the script belongs to the block.
+      if (!timeline.closed()) break;
+      StringBuilder body = new StringBuilder();
+      for (int j = timeline.opening() + 1; j < timeline.end(); j++) body.append(lines[j]).append('\n');
+      if (timeline.closing() > 0) body.append(lines[timeline.end()], 0, timeline.closing()).append('\n');
+      contexts.add(new InlineTimelineContext(i, timeline.end(), body.toString()));
+      i = timeline.end();
     }
-    return count;
+    return contexts;
   }
 
   private static String deriveInlineTimelineName(String currentLabel, int startLine) {
@@ -2543,7 +2507,7 @@ button then opens it in the editor."""));
       BitSet declarationLines
   ) {
     if (source == null || source.isBlank()) return;
-    source = LayeredCharacterResolver.collapseLayerDirectiveContinuations(source);
+    source = joinDeclarationLines(source);
     String normalizedSource = normalizeSourceName(sourceName);
     if (!includeStack.add(normalizedSource)) return;
     try {
@@ -2554,6 +2518,7 @@ button then opens it in the editor."""));
         String line = lines[i];
         String trimmed = stripInlineComment(line).trim();
         if (trimmed.isEmpty() || trimmed.startsWith("#")) continue;
+        if (trimmed.charAt(0) != '@' && activeDisplayPresetId == null) continue;
         // Every branch that uses this line as a declaration ends with continue.
         if (declarationLines != null) declarationLines.set(i);
 
@@ -3486,8 +3451,12 @@ button then opens it in the editor."""));
           .map(Map.Entry::getValue).toList();
     }
 
+	    /**
+	     * Returns whether the latest timeline is written in the script. This includes one without any lines, as left by
+	     * clearing an animation: opening that place must not open the timeline before it instead.
+	     */
 	    public boolean hasInlineTimeline() {
-	      return inlineTimelineBody != null && !inlineTimelineBody.isBlank() && inlineTimelineStartLine >= referencedTimelineLine;
+	      return inlineTimelineBody != null && inlineTimelineStartLine >= referencedTimelineLine;
 	    }
 
 	    public boolean hasInlineTimelineHistory() {
