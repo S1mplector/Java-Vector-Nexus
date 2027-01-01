@@ -362,6 +362,37 @@ Supported first-pass profile categories:
 - Linux packaging: `linux.shortcut`, `linux.packageName`, `linux.appCategory`, `linux.debMaintainer`, `linux.rpmLicenseType`
 - publish hooks: `publish.command.<n>`
 
+## Store bundles for Steam and itch.io
+
+Build the game first. Keep the same version, profile, variant, target and package type selected when opening **Release → Advanced release workflows → Build Store Bundle**. This prepares local files for review. Upload them with the store's own tools.
+
+Set one preset in the active release profile. The example uses a profile named `release`. Replace the sample IDs with your own.
+
+```properties
+profile.release.store.preset=steam
+profile.release.store.steam.appId=123456
+profile.release.store.steam.depotId=123457
+```
+
+Steam requires an app ID and JVN writes it to `steam_appid.txt`. For itch.io use `store.preset=itch` with the same profile prefix and set `profile.release.store.itch.project=account/game`. Use `generic` for a folder without store-specific settings.
+
+Review the package names, targets, sizes and hashes in `store-manifest.json` under `<jvnBuildDir>/distributions/stores/<preset>/`. If you need several targets together, select them in one build. A later run for the same game version and variant replaces that folder.
+
+## Signed update catalogs
+
+To sign a catalog for a game you already built, add these properties to the active profile. Substitute the download location and paths to your existing signing keys. The example uses the default Ed25519 algorithm with a PKCS#8 private key and an X.509 public key.
+
+```properties
+profile.release.update.enabled=true
+profile.release.update.baseUrl=https://downloads.example.com/my-game/1.0.0
+profile.release.update.privateKey=/path/outside/game/update-private.pem
+profile.release.update.publicKey=/path/outside/game/update-public.pem
+```
+
+Choose **Build Signed Update** or run `writeJvnGameUpdateBundle` with the same package selection. When updates are enabled, **Ship Desktop**, **Ship Portable** and **Ship Native** also generate the catalog. JVN checks that the configured public key verifies the signature before replacing the previous bundle.
+
+Inspect `<jvnBuildDir>/distributions/updates/<game>/` for the version folder. Check the URLs in `updates.json` against the intended download location. Keep the catalog bytes unchanged alongside `updates.sig`, the packages and their checksums. Update clients need a separately trusted public key to authenticate that catalog. The optional exported public key alone cannot establish trust.
+
 ## Release Workflow
 
 1. Open the game in the editor and run it once from the editor.
