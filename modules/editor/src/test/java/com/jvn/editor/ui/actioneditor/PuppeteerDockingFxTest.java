@@ -538,6 +538,20 @@ class PuppeteerDockingFxTest {
         });
     }
 
+    @Test void resetAndRestoreShowPanelsThatWereInALaterContainer() throws Exception {
+        withWindow(w -> {
+            w.dockers("Main Dockers", "Preview", "Move To", "Timeline Area (Timeline)");
+            w.dockers("Main Dockers", "Scene Inspector", "Move To", "New Bottom Container");
+            w.dockers("Reset Dock Arrangement");
+            assertTrue(isFilled(w.slot("Preview").orElseThrow()));
+            assertTrue(isFilled(w.slot("Scene Inspector").orElseThrow()));
+            w.dockers("Main Dockers", "Preview", "Move To", "Scene Inspector Area (Scene Inspector)");
+            w.dockers("Main Dockers", "Scene Inspector", "Kill / Hide");
+            assertEquals("preview", w.saved("dock.slot.entities"));
+        });
+        withWindow(w -> assertTrue(isFilled(w.slot("Preview").orElseThrow())));
+    }
+
     @Test void panelsMoveWithoutAProject() throws Exception {
         FxToolkit.runFx(() -> {
             var window = new PuppeteerWindow();
@@ -600,6 +614,12 @@ class PuppeteerDockingFxTest {
             if (parent instanceof SplitPane split) return split;
         }
         throw new AssertionError("Not in a split pane");
+    }
+
+    /** Returns whether a container really shows the panel that its title names. */
+    private static boolean isFilled(Region slot) {
+        Parent body = (Parent) slot.lookup(".puppeteer-dock-slot-body");
+        return body.getChildrenUnmodifiable().size() == 1 && body.getChildrenUnmodifiable().get(0).isVisible();
     }
 
     private static boolean isInside(Node node, Node ancestor) {

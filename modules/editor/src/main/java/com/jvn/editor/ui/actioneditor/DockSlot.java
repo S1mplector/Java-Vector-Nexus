@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
@@ -253,8 +254,13 @@ final class DockSlot extends BorderPane {
         refreshTabs();
     }
 
-    /** Takes the content of an item out of its parent and hides it. */
+    /**
+     * Takes the content of an item out of the slot and hides it. If the content is somewhere else already, it is left
+     * alone: when all slots are filled anew, another one may have got the item before this one gives it up.
+     */
     private void release(DockItem item) {
+        Parent parent = item.content().getParent();
+        if (parent != null && parent != body) return;
         DockNodes.detach(item.content());
         DockNodes.setShown(item.content(), false);
     }
