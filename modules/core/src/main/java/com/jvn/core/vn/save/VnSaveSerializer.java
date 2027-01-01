@@ -149,8 +149,24 @@ public final class VnSaveSerializer {
      * Deserialize save data from JSON string.
      */
     public static VnSaveData fromJson(String json) throws IOException {
-        VnSaveData data = new VnSaveData();
+        return decode(parseJsonObject(json));
+    }
+
+    /** Slot files must contain a position. A valid but unrelated JSON object is never a known good save. */
+    static VnSaveData readSlot(String json) throws IOException {
         Map<String, Object> map = parseJsonObject(json);
+        try {
+            VnSaveData data = decode(map);
+            if (!(map.get(KEY_NODE_INDEX) instanceof Number node) || node.doubleValue() != node.intValue()
+                    || node.intValue() < 0) throw new IOException("Missing or invalid story position");
+            return data;
+        } catch (RuntimeException incompatible) {
+            throw new IOException("Unsupported save format", incompatible);
+        }
+    }
+
+    private static VnSaveData decode(Map<String, Object> map) throws IOException {
+        VnSaveData data = new VnSaveData();
         
         if (map.containsKey(KEY_SCHEMA_VERSION)) {
             if (!(map.get(KEY_SCHEMA_VERSION) instanceof Number version)
@@ -315,7 +331,7 @@ public final class VnSaveSerializer {
      */
     public static VnSaveData readFromFile(Path path) throws IOException {
         String json = Files.readString(path, StandardCharsets.UTF_8);
-        return fromJson(json);
+        return readSlot(json);
     }
 
     // --- Helper methods for JSON generation ---
@@ -637,7 +653,11 @@ public final class VnSaveSerializer {
 
     private static Map<String, Object> parseJsonObject(String json) throws IOException {
         try {
-            return new JsonParser(json).parseObject();
+            JsonParser parser = new JsonParser(json);
+            Map<String, Object> object = parser.parseObject();
+            parser.skipWhitespace();
+            if (parser.pos != parser.json.length()) throw new IOException("Unexpected data after save");
+            return object;
         } catch (NumberFormatException e) {
             // A valid JSON integer can exceed the range of this engine's number types.
             throw new IOException("Unsupported numeric value in save", e);

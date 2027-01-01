@@ -132,6 +132,38 @@ class FileEditorTabVnsLaunchTest {
   }
 
   @Test
+  void debuggerFollowsAnEditAndHotReloadKeepsLiveState(@TempDir Path folder) throws Exception {
+    var file = Files.writeString(folder.resolve("story.vns"),
+        "@scenario test\n@label start\n[set score 1]\nA: First.\nA: Second.\n");
+    onFxThread(() -> {
+      var tab = new FileEditorTab(file.toFile());
+      try {
+        new Scene(tab, 1100, 720);
+        var editor = tab.getVnsEditor();
+        var preview = tab.getVnPreview();
+        var debug = (VnsDebuggerPane) ((javafx.scene.layout.BorderPane) tab.getCenter()).getBottom();
+        debug.toggle(5);
+        var current = preview.debugScene();
+        current.getState().setVariable("score", 42);
+        editor.getCodeArea().insertText(0, "# New heading\n");
+        assertTrue(editor.breakpoints().contains(6));
+        current.advance();
+        assertTrue(current.isPausedAtBreakpoint());
+        tab.hotReloadFromPreview();
+        var reloaded = preview.debugScene();
+        assertFalse(current == reloaded);
+        assertTrue(reloaded.isPausedAtBreakpoint());
+        assertEquals(6, reloaded.getState().getCurrentNode().getSourceLine());
+        assertEquals(42, reloaded.getState().getVariable("score"));
+        assertFalse(editor.lineMap().modified());
+      } finally {
+        tab.dispose();
+      }
+      return null;
+    });
+  }
+
+  @Test
   void loadingVnsKeepsAudioSilentUntilPreviewIsVisible() throws Exception {
     onFxThread(() -> {
       RecordingAudio audio = new RecordingAudio();

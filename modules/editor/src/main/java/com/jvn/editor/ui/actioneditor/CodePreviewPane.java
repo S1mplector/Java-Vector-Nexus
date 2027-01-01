@@ -44,6 +44,7 @@ public class CodePreviewPane extends VBox {
     /** Whether there are diagnostics to show. The button that hides them is only visible then. */
     private boolean hasMessages = false;
     private Runnable onCopy;
+    private Runnable onManualEdit;
     private Runnable onRegenerate;
     private Runnable onPreviewToModel;
     private Runnable onCommitPreview;
@@ -76,6 +77,7 @@ public class CodePreviewPane extends VBox {
         jesEditor.setOnTextChanged(text -> {
             if (!suppressManualEditTracking) {
                 markManuallyEdited();
+                if (onManualEdit != null) onManualEdit.run();
             }
         });
         VBox.setVgrow(jesEditor, Priority.ALWAYS);
@@ -89,9 +91,6 @@ public class CodePreviewPane extends VBox {
         btnRegenerate = makeIconButton(CodeDockerIcon.of(CodeDockerIcon.Kind.REGENERATE), "Discard manual edits and regenerate from the timeline");
         btnRegenerate.setTooltip(new Tooltip("Discard manual edits and regenerate from the timeline"));
         btnRegenerate.setOnAction(e -> {
-            manuallyEdited = false;
-            lblStatus.setText("Auto-generated");
-            lblStatus.setStyle("-fx-text-fill: #555; -fx-font-size: 9px;");
             if (onRegenerate != null) onRegenerate.run();
         });
 
@@ -199,14 +198,26 @@ public class CodePreviewPane extends VBox {
         return jesEditor.getText();
     }
 
+    /** Called on each hand edit, including changes after a preview was staged. */
+    void setOnManualEdit(Runnable callback) {
+        onManualEdit = callback;
+    }
+
+    /** Only release the author's text after the regeneration confirmation succeeds. */
+    void acceptRegeneration() {
+        manuallyEdited = false;
+        lblStatus.setText("Auto-generated");
+        lblStatus.setStyle("-fx-text-fill: #555; -fx-font-size: 9px;");
+    }
+
     /** Sets what the copy button does. {@code null} makes it do nothing. */
     public void setOnCopy(Runnable callback) {
         this.onCopy = callback;
     }
 
     /**
-     * Sets what happens when the user asks for freshly exported code. The code no longer counts as edited when
-     * this is called, so the callback can pass the new code to {@link #setCode}.
+     * Sets what happens when the user asks for freshly exported code. Manual edits stay protected
+     * until the confirmation callback calls {@link #acceptRegeneration()}.
      */
     public void setOnRegenerate(Runnable callback) {
         this.onRegenerate = callback;

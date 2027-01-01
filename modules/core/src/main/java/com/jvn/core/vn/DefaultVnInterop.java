@@ -499,14 +499,19 @@ public class DefaultVnInterop implements VnInterop, VnTimelineAccessorProvider {
     String p = payload == null ? "" : payload.trim().toLowerCase(Locale.ROOT);
     if (p.startsWith("quickload")) {
       boolean ok = scene.quickLoad();
-      scene.getState().showHudMessage(ok ? "Loaded" : "No quick save", 1200);
+      scene.getState().showHudMessage(ok ? "Loaded" : saveFailure(scene, "Quick load failed"), ok ? 1200 : 3500);
       return ok;
     } else {
       boolean auto = p.split("\\s+")[0].equals("auto");
       boolean ok = auto ? scene.autoSave() : scene.quickSave();
-      scene.getState().showHudMessage(ok ? "Saved" : "Save failed", 1200);
+      scene.getState().showHudMessage(ok ? "Saved" : saveFailure(scene, "Save failed"), ok ? 1200 : 3500);
       return false;
     }
+  }
+
+  private static String saveFailure(VnScene scene, String fallback) {
+    VnQuickSaveManager manager = scene.getQuickSaveManager();
+    return manager == null || manager.getLastFailure() == null ? fallback : manager.getLastFailure();
   }
 
   private void handleMode(String payload, VnScene scene) {

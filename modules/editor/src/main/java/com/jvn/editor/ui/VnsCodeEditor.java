@@ -96,6 +96,17 @@ public class VnsCodeEditor extends BorderPane {
   private final Set<Integer> appliedCollapseParagraphs = new HashSet<>();
   // Bookmarks
   private final TreeSet<Integer> bookmarks = new TreeSet<>();
+  private final TreeSet<Integer> breakpoints = new TreeSet<>();
+  private IntConsumer toggleBreakpoint;
+  private final VnsLineMap lineMap = new VnsLineMap();
+
+  VnsLineMap lineMap() { return lineMap; }
+  TreeSet<Integer> breakpoints() { return breakpoints; }
+  void setBreakpointAction(IntConsumer toggle) { toggleBreakpoint = toggle; }
+
+  void refreshMarkers() {
+    Platform.runLater(() -> codeArea.setParagraphGraphicFactory(this::makeLineNumberLabel));
+  }
   // Zoom
   private double fontSizePx = 13.0;
   // Word wrap
@@ -171,6 +182,15 @@ public class VnsCodeEditor extends BorderPane {
       codeArea.getStyleClass().add("code-area");
     }
     codeArea.setParagraphGraphicFactory(this::makeLineNumberLabel);
+    codeArea.plainTextChanges().subscribe(change -> {
+      String removed = change.getRemoved();
+      String inserted = change.getInserted();
+      var position = codeArea.offsetToPosition(Math.min(codeArea.getLength(), change.getPosition()),
+          org.fxmisc.richtext.model.TwoDimensional.Bias.Forward);
+      boolean hadMarkers = !bookmarks.isEmpty() || !breakpoints.isEmpty();
+      lineMap.change(position.getMajor() + 1, position.getMinor(), removed, inserted, breakpoints, bookmarks);
+      if (hadMarkers && (removed.contains("\n") || inserted.contains("\n"))) refreshMarkers();
+    });
     codeArea.textProperty().addListener((obs, oldText, newText) -> {
       String value = newText == null ? "" : newText;
       foldRegionCacheDirty = true;
@@ -825,6 +845,22 @@ public class VnsCodeEditor extends BorderPane {
     };
   }
 
+  private void configureDebugNumber(Label label, int line) {
+    if (toggleBreakpoint == null) return;
+    boolean marked = breakpoints.contains(line + 1);
+    if (marked) {
+      label.setGraphic(new javafx.scene.shape.Circle(4, javafx.scene.paint.Color.web("#ed7169")));
+      label.setAccessibleText("Breakpoint on line " + (line + 1));
+    }
+    label.setCursor(javafx.scene.Cursor.HAND);
+    label.setTooltip(new Tooltip(marked ? "Remove breakpoint (F9)" : "Set breakpoint (F9)"));
+    label.setOnMouseClicked(event -> {
+      if (event.getButton() != MouseButton.PRIMARY || event.getClickCount() != 1) return;
+      toggleBreakpoint.accept(line + 1);
+      event.consume();
+    });
+  }
+
   private javafx.scene.Node makeLineNumberLabel(int line) {
     // RichTextFX collapses the paragraph text independently of its gutter graphic.
     if (codeArea.getParagraph(line).getParagraphStyle().contains(RTFX_COLLAPSE_STYLE_CLASS)) {
@@ -845,7 +881,10 @@ public class VnsCodeEditor extends BorderPane {
     FoldRegion foldRegion = findFoldRegionStartingAtLine(line);
     boolean isFoldable = foldRegion != null;
 
-    if (!isFoldable && !isBookmarked && !storyboardModeActive) return CodeEditorGutter.wrap(ln);
+    if (!isFoldable && !isBookmarked && !storyboardModeActive) {
+      configureDebugNumber(ln, line);
+      return CodeEditorGutter.wrap(ln);
+    }
 
     HBox gutter = new HBox(2);
     gutter.setAlignment(Pos.CENTER_LEFT);
@@ -919,6 +958,7 @@ public class VnsCodeEditor extends BorderPane {
 
     Label number = new Label(String.format("%d", line + 1));
     number.getStyleClass().add("lineno-text");
+    configureDebugNumber(number, line);
     gutter.getChildren().add(number);
 
     return CodeEditorGutter.wrap(gutter);

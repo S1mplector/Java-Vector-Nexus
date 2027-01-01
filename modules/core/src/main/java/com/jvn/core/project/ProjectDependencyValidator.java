@@ -438,6 +438,10 @@ public final class ProjectDependencyValidator {
       String rel = ctx.rel(file);
       String ext = extension(rel);
       if (!CONFIG_EXTENSIONS.contains(ext) && !rel.equals("jvn.project")) continue;
+      // Release profiles contain build-time globs, publish commands and credential paths.
+      // None of these are runtime asset references. Gradle validates the selected profile.
+      if (rel.equals("config/release/jvn-release.properties") || rel.equals("config/release/release.properties")
+          || rel.equals("release/jvn-release.properties") || rel.equals("jvn-release.properties")) continue;
       if ("stagepreset".equals(ext)) {
         inspectStagePresetFile(ctx, file);
       }
@@ -925,7 +929,12 @@ public final class ProjectDependencyValidator {
       String sourceRel = ctx.rel(sourceFile);
       Path sourceParent = Path.of(sourceRel).getParent();
       if (sourceParent != null) {
-        addCandidate(candidates, sourceParent.resolve(path).normalize().toString());
+        try {
+          addCandidate(candidates, sourceParent.resolve(path).normalize().toString());
+        } catch (InvalidPathException invalid) {
+          // An invalid reference should produce a finding without aborting the rest of the scan.
+          return Optional.empty();
+        }
       }
     }
 

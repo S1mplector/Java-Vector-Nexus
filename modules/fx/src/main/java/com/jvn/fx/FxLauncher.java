@@ -1279,7 +1279,8 @@ public class FxLauncher extends Application {
         }
       }
       // HUD toast
-      vn.getState().showHudMessage(success ? "Quick saved" : "Quick save failed", 1500);
+      vn.getState().showHudMessage(success ? "Quick saved" : quickFailure(vn, "Quick save failed"),
+          success ? 1500 : 3500);
     }
   }
 
@@ -1289,8 +1290,14 @@ public class FxLauncher extends Application {
     if (currentScene instanceof VnScene) {
       VnScene vn = (VnScene) currentScene;
       boolean success = vn.quickLoad();
-      vn.getState().showHudMessage(success ? "Quick loaded" : "Quick load failed", 1500);
+      vn.getState().showHudMessage(success ? "Quick loaded" : quickFailure(vn, "Quick load failed"),
+          success ? 1500 : 3500);
     }
+  }
+
+  private static String quickFailure(VnScene scene, String fallback) {
+    var saves = scene.getQuickSaveManager();
+    return saves == null || saves.getLastFailure() == null ? fallback : saves.getLastFailure();
   }
 
   private void handleRollback() {
@@ -1783,7 +1790,14 @@ public class FxLauncher extends Application {
       if (load.getSelected() >= 0 && load.getSelected() < load.getItemCount()) {
         menuSounds().activate(load, load.getSelectedAction().type());
       }
-      load.activateSelected();
+      load.activateSelected(name -> {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION,
+            "Restore the previous save for '" + name + "'? The damaged file will be kept separately.",
+            ButtonType.CANCEL, ButtonType.YES);
+        alert.setTitle("Restore backup");
+        alert.setHeaderText("This save is damaged.");
+        return alert.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.YES;
+      });
       return true;
     } else if (currentScene instanceof SettingsScene settings) {
       int index = settings.getSelected();
@@ -1993,7 +2007,7 @@ public class FxLauncher extends Application {
     if (currentScene instanceof LoadMenuScene load) {
       String sel = load.getSelectedName();
       if (sel == null) return;
-      Alert alert = new Alert(Alert.AlertType.CONFIRMATION, "Delete save '" + sel + "'?", ButtonType.YES, ButtonType.NO);
+      Alert alert = new Alert(Alert.AlertType.CONFIRMATION, "Delete save '" + sel + "' and its backup, if present?", ButtonType.YES, ButtonType.NO);
       alert.setHeaderText(null);
       alert.setTitle("Confirm Delete");
       var result = alert.showAndWait();
@@ -2003,7 +2017,7 @@ public class FxLauncher extends Application {
     } else if (currentScene instanceof SaveMenuScene save) {
       String sel = save.getSelectedName();
       if (sel == null) return;
-      Alert alert = new Alert(Alert.AlertType.CONFIRMATION, "Delete save '" + sel + "'?", ButtonType.YES, ButtonType.NO);
+      Alert alert = new Alert(Alert.AlertType.CONFIRMATION, "Delete save '" + sel + "' and its backup, if present?", ButtonType.YES, ButtonType.NO);
       alert.setHeaderText(null);
       alert.setTitle("Confirm Delete");
       var result = alert.showAndWait();

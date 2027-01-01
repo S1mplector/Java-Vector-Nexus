@@ -54,6 +54,11 @@ public final class EditorDrafts {
         .resolve(source.getFileName());
   }
 
+  /** Keeps a separate recovery copy before a confirmed replacement or reload, even on immediate exit. */
+  void preserve(String text) throws IOException {
+    AtomicFiles.write(draft, text.getBytes(StandardCharsets.UTF_8));
+  }
+
   /** Returns the folder for all drafts, which may not exist. */
   public static Path directory() { return DIRECTORY; }
   Path path() { return draft; }
@@ -104,7 +109,7 @@ public final class EditorDrafts {
           Files.deleteIfExists(draft);
           Files.deleteIfExists(draft.getParent());
         } else {
-          AtomicFiles.write(draft, text.getBytes(StandardCharsets.UTF_8));
+          preserve(text);
         }
         failure = null;
       } catch (IOException error) {

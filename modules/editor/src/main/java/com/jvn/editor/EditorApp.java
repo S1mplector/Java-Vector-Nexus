@@ -2311,7 +2311,17 @@ public class EditorApp extends Application {
   private void doReload() {
     FileEditorTab ft = getActiveFileTab();
     if (ft == null) return;
-    ft.reloadFromDisk();
+    if (ft.isDirty()) {
+      String choice = EditorDialogs.show(dialogOwner(), "Reload from Disk",
+          "Reload " + ft.getDisplayName() + " and keep your edits in Recovery Drafts?",
+          createDialogDetailLabel("The tab will show the disk version. Open Recovery Drafts from File → Save to retrieve your edits."),
+          EditorDialogs.ActionSpec.accent("cancel", "Keep Editing", null),
+          EditorDialogs.ActionSpec.neutral("reload", "Reload and Keep Draft", null)).orElse("cancel");
+      if (!"reload".equals(choice)) return;
+      ft.reloadKeepingDraft();
+    } else {
+      ft.reloadFromDisk();
+    }
     updateContextForActiveTab();
   }
 
@@ -2439,8 +2449,7 @@ public class EditorApp extends Application {
     if (ft == null) return;
     File f = ft.getFile();
     if (f == null) { doSaveAs(stage); return; }
-    ft.saveTo(f);
-    notifyVersionControlOfFileChange();
+    if (ft.trySaveTo(f)) notifyVersionControlOfFileChange();
   }
 
   /**
@@ -2458,14 +2467,15 @@ public class EditorApp extends Application {
     int failedFileTabs = 0;
     if (filesTabs != null) {
       for (Tab tab : new ArrayList<>(filesTabs.getTabs())) {
-        if (!(tab.getContent() instanceof FileEditorTab ft) || !ft.isDirty()) continue;
+        if (!(tab.getContent() instanceof FileEditorTab ft)) continue;
+        ft.checkMissingSource();
+        if (!ft.isDirty()) continue;
         File target = ft.getFile();
         if (target == null) {
           failedFileTabs++;
           continue;
         }
-        ft.saveTo(target);
-        if (ft.isDirty()) failedFileTabs++;
+        if (!ft.trySaveTo(target) || ft.isDirty()) failedFileTabs++;
         else savedFileTabs++;
       }
     }
@@ -2503,10 +2513,23 @@ public class EditorApp extends Application {
       if (ft.getFile() != null) fc.setInitialFileName(ft.getFile().getName());
       File f = fc.showSaveDialog(stage);
       if (f == null) return;
-      ft.saveTo(f);
+      if (filesTabs != null) {
+        for (Tab other : filesTabs.getTabs()) {
+          if (other != currentTab && other.getContent() instanceof FileEditorTab open && open.isSourceFile(f)) {
+            EditorDialogs.warning(stage, "Save As", "That file is open in another tab. Close it or choose another name.");
+            return;
+          }
+        }
+      }
+      boolean sameSource = ft.isSourceFile(f);
+      if (!ft.trySaveTo(f)) return;
       notifyVersionControlOfFileChange();
+      if (sameSource) return;
       openFile(f);
-      if (currentTab != null && filesTabs != null) closeAndDisposeTab(currentTab);
+      if (currentTab != null && filesTabs != null) {
+        ft.discardDraft();
+        closeAndDisposeTab(currentTab);
+      }
     } catch (Exception ex) {
       status.setText("Save As failed");
       EditorDialogs.error(
@@ -3198,15 +3221,16 @@ public class EditorApp extends Application {
     int savedFileTabs = 0;
     if (filesTabs != null) {
       for (Tab tab : new ArrayList<>(filesTabs.getTabs())) {
-        if (!(tab.getContent() instanceof FileEditorTab ft) || !ft.isDirty()) continue;
+        if (!(tab.getContent() instanceof FileEditorTab ft)) continue;
+        ft.checkMissingSource();
+        if (!ft.isDirty()) continue;
         File target = ft.getFile();
         if (target == null) {
           showRunBlockedAlert("Run cancelled: unsaved file",
               "Save " + ft.getDisplayName() + " before running the project.");
           return false;
         }
-        ft.saveTo(target);
-        if (ft.isDirty()) {
+        if (!ft.trySaveTo(target) || ft.isDirty()) {
           showRunBlockedAlert("Run cancelled: save failed",
               "Failed to save " + ft.getDisplayName() + ". Resolve save errors and run again.");
           return false;
@@ -3277,7 +3301,9 @@ public class EditorApp extends Application {
   }
 
   private boolean confirmCanCloseFileTab(FileEditorTab ft) {
-    if (ft == null || !ft.isDirty()) return true;
+    if (ft == null) return true;
+    ft.checkMissingSource();
+    if (!ft.isDirty()) return true;
     Optional<String> result = EditorDialogs.show(
         dialogOwner(),
         "Unsaved Changes",
@@ -3293,9 +3319,9 @@ public class EditorApp extends Application {
     }
     File f = ft.getFile();
     if (f == null) return false;
-    ft.saveTo(f);
+    boolean saved = ft.trySaveTo(f);
     refreshTabDirtyIndicators();
-    return !ft.isDirty();
+    return saved && !ft.isDirty();
   }
 
   private void revealActiveFileInPathExplorer() {
@@ -3422,6 +3448,7 @@ public class EditorApp extends Application {
       }
     });
     editor.setOnStatus(s -> status.setText(s));
+    editor.setOnDiskConflict((path, exists) -> EditorDialogs.confirmFileChange(dialogOwner(), path, exists));
     editor.setOnOpenDiagnostics(this::selectVnsDiagnosticsTab);
     editor.setOnDebugSource(this::openEditorSourceLine);
     editor.setCommandStack(commands);

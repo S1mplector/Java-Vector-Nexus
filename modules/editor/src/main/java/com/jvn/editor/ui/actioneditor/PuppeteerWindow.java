@@ -536,6 +536,8 @@ public class PuppeteerWindow extends Stage {
     private boolean compactExport = false;
     private boolean exportNestedBlocks = true;
     public boolean previewStaged = false;
+    private String stagedDraftCode;
+    private long draftRevision;
     private boolean dirtyBeforePreviewStage = false;
     private AnimationProject previewBaselineProject;
     private PoseDraft pose;
@@ -1004,17 +1006,15 @@ public class PuppeteerWindow extends Stage {
             for (int i = 0; i < properties.length; i++) pose.change(track, properties[i], matrix[i]);
         });
 
+        codePreview.setOnManualEdit(() -> {
+            if (!dirty) setDirty(true);
+            scheduleDraftSave();
+        });
         codePreview.setOnCopy(() -> {
             copyExportedCodeToClipboard();
         });
 
-        codePreview.setOnRegenerate(() -> {
-            if (previewStaged) {
-                discardStagedPreview();
-                return;
-            }
-            requestRefreshGeneratedCode();
-        });
+        codePreview.setOnRegenerate(this::requestRefreshGeneratedCode);
 
         // --- Transport controls ---
         btnRewind = makeToolbarIconButton(puppeteerAeroIcon(com.jvn.editor.ui.PuppeteerAeroIcon.Kind.REWIND), "Rewind (Home)");
@@ -7033,10 +7033,7 @@ public class PuppeteerWindow extends Stage {
 
     private void installWorkspaceServicesForProjectRoot() {
         // Replace any previously bound services if the project root changed.
-        if (draftStore != null) {
-            draftStore.shutdown();
-            draftStore = null;
-        }
+        detachDraftStore();
         previewRecorder = null;
         workspacePrefs = null;
         draftRestorePromptShown = false;
@@ -7051,8 +7048,19 @@ public class PuppeteerWindow extends Stage {
             applyLaunchScenePresetGrouping();
         }
 
-        draftStore = new PuppeteerDraftStore(projectRoot);
-        draftStore.setOnSaveCallback(timelineName -> Platform.runLater(() -> showAutoSaveIndicator(timelineName)));
+        PuppeteerDraftStore store = new PuppeteerDraftStore(projectRoot);
+        draftStore = store;
+        draftState.setText("");
+        store.setOnSaveCallback(name -> Platform.runLater(() -> {
+            if (draftStore == store && dirty && !store.hasPendingSave()
+                    && name.equals(tfTimelineName.getText().trim())) showAutoSaveIndicator(name);
+        }));
+        store.setOnFailureCallback(name -> Platform.runLater(() -> {
+            if (draftStore == store && store.hasPendingSave() && name.equals(tfTimelineName.getText().trim())) {
+                draftState.setText("Draft save failed");
+                statusBar.setText("Could not save a recovery copy of " + name + ". Check disk space and folder permissions.");
+            }
+        }));
         previewRecorder = new PuppeteerPreviewRecorder(animationPreview.getPreviewCanvas());
 
         // Run on the next tick so the timeline name field has the resolved value.
@@ -7332,15 +7340,51 @@ public class PuppeteerWindow extends Stage {
         workspacePrefs.save();
     }
 
-    private void scheduleDraftSave() {
-        if (draftStore == null) return;
+    private boolean scheduleDraftSave() {
+        draftRevision++;
+        if (draftStore == null) return false;
         String name = tfTimelineName != null ? tfTimelineName.getText().trim() : "";
-        if (name.isEmpty()) return;
-        if (!PuppeteerVerification.isValidTimelineName(name)) return;
+        if (!PuppeteerVerification.isValidTimelineName(name)) {
+            draftState.setText("Name the timeline to enable drafts");
+            return false;
+        }
         String code = codePreview != null ? codePreview.getCode() : null;
-        if (code == null || code.isBlank()) return;
-        draftState.setText("");
+        if (code == null || code.isBlank()) {
+            draftState.setText("Empty code · draft unchanged");
+            return false;
+        }
+        draftState.setText("Draft pending");
         draftStore.scheduleSave(name, code);
+        return true;
+    }
+
+    private boolean hasUnstagedCode() {
+        return codePreview.isManuallyEdited() && (!previewStaged || !codePreview.getCode().equals(stagedDraftCode));
+    }
+
+    private void reviewManualCode() {
+        setCodePaneVisible(true);
+        statusBar.setText("Stage the latest Timeline Code before committing or registering it.");
+    }
+
+    private void keepDraftAndClose() {
+        PuppeteerDraftStore store = draftStore;
+        if (store == null || !scheduleDraftSave()) {
+            setCodePaneVisible(true);
+            statusBar.setText("Choose a project and valid timeline name, then enter code to save a draft.");
+            return;
+        }
+        long revision = draftRevision;
+        String name = tfTimelineName.getText();
+        java.util.concurrent.CompletableFuture.runAsync(store::flushNow).whenComplete((ignored, error) ->
+            Platform.runLater(() -> {
+                if (store != draftStore || revision != draftRevision || !name.equals(tfTimelineName.getText())) return;
+                if (error != null || store.hasPendingSave()) {
+                    draftState.setText("Draft save failed · window kept open");
+                    return;
+                }
+                closeNow();
+            }));
     }
 
     public void showRecordGifDialog() {
@@ -7363,7 +7407,8 @@ public class PuppeteerWindow extends Stage {
     }
 
     private void promptDraftRestoreIfNeeded() {
-        if (draftRestorePromptShown || draftStore == null || tfTimelineName == null) return;
+        if (draftRestorePromptShown || draftStore == null || tfTimelineName == null
+                || dirty || previewStaged || codePreview.isManuallyEdited()) return;
         String name = tfTimelineName.getText().trim();
         if (name.isEmpty()) return;
         File registered = resolveRegisteredJesFile(name);
@@ -7372,6 +7417,7 @@ public class PuppeteerWindow extends Stage {
         if (draft.isEmpty()) return;
         draftRestorePromptShown = true;
         PuppeteerDraftStore.DraftRecord rec = draft.get();
+        PuppeteerDraftStore recoveryStore = draftStore;
 
         long ageSec = Math.max(0L,
             (System.currentTimeMillis() - rec.lastModifiedMs()) / 1000L);
@@ -7389,10 +7435,9 @@ public class PuppeteerWindow extends Stage {
         pathValue.setWrapText(true);
 
         Label hint = new Label(
-            "Restore loads the draft into the code preview where you can review it and "
-                + "Commit it (overwriting the registered timeline). Discard deletes the draft "
-                + "and continues with the registered timeline. Keep Draft leaves the file untouched "
-                + "for next session.");
+            "Restore opens the code for review. Commit updates the animation in this window. "
+                + "Save & Register writes the timeline file. Discard removes this copy only. "
+                + "Keep Draft preserves it separately from new edits.");
         hint.setStyle("-fx-text-fill: #989898; -fx-font-size: 11px;");
         hint.setWrapText(true);
 
@@ -7406,11 +7451,13 @@ public class PuppeteerWindow extends Stage {
             "Restore Puppeteer draft?",
             "An unsaved draft for \"" + name + "\" was found.",
             content,
-            ActionEditorDialogOverlay.ActionSpec.danger("Discard", () -> draftStore.deleteDraft(name)),
+            ActionEditorDialogOverlay.ActionSpec.danger("Discard", () -> recoveryStore.discardRecovery(rec)),
             ActionEditorDialogOverlay.ActionSpec.neutral("Keep Draft", () -> {}),
             ActionEditorDialogOverlay.ActionSpec.accent("Restore", () -> {
-                if (codePreview != null) {
-                    codePreview.setCode(rec.code());
+                if (codePreview != null && draftStore == recoveryStore && !codePreview.isManuallyEdited()) {
+                    setCodePaneVisible(true);
+                    codePreview.setCode(rec.script());
+                    codePreview.markManuallyEdited();
                     stagePreviewFromCode();
                 }
             }));
@@ -9321,7 +9368,12 @@ public class PuppeteerWindow extends Stage {
                 "Leave saved files and TimelineRegistry unchanged.",
                 "Use Preview Parse and Commit if you want hand-edited code to become the visual model instead."
             ),
-            this::refreshExportPreview
+            () -> {
+                if (previewStaged) discardStagedPreview();
+                codePreview.acceptRegeneration();
+                refreshExportPreview();
+                if (dirty) scheduleDraftSave();
+            }
         );
     }
 
@@ -10028,6 +10080,15 @@ public class PuppeteerWindow extends Stage {
 
     public void requestWindowClose() {
         if (resolvePoseFirst()) return;
+        if (hasUnstagedCode()) {
+            overlayDialog.showDialog("Unsaved Timeline Code",
+                "The latest text has not been staged. Keep it as a recovery draft or review it before registering.",
+                null,
+                ActionEditorDialogOverlay.ActionSpec.neutral("Review Code", this::reviewManualCode).defaultFocus(true),
+                ActionEditorDialogOverlay.ActionSpec.danger("Discard", () -> closeNow(PuppeteerDraftStore::discardAndShutdown)),
+                ActionEditorDialogOverlay.ActionSpec.accent("Keep Draft and Close", this::keepDraftAndClose));
+            return;
+        }
         if (!dirty && !previewStaged) {
             audioCueDialog.stopPreview();
             closeNow();
@@ -10119,7 +10180,8 @@ public class PuppeteerWindow extends Stage {
                 saveOnClose("eye focus profiles", () -> VnEyeFocusProfileStore.save(anchorRoot, anchorProject.getEyeFocusProfilesView().values()));
                 saveOnClose("rigs", () -> PuppeteerRigStore.save(anchorRoot, anchorProject));
             }, "puppeteer-close-cleanup");
-            cleanup.setDaemon(true);
+            // The final recovery write must outlive the last JavaFX window.
+            cleanup.setDaemon(draftsToFinish == null);
             cleanup.start();
         }
     }
@@ -10306,6 +10368,10 @@ public class PuppeteerWindow extends Stage {
 
     private void requestRegisterTimeline(Runnable onSuccess, boolean apply) {
         if (resolvePoseFirst()) return;
+        if (hasUnstagedCode()) {
+            reviewManualCode();
+            return;
+        }
         if (apply) reviewApplication(() -> registerReviewedTimeline(onSuccess, true));
         else registerReviewedTimeline(onSuccess, false);
     }
@@ -10417,6 +10483,7 @@ public class PuppeteerWindow extends Stage {
             setDirty(false);
             draftState.setText("");
             setTitle("Puppeteer - " + name + " (saved & registered)");
+            draftRevision++;
             if (draftStore != null) draftStore.deleteDraftsAfterRegistering(name);
             if (workspacePrefs != null) {
                 workspacePrefs.pushRecent(name, resolveRegisteredJesFile(name));
@@ -10699,6 +10766,7 @@ public class PuppeteerWindow extends Stage {
             AnimationProject imported = CodeImporter.importCode(name, code);
             applyImportedProject(imported);
             previewStaged = true;
+            stagedDraftCode = code;
             codePreview.setPreviewStaged(true);
             setDirty(dirty);
             refreshExportPreview();
@@ -10714,11 +10782,14 @@ public class PuppeteerWindow extends Stage {
 
     public void commitStagedPreview() {
         if (!previewStaged) return;
+        if (hasUnstagedCode()) {
+            reviewManualCode();
+            return;
+        }
         previewStaged = false;
         previewBaselineProject = null;
         codePreview.markPreviewCommitted();
-        setDirty(true);
-        refreshExportPreview();
+        refreshExportPreviewAndMarkDirty();
     }
 
     public void discardStagedPreview() {
@@ -10921,8 +10992,19 @@ public class PuppeteerWindow extends Stage {
         return expressionPreviewPanel.releaseThumbnails();
     }
 
+    /** A project switch or direct Stage.close() bypasses the normal close dialog. */
+    private void detachDraftStore() {
+        PuppeteerDraftStore detached = draftStore;
+        draftStore = null;
+        if (detached == null) return;
+        Thread cleanup = new Thread(detached::shutdown, "puppeteer-close-cleanup");
+        cleanup.setDaemon(false);
+        cleanup.start();
+    }
+
     @Override
     public void close() {
+        detachDraftStore();
         if (playbackTimer != null) playbackTimer.stop();
         releaseThumbnails();
         if (animationPreview != null) animationPreview.dispose();

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.jvn.editor.ui.EditorFiles;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -15,6 +16,140 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class PuppeteerDraftStoreTest {
+    @Test
+    void aKeptDraftSurvivesNewAutosavesAndDiscard(@TempDir Path root) throws Exception {
+        var first = new PuppeteerDraftStore(root.toFile());
+        first.scheduleSave("intro", "kept");
+        first.shutdown();
+        var kept = first.findRestorableDraft("intro", null).orElseThrow();
+        var second = new PuppeteerDraftStore(root.toFile());
+        second.scheduleSave("intro", "replacement");
+        second.flushNow();
+        second.scheduleSave("intro", "latest");
+        second.flushNow();
+        assertTrue(second.findRestorableDraft("intro", null).orElseThrow().code().contains("latest"));
+        assertEquals(kept.code(), Files.readString(kept.file().toPath()));
+        second.discardAndShutdown();
+        assertEquals(kept, first.findRestorableDraft("intro", null).orElseThrow());
+    }
+
+    @Test
+    void registeringOneWindowLeavesAnotherWindowsCopy(@TempDir Path root) {
+        var a = new PuppeteerDraftStore(root.toFile());
+        var b = new PuppeteerDraftStore(root.toFile());
+        a.scheduleSave("intro", "first window");
+        a.flushNow();
+        b.scheduleSave("intro", "second window");
+        b.shutdown();
+        a.deleteDraftsAfterRegistering("intro");
+        a.shutdown();
+        assertTrue(a.findRestorableDraft("intro", null).orElseThrow().code().contains("second window"));
+    }
+
+    @Test
+    void discardFromAnOldPromptCannotDeleteNewerWork(@TempDir Path root) {
+        var store = new PuppeteerDraftStore(root.toFile());
+        store.scheduleSave("opening", "was offered");
+        store.flushNow();
+        var offered = store.findRestorableDraft("opening", null).orElseThrow();
+        store.scheduleSave("opening", "newer text");
+        store.shutdown();
+        store.discardRecovery(offered);
+        assertTrue(store.findRestorableDraft("opening", null).orElseThrow().code().contains("newer text"));
+    }
+
+    @Test
+    void sanitizedAliasesDoNotShareRecoveryText(@TempDir Path root) {
+        var store = new PuppeteerDraftStore(root.toFile());
+        for (String name : List.of("a b", "a+b", "a_b")) {
+            store.scheduleSave(name, "belongs to " + name);
+            store.flushNow();
+        }
+        store.shutdown();
+        for (String name : List.of("a b", "a+b", "a_b")) {
+            assertTrue(store.findRestorableDraft(name, null).orElseThrow().code().endsWith("belongs to " + name));
+        }
+    }
+
+    @Test
+    void failedWriteRetainsEarlierCopyAndFlushRetriesTheLatestEdit(@TempDir Path root) {
+        var writes = new java.util.concurrent.atomic.AtomicInteger();
+        var failures = new java.util.ArrayList<String>();
+        var store = new PuppeteerDraftStore(root.toFile(), 30_000, (file, text) -> {
+            if (writes.incrementAndGet() == 2) throw new IOException("Disk temporarily unavailable");
+            EditorFiles.write(file, text);
+        });
+        store.setOnFailureCallback(failures::add);
+        store.scheduleSave("intro", "previous edit");
+        store.flushNow();
+        store.scheduleSave("intro", "latest edit");
+        store.flushNow();
+        assertEquals(List.of("intro"), failures);
+        assertTrue(store.hasPendingSave());
+        assertTrue(store.findRestorableDraft("intro", null).orElseThrow().code().contains("previous edit"));
+        store.shutdown();
+        assertEquals(3, writes.get());
+        assertTrue(store.findRestorableDraft("intro", null).orElseThrow().code().contains("latest edit"));
+    }
+
+    @Test
+    void savingAnotherEditDoesNotWaitForTheDiskAndOldFailureCannotReplaceIt(@TempDir Path root) throws Exception {
+        var writing = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var store = new PuppeteerDraftStore(root.toFile(), 250, (file, text) -> {
+            if (text.endsWith("old")) {
+                writing.countDown();
+                try {
+                    if (!release.await(5, TimeUnit.SECONDS)) throw new IOException("Timed out");
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                    throw new IOException(ex);
+                }
+                throw new IOException("Old write failed");
+            }
+            EditorFiles.write(file, text);
+        });
+        try {
+            store.scheduleSave("intro", "old");
+            assertTrue(writing.await(5, TimeUnit.SECONDS));
+            CompletableFuture.runAsync(() -> store.scheduleSave("intro", "new")).get(2, TimeUnit.SECONDS);
+            release.countDown();
+            store.shutdown();
+            assertEquals("new", store.findRestorableDraft("intro", null).orElseThrow().script());
+        } finally {
+            release.countDown();
+            store.shutdown();
+        }
+    }
+
+    @Test
+    void automaticSaveRetriesATransientFailure(@TempDir Path root) throws Exception {
+        var attempts = new java.util.concurrent.atomic.AtomicInteger();
+        var done = new CountDownLatch(1);
+        var store = new PuppeteerDraftStore(root.toFile(), 250, (file, text) -> {
+            if (attempts.incrementAndGet() == 1) throw new IOException("Transient error");
+            EditorFiles.write(file, text);
+        });
+        try {
+            store.setOnSaveCallback(name -> done.countDown());
+            store.scheduleSave("intro", "unfinished animation");
+            assertTrue(done.await(5, TimeUnit.SECONDS));
+            assertEquals(2, attempts.get());
+            assertEquals("unfinished animation", store.findRestorableDraft("intro", null).orElseThrow().script());
+        } finally {
+            store.shutdown();
+        }
+    }
+
+    @Test
+    void anInterruptedHeaderIsNotRecoverable(@TempDir Path root) throws Exception {
+        var store = new PuppeteerDraftStore(root.toFile());
+        var folder = Files.createDirectories(root.resolve("config/puppeteer/.draft"));
+        Files.writeString(folder.resolve("intro.jes"), "# puppeteer-draft: intro @ 42\n");
+        assertTrue(store.findRestorableDraft("intro", null).isEmpty());
+        store.shutdown();
+    }
+
     /** A slow autosave must finish before shutdown writes the next edit to the same draft. */
     @Test
     void shutdownKeepsTheNewestDraftWhileAnAutosaveIsInFlight(@TempDir Path tempDir) throws Exception {

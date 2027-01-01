@@ -158,7 +158,7 @@ public final class PuppeteerPersistenceCoordinator {
     // -----------------------------------------------------------------------
 
     /**
-     * Saves everything on a daemon thread when a window closes: the prefs, a draft that is still waiting, the
+     * Saves everything on a background thread when a window closes: the prefs, a draft that is still waiting, the
      * pivots, eye focus profiles and rig. Each is saved even if another fails, and failures are logged.
      *
      * <p>It returns at once, so it can be called on the JavaFX thread. The caller must not change
@@ -194,7 +194,8 @@ public final class PuppeteerPersistenceCoordinator {
                 log.warn("rig save failed on close", ex);
             }
         }, "puppeteer-close-cleanup");
-        cleanup.setDaemon(true);
+        // A pending draft must finish even if the last window has just closed.
+        cleanup.setDaemon(drafts == null);
         cleanup.start();
     }
 }
