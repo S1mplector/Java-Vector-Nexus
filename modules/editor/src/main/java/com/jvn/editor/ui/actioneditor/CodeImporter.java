@@ -73,7 +73,10 @@ public class CodeImporter {
         applySceneMetadata(project, parseSceneEntitySnapshots(code), parseRestingTransforms(code), !restoredEditorModel);
         project.setStageContext(parseStageContext(code));
         project.setEyeFocusProfiles(metadata.eyeFocusProfiles);
-        if (restoredEditorModel) HandEditedTimeline.apply(project, data, code, metadata.precision);
+        if (restoredEditorModel) {
+            HandEditedTimeline.apply(project, data, code, metadata.precision);
+            project.setAuthoredKeyframes();
+        }
         if (!project.hasTimelineContent() && data.getDurationMs() > 0) project.setIntentionalWait(true);
         return project;
     }
