@@ -13,6 +13,18 @@ import org.junit.jupiter.api.io.TempDir;
 class ProjectDependencyValidatorTest {
 
   @Test
+  void releasePatternsAreNotPlayerAssets(@TempDir Path root) throws Exception {
+    write(root.resolve("jvn.project"), "name=Demo\nversion=1.0.0\nentryVns=scripts/main.vns\n");
+    write(root.resolve("scripts/main.vns"), "Narrator \"Ready.\"\n");
+    write(root.resolve("config/release/jvn-release.properties"),
+        "variant.demo.exclude.1=assets/bonus/**\nprofile.release.update.privateKey=keys/private.pem\n");
+    write(root.resolve("config/ui.properties"), "background=assets/missing.png\n");
+    var findings = ProjectDependencyValidator.inspect(root).findings();
+    assertFalse(findings.stream().anyMatch(f -> f.location().startsWith("config/release/")));
+    assertTrue(findings.stream().anyMatch(f -> f.location().equals("config/ui.properties:1")));
+  }
+
+  @Test
   void reportsMissingUnusedAndBrokenRuntimeReferences() throws Exception {
     Path root = Files.createTempDirectory("jvn-dependency-scan-");
     write(root.resolve("jvn.project"), """

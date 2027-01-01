@@ -2570,7 +2570,7 @@ fun externalRuntimeJars(): List<File> {
 }
 
 fun Zip.configureGameArchive() {
-  outputs.file(archiveFile.map { artifactChecksumFile(it.asFile) })
+  outputs.file(providers.provider { File(bundledRuntimeZipDir(), "${archiveFileName.get()}.sha256") })
   destinationDirectory.set(bundledRuntimeZipDir())
   val compression = providers.gradleProperty("jvnZipCompression").orNull ?: "deflate"
   entryCompression = when (compression) {

@@ -49,6 +49,18 @@ public final class WhatsNewCatalog {
   private static Map<String, Release> createReleases() {
     Map<String, Release> releases = new LinkedHashMap<>();
     add(releases, new Release(
+        "v0.12.0", "Verify the game you share and keep your place while editing.",
+        List.of(
+            new Section("Build & Publish", "Export one game with its matching checksum.", List.of(
+                "Select your build in Artifacts and choose Export verified package…",
+                "Choose an empty folder. If the checksum no longer matches, rebuild before sharing.")),
+            new Section("Recovery", "Keep earlier versions of scripts, drafts and game saves.", List.of(
+                "Review external changes before saving. Puppeteer keeps competing drafts separate.",
+                "The desktop Load menu can restore a damaged game save from its previous copy.")),
+            new Section("VNS debugger", "Click a line number or press F9 to toggle a breakpoint.", List.of(
+                "Breakpoints move with your edits. Hot reload tries to resume at the same dialogue."))),
+        true));
+    add(releases, new Release(
         "v0.11.0", "Open the installed Editor and preview visual novels offline.",
         List.of(
             new Section("Desktop launch", "The Hub includes the Editor and Runtime.", List.of(

@@ -1508,7 +1508,7 @@ public class GameBuildPublisherView extends BorderPane {
     if (report == null) {
       setDependencyBadges(0, 0, 0);
       dependencySummaryLabel.setText("Dependency report: not scanned yet.");
-      renderDependencyPlaceholder("Run Scan Dependencies to inspect the current game project.");
+      renderDependencyPlaceholder("Run Scan Game Content to inspect the current game project.");
       return;
     }
 
@@ -1907,7 +1907,7 @@ public class GameBuildPublisherView extends BorderPane {
     File manifest = releaseManifestJsonFile();
     File folder = manifest.getParentFile();
     if (folder == null || !folder.isDirectory()) {
-      statusLabel.setText("No release manifest folder yet. Run Ship Build first.");
+      statusLabel.setText("No release manifest folder yet. Run " + shipBuildButton.getText() + " first.");
       setNoteTone(statusLabel, "warn");
       return;
     }
@@ -1923,7 +1923,7 @@ public class GameBuildPublisherView extends BorderPane {
   private void copyReleaseManifestPath() {
     File manifest = releaseManifestJsonFile();
     if (!manifest.isFile()) {
-      statusLabel.setText("No release manifest yet. Run Ship Build first.");
+      statusLabel.setText("No release manifest yet. Run " + shipBuildButton.getText() + " first.");
       setNoteTone(statusLabel, "warn");
       return;
     }

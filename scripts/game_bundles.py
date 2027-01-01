@@ -2,8 +2,8 @@
 import hashlib
 import json
 from pathlib import Path
-import subprocess
 import shutil
+import subprocess
 import tempfile
 from contextlib import ExitStack, contextmanager
 
@@ -50,6 +50,8 @@ def digest(file):
 def isolated_output(directory):
     directory.parent.mkdir(parents=True, exist_ok=True)
     # Keep the standard build directory so verification can find the engine jars from this build.
+    if directory.is_symlink() or (directory.exists() and not directory.is_dir()):
+        raise ValueError(f"Unexpected smoke bundle path: {directory}")
     previous = Path(tempfile.mkdtemp(dir=directory.parent)) / "previous"
     if directory.exists():
         directory.rename(previous)
@@ -116,6 +118,9 @@ def test_bundles(args, game, work, artifact):
         subprocess.run(["java", str(keys), str(updates)], cwd=work, check=True, timeout=60)
 
         previous_store, previous_updates = snapshot(store), snapshot(updates)
+        files = {artifact.name, artifact.name + ".sha256"}
+        assert previous_store.keys() == files | {"store-manifest.json", "release-manifest.json", "steam_appid.txt"}
+        assert previous_updates.keys() == files | {"updates.json", "updates.sig", "updates-public-key.pem"}
         invoke(store_task, app_id=None, error="requires store.steam.appId")
         invoke(update_task, public="unrelated.pem", error="does not match the update signing key")
         assert snapshot(store) == previous_store and snapshot(updates) == previous_updates
