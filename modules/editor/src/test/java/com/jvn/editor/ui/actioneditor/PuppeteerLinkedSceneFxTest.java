@@ -126,6 +126,60 @@ class PuppeteerLinkedSceneFxTest {
         });
     }
 
+    @Test void aNewAnimationBelowLinesThatBelongTogetherIsFoundFromEachOfThem(@TempDir Path root) throws Exception {
+        Path path = Files.writeString(root.resolve("intro.vns"), """
+            Narrator: Well?
+            > Left -> a
+            > Right -> b
+            @label a
+            @label b
+            [end]
+            """);
+        FxToolkit.runFx(() -> {
+            var window = new PuppeteerWindow();
+            var tab = new FileEditorTab(path.toFile());
+            try {
+                var session = new PuppeteerSourceSession(window, tab, () -> tab,
+                    PuppeteerLauncherPanel.resolveSnapshot(tab.getCurrentTextSnapshot(), 1), false);
+                var sessions = new PuppeteerSessions();
+                sessions.add(session);
+                assertSame(session, sessions.find(tab, 1, false).orElseThrow());
+                assertSame(session, sessions.find(tab, 2, false).orElseThrow());
+                assertTrue(sessions.find(tab, 0, false).isEmpty());
+                assertTrue(sessions.find(tab, 3, false).isEmpty());
+            } finally {
+                tab.dispose();
+                PuppeteerWindows.closeWithoutSaving(window);
+            }
+            return null;
+        });
+    }
+
+    @Test void insertedDeclarationsKeepTheScriptReadable(@TempDir Path root) throws Exception {
+        for (String start : java.util.List.of("", "# Chapter one\n@scenario intro\n")) {
+            Path path = Files.writeString(root.resolve("intro.vns"), start + "@label start\nNarrator: Hello\n[end]\n");
+            FxToolkit.runFx(() -> {
+                var window = new PuppeteerWindow();
+                var tab = new FileEditorTab(path.toFile());
+                try {
+                    int hello = (int) start.lines().count() + 1;
+                    var session = new PuppeteerSourceSession(window, tab, () -> tab,
+                        PuppeteerLauncherPanel.resolveSnapshot(tab.getCurrentTextSnapshot(), hello), false);
+                    session.insertDeclarations("@character hero \"Hero\"\n@charimg hero calm calm.png");
+                    String text = tab.getCurrentTextSnapshot();
+                    assertDoesNotThrow(() -> new VnScriptParser().parseFromString(text), text);
+                    assertTrue(text.startsWith(start), text);
+                    assertTrue(text.contains("@charimg hero calm calm.png"), text);
+                    assertEquals("Narrator: Hello", text.lines().toList().get(session.line(tab)));
+                } finally {
+                    tab.dispose();
+                    PuppeteerWindows.closeWithoutSaving(window);
+                }
+                return null;
+            });
+        }
+    }
+
     @Test void theWindowNoticesWhenTheScriptShowsAnotherScene(@TempDir Path root) throws Exception {
         Path path = Files.writeString(root.resolve("intro.vns"), """
             @character hero "Hero"

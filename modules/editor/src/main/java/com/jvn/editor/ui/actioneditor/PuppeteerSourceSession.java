@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 import javafx.beans.InvalidationListener;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
@@ -21,6 +22,8 @@ import javafx.stage.WindowEvent;
  * brings the author back to the script, saves it, and tells the window whether what was applied is saved.
  */
 public final class PuppeteerSourceSession {
+    private static final Pattern SCENARIO_LINE = Pattern.compile("(?im)^[ \\t]*@scenario[ \\t]+[^\\n]*(?:\\n|\\z)");
+
     private final PuppeteerWindow window;
     private final File file;
     private final Supplier<FileEditorTab> reopen;
@@ -113,7 +116,9 @@ public final class PuppeteerSourceSession {
     boolean isAt(FileEditorTab script, int line, boolean existing) {
         if (!file.equals(script.getFile()) || editing() != existing) return false;
         try {
-            return line(script) == line;
+            // A new animation can go below the line it was asked for, if lines there belong together.
+            String text = script.getCurrentTextSnapshot();
+            return link.line(text) == (existing ? line : PuppeteerScriptLink.insertAfter(text, line).line(text));
         } catch (IllegalStateException moved) {
             // The place was removed or is no longer clear. Applying will say so.
             return false;
@@ -156,7 +161,12 @@ public final class PuppeteerSourceSession {
             + (link.isNew() ? "after line " : "line ") + (line + 1));
     }
 
-    private void insertDeclarations(String snippet) {
+    /**
+     * Writes declarations of characters and images into the script, as one step that can be undone.
+     *
+     * @throws IllegalStateException if one of them is declared already, or the place of the animation isn't clear
+     */
+    void insertDeclarations(String snippet) {
         var tab = source();
         var area = tab.getVnsEditor().getCodeArea();
         String text = area.getText();
@@ -172,12 +182,20 @@ public final class PuppeteerSourceSession {
         String nl = text.contains("\r\n") ? "\r\n" : "\n";
         String prefix = snippet.strip().replace("\r\n", "\n").replace("\n", nl) + nl + nl;
         area.getUndoManager().preventMerge();
-        area.insertText(0, prefix);
+        int place = declarationsPlace(text);
+        boolean lastLine = place > 0 && text.charAt(place - 1) != '\n';
+        area.insertText(place, lastLine ? nl + prefix : prefix);
         area.getUndoManager().preventMerge();
-        link.prepended(text, prefix);
+        if (place == 0) link.prepended(text, prefix);
         window.setDestination(file.getName() + " · " + (link.isNew() ? "after line " : "line ") + (line(tab) + 1));
         window.setSourceState("Declarations added · save script");
         window.setSourceUnsaved(true);
+    }
+
+    /** Returns where declarations go: at the top, but below {@code @scenario}, which must be the first thing in a script. */
+    private static int declarationsPlace(String text) {
+        var scenario = SCENARIO_LINE.matcher(text);
+        return scenario.find() ? scenario.end() : 0;
     }
 
     private void reveal() {
