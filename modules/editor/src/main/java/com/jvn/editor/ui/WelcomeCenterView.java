@@ -368,7 +368,7 @@ public class WelcomeCenterView extends BorderPane {
     });
     MenuItem miReveal = new MenuItem("Reveal in JVN Path Explorer");
     MenuItem miOpenFile = new MenuItem("Open Project File...");
-    MenuItem miSettings = new MenuItem("Settings...");
+    MenuItem miSettings = new MenuItem("Settings...", AeroIcon.of(AeroIcon.Kind.SETTINGS, 16));
     miReveal.setOnAction(e -> {
       ProjectEntry sel = recentList.getSelectionModel().getSelectedItem();
       if (sel != null && onRevealProject != null) onRevealProject.accept(sel.projectDir());

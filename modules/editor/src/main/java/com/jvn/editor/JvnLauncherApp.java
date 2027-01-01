@@ -19,6 +19,7 @@ import java.util.Locale;
 import java.util.Properties;
 
 import com.jvn.editor.runtime.GradleRuntimeLauncher;
+import com.jvn.editor.ui.AeroIcon;
 import com.jvn.editor.ui.EditorDialogs;
 import com.jvn.editor.ui.DeveloperLogPanel;
 import com.jvn.editor.ui.DeveloperToolsMenu;
@@ -330,7 +331,7 @@ public class JvnLauncherApp extends Application {
     miRefresh.setGraphic(RefreshIcon.of(16));
     miRefresh.setAccelerator(new KeyCodeCombination(KeyCode.F5));
     miRefresh.setOnAction(e -> refreshWelcomeProjects());
-    MenuItem miSettings = new MenuItem("Settings...");
+    MenuItem miSettings = new MenuItem("Settings...", AeroIcon.of(AeroIcon.Kind.SETTINGS, 16));
     miSettings.setAccelerator(new KeyCodeCombination(KeyCode.COMMA, KeyCombination.SHORTCUT_DOWN));
     miSettings.setOnAction(e -> showLauncherSettings());
     copyProjectPathMenuItem = new MenuItem("Copy Selected Project Path");

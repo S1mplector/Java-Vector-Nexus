@@ -1,6 +1,9 @@
 package com.jvn.editor.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.jvn.fx.testkit.FxToolkit;
@@ -18,6 +21,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.image.ImageView;
 import javafx.scene.image.WritableImage;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -61,6 +65,26 @@ class AeroIconTest {
         return root.snapshot(null, new WritableImage(32, 32));
       });
       assertTrue(nonTransparentPixels(image) > 80, kind + " should render visible artwork");
+    }
+  }
+
+  @Test
+  void settingsShowsTheBluePanelAndSilverDialAtMenuTabAndChooserSizes() throws Exception {
+    for (int size : new int[] {16, 22, 28}) {
+      onFxThread(() -> {
+        var first = assertInstanceOf(ImageView.class, AeroIcon.of(AeroIcon.Kind.SETTINGS, size).lookup(".image-view"));
+        var second = assertInstanceOf(ImageView.class, AeroIcon.of(AeroIcon.Kind.SETTINGS, size).lookup(".image-view"));
+        assertNotSame(first, second);
+        assertSame(first.getImage(), second.getImage());
+        assertEquals(size * 2, first.getImage().getWidth());
+        var pixels = first.getImage().getPixelReader();
+        assertEquals(0, pixels.getColor(0, 0).getOpacity());
+        Color screen = pixels.getColor(size, size / 3);
+        assertTrue(screen.getBlue() > 0.8 && screen.getRed() < 0.6);
+        Color dial = pixels.getColor(size, size * 7 / 6);
+        assertTrue(dial.getRed() > 0.8 && dial.getGreen() > 0.8 && dial.getBlue() > 0.8);
+        return null;
+      });
     }
   }
 

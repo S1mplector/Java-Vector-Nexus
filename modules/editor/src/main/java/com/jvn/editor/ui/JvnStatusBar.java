@@ -431,7 +431,7 @@ public final class JvnStatusBar extends HBox {
 
   private void installMenus() {
     installMenu(productSegment, () -> menu(
-        item("Editor Settings", onOpenSettings),
+        settingsItem("Editor Settings"),
         item("Version Control", onOpenVersionControl)));
     installMenu(branchSegment, () -> menu(
         item("Open Version Control", onOpenVersionControl),
@@ -440,7 +440,7 @@ public final class JvnStatusBar extends HBox {
         item("Open Version Control", onOpenVersionControl),
         item("Copy Project Path", onCopyProjectRootPath)));
     installMenu(messageSegment, () -> menu(
-        item("Open Settings", onOpenSettings),
+        settingsItem("Open Settings"),
         item("Open Diagnostics", onOpenDiagnostics)));
     installMenu(projectSegment, () -> menu(
         item("Reveal Project Root", onRevealProjectRoot),
@@ -461,15 +461,15 @@ public final class JvnStatusBar extends HBox {
         item("Copy Active File Path", onCopyActiveFilePath)));
     installMenu(workspaceSegment, () -> menu(
         item("Save All", onSaveAll),
-        item("Editor Settings", onOpenSettings)));
+        settingsItem("Editor Settings")));
     installMenu(dirtySegment, () -> menu(
         item("Save All", onSaveAll),
         item("Copy Active File Path", onCopyActiveFilePath)));
     installMenu(diagnosticsSegment, () -> menu(
         item("Open Diagnostics", onOpenDiagnostics),
-        item("Open Settings", onOpenSettings)));
+        settingsItem("Open Settings")));
     installMenu(themeSegment, () -> menu(
-        item("Editor Settings", onOpenSettings)));
+        settingsItem("Editor Settings")));
   }
 
   public static void installMenu(Node node, java.util.function.Supplier<ContextMenu> menuSupplier) {
@@ -488,6 +488,12 @@ public final class JvnStatusBar extends HBox {
       if (item != null) menu.getItems().add(item);
     }
     return menu;
+  }
+
+  private MenuItem settingsItem(String label) {
+    MenuItem item = item(label, onOpenSettings);
+    item.setGraphic(AeroIcon.of(AeroIcon.Kind.SETTINGS, 16));
+    return item;
   }
 
   private static MenuItem item(String label, Runnable action) {

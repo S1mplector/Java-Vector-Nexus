@@ -1,0 +1,177 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="256" height="256" viewBox="0 0 256 256">
+  <title>Editor Settings</title>
+  <defs>
+    <linearGradient id="foot" gradientUnits="userSpaceOnUse" x1="191" y1="184" x2="181" y2="229">
+      <stop offset="0" stop-color="#bdc3cf"/>
+      <stop offset="1" stop-color="#7889a7"/>
+    </linearGradient>
+    <linearGradient id="footEdge" x2="1" y2=".06">
+      <stop offset="0" stop-color="#d8dbe4"/>
+      <stop offset="1" stop-color="#8b99b0"/>
+    </linearGradient>
+    <linearGradient id="aluminum" gradientUnits="userSpaceOnUse" x1="133" y1="109" x2="109" y2="232">
+      <stop offset="0" stop-color="#e1e2ea"/>
+      <stop offset=".32" stop-color="#b8c0d0"/>
+      <stop offset=".68" stop-color="#96a3ba"/>
+      <stop offset="1" stop-color="#7889a6"/>
+    </linearGradient>
+    <linearGradient id="fold" gradientUnits="userSpaceOnUse" x1="81" y1="215.55" x2="78.8" y2="224.05">
+      <stop offset="0" stop-color="#8392a9" stop-opacity="0"/>
+      <stop offset=".28" stop-color="#e2e6ef"/>
+      <stop offset=".46" stop-color="#fff"/>
+      <stop offset=".64" stop-color="#f2f5fb"/>
+      <stop offset="1" stop-color="#bfc8dc" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="side" x2="0" y2="1">
+      <stop offset="0" stop-color="#071463"/>
+      <stop offset="1" stop-color="#035eb7"/>
+    </linearGradient>
+    <linearGradient id="blue" gradientUnits="userSpaceOnUse" x1="142" y1="15" x2="107" y2="111">
+      <stop offset="0" stop-color="#16a1e1"/>
+      <stop offset=".47" stop-color="#175fb6"/>
+      <stop offset=".76" stop-color="#093fa3"/>
+      <stop offset="1" stop-color="#012193"/>
+    </linearGradient>
+    <radialGradient id="sky" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1"
+                    gradientTransform="matrix(100 -18 16 71 133 75)">
+      <stop offset="0" stop-color="#8cf6ff"/>
+      <stop offset=".26" stop-color="#8aedfb"/>
+      <stop offset=".7" stop-color="#64cef1" stop-opacity=".6"/>
+      <stop offset="1" stop-color="#459edd" stop-opacity=".24"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2=".16" y2="1">
+      <stop offset="0" stop-color="#2cdef5"/>
+      <stop offset=".45" stop-color="#07cce9"/>
+      <stop offset="1" stop-color="#00a4d6"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop offset="0" stop-color="#c1ffff"/>
+      <stop offset=".23" stop-color="#17ffff"/>
+      <stop offset=".42" stop-color="#00f6fc" stop-opacity=".97"/>
+      <stop offset=".7" stop-color="#00d9ed" stop-opacity=".63"/>
+      <stop offset="1" stop-color="#00c6e4" stop-opacity="0"/>
+    </radialGradient>
+    <g id="key" stroke-linejoin="round" fill="none">
+      <rect width="17.6" height="11.4" rx="2.1" stroke="#003886" stroke-opacity=".6" stroke-width="2.7"/>
+      <rect width="17.6" height="11.4" rx="2.1" stroke="#06effd" stroke-width="1.35"/>
+    </g>
+    <g id="row">
+      <use xlink:href="#key"/>
+      <use xlink:href="#key" x="21.6"/>
+      <use xlink:href="#key" x="43.2"/>
+      <use xlink:href="#key" x="64.8"/>
+      <use xlink:href="#key" x="86.4"/>
+      <use xlink:href="#key" x="108"/>
+    </g>
+    <linearGradient id="slot" x2=".02" y2="1">
+      <stop offset="0" stop-color="#607597"/>
+      <stop offset="1" stop-color="#24395d"/>
+    </linearGradient>
+    <g id="track" stroke-linecap="round">
+      <path d="M0 0H55.5" stroke="#e2edf6" stroke-width="4.05" transform="translate(0 1.5)"/>
+      <rect x="-1.4" y="-2.2" width="59" height="4.5" rx="2.2" fill="#98a9c1"/>
+      <rect x="-1.1" y="-1.5" width="58.4" height="3.35" rx="1.8" fill="url(#slot)"/>
+    </g>
+    <radialGradient id="chrome" cx=".36" cy=".34" r=".63">
+      <stop offset="0" stop-color="#fff"/>
+      <stop offset=".19" stop-color="#f4ffff"/>
+      <stop offset=".42" stop-color="#aec7d8"/>
+      <stop offset=".72" stop-color="#647e98"/>
+      <stop offset="1" stop-color="#354b68"/>
+    </radialGradient>
+    <g id="slider">
+      <ellipse cx=".6" cy=".6" rx="5.3" ry="5.7" fill="#364565" opacity=".46"/>
+      <ellipse rx="5" ry="5.5" fill="url(#chrome)" transform="rotate(20)"/>
+      <path d="M-2 4Q0 5 2.6 3" stroke="#fcffff" stroke-width=".95" fill="none" opacity=".85"/>
+    </g>
+    <linearGradient id="socket" x1=".27" y1="0" x2=".72" y2="1">
+      <stop offset="0" stop-color="#adb7c9"/>
+      <stop offset=".48" stop-color="#5c78a0"/>
+      <stop offset=".73" stop-color="#3c5275"/>
+      <stop offset="1" stop-color="#899ab4"/>
+    </linearGradient>
+    <linearGradient id="barrel" gradientUnits="userSpaceOnUse" x1="161" y1="135" x2="126" y2="218">
+      <stop offset="0" stop-color="#a2aec7"/>
+      <stop offset=".31" stop-color="#dce4ec"/>
+      <stop offset=".53" stop-color="#a5b4ca"/>
+      <stop offset=".71" stop-color="#90a2bb"/>
+      <stop offset="1" stop-color="#afbed4"/>
+    </linearGradient>
+    <linearGradient id="grooves" x1=".68" y1="0" x2=".32" y2="1">
+      <stop offset="0" stop-color="#8a9cb5"/>
+      <stop offset=".32" stop-color="#667d9b"/>
+      <stop offset=".69" stop-color="#617999"/>
+      <stop offset="1" stop-color="#788da9"/>
+    </linearGradient>
+    <radialGradient id="dialLight" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1"
+                    gradientTransform="matrix(40 2 -2 23 124 149)">
+      <stop offset="0" stop-color="#fff"/>
+      <stop offset=".24" stop-color="#f9fafb"/>
+      <stop offset=".59" stop-color="#dee2eb"/>
+      <stop offset=".85" stop-color="#abb6ca"/>
+      <stop offset="1" stop-color="#95a3b9"/>
+    </radialGradient>
+    <linearGradient id="dialShade" gradientUnits="userSpaceOnUse" x1="121" y1="157" x2="135" y2="201">
+      <stop offset="0" stop-color="#aeb9ca" stop-opacity="0"/>
+      <stop offset=".235" stop-color="#b3bbcd"/>
+      <stop offset="1" stop-color="#e4e6ed"/>
+    </linearGradient>
+    <path id="dial" d="M129 126.5C146.9 126.5 158.4 140.1 157 159.8
+                       C155.6 183.3 134.6 206.15 113.6 206.15
+                       C96.8 206.15 86.6 191.8 89.1 171.5
+                       C91.7 148.2 110 126.5 129 126.5Z"/>
+  </defs>
+  <!-- Bent aluminum stand and the polished lower lip. -->
+  <path fill="url(#footEdge)" d="M160 249.8L183 182.1 252.8 196.2 253.4 201.2 172 249.1Q167 251.2 160 249.8Z"/>
+  <path fill="url(#foot)" d="M166 245.3Q162.7 244.6 164.8 236.9L184.9 182.4 252.6 196.5 173.5 242.8Q168 246 166 245.3Z"/>
+  <path fill="#d8dbe4" d="M195.7 140.8L196.9 148.3 164.7 237.8Q162.1 245.2 168.4 246.8L163.6 250.4 158.8 249.7 152 232Z"/>
+  <path fill="url(#aluminum)" d="M31.6 124.2L188 96.5 193.8 147.9 161 237.5Q158.4 245.8 161.6 250.1
+                                L6.5 209.9Q2.2 208.3 5.3 197.4Z"/>
+  <path fill="url(#fold)" d="M8.1 194.9L160.4 233.1 158.3 243.8 6.6 205.8Q5.2 200.7 8.1 194.9Z"/>
+  <!-- Blue glass face with a raised cyan rim. -->
+  <path fill="url(#side)" d="M236.1 26L238.1 35.2 196.8 148.4 192.7 147.6 191.8 128Z"/>
+  <path fill="#f4f7ff" d="M95.2 140.4C138.4 83.6 191 111.5 193.1 147.5L191.5 148.6
+                           C186.2 114.9 139.7 90.3 96.5 143.5Z"/>
+  <path fill="url(#blue)" d="M75.6 5L236.2 26 193.1 147.5C190.1 113.7 139.8 85.9 96 141.6L30.1 128.8Z"/>
+  <path fill="none" stroke="#1593ce" stroke-width="4.15" stroke-opacity=".76" stroke-linejoin="round"
+        d="M79.4 10.8L230.15 31.2 192.7 130C163.2 86.4 120.2 104.6 94.4 136L37.75 124.6Z"/>
+  <path fill="none" stroke="url(#rim)" stroke-width="2.25" stroke-linejoin="round"
+        d="M79.4 10.8L230.15 31.2 192.7 130C163.2 86.4 120.2 104.6 94.4 136L37.75 124.6Z"/>
+  <!-- The key rows widen slightly toward the front of the console. -->
+  <use xlink:href="#row" transform="matrix(.998 .147 -.36 1.012 83.4 31.1)"/>
+  <use xlink:href="#row" transform="matrix(1.002 .157 -.36 1.03 77.6 46.6)"/>
+  <use xlink:href="#row" transform="matrix(1.007 .165 -.36 1.07 71.7 62.1)"/>
+  <use xlink:href="#key" transform="matrix(1.015 .166 -.36 1.04 65.9 78.3)"/>
+  <g transform="matrix(1.02 .173 -.36 1.06 60.1 94.7)">
+    <use xlink:href="#key"/>
+    <use xlink:href="#key" x="21.6"/>
+  </g>
+  <ellipse cx="94" cy="88.6" rx="30" ry="36.2" transform="rotate(27 94 88.6)" fill="url(#glow)"/>
+  <rect width="16.3" height="10.6" rx="1.3" transform="matrix(1 .166 -.36 1 88.4 82.3)" fill="#ddffff"/>
+  <path fill="url(#sky)" d="M75.6 5L236.2 26 224.2 60.2C166 57.6 98 75.8 41.4 98.25Z"/>
+  <!-- Slider tracks and chrome knobs. -->
+  <use xlink:href="#track" transform="translate(37.5 145.2) rotate(11.9)"/>
+  <use xlink:href="#track" transform="translate(30 166.35) rotate(12.6)"/>
+  <use xlink:href="#track" transform="translate(22.1 187.1) rotate(13.45)"/>
+  <use xlink:href="#slider" x="43.2" y="148.6"/>
+  <use xlink:href="#slider" x="59" y="172.2"/>
+  <use xlink:href="#slider" x="65.3" y="198.7"/>
+  <!-- Recessed dial socket, knurled edge and two-tone brushed face. -->
+  <path fill="#d4dbe6" d="M102 189C100.2 159.2 123.8 131.8 149.7 131.8
+                           C169 131.8 181.2 147.9 178.7 171.9C176.4 198.4 151.7 223 129.4 223
+                           C112 223 102 207.1 102 189Z"/>
+  <path fill="url(#socket)" d="M100.5 185C100.5 155 125.2 132.3 149.8 132.3
+                                C168.6 132.3 180.2 147.8 178.3 170.1C175.7 196.6 152.2 220.3 129.2 220.3
+                                C114.4 220.3 100.5 200.4 100.5 185Z"/>
+  <path fill="url(#barrel)" d="M132 127L155.3 136C169.1 140.6 175.6 153.9 173.3 172.8
+                                C170 195 148.5 218.4 129.3 218.4C117.2 218.4 112.1 211.2 103.2 202L98 197Z"/>
+  <path fill="none" stroke="url(#grooves)" stroke-width="1.85"
+        d="M143 132L158 139 M147.5 139L165.4 147 M151 146L170.5 154 M154.5 153L173 161
+           M155 160L173.6 168.2 M154.3 166L172.8 174.5 M153 172L171 180.6 M150.9 178L168.6 187
+           M147.1 183.1L165.3 193 M143.5 188L161.9 198 M139.2 192.9L157 203.2
+           M134.3 197.4L152.6 208 M129.4 201.1L146.8 212.2 M120.3 202.6L140.1 215.9
+           M112 205L132.3 218.1 M106.8 205L120.2 216.3"/>
+  <use xlink:href="#dial" fill="url(#dialLight)"/>
+  <use xlink:href="#dial" fill="url(#dialShade)"/>
+</svg>

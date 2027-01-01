@@ -45,14 +45,13 @@ final class SidebarPanelArtwork {
    * @throws IllegalArgumentException if the kind isn't a tool of the sidebar
    */
   static Pane of(AeroIcon.Kind kind, double size) {
-    CommandIcon.Kind shared = switch (kind) {
-      case DIAGNOSTICS -> CommandIcon.Kind.DIAGNOSTICS;
-      case SETTINGS -> CommandIcon.Kind.OPTIONS;
-      case TRASH_BIN -> CommandIcon.Kind.TRASH;
+    CommandArtwork icon = switch (kind) {
+      case DIAGNOSTICS -> CommandArtwork.of(CommandIcon.Kind.DIAGNOSTICS, size);
+      case SETTINGS -> CommandArtwork.settings(size);
+      case TRASH_BIN -> CommandArtwork.of(CommandIcon.Kind.TRASH, size);
       default -> null;
     };
-    if (shared != null) {
-      var icon = CommandArtwork.of(shared, size);
+    if (icon != null) {
       icon.getStyleClass().add("jvn-sidebar-panel-bespoke-artwork");
       return icon;
     }

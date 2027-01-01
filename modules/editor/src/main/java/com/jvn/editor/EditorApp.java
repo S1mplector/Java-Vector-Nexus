@@ -1087,8 +1087,7 @@ public class EditorApp extends Application {
     MenuItem miReload = new MenuItem("Reload from Disk");
     miReload.setGraphic(RefreshIcon.of(16));
     miReload.setOnAction(e -> doReload());
-    MenuItem miEditorSettings = new MenuItem("Editor Settings");
-    miEditorSettings.setOnAction(e -> selectEditorSettingsTab());
+    MenuItem miEditorSettings = editorSettingsMenuItem();
     miEditorSettings.setAccelerator(new KeyCodeCombination(KeyCode.COMMA, KeyCombination.SHORTCUT_DOWN));
     MenuItem miEditApplyPreview = new MenuItem("Apply to Preview");
     miEditApplyPreview.setOnAction(e -> applyCodeFromEditor());
@@ -1161,8 +1160,7 @@ public class EditorApp extends Application {
     miShowImageTint.setOnAction(e -> selectImageTintToolTab());
     MenuItem miShowPuppeteerLauncher = new MenuItem("Puppeteer Launcher");
     miShowPuppeteerLauncher.setOnAction(e -> selectPuppeteerLauncherTab());
-    MenuItem miShowEditorSettings = new MenuItem("Editor Settings");
-    miShowEditorSettings.setOnAction(e -> selectEditorSettingsTab());
+    MenuItem miShowEditorSettings = editorSettingsMenuItem();
     MenuItem miAddLeftPanel = new MenuItem("Add Left Panel...");
     miAddLeftPanel.setOnAction(e -> showLeftAddMenu());
     MenuItem miAddRightPanel = new MenuItem("Add Right Panel...");
@@ -1260,8 +1258,7 @@ public class EditorApp extends Application {
     miNavigateDiagnostics.setOnAction(e -> selectVnsDiagnosticsTab());
     MenuItem miNavigateFlowMap = new MenuItem("Label Flow Map");
     miNavigateFlowMap.setOnAction(e -> selectVnsFlowMapTab());
-    MenuItem miNavigateSettings = new MenuItem("Editor Settings");
-    miNavigateSettings.setOnAction(e -> selectEditorSettingsTab());
+    MenuItem miNavigateSettings = editorSettingsMenuItem();
 	    menuNavigateAnalysis.getItems().addAll(miNavigateDiagnostics, miNavigateFlowMap, miNavigateSettings);
 	    menuNavigate.getItems().addAll(menuNavigateCore, menuNavigateEditors, menuNavigateVisual, menuNavigateAnalysis);
 
@@ -1445,8 +1442,7 @@ public class EditorApp extends Application {
 	      if (versionControlView != null) versionControlView.refreshStatus();
 	      selectVersionControlTab();
 	    });
-	    MenuItem miDiagnosticsSettings = new MenuItem("Editor Settings");
-	    miDiagnosticsSettings.setOnAction(e -> selectEditorSettingsTab());
+	    MenuItem miDiagnosticsSettings = editorSettingsMenuItem();
 	    menuDiagnosticsTop.getItems().addAll(
 	        miDiagnosticsVns,
 	        miDiagnosticsFlow,
@@ -1558,8 +1554,7 @@ public class EditorApp extends Application {
     miToolAssets.setOnAction(e -> selectAssetBrowserTab());
     MenuItem miToolInspector = new MenuItem("Inspector");
     miToolInspector.setOnAction(e -> selectInspectorTab());
-    MenuItem miToolEditorSettings = new MenuItem("Editor Settings");
-    miToolEditorSettings.setOnAction(e -> selectEditorSettingsTab());
+    MenuItem miToolEditorSettings = editorSettingsMenuItem();
     MenuItem miToolVersionControl = new MenuItem("Version Control");
     miToolVersionControl.setOnAction(e -> selectVersionControlTab());
 
@@ -1614,8 +1609,7 @@ public class EditorApp extends Application {
     miWindowInspector.setOnAction(e -> selectInspectorTab());
     MenuItem miWindowVersionControl = new MenuItem("Version Control");
     miWindowVersionControl.setOnAction(e -> selectVersionControlTab());
-    MenuItem miWindowSettings = new MenuItem("Editor Settings");
-    miWindowSettings.setOnAction(e -> selectEditorSettingsTab());
+    MenuItem miWindowSettings = editorSettingsMenuItem();
     menuWindowWorkspace.getItems().addAll(
         miWindowWelcome,
         miWindowProject,
@@ -1670,7 +1664,7 @@ public class EditorApp extends Application {
     MenuItem miWindowPuppeteer = new MenuItem("Puppeteer Launcher");
     miWindowPuppeteer.setOnAction(e ->
         launchPanelAsWindow("Puppeteer Launcher", ensurePuppeteerLauncherPanel(), 600, 500, EditorSidebarPanel.PUPPETEER_LAUNCHER));
-    MenuItem miWindowEditorSettings = new MenuItem("Editor Settings");
+    MenuItem miWindowEditorSettings = new MenuItem("Editor Settings", AeroIcon.of(AeroIcon.Kind.SETTINGS, 16));
     miWindowEditorSettings.setOnAction(e ->
         launchPanelAsWindow("Editor Settings", ensureEditorSettingsView(), 520, 760, null));
     menuWindowTools.getItems().addAll(
@@ -6232,6 +6226,12 @@ public class EditorApp extends Application {
     if (t != null && t.getTabPane() != null) {
       t.getTabPane().getSelectionModel().select(t);
     }
+  }
+
+  private MenuItem editorSettingsMenuItem() {
+    MenuItem item = new MenuItem("Editor Settings", AeroIcon.of(AeroIcon.Kind.SETTINGS, 16));
+    item.setOnAction(e -> selectEditorSettingsTab());
+    return item;
   }
 
   private void selectEditorSettingsTab() {

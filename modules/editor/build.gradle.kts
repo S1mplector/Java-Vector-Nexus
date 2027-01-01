@@ -40,6 +40,7 @@ dependencies {
   implementation(project(":plugin-runtime"))
   implementation(project(":plugin-pikupiku"))
   implementation(project(":fx"))
+  implementation(project(":branding"))
   implementation(project(":audio"))
   implementation(project(":scripting"))
   implementation("org.fxmisc.richtext:richtextfx:0.11.2")

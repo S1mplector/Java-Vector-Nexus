@@ -852,7 +852,7 @@ public final class AeroIcon extends StackPane {
           palette("#b9c9d8", "#586b7e", "#edf6ff");
       case LIGHTING, PUPPETEER ->
           palette("#f7a9dc", "#9a478c", "#ffd9ef");
-      case SETTINGS -> palette("#ffb15a", "#9b4f1d", "#fff0d5");
+      case SETTINGS -> palette("#69e5ff", "#206aa6", "#eef6ff");
       case BUILD -> palette("#87e79a", "#2d873e", "#ddffe3");
       case REFRESH -> palette("#7edbff", "#2471b3", "#d7f5ff");
       case ARROW_BACK -> palette("#ffb55d", "#b74c15", "#ffe0b0");
