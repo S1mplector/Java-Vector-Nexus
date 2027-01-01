@@ -191,7 +191,7 @@ final class PuppeteerExpressionKeyframeDialog {
         );
     }
 
-    private static Map<String, String> buildPayload(String target,
+    static Map<String, String> buildPayload(String target,
                                                    String expression,
                                                    String directPath,
                                                    @Nullable PuppeteerExpressionLookup lookup) {

@@ -24,6 +24,23 @@ public class AnimationProject {
 
     private String name = "Untitled Animation";
     private double totalDurationMs = 3000;
+    private boolean intentionalWait;
+
+    boolean hasIntentionalWait() { return intentionalWait && totalDurationMs > 0; }
+    void setIntentionalWait(boolean wait) { intentionalWait = wait; }
+
+    /** Scene membership and the default duration alone do not constitute an animation. */
+    boolean hasTimelineContent() {
+        if (hasIntentionalWait() || !audioCues.isEmpty() || !editorEventCues.isEmpty()) return true;
+        for (var track : getTracks()) if (hasKeys(track)) return true;
+        for (var group : getGroups()) if (hasKeys(group.getGroupTrack())) return true;
+        return false;
+    }
+
+    private static boolean hasKeys(EntityTrack track) {
+        return track.getAnimatedProperties().iterator().hasNext()
+            || track.getAnimatedCustomProperties().iterator().hasNext();
+    }
     private double playheadMs = 0;
     private boolean playing = false;
     private boolean looping = false;
@@ -1616,6 +1633,7 @@ public class AnimationProject {
         copy.name = name;
         copy.authoredSize = authoredSize;
         copy.totalDurationMs = totalDurationMs;
+        copy.intentionalWait = intentionalWait;
         copy.playheadMs = playheadMs;
         copy.looping = looping;
         copy.loopStartMs = loopStartMs;
@@ -1806,6 +1824,7 @@ public class AnimationProject {
         this.name = other.name;
         this.authoredSize = other.authoredSize;
         setTotalDurationMs(other.totalDurationMs);
+        intentionalWait = other.intentionalWait;
         setPlayheadMs(other.playheadMs);
         this.looping = other.looping;
         if (other.hasLoopRegion()) {

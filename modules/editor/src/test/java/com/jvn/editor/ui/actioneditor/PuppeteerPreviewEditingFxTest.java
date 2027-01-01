@@ -17,6 +17,135 @@ import org.junit.jupiter.api.extension.ExtendWith;
 /** Edits made by dragging in the preview and with anchors, sent to the window like the preview sends them. */
 @ExtendWith(FxToolkitExtension.class)
 class PuppeteerPreviewEditingFxTest {
+    @Test void savedThreePaneLayoutRestoresBothDividers(@org.junit.jupiter.api.io.TempDir java.nio.file.Path root) throws Exception {
+        var prefs = PuppeteerWorkspacePrefs.load(root.toFile());
+        prefs.setString(PuppeteerWorkspacePrefs.KEY_DOCK_SLOT_PREFIX + "expression-preview", "expression-preview");
+        prefs.setString(PuppeteerWorkspacePrefs.KEY_DOCK_HIDDEN_ITEMS, "code");
+        prefs.setDivider(PuppeteerWorkspacePrefs.DIVIDER_TOP, 0.27);
+        prefs.setDivider(PuppeteerWorkspacePrefs.DIVIDER_TOP_RIGHT, 0.79);
+        assertTrue(prefs.save());
+        withWindow(window -> {
+            window.setProjectRoot(root.toFile());
+            javafx.scene.control.SplitPane top = Callbacks.get(window, "topWorkspaceSplit");
+            assertArrayEquals(new double[]{0.27, 0.79}, top.getDividerPositions(), 0.001);
+            top.setDividerPositions(0.22, 0.74);
+            window.setCodePaneVisible(true);
+            var saved = PuppeteerWorkspacePrefs.load(root.toFile());
+            assertEquals(0.22, saved.getDivider(PuppeteerWorkspacePrefs.DIVIDER_TOP).orElseThrow(), 0.001);
+            assertEquals(0.74, saved.getDivider(PuppeteerWorkspacePrefs.DIVIDER_TOP_RIGHT).orElseThrow(), 0.001);
+        });
+    }
+
+    @Test void firstKeyAndSetPoseKeepTheLocalTransformUnderAGroup() throws Exception {
+        withWindow(window -> {
+            var track = window.project.getTrack("a");
+            var group = window.project.getOrCreateGroup("pair");
+            group.addChildEntity("a");
+            track.setParentGroupName("pair");
+            group.getGroupTrack().addKeyframe(PropertyType.X, new Keyframe(0, 125));
+            group.getGroupTrack().addKeyframe(PropertyType.SCALE_X, new Keyframe(0, 1.5));
+            window.updatePreview();
+            double visible = window.scene.find("a").getX();
+            window.timelinePanel.setSelectedEntity("a");
+            window.timelinePanel.setSelectedProperty(PropertyType.X);
+            window.timelinePanel.addKeyframeAtPlayhead();
+            assertEquals(10, track.getValueAt(PropertyType.X, 0));
+            assertEquals(visible, window.scene.find("a").getX());
+            button(window, "set-pose").fire();
+            assertEquals(0, track.getValueAt(PropertyType.PIVOT_X, 0));
+            assertEquals(1, track.getValueAt(PropertyType.SCALE_X, 0));
+            assertEquals(visible, window.scene.find("a").getX());
+            window.executeUndo();
+            assertFalse(track.hasKeyframes(PropertyType.Y));
+            window.timelinePanel.addKeyframeForAllEntities(0, PropertyType.Y);
+            assertEquals(20, track.getValueAt(PropertyType.Y, 0));
+        });
+    }
+
+    @Test void manualPoseSurvivesScrubbingAndCanBeCommittedOrReverted() throws Exception {
+        withWindow(window -> {
+            window.setAutoKeyEnabled(false);
+            window.project.setPlayheadMs(750);
+            var track = window.project.getTrack("a");
+            drag(window, "a", 10, 20, 75, 20);
+            assertEquals(75, window.scene.find("a").getX());
+            assertFalse(track.hasKeyframes(PropertyType.X));
+            assertFalse(window.commandStack.canUndo());
+            window.project.setPlayheadMs(0);
+            window.updatePreview();
+            assertEquals(10, window.scene.find("a").getX());
+            button(window, "set-pose").fire();
+            assertEquals(750, window.project.getPlayheadMs());
+            assertEquals(10, track.getValueAt(PropertyType.X, 0));
+            assertEquals(75, track.getValueAt(PropertyType.X, 750));
+            assertFalse(track.hasKeyframes(PropertyType.Y));
+            drag(window, "a", 75, 20, 105, 20);
+            button(window, "revert-pose").fire();
+            assertEquals(75, window.scene.find("a").getX());
+            window.executeUndo();
+            assertFalse(track.hasKeyframes(PropertyType.X));
+            assertEquals(10, window.scene.find("a").getX());
+        });
+    }
+
+    @Test void lateAutoKeyPreservesStartAndOnlyRecordsChangedAxes() throws Exception {
+        withWindow(window -> {
+            window.project.setPlayheadMs(750);
+            var track = window.project.getTrack("a");
+            drag(window, "a", 10, 20, 75, 20);
+            assertEquals(2, track.getKeyframes(PropertyType.X).size());
+            assertEquals(10, track.getValueAt(PropertyType.X, 0));
+            assertEquals(75, track.getValueAt(PropertyType.X, 750));
+            assertFalse(track.hasKeyframes(PropertyType.Y));
+            window.executeUndo();
+            assertFalse(track.hasKeyframes(PropertyType.X));
+            window.executeRedo();
+            assertEquals(75, window.scene.find("a").getX());
+        });
+    }
+
+    @Test void typedValuesSliderAndClipboardEachUndoInOneStep() throws Exception {
+        withWindow(window -> {
+            var timeline = window.timelinePanel;
+            var track = window.project.getTrack("a");
+            timeline.setSelectedEntity("a");
+            timeline.setSelectedProperty(PropertyType.X);
+            timeline.addKeyframeAtPlayhead();
+            javafx.scene.control.TextField value = Callbacks.get(window.keyframeEditor, "tfValue");
+            value.setText("455");
+            value.fireEvent(new javafx.event.ActionEvent());
+            assertEquals(455, window.scene.find("a").getX());
+            javafx.scene.control.Slider slider = Callbacks.get(window.keyframeEditor, "sliderValue");
+            slider.setValueChanging(true);
+            slider.setValue(110);
+            slider.setValue(120);
+            slider.setValueChanging(false);
+            assertEquals(120, window.scene.find("a").getX());
+            window.executeUndo();
+            assertEquals(455, window.scene.find("a").getX());
+            window.executeUndo();
+            assertEquals(10, window.scene.find("a").getX());
+            window.executeRedo();
+            assertTrue(timeline.duplicateSelectedKeyframes(50));
+            window.executeUndo();
+            assertEquals(1, track.getKeyframes(PropertyType.X).size());
+            assertTrue(timeline.copySelectedKeyframes());
+            window.project.setPlayheadMs(1000);
+            track.addKeyframe(PropertyType.X, new Keyframe(1000, 72));
+            assertTrue(timeline.pasteCopiedKeyframesAtPlayhead());
+            assertEquals(455, track.getValueAt(PropertyType.X, 1000));
+            window.executeUndo();
+            assertEquals(72, track.getValueAt(PropertyType.X, 1000));
+            window.executeRedo();
+            assertEquals(455, window.scene.find("a").getX());
+            assertEquals(1000, timeline.getSelectedKeyframes().iterator().next().getTimeMs());
+        });
+    }
+
+    private static javafx.scene.control.Button button(PuppeteerWindow window, String id) {
+        return (javafx.scene.control.Button) window.getScene().getRoot().lookup("#puppeteer-" + id);
+    }
+
     @Test void aDragIsOneUndoStepAndTakesAnchoredEntitiesAlong() throws Exception {
         withWindow(window -> {
             window.project.setOrbitAnchorSource("b", "a");

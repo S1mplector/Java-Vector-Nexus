@@ -89,6 +89,14 @@ public final class PuppeteerAeroIcon extends StackPane {
     });
   }
 
+  /** Small, static SVGs for authoring controls and the virtualized entity list. */
+  public static Region artwork(String name, double size) {
+    Region icon = MaterialProjectIconPack.icon("puppeteer-" + name, size).orElseThrow();
+    icon.setMouseTransparent(true);
+    icon.getStyleClass().add("puppeteer-icon-" + name);
+    return icon;
+  }
+
   /** Creates an icon with 23 pixels. */
   public static PuppeteerAeroIcon of(Kind kind) {
     return new PuppeteerAeroIcon(kind, 23);

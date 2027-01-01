@@ -1,0 +1,120 @@
+/* Small command surfaces share the Scene Inspector's charcoal and amber palette. */
+.puppeteer-script-bar {
+    -fx-background-color: linear-gradient(to bottom, #383633, #2f2d2a 47%, #292724 51%, #272523);
+    -fx-border-color: #494540 transparent #151412;
+    -fx-border-width: 1 0;
+    -fx-padding: 5 9;
+    -fx-alignment: center-left;
+}
+
+.puppeteer-script-bar .command-rule {
+    -fx-background-color: linear-gradient(to right, #141312 50%, #49443e 50%);
+    -fx-min-width: 2;
+    -fx-max-width: 2;
+    -fx-pref-height: 23;
+    -fx-max-height: 23;
+}
+
+.puppeteer-script-bar .destination {
+    -fx-font-size: 11px;
+    -fx-text-fill: #ede8e0;
+}
+
+.puppeteer-script-bar .source-state {
+    -fx-font-size: 10px;
+    -fx-text-fill: #edc791;
+}
+
+.puppeteer-script-bar .draft-state {
+    -fx-text-fill: #a7c7af;
+    -fx-font-size: 10px;
+}
+
+.puppeteer-script-bar .button,
+.puppeteer-script-bar .toggle-button,
+.puppeteer-command.toggle-button,
+.puppeteer-command.menu-button,
+.puppeteer-command.button {
+    -fx-background-color: linear-gradient(to bottom, #494744, #403e3b 48%, #353330 51%, #393735);
+    -fx-background-radius: 4;
+    -fx-background-insets: 0;
+    -fx-border-radius: 4;
+    -fx-border-color: #605e59 #514e49 #1c1b19;
+    -fx-padding: 3 7;
+    -fx-min-height: 27;
+    -fx-font-size: 11px;
+    -fx-graphic-text-gap: 5;
+    -fx-text-fill: #edeae5;
+    -fx-cursor: hand;
+    -fx-effect: none;
+}
+
+.puppeteer-command.menu-button > .label {
+    -fx-padding: 0 3 0 0;
+    -fx-text-fill: #edeae5;
+}
+
+.puppeteer-command.menu-button > .arrow-button {
+    -fx-padding: 0 1 0 3;
+}
+
+.puppeteer-command.menu-button > .arrow-button > .arrow {
+    -fx-background-color: #c8c4bf;
+}
+
+.puppeteer-script-bar .button:hover,
+.puppeteer-script-bar .toggle-button:hover,
+.puppeteer-command:hover {
+    -fx-border-color: #918372;
+    -fx-background-color: linear-gradient(to bottom, #58544e, #42403b);
+}
+
+.puppeteer-script-bar .toggle-button:selected,
+.puppeteer-command.toggle-button:selected,
+.puppeteer-script-bar .button.pose-pending,
+.puppeteer-script-bar #puppeteer-apply-script {
+    -fx-background-color: linear-gradient(to bottom, #744d2d, #56391f 47%, #482f1e 51%, #553921);
+    -fx-border-color: #ffbe70 #a46c38 #eb9a47;
+    -fx-text-fill: #fff4de;
+}
+
+.puppeteer-script-bar .button:focused,
+.puppeteer-script-bar .toggle-button:focused,
+.puppeteer-command:focused {
+    -fx-border-color: #ffe1ad;
+}
+
+.puppeteer-script-bar .button:pressed,
+.puppeteer-command:pressed {
+    -fx-background-color: #27231f;
+}
+
+.puppeteer-script-bar .button:disabled,
+.puppeteer-command:disabled {
+    -fx-opacity: 0.56;
+}
+
+.puppeteer-key-editor .keyframe-fields {
+    -fx-background-color: #20201f;
+    -fx-border-color: #383634;
+    -fx-background-radius: 5;
+    -fx-border-radius: 5;
+    -fx-padding: 7;
+}
+
+.puppeteer-key-editor .keyframe-fields .slider .track {
+    -fx-background-color: #111, #55514b;
+    -fx-background-insets: 0, 1;
+    -fx-pref-height: 5;
+}
+
+.puppeteer-key-editor .keyframe-fields .slider .thumb {
+    -fx-background-color: #573c20, linear-gradient(to bottom, #ffe0a5, #e19645);
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 4;
+    -fx-padding: 7 5;
+}
+
+.puppeteer-key-editor .keyframe-fields .slider:focused .thumb {
+    -fx-background-color: #ffe2ae, #eea048;
+}

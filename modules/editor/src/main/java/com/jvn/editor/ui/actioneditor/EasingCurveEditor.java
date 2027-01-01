@@ -79,6 +79,10 @@ public class EasingCurveEditor extends Pane {
     private double[] curvePoints = Easing.coerceParameters(Easing.Type.CURVE, null);
 
     // Drag state
+    private Runnable onDragFinished;
+    void setOnDragFinished(Runnable callback) { onDragFinished = callback; }
+    boolean isDraggingHandle() { return draggingHandle != 0; }
+
     private int draggingHandle = 0; // 0=none, 1=P1, 2=P2
     private int hoveredHandle = 0;
     private int selectedHandle = 0;
@@ -136,6 +140,7 @@ public class EasingCurveEditor extends Pane {
             updateCursor(isInsidePlot(e.getX(), e.getY()));
             draw();
             if (wasDraggingHandle) {
+                if (onDragFinished != null) onDragFinished.run();
                 e.consume();
             }
         });

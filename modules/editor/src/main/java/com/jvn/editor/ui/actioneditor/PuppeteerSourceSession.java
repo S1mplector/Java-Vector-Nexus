@@ -41,6 +41,7 @@ public final class PuppeteerSourceSession {
         window.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> observe(null));
         window.setOnRevealSource(this::reveal);
         window.setInsertDeclarations(this::insertDeclarations);
+        window.setReplacingAnimation(!link.isNew());
         window.setOnUpdateSource(code -> prepare(code, false).run());
         window.setOnApplyReference(command -> prepare(command, true), link.isReference(), link.waitsForPlayback());
         destination(snapshot, link.line(text));
@@ -133,6 +134,7 @@ public final class PuppeteerSourceSession {
             }
             link.applied(change);
             appliedText = change.block();
+            window.setReplacingAnimation(true);
             window.setSourceState(tab.isDirty() ? "Applied · save script" : "Script saved");
             window.setSourceLine(line(tab) + 1);
         };

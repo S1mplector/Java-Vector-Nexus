@@ -152,14 +152,16 @@ public class EntitySelector extends VBox {
             "-fx-border-color: #3a3a3a; -fx-border-radius: 3; -fx-padding: 2 8; -fx-font-size: 10px; -fx-cursor: hand;");
         btnActions.setOnAction(e -> showSelectionActionsOverlay());
 
-        var spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        headerRow.getChildren().addAll(1, List.of(spacer, btnNewGroup, btnActions));
+        HBox actions = new HBox(5, btnNewGroup, btnActions);
+        for (Button button : List.of(btnNewGroup, btnActions)) {
+            button.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(button, Priority.ALWAYS);
+        }
 
         groupPromptOverlay = new ActionEditorTextPromptOverlay();
         actionOverlay = new ActionEditorDialogOverlay();
 
-        content.getChildren().addAll(headerRow, filterField, lblEmptyHint, treeView);
+        content.getChildren().addAll(headerRow, filterField, actions, lblEmptyHint, treeView);
         StackPane contentStack = new StackPane(content, actionOverlay, groupPromptOverlay);
         contentStack.setMinWidth(0);
         VBox.setVgrow(contentStack, Priority.ALWAYS);
@@ -684,8 +686,44 @@ public class EntitySelector extends VBox {
         return group != null && group.isLocked();
     }
 
+    private final java.util.Map<com.jvn.core.scene2d.Entity2D, String> placedTypes = new java.util.WeakHashMap<>();
+    private java.util.function.Predicate<String> character = name -> false;
+
+    void setCharacterLookup(java.util.function.Predicate<String> lookup) { character = lookup; }
+
+    void setPlacedType(com.jvn.core.scene2d.Entity2D entity, String type) { placedTypes.put(entity, type); }
+
+    String entityType(String name) {
+        var entity = scene == null ? null : scene.find(name);
+        if (entity != null && placedTypes.containsKey(entity)) return placedTypes.get(entity);
+        if (entity instanceof com.jvn.editor.ui.PuppeteerStagePlate
+            || name.equals("bg_current") || name.equals("bg_prev") || name.startsWith("bg_")) return "background";
+        if (entity instanceof com.jvn.core.scene2d.CharacterEntity2D) return "character";
+        if (entity instanceof com.jvn.core.scene2d.Label2D) return "label";
+        if (entity instanceof com.jvn.core.scene2d.SpriteAnimation2D) return "animation";
+        if (entity instanceof com.jvn.core.scene2d.ParticleEmitter2D) return "particles";
+        if (entity instanceof com.jvn.core.scene2d.TileMap2D) return "tiles";
+        if (entity instanceof com.jvn.scripting.jes.runtime.Button2D) return "button";
+        if (entity instanceof com.jvn.scripting.jes.runtime.Slider2D) return "slider";
+        if (entity instanceof com.jvn.scripting.jes.runtime.PhysicsBodyEntity2D) return "physics";
+        if (entity instanceof com.jvn.scripting.jes.runtime.PhysicsDebugOverlay2D) return "debug";
+        var metadata = project == null ? null : project.getSceneEntitySnapshot(name);
+        if (metadata != null && Set.of("character", "background", "prop", "layer").contains(metadata.type())) {
+            return metadata.type();
+        }
+        if (character.test(name)) return "character";
+        if (entity instanceof com.jvn.core.scene2d.Panel2D) return "panel";
+        if (entity instanceof com.jvn.core.scene2d.Sprite2D) {
+            var track = project != null ? project.getTrack(name) : null;
+            return track != null && track.hasParent() ? "layer" : "sprite";
+        }
+        return "object";
+    }
+
     private class EntityTreeCell extends TreeCell<String> {
-        private final Canvas icon = new Canvas(16, 16);
+        private final StackPane icon = new StackPane();
+        private String iconType;
+        private final Tooltip typeHint = new Tooltip();
         private final Canvas visibilityIcon = new Canvas(14, 14);
         private final Canvas lockIcon = new Canvas(14, 14);
         private final Canvas soloIcon = new Canvas(14, 14);
@@ -698,9 +736,8 @@ public class EntitySelector extends VBox {
             row.setPadding(new Insets(3, 6, 3, 6));
             label.setStyle("-fx-font-size: 11px;");
             label.setMinWidth(0);
-            var fullName = new Tooltip();
-            fullName.textProperty().bind(label.textProperty());
-            label.setTooltip(fullName);
+            label.setTooltip(typeHint);
+            Tooltip.install(icon, typeHint);
             HBox.setHgrow(label, Priority.ALWAYS);
             label.setMaxWidth(Double.MAX_VALUE);
             layerBadge.setStyle(
@@ -800,7 +837,25 @@ public class EntitySelector extends VBox {
                     ? Color.web("#f0b673")
                     : (isVisible ? Color.web("#e6e6e6") : Color.web("#8a8f98")));
                 layerBadge.setText(formatLayerBadge(name, isGroup));
-                drawEntityIcon(icon.getGraphicsContext2D(), name, isGroup);
+                String type = isGroup ? "group" : entityType(name);
+                if (!type.equals(iconType)) {
+                    String artwork = switch (type) {
+                        case "background" -> "scene";
+                        case "layer" -> "entities";
+                        default -> type;
+                    };
+                    icon.getChildren().setAll(com.jvn.editor.ui.PuppeteerAeroIcon.artwork(artwork, 17));
+                    iconType = type;
+                }
+                String description = switch (type) {
+                    case "tiles" -> "Tile map";
+                    case "physics" -> "Physics body";
+                    case "debug" -> "Physics overlay";
+                    case "animation" -> "Animated sprite";
+                    default -> Character.toUpperCase(type.charAt(0)) + type.substring(1);
+                };
+                setAccessibleText(name + ", " + description);
+                typeHint.setText(name + " · " + description);
                 
                 lockIcon.setVisible(true);
                 lockIcon.setManaged(true);
@@ -864,51 +919,6 @@ public class EntitySelector extends VBox {
                 cursor = current.getParentGroupName();
             }
             return total;
-        }
-
-        private void drawEntityIcon(GraphicsContext gc, String name, boolean isGroup) {
-            gc.clearRect(0, 0, 16, 16);
-            if (isGroup) {
-                gc.setFill(Color.web("#f0b673", 0.6));
-                gc.fillRoundRect(1, 2, 14, 12, 3, 3);
-                gc.setFill(Color.web("#f0b673"));
-                gc.fillRoundRect(1, 0, 8, 5, 2, 2);
-                return;
-            }
-            if (scene == null) {
-                gc.setFill(Color.web("#4da3ff", 0.7));
-                gc.fillRoundRect(2, 2, 12, 12, 2, 2);
-                return;
-            }
-            var entity = scene.find(name);
-            if (entity instanceof com.jvn.core.scene2d.Sprite2D) {
-                gc.setFill(Color.web("#58d68d"));
-                gc.fillRect(2, 2, 12, 12);
-                gc.setStroke(Color.web("#58d68d", 0.5));
-                gc.strokeLine(3, 3, 13, 13);
-                gc.strokeLine(13, 3, 3, 13);
-            } else if (entity instanceof com.jvn.core.scene2d.CharacterEntity2D) {
-                gc.setFill(Color.web("#c77dff"));
-                gc.fillOval(4, 1, 8, 8);
-                gc.fillRoundRect(3, 9, 10, 6, 2, 2);
-            } else if (entity instanceof com.jvn.core.scene2d.Label2D) {
-                gc.setFill(Color.web("#f38ba8"));
-                gc.setFont(javafx.scene.text.Font.font(11));
-                gc.fillText("T", 4, 13);
-            } else if (entity instanceof com.jvn.core.scene2d.Panel2D) {
-                gc.setFill(Color.web("#f0b673", 0.5));
-                gc.fillRect(2, 2, 12, 12);
-                gc.setStroke(Color.web("#f0b673"));
-                gc.strokeRect(2, 2, 12, 12);
-            } else if (entity instanceof com.jvn.core.scene2d.SpriteAnimation2D) {
-                gc.setFill(Color.web("#4da3ff"));
-                double[] xs = {3, 13, 13, 3};
-                double[] ys = {3, 6, 10, 13};
-                gc.fillPolygon(xs, ys, 4);
-            } else {
-                gc.setFill(Color.web("#4da3ff", 0.7));
-                gc.fillRoundRect(2, 2, 12, 12, 2, 2);
-            }
         }
 
         private void drawVisibilityIcon(GraphicsContext gc, boolean visible) {

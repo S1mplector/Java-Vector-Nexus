@@ -75,6 +75,7 @@ public class CodeImporter {
         project.setStageContext(parseStageContext(code));
         project.setEyeFocusProfiles(metadata.eyeFocusProfiles);
         if (restoredEditorModel) HandEditedTimeline.apply(project, data, code, metadata.fullPrecision);
+        if (!project.hasTimelineContent() && data.getDurationMs() > 0) project.setIntentionalWait(true);
         return project;
     }
 
@@ -165,6 +166,7 @@ public class CodeImporter {
             ));
         }
 
+        if (data.getDurationMs() > 0 && !project.hasTimelineContent()) project.setIntentionalWait(true);
         return project;
     }
 

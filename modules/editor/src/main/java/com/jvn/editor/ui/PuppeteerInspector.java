@@ -123,6 +123,8 @@ public final class PuppeteerInspector extends BorderPane {
         tab.requestFocus();
     }
 
+    public void showSelection() { selectTab(1); }
+
     /** A point picked in the preview needs a name in the Anchors tool. */
     public void showAnchors() {
         anchors.setSelected(true);

@@ -157,6 +157,16 @@ The launcher reads open VNS buffers, including unsaved nested includes. It scans
 
 **Scene details** shows the source, label, line, visible cast, background, stage and preceding animation count. Click a missing asset or layer in the launcher to go to its declaration. **Load Timeline** uses the scene immediately before the selected animation. **New From Scene** replays prior inline and registered animations in order, including the last animation at the cursor.
 
+### Author a first pose
+
+1. Choose **Use current scene** if a scene is available, or **Add asset…** to place an image. Select a character in **Entities**.
+2. At the starting time, choose **Set Pose** to key the transform and opacity together. For a single channel, choose **+ Property** on the timeline and press **K**. An untouched channel starts at its scene value.
+3. Move the playhead and drag the character. **Auto-Key** starts on and records only the channels you changed when you release. When you first animate a channel after 0 ms, Puppeteer also keys its starting value at 0 ms.
+4. To try a pose first, turn **Auto-Key** off before dragging. **Set Pose** shows the pending time and commits the changes there, even if you scrub away. **Revert** cancels them.
+5. Press **Play** to review. For a linked VNS file, check the destination beside **Apply to Script**, then apply and save the script in the editor.
+
+An empty timeline cannot be applied as a new animation. Choose **Add wait…** for a timed pause. A cue alone also counts. If you remove all content from an existing animation, Puppeteer asks before clearing it.
+
 ### Apply and refresh
 
 - **Apply to Script** fills a blank launch line or inserts after the launch line. Launching inside an animation puts a new block after its closing brace. Editing an existing animation updates its block. Inline playback modifiers and chained animations are kept. Both `@external jes_timeline` and `[call jes_timeline …]` can link a named animation.
@@ -212,16 +222,18 @@ This section is intentionally exhaustive and mirrors the current implementation 
 
 | Region | UI Element | Notes |
 |-------|------------|-------|
-| Top | Toolbar | Transport, duration, presets, property track target, keyframe ops, snapping, preview modes, orbit tools, cues, registration, help |
+| Top | Menus and authoring bar | Play, Auto-Key, Set Pose, assets, scene details and linked script actions |
 | Upper left | Scene Inspector | Switch between Entities, Selection, Scene and Anchors |
 | Separate window | Assets | Browse, compare and place images or create cues |
 | Left (bottom) | Keyframe Editor | Fine-grained keyframe editing, easing controls, pivot presets, camera readout |
 | Center (top) | Preview canvas | World-overview rendering plus runtime frame, camera HUD, selection handles |
 | Center (bottom) | Timeline canvas | Time ruler, tracks, keyframes, playhead, loop region, audio cues, and a dedicated `Runtime Camera / Frame` lane above entity rows |
-| Right | Timeline Code panel | Live JES source, diagnostics, preview-stage controls |
+| Right | Timeline Code panel | Open **Code** above Preview for live JES source, diagnostics and staging controls. New layouts leave it closed. |
 | Bottom | Status bar | Undo/redo state, auto-key status, playback speed |
 
-### Top Toolbar (Left to Right)
+### Authoring bar and command groups
+
+The top bar keeps pose controls and the script destination in view. Additional commands are grouped in the menus above it. Existing custom dock layouts are retained.
 
 ![Top Toolbar](../../assets/images/puppeteer/puppeteer_ui_toolbar.png)
 
@@ -289,8 +301,9 @@ This section is intentionally exhaustive and mirrors the current implementation 
 
 | Control | Type | Default | Action |
 |--------|------|---------|--------|
-| Auto-key | icon toggle | off | Mark auto-key mode flag (`Auto-Key ON` indicator in status bar) |
-| `Auto` | label | static | Visual label next to toggle |
+| Auto-Key | toggle | on | Record changed channels when a preview drag ends |
+| Set Pose | button | available for a selected target | Commit pending changes or capture position, pivot, rotation, scale and opacity together. For a camera, capture the camera channels. |
+| Revert | button | hidden until a pose is pending | Discard the pending drag changes |
 
 #### Preview Behavior Group
 
@@ -350,8 +363,8 @@ The four tools share the upper-left dock. When you narrow the dock, the tabs wra
 | `Filter entities...` | text field | Filters tree by visible name |
 | Empty hint | label | Shows when no entities exist |
 | Entity/group tree | tree view | Select entity/group target for timeline + preview |
-| Tree row icon | canvas icon | Type-specific icon (sprite, label, panel, animation, group) |
-| Tree row name | label | Entity name or `📁 <group>` |
+| Tree row icon | SVG | Identifies the entity type, including characters, backgrounds, props, sprites, layers and groups. Hover for the name and type. |
+| Tree row name | label | Entity or group name |
 | Z badge (`Z +10`) | label badge | Shows effective layer order |
 | `+ Group` | button | Opens create-group input dialog |
 
@@ -379,9 +392,11 @@ The four tools share the upper-left dock. When you narrow the dock, the tabs wra
 
 ### Left Bottom: Keyframe Editor Panel
 
+Select a diamond to edit **Time**, **Value**, **Mode** and **Easing**. The preview updates as you edit. A continuous slider or curve drag takes one Undo step.
+
 | Element | Type | Behavior |
 |--------|------|----------|
-| `Keyframe Editor` | label | Panel header |
+| `Keyframes` | label | The target and property appear together below the panel title |
 | Empty hint | label | Visible when no keyframe selected |
 | `Entity` value | label | Current selected target |
 | `Property` value | label | Current property track |
@@ -389,7 +404,7 @@ The four tools share the upper-left dock. When you narrow the dock, the tabs wra
 | Time slider | slider | Drag changes keyframe time |
 | `Value` field | text field | Direct value edit (validation + error border); `Up/Down` or mouse wheel nudges by property-aware increments |
 | Value slider | slider | Drag changes property value |
-| `Interp` | combo box | `TWEEN`, `HOLD`, `STEP` |
+| `Mode` | combo box | `TWEEN`, `HOLD`, `STEP` |
 | `Easing` | searchable preset-aware combo box | custom popup search over built-ins and project presets; also supports save, update, and delete for presets stored in `config/puppeteer/easing-presets.properties` |
 | `Expand Curve` | button | enlarges the curve editor within the left panel and gives the lower inspector more height |
 | Easing curve editor | custom canvas widget | Supports cubic-bezier editing plus richer `curve(...)` multi-point editing; drag points directly, double-click or `+` to add anchors, `Delete` to remove, expanded mode for detailed tuning |
@@ -401,7 +416,7 @@ The four tools share the upper-left dock. When you narrow the dock, the tabs wra
 
 ### Selection tab
 
-The `Selection` tab is the compact inspector for the current target, playhead, and advanced authored channels.
+The `Selection` tab shows the current target, playhead and advanced channels. For a character with expressions, choose **Expressions** above Preview. Filter the thumbnails and select one to try it on stage. Choose **Key expression** to add a cue at the playhead or **Clear** to end the preview.
 
 #### Selection Summary Card
 
@@ -482,6 +497,8 @@ Built-in timeline-backed properties such as matrix channels and DOF channels rou
 | Left click outside viewport | normal mode | Clear selection |
 
 ### Center Bottom: Timeline Panel
+
+Animated lanes and the active property stay visible. Choose **+ Property** to reveal a lane or **Show all** to inspect every supported property for the selected target. Select keys to change **Easing** or **Loop selection** to review a span. Turn on **Ripple** to shift following keys on the affected lanes when you drag or nudge a selection.
 
 ![Timeline Panel](../../assets/images/puppeteer/puppeteer_ui_timeline.png)
 
@@ -618,7 +635,7 @@ A keyframe defines the value of a property at a specific point in time. The engi
 
 - **Press `K`** — adds a keyframe at the playhead for the selected entity/property
 - **Double-click** on a property track in the timeline
-- **Drag an entity** in the preview viewport — auto-creates X/Y keyframes at the playhead
+- **Drag an entity** in Preview to key the changed axes with Auto-Key on, or try a pending pose with it off
 - **Apply a preset** — inserts multiple keyframes from a template
 
 ### Editing Keyframes
@@ -639,6 +656,7 @@ Select a keyframe by clicking its diamond in the timeline. The **Keyframe Editor
 
 - **Shift+Click** — toggle keyframes in/out of multi-selection
 - **Alt+Left/Right** — nudge all selected keyframes by the snap step
+- **Alt+Shift+Left/Right** — nudge by 1 ms even when snapping is on
 - **Delete** — removes all selected keyframes
 
 ### Keyframe Interpolation
@@ -1125,7 +1143,7 @@ The red vertical line with a triangle handle. Click the ruler to position it. Dr
 
 ### Snap
 
-Enable **Snap** in the toolbar and set a step size (default: 50ms). All keyframe placement and movement snaps to the grid.
+With **Snap** enabled, dragging keys follows the grid. The default step is 50 ms. Hold **Alt+Shift** and press **Left** or **Right** to move selected keys by 1 ms.
 
 ### Loop Region
 

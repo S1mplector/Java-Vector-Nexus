@@ -77,12 +77,9 @@ final class PuppeteerEntityValues {
         entity.setOrigin(AnimationProject.clamp01(pivotX), AnimationProject.clamp01(pivotY));
     }
 
-    /**
-     * Returns the track's value at a time. A track without keyframes gives the property's default, not {@code
-     * fallback}, which only stands in for a missing track or a value that isn't finite.
-     */
+    /** Samples a local channel, keeping the scene value until that channel is animated. */
     static double valueAtTimeOrFallback(EntityTrack track, PropertyType property, double timeMs, double fallback) {
-        if (track == null || property == null) return fallback;
+        if (track == null || property == null || !track.hasKeyframes(property)) return fallback;
         Keyframe key = track.findKeyframeAt(property, timeMs);
         if (key != null && Double.isFinite(key.getValue())) return key.getValue();
         double value = track.getValueAt(property, timeMs);

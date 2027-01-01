@@ -33,6 +33,9 @@ import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToolBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.Slider;
@@ -122,7 +125,12 @@ public class TimelinePanel extends VBox {
     private final Pane canvasContainer;
 
     // Zoom controls
-    private final HBox zoomHeader;
+    private final ToolBar zoomHeader;
+    private final MenuButton addProperty = new MenuButton("+ Property");
+    private final ToggleButton showAll = new ToggleButton("Show all");
+    private final MenuButton easing = new MenuButton("Easing");
+    private final Button loopSelection = new Button("Loop selection");
+    private final ToggleButton ripple = new ToggleButton("Ripple");
     private final Slider zoomSlider;
     private final Button btnZoomOut;
     private final Button btnZoomIn;
@@ -171,7 +179,8 @@ public class TimelinePanel extends VBox {
     private boolean hoverRowGroup;
     private boolean hoverRowExpression;
     private Keyframe hoverKeyframe;
-    private final Map<KeyframeSelectionModel.KeyframeRef, Double> dragStartTimes = new HashMap<>();
+    private KeyframeEdits dragEdit;
+    private double dragScrollMs;
     private List<ClipboardEntry> copiedKeyframes = List.of();
 
     // Graph editor mode
@@ -263,8 +272,41 @@ public class TimelinePanel extends VBox {
         btnGraphToggle.setStyle(timelineToolButtonStyle(false));
         btnGraphToggle.setOnAction(e -> toggleGraphMode());
 
-        zoomHeader = new HBox(6, btnZoomOut, zoomSlider, btnZoomIn, btnZoomFit, lblZoomLevel, btnGraphToggle);
-        zoomHeader.setAlignment(Pos.CENTER_LEFT);
+        addProperty.setId("puppeteer-add-property");
+        addProperty.setTooltip(new Tooltip("Reveal a property for this target. Press K to key it."));
+        addProperty.setOnShowing(e -> {
+            addProperty.getItems().clear();
+            for (PropertyType property : editablePropertiesForSelection()) {
+                if (property.isCameraProperty() != isRuntimeCameraSelected()) continue;
+                var item = new MenuItem(property.getDisplayName());
+                item.setOnAction(event -> {
+                    setSelectedProperty(property);
+                    notifyKeyframeSelectionChanged();
+                    revealSelectedLane();
+                });
+                addProperty.getItems().add(item);
+            }
+        });
+        showAll.setId("puppeteer-show-all");
+        showAll.setTooltip(new Tooltip("Show every supported property of the selected target"));
+        showAll.setOnAction(e -> { refresh(); revealSelectedLane(); });
+        easing.setId("puppeteer-easing");
+        easing.getItems().addAll(easingChoices());
+        var curve = new MenuItem("Edit curve…");
+        curve.setOnAction(e -> openEasingCurveEditor());
+        easing.getItems().addAll(new SeparatorMenuItem(), curve);
+        loopSelection.setId("puppeteer-loop-selection");
+        loopSelection.setTooltip(new Tooltip("Loop between selected keys or from the previous key to this one"));
+        loopSelection.setOnAction(e -> toggleSelectionLoop());
+        ripple.setId("puppeteer-ripple");
+        ripple.setTooltip(new Tooltip("Move later keys along with a drag or nudge"));
+        ripple.setOnAction(e -> setRippleRetimeEnabled(ripple.isSelected()));
+        for (var control : List.of(addProperty, showAll, easing, loopSelection, ripple)) {
+            control.getStyleClass().add("puppeteer-command");
+        }
+        zoomSlider.setPrefWidth(90);
+        zoomHeader = new ToolBar(addProperty, showAll, easing, loopSelection, ripple,
+            btnZoomOut, zoomSlider, btnZoomIn, btnZoomFit, lblZoomLevel, btnGraphToggle);
         zoomHeader.setPadding(new Insets(6, 8, 6, 8));
         zoomHeader.setStyle("-fx-background-color: #1a1a1a; -fx-border-color: #333; -fx-border-width: 0 0 1 0;");
 
@@ -390,11 +432,31 @@ public class TimelinePanel extends VBox {
         render();
     }
 
+    private java.util.function.ToDoubleBiFunction<EntityTrack, PropertyType> baseline =
+        (track, property) -> projectBaseline(track, property);
+
+    private double projectBaseline(EntityTrack track, PropertyType property) {
+        Double initial = project.getInitialSnapshotValue(track.getEntityName(), property);
+        return initial == null ? property.getDefaultValue() : initial;
+    }
+
+    void setBaseline(java.util.function.ToDoubleBiFunction<EntityTrack, PropertyType> baseline) {
+        this.baseline = baseline;
+    }
+
+    private double sample(EntityTrack track, PropertyType property, double time) {
+        return PuppeteerEntityValues.valueAtTimeOrFallback(track, property, time, baseline.applyAsDouble(track, property));
+    }
+
+    private java.util.function.BooleanSupplier beforeKey = () -> false;
+    void setBeforeKey(java.util.function.BooleanSupplier guard) { beforeKey = guard; }
+
     public void addKeyframeAtPlayhead() {
         addKeyframeAtTime(project.getPlayheadMs());
     }
 
     public void addKeyframeAtTime(double time) {
+        if (beforeKey.getAsBoolean()) return;
         if (selectedEntity == null) return;
         if (selectedProperty == null) selectedProperty = defaultPropertyForSelection();
         if (selectedProperty == null) return;
@@ -403,21 +465,17 @@ public class TimelinePanel extends VBox {
         if (track == null) return;
 
         time = clampOrExpandTimeline(snapTime(Math.max(0, time)));
-        double value = track.getValueAt(selectedProperty, time);
-        Keyframe kf;
-        if (commandStack != null) {
-            PuppeteerCommand cmd = PuppeteerCommand.upsertKeyframe(track, selectedProperty, time, value);
-            commandStack.execute(cmd);
-            kf = track.findKeyframeAt(selectedProperty, time);
-        } else {
-            kf = track.upsertKeyframe(selectedProperty, new Keyframe(time, value));
-        }
+        double value = sample(track, selectedProperty, time);
+        var edit = new KeyframeEdits(project, this);
+        edit.watch(track, selectedProperty);
+        Keyframe kf = track.upsertKeyframe(selectedProperty, new Keyframe(time, value));
         selectionModel.clearSelection();
         if (kf != null) selectionModel.select(KeyframeSelectionModel.ref(selectedEntity, selectedProperty, kf));
         selectedKeyframe = kf;
-        if (onKeyframeSelected != null) onKeyframeSelected.accept(kf);
-        notifyEdited();
-        render();
+        if (!finishEdit(edit, "Add keyframe")) {
+            notifyKeyframeSelectionChanged();
+            render();
+        }
     }
 
     /**
@@ -425,11 +483,16 @@ public class TimelinePanel extends VBox {
      * in the project on the currently selected property.
      */
     public void addKeyframeForAllEntities(double time, PropertyType property) {
+        if (beforeKey.getAsBoolean()) return;
         if (property == null) return;
         time = clampOrExpandTimeline(snapTime(Math.max(0, time)));
         List<PuppeteerCommand> cmds = new ArrayList<>();
-        for (EntityTrack track : project.getTracks()) {
-            double value = track.getValueAt(property, time);
+        Iterable<EntityTrack> targets = property.isCameraProperty()
+            ? List.of(resolveRuntimeCameraTrack(true)) : project.getTracks();
+        for (EntityTrack track : targets) {
+            if (track.isLocked() || track.findKeyframeAt(property, time) != null
+                || (!property.isCameraProperty() && isRuntimeCameraTarget(track.getEntityName()))) continue;
+            double value = sample(track, property, time);
             cmds.add(PuppeteerCommand.upsertKeyframe(track, property, time, value));
         }
         if (cmds.isEmpty()) return;
@@ -494,65 +557,89 @@ public class TimelinePanel extends VBox {
     public int getSelectionCount() { return selectionModel.getSelectionCount(); }
     public int getCopiedKeyframeCount() { return copiedKeyframes.size(); }
 
-    public void nudgeSelectedKeyframes(double deltaMs) {
-        List<PuppeteerCommand> cmds = new ArrayList<>();
-        if (selectionModel.hasSelection()) {
-            for (KeyframeSelectionModel.KeyframeRef ref : selectionModel.getSelectedOrdered()) {
-                if (ref.keyframe() == null) continue;
-                double oldTime = ref.keyframe().getTimeMs();
-                double newTime = clampOrExpandTimeline(snapTime(oldTime + deltaMs));
-                cmds.add(PuppeteerCommand.moveKeyframe(ref.keyframe(), oldTime, newTime));
+    KeyframeEdits watchSelection(boolean includeRipple) {
+        var edit = new KeyframeEdits(project, this);
+        for (var ref : selectionModel.getSelected()) edit.watch(resolveTrackForRef(ref), ref.property());
+        if (selectedKeyframe != null) edit.watch(selectedTrack(false), selectedProperty);
+        if (includeRipple && isRippleRetimeEnabled()) {
+            for (var track : project.getTracks()) {
+                for (var property : track.getAnimatedProperties()) edit.watch(track, property);
             }
-        } else if (selectedEntity != null && selectedKeyframe != null && selectedProperty != null) {
-            EntityTrack track = selectedTrack(false);
-            if (track == null) return;
-            double oldTime = selectedKeyframe.getTimeMs();
-            double newTime = clampOrExpandTimeline(snapTime(oldTime + deltaMs));
-            cmds.add(PuppeteerCommand.moveKeyframe(selectedKeyframe, oldTime, newTime));
-        } else {
-            return;
-        }
-        if (commandStack != null && !cmds.isEmpty()) {
-            commandStack.execute(PuppeteerCommand.composite("Nudge keyframes", cmds));
-        } else {
-            for (PuppeteerCommand cmd : cmds) cmd.execute();
-        }
-        // Re-sort affected tracks
-        if (selectionModel.hasSelection()) {
-            for (KeyframeSelectionModel.KeyframeRef ref : selectionModel.getSelectedOrdered()) {
-                EntityTrack track = ref.entityName() != null ? project.getTrack(ref.entityName()) : null;
-                if (track != null && ref.property() != null) track.sortKeyframes(ref.property());
+            for (var group : project.getGroups()) {
+                var track = group.getGroupTrack();
+                for (var property : track.getAnimatedProperties()) edit.watch(track, property);
             }
-        } else if (selectedProperty != null) {
-            EntityTrack track = selectedTrack(false);
-            if (track != null) track.sortKeyframes(selectedProperty);
         }
+        return edit;
+    }
+
+    Runnable captureSelection() {
+        var refs = List.copyOf(selectionModel.getSelected());
+        var primary = selectedKeyframe;
+        var property = selectedProperty;
+        String name = selectedEntity;
+        boolean group = selectedGroup;
+        double time = project.getPlayheadMs();
+        return () -> {
+            setSelectedTarget(name, group);
+            selectedProperty = property;
+            selectedKeyframe = primary;
+            selectionModel.replaceSelection(refs);
+            project.setPlayheadMs(time);
+        };
+    }
+
+    void refreshSelection() {
+        var valid = selectionModel.getSelectedOrdered().stream().filter(ref -> {
+            var track = resolveTrackForRef(ref);
+            return track != null && track.getKeyframes(ref.property()).contains(ref.keyframe());
+        }).toList();
+        selectionModel.replaceSelection(new LinkedHashSet<>(valid));
+        if (valid.stream().noneMatch(ref -> ref.keyframe() == selectedKeyframe)) {
+            selectedKeyframe = valid.isEmpty() ? null : valid.get(valid.size() - 1).keyframe();
+        }
+        notifyKeyframeSelectionChanged();
+    }
+
+    private boolean finishEdit(KeyframeEdits edit, String name) {
+        PuppeteerCommand change = edit.finish(name);
+        if (change == null) return false;
+        if (commandStack != null) commandStack.pushExecuted(change);
+        notifyKeyframeSelectionChanged();
         notifyEdited();
         render();
+        return true;
+    }
+
+    public void nudgeSelectedKeyframes(double deltaMs) {
+        if (!selectionModel.hasSelection() && selectedKeyframe != null) {
+            selectionModel.select(KeyframeSelectionModel.ref(currentStorageSelectionName(), selectedProperty, selectedKeyframe));
+        }
+        if (!selectionModel.hasSelection() || !Double.isFinite(deltaMs)) return;
+        var before = watchSelection(true);
+        selectionModel.moveSelected(project, deltaMs, snapEnabled && Math.abs(deltaMs) > 1 ? snapStepMs : 0);
+        finishEdit(before, "Nudge keyframes");
     }
 
     public boolean distributeSelectedKeyframes() {
         if (selectionModel.getSelectionCount() < 3) return false;
+        var before = watchSelection(false);
         selectionModel.distributeSelected(project, snapEnabled ? snapStepMs : 0.0);
-        notifyEdited();
-        render();
-        return true;
+        return finishEdit(before, "Distribute keyframes");
     }
 
     public boolean reverseSelectedKeyframes() {
         if (selectionModel.getSelectionCount() < 2) return false;
+        var before = watchSelection(false);
         selectionModel.reverseSelected(project, snapEnabled ? snapStepMs : 0.0);
-        notifyEdited();
-        render();
-        return true;
+        return finishEdit(before, "Reverse keyframes");
     }
 
     public boolean stretchSelectedKeyframes(double factor) {
         if (selectionModel.getSelectionCount() < 2) return false;
+        var before = watchSelection(false);
         selectionModel.stretchSelected(project, factor, snapEnabled ? snapStepMs : 0.0);
-        notifyEdited();
-        render();
-        return true;
+        return finishEdit(before, "Stretch keyframes");
     }
 
     public boolean isRippleRetimeEnabled() {
@@ -561,6 +648,7 @@ public class TimelinePanel extends VBox {
 
     public void setRippleRetimeEnabled(boolean enabled) {
         selectionModel.setRippleRetimeEnabled(enabled);
+        ripple.setSelected(enabled);
     }
 
     public boolean copySelectedKeyframes() {
@@ -610,6 +698,7 @@ public class TimelinePanel extends VBox {
         PropertyType previousProperty = selectedProperty;
 
         Set<KeyframeSelectionModel.KeyframeRef> previousRefs = new LinkedHashSet<>(selectionModel.getSelected());
+        var edit = new KeyframeEdits(project, this);
         selectionModel.clearSelection();
         selectedKeyframe = null;
 
@@ -619,6 +708,7 @@ public class TimelinePanel extends VBox {
             PropertyType property = entry.property();
             PasteTarget target = resolvePasteTarget(entry, selectedTargetTrack, retargetSingleSource);
             if (target == null || !isPropertySupportedForTarget(property, target.selectionName(), target.group())) continue;
+            edit.watch(target.track(), property);
             Keyframe copy = entry.keyframe().copy();
             copy.setTimeMs(clampOrExpandTimeline(snapTime(playhead + entry.offsetMs())));
             Keyframe inserted = target.track().upsertKeyframe(property, copy);
@@ -640,10 +730,7 @@ public class TimelinePanel extends VBox {
         }
 
         if (firstProperty != null) selectedProperty = firstProperty;
-        if (onKeyframeSelected != null) onKeyframeSelected.accept(selectedKeyframe);
-        notifyEdited();
-        render();
-        return true;
+        return finishEdit(edit, "Paste keyframes");
     }
 
     public boolean duplicateSelectedKeyframes(double deltaMs) {
@@ -651,6 +738,7 @@ public class TimelinePanel extends VBox {
         List<ClipboardEntry> entries = collectClipboardEntries();
         if (entries.isEmpty()) return false;
 
+        var edit = new KeyframeEdits(project, this);
         selectionModel.clearSelection();
         selectedKeyframe = null;
 
@@ -660,6 +748,7 @@ public class TimelinePanel extends VBox {
             PropertyType property = entry.property();
             PasteTarget target = resolvePasteTarget(entry, null, false);
             if (target == null || !isPropertySupportedForTarget(property, target.selectionName(), target.group())) continue;
+            edit.watch(target.track(), property);
             Keyframe copy = entry.keyframe().copy();
             copy.setTimeMs(clampOrExpandTimeline(snapTime(entry.keyframe().getTimeMs() + deltaMs)));
             Keyframe inserted = target.track().upsertKeyframe(property, copy);
@@ -678,10 +767,7 @@ public class TimelinePanel extends VBox {
         }
 
         if (firstProperty != null) selectedProperty = firstProperty;
-        if (onKeyframeSelected != null) onKeyframeSelected.accept(selectedKeyframe);
-        notifyEdited();
-        render();
-        return true;
+        return finishEdit(edit, "Duplicate keyframes");
     }
 
     private double computeRequiredHeight() {
@@ -739,7 +825,63 @@ public class TimelinePanel extends VBox {
             + " -fx-faint-focus-color: transparent;";
     }
 
+    private List<MenuItem> easingChoices() {
+        return List.of(
+            easingMenuItem("Linear", Easing.Type.LINEAR),
+            easingMenuItem("Ease In (Quad)", Easing.Type.EASE_IN_QUAD),
+            easingMenuItem("Ease Out (Quad)", Easing.Type.EASE_OUT_QUAD),
+            easingMenuItem("Ease In-Out (Quad)", Easing.Type.EASE_IN_OUT_QUAD),
+            new SeparatorMenuItem(),
+            easingMenuItem("Ease In (Cubic)", Easing.Type.EASE_IN_CUBIC),
+            easingMenuItem("Ease Out (Cubic)", Easing.Type.EASE_OUT_CUBIC),
+            easingMenuItem("Ease In-Out (Cubic)", Easing.Type.EASE_IN_OUT_CUBIC)
+        );
+    }
+
+    private double[] selectionSpan() {
+        var keys = selectionModel.getSelectedOrdered();
+        if (keys.isEmpty()) return null;
+        var first = keys.get(0);
+        double start = first.keyframe().getTimeMs();
+        double end = keys.get(keys.size() - 1).keyframe().getTimeMs();
+        if (end <= start) {
+            var track = resolveTrackForRef(first);
+            if (track == null) return null;
+            for (var key : track.getKeyframes(first.property())) {
+                if (key.getTimeMs() >= end) break;
+                start = key.getTimeMs();
+            }
+        }
+        return end > start ? new double[]{start, end} : null;
+    }
+
+    private void toggleSelectionLoop() {
+        double[] span = selectionSpan();
+        double start = project.getLoopStartMs(), end = project.getLoopEndMs();
+        boolean looping = project.isLooping();
+        boolean clear = project.hasLoopRegion() && looping;
+        if (!clear && span == null) return;
+        var edit = new PuppeteerCommand(clear ? "Clear loop" : "Loop selection", () -> {
+            if (clear) project.clearLoopRegion();
+            else project.setLoopRegion(span[0], span[1]);
+            project.setLooping(!clear);
+        }, () -> {
+            if (end > start) project.setLoopRegion(start, end);
+            else project.clearLoopRegion();
+            project.setLooping(looping);
+        });
+        if (commandStack == null) edit.execute();
+        else commandStack.execute(edit);
+        notifyEdited();
+        render();
+    }
+
     private void render() {
+        addProperty.setDisable(selectedEntity == null);
+        easing.setDisable(!selectionModel.hasSelection());
+        boolean looping = project.hasLoopRegion() && project.isLooping();
+        loopSelection.setText(looping ? "Clear loop" : "Loop selection");
+        loopSelection.setDisable(!looping && selectionSpan() == null);
         if (graphMode) {
             graphEditorPanel.sync(scrollX, pixelsPerMs,
                 selectedEntity, selectedGroup, selectedProperty, selectedKeyframe);
@@ -1186,7 +1328,7 @@ public class TimelinePanel extends VBox {
     }
 
     private boolean shouldShowExpressionTrack(String entityName, boolean selected) {
-        if (selected) return true;
+        if (selected && showAll.isSelected()) return true;
         if (entityName == null || entityName.isBlank()) return false;
         return project.getEditorEventCues().stream()
             .filter(TimelinePanel::isExpressionCue)
@@ -1532,7 +1674,8 @@ public class TimelinePanel extends VBox {
             }
             draggingKeyframe = selectedKeyframe != null;
             dragAnchorX = x;
-            captureDragStartTimes();
+            dragEdit = draggingKeyframe ? watchSelection(true) : null;
+            dragScrollMs = 0;
             notifyTargetSelectionChanged();
             notifyKeyframeSelectionChanged();
             render();
@@ -1580,16 +1723,7 @@ public class TimelinePanel extends VBox {
             render();
         } else if (draggingKeyframe && selectedKeyframe != null) {
             double dt = (e.getX() - dragAnchorX) / pixelsPerMs;
-            if (!dragStartTimes.isEmpty()) {
-                for (Map.Entry<KeyframeSelectionModel.KeyframeRef, Double> entry : dragStartTimes.entrySet()) {
-                    Keyframe moving = entry.getKey().keyframe();
-                    double next = clampOrExpandTimeline(snapTime(entry.getValue() + dt));
-                    moving.setTimeMs(next);
-                }
-            } else {
-                double next = clampOrExpandTimeline(snapTime(selectedKeyframe.getTimeMs() + dt));
-                selectedKeyframe.setTimeMs(next);
-            }
+            dragKeys(dt + dragScrollMs);
             lastDragMouseX = e.getX();
             ensureDragAutoScrollRunning();
             render();
@@ -1630,35 +1764,7 @@ public class TimelinePanel extends VBox {
                 notifyEdited();
             }
         }
-        if (draggingKeyframe && selectedEntity != null) {
-            // Build undo commands for the drag
-            if (commandStack != null && !dragStartTimes.isEmpty()) {
-                List<PuppeteerCommand> cmds = new ArrayList<>();
-                for (Map.Entry<KeyframeSelectionModel.KeyframeRef, Double> entry : dragStartTimes.entrySet()) {
-                    Keyframe kf = entry.getKey().keyframe();
-                    double oldTime = entry.getValue();
-                    double newTime = kf.getTimeMs();
-                    if (Math.abs(oldTime - newTime) > 0.001) {
-                        cmds.add(PuppeteerCommand.moveKeyframe(kf, oldTime, newTime));
-                    }
-                }
-                if (!cmds.isEmpty()) {
-                    // Already executed (drag mutated directly), so push a pre-executed composite
-                    commandStack.pushExecuted(PuppeteerCommand.composite("Drag keyframes", cmds));
-                }
-            }
-            EntityTrack track = selectedTrack(false);
-            if (track != null) {
-                Set<PropertyType> affectedProperties = collectSelectedProperties(track);
-                if (affectedProperties.isEmpty() && selectedProperty != null) {
-                    affectedProperties.add(selectedProperty);
-                }
-                for (PropertyType prop : affectedProperties) {
-                    track.sortKeyframes(prop);
-                }
-            }
-            notifyEdited();
-        }
+        if (draggingKeyframe && dragEdit != null) finishEdit(dragEdit, "Drag keyframes");
         if (marqueeSelecting) {
             applyMarqueeSelection(e.isShiftDown());
             marqueeSelecting = false;
@@ -1669,7 +1775,7 @@ public class TimelinePanel extends VBox {
         draggingExpressionCue = false;
         expressionDragScrollOffsetMs = 0.0;
         canvas.setCursor(javafx.scene.Cursor.DEFAULT);
-        dragStartTimes.clear();
+        dragEdit = null;
         marqueeSelecting = false;
         render();
     }
@@ -2014,30 +2120,10 @@ public class TimelinePanel extends VBox {
         }
     }
 
-    private void captureDragStartTimes() {
-        dragStartTimes.clear();
-        if (selectionModel.hasSelection()) {
-            for (KeyframeSelectionModel.KeyframeRef ref : selectionModel.getSelectedOrdered()) {
-                dragStartTimes.put(ref, ref.keyframe().getTimeMs());
-            }
-        } else if (selectedKeyframe != null) {
-            dragStartTimes.put(KeyframeSelectionModel.ref(currentStorageSelectionName(), selectedProperty, selectedKeyframe),
-                selectedKeyframe.getTimeMs());
-        }
-    }
-
-    private Set<PropertyType> collectSelectedProperties(EntityTrack track) {
-        Set<PropertyType> props = new HashSet<>();
-        if (track == null || !selectionModel.hasSelection()) return props;
-        for (PropertyType prop : editablePropertiesForSelection()) {
-            for (Keyframe kf : track.getKeyframes(prop)) {
-                if (isSelected(track.getEntityName(), prop, kf)) {
-                    props.add(prop);
-                    break;
-                }
-            }
-        }
-        return props;
+    private void dragKeys(double delta) {
+        if (dragEdit == null) return;
+        dragEdit.restore();
+        selectionModel.moveSelected(project, delta, snapEnabled ? snapStepMs : 0);
     }
 
     private Map<PropertyType, List<Keyframe>> selectedKeyframesByProperty(EntityTrack track) {
@@ -2158,8 +2244,18 @@ public class TimelinePanel extends VBox {
     public void clearKeyframeSelection() {
         selectionModel.clearSelection();
         selectedKeyframe = null;
-        dragStartTimes.clear();
+        dragEdit = null;
         if (onKeyframeSelected != null) onKeyframeSelected.accept(null);
+    }
+
+    private void revealSelectedLane() {
+        for (TrackRow row : buildVisibleRows()) {
+            if (!Objects.equals(row.selectionName(), selectedEntity) || row.property() != selectedProperty) continue;
+            if (row.y() < HEADER_HEIGHT) scrollY += row.y() - HEADER_HEIGHT;
+            else scrollY += Math.max(0, row.y() + row.height() - canvas.getHeight());
+            refresh();
+            break;
+        }
     }
 
     private List<TrackRow> buildVisibleRows() {
@@ -2334,26 +2430,10 @@ public class TimelinePanel extends VBox {
 
     private boolean shouldShowPropertyTrack(EntityTrack track, boolean isSelected, boolean groupTrack, boolean runtimeCameraTrack, PropertyType property) {
         if (property == null) return false;
-        if (runtimeCameraTrack) {
-            return property.isCameraProperty() && ((track != null && track.hasKeyframes(property)) || isSelected);
-        }
-        if (track == null) return false;
-        if (groupTrack) {
-            return isGroupProperty(property) && (track.hasKeyframes(property) || isSelected);
-        }
-        if (property.isCameraProperty()) {
-            return false;
-        }
-        if (track.hasKeyframes(property)) {
-            return true;
-        }
-        if (!isSelected) {
-            return false;
-        }
-        if (property.isEntityProperty()) {
-            return true;
-        }
-        return property == selectedProperty;
+        if (runtimeCameraTrack != property.isCameraProperty()) return false;
+        if (groupTrack && !isGroupProperty(property)) return false;
+        return (track != null && track.hasKeyframes(property))
+            || (isSelected && (showAll.isSelected() || property == selectedProperty));
     }
 
     private PropertyType defaultPropertyForSelection() {
@@ -2635,15 +2715,9 @@ public class TimelinePanel extends VBox {
                     double next = clampOrExpandTimeline(snapTime(
                         expressionDragStartTimeMs + expressionDragScrollOffsetMs + pointerDelta));
                     selectedExpressionCue.setTimeMs(next);
-                } else if (!dragStartTimes.isEmpty()) {
-                    for (Map.Entry<KeyframeSelectionModel.KeyframeRef, Double> entry : dragStartTimes.entrySet()) {
-                        Keyframe moving = entry.getKey().keyframe();
-                        double next = clampOrExpandTimeline(snapTime(moving.getTimeMs() + timeDelta));
-                        moving.setTimeMs(next);
-                    }
-                } else if (selectedKeyframe != null) {
-                    double next = clampOrExpandTimeline(snapTime(selectedKeyframe.getTimeMs() + timeDelta));
-                    selectedKeyframe.setTimeMs(next);
+                } else if (dragEdit != null) {
+                    dragScrollMs += timeDelta;
+                    dragKeys((lastDragMouseX - dragAnchorX) / pixelsPerMs + dragScrollMs);
                 }
                 render();
             }
@@ -2768,16 +2842,7 @@ public class TimelinePanel extends VBox {
             new SeparatorMenuItem());
 
         Menu easingPresets = new Menu("Set Easing");
-        easingPresets.getItems().addAll(
-            easingMenuItem("Linear", Easing.Type.LINEAR),
-            easingMenuItem("Ease In (Quad)", Easing.Type.EASE_IN_QUAD),
-            easingMenuItem("Ease Out (Quad)", Easing.Type.EASE_OUT_QUAD),
-            easingMenuItem("Ease In-Out (Quad)", Easing.Type.EASE_IN_OUT_QUAD),
-            new SeparatorMenuItem(),
-            easingMenuItem("Ease In (Cubic)", Easing.Type.EASE_IN_CUBIC),
-            easingMenuItem("Ease Out (Cubic)", Easing.Type.EASE_OUT_CUBIC),
-            easingMenuItem("Ease In-Out (Cubic)", Easing.Type.EASE_IN_OUT_CUBIC)
-        );
+        easingPresets.getItems().addAll(easingChoices());
         Menu interpMenu = new Menu("Interpolation");
         for (Easing.Interpolation interp : Easing.Interpolation.values()) {
             MenuItem mi = new MenuItem(interp.name());
@@ -2981,6 +3046,7 @@ public class TimelinePanel extends VBox {
         } else {
             for (PuppeteerCommand cmd : cmds) cmd.execute();
         }
+        notifyKeyframeSelectionChanged();
         notifyEdited();
         render();
     }

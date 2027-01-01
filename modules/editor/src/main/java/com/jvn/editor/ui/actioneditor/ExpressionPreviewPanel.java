@@ -21,7 +21,7 @@ import java.util.function.Consumer;
  * the list, preview an expression by selecting it, and then either turn it into a keyframe or clear the
  * preview.
  *
- * <p>The panel only shows names and reports what the user does; {@link PuppeteerWindow} draws the expression
+ * <p>The panel shows thumbnails and reports what the user does; {@link PuppeteerWindow} draws the expression
  * and creates the keyframe. A preview is temporary and never changes the animation by itself.
  * {@link #setCharacterContext} has to be called whenever another character is selected. See
  * docs/superpowers/specs/2026-08-19-puppeteer-expression-preview-design.md for the design.
@@ -31,7 +31,7 @@ public final class ExpressionPreviewPanel extends VBox {
     private final Label headerLabel = new Label("No character selected");
     private final TextField filterField = new TextField();
     private final ListView<String> listView = new ListView<>();
-    private final Button applyButton = new Button("Apply");
+    private final Button applyButton = new Button("Key expression");
     private final Button clearButton = new Button("Clear");
 
     private List<String> allExpressionNames = List.of();
@@ -49,13 +49,54 @@ public final class ExpressionPreviewPanel extends VBox {
     private Runnable onClear;
 
     /** Creates an empty panel for no character. */
+    private java.util.function.BiFunction<String, String, List<String>> thumbnailPaths;
+
+    void setThumbnailPaths(java.util.function.BiFunction<String, String, List<String>> paths) {
+        thumbnailPaths = paths;
+    }
+
+    private final java.util.Map<String, javafx.scene.image.Image> images = new java.util.LinkedHashMap<>();
+
     public ExpressionPreviewPanel() {
         super(6);
         setPadding(new Insets(8));
         headerLabel.getStyleClass().add("expression-preview-header");
         filterField.setPromptText("Filter expressions…");
         filterField.textProperty().addListener((obs, oldV, newV) -> refreshList());
-        listView.setPrefHeight(220);
+        listView.setId("puppeteer-expressions");
+        listView.setPrefHeight(166);
+        listView.setFixedCellSize(52);
+        listView.setCellFactory(list -> new javafx.scene.control.ListCell<>() {
+            @Override protected void updateItem(String name, boolean empty) {
+                super.updateItem(name, empty);
+                setGraphic(null);
+                setText(empty ? null : name);
+                if (empty || name == null || thumbnailPaths == null) return;
+                var stack = new javafx.scene.layout.StackPane();
+                stack.setPrefSize(48, 46);
+                for (String path : thumbnailPaths.apply(activeCharacterId, name)) {
+                    if (path == null || path.isBlank()) continue;
+                    var image = images.computeIfAbsent(path, file -> new javafx.scene.image.Image(
+                        new java.io.File(file).toURI().toString(), 160, 256, true, true, true));
+                    var view = new javafx.scene.image.ImageView(image);
+                    view.setFitWidth(48);
+                    view.setFitHeight(46);
+                    view.setPreserveRatio(true);
+                    // In tall sprites the face occupies only a few pixels at list size.
+                    view.viewportProperty().bind(javafx.beans.binding.Bindings.createObjectBinding(() -> {
+                        double width = image.getWidth(), height = image.getHeight();
+                        if (width <= 0 || height <= width * 1.4) return null;
+                        return new javafx.geometry.Rectangle2D(0, 0, width, width);
+                    }, image.widthProperty(), image.heightProperty()));
+                    stack.getChildren().add(view);
+                }
+                if (!stack.getChildren().isEmpty()) setGraphic(stack);
+            }
+        });
+        applyButton.setId("puppeteer-key-expression");
+        applyButton.setGraphic(com.jvn.editor.ui.PuppeteerAeroIcon.artwork("pose", 15));
+        applyButton.getStyleClass().add("puppeteer-command");
+        clearButton.getStyleClass().add("puppeteer-command");
         VBox.setVgrow(listView, Priority.ALWAYS);
         listView.getSelectionModel().selectedItemProperty().addListener((obs, oldV, newV) -> {
             if (newV == null) return;
@@ -93,6 +134,7 @@ public final class ExpressionPreviewPanel extends VBox {
      * @param currentExpressionName expression that it has now; blank or {@code null} is shown as "neutral"
      */
     public void setCharacterContext(String characterId, List<String> expressionNames, String currentExpressionName) {
+        if (!java.util.Objects.equals(activeCharacterId, characterId)) images.clear();
         this.activeCharacterId = characterId;
         this.allExpressionNames = expressionNames == null ? List.of() : List.copyOf(expressionNames);
         this.currentExpressionName = currentExpressionName;
@@ -104,13 +146,14 @@ public final class ExpressionPreviewPanel extends VBox {
     }
 
     /**
-     * Updates the heading and the buttons for a preview that was started or ended elsewhere. The selection in
-     * the list stays as it is, and no callback is called.
+     * Updates the heading and the buttons for a preview that was started or ended elsewhere. Ending a preview clears
+     * the selection without firing the preview callbacks.
      *
      * @param expressionName expression being tried, or {@code null} for none
      */
     public void setPreviewingState(String expressionName) {
         this.previewingExpressionName = expressionName;
+        if (expressionName == null) listView.getSelectionModel().clearSelection();
         updateHeaderAndButtons();
     }
 

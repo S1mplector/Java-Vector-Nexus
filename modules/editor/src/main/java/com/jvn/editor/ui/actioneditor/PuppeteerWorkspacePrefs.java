@@ -26,6 +26,7 @@ import java.util.Properties;
  * the user. The object isn't safe for use by several threads at once.
  */
 public final class PuppeteerWorkspacePrefs {
+    public static final String DIVIDER_TOP_RIGHT = "divider.top.right";
     public static final String DIVIDER_TOP = "divider.top";          // left pane vs preview
     public static final String DIVIDER_BOTTOM = "divider.bottom";    // keyframe editor vs timeline
     public static final String DIVIDER_CONTENT = "divider.content";  // top half vs bottom half

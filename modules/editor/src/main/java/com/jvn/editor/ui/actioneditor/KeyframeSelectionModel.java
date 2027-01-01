@@ -229,8 +229,8 @@ public class KeyframeSelectionModel {
 
     /**
      * Moves the selected keyframes in time. If one ends up after the end of the timeline, the timeline is
-     * extended to half a second after it. With ripple retime, all keyframes of entities after the last selected
-     * one move along; those of groups don't.
+     * extended to half a second after it. With ripple retime, later keys on unlocked entity and group tracks
+     * move by the same amount.
      *
      * @param project project that contains the keyframes; {@code null} does nothing
      * @param deltaMs how far to move in milliseconds; negative for earlier
@@ -245,34 +245,28 @@ public class KeyframeSelectionModel {
             .max()
             .orElse(Double.NEGATIVE_INFINITY);
 
-        double maxNewTime = 0.0;
-        for (KeyframeRef ref : refs) {
-            double newTime = snap(ref.keyframe().getTimeMs() + deltaMs, snap);
-            newTime = Math.max(0.0, newTime);
-            ref.keyframe().setTimeMs(newTime);
-            maxNewTime = Math.max(maxNewTime, newTime);
-        }
-        if (maxNewTime > project.getTotalDurationMs()) {
-            double padded = Math.ceil(maxNewTime / 500.0) * 500.0;
-            project.setTotalDurationMs(Math.max(padded, maxNewTime + 500));
-        }
-
-        if (rippleRetimeEnabled && Double.isFinite(latestSelectedTime)) {
-            for (EntityTrack track : project.getTracks()) {
-                for (PropertyType prop : PropertyType.values()) {
-                    for (Keyframe keyframe : track.getKeyframes(prop)) {
-                        if (containsKeyframe(track.getEntityName(), prop, keyframe)) continue;
-                        if (keyframe.getTimeMs() > latestSelectedTime) {
-                            double newTime = snap(keyframe.getTimeMs() + deltaMs, snap);
-                            keyframe.setTimeMs(Math.max(0.0, newTime));
+        double first = refs.get(0).keyframe().getTimeMs();
+        double shift = Math.max(0, snap(first + deltaMs, snap)) - first;
+        if (Math.abs(shift) < 1e-9) return;
+        double end = latestSelectedTime + shift;
+        if (rippleRetimeEnabled) {
+            List<EntityTrack> tracks = new ArrayList<>();
+            project.getTracks().forEach(tracks::add);
+            for (var group : project.getGroups()) tracks.add(group.getGroupTrack());
+            for (EntityTrack track : tracks) {
+                if (track.isLocked()) continue;
+                for (PropertyType prop : track.getAnimatedProperties()) {
+                    for (Keyframe key : track.getKeyframes(prop)) {
+                        if (key.getTimeMs() > latestSelectedTime) {
+                            key.setTimeMs(key.getTimeMs() + shift);
+                            end = Math.max(end, key.getTimeMs());
                         }
                     }
-                    track.sortKeyframes(prop);
                 }
             }
-            return;
         }
-
+        for (var ref : refs) ref.keyframe().setTimeMs(ref.keyframe().getTimeMs() + shift);
+        if (end > project.getTotalDurationMs()) project.setTotalDurationMs(end + 500);
         sortAffectedTracks(project);
     }
 
@@ -379,19 +373,12 @@ public class KeyframeSelectionModel {
         return ChannelCategory.TRANSFORM;
     }
 
-    /** Returns whether a keyframe of an entity is selected. */
-    private boolean containsKeyframe(String entityName, PropertyType property, Keyframe keyframe) {
-        return selected.contains(new KeyframeRef(entityName, property, keyframe));
-    }
-
-    /**
-     * Restores the order of the keyframes in the tracks of entities with a selected keyframe. The tracks of
-     * groups aren't sorted.
-     */
+    /** Keep selected entity and group channels in chronological order. */
     private void sortAffectedTracks(AnimationProject project) {
         Set<String> entities = getSelectedEntityNames();
         for (String entity : entities) {
-            EntityTrack track = project.getTrack(entity);
+            var group = project.getGroup(entity);
+            EntityTrack track = group != null ? group.getGroupTrack() : project.getTrack(entity);
             if (track == null) continue;
             for (PropertyType property : PropertyType.values()) {
                 track.sortKeyframes(property);

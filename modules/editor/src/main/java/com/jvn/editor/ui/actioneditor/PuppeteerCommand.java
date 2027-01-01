@@ -156,21 +156,11 @@ public class PuppeteerCommand {
      */
     public static PuppeteerCommand upsertKeyframe(EntityTrack track, PropertyType prop, double timeMs, double newValue) {
         Keyframe existing = track.findKeyframeAt(prop, timeMs);
-        if (existing != null) {
-            double oldValue = existing.getValue();
-            return new PuppeteerCommand("Upsert keyframe",
-                () -> track.upsertKeyframe(prop, new Keyframe(timeMs, newValue)),
-                () -> existing.setValue(oldValue)
-            );
-        } else {
-            return new PuppeteerCommand("Add keyframe (drag)",
-                () -> track.upsertKeyframe(prop, new Keyframe(timeMs, newValue)),
-                () -> {
-                    Keyframe added = track.findKeyframeAt(prop, timeMs);
-                    if (added != null) track.removeKeyframe(prop, added);
-                }
-            );
-        }
+        if (existing == null) return addKeyframe(track, prop, new Keyframe(timeMs, newValue));
+        double oldValue = existing.getValue();
+        return new PuppeteerCommand("Upsert keyframe",
+            () -> track.upsertKeyframe(prop, new Keyframe(timeMs, newValue)),
+            () -> track.upsertKeyframe(prop, new Keyframe(timeMs, oldValue)));
     }
 
     /**

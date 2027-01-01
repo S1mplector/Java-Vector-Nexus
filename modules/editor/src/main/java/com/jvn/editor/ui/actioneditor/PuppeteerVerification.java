@@ -181,16 +181,9 @@ final class PuppeteerVerification {
             .noneMatch(message -> message.severity() == TimelineDiagnostic.Severity.ERROR);
     }
 
-    /**
-     * Warns if the timeline has no tracks, groups, audio cues or event cues at all. A track without keyframes
-     * counts as content here.
-     */
+    /** Only authored keys, cues or a deliberate wait can be applied to a new script block. */
     private static void diagnoseContent(AnimationProject project, List<TimelineDiagnostic.Message> messages) {
-        boolean hasTracks = project.getTracks().iterator().hasNext();
-        boolean hasGroups = project.getGroups().iterator().hasNext();
-        boolean hasAudio = !project.getAudioCues().isEmpty();
-        boolean hasEvents = !project.getEditorEventCues().isEmpty();
-        if (!hasTracks && !hasGroups && !hasAudio && !hasEvents) {
+        if (!project.hasTimelineContent()) {
             messages.add(new TimelineDiagnostic.Message(
                 TimelineDiagnostic.Severity.WARNING,
                 "(timeline)",

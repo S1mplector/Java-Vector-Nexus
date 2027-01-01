@@ -9,6 +9,7 @@ import java.util.Objects;
 import com.jvn.core.animation.Easing;
 import com.jvn.core.animation.EasingSpec;
 import com.jvn.editor.ui.CssIcon;
+import com.jvn.editor.ui.PuppeteerAeroIcon;
 import com.jvn.editor.ui.EditorDialogs;
 import com.jvn.editor.ui.ProjectViewportSpec;
 import com.jvn.editor.ui.SidebarToolHelp;
@@ -41,7 +42,7 @@ public class KeyframeEditor extends VBox {
         RUNTIME_CAMERA
     }
 
-    private final Label lblTargetCaption;
+    private final Button addKey = new Button("Key property   K", PuppeteerAeroIcon.artwork("pose", 15));
     private final Label lblEntity;
     private final Label lblProperty;
     private final Label lblTargetContextHint;
@@ -112,8 +113,6 @@ public class KeyframeEditor extends VBox {
         "-fx-text-fill: #a0a0a0; -fx-font-size: 11px;";
     private static final String META_CAPTION_STYLE =
         "-fx-text-fill: #7f7f7f; -fx-font-size: 10px; -fx-font-weight: bold;";
-    private static final String META_VALUE_STYLE =
-        "-fx-text-fill: #f0f0f0; -fx-font-size: 16px; -fx-font-weight: bold;";
     private static final String SUBTLE_HINT_STYLE =
         "-fx-text-fill: #909090; -fx-font-size: 10px;";
     private static final String SECONDARY_BUTTON_STYLE =
@@ -152,6 +151,10 @@ public class KeyframeEditor extends VBox {
     private String activePresetEditId;
     private String activePresetEditName;
     private EasingSpec curveEditBaselineSpec = EasingSpec.cubicBezier(0.25, 0.10, 0.25, 1.00);
+    boolean isAdjusting() {
+        return sliderTime.isValueChanging() || sliderValue.isValueChanging() || curveEditor.isDraggingHandle();
+    }
+
     private Runnable onKeyframeChanged;
     private Runnable onDeleteRequested;
     private java.util.function.BiConsumer<Double, Double> onPivotPresetApplied;
@@ -162,49 +165,55 @@ public class KeyframeEditor extends VBox {
 
     public KeyframeEditor() {
         setSpacing(10);
-        setPadding(new Insets(10, 10, 8, 10));
+        setPadding(new Insets(6, 6, 5, 8));
         setFillWidth(true);
         setStyle(PANEL_STYLE);
         setMinHeight(200);
 
-        Label header = new Label("Keyframe Editor");
-        header.setStyle(HEADER_STYLE);
-
+        getStyleClass().add("puppeteer-key-editor");
+        lblEntity = new Label("Choose a target");
+        lblEntity.setStyle(HEADER_STYLE);
+        lblEntity.setMinWidth(0);
+        var targetTip = new Tooltip();
+        targetTip.textProperty().bind(lblEntity.textProperty());
+        lblEntity.setTooltip(targetTip);
+        lblProperty = new Label();
+        lblProperty.setStyle("-fx-text-fill: #efbe82; -fx-font-size: 12px; -fx-font-weight: bold;");
+        lblProperty.setMinWidth(0);
+        lblProperty.setWrapText(true);
+        lblProperty.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(lblProperty, Priority.ALWAYS);
         lblSelectionMode = new Label("No Selection");
         lblSelectionMode.setStyle(BADGE_IDLE_STYLE);
 
-        HBox headerRow = new HBox(8, header,
+        var chevron = new Label("›");
+        chevron.setStyle("-fx-text-fill: #96846e; -fx-font-size: 17px;");
+        chevron.visibleProperty().bind(lblProperty.textProperty().isNotEmpty());
+        chevron.managedProperty().bind(chevron.visibleProperty());
+        HBox headerRow = new HBox(6, lblEntity, chevron, lblProperty, lblSelectionMode,
             SidebarToolHelp.button(this, "Keyframe Editor",
                 "Inspect and edit the selected keyframe's properties.\n\n" +
                 "• Time — position of the keyframe on the timeline in milliseconds\n" +
                 "• Value — the numeric value of the animated property at this keyframe\n" +
-                "• Easing — the interpolation curve applied from this keyframe to the next\n" +
+                "• Easing — the interpolation curve used to arrive at this keyframe\n" +
                 "  – Click \"…\" to open the curve editor for precise bezier control\n" +
                 "  – \"Presets\" opens the saved easing preset library\n" +
                 "• Pivot Anchors — quick-set pivot X/Y presets (top-left, center, etc.)\n\n" +
                 "Multi-selection mode activates when two or more keyframes are selected,\n" +
-                "enabling batch time/value offsets across the entire selection."),
-            createSpacer(), lblSelectionMode);
+                "enabling batch time/value offsets across the entire selection."));
         headerRow.setAlignment(Pos.CENTER_LEFT);
 
-        lblEmptyHint = new Label("Select a keyframe in the timeline to edit timing, value, easing, and curve behavior here.");
-        lblEmptyHint.setStyle(SECTION_STYLE + " -fx-text-fill: #717171; -fx-font-size: 11px;");
+        lblEmptyHint = new Label("Choose a target on the stage or select a key in the timeline.");
+        lblEmptyHint.setStyle("-fx-text-fill: #beb9b2; -fx-font-size: 12px;");
         lblEmptyHint.setWrapText(true);
+        addKey.getStyleClass().add("puppeteer-command");
+        addKey.setId("puppeteer-key-property");
+        addKey.managedProperty().bind(addKey.visibleProperty());
 
-        contentBox = new VBox(10);
+        contentBox = new VBox(7);
         contentBox.setFillWidth(true);
         contentBox.setMaxWidth(Double.MAX_VALUE);
 
-        lblTargetCaption = new Label("Target");
-        lblTargetCaption.setStyle(META_CAPTION_STYLE);
-        lblEntity = new Label("-");
-        lblEntity.setStyle(META_VALUE_STYLE);
-        lblEntity.setWrapText(true);
-        lblEntity.setMaxWidth(Double.MAX_VALUE);
-        lblProperty = new Label("-");
-        lblProperty.setStyle(META_VALUE_STYLE);
-        lblProperty.setWrapText(true);
-        lblProperty.setMaxWidth(Double.MAX_VALUE);
         lblTargetContextHint = new Label();
         lblTargetContextHint.setStyle(SUBTLE_HINT_STYLE);
         lblTargetContextHint.setWrapText(true);
@@ -223,7 +232,7 @@ public class KeyframeEditor extends VBox {
 
         tfValue = new TextField();
         tfValue.setPromptText("value");
-        tfValue.setPrefWidth(96);
+        tfValue.setPrefWidth(86);
         tfValue.setStyle(FIELD_STYLE);
         sliderValue = new Slider(-2000, 2000, 0);
         sliderValue.setTooltip(new Tooltip("Drag to adjust value"));
@@ -236,6 +245,7 @@ public class KeyframeEditor extends VBox {
         cbEasing.setCurrentSpec(EasingSpec.of(Easing.Type.LINEAR));
         btnPresetLibrary = new Button("Show Library");
         btnPresetLibrary.setTooltip(new Tooltip("Open the project easing preset library"));
+        btnPresetLibrary.setMinWidth(Region.USE_PREF_SIZE);
         btnPresetLibrary.setStyle(SECONDARY_BUTTON_STYLE);
         cbInterpolation = new ComboBox<>();
         cbInterpolation.getItems().addAll(Easing.Interpolation.values());
@@ -361,6 +371,9 @@ public class KeyframeEditor extends VBox {
         pivotBox.setManaged(false);
 
         curveEditor = new EasingCurveEditor();
+        curveEditor.setOnDragFinished(() -> {
+            if (onKeyframeChanged != null) onKeyframeChanged.run();
+        });
         curveEditor.setOnCurveSpecChanged(spec -> {
             if (currentKeyframe != null && Easing.isEditableCurve(spec != null ? spec.getType() : Easing.Type.LINEAR)) {
                 applyCurveSpec(spec, true);
@@ -388,37 +401,26 @@ public class KeyframeEditor extends VBox {
             if (onKeyframeChanged != null) onKeyframeChanged.run();
         });
 
-        VBox entityTile = buildMetaTile(lblTargetCaption, lblEntity);
-        VBox propertyTile = buildMetaTile("Property", lblProperty);
-        HBox infoRow = new HBox(10, entityTile, propertyTile);
-        infoRow.setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(entityTile, Priority.ALWAYS);
-        HBox.setHgrow(propertyTile, Priority.ALWAYS);
-        VBox targetMetaBox = new VBox(6, infoRow, lblTargetContextHint);
-        targetMetaBox.setMaxWidth(Double.MAX_VALUE);
-
-        VBox timeEditor = buildEditorRow("Time", "Timeline position", timeRow, lblTimeStepHint);
-        VBox valueEditor = buildEditorRow("Value", "Current property value", valueRow, lblValueStepHint);
-        Label nudgeHint = new Label("Arrow keys or mouse wheel nudge the focused field. Hold Shift for larger steps.");
-        nudgeHint.setStyle(SUBTLE_HINT_STYLE);
-        VBox valueSection = buildSection("Keyframe Values", timeEditor, valueEditor, nudgeHint);
-
-        HBox easingPickerRow = new HBox(8, cbEasing, btnPresetLibrary);
-        easingPickerRow.setAlignment(Pos.CENTER_LEFT);
+        tfTime.setId("puppeteer-key-time");
+        tfValue.setId("puppeteer-key-value");
+        for (var field : List.of(tfTime, tfValue)) field.setMinWidth(56);
+        installNudgeHint(tfTime, lblTimeStepHint);
+        installNudgeHint(tfValue, lblValueStepHint);
+        HBox timeEditor = propertyRow("Time (ms)", "time", timeRow);
+        HBox valueEditor = propertyRow("Value", "slider", valueRow);
+        cbInterpolation.setMinWidth(0);
+        cbEasing.setMinWidth(0);
         HBox.setHgrow(cbEasing, Priority.ALWAYS);
+        HBox easingPickerRow = new HBox(5, cbEasing, btnPresetLibrary);
+        easingPickerRow.setAlignment(Pos.CENTER_LEFT);
+        easingPickerRow.setMinWidth(0);
+        var fields = new VBox(5, timeEditor, valueEditor,
+            propertyRow("Mode", "timeline", cbInterpolation),
+            propertyRow("Easing", "curve", easingPickerRow));
+        fields.getStyleClass().add("keyframe-fields");
+        var quickEasingStrip = buildQuickEasingStrip();
 
-        VBox interpolationBox = buildLabeledControl("Interpolation", cbInterpolation);
-        interpolationBox.setMinWidth(150);
-        VBox easingBox = buildLabeledControl("Easing", easingPickerRow);
-        HBox easingSectionRow = new HBox(10, interpolationBox, easingBox);
-        easingSectionRow.setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(easingBox, Priority.ALWAYS);
-        Label easingHint = new Label("Tweens can use library presets or be converted into an editable bezier curve.");
-        easingHint.setStyle(SUBTLE_HINT_STYLE);
-        FlowPane quickEasingStrip = buildQuickEasingStrip();
-        VBox easingSection = buildSection("Interpolation + Easing", easingSectionRow, quickEasingStrip, easingHint);
-
-        HBox curveToolbar = new HBox(8, new Label("Curve Workspace"), createSpacer(), btnPlayStopAnim, btnEditCurve, btnUpdateCurvePreset, btnExpandCurveEditor);
+        FlowPane curveToolbar = new FlowPane(5, 5, new Label("Curve Workspace"), btnPlayStopAnim, btnEditCurve, btnUpdateCurvePreset, btnExpandCurveEditor);
         curveToolbar.setAlignment(Pos.CENTER_LEFT);
         ((Label) curveToolbar.getChildren().get(0)).setStyle(SECTION_TITLE_STYLE);
         FlowPane curveTransformBar = new FlowPane(8, 8);
@@ -431,13 +433,12 @@ public class KeyframeEditor extends VBox {
         );
         curveSpecRow.setAlignment(Pos.BOTTOM_LEFT);
         HBox.setHgrow(curveSpecRow.getChildren().get(0), Priority.ALWAYS);
-        HBox curveParamsRow = new HBox(
-            8,
+        FlowPane curveParamsRow = new FlowPane(
+            5, 5,
             buildLabeledControl("x1", tfCurveX1),
             buildLabeledControl("y1", tfCurveY1),
             buildLabeledControl("x2", tfCurveX2),
             buildLabeledControl("y2", tfCurveY2),
-            createSpacer(),
             btnResetCurve
         );
         curveParamsRow.setAlignment(Pos.BOTTOM_LEFT);
@@ -465,17 +466,17 @@ public class KeyframeEditor extends VBox {
         cameraBox.setStyle(TILE_STYLE);
         cameraBox.setMinWidth(180);
 
-        HBox footerRow = new HBox(8, cameraBox, createSpacer(), btnResetValue, btnDelete);
+        FlowPane footerRow = new FlowPane(6, 6, cameraBox, btnResetValue, btnDelete);
         footerRow.setAlignment(Pos.CENTER_LEFT);
 
         contentBox.getChildren().addAll(
-            targetMetaBox,
-            valueSection,
-            easingSection,
+            lblTargetContextHint,
+            batchBox,
+            fields,
+            quickEasingStrip,
             curveSection,
             springParamEditor,
             presetLibraryPanel,
-            batchBox,
             pivotBox,
             footerRow
         );
@@ -484,7 +485,7 @@ public class KeyframeEditor extends VBox {
         VBox.setVgrow(contentBox, Priority.ALWAYS);
         updateStepHints();
 
-        VBox editorBody = new VBox(10, headerRow, lblEmptyHint, contentBox);
+        VBox editorBody = new VBox(7, headerRow, lblEmptyHint, addKey, contentBox);
         editorBody.setFillWidth(true);
         editorBody.setMinWidth(0);
         editorBody.setPrefWidth(EDITOR_WORKING_WIDTH);
@@ -616,17 +617,24 @@ public class KeyframeEditor extends VBox {
         refreshPresetUiState();
     }
 
-    private VBox buildMetaTile(String title, Label valueLabel) {
-        Label titleLabel = new Label(title);
-        titleLabel.setStyle(META_CAPTION_STYLE);
-        return buildMetaTile(titleLabel, valueLabel);
+    void setOnAddKey(Runnable action) { addKey.setOnAction(event -> action.run()); }
+
+    private static void installNudgeHint(TextField field, Label hint) {
+        Tooltip tip = new Tooltip();
+        tip.textProperty().bind(hint.textProperty().concat("\nUse the arrow keys or mouse wheel. Hold Shift for larger steps."));
+        field.setTooltip(tip);
     }
 
-    private VBox buildMetaTile(Label titleLabel, Label valueLabel) {
-        VBox box = new VBox(4, titleLabel, valueLabel);
-        box.setStyle(TILE_STYLE);
-        box.setMaxWidth(Double.MAX_VALUE);
-        return box;
+    private static HBox propertyRow(String text, String icon, Node control) {
+        Label label = new Label(text, PuppeteerAeroIcon.artwork(icon, 15));
+        label.setMinWidth(78);
+        label.setPrefWidth(78);
+        label.setStyle(SECTION_TITLE_STYLE);
+        label.setLabelFor(control instanceof HBox row ? row.getChildren().get(0) : control);
+        HBox.setHgrow(control, Priority.ALWAYS);
+        var row = new HBox(5, label, control);
+        row.setAlignment(Pos.CENTER_LEFT);
+        return row;
     }
 
     private VBox buildLabeledControl(String title, Node control) {
@@ -685,22 +693,6 @@ public class KeyframeEditor extends VBox {
         btnExpandCurveEditor.setTooltip(new Tooltip(expanded
             ? "Return the curve editor to its compact height"
             : "Grow the curve editor inside the left panel"));
-    }
-
-    private VBox buildEditorRow(String title, String subtitle, Node editorNode, Label stepHint) {
-        Label titleLabel = new Label(title);
-        titleLabel.setStyle(SECTION_TITLE_STYLE);
-        Label subtitleLabel = new Label(subtitle);
-        subtitleLabel.setStyle(SUBTLE_HINT_STYLE);
-        VBox headerBox = new VBox(1, titleLabel, subtitleLabel);
-        headerBox.setAlignment(Pos.CENTER_LEFT);
-
-        HBox hintRow = new HBox(8, headerBox, createSpacer(), stepHint);
-        hintRow.setAlignment(Pos.CENTER_LEFT);
-
-        VBox box = new VBox(6, hintRow, editorNode);
-        box.setMaxWidth(Double.MAX_VALUE);
-        return box;
     }
 
     private VBox buildSection(String title, Node... content) {
@@ -873,7 +865,7 @@ public class KeyframeEditor extends VBox {
         if (kf == null) {
             syncCurveEditBaseline(EasingSpec.of(Easing.Type.LINEAR));
             clearPresetEditSession();
-            lblProperty.setText("-");
+            lblProperty.setText("");
             tfTime.setText("");
             tfValue.setText("");
             syncCurveSpecField(null, true);
@@ -971,7 +963,7 @@ public class KeyframeEditor extends VBox {
                 : name != null && !name.isBlank()
                     ? SelectionTargetKind.ENTITY
                     : SelectionTargetKind.NONE;
-        lblEntity.setText(name != null && !name.isBlank() ? name : "-");
+        lblEntity.setText(name != null && !name.isBlank() ? name : "Choose a target");
         refreshSelectionContextUi();
     }
 
@@ -1000,7 +992,13 @@ public class KeyframeEditor extends VBox {
     }
 
     private void refreshSelectionContextUi() {
-        lblTargetCaption.setText(selectionTargetKind == SelectionTargetKind.GROUP ? "Group" : "Target");
+        boolean target = selectionTargetKind != SelectionTargetKind.NONE;
+        boolean empty = currentKeyframe == null && currentSelection.isEmpty();
+        addKey.setVisible(empty && target);
+        lblEmptyHint.setText(target
+            ? "Select a key to edit it, or key the current property at the playhead."
+            : "Select a target on the stage or a key in the timeline.");
+        if (empty) lblProperty.setText(target && currentProperty != null ? currentProperty.getDisplayName() : "");
         lblCameraBoxTitle.setText(selectionTargetKind == SelectionTargetKind.RUNTIME_CAMERA
             ? "Runtime Camera / Frame"
             : "Runtime Camera");
@@ -1081,7 +1079,7 @@ public class KeyframeEditor extends VBox {
         cbEasing.refreshState();
         presetLibraryPanel.refreshView();
         boolean libraryVisible = presetLibraryPanel.isPanelVisible();
-        btnPresetLibrary.setText(libraryVisible ? "Hide Library" : "Show Library");
+        btnPresetLibrary.setText(libraryVisible ? "Hide" : "Library");
         btnPresetLibrary.setStyle(libraryVisible ? TOGGLE_BUTTON_STYLE : SECONDARY_BUTTON_STYLE);
         refreshCurveActionState();
     }

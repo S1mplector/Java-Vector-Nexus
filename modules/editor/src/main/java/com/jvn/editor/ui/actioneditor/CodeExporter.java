@@ -353,7 +353,9 @@ public class CodeExporter {
 
         List<TimelineEvent> allEvents = collectEvents(project, format);
         
-        if (exportNestedBlocks) {
+        if (allEvents.isEmpty() && project.hasIntentionalWait()) {
+            sb.append("  wait ").append(formatNumber(project.getTotalDurationMs())).append("\n");
+        } else if (exportNestedBlocks) {
             // Group events by target
             Map<String, List<TimelineEvent>> eventsByTarget = new LinkedHashMap<>();
             for (TimelineEvent ev : allEvents) {
