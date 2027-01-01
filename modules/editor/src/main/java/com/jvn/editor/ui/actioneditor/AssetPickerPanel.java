@@ -247,7 +247,7 @@ public class AssetPickerPanel extends VBox {
             character.getSelectionModel().selectFirst();
         });
         Button btnRefresh = new Button("Refresh");
-        btnRefresh.setGraphic(RefreshIcon.quiet());
+        btnRefresh.setGraphic(RefreshIcon.explorer(16));
         btnRefresh.setStyle(STYLE_BTN);
         btnRefresh.setTooltip(new Tooltip("Rescan project for images"));
         btnRefresh.setOnAction(e -> scanProject());

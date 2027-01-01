@@ -10,6 +10,7 @@ import java.awt.LinearGradientPaint;
 import java.awt.RadialGradientPaint;
 import java.awt.RenderingHints;
 import java.awt.Shape;
+import java.awt.geom.AffineTransform;
 import java.awt.geom.Arc2D;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
@@ -36,7 +37,7 @@ public final class CommandIcon implements Icon {
   public enum Kind {
     EDITOR, LAUNCHER, BUILD, SHORTCUT, UPDATE, TESTS, OPTIONS, MORE, CANCEL, QUIT,
     DEVELOPER, DEVELOPER_ACTIVE, SAFE, SAFE_ACTIVE, DIAGNOSTICS, ABOUT, DOCUMENTATION,
-    PLAY, EDIT, CHECK, REFRESH, STOP, CLOSE, HELP, WARNING, ERROR, PENDING, RUNNING, IDLE,
+    PLAY, EDIT, CHECK, REFRESH, EXPLORER_REFRESH, STOP, CLOSE, HELP, WARNING, ERROR, PENDING, RUNNING, IDLE,
     BOX, BOX_CHECKED, RADIO, RADIO_CHECKED, ARROW_UP, ARROW_DOWN, ARROW_LEFT, ARROW_RIGHT,
     DOCUMENT, FOLDER, IMAGE, JAVA, PLUGIN, PLUGIN_DISABLED, PLUGIN_ALERT, INSTALL, COPY, TRASH, SAVE, EXPORT, RECEIPT
   }
@@ -184,6 +185,7 @@ public final class CommandIcon implements Icon {
       case SHORTCUT -> shortcut(g);
       case UPDATE -> transfer(g, false);
       case REFRESH -> refresh(g);
+      case EXPLORER_REFRESH -> explorerRefresh(g);
       case TESTS -> clipboard(g);
       case OPTIONS -> settings(g);
       case MORE -> more(g);
@@ -313,6 +315,57 @@ public final class CommandIcon implements Icon {
     } finally {
       lower.dispose();
     }
+  }
+
+  /** Two tapered blue arrows with a narrow bevel and a curved reflection. */
+  private static void explorerRefresh(Graphics2D g) {
+    Path2D arrow = path(3.86, 9.89);
+    arrow.curveTo(5.52, 5.35, 9.43, 2.75, 14.64, 3.66);
+    arrow.lineTo(15.56, .82);
+    arrow.quadTo(15.69, .45, 15.94, .77);
+    arrow.lineTo(20.26, 7.46);
+    arrow.quadTo(20.46, 7.72, 20.15, 7.86);
+    arrow.lineTo(13.08, 11.12);
+    arrow.quadTo(12.64, 11.32, 12.79, 10.89);
+    arrow.lineTo(13.65, 7.58);
+    arrow.curveTo(10.42, 6.39, 7.16, 7.34, 4.13, 10.03);
+    arrow.quadTo(3.73, 10.32, 3.86, 9.89);
+    arrow.closePath();
+
+    Shape lower = AffineTransform.getRotateInstance(Math.PI, 12, 12).createTransformedShape(arrow);
+    explorerArrow(g, arrow, new LinearGradientPaint(8, 3, 16, 11,
+        new float[]{0, .45f, 1}, new Color[]{color(0x1548c6), color(0x2967d5), color(0x4286e5)}));
+    explorerArrow(g, lower, new LinearGradientPaint(4, 16, 20, 16,
+        new float[]{0, .35f, .82f, 1},
+        new Color[]{color(0x275dcc), color(0x4287e5), color(0x66bbff), color(0x83ceff)}));
+  }
+
+  private static void explorerArrow(Graphics2D g, Shape arrow, LinearGradientPaint blue) {
+    var layer = (Graphics2D) g.create();
+    try {
+      // A short neutral shadow lifts the edges on light backgrounds.
+      layer.translate(.14, .15);
+      for (int i = 1; i <= 9; i++) {
+        draw(layer, arrow, new Color(0, 0, 0, 10 - i), i * .115f);
+      }
+      layer.translate(-.14, -.15);
+      layer.setPaint(blue);
+      layer.fill(arrow);
+      layer.clip(arrow);
+      double y = arrow.getBounds2D().getMinY();
+      Path2D shine = path(3, y - 1, 22, y - 1, 22, y + 4.45);
+      shine.curveTo(15, y + 3.45, 7, y + 5.02, 3, y + 10);
+      shine.closePath();
+      filled(layer, shine, new Color(225, 237, 255, 31));
+      layer.setPaint(new LinearGradientPaint(0, (float) y, 0, (float) y + 10,
+          new float[]{0, .35f, .75f, 1}, new Color[]{new Color(224, 243, 255, 72), new Color(224, 243, 255, 120),
+              new Color(135, 194, 250, 36), new Color(97, 165, 244, 32)}));
+      layer.setStroke(stroke(.46f));
+      layer.draw(arrow);
+    } finally {
+      layer.dispose();
+    }
+    draw(g, arrow, color(0x285ac2), .18f);
   }
 
   /** Draws a clipboard with two ticked lines. */

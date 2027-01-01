@@ -5345,16 +5345,6 @@ The editor.css file defines the visual styling for the editor module, including 
   -fx-effect: none;
 }
 
-.button .sidebar-reload-arrow {
-  -fx-stroke: -jvn-aero-text;
-  -fx-opacity: 0.65;
-}
-
-.button:hover .sidebar-reload-arrow,
-.button:focused .sidebar-reload-arrow {
-  -fx-opacity: 0.92;
-}
-
 .button.aero-icon-button:hover {
   -fx-text-fill: #ffffff;
 }
