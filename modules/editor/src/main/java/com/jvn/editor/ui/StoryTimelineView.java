@@ -265,6 +265,9 @@ public class StoryTimelineView extends BorderPane {
   private final ScrollPane graphScroll = new ScrollPane(new javafx.scene.Group(graph));
   private final Label graphHint = new Label("Add an arc or drag a .vns script here to start your story map.");
   private final StoryRuntimePane runtime = new StoryRuntimePane();
+  private final Button previewLocation = new Button();
+  private List<String> previewScripts = List.of();
+  private StoryPreviewTrail preview = StoryPreviewTrail.EMPTY;
   public void observeGame(RunConsoleView console, String launch) { runtime.observe(console, launch); }
 
   private final TextField tfSearch = new TextField();
@@ -431,7 +434,14 @@ public class StoryTimelineView extends BorderPane {
     explorer.focus.managedProperty().bind(explorer.focus.visibleProperty());
     var surface = new StackPane(graphPane, explorer.focus);
     VBox.setVgrow(surface, Priority.ALWAYS);
-    var viewer = new VBox(navigation, surface);
+    previewLocation.getStyleClass().add("sidebar-tool-btn");
+    previewLocation.setAlignment(Pos.CENTER_LEFT);
+    previewLocation.setMinWidth(0);
+    previewLocation.setMaxWidth(Double.MAX_VALUE);
+    previewLocation.setVisible(false);
+    previewLocation.managedProperty().bind(previewLocation.visibleProperty());
+    previewLocation.setOnAction(e -> focusArc(findArc(preview.current())));
+    var viewer = new VBox(navigation, previewLocation, surface);
     viewer.setMinSize(0, 0);
     surface.setMinSize(0, 0);
 
@@ -545,6 +555,8 @@ public class StoryTimelineView extends BorderPane {
         Turn Focus off to edit the canvas. Use **Routes** to trace the shortest path from the chosen
         start to the selected arc, find branches and merges, or check for unreachable arcs and loops
         without exits. These checks use all map links and ignore script conditions and filters.
+        **Preview** shows the current arc in amber. Select it to locate the arc. Green marks visited arcs
+        and unambiguous transitions. Unmapped scripts break the trail. Turn Focus off to see the colors.
         **Live** shows the latest game run’s heap and image caches. Capture an inventory while playing.
 
         ## Work with the map
@@ -674,6 +686,7 @@ public class StoryTimelineView extends BorderPane {
     this.projectRoot = root;
     this.timelineFile = file;
     if (changed) {
+      setPreviewTrail(List.of());
       graph.topics.load(null);
       tfSearch.clear();
       arcs.getItems().clear();
@@ -695,6 +708,25 @@ public class StoryTimelineView extends BorderPane {
       Arc entry = explorer.entry();
       if (entry != null) focusArc(entry);
     }
+  }
+
+  /** Replace the observed preview sequence, optionally using script#label. Empty clears the overlay. */
+  public void setPreviewTrail(List<String> scripts) {
+    if (previewScripts.equals(scripts)) return;
+    previewScripts = List.copyOf(scripts);
+    refreshPreviewTrail();
+  }
+
+  private void refreshPreviewTrail() {
+    preview = StoryPreviewTrail.resolve(arcs.getItems(), links.getItems(), previewScripts);
+    graph.showPreview(preview);
+    previewLocation.setVisible(!previewScripts.isEmpty());
+    if (previewScripts.isEmpty()) return;
+    String location = preview.current() == null ? "Unmapped · " + previewScripts.getLast() : preview.current();
+    previewLocation.setText("Preview · " + location + "   ·   " + preview.visited().size() + " visited");
+    previewLocation.setDisable(preview.current() == null);
+    previewLocation.setTooltip(new Tooltip("Locate the current arc (amber). Green marks the preview trail.\n"
+        + String.join(" → ", previewScripts.subList(Math.max(0, previewScripts.size() - 5), previewScripts.size()))));
   }
 
   /** Sets what opens the script of an arc. */
@@ -1140,6 +1172,7 @@ public class StoryTimelineView extends BorderPane {
     topic.setVisible(!choices.isEmpty());
     topic.setValue(choices.isEmpty() ? null : graph.topics.filter());
     graph.setModel(arcs.getItems(), links.getItems());
+    refreshPreviewTrail();
     if (arcs.getSelectionModel().isEmpty() && links.getSelectionModel().isEmpty() && !arcs.getItems().isEmpty())
       focusOnLoad = true;
     if (!choseMode) focusMode.setSelected(arcs.getItems().size() > 12);

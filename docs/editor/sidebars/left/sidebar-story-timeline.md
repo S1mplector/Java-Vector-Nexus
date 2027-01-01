@@ -16,6 +16,14 @@ The Story Map lets authors plan and visualize the high-level narrative structure
 
 ---
 
+## Follow a preview
+
+Open the Story Map while playing a VNS preview. Turn **Focus** off to see the canvas. The **Preview** button locates the current arc in amber. Green outlines mark visited arcs and green arrows show connections identified from consecutive visits. Hover over the button for recent script names and labels.
+
+Give each arc a unique name. If several arcs use the same script, give them distinct entry labels. An unmapped script interrupts the trail. When more than one link fits, the map leaves those arrows unmarked. The overlay keeps up to 512 recent entries. Restarting the preview, reloading or restoring a saved position starts a fresh trail.
+
+[Record a route or test choices](../../scripting/vns/guides/vns-debugging.md#test-story-routes) to compare the path you played with the links you planned.
+
 ## Concepts
 
 ### Arc

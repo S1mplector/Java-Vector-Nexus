@@ -7,6 +7,7 @@ Find instructions for opening projects, editing scripts, running previews and sh
 - [JVN Engine Hub](core/engine-hub.md) — desktop control panel, Build Shortcuts, installed launcher paths, and logs
 - [Editor Guide](core/editor.md) — main layout, project run behavior, build/publish flow, editing modes
 - [Save conflicts and recovery](core/editor.md#save-conflicts-and-recovery) — keep both versions of a script or reopen a draft
+- [Test story routes](../scripting/vns/guides/vns-debugging.md#test-story-routes) — check branching choices, replay a route and follow the Story Map
 - [VNS preview debugger](../scripting/vns/guides/vns-debugging.md#preview-debugger) — pause at a command, inspect variables and step through a branch
 - [Build workspace](core/build-workspace.md) — check a project, package a game and export a verified copy
 - [Asset label review](tools/asset-label-review.md) — identify roles and character owners

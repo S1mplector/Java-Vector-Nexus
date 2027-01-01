@@ -201,6 +201,8 @@ public class EditorApp extends Application {
   
   private ProjectExplorerView projView;
   private StoryTimelineView timelineView;
+  private java.util.List<String> previewTrail = java.util.List.of();
+  private File previewTrailRoot;
   private java.lang.ref.WeakReference<RunConsoleView> latestGame = new java.lang.ref.WeakReference<>(null);
   private @Nullable File latestGameRoot;
   private String latestGameEntry = "";
@@ -3422,6 +3424,15 @@ public class EditorApp extends Application {
     // Create new tab
     FileEditorTab editor = new FileEditorTab(f);
     editor.setStoryMapActions(this::openTimelineArc, this::runTimelineArc);
+    if (editor.getVnPreview() != null) {
+      File openedIn = projectRoot;
+      editor.getVnPreview().setPreviewTrailListener(trail -> {
+        if (openedIn == null || !openedIn.equals(projectRoot)) return;
+        previewTrailRoot = openedIn;
+        previewTrail = trail;
+        if (timelineView != null) timelineView.setPreviewTrail(trail);
+      });
+    }
     if (projectRoot != null) {
       editor.setProjectRoot(projectRoot);
       var game = latestGame.get();
@@ -4013,6 +4024,7 @@ public class EditorApp extends Application {
       Properties mf = loadManifest(projectRoot);
       timelineView.setProjectMap(projectRoot, resolveStoryMapFile(projectRoot, mf));
     }
+    if (projectRoot != null && projectRoot.equals(previewTrailRoot)) timelineView.setPreviewTrail(previewTrail);
     var console = latestGame.get();
     if (console != null && projectRoot != null && projectRoot.equals(latestGameRoot)) {
       timelineView.observeGame(console, latestGameEntry);
