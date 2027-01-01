@@ -145,6 +145,7 @@ def test_format(kind, wrapper, game, output, work, target):
         else:
             run("unzip", "-q", artifact, "-d", unpacked)
             launcher, = unpacked.glob("*/bin/*")
+        assert "-Djvn.packaged=true" in launcher.read_text(encoding="utf-8"), "Developer shortcuts would work in this package"
         run(str(launcher), "--jvn-verify-package", cwd=work, timeout=90)
         shutil.rmtree(unpacked)
     if kind == "portable":

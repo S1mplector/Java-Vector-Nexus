@@ -1458,6 +1458,7 @@ $compilerPreflight
     |  --module-path "${dollar}APP_HOME/lib/javafx" \
     |  --add-modules ${gameLauncherModules()} \
     |  -cp "${dollar}APP_HOME/lib/*" \
+    |  -Djvn.packaged=true \
     |  com.jvn.runtime.JvnApp \
 ${gameLauncherArgsUnix(dollar)}
     |
@@ -1481,7 +1482,7 @@ fun gameBundledScriptWindows(target: JvnGameTarget, javaExecutableRelativePath: 
     |  exit /b 1
     |)
 $compilerPreflight
-    |"%JAVA_EXE%" --module-path "%APP_HOME%\lib\javafx" --add-modules ${gameLauncherModules()} -cp "%APP_HOME%\lib\*" com.jvn.runtime.JvnApp --assets "%APP_HOME%\game"${gameLauncherExtraArgsWindows()} %*
+    |"%JAVA_EXE%" --module-path "%APP_HOME%\lib\javafx" --add-modules ${gameLauncherModules()} -cp "%APP_HOME%\lib\*" -Djvn.packaged=true com.jvn.runtime.JvnApp --assets "%APP_HOME%\game"${gameLauncherExtraArgsWindows()} %*
     |exit /b %ERRORLEVEL%
     |
   """.trimMargin()
@@ -2458,6 +2459,7 @@ $compilerPreflight
     |  --module-path "${dollar}APP_HOME/lib/javafx" \
     |  --add-modules ${gameLauncherModules()} \
     |  -cp "${dollar}APP_HOME/lib/*" \
+    |  -Djvn.packaged=true \
     |  com.jvn.runtime.JvnApp \
 $launcherArgs
     |
@@ -2486,7 +2488,7 @@ fun gameScriptWindows(): String {
     |  exit /b 1
     |)
 $compilerPreflight
-    |"%JAVA_EXE%" --module-path "%APP_HOME%\lib\javafx" --add-modules ${gameLauncherModules()} -cp "%APP_HOME%\lib\*" com.jvn.runtime.JvnApp --assets "%APP_HOME%\game"$extraArgs %*
+    |"%JAVA_EXE%" --module-path "%APP_HOME%\lib\javafx" --add-modules ${gameLauncherModules()} -cp "%APP_HOME%\lib\*" -Djvn.packaged=true com.jvn.runtime.JvnApp --assets "%APP_HOME%\game"$extraArgs %*
     |exit /b %ERRORLEVEL%
     |
   """.trimMargin()

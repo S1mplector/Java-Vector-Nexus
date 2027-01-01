@@ -449,6 +449,13 @@ These platform paths require testing on their respective hosts.
 Package verification checks the engine files and notices regardless of the
 credit preference. Check that recipients can obtain the matching engine source.
 
+## Developer shortcuts in packaged games
+
+While you work on a game, its window reloads changed files, **Shift+R** reloads everything and **F10** opens a 2D demo.
+Packaged games turn this off. Their launchers set the system property `jvn.packaged=true`. If you start
+`com.jvn.runtime.JvnApp` from a launcher of your own, add `-Djvn.packaged=true` before the class name. The performance
+display on **F3** stays available for problem reports.
+
 ## Headless game launch verification
 
 Run the packaged launcher with `--jvn-verify-package` to scan the game files it resolves and return an exit code. This opens no game window. Errors such as an invalid opening script or a missing asset fail the check. Warnings appear in the report.
