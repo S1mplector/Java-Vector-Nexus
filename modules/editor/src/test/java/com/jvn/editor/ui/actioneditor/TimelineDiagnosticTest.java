@@ -1,6 +1,7 @@
 package com.jvn.editor.ui.actioneditor;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import com.jvn.core.animation.Easing;
@@ -31,6 +32,15 @@ class TimelineDiagnosticTest {
         assertTrue(msgs.stream().anyMatch(m -> m.description().contains("-0.3")));
         // Quick fixes should suggest clamped values
         assertTrue(msgs.stream().allMatch(m -> m.quickFix() != null));
+    }
+
+    @Test
+    void quotedTextIsNotReadAsACommentOrABlock() {
+        AnimationProject project = new AnimationProject();
+        project.addAudioCue(new AudioCue(0, "music/take #2.ogg", "sound"));
+        project.addEditorEventCue(new EditorEventCue(0, "custom", Map.of("value", "open { // here", "say", "a \"b\" # }")));
+
+        assertEquals(List.of(), TimelineDiagnostic.diagnoseDsl(CodeExporter.export(project)));
     }
 
     @Test

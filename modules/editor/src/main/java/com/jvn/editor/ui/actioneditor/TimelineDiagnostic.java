@@ -1065,14 +1065,26 @@ public class TimelineDiagnostic {
         }
     }
 
+    /**
+     * Returns a line without the comment at its end, which begins with {@code #} or {@code //}. Both can also be part
+     * of a quoted text, such as a web address or a file name.
+     */
     private static String stripComments(String line) {
         if (line == null) return "";
-        int hash = line.indexOf('#');
-        int slash = line.indexOf("//");
-        int cut = -1;
-        if (hash >= 0) cut = hash;
-        if (slash >= 0) cut = cut < 0 ? slash : Math.min(cut, slash);
-        return cut >= 0 ? line.substring(0, cut) : line;
+        for (int i = 0; i < line.length(); i++) {
+            if (!isQuoted(line, i) && (line.charAt(i) == '#' || line.startsWith("//", i))) return line.substring(0, i);
+        }
+        return line;
+    }
+
+    /** Returns whether the character at an index is inside of double quotes. Quotes after a backslash don't count. */
+    private static boolean isQuoted(String line, int index) {
+        boolean quoted = false;
+        for (int i = 0; i < index; i++) {
+            if (line.charAt(i) == '\\' && quoted) i++;
+            else if (line.charAt(i) == '"') quoted = !quoted;
+        }
+        return quoted;
     }
 
     private static String stripQuotes(String value) {
@@ -1143,11 +1155,12 @@ public class TimelineDiagnostic {
         return out;
     }
 
+    /** Counts how often a character occurs outside of quoted texts. */
     private static int count(String text, char ch) {
         if (text == null || text.isEmpty()) return 0;
         int c = 0;
         for (int i = 0; i < text.length(); i++) {
-            if (text.charAt(i) == ch) c++;
+            if (text.charAt(i) == ch && !isQuoted(text, i)) c++;
         }
         return c;
     }
