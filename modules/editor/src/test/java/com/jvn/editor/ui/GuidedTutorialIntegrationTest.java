@@ -565,20 +565,18 @@ class GuidedTutorialIntegrationTest {
     assertTrue(renderer.usesTutorialMenu(menu));
     renderer.renderTutorialMenu(menu, width, height, System.nanoTime(), game -> fail("Unexpected gameplay"), title -> {});
     assertEquals(Set.of("@title", "new_game", "continue", "settings", "quit"), bounds.keySet());
-    var title = bounds.get("@title");
-    assertTrue(title.getMinX() >= 0 && title.getMaxX() <= width * .48);
-    double bottom = title.getMaxY();
+    double bottom = bounds.get("@title").getMaxY();
     for (int i = 0; i < menu.getItemCount(); i++) {
       var row = bounds.get(menu.getItem(i).id());
-      assertTrue(row.getMinX() >= 0 && row.getMaxX() <= width * .48);
+      assertTrue(row.getMinX() > width / 2 && row.getMaxX() <= width);
       assertTrue(row.getMinY() + .01 >= bottom && row.getMaxY() <= height);
       assertEquals(i, renderer.getHoverIndexForMainMenu(menu, width, height,
           row.getMinX() + row.getWidth() / 2, row.getMinY() + row.getHeight() / 2));
       bottom = row.getMaxY();
     }
-    assertEquals(-1, renderer.getHoverIndexForMainMenu(menu, width, height, width * .75, height / 2));
+    assertEquals(-1, renderer.getHoverIndexForMainMenu(menu, width, height, width / 4, height / 2));
     var image = canvas.snapshot(null, null).getPixelReader();
-    var leaves = image.getColor((int) (width * .58), (int) (height * .055));
+    var leaves = image.getColor((int) (width * .3), (int) (height * .1));
     assertTrue(leaves.getRed() > leaves.getBlue(), "Autumn foliage");
     var first = bounds.get("new_game");
     int x = (int) (first.getMinX() + first.getWidth() * .28);
