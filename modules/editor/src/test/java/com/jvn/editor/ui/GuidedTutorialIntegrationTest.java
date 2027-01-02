@@ -662,6 +662,29 @@ class GuidedTutorialIntegrationTest {
         var directory = System.getenv("JVN_TUTORIAL_QA_DIR");
         if (directory != null) ImageIO.write(SwingFXUtils.fromFXImage(view.snapshot(null, null), null),
             "png", Path.of(directory, "board.png").toFile());
+        var index = view.lookupAll(".button").stream().filter(n -> n instanceof javafx.scene.control.Button b
+            && "All branches".equals(b.getText())).findFirst().orElseThrow();
+        ((javafx.scene.control.Button) index).fire();
+        view.applyCss();
+        view.layout();
+        var tiles = view.lookupAll(".topic-map-index");
+        assertEquals(19, tiles.size());
+        for (var node : tiles) {
+          var tile = (javafx.scene.control.Button) node;
+          assertFalse(tile.isTextTruncated(), tile.getText());
+        }
+        if (directory != null) ImageIO.write(SwingFXUtils.fromFXImage(view.snapshot(null, null), null),
+            "png", Path.of(directory, "overview.png").toFile());
+        var workshop = tiles.stream().map(javafx.scene.control.Button.class::cast)
+            .filter(tile -> tile.getText().startsWith("Animation workshop")).findFirst().orElseThrow();
+        workshop.fire();
+        view.applyCss();
+        view.layout();
+        var branch = assertInstanceOf(javafx.scene.control.Button.class, window.getScene().getFocusOwner());
+        assertEquals("Animation workshop", branch.getText());
+        if (directory != null) ImageIO.write(SwingFXUtils.fromFXImage(view.snapshot(null, null), null),
+            "png", Path.of(directory, "workshop.png").toFile());
+        assertEquals(100, view.lookupAll(".topic-map-lesson").size());
         return null;
       });
     } finally {
