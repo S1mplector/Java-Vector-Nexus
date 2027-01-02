@@ -31,7 +31,8 @@ public class CodeExporter {
          * mirrored twice. An entity that appears or disappears right after a keyframe does so too early if that
          * keyframe didn't change anything, and members of groups can do so at the wrong keyframe. X and Y of a member of a
          * group have the easing of the other axis where only that one has a keyframe. An entity that is attached to another
-         * one doesn't follow what that one is attached to, nor its mirroring. Values that change in many tiny steps don't change at all.
+         * one doesn't follow what that one is attached to, nor its mirroring. Of two keyframes within half a millisecond,
+         * the second one has the easing of the first. Values that change in many tiny steps don't change at all.
          * Custom properties of the camera are written twice. A property that always has its neutral value isn't
          * written, although the entity can have another value when the timeline starts.
          * An entity that turns around a point outside of its picture turns around the edge of the picture instead.
@@ -721,7 +722,7 @@ public class CodeExporter {
         AnimationProject source = effective ? project : null;
         List<Keyframe> list1 = exportedKeyframes(source, target, track, p1, format);
         List<Keyframe> list2 = p2 != null ? exportedKeyframes(source, target, track, p2, format) : null;
-        if (!format.separateAxes || canShareActions(list1, list2)) {
+        if (!format.separateAxes || canShareActions(list1, list2, format)) {
             collectPropertyEvents(events, project, target, track, p1, p2, actionType, source, format, list1, list2);
         } else {
             collectPropertyEvents(events, project, target, track, p1, p2, actionType, source, format, list1, List.of());
@@ -753,7 +754,7 @@ public class CodeExporter {
     }
 
     /** An action has one duration and one easing, so axes that change differently need their own actions. */
-    private static boolean canShareActions(List<Keyframe> list1, List<Keyframe> list2) {
+    private static boolean canShareActions(List<Keyframe> list1, List<Keyframe> list2, Format format) {
         if (list1.isEmpty() || list2 == null || list2.isEmpty()) return true;
         List<Double> times = collectUniqueTimes(list1, list2);
         for (List<Keyframe> list : List.of(list1, list2)) {
@@ -763,8 +764,8 @@ public class CodeExporter {
                 if (Math.abs(end.getValue() - start.getValue()) <= 0.001) continue;
                 for (double time : times) {
                     if (time <= start.getTimeMs() + 0.0005 || time > end.getTimeMs() + 0.0005) continue;
-                    Keyframe style = findKeyframeAt(list1, time);
-                    if (style == null) style = findKeyframeAt(list2, time);
+                    Keyframe style = findKeyframeAt(list1, time, format);
+                    if (style == null) style = findKeyframeAt(list2, time, format);
                     // Only a linear change can be divided at a keyframe of the other axis.
                     boolean divided = time < end.getTimeMs() - 0.0005;
                     if (style == null || !sameStyle(style, end) || (divided && !isLinear(end))) return false;
@@ -816,25 +817,21 @@ public class CodeExporter {
             double startVal2 = p2 != null ? exportedValue(source, target, track, p2, format, startTime) : 0;
             double endVal2 = p2 != null ? exportedValue(source, target, track, p2, format, endTime) : 0;
 
-            EasingSpec easingSpec = findEasingSpecAt(list1, endTime);
-            if (easingSpec == null && list2 != null) easingSpec = findEasingSpecAt(list2, endTime);
-            if (easingSpec == null) easingSpec = EasingSpec.of(Easing.Type.LINEAR);
-
             boolean changed = (hasP1 && format.changes(startVal1, endVal1, written1))
                 || (hasP2 && format.changes(startVal2, endVal2, written2));
             if (!changed) continue;
             written1 = endVal1;
             written2 = endVal2;
 
-            Keyframe endKf = findKeyframeAt(list1, endTime);
-            if (endKf == null && list2 != null) endKf = findKeyframeAt(list2, endTime);
+            Keyframe endKf = findKeyframeAt(list1, endTime, format);
+            if (endKf == null && list2 != null) endKf = findKeyframeAt(list2, endTime, format);
 
             TimelineEvent ev = new TimelineEvent();
             ev.actionType = actionType;
             ev.target = target;
             ev.startTime = startTime;
             ev.duration = duration;
-            ev.easingSpec = easingSpec;
+            ev.easingSpec = endKf != null ? endKf.getEasingSpec() : EasingSpec.of(Easing.Type.LINEAR);
             ev.interpolation = endKf != null
                 ? endKf.getInterpolation()
                 : Easing.Interpolation.TWEEN;
@@ -1177,18 +1174,16 @@ public class CodeExporter {
         return "property";
     }
 
-    private static EasingSpec findEasingSpecAt(List<Keyframe> list, double time) {
+    /** Returns the keyframe at a time, or {@code null} if the closest one is half a millisecond or more away. */
+    private static Keyframe findKeyframeAt(List<Keyframe> list, double time, Format format) {
+        Keyframe closest = null;
         for (Keyframe kf : list) {
-            if (Math.abs(kf.getTimeMs() - time) < 0.5) return kf.getEasingSpec();
+            double distance = Math.abs(kf.getTimeMs() - time);
+            if (distance >= 0.5 || (closest != null && distance >= Math.abs(closest.getTimeMs() - time))) continue;
+            closest = kf;
+            if (!format.current) break;
         }
-        return null;
-    }
-
-    private static Keyframe findKeyframeAt(List<Keyframe> list, double time) {
-        for (Keyframe kf : list) {
-            if (Math.abs(kf.getTimeMs() - time) < 0.5) return kf;
-        }
-        return null;
+        return closest;
     }
 
     /**

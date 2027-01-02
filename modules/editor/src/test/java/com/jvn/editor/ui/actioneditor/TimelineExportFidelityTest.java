@@ -450,6 +450,21 @@ class TimelineExportFidelityTest {
         assertEquals(0.5, withoutComments.getTrack("arm").getValueAt(PropertyType.ALPHA, 0), 0.0001);
     }
 
+    @Test
+    void closeKeyframesKeepTheirOwnInterpolation() {
+        AnimationProject project = new AnimationProject();
+        project.setTotalDurationMs(1000);
+        EntityTrack hero = project.getOrCreateTrack("hero");
+        hero.addKeyframe(PropertyType.X, new Keyframe(100, 50));
+        hero.addKeyframe(PropertyType.X, new Keyframe(100.4, 300, Easing.Type.LINEAR, Easing.Interpolation.HOLD));
+
+        List<TimelineData.Keyframe> game =
+            game(CodeExporter.export(project)).getTrack("hero").getKeyframes(TimelineData.Property.X);
+
+        assertEquals(Easing.Interpolation.HOLD, game.get(game.size() - 1).getInterpolation());
+        assertOlderCodeRestores(project, false, CodeExporter.Format.UNEVEN_ROUNDING);
+    }
+
     /** {@code arm} moves and {@code leg} fades out in the same group, with a sound and a change of expression. */
     private static AnimationProject twoMembersAndCues() {
         AnimationProject project = rig();
