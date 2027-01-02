@@ -14,6 +14,7 @@ Find instructions for opening projects, editing scripts, running previews and sh
 - [Editor And Launcher Settings](core/settings.md) — preferences, startup behavior, run defaults, sidebar defaults
 - [VS Code Extension](core/vscode-extension.md) — external-editor syntax highlighting and snippets for JVN DSLs
 - [Sidebar Utilities Overview](sidebars/overview/sidebar-utilities.md) — map of the editor's auxiliary tools
+- [Puppeteer tour](puppeteer/puppeteer-tour.md) — annotated walkthrough of the editor
 - [Puppeteer Editor Guide](puppeteer/puppeteer-editor-guide.md) — visual animation authoring and timeline registration
 - [Scene Lighting Studio](sidebars/right/sidebar-image-tint-tool.md) — lighting, grading, setup export, and stage-preset handoff
 - [Documentation Index](../INDEX.md) — complete repository documentation map
@@ -84,6 +85,9 @@ Find instructions for opening projects, editing scripts, running previews and sh
 
 ### Puppeteer
 
+- [Puppeteer tour · Workspace and scene](puppeteer/puppeteer-tour.md)
+- [Puppeteer tour · Motion and timing](puppeteer/puppeteer-tour-motion.md)
+- [Puppeteer tour · Clips, cues and export](puppeteer/puppeteer-tour-tools.md)
 - [Animate a sidestep in Puppeteer](puppeteer/puppeteer-sidestep.md) — illustrated walkthrough of poses, breakdowns and Ping-Pong
 - [Puppeteer Overview](puppeteer/puppeteer.md)
 - [Puppeteer Editor Guide](puppeteer/puppeteer-editor-guide.md)

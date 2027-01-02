@@ -3,6 +3,8 @@
 Puppeteer is JVN's visual animation editor. You pose characters, props and the camera at different times, and Puppeteer writes the
 animation into your script. This guide shows how to use it, from the first pose to the finished animation.
 
+Explore the editor through annotated screenshots in [Workspace and scene](puppeteer-tour.md), [Motion and timing](puppeteer-tour-motion.md) and [Clips, cues and export](puppeteer-tour-tools.md).
+
 Follow [Animate a sidestep in Puppeteer](puppeteer-sidestep.md) to build a three-second shot with annotated screenshots.
 
 Other pages:
@@ -163,9 +165,9 @@ window without a script offers **Save & Register** instead. If you typed code th
 
 ## UI Layout
 
-![Puppeteer Overview](../../assets/images/puppeteer/puppeteer_ui_full.png)
+![Puppeteer workspace](../../assets/images/puppeteer/tour/workspace.png)
 
-The pictures in this guide can show an older arrangement of the buttons.
+[Walk through the workspace](puppeteer-tour.md#find-your-way-around) to follow the numbers in this picture.
 
 | Region | What is there |
 |---|---|
@@ -302,7 +304,9 @@ Placing an image adds it to the animation only. It doesn't declare a new charact
 The four tabs share one panel. Switch with the arrow keys while a tab has the focus, or with **Ctrl+Tab** and **Ctrl+Shift+Tab** from
 anywhere in the panel.
 
-![Entity + Keyframe Side Panel](../../assets/images/puppeteer/puppeteer_ui_entities_panel.png)
+![Entities tab with layer controls](../../assets/images/puppeteer/tour/entities.png)
+
+[Follow the numbered steps in the tour](puppeteer-tour.md#entities-and-layers).
 
 ### Entities
 
@@ -352,7 +356,9 @@ click on the stage. Type a name and press Enter.
 ---
 ## Stage and Preview
 
-![Preview Canvas](../../assets/images/puppeteer/puppeteer_ui_preview.png)
+![Preview and framing controls](../../assets/images/puppeteer/tour/stage.png)
+
+[Follow the numbered steps in the tour](puppeteer-tour-motion.md#frame-the-shot).
 
 The red frame is what the player sees. Everything around it is off screen.
 
@@ -433,7 +439,9 @@ files or both. The usual folder is `exports/puppeteer` in the project.
 
 ## Timeline
 
-![Timeline Panel](../../assets/images/puppeteer/puppeteer_ui_timeline.png)
+![Timeline and loop region](../../assets/images/puppeteer/tour/timeline.png)
+
+[Follow the numbered steps in the tour](puppeteer-tour-motion.md#select-a-range).
 
 The camera is at the top as **Runtime Camera / Frame**, followed by the selected group and all entities. Below each name are its animated
 properties. **+ Property** adds the row of another property, and **Show all** shows every property of the selection. Cues are at the
@@ -796,7 +804,9 @@ To play it, write one of these in a script:
 
 ## Edit the Timeline Code
 
-![Live Code Export Panel](../../assets/images/puppeteer/puppeteer_ui_code_panel.png)
+![Timeline Code and staged preview controls](../../assets/images/puppeteer/tour-tools/tools-code.png)
+
+[Follow the numbered steps in the tour](puppeteer-tour-tools.md#test-an-edit-in-code).
 
 **Code** above the preview shows the code of the animation. You can change it there or paste other code:
 

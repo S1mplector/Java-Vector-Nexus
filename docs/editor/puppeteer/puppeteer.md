@@ -3,7 +3,8 @@
 Puppeteer is JVN's visual keyframe animation editor. You place keyframes on a timeline, watch the result on the stage, and
 write it back into the story script or into a reusable JES file. It saves you from writing timeline code by hand.
 
-This page explains how Puppeteer is built and how its timelines reach the game. To learn how to use it, read the
+This page explains how Puppeteer is built and how its timelines reach the game. Start with the
+[annotated Puppeteer tour](puppeteer-tour.md) or look up a command in the
 [Puppeteer Editor Guide](puppeteer-editor-guide.md).
 
 ```mermaid

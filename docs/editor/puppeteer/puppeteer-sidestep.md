@@ -2,6 +2,8 @@
 
 Make Juniper hesitate, slide to the right and glide back to her starting position. The shot lasts three seconds. You’ll place two keyframes, choose how far she gets in the first half of the move, then let Puppeteer build the return.
 
+For a panel-by-panel walkthrough, start with the [annotated Puppeteer tour](puppeteer-tour.md).
+
 ## Set up the shot
 
 In a **Tutorial** project, create `scripts/story/greeting.vns`. Paste these lines and save. This keeps the exercise separate from the existing lessons.
