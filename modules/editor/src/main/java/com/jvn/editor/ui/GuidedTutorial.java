@@ -28,6 +28,18 @@ final class GuidedTutorial {
   private static final String ROOT = "/com/jvn/editor/templates/new-project/";
   private GuidedTutorial() {}
 
+  static void installGameIcon(Path root) throws IOException, InterruptedException {
+    copyResource(root, TutorialProject.ICON, "packaging/icon.svg");
+    Path png = root.resolve("packaging/icon-source.png");
+    try (var input = Files.newInputStream(root.resolve("packaging/icon.svg"))) {
+      javax.imageio.ImageIO.write(com.jvn.branding.SvgRasterizer.render(input, 1024), "png", png.toFile());
+    }
+    GamePackageIconService.install(png.toFile(), root.toFile(), "linux");
+    Files.createDirectories(root.resolve("config/release"));
+    Files.writeString(root.resolve("config/release/jvn-release.properties"),
+        "profile.default.icon=packaging/icon.png\n");
+  }
+
   /**
    * Copies the lessons and everything that they use, makes the project's icon from a character picture and
    * registers the assets.

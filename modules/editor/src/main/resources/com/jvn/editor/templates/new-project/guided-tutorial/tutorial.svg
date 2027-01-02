@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>Juniper’s Tutorial</title>
+  <defs>
+    <linearGradient id="cover" x2="0" y2="1"><stop stop-color="#54b6b1"/><stop offset="1" stop-color="#195575"/></linearGradient>
+    <linearGradient id="paper" x2="0" y2="1"><stop stop-color="#fffdf1"/><stop offset="1" stop-color="#f6d6a1"/></linearGradient>
+    <linearGradient id="leaf" x2="1" y2="1"><stop stop-color="#ffce58"/><stop offset="1" stop-color="#d15327"/></linearGradient>
+  </defs>
+  <path fill="url(#cover)" stroke="#163e4b" stroke-width="5" stroke-linejoin="round" d="M5 37Q35 26 64 42Q93 26 123 37V110Q90 103 64 118Q38 103 5 110Z"/>
+  <path fill="url(#paper)" stroke="#765139" stroke-width="3" stroke-linejoin="round" d="M13 26Q39 17 64 37Q89 17 115 26V98Q89 91 64 108Q39 91 13 98Z"/>
+  <path fill="none" stroke="#b68b64" stroke-width="4" stroke-linecap="round" d="M64 39V104M24 45Q36 44 51 52M24 60Q36 59 51 67M24 75Q36 74 47 80M78 83Q93 76 104 77"/>
+  <path fill="#c44e2d" d="M31 93L43 96V121L37 116L31 120Z"/>
+  <path fill="url(#leaf)" stroke="#93401e" stroke-width="4" stroke-linejoin="round" d="M70 65Q56 21 111 6Q105 22 109 36L98 42L106 43Q96 68 70 65Z"/>
+  <path fill="none" stroke="#85331d" stroke-width="4" stroke-linecap="round" d="M57 80Q80 42 95 28"/>
+</svg>

@@ -2067,6 +2067,11 @@ public class EditorApp extends Application {
             }
       }
     });
+    projView.setOnOpenTutorial(dir -> {
+      if (!dir.equals(projectRoot)) openProjectDirectory(dir);
+      selectProjectTab();
+      openFile(new File(dir, "scripts/story/tutorial_hub.vns"));
+    });
     projView.setOnRunProject(projectDir -> {
       if (projectDir == null) return;
       openProjectDirectory(projectDir);
