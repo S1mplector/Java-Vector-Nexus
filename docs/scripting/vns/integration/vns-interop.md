@@ -107,7 +107,7 @@ With launch properties:
 ```
 
 - `label` — the VNS label to jump to when JES returns.
-- `with k=v` — properties passed to JES via `call "init" { ... }`.
+- `with k=v` — properties sent to `init` while loading the scene. Numbers and booleans arrive as typed values. Put a dialogue line before the return label so the script waits before reading the result.
 
 ### Replacing the Current Scene
 
@@ -169,6 +169,7 @@ Return behavior:
 @label start
 narrator: Time for a challenge!
 [jes push game/minigames/aim.jes label after_game with stage=2]
+[wait 1]
 
 @label after_game
 narrator: Your score was ${score}. Rank: ${rank}.
@@ -199,9 +200,9 @@ call "return" { label: "after_game" score: 1320 rank: "S" }
 Call a public static Java method via reflection:
 
 ```vns
-[java com.example.GameHooks#beginEncounter goblin 3]
-[java com.example.Analytics#logEvent chapter_start]
-[java com.example.DebugTools#dumpState]
+[java com.jvn.game.GameHooks#beginEncounter goblin 3]
+[java com.jvn.game.Analytics#logEvent chapter_start]
+[java com.jvn.game.DebugTools#dumpState]
 ```
 
 ### Syntax
@@ -255,89 +256,56 @@ VNS supports inline JES timeline blocks for one-off animations near story text.
 
 ### Syntax
 
-```vns
-timeline {
-  entity "entityName" {
-    0ms { x: 640, y: 396 }
-    300ms { x: 780, y: 396, easing: ease_out }
-  }
-  cameraMove 300ms 0 0 0.92
-  playAudio "assets/audio/sfx/whoosh.ogg"
-}
-```
-
-### Timeline Actions
-
-| Action | Description |
-|--------|-------------|
-| `entity "name" { ... }` | Entity keyframe animation |
-| `cameraMove <ms> <x> <y> <zoom>` | Camera position/zoom change |
-| `cameraZoom <ms> <zoom>` | Camera zoom only |
-| `playAudio "path"` | Play audio cue |
-
-### Entity Keyframes
-
-```vns
-timeline {
-  entity "hero" {
-    0ms { x: 400, y: 300, alpha: 0.0 }
-    500ms { x: 640, y: 300, alpha: 1.0, easing: ease_out }
-  }
-}
-```
-
-Supported properties: `x`, `y`, `alpha`, `rotation`, `scaleX`, `scaleY`
-
-### Camera Keyframes
-
-```vns
-timeline {
-  cameraMove 0ms 0 0 1.0
-  cameraMove 400ms 100 0 0.92
-}
-```
-
-### Examples
-
-**Slide character in with camera zoom:**
+Use one action per line. In a VNS character track, `x` and `y` are pixel offsets from
+the current stage position. A zero offset brings the character back to that mark.
 
 ```vns
 [show hero center neutral]
 timeline {
-  entity "hero" {
-    0ms { x: -200, alpha: 0.0 }
-    600ms { x: 640, alpha: 1.0, easing: ease_out }
-  }
-  cameraMove 0ms 0 0 1.0
-  cameraMove 600ms 0 0 0.95
+  move "hero" { x: -240 dur: 0 }
+  fade "hero" { alpha: 0 dur: 0 }
+  wait 50
+  playAudio "assets/audio/sfx/whoosh.ogg" { volume: 0.8 }
+  move "hero" { x: 0 dur: 600 easing: ease_out_quad }
+  fade "hero" { alpha: 1 dur: 400 }
 }
 hero: I've arrived!
 ```
 
-**Quick camera shake effect:**
+### Timeline Actions
+
+| Action | What to supply |
+|---|---|
+| `move`, `fade`, `rotate`, `scale` | A quoted target, then a block with the destination and `dur` in milliseconds |
+| `scale` | `sx` and `sy` are horizontal and vertical factors |
+| `playAudio` | A quoted asset path and a block of sound settings |
+| `wait` | Milliseconds to advance the start time for subsequent actions |
+
+### Entity Keyframes
+
+In the example the move and fade start together at 50 ms. The fade ends at 450 ms,
+the move at 650 ms. Only `wait` advances the cursor here. See the
+[Puppeteer action reference](../../../editor/puppeteer/puppeteer-jes-dsl.md) for more channels.
+
+### Camera Keyframes
+
+The desktop runtime applies camera tracks to a JES scene. A VNS story has no active camera.
+Puppeteer can preview and export the keys, but they have no effect during ordinary story playback.
+To bring a character closer in VNS, animate its scale.
+
+### Examples
+
+A slight change of scale can emphasize a reaction without moving the background.
 
 ```vns
 timeline {
-  cameraMove 0ms 0 0 1.0
-  cameraMove 50ms 5 3 1.0
-  cameraMove 100ms -4 -2 1.0
-  cameraMove 150ms 3 1 1.0
-  cameraMove 200ms 0 0 1.0
+  scale "hero" { sx: 1.08 sy: 1.08 dur: 100 }
+  wait 100
+  scale "hero" { sx: 1 sy: 1 dur: 180 }
 }
 ```
 
-**Dramatic entrance with audio:**
-
-```vns
-timeline {
-  entity "villain" {
-    0ms { alpha: 0.0, y: 420 }
-    800ms { alpha: 1.0, y: 360, easing: ease_out }
-  }
-  playAudio "assets/audio/sfx/dark_whoosh.ogg"
-  cameraMove 800ms 0 -20 0.9
-}
-```
+For a full-screen shake use `[screen shake 4 200]`.
 
 ### Named Registry Timelines
 
@@ -345,8 +313,7 @@ For reusable animation clips, register them in the `TimelineRegistry` (typically
 
 ```vns
 [call jes_timeline hero_entrance]
-[call jes_timeline camera_pan_left]
-[call jes_timeline dramatic_zoom]
+[call jes_timeline hero_reaction wait]
 ```
 
 Use inline blocks for one-off animations close to story text; use named timelines for reusable clips.
@@ -355,7 +322,7 @@ Use inline blocks for one-off animations close to story text; use named timeline
 
 By default, an inline `timeline { ... }` block **blocks** — the script waits for the timeline to finish before moving to the next line. A named `[call jes_timeline name]` defaults the other way: it starts the timeline and **immediately continues** without waiting.
 
-Add a modifier keyword right after the block (or after the timeline name) to override the default:
+Put a modifier before the opening brace of an inline block or after the name in a registered timeline call. The parser rejects modifiers after the closing brace.
 
 | Modifier | Effect |
 |----------|--------|
@@ -364,7 +331,7 @@ Add a modifier keyword right after the block (or after the timeline name) to ove
 
 ```vns
 timeline wait=false {
-  move "hero" { x: 640 dur: 600 easing: ease_out_back }
+  move "hero" { x: 140 dur: 600 easing: ease_out_back }
 }
 hero: I'm already moving while I say this.
 

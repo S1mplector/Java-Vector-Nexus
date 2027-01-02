@@ -1,6 +1,6 @@
 # Asset Browser
 
-Open **Assets → Asset Browser**, or choose **Window → Open Tool Window → Asset Browser** for a separate window. Use **Browse** to find a file and **Auto-label** to review what it represents in the project. A narrow panel stacks the list and inspector. Widen it to compare them side by side.
+Open **Assets → Tools → Asset Browser**, or choose **Window → Open Tool Window → Asset Browser** for a separate window. Use **Browse** to find a file and **Auto-label** to review what it represents in the project. A narrow panel stacks the list and inspector. Widen it to compare them side by side.
 
 ## Find a file
 

@@ -109,6 +109,8 @@ scene "GameplayHud" {
 
 ## Register Widget Behavior
 
+After loading the scene, call `wireHud(scene)` once before the first update. Running the JES file by itself draws the controls, but the score and volume labels need these Java handlers.
+
 ```java
 import com.jvn.scripting.jes.runtime.JesScene2D;
 import java.util.Map;

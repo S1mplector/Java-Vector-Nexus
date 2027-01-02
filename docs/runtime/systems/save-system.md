@@ -19,8 +19,9 @@ flowchart LR
 
 **Verification:** save before and after a choice, change character presentation, then load both snapshots. Check variables, visible characters, settings, phone data, and any game-specific state you registered.
 
-Saves keep working when the save format or your script changes, and an interrupted write doesn't destroy them. This page
-explains the files, recovery, migration and what happens when a script changes. For the story side, such as quick saves and
+JVN can migrate older slots and [relocate story progress](#saves-after-a-script-change)
+after edits. Rewritten passages can replay commands. Test existing saves before
+shipping a story update. For the story side, such as quick saves and
 autosave commands, see the [VNS Save System](../../scripting/vns/runtime/vns-save-system.md).
 
 Primary classes:

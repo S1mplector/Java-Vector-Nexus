@@ -13,8 +13,8 @@ Add AI behavior to any entity with a `Character2D` or positional component.
 
 ```jes
 entity "enemy" {
-  component Character2D { ... }
-  component Stats { ... }
+  component Character2D { spriteSheet: "assets/characters/enemy.png" x: 200 y: 160 }
+  component Stats { maxHp: 50 atk: 5 }
   component Ai2D {
     type: "chase_and_attack"
     target: "hero"
@@ -32,16 +32,16 @@ entity "enemy" {
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `type` | — | AI behavior type (see below) |
+| `type` | `chase` | AI behavior type (see below) |
 | `target` | player | Entity name to target (defaults to `playerName`) |
 | `aggroRange` | 0 | Detection distance (0 = always active) |
 | `attackRange` | grid size | Distance at which attacks are launched |
 | `attackIntervalMs` | 1000 | Cooldown between attacks (ms) |
 | `attackAmount` | entity ATK | Damage per attack (falls back to `Stats.atk`) |
 | `moveSpeed` | entity speed | Movement speed (falls back to `Stats.speed`, then 80) |
-| `attackCooldownMs` | 0 | Initial cooldown state (usually 0) |
+| `attackCooldownMs` | 0 | Cooldown state in Java. The loader ignores this script property. |
 | `patrolRadius` | 3× grid | Wander radius around spawn point |
-| `patrolIntervalMs` | 0 | Time between patrol waypoint changes (ms) |
+| `patrolIntervalMs` | 1500 | Time between patrol waypoint changes (ms) |
 | `requiresLineOfSight` | false | Only aggro if clear line of sight to target |
 | `guardRadius` | 0 | Max distance from spawn before returning |
 | `fleeDistance` | 0 | Distance at which AI runs away from target |
@@ -83,8 +83,8 @@ entity "goblin" {
     cols: 4
     drawW: 32
     drawH: 32
-    startTileX: 12
-    startTileY: 8
+    x: 384
+    y: 256
     speed: 70
     animations: "down:0-3,up:4-7,left:8-11,right:12-15"
     startAnim: "down"
@@ -139,8 +139,8 @@ entity "villager" {
     cols: 4
     drawW: 32
     drawH: 32
-    startTileX: 8
-    startTileY: 6
+    x: 256
+    y: 192
     speed: 40
     animations: "down:0-3,up:4-7,left:8-11,right:12-15"
     startAnim: "down"
@@ -209,8 +209,8 @@ entity "guard_skeleton" {
     cols: 4
     drawW: 32
     drawH: 32
-    startTileX: 10
-    startTileY: 3
+    x: 320
+    y: 96
     speed: 55
   }
   component Stats {
@@ -317,6 +317,9 @@ scene.registerCall("enemyDied", props -> {
 
 ```jes
 scene "DungeonFloor" {
+  tileset "grid" { tileW: 32 tileH: 32 }
+  map "field" { tileset: "grid" }
+
   // ... tileset and map declarations ...
 
   entity "hero" {
@@ -327,8 +330,8 @@ scene "DungeonFloor" {
       cols: 4
       drawW: 32
       drawH: 32
-      startTileX: 2
-      startTileY: 12
+      x: 64
+      y: 384
       speed: 100
       controllable: true
     }
@@ -344,8 +347,8 @@ scene "DungeonFloor" {
       cols: 4
       drawW: 32
       drawH: 32
-      startTileX: 15
-      startTileY: 4
+      x: 480
+      y: 128
       speed: 90
     }
     component Stats { maxHp: 25 hp: 25 atk: 12 speed: 90 onDeathCall: "enemyDied" removeOnDeath: true }
@@ -367,8 +370,8 @@ scene "DungeonFloor" {
       cols: 4
       drawW: 48
       drawH: 48
-      startTileX: 10
-      startTileY: 6
+      x: 320
+      y: 192
       speed: 30
     }
     component Stats { maxHp: 150 hp: 150 atk: 25 def: 15 speed: 30 onDeathCall: "enemyDied" removeOnDeath: true }
@@ -391,8 +394,8 @@ scene "DungeonFloor" {
       cols: 4
       drawW: 32
       drawH: 32
-      startTileX: 8
-      startTileY: 2
+      x: 256
+      y: 64
       speed: 65
     }
     component Stats { maxHp: 35 hp: 35 atk: 10 speed: 65 onDeathCall: "enemyDied" removeOnDeath: true }
@@ -407,6 +410,10 @@ scene "DungeonFloor" {
     }
   }
 
+  on key "UP" do moveHero { dir: "up" }
+  on key "DOWN" do moveHero { dir: "down" }
+  on key "LEFT" do moveHero { dir: "left" }
+  on key "RIGHT" do moveHero { dir: "right" }
   on key "SPACE" do interact
   on key "D" do toggleDebug
 

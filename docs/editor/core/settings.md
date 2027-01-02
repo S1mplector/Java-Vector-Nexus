@@ -116,7 +116,7 @@ For each panel, choose:
 - where it opens: left, right or hidden
 - **Show in chooser**: whether the **+** tab of the sidebars offers it
 
-The **Project** panel can't be closed in the editor.
+**Project** stays pinned. **Layered Image Visualizer** opens in its own window, so its placement control is disabled. You can still show it in the chooser. The legacy **Script Editor** has no settings row. Choose **Save** to apply changes.
 
 ## Launcher Settings
 

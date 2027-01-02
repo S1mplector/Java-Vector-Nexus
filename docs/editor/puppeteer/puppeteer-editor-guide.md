@@ -26,7 +26,7 @@ Other pages:
 13. [Presets, Clips and Slots](#presets-clips-and-slots)
 14. [Entity Groups](#entity-groups)
 15. [Cues](#cues): expressions, audio, events
-16. [Eye Focus / Look At](#eye-focus--look-at)
+16. [Eye Focus and Look At](#eye-focus-and-look-at)
 17. [Export and Registration](#export-and-registration)
 18. [Edit the Timeline Code](#edit-the-timeline-code)
 19. [Timeline Diagnostics](#timeline-diagnostics)
@@ -252,14 +252,17 @@ covering the stage.
 To take a toolbar out, right-click it and choose **Pop Out From Edge Bar**. **Layout → Dockers → Floating Dockers → Edge Bar** switches the bar on
 and off, sets its side, and empties it with **Pop Out All** or **Kill / Hide All**.
 
+**Pop Out All** puts the toolbars at the same spot. If you can only see one, drag it away by the header to uncover the next one.
+
 ### Save a workspace
 
 **Layout → Workspace Presets** starts with four arrangements of toolbars: **Balanced Floating Tools**, **Animation Controls**,
 **Clean Preview** and **Register & Export**. They show their toolbars, hide the other floating ones and leave the panels alone.
 
 **Save Current Workspace...** stores your own arrangement under a name: panels, toolbars, edge bar, dividers and scale. Load it with
-**Saved Workspaces** and remove it with **Delete Saved Workspace**. Saved workspaces belong to the project. A name that differs only in
-special characters or case replaces the earlier one.
+**Saved Workspaces** and remove it with **Delete Saved Workspace**. Saved workspaces belong to the project. Give each layout a distinct number or a distinct name using the letters A–Z.
+
+The editor generates a storage key from lowercase ASCII letters and digits, replacing runs of other characters between them with a hyphen. For example, `Close Up` and `close-up` share a key. Names with no ASCII letters or digits all use `workspace`. Saving under the same key replaces the earlier layout. Prefix names with `01`, `02` and so on to keep them separate.
 
 ### Start over
 
@@ -584,6 +587,19 @@ Groups have the same properties except **Brightness**. Colors and properties fro
 
 Keep all camera keyframes on **Runtime Camera / Frame**. Camera keyframes on entities give a warning when you register.
 
+### Camera Animation
+
+The desktop runtime applies camera tracks to a JES scene. A VNS story has no active camera.
+Puppeteer can preview and export the keys, but they have no effect during ordinary story playback.
+To bring a character closer in VNS, animate its scale.
+
+1. In the timeline select **Runtime Camera / Frame**. At 0 ms key **Camera Zoom** at `1`.
+2. Move to 600 ms and key **Camera Zoom** at `1.15`. To pan at the same time, key **Camera X** and **Camera Y** on the same row at both times.
+3. Switch to **Game Frame** and press **Space**. Check the edges of the picture for gaps during the move.
+4. To end on the original framing, add a later key for each changed property with its starting value.
+
+The wheel can zoom the editor view without changing the shot. Check **Preview → Mouse Wheel Mode** if the picture moves in the editor but the camera keys stay unchanged. Puppeteer exports the pan as `cameraMove` and the zoom as `cameraZoom`. Depth of field uses the **Camera DOF** card under [Selection](#selection).
+
 ---
 
 ## Presets, Clips and Slots
@@ -679,7 +695,7 @@ background and ignores the path, and so does the preview. To show another pictur
 
 ---
 
-## Eye Focus / Look At
+## Eye Focus and Look At
 
 **Character → Eye Focus / Look At...** lets a layered character look at a point. The character needs up to nine pupil layers, arranged like
 the keys of a number pad:

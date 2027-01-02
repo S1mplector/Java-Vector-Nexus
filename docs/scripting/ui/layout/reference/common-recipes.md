@@ -12,7 +12,6 @@ listYStart=0.38
 listWidthFactor=0.30
 lineHeight=54
 textAlign=left
-titleX=0.08
 titleAlign=left
 ```
 
@@ -52,7 +51,7 @@ buttonTextPaddingX=24
 buttonTextPaddingY=0
 ```
 
-Use images with identical dimensions so state changes do not move surrounding content.
+Use matching dimensions for each state. Hover selects the item. Its selected image takes priority over `buttonHoverAsset`.
 
 ## Explicit item bounds
 
@@ -142,10 +141,16 @@ textBoxButton.ids=history,menu
 textBoxButton.history.label=History
 textBoxButton.history.action=history
 textBoxButton.history.enabled=true
+textBoxButton.history.x=0.72
+textBoxButton.history.y=0.02
+textBoxButton.history.height=0.14
 
 textBoxButton.menu.label=Menu
 textBoxButton.menu.action=settings_menu
 textBoxButton.menu.enabled=true
+textBoxButton.menu.x=0.86
+textBoxButton.menu.y=0.02
+textBoxButton.menu.height=0.14
 ```
 
 Add geometry and assets according to the [textbox action button reference](../components/textbox-action-buttons.md).

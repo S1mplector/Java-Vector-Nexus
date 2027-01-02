@@ -60,7 +60,7 @@ This page is the high-level map. Use the linked docs for deeper implementation d
 - **Entity system**: `Entity2D` with transform, parallax scrolling, z-order rendering
 - **Camera**: `Camera2D` with exponential smoothing, bounds clamping, world↔screen transforms
 - **Physics**: `PhysicsWorld2D` with gravity, broadphase spatial hashing, raycasts, collision/sensor callbacks
-- **JES runtime**: tokenize → parse AST → load to `JesScene2D` with validated components
+- **JES runtime**: tokenize → parse AST → load known components into `JesScene2D`. Unknown component names can be skipped.
 - **Timeline actions**: motion, camera, audio, calls, and flow control; see [JES Timeline Actions](../../scripting/jes/timeline/jes-timeline.md)
 
 ### Menu Framework
@@ -79,7 +79,7 @@ This page is the high-level map. Use the linked docs for deeper implementation d
 - Git version-control panel for team workflows
 - Public documentation website and repository documentation index
 
-## Project Requirements
+## Building from source
 
 - JDK 21
 - Gradle wrapper (`./gradlew`)

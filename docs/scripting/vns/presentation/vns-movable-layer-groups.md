@@ -139,7 +139,7 @@ timeline {
     x: 8
     y: -4
     dur: 180
-    ease: ease_out_sine
+    easing: ease_out_sine
   }
 }
 ```
@@ -167,8 +167,8 @@ The group pivot is a default. If Puppeteer explicitly authors a pivot/origin on 
 ```jes
 timeline {
   pivot "aria_head" {
-    x: 0.48
-    y: 0.22
+    ox: 0.48
+    oy: 0.22
   }
   rotate "aria_head" {
     deg: -4

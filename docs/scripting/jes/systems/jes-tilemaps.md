@@ -125,7 +125,7 @@ layer "walls" {
 ```
 
 Collision behavior:
-- `Character2D` with `controllable: true` checks collision before moving
+- `controllable: true` selects the player. Bind keys to `moveHero` to step through the map.
 - AI pathfinding respects collision tiles
 - `moveHero` action checks collision before stepping
 - Wall-sliding: when moving diagonally into a wall, the engine tries each axis independently
@@ -221,10 +221,10 @@ scene.setGridSize(tileDrawWidth, tileDrawHeight);
 List<int[]> path = scene.findPathTiles(startX, startY, targetX, targetY, maxNodes);
 ```
 
-- Returns a list of `[tileX, tileY]` waypoints
+- Takes world coordinates and returns intermediate `[tileX, tileY]` waypoints, excluding both endpoints. An empty list can mean adjacent tiles or no path.
 - Respects collision tiles
 - Used internally by AI chase behavior
-- `maxNodes` limits search depth (default 512 for AI)
+- `maxNodes` limits the number of visited tiles (512 for AI)
 
 ---
 
@@ -329,6 +329,10 @@ scene "Dungeon" {
     }
   }
 
+  on key "UP" do moveHero { dir: "up" }
+  on key "DOWN" do moveHero { dir: "down" }
+  on key "LEFT" do moveHero { dir: "left" }
+  on key "RIGHT" do moveHero { dir: "right" }
   on key "SPACE" do interact
   on key "D" do toggleDebug
 

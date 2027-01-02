@@ -54,7 +54,7 @@ These actions are handled directly by `JesScene2D`:
 
 ### `toggleDebug`
 
-Toggles the physics debug overlay (shows collision shapes, bodies, grid).
+Toggles the physics debug overlay (blue sensor outlines and red solid body outlines).
 
 ```jes
 on key "D" do toggleDebug
@@ -104,9 +104,11 @@ on key "LEFT" do moveHero { dir: "left" }
 on key "RIGHT" do moveHero { dir: "right" }
 ```
 
-This is tile-based discrete movement (one grid cell per key press). For smooth continuous movement, use the `controllable` property on `Character2D` instead.
+Set `controllable: true` on the player’s `Character2D`. Each press attempts one grid step and updates the facing direction. On a successful step, the character selects the matching `up`, `down`, `left` or `right` animation if present.
 
-### `resetBalls` / `resetToSpawn`
+The first valid map and tileset set the cell dimensions. Without one, the loader uses a 1 × 1 grid. [Animated Characters](../../../guides/jes-by-example/06-animated-characters.md) uses a 32 × 32 grid without any tile images.
+
+### `resetBalls`
 
 Resets all entities to their initial spawn positions and zeros velocities. Also resets the `score` variable.
 
@@ -118,7 +120,9 @@ on key "R" do resetBalls
 
 ## Custom Action Handlers
 
-Actions not handled by built-in handlers are forwarded to the scene's registered action handler.
+Key bindings try the six input actions above first. For any other name, a global `setActionHandler` takes priority. With no global handler, the key reaches `invokeCall` only if `registerCall` has registered that name. A key bound to `giveItem` alone will therefore do nothing.
+
+A timeline `call` or Java `invokeCall` runs the built-in call, if any, then the named handler or the global fallback. Use `scene.invokeCall(name, props)` inside a named key handler to invoke a different built-in call.
 
 ### Registering from Java
 
@@ -144,7 +148,14 @@ scene.registerCall("openInventory", props -> {
 
 ## Continuous Character Movement
 
-When a `Character2D` component has `controllable: true`, the engine automatically handles WASD/Arrow key movement every frame (no input binding required).
+Continuous movement is off by default. `controllable: true` only identifies the player. For held-key movement, a Java host can enable it on the loaded scene before play.
+
+```java
+JesScene2D scene = JesLoader.load(inputStream);
+scene.setContinuousMovementEnabled(true);
+```
+
+Omit `moveHero` bindings for those keys when this is enabled, or the first press also moves a full tile. Choose a debug key outside WASD, such as `F2`.
 
 ```jes
 entity "hero" {
@@ -163,7 +174,7 @@ entity "hero" {
 }
 ```
 
-### Movement Keys (always active for controllable characters)
+### Movement Keys When Enabled
 
 | Key | Direction |
 |-----|-----------|
@@ -250,6 +261,10 @@ scene "Village" {
     }
   }
 
+  on key "UP" do moveHero { dir: "up" }
+  on key "DOWN" do moveHero { dir: "down" }
+  on key "LEFT" do moveHero { dir: "left" }
+  on key "RIGHT" do moveHero { dir: "right" }
   on key "SPACE" do interact
   on key "D" do toggleDebug
 

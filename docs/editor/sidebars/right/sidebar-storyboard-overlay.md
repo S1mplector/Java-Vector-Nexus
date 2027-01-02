@@ -10,11 +10,10 @@ Source: `modules/editor/src/main/java/com/jvn/editor/ui/StoryboardOverlayView.ja
 
 The Storyboard Overlay is a sidebar panel that scans a storyboard folder, lists available frames, and composites the selected frame over the editor's live preview with adjustable opacity. It is designed for teams working with pre-production storyboards who need to match engine staging to board art.
 
-- **Default side:** Right
+- **Open it:** **View → Panels → Visual Tools → Storyboard Overlay**
 - **Tab name:** Storyboard Overlay
 - **Panel chooser entry:** Storyboard Overlay
 - **Also accessible via:**
-  - `View > Panels > Visual Tools > Storyboard Overlay`
   - `Navigate > Visual Tools > Storyboard Overlay`
   - `Tools > Layout & UI > Storyboard Overlay`
   - `Window > Open Tool Window > Storyboard Overlay`
@@ -95,14 +94,9 @@ Keyboard support:
 
 ## Folder Discovery
 
-When no manual folder is set, the scanner looks for these directories under the project root:
+Choose a folder to scan just that directory and its subfolders. A missing manual path leaves the list empty. Clear it to return to automatic discovery.
 
-1. `storyboard/`
-2. `storyboards/`
-3. `boards/`
-4. `assets/storyboard/`
-
-If none are found, the panel falls back to the project's `assets/` or `images/` directory so you can still point it at reference material.
+Automatic discovery checks common locations such as `storyboard/`, `game/storyboards/`, `reference/storyboards/`, `boards/`, `animatic/` and `assets/storyboard/`. It also looks up to four levels into the project for folder names such as `shots`. If it finds no frames there, it searches the wider project. Image scans go up to ten levels deep.
 
 Supported image formats: `.png`, `.jpg`, `.jpeg`, `.bmp`, `.gif`, `.webp`
 
@@ -119,7 +113,7 @@ All settings are saved to `.jvn/storyboard-overlay.properties`:
 | `enabled` | Overlay enabled state |
 | `followActive` | Whether the panel should auto-follow the active JES/VNS scene |
 | `opacity` | Opacity percentage (5–100) |
-| `selected` | Last selected frame filename |
+| `selected` | Path of the last selected frame |
 | `hideUi` | Whether storyboard mode hides VN UI chrome in preview |
 | `fitMode` | Overlay placement mode (`FIT`, `FILL`, `STRETCH`, `ORIGINAL`) |
 | `runtimeWidth`, `runtimeHeight` | Runtime viewport dimensions used for overlay placement |

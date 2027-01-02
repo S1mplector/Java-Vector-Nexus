@@ -39,15 +39,19 @@ button.leave.target=leave
 Show it from VNS:
 
 ```vns
-[var set coins 7]
+[set coins 7]
 [screen show shop]
 ```
 
-Call it and wait for a return value:
+To try a purchase, run this example instead. The shop waits for a choice.
 
 ```vns
+[set coins 12]
 [screen call shop]
-[if screen.return.shop == "buy" goto bought_potion]
+[if screen.return.shop == "buy"]
+  [dec coins 10]
+  narrator: You bought a potion.
+[endif]
 ```
 
 When `coins` changes, the overlay text and button enabled state update automatically because the renderer evaluates the file against the live `VnState`.

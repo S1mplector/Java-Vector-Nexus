@@ -95,5 +95,5 @@ canvas positions.
 ## Reference
 
 - [VN Settings Reference](vn-settings.md) - all player settings
-- [Project Structure Conventions](../../project-setup/onboarding/project-structure.md#project-manifest-jvnproject) - other keys of `jvn.project`
+- [Project Structure Conventions](../../project-setup/onboarding/project-structure.md#project-manifest) - other keys of `jvn.project`
 - [2D Engine](../../architecture/core/2d-engine.md) - camera and rendering

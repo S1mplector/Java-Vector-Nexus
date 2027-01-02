@@ -4,7 +4,7 @@ Combine the layers of a character, such as body, eyes and mouth, look at the res
 save the picture as a PNG.
 
 - **Open it:** **View → Panels → Visual Tools → Layered Image Visualizer**
-- **Default side:** right
+- **Window:** opens separately. The sidebar chooser offers a pop-out button only.
 - **Source:** `modules/editor/src/main/java/com/jvn/editor/ui/LayeredImageVisualizerView.java`
 
 ## Make an Expression

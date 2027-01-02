@@ -1,63 +1,39 @@
 # Getting Started with JVN
 
-> [!NOTE]
-> **Prerequisite:** JDK 21 and a source checkout. **First result:** a project you can run, with an editable script and a known entry point. Choose Tutorial for the 100-lesson course.
-
-```mermaid
-flowchart LR
-  accTitle: From checkout to a playable project
-  accDescr: Build the engine, open the editor, create a project, edit a scene, preview it, then test the full runtime before packaging.
-  A["Get source and JDK 21"] --> B["Build / open editor"]
-  B --> C["Create Tutorial Workspace"]
-  C --> D["Edit a VNS scene"]
-  D --> E["Preview the scene"]
-  E --> D
-  E --> F["Run the whole project"]
-  F --> G["Validate and package"]
-```
-
-**Checkpoint:** reach the workshop hub, open a lesson’s source, change one line, and see that change in the running project. A preview verifies the current scene; a full run also verifies menus, project entry, and runtime integration.
-
-This guide walks you through building JVN, creating your first project, and running it.
-
-Before you go deep:
-
-- not sure whether you should start in VNS, JES, Puppeteer, or menus: [Choose Your Path in JVN](choose-your-path.md)
-- not sure what the main files are yet: [Common JVN File Types](common-file-types.md)
-
----
+Create a **Writing Project** to edit your own opening line or a **Tutorial** project
+to follow Juniper through the lessons. Start by choosing how to open the editor.
 
 ## Prerequisites
 
-- **JDK 21** — toolchain auto-download is enabled, but a local JDK 21 is recommended
-- **No global Gradle install required** — `./jvnw` is the default command wrapper, with `./gradlew` available for advanced tasks
-- **Git** (optional) — for version control integration in the editor
-
-Before launching the editor, run the shell-only health check:
-
-```bash
-./jvnw doctor
-```
-
-It checks Java/JDK availability, `JAVA_HOME`, the Gradle wrapper, module checkout, cache permissions,
-and host-shell compatibility without starting the editor. Use its corrective guidance as the primary
-replacement for GUI environment-health tooling.
-
 ### Install a preview build
 
-Open [JVN Releases](https://github.com/S1mplector/Java-Vector-Nexus/releases) and choose an Engine Hub preview. Run the Windows x64 `.exe`, or open the Apple Silicon `.dmg` and drag the Hub to Applications. On Linux x64, extract the tarball and launch `bin/JVN Engine Hub`.
+Download the [Engine Hub preview](https://github.com/S1mplector/Java-Vector-Nexus/releases/tag/engine-v0.11.0)
+for your computer. The package includes JDK 21. Open the Hub, launch the editor and
+skip to [creating a project](#step-3-create-a-new-project).
 
-Each package includes JDK 21 and an Editor workspace. The published 0.10.1 preview needs network access for its first Editor build. Installers built from this branch bundle the Editor and VN Runtime for offline launch and preview. Source builds and exports can still need network access. The steps below cover building JVN from a checkout.
+| Platform | Installation |
+|---|---|
+| Windows x64 | Run the `.exe` and launch **JVN Engine Hub** from Start |
+| macOS Apple Silicon | Open the `.dmg` and drag the Hub to Applications |
+| Ubuntu or Linux Mint x64 | Install the downloaded `.deb` and launch the Hub from the applications menu |
+| Other Linux x64 | Extract the `.tar.gz` and run `bin/JVN Engine Hub` |
 
----
+The 0.11.0 preview includes 76 lessons. The current source template has
+[100 lessons](jvn-tutorial.md) and newer authoring tools. Some menus differ across versions.
+
+### Build the current source
+
+Install Git and JDK 21. The repository includes the Gradle wrapper. On Windows use
+`.\jvnw.bat` and `.\gradlew.bat` for the corresponding shell commands below.
 
 ## Step 1: Build the Engine
 
 Clone the repository and build:
 
 ```bash
-git clone <repository-url> Java-Vector-Nexus
+git clone --branch stable https://github.com/S1mplector/Java-Vector-Nexus.git
 cd Java-Vector-Nexus
+./jvnw doctor
 ./jvnw build
 ```
 
@@ -116,7 +92,6 @@ The editor startup preflight checks the workspace, Gradle wrapper, writable stat
 
 The editor opens with a Welcome dashboard showing:
 - Recent projects
-- Environment health checks
 - Quick actions: **New Project**, **Open Project**
 
 ---
@@ -167,7 +142,7 @@ narrator: Your opening line goes here.
 [end]
 ```
 
-Try adding content:
+First edit the narrator line, save and run. To try the longer example below, supply the four assets at the paths shown and replace the script in full.
 
 ```vns
 @scenario prologue
@@ -214,7 +189,7 @@ Click the **Run** button at the top of the Project Explorer panel.
 Or run from terminal:
 
 ```bash
-./jvnw runtime --args='--assets /path/to/MyProject --script scripts/story/prologue.vns --ui fx --audio auto'
+./jvnw runtime --assets /path/to/MyProject --script scripts/story/prologue.vns --ui fx --audio auto
 ```
 
 ### Runtime Controls
@@ -228,7 +203,7 @@ Or run from terminal:
 | **A** | Toggle auto-advance |
 | **H** | Hide/show UI |
 | **B** | Open history/backlog |
-| **F5** | Open the save menu |
+| **F5** / **F6** | Open the save menu |
 | **F9** | Open the load menu |
 | **Esc** | Open menu |
 

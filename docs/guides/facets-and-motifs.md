@@ -114,16 +114,17 @@ button.close.action=hide
 Keep the motif in the timeline source that uses it:
 
 ```jes
-motif inspect_focus(target, x=640, zoom=1.12, duration=320) {
+motif inspect_focus(target, x=40, zoom=1.12, duration=320) {
   move "${target}" {
     x: ${x}
     dur: ${duration}
-    easing: camera_glide
+    easing: ease_out_cubic
   }
-  cameraZoom {
-    zoom: ${zoom}
+  scale "${target}" {
+    sx: ${zoom}
+    sy: ${zoom}
     dur: ${duration}
-    easing: camera_glide
+    easing: ease_out_cubic
   }
   wait ${duration}
 }
@@ -141,7 +142,8 @@ Save or register this source as the named Puppeteer timeline `character_inspect_
 [set inspect_name "Lavender"]
 [set inspect_portrait "assets/images/characters/lavender.png"]
 [set inspect_affinity 0.72]
-[call jes_timeline character_inspect_focus]
+[show hero center neutral]
+[call jes_timeline character_inspect_focus wait]
 [screen call character_inspect]
 ```
 

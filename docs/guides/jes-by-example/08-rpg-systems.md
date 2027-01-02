@@ -12,6 +12,9 @@ Add stats, items, inventory, equipment, and AI-driven combat to your JES scenes.
 
 ```jes
 scene "CombatDemo" {
+  tileset "grid" { tileW: 32 tileH: 32 }
+  map "field" { tileset: "grid" }
+
   item "potion" {
     name: "Health Potion"
     type: "consumable"
@@ -34,8 +37,8 @@ scene "CombatDemo" {
       cols: 4
       drawW: 48
       drawH: 48
-      startTileX: 3
-      startTileY: 5
+      x: 96
+      y: 160
       speed: 90
       controllable: true
       animations: "down:0-3,up:4-7,left:8-11,right:12-15"
@@ -65,8 +68,8 @@ scene "CombatDemo" {
       cols: 4
       drawW: 40
       drawH: 40
-      startTileX: 10
-      startTileY: 5
+      x: 320
+      y: 160
     }
     component Stats {
       maxHp: 60
@@ -95,6 +98,10 @@ scene "CombatDemo" {
     }
   }
 
+  on key "UP" do moveHero { dir: "up" }
+  on key "DOWN" do moveHero { dir: "down" }
+  on key "LEFT" do moveHero { dir: "left" }
+  on key "RIGHT" do moveHero { dir: "right" }
   on key "SPACE" do interact
   on key "D" do toggleDebug
 
@@ -188,7 +195,7 @@ component Inventory {
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `slots` | number | `10` | Maximum inventory slots |
+| `slots` | number | `0` | Maximum distinct item types. Zero leaves the count unlimited. |
 | `items` | string | `""` | Starting items as `"itemId*count,itemId*count"` |
 
 ### Inventory Java API
@@ -211,14 +218,14 @@ if (inv != null) {
 
 | Handler | Props | Description |
 |---------|-------|-------------|
-| `giveItem` | `target`, `item`, `count` | Add items to entity inventory |
-| `takeItem` | `target`, `item`, `count` | Remove items from inventory |
-| `useItem` | `target`, `item` | Use a consumable (heals if `healAmount > 0`) |
+| `giveItem` | `target`, `itemId`, `count` | Add items to entity inventory |
+| `takeItem` | `target`, `itemId`, `count` | Remove items from inventory |
+| `useItem` | `user`, `itemId`, `target` | Use a consumable (heals if `healAmount > 0`) |
 
 ```java
 // From a timeline call or manual invocation
-scene.invokeCall("giveItem", Map.of("target", "hero", "item", "potion", "count", 3));
-scene.invokeCall("useItem", Map.of("target", "hero", "item", "potion"));
+scene.invokeCall("giveItem", Map.of("target", "hero", "itemId", "potion", "count", 3));
+scene.invokeCall("useItem", Map.of("user", "hero", "itemId", "potion"));
 ```
 
 ---
@@ -248,7 +255,7 @@ component Equipment {
 ```java
 Equipment eq = scene.getEquipment("hero");
 if (eq != null) {
-    String weapon = eq.getSlot("weapon");
+    String weapon = eq.get("weapon");
 }
 ```
 
@@ -256,8 +263,8 @@ if (eq != null) {
 
 | Handler | Props | Description |
 |---------|-------|-------------|
-| `equipItem` | `target`, `item`, `slot` | Equip an item to a slot |
-| `unequipItem` | `target`, `slot` | Remove equipment from a slot |
+| `equipItem` | `user`, `itemId`, `slot` | Equip an item to a slot |
+| `unequipItem` | `user`, `slot` | Remove equipment from a slot |
 
 ---
 
@@ -291,7 +298,7 @@ component Ai2D {
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `type` | string | required | AI behavior type |
+| `type` | string | `chase` | AI behavior type |
 | `moveSpeed` | number | entity `speed` stat | Movement speed (pixels/sec) |
 | `aggroRange` | number | unlimited | Distance to start chasing (pixels) |
 | `attackRange` | number | grid size | Distance to start attacking (pixels) |
@@ -302,7 +309,7 @@ component Ai2D {
 | `guardRadius` | number | `0` | Maximum distance from spawn before returning |
 | `fleeDistance` | number | `0` | Distance to start fleeing |
 | `patrolRadius` | number | `0` | Patrol wander radius (pixels) |
-| `patrolIntervalMs` | number | `2000` | Time between patrol direction changes (ms) |
+| `patrolIntervalMs` | number | `1500` | Time between patrol direction changes (ms) |
 
 ### AI Behavior Details
 
@@ -348,6 +355,9 @@ timeline {
 
 ```jes
 scene "Arena" {
+  tileset "grid" { tileW: 32 tileH: 32 }
+  map "field" { tileset: "grid" }
+
   item "potion" {
     name: "Health Potion"
     type: "consumable"
@@ -363,8 +373,8 @@ scene "Arena" {
       cols: 4
       drawW: 48
       drawH: 48
-      startTileX: 5
-      startTileY: 5
+      x: 160
+      y: 160
       speed: 100
       controllable: true
       animations: "down:0-3,up:4-7,left:8-11,right:12-15"
@@ -391,8 +401,8 @@ scene "Arena" {
       cols: 4
       drawW: 36
       drawH: 36
-      startTileX: 2
-      startTileY: 2
+      x: 64
+      y: 64
     }
     component Stats {
       maxHp: 40
@@ -418,8 +428,8 @@ scene "Arena" {
       cols: 4
       drawW: 36
       drawH: 36
-      startTileX: 8
-      startTileY: 8
+      x: 256
+      y: 256
     }
     component Stats {
       maxHp: 40
@@ -459,6 +469,10 @@ scene "Arena" {
     }
   }
 
+  on key "UP" do moveHero { dir: "up" }
+  on key "DOWN" do moveHero { dir: "down" }
+  on key "LEFT" do moveHero { dir: "left" }
+  on key "RIGHT" do moveHero { dir: "right" }
   on key "SPACE" do interact
   on key "E" do usePotion
   on key "D" do toggleDebug
@@ -473,12 +487,12 @@ Wire the `usePotion` handler in Java:
 
 ```java
 scene.registerCall("usePotion", props -> {
-    boolean used = scene.takeItem("hero", "potion", 1);
-    if (used) {
-        scene.invokeCall("useItem", Map.of("target", "hero", "item", "potion"));
+    Inventory inv = scene.getInventory("hero");
+    if (inv != null && inv.getCount("potion") > 0) {
+        // useItem consumes one potion itself.
+        scene.invokeCall("useItem", Map.of("user", "hero", "itemId", "potion"));
         // Update HUD
-        Inventory inv = scene.getInventory("hero");
-        int remaining = inv != null ? inv.getCount("potion") : 0;
+        int remaining = inv.getCount("potion");
         scene.invokeCall("setLabelText", Map.of(
             "target", "hud_potions",
             "text", "Potions: " + remaining

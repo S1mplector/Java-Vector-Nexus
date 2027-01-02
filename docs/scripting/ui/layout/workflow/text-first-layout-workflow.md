@@ -47,7 +47,7 @@ That's the entire workflow. Every layout change follows this pattern:
 | `*.menu` | Menu screen definition (items, actions) | `config/menu/menus/<id>.menu` |
 | `menu.registry` | Wiring: which menus, layouts, styles exist | `config/menu/registry/menu.registry` |
 
-All files use **Java `.properties` format**: `key=value`, one per line, `#` for comments.
+All files use **Java `.properties` format**: `key=value`, one per line. Keep `#` comments on separate lines. Anything after the value becomes part of it.
 
 ---
 
@@ -132,85 +132,140 @@ then `dialogue.layout` at project root.
 # ──────────────────────────────────────────────
 
 # ── Text Box Position (fraction of viewport, 0.0–1.0) ──
-textBoxX=0.0                    # Left edge of text box (0.0 = flush left)
-textBoxY=0.75                   # Top edge of text box (0.75 = bottom quarter)
-textBoxWidth=1.0                # Width as fraction of viewport (1.0 = full width)
-textBoxHeight=0.25              # Height as fraction of viewport
+# Left edge of text box (0.0 = flush left)
+textBoxX=0.0
+# Top edge of text box (0.75 = bottom quarter)
+textBoxY=0.75
+# Width as fraction of viewport (1.0 = full width)
+textBoxWidth=1.0
+# Height as fraction of viewport
+textBoxHeight=0.25
 
 # ── Text Box Internal Padding (pixels) ──
-textBoxPadding=20.0             # General padding inside the text box
+# Legacy key. Use dialogueText padding below.
+textBoxPadding=20.0
 
 # ── Name Box (relative to text box, pixels) ──
-nameBoxXOffset=20.0             # Horizontal offset from text box left
-nameBoxYOffset=-40.0            # Vertical offset (negative = above text box)
-nameBoxWidth=200.0              # Width of the name plate
-nameBoxHeight=40.0              # Height of the name plate
-nameTextXOffset=10.0            # Text left-padding inside name box
-nameTextBaselineOffset=25.0     # Baseline position of name text
+# Horizontal offset from text box left
+nameBoxXOffset=20.0
+# Vertical offset (negative = above text box)
+nameBoxYOffset=-40.0
+# Width of the name plate
+nameBoxWidth=200.0
+# Height of the name plate
+nameBoxHeight=40.0
+# Text left-padding inside name box
+nameTextXOffset=10.0
+# Baseline position of name text
+nameTextBaselineOffset=25.0
 
 # ── Dialogue Text Padding (pixels) ──
-dialogueTextHorizontalPadding=20.0   # Left padding for dialogue text
-dialogueTextTopPadding=40.0          # Top padding for dialogue text
-dialogueTextRightPadding=20.0        # Right padding (defaults to horizontal if omitted)
-dialogueTextBottomPadding=10.0       # Bottom padding
+# Left padding for dialogue text
+dialogueTextHorizontalPadding=20.0
+# Top padding for dialogue text
+dialogueTextTopPadding=40.0
+# Right padding (defaults to horizontal if omitted)
+dialogueTextRightPadding=20.0
+# Bottom padding
+dialogueTextBottomPadding=10.0
 
 # ── Choice Buttons ──
-choiceXCenter=0.5               # Horizontal center (0.5 = screen center)
-choiceYStart=-1.0               # Vertical start (-1 = auto-center; 0.0–1.0 = fixed)
-choiceWidthFactor=0.6           # Width as fraction of viewport (0.1–1.0)
-choiceHeight=50.0               # Height of each choice button (pixels, min 14)
-choiceGap=10.0                  # Gap between choice buttons (pixels)
-choiceTextXPadding=20.0         # Horizontal text padding inside choice buttons
+# Horizontal center (0.5 = screen center)
+choiceXCenter=0.5
+# Vertical start (-1 = auto-center; 0.0–1.0 = fixed)
+choiceYStart=-1.0
+# Width as fraction of viewport (0.1–1.0)
+choiceWidthFactor=0.6
+# Height of each choice button (pixels, min 14)
+choiceHeight=50.0
+# Gap between choice buttons (pixels)
+choiceGap=10.0
+# Horizontal text padding inside choice buttons
+choiceTextXPadding=20.0
 
 # ── Style Keys (visual, same file) ──
-textBoxAsset=assets/ui/textbox.png       # (optional) 9-slice or image for text box
-textBoxColor=#000000CC                   # (optional) Fallback color if no asset
-textBoxOpacity=0.85                      # (optional) 0.0–1.0
+# (optional) stretched image for text box
+textBoxAsset=assets/ui/textbox.png
+# (optional) Fallback color if no asset
+textBoxColor=#000000CC
+# (optional) 0.0–1.0
+textBoxOpacity=0
 
-nameBoxAsset=assets/ui/namebox.png       # (optional) Name box background image
-nameBoxColor=#1A1A2E                     # (optional) Fallback color
-nameTextColor=#FFFFFF                    # (optional) Name text color
-nameTextFontFamily=Segoe UI              # (optional) Font family for name
-nameTextFontSize=18                      # (optional) Font size for name
+# (optional) Name box background image
+nameBoxAsset=assets/ui/namebox.png
+# (optional) Fallback color
+nameBoxColor=#1A1A2E
+# (optional) Name text color
+nameTextColor=#FFFFFF
+# (optional) Font family for name
+nameTextFontFamily=Segoe UI
+# (optional) Font size for name
+nameTextFontSize=18
 # nameTextFontWeight=NORMAL              # (optional) NORMAL or BOLD
 # nameBoxOpacity=1.0                     # (optional) 0.0–1.0
 
-dialogueTextColor=#F0F0F0                # (optional) Dialogue body text color
-dialogueTextFontFamily=Segoe UI          # (optional) Font family for dialogue
-dialogueTextFontSize=22                  # (optional) Font size for dialogue
+# (optional) Dialogue body text color
+dialogueTextColor=#F0F0F0
+# (optional) Font family for dialogue
+dialogueTextFontFamily=Segoe UI
+# (optional) Font size for dialogue
+dialogueTextFontSize=22
 # dialogueTextFontWeight=NORMAL          # (optional) NORMAL or BOLD
 
 # ── Choice Visual Style ──
-choiceButtonAsset=assets/ui/choice.png           # (optional) Button image
-choiceButtonHoverAsset=assets/ui/choice_hover.png    # (optional)
-choiceButtonSelectedAsset=assets/ui/choice_sel.png   # (optional)
-choiceButtonDisabledAsset=assets/ui/choice_dis.png   # (optional)
+# (optional) Button image
+choiceButtonAsset=assets/ui/choice.png
+# (optional)
+choiceButtonHoverAsset=assets/ui/choice_hover.png
+# (optional)
+choiceButtonSelectedAsset=assets/ui/choice_sel.png
+# (optional)
+choiceButtonDisabledAsset=assets/ui/choice_dis.png
 
-choiceBackgroundColor=#2A2A4A            # (optional) Choice button fill color
-choiceHoverColor=#3A3A6A                 # (optional) Hover state color
-choiceSelectedColor=#4A4A8A              # (optional) Selected state color
-choiceDisabledColor=#1A1A2A              # (optional) Disabled state color
+# (optional) Choice button fill color
+choiceBackgroundColor=#2A2A4A
+# (optional) Hover state color
+choiceHoverColor=#3A3A6A
+# (optional) Selected state color
+choiceSelectedColor=#4A4A8A
+# (optional) Disabled state color
+choiceDisabledColor=#1A1A2A
 
-choiceTextColor=#FFFFFF                  # (optional) Normal text color
-choiceHoverTextColor=#FFE8A3             # (optional)
-choiceSelectedTextColor=#FFD700          # (optional)
-choiceDisabledTextColor=#666666          # (optional)
+# (optional) Normal text color
+choiceTextColor=#FFFFFF
+# (optional)
+choiceHoverTextColor=#FFE8A3
+# (optional)
+choiceSelectedTextColor=#FFD700
+# (optional)
+choiceDisabledTextColor=#666666
 
-choiceBorderColor=#555588                # (optional) Border color
-choiceHoverBorderColor=#7777AA           # (optional)
-choiceSelectedBorderColor=#9999CC        # (optional)
-choiceDisabledBorderColor=#333355        # (optional)
+# (optional) Border color
+choiceBorderColor=#555588
+# (optional)
+choiceHoverBorderColor=#7777AA
+# (optional)
+choiceSelectedBorderColor=#9999CC
+# (optional)
+choiceDisabledBorderColor=#333355
 
-choiceCornerRadius=10.0                  # (optional) 0–96
-choiceBorderWidth=2.0                    # (optional) 0–12
-choiceTextBaselineOffset=5.0             # (optional) -120 to 120
-choiceFontFamily=Segoe UI                # (optional)
-choiceFontSize=20                        # (optional)
+# (optional) 0–96
+choiceCornerRadius=10.0
+# (optional) 0–12
+choiceBorderWidth=2.0
+# (optional) -120 to 120
+choiceTextBaselineOffset=5.0
+# (optional)
+choiceFontFamily=Segoe UI
+# (optional)
+choiceFontSize=20
 # choiceFontWeight=NORMAL                # (optional) NORMAL or BOLD
 
 # ── Character Framing (optional) ──
-characterHeightFactor=0.85               # (optional) 0.1–3.0
-characterBaselineY=0.95                  # (optional) -0.5 to 2.0
+# (optional) 0.1–3.0
+characterHeightFactor=0.85
+# (optional) -0.5 to 2.0
+characterBaselineY=0.95
 ```
 
 **Key rules:**
@@ -308,59 +363,90 @@ Lives at `config/menu/styles/<id>.style`.
 # ──────────────────────────────────────────────
 
 # ── Item Text Colors ──
-itemColor=#DCE6F8                    # Normal item text color
-itemSelectedColor=#FFE8A3            # Selected/focused item text color
-itemHoverColor=#F4F8FF               # (optional) Mouse hover text color
-itemDisabledColor=#7D8CA8            # Disabled item text color
+# Normal item text color
+itemColor=#DCE6F8
+# Selected/focused item text color
+itemSelectedColor=#FFE8A3
+# (optional) Hover selects the item and uses itemSelectedColor
+itemHoverColor=#F4F8FF
+# Disabled item text color
+itemDisabledColor=#7D8CA8
 
 # ── Item Text Prefixes ──
 # Characters prepended to menu item labels in each state
-itemPrefix=                          # (optional) Normal state prefix (empty = none)
-itemSelectedPrefix=▶                 # (optional) Prefix when selected
-itemDisabledPrefix=•                 # (optional) Prefix when disabled
-# To clear an inherited prefix, keep the value explicitly blank:
-# itemSelectedPrefix=
+# (optional) Normal state prefix (empty = none)
+itemPrefix=
+# (optional) Prefix when selected
+itemSelectedPrefix=▶
+# (optional) Prefix when disabled
+itemDisabledPrefix=•
+# To replace an inherited marker with a nonbreaking space, use
+# itemSelectedPrefix=\u00a0
 
 # ── Item Font ──
-itemFontFamily=Segoe UI              # (optional) Font family name
-itemFontWeight=SEMI_BOLD             # (optional) NORMAL | BOLD | SEMI_BOLD
-itemFontSize=28                      # (optional) Font size in points (must be > 0)
+# (optional) Font family name
+itemFontFamily=Segoe UI
+# (optional) NORMAL | BOLD | SEMI_BOLD
+itemFontWeight=SEMI_BOLD
+# (optional) Font size in points (must be > 0)
+itemFontSize=28
 
 # ── Item Text Effects ──
-itemShadowColor=#000000AA            # (optional) Drop shadow color
-itemShadowOffsetX=1.0                # (optional) Shadow X offset (pixels)
-itemShadowOffsetY=1.0                # (optional) Shadow Y offset (pixels)
-itemOpacity=1.0                      # (optional) Item opacity 0.0–1.0
+# (optional) Drop shadow color
+itemShadowColor=#AA000000
+# (optional) Shadow X offset (pixels)
+itemShadowOffsetX=1.0
+# (optional) Shadow Y offset (pixels)
+itemShadowOffsetY=1.0
+# (optional) Item opacity 0.0–1.0
+itemOpacity=1.0
 
 # ── Button Skins (optional, for image-backed menu items) ──
-buttonAsset=assets/ui/menu_btn.png            # (optional) Normal state button image
-buttonSelectedAsset=assets/ui/menu_btn_sel.png    # (optional) Selected state
-buttonHoverAsset=assets/ui/menu_btn_hover.png     # (optional) Hover state
-buttonDisabledAsset=assets/ui/menu_btn_dis.png    # (optional) Disabled state
-buttonTextPaddingX=28.0              # (optional) Horizontal text padding inside button
-buttonTextPaddingY=2.0               # (optional) Vertical text padding inside button
+# (optional) Normal state button image
+buttonAsset=assets/ui/menu_btn.png
+# (optional) Selected state
+buttonSelectedAsset=assets/ui/menu_btn_sel.png
+# (optional) Hover state
+buttonHoverAsset=assets/ui/menu_btn_hover.png
+# (optional) Disabled state
+buttonDisabledAsset=assets/ui/menu_btn_dis.png
+# (optional) Horizontal text padding inside button
+buttonTextPaddingX=28.0
+# (optional) Vertical text padding inside button
+buttonTextPaddingY=2.0
 
 # ── Title Styling ──
-titleColor=#F2F7FF                   # (optional) Title text color
-titleFontFamily=Segoe UI             # (optional) Title font family
-titleFontWeight=BOLD                 # (optional) Title font weight
-titleFontSize=56                     # (optional) Title font size
-titleShadowColor=#000000A8           # (optional) Title shadow color
+# (optional) Title text color
+titleColor=#F2F7FF
+# (optional) Title font family
+titleFontFamily=Segoe UI
+# (optional) Title font weight
+titleFontWeight=BOLD
+# (optional) Title font size
+titleFontSize=56
+# (optional) Title shadow color
+titleShadowColor=#A8000000
 
 # ── Hints Bar Styling ──
-hintsColor=#A8B6D2                   # (optional) Hints text color
-hintsFontFamily=Segoe UI             # (optional) Hints font family
+# (optional) Hints text color
+hintsColor=#A8B6D2
+# (optional) Hints font family
+hintsFontFamily=Segoe UI
 # hintsFontWeight=NORMAL             # (optional) NORMAL | BOLD | SEMI_BOLD
-hintsFontSize=18                     # (optional) Hints font size
+# (optional) Hints font size
+hintsFontSize=18
 
 # ── Background ──
-backgroundAsset=assets/demo/backgrounds/field/glorious_ricefield_day.png  # (optional)
-backgroundColor=#050B16              # (optional) Fallback solid color
-backgroundOpacity=1.0                # (optional) 0.0–1.0
+# (optional)
+backgroundAsset=assets/demo/backgrounds/field/glorious_ricefield_day.png
+# (optional) Fallback solid color
+backgroundColor=#050B16
+# (optional) 0.0–1.0
+backgroundOpacity=1.0
 ```
 
 **Key rules:**
-- Colors use hex format: `#RRGGBB` or `#RRGGBBAA` (with alpha).
+- Use `#RRGGBB` for opaque colors. Menu opacity goes first (`#AARRGGBB`), dialogue opacity goes last (`#RRGGBBAA`).
 - `itemFontWeight` accepts `NORMAL`, `BOLD`, or `SEMI_BOLD`.
 - `itemOpacity` and `backgroundOpacity` are clamped to 0.0–1.0.
 - Button asset paths are relative to your project root.
@@ -379,7 +465,7 @@ backgroundOpacity=1.0                # (optional) 0.0–1.0
 - [ ] Title text appears with the correct color, font, and size
 - [ ] Hints bar text is legible against the background
 - [ ] Background image or color fills the screen behind the menu
-- [ ] Hover color works when moving the mouse over items (if hover is configured)
+- [ ] Moving the pointer over an enabled item selects it
 
 ---
 
@@ -437,19 +523,19 @@ item.quit.label=Quit
 item.quit.action=quit
 ```
 
-**Available action types:**
+Common actions are listed below. Check [which actions work in each screen](../structure/menu-actions.md#where-each-action-works).
 
 | Action Value | Aliases | Requires `target`? | Description |
 |---|---|---|---|
 | `new_game` | `new`, `start`, `start_game` | No | Start a new game |
 | `load_menu` | `load`, `continue` | No | Open load screen |
-| `save_menu` | `save` | No | Open save screen |
+| `save_menu` | `save` | No | Open save screen during play |
 | `settings_menu` | `settings`, `options` | No | Open settings screen |
 | `main_menu` | `main`, `title`, `title_menu` | No | Return to main menu |
 | `open_menu` | `submenu`, `menu` | **Yes** | Open another menu by ID |
 | `run_script` | `script`, `start_script`, `play_script` | **Yes** | Run a VNS script |
 | `back` | `return` | No | Go back to previous menu |
-| `quit` | `exit` | No | Quit the game |
+| `quit` | `exit` | No | Open the exit confirmation |
 | `noop` | `none`, `no_op` | No | Do nothing (decorative items) |
 
 **Action shorthand:** You can combine action and target with a colon:
@@ -505,8 +591,7 @@ The child menu can override individual items by re-declaring them.
 
 ### menu.registry — Wiring File
 
-Tells the engine which menus, layouts, and styles exist and which menu is the default
-entry point. Lives at `config/menu/registry/menu.registry`.
+Lists menu, layout and style IDs and identifies the screen with title presentation. Lives at `config/menu/registry/menu.registry`.
 
 ```properties
 # ──────────────────────────────────────────────
@@ -514,7 +599,7 @@ entry point. Lives at `config/menu/registry/menu.registry`.
 # Full annotated example
 # ──────────────────────────────────────────────
 
-# Which menu screen opens first (required)
+# Which screen receives the title treatment
 defaultMenu=main
 
 # Comma-separated list of menu screen IDs to load
@@ -528,7 +613,7 @@ styles=default,submenu,slot
 ```
 
 **Key rules:**
-- `defaultMenu` (or alias `defaultScreen`) sets the first screen shown.
+- `defaultMenu` (or alias `defaultScreen`) identifies the title screen. The player opens `main` first.
 - IDs in `menus` correspond to `config/menu/menus/<id>.menu` files.
 - IDs in `layouts` correspond to `config/menu/layouts/<id>.layout` files.
 - IDs in `styles` correspond to `config/menu/styles/<id>.style` files.
@@ -544,13 +629,13 @@ styles=default,submenu,slot
 
 #### Runtime Validation Checklist — menu.registry
 
-- [ ] The game starts on the `defaultMenu` screen
+- [ ] The game starts on `main` and shows the intended title treatment
 - [ ] Every menu listed in `menus=` is reachable through navigation
 - [ ] Every layout listed in `layouts=` loads without warnings in the console
 - [ ] Every style listed in `styles=` loads without warnings in the console
 - [ ] No "undefined layout" or "undefined style" warnings in the console
-- [ ] Removing an ID from the registry makes the engine fall back to defaults (intentional)
-- [ ] Adding a new menu screen and registering it makes it immediately accessible
+- [ ] Check for auto-discovered files after removing an ID from the registry
+- [ ] Every new menu has an incoming action, such as `open_menu:extras`
 
 ---
 

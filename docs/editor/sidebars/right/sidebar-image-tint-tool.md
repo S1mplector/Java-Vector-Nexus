@@ -21,7 +21,7 @@ Scene Lighting Studio is no longer just a simple tint slider panel. It behaves l
 - add occluders for shadow/blocker previews
 - save reusable setups and export flattened PNGs, editor `.tintsetup` files, and runtime `.stagepreset` files with VNS/Puppeteer handoff metadata
 
-- **Default side:** Right
+- **Open it:** **View → Panels → Visual Tools → Scene Lighting Studio**
 - **Tab name:** Scene Lighting Studio
 - **Implements:** `ImageToolPanel`
 - **State file:** `.jvn/image-tint-tool.properties`

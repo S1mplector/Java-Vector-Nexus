@@ -11,7 +11,7 @@ This document describes the engine structure and the key execution paths across 
 - `fx`
   - JavaFX launcher, VN renderer, menu renderer/theme parsing, FX audio backend.
 - `swing`
-  - Swing launcher and rendering backend support.
+  - Swing launcher for JES and other 2D scenes. Stories and menus require JavaFX.
 - `runtime`
   - App entrypoint (`JvnApp`) and runtime-only interop (`RuntimeVnInterop`).
 - `editor`
@@ -29,7 +29,7 @@ This document describes the engine structure and the key execution paths across 
 - `branding`, `licensing`
   - Engine name, version and logo; license terms, receipts and release verification.
 - `android-runtime`, `ios-runtime`, `web-runtime`
-  - Compile-tested scaffolds, not supported player targets.
+  - Android and iOS scaffolds and a browser Canvas demo. None can ship a game yet.
 - `plugin-example`, `plugin-pikupiku`
   - Example plugin, and the bundled Pikupiku image effect plugin.
 - `scala-utils`, `clojure-utils`, `demo-game`
@@ -54,10 +54,10 @@ Each frame, the renderer calls `engine.update(deltaMs)`. The engine runs an eigh
 4. **Time scaling** — multiplies by `timeScale` (default 1.0). Use for slow-motion (`0.5`), fast-forward (`2.0`), or freeze (`0.0`). Fractions of a millisecond carry into the next frame, so scaled time stays accurate.
 5. **Fixed update phase** — if `fixedUpdateMs > 0`, accumulates scaled time and calls `Scene.fixedUpdate(fixedUpdateMs)` at deterministic intervals (up to `maxFixedSteps` per frame). Computes `interpolationAlpha` from the accumulator remainder.
 6. **Variable update phase** — updates `TweenRunner`, then calls `Scene.update(effectiveDelta)` once per frame.
-7. **Late update phase** — calls `Scene.lateUpdate(effectiveDelta)` once per frame, after entity positions are finalized. Ideal for camera follow.
+7. **Late update phase** — calls `lateUpdate(effectiveDelta)` only if the updated scene is still on top. A replacement gets its first regular update before any late update.
 8. **Post-frame** — clears input `pressed`/`released` sets; fires `EngineListener.postUpdate(effectiveDelta)`.
 
-If the engine is **paused** or not started, stages 5–7 are skipped — input is still processed and listeners still fire, so pause menus remain responsive.
+If the engine is **paused** or not started, stages 5–7 are skipped — input boundaries and listener notifications still run. Push a menu scene over gameplay to keep the menu updating. Pausing the entire engine also freezes the menu.
 
 ```java
 // Default timing settings
@@ -134,7 +134,7 @@ Built via `ApplicationConfig.builder()`:
 
 ### TweenRunner
 
-A lightweight task runner for time-based animations. `Engine.tweens()` returns the shared instance. Add `TweenTask` subclasses (implement `update(deltaMs)` + `isFinished()`); finished tasks are auto-removed. Tweens run during the variable update phase (not the fixed update phase).
+A lightweight task runner for time-based animations. `Engine.tweens()` returns the shared instance. Add `TweenRunner.TweenTask` subclasses (implement `update(deltaMs)` + `isFinished()`); finished tasks are auto-removed. Tweens run during the variable update phase (not the fixed update phase).
 
 Source: `modules/core/src/main/java/com/jvn/core/tween/TweenRunner.java`
 
@@ -149,8 +149,8 @@ Scenes are managed as a **stack** with lifecycle callbacks:
 | Operation | Effect |
 |-----------|--------|
 | `push(scene)` | Pauses current scene (`onPause`), pushes new scene, calls `onEnter` |
-| `pop()` | Calls `onExit` on top scene, removes it, calls `onResume` on new top |
-| `replace(scene)` | Pops current (`onExit`), pushes new (`onEnter`) |
+| `pop()` | Removes the top scene, calls its `onExit`, then calls `onResume` on the new top |
+| `replace(scene)` | Exits the current scene and enters the replacement. The scene below stays paused. |
 | `peek()` | Returns current scene without modifying stack |
 
 **Scene lifecycle interface:**
@@ -185,6 +185,7 @@ A unified identifier for any input source:
 |--------|---------|---------|
 | `KEYBOARD` | `InputCode.key("SPACE")` | Key names are uppercased |
 | `MOUSE_BUTTON` | `InputCode.mouse(0)` | Button index (0=primary) |
+| `MOUSE_WHEEL` | `InputCode.mouseWheel(1)` | Direction from the scroll delta |
 | `GAMEPAD_BUTTON` | `InputCode.gamepadButton(0, "A")` | Pad index + button name |
 | `GAMEPAD_AXIS` | `InputCode.gamepadAxis(0, "LEFT_X")` | Pad index + axis name |
 
@@ -218,66 +219,39 @@ Entrypoint: `modules/runtime/src/main/java/com/jvn/runtime/JvnApp.java`
 3. Build `AssetManager`:
    - Classpath only, or
    - filesystem+classpath overlay when `--assets` is provided.
-4. Build `Engine` with `ApplicationConfig`.
-5. Set `VnInteropFactory` and `MenuActionHandler`.
+4. Build `Engine` with `ApplicationConfig` and start it before the first frame.
+5. Install the factory that creates `RuntimeVnInterop` for stories. A custom host can also set a `MenuActionHandler`.
 6. Launch scene path:
-   - `--jes`: load JES scene(s) directly.
-   - otherwise: push main menu scene.
+   - `--jes` or a JES project loads gameplay directly.
+   - A visual novel normally opens its title menu. See [runtime options](../../runtime/core/runtime.md#cli-options) for direct starts.
 7. Launch renderer backend (`fx` or `swing`).
 8. Renderer pumps `engine.update(deltaMs)` each frame.
 
-## JES↔VNS Coordination — How JES Orchestrates VNS
+## How VNS and JES share the engine
 
-While VNS scripts appear to be standalone visual novel files, **JES infrastructure silently coordinates VNS at every layer**. The relationship is not a simple "VNS can call JES scenes" — JES provides the animation engine, the entity model, the scene graph, and the audio pipeline that VNS relies on for all non-trivial presentation.
+A story can run without a JES scene. The two scene types share the engine stack,
+input and animation classes in `core`. Their timeline formats have different
+interpreters. Choose the path that matches the file you are debugging.
 
-### The Coordination Architecture
+| Source | Execution path |
+|---|---|
+| VNS dialogue, choices and staging | `VnScriptParser` → `VnScenario` → `VnScene` and `VnState` |
+| Inline VNS animation | `TimelineDataParser` → `TimelineRunner` → `SceneAccessor` |
+| Registered Puppeteer clip | `TimelineRegistry` → `TimelineRunner` → `SceneAccessor` |
+| JES scene timeline | `JesParser` → `JesLoader` → `JesScene2D` action processing |
+| Story and gameplay transitions | `RuntimeVnInterop`, `JesVnBridge` and `SceneManager` |
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│  Engine.update(deltaMs)                                     │
-│  ┌───────────────────────────────────────────────────────┐  │
-│  │  VnScene (active on scene stack)                      │  │
-│  │  ├── VnState.updateCharacterAnimations(dt)            │  │
-│  │  │     └── CharacterVisual: easing, alpha, offsets    │  │
-│  │  ├── VnState.updateTimelineRunners(dt)                │  │
-│  │  │     └── TimelineRunner → SceneAccessor → Entity2D  │  │
-│  │  ├── VnState.updateScreenEffects(dt)                  │  │
-│  │  │     └── shake, flash, fade timers                  │  │
-│  │  └── processCurrentNode() loop                        │  │
-│  │        └── EXTERNAL → VnInterop.handle()              │  │
-│  │              ├── DefaultVnInterop (core providers)     │  │
-│  │              │     ├── jes_timeline → TimelineRunner   │  │
-│  │              │     ├── inline timeline → TimelineRunner│  │
-│  │              │     └── var, audio, screen, etc.        │  │
-│  │              └── RuntimeVnInterop (runtime providers)  │  │
-│  │                    ├── jes push/replace/pop/call       │  │
-│  │                    ├── vns goto/push/replace           │  │
-│  │                    └── menu settings/save/load/main    │  │
-│  └───────────────────────────────────────────────────────┘  │
-│                                                             │
-│  ┌───────────────────────────────────────────────────────┐  │
-│  │  JesScene2D (pushed onto scene stack by VNS or boot)  │  │
-│  │  ├── Entity2D scene graph + physics + input actions   │  │
-│  │  ├── TimelineRunner (keyframe animation)              │  │
-│  │  ├── Call handlers: return, vns, startVns, hud, pop   │  │
-│  │  └── JesVnBridge (attaches VNS launch capabilities)   │  │
-│  └───────────────────────────────────────────────────────┘  │
-└─────────────────────────────────────────────────────────────┘
-```
-
-### Layer 1: JES Animation Infrastructure Inside VNS
-
-VNS doesn't have its own animation engine. Every animated effect in a VN scene is powered by JES infrastructure:
+### Layer 1: Animation in VNS
 
 **Character animation** — `VnState.showCharacterAnimated()` uses `Easing.Type` from `com.jvn.core.animation` (the same easing library JES timelines use) to drive slide-in, slide-out, and position-move animations on `CharacterVisual` objects. Expression changes are tracked separately as `VnState.ExpressionTransition` entries keyed by character id, so changing an expression does not reset the character's slot, timeline offset, mirror state, or detached placement. `VnRenderer` draws the previous and current expression over each other during the transition window.
 
-**Timeline execution** — VNS scripts can embed JES timelines directly via `[jes_timeline name]` or inline timeline blocks. These create `TimelineRunner` instances that are stored in `VnState.activeTimelines` and ticked every frame by `VnState.updateTimelineRunners(deltaMs)`. The timeline runner uses a `SceneAccessor` to resolve entity names to `Entity2D` instances.
+**Timeline execution** — VNS can play registered clips with `[jes_timeline name]` or use inline timeline blocks. These create `TimelineRunner` instances that are stored in `VnState.activeTimelines` and ticked every frame by `VnState.updateTimelineRunners(deltaMs)`. The timeline runner uses a `SceneAccessor` to resolve entity names to `Entity2D` instances.
 
-**SceneAccessor bridge** — `RuntimeVnInterop` wires a `SceneAccessor` that first checks for a live `JesScene2D` on the stack (for entity lookups via `jes.find(name)`), and falls back to creating `VnCharacterProxyEntity` proxies that map VN character names to lightweight `Entity2D` wrappers. This means JES timelines can animate VN characters by name — the proxy forwards position/scale/rotation/alpha changes to `VnState.CharacterVisual` offsets.
+**SceneAccessor bridge** — `RuntimeVnInterop` wires a `SceneAccessor` that checks the top scene. In a `JesScene2D` it calls `jes.find(name)`. In a `VnScene` it creates `VnCharacterProxyEntity` proxies that map VN character names to lightweight `Entity2D` wrappers. This means JES timelines can animate VN characters by name — the proxy forwards position/scale/rotation/alpha changes to `VnState.CharacterVisual` offsets.
 
 **Audio routing** — The `SceneAccessor.playAudioCue()` and `stopAudio()` hooks route timeline audio cues through the VN scene's `AudioFacade`, mapping JES channel names (`music`, `bgm`, `voice`, `sfx`) to VN audio operations.
 
-**Camera control** — Timeline tracks with `CAMERA_X`, `CAMERA_Y`, `CAMERA_ZOOM` keyframes route through `SceneAccessor.setCameraX/Y/Zoom()`, which the runtime wires to the active `Camera2D`.
+**Camera control** — Timeline tracks with `CAMERA_X`, `CAMERA_Y`, `CAMERA_ZOOM` keyframes route through `SceneAccessor.setCameraX/Y/Zoom()`, which the default runtime connects only when a JES scene is on top. A camera track can parse successfully in a story without moving the view.
 
 ### Layer 2: VNS→JES Scene Transitions
 
@@ -289,7 +263,7 @@ VNS scripts push full JES scenes onto the engine's scene stack for minigames, cu
 | `[jes replace script.jes]` | `engine.scenes().replace(jesScene)` | Replaces VNS entirely |
 | `[jes pop]` | `engine.scenes().pop()` | Pops current scene |
 | `[jes call name k=v ...]` | `jes.invokeCall(name, props)` | Calls handler on top JES scene |
-| `[jes push script.jes label after_battle with difficulty=3]` | Push with init props | Init props passed to `init` call handler |
+| `[jes push script.jes label after_battle with difficulty=3]` | Push with init props | If properties are present, invokes `init` during loading before the push |
 
 When `RuntimeVnInterop.loadJes()` creates a JES scene from VNS, it automatically wires:
 
@@ -301,34 +275,34 @@ When `RuntimeVnInterop.loadJes()` creates a JES scene from VNS, it automatically
    ```
 2. **`hud` call handler** — displays HUD messages on the VN scene's overlay
 3. **`pop` call handler** — shortcut to pop the current scene
-4. **`JesVnBridge`** — attaches `startVns` / `startVn` / `vns` call handlers that let JES launch VN segments mid-gameplay
+4. **`JesVnBridge`** attaches `startVns` and `startVn` to launch dialogue. Its `vns` alias is overwritten by the return handler in a story-launched scene. Use the explicit names `startVns` and `return`.
 
 ### Layer 3: JES→VNS via JesVnBridge
 
 Source: `modules/runtime/src/main/java/com/jvn/runtime/JesVnBridge.java`
 
-The bridge allows JES scenes to start VN segments (dialogue, cutscenes) and resume when they finish:
+A scene launched directly from a JES project can start a story but has no underlying story to return values to. In this case `vns` means `startVns`. Put the following action inside a JES scene timeline.
 
 ```
 // Inside a JES scene, trigger a VN dialogue segment:
 call "startVns" { script: "chapter2.vns", label: "boss_intro", popOnExit: true }
 ```
 
-**How it works:**
+**Default push behavior**
 
-1. `JesVnBridge.attach(jesScene)` registers `startVns`/`startVn`/`vns` call handlers on the JES scene.
+1. `new JesVnBridge(engine).attach(jesScene)` registers `startVns`/`startVn`/`vns` call handlers on the JES scene.
 2. When called, `startVns()` loads the VNS script via `VnScenarioLoader`, wraps it in a `BridgedVnScene` (a `VnScene` subclass with `onEnter`/`onExit` callbacks), and pushes it onto the scene stack.
 3. The JES scene is paused (`jes.setPaused(true)`) — it stays on the stack but doesn't update.
 4. When the script reaches its end, the VN segment pops itself off the stack (controlled by `popOnExit`, default `true`, or `false` with `replace: true`). The JES scene stays on the stack.
 5. When the VN segment leaves the stack, `BridgedVnScene.onExit()` fires:
    - Unpauses the JES scene (`jes.setPaused(false)`)
    - Calls `jes.invokeCall("vnsEnded", {script, label})` so the JES scene can react
-6. Settings (text speed, volumes, skip behavior, physics params, input profile) are copied from the current VN scene to the new one via `copySettings()`.
+6. The bridge copies player preferences with `VnSettings.copyFrom`. The exit callback carries the script and optional starting label. It does not copy back story variables.
 7. Audio facade is inherited so BGM continues seamlessly across the transition.
 
 ### Layer 4: VnCharacterProxyEntity — The Entity2D Bridge
 
-Source: `modules/runtime/src/main/java/com/jvn/runtime/RuntimeVnInterop.VnCharacterProxyEntity`
+Source: nested class `VnCharacterProxyEntity` in `modules/runtime/src/main/java/com/jvn/runtime/RuntimeVnInterop.java`
 
 When a JES timeline animates a VN character by name (e.g., a track targeting `"alice"`), the `SceneAccessor` creates a `VnCharacterProxyEntity` — a lightweight `Entity2D` subclass that forwards property changes to the VN character's `CharacterVisual`:
 
@@ -343,24 +317,10 @@ This means JES timeline animations work transparently on VN characters without t
 
 Source: `modules/core/src/main/java/com/jvn/core/vn/VnCharacterSceneAccessor.java`
 
-The editor uses a separate `SceneAccessor` implementation that creates virtual `Entity2D` proxies for VN character names during preview. This allows the editor's timeline preview to animate characters without a live runtime. Event cues (like `"expression"` changes) are logged for the diagnostics panel.
-
-### Summary: What VNS Delegates to JES
-
-| Capability | JES Component Used | VNS Entry Point |
-|------------|-------------------|-----------------|
-| Character slide/fade animation | `Easing` library | `VnState.showCharacterAnimated()` |
-| Keyframe animation in VN | `TimelineRunner` + `TimelineData` | `[jes_timeline name]` or inline block |
-| Entity lookup for timelines | `SceneAccessor` → `Entity2D` | `RuntimeVnInterop.configureDefaultSceneAccessor()` |
-| Character proxy for timelines | `VnCharacterProxyEntity` (extends `Entity2D`) | Automatic via `SceneAccessor.findEntity()` |
-| Camera animation | `SceneAccessor.setCameraX/Y/Zoom()` | Timeline tracks with `CAMERA_*` properties |
-| Audio cues from timelines | `SceneAccessor.playAudioCue()` | Timeline audio cue entries |
-| Scene transitions to gameplay | `JesScene2D` on scene stack | `[jes push script.jes]` |
-| VN segments from gameplay | `BridgedVnScene` + `JesVnBridge` | JES `call "startVns" { ... }` |
-| Return from JES to VNS | Call handler wiring in `loadJes()` | JES `call "return" { label: "...", k: v }` |
-| Event cues (expression, etc.) | `SceneAccessor.onEventCue()` | Timeline event cue entries |
-
-VNS is, in essence, a **high-level dialogue and branching scripting layer** that delegates all animation, entity management, scene graph, and audio integration to the JES infrastructure underneath.
+The editor can animate story characters through virtual entities without starting a
+game. The runtime also reuses this accessor when it cannot create a direct
+character proxy. Test the [interop behavior](../../runtime/core/interop.md) in a
+running game after checking the visual preview.
 
 ---
 
@@ -368,13 +328,13 @@ VNS is, in essence, a **high-level dialogue and branching scripting layer** that
 
 1. `.vns` text is parsed by `VnScriptParser` into `VnScenario` (a list of `VnNode` entries with labels and character/background metadata).
 2. `VnScene` implements `Scene` and drives an iterative command loop (`processCurrentNode()`) that chains through instant nodes (SHOW, HIDE, BACKGROUND, AUDIO, JUMP, CALL, RETURN, EXTERNAL) and blocks on interactive nodes (DIALOGUE, CHOICE) and timed nodes (WAIT, TRANSITION).
-3. External commands (`[provider payload]`) become `VnExternalCommand` objects routed to `VnInterop.handle()`. The `DefaultVnInterop` handles core providers (var, cond, audio, screen, ui, java, jes_timeline, etc.). `RuntimeVnInterop` extends this with runtime-only providers (jes, menu, vns).
+3. External calls such as `[call provider payload]` become `VnExternalCommand` objects routed to `VnInterop.handle()`. The `DefaultVnInterop` handles core providers (var, cond, audio, screen, ui, java, jes_timeline, etc.). `RuntimeVnInterop` extends this with runtime-only providers (jes, menu, vns).
 4. `VnState` manages all mutable state: node index, visible characters, variables, history, rollback stack, active transitions, screen effects, timeline runners, settings, and save slot state.
 
 ## JES Data Flow
 
 1. `JesTokenizer` creates tokens with line/column metadata.
-2. `JesParser` builds AST with strict property validation.
+2. `JesParser` builds an AST. It validates closed property schemas, but an unknown component type can pass parsing and be skipped at load time.
 3. `JesLoader` materializes entities/components and bindings into `JesScene2D`.
 4. `JesScene2D` updates physics, input actions, timeline actions, AI, HUD, and call handlers each frame. Call handlers provide the extensibility point for VNS integration (`return`, `startVns`, `vnsEnded`, etc.).
 
@@ -403,6 +363,8 @@ Current persisted runtime continuity includes:
 Reliability behaviors:
 - schema normalization during load/save
 - temp file + atomic move writes
+- a previous-generation backup and separate recovery for damaged slots
+- [script anchors](../../runtime/systems/save-system.md#saves-after-a-script-change) to relocate saved positions after edits
 - autosave slot rotation
 - migration write-back when an old save is upgraded
 
@@ -412,7 +374,7 @@ Reliability behaviors:
 - `FileEditorTab` routes file types to matching editor widgets.
 - Layout Studio edits the runtime properties sources directly for source-control-friendly config files.
 - Layout studios can run as dedicated external windows for canvas-heavy menu/dialogue editing workflows.
-- Project run action executes runtime through Gradle with isolated Gradle user home.
+- The [Run workspace](../../editor/core/run-console.md) shows output. For source launches, Fast Launch reuses caches and the daemon. Compatibility uses a project-local Gradle home.
 
 ## Design Principles Used Here
 

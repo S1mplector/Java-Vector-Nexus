@@ -20,6 +20,12 @@ Source reference:
 
 ---
 
+## Running the examples
+
+Start with [Hello World](jes-by-example/01-hello-world.md) to set the asset root and script path. Each complete `scene` runs separately. Copy fragments into a scene, entity or timeline as shown in the surrounding example. Supply your own files at the paths used for images, tile data and sounds.
+
+The desktop player understands the built-in actions. A Java block in these lessons belongs in a program that loads the scene and registers handlers on that same instance. Saving the Java block beside a `.jes` file will not install those handlers. To try a two-file game with no custom Java, use the [bridge challenge](jes-by-example/10-vns-bridge.md).
+
 ## Chapters
 
 ### Beginner
@@ -55,7 +61,7 @@ Source reference:
 
 - [JES Overview & Reference](../scripting/jes/overview/jes-scripting.md) — complete language reference
 - [Component Reference](../scripting/jes/scene/components.md) — all 12 component types
-- [Timeline Actions](../scripting/jes/timeline/jes-timeline.md) — all 27 timeline action types
+- [Timeline Actions](../scripting/jes/timeline/jes-timeline.md) — scene actions and timing
 - [JES UI Widgets](../scripting/jes/gameplay/jes-ui-widgets.md) — buttons, sliders, and HUD patterns
 - [VN Bridge & Java Hooks](../scripting/jes/integration/jes-bridge.md) — full integration reference
 - [VNS By Example](vns-by-example.md) — the same progressive tutorial series for VNS scripting

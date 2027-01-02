@@ -58,6 +58,10 @@ scene "TownMap" {
     }
   }
 
+  on key "UP" do moveHero { dir: "up" }
+  on key "DOWN" do moveHero { dir: "down" }
+  on key "LEFT" do moveHero { dir: "left" }
+  on key "RIGHT" do moveHero { dir: "right" }
   on key "D" do toggleDebug
   on key "SPACE" do interact
 
@@ -118,7 +122,7 @@ map "town" {
   height: 15
   tileW: 32
   tileH: 32
-  ...
+  // Add more layers or entities here.
 }
 ```
 
@@ -230,8 +234,8 @@ A scene can contain multiple maps for different areas or overlapping layers:
 
 ```jes
 scene "Overworld" {
-  tileset "terrain" { ... }
-  tileset "buildings" { ... }
+  tileset "terrain" { image: "assets/tilesets/terrain.png" tileW: 32 tileH: 32 cols: 8 }
+  tileset "buildings" { image: "assets/tilesets/buildings.png" tileW: 32 tileH: 32 cols: 8 }
 
   map "ground_layer" {
     tileset: "terrain"
@@ -252,7 +256,7 @@ scene "Overworld" {
     layer "roofs" { data: "maps/overworld_roofs.csv" }
   }
 
-  ...
+  // Add more layers or entities here.
 }
 ```
 
@@ -302,7 +306,7 @@ playAudio "assets/audio/bgm/town.ogg" { volume: 0.6 loop: true bgm: true }
 `stopAudio` stops audio:
 
 ```jes
-stopAudio { path: "assets/audio/bgm/town.ogg" }
+stopAudio "assets/audio/bgm/town.ogg"
 ```
 
 ---
@@ -378,6 +382,10 @@ scene "House" {
     }
   }
 
+  on key "UP" do moveHero { dir: "up" }
+  on key "DOWN" do moveHero { dir: "down" }
+  on key "LEFT" do moveHero { dir: "left" }
+  on key "RIGHT" do moveHero { dir: "right" }
   on key "SPACE" do interact
   on key "D" do toggleDebug
 

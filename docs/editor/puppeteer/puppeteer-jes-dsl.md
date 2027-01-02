@@ -17,13 +17,13 @@ A timeline block describes how properties change over time. It can be:
 
 1. **written into a VNS script** as `timeline { ... }`, which is what **Apply to Script** does,
 2. **saved** as `scripts/timelines/<name>.jes` and played with `[call jes_timeline <name>]`,
-3. **pasted** into a `.jes` scene and given a name.
+3. **pasted** as an unnamed `timeline { ... }` block inside a JES scene.
 
 ### JES Parser Compatibility
 
 The JES scene parser accepts exported timelines. It plays them differently, though: in a JES scene, actions outside a `parallel` block run one after another. In a story, actions without a `wait` between them start together.
 
- `duration` is normalized to `dur`; `angle`/`rotation` normalize to `deg`; `x`/`y` and `scale_x`/`scale_y` normalize to `sx`/`sy`; event shortcuts such as `expression`, `show`, `hide`, `replace`, and `scene` become timeline event cues; and `depth`, `property`, custom easing literals, and `interp` are all shared with runtime timeline parsing.
+`duration` is normalized to `dur`; `angle`/`rotation` normalize to `deg`; `x`/`y` and `scale_x`/`scale_y` normalize to `sx`/`sy`; event shortcuts such as `expression`, `show`, `hide`, `replace`, and `scene` become timeline event cues; and `depth`, `property`, custom easing literals, and `interp` are all shared with runtime timeline parsing.
 
 The editor diagnostics, JES parser, and timeline parser share the same action schema for generated timeline blocks, so hand-authored JES and Puppeteer output stay aligned.
 
@@ -285,6 +285,10 @@ visible "hint_arrow" {
 Use `fade` for a gradual change. The `visible` key is accepted instead of `value`.
 
 ### `cameraMove` — Camera Pan
+
+The desktop runtime applies camera tracks to a JES scene. A VNS story has no active camera.
+Puppeteer can preview and export the keys, but they have no effect during ordinary story playback.
+To bring a character closer in VNS, animate its scale.
 
 Animates the scene camera position. No target entity name is specified.
 
@@ -731,7 +735,9 @@ See [VNS Interop](../../scripting/vns/integration/vns-interop.md) for more optio
 
 ### In JES Scene Files
 
-Paste the exported code into a `.jes` file as a named timeline:
+Place the timeline inside `scene` after declaring its targets. The scene parser expects the opening brace immediately after `timeline`. The name of a registered file is for playback from VNS. Use `//` for comments inside a JES scene and expand Puppeteer motifs before moving the actions across.
+
+In this scene the move runs for 500 ms. After another 200 ms the scale and fade start together.
 
 ```jes
 scene "CutsceneIntro" {
@@ -742,10 +748,11 @@ scene "CutsceneIntro" {
       y: 400
       w: 128
       h: 256
+      alpha: 0.5
     }
   }
 
-  timeline "hero_entrance" {
+  timeline {
     move "hero" {
       x: 640
       dur: 500

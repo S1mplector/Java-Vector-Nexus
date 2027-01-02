@@ -172,7 +172,7 @@ cameraFollow "hero" { lerp: 0.15 offsetY: -20 }
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `lerp` | `0.2` | Smoothing factor (0 = no follow, 1 = instant snap) |
+| `lerp` | `0.2` | Smoothing on axes without a dead zone (0 = stationary, 1 = instant snap) |
 | `offsetX` | `0` | Horizontal offset from target |
 | `offsetY` | `0` | Vertical offset from target |
 | `deadZoneW` | `0` | Horizontal dead zone width (camera won't move within this range) |

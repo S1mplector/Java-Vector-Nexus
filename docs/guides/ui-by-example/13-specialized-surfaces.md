@@ -87,11 +87,12 @@ Without an explicit flag, the default is `gallery.unlocked.<id>`. Unlock a custo
 [persistent flag ending.signal.seen]
 ```
 
-Open the built-in gallery from a menu:
+Add the gallery to the `items` list of a title submenu such as Extras. These actions are unavailable in Pause and Settings.
 
 ```properties
 item.gallery.label=CG Gallery
 item.gallery.action=gallery
+item.gallery.enabled=true
 ```
 
 ---
@@ -127,6 +128,7 @@ The default unlock key is `music.unlocked.<id>`. Open the surface with:
 ```properties
 item.music.label=Music Room
 item.music.action=music_room
+item.music.enabled=true
 ```
 
 ---

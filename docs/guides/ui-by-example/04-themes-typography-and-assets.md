@@ -22,7 +22,7 @@ Define a small palette on paper before distributing values across files:
 | Focus | `#60A5FA` | Hover borders and focus indication |
 | Danger | `#F87171` | Destructive actions |
 
-JVN accepts hex colors with optional alpha. `#0B1220E8` is translucent; `#0B1220` is opaque.
+The table uses dialogue colors. For the same translucent surface, use `#0B1220E8` in `dialogue.layout` and `#E80B1220` in a menu style. Six-digit colors such as `#0B1220` are opaque in both.
 
 ---
 
@@ -97,7 +97,7 @@ buttonSelectedAsset=assets/ui/menu/button-selected.png
 buttonDisabledAsset=assets/ui/menu/button-disabled.png
 ```
 
-For dialogue choices:
+Hovering a menu item selects it. The renderer uses `buttonHoverAsset` only if the selected image is missing. Dialogue choices have separate states.
 
 ```properties
 choiceButtonAsset=assets/ui/dialogue/choice-normal.png
@@ -127,7 +127,7 @@ Do not communicate hierarchy using size alone. Weight, spacing, color, and posit
 
 - Use paths like `assets/ui/menu/button.png`, never absolute machine paths.
 - Preserve filename case exactly for packaged and Linux builds.
-- Prefer transparent PNG/WebP assets for frames and buttons.
+- Prefer transparent PNG assets for frames and buttons.
 - Keep essential art away from background crop edges.
 - Validate both with and without optional skin assets.
 - Use polygons only when the interactive hit area genuinely differs from its rectangle.

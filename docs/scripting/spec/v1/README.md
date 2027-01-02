@@ -35,8 +35,9 @@ the parser, editor, runtime, and VS Code tooling.
 
 These are recorded here so documentation does not silently choose one implementation:
 
-- JES character-component naming is inconsistent across existing parser/tooling documentation and
-  must be resolved before a canonical spelling and deprecation alias are declared.
+- The current JES parser, loader and VS Code grammar use `Character2D`. The Java entity is
+  `CharacterEntity2D`. Using that Java class name in JES can silently skip the component.
+  The contract has yet to define a portable alias policy.
 - The VS Code VNS grammar does not yet recognize every directive accepted by the runtime parser.
 - Existing VNS and JES parser failures do not yet share the stable diagnostic-code catalog defined
   by the diagnostic contract.

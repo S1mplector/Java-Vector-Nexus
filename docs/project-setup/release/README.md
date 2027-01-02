@@ -24,7 +24,7 @@ For a guided desktop build, follow the [Build workspace walkthrough](../../edito
 
 | Output | Best For | Player Needs Java? | Built From One Machine For Multiple Targets? |
 |---|---|---:|---:|
-| Portable zip | Internal handoff, debug drops, teams that already control the runtime | Yes | Yes |
+| Portable zip | Internal handoff, debug drops, teams that already control the runtime | Java 21+, full JDK for inline Java | Yes |
 | Desktop bundle | Normal desktop shipping, itch uploads, QA builds, external testers | No | Yes |
 | Native package | Final installer/app-bundle polish | No | Not locally; use matching host or CI |
 
@@ -47,7 +47,7 @@ For a guided desktop build, follow the [Build workspace walkthrough](../../edito
 ### I want a self-contained cross-target build
 
 1. Use [Build System](build-system.md#desktop-bundles)
-2. Prefer `./jvnw dist-runtime-all -PjvnGameProject=<dir>`
+2. Prefer `./jvnw dist-runtime-all -PjvnGameProject=/path/to/game`
 3. Use `./jvnw runtime-cache` and `./jvnw runtime-cache-clear` to manage cached runtimes
 
 ### I want to catch broken assets before shipping
@@ -74,18 +74,19 @@ For a guided desktop build, follow the [Build workspace walkthrough](../../edito
 - [Editor Guide](../../editor/core/editor.md#game-build-publish)
 - [New Project Wizard](../onboarding/new-project-wizard.md)
 
-- [What's New in JVN 0.7.0](whats-new-0.7.0.md) — licensing, Settings credit, and release verification
+## Release Notes
 
 - [What’s New in JVN 0.13.0](whats-new-0.13.0.md) — playtesting, replay and Story Map tracking
 - [What’s New in JVN 0.12.0](whats-new-0.12.0.md) — safer saves, live editing and game distribution
 - [What’s New in JVN 0.11.0](whats-new-0.11.0.md) — offline editing, recovery drafts and safer save migration
 - [What’s New in JVN 0.10.1](whats-new-0.10.1.md) — consistent sidebar tools and filters that fit the dock
 - [What’s New in JVN 0.10.0](whats-new-0.10.0.md) — self-paced tutorial and desktop game packaging
-- [What's New in JVN 0.9.5](whats-new-0.9.5.md) — tutorial title screen and live script examples
 - [What's New in JVN 0.9.6](whats-new-0.9.6.md) — watercolor tutorial menus and continuous music
+- [What's New in JVN 0.9.5](whats-new-0.9.5.md) — tutorial title screen and live script examples
 - [What's New in JVN 0.9.4](whats-new-0.9.4.md) — visual layouts, script editing, and the tutorial
 - [What's New in JVN 0.9.3](whats-new-0.9.3.md) — Ginger, choice routing and in-game menus
 - [What's New in JVN 0.9.2](whats-new-0.9.2.md) — Pip tutorial selection and graphite workspace colors
 - [What's New in JVN 0.9.1](whats-new-0.9.1.md) — Build workspace, launch cache and Tutorial Workspace fixes
 - [What's New in JVN 0.9.0](whats-new-0.9.0.md) — desktop installers, Run workspace, and scene lighting
 - [What's New in JVN 0.8.0](whats-new-0.8.0.md) — authoring, asset loading, persistence, and live-reload reliability
+- [What's New in JVN 0.7.0](whats-new-0.7.0.md) — licensing, Settings credit, and release verification

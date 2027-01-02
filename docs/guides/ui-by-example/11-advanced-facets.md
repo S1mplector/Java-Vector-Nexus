@@ -94,17 +94,18 @@ Initialize every required value before the first call. Use a consistent prefix t
 
 ## Stage the Scene with a Motif
 
-A Facet cannot animate its individual nodes. Animate the surrounding scene separately with a Puppeteer motif:
+A Facet cannot animate its individual nodes. Put this motif in a named Puppeteer timeline and register it as `companion_inspect_focus`. The snippet uses the [Puppeteer timeline parser](../../editor/puppeteer/puppeteer-motifs.md), separate from JES scene syntax.
 
 ```jes
-motif inspect_focus(target, x=640, zoom=1.12, duration=320) {
+motif inspect_focus(target, x=40, zoom=1.12, duration=320) {
   move "${target}" {
     x: ${x}
     dur: ${duration}
     easing: ease_out_cubic
   }
-  cameraZoom {
-    zoom: ${zoom}
+  scale "${target}" {
+    sx: ${zoom}
+    sy: ${zoom}
     dur: ${duration}
     easing: ease_out_cubic
   }
@@ -116,10 +117,11 @@ timeline {
 }
 ```
 
-Call the registered timeline, then the Facet:
+Show Iris before moving her. The `wait` argument lets the move and scale change finish before the card opens.
 
 ```vns
-[call jes_timeline companion_inspect_focus]
+[show iris center neutral]
+[call jes_timeline companion_inspect_focus wait]
 [screen call companion_card]
 ```
 

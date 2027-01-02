@@ -73,8 +73,8 @@ scene "Dashboard" {
 |----------|------|---------|-------------|
 | `x` | number | `0` | Left edge position (pixels) |
 | `y` | number | `0` | Top edge position (pixels) |
-| `w` | number | `0` | Width (pixels) |
-| `h` | number | `0` | Height (pixels) |
+| `w` | number | `1` | Width (pixels) |
+| `h` | number | `1` | Height (pixels) |
 | `fill` | color | `rgb(0,0,0,1)` | Fill color as `rgb(r,g,b,a)` |
 
 `Panel2D` is the simplest shape component — a solid colored rectangle. It's useful for:
@@ -89,27 +89,17 @@ scene "Dashboard" {
 
 ## Entity Layering (Z-Order)
 
-Entities render in **declaration order**. The first entity declared is drawn first (furthest back), and the last entity is drawn on top.
+JVN draws lower depths first. At the default depth, the last panel you add covers earlier panels where they overlap. Put the label last so it stays visible.
 
 ```jes
-// This renders behind everything
-entity "bg" { ... }
-
-// This renders on top of bg
-entity "header" { ... }
-
-// This renders on top of header
-entity "header_text" { ... }
+entity "bg" { component Panel2D { w: 800 h: 600 fill: rgb(0.1, 0.1, 0.2) } }
+entity "header" { component Panel2D { w: 800 h: 80 fill: rgb(0.2, 0.3, 0.6) } }
+entity "header_text" { component Label2D { text: "Welcome" x: 24 y: 40 } }
 ```
-
-Think of it like layers in a drawing program — earlier declarations go further back.
 
 ### Layering Rules
 
-1. Tilemaps render first (behind all entities)
-2. Entities render in declaration order
-3. There is no explicit z-index property in JES declarations — order matters
-4. At runtime, entity Z can be changed via timeline `depth` actions or `property` channels
+Tilemaps load before the scene's entities. `Character2D` also accepts a starting `z`. To raise the label over a character during play, put `depth "header_text" { z: 10 dur: 0 }` in the timeline and keep the character's depth below 10.
 
 ---
 

@@ -6,7 +6,7 @@ the registered animations of the project.
 If you only want to animate something at the cursor, press **Ctrl/Cmd+Shift+A** in the script. Use this panel to check the scene first, to
 start at the beginning of a label or scene, or to manage registered animations.
 
-- **Default side:** right
+- **Open it:** **View → Panels → Authoring → Puppeteer Launcher**
 - **Updates:** when the cursor moves in a `.vns` file
 - **Source:** `modules/editor/src/main/java/com/jvn/editor/ui/PuppeteerLauncherPanel.java`
 

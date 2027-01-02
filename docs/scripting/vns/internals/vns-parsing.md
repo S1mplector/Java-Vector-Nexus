@@ -90,7 +90,7 @@ Commands use `[command args...]` bracket syntax. The parser's `parseCommand` met
 | Command | Example | Node Type |
 |---------|---------|-----------|
 | `jes` | `[jes push scene.jes label after]` | JES scene control |
-| `java` | `[java com.example.Hook#method args]` | Java reflection call |
+| `java` | `[java com.jvn.game.Hook#method args]` | Java reflection call |
 | `settings` | `[settings textspeed 20]` | Settings modification |
 | `save` | `[save]` | Auto-save |
 | `hud` | `[hud Chapter 2 — The Forest]` | HUD message |

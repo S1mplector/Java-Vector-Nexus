@@ -2,6 +2,14 @@
 
 The JVN VS Code extension lives at `tools/vscode-jvn`. It provides external-editor support for the project DSLs without replacing the JVN editor's diagnostics, previews, or visual tools.
 
+Install [JVN Language Tools](https://marketplace.visualstudio.com/items?itemName=Simplector.jvn-language-tools) from the Marketplace. If you already use the VS Code command line, run this from any folder.
+
+```sh
+code --install-extension Simplector.jvn-language-tools
+```
+
+Open a `.vns` file and check that the language mode shows **JVN VNS**. Use the [Diagnostics panel](../sidebars/right/sidebar-vns-diagnostics.md) in JVN to check the script before running it.
+
 ## What It Covers
 
 - VNS scripts (`.vns`) with directives, command blocks, speakers, choices, text formatting, values, and labels.

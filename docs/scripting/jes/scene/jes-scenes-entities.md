@@ -99,7 +99,7 @@ scene "FullDemo" {
       startTileY: 5
       speed: 100
       controllable: true
-      animations: "idle_down:0-0,walk_down:0-3,walk_up:4-7,walk_left:8-11,walk_right:12-15"
+      animations: "idle_down:0-0,down:0-3,up:4-7,left:8-11,right:12-15"
       startAnim: "idle_down"
     }
     component Stats {
@@ -127,6 +127,10 @@ scene "FullDemo" {
   }
 
   // Input bindings
+  on key "UP" do moveHero { dir: "up" }
+  on key "DOWN" do moveHero { dir: "down" }
+  on key "LEFT" do moveHero { dir: "left" }
+  on key "RIGHT" do moveHero { dir: "right" }
   on key "D" do toggleDebug
   on key "I" do openInventory
   on key "SPACE" do interact
@@ -166,7 +170,7 @@ entity "entityName" {
 
 ### Multi-Component Entities
 
-An entity can have multiple components of different types:
+Combine one visual component with data components such as `Stats`. Each visual component creates a separate object. Only the first one registered under a name is available through `scene.find(name)` and timeline targeting.
 
 ```jes
 entity "warrior" {
@@ -227,22 +231,21 @@ Each frame, `JesScene2D.update(deltaMs)` runs:
 1. `super.update()` — base scene update (particle emitters, etc.)
 2. `world.step()` — physics simulation
 3. **Input processing** — checks bindings for key presses
-4. **Continuous movement** — handles WASD/arrow character movement
+4. **Continuous movement** — handles held WASD and arrow keys when a Java host enables `setContinuousMovementEnabled(true)`
 5. **Button/slider interaction** — handles mouse clicks on UI widgets
 6. **AI update** — runs AI behavior for all AI-enabled entities
-7. **Timeline update** — advances scripted animation actions
-8. **Async actions** — updates background/parallel actions
-9. **Camera follow** — smoothly tracks the follow target
+7. **Timeline update** — advances the main sequence and parallel branches to shared action boundaries
+8. **Camera follow** — tracks the follow target
 
 ### Render
 
-`render(Blitter2D, width, height)` draws all entities in scene order (tilemaps first, entities on top, HUD last).
+`render(Blitter2D, width, height)` draws visible entities from low to high depth. At equal depth, tilemaps initially come first, followed by the entities in declaration order. Give a HUD a higher depth to keep it in front.
 
 ---
 
 ## Scene Merging
 
-Multiple JES files can be merged into a single scene:
+`loadMerged` takes the first scene from each input and combines them into a single scene. Use distinct entity names across files.
 
 ```java
 JesScene2D scene = JesLoader.loadMerged(List.of(
@@ -284,7 +287,7 @@ scene.rename("old_name", "new_name");
 
 ### Spawn Positions
 
-Every entity's initial position is recorded as its spawn position. The `resetBalls` / `resetToSpawn` call restores all entities to their spawn positions.
+Every entity's initial position is recorded as its spawn position. The `resetBalls` call restores all entities to their spawn positions.
 
 ---
 
@@ -313,21 +316,23 @@ State captures:
 
 ### From CLI
 
+Save the scene as `scripts/demo.jes` inside your project. From the engine checkout, replace `/path/to/game` with the folder containing `jvn.project`. See [Runtime options](../../../runtime/core/runtime.md#cli-options) for Windows and multiple files.
+
 ```bash
-./gradlew :runtime:run --args='--jes game/scenes/demo.jes'
+./jvnw runtime --assets /path/to/game --jes scripts/demo.jes
 ```
 
 ### From VNS
 
 ```vns
-[jes push game/scenes/demo.jes label after_game]
+[jes push scripts/demo.jes label after_game]
 ```
 
 ### From Java
 
 ```java
-InputStream in = getClass().getClassLoader().getResourceAsStream("game/scenes/demo.jes");
-JesScene2D scene = JesLoader.load(in);
+Path script = projectRoot.resolve("scripts/demo.jes");
+JesScene2D scene = JesLoader.load(Files.newInputStream(script));
 ```
 
 ---

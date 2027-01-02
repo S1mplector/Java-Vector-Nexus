@@ -17,7 +17,7 @@ for the full panel reference, including GitHub sign-in and repository creation.
 2. **Editor Version Control Panel**
    - Open from menu: `Version Control -> Open Version Control`
    - Shortcut: `Cmd/Ctrl+Shift+G`
-   - Or add panel via side-tab `+` chooser
+   - Or use **View → Panels → Workspace → Version Control** or the side-tab `+` chooser
 
 ## Panel Operations
 
@@ -86,11 +86,16 @@ Managed block includes rules for:
 
 ## Collaboration Recommendations
 
+The following branch names apply to **the JVN engine repository**. In your own
+game, use the integration branch your team chose. If the game uses Git LFS,
+handle LFS files with an LFS-capable Git client. The editor panel has no LFS
+support. Check a fresh checkout for actual images and audio before packaging.
+
 JVN uses `stable` as the integration branch. Treat it as the branch that should always be buildable and suitable for normal editor/runtime use.
 
 Use short-lived topic branches for work in progress:
 
-- `feature/<short-name>` for new editor/runtime/scripting features
+- `feat/<short-name>` for new editor/runtime/scripting features
 - `fix/<short-name>` for bug fixes and regressions
 - `perf/<short-name>` for performance, memory, startup, or build-speed work
 
@@ -101,9 +106,9 @@ Recommended flow:
 ```bash
 git switch stable
 git pull --rebase
-git switch -c feature/my-change
+git switch -c feat/my-change
 # edit, build, test, commit
-git push -u origin feature/my-change
+git push -u origin feat/my-change
 ```
 
 Then merge into `stable` when the branch is ready.
@@ -113,7 +118,7 @@ Additional recommendations:
 1. Pull before starting work and before pushing.
 2. Keep commits scoped (script changes separate from layout/menu changes when possible).
 3. Keep binary assets (images, audio, video) reasonably sized; consider compressing large files before committing.
-4. Resolve merge conflicts in `.vns`, `.menu`, `.layout`, and `.timeline` promptly.
+4. Resolve merge conflicts in `.vns`, `.menu`, `.layout`, `.storymap`, and `.jes` promptly.
 
 ## Troubleshooting
 

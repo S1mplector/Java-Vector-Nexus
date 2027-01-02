@@ -3,7 +3,6 @@
 Shows the properties of the entity that is selected in a JES scene, so that you can change them and see the result at once.
 
 - **Open it:** **View → Panels → Workspace → Inspector**
-- **Default side:** right
 - **Source:** `modules/editor/src/main/java/com/jvn/editor/ui/InspectorView.java`
 
 ---

@@ -5,7 +5,6 @@ The **Diagnostics** panel lists the problems in the file you are editing, and ta
 It works for VNS scripts, JES files, Story Maps, menus, layouts and styles. The list is updated while you type.
 
 - **Open it:** **View → Panels → Analysis & Flow → Diagnostics**
-- **Default side:** right
 - **Source:** `modules/editor/src/main/java/com/jvn/editor/ui/VnsDiagnosticsView.java`
 
 ---

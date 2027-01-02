@@ -109,7 +109,7 @@ vnScene.toggleSkipMode();
 [skip off]
 ```
 
-**Default key binding:** **Ctrl** (hold) or **S** (toggle)
+**Default key binding:** **Ctrl** or **Cmd** (toggle). **S** opens settings.
 
 ### Auto-Play Mode
 

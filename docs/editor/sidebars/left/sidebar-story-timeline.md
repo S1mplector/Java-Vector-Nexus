@@ -10,7 +10,7 @@ Source: `modules/editor/src/main/java/com/jvn/editor/ui/StoryTimelineView.java`
 
 The Story Map lets authors plan and visualize the high-level narrative structure of a VNS project. Each story beat is an **arc** that points to a `.vns` script file, and arcs are connected by **links** that represent narrative transitions.
 
-- **Default side:** Left
+- **Open it:** **View → Panels → Workspace → Story Map**
 - **Tab name:** Story Map
 - **Project file:** `config/story/story.storymap` (legacy fallback files are still loadable)
 

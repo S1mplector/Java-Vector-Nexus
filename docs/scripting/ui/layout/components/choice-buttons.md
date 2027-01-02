@@ -169,9 +169,24 @@ choiceButtonBoundsPoints=0.05,0.5;0.15,0;0.85,0;0.95,0.5;0.85,1;0.15,1
 A choice with a condition that isn't met stays visible in the disabled style and can't be picked:
 
 ```vns
+[set has_key false]
+narrator: The door is locked.
+
 > Unlock the door -> unlock [if has_key]
 > Try to force it open -> force
 > Walk away -> leave
+
+@label unlock
+narrator: The key turned.
+[end]
+
+@label force
+narrator: The lock held.
+[end]
+
+@label leave
+narrator: We walked away.
+[end]
 ```
 
 ## What to Test

@@ -6,7 +6,7 @@ Complete guide to using image assets in JVN layout and menu DSLs — background 
 
 ## Overview
 
-JVN layout files reference image assets by relative path for backgrounds, button skins, textbox overlays, name box art, choice button art, and save slot thumbnails. All asset paths are relative to the project root. The engine loads assets at runtime startup and falls back to solid colors when assets are missing.
+JVN layout files reference image assets by relative path for backgrounds, button skins, textbox overlays, name box art, choice button art, and save slot thumbnails. All asset paths are relative to the project root. Missing images can leave a color fill, fallback text or an invisible control, depending on the element.
 
 ---
 
@@ -15,9 +15,15 @@ JVN layout files reference image assets by relative path for backgrounds, button
 All asset paths in layout and style files are **relative to the project root**:
 
 ```properties
+# config/menu/styles/default.style
 backgroundAsset=assets/ui/menu/bg.png
-textBoxAsset=assets/ui/textbox.png
 buttonAsset=assets/ui/menu/btn.png
+```
+
+```properties
+# config/ui/dialogue.layout
+textBoxAsset=assets/ui/textbox.png
+textBoxOpacity=0
 ```
 
 The directory structure typically looks like:
@@ -62,7 +68,7 @@ The engine supports standard image formats through the JVM image pipeline:
 
 ### Path Rules
 
-- Paths are **case-sensitive** on Linux/macOS. `assets/ui/Btn.png` and `assets/ui/btn.png` are different files.
+- Preserve path case for archives and case-sensitive filesystems. `assets/ui/Btn.png` and `assets/ui/btn.png` are different files.
 - Use forward slashes `/` even on Windows.
 - No leading slash — paths are relative: `assets/ui/btn.png`, not `/assets/ui/btn.png`.
 - Spaces in paths are supported but discouraged.
@@ -95,10 +101,10 @@ The engine supports standard image formats through the JVM image pipeline:
 | Key | Purpose | Fallback |
 |-----|---------|----------|
 | `backgroundAsset` | Full-screen background image | `backgroundColor` solid fill |
-| `buttonAsset` | Menu item button normal state | Text-only rendering |
-| `buttonSelectedAsset` | Menu item button selected state | Text-only rendering |
-| `buttonHoverAsset` | Menu item button hover state | Text-only rendering |
-| `buttonDisabledAsset` | Menu item button disabled state | Text-only rendering |
+| `buttonAsset` | Menu item button normal state | Default rounded button |
+| `buttonSelectedAsset` | Menu item button selected state | Default rounded button |
+| `buttonHoverAsset` | Fallback for the selected image | Default rounded button |
+| `buttonDisabledAsset` | Menu item button disabled state | Default rounded button |
 
 ### Menu .menu — Per-Item Assets
 
@@ -112,6 +118,8 @@ The engine supports standard image formats through the JVM image pipeline:
 | `item.<id>.slotPreviewFrameAsset` | Save slot thumbnail frame overlay |
 
 ### Button Layout (.buttonlayout)
+
+These keys apply only to [custom Java code](../structure/menu-button-layouts.md#for-java-code). The player uses the menu item and style properties above.
 
 | Key Pattern | Purpose |
 |-------------|---------|
@@ -134,31 +142,9 @@ backgroundColor=#050B16
 backgroundOpacity=1.0
 ```
 
-**Behavior:**
-- The image is scaled to fill the entire viewport
-- `backgroundColor` renders behind the image (visible if image has transparency or is missing)
-- `backgroundOpacity` affects the overall background layer
+The player checks the menu’s `backgroundAsset`, then its style image, then the style color. A screen image is drawn over the base color. For a style image, `backgroundOpacity` controls the image itself. The submenu, settings and slot styles have [special background handling](../../menus/menu-styles.md#background).
 
-**Examples:**
-
-```properties
-# Photo background at full opacity
-backgroundAsset=assets/backgrounds/sakura_field.jpg
-backgroundOpacity=1.0
-
-# Dark overlay on a background
-backgroundAsset=assets/backgrounds/castle.png
-backgroundColor=#000000
-backgroundOpacity=0.8
-
-# Solid color only (no image)
-backgroundColor=#1A1A2E
-backgroundOpacity=1.0
-
-# No background (transparent — shows whatever is behind)
-backgroundColor=#00000000
-backgroundOpacity=0.0
-```
+For title artwork, set `backgroundAsset` on `main.menu` or its style. Setting only `backgroundImage` in `menu.theme` can leave the built-in style color covering it.
 
 ### Different Backgrounds per Menu Screen
 
@@ -196,13 +182,13 @@ defaultItemStyle=load_style
 # config/ui/dialogue.layout
 textBoxAsset=assets/ui/textbox.png
 textBoxColor=#000000CC
-textBoxOpacity=0.9
+textBoxOpacity=0
 ```
 
 **Behavior:**
 - Image is stretched to fill the textbox rectangle
-- `textBoxColor` renders behind the image
-- For 9-slice compatible images, the engine stretches the image to fit
+- `textBoxColor` covers the image according to `textBoxOpacity`. Zero leaves the image visible.
+- The entire image stretches, including its corners
 
 **Design tips:**
 - Use PNG with transparency for elegant textbox borders
@@ -222,7 +208,7 @@ Design the name box image at the aspect ratio matching `nameBoxWidth:nameBoxHeig
 
 ## Button Skin Assets
 
-### Menu Button Skins (4 States)
+### Menu Button Skins
 
 ```properties
 # config/menu/styles/default.style
@@ -235,7 +221,7 @@ buttonTextPaddingY=4.0
 ```
 
 **Design guidelines:**
-- Create all four states at the same dimensions
+- Hover selects the item. If you supply both images, the selected image takes precedence over the hover image.
 - Button images are stretched to fill the item area (width from `listWidthFactor`, height from `lineHeight`)
 - Include visual cues in the image: glow for selected, dim for disabled
 - `buttonTextPaddingX/Y` offsets the text from the button image edges
@@ -334,7 +320,7 @@ titleFontSize=48
 ```properties
 # config/ui/dialogue.layout
 textBoxAsset=assets/ui/textbox_ornate.png
-textBoxOpacity=0.95
+textBoxOpacity=0
 nameBoxAsset=assets/ui/namebox_ornate.png
 nameTextColor=#FFE8A3
 
@@ -373,15 +359,12 @@ When an asset is missing or fails to load:
 | `backgroundAsset` not found | `backgroundColor` solid fill |
 | `textBoxAsset` not found | `textBoxColor` solid fill |
 | `nameBoxAsset` not found | `nameBoxColor` solid fill |
-| `buttonAsset` not found | Text-only rendering (no button background) |
+| `buttonAsset` not found | Default rounded button |
 | `choiceButtonAsset` not found | `choiceBackgroundColor` fill |
-| `slotPreviewPlaceholderAsset` not found | Empty area (no placeholder) |
+| `slotPreviewPlaceholderAsset` not found | `slotPreviewFallbackText` or “No preview” |
 | `slotPreviewFrameAsset` not found | No frame overlay |
 
-The engine logs asset loading errors to the console. Check for messages like:
-```text
-Failed to load asset: assets/ui/missing_file.png
-```
+Verify [page and favorite controls](../screens/save-load-screens.md#page-and-favorite-controls) separately. Without their images they can remain clickable even though nothing is drawn.
 
 ---
 
@@ -427,13 +410,13 @@ backgroundAsset=assets/bg.png
 **Case mismatch (Linux/macOS):**
 ```properties
 # File on disk: assets/ui/TextBox.png
-textBoxAsset=assets/ui/textbox.png    # won't find it on case-sensitive OS
+textBoxAsset=assets/ui/TextBox.png
 ```
 
 **Wrong extension:**
 ```properties
 # File is .jpeg but you wrote .jpg
-backgroundAsset=assets/bg.jpeg    # try both if unsure
+backgroundAsset=assets/bg.jpeg
 ```
 
 **Transparent JPEG:**

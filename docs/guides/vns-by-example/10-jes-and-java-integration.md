@@ -159,7 +159,7 @@ A `timeline` block animates characters inside the story, without a JES scene:
 timeline {
   move "hero" { x: 120 dur: 400 easing: ease_out_cubic }
   rotate "hero" { deg: 5 dur: 400 }
-  playAudio "assets/audio/sfx/whoosh.ogg"
+  playAudio "assets/audio/sfx/whoosh.ogg" { volume: 0.8 }
   wait 400
   rotate "hero" { deg: 0 dur: 200 }
 }

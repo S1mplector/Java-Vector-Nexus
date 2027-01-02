@@ -1,17 +1,17 @@
 # Layout Authoring Tools
 
-Open a menu or dialogue file from the **Layout Editors** sidebar or the project tree. Layout Studio opens in **Design**. The canvas uses JVN's JavaFX game renderer and reads the project's viewport size, theme, images, fonts, and linked layout and style. **Fit** scales the view to the space on screen. **100%** shows the canvas at its authored size. Turn off **Guides** to see a clean frame.
+Open a menu or dialogue file from the **Layout Launcher** sidebar or the project tree. Layout Studio opens in **Design**. The canvas uses JVN's JavaFX game renderer and reads the project's viewport size, theme, images, fonts, and linked layout and style. **Fit** scales the view to the space on screen. **100%** shows the canvas at its authored size. Turn off **Guides** to see a clean frame.
 
 ## Build a menu
 
 ![Visual menu editor with a selected Credits button and its action inspector](../../../../assets/images/layout-studio/layout-studio-menu.png)
 
-1. Open **Layout Editors** and choose **New Menu**. Give the screen an ID, such as `credits`.
+1. Open **Layout Launcher** and choose **New Menu**. Give the screen an ID, such as `credits`.
 2. Click an empty part of the canvas to edit the screen title, subtitle, footer, background, layout, or default style.
 3. Use **Add** to insert a button, heading, text block, or note. Select it on the canvas or from **Menu items**. Edit the label and style in the inspector.
 4. For a button that opens another screen, choose `open_menu` and pick the target screen ID. Use `back` for a return button. For a custom action, type its existing action key.
 5. Drag an item to position it. Drag the lower-right handle to resize it. Arrow keys nudge the selected item one game pixel. Hold Shift for ten pixels. **Reset to layout** clears the item's local position overrides so it follows the shared layout again.
-6. Use the outline controls to duplicate, reorder, or remove items. To use this screen at startup, set it as the default in the menu registry.
+6. Use the outline controls to duplicate, reorder, or remove items. For the first screen, edit `main.menu`. See [how the title menu is chosen](../structure/menu-registry.md#starting-with-another-menu).
 
 Reordering changes the order used by the runtime for keyboard navigation and automatic placement. Explicitly positioned items keep their positions. Enable **Show focus** to inspect the selected style on supported screens.
 

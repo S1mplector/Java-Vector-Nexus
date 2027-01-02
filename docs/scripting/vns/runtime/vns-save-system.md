@@ -142,10 +142,10 @@ Later recoveries use numbered names such as `<slot>.json.corrupt-2` so earlier b
 
 ```vns
 # Quick save from script
-[save quick]
+[save]
 
 # Trigger autosave
-[save auto]
+[call save auto]
 ```
 
 ---
@@ -342,11 +342,11 @@ VnSaveTypes.allow(MyGameState.class);
 
 | Command | Description |
 |---------|-------------|
-| `[save quick]` | Quick save |
-| `[save auto]` | Trigger autosave |
+| `[save]` | Quick save |
+| `[call save auto]` | Trigger autosave |
 | `[quickload]` | Quick load |
-| `[save slot <name>]` | Save to named slot |
-| `[load slot <name>]` | Load from named slot |
+
+For a named slot, use the [save and load menus](../../ui/layout/screens/save-load-screens.md) or the Java API above. The `[save]` command takes no arguments.
 
 ---
 
@@ -356,7 +356,7 @@ VnSaveTypes.allow(MyGameState.class);
 
 ```vns
 @label act2_start
-[save auto]
+[call save auto]
 [bg city_night]
 narrator: Act 2 begins...
 ```
@@ -365,7 +365,7 @@ narrator: Act 2 begins...
 
 ```vns
 narrator: A critical choice approaches...
-[save auto]
+[call save auto]
 
 > Trust the stranger -> trust
 > Walk away -> leave

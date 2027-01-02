@@ -42,7 +42,8 @@ Then use them from a screen:
 titleText=Extras
 layout=submenu
 defaultItemStyle=submenu
-items=gallery,music,credits,back
+items=bonus,gallery,music,website,back
+# Keep the item properties from the previous lesson.
 ```
 
 Explicit child properties override the parent. Screen, layout, and style files all support `extends=<parent-id>`. Circular chains are rejected with diagnostics.
@@ -63,7 +64,7 @@ Per-item style and font fields win over the screen's default style. Use this for
 
 ## Place Items Explicitly
 
-An item can leave the automatic row flow by defining all four bounds:
+Set all four bounds to place an item yourself. The automatic list still reserves its row. For example, edit `main.menu` from lesson 5.
 
 ```properties
 item.start.boundsX=0.58
@@ -86,39 +87,21 @@ Polygon points are normalized inside the item's rectangle.
 
 ## Reusable Button Layout Files
 
-For a composition dominated by explicitly placed controls, store the geometry in a button layout:
+The game reads button positions from `.menu` items. The Java button-layout parser is available to custom hosts, but dropping a file into `config/menu/buttons/` has no effect in the player.
+
+To reuse a composition, extend the screen that already defines its buttons. Repeat the full `items` list when changing even one item. Otherwise only the IDs with overrides remain.
 
 ```properties
-# config/menu/buttons/main_buttons.properties
-menuId=main
-resolution=1280x720
-menuType=main
-button.ids=start,continue,settings,quit
-
-button.start.boundsX=0.58
-button.start.boundsY=0.38
-button.start.boundsW=0.30
-button.start.boundsH=0.09
-
-button.continue.boundsX=0.58
-button.continue.boundsY=0.49
-button.continue.boundsW=0.30
-button.continue.boundsH=0.08
-
-button.settings.boundsX=0.58
-button.settings.boundsY=0.59
-button.settings.boundsW=0.14
-button.settings.boundsH=0.07
-
-button.quit.boundsX=0.74
-button.quit.boundsY=0.59
-button.quit.boundsW=0.14
-button.quit.boundsH=0.07
+# config/menu/menus/demo.menu
+extends=main
+items=start,load,settings,extras,quit
+titleText=Platform Nine Demo
+item.start.label=Play Demo
+item.start.action=run_script
+item.start.target=scripts/story/demo.vns
 ```
 
-Button-layout sources are useful for art-directed title screens. The ordinary `.menu` item remains the behavioral authority; do not create competing action declarations in multiple places.
-
----
+If you already have a button-layout file, use the [field mapping](../../scripting/ui/layout/structure/menu-button-layouts.md#placing-buttons-yourself) to transfer its geometry.
 
 ## Auto Layout Versus Explicit Bounds
 

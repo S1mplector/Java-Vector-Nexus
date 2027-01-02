@@ -85,7 +85,14 @@ scene "Broken" {
 }
 ```
 
-This source is invalid unless the component is registered through a documented extension mechanism.
+This source is invalid under the provisional contract unless the component is registered
+through a documented extension mechanism.
+
+**Implementation note.** The current `JesParser` permits unknown component types and
+`JesLoader` skips them. A misspelled component can therefore leave an entity invisible.
+A misspelled property on a known closed component does fail parsing. For example,
+`component Character2D { w: 32 }` needs `drawW` for the drawn width or `frameW`
+for the sprite sheet frame width.
 
 ## Version 1 Reconciliation Checklist
 

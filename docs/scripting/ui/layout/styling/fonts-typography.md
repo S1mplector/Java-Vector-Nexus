@@ -6,7 +6,7 @@ Complete guide to configuring fonts across JVN dialogue and menu DSLs — font f
 
 ## Overview
 
-JVN uses system fonts for all text rendering. Font settings are spread across two DSL systems: the dialogue layout (`config/ui/dialogue.layout`) for VN text, and menu styles (`config/menu/styles/*.style`) for menu text. Each subsystem has independent font controls so you can use different typefaces for dialogue, choice buttons, menu items, titles, and hints.
+JVN can use installed and bundled fonts. Font settings are spread across two DSL systems: the dialogue layout (`config/ui/dialogue.layout`) for VN text, and menu styles (`config/menu/styles/*.style`) for menu text. Each subsystem has independent font controls so you can use different typefaces for dialogue, choice buttons, menu items, titles, and hints.
 
 ---
 
@@ -16,6 +16,7 @@ JVN uses system fonts for all text rendering. Font settings are spread across tw
 
 | Key | Applies to | Type |
 |-----|-----------|------|
+| `nameTextFontWeight`, `dialogueTextFontWeight`, `choiceFontWeight` | Speaker, dialogue and choice weights | Font weight |
 | `nameTextFontFamily` | Speaker name in the name box | String |
 | `nameTextFontSize` | Speaker name size | Integer (> 0) |
 | `dialogueTextFontFamily` | Dialogue body text | String |
@@ -40,41 +41,29 @@ JVN uses system fonts for all text rendering. Font settings are spread across tw
 
 ## Font Family
 
-The `fontFamily` value is the **display name** of a font installed on the system. It must match exactly (case-insensitive on most platforms).
+Use an installed family name or a project path that ends in `.ttf`, `.otf` or `.ttc`.
 
 ```properties
-# Common cross-platform choices
-dialogueTextFontFamily=Segoe UI
-nameTextFontFamily=Georgia
-choiceFontFamily=Segoe UI
+# config/ui/dialogue.layout
+dialogueTextFontFamily=assets/fonts/NotoSans-Regular.ttf
+nameTextFontFamily=assets/fonts/NotoSerif-Bold.ttf
+choiceFontFamily=SansSerif
+```
 
-itemFontFamily=Segoe UI
-titleFontFamily=Georgia
-hintsFontFamily=Segoe UI
+```properties
+# config/menu/styles/default.style
+itemFontFamily=SansSerif
+titleFontFamily=assets/fonts/NotoSerif-Bold.ttf
+hintsFontFamily=SansSerif
 ```
 
 ### Cross-Platform Font Availability
 
-| Font | Windows | macOS | Linux |
-|------|---------|-------|-------|
-| Segoe UI | Yes | No | No |
-| Arial | Yes | Yes | Usually |
-| Georgia | Yes | Yes | Usually |
-| Times New Roman | Yes | Yes | Usually |
-| Courier New | Yes | Yes | Usually |
-| Helvetica Neue | No | Yes | No |
-| San Francisco | No | Yes (system) | No |
-| Noto Sans | Bundled | Bundled | Common |
+A player may lack a font installed on your development machine. For consistent results, include the font files in the game if their licenses permit redistribution. Match the path and case of each file in the package.
 
 ### Fallback Behavior
 
-If a specified font isn't found, the JVM falls back to its default logical fonts:
-
-- **Serif** fallback: Times New Roman or similar
-- **Sans-serif** fallback: Arial, Helvetica, or similar
-- **Monospace** fallback: Courier New or similar
-
-The engine does **not** log a warning for missing fonts -- it silently falls back. Always test on your target platform.
+`ProjectFontResolver` tries the font file first. If it cannot read the file, JavaFX tries the family name and substitutes its default font for unknown names. Check the packaged build on a clean machine.
 
 ### Safe Cross-Platform Choices
 
@@ -90,15 +79,15 @@ dialogueTextFontFamily=SansSerif
 nameTextFontFamily=Serif
 
 # Option 3: Noto family (bundle with your project)
-dialogueTextFontFamily=Noto Sans
-nameTextFontFamily=Noto Serif
+dialogueTextFontFamily=assets/fonts/NotoSans-Regular.ttf
+nameTextFontFamily=assets/fonts/NotoSerif-Regular.ttf
 ```
 
 ---
 
 ## Font Weight
 
-Font weight is only available in menu styles (`itemFontWeight`, `titleFontWeight`). Dialogue fonts don't have a weight property -- they use the default weight of the font family.
+For installed families, set `itemFontWeight` or `titleFontWeight` in menu styles. Dialogue layouts accept `nameTextFontWeight`, `dialogueTextFontWeight` and `choiceFontWeight`. A file uses its own weight, so supply the bold file when you need bold text.
 
 | Value | Description |
 |-------|-------------|
@@ -127,7 +116,9 @@ Font size is specified in **points** (not pixels). A larger value means larger t
 nameTextFontSize=18
 dialogueTextFontSize=22
 choiceFontSize=20
+```
 
+```properties
 # Menu
 itemFontSize=28
 titleFontSize=56
@@ -266,6 +257,7 @@ dialogueTextFontSize=28
 choiceFontSize=24
 
 # Adjust layout to accommodate larger text
+textBoxY=0.70
 textBoxHeight=0.30
 choiceHeight=60
 choiceGap=12
@@ -284,7 +276,7 @@ hintsFontSize=20
 
 ## Typography Across the Full UI
 
-A typical game uses fonts in these locations:
+Test speaker names, long dialogue lines, choices, the title, slot names, settings values and hints. Inspect each with the largest player text size and with the accessibility theme enabled.
 
 ---
 

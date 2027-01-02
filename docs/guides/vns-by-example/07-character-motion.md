@@ -195,6 +195,8 @@ Change Y only for someone who really stands higher or lower, such as on a balcon
 Use in `[show]` and `[move]`:
 
 ```vns
+@position doorway 0.8
+@position balcony 0.3 0.7
 [show hero balcony neutral]
 [move hero doorway happy ease_out_cubic 500]
 ```

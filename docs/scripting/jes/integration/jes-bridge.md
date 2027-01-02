@@ -25,13 +25,13 @@ scene.registerCall("handlerName", props -> {
 ### Invoking from Timeline
 
 ```jes
-call "handlerName" { key1: value1 key2: value2 }
+call "handlerName" { key: "wave" amount: 3 }
 ```
 
 ### Invoking from Java
 
 ```java
-scene.invokeCall("handlerName", Map.of("key", "value"));
+scene.invokeCall("handlerName", Map.of("key", "wave", "amount", 3));
 ```
 
 ### Built-in Call Handlers
@@ -48,8 +48,7 @@ scene.invokeCall("handlerName", Map.of("key", "value"));
 | `setLabelText` | Update a Label2D's text |
 | `removeEntity` | Remove an entity from the scene |
 | `resetBalls` | Reset all entities to spawn positions |
-| `interactNpc` | NPC interaction (from `interact` action) |
-| `handlePocket` | Pool-style pocket collision |
+| `pocketBall` | Remove the entity named by `other` and update the score |
 
 ---
 
@@ -67,7 +66,7 @@ scene.setActionHandler((action, props) -> {
 });
 ```
 
-Input bindings forward to this handler when the action name doesn't match a built-in:
+For custom key bindings this handler takes priority over `registerCall`. For timeline calls the named handler takes priority. See [input bindings](../systems/jes-input.md#custom-action-handlers).
 
 ```jes
 on key "I" do openInventory
@@ -117,11 +116,11 @@ call "return" { label: "after_game" score: 1500 rank: "S" }
 ```
 
 **Return behavior:**
-1. Pops the JES scene from the scene stack
-2. Copies all props (except `label` and `goto`) into VN variables
-3. Jumps to the specified VNS label
+1. Copies all props except `label` and `goto` into story variables.
+2. Pops the JES scene from the stack.
+3. Jumps to `label`, then `goto` if `label` was absent, then the label supplied with `push`. Without a destination, the story keeps its current position.
 
-`call "vns"` is an alias for `call "return"`:
+In a scene opened from VNS, `call "vns"` aliases `call "return"`. A scene launched directly with `--jes` has no `return` handler and uses `vns` to start a story. Use `startVns` to launch a story unambiguously.
 
 ```jes
 call "vns" { label: "after_boss" victory: true }
@@ -129,86 +128,18 @@ call "vns" { label: "after_boss" victory: true }
 
 ### End-to-End Example
 
-**VNS script:**
+[VNS Bridge Integration](../../../guides/jes-by-example/10-vns-bridge.md) includes both files for a challenge that returns different scores on two keys. Run the story first. For a return to work, the JES scene must be on top of the stack and the story must still be underneath.
 
-```vns
-@scenario adventure
-@character narrator "Narrator"
-@var score = 0
-
-@label start
-narrator: Time to prove yourself in the arena!
-
-[jes push game/minigames/arena.jes label arena_result with difficulty=normal]
-
-@label arena_result
-narrator: You scored ${score} points! Rank: ${rank}.
-
-[if score >= 1000 goto great_result]
-[jump okay_result]
-
-@label great_result
-narrator: Incredible performance!
-[flag arena_champion]
-[end]
-
-@label okay_result
-narrator: Not bad. Try again sometime.
-[end]
-```
-
-**JES scene (arena.jes):**
+To start a new dialogue in a JES game, put this call in the scene timeline.
 
 ```jes
-scene "Arena" {
-  entity "hero" {
-    component Sprite2D {
-      image: "assets/characters/hero.png"
-      x: 400
-      y: 300
-      w: 64
-      h: 64
-    }
-  }
-
-  entity "score_label" {
-    component Label2D {
-      text: "Score: 0"
-      x: 10
-      y: 10
-      size: 18
-      bold: true
-      color: rgb(1, 1, 1, 1)
-    }
-  }
-
-  on key "SPACE" do attack { target: "enemy" }
-  on key "ESCAPE" do endArena
-
-  timeline {
-    // Setup phase
-    playAudio "assets/audio/bgm/arena.ogg" { volume: 0.7 loop: true bgm: true }
-    wait 1000
-    call "spawnWave" { count: 3 }
-  }
+timeline {
+  call "startVns" { script: "scripts/story/elder.vns" label: "greeting" }
+  waitForCall "vnsEnded"
 }
 ```
 
-**Java hook for ending the arena:**
-
-```java
-scene.registerCall("endArena", props -> {
-    double score = scene.getVar("score");
-    String rank = score >= 1000 ? "S" : score >= 500 ? "A" : "B";
-    
-    // Return to VNS with results
-    Map<String, Object> returnProps = new HashMap<>();
-    returnProps.put("label", "arena_result");
-    returnProps.put("score", score);
-    returnProps.put("rank", rank);
-    scene.invokeCall("return", returnProps);
-});
-```
+The bridge pauses JES and normally closes the story at its end. The `vnsEnded` event supplies `script` and the optional starting `label`. To pass story variables back to a Java host, add a separate handler. See [Runtime interop](../../../runtime/core/interop.md) for `replace` and `popOnExit`.
 
 ### Launch Properties
 
@@ -222,55 +153,39 @@ scene.registerCall("init", props -> {
 });
 ```
 
-Or access them as script variables:
-
-```java
-double difficulty = scene.getVar("difficulty"); // from launch props
-```
-
----
+Register this handler in your Java loader before dispatching `init`. The runtime dispatches it only for nonempty properties, before pushing the scene. Booleans and numbers keep their types. A plain scene does not store these values as variables.
 
 ## Script Variables
 
-JES scenes maintain a script variable map for runtime state:
+Keep game-specific counters in the host and pass the results explicitly when returning from a pushed scene.
 
 ```java
-// Set a variable
-scene.setVar("score", 100.0);
-
-// Get a variable
-double score = scene.getVar("score"); // returns 0.0 if not set
-
-// Increment a variable
-scene.incrementVar("score", 10.0);
+int[] score = {0};
+scene.registerCall("hit", props -> score[0] += 10);
+scene.registerCall("finish", props -> scene.invokeCall("return", Map.of("score", score[0])));
 ```
-
-Variables can be passed to VNS on return via the `call "return"` mechanism.
-
----
 
 ## Scene Stack Operations
 
-### From VNS
+Each command below is a separate example. `push` keeps the story underneath. `replace` removes it. `pop` closes the current top scene. `call` only reaches a JES scene on top.
 
 ```vns
-[jes push game/scenes/minigame.jes label after]     # push onto stack
-[jes replace game/scenes/boss.jes]                    # replace current
-[jes pop]                                              # pop back to previous
-[jes call spawnWave count=5]                          # call handler on current JES scene
+[jes push game/scenes/minigame.jes label after]
+[jes replace game/scenes/boss.jes]
+[jes pop]
+[jes call spawnWave count=5]
 ```
 
-### From Java
+A Java host can push a scene directly. This gives it story launch and audio support. Add your own return handler when bypassing `RuntimeVnInterop`.
 
 ```java
-// Push a new JES scene
-runtimeInterop.pushJesScene("game/scenes/minigame.jes", "after_label", props);
-
-// Pop back to VNS
-runtimeInterop.popJesScene();
+JesScene2D scene = JesLoader.load(inputStream);
+new JesVnBridge(engine).attach(scene);
+scene.registerCall("finish", props -> {
+    if (engine.scenes().peek() == scene) engine.scenes().pop();
+});
+engine.scenes().push(scene);
 ```
-
----
 
 ## Merged Scene Loading
 
@@ -284,7 +199,7 @@ JesScene2D scene = JesLoader.loadMerged(List.of(
 ));
 ```
 
-All items, entities, bindings, and timeline actions are merged in order.
+The loader takes the first scene from each input, skips null inputs and scripts without scenes, and appends items, tilesets, maps, entities, bindings and timeline actions in order. Duplicate item IDs keep the first definition.
 
 ---
 
@@ -294,8 +209,8 @@ All items, entities, bindings, and timeline actions are merged in order.
 
 ```vns
 # VNS side
-[set minigame_difficulty "hard"]
 [jes push game/minigames/target.jes label target_done with difficulty=hard timeLimit=30]
+narrator: Waiting for the challenge.
 
 @label target_done
 narrator: Score: ${score}. Time bonus: ${timeBonus}.

@@ -209,11 +209,7 @@ textBoxHeight=0.35
 choiceYStart=0.3
 ```
 
-**No name plate (narrator-only):**
-```properties
-nameBoxWidth=0.0
-nameBoxHeight=0.0
-```
+For narration without a name plate, use an empty display name as shown below. Zero dimensions are clamped to minimum sizes.
 
 ---
 
@@ -224,6 +220,7 @@ The JavaFX renderer can switch textbox artwork per line. Configure both paths in
 
 ```properties
 textBoxAsset=assets/ui/dialogue.png
+textBoxOpacity=0
 textBoxNarrationAsset=assets/ui/monologue.png
 ```
 
@@ -377,8 +374,8 @@ itemHoverColor=#DDE4F0
 itemDisabledColor=#4A5568
 
 # ── Selection prefix ──
-itemSelectedPrefix=» 
-itemDisabledPrefix=  
+itemSelectedPrefix=»\u00a0
+itemDisabledPrefix=\u00a0
 
 # ── Font ──
 itemFontFamily=Georgia
@@ -386,7 +383,7 @@ itemFontWeight=NORMAL
 itemFontSize=24
 
 # ── Subtle shadow ──
-itemShadowColor=#00000088
+itemShadowColor=#88000000
 itemShadowOffsetX=2.0
 itemShadowOffsetY=2.0
 
@@ -395,7 +392,7 @@ titleColor=#FF4444
 titleFontFamily=Georgia
 titleFontWeight=BOLD
 titleFontSize=48
-titleShadowColor=#000000CC
+titleShadowColor=#CC000000
 
 # ── Hints ──
 hintsColor=#667788
@@ -433,7 +430,7 @@ itemSelectedColor=#E85D75
 itemHoverColor=#6A6A8A
 itemDisabledColor=#B0B0C8
 
-itemSelectedPrefix=♦ 
+itemSelectedPrefix=♦\u00a0
 
 itemFontFamily=Segoe UI
 itemFontWeight=SEMI_BOLD
@@ -683,7 +680,7 @@ styles=default,submenu,slot,dark,pastel,fancy
 | `textBoxY` | double | `0.75` | 0.0–1.0 |
 | `textBoxWidth` | double | `1.0` | 0.05–1.0 |
 | `textBoxHeight` | double | `0.25` | 0.05–1.0 |
-| `textBoxPadding` | double | `20.0` | >= 0 (pixels) |
+| `textBoxPadding` | double | `20.0` | Accepted but unused. Use the dialogue text padding fields. |
 | `nameBoxXOffset` | double | `20.0` | pixels |
 | `nameBoxYOffset` | double | `-40.0` | pixels (negative = above) |
 | `nameBoxWidth` | double | `200.0` | >= 20 pixels |
@@ -753,52 +750,53 @@ styles=default,submenu,slot,dark,pastel,fancy
 ### dialogue.layout — Textbox Action Buttons
 
 Inline buttons rendered inside the dialogue text box (e.g., Auto, Skip, Log, Hide).
-Declared using `button.ids` and `button.<id>.<field>` keys in the same `dialogue.layout` file.
+Declared using `textBoxButton.ids` and `textBoxButton.<id>.<field>` keys in the same `dialogue.layout` file.
 
 | Key pattern | Type | Notes |
 |---|---|---|
-| `button.ids` | CSV | Comma-separated button IDs |
-| `button.<id>.label` | String | Button display text |
-| `button.<id>.action` | String | Action identifier |
-| `button.<id>.target` | String | (optional) Action target |
-| `button.<id>.enabled` | Boolean | (optional) Default enabled state |
-| `button.<id>.x` | Double | (optional) X position |
-| `button.<id>.y` | Double | (optional) Y position |
-| `button.<id>.width` | Double | (optional) Width |
-| `button.<id>.height` | Double | (optional) Height |
-| `button.<id>.asset` | String | (optional) Button image |
-| `button.<id>.hoverAsset` | String | (optional) Hover image |
-| `button.<id>.disabledAsset` | String | (optional) Disabled image |
-| `button.<id>.boundsPoints` | String | (optional) Custom bounds polygon |
+| `textBoxButton.ids` | CSV | Comma-separated button IDs |
+| `textBoxButton.<id>.label` | String | Button display text |
+| `textBoxButton.<id>.action` | String | Action identifier |
+| `textBoxButton.<id>.target` | String | (optional) Action target |
+| `textBoxButton.<id>.enabled` | Boolean | (optional) Default enabled state |
+| `textBoxButton.<id>.x` | Double | (optional) X position |
+| `textBoxButton.<id>.y` | Double | (optional) Y position |
+| `textBoxButton.<id>.width` | Double | (optional) Width |
+| `textBoxButton.<id>.height` | Double | (optional) Height |
+| `textBoxButton.<id>.asset` | String | (optional) Button image |
+| `textBoxButton.<id>.hoverAsset` | String | (optional) Hover image |
+| `textBoxButton.<id>.disabledAsset` | String | (optional) Disabled image |
+| `textBoxButton.<id>.boundsPoints` | String | (optional) Custom bounds polygon |
 
 ### Menu .layout Keys
 
 | Key | Type | Default | Range/Notes |
 |---|---|---|---|
-| `listYStart` | double | `0.35` | >= 0 (fraction of screen height) |
-| `lineHeight` | double | `40.0` | > 0 (pixels) |
-| `listWidthFactor` | double | `1.0` | 0.1–1.0 (fraction of screen width) |
-| `textAlign` | String | `"center"` | `left` / `center` / `right` |
-| `hintsBottomMargin` | double | `20.0` | >= 0 (pixels) |
-| `titleY` | Double | *(none)* | (optional) >= 0 (fraction); omit for no title |
-| `subtitleGap` | double | `12.0` | >= 0; gap below subtitle |
-| `listXCenter` | Double | *(none)* | (optional) 0.0–1.0; overrides textAlign-based horizontal positioning |
-| `titleX` | Double | *(none)* | (optional) 0.0–1.0; centers title at this fraction of viewport |
-| `maxVisibleItems` | Integer | *(none)* | (optional) > 0; limits visible items and enables scrolling |
-| `titleAlign` | String | `center` | `left` / `center` / `right` |
-| `hintsAlign` | String | `center` | `left` / `center` / `right` |
-| `hintsX` | Double | *(none)* | (optional) 0.0–1.0 horizontal hint anchor |
+| `listYStart` | double | `0.38` | First row baseline, fraction up to 1 or pixels above |
+| `lineHeight` | double | `62` | Positive pixel spacing |
+| `listWidthFactor` | double | `0.36` | 0.1–1.0 |
+| `textAlign` | String | `center` | `left`, `center`, `right` |
+| `hintsBottomMargin` | double | `32` | Pixels from bottom |
+| `titleY` | Double | `0.16` | Title baseline, fraction up to 1 or pixels above |
+| `subtitleGap` | double | `12` | Pixels between title and subtitle |
+| `listXCenter`, `titleX`, `hintsX` | Double | *(none)* | Horizontal centers, from 0 to 1 |
+| `maxVisibleItems` | Integer | *(none)* | Page size for Load or History. Other menus ignore it. |
+| `titleAlign`, `hintsAlign` | String | `center` | Horizontal alignment unless an explicit center is set |
+
+These are the values of the built-in `default` layout. See [other layouts](../structure/menu-layouts.md#built-in-layouts).
 
 *Deprecated alias:* `listWidth` remains accepted for compatibility but emits a warning. Replace it
 with `listWidthFactor` before the next incompatible specification version.
 
 ### Menu .style Keys
 
+Here “none” means no local override. The [resolved style](../../menus/menu-styles.md) includes inherited or built-in values.
+
 | Key | Type | Default | Notes |
 |---|---|---|---|
 | `itemColor` | String | *(none)* | Normal item text color |
 | `itemSelectedColor` | String | *(none)* | Selected item text color |
-| `itemHoverColor` | String | *(none)* | Hover item text color |
+| `itemHoverColor` | String | *(none)* | Accepted but unused. Hover selects the item. |
 | `itemDisabledColor` | String | *(none)* | Disabled item text color |
 | `itemPrefix` | String | *(none)* | Normal state prefix text |
 | `itemSelectedPrefix` | String | *(none)* | Selected state prefix |
@@ -812,7 +810,7 @@ with `listWidthFactor` before the next incompatible specification version.
 | `itemOpacity` | Double | *(none)* | 0.0–1.0 |
 | `buttonAsset` | String | *(none)* | Normal button image path |
 | `buttonSelectedAsset` | String | *(none)* | Selected button image |
-| `buttonHoverAsset` | String | *(none)* | Hover button image |
+| `buttonHoverAsset` | String | *(none)* | Fallback for the selected image |
 | `buttonDisabledAsset` | String | *(none)* | Disabled button image |
 | `buttonTextPaddingX` | Double | *(none)* | Horizontal text padding in buttons |
 | `buttonTextPaddingY` | Double | *(none)* | Vertical text padding in buttons |
@@ -897,7 +895,7 @@ and accessible from runtime code.
 
 | Key | Type | Notes |
 |---|---|---|
-| `defaultMenu` | String | Menu screen to show first (alias: `defaultScreen`) |
+| `defaultMenu` | String | Title presentation ID (alias `defaultScreen`). Startup opens `main`. |
 | `menus` | CSV | Comma-separated menu screen IDs |
 | `layouts` | CSV | Comma-separated layout IDs |
 | `styles` | CSV | Comma-separated style IDs |
@@ -973,7 +971,7 @@ or none. The engine drops partial bounds entirely.
 4. **Keep one style per file.** Don't try to combine unrelated styles. The registry can
    load as many style files as you need.
 
-5. **Test at target resolution.** Pixel values (`lineHeight`, `textBoxPadding`) don't scale
+5. **Test at target resolution.** Pixel values (`lineHeight`, `dialogueTextTopPadding`) don't scale
    with viewport. Fractional values (`listYStart`, `textBoxY`) do.
 
 6. **Use the registry for explicit control.** Auto-discovery is convenient but the registry
@@ -1010,7 +1008,7 @@ A: Yes. `textBoxY` and `TextBoxY` are different keys. Always use the exact camel
 form documented in this cookbook.
 
 **Q: Can I use RGB instead of hex colors?**
-A: No. Colors must be in hex format: `#RRGGBB` or `#RRGGBBAA`.
+A: Yes. See [Colors and theming](../styling/colors-theming.md#color-format) for RGB syntax and the two different hex opacity positions.
 
 **Q: What happens if I set contradictory values?**
 A: The engine applies validation rules and clamps values. For example, if
@@ -1048,7 +1046,7 @@ item.prologue.target=scripts/prologue.vns
 
 **Q: Is there a maximum number of menu items?**
 A: No hard limit. The engine renders as many items as you define. Practical limits depend
-on your `lineHeight` and screen resolution — too many items may scroll off-screen.
+on your `lineHeight` and screen resolution — too many items can extend below the screen.
 
 **Q: Can I hot-reload layout changes without restarting the runtime?**
 A: Not currently. Layout files are loaded at startup. Save your file, stop the runtime,

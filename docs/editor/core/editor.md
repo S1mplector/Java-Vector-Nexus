@@ -256,7 +256,7 @@ The VNS preview renders at the **game's target resolution** (read from `jvn.proj
 
 ### How it works
 
-1. `ProjectViewportSpec` reads `width` and `height` from `jvn.project` (defaults to 1920×1080).
+1. `ProjectViewportSpec` reads the render size from `jvn.project`. Without a valid pair it falls back to `width` and `height` (defaults to 1920×1080).
 2. The preview computes a uniform scale factor: `min(canvasWidth / gameWidth, canvasHeight / gameHeight)`.
 3. The scene is rendered at the virtual game resolution inside a `gc.scale()` transform.
 4. Black letterbox bars fill any remaining canvas area when aspect ratios differ.
@@ -277,7 +277,16 @@ width=1920
 height=1080
 ```
 
-This is automatically configured by the New Project Wizard based on the selected resolution. If no `jvn.project` exists, the preview defaults to 1920×1080.
+The wizard writes the selected resolution. If changing the window size does not change the preview, look for a separate render size. For each dimension the first positive value wins, in this order.
+
+| Width | Height |
+| --- | --- |
+| `renderWidth` | `renderHeight` |
+| `display.renderWidth` | `display.renderHeight` |
+| `logicalWidth` | `logicalHeight` |
+| `display.logicalWidth` | `display.logicalHeight` |
+
+For example, a 1280×720 window with `renderWidth=1920` and `renderHeight=1080` still uses 1920×1080 for staging. See [Display settings](../../runtime/systems/display-settings-guide.md) for the runtime options.
 
 Source: `modules/editor/src/main/java/com/jvn/editor/ui/VnPreviewView.java`, `modules/editor/src/main/java/com/jvn/editor/ui/ProjectViewportSpec.java`
 

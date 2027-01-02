@@ -54,7 +54,7 @@ scene "MyScene" {
 ```vns
 narrator: Watch this entrance!
 
-timeline {
+timeline async {
   move "hero" { x: 640 y: 468 dur: 400 easing: ease_out_back }
   fade "hero" { alpha: 1.0 dur: 300 easing: ease_out_quad }
 }
@@ -63,7 +63,7 @@ timeline {
 hero: I have arrived!
 ```
 
-The VNS parser collects the `timeline { ... }` block and passes it to `TimelineDataParser`, which converts it into `TimelineData` for playback by `TimelineRunner`. The animation runs asynchronously — VNS continues to the next node immediately.
+The VNS parser collects the `timeline { ... }` block and passes it to `TimelineDataParser`, which converts it into `TimelineData` for playback by `TimelineRunner`. Normally VNS waits for the clip. Here `async` lets the 500 ms pause run alongside it. Remove the pause to let the hero speak during the move.
 
 ### 3. As a standalone timeline file
 
@@ -78,7 +78,7 @@ TimelineRegistry.register(data);
 Then call from VNS:
 
 ```vns
-[external jes_timeline hero_entrance]
+[jes_timeline hero_entrance]
 ```
 
 ---
@@ -373,6 +373,10 @@ loop until "stopFloat" {
 ---
 
 ### Example 7: Camera Pan and Zoom
+
+The desktop runtime applies camera tracks to a JES scene. A VNS story has no active camera.
+Puppeteer can preview and export the keys, but they have no effect during ordinary story playback.
+To bring a character closer in VNS, animate its scale.
 
 Cinematic camera move with zoom — establishing shot for a scene.
 
@@ -744,7 +748,7 @@ Used directly inside a VNS script to animate a character reacting.
 ```vns
 hero: I can't believe it...
 
-timeline {
+timeline async {
   // Quick scale pulse — shock reaction
   scale "hero" { x: 1.08 y: 1.08 dur: 100 easing: ease_out_quad }
   wait 100
@@ -756,7 +760,7 @@ timeline {
 [wait 300]
 hero: How could you do this?!
 
-timeline {
+timeline async {
   // Angry shake
   move "hero" { x: -8 dur: 40 easing: ease_out_quad }
   wait 40
@@ -1274,7 +1278,7 @@ The JES runtime (`JesScene2D`) and `TimelineDataParser` remain separate implemen
 
 ## Duration Calculation
 
-When using `[wait N]` in VNS to synchronize with a timeline, you need to know the total duration. Here's how to calculate it.
+Inline timelines already wait for completion. For an asynchronous clip, calculate the duration from the latest end time of any action.
 
 ### Rule
 
@@ -1316,12 +1320,12 @@ wait 50     // cursor = 350
 ### VNS Synchronization
 
 ```vns
-timeline {
+timeline async {
   move "hero" { x: 500 dur: 400 easing: ease_out_cubic }
   fade "hero" { alpha: 1 dur: 300 easing: ease_out_quad }
 }
-// Total = max(400, 300) = 400ms
-// Add a small buffer for frame timing
+# Total = max(400, 300) = 400ms
+# Add a small buffer for frame timing
 [wait 420]
 hero: I'm here!
 ```
@@ -1365,7 +1369,7 @@ TimelineRegistry.register(data);
 Then call from VNS:
 
 ```vns
-[external jes_timeline npc_idle]
+[jes_timeline npc_idle]
 ```
 
 The runner loops until:
@@ -1432,7 +1436,7 @@ You can hand-write in compact format and the parser handles it correctly:
 
 ```vns
 narrator: Here she comes!
-timeline {
+timeline async {
   move "lena" { x:640 y:400 dur:400 easing:ease_out_back }
   fade "lena" { alpha:1 dur:250 easing:ease_out_quad }
 }
@@ -1448,26 +1452,22 @@ Patterns specifically designed for visual novel character animation in VNS scrip
 
 ### Pattern: Dramatic Character Entrance
 
-Full entrance with audio, camera, and expression change:
+Full entrance with audio and an expression change:
 
 ```vns
 [show hero center neutral]
-[show hero center neutral layer 10]
 
 timeline {
   // Start off-screen left, invisible
-  move "hero" { x: -200 y: 380 dur: 0 }
+  move "hero" { x: -800 y: 0 dur: 0 }
   fade "hero" { alpha: 0 dur: 0 }
 
-  // Slide in with camera follow
+  playAudio "assets/audio/sfx/whoosh.ogg" { volume: 0.6 }
+  // Slide in
   wait 100
-  move "hero" { x: 640 y: 380 dur: 700 easing: ease_out_back }
+  move "hero" { x: 0 y: 0 dur: 700 easing: ease_out_back }
   fade "hero" { alpha: 1 dur: 400 easing: ease_out_quad }
-  cameraMove { x: -50 dur: 300 easing: ease_out_quad }
-
-  // Camera settles
   wait 400
-  cameraMove { x: 0 dur: 400 easing: ease_in_out_quad }
 
   // Confident expression at landing
   wait 200
@@ -1477,9 +1477,6 @@ timeline {
   }
 }
 
-playAudio "assets/audio/sfx/whoosh.ogg" { volume: 0.6 }
-
-[wait 750]
 hero: Sorry to keep you waiting.
 ```
 
@@ -1491,26 +1488,22 @@ Two characters face each other with staggered entrances:
 [show hero left neutral]
 [show villain right neutral]
 
-timeline {
+timeline async {
   // Both start off-screen
-  move "hero" { x: -200 y: 380 dur: 0 }
-  move "villain" { x: 1400 y: 380 dur: 0 }
+  move "hero" { x: -800 y: 0 dur: 0 }
+  move "villain" { x: 800 y: 0 dur: 0 }
   fade "hero" { alpha: 0 dur: 0 }
   fade "villain" { alpha: 0 dur: 0 }
 
   // Hero slides in first
   wait 200
-  move "hero" { x: 300 y: 380 dur: 600 easing: ease_out_cubic }
+  move "hero" { x: 0 y: 0 dur: 600 easing: ease_out_cubic }
   fade "hero" { alpha: 1 dur: 400 easing: ease_out_quad }
 
   // Villain follows with slight delay
   wait 200
-  move "villain" { x: 900 y: 380 dur: 600 easing: ease_out_cubic }
+  move "villain" { x: 0 y: 0 dur: 600 easing: ease_out_cubic }
   fade "villain" { alpha: 1 dur: 400 easing: ease_out_quad }
-
-  // Camera widens to show both
-  wait 300
-  cameraZoom { zoom: 0.9 dur: 500 easing: ease_in_out_quad }
 }
 
 [wait 1200]
@@ -1540,17 +1533,17 @@ hero: What was THAT?!
 
 ### Pattern: Slow Approach
 
-Character walks closer — zoom tracks them:
+Use a negative offset to approach from the right, scaling the character up as he moves.
 
 ```vns
 [show old_man far_right neutral]
 
-timeline {
+timeline async {
   // Slow walk toward center
-  move "old_man" { x: 640 dur: 2000 easing: ease_in_out_sine }
+  move "old_man" { x: -380 dur: 2000 easing: ease_in_out_sine }
 
-  // Camera slowly zooms as they approach
-  cameraZoom { zoom: 1.1 dur: 2000 easing: ease_in_out_sine }
+  // Increase apparent size during the walk
+  scale "old_man" { sx: 1.1 sy: 1.1 dur: 2000 easing: ease_in_out_sine }
 }
 
 [wait 1000]
@@ -1559,9 +1552,9 @@ narrator: The old man approached slowly.
 [wait 1100]
 old_man: I've been expecting you.
 
-// Reset camera
-timeline {
-  cameraZoom { zoom: 1.0 dur: 600 easing: ease_in_out_quad }
+# Restore the original size
+timeline async {
+  scale "old_man" { sx: 1 sy: 1 dur: 600 easing: ease_in_out_quad }
 }
 ```
 
@@ -1570,7 +1563,7 @@ timeline {
 ```vns
 lena: I'll leave you to think about it.
 
-timeline {
+timeline async {
   // Walk off-screen right
   move "lena" { x: 1400 dur: 800 easing: ease_in_cubic }
   fade "lena" { alpha: 0 dur: 600 easing: ease_in_quad }
@@ -1589,8 +1582,8 @@ narrator: She was gone.
 Animate elements out, change background, animate new elements in:
 
 ```vns
-// Animate current characters out
-timeline {
+# Animate current characters out
+timeline async {
   fade "hero" { alpha: 0 dur: 400 easing: ease_in_quad }
   fade "ally" { alpha: 0 dur: 400 easing: ease_in_quad }
 }
@@ -1603,8 +1596,8 @@ timeline {
 [wait 900]
 [show hero center neutral]
 
-// Animate hero in at new location
-timeline {
+# Animate hero in at new location
+timeline async {
   move "hero" { x: 640 y: 400 dur: 0 }
   fade "hero" { alpha: 0 dur: 0 }
   wait 200
@@ -1655,7 +1648,7 @@ Add a temporary HUD message to verify timing:
 
 ```vns
 [hud "Timeline starting" 500]
-timeline {
+timeline async {
   move "hero" { x: 500 dur: 400 easing: ease_out_cubic }
 }
 [wait 420]

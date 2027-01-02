@@ -106,7 +106,7 @@ item.quit_no.action=back
 ```
 
 To ask with a different menu, name it as the target of `quit`, both where the player chooses Quit and on the item in that
-menu that confirms it.
+menu that confirms it. If the named screen is missing, the game exits immediately. Try both Cancel and Quit before shipping.
 
 ## Custom Actions
 
@@ -135,7 +135,14 @@ The `MenuActionContext` also has the engine, the IDs of the menu and the item, a
 the action was handled. Otherwise the item does nothing. Built-in actions never reach the handler.
 
 The loader reports a custom action as `Unknown menu action 'open_url' …; falling back to noop`. That message is expected
-if your handler knows the action, and points to a typo if not.
+for a custom handler. In Java, `action.type()` is `NOOP` for a custom action, but `action.isCustomAction()` is true and `action.actionKey()` retains the supplied name. Check the spelling if your handler never runs.
+
+## Test a Menu Route
+
+1. Follow each `open_menu` from the title screen. Make sure the target file exists and has a way back. A registry entry alone cannot create a screen.
+2. Visit a shared submenu from two different menus. Select Back, then repeat with Esc. Each path should return to its own caller.
+3. Test again from Pause if you reuse the menu during play. Check the [action table](#where-each-action-works) if a visible item does nothing.
+4. Launch each `run_script` once from a packaged game. Match the path and letter case to the packaged file.
 
 ## Troubleshooting
 
@@ -143,7 +150,7 @@ if your handler knows the action, and points to a typo if not.
 |---|---|
 | `OPEN_MENU action requires a target` | Add `target` or use `open_menu:<id>` |
 | `targets unknown menu '…'` | No menu has this ID. Compare it with the file name. |
-| `Target for action '…' is ignored` | Only `open_menu`, `run_script`, `settings_menu`, `quit` and custom actions use a target |
+| `Target for action '…' is ignored` | Use targets for `open_menu`, `run_script`, `settings_menu`, `quit` and custom actions. Avoid a target on `load_menu`. Despite the warning the title and settings menus pass it as the script for loading saves, while Pause ignores it. |
 | `Unknown menu action 'new game'` | Names have underscores: `new_game` |
 | The item can't be selected | It has `enabled=false`, possibly [inherited](menu-inheritance.md#files-that-replace-a-built-in-menu) from a built-in menu |
 | The item does nothing | The action doesn't work in this kind of menu, see [the table](#where-each-action-works) |

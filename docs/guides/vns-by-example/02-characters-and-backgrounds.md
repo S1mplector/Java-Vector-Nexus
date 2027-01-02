@@ -96,12 +96,8 @@ For characters with layered sprites (e.g., separate eyes, mouth, accessories):
 
 @charpreset hero happy $base | $eyes_happy | $mouth_smile
 @charpreset hero sad $base | $face_sad
-```
 
-Use composites in `[show]`:
-
-```vns
-# A preset
+# Use the layers above in a preset
 [show hero center @happy]
 # A preset and an extra layer
 [show hero center @happy+$glasses]

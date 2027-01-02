@@ -336,7 +336,7 @@ narrator: Aria smiles warmly.
 narrator: THE END — Aria: Good Ending
 [flag ending_aria_good]
 [inc endings_seen 1]
-[save auto]
+[call save auto]
 [end]
 
 # In the extras menu

@@ -75,7 +75,7 @@ Audio file path doesn't resolve. Check:
 
 **"Assets -> images=0, audio=0"**
 
-The runtime can't find any assets. The `--assets` flag is missing or points to the wrong directory.
+The log counts listings under `game/images/` and `game/audio/`. Assets at other project paths can still resolve. Check the actual path from the script, the root passed to `--assets` and the [asset search order](../../runtime/systems/asset-management.md).
 
 ### Menu Diagnostics
 
@@ -84,7 +84,7 @@ See [Validation & Diagnostics](../../scripting/ui/layout/tooling/validation-diag
 Key patterns:
 - `Invalid number for 'KEY'` — typo in a numeric value
 - `Unknown menu action` — misspelled action or custom action (may be intentional)
-- `extends missing` — parent file doesn't exist
+- `extends missing menu` — the parent menu is absent. A missing style or layout parent can silently use the default.
 - `Circular inheritance detected` — extends cycle
 
 ### Save Diagnostics
@@ -163,14 +163,15 @@ Make the smallest possible change. Run again. Confirm the issue is resolved and 
 1. Check console for save write errors
 2. Verify `~/.jvn/games/<game-id>/saves/` exists and is writable
 3. Check for schema migration warnings
-4. Test with a fresh save (delete old saves)
+4. Save to an unused slot or start with a separate storage root. Keep existing saves and their backups for [recovery](../../runtime/systems/save-system.md#previous-generation-and-recovery).
 
 ### "Menu style looks wrong"
 
 1. Check which style the screen references (`defaultItemStyle`)
 2. Verify the style file exists and is registered
 3. Look for validation warnings (orange borders in Layout Launcher)
-4. Check `extends` chain for the style
+4. Check the `extends` chain for the style. Compare each parent ID with its file name.
+5. For a missing title picture, try `backgroundAsset` in `main.menu`. A style color can hide the theme fallback. See [title screen setup](../../project-setup/content/title-screen.md).
 
 ---
 
@@ -195,17 +196,22 @@ Common causes:
 If the game runs slowly:
 
 1. **Check entity count** — JES scenes with many entities are expensive
-2. **Check physics body count** — pairwise collision checks scale quadratically
+2. **Check physics body count** — crowded cells in the spatial grid can still generate many collision pairs
 3. **Check text effects** — animated effects (shake, wave, rainbow) are per-character
 4. **Check audio** — many simultaneous SFX channels consume resources
 
 ### Memory Usage
 
-The editor's top bar shows CPU/GPU/RAM/FPS metrics. For runtime:
+Use the JDK tools from the same account as the game. Run `jcmd -l` and identify
+the runtime process, then substitute its numeric ID for `12345` below. Compare
+readings after opening and closing the same scene several times.
 
 ```bash
-java -Xmx512m -jar jvn-runtime.jar --assets /path/to/project --script demo.vns
+jcmd 12345 GC.heap_info
 ```
+
+The editor, Gradle daemon and game have separate heaps. A heap reading alone does
+not measure native textures or audio buffers.
 
 Common memory issues:
 - **Large uncompressed images** — PNG/BMP at 4K resolution
@@ -286,6 +292,10 @@ Shows validation warnings with orange borders:
 - Missing layout/style references
 - Missing navigation targets
 - Unregistered screens
+
+The [Layout Launcher](../../editor/sidebars/right/sidebar-layout-launcher.md) can flag
+a script path as a missing menu, or miss a target written inside `action=open_menu:extras`.
+Check the action type and try the route in the running game.
 
 ### Inspector Panel
 

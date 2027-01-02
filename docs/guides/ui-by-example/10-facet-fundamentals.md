@@ -96,6 +96,13 @@ button.close.target=close
 [screen call companion_card]
 [if screen.return.companion_card == "invite" goto invite_iris]
 [jump continue_story]
+
+@label invite_iris
+[set invited_iris true]
+
+@label continue_story
+narrator: The next train pulled in.
+[end]
 ```
 
 Facet nodes resolve against the current VN state whenever the overlay renders. The file remains reusable; each call site supplies variables.

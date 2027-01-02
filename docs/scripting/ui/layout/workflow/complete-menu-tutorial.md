@@ -31,8 +31,7 @@ layouts=default,submenu
 styles=default,submenu
 ```
 
-Registry IDs match filenames without extensions. Keep this list explicit so missing files become
-obvious in the Layout Editors sidebar.
+Registry IDs match filenames without extensions. Use this list to check the files yourself. The player can silently substitute defaults for a missing style or layout.
 
 ## 2. Create the main screen
 
@@ -94,11 +93,9 @@ listWidthFactor=0.32
 lineHeight=54
 textAlign=left
 titleY=0.14
-titleX=0.08
 titleAlign=left
 hintsBottomMargin=26
 hintsAlign=left
-hintsX=0.08
 subtitleGap=12
 ```
 
@@ -166,7 +163,7 @@ on the main screen routes to the runtime settings screen.
 
 In the editor:
 
-1. Open **Layout Editors** and refresh.
+1. Open **Layout Launcher** and refresh.
 2. Resolve every missing registry member, layout/style reference, and navigation target.
 3. Open each file in Layout Studio and resolve its line diagnostics.
 4. Use the Key Reference list when adding a declaration; it is populated from runtime loader keys.

@@ -54,16 +54,15 @@ RuntimeVnInterop
   │  1. Loads arena.jes
   │  2. Creates JesScene2D
   │  3. Sets return label = "after"
-  │  4. Pushes scene onto Engine scene stack
-  │  5. Fires call "init" { difficulty: "hard", round: "2" }
-  │
-  ▼
-JES scene receives init call
-  │  scene.registerCall("init", props -> {
-  │      String difficulty = props.get("difficulty");
-  │      int round = Integer.parseInt(props.get("round"));
-  │  });
+  │  4. Invokes init if parameters were supplied (difficulty = "hard", round = 2)
+  │  5. Pushes the scene
 ```
+
+An `init` handler has to exist when the loader invokes it. The built-in loader
+doesn't offer a setup callback. If a game needs custom handlers at launch,
+load the scene in Java, register them, and invoke `init` yourself (path 6).
+After `[jes push]`, put a dialogue line before the return label. The story can
+still run commands in the same update before it waits for input.
 
 #### Push vs. Replace
 
@@ -124,33 +123,27 @@ narrator: Score: ${score}, Rank: ${rank}
 Call a static Java method directly from VNS:
 
 ```vns
-[java com.example.GameHooks#beginEncounter goblin 3]
-[java com.example.Analytics#trackEvent chapter_complete ch1]
+[java com.jvn.game.GameHooks#beginEncounter goblin 3]
+[java com.jvn.game.Analytics#trackEvent chapter_complete ch1]
 ```
 
 #### Java side:
 
 ```java
-package com.example;
+package com.jvn.game;
 
 public class GameHooks {
-    /**
-     * Called from VNS via [java com.example.GameHooks#beginEncounter <enemy> <count>]
-     * @param args string arguments from the VNS command
-     */
-    public static void beginEncounter(String... args) {
-        String enemyType = args.length > 0 ? args[0] : "slime";
-        int count = args.length > 1 ? Integer.parseInt(args[1]) : 1;
-        // ... spawn enemies, set up combat ...
+    public static void beginEncounter(String enemyType, int count) {
+        System.out.println(enemyType + " x " + count);
     }
 }
 ```
 
 #### Best Practices for Java Interop
 
-- **Keep method signatures stable** — VNS scripts call by exact `Class#method` path
-- **Accept `String...` args** — all VNS values are strings
-- **Handle missing args gracefully** — provide defaults
+- Place the class in `com.jvn` or a subpackage and include it on the runtime classpath.
+- Use a public static method with one parameter per argument. The runtime converts scalar values.
+
 - **Avoid side effects on the UI thread** — the call runs synchronously
 - **Document the contract** — script authors need to know expected args
 
@@ -190,7 +183,7 @@ timeline {
     call "spawnWave" { count: 5 speed: 120 }
     wait 5000
     call "spawnWave" { count: 8 speed: 150 }
-    waitForCall { name: "allDefeated" }
+    waitForCall "allDefeated"
     call "gameOver" { result: "win" score: 1500 }
 }
 ```
@@ -205,7 +198,7 @@ Java code can push a VNS scene onto the engine:
 VnScenario scenario = new VnScenarioLoader().load("scripts/story/prologue.vns");
 VnScene vnScene = new VnScene(scenario);
 vnScene.setAudioFacade(audio);
-vnScene.setInterop(engine.getVnInteropFactory().create(engine));
+vnScene.setInterop(new RuntimeVnInterop(engine));
 
 // Apply current settings
 VnSettings s = vnScene.getState().getSettings();
@@ -264,13 +257,14 @@ hero: What should I play?
 @label play_shooter
 narrator: Loading shooter...
 [jes push game/minigames/shooter.jes label shooter_done with difficulty=normal lives=3]
+[wait 1]
 
 @label shooter_done
-[set last_score ${score}]
-[set last_rank ${rank}]
+[eval last_score = score]
+[eval last_rank = rank]
 narrator: You scored ${last_score} (Rank ${last_rank})!
 [if last_score > high_score]
-  [set high_score ${last_score}]
+  [eval high_score = last_score]
   [sfx assets/audio/sfx/fanfare.ogg]
   narrator: {b}New high score!{/b}
 [endif]
@@ -279,11 +273,12 @@ narrator: You scored ${last_score} (Rank ${last_rank})!
 @label play_puzzle
 narrator: Loading puzzle...
 [jes push game/minigames/puzzle.jes label puzzle_done with level=1]
+[wait 1]
 
 @label puzzle_done
 narrator: Puzzle score: ${score}
 [if score > high_score]
-  [set high_score ${score}]
+  [eval high_score = score]
 [endif]
 [jump hub]
 
@@ -332,16 +327,16 @@ scene "Shooter" {
   timeline {
     playAudio "assets/audio/bgm/battle.ogg" { volume: 0.5 loop: true bgm: true }
     call "spawnWave" { count: 5 speed: 80 }
-    waitForCall { name: "waveCleared" }
+    waitForCall "waveCleared"
     call "spawnWave" { count: 8 speed: 120 }
-    waitForCall { name: "waveCleared" }
+    waitForCall "waveCleared"
     // Game over — return to VNS
     call "return" { label: "shooter_done" score: 1500 rank: "A" }
   }
 }
 ```
 
-### Java Handler (registered in RuntimeVnInterop)
+### Java Handler in a Custom Loader
 
 ```java
 scene.registerCall("spawnWave", props -> {
@@ -398,11 +393,11 @@ This keeps:
 | VNS/JES Type | Java Arrival Type | Notes |
 |-------------|------------------|-------|
 | String | `String` | Direct mapping |
-| Number | `String` | Parse with `Integer.parseInt()` or `Double.parseDouble()` |
-| Boolean | `String` | `"true"` / `"false"`, compare with `Boolean.parseBoolean()` |
+| Number | `Number` | Use `intValue()` or `doubleValue()` |
+| Boolean | `Boolean` | Compare with `Boolean.TRUE.equals(value)` |
 | Color | `double[4]` | `rgb()` values in JES; rarely passed across boundaries |
 
-All cross-boundary data is string-typed. Always validate and parse on the receiving side.
+The runtime parses scalar `with` values. A JES return copies the supplied objects into story variables.
 
 ---
 
@@ -423,7 +418,7 @@ If the JES `call "return"` specifies a label that doesn't exist in the VNS scena
 ### Missing Java method
 
 ```vns
-[java com.example.Missing#method arg1]
+[java com.jvn.game.Missing#method arg1]
 ```
 
 If the class or method isn't found via reflection, a warning is logged. Execution continues.

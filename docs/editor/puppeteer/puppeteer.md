@@ -39,14 +39,14 @@ characters at named positions such as `left` and `center`.
 
 **JES** describes a 2D scene: entities, their properties, input, physics and timelines.
 
-Both play the same kind of timeline. In a story, the timeline moves characters, their layers and the camera:
+The two players share action names but interpret timing and coordinates differently. In a story, the timeline moves characters and their layers. Camera keys require a JES scene. This example starts a registered entrance and immediately advances to the next story line.
 
 ```vns
 [show hero left neutral]
 [call jes_timeline hero_entrance]
 ```
 
-In a JES scene, it moves the entities of the scene:
+In a JES scene the animation belongs to the scene. Write `timeline {` without a name. Here the sprite slides in and fades up together.
 
 ```jes
 scene "BattleIntro" {
@@ -54,7 +54,7 @@ scene "BattleIntro" {
     component Sprite2D { image: "sprites/hero.png" x: -200 y: 400 w: 128 h: 256 alpha: 0 }
   }
 
-  timeline "hero_entrance" {
+  timeline {
     parallel {
       move "hero" { x: 200 dur: 500 easing: ease_out_cubic }
       fade "hero" { alpha: 1 dur: 500 }
@@ -141,6 +141,24 @@ file from the project's scripts.
 
 Both can play further timelines afterwards with `then name`. See
 [VNS Interop](../../scripting/vns/integration/vns-interop.md) for all options.
+
+### Match an animation to the dialogue
+
+Register the entrance and exit as separate files if several scripts reuse them. Here the player sees the entrance finish before the first line. The hero begins leaning closer as the second line appears.
+
+```vns
+[show hero left neutral]
+[call jes_timeline hero_entrance wait]
+hero: I found the key.
+timeline async {
+  scale "hero" { sx: 1.15 sy: 1.15 dur: 600 easing: ease_out_quad }
+}
+hero: Look at the engraving.
+[call jes_timeline hero_exit wait]
+[hide hero]
+```
+
+A fast click can advance past that second line while the hero is still moving. For a shot that must finish first, remove `async` and put the line after the block. A `[wait 600]` after a blocking animation adds a second pause.
 
 ### TimelineRunner Execution Model
 

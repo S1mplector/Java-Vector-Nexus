@@ -121,7 +121,7 @@ Other properties:
 | `-PjvnGameName=<name>` | Override the archive/launcher display name |
 | `-PjvnGameVersion=<version>` | Override the game version. Without it, `version`, `releaseVersion` or `build.version` in `jvn.project` is used, and otherwise the engine's version. |
 | `-PjvnNativeVersion=<version>` | Override version used for native packages when installer rules require numeric versions |
-| `-PjvnBundledRuntimeImageType=<jre|jdk>` | Prefer a specific prebuilt runtime image type for desktop bundles |
+| `-PjvnBundledRuntimeImageType=<jre\|jdk>` | Choose a runtime image for desktop bundles. Inline Java requires the automatic choice or `jdk`. |
 | `-PjvnBundledRuntimeVendor=<vendor>` | Override the Adoptium vendor segment used for desktop-bundle runtime downloads (default: `eclipse`) |
 | `-PjvnRefreshBundledRuntime=true` | Force a fresh download of the prebuilt runtime archive instead of reusing the local cache |
 | `-PjvnSmokeLaunch=true` | Also start the launcher of a native package to check the game's files, without a window |
@@ -297,7 +297,7 @@ For monorepos, set `game_project_path` to the game folder. For manual dispatches
 
 ## Archive Layout
 
-Each archive expands into a self-contained game folder:
+A portable ZIP expands into this folder. It expects Java on the player’s machine.
 
 ```text
 <game>-<version>-<target>/

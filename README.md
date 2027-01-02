@@ -72,7 +72,7 @@ You need:
 Gradle doesn't have to be installed.
 
 ```bash
-git clone https://github.com/S1mplector/Java-Vector-Nexus
+git clone --branch stable https://github.com/S1mplector/Java-Vector-Nexus
 cd Java-Vector-Nexus
 ./jvnw doctor
 ./jvn
@@ -119,6 +119,13 @@ On macOS and Linux, `./jvnw editor` and `./jvnw runtime` ask Gradle for a build 
 The game's `jvn.project` names the first script, the window size and the audio backend. Options on the command line win
 over it. [Runtime](docs/runtime/core/runtime.md#cli-options) explains all of them, such as `--script`, `--jes` and
 `--locale`.
+
+To try a JES scene directly, run `./jvnw runtime --assets /path/to/game --jes scripts/scenes/demo.jes`
+on macOS or Linux. For audio, `--audio auto` tries the bundled Simp3 backend first and falls back to
+JavaFX. Use `--audio fx` to compare playback. See the [audio guide](docs/runtime/systems/audio-system.md).
+
+For an existing game, check the [project layout](docs/project-setup/onboarding/project-structure.md)
+and [version control guide](docs/project-setup/collaboration/version-control.md) before sharing it.
 
 ## Package A Game
 

@@ -64,7 +64,7 @@ Refresh an existing catalog without discarding translated values:
   -PjvnEmptyMissing=true
 ```
 
-The scanner covers VNS, menus, layouts, styles, reactive screens, and related properties sources.
+The scanner covers VNS, menus, layouts, styles, reactive screens, and related properties sources. Run the game in Japanese and inspect at least one untranslated label. A blank catalog entry should show the original text. See [VNS localization](../../scripting/vns/runtime/vns-localization.md) for the fallback order.
 
 ---
 

@@ -134,12 +134,13 @@ MyProject/
 │   ├── menu/               # Menu configuration
 │   ├── settings/           # VN settings
 │   └── story/              # Story map
-├── save/                   # Save files (gitignored)
 ├── jvn.project             # Project manifest
 └── README.md
 ```
 
 ---
+
+Player saves and preferences live [outside the project](save-system.md#storage-format).
 
 ## Audio Path Resolution (Detailed)
 

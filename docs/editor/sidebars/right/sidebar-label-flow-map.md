@@ -5,7 +5,6 @@ to go to a label quickly.
 
 - **Open it:** **View → Panels → Analysis & Flow → Label Flow Map**
 - **Tab name:** Label Flow
-- **Default side:** right
 - **Updates:** while you edit the script
 - **Source:** `modules/editor/src/main/java/com/jvn/editor/ui/VnsFlowMapView.java`
 

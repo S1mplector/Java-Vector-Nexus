@@ -50,8 +50,8 @@ on key "KEY_NAME" do actionName { key1: value1 key2: value2 }
 The binding fires **once per key press** (not continuously while held). The action name is matched against:
 
 1. **Built-in actions** handled by the runtime automatically
-2. **Registered call handlers** via `registerCall()`
-3. **The global action handler** via `setActionHandler()`
+2. **The global action handler** via `setActionHandler()`, if set
+3. **Registered call handlers** via `registerCall()` when there is no global handler
 
 ### Key Names
 
@@ -134,7 +134,7 @@ This can trigger both built-in and custom handlers.
 
 ### `setActionHandler(handler)`
 
-A **fallback handler** for actions that aren't matched by built-in or registered handlers:
+This handler receives custom key bindings before the named handlers. For timeline calls and `invokeCall`, the named handler gets priority.
 
 ```java
 scene.setActionHandler((action, props) -> {
@@ -150,20 +150,20 @@ scene.setActionHandler((action, props) -> {
 
 ## Built-In Call Handlers
 
-These call names are handled automatically by `JesScene2D`:
+Use these names in `invokeCall` or a timeline `call`. Most need a named or global handler to connect them to a key. See [input dispatch](../../scripting/jes/systems/jes-input.md#custom-action-handlers).
 
 | Handler | Props | Description |
 |---------|-------|-------------|
 | `setLabelText` | `target`, `text` | Update a `Label2D` entity's displayed text |
 | `removeEntity` | `target` | Remove an entity from the scene |
 | `resetBalls` | — | Reset all entities to their spawn positions |
-| `warpMap` | `toTileX`, `toTileY`, `mapName` | Teleport player to tile position |
-| `giveItem` | `target`, `item`, `count` | Add items to an entity's inventory |
-| `takeItem` | `target`, `item`, `count` | Remove items from inventory |
-| `equipItem` | `target`, `item`, `slot` | Equip an item |
-| `unequipItem` | `target`, `slot` | Remove equipment |
-| `attack` | `target`, `source`, `amount` | Apply damage |
-| `useItem` | `target`, `item` | Use a consumable item |
+| `warpMap` | `toTileX`, `toTileY` | Teleport player to tile position |
+| `giveItem` | `target`, `itemId`, `count` | Add items to an entity's inventory |
+| `takeItem` | `target`, `itemId`, `count` | Remove items from inventory |
+| `equipItem` | `user`, `itemId`, `slot` | Equip an item |
+| `unequipItem` | `user`, `slot` | Remove equipment |
+| `attack` | `target`, `attacker`, `amount` | Apply damage |
+| `useItem` | `user`, `itemId`, `target` | Use a consumable item |
 
 ---
 
@@ -314,7 +314,7 @@ scene.registerCall("resetScore", props -> {
 2. Built-in actions (`toggleDebug`, `interact`) need no Java code
 3. Custom actions use `registerCall()` with a `Consumer<Map<String, Object>>`
 4. `invokeCall()` can trigger any handler (built-in or custom) from Java
-5. `setActionHandler()` is the fallback for unregistered action names
+5. `setActionHandler()` receives custom key actions first and unregistered timeline calls as a fallback
 6. `scene.find("name")` retrieves entities by name for runtime manipulation
 7. Bindings can pass inline properties: `on key "Q" do cast { spell: "fire" }`
 
