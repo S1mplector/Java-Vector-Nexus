@@ -72,6 +72,12 @@ application {
   mainClass.set("com.jvn.editor.EditorLauncher")
 }
 
+tasks.named<Test>("test") {
+  // All window tests share one process. With Gradle's default of 512 MB they came within a megabyte of the limit, and
+  // some runs failed with an OutOfMemoryError.
+  maxHeapSize = "1g"
+}
+
 tasks.register("printRuntimeCp") {
   doLast {
     println(sourceSets.main.get().runtimeClasspath.files.joinToString(File.pathSeparator) { it.absolutePath })
