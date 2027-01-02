@@ -22,7 +22,7 @@ import java.util.Set;
 public class VnSaveData implements Serializable {
   private static final long serialVersionUID = 1L;
   /** The version of the format that this engine writes. {@link VnSaveManager} refuses data with a higher number. */
-  public static final int CURRENT_SCHEMA_VERSION = 12;
+  public static final int CURRENT_SCHEMA_VERSION = 13;
   
   private int schemaVersion = CURRENT_SCHEMA_VERSION;
   private String scenarioId;
@@ -51,6 +51,8 @@ public class VnSaveData implements Serializable {
    */
   private Map<String, String> particles; // VnParticleCommand as text, with "remaining" in milliseconds; empty for none
   private java.util.List<Integer> callStack;
+  /** What the script looked like when the indexes in this save were made, see {@link ScriptOutline}. */
+  private String scriptOutline;
   private Set<String> globalPositionCharacters;
   /** Remembered positions of characters, as the name of the position by character id. */
   private Map<String, String> characterDefinedPositions; // characterId -> CharacterPosition enum name
@@ -192,6 +194,14 @@ public class VnSaveData implements Serializable {
   /** The script that the story was started from. The load menu needs it to open the same story. */
   public String getScriptName() { return scriptName; }
   public void setScriptName(String scriptName) { this.scriptName = scriptName; }
+
+  /**
+   * The outline of the script that all step indexes in this save refer to, as written by
+   * {@link ScriptOutline#encode}. With it, {@link VnSaveManager#applyToState} finds the same steps in a newer version
+   * of the script. {@code null} in saves from before schema 13, whose indexes are used as they are.
+   */
+  public String getScriptOutline() { return scriptOutline; }
+  public void setScriptOutline(String scriptOutline) { this.scriptOutline = scriptOutline; }
 
   /** The music playing when the game was saved: empty for silence, or null when the save does not say. */
   public String getMusicTrack() { return musicTrack; }

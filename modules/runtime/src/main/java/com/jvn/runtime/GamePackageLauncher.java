@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
 
+import com.jvn.core.config.PackagedGame;
 import com.jvn.core.vn.VnEntryScriptResolver;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,7 +30,7 @@ public final class GamePackageLauncher {
   }
 
   /**
-   * Starts the packaged game.
+   * Starts the packaged game, with the aids for developers turned off, see {@link PackagedGame}.
    *
    * @param args further options for {@link JvnApp}
    * @throws IllegalStateException if there is no game folder near the program
@@ -41,6 +42,7 @@ public final class GamePackageLauncher {
           "Could not locate bundled game directory. Expected a nearby game/jvn.project next to the packaged application.");
     }
     List<String> runtimeArgs = buildRuntimeArgs(gameRoot, args);
+    PackagedGame.mark();
     JvnApp.main(runtimeArgs.toArray(String[]::new));
   }
 

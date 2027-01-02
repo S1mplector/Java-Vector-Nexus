@@ -26,6 +26,21 @@ The **Timing** menu moves, spaces, reverses and staggers the selected keyframes,
 
 Animations with groups, attached characters, mirroring or turns around a point now play in the game as Puppeteer shows them, and open again without changes. Apply or register an existing animation again to write it in the corrected form.
 
+## Ship without developer shortcuts
+
+Packaged games no longer react to **Shift+R** and **F10** or watch their files for changes. [Packaged games](build-system.md#developer-shortcuts-in-packaged-games)
+
+## Translate step by step
+
+Empty entries in a translation file show the original text instead of a blank line. Menu texts that a project's language file leaves out appear in English instead of as raw keys. [String files](../../scripting/vns/runtime/vns-localization.md#initialization)
+
 ## Follow the preview
 
 Turn off **Focus** on the [Story Map](../../editor/sidebars/left/sidebar-story-timeline.md#follow-a-preview). Amber marks the current arc and green shows the path the preview followed.
+
+## Keep players' saves after a script change
+
+Saves now find their line again when you add, remove, move or correct lines in an update. Read text stays read. This
+works for saves made with JVN 0.13 or later. Older saves keep their stored position until the player saves again.
+
+[What happens to a save when the script changes](../../runtime/systems/save-system.md#saves-after-a-script-change)

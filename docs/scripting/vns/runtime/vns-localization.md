@@ -142,17 +142,24 @@ Resolution order:
 1. `config/locales/ja.properties`
 2. `game/strings/ja.properties`
 3. `strings/ja.properties`
-4. The same directories for `en.properties` fallback
+4. The same directories for `en.properties`
+5. The engine's own English texts
+
+The first file counts, and the following ones only add keys that it doesn't have. A project file therefore needs just the
+texts that differ. Setting a key such as `menu.main.hints` to an empty text hides it. A file that can't be read is left
+out, with a warning in the log.
 
 ### String Lookup
 
 ```java
 String text = Localization.t("hud.skip");  // Returns "スキップ" if ja is active
-String missing = Localization.t("unknown.key"); // Returns "unknown.key" (key itself)
+String missing = Localization.t("unknown.key"); // In no file: returns "unknown.key"
 String source = Localization.tSource("Start Game"); // Source-text catalog lookup
 ```
 
-The `t()` method returns the key string itself if no translation is found, making missing translations visible in the UI.
+The `t()` method returns the English text if the active language has none. Only a key that is missing everywhere is shown itself.
+
+Story text that isn't translated, or whose entry is still empty, stays in its original language.
 
 ### Current Locale
 
@@ -202,7 +209,7 @@ Useful options:
 | `-PjvnLocale=<code>` | Target locale. Defaults to `runtime.locale` / `locale` in `jvn.project`, then `en` |
 | `-PjvnSourceLocale=<code>` | Source locale, default `en` |
 | `-PjvnTranslationOutput=<file>` | Custom output file |
-| `-PjvnEmptyMissing=true` | Leave new non-source-locale entries blank for translators |
+| `-PjvnEmptyMissing=true` | Leave new non-source-locale entries blank for translators. The game shows the original text until they are filled in |
 | `-PjvnDryRun=true` | Print scan summary without writing |
 
 Generated entries look like:
