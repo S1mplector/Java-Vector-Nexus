@@ -13,6 +13,14 @@ class ProjectIconPreferencesTest {
   @TempDir Path temporaryDirectory;
 
   @Test
+  void desktopThemeRemainsAnExplicitChoice() throws Exception {
+    Path file = temporaryDirectory.resolve("desktop.properties");
+    assertEquals(ProjectIconPreferences.Source.BUNDLED, ProjectIconPreferences.load(file).source());
+    Files.writeString(file, "icons.source=desktop\n");
+    assertEquals(ProjectIconPreferences.Source.DESKTOP, ProjectIconPreferences.load(file).source());
+  }
+
+  @Test
   void readsTheCompleteHubManagedProfile() throws Exception {
     Path file = temporaryDirectory.resolve("project-icons.properties");
     Files.writeString(file, """

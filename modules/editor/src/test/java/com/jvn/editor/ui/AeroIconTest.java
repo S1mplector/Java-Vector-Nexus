@@ -54,7 +54,7 @@ class AeroIconTest {
       AeroIcon.Kind.SETTINGS);
 
   @Test
-  void everySemanticKindRendersVisibleGlassAndGlyphPixels() throws Exception {
+  void everySemanticKindRendersVisibleWatercolorPixels() throws Exception {
     for (AeroIcon.Kind kind : AeroIcon.Kind.values()) {
       WritableImage image = onFxThread(() -> {
         AeroIcon icon = AeroIcon.of(kind, 24);
@@ -69,7 +69,7 @@ class AeroIconTest {
   }
 
   @Test
-  void settingsShowsTheBluePanelAndSilverDialAtMenuTabAndChooserSizes() throws Exception {
+  void settingsShowsThePaintedGearAtMenuTabAndChooserSizes() throws Exception {
     for (int size : new int[] {16, 22, 28}) {
       onFxThread(() -> {
         var first = assertInstanceOf(ImageView.class, AeroIcon.of(AeroIcon.Kind.SETTINGS, size).lookup(".image-view"));
@@ -79,10 +79,9 @@ class AeroIconTest {
         assertEquals(size * 2, first.getImage().getWidth());
         var pixels = first.getImage().getPixelReader();
         assertEquals(0, pixels.getColor(0, 0).getOpacity());
-        Color screen = pixels.getColor(size, size / 3);
-        assertTrue(screen.getBlue() > 0.8 && screen.getRed() < 0.6);
-        Color dial = pixels.getColor(size, size * 7 / 6);
-        assertTrue(dial.getRed() > 0.8 && dial.getGreen() > 0.8 && dial.getBlue() > 0.8);
+        var expected = com.jvn.artwork.CommandIcon.image(com.jvn.artwork.CommandIcon.Kind.OPTIONS, size * 2);
+        var gear = javafx.embed.swing.SwingFXUtils.toFXImage(expected, null);
+        assertEquals(pixelHash(gear), pixelHash(new WritableImage(pixels, size * 2, size * 2)));
         return null;
       });
     }
@@ -175,7 +174,7 @@ class AeroIconTest {
   }
 
   @Test
-  void sidebarPanelsUseBespokeWindows7ObjectsInsteadOfSymbolicFallbacks() throws Exception {
+  void sidebarPanelsUsePaintedObjectsInsteadOfSymbolicFallbacks() throws Exception {
     onFxThread(() -> {
       for (AeroIcon.Kind kind : SIDEBAR_PANEL_ROLES) {
         AeroIcon icon = AeroIcon.of(kind, 22);

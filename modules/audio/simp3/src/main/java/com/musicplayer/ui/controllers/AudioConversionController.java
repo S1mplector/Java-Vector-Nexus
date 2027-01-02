@@ -1,5 +1,6 @@
 package com.musicplayer.ui.controllers;
 
+import com.musicplayer.ui.PlayerIcons;
 import java.io.File;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -102,7 +103,7 @@ public class AudioConversionController {
         }
         
         // Show confirmation dialog
-        Alert confirmAlert = new Alert(Alert.AlertType.CONFIRMATION);
+        Alert confirmAlert = PlayerIcons.alert(Alert.AlertType.CONFIRMATION);
         confirmAlert.setTitle("Bulk Audio Conversion");
         confirmAlert.setHeaderText("Convert Library for Full JavaFX Support");
         confirmAlert.setContentText(
@@ -253,7 +254,7 @@ public class AudioConversionController {
         }
         
         // Show conversion prompt with statistics and directory information
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        Alert alert = PlayerIcons.alert(Alert.AlertType.CONFIRMATION);
         alert.setTitle("Audio Conversion Available");
         alert.setHeaderText("Convert files for enhanced features?");
         
@@ -309,7 +310,7 @@ public class AudioConversionController {
         }
         
         // File needs conversion - prompt user
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        Alert alert = PlayerIcons.alert(Alert.AlertType.CONFIRMATION);
         alert.setTitle("Audio Conversion Required");
         alert.setHeaderText("File needs conversion for full feature support");
         alert.setContentText("The file '" + audioFile.getName() + "' is not in a JavaFX-compatible format.\n\n" +
@@ -367,7 +368,7 @@ public class AudioConversionController {
     }
     
     private void showInfo(Window owner, String title, String message) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        Alert alert = PlayerIcons.alert(Alert.AlertType.INFORMATION);
         alert.initOwner(owner);
         alert.setTitle(title);
         alert.setHeaderText(null);
@@ -376,7 +377,7 @@ public class AudioConversionController {
     }
     
     private void showWarning(Window owner, String title, String message) {
-        Alert alert = new Alert(Alert.AlertType.WARNING);
+        Alert alert = PlayerIcons.alert(Alert.AlertType.WARNING);
         alert.initOwner(owner);
         alert.setTitle(title);
         alert.setHeaderText(null);
@@ -385,7 +386,7 @@ public class AudioConversionController {
     }
     
     private void showError(Window owner, String title, String message) {
-        Alert alert = new Alert(Alert.AlertType.ERROR);
+        Alert alert = PlayerIcons.alert(Alert.AlertType.ERROR);
         alert.initOwner(owner);
         alert.setTitle(title);
         alert.setHeaderText(null);

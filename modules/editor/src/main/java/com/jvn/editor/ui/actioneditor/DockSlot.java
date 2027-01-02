@@ -94,7 +94,7 @@ final class DockSlot extends BorderPane {
         tabBar.getStyleClass().add("puppeteer-dock-slot-tab-bar");
         tabBar.setAlignment(Pos.CENTER_LEFT);
 
-        Label grip = new Label("::");
+        Label grip = new Label("", com.jvn.editor.ui.WatercolorIcon.view("grip", 11));
         grip.getStyleClass().add("puppeteer-dock-slot-grip");
         title.getStyleClass().add("puppeteer-dock-slot-title");
         Region spacer = new Region();

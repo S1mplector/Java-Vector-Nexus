@@ -1651,13 +1651,15 @@ Explorer without relying on operating-system desktop integration."""));
 
   private static void markTabDirty(Tab tab) {
     String base = (String) tab.getProperties().getOrDefault("baseName", tab.getText());
-    tab.setText("\u25CF " + base);
+    tab.setText(base);
+    tab.setGraphic(WatercolorIcon.view("dot-orange", 9));
     tab.setStyle("-fx-text-base-color: #f0a050;");
   }
 
   private static void markTabClean(Tab tab) {
     String base = (String) tab.getProperties().getOrDefault("baseName", tab.getText());
     tab.setText(base);
+    tab.setGraphic(null);
     tab.setStyle("-fx-text-base-color: #d0d0d0;");
   }
 

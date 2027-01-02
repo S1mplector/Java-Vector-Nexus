@@ -14,7 +14,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 @ExtendWith(FxToolkitExtension.class)
 class PuppeteerAeroIconTest {
   @Test
-  void everyKeyframeCommandRendersACompactWindows7Object() throws Exception {
+  void everyKeyframeCommandRendersACompactWatercolor() throws Exception {
     for (PuppeteerAeroIcon.Kind kind : PuppeteerAeroIcon.Kind.values()) {
       WritableImage image = onFxThread(() -> {
         PuppeteerAeroIcon icon = PuppeteerAeroIcon.of(kind);
@@ -24,15 +24,16 @@ class PuppeteerAeroIconTest {
         root.layout();
         return root.snapshot(null, new WritableImage(32, 32));
       });
-      assertTrue(nonTransparentPixels(image) > 120, kind + " should render a visible Aero object and glyph");
+      assertTrue(nonTransparentPixels(image) > 120, kind + " should render a visible watercolor icon");
     }
   }
 
   @Test
-  void everyCommandUsesAFunctionSpecificPhysicalShell() throws Exception {
+  void everyCommandUsesPaintedArtwork() throws Exception {
     onFxThread(() -> {
       for (PuppeteerAeroIcon.Kind kind : PuppeteerAeroIcon.Kind.values()) {
         PuppeteerAeroIcon icon = PuppeteerAeroIcon.of(kind);
+        assertTrue(icon.lookup("ImageView") instanceof javafx.scene.image.ImageView, kind.name());
         assertTrue(icon.getChildren().getFirst().getStyleClass()
             .contains("jvn-puppeteer-bespoke-shell"));
       }

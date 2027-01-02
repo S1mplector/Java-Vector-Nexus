@@ -41,11 +41,11 @@ public final class JvnStatusBar extends HBox {
   private static final long GIT_STATUS_TIMEOUT_MS = 650L;
   private static final String SEGMENT_TOOLTIP_KEY = "jvn.status.tooltip";
 
-  private final Region gitCleanIcon = compactIcon(SidebarToolArtwork.apply("#60cb7c"));
+  private final Region gitCleanIcon = compactIcon(SidebarToolArtwork.of("apply"));
   private final Region gitChangesIcon = VersionControlIcon.of(VersionControlIcon.Kind.DIFF, ICON_SIZE);
-  private final Region savedIcon = compactIcon(SidebarToolArtwork.save("#50b982"));
-  private final Region unsavedIcon = compactIcon(SidebarToolArtwork.save("#e7a33c"));
-  private final Region noProblemsIcon = compactIcon(SidebarToolArtwork.apply("#60cb7c"));
+  private final Region savedIcon = compactIcon(SidebarToolArtwork.of("save"));
+  private final Region unsavedIcon = compactIcon(SidebarToolArtwork.of("unsaved"));
+  private final Region noProblemsIcon = compactIcon(SidebarToolArtwork.of("apply"));
   private final Region warningsIcon = VersionControlIcon.of(VersionControlIcon.Kind.WARNING, ICON_SIZE);
   private final Region errorsIcon = VersionControlIcon.of(VersionControlIcon.Kind.CLOSE, ICON_SIZE);
   private final Label productLabel = segmentLabel("");
@@ -137,23 +137,23 @@ public final class JvnStatusBar extends HBox {
     Region spacer = new Region();
     HBox.setHgrow(spacer, Priority.ALWAYS);
 
-    productSegment = segment(compactIcon(SidebarToolArtwork.home("#69be7a")), productLabel,
+    productSegment = segment(compactIcon(SidebarToolArtwork.of("home")), productLabel,
         "jvn-status-segment-strong");
     branchSegment = segment(VersionControlIcon.of(VersionControlIcon.Kind.BRANCH, 15), branchLabel);
     gitStateSegment = segment(gitCleanIcon, gitStateLabel);
-    messageSegment = segment(compactIcon(SidebarToolArtwork.speech("#63b6e1")), messageLabel, "jvn-status-message");
-    projectSegment = segment(ShellFileArtwork.folder(ICON_SIZE, null), projectLabel);
-    activeFileSegment = segment(ShellFileArtwork.document(ICON_SIZE, null), activeFileLabel);
-    positionSegment = segment(compactIcon(SidebarToolArtwork.edit("#eeb25a")), positionLabel);
-    fileMetaSegment = segment(compactIcon(SidebarToolArtwork.label("#769edf")), fileMetaLabel);
-    workspaceSegment = segment(compactIcon(SidebarToolArtwork.dock("#59b8e3")), workspaceLabel);
+    messageSegment = segment(compactIcon(SidebarToolArtwork.of("speech")), messageLabel, "jvn-status-message");
+    projectSegment = segment(WatercolorIcon.region("file-folder", ICON_SIZE), projectLabel);
+    activeFileSegment = segment(WatercolorIcon.region("file-document", ICON_SIZE), activeFileLabel);
+    positionSegment = segment(compactIcon(SidebarToolArtwork.of("edit")), positionLabel);
+    fileMetaSegment = segment(compactIcon(SidebarToolArtwork.of("label")), fileMetaLabel);
+    workspaceSegment = segment(compactIcon(SidebarToolArtwork.of("dock")), workspaceLabel);
     dirtySegment = segment(savedIcon, dirtyLabel, "jvn-status-clean");
     diagnosticsSegment = segment(noProblemsIcon, diagnosticsLabel, "jvn-status-diagnostics-ok");
     encodingSegment = segment(encodingLabel);
     lineEndingSegment = segment(lineEndingLabel);
-    memorySegment = segment(compactIcon(SidebarToolArtwork.memory("#6bbb83")), memoryLabel);
-    javaSegment = segment(compactIcon(SidebarToolArtwork.javaRuntime()), javaLabel);
-    themeSegment = segment(compactIcon(SidebarToolArtwork.palette("#d6a063")), themeLabel);
+    memorySegment = segment(compactIcon(SidebarToolArtwork.of("memory")), memoryLabel);
+    javaSegment = segment(compactIcon(SidebarToolArtwork.of("java")), javaLabel);
+    themeSegment = segment(compactIcon(SidebarToolArtwork.of("palette")), themeLabel);
     versionSegment = segment(versionLabel, "jvn-status-version");
     productSeparator = separator();
     branchSeparator = separator();

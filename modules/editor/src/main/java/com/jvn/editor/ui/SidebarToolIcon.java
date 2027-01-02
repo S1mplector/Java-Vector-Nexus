@@ -17,8 +17,7 @@ import javafx.scene.paint.Color;
  * button in which it is placed.
  *
  * <p>The methods named after a symbol, such as {@link #plus()}, have the same names as in {@link CssIcon}.
- * Icons that are images from {@link CommandArtwork} keep their colors; a given color then only changes the
- * glow.
+ * The requested color controls the glow around the painted artwork.
  */
 public final class SidebarToolIcon extends StackPane {
   /** What the button does. */
@@ -44,7 +43,7 @@ public final class SidebarToolIcon extends StackPane {
         : requestedColor;
     glow = parseColor(color, Color.web(defaultColor(kind)));
 
-    Region artwork = artwork(kind, color, iconSize);
+    Region artwork = artwork(kind, iconSize);
     if (artwork instanceof CommandArtwork) {
       artwork.getStyleClass().add("jvn-sidebar-tool-bespoke-artwork");
     }
@@ -133,52 +132,52 @@ public final class SidebarToolIcon extends StackPane {
   }
 
   /** Returns the drawing for a kind. */
-  private static Region artwork(Kind kind, String color, double size) {
+  private static Region artwork(Kind kind, double size) {
     return switch (kind) {
       case ADD -> PanelChooserActionIcon.of(PanelChooserActionIcon.Kind.ADD_HERE);
       case POP_OUT -> PanelChooserActionIcon.of(PanelChooserActionIcon.Kind.POP_OUT);
       case REFRESH -> RefreshIcon.of(size);
-      case REMOVE -> SidebarToolArtwork.remove(color);
+      case REMOVE -> SidebarToolArtwork.of("remove");
       case PREVIOUS -> CommandArtwork.of(CommandIcon.Kind.ARROW_LEFT, size);
       case NEXT -> CommandArtwork.of(CommandIcon.Kind.ARROW_RIGHT, size);
       case UP -> CommandArtwork.of(CommandIcon.Kind.ARROW_UP, size);
       case DOWN -> CommandArtwork.of(CommandIcon.Kind.ARROW_DOWN, size);
-      case SORT -> SidebarToolArtwork.sort(color);
+      case SORT -> SidebarToolArtwork.of("sort");
       case OPEN -> CommandArtwork.of(CommandIcon.Kind.FOLDER, size);
       case CLOSE -> CommandArtwork.of(CommandIcon.Kind.CLOSE, size);
-      case UNDO -> SidebarToolArtwork.undo(color);
-      case REDO -> SidebarToolArtwork.redo(color);
-      case SPEECH -> SidebarToolArtwork.speech(color);
-      case LIST -> SidebarToolArtwork.list(color);
-      case SEARCH -> SidebarToolArtwork.search(color);
-      case GRID -> SidebarToolArtwork.grid(color);
-      case PALETTE -> SidebarToolArtwork.palette(color);
+      case UNDO -> SidebarToolArtwork.of("undo");
+      case REDO -> SidebarToolArtwork.of("redo");
+      case SPEECH -> SidebarToolArtwork.of("speech");
+      case LIST -> SidebarToolArtwork.of("list");
+      case SEARCH -> SidebarToolArtwork.of("search");
+      case GRID -> SidebarToolArtwork.of("grid");
+      case PALETTE -> SidebarToolArtwork.of("palette");
       case WARNING -> CommandArtwork.of(CommandIcon.Kind.WARNING, size);
       case DOWNLOAD -> CommandArtwork.of(CommandIcon.Kind.INSTALL, size);
       case SAVE -> CommandArtwork.of(CommandIcon.Kind.SAVE, size);
-      case EXPAND -> SidebarToolArtwork.expand(color);
+      case EXPAND -> SidebarToolArtwork.of("expand");
       case APPLY -> CommandArtwork.of(CommandIcon.Kind.CHECK, size);
-      case LINK -> SidebarToolArtwork.link(color);
-      case HOME -> SidebarToolArtwork.home(color);
+      case LINK -> SidebarToolArtwork.of("link");
+      case HOME -> SidebarToolArtwork.of("home");
       case COPY -> CommandArtwork.of(CommandIcon.Kind.COPY, size);
-      case SELECT -> SidebarToolArtwork.select(color);
-      case POLYGON -> SidebarToolArtwork.polygon(color);
-      case FREEHAND -> SidebarToolArtwork.freehand(color);
-      case SHOW -> SidebarToolArtwork.show(color);
-      case HIDE -> SidebarToolArtwork.hide(color);
-      case PERSON -> SidebarToolArtwork.person(color);
+      case SELECT -> SidebarToolArtwork.of("select");
+      case POLYGON -> SidebarToolArtwork.of("polygon");
+      case FREEHAND -> SidebarToolArtwork.of("freehand");
+      case SHOW -> SidebarToolArtwork.of("show");
+      case HIDE -> SidebarToolArtwork.of("hide");
+      case PERSON -> SidebarToolArtwork.of("person");
       case IMAGE -> CommandArtwork.of(CommandIcon.Kind.IMAGE, size);
       case EDIT -> CommandArtwork.of(CommandIcon.Kind.EDIT, size);
       case DELETE -> CommandArtwork.of(CommandIcon.Kind.TRASH, size);
-      case TIMELINE -> SidebarToolArtwork.timeline(color);
-      case AUTO -> SidebarToolArtwork.auto(color);
-      case SPARKLES -> SidebarToolArtwork.sparkles(color);
+      case TIMELINE -> SidebarToolArtwork.of("timeline");
+      case AUTO -> SidebarToolArtwork.of("auto");
+      case SPARKLES -> SidebarToolArtwork.of("sparkles");
       case HELP -> CommandArtwork.of(CommandIcon.Kind.HELP, size);
-      case LABEL -> SidebarToolArtwork.label(color);
-      case MOVIE -> SidebarToolArtwork.movie(color);
-      case LOCATE -> SidebarToolArtwork.locate(color);
-      case MEMORY -> SidebarToolArtwork.memory(color);
-      case DOCK -> SidebarToolArtwork.dock(color);
+      case LABEL -> SidebarToolArtwork.of("label");
+      case MOVIE -> SidebarToolArtwork.of("movie");
+      case LOCATE -> SidebarToolArtwork.of("locate");
+      case MEMORY -> SidebarToolArtwork.of("memory");
+      case DOCK -> SidebarToolArtwork.of("dock");
     };
   }
 

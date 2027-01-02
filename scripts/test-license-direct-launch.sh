@@ -30,6 +30,7 @@ cmp "$ROOT_DIR/JVN-ATTRIBUTION.txt" "$TEST_DIR/cache/classes/com/jvn/licensing/J
 cmp "$ROOT_DIR/LICENSE.md" "$TEST_DIR/cache/classes/com/jvn/licensing/LICENSE.md"
 cmp "$ROOT_DIR/TERMS.md" "$TEST_DIR/cache/classes/com/jvn/licensing/TERMS.md"
 cmp "$ROOT_DIR/modules/hub/src/main/resources/com/jvn/hub/images/jvn_hub_icon.png" "$TEST_DIR/cache/classes/com/jvn/hub/images/jvn_hub_icon.png"
+cmp "$ROOT_DIR/modules/artwork/src/main/resources/com/jvn/artwork/watercolor/editor.png" "$TEST_DIR/cache/classes/com/jvn/artwork/watercolor/editor.png"
 cp -p "$TEST_DIR/cache/compile.stamp" "$TEST_DIR/original.stamp"
 bash "$ROOT_DIR/scripts/launch-hub.sh" --direct > "$TEST_DIR/second.txt"
 test ! "$TEST_DIR/cache/compile.stamp" -nt "$TEST_DIR/original.stamp"

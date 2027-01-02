@@ -1,5 +1,7 @@
 package com.jvn.editor.ui.actioneditor;
 
+import com.jvn.editor.ui.WatercolorIcon;
+
 import static com.jvn.editor.ui.actioneditor.TimelineRows.HEADER_HEIGHT;
 import static com.jvn.editor.ui.actioneditor.TimelineRows.ROW_HEIGHT;
 import static com.jvn.editor.ui.actioneditor.TimelineScale.LABEL_WIDTH;
@@ -325,20 +327,9 @@ final class TimelinePainter {
         double iconY = y + (ROW_HEIGHT - iconSize) / 2;
 
         if (constraint.getType() == Constraint.Type.PARENT_CHILD) {
-            // Draw parent-child icon (chain link style)
-            gc.setStroke(Color.web("#ffaa00", 0.8));
-            gc.setLineWidth(2.0);
-            gc.strokeOval(iconX, iconY, iconSize, iconSize);
-            gc.setFill(Color.web("#ffaa00", 0.8));
-            gc.fillOval(iconX + 3, iconY + 3, 3, 3);
-            gc.fillOval(iconX + 6, iconY + 6, 3, 3);
+            gc.drawImage(WatercolorIcon.image("link"), iconX, iconY, iconSize, iconSize);
         } else if (constraint.getType() == Constraint.Type.LOOK_AT) {
-            // Draw look-at icon (eye style)
-            gc.setStroke(Color.web("#00aaff", 0.8));
-            gc.setLineWidth(2.0);
-            gc.strokeOval(iconX, iconY, iconSize, iconSize);
-            gc.setFill(Color.web("#00aaff", 0.8));
-            gc.fillOval(iconX + 4, iconY + 4, 4, 4);
+            gc.drawImage(WatercolorIcon.image("visibility"), iconX, iconY, iconSize, iconSize);
         }
     }
 
@@ -348,20 +339,7 @@ final class TimelinePainter {
         double iconX = TimelinePanel.orbitRiskIndicatorX(width);
         double iconY = y + (ROW_HEIGHT - iconSize) / 2;
 
-        gc.setFill(Color.web("#ffb020", 0.92));
-        gc.fillPolygon(
-            new double[]{iconX + iconSize / 2.0, iconX + iconSize, iconX},
-            new double[]{iconY, iconY + iconSize, iconY + iconSize},
-            3);
-        gc.setStroke(Color.web("#3a2400", 0.85));
-        gc.setLineWidth(1.0);
-        gc.strokePolygon(
-            new double[]{iconX + iconSize / 2.0, iconX + iconSize, iconX},
-            new double[]{iconY, iconY + iconSize, iconY + iconSize},
-            3);
-        gc.setFill(Color.web("#3a2400", 0.9));
-        gc.fillRect(iconX + iconSize / 2.0 - 0.75, iconY + iconSize * 0.38, 1.5, iconSize * 0.32);
-        gc.fillOval(iconX + iconSize / 2.0 - 1.0, iconY + iconSize * 0.78, 2.0, 2.0);
+        gc.drawImage(WatercolorIcon.image("warning"), iconX, iconY, iconSize, iconSize);
     }
 
     /** Shades the part that repeats. */

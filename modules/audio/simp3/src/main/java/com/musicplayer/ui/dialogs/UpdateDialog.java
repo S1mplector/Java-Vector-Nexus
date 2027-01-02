@@ -1,5 +1,6 @@
 package com.musicplayer.ui.dialogs;
 
+import com.musicplayer.ui.PlayerIcons;
 import java.awt.Desktop;
 import java.io.File;
 import java.net.URI;
@@ -205,7 +206,7 @@ public class UpdateDialog extends Stage {
         versionBox.getChildren().addAll(currentVersion, newVersion, fileSize);
         
         if (selectedUpdate.isMandatory()) {
-            Label mandatoryLabel = new Label("⚠ This is a mandatory update");
+            Label mandatoryLabel = new Label("This is a mandatory update", PlayerIcons.view("warning", 16));
             mandatoryLabel.setStyle("-fx-text-fill: #e74c3c; -fx-font-weight: bold;");
             versionBox.getChildren().add(mandatoryLabel);
         }
@@ -472,7 +473,7 @@ public class UpdateDialog extends Stage {
     }
     
     private void showUpdateReadyDialog() {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        Alert alert = PlayerIcons.alert(Alert.AlertType.INFORMATION);
         alert.setTitle("Update Ready");
         alert.setHeaderText("Update Downloaded Successfully");
         alert.setContentText("The update has been downloaded and will be installed when you restart the application.\n\n" +
@@ -535,7 +536,7 @@ public class UpdateDialog extends Stage {
     
     private void showError(String title, String message) {
         Platform.runLater(() -> {
-            Alert alert = new Alert(Alert.AlertType.ERROR);
+            Alert alert = PlayerIcons.alert(Alert.AlertType.ERROR);
             alert.setTitle(title);
             alert.setHeaderText(null);
             alert.setContentText(message);

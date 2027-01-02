@@ -242,12 +242,12 @@ public class AnchorEditor extends VBox {
         });
 
         // Zoom bar
-        Button btnZoomOut = new Button("−");
+        Button btnZoomOut = new Button("", CssIcon.minus());
         btnZoomOut.setAccessibleText("Zoom out");
         btnZoomOut.setStyle(S_BTN_ZOOM + "-fx-font-size: 15px; -fx-padding: 0;");
         btnZoomOut.setOnAction(e -> smoothZoomTo(canvasZoom / ZOOM_STEP));
 
-        Button btnZoomIn = new Button("+");
+        Button btnZoomIn = new Button("", CssIcon.plus());
         btnZoomIn.setAccessibleText("Zoom in");
         btnZoomIn.setStyle(S_BTN_ZOOM + "-fx-font-size: 15px; -fx-padding: 0;");
         btnZoomIn.setOnAction(e -> smoothZoomTo(canvasZoom * ZOOM_STEP));

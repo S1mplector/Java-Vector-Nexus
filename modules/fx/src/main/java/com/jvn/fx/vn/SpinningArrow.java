@@ -1,5 +1,6 @@
 package com.jvn.fx.vn;
 
+import com.jvn.fx.ui.PaintedIcons;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -7,7 +8,7 @@ import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 
 /**
- * A tiny extruded arrow, projected onto the existing canvas without a 3D scene or textures. It can replace the
+ * A tiny extruded arrow, projected onto the existing canvas with painted faces. It can replace the
  * usual sign that the player may continue; a story chooses it with the variable {@code ui.continueIndicator}.
  */
 final class SpinningArrow {
@@ -45,7 +46,29 @@ final class SpinningArrow {
     }
     faces.sort(Comparator.comparingDouble(Face::depth));
     gc.save(); gc.setLineWidth(.6); gc.setStroke(Color.web("#776487"));
-    for (Face face : faces) { gc.setFill(face.color()); gc.fillPolygon(face.x(), face.y(), face.x().length); gc.strokePolygon(face.x(), face.y(), face.x().length); }
+    for (Face face : faces) {
+      int count = face.x().length;
+      gc.setFill(face.color());
+      gc.fillPolygon(face.x(), face.y(), count);
+      if (count == OUTLINE.length) {
+        // The start and tip reverse order as the arrow turns. Follow the projected face.
+        double left = (face.x()[0] + face.x()[6]) / 2;
+        double width = face.x()[3] - left;
+        if (Math.abs(width) > .5) {
+          gc.save();
+          gc.beginPath();
+          gc.moveTo(face.x()[0], face.y()[0]);
+          for (int i = 1; i < count; i++) gc.lineTo(face.x()[i], face.y()[i]);
+          gc.closePath();
+          gc.clip();
+          gc.translate(left, y);
+          gc.scale(width / 27, 1);
+          gc.drawImage(PaintedIcons.image("arrow-right"), -3, -15, 33, 30);
+          gc.restore();
+        }
+      }
+      gc.strokePolygon(face.x(), face.y(), count);
+    }
     gc.restore();
   }
 

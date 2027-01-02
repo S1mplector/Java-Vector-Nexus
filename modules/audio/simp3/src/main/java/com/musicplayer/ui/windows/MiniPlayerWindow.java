@@ -1,5 +1,6 @@
 package com.musicplayer.ui.windows;
 
+import com.musicplayer.ui.PlayerIcons;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.util.List;
@@ -249,7 +250,7 @@ public class MiniPlayerWindow {
         volumeSlider.setMaxHeight(5);
         volumeSlider.getStyleClass().add("volume-slider");
         
-        Label volumeLabel = new Label("🔊");
+        Label volumeLabel = new Label("", PlayerIcons.view("vol", 12));
         volumeLabel.setStyle("-fx-font-size: 12px;");
         
         HBox volumeControl = new HBox(3);
@@ -261,11 +262,11 @@ public class MiniPlayerWindow {
         controls.getChildren().addAll(previousButton, playPauseButton, nextButton, shuffleButton, repeatButton);
         
         // Window controls
-        moreOptionsButton = createWindowButton("⋮", "More Options");
+        moreOptionsButton = createWindowButton("more", "More Options");
         moreOptionsButton.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; " +
                                   "-fx-background-color: transparent; -fx-border-color: transparent; " +
                                   "-fx-padding: 2; -fx-cursor: hand;");
-        queueButton = createWindowButton("☰", "Show Queue");
+        queueButton = createWindowButton("playlist", "Show Queue");
         queueButton.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; " +
                             "-fx-background-color: transparent; -fx-border-color: transparent; " +
                             "-fx-padding: 2; -fx-cursor: hand;");
@@ -277,7 +278,7 @@ public class MiniPlayerWindow {
         HBox windowControls = new HBox(5);
         windowControls.setAlignment(Pos.CENTER_RIGHT);
         // Add compact mode switch button
-        compactModeButton = createWindowButton("◱", "Switch to Compact Mini Player");
+        compactModeButton = createWindowButton("miniplayer", "Switch to Compact Mini Player");
         windowControls.getChildren().addAll(queueButton, moreOptionsButton, compactModeButton, pinButton, closeButton);
         
         // Layout
@@ -381,8 +382,9 @@ public class MiniPlayerWindow {
         return button;
     }
     
-    private Button createWindowButton(String text, String tooltip) {
-        Button button = new Button(text);
+    private Button createWindowButton(String icon, String tooltip) {
+        Button button = new Button("", PlayerIcons.view(icon, 14));
+        button.setAccessibleText(tooltip);
         button.setTooltip(new Tooltip(tooltip));
         button.getStyleClass().add("window-button");
         
@@ -585,7 +587,7 @@ public class MiniPlayerWindow {
         
         // Set context menu on the main container instead of mainLayout
         mainContainer.setOnContextMenuRequested(event -> {
-            alwaysOnTop.setText(isPinned ? "✓ Always on Top" : "Always on Top");
+            alwaysOnTop.setGraphic(isPinned ? PlayerIcons.view("ok", 16) : null);
             contextMenu.show(mainContainer, event.getScreenX(), event.getScreenY());
         });
     }
@@ -594,16 +596,17 @@ public class MiniPlayerWindow {
         ContextMenu moreOptionsMenu = new ContextMenu();
         moreOptionsMenu.getStyleClass().add("more-options-menu");
         
-        MenuItem addToFavorites = new MenuItem("❤ Add to Favorites");
+        MenuItem addToFavorites = new MenuItem("Add to Favorites", PlayerIcons.view("fav", 16));
         addToFavorites.setOnAction(e -> {
             Song currentSong = audioPlayerService.getCurrentSong();
             if (currentSong != null) {
                 boolean isFavorite = favoritesService.toggleFavorite(currentSong);
-                addToFavorites.setText(isFavorite ? "💔 Remove from Favorites" : "❤ Add to Favorites");
+                addToFavorites.setText(isFavorite ? "Remove from Favorites" : "Add to Favorites");
+                addToFavorites.setGraphic(PlayerIcons.view(isFavorite ? "remove" : "fav", 16));
             }
         });
         
-        MenuItem addToPlaylist = new MenuItem("➕ Add to Playlist");
+        MenuItem addToPlaylist = new MenuItem("Add to Playlist", PlayerIcons.view("add", 16));
         addToPlaylist.setOnAction(e -> {
             Song currentSong = audioPlayerService.getCurrentSong();
             if (currentSong != null && playlistManager != null) {
@@ -617,13 +620,13 @@ public class MiniPlayerWindow {
             }
         });
         
-        MenuItem showInLibrary = new MenuItem("📁 Show in Library");
+        MenuItem showInLibrary = new MenuItem("Show in Library", PlayerIcons.view("folder", 16));
         showInLibrary.setOnAction(e -> {
             // Fire an event or call a method to show the song in the main window
             showSongInMainWindow();
         });
         
-        Menu sleepTimerMenu = new Menu("⏱ Sleep Timer");
+        Menu sleepTimerMenu = new Menu("Sleep Timer", PlayerIcons.view("clock", 16));
         MenuItem timer15 = new MenuItem("15 minutes");
         MenuItem timer30 = new MenuItem("30 minutes");
         MenuItem timer45 = new MenuItem("45 minutes");
@@ -648,7 +651,8 @@ public class MiniPlayerWindow {
             Song currentSong = audioPlayerService.getCurrentSong();
             if (currentSong != null) {
                 boolean isFavorite = favoritesService.isFavorite(currentSong.getId());
-                addToFavorites.setText(isFavorite ? "💔 Remove from Favorites" : "❤ Add to Favorites");
+                addToFavorites.setText(isFavorite ? "Remove from Favorites" : "Add to Favorites");
+                addToFavorites.setGraphic(PlayerIcons.view(isFavorite ? "remove" : "fav", 16));
             }
         });
         
@@ -730,8 +734,6 @@ public class MiniPlayerWindow {
             // Update queue view
             updateQueueView();
             
-            // Update button text
-            queueButton.setText("☰");
             queueButton.setTooltip(new Tooltip("Hide Queue"));
             
             // Animate queue panel sliding up from bottom with fade in
@@ -764,8 +766,6 @@ public class MiniPlayerWindow {
             slideDown.play();
             fadeOut.play();
             
-            // Update button text
-            queueButton.setText("☰");
             queueButton.setTooltip(new Tooltip("Show Queue"));
         }
     }
@@ -861,7 +861,7 @@ public class MiniPlayerWindow {
                         audioPlayerService.pause();
                         cancelSleepTimer();
                         Platform.runLater(() -> {
-                            javafx.scene.control.Alert alert = new javafx.scene.control.Alert(
+                            javafx.scene.control.Alert alert = PlayerIcons.alert(
                                 javafx.scene.control.Alert.AlertType.INFORMATION,
                                 "Sleep timer has stopped playback."
                             );
@@ -879,7 +879,7 @@ public class MiniPlayerWindow {
         sleepTimer.play();
         
         // Show confirmation
-        javafx.scene.control.Alert alert = new javafx.scene.control.Alert(
+        javafx.scene.control.Alert alert = PlayerIcons.alert(
             javafx.scene.control.Alert.AlertType.INFORMATION,
             "Sleep timer set for " + minutes + " minutes."
         );
@@ -890,7 +890,8 @@ public class MiniPlayerWindow {
     
     private void updateSleepTimerLabel() {
         if (sleepTimerLabel != null) {
-            sleepTimerLabel.setText("⏱ " + remainingMinutes + " min");
+            sleepTimerLabel.setGraphic(PlayerIcons.view("clock", 12));
+            sleepTimerLabel.setText(remainingMinutes + " min");
         }
     }
     

@@ -31,9 +31,7 @@ final class GuidedTutorial {
   static void installGameIcon(Path root) throws IOException, InterruptedException {
     copyResource(root, TutorialProject.ICON, "packaging/icon.svg");
     Path png = root.resolve("packaging/icon-source.png");
-    try (var input = Files.newInputStream(root.resolve("packaging/icon.svg"))) {
-      javax.imageio.ImageIO.write(com.jvn.branding.SvgRasterizer.render(input, 1024), "png", png.toFile());
-    }
+    copyResource(root, TutorialProject.PAINTING, "packaging/icon-source.png");
     GamePackageIconService.install(png.toFile(), root.toFile(), "linux");
     Files.createDirectories(root.resolve("config/release"));
     Files.writeString(root.resolve("config/release/jvn-release.properties"),
@@ -41,7 +39,7 @@ final class GuidedTutorial {
   }
 
   /**
-   * Copies the lessons and everything that they use, makes the project's icon from a character picture and
+   * Copies the lessons and their artwork, crops the portrait for the topic map and
    * registers the assets.
    *
    * @param root folder of the project
@@ -92,7 +90,8 @@ final class GuidedTutorial {
     var image = javax.imageio.ImageIO.read(portrait.toFile());
     int size = Math.min(image.getWidth(), image.getHeight());
     javax.imageio.ImageIO.write(image.getSubimage((image.getWidth() - size) / 2, 0, size, size),
-        "png", root.resolve("assets/icon.png").toFile());
+        "png", root.resolve("assets/tutorial/juniper_portrait.png").toFile());
+    copyResource(root, TutorialProject.PAINTING, "assets/icon.png");
     for (String path : List.of("config/facets/tutorial_card.facet", "config/phone/phone.properties"))
       copy(root, path, path);
     copyCourse(root, "config/facets/tutorial_code.facet");
@@ -125,6 +124,7 @@ final class GuidedTutorial {
     }
     var labels = new Labels();
     labels.add("assets/icon.png", AssetKind.PROJECT_ICON, "icon");
+    labels.add("assets/tutorial/juniper_portrait.png", AssetKind.UI, "juniper_portrait");
     labels.add(MenuTheme.TUTORIAL_GUIDEBOOK, AssetKind.UI, "guidebook");
     labels.add(MenuTheme.AUTUMN_MUSIC, AssetKind.MUSIC, "title_music");
     labels.add(LESSON_MUSIC, AssetKind.MUSIC, "lesson_music");

@@ -1,5 +1,6 @@
 package com.musicplayer.ui.components;
 
+import com.musicplayer.ui.PlayerIcons;
 import com.musicplayer.data.models.Album;
 import com.musicplayer.data.repositories.AlbumRepository;
 import com.musicplayer.data.repositories.SongRepository;
@@ -134,17 +135,9 @@ public class AlbumCard extends StackPane {
         settingsButton.setStyle("-fx-background-color: transparent; -fx-border-color: transparent; -fx-padding: 0; -fx-focus-color: transparent; -fx-faint-focus-color: transparent;");
         settingsButton.setPrefSize(24, 24);
         
-        // Add settings icon
-        try {
-            ImageView settingsIcon = new ImageView(new Image(
-                getClass().getResourceAsStream("/images/icons/settings.png"), 12, 12, true, true));
-            settingsButton.setGraphic(settingsIcon);
-        } catch (Exception e) {
-            // If icon not found, use text
-            settingsButton.setText("⚙");
-            settingsButton.setStyle(settingsButton.getStyle() + " -fx-font-size: 10px;");
-        }
-        
+        settingsButton.setGraphic(PlayerIcons.view("settings", 12));
+        settingsButton.setAccessibleText("Album settings");
+
         // Position in top-right corner
         StackPane.setAlignment(settingsButton, Pos.TOP_RIGHT);
         StackPane.setMargin(settingsButton, new Insets(2, 2, 0, 0));
@@ -167,17 +160,9 @@ public class AlbumCard extends StackPane {
         deleteButton.setStyle("-fx-background-color: transparent; -fx-border-color: transparent; -fx-padding: 0; -fx-focus-color: transparent; -fx-faint-focus-color: transparent;");
         deleteButton.setPrefSize(24, 24);
         
-        // Add trash icon
-        try {
-            ImageView deleteIcon = new ImageView(new Image(
-                getClass().getResourceAsStream("/images/icons/trash.png"), 12, 12, true, true));
-            deleteButton.setGraphic(deleteIcon);
-        } catch (Exception e) {
-            // If icon not found, use text
-            deleteButton.setText("🗑");
-            deleteButton.setStyle(deleteButton.getStyle() + " -fx-font-size: 10px;");
-        }
-        
+        deleteButton.setGraphic(PlayerIcons.view("trash", 12));
+        deleteButton.setAccessibleText("Delete album");
+
         // Position in top-left corner
         StackPane.setAlignment(deleteButton, Pos.TOP_LEFT);
         StackPane.setMargin(deleteButton, new Insets(2, 0, 0, 2));
@@ -194,7 +179,7 @@ public class AlbumCard extends StackPane {
      * Open the delete confirmation dialog.
      */
     private void openDeleteConfirmationDialog() {
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        Alert alert = PlayerIcons.alert(Alert.AlertType.CONFIRMATION);
         alert.setTitle("Delete Album");
         alert.setHeaderText("Delete Album: " + album.getTitle());
         alert.setContentText("Are you sure you want to delete this album and all its songs?\n" +
@@ -245,7 +230,7 @@ public class AlbumCard extends StackPane {
 
         } catch (Exception e) {
             log.error("Error deleting album '{}'", album.getTitle(), e);
-            Alert alert = new Alert(Alert.AlertType.ERROR);
+            Alert alert = PlayerIcons.alert(Alert.AlertType.ERROR);
             alert.setTitle("Delete Error");
             alert.setHeaderText("Error deleting album");
             alert.setContentText("An error occurred while deleting the album: " + e.getMessage());
@@ -367,7 +352,7 @@ public class AlbumCard extends StackPane {
             dlg.showAndWait();
         } catch (Exception ex) {
             log.error("Could not open album settings dialog", ex);
-            javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.ERROR);
+            javafx.scene.control.Alert alert = PlayerIcons.alert(javafx.scene.control.Alert.AlertType.ERROR);
             alert.setTitle("Error");
             alert.setHeaderText("Could not open album settings dialog");
             alert.setContentText("An error occurred while opening the album settings dialog.");
@@ -392,7 +377,7 @@ public class AlbumCard extends StackPane {
                     renameAlbumDirectory(result.getNewName());
                 } catch (Exception ex) {
                     log.error("Could not rename album directory for '{}'", result.getNewName(), ex);
-                    javafx.scene.control.Alert alert = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.ERROR);
+                    javafx.scene.control.Alert alert = PlayerIcons.alert(javafx.scene.control.Alert.AlertType.ERROR);
                     alert.setTitle("Rename Error");
                     alert.setHeaderText("Could not rename album directory");
                     alert.setContentText("The album name was changed, but the underlying folder could not be renamed: " + ex.getMessage());
@@ -433,7 +418,7 @@ public class AlbumCard extends StackPane {
             
         } catch (Exception e) {
             log.error("Error processing album edit for '{}'", album.getTitle(), e);
-            Alert alert = new Alert(Alert.AlertType.ERROR);
+            Alert alert = PlayerIcons.alert(Alert.AlertType.ERROR);
             alert.setTitle("Error");
             alert.setHeaderText("Error processing album edit");
             alert.setContentText("An error occurred while processing the album changes.");
@@ -475,7 +460,7 @@ public class AlbumCard extends StackPane {
 
         } catch (Exception e) {
             log.error("Error saving album art for '{}'", album.getTitle(), e);
-            Alert alert = new Alert(Alert.AlertType.ERROR);
+            Alert alert = PlayerIcons.alert(Alert.AlertType.ERROR);
             alert.setTitle("Error");
             alert.setHeaderText("Error saving album art");
             alert.setContentText("Could not save the selected image: " + e.getMessage());

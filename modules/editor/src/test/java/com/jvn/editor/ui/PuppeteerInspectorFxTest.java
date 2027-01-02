@@ -15,7 +15,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
-import javafx.scene.shape.SVGPath;
+import javafx.scene.image.ImageView;
 import javafx.scene.text.Text;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -41,7 +41,7 @@ class PuppeteerInspectorFxTest {
                 for (int i = 0; i < tabs.size(); i++) {
                     var tab = tabs.get(i);
                     assertEquals(tab.getText(), ((Text) tab.lookup(".text")).getText());
-                    assertTrue(tab.getGraphic().lookupAll("SVGPath").stream().anyMatch(SVGPath.class::isInstance));
+                    assertTrue(tab.getGraphic().lookupAll("ImageView").stream().anyMatch(ImageView.class::isInstance));
                     assertTrue(tab.getBoundsInParent().getMaxX() <= width);
                     for (int j = 0; j < i; j++) {
                         assertFalse(tab.getBoundsInParent().intersects(tabs.get(j).getBoundsInParent()));

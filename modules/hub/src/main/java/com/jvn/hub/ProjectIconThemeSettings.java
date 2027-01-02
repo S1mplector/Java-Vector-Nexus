@@ -70,8 +70,8 @@ final class ProjectIconThemeSettings {
     THEME("theme", "Installed Theme", "Lock JVN to a selected installed freedesktop theme."),
     BUNDLED(
         "jvn-defaults",
-        "JVN Defaults (Bundled SVG)",
-        "Use JVN's previous bundled Project Explorer SVG pack on every platform.");
+        "JVN Defaults (Watercolor)",
+        "Use JVN's watercolor project icons on every platform.");
 
     private final String id;
     private final String displayName;
@@ -107,14 +107,14 @@ final class ProjectIconThemeSettings {
 
     /**
      * Returns the choice for a value from the settings file, in any case. Several other names are understood
-     * too. A blank or unknown one gives {@link #DESKTOP}.
+     * too. A blank or unknown one gives {@link #BUNDLED}.
      */
     static Source parse(String value) {
-      if (value == null || value.isBlank()) return DESKTOP;
+      if (value == null || value.isBlank()) return BUNDLED;
       return switch (value.trim().toLowerCase(Locale.ROOT)) {
         case "theme", "installed", "custom" -> THEME;
-        case "jvn-defaults", "default", "defaults", "bundled", "material", "svg", "jvn" -> BUNDLED;
-        default -> DESKTOP;
+        case "desktop" -> DESKTOP;
+        default -> BUNDLED;
       };
     }
   }
@@ -123,7 +123,7 @@ final class ProjectIconThemeSettings {
    * The settings for the icons. The methods starting with {@code with} return a copy in which one value
    * differs.
    *
-   * @param source where the icons come from; {@code null} becomes {@link Source#DESKTOP}
+   * @param source where the icons come from; {@code null} becomes {@link Source#BUNDLED}
    * @param theme name of the chosen theme, which only counts for {@link Source#THEME}; empty if none is chosen
    * @param size size in pixels, limited to {@link #MIN_ICON_SIZE} through {@link #MAX_ICON_SIZE}
    * @param folderVariants whether folders get icons that match their content
@@ -143,17 +143,17 @@ final class ProjectIconThemeSettings {
       boolean smoothScaling) {
 
     Options {
-      source = source == null ? Source.DESKTOP : source;
+      source = source == null ? Source.BUNDLED : source;
       theme = theme == null ? "" : theme.trim();
       size = Math.max(MIN_ICON_SIZE, Math.min(MAX_ICON_SIZE, size));
     }
 
     /**
-     * Returns the settings that apply until the user changes something: the desktop's theme with 18 pixels and
+     * Returns the settings that apply until the user changes something: the bundled artwork with 18 pixels and
      * everything switched on.
      */
     static Options defaults() {
-      return new Options(Source.DESKTOP, "", 18, true, true, true, true, true);
+      return new Options(Source.BUNDLED, "", 18, true, true, true, true, true);
     }
 
     /** Returns these settings with another source. */

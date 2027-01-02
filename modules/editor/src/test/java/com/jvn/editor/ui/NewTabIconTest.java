@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.jvn.fx.testkit.FxToolkit;
 import com.jvn.fx.testkit.FxToolkitExtension;
-import javafx.scene.Group;
+import javafx.scene.image.ImageView;
 import javafx.scene.Scene;
 import javafx.scene.image.WritableImage;
 import javafx.scene.layout.StackPane;
@@ -15,7 +15,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 @ExtendWith(FxToolkitExtension.class)
 class NewTabIconTest {
   @Test
-  void rendersDimensionalGlassPlusAtCompactSize() throws Exception {
+  void rendersWatercolorPlusAtCompactSize() throws Exception {
     WritableImage image = onFxThread(() -> {
       NewTabIcon icon = NewTabIcon.compact();
       StackPane root = new StackPane(icon);
@@ -23,8 +23,9 @@ class NewTabIconTest {
       root.applyCss();
       root.layout();
       assertEquals(20, icon.iconSize());
-      Group artwork = (Group) icon.getChildren().get(0);
-      assertEquals(6, artwork.getChildren().size());
+      ImageView artwork = (ImageView) icon.getChildren().getFirst();
+      assertEquals(20, artwork.getFitWidth());
+      assertTrue(artwork.getImage().getWidth() > 0);
       return root.snapshot(null, new WritableImage(28, 28));
     });
     assertTrue(nonTransparentPixels(image) > 20);

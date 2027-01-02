@@ -234,7 +234,12 @@ public final class ImageEffectStudio {
         }
         Files.writeString(output.resolve("effect.vns"), settings, StandardOpenOption.CREATE_NEW);
         Files.writeString(output.resolve("animation.properties"), "frames=" + animation.frames().size() + "\nfps=" + animation.framesPerSecond() + "\n", StandardOpenOption.CREATE_NEW);
-        Platform.runLater(() -> { if (stage.isShowing()) { button.setDisable(false); new Alert(Alert.AlertType.INFORMATION, "Drawings exported to " + output, ButtonType.OK).show(); } });
+        Platform.runLater(() -> { if (stage.isShowing()) {
+          button.setDisable(false);
+          var alert = new Alert(Alert.AlertType.INFORMATION, "Drawings exported to " + output, ButtonType.OK);
+          alert.setGraphic(WatercolorIcon.view("info", 48));
+          alert.show();
+        } });
       } catch (Exception failure) {
         Platform.runLater(() -> { if (stage.isShowing()) { button.setDisable(false); error("Export failed", failure); } });
       }

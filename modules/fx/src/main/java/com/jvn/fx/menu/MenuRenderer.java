@@ -21,6 +21,7 @@ import com.jvn.core.math.Scalars;
 import com.jvn.core.text.TextCharacters;
 import com.jvn.core.text.TextValues;
 import com.jvn.fx.RenderThreadGuard;
+import com.jvn.fx.ui.PaintedIcons;
 import com.jvn.core.assets.AssetCatalog;
 import com.jvn.core.assets.BoundedImageCache;
 import com.jvn.fx.FxImageMemory;
@@ -1181,9 +1182,8 @@ public class MenuRenderer {
       boolean sectionItem = isSectionItem(item);
       boolean bodyItem = isBodyTextItem(item);
       boolean noteItem = isNoteTextItem(item);
-      String label = (sectionItem || bodyItem || noteItem)
-          ? (items[i] == null ? "" : items[i])
-          : withPrefix(items[i], style, sel, isEnabled);
+      String prefix = (sectionItem || bodyItem || noteItem) ? "" : itemPrefix(style, sel, isEnabled);
+      String label = prefix + (items[i] == null ? "" : items[i]);
       Color color = resolveItemColor(style, sel, isEnabled);
       Font font = resolveItemFont(style, item);
       Rect rect = resolveItemRect(i, items.length, item, itemSpecs, layout, areaX, areaWidth, h);
@@ -1273,6 +1273,14 @@ public class MenuRenderer {
       double baseline = textBaselineRaw != null
           ? rect.y() + resolveLocalCoordinate(textBaselineRaw, rect.h())
           : rect.y() + rect.h() * 0.55 + textPadY;
+      // Preserve the measured text position and any project-specific prefix.
+      if (sel && isEnabled && ("▸".equals(prefix.trim()) || ">".equals(prefix.trim()))) {
+        double advance = measure(prefix, font);
+        double size = Math.min(advance, font.getSize());
+        gc.drawImage(PaintedIcons.image("arrow-right"), x, baseline - size * .85, size, size);
+        label = label.substring(prefix.length());
+        x += advance;
+      }
       drawItemText(label, x, baseline, style, font, color);
     }
   }
@@ -2677,10 +2685,7 @@ public class MenuRenderer {
     gc.setLineWidth(highlight ? 2.2 : 1.2);
     gc.strokeRect(rect.x(), rect.y(), rect.w(), rect.h());
     if (enabled) {
-      gc.setStroke(Color.rgb(15, 15, 15, 0.95));
-      gc.setLineWidth(Math.max(2.0, rect.w() * 0.12));
-      gc.strokeLine(rect.x() + rect.w() * 0.18, rect.y() + rect.h() * 0.56, rect.x() + rect.w() * 0.42, rect.y() + rect.h() * 0.82);
-      gc.strokeLine(rect.x() + rect.w() * 0.42, rect.y() + rect.h() * 0.82, rect.x() + rect.w() * 0.84, rect.y() + rect.h() * 0.16);
+      gc.drawImage(PaintedIcons.image("check"), rect.x(), rect.y(), rect.w(), rect.h());
     }
   }
 
@@ -2723,8 +2728,7 @@ public class MenuRenderer {
     return new Rect(x, y, toggleW, toggleH);
   }
 
-  private String withPrefix(String label, MenuStyleSpec style, boolean selected, boolean enabled) {
-    String base = label == null ? "" : label;
+  private String itemPrefix(MenuStyleSpec style, boolean selected, boolean enabled) {
     String prefix;
     if (!enabled) {
       prefix = TextValues.firstNonBlank(style != null ? style.itemDisabledPrefix() : null,
@@ -2735,8 +2739,8 @@ public class MenuRenderer {
     } else {
       prefix = TextValues.firstNonBlank(style != null ? style.itemPrefix() : null, theme.getItemPrefix());
     }
-    if (theme.usesPaperMenus() && selected && prefix != null && ">".equals(prefix.trim())) return base;
-    return (prefix == null ? "" : prefix) + base;
+    if (theme.usesPaperMenus() && selected && prefix != null && ">".equals(prefix.trim())) return "";
+    return prefix == null ? "" : prefix;
   }
 
   private Color resolveItemColor(MenuStyleSpec style, boolean selected, boolean enabled) {
@@ -2976,8 +2980,7 @@ public class MenuRenderer {
 
       // Now-playing indicator
       if (playing) {
-        gc.setFill(Color.web("#7ec8e3"));
-        gc.fillText("\u266B", listX - 20, y);
+        gc.drawImage(PaintedIcons.image("music"), listX - 20, y - 14, 16, 16);
       }
 
       gc.setFont(trackFont);

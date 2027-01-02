@@ -18,6 +18,7 @@ import java.util.Locale;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
+import com.jvn.fx.ui.PaintedIcons;
 import com.jvn.core.math.Scalars;
 import com.jvn.core.text.TextCharacters;
 import com.jvn.core.text.TextValues;
@@ -965,7 +966,7 @@ final class VnDialogueRenderer {
   }
 
   /**
-   * Draws the built-in sign that the player can continue: a triangle that moves up and down, or the spinning
+   * Draws the built-in sign that the player can continue: a marker that moves up and down, or the spinning
    * arrow.
    */
   private void drawContinueIndicator(double x, double y) {
@@ -977,12 +978,7 @@ final class VnDialogueRenderer {
     double bounce = Math.sin(animationTime * 0.005) * 4;
     double animY = y + bounce;
     
-    gc.setFill(VnUiAppearance.TEXT_COLOR);
-    gc.fillPolygon(
-      new double[]{x, x + 10, x + 5},
-      new double[]{animY, animY, animY + 10},
-      3
-    );
+    gc.drawImage(PaintedIcons.image("arrow-down"), x - 2, animY - 2, 14, 14);
   }
 
   /** Returns whether the story has chosen the spinning arrow with {@code ui.continueIndicator}. */

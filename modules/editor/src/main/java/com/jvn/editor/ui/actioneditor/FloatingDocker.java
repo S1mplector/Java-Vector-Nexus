@@ -120,7 +120,7 @@ final class FloatingDocker extends BorderPane {
     }
 
     private HBox createHeader() {
-        Label grip = new Label("::");
+        Label grip = new Label("", com.jvn.editor.ui.WatercolorIcon.view("grip", 11));
         grip.getStyleClass().add("puppeteer-dock-slot-grip");
         Label title = new Label(item.title());
         title.setGraphic(item.createIcon());

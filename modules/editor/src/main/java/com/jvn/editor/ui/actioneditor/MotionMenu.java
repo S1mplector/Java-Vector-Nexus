@@ -51,6 +51,7 @@ final class MotionMenu {
         if (message == null) return;
         var alert = new Alert(Alert.AlertType.INFORMATION, message);
         if (panel.getScene() != null) alert.initOwner(panel.getScene().getWindow());
+        alert.setGraphic(com.jvn.editor.ui.WatercolorIcon.view("info", 48));
         alert.setHeaderText("Motion unchanged");
         alert.show();
     }

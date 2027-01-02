@@ -186,7 +186,7 @@ public class KeyframeEditor extends VBox {
         lblSelectionMode = new Label("No Selection");
         lblSelectionMode.setStyle(BADGE_IDLE_STYLE);
 
-        var chevron = new Label("›");
+        var chevron = new Label("", com.jvn.editor.ui.WatercolorIcon.view("arrow-right", 12));
         chevron.setStyle("-fx-text-fill: #96846e; -fx-font-size: 17px;");
         chevron.visibleProperty().bind(lblProperty.textProperty().isNotEmpty());
         chevron.managedProperty().bind(chevron.visibleProperty());

@@ -1,4 +1,4 @@
-"""Regenerate the desktop icons from the two SVG masters with librsvg."""
+"""Regenerate the desktop icons from the SVG masters with librsvg."""
 from pathlib import Path
 import re
 import shutil
@@ -61,6 +61,9 @@ def main():
         if app == "hub":
             # Preserve the public documentation URL for the Hub artwork.
             shutil.copyfile(svg, ROOT / "docs/assets/images/jvn_app_icon.svg")
+
+    puppeteer = ROOT / "modules/editor/src/main/resources/com/jvn/editor/images/jvn_puppeteer_icon.svg"
+    puppeteer.with_suffix(".png").write_bytes(rasterize(puppeteer, 512))
 
 
 if __name__ == "__main__":

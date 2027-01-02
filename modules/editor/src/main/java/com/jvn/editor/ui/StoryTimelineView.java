@@ -391,8 +391,8 @@ public class StoryTimelineView extends BorderPane {
         else if (selected != null) focusArc(selected);
       });
     });
-    var minus = new Button("−");
-    var plus = new Button("+");
+    var minus = new Button("", CssIcon.minus());
+    var plus = new Button("", CssIcon.plus());
     minus.setAccessibleText("Zoom out");
     plus.setAccessibleText("Zoom in");
     minus.setOnAction(e -> setGraphZoom(zoomLevel / 1.25));

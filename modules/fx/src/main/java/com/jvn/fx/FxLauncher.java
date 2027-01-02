@@ -61,6 +61,7 @@ import com.jvn.fx.menu.MenuTheme;
 import com.jvn.fx.phone.PhoneRenderer;
 import com.jvn.fx.render.FxSceneRendererRegistry;
 import com.jvn.fx.scene2d.FxBlitter2D;
+import com.jvn.fx.ui.PaintedIcons;
 import com.jvn.fx.ui.ProjectFontResolver;
 import com.jvn.core.diagnostics.PerformanceHud;
 import com.jvn.fx.diagnostics.FxPerformanceHudOverlay;
@@ -1787,6 +1788,7 @@ public class FxLauncher extends Application {
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION,
             "Restore the previous save for '" + name + "'? The damaged file will be kept separately.",
             ButtonType.CANCEL, ButtonType.YES);
+        alert.setGraphic(PaintedIcons.view("help", 48));
         alert.setTitle("Restore backup");
         alert.setHeaderText("This save is damaged.");
         return alert.showAndWait().orElse(ButtonType.CANCEL) == ButtonType.YES;
@@ -2001,6 +2003,7 @@ public class FxLauncher extends Application {
       String sel = load.getSelectedName();
       if (sel == null) return;
       Alert alert = new Alert(Alert.AlertType.CONFIRMATION, "Delete save '" + sel + "' and its backup, if present?", ButtonType.YES, ButtonType.NO);
+      alert.setGraphic(PaintedIcons.view("help", 48));
       alert.setHeaderText(null);
       alert.setTitle("Confirm Delete");
       var result = alert.showAndWait();
@@ -2011,6 +2014,7 @@ public class FxLauncher extends Application {
       String sel = save.getSelectedName();
       if (sel == null) return;
       Alert alert = new Alert(Alert.AlertType.CONFIRMATION, "Delete save '" + sel + "' and its backup, if present?", ButtonType.YES, ButtonType.NO);
+      alert.setGraphic(PaintedIcons.view("help", 48));
       alert.setHeaderText(null);
       alert.setTitle("Confirm Delete");
       var result = alert.showAndWait();
@@ -2027,6 +2031,7 @@ public class FxLauncher extends Application {
       String sel = load.getSelectedName();
       if (sel == null) return;
       TextInputDialog dlg = new TextInputDialog(sel);
+      dlg.setGraphic(PaintedIcons.view("fountain-pen", 48));
       dlg.setTitle("Rename Save");
       dlg.setHeaderText(null);
       dlg.setContentText("New name:");
@@ -2041,6 +2046,7 @@ public class FxLauncher extends Application {
       String sel = save.getSelectedName();
       if (sel == null) return;
       TextInputDialog dlg = new TextInputDialog(sel);
+      dlg.setGraphic(PaintedIcons.view("fountain-pen", 48));
       dlg.setTitle("Rename Save");
       dlg.setHeaderText(null);
       dlg.setContentText("New name:");
@@ -2058,6 +2064,7 @@ public class FxLauncher extends Application {
     Alert alert = new Alert(Alert.AlertType.WARNING,
         "Could not rename this save to '" + newName + "'. Another save may already use that name.",
         ButtonType.OK);
+    alert.setGraphic(PaintedIcons.view("warning", 48));
     alert.setTitle("Rename Save");
     alert.setHeaderText(null);
     alert.showAndWait();

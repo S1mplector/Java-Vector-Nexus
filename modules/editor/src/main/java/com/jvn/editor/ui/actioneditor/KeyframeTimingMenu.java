@@ -68,6 +68,7 @@ final class KeyframeTimingMenu {
     static NumberPrompt dialog(java.util.function.Supplier<Window> owner) {
         return (title, message, initial) -> {
             TextInputDialog dialog = new TextInputDialog(format(initial));
+            dialog.setGraphic(com.jvn.editor.ui.WatercolorIcon.view("clock", 48));
             dialog.initOwner(owner.get());
             dialog.setTitle(title);
             dialog.setHeaderText(message);

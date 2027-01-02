@@ -5,7 +5,7 @@ import java.util.Map;
 
 /** The side panels of the editor with their names, icons, versions and default places. */
 public enum EditorSidebarPanel {
-  PROJECT("project", "Project", EditorPanelPlacement.LEFT, true, "icon-panel-project", "project_inspector_orange_transparent.png", "1.8", Maturity.STABLE),
+  PROJECT("project", "Project", EditorPanelPlacement.LEFT, true, "icon-panel-project", "project_explorer_orange_transparent.png", "1.8", Maturity.STABLE),
   TIMELINE("timeline", "Story Map", EditorPanelPlacement.HIDDEN, true, "icon-panel-timeline", "timeline_editor_orange_transparent.png", "1.2", Maturity.STABLE),
   INSPECTOR("inspector", "Inspector", EditorPanelPlacement.HIDDEN, false, "icon-panel-inspector", "project_inspector_orange_transparent.png", "1.0", Maturity.STABLE),
   VNS_DIAGNOSTICS("vns_diagnostics", "Diagnostics", EditorPanelPlacement.HIDDEN, true, "icon-panel-diagnostics", "vns_diagnostics_orange_transparent.png", "1.1.1", Maturity.STABLE),
